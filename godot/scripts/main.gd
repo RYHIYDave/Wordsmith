@@ -1346,10 +1346,13 @@ func fit_screen() -> void:
 		s -= 1
 	if touch and s > 2 and s % 2 == 1 and dh / (s - 1) <= MAX_H:
 		s -= 1
-	# (two picture pixels to a game pixel: the screen pixels to a picture pixel, a whole number)
+	# (two picture pixels to a game pixel: the screen pixels to a picture pixel, a whole number. ROUNDED DOWN, so that the picture
+	# at that whole number never comes out bigger than the window: rounded up, a maximized window a few pixels off a multiple
+	# (1920 by 1009 under a title bar and the taskbar) drew it at half the size in the middle of the window, and on a smaller screen
+	# (1366 by 705) bigger than the window, cut off; his “the screen size still doesnt fit”, 28 Nov 2026)
 	var k: int = maxi(1, s / 2)
-	var w: int = ceili(dw / (2.0 * k)) * 2
-	var h: int = ceili(dh / (2.0 * k)) * 2
+	var w: int = floori(dw / (2.0 * k)) * 2
+	var h: int = floori(dh / (2.0 * k)) * 2
 	get_tree().root.content_scale_size = Vector2i(w, h)
 	place_safe()
 
