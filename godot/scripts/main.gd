@@ -819,12 +819,21 @@ func _open_floor_near(at: Vector2) -> Vector2:
 ## (the window maximized where the system lets it be; where it does not, and the window is bigger than the room the screen has
 ## for it, made just that big, at its top left: so nothing of the game is ever cut off)
 func _fit_window() -> void:
-	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
-		return
-	var r: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	var at := DisplayServer.window_get_current_screen()
+	var r: Rect2i = DisplayServer.screen_get_usable_rect(at)
+	var screen: Vector2i = DisplayServer.screen_get_size(at)
 	var win: Vector2i = DisplayServer.window_get_size()
-	if r.size.x <= 0 or r.size.y <= 0 or (win.x <= r.size.x and win.y + 40 <= r.size.y):
+	if r.size.x <= 0 or r.size.y <= 0:
 		return
+	# (full screen and as big as the screen: as it should be)
+	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	if full and win.x <= screen.x and win.y <= screen.y:
+		return
+	if not full and win.x <= r.size.x and win.y + 40 <= r.size.y:
+		return
+	# (BIGGER THAN THE SCREEN, whatever it was asked to be (his “Edges cut off”: the window started at 1920 by 1080 and stayed so on
+	# a smaller screen, its right and bottom past the screen's edges): a window, no bigger than the screen's room, at its top left)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(mini(win.x, r.size.x), mini(win.y, r.size.y - 40)))
 	DisplayServer.window_set_position(r.position + Vector2i(0, 32))
 
@@ -887,8 +896,13 @@ func _ready() -> void:
 	# aspect ratio is off”, asked how: “Cut off”. Not in the checks' runs, nor a phone's.)
 	if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless" and _arg("shots") == "" and _arg("only") == "" \
 			and _arg("phone") == "" and _arg("upright") == "":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		# (FULL SCREEN, as most games open: his “the screen still doesnt fit”, asked what he sees, “Edges cut off”, 28 Nov 2026,
+		# the maximized window still not fitting his screen. Full screen is the screen itself, nothing past its edges; Alt+Enter or
+		# F11 gives a window again, maximized, and back: _input)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_fit_window.call_deferred()
+		# (and again once the system has had its say: a full screen not granted leaves the window as big as it began)
+		get_tree().create_timer(0.6).timeout.connect(_fit_window)
 	if _not_imported():
 		_say_not_imported()
 		return
@@ -2204,6 +2218,17 @@ func _watch_window() -> void:
 	if win_now != _win_seen:
 		_win_seen = win_now
 		fit_screen()
+
+
+## ALT+ENTER OR F11, ON A COMPUTER: full screen to a maximized window, and back (the game fitted to it again: fit_screen).
+func _input(event: InputEvent) -> void:
+	if OS.has_feature("mobile") or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var k := event as InputEventKey
+	if k.keycode == KEY_F11 or (k.keycode == KEY_ENTER and k.alt_pressed):
+		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		get_viewport().set_input_as_handled()
 
 
 func _process(dt: float) -> void:
