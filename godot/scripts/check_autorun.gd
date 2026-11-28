@@ -629,7 +629,14 @@ func _walk(spec: String) -> void:
 ## (AS A PLAYER'S KEYS: `WS_AUTORUN_PRESS=f`: down to floor f as a player comes (the town's stairs for floor 1), then each way held
 ## a second and a half by the move keys themselves (Input.action_press), and where he stands told after each, and pictured)
 func _press(f: int) -> void:
-	if M.place != "floor%d" % f:
+	# (`WS_AUTORUN_CAVED=1`: floor 1's stairs already fallen, as for a hero coming down them again: his “and im still stuck in
+	# the rocks”; down the town's stairs from the town itself)
+	if OS.get_environment("WS_AUTORUN_CAVED") == "1":
+		M.loot.stairs_caved = true
+		await M.go_to("town", "gate")
+		await M._wait(1.0)
+		await M.go_to("floor1", "stairs")
+	elif M.place != "floor%d" % f:
 		await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 	print("AUTORUN   press: arrived at %s, walk here %s" % [h.world, M.map.walkable(floori(h.world.x), floori(h.world.y))])
 	for wait in [1.0, 3.0, 6.0, 10.0]:

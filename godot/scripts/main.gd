@@ -816,6 +816,51 @@ func _open_floor_near(at: Vector2) -> Vector2:
 	return at
 
 
+## Where he may be set down by floor 1's fallen stairs: the nearest place where his whole body fits clear of the rocks and from
+## which the floor goes on (at least ROOMY tiles reached by walking), not a pocket of floor shut in by the heap.
+const ROOMY := 200
+
+
+func _clear_of_heap(at: Vector2) -> Vector2:
+	if map == null:
+		return at
+	if map.fits(at.x, at.y, hero.RADIUS) and _reach(floori(at.x), floori(at.y)) >= ROOMY:
+		return at
+	var best := Vector2.INF
+	for r in range(0, 14):
+		var bd := INF
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var tx := floori(at.x) + dx
+				var ty := floori(at.y) + dy
+				var c := Vector2(tx + 0.5, ty + 0.5)
+				if c.distance_to(at) >= bd or not map.fits(c.x, c.y, hero.RADIUS) or _reach(tx, ty) < ROOMY:
+					continue
+				bd = c.distance_to(at)
+				best = c
+		if bd < INF:
+			return best
+	return _open_floor_near(at)
+
+
+## How many tiles of open floor are reached walking from (tx, ty), counted up to ROOMY.
+func _reach(tx: int, ty: int) -> int:
+	if not map.walkable(tx, ty):
+		return 0
+	var seen := {Vector2i(tx, ty): true}
+	var todo: Array[Vector2i] = [Vector2i(tx, ty)]
+	while not todo.is_empty() and seen.size() < ROOMY:
+		var p: Vector2i = todo.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q: Vector2i = p + d
+			if not seen.has(q) and map.walkable(q.x, q.y):
+				seen[q] = true
+				todo.append(q)
+	return seen.size()
+
+
 ## (the window maximized where the system lets it be; where it does not, and the window is bigger than the room the screen has
 ## for it, made just that big, at its top left: so nothing of the game is ever cut off)
 func _fit_window() -> void:
@@ -2068,7 +2113,9 @@ func _build(where: String, arrive: String) -> void:
 			# (the rubble's tiles are shut only now, after he was set down: coming down the town's stairs again once they had caved
 			# in set him down on the heap itself, every way shut to him; his “i am stuck the second i walk down the stairs into floor
 			# 1”. So he is set down again on the nearest open floor, in the room before the heap)
-			var clear := _open_floor_near(hero.world)
+			# (and NEVER IN THE ROCKS, his “fix the game so i dont get stuck in the rocks ever.”: where he stands must hold his
+			# whole body clear of the heap, and lead out to the floor beyond it, not to a pocket of floor shut in by the rocks)
+			var clear := _clear_of_heap(hero.world)
 			if clear != hero.world:
 				hero.world = clear
 				hero.home = clear
