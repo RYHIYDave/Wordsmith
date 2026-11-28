@@ -1215,6 +1215,19 @@ func _title_down() -> void:
 	music.title_music(false)
 	sfx.process_mode = Node.PROCESS_MODE_INHERIT
 	get_tree().paused = false
+	_drop_held_clicks()
+
+
+## THE CLICK THAT BEGAN THE GAME: CONTINUE (or a hero's card) is taken as the mouse goes down, so that button was still held as the
+## game began, and the hero read it as a blow (his words, 28 Nov 2026: “clicking continue always enters the game with an attack in
+## town like the left click carries over”). The mouse's actions are let go here: held or not, they count again from his next press.
+func _drop_held_clicks() -> void:
+	for a in ["attack", "whirl"]:
+		if InputMap.has_action(a):
+			Input.action_release(a)
+	# (a press in this very frame is still told as "just pressed" once let go: the hero told to take none this frame)
+	if hero != null:
+		hero.click_dropped_frame = Engine.get_process_frames()
 
 
 ## CONTINUE (main.ts continueRun): the saved hero carries on from his town, told where the gate leads.
@@ -1438,6 +1451,7 @@ func _picked(c: String, m: String, first: String) -> void:
 	if _cards != null:
 		_cards.queue_free()
 		_cards = null
+	_drop_held_clicks()
 	sfx.process_mode = Node.PROCESS_MODE_INHERIT
 	get_tree().paused = false
 	set_class(c, true)
@@ -3800,6 +3814,27 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "title":
 		await preload("res://scripts/check_title.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (the click that began the game not taken as a blow: _drop_held_clicks)
+	if _arg("only") == "clickover":
+		await _wait(1.0)
+		var said: Array = []
+		for fix in [false, true]:
+			await _wait(1.5)
+			var uses0: int = int(hero.uses[0])
+			# (as the real click comes: in the frame's input, before the hero's turn, the button down and the start screen gone)
+			await get_tree().process_frame
+			Input.action_press("attack")
+			if fix:
+				_title_down()
+			for i in 20:
+				await get_tree().process_frame
+			var struck: bool = int(hero.uses[0]) > uses0
+			Input.action_release("attack")
+			said.append("%s: the left button held as the game began, %s" % ["with the start screen let go" if fix else "as it was", "a blow struck" if struck else "no blow"])
+			print("CLICKOVER %s" % said[-1])
+		print("CLICKOVER done")
 		get_tree().quit()
 		return
 	# (A FALLEN HERO, Normal and Hardcore: check_fall.gd; and the real way of it, the game begun again from its save: fall_live)

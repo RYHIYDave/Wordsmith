@@ -192,6 +192,8 @@ var pillars = null
 ## (ACT 2, THE BELLS, floors 11 to 15: his blows ring them: act2/bells.gd)
 var bells = null
 var scene_pace := 0.0
+## (the frame the start screen let go of the click that began the game: that press is no blow; main.gd _drop_held_clicks)
+var click_dropped_frame := -1
 var lean := Vector2.ZERO
 var world := Vector2.ZERO
 var home := Vector2.ZERO
@@ -1544,7 +1546,7 @@ func _process(dt: float) -> void:
 		can_walk = not hooked
 		slow = kit.walk_slow()
 	else:
-		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0) or auto_attack
+		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
 		auto_attack = false
 		if not move_open(1):
