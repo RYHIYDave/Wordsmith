@@ -42,6 +42,9 @@ func run(main, hero, d: String) -> void:
 	if OS.has_environment("WS_AUTORUN_WALK"):
 		await _walk(OS.get_environment("WS_AUTORUN_WALK"))
 		return
+	if OS.has_environment("WS_AUTORUN_SHOT"):
+		await _shot(OS.get_environment("WS_AUTORUN_SHOT"))
+		return
 	if OS.has_environment("WS_AUTORUN_PRESS"):
 		await _press(int(OS.get_environment("WS_AUTORUN_PRESS")))
 		return
@@ -657,3 +660,26 @@ func _press(f: int) -> void:
 			print("AUTORUN   press: %.0f s in, %s: %s to %s (moved %.2f, way %s) in %s, caved %s" % [wait, act, at, h.world, at.distance_to(h.world), went, M.place, M.loot.stairs_caved])
 		M._snap(dir + "/press_%02d.png" % int(wait))
 	print("AUTORUN press done")
+
+
+## (A PICTURE WHERE ONE STANDS: `WS_AUTORUN_SHOT=f;x,y;x,y;...`: on floor f, the hero set down at each place in turn, the monsters out of
+## the way, and a picture of what he sees there: to find a room from a picture of it, his “four wall issues on the first floor in one
+## room”)
+func _shot(spec: String) -> void:
+	var parts := spec.split(";")
+	var f := int(parts[0])
+	if M.place != "floor%d" % f:
+		await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
+	await M._wait(1.0)
+	h.unhurt = true
+	for i in range(1, parts.size()):
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.world = Vector2(-500, -500)
+				m.state = "sleep"
+		var xy := parts[i].split(",")
+		h.world = Vector2(float(xy[0]), float(xy[1]))
+		await M._wait(1.2)
+		M._snap(dir + "/shot_%02d.png" % i)
+		print("AUTORUN   shot %d at %s" % [i, h.world])
+	print("AUTORUN shot done")
