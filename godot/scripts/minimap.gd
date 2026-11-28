@@ -131,6 +131,9 @@ func show_panel(what: String) -> void:
 			_chart_up()
 	else:
 		_resume_at = Engine.get_process_frames()
+		# (the click that closed it is no blow, held or not: main.gd _drop_held_clicks)
+		if main != null:
+			main._drop_held_clicks()
 
 
 ## (TOUCH, touch.gd) Whether a touch here is a press of the small map (it opens the large one) or of the pause button.

@@ -1498,7 +1498,14 @@ func _process(dt: float) -> void:
 		poison_t -= dt
 	_worse_sweep()
 	_t += dt
-	var d := (Vector2.ZERO if scene_pace > 0.0 else Input.get_vector("move_left", "move_right", "move_up", "move_down")) + auto_dir
+	var keys := Vector2.ZERO if scene_pace > 0.0 else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	# (TWO KEYS TOGETHER WALK ALONG THE HALLWAYS: his “wasd controls dont follow the hallways perfectly so going northwest is
+	# slightly off when pressing a+w”, 28 Nov 2026. A+W was the screen's own 45 degrees, steeper than the floor's lines (two
+	# across to one up on the screen), so he drifted into the wall; now each pair of keys is the floor's own line, the way the
+	# hallways run: W+A and S+D along one, W+D and S+A along the other. One key alone, and a stick, as they were)
+	if keys.x != 0.0 and keys.y != 0.0 and absf(absf(keys.x) - absf(keys.y)) < 0.01:
+		keys = Vector2(signf(keys.x) * 2.0, signf(keys.y)).normalized() * keys.length()
+	var d := keys + auto_dir
 	var way := Iso.screen_dir_to_world(d)
 	# (HOOKED by the Chained One: he cannot walk or dodge, he goes where he is dragged; he may strike still)
 	var hooked := held > 0.0

@@ -4007,6 +4007,27 @@ func _shoot(hero: Hero, dir: String) -> void:
 			Input.action_release("attack")
 			said.append("%s: the left button held as the game began, %s" % ["with the start screen let go" if fix else "as it was", "a blow struck" if struck else "no blow"])
 			print("CLICKOVER %s" % said[-1])
+		# (and the click that closes the gear screen (DONE) or the pause panel (RESUME): his “pressing DONE in the inventory screen
+		# also inputs an attack when it closes”)
+		for panel in ["inventory", "pause"]:
+			if panel == "inventory":
+				_inv.toggle()
+			else:
+				_mini.show_panel("pause")
+			await _wait(0.5)
+			var uses1: int = int(hero.uses[0])
+			await get_tree().process_frame
+			Input.action_press("attack")
+			if panel == "inventory":
+				_inv._press("close", null)
+			else:
+				_mini._press("resume")
+			for i in 20:
+				await get_tree().process_frame
+			var hit: bool = int(hero.uses[0]) > uses1
+			Input.action_release("attack")
+			print("CLICKOVER the %s closed by a click: %s" % [panel, "a blow struck" if hit else "no blow"])
+			await _wait(1.0)
 		print("CLICKOVER done")
 		get_tree().quit()
 		return

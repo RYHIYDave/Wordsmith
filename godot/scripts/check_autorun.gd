@@ -641,11 +641,19 @@ func _press(f: int) -> void:
 	print("AUTORUN   press: arrived at %s, walk here %s" % [h.world, M.map.walkable(floori(h.world.x), floori(h.world.y))])
 	for wait in [1.0, 3.0, 6.0, 10.0]:
 		await M._wait(wait)
-		for act in ["move_up", "move_right", "move_down", "move_left"]:
+		# (and the keys in pairs, `WS_AUTORUN_PAIRS=1`: each pair along one of the floor's own lines, his “going northwest is
+		# slightly off when pressing a+w”: the way walked told, as a direction on the floor)
+		var acts: Array = ["move_up", "move_right", "move_down", "move_left"]
+		if OS.get_environment("WS_AUTORUN_PAIRS") == "1":
+			acts = ["move_up+move_left", "move_down+move_right", "move_up+move_right", "move_down+move_left"]
+		for act in acts:
 			var at: Vector2 = h.world
-			Input.action_press(act)
+			for a in act.split("+"):
+				Input.action_press(a)
 			await M._wait(1.5)
-			Input.action_release(act)
-			print("AUTORUN   press: %.0f s in, %s: %s to %s (moved %.2f) in %s, caved %s" % [wait, act, at, h.world, at.distance_to(h.world), M.place, M.loot.stairs_caved])
+			for a in act.split("+"):
+				Input.action_release(a)
+			var went: Vector2 = (h.world - at).normalized() if at.distance_to(h.world) > 0.01 else Vector2.ZERO
+			print("AUTORUN   press: %.0f s in, %s: %s to %s (moved %.2f, way %s) in %s, caved %s" % [wait, act, at, h.world, at.distance_to(h.world), went, M.place, M.loot.stairs_caved])
 		M._snap(dir + "/press_%02d.png" % int(wait))
 	print("AUTORUN press done")

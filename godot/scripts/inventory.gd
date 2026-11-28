@@ -267,6 +267,10 @@ func toggle() -> void:
 		altar = -1
 		wsmith = ""
 		svc = ""
+		# (THE CLICK THAT CLOSED IT IS NO BLOW: his “pressing DONE in the inventory screen also inputs an attack when it closes”,
+		# 28 Nov 2026; DONE, a shop's or a service's close, as CONTINUE on the start screen: main.gd _drop_held_clicks)
+		if main != null:
+			main._drop_held_clicks()
 		if _rb != null:
 			_rb.closed()
 			_ms.anim = {}
@@ -1996,7 +2000,12 @@ static func does_of(it: Dictionary) -> Array:
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)
 	if TINKERER_B.on and TINKERER_B.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_B.DOES[str(it["unique"])]
-	return it.get("does", [])
+	return (it.get("does", []) as Array).map(func(l): return REWORDED.get(l, l))
+
+
+## Lines said plainer, on every piece, those already found and kept too. His words, 28 Nov 2026, of the Warden's Keys: “the
+## warden's keys unique line about the chests is vague.  piece of what?  just say "chests drops more loot"”.
+const REWORDED := {"Every chest holds one more piece.": "Chests drop more loot."}
 
 
 func _card(it: Dictionary, at: Vector2, fixed := false) -> float:
