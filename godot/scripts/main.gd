@@ -901,7 +901,7 @@ func _ready() -> void:
 		# on his computer. A window of a phone's shape, a whole number of the game's own 480 by 270 to its size, the biggest of
 		# them that fits inside the screen's room with its title bar, set there in its middle; not maximized, not full screen.
 		# Alt+Enter or F11 still gives full screen and back: _input)
-		_plain_window()
+		_computer_window()
 	if _not_imported():
 		_say_not_imported()
 		return
@@ -2235,15 +2235,94 @@ func _plain_window() -> void:
 	DisplayServer.window_set_position(at)
 
 
+## THE WINDOW ON A COMPUTER. His screenshot, 28 Nov 2026, after “no, it doesnt fit”: the game played INSIDE Godot's own game
+## panel (its bar along the top: Input, 2D, 3D, 1920x1080), which held the game's window, so that every way of sizing it here
+## (maximized, full screen, a plain window) left its foot under the panel's bar, cut off. So the game is never put in that panel:
+## to the editor itself the game starts maximized (project.godot `window/size/mode.editor_hint=2`: the editor alone has the
+## feature editor_hint, and Godot does not put a game that starts maximized in its panel; the game itself, and the checks' runs,
+## still start windowed), and so it plays in a window of its own, maximized here, which the system fits to the screen with its
+## title bar and the taskbar given their room; the app on its own (no editor), the plain window. Should Godot hold it in its
+## panel all the same, it is left as the panel makes it (fit_screen fits the game to it). The window's title names the copy he
+## is playing, its branch and commit, so that a picture of his screen says which it is.
+func _computer_window() -> void:
+	var v := _copy_name()
+	DisplayServer.window_set_title("Wordsmith" if v == "" else "Wordsmith  (%s)" % v)
+	if Engine.is_embedded_in_editor():
+		return
+	if OS.has_feature("editor"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		return
+	_plain_window()
+
+
+## The copy being played, run from the editor out of the repository: "main 73f2cb2" (its branch and commit, read from the
+## repository's own .git beside the godot folder); "" in an app on its own.
+func _copy_name() -> String:
+	if not OS.has_feature("editor"):
+		return ""
+	var git := ProjectSettings.globalize_path("res://").path_join("../.git").simplify_path()
+	if not FileAccess.file_exists(git.path_join("HEAD")):
+		return ""
+	var head := FileAccess.get_file_as_string(git.path_join("HEAD")).strip_edges()
+	if not head.begins_with("ref: "):
+		return head.left(7)
+	var ref := head.substr(5)
+	var sha := ""
+	if FileAccess.file_exists(git.path_join(ref)):
+		sha = FileAccess.get_file_as_string(git.path_join(ref)).strip_edges()
+	elif FileAccess.file_exists(git.path_join("packed-refs")):
+		for line in FileAccess.get_file_as_string(git.path_join("packed-refs")).split("\n"):
+			if line.ends_with(" " + ref):
+				sha = line.get_slice(" ", 0)
+	return ("%s %s" % [ref.trim_prefix("refs/heads/"), sha.left(7)]).strip_edges()
+
+
+## NEVER WEDGED: his “and im still stuck in the rocks”, 28 Nov 2026, on floor 1. Wherever he stands where a body may not stand
+## (over a shut tile, the fallen stairs' heap, a wall, a thing) for a second and a half on end, and so can walk nowhere, he is
+## set on the nearest open floor: the middle of his own tile where he fits there, else of the nearest open one.
+var _wedged_t := 0.0
+
+
+func _unwedge(dt: float) -> void:
+	if hero == null or map == null or not hero.alive or _going or map.fits(hero.world.x, hero.world.y, hero.RADIUS, true):
+		_wedged_t = 0.0
+		return
+	_wedged_t += dt
+	if _wedged_t < 1.5:
+		return
+	_wedged_t = 0.0
+	var tx := floori(hero.world.x)
+	var ty := floori(hero.world.y)
+	var to := Vector2.INF
+	for r in range(0, 8):
+		var bd := INF
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := Vector2(tx + dx + 0.5, ty + dy + 0.5)
+				if map.fits(c.x, c.y, hero.RADIUS) and c.distance_to(hero.world) < bd:
+					bd = c.distance_to(hero.world)
+					to = c
+		if bd < INF:
+			break
+	if to == Vector2.INF:
+		return
+	print("UNWEDGED %s: %s to %s" % [place, hero.world, to])
+	hero.world = to
+
+
 ## ALT+ENTER OR F11, ON A COMPUTER: full screen, and back to the plain window (the game fitted to it again: fit_screen).
 func _input(event: InputEvent) -> void:
 	if OS.has_feature("mobile") or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if Engine.is_embedded_in_editor():
 		return
 	var k := event as InputEventKey
 	if k.keycode == KEY_F11 or (k.keycode == KEY_ENTER and k.alt_pressed):
 		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 		if full:
-			_plain_window()
+			_computer_window()
 		else:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		get_viewport().set_input_as_handled()
@@ -2270,6 +2349,7 @@ func _process(dt: float) -> void:
 			if tx == int(t[0]) and ty == int(t[1]):
 				go_to("town", "gate")
 				break
+	_unwedge(dt)
 	if guide.use_t > 0.0:
 		guide.use_t -= dt
 	# (THE FIRST WORD TRIED: the move it is on used, the armourer's task comes: loot.gd word_tried)

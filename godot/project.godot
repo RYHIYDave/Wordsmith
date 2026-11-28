@@ -21,6 +21,7 @@ config/windows_native_icon="res://icon.ico"
 
 window/size/viewport_width=960
 window/size/viewport_height=540
+window/size/mode.editor_hint=2
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
