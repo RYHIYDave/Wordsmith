@@ -1,5 +1,5 @@
 ## THE FIRST RIDE UP INTO TOWN (the Build agent's, 29 Nov 2026; the wiring of town_cage.gd, the Art agent's, behind town.gd
-## CAGE_RISES, off until his yes). His words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town to appear when
+## CAGE_RISES, on at his yes, 29 Nov 2026, by 15:37). His words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town to appear when
 ## you ride the cage up from the fleshmancer's lair.  have some sort of trap door slide open and the cage slides up then the
 ## character rides up and steps out.  until that time, i dont want a cage in the main town.”
 ##   THE RULE: `loot.cage_up`, saved with the run (`cageUp`: save.gd, which also says how a save from before it is read). Until it
@@ -17,8 +17,9 @@
 ##     jolt of no kind known here is silent. The lair's cage's and winch's own recordings, and the gate's, have their blow some way
 ##     into them (assets/sound/README.md gives each one's frames, of 30 a second): those are begun ahead of the jolt they belong
 ##     to (LEADS), by the film's own list of its jolts (film.json, read as the film begins), so that the blow recorded lands on the
-##     picture's. Nothing the game has is two wooden leaves sliding in stone, nor a cable snapping taut: those moments are silent
-##     (the Sound lane's, if wanted).
+##     picture's. Nothing the game has is two wooden leaves sliding in stone: that moment is silent (the Sound lane's, if wanted).
+##     No cable is drawn at any time (his word on the first pictures: “No cable before the ride”): the cage is driven up the
+##     shaft's guides from under the floor, and the chains heard at the landing are the bridle chains on its roof.
 ## Checked: check_cage_ride.gd (`--only=cageride`); filmed with its sound, `--only=cageride_film` (docs/mockups/town_cage).
 extends Node
 
@@ -42,7 +43,7 @@ const KINDS := [
 ##   leaves_stop, the leaves strike their stops: `slam`. (Their slide before it: silent, the game has no such sound.)
 ##   catches, the catches thrown in: `crank_gear` (iron set into iron).
 ##   lands, the cage lands on its catches: `gate_fall` (the game's own stand-in for the cage's blows: game.ts stepShaft), and
-##     `f3_chains`, low, for its cable slumping in loops.
+##     `f3_chains`, low, for the bridle chains on its roof.
 ##   bounce, its bounce lands: `slam`, lower.
 ##   gate_stop, the gate strikes its stop: nothing begun here: `portcullis`'s own slam, begun ahead (LEADS).
 const ON_JOLT := {
@@ -58,7 +59,7 @@ const ON_JOLT := {
 ##   lands: `cage_up`, the lair's cage's own ride up ("the gate slams at 10, it lurches at 30, gone by 64"), 2.1 s ahead: its
 ##     rattle is the rise, gone as the cage lands (in the film as first drawn its gate's slam is the harder knock too, and its lurch
 ##     the cage's first sight); and `f5_winch`, the lair's winch ("the winch runs wild": quiet for its first 25 frames, the brake
-##     slipping at 26, the drum spinning, a crash at 58, the lever at 66), lower, 58 frames ahead: its drum spins through the rise,
+##     slipping at 26, the drum spinning, a crash at 58, the lever at 66), lower, 58 frames ahead (the winch under the floor, unseen: no cable is drawn): its drum spins through the rise,
 ##     its crash is the landing, its lever the bounce.
 ##   gate_stop: `portcullis` ("its chain falling first, so the slam lands at about 0.5 s"), 0.5 s ahead: its chain is the gate
 ##     rattling back, its slam the gate striking its stop.

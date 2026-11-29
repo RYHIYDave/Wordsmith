@@ -2052,11 +2052,12 @@ off, Too slow, Layout”; “Straight down”; then “Build both in the game (R
   scroll bar, a rune pressed then a slot, a rune carried to a slot; the stone, the hints, a meld frame by frame, taken, a
   rank up). `--only=meld` (its 15) and `--only=menus` (the LEXICON line now the bag's) pass on it.
 
-## The town's cage comes up through a trap door (the Art agent, and the Build agent's wiring, 29 Nov 2026; OFF until his yes)
+## The town's cage comes up through a trap door (the Art agent, and the Build agent's wiring, 29 Nov 2026; ON at his yes, 29 Nov 2026, by 15:37: “Yes, put it in (Recommended)”)
 
 His words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town to appear when you ride the cage up from the
 fleshmancer's lair.  have some sort of trap door slide open and the cage slides up then the character rides up and steps out.
-until that time, i dont want a cage in the main town.” The art only, behind `town.gd` `CAGE_RISES` (off: the town as it was):
+until that time, i dont want a cage in the main town.” Shown the four-step picture and the film with sound of the real ride and asked “Is this right now?”, his answer,
+29 Nov 2026, by 15:37: “Yes, put it in (Recommended)”: `town.gd` `CAGE_RISES` is on. The art, behind `town.gd` `CAGE_RISES` (off: the town as it was):
 when the cage has come up, his arrival playing the film and the save are the Build lane's (docs/mockups/town_cage/README.md
 says what Build gets and what is left to do).
 
@@ -2074,8 +2075,7 @@ says what Build gets and what is left to do).
   moments, his step out, after; off again); `--only=towncage_film --shots=<dir>`, every frame kept for ffmpeg. Pictures and the
   film: docs/mockups/town_cage/.
 
-THE WIRING (the Build agent, 29 Nov 2026; still OFF: `CAGE_RISES` is switched on at his yes, and with it off the game plays as
-it did). `scripts/town_cage_ride.gd`:
+THE WIRING (the Build agent, 29 Nov 2026; `CAGE_RISES` on at his yes; with it off the game plays as it did). `scripts/town_cage_ride.gd`:
 
 - THE RULE: `loot.cage_up`, false for a new hero. Until it is set the town is laid with no cage, its hatch shut (main.gd `_build`:
   `town.cage_up = loot.cage_up`). Coming into town by the cage (ways.gd `_go`, the ride up from floor 5: main.gd `go_to("town",
@@ -2100,14 +2100,15 @@ it did). `scripts/town_cage_ride.gd`:
   KIND, read out of the words of its name (`KINDS`; a jolt of no kind known is silent), so the film can be drawn again, its jolts
   more, fewer, moved or told in other words, with no change here: a knock under the leaves `slam` at 0.3, the harder one `slam`
   at 0.45; the latch `trap_plate` at 0.5; the leaves striking their stops `slam` at 0.8; the catches thrown in `crank_gear` at
-  0.45; the cage landing `gate_fall` at 1 and `f3_chains` at 0.3 (its cable slumping); its bounce `slam` at 0.45. Three
+  0.45; the cage landing `gate_fall` at 1 and `f3_chains` at 0.3 (the bridle chains on its roof); its bounce `slam` at 0.45. Three
   recordings have their blow some way into them and are begun AHEAD of the jolt they belong to (`LEADS`), by the film's own
   list of its jolts (film.json, read as the film begins): `cage_up`, the lair's cage's own ride up, at 0.8, 63 frames before
   the landing (its rattle the rise, gone as the cage lands; in the film as first drawn its gate's slam falls on the harder
   knock and its lurch on the cage's first sight); `f5_winch`, the lair's winch, at 0.5, 58 frames before the landing (its drum
   spinning through the rise, its crash the landing, its lever the bounce); `portcullis` at 0.5, half a second before the gate
-  strikes its stop (its chain the gate rattling back, its slam the stop). SILENT, the game having nothing for them: the cable
-  snapping taut and the two wooden leaves sliding (the Sound lane's, if wanted). In the lair, as before, only the thunder as
+  strikes its stop (its chain the gate rattling back, its slam the stop). SILENT, the game having nothing for it: the two
+  wooden leaves sliding (the Sound lane's, if wanted). No cable is drawn: the cage is driven up the shaft's guides from under
+  the floor. In the lair, as before, only the thunder as
   the cage begins to come down (ways.gd): `cage_down` and `cage_up` are not played there in the Godot game.
 - A RANGER'S COMPANIONS (`scripts/companions.gd`): none is out in the hall while the film has him (they came in beside him as
   the town was laid, on the shut hatch, he still under the floor); they are at his side again, coming in as they do, once he
@@ -2119,7 +2120,8 @@ it did). `scripts/town_cage_ride.gd`:
   film drawn again; every sound one the game has); done, the cage standing and kept in the save; into town another way; a
   second ride (no film); a Ranger's companion; nine kinds of save; a new hero; off again. `--only=save_write`, `--only=save_read`
   (11 things now: `cageUp` written false with floor 8 reached, read back false). `--only=towncage` still 13 of 13 (its own
-  hands now set `loot.cage_up` for the states they show).
+  hands now set `loot.cage_up` for the states they show). Both checks set the switch themselves, off and on, and put back
+  what they found, so they hold with it on in the game.
 - THE FILM WITH ITS SOUND, for his yes (made, 29 Nov 2026, once Art's second look was in, at his answer on the first
   pictures, as the dispatcher passed it on, by 14:18: “No cable before the ride”: no cable is drawn at any time now, so the
   film has eight jolts, none of a cable snapping taut, and the landing's `f3_chains` stands for the cage's own bridle chains):

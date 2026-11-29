@@ -226,7 +226,7 @@ func _ready() -> void:
 	# glow and its light, not drawn)
 	if place in ["town", "camp", "rim"] and preload("res://scripts/town.gd").LEXICON_IN_STASH:
 		_lexicon_out()
-	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES, off: the look's shaft head and the shadow under it not
+	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES, on: the look's shaft head and the shadow under it not
 	# drawn; what stands on that tile is town_cage.gd's, the hatch before the ride and the cage after it)
 	if place == "town" and preload("res://scripts/town.gd").CAGE_RISES:
 		_cage_out()

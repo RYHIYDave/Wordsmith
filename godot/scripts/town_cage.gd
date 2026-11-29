@@ -1,4 +1,4 @@
-## THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR (the Art agent's, 29 Nov 2026; behind town.gd CAGE_RISES, off until his yes).
+## THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR (the Art agent's, 29 Nov 2026; behind town.gd CAGE_RISES, on at his yes, 29 Nov 2026, by 15:37).
 ## His words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town to appear when you ride the cage up from the
 ## fleshmancer's lair.  have some sort of trap door slide open and the cage slides up then the character rides up and steps out.
 ## until that time, i dont want a cage in the main town.”
