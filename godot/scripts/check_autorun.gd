@@ -679,7 +679,8 @@ func _shot(spec: String) -> void:
 				m.state = "sleep"
 		var xy := parts[i].split(",")
 		h.world = Vector2(float(xy[0]), float(xy[1]))
-		await M._wait(1.2)
+		# (`WS_AUTORUN_SHOT_WAIT`: how long he stands there first, the floor's and a boss's name cards gone)
+		await M._wait(float(OS.get_environment("WS_AUTORUN_SHOT_WAIT")) if OS.has_environment("WS_AUTORUN_SHOT_WAIT") else 1.2)
 		M._snap(dir + "/shot_%02d.png" % i)
 		print("AUTORUN   shot %d at %s" % [i, h.world])
 	print("AUTORUN shot done")

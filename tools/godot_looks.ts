@@ -66,7 +66,7 @@ import { STAIR_LONG, STAIR_WIDE, stairMiddle } from '../src/game/ways';
 import type { StairWay } from '../src/game/ways';
 import { WALL_LOOK, makeGroundArt, edgesOf } from '../src/art/ground';
 import type { GroundArt, WallPart } from '../src/art/ground';
-import { DOOR_WALLS, FACE_LEFT, FACE_RIGHT, doorWallsBack, wallFaces, wallsAway, wholeFaces, WHOLE_WALLS } from '../src/render/walls';
+import { CORNER_WALLS, DOOR_WALLS, FACE_LEFT, FACE_RIGHT, doorWallsBack, wallFaces, wallsAway, wholeFaces, WHOLE_WALLS } from '../src/render/walls';
 import { floorLook, lookGround, lookHazards, lookPieces, lookProps, lookWays, lookStairs } from '../src/art/floors';
 import { FLOOR_SETS } from '../src/game/first5';
 import { SPIKE_SPOTS, SPIKE_STEPS } from '../src/art/hazards';
@@ -749,6 +749,21 @@ function cutTile(R: Recorder, G: GroundArt, idx: number, tx: number, ty: number,
   if (floor && up <= 0) halfFloor(R, G, 'floor', idx, tx, ty, px, py, part);
   if (!WALL_LOOK.faces) throw new Error('the old walls: not brought over');
   if (!floor) return;
+  // (CORNER_WALLS, render/walls.ts: every corner's wall in the floor's own carved stone, as render.ts cornerWall draws it)
+  if (P.whole && CORNER_WALLS.on) {
+    const t = R.t;
+    const face = (left: boolean, x: number, y: number): Sprite => P.look.face(P.L, left, x, y, t);
+    if (part === 'near' && up <= 0) {
+      const fl = G.floor(tx, ty);
+      R.rect('floor', 'edge', G.edgeAcross, px - fl.ax, py - fl.ay, fl.w, fl.h, 'edge across');
+    }
+    const depth = s + (part === 'far' ? 0.66 : part === 'near' ? 1.34 : 1);
+    const y = py - Math.max(0, up);
+    if (part === 'far') R.addStand('wall', depth, flatFacePx(face(true, tx, ty), face(true, tx + 1, ty + 1)), px, y, false, 'corner wall across', 'slanting wall');
+    if (part === 'near' || part === 'left') R.addStand('wall', depth, face(true, tx, ty), px, y, false, 'corner face left', 'slanting wall');
+    if (part === 'near' || part === 'right') R.addStand('wall', depth, face(false, tx, ty), px, y, false, 'corner face right', 'slanting wall');
+    return;
+  }
   if (P.whole && (part === 'far' || part === 'near')) {
     const sp = P.grade(G.part[part].tall);
     const depth = s + (part === 'far' ? 0.66 : 1.34);
@@ -768,6 +783,63 @@ function cutTile(R: Recorder, G: GroundArt, idx: number, tx: number, ty: number,
     return;
   }
   throw new Error('a slanting wall of the old look: not brought over');
+}
+
+/** (CORNER_WALLS) Flat walls made, kept: by the first face, then the second (render.ts flatFace, its pixels). */
+const flatMade = new Map<Sprite, Map<Sprite, Sprite>>();
+
+/**
+ * (CORNER_WALLS) render.ts flatFace on the pictures' own pixels: A FLAT WALL TURNED TO THE EYE, as wide as a tile, from two left
+ * faces: each column of the one, then of the other, set down so that its foot lies on the line across the tile (8 game pixels below
+ * its top corner), an empty column filled from the one beside it; a shade darker (18% toward black), as a wall turned to the eye is.
+ */
+function flatFacePx(a: Sprite, b: Sprite): Sprite {
+  const hit = flatMade.get(a)?.get(b);
+  if (hit) return hit;
+  const A = paintingOf(a);
+  const D = a.density ?? 1;
+  const out = new Px(A.w, A.h);
+  const foot = Math.round((a.ay + 8) * D) - 1;
+  const x0 = Math.round((a.ax - 16) * D);
+  const half = Math.round(16 * D);
+  const lay = (sp: Sprite, at: number): void => {
+    const S = paintingOf(sp);
+    const dS = sp.density ?? 1;
+    const feet: number[] = [];
+    for (let x = 0; x < S.w; x++) {
+      let low = -1;
+      for (let y = S.h - 1; y >= 0; y--) if (S.d[(y * S.w + x) * 4 + 3] > 8) { low = y; break; }
+      feet.push(low);
+    }
+    const sx0 = Math.round((sp.ax - 16) * dS);
+    let last = -1;
+    for (let k = 0; k < half; k++) {
+      let sx = sx0 + k;
+      if (sx < 0 || sx >= S.w || feet[sx] < 0) sx = last;
+      if (sx < 0) for (let j = k + 1; j < half && sx < 0; j++) if (sx0 + j >= 0 && sx0 + j < S.w && feet[sx0 + j] >= 0) sx = sx0 + j;
+      if (sx < 0) continue;
+      last = sx;
+      const dy = foot - feet[sx];
+      for (let y = 0; y < S.h; y++) {
+        const i = (y * S.w + sx) * 4;
+        if (S.d[i + 3] === 0) continue;
+        const ty = y + dy;
+        const tx = at + k;
+        if (tx < 0 || ty < 0 || tx >= out.w || ty >= out.h) continue;
+        const o = (ty * out.w + tx) * 4;
+        out.d[o] = Math.round(S.d[i] * 0.82);
+        out.d[o + 1] = Math.round(S.d[i + 1] * 0.82);
+        out.d[o + 2] = Math.round(S.d[i + 2] * 0.82);
+        out.d[o + 3] = S.d[i + 3];
+      }
+    }
+  };
+  lay(a, x0);
+  lay(b, x0 + half);
+  const sp = out.sprite(Math.round(a.ax * D), Math.round(a.ay * D), D);
+  if (!flatMade.has(a)) flatMade.set(a, new Map());
+  flatMade.get(a)!.set(b, sp);
+  return sp;
 }
 
 /** render.ts drops: does the ground drop away from a raised tile toward (dx, dy)? */

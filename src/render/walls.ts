@@ -153,6 +153,18 @@ export const WHOLE_WALLS = { on: true, across: 96, faint: 0.2, secs: 0.2 };
  * them showed. So a wall whose painted face looks out over the ground he (or the monster) stands on, is never faded for him.
  */
 export const BACK_STAND = { on: true };
+
+/**
+ * THE WALLS ACROSS A ROOM'S CUT CORNERS, IN THE FLOOR'S OWN CARVED STONE (behind this switch, off until his yes to pictures). His
+ * four circles in a picture of the Warden's hall on floor 1, 28 Nov 2026: “four wall issues on the first floor in one room.”, and
+ * “I don’t think this is a room exclusive problem”; asked who should fix them, “This chat, every floor (Recommended)”. With every
+ * wall standing (WHOLE_WALLS) a corner cut across the screen was its plain brick stand-in (the one at the back a bare slab of
+ * brick, the one toward the eye a block with a dark top), and a corner cut up and down the screen was a line and nothing, the dark
+ * beyond it seen as a hole in the wall. On: each is the floor's own wall faces (the look's, `face`), as the walls beside it are:
+ * the one at the back a flat wall of the carved stone turned to the eye; the one toward the eye, and those up and down the screen,
+ * the faces their wall half turns to the eye; all seen through as any wall is (WHOLE_WALLS).
+ */
+export const CORNER_WALLS = { on: false };
 // (on: shown it, his “Yes, put it in and live (Recommended)”, 4 Nov 2026, by 00:40)
 
 /**

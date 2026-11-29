@@ -62,7 +62,7 @@ import type { GateArt, Strip } from '../art/gates';
 import { SPIKE_SPOTS, SPIKE_STEPS } from '../art/hazards';
 import type { HazardArt } from '../art/hazards';
 import { WALL_LOOK } from '../art/ground';
-import { BACK_STAND, DOOR_WALLS, WHOLE_WALLS, wholeFaces, FACE_LEFT, FACE_RIGHT, doorWallsBack, wallFaces, wallsAway } from './walls';
+import { BACK_STAND, CORNER_WALLS, DOOR_WALLS, WHOLE_WALLS, wholeFaces, FACE_LEFT, FACE_RIGHT, doorWallsBack, wallFaces, wallsAway } from './walls';
 import type { GroundArt, WallPart } from '../art/ground';
 import type { DungeonProps } from '../art/props';
 import type { TownProps } from '../art/town';
@@ -2251,6 +2251,11 @@ export class Renderer {
       // that runs up and down the screen, or one toward the eye: seen end-on the first is a line,
       // and the second is cut away. The floor's edge along the cut is a line of light.)
       if (!floor) return;
+      // (CORNER_WALLS: every corner's wall in the floor's own carved stone, the ones up and down the screen too: render/walls.ts)
+      if (this.wholeNow && CORNER_WALLS.on) {
+        this.cornerWall(g, f, idx, tx, ty, px, py, s, part, up);
+        return;
+      }
       // (WHOLE_WALLS: the slanting wall across a corner stands, the one toward the eye too, seen through as any wall)
       if (this.wholeNow && (part === 'far' || part === 'near')) {
         const sp = this.lookGrade(G.part[part].tall);
@@ -2299,6 +2304,106 @@ export class Renderer {
       this.hide(tx + 0.5, ty + 0.5, 0);
       if (!WALL_LOOK.level) this.stand(depth + 0.001, sp, px, py - up);
     }
+  }
+
+  /**
+   * (CORNER_WALLS, render/walls.ts) The wall of a corner cut corner to corner, in the floor's own wall faces (its look's `face`, or
+   * the ground's): ACROSS AT THE BACK (`far`), a flat wall of that stone turned to the eye, hung from the line across the tile;
+   * TOWARD THE EYE (`near`), the two faces of its wall half, as a wall block's are; UP AND DOWN THE SCREEN (`left`, `right`), the one
+   * face its wall half turns to the eye. Seen through as every wall is (WHOLE_WALLS).
+   */
+  private cornerWall(g: CanvasRenderingContext2D, f: Floor, idx: number, tx: number, ty: number, px: number, py: number, s: number, part: WallPart, up: number): void {
+    const G = this.lookGround();
+    const game = this.gameNow!;
+    const L = game.level;
+    const look = this.lookNow;
+    const t = this.clockNow;
+    const n = G.faceLeft.length;
+    const v = f.variant[idx];
+    const faceOf = (left: boolean, x: number, y: number): Sprite =>
+      look ? look.face(L, left, x, y, t) : (left ? G.faceLeft : G.faceRight)[(v + x + y) % n];
+    if (part === 'near' && up <= 0) {
+      const fl = G.floor(tx, ty);
+      g.drawImage(G.edgeAcross.img, px - fl.ax, py - fl.ay, fl.w, fl.h);
+    }
+    const depth = s + (part === 'far' ? 0.66 : part === 'near' ? 1.34 : 1);
+    const veil = this.wallVeil(game, idx, px, py, depth, t);
+    const y = py - Math.max(0, up);
+    if (part === 'far') {
+      const sp = this.flatFace(faceOf(true, tx, ty), faceOf(true, tx + 1, ty + 1));
+      this.stand(depth, sp, px, y, null, 0, 1, veil);
+      return;
+    }
+    if (part === 'near' || part === 'left') this.stand(depth, faceOf(true, tx, ty), px, y, null, 0, 1, veil);
+    if (part === 'near' || part === 'right') this.stand(depth, faceOf(false, tx, ty), px, y, null, 0, 1, veil);
+  }
+
+  /** (CORNER_WALLS) Flat walls made from two left faces, kept: by the first face, then the second. */
+  private flatMemo = new WeakMap<Sprite, WeakMap<Sprite, Sprite>>();
+
+  /**
+   * (CORNER_WALLS) A FLAT WALL TURNED TO THE EYE, AS WIDE AS A TILE, from two of the floor's left faces (each hung from a tile's
+   * lower left edge, half a tile wide): each column of the one, then of the other, set down so that its foot lies on the line across
+   * the tile (8 game pixels below the tile's top corner), its gaps filled from the column beside; a shade darker than a face in the
+   * light, as a wall turned straight to the eye is (the slanting wall's own was 45% of the way to the shade).
+   */
+  private flatFace(a: Sprite, b: Sprite): Sprite {
+    let byB = this.flatMemo.get(a);
+    const hit = byB?.get(b);
+    if (hit) return hit;
+    const D = a.img.width / a.w;
+    const c = document.createElement('canvas');
+    c.width = a.img.width;
+    c.height = a.img.height;
+    const g = c.getContext('2d')!;
+    g.imageSmoothingEnabled = false;
+    const foot = Math.round((a.ay + 8) * D) - 1;
+    const x0 = Math.round((a.ax - 16) * D);
+    const half = Math.round(16 * D);
+    // (where each column of a face ends: its lowest pixel that is not clear, or -1)
+    const feet = (sp: Sprite): number[] => {
+      const im = sp.img.getContext('2d')!.getImageData(0, 0, sp.img.width, sp.img.height).data;
+      const out: number[] = [];
+      for (let x = 0; x < sp.img.width; x++) {
+        let low = -1;
+        for (let yy = sp.img.height - 1; yy >= 0; yy--) {
+          if (im[(yy * sp.img.width + x) * 4 + 3] > 8) {
+            low = yy;
+            break;
+          }
+        }
+        out.push(low);
+      }
+      return out;
+    };
+    const lay = (sp: Sprite, at: number): void => {
+      const ft = feet(sp);
+      const sx0 = Math.round((sp.ax - 16) * (sp.img.width / sp.w));
+      let last = -1;
+      for (let k = 0; k < half; k++) {
+        let sx = sx0 + k;
+        // (an empty column of the face, at its edges: the one beside it again)
+        if (sx < 0 || sx >= sp.img.width || ft[sx] < 0) sx = last;
+        if (sx < 0) {
+          for (let j = k + 1; j < half && sx < 0; j++) if (ft[sx0 + j] >= 0) sx = sx0 + j;
+        }
+        if (sx < 0) continue;
+        last = sx;
+        g.drawImage(sp.img, sx, 0, 1, sp.img.height, at + k, foot - ft[sx], 1, sp.img.height);
+      }
+    };
+    lay(a, x0);
+    lay(b, x0 + half);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(0,0,0,0.18)';
+    g.fillRect(0, 0, c.width, c.height);
+    const out: Sprite = { img: c, w: a.w, h: a.h, ax: a.ax, ay: a.ay, density: a.density };
+    if (!byB) {
+      byB = new WeakMap();
+      this.flatMemo.set(a, byB);
+    }
+    byB.set(b, out);
+    return out;
   }
 
   /** The half of a cut tile that is floor: the flagstones, cut along the line, and the shadows of the walls over it. (px, py): where its diamond is drawn, lifted as it is. */
