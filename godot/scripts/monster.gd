@@ -2389,10 +2389,10 @@ func _draw_over(c: CanvasItem) -> void:
 			if PrizeCarry.ON and PrizeCarry.prize_of(self) != "":
 				hue = PrizeCarry.color_of(self)
 			PF.draw(c, title, 0.0, y - 8.0, hue, {"align": "center", "font": "small", "shadow": INK})
-	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest: CHAINED, and how he is freed: chained_rare.gd)
+	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
+	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
 	if chained == 1 and ChainedRare.signs():
-		var how := "TAP TO FREE" if mgr.main != null and mgr.main._touch != null and mgr.main._touch.on else ("B TO FREE" if mgr.main != null and mgr.main.pad_live else "E TO FREE")
-		var label := "CHAINED: " + how
+		var label := "TAP TO FREE" if mgr.main != null and mgr.main._touch != null and mgr.main._touch.on else ("B TO FREE" if mgr.main != null and mgr.main.pad_live else "E TO FREE")
 		var lw := PF.width(label, "small")
 		var ly := roundf(-_head() - 15.0 - lift) - 13.0 - 11.0 if not carries.is_empty() else y - 19.0
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly - 2.0, lw + 6.0, 9.0), INK)

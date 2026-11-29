@@ -321,8 +321,8 @@ func _frames(k: int, secs: float) -> int:
 
 
 ## THE CHAINED FOE MADE PLAIN (`--only=chainsigns --shots=<dir>`, its switch on for the check: chained_rare.gd SIGNS): floor 2 of the
-## story, the ring lit, a hero who has never met one walked into sight of its chained foe: the banner (CHAINED FOE), said once and
-## kept with him; the quest's rune and the CHAINED slip over the foe, and his mark on the small map, pictured; and with fingers.
+## story, the ring lit, a hero who has never met one walked into sight of its chained foe: the banner (CHAINED FOES), said once and
+## kept with him; the quest's rune and the TAP TO FREE slip over the foe, and his mark on the small map, pictured; and with fingers.
 func signs_check(main, hero, d: String) -> void:
 	M = main
 	h = hero
@@ -359,13 +359,13 @@ func signs_check(main, hero, d: String) -> void:
 		_beside(cr.m.world, 5.0)
 	await _wait(1.2)
 	var b: Dictionary = M.guide.banner(false)
-	_line(cr.told and M.loot.chained_told and str(b.get("caption", "")) == "CHAINED FOE", "in his sight 5 tiles off: the banner %s / %s / %s; kept with him (%s)" % [b.get("caption", ""), b.get("text", ""), b.get("sub", ""), M.loot.chained_told])
+	_line(cr.told and M.loot.chained_told and str(b.get("caption", "")) == "CHAINED FOES", "in his sight 5 tiles off: the banner %s / %s / %s; kept with him (%s)" % [b.get("caption", ""), b.get("text", ""), b.get("sub", ""), M.loot.chained_told])
 	await M._snap(dir + "/signs_first.png")
 	var marks: Array = M._mini._marks().filter(func(x): return x.size() > 6 and x[6] == "chained")
 	_line(marks.size() == 1, "his mark on the small map: %d" % marks.size())
 	await _wait(CR.CHAINED_BANNER + 1.0)
 	b = M.guide.banner(false)
-	_line(str(b.get("caption", "")) != "CHAINED FOE", "%d s on: the banner gone (%s)" % [int(CR.CHAINED_BANNER + 1.0), b.get("caption", "-")])
+	_line(str(b.get("caption", "")) != "CHAINED FOES", "%d s on: the banner gone (%s)" % [int(CR.CHAINED_BANNER + 1.0), b.get("caption", "-")])
 	await M._snap(dir + "/signs_after.png")
 	M._mini.show_panel("map")
 	await _wait(0.5)
