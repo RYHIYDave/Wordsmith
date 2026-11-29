@@ -71,7 +71,8 @@ var ask_at := -1
 ## word, may be in its place): the quest's line counts only the time it is seen.
 ## QUEST TALK (main.gd quest_talk_on): each quest under way, its name and its short line, as the left of the screen shows them
 ## (hud.gd). Floors 1 to 5's three: the wordsmith's Master Rune-stone, the armourer's furnace, the wordsmith's Meldstone. The lines
-## cut to a few words each, his word on the phone, 29 Nov 2026: “The quest banner is way too wordy” (the left line, his pick).
+## cut to a few words each, his word on the phone, 29 Nov 2026: “The quest banner is way too wordy” (the left line, his pick); in
+## at his yes to the picture (docs/mockups/quest_words/left_lines_shorter.png): “Yes, new build (Recommended)”.
 const QUEST_LOG := {
 	"stone": ["THE MASTER RUNE-STONE", "Find the fallen wordsmith."],
 	"stoneCarried": ["THE MASTER RUNE-STONE", "Bring it to the wordsmith."],
