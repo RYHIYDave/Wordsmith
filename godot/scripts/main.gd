@@ -3844,6 +3844,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_safe.gd").new().noupright(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "tappick":
+		await preload("res://scripts/check_safe.gd").new().tap_pick(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "tapbuttons":
 		await preload("res://scripts/check_safe.gd").new().tap_buttons(self, hero, dir)
 		get_tree().quit()
