@@ -65,7 +65,13 @@ func run(main, hero, dir: String) -> void:
 	var spot := Vector2(18.5, 18.5)
 	var shaft := Vector2(20.5, 18.5)
 
-	# OFF, as the game plays today: the look's own cage in the corner, nothing of ours
+	# OFF, as the game played before it: the look's own cage in the corner, nothing of ours
+	# (the switch is on in the game since his yes, 29 Nov 2026: this check sets what it needs itself, and puts back what it found)
+	var was := Town.CAGE_RISES
+	if was:
+		Town.CAGE_RISES = false
+		await M.go_to("town", "gate")
+		await M._wait(0.3)
 	_line(not Town.CAGE_RISES and M.town != null and M.town.cage == null and _shaft_items() == 2, "the switch off: no town_cage, the look's shaft head drawn (its layers: %d)" % _shaft_items())
 	h.world = spot
 	await M._wait(0.5)
@@ -80,7 +86,7 @@ func run(main, hero, dir: String) -> void:
 	var cage = M.town.cage
 	_line(cage != null and cage.state == "after" and _shaft_items() == 0, "the switch on: town_cage on the shaft's tile, standing (%s); the look's shaft head not drawn (%d)" % [cage.state if cage != null else "none", _shaft_items()])
 	if cage == null:
-		Town.CAGE_RISES = false
+		Town.CAGE_RISES = was
 		return
 
 	# BEFORE: the hatch shut, no cage (by night: the town's until the ride up)
@@ -158,6 +164,7 @@ func run(main, hero, dir: String) -> void:
 	await M.go_to("town", "gate")
 	await M._wait(0.3)
 	_line(M.town.cage == null and _shaft_items() == 2, "the switch off again: the town as it was (the look's shaft head, %d layers)" % _shaft_items())
+	Town.CAGE_RISES = was
 	print("TOWNCAGE: %d checks, %d wrong %s" % [n, bad.size(), bad])
 
 
@@ -171,6 +178,7 @@ func film(main, hero, dir: String) -> void:
 	h.walked = 5.0
 	# (the film begun by this check's own hands, as before the Build agent's wiring: a hero the wiring holds to have been up)
 	M.loot.cage_up = true
+	var was := Town.CAGE_RISES
 	Town.CAGE_RISES = true
 	var shaft := Vector2(20.5, 18.5)
 	# (every frame drawn from here on kept, in order)
@@ -229,4 +237,4 @@ func film(main, hero, dir: String) -> void:
 	await M._wait(1.6)
 	RenderingServer.frame_post_draw.disconnect(keep)
 	print("TOWNCAGE FILM: %d frames" % shot[0])
-	Town.CAGE_RISES = false
+	Town.CAGE_RISES = was

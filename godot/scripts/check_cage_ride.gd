@@ -156,7 +156,10 @@ func run(main, hero, dir: String) -> void:
 	var shaft := Vector2(20.5, 18.5)
 	var film_sounds := _film_sounds()
 
-	# --- THE SWITCH OFF: the game as it is today
+	# --- THE SWITCH OFF: the game as it was before it
+	# (the switch is on in the game since his yes, 29 Nov 2026: this check sets what it needs itself, and puts back what it found)
+	var was := Town.CAGE_RISES
+	Town.CAGE_RISES = false
 	await M.go_to("town", "gate")
 	await _secs(0.3)
 	_line(not Town.CAGE_RISES and not loot.cage_up and M.town.cage == null and _shaft_items() == 2,
@@ -180,7 +183,7 @@ func run(main, hero, dir: String) -> void:
 	var cage = M.town.cage
 	if cage == null:
 		_line(false, "the switch on: no town_cage made")
-		Town.CAGE_RISES = false
+		Town.CAGE_RISES = was
 		print("CAGERIDE: %d checks, %d wrong %s" % [n, bad.size(), bad])
 		return
 	_line(cage.state == "before" and not cage._front.visible and _shaft_items() == 0 and _rider() == null,
@@ -205,7 +208,7 @@ func run(main, hero, dir: String) -> void:
 	_line(down and up and cage != null and cage.state == "rising" and ride != null and M._curtain.color.a > 0.9 and h.ride_lift < -100.0 and loot.cage_up,
 		"the first ride up: as the town is laid, the curtain still drawn (%.2f), the film is begun (%s): he far down the shaft (lift %.0f), the cage his from now (%s)" % [M._curtain.color.a, cage.state if cage != null else "no cage", h.ride_lift, loot.cage_up])
 	if ride == null:
-		Town.CAGE_RISES = false
+		Town.CAGE_RISES = was
 		print("CAGERIDE: %d checks, %d wrong %s" % [n, bad.size(), bad])
 		return
 	var film: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(cage.DIR + "/film.json"))
@@ -334,6 +337,7 @@ func run(main, hero, dir: String) -> void:
 	await M.go_to("town", "gate")
 	await _secs(0.3)
 	_line(M.town.cage == null and _shaft_items() == 2, "the switch off again, a hero not up: the town as it was (the look's shaft head, %d layers; town_cage %s)" % [_shaft_items(), M.town.cage])
+	Town.CAGE_RISES = was
 	print("CAGERIDE: %d checks, %d wrong %s" % [n, bad.size(), bad])
 
 
@@ -350,6 +354,7 @@ func film(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	h.walked = 5.0
+	var was := Town.CAGE_RISES
 	Town.CAGE_RISES = true
 	M.loot.cage_up = false
 	M.loot.morning = false
@@ -428,4 +433,4 @@ func film(main, hero, dir: String) -> void:
 	roll.call(false)
 	RenderingServer.frame_post_draw.disconnect(keep)
 	print("CAGERIDE FILM FRAMES %d drawn, %d kept" % [drawn[0], kept[0]])
-	Town.CAGE_RISES = false
+	Town.CAGE_RISES = was
