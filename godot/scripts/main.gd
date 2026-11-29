@@ -1688,6 +1688,9 @@ func _build(where: String, arrive: String) -> void:
 		look.place = files_of(where)
 		# (floor 2 under one night sky, look.gd F2_SKY; `--f2sky=1` for its pictures)
 		look.f2_sky = look.F2_SKY or _arg("f2sky") == "1"
+		look.f2_keep = look.F2_KEEP or _arg("f2keep") == "1"
+		look.wall_tops = look.WALL_TOPS or _arg("walltops") == "1"
+		look.mend = look.MEND or _arg("mend") == "1"
 		look.back_layer = back
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
@@ -3952,6 +3955,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SIX ENEMIES MADE LIVELIER: check_enemies8.gd)
 	if _arg("only") == "enemies8":
 		await preload("res://scripts/check_enemies8.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (EVERY WALL OF A FLOOR, the whole of it pictured a screen at a time: check_walls.gd, --floor=<N>)
+	if _arg("only") == "walls":
+		await preload("res://scripts/check_walls.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)
