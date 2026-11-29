@@ -43,7 +43,7 @@ const STANCES := ["vfirestance", "vlightningstance", "vpoisonstance"]
 ## The new stones (talents.gd _brawler2): where each is, what it hangs from, its card.
 const NODES := {
 	"vflurry": {"name": "Flurry", "path": "punch", "from": ["vstiffjab"], "at": [0.0, 4.25], "big": true,
-		"text": "Every tap throws 3 quick punches instead of 1, each for 60% damage."},
+		"text": "Every TAP throws 3 quick punches instead of 1, each for 60% damage."},
 	"vmomentum": {"name": "Momentum", "path": "jump", "from": ["vlightfeet"], "at": [3.3, 4.25], "big": true,
 		"text": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump."},
 	"vcannonkick": {"name": "Cannon Kick", "path": "kick", "from": ["vswitchkick"], "at": [6.6, 4.25], "big": true,

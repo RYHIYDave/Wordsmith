@@ -287,11 +287,11 @@ const MAGE2: TalentTree = {
   talents: [
     ...MAGE.talents.map((t) => (MAGE2_AT[t.id] ? { ...t, works: true, ...MAGE2_AT[t.id] } : { ...t, works: true })),
     // (the swaps, beside each path's first stone)
-    { id: 'ball', name: 'Ball', big: true, path: 'fire', at: [1.5, -0.9], from: ['kindling'], text: 'Learn BALL: a comet that bursts on the first enemy it hits. Set it on tap or hold (ATTACKS).' },
-    { id: 'beam', name: 'Beam', big: true, path: 'lightning', at: [1.5, 1.1], from: ['charged'], text: 'Learn BEAM: held, it burns toward your finger through all in its line. On hold (ATTACKS).' },
-    { id: 'spear', name: 'Spear', big: true, path: 'frost', at: [1.5, 4.9], from: ['bittercold'], text: 'Learn SPEAR: a crystal lance through every enemy in its line. Set it on tap or hold (ATTACKS).' },
+    { id: 'ball', name: 'Ball', big: true, path: 'fire', at: [1.5, -0.9], from: ['kindling'], text: 'Learn BALL: a comet that bursts on the first enemy it hits. Set it on TAP or HOLD (ATTACKS).' },
+    { id: 'beam', name: 'Beam', big: true, path: 'lightning', at: [1.5, 1.1], from: ['charged'], text: 'Learn BEAM: HOLD, and it burns toward your finger through all in its line. On HOLD (ATTACKS).' },
+    { id: 'spear', name: 'Spear', big: true, path: 'frost', at: [1.5, 4.9], from: ['bittercold'], text: 'Learn SPEAR: a crystal lance through every enemy in its line. Set it on TAP or HOLD (ATTACKS).' },
     // (where her paths meet, and the far end)
-    { id: 'aura', name: 'Aura', big: true, path: 'aura', at: [3, 2], from: ['searing', 'forking', 'deepfreeze'], pick: { ids: ['fire', 'lightning', 'frost'], names: ['FIRE', 'LIGHTNING', 'FROST'], lock: true }, text: 'AURA: tap yourself. FIRE burns all near; LIGHTNING bolts them; FROST shields and chills.' },
+    { id: 'aura', name: 'Aura', big: true, path: 'aura', at: [3, 2], from: ['searing', 'forking', 'deepfreeze'], pick: { ids: ['fire', 'lightning', 'frost'], names: ['FIRE', 'LIGHTNING', 'FROST'], lock: true }, text: 'AURA: TAP yourself. FIRE burns all near; LIGHTNING bolts them; FROST shields and chills.' },
     { id: 'lasting', name: 'Lasting Aura', big: true, path: 'aura', at: [7, 2], from: ['inferno', 'stormcaller', 'shatter'], text: 'Your Aura stays on.' },
   ],
 };
@@ -300,7 +300,7 @@ const RANGER2: TalentTree = {
   talents: [
     ...RANGER.talents.map((t) => ({ ...t, works: true })),
     { id: 'snare', name: 'Snare', big: true, path: 'traps', at: [6.9, -0.25], from: ['widetraps'], text: 'SNARE, for Shot: thrown where you point; what walks in is held, then it bursts.' },
-    { id: 'snipe', name: 'Snipe', big: true, path: 'arrows', at: [6.9, 4.25], from: ['splitshot'], text: 'SNIPE, for Volley: hold to charge; a harder, wider, faster arrow that knocks back.' },
+    { id: 'snipe', name: 'Snipe', big: true, path: 'arrows', at: [6.9, 4.25], from: ['splitshot'], text: 'SNIPE, for Volley: HOLD to charge; a harder, wider, faster arrow that knocks back.' },
     { id: 'rally', name: 'Rally', big: true, path: 'wind', at: [2.6, 0.3], from: COMPANIONS.on ? ['wildcompanion'] : ['windrunner'], text: 'RALLY, for Volley: your companions and allies near you attack faster and harder.' },
   ],
 };
@@ -536,7 +536,7 @@ const TINKERER_TREE: TalentTree = {
     // (THE CONTRAPTION'S PICK, his word to the art chat, 31 Oct, 00:04: “And have the same option when swapping vial to
     // contraption”, “Energy bolts, and let’s make the contraption throw little bombs.  She’s marketed as a demolitionist and we
     // need to fit that in better”; picked on the talent, his “On the talent itself (Recommended)”)
-    { id: 'contraptions', name: 'Contraption', big: true, works: true, path: 'vials', at: [0, -1], from: ['madmixture', 'fortune'], text: 'Her tap sets down a Contraption in place of the Vial Toss, three at once. It fires her pick: little bombs (Dexterity) or energy bolts (Int).', pick: { ids: ['bombs', 'energy'], names: ['BOMBS', 'ENERGY'] } },
+    { id: 'contraptions', name: 'Contraption', big: true, works: true, path: 'vials', at: [0, -1], from: ['madmixture', 'fortune'], text: 'Her TAP sets down a Contraption in place of the Vial Toss, three at once. It fires her pick: little bombs (Dexterity) or energy bolts (Int).', pick: { ids: ['bombs', 'energy'], names: ['BOMBS', 'ENERGY'] } },
     { id: 'alchemy', name: 'Alchemy', big: false, works: true, path: 'vials', at: [1, -R3], from: ['madmixture'], text: 'An enemy her vials kill always drops gold.' },
     { id: 'thebigone', name: 'The Big One', big: true, works: true, path: 'vials', at: [R3, -1], from: ['alchemy'], text: 'Every fifth vial is a big one: it bursts three times as wide and knocks everything down.' },
     // THE GOLEM, round under the bottom
@@ -546,7 +546,7 @@ const TINKERER_TREE: TalentTree = {
     // ranged where his hold becomes a big charged shot”, and 31 Oct, 00:00, “I want both”: “Yes, one pick, two arms
     // (Recommended)”; to the main chat, 31 Oct: where, “Turn Tesla Coil into it (Recommended)”; let go early, “A weaker shot
     // fires”)
-    { id: 'gunarm', name: 'Gun Arm', big: false, works: true, path: 'golem', at: [0, 2], from: ['shrapnel'], text: 'The Golem fights from range with a gun arm, her pick: cannon (Dexterity) or tesla coil (Int). Her hold charges a great shot.', pick: { ids: ['cannon', 'tesla'], names: ['CANNON', 'TESLA COIL'] } },
+    { id: 'gunarm', name: 'Gun Arm', big: false, works: true, path: 'golem', at: [0, 2], from: ['shrapnel'], text: 'The Golem fights from range with a gun arm, her pick: cannon (Dexterity) or tesla coil (Int). Her HOLD charges a great shot.', pick: { ids: ['cannon', 'tesla'], names: ['CANNON', 'TESLA COIL'] } },
     { id: 'markii', name: 'Mark II', big: true, works: true, path: 'golem', at: [0, 1], from: ['gunarm'], text: 'She can whistle out a second Golem: two at once.' },
     { id: 'prospector', name: 'Prospector', big: false, works: true, path: 'golem', at: [1, R3], from: ['gunarm'], text: 'Every ground pound digs up a handful of gold.' },
     { id: 'overdrive', name: 'Overdrive', big: true, works: true, path: 'golem', at: [R3, 1], from: ['prospector'], text: 'Her whistle sends the Golem into overdrive for five seconds: it moves and strikes twice as fast.' },
@@ -646,13 +646,13 @@ const VETERAN_TREE: TalentTree = {
     { id: 'vlauncher', name: 'Launcher', big: true, works: true, path: 'punch', at: [0, -0.3], from: ['vknockdown'], text: 'His flying uppercut throws up everything in its cone; while they hang in the air, his blows on them land twice as hard.' },
     // THE JUMP GLOBE (his swipe: the dodge jump, and the jump spent on every fire globe)
     { id: 'vlightfeet', name: 'Light Feet', big: false, works: true, path: 'jump', at: [3.3, 3], from: [], text: 'His jump comes back a third sooner: two fire globes in a combo, more often.' },
-    { id: 'vfirestarter', name: 'Fire Starter', big: false, works: true, path: 'jump', at: [2.3, 2], from: ['vlightfeet'], text: 'Landing from a dodge jump, his next tap or hold comes out in fire, the uppercut or the spin kick, and spends no jump.' },
+    { id: 'vfirestarter', name: 'Fire Starter', big: false, works: true, path: 'jump', at: [2.3, 2], from: ['vlightfeet'], text: 'Landing from a dodge jump, his next TAP or HOLD comes out in fire, the uppercut or the spin kick, and spends no jump.' },
     { id: 'vstoke', name: 'Stoke', big: false, works: true, path: 'jump', at: [4.3, 2], from: ['vlightfeet'], text: 'Each fire move that lands takes two seconds off his jump’s wait.' },
     { id: 'vhangtime', name: 'Hang Time', big: true, works: true, path: 'jump', at: [3.3, 1], from: ['vfirestarter', 'vstoke'], text: 'In the air nothing touches him: through every jump and every fire move, from take-off to landing.' },
     // (the lock that joins the three globes, from any globe's top)
     { id: 'vfullset', name: 'The Full Set', big: true, works: true, path: 'jump', at: [3.3, -0.3], from: ['vknockdown', 'vhangtime', 'vaftershock'], text: 'A combo locked with a punch, a kick and a fire globe in it ends in a finisher: its last blow lands three times as hard and throws them.' },
     // THE KICK GLOBE (his holds: the round kick, the push kick), and over it its fire, the flying knee and the spinning jump kick
-    { id: 'vswitchkick', name: 'Switch Kick', big: false, works: true, path: 'kick', at: [6.6, 3], from: [], text: 'A hold straight after a tap is a switch kick: his round kick with half its wind-up.' },
+    { id: 'vswitchkick', name: 'Switch Kick', big: false, works: true, path: 'kick', at: [6.6, 3], from: [], text: 'A HOLD straight after a TAP is a switch kick: his round kick with half its wind-up.' },
     { id: 'vlonglegs', name: 'Long Legs', big: false, works: true, path: 'kick', at: [5.6, 2], from: ['vswitchkick'], text: 'His kicks reach a tile further: 3½ tiles; the push kick and the spinning jump kick 4½.' },
     { id: 'vwallslam', name: 'Wall Slam', big: false, works: true, path: 'kick', at: [7.6, 2], from: ['vswitchkick'], text: 'An enemy his kick drives into a wall, or into another enemy, is stunned for two seconds.' },
     { id: 'vaftershock', name: 'Aftershock', big: true, works: true, path: 'kick', at: [6.6, 1], from: ['vlonglegs', 'vwallslam'], text: 'Every kick that lands sends a ring of force through the floor round the one he kicked: everything within a tile and a half of it falls.' },

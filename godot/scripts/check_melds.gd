@@ -780,16 +780,22 @@ func page(dir: String) -> void:
 		"before the Meldstone: his prompt '%s', used: his half on its trade page (%s), no MELD tab; melding refused: %s" % [before, inv.wsmith, loot.meld_problem("fire", "frost")])
 	if inv.visible:
 		inv.toggle()
-	# --- the Meldstone given: FLAME and FROST
+	# --- the Meldstone given: his class's own two words to meld (loot.gd meldstone_words: the ring's word and the armourer's)
 	loot.meld = "stone"
 	await M._wait(0.2)
-	var giving: String = M.town.prompt[0]
+	var pair: Array = loot.meldstone_words()
+	var giving: String = "%s (%s)" % [M.town.prompt[0], M.town.prompt[1]]
 	await M._key(KEY_E)
 	await M._wait(0.5)
-	_line(giving == "E: Give the Meldstone" and loot.meld == "open" and int(loot.words.get("fire", 0)) == 1 and int(loot.words.get("frost", 0)) == 1,
-		"'%s': the Meldstone his (meld '%s'), FLAME x%d and FROST x%d given to meld" % [giving, loot.meld, int(loot.words.get("fire", 0)), int(loot.words.get("frost", 0))])
+	_line(giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == 1 and int(loot.words.get(pair[1], 0)) == 1,
+		"'%s': the Meldstone his (meld '%s'), %s x%d and %s x%d given to meld" % [giving, loot.meld, str(pair[0]).to_upper(), int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), int(loot.words.get(pair[1], 0))])
 	if inv.visible:
 		inv.toggle()
+	# (the page's own trial below melds FLAME and FROST into SCALD: given him here, his own two put by)
+	for k in loot.words.keys():
+		loot.words[k] = 0
+	loot.words["fire"] = 1
+	loot.words["frost"] = 1
 	# --- his half: TRADE first, then MELDING
 	await M._wait(0.3)
 	var using: String = M.town.prompt[0]

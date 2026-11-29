@@ -184,11 +184,11 @@ func mystic_hand_in() -> void:
 	if due == "featherAsk":
 		feather = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
-		main.loot.say(str(T["featherAsk"]), MSG_QUEST)
+		main.giver_says("mystic", str(T["featherAsk"]), MSG_QUEST)
 	elif due == "featherGive":
 		feather = "given"
 		main.sfx.play("rare")
-		main.loot.say(str(T["featherGivenBosses"]) if bool(Q["switches"]["f9Lairs"]) else str(T["featherGiven"]), MSG_QUEST)
+		main.giver_says("mystic", str(T["featherGivenBosses"]) if bool(Q["switches"]["f9Lairs"]) else str(T["featherGiven"]), MSG_QUEST)
 
 
 # --- who has something for him (game.ts questGivers, turnInFor) ---

@@ -89,12 +89,14 @@ func arrived() -> void:
 
 
 ## (QUEST TALK) A quest giver's words, in his box over his head: game pixels wide as TALK_W at most, up TALK_MIN s at least.
-func talk(who: String, text: String) -> void:
+func talk(who: String, text: String) -> bool:
 	var town = main.town
 	var at = _where(town, who) if town != null and is_instance_valid(town) else null
 	if at == null:
-		return
+		return false
 	talk_line = {"who": who, "text": text, "at": at, "t": 0.0, "long": maxf(TALK_MIN, 1.5 + text.length() * TALK_PER)}
+	heard.append([who, text])
+	return true
 	# (a townsperson's passing line gives way to it)
 	tag = {}
 

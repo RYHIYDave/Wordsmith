@@ -1945,7 +1945,7 @@ export const QUEST_ITEM = {
   ringSecs: 4.7,
   // (EXITS, game/ways.ts: a new game begins in town, and the wordsmith, used, gives the quest; his line, and his prompt before it)
   ask: 'The wordsmith: "The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring me the stone."',
-  askPrompt: 'Talk to the wordsmith',
+  askPrompt: 'Wordsmith',
 };
 /**
  * QUEST ITEMS ARE GIVEN BY USING THE ONE THEY ARE FOR, NOT BY WALKING PAST HIM. His word, 13 Oct
@@ -1954,7 +1954,7 @@ export const QUEST_ITEM = {
  * wordsmith when the hero uses him (the use button beside him, his prompt, or a tap on him), and
  * his prompt says so (`prompt`); walked past, nothing happens. Off until his yes to pictures of it.
  */
-export const HAND_IN = { on: true, prompt: 'Give the rune-stone' };
+export const HAND_IN = { on: true, prompt: 'Wordsmith' };
 /**
  * The first dungeon, gentler, with the first levels on: about half the monsters of a first
  * dungeon (its budget, against `monsterBudget(1)`'s 120), in packs of two to four, one room of

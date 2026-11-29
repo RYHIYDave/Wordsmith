@@ -80,7 +80,37 @@ const QUEST_LOG := {
 	"furnaceOut": ["THE FURNACE", "The furnace is out. Speak to the armourer."],
 	"meld": ["THE MELDSTONE", "Find the cult's stronghold under the ossuary. Take the Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Bring the Meldstone to the wordsmith."],
+	# (floors 6 to 10: the mystic's feather, then the ward-stone)
+	"feather": ["THE QUEEN'S FEATHER", "Take a feather from the Queen vulture on the Ledge Road."],
+	"featherCarried": ["THE QUEEN'S FEATHER", "Bring the feather to the mystic."],
+	"wardstone": ["THE WARD-STONE", "Take the ward-stone's pieces from the beasts of the Pinewood (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces in the cult's obelisks in the Sunken Fen."],
+	"wardstoneDone": ["THE WARD-STONE", "The siege is broken. Defeat the Drowned Eye."],
+	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
+	"jar": ["THE CRIER'S VOICE", "Find one of the Silent Order's jars in the sewers."],
+	"jarCarried": ["THE CRIER'S VOICE", "Bring the Crier's voice to the mystic."],
+	"pages": ["THE UNSTRUCK PAGES", "Find the three unstruck pages (%d of 3)."],
+	"pagesWhole": ["THE UNSTRUCK PAGES", "Lay a page down to wipe away the Censor's ink."],
+	"clapper": ["THE CLAPPER", "Wake the Muffled Bell and ring every bell in time. Bring the armourer the clapper."],
+	"clapperCarried": ["THE CLAPPER", "Bring the clapper to the armourer."],
+	# (floors 16 to 20: the armourer's songbird, the stranger's court, the knight-captain's voice)
+	"bird": ["THE SONGBIRD", "Find its key, its spring and the bird (%d of 3)."],
+	"birdWhole": ["THE SONGBIRD", "Bring the songbird to the armourer."],
+	"court": ["THE ROYAL COURT", "Bring the stranger a Princess, Prince, Queen and King."],
+	"courtWhole": ["THE ROYAL COURT", "Bring the stranger the whole court."],
+	"captain": ["THE KNIGHT-CAPTAIN", "Bring his voice to the knight-captain in the Keep's barracks."],
 }
+
+
+## (a quest's line with its count in it)
+func _logged(key: String, n := -1) -> Array:
+	var q: Array = QUEST_LOG[key]
+	return [q[0], str(q[1]) % n if n >= 0 else str(q[1])]
+
+
+## (how many of a set's three are his: the bits of `v`)
+func _bits(v: int) -> int:
+	return (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1)
 
 
 func quest_log() -> Array:
@@ -104,6 +134,44 @@ func quest_log() -> Array:
 		out.append(QUEST_LOG["meldCarried"])
 	elif loot.meld_ask and loot.meld == "":
 		out.append(QUEST_LOG["meld"])
+	var q6 = main.get("quest610")
+	if q6 != null:
+		match str(q6.feather):
+			"asked":
+				out.append(_logged("feather"))
+			"got":
+				out.append(_logged("featherCarried"))
+			"given":
+				if int(loot.cleared) < 10:
+					var p = q6.get("pillars")
+					if p != null and is_instance_valid(p) and p.siege_broken():
+						out.append(_logged("wardstoneDone"))
+					else:
+						out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
+	var q11 = main.get("quest1115")
+	if q11 != null:
+		match str(q11.jar):
+			"asked":
+				out.append(_logged("jar"))
+			"got":
+				out.append(_logged("jarCarried"))
+			"given":
+				if int(loot.cleared) < 15:
+					out.append(_logged("pages", q11.taken()) if q11.taken() < 3 else _logged("pagesWhole"))
+		match str(q11.clapper):
+			"asked":
+				out.append(_logged("clapper"))
+			"got":
+				out.append(_logged("clapperCarried"))
+	var q16 = main.get("quest1620")
+	if q16 != null:
+		if str(q16.bird) == "asked":
+			var n := _bits(int(q16.bird_parts))
+			out.append(_logged("bird", n) if n < 3 else _logged("birdWhole"))
+		if str(q16.court) == "asked":
+			out.append(_logged("courtWhole") if q16.court_due() == "courtGive" else _logged("court"))
+		if str(q16.captain_jar) == "got":
+			out.append(_logged("captain"))
 	return out
 
 

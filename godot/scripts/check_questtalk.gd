@@ -105,4 +105,40 @@ func run(main, h, dir: String) -> void:
 	loot.meld = "stone"
 	await main._wait(0.3)
 	_line(_log_names() == ["THE MELDSTONE: Bring the Meldstone to the wordsmith."], "the Meldstone carried: %s" % [_log_names()])
+
+	# --- floors 6 to 20: each later quest's short line on the left, step by step (his yes of 29 Nov to the look covers them)
+	loot.meld = "open"
+	var q6 = main.quest610
+	var q11 = main.quest1115
+	var q16 = main.quest1620
+	var steps := [
+		[[[q6, "feather", "asked"]], "THE QUEEN'S FEATHER: Take a feather from the Queen vulture on the Ledge Road."],
+		[[[q6, "feather", "got"]], "THE QUEEN'S FEATHER: Bring the feather to the mystic."],
+		[[[q6, "feather", "given"], [q6, "pieces", 1], [loot, "cleared", 9]], "THE WARD-STONE: Take the ward-stone's pieces from the beasts of the Pinewood (1 of 3)."],
+		[[[q6, "pieces", 7]], "THE WARD-STONE: Set the pieces in the cult's obelisks in the Sunken Fen."],
+		[[[loot, "cleared", 11], [q11, "jar", "asked"]], "THE CRIER'S VOICE: Find one of the Silent Order's jars in the sewers."],
+		[[[q11, "jar", "got"]], "THE CRIER'S VOICE: Bring the Crier's voice to the mystic."],
+		[[[q11, "jar", "given"], [q11, "pages", 2]], "THE UNSTRUCK PAGES: Find the three unstruck pages (1 of 3)."],
+		[[[q11, "pages", 7]], "THE UNSTRUCK PAGES: Lay a page down to wipe away the Censor's ink."],
+		[[[loot, "cleared", 15], [q11, "clapper", "asked"]], "THE CLAPPER: Wake the Muffled Bell and ring every bell in time. Bring the armourer the clapper."],
+		[[[q11, "clapper", "got"]], "THE CLAPPER: Bring the clapper to the armourer."],
+		[[[q11, "clapper", "given"], [loot, "cleared", 16], [q16, "bird", "asked"], [q16, "bird_parts", 5]], "THE SONGBIRD: Find its key, its spring and the bird (2 of 3)."],
+		[[[q16, "bird_parts", 7]], "THE SONGBIRD: Bring the songbird to the armourer."],
+		[[[q16, "bird", "mended"], [q16, "court", "asked"], [loot, "cards", {"queen": 1}]], "THE ROYAL COURT: Bring the stranger a Princess, Prince, Queen and King."],
+		[[[loot, "cards", {"princess": 1, "prince": 1, "queen": 1, "king": 1}]], "THE ROYAL COURT: Bring the stranger the whole court."],
+		[[[q16, "court", "given"], [q16, "captain_jar", "got"]], "THE KNIGHT-CAPTAIN: Bring his voice to the knight-captain in the Keep's barracks."],
+	]
+	for s in steps:
+		for kv in s[0]:
+			kv[0].set(kv[1], kv[2])
+		await main._wait(0.1)
+		_line(_log_names() == [s[1]], "on the left: %s" % [_log_names()])
+	# (a picture of three at once: the songbird half found, the court asked for, the captain's voice in hand)
+	q16.bird = "asked"
+	q16.bird_parts = 3
+	q16.court = "asked"
+	loot.cards = {"king": 1}
+	await main._wait(0.3)
+	await main._snap(dir + "/q9_floors_16_to_20_three_at_once.png")
+	_line(_log_names().size() == 3, "three at once: %s" % [_log_names()])
 	print("QUESTTALK: %d of %d steps as they should be%s" % [n - bad.size(), n, "" if bad.is_empty() else "; not: " + str(bad)])

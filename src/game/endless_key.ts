@@ -71,5 +71,5 @@ export const KEY_TEXT = {
   through: 'Down into the light.',
   /** (until the next stage builds the fight below) */
   notYet: 'Below the landing, something waits. (The fight is still being built.)',
-  prompt: 'Wordsmith: set the four shards in the bench',
+  prompt: 'Wordsmith',
 } as const;

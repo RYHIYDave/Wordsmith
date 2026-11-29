@@ -2542,8 +2542,9 @@ func boss_card(name: String, secs: float) -> void:
 ## QUEST TALK (speech.gd talk, guide.gd quest_log): the quest givers' words in a box over their heads, and each quest's short line
 ## on the left of the screen. His words, 29 Nov 2026, 01:02: “id like their longer quest giving dialogue to be in text boxes about
 ## their head with a summary as the quest test on the left side of the screen”. OFF until his yes to pictures of it (PICTURES
-## FIRST); `--questtalk=1` sets it on (the pictures: check_questtalk.gd, `--only=questtalk`).
-const QUEST_TALK := false
+## FIRST); `--questtalk=1` sets it on (the pictures: check_questtalk.gd, `--only=questtalk`). ON at his yes to the pictures, 29 Nov
+## 2026: “Yes, switch it on (Recommended)”; `--questtalk=0` sets it off.
+const QUEST_TALK := true
 
 
 func quest_talk_on() -> bool:
@@ -2552,15 +2553,22 @@ func quest_talk_on() -> bool:
 	return QUEST_TALK
 
 
-## A quest giver's line (the wordsmith's, the armourer's): with QUEST TALK on, the words between its quotes in his box over his
-## head, and what follows them (what he gives) in the feed; off, the whole line in the feed as before.
+## A quest giver's line (the wordsmith's, the armourer's, the mystic's, the stranger's): with QUEST TALK on, in town where he stands,
+## the words between its quotes in his box over his head, and what is told around them in the feed: before them, less the name
+## that only says who speaks ("The armourer:"), and after them (what he gives). Off, or where he is not to be found, the whole line
+## in the feed as before.
 func giver_says(who: String, line: String, color: Color) -> void:
 	var a := line.find("\"")
 	var b := line.find("\"", a + 1) if a >= 0 else -1
-	if not quest_talk_on() or _speech == null or b < 0:
+	if not quest_talk_on() or _speech == null or b < 0 or not is_home(place) or not _speech.talk(who, line.substr(a + 1, b - a - 1)):
 		loot.say(line, color)
 		return
-	_speech.talk(who, line.substr(a + 1, b - a - 1))
+	var before := line.substr(0, a).strip_edges()
+	if before.ends_with(":"):
+		var cut := before.rfind(". ")
+		before = before.substr(0, cut + 1).strip_edges() if cut >= 0 else ""
+	if before != "":
+		loot.say(before, color)
 	var rest := line.substr(b + 1).strip_edges()
 	if rest != "":
 		loot.say(rest, color)
@@ -2634,6 +2642,34 @@ func _wu(ok: bool, what: String) -> void:
 	if not ok:
 		_wu_bad.append(_wu_n)
 	print("WORDS %02d %s: %s" % [_wu_n, "ok" if ok else "WRONG", what])
+
+
+## (the checks) Whether a quest giver's line has been said: whole in the feed, or (QUEST TALK) its words over his head, and what
+## follows them in the feed.
+func _quest_said(line: String) -> bool:
+	if _wu_said(line) == line:
+		return true
+	var a := line.find("\"")
+	var b := line.find("\"", a + 1) if a >= 0 else -1
+	if b < 0 or _speech == null:
+		return false
+	var words := line.substr(a + 1, b - a - 1)
+	var rest := line.substr(b + 1).strip_edges()
+	var over: bool = _speech.heard.any(func(h): return str(h[1]) == words)
+	return over and (rest == "" or _wu_said(rest) == rest)
+
+
+## (the checks) The line said that begins so: in the feed, or (QUEST TALK) a giver's words over his head as the feed had them
+## ("The mystic: \"...\""); or "".
+func _said_or_heard(begins: String) -> String:
+	var s := _wu_said(begins)
+	if s != "" or _speech == null:
+		return s
+	for h in _speech.heard:
+		var line := "The %s: \"%s\"" % [str(h[0]), str(h[1])]
+		if line.begins_with(begins):
+			return line
+	return ""
 
 
 ## (the words' check) The line among what has just been said that begins so, or "".
@@ -2973,7 +3009,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	town._do(town.prompt[1])
 	await _wait(0.3)
 	await _snap(dir + "/w18_the_armourer_asks.png")
-	_wu(ask_prompt == ["E: Armourer", "task"] and loot.furnace == "asked" and _wu_said("The armourer:") == loot.quest_text["furnaceAsk"] and not _inv.visible, "by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s" % [ask_prompt, loot.furnace, _inv.visible, _wu_said("The armourer:")])
+	_wu(ask_prompt == ["E: Armourer", "task"] and loot.furnace == "asked" and _quest_said(loot.quest_text["furnaceAsk"]) and not _inv.visible, "by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s" % [ask_prompt, loot.furnace, _inv.visible, _wu_said("The armourer:")])
 	_wu(town.prompt == ["E: Armourer", "armourer"] and guide.banner().is_empty(), "asked, his prompt is %s (his shelves), and the line at the top is gone %s" % [town.prompt, guide.banner().is_empty()])
 
 	# --- floor 1 again, and floor 3: where the fallen wordsmith lies for a hero whose ring is lit
@@ -3164,7 +3200,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	town._do(town.prompt[1])
 	await _wait(0.4)
 	await _snap(dir + "/w27_heavy_given.png")
-	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == 1 and loot.spare() == held_before + 1 and _wu_said("The armourer: \"The forge") == loot.quest_text["reward"] and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
+	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == 1 and loot.spare() == held_before + 1 and _quest_said(loot.quest_text["reward"]) and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
 	await _wait(0.2)
 	var after_prompt: Array = town.prompt.duplicate()
 	var again: bool = loot.armourer_hand_in()
@@ -7744,7 +7780,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	var asked: String = town.prompt[0]
 	await _key(KEY_E)
 	await _wait(0.3)
-	await _d_step(dir, "wordsmith_asks", asked == "E: Wordsmith" and loot.meld_ask and _wu_said(loot.MELD_ASK) != "",
+	await _d_step(dir, "wordsmith_asks", asked == "E: Wordsmith" and loot.meld_ask and _quest_said(loot.MELD_ASK),
 		"the wordsmith, used (\"%s\"), asks: \"%s\"" % [asked, _wu_said("The wordsmith: \"The cult")])
 	# --- floor 5: the Fleshmancer, the Meldstone ---
 	go_to("floor5", "down")
@@ -7785,14 +7821,14 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# --- the Meldstone given ---
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
-	var giving: String = town.prompt[0]
+	var giving: String = "%s (%s)" % [town.prompt[0], town.prompt[1]]
 	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Heavy)
 	var pair: Array = loot.meldstone_words()
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
 	await _wait(0.4)
 	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The gate is unbarred.")]
-	await _d_step(dir, "wordsmith_given", giving == "E: Give the Meldstone" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
+	await _d_step(dir, "wordsmith_given", giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
 		"\"%s\": %s %d -> %d, %s %d -> %d; said: %s" % [giving, str(pair[0]).to_upper(), had[0], int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), had[1], int(loot.words.get(pair[1], 0)), " / ".join(said)])
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)
 	await _w_until(func(): return town._kept.size() == 2 and town._kept[0].visible, 4.0)

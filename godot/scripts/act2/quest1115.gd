@@ -167,7 +167,7 @@ func hand_in(due: String, at: Vector2) -> void:
 		else:
 			clapper = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
-		loot.say(_t(due), MSG_QUEST)
+		main.giver_says("mystic" if due == "jarAsk" else "armourer", _t(due), MSG_QUEST)
 		return
 	if due == "jarGive":
 		# (her reward: one of the city's words, at random: the main chat's pick, his to change)
@@ -177,7 +177,7 @@ func hand_in(due: String, at: Vector2) -> void:
 		loot._know(w)["found"] = true
 		loot.gain_word(w)
 		main.sfx.play("rare")
-		loot.say(_t("jarGiven", -1, str(Words.word(w)["name"]).to_upper()), MSG_QUEST)
+		main.giver_says("mystic", _t("jarGiven", -1, str(Words.word(w)["name"]).to_upper()), MSG_QUEST)
 		return
 	if due != "clapperGive":
 		return
@@ -192,7 +192,7 @@ func hand_in(due: String, at: Vector2) -> void:
 		if not pool.is_empty():
 			laid_out.append(pool[randi() % pool.size()].duplicate(true))
 	main.sfx.play("rare")
-	loot.say(_t("clapperGiven"), MSG_QUEST)
+	main.giver_says("armourer", _t("clapperGiven"), MSG_QUEST)
 	_hang_bell(true)
 	_lay_out()
 

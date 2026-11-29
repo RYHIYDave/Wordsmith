@@ -119,7 +119,7 @@ test('on, a new game begins in town, a new player too: walking, then the wordsmi
     g.hero.x = st.x;
     g.hero.y = st.y + 1;
     assert.equal(g.handInNear(), 'quest');
-    assert.equal(g.interactHint(), 'Talk to the wordsmith');
+    assert.equal(g.interactHint(), 'Wordsmith');
     const ev = steps(g, 1, using());
     assert.ok(ev.some((e) => e.t === 'questGiven'), 'the quest is given');
     assert.equal(g.questGiven, true);

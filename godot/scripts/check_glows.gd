@@ -2766,7 +2766,7 @@ func shards(main, hero, dir: String) -> void:
 			ws = st
 	h.world = M._free_near(Vector2(float(ws["x"]), float(ws["y"])) + Vector2(0.8, 0.0))
 	await M._wait(0.3)
-	_line(M.town.prompt[0] == "E: Wordsmith: set the four shards in the bench", "by the wordsmith: '%s'" % M.town.prompt[0])
+	_line(M.town.prompt == ["E: Wordsmith", "tablet"], "by the wordsmith: %s" % [M.town.prompt])
 	await M._snap(dir + "/sh_02_four.png")
 	M.town._do("tablet")
 	await M._wait(1.0)

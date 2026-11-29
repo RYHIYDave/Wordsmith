@@ -25,7 +25,7 @@ const TEXT := {
 	"clustervials": "Every bomb bursts into three little ones that bounce out and burst again.",
 	"tar": "Her bombs leave a puddle of tar for three seconds: whatever walks in it is slowed to a crawl.",
 	"madmixture": "Every bomb carries a brew at random, burning, freezing or poisoning, on top of its own words.",
-	"contraptions": "Her tap sets down a Contraption in place of the Bomb Toss, three at once. It fires her pick: little bombs (Dexterity) or energy bolts (Int).",
+	"contraptions": "Her TAP sets down a Contraption in place of the Bomb Toss, three at once. It fires her pick: little bombs (Dexterity) or energy bolts (Int).",
 	"alchemy": "An enemy her bombs kill always drops gold.",
 	"thebigone": "Every fifth bomb is a big one: it bursts three times as wide and knocks everything down.",
 	"growthserum": "A bomb of hers that bursts by her Golem makes it grow: twice as big and twice as strong for five seconds.",
@@ -52,7 +52,7 @@ const NODES := {
 	"teslafence": {"name": "Tesla Fence", "path": "vials", "from": ["contraptions"], "at": [-0.55, -1.15], "big": false,
 		"text": "Lightning arcs between your Contraptions, striking every enemy that crosses the line between two of them."},
 	"cointoss": {"name": "Coin Toss", "path": "gold", "from": ["fortune"], "at": [0.0, 1.0], "big": false,
-		"text": "Your tap throws a fan of 5 gold coins instead of a bomb, each costing 1 gold. Coins hit harder the more gold you carry: +100% per 1,000 gold, up to +200%. (Contraption or Coin Toss: only one.)"},
+		"text": "Your TAP throws a fan of 5 gold coins instead of a bomb, each costing 1 gold. Coins hit harder the more gold you carry: +100% per 1,000 gold, up to +200%. (Contraption or Coin Toss: only one.)"},
 }
 const ONE_TAP := ["contraptions", "cointoss"]
 ## (Contraption's card, with Coin Toss beside it)

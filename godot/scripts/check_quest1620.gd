@@ -56,10 +56,7 @@ func _near(at: Vector2) -> void:
 
 
 func _said(start: String) -> String:
-	for m in M.loot.msgs:
-		if str(m["text"]).begins_with(start):
-			return str(m["text"])
-	return ""
+	return M._said_or_heard(start)
 
 
 func _camp() -> void:
@@ -245,7 +242,7 @@ func _court() -> void:
 	var shown: String = M.town.prompt[0]
 	await M._key(KEY_E)
 	await _run(0.3)
-	_line(shown == "E: Stranger: a task" and Q.court == "asked" and _said("The stranger: \"Royal cards") != "", "a card held, the stranger's prompt '%s'; used, he asks for a whole court (court %s)" % [shown, Q.court])
+	_line(shown == "E: Stranger" and Q.court == "asked" and _said("The stranger: \"Royal cards") != "", "a card held, the stranger's prompt '%s'; used, he asks for a whole court (court %s)" % [shown, Q.court])
 	loot.cards = {"princess": 2, "prince": 1, "queen": 1, "king": 1}
 	await _run(0.2)
 	shown = M.town.prompt[0]
@@ -255,7 +252,7 @@ func _court() -> void:
 	# (laid at his feet, it is taken up at once, as the game takes a piece he stands on)
 	var gift: Array = _given(before)
 	await _snap("the_whole_court_brought")
-	_line(shown == "E: Stranger: the whole court" and Q.court == "given" and loot.cards == {"princess": 1} and gift.size() == 1 and int(gift[0]["rarity"]) == 2 and ["amulet", "ring", "belt"].has(str(gift[0].get("slot", ""))) and _said("The stranger takes the four cards") != "",
+	_line(shown == "E: Stranger" and Q.court == "given" and loot.cards == {"princess": 1} and gift.size() == 1 and int(gift[0]["rarity"]) == 2 and ["amulet", "ring", "belt"].has(str(gift[0].get("slot", ""))) and _said("The stranger takes the four cards") != "",
 		"the four brought ('%s'): taken, one of each (%s left), a rare %s given him (%s); court %s" % [shown, loot.cards, gift[0]["name"] if gift.size() == 1 else "-", gift[0].get("slot", "") if gift.size() == 1 else "-", Q.court])
 
 
@@ -269,7 +266,7 @@ func _bird_ask() -> void:
 	await M._key(KEY_E)
 	await _run(0.3)
 	await _snap("the_armourer_asks")
-	_line(shown == "E: Armourer: a task" and Q.bird == "asked" and _said("The armourer: \"The King had a clockwork songbird") != "",
+	_line(shown == "E: Armourer" and Q.bird == "asked" and _said("The armourer: \"The King had a clockwork songbird") != "",
 		"the Princess fallen, the armourer's prompt '%s'; used, he asks for the songbird (bird %s)" % [shown, Q.bird])
 
 
@@ -336,7 +333,7 @@ func _captain() -> void:
 	h.world = M._spot_near(Vector2(float(J["x"]), float(J["y"])), 0.8, h.world)
 	await _run(0.4)
 	var speak: Dictionary = M.guide._speak
-	_line(Q.captain_jar == "got" and Q._jar == null and _said("You take a jar marked with the King's crest") != "" and speak.get("who", "") == "knight-captain",
+	_line(Q.captain_jar == "got" and Q._jar == null and _said("You take the KNIGHT-CAPTAIN'S VOICE") != "" and speak.get("who", "") == "knight-captain",
 		"walked up to it: his (captain jar %s); the line: %s" % [Q.captain_jar, speak])
 	await _floor(19)
 	var knights0: int = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.kind == "kknight").size()
@@ -349,7 +346,7 @@ func _captain() -> void:
 	await _snap("the_knight_captain_speaks")
 	var knights: int = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.kind == "kknight").size()
 	var gift: Array = _given(before)
-	_line(shown == "E: Knight-captain: his voice" and Q.captain_jar == "given" and knights0 > 0 and knights == 0 and gift.size() == 1 and str(gift[0].get("slot", "")) == "mainhand",
+	_line(shown == "E: Knight-captain" and Q.captain_jar == "given" and knights0 > 0 and knights == 0 and gift.size() == 1 and str(gift[0].get("slot", "")) == "mainhand",
 		"his voice brought ('%s'): his %d knights stand down (%d left), a weapon given him (%s)" % [shown, knights0, knights, gift[0]["name"] if gift.size() == 1 else "-"])
 
 
@@ -373,7 +370,7 @@ func _tower() -> void:
 		if int(M.loot.words.get(w, 0)) == int(words0.get(w, 0)) + 1:
 			got = w
 	await _snap("the_songbird_mended")
-	_line(shown == "E: Armourer: the songbird" and Q.bird == "mended" and got != "" and int(M.way_depth) == 20 and _said("The armourer winds the songbird") != "" and not Q.tower_shut(),
+	_line(shown == "E: Armourer" and Q.bird == "mended" and got != "" and int(M.way_depth) == 20 and _said("The armourer winds the songbird") != "" and not Q.tower_shut(),
 		"the three brought ('%s'): mended, %s for it; the waypoint on up to the tower (way %d)" % [shown, got.to_upper(), int(M.way_depth)])
 
 
