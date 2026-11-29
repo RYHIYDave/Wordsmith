@@ -1447,7 +1447,12 @@ swamp colossus was just a description for the art” (floor 10's boss keeps its 
   Apple developer account. ON ONE OF GITHUB'S MACS (`.github/workflows/ios.yml`, run by a change to it or to
   `.github/ios_build.txt`; macos-26, Xcode 26, which Godot 4.7.2's template needs: Xcode 16.4 could not link it): Godot makes
   the Xcode project there and Xcode builds it, not signed yet: run 2, 22 Nov 2026, BUILD SUCCEEDED, Wordsmith.app 690 MB, in
-  about 10 minutes. Signing and TestFlight to his phone wait on his account.
+  about 10 minutes. SIGNED AND SENT TO TESTFLIGHT since 28 Nov 2026 (his Apple developer account's key in the repository's
+  secrets; archived unsigned, signed for the App Store at the export, so no phone need be registered): a change to
+  `.github/ios_build.txt` on the branch makes a build, about 12 minutes, and Apple offers it on his phone some minutes after
+  (builds 6 to 12 on 29 Nov: the safe area, the tappable LEVEL UP and use buttons, the gear screen by finger, the ship list's
+  floor 2 and walls, the Golem alive from eight sides (tinkerer_look.gd LIVELY, on), the chained foe's signs in his words
+  (chained_rare.gd SIGNS, on)).
 - **The Android app, for Google Play** (his word, 25 Nov 2026, asked what to start next: “How about the app for google play
   store?”; then, asked about the account, “Not yet, I'll make one (Recommended)”, and for testers, “Friends have them”).
   `export_presets.cfg` "Android": the Play bundle (.aab) built with Gradle, arm64, target Android 16 (API 36, as Play asks of new
