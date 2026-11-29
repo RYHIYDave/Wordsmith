@@ -2108,6 +2108,8 @@ func _build(where: String, arrive: String) -> void:
 		town.rim = where == "rim"
 		# (game.ts enterTown: the words burned into a dungeon are gone with it)
 		dungeon_words = []
+		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES: no cage until he has ridden it up, town_cage_ride.gd)
+		town.cage_up = loot.cage_up
 		_place.add_child(town)
 		# (NO CONSTANT SOUND BUT THE MUSIC, game/world_sounds.ts WORLD_LOOPS off: no loop under either; the camp's breeze now and
 		# then, and in both a brazier's pop heard right beside it: ambientWants; the castle hall's breeze not, CASTLE_HALL off)
@@ -2452,6 +2454,9 @@ func go_to(where: String, arrive: String) -> void:
 	await tw.finished
 	_build(where, arrive)
 	_arrived()
+	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: into town by the cage; the first time, its film: town_cage_ride.gd)
+	if where == "town" and arrive == "cage":
+		preload("res://scripts/town_cage_ride.gd").arrive(self)
 	var back := create_tween()
 	back.tween_property(_curtain, "color:a", 0.0, CURTAIN)
 	await back.finished

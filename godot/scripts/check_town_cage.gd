@@ -71,7 +71,9 @@ func run(main, hero, dir: String) -> void:
 	await M._wait(0.5)
 	await M._snap(dir + "/0_today_switch_off.png")
 
-	# ON: laid afresh. With nothing else wired the cage stands, as it does now
+	# ON: laid afresh. A hero who has been up (the Build agent's wiring, town_cage_ride.gd, decides it now by loot.cage_up; these
+	# checks still show each state by their own hands): the cage stands, as it does now
+	M.loot.cage_up = true
 	Town.CAGE_RISES = true
 	await M.go_to("town", "gate")
 	await M._wait(0.3)
@@ -166,6 +168,8 @@ func film(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	h.walked = 5.0
+	# (the film begun by this check's own hands, as before the Build agent's wiring: a hero the wiring holds to have been up)
+	M.loot.cage_up = true
 	Town.CAGE_RISES = true
 	var shaft := Vector2(20.5, 18.5)
 	# (every frame drawn from here on kept, in order)

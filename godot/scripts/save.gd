@@ -37,6 +37,8 @@ static func run_of(main) -> Dictionary:
 		"guide": {"met": main.guide.met, "low": main.guide.low, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade, "flask": main.guide.flask},
 		"depth": main.last_floor, "cleared": loot.cleared, "way": main.way_depth,
 		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
+		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
+		"cageUp": loot.cage_up,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
@@ -217,6 +219,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.stairs_caved = s.get("caved", false) == true
 	# (a game saved before the night came in, and already up from floor 5: the morning come)
 	loot.morning = s.get("morning", false) == true or main.way_depth >= 6 or loot.cleared >= 5
+	loot.cage_up = cage_up_of(s, loot.morning)
 	loot.quest_given = s.get("asked", false) == true
 	loot.ring_lit = s.get("ring", false) == true
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""
@@ -265,6 +268,19 @@ static func restore_run(main, s: Dictionary) -> void:
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS
+
+
+## THE TOWN'S CAGE (town_cage_ride.gd): whether he has ridden it up from floor 5, so that it stands in his town. As the save says
+## (`cageUp`, written since 29 Nov 2026 at every ride up, the film switched on or not). A SAVE FROM BEFORE THAT has no such line,
+## and is read by what it does hold, `morning` as it was just read back (above): the morning comes only with the ride up
+## (ways.gd), so a save that says `morning` has ridden it, and one that says it has not, or says nothing of it (from before the
+## night, 27 Nov 2026), has ridden it if he has been out of the prison since (the gate down the mountain unbarred, floor 6 or
+## deeper reached or come into: `way` 6 or more, `cleared` 5 or more). So a hero already up has his cage standing and never sees
+## its film late; one who has not been up has none.
+static func cage_up_of(s: Dictionary, morning: bool) -> bool:
+	if s.get("cageUp") is bool:
+		return s["cageUp"]
+	return morning
 
 
 ## The words he had bought from the wordsmith on this visit, gone from his shelf again (game.ts restore, wordsBought): once his
