@@ -1781,7 +1781,7 @@
   "word": "power",
   "skill": 0
  },
- "furnace": "heavy",
+ "furnace": "swift",
  "firstOf": {
   "warrior": {
    "word": "power",
@@ -1804,12 +1804,12 @@
    "skill": 0
   },
   "brawler": {
-   "word": "swift",
+   "word": "heavy",
    "skill": 0
   }
  },
  "furnaceOf": {
-  "warrior": "heavy",
+  "warrior": "swift",
   "ranger": "precise",
   "mage": "fire",
   "warlock": "poison",

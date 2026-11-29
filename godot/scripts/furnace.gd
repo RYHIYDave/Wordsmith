@@ -104,14 +104,14 @@ func _process(dt: float) -> void:
 	_bar(true)
 	if not _door.is_empty() and not told and hero.alive and hero.world.distance_to(Vector2(_door["middle"]["x"], _door["middle"]["y"])) < AGGRO:
 		told = true
-		_say("Fire bars the way into the hall. The furnace feeds it.")
+		_say("Fire bars the way into the hall. Find its source.")
 	# (the forge crank, walked up to: with its gear, turned; without, said once)
 	if _crank.is_empty() or not hero.alive or hero.world.distance_to(Vector2(_crank["x"], _crank["y"])) >= NEAR:
 		return
 	if step != "gear":
 		if not told_crank:
 			told_crank = true
-			_say("The forge crank: a gear is missing from it.")
+			_say("A gear is missing.")
 		return
 	_crank["state"] = 1
 	step = "out"

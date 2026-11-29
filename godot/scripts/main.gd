@@ -1127,7 +1127,7 @@ func _ready() -> void:
 	# (a new game begins in town: game.ts constructor, enterTown; shot mode's fights begin on floor 1)
 	var first := _arg("place")
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live"]
 	var fresh := new_hero.duplicate()
@@ -2536,6 +2536,33 @@ func boss_card(name: String, secs: float) -> void:
 	_hud.card = {"name": name, "t": 0.0, "secs": secs}
 
 
+## QUEST TALK (speech.gd talk, guide.gd quest_log): the quest givers' words in a box over their heads, and each quest's short line
+## on the left of the screen. His words, 29 Nov 2026, 01:02: “id like their longer quest giving dialogue to be in text boxes about
+## their head with a summary as the quest test on the left side of the screen”. OFF until his yes to pictures of it (PICTURES
+## FIRST); `--questtalk=1` sets it on (the pictures: check_questtalk.gd, `--only=questtalk`).
+const QUEST_TALK := false
+
+
+func quest_talk_on() -> bool:
+	if _arg("questtalk") != "":
+		return _arg("questtalk") == "1"
+	return QUEST_TALK
+
+
+## A quest giver's line (the wordsmith's, the armourer's): with QUEST TALK on, the words between its quotes in his box over his
+## head, and what follows them (what he gives) in the feed; off, the whole line in the feed as before.
+func giver_says(who: String, line: String, color: Color) -> void:
+	var a := line.find("\"")
+	var b := line.find("\"", a + 1) if a >= 0 else -1
+	if not quest_talk_on() or _speech == null or b < 0:
+		loot.say(line, color)
+		return
+	_speech.talk(who, line.substr(a + 1, b - a - 1))
+	var rest := line.substr(b + 1).strip_edges()
+	if rest != "":
+		loot.say(rest, color)
+
+
 func show_words(text: String) -> void:
 	_hud.words = text
 	_hud.words_frame = Engine.get_process_frames()
@@ -2936,14 +2963,14 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _wait(1.2)
 	var line: Dictionary = guide.banner()
 	await _snap(dir + "/w17_speak_to_the_armourer.png")
-	_wu(line.get("text", "") == "Speak to the ARMOURER" and line.get("sub", "") == "He works at his forge." and loot.armourer_due() == "furnace", "the ring lit and his first word set: the line at the top says '%s' / '%s' (the armourer has: %s)" % [line.get("text", ""), line.get("sub", ""), loot.armourer_due()])
+	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and loot.armourer_due() == "furnace", "the ring lit and his first word set: the line at the top says '%s' / '%s' (the armourer has: %s)" % [line.get("text", ""), line.get("sub", ""), loot.armourer_due()])
 	h.world = _spot_near(forge, 1.5, h.world)
 	await _wait(0.4)
 	var ask_prompt: Array = town.prompt.duplicate()
 	town._do(town.prompt[1])
 	await _wait(0.3)
 	await _snap(dir + "/w18_the_armourer_asks.png")
-	_wu(ask_prompt == ["E: Armourer: a task", "task"] and loot.furnace == "asked" and _wu_said("The armourer:") == loot.quest_text["furnaceAsk"] and not _inv.visible, "by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s" % [ask_prompt, loot.furnace, _inv.visible, _wu_said("The armourer:")])
+	_wu(ask_prompt == ["E: Armourer", "task"] and loot.furnace == "asked" and _wu_said("The armourer:") == loot.quest_text["furnaceAsk"] and not _inv.visible, "by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s" % [ask_prompt, loot.furnace, _inv.visible, _wu_said("The armourer:")])
 	_wu(town.prompt == ["E: Armourer", "armourer"] and guide.banner().is_empty(), "asked, his prompt is %s (his shelves), and the line at the top is gone %s" % [town.prompt, guide.banner().is_empty()])
 
 	# --- floor 1 again, and floor 3: where the fallen wordsmith lies for a hero whose ring is lit
@@ -3049,7 +3076,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		await _wait(3.4)
 		line = guide.banner()
 		await _snap(dir + "/w24_the_furnace_out_return_to_the_armourer.png")
-		_wu(furnace.step == "out" and loot.furnace == "out" and loot.armourer_due() == "reward" and line.get("text", "") == "Return to the ARMOURER" and line.get("sub", "") == "Take the waypoint back to town.", "the crank turned: the furnace's step '%s', the quest '%s' (the armourer has: %s); it said: %s; the line at the top: '%s' / '%s'" % [furnace.step, loot.furnace, loot.armourer_due(), _wu_said("The gear bites"), line.get("text", ""), line.get("sub", "")])
+		_wu(furnace.step == "out" and loot.furnace == "out" and loot.armourer_due() == "reward" and line.get("text", "") == "Return to the ARMOURER." and line.get("sub", "") == "Take the waypoint back to town.", "the crank turned: the furnace's step '%s', the quest '%s' (the armourer has: %s); it said: %s; the line at the top: '%s' / '%s'" % [furnace.step, loot.furnace, loot.armourer_due(), _wu_said("The gear bites"), line.get("text", ""), line.get("sub", "")])
 	else:
 		_wu(false, "floor 3 has no furnace")
 
@@ -3120,7 +3147,10 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	else:
 		_wu(false, "floor 3 has no ordinary monster left far from him")
 
-	# --- back in town: the armourer's word, HEAVY; then his shelves
+	# --- back in town: the armourer's word (the Warrior's SWIFT since his word of 29 Nov 2026: Heavy and Swift traded with the
+	# Brawler; loot.quest_text "word"), then his shelves
+	var rw: String = str(loot.quest_text["word"])
+	var rw_front: String = str(Words.word(rw)["front"])
 	await go_to("town", "way")
 	await _wait(0.8)
 	line = guide.banner()
@@ -3131,22 +3161,22 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	town._do(town.prompt[1])
 	await _wait(0.4)
 	await _snap(dir + "/w27_heavy_given.png")
-	_wu(line.get("text", "") == "Return to the ARMOURER" and line.get("sub", "") == "He works at his forge." and give_prompt == ["E: Armourer: the furnace is out", "task"] and loot.furnace == "done" and int(loot.words.get("heavy", 0)) == 1 and loot.spare() == held_before + 1 and _wu_said("The armourer: \"The forge") == loot.quest_text["reward"] and loot.toast.get("word", "") == "heavy", "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get("heavy", 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
+	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == 1 and loot.spare() == held_before + 1 and _wu_said("The armourer: \"The forge") == loot.quest_text["reward"] and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
 	await _wait(0.2)
 	var after_prompt: Array = town.prompt.duplicate()
 	var again: bool = loot.armourer_hand_in()
 	town._do(town.prompt[1])
 	await _wait(0.3)
 	await _snap(dir + "/w28_his_shelves_again.png")
-	_wu(after_prompt == ["E: Armourer", "armourer"] and not again and _inv.visible and _inv.shop == "armourer" and int(loot.words.get("heavy", 0)) == 1, "rewarded, his prompt is %s; asked again he has nothing (%s); used, his shelves open (%s, '%s'); HEAVY x%d" % [after_prompt, again, _inv.visible, _inv.shop, int(loot.words.get("heavy", 0))])
+	_wu(after_prompt == ["E: Armourer", "armourer"] and not again and _inv.visible and _inv.shop == "armourer" and int(loot.words.get(rw, 0)) == 1, "rewarded, his prompt is %s; asked again he has nothing (%s); used, his shelves open (%s, '%s'); %s x%d" % [after_prompt, again, _inv.visible, _inv.shop, rw.to_upper(), int(loot.words.get(rw, 0))])
 	_inv.toggle()
 	# (HEAVY set where POWER was: POWER goes back to his words)
 	_inv.open_on(0)
-	_inv._press("word", "heavy")
+	_inv._press("word", rw)
 	_inv._press("slot", [0, "front", 0])
 	await _wait(1.4)
 	await _snap(dir + "/w29_heavy_strike.png")
-	_wu(names.call()[0] == "Heavy Strike of Venom" and int(loot.words.get("heavy", 0)) == 0 and int(loot.words["power"]) == 2, "HEAVY set in front of Strike where POWER was: '%s'; POWER back among his words x%d; its lines: %s" % [names.call()[0], int(loot.words["power"]), L.r(0)["lines"]])
+	_wu(names.call()[0] == "%s Strike of Venom" % rw_front and int(loot.words.get(rw, 0)) == 0 and int(loot.words["power"]) == 2, "HEAVY set in front of Strike where POWER was: '%s'; POWER back among his words x%d; its lines: %s" % [names.call()[0], int(loot.words["power"]), L.r(0)["lines"]])
 
 	# --- at level 15 (not come to on floors 1 to 5; set here to show the rule): a second slot in front, one damage word a side
 	loot.level = 15
@@ -3159,11 +3189,11 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 1])
 	await _wait(0.2)
 	await _snap(dir + "/w30_one_damage_word_per_side.png")
-	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "Heavy Power Strike of Venom" and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == 1, "level 15: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
+	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == 1, "level 15: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
 	_inv.toggle()
 	await _wait(0.3)
 	await _snap(dir + "/w31_two_slots_in_front_at_the_bottom.png")
-	_wu(_wu_reads(0) == ["HEAVY", "POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAME", "[+]", "WHIRLWIND", "[+]"], "the bottom of the screen: Strike reads %s, the Whirlwind %s" % [_wu_reads(0), _wu_reads(1)])
+	_wu(_wu_reads(0) == [rw_front.to_upper(), "POWER", "STRIKE", "of", "VENOM"] and _wu_reads(1) == ["FLAME", "[+]", "WHIRLWIND", "[+]"], "the bottom of the screen: Strike reads %s, the Whirlwind %s" % [_wu_reads(0), _wu_reads(1)])
 	# (INTO THE EXACT SLOT PRESSED, game.ts placeWord: the Whirlwind's two slots in front both empty, a word pressed onto the
 	# second is in the second; another pressed onto it takes its place there, the first still empty; a second damage word
 	# pressed onto the empty first is refused; a word that is not one, taken from behind the Lunge, is in the first)
@@ -3628,6 +3658,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE ALTAR ROOM: check_altar_rooms.gd)
 	if _arg("only") == "autorun":
 		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
+	if _arg("only") == "questtalk":
+		await preload("res://scripts/check_questtalk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "mapicons":
@@ -7695,7 +7730,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	var asked: String = town.prompt[0]
 	await _key(KEY_E)
 	await _wait(0.3)
-	await _d_step(dir, "wordsmith_asks", asked == "E: Wordsmith: a task" and loot.meld_ask and _wu_said(loot.MELD_ASK) != "",
+	await _d_step(dir, "wordsmith_asks", asked == "E: Wordsmith" and loot.meld_ask and _wu_said(loot.MELD_ASK) != "",
 		"the wordsmith, used (\"%s\"), asks: \"%s\"" % [asked, _wu_said("The wordsmith: \"The cult")])
 	# --- floor 5: the Fleshmancer, the Meldstone ---
 	go_to("floor5", "down")
@@ -7737,12 +7772,14 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
 	var giving: String = town.prompt[0]
-	var had := [int(loot.words.get("fire", 0)), int(loot.words.get("frost", 0))]
+	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Heavy)
+	var pair: Array = loot.meldstone_words()
+	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
 	await _wait(0.4)
-	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The wordsmith unbars the gate")]
-	await _d_step(dir, "wordsmith_given", giving == "E: Give the Meldstone" and loot.meld == "open" and int(loot.words.get("fire", 0)) == had[0] + 1 and int(loot.words.get("frost", 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
-		"\"%s\": FLAME %d -> %d, FROST %d -> %d; said: %s" % [giving, had[0], int(loot.words.get("fire", 0)), had[1], int(loot.words.get("frost", 0)), " / ".join(said)])
+	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The gate is unbarred.")]
+	await _d_step(dir, "wordsmith_given", giving == "E: Give the Meldstone" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
+		"\"%s\": %s %d -> %d, %s %d -> %d; said: %s" % [giving, str(pair[0]).to_upper(), had[0], int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), had[1], int(loot.words.get(pair[1], 0)), " / ".join(said)])
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)
 	await _w_until(func(): return town._kept.size() == 2 and town._kept[0].visible, 4.0)
 	await _d_step(dir, "wordsmith_keeps_it", town._kept.size() == 2 and town._kept[0].visible, "the Meldstone kept over his slab, going round the column of light")

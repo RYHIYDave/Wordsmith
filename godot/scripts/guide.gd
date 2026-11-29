@@ -67,6 +67,44 @@ var ask_at := -1
 
 ## The prompt for this moment: {caption, text, sub}, or empty. `seen`: it is on the screen (the boss's bar, or the news of a
 ## word, may be in its place): the quest's line counts only the time it is seen.
+## QUEST TALK (main.gd quest_talk_on): each quest under way, its name and its short line, as the left of the screen shows them
+## (hud.gd). Floors 1 to 5's three: the wordsmith's Master Rune-stone, the armourer's furnace, the wordsmith's Meldstone. The lines
+## are drafts for his yes, in the doc of the quests' text.
+const QUEST_LOG := {
+	"stone": ["THE MASTER RUNE-STONE", "Find the fallen wordsmith in the crypt. Bring back his stone."],
+	"stoneCarried": ["THE MASTER RUNE-STONE", "Bring the stone to the wordsmith in town."],
+	"furnace": ["THE FURNACE", "Find what feeds the prison's furnace and shut it down."],
+	"furnaceGear": ["THE FURNACE", "Set the gear in the forge crank."],
+	"furnaceOut": ["THE FURNACE", "The furnace is out. Speak to the armourer."],
+	"meld": ["THE MELDSTONE", "Find the cult's stronghold under the ossuary. Take the Meldstone."],
+	"meldCarried": ["THE MELDSTONE", "Bring the Meldstone to the wordsmith."],
+}
+
+
+func quest_log() -> Array:
+	var loot = main.loot
+	if loot == null or main.get("in_endless") == true or int(main.get("trial")) > 0 or main.get("practice") == true:
+		return []
+	var out: Array = []
+	if not loot.ring_lit:
+		if loot.quest == "heart":
+			out.append(QUEST_LOG["stoneCarried"])
+		elif loot.quest_given:
+			out.append(QUEST_LOG["stone"])
+	match str(loot.furnace):
+		"asked":
+			out.append(QUEST_LOG["furnace"])
+		"gear":
+			out.append(QUEST_LOG["furnaceGear"])
+		"out":
+			out.append(QUEST_LOG["furnaceOut"])
+	if loot.meld == "stone":
+		out.append(QUEST_LOG["meldCarried"])
+	elif loot.meld_ask and loot.meld == "":
+		out.append(QUEST_LOG["meld"])
+	return out
+
+
 func banner(seen := true) -> Dictionary:
 	# (the game's own time, a frame's once however often it is asked in that frame: not the clock on the wall, so that a slow
 	# machine or a held game does not run a line's time out unseen)
@@ -94,7 +132,11 @@ func banner(seen := true) -> Dictionary:
 	# (QUESTS1620: the knight-captain, where he stands: quests1620.ts CAPTAIN_WHERE)
 	if who == "knight-captain" and main.quest1620 != null:
 		where = str(main.quest1620.Q.get("captainWhere", ""))
-	return {"caption": "QUEST", "text": "%s the %s" % ["Return to" if _speak["back"] else "Speak to", who.to_upper()], "sub": where}
+	# (his lines, 29 Nov 2026, from the doc of the quests' text: in town "Speak to the ..." with no line under it, whoever it is and
+	# whether something is brought back; below ground "Return to the ..." or "Speak to the ..." over "Take the waypoint back to town.")
+	if main.is_home(main.place):
+		return {"caption": "QUEST", "text": "Speak to the %s." % who.to_upper(), "sub": ""}
+	return {"caption": "QUEST", "text": "%s the %s." % ["Return to" if _speak["back"] else "Speak to", who.to_upper()], "sub": where}
 
 
 ## The first dungeon's own prompts. (None for a test hero: the game's forTrial makes its Game without a guide.)
@@ -130,20 +172,22 @@ func _lesson() -> Dictionary:
 			point = 0
 			ask_at = 0
 			# (with a controller: Y opens the inventory at that attack)
-			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": "Press Y to open your attacks." if _pad() else ("Tap %s at the bottom of the screen." if _touch() else "Click %s at the bottom of the screen.") % strike}
+			# (his line, 29 Nov 2026: "Tap to use POWER STRIKE."; a mobile game, his words: "this isnt going to go on computers, its
+			# going to be a mobile game")
+			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": ("Press Y to use %s %s." if _pad() else "Tap to use %s %s.") % [name, strike]}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
 			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over it to take it."}
 	if loot.quest != "":
 		if loot.prompt_t > 0.0:
 			if town:
-				return {"caption": "WORDSMITHING", "text": "Bring the MASTER RUNE-STONE to the wordsmith", "sub": _go_up()}
+				return {"caption": "WORDSMITHING", "text": "Bring the MASTER RUNE-STONE to the wordsmith.", "sub": ""}
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
 			if main.caved_below():
-				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "You carry the MASTER RUNE-STONE. The stairs up are gone."}
+				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:
-				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "The waypoint takes you up to the wordsmith in town."}
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Use the waypoint and speak to the wordsmith in town."}
 			return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Take it to the wordsmith in town."}
 		return {}
 	if town and not loot.ring_lit:
@@ -156,7 +200,7 @@ func _lesson() -> Dictionary:
 	if not town and b != null and not b["searched"] and b["node"] != null and hero.world.distance_to(b["at"]) < SIGHT and main.sees(hero.world, b["at"]):
 		if _touch():
 			gesture = {"kind": "tap", "at": (main._touch.to_view(b["at"]) - Vector2(0, 4)).round()}
-		return {"caption": "WORDSMITHING", "text": "Someone fell here", "sub": "Walk up to the body to search it, or tap it." if _touch() else "Walk up to the body to search it."}
+		return {"caption": "WORDSMITHING", "text": "Examine the fallen Wordsmith.", "sub": ""}
 	if hero.walked < STEPS:
 		return _move_banner()
 	# (THE STAIRS CAVED IN behind him on floor 1, the stone not yet found: his words, "push deeper into the prison")

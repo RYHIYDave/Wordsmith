@@ -773,12 +773,17 @@ func _draw() -> void:
 	elif not b.is_empty() and not boss_up and not bells_up:
 		_banner(b, W)
 
+	# ---- QUEST TALK: each quest under way, on the left, under the inventory button (main.gd quest_talk_on, guide.gd quest_log) ----
+	var log_end := btn_y + btn_h
+	if main != null and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
+		log_end = _quest_log(4.0, btn_y + btn_h + 6.0, minf(130.0, floorf(W * 0.34)), ink)
+
 	# ---- what has just happened ----
 	if loot != null and _touching():
 		# (with fingers: top left, under the inventory button, the newest first and the older below it; on a narrow screen under
 		# the prompt too; the place's own name, said on arriving, is written two lines above already: hud.ts)
 		var narrow := W < 380.0
-		var my2 := btn_y + btn_h + 4
+		var my2 := log_end + 4
 		if narrow and _notice_end > 0.0:
 			my2 = maxf(my2, _notice_end + 4)
 		for i in range(loot.msgs.size() - 1, maxi(-1, loot.msgs.size() - 5), -1):
@@ -818,6 +823,24 @@ func _draw() -> void:
 		_boss_card(W, H)
 	elif not floor_card.is_empty():
 		_floor_card(W, H)
+
+
+## (QUEST TALK) The quests under way, one under the other from (x, y), each its name in the friend's cyan over its short line, a
+## cyan bar at their left: where it ends, for what is drawn under it.
+func _quest_log(x: float, y: float, w: float, ink: Color) -> float:
+	var quests: Array = main.guide.quest_log()
+	if quests.is_empty():
+		return y - 6.0
+	var top := y
+	for q in quests:
+		_text(str(q[0]), x + 5, y, T["accent"], {"font": "small", "shadow": ink})
+		y += 8
+		for part in PF.wrap(str(q[1]), w - 5, "small"):
+			_text(part, x + 5, y, T["text"], {"font": "small", "shadow": ink})
+			y += 8
+		y += 4
+	_rect(x, top - 1, 2, y - top - 3, Color(T["accent"], 0.8))
+	return y - 4
 
 
 ## The other of floor 13's pair, alive (pair.ts partnerOf): the Quill for the Scraper, the Scraper for the Quill.
