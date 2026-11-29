@@ -3890,6 +3890,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_night.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE TOWN'S STAIRS BLOCKED, town_stairs.gd, its pictures: --only=townstairs --place=town, check_town_stairs.gd)
+	if _arg("only") == "townstairs":
+		await preload("res://scripts/check_town_stairs.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
 		await preload("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)

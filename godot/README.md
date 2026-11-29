@@ -2022,6 +2022,25 @@ His word, 23 Nov 2026: “You can bring anything in we do here.  I'm not really 
   size as before. `checks/demon_eight_check.gd` (eight sides, every list as long on each, every frame inside its sheet, 443 held and 6349 in its packs,
   and a sheet of it from all eight: its stand, run, slash, Damning and burning out); `--only=heroes --cls=warlock` 11 of 11.
 
+## The town's stairs blocked: how they look (the Art agent, 29 Nov 2026; OFF until his yes)
+
+His words, from the queue's drop box, 29 Nov 2026, 09:27: “id like the stairs to be blocked in the town after you go down to
+floor 1.  when you start the game after youve gone down to floor 1 and the stairs have crumbled, you start not back in town, but
+at the start of floor 1 as you would right after going down the stairs.  i dont want new players going down the stairs after
+coming back to town in say floor 2 and ending up back on floor 1.  that will teach them to use the waypoint system.” The look
+only, behind `town_stairs.gd` `blocked` (off: the town as it was). When they are blocked, the top step shut, where the game
+opens and the save are the Build lane's (docs/mockups/town_stairs_blocked/README.md says what Build gets and what is left to do).
+
+- `scripts/town_stairs.gd` `lay(look)`, called by `look.gd` as the town's look is laid with `blocked` true: the look's own item
+  "the stairs down" is not drawn; in its place the stairwell filled with the same fall that closed floor 1's arch (cave_in.gd's
+  stone and colours, in the hall's light and the town's own grain): one flat picture in the floor (its kerb pixel for pixel the
+  look's, nothing outside it) and the 27 pieces that rise over the kerb stood among the figures, each at the depth of the point
+  of the floor it stands on. The town's night and day are laid over it as over everything in the hall. No glow, no film, no
+  sound.
+- Checks: `--only=townstairs --place=town --shots=<dir>` (14 of 14: off, the town as it is; by night and by day, open and
+  blocked, the picture in its place, each standing piece at its depth, he stood all round it and still in town; off again;
+  with `--cavein=1`, floor 1's heap pictured too, to set beside it). Pictures: docs/mockups/town_stairs_blocked/.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
@@ -2071,6 +2090,7 @@ Nothing of the game's own: every talent of every tree is in.
 | `assets/loot` | the game's own gear rolled on floor 1, the vendors' shelves, prices, its pictures, the fallen wordsmith, every word (the 28 melding makes among them) on gear and its rune stone: `npx tsx tools/godot_loot.ts 1` (which ends by splitting items.json so that Godot reads each part only when it is wanted: `tools/godot_loot_split.mjs`) |
 | `assets/words` | the words' tables and numbers, the made words' among them: `npx tsx tools/godot_words.ts` (`check` also writes check.json, not kept, for `checks/words_check.gd`) |
 | `assets/town` | the town a new game begins in, its pictures, floor 1's gate up: `npx tsx tools/godot_town.ts 1` |
+| `assets/town/stairs_blocked.*` | the town's stairs blocked: the look's own picture “stairs down” with the well filled by floor 1's fall (cave_in.gd's stone, solids of flat faces laid and lit from the upper left), the flat picture and the pieces that stand, each with its foot: `python3 tools/godot_town_stairs_blocked.py` (numpy and Pillow; about two seconds) |
 | `assets/camp` | the camp inside Vellum's gate, his town from floor 10 on (game/camp.ts makeCamp, as he comes in from the Fen): `npx tsx tools/godot_town.ts 1` too; its look `assets/looks/camp*`: `node tools/godot_record.mjs camp` |
 | `assets/looks` | floor 1 as THE KING'S TOMB, floor 2 as THE PRISON'S GROUNDS AT NIGHT and the town as THE CASTLE'S HALL, recorded from the game's own renderer and painters with its startup switches on (every picture, where, how deep, its light; the stairwell's opening film in `<place>_stair.png`; floor 2's skies and dark by where he is; the traps' and the waypoint's pictures): `npx tsx tools/godot_looks.ts town`, `... floor1`, `... floor2` (all the tools put the game's startup switches on first: tools/godot_switches.ts); the Headsman's yard's gate as it falls (its portcullis frame by frame, its arch with the mark alight, its slam), `floor2_gate.*`: `npx tsx tools/godot_yard_gate.ts` |
 | `assets/music` | the town's and the floors' tracks and the title theme from `assets/sound` made into `.ogg` (Godot does not play `.mp4`), each cut where the game loops it, and the game's table of them: `node tools/godot_music.mjs` (needs ffmpeg) |
