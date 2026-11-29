@@ -56,7 +56,8 @@ func run(M, h, dir: String) -> void:
 	if M._arg("dump") != "":
 		_dump(M._arg("dump"))
 		return
-	_line(not was, "the switch as it is pushed: %s" % ("OFF" if not was else "ON"))
+	# (on at his yes, 29 Nov 2026, by 18:29; every line below sets the switch it needs itself)
+	_line(was, "the switch as it is pushed: %s" % ("OFF" if not was else "ON"))
 	var today := {}
 	var new := {}
 	# --- OFF: as the game has had it ---
