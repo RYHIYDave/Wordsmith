@@ -313,7 +313,8 @@ const OWN_WORDS := {
 	"tinkerer": {
 		# (his words, 29 Nov 2026: “the description for gun arm is awful.  change it to "Her Golem's cannon becomes a tesla coil, zapping
 		# the nearest enemy.  HOLD to charge a beam."”)
-		"gunarm": "Her Golem's cannon becomes a tesla coil, zapping the nearest enemy. HOLD to charge a beam.",
+		# (and the hold named as the screen names it with a finger, guide.gd TOUCH_PRESS: his “put whatever we use in there”)
+		"gunarm": "Her Golem's cannon becomes a tesla coil, zapping the nearest enemy. TAP + HOLD to charge a beam.",
 		"lightningrod": "For three seconds after its big shot, every enemy near the Golem goes after it instead of her.",
 		"shrapnel": "The Golem's shots burst where they land, striking everything near.",
 		"prospector": "Every big shot of the Golem's digs up a handful of gold where it lands.",
