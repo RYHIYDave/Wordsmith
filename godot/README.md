@@ -2049,6 +2049,32 @@ blocking the wordsmith.  please remove them”.
   ways (over both pots' tiles and the Lexicon's), straight to the mystic from where he begins, and straight to the wordsmith
   from the stairs' top and along the ring's near side, never pushed off his line. Its pictures: `docs/mockups/town_pots/`.
 
+## Action speed: Swift in front, one number for a wait and for swings (the Build agent, 29 Nov 2026; OFF until his yes)
+
+His words, 29 Nov 2026: “lets make faster to use again a single descriptor that affects cooldown and attack speed equally.
+something like "action cooldown".  so lets say SWIFT has 20% action cooldown.”; “Yes, one number for both (Recommended)”; the
+name, “lets use action speed but keep it 20%”; what the 20% is, “Same strength as today (Recommended)”; how it grows, “Swings
+stay, cooldowns follow (Recommended)”. The design: `docs/gameplay/action_cooldown.md`.
+
+- THE SWITCH: `words.gd` `ACTION_SPEED`, OFF. Off, every number and line is as it was. To switch it on, that one line:
+  `static var ACTION_SPEED := true`.
+- ON: Swift in front is one figure, the swings' own (+25% speed and 0.5% for each counted point of its attribute, no cap). A
+  move that does not wait is as fast as before, to the digit; one that waits has its wait divided by the same (in place of the
+  cut of 20% + 0.3% a point, 60% at most); with the mana switch on, its mana cost divided by the same, the moment between uses
+  as it was. Swift II (`melds52.gd` `_rank`, `SWIFT2_FAST`) a further 1.15 of the same on all three (it was x0.85 of a wait,
+  and of the moment between uses by mana). A meld made with Swift has Swift's whole, as before. What flies, 30% faster as before.
+- THE LINE ON THE MOVE'S PAGE (the code's; the runes' and melds' own texts are not touched): the share of the time between
+  uses taken off (`action_share`: 20% at no points), the same for a move that waits and one that does not: “Swift: +20% action
+  speed.”; by mana, “Swift: +20% action speed: costs 20% less mana.”; where the move sends something, “Swift: +20% action
+  speed; its arrow flies 30% faster.”; with Swift II, its own number and name (“Swift II: +30% action speed.”).
+- Checks: `--only=actionspeed --shots=<dir>` (`check_action_speed.gd`, 22 checks): off, Strike, Volley, Volley by mana and
+  Swift II at 0, 50 and 100 points against the game's own formulas and lines; on, the wait's share the swing time's to six
+  places (0.8 at no points), the mana's the same, Swift II's, Onrush's, each of the 25 melds made with Swift, the lines, what
+  flies; a table of today beside new; the Ranger's page pictured (`docs/mockups/action_speed/`). With `--dump=<file>` it
+  writes every move with Swift, Swift II and each such meld in front as the switch off resolves it (5880): the same file to
+  the byte from the scripts before this change. `checks/words_check.gd` turns the switch off. The words walk (`--only=words`)
+  says the same before and after (24 of its 67 lines were wrong before this, none of them Swift's part, and are the same 24).
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
