@@ -12,9 +12,15 @@
 ##     own record of the quest (loot.gd furnace_gear, furnace_out), which outlasts this floor: back in town the armourer has
 ##     his word for it (town.gd).
 ## Their pictures are the look's own, recorded from the game (tools/godot_record.mjs: the states "crank_set" and "furnace").
+##   STEP BY STEP (main.gd furnace_steps_on, his of 29 Nov 2026): what he is to do next on this floor (floor_step), told at the top
+##     for a while as it changes (banner: guide.gd) and kept on the left (guide.gd quest_log): DEFEAT THE STOKER once he has come
+##     near him (in sight and within MEET tiles, or the Stoker woken); GRAB THE CRANK GEAR once the Stoker has fallen, its name
+##     over it where it lies; USE THE CRANK once it is in hand; THE WAY CLEAR once the fire is out, while the floor's boss lives.
 extends Node
 
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Stoker := preload("res://scripts/stoker.gd")
+const Loot := preload("res://scripts/loot.gd")
 
 ## (quests15.ts CRANK_TIMES, FIRE_GONE; doors.ts LEVER_NEAR; scene_sounds.ts CRANK_SOUND)
 const TURN := 1.2
@@ -27,6 +33,17 @@ const TURN_SOUND_AT := 0.3
 const GATE_SOUND_AFTER := 0.8
 const GATE_SOUND_FAR := 0.4
 const QUEST := Color("#7af8f0")
+## (STEP BY STEP: how near the Stoker he is to have come, tiles; how long each step's line stays at the top, the quest givers'
+## own speakSecs; the colour of a quest thing's name where it lies, quest610.gd PIECE)
+const MEET := 10.0
+const SHOW := 6.0
+const PIECE := Color("#e8dcc0")
+const BANNER := {
+	"stoker": ["Defeat the STOKER.", ""],
+	"grab": ["Grab the CRANK GEAR.", ""],
+	"crank": ["Use the CRANK to shut down the furnace.", ""],
+	"open": ["The way is clear.", "Go on into the hall."],
+}
 
 var main
 var map: FloorMap
@@ -45,6 +62,14 @@ var told_crank := false
 var _door := {}
 var _crank := {}
 var _sounds: Array = []
+## (STEP BY STEP: the Stoker, whether he has been come near, whether he has fallen; the step last told at the top and how long it
+## has yet to stay; the name over his gear where it lies)
+var keeper = null
+var met := false
+var down := false
+var _shown := ""
+var _show_t := 0.0
+var _tag = null
 
 
 func _ready() -> void:
@@ -85,6 +110,7 @@ func _taken(what: String, _at: Vector2) -> void:
 func _process(dt: float) -> void:
 	if map == null or hero == null:
 		return
+	_keeper_step()
 	# (what is heard of the crank, each at its moment)
 	for q in _sounds.duplicate():
 		q[0] -= dt
@@ -131,6 +157,72 @@ func _process(dt: float) -> void:
 	if look != null:
 		look.clear_variant("crank_set")
 		look.show_variant("furnace", 0.0)
+
+
+# --- step by step (main.gd furnace_steps_on) ---
+
+## The Stoker: found on the floor, come near, fallen; his gear's name over it as it lies.
+func _keeper_step() -> void:
+	if main == null or not main.furnace_steps_on() or monsters == null:
+		return
+	if keeper == null and not down:
+		for m in monsters.list:
+			if is_instance_valid(m) and m.kind == "stoker":
+				keeper = m
+	if keeper != null and (not is_instance_valid(keeper) or keeper.dead):
+		keeper = null
+		down = true
+	if keeper != null and not met and hero.alive:
+		met = keeper.state != "sleep" or (keeper.seen and hero.world.distance_to(keeper.world) <= MEET)
+	# (his gear, lying where he fell until it is taken: its name over it once it is seen lying still)
+	if down and step == "" and monsters.perils != null:
+		if _tag == null or not is_instance_valid(_tag):
+			_tag = null
+			for g in monsters.perils.get_children():
+				if g is Stoker.Gear:
+					_tag = Loot._Tag.new()
+					_tag.text = "Crank gear"
+					_tag.color = PIECE
+					_tag.z_index = 60
+					g.add_child(_tag)
+		if _tag != null:
+			_tag.visible = float(_tag.get_parent().t) >= Stoker.DIES_LONG
+
+
+## What he is to do next on this floor: "stoker", "grab", "crank", "open"; "" before he has come near the Stoker, and once the
+## floor's boss has fallen.
+func floor_step() -> String:
+	if main == null or not main.furnace_steps_on():
+		return ""
+	if step == "out":
+		if not gone:
+			return "crank"
+		for m in monsters.list:
+			if is_instance_valid(m) and m.boss and not m.dead:
+				return "open"
+		return ""
+	if step == "gear":
+		return "crank"
+	if down:
+		return "grab"
+	return "stoker" if met else ""
+
+
+## The line at the top for SHOW seconds each time the step changes; {} else. `seen`: the line is on the screen (it counts down only
+## then), `dt` this frame's time.
+func banner(seen: bool, dt: float) -> Dictionary:
+	var s := floor_step()
+	if s != _shown:
+		_shown = s
+		_show_t = SHOW if BANNER.has(s) else 0.0
+	if _show_t <= 0.0:
+		return {}
+	# (it waits behind the floor's name across the screen, as every line at the top does: main.ts FLOOR_CARD_FIRST)
+	if main._hud != null and not main._hud.floor_card.is_empty():
+		return {}
+	if seen:
+		_show_t -= dt
+	return {"caption": "QUEST", "text": BANNER[s][0], "sub": BANNER[s][1]}
 
 
 func _say(text: String) -> void:

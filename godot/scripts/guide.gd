@@ -79,6 +79,11 @@ const QUEST_LOG := {
 	"furnace": ["THE FURNACE", "Shut down the furnace."],
 	"furnaceGear": ["THE FURNACE", "Set the gear in the crank."],
 	"furnaceOut": ["THE FURNACE", "Speak to the armourer."],
+	# (floor 3's own steps, main.gd furnace_steps_on: furnace.gd floor_step)
+	"furnace_stoker": ["THE FURNACE", "Defeat the Stoker."],
+	"furnace_grab": ["THE FURNACE", "Grab the crank gear."],
+	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
+	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Bring it to the wordsmith."],
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
@@ -124,13 +129,19 @@ func quest_log() -> Array:
 			out.append(QUEST_LOG["stoneCarried"])
 		elif loot.quest_given:
 			out.append(QUEST_LOG["stone"])
-	match str(loot.furnace):
-		"asked":
-			out.append(QUEST_LOG["furnace"])
-		"gear":
-			out.append(QUEST_LOG["furnaceGear"])
-		"out":
-			out.append(QUEST_LOG["furnaceOut"])
+	# (floor 3's own steps while he is on them, whether the armourer has asked or not: furnace.gd floor_step)
+	var f = main.get("furnace")
+	var fs: String = f.floor_step() if f != null and is_instance_valid(f) else ""
+	if fs != "":
+		out.append(QUEST_LOG["furnace_" + fs])
+	else:
+		match str(loot.furnace):
+			"asked":
+				out.append(QUEST_LOG["furnace"])
+			"gear":
+				out.append(QUEST_LOG["furnaceGear"])
+			"out":
+				out.append(QUEST_LOG["furnaceOut"])
 	if loot.meld == "stone":
 		out.append(QUEST_LOG["meldCarried"])
 	elif loot.meld_ask and loot.meld == "":
@@ -200,6 +211,15 @@ func banner(seen := true) -> Dictionary:
 	var b := _lesson()
 	if not b.is_empty():
 		return b
+	# (FLOOR 3'S FURNACE STEP BY STEP, main.gd furnace_steps_on: each step of it told at the top as it changes; while he is on
+	# them, the furnace's own steps say what to do, not "Return to the ARMOURER": furnace.gd)
+	var f = main.get("furnace")
+	if f != null and is_instance_valid(f):
+		if f.floor_step() != "" and _speak.get("who", "") == "armourer":
+			_speak = {}
+		var fb: Dictionary = f.banner(seen and not main.get_tree().paused, dt)
+		if not fb.is_empty():
+			return fb
 	if _speak.is_empty():
 		# (QUESTS610, F9_LAIRS: the ward-stone's hunt, DEFEAT each boss, when nothing else is to be said: ui/guide.ts huntBanner)
 		return main.quest610.hunt_banner(seen and not main.get_tree().paused, dt) if main.quest610 != null else {}
