@@ -247,6 +247,7 @@ func toggle() -> void:
 	visible = not visible
 	get_tree().paused = visible
 	_burn_now = false
+	_picked = {}
 	_word = ""
 	_look = null
 	_pending = {}
@@ -429,13 +430,15 @@ func _pressed(at: Vector2) -> void:
 					_shelf_pick = [h[1], h[2]]
 					_shelf_drag = {"what": [h[1], h[2]], "at": at, "moving": false}
 				return
-			# (and a piece of the bag pressed there may be carried across to him, or sold where it is let go)
-			if h[1] == "bag" and shop != "" and _word == "" and _pending.is_empty() and not loot.first_word_waits():
-				_piece_drag = {"i": h[2], "at": at, "moving": false}
+			# (and a piece of the bag pressed there may be carried across to him, or sold where it is let go; a piece of the bag
+			# or one he wears, anywhere, carried onto his gear or back to the bag; let go where it lies, a tap: _tap_piece)
+			if (h[1] == "bag" or h[1] == "worn") and _word == "" and _pending.is_empty() and not loot.first_word_waits():
+				_piece_drag = {"i": h[2], "worn": h[1] == "worn", "at": at, "moving": false}
 				return
 			_press(h[1], h[2])
 			return
 	_shelf_pick = []
+	_picked = {}
 	# a press on nothing: whatever was in hand is put down
 	_word = ""
 	_look = null
@@ -459,9 +462,22 @@ func _released(at: Vector2) -> void:
 	if not _piece_drag.is_empty():
 		var d := _piece_drag
 		_piece_drag = {}
-		# (pressed and let go where it lies, as before; or carried over to the vendor's half and let go there: sold)
-		if not d["moving"] or at.x >= W:
+		var worn: bool = d.get("worn", false)
+		if not d["moving"]:
+			# (pressed and let go where it lies: with a mouse it is done, with a finger it is picked: _tap_piece)
+			_tap_piece("worn" if worn else "bag", d["i"])
+		elif not worn and (shop != "" or svc == "stash") and at.x >= W:
+			# (carried over to the vendor's half and let go there: sold; over the stash's: put away)
+			_picked = {}
 			_press("bag", d["i"])
+		elif not worn and not _cell_at(at, true).is_empty():
+			# (carried onto his gear: worn)
+			_picked = {}
+			loot.equip_from_bag(int(d["i"]))
+		elif worn and not _cell_at(at, false).is_empty():
+			# (carried from his gear onto the bag: taken off)
+			_picked = {}
+			loot.unequip(str(d["i"]))
 	if _drag.is_empty():
 		return
 	var d := _drag
@@ -477,6 +493,42 @@ func _released(at: Vector2) -> void:
 	elif d["was"]:
 		# a second press on the word in hand puts it down
 		_word = ""
+
+
+## A tap on a piece (let go where it was pressed): with a mouse, what pressing it does, as before; with fingers, picked first, its
+## card pinned beside it with what pressing it would do; tapped again, done (_picked).
+func _tap_piece(action: String, where) -> void:
+	if not _fingers():
+		_press(action, where)
+		return
+	if not _picked.is_empty() and _picked["action"] == action and typeof(_picked["where"]) == typeof(where) and _picked["where"] == where:
+		_picked = {}
+		_press(action, where)
+		return
+	_picked = {"action": action, "where": where, "item": loot.piece(where)}
+
+
+func _fingers() -> bool:
+	return main != null and main._touch != null and main._touch.on
+
+
+## The cell of his gear (`worn`) or of the bag under `at`, or {}.
+func _cell_at(at: Vector2, worn: bool) -> Dictionary:
+	for c in _cells:
+		if bool(c["worn"]) == worn and c["r"].grow(K).has_point(at):
+			return c
+	return {}
+
+
+## What pressing the piece picked would do, as its button says it.
+func _pick_label() -> String:
+	if _picked["action"] == "worn":
+		return "TAKE OFF"
+	if shop != "":
+		return "SELL FOR %d" % loot.sell_value(_picked["item"])
+	if svc == "stash":
+		return "STASH"
+	return "WEAR"
 
 
 ## The word set in a slot as it stands now (a slot laid out a moment ago may have been filled or emptied since), or null.
@@ -537,6 +589,7 @@ func _press(action: String, arg) -> void:
 					_look = null
 					_pending = {}
 					_result = {}
+					_picked = {}
 		"word":
 			_word = arg
 			_pending = {}
@@ -626,6 +679,12 @@ func _press(action: String, arg) -> void:
 			_ms.take()
 		"swap":
 			_all = not _all
+		"pick_do":
+			# (the piece picked with a finger: what its button says, done)
+			if not _picked.is_empty():
+				var pk := _picked
+				_picked = {}
+				_press(pk["action"], pk["where"])
 		"shelf_take":
 			if not _shelf_pick.is_empty():
 				_press(_shelf_pick[0], _shelf_pick[1])
@@ -1118,13 +1177,20 @@ func _draw() -> void:
 	if not _shelf_drag.is_empty() and _shelf_drag["moving"]:
 		var items: Array = loot.shops.get(shop, []) if _shelf_drag["what"][0] == "buy" else loot.sold
 		carried = items[_shelf_drag["what"][1]] if _shelf_drag["what"][1] < items.size() else null
-	elif not _piece_drag.is_empty() and _piece_drag["moving"] and int(_piece_drag["i"]) < loot.bag.size():
-		carried = loot.bag[int(_piece_drag["i"])]
+	elif not _piece_drag.is_empty() and _piece_drag["moving"]:
+		carried = loot.piece(_piece_drag["i"])
+		# (where letting go will put it: a cell of his gear, or of the bag, framed)
+		var under := _cell_at(_mouse, not _piece_drag.get("worn", false))
+		if not under.is_empty():
+			_frame_line(Rect2(_to_screen(under["r"].position), under["r"].size), PICK)
 	if carried != null:
 		var m := _to_screen(_mouse)
 		_icon_at(carried["icon"], Rect2(m - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)))
+	# (a piece picked with a finger: its card pinned beside it, and its button)
+	elif not _picked.is_empty() and _word == "" and _pending.is_empty():
+		_draw_picked()
 	# the card of the piece pointed at
-	elif not _hover.is_empty() and _hover["item"] != null and _word == "" and _pending.is_empty():
+	elif not _hover.is_empty() and _hover["item"] != null and _word == "" and _pending.is_empty() and not _fingers():
 		_card(_hover["item"], _to_screen(_hover["at"]))
 
 
@@ -2016,7 +2082,7 @@ static func does_of(it: Dictionary) -> Array:
 const REWORDED := {"Every chest holds one more piece.": "Chests drop more loot."}
 
 
-func _card(it: Dictionary, at: Vector2, fixed := false) -> float:
+func _card(it: Dictionary, at: Vector2, fixed := false, measure := false) -> float:
 	# (ui/panels.ts itemCard: its name in its rarity's colour; its rarity and kind, small; a weapon's damage and pace; what it was
 	# made with, in the plain colour; its properties in the magic blue; the words burned in, each under its word's name and in its
 	# colour; how many more words it will take; the level it needs)
@@ -2071,6 +2137,8 @@ func _card(it: Dictionary, at: Vector2, fixed := false) -> float:
 	for l in lines:
 		h += (7.0 if l[2] else 9.0) * K
 	h += 2.0 * K
+	if measure:
+		return h
 	var p := at
 	if not fixed:
 		# (over the game's half: to the left of the pointer while it is on the panel, on the right half)
@@ -2282,6 +2350,13 @@ const SIDE_M := 6.0
 var _shelf_pick := []
 var _shelf_drag := {}
 var _piece_drag := {}
+## A PIECE PICKED WITH A FINGER (his words, 29 Nov 2026, on his iPhone: “tapping an item while in a vendor's screen instantly sells
+## it.  i get no option to see its modifiers, just sold.  and i cant tap and drag an item into my gear slots”): with fingers a tap
+## on a piece of the bag or one he wears picks it, its card pinned beside it with what pressing it would do on a button under it
+## (SELL FOR, WEAR, TAKE OFF, STASH); the button, or a second tap on the piece, does it. With a mouse, as before: its card on the
+## pointer, a click does it. With either, a piece is carried: from the bag onto his gear, worn; from his gear onto the bag, taken
+## off; from the bag over a vendor's or the stash's half, sold or put away. {action, where, item}
+var _picked := {}
 ## (WORD_ROOM, WORD_LEX: the tile that turns the bottom, and whether it shows every word; LEXICON, whether it is open, its panel)
 const SWAP_W := 22.0
 var _swap_r := Rect2()
@@ -2342,9 +2417,9 @@ func _shelf() -> void:
 				_gbutton(br, label, true, br.has_point(_mouse))
 				_card_buttons.append([br, "shelf_take"])
 	# how it is used, along the bottom; or, while a piece out of the bag is carried over this half, what letting go will do
-	var foot := PF.wrap("RIGHT-CLICK A PIECE TO BUY OR SELL IT, OR DRAG IT ACROSS.", W / K - 2.0 * SIDE_M, "small")
+	var foot := PF.wrap("TAP A PIECE TO READ IT, THEN BUY OR SELL IT, OR DRAG IT ACROSS." if _fingers() else "RIGHT-CLICK A PIECE TO BUY OR SELL IT, OR DRAG IT ACROSS.", W / K - 2.0 * SIDE_M, "small")
 	var fy := _vh() - 3.0 * K - foot.size() * 6.0 * K
-	if not _piece_drag.is_empty() and _piece_drag["moving"] and _mouse.x >= W and int(_piece_drag["i"]) < loot.bag.size():
+	if not _piece_drag.is_empty() and _piece_drag["moving"] and _mouse.x >= W and not _piece_drag.get("worn", false) and int(_piece_drag["i"]) < loot.bag.size():
 		var it: Dictionary = loot.bag[int(_piece_drag["i"])]
 		_frame_line(Rect2(W + 2.0 * K, 2.0 * K, W - 4.0 * K, _vh() - 4.0 * K), PICK if sin(_t * 7.0) > 0.0 else PICK_LO)
 		var line := "LET GO TO SELL: %d GOLD" % loot.sell_value(it)
@@ -2352,6 +2427,36 @@ func _shelf() -> void:
 	elif fy >= grid_end + 4.0 * K and _shelf_pick.is_empty() and _word == "" and _pending.is_empty():
 		for k in foot.size():
 			_top(Vector2(gx, fy + k * 6.0 * K), foot[k], SMALL, FAINT)
+
+
+## THE PIECE PICKED WITH A FINGER (_picked): its cell framed, its card pinned beside it (on the side of it with room), and under the
+## card what pressing it does, as a button.
+func _draw_picked() -> void:
+	var it = loot.piece(_picked["where"])
+	# (gone, or another in its place since: put down)
+	if it == null or it != _picked["item"]:
+		_picked = {}
+		return
+	var cell := {}
+	for c in _cells:
+		if bool(c["worn"]) == (_picked["action"] == "worn") and typeof(c["where"]) == typeof(_picked["where"]) and c["where"] == _picked["where"]:
+			cell = c
+	if cell.is_empty():
+		_picked = {}
+		return
+	var r := Rect2(_to_screen(cell["r"].position), cell["r"].size)
+	_frame_line(r.grow(K), PICK)
+	var w := 150.0 * K
+	var bh := 15.0 * K
+	var h := _card(it, Vector2.ZERO, true, true)
+	var p := Vector2(r.end.x + 4.0 * K, r.position.y) if r.position.x + r.size.x / 2.0 < size.x / 2.0 else Vector2(r.position.x - w - 4.0 * K, r.position.y)
+	p.x = clampf(p.x, 4.0, size.x - w - 4.0)
+	p.y = clampf(p.y, 4.0, maxf(4.0, size.y - h - bh - 7.0 * K))
+	_card(it, p, true)
+	var label := _pick_label()
+	var br := Rect2(p.x + 5.0 * K, p.y + h + 3.0 * K, minf(w - 10.0 * K, _width(label, NORMAL) + 16.0 * K), bh)
+	_gbutton(br, label, true, br.has_point(_to_screen(_mouse)))
+	_card_buttons.append([Rect2(_to_panel(br.position), br.size), "pick_do"])
 
 
 ## A frame of one game pixel round `r` (ui/town.ts: where letting go will put what is carried).

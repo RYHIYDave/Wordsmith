@@ -195,3 +195,111 @@ func _press(p: Vector2) -> void:
 		ev.device = InputEvent.DEVICE_ID_EMULATION
 		Input.parse_input_event(ev)
 		await M.get_tree().process_frame
+
+
+## A PIECE PICKED WITH A FINGER, AND CARRIED (`--only=tappick`; inventory.gd _picked, _tap_piece, _piece_drag): with fingers, at
+## the armourer a tap on a piece of the bag sells nothing but picks it, its card and its SELL button shown; the button sells it.
+## On the gear screen a piece of the bag carried onto his gear is worn, one he wears carried onto the bag is taken off; a tap on
+## one he wears picks it (TAKE OFF). Pictured.
+func tap_pick(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	M.go_to("town", "way")
+	await _wait(1.4)
+	h.unhurt = true
+	M.loot.taught = true
+	M._touch.on = true
+	var inv = M._inv
+	M.open_shop("armourer")
+	await _wait(0.5)
+	var wares: Array = M.loot.shops.get(inv.shop, [])
+	_line(inv.visible and inv.shop != "" and not wares.is_empty(), "the armourer's shelves open (%s, %d pieces)" % [inv.shop, wares.size()])
+	if wares.is_empty():
+		print("TAPPICK: %d checks, %d wrong%s" % [n, bad.size(), " " + str(bad)])
+		return
+	M.loot.bag.append((wares[0] as Dictionary).duplicate(true))
+	var gold0: int = M.loot.gold
+	var n0: int = M.loot.bag.size()
+	await _wait(0.3)
+	var cell := _cell(inv, false, n0 - 1)
+	await _tap(inv, cell["r"].get_center())
+	await _wait(0.3)
+	_line(M.loot.bag.size() == n0 and not inv._picked.is_empty(), "a finger's tap on a piece of the bag: not sold (%d in the bag, %d gold), picked (%s)" % [M.loot.bag.size(), M.loot.gold, str(inv._picked.get("action", ""))])
+	await M._snap(dir + "/pick_shop.png")
+	var br := Rect2()
+	for b in inv._card_buttons:
+		if b[1] == "pick_do":
+			br = b[0]
+	_line(br.has_area() and inv._pick_label().begins_with("SELL FOR"), "its card pinned and its button: %s" % inv._pick_label())
+	await _tap(inv, br.get_center())
+	await _wait(0.3)
+	_line(M.loot.bag.size() == n0 - 1 and M.loot.gold > gold0 and inv._picked.is_empty(), "the button pressed: sold (%d in the bag, %d gold from %d)" % [M.loot.bag.size(), M.loot.gold, gold0])
+	inv.toggle()
+	inv.shop = ""
+	await _wait(0.3)
+	# (the gear screen: a piece carried onto his gear, worn)
+	inv.toggle()
+	await _wait(0.4)
+	var piece: Dictionary = (wares[0] as Dictionary).duplicate(true)
+	var slot: String = M.loot.slots_for(piece)[0]
+	if M.loot.gear[slot] != null:
+		M.loot.unequip(slot)
+	M.loot.bag.append(piece)
+	await _wait(0.3)
+	var from := _cell(inv, false, M.loot.bag.size() - 1)
+	var to := _cell(inv, true, slot)
+	await _drag(inv, from["r"].get_center(), to["r"].get_center())
+	await _wait(0.3)
+	_line(M.loot.gear[slot] == piece, "a piece of the bag carried onto his gear: worn in %s (%s)" % [slot, "yes" if M.loot.gear[slot] == piece else "no"])
+	await M._snap(dir + "/pick_worn.png")
+	# (a tap on one he wears: picked, TAKE OFF)
+	to = _cell(inv, true, slot)
+	await _tap(inv, to["r"].get_center())
+	await _wait(0.3)
+	_line(not inv._picked.is_empty() and inv._pick_label() == "TAKE OFF" and M.loot.gear[slot] == piece, "a tap on a piece he wears: picked, its button %s, still worn" % (inv._pick_label() if not inv._picked.is_empty() else "-"))
+	await M._snap(dir + "/pick_takeoff.png")
+	# (carried back onto the bag: taken off)
+	var empty := _cell(inv, false, M.loot.bag.size())
+	await _drag(inv, to["r"].get_center(), empty["r"].get_center())
+	await _wait(0.3)
+	_line(M.loot.gear[slot] == null and M.loot.bag.has(piece), "carried from his gear onto the bag: taken off (%s)" % ("in the bag" if M.loot.bag.has(piece) else "not"))
+	print("TAPPICK: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+func _cell(inv, worn: bool, where) -> Dictionary:
+	for c in inv._cells:
+		if bool(c["worn"]) == worn and typeof(c["where"]) == typeof(where) and c["where"] == where:
+			return c
+	return {"r": Rect2()}
+
+
+## A finger's tap at `p` (the gear screen's own measure) as its events reach it.
+func _tap(inv, p: Vector2) -> void:
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.position = inv._to_screen(p)
+		inv._gui_input(ev)
+		await M.get_tree().process_frame
+
+
+## A finger pressed at `a`, carried to `b` and lifted.
+func _drag(inv, a: Vector2, b: Vector2) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ev.position = inv._to_screen(a)
+	inv._gui_input(ev)
+	await M.get_tree().process_frame
+	for k in range(1, 7):
+		var mv := InputEventMouseMotion.new()
+		mv.position = inv._to_screen(a.lerp(b, k / 6.0))
+		inv._gui_input(mv)
+		await M.get_tree().process_frame
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = inv._to_screen(b)
+	inv._gui_input(up)
+	await M.get_tree().process_frame
