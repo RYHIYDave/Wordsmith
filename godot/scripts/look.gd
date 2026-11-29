@@ -236,6 +236,10 @@ func _ready() -> void:
 		if data.has("lights"):
 			data["lights"] = (data["lights"] as Array).filter(func(l): return not out.call(float(l["x"]), float(l["y"])))
 		data["items"] = (data["items"] as Array).filter(func(it): return not (str(it.get("layer", "")) == "flat_add" and out.call(float(it.get("x", 0)), float(it.get("y", 0)))))
+	# (THE TOWN'S STAIRS BLOCKED, town_stairs.gd `blocked`, off: the look's own "stairs down" not drawn; in its place the stairwell
+	# filled with the fallen stone, flat in the floor, and what of it rises over the kerb stood among the figures)
+	if place == "town" and _format != 2 and preload("res://scripts/town_stairs.gd").blocked:
+		preload("res://scripts/town_stairs.gd").lay(self)
 	# (NIGHT: its dark, its daylight moonlight: night.gd)
 	Night.fall(place, data)
 	var moon = Night.moon(place)
