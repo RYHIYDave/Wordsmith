@@ -707,6 +707,14 @@ class _Marks extends Node2D:
 				w = Vector2(float(main.look.data["waypoint"]["wx"]), float(main.look.data["waypoint"]["wy"]))
 			if main.sight == null or main.sight.seen_at(w):
 				at.append(Iso.to_screen(w.x, w.y) / 2.0 - Vector2(0, WAY_MARK_LIFT))
+		# (THE CHAINED FOE MADE PLAIN: over each chained foe he has seen, while his chains hold, over his CHAINED slip: chained_rare.gd)
+		if not main.is_home(main.place) and main.get("chained_rares") != null and preload("res://scripts/chained_rare.gd").signs():
+			for cr in main.chained_rares:
+				if is_instance_valid(cr) and cr.held() and cr.told:
+					var m = cr.m
+					var head: float = m._head() + m._lift / 2.0
+					var stack := 15.0 + 13.0 + 11.0 + 6.0 if not m.carries.is_empty() else 30.0
+					at.append(m.position / 2.0 - Vector2(0, head + stack))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 		for p in at:
 			_rune(p.round(), q._clock)

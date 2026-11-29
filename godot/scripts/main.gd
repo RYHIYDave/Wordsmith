@@ -1696,6 +1696,9 @@ func _build(where: String, arrive: String) -> void:
 		look.f2_keep = look.F2_KEEP or _arg("f2keep") == "1"
 		look.wall_tops = look.WALL_TOPS or _arg("walltops") == "1"
 		look.mend = look.MEND or _arg("mend") == "1"
+		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
+		if _arg("chainsigns") == "1":
+			preload("res://scripts/chained_rare.gd").signs_now = true
 		look.back_layer = back
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
@@ -3964,6 +3967,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_exits.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "chainsigns":
+		await preload("res://scripts/check_chained.gd").new().signs_check(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chained":
 		await preload("res://scripts/check_chained.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4262,6 +4269,13 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "cavein":
 		await _cavein_shots(hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "golemlife":
+		# (the Golem alive, filmed: check_golem_life.gd; --lively=1 its switch on: heroes/tinkerer_look.gd LIVELY)
+		if _arg("lively") == "1":
+			preload("res://scripts/heroes/tinkerer_look.gd").lively_now = true
+		await preload("res://scripts/check_golem_life.gd").new().run(self, hero)
 		get_tree().quit()
 		return
 	if _arg("only") == "cavein_film":

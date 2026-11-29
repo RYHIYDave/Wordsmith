@@ -371,6 +371,8 @@ var told_carrier := false
 ## THE CHAINED RARE: the floors of the story whose chained rare he has beaten; there he is never chained again (chained_rare.gd).
 ## His pick, 22 Nov 2026, asked whether one should come back each time the floor is laid: “Once per floor”.
 var chained_beaten: Array = []
+## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
+var chained_told := false
 ## A NEW PLAYER'S FIRST WORD HAS BEEN SET IN AN ATTACK (game.ts guide.set, endGuide): the lesson of the first word is over.
 ## Until then a word he holds is pressed on him (guide.gd), and goes on an attack and nowhere else.
 var taught := false

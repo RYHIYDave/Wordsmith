@@ -1283,7 +1283,9 @@ func _banner(b: Dictionary, W: float) -> void:
 			rows.append([PF.line(font) + (1.0 if i == 0 else 0.0), _width(r, font), r, 1, font, "sub" if i > 0 else "sub0"])
 			i += 1
 	var cw := _width(cap, "small")
-	var bh := 4.0 + 8.0 + 3.0
+	# (no caption, no strip for it: the big line at the top: the chained foe's banner)
+	var top := 12.0 if cap != "" else 5.0
+	var bh := top + 3.0
 	for r in rows:
 		cw = maxf(cw, r[1])
 		bh += r[0]
@@ -1296,7 +1298,7 @@ func _banner(b: Dictionary, W: float) -> void:
 		by += 10.0
 	_box(bx, by, bw, bh, Color(T["bg"], 0.9), Color(cap_color if age < 0.55 else T["edgeHi"], 0.9))
 	_text(cap, cx, by + 4, cap_color, {"align": "center", "font": "small"})
-	var y := by + 12
+	var y := by + top
 	var fresh := age < 0.55 and int(floorf(age * 10.0)) % 2 == 0
 	for r in rows:
 		if r[5] == "text":
