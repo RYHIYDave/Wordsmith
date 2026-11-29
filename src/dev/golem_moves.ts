@@ -489,6 +489,53 @@ export function golemRoll(i: number): { swing: number; fold: number; lean: numbe
   return { swing: 0, fold: 0, lean: 7, bob: 0.4 * Math.sin(u * Math.PI * 2 * 2), feet: [0, 0, 0, 0], level: 0, roll: 60 * u };
 }
 /**
+ * (GOLEM_RANGED) ALIVE WHEN STILL (his Art Rulebook, Movement 6: “A figure left standing breathes, shifts its weight and has small
+ * habits of its own”; his words of 29 Nov 2026, on his iPhone: “the golem for the tinkerer is very stiff”): standing, a loop of
+ * GIDLE.n frames at GIDLE.fps. It balances on its one wheel, rocking forward and back, the wheel rolling under it to catch it; its
+ * chassis heaves with its engine; its big gun follows the rock a beat behind (loose things follow); and once a loop its stacks
+ * cough, lit, with a shudder through it. Frame 0 stands as it stood before (its lean and bob 0).
+ */
+export const GIDLE = { n: 40, fps: 10 };
+export function golemIdleWheel(i: number): { swing: number; fold: number; lean: number; bob: number; feet: [number, number, number, number]; level: number; roll: number; bigRaise: number; flare: number } {
+  const u = i / GIDLE.n;
+  const T = Math.PI * 2;
+  // (the cough: its stacks lit and a shudder through it, about 0.62 of the way round)
+  const c = Math.max(0, 1 - Math.abs(u - 0.62) / 0.05);
+  const jolt = u > 0.6 && u < 0.7 ? Math.sin(((u - 0.6) / 0.1) * Math.PI * 3) * (1 - (u - 0.6) / 0.1) : 0;
+  const lean = 4 * Math.sin(T * u) + 1.3 * Math.sin(T * 3 * u + 0.7) - 1.3 * Math.sin(0.7) + 2.2 * jolt;
+  const bob = 0.7 * Math.sin(T * 2 * u) + 0.25 * Math.sin(T * 6 * u) - 1.1 * c;
+  return {
+    swing: 3 * Math.sin(T * u - 0.9), fold: 0, lean, bob, feet: [0, 0, 0, 0], level: 0,
+    // (its wheel rolled under it, to catch it as it rocks)
+    roll: 2.2 * lean,
+    // (its big gun a beat behind the rock)
+    bigRaise: -4 * Math.sin(T * u - 1.0) - 3 * jolt,
+    flare: 0.85 * c,
+  };
+}
+/**
+ * (GOLEM_RANGED) ITS STOP, as it comes to a halt from its roll (GSTOP.n frames at GSTOP.fps): its weight carries it on, its body
+ * pitched forward over its wheel, then it rocks back hard, forward again, and settles, sinking under itself as it stops; its wheel
+ * rolling to catch it, its big gun swinging after it. From its roll's lean (7) to standing (frame 0 of its loop).
+ */
+export const GSTOP = { n: 20, fps: 30 };
+export function golemStopWheel(f: number): { swing: number; fold: number; lean: number; bob: number; feet: [number, number, number, number]; level: number; roll: number; bigRaise: number } {
+  const sec = f / GSTOP.fps;
+  const end = GSTOP.n / GSTOP.fps;
+  // (it lets go of the last of it by its end, so that its loop takes it up where it stands)
+  const fade = 1 - Math.pow(Math.min(1, sec / end), 3);
+  const lean = (7 + 5 * Math.sin(Math.min(1, sec / 0.12) * Math.PI / 2) * Math.exp(-sec * 9)) * Math.exp(-2 * sec) * Math.cos(Math.PI * 2 * 1.6 * sec) * fade;
+  const lag = (7 * Math.exp(-2 * Math.max(0, sec - 0.07)) * Math.cos(Math.PI * 2 * 1.6 * Math.max(0, sec - 0.07))) * fade;
+  // (its little arm and its big gun come to where its loop's first frame has them, so that the loop takes up without a jump)
+  const rest = golemIdleWheel(0);
+  return {
+    swing: 4 * Math.sin(Math.PI * 2 * 1.6 * sec) * Math.exp(-3 * sec) * fade + rest.swing * (1 - fade), fold: 0, lean,
+    bob: -1.4 * Math.sin(Math.min(1, sec / 0.25) * Math.PI) * Math.exp(-2 * sec), feet: [0, 0, 0, 0], level: 0,
+    roll: 2.2 * lean,
+    bigRaise: -0.7 * lag + rest.bigRaise * (1 - fade),
+  };
+}
+/**
  * (GOLEM_RANGED) ITS BIG SHOT from the gun at its side, by the charged shot's own frames (GCHARGE_SHELL, GCHARGE_BEAM, as the
  * game times them): its body as the charged shot moves it, hunched into the charge and thrown back by the shot; its big gun's
  * hoops lit as the charge passes along it, kicked back along itself as it fires, its aim raised a touch as it braces; its wheel

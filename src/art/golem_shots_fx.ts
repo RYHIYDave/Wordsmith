@@ -62,7 +62,8 @@ export type ShotGun = 'cannon' | 'tesla';
 export const FX_GRAIN = 2;
 const T = UNITS_PER_TILE;
 /** The Golem as the game draws it: turned 45 from in front, 135 truly from behind (art/tinkerer_art.ts GOLEM_TURN). */
-export const SHOT_GOLEM_TURN: Record<GameView, number> = { front: 45, back: 135 };
+// (and from the six other sides it is painted from, for the Godot copy: art/tinkerer_art.ts GOLEM_SIDES)
+export const SHOT_GOLEM_TURN: Record<string, number> = { front: 45, back: 135, toward: 0, side: 90, away: 180, frontL: 315, sideL: 270, backL: 225 };
 /** The Contraption as the game draws it (art/tinkerer_art.ts CON_TURN). */
 export const SHOT_CON_TURN: Record<GameView, number> = { front: 315, back: 45 };
 

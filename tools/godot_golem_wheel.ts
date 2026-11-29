@@ -22,8 +22,8 @@ import { LAST } from '../src/dev/sculpt';
 import type { Sculpt } from '../src/dev/sculpt';
 import { GOLEM_BIG_MUZZLE, GOLEM_POSE, GOLEM_RANGED, sculptGolemBuild } from '../src/dev/sculpt_golem';
 import type { GolemGun } from '../src/dev/sculpt_golem';
-import { CHARGE_SKID, GCHARGE, GCHARGE_BEAM, GCHARGE_SHELL, GDOWN, GROLL, golemChargeWheel, golemDownWheel, golemRoll } from '../src/dev/golem_moves';
-import { makeGolemArt } from '../src/art/tinkerer_art';
+import { CHARGE_SKID, GCHARGE, GCHARGE_BEAM, GCHARGE_SHELL, GDOWN, GIDLE, GROLL, GSTOP, golemChargeWheel, golemDownWheel, golemIdleWheel, golemRoll, golemStopWheel } from '../src/dev/golem_moves';
+import { GOLEM_SIDES, golemSetFor, makeGolemArt } from '../src/art/tinkerer_art';
 import { GOLEM_SHOT_POINTS } from '../src/art/golem_shots_points';
 import { BEAM_END_UP, BEAM_FRAMES, CHARGE_FX_LAST, golemChargeFx, golemShotAt } from '../src/art/golem_shots_fx';
 import { BEAM_FX, SHELL_FX } from '../src/dev/golem_charge_fx';
@@ -46,9 +46,13 @@ type Pose = Partial<typeof GOLEM_POSE> & { aim?: number; kick?: number; charge?:
 
 /** It posed so, drawn (its pose put back after). */
 function at(view: GameView, pose: Pose, gun: GolemGun): Sprite {
+  return atTurn(GOLEM_TURN[view], pose, gun);
+}
+/** It posed so, drawn turned `turn` degrees from in front (its pose put back after). */
+function atTurn(turn: number, pose: Pose, gun: GolemGun): Sprite {
   Object.assign(GOLEM_POSE, REST, pose);
   try {
-    return toSprite({ px: sculptGolemBuild('front', 'ape', GOLEM_TURN[view], -14, true, gun, pose.aim ?? 0, pose.kick ?? 0, pose.charge ?? 0, pose.gunLevel ?? 0).px, lights: [] }, AURA, CANVAS3.ax, CANVAS3.ay);
+    return toSprite({ px: sculptGolemBuild('front', 'ape', turn, -14, true, gun, pose.aim ?? 0, pose.kick ?? 0, pose.charge ?? 0, pose.gunLevel ?? 0).px, lights: [] }, AURA, CANVAS3.ax, CANVAS3.ay);
   } finally {
     Object.assign(GOLEM_POSE, REST);
   }
@@ -141,6 +145,40 @@ for (const view of VIEWS) {
   }
 }
 rocketPuffFx().forEach((list, v) => list.forEach((s, age) => golem.set(`puff${v}:${age}`, s)));
+// (ALIVE WHEN STILL: standing, its loop; and its stop as it comes to a halt from its roll. Kept last, so that every picture
+// before them keeps its place on the sheets)
+for (const gun of ['cannon', 'tesla'] as const) {
+  const tag = gun === 'tesla' ? 'tesla:' : '';
+  for (const view of VIEWS) {
+    for (let i = 0; i < GIDLE.n; i++) golem.set(`${tag}${view}:stand:${i}`, at(view, golemIdleWheel(i), gun));
+    for (let f = 0; f < GSTOP.n; f++) golem.set(`${tag}${view}:stop:${f}`, at(view, golemStopWheel(f), gun));
+  }
+}
+// FROM ALL EIGHT SIDES (his words, 29 Nov 2026: “he doesnt have 8 sides drawn”): the six sides besides front and back, each
+// painted truly, for what it does most (stands, rolls, stops, its small shot, its big shot and everything at it); its rocket jump
+// and its winding down keep their two sides, turned over (tinkerer_look.gd turns it to the nearer). Kept last, as above.
+const SIDES6 = Object.keys(GOLEM_SIDES);
+// (each gun's together, the cannon's first: the tesla coil's pictures fall on sheets of their own, loaded only for a Golem with it)
+for (const side of SIDES6) golemSetFor(side, 'cannon').clips!.attack2!.frames.forEach((s, i) => golem.set(`${side}:shot:${i}`, s));
+for (const gun of ['cannon', 'tesla'] as const) for (const side of SIDES6) {
+  const turn = GOLEM_SIDES[side];
+  {
+    const tag = gun === 'tesla' ? 'tesla:' : '';
+    for (let i = 0; i < GIDLE.n; i++) golem.set(`${tag}${side}:stand:${i}`, atTurn(turn, golemIdleWheel(i), gun));
+    for (let f = 0; f < GSTOP.n; f++) golem.set(`${tag}${side}:stop:${f}`, atTurn(turn, golemStopWheel(f), gun));
+    for (let i = 0; i < GROLL.n; i++) golem.set(`${tag}${side}:run:${i}`, atTurn(turn, golemRoll(i), gun));
+    const kind = gun === 'tesla' ? 'beam' : 'shell';
+    const end = gun === 'tesla' ? GCHARGE_BEAM.end : GCHARGE_SHELL.end;
+    for (let f = 0; f <= end; f++) golem.set(`${gun}:${side}:charge:${f}`, atTurn(turn, golemChargeWheel(kind, f), gun));
+    const L = golemChargeFx(side as GameView, gun);
+    for (let f = 0; f <= CHARGE_FX_LAST[gun]; f++) {
+      golem.set(`${gun}:${side}:chFloor:${f}`, L.floor[f]);
+      golem.set(`${gun}:${side}:chAir:${f}`, L.air[f]);
+    }
+  }
+}
+clips.stand = { n: GIDLE.n, fps: GIDLE.fps, hit: null };
+clips.stop = { n: GSTOP.n, fps: GSTOP.fps, hit: null };
 const trail: Record<string, [number, number, number, number][][]> = {};
 for (const view of VIEWS) for (const flip of [false, true]) {
   const births: [number, number, number, number][][] = [[]];
@@ -153,6 +191,11 @@ const mouth = (gun: 'cannon' | 'tesla', f: number, view: 'front' | 'back'): numb
 for (const view of VIEWS) {
   muzzle[`cannon:${view}`] = [mouth('cannon', GCHARGE.fire, view)];
   muzzle[`tesla:${view}`] = Array.from({ length: BEAM_FRAMES + 1 }, (_, k) => mouth('tesla', GCHARGE.fire + k, view));
+}
+// (and from the six other sides: SIDES6)
+for (const side of SIDES6) {
+  muzzle[`cannon:${side}`] = [mouth('cannon', GCHARGE.fire, side as GameView)];
+  muzzle[`tesla:${side}`] = Array.from({ length: BEAM_FRAMES + 1 }, (_, k) => mouth('tesla', GCHARGE.fire + k, side as GameView));
 }
 
 // ---- THE SHEETS (as tools/godot_tinkerer.ts lays them) ----
@@ -169,6 +212,8 @@ function png(w: number, h: number, rgba: Uint8ClampedArray): Uint8Array {
   return new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, ...chunk('IHDR', new Uint8Array([...be(w), ...be(h), 8, 6, 0, 0, 0])), ...chunk('IDAT', deflateSync(raw, { level: 9 })), ...chunk('IEND', new Uint8Array(0))]);
 }
 const SHEET_W = 2048;
+/** Pictures that begin a sheet of their own (the tesla coil's from all eight sides: loaded only for a Golem with it). */
+const SHEET_BREAK = new Set<string>([`tesla:${SIDES6[0]}:stand:0`]);
 const SHEET_H = 4096;
 function pack(pics: Map<string, Sprite>, name: string): Record<string, number[]> {
   const placed: Record<string, number[]> = {};
@@ -197,6 +242,13 @@ function pack(pics: Map<string, Sprite>, name: string): Record<string, number[]>
     const w = x1 - x0 + 1;
     const h = y1 - y0 + 1;
     trims.set(key, { x0, y0, w, h });
+    if (SHEET_BREAK.has(key) && (cx > 0 || cy > 0)) {
+      heights.push(cy + rowH);
+      sheet++;
+      cx = 0;
+      cy = 0;
+      rowH = 0;
+    }
     if (cx + w > SHEET_W) {
       cx = 0;
       cy += rowH + 1;
