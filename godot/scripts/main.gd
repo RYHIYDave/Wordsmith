@@ -4229,6 +4229,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_town_cage.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FIRST RIDE UP INTO TOWN, the cage's wiring: check_cage_ride.gd; its film as the game plays it, for its sound)
+	if _arg("only") == "cageride":
+		await preload("res://scripts/check_cage_ride.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "cageride_film":
+		await preload("res://scripts/check_cage_ride.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
 		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
