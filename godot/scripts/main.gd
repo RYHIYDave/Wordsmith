@@ -2250,7 +2250,7 @@ func caved_below() -> bool:
 ##   ONE SWITCH, OFF until his yes to its pictures (docs/mockups/town_stairs_rule/): off, the game plays as it did, the stairs open
 ##   and every line as it was. It holds only where the cave-in is on (`cave_in_on`), so not in the checks' runs unless they ask for
 ##   the cave-in; `--stairsblocked=1` on for a run, `=0` off. Its check: `--only=stairsrule --cavein=1` (check_stairs_rule.gd).
-static var STAIRS_BLOCKED := false
+static var STAIRS_BLOCKED := true
 
 
 func stairs_blocked_on() -> bool:
