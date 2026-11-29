@@ -45,7 +45,9 @@ export type FurnaceStep = 'asked' | 'gear' | 'out' | 'done';
  * Lightning and Swift; each now the first word they had before, Fire, Volatile and Power.)
  */
 export const FURNACE_WORD: Record<ClassId, WordId> = {
-  warrior: 'heavy',
+  // (Swift, traded with the Brawler's first word, Heavy: his word of 29 Nov 2026, “wait i think we should switch heavy and swift
+  // with the warrior and brawler”)
+  warrior: 'swift',
   ranger: 'precise',
   mage: 'fire',
   warlock: 'poison',

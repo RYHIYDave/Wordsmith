@@ -1809,7 +1809,9 @@ export const FIRST_WORD: Record<ClassId, FirstWord> = {
   mage: { word: 'frost', skill: 0 },
   warlock: { word: 'fire', skill: 0 },
   tinkerer: { word: 'lightning', skill: 0 },
-  brawler: { word: 'swift', skill: 0 },
+  // (Heavy and Swift traded with the Warrior's armourer's word, his word of 29 Nov 2026: “wait i think we should switch heavy and
+  // swift with the warrior and brawler”)
+  brawler: { word: 'heavy', skill: 0 },
 };
 
 /**

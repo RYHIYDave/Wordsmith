@@ -2403,6 +2403,16 @@ func ask_meld() -> void:
 	_giver_says("wordsmith", MELD_ASK)
 
 
+## The two words the wordsmith gives for the Meldstone, the class's own pair (give_meldstone).
+func meldstone_words() -> Array:
+	var D: Dictionary = Words.data()
+	var first = D.get("firstOf", {}).get(cls, {})
+	var furn = D.get("furnaceOf", {}).get(cls, "")
+	if first is Dictionary and str(first.get("word", "")) != "" and str(furn) != "" and Words.meld_of(str(first["word"]), str(furn)) != "":
+		return [str(first["word"]), str(furn)]
+	return D["meldstone"]
+
+
 ## (QUEST TALK, main.gd giver_says: his words over his head when it is on; else the whole line here as before)
 func _giver_says(who: String, line: String) -> void:
 	if main != null and main.has_method("giver_says"):
@@ -2586,7 +2596,11 @@ func give_meldstone() -> void:
 	meld = "open"
 	sfx.play("rare")
 	say(MELD_TAKES, MSG_QUEST)
-	var ws: Array = Words.data()["meldstone"]
+	# (EACH CLASS ITS OWN FIRST MELD: a copy of the word the ring gave him and of the armourer's, which meld into his class's own
+	# (Sunder, Needle, Scald, Fumes, Chain Reaction, Onrush), the words he has set where they are. His pick, 29 Nov 2026, told the
+	# Meldstone gave every class Flame and Frost: “Yes, each class its own pair (Recommended)”, after “every class should not get
+	# scald”. The game's old pair, words.json `meldstone`, where a class has none.)
+	var ws: Array = meldstone_words()
 	gain_word(ws[0], false)
 	words[ws[1]] = int(words.get(ws[1], 0)) + 1
 	say(MELD_WORDS % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()], MSG_QUEST)
