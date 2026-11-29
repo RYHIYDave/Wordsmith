@@ -2531,8 +2531,9 @@ func boss_card(name: String, secs: float) -> void:
 ## QUEST TALK (speech.gd talk, guide.gd quest_log): the quest givers' words in a box over their heads, and each quest's short line
 ## on the left of the screen. His words, 29 Nov 2026, 01:02: “id like their longer quest giving dialogue to be in text boxes about
 ## their head with a summary as the quest test on the left side of the screen”. OFF until his yes to pictures of it (PICTURES
-## FIRST); `--questtalk=1` sets it on (the pictures: check_questtalk.gd, `--only=questtalk`).
-const QUEST_TALK := false
+## FIRST); `--questtalk=1` sets it on (the pictures: check_questtalk.gd, `--only=questtalk`). ON at his yes to the pictures, 29 Nov
+## 2026: “Yes, switch it on (Recommended)”; `--questtalk=0` sets it off.
+const QUEST_TALK := true
 
 
 func quest_talk_on() -> bool:
@@ -2623,6 +2624,21 @@ func _wu(ok: bool, what: String) -> void:
 	if not ok:
 		_wu_bad.append(_wu_n)
 	print("WORDS %02d %s: %s" % [_wu_n, "ok" if ok else "WRONG", what])
+
+
+## (the checks) Whether a quest giver's line has been said: whole in the feed, or (QUEST TALK) its words over his head, and what
+## follows them in the feed.
+func _quest_said(line: String) -> bool:
+	if _wu_said(line) == line:
+		return true
+	var a := line.find("\"")
+	var b := line.find("\"", a + 1) if a >= 0 else -1
+	if b < 0 or _speech == null:
+		return false
+	var words := line.substr(a + 1, b - a - 1)
+	var rest := line.substr(b + 1).strip_edges()
+	var over: bool = _speech.heard.any(func(h): return str(h[1]) == words)
+	return over and (rest == "" or _wu_said(rest) == rest)
 
 
 ## (the words' check) The line among what has just been said that begins so, or "".
@@ -2962,7 +2978,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	town._do(town.prompt[1])
 	await _wait(0.3)
 	await _snap(dir + "/w18_the_armourer_asks.png")
-	_wu(ask_prompt == ["E: Armourer", "task"] and loot.furnace == "asked" and _wu_said("The armourer:") == loot.quest_text["furnaceAsk"] and not _inv.visible, "by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s" % [ask_prompt, loot.furnace, _inv.visible, _wu_said("The armourer:")])
+	_wu(ask_prompt == ["E: Armourer", "task"] and loot.furnace == "asked" and _quest_said(loot.quest_text["furnaceAsk"]) and not _inv.visible, "by the armourer the prompt %s; used: the quest '%s', his shelves open %s; he says: %s" % [ask_prompt, loot.furnace, _inv.visible, _wu_said("The armourer:")])
 	_wu(town.prompt == ["E: Armourer", "armourer"] and guide.banner().is_empty(), "asked, his prompt is %s (his shelves), and the line at the top is gone %s" % [town.prompt, guide.banner().is_empty()])
 
 	# --- floor 1 again, and floor 3: where the fallen wordsmith lies for a hero whose ring is lit
@@ -3153,7 +3169,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	town._do(town.prompt[1])
 	await _wait(0.4)
 	await _snap(dir + "/w27_heavy_given.png")
-	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == 1 and loot.spare() == held_before + 1 and _wu_said("The armourer: \"The forge") == loot.quest_text["reward"] and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
+	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == 1 and loot.spare() == held_before + 1 and _quest_said(loot.quest_text["reward"]) and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
 	await _wait(0.2)
 	var after_prompt: Array = town.prompt.duplicate()
 	var again: bool = loot.armourer_hand_in()
@@ -7707,7 +7723,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	var asked: String = town.prompt[0]
 	await _key(KEY_E)
 	await _wait(0.3)
-	await _d_step(dir, "wordsmith_asks", asked == "E: Wordsmith" and loot.meld_ask and _wu_said(loot.MELD_ASK) != "",
+	await _d_step(dir, "wordsmith_asks", asked == "E: Wordsmith" and loot.meld_ask and _quest_said(loot.MELD_ASK),
 		"the wordsmith, used (\"%s\"), asks: \"%s\"" % [asked, _wu_said("The wordsmith: \"The cult")])
 	# --- floor 5: the Fleshmancer, the Meldstone ---
 	go_to("floor5", "down")

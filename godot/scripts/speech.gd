@@ -95,6 +95,7 @@ func talk(who: String, text: String) -> void:
 	if at == null:
 		return
 	talk_line = {"who": who, "text": text, "at": at, "t": 0.0, "long": maxf(TALK_MIN, 1.5 + text.length() * TALK_PER)}
+	heard.append([who, text])
 	# (a townsperson's passing line gives way to it)
 	tag = {}
 
