@@ -28,8 +28,9 @@ static var bad: Array = []
 static var found := false
 static var kept := {}
 
-## (the hall's floor before the top step, turned to the stairs; up the hall, far from them; the top step itself)
-const BESIDE := Vector2(13.35, 18.0)
+## (the hall's floor behind the well's far kerb, turned to the stairs, out of reach of the stash; up the hall, far from them; the
+## top step itself)
+const BESIDE := Vector2(15.0, 16.55)
 const FAR := Vector2(12.5, 12.5)
 const TOP_STEP := Vector2(14.5, 18.0)
 const CAVE_LINE := "The stairs cave in behind you."
@@ -311,6 +312,8 @@ func _fall_below() -> void:
 	M.entry = Save.run_of(M).duplicate(true)
 	loot.gold += 250
 	_line(M.will_wake() and M.wakes_below(), "a Normal hero on floor 1, floor 2 not reached: a fall wakes him below")
+	# (the floor's name gone, for the picture of the screen)
+	await _until(func() -> bool: return M._hud.floor_card.is_empty(), 6.0)
 	var up: bool = await _falls()
 	await M._wait(0.3)
 	var d: Dictionary = M.death_info()
@@ -365,9 +368,10 @@ func _woke_below() -> void:
 	var cage: bool = seen.has(Vector2i(20, 18)) or _near(seen, Vector2(20.5, 18.5), 1.0)
 	_line(missed.is_empty() and cage and seen.has(Vector2i(floori(M._way.at.x), floori(M._way.at.y))), "walked to: %s, the waypoint, and the cage's way out (%s); none missed %s" % [", ".join(reached), cage, missed])
 	# the line, once a visit
+	loot.msgs.clear()
 	h.world = BESIDE
 	h.home = BESIDE
-	h.face = Vector2(1, 0)
+	h.face = Vector2(0.3162, 0.9487)
 	loot.prompt_t = 0.0
 	M.guide._speak = {}
 	await _frames(4)
@@ -388,9 +392,9 @@ func _woke_below() -> void:
 	_line(M.place == "town", "set on the top step a second: still in %s" % M.place)
 	# WAYPOINT over the waypoint
 	var way_at: Vector2 = M._way.at
-	h.world = way_at + Vector2(1.6, 1.6)
+	h.world = way_at + Vector2(-0.3, 2.3)
 	h.home = h.world
-	h.face = Vector2(-0.7071, -0.7071)
+	h.face = Vector2(0.1293, -0.9916)
 	loot.msgs.clear()
 	loot.prompt_t = 0.0
 	M.guide._speak = {}
