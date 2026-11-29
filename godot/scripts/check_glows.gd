@@ -75,6 +75,10 @@ func _kinds(list: Array) -> Array:
 
 ## THE TOWN'S SERVICES' NAMES (--only=townnames; render.ts STATION_NAME, NAME_LIFT): each over its service; the one he stands at
 ## in white. Pictured.
+## (MENDED, 29 Nov 2026: it wanted seven services and stood him by the Lexicon's, which has been in the stash since 24 Nov 2026
+## (town.gd LEXICON_IN_STASH), and so failed. It reads the names as the town shows them now (town.gd names_now): the six services'
+## with the Lexicon in the stash (seven, the LEXICON among them, with that switch off); he is stood by the stash. And THE TOWN'S
+## STAIRS BLOCKED, with its switch on (`--cavein=1 --stairsblocked=1`): WAYPOINT over the town's waypoint too.)
 func town(main, hero, dir: String) -> void:
 	M = main
 	h = hero
@@ -84,12 +88,23 @@ func town(main, hero, dir: String) -> void:
 		if c.get_script() == preload("res://scripts/town.gd"):
 			T = c
 	await M._snap(dir + "/g02_town_names.png")
-	_line(T != null and T._names != null and T._names.z_index > 50 and (T.data["stations"] as Array).size() == 7, "the town's seven services named over them, over everything")
-	var lex: Dictionary = (T.data["stations"] as Array).filter(func(s): return s["kind"] == "lexicon")[0]
-	h.world = Vector2(lex["x"], lex["y"]) + Vector2(0.9, 0.9)
+	var want: Array = ["ARMOURER", "GATE", "MYSTIC", "STASH", "STRANGER", "WORDSMITH"]
+	if not T.LEXICON_IN_STASH:
+		want.append("LEXICON")
+	var way: bool = M.stairs_blocked_on()
+	if way:
+		want.append("WAYPOINT")
+	want.sort()
+	var names: Array = T.names_now().map(func(l): return str(l["text"]))
+	names.sort()
+	_line(T != null and T._names != null and T._names.z_index > 50 and names == want,
+		"the town's %s services named over them, over everything%s: %s" % ["six" if T.LEXICON_IN_STASH else "seven", ", and its waypoint (the stairs' switch on)" if way else " (no name over the waypoint: the stairs' switch off)", ", ".join(names)])
+	var at: Dictionary = (T.data["stations"] as Array).filter(func(s): return s["kind"] == "stash")[0]
+	h.world = Vector2(at["x"], at["y"]) + Vector2(0.9, -0.9)
 	await M._wait(0.4)
-	await M._snap(dir + "/g03_town_near_lexicon.png")
-	_line(T.prompt[1] == "lexicon", "by the Lexicon: its name in white, his use the Lexicon's (%s)" % T.prompt[0])
+	await M._snap(dir + "/g03_town_near_stash.png")
+	var white: Array = T.names_now().filter(func(l): return l["color"] == Color.WHITE).map(func(l): return str(l["text"]))
+	_line(T.prompt[1] == "stash" and white == ["STASH"], "by the stash: its name in white %s, his use the stash's (%s)" % [white, T.prompt[0]])
 	print("GLOWS: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
 
 

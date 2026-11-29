@@ -292,6 +292,9 @@ func _lesson() -> Dictionary:
 		if hero.walked < STEPS:
 			return _move_banner()
 		if loot.quest_given:
+			# (THE TOWN'S STAIRS BLOCKED, the Story lane's line: the waypoint is the way down: main.gd town_stairs_blocked)
+			if main.has_method("town_stairs_blocked") and main.town_stairs_blocked():
+				return {"caption": "WORDSMITHING", "text": "Take the WAYPOINT down", "sub": "Find the fallen wordsmith, and bring back the stone."}
 			return {"caption": "WORDSMITHING", "text": "Take the STAIRS down", "sub": "Find the fallen wordsmith, and bring back the stone."}
 		return {"caption": "WORDSMITHING", "text": "Talk to the WORDSMITH", "sub": _go_up()}
 	var b = loot._body

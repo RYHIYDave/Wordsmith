@@ -524,6 +524,9 @@ ring, the furnace, the Meldstone, runedust, the feather, the ward-stone's pieces
 first lessons he is, the words bought from the wordsmith on that visit. The checks and shot modes neither write nor read it, as
 the game's automated tests switch saving off. Checked in two runs of the app, as he would close it and open it again:
 `--only=save_write`, then `--only=save_read` (`check_save.gd`): 10 things, all back as written (the check deletes its save).
+(THE TOWN'S STAIRS BLOCKED, its switch off until his yes: with it on, a hero whose stairs have caved in and who has not reached
+floor 2 is brought back at the start of floor 1, not in town; how each older save is read: “The stairs cave in, and the town's
+stairs blocked: the rule”, below.)
 
 ## The city, floors 11 to 15 (the cloud chat, 20 and 21 Nov 2026)
 
@@ -771,7 +774,8 @@ gold he carried in (main.gd `entry`, the run as he came into the floor); "Back t
 he fell, he in his town at his new level, the line of what it cost his first. A HARDCORE hero: YOU DIED, who he was and what he
 did, what the Lexicon and the stash keep; "New run" begins again at the class cards, the Lexicon and the stash kept, and one more of
 the lost counted (`deaths`). `--only=fall` (check_fall.gd) checks both, pictured; `--only=fall_live` the real way of it, the game
-begun again from its save.
+begun again from its save. (THE TOWN'S STAIRS BLOCKED, its switch off until his yes: with it on, a Normal hero fallen on floor 1
+before he has reached floor 2 wakes at the start of floor 1: "You wake in dungeon 1.", "Back to dungeon 1"; below.)
 
 ## The start screen (the cloud chat, 21 Nov 2026)
 
@@ -2022,6 +2026,101 @@ His word, 23 Nov 2026: “You can bring anything in we do here.  I'm not really 
   size as before. `checks/demon_eight_check.gd` (eight sides, every list as long on each, every frame inside its sheet, 443 held and 6349 in its packs,
   and a sheet of it from all eight: its stand, run, slash, Damning and burning out); `--only=heroes --cls=warlock` 11 of 11.
 
+## The town's stairs blocked: how they look (the Art agent, 29 Nov 2026; OFF until his yes)
+
+His words, from the queue's drop box, 29 Nov 2026, 09:27: “id like the stairs to be blocked in the town after you go down to
+floor 1.  when you start the game after youve gone down to floor 1 and the stairs have crumbled, you start not back in town, but
+at the start of floor 1 as you would right after going down the stairs.  i dont want new players going down the stairs after
+coming back to town in say floor 2 and ending up back on floor 1.  that will teach them to use the waypoint system.” The look
+only, behind `town_stairs.gd` `blocked` (off: the town as it was). When they are blocked, the top step shut, where the game
+opens and the save are the Build lane's (docs/mockups/town_stairs_blocked/README.md says what Build gets and what is left to do).
+
+- `scripts/town_stairs.gd` `lay(look)`, called by `look.gd` as the town's look is laid with `blocked` true: the look's own item
+  "the stairs down" is not drawn; in its place the stairwell filled with the same fall that closed floor 1's arch (cave_in.gd's
+  stone and colours, in the hall's light and the town's own grain): one flat picture in the floor (its kerb pixel for pixel the
+  look's, nothing outside it) and the 27 pieces that rise over the kerb stood among the figures, each at the depth of the point
+  of the floor it stands on. The town's night and day are laid over it as over everything in the hall. No glow, no film, no
+  sound.
+- Checks: `--only=townstairs --place=town --shots=<dir>` (14 of 14: off, the town as it is; by night and by day, open and
+  blocked, the picture in its place, each standing piece at its depth, he stood all round it and still in town; off again;
+  with `--cavein=1`, floor 1's heap pictured too, to set beside it). Pictures: docs/mockups/town_stairs_blocked/.
+
+## The stairs cave in, and the town's stairs blocked: the rule (the Build agent, 29 Nov 2026; the block OFF until his yes)
+
+THE CAVE-IN (in the game since 26 Nov 2026; it had no place in this file). His words, 26 Nov 2026, 22:06: “id like the stairs to
+cave in when you go down into the first level, then change the wordstone quest to have it say "push deeper into the prison"”; his
+picks, “First time only (Recommended)” and, for the town's stairs, “Yes, still lead down (Recommended)”; on at his “Yes, switch it
+on (Recommended)”, 26 Nov 2026, by 22:55. `scripts/cave_in.gd`; `main.gd` `CAVE_IN`, `cave_in_on`, `_cave_in`, `caved_below`:
+the first time a hero comes down the town's stairs the roof of floor 1's stairwell gives way behind him (its film, 5 s, as the
+floor's name goes; "The stairs cave in behind you."; a second after the last rock, his own line in his voice); from then on the
+heap lies there, with no film (`loot.gd` `stairs_caved`, the save's `caved`): floor 1's doorway and the floor under the mound
+shut to him, its daylight out, and he is never set down in the rocks (`_clear_of_heap`). The quest's lines below with no waypoint
+up reached yet: "Push deeper into the prison". It is each hero's own. Off in the checks' runs unless asked for (`--cavein=1`);
+`--only=cavein --cavein=1`. Its pictures and film: docs/mockups/stairs_cave_in/.
+
+THE TOWN'S STAIRS BLOCKED. His words, from the queue's drop box, 29 Nov 2026, 09:27: “id like the stairs to be blocked in the town
+after you go down to floor 1.  when you start the game after youve gone down to floor 1 and the stairs have crumbled, you start
+not back in town, but at the start of floor 1 as you would right after going down the stairs.  i dont want new players going
+down the stairs after coming back to town in say floor 2 and ending up back on floor 1.  that will teach them to use the waypoint
+system.” (They take back his pick of 26 Nov that the town's stairs still lead down.) His three picks, 29 Nov 2026, by 15:11: a
+hero who has reached floor 2 or deeper opens “In town, like now (Recommended)”; a new hero fallen on floor 1 before floor 2 wakes
+“At floor 1's start (Recommended)”; by the blocked stairs, “Yes: a line and a name (Recommended)”. The design:
+docs/gameplay/town_stairs_blocked.md; the lines, the Story lane's: docs/gameplay/town_stairs_lines.md; the look, the Art lane's
+(above), at his “Yes, that's it (Recommended)”, 29 Nov 2026, by 15:35.
+
+ONE SWITCH, `main.gd` `STAIRS_BLOCKED`, OFF: with it off the game plays as it did (the stairs open, every line as it was). It
+waits for his yes to its pictures (docs/mockups/town_stairs_rule/). It holds only where the cave-in is on (`stairs_blocked_on`),
+so not in the checks' runs unless they ask for the cave-in; `--stairsblocked=1` on for a run, `=0` off.
+
+- THE RULE (`main.gd` `town_stairs_blocked`, `begins_below`, `open_at`): the town's stairs are blocked once his stairs have
+  caved in AND he has reached floor 2 (`way_depth` 2 or more: from that moment the town's waypoint is lit, and is his way down).
+  A hero whose stairs have caved in and who has NOT reached floor 2 is never set down in town: the game opens for him at the
+  start of floor 1 as by its fallen stairs (`_ready`: `_build("floor1", "stairs")`, the heap laid with no film, he clear of it and
+  facing into the room, the floor's name, his life and flasks full), behind the start screen too; and a Normal fall there wakes
+  him there, at what a fall costs (`wakes_below`: the wake is the game begun again from the save made as he fell). Everyone else
+  opens and wakes as before. Hardcore: the same opening; fallen, the next hero begins in town, his stairs whole.
+- THE LAST GUARD is the rule itself: with no floor 2 reached the stairs are not blocked. A town laid by any way for a hero whose
+  stairs have fallen and who has no floor 2 has its stairs open and leading down. Nobody is ever shut in.
+- IN TOWN (`town.gd` `_block_stairs`, `stairs_far`, `names_now`): as the town is laid `main.gd` `_build` sets
+  `town_stairs.gd` `blocked` by the rule, before the look is made; blocked, the look shows the Art lane's picture, the top step's
+  two tiles (14, 17 and 14, 18: the picture's own `top_step`) are out of the walk grid and there is no walk down. Nothing else of
+  the floor is shut: every service, the waypoint and the cage's way out are walked to as before. Once each visit, as he comes
+  within 1.5 tiles of the well's edge (`STAIRS_TOLD`; the town's start is 2.5 from it): "The stairs have caved in. Take the
+  WAYPOINT down." And WAYPOINT is written over the prison town's waypoint, 30 game pixels over its foot (`WAY_LIFT`), as the
+  services' names are, white while he stands on it awake: always, with the switch on (not the camp's nor the Rim's).
+- THE LINES (the Story lane's, as written): the lesson in town, the ring dark, the wordsmith having asked, the stone not his, the
+  stairs blocked: "Take the WAYPOINT down" (`guide.gd`). The welcome line (`main.gd` `welcome_line`): at floor 1's start
+  "Welcome back. The stairs have caved in. Push deeper into the prison."; in town with floor 2 or deeper reached "Welcome back.
+  The waypoint leads to dungeon N." (N as the town's waypoint has it); in town with the stairs still leading down "Welcome back.
+  The stairs lead to dungeon 1." A fall on floor 1 before floor 2: "You wake in dungeon 1." on its screen, its button "Back to
+  dungeon 1" (92 game pixels in a button of 140), and "You wake in dungeon 1. " before what it cost (`death_info` `line`,
+  `death_done`; `minimap.gd`). ONE LINE IS NOT THE STORY LANE'S: a hero of endless mode is told "Welcome back. The waypoint leads
+  to Endless N.", the story's line with the waypoint's own name for where it leads (its prompt, "Waypoint: to Endless N"),
+  since "dungeon N" would not be true of him.
+- THE SAVE (`save.gd` `restore_run`): nothing new is kept, its version still 1. With the switch on, a hero who has reached floor 2
+  has his stairs fallen whatever his save says of them; and in play the moment floor 2 is reached they are marked fallen
+  (`_build`), so the two never disagree. OLDER SAVES: no `caved`, floor 2 not reached (never down, or down and back up before 26
+  Nov): in town, the stairs whole, his next descent caves them in, as before. No `caved`, floor 2 or deeper reached (an older
+  hero): in his town as before, the stairs blocked, the waypoint lit, nothing of his lost. `caved`, floor 2 not reached (saved
+  on floor 1 since 26 Nov, or in town after a fall there): at floor 1's start. `caved`, floor 2 or deeper: in his town as before,
+  the stairs blocked. The camp's and the Rim's heroes: as before (they have no such stairs).
+- THE MAP (`minimap.gd` `_marks`): floor 1's gate home is not marked once its stairs have caved in.
+- THE CAVE-IN'S OWN CHECK: with the block on its last step is "on the top step, still in town"; off, down the stairs again.
+- CHECKS: `--only=stairsrule --cavein=1 --shots=<dir>` (`check_stairs_rule.gd`; 72 of 72): as in play, the game saving and begun
+  again from its save between its steps (a data folder of its own beside any other check that saves: `XDG_DATA_HOME=<a
+  folder>`); it sets the switch itself and puts back what it found. A new hero, the top step, the film; begun again at floor 1's
+  start (clear of the rocks, no film again, the start screen over it, each way walked); the stone kept; a Normal fall there (its
+  screen, its button's fit, woken there with what it cost); floor 2 and up by its waypoint (blocked, the top step's two tiles
+  the only floor newly shut, every service walked to, the line once a visit, WAYPOINT named, the lesson, the waypoint down);
+  begun again in town; each kind of older save written and read; the camp's and the Rim's heroes; Hardcore; never stuck, the 12
+  pairings; the last guard; and the switch off, the game as it was (and begun again so). Run again with it: the look's own
+  `--only=townstairs --place=town --cavein=1` (14 of 14: `_build` leaves `blocked` to that check), `save_write` then `save_read`
+  (11 of 11), `fall` (5 of 5), `fall_live`, `title` (16 of 16), `title_live`, `trial`, `night` (6 of 6), `townup` (5 of 5),
+  `cageride` (27 of 27), `towncage` (13 of 13), `townpots` (22 of 22), `cavein --cavein=1` with the block off and on, and
+  `townnames` (2 of 2, MENDED: it wanted seven services and stood him by the Lexicon's, in the stash since 24 Nov; it reads the
+  names as the town shows them, six, and WAYPOINT with this switch on).
+- TO SWITCH IT ON, at his yes: `godot/scripts/main.gd`, `static var STAIRS_BLOCKED := false` to `:= true`.
+
 ## The four pots out of the middle of the town (the Build agent, 29 Nov 2026)
 
 His words, from the queue's drop box, 29 Nov 2026, 15:32: “there are 4 plants in pots in town that seem almost strategically
@@ -2174,6 +2273,7 @@ Nothing of the game's own: every talent of every tree is in.
 | `assets/loot` | the game's own gear rolled on floor 1, the vendors' shelves, prices, its pictures, the fallen wordsmith, every word (the 28 melding makes among them) on gear and its rune stone: `npx tsx tools/godot_loot.ts 1` (which ends by splitting items.json so that Godot reads each part only when it is wanted: `tools/godot_loot_split.mjs`) |
 | `assets/words` | the words' tables and numbers, the made words' among them: `npx tsx tools/godot_words.ts` (`check` also writes check.json, not kept, for `checks/words_check.gd`) |
 | `assets/town` | the town a new game begins in, its pictures, floor 1's gate up: `npx tsx tools/godot_town.ts 1` |
+| `assets/town/stairs_blocked.*` | the town's stairs blocked: the look's own picture “stairs down” with the well filled by floor 1's fall (cave_in.gd's stone, solids of flat faces laid and lit from the upper left), the flat picture and the pieces that stand, each with its foot: `python3 tools/godot_town_stairs_blocked.py` (numpy and Pillow; about two seconds) |
 | `assets/camp` | the camp inside Vellum's gate, his town from floor 10 on (game/camp.ts makeCamp, as he comes in from the Fen): `npx tsx tools/godot_town.ts 1` too; its look `assets/looks/camp*`: `node tools/godot_record.mjs camp` |
 | `assets/looks` | floor 1 as THE KING'S TOMB, floor 2 as THE PRISON'S GROUNDS AT NIGHT and the town as THE CASTLE'S HALL, recorded from the game's own renderer and painters with its startup switches on (every picture, where, how deep, its light; the stairwell's opening film in `<place>_stair.png`; floor 2's skies and dark by where he is; the traps' and the waypoint's pictures): `npx tsx tools/godot_looks.ts town`, `... floor1`, `... floor2` (all the tools put the game's startup switches on first: tools/godot_switches.ts); the Headsman's yard's gate as it falls (its portcullis frame by frame, its arch with the mark alight, its slam), `floor2_gate.*`: `npx tsx tools/godot_yard_gate.ts` |
 | `assets/music` | the town's and the floors' tracks and the title theme from `assets/sound` made into `.ogg` (Godot does not play `.mp4`), each cut where the game loops it, and the game's table of them: `node tools/godot_music.mjs` (needs ffmpeg) |

@@ -1,5 +1,11 @@
 # The stairs cave in behind him (on, at his yes)
 
+(29 Nov 2026: his pick below that the town's stairs still lead down is taken back by his words of that day, 09:27: “id like the
+stairs to be blocked in the town after you go down to floor 1.” The rule that follows from them is built behind a switch
+that is off until his yes to its pictures: docs/gameplay/town_stairs_blocked.md, docs/mockups/town_stairs_rule/, and
+godot/README.md, “The stairs cave in, and the town's stairs blocked: the rule”. With that switch on, this check's last step
+is “on the top step, still in town”.)
+
 His words, 26 Nov 2026, 22:06: “id like the stairs to cave in when you go down into the first level, then change the wordstone quest
 to have it say "push deeper into the prison"”. Asked, his picks: “First time only (Recommended)” (after that floor 1 begins with
 the rubble already there) and, asked whether the town's stairs should still take him down to floor 1, “Yes, still lead down

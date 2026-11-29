@@ -63,6 +63,7 @@ const Stone := preload("res://scripts/act1/stone.gd")
 const ColossusCheck := preload("res://checks/colossus_check.gd")
 ## (the deepest floor that has its files)
 const FLOORS := 20
+const TownStairs := preload("res://scripts/town_stairs.gd")
 const TOWN_DIR := "res://assets/town"
 const HERO_DIR := "res://assets/heroes"
 const MONSTER_DIR := "res://assets/monsters"
@@ -654,6 +655,8 @@ static var wake_note := ""
 var woke := false
 var _fell_for := -1.0
 var fall_lost := {}
+## (THE TOWN'S STAIRS BLOCKED: that fall wakes him at floor 1's start, not in town: wakes_below)
+var fall_below := false
 var fall_depth := 0
 ## (the endless level he fell on, 0 on the story's floors: the death screen names it, as panels.ts drawDeath)
 var fall_endless := 0
@@ -1126,10 +1129,12 @@ func _ready() -> void:
 	var shots := _arg("shots")
 	# (a new game begins in town: game.ts constructor, enterTown; shot mode's fights begin on floor 1)
 	var first := _arg("place")
+	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
+	var arrive := "start"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	# (a test hero: never saved, and nothing of the save read; one fallen, woken from what was kept of him in memory)
@@ -1149,20 +1154,24 @@ func _ready() -> void:
 	if trial > 0 or practice:
 		saving = false
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
-			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0):
+			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
+			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
 		if file.get("run") is Dictionary and fresh.is_empty():
 			Save.restore_run(self, file["run"])
 			_restored = file["run"]
-			first = home_place()
+			# (in his town; or, THE TOWN'S STAIRS BLOCKED, his stairs fallen and floor 2 not reached, at floor 1's start: open_at)
+			first = open_at()[0]
+			arrive = open_at()[1]
 	if not tf.is_empty():
 		Save.restore_meta(self, tf["meta"])
 		if tf.get("run") is Dictionary:
 			Save.restore_run(self, tf["run"])
 			_restored = tf["run"]
-			first = home_place()
+			first = open_at()[0]
+			arrive = open_at()[1]
 	elif trial >= 2:
 		_restored = trial_run(str(fresh["cls"]), trial)
 		Save.restore_run(self, _restored)
@@ -1196,9 +1205,13 @@ func _ready() -> void:
 				if hero.talents.has(k) or (k in hero.MOVE_PICK and Words.data()["skills"].has(str(_restored["picks"][k]))):
 					hero.picks[k] = str(_restored["picks"][k])
 		hero.talents_changed()
-	_build(first, "start")
+	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
+		# (a run brought back below, at floor 1's start: his life and his flasks full, as a run brought back in his town has them)
+		if not is_home(first):
+			hero.life = hero.max_life
+			loot.potions = loot.POTIONS
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
 	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live"]
@@ -1294,7 +1307,26 @@ func _drop_held_clicks() -> void:
 ## CONTINUE (main.ts continueRun): the saved hero carries on from his town, told where the gate leads.
 func _resume() -> void:
 	_title_down()
-	loot.say("Welcome back. The gate leads to dungeon %d." % maxi(1, last_floor), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
+	loot.say(welcome_line(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
+
+
+## The line he is welcomed back with. THE TOWN'S STAIRS BLOCKED (the Story lane's lines, docs/gameplay/town_stairs_lines.md, B):
+## opened at the start of floor 1; opened in town with floor 2 or deeper reached, where the town's waypoint leads (waypoint.gd
+## target; a hero of endless mode, to his endless level, as its own prompt names it); opened in town, his stairs still leading
+## down. With the switch off, the line as it was.
+func welcome_line() -> String:
+	if not stairs_blocked_on():
+		return "Welcome back. The gate leads to dungeon %d." % maxi(1, last_floor)
+	if not is_home(place) and begins_below():
+		return "Welcome back. The stairs have caved in. Push deeper into the prison."
+	if endless > 0:
+		return "Welcome back. The waypoint leads to %s." % endless_name(endless)
+	if way_depth >= 2:
+		var n := maxi(2, way_depth)
+		while n > 2 and not has_floor(n):
+			n -= 1
+		return "Welcome back. The waypoint leads to dungeon %d." % n
+	return "Welcome back. The stairs lead to dungeon 1."
 
 
 ## A new hero picked on the start screen's class cards (main.ts pickClass, newRun): with no hero saved, the run begins here; over a
@@ -1688,6 +1720,11 @@ func _build(where: String, arrive: String) -> void:
 	look = null
 	# (NIGHT, night.gd: night until the ride up from floor 5 brings the morning)
 	preload("res://scripts/night.gd").morning = loot.morning
+	# (THE TOWN'S STAIRS BLOCKED: shown filled with the fall where the rule says so, town_stairs_blocked (never with the switch
+	# off); the look reads it as it is laid, the town as it is made (town.gd: the top step shut, no walk down). Not in the look's
+	# own check (--only=townstairs), which sets it for itself)
+	if _arg("only") != "townstairs":
+		TownStairs.blocked = where == "town" and town_stairs_blocked()
 	if looked:
 		look = Look.new()
 		look.place = files_of(where)
@@ -1996,6 +2033,10 @@ func _build(where: String, arrive: String) -> void:
 	elif not is_home(where) and map.waypoint != null:
 		# (game.ts enterDungeon: a floor with a waypoint is reached as he comes into it, its look or none)
 		way_depth = maxi(way_depth, map.depth)
+	# (THE TOWN'S STAIRS BLOCKED: floor 2 reached, his stairs count as fallen, however he came by it (the level select's test hero
+	# for floor 1 is set down on the floor itself, and may reach floor 2 with no cave-in): the two never disagree)
+	if stairs_blocked_on() and way_depth >= 2:
+		loot.stairs_caved = true
 	# (FLOOR_NAMES: the floor's own name across the screen as he comes into it, its level under it: ui/cards.ts drawFloorCard;
 	# gone with the floor if he leaves it while it is still up)
 	# (none in the practice room: game.ts, FLOOR_NAMES `!this.practice`)
@@ -2191,6 +2232,54 @@ func cave_in_on() -> bool:
 ## Below ground with the stairs up caved in and no waypoint up reached yet: the quest's "Push deeper into the prison".
 func caved_below() -> bool:
 	return cave_in_on() and loot.stairs_caved and way_depth < 2 and not is_home(place) and not _caving
+
+
+## THE TOWN'S STAIRS BLOCKED, AND THE GAME OPENED AT FLOOR 1'S START (docs/gameplay/town_stairs_blocked.md, the design; his words,
+## from the queue's drop box, 29 Nov 2026, 09:27: “id like the stairs to be blocked in the town after you go down to floor 1.  when
+## you start the game after youve gone down to floor 1 and the stairs have crumbled, you start not back in town, but at the start of
+## floor 1 as you would right after going down the stairs.  i dont want new players going down the stairs after coming back to town
+## in say floor 2 and ending up back on floor 1.  that will teach them to use the waypoint system.”; and his three picks, 29 Nov
+## 2026, by 15:11: a hero who has reached floor 2 or deeper opens “In town, like now (Recommended)”; a new hero fallen on floor 1
+## before floor 2 wakes “At floor 1's start (Recommended)”; by the blocked stairs, “Yes: a line and a name (Recommended)”).
+##   THE RULE: once his stairs have caved in (loot.stairs_caved) AND he has reached floor 2 (way_depth 2 or more), the town's stairs
+##   are blocked: shown filled with the fall (town_stairs.gd), their top step shut, no walk down (town.gd); the town's waypoint, lit
+##   from floor 2 on, is the way down. A hero whose stairs have caved in and who has NOT reached floor 2 is never set down in town:
+##   the game opens for him at the start of floor 1, as coming down the fallen stairs (the rubble lying, no film), and a Normal fall
+##   there wakes him there (`begins_below`, `open_at`). THE LAST GUARD is the rule itself: with no floor 2 reached the stairs are
+##   not blocked, so a town laid for such a hero by any way still leads down: nobody is ever shut in.
+##   ONE SWITCH, OFF until his yes to its pictures (docs/mockups/town_stairs_rule/): off, the game plays as it did, the stairs open
+##   and every line as it was. It holds only where the cave-in is on (`cave_in_on`), so not in the checks' runs unless they ask for
+##   the cave-in; `--stairsblocked=1` on for a run, `=0` off. Its check: `--only=stairsrule --cavein=1` (check_stairs_rule.gd).
+static var STAIRS_BLOCKED := false
+
+
+func stairs_blocked_on() -> bool:
+	if not cave_in_on():
+		return false
+	if _arg("stairsblocked") != "":
+		return _arg("stairsblocked") == "1"
+	return STAIRS_BLOCKED
+
+
+## The town's stairs are blocked: his stairs fallen and floor 2 reached (so the town's waypoint is lit, and is his way down).
+func town_stairs_blocked() -> bool:
+	return stairs_blocked_on() and loot.stairs_caved and way_depth >= 2
+
+
+## A run (as the save holds it) that begins below, at the start of floor 1: its stairs fallen, floor 2 not reached, endless not open.
+func below_run(s: Dictionary) -> bool:
+	return stairs_blocked_on() and s.get("caved", false) == true and int(Save._num(s.get("way"), 1)) < 2 and int(Save._num(s.get("endless"), 0)) <= 0
+
+
+## He begins below: the hero as he stands (the run just read back, or a new hero's).
+func begins_below() -> bool:
+	return below_run({"caved": loot.stairs_caved, "way": way_depth, "endless": endless})
+
+
+## Where the game opens for him, [the place, how he arrives]: his town at its start; or, beginning below, floor 1 as by its fallen
+## stairs (`_build`: the heap laid with no film, he set down clear of it, facing into the room, the floor's name shown).
+func open_at() -> Array:
+	return ["floor1", "stairs"] if begins_below() else [home_place(), "start"]
 
 
 ## (while the cave-in's film plays: the quest's line waits for it to settle)
@@ -3898,6 +3987,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "night":
 		await preload("res://scripts/check_night.gd").new().run(self, hero, dir)
 		get_tree().quit()
+		return
+	# (THE TOWN'S STAIRS BLOCKED, town_stairs.gd, its pictures: --only=townstairs --place=town, check_town_stairs.gd)
+	if _arg("only") == "townstairs":
+		await preload("res://scripts/check_town_stairs.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWN'S STAIRS BLOCKED, THE RULE: --only=stairsrule --cavein=1, check_stairs_rule.gd; the game begun again from its save
+	# between its steps, so it quits itself)
+	if _arg("only") == "stairsrule":
+		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
@@ -5858,6 +5957,15 @@ func _cavein_shots(h: Hero, dir: String) -> void:
 	line = guide.banner()
 	bad += check.call(place == "town", "in town by the waypoint: %s / %s" % [line.get("text", ""), line.get("sub", "")])
 	var said := loot.msgs.filter(func(m): return str(m["text"]).begins_with("The stairs cave in")).size()
+	if stairs_blocked_on():
+		# (THE TOWN'S STAIRS BLOCKED: there is no going down them again: set on their top step, he is still in town)
+		var st: Dictionary = town.data["stair"]
+		h.world = Vector2(float(st["x"]) + 0.5, float(st["y"]) + 1.0)
+		await _wait(1.4)
+		bad += check.call(place == "town" and town.stairs_blocked, "the town's stairs blocked: on their top step, still in town (%s)" % place)
+		await _snap(dir + "/cave_again.png")
+		print("CAVEIN %s" % ("OK" if bad == 0 else "%d FAILED" % bad))
+		return
 	go_to("floor1", "stairs")
 	await _wait(3.5)
 	var again := loot.msgs.filter(func(m): return str(m["text"]).begins_with("The stairs cave in")).size()
@@ -8512,7 +8620,8 @@ func _b67_queen(boss: Monster, perch: Vector2, base: Vector2) -> Array:
 # =====================================================================================================================
 # A FALLEN HERO (game/modes.ts; game.ts die, wakes, wakeSave, losses; main.ts writeSave, wake; ui/panels.ts drawDeath, wakeLine)
 
-## Whether he would wake in town from a fall here: a Normal hero, in a floor he came into (not his town).
+## Whether he would wake from a fall here (in his town; or, THE TOWN'S STAIRS BLOCKED, at floor 1's start: wakes_below): a Normal
+## hero, in a floor he came into (not his town).
 func will_wake() -> bool:
 	# (ENDLESS MODE: a death on an endless level is the hero's end, Normal or Hardcore: his pick, “The hero too”)
 	return hero_mode == "normal" and not is_home(place) and not entry.is_empty() and not in_endless
@@ -8537,6 +8646,13 @@ func wake_save() -> Dictionary:
 	e["gold"] = maxi(0, int(e.get("gold", 0)) - _gold_share())
 	e["mode"] = "normal"
 	return e
+
+
+## THE TOWN'S STAIRS BLOCKED: whether a fall here wakes him below, at the start of floor 1, not in town: the run he will wake as
+## (as he came into this floor) has its stairs fallen and no floor 2 reached. His pick, 29 Nov 2026: “At floor 1's start
+## (Recommended)”. It costs what a fall costs.
+func wakes_below() -> bool:
+	return will_wake() and below_run(entry)
 
 
 ## (game.ts losses) What a Normal fall here costs: the pieces of gear, the words and the gold found on this floor, and the share of
@@ -8619,6 +8735,7 @@ func _fallen(dt: float) -> void:
 	if _fell_for < 0.0:
 		_fell_for = 0.0
 		var w := will_wake()
+		fall_below = wakes_below()
 		fall_lost = losses() if w else {}
 		fall_depth = depth_of(place)
 		fall_endless = endless if in_endless else 0
@@ -8656,14 +8773,18 @@ func death_info() -> Dictionary:
 			words += int(loot.lexicon[k])
 		var kept: int = loot.stash.filter(func(it): return it != null).size()
 		after = "The Lexicon keeps %d word%s, the stash %d item%s" % [words, "" if words == 1 else "s", kept, "" if kept == 1 else "s"]
-	return {"wakes": w, "title": "YOU FELL" if w else "YOU DIED", "rows": rows, "after": after, "button": "Back to town" if w else "New run"}
+	# (THE TOWN'S STAIRS BLOCKED, the Story lane's lines, C: fallen on floor 1 before floor 2 is reached, he wakes at its start)
+	var below: bool = w and fall_below
+	return {"wakes": w, "title": "YOU FELL" if w else "YOU DIED", "rows": rows, "after": after,
+		"line": "You wake in dungeon 1." if below else "You wake in town.",
+		"button": ("Back to dungeon 1" if below else "Back to town") if w else "New run"}
 
 
 ## Its button (or Enter): a Normal hero wakes in town (main.ts wake: the game begins again from the save made as he fell, the line he
 ## wakes to shown there); a Hardcore hero's run is over, and the class cards come up for the next (the Lexicon and the stash kept).
 func death_done() -> void:
 	if not fall_lost.is_empty():
-		wake_note = ("You wake in town. " + wake_line(fall_lost, fall_depth)).strip_edges()
+		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
 	if saving or trial > 0:
 		get_tree().reload_current_scene()

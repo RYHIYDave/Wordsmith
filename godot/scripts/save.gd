@@ -9,7 +9,8 @@
 ##     from, how many cleared), the quests (the master rune-stone, the ring, the furnace, the Meldstone, the strongholds' runedust,
 ##     the feather and the ward-stone's pieces, the muster roll's pages), the words bought from the wordsmith on this visit.
 ##   BACK (game.ts restore): in his town (the prison town, or the camp from floor 10 on), at its start, his life and his flasks
-##     full, as the game brings a run back.
+##     full, as the game brings a run back. (THE TOWN'S STAIRS BLOCKED, main.gd STAIRS_BLOCKED, with its switch on: a hero whose
+##     stairs have caved in and who has not reached floor 2 is brought back at the start of floor 1: main.gd open_at.)
 ## No save is written or read by the checks and shot modes (`--only`, `--shots`): the game's automated tests switch saving off.
 extends RefCounted
 
@@ -217,6 +218,11 @@ static func restore_run(main, s: Dictionary) -> void:
 	main.plan = (s.get("plan") as Array).filter(func(w): return w is String) if s.get("plan") is Array else []
 	loot.body_searched = s.get("body", false) == true
 	loot.stairs_caved = s.get("caved", false) == true
+	# (THE TOWN'S STAIRS BLOCKED, main.gd STAIRS_BLOCKED, with its switch on: a hero who has reached floor 2 has his stairs fallen,
+	# whatever his save says of them: one saved before the stairs caved in (26 Nov 2026) came down them whole, and would
+	# otherwise be the very player who walks down them from town and ends up on floor 1 again. Nothing new is kept)
+	if main.stairs_blocked_on() and main.way_depth >= 2:
+		loot.stairs_caved = true
 	# (a game saved before the night came in, and already up from floor 5: the morning come)
 	loot.morning = s.get("morning", false) == true or main.way_depth >= 6 or loot.cleared >= 5
 	loot.cage_up = cage_up_of(s, loot.morning)
