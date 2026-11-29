@@ -34,8 +34,9 @@ const ICONS := {
 	"boss": [".###.", "#.#.#", "#####", ".#.#.", "....."],
 	"rare": ["#.#.#", "#####", "#####", ".....", "....."],
 	"prize": ["..#..", ".###.", "#####", ".###.", "..#.."],
+	"chained": ["##...", "#.##.", "##.##", ".##.#", "...##"],
 }
-const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier"}
+const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier", "chained": "chained foe"}
 
 ## (hud.ts minimap: how far round him the small map looks, in tiles; its height)
 const R := 36
@@ -346,6 +347,10 @@ func _marks() -> Array:
 			# (THE PRIZE CARRIERS: one carrying Plundering or Greed, a larger mark in the prize's colour: prize_carry.gd)
 			if PrizeCarry.ON and PrizeCarry.prize_of(m) != "":
 				out.append([tx, ty, PrizeCarry.color_of(m), 3, 4, false, "prize"])
+				continue
+			# (THE CHAINED FOE MADE PLAIN: one held in chains, his own mark in the quest's cyan: chained_rare.gd)
+			if m.chained == 1 and preload("res://scripts/chained_rare.gd").signs():
+				out.append([tx, ty, P["tl5"], 3, 4, false, "chained"])
 				continue
 			if m.boss:
 				out.append([tx, ty, P["bl4"], 3, 4, false, "boss"])

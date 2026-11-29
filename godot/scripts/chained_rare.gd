@@ -48,6 +48,18 @@ static var ENDLESS_ANY := true
 static var ANY_FLOOR := true
 const ENDLESS_N := [2, 3]
 const APART := 10.0
+## THE CHAINED FOE MADE PLAIN (his words, 29 Nov 2026, on his iPhone: “and id like a quest marker and a banner when you encounter
+## the first chained enemy.  and id like the clearly labeled”): the first time a hero sees one, a banner at the top says what he is
+## and what to do (guide.gd, CHAINED_BANNER s; once per hero, kept in his save); while his chains hold, the quest's rune bobs over
+## him (act1/quest610.gd _Marks), a slip over his head says CHAINED and how to free him (monster.gd), and the small and large maps
+## mark him (minimap.gd). OFF until his yes to its pictures (`--chainsigns=1` for them).
+const SIGNS := false
+static var signs_now := false
+const CHAINED_BANNER := 7.0
+
+
+static func signs() -> bool:
+	return SIGNS or signs_now
 ## (how far apart this one stands from the others: APART, or nearer as the door words make it: Chains burned in, twice as many on a
 ## floor no bigger, at APART_CHAINS: main.gd, door_words.gd)
 const APART_CHAINS := 6.0
@@ -398,6 +410,10 @@ func _held(dt: float) -> void:
 	var sees: bool = d <= SEE and monsters.sees(m.world, hero.world)
 	if sees and not told:
 		told = true
+		# (THE CHAINED FOE MADE PLAIN: the first one a hero meets, on a floor of the story, the banner)
+		if signs() and not main.in_endless and not loot.chained_told and main.guide != null:
+			loot.chained_told = true
+			main.guide.chained_t = CHAINED_BANNER
 		loot.say("%s is held in chains. It carries %s: break its chains and fight it for the word, or leave it be." % [m.title, str(Words.word(bonus)["name"]).to_upper()], MSG_WORD)
 	# HIS HEAVE: now and then, while he sees the hero, he throws himself at his chains toward him
 	if _heave > 0.0:

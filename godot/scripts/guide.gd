@@ -48,6 +48,8 @@ var _place := ""
 var _frame := -1
 ## THE FIGHT'S LESSON (game.ts newGuide: met, low, quick, slow, evade, flask), kept in the save
 var met := false
+## (THE CHAINED FOE MADE PLAIN: how long the banner of the first chained foe he meets has yet to be seen: chained_rare.gd)
+var chained_t := 0.0
 var low := false
 var quick := false
 var slow := false
@@ -119,6 +121,11 @@ func banner(seen := true) -> Dictionary:
 		return {}
 	_speak_step()
 	_fight_step()
+	# (THE CHAINED FOE MADE PLAIN: the first one he meets, what he is and what to do, over anything else for its few seconds)
+	if chained_t > 0.0:
+		if seen and not main.get_tree().paused:
+			chained_t -= dt
+		return {"caption": "CHAINED FOE", "text": "Break his chains to fight him", "sub": ("Tap him to free him. " if _touch() else ("Press B by him to free him. " if _pad() else "Press E by him to free him. ")) + "Kill him for the word over his head, or leave him be."}
 	var b := _lesson()
 	if not b.is_empty():
 		return b

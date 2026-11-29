@@ -53,6 +53,10 @@ const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
+const ChainedRare := preload("res://scripts/chained_rare.gd")
+## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
+const CHAIN_TEXT := Color("#f2eee6")
+const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
@@ -2385,6 +2389,15 @@ func _draw_over(c: CanvasItem) -> void:
 			if PrizeCarry.ON and PrizeCarry.prize_of(self) != "":
 				hue = PrizeCarry.color_of(self)
 			PF.draw(c, title, 0.0, y - 8.0, hue, {"align": "center", "font": "small", "shadow": INK})
+	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest: CHAINED, and how he is freed: chained_rare.gd)
+	if chained == 1 and ChainedRare.signs():
+		var how := "TAP TO FREE" if mgr.main != null and mgr.main._touch != null and mgr.main._touch.on else ("B TO FREE" if mgr.main != null and mgr.main.pad_live else "E TO FREE")
+		var label := "CHAINED: " + how
+		var lw := PF.width(label, "small")
+		var ly := roundf(-_head() - 15.0 - lift) - 13.0 - 11.0 if not carries.is_empty() else y - 19.0
+		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly - 2.0, lw + 6.0, 9.0), INK)
+		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly + 7.0, lw + 6.0, 1.0), CHAIN_EDGE)
+		PF.draw(c, label, 0.0, ly, CHAIN_TEXT, {"align": "center", "font": "small"})
 	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null:
 		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift)
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 3.0 + id) * 1.5)
