@@ -146,10 +146,7 @@ func run(main, hero, dir: String) -> void:
 	# THE PICTURES: every pot numbered (by day, the whole hall lit), then the middle by night and by day, as it plays
 	await _town(true, mid)
 	_number()
-	for v in [["mid", mid], ["left", Vector2(9.5, 13.5)], ["right", Vector2(18.5, 11.5)]]:
-		_put(v[1], Vector2(-0.7071, -0.7071))
-		await M._wait(0.5)
-		await M._snap("%s/numbered_%s.png" % [dir, v[0]])
+	await M._snap("%s/numbered.png" % dir)
 	_unnumber()
 	await M._wait(0.2)
 	await M._snap("%s/middle_day.png" % dir)
@@ -211,7 +208,9 @@ func run(main, hero, dir: String) -> void:
 	await _go("across the middle, along the hall", Vector2(9.5, 11.5), Vector2(16.5, 11.5), ["pot 2's tile", "pot 3's tile"])
 	await _go("across the middle, the other way", Vector2(16.5, 11.5), Vector2(9.5, 11.5), ["pot 3's tile", "pot 2's tile"])
 	await _go("across the middle, up the hall", Vector2(14.5, 15.5), Vector2(14.5, 9.5), ["pot 3's tile"])
-	await _go("across the middle, corner to corner", Vector2(10.5, 9.5), Vector2(15.5, 12.75), ["pot 2's tile", "pot 3's tile"])
+	await _go("across the middle, corner to corner", Vector2(11.5, 10.5), Vector2(15.5, 12.5), ["pot 3's tile"])
+	# (and over the tile the Lexicon stood on, between the two: it is in the stash now, town.gd LEXICON_IN_STASH, and its tile floor)
+	await _go("across the middle, over where the Lexicon stood", Vector2(13.5, 10.5), Vector2(13.5, 14.5), ["the Lexicon's tile, open %s" % M.map.walkable(13, 12)])
 	await _go("to the mystic from where he begins", Vector2(float(st["x"]), float(st["y"])), Vector2(18.7, 14.5), ["pot 5's tile"], "mystic")
 	await M._snap("%s/at_mystic.png" % dir)
 	await _go("to the wordsmith from the stairs' top", Vector2(13.5, 17.7), Vector2(10.55, 14.75), ["pot 7's tile"], "wordsmith")

@@ -2022,6 +2022,33 @@ His word, 23 Nov 2026: “You can bring anything in we do here.  I'm not really 
   size as before. `checks/demon_eight_check.gd` (eight sides, every list as long on each, every frame inside its sheet, 443 held and 6349 in its packs,
   and a sheet of it from all eight: its stand, run, slash, Damning and burning out); `--only=heroes --cls=warlock` 11 of 11.
 
+## The four pots out of the middle of the town (the Build agent, 29 Nov 2026)
+
+His words, from the queue's drop box, 29 Nov 2026, 15:32: “there are 4 plants in pots in town that seem almost strategically
+placed to block the character from moving in the center of town.  two just in the middle, one blocking the mystic, and one
+blocking the wordsmith.  please remove them”.
+
+- THE FOUR: of the castle hall's twelve pots (game/castle_way.ts CASTLE_POTS, the ones the game set), eight stand along its walls
+  and behind the mystic's stall, and four stood out in the floor: the potted herbs at 12.35, 11.4 and the potted flowers at
+  14.1, 11.35 (the middle, either side of where the Lexicon stood), the potted flowers at 17.4, 14.5 (before the mystic's table)
+  and the potted flowers at 11.4, 15.6 (before the wordsmith's slab). Those four are gone: not in `assets/town/layout.json`
+  (its pieces 42 to 38, their four tiles open in its walk grid), not in `assets/looks/town.json` (its things 496 to 492). Nothing
+  hung on them (no shadow or light of their own in the look); the floor's own pictures lie under where they stood. The eight
+  others, and every other thing in the hall, as they were. The camp and the Shaft's Rim are not touched.
+- HOW IT IS KEPT: they are taken out of the TypeScript town's own list (`src/game/castle_way.ts` CASTLE_POTS, 14 named to 10, of
+  which the game sets 8), so the town recorded again does not have them: `npx tsx tools/godot_town.ts 1` and `npx tsx
+  tools/godot_looks.ts town`, run after the change, gave `layout.json` and `town.json` byte for byte as they are kept here
+  (`town.png` and `town_pics.json` are that run's: the same 624 pictures, three pots' places in the sheet changed round). The
+  check below says so if they ever come back.
+- THE LEXICON'S OLD TILE: with the Lexicon in the stash (`town.gd` LEXICON_IN_STASH) nothing is drawn in the middle of the hall,
+  but its tile (13, 12), between the two middle pots, was still shut in the walk grid: he was stopped by nothing. In the prison
+  town it is open now (`town.gd` `_ready`); the camp's and the Rim's are as they were.
+- Check: `--only=townpots --shots=<dir>` (`check_town_pots.gd`, 22 checks): each of the twelve (the four not laid, not drawn,
+  their tiles open floor with the floor's picture under them and nothing standing on them; the eight laid, drawn and shutting
+  their tiles); every open tile walked to from where he begins; a hero walked by a phone's stick straight across the middle five
+  ways (over both pots' tiles and the Lexicon's), straight to the mystic from where he begins, and straight to the wordsmith
+  from the stairs' top and along the ring's near side, never pushed off his line. Its pictures: `docs/mockups/town_pots/`.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
