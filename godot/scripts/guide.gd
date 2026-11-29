@@ -71,34 +71,34 @@ var ask_at := -1
 ## word, may be in its place): the quest's line counts only the time it is seen.
 ## QUEST TALK (main.gd quest_talk_on): each quest under way, its name and its short line, as the left of the screen shows them
 ## (hud.gd). Floors 1 to 5's three: the wordsmith's Master Rune-stone, the armourer's furnace, the wordsmith's Meldstone. The lines
-## are drafts for his yes, in the doc of the quests' text.
+## cut to a few words each, his word on the phone, 29 Nov 2026: “The quest banner is way too wordy” (the left line, his pick).
 const QUEST_LOG := {
-	"stone": ["THE MASTER RUNE-STONE", "Find the fallen wordsmith in the crypt. Bring back his stone."],
-	"stoneCarried": ["THE MASTER RUNE-STONE", "Bring the stone to the wordsmith in town."],
-	"furnace": ["THE FURNACE", "Find what feeds the prison's furnace and shut it down."],
-	"furnaceGear": ["THE FURNACE", "Set the gear in the forge crank."],
-	"furnaceOut": ["THE FURNACE", "The furnace is out. Speak to the armourer."],
-	"meld": ["THE MELDSTONE", "Find the cult's stronghold under the ossuary. Take the Meldstone."],
-	"meldCarried": ["THE MELDSTONE", "Bring the Meldstone to the wordsmith."],
+	"stone": ["THE MASTER RUNE-STONE", "Find the fallen wordsmith."],
+	"stoneCarried": ["THE MASTER RUNE-STONE", "Bring it to the wordsmith."],
+	"furnace": ["THE FURNACE", "Shut down the furnace."],
+	"furnaceGear": ["THE FURNACE", "Set the gear in the crank."],
+	"furnaceOut": ["THE FURNACE", "Speak to the armourer."],
+	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
+	"meldCarried": ["THE MELDSTONE", "Bring it to the wordsmith."],
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
-	"feather": ["THE QUEEN'S FEATHER", "Take a feather from the Queen vulture on the Ledge Road."],
-	"featherCarried": ["THE QUEEN'S FEATHER", "Bring the feather to the mystic."],
-	"wardstone": ["THE WARD-STONE", "Take the ward-stone's pieces from the beasts of the Pinewood (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces in the cult's obelisks in the Sunken Fen."],
-	"wardstoneDone": ["THE WARD-STONE", "The siege is broken. Defeat the Drowned Eye."],
+	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
+	"featherCarried": ["THE QUEEN'S FEATHER", "Bring it to the mystic."],
+	"wardstone": ["THE WARD-STONE", "Take its pieces (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set them in the obelisks."],
+	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
-	"jar": ["THE CRIER'S VOICE", "Find one of the Silent Order's jars in the sewers."],
-	"jarCarried": ["THE CRIER'S VOICE", "Bring the Crier's voice to the mystic."],
-	"pages": ["THE UNSTRUCK PAGES", "Find the three unstruck pages (%d of 3)."],
-	"pagesWhole": ["THE UNSTRUCK PAGES", "Lay a page down to wipe away the Censor's ink."],
-	"clapper": ["THE CLAPPER", "Wake the Muffled Bell and ring every bell in time. Bring the armourer the clapper."],
-	"clapperCarried": ["THE CLAPPER", "Bring the clapper to the armourer."],
+	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
+	"jarCarried": ["THE CRIER'S VOICE", "Bring it to the mystic."],
+	"pages": ["THE UNSTRUCK PAGES", "Find the pages (%d of 3)."],
+	"pagesWhole": ["THE UNSTRUCK PAGES", "Wipe away the Censor's ink."],
+	"clapper": ["THE CLAPPER", "Ring every bell in time."],
+	"clapperCarried": ["THE CLAPPER", "Bring it to the armourer."],
 	# (floors 16 to 20: the armourer's songbird, the stranger's court, the knight-captain's voice)
-	"bird": ["THE SONGBIRD", "Find its key, its spring and the bird (%d of 3)."],
-	"birdWhole": ["THE SONGBIRD", "Bring the songbird to the armourer."],
-	"court": ["THE ROYAL COURT", "Bring the stranger a Princess, Prince, Queen and King."],
-	"courtWhole": ["THE ROYAL COURT", "Bring the stranger the whole court."],
-	"captain": ["THE KNIGHT-CAPTAIN", "Bring his voice to the knight-captain in the Keep's barracks."],
+	"bird": ["THE SONGBIRD", "Find its parts (%d of 3)."],
+	"birdWhole": ["THE SONGBIRD", "Bring it to the armourer."],
+	"court": ["THE ROYAL COURT", "Gather the four royals."],
+	"courtWhole": ["THE ROYAL COURT", "Bring them to the stranger."],
+	"captain": ["THE KNIGHT-CAPTAIN", "Return his voice to him."],
 }
 
 

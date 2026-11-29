@@ -49,7 +49,7 @@ func run(main, h, dir: String) -> void:
 	loot.body_searched = true
 	await main._wait(0.3)
 	await main._snap(dir + "/q3_carrying_the_stone.png")
-	_line(_log_names() == ["THE MASTER RUNE-STONE: Bring the stone to the wordsmith in town."], "carrying the stone: %s" % [_log_names()])
+	_line(_log_names() == ["THE MASTER RUNE-STONE: Bring it to the wordsmith."], "carrying the stone: %s" % [_log_names()])
 
 	# --- the stone given: the ring lit, his word; then the armourer's task
 	main.town._do("give")
@@ -82,7 +82,7 @@ func run(main, h, dir: String) -> void:
 	loot.furnace = "gear"
 	await main._wait(0.3)
 	await main._snap(dir + "/q6_the_gear_carried.png")
-	_line(_log_names() == ["THE FURNACE: Set the gear in the forge crank."], "the gear carried: %s" % [_log_names()])
+	_line(_log_names() == ["THE FURNACE: Set the gear in the crank."], "the gear carried: %s" % [_log_names()])
 	loot.furnace = "out"
 
 	# --- back in town: the armourer's word; then the wordsmith's ask for the Meldstone
@@ -104,7 +104,7 @@ func run(main, h, dir: String) -> void:
 	_line(_talk().begins_with("The cult holds the prison yet.") and _log_names().size() == 1, "the wordsmith asks for the Meldstone: over his head '%s'; on the left %s" % [_talk(), _log_names()])
 	loot.meld = "stone"
 	await main._wait(0.3)
-	_line(_log_names() == ["THE MELDSTONE: Bring the Meldstone to the wordsmith."], "the Meldstone carried: %s" % [_log_names()])
+	_line(_log_names() == ["THE MELDSTONE: Bring it to the wordsmith."], "the Meldstone carried: %s" % [_log_names()])
 
 	# --- floors 6 to 20: each later quest's short line on the left, step by step (his yes of 29 Nov to the look covers them)
 	loot.meld = "open"
@@ -112,21 +112,21 @@ func run(main, h, dir: String) -> void:
 	var q11 = main.quest1115
 	var q16 = main.quest1620
 	var steps := [
-		[[[q6, "feather", "asked"]], "THE QUEEN'S FEATHER: Take a feather from the Queen vulture on the Ledge Road."],
-		[[[q6, "feather", "got"]], "THE QUEEN'S FEATHER: Bring the feather to the mystic."],
-		[[[q6, "feather", "given"], [q6, "pieces", 1], [loot, "cleared", 9]], "THE WARD-STONE: Take the ward-stone's pieces from the beasts of the Pinewood (1 of 3)."],
-		[[[q6, "pieces", 7]], "THE WARD-STONE: Set the pieces in the cult's obelisks in the Sunken Fen."],
-		[[[loot, "cleared", 11], [q11, "jar", "asked"]], "THE CRIER'S VOICE: Find one of the Silent Order's jars in the sewers."],
-		[[[q11, "jar", "got"]], "THE CRIER'S VOICE: Bring the Crier's voice to the mystic."],
-		[[[q11, "jar", "given"], [q11, "pages", 2]], "THE UNSTRUCK PAGES: Find the three unstruck pages (1 of 3)."],
-		[[[q11, "pages", 7]], "THE UNSTRUCK PAGES: Lay a page down to wipe away the Censor's ink."],
-		[[[loot, "cleared", 15], [q11, "clapper", "asked"]], "THE CLAPPER: Wake the Muffled Bell and ring every bell in time. Bring the armourer the clapper."],
-		[[[q11, "clapper", "got"]], "THE CLAPPER: Bring the clapper to the armourer."],
-		[[[q11, "clapper", "given"], [loot, "cleared", 16], [q16, "bird", "asked"], [q16, "bird_parts", 5]], "THE SONGBIRD: Find its key, its spring and the bird (2 of 3)."],
-		[[[q16, "bird_parts", 7]], "THE SONGBIRD: Bring the songbird to the armourer."],
-		[[[q16, "bird", "mended"], [q16, "court", "asked"], [loot, "cards", {"queen": 1}]], "THE ROYAL COURT: Bring the stranger a Princess, Prince, Queen and King."],
-		[[[loot, "cards", {"princess": 1, "prince": 1, "queen": 1, "king": 1}]], "THE ROYAL COURT: Bring the stranger the whole court."],
-		[[[q16, "court", "given"], [q16, "captain_jar", "got"]], "THE KNIGHT-CAPTAIN: Bring his voice to the knight-captain in the Keep's barracks."],
+		[[[q6, "feather", "asked"]], "THE QUEEN'S FEATHER: Defeat the Queen vulture."],
+		[[[q6, "feather", "got"]], "THE QUEEN'S FEATHER: Bring it to the mystic."],
+		[[[q6, "feather", "given"], [q6, "pieces", 1], [loot, "cleared", 9]], "THE WARD-STONE: Take its pieces (1 of 3)."],
+		[[[q6, "pieces", 7]], "THE WARD-STONE: Set them in the obelisks."],
+		[[[loot, "cleared", 11], [q11, "jar", "asked"]], "THE CRIER'S VOICE: Find a Silent Order jar."],
+		[[[q11, "jar", "got"]], "THE CRIER'S VOICE: Bring it to the mystic."],
+		[[[q11, "jar", "given"], [q11, "pages", 2]], "THE UNSTRUCK PAGES: Find the pages (1 of 3)."],
+		[[[q11, "pages", 7]], "THE UNSTRUCK PAGES: Wipe away the Censor's ink."],
+		[[[loot, "cleared", 15], [q11, "clapper", "asked"]], "THE CLAPPER: Ring every bell in time."],
+		[[[q11, "clapper", "got"]], "THE CLAPPER: Bring it to the armourer."],
+		[[[q11, "clapper", "given"], [loot, "cleared", 16], [q16, "bird", "asked"], [q16, "bird_parts", 5]], "THE SONGBIRD: Find its parts (2 of 3)."],
+		[[[q16, "bird_parts", 7]], "THE SONGBIRD: Bring it to the armourer."],
+		[[[q16, "bird", "mended"], [q16, "court", "asked"], [loot, "cards", {"queen": 1}]], "THE ROYAL COURT: Gather the four royals."],
+		[[[loot, "cards", {"princess": 1, "prince": 1, "queen": 1, "king": 1}]], "THE ROYAL COURT: Bring them to the stranger."],
+		[[[q16, "court", "given"], [q16, "captain_jar", "got"]], "THE KNIGHT-CAPTAIN: Return his voice to him."],
 	]
 	for s in steps:
 		for kv in s[0]:
