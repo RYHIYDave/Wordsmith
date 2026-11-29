@@ -37,6 +37,7 @@ func _init() -> void:
 	Words.EVEN_BASE = false
 	Words.ELEMENT_HIT = false
 	Words.DEFENCE_WORDS = false
+	Words.ACTION_SPEED = false
 	var path := "res://assets/words/check.json"
 	if not FileAccess.file_exists(path):
 		print("WORDS CHECK: no check.json: run `npx tsx tools/godot_words.ts check` first")
