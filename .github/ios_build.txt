@@ -5,3 +5,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 29 Nov 2026: the ship list brought in (floor 2 at night with its keep and wall tops, the walls mended, night in town and floor 1, the sharp splash), all on.
 29 Nov 2026: with main's quest lines for floors 1 to 5 merged in.
 29 Nov 2026: the Golem alive and from all eight sides; main's latest (quest givers' buttons, TAP and HOLD in talents) merged in.
+29 Nov 2026: the chained foe's signs in his words (CHAINED FOES, TAP TO FREE), on.
