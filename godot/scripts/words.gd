@@ -107,6 +107,25 @@ static var EVEN_GEAR_ATTR := true
 ##                that keep him dodge in place of cooldown recovery; a chance to block gone (loot.gd imbue_options, derive).
 static var DEFENCE_WORDS := true
 const SWIFT_DODGE := 3.0
+##   ACTION_SPEED (his words, 29 Nov 2026: “lets make faster to use again a single descriptor that affects cooldown and attack speed
+##                equally.  something like "action cooldown".  so lets say SWIFT has 20% action cooldown.”; “Yes, one number for both
+##                (Recommended)”; the name, “lets use action speed but keep it 20%”; what the 20% is, “Same strength as today
+##                (Recommended)”; how it grows, “Swings stay, cooldowns follow (Recommended)”; docs/gameplay/action_cooldown.md):
+##                SWIFT in front is one figure, the swings' own (+25% speed and 0.5% a counted point of its attribute, no cap). A
+##                move that does not wait is as fast as it was; one that waits has its wait divided by the same (in place of the
+##                cut of 20% + 0.3% a point, 60% at most); with the mana switch on, its mana. Swift II a further SWIFT2_FAST of
+##                the same (melds52.gd _rank). The number on the move's page is the share of the time between uses taken off
+##                (action_share: 20% at no points), the same for both; what flies 30% faster is said there too. OFF: every number
+##                and line as it was. OFF UNTIL HIS YES (a wait is a little longer at high Dexterity).
+static var ACTION_SPEED := false
+## (what a move sends, as Swift's line names it flying faster)
+const SENDS := {"shot": "its arrow", "snipe": "its arrow", "wave": "its wave", "hellbolt": "its bolt", "axethrow": "its axe", "ball": "its ball", "spear": "its spear"}
+
+
+## ACTION SPEED AS IT IS SHOWN: the share of the time between uses that so many times the speed (`k`) takes off, in hundredths
+## (1.25 times the speed: 20).
+static func action_share(k: float) -> float:
+	return 100.0 * (1.0 - 1.0 / k)
 ##   BURN_MORE   burning's own (his word, 22 Nov 2026, of what sets burning apart from poison: “Or a burning target takes more total
 ##               fire damage”; and “Yes” to sizing it by the damage check): a burning enemy takes this much more from every fire hit
 ##               (not from the burning itself: monster.gd _take). Poison stacks, eight doses deep, for the long fight on one; burning
@@ -614,7 +633,25 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("Power%s: +%s damage, +%s size%s." % [rn.call(front, "power"), _pct(dmg), _pct(big), ", splashes nearby enemies" if single else ""])
 	if has.call(front, "swift"):
 		var a: float = grows_by.call(front, "swift")
-		if waits:
+		if ACTION_SPEED:
+			# (ACTION SPEED: one figure for a move that waits and one that does not; with the mana switch on, off its mana)
+			var k: float = 1.0 + (25.0 + 0.5 * a) / 100.0
+			if not waits:
+				rate *= k
+			elif by_mana:
+				mana /= k
+			else:
+				cooldown /= k
+			# (the number shown: the share of the time between uses taken off, Swift II's with it and named: melds52.gd _rank)
+			var two: bool = front.has("swift2")
+			var off := action_share(k * (Melds52.SWIFT2_FAST if two else 1.0))
+			var said := "%s: +%s action speed" % ["Swift II" if two else "Swift", _pct(off)]
+			if by_mana:
+				said += ": costs %s less mana" % _pct(off)
+			if proj_speed > 0.0:
+				said += "; %s flies 30%% faster" % SENDS.get(id, "what it sends")
+			lines.append(said + ".")
+		elif waits:
 			var cut := minf(60.0, 20.0 + 0.3 * a)
 			if by_mana:
 				mana *= 1.0 - cut / 100.0
@@ -1101,8 +1138,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			lines.append("%s: %s" % [word(meld_behind)["behind"], said])
 
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: what each makes of the move's numbers, melds52.gd)
-	var loc52 := {"dmg_mult": dmg_mult, "size": size, "cooldown": cooldown, "rate": rate, "waits": waits}
+	var loc52 := {"dmg_mult": dmg_mult, "size": size, "cooldown": cooldown, "rate": rate, "waits": waits, "mana": mana, "by_mana": by_mana, "action_speed": ACTION_SPEED}
 	Melds52.resolve(r, loc52, front, behind, lines)
+	mana = loc52["mana"]
 	dmg_mult = loc52["dmg_mult"]
 	size = loc52["size"]
 	cooldown = loc52["cooldown"]
@@ -1124,5 +1162,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	r["rate"] = rate
 	r["cooldown"] = cooldown
 	r["mana"] = floori(mana + 0.5)
+	# (its mana before it is made a whole number: check_action_speed.gd holds its share by it; nothing in the fight reads it)
+	r["mana_exact"] = mana
 	r["proj_speed"] = proj_speed
 	return r
