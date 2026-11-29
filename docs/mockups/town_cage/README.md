@@ -85,6 +85,30 @@ town is laid after the ride up.
   <the curtain's time>)`; on `done`, the cage is up for good, and the save remembers it; every other coming into town,
   `cage_up` as saved. And `CAGE_RISES` on, at his yes.
 
+## The wiring, and the film with its sound (the Build agent, 29 Nov 2026; still off in the game)
+
+Build's part is done behind the switch (godot/README.md, "The town's cage comes up through a trap door", THE WIRING, says all of
+it): `godot/scripts/town_cage_ride.gd` (no cage until he has ridden up, `loot.cage_up`, saved as `cageUp`; the first ride plays
+the film as the town is laid under the curtain; the jolts' sounds, each by its kind and all the game's own), checked by
+`--only=cageride` (`godot/scripts/check_cage_ride.gd`, 27 of 27). Nothing in it knows the film's length, how many jolts it has
+or what they are called: sheets drawn again drop in.
+
+THE FILM WITH ITS SOUND FOR HIS YES is not made yet: at his answer on the pictures (as the dispatcher passed it on, 29 Nov
+2026, by 14:18: “No cable before the ride”) Art draws the look before the ride and the film's first beats again first. When
+those are in, from the repository's root, one command:
+
+    python3 docs/mockups/town_cage/film_with_sound.py [a folder to work in]
+
+It makes `town_cage_ride_sound.mp4` (H.264 and AAC, 1266 x 584, 30 a second; about 14 s and 1.4 MB as tried on the first
+sheets) and `town_cage_ride_sound_sheet.png` (its key frames, each jolt of the film among them, with its time and what is in
+it) here: the game as it plays with the switch on (`--only=cageride_film`), the hero in the lair with the Fleshmancer dead and
+the cage down, into it, up into town through the hatch, out and off across the hall; then a second ride, set down in the
+standing cage, to show that the film plays once. How: one run under `--fixed-fps 30` with Godot's movie writer on for the
+sound (its picture is 960 x 540 whatever the window, and is used only to find the step); the check keeps every frame of the
+two rides as a phone shows it and says which of the game's frames they were; the sound of just those frames is cut out and
+laid under them, in step to the frame (tried: each blow's sound begins within a frame after its picture). Needs `xvfb-run`,
+`ffmpeg` and Python's PIL.
+
 ## Sound (not Art's; for the Sound lane to say)
 
 Already in `godot/assets/sound` and likely to suit: `f5_winch` (the cable running), `cage_up` (the lair's own ride up: the cage

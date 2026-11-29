@@ -2052,7 +2052,7 @@ off, Too slow, Layout”; “Straight down”; then “Build both in the game (R
   scroll bar, a rune pressed then a slot, a rune carried to a slot; the stone, the hints, a meld frame by frame, taken, a
   rank up). `--only=meld` (its 15) and `--only=menus` (the LEXICON line now the bag's) pass on it.
 
-## The town's cage comes up through a trap door (the Art agent, 29 Nov 2026; OFF until his yes)
+## The town's cage comes up through a trap door (the Art agent, and the Build agent's wiring, 29 Nov 2026; OFF until his yes)
 
 His words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town to appear when you ride the cage up from the
 fleshmancer's lair.  have some sort of trap door slide open and the cage slides up then the character rides up and steps out.
@@ -2072,6 +2072,57 @@ says what Build gets and what is left to do).
 - Checks: `--only=towncage --shots=<dir>` under `--fixed-fps 30` (13 of 13: off, the town as it is; on, before, the film at its
   moments, his step out, after; off again); `--only=towncage_film --shots=<dir>`, every frame kept for ffmpeg. Pictures and the
   film: docs/mockups/town_cage/.
+
+THE WIRING (the Build agent, 29 Nov 2026; still OFF: `CAGE_RISES` is switched on at his yes, and with it off the game plays as
+it did). `scripts/town_cage_ride.gd`:
+
+- THE RULE: `loot.cage_up`, false for a new hero. Until it is set the town is laid with no cage, its hatch shut (main.gd `_build`:
+  `town.cage_up = loot.cage_up`). Coming into town by the cage (ways.gd `_go`, the ride up from floor 5: main.gd `go_to("town",
+  "cage")`, then `town_cage_ride.gd arrive`) sets it; the first time, as the town is laid under the drawn curtain, the film is
+  begun (`town.cage.play(hero, CURTAIN)`: the curtain's 0.35 s on the shut hatch, then the film); when it is done the save is
+  written at once. Every other coming in by the cage is as it was: he is set down in the standing cage. It is set as he arrives,
+  not as the film ends (the app put away in the film's four seconds and closed must not leave a hero who has ridden up with no
+  cage for good), and with the switch off too, so that a hero who rides up before the switch goes on has his cage after it.
+- THE SAVE (`scripts/save.gd`): the run's `cageUp`. A SAVE FROM BEFORE IT has no such line and is read by what it holds
+  (`cage_up_of`): up if its `morning` is true (the morning comes only with the ride up: ways.gd; saves since the night, 27 Nov
+  2026), or, saying nothing of the morning or saying it has not come, if he has been out of the prison since (`way` 6 or more:
+  the gate down the mountain unbarred or floor 6 on reached; `cleared` 5 or more: floor 6 or deeper come into), as the morning
+  itself is read back; else not up. So a hero already up has his cage standing and never sees the film late, and one who has
+  not been up has none. (A hero of a save from before the night who had ridden up and gone no further, the gate still barred,
+  cannot be told from one who had not: he is read as not up, the town by night, and his next ride up plays the film.) A save
+  written with the line is read by the line alone: a hero out of the prison who never rode the cage (home by the waypoint) has
+  none until he does. The level select's heroes are read the same way: for floors 2 to 5 no cage, from floor 6 the cage standing.
+- WHAT THE TOWN'S CAGE IS: never a way down (the stairs and the waypoint are), no service (no E by it), no name over it, no mark
+  on the small map; the lair's own cage, its name CAGE over it and ways.gd are untouched. So nothing points at a cage that is
+  not there yet. He may stand on the shut hatch: its tile is his, as the cage's is.
+- THE FILM'S SOUND: town_cage.gd plays none and tells each jolt. Each is given a sound the game already has, none new, BY ITS
+  KIND, read out of the words of its name (`KINDS`; a jolt of no kind known is silent), so the film can be drawn again, its jolts
+  more, fewer, moved or told in other words, with no change here: a knock under the leaves `slam` at 0.3, the harder one `slam`
+  at 0.45; the latch `trap_plate` at 0.5; the leaves striking their stops `slam` at 0.8; the catches thrown in `crank_gear` at
+  0.45; the cage landing `gate_fall` at 1 and `f3_chains` at 0.3 (its cable slumping); its bounce `slam` at 0.45. Three
+  recordings have their blow some way into them and are begun AHEAD of the jolt they belong to (`LEADS`), by the film's own
+  list of its jolts (film.json, read as the film begins): `cage_up`, the lair's cage's own ride up, at 0.8, 63 frames before
+  the landing (its rattle the rise, gone as the cage lands; in the film as first drawn its gate's slam falls on the harder
+  knock and its lurch on the cage's first sight); `f5_winch`, the lair's winch, at 0.5, 58 frames before the landing (its drum
+  spinning through the rise, its crash the landing, its lever the bounce); `portcullis` at 0.5, half a second before the gate
+  strikes its stop (its chain the gate rattling back, its slam the stop). SILENT, the game having nothing for them: the cable
+  snapping taut and the two wooden leaves sliding (the Sound lane's, if wanted). In the lair, as before, only the thunder as
+  the cage begins to come down (ways.gd): `cage_down` and `cage_up` are not played there in the Godot game.
+- A RANGER'S COMPANIONS (`scripts/companions.gd`): none is out in the hall while the film has him (they came in beside him as
+  the town was laid, on the shut hatch, he still under the floor); they are at his side again, coming in as they do, once he
+  is out.
+- Checks: `--only=cageride --shots=<dir>` under `--fixed-fps 30` (`scripts/check_cage_ride.gd`, 27 of 27; every ride in it the
+  game's own, the Fleshmancer struck dead, the cage walked into): the switch off, the game as today, and the ride kept; on, a
+  hero not up (the hatch shut, nothing naming or marking a cage); the first ride (the film begun under the curtain; each jolt
+  told; each sound begun on its frame, the wanted list made from film.json and the wiring's tables, so the check holds for a
+  film drawn again; every sound one the game has); done, the cage standing and kept in the save; into town another way; a
+  second ride (no film); a Ranger's companion; nine kinds of save; a new hero; off again. `--only=save_write`, `--only=save_read`
+  (11 things now: `cageUp` written false with floor 8 reached, read back false). `--only=towncage` still 13 of 13 (its own
+  hands now set `loot.cage_up` for the states they show).
+- THE FILM WITH ITS SOUND, for his yes (not made yet: Art draws the look before the ride and the film's first beats again
+  first, at his answer on the pictures, as the dispatcher passed it on, 29 Nov 2026, by 14:18: “No cable before the ride”):
+  one command, `python3 docs/mockups/town_cage/film_with_sound.py` (`--only=cageride_film` under Godot's movie writer for the
+  sound; docs/mockups/town_cage/README.md says how).
 
 ## Not in it yet
 

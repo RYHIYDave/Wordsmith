@@ -267,6 +267,33 @@ func run(main, hero, dir: String) -> void:
 		"a second ride up: no film (the cage %s as the town is laid, %s after); set down in it at (%.2f, %.2f), his own (pace %.1f); its sounds heard: %s" % [state_laid, cage.state, h.world.x, h.world.y, h.scene_pace, _heard_of(film_sounds)])
 	await M._snap(dir + "/r4_second_ride_set_down_in_the_cage.png")
 
+	# --- A RANGER'S COMPANION (companions.gd): not out in the hall before him; at his side once he is out of the cage
+	M.set_class("ranger", true)
+	h.talents.append("huntcompanion")
+	h.talents_changed()
+	loot.cage_up = false
+	loot.morning = false
+	await M.go_to("town", "gate")
+	await _secs(0.8)
+	var pets_before: int = M._companions.pets.size()
+	down = await _lair()
+	up = await _ride_up()
+	cage = M.town.cage
+	ended = [false]
+	cage.done.connect(func(): ended[0] = true)
+	var pets_in_film := 0
+	guard = 0
+	while not ended[0] and guard < 1200:
+		await _frame()
+		guard += 1
+		if cage.state == "rising":
+			pets_in_film = maxi(pets_in_film, M._companions.pets.size())
+	await _secs(0.8)
+	var pet_at: Vector2 = M._companions.pets[0]["at"] if M._companions.pets.size() > 0 else Vector2.INF
+	_line(pets_before == 1 and down and up and ended[0] and pets_in_film == 0 and M._companions.pets.size() == 1 and pet_at.distance_to(h.world) < 2.0 and M.map.walkable(floori(pet_at.x), floori(pet_at.y)),
+		"a Ranger's companion (out in town before: %d): none in the hall while the film has him (%d); at his side once he is out (%d, %.1f tiles from him)" % [pets_before, pets_in_film, M._companions.pets.size(), pet_at.distance_to(h.world) if pet_at != Vector2.INF else -1.0])
+	await M._snap(dir + "/r6_ranger_out_his_companion_beside_him.png")
+
 	# --- OLDER SAVES, each kind, put back as the app would (save.gd restore_run) and the town laid
 	var base: Dictionary = JSON.parse_string(JSON.stringify(Save.run_of(M)))
 	var kinds_of_save := [
@@ -370,7 +397,7 @@ func film(main, hero, dir: String) -> void:
 		for j in film["jolts"]:
 			if cage.state == "rising" and cage.frame >= int(j[0]) + 1 and not told.has(int(j[0])):
 				told[int(j[0])] = true
-				key.call("%s (frame %d)" % [str(j[1]).capitalize(), int(j[0])])
+				key.call("%s (the film's frame %d)" % [str(j[1]).left(1).to_upper() + str(j[1]).substr(1), int(j[0])])
 		if cage.state == "rising" and cage._stepping and not told.has("step") and h.world.y > shaft.y + 0.55:
 			told["step"] = true
 			key.call("He steps out")
