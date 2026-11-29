@@ -92,3 +92,48 @@ func noupright(main, hero, dir: String) -> void:
 	_line(not ids.has("turn") and ids.has("aim"), "the start screen's OPTIONS with fingers: %s, no PLAY UPRIGHT" % ", ".join(PackedStringArray(ids)))
 	_line(not M.upright, "the game held sideways (upright: %s)" % str(M.upright))
 	print("NOUPRIGHT: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+## THE OTHER SCREENS WITH A PHONE'S NOTCH (`--only=safescreens --safe=L,T,R,B`): the pause panel, the large map, a fallen hero's
+## screen, the start screen and its OPTIONS, the class cards and a town service, with fingers, pictured; what each has within the
+## safe part said.
+func screens(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	M.go_to("floor1", "start")
+	await _wait(1.6)
+	h.unhurt = true
+	M.loot.taught = true
+	M._touch.on = true
+	for p in ["pause", "map", "death"]:
+		M._mini.show_panel(p)
+		await _wait(0.6)
+		await M._snap(dir + "/safe_%s.png" % p)
+	M._mini.show_panel("")
+	await _wait(0.3)
+	M.go_to("town", "way")
+	await _wait(1.4)
+	var town = M.town
+	var at = M._speech._where(town, "armourer")
+	if at != null:
+		h.world = M._free_near(at + Vector2(1.6, 0.6))
+	await _wait(0.5)
+	town._do("talk")
+	await _wait(0.8)
+	await M._snap(dir + "/safe_service.png")
+	if M._inv.visible:
+		M._inv.toggle()
+	await _wait(0.3)
+	var ts = M.title_up("floor1")
+	await _wait(1.2)
+	await M._snap(dir + "/safe_title.png")
+	ts.page = "options"
+	await _wait(0.5)
+	await M._snap(dir + "/safe_options.png")
+	ts.get_parent().queue_free()
+	await _wait(0.3)
+	M.cards_up("floor1")
+	await _wait(1.2)
+	await M._snap(dir + "/safe_cards.png")
+	print("SAFESCREENS: pictured")
+

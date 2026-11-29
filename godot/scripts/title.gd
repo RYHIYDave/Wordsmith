@@ -110,6 +110,14 @@ func _H() -> float:
 	return floorf(size.y / 2.0)
 
 
+## A PHONE'S NOTCH, ROUNDED CORNERS AND HOME BAR (main.gd safe_insets): how far in from each edge, in game pixels, the screen's
+## buttons keep; the picture behind them still goes out to every edge. None on a computer.
+func _safe() -> Dictionary:
+	if main != null and main.has_method("safe_insets"):
+		return main.safe_insets()
+	return {"l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0}
+
+
 func _pointer() -> Vector2:
 	if pointer != null:
 		return pointer
@@ -191,6 +199,9 @@ static func _rows_h(n: int, bh: float, gap: float) -> float:
 func layout() -> Dictionary:
 	var W := _W()
 	var Hh := _H()
+	var S := _safe()
+	# (the width the buttons may use, clear of the notch's side and the far corners)
+	var Ws: float = W - float(S["l"]) - float(S["r"])
 	var R: Dictionary = K["ring"]
 	var menu_page := page == "menu"
 	var count := _items().size() if page in ["menu", "options"] else 4
@@ -203,7 +214,7 @@ func layout() -> Dictionary:
 	var most := int(R["most"])
 	var lift := maxf(least, minf(float(R["lift"]), Hh - head_room))
 	var per := count if menu_page else mini(4, count)
-	var bw := minf(132.0, floorf((W - 12.0 - (per - 1) * gap) / per))
+	var bw := minf(132.0, floorf((Ws - 12.0 - (per - 1) * gap) / per))
 	if not wide:
 		lift = maxf(least, minf(under + _rows_h(most, bh, gap) + 6.0, Hh - head_room))
 		if not menu_page and count > most:
@@ -211,14 +222,16 @@ func layout() -> Dictionary:
 			gap = SQUEEZE_GAP
 			bh = floorf((room - (count - 1) * gap) / count)
 		per = 1 if _rows_h(count, bh, gap) <= lift - under - 6.0 else 2
-		bw = minf(W - 24.0, 220.0) if per == 1 else floorf((W - 12.0 - gap) / 2.0)
+		bw = minf(Ws - 24.0, 220.0) if per == 1 else floorf((Ws - 12.0 - gap) / 2.0)
 	var rows := ceili(float(count) / per)
-	var rows_top := Hh - 3.0 - _rows_h(rows, bh, gap) if wide else minf(Hh - lift + under, Hh - 6.0 - _rows_h(rows, bh, gap))
+	# (above the home bar)
+	var foot := float(S["b"])
+	var rows_top := Hh - 3.0 - foot - _rows_h(rows, bh, gap) if wide else minf(Hh - lift + under, Hh - 6.0 - foot - _rows_h(rows, bh, gap))
 	var rects: Array = []
 	for i in count:
 		var row := floori(float(i) / per)
 		var in_row := mini(per, count - row * per)
-		var x0 := floorf((W - in_row * bw - (in_row - 1) * gap) / 2.0)
+		var x0 := float(S["l"]) + floorf((Ws - in_row * bw - (in_row - 1) * gap) / 2.0)
 		rects.append(Rect2(x0 + (i - row * per) * (bw + gap), rows_top + row * (bh + gap), bw, bh))
 	var oy := Hh - lift - float(R["lip"])
 	var head_top := oy + float(R["headTop"])
@@ -461,7 +474,8 @@ func _floors_layout() -> Dictionary:
 	var gap := 4.0
 	var head_h := 9.0
 	var row_gap := 7.0
-	var room := Hh - 28.0 - y
+	var S := _safe()
+	var room: float = Hh - 28.0 - float(S["b"]) - y
 	var bh := maxf(16.0, minf(32.0, floorf((room - rows.size() * head_h - (rows.size() - 1) * row_gap) / rows.size())))
 	var bw := maxf(18.0, minf(52.0, floorf((W - 16.0 - (per - 1) * gap) / per)))
 	var x0 := floorf((W - per * bw - (per - 1) * gap) / 2.0)
@@ -475,7 +489,7 @@ func _floors_layout() -> Dictionary:
 			floors.append([d, Rect2(x0 + (d - int(r[1])) * (bw + gap), y, bw, bh)])
 		y += bh + row_gap
 	return {"big": big, "pitch": pitch, "headY": head_y, "lines": lines, "linesY": lines_y, "heads": heads, "floors": floors,
-		"back": Rect2(4, Hh - 22, PF.width("BACK") + 20.0, 18)}
+		"back": Rect2(4.0 + float(S["l"]), Hh - 22.0 - float(S["b"]), PF.width("BACK") + 20.0, 18)}
 
 
 func _floors_press(p: Vector2) -> void:
