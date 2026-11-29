@@ -522,19 +522,21 @@ func _use() -> void:
 	match best:
 		"wordsmith":
 			# (game.ts handInNear: the rune-stone; the Meldstone (MELD_HAND_IN); his ask for it (QUEST_TEXT.meldAskPrompt))
+			# (whatever he has for the hero, the same "Wordsmith" as his shop: the banner at the top says to speak to him. His words, 29 Nov
+			# 2026, 08:35: “I don’t want the prompts to be any different than if you were walking up to them to use their shop.”)
 			if given_at >= 0.0 and _word_due > 0.0:
 				prompt = ["", ""]
 			elif main.tablet_due():
 				# (ENDLESS_KEY: at the Shaft's Rim, the four shards held: game.ts handInNear, KEY_TEXT.prompt)
-				prompt = ["E: Set the four shards in the bench", "tablet"]
+				prompt = ["E: Wordsmith", "tablet"]
 			elif loot.quest == "heart":
-				prompt = ["E: Give the rune-stone", "give"]
+				prompt = ["E: Wordsmith", "give"]
 			elif loot.meld == "stone":
-				prompt = ["E: Give the Meldstone", "meld"]
+				prompt = ["E: Wordsmith", "meld"]
 			elif loot.meld_ask_due():
 				prompt = ["E: Wordsmith", "meldask"]
 			elif not loot.ring_lit and not loot.quest_given:
-				prompt = ["E: Talk to the wordsmith", "talk"]
+				prompt = ["E: Wordsmith", "talk"]
 			else:
 				# (his half of the screen, his trade in words its first page (game.ts interactHint 'Wordsmith', ui/trades.ts); the
 				# Meldstone his, MELD turns it to melding, its second: inventory.gd)

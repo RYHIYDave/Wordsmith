@@ -7807,14 +7807,14 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# --- the Meldstone given ---
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
-	var giving: String = town.prompt[0]
+	var giving: String = "%s (%s)" % [town.prompt[0], town.prompt[1]]
 	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Heavy)
 	var pair: Array = loot.meldstone_words()
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
 	await _wait(0.4)
 	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The gate is unbarred.")]
-	await _d_step(dir, "wordsmith_given", giving == "E: Give the Meldstone" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
+	await _d_step(dir, "wordsmith_given", giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
 		"\"%s\": %s %d -> %d, %s %d -> %d; said: %s" % [giving, str(pair[0]).to_upper(), had[0], int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), had[1], int(loot.words.get(pair[1], 0)), " / ".join(said)])
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)
 	await _w_until(func(): return town._kept.size() == 2 and town._kept[0].visible, 4.0)

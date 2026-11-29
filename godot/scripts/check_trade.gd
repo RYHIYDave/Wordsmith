@@ -153,7 +153,7 @@ func meldstone(main, hero, dir: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = M.get_viewport().get_texture().get_image()
 	img.get_region(Rect2i(0, 0, mini(img.get_width(), 960), mini(img.get_height(), 240))).save_png(dir + "/s01_carried.png")
-	_line(M.town.prompt[0] == "E: Give the Meldstone", "carried: its small picture by INVENTORY (picture s01); his prompt '%s'" % M.town.prompt[0])
+	_line(M.town.prompt == ["E: Wordsmith", "meld"], "carried: its small picture by INVENTORY (picture s01); his prompt %s" % [M.town.prompt])
 	await M._key(KEY_E)
 	var beats := [[0.3, "rising out of him", "s02"], [1.0, "floating over to his slab", "s03"], [1.4, "a shudder, its halves straining", "s04"],
 		[1.9, "its halves whirling round each other", "s05"], [2.3, "SLAMMED together, its burst", "s06"], [2.7, "going out to its round", "s07"], [3.6, "on its round of the column of light", "s08"]]

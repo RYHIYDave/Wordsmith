@@ -54,7 +54,7 @@ export const VOLT_MELDS = { on: true };
 export const RANK_TUNE = { step: 0.5 };
 
 /** HAND_IN (game/defs.ts): the wordsmith's prompt beside him with the Meldstone. */
-export const MELD_HAND_IN = 'Give the Meldstone';
+export const MELD_HAND_IN = 'Wordsmith';
 
 /**
  * THE MELDSTONE BURSTS UP OUT OF THE FLESHMANCER'S PIT (its pictures: art/meld_drops.ts, behind MELD_DROPS,

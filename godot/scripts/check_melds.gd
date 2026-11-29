@@ -783,10 +783,10 @@ func page(dir: String) -> void:
 	# --- the Meldstone given: FLAME and FROST
 	loot.meld = "stone"
 	await M._wait(0.2)
-	var giving: String = M.town.prompt[0]
+	var giving: String = "%s (%s)" % [M.town.prompt[0], M.town.prompt[1]]
 	await M._key(KEY_E)
 	await M._wait(0.5)
-	_line(giving == "E: Give the Meldstone" and loot.meld == "open" and int(loot.words.get("fire", 0)) == 1 and int(loot.words.get("frost", 0)) == 1,
+	_line(giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get("fire", 0)) == 1 and int(loot.words.get("frost", 0)) == 1,
 		"'%s': the Meldstone his (meld '%s'), FLAME x%d and FROST x%d given to meld" % [giving, loot.meld, int(loot.words.get("fire", 0)), int(loot.words.get("frost", 0))])
 	if inv.visible:
 		inv.toggle()
