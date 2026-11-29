@@ -74,6 +74,16 @@ static var CAGE_RISES := true
 const TownCage := preload("res://scripts/town_cage.gd")
 const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER"}
 const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0}
+## THE TOWN'S STAIRS BLOCKED (main.gd STAIRS_BLOCKED, the rule; town_stairs.gd, the look; the Story lane's lines,
+## docs/gameplay/town_stairs_lines.md, D): with the switch on, the prison town's waypoint has its name over it as the services
+## have theirs, WAYPOINT, so many game pixels over its stone (its column of light rises higher; the name sits at its foot, over
+## the stone); and, the stairs blocked, a line once each visit as he comes within STAIRS_TOLD tiles of the well's edge. His pick,
+## 29 Nov 2026: “Yes: a line and a name (Recommended)”.
+const TownStairs := preload("res://scripts/town_stairs.gd")
+const WAY_NAME := "WAYPOINT"
+const WAY_LIFT := 30.0
+const STAIRS_TOLD := 1.5
+const STAIRS_LINE := "The stairs have caved in. Take the WAYPOINT down."
 const PF := preload("res://scripts/pixel_font.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 ## THE RING'S MOMENTS (render.ts standRing3; art/ring3.ts swirlAt, art/townscene.ts swirlNow, columnSprite; art/quest3.ts floatingOf):
@@ -157,6 +167,10 @@ var rim_node = null
 ## (CAGE_RISES: whether the cage has come up yet, set before the town is laid; and what stands on the shaft's tile, town_cage.gd)
 var cage_up := true
 var cage = null
+## (THE TOWN'S STAIRS BLOCKED: this town laid with them blocked, as its look shows them: their top step shut, no walk down; the
+## line by them said this visit)
+var stairs_blocked := false
+var told_stairs := false
 
 
 func _ready() -> void:
@@ -237,7 +251,33 @@ func _ready() -> void:
 		add_child(cage)
 	_sounds()
 	_lay_gate()
+	_block_stairs()
 	_show()
+
+
+## THE TOWN'S STAIRS BLOCKED: laid with them shown blocked (town_stairs.gd `blocked`, set by main.gd as the town is laid, by its
+## rule), the stone lies on their top step: its two tiles (the picture's own list, from the stairs' corner) out of the walk grid.
+func _block_stairs() -> void:
+	stairs_blocked = TownStairs.blocked and data.get("stair") != null
+	if not stairs_blocked or main == null or main.map == null:
+		return
+	var st: Dictionary = data["stair"]
+	var tiles: Array = [[0, 0], [0, 1]]
+	if FileAccess.file_exists(TownStairs.DIR + "stairs_blocked.json"):
+		tiles = JSON.parse_string(FileAccess.get_file_as_string(TownStairs.DIR + "stairs_blocked.json")).get("top_step", {}).get("tiles", tiles)
+	for t in tiles:
+		var i := (int(st["y"]) + int(t[1])) * int(main.map.w) + int(st["x"]) + int(t[0])
+		if i >= 0 and i < main.map.walk.size():
+			main.map.walk[i] = 0
+
+
+## How far he is from the stairs' well (its edge; 0 within it), in tiles.
+func stairs_far() -> float:
+	var st = data.get("stair")
+	if st == null:
+		return INF
+	var near := Vector2(clampf(hero.world.x, float(st["x"]), float(st["x"]) + float(st["long"])), clampf(hero.world.y, float(st["y"]), float(st["y"]) + float(st["wide"])))
+	return near.distance_to(hero.world)
 
 
 func _flat_pic(name: String, at: Vector2) -> void:
@@ -306,9 +346,14 @@ func _process(dt: float) -> void:
 	_show_kept()
 	if not _kept.is_empty():
 		_show_given(dt)
-	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep)
+	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
+	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
-	if st != null and hero.alive:
+	if stairs_blocked:
+		if not told_stairs and hero.alive and stairs_far() < STAIRS_TOLD:
+			told_stairs = true
+			loot.say(STAIRS_LINE, Color("#f0e8ff"))
+	elif st != null and hero.alive:
 		var along: float = hero.world.x - st["x"]
 		var across: float = hero.world.y - st["y"]
 		if along >= -0.1 and along < 0.95 and across >= 0.05 and across < float(st["wide"]) - 0.05:
@@ -319,6 +364,11 @@ func _process(dt: float) -> void:
 ## cyan, white for the one he is near enough to use; on a dark plate, in the small letters; one that would lie on another put up
 ## over it, eight at a time: the labels' own rule).
 func _draw_names() -> void:
+	_draw_labels(names_now())
+
+
+## The names shown now, each {x, y, text, color} in game pixels: the services', the waypoint's, the Rim's own.
+func names_now() -> Array:
 	var near := station_near()
 	var labels: Array = []
 	for s in data["stations"]:
@@ -327,11 +377,21 @@ func _draw_names() -> void:
 			continue
 		var at: Vector2 = Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0
 		labels.append({"x": at.x, "y": at.y - float(s.get("lift", NAME_LIFT[k])), "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
+	# (THE TOWN'S STAIRS BLOCKED, its switch on: the prison town's waypoint named too; white while he stands on it awake)
+	var way = main._way if main != null else null
+	if not camp and not rim and way != null and main.stairs_blocked_on():
+		var at: Vector2 = Iso.to_screen(way.at.x, way.at.y) / 2.0
+		labels.append({"x": at.x, "y": at.y - WAY_LIFT, "text": WAY_NAME, "color": Color.WHITE if way.here() else Color("#b0f0dc")})
 	# (THE SHAFT'S RIM: the record stone's name, the endless level reached, and the trophies wall's: render/rim.ts names)
 	if rim and rim_node != null:
 		for q in rim_node.names():
 			var at: Vector2 = Iso.to_screen(q["at"].x, q["at"].y) / 2.0
 			labels.append({"x": at.x, "y": at.y - float(q["lift"]), "text": q["text"], "color": Color("#b0f0dc")})
+	return labels
+
+
+## What is drawn of them (below): each name on its dark plate, the labels' own rule keeping one off another.
+func _draw_labels(labels: Array) -> void:
 	labels.sort_custom(func(a, b): return a["y"] > b["y"])
 	_names.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var placed: Array = []

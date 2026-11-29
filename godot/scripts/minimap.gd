@@ -315,7 +315,9 @@ func _marks() -> Array:
 		var st: Dictionary = map.stairs[main._stairs.opened]
 		if _seen_at(int(st["x"]), int(st["y"])):
 			out.append([int(st["x"]) + (1 if st["way"] == "x" else 0), int(st["y"]) + (0 if st["way"] == "x" else 1), P["bn3"], 2, 4, true, "down"])
-	if not town and map.ways is Dictionary and int(map.ways.get("gate", -1)) >= 0 and int(map.ways["gate"]) < map.doors.size():
+	# (THE TOWN'S STAIRS BLOCKED: floor 1's gate home not marked once its stairs have caved in: it leads nowhere)
+	var gate_gone: bool = main.place == "floor1" and main.stairs_blocked_on() and main.loot != null and main.loot.stairs_caved
+	if not town and not gate_gone and map.ways is Dictionary and int(map.ways.get("gate", -1)) >= 0 and int(map.ways["gate"]) < map.doors.size():
 		var mid: Dictionary = map.doors[int(map.ways["gate"])]["middle"]
 		if _seen_at(floori(mid["x"]), floori(mid["y"])):
 			out.append([floori(mid["x"]), floori(mid["y"]), P["tl4"], 2, 4, false, "home"])
@@ -661,7 +663,8 @@ func _death(W: float, H: float) -> void:
 		_text(r, px + floorf(pw / 2.0), y + (1.0 if small else 0.0), T["text"], {"align": "center", "font": "small" if small else "normal"})
 		y += 10.0
 	if w:
-		_text("You wake in town.", px + floorf(pw / 2.0), y + 1.0, T["text"], {"align": "center"})
+		# (THE TOWN'S STAIRS BLOCKED: fallen on floor 1 before floor 2, "You wake in dungeon 1.": main.gd death_info `line`)
+		_text(str(d.get("line", "You wake in town.")), px + floorf(pw / 2.0), y + 1.0, T["text"], {"align": "center"})
 		y += 11.0
 	for part in after:
 		_text(part, px + floorf(pw / 2.0), y + 3.0, T["accent"], {"align": "center", "font": "small"})
