@@ -72,7 +72,9 @@ export const CRANK_TIMES = { turn: 1.2, furnaceOut: 1.6, fireOut: 1.5 } as const
 export const FIRE_GONE = CRANK_TIMES.turn + CRANK_TIMES.fireOut;
 
 export const QUEST_TEXT = {
-  furnaceAsk: 'The armourer: "The prison\'s furnace roars again, and its fire bars the Chained One\'s hall. Its crank lost a gear. Find it on floor 3 and shut the furnace down."',
+  // (his words, 29 Nov 2026, the floor's number “too on the nose”: “"The prison's furnace roars again, and it's fires block the way
+  // through.  Find the source and shut the furnace down."”)
+  furnaceAsk: 'The armourer: "The prison\'s furnace roars again, and its fires block the way through. Find the source and shut the furnace down."',
   furnaceAskPrompt: 'Armourer: a task',
   fireSeen: 'Fire bars the way into the hall. The furnace feeds it.',
   crankNoGear: 'The forge crank: a gear is missing from it.',

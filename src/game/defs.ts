@@ -1777,9 +1777,9 @@ export const TAGS: {
   gapOne: 90,
   gapAll: 30,
   lines: {
-    armourer: ['Still in one piece?', 'Mind the sparks.', 'Good steel. Fair price.', 'Dull blade, short story.', 'Bring it back dented.', 'Hot off the anvil.'],
+    armourer: ['Still in one piece?', 'Mind the sparks.', 'Good steel. Fair price.', 'Dull blade, short life.', 'Bring it back dented.', 'Hot off the anvil.'],
     mystic: ['The stars said you would come.', 'Looking is free.', 'Careful. That one bites.', 'A ring for every finger.', 'I saw this coming.', 'Something shiny?'],
-    wordsmith: ['Choose your words.', 'Words have weight.', 'Mind your language.', 'Every rune remembers.', 'Well read, are we?', 'Say it. Mean it.'],
+    wordsmith: ['Choose your words.', 'Words have weight.', 'Mind your language.', 'Every rune remembers.', 'Words to the wise.', 'Say it. Mean it.'],
     stranger: ['Psst.', 'Feeling lucky?', 'No refunds.', 'You never saw me.', 'Fell off a cart.', 'Got coin?'],
   },
 };
@@ -2474,6 +2474,21 @@ export const ARRIVAL_LINES: Record<ClassId, readonly string[]> = {
   brawler: ['Who wants a go?', 'Come on then. All of you.'],
 };
 
+/**
+ * THE STAIRS CAVE IN behind him on floor 1 (the Godot game's cave_in.gd): his line a second after the rocks come down. His ask,
+ * 29 Nov 2026: “id also like a line for each class when the rocks block the stairs when you enter floor 1”, then “you know each
+ * class says something about "guess ill have to find another way out" a second after the rocks come down”; the lines put to him,
+ * his yes to four, and for the other two his picks: “"I'll blast a new way out." (Recommended)”, “"Trapped. Down it is, then."”.
+ */
+export const CAVE_IN_LINES: Record<ClassId, string> = {
+  warrior: 'No way back. Only through.',
+  ranger: "Guess I'll find another trail out.",
+  mage: 'How tiresome. Another way out, then.',
+  warlock: 'Trapped. Down it is, then.',
+  tinkerer: "I'll blast a new way out.",
+  brawler: "Fine. I'll punch my own way out.",
+};
+
 export const QUIPS: {
   chance: number;
   gap: number;
@@ -2578,14 +2593,14 @@ export const QUIPS: {
     ball: ['Have a ball.', 'Bowled over.'],
     spear: ['Run through.', 'Point taken.'],
     orb: ['Full stop.', 'Period.', 'Give me some space.'],
-    beam: ['Underlined.', 'Crossed out.', 'Read between the lines.'],
+    beam: ['Underlined.', 'Crossed out.', 'Line of fire.'],
     familiar: ["Teacher's pet.", 'Good help is hard to find.'],
     warp: ['Surprise.', 'Now you see me.'],
     // (THE WARLOCK's, proposals)
-    hellbolt: ['Hot off the press.', 'Burn slowly.'],
-    curse: ['Cursed reading.', 'A bad omen.'],
+    hellbolt: ['Hot off the pyre.', 'Burn slowly.'],
+    curse: ['Cursed for life.', 'A bad omen.'],
     smokestep: ['Vanished.', 'Gone.'],
-    rake: ['Dog-eared.', 'Torn out.'],
+    rake: ['Branded.', 'Torn out.'],
     damning: ['Damning evidence.', 'Damned.'],
     demonstep: ['Ripped through.', 'Smoke and mirrors.'],
     // (THE TINKERER's, proposals)
@@ -2605,7 +2620,7 @@ export const QUIPS: {
   /** By the weapon in hand. */
   weapon: {
     sword: ['Sharp answer.', 'Mightier than the pen.', 'Cut and dried.'],
-    greatsword: ['Cut down to size.', 'Big sword. Short story.'],
+    greatsword: ['Cut down to size.', 'Big sword. Short fight.'],
     battleaxe: ['Axe me anything.', 'An axe to grind.'],
     warhammer: ['Hammered.', 'Nailed it.'],
     bow: ['Nock, nock.', 'Straight to the point.', 'Loosed and lost.'],
@@ -2613,12 +2628,12 @@ export const QUIPS: {
     staff: ['Staff meeting adjourned.', 'Walk softly.'],
     // (THE NEW CLASSES' WEAPONS, behind NEW_WEAPONS: proposals, his to change)
     wraps: ['Wrapped up.', 'Knuckle down.'],
-    tome: ['By the book.', 'Read the small print.'],
+    tome: ['Pact sealed.', 'Terms and conditions apply.'],
     wrench: ['Spanner in the works.', 'Tightened up.'],
   },
   /** By the hero's highest attribute (gear counted), whatever their class. */
   attr: {
-    str: ['Into the dirt.', 'Brute force works.', 'Crushed.', 'Heavy reading.'],
+    str: ['Into the dirt.', 'Brute force works.', 'Crushed.', 'Heavy lifting.'],
     dex: ['Never saw it coming.', 'Too quick for you.', 'Light on my feet.', 'Missed me.'],
     int: ['Outsmarted.', 'I did my homework.', 'Mind over monster.', 'Knowledge is power.'],
   },
@@ -2630,7 +2645,7 @@ export const QUIPS: {
   cls: {
     warrior: ['Hmph.', 'Done.', 'Was that it?', 'Stay dead.', 'Weak.'],
     ranger: ['Clean.', 'One less.', 'Quiet now.', 'Easy.', 'Hush.'],
-    mage: ['Elementary.', 'Quite.', 'Jolly good.', 'Tut, tut.', 'How dreadfully dull.', 'Class dismissed.', 'A footnote, at best.'],
+    mage: ['Elementary.', 'Quite.', 'Jolly good.', 'Tut, tut.', 'How dreadfully dull.', 'Class dismissed.', 'A spark, at best.'],
     // (THE WARLOCK, a proposal: hoarse, pained, the thing in him enjoying it)
     warlock: ['It liked that.', 'Feed it.', 'Not yet.', 'Burn.', 'Hungry, are we?'],
     // (THE TINKERER, a proposal: gleeful, a bit reckless)
@@ -2639,7 +2654,7 @@ export const QUIPS: {
     brawler: ['Next!', 'And stay there.', 'Who else?', 'Glass jaw.', 'Ding ding.'],
   },
   /** For any kill. The library is never far away: the hero is a child dreaming in detention. */
-  any: ['Overdue.', 'Shh. This is a library.', 'Next.', 'Is that all?', 'Back on the shelf.', 'Closed book.', 'Quiet, please.', 'Read it and weep.'],
+  any: ['Too late.', 'Silence suits you.', 'Next.', 'Is that all?', 'Back where you belong.', 'Case closed.', 'Not a word.', 'Mark my words.'],
   /** For the boss of a dungeon. */
-  boss: ['End of chapter.', 'The end.', 'And that is the last word.', 'Story over.', 'Checked out.'],
+  boss: ['End of the line.', 'The end.', 'And that is the last word.', 'Done and dusted.', 'Tapped out.'],
 };

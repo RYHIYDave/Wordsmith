@@ -9,8 +9,9 @@
 //   godot/assets/voices/town/<who>_<n>.ogg         a townsperson's line, one take each (Vorbis q2)
 //   godot/assets/voices/voices.json  { calls: { boss: { move: line } }, voices: { boss: { line: [file, file] } }, tune: { sayFor, gap,
 //     basicGap }, hero: { class: { line: file } }, town: { who: { line: file } }, quips: QUIPS, arrival: ARRIVAL_LINES, eyrie:
-//     EYRIE_LINES, tags: TAGS }
+//     EYRIE_LINES, tags: TAGS, cavein: CAVE_IN_LINES }
 //   node tools/godot_voices.mjs   (from the repository's root; needs the Playwright the playtests use, and ffmpeg)
+//   WS_VOICE_LINES="line|line" node tools/godot_voices.mjs   (only those lines said afresh; every other file left alone)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,7 +27,7 @@ const js = built.outputFiles[0].text;
 // (the tables, from the game's own modules)
 const tables = await esbuild.build({
   stdin: {
-    contents: "export { BOSS_CALL_LINES, BOSS_CALLS } from './src/game/boss_calls'; export { QUIPS, ARRIVAL_LINES, TAGS } from './src/game/defs'; export { EYRIE_LINES } from './src/game/quests610'; export { BOSS_VOICES, HERO_VOICE } from './src/engine/audio';",
+    contents: "export { BOSS_CALL_LINES, BOSS_CALLS } from './src/game/boss_calls'; export { QUIPS, ARRIVAL_LINES, CAVE_IN_LINES, TAGS } from './src/game/defs'; export { EYRIE_LINES } from './src/game/quests610'; export { BOSS_VOICES, HERO_VOICE } from './src/engine/audio';",
     resolveDir: ROOT,
     loader: 'ts',
   },
@@ -34,7 +35,7 @@ const tables = await esbuild.build({
 });
 const mod = { exports: {} };
 new Function('module', 'exports', 'require', tables.outputFiles[0].text)(mod, mod.exports, () => ({}));
-const { BOSS_CALL_LINES, BOSS_CALLS, QUIPS, ARRIVAL_LINES, TAGS, EYRIE_LINES, BOSS_VOICES, HERO_VOICE } = mod.exports;
+const { BOSS_CALL_LINES, BOSS_CALLS, QUIPS, ARRIVAL_LINES, CAVE_IN_LINES, TAGS, EYRIE_LINES, BOSS_VOICES, HERO_VOICE } = mod.exports;
 // (main.ts TOWN_VOICE: whose voice each of the town's people speaks in)
 const TOWN_VOICE = { armourer: ['warrior', 'male'], mystic: ['mage', 'male'], wordsmith: ['mage', 'male'], stranger: ['ranger', 'male'] };
 
@@ -57,6 +58,8 @@ const heroLines = (cls) => {
   for (const l of Object.values(QUIPS.attr)) for (const t of l) out.add(t);
   for (const s of MOVES[cls]) for (const t of QUIPS.skill[s] ?? []) out.add(t);
   for (const w of ARMS[cls]) for (const t of QUIPS.weapon[w] ?? []) out.add(t);
+  // (last, so that every line before it keeps its file: the stairs caving in behind him on floor 1, main.gd _cave_in)
+  out.add(CAVE_IN_LINES[cls]);
   return [...out].filter((t) => typeof t === 'string' && t.length > 0);
 };
 
@@ -83,20 +86,28 @@ const voices = {};
 const hero = {};
 const town = {};
 const index = {};
+// (each line's file, by its place among its speaker's lines: a line changed in its place keeps its file)
+for (const j of jobs) {
+  const key = `${j.group}:${j.who}`;
+  index[key] ??= {};
+  if (!(j.line in index[key])) index[key][j.line] = Object.keys(index[key]).length;
+  const n = index[key][j.line];
+  j.file = j.group === 'boss' ? `${j.who}_${n}_${j.take}.ogg` : `${j.group}/${j.who}_${n}.ogg`;
+  if (j.group === 'boss') ((voices[j.who] ??= {})[j.line] ??= []).push(j.file);
+  else (j.group === 'hero' ? (hero[j.who] ??= {}) : (town[j.who] ??= {}))[j.line] = j.file;
+}
+// WS_VOICE_LINES="line|line|...": only those lines said afresh (every other file left as it is); the table written whole
+const ONLY = process.env.WS_VOICE_LINES ? new Set(process.env.WS_VOICE_LINES.split('|')) : null;
+const todo = ONLY ? jobs.filter((j) => ONLY.has(j.line)) : jobs;
+if (ONLY) for (const l of ONLY) if (!jobs.some((j) => j.line === l)) throw new Error(`no one says "${l}"`);
 const BATCH = 60;
 let done = 0;
-for (let b = 0; b < jobs.length; b += BATCH) {
-  const part = jobs.slice(b, b + BATCH);
+for (let b = 0; b < todo.length; b += BATCH) {
+  const part = todo.slice(b, b + BATCH);
   const takes = await page.evaluate((js2) => window.__voices(js2), part.map((p) => p.job));
   takes.forEach((t, i) => {
     const j = part[i];
-    const key = `${j.group}:${j.who}`;
-    index[key] ??= {};
-    if (!(j.line in index[key])) index[key][j.line] = Object.keys(index[key]).length;
-    const n = index[key][j.line];
-    const file = j.group === 'boss' ? `${j.who}_${n}_${j.take}.ogg` : `${j.group}/${j.who}_${n}.ogg`;
-    if (j.group === 'boss') ((voices[j.who] ??= {})[j.line] ??= []).push(file);
-    else (j.group === 'hero' ? (hero[j.who] ??= {}) : (town[j.who] ??= {}))[j.line] = file;
+    const file = j.file;
     const pcm = Buffer.from(t.pcm, 'base64');
     const head = Buffer.alloc(44);
     head.write('RIFF', 0);
@@ -117,7 +128,7 @@ for (let b = 0; b < jobs.length; b += BATCH) {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', j.group === 'boss' ? '4' : '2', join(OUT, file)]);
   });
   done += part.length;
-  process.stdout.write(`\r  ${done} of ${jobs.length} takes`);
+  process.stdout.write(`\r  ${done} of ${todo.length} takes`);
 }
 await browser.close();
 rmSync(tmp, { recursive: true, force: true });
@@ -130,10 +141,11 @@ writeFileSync(join(OUT, 'voices.json'), JSON.stringify({
   town,
   quips: QUIPS,
   arrival: ARRIVAL_LINES,
+  cavein: CAVE_IN_LINES,
   eyrie: EYRIE_LINES,
   tags: TAGS,
 }, null, 1) + '\n');
 const nb = Object.values(voices).reduce((s, v) => s + Object.keys(v).length, 0);
 const nh = Object.values(hero).reduce((s, v) => s + Object.keys(v).length, 0);
 const nt = Object.values(town).reduce((s, v) => s + Object.keys(v).length, 0);
-console.log(`voices: the bosses' ${nb} lines (two takes each), the heroes' ${nh}, the town's ${nt}: ${jobs.length} takes in godot/assets/voices`);
+console.log(`voices: the bosses' ${nb} lines (two takes each), the heroes' ${nh}, the town's ${nt}; ${todo.length} of the ${jobs.length} takes said afresh, in godot/assets/voices`);

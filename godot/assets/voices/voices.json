@@ -290,19 +290,19 @@
  },
  "hero": {
   "warrior": {
-   "End of chapter.": "hero/warrior_0.ogg",
+   "End of the line.": "hero/warrior_0.ogg",
    "The end.": "hero/warrior_1.ogg",
    "And that is the last word.": "hero/warrior_2.ogg",
-   "Story over.": "hero/warrior_3.ogg",
-   "Checked out.": "hero/warrior_4.ogg",
-   "Overdue.": "hero/warrior_5.ogg",
-   "Shh. This is a library.": "hero/warrior_6.ogg",
+   "Done and dusted.": "hero/warrior_3.ogg",
+   "Tapped out.": "hero/warrior_4.ogg",
+   "Too late.": "hero/warrior_5.ogg",
+   "Silence suits you.": "hero/warrior_6.ogg",
    "Next.": "hero/warrior_7.ogg",
    "Is that all?": "hero/warrior_8.ogg",
-   "Back on the shelf.": "hero/warrior_9.ogg",
-   "Closed book.": "hero/warrior_10.ogg",
-   "Quiet, please.": "hero/warrior_11.ogg",
-   "Read it and weep.": "hero/warrior_12.ogg",
+   "Back where you belong.": "hero/warrior_9.ogg",
+   "Case closed.": "hero/warrior_10.ogg",
+   "Not a word.": "hero/warrior_11.ogg",
+   "Mark my words.": "hero/warrior_12.ogg",
    "Hmph.": "hero/warrior_13.ogg",
    "Done.": "hero/warrior_14.ogg",
    "Was that it?": "hero/warrior_15.ogg",
@@ -470,7 +470,7 @@
    "Into the dirt.": "hero/warrior_177.ogg",
    "Brute force works.": "hero/warrior_178.ogg",
    "Crushed.": "hero/warrior_179.ogg",
-   "Heavy reading.": "hero/warrior_180.ogg",
+   "Heavy lifting.": "hero/warrior_180.ogg",
    "Never saw it coming.": "hero/warrior_181.ogg",
    "Too quick for you.": "hero/warrior_182.ogg",
    "Light on my feet.": "hero/warrior_183.ogg",
@@ -506,26 +506,27 @@
    "Mightier than the pen.": "hero/warrior_213.ogg",
    "Cut and dried.": "hero/warrior_214.ogg",
    "Cut down to size.": "hero/warrior_215.ogg",
-   "Big sword. Short story.": "hero/warrior_216.ogg",
+   "Big sword. Short fight.": "hero/warrior_216.ogg",
    "Axe me anything.": "hero/warrior_217.ogg",
    "An axe to grind.": "hero/warrior_218.ogg",
    "Hammered.": "hero/warrior_219.ogg",
-   "Nailed it.": "hero/warrior_220.ogg"
+   "Nailed it.": "hero/warrior_220.ogg",
+   "No way back. Only through.": "hero/warrior_221.ogg"
   },
   "ranger": {
-   "End of chapter.": "hero/ranger_0.ogg",
+   "End of the line.": "hero/ranger_0.ogg",
    "The end.": "hero/ranger_1.ogg",
    "And that is the last word.": "hero/ranger_2.ogg",
-   "Story over.": "hero/ranger_3.ogg",
-   "Checked out.": "hero/ranger_4.ogg",
-   "Overdue.": "hero/ranger_5.ogg",
-   "Shh. This is a library.": "hero/ranger_6.ogg",
+   "Done and dusted.": "hero/ranger_3.ogg",
+   "Tapped out.": "hero/ranger_4.ogg",
+   "Too late.": "hero/ranger_5.ogg",
+   "Silence suits you.": "hero/ranger_6.ogg",
    "Next.": "hero/ranger_7.ogg",
    "Is that all?": "hero/ranger_8.ogg",
-   "Back on the shelf.": "hero/ranger_9.ogg",
-   "Closed book.": "hero/ranger_10.ogg",
-   "Quiet, please.": "hero/ranger_11.ogg",
-   "Read it and weep.": "hero/ranger_12.ogg",
+   "Back where you belong.": "hero/ranger_9.ogg",
+   "Case closed.": "hero/ranger_10.ogg",
+   "Not a word.": "hero/ranger_11.ogg",
+   "Mark my words.": "hero/ranger_12.ogg",
    "Clean.": "hero/ranger_13.ogg",
    "One less.": "hero/ranger_14.ogg",
    "Quiet now.": "hero/ranger_15.ogg",
@@ -693,7 +694,7 @@
    "Into the dirt.": "hero/ranger_177.ogg",
    "Brute force works.": "hero/ranger_178.ogg",
    "Crushed.": "hero/ranger_179.ogg",
-   "Heavy reading.": "hero/ranger_180.ogg",
+   "Heavy lifting.": "hero/ranger_180.ogg",
    "Never saw it coming.": "hero/ranger_181.ogg",
    "Too quick for you.": "hero/ranger_182.ogg",
    "Light on my feet.": "hero/ranger_183.ogg",
@@ -717,29 +718,30 @@
    "Walked right into it.": "hero/ranger_201.ogg",
    "Nock, nock.": "hero/ranger_202.ogg",
    "Straight to the point.": "hero/ranger_203.ogg",
-   "Loosed and lost.": "hero/ranger_204.ogg"
+   "Loosed and lost.": "hero/ranger_204.ogg",
+   "Guess I'll find another trail out.": "hero/ranger_205.ogg"
   },
   "mage": {
-   "End of chapter.": "hero/mage_0.ogg",
+   "End of the line.": "hero/mage_0.ogg",
    "The end.": "hero/mage_1.ogg",
    "And that is the last word.": "hero/mage_2.ogg",
-   "Story over.": "hero/mage_3.ogg",
-   "Checked out.": "hero/mage_4.ogg",
-   "Overdue.": "hero/mage_5.ogg",
-   "Shh. This is a library.": "hero/mage_6.ogg",
+   "Done and dusted.": "hero/mage_3.ogg",
+   "Tapped out.": "hero/mage_4.ogg",
+   "Too late.": "hero/mage_5.ogg",
+   "Silence suits you.": "hero/mage_6.ogg",
    "Next.": "hero/mage_7.ogg",
    "Is that all?": "hero/mage_8.ogg",
-   "Back on the shelf.": "hero/mage_9.ogg",
-   "Closed book.": "hero/mage_10.ogg",
-   "Quiet, please.": "hero/mage_11.ogg",
-   "Read it and weep.": "hero/mage_12.ogg",
+   "Back where you belong.": "hero/mage_9.ogg",
+   "Case closed.": "hero/mage_10.ogg",
+   "Not a word.": "hero/mage_11.ogg",
+   "Mark my words.": "hero/mage_12.ogg",
    "Elementary.": "hero/mage_13.ogg",
    "Quite.": "hero/mage_14.ogg",
    "Jolly good.": "hero/mage_15.ogg",
    "Tut, tut.": "hero/mage_16.ogg",
    "How dreadfully dull.": "hero/mage_17.ogg",
    "Class dismissed.": "hero/mage_18.ogg",
-   "A footnote, at best.": "hero/mage_19.ogg",
+   "A spark, at best.": "hero/mage_19.ogg",
    "I smell foul magics.": "hero/mage_20.ogg",
    "Someone has been meddling down here.": "hero/mage_21.ogg",
    "Siege magic. That dome is drinking the town dry.": "hero/mage_22.ogg",
@@ -902,7 +904,7 @@
    "Into the dirt.": "hero/mage_179.ogg",
    "Brute force works.": "hero/mage_180.ogg",
    "Crushed.": "hero/mage_181.ogg",
-   "Heavy reading.": "hero/mage_182.ogg",
+   "Heavy lifting.": "hero/mage_182.ogg",
    "Never saw it coming.": "hero/mage_183.ogg",
    "Too quick for you.": "hero/mage_184.ogg",
    "Light on my feet.": "hero/mage_185.ogg",
@@ -923,7 +925,7 @@
    "Give me some space.": "hero/mage_200.ogg",
    "Underlined.": "hero/mage_201.ogg",
    "Crossed out.": "hero/mage_202.ogg",
-   "Read between the lines.": "hero/mage_203.ogg",
+   "Line of fire.": "hero/mage_203.ogg",
    "Teacher's pet.": "hero/mage_204.ogg",
    "Good help is hard to find.": "hero/mage_205.ogg",
    "Surprise.": "hero/mage_206.ogg",
@@ -932,22 +934,23 @@
    "A flick of the wrist.": "hero/mage_209.ogg",
    "Spelled it out.": "hero/mage_210.ogg",
    "Staff meeting adjourned.": "hero/mage_211.ogg",
-   "Walk softly.": "hero/mage_212.ogg"
+   "Walk softly.": "hero/mage_212.ogg",
+   "How tiresome. Another way out, then.": "hero/mage_213.ogg"
   },
   "warlock": {
-   "End of chapter.": "hero/warlock_0.ogg",
+   "End of the line.": "hero/warlock_0.ogg",
    "The end.": "hero/warlock_1.ogg",
    "And that is the last word.": "hero/warlock_2.ogg",
-   "Story over.": "hero/warlock_3.ogg",
-   "Checked out.": "hero/warlock_4.ogg",
-   "Overdue.": "hero/warlock_5.ogg",
-   "Shh. This is a library.": "hero/warlock_6.ogg",
+   "Done and dusted.": "hero/warlock_3.ogg",
+   "Tapped out.": "hero/warlock_4.ogg",
+   "Too late.": "hero/warlock_5.ogg",
+   "Silence suits you.": "hero/warlock_6.ogg",
    "Next.": "hero/warlock_7.ogg",
    "Is that all?": "hero/warlock_8.ogg",
-   "Back on the shelf.": "hero/warlock_9.ogg",
-   "Closed book.": "hero/warlock_10.ogg",
-   "Quiet, please.": "hero/warlock_11.ogg",
-   "Read it and weep.": "hero/warlock_12.ogg",
+   "Back where you belong.": "hero/warlock_9.ogg",
+   "Case closed.": "hero/warlock_10.ogg",
+   "Not a word.": "hero/warlock_11.ogg",
+   "Mark my words.": "hero/warlock_12.ogg",
    "It liked that.": "hero/warlock_13.ogg",
    "Feed it.": "hero/warlock_14.ogg",
    "Not yet.": "hero/warlock_15.ogg",
@@ -1115,7 +1118,7 @@
    "Into the dirt.": "hero/warlock_177.ogg",
    "Brute force works.": "hero/warlock_178.ogg",
    "Crushed.": "hero/warlock_179.ogg",
-   "Heavy reading.": "hero/warlock_180.ogg",
+   "Heavy lifting.": "hero/warlock_180.ogg",
    "Never saw it coming.": "hero/warlock_181.ogg",
    "Too quick for you.": "hero/warlock_182.ogg",
    "Light on my feet.": "hero/warlock_183.ogg",
@@ -1124,35 +1127,36 @@
    "I did my homework.": "hero/warlock_186.ogg",
    "Mind over monster.": "hero/warlock_187.ogg",
    "Knowledge is power.": "hero/warlock_188.ogg",
-   "Hot off the press.": "hero/warlock_189.ogg",
+   "Hot off the pyre.": "hero/warlock_189.ogg",
    "Burn slowly.": "hero/warlock_190.ogg",
-   "Cursed reading.": "hero/warlock_191.ogg",
+   "Cursed for life.": "hero/warlock_191.ogg",
    "A bad omen.": "hero/warlock_192.ogg",
    "Vanished.": "hero/warlock_193.ogg",
    "Gone.": "hero/warlock_194.ogg",
-   "Dog-eared.": "hero/warlock_195.ogg",
+   "Branded.": "hero/warlock_195.ogg",
    "Torn out.": "hero/warlock_196.ogg",
    "Damning evidence.": "hero/warlock_197.ogg",
    "Damned.": "hero/warlock_198.ogg",
    "Ripped through.": "hero/warlock_199.ogg",
    "Smoke and mirrors.": "hero/warlock_200.ogg",
-   "By the book.": "hero/warlock_201.ogg",
-   "Read the small print.": "hero/warlock_202.ogg"
+   "Pact sealed.": "hero/warlock_201.ogg",
+   "Terms and conditions apply.": "hero/warlock_202.ogg",
+   "Trapped. Down it is, then.": "hero/warlock_203.ogg"
   },
   "tinkerer": {
-   "End of chapter.": "hero/tinkerer_0.ogg",
+   "End of the line.": "hero/tinkerer_0.ogg",
    "The end.": "hero/tinkerer_1.ogg",
    "And that is the last word.": "hero/tinkerer_2.ogg",
-   "Story over.": "hero/tinkerer_3.ogg",
-   "Checked out.": "hero/tinkerer_4.ogg",
-   "Overdue.": "hero/tinkerer_5.ogg",
-   "Shh. This is a library.": "hero/tinkerer_6.ogg",
+   "Done and dusted.": "hero/tinkerer_3.ogg",
+   "Tapped out.": "hero/tinkerer_4.ogg",
+   "Too late.": "hero/tinkerer_5.ogg",
+   "Silence suits you.": "hero/tinkerer_6.ogg",
    "Next.": "hero/tinkerer_7.ogg",
    "Is that all?": "hero/tinkerer_8.ogg",
-   "Back on the shelf.": "hero/tinkerer_9.ogg",
-   "Closed book.": "hero/tinkerer_10.ogg",
-   "Quiet, please.": "hero/tinkerer_11.ogg",
-   "Read it and weep.": "hero/tinkerer_12.ogg",
+   "Back where you belong.": "hero/tinkerer_9.ogg",
+   "Case closed.": "hero/tinkerer_10.ogg",
+   "Not a word.": "hero/tinkerer_11.ogg",
+   "Mark my words.": "hero/tinkerer_12.ogg",
    "Ha! Again!": "hero/tinkerer_13.ogg",
    "Kaboom!": "hero/tinkerer_14.ogg",
    "Oops. Not sorry.": "hero/tinkerer_15.ogg",
@@ -1320,7 +1324,7 @@
    "Into the dirt.": "hero/tinkerer_177.ogg",
    "Brute force works.": "hero/tinkerer_178.ogg",
    "Crushed.": "hero/tinkerer_179.ogg",
-   "Heavy reading.": "hero/tinkerer_180.ogg",
+   "Heavy lifting.": "hero/tinkerer_180.ogg",
    "Never saw it coming.": "hero/tinkerer_181.ogg",
    "Too quick for you.": "hero/tinkerer_182.ogg",
    "Light on my feet.": "hero/tinkerer_183.ogg",
@@ -1338,22 +1342,23 @@
    "Wheee!": "hero/tinkerer_195.ogg",
    "Explosive exit.": "hero/tinkerer_196.ogg",
    "Spanner in the works.": "hero/tinkerer_197.ogg",
-   "Tightened up.": "hero/tinkerer_198.ogg"
+   "Tightened up.": "hero/tinkerer_198.ogg",
+   "I'll blast a new way out.": "hero/tinkerer_199.ogg"
   },
   "brawler": {
-   "End of chapter.": "hero/brawler_0.ogg",
+   "End of the line.": "hero/brawler_0.ogg",
    "The end.": "hero/brawler_1.ogg",
    "And that is the last word.": "hero/brawler_2.ogg",
-   "Story over.": "hero/brawler_3.ogg",
-   "Checked out.": "hero/brawler_4.ogg",
-   "Overdue.": "hero/brawler_5.ogg",
-   "Shh. This is a library.": "hero/brawler_6.ogg",
+   "Done and dusted.": "hero/brawler_3.ogg",
+   "Tapped out.": "hero/brawler_4.ogg",
+   "Too late.": "hero/brawler_5.ogg",
+   "Silence suits you.": "hero/brawler_6.ogg",
    "Next.": "hero/brawler_7.ogg",
    "Is that all?": "hero/brawler_8.ogg",
-   "Back on the shelf.": "hero/brawler_9.ogg",
-   "Closed book.": "hero/brawler_10.ogg",
-   "Quiet, please.": "hero/brawler_11.ogg",
-   "Read it and weep.": "hero/brawler_12.ogg",
+   "Back where you belong.": "hero/brawler_9.ogg",
+   "Case closed.": "hero/brawler_10.ogg",
+   "Not a word.": "hero/brawler_11.ogg",
+   "Mark my words.": "hero/brawler_12.ogg",
    "Next!": "hero/brawler_13.ogg",
    "And stay there.": "hero/brawler_14.ogg",
    "Who else?": "hero/brawler_15.ogg",
@@ -1521,7 +1526,7 @@
    "Into the dirt.": "hero/brawler_177.ogg",
    "Brute force works.": "hero/brawler_178.ogg",
    "Crushed.": "hero/brawler_179.ogg",
-   "Heavy reading.": "hero/brawler_180.ogg",
+   "Heavy lifting.": "hero/brawler_180.ogg",
    "Never saw it coming.": "hero/brawler_181.ogg",
    "Too quick for you.": "hero/brawler_182.ogg",
    "Light on my feet.": "hero/brawler_183.ogg",
@@ -1545,7 +1550,8 @@
    "Up here.": "hero/brawler_201.ogg",
    "From above.": "hero/brawler_202.ogg",
    "Wrapped up.": "hero/brawler_203.ogg",
-   "Knuckle down.": "hero/brawler_204.ogg"
+   "Knuckle down.": "hero/brawler_204.ogg",
+   "Fine. I'll punch my own way out.": "hero/brawler_205.ogg"
   }
  },
  "town": {
@@ -1553,7 +1559,7 @@
    "Still in one piece?": "town/armourer_0.ogg",
    "Mind the sparks.": "town/armourer_1.ogg",
    "Good steel. Fair price.": "town/armourer_2.ogg",
-   "Dull blade, short story.": "town/armourer_3.ogg",
+   "Dull blade, short life.": "town/armourer_3.ogg",
    "Bring it back dented.": "town/armourer_4.ogg",
    "Hot off the anvil.": "town/armourer_5.ogg"
   },
@@ -1570,7 +1576,7 @@
    "Words have weight.": "town/wordsmith_1.ogg",
    "Mind your language.": "town/wordsmith_2.ogg",
    "Every rune remembers.": "town/wordsmith_3.ogg",
-   "Well read, are we?": "town/wordsmith_4.ogg",
+   "Words to the wise.": "town/wordsmith_4.ogg",
    "Say it. Mean it.": "town/wordsmith_5.ogg"
   },
   "stranger": {
@@ -1951,7 +1957,7 @@
    "beam": [
     "Underlined.",
     "Crossed out.",
-    "Read between the lines."
+    "Line of fire."
    ],
    "familiar": [
     "Teacher's pet.",
@@ -1962,11 +1968,11 @@
     "Now you see me."
    ],
    "hellbolt": [
-    "Hot off the press.",
+    "Hot off the pyre.",
     "Burn slowly."
    ],
    "curse": [
-    "Cursed reading.",
+    "Cursed for life.",
     "A bad omen."
    ],
    "smokestep": [
@@ -1974,7 +1980,7 @@
     "Gone."
    ],
    "rake": [
-    "Dog-eared.",
+    "Branded.",
     "Torn out."
    ],
    "damning": [
@@ -2036,7 +2042,7 @@
    ],
    "greatsword": [
     "Cut down to size.",
-    "Big sword. Short story."
+    "Big sword. Short fight."
    ],
    "battleaxe": [
     "Axe me anything.",
@@ -2065,8 +2071,8 @@
     "Knuckle down."
    ],
    "tome": [
-    "By the book.",
-    "Read the small print."
+    "Pact sealed.",
+    "Terms and conditions apply."
    ],
    "wrench": [
     "Spanner in the works.",
@@ -2078,7 +2084,7 @@
     "Into the dirt.",
     "Brute force works.",
     "Crushed.",
-    "Heavy reading."
+    "Heavy lifting."
    ],
    "dex": [
     "Never saw it coming.",
@@ -2115,7 +2121,7 @@
     "Tut, tut.",
     "How dreadfully dull.",
     "Class dismissed.",
-    "A footnote, at best."
+    "A spark, at best."
    ],
    "warlock": [
     "It liked that.",
@@ -2140,21 +2146,21 @@
    ]
   },
   "any": [
-   "Overdue.",
-   "Shh. This is a library.",
+   "Too late.",
+   "Silence suits you.",
    "Next.",
    "Is that all?",
-   "Back on the shelf.",
-   "Closed book.",
-   "Quiet, please.",
-   "Read it and weep."
+   "Back where you belong.",
+   "Case closed.",
+   "Not a word.",
+   "Mark my words."
   ],
   "boss": [
-   "End of chapter.",
+   "End of the line.",
    "The end.",
    "And that is the last word.",
-   "Story over.",
-   "Checked out."
+   "Done and dusted.",
+   "Tapped out."
   ]
  },
  "arrival": {
@@ -2183,6 +2189,14 @@
    "Come on then. All of you."
   ]
  },
+ "cavein": {
+  "warrior": "No way back. Only through.",
+  "ranger": "Guess I'll find another trail out.",
+  "mage": "How tiresome. Another way out, then.",
+  "warlock": "Trapped. Down it is, then.",
+  "tinkerer": "I'll blast a new way out.",
+  "brawler": "Fine. I'll punch my own way out."
+ },
  "eyrie": {
   "warrior": "So that is what they did to the town.",
   "ranger": "The whole town, caught under their dome.",
@@ -2201,7 +2215,7 @@
     "Still in one piece?",
     "Mind the sparks.",
     "Good steel. Fair price.",
-    "Dull blade, short story.",
+    "Dull blade, short life.",
     "Bring it back dented.",
     "Hot off the anvil."
    ],
@@ -2218,7 +2232,7 @@
     "Words have weight.",
     "Mind your language.",
     "Every rune remembers.",
-    "Well read, are we?",
+    "Words to the wise.",
     "Say it. Mean it."
    ],
    "stranger": [

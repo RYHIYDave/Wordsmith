@@ -78,6 +78,18 @@ func arrived() -> void:
 		_arrival = {"t": 0.0, "line": lines.pick_random()}
 
 
+## THE STAIRS CAVE IN behind him on floor 1 (cave_in.gd, main.gd _cave_in): his own line a second after the rocks are down
+## (defs.ts CAVE_IN_LINES; his ask, 29 Nov 2026: “id also like a line for each class when the rocks block the stairs when you enter
+## floor 1”). `after`: seconds from now.
+func caved_in(after: float) -> void:
+	var h = _hero()
+	if h == null:
+		return
+	var line := str(V.get("cavein", {}).get(h.cls, ""))
+	if line != "":
+		_arrival = {"t": 0.0, "line": line, "at": after}
+
+
 ## game.ts quip: the hero's word on killing something big.
 func killed(m) -> void:
 	var h = _hero()
@@ -168,7 +180,7 @@ func _process(dt: float) -> void:
 			tag = {}
 	if not _arrival.is_empty():
 		_arrival["t"] = float(_arrival["t"]) + dt
-		if float(_arrival["t"]) >= ARRIVAL_SAYS:
+		if float(_arrival["t"]) >= float(_arrival.get("at", ARRIVAL_SAYS)):
 			var line: String = _arrival["line"]
 			_arrival = {}
 			if h.alive:

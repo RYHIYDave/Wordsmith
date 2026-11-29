@@ -2209,7 +2209,11 @@ func _cave_in(flats: Node2D, stands: Node2D, film: bool) -> void:
 	_caving = film
 	if film:
 		loot.stairs_caved = true
-		cave.fell.connect(func() -> void: loot.say("The stairs cave in behind you.", Loot.MSG_QUEST))
+		cave.fell.connect(func() -> void:
+			loot.say("The stairs cave in behind you.", Loot.MSG_QUEST)
+			# (and his own line a second after the last of the rocks is down: speech.gd caved_in)
+			if _speech != null:
+				_speech.caved_in(cave.LAND_TO - cave.GIVE + 1.0))
 		cave.settled.connect(func() -> void:
 			_caving = false
 			loot.prompt_t = 6.0)
@@ -5659,6 +5663,11 @@ func _cavein_shots(h: Hero, dir: String) -> void:
 	bad += check.call(loot.stairs_caved, "the stairs marked fallen (loot.stairs_caved)")
 	bad += check.call(_wu_said("The stairs cave in behind you.") != "", "the line said: %s" % _wu_said("The stairs cave in"))
 	bad += check.call(Save.run_of(self).get("caved", false) == true, "the save keeps it (\"caved\": %s)" % Save.run_of(self).get("caved"))
+	# (his own line, a second after the rocks are down, in his voice: speech.gd caved_in)
+	var own := str(_speech.V.get("cavein", {}).get(h.cls, "")) if _speech != null else ""
+	var own_n := func() -> int: return _speech.heard.filter(func(w): return w[1] == own).size() if _speech != null else 0
+	var voiced: bool = own != "" and _speech.V.get("hero", {}).get(h.cls, {}).has(own) and ResourceLoader.exists("res://assets/voices/" + str(_speech.V["hero"][h.cls][own]))
+	bad += check.call(own != "" and own_n.call() == 1 and voiced, "his own line said, in his voice (%s): \"%s\" (said %d)" % [h.cls, own, own_n.call()])
 	var line: Dictionary = guide.banner()
 	bad += check.call(line.get("text", "") == "Push deeper into the prison", "the banner: %s / %s" % [line.get("text", ""), line.get("sub", "")])
 	await _snap(dir + "/cave_banner.png")
@@ -5685,7 +5694,7 @@ func _cavein_shots(h: Hero, dir: String) -> void:
 	go_to("floor1", "stairs")
 	await _wait(3.5)
 	var again := loot.msgs.filter(func(m): return str(m["text"]).begins_with("The stairs cave in")).size()
-	bad += check.call(place == "floor1" and again == said, "down the stairs again: no second cave-in (said %d, then %d)" % [said, again])
+	bad += check.call(place == "floor1" and again == said and own_n.call() == 1, "down the stairs again: no second cave-in (said %d, then %d; his line %d)" % [said, again, own_n.call()])
 	await _snap(dir + "/cave_again.png")
 	print("CAVEIN %s" % ("OK" if bad == 0 else "%d FAILED" % bad))
 
