@@ -1493,8 +1493,17 @@ func _fog_begin() -> void:
 		else:
 			_g_node[gi].fog[_g_at[gi]] = 1
 	var st: Array = F["s"]
+	var items: Array = data.get("items", [])
 	for si in mini(st.size(), _s_node.size()):
 		var t := int(st[si])
+		# (A WALL'S HALVES WAIT TOGETHER. His words, 29 Nov 2026, on his iPhone, of floor 4: “Why are the walls flashing on and off
+		# like that?” A wall whose candles flicker is recorded as two pieces taking turns over its 20 pictures; the recorder tied
+		# only the piece shown first to the wall's tile, the other to none: where he had not yet been, one piece waited unseen
+		# and the other showed, so the wall blinked. Floors 4 and 5. Each piece now waits on its wall's own tile.)
+		if t < 0 and shift == Vector2i.ZERO and si < items.size() and (items[si] as Dictionary).has("wall"):
+			var w: Array = items[si]["wall"]
+			if w.size() > 3 and int(w[3]) >= 0:
+				t = int(w[3])
 		if t < 0 or _s_node[si] == null:
 			continue
 		if not _fog_s.has(t):
