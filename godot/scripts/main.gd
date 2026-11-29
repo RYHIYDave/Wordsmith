@@ -3972,6 +3972,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_walls.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SPLASH SHARP: check_splash.gd)
+	if _arg("only") == "splash":
+		await preload("res://scripts/check_splash.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)
 	if _arg("only") == "levels2":
 		await preload("res://scripts/check_levels2.gd").new().run(self, hero, dir)

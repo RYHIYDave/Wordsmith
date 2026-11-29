@@ -29,6 +29,7 @@ K0 = 1.45                          # the house's size on screen (house units to 
 HOUSE_X0 = (W - 360 * K0) / 2 - 20 * K0   # house units 20..380 across, centred
 HOUSE_Y0 = 34                      # house unit 0 at this pixel row
 DOOR = (219.0, 264.0)              # the doorway's middle, in house units
+DOORWAY = "M200,300 L200,238 Q200,222 219,222 Q238,222 238,238 L238,300 Z"   # the doorway (its frame's line), house units
 ZOOM_MAX = 70.0
 
 
@@ -80,14 +81,19 @@ def door_shape(u):
 def house_svg(c, t, door_u):
     door_d, knob, s = door_shape(door_u)
     door_parts = ''
+    panel = (f'<path d="{door_d}" fill="{c["door"]}" stroke="{c["ink"]}" stroke-width="{6 + 2 * s:.2f}" stroke-linejoin="round"/>'
+             f'<circle cx="{knob[0]:.2f}" cy="{knob[1]:.2f}" r="{4 * max(s, 0.35):.2f}" fill="{c["ink"]}"/>')
     if door_u > 0:
-        door_parts += f'<path d="M200,300 L200,238 Q200,222 219,222 Q238,222 238,238 L238,300 Z" fill="{c["hole"]}"/>'
-    door_parts += (f'<path d="{door_d}" fill="{c["door"]}" stroke="{c["ink"]}" stroke-width="{6 + 2 * s:.2f}" stroke-linejoin="round"/>'
-                   f'<circle cx="{knob[0]:.2f}" cy="{knob[1]:.2f}" r="{4 * max(s, 0.35):.2f}" fill="{c["ink"]}"/>')
+        door_parts += f'<path d="{DOORWAY}" fill="{c["hole"]}"/>'
+        # (the door swung in, seen only inside its doorway: it never stands out over the frame, his word, 29 Nov 2026:
+        # “when the door opens it creates a little bump in the door frame, id like that bump removed”)
+        door_parts += f'<g clip-path="url(#doorway)">{panel}</g>'
+    else:
+        door_parts += panel
     if door_u > 0:   # the door frame drawn again over the swung panel's edge
-        door_parts += f'<path d="M200,300 L200,238 Q200,222 219,222 Q238,222 238,238 L238,300" fill="none" stroke="{c["ink"]}" stroke-width="8" stroke-linejoin="round"/>'
+        door_parts += f'<path d="{DOORWAY[:-2]}" fill="none" stroke="{c["ink"]}" stroke-width="8" stroke-linejoin="round"/>'
     return f'''
-<defs><linearGradient id="smk" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="-8">
+<defs><clipPath id="doorway" clipPathUnits="userSpaceOnUse"><path d="{DOORWAY}"/></clipPath><linearGradient id="smk" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="-8">
 <stop offset="0" stop-color="{c['ink']}" stop-opacity="1"/><stop offset="0.7" stop-color="{c['ink']}" stop-opacity="0.85"/><stop offset="1" stop-color="{c['ink']}" stop-opacity="0"/></linearGradient></defs>
 <path d="{smoke_path(t)}" fill="none" stroke="url(#smk)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon points="268,66 298,66 298,128 268,106" fill="{c['bg']}" stroke="{c['ink']}" stroke-width="9" stroke-linejoin="round"/>
@@ -131,7 +137,8 @@ def frame_svg(look, t):
             f'<rect width="{W}" height="{H}" fill="#000000" opacity="{1 - fade:.4f}"/></svg>')
 
 
-OUT = [W, H]   # the size it is drawn at (the game's: 960x540)
+OUT = [W, H]   # the size it is drawn at
+GAME_W, GAME_H = 1920, 1080   # the game's film
 
 
 def render_logo(look, t):
@@ -165,11 +172,13 @@ def main():
     title_png, out_dir = sys.argv[1], sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
     if '--game' in sys.argv:
-        # THE GAME'S FILM: the White look at the game's size, 960x540, ending on black, as Theora (.ogv, which Godot plays)
-        OUT[0], OUT[1] = 960, 540
+        # THE GAME'S FILM: the White look, ending on black, as Theora (.ogv, which Godot plays); at twice the game's size, 1920x1080,
+        # shown by splash.gd at the screen's own resolution, so that it is sharp on a phone (his word, 29 Nov 2026: “can we up the
+        # resolution on that?  its a full Iphone screen and i can see the pixels in the slanted roof”)
+        OUT[0], OUT[1] = GAME_W, GAME_H
         tmp = os.path.join(out_dir, 'hannar_manor_splash.tmp.ogv')
         dst = os.path.join(out_dir, 'hannar_manor_splash.ogv')
-        ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '960x540', '-framerate', str(FPS),
+        ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{GAME_W}x{GAME_H}', '-framerate', str(FPS),
                                '-i', '-', '-c:v', 'libtheora', '-q:v', '9', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
         with ThreadPoolExecutor(max_workers=6) as pool:
             for im in pool.map(lambda i: frame('white', None, i), range(round(T_GAME_END * FPS))):
