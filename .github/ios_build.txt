@@ -10,3 +10,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 29 Nov 2026: floors 4 and 5, the walls no longer blink where he has not been yet.
 29 Nov 2026: the town's cage up through a trap door on the first ride up from the Fleshmancer's lair, no cage in town before, on.
 29 Nov 2026: the four potted plants out of the middle of the town, at his word.
+29 Nov 2026: the town's stairs blocked once they have caved in and floor 2 is reached; before that the game opens at floor 1's start; on, at his yes.
