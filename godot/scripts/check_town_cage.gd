@@ -87,7 +87,8 @@ func run(main, hero, dir: String) -> void:
 	cage.show_before()
 	h.world = spot
 	await M._wait(0.5)
-	_line(cage.state == "before" and not cage._front.visible and cage._flat.visible and cage._back.visible, "before: the hatch in the floor and the cable; nothing in front (no cage)")
+	# (his word on the first pictures, 29 Nov 2026, by 14:18: “No cable before the ride”: nothing stands or hangs over the hatch)
+	_line(cage.state == "before" and cage._flat.visible and not cage._back.visible and not cage._front.visible and not cage._shadow.visible, "before: the hatch in the floor, and nothing standing or hanging over it (no cage, no cable)")
 	await M._snap(dir + "/1_before.png")
 	h.world = Vector2(17.5, 15.5)
 	await M._wait(0.5)
@@ -113,7 +114,7 @@ func run(main, hero, dir: String) -> void:
 	await _frame()
 	_line(cage.state == "rising" and h.ride_lift < -100.0 and h.world.distance_to(shaft) < 0.01, "the film begun: he is in the cage, far down the shaft (lift %.0f), nothing of him seen" % h.ride_lift)
 	await M._snap(dir + "/2_film_000_hatch_shut.png")
-	var want := {15: "knock", 30: "leaves_sliding", 34: "leaves_strike", 37: "shaft_open", 44: "cage_comes", 50: "cage_rising", 58: "cage_rising", 66: "catches", 69: "lands", 71: "lands_dust", 76: "settling", 88: "gate_opening", 97: "gate_open"}
+	var want := {15: "knock", 23: "bolt_back", 30: "leaves_sliding", 34: "leaves_strike", 37: "shaft_open", 44: "cage_comes", 50: "cage_rising", 58: "cage_rising", 66: "catches", 69: "lands", 71: "lands_dust", 76: "settling", 88: "gate_opening", 97: "gate_open"}
 	var seen := {}
 	var lift_seen := {}
 	var guard := 0
@@ -131,7 +132,7 @@ func run(main, hero, dir: String) -> void:
 			await M._snap(dir + "/3_steps_out.png")
 	_line(ended[0], "the film ran to its end (%d frames of the game)" % guard)
 	_line(seen.size() == want.size(), "every moment pictured (%d of %d)" % [seen.size(), want.size()])
-	_line(jolts.size() == 9, "its nine jolts told, in order: %s" % [jolts.map(func(j): return "%d %s" % [j[0], j[1]])])
+	_line(jolts.size() == 8, "its eight jolts told, in order: %s" % [jolts.map(func(j): return "%d %s" % [j[0], j[1]])])
 	_line(lift_seen.get(50, 0.0) < -1.0 and absf(lift_seen.get(76, 9.0)) < 0.01, "he rides with it: under the floor at frame 50 (lift %.1f), on it at 76 (%.1f)" % [lift_seen.get(50, 0.0), lift_seen.get(76, 9.0)])
 	_line(gate_at[0] >= 98, "he steps out once the gate is open (frame %d)" % gate_at[0])
 	_line(mid_step, "pictured as he steps out")

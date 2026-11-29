@@ -7,30 +7,35 @@
 //
 // WHAT IS PAINTED HERE, on the shaft's own tile in the hall's near corner (game/ways.ts TOWN_SHAFT), anchored at its middle on
 // the floor, picture pixels, 40 to a tile (art/shaft.ts's own measures):
-//   BEFORE: no cage. A hatch in the hall's floor: a low kerb of the hall's dressed stone, iron at its corners, round the mouth
-//     of the miners' shaft; in it two leaves of old oak bound with iron, shut, a ring on each; and the hoist's cable, down out of
-//     the dark overhead through an iron eye where the leaves meet. Nothing else stands there.
-//   THE FILM (`townTrap().frames`, 30 a second): the cable snaps taut and starts to run; something knocks under the leaves, twice,
-//     and they jump, dust out of their seams; the latch lets go, the leaves hang a breath and then whip apart under the kerb and
-//     slam into their stops (a jolt, dust out both sides); out of the dark of the shaft, down which its timbers and a guide can
-//     be seen, the cage comes up on its cable, fast and slowing, swaying, its gate rattling, grit off its roof; it overshoots,
-//     the catches are thrown in under it, and it drops onto them (the great jolt: dust all round, grit jumping off its roof, the
-//     cable slumping in loops), bounces and settles; its gate rattles back, open, and strikes its stop.
+//   BEFORE: no cage, and nothing standing or hanging there. A hatch in the hall's floor: a low kerb of the hall's dressed stone,
+//     iron at its corners, round the mouth of the miners' shaft; in it two leaves of old oak bound with iron, shut, a ring on
+//     each, an iron bolt shot across where they meet.
+//   THE FILM (`trapFrame`, 30 a second): something knocks under the leaves, twice, and they jump, dust out of their seams; the
+//     bolt shoots back, the leaves hang a breath and then whip apart under the kerb and slam into their stops (a jolt, dust out
+//     both sides); out of the dark of the shaft, down which its timbers and a guide can be seen, the cage comes up, driven up
+//     its guides from below, fast and slowing, rattling, its gate rattling, sparks off its shoes, grit off its roof; it
+//     overshoots, the catches are thrown in under it, and it drops onto them (the great jolt: dust all round, grit jumping off
+//     its roof), bounces and settles; its gate rattles back, open, and strikes its stop.
 //   AFTER: the cage standing over the open hatch on its catches, its gate open toward the hall's edge row (+y: the tile he walks
-//     out onto, game/ways.ts shaftTiles), the cable up from it into the dark, a little of the mine's grit left on the flags.
+//     out onto, game/ways.ts shaftTiles), a little of the mine's grit left on the flags.
+// NO CABLE, before, in the film or after: his word on the first pictures, 29 Nov 2026, by 14:18, asked what should change: “No
+// cable before the ride”. The first had the hoist's cable hanging down through the shut hatch and the cage hauled up on it. Now
+// the cage is hoisted from under the floor, up the shaft's own guides (its shoes strike sparks off them as it comes), and
+// nothing of a hoist is overhead at any time: what came up out of the floor is not hung from a rope that was not there.
 // THE CAGE IS FLOOR 5'S OWN (art/shaft.ts paintCage, to the pixel: its iron, its planks, its gate on its +y side, its bridle
-// chains and cable), so the lair's cage and the town's are plainly one. The hatch is the hall's (its stone, its oak, its grey
-// iron: art/castle_hall.ts's tones), the shaft under it the mine's (its squared timber).
+// chains and the shackle they meet in; its cable alone left off), so the lair's cage and the town's are plainly one. The hatch
+// is the hall's (its stone, its oak, its grey iron: art/castle_hall.ts's tones), the shaft under it the mine's (its squared
+// timber).
 //
 // IN THREE LAYERS, for the game to draw the hero among: `flat` (what lies in the floor: the kerb, the leaves, the shaft's walls,
-// the catches, grit come to rest), `back` and `front` (the cage, its cable, what flies: behind a hero standing in the cage, and
+// the catches, grit come to rest), `back` and `front` (the cage and what flies: behind a hero standing in the cage, and
 // in front of him). `lift`: how far the cage's floor is over the hall's, frame by frame (he stands on it; under the floor, less
 // than 0). What of the cage is under the floor is seen only down the hatch's mouth, darker the deeper.
 //
 // THE RULES KEPT (his art rulebook): crisp pixels, light from the upper left, seams of ink, nothing glowing (no cyan, no pink);
-// real shapes (planks, straps, rings, catches; nothing a plain box or ball); old and broken (a split plank, a crack, moss at
+// real shapes (planks, straps, rings, a bolt, catches; nothing a plain box or ball); old and broken (a split plank, a crack, moss at
 // the kerb's foot); weight (a wind-up before the leaves go, a lightning slide, a landing that sinks and bounces, loose things
-// following: the gate, the cable, the grit); as big as it will go without covering the hero (Animations 1 and 4).
+// following: the gate, the grit, the dust); as big as it will go without covering the hero (Animations 1 and 4).
 
 import { Px } from '../engine/px';
 import { TIMBER } from './crypt';
@@ -40,7 +45,7 @@ import type { Cloud, V3 } from './floor4';
 import { hash, mix } from './kit';
 import type { Ramp } from './kit';
 import { EMBER } from './props';
-import { CABLE, DARK_FROM, DARK_GONE, GRIT, SHAFT, SMALL_IRON, paintCage } from './shaft';
+import { DARK_FROM, DARK_GONE, GRIT, SHAFT, SMALL_IRON, paintCage } from './shaft';
 import type { CagePose } from './shaft';
 
 /** The picture: its size and its anchor (the shaft's middle, on the floor). */
@@ -54,11 +59,11 @@ const D = 140;
 /** The hatch: half its mouth (the shaft's own hole); its kerb's width and height; its leaves' thickness. */
 export const HATCH = { pit: SHAFT.hole, kerb: 5, kerbH: 2.4, leaf: 3 };
 /**
- * THE FILM'S BEATS, in frames at 30 a second: the knocks; the latch; the leaves begin to slide, and strike their stops; the cage's
+ * THE FILM'S BEATS, in frames at 30 a second: the knocks; the bolt drawn; the leaves begin to slide, and strike their stops; the cage's
  * roof first seen down the shaft; the catches thrown in; the cage lands, and its bounce lands; the gate from shut to open; the
  * frame he may step out on; how many frames in all.
  */
-export const TRAP = { fps: 30, taut: 2, knock1: 6, knock2: 15, unlatch: 22, slide: 26, slam: 34, seen: 36, catches: 66, lands: 69, bounce: 74, gateFrom: 80, gateTo: 96, steps: 98, frames: 120 } as const;
+export const TRAP = { fps: 30, knock1: 6, knock2: 15, unlatch: 22, slide: 26, slam: 34, seen: 36, catches: 66, lands: 69, bounce: 74, gateFrom: 80, gateTo: 96, steps: 98, frames: 120 } as const;
 
 // (the hall's own tones, art/castle_hall.ts: its flags, its oak, its grey iron, its moss)
 const STONE: Ramp = ['#1e1a16', '#35312a', '#464137', '#625c51', '#7b766d'];
@@ -117,7 +122,7 @@ export function cageLift(f: number): number {
   if (f < TRAP.bounce) return 1.8 * Math.sin((Math.PI * (f - TRAP.lands)) / (TRAP.bounce - TRAP.lands));
   return 0;
 }
-/** The cage as it is on frame `f` (art/shaft.ts CagePose: its sway and tip, its gate, its cable slack and whipping). */
+/** The cage as it is on frame `f` (art/shaft.ts CagePose: its rattle from side to side, its gate; its cable is not drawn). */
 function cagePose(f: number): CagePose {
   const N = TRAP.frames;
   const still = clamp01((N - 14 - f) / 16);
@@ -137,8 +142,8 @@ function cagePose(f: number): CagePose {
     // (never tipped: the painter's crosshead is drawn true only upright)
     tilt: 0,
     gate: Math.max(0, gate),
-    slack: since < 0 ? 0 : since < 6 ? (0.55 * since) / 6 : Math.max(0, 0.55 * (1 - (since - 6) / 20)),
-    whip: f * 0.9,
+    slack: 0,
+    whip: 0,
   };
 }
 /** Where the catches are: null drawn back into the kerb, else how far in from the mouth's edge their noses reach. */
@@ -150,14 +155,34 @@ function catchesIn(f: number): number | null {
 // =================================================================================================
 // THE HATCH
 
-/** A leaf's top, at (lx, ly) on it: lx from its outer edge (0) to its meeting edge (23), ly along it (0 to 46). `which`: 0 the far leaf, 1 the near. */
-function leafTop(lx: number, ly: number, which: number): string {
+/** How far the bolt is drawn back (0 shot across the leaves' meeting, 1 back on its own leaf): it shoots back as the latch lets go. */
+function boltBack(f: number): number {
+  return f < TRAP.unlatch ? 0 : f === TRAP.unlatch ? 0.55 : 1;
+}
+/**
+ * A leaf's top, at (lx, ly) on it: lx from its outer edge (0) to its meeting edge (23), ly along it (0 to 46). `which`: 0 the
+ * far leaf, 1 the near. `bolt`: how far the bolt is drawn back.
+ */
+function leafTop(lx: number, ly: number, which: number, bolt: number): string {
   const W = HATCH.pit;
   const L = 2 * HATCH.pit;
-  // the eye for the cable, half in each leaf's meeting edge, an iron plate round it
-  const eye = Math.hypot(lx - W, ly - L / 2);
-  if (eye < 2.3) return DEEP;
-  if (eye < 4.6) return eye > 3.9 ? GREY_IRON[1] : lx + ly * 0.2 < W - 2 + L * 0.1 ? GREY_IRON[3] : GREY_IRON[2];
+  // THE BOLT across where they meet: a flat iron bar on the far leaf, through two keepers there and one on the near leaf, its
+  // nose shot three pixels over the meeting; a peg on it to draw it by. Drawn back, it lies on its own leaf.
+  const across = ly - L / 2;
+  if (which === 0) {
+    const from = 13.5 - 6 * bolt;
+    const to = from + 12.5;
+    for (const k of [12, 19.5]) if (lx >= k && lx < k + 1.7 && Math.abs(across) < 2.6) return Math.abs(across) > 1.7 ? GREY_IRON[1] : GREY_IRON[4];
+    if (lx >= from && lx < to && Math.abs(across) < 1.45) {
+      if (Math.abs(lx - from - 4) < 0.9 && Math.abs(across) < 0.9) return GREY_IRON[4];
+      return across < -0.6 ? GREY_IRON[4] : across > 0.6 ? GREY_IRON[1] : GREY_IRON[3];
+    }
+    if (lx >= from && lx < to && across >= 1.45 && across < 2.3) return OAK[0];
+  } else {
+    if (lx >= 18 && lx < 19.7 && Math.abs(across) < 2.6) return Math.abs(across) > 1.7 ? GREY_IRON[1] : GREY_IRON[4];
+    const nose = 3 - 6 * bolt;
+    if (lx > W - nose && Math.abs(across) < 1.45) return across < -0.6 ? GREY_IRON[4] : across > 0.6 ? GREY_IRON[1] : GREY_IRON[3];
+  }
   // old and broken: a corner split off the near leaf's outer plank, and the dark of the shaft through it
   if (which === 1 && lx < 5.2 && ly < 7.5 && ly < 7.5 - lx * 1.3 + (hash(Math.floor(lx), Math.floor(ly), 71) - 0.5) * 1.6) return DEEP;
   // the iron along its meeting edge
@@ -174,9 +199,11 @@ function leafTop(lx: number, ly: number, which: number): string {
     if (d >= 1.6 && d < 2.4) return OAK[0];
   }
   // its ring, lying flat in its staple
-  const rd = Math.hypot(lx - 13.2, ly - L / 2);
-  if (Math.abs(rd - 3.3) < 0.75) return lx - 13.2 + (ly - L / 2) < -1 ? GREY_IRON[4] : lx - 13.2 + (ly - L / 2) > 2.4 ? GREY_IRON[1] : GREY_IRON[3];
-  if (Math.abs(ly - L / 2) < 1 && lx > 15.6 && lx < 18.4) return GREY_IRON[2];
+  // (off the bolt's line: the far leaf's toward one end of it, the near leaf's toward the other)
+  const ry = which === 0 ? 29.5 : 16.5;
+  const rd = Math.hypot(lx - 11.5, ly - ry);
+  if (Math.abs(rd - 3.3) < 0.75) return lx - 11.5 + (ly - ry) < -1 ? GREY_IRON[4] : lx - 11.5 + (ly - ry) > 2.4 ? GREY_IRON[1] : GREY_IRON[3];
+  if (Math.abs(ly - ry) < 1 && lx > 13.9 && lx < 16.7) return GREY_IRON[2];
   // its planks, four of them, each its own tone, a dark gap between; their grain, a knot, a crack
   const k = Math.floor(lx / 5.75);
   const within = lx - k * 5.75;
@@ -209,9 +236,9 @@ function kerbFace(seed: number, alongX: boolean) {
 
 /**
  * THE HATCH, into `S`: the shaft's far walls down into the dark (its squared timber, a guide down one), the kerb, the leaves as
- * far open as `open` and jumped `jump`, the catches (`keps`), the moss at the kerb's foot.
+ * far open as `open` and jumped `jump`, their bolt drawn back `bolt`, the catches (`keps`).
  */
-function paintHatch(S: Scene, open: number, jump: number, keps: number | null): void {
+function paintHatch(S: Scene, open: number, jump: number, keps: number | null, bolt: number): void {
   const P = HATCH.pit;
   const K = HATCH.kerb;
   const H = HATCH.kerbH;
@@ -245,8 +272,8 @@ function paintHatch(S: Scene, open: number, jump: number, keps: number | null): 
   if (open < P - 0.05) {
     const far = (x: number): number => x + open + P;
     const near = (x: number): number => P - (x - open);
-    S.quad([up([-P, -P + 0.3, top]), up([-open, -P + 0.3, top]), up([-open, P - 0.3, top]), up([-P, P - 0.3, top])], (_u, _v, w) => leafTop(far(w[0]), w[1] + P, 0), 30);
-    S.quad([up([open, -P + 0.3, top]), up([P, -P + 0.3, top]), up([P, P - 0.3, top]), up([open, P - 0.3, top])], (_u, _v, w) => leafTop(near(w[0]), w[1] + P, 1), 31);
+    S.quad([up([-P, -P + 0.3, top]), up([-open, -P + 0.3, top]), up([-open, P - 0.3, top]), up([-P, P - 0.3, top])], (_u, _v, w) => leafTop(far(w[0]), w[1] + P, 0, bolt), 30);
+    S.quad([up([open, -P + 0.3, top]), up([P, -P + 0.3, top]), up([P, P - 0.3, top]), up([open, P - 0.3, top])], (_u, _v, w) => leafTop(near(w[0]), w[1] + P, 1, bolt), 31);
     if (open > 0.3 || jump > 0) {
       // (its edge: the plank's side under the iron)
       S.quad([up([-open, -P + 0.3, top]), up([-open, P - 0.3, top]), up([-open, P - 0.3, top - HATCH.leaf]), up([-open, -P + 0.3, top - HATCH.leaf])], (_u, v) => (v < 0.3 ? GREY_IRON[1] : OAK[1]), 32);
@@ -326,14 +353,13 @@ function darkness(S: Scene, open: number): void {
     S.p.set(x, y, mix(c, BEYOND, z < 64 ? 0.2 : z < 72 ? 0.42 : z < 80 ? 0.66 : 0.9));
   }
 }
-/** The cable's lay: its strands wound round it, and running by as it is hauled (`run`: how far it has gone up). Before the dark takes it. */
-function cableLay(S: Scene, run: number): void {
+/** The cage's cable is left off (the painter's own cage brings it): no hoist is overhead in the town. Before the seams. */
+function noCable(S: Scene): void {
   for (let i = 0; i < S.id.length; i++) {
     if (S.id[i] !== 110) continue;
-    const x = i % S.p.w;
-    const y = Math.floor(i / S.p.w);
-    const k = (((x + Math.floor((S.hz[i] - D - run) / 2)) % 3) + 3) % 3;
-    S.p.set(x, y, k === 0 ? CABLE[4] : k === 1 ? CABLE[2] : CABLE[1]);
+    S.p.erase(i % S.p.w, Math.floor(i / S.p.w));
+    S.id[i] = -1;
+    S.z[i] = -Infinity;
   }
 }
 /** The dust in the hall's own tones (the painter's clouds are the deep floors'). */
@@ -494,14 +520,13 @@ export function trapFrame(f: number): TrapFrame {
   const mk = (): Scene => new Scene(new Px(TRAP_W, TRAP_H), TRAP_AX, TRAP_AY + D);
   const F = mk();
   const S = { back: mk(), front: mk() };
-  paintHatch(F, open, leafJump(f), catchesIn(f));
-  // the cable: until the cage is near, on its own (down through the eye, twanging as it snaps taut); then the cage's own
-  if (lift < -117) {
-    const tw = f >= TRAP.taut && f < TRAP.taut + 6 ? [1.1, -0.9, 0.6, -0.4, 0.2, -0.1][f - TRAP.taut] : 0;
-    const mid: V3 = [tw, -tw, D + 46];
-    S.back.rod([0, 0, D - 30], mid, 1.15, 1.15, CABLE, 110);
-    S.back.rod(mid, [0, 0, D + 150], 1.15, 1.15, CABLE, 110);
-  } else paintCage(S, cagePose(f), 100);
+  paintHatch(F, open, leafJump(f), catchesIn(f), boltBack(f));
+  // the cage, once it is near enough under the floor for any of it to be seen (its own cable not drawn)
+  if (lift >= -117) {
+    paintCage(S, cagePose(f), 100);
+    noCable(S.back);
+    noCable(S.front);
+  }
   // the grit
   for (const b of bits) {
     const a = bitAt(b, f);
@@ -514,8 +539,6 @@ export function trapFrame(f: number): TrapFrame {
   paintClouds(S.front, clouds.front, f, W);
   for (const sc of [S.back, S.front]) {
     sc.seams();
-    // (the cable has run as far as the cage has come up since it snapped taut)
-    cableLay(sc, f < TRAP.taut ? 0 : lift - cageLift(TRAP.taut));
     hallDust(sc.p);
     darkness(sc, open);
   }
@@ -551,10 +574,9 @@ export function trapTimes(): { fps: number; frames: number; lift: number[]; open
     lift,
     open,
     jolts: [
-      [TRAP.taut, 'the cable snaps taut', 0.15],
       [TRAP.knock1, 'a knock under the leaves', 0.25],
       [TRAP.knock2, 'a harder knock', 0.4],
-      [TRAP.unlatch, 'the latch lets go', 0.2],
+      [TRAP.unlatch, 'the latch lets go: the bolt shoots back', 0.2],
       [TRAP.slam, 'the leaves strike their stops', 0.7],
       [TRAP.catches, 'the catches are thrown in', 0.25],
       [TRAP.lands, 'the cage lands on its catches', 1],

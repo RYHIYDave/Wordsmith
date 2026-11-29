@@ -4,14 +4,16 @@
 ## until that time, i dont want a cage in the main town.”
 ##
 ## On the shaft's own tile in the hall's near corner (the layout's `shaft`), in place of the look's shaft head (look.gd _cage_out):
-##   BEFORE (`show_before`): no cage. A hatch in the hall's floor (a low stone kerb, two leaves of old oak bound with iron, shut)
-##     and the hoist's cable down out of the dark through the eye where the leaves meet.
-##   THE FILM (`play(hero)`, 120 frames at 30 a second, 4.1 s with its landing's hold; then he steps out, about 5 s in all): the
-##     cable snaps taut and runs; two knocks under the leaves; the latch lets go and the leaves whip apart and strike their stops;
-##     the cage comes up the shaft with him in it, fast and slowing, overshoots, the catches are thrown in and it drops onto them
+##   BEFORE (`show_before`): no cage, and nothing standing or hanging there: a hatch in the hall's floor (a low stone kerb, two
+##     leaves of old oak bound with iron, shut, a bolt shot across where they meet).
+##   THE FILM (`play(hero)`, 120 frames at 30 a second, 4.1 s with its landing's hold, his step out within it): two knocks
+##     under the leaves; the bolt shoots back and the leaves whip apart and strike their stops; the cage comes up the shaft with
+##     him in it, driven up its guides from below, fast and slowing, overshoots, the catches are thrown in and it drops onto them
 ##     (the screen kicked, everything held a tenth of a second: his rulebook, Movement 7), bounces, settles; its gate rattles back;
 ##     he walks out of it onto the hall's edge row (+y, STEP_OUT tiles, at STEP_PACE of his pace) and turns to look up the hall.
-##   AFTER (`show_after`): the cage standing over the open hatch, its gate open, its cable up into the dark.
+##   AFTER (`show_after`): the cage standing over the open hatch, its gate open.
+##   NO CABLE, before, in the film or after (his word on the first pictures, 29 Nov 2026, by 14:18, asked what should change: “No
+##   cable before the ride”): the first had the hoist's cable hanging through the shut hatch; now nothing of a hoist is overhead.
 ## THE PICTURES are the game's own painters' (src/art/town_trap.ts; floor 5's cage to the pixel, art/shaft.ts paintCage), brought
 ## by tools/godot_town_trap.ts: assets/town/cage/stills.* (before and after; always held, 512 x 114) and film.* (every frame,
 ## 2048 x 1137; fetched as the film begins and let go as it ends). Each frame in three layers: `flat` in the floor (under every

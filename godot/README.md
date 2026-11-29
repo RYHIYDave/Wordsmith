@@ -2061,8 +2061,9 @@ when the cage has come up, his arrival playing the film and the save are the Bui
 says what Build gets and what is left to do).
 
 - `scripts/town_cage.gd`, on the shaft's tile in the hall's near corner, in place of the look's shaft head (`look.gd` `_cage_out`):
-  BEFORE, a hatch shut in the floor (a stone kerb, two iron-bound oak leaves, the hoist's cable down through their eye) and no
-  cage; THE FILM (`play(hero)`, 120 frames at 30 a second and a tenth of a second held at the landing): the leaves knocked from
+  BEFORE, a hatch shut in the floor (a stone kerb, two iron-bound oak leaves, a bolt across them) and nothing over it, no
+  cage and no cable (his word on the first pictures, 29 Nov 2026, by 14:18: “No cable before the ride”: the cage is driven up
+  its guides from below, and no cable is drawn at any time); THE FILM (`play(hero)`, 120 frames at 30 a second and a tenth of a second held at the landing): the leaves knocked from
   below, unlatched, whipped apart; the cage up the shaft with him in it, onto its catches, its gate back; he steps out onto the
   hall's edge row and turns to look up the hall; AFTER, the cage standing there. The cage floor 5's own to the pixel
   (art/shaft.ts `paintCage`), its gate toward +y, the tile he may walk out onto; no posts round it.
@@ -2119,8 +2120,9 @@ it did). `scripts/town_cage_ride.gd`:
   second ride (no film); a Ranger's companion; nine kinds of save; a new hero; off again. `--only=save_write`, `--only=save_read`
   (11 things now: `cageUp` written false with floor 8 reached, read back false). `--only=towncage` still 13 of 13 (its own
   hands now set `loot.cage_up` for the states they show).
-- THE FILM WITH ITS SOUND, for his yes (not made yet: Art draws the look before the ride and the film's first beats again
-  first, at his answer on the pictures, as the dispatcher passed it on, 29 Nov 2026, by 14:18: “No cable before the ride”):
+- THE FILM WITH ITS SOUND, for his yes (made, 29 Nov 2026, once Art's second look was in, at his answer on the first
+  pictures, as the dispatcher passed it on, by 14:18: “No cable before the ride”: no cable is drawn at any time now, so the
+  film has eight jolts, none of a cable snapping taut, and the landing's `f3_chains` stands for the cage's own bridle chains):
   one command, `python3 docs/mockups/town_cage/film_with_sound.py` (`--only=cageride_film` under Godot's movie writer for the
   sound; docs/mockups/town_cage/README.md says how).
 

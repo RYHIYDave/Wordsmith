@@ -19,17 +19,17 @@ def box(name):
     return (BOX[0] + dx, BOX[1] + dy, BOX[2] + dx, BOX[3] + dy)
 
 FILM = [
-    ("1_before.png", "BEFORE (night): no cage, the hatch shut"),
-    ("2_film_000_hatch_shut.png", "0: he arrives; the cable snaps taut"),
+    ("1_before.png", "BEFORE (night): only the hatch, shut"),
+    ("2_film_000_hatch_shut.png", "0: he arrives: the hatch, shut"),
     ("2_film_015_knock.png", "15: a knock from below, the leaves jump"),
+    ("2_film_023_bolt_back.png", "23: the bolt shoots back"),
     ("2_film_030_leaves_sliding.png", "30: the leaves whip apart"),
     ("2_film_034_leaves_strike.png", "34: they strike their stops"),
     ("2_film_037_shaft_open.png", "37: the shaft open"),
     ("2_film_044_cage_comes.png", "44: the cage comes up, him in it"),
     ("2_film_050_cage_rising.png", "50: rising"),
     ("2_film_058_cage_rising.png", "58: slowing"),
-    ("2_film_066_catches.png", "66: over the catches"),
-    ("2_film_069_lands.png", "69: it lands on them"),
+        ("2_film_069_lands.png", "69: it lands on them"),
     ("2_film_071_lands_dust.png", "71: dust, sparks, grit"),
     ("2_film_076_settling.png", "76: settling"),
     ("2_film_088_gate_opening.png", "88: the gate rattles back"),
