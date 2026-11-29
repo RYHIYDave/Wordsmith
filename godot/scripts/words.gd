@@ -117,7 +117,7 @@ const SWIFT_DODGE := 3.0
 ##                the same (melds52.gd _rank). The number on the move's page is the share of the time between uses taken off
 ##                (action_share: 20% at no points), the same for both; what flies 30% faster is said there too. OFF: every number
 ##                and line as it was. OFF UNTIL HIS YES (a wait is a little longer at high Dexterity).
-static var ACTION_SPEED := false
+static var ACTION_SPEED := true
 ## (what a move sends, as Swift's line names it flying faster)
 const SENDS := {"shot": "its arrow", "snipe": "its arrow", "wave": "its wave", "hellbolt": "its bolt", "axethrow": "its axe", "ball": "its ball", "spear": "its spear"}
 
