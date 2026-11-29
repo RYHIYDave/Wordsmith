@@ -16,6 +16,17 @@ import type { Land } from '../game/act1_layout';
 /** THE SWITCH: on at his word (above); off, the walls toward the eye are cut down as before (the ground's rule), floor 11's slate as it was. */
 export const ACT2_WALLS = { on: true };
 
+/**
+ * THE HIGH CITY'S WALLS STANDING WHOLE TOO (floors 17 to 20, the Masque, the Glass Gallery, the Keep and the Quiet Tower; behind
+ * this switch, off until his yes to pictures). His words, 29 Nov 2026, of a wall in the Quiet Tower: “How about these angled walls
+ * that are popping up?  Those don't make any sense”; “I feel like those angled walls are everywhere.  Even in the Wilds 6-10”;
+ * asked whether to have them stand and fade as on floors 1 to 5: “Yeah the slanted walls look really awful.  Let’s maybe try to
+ * keep them windy in the outside levels”. The same as his October word for floors 11 to 15 (above): the walls toward the eye
+ * stand whole, seen through round him. Floor 16, the Swan Gardens, and the floors outside (6 to 10, 13) keep their ground's own
+ * winding edges.
+ */
+export const HIGH_WALLS = { on: false };
+
 /** How far from the floor the rock of a floor stands whole, in tiles (0: none of it; Infinity: all of it). */
 export function wallsThick(land: Land): number {
   if (!ACT2_WALLS.on) return 0;
@@ -30,6 +41,12 @@ export function wallsThick(land: Land): number {
     case 'housequiet':
     case 'library':
       return 1;
+    // (THE HIGH CITY'S ROOMS AND HALLS, floors 17 to 20, behind HIGH_WALLS: the same, a wall a tile thick)
+    case 'masque':
+    case 'glassgallery':
+    case 'keep':
+    case 'quiettower':
+      return HIGH_WALLS.on ? 1 : 0;
     default:
       return 0;
   }
