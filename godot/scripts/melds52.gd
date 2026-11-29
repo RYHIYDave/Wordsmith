@@ -22,6 +22,8 @@ const FILE := "res://assets/words/melds52.json"
 const SHEET := "res://assets/words/melds52.png"
 ## (ON at his yes to the films: “Get those melds in”, 23 Nov 2026)
 static var ON := true
+## (SWIFT II in front: so many times Swift's speed; with words.gd ACTION_SPEED, of a wait and of the mana too)
+const SWIFT2_FAST := 1.15
 ## THE CITY'S MELDS (his doc Floor 11–15 Melds, their runes and their animations: “Good”, “Yep good”, “Good to go”, 24 Nov 2026): the
 ## city's five runes (Pulling, Splitting, Hexing, Stilling, Binding) with the floor 1–5 runes and with each other, 45, and their five
 ## level 2 runes, in the same table (`city`); their twists meldscity_rules.gd, on monsters foe_meldscity.gd, their looks
@@ -346,7 +348,15 @@ static func _rank(w: String, front: bool, r: Dictionary, loc: Dictionary) -> voi
 				r["vast"] = float(r["vast"]) * 1.25
 		"swift2":
 			if front:
-				if bool(loc["waits"]):
+				if bool(loc.get("action_speed", false)):
+					# (ACTION SPEED, words.gd ACTION_SPEED: a further SWIFT2_FAST of the one figure, whichever the move's time is)
+					if not bool(loc["waits"]):
+						loc["rate"] = float(loc["rate"]) * SWIFT2_FAST
+					elif bool(loc["by_mana"]):
+						loc["mana"] = float(loc["mana"]) / SWIFT2_FAST
+					else:
+						loc["cooldown"] = float(loc["cooldown"]) / SWIFT2_FAST
+				elif bool(loc["waits"]):
 					loc["cooldown"] = float(loc["cooldown"]) * 0.85
 				else:
 					loc["rate"] = float(loc["rate"]) * 1.15
