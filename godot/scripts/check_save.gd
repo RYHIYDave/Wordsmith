@@ -74,7 +74,9 @@ func write(main, hero, dir: String) -> void:
 	await M._wait(0.3)
 	var ok: bool = M.save_now()
 	var f := Save.read()
-	_line(ok and f.get("run") is Dictionary and f.get("meta") is Dictionary, "written to %s: the run and what outlasts him (%d bytes)" % [Save.PATH, FileAccess.get_file_as_string(Save.PATH).length()])
+	# (THE TOWN'S CAGE, town_cage_ride.gd: not ridden up, written so (`cageUp` false) though floor 8 is reached, which a save from
+	# before the cage would be read as up by: read back, it shows the file's own line is what is kept)
+	_line(ok and f.get("run") is Dictionary and f.get("meta") is Dictionary and f["run"].get("cageUp") == false, "written to %s: the run and what outlasts him (%d bytes)" % [Save.PATH, FileAccess.get_file_as_string(Save.PATH).length()])
 	print("SAVE: written; open the app again (--only=save_read) to read it back")
 
 
@@ -100,8 +102,8 @@ func read(main, hero, dir: String) -> void:
 		"the ring lit, the furnace quest done, the Meldstone his, the fallen wordsmith searched")
 	_line(M.quest610.dust == 3 and M.quest610.feather == "given" and M.quest610.pieces == 2,
 		"floors 6 to 10's quests: %d runedust, the feather %s, %d of the ward-stone's pieces" % [M.quest610.dust, M.quest610.feather, M.quest610.pieces])
-	_line(M.way_depth == 8 and M.last_floor == 7 and loot.cleared == 7 and M.town != null and not M.town.barred,
-		"the floors: floor %d reached, up from floor %d, %d cleared; the gate down the mountain open (barred %s)" % [M.way_depth, M.last_floor, loot.cleared, M.town.barred if M.town != null else "-"])
+	_line(M.way_depth == 8 and M.last_floor == 7 and loot.cleared == 7 and M.town != null and not M.town.barred and not loot.cage_up,
+		"the floors: floor %d reached, up from floor %d, %d cleared; the gate down the mountain open (barred %s); the town's cage not ridden up, as written (%s)" % [M.way_depth, M.last_floor, loot.cleared, M.town.barred if M.town != null else "-", loot.cage_up])
 	_line(loot.word_stock.size() == 3 and loot.word_stock[1] == null and loot.word_stock[0] != null,
 		"the wordsmith's shelf, the word bought from it still gone: %s" % [loot.word_stock])
 	_line(loot.stash[0] != null and int(loot.lexicon.get("frost", 0)) == 1 and bool(loot._know("power")["front"]),

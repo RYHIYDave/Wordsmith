@@ -62,6 +62,16 @@ const TURN_BACK := 1.95
 ## the town, Vellum's camp and the Rim have no Lexicon of their own; its shelf of kept words opens from the stash (inventory.gd, the
 ## LEXICON button on the stash's half). ON at his “Yes” to its three pictures (24 Nov 2026).
 static var LEXICON_IN_STASH := true
+## THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR (his words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town
+## to appear when you ride the cage up from the fleshmancer's lair.  have some sort of trap door slide open and the cage slides up
+## then the character rides up and steps out.  until that time, i dont want a cage in the main town.”): the shaft's head in the
+## hall's near corner is town_cage.gd's, not the look's: a hatch shut in the floor until the cage has come up (`cage_up` false),
+## its film as he rides up (town_cage.gd play), the cage standing there from then on (`cage_up` true). ON at his yes to its
+## pictures and its film with sound (docs/mockups/town_cage/), 29 Nov 2026, by 15:37, asked “Is this right now?”: “Yes, put it in
+## (Recommended)”. Off, the town is as it was, the look's cage standing in the corner. WHEN the cage has come
+## up, his arrival playing the film, and the save are the Build lane's: on with nothing else wired, the cage stands as it does now.
+static var CAGE_RISES := true
+const TownCage := preload("res://scripts/town_cage.gd")
 const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER"}
 const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0}
 const PF := preload("res://scripts/pixel_font.gd")
@@ -144,6 +154,9 @@ const CAMP_DIR := "res://assets/camp"
 var rim := false
 const RIM_DIR := "res://assets/rim"
 var rim_node = null
+## (CAGE_RISES: whether the cage has come up yet, set before the town is laid; and what stands on the shaft's tile, town_cage.gd)
+var cage_up := true
+var cage = null
 
 
 func _ready() -> void:
@@ -209,11 +222,19 @@ func _ready() -> void:
 	if st != null:
 		_flat_pic("stairs down", Vector2(st["x"], st["y"]))
 	var sh = data["shaft"] if not looked else null
-	if sh != null:
+	if sh != null and not CAGE_RISES:
 		var at := Vector2(sh["x"] + 0.5, sh["y"] + 0.5)
 		var d: float = sh["x"] + sh["y"] + 1.0
 		_stand_pic("shaft back", at, d - 0.01)
 		_stand_pic("shaft front", at, d + 0.01)
+	# (CAGE_RISES: the hatch or the cage on the shaft's tile, town_cage.gd)
+	if CAGE_RISES and data.get("shaft") != null:
+		cage = TownCage.new()
+		cage.stands = stands
+		cage.flats = flats
+		cage.at = Vector2(float(data["shaft"]["x"]) + 0.5, float(data["shaft"]["y"]) + 0.5)
+		cage.state = "after" if cage_up else "before"
+		add_child(cage)
 	_sounds()
 	_lay_gate()
 	_show()

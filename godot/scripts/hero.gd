@@ -350,6 +350,14 @@ var _flip := false
 var _cam: Camera2D
 ## (how high the ground he stands on lifts him on the screen, picture pixels: floor_map.gd lift_at)
 var _lift := 0.0
+## RIDING UP IN THE TOWN'S CAGE (town_cage.gd; the game's render/dress.ts `rider`): how far the cage's floor he stands on is over
+## the hall's floor, picture pixels (under it, less than 0): he is drawn that much higher, the screen not following him up; and
+## what of him is under the floor is not drawn (`ride`'s blocks, hide_clip.gd). 0 and nothing hidden but while he rides.
+var ride_lift := 0.0
+var _riding := false
+## (while he rides, the way he walks, the world's: none as he stands in the cage; out of its gate as its film has him step out,
+## at scene_pace of his pace. No stick, key or pad moves him then)
+var ride_way := Vector2.ZERO
 var _side := 0
 var _list := BakedHero.IDLE
 var _t := 0.0
@@ -1430,7 +1438,7 @@ func _process(dt: float) -> void:
 	m52.step(dt)
 	city.step(dt)
 	last.step(dt)
-	_cam.offset = Vector2(0, -24 - _lift) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - (_lift - ride_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
 		_cam.offset += Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 	if not alive:
@@ -1507,6 +1515,9 @@ func _process(dt: float) -> void:
 		keys = Vector2(signf(keys.x) * 2.0, signf(keys.y)).normalized() * keys.length()
 	var d := keys + auto_dir
 	var way := Iso.screen_dir_to_world(d)
+	# (RIDING THE TOWN'S CAGE, and stepping out of it: he goes only where its film takes him, whatever a stick says: ride_way)
+	if _riding:
+		way = ride_way
 	# (HOOKED by the Chained One: he cannot walk or dodge, he goes where he is dragged; he may strike still)
 	var hooked := held > 0.0
 	if hooked:
@@ -2637,9 +2648,35 @@ var _relief_of = null
 var _relief := false
 
 
+## He rides the town's cage (town_cage.gd): lifted `lift` picture pixels with its floor (under the hall's floor, less than 0), and
+## what of him falls inside `hidden` not drawn (blocks of six corners each, picture pixels, as hide_clip.gd's: what is under the
+## floor and not seen down the hatch's mouth). `ride_end`: on his own feet again, whole.
+func ride(lift: float, hidden: PackedVector2Array) -> void:
+	ride_lift = lift
+	_riding = true
+	for c in [_tails_back, _sprite, _phased, _tails_front]:
+		if c != null:
+			c.use_parent_material = true
+	HideClip.apply(self, hidden)
+	_place()
+
+
+func ride_end() -> void:
+	if not _riding:
+		return
+	_riding = false
+	ride_lift = 0.0
+	ride_way = Vector2.ZERO
+	HideClip.apply(self, PackedVector2Array())
+	for c in [_tails_back, _sprite, _phased, _tails_front]:
+		if c != null:
+			c.use_parent_material = _relief
+	_place()
+
+
 func _place() -> void:
 	position = Iso.to_screen(world.x, world.y)
-	_lift = map.lift_at(world.x, world.y) if map != null else 0.0
+	_lift = (map.lift_at(world.x, world.y) if map != null else 0.0) + ride_lift
 	if _sprite != null:
 		_sprite.position.y = -_lift
 	# (WHAT STANDS BEHIND RAISED GROUND, CUT OFF BY IT: render.ts `if (relief && !h.move) this.hide(h.x, h.y, heroLift)`; his
@@ -2736,7 +2773,7 @@ func _with(f: Dictionary, side: int) -> void:
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])
 	var au = p.get("aura")
-	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0
+	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5
 	if _aura.visible:
 		_aura.position = Vector2((float(au["x"]) - ax) * 2.0 * (-1.0 if _flip else 1.0), (float(au["y"]) - ay) * 2.0 - _lift)
 		_aura.scale = Vector2.ONE * float(au["r"]) * 4.0 / 64.0
@@ -2759,7 +2796,7 @@ func _with(f: Dictionary, side: int) -> void:
 ## (render/figure.ts lights; engine/px.ts drawLights, drawGlow) What his frame gives off (a lit crystal: the bake's part `lights`,
 ## {x, y, r, color, a}, game pixels) and the light his feather carries (tails.gd lights), added, over his picture; out as he falls.
 func _draw_lights() -> void:
-	if _shown.is_empty() or not visible or _coming > 0.0:
+	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
 		return
 	var lit := clampf(_sprite.modulate.a, 0.0, 1.0)
 	if lit <= 0.02:

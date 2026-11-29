@@ -204,6 +204,17 @@ func _lexicon_out() -> void:
 		data["glows"] = (data["glows"] as Array).filter(func(g): return not (g is Array and g.size() > 4 and absf(float(g[1]) - at.x) <= 4.0 and absf(float(g[2]) - (at.y - 20.5)) <= 4.0 and float(g[3]) <= 30.0))
 
 
+## (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR) The shaft's head taken out of the town's picture: its two layers (`what` "the
+## shaft") and the soft shadow laid where it stands (the layout's `shaft`, its tile's middle).
+func _cage_out() -> void:
+	var lay = JSON.parse_string(FileAccess.get_file_as_string("res://assets/town/layout.json"))
+	var sh = lay.get("shaft") if lay is Dictionary else null
+	if sh == null:
+		return
+	var at := Vector2((float(sh["x"]) - float(sh["y"])) * 32.0, (float(sh["x"]) + float(sh["y"]) + 1.0) * 16.0) / 2.0
+	data["items"] = (data["items"] as Array).filter(func(it): return not (str(it.get("what", "")) == "the shaft" or (str(it.get("what", "")) == "soft shadow" and absf(float(it["x"]) - at.x) <= 2.0 and absf(float(it["y"]) - at.y) <= 2.0)))
+
+
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + ".json"))
 	_format = int(data.get("format", 1))
@@ -215,6 +226,10 @@ func _ready() -> void:
 	# glow and its light, not drawn)
 	if place in ["town", "camp", "rim"] and preload("res://scripts/town.gd").LEXICON_IN_STASH:
 		_lexicon_out()
+	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES, on: the look's shaft head and the shadow under it not
+	# drawn; what stands on that tile is town_cage.gd's, the hatch before the ride and the cage after it)
+	if place == "town" and preload("res://scripts/town.gd").CAGE_RISES:
+		_cage_out()
 	if not lights_out.is_empty():
 		var out := func(x: float, y: float) -> bool:
 			return lights_out.any(func(p): return absf(x - p.x) <= 3.0 and absf(y - p.y) <= 3.0)

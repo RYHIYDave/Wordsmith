@@ -49,7 +49,8 @@ func _draw() -> void:
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
 				_ring_dots(m.world, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
 			_shadow(tex, m.world, m.r * 0.75, SHADOW)
-	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree():
+	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
+	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()
 		_shadow(tex, hero.world, 0.36 * (1.0 - 0.3 * up), SHADOW * (1.0 - 0.35 * up))
 

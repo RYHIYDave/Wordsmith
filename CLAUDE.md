@@ -3,6 +3,23 @@
 Every Claude session that opens this repository reads this file. The owner is not a coder: he
 directs and playtests, and Claude writes and tests everything.
 
+## How work is handed out
+
+- ALL WORDSMITH WORK RUNS THROUGH THE WORDSMITH QUEUE, https://claude.ai/artifact/SwYBzRkadFFyf1MVsAYSC3. He drops an idea; the
+  dispatcher, the chat he drops ideas into, sorts it into one lane, sizes its effort and hands its card to an agent for that
+  lane. His words, 29 Nov 2026, 08:51: “i want a system that delegates the tasks as i put them in to agents with the appropriate effort value to complete the task.”
+- THE QUEUE'S DOCUMENTS ARE THE SOURCE: `meta/protocol` (the rules), `meta/lanes` (the five lanes) and `meta/dispatch` (the
+  dispatcher and the effort scale), in the page's database, read with the ArtifactData tool. This file points to them and does
+  not repeat them: read them. They were remade on 29 Nov 2026 at his ask, and are the newer word where a line of this file,
+  written before them, says something different.
+- THE THREE RULES, for every chat and every agent (whole in `meta/protocol`):
+  1. ONE LANE. You work in exactly one lane: code (Build), art, sound, design or story.
+  2. NO CARD, NO WORK. Nothing is worked on unless its card is in the queue, in your lane, held in your name.
+  3. NOT YOUR LANE? PASS IT, DON'T DO IT. Work that belongs to another lane goes to that lane, even when he gave it to you.
+- AN AGENT STARTED BY THE DISPATCHER works on its card only, on a branch of its own, and sends what it did back to the
+  dispatcher. It does not talk to him, ask him by pop-up, post on the Chat Board, write to the queue or start helpers of its
+  own. The parts of this file that tell a chat to do those things are for the chats he talks to.
+
 ## Read first
 
 - `docs/handoff.md`: where things stand right now. What is live, what is being built, what he is
@@ -108,6 +125,10 @@ directs and playtests, and Claude writes and tests everything.
 - ONE UPDATE A DAY. The ship list collects all day; the main chat puts it out once, in the evening, as one update. His question,
   12 Nov 2026, 20:33, after six updates that day: “dont you think 6 updates in one day is a little excessive?”; asked how often
   updates should go out, his pick: “Once a day (Recommended)”.
+- FOR NOW, AS FAST AS POSSIBLE, NOT ONCE A DAY. Asked on 29 Nov 2026 how often he wants a fresh build to play, his words:
+  “for now, as im trying to get the game updated to a place that i feel is playable, i want it as fast as possible.  once things settle down, it can get backed up into larger patches or content updates”.
+  So, for now, finished work is brought into the game at once, and each bring-in ends with a fresh build for his phone (the
+  queue's `meta/dispatch`: BRINGING IN, and THE BUILD HE PLAYS). This stands until he says things have settled.
 - WHEN HE STEPS AWAY (bed, work, “I’ll see it in the morning”), KEEP WORKING UNTIL THE TASK IS COMPLETELY DONE, ITS LOOKS
   INCLUDED, BEFORE ENDING YOUR REPLY: a chat works only while its reply runs. Do not stop at stand-ins or a first pass: pictures
   first only keeps things from going live before he has seen them, not from being made. His words, 13 Nov 2026, 07:40, after a
@@ -121,3 +142,6 @@ directs and playtests, and Claude writes and tests everything.
 - NO HELPERS: DO THE WORK YOURSELF, without helper agents (subagents, background agents, workflows), whatever the task: they
   spend his usage. His words, 20 Nov 2026, to the Godot cloud chat: “I'd rather you not use helpers”; asked whether it should
   be a rule for every chat, “Yes, for all chats (Recommended)” (also in the queue's meta/protocol).
+- THE ONE EXCEPTION: ONLY THE DISPATCHER STARTS AGENTS. His words, 29 Nov 2026, 08:51: “i want a system that delegates the tasks as i put them in to agents with the appropriate effort value to complete the task.”
+  So the dispatcher starts one agent to a card, at the card's effort (the queue's `meta/dispatch`). No other chat starts
+  helpers, and an agent never starts helpers of its own.
