@@ -92,3 +92,106 @@ func noupright(main, hero, dir: String) -> void:
 	_line(not ids.has("turn") and ids.has("aim"), "the start screen's OPTIONS with fingers: %s, no PLAY UPRIGHT" % ", ".join(PackedStringArray(ids)))
 	_line(not M.upright, "the game held sideways (upright: %s)" % str(M.upright))
 	print("NOUPRIGHT: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+## THE OTHER SCREENS WITH A PHONE'S NOTCH (`--only=safescreens --safe=L,T,R,B`): the pause panel, the large map, a fallen hero's
+## screen, the start screen and its OPTIONS, the class cards and a town service, with fingers, pictured; what each has within the
+## safe part said.
+func screens(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	M.go_to("floor1", "start")
+	await _wait(1.6)
+	h.unhurt = true
+	M.loot.taught = true
+	M._touch.on = true
+	for p in ["pause", "map", "death"]:
+		M._mini.show_panel(p)
+		await _wait(0.6)
+		await M._snap(dir + "/safe_%s.png" % p)
+	M._mini.show_panel("")
+	await _wait(0.3)
+	M.go_to("town", "way")
+	await _wait(1.4)
+	var town = M.town
+	var at = M._speech._where(town, "armourer")
+	if at != null:
+		h.world = M._free_near(at + Vector2(1.6, 0.6))
+	await _wait(0.5)
+	town._do("talk")
+	await _wait(0.8)
+	await M._snap(dir + "/safe_service.png")
+	if M._inv.visible:
+		M._inv.toggle()
+	await _wait(0.3)
+	var ts = M.title_up("floor1")
+	await _wait(1.2)
+	await M._snap(dir + "/safe_title.png")
+	ts.page = "options"
+	await _wait(0.5)
+	await M._snap(dir + "/safe_options.png")
+	ts.get_parent().queue_free()
+	await _wait(0.3)
+	M.cards_up("floor1")
+	await _wait(1.2)
+	await M._snap(dir + "/safe_cards.png")
+	print("SAFESCREENS: pictured")
+
+
+
+## LEVEL UP AND WHAT E WOULD DO, AS BUTTONS A THUMB CAN PRESS (`--only=tapbuttons`; hud.gd _level_button, _use_button): with
+## fingers, by the armourer, his button TOUCH_BUTTON_H tall and pressed as a finger presses it (touch.gd: claimed by the HUD, then a
+## click), his shelves open; a level gained, LEVEL UP's button, pressed, the gear page open; pictured.
+func tap_buttons(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	M.go_to("town", "way")
+	await _wait(1.4)
+	h.unhurt = true
+	M.loot.taught = true
+	M.loot.quest_given = true
+	M._touch.on = true
+	var hud = M._hud
+	var at = M._speech._where(M.town, "armourer")
+	h.world = M._free_near(at + Vector2(1.2, 0.4))
+	await _wait(0.6)
+	var r: Rect2 = hud._use_button
+	_line(r.size.y >= hud.TOUCH_BUTTON_H and r.size.x >= hud.TOUCH_BUTTON_W, "by the armourer, with fingers, his button: %s (%d by %d game pixels)" % [str(M.prompt()), r.size.x, r.size.y])
+	await M._snap(dir + "/tap_use.png")
+	var c: Vector2 = r.get_center() + hud.position / 2.0
+	_line(hud.claims(c), "a finger on it is the HUD's, not a blow")
+	await _press(c)
+	await _wait(0.6)
+	_line(M._inv.visible, "pressed: the armourer's shelves open (%s)" % ("open" if M._inv.visible else "shut"))
+	await M._snap(dir + "/tap_use_pressed.png")
+	if M._inv.visible:
+		M._inv.toggle()
+	await _wait(0.3)
+	M.loot.points = 1
+	await _wait(0.4)
+	r = hud._level_button
+	_line(r.size.y >= hud.TOUCH_BUTTON_H and r.size.x >= hud.TOUCH_BUTTON_W, "a level gained: LEVEL UP's button, %d by %d game pixels" % [r.size.x, r.size.y])
+	await M._snap(dir + "/tap_level.png")
+	c = r.get_center() + hud.position / 2.0
+	_line(hud.claims(c), "a finger on LEVEL UP is the HUD's")
+	await _press(c)
+	await _wait(0.6)
+	_line(M._inv.visible and M._inv._page == "gear", "pressed: the gear page open, where the +5 is placed (%s, %s)" % ["open" if M._inv.visible else "shut", M._inv._page])
+	await M._snap(dir + "/tap_level_pressed.png")
+	print("TAPBUTTONS: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+## A press at `p` (game pixels) as touch.gd gives the HUD one: a click there, given to the game as an event is (with the next
+## frame's input, before anything is processed), let go a moment later.
+func _press(p: Vector2) -> void:
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		ev.position = p * 2.0
+		ev.global_position = p * 2.0
+		# (as touch.gd's own: not a real mouse, so the game stays played with fingers)
+		ev.device = InputEvent.DEVICE_ID_EMULATION
+		Input.parse_input_event(ev)
+		await M.get_tree().process_frame

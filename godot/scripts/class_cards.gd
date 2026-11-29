@@ -256,35 +256,48 @@ func _big() -> int:
 	return 3 if _W() >= 380 else 2
 
 
+## A PHONE'S NOTCH, ROUNDED CORNERS AND HOME BAR (main.gd safe_insets): how far in from each edge, in game pixels, the cards and
+## the buttons keep; the night behind them still goes out to every edge. None on a computer.
+func _safe() -> Dictionary:
+	if main != null and main.has_method("safe_insets"):
+		return main.safe_insets()
+	return {"l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0}
+
+
 func _layout() -> Dictionary:
 	var W := _W()
 	var Hh := _H()
+	var S := _safe()
+	var sl: float = S["l"]
+	var Ws: float = W - sl - float(S["r"])
+	# (the buttons' row, above the home bar)
+	var foot: float = Hh - float(S["b"])
 	var ids: Array = K["order"]
 	var across := mini(3, ids.size())
 	var rows := ceili(float(ids.size()) / across)
 	var gap := 4.0
 	var y0 := 6.0 + 9.0 * _big() + 11.0
-	var cw := minf(168.0, floorf((W - 12.0 - gap * (across - 1)) / across))
-	var ch := minf(96.0, floorf((Hh - 22.0 - 12.0 - y0 - gap * (rows - 1)) / rows))
+	var cw := minf(168.0, floorf((Ws - 12.0 - gap * (across - 1)) / across))
+	var ch := minf(96.0, floorf((foot - 22.0 - 12.0 - y0 - gap * (rows - 1)) / rows))
 	var total := cw * across + gap * (across - 1)
-	var x0 := floorf((W - total) / 2.0)
+	var x0 := sl + floorf((Ws - total) / 2.0)
 	var cards: Array = []
 	for i in ids.size():
 		cards.append(Rect2(x0 + (i % across) * (cw + gap), y0 + floorf(float(i) / across) * (ch + gap), cw, ch))
 	var back_w := _width("BACK") + 20.0
-	var back := Rect2(4, Hh - 22, back_w, 18)
+	var back := Rect2(4.0 + sl, foot - 22.0, back_w, 18)
 	var mode_w := maxf(_width("MODE: HARDCORE"), _width("MODE: NORMAL")) + 16.0
 	var confirm_w := _width("CONFIRM") + 28.0
 	for c in ids:
 		if _locked(c):
 			confirm_w = maxf(confirm_w, _width(_buy_label(c)) + 28.0)
-	var voice_x := W - 4.0  # (VOICE_TOGGLE off: no voice button; its place the screen's edge)
-	var beside := back_w + mode_w + 0.0 + 24.0 + confirm_w + 12.0 <= W
-	var mode_r := Rect2(back.position.x + back_w + 6.0, Hh - 22, mode_w, 18) if beside else Rect2(floorf((W - mode_w) / 2.0), Hh - 44, mode_w, 18)
+	var voice_x: float = W - 4.0 - float(S["r"])  # (VOICE_TOGGLE off: no voice button; its place the screen's edge)
+	var beside := back_w + mode_w + 0.0 + 24.0 + confirm_w + 12.0 <= Ws
+	var mode_r := Rect2(back.position.x + back_w + 6.0, foot - 22.0, mode_w, 18) if beside else Rect2(sl + floorf((Ws - mode_w) / 2.0), foot - 44.0, mode_w, 18)
 	var lo := mode_r.end.x + 6.0 if beside and not no_mode else back.position.x + back_w + 6.0
 	var hi := voice_x - 6.0
 	var cx := maxf(lo, minf(hi - confirm_w, floorf((W - confirm_w) / 2.0)))
-	return {"cards": cards, "cw": cw, "ch": ch, "rows": rows, "gap": gap, "y0": y0, "end": y0 + rows * ch + gap * (rows - 1), "mode": mode_r, "confirm": Rect2(cx, Hh - 22, confirm_w, 18), "back": back}
+	return {"cards": cards, "cw": cw, "ch": ch, "rows": rows, "gap": gap, "y0": y0, "end": y0 + rows * ch + gap * (rows - 1), "mode": mode_r, "confirm": Rect2(cx, foot - 22.0, confirm_w, 18), "back": back}
 
 
 func _width(s: String, font := "normal") -> float:
