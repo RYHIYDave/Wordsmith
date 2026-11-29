@@ -32,6 +32,8 @@ extends Node2D
 
 const DIR := "res://assets/looks/"
 const Glow := preload("res://scripts/figure_glow.gd")
+## (NIGHT IN THE TOWN AND ON FLOOR 1: night.gd, its switch; its dark and moonlight laid over the look as it is laid out)
+const Night := preload("res://scripts/night.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const HH := 16.0  # picture pixels in half a tile's height: a depth of d sorts at y = d * 16
 const DARK_GRAIN := 4.0  # game pixels to a pixel of the dark's picture
@@ -122,6 +124,8 @@ var _anim: Array = []  # {node, frames, fps, t0, secs, dy}
 var _t := 0.0
 var _add: CanvasItemMaterial
 var _dark: Sprite2D
+## (NIGHT: the moon's blue multiplied over the place, the hero's own light round him kept: _night_grade)
+var _grade: Sprite2D = null
 ## THE HEADSMAN'S YARD'S OWN GATE AS IT FALLS (art/yard_gate.ts, YARD_GATE; render.ts standDoors; its pictures and beat from
 ## tools/godot_yard_gate.ts, assets/looks/floor2_gate.*): which of the doors it is, its frames, its sprites, its lights
 var _yg := {}
@@ -213,6 +217,10 @@ func _ready() -> void:
 		if data.has("lights"):
 			data["lights"] = (data["lights"] as Array).filter(func(l): return not out.call(float(l["x"]), float(l["y"])))
 		data["items"] = (data["items"] as Array).filter(func(it): return not (str(it.get("layer", "")) == "flat_add" and out.call(float(it.get("x", 0)), float(it.get("y", 0)))))
+	# (NIGHT: its dark, its daylight moonlight: night.gd)
+	Night.fall(place, data)
+	var moon = Night.moon(place)
+	var beyond = Night.beyond(place)
 	_add = CanvasItemMaterial.new()
 	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var pics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_pics.json"))
@@ -233,6 +241,8 @@ func _ready() -> void:
 		_ready2()
 		return
 	_sheet = load(DIR + place + ".png")
+	# (NIGHT: the glass of the windows the moon's blue, not the sun's cream: night.gd)
+	_sheet = Night.glass(place, _sheet, pics)
 	for k in pics:
 		var p: Array = pics[k]
 		_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}
@@ -254,7 +264,9 @@ func _ready() -> void:
 			continue
 		# (WHAT IS SEEN WHEN, on a floor: the tile this stands on, by its place on the screen; what is behind everything is always drawn)
 		var tile := _tile1(it) if place != "town" and place != "camp" and layer != "back" else -1
-		if still.has(layer) and frames.size() == 1 and not it.has("stair") and not it.has("waypoint"):
+		# (NIGHT: the way out through the town's gate, night beyond it: drawn alone, to be darkened)
+		var night_beyond: bool = beyond != null and it.get("what", "") == "the way out through the gate"
+		if still.has(layer) and frames.size() == 1 and not it.has("stair") and not it.has("waypoint") and not night_beyond:
 			(still_yh if it.has("yh") else still)[layer].append([frames[0], at, tile])
 			continue
 		var s := Sprite2D.new()
@@ -264,6 +276,11 @@ func _ready() -> void:
 		_pic_on(s, frames[0])
 		if layer.ends_with("_add"):
 			s.material = _add
+			# (NIGHT: the sun and the daylight, moonlight)
+			if moon != null:
+				s.modulate = moon
+		if night_beyond:
+			s.modulate = beyond
 		if layers.has(layer):
 			s.position = at
 			layers[layer].add_child(s)
@@ -1049,6 +1066,8 @@ func _process(dt: float) -> void:
 		a["node"].offset = Vector2(-p["anchor"].x, a["dy"] - p["anchor"].y)
 	if _dark != null and _hero != null:
 		_dark.material.set_shader_parameter("hero", _hero.position)
+	if _grade != null and _hero != null:
+		_grade.material.set_shader_parameter("hero", _hero.position)
 	_step_warp(dt)
 	if _hero != null and data.has("zones"):
 		_step_zone(_hero.world)
@@ -1069,6 +1088,23 @@ func draw_still(c: CanvasItem, items: Array, fog := PackedByteArray()) -> void:
 
 # --- the dark and its lights ---
 
+## (NIGHT: the grade multiplied in, white (nothing) in the hero's own light, as much of his pool as GRADE_POOL)
+const GRADE_POOL := 0.6
+const GRADE_SHADER := """
+shader_type canvas_item;
+render_mode blend_mul;
+uniform vec2 origin;
+uniform vec2 extent;
+uniform vec2 hero;
+uniform float pool = 1.0;
+void fragment() {
+	vec2 world = origin + UV * extent;
+	vec2 d = (world - hero) / vec2(pool, pool * 0.62);
+	float cut = 1.0 - smoothstep(0.35, 1.0, clamp(length(d), 0.0, 1.0));
+	vec3 c = texture(TEXTURE, UV).rgb;
+	COLOR = vec4(mix(c, vec3(1.0), cut), 1.0);
+}
+"""
 const DARK_SHADER := """
 shader_type canvas_item;
 uniform vec2 origin;
@@ -1124,10 +1160,13 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	# (every light there is: the look's own, and those the burning pictures carry where they stand)
 	var holes: Array = []
 	var glows: Array = []
+	var fires: Array = []  # (the holes of every light but the look's own: its fires, for the night's grade)
 	for l in data.get("lights", []):
 		if l.get("of", "") == "ring":
 			continue
 		(holes if l["type"] == "hole" else glows).append([Vector2(l["x"], l["y"]), float(l["r"]), float(l["a"]), l.get("color")])
+		if l["type"] == "hole" and not str(l.get("of", "")) in ["look", "moon"]:
+			fires.append(holes[-1])
 	var carried: Dictionary = data.get("pic_lights", {})
 	for it in data["items"]:
 		var f: Array = it["frames"]
@@ -1137,6 +1176,7 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 			var at := Vector2(float(it["x"]) + float(pl[0]), float(it["y"]) + float(pl[1]))
 			holes.append([at, float(pl[2]) * 2.0, float(pl[3]), null])
 			glows.append([at, float(pl[2]), float(pl[3]), pl[4]])
+			fires.append(holes[-1])
 	# (the dark's picture: over the whole place and a margin, a quarter of a game pixel to its pixel)
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
@@ -1208,6 +1248,10 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	if not _keep_nodes.is_empty():
 		# (the dark's own material: the hero's light and the moves' lights cut it as they cut the dark)
 		_keep_veil(root, alpha, whole, lo, w, h, a, col, mat)
+	# (NIGHT: the moon's blue over all the place, multiplied in, but not where its fires burn: night.gd)
+	var grade = Night.grade(place)
+	if grade != null:
+		_night_grade(root, grade, fires, lo, w, h, hero_pool)
 	# the glows, added over the dark
 	var tex := _glow_texture()
 	for g in glows:
@@ -1227,6 +1271,54 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 			var gp: Vector2 = g[0]
 			_fog_sprite1(s, _tile_at1(gp.x, gp.y + 8.0))
 	return null
+
+
+## (NIGHT) The moon's blue `tint` multiplied over the place under its dark (what is black stays black), each fire's hole cut in it
+## as its light is in the dark: the dark's grain, from `lo`, `w` by `h`.
+func _night_grade(root: Node2D, tint: Color, fires: Array, lo: Vector2, w: int, h: int, hero_pool: float) -> void:
+	var k := PackedFloat32Array()
+	k.resize(w * h)
+	k.fill(1.0)
+	for hole in fires:
+		var c: Vector2 = (hole[0] - lo) / DARK_GRAIN
+		var rx: float = hole[1] / DARK_GRAIN
+		var ry: float = hole[1] * 0.62 / DARK_GRAIN
+		var strength: float = clampf(hole[2], 0.0, 1.0)
+		for y in range(maxi(0, floori(c.y - ry)), mini(h, ceili(c.y + ry) + 1)):
+			for x in range(maxi(0, floori(c.x - rx)), mini(w, ceili(c.x + rx) + 1)):
+				var dx := (x - c.x) / rx
+				var dy := (y - c.y) / ry
+				var d := sqrt(dx * dx + dy * dy)
+				if d >= 1.0:
+					continue
+				k[y * w + x] *= 1.0 - strength * (1.0 - smoothstep(0.3, 1.0, d))
+	var bytes := PackedByteArray()
+	bytes.resize(w * h * 4)
+	for i in w * h:
+		var c := Color(1, 1, 1).lerp(tint, clampf(k[i], 0.0, 1.0))
+		bytes[i * 4] = int(c.r * 255.0)
+		bytes[i * 4 + 1] = int(c.g * 255.0)
+		bytes[i * 4 + 2] = int(c.b * 255.0)
+		bytes[i * 4 + 3] = 255
+	var s := Sprite2D.new()
+	s.texture = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes))
+	s.centered = false
+	s.position = lo * 2.0
+	s.scale = Vector2.ONE * DARK_GRAIN * 2.0
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.z_index = 49
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = GRADE_SHADER
+	mat.set_shader_parameter("origin", lo * 2.0)
+	mat.set_shader_parameter("extent", Vector2(w, h) * DARK_GRAIN * 2.0)
+	mat.set_shader_parameter("pool", hero_pool * 2.0 * GRADE_POOL)
+	if _hero != null:
+		mat.set_shader_parameter("hero", _hero.position)
+	s.material = mat
+	s.name = "night_grade"
+	root.add_child(s)
+	_grade = s
 
 
 func _glow_texture() -> GradientTexture2D:
