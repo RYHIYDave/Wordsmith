@@ -4215,6 +4215,13 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _cavein_shots(hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "golemlife":
+		# (the Golem alive, filmed: check_golem_life.gd; --lively=1 its switch on: heroes/tinkerer_look.gd LIVELY)
+		if _arg("lively") == "1":
+			preload("res://scripts/heroes/tinkerer_look.gd").lively_now = true
+		await preload("res://scripts/check_golem_life.gd").new().run(self, hero)
+		get_tree().quit()
+		return
 	if _arg("only") == "cavein_film":
 		# (the film of it alone, for Godot's own recording: in town a moment, down the stairs, the cave-in, its line and banner)
 		await _wait(1.0)
