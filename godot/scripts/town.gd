@@ -66,10 +66,11 @@ static var LEXICON_IN_STASH := true
 ## to appear when you ride the cage up from the fleshmancer's lair.  have some sort of trap door slide open and the cage slides up
 ## then the character rides up and steps out.  until that time, i dont want a cage in the main town.”): the shaft's head in the
 ## hall's near corner is town_cage.gd's, not the look's: a hatch shut in the floor until the cage has come up (`cage_up` false),
-## its film as he rides up (town_cage.gd play), the cage standing there from then on (`cage_up` true). OFF until his yes to its
-## pictures (docs/mockups/town_cage/): off, the town is as it was, the look's cage standing in the corner. WHEN the cage has come
+## its film as he rides up (town_cage.gd play), the cage standing there from then on (`cage_up` true). ON at his yes to its
+## pictures and its film with sound (docs/mockups/town_cage/), 29 Nov 2026, by 15:37, asked “Is this right now?”: “Yes, put it in
+## (Recommended)”. Off, the town is as it was, the look's cage standing in the corner. WHEN the cage has come
 ## up, his arrival playing the film, and the save are the Build lane's: on with nothing else wired, the cage stands as it does now.
-static var CAGE_RISES := false
+static var CAGE_RISES := true
 const TownCage := preload("res://scripts/town_cage.gd")
 const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER"}
 const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0}
