@@ -166,6 +166,10 @@ func _process(dt: float) -> void:
 	if hero == null:
 		return
 	var out: bool = hero.alive and hero.map != null and hero.monsters != null and is_instance_valid(hero.monsters)
+	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town_cage_ride.gd: while its film has him, he under the hall's floor, none is
+	# out in the hall before him (they stood on the shut hatch); they are at his side again, coming in as they do, once he is out)
+	if out and main != null and main.town != null and main.town.cage != null and main.town.cage.state == "rising":
+		out = false
 	var want: Array = wanted() if out else []
 	var keep: Array = []
 	for p in pets:

@@ -1127,7 +1127,7 @@ func _ready() -> void:
 	# (a new game begins in town: game.ts constructor, enterTown; shot mode's fights begin on floor 1)
 	var first := _arg("place")
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live"]
 	var fresh := new_hero.duplicate()
@@ -2108,6 +2108,8 @@ func _build(where: String, arrive: String) -> void:
 		town.rim = where == "rim"
 		# (game.ts enterTown: the words burned into a dungeon are gone with it)
 		dungeon_words = []
+		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES: no cage until he has ridden it up, town_cage_ride.gd)
+		town.cage_up = loot.cage_up
 		_place.add_child(town)
 		# (NO CONSTANT SOUND BUT THE MUSIC, game/world_sounds.ts WORLD_LOOPS off: no loop under either; the camp's breeze now and
 		# then, and in both a brazier's pop heard right beside it: ambientWants; the castle hall's breeze not, CASTLE_HALL off)
@@ -2452,6 +2454,9 @@ func go_to(where: String, arrive: String) -> void:
 	await tw.finished
 	_build(where, arrive)
 	_arrived()
+	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: into town by the cage; the first time, its film: town_cage_ride.gd)
+	if where == "town" and arrive == "cage":
+		preload("res://scripts/town_cage_ride.gd").arrive(self)
 	var back := create_tween()
 	back.tween_property(_curtain, "color:a", 0.0, CURTAIN)
 	await back.finished
@@ -4213,6 +4218,24 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE QUEST LINE OF FLOORS 11 TO 15: check_quest1115.gd)
 	if _arg("only") == "quests1115":
 		await preload("res://scripts/check_quest1115.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES: check_town_cage.gd; its film, every frame kept)
+	if _arg("only") == "towncage":
+		await preload("res://scripts/check_town_cage.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "towncage_film":
+		await preload("res://scripts/check_town_cage.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIRST RIDE UP INTO TOWN, the cage's wiring: check_cage_ride.gd; its film as the game plays it, for its sound)
+	if _arg("only") == "cageride":
+		await preload("res://scripts/check_cage_ride.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "cageride_film":
+		await preload("res://scripts/check_cage_ride.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)

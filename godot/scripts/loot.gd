@@ -357,6 +357,9 @@ var body_searched := false
 var stairs_caved := false
 ## (NIGHT, night.gd: the ride up from floor 5 has brought the morning: the town and floor 1 by day from then on)
 var morning := false
+## (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town_cage_ride.gd: he has ridden the cage up from floor 5, so it stands in the
+## town from then on; saved with the run, `cageUp`. Kept whether town.gd CAGE_RISES is on or off)
+var cage_up := false
 ## (game.ts cleared, how many floors' ways on he has taken: here the deepest floor he has come into, less one)
 var cleared := 0
 ## THE ARMOURER'S QUEST, where he stands in it (quests15.ts FurnaceStep; game.ts hero.furnace): "" not asked, "asked", "gear"

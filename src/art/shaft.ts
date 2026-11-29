@@ -111,7 +111,7 @@ export function paintShaft(S: { back: Scene; front: Scene }, shake: number): voi
  * sides, its gate on its +y side (slid back to its +x end as it opens), its roof, its bridle chains, the
  * cable up from its shackle (slack in loops if `k.slack`), and its shoes on the guides.
  */
-function paintCage(S: { back: Scene; front: Scene }, k: CagePose, id0: number): void {
+export function paintCage(S: { back: Scene; front: Scene }, k: CagePose, id0: number): void {
   const h = SHAFT.cage;
   const H = SHAFT.cageH;
   const z0 = k.z;
