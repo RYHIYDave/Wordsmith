@@ -27,6 +27,14 @@ export const ACT2_WALLS = { on: true };
  */
 export const HIGH_WALLS = { on: false };
 
+/**
+ * THE WILDS' CLIFFS STANDING WHOLE TOO (floors 6 to 10; behind this switch, off until his yes to pictures). His words, 29 Nov 2026:
+ * “I feel like those angled walls are everywhere.  Even in the Wilds 6-10”, and “Let’s maybe try to keep them windy in the outside
+ * levels”. The cliffs toward the eye stand whole as the city's walls do, seen through round him; the ground's own ragged, winding
+ * edge is theirs still (art/standing.ts paints them from the same ground). `thick`: how far from the floor the rock stands, tiles.
+ */
+export const WILDS_WALLS = { on: false, thick: 2 };
+
 /** How far from the floor the rock of a floor stands whole, in tiles (0: none of it; Infinity: all of it). */
 export function wallsThick(land: Land): number {
   if (!ACT2_WALLS.on) return 0;
@@ -47,6 +55,13 @@ export function wallsThick(land: Land): number {
     case 'keep':
     case 'quiettower':
       return HIGH_WALLS.on ? 1 : 0;
+    // (THE WILDS, floors 6 to 10, behind WILDS_WALLS: the cliffs toward the eye standing whole, their own winding edges kept)
+    case 'quarry':
+    case 'ledge':
+    case 'canyon':
+    case 'pine':
+    case 'fen':
+      return WILDS_WALLS.on ? WILDS_WALLS.thick : 0;
     default:
       return 0;
   }
