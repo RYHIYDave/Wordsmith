@@ -121,8 +121,9 @@ static var wheel_look_now := false
 ## behind, its stacks coughing once a loop); coming to a halt from its roll, its stop (its weight carrying it on, rocking back and
 ## settling); seen truly from the one of its eight sides it faces as it stands, rolls, stops and shoots (its rocket jump and its
 ## winding down from the nearer of its first two, turned over as before); and turning, it swings round through the sides between
-## at SWING degrees a second, never snapping round. OFF until he has seen it and said yes (pictures first).
-const LIVELY := false
+## at SWING degrees a second, never snapping round. ON at his yes to the film (29 Nov 2026, docs/mockups/golem_life/golem_life.mp4):
+## “Yes, put it in (Recommended)”.
+const LIVELY := true
 static var lively_now := false
 const SWING := 600.0
 ## (heroes/kit.gd FACING: the eighth it faces, round from down and to the right on the screen)
