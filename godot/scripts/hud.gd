@@ -80,6 +80,13 @@ var _inv_button := Rect2()
 var _flask := Rect2()
 ## (THE SKILL TREES: NEW TALENT, while a point waits to be spent: hud.ts; pressed, the gear screen on TALENTS)
 var _talent_button := Rect2()
+## LEVEL UP's button and the button of what E would do here (a townsperson's service, a waypoint, an altar...): pressed with a finger
+## or the mouse, as I and E (his words, 29 Nov 2026, on his iPhone: “the button to level up or select someone in town is too small to
+## tap”: they were drawn only, and small; with fingers now TOUCH_BUTTON_H tall and TOUCH_BUTTON_W wide at least)
+var _level_button := Rect2()
+var _use_button := Rect2()
+const TOUCH_BUTTON_H := 22.0
+const TOUCH_BUTTON_W := 96.0
 const Talents := preload("res://scripts/talents.gd")
 var pointer = null
 
@@ -158,7 +165,7 @@ func _pad() -> bool:
 func claims(p: Vector2) -> bool:
 	# (in the HUD's own game pixels: it stands within the phone's safe area, main.gd place_safe)
 	p -= position / 2.0
-	if _inv_button.has_point(p) or _talent_button.has_point(p) or _flask.has_point(p):
+	if _inv_button.has_point(p) or _talent_button.has_point(p) or _flask.has_point(p) or _level_button.has_point(p) or _use_button.has_point(p):
 		return true
 	if main != null and not main._in_fight():
 		for r in _plates:
@@ -193,6 +200,19 @@ func _input(e: InputEvent) -> void:
 		return
 	if _talent_button.has_point(p):
 		main._inv.open_talents()
+		get_viewport().set_input_as_handled()
+		return
+	# (LEVEL UP: the gear screen, where the level's +5 is placed, as I opens it)
+	if _level_button.has_point(p):
+		main._drop_held_clicks()
+		main._inv.open_level()
+		get_viewport().set_input_as_handled()
+		return
+	# (what E would do here, done: as E is pressed)
+	if _use_button.has_point(p):
+		main._drop_held_clicks()
+		Input.action_press("interact")
+		get_tree().create_timer(0.05).timeout.connect(func(): Input.action_release("interact"))
 		get_viewport().set_input_as_handled()
 		return
 	if main._in_fight():
@@ -607,19 +627,25 @@ func _draw() -> void:
 		_rect(avail_l, H - 3, roundf(xw * loot.xp / loot.xp_to_next(loot.level)), 2, T["accentLo"])
 
 	# ---- level-up and interact prompts ----
-	var pbh := 13.0
-	var prompt_y := bar_top - 22
+	# (with fingers, big enough for a thumb: TOUCH_BUTTON_H tall, TOUCH_BUTTON_W wide at least)
+	var fingers := _touching() and not _pad()
+	var pbh := TOUCH_BUTTON_H if fingers else 13.0
+	var least_w := TOUCH_BUTTON_W if fingers else 0.0
+	var prompt_y := bar_top - pbh - 9.0
 	_talent_button = Rect2()
+	_level_button = Rect2()
+	_use_button = Rect2()
 	if loot != null and loot.points > 0:
 		# (in the game L opens the level's choice; here it is made on the gear screen)
-		var label := "LEVEL UP (UP)" if _pad() else "LEVEL UP (I)"
-		var w := _width(label) + 12.0 if _pad() else 78.0
-		_button(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh, label, false, true, pulse)
+		var label := "LEVEL UP (UP)" if _pad() else ("LEVEL UP" if fingers else "LEVEL UP (I)")
+		var w := maxf(least_w, _width(label) + 12.0 if _pad() else 78.0)
+		_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
+		_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
 		prompt_y -= pbh + 3
 	elif loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		# THE SKILL TREES: a talent point is waiting (after the level's attribute, where both come at once)
 		var label := "NEW TALENT (UP)" if _pad() else "NEW TALENT"
-		var w := _width(label) + 12
+		var w := maxf(least_w, _width(label) + 12)
 		_talent_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 		_button(_talent_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
 		prompt_y -= pbh + 3
@@ -629,7 +655,10 @@ func _draw() -> void:
 			var hint: String = p[0].trim_prefix("E: ")
 			# (what B does with a controller; with a finger the thing is touched, so no key: hud.ts)
 			var label2: String = (hint + (" (B)" if _pad() else " (E)")) if p[1] != "" and (_pad() or not _touching()) else hint
-			var w2 := _width(label2) + 12
+			var w2 := maxf(least_w, _width(label2) + 12)
+			# (pressed, it does what E does here; a prompt that only tells, none)
+			if p[1] != "":
+				_use_button = Rect2(floorf(W / 2.0 - w2 / 2.0), prompt_y, w2, pbh)
 			_button(floorf(W / 2.0 - w2 / 2.0), prompt_y, w2, pbh, label2, false, false, p[1] != "")
 
 	# ---- top left: where we are, gold, and the inventory ----

@@ -297,6 +297,14 @@ func open_talents() -> void:
 		_page = "talents"
 
 
+## Opened for a level gained (the HUD's LEVEL UP): the gear page, where its +5 is placed.
+func open_level() -> void:
+	if not visible:
+		toggle()
+	if not loot.first_word_waits():
+		_page = "gear"
+
+
 func open_on(i: int) -> void:
 	if not visible:
 		toggle()
