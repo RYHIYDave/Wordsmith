@@ -7,3 +7,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 29 Nov 2026: the Golem alive and from all eight sides; main's latest (quest givers' buttons, TAP and HOLD in talents) merged in.
 29 Nov 2026: the chained foe's signs in his words (CHAINED FOES, TAP TO FREE), on.
 29 Nov 2026: the quest lines on the left cut to a few words each.
+29 Nov 2026: floors 4 and 5, the walls no longer blink where he has not been yet.
