@@ -1,2 +1,3 @@
 First iPhone build: unsigned, to prove the Mac step works (22 Nov 2026).
 Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
+29 Nov 2026: the iPhone edges (start screen, hero choice) and the LEVEL UP and use buttons made big and pressable.
