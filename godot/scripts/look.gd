@@ -43,28 +43,32 @@ const DARK_GRAIN := 4.0  # game pixels to a pixel of the dark's picture
 ## and sliding slowly as he goes (`_NightSky`: assets/looks/floor2_nightsky.png, tools/godot_f2_night.py); the dark laid only
 ## where the place's own pictures stand (floor2_cover.png), so that the sky is seen wherever nothing is; nothing hidden in the
 ## yard, and the courtyards' own skies no longer shown one at a time. OFF until his yes to its pictures (`--f2sky=1` for them).
-const F2_SKY := false
+## (ON at his word, 29 Nov 2026, shown the pictures off and on: “Yes, all four, new build (Recommended)”)
+const F2_SKY := true
 var f2_sky := F2_SKY
 ## FLOOR 2'S MAIN BUILDING (his idea, 27 Nov 2026: “the little room you come out of where the waypoint is at, thats the prison.
 ## so maybe when you walk out of that room you should see a huge wall behind you as the wall of the prisons main building”):
 ## the warden's quarters round the waypoint stand stories higher than the walls round them, in their own stone, their roofs and
 ## caps risen with them; whole from outside, and clear once he steps inside (the art rulebook, Places 9). tools/f2_keep.py:
 ## floor2_keep.png, .json. OFF until his yes to its pictures (`--f2keep=1` for them).
-const F2_KEEP := false
+## (ON at his word, 29 Nov 2026, shown the pictures off and on: “Yes, all four, new build (Recommended)”)
+const F2_KEEP := true
 var f2_keep := F2_KEEP
 ## WALL TOPS (the queue's item, his words of 28 Nov 2026 to the main chat: “I don't think I agree that it being black is an okay
 ## fix.  I'd like an actual wall there”): the top of every wall tile that the look leaves empty (a wall more than a tile thick:
 ## the cell blocks between the courtyards, the outer wall's thick runs) painted as its wall's top, slate or wall-walk, at its
 ## height, standing and fading among the walls as they do (tools/wall_tops.py: <place>_tops.png, .json). OFF until his yes to
 ## its pictures (`--walltops=1` for them).
-const WALL_TOPS := false
+## (ON at his word, 29 Nov 2026, shown the pictures off and on: “Yes, all four, new build (Recommended)”)
+const WALL_TOPS := true
 var wall_tops := WALL_TOPS
 ## THE WALLS MENDED (his words, 28 Nov 2026, of the gaps at the rooms' diagonal corners on floors 1, 3, 4 and 5: “Fix them in a
 ## way that keeps the wall flowing correcting.  There are already issues with the straight east-west walls where the square
 ## blocks are not cut to make triangles so the wall is flat.  Make it look correct.”): the near slanting walls drawn flat, as the
 ## far ones, and the missing step faces of the walls that run diagonally down the screen laid in, in each floor's own pictures
 ## (tools/wall_mend.py: <place>_mend.json). OFF until his yes to its pictures (`--mend=1` for them).
-const MEND := false
+## (ON at his word, 29 Nov 2026, shown the pictures off and on: “Yes, all four, new build (Recommended)”)
+const MEND := true
 var mend := MEND
 var _keep := {}
 var _keep_nodes: Array = []
