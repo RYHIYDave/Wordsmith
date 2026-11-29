@@ -193,8 +193,9 @@ func banner(seen := true) -> Dictionary:
 	if chained_t > 0.0:
 		if seen and not main.get_tree().paused:
 			chained_t -= dt
-		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”)
-		return {"caption": "CHAINED FOES", "text": "Free and defeat the Chained Foe to take his word.", "sub": ""}
+		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
+		# caption, at his pick “2, title big (Recommended)”)
+		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take his word."}
 	var b := _lesson()
 	if not b.is_empty():
 		return b

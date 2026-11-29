@@ -51,9 +51,10 @@ const APART := 10.0
 ## THE CHAINED FOE MADE PLAIN (his words, 29 Nov 2026, on his iPhone: “and id like a quest marker and a banner when you encounter
 ## the first chained enemy.  and id like the clearly labeled”): the first time a hero sees one, a banner at the top says what he is
 ## and what to do (guide.gd, CHAINED_BANNER s; once per hero, kept in his save); while his chains hold, the quest's rune bobs over
-## him (act1/quest610.gd _Marks), a slip over his head says CHAINED and how to free him (monster.gd), and the small and large maps
-## mark him (minimap.gd). OFF until his yes to its pictures (`--chainsigns=1` for them).
-const SIGNS := false
+## him (act1/quest610.gd _Marks), a slip over his head says how to free him (monster.gd), and the small and large maps mark him
+## (minimap.gd). The words his own (“CHAINED FOES / Free and defeat the Chained Foe to take his word.”, “TAP TO FREE”), the title big
+## at his pick “2, title big (Recommended)” (docs/mockups/chained_signs/banner_two_ways.png). ON at that yes, 29 Nov 2026.
+const SIGNS := true
 static var signs_now := false
 const CHAINED_BANNER := 7.0
 
