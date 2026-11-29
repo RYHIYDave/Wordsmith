@@ -2,3 +2,5 @@ First iPhone build: unsigned, to prove the Mac step works (22 Nov 2026).
 Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 29 Nov 2026: the iPhone edges (start screen, hero choice) and the LEVEL UP and use buttons made big and pressable.
 29 Nov 2026: the gear screen with a finger (a tap reads a piece, a button sells or wears it; pieces dragged onto and off his gear).
+29 Nov 2026: the ship list brought in (floor 2 at night with its keep and wall tops, the walls mended, night in town and floor 1, the sharp splash), all on.
+29 Nov 2026: with main's quest lines for floors 1 to 5 merged in.

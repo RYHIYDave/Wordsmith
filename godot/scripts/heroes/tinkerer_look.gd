@@ -47,6 +47,7 @@ var loot
 var air: Node2D
 var _t := 0.0
 var _gsheets: Array = []
+var _gsheet_name := "golem_wheel"
 var _gpics := {}
 ## (its big shot: the art's frames and numbers; the painter of what runs any way)
 var CH := {}
@@ -114,6 +115,18 @@ var GRUN_ROUND := 16
 const WHEEL_LOOK := true
 ## (a check's hand on the switch: the new look shown in a check's pictures, the switch left as it is)
 static var wheel_look_now := false
+## THE GOLEM ALIVE, AND FROM ALL EIGHT SIDES (his words, 29 Nov 2026, on his iPhone: “the golem for the tinkerer is very stiff” and
+## “he doesnt have 8 sides drawn”; his Art Rulebook, Movement 6, “Alive when still”): standing, its loop (golem_wheel.json
+## `stand`: it balances on its one wheel, rocking, the wheel rolling under it to catch it, its chassis heaving, its big gun a beat
+## behind, its stacks coughing once a loop); coming to a halt from its roll, its stop (its weight carrying it on, rocking back and
+## settling); seen truly from the one of its eight sides it faces as it stands, rolls, stops and shoots (its rocket jump and its
+## winding down from the nearer of its first two, turned over as before); and turning, it swings round through the sides between
+## at SWING degrees a second, never snapping round. OFF until he has seen it and said yes (pictures first).
+const LIVELY := false
+static var lively_now := false
+const SWING := 600.0
+## (heroes/kit.gd FACING: the eighth it faces, round from down and to the right on the screen)
+const EIGHT := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
 
 ## (each Golem's own node, standing among the figures; and those of its take-offs and landings that stand)
 var _golem_nodes := {}
@@ -165,8 +178,11 @@ func _ready() -> void:
 		var q: Array = _gpics[k]
 		if q.size() > 6:
 			most = maxi(most, int(q[6]))
+	# (each sheet loaded the first time a picture on it is wanted: from all eight sides its pictures fill six, the tesla coil's
+	# on sheets of their own, so that a Golem without it never loads them)
+	_gsheet_name = look_name
 	for n in most + 1:
-		_gsheets.append(load("res://assets/heroes/%s-%d.png" % [look_name, n]))
+		_gsheets.append(null)
 	CH = d["charge"]
 	paint = Paint.new(CH)
 	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/tinkerer_fx.json"))
@@ -297,6 +313,9 @@ func on_event(e: Dictionary, _fx) -> void:
 			var dx := float(e["x1"]) - float(e["x0"])
 			var dy := float(e["y1"]) - float(e["y0"])
 			var face := _facing(dx, dy)
+			# (LIVELY: fired from the one of its eight sides it faces, none turned over)
+			if lively():
+				face = [side_to(dx, dy), false]
 			if str(e["kind"]) == "shell":
 				var fl := {"x": e["x0"], "y": e["y0"], "t": 0.0, "view": face[0], "flip": face[1], "dx": dx, "dy": dy, "n": Paint.shell_n(float(e["flight"])), "kept": {}, "done": {}}
 				var pt = paint
@@ -341,6 +360,8 @@ func on_event(e: Dictionary, _fx) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if kit != null and lively():
+		_swing_golems(dt)
 	for i in range(tars.size() - 1, -1, -1):
 		tars[i]["t"] = float(tars[i]["t"]) + dt
 		if float(tars[i]["t"]) >= float(tars[i]["life"]):
@@ -445,7 +466,10 @@ func gpiece(c: CanvasItem, key: String, x: float, y: float, flip := false, a := 
 	if p == null or (p as Array).is_empty():
 		return
 	var src := Rect2(p[0], p[1], p[2], p[3])
-	var sheet: Texture2D = _gsheets[int(p[6]) if (p as Array).size() > 6 else 0]
+	var sn: int = int(p[6]) if (p as Array).size() > 6 else 0
+	if _gsheets[sn] == null:
+		_gsheets[sn] = load("res://assets/heroes/%s-%d.png" % [_gsheet_name, sn])
+	var sheet: Texture2D = _gsheets[sn]
 	if flip:
 		# (mirrored about its anchor, as flipSprite turns a picture over)
 		c.draw_set_transform(Vector2(x, y), 0.0, Vector2(-1, 1))
@@ -476,6 +500,49 @@ func _rf(g: Dictionary) -> int:
 
 
 ## (render.ts drawTinkerers) The frame of a clip of its `t` seconds in.
+func lively() -> bool:
+	return LIVELY or lively_now
+
+
+## LIVELY: each Golem's way as shown (degrees on the floor, as atan2(fy, fx)) swung toward the way it faces, SWING a second; and
+## when it began to stand, and whether it came to it from its roll (its stop).
+func _swing_golems(dt: float) -> void:
+	for g in kit.golems:
+		var want := rad_to_deg(atan2(float(g["fy"]), float(g["fx"])))
+		if not g.has("show_a"):
+			g["show_a"] = want
+		else:
+			var d := wrapf(want - float(g["show_a"]), -180.0, 180.0)
+			var step := SWING * dt
+			g["show_a"] = want if absf(d) <= step else float(g["show_a"]) + signf(d) * step
+		var act: String = g["act"]
+		if act != str(g.get("seen_act", "")):
+			if act == "stand":
+				g["stand_from"] = _t
+				g["stopping"] = str(g.get("seen_act", "")) == "walk"
+			g["seen_act"] = act
+
+
+## LIVELY: the one of its eight sides it is seen from now (by its way as shown).
+func _side8(g: Dictionary) -> String:
+	var a: float = g.get("show_a", rad_to_deg(atan2(float(g["fy"]), float(g["fx"]))))
+	return EIGHT[posmod(roundi(a / 45.0), 8)]
+
+
+## LIVELY: of its first two sides (what its rocket jump and its winding down have), the one nearer its way as shown, and whether
+## it is turned over.
+func _side2(g: Dictionary) -> Array:
+	var a := deg_to_rad(float(g.get("show_a", rad_to_deg(atan2(float(g["fy"]), float(g["fx"]))))))
+	var fx := cos(a)
+	var fy := sin(a)
+	return ["back" if fx + fy < -0.2 else "front", fx - fy < 0.0]
+
+
+## LIVELY: the side a shot from it to (dx, dy) is fired from.
+static func side_to(dx: float, dy: float) -> String:
+	return EIGHT[posmod(roundi(rad_to_deg(atan2(dy, dx)) / 45.0), 8)]
+
+
 func _clip_frame(name: String, t: float) -> int:
 	var c: Dictionary = _clips[name]
 	return clampi(floori(t * float(c["fps"]) + 1e-6), 0, int(c["n"]) - 1)
@@ -582,6 +649,31 @@ func draw_golem(c: CanvasItem, g: Dictionary) -> void:
 	var key := "%s%s:idle:0" % [tag, view]
 	var rocket := act == "jump"
 	var rf := _rf(g)
+	if lively() and act in ["stand", "walk", "cannon", "charge"]:
+		# (LIVELY: from the one of its eight sides it faces, none turned over; standing, its loop or its stop)
+		var side := _side8(g)
+		if act == "stand":
+			var since := _t - float(g.get("stand_from", _t - t))
+			var stop_long := float(_clips["stop"]["n"]) / float(_clips["stop"]["fps"])
+			if g.get("stopping", false) and since < stop_long:
+				key = "%s%s:stop:%d" % [tag, side, _clip_frame("stop", since)]
+			else:
+				var idle_t := since - (stop_long if g.get("stopping", false) else 0.0)
+				key = "%s%s:stand:%d" % [tag, side, floori(idle_t * float(_clips["stand"]["fps"])) % int(_clips["stand"]["n"])]
+		elif act == "walk":
+			key = "%s%s:run:%d" % [tag, side, floori(float(g["walked"]) / _stride * GRUN_ROUND) % GRUN_ROUND]
+		elif act == "cannon":
+			key = "%s:shot:%d" % [side, _clip_frame("shot", t)]
+		else:
+			key = "%s:%s:charge:%d" % [gun, side, mini(charge_at(g), int(CH["frames"][gun]) - 1)]
+		gpiece(c, key, 0.0, -_drop(g) * 2.0 - _lift(float(g["x"]), float(g["y"])) - 0.32, false)
+		return
+	if lively():
+		# (its rocket jump and its winding down: from the nearer of its first two sides)
+		var s2 := _side2(g)
+		view = s2[0]
+		flip = s2[1]
+		key = "%s%s:idle:0" % [tag, view]
 	if act == "walk":
 		# (ITS RUN, the art chat's gallop, by the floor it covers: RUN_STRIDE tiles a round, so that its fist and feet grip)
 		key = "%s%s:run:%d" % [tag, view, floori(float(g["walked"]) / _stride * GRUN_ROUND) % GRUN_ROUND]
@@ -658,7 +750,11 @@ func _draw() -> void:
 		var gun: String = kit.arm_of()
 		if f >= 0 and f <= int(CH["fxLast"][gun]):
 			var view := "back" if float(g["fx"]) + float(g["fy"]) < -0.2 else "front"
-			gpiece(self, "%s:%s:chFloor:%d" % [gun, view, f], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, float(g["fx"]) - float(g["fy"]) < 0.0)
+			var flipped: bool = float(g["fx"]) - float(g["fy"]) < 0.0
+			if lively():
+				view = _side8(g)
+				flipped = false
+			gpiece(self, "%s:%s:chFloor:%d" % [gun, view, f], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, flipped)
 	for b in big_blasts:
 		_piece(self, "%sF:%d" % [_blast_key(b), floori(float(b["t"]) * 30.0)], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]), 1.0, float(b.get("k", 1.0)))
 	# (her tree's CONTRAPTION: a ring of the friend's cyan round each set up: render.ts CON_SEEN; its lamp's ring as it is lit)
@@ -937,7 +1033,11 @@ func _draw_shots(c: CanvasItem) -> void:
 		var gun: String = kit.arm_of()
 		if fr >= 0 and fr <= int(CH["fxLast"][gun]):
 			var view := "back" if float(g["fx"]) + float(g["fy"]) < -0.2 else "front"
-			gpiece(c, "%s:%s:chAir:%d" % [gun, view, fr], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, float(g["fx"]) - float(g["fy"]) < 0.0)
+			var flipped: bool = float(g["fx"]) - float(g["fy"]) < 0.0
+			if lively():
+				view = _side8(g)
+				flipped = false
+			gpiece(c, "%s:%s:chAir:%d" % [gun, view, fr], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, flipped)
 	for f in flights:
 		var k := floori(float(f["t"]) * 30.0)
 		if k >= 2:

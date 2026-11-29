@@ -78,7 +78,7 @@ const TURN: Readonly<Record<MoreSide, number>> = MORE_TURN;
  * right (turned 135, as the art chat's films show it from behind: tests/golem_moves.test.ts). Both turns are among the
  * eight its checks are run on.
  */
-const GOLEM_TURN: Record<GameView, number> = { front: 45, back: 135 };
+const GOLEM_TURN: Record<string, number> = { front: 45, back: 135, toward: 0, side: 90, away: 180, frontL: 315, sideL: 270, backL: 225 };
 /** THE CONTRAPTION is built throwing to the picture's right (dev/sculpt_contraption.ts): turned to throw down and to the right, and up and to the right. */
 const CON_TURN: Record<GameView, number> = { front: 315, back: 45 };
 
@@ -346,6 +346,16 @@ function golemSet(view: GameView, gun: GolemGun): AnimSet {
     walkStride: ((GWALK.round / CLIP_FPS) * GWALK.speed) / UNITS_PER_TILE,
     clips: { attack: punch, heavy: pound, attack2: cannon, fall: down },
   };
+}
+
+/**
+ * THE GOLEM FROM ALL EIGHT SIDES (the Godot chat, his words of 29 Nov 2026: “he doesnt have 8 sides drawn”): the six besides the
+ * two above, each painted truly (never one turned over), as the heroes are: down the screen, to the right, up it, and down to the
+ * left, to the left, up to the left. Its set in one of them (tools/godot_golem_wheel.ts bakes its stand, roll, stop and shots so).
+ */
+export const GOLEM_SIDES: Record<string, number> = { toward: 0, side: 90, away: 180, frontL: 315, sideL: 270, backL: 225 };
+export function golemSetFor(side: string, gun: GolemGun): AnimSet {
+  return golemSet(side as GameView, gun);
 }
 
 /** Her Golem's pictures, both views, with arm `gun` (the cannon, as he picked it; with her tree's GUN ARM, the one she picks). */

@@ -958,6 +958,9 @@ func _ready() -> void:
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (NIGHT IN THE TOWN AND ON FLOOR 1, night.gd: `--night=1` on for a run, `--night=0` off)
+	if _arg("night") != "":
+		preload("res://scripts/night.gd").on = _arg("night") == "1"
 	# (THE TINKERER'S BUILDS, heroes/tinkerer_builds.gd: `--tbuilds=1` on for a run, the trees made again)
 	if _arg("tbuilds") != "":
 		preload("res://scripts/heroes/tinkerer_builds.gd").on = _arg("tbuilds") == "1"
@@ -1124,7 +1127,7 @@ func _ready() -> void:
 	# (a new game begins in town: game.ts constructor, enterTown; shot mode's fights begin on floor 1)
 	var first := _arg("place")
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "questtalk", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live"]
 	var fresh := new_hero.duplicate()
@@ -1683,11 +1686,16 @@ func _build(where: String, arrive: String) -> void:
 		_hero_light.queue_free()
 		_hero_light = null
 	look = null
+	# (NIGHT, night.gd: night until the ride up from floor 5 brings the morning)
+	preload("res://scripts/night.gd").morning = loot.morning
 	if looked:
 		look = Look.new()
 		look.place = files_of(where)
 		# (floor 2 under one night sky, look.gd F2_SKY; `--f2sky=1` for its pictures)
 		look.f2_sky = look.F2_SKY or _arg("f2sky") == "1"
+		look.f2_keep = look.F2_KEEP or _arg("f2keep") == "1"
+		look.wall_tops = look.WALL_TOPS or _arg("walltops") == "1"
+		look.mend = look.MEND or _arg("mend") == "1"
 		look.back_layer = back
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
@@ -3854,6 +3862,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_deftal.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (NIGHT IN THE TOWN AND ON FLOOR 1: --only=night, its pictures, check_night.gd)
+	if _arg("only") == "night":
+		await preload("res://scripts/check_night.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
 		await preload("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
@@ -4023,6 +4036,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SIX ENEMIES MADE LIVELIER: check_enemies8.gd)
 	if _arg("only") == "enemies8":
 		await preload("res://scripts/check_enemies8.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (EVERY WALL OF A FLOOR, the whole of it pictured a screen at a time: check_walls.gd, --floor=<N>)
+	if _arg("only") == "walls":
+		await preload("res://scripts/check_walls.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SPLASH SHARP: check_splash.gd)
+	if _arg("only") == "splash":
+		await preload("res://scripts/check_splash.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)
