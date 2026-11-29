@@ -68,13 +68,13 @@ export const CAPTAIN_NAME = 'KNIGHT-CAPTAIN';
 /** The broken songbird before the King's throne, floor 19 (game/act2/keep.ts; game/act1_rules/gking.ts brokenBird). */
 export const BROKEN_BIRD = 'the clockwork songbird, broken';
 /** Under "Return to the KNIGHT-CAPTAIN": where he stands. */
-export const CAPTAIN_WHERE = "In the Keep's barracks, floor 19.";
+export const CAPTAIN_WHERE = "In the Keep's barracks.";
 
 export const QUEST1620_TEXT = {
   birdAsk: 'The armourer: "The King had a clockwork songbird, the finest thing I ever saw made. They say it could sing over any silence. It\'s broken now. Bring me its key, its spring and the bird, and I\'ll make it sing again."',
-  birdAskPrompt: 'Armourer: a task',
+  birdAskPrompt: 'Armourer',
   partGot: (what: string, k: number) => `You take ${what === 'body' ? 'the songbird' : `the songbird's ${what}`} (${k} of 3).`,
-  birdGivePrompt: 'Armourer: the songbird',
+  birdGivePrompt: 'Armourer',
   birdMended: (word: string, tower: boolean) =>
     `The armourer winds the songbird, and it sings. "That song will open any door." He gives you ${word}.${tower ? ' The waypoint will take you up to the Quiet Tower.' : ''}`,
   towerShut: 'The door to the Quiet Tower stays shut. It opens only to a song.',
@@ -85,14 +85,14 @@ export const QUEST1620_TEXT = {
   birdLabel: 'The songbird',
   captainLabel: 'Knight-Captain',
   courtAsk: 'The stranger: "Royal cards, eh? Bring me one of each. Princess, Prince, Queen and King. A whole court is worth more than any hand."',
-  courtAskPrompt: 'Stranger: a task',
-  courtGivePrompt: 'Stranger: the whole court',
+  courtAskPrompt: 'Stranger',
+  courtGivePrompt: 'Stranger',
   courtGiven: 'The stranger takes the four cards and grins. "A whole court. Here, this is worth more than any hand."',
   captainJarLabel: "The captain's voice",
-  captainJarGot: "You take a jar marked with the King's crest: the KNIGHT-CAPTAIN'S VOICE.",
+  captainJarGot: "You take the KNIGHT-CAPTAIN'S VOICE.",
   captainSilent: 'The knight-captain stands at his post, silent. The Silent Order took his voice.',
   captainPrompt: 'Knight-captain',
-  captainGivePrompt: 'Knight-captain: his voice',
+  captainGivePrompt: 'Knight-captain',
   captainSpeaks: 'The knight-captain drinks his voice back: "Stand down!" His knights lower their swords. "The King\'s armoury is yours. Take this."',
   captainAgain: 'The knight-captain: "My knights are with you."',
 };

@@ -57,10 +57,7 @@ func _near(at: Vector2) -> void:
 
 
 func _said(start: String) -> String:
-	for m in M.loot.msgs:
-		if str(m["text"]).begins_with(start):
-			return str(m["text"])
-	return ""
+	return M._said_or_heard(start)
 
 
 func _camp() -> void:
@@ -127,7 +124,7 @@ func _mystic_ask() -> void:
 	await M._key(KEY_E)
 	await _run(0.3)
 	var said := _said("The mystic: \"Every voice")
-	_line(M.place == "camp" and shown == "E: Mystic: a task" and Q.jar == "asked" and said != "",
+	_line(M.place == "camp" and shown == "E: Mystic" and Q.jar == "asked" and said != "",
 		"floor 11 cleared, in the camp the mystic's prompt '%s'; used, she asks (jar %s): %s" % [shown, Q.jar, said.substr(0, 60)])
 	var marks: Array = M.quest610.givers()
 	_line(not marks.has("mystic"), "asked, she has nothing more for him until the jar is brought (quest marks over %s)" % [marks])
@@ -172,7 +169,7 @@ func _jar_brought() -> void:
 			got = w
 	var said := _said("The mystic uncorks the jar")
 	await _snap("the_jar_brought")
-	_line(shown == "E: Mystic: the Crier's voice" and Q.jar == "given" and got != "" and said.find(got.to_upper()) >= 0,
+	_line(shown == "E: Mystic" and Q.jar == "given" and got != "" and said.find(got.to_upper()) >= 0,
 		"the jar brought ('%s'): she uncorks it (jar %s), and gives a city word: %s; '%s'" % [shown, Q.jar, got.to_upper(), said.substr(said.length() - 40)])
 
 
@@ -269,7 +266,7 @@ func _the_page_laid() -> void:
 	await _run(0.15)
 	await _snap("the_page_laid")
 	var after: int = Censor.inked_count(M.map)
-	_line(not ready0 and inked and before >= 4 and shown == "E: Unstruck page: wipe away the ink (3 left)" and after == 0 and Q.pages_used == 1 and Q.in_hand() == 2 and _said("The page drinks up his ink (2 left)") != "",
+	_line(not ready0 and inked and before >= 4 and shown == "E: Wipe away the ink (3 left)" and after == 0 and Q.pages_used == 1 and Q.in_hand() == 2 and _said("The page drinks up his ink (2 left)") != "",
 		"before his ink lies, no page to lay (%s); %d tiles under his ink: '%s'; laid: all of it dried away (%d left), %d in hand; '%s'" % [ready0, before, shown, after, Q.in_hand(), _said("The page drinks")])
 	await _run(1.0)
 	await _snap("the_floor_clean")
@@ -284,7 +281,7 @@ func _the_clapper() -> void:
 	await M._key(KEY_E)
 	await _run(0.3)
 	var said := _said("The armourer: \"The Silent Order")
-	_line(shown == "E: Armourer: a task" and Q.clapper == "asked" and said != "", "the armourer (floor 10 cleared, the furnace's quest done): '%s'; used, he asks (clapper %s)" % [shown, Q.clapper])
+	_line(shown == "E: Armourer" and Q.clapper == "asked" and said != "", "the armourer (floor 10 cleared, the furnace's quest done): '%s'; used, he asks (clapper %s)" % [shown, Q.clapper])
 	# (the Bells won on floor 11: the clapper falls with the explosion, the first time)
 	await _floor(11)
 	await _alone([])
@@ -316,7 +313,7 @@ func _the_clapper() -> void:
 	await _snap("the_clapper_brought")
 	await _run(0.6)
 	await _snap("the_bell_swinging")
-	_line(shown == "E: Armourer: the clapper" and Q.clapper == "given" and not bell.is_empty() and b_at.distance_to(ar) >= 2.0 and b_at.distance_to(ar) <= 3.2 and solid,
+	_line(shown == "E: Armourer" and Q.clapper == "given" and not bell.is_empty() and b_at.distance_to(ar) >= 2.0 and b_at.distance_to(ar) <= 3.2 and solid,
 		"the clapper brought ('%s'): hung in the camp's bell at %s, %.1f tiles from his forge, stood on no more (%s)" % [shown, b_at, b_at.distance_to(ar), solid])
 	_line(picks.size() == 3 and rare and Q.laid_out.size() == 3, "his pick laid out before him: %d pieces, %s, all rare (%s), kept for him until one is taken (%d)" % [picks.size(), kinds, rare, Q.laid_out.size()])
 	var mods: Array = picks.map(func(d): return int(d["item"].get("affixes", 0)))

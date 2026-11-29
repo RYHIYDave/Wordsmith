@@ -2542,15 +2542,22 @@ func quest_talk_on() -> bool:
 	return QUEST_TALK
 
 
-## A quest giver's line (the wordsmith's, the armourer's): with QUEST TALK on, the words between its quotes in his box over his
-## head, and what follows them (what he gives) in the feed; off, the whole line in the feed as before.
+## A quest giver's line (the wordsmith's, the armourer's, the mystic's, the stranger's): with QUEST TALK on, in town where he stands,
+## the words between its quotes in his box over his head, and what is told around them in the feed: before them, less the name
+## that only says who speaks ("The armourer:"), and after them (what he gives). Off, or where he is not to be found, the whole line
+## in the feed as before.
 func giver_says(who: String, line: String, color: Color) -> void:
 	var a := line.find("\"")
 	var b := line.find("\"", a + 1) if a >= 0 else -1
-	if not quest_talk_on() or _speech == null or b < 0:
+	if not quest_talk_on() or _speech == null or b < 0 or not is_home(place) or not _speech.talk(who, line.substr(a + 1, b - a - 1)):
 		loot.say(line, color)
 		return
-	_speech.talk(who, line.substr(a + 1, b - a - 1))
+	var before := line.substr(0, a).strip_edges()
+	if before.ends_with(":"):
+		var cut := before.rfind(". ")
+		before = before.substr(0, cut + 1).strip_edges() if cut >= 0 else ""
+	if before != "":
+		loot.say(before, color)
 	var rest := line.substr(b + 1).strip_edges()
 	if rest != "":
 		loot.say(rest, color)
@@ -2639,6 +2646,19 @@ func _quest_said(line: String) -> bool:
 	var rest := line.substr(b + 1).strip_edges()
 	var over: bool = _speech.heard.any(func(h): return str(h[1]) == words)
 	return over and (rest == "" or _wu_said(rest) == rest)
+
+
+## (the checks) The line said that begins so: in the feed, or (QUEST TALK) a giver's words over his head as the feed had them
+## ("The mystic: \"...\""); or "".
+func _said_or_heard(begins: String) -> String:
+	var s := _wu_said(begins)
+	if s != "" or _speech == null:
+		return s
+	for h in _speech.heard:
+		var line := "The %s: \"%s\"" % [str(h[0]), str(h[1])]
+		if line.begins_with(begins):
+			return line
+	return ""
 
 
 ## (the words' check) The line among what has just been said that begins so, or "".

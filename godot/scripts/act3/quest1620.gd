@@ -180,7 +180,7 @@ func hand_in(due: String, at: Vector2) -> void:
 		else:
 			court = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
-		loot.say(_t(due), MSG_QUEST)
+		main.giver_says("armourer" if due == "birdAsk" else "stranger", _t(due), MSG_QUEST)
 		return
 	if due == "birdGive":
 		# (mended: one of the deepest words for it; and, the King fallen, the camp's waypoint on up to the Quiet Tower)
@@ -193,7 +193,7 @@ func hand_in(due: String, at: Vector2) -> void:
 		if tower:
 			main.way_depth = 20
 		main.sfx.play("rare")
-		loot.say(_t("birdMendedTower" if tower else "birdMended", -1, str(Words.word(w)["name"]).to_upper()), MSG_QUEST)
+		main.giver_says("armourer", _t("birdMendedTower" if tower else "birdMended", -1, str(Words.word(w)["name"]).to_upper()), MSG_QUEST)
 		return
 	if due != "courtGive":
 		return
@@ -207,7 +207,7 @@ func hand_in(due: String, at: Vector2) -> void:
 	if it != null:
 		loot.lay_item(main.hero.world, it)
 	main.sfx.play("rare")
-	loot.say(_t("courtGiven"), MSG_QUEST)
+	main.giver_says("stranger", _t("courtGiven"), MSG_QUEST)
 
 
 ## A fully modded rare of slot `sl` at the level the game rolls it at, max(1, power, min(20, floors cleared)) (game.ts handIn1620,

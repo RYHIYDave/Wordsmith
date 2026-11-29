@@ -211,7 +211,7 @@ func _process(dt: float) -> void:
 		return
 	var an := altar_near()
 	if an >= 0:
-		prompt = ["E: Altar: give words to open the door", an]
+		prompt = ["E: Give words to open the door", an]
 		if Input.is_action_just_pressed("interact") and not main._inv.visible:
 			main._inv.open_altar(an, self)
 	var h: Vector2 = hero.world

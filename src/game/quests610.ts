@@ -15,7 +15,7 @@
 // 2. THE EYRIE: the first time the Queen falls, the hero plucks a feather from her; and, a moment after, A SHORT SCENE: the hero
 //    walks to the eyrie's edge, the picture pans out over the drop to the town far below under the cult's dome (render/outdoor.ts
 //    paints it there), the hero says a line of their own, and the picture comes back. (EYRIE_SCENE; Game.scene; render.ts sceneLean.)
-// 3. THE FEATHER BROUGHT: the mystic reads the dome in it: the cult's siege magic, fed from three pillars in the Sunken Fen; only a
+// 3. THE FEATHER BROUGHT: the mystic reads the dome in it: the cult's siege magic, fed from three obelisks in the Sunken Fen; only a
 //    ward-stone can put them out, and the cult broke theirs in three: two pieces in the Pinewood's two side areas, the third with the
 //    Stag (floor 9). (TO COME: the two side areas, the pieces, and the pillars in the Fen's fight, which the art chat is redrawing at
 //    his word of 7 Nov, 00:07 to 00:13: a swamp colossus, its third phase his siege magic.)
@@ -77,21 +77,21 @@ export const HUNT_LINE = { enter: 6, fallen: 4 };
 
 export const QUEST610_TEXT = {
   featherAsk: 'The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and sees everything. Bring me one of her feathers, and I will see what she has seen."',
-  featherAskPrompt: 'Mystic: a task',
+  featherAskPrompt: 'Mystic',
   featherGot: 'You pluck the Queen\'s FEATHER.',
-  featherGivePrompt: 'Mystic: the Queen\'s feather',
-  featherGiven: 'The mystic: "A dome of the cult\'s siege magic, fed from three pillars in the Sunken Fen. Only a ward-stone can put them out, and the cult broke theirs in three. Two pieces are hidden in the Pinewood. The Stag carries the third."',
+  featherGivePrompt: 'Mystic',
+  featherGiven: 'The mystic: "A dome of the cult\'s siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult broke theirs in three. Two pieces are hidden in the Pinewood. The Stag carries the third."',
   /** (FLOOR 9'S SIDE BOSSES, F9_LAIRS on) the same, its pieces with the Pinewood's three bosses. */
-  featherGivenBosses: 'The mystic: "A dome of the cult\'s siege magic, fed from three pillars in the Sunken Fen. Only a ward-stone can put them out, and the cult broke theirs in three. The beasts of the Pinewood carry the pieces: the Mist Wolf, the Troll Chieftain and the Hollow Stag."',
+  featherGivenBosses: 'The mystic: "A dome of the cult\'s siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult broke theirs in three. The beasts of the Pinewood carry the pieces: the Mist Wolf, the Troll Chieftain and the Hollow Stag."',
   piecesHere: 'Pieces of the ward-stone are on this floor.',
   /** (FLOOR 9'S SIDE BOSSES, F9_LAIRS on) the same: who carries them. */
   piecesHereBosses: 'The Mist Wolf, the Troll Chieftain and the Hollow Stag carry the ward-stone\'s pieces.',
   pieceGot: (k: number) => `You take a piece of the WARD-STONE (${k} of 3).`,
-  piecesWhole: 'All three pieces of the WARD-STONE. The pillars in the Sunken Fen wait.',
+  piecesWhole: 'All three pieces of the WARD-STONE. Find the obelisks.',
   pieceLabel: 'Ward-stone piece',
-  pillarsLit: 'The cult\'s three obelisks blaze with the siege. While one burns, the Drowned Eye cannot be hurt.',
-  pillarsLitNoPiece: 'The cult\'s three obelisks blaze with the siege. While one burns, the Drowned Eye cannot be hurt. Strike them down.',
-  pillarPrompt: 'Obelisk: set a ward-stone piece',
+  pillarsLit: 'Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt.',
+  pillarsLitNoPiece: 'Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt. Strike them down.',
+  pillarPrompt: 'Set a ward-stone piece',
   pillarSet: (left: number) => (left > 0 ? `The ward-stone piece flares, and the obelisk goes dark. ${left} still burn${left === 1 ? 's' : ''}.` : 'The ward-stone piece flares, and the last obelisk goes dark.'),
   pillarBroken: (left: number) => (left > 0 ? `The obelisk cracks and goes dark. ${left} still burn${left === 1 ? 's' : ''}.` : 'The last obelisk cracks and goes dark.'),
   siegeBroken: 'THE SIEGE IS BROKEN. The Drowned Eye can be hurt.',

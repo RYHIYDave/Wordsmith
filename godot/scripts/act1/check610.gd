@@ -32,7 +32,7 @@ func step(name: String, ok: bool, what: String) -> void:
 
 
 func said(begins: String) -> String:
-	return M._wu_said(begins)
+	return M._said_or_heard(begins)
 
 
 func run(main, h, d: String) -> void:
@@ -101,11 +101,11 @@ func _town_ask(h) -> void:
 	_by_mystic(h)
 	await M._wait(0.6)
 	var b: Dictionary = M.guide.banner(true)
-	await step("town_mystic_mark", q6.givers().has("mystic") and b.get("text", "") == "Speak to the MYSTIC", "the gate down the mountain open: the mystic has a task (givers %s); her mark over her; the line \"%s\" / \"%s\"" % [str(q6.givers()), b.get("text", ""), b.get("sub", "")])
+	await step("town_mystic_mark", q6.givers().has("mystic") and b.get("text", "") == "Speak to the MYSTIC.", "the gate down the mountain open: the mystic has a task (givers %s); her mark over her; the line \"%s\" / \"%s\"" % [str(q6.givers()), b.get("text", ""), b.get("sub", "")])
 	var asked: String = M.town.prompt[0]
 	await M._key(KEY_E)
 	await M._wait(0.4)
-	await step("town_mystic_asks", asked == "E: Mystic: a task" and q6.feather == "asked" and said("The mystic: \"No word") != "", "used (\"%s\"): \"%s\"" % [asked, said("The mystic: \"No word")])
+	await step("town_mystic_asks", asked == "E: Mystic" and q6.feather == "asked" and said("The mystic: \"No word") != "", "used (\"%s\"): \"%s\"" % [asked, said("The mystic: \"No word")])
 
 
 # --- the strongholds ---
@@ -157,7 +157,7 @@ func _hold_through(h, H) -> void:
 	await M._key(KEY_E)
 	await M._wait(0.4)
 	var inv = M._inv
-	await step("f6_altar_opens", str(prompt[0]) == "E: Altar: give words to open the door" and inv.visible and inv.altar == 0, "at the altar: \"%s\"; E opens the gear screen with the altar beside it" % str(prompt[0]))
+	await step("f6_altar_opens", str(prompt[0]) == "E: Give words to open the door" and inv.visible and inv.altar == 0, "at the altar: \"%s\"; E opens the gear screen with the altar beside it" % str(prompt[0]))
 	var a: String = H.lay(0, "frost")
 	var b: String = H.lay(0, "fire")
 	var c: String = H.lay(0, "power")
@@ -306,7 +306,7 @@ func _town_give(h) -> void:
 	var giving: String = M.town.prompt[0]
 	await M._key(KEY_E)
 	await M._wait(0.4)
-	await step("town_feather_given", b.get("text", "") == "Return to the MYSTIC" and giving == "E: Mystic: the Queen's feather" and q6.feather == "given" and said("The mystic: \"A dome") != "", "the line \"%s\"; \"%s\": \"%s\"" % [b.get("text", ""), giving, said("The mystic: \"A dome")])
+	await step("town_feather_given", b.get("text", "") == "Speak to the MYSTIC." and giving == "E: Mystic" and q6.feather == "given" and said("The mystic: \"A dome") != "", "the line \"%s\"; \"%s\": \"%s\"" % [b.get("text", ""), giving, said("The mystic: \"A dome")])
 
 
 # --- the Pinewood: the side areas, the pieces ---
