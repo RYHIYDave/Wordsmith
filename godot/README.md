@@ -2052,6 +2052,27 @@ off, Too slow, Layout”; “Straight down”; then “Build both in the game (R
   scroll bar, a rune pressed then a slot, a rune carried to a slot; the stone, the hints, a meld frame by frame, taken, a
   rank up). `--only=meld` (its 15) and `--only=menus` (the LEXICON line now the bag's) pass on it.
 
+## The town's cage comes up through a trap door (the Art agent, 29 Nov 2026; OFF until his yes)
+
+His words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town to appear when you ride the cage up from the
+fleshmancer's lair.  have some sort of trap door slide open and the cage slides up then the character rides up and steps out.
+until that time, i dont want a cage in the main town.” The art only, behind `town.gd` `CAGE_RISES` (off: the town as it was):
+when the cage has come up, his arrival playing the film and the save are the Build lane's (docs/mockups/town_cage/README.md
+says what Build gets and what is left to do).
+
+- `scripts/town_cage.gd`, on the shaft's tile in the hall's near corner, in place of the look's shaft head (`look.gd` `_cage_out`):
+  BEFORE, a hatch shut in the floor (a stone kerb, two iron-bound oak leaves, the hoist's cable down through their eye) and no
+  cage; THE FILM (`play(hero)`, 120 frames at 30 a second and a tenth of a second held at the landing): the leaves knocked from
+  below, unlatched, whipped apart; the cage up the shaft with him in it, onto its catches, its gate back; he steps out onto the
+  hall's edge row and turns to look up the hall; AFTER, the cage standing there. The cage floor 5's own to the pixel
+  (art/shaft.ts `paintCage`), its gate toward +y, the tile he may walk out onto; no posts round it.
+- `scripts/hero.gd` `ride`, `ride_end`, `ride_lift`, `ride_way`: he is lifted with the cage's floor (the screen not following),
+  what of him is under the hall's floor not drawn but for what is seen down the hatch's mouth (hide_clip.gd), no stick moving
+  him while he rides; `shadows.gd`: no shadow of him on the floor while he is under it. Nothing of these without a ride.
+- Checks: `--only=towncage --shots=<dir>` under `--fixed-fps 30` (13 of 13: off, the town as it is; on, before, the film at its
+  moments, his step out, after; off again); `--only=towncage_film --shots=<dir>`, every frame kept for ffmpeg. Pictures and the
+  film: docs/mockups/town_cage/.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
@@ -2090,6 +2111,7 @@ Nothing of the game's own: every talent of every tree is in.
 | `assets/heroes/golem*`, `tinkerer_fx*` | the Tinkerer's Golem (its moves, run, rocket jump and everything at it) and her effects' pieces, with her tune: `npx tsx tools/godot_tinkerer.ts` (about half a minute) |
 | `assets/heroes/veteran*` | the Brawler's moves' numbers and the art's places frame by frame, his bursts, rings and stars: `npx tsx tools/godot_veteran.ts` |
 | `assets/ui/meld_stone.*` | the wordsmith's melding stone's picture and where its things lie, from the mock-up's own drawing: `node docs/mockups/rune_bag/build.mjs`, then in the page `mock.slabURL()` and `mock.geo()` (docs/mockups/rune_bag/README.md) |
+| `assets/town/cage` | the town's cage coming up through its trap door, painted by the game's painters (src/art/town_trap.ts; the cage art/shaft.ts's own): the hatch before and the cage after (`stills.*`), every frame of the film in three layers with its lift and its jolts (`film.*`): `npx tsx tools/godot_town_trap.ts` (a few seconds) |
 | `assets/font`, `assets/hud` | the game's two pixel fonts, `npx tsx tools/godot_font.ts`; the HUD's pictures, colours and names, `npx tsx tools/godot_hud.ts` |
 | `scripts/` | GDScript, each file saying which TypeScript it follows |
 
