@@ -2550,6 +2550,21 @@ func quest_talk_on() -> bool:
 	return QUEST_TALK
 
 
+## FLOOR 3'S FURNACE, STEP BY STEP (furnace.gd floor_step, banner; guide.gd): the line at the top and the quest's line on the left
+## told each step on the floor: Defeat the Stoker as he is come near, Grab the crank gear (its name on it where it lies), Use the
+## crank, then the way clear. His words, 29 Nov 2026, 09:08: “i need a banner to pop up as you approach the Stoker and update the
+## quest to Defeat the Stoker.  then i need the crank properly labeled on the ground and the quest updated to grab the crank.  then
+## updated to use the crank to shut down the furnace, then updated to continue now that the way is unblocked”. OFF until his yes to
+## pictures of it (PICTURES FIRST); `--furnacesteps=1` sets it on (the pictures: check_furnace_steps.gd, `--only=furnacesteps`).
+const FURNACE_STEPS := false
+
+
+func furnace_steps_on() -> bool:
+	if _arg("furnacesteps") != "":
+		return _arg("furnacesteps") == "1"
+	return FURNACE_STEPS
+
+
 ## A quest giver's line (the wordsmith's, the armourer's, the mystic's, the stranger's): with QUEST TALK on, in town where he stands,
 ## the words between its quotes in his box over his head, and what is told around them in the feed: before them, less the name
 ## that only says who speaks ("The armourer:"), and after them (what he gives). Off, or where he is not to be found, the whole line
@@ -3694,6 +3709,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE ALTAR ROOM: check_altar_rooms.gd)
 	if _arg("only") == "autorun":
 		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
+	if _arg("only") == "furnacesteps":
+		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
