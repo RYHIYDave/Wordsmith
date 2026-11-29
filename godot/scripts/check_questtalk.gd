@@ -71,7 +71,12 @@ func run(main, h, dir: String) -> void:
 
 	# --- floor 3, the quest on the left below ground
 	await main.go_to("floor3", "stairs")
-	await main._wait(1.6)
+	# (the floor's name card up first: the quest's line waits under it, as every line at the top does)
+	var tw := 0.0
+	while not main._hud.floor_card.is_empty() and tw < 10.0:
+		await main.get_tree().process_frame
+		tw += main.get_process_delta_time()
+	await main._wait(1.0)
 	await main._snap(dir + "/q5_floor_3.png")
 	_line(_log_names().size() == 1 and _talk() == "", "floor 3: on the left %s; no box below ground" % [_log_names()])
 	loot.furnace = "gear"
