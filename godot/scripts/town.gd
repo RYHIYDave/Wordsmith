@@ -177,6 +177,12 @@ func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else CAMP_DIR if camp else DIR) + "/layout.json"))
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
 	if LEXICON_IN_STASH:
+		# (THE PRISON TOWN: the tile it stood on, in the very middle of the hall, is floor to walk again: nothing is drawn there, and
+		# he was stopped by it all the same; found as the four pots beside it were taken out, check `--only=townpots`)
+		if not camp and not rim and main != null and main.map != null:
+			for p in data.get("props", []):
+				if str(p["kind"]) == "lexicon":
+					main.map.walk[floori(float(p["y"])) * int(main.map.w) + floori(float(p["x"]))] = 1
 		data["stations"] = (data["stations"] as Array).filter(func(s): return str(s["kind"]) != "lexicon")
 		data["props"] = (data.get("props", []) as Array).filter(func(p): return str(p["kind"]) != "lexicon")
 	# (DELVE DEEPER: the Shaft's Rim's record stone is used, the way deeper: main.gd delve_deeper)

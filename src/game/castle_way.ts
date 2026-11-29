@@ -12,9 +12,15 @@ import type { Level, PropInst } from './state';
 import { T_FLOOR } from './types';
 
 /** The pots: which, and where each stands (its floor point; its tile is the one under it). */
+// FOUR TAKEN OUT OF THE MIDDLE OF THE HALL (his words, from the queue's drop box, 29 Nov 2026, 15:32: “there are 4 plants in pots in
+// town that seem almost strategically placed to block the character from moving in the center of town.  two just in the middle, one
+// blocking the mystic, and one blocking the wordsmith.  please remove them”): the potted herbs at 12.35, 11.4 and the potted flowers at
+// 14.1, 11.35 (the middle), the potted flowers at 17.4, 14.5 (before the mystic's table) and at 11.4, 15.6 (before the wordsmith's
+// slab). Not in this list, so that the town recorded again for Godot (tools/godot_town.ts, tools/godot_looks.ts) does not have them:
+// godot's check `--only=townpots` says so if they come back.
 export const CASTLE_POTS: readonly (readonly [string, number, number])[] = [
-  ['potted herbs', 7.55, 6.42], ['potted flowers', 12.45, 6.45], ['potted herbs', 12.35, 11.4], ['potted flowers', 14.1, 11.35], ['a fern in a pot', 17.35, 10.35],
-  ['potted flowers', 17.4, 14.5], ['potted herbs', 11.25, 18.55], ['a bay tree in a pot', 21.55, 8.5], ['potted flowers', 11.4, 15.6], ['a fern in a pot', 13.2, 19.45],
+  ['potted herbs', 7.55, 6.42], ['potted flowers', 12.45, 6.45], ['a fern in a pot', 17.35, 10.35],
+  ['potted herbs', 11.25, 18.55], ['a bay tree in a pot', 21.55, 8.5], ['a fern in a pot', 13.2, 19.45],
   ['a bay tree in a pot', 6.42, 10.0], ['potted flowers', 6.42, 13.0], ['potted herbs', 6.42, 16.0], ['potted flowers', 8.7, 6.42],
 ];
 /** The names of the pots. */
