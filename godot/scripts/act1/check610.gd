@@ -405,7 +405,7 @@ func _fen(h) -> void:
 	M.sight.see_all()
 	P.light_at()
 	await M._wait(0.5)
-	await step("f10_pillars_lit", P.burning() == 3 and P.shields() and said("The cult's three obelisks blaze with the siege.") != "", "his third phase begun (the Colossus's fight's call): the three blaze: \"%s\"" % said("The cult's three obelisks"))
+	await step("f10_pillars_lit", P.burning() == 3 and P.shields() and said("Three obelisks blaze.") != "", "his third phase begun (the Colossus's fight's call): the three blaze: \"%s\"" % said("Three obelisks blaze."))
 	var i: int = P.near()
 	var prompt: Array = M.prompt()
 	await M._key(KEY_E)

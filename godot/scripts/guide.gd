@@ -81,14 +81,15 @@ const QUEST_LOG := {
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Take a feather from the Queen vulture on the Ledge Road."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Bring the feather to the mystic."],
-	"wardstone": ["THE WARD-STONE", "Find the three pieces of the ward-stone (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces in the cult's obelisks."],
+	"wardstone": ["THE WARD-STONE", "Take the ward-stone's pieces from the beasts of the Pinewood (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces in the cult's obelisks in the Sunken Fen."],
+	"wardstoneDone": ["THE WARD-STONE", "The siege is broken. Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find one of the Silent Order's jars in the sewers."],
 	"jarCarried": ["THE CRIER'S VOICE", "Bring the Crier's voice to the mystic."],
 	"pages": ["THE UNSTRUCK PAGES", "Find the three unstruck pages (%d of 3)."],
 	"pagesWhole": ["THE UNSTRUCK PAGES", "Lay a page down to wipe away the Censor's ink."],
-	"clapper": ["THE CLAPPER", "Get a silenced bell ringing again. Bring the armourer what's left."],
+	"clapper": ["THE CLAPPER", "Wake the Muffled Bell and ring every bell in time. Bring the armourer the clapper."],
 	"clapperCarried": ["THE CLAPPER", "Bring the clapper to the armourer."],
 	# (floors 16 to 20: the armourer's songbird, the stranger's court, the knight-captain's voice)
 	"bird": ["THE SONGBIRD", "Find its key, its spring and the bird (%d of 3)."],
@@ -140,7 +141,11 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				if int(loot.cleared) < 10:
-					out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
+					var p = q6.get("pillars")
+					if p != null and is_instance_valid(p) and p.siege_broken():
+						out.append(_logged("wardstoneDone"))
+					else:
+						out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
 	var q11 = main.get("quest1115")
 	if q11 != null:
 		match str(q11.jar):

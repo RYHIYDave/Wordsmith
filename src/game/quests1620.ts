@@ -78,7 +78,7 @@ export const QUEST1620_TEXT = {
   birdMended: (word: string, tower: boolean) =>
     `The armourer winds the songbird, and it sings. "That song will open any door." He gives you ${word}.${tower ? ' The waypoint will take you up to the Quiet Tower.' : ''}`,
   towerShut: 'The door to the Quiet Tower stays shut. It opens only to a song.',
-  songPrompt: 'Songbird: sing',
+  songPrompt: 'Let the songbird sing',
   sang: 'The songbird sings. The dust blows away.',
   keyLabel: 'Songbird\'s key',
   springLabel: 'Songbird\'s spring',

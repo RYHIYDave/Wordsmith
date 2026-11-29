@@ -167,9 +167,10 @@ func _jar_brought() -> void:
 	for w in before:
 		if int(M.loot.words.get(w, 0)) == before[w] + 1:
 			got = w
-	var said := _said("The mystic uncorks the jar")
+	# (QUEST TALK: the Crier's words in the box over the mystic's head, "She gives you ..." in the feed after them)
+	var said := _said("The mystic uncorks the jar") + " " + _said("She gives you")
 	await _snap("the_jar_brought")
-	_line(shown == "E: Mystic" and Q.jar == "given" and got != "" and said.find(got.to_upper()) >= 0,
+	_line(shown == "E: Mystic" and Q.jar == "given" and got != "" and said.begins_with("The mystic uncorks the jar") and said.find(got.to_upper()) >= 0,
 		"the jar brought ('%s'): she uncorks it (jar %s), and gives a city word: %s; '%s'" % [shown, Q.jar, got.to_upper(), said.substr(said.length() - 40)])
 
 

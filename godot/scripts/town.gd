@@ -524,7 +524,7 @@ func _use() -> void:
 				prompt = ["", ""]
 			elif main.tablet_due():
 				# (ENDLESS_KEY: at the Shaft's Rim, the four shards held: game.ts handInNear, KEY_TEXT.prompt)
-				prompt = ["E: Wordsmith: set the four shards in the bench", "tablet"]
+				prompt = ["E: Set the four shards in the bench", "tablet"]
 			elif loot.quest == "heart":
 				prompt = ["E: Give the rune-stone", "give"]
 			elif loot.meld == "stone":

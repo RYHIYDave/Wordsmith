@@ -188,9 +188,9 @@ export const MUSTER = {
 
 export const MUSTER_TEXT = {
   ask: 'The mystic: "Every one of the cult\'s strongholds keeps a page of its muster roll. Bring me three, and we will know who truly leads them."',
-  askPrompt: 'Mystic: a task',
+  askPrompt: 'Mystic',
   got: (k: number) => `MUSTER ROLL PAGE (${k} of 3).`,
   label: 'Muster roll page',
-  givePrompt: 'Mystic: the muster roll',
+  givePrompt: 'Mystic',
   given: 'The mystic reads the roll: "Under all their names, a circle with none: the SILENT ORDER. They will not come through the gate. They will come in under the city, through the sewers." She lays out three pieces: take your pick.',
 };
