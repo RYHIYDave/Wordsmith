@@ -75,20 +75,20 @@ export const QUEST_TEXT = {
   // (his words, 29 Nov 2026, the floor's number “too on the nose”: “"The prison's furnace roars again, and it's fires block the way
   // through.  Find the source and shut the furnace down."”)
   furnaceAsk: 'The armourer: "The prison\'s furnace roars again, and its fires block the way through. Find the source and shut the furnace down."',
-  furnaceAskPrompt: 'Armourer: a task',
-  fireSeen: 'Fire bars the way into the hall. The furnace feeds it.',
-  crankNoGear: 'The forge crank: a gear is missing from it.',
+  furnaceAskPrompt: 'Armourer',
+  fireSeen: 'Fire bars the way into the hall. Find its source.',
+  crankNoGear: 'A gear is missing.',
   gearTaken: 'You take the CRANK GEAR. Set it in the forge crank.',
   stokerSeen: 'THE STOKER tends the furnace. The crank\'s gear is in him.',
   furnaceOut: 'The gear bites. The furnace dies, and the fire with it.',
-  rewardPrompt: 'Armourer: the furnace is out',
+  rewardPrompt: 'Armourer',
   reward: (word: string) => `The armourer: "The forge breathes easy again. Take this." He gives you a word: ${word}.`,
   meldAsk: 'The wordsmith: "The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain."',
-  meldAskPrompt: 'Wordsmith: a task',
+  meldAskPrompt: 'Wordsmith',
   meldWords: (a: string, b: string) => `He gives you two words, ${a} and ${b}, to meld.`,
   lesson: [
-    'MELDING: two damage words made one. Open the wordsmith, then MELD.',
-    'Tap a word, then a hollow; then the other word, the other hollow. MELD makes them one word, for runedust.',
+    'MELDING: two words made one. Open the wordsmith, then MELD.',
+    'Place a word into the altar; then the other word. MELD makes them one.',
   ],
-  gateUnbarred: 'The wordsmith unbars the gate down the mountain.',
+  gateUnbarred: 'The gate is unbarred.',
 };

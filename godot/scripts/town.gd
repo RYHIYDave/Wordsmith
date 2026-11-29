@@ -76,7 +76,7 @@ const FOLK := {
 	"wordsmith": {"phase": 6.4, "loops": 3, "work": "sw", "sound": ["rune_write", 0.3]},
 	"stranger": {"phase": 4.7, "loops": 2, "work": "se", "sound": ["coin", 16.0 / 30.0]},
 }
-const ASK := "The wordsmith: \"My ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring me the stone.\""
+const ASK := "The wordsmith: \"The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring me the stone.\""
 
 var main  # main.gd
 var hero
@@ -530,7 +530,7 @@ func _use() -> void:
 			elif loot.meld == "stone":
 				prompt = ["E: Give the Meldstone", "meld"]
 			elif loot.meld_ask_due():
-				prompt = ["E: Wordsmith: a task", "meldask"]
+				prompt = ["E: Wordsmith", "meldask"]
 			elif not loot.ring_lit and not loot.quest_given:
 				prompt = ["E: Talk to the wordsmith", "talk"]
 			else:
@@ -616,10 +616,14 @@ func _do(what: String) -> void:
 			main._inv.open_service("record")
 		"talk":
 			if loot.ring_lit:
-				loot.say("The wordsmith: \"The ring burns. Go, and use what it gives you.\"", Color(0.35, 0.9, 1.0))
+				main.giver_says("wordsmith", "The wordsmith: \"The ring burns. Go, and use what it gives you.\"", Color(0.35, 0.9, 1.0))
 			else:
 				loot.quest_given = true
-				main.show_words(ASK)
+				# (QUEST TALK: his words over his head, the quest's line on the left; else in the box at the middle as before)
+				if main.quest_talk_on():
+					main.giver_says("wordsmith", ASK, loot.MSG_QUEST)
+				else:
+					main.show_words(ASK)
 		"give":
 			# (game.ts lightRing: the quest done, the ring lit; 4.7 s later, giveRingWord)
 			loot.quest = ""
@@ -652,7 +656,7 @@ func _do(what: String) -> void:
 				barred = true
 				unbar = -1.0
 				told_barred = true
-				loot.say("The wordsmith unbars the gate down the mountain.", loot.MSG_QUEST)
+				loot.say("The gate is unbarred.", loot.MSG_QUEST)
 		"armourer", "mystic":
 			main.open_shop(what)
 		"feather":

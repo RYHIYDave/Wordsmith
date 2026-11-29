@@ -1942,7 +1942,7 @@ export const QUEST_ITEM = {
   promptSecs: 6,
   ringSecs: 4.7,
   // (EXITS, game/ways.ts: a new game begins in town, and the wordsmith, used, gives the quest; his line, and his prompt before it)
-  ask: 'The wordsmith: "My ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring me the stone."',
+  ask: 'The wordsmith: "The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring me the stone."',
   askPrompt: 'Talk to the wordsmith',
 };
 /**

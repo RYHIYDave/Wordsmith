@@ -38,6 +38,16 @@ var _tag_said := {}
 var _arrival := {}
 ## (for the checks: each line said aloud, [who, text])
 var heard: Array = []
+## QUEST TALK (main.gd quest_talk_on). His words, 29 Nov 2026, 01:02 (Eastern): “id like their longer quest giving dialogue to be in
+## text boxes about their head with a summary as the quest test on the left side of the screen”. What a quest giver says as he
+## gives a quest or takes it back, in a box over his head, as wide as TALK_W and up for as long as it takes to read (TALK_MIN, then
+## TALK_PER a letter); the quest's own short line stands on the left of the screen (guide.gd quest_log, hud.gd). Off until his yes
+## to pictures of it.
+const TALK_W := 150.0
+const TALK_MIN := 4.0
+const TALK_PER := 0.06
+## (the quest giver's words up now: who, text, where, how long up, for how long)
+var talk_line := {}
 
 
 func _ready() -> void:
@@ -76,6 +86,17 @@ func arrived() -> void:
 	var lines: Array = V.get("arrival", {}).get(h.cls, [])
 	if not lines.is_empty():
 		_arrival = {"t": 0.0, "line": lines.pick_random()}
+
+
+## (QUEST TALK) A quest giver's words, in his box over his head: game pixels wide as TALK_W at most, up TALK_MIN s at least.
+func talk(who: String, text: String) -> void:
+	var town = main.town
+	var at = _where(town, who) if town != null and is_instance_valid(town) else null
+	if at == null:
+		return
+	talk_line = {"who": who, "text": text, "at": at, "t": 0.0, "long": maxf(TALK_MIN, 1.5 + text.length() * TALK_PER)}
+	# (a townsperson's passing line gives way to it)
+	tag = {}
 
 
 ## THE STAIRS CAVE IN behind him on floor 1 (cave_in.gd, main.gd _cave_in): his own line a second after the rocks are down
@@ -178,6 +199,10 @@ func _process(dt: float) -> void:
 		# (a townsperson's line ends as he leaves the town: THE BUG HUNT, 24 Nov 2026, it followed him down the waypoint)
 		if float(tag["t"]) > TAG_TIME or main.town == null or not is_instance_valid(main.town):
 			tag = {}
+	if not talk_line.is_empty():
+		talk_line["t"] = float(talk_line["t"]) + dt
+		if float(talk_line["t"]) > float(talk_line["long"]) or main.town == null or not is_instance_valid(main.town) or not main.is_home(main.place):
+			talk_line = {}
 	if not _arrival.is_empty():
 		_arrival["t"] = float(_arrival["t"]) + dt
 		if float(_arrival["t"]) >= float(_arrival.get("at", ARRIVAL_SAYS)):
@@ -193,7 +218,7 @@ func _process(dt: float) -> void:
 func _tags() -> void:
 	var h = _hero()
 	var town = main.town
-	if town == null or not main.is_home(main.place) or V.is_empty():
+	if town == null or not main.is_home(main.place) or V.is_empty() or not talk_line.is_empty():
 		return
 	var T: Dictionary = V["tags"]
 	for who in T["lines"]:
@@ -282,6 +307,22 @@ func _draw() -> void:
 		var x := clampf(px, tl.x + ceilf(w / 2.0) + 2.0, tl.x + view_w - ceilf(w / 2.0) - 2.0) if view_w > w + 4.0 else px
 		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - roundf(minf(1.0, t / 0.12) * 4.0))
 		_slip(x, y, px, w, [text], Color(INK, 0.72 * a), GD5 if t < 0.1 else Color.WHITE, a)
+	# (QUEST TALK: the giver's words over his head, wrapped, the box kept on the screen, its tail at him)
+	if not talk_line.is_empty():
+		var g := talk_line
+		var t: float = g["t"]
+		var long: float = g["long"]
+		var a: float = 1.0 if t < long - 0.4 else maxf(0.0, (long - t) / 0.4)
+		var rows: Array = _wrap(str(g["text"]), minf(TALK_W, view_w - 16.0))
+		var w := 0.0
+		for r in rows:
+			w = maxf(w, PF.width(r))
+		w += 10.0
+		var p: Vector2 = Iso.to_screen(g["at"].x, g["at"].y) / 2.0
+		var px := roundf(p.x)
+		var x := clampf(px, tl.x + ceilf(w / 2.0) + 2.0, tl.x + view_w - ceilf(w / 2.0) - 2.0)
+		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - (rows.size() - 1) * 10.0 - roundf(minf(1.0, t / 0.12) * 4.0))
+		_slip(x, y, px, w, rows, Color(INK, 0.8 * a), GD5 if t < 0.1 else Color.WHITE, a)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

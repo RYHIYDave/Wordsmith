@@ -2345,13 +2345,13 @@ func armourer_hand_in() -> bool:
 	if what == "furnace":
 		furnace = "asked"
 		sfx.play("power", linear_to_db(0.6))
-		say(quest_text["furnaceAsk"], MSG_QUEST)
+		_giver_says("armourer", quest_text["furnaceAsk"])
 		return true
 	if what == "reward":
 		furnace = "done"
 		gain_word(quest_text["word"], false)
 		sfx.play("rare")
-		say(quest_text["reward"], MSG_QUEST)
+		_giver_says("armourer", quest_text["reward"])
 		return true
 	return false
 
@@ -2377,11 +2377,11 @@ const STONE_STANDS := 1.2
 const MELD_COLOR := Color("#5ce8f8")
 ## (game/quests15.ts QUEST_TEXT; game.ts takeMeldstone)
 const MELD_ASK := "The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\""
-const MELD_TAKES := "The wordsmith takes the MELDSTONE. He can meld words now."
+const MELD_TAKES := "The wordsmith takes the MELDSTONE."
 const MELD_WORDS := "He gives you two words, %s and %s, to meld."
 const MELD_LESSON := [
-	"MELDING: two damage words made one. Open the wordsmith, then MELD.",
-	"Tap a word, then a hollow; then the other word, the other hollow. MELD makes them one word, for runedust.",
+	"MELDING: two words made one. Open the wordsmith, then MELD.",
+	"Place a word into the altar; then the other word. MELD makes them one.",
 ]
 ## (render/meld_drops.ts: how high it hangs, how far it bobs; RISE and TAKEN, the moments of its rising and of its taking)
 const HOVER := 8.0
@@ -2400,7 +2400,15 @@ func meld_ask_due() -> bool:
 func ask_meld() -> void:
 	meld_ask = true
 	sfx.play("power", linear_to_db(0.6))
-	say(MELD_ASK, MSG_QUEST)
+	_giver_says("wordsmith", MELD_ASK)
+
+
+## (QUEST TALK, main.gd giver_says: his words over his head when it is on; else the whole line here as before)
+func _giver_says(who: String, line: String) -> void:
+	if main != null and main.has_method("giver_says"):
+		main.giver_says(who, line, MSG_QUEST)
+	else:
+		say(line, MSG_QUEST)
 
 
 ## THE FLESHMANCER DEAD (fleshmancer.gd died; game.ts dropLoot): until it has been brought to the wordsmith, and while none lies
