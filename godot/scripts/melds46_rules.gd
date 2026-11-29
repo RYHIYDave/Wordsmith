@@ -2,7 +2,8 @@
 ## 23 Nov 2026; their text tools/melds52/docs_last110.txt). As melds52_rules.gd is for the 52 before them: a melded word does the
 ## work of both its words already (words.gd resolve); here is each one's TWIST, in front and behind, its numbers melds52.json
 ## `tune`. melds52_rules.gd (the hero's `m52`) hands on to this from each of its own moments (`x`), so the hero's code calls one.
-##   SWIFT:    Onrush (half again as hard in a burst of speed; behind, Power's bonus holds while it lasts), Hornet (barbs that
+##   SWIFT:    Onrush (half again as hard in a burst of speed; behind, Power's bonus holds while it lasts; behind, HIS OWN,
+##             melds52.gd ONRUSH_QUICK: in a Speed Burst each stack of his Might 3% action speed, onrush_k), Hornet (barbs that
 ##             stack within a second; behind, every hit in a burst poisons), Glide (each chilled one hit, a little speed; behind,
 ##             its ice speeds him), Firewalk (bigger blasts in a burst; behind, burning footprints), Quicksilver (each arc, a
 ##             little speed; behind, arcs to those he runs past), Charge (no slower; each stun shortens its wait; behind, running
@@ -753,7 +754,13 @@ func step(dt: float) -> void:
 		h.frenzy_t = float(Words.data()["frenzy"]["hold"]) * float(_t("fury")["step"])
 		_tell({"id": "fury", "what": "ember", "n": h.frenzy, "x": h.world.x, "y": h.world.y})
 	# ONRUSH behind: Power's bonus holding while his burst of speed lasts
-	if p.any_has("onrush", false) and h.haste_t > 0.0 and h.might > 0.0:
+	# (HIS OWN, ONRUSH_QUICK: no hold; his Might in a Speed Burst is action speed, onrush_k: told for its checks, `n` his stacks,
+	# nothing drawn for it)
+	if M52.ONRUSH_QUICK:
+		if onrush_k() < 1.0 and p.time - _hold_told > 0.6:
+			_hold_told = p.time
+			_tell({"id": "onrush", "what": "quick", "n": h.might_stacks(), "x": h.world.x, "y": h.world.y})
+	elif p.any_has("onrush", false) and h.haste_t > 0.0 and h.might > 0.0:
 		h.might_t = maxf(h.might_t, 0.5)
 		if p.time - _hold_told > 0.6:
 			_hold_told = p.time
@@ -869,6 +876,17 @@ func orb_taken() -> void:
 			_drips.append({"left": n, "each": h.max_life * float(T["orbHeal"]) / n, "t": float(T["secs"]) / n, "every": float(T["secs"]) / n})
 			_tell({"id": "transfusion", "what": "orb", "x": h.world.x, "y": h.world.y})
 			return
+
+
+## ONRUSH behind a move, HIS OWN (melds52.gd ONRUSH_QUICK; his words, 29 Nov 2026: “While affected by Speed Burst, gain 3% action
+## speed per stack of Might.”; docs/gameplay/onrush_behind.md): the share left of the time between uses of EVERY move of his (his
+## attacks, hero.gd attack_pace; a wait, cd_pace; with the mana switch on, a move's mana in its place, mana_of). 1 unless Onrush
+## is behind one of his three moves, a Speed Burst is on him (his haste, whatever gave it) and he has Might (whatever gave it);
+## then 3% (`quick`) off for each stack, the stacks summed (5: 0.85; Momentum's 7: 0.79), after any other action speed, no cap.
+func onrush_k() -> float:
+	if not M52.ONRUSH_QUICK or h.haste_t <= 0.0 or not p.any_has("onrush", false):
+		return 1.0
+	return 1.0 - float(_t("onrush")["quick"]) * h.might_stacks()
 
 
 ## CHARGE: Heavy no slower (the Strike's own pace).

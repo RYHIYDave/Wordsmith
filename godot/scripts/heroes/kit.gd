@@ -344,7 +344,7 @@ func _release() -> void:
 	if float(def.get("channel", 0.0)) > 0.0:
 		_begin_channel(i, Vector2(w["tx"], w["ty"]))
 		return
-	h.mana -= float(r["mana"])
+	h.mana -= h.mana_of(i)
 	charges[i] -= 1
 	h.uses[i] += 1
 	if cd[i] <= 0.0:
@@ -437,7 +437,7 @@ func _update_channel(dt: float) -> void:
 	ch["t"] = float(ch["t"]) + dt
 	ch["next"] = float(ch["next"]) - dt
 	if by_m and length > 0.0:
-		h.mana = maxf(0.0, h.mana - float(r["mana"]) / length * dt)
+		h.mana = maxf(0.0, h.mana - h.mana_of(i) / length * dt)
 	_hold_pose(i, def)
 
 
@@ -527,10 +527,10 @@ func _pay_evasive() -> bool:
 	if charges[2] < 1:
 		return false
 	# (ABILITIES: MANA: the evasive move costs its mana too: game.ts useEvasive, noMana)
-	if h.mana < float(h.loadout.r(2)["mana"]):
+	if h.mana < h.mana_of(2):
 		h.no_mana()
 		return false
-	h.mana -= float(h.loadout.r(2)["mana"])
+	h.mana -= h.mana_of(2)
 	charges[2] -= 1
 	h.uses[2] += 1
 	if cd[2] <= 0.0:

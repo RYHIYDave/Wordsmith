@@ -1,0 +1,4 @@
+ONRUSH BEHIND A MOVE, HIS OWN (his words, 29 Nov 2026, his correction of what Onrush says behind a move: “Onrush, behind: On use, gain Speed Burst and Might.  While affected by Speed Burst, gain 3% action speed per stack of Might.”; Might from hits, his pick: “From hits, as Power does now (Recommended)”; docs/gameplay/onrush_behind.md). The text shown behind a move while melds52.gd ONRUSH_QUICK is on (melds52.json `onrushQuick`, by tools/melds52/make.py); off, the text of docs_last110.txt and tools/meldsredo/redo.txt, which this leaves as they are. Until the melds' texts are rewritten in his pattern (Story's card), this one sentence.
+
+Onrush
+Behind: On use, gain Speed Burst. On hit, gain Might. While affected by Speed Burst, gain 3% action speed per stack of Might.

@@ -133,6 +133,7 @@ func front_kill(m, i: int, id: String) -> void:
 			var most: float = float(t["might"]) * float(t["mightMost"])
 			if hero.might < most:
 				hero.might = minf(most, hero.might + float(t["might"]))
+				hero.might_each = float(t["might"])
 			hero.might_t = maxf(hero.might_t, float(t["mightSecs"]))
 			_tell({"id": id, "what": "might", "x": hero.world.x, "y": hero.world.y, "x1": at.x, "y1": at.y})
 

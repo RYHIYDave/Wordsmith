@@ -234,9 +234,21 @@ for line in open(ROOT + '/tools/meldsredo/redo.txt'):
         REDO[cur]['monsterText'] = line[len('On enemies: '):]
 for k, v in REDO.items():
     assert len(v) == 3, (k, v)
+# (ONRUSH BEHIND A MOVE, HIS OWN: his words, 29 Nov 2026, “Onrush, behind: On use, gain Speed Burst and Might.  While affected by
+# Speed Burst, gain 3% action speed per stack of Might.”; its text behind, tools/melds52/docs_onrush_behind.txt, shown only with
+# melds52.gd ONRUSH_QUICK; its number tune.json onrush `quick`)
+QUICK, cur = {}, None
+for line in open(ROOT + '/tools/melds52/docs_onrush_behind.txt'):
+    line = line.strip()
+    if line in NAMES:
+        cur = NAMES[line]
+    elif cur and line.startswith('Behind: '):
+        QUICK[cur] = {'behindText': line[len('Behind: '):]}
+assert list(QUICK) == ['onrush'], QUICK
 out = {'order': order, 'melds': list(RUNES), 'ranks': [w + '2' for w in RANKS], 'words': words, 'of': of, 'rankOf': rank_of,
        'attr': attr, 'page': page, 'color': color, 'stones': stones_at, 'glyph': {k: RUNES[k]['glyph'] for k in RUNES}, 'tune': TUNE,
        'city': list(RUNES3) + [w + '2' for w in CITY], 'city2': list(RUNES4), 'reap': list(RUNES5),
-       'high': list(RUNES6) + [w + '2' for w in HIGH], 'extra': EXTRA, 'extraPage': EXTRA_PAGE, 'redo': REDO, 'redoRounds': ROUNDS}
+       'high': list(RUNES6) + [w + '2' for w in HIGH], 'extra': EXTRA, 'extraPage': EXTRA_PAGE, 'redo': REDO, 'redoRounds': ROUNDS,
+       'onrushQuick': QUICK}
 json.dump(out, open(G + 'words/melds52.json', 'w'), indent=1)
 print(len(RUNES), 'melds,', len(RANKS), 'level 2;', 'sheet', sheet.size)
