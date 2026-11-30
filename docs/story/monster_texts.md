@@ -53,4 +53,38 @@ Sources: hero.gd hurt_by (a monster's blow on him), monster.gd (Swift 778, Frenz
 Reaping, Surging, Mirroring), chained_rare.gd (Power 0.4 and 0.3, Swift's pace 0.35, Guarding 0.2, game.ts
 spawn), monsters.gd (Piercing), words.json (city, last, heavy, lasting, fleeting, vast, frenzy, precise).
 
-NEXT: Greed and the door words, the rank II words, then the melds' monster texts.
+## The rank II words (all SET by him, 30 Nov 2026)
+
+His pick, asked how they should read: "Full numbers". On a monster a rank II word is its word's share times
+1.5 (defs.ts FOE_RANK; monster.gd word_share; hero.gd k; game.ts spawn for Power, Swift and Guarding).
+
+| Word | On a monster |
+|---|---|
+| Power II | 60% increased damage. 45% increased life. |
+| Poison II | On hit, take 90% of attack damage as poison damage over 4 seconds. |
+| Flame II | Converts attack damage to fire damage. On hit, take 45% of attack damage as fire damage over 3 seconds. |
+| Frost II | Converts attack damage to frost damage. On hit, you are slowed by 45% for 2 seconds. |
+| Lightning II | Converts attack damage to lightning damage. On hit, take 20% more damage for 4.5 seconds. |
+| Swift II | 52.5% increased movement speed. 45% increased action speed. |
+| Heavy II | On hit, knock you back 0.9 tiles. |
+| Twin II | Attacks hit twice, the second hit for 150% damage. |
+| Leech II | On hit, heal for 150% of the damage dealt. |
+| Volatile II | On death, explode after 0.7 seconds for 225% of attack damage within 1.8 tiles. |
+| Precise II | Attacks ignore 75% of your armour. |
+| Frenzied II | Up to 75% increased action speed, the lower the monster's life. |
+| Guarding II | Has a Barrier of 30% of maximum life. |
+| Lasting II | Effects of the monster's attacks are 75% longer. |
+| Fleeting II | Effects of the monster's attacks are 50% shorter. |
+| Vast II | 45% increased AOE. |
+| Pulling II | On hit, pull you up to 0.9 tiles toward the monster. |
+| Splitting II | On death, splits into 3 monsters, each with 50% life. |
+| Hexing II | On hit, take 30% more damage for 3 seconds. |
+| Stilling II | On hit, your cooldowns recover 60% slower for 4 seconds. |
+| Binding II | On hit, you cannot move for 1.2 seconds, then cannot be held again for 3 seconds. |
+| Piercing II | Projectiles pass through walls. (as Piercing: the game gives it nothing more; his pick "Good; same text for those two (Recommended)") |
+| Bleeding II | On hit, take 1.8% of your maximum life as damage per second for 3 seconds. |
+| Reaping II | On death, rises once after 1.5 seconds with 50% life. Does not affect Bosses. (as Reaping, the same pick) |
+| Culling II | Deals 90% more damage while you are below 35% life. |
+| Surging II | Every 5 seconds while you are within 6 tiles, releases a Shockwave within 2.4 tiles for 150% of attack damage after 0.8 seconds. |
+
+NEXT: the melds' monster texts (the 23 old melds in words.json foe.page, and the melds in melds52.json).
