@@ -88,3 +88,38 @@ His pick, asked how they should read: "Full numbers". On a monster a rank II wor
 | Surging II | Every 5 seconds while you are within 6 tiles, releases a Shockwave within 2.4 tiles for 150% of attack damage after 0.8 seconds. |
 
 NEXT: the melds' monster texts (the 23 old melds in words.json foe.page, and the melds in melds52.json).
+
+## The melds on a monster (his pattern, set 30 Nov 2026 with Eruption)
+
+His pick: "Good, that's the pattern (Recommended)": the parts named with no numbers, then the meld's own effect
+with its numbers. The parts as said on a monster: Power "increased damage and life"; Poison "deals poison damage
+over time"; Flame "converts attack damage to fire damage, applies Burn"; Frost "converts attack damage to frost
+damage, slows you"; Lightning "converts attack damage to lightning damage, makes you take more damage"; two
+elements "converts 50% of attack damage to X damage and 50% to Y damage"; Swift "increased movement and action
+speed"; Heavy "knocks you back"; Twin "attacks hit twice"; Leech "heals on hit"; Volatile "explodes on death";
+Precise "ignores armour"; Frenzied "faster at low life"; Guarding "has a Barrier"; Lasting "effects last longer";
+Fleeting "effects are shorter"; Vast "increased AOE"; Pulling "pulls you"; Splitting "splits on death"; Hexing
+"makes you take more damage"; Stilling "slows your cooldowns"; Binding "holds you in place"; Piercing
+"projectiles pass through walls"; Bleeding "deals damage over time"; Reaping "rises once on death"; Culling "hits
+harder when you are low"; Surging "releases Shockwaves"; Plundering "steals gold"; Mirroring "reflects damage".
+A monster's ground bites every 0.5 seconds (foe_words.gd _tick), so its damage per second is twice its bite.
+
+### The first melds (foe_words.gd, words.json foe.tune)
+
+- ERUPTION (Power, Flame): Increased damage and life, converts attack damage to fire damage, applies Burn. Every 4th attack, erupts within 2.2 tiles for 140% of attack damage as fire damage after 0.8 seconds. SET by him
+- AVALANCHE (Power, Frost): Increased damage and life, converts attack damage to frost damage, slows you. Deals 35% more damage while you are slowed.
+- THUNDER (Power, Lightning): Increased damage and life, converts attack damage to lightning damage, makes you take more damage. Every 3rd attack, releases a thunderclap within 2 tiles for 100% of attack damage as lightning damage after 0.75 seconds.
+- SCALD (Flame, Frost): Converts 50% of attack damage to fire damage and 50% to frost damage, applies Burn, slows you. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage.
+- WILDFIRE (Flame, Lightning): Converts 50% of attack damage to fire damage and 50% to lightning damage, applies Burn, makes you take more damage. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4 tiles every second for 25% of attack damage.
+- FUMES (Flame, Poison): Converts attack damage to fire damage, applies Burn, deals poison damage over time. On death, leaves a poison cloud within 1.6 tiles for 6 seconds that deals 30% of attack damage per second. If anything Burning enters the cloud, the cloud explodes within 2.2 tiles for 200% of attack damage as fire damage.
+- HAILSTORM (Frost, Lightning): Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you, makes you take more damage. Every 5 seconds while you are within 9 tiles, hail falls on you within 1.4 tiles for 80% of attack damage as frost damage after 1.1 seconds.
+- CONTAGION (Lightning, Poison): Converts attack damage to lightning damage, makes you take more damage, deals poison damage over time. On death, leaves a cloud within 1.5 tiles for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds.
+- DEMOLITION (Power, Volatile): Increased damage and life, explodes on death. The explosion goes off after 1.8 seconds within 3.4 tiles for 220% of attack damage.
+- POWDERKEG (Flame, Volatile): Converts attack damage to fire damage, applies Burn, explodes on death. The explosion leaves burning ground within 1.6 tiles for 4 seconds that deals 40% of attack damage as fire damage per second.
+- SHATTER (Frost, Volatile): Converts attack damage to frost damage, slows you, explodes on death. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage.
+- CHAIN REACTION (Lightning, Volatile): Converts attack damage to lightning damage, makes you take more damage, explodes on death. As the explosion goes off, lightning strikes you within 4.5 tiles for 60% of attack damage.
+- RUPTURE (Poison, Volatile): Deals poison damage over time, explodes on death. On death, leaves a poison cloud within 2 tiles for 5 seconds that deals 30% of attack damage per second.
+- FORKING (Twin, Lightning): Attacks hit twice, converts attack damage to lightning damage, makes you take more damage. Each lightning hit strikes again within 0.9 tiles of where you stood for 45% of attack damage after 0.5 seconds.
+- SHIVER (Precise, Frost): Ignores armour, converts attack damage to frost damage, slows you. 22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds.
+- RIME WARD (Guarding, Frost): Has a Barrier, converts attack damage to frost damage, slows you. Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds.
+- IMPLODE (Pulling, Volatile): Pulls you, explodes on death. On death, pulls you in from up to 4.5 tiles, then explodes after 1.2 seconds within 2.6 tiles for 180% of attack damage.
