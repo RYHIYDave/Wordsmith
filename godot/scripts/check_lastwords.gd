@@ -5,6 +5,8 @@
 ## then his Strike with each word, in front and behind, on floor 2's pack.
 extends RefCounted
 
+const Words := preload("res://scripts/words.gd")
+
 var M
 var h
 var n := 0
@@ -344,8 +346,9 @@ func _in_his_moves() -> void:
 		M.loot.gold = 0
 		o.life = 1.0
 		await M._w_strike(h, o.world - way * 1.2)
-		await M._wait(0.2)
-		_line(int(M.loot.gold) > 0, "PLUNDERING behind: a kill's gold bursts into his purse (%d)" % int(M.loot.gold))
+		# (words.gd PLUNDER_PULL: dropped, and flying to him from where it fell: a moment for it to come)
+		await M._wait(1.2 if Words.PLUNDER_PULL else 0.2)
+		_line(int(M.loot.gold) > 0, "PLUNDERING behind: a kill's gold %s his purse (%d)" % ["flies into" if Words.PLUNDER_PULL else "bursts into", int(M.loot.gold)])
 	r = M._w_set(h, 0, "behind", ["mirroring"])
 	await M._w_strike(h)
 	await M._wait(0.2)
@@ -360,7 +363,9 @@ func _in_his_moves() -> void:
 	M._w_set(h, 0, "front", [])
 	await M._w_strike(h)
 	await M._wait(0.2)
-	_line(laid and _seen("mirrorCast") == casts + 1, "MIRRORING behind: a mirror where he stood; his next attack it makes again, and is spent")
+	# (words.gd MIRROR_STANDS: it stands, and makes every attack of his again)
+	var spent: bool = not h.last.zones.any(func(z): return z["kind"] == "mirror")
+	_line(laid and _seen("mirrorCast") == casts + 1 and spent != Words.MIRROR_STANDS, "MIRRORING behind: a mirror where he stood; his next attack it makes again, and %s" % ["it stands" if Words.MIRROR_STANDS else "is spent"])
 	r = M._w_set(h, 2, "behind", ["surging"])
 	var surges2 := _seen("surge")
 	h._lunge_cd = 0.0

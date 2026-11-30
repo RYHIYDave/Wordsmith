@@ -5704,8 +5704,10 @@ func _w_ground(h: Hero, i: int, at: Vector2, rad: float, inside: Array, what: St
 				_w_is(wrong, _w_pack[0].poison_t <= 0.0, "A still poisoned %.2f s" % _w_pack[0].poison_t)
 		"cracks":
 			var heavy: Dictionary = Hero.Words.data()["heavy"]
-			said += "; %s stood on it: staggered %d times in all, A reeling %.2f s at a time (formula twice each: %.2f s, then not for %.1f s more)" % [names, fx.seen.get("stagger", 0), seen["most"]["stagger"], heavy["stagger"], heavy["staggerAgain"]]
-			_w_is(wrong, fx.seen.get("stagger", 0) == 2 * inside.size() and absf(seen["most"]["stagger"] - float(heavy["stagger"])) < _w_tol(0.15), "stagger told %d, A reeling %.2f" % [fx.seen.get("stagger", 0), seen["most"]["stagger"]])
+			# (words.gd ONE_STAGGER: the one Stagger, half a second)
+			var reel: float = Hero.Words.STAGGER_SECS if Hero.Words.ONE_STAGGER else float(heavy["stagger"])
+			said += "; %s stood on it: staggered %d times in all, A reeling %.2f s at a time (formula twice each: %.2f s, then not for %.1f s more)" % [names, fx.seen.get("stagger", 0), seen["most"]["stagger"], reel, heavy["staggerAgain"]]
+			_w_is(wrong, fx.seen.get("stagger", 0) == 2 * inside.size() and absf(seen["most"]["stagger"] - reel) < _w_tol(0.15), "stagger told %d, A reeling %.2f" % [fx.seen.get("stagger", 0), seen["most"]["stagger"]])
 	said += "; then gone (%d lie)" % wakes.list.size()
 	_w_is(wrong, wakes.list.is_empty(), "%d patches still lie" % wakes.list.size())
 	return said

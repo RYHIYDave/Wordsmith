@@ -14,6 +14,9 @@ const FoeWords := preload("res://scripts/foe_words.gd")
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
 const CR := preload("res://scripts/chained_rare.gd")
 
+## (DOOR_ROLL: the roll each word burned in is given here)
+const ROLL := 200
+
 var M
 var h
 var n := 0
@@ -47,6 +50,14 @@ func _royal_packs() -> int:
 	return packs.size()
 
 
+## (DOOR_ROLL, to be tried: what a frame costs here, ms of the machine's own time over 90 frames, with the monsters about him awake)
+func _frame_ms() -> float:
+	var t0 := Time.get_ticks_usec()
+	for k in 90:
+		await M.get_tree().process_frame
+	return float(Time.get_ticks_usec() - t0) / 90000.0
+
+
 ## An endless level of floor `d` with `words` burned in, the same luck each time.
 func _level(d: int, words: Array) -> void:
 	M.endless = 6
@@ -57,6 +68,12 @@ func _level(d: int, words: Array) -> void:
 	M.bells_seed = 4
 	M.altar_seed = 3
 	M.dungeon_words = words.duplicate()
+	# (words.gd DOOR_ROLL: each rolled at its most, 200, to try the most a floor must hold)
+	M.door_rolls = {}
+	if Words.DOOR_ROLL:
+		for w in words:
+			if DoorWords.is_door(w):
+				M.door_rolls[w] = ROLL
 	await _go("floor%d" % d)
 
 
@@ -144,11 +161,20 @@ func run(main, hero, dir: String) -> void:
 	var c0: int = M.chained_rares.size()
 	var r0: int = _royal_packs()
 	var b0: bool = not M._monsters.bells.is_empty()
+	var ms0: float = await _frame_ms() if Words.DOOR_ROLL else 0.0
 	await _level(8, ["chains", "toll", "crown"])
 	var c1: int = M.chained_rares.size()
 	var r1: int = _royal_packs()
+	if Words.DOOR_ROLL:
+		var ms1: float = await _frame_ms()
+		var packs := {}
+		for o in M._monsters.list:
+			if is_instance_valid(o) and not o.dead and int(o.pack_id) >= 0:
+				packs[o.pack_id] = true
+		print("DOORWORDS TRY: Crown rolled %d: %d royals' packs of %d (%.0f%%; %d without it); a frame %.1f ms here, %.1f ms without it" % [ROLL, r1, packs.size(), 100.0 * r1 / maxf(1.0, packs.size()), r0, ms1, ms0])
 	var held: bool = M.chained_rares.all(func(cr): return is_instance_valid(cr) and cr.held())
-	_line(c1 == c0 * DoorWords.MORE and held, "Chains: %d chained rares where there were %d, each held (%s)" % [c1, c0, held])
+	var c_want: int = DoorWords.times(M, "chains", c0) if Words.DOOR_ROLL else c0 * DoorWords.MORE
+	_line(c1 == c_want and held, "Chains: %d chained rares where there were %d (wanted %d%s), each held (%s)" % [c1, c0, c_want, ", rolled %d" % ROLL if Words.DOOR_ROLL else "", held])
 	_line(r1 > r0, "Crown: %d royals' packs where there were %d" % [r1, r0])
 	var B = M.hero.bells
 	var tough := [0, 0]
@@ -158,7 +184,10 @@ func run(main, hero, dir: String) -> void:
 		B.ring(0)
 		await _wait(0.2)
 		tough = [(B.D["tough"][0] as Array).size(), B.ids.size() - before]
-	_line(tough[0] > 0 and tough[1] == tough[0] * DoorWords.MORE, "Toll: the Bells here (%s, with this level's luck before: %s); the first bell rung called %d where its tough ones are %d" % [B != null, b0, tough[1], tough[0]])
+	var reps: int = DoorWords.MORE
+	if Words.DOOR_ROLL and B != null and is_instance_valid(B):
+		reps = DoorWords.toll_reps(M, 1, mini((B.D["tough"] as Array).size(), B.rung.size() - 1))
+	_line(tough[0] > 0 and tough[1] == tough[0] * reps, "Toll: the Bells here (%s, with this level's luck before: %s); the first bell rung called %d where its tough ones are %d" % [B != null, b0, tough[1], tough[0]])
 	# CROWN AND TOLL FOR SURE: no luck fixed, ten levels each
 	var sure := [0, 0]
 	M.royal_seed = -1
@@ -237,7 +266,7 @@ func run(main, hero, dir: String) -> void:
 	await _level(8, ["siege"])
 	var beside: int = M.quest610.rooms.data["holds"].size() if M.quest610.rooms != null and is_instance_valid(M.quest610.rooms) else 0
 	var own1: int = M.quest610.holds.data["holds"].size() if M.quest610.holds != null else 0
-	_line(own > 0 and own1 == own and beside0 and beside >= 1 and beside <= DoorWords.SIEGE_OWN, "Siege on floor 8: its own %d strongholds kept (%d), and %d of the cult's gates beside them, as many as its edges hold (none without it: %s)" % [own, own1, beside, beside0])
+	_line(own > 0 and own1 == own and beside0 and beside >= 1 and beside <= DoorWords.siege_own(M), "Siege on floor 8: its own %d strongholds kept (%d), and %d of the cult's gates beside them, as many as its edges hold (none without it: %s)" % [own, own1, beside, beside0])
 	if beside > 0:
 		var q: Dictionary = M.quest610.rooms.data["holds"][0]
 		h.world = Vector2(float(q["altar"]["x"]), float(q["altar"]["y"]) + 1.6) if q.has("altar") else h.world
@@ -248,7 +277,8 @@ func run(main, hero, dir: String) -> void:
 	var r3: int = M.quest610.holds.data["holds"].size() if M.quest610.holds != null else 0
 	await _level(3, ["siege"])
 	var r3s: int = M.quest610.holds.data["holds"].size() if M.quest610.holds != null else 0
-	_line(r3 == AltarRooms.N and r3s == AltarRooms.N * DoorWords.MORE, "Siege on floor 3: %d gates where there were %d" % [r3s, r3])
+	var r3_want: int = mini(AltarRooms.ROLL_MOST, DoorWords.times(M, "siege", AltarRooms.N)) if Words.DOOR_ROLL else AltarRooms.N * DoorWords.MORE
+	_line(r3 == AltarRooms.N and r3s == r3_want, "Siege on floor 3: %d gates where there were %d (wanted %d)" % [r3s, r3, r3_want])
 	AltarRooms.ON = was
 	M.dungeon_words = []
 	print("DOORWORDS: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
