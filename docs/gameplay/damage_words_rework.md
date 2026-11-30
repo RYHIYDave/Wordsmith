@@ -470,6 +470,10 @@ not this card's.
 
 ## 5. The balance
 
+(30 Nov 2026, after Build's damage check with all five on: whether Poison became every hero's best, and what to do, is
+`damage_words_poison.md` beside this. In short: no poison number moves; the check's own sum counted Poison Damage twice on a
+meld of two kinds, and mended, Poison stands among the other words.)
+
 ### How this was worked
 
 By hand: the code's own sums (`words.gd resolve`, `monster.gd`, `wakes.gd`), put through a small script, for the heroes
