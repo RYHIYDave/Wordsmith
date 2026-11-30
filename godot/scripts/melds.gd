@@ -221,10 +221,12 @@ func struck8(m, i: int, crit: bool, was_burning: bool) -> void:
 	var sunder := k8(i, "sunder")
 	if sunder > 0.0 and not m.dead:
 		m.sunder = float(M8["sunder"]["more"]) * sunder
-		# (stunned by it: its crack, while the stun lasts; a blow on it then is its look's "hit": monster.gd)
-		if m.stun_t > 0.0 and m.sunder_t <= 0.0:
-			m.sunder_t = m.stun_t
-			_tell({"t": "meld8", "id": "sunder", "on": m.id, "secs": m.stun_t, "k": sunder})
+		# (stunned by it: its crack, while the stun lasts; a blow on it then is its look's "hit": monster.gd. SUNDER_STAGGER, words.gd:
+		# held still, stunned or staggered, for the longer of the two)
+		var held: float = maxf(m.stun_t, m.stagger_t) if Words.SUNDER_STAGGER and m.held_still() else m.stun_t
+		if held > 0.0 and m.sunder_t <= 0.0:
+			m.sunder_t = held
+			_tell({"t": "meld8", "id": "sunder", "on": m.id, "secs": held, "k": sunder})
 	if not m.dead:
 		return
 	var caut := k8(i, "cauterize")

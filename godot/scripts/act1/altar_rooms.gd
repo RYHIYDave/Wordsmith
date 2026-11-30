@@ -28,6 +28,8 @@ static var ON := true
 ## (gates on a level; at most, Siege burned in; how far the altar from where he comes in; two altars this far apart)
 const N := 2
 const MOST := 4
+## (DOOR_ROLL, words.gd: the most with Siege's roll, 3 times the 2)
+const ROLL_MOST := 6
 const FAR := 14.0
 const APART := 14.0
 ## (how many on this floor: gates_for)
@@ -74,6 +76,11 @@ static func gates_for(main, where: String) -> int:
 	if not ON or not bool(main.in_endless) or not where.begins_with("floor") or main.map == null:
 		return 0
 	var siege := DoorWords.burned(main, "siege") > 0
+	# (DOOR_ROLL, words.gd: its roll, rounded; 6 at most, or the roll would mean nothing)
+	if siege and DoorWords.Words.DOOR_ROLL:
+		if FileAccess.file_exists(file_of(int(main.map.depth))):
+			return DoorWords.siege_own(main)
+		return mini(ROLL_MOST, DoorWords.times(main, "siege", N))
 	if FileAccess.file_exists(file_of(int(main.map.depth))):
 		return DoorWords.SIEGE_OWN if siege else 0
 	return mini(MOST, N * (DoorWords.MORE if siege else 1))

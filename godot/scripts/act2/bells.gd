@@ -273,6 +273,10 @@ func _tough(at: Vector2, k: int) -> void:
 	# (THE DOOR WORDS: Toll burned in, the tough ones twice over, the second beside the first: door_words.gd)
 	var DW := preload("res://scripts/door_words.gd")
 	var reps: int = DW.MORE if DW.burned(main, "toll") > 0 else 1
+	# (DOOR_ROLL, words.gd: two at each bell that calls one, and a third at as many of them as the roll's share over 100 says, rounded,
+	# the last bells he rings first)
+	if reps > 1:
+		reps = DW.toll_reps(main, k, mini(list.size(), rung.size() - 1))
 	for rep in reps:
 		_tough_one(at + Vector2(1.5 * rep, 0.0), k)
 

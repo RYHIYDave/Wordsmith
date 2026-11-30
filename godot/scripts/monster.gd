@@ -346,6 +346,8 @@ var fumes_cd := 0.0
 var blight_t := 0.0
 var bite_dps := 0.0
 var sunder := 0.0
+## (STILL_ACTIONS: how fast its clock runs this step, time_of, kept for its feet: slow)
+var _tk := 1.0
 var sunder_t := 0.0
 var demolished := false
 ## (game.ts struckT: how long since a blow last landed on it; not what burns or poisons it. One that reels reels by it:
@@ -541,7 +543,9 @@ func step(dt: float, hero) -> void:
 	bind_t = maxf(0.0, bind_t - dt)
 	bind_again = maxf(0.0, bind_again - dt)
 	snare_again = maxf(0.0, snare_again - dt)
-	dt *= time_of()
+	# (STILL_ACTIONS, words.gd: the clock it is slowed by, kept for its feet, which it does not slow: slow)
+	_tk = time_of()
+	dt *= _tk
 	# (EVERY WORD ON A DUNGEON: Hailstorm, Cauterize, Fervor wearing off: foe_words.gd tick)
 	if mgr.main != null and mgr.main.get("_foe") != null and mgr.main._foe.on() and hero != null and is_instance_valid(hero):
 		mgr.main._foe.tick(self, real, world.distance_to(hero.world))
@@ -657,8 +661,8 @@ func step(dt: float, hero) -> void:
 			var doing: String = _moves[_move]["id"] if _move >= 0 else ""
 			if doing != "pierce" and not doing in ["charge", "lockdown", "rampage", "frenzy", "throw", "censer", "bash"]:
 				_turn_to(to, dist)
-			# (chilled, it winds up slower, by two fifths of the chill: game.ts updateMonsters)
-			_t -= dt * (0.6 + 0.4 * slow())
+			# (chilled, it winds up slower, by two fifths of the chill: game.ts updateMonsters; CHILL_FEET_ONLY, not at all)
+			_t -= dt * wind_chill()
 			# (the line a charge will run along fills as his wind-up runs out; the marksman's line of aim runs out as he draws)
 			if doing == "charge":
 				for p in mgr.perils.list:
@@ -700,6 +704,9 @@ func step(dt: float, hero) -> void:
 			if _t <= 0.0:
 				_rush_stop = -1.0
 				state = "chase"
+	# (STILL_ACTIONS, words.gd: its feet are not Stilled, nor are the pictures of its walk)
+	if moved and Words.STILL_ACTIONS and _tk < 1.0:
+		_anim_t += real - dt
 	if state == "sleep" or state == "chase":
 		if _glance_t >= 0.0 and _glance_t < MM.WALL["glance"] and art.has("glance"):
 			_set_list("glance")
@@ -1434,7 +1441,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		return
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
-	if sunder > 0.0 and stun_t > 0.0:
+	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)
+	if sunder > 0.0 and (held_still() if Words.SUNDER_STAGGER else stun_t > 0.0):
 		dmg *= 1.0 + sunder
 		if not dot and not poison and sunder_t > 0.0:
 			_tell({"t": "meld8", "id": "sunder", "what": "hit", "on": id})
@@ -1586,9 +1594,25 @@ func _tell(e: Dictionary) -> void:
 # --- what the hero's words do to it ---
 
 ## How much of its pace a chill leaves it (game.ts updateMonsters `slow`): all of it, or less by the chill's share. Its steps
-## and its charge go by it; its wind-ups by two fifths of what it takes (0.6 + 0.4 of it).
+## and its charge go by it; its wind-ups by two fifths of what it takes (0.6 + 0.4 of it: wind_chill).
+## STILL_ACTIONS (words.gd), his “Still slows actions, Chill slows movement (Recommended)”: every step it takes is made on its
+## slowed clock (`dt` over time_of), so its feet's pace is over that clock: Still and the Time Bubble slow no step.
 func slow() -> float:
+	var k := 1.0 - chill if chill_t > 0.0 else 1.0
+	if Words.STILL_ACTIONS and _tk > 0.0 and _tk < 1.0:
+		k /= _tk
+	return k
+
+
+## Its pace with a chill alone (what slow() was before STILL_ACTIONS).
+func chill_pace() -> float:
 	return 1.0 - chill if chill_t > 0.0 else 1.0
+
+
+## How fast a wind-up runs down chilled: by two fifths of the chill (0.6 + 0.4 of its pace); CHILL_FEET_ONLY (words.gd): not at all,
+## a wind-up being an action.
+func wind_chill() -> float:
+	return 1.0 if Words.CHILL_FEET_ONLY else 0.6 + 0.4 * chill_pace()
 
 
 ## What has been done to it runs down (game.ts updateMonsters, for one awake). True if it does nothing this step: frozen,
@@ -1958,6 +1982,16 @@ func stagger_from(from: Vector2) -> void:
 	if shield > 0.0 and word_share("fortress") > 0.0:
 		return
 	var heavy: Dictionary = Words.data()["heavy"]
+	# (ONE_STAGGER, words.gd: the one Stagger, as a lesser stun's: half a second, an elite half that, not over a stun)
+	if Words.ONE_STAGGER:
+		if stun_t > 0.0:
+			return
+		var t := Words.STAGGER_SECS / (2.0 if elite else 1.0)
+		stagger_t = maxf(stagger_t, t)
+		stagger_cd = t + float(heavy["staggerAgain"])
+		break_off()
+		_tell({"t": "stagger", "id": id, "x": world.x, "y": world.y, "fromX": from.x, "fromY": from.y})
+		return
 	stagger_t = float(heavy["stagger"])
 	stagger_cd = float(heavy["stagger"]) + float(heavy["staggerAgain"])
 	break_off()
@@ -2210,8 +2244,9 @@ func _die() -> void:
 			mgr.hero.last.rec("plunder_spray")
 	if mgr.loot != null:
 		mgr.loot.on_kill(self)
-		# (GREED in front of the move that killed it: its drops made with the better magic find; done)
+		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
+		mgr.loot.kill_fly = false
 	if boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
 		pass
@@ -2550,7 +2585,7 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 	if dist > 0.01:
 		face = to / dist
 	if swinging:
-		_t -= dt * (0.6 + 0.4 * slow())
+		_t -= dt * wind_chill()
 		if _t <= 0.0:
 			_decoy_swing = false
 			state = "recover"

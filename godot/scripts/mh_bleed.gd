@@ -269,7 +269,7 @@ func struck(m, i: int, _dmg: float, c: bool, _at: Vector2) -> void:
 			H.hit(q, i, H.n("bloodrage", "spray", 0.15))
 			_bleed(q, m.bleed_dps * 0.6, _secs(i))
 	if H.b(i) == "bloodrage" and H.frenzy_full() and H.once("rage%d" % i, H.n("bloodrage", "every", 0.6)) and H.ok(m):
-		H.thorns(i, m.world, 0.7, H.hero.avg_hit(i, float(H.hero.loadout.r(i)["thorns"])) * 0.5, 2.5)
+		H.thorns(i, m.world, 0.7, H.hero.avg_hit(i, float(H.hero.loadout.r(i)["thorns"])) * 0.5, 2.5, {"bleed_k": 1.0})
 		H.tell("bloodrage", "spring", m.world)
 
 
@@ -379,7 +379,7 @@ func thorns(i: int, z: Dictionary) -> void:
 			H.ground("cracks", i, at, float(z["r"]), float(z["dur"]), 0.0)
 		"fangs":
 			var r0: float = z["r"]
-			H.later(H.n("fangs", "after", 0.3), func() -> void: H.thorns(i, at, r0 * 1.9, float(z["dmg"]), float(z["dur"]), {"meld": "fangs", "rin": r0}))
+			H.later(H.n("fangs", "after", 0.3), func() -> void: H.thorns(i, at, r0 * 1.9, float(z["dmg"]), float(z["dur"]), {"meld": "fangs", "rin": r0, "bleed_k": z.get("bleed_k", 0.5)}))
 		"bloodburst":
 			H.ground("rune", i, at, float(z["r"]), 0.0, H.hero.avg_hit(i, 0.5))
 			var me = self
@@ -405,7 +405,7 @@ func thorns(i: int, z: Dictionary) -> void:
 		"thornspray":
 			for k in 5:
 				var d: Vector2 = Vector2(1, 0).rotated(TAU * k / 5.0 + 0.4) * H.n("thornspray", "far", 1.9)
-				H.thorns(i, at + d, 0.5, float(z["dmg"]) * 0.6, float(z["dur"]), {"meld": "thornspray"})
+				H.thorns(i, at + d, 0.5, float(z["dmg"]) * 0.6, float(z["dur"]), {"meld": "thornspray", "bleed_k": z.get("bleed_k", 0.5)})
 			H.tell(id, "fling", at)
 		"bloodhex":
 			H.ground("hex", i, at, float(z["r"]), float(z["dur"]), 0.25)
@@ -473,7 +473,7 @@ func step(_dt: float) -> void:
 		if H.b(i) == "lacerate" and H.hero.haste_t > 0.0:
 			if _path[i] == Vector2.INF or H.hero.world.distance_to(_path[i]) >= H.n("lacerate", "gap", 0.9):
 				_path[i] = H.hero.world
-				H.thorns(i, H.hero.world, 0.5, H.hero.avg_hit(i, float(H.hero.loadout.r(i)["thorns"])) * 0.6, 2.5, {"meld": "lacerate"})
+				H.thorns(i, H.hero.world, 0.5, H.hero.avg_hit(i, float(H.hero.loadout.r(i)["thorns"])) * 0.6, 2.5, {"meld": "lacerate", "bleed_k": 1.0})
 				H.tell("lacerate", "path", H.hero.world)
 		else:
 			_path[i] = Vector2.INF

@@ -966,6 +966,9 @@ const DOOR_MF := 50.0
 const DOOR_WORDS := ["plundering", "greed", "chains", "siege", "toll", "crown"]
 ## (GREED in front of the move that killed what is falling: the magic find its drops are made with, hero's kill to its drops)
 var kill_mf := 0.0
+## (PLUNDER_PULL, words.gd: the gold the kill drops flies to him from wherever it lies, the drop's `fly`; set by last_words.gd killed
+## as the kill is answered, cleared once its drops are made: monster.gd _die)
+var kill_fly := false
 
 
 ## How much more magic find the level gives, %, for the Greed burned into it at the door.
@@ -1067,7 +1070,7 @@ func floor_near(at: Vector2) -> Vector2:
 
 func _gold(at: Vector2, amount: int) -> void:
 	var key := "gold:2" if amount >= 30 else ("gold:1" if amount >= 8 else "gold:0")
-	_drop("gold", _scatter(at), key, {"amount": amount})
+	_drop("gold", _scatter(at), key, {"amount": amount, "fly": true} if kill_fly else {"amount": amount})
 
 
 ## (UNIQUE ITEMS: The Miser's Purse, a hit he takes spills gold round him: uniques.gd)
@@ -1498,7 +1501,8 @@ func _process(dt: float) -> void:
 				if take and d.has("choice"):
 					picked = str(d["choice"])
 			else:
-				if dist <= PULL:
+				# (PLUNDER_PULL: gold marked to fly comes from however far)
+				if dist <= PULL or d.get("fly", false):
 					d["at"] = d["at"].move_toward(hero.world, FLY * dt)
 					d["node"].position = Iso.to_screen(d["at"].x, d["at"].y)
 				if d["at"].distance_to(hero.world) <= TAKE:
@@ -1510,6 +1514,8 @@ func _process(dt: float) -> void:
 						gold += n
 						say("+%d gold" % n, Color(1.0, 0.85, 0.4))
 						sfx.play("gold", -6.0)
+						if d.get("fly", false) and hero.last != null:
+							hero.last.rec("plunder_stream")
 					elif d["kind"] == "word":
 						gain_word(d["word"])
 						sfx.play("word")

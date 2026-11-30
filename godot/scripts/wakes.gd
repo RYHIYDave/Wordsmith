@@ -219,6 +219,17 @@ func patch_at(kind: String, at: Vector2):
 	return best
 
 
+## GUARDING behind (words.gd WARD_ALLIES): the share less harm at `at`: the strongest ward circle the spot is in, 0 in none. A blow on
+## him asks it (hero.gd hurt_by); anything that one day harms an ally of his asks it too. (No ally can be harmed today: Aegis's,
+## Bloodtide's and Gale's ally hooks find nobody, check_shape_words.gd.)
+func ward_at(at: Vector2) -> float:
+	var ward := 0.0
+	for z in list:
+		if z["kind"] == "ward" and at.distance_to(Vector2(z["x"], z["y"])) <= float(z["r"]):
+			ward = maxf(ward, float(z["dmg"]))
+	return ward
+
+
 ## HEAVY behind move `skill` (addPatch 'cracks'): cracked ground `rad` round `at` for `dur` seconds. Laid again where some
 ## lies, that lasts as long again from now.
 func add_cracks(skill: int, at: Vector2, rad: float, dur: float) -> void:
