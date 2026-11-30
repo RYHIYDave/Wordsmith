@@ -811,9 +811,10 @@ No credits. The breeze is cut from the Shaft's Rim's draught, which we already h
 
 ## Sixteenth batch: Shock's beat and Shocked Ground (the sound chat, 30 Nov 2026; the card rework-the-damage-words-rules)
 
-For the damage words reworked (godot/scripts/words.gd SHOCK and GROUND_STATES, both off). Made in code by
+For the damage words reworked (godot/scripts/words.gd SHOCK and GROUND_STATES, both on, at his yes, 30 Nov 2026; the sounds, by 11:34:
+“Yes, sounds good (Recommended)”). Made in code by
 `tools/shock_sounds.py` (numpy and ffmpeg; no outside service, no credits): MP3, 48 kHz mono, 128 kbps, as the combat sounds.
-Six files, no name clashes. NOT YET SHOWN TO HIM: the sound page for him is the card's; these stand until he has heard them.
+Six files, no name clashes. Heard by him on the card's sound page, 30 Nov 2026.
 
 - `shock_beat_1` to `_3` (0.55 s): Shock's beat, a bolt's crack with a short buzzing sizzle and no ringing tail, so that one
   every 2 s in a long fight does not wear. ONE A BEAT, however many bolts fly, in place of the build's stand-in `zap`

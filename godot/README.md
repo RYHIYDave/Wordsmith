@@ -2214,7 +2214,7 @@ it is attached to, then so does Speed Burst”, read as every move of his. The d
   switch off and on (behind, `bowl` off and `quick` on). Run again: `--only=actionspeed` 22 of 22, `--only=cageride` 27 of
   27, `--only=words --cases=redo:round=2` 5 of 5, `--only=words --cases=m52:onrush,hornet,momentum,berserk,bloodlust` 9 of 9.
 
-## The damage words reworked to his new descriptions: Power, Flame, Frost, Lightning, Poison (the Build agent, 30 Nov 2026; ALL FIVE SWITCHES OFF until his yes)
+## The damage words reworked to his new descriptions: Power, Flame, Frost, Lightning, Poison (the Build agent, 30 Nov 2026; ALL FIVE SWITCHES ON, at his yes, 30 Nov 2026)
 
 His words, in the Story chat, 29 Nov 2026 (his clock), each a correction of a damage word's description that changed what the
 word DOES (the card `rework-the-damage-words-rules`, six cards folded into one). Of Power in front, by 17:27: “Power, in front:
@@ -2238,9 +2238,9 @@ how hard a Poison attack hits, “25% harder, like the other three (Recommended)
 line to another of the answers that were offered changes the game with no other edit (the check proves each): `POISON_HIT`
 (25.0; 0.0; -20.0), `BEHIND_SOFT` (1.0; 0.85; 0.7), `LIGHT_SPLASH` (1.0; 0.5; 0.0), `SHOCK_BEAT_SECS` ([2.0, 4.0]; [1.0, 3.0]).
 
-- THE FIVE SWITCHES, one to a rule, in `words.gd`, ALL OFF: `POWER_PHYS`, `BEHIND_PLAIN`, `POISON_KIND`, `SHOCK`,
-  `GROUND_STATES`. With all five off the game is as it was to the digit (below). To switch one on, its one line
-  (`static var POWER_PHYS := true` and the like); for a run, `WS_POWER_PHYS=1` and the like (and the choices' other answers:
+- THE FIVE SWITCHES, one to a rule, in `words.gd`, ALL ON, at his yes, 30 Nov 2026 (the rules, 29 Nov; the pictures, by 10:19;
+  the sounds, by 11:34): `POWER_PHYS`, `BEHIND_PLAIN`, `POISON_KIND`, `SHOCK`, `GROUND_STATES`. With all five off the game is
+  as it was before them to the digit (below). To switch one off, its one line (`static var POWER_PHYS := false` and the like); for a run, `WS_POWER_PHYS=1` and the like (and the choices' other answers:
   `WS_POISON_HIT`, `WS_BEHIND_SOFT`, `WS_LIGHT_SPLASH`, `WS_SHOCK_BEAT_SECS=1,3`); a check turns one with `Words.turn`. Shocked
   Ground needs `SHOCK` and `GROUND_STATES` both. For his look at it, all five on.
 - `POWER_PHYS`: Power in front makes the attack's physical damage bigger (its 25%, more with Strength, as it was) and adds
@@ -2306,7 +2306,8 @@ line to another of the answers that were offered changes the game with no other 
   bolts 47% of the hit.” (the numbers a new Warrior's). The ATTACKS page's hit (`inventory.gd` `hit_range`) is the fight's own
   sum when `POWER_PHYS` or `POISON_KIND` is on (`hero.gd` `hit_span`: both halves, Power's on the physical one), and says
   “poison damage a hit” of a poison attack.
-- LOOKS AND SOUNDS: NONE MADE. Nothing new is drawn or sounded; what shows of the new rules is only what existed and the design
+- LOOKS AND SOUNDS (as this build left them; SINCE MADE, and on with the switches: Art's `fx_shock.gd` and `fx_wakes.gd`, the
+  poison hit's green number, and Sound's Shock beat and Shocked Ground's fizz, each at his yes, 30 Nov 2026): NONE MADE. Nothing new is drawn or sounded; what shows of the new rules is only what existed and the design
   names as able to serve: each bolt of Shock is told as an `arc` (as today's arcs are drawn), one `zap` a beat, the burst of an
   attack on those beside its target. A Shocked enemy shows nothing of its own yet. POISON AS A KIND HAS NO LOOK: whatever is
   shown of a poison attack is shown as it was while it was physical (`words.gd` `look_el`, `POISON_LOOK` off: the kind told

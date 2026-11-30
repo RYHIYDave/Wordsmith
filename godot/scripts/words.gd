@@ -130,8 +130,9 @@ static func action_share(k: float) -> float:
 
 ## THE DAMAGE WORDS REWORKED TO HIS NEW DESCRIPTIONS (docs/gameplay/damage_words_rework.md, and for Power
 ## docs/gameplay/power_in_front.md; the card rework-the-damage-words-rules; his words, 29 Nov 2026, each with its switch below).
-## FIVE SWITCHES, ONE TO A RULE, ALL OFF UNTIL HIS YES TO THE WHOLE (his four choices within them are answered, below): with all five off every number, every line and every blow is
-## the game's as it was (check_damage_words_dump.gd, written from the branch and from the main line: the same to the byte).
+## FIVE SWITCHES, ONE TO A RULE, ALL ON, at his yes, 30 Nov 2026 (the rules, the pictures, the sounds; his four choices within them
+## are answered, below): with all five off every number, every line and every blow is the game's as it was before them
+## (check_damage_words_dump.gd, written from the branch and from the main line: the same to the byte).
 ## `WS_POWER_PHYS=1` and the like turn one on for a run (`_static_init`, below); a check turns one on and off with `turn`.
 ##   POWER_PHYS    “Physical only, change it”: Power in front makes the attack's PHYSICAL damage bigger (its 25%, more with Strength,
 ##                 as it was) and adds nothing to a blow of any other kind; its size and its splash are every attack's. In `resolve`
@@ -155,11 +156,11 @@ static func action_share(k: float) -> float:
 ##                 “Yes, it applies Shock (Recommended)”: Burning, Frozen and Shocked Ground apply Burn, Chill and Shock with the
 ##                 word's own numbers in front, again every half second, never adding up and never over a stronger one, and do no harm
 ##                 of their own (wakes.gd _bite). Shocked Ground needs SHOCK on too.
-static var POWER_PHYS := false
-static var BEHIND_PLAIN := false
-static var POISON_KIND := false
-static var SHOCK := false
-static var GROUND_STATES := false
+static var POWER_PHYS := true
+static var BEHIND_PLAIN := true
+static var POISON_KIND := true
+static var SHOCK := true
+static var GROUND_STATES := true
 ## HIS FOUR CHOICES (the design's part 6), EACH ANSWERED BY HIM, 29 Nov 2026 (his clock), by pop-up, as the dispatcher passed his
 ## answers on to this build; each is the design's pick. EACH IS ONE LINE HERE AND NOWHERE ELSE: to give another of the answers that
 ## were offered, change its one line (check_damage_words.gd proves each: `--only=damagewords`).

@@ -13,7 +13,7 @@
 ##   and with all five on: point 9 (rank II of each, in front and behind) and point 12 (a monster carrying each of the five words:
 ##   every number on the hero as with the switches off).
 ##   THE FOUR CHOICES: each is one line in words.gd; that one value changed and nothing else, the game follows.
-## The first line holds all five OFF as they are pushed.
+## The first line holds all five ON as they are pushed (on at his yes, 30 Nov 2026), or those a run turned with WS_<switch>=1.
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
@@ -219,7 +219,7 @@ func run(main, hero, dir: String) -> void:
 		print("DAMAGEWORDS: floor 2 has no hall or no pack of skeletons")
 		return
 	var part: String = M._arg("part")
-	_line(pushed.is_empty() or OS.has_environment("WS_" + str(pushed[0])), "the five switches as they are pushed: %s; the four choices as they stand: a Poison attack %+d%%, the softer hit behind x%.2f, Lightning beside its target x%.1f, Shock's beat every %s s lasting %s s (each his answer of 29 Nov 2026, the design's pick)" % [
+	_line(pushed.size() == Words.REWORK.size() or (not pushed.is_empty() and OS.has_environment("WS_" + str(pushed[0]))), "the five switches as they are pushed: %s; the four choices as they stand: a Poison attack %+d%%, the softer hit behind x%.2f, Lightning beside its target x%.1f, Shock's beat every %s s lasting %s s (each his answer of 29 Nov 2026, the design's pick)" % [
 		"all OFF" if pushed.is_empty() else "ON " + str(pushed), int(Words.POISON_HIT), Words.BEHIND_SOFT, Words.LIGHT_SPLASH, str(Words.shock_beat()), str(Words.shock_secs())])
 	if part in ["", "1"]:
 		await _power_phys()
