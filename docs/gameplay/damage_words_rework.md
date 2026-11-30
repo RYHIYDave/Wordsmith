@@ -303,3 +303,360 @@ Each line is marked: HIS WORDS (quoted in “His words” above), FOLLOWS (from 
 
 Every number above is rank I before attributes. What grows: every “25% increased” by 0.6% a point; Burn 0.8%; Chill 0.3%
 (70% at most); Shock's bolt 0.5%; Poison's dose 0.4%; the cloud 0.5%; Might 0.1%. All AS TODAY.
+
+---
+
+## 3. Rank II, and the melds made with these five
+
+### Rank II
+
+A ranked word is its word, its own figures half as strong again, the attribute on top: AS TODAY. So each follows:
+
+| Word | In front | Behind |
+|---|---|---|
+| Power II | 37.5% increased physical damage; +30% size | Might +9% a hit |
+| Flame II | 37.5% increased fire damage; Burn 45% over 3 s | Burning Ground whose Burn is 45% over 3 s |
+| Frost II | 37.5% increased frost damage; Chill 45% (70% at most) | Frozen Ground whose Chill is 45% |
+| Lightning II | 37.5% increased lightning damage; Shock's bolts 60% | Shocked Ground whose bolts are 60% |
+| Poison II | by choice 1 (the pick: 37.5% increased poison damage); doses 30% over 4 s | a cloud of 37.5% a second |
+
+What rank does not change: the times (Burn's 3 s, Chill's 2.5 s, Shock's and the grounds' 4 s), Shock's beat, the freeze,
+how deep doses add up, how far a splash reaches.
+
+### The melds: what the standing rule does by itself
+
+A melded word does the work of both its words, each at three quarters of its figure, and has a twist of its own in front
+and behind. 115 melds are made with at least one of the five: 25 with each, the ten made of two of them counted once
+(`assets/words/words.json`, `assets/words/melds52.json`). By the standing rule every one of them takes the new rules for
+its words WITHOUT being touched:
+
+- its Power: physical damage only (the Power design);
+- its Flame or Frost in front: nothing changes;
+- its Lightning in front: Shock, with bolts of 30%, in place of 2 arcs at once of 30%;
+- its Poison in front: poison damage; how hard, by choice 1;
+- a meld of two kinds of damage is half of each (his words, 24 Nov 2026: “It should've never been one element that's that
+  whole point of the meld”): Eruption, Avalanche, Thunder, Scald, Wildfire, Hailstorm as today; and, now that poison is a
+  kind, BLIGHT half physical and half poison, FUMES half fire and half poison, FROSTBITE half frost and half poison,
+  CONTAGION half lightning and half poison;
+- behind: it does not turn the hit, does not pass through, and is as soft as choice 2 leaves it; its ground is the named
+  ground.
+
+No meld's own twist reads the passing through (the two that say “Passes through” in their text, Rekindle and Flashfreeze
+behind, say it of their word, not of their twist), and none depends on the word behind turning the hit, but for Fervor,
+flagged below. What is left is what each one's OWN twist does, by kind.
+
+**Kind A. In front, nothing of its own is touched.**
+- Power's 25, as the Power design has them: Eruption, Avalanche, Thunder, Blight, Demolition, Sunder, Onslaught, Bloodlust,
+  Duelist, Berserk, Bulwark, Momentum, Haymaker, Cataclysm, Onrush, Maw, Splinter, Doom, Stasis, Shackle, Charnel,
+  Impaler, Gore, Guillotine, Upheaval. One thing better than the Power design had it: none of them loses anything to a
+  word behind any more.
+- Flame's: Scald, Powderkeg, Cauterize, Fervor, Anvil, Bloodboil, Brand, Brimstone, Cinderbrood, Cinderward, Cremate,
+  Embers, Firetrap, Firewalk, Firewhirl, Flashfire, Nova, Rekindle, Slowburn, Sunspear. (Wildfire is in kind B; Fumes
+  with Poison's.) Three leave fire on the floor by their twist in front, Eruption (its molten pool), Inferno (burning
+  enemies set the ground alight) and Smoulder (smouldering ground where one dies): that fire is Burning Ground now (kind
+  D).
+- Frost's: Avalanche, Scald, Frostbite, Shatter, Shiver, Rime Ward, Blizzard, Coldblood, Coldcut, Coldsnap, Drift,
+  Flashfreeze, Frostlock, Glacier, Glide, Hoarfrost, Icebound, Icebreaker, Icelance, Permafrost, Rimeblood, Sleet,
+  Whiteout, Wintergrave. (Hailstorm is in kind B.)
+- Poison's: they deal poison damage now, and their twists, which are all about doses and clouds, are as they were: Fumes,
+  Frostbite, Rupture, Siphon, Bloat, Bogborn, Canker, Fever, Gangrene, Hemlock, Hornet, Miasma, Mire, Needle, Nightshade,
+  Pestilence, Plague, Spore, Stagnation, Stinger, Strangler, Sump, Viper. (Contagion is in kind B; Blight is flagged.)
+
+**Kind B. In front, a twist that rides Lightning's arcs: it rides Shock's bolts instead, bolt for arc.** Wherever a meld's
+twist says what happens to an enemy that an arc strikes, it now happens to an enemy that a bolt of this attack's Shock
+strikes. Twelve: Wildfire (it is set burning), Hailstorm (chilled; a frozen one passes the bolt on), Contagion (poisoned),
+Conduit (he is healed), Seeker (the bolts go to the Shocked enemy with the least life, and can be critical), Quicksilver
+(a little speed), Fulgurite (stunned a moment), Lodestone (dragged toward the sender), Jinx (cursed), Stormglass (the bolt
+hangs on a slowed enemy), Galvanic (it bleeds), Smite (culled). In the code all twelve hang on the same three hooks, which the new
+bolts must call (part 7). The bolts come on the beat and only among the Shocked, so these twists come less often and to
+fewer enemies than today: that is the change he asked for, not a fault.
+
+**Kind C. In front, bolts of the meld's own make: they stay as they are.** Forking (its own fork to a second enemy, at
+once), Chain Reaction (an explosion's arcs), Fractal (its copies' forks), Static (its shield's arcs), Stormlance,
+Stormwake (its souls' bolts), Tether (arcs between held enemies), Thunderclap. Their Lightning still becomes Shock. Where
+one of these bolts leaves the old “shocked” mark today, it leaves Shock.
+
+**Kind D. Behind, fire, ice or a storm on the floor: it is the named ground, whoever laid it.** One rule for all the fire,
+ice and storm the hero leaves, a meld's and a talent's too: FOLLOWS from his naming (a named thing means one thing
+everywhere; his “Yes, name it (Recommended)” to Cracked Ground). Each keeps its own size and time and what its meld does
+to it:
+- FIRE is Burning Ground: it Burns, as hard a second as it burned a second, and does no harm of its own. Rekindle (flares
+  up once more), Flashfire (hotter and shorter), Smoulder (three times as long), Inferno (spreads), Slowburn, Bloodboil,
+  Cremate, Embers, Nova, Sunspear, Powderkeg, Firewalk's footprints, Wildfire, and the three of kind A.
+- ICE is Frozen Ground: it Chills as Frost's does, and does no damage. Permafrost (lasts the fight), Glacier (creeps
+  outward), Coldsnap (melts fast and freezes as it goes), Flashfreeze (a second sheet that freezes), Coldblood, Coldcut,
+  Icelance, Sleet, Glide.
+- A STORM is Shocked Ground: it Shocks, its bolts as big as its strikes were, and strikes nothing by itself. Tempest (twice
+  as long), Stormfront (wider, drifting), Conduit, Smite, Thunderclap, Jinx, Hailstorm.
+
+**Kind E. Behind, an effect of the meld's own that never was the ground's bite: unchanged.** All the rest: every meld of
+Poison (clouds are not touched), every meld of Power, and the fire, frost and lightning melds that set burning, chill,
+freeze or strike by themselves (Anvil, Cinderward, Firetrap, Firewhirl, Brimstone; Drift, Frostlock, Hoarfrost, Icebound,
+Icebreaker, Blizzard, Rimeblood; Fulgurite, Static, Lodestone, Stormglass, Galvanic, Stormlance, Quicksilver, Overcharge,
+Fractal, Tether, Stormwake, Forking, Chain Reaction, Thunder, and the like). Seeker behind (lightning goes to the marked
+enemy first) rides the bolts, as kind B.
+
+### The flagged ones: what would break, go empty, or change in a way worth his eye
+
+For each, what Build does so that nothing breaks. None is redesigned here: each comes up by itself when the Story chat
+reaches that meld's description with him, and is a card for Design if he then changes what it does.
+
+| Meld | What happens | Until he says otherwise |
+|---|---|---|
+| Blight, in front | “The hit is not weakened” says nothing once Poison's softer hit is gone (choice 1, its first two answers). Its other two effects stand | its text loses the phrase |
+| Thunder, in front | “One big bolt instead of arcs”: with no arcs, it is instead of Shock | Thunder applies no Shock; its bolt 50% harder and its stun as today |
+| Overcharge, in front | “adds one more arc, up to five”: there is no count of arcs to add to. EMPTY | each step of its frenzy sends each of its Shock's bolts to one more Shocked enemy, up to five more |
+| Tempest, in front | half of it is Lightning's own now: “arcs keep leaping between them” is what Shock does | its Shock lasts twice as long (its “stay shocked longer”); its own web of arcs goes |
+| Stormfront, in front | its links (lightning flicking between everything one hit struck, 4 s) are Shock under another name: it does one thing twice | its links stay as they are, beside Shock |
+| Jolt, in front | reads “shocked”: a hit on a Shocked enemy is a jolt of 150%, and the Shock is spent. It works, and now costs something: the jolt ends the Shock and its bolts | as today |
+| Jolt, behind | “lets loose all its bolts in one moment” is sized by the storm's strikes, which are gone | its burst as big as today's |
+| Frostbite, behind | “The ice on the ground poisons what crosses it”: its poison is sized by the ice's damage, which is gone. EMPTY | the ice's old figure (10% of attack damage a second, growing as it did) stays as Frostbite's own, for its poison |
+| Fumes, behind | lays Burning Ground and a Poison Cloud on one spot, and its cloud “explodes when anything burning enters it”. Once the ground Burns, the cloud would set itself off at every use | only a Burn from a hit sets the cloud off, not the Burn of a ground (so it plays as today) |
+| Wildfire, behind | its sparks are sized by what the burning ground does a second, which is smaller now | the sparks keep today's size |
+| Contagion, behind | “The poison cloud shocks whatever stands in it”: a bolt of its own. Whether “shocks” should now mean Shock is a question for its description | unchanged |
+| Eruption, in front | its molten pool is Burning Ground: an enemy burning from the hit and standing in the pool burns ONCE, as hard as the hotter of the two. Today both burn it | a small loss (part 5) |
+| Permafrost, behind | ice that lasts the whole fight did 10% a second all that time. Now it Chills only | a real loss of damage; his words |
+| Fervor, behind | “your fire a little”: the word behind no longer makes the attack fire, so its hotter fire helps only fire he does some other way | as it falls out |
+| Scald, behind | its steam “hurts and hides”: the hurting is its own twist, not the ice's | the steam keeps its harm; its slow is Chill |
+| Hailstorm, behind | “a storm of ice that slows and strikes” | Shocked Ground that also Chills |
+
+---
+
+## 4. The trees, the uniques, and the monsters' side
+
+### The trees (`assets/talents.json`; `heroes/mage.gd`, `heroes/brawler.gd`)
+
+What is a class's own is in its tree, and stays there. What touches these words:
+
+- THE MAGE'S LIGHTNING PATH. FORKING (“Lightning arcs to two more enemies.”): each bolt of her Shock goes to the THREE
+  nearest other Shocked enemies, not one. FOLLOWS, so that the talent keeps its meaning; and it is where his rule of 12 Nov
+  lives on (“I want things to compound on each other as you get further and further into your build.  Same kind of thing
+  with all the jumping lightning bolts if you focused really hard into lightning as a mage.”). OVERLOAD (“A shocked enemy
+  that dies passes its shock on to the three nearest.”): it passes on the real Shock now, bolts and all, so a web spreads
+  to enemies not yet Shocked. STORMCALLER, CHARGED, STORM WARP: their bolts leave Shock.
+- THE MAGE'S FIRE PATH. KINDLING's burning patch is Burning Ground, and its own text (“whatever stands in it burns”) is now
+  exactly true. But Kindling waits on her fire HITTING: with Flame only behind, her attack is no longer fire. SEARING,
+  HEARTH and INFERNO see an enemy Burned by a ground as burning.
+- THE MAGE'S FROST PATH. RIME (the patch shatters when an enemy dies on the ice Frost leaves): as it is, on Frozen Ground.
+- THE RANGER'S VENOM (eight doses deep; a poisoned enemy that dies bursts in a cloud): as it is.
+- THE BRAWLER'S STANCES, VIPER JAB AND THUNDER KNEE, THE TINKERER'S MAD MIXTURE AND COIL: the tree's own poison and
+  lightning, not the words': as they are. Where their lightning left the mark, it leaves Shock.
+
+### The uniques (`uniques.gd`)
+
+- THE KINDLING ROD AND THE ICICLE make every hit fire or frost whatever the words, and wipe a Poison word's doses: as they
+  are.
+- THE ROT AXE changes by the conversion: it works on PHYSICAL hits (no harm of their own; they poison instead). A Poison
+  attack is no longer physical, so with the Rot Axe it hits as any poison attack and the axe adds nothing to it. Today the
+  two work together. To be told to him as news.
+- THE PRISM (what fire, frost or lightning hits burns, is chilled and is shocked): its shock is the real Shock now.
+- THE POLYGLOT'S MANTLE (two damage words a side): the first word in front that has a kind decides the attack's kind, as
+  today; beside Poison in front, Power adds size and splash only.
+
+### The monsters' side: all five STAY
+
+| Word on a monster | Stays or follows | Why |
+|---|---|---|
+| Power | stays | not his words' subject (the Power design) |
+| Flame | stays | it already burns the hero by Burn's numbers (30% of the blow over 3 s) |
+| Frost | stays | slowed 30% for 2 s (the hero's Chill on a monster is 2.5 s) |
+| Lightning | stays | the hero is “shocked” 3 s: every blow on him a fifth harder. THIS IS NOT THE NEW SHOCK: one name, two things (part 8) |
+| Poison | stays | the blow keeps its kind and the poison comes on top. Converting it would change how hard poison monsters hit against armour and against Poison Resistance: a card of its own if he wants it |
+
+No monster passes through, hits softer or leaves the hero's three grounds: the monsters' own grounds (`foe_words.gd`) are
+not this card's.
+
+---
+
+## 5. The balance
+
+### How this was worked
+
+By hand: the code's own sums (`words.gd resolve`, `monster.gd`, `wakes.gd`), put through a small script, for the heroes
+of the 22 Nov damage check (their attributes and attack speeds from its own output, `damage_check_2026-11-22_even.txt`).
+The game was not run. The sums were held against the check's own “worked out” lines for a level 10 hero and agree: Power
+in front 1.60 times here, 1.58 there; Lightning in front (the Tinkerer) 1.32 and 1.31; Poison in front (the Ranger) 1.16
+and 1.18. They are shares of an attack, with no gear and no talents unless said: they show which way and about how far,
+not damage a second in a real fight. What needs the damage check run is listed at the end of this part.
+
+### In front, on one enemy
+
+A word alone in front of the quick attack, rank I, no gear. Damage a second as a multiple of the same attack with no word.
+The enemy lives long enough for the doses to build and the burning to stay lit. Flame's figure has burning's own quarter in
+it (a burning enemy takes a quarter more from fire hits).
+
+| Hero | Power | Flame | Frost | Lightning | Poison TODAY | Poison, the pick (+25%) | Poison, converts and no more | Poison, 20% softer kept |
+|---|---|---|---|---|---|---|---|---|
+| a new Warrior (Strength 14) | 1.33 | 1.84 | 1.33 | 1.33 | 0.98 | 1.58 | 1.22 | 0.98 |
+| level 10 Warrior (Strength 59) | 1.60 | 2.36 | 1.60 | 1.60 | 0.96 | 1.56 | 1.20 | 0.96 |
+| level 10 Ranger (Dexterity 59, Venom) | 1.30 | 2.21 | 1.60 | 1.60 | 1.16 | 2.32 | 1.45 | 1.16 |
+| level 10 Mage (Intelligence 59) | 1.29 | 2.39 | 1.60 | 1.60 | 0.97 | 1.58 | 1.22 | 0.97 |
+| level 50 Warrior (Strength 379, Dexterity 116) | 2.42 | 3.95 | 2.42 | 2.42 | 1.10 | 2.54 | 1.37 | 1.10 |
+| level 50 Ranger (Dexterity 394, Venom) | 1.98 | 3.58 | 2.44 | 2.44 | 1.35 | 4.11 | 1.68 | 1.35 |
+| the same Ranger without Venom | 1.98 | 3.58 | 2.44 | 2.44 | 1.07 | 3.28 | 1.34 | 1.07 |
+| level 50 Tinkerer (Dexterity 403, Intelligence 111) | 1.82 | 2.50 | 1.84 | 1.84 | 1.05 | 3.22 | 1.31 | 1.05 |
+| level 50 Mage (Intelligence 351, Dexterity 116) | 1.73 | 3.75 | 2.38 | 2.38 | 1.06 | 2.45 | 1.32 | 1.06 |
+
+(The Mage with Hearth: Flame 5.54.)
+
+Reading it:
+
+- TODAY POISON IN FRONT IS THE WEAKEST WORD BY FAR, and for a hero without Dexterity it is worse than no word (0.96 to
+  0.98). The reason is in the record: on 22 Nov the three elements were given Power's bonus to the hit (+25% and growing),
+  the dose was spread over its 4 s (a quarter as much a second) and held to four deep, and Poison kept its 20% softer hit.
+  The other four words are now 1.7 to 4 times an attack at level 50; Poison is 1.05 to 1.35.
+- So his words, “poison damage is always the strongest build for classes”, are not what the game is today. The last run of
+  the 22 Nov check (`damage_check_2026-11-22_meld_rank2.txt`): every hero's best words with Poison are below his best
+  words without, but for the Brawler's Fumes and Precise (a meld of Flame and Poison, his best into one elite, 372,466 a
+  second). The run of 25 Nov with every meld on (`damage_check_2026-11-25.html`): no meld of Poison is any hero's best
+  words; the Ranger's best of his own kind, Blight, 281,600 a second, where the Tinkerer's best is 561,201. Nothing has
+  been run since.
+- CONVERTING, BY ITSELF, DOES NOT MAKE POISON WEAKER OR STRONGER on a hero without gear. With gear it changes WHICH bonus
+  the hit takes: Poison Damage in place of Physical Damage. A hero geared for poison gains (one figure now serves the hit
+  and the dose; the dose still gets it only once); a Strength hero leaning on Physical Damage loses.
+- THE THREE ANSWERS TO CHOICE 1. With the pick, Poison stands with the others: below Flame for the Warrior and the Mage
+  (whose Dexterity is low), the best word on ONE enemy for the two Dexterity heroes (the Ranger with Venom about 15% over
+  Flame, the Tinkerer more, because her Flame grows with her low Intelligence). And only on one enemy: Poison gives
+  nothing against a pack, where Flame, Frost and (by choice 3) Lightning hit everything beside the target. That is the
+  place his rulebook gives it: “for the long fight on one enemy”. With either other answer Poison stays the weakest word by
+  a factor of two or more, as it is today.
+
+Poison and gear, two worked cases (the 22 Nov check's level 50 heroes as they were geared, both with Physical and Poison
+Damage on their gear):
+
+| Case | The hit's bonus from gear, today | New | The dose's |
+|---|---|---|---|
+| the Ranger (Damage +54%, Physical +323%, Poison +282%), Poison in front | x4.77 | x4.36, 91% of today's | the same as today |
+| the Warrior (Physical +405%, Poison +241%), Blight: half physical, half poison | x5.05 | x4.23, 84% of today's | the same as today |
+
+So a Strength hero's Blight loses about a sixth of its hit to the conversion on that gear (and more by choice 1 if Poison
+gets no bonus of its own for its half); a hero who gears for poison alone loses nothing.
+
+### Lightning in front: packs
+
+This is where the game changes most. A pack of six in a knot; the word alone in front, rank I, no gear.
+
+A TAP ATTACK (it strikes one enemy). Damage a second on the whole pack, as a multiple of the bare tap attack on one enemy:
+
+| Hero | Power | Flame | Frost | Lightning TODAY | Shock, his words alone | Shock, and it hits those beside for 100% (the picks) | the same at 50% | 100%, beat of 1 s |
+|---|---|---|---|---|---|---|---|---|
+| a new Warrior | 4.7 | 11.1 | 8.0 | 3.8 | 1.3 | 9.8 | 5.7 | 11.6 |
+| level 10 Warrior | 5.6 | 14.2 | 9.6 | 7.2 | 1.6 | 12.5 | 7.3 | 15.4 |
+| level 10 Ranger | 4.5 | 13.3 | 9.6 | 7.2 | 1.6 | 11.3 | 6.6 | 13.0 |
+| level 50 Warrior | 8.5 | 23.7 | 14.5 | 19.1 | 2.4 | 20.7 | 12.1 | 26.8 |
+| level 50 Ranger | 6.9 | 21.5 | 14.7 | 19.5 | 2.4 | 18.2 | 10.6 | 21.7 |
+| level 50 Tinkerer | 6.4 | 15.0 | 11.0 | 10.0 | 1.8 | 12.5 | 7.3 | 14.0 |
+| level 50 Mage | 6.1 | 22.5 | 14.3 | 18.4 | 2.4 | 19.4 | 11.3 | 24.6 |
+
+(Today's Lightning is counted to the five other enemies of this pack; in a bigger pack it goes on to 36 strikes a hit at
+level 50, where the others stop at what stands beside the target.)
+
+- BY HIS WORDS ALONE, A LIGHTNING TAP ATTACK DOES NOTHING TO A PACK. The hit Shocks the one enemy it strikes; nothing else
+  is Shocked; no bolt flies. Flame, Frost and Power all make an attack on one enemy hit those beside it; Lightning's way of
+  doing that was the arcs at once, which go. On the attack a hero uses most, the word would be its 25% and no more. That is
+  “plainly useless” beside Flame and Frost, and it is choice 3.
+- WITH THE PICKS (it hits those beside for 100%, as Flame and Frost; a beat of 2 s) Lightning lands between Frost and
+  Flame for every hero. With a beat of 1 s it passes Flame for most.
+
+AN AREA ATTACK that hits all six. Damage on the whole pack for each use, in hits of the bare attack on one enemy (the
+attack with no word is 6.0):
+
+| Hero | Used every | Flame | Lightning TODAY | Shock, 2 s beat, 4 s (the pick) | Shock, 1 s beat, 3 s |
+|---|---|---|---|---|---|
+| a new Warrior | 0.3 s (a Whirlwind's cuts) | 10.3 | 15.5 | 8.6 | 9.1 |
+| | 1 s | 11.1 | 15.5 | 9.9 | 11.8 |
+| | 4 s (a cooldown) | 11.3 | 15.5 | 15.5 | 19.3 |
+| level 50 Warrior | 0.3 s | 20.9 | 64.6 | 17.5 | 20.6 |
+| | 1 s | 27.2 | 64.6 | 24.6 | 34.6 |
+| | 4 s | 41.7 | 64.6 | 54.6 | 74.7 |
+| level 50 Mage | 0.3 s | 20.5 | 62.4 | 17.2 | 20.1 |
+| | 1 s | 26.5 | 62.4 | 23.9 | 33.5 |
+| | 4 s | 40.2 | 62.4 | 52.7 | 72.0 |
+
+- Today's Lightning is the top of every row: that is the record's “Lightning clears packs fastest for every hero” (25 Nov).
+- Shock does not grow with how fast he attacks (it refreshes; it does not add up), so it is worth most on a big slow hit
+  and least on a fast one: the reverse of today's arcs.
+- With the pick (2 s, 4 s) Shock is a little under Flame on fast attacks and about a third over it on slow ones: the same
+  league. With 1 s and 3 s it is over Flame nearly everywhere, by up to four fifths.
+- At the start of the game a slow area attack's Shock does exactly what today's arcs do (15.5); at level 50 it does less
+  (54.6 against 64.6), because the count of arcs no longer grows.
+
+### Behind
+
+ONE ENEMY that stays in the ground a tap attack leaves. The whole attack with the word behind, as a multiple of the same
+attack with nothing behind:
+
+| Hero | Flame behind TODAY | Frost TODAY | Lightning TODAY | Flame, softer hit gone (the pick) | softer by 15% | softer by 30%, as today |
+|---|---|---|---|---|---|---|
+| a new Warrior | 0.92 | 0.79 | 1.21 | 1.13 | 0.96 | 0.79 |
+| level 10 Warrior | 1.07 | 0.83 | 1.49 | 1.22 | 1.04 | 0.86 |
+| level 10 Ranger | 0.92 | 0.78 | 1.17 | 1.13 | 0.96 | 0.79 |
+| level 50 Warrior | 1.31 | 0.91 | 1.97 | 1.38 | 1.17 | 0.97 |
+| level 50 Ranger | 1.05 | 0.82 | 1.42 | 1.22 | 1.03 | 0.85 |
+| level 50 Tinkerer | 0.88 | 0.76 | 1.08 | 1.11 | 0.94 | 0.78 |
+| level 50 Mage | 1.22 | 0.88 | 1.77 | 1.32 | 1.12 | 0.93 |
+
+(Frost and Lightning behind, new, on one enemy alone: 1.00, 0.85 or 0.70 by the same three answers. Frost adds its Chill;
+Lightning a Shock with no one to send a bolt to.)
+
+- TODAY A WORD BEHIND IS OFTEN A LOSS ON ONE ENEMY: Frost behind always, Flame behind for a new hero. The 30% softer hit
+  costs more than the ground gives back; it pays only when the shot passes through several or several stand in the ground.
+- With the passing through gone and the grounds weaker (both his words), keeping any of the softer hit makes all three
+  words behind worse than an empty slot on one enemy, at every level. That is the case for letting it go (choice 2).
+- LIGHTNING BEHIND LOSES ITS PLACE AGAINST ONE ENEMY. Today's storm strikes one enemy twice a second, so against a lone
+  enemy it is the best of the three (1.21 to 1.97). Shocked Ground does nothing to a lone enemy. His words; to be told.
+
+SIX ENEMIES that stay in the ground a tap attack leaves. What the ground adds a second on all six together, in hits of the
+attack; beside it, what Might at five deep adds on the one he hits:
+
+| Hero | Burning Ground, today | new | Frozen Ground, today | new | Shocked Ground, today | new, 2 s beat | new, 1 s beat | Might |
+|---|---|---|---|---|---|---|---|---|
+| a new Warrior | 1.40 | 0.82 | 0.54 | none | 0.54 | 1.41 | 2.82 | 0.39 |
+| level 10 Warrior | 2.53 | 1.54 | 0.91 | none | 0.91 | 2.08 | 4.16 | 0.68 |
+| level 50 Warrior | 5.98 | 3.73 | 2.06 | none | 2.06 | 4.13 | 8.27 | 2.08 |
+| level 50 Ranger | 6.07 | 3.79 | 2.09 | none | 2.09 | 4.19 | 8.37 | 2.65 |
+| level 50 Mage | 5.81 | 3.62 | 2.01 | none | 2.01 | 4.03 | 8.07 | 1.32 |
+
+- Burning Ground does about two fifths less a second than today (his words: “its a trade off”), but its Burn goes on 3 s
+  after an enemy leaves, where today's ground stops at its edge. An enemy that stands the whole 4 s takes about the same in
+  all as today (65% of the attack's hit against 70%); one that only runs through takes far more than today.
+- Shocked Ground goes from the best ground against one enemy to the best against a pack, and nothing against one.
+- On a full pack that stays put, a ground adds more than Might; on a boss, or anything that walks out, less. Might stays
+  the word behind for every fight; the grounds are for crowds. Neither is plainly best. With a beat of 1 s Shocked Ground
+  would be three times Might and more on a full pack at level 50: too much; another reason for the pick.
+
+### The checks' builds: who gains, who loses
+
+| Build (which check found it best) | What changes | About how much |
+|---|---|---|
+| Behind, in every best build of both checks: Power II and Fleeting; Haymaker; Momentum | nothing | none |
+| The best into one elite: Fire II and Swift (Ranger); Rekindle (Ranger, Tinkerer, Brawler, 25 Nov); Anvil and Twin, Sunder, Shiver (Warrior); Scald (the Mages, the Warlock, 25 Nov); Brand, Brimstone | nothing: Flame, Frost and Power in front are not changed, and none of them has a word behind that is | none |
+| Eruption and Swift (the Warlock's and the fire Mage's best into one elite, 22 Nov) | its molten pool no longer burns on top of the hit's own Burn: only the hotter | by hand about a tenth less on an enemy that stands in the pool; none on one that does not |
+| Fumes and Precise (the Brawler's best into one elite, 22 Nov) | half fire, half poison; by choice 1 its 20% softer hit goes (the pick) or stays | the pick: about a quarter more on the hit; 20% softer kept: about as today, half of it now poison |
+| Blight (the Ranger's best of his own kind, 25 Nov; the Warrior's poison line) | half physical, half poison; each half takes its own bonus from gear | a Dexterity hero, the pick: about a fifth more; a Strength hero: a sixth to a quarter less |
+| Forking and Swift (the Tinkerer's best of all, 22 Nov; the fastest through a pack for the Tinkerer, the Ranger and the Brawler, 25 Nov: 1.8 to 2.7 s) | Lightning's arcs at once go; its own fork stays; Shock on what its two shots strike | one enemy: none. A pack: most of its clearing goes by his words alone; with choice 3's pick it is in Flame's league again. Needs the check |
+| Wildfire (the fastest through a pack for the Mages, the Warlock and the Brawler: 2.6 to 4.0 s) | its Flame still hits those beside the target, so they are all Shocked and Burned; its arcs' burning rides the bolts | less than today (no 36 strikes), still among the fastest by hand. Needs the check |
+| Jolt, Seeker (the Tinkerer's first and third of her own kind into one elite, 25 Nov) | one enemy: Jolt's jolt as today; Seeker's arcs never mattered on one enemy | none on one enemy |
+| A new player's first pairings: a word in front, Flame, Frost or Lightning behind | no softer hit (the pick), no passing through, a ground that sets a state | one enemy: from a loss (0.79 to 0.92) to even or a gain (1.00 to 1.13); Power in front with Flame behind: from 0.93 to 1.33 of the bare attack for a new Warrior |
+| Poison alone in front (no check picked it) | converts; by choice 1 | the pick: from the weakest word (about 1.0) to among the others (1.6 to 4.1) |
+
+### Plainly best, plainly useless
+
+- PLAINLY USELESS, IF NOT ANSWERED: Lightning in front of a tap attack by his words alone (choice 3); Poison in front if it
+  converts and gets nothing (choice 1: it already is today); Flame, Frost or Lightning behind if any of the softer hit
+  stays (choice 2).
+- PLAINLY BEST, TO WATCH: none by hand with the picks. The two to watch in the check: Poison II in front for the Ranger
+  with Venom on one enemy (4.11 at rank I here, the top of its row), and Shocked Ground under a tap attack in a tight pack.
+- NOTHING ON A LONE ENEMY: Shock, in front and as a ground. On a boss alone Lightning is its 25%. As today in front; new
+  for the ground.
+
+### What needs the damage check run (`--only=dmg`, `check_dmg.gd`), not hand sums
+
+1. Each hero's best words found afresh, into the elite and into the tough pack, switches off and on: above all the pack
+   times of the lightning builds (Forking, Wildfire), which no hand sum can give.
+2. Poison II and the poison melds for the Ranger with Venom and for the Tinkerer, gear chosen afresh for Poison Damage:
+   whether the pick of choice 1 makes poison any hero's best into one enemy by more than a little.
+3. Eruption, with its pool as Burning Ground.
+4. A Strike and a Shot with each of the three words behind, into one enemy and into the pack: the hand sums of “Behind”.
+
+One heavy thing at a time on the machine.
