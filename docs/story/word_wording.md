@@ -74,7 +74,7 @@ Numbers are the game's at no attribute points (most grow with the word's attribu
 | Surging | Every 3rd use releases a Shockwave around you for 80% of attack damage. | On dodge, release a Surge around you for 60% of attack damage. |
 | Plundering | On kill, enemies drop 50% more gold. | On kill, enemies drop 25% more gold. Gold flies to you. (RULE: `change-plundering-behind-gold-flies-to-you`) |
 | Greed | On kill, enemies drop loot with 50% increased magic find. | On kill, 5% chance to drop an extra item. 20% chance from Elites, Champions and Bosses. |
-| Mirroring | A Reflection repeats the attack beside you for 40% of attack damage. | Leaves a Mirror for 6 seconds. Mirror: Repeats your attacks from the Mirror for X% of attack damage. (RULE: `change-mirroring-behind-mirror-repeats-every-attack`; X is Design's) |
+| Mirroring | A Reflection repeats the attack beside you for 40% of attack damage. | Leaves a Mirror for 6 seconds. Mirror: Repeats your attacks from the Mirror for 25% of attack damage. (RULE: `change-the-shape-words-rules`; 25 is Design's number, not yet his) |
 
 ## The two melds he began with
 

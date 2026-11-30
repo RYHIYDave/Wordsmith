@@ -24,3 +24,13 @@ meldsredo2.gd, meldsredo3.gd; the High City's in mh_*.gd and meldshigh_rules.gd.
 - Cataclysm: front, 60% bigger area, +8% for each enemy caught up to 80%; catching 4 or more throws them back; behind, the splash 1.6x, and staggers up to 4 within 1.2 tiles 0.2 s.
 - Doom: front, each hit on a Hexed one deepens the Hex by 50%, up to 3; the third drops a hammer, 100% on it and 50% on up to 5 within 1.4 tiles; behind, hits on those in the Hex Circle build Might 2x; one dying inside Hexes (15%, 4 s) and staggers (0.3 s) up to 6 within 1.4 tiles; the circle 5 s.
 - Onslaught, Maw, Splinter, Stasis, Shackle, Charnel: see melds52.json tune. Impaler, Gore, Guillotine, Upheaval: no tune; mh_pierce.gd, mh_bleed.gd, mh_cull.gd, mh_surge.gd.
+
+## From Design, 29 Nov (the dispatcher's notes; branch design/change-the-shape-words-rules, docs/gameplay/seven_small_rule_changes.md, its section "What the Story chat must know": READ IT)
+- The Mirror: 25% (Design's), 6 s, one at a time, every attack. Stagger is one for the whole game: 0.5 s (an elite 0.25, a boss never), not again for 1.5 s.
+- CHILL MEANS MOVEMENT ONLY now: the texts of Chill and Frozen Ground should say what is slowed is movement (his "Slowed by 30%" to be mended with his yes: "30% reduced movement speed").
+- "Reduced action speed" on an enemy: its attacks and waits that much slower. Stilling on a monster slows only his cooldowns: not "reduced action speed".
+- The Time Bubble: shots fly at full speed (his pick, 22:31): the Stilling melds that say "crawl" or "their shots crawl" lose it (Slow Burn, Clot, Standstill, Frostlock, Stagnation, Horizon, Stasis, Torpor, Timeslip, Limbo, Sundial, Respite).
+- Thorns no longer cut: the Bleeding melds that say "cut" (Mangle, Butcher, Galvanic, Rimeblood, Gangrene, Briar, Hemorrhage, Papercut, Clot and ten more: the doc's part 3).
+- Guarding: nothing can hurt an ally today; "You and Allies" stands. Six Guarding melds have a "you" line of their own (Parry, Redoubt, Carapace, Windward, Riposte, Thornshield): his alone unless he says allies too.
+- Door words: on the rune the range, "100% to 200% more ..."; strongholds 6 at most.
+- The game's shown texts to replace: Plundering in front's "and sometimes an extra item"; Heavy in front's "stuns for 0.8 s".
