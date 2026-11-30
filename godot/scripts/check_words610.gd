@@ -328,6 +328,24 @@ func _case(w: String, side: String, i: int) -> void:
 				var want_crit := int(maxf(1.0, roundf(M._w_avg(h, i) * crit)))
 				said += "; the next hit on it a certain critical: %d (formula %d x %.2f = %d), the mark spent (%.2f), markSpent %d" % [second[first], _hit(i), crit, want_crit, M._w_pack[first].mark_t if i == 0 else 0.0, M.fx.seen.get("markSpent", 0)]
 				M._w_is(wrong, second[first] == want_crit and M.fx.seen.get("markSpent", 0) == 1, "the second took %d" % second[first])
+		["frenzied", "front"] when Words.FRENZY_ON_HIT:
+			# (FRENZY ON HIT, words.gd FRENZY_ON_HIT, on at his yes, 30 Nov 2026; his answer 3, “The more hurt you are, the harder you
+			# hit”: no frenzy on a use; at half his life each hit of it harder by hero.gd rage_k, up to RAGE_MOST at the last of his life)
+			h.life = h.max_life * 0.5
+			life0 = h.life
+			var rage: float = h.rage_k(i)
+			var want_k: float = 1.0 + float(r["rage"]) * 0.5 / maxf(0.01, float(r.get("rage_over", 1.0)))
+			await _use(i, 1, 0.1)
+			var want := _plain(i, r)
+			var each := int(maxf(1.0, roundf(M._w_avg(h, i) * rage)))
+			for k in 6:
+				if want[k] > 0:
+					want[k] = each
+			var lost: Array = M._w_lost()
+			said += "; at half his life each hit x%.3f (formula 1 + %.2f x 0.5 / %.2f = %.3f): they lost %s (formula %s); his frenzy %d (formula none on a use), frenzy told %d, rageHit told %d" % [rage, r["rage"], r.get("rage_over", 1.0), want_k, str(lost), str(want), h.frenzy, M.fx.seen.get("frenzy", 0), M.fx.seen.get("rageHit", 0)]
+			M._w_is(wrong, absf(rage - want_k) < 1e-9 and rage > 1.0 and lost == want and h.frenzy == 0 and M.fx.seen.get("frenzy", 0) == 0 and M.fx.seen.get("rageHit", 0) > 0, "x%.3f, lost %s, frenzy %d" % [rage, str(lost), h.frenzy])
+			h.life = h.max_life
+			life0 = h.life
 		["frenzied", "front"]:
 			var F: Dictionary = Words.data()["frenzy"]
 			var ft: float = await _use_then(i, "frenzy", func() -> float: return h.frenzy_t)
@@ -352,6 +370,14 @@ func _case(w: String, side: String, i: int) -> void:
 				var pace: float = (cd0 - cd1) / el
 				said += "; its wait comes round %.3f times as fast (formula %.2f)" % [pace, 1.0 + float(F["each"])]
 				M._w_is(wrong, absf(pace - 1.0 - float(F["each"])) < 0.08, "its wait ran %.3f" % pace)
+		["frenzied", "behind"] when Words.FRENZY_ON_HIT:
+			# (FRENZY ON HIT, on at his yes, 30 Nov 2026: a stack of Frenzy for each blow of it that lands, as Might, held FRENZY_SECS from
+			# the last; the kill gives none more)
+			await _use(i, 1, 0.05)
+			var hits: int = M.fx.seen.get("frenzyHit", 0)
+			var secs: float = Words.FRENZY_SECS * float(r["last"])
+			said += "; A killed: his frenzy %d stack(s) for %.2f s (formula one a blow that lands, %d told, %.0f s from the last; none more for the kill), frenzyFed told %d, %.0f%% a stack (formula %.0f%%)" % [h.frenzy, h.frenzy_t, hits, secs, M.fx.seen.get("frenzyFed", 0), h.frenzy_each * 100.0, Words.FRENZY_EACH * 100.0]
+			M._w_is(wrong, victim.dead and hits >= 1 and h.frenzy == mini(hits, int(Words.data()["frenzy"]["max"])) and absf(h.frenzy_t - secs) < M._w_tol(0.5) and M.fx.seen.get("frenzyFed", 0) == 0 and absf(h.frenzy_each - Words.FRENZY_EACH) < 1e-9, "frenzy %d for %.2f, %d told" % [h.frenzy, h.frenzy_t, hits])
 		["frenzied", "behind"]:
 			var F: Dictionary = Words.data()["frenzy"]
 			await _use(i, 1, 0.05)

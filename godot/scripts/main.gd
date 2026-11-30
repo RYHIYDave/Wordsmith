@@ -5420,8 +5420,11 @@ func _w_strike_front(h: Hero, w: String) -> void:
 			await _w_strike_again(h)
 			var gap: float = await _w_strike_again(h)
 			await _w_snap(what)
-			var windup := minf(0.333, 0.4 / float(r["rate"]))
-			said += "; %.3f blows a second (his weapon's %.3f): held, his third blow was begun %.3f s after his second (formula 1 / %.3f = %.3f), and his first landed %.3f s into it (formula the lesser of 0.333 and 0.4 / %.3f = %.3f)" % [r["rate"], h.stats["aps"], gap, r["rate"], 1.0 / float(r["rate"]), wind, r["rate"], windup]
+			# (ATTACK SPEED, words.gd ATTACK_SPEED, on at his yes, 30 Nov 2026: the Strike's own wind-up over his pace, hero.gd tap_pace,
+			# Swift's action speed in it; still never more than two fifths of the time between blows)
+			var own: float = 0.333 / h.tap_pace() if Hero.Words.ATTACK_SPEED else 0.333
+			var windup := minf(own, 0.4 / float(r["rate"]))
+			said += "; %.3f blows a second (his weapon's %.3f): held, his third blow was begun %.3f s after his second (formula 1 / %.3f = %.3f), and his first landed %.3f s into it (formula the lesser of %.3f and 0.4 / %.3f = %.3f)" % [r["rate"], h.stats["aps"], gap, r["rate"], 1.0 / float(r["rate"]), wind, own, r["rate"], windup]
 			_w_is(wrong, gap >= 1.0 / float(r["rate"]) - 0.001 and gap < 1.0 / float(r["rate"]) + 2.0 * _w_frame + 0.02, "the next blow %.3f s on" % gap)
 			_w_is(wrong, wind >= windup - 0.001 and wind < windup + 2.0 * _w_frame + 0.02, "its wind-up %.3f s" % wind)
 			# (with a faster weapon, where that wind-up is well short of the Strike's own 0.333 s: it must land in the first frame

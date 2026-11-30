@@ -854,7 +854,10 @@ func _wear4(id: String) -> void:
 ## down a chain with its doses; a companion let go takes its picture with it, and each has a place of its own; the Snare holds an
 ## elite as every stun does.
 func _round4b(dir: String) -> void:
-	# (Guarding and Frenzied in front of the quick attack, Swift behind: a shield, a frenzy and haste from its uses, each hero)
+	# (Guarding and Frenzied in front of the quick attack, Swift behind: a shield, a frenzy and haste from its uses, each hero.
+	# FRENZY ON HIT, words.gd FRENZY_ON_HIT, on at his yes, 30 Nov 2026: Frenzied in front no longer gives a frenzy on use; its own
+	# effect, the more hurt he is the harder he hits, is read instead: at half his life, hero.gd rage_k of his quick attack above 1)
+	var on_hit: bool = Words.FRENZY_ON_HIT
 	var rows: Array = []
 	var all_ok := true
 	for cls in ["ranger", "mage", "tinkerer", "warlock"]:
@@ -891,12 +894,21 @@ func _round4b(dir: String) -> void:
 			got[2] = maxi(got[2], h.frenzy)
 		h.touch_aim = {}
 		h.auto_attack = false
+		var rage := 1.0
+		if on_hit:
+			h.life = h.max_life * 0.5
+			rage = h.rage_k(0)
+			h.life = h.max_life
 		h.loadout.front[0] = [null, null]
 		h.loadout.behind[0] = [null, null]
 		h.loadout._r = [null, null, null]
 		var uses: int = h.uses[0] - u0
-		rows.append("%s %d uses: shield %d, haste %d, frenzy %d" % [cls, uses, int(got[0]), int(got[1]), int(got[2])])
-		all_ok = all_ok and uses > 0 and got[0] > 0.0 and got[1] > 0.0 and got[2] > 0
+		if on_hit:
+			rows.append("%s %d uses: shield %d, haste %d, frenzy %d (none on use, Frenzy on hit), at half life x%.3f" % [cls, uses, int(got[0]), int(got[1]), int(got[2]), rage])
+			all_ok = all_ok and uses > 0 and got[0] > 0.0 and got[1] > 0.0 and got[2] == 0 and rage > 1.0
+		else:
+			rows.append("%s %d uses: shield %d, haste %d, frenzy %d" % [cls, uses, int(got[0]), int(got[1]), int(got[2])])
+			all_ok = all_ok and uses > 0 and got[0] > 0.0 and got[1] > 0.0 and got[2] > 0
 	_line(all_ok, "Guarding and Frenzied in front of the quick attack, Swift behind: %s (all 0 but the Warrior's and the Brawler's)" % "; ".join(rows))
 	# (VENOM: eight poisoned ones dying in turn where the next stands)
 	await _hero4("ranger", ["keeneye", "venom"])

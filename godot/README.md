@@ -2465,6 +2465,12 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
     among them, its one wrong (66, Minefield's three traps) the same from the main line's own scripts.
   - NOT RUN: `checks/words_check.gd` (it cannot be run here); the whole suite; `check_bughunt.gd`, `check_melds52.gd`,
     `check_redo.gd` and the damage check (`--only=dmg`) with the switches on; the Ranger's Snipe measured in the fight.
+  - WITH BOTH ON (30 Nov 2026, as they went live): `--only=attackspeed` 85 of 85; `--only=words --cases=610:frenzied` 6 of 6 (in
+    front, no frenzy on a use and at half his life each hit x1.300, `rage_k`; behind, a stack a blow that lands, none for the
+    kill); `WS_BH_FROM=4 --only=bughunt` 11 of 11 (its Guarding and Frenzied case: no frenzy on a use, at half life x1.300);
+    the words walk's first seven (`--cases=first`) the same 24 wrong as with both off, Swift's wind-up now its own over his pace
+    (`tap_pace`); `--cases=m52:<the 24 with Frenzied>` 9 of 9 (48 cases) and `--cases=redo:<those>` 5 of 5, unchanged;
+    `--only=damagewords` 54 of 54; `--only=heroes --cls=ranger` 5 of 5.
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
