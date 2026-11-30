@@ -231,6 +231,21 @@ var pop := 0.0
 var cracks := 0
 ## (THE SKILL TREES: shocked by a lightning hit, so long: what the Mage's Overload works on: game.ts m.shockT)
 var shock_t := 0.0
+## SHOCK (THE DAMAGE WORDS REWORKED, words.gd SHOCK; his words, 29 Nov 2026: “On hit, applies Shock.  Shocked enemies periodically
+## arc bolts to other shocked enemies for 40% damage.”; “Change the game to my Shock (Recommended)”). A state that stays, for as
+## long as `shock_t` has left (the old mark's own clock: all that read "shocked" read Shock): what each of its bolts does
+## (`shock_dmg`: the bolt's share of the blow that Shocked it, as it landed), whose it is (`shock_skill`: his move, -1 none;
+## `shock_meld`: the melded word in front of that move, whose twists ride its bolts) and how many more enemies each of its bolts
+## goes to (`shock_more`: Overcharge's). On the beat (monsters.gd _shock_beat) it sends its bolt to the nearest other Shocked
+## enemy. Nothing of this with the switch off: `shock_dmg` stays 0.
+var shock_dmg := 0.0
+## (GROUND_STATES, words.gd: its Burn was laid by Burning Ground, not by a hit: such a Burn does not set off Fumes' cloud)
+var burn_ground := false
+var shock_skill := -1
+var shock_meld := ""
+var shock_more := 0
+## (a blow of lightning about to land on it is to leave it Shocked for so long: shock_mark)
+var _shock_pend := 0.0
 var mirror_t := 0.0
 var surge_t := -1.0
 var stolen := 0
@@ -1373,9 +1388,14 @@ func glance() -> void:
 ## burning or iced ground). Those two do not flash it, nor make it cry out. What is shut in a room is out of reach.
 ## `skill`: which of his moves did it (0 to 2; -1: none of them, or none that changes which last struck it).
 func damage(dmg: float, el := "phys", crit := false, heavy := false, front: Array = [], poison := false, dot := false, skill := -1) -> void:
+	# (SHOCK, shock_mark: the blow of lightning that was to leave it shocked, whether or not it reaches it)
+	var pend := _shock_pend
+	_shock_pend = 0.0
 	if dead or state == "rise" or mgr.shut_in(self):
 		return
 	_take(dmg, el, crit, heavy, front, poison, dot, skill)
+	if pend > 0.0 and el == "lightning":
+		shock_by(maxf(1.0, roundf(dmg * Words.SHOCK_SHARE)), pend, skill)
 
 
 ## A word rising from it that says why a blow did nothing ("Invulnerable", "Shielded"), no oftener than every `gap` seconds.
@@ -1571,7 +1591,8 @@ func slow() -> float:
 ## What has been done to it runs down (game.ts updateMonsters, for one awake). True if it does nothing this step: frozen,
 ## or stunned or staggered (what it was winding up was broken off as that began).
 func _afflicted(dt: float) -> bool:
-	if shock_t > 0.0:
+	# (SHOCK, words.gd: Shock's time runs on the one clock with its beat: monsters.gd _shock_beat)
+	if shock_t > 0.0 and not Words.SHOCK:
 		shock_t = maxf(0.0, shock_t - dt)
 	# (WORDMELDING: game.ts updateMonsters)
 	if scald_cd > 0.0:
@@ -1746,6 +1767,8 @@ func _fly(dt: float) -> void:
 ## FLAME in front (game.ts hitMonster, `r.ignite`): it burns `dps` a second for 3 s (`secs`: LASTING longer, FLEETING shorter);
 ## burning already, it burns as hard as the harder of the two, and its time begins again.
 func set_alight(dps: float, secs := 3.0) -> void:
+	# (whose Burn: a ground's says so itself after this, wakes.gd _ground_burn)
+	burn_ground = false
 	if burn_t <= 0.0:
 		_tell({"t": "ignite", "x": world.x, "y": world.y})
 		_burn_out()
@@ -1779,6 +1802,51 @@ func _burn_out() -> void:
 	for key in m52.keys():
 		if str(key).begins_with("hot_"):
 			m52.erase(key)
+
+
+## SHOCK (words.gd SHOCK): IT IS SHOCKED, its bolts `dmg` each, for `secs` (LASTING longer, FLEETING shorter and harder); `skill`,
+## `meld`, `more`: whose Shock it is (above). Shocked already: the harder of the two, and its time begins again (a weaker one
+## never cuts a harder one's time short); the beat is not disturbed. `from_ground`: Shocked Ground's, which never lengthens a
+## harder Shock: it leaves one alone until that has run out.
+## HOOKS FOR ART AND SOUND, told to fx.gd and drawn or sounded by nothing yet: {t: "shockOn", id, m, x, y, secs, dmg, ground}
+## as Shock is put on one not Shocked; {t: "shockOff", id, m, x, y} as it ends (shock_end).
+func shock_by(dmg: float, secs: float, skill := -1, from_ground := false, meld := "", more := 0) -> void:
+	if dead or secs <= 0.0:
+		return
+	var on: bool = shock_t > 0.0 and shock_dmg > 0.0
+	if on and dmg < shock_dmg:
+		if not from_ground:
+			shock_t = maxf(shock_t, secs)
+		return
+	shock_dmg = dmg
+	shock_skill = skill
+	shock_meld = meld
+	shock_more = more
+	shock_t = secs
+	if not on:
+		_tell({"t": "shockOn", "id": id, "m": self, "x": world.x, "y": world.y, "secs": secs, "dmg": dmg, "ground": from_ground})
+
+
+## A BLOW OF LIGHTNING IS ABOUT TO LEAVE IT SHOCKED for `secs` (a talent's bolt, a meld's own: the places that left the old mark;
+## `longest`: for no less than that, what it has kept). As it was: the mark set now. SHOCK: the blow that lands next, if it is of
+## lightning, gives it Shock, 40% of that blow (words.gd SHOCK_SHARE), for that long: `damage`, above.
+func shock_mark(secs: float, longest := false) -> void:
+	if Words.SHOCK:
+		_shock_pend = secs
+		return
+	shock_t = maxf(shock_t, secs) if longest else secs
+
+
+## Its Shock ends (run out; spent by Jolt): the hook "shockOff".
+func shock_end() -> void:
+	var was: bool = shock_dmg > 0.0
+	shock_t = 0.0
+	shock_dmg = 0.0
+	shock_skill = -1
+	shock_meld = ""
+	shock_more = 0
+	if was:
+		_tell({"t": "shockOff", "id": id, "m": self, "x": world.x, "y": world.y})
 
 
 ## FROST in front, a chilling hit that slows it by `by` (game.ts chillMonster): a second one on a chilled one freezes it,
@@ -1992,6 +2060,14 @@ func clear_afflictions() -> void:
 	stagger_t = 0.0
 	stagger_cd = 0.0
 	mark_t = 0.0
+	# (SHOCK, words.gd: with the switch on the Shock goes too; off, the old mark is left as it always was)
+	if Words.SHOCK or shock_dmg > 0.0:
+		shock_t = 0.0
+	shock_dmg = 0.0
+	shock_skill = -1
+	shock_meld = ""
+	shock_more = 0
+	_shock_pend = 0.0
 	# (WORDMELDING)
 	scald_cd = 0.0
 	fumes_cd = 0.0

@@ -929,15 +929,19 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.set_alight(dmg * float(Pm["burn"]) / 3.0, maxf(m.burn_t, 3.0))
 		if float(r["chill"]) <= 0.0:
 			m.chill_by(float(Pm["chill"]))
-		m.shock_t = maxf(m.shock_t, float(Talents.D["tune"]["shockSecs"]))
+		# (SHOCK, words.gd: the Prism's shock is the real Shock, 40% of the blow that did it, for its own time)
+		if Words.SHOCK:
+			m.shock_by(maxf(1.0, roundf(dmg * Words.SHOCK_SHARE)), float(Talents.D["tune"]["shockSecs"]), i)
+		else:
+			m.shock_t = maxf(m.shock_t, float(Talents.D["tune"]["shockSecs"]))
 	# (WORDMELDING: Thunder in front, one big bolt out of the sky in place of the arcs)
 	melds.thunder_bolt(r, at, quiet)
 	var front: Array = [] if quiet else loadout.wfronts(i)
 	# (LEECH behind: what it strikes, still alive, is marked for the harvest)
 	if r["orb_chance"] > 0.0 and not quiet:
 		_tell({"t": "mark", "x": at.x, "y": at.y})
-	# (lightning comes down on the one it hits before it jumps to the others)
-	if r["arcs"] > 0 and not quiet:
+	# (lightning comes down on the one it hits before it jumps to the others; SHOCK, words.gd: on the one it hits and Shocks)
+	if (r["arcs"] > 0 or float(r.get("shock", 0.0)) > 0.0) and not quiet:
 		_tell(Melds.tag(r, {"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true}))
 	if spent:
 		_tell({"t": "markSpent", "id": m.id, "x": at.x, "y": at.y, "dx": at.x - world.x, "dy": at.y - world.y})
@@ -977,7 +981,18 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(x, e[0], false, false, [], false, false, i)
 	# (THE SKILL TREES: a lightning hit leaves it shocked, which Overload works on; Kindling, his fire leaves the ground burning
 	# where it hits; Deep Freeze, a frozen one struck slides away, freezing what it meets; Charged, the charge goes off)
-	if el == "lightning" or el2 == "lightning" or int(r["arcs"]) > 0:
+	if Words.SHOCK:
+		# (SHOCK, words.gd: “On hit, applies Shock.”: EVERY hit of an attack with Lightning in front, a splash's and the fourth of an
+		# area's too, Shocks what it strikes: its bolts the word's share of this hit as it landed (as Burn's share is), for
+		# shock_secs(); LASTING longer, FLEETING shorter and harder, as for burning. In place of the mark, and of the arcs at once,
+		# below. Any other hit of lightning of his (a move turned to lightning with no Lightning in front of it) leaves the Shock the
+		# mark has become: 40% of the blow, for the mark's own time. Thunder's applies none.)
+		var sh: float = float(r.get("shock", 0.0))
+		if sh > 0.0:
+			m.shock_by(maxf(1.0, roundf(dmg * sh * float(r["pace"]))), Words.shock_secs() * float(r["last"]) * m52.shock_secs_k(i), i, false, str(r["meld"]) if r["meld"] != null else "", m52.shock_more(i))
+		elif (el == "lightning" or el2 == "lightning") and r["meld"] != "thunder":
+			m.shock_by(maxf(1.0, roundf(dmg * Words.SHOCK_SHARE)), float(Talents.D["tune"]["shockSecs"]), i)
+	elif el == "lightning" or el2 == "lightning" or int(r["arcs"]) > 0:
 		m.shock_t = float(Talents.D["tune"]["shockSecs"])
 	if (el == "fire" or el2 == "fire") and has("kindling"):
 		_kindle(at, i)

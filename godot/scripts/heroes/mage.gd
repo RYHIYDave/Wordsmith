@@ -448,7 +448,7 @@ func _step_tree(dt: float) -> void:
 			if best != null:
 				h._tell({"t": "arc", "x0": best.world.x, "y0": best.world.y, "x1": best.world.x, "y1": best.world.y, "sky": true})
 				h.sfx.play("thunder", linear_to_db(0.5))
-				best.shock_t = float(_TT()["shockSecs"])
+				best.shock_mark(float(_TT()["shockSecs"]))
 				best.damage(h.side(best, h.talent_hit("lightning", float(T["share"]))), "lightning", false, false, [], false, false, -1)
 				_storm_t = float(T["every"])
 			else:
@@ -487,7 +487,7 @@ func release_charge(m, at: Vector2) -> void:
 	var p := at
 	h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true})
 	if not m.dead:
-		m.shock_t = float(_TT()["shockSecs"])
+		m.shock_mark(float(_TT()["shockSecs"]))
 		m.damage(h.side(m, hit), "lightning", false, false, [], false, false, -1)
 	for n in range(1, int(C["n"])):
 		var best = null
@@ -504,7 +504,7 @@ func release_charge(m, at: Vector2) -> void:
 		done.append(best)
 		h._tell({"t": "arc", "x0": p.x, "y0": p.y, "x1": best.world.x, "y1": best.world.y})
 		p = best.world
-		best.shock_t = float(_TT()["shockSecs"])
+		best.shock_mark(float(_TT()["shockSecs"]))
 		best.damage(h.side(best, hit), "lightning", false, false, [], false, false, -1)
 	h.sfx.play("thunder", linear_to_db(0.6))
 
@@ -540,7 +540,7 @@ func _talent_warp(x0: Vector2, x1: Vector2) -> void:
 		near.sort_custom(func(a, b): return a.world.distance_to(x1) < b.world.distance_to(x1))
 		for m in near.slice(0, int(S["n"])):
 			h._tell({"t": "arc", "x0": m.world.x, "y0": m.world.y, "x1": m.world.x, "y1": m.world.y, "sky": true})
-			m.shock_t = float(T["shockSecs"])
+			m.shock_mark(float(T["shockSecs"]))
 			m.damage(h.side(m, h.talent_hit("lightning", float(S["share"]), 2), 2), "lightning", false, false, [], false, false, 2)
 		if not near.is_empty():
 			h.sfx.play("thunder", linear_to_db(0.7))
@@ -558,7 +558,12 @@ func on_kill(m) -> void:
 		var jolt: float = h.talent_hit("lightning", float(O["share"]))
 		for o in near:
 			h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y})
-			o.shock_t = float(T["shockSecs"])
+			# (SHOCK, words.gd: Overload passes on the real Shock, bolts and all, for a Shock's whole time: the dead one's own, or,
+			# where it carried none of its own, 40% of Overload's jolt)
+			if Words.SHOCK:
+				o.shock_by(m.shock_dmg if m.shock_dmg > 0.0 else maxf(1.0, roundf(jolt * Words.SHOCK_SHARE)), Words.shock_secs(), m.shock_skill, false, m.shock_meld, m.shock_more)
+			else:
+				o.shock_t = float(T["shockSecs"])
 		for o in near:
 			o.damage(h.side(o, jolt), "lightning", false, false, [], false, false, -1)
 		if not near.is_empty():
@@ -657,7 +662,7 @@ func _step_aura(dt: float, town: bool) -> void:
 			m.damage(h.side(m, h.talent_hit("fire", float(A["burn"]) * 0.5)), "fire", false, false, [], false, true, -1)
 		elif kind == "lightning":
 			h._tell({"t": "arc", "x0": h.world.x, "y0": h.world.y, "x1": m.world.x, "y1": m.world.y})
-			m.shock_t = float(_TT()["shockSecs"])
+			m.shock_mark(float(_TT()["shockSecs"]))
 			m.damage(h.side(m, h.talent_hit("lightning", float(A["bolt"]))), "lightning", false, false, [], false, false, -1)
 		else:
 			m.chill = maxf(m.chill if m.chill_t > 0.0 else 0.0, float(A["chill"]))

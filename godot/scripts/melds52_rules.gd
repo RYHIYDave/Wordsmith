@@ -214,9 +214,12 @@ func used(i: int, echo: bool, at := Vector2.INF) -> void:
 		# OVERCHARGE: each use one more arc, as the frenzy grows, up to five
 		if f == "overcharge":
 			_tell({"id": "overcharge", "what": "charge", "n": mini(int(_tune("overcharge")["most"]), h.frenzy + 1), "x": h.world.x, "y": h.world.y})
-			if not r.has("arcs52"):
-				r["arcs52"] = int(r["arcs"])
-			r["arcs"] = int(r["arcs52"]) + mini(int(_tune("overcharge")["most"]), h.frenzy)
+			# (SHOCK, words.gd: there is no count of arcs to add to: each step of its frenzy sends each of its Shock's bolts to one more
+			# Shocked enemy, up to five more: shock_more, below)
+			if not Words.SHOCK:
+				if not r.has("arcs52"):
+					r["arcs52"] = int(r["arcs"])
+				r["arcs"] = int(r["arcs52"]) + mini(int(_tune("overcharge")["most"]), h.frenzy)
 		# TAILWIND: each use a burst of speed that holds while he keeps using it
 		if f == "tailwind":
 			var T := _tune("tailwind")
@@ -451,9 +454,12 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_burnin
 		"tempest":
 			_tag(m)
 			m.m52["tempest"] = time
-			m.shock_t = maxf(m.shock_t, float(preload("res://scripts/talents.gd").D["tune"]["shockSecs"]) * float(_tune("tempest")["shock"]))
-			if not quiet:
-				webs.append({"t": float(_tune("tempest")["web"]), "i": i, "dmg": dmg * float(_tune("tempest")["zap"])})
+			# (SHOCK, words.gd: half of Tempest is Lightning's own now, its arcs leaping between the shocked what Shock does: its Shock
+			# lasts twice as long (shock_secs_k, below: its “stay shocked longer”) and its own web of arcs goes)
+			if not Words.SHOCK:
+				m.shock_t = maxf(m.shock_t, float(preload("res://scripts/talents.gd").D["tune"]["shockSecs"]) * float(_tune("tempest")["shock"]))
+				if not quiet:
+					webs.append({"t": float(_tune("tempest")["web"]), "i": i, "dmg": dmg * float(_tune("tempest")["zap"])})
 		"bloat":
 			if m.poison_t > 0.0:
 				_tag(m)
@@ -471,6 +477,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_burnin
 			if was_shocked:
 				var j: float = maxf(1.0, roundf(dmg * float(_tune("jolt")["jolt"])))
 				m.shock_t = 0.0
+				# (SHOCK, words.gd: the jolt spends the Shock, bolts and all)
+				m.shock_end()
 				m.damage(j, "lightning", false, false, [], false, false, i)
 				_tell({"id": "jolt", "what": "jolt", "x": at.x, "y": at.y, "m": m})
 		"glacier":
@@ -683,6 +691,16 @@ func seek_first(near: Array) -> Array:
 
 
 ## SEEKER in front: lightning's targets the weakest; CONDUIT in front, each one an arc strikes heals him.
+## (SHOCK, words.gd) OVERCHARGE in front of move `i`: how many more Shocked enemies each bolt of its Shock goes to, one for each step
+## of his frenzy, up to its five. TEMPEST in front: how many times as long its Shock lasts.
+func shock_more(i: int) -> int:
+	return mini(int(_tune("overcharge")["most"]), h.frenzy) if fid(i) == "overcharge" else 0
+
+
+func shock_secs_k(i: int) -> float:
+	return float(_tune("tempest")["shock"]) if fid(i) == "tempest" else 1.0
+
+
 func arc_pick(near: Array, i: int) -> Array:
 	if fid(i) == "seeker":
 		near.sort_custom(func(a, b) -> bool: return a.life < b.life)
@@ -1071,7 +1089,7 @@ func _ended(z: Dictionary) -> void:
 				for o in _mons():
 					if _alive(o) and o.world.distance_to(at) <= rad + o.r:
 						h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y, "sky": true, "meld": "jolt"})
-						o.damage(maxf(1.0, roundf(float(z.get("dmg", 1.0)) * float(z["dur"]) * 0.6)), "lightning", false, false, [], false, false, i)
+						o.damage(maxf(1.0, roundf(float(z.get("was", z.get("dmg", 1.0))) * float(z["dur"]) * 0.6)), "lightning", false, false, [], false, false, i)
 				_tell({"id": "jolt", "what": "all", "x": at.x, "y": at.y, "r": rad})
 
 

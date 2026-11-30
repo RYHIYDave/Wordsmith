@@ -218,6 +218,7 @@ func _process(dt: float) -> void:
 	_part()
 	_fly(dt)
 	_dots(dt)
+	_shock_beat(dt)
 
 
 # --- what the hero's words do, across them ---
@@ -341,6 +342,89 @@ func _jump(from: Monster, left: int, k: int, struck: Dictionary, dmg: float, rea
 		next.damage(dmg, "lightning", false, false, [], false, false, skill)
 		_jump(next, left - 1, 1, struck, dmg, reach, gap, skill, meld)
 	after(gap * k, on)
+
+
+## (SHOCK: seconds to the next beat; how many beats have been, and how many bolts the last one sent: for a check)
+var _shock_in := 0.0
+var shock_beats := 0
+var shock_bolts := 0
+
+
+## SHOCK'S BEAT (THE DAMAGE WORDS REWORKED, words.gd SHOCK; his words: “Shocked enemies periodically arc bolts to other shocked
+## enemies for 40% damage.”). ONE CLOCK FOR THE WHOLE FIGHT: every words.gd shock_beat() seconds every Shocked enemy sends its bolt
+## at the same instant, to the nearest other Shocked enemy within words.gd SHOCK_REACH (not shut in, not rising, not held in
+## chains), for its `shock_dmg`, as lightning damage. A lone Shocked enemy sends none. A bolt is not a hit: it carries none of the
+## attack's words and does not Shock or lengthen the Shock of what it strikes. Shock's own time runs here too, on the same step as
+## the beat, so that a Shock of 4 seconds on a beat of 2 sends two bolts and never three, whenever in the beat it was laid.
+## WHAT RIDES THE BOLTS: the three hooks today's arcs call, so that the melds whose twists rode the arcs follow by themselves:
+## hero.m52.arc_pick (Seeker's bolts to the weakest), hero.m52.arc_struck (Conduit, Quicksilver, Fulgurite, Lodestone, Jinx,
+## Stormglass, Galvanic, Smite) and hero.melds.arc (Wildfire, Contagion, Hailstorm), each with the move whose Shock it is. The
+## Mage's Forking: each bolt to that many more (assets/talents.json tune.forking); Overcharge: `shock_more`.
+## WHAT IS SHOWN AND HEARD OF IT, for now, is only what exists and the design names as able to serve: each bolt the `arc` telling
+## as today's arcs are told (marked `shock`), and one `zap` a beat. HOOKS FOR ART AND SOUND, drawn and sounded by nothing yet:
+## {t: "shockBeat", bolts: how many, from: [[x, y], ...], to: [[x, y], ...]} once a beat on which a bolt flew; each bolt's own
+## `arc` carries `shock: true`, `from` and `to` (the two monsters' ids); "shockOn" and "shockOff" are monster.gd's.
+func _shock_beat(dt: float) -> void:
+	if not Words.SHOCK:
+		return
+	# (Shock's time runs; what has run out is no longer Shocked)
+	for m in list:
+		if not is_instance_valid(m) or m.shock_t <= 0.0 and m.shock_dmg <= 0.0:
+			continue
+		m.shock_t -= dt
+		if m.shock_t < -0.0001 or m.dead:
+			m.shock_end()
+	_shock_in -= dt
+	if _shock_in > 0.000001:
+		return
+	_shock_in += Words.shock_beat()
+	shock_beats += 1
+	shock_bolts = 0
+	var shocked: Array = []
+	for m in list:
+		if is_instance_valid(m) and not m.dead and m.shock_dmg > 0.0 and m.state != "rise" and m.chained != 1 and not shut_in(m):
+			shocked.append(m)
+	if shocked.size() < 2:
+		return
+	var has_hero: bool = hero != null and is_instance_valid(hero)
+	var forks: int = int(preload("res://scripts/talents.gd").D["tune"]["forking"]) if has_hero and hero.has("forking") else 0
+	# (every bolt is aimed and sized before any lands: they all go at the same instant)
+	var sends: Array = []
+	for m in shocked:
+		var near: Array = []
+		for o in shocked:
+			if o != m and o.world.distance_to(m.world) <= Words.SHOCK_REACH:
+				near.append(o)
+		var from: Vector2 = m.world
+		near.sort_custom(func(a, b) -> bool: return a.world.distance_to(from) < b.world.distance_to(from))
+		var mine: bool = has_hero and m.shock_skill >= 0 and m.shock_skill <= 2
+		if mine:
+			near = hero.m52.arc_pick(near, m.shock_skill)
+		var n: int = 1 + forks + m.shock_more
+		if near.size() > n:
+			near.resize(n)
+		for o in near:
+			sends.append({"m": m, "o": o, "dmg": m.shock_dmg, "skill": m.shock_skill, "meld": m.shock_meld, "near": near, "mine": mine, "x": from.x, "y": from.y})
+	var told := {"t": "shockBeat", "bolts": 0, "from": [], "to": []}
+	for s in sends:
+		var o = s["o"]
+		var m = s["m"]
+		if not is_instance_valid(o) or o.dead:
+			continue
+		var at: Vector2 = o.world
+		_tell(_melded({"t": "arc", "x0": s["x"], "y0": s["y"], "x1": at.x, "y1": at.y, "shock": true, "from": m.id if is_instance_valid(m) else -1, "to": o.id}, str(s["meld"])))
+		o.damage(float(s["dmg"]), "lightning", false, false, [], false, false, int(s["skill"]))
+		shock_bolts += 1
+		told["from"].append([s["x"], s["y"]])
+		told["to"].append([at.x, at.y])
+		if s["mine"] and is_instance_valid(hero):
+			hero.m52.arc_struck(o, int(s["skill"]), Vector2(s["x"], s["y"]))
+			if str(s["meld"]) != "" and is_instance_valid(m):
+				hero.melds.arc(o, m, int(s["skill"]), float(s["dmg"]), s["near"])
+	if shock_bolts > 0:
+		told["bolts"] = shock_bolts
+		_tell(told)
+		sfx.play("zap", linear_to_db(0.6))
 
 
 ## BURNING AND POISON BITE, twice a second (game.ts updateDots): what burns takes half its burning a second, what is poisoned

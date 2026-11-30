@@ -177,9 +177,12 @@ static var LIGHT_SPLASH := 1.0
 ## CHOICE 4, Shock's beat (SHOCK): [seconds between beats, seconds Shock lasts]. HIS: “Every 2 seconds, lasting 4 (Recommended)”:
 ## [2.0, 4.0]. The other answer that was offered: [1.0, 3.0].
 static var SHOCK_BEAT_SECS := [2.0, 4.0]
-## (settled by the design, not his to choose: how far a bolt reaches, today's arcs' reach; how far Lightning's splash, Flame's)
+## (settled by the design, not his to choose: how far a bolt reaches, today's arcs' reach; how far Lightning's splash, Flame's;
+## and what a bolt is of the blow that Shocked, for whatever Shocks an enemy but the word in front itself, which has its own figure:
+## “for 40% damage”)
 const SHOCK_REACH := 3.5
 const LIGHT_SPLASH_R := 1.5
+const SHOCK_SHARE := 0.4
 ## (the five, in the design's order)
 const REWORK := ["POWER_PHYS", "BEHIND_PLAIN", "POISON_KIND", "SHOCK", "GROUND_STATES"]
 
@@ -233,6 +236,32 @@ static func is_on(name: String) -> bool:
 		"GROUND_STATES":
 			return GROUND_STATES
 	return false
+
+
+## One of the four choices by its name, read and set (a check's, for the other answers that were offered).
+static func choice(name: String):
+	match name:
+		"POISON_HIT":
+			return POISON_HIT
+		"BEHIND_SOFT":
+			return BEHIND_SOFT
+		"LIGHT_SPLASH":
+			return LIGHT_SPLASH
+		"SHOCK_BEAT_SECS":
+			return SHOCK_BEAT_SECS
+	return null
+
+
+static func set_choice(name: String, v) -> void:
+	match name:
+		"POISON_HIT":
+			POISON_HIT = float(v)
+		"BEHIND_SOFT":
+			BEHIND_SOFT = float(v)
+		"LIGHT_SPLASH":
+			LIGHT_SPLASH = float(v)
+		"SHOCK_BEAT_SECS":
+			SHOCK_BEAT_SECS = [float(v[0]), float(v[1])]
 
 
 ## Seconds between Shock's beats, and how long a Shock lasts (choice 4).
@@ -894,14 +923,28 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(front, "lightning"):
 		var a: float = grows_by.call(front, "lightning")
 		var arc: float = 40.0 * rk.call(front, "lightning") + 0.5 * a
-		r["arcs"] = 2 + floori(a / 40.0)
-		r["arc_dmg"] = arc / 100.0
+		if SHOCK:
+			# (SHOCK: each hit applies Shock, its bolts this share of the hit; no arcs at once, and their count with them: the
+			# attribute adds to the bolt alone. By LIGHT_SPLASH (choice 3) an attack on one enemy also hits those beside its target,
+			# as Flame's block sets it; not Thunder's, which applies no Shock: its twist, below)
+			r["shock"] = arc / 100.0
+			if single and LIGHT_SPLASH > 0.0 and meld != "thunder":
+				r["splash"] = maxf(r["splash"], LIGHT_SPLASH_R)
+				r["splash_dmg"] = maxf(r["splash_dmg"], LIGHT_SPLASH)
+		else:
+			r["arcs"] = 2 + floori(a / 40.0)
+			r["arc_dmg"] = arc / 100.0
 		var lh: float = 25.0 * rk.call(front, "lightning") + 0.6 * a
 		if ELEMENT_HIT:
 			word_hit = maxf(word_hit, lh)
 		# (THUNDER: one big bolt instead of arcs: its twist, below)
 		if meld == "thunder":
 			lines.append("Lightning: %slightning damage." % (("+%s damage, " % _pct(lh)) if ELEMENT_HIT else ""))
+		elif SHOCK:
+			# (the line says the rule plainly until the Story chat's own)
+			lines.append("Lightning%s: %slightning damage%s, applies Shock for %s s: every %s s a Shocked enemy sends a bolt to the nearest other Shocked enemy for %s of the hit." % [
+				rn.call(front, "lightning"), ("+%s damage, " % _pct(lh)) if ELEMENT_HIT else "", (", bursts on contact" if single and LIGHT_SPLASH >= 1.0 else (", splashes nearby enemies" if single and LIGHT_SPLASH > 0.0 else "")),
+				_num(shock_secs()), _num(shock_beat()), _pct(arc)])
 		elif ELEMENT_HIT:
 			lines.append("Lightning%s: +%s damage, lightning damage, arcs to %d more enemies for %s." % [rn.call(front, "lightning"), _pct(lh), r["arcs"], _pct(arc)])
 		else:
@@ -1086,19 +1129,40 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			thru = "" if BEHIND_SOFT >= 1.0 else "hits %s softer, " % _pct((1.0 - BEHIND_SOFT) * 100.0)
 		else:
 			r["pierce"] = true
+		# (GROUND_STATES: Burning, Frozen and Shocked Ground apply Burn, Chill and Shock, the word's own state with the numbers the
+		# word would give it in front of this same attack: its rank, its attribute, a melded word's three quarters. The ground
+		# carries the state's figure in place of its own harm: fire, what the Burn does a second, a third of its share of the hit
+		# over 3 s; ice, the Chill, 70 at most, and no damage; a storm, a bolt's share (it needs SHOCK on too). `was`: what the
+		# ground did a second before, kept for the melds whose own twist is sized by it: Wildfire's sparks, Frostbite's poison,
+		# Jolt's burst. The lines say the rule plainly until the Story chat's own.)
 		if w == "fire":
 			var dps := 25.0 * k + 0.6 * a
-			r["zone"] = {"kind": "burn", "element": "fire", "dps": dps / 100.0, "slow": 0.0, "dur": 4.0}
-			lines.append("of Flame%s: %sleaves ground that burns for %s a second." % [tag, thru, _pct(dps)])
+			if GROUND_STATES:
+				var burn := 30.0 * k + 0.8 * a
+				r["zone"] = {"kind": "burn", "element": "fire", "dps": burn / 3.0 / 100.0, "slow": 0.0, "dur": 4.0, "was": dps / 100.0}
+				lines.append("of Flame%s: %sleaves Burning Ground for 4 s: enemies within it are Burned, %s of the hit over 3 s." % [tag, thru, _pct(burn)])
+			else:
+				r["zone"] = {"kind": "burn", "element": "fire", "dps": dps / 100.0, "slow": 0.0, "dur": 4.0}
+				lines.append("of Flame%s: %sleaves ground that burns for %s a second." % [tag, thru, _pct(dps)])
 		elif w == "frost":
 			var slow := minf(75.0, 40.0 * k + 0.3 * a)
 			var dps := 10.0 * k + 0.2 * a
-			r["zone"] = {"kind": "ice", "element": "frost", "dps": dps / 100.0, "slow": slow / 100.0, "dur": 4.0}
-			lines.append("of Frost%s: %sleaves ice that slows by %s." % [tag, thru, _pct(slow)])
+			if GROUND_STATES:
+				var chill := minf(70.0, 30.0 * k + 0.3 * a)
+				r["zone"] = {"kind": "ice", "element": "frost", "dps": 0.0, "slow": chill / 100.0, "dur": 4.0, "was": dps / 100.0}
+				lines.append("of Frost%s: %sleaves Frozen Ground for 4 s: enemies within it are Chilled, slowed by %s." % [tag, thru, _pct(chill)])
+			else:
+				r["zone"] = {"kind": "ice", "element": "frost", "dps": dps / 100.0, "slow": slow / 100.0, "dur": 4.0}
+				lines.append("of Frost%s: %sleaves ice that slows by %s." % [tag, thru, _pct(slow)])
 		else:
 			var zap := 30.0 * k + 0.6 * a
-			r["zone"] = {"kind": "storm", "element": "lightning", "dps": zap / 100.0, "slow": 0.0, "dur": 4.0}
-			lines.append("of Lightning%s: %sleaves a storm that strikes for %s." % [tag, thru, _pct(zap)])
+			if GROUND_STATES and SHOCK:
+				var bolt := 40.0 * k + 0.5 * a
+				r["zone"] = {"kind": "storm", "element": "lightning", "dps": bolt / 100.0, "slow": 0.0, "dur": 4.0, "was": zap / 100.0}
+				lines.append("of Lightning%s: %sleaves Shocked Ground for 4 s: enemies within it are Shocked, their bolts %s of the hit." % [tag, thru, _pct(bolt)])
+			else:
+				r["zone"] = {"kind": "storm", "element": "lightning", "dps": zap / 100.0, "slow": 0.0, "dur": 4.0}
+				lines.append("of Lightning%s: %sleaves a storm that strikes for %s." % [tag, thru, _pct(zap)])
 		# (one element behind)
 		break
 	if has.call(behind, "leech"):
@@ -1213,15 +1277,16 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"avalanche":
 				said = "shoves enemies %s tiles back; one that is stopped by a wall or another is frozen." % _num(T["avalanche"]["shove"])
 			"thunder":
-				# (one big bolt instead of arcs, and it stuns)
+				# (one big bolt instead of arcs, and it stuns; SHOCK: instead of Shock)
 				r["arcs"] = 0
 				r["arc_dmg"] = 0.0
+				r.erase("shock")
 				if WORDS_ADD:
 					front_more += float(T["thunder"]["bolt"]) * 100.0
 				else:
 					dmg_mult *= 1.0 + float(T["thunder"]["bolt"])
 				r["stun"] = maxf(r["stun"], float(T["thunder"]["stun"]))
-				said = "one bolt %s harder instead of arcs; it stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), _num(T["thunder"]["stun"])]
+				said = "one bolt %s harder instead of %s; it stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), "Shock" if SHOCK else "arcs", _num(T["thunder"]["stun"])]
 			"blight":
 				said = "the hit is not weakened, and its poison bites up to %s times harder as the enemy's life runs out." % _num(T["blight"]["most"])
 				# (POISON_KIND: with no softer hit left to Poison, the phrase says nothing)
@@ -1230,15 +1295,15 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"scald":
 				said = "a burning enemy that gets chilled, or a chilled one set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
 			"wildfire":
-				said = "its arcs set burning what they strike."
+				said = "its Shock's bolts set burning what they strike." if SHOCK else "its arcs set burning what they strike."
 			"fumes":
 				said = "an enemy both burning and poisoned gives off a toxic cloud."
 			"hailstorm":
-				said = "its arcs chill what they strike; a frozen enemy passes the arc on."
+				said = "its Shock's bolts chill what they strike; a frozen enemy passes the bolt on." if SHOCK else "its arcs chill what they strike; a frozen enemy passes the arc on."
 			"frostbite":
 				said = "a chilled enemy loses %s of the hit a second, a frozen one twice that." % _pct(float(T["frostbite"]["bite"]) * 100.0)
 			"contagion":
-				said = "every enemy its arcs strike is poisoned."
+				said = "every enemy its Shock's bolts strike is poisoned." if SHOCK else "every enemy its arcs strike is poisoned."
 			# (VOLATILE'S MELDS: what Volatile in front does, and more)
 			"demolition":
 				said = "its explosions %s bigger; an elite or a boss explodes once at half its life." % _pct((float(T["demolition"]["bigger"]) - 1.0) * 100.0)
@@ -1351,6 +1416,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if r["zone"] != null:
 		var z: Dictionary = r["zone"]
 		r["zone"] = {"kind": z["kind"], "element": z["element"], "dps": float(z["dps"]) * r["pace"], "slow": z["slow"], "dur": float(z["dur"]) * r["last"]}
+		# (GROUND_STATES: what the ground did a second before, with it)
+		if z.has("was"):
+			r["zone"]["was"] = float(z["was"]) * r["pace"]
 	r["might"] *= r["boost"]
 	r["haste"] *= r["boost"]
 	r["shield"] *= r["boost"]
