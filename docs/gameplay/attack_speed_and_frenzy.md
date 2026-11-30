@@ -25,8 +25,9 @@ Already settled, and standing over everything here:
   switch records them: “lets use action speed but keep it 20%”, “Same strength as today
   (Recommended)”, “Swings stay, cooldowns follow (Recommended)”.
 - **Might** (Power behind) and **Speed Burst** (Swift behind) are his names for things in the game.
-- **Onrush behind**, his rewrite, being switched on now: while Speed Burst is on him, each stack of
-  Might takes 3% off the time between uses of every move.
+- **Onrush behind**, his rewrite, in the game's main line since 30 Nov (`b780d95a`, as this was
+  written): while Speed Burst is on him, each stack of Might takes 3% off the time between uses of
+  every move.
 - His pattern for a named buff: “On hit, gain X. X: what it does, with its number and its time.
   Stacks up to N times.”
 - 22 Nov 2026, of how attributes scale: “I like the additive bonus to words, but maybe just have attributes have diminishing returns on scaling.  I don't like a cap”.
@@ -285,7 +286,8 @@ point, no cap; past twice as fast the big moves' play softens as in section 2, t
 
 ### Onrush behind's 3% a stack (while Speed Burst is on him)
 
-Today on its branch it takes 3% a stack off the time between tap attacks and off every wait.
+Today it takes 3% a stack off the time between tap attacks and off every wait (`hero.gd`
+`attack_pace`, `cd_pace`).
 Tomorrow it also plays every attack that much faster.
 
 | Stacks of Might | Strike: blow lands after | Earthquake: wait, and lands after | Earthquake with Swift in front too |
@@ -617,7 +619,7 @@ goes on (below).
    not the move waits. (Today Swift's k goes into `rate` only for a move that does not wait.)
 2. `hero.gd`: one function for an attack's pace: (1 + (gear's Attack Speed + Dexterity's) / 100) x
    that figure x `attack_pace()` (which already holds the frenzy, Red Mist, the Hand, Fervor,
-   Juggernaut, and Onrush's on its branch); and the softening past 2 (section 2), per his answer to
+   Juggernaut, and Onrush's); and the softening past 2 (section 2), per his answer to
    question 1. For a tap attack the pace is its blows a second over the weapon's own.
 3. `heroes/kit.gd`: `_use_basic`, the wind-up the lesser of own / pace and 0.4 / rate; `_use_skill`
    and `_begin`, wind-up and follow-through divided by the pace; `attack_frame` (and the places that
@@ -672,7 +674,7 @@ them off):
 - `godot/checks/words_check.gd`: holds the old game's numbers; both switches off in its `_init`.
 - `godot/scripts/check_dmg.gd` (the damage check of 22 Nov): tap attacks do not change; run it again
   for the held moves (Whirlwind, Beam) with gear's Attack Speed and Swift, and for a Frenzy build.
-- The Onrush behind check on its own branch: its tables gain the faster swing.
+- Onrush behind's own check: its tables gain the faster swing.
 
 **A check to add, of its own file** (`check_attack_speed.gd`), each class's tap attack, big move and
 held move at paces 1, 1.25, 1.4, 2 and 3:
@@ -754,7 +756,8 @@ held move at paces 1, 1.25, 1.4, 2 and 3:
 ## 10. How this was checked
 
 - Every “today” line was read in the code named beside it, on `origin/main` at `afae0a10`; Onrush
-  behind from its branch `build/change-onrush-behind-action-speed-per-might`.
+  behind from its branch `build/change-onrush-behind-action-speed-per-might`, which reached main
+  (`b780d95a`) while this was written, the same two functions in `hero.gd`.
 - The moves' times are printed from `godot/assets/words/words.json` (`skills`, `frenzy`), the
   pictures' from `godot/assets/heroes/clips.json`, the Brawler's from
   `godot/assets/heroes/veteran.json`; the 25 melds from the `of` tables of `words.json` and
