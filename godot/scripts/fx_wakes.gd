@@ -372,8 +372,11 @@ func draw_air(c: CanvasItem) -> void:
 	var P: Dictionary = L.P
 	var t: float = fx.clock
 	var wisps := PackedFloat32Array()
+	# (SHOCKED GROUND, charged(): no cloud over it, nothing falls from one; the floor's own glow stays (draw). His pick, 30 Nov
+	# 2026, asked whether the cloud should stay: “Take the cloud away (Recommended)”. Either switch off: the cloud as it was.)
+	var clouds: bool = not charged()
 	for z: Dictionary in _list:
-		if str(z.get("kind", "")) != "storm" or _owned(z):
+		if not clouds or str(z.get("kind", "")) != "storm" or _owned(z):
 			continue
 		# Lightning behind: a thundercloud hangs over its patch of ground and flickers (the small patches a shot leaves
 		# along its path get a wisp of cloud each, lower down, so a trail of them does not roof the whole room over)

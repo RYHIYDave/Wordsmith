@@ -809,6 +809,31 @@ func ground_hit(i: int, frac: float) -> float:
 	return avg_hit(i, frac)
 
 
+## (POISON_KIND, words.gd) WHAT A DOSE SIZED BY MOVE `i`'S WHOLE HIT IS MULTIPLIED BY, for a move of two kinds, so that his Poison
+## Damage counts in it once: monster.gd dose takes only the first kind's bonus out of all it is given, so it is given each half
+## without its own kind's bonus, as if of the first (as hit_monster weighs the hit's own dose), by the move's average halves.
+## 1 for a move of one kind, or with POISON_KIND off. (Contagion's bolts, melds.gd arc; the damage check's sum, check_dmg.gd _dps.)
+func dose_two_k(i: int) -> float:
+	if not (Words.POISON_KIND and Words.POISON_ADD) or i < 0 or i > 2:
+		return 1.0
+	var r: Dictionary = loadout.r(i)
+	var el: String = r["element"]
+	var e2: String = str(r.get("element2", ""))
+	if e2 == "":
+		return 1.0
+	var ga: float = maxf(0.01, 1.0 + (stats["dmg_pct"] + might + _el_pct(el)) / 100.0)
+	var gb: float = maxf(0.01, 1.0 + (stats["dmg_pct"] + might + _el_pct(e2)) / 100.0)
+	var plain: float = (float(stats["dmg_min"]) + float(stats["dmg_max"])) / 4.0
+	var b := base_for(el)
+	var b2 := base_for(e2)
+	var a_raw: float = (float(b[0]) + float(b[1])) / 2.0 - plain
+	var b_raw: float = ((float(b2[0]) + float(b2[1])) / 2.0 - plain) * _half_k(el, e2, float(r.get("power_k", 1.0)))
+	var whole: float = a_raw * ga + b_raw * gb
+	if whole <= 0.0:
+		return 1.0
+	return (a_raw + b_raw) * ga / whole
+
+
 ## (POWER_PHYS, words.gd) What the other half of a two-kind hit is made by, the move's share being its first kind's: the physical
 ## half has Power's bonus (`pk`, the move's `power_k`) and no other has; 1 where both halves are of the same sort.
 func _half_k(el: String, el2: String, pk: float) -> float:

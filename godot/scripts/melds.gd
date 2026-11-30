@@ -362,7 +362,9 @@ func arc(o, from, i: int, arc_dmg: float, struck: Array) -> void:
 		# (burning jumps along the arc)
 		o.set_alight(arc_dmg * maxf(r["ignite"], 0.3) / 3.0, 3.0)
 	elif r["meld"] == "contagion":
-		o.dose(arc_dmg * maxf(r["poison"], 0.2), -1.0, "lightning")
+		# (POISON_KIND, words.gd: the bolt is sized by a hit whose poison half has his Poison Damage already; each half without its
+		# own kind's bonus, so that it counts once, as the hit's own dose: hero.gd dose_two_k, 1 with the switch off)
+		o.dose(arc_dmg * maxf(r["poison"], 0.2) * hero.dose_two_k(i), -1.0, "lightning")
 		o.last_skill = i
 	elif r["meld"] == "hailstorm":
 		# (the arc chills; a frozen one passes it on)

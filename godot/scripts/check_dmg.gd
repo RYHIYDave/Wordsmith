@@ -213,7 +213,10 @@ func _dps() -> float:
 		# (POISON_ADD, words.gd: the hit's share without its element bonus, damage and Poison Damage added)
 		if Words.POISON_ADD:
 			var gen: float = float(h.stats["dmg_pct"]) + h.might
-			dose = hit * float(r["poison"]) * float(r["pace"]) * (1.0 + (gen + pp) / 100.0) / (1.0 + (gen + h._el_pct(el)) / 100.0) + flat * (1.0 + pp / 100.0)
+			# (POISON_KIND: for a move of two kinds each half without its own kind's bonus, so his Poison Damage counts once, as
+			# hero.gd hit_monster sizes the dose: dose_two_k, 1 for one kind or with the switch off. Until 30 Nov 2026 only the
+			# first kind's bonus came out, and a poison half's Poison Damage counted twice: docs/gameplay/damage_words_poison.md)
+			dose = hit * float(r["poison"]) * float(r["pace"]) * (1.0 + (gen + pp) / 100.0) * h.dose_two_k(0) / (1.0 + (gen + h._el_pct(el)) / 100.0) + flat * (1.0 + pp / 100.0)
 		dps += dose * float(Words.poison_most(h))
 	if float(r["ignite"]) > 0.0:
 		dps += hit * n * float(r["ignite"]) / 3.0 * float(r["pace"])

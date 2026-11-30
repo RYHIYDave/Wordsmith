@@ -2340,6 +2340,16 @@ line to another of the answers that were offered changes the game with no other 
     words into one elite, before to after: Ranger 1,217,997 to 1,790,900, Warrior 1,364,480 to 1,038,257, Tinkerer
     2,177,582 to 1,150,536 (his pack of six 0.0 s to 0.8 s), fire Mage 1,003,948 to 707,922, Warlock 1,076,120 to
     1,087,975, Brawler 2,148,721 to 1,638,536, frost Mage 907,783 to 671,095 a second.
+  - 30 Nov 2026, after Design's poison part (docs/gameplay/damage_words_poison.md): the damage check's sum mended (`check_dmg.gd
+    _dps`: a two-kind move's dose with each half's own bonus taken out, hero.gd `dose_two_k`, so Poison Damage counts once);
+    Contagion's bolts the same in the game (`melds.gd arc`; `dose_two_k` is 1 with POISON_KIND off); Shocked Ground's cloud
+    taken away (`fx_wakes.gd draw_air`, with SHOCK and GROUND_STATES both on; his pick, 30 Nov 2026: “Take the cloud away
+    (Recommended)”). `--only=damagewords`, all off: 52 of 52. `--only=dmg`, all five on: every build's sum the same as Design's
+    mended local run to the unit; the best words in front the same (Ranger Needle, Warrior Blight, Tinkerer Contagion, fire
+    Mage Rekindle, Warlock Firewalk, Brawler Rekindle, frost Mage Flashfreeze); into the elite 3,390,337, 1,066,001, 1,739,547,
+    987,203, 1,095,770, 2,323,785 and 503,603 a second (Design's 3,544,396, 1,038,158, 1,812,856, 992,185, 1,100,975,
+    2,187,867, 558,522: the fights' own spread from run to run, and the Tinkerer's bolts poisoning less). `--part=stills`: 5
+    and 5b, no cloud over the charged ground, its glow as Art drew it.
   - NOT RUN: `checks/words_check.gd` (it cannot be run here); the floor 6 to 10 words' cases, `--only=talents` and the other
     checks the design names once with the switches on (high, redo, reap5, city, words610, bbuilds, glows, bughunt): the
     damage words check holds the Mage's Forking, Overload and Kindling itself.
