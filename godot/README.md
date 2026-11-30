@@ -2376,10 +2376,17 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
   Swift II a further 1.15, `melds52.gd _rank`; Heavy 1 / 1.25), x `attack_pace()` (the frenzy, Red Mist, the Half-Carved
   Hand, Fervor, Onrush's; Juggernaut's and Charge's giving back of Heavy's slowness for the quick attack, and for another move
   only where it is that move's own meld). A tap attack (`tap_pace`: with a chill on him and Bloodlust's rakes too) comes as
-  often as it did; its wind-up is the lesser of its own over his pace and two fifths of the time between blows. A held move is
-  played faster whole, its pace held as it begins: the same cuts closer together, over sooner, its picture spun faster (the
-  greatsword's Whirlwind and one-spin Whirl, `hero.gd _spin_k`; the kits' Beam and Snipe, `kit.gd` `channel["k"]`), its wait
-  after a whole spin all of it. Where it is done: `kit.gd _use_basic`, `_use_skill`, `_begin` (`attack["pace"]`),
+  often as it did; its wind-up is the lesser of its own over his pace and two fifths of the time between blows. A MOVE THAT LASTS A
+  SET TIME KEEPS ITS WHOLE TIME, and his pace as it began adds cuts within it: twice the attack speed, twice the cuts; Swift and
+  Heavy the same, as action speed. His words, 30 Nov 2026, by 13:07, after the film: “I love it.  One note.  Whirlwind is a
+  duration move.  So it still needs to run for the entire duration of the spin.  But attack speed increases the rate of hits in
+  the whirlwind.  So let’s say whirlwind hits 10 times full duration.  100% attack speed it would hit 20 times in that duration.”;
+  asked whether every move that lasts a set time works so, “Yes, all of them (Recommended)”. THOSE MOVES, all there are: the
+  greatsword's Whirlwind (`hero.gd _spin`, `_spin_k`: its wind-up and follow-through sooner, its 2.4 s whole, a cut every 0.3 s
+  over his pace, its picture and its turning at his pace) and the Mage's Beam (`kit.gd _update_channel`, `channel["k"]`: its
+  2 s whole, a bite every 0.2 s over his pace). Moves of one blow land sooner, as filmed: among them the one-spin Whirl (`hero.gd
+  whirl1`) and the Ranger's Snipe, held up to its 3 s as before but drawn to full sooner (`kit.gd`, `ranger.gd snipe_draw`), one
+  arrow. Its wait after a whole spin, all of it. Where it is done: `kit.gd _use_basic`, `_use_skill`, `_begin` (`attack["pace"]`),
   `attack_frame` (the pictures after the blow at the pace), `picture`, `_update_channel`, `_end_channel`, `_aim` (Volley's lead);
   `warrior_arms.gd _own_picture`; the greatsword's own, `hero.gd _strike_windup`, `_strike_follow`, `_strike_frame` (his Strike
   now clocked as every kit's attack is: its blow's picture, clips.json `hit`, as the blow lands), the `whirl1` and `whirl`
@@ -2409,18 +2416,21 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
   `--write-movie <dir>/raw.avi --fixed-fps 60`: the hammer's Earthquake, the greatsword's Whirlwind and the Ranger's Volley,
   each today, with Swift in front, at +100% and at +200% attack speed, labelled, with a clock from the press, and stills.
   `--frames=1` keeps every picture of it (`<dir>/frames/00001.jpg` ...) for ffmpeg at 60 a second (Godot's own movie writer
-  records at the project's 960x540, not the phone's size). Made 30 Nov 2026 at 1266x584, 42.6 s.
+  records at the project's 960x540, not the phone's size). Made 30 Nov 2026 at 1266x584, 42.6 s; its Whirlwind made again after
+  his note (`--part=whirlwind`, 20.4 s: the whole 2.4 s spin at every speed, 8, 10, 16 and 24 cuts).
 - CHECKS (30 Nov 2026; each under `--fixed-fps 30 --phone=1266x585 --touch=1`):
-  - `--only=attackspeed --shots=<dir>` (`check_attack_speed.gd`, 74 of 74), his moves stepped by hand a sixtieth of a second at a
-    time: BOTH OFF, the greatsword's Strike and Whirlwind, the hammer's Smash and Earthquake, the Ranger's Shot and Volley at his
+  - `--only=attackspeed --shots=<dir>` (`check_attack_speed.gd`, 85 of 85, again after his note of 13:07), his moves stepped by hand a sixtieth of a second at a
+    time: BOTH OFF, the greatsword's Strike and Whirlwind, the hammer's Smash and Earthquake, the Ranger's Shot and Volley, the Mage's Beam at his
     attack speed x1, 1.25, 1.4, 2 and 3: each as the game has had it (the Earthquake 0.633 s, the Volley 0.4 s, the Whirlwind's
-    8 cuts in 2.4 s at every speed); the words make nothing new; Frenzied a stack on use and on a kill, the frenzy shortening a
+    8 cuts in 2.4 s and the Beam's 10 bites in 2 s at every speed); the words make nothing new; Frenzied a stack on use and on a kill, the frenzy shortening a
     wait. ATTACK_SPEED ON: each lands at its own wind-up over his pace to a step (the Earthquake 0.633, 0.517, 0.467, 0.317,
-    0.217 s; the Volley 0.417, 0.333, 0.300, 0.217, 0.150 s; the Whirlwind's 8 cuts in 2.40, 1.93, 1.72, 1.20, 0.80 s), the
+    0.217 s; the Volley 0.417, 0.333, 0.300, 0.217, 0.150 s), the Whirlwind its whole 2.4 s with 8, 10, 12, 16 and 24 cuts and the
+    Beam its whole 2 s with 10, 13, 14, 20 and 30 bites, each its whole wait after; the
     picture shown as the blow lands its clip's blow picture to one picture at every pace (the greatsword's Strike too), over at its
     follow-through over his pace, a whole wait after it; Swift's 1.25, Swift II's 1.4375, Heavy's 0.8, Onrush's 1.25; the
     Lunge's flight, Swift's arrow and a wait not sped; from one landing to the next, Swift 0.800 and Heavy 1.250 of the time
-    without for the Strike, the Earthquake (0.802, 1.252), the Volley and the Whirlwind; the Earthquake with Heavy 0.800 s, with
+    without for the Strike, the Earthquake (0.802, 1.252) and the Volley; in their whole time, the Whirlwind 10 cuts with Swift
+    and 7 with Heavy, the Beam 13 and 8; the Earthquake with Heavy 0.800 s, with
     Swift 0.517 s, the blow's picture in both. FRENZY_ON_HIT ON: Frenzied behind the Strike, one blow through 2 of the pack 1
     stack held 5.0 s, a blow at the air none, a kill none more; a Strike every half second, stacks 1, 2, 3, 4, 5, 5, 5, all gone
     together 4.52 s after the last; Frenzied in front no stack on use; 5 stacks his attack speed x1.40 and a wait x1.00, the
@@ -2429,12 +2439,11 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
     today beside new is printed (`ATTACKSPEED TABLE`).
   - With both off, as the main line: `--only=damagewordsdump --dump=<file>` (every move with every word in front and behind at 0,
     50 and 100 points, Frenzied and Swift and Heavy among them, and the fight of the five damage words on the pack), written from
-    this branch and from the main line's own scripts (8de2baa0): the same file to the byte (90915 lines). `--only=actionspeed` 22
+    this branch and from the main line's own scripts (8de2baa0): the same file to the byte (90915 lines), again after his note. `--only=actionspeed` 22
     of 22; `--only=onrushbehind` 23 of 23; `--only=words --cases=610:frenzied` 6 of 6 (Frenzied's six cases, today's rule); `--only=talents` 88 of 89, Red Mist
     among them, its one wrong (66, Minefield's three traps) the same from the main line's own scripts.
   - NOT RUN: `checks/words_check.gd` (it cannot be run here); the whole suite; `check_bughunt.gd`, `check_melds52.gd`,
-    `check_redo.gd` and the damage check (`--only=dmg`) with the switches on; the kits' held moves (the Mage's Beam, the Ranger's
-    Snipe) measured in the fight (their code is the Whirlwind's way, `kit.gd _update_channel`, not stepped by the check).
+    `check_redo.gd` and the damage check (`--only=dmg`) with the switches on; the Ranger's Snipe measured in the fight.
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
