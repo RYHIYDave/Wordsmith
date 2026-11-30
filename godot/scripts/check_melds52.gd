@@ -257,7 +257,8 @@ func run(only := "") -> void:
 				h.stats["crit_chance"] = 100.0
 			var wd: Dictionary = T["words"][id]
 			var named: bool = str(r["name"]).contains(str(wd["front"]) if side == "front" else str(wd["behind"]).trim_prefix("of "))
-			var lined: bool = (r["lines"] as Array).any(func(l): return str(l).contains(str(wd["frontText"] if side == "front" else wd["behindText"]).substr(0, 20)))
+			# (behind, the line the game has on now: melds52.gd behind_text, Onrush's his own while ONRUSH_QUICK is on, the doc's else)
+			var lined: bool = (r["lines"] as Array).any(func(l): return str(l).contains(str(wd["frontText"] if side == "front" else M52.behind_text(id)).substr(0, 20)))
 			await M._w_strike(h)
 			await M._wait(1.6)
 			var lost := 0

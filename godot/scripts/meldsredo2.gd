@@ -360,12 +360,13 @@ func step(_dt: float) -> void:
 			if not (im["hit"] as Array).has(q):
 				im["hit"].append(q)
 				H.hit(q, int(im["i"]), 0.3)
-	# (Onrush behind, Tailwind, Windward in front: what his speed and his wind do to those near)
+	# (Onrush behind, Tailwind, Windward in front: what his speed and his wind do to those near; Onrush behind HIS OWN, melds52.gd
+	# ONRUSH_QUICK: he bowls no one aside)
 	var rush_b := false
 	var tail := ""
 	var ww := -1
 	for i in 3:
-		if R.b(i) == "onrush":
+		if R.b(i) == "onrush" and not M52.ONRUSH_QUICK:
 			rush_b = true
 		if R.f(i) == "tailwind":
 			tail = "gust"

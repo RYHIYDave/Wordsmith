@@ -59,6 +59,18 @@ static var HIGH_ON := true
 ## melds do as before, their texts as before. ON at his pick, “Switch them on (Recommended)”, 24 Nov 2026, to their films
 ## (https://claude.ai/artifact/TFf5QMH9oGJxPb1DxWvFBh).
 static var REDO_ON := true
+## ONRUSH BEHIND A MOVE, HIS OWN (his words, 29 Nov 2026, his correction of what Onrush says behind a move: “Onrush, behind: On use,
+## gain Speed Burst and Might.  While affected by Speed Burst, gain 3% action speed per stack of Might.”; told it is a new effect,
+## “Change the meld to mine (Recommended)”; Might, “From hits, as Power does now (Recommended)”; which moves, “if might stacks affect
+## other attacks besides the attack it is attached to, then so does Speed Burst”, read as every move of his;
+## docs/gameplay/onrush_behind.md). ON: behind a move Onrush gives Speed Burst on each use and Might on each hit that lands, as
+## its two words do, and while Speed Burst is on him each stack of his Might takes 3% (tune `quick`) off the time between uses
+## of every move of his (melds46_rules.gd onrush_k; hero.gd attack_pace, cd_pace, mana_of); its hold of Might (melds46_rules.gd
+## step) and his bowling aside (meldsredo2.gd step) gone; its text behind his own (melds52.json `onrushQuick`, from
+## tools/melds52/docs_onrush_behind.txt). The monster's side as it was. OFF: as it was, the hold, the bowling aside, its text.
+## ON at his yes, 29 Nov 2026, by 21:30, shown the rune's card with the new text and told the numbers, asked by pop-up “Switch it
+## on?”: “Yes, put it in (Recommended)”.
+static var ONRUSH_QUICK := true
 ## (what each rune is worth inside one on gear: items.ts MELD_GEAR_STRENGTH; a level 2 rune's: RANK2's half again)
 const GEAR := 0.75
 const GEAR_RANK := 1.5
@@ -150,6 +162,9 @@ static func add_to(D: Dictionary) -> void:
 			if D["words"].has(id):
 				D["words"][id] = (D["words"][id] as Dictionary).duplicate()
 				D["words"][id].merge(t["redo"][id], true)
+	# (ONRUSH BEHIND, HIS OWN, ON: its text behind his)
+	if ONRUSH_QUICK:
+		_onrush_text(D)
 	# (GREED, the better-loot word: a plain word kept in this table for its stone and page, words.gd GREED)
 	for id in t.get("extra", {}):
 		D["words"][id] = t["extra"][id]
@@ -241,6 +256,35 @@ static func stones(tex: Texture2D, put: Callable) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
+## A meld's line behind a move, on the move's page: the doc's own; ONRUSH's his own while ONRUSH_QUICK is on.
+static func behind_text(b: String) -> String:
+	if ONRUSH_QUICK and T().get("onrushQuick", {}).has(b):
+		return T()["onrushQuick"][b]["behindText"]
+	return T()["words"][b]["behindText"]
+
+
+## ONRUSH BEHIND, HIS OWN, among the words (`D`: words.gd data): each word it rewrites made again from the table, the redone
+## texts on it while REDO_ON is, and his own on top while ONRUSH_QUICK is.
+static func _onrush_text(D: Dictionary) -> void:
+	var t := T()
+	for id in t.get("onrushQuick", {}):
+		if not D["words"].has(id):
+			continue
+		var e: Dictionary = (t["words"][id] as Dictionary).duplicate()
+		if REDO_ON and t.get("redo", {}).has(id):
+			e.merge(t["redo"][id], true)
+		if ONRUSH_QUICK:
+			e.merge(t["onrushQuick"][id], true)
+		D["words"][id] = e
+
+
+## The switch thrown while the game runs (its checks): the rule and its text among the words (`D`: words.gd data) with it; a
+## hero's moves are made again by his loadout's refresh.
+static func set_onrush_quick(on: bool, D: Dictionary) -> void:
+	ONRUSH_QUICK = on
+	_onrush_text(D)
+
+
 ## WHAT EACH ONE MAKES OF A MOVE'S NUMBERS (words.gd resolve, after every word's own and the 23 melds' twists): `r` the move as
 ## resolved so far; `loc` its figures still being made {dmg_mult, size, cooldown, rate, waits}, given back changed; its line on
 ## the move's page, the doc's own words. The rest of each twist is at work in the fight (melds52_rules.gd).
@@ -254,7 +298,7 @@ static func resolve(r: Dictionary, loc: Dictionary, front: Array, behind: Array,
 		lines.append("%s: %s" % [T()["words"][f]["name"], T()["words"][f]["frontText"]])
 	if b != null and is_new(b) and not is_new_rank(b):
 		_behind(str(b), r, loc)
-		lines.append("%s: %s" % [T()["words"][b]["behind"], T()["words"][b]["behindText"]])
+		lines.append("%s: %s" % [T()["words"][b]["behind"], behind_text(str(b))])
 	for w in ranks_f:
 		_rank(str(w), true, r, loc)
 		lines.append("%s: %s" % [T()["words"][w]["name"], T()["words"][w]["frontText"]])

@@ -35,6 +35,7 @@ const EXPECT := {
 	"mauler": {"front": ["fling"], "behind": ["whip"], "foe": ["maul"]},
 	"momentum": {"front": ["roll"], "behind": ["drum"], "foe": ["barrel"]},
 	"needle": {"front": ["mist"], "behind": ["needles"], "foe": ["needle"]},
+	# (Onrush behind, HIS OWN, melds52.gd ONRUSH_QUICK on: he bowls no one aside; its moment is `quick`, told and not drawn: _want)
 	"onrush": {"front": ["rush"], "behind": ["bowl"], "foe": ["rush"]},
 	"pin": {"front": ["spike"], "behind": ["spike"], "foe": ["spike"]},
 	"quickdraw": {"front": ["draw"], "behind": ["glance"], "foe": ["gleam"]},
@@ -232,7 +233,13 @@ func setup(id: String, side: String) -> void:
 		h.haste = 30.0
 		h.haste_t = 6.0
 	if id == "onrush" and side == "behind":
-		pack[1].world = home + across * 0.7
+		if M52.ONRUSH_QUICK:
+			# (his own: stacks of his Might in the Speed Burst, three of them)
+			h.might_each = float(h.loadout.r(0)["might"])
+			h.might = h.might_each * 3.0
+			h.might_t = 5.0
+		else:
+			pack[1].world = home + across * 0.7
 	if id == "tailwind":
 		# (one behind him, for the wind at his back)
 		pack[3].world = home - face * 1.0
@@ -378,6 +385,8 @@ func _nudge() -> void:
 
 func _own(id: String, side := "") -> String:
 	var want: Array = EXPECT.get(id, {}).get(side, [])
+	if id == "onrush" and side == "behind" and M52.ONRUSH_QUICK:
+		want = ["quick"]
 	for k in h.m52.told.keys():
 		var s := str(k)
 		if s.begins_with(id + ":") and want.has(s.trim_prefix(id + ":")):

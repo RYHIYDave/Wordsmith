@@ -4023,6 +4023,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_defuniques.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE DAMAGE WORDS REWORKED, the game as it is written out: check_damage_words_dump.gd)
+	if _arg("only") == "damagewordsdump": await preload("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
 		await preload("res://scripts/check_crash.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4032,7 +4034,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "actionspeed": await preload("res://scripts/check_action_speed.gd").new().run(self, hero, dir); get_tree().quit(); return
-	if _arg("only") == "damagewordsdump": await preload("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
+	# (ONRUSH BEHIND A MOVE, HIS OWN, melds52.gd ONRUSH_QUICK: --only=onrushbehind, on the words check's pack: check_onrush_behind.gd)
+	if _arg("only") == "onrushbehind": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4849,6 +4852,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		await get_tree().process_frame
 		frames += get_process_delta_time()
 	_w_frame = frames / 30.0
+	if _arg("only") == "onrushbehind":
+		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
+		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
 		await preload("res://scripts/check_melds52.gd").new(self, h).film(_arg("cases").trim_prefix("m52film").trim_prefix(":"))
@@ -5919,15 +5925,23 @@ func _cavein_shots(h: Hero, dir: String) -> void:
 	# (a hero who has had the fight's lesson: its rows not in the way of the quest's line)
 	loot.taught = true
 	go_to("floor1", "stairs")
+	# (THE FILM'S MOMENTS AND ITS END COUNTED IN THE GAME'S OWN TIME, not the clock on the wall: on a busy machine the game runs
+	# slower than the clock (a fixed 30 frames to the game's second, each frame as long as it takes), and by the clock the
+	# banner was read while the film still ran, the quest's line not yet due: "CAVEIN FAIL the banner:  / ")
 	var t0 := Time.get_ticks_msec()
+	var clock := get_tree().create_timer(600.0)
+	var game_t := func() -> float: return 600.0 - clock.time_left
+	var game_wait := func(till: float, done: Callable) -> void:
+		while game_t.call() < till and not done.call():
+			await get_tree().process_frame
 	for at in [3.0, 3.6, 3.95, 4.25, 4.6, 5.0, 5.6, 6.6, 8.2]:
-		await _wait(maxf(0.0, at - float(Time.get_ticks_msec() - t0) / 1000.0))
+		await game_wait.call(at, func() -> bool: return false)
 		await _snap(dir + "/cave_%03.1f.png" % at)
 	# (the film settled, the quest's line up)
-	var until := Time.get_ticks_msec() + 6000
-	while _caving and Time.get_ticks_msec() < until:
-		await get_tree().process_frame
+	await game_wait.call(8.2 + 6.0, func() -> bool: return not _caving)
 	await _wait(0.4)
+	print("CAVEIN the film %s: %.1f s of the game's time, %.1f s by the clock" % ["still running" if _caving else "over", game_t.call(), float(Time.get_ticks_msec() - t0) / 1000.0])
+	bad += check.call(not _caving, "the film over before the lines are read")
 	bad += check.call(loot.stairs_caved, "the stairs marked fallen (loot.stairs_caved)")
 	bad += check.call(_wu_said("The stairs cave in behind you.") != "", "the line said: %s" % _wu_said("The stairs cave in"))
 	bad += check.call(Save.run_of(self).get("caved", false) == true, "the save keeps it (\"caved\": %s)" % Save.run_of(self).get("caved"))

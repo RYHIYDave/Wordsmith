@@ -287,10 +287,10 @@ func _press(kind: String, at := Vector2.ZERO) -> bool:
 				h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "No jump", "color": "#8c8090"})
 			return true
 		# (ABILITIES: MANA: not without the mana for it: game.ts useEvasive, noMana)
-		if h.mana < float(h.loadout.r(2)["mana"]):
+		if h.mana < h.mana_of(2):
 			h.no_mana()
 			return true
-		h.mana -= float(h.loadout.r(2)["mana"])
+		h.mana -= h.mana_of(2)
 		# (A SWIPE BREAKS A LOCKED COMBO: cut short where it is, the rest let go, and he jumps out at once)
 		if _full():
 			mv = {}
@@ -388,10 +388,10 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 					h.sfx.play("deny")
 					h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "No jump", "color": "#8c8090"})
 				return true
-			if h.mana < float(h.loadout.r(2)["mana"]):
+			if h.mana < h.mana_of(2):
 				h.no_mana()
 				return true
-			h.mana -= float(h.loadout.r(2)["mana"])
+			h.mana -= h.mana_of(2)
 			charges[2] -= 1
 			h.uses[2] += 1
 			if cd[2] <= 0.0:

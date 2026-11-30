@@ -346,7 +346,8 @@
  "onrush": {
   "more": 0.5,
   "foeMore": 0.5,
-  "foeRest": 2.0
+  "foeRest": 2.0,
+  "quick": 0.03
  },
  "hornet": {
   "window": 1.0,

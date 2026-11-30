@@ -281,6 +281,7 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_frozen
 					# (Power's bonus built again: twice as fast inside its circle)
 					var k := float(_t("doom")["might"]) - 1.0
 					h.might = minf(float(r["might"]) * p.might_most(i), h.might + float(r["might"]) * k)
+					h.might_each = float(r["might"])
 					_tell({"id": "doom", "what": "might", "x": h.world.x, "y": h.world.y})
 			"scatter":
 				if h.haste_t > 0.0:
