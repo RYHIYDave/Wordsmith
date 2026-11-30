@@ -2315,7 +2315,34 @@ line to another of the answers that were offered changes the game with no other 
   {bolts, from, to} once a beat on which a bolt flew; each bolt's `arc` marked `shock: true` with `from` and `to`; `shockOff`
   {id, m, x, y} as it ends; `groundState` {state: burn, chill or shock; kind; id; m; x; y} as a ground puts its state on one
   that did not carry it. A Shocked enemy can also be asked each frame: `monster.gd` `shock_dmg` more than 0, `shock_t` left.
-- CHECKS: (to be filled in)
+- CHECKS (30 Nov 2026; each under `--fixed-fps 30 --phone=1266x585 --touch=1`; "all five on" is `WS_POWER_PHYS=1 WS_BEHIND_PLAIN=1
+  WS_POISON_KIND=1 WS_SHOCK=1 WS_GROUND_STATES=1`):
+  - `--only=damagewords` (`scripts/check_damage_words.gd`; it turns the switches itself, each line the ones it names, and puts
+    back what it found): 52 of 52. Each switch alone against off, thirty blows wherever a number is held; all five together
+    (rank II, a monster carrying each word); the four choices, each of the other answers that was offered; SHOCK 10 with
+    Lodestone (a bolt drags a Shocked enemy set apart toward its sender) and Smite (a bolt culls the weak one it strikes).
+    `--part=tables`: the before and after for him (two Warriors, each word in front and behind, the Strike and the Whirlwind,
+    one enemy and a pack of six). `--part=stills --shots=<dir>` (with all five on): his pictures, not a check.
+  - `--only=damagewordsdump --dump=<file>`, all five off, against the same file written from the main line (b780d95a, the
+    dump's script copied in): the RESOLVE half, 90,090 lines, the same to the byte; the FIGHT half, 825 lines, the same to the
+    byte in a whole run. Run again and again, one line of what a lightning arc did in the five seconds after a hit can differ
+    from run to run (Lightning behind's storm, Tether, Jinx, Galvanic, Lightning II, by run), and THE MAIN LINE DOES THE SAME
+    (Static's, one run in seven of its own): the arcs' chain, not this build. A dump that differs only so is run once more.
+  - All five on: `--only=words --cases=first` (the first seven's 58 cases; `first` names no floor 6 to 10 word, so theirs are
+    not run): 24 not as the formula gives, the same 24 the main line's walk has, for the same reasons; `--only=words
+    --cases=meld` (56): 6 not, Thunder, Scald and Sunder in front, Fumes and Sunder behind, Flame II, the same 6 the main
+    line's own run of those words gives; `--only=words --cases=m52` (646 cases, check_melds52.gd): all, Lodestone in front's
+    tug held by the damage words check (with SHOCK the Shocked stand close and whole in this formation; the check says so);
+    `--only=defuniques`: 40 of 43, the main line's same three (the Glazier's Ring, Featherweight, Slipstream: armour and
+    dodge). `--only=dmg` (`WS_DMG_GEAR` from tools/godot_dmg_gear.ts), once all off and once all on, on the same game: with
+    all five on, every build's best word in front is a meld made with Poison (Fumes for the Ranger, the fire Mage, the
+    Warlock and the Brawler; Blight for the Warrior; Contagion for the Tinkerer; Frostbite for the frost Mage); all four
+    words into one elite, before to after: Ranger 1,217,997 to 1,790,900, Warrior 1,364,480 to 1,038,257, Tinkerer
+    2,177,582 to 1,150,536 (his pack of six 0.0 s to 0.8 s), fire Mage 1,003,948 to 707,922, Warlock 1,076,120 to
+    1,087,975, Brawler 2,148,721 to 1,638,536, frost Mage 907,783 to 671,095 a second.
+  - NOT RUN: `checks/words_check.gd` (it cannot be run here); the floor 6 to 10 words' cases, `--only=talents` and the other
+    checks the design names once with the switches on (high, redo, reap5, city, words610, bbuilds, glows, bughunt): the
+    damage words check holds the Mage's Forking, Overload and Kindling itself.
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 

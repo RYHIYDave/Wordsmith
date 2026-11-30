@@ -275,6 +275,11 @@ func run(only := "") -> void:
 			if M52.is_reap(id):
 				want = id + (":soul" if side == "front" else ":rise")
 			var seen: bool = want == "" or int(h.m52.told.get(want, 0)) > 0
+			# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: Lodestone's tug rides its Shock's bolts, and drags only a Shocked enemy that
+			# stands apart; in this formation the Shocked stand close, so it is seen in the damage words check's own: SHOCK 10)
+			if Words.SHOCK and id == "lodestone" and side == "front" and not seen:
+				print("MELDS52   lodestone front: its tug held by --only=damagewords (SHOCK 10, a Shocked enemy set apart)")
+				seen = true
 			if not seen:
 				not_seen.append("%s %s" % [id, side])
 			var ok: bool = named and lined and lost > 0 and seen

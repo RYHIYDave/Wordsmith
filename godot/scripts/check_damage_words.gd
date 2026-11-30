@@ -3,7 +3,7 @@
 ## floor 2's pack of six skeletons as the words check gathers it (A and B 1.2 tiles before him, C at 2.1, D at 3.8, E at 5.2, F at
 ## 9.5). Each line turns on the switches it names and no other, and holds the game with them ON against the game with them OFF,
 ## blow for blow: thirty blows wherever a number is held, the dice the same for both. `--part=1` to `--part=5`: one switch's lines
-## alone; `--part=choices`: the four choices'; `--part=tables`: the tables for him.
+## alone; `--part=choices`: the four choices'; `--part=tables`: the tables for him; `--part=stills`: his pictures (_stills, not a check).
 ##   1 POWER_PHYS     the Power design's nine points.
 ##   2 BEHIND_PLAIN   the design's points 1 and 2: a Strike of Flame physical and as hard as a plain Strike; a Shot of Flame stops on
 ##                    the first enemy and leaves its ground along its way and where it ends; a Power Strike of Flame.
@@ -211,7 +211,7 @@ func _line_of(r: Dictionary, start: String) -> String:
 	return ""
 
 
-func run(main, hero, _dir: String) -> void:
+func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
 	var pushed: Array = Words.REWORK.filter(func(k): return Words.is_on(k))
@@ -237,6 +237,8 @@ func run(main, hero, _dir: String) -> void:
 		_tables()
 	if part in ["", "choices"]:
 		await _choices()
+	if part == "stills":
+		await _stills(dir)
 	_off()
 	M._w_put(h, 0, "front", [])
 	_whole()
@@ -839,6 +841,28 @@ func _shock() -> void:
 	_tick(1.1)
 	var sk: Array = M._w_lost()
 	_line(int(sk[2]) > 0 and int(sk[2]) == 2 * int(M._w_pack[0].shock_dmg) and int(sk[0]) + int(sk[1]) == int(M._w_pack[0].shock_dmg), "SHOCK 10, Seeker in front: its Shock's bolts go to the Shocked enemy with the least life: C, made the weakest, took both A's and B's (%d, two bolts), where the nearest would have had A's go to B and B's to A; A and B took only C's between them (%d and %d)" % [sk[2], sk[0], sk[1]])
+	# (Lodestone: what a bolt strikes is dragged toward its sender; Smite: a bolt culls the weak enemy it strikes. Neither is seen in
+	# the other checks' formation with SHOCK on, where the Shocked stand close and whole: seen here, a Shocked one set apart, one weak)
+	_put(0, ["lodestone"], [])
+	M._monsters._shock_in = 1.0
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var b_far: Vector2 = M._w_pack[0].world + M._w_face * 3.0
+	M._w_pack[1].world = b_far
+	h.m52.told = {}
+	_tick(1.1)
+	var tugs: int = int(h.m52.told.get("lodestone:tug", 0))
+	var rs := _put(0, ["smite"], [])
+	M._monsters._shock_in = 1.0
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var weak = M._w_pack[1]
+	weak.life = weak.max_life * 0.02
+	_tick(1.1)
+	var culled: bool = weak.dead
+	weak.dead = false
+	weak._dead_for = 0.0
+	weak.modulate.a = 1.0
+	weak.visible = true
+	_line(tugs >= 1 and culled and float(rs["cull"]) > 0.02, "SHOCK 10, Lodestone and Smite in front: a bolt of Lodestone's Shock drags what it strikes toward its sender, a Shocked enemy 3 tiles off (tug told %d); a bolt of Smite's Shock culls the weak enemy it strikes (B, at 2%% of its life, under Smite's %.0f%%: dead %s)" % [tugs, float(rs["cull"]) * 100.0, culled])
 	# (Forking, the meld: its own fork at once, as today; its Lightning is Shock)
 	_off()
 	_put(0, ["forking"], [])
@@ -1414,6 +1438,58 @@ func _knot(alone: bool) -> void:
 			m.world = M._w_home - M._w_face * (40.0 + 3.0 * k)
 		else:
 			m.world = M._w_home + M._w_face * (1.2 + float(spots[k].x)) + side * float(spots[k].y)
+	M._w_mark()
+
+
+## STILLS FOR HIS LOOK (`--part=stills --shots=<dir>`, not run by the whole check): all five switches on, the pack in a knot before
+## him, the game running as it plays (its frames, its looks): what of the new rules shows today. Nothing new is drawn: Shock's bolts
+## are told as today's arcs are; a Shocked enemy shows nothing of its own yet; the grounds are today's grounds, the Burn and the
+## Chill they put on what stands in them shown as Flame's and Frost's are.
+func _stills(dir: String) -> void:
+	_on(Words.REWORK)
+	# (the fight's lesson taught: no HOW TO PLAY over the pictures)
+	M.loot.taught = true
+	var shots := [
+		["1_lightning_strike_hit", ["lightning"], [], false],
+		["2_lightning_strike_shock_beat", ["lightning"], [], true],
+		["3_strike_of_flame_burning_ground", [], ["fire"], false],
+		["4_strike_of_frost_frozen_ground", [], ["frost"], false],
+		["5_strike_of_lightning_shocked_ground_beat", [], ["lightning"], true],
+		["6_lightning_strike_of_frost_beat", ["lightning"], ["frost"], true],
+	]
+	for s in shots:
+		# (the hit of shot 2 is shot 1's: shot 1 is its first moment)
+		if s[0] == "2_lightning_strike_shock_beat":
+			continue
+		_put(0, s[1], s[2])
+		# (spread so that a bolt between two reads as a line: Lightning in front, 1.4 tiles apart, within its burst; on a ground, closer, to stand in it)
+		_spread(1.4 if (s[1] as Array).has("lightning") else 0.75)
+		M._monsters._shock_in = 2.0
+		await M._w_strike(h)
+		if s[0] == "1_lightning_strike_hit":
+			await M._snap("%s/%s.png" % [dir, s[0]])
+			s = shots[1]
+		if s[3]:
+			var b0: int = M._monsters.shock_beats
+			await M._w_until(func() -> bool: return M._monsters.shock_beats > b0 and M._monsters.shock_bolts > 0, 3.0)
+			await M._snap("%s/%s.png" % [dir, s[0]])
+			print("DAMAGEWORDS STILL %s: the beat's bolts %d; Shocked %s" % [s[0], M._monsters.shock_bolts, str(_shocked())])
+		else:
+			await M._wait(1.1)
+			await M._snap("%s/%s.png" % [dir, s[0]])
+			var on: Array = []
+			for m in M._w_pack:
+				on.append("burn %.1f chill %.2f" % [m.burn_t, m.chill if m.chill_t > 0.0 else 0.0])
+			print("DAMAGEWORDS STILL %s: %s" % [s[0], ", ".join(PackedStringArray(on))])
+	_off()
+
+
+## (for the stills) The pack round A, 1.3 tiles before him: B and C to its sides, D and E beyond it, F further on; `k` tiles apart.
+func _spread(k: float) -> void:
+	var spots := [Vector2(0.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0), Vector2(0.85, 0.55), Vector2(0.85, -0.55), Vector2(1.8, 0.0)]
+	var side := Vector2(-M._w_face.y, M._w_face.x)
+	for j in M._w_pack.size():
+		M._w_pack[j].world = M._w_home + M._w_face * (1.3 + float(spots[j].x) * k) + side * float(spots[j].y) * k
 	M._w_mark()
 
 
