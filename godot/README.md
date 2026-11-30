@@ -2408,6 +2408,25 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
   lands. THE HOOK: with FRENZY_ON_HIT on, each stack given tells `{"t": "frenzyHit", x, y, n, secs}` (`hero.gd _landed_on`);
   nothing answers it yet, and the old `frenzy` (a use) and `frenzyFed` (a kill) are no longer told. Frenzied in front has no
   event of its own: its strength is `hero.rage_k(i)` - 1, there to be read by a look each frame.
+- ART'S TWO LOOKS (Art, 30 Nov 2026, branch `art/add-attack-speed-and-change-frenzy`; ONLY WITH FRENZY_ON_HIT ON, the switch
+  rage_k and frenzyHit hang on; pictures first, not yet seen by him; `docs/mockups/frenzy_look/`), all in `fx_words610.gd`, in
+  Frenzied's own orange-red (its ramp in `words.json` looks), the hero's cyan edge untouched:
+  - FRENZIED IN FRONT, ON HIM (`rage_of`, read each frame: the word's own bonus at his life over its most, 0 at full life, 0.5 at
+    half, 1 at the last of it, 1.5 with Frenzied II; `update`, `_draw_rage`): his heart beats, once in 1.25 s barely hurt to once in
+    0.42 s at the last of his life; a pool of the word's heat under him throbbing with it (a strong beat and a weaker one); from a
+    third of his life gone, a ring out from his feet on each strong beat, heavy from 80%; embers rising off him, white-hot cooling to
+    red, 40 x strength squared a second (none at full life, about 10 at half, about 34 near death); from 60%, sparks thrown up on
+    each beat. Nothing at full life.
+  - FRENZIED IN FRONT, ON THE HIT: `hero.gd hit_monster` tells `{"t": "rageHit", x, y, s}` where his rage made a hit harder (not a
+    quiet one; never with the switch off, as rage_k is then 1): chunks of the word's colour flung off what it struck, 3 + 10 x s
+    of them, and from 30% a jagged ring and a flash on it (`_rage_hit`).
+  - FRENZY ON HIT (`_frenzy_on_hit`, answering `frenzyHit`): a blow that adds a stack, a small ring ticks out at his feet (0.14 s)
+    and 2 + n embers are flicked back off him; the ring of five at his feet (today's) lights one more, the new part flashing white;
+    the fifth, the tick heavier and a puff of embers; a blow that only holds a full five, two embers and no ring.
+  - THE PICTURES: `--only=frenzyart --shots=<dir>` (`film_frenzy_art.gd`; the switch on for the run): the greatsword Warrior on the
+    words check's pack, Frenzied in front of his Strike at full, half and 8% life, standing (on a beat and between) and striking;
+    then Frenzied behind, seven Strikes, 1 stack to 5 and held; stills and the hero's spot on each (`spots.txt`); `--frames=1` every
+    picture for ffmpeg at 30 a second.
 - STILL HOLDING TODAY'S RULE, to change with the switches when they go on (each passes with them off): `check_words610.gd`'s
   cases `["frenzied", "front"]` and `["frenzied", "behind"]`, `check_bughunt.gd`'s “Guarding and Frenzied in front of the quick
   attack”, `check_talents.gd`'s Red Mist (true of his swings still), the words walk's Swift and Heavy cases, and the melds'

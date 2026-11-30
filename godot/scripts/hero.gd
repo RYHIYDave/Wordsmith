@@ -977,7 +977,12 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		m.m52["crit_at"] = last.high.clock()
 	dmg *= m52.more(m, i, quiet)
 	# (FRENZIED IN FRONT, FRENZY_ON_HIT: the more hurt he is, the harder this hits)
-	dmg *= rage_k(i)
+	var rage: float = rage_k(i)
+	dmg *= rage
+	# (its look, Art's: the word's colour bursting off what it struck, the bigger the more hurt he is; told only where it made the
+	# hit harder, so never with the switch off: fx_words610.gd _rage_hit)
+	if rage > 1.0 and not quiet:
+		_tell({"t": "rageHit", "x": m.world.x, "y": m.world.y, "s": float(loadout.r(i)["rage"]) / Words.RAGE_MOST * clampf(1.0 - life / max_life, 0.0, 1.0)})
 	# (THE LEVELING UNIQUES: The Sure Thing, every hit a critical one, and a critical hit no harder)
 	var sure_thing: bool = uniques != null and uniques.sure_thing()
 	if sure_thing:
