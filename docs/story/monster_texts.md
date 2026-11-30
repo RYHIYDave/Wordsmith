@@ -6,24 +6,51 @@ same wording as the hero's texts (his pick for Power, 30 Nov 2026: "Like the her
 numbers shown on base words; "you" is the hero. Numbers are the game's: hero.gd (a monster's blow on him),
 monster.gd, chained_rare.gd (game.ts spawn: Power, Swift, Guarding), words.json.
 
-## The base words
+## The rules he added for monsters (30 Nov 2026)
 
-| Word | On a monster | Status |
-|---|---|---|
-| Power | 40% increased damage. 30% increased life. | SET by him |
-| Poison | On hit, apply Poison. Poison: Take 60% of attack damage as poison damage over 4 seconds. | SET by him |
-| Flame | Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of attack damage as fire damage over 3 seconds. | SET by him |
-| Frost | Converts attack damage to frost damage. On hit, apply Chill. Chill: 30% reduced movement speed for 2 seconds. | SET by him |
-| Lightning | Converts attack damage to lightning damage. On hit, apply Shock. Shock: Take 20% more damage for 3 seconds. | SET by him |
-| Swift | 35% increased movement speed. Attacks come 30% sooner. | his "probably fine", not seen |
-| Heavy | On hit, knock you back 0.6 tiles. | his "probably fine", not seen |
-| Twin | Attacks hit twice. | his "probably fine", not seen |
-| Leech | On hit, heal for 100% of the damage dealt. | his "probably fine", not seen |
-| Volatile | On death, explode after 0.7 seconds for 150% of attack damage within 1.8 tiles. | his "probably fine", not seen |
-| Precise | Attacks ignore 50% of your armour. | his "probably fine", not seen |
-| Frenzied | Up to 50% increased action speed, the lower the monster's life. | his "probably fine", not seen |
-| Guarding | Has a Barrier of 20% of maximum life. | his "probably fine", not seen |
+- Same wording as the hero's texts; "you" is the hero (his pick for Power: "Like the hero's (Recommended)").
+- "Attacks come X sooner" is not ours: his words, "Attacks come X sooner is not a phrase we use"; Swift's wait
+  between attacks is action speed (his pick: "Action speed (Recommended)").
+- A status a monster lays on you that works differently from the hero's of the same name is not named: the
+  effect is said plainly. His words: "Don't make monster still and bind the same name but different than hero's
+  still and bind"; asked how to fix it, his pick: "No name, just the effect (Recommended)". A status that works
+  the same (Burn) keeps its name.
 
-The eight marked "not seen": the texts did not reach his screen (chat text written before a pop-up is not
-shown with it); his words, 30 Nov 2026: "I still don't see anything but whatever they're probably fine".
-To be shown to him inside a pop-up's question.
+## The base words (all SET by him, 30 Nov 2026)
+
+| Word | On a monster |
+|---|---|
+| Power | 40% increased damage. 30% increased life. |
+| Poison | On hit, take 60% of attack damage as poison damage over 4 seconds. |
+| Flame | Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of attack damage as fire damage over 3 seconds. |
+| Frost | Converts attack damage to frost damage. On hit, you are slowed by 30% for 2 seconds. |
+| Lightning | Converts attack damage to lightning damage. On hit, take 20% more damage for 3 seconds. |
+| Swift | 35% increased movement speed. 30% increased action speed. |
+| Heavy | On hit, knock you back 0.6 tiles. |
+| Twin | Attacks hit twice. |
+| Leech | On hit, heal for 100% of the damage dealt. |
+| Volatile | On death, explode after 0.7 seconds for 150% of attack damage within 1.8 tiles. |
+| Precise | Attacks ignore 50% of your armour. |
+| Frenzied | Up to 50% increased action speed, the lower the monster's life. |
+| Guarding | Has a Barrier of 20% of maximum life. |
+| Lasting | Effects of the monster's attacks are 50% longer. |
+| Fleeting | Effects of the monster's attacks are 33% shorter. |
+| Vast | 30% increased AOE. |
+| Pulling | On hit, pull you up to 0.6 tiles toward the monster. |
+| Splitting | On death, splits into 2 monsters, each with 50% life. |
+| Hexing | On hit, take 20% more damage for 3 seconds. |
+| Stilling | On hit, your cooldowns recover 40% slower for 4 seconds. |
+| Binding | On hit, you cannot move for 0.8 seconds, then cannot be held again for 3 seconds. |
+| Piercing | Projectiles pass through walls. |
+| Bleeding | On hit, take 1.2% of your maximum life as damage per second for 3 seconds. |
+| Reaping | On death, rises once after 1.5 seconds with 50% life. Does not affect Bosses. |
+| Culling | Deals 60% more damage while you are below 35% life. |
+| Surging | Every 5 seconds while you are within 6 tiles, releases a Shockwave within 2.4 tiles for 100% of attack damage after 0.8 seconds. |
+| Plundering | On hit, steal 2% of your gold, up to 6. Drops the stolen gold on death. |
+| Mirroring | Reflects 15% of damage taken back to you, at most once every 0.4 seconds. |
+
+Sources: hero.gd hurt_by (a monster's blow on him), monster.gd (Swift 778, Frenzied, Vast, Volatile, Splitting,
+Reaping, Surging, Mirroring), chained_rare.gd (Power 0.4 and 0.3, Swift's pace 0.35, Guarding 0.2, game.ts
+spawn), monsters.gd (Piercing), words.json (city, last, heavy, lasting, fleeting, vast, frenzy, precise).
+
+NEXT: Greed and the door words, the rank II words, then the melds' monster texts.
