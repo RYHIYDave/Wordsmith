@@ -1811,7 +1811,8 @@ func _burn_out() -> void:
 ## `meld`, `more`: whose Shock it is (above). Shocked already: the harder of the two, and its time begins again (a weaker one
 ## never cuts a harder one's time short); the beat is not disturbed. `from_ground`: Shocked Ground's, which never lengthens a
 ## harder Shock: it leaves one alone until that has run out.
-## HOOKS FOR ART AND SOUND, told to fx.gd, drawn by fx_shock.gd (sounded by nothing yet): {t: "shockOn", id, m, x, y, secs, dmg, ground}
+## HOOKS FOR ART AND SOUND, told to fx.gd, drawn by fx_shock.gd (silent on purpose, the sound chat's sixteenth batch: the Lightning
+## hit that Shocks it already sounds its `zap`, and Shock lands on every one): {t: "shockOn", id, m, x, y, secs, dmg, ground}
 ## as Shock is put on one not Shocked; {t: "shockOff", id, m, x, y} as it ends (shock_end).
 func shock_by(dmg: float, secs: float, skill := -1, from_ground := false, meld := "", more := 0) -> void:
 	if dead or secs <= 0.0:

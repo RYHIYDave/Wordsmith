@@ -350,6 +350,9 @@ var shock_beats := 0
 var shock_bolts := 0
 
 
+## (how loud Shock's beat is played: the sound chat's sixteenth batch)
+const BEAT_VOL := 0.8
+
 ## SHOCK'S BEAT (THE DAMAGE WORDS REWORKED, words.gd SHOCK; his words: “Shocked enemies periodically arc bolts to other shocked
 ## enemies for 40% damage.”). ONE CLOCK FOR THE WHOLE FIGHT: every words.gd shock_beat() seconds every Shocked enemy sends its bolt
 ## at the same instant, to the nearest other Shocked enemy within words.gd SHOCK_REACH (not shut in, not rising, not held in
@@ -361,9 +364,10 @@ var shock_bolts := 0
 ## Stormglass, Galvanic, Smite) and hero.melds.arc (Wildfire, Contagion, Hailstorm), each with the move whose Shock it is. The
 ## Mage's Forking: each bolt to that many more (assets/talents.json tune.forking); Overcharge: `shock_more`.
 ## WHAT IS SHOWN AND HEARD OF IT, for now, is only what exists and the design names as able to serve: each bolt the `arc` telling
-## as today's arcs are told (marked `shock`), and one `zap` a beat. HOOKS FOR ART AND SOUND, drawn by fx_shock.gd (which draws the bolts itself, not the `arc`), sounded by nothing yet:
+## as today's arcs are told (marked `shock`), and one `shock_beat` a beat. HOOKS FOR ART AND SOUND, drawn by fx_shock.gd (which draws the bolts itself, not the `arc`):
 ## {t: "shockBeat", bolts: how many, from: [[x, y], ...], to: [[x, y], ...]} once a beat on which a bolt flew; each bolt's own
-## `arc` carries `shock: true`, `from` and `to` (the two monsters' ids); "shockOn" and "shockOff" are monster.gd's.
+## `arc` carries `shock: true`, `from` and `to` (the two monsters' ids); "shockOn" and "shockOff" are monster.gd's. SOUNDED (the sound
+## chat's sixteenth batch): `shock_beat` once a beat on which a bolt flew, in place of the stand-in `zap`.
 func _shock_beat(dt: float) -> void:
 	if not Words.SHOCK:
 		return
@@ -424,7 +428,9 @@ func _shock_beat(dt: float) -> void:
 	if shock_bolts > 0:
 		told["bolts"] = shock_bolts
 		_tell(told)
-		sfx.play("zap", linear_to_db(0.6))
+		# (THE SOUND CHAT'S: one crack a beat, however many bolts fly, three takes and never the same twice running; the
+		# Lightning hit that Shocked them keeps its own `zap`. assets/sound/README.md, sixteenth batch)
+		sfx.play("shock_beat", linear_to_db(BEAT_VOL))
 
 
 ## BURNING AND POISON BITE, twice a second (game.ts updateDots): what burns takes half its burning a second, what is poisoned

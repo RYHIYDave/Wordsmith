@@ -273,6 +273,7 @@ func _on_floor(at: Vector2) -> bool:
 
 ## Every patch's time passes, and it does what it does (updateZones).
 func _process(dt: float) -> void:
+	_fizz_in -= dt
 	if list.is_empty():
 		return
 	for z in list.duplicate():
@@ -591,7 +592,7 @@ func _bite(z: Dictionary) -> void:
 ## GROUND NEVER LENGTHENS A HOTTER BURN: one hotter than its own on the enemy is left alone until it has run out. What it sets
 ## burning IS burning, for everything that waits on it (his fire hits do more to it, Searing spreads it, a kill of it feeds
 ## Cauterize and Powderkeg), but for Fumes' cloud, which only a Burn from a hit sets off (`burn_ground`).
-## HOOK FOR ART AND SOUND, drawn by fx_shock.gd, sounded by nothing yet: {t: "groundState", state: "burn" | "chill" | "shock", kind: the ground's,
+## HOOK FOR ART AND SOUND, drawn by fx_shock.gd, sounded for "shock" alone (`shock_ground`, below): {t: "groundState", state: "burn" | "chill" | "shock", kind: the ground's,
 ## id, m, x, y} as a ground puts its state on one that did not carry it.
 func _ground_burn(m, z: Dictionary) -> void:
 	var skill := int(z.get("skill", -1))
@@ -625,6 +626,11 @@ func _ground_chill(m, z: Dictionary) -> void:
 		_tell({"t": "groundState", "state": "chill", "kind": z["kind"], "id": m.id, "m": m, "x": m.world.x, "y": m.world.y})
 
 
+## (Shocked Ground's fizz: [how loud, the least gap in seconds]: the sound chat's sixteenth batch; and the seconds till the next
+## may sound, on the grounds' own clock)
+const GROUND_FIZZ := [0.5, 0.6]
+var _fizz_in := 0.0
+
 ## SHOCKED GROUND SHOCKS (words.gd GROUND_STATES with SHOCK; his words: “Yes, it applies Shock (Recommended)”): what stands in it is
 ## Shocked, its bolts the ground's figure (for Lightning's own, a bolt's share of the attack's average hit; a meld's or a talent's
 ## storm, as big as its strikes were), for a Shock's whole time from this bite on. No strike of its own, and no thunder. One enemy
@@ -637,6 +643,11 @@ func _ground_shock(m, z: Dictionary) -> void:
 		m.last_skill = skill
 	if fresh and m.shock_dmg > 0.0:
 		_tell({"t": "groundState", "state": "shock", "kind": z["kind"], "id": m.id, "m": m, "x": m.world.x, "y": m.world.y})
+		# (THE SOUND CHAT'S: a soft fizz as it takes hold of one, no more than one each GROUND_FIZZ[1] s however many walk
+		# in; on the beat it is the beat's own crack that sounds. assets/sound/README.md, sixteenth batch)
+		if sfx != null and _fizz_in <= 0.0:
+			_fizz_in = GROUND_FIZZ[1]
+			sfx.play("shock_ground", linear_to_db(GROUND_FIZZ[0]))
 
 
 ## Told as it is laid (fx.gd `zone`); and it is to be drawn from now.

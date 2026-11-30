@@ -740,6 +740,7 @@ func _shock_run(first: float, secs: float, alone := false, front := ["lightning"
 	M.fx.seen = {}
 	M._monsters._shock_in = first
 	h._strike(0, M._w_home, M._w_face, 1.0)
+	var heard0: Dictionary = M.sfx.played.duplicate()
 	var hit: Array = M._w_lost()
 	var shocked := _shocked()
 	var secs_on: float = M._w_pack[0].shock_t
@@ -755,7 +756,18 @@ func _shock_run(first: float, secs: float, alone := false, front := ["lightning"
 			b0 = M._monsters.shock_beats
 			beats.append(M._monsters.shock_bolts)
 	return {"r": r, "hit": hit, "shocked": shocked, "secs": secs_on, "arcs_at_hit": arcs_at_hit, "beats": beats, "lost": M._w_lost(), "left": _shocked(),
-		"beat_told": int(M.fx.seen.get("shockBeat", 0)), "on_told": int(M.fx.seen.get("shockOn", 0)), "off_told": int(M.fx.seen.get("shockOff", 0)), "arc_told": int(M.fx.seen.get("arc", 0))}
+		"beat_told": int(M.fx.seen.get("shockBeat", 0)), "on_told": int(M.fx.seen.get("shockOn", 0)), "off_told": int(M.fx.seen.get("shockOff", 0)), "arc_told": int(M.fx.seen.get("arc", 0)),
+		"heard": _heard_since(heard0)}
+
+
+## (THE SOUND CHAT'S: how many times each sound played since `was`, a copy of sfx.gd `played`)
+func _heard_since(was: Dictionary) -> Dictionary:
+	var out := {}
+	for k in M.sfx.played:
+		var d: int = int(M.sfx.played[k]) - int(was.get(k, 0))
+		if d > 0:
+			out[k] = d
+	return out
 
 
 func _sum(a: Array) -> int:
@@ -785,6 +797,11 @@ func _shock() -> void:
 	_line(q["beats"] == [3, 3, 0, 0] and q["lost"] == [4 * bolt, 2 * bolt, 0, 0, 0, 0] and q["left"].is_empty() and q["beat_told"] == 2 and q["on_told"] == 3 and q["off_told"] == 3,
 		"SHOCK 5, the beats (every %s s; the next one set a second after the hit; 8 s watched): bolts on each %s: on each beat each of the three sends one bolt to the nearest other Shocked enemy (A to B, B to A, C to A), two beats in a Shock's %s s and none after it has run out; to the bolts A lost %d, B %d, C %d (formula %d, %d, 0: 4, 2 and 0 bolts of %d); D E F, never Shocked, nothing: a bolt Shocks no one and lengthens no Shock; told: shockBeat %d, shockOn %d, shockOff %d" % [
 			str(Words.shock_beat()), str(q["beats"]), str(Words.shock_secs()), q["lost"][0], q["lost"][1], q["lost"][2], 4 * bolt, 2 * bolt, bolt, q["beat_told"], q["on_told"], q["off_told"]])
+	# (SOUND, the sound chat's sixteenth batch: one `shock_beat` a beat on which bolts flew, however many; the stand-in `zap` gone)
+	var hq: Dictionary = q["heard"]
+	_line(int(hq.get("shock_beat", 0)) == 2 and int(hq.get("zap", 0)) == 0,
+		"SHOCK 5, SOUND: on the two beats (three bolts each) `shock_beat` played %d times and `zap` %d (the stand-in gone: the Lightning hit keeps its own zap); heard after the hit: %s" % [
+			int(hq.get("shock_beat", 0)), int(hq.get("zap", 0)), str(hq)])
 	# (whenever in the beat it is laid, a Shock sends as many bolts)
 	var counts: Array = []
 	for first in [0.1, 0.5, 1.0, 1.5, 1.9, 2.0]:
@@ -792,7 +809,7 @@ func _shock() -> void:
 	_line(counts == [6, 6, 6, 6, 6, 6], "SHOCK 5, the hit landing 0.1, 0.5, 1, 1.5, 1.9 and 2 s before a beat: bolts in all %s (two beats of three, whenever in the beat the Shock was laid)" % str(counts))
 	# (a lone Shocked enemy sends none)
 	var lone := _shock_run(1.0, 8.0, true)
-	_line(lone["shocked"].size() == 1 and _sum(lone["beats"]) == 0 and _sum(lone["lost"]) == 0 and lone["arc_told"] == 1, "SHOCK 5, A alone: it is Shocked (its bolt %d) and no bolt flies in 8 s: it lost nothing after the hit of %d" % [lone["shocked"][0], lone["hit"][0]])
+	_line(lone["shocked"].size() == 1 and _sum(lone["beats"]) == 0 and _sum(lone["lost"]) == 0 and lone["arc_told"] == 1 and not lone["heard"].has("shock_beat"), "SHOCK 5, A alone: it is Shocked (its bolt %d) and no bolt flies in 8 s: it lost nothing after the hit of %d; no beat heard (%s)" % [lone["shocked"][0], lone["hit"][0], str(lone["heard"])])
 	# (Shocked again while Shocked: the harder of the two, and its time begins again; the beat not disturbed)
 	_put(0, ["lightning"], [])
 	_alone()
@@ -1184,6 +1201,7 @@ func _ground_states() -> void:
 	M.fx.seen = {}
 	M._monsters._shock_in = 1.0
 	h._strike(0, M._w_home, M._w_face, 1.0)
+	var heard0: Dictionary = M.sfx.played.duplicate()
 	M._w_mark()
 	var beats: Array = []
 	var b0: int = M._monsters.shock_beats
@@ -1193,6 +1211,11 @@ func _ground_states() -> void:
 			b0 = M._monsters.shock_beats
 			beats.append(M._monsters.shock_bolts)
 	var three: Array = M._w_lost()
+	var heard: Dictionary = _heard_since(heard0)
+	var took: int = int(M.fx.seen.get("groundState", 0))
+	_line(int(heard.get("shock_ground", 0)) >= 1 and int(heard.get("shock_ground", 0)) <= took and int(heard.get("shock_beat", 0)) == 4 and int(heard.get("thunder", 0)) == 0,
+		"GROUND_STATES 6, SOUND (the sound chat's sixteenth batch): Shocked Ground taking hold of A, B and C (told %d times) fizzed `shock_ground` %d times (no more than one each %s s, however many walk in), its four beats one `shock_beat` each (%d), no thunder; heard: %s" % [
+			took, int(heard.get("shock_ground", 0)), str(M.wakes.GROUND_FIZZ[1]), int(heard.get("shock_beat", 0)), str(heard)])
 	_line(absf(lone_bolt - want_bolt) < 0.01 and lone_lost == 0 and lone_arcs == 0 and beats == [3, 3, 3, 3, 0] and int(three[0]) + int(three[1]) + int(three[2]) == 12 * int(want_bolt) and int(three[3]) == 0 and storm0 > 0 and arcs0 >= 7,
 		"GROUND_STATES 6, Shocked Ground under a Strike of Lightning (with SHOCK): A alone in it is Shocked (its bolt %d, Lightning in front's own %.0f%% of the attack's average hit, with his Lightning Damage) and in 4.2 s nothing else happens to it: it lost %d, no strike of the storm (arc told %d); A, B and C in it: three bolts on every beat while they are Shocked, the ground's 4 s and a Shock's 4 s after its last bite (bolts on each beat over 10 s: %s), %d lost to them in all (formula 12 x %d). Today: the storm strikes one enemy in it every half second for %.0f: A alone lost %d in 4 s (arc told %d)" % [
 			int(lone_bolt), float(rl["shock"]) * 100.0, lone_lost, lone_arcs, str(beats), int(three[0]) + int(three[1]) + int(three[2]), int(want_bolt), float(s0["dmg"]), storm0, arcs0])
