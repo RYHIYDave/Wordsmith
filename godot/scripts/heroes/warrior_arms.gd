@@ -471,14 +471,16 @@ func _own_picture(side: int) -> Array:
 		var s: int = attack["skill"]
 		var age: float = attack["age"]
 		var wind: float = attack["wind"]
+		# (ATTACK SPEED, words.gd ATTACK_SPEED: the pictures after the blow at his pace; 1 with the switch off)
+		var pk: float = float(attack.get("pace", 1.0))
 		# (TWIN AXES: his throw with both, figure.ts TWIN_AXES_SHOWN)
 		if s == 1 and twin and L.has("120"):
-			return [120, mini(int(L["120"]["n"]) - 1, attack_frame(L["120"], age, wind))]
+			return [120, mini(int(L["120"]["n"]) - 1, attack_frame(L["120"], age, wind, pk))]
 		# (a tap begun with his hands empty: its first pictures the axe appearing in them, then the Cleave's own)
 		if s == 0 and appear and not attack.get("second", false) and L.has("119") and L.has("14"):
 			var c: Dictionary = L["14"]
 			var hit: float = float(c["hit"]) if c.get("hit") != null else 0.0
-			var tt := ((age / wind) * hit if wind > 0.0 else hit) if age < wind else hit + (age - wind)
+			var tt := ((age / wind) * hit if wind > 0.0 else hit) if age < wind else hit + (age - wind) * pk
 			var k := floori(tt * float(c["fps"]) + 1e-6)
 			if k >= 0 and k < int(L["119"]["n"]):
 				return [119, k]

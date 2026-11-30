@@ -392,6 +392,9 @@ static func _rank(w: String, front: bool, r: Dictionary, loc: Dictionary) -> voi
 				r["vast"] = float(r["vast"]) * 1.25
 		"swift2":
 			if front:
+				# (ATTACK SPEED, words.gd ATTACK_SPEED: the attack played a further SWIFT2_FAST faster too)
+				if r.has("act_k"):
+					r["act_k"] = float(r["act_k"]) * SWIFT2_FAST
 				if bool(loc.get("action_speed", false)):
 					# (ACTION SPEED, words.gd ACTION_SPEED: a further SWIFT2_FAST of the one figure, whichever the move's time is)
 					if not bool(loc["waits"]):

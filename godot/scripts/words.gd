@@ -118,8 +118,46 @@ const SWIFT_DODGE := 3.0
 ##                (action_share: 20% at no points), the same for both; what flies 30% faster is said there too. OFF: every number
 ##                and line as it was. OFF UNTIL HIS YES (a wait is a little longer at high Dexterity).
 static var ACTION_SPEED := true
+## ATTACK SPEED, AND FRENZY ON HIT (docs/gameplay/attack_speed_and_frenzy.md; the card add-attack-speed-and-change-frenzy). His words,
+## 29 Nov 2026, by 19:37: “if i increase my attack speed, you better believe i want my attacks to come out faster”; and of action
+## speed, “action speed would encompass that as well”. TWO SWITCHES, BOTH OFF UNTIL HIS YES (with both off every number, line and
+## blow is the game's as it was; `WS_ATTACK_SPEED=1`, `WS_FRENZY_ON_HIT=1` turn one on for a run, `_static_init`):
+##   ATTACK_SPEED  ATTACK SPEED IS HOW FAST HIS ATTACKS ARE PLAYED: every attack's wind-up, its follow-through and the pictures after
+##                 its blow, and a held move whole (the same cuts, closer together, over sooner; the Snipe drawn to full sooner), are
+##                 divided by his pace for it (hero.gd play_pace): gear's Attack Speed and Dexterity's (loot.gd derive `as_k`), x the
+##                 action speed of the words in front of that attack (`act_k`, below: Swift's figure, Swift II's further 1.15; Heavy's
+##                 1 / 1.25, his answer 2, “Yes, Heavy mirrors Swift (Recommended)”), x attack_pace (the frenzy, Red Mist, the Hand,
+##                 Fervor, Juggernaut, Onrush's). A tap attack comes as often as it did; its wind-up is the lesser of its own over his
+##                 pace and two fifths of the time between blows. NOT sped: a cooldown, a mana cost, an evade, what flies, what is left
+##                 behind, the Brawler (his own pace already), a monster's wind-up. His answer 1, how fast a big move may get: “No limit.
+##                 If things get weird we'll pull it back”: no softening (PLAY_KNEE, below, is the pull back: 0, none).
+##   FRENZY_ON_HIT FRENZIED BEHIND an attack: each blow of it that lands gives him a stack of Frenzy (hero.gd _landed_on, where Might is
+##                 given): FRENZY_EACH attack speed a stack, 5 at most, FRENZY_SECS from the last (x Lasting or Fleeting), all gone
+##                 together. Frenzy no longer comes from a use or a kill, nor shortens a wait (hero.gd cd_pace; Red Mist with it).
+##                 FRENZIED IN FRONT, his answer 3, “The more hurt you are, the harder you hit”: up to RAGE_MOST increased damage the
+##                 lower his life, none at full life, half of it at half (hero.gd rage_k, read as each hit is made). Frenzied II: the
+##                 stack half as big again, in front the most half as big again (melds52.gd _rank). His answer 4, “Yes, all of them with
+##                 it (Recommended)”: the 25 melds made with Frenzied give the same, in front and behind; their own effects as they were.
+static var ATTACK_SPEED := false
+static var FRENZY_ON_HIT := false
+## (FRENZY_ON_HIT's numbers, the design's: 8% a stack, as today; 5 seconds, “just like Might”; idea 2's 60%)
+const FRENZY_EACH := 0.08
+const FRENZY_SECS := 5.0
+const RAGE_MOST := 0.6
+## (ATTACK_SPEED: the pull back his answer 1 leaves room for. 0: none, his answer. Above 0, a big or held move's pace counts in full
+## up to this and less and less past it, never stopping (the design's own pick, section 2: 2.0))
+static var PLAY_KNEE := 0.0
+
+
+## (ATTACK_SPEED) A big or held move's pace as it is counted: in full, or softened past PLAY_KNEE.
+static func play_soft(p: float) -> float:
+	if PLAY_KNEE <= 0.0 or p <= PLAY_KNEE:
+		return p
+	return PLAY_KNEE + 0.5 * log(1.0 + (p - PLAY_KNEE) / 0.5)
+
+
 ## (what a move sends, as Swift's line names it flying faster)
-const SENDS := {"shot": "its arrow", "snipe": "its arrow", "wave": "its wave", "hellbolt": "its bolt", "axethrow": "its axe", "ball": "its ball", "spear": "its spear"}
+const SENDS :={"shot": "its arrow", "snipe": "its arrow", "wave": "its wave", "hellbolt": "its bolt", "axethrow": "its axe", "ball": "its ball", "spear": "its spear"}
 
 
 ## ACTION SPEED AS IT IS SHOWN: the share of the time between uses that so many times the speed (`k`) takes off, in hundredths
@@ -192,6 +230,11 @@ static func _static_init() -> void:
 	for k in REWORK:
 		if OS.get_environment("WS_" + k) == "1":
 			turn(k, true)
+	# (ATTACK SPEED, AND FRENZY ON HIT: on for a run, for a film or a phone build to try)
+	if OS.get_environment("WS_ATTACK_SPEED") == "1":
+		ATTACK_SPEED = true
+	if OS.get_environment("WS_FRENZY_ON_HIT") == "1":
+		FRENZY_ON_HIT = true
 	# (and the four choices' other answers, for a run of the damage check: WS_POISON_HIT=0, WS_BEHIND_SOFT=0.85, WS_LIGHT_SPLASH=0.5,
 	# WS_SHOCK_BEAT_SECS=1,3)
 	if OS.has_environment("WS_POISON_HIT"):
@@ -811,6 +854,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# where the hit is finished, below. Only as the game adds its words up now: WORDS_ADD and ELEMENT_HIT on)
 	var phys_only: bool = POWER_PHYS and ELEMENT_HIT and WORDS_ADD
 	var power_hit := 0.0
+	# (ATTACK_SPEED: the action speed of the words in front, as a pace: how much faster this attack is played; r["act_k"])
+	var act := 1.0
 
 	# ----- in front: the hit -----
 	if has.call(front, "power"):
@@ -838,6 +883,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			lines.append("Power%s: +%s damage, +%s size%s." % [rn.call(front, "power"), _pct(dmg), _pct(big), ", splashes nearby enemies" if single else ""])
 	if has.call(front, "swift"):
 		var a: float = grows_by.call(front, "swift")
+		act *= 1.0 + (25.0 + 0.5 * a) / 100.0
 		if ACTION_SPEED:
 			# (ACTION SPEED: one figure for a move that waits and one that does not; with the mana switch on, off its mana)
 			var k: float = 1.0 + (25.0 + 0.5 * a) / 100.0
@@ -1005,6 +1051,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		else:
 			rate /= float(heavy["slower"])
 		r["stun"] = float(heavy["stun"])
+		# (ATTACK_SPEED, his answer 2, “Yes, Heavy mirrors Swift (Recommended)”: the attack played slower by the same)
+		act /= float(heavy["slower"])
 		lines.append("Heavy: +%s damage, %s slower; stuns for %s s." % [_pct(more), _pct((float(heavy["slower"]) - 1.0) * 100.0), _num(heavy["stun"])])
 	if has.call(front, "precise"):
 		# (more damage, not a critical chance; and a smaller area)
@@ -1025,7 +1073,13 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["wide"] = 1.0 + wider
 		dmg_mult *= 1.0 - float(V["softer"])
 		lines.append("Vast: %s bigger area, %s less damage." % [_pct(wider * 100.0), _pct(float(V["softer"]) * 100.0)])
-	if has.call(front, "frenzied"):
+	if has.call(front, "frenzied") and FRENZY_ON_HIT:
+		# (FRENZY_ON_HIT, his answer 3: the more hurt he is, the harder he hits; Frenzied II half as much again, whole in a meld.
+		# `frenzy` stays: it says the word is in front, for what reads that, and gives no stack now: hero.gd _boons)
+		r["frenzy"] = true
+		r["rage"] = RAGE_MOST * (1.0 + step * (rank_in.call(front, "frenzied") - 1))
+		lines.append("Frenzied%s: up to +%s damage the lower your life (+%s at half life)." % [rn.call(front, "frenzied"), _pct(r["rage"] * 100.0), _pct(r["rage"] * 50.0)])
+	elif has.call(front, "frenzied"):
 		r["frenzy"] = true
 		lines.append("Frenzied: each use makes the next %s faster, up to %s times; it fades %s s after the last." % [_pct(float(frenzy["each"]) * 100.0), _num(frenzy["max"]), _num(frenzy["hold"])])
 	if has.call(front, "guarding"):
@@ -1186,7 +1240,12 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("of the Mark: marks the first enemy it hits; your next hit on it is a certain critical.")
 	if has.call(behind, "frenzied"):
 		r["frenzy_feed"] = true
-		lines.append("of Frenzy: each kill adds a stack and holds the frenzy %s s more." % _num(frenzy["hold"]))
+		if FRENZY_ON_HIT:
+			# (FRENZY_ON_HIT: each blow that lands, a stack, as Might; Frenzied II's half as big again, whole in a meld)
+			r["frenzy_each"] = FRENZY_EACH * (1.0 + step * (rank_in.call(behind, "frenzied") - 1))
+			lines.append("of Frenzy%s: each hit that lands adds +%s attack speed for %s s (up to %s times)." % [rn.call(behind, "frenzied"), _pct(r["frenzy_each"] * 100.0), _num(FRENZY_SECS), _num(frenzy["max"])])
+		else:
+			lines.append("of Frenzy: each kill adds a stack and holds the frenzy %s s more." % _num(frenzy["hold"]))
 	if has.call(behind, "guarding"):
 		r["ward"] = minf(0.5, float(guard["ward"]) + 0.002 * grows_by.call(behind, "guarding"))
 		lines.append("of Warding: leaves a ward circle for %s s; inside it you take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
@@ -1405,6 +1464,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			lines.append("%s: %s" % [word(meld_behind)["behind"], said])
 
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: what each makes of the move's numbers, melds52.gd)
+	# (ATTACK_SPEED: only with the switch on is it there, so that with it off every move is as it was to the byte)
+	if ATTACK_SPEED:
+		r["act_k"] = act
 	var loc52 := {"dmg_mult": dmg_mult, "size": size, "cooldown": cooldown, "rate": rate, "waits": waits, "mana": mana, "by_mana": by_mana, "action_speed": ACTION_SPEED}
 	Melds52.resolve(r, loc52, front, behind, lines)
 	mana = loc52["mana"]
@@ -1432,8 +1494,14 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var more_phys: float = front_more + maxf(0.0, power_hit - word_hit)
 		r["power_k"] = (1.0 + more_phys / 100.0) / (1.0 + front_more / 100.0)
 		dmg_mult *= 1.0 + (more_phys if element == "phys" else front_more) / 100.0
+		if r.has("rage"):
+			r["rage_over"] = 1.0 + (more_phys if element == "phys" else front_more) / 100.0
 	else:
 		dmg_mult *= 1.0 + front_more / 100.0
+		# (FRENZY_ON_HIT: Frenzied in front's bonus is “increased” damage, one more of the words' bonuses in front, so it is added to
+		# their sum: at the hit, 1 + rage x hurt over this; hero.gd rage_k)
+		if r.has("rage"):
+			r["rage_over"] = 1.0 + front_more / 100.0 if WORDS_ADD else 1.0
 	r["dmg_mult"] = dmg_mult
 	# (WHAT ITS WORDS MAKE OF ITS HITS, over the move with none in it: what else it sets off grows with them too, hero.gd side)
 	r["word_k"] = dmg_mult / dmg_bare if dmg_bare > 0.0 else 1.0

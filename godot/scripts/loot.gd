@@ -581,6 +581,8 @@ func derive() -> void:
 		"str": str_, "dex": dex, "int": int_, "level": level,
 		"dmg_min": dmin, "dmg_max": dmax,
 		"aps": aps * (1.0 + (g.call("atkSpeed") + Words.eff_attr(dex) * float(_attr["dexSpeed"])) / 100.0),
+		# (ATTACK SPEED, words.gd ATTACK_SPEED: what his gear's Attack Speed and his Dexterity make of how fast his attacks are played)
+		"as_k": 1.0 + (g.call("atkSpeed") + Words.eff_attr(dex) * float(_attr["dexSpeed"])) / 100.0,
 		# (his damage's bonuses, %: all of it; and by the element of the blow, as game.ts hitMonster adds them: a plain blow his
 		# physical, a word's element its own; his poison's)
 		"dmg_pct": g.call("dmgPct"),

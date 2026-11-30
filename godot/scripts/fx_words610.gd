@@ -41,6 +41,16 @@ var flights: Array = []
 ## (W3.frenzy, W3.guard: the hero's frenzy and his shield as they are drawn)
 var frenzy := {"n": 0, "t": 0.0, "since": 9.0}
 var guard := {"t": 0.0, "dur": 0.0, "struck": 9.0, "fx": 0.0, "fy": 0.0}
+## FRENZIED IN FRONT'S LOOK (words.gd FRENZY_ON_HIT; Art, 30 Nov 2026; only with that switch on, and none at full life): his rage, read
+## off him each frame (`rage_s`: the word's damage at this life over its most, 0 at full life, 0.5 at half, 1 at the last of it, 1.5
+## with Frenzied II); his heart's beat (`beat`, 0 to 1 through a beat, faster the more hurt). FRENZY ON HIT: the count the last
+## `frenzyHit` showed (`hit_n`), so that a blow that only holds a full frenzy is a smaller sign than one that adds a stack.
+var rage_s := 0.0
+var beat := 0.0
+var hit_n := 0
+## (embers owed to the air, and the ramp an ember cools down: white-hot, the word's orange, its red, dark)
+var _ember_due := 0.0
+var _hot := PackedColorArray()
 
 static var RAMP := {}
 static var GLYPH: Array = []
@@ -64,6 +74,7 @@ static func ready_up() -> void:
 
 func _init() -> void:
 	ready_up()
+	_hot = _c(RAMP["frenzied"], [5, 4, 3, 3, 2, 1])
 
 
 func clear() -> void:
@@ -75,10 +86,13 @@ func clear() -> void:
 	flights = []
 	frenzy = {"n": 0, "t": 0.0, "since": 9.0}
 	guard = {"t": 0.0, "dur": 0.0, "struck": 9.0, "fx": 0.0, "fy": 0.0}
+	rage_s = 0.0
+	beat = 0.0
+	hit_n = 0
 
 
 func alive() -> bool:
-	return not (wisps.is_empty() and beams.is_empty() and pins.is_empty() and sights.is_empty() and flights.is_empty()) or int(frenzy["n"]) > 0 or float(guard["t"]) > 0.0
+	return not (wisps.is_empty() and beams.is_empty() and pins.is_empty() and sights.is_empty() and flights.is_empty()) or int(frenzy["n"]) > 0 or float(guard["t"]) > 0.0 or rage_s > 0.0
 
 
 static func _c(cs: PackedColorArray, picks: Array) -> PackedColorArray:
@@ -209,6 +223,10 @@ func handle(e: Dictionary) -> bool:
 				_precise_crit(m, float(e.get("dx", 1.0)), float(e.get("dy", 0.0)))
 		"frenzy":
 			_frenzy_hit(e["x"], e["y"], e["dx"], e["dy"])
+		"frenzyHit":
+			_frenzy_on_hit(e)
+		"rageHit":
+			_rage_hit(e)
 		"frenzyFed":
 			flights.append({"x0": e["x"], "y0": e["y"], "t": 0.0, "dur": 0.38, "bend": -0.8 if randf() < 0.5 else 0.8})
 		"shield":
@@ -280,6 +298,66 @@ func _frenzy_hit(hx: float, hy: float, dx: float, dy: float) -> void:
 	fx.streaks(hx, hy, 4 + n * 2, _c(C, [3, 4, 5]), 3.2, 4.0, {"dx": -dx, "dy": -dy, "spread": 0.9, "z": 10.0, "life": 0.2, "r": 0.3})
 
 
+## FRENZY ON HIT (words.gd FRENZY_ON_HIT; hero.gd _landed_on tells `frenzyHit` {x, y, n, secs}): Frenzied behind, a blow that lands.
+## Today's look on a use made small and quick, as it comes with every blow: a small ring ticks out at his feet and a few embers are
+## flicked back off him, more the more stacks; the ring of five at his feet lights one more, the new one flashing white (`since`).
+## The fifth: the ring a little heavier, and a puff of embers. A blow that only holds a full frenzy: two embers, no ring.
+func _frenzy_on_hit(e: Dictionary) -> void:
+	var C: PackedColorArray = RAMP["frenzied"]
+	var n: int = mini(5, int(e.get("n", 1)))
+	var more: bool = n > hit_n
+	hit_n = n
+	var hx: float = e["x"]
+	var hy: float = e["y"]
+	var hero = fx.hero()
+	var f: Vector2 = hero.face if hero != null and hero.get("face") != null else Vector2(1, 0)
+	if not more:
+		fx.streaks(hx, hy, 2, _c(C, [3, 4]), 2.4, 3.0, {"dx": -f.x, "dy": -f.y, "spread": 1.0, "z": 14.0, "up": 30.0, "life": 0.16, "r": 0.2})
+		return
+	frenzy["n"] = n
+	frenzy["since"] = 0.0
+	fx.ring(hx, hy, 0.4 + n * 0.05, 0.14, _c(C, [5, 4, 3]), false, {"heavy": n >= 5})
+	fx.streaks(hx, hy, 2 + n, _c(C, [3, 4, 5]), 2.8, 3.5, {"dx": -f.x, "dy": -f.y, "spread": 1.0, "z": 12.0, "up": 40.0, "life": 0.18, "r": 0.25})
+	if n >= 5:
+		fx.spray(hx, hy, 6, _c(C, [3, 4, 5]), 1.4, 40.0, 14.0)
+
+
+## FRENZIED IN FRONT, ON THE HIT (words.gd FRENZY_ON_HIT; hero.gd hit_monster tells `rageHit` {x, y, s} where his rage made the hit
+## harder): the word's colour bursts off what it struck, the bigger the more hurt he is: a few red embers at half his life, a white-hot
+## flash and a fan of them at the last of it. None at full life (no telling).
+func _rage_hit(e: Dictionary) -> void:
+	var s: float = clampf(float(e.get("s", 0.0)), 0.0, 1.5)
+	if s < 0.05:
+		return
+	var C: PackedColorArray = RAMP["frenzied"]
+	var x: float = e["x"]
+	var y: float = e["y"]
+	var k: float = minf(1.0, s)
+	fx.streaks(x, y, 1 + roundi(s * 4.0), _c(C, [4, 5]), 2.8 + k * 2.4, 3.0 + k * 4.0, {"z": 12.0, "up": 60.0, "grav": 160.0, "life": 0.24, "r": 0.15})
+	# (chunks of it, white-hot cooling to red, flung out and falling: they outlast the blade's own flash)
+	for j in 3 + roundi(s * 10.0):
+		var a := randf() * TAU
+		var v := L.rnd(1.6, 3.2 + 1.6 * k)
+		fx.add(x, y, L.rnd(8.0, 16.0), cos(a) * v, sin(a) * v, L.rnd(40, 90), L.rnd(0.3, 0.46), C[5], 2.0, 220.0, _hot)
+	if s >= 0.3:
+		fx.ring(x, y, 0.3 + 0.3 * k, 0.22, _c(C, [5, 4, 3]), false, {"jag": true, "heavy": s >= 0.7})
+		fx.flash(x, y, 12.0, 0.2 + 0.3 * k, 0.08, _c(C, [5, 4, 3]))
+
+
+## FRENZIED IN FRONT, ON HIM: his rage as he has it now (0 without the switch, the word in front, or a hurt). The word's own damage at
+## this life over its most: what `hero.rage_k` adds, before the other words in front share it.
+static func rage_of(hero) -> float:
+	if not Words.FRENZY_ON_HIT or hero == null or hero.get("loadout") == null or float(hero.max_life) <= 0.0 or hero.get("dead") == true:
+		return 0.0
+	var hurt: float = clampf(1.0 - float(hero.life) / float(hero.max_life), 0.0, 1.0)
+	var most := 0.0
+	for i in 3:
+		var r: Dictionary = hero.loadout.r(i)
+		if r.has("rage"):
+			most = maxf(most, float(r["rage"]))
+	return most / Words.RAGE_MOST * hurt
+
+
 # --- time passes (fx.ts update; words3.ts tick3) ---
 
 func update(dt: float) -> void:
@@ -342,6 +420,32 @@ func update(dt: float) -> void:
 		frenzy["n"] = int(hero.frenzy)
 		frenzy["t"] = float(hero.frenzy_t)
 		guard["t"] = float(hero.shield_t)
+	# (FRENZIED IN FRONT, ON HIM: his heart beats in the word's colour, a ring of it out from his feet on each strong beat from about a
+	# third of his life gone, the faster the more hurt; embers rise off him, white-hot cooling to red, a few at half his life, a stream
+	# at the last of it. Nothing at full life.)
+	rage_s = rage_of(hero)
+	if rage_s > 0.0:
+		var k: float = minf(1.0, rage_s)
+		var was: float = beat
+		beat = fmod(beat + dt / lerpf(1.25, 0.42, k), 1.0)
+		var CR: PackedColorArray = RAMP["frenzied"]
+		var head: float = fx.figures.headroom()
+		_ember_due += 40.0 * rage_s * rage_s * dt * fx.room()
+		while _ember_due >= 1.0:
+			_ember_due -= 1.0
+			var a := randf() * TAU
+			var d := L.rnd(0.16, 0.3)
+			fx.add(h.x + cos(a) * d, h.y + sin(a) * d, L.rnd(2.0, head * 0.75), L.rnd(-0.12, 0.12), L.rnd(-0.12, 0.12), L.rnd(24, 46), L.rnd(0.35, 0.6), CR[5], 2.0 if randf() < 0.75 else (3.0 if k > 0.8 else 1.0), -24.0, _hot)
+		# (on each strong beat: the ring; near the last of his life, a few sparks thrown up off him too)
+		if was > beat and rage_s >= 0.3:
+			fx.ring(h.x, h.y, 0.5 + 0.35 * k, 0.24, _c(CR, [5, 4, 3]) if rage_s >= 0.8 else _c(CR, [4, 3, 2]), false, {"heavy": rage_s >= 0.8})
+			if rage_s >= 0.6:
+				for j in roundi(3.0 + 4.0 * (rage_s - 0.6)):
+					fx.add(h.x + L.rnd(-0.18, 0.18), h.y + L.rnd(-0.18, 0.18), L.rnd(head * 0.4, head * 0.8), L.rnd(-0.6, 0.6), L.rnd(-0.6, 0.6), L.rnd(40, 70), L.rnd(0.2, 0.32), CR[5], 2.0, 120.0, _hot)
+	else:
+		beat = 0.0
+	if hero == null or hero.get("frenzy") == null or int(hero.frenzy) <= 0:
+		hit_n = 0
 	# (in a full frenzy, heat comes off him: air3)
 	if int(frenzy["n"]) >= 5 and randf() < 30.0 * dt * fx.room():
 		var C: PackedColorArray = RAMP["frenzied"]
@@ -370,8 +474,28 @@ static func _ring_dots(c: CanvasItem, cx: float, cy: float, r: float, col: Color
 		i += gap
 
 
+## FRENZIED IN FRONT, ON THE FLOOR: under him, a pool of the word's heat that throbs with his heart (a strong beat and a weaker one),
+## (the ring each strong beat sends out is the effects' own, in `update`). Nothing at full life.
+func _draw_rage(c: CanvasItem) -> void:
+	if rage_s <= 0.0:
+		return
+	var h: Vector2 = fx.hero_at()
+	var C: PackedColorArray = RAMP["frenzied"]
+	var k: float = minf(1.0, rage_s)
+	var cx: float = fx.gx(h.x, h.y)
+	var cy: float = fx.gy(h.x, h.y)
+	# (lub, then dub: two bumps in each beat, the first the stronger)
+	var lub: float = maxf(0.0, 1.0 - absf(beat - 0.06) / 0.1)
+	var dub: float = 0.6 * maxf(0.0, 1.0 - absf(beat - 0.3) / 0.1)
+	var pulse: float = maxf(lub, dub)
+	var R: float = 0.62 + 0.12 * k + 0.08 * pulse
+	fx.floor_oval(c, cx, cy, R, C[3], (0.06 + 0.26 * k) * (0.5 + 0.5 * pulse) * (1.0 if rage_s <= 1.0 else 1.15))
+	fx.floor_oval(c, cx, cy, R * 0.6, C[4], (0.04 + 0.2 * k) * pulse)
+
+
 ## On the floor, under what stands: the ring of the frenzy at his feet (words3.ts floor3, drawFrenzyRing).
 func draw_floor(c: CanvasItem) -> void:
+	_draw_rage(c)
 	if int(frenzy["n"]) <= 0:
 		return
 	var h: Vector2 = fx.hero_at()
