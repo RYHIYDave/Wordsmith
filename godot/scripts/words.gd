@@ -1360,7 +1360,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		# other damage words' bonuses, Heavy, Precise, Thunder's bolt, Power left out. A physical blow's has the better of Power's and
 		# that best in its place, so that a physical blow is exactly as it was. The move's share is its own kind's; `power_k`, the
 		# one over the other, is for the blows beside it that are not of its kind: hero.gd hit_monster, avg_hit)
-		var more_phys: float = front_more - word_hit + maxf(word_hit, power_hit)
+		var more_phys: float = front_more + maxf(0.0, power_hit - word_hit)
 		r["power_k"] = (1.0 + more_phys / 100.0) / (1.0 + front_more / 100.0)
 		dmg_mult *= 1.0 + (more_phys if element == "phys" else front_more) / 100.0
 	else:

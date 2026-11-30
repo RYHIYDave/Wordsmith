@@ -191,8 +191,11 @@ func _of(run: Dictionary, kind: String) -> Array:
 	return (run["blows"] as Array).map(func(b): return float(b.get(kind, 0.0)))
 
 
-## Is every blow of `a` (its kind `ka`) `k` times the same blow of `b` (its kind `kb`), to the rounding of a blow?
-func _times(a: Dictionary, ka: String, b: Dictionary, kb: String, k: float, tol := 1.01) -> bool:
+## Is every blow of `a` (its kind `ka`) `k` times the same blow of `b` (its kind `kb`), to the rounding of a blow (each is a whole
+## number: half a point of the one, and half a point of the other made `k` times as much)?
+func _times(a: Dictionary, ka: String, b: Dictionary, kb: String, k: float, tol := -1.0) -> bool:
+	if tol < 0.0:
+		tol = 0.51 + 0.5 * k
 	var xa := _of(a, ka)
 	var xb := _of(b, kb)
 	for j in xa.size():
@@ -222,6 +225,10 @@ func run(main, hero, _dir: String) -> void:
 		await _power_phys()
 	if part in ["", "2"]:
 		await _behind_plain()
+	if part in ["", "3"]:
+		await _poison_kind()
+	if part in ["", "choices"]:
+		await _choices()
 	_off()
 	M._w_put(h, 0, "front", [])
 	_whole()
@@ -456,3 +463,227 @@ func _shot_of_flame() -> void:
 	await _wait(0.3)
 	_stats0 = h.stats.duplicate(true)
 	M._w_reset(h)
+
+
+# =====================================================================================================================
+# 3. POISON_KIND: poison a fifth kind of damage; Poison in front converts as the other three do (the design's points 7 and 8)
+
+## What Poison in front adds to the hit now (POISON_HIT, growing with his Dexterity), in hundredths.
+func _poison_more(k := 1.0) -> float:
+	return Words.POISON_HIT * k + 0.6 * Words.eff_attr(float(h.loadout._d["dex"]))
+
+
+func _poison_kind() -> void:
+	var gear := {"phys_pct": 40.0, "poison_pct": 90.0, "dmg_pct": 10.0}
+	var a = M._w_pack[0]
+	_off()
+	_put(0, [], [])
+	var plain := _blows(gear)
+	var r0 := _put(0, ["poison"], [])
+	var off := _blows(gear)
+	_whole(gear)
+	_alone()
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var dose_off: float = a.poison_dps
+	var hit_off: int = M._w_lost()[0]
+	_on(["POISON_KIND"])
+	var r1 := _put(0, ["poison"], [])
+	var on := _blows(gear)
+	# 7a. every blow poison damage, made more by his Poison Damage and not by his Physical Damage, as hard as his answer
+	var harder: float = 1.0 + _poison_more() / 100.0
+	var k: float = (1.0 + (10.0 + 90.0) / 100.0) / (1.0 + (10.0 + 40.0) / 100.0) * harder
+	var on_phys := _blows({"phys_pct": 400.0, "poison_pct": 90.0, "dmg_pct": 10.0})
+	var on_more := _blows({"phys_pct": 40.0, "poison_pct": 190.0, "dmg_pct": 10.0})
+	_line(_kinds(off).keys() == ["phys"] and _kinds(on).keys() == ["poison"] and r1["element"] == "poison" and r0["element"] == "phys" and _times(on, "poison", plain, "phys", k) and _same(on, on_phys) and _times(on_more, "poison", on, "poison", 3.0 / 2.0),
+		"POISON_KIND 7, a Poison Strike: %d blows, every one poison damage (%s; off, physical and 20%% softer: %s); each a plain Strike's with his Poison Damage (+90%%) in place of his Physical Damage (+40%%) and x%.3f for the word (%+d%% and Dexterity's), x%.4f in all (a plain Strike: %s); the same with Physical Damage +400%% (%s); half as much again with Poison Damage +190%% (%s); \"%s\"" % [
+			N, _said_kinds(on), _said_kinds(off), harder, int(Words.POISON_HIT), k, _said_kinds(plain), _said_kinds(on_phys), _said_kinds(on_more), _line_of(r1, "Poison")])
+	# 7b. its dose: its share of the hit as it landed, over 4 s, his Poison Damage in it once; its bites poison damage
+	_whole(gear)
+	_alone()
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var hit_on: int = M._w_lost()[0]
+	var dose_on: float = a.poison_dps
+	var want_on: float = hit_on * float(r1["poison"])
+	var want_off: float = hit_off * float(r0["poison"]) * (1.0 + (10.0 + 90.0) / 100.0) / (1.0 + (10.0 + 40.0) / 100.0)
+	Mon.trace = {}
+	Mon.tracing = true
+	M._monsters._dot_t = 0.0
+	M._monsters._dots(0.01)
+	Mon.tracing = false
+	var bite_keys: Array = Mon.trace.keys().filter(func(key): return str(key).contains("(over time)"))
+	_line(absf(dose_on - want_on) < 0.01 and absf(dose_off - want_off) < 0.01 and a.poison_n == 1 and absf(a.poison_t - 4.0) < 0.1 and bite_keys.size() == 1 and str(bite_keys[0]).contains("poison"),
+		"POISON_KIND 7, its dose: a hit of %d poisons for %.2f a second over 4 s, %.1f%% of the hit as it landed, his Poison Damage in it once, through the hit (formula %.2f; off: a hit of %d, %.2f a second, his Poison Damage put in place of his Physical: formula %.2f); its bites are poison damage (%s)" % [
+			hit_on, dose_on, 100.0 * float(r1["poison"]) * 4.0, want_on, hit_off, dose_off, want_off, str(bite_keys)])
+	# 7c. four deep
+	_whole(gear)
+	_alone()
+	for b in 6:
+		h._strike(0, M._w_home, M._w_face, 1.0)
+	_line(a.poison_n == 4 and absf(a.poison_dps - 4.0 * want_on) < 0.05, "POISON_KIND 7, six Poison Strikes: %d doses deep, %.2f a second (four of %.2f)" % [a.poison_n, a.poison_dps, want_on])
+	# 7d. flat poison from his gear inside the hit; beside a plain Strike a blow of poison of its own, and no dose
+	var flat := {"phys_pct": 40.0, "poison_pct": 90.0, "dmg_pct": 10.0, "poison_min": 25.0, "poison_max": 25.0}
+	var on_flat := _blows(flat)
+	var more: float = float(_kinds(on_flat)["poison"]) - float(_kinds(on)["poison"])
+	var want_more: float = float(_kinds(on)["poison"]) * 25.0 / 100.0
+	_put(0, [], [])
+	var plain_flat := _blows(flat)
+	_whole(flat)
+	_alone()
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var dosed: float = a.poison_t
+	var beside: float = float(_kinds(plain_flat).get("poison", 0.0)) / N
+	var want_beside: float = 25.0 * float(h.loadout.r(0)["dmg_mult"]) * (1.0 + (10.0 + 90.0) / 100.0)
+	_off()
+	_put(0, [], [])
+	var plain_flat_off := _blows(flat)
+	_whole(flat)
+	_alone()
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var dosed_off: float = a.poison_t
+	_on(["POISON_KIND"])
+	_line(_kinds(on_flat).keys() == ["poison"] and absf(more - want_more) < N and absf(beside - want_beside) < 1.0 and dosed <= 0.0 and dosed_off > 0.0 and not _kinds(plain_flat_off).has("poison") and _times(plain_flat, "phys", plain, "phys", 1.0),
+		"POISON_KIND 7, 25 flat poison on his gear: inside a Poison Strike (one blow, all poison: %s, %d more than without over %d blows, a quarter of a roll of 100: formula %d); beside a plain Strike a blow of poison of its own, %.1f each (formula 25 x its share x his Poison Damage = %.1f), the Strike itself as it was, and no dose on it (off: no such blow, %s, and a dose for %.1f s)" % [
+			_said_kinds(on_flat), int(more), N, int(want_more), beside, want_beside, _said_kinds(plain_flat_off), dosed_off])
+	await _venom()
+	# 8. Blight, Fumes, Frostbite, Contagion: two blows, each half its own kind
+	var g8 := {"phys_pct": 40.0, "fire_pct": 70.0, "frost_pct": 55.0, "light_pct": 25.0, "poison_pct": 90.0}
+	var pct := {"phys": 40.0, "fire": 70.0, "frost": 55.0, "lightning": 25.0}
+	var said: PackedStringArray = []
+	var ok := true
+	for pair in [["blight", "phys"], ["fumes", "fire"], ["frostbite", "frost"], ["contagion", "lightning"]]:
+		_off()
+		var q0 := _put(0, [pair[0]], [])
+		var o0 := _blows(g8)
+		_on(["POISON_KIND"])
+		var q1 := _put(0, [pair[0]], [])
+		var o1 := _blows(g8)
+		var kinds: Array = _kinds(o1).keys()
+		kinds.sort()
+		var want_kinds: Array = [pair[1], "poison"]
+		want_kinds.sort()
+		# (each half half his weapon's roll, made more by its own kind's bonus: the one over the other)
+		var ratio: float = float(_kinds(o1).get(pair[1], 0.0)) / maxf(1.0, float(_kinds(o1).get("poison", 0.0)))
+		var want_ratio: float = (1.0 + float(pct[pair[1]]) / 100.0) / 1.9
+		# (Fumes' fire half lands on what its own Flame has just set burning: burning's own quarter more from a fire hit)
+		if pair[1] == "fire":
+			want_ratio *= 1.0 + Words.burn_more(h)
+		var good: bool = kinds == want_kinds and absf(ratio / want_ratio - 1.0) < 0.01 and _kinds(o0).size() == 1 and _line_of(q1, "Half its damage").contains("poison")
+		ok = ok and good
+		said.append("%s: %s, the one %.3f of the other (formula %.3f, each half by its own bonus); off, all one kind: %s; \"%s\"" % [pair[0], _said_kinds(o1), ratio, want_ratio, _said_kinds(o0), _line_of(q1, "Half its damage")])
+	_line(ok, "POISON_KIND 8, the four melds of Poison with a damage word, two blows, each half its own kind: %s" % "; ".join(said))
+	# (Blight with POWER_PHYS too: Power's part on its physical half alone)
+	_on(["POWER_PHYS", "POISON_KIND"])
+	var b1 := _put(0, ["blight"], [])
+	var pk1: float = b1.get("power_k", 0.0)
+	var o1b := _blows(g8)
+	var ratio1: float = float(_kinds(o1b).get("phys", 0.0)) / maxf(1.0, float(_kinds(o1b).get("poison", 0.0)))
+	# (each of a melded word's two three quarters of its own figure; Blight's Power grows with the meld's own attribute, its Poison
+	# with Dexterity)
+	var p_part: float = 25.0 * Words.MELD_PART + 0.6 * Words.eff_attr(float(h.loadout._d[Words.word_attr("blight")]))
+	var q_part: float = _poison_more(Words.MELD_PART)
+	var want_pk1: float = (1.0 + maxf(p_part, q_part) / 100.0) / (1.0 + q_part / 100.0)
+	var keep: float = Words.POISON_HIT
+	Words.POISON_HIT = 0.0
+	h.loadout.refresh()
+	var b2 := _put(0, ["blight"], [])
+	var pk2: float = b2.get("power_k", 0.0)
+	var o2 := _blows(g8)
+	var ratio2: float = float(_kinds(o2).get("phys", 0.0)) / maxf(1.0, float(_kinds(o2).get("poison", 0.0)))
+	Words.POISON_HIT = keep
+	h.loadout.refresh()
+	_line(absf(pk1 - want_pk1) < 0.0001 and absf(ratio1 / (1.4 / 1.9 * pk1) - 1.0) < 0.01 and pk2 > 1.1 and absf(ratio2 / (1.4 / 1.9 * pk2) - 1.0) < 0.01,
+		"POISON_KIND with POWER_PHYS, Blight: Power's part is on its physical half alone, Poison's on its poison half: with his answer the physical half is made +%.1f%% bigger (Power's, growing with %s) and the poison half +%.1f%% (Poison's, with Dexterity): the one %.3f of the other (formula 1.4 / 1.9 x %.4f = %.3f); with Poison adding nothing (POISON_HIT 0), the physical half alone has Power's x%.3f: %.3f of the poison half (formula %.3f)" % [
+			p_part, Words.word_attr("blight"), q_part, ratio1, want_pk1, 1.4 / 1.9 * want_pk1, pk2, ratio2, 1.4 / 1.9 * pk2])
+	# (the Rot Axe is left as it is: a physical hit's; and the looks are told a poison hit as they were: words.gd look_el)
+	_on(["POISON_KIND"])
+	_put(0, ["poison"], [])
+	_whole(gear)
+	_alone()
+	M.fx.last = {}
+	h._strike(0, M._w_home, M._w_face, 1.0)
+	var told_el: String = str(M.fx.last.get("hit", {}).get("el", "?"))
+	var swing_el: String = str(M.fx.last.get("swing", {}).get("el", "?"))
+	_line(told_el == "phys" and swing_el == "phys" and Words.look_el("poison") == "phys" and Words.look_el("fire") == "fire",
+		"POISON_KIND, the looks: a Poison Strike's swing and its hit are told to the looks as they were (\"%s\", \"%s\"): poison's own look as a kind is Art's to make (words.gd POISON_LOOK)" % [swing_el, told_el])
+	_off()
+
+
+## A Ranger with Venom: his poison eight doses deep.
+func _venom() -> void:
+	M.set_class("ranger", true)
+	M._kit_look()
+	await _wait(0.3)
+	_stats0 = h.stats.duplicate(true)
+	_on(["POISON_KIND"])
+	var deep: Array = []
+	for tal in [[], ["venom"]]:
+		h.talents = tal
+		_put(0, ["poison"], [])
+		_alone()
+		for b in 10:
+			h.hit_monster(M._w_pack[0], 0, 1.0, false)
+		deep.append(int(M._w_pack[0].poison_n))
+	var kinds: Array = []
+	Mon.trace = {}
+	Mon.tracing = true
+	h.hit_monster(M._w_pack[0], 0, 1.0, false)
+	Mon.tracing = false
+	for key in Mon.trace:
+		if str(key).begins_with("move 0 "):
+			kinds.append(str(key).trim_prefix("move 0 "))
+	Mon.trace = {}
+	_line(deep == [4, 8] and kinds == ["poison"], "POISON_KIND 7, the Ranger's Poison Shot, ten hits: %d doses deep, with Venom %d; his hit %s damage" % [deep[0], deep[1], str(kinds)])
+	h.talents = []
+	_off()
+	M.set_class("warrior", true)
+	M._kit_look()
+	await _wait(0.3)
+	_stats0 = h.stats.duplicate(true)
+	M._w_reset(h)
+
+
+# =====================================================================================================================
+# THE FOUR CHOICES: each one line in words.gd; that one value changed and nothing else, the game follows
+
+func _choices() -> void:
+	# CHOICE 1: how hard a Poison attack hits (words.gd POISON_HIT: 25, 0, -20)
+	var bare := {"phys_pct": 0.0, "poison_pct": 0.0, "fire_pct": 0.0, "frost_pct": 0.0, "light_pct": 0.0, "dmg_pct": 0.0}
+	_on(["POISON_KIND"])
+	_put(0, [], [])
+	var plain := _blows(bare)
+	var keep1: float = Words.POISON_HIT
+	var said: PackedStringArray = []
+	var ok := true
+	for v in [25.0, 0.0, -20.0]:
+		Words.POISON_HIT = v
+		h.loadout.refresh()
+		var r := _put(0, ["poison"], [])
+		var run := _blows(bare)
+		var want: float = (1.0 + _poison_more() / 100.0) if v > 0.0 else (1.0 + v / 100.0)
+		var rb := _put(0, ["blight"], [])
+		var good: bool = _times(run, "poison", plain, "phys", want) and _kinds(run).keys() == ["poison"] and (_line_of(rb, "Blight").contains("not weakened") == (v < 0.0))
+		ok = ok and good
+		said.append("POISON_HIT %s: a Poison Strike x%.3f of a plain one (%s), \"%s\"" % [str(v), want, _said_kinds(run), _line_of(r, "Poison")])
+	Words.POISON_HIT = keep1
+	h.loadout.refresh()
+	_line(ok and keep1 == 25.0, "CHOICE 1 (his: “25%% harder, like the other three (Recommended)”), the one line words.gd POISON_HIT changed and nothing else: %s (a plain Strike: %s)" % ["; ".join(said), _said_kinds(plain)])
+	# CHOICE 2: the softer hit behind (words.gd BEHIND_SOFT: 1.0, 0.85, 0.7)
+	_on(["BEHIND_PLAIN"])
+	var keep2: float = Words.BEHIND_SOFT
+	said = []
+	ok = true
+	for v in [1.0, 0.85, 0.7]:
+		Words.BEHIND_SOFT = v
+		h.loadout.refresh()
+		var each: PackedStringArray = []
+		for w in ["fire", "frost", "lightning"]:
+			var r := _put(0, [], [w])
+			var run := _blows(bare)
+			var good: bool = _times(run, "phys", plain, "phys", v) and not bool(r["pierce"]) and (_line_of(r, "of ").contains("softer") == (v < 1.0))
+			ok = ok and good
+			each.append("%s %s" % [w, _said_kinds(run)])
+		said.append("BEHIND_SOFT %s: a Strike of Flame, of Frost, of Lightning x%.2f of a plain one (%s), \"%s\"" % [str(v), v, ", ".join(each), _line_of(h.loadout.r(0), "of ")])
+	Words.BEHIND_SOFT = keep2
+	h.loadout.refresh()
+	_line(ok and keep2 == 1.0, "CHOICE 2 (his: “It goes (Recommended)”), the one line words.gd BEHIND_SOFT changed and nothing else: %s (a plain Strike: %s)" % ["; ".join(said), _said_kinds(plain)])
+	_off()

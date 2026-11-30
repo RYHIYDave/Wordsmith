@@ -171,14 +171,22 @@ func _fight() -> void:
 	for f in FIVE:
 		for b in FIVE:
 			cases.append([[f], [b]])
-	# (all of it within one frame of the game: nothing of the game's own runs between, and the dice are this file's alone)
+	# (all of it within one frame of the game: nothing of the game's own runs between. And nothing is told to the looks meanwhile:
+	# they throw the game's dice too, not always as many, and the storm's pick of whom to strike would follow them)
+	var fx_h = h.fx
+	var fx_m = M._monsters.fx
+	var fx_w = M.wakes.fx
+	h.fx = null
+	M._monsters.fx = null
+	M.wakes.fx = null
 	for c in cases:
 		var name := "%s|%s" % [",".join(PackedStringArray(c[0])), ",".join(PackedStringArray(c[1]))]
 		# --- the Strike, as it lands ---
 		var r := _case(0, c[0], c[1])
 		h._strike(0, M._w_home, M._w_face, 1.0)
 		out.append("F strike %s: el %s/%s pierce %s; %s; grounds %s; trace %s" % [name, r["element"], r.get("element2", ""), str(r["pierce"]), _pack(), _grounds(), _trace()])
-		# --- and the five seconds after: what it left at work, a tenth of a second at a time ---
+		# --- and the five seconds after: what it left at work, a tenth of a second at a time (the dice begun again) ---
+		seed(20261201)
 		for step in 50:
 			_step(0.1)
 		Mon.tracing = false
@@ -190,6 +198,9 @@ func _fight() -> void:
 		Mon.tracing = false
 		M._w_put(h, 1, "front", [])
 	Mon.tracing = false
+	h.fx = fx_h
+	M._monsters.fx = fx_m
+	M.wakes.fx = fx_w
 	M._w_put(h, 0, "front", [])
 	M._w_reset(h)
 	print("DAMAGEWORDS DUMP: the fight, %d cases, %d lines in all" % [cases.size(), out.size()])
