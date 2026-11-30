@@ -190,3 +190,56 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 - QUICKSILVER (Swift, Lightning): Increased movement and action speed, converts attack damage to lightning damage, makes you take more damage. 30% increased action speed while lightning makes you take more damage.
 - CHARGE (Swift, Heavy): Increased movement and action speed, knocks you back. The first hit after 2 seconds without attacking knocks you back 2 tiles.
 - MIRE (Heavy, Poison): Knocks you back, deals poison damage over time. A hit while you are knocked back or slowed by a hold makes the poison deal 30% more damage.
+- ICEBREAKER (Heavy, Frost): Knocks you back, converts attack damage to frost damage, slows you. A hit while you are slowed freezes you: you cannot act for 0.5 seconds. At most every 4 seconds.
+- ANVIL (Heavy, Flame): Knocks you back, converts attack damage to fire damage, applies Burn. Hits leave fire within 0.8 tiles for 3 seconds that deals 30% of attack damage as fire damage per second.
+- FULGURITE (Heavy, Lightning): Knocks you back, converts attack damage to lightning damage, makes you take more damage. Hits burst within 1 tile for 30% of attack damage as lightning damage after 0.6 seconds.
+- LAMPREY (Twin, Leech) REDO: Attacks hit twice, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6 tiles: every 0.4 seconds, take 10% of attack damage, and the monster heals as much.
+- CLUSTER (Twin, Volatile): Attacks hit twice, explodes on death. On death, 2 bomblets burst within 0.9 tiles for 40% of attack damage as fire damage after 0.45 seconds.
+- DOUBLETAP (Twin, Precise) REDO: Attacks hit twice, ignores armour. 15% chance to deal a critical hit; after a critical hit, the next hit is critical too. Every 2nd hit slows you by 60% for 0.35 seconds.
+- TEMPO (Twin, Frenzied) REDO: Attacks hit twice, faster at low life. Each hit grants 8% increased action speed, up to 40%. Every 3rd hit slows you by 60% for 0.35 seconds.
+- REDOUBT (Twin, Guarding): Attacks hit twice, has a Barrier. When the Barrier breaks, a second Barrier of 8% of maximum life forms, once.
+- REVERB (Twin, Lasting) REDO: Attacks hit twice, effects last longer. Each hit makes the poison, Burn and slow on you last 20% longer, up to 12 seconds. Each hit strikes you again 0.5 seconds later for 30% of its damage.
+- STACCATO (Twin, Fleeting): Attacks hit twice, effects are shorter. The second hit comes with no warning. FLAG (its number is in the monster's wind-up, not found)
+- RIPPLE (Twin, Vast): Attacks hit twice, increased AOE. Hits burst within 2.4 tiles for 30% of attack damage after 0.35 seconds.
+- BLOODBLOOM (Leech, Volatile): Heals on hit, explodes on death. On death, heals monsters within 2.5 tiles for 12% of their maximum life.
+- LANCET (Leech, Precise) REDO: Heals on hit, ignores armour. 15% chance to deal a critical hit; a critical hit heals 12% of maximum life. Every 3rd hit, take 1.2% of your maximum life as damage per second for 3 seconds.
+- FEEDING FRENZY (Leech, Frenzied) REDO: Heals on hit, faster at low life. A hit heals 3% of maximum life, up to 6% the lower the monster's life. Below 40% life, heals 20% of maximum life, once.
+- CARAPACE (Leech, Guarding): Heals on hit, has a Barrier. On hit, the Barrier grows by 2.5% of maximum life, up to 30%.
+- TRANSFUSION (Leech, Lasting) REDO: Heals on hit, effects last longer. After a hit, heals 1% of maximum life per second for 3 seconds. While another monster is within 3 tiles, heals 2 life every second.
+- LIFELINE (Leech, Fleeting): Heals on hit, effects are shorter. Below 50% life, a hit heals 10% of maximum life.
+- BLOODTIDE (Leech, Vast) REDO: Heals on hit, increased AOE. A hit heals monsters within 3 tiles by 3% of their maximum life, and they deal 20% more damage for 3 seconds.
+- DETONATOR (Volatile, Precise): Explodes on death, ignores armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2 tiles for 60% of attack damage as fire damage after 0.8 seconds.
+- MAYHEM (Volatile, Frenzied): Explodes on death, faster at low life. The explosion goes off after 0.5 seconds within 2.4 tiles for 140% of attack damage.
+- MINEFIELD (Volatile, Guarding): Explodes on death, has a Barrier. If the Barrier was still up, the explosion goes off after 0.5 seconds within 2 tiles for 200% of attack damage.
+- TIMEBOMB (Volatile, Lasting): Explodes on death, effects last longer. The explosion goes off after 1 second within 2.2 tiles for 200% of attack damage.
+- HAIR TRIGGER (Volatile, Fleeting): Explodes on death, effects are shorter. Below 15% life, dies and explodes at once. Does not affect Bosses.
+- BLASTWAVE (Volatile, Vast): Explodes on death, increased AOE. On death, within 2.6 tiles, knock you back 1.5 tiles.
+- RAPIER (Precise, Frenzied) REDO: Ignores armour, faster at low life. Up to 30% chance to deal a critical hit, the lower the monster's life. Below 60% life, lunges through you from up to 3 tiles, at most every 3 seconds.
+- RIPOSTE (Precise, Guarding) REDO: Ignores armour, has a Barrier. Hitting the Barrier makes the next hit a critical hit, and strikes you back at once for 40% of attack damage, at most every 0.8 seconds.
+- VENDETTA (Precise, Lasting) REDO: Ignores armour, effects last longer. 15% chance to deal a critical hit; for 4 seconds after a critical hit, 30% chance to deal a critical hit. Every 3rd hit marks you for 4 seconds: the monster deals 30% more damage to you.
+- AMBUSH (Precise, Fleeting) REDO: Ignores armour, effects are shorter. Until it first hits you, the monster is half hidden, and its first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once.
+- BULLSEYE (Precise, Vast) REDO: Ignores armour, increased AOE. 20% chance to deal a critical hit. Within 2.5 tiles, every 3 seconds, rings close in around you: a hit at their center is a critical hit.
+- SHIELDWALL (Frenzied, Guarding): Faster at low life, has a Barrier. Each time the monster loses 15% of its life, the Barrier grows 20%.
+- FURY (Frenzied, Lasting) REDO: Faster at low life, effects last longer. Up to 30% increased action speed, the lower the monster's life; kept when it heals. Below 50% life, charges at you, once.
+- SPREE (Frenzied, Fleeting): Faster at low life, effects are shorter. Every 2.5 seconds, 100% increased action speed for 0.6 seconds.
+- RAMPAGE (Frenzied, Vast): Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75 tiles, the lower the monster's life, for 30% of attack damage after 0.4 seconds.
+- SANCTUARY (Guarding, Lasting): Has a Barrier, effects last longer. When the Barrier breaks, a Barrier of 10% of maximum life grows back after 3 seconds.
+- PARRY (Guarding, Fleeting): Has a Barrier, effects are shorter. After each hit, gains a Barrier of 10% of maximum life and takes 70% less damage for 0.5 seconds. FLAG (the 70% is in the tune; where it is read not found)
+- AEGIS (Guarding, Vast): Has a Barrier, increased AOE. When the Barrier forms, monsters within 3 tiles gain a Barrier of 50% of it.
+- HOURGLASS (Lasting, Fleeting) REDO: Effects last longer, effects are shorter. Each hit makes the poison and Burn on you last 20% longer and deal 20% more damage. While poison, Burn or a slow is on you, after 3 seconds all that is left of the poison and Burn strikes at once, up to 25% of your maximum life.
+- AFTERMATH (Lasting, Vast): Effects last longer, increased AOE. Hits leave cracked ground within 1 tile for 3 seconds that deals 30% of attack damage per second.
+- WHIPCRACK (Fleeting, Vast): Effects are shorter, increased AOE. Attacks wind up 50% faster. FLAG (the 50% is in the tune; where it is read not found)
+- MAW (Pulling, Power): Pulls you, increased damage and life. The next hit after pulling you deals 35% more damage.
+- SUMP (Pulling, Poison): Pulls you, deals poison damage over time. Each hit adds 50% of its damage as poison damage over 4 seconds.
+- DRIFT (Pulling, Frost): Pulls you, converts attack damage to frost damage, slows you. While you are slowed, pulls you 100% farther.
+- FIREWHIRL (Pulling, Flame): Pulls you, converts attack damage to fire damage, applies Burn. Each pull applies Burn again.
+- LODESTONE (Pulling, Lightning): Pulls you, converts attack damage to lightning damage, makes you take more damage. While lightning makes you take more damage, pulls you 60% farther.
+- RIPTIDE (Pulling, Swift): Pulls you, increased movement and action speed. After a pull, 80% increased action speed for 0.6 seconds.
+- GRAVITY (Pulling, Heavy): Pulls you, knocks you back. Hits pull you in instead of knocking you back, and the next hit after a pull deals 30% more damage.
+- SPLINTER (Splitting, Power): Splits on death, increased damage and life. The split monsters each have 100% of the monster's life.
+- SPORE (Splitting, Poison): Splits on death, deals poison damage over time. Each split monster leaves poison within 1 tile for 3 seconds that deals 30% of attack damage per second.
+- SLEET (Splitting, Frost): Splits on death, converts attack damage to frost damage, slows you. The split monsters leave ice within 0.45 tiles as they chase you, every 0.5 seconds, for 2 seconds, dealing 10% of attack damage as frost damage per second.
+- EMBERS (Splitting, Flame): Splits on death, converts attack damage to fire damage, applies Burn. The split monsters carry Flame.
+- FRACTAL (Splitting, Lightning): Splits on death, converts attack damage to lightning damage, makes you take more damage. For 4 seconds, an arc joins the two split monsters: crossing it deals 30% of attack damage as lightning damage and makes you take more damage for 1.5 seconds.
+- SCATTER (Splitting, Swift): Splits on death, increased movement and action speed. The split monsters have 30% increased action speed.
+- RUBBLE (Splitting, Heavy): Splits on death, knocks you back. On splitting, within 1.6 tiles, knock you back 1.2 tiles.
