@@ -123,3 +123,70 @@ A monster's ground bites every 0.5 seconds (foe_words.gd _tick), so its damage p
 - SHIVER (Precise, Frost): Ignores armour, converts attack damage to frost damage, slows you. 22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds.
 - RIME WARD (Guarding, Frost): Has a Barrier, converts attack damage to frost damage, slows you. Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds.
 - IMPLODE (Pulling, Volatile): Pulls you, explodes on death. On death, pulls you in from up to 4.5 tiles, then explodes after 1.2 seconds within 2.6 tiles for 180% of attack damage.
+
+### The 52 melds and the redone (foe_melds52.gd, foe_melds46.gd, foe_meldsredo.gd; melds52.json tune)
+
+A monster meld's "hold" on him is a slow since stuns were made rare: hero.gd hold_by_meld, 60% slowed (RARE_SLOW)
+for the hold's time. A "freeze" set straight on him (Flash Freeze, Icebreaker) still holds him still. A critical
+hit is 150% damage (foe_words shiver crit). "Lightning makes you take more damage" stands for the hero's Shock
+on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its added moment after.
+
+- ONSLAUGHT (Twin, Power): Attacks hit twice, increased damage and life. On hit, knock you back 1.4 tiles.
+- VIPER (Twin, Poison): Attacks hit twice, deals poison damage over time. A hit while you are poisoned makes the poison deal 100% more damage.
+- FLASH FREEZE (Twin, Frost): Attacks hit twice, converts attack damage to frost damage, slows you. A hit while you are slowed freezes you: you cannot act for 0.6 seconds. At most every 4 seconds.
+- REKINDLE (Twin, Flame): Attacks hit twice, converts attack damage to fire damage, applies Burn. Burn on you reignites once when it ends.
+- FLURRY (Twin, Swift): Attacks hit twice, increased movement and action speed. Each hit grants 10% increased action speed, up to 40%. Lost 2 seconds after the last hit.
+- AFTERSHOCK (Twin, Heavy): Attacks hit twice, knocks you back. After each hit, an aftershock bursts within 1.4 tiles of where you stood for 60% of attack damage after 0.9 seconds.
+- BLOODLUST (Leech, Power) REDO: Heals on hit, increased damage and life. At full life, deals 25% more damage, and charges at you from up to 5 tiles, at most every 4 seconds.
+- COLDBLOOD (Leech, Frost) REDO: Heals on hit, converts attack damage to frost damage, slows you. While you are slowed, a hit heals 3% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.
+- CONDUIT (Leech, Lightning): Heals on hit, converts attack damage to lightning damage, makes you take more damage. A lightning hit heals monsters within 3 tiles of you by 2% of their maximum life.
+- SECOND WIND (Leech, Swift): Heals on hit, increased movement and action speed. On hit, 30% increased action speed for 1.5 seconds.
+- MARROW (Leech, Heavy): Heals on hit, knocks you back. Knocking you back heals 5% of maximum life.
+- QUICKFUSE (Volatile, Swift): Explodes on death, increased movement and action speed. The explosion goes off at once within 1.8 tiles for 150% of attack damage.
+- CONCUSSION (Volatile, Heavy): Explodes on death, knocks you back. On death, within 2.2 tiles, knock you back 1.2 tiles and slow you by 60% for 0.6 seconds.
+- DUELIST (Precise, Power) REDO: Ignores armour, increased damage and life. While no other monster is within 4 tiles of you, hits are critical hits, and the monster lunges at you from up to 6 tiles, at most every 4 seconds.
+- NEEDLE (Precise, Poison) REDO: Ignores armour, deals poison damage over time. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of attack damage as poison damage per second for 3 seconds.
+- BRAND (Precise, Flame): Ignores armour, converts attack damage to fire damage, applies Burn. 20% chance to deal a critical hit; a critical hit doubles the Burn on you.
+- SEEKER (Precise, Lightning): Ignores armour, converts attack damage to lightning damage, makes you take more damage. While lightning makes you take more damage, hits are critical hits.
+- QUICKDRAW (Precise, Swift) REDO: Ignores armour, increased movement and action speed. The first hit after 2 seconds without attacking is a critical hit. Dashes at you from up to 3.2 tiles, at most every 3 seconds.
+- PRESSURE POINT (Precise, Heavy): Ignores armour, knocks you back. The next hit after knocking you back is a critical hit.
+- BERSERK (Frenzied, Power) REDO: Faster at low life, increased damage and life. Up to 40% more damage, the lower the monster's life. Below 50% life, hits knock you back 1 tile.
+- FEVER (Frenzied, Poison) REDO: Faster at low life, deals poison damage over time. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8 tiles for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second.
+- WHITEOUT (Frenzied, Frost): Faster at low life, converts attack damage to frost damage, slows you. A hit while you are slowed slows you up to 30% more, the lower the monster's life.
+- OVERCHARGE (Frenzied, Lightning): Faster at low life, converts attack damage to lightning damage, makes you take more damage. Below 60% life, lightning hits burst within up to 2 tiles, the lower the monster's life, for 40% of attack damage after 0.5 seconds.
+- BLUR (Frenzied, Swift) REDO: Faster at low life, increased movement and action speed. Below 35% life, 80% increased action speed for 3 seconds. Below 40% life, for 3 seconds, flickers around you every 0.6 seconds, hitting for 15% of attack damage.
+- JUGGERNAUT (Frenzied, Heavy): Faster at low life, knocks you back. Knocks you back up to 0.6 tiles more, the lower the monster's life.
+- BULWARK (Guarding, Power) REDO: Has a Barrier, increased damage and life. While the Barrier holds, deals 25% more damage, and charges at you from up to 5 tiles every 3 seconds; the hit after a charge knocks you back 1 tile.
+- HEMLOCK (Guarding, Poison): Has a Barrier, deals poison damage over time. Hitting the Barrier poisons you for 15% of attack damage per second for 3 seconds, at most every 0.8 seconds.
+- CINDERWARD (Guarding, Flame): Has a Barrier, converts attack damage to fire damage, applies Burn. When the Barrier breaks, bursts within 1.6 tiles for 100% of attack damage as fire damage after 0.35 seconds.
+- STATIC (Guarding, Lightning): Has a Barrier, converts attack damage to lightning damage, makes you take more damage. Hitting the Barrier strikes you for 30% of attack damage as lightning damage and makes you take more damage for 2 seconds, at most every 0.8 seconds.
+- WINDWARD (Guarding, Swift) REDO: Has a Barrier, increased movement and action speed. While the Barrier holds, 25% increased action speed, and within 1.6 tiles, knock you back 0.8 tiles every 1.5 seconds.
+- FORTRESS (Guarding, Heavy) REDO: Has a Barrier, knocks you back. While the Barrier holds, cannot be Staggered, and hits slow you by 60% for 0.4 seconds.
+- MOMENTUM (Lasting, Power) REDO: Effects last longer, increased damage and life. Each hit deals 6% more damage than the last, up to 10 times; lost after 3 seconds without hitting. Every 3rd hit knocks you back 1.6 tiles.
+- CANKER (Lasting, Poison) REDO: Effects last longer, deals poison damage over time. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 seconds later: take 15% of attack damage as poison damage per second for 3 seconds.
+- PERMAFROST (Lasting, Frost): Effects last longer, converts attack damage to frost damage, slows you. Within 2.5 tiles while you are slowed, the slow deepens by 10% per second, up to 60%.
+- SMOULDER (Lasting, Flame): Effects last longer, converts attack damage to fire damage, applies Burn. On death, leaves burning ground within 1.2 tiles for 4 seconds that deals 50% of attack damage as fire damage per second.
+- TEMPEST (Lasting, Lightning): Effects last longer, converts attack damage to lightning damage, makes you take more damage. Within 6 tiles while lightning makes you take more damage, take 16% of attack damage as lightning damage every 0.8 seconds.
+- TAILWIND (Lasting, Swift) REDO: Effects last longer, increased movement and action speed. 25% increased action speed for 3 seconds after each hit. From 1.5 to 4 tiles, slows you by 25% for 1 second every 1.2 seconds.
+- BEDROCK (Lasting, Heavy) REDO: Effects last longer, knocks you back. Hits slow you by 60% for 0.18 seconds. Every 2nd hit slows you by 60% for 0.4 seconds.
+- HAYMAKER (Fleeting, Power) REDO: Effects are shorter, increased damage and life. Attacks wind up 60% faster. Every 3rd hit knocks you back 0.8 tiles and slows you by 60% for 0.6 seconds.
+- BLOAT (Fleeting, Poison): Effects are shorter, deals poison damage over time. When the poison on you ends, bursts within 1.5 tiles for 100% of attack damage.
+- COLD SNAP (Fleeting, Frost): Effects are shorter, converts attack damage to frost damage, slows you. A hit while you are slowed makes the slow 50% stronger and ends it within 1.2 seconds.
+- FLASHFIRE (Fleeting, Flame): Effects are shorter, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn deal 50% more damage and end within 1.5 seconds. When Burn ends, flares within 1.8 tiles for 50% of attack damage.
+- JOLT (Fleeting, Lightning): Effects are shorter, converts attack damage to lightning damage, makes you take more damage. Lightning hits deal 30% of their damage again as lightning damage.
+- BLINK (Fleeting, Swift) REDO: Effects are shorter, increased movement and action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4 tiles, dashes through you for 20% of attack damage every 2.5 seconds.
+- DAZE (Fleeting, Heavy) REDO: Effects are shorter, knocks you back. Deals 30% more damage while you are slowed by a hold or knocked back. From the 2nd hit on, hits slow you by 30% for 1 second.
+- CATACLYSM (Vast, Power) REDO: Increased AOE, increased damage and life. 60% increased AOE. Every 3rd hit knocks you back 0.6 tiles and slows you by 60% for 0.3 seconds.
+- MIASMA (Vast, Poison): Increased AOE, deals poison damage over time. Hits leave poison within 1.2 tiles for 3 seconds that deals 30% of attack damage per second.
+- GLACIER (Vast, Frost): Increased AOE, converts attack damage to frost damage, slows you. Hits leave ice within 1.2 tiles for 4 seconds that deals 20% of attack damage as frost damage per second.
+- INFERNO (Vast, Flame): Increased AOE, converts attack damage to fire damage, applies Burn. Hits leave fire within 1 tile for 3 seconds that deals 30% of attack damage as fire damage per second.
+- STORMFRONT (Vast, Lightning): Increased AOE, converts attack damage to lightning damage, makes you take more damage. Lightning hits burst within 1.9 tiles for 30% of attack damage after 0.6 seconds.
+- GALE (Vast, Swift): Increased AOE, increased movement and action speed. On hit, knock you back 1.6 tiles.
+- EARTHQUAKE (Vast, Heavy): Increased AOE, knocks you back. On hit, knock you back 1.8 tiles.
+- ONRUSH (Swift, Power) REDO: Increased movement and action speed, increased damage and life. The first hit after 2 seconds without attacking deals 50% more damage. Charges at you from up to 5 tiles every 4 seconds; the hit after a charge knocks you back 1.2 tiles and slows you by 60% for 0.3 seconds.
+- HORNET (Swift, Poison): Increased movement and action speed, deals poison damage over time. A hit within 1 second of the last, while you are poisoned, makes the poison deal 50% more damage.
+- GLIDE (Swift, Frost) REDO: Increased movement and action speed, converts attack damage to frost damage, slows you. Within 6 tiles, leaves ice within 0.6 tiles for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice.
+- FIREWALK (Swift, Flame): Increased movement and action speed, converts attack damage to fire damage, applies Burn. While chasing you, leaves fire within 0.4 tiles every 0.5 seconds for 1.5 seconds that deals 20% of attack damage as fire damage per second.
+- QUICKSILVER (Swift, Lightning): Increased movement and action speed, converts attack damage to lightning damage, makes you take more damage. 30% increased action speed while lightning makes you take more damage.
+- CHARGE (Swift, Heavy): Increased movement and action speed, knocks you back. The first hit after 2 seconds without attacking knocks you back 2 tiles.
+- MIRE (Heavy, Poison): Knocks you back, deals poison damage over time. A hit while you are knocked back or slowed by a hold makes the poison deal 30% more damage.
