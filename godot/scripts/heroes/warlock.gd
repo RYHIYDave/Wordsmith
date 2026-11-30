@@ -200,7 +200,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			var u := Vector2(cos(a), sin(a))
 			shots.append({"x": from.x + u.x * 0.4, "y": from.y + u.y * 0.4, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
 				"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
-				"dmg": each, "element": r["element"], "pierce": bool(r["pierce"]), "hit": hit, "volley": n > 1, "skill": i, "trail": 0.0,
+				"dmg": each, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]), "hit": hit, "volley": n > 1, "skill": i, "trail": 0.0,
 				"words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "hellbolt"})
 	elif kind == "curse":
 		# (every enemy near him struck and cursed; Twin, a second a moment later)

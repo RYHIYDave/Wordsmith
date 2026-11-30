@@ -4025,6 +4025,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE DAMAGE WORDS REWORKED, the game as it is written out: check_damage_words_dump.gd)
 	if _arg("only") == "damagewordsdump": await preload("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
+	# (and its check, the switches on against off: check_damage_words.gd)
+	if _arg("only") == "damagewords": await preload("res://scripts/check_damage_words.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
 		await preload("res://scripts/check_crash.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5031,7 +5033,7 @@ func _w_set(h: Hero, i: int, side: String, words: Array) -> Dictionary:
 ## the move's share with its words x `frac` x (1 + (his damage bonus, the bonus of the blow's element, his might) / 100).
 func _w_avg(h: Hero, i: int, frac := 1.0, might := 0.0) -> float:
 	var r: Dictionary = h.loadout.r(i)
-	var el: float = h.stats.get({"fire": "fire_pct", "frost": "frost_pct", "lightning": "light_pct"}.get(r["element"], "phys_pct"), 0.0)
+	var el: float = h._el_pct(str(r["element"]))
 	return W_ROLL * float(r["dmg_mult"]) * frac * (1.0 + (h.stats["dmg_pct"] + el + might) / 100.0)
 
 

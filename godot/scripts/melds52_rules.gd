@@ -994,7 +994,7 @@ func _grounds(dt: float) -> void:
 				if tick:
 					for o in _mons():
 						if _alive(o) and o.world.distance_to(at) <= rad + o.r:
-							o.dose(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("hemlock")["ward"]) / 4.0), 4.0, "poison")
+							o.dose(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("hemlock")["ward"]) / 4.0), 4.0, h.dose_el(int(z.get("skill", 0))))
 			"cinderward":
 				for o in _mons():
 					if _alive(o) and absf(o.world.distance_to(at) - rad) <= 0.4:
@@ -1117,7 +1117,7 @@ func struck_him(src) -> void:
 	if src == null or not is_instance_valid(src) or src.dead or not _shielded():
 		return
 	if any_has("hemlock"):
-		src.dose(maxf(1.0, h.avg_hit(0, 1.0) * float(_tune("hemlock")["dose"]) / 4.0), 4.0, "poison")
+		src.dose(maxf(1.0, h.avg_hit(0, 1.0) * float(_tune("hemlock")["dose"]) / 4.0), 4.0, h.dose_el(0))
 		_tell({"id": "hemlock", "what": "thorns", "x": src.world.x, "y": src.world.y})
 	if any_has("static"):
 		_tell({"id": "static", "what": "zap", "x": h.world.x, "y": h.world.y, "x1": src.world.x, "y1": src.world.y})

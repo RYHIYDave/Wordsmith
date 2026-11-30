@@ -357,7 +357,7 @@ func _dots(dt: float) -> void:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))
-			m.damage(tick, "phys", false, false, [], true)
+			m.damage(tick, "poison" if Words.POISON_KIND else "phys", false, false, [], true)
 			# (WORDMELDING, SIPHON: the poison of an attack carrying it heals him as it eats: melds.gd)
 			if hero != null and is_instance_valid(hero):
 				hero.melds.siphon(m, tick)

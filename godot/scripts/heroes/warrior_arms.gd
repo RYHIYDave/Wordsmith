@@ -204,7 +204,7 @@ func _throw(i: int, from: Vector2, way: Vector2, each: float) -> void:
 			var u := Vector2(cos(a), sin(a))
 			shots.append({"x": from.x + u.x * 0.4, "y": from.y + u.y * 0.4, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
 				"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
-				"dmg": each * share, "element": r["element"], "pierce": true, "returns": true, "back": false, "hit": hit, "volley": n > 1,
+				"dmg": each * share, "element": Words.look_el(r["element"]), "pierce": true, "returns": true, "back": false, "hit": hit, "volley": n > 1,
 				"skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "axe"})
 
 
@@ -268,7 +268,7 @@ func _step_axes(dt: float) -> void:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
 					p["trail"] = 0.0
-					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.avg_hit(int(p["skill"]), float(p["dmg"])), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.ground_hit(int(p["skill"]), float(p["dmg"])), r["meld_behind"])
 		if dead:
 			shots.remove_at(i)
 			continue

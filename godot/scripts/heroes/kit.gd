@@ -637,7 +637,7 @@ func _step_shots(dt: float) -> void:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
 					p["trail"] = 0.0
-					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.avg_hit(int(p["skill"]), float(p["dmg"])), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.ground_hit(int(p["skill"]), float(p["dmg"])), r["meld_behind"])
 			if not dead and float(p["dist"]) <= 0.0:
 				_end_shot(p)
 				dead = true

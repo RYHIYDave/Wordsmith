@@ -119,7 +119,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 					var u := Vector2(cos(a), sin(a))
 					shots.append({"x": at.x + u.x * 0.4, "y": at.y + u.y * 0.4, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
 						"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
-						"dmg": each * share, "element": r["element"], "pierce": bool(r["pierce"]) or steady, "hit": hit, "volley": n > 1 or fanned, "skill": i, "trail": 0.0,
+						"dmg": each * share, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]) or steady, "hit": hit, "volley": n > 1 or fanned, "skill": i, "trail": 0.0,
 						"words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "arrow"})
 		# (the shots of one use keep one list of who they have hit between them: an enemy before the bow takes one of a Twin pair)
 		loose.call(from, [])
@@ -138,7 +138,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		if primary:
 			var p := _reach_point(to, float(def["range"]))
 			traps.append({"x": p.x, "y": p.y, "arm": float(T["tune"]["trapArm"]), "life": float(T["swap"]["snare"]["life"]), "skill": i, "frac": each,
-				"element": r["element"], "snare": true, "from": h.world, "born": _clock})
+				"element": Words.look_el(r["element"]), "snare": true, "from": h.world, "born": _clock})
 			while traps.filter(func(q): return q.get("snare", false)).size() > int(T["swap"]["snare"]["max"]):
 				for k in traps.size():
 					if traps[k].get("snare", false):
@@ -154,7 +154,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		var sp: float = float(r["proj_speed"]) * (1.0 + float(S["fast"]) * k)
 		var u := Vector2(cos(a), sin(a))
 		shots.append({"x": from.x + u.x * 0.4, "y": from.y + u.y * 0.4, "vx": u.x * sp, "vy": u.y * sp, "r": float(def["radius"]) * float(r["size"]) * (1.0 + float(S["wide"]) * k),
-			"dist": float(def["range"]), "dmg": each * (float(S["least"]) + (float(S["most"]) - float(S["least"])) * k), "element": r["element"], "pierce": true,
+			"dist": float(def["range"]), "dmg": each * (float(S["least"]) + (float(S["most"]) - float(S["least"])) * k), "element": Words.look_el(r["element"]), "pierce": true,
 			"hit": [], "volley": false, "skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": 0, "flown": 0.0, "look": "arrow", "snipe": k})
 		h.sfx.play("shot", linear_to_db(0.9))
 		if k >= 1.0:
@@ -176,7 +176,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 		_next_volley += 1
 		var vl := {"id": _next_volley, "x": p.x, "y": p.y, "r": rad, "t": -float(T["tune"]["volleyDelay"]), "n": 0,
 			"total": maxi(1, roundi(float(T["tune"]["volleyLife"]) / float(T["tune"]["volleyEvery"]))), "told": 0, "next": 0.0,
-			"skill": i, "frac": each, "count": r["count"], "element": r["element"], "echo": echo, "wake": primary, "walker": walker, "at": {}}
+			"skill": i, "frac": each, "count": r["count"], "element": Words.look_el(r["element"]), "echo": echo, "wake": primary, "walker": walker, "at": {}}
 		# (THE RANGER'S TREE REMADE: Hail, the rain follows the enemy it was aimed at; not the Rainwalker's, which goes with him)
 		if h.has("hail") and h.monsters != null and not walker:
 			var bd: float = Talents.D["tune"]["hail2"]["pick"]
@@ -259,7 +259,7 @@ func _move_step(dt: float) -> void:
 
 func _lay_trap(i: int, at: Vector2, frac: float) -> void:
 	var r: Dictionary = h.loadout.r(i)
-	traps.append({"x": at.x, "y": at.y, "arm": float(T["tune"]["trapArm"]), "life": float(T["tune"]["trapLife"]), "skill": i, "frac": frac, "element": r["element"]})
+	traps.append({"x": at.x, "y": at.y, "arm": float(T["tune"]["trapArm"]), "life": float(T["tune"]["trapLife"]), "skill": i, "frac": frac, "element": Words.look_el(r["element"])})
 	while traps.size() > int(T["tune"]["trapMax"]) * int(r["count"]) * (int(Talents.D["tune"]["minefield"]["n"]) if h.has("minefield") else 1):
 		traps.pop_front()
 	h.sfx.play("trapSet")

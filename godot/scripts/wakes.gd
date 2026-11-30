@@ -103,11 +103,15 @@ func add_rune(skill: int, at: Vector2, rad: float, dmg: float, el: String, meld 
 	if huge:
 		rad *= float(D["runeWide"])
 		dmg *= float(D["runeHard"])
-	var z := {"kind": "rune", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": float(M["tune"][meld]["wait"]) if meld != null else 1.2, "element": el, "dmg": dmg, "slow": 0.0, "tick": 0.0, "skill": skill}
+	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a poison attack's rune harms as poison, `el_dmg`, and is shown as it was: look_el)
+	var shown: String = Words.look_el(el)
+	var z := {"kind": "rune", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": float(M["tune"][meld]["wait"]) if meld != null else 1.2, "element": shown, "dmg": dmg, "slow": 0.0, "tick": 0.0, "skill": skill}
+	if shown != el:
+		z["el_dmg"] = el
 	if meld != null:
 		z["meld"] = meld
 	list.append(z)
-	_tell(_melded({"t": "zone", "kind": "rune", "x": at.x, "y": at.y, "r": rad, "el": el}, meld))
+	_tell(_melded({"t": "zone", "kind": "rune", "x": at.x, "y": at.y, "r": rad, "el": shown}, meld))
 	if sfx != null:
 		sfx.play("rune", linear_to_db(0.7))
 
@@ -385,7 +389,7 @@ func _rune(z: Dictionary) -> void:
 		sfx.play("explode", linear_to_db(0.8))
 	for m in monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= float(z["r"]) + m.r:
-			m.damage(_side(m, maxf(1.0, roundf(z["dmg"])), int(z["skill"])), z["element"], false, false, [], false, false, int(z["skill"]))
+			m.damage(_side(m, maxf(1.0, roundf(z["dmg"])), int(z["skill"])), z.get("el_dmg", z["element"]), false, false, [], false, false, int(z["skill"]))
 	if z.get("meld") != null:
 		_rune_twist(z)
 

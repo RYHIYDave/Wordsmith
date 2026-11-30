@@ -248,11 +248,13 @@ func bend(i: int, front: Array, behind: Array) -> Dictionary:
 ## the Last Word's longer cooldowns, Broken Shackles' swipe (and the Cloven Boots' Smoke Step as the demon) with none.
 func after_resolve(i: int, r: Dictionary) -> void:
 	if wears("kindlingrod"):
+		_unpower(r)
 		r["element"] = "fire"
 		r["element2"] = ""
 		r["poison"] = 0.0
 	# (TWELVE LEVELING WEAPONS: the Icicle, every hit frost and no other kind of damage, as the Kindling Rod's are fire)
 	if wears("icicle"):
+		_unpower(r)
 		r["element"] = "frost"
 		r["element2"] = ""
 		r["poison"] = 0.0
@@ -260,6 +262,19 @@ func after_resolve(i: int, r: Dictionary) -> void:
 		r["cooldown"] = float(r["cooldown"]) * (1.0 + worn_roll("lastword", "cool") / 100.0)
 	if i == 2 and (wears("brokenshackles") or (wears("clovenboots") and hero.kit != null and hero.kit.get("form") == "demon")):
 		r["cooldown"] = 0.0
+
+
+## (THE DAMAGE WORDS REWORKED, words.gd POWER_PHYS: Power in front raises physical damage only) A move about to be made all of one
+## element: Power's bonus, where its share had it (a move that was physical), taken out of it and of what it sets off; no blow of
+## it is physical now. Nothing with the switch off (no `power_k`).
+func _unpower(r: Dictionary) -> void:
+	var pk: float = float(r.get("power_k", 1.0))
+	if pk == 1.0:
+		return
+	if str(r["element"]) == "phys":
+		r["dmg_mult"] = float(r["dmg_mult"]) / pk
+		r["word_k"] = float(r["word_k"]) / pk
+	r["power_k"] = 1.0
 
 
 # --- HIS OWN RULES ---

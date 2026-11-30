@@ -313,7 +313,7 @@ func _toss_coins(i: int, from: Vector2, to: Vector2, frac: float, echo: bool) ->
 		var a := base + (0.0 if n == 1 else (float(k) / float(n - 1) - 0.5) * float(Co["spread"]))
 		var u := Vector2(cos(a), sin(a))
 		shots.append({"x": from.x + u.x * 0.4, "y": from.y + u.y * 0.4, "vx": u.x * float(Co["speed"]), "vy": u.y * float(Co["speed"]),
-			"r": 0.3, "dist": float(Co["range"]), "dmg": hit_each, "element": r["element"], "pierce": false, "hit": [], "volley": n > 1,
+			"r": 0.3, "dist": float(Co["range"]), "dmg": hit_each, "element": Words.look_el(r["element"]), "pierce": false, "hit": [], "volley": n > 1,
 			"skill": i, "trail": 0.0, "words": h.loadout.wfronts(i), "age": 0.0, "n": k, "flown": 0.0, "look": "coin"})
 	if not echo:
 		_sfx("coin", 0.6)

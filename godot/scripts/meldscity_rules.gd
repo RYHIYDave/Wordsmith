@@ -391,7 +391,7 @@ func pulled(i: int, at: Vector2, moved: Array) -> void:
 						n += 1
 				n = mini(n, int(T["most"]))
 				for k in n:
-					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(r["poison"])), float(Words.data()["poison"]["time"]) * float(r["last"]), "poison")
+					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(r["poison"])), float(Words.data()["poison"]["time"]) * float(r["last"]), h.dose_el(i))
 				if n > 0:
 					_tell({"id": "sump", "what": "drip", "n": n, "x": o.world.x, "y": o.world.y, "m": o})
 			_tell({"id": "sump", "what": "drain", "x": at.x, "y": at.y})
@@ -511,7 +511,7 @@ func copy_hit(o, i: int, kind: String) -> void:
 				_tell({"id": "splinter", "what": "jolt", "x": o.world.x, "y": o.world.y, "x1": at0.x, "y1": at0.y, "m": o})
 			"spore":
 				if not o.dead:
-					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("spore")["dose"]) / 4.0), 4.0, "poison")
+					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("spore")["dose"]) / 4.0), 4.0, h.dose_el(i))
 				_tell({"id": "spore", "what": "puff", "x": o.world.x, "y": o.world.y, "m": o})
 			"sleet":
 				if o.frozen_t > 0.0 and not bool(cp.get("again", false)):
@@ -688,7 +688,7 @@ func snared(z: Dictionary, o) -> bool:
 			_tell({"id": "shackle", "what": "bite", "x": at.x, "y": at.y, "m": o, "hold": true})
 		"strangler":
 			for k in 2:
-				o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("strangler")["dose"]) / 4.0), 4.0, "poison")
+				o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("strangler")["dose"]) / 4.0), 4.0, h.dose_el(i))
 			_tell({"id": "strangler", "what": "thorns", "x": at.x, "y": at.y, "m": o})
 		"icebound":
 			var oo = o
@@ -783,7 +783,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 		"sump":
 			if k == "vortex" and tick:
 				for o in _near(at, rad):
-					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("sump")["dose"]) / 4.0), 4.0, "poison")
+					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("sump")["dose"]) / 4.0), 4.0, h.dose_el(i))
 		"drift":
 			if k == "vortex":
 				for o in _near(at, rad):
@@ -826,7 +826,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 				if float(z["pl_t"]) <= 0.0:
 					z["pl_t"] = float(_t("plague")["every"])
 					for o in _near(at, rad):
-						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("plague")["dose"]) / 4.0), 4.0, "poison")
+						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("plague")["dose"]) / 4.0), 4.0, h.dose_el(i))
 		"hoarfrost":
 			if k == "hex" and tick:
 				for o in _near(at, rad):
@@ -856,7 +856,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 				if float(z["st_t"]) <= 0.0:
 					z["st_t"] = float(_t("stagnation")["every"])
 					for o in _near(at, rad):
-						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("stagnation")["dose"]) / 4.0), 4.0, "poison")
+						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("stagnation")["dose"]) / 4.0), 4.0, h.dose_el(i))
 		"frostlock":
 			if k == "bubble":
 				for o in _near(at, rad):

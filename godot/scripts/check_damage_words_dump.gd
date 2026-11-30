@@ -9,8 +9,10 @@
 ##            its rank II and every meld made with one of them, in front of the Strike and behind it, and the five in front with each
 ##            of the five behind: the kinds of damage of the blow and what it took (monster.gd trace), what each of the pack lost,
 ##            every state on each (burning, chill, freeze, poison, the shocked mark, stun), every ground laid (its kind, its size,
-##            what it does, how long); the same for one turn of the Whirlwind; and for the five and their rank II, the Strike and
-##            what it left watched for five seconds more (what the grounds, the burning, the poison and the arcs then took, by kind).
+##            what it does, how long); the same for one turn of the Whirlwind; and for every one of them, the Strike and
+##            what it left for the five seconds after, stepped by hand a tenth of a second at a time (what the grounds, the burning,
+##            the poison and the arcs then took, by kind, and what was left on each of the pack). All within one frame of the game,
+##            the dice this file's own: nothing of it is left to chance or to how long a frame takes.
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
@@ -169,39 +171,40 @@ func _fight() -> void:
 	for f in FIVE:
 		for b in FIVE:
 			cases.append([[f], [b]])
-	# --- the Strike, and one turn of the Whirlwind: as it lands ---
+	# (all of it within one frame of the game: nothing of the game's own runs between, and the dice are this file's alone)
 	for c in cases:
 		var name := "%s|%s" % [",".join(PackedStringArray(c[0])), ",".join(PackedStringArray(c[1]))]
+		# --- the Strike, as it lands ---
 		var r := _case(0, c[0], c[1])
 		h._strike(0, M._w_home, M._w_face, 1.0)
 		out.append("F strike %s: el %s/%s pierce %s; %s; grounds %s; trace %s" % [name, r["element"], r.get("element2", ""), str(r["pierce"]), _pack(), _grounds(), _trace()])
+		# --- and the five seconds after: what it left at work, a tenth of a second at a time ---
+		for step in 50:
+			_step(0.1)
+		Mon.tracing = false
+		out.append("F after %s: %s; grounds %s; trace %s" % [name, _pack(), _grounds(), _trace()])
+		# --- one turn of the Whirlwind, as it lands ---
 		r = _case(1, c[0], c[1])
 		h._blast(1, M._w_home, 2.0 * float(r["size"]), 1.0, "whirl", true, -20.0)
 		out.append("F whirl %s: el %s/%s; %s; grounds %s; trace %s" % [name, r["element"], r.get("element2", ""), _pack(), _grounds(), _trace()])
+		Mon.tracing = false
 		M._w_put(h, 1, "front", [])
-	Mon.tracing = false
-	print("DAMAGEWORDS DUMP: the fight as it lands, %d cases" % cases.size())
-	# --- the five and their rank II, and the ten of two damage words: the Strike, and five seconds after ---
-	var long: Array = []
-	for w in FIVE:
-		long.append(w)
-		long.append(w + "2")
-	long.append_array(Words.data()["melds"]["ten"])
-	for w in long:
-		for side in 2:
-			var r := _case(0, [w] if side == 0 else [], [] if side == 0 else [w])
-			await M.get_tree().process_frame
-			seed(20261130)
-			M._monsters._dot_t = 0.25
-			h._strike(0, M._w_home, M._w_face, 1.0)
-			# (and those beside the one struck brought onto what it left, as a pack stands in it)
-			var steps := 0
-			while steps < 150:
-				await M.get_tree().process_frame
-				steps += 1
-			Mon.tracing = false
-			out.append("F after %s %s: el %s; %s; grounds %s; trace %s" % [w, "front" if side == 0 else "behind", r["element"], _pack(), _grounds(), _trace()])
 	Mon.tracing = false
 	M._w_put(h, 0, "front", [])
 	M._w_reset(h)
-	print("DAMAGEWORDS DUMP: the fight, %d lines in all" % out.size())
+	print("DAMAGEWORDS DUMP: the fight, %d cases, %d lines in all" % [cases.size(), out.size()])
+
+
+## A step of what the fight's rules do with time, made by hand (the game's own frames stand still meanwhile): what he and his
+## melds have to do later, the grounds' bites, what burns and poisons, the arcs still jumping, and what is on each of the pack
+## running down.
+func _step(dt: float) -> void:
+	h._run_later(dt)
+	h.melds.step(dt)
+	h.m52.step(dt)
+	M.wakes._process(dt)
+	M._monsters._run_later(dt)
+	M._monsters._dots(dt)
+	for m in M._w_pack:
+		if is_instance_valid(m) and not m.dead:
+			m._afflicted(dt)

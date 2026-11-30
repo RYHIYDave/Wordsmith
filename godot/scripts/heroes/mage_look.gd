@@ -134,7 +134,7 @@ func _hold_beams(dt: float) -> void:
 			q["y0"] = o.y + h.face.y * 0.45
 			q["x1"] = end.x
 			q["y1"] = end.y
-			q["colors"] = RangerLook.beam_colors(str(r["element"]), w, n, false)
+			q["colors"] = RangerLook.beam_colors(preload("res://scripts/words.gd").look_el(r["element"]), w, n, false)
 			q["heavy"] = w.has("power")
 			q["jag"] = r["element"] == "lightning"
 			q["flicker"] = w.has("volatile")

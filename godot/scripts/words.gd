@@ -126,6 +126,166 @@ const SENDS := {"shot": "its arrow", "snipe": "its arrow", "wave": "its wave", "
 ## (1.25 times the speed: 20).
 static func action_share(k: float) -> float:
 	return 100.0 * (1.0 - 1.0 / k)
+
+
+## THE DAMAGE WORDS REWORKED TO HIS NEW DESCRIPTIONS (docs/gameplay/damage_words_rework.md, and for Power
+## docs/gameplay/power_in_front.md; the card rework-the-damage-words-rules; his words, 29 Nov 2026, each with its switch below).
+## FIVE SWITCHES, ONE TO A RULE, ALL OFF UNTIL HIS YES TO THE WHOLE (his four choices within them are answered, below): with all five off every number, every line and every blow is
+## the game's as it was (check_damage_words_dump.gd, written from the branch and from the main line: the same to the byte).
+## `WS_POWER_PHYS=1` and the like turn one on for a run (`_static_init`, below); a check turns one on and off with `turn`.
+##   POWER_PHYS    “Physical only, change it”: Power in front makes the attack's PHYSICAL damage bigger (its 25%, more with Strength,
+##                 as it was) and adds nothing to a blow of any other kind; its size and its splash are every attack's. In `resolve`
+##                 the words in front come to two sums, one for a physical blow (Power's bonus or the best other damage word's,
+##                 whichever is more: a physical blow is exactly as it was) and one for any other (Power left out); the move's share
+##                 is its own kind's, and `power_k` is the one over the other, for the blows beside it that are not of its kind
+##                 (hero.gd hit_monster, avg_hit: the physical half of a two-kind hit, the flat fire, frost and lightning of his gear).
+##   BEHIND_PLAIN  “A word behind leaves the damage alone”; of the passing through, “Out of the game, all three (Recommended)”: the
+##                 attack's kind is read off the words IN FRONT only; Flame, Frost and Lightning behind no longer make it pass through;
+##                 the softer hit behind is BEHIND_SOFT. What the word leaves is sized by the attack's hit with ITS OWN kind's bonus
+##                 from his gear in place of the attack's (hero.gd avg_hit `as_el`), as it was while the word behind turned the hit.
+##   POISON_KIND   “have it convert just like every other  damage word”: poison is a fifth kind of damage ("poison"). The tables are
+##                 patched in code as they are loaded (`_poison_tables`: Poison, Poison II and every meld of Poison that had no kind
+##                 of its own; Fumes, Frostbite and Contagion keep theirs and become half and half by `meld_second`, Blight half
+##                 physical); Poison in front adds POISON_HIT to the hit; gear's Poison Damage makes a poison hit bigger and its flat
+##                 poison is in a poison hit, a blow of poison beside any other; poison's bites are poison damage.
+##   SHOCK         “Change the game to my Shock (Recommended)”: Lightning in front applies SHOCK (`shock`: a bolt's share of the hit),
+##                 no arcs at once and none jumping on; every Shocked enemy sends its bolt on one beat to the nearest other Shocked
+##                 enemy within SHOCK_REACH (monster.gd shock_by, monsters.gd _shock_beat); whatever left the old mark leaves Shock.
+##   GROUND_STATES “Yes, grounds apply the effect (Recommended)”; “i dont think frost needs the damage over time, the slow is enough.”;
+##                 “Yes, it applies Shock (Recommended)”: Burning, Frozen and Shocked Ground apply Burn, Chill and Shock with the
+##                 word's own numbers in front, again every half second, never adding up and never over a stronger one, and do no harm
+##                 of their own (wakes.gd _bite). Shocked Ground needs SHOCK on too.
+static var POWER_PHYS := false
+static var BEHIND_PLAIN := false
+static var POISON_KIND := false
+static var SHOCK := false
+static var GROUND_STATES := false
+## HIS FOUR CHOICES (the design's part 6), EACH ANSWERED BY HIM, 29 Nov 2026 (his clock), by pop-up, as the dispatcher passed his
+## answers on to this build; each is the design's pick. EACH IS ONE LINE HERE AND NOWHERE ELSE: to give another of the answers that
+## were offered, change its one line (check_damage_words.gd proves each: `--only=damagewords`).
+## CHOICE 1, how hard a Poison attack hits now that it converts (POISON_KIND). HIS: “25% harder, like the other three
+## (Recommended)”: 25.0. The other answers that were offered: 0.0 (neither softer nor harder), -20.0 (still 20% softer, not in
+## Blight).
+static var POISON_HIT := 25.0
+## CHOICE 2, the softer hit behind now that the passing through is gone (BEHIND_PLAIN): what is left of the hit. HIS: “It goes
+## (Recommended)”: 1.0. The other answers that were offered: 0.85 (half of it stays), 0.7 (it stays).
+static var BEHIND_SOFT := 1.0
+## CHOICE 3, a Lightning attack on one enemy also hits those beside its target (SHOCK), for this share of the hit, within Flame's
+## and Frost's 1.5 tiles. HIS: “Yes, as Flame and Frost do (Recommended)”: 1.0, for 100%. The other answers that were offered: 0.5
+## (as Power does), 0.0 (no).
+static var LIGHT_SPLASH := 1.0
+## CHOICE 4, Shock's beat (SHOCK): [seconds between beats, seconds Shock lasts]. HIS: “Every 2 seconds, lasting 4 (Recommended)”:
+## [2.0, 4.0]. The other answer that was offered: [1.0, 3.0].
+static var SHOCK_BEAT_SECS := [2.0, 4.0]
+## (settled by the design, not his to choose: how far a bolt reaches, today's arcs' reach; how far Lightning's splash, Flame's)
+const SHOCK_REACH := 3.5
+const LIGHT_SPLASH_R := 1.5
+## (the five, in the design's order)
+const REWORK := ["POWER_PHYS", "BEHIND_PLAIN", "POISON_KIND", "SHOCK", "GROUND_STATES"]
+
+
+static func _static_init() -> void:
+	for k in REWORK:
+		if OS.get_environment("WS_" + k) == "1":
+			turn(k, true)
+	# (and the four choices' other answers, for a run of the damage check: WS_POISON_HIT=0, WS_BEHIND_SOFT=0.85, WS_LIGHT_SPLASH=0.5,
+	# WS_SHOCK_BEAT_SECS=1,3)
+	if OS.has_environment("WS_POISON_HIT"):
+		POISON_HIT = float(OS.get_environment("WS_POISON_HIT"))
+	if OS.has_environment("WS_BEHIND_SOFT"):
+		BEHIND_SOFT = float(OS.get_environment("WS_BEHIND_SOFT"))
+	if OS.has_environment("WS_LIGHT_SPLASH"):
+		LIGHT_SPLASH = float(OS.get_environment("WS_LIGHT_SPLASH"))
+	if OS.has_environment("WS_SHOCK_BEAT_SECS"):
+		var bs := OS.get_environment("WS_SHOCK_BEAT_SECS").split(",")
+		SHOCK_BEAT_SECS = [float(bs[0]), float(bs[1])]
+
+
+## One of the five turned on or off (a check's; a run's): the tables follow POISON_KIND at once. A hero's moves are made afresh
+## by whoever turns it (loadout.gd refresh).
+static func turn(name: String, on: bool) -> void:
+	match name:
+		"POWER_PHYS":
+			POWER_PHYS = on
+		"BEHIND_PLAIN":
+			BEHIND_PLAIN = on
+		"POISON_KIND":
+			POISON_KIND = on
+			if not _data.is_empty():
+				_poison_tables(_data)
+		"SHOCK":
+			SHOCK = on
+		"GROUND_STATES":
+			GROUND_STATES = on
+
+
+## Whether one of the five is on, by its name.
+static func is_on(name: String) -> bool:
+	match name:
+		"POWER_PHYS":
+			return POWER_PHYS
+		"BEHIND_PLAIN":
+			return BEHIND_PLAIN
+		"POISON_KIND":
+			return POISON_KIND
+		"SHOCK":
+			return SHOCK
+		"GROUND_STATES":
+			return GROUND_STATES
+	return false
+
+
+## Seconds between Shock's beats, and how long a Shock lasts (choice 4).
+static func shock_beat() -> float:
+	return float(SHOCK_BEAT_SECS[0])
+
+
+static func shock_secs() -> float:
+	return float(SHOCK_BEAT_SECS[1])
+
+
+## THE KIND OF DAMAGE AS THE LOOKS KNOW IT (POISON_KIND). Poison is a kind of damage now, and as a KIND it has no look of its own
+## yet: the number rising off a poison hit, the tint of a burst, a shot, a beam, a plate's rim are ART'S TO MAKE (the design's
+## part 7, "what must be shown or heard anew", 4). Until they are, whatever is shown of a poison attack is shown exactly as it was
+## while a poison attack was physical (the word Poison's own looks over a physical blow's): the kind told of his moves and their
+## blows (hero.gd _tell, monster.gd _take, wakes.gd add_rune) and of every shot, orb, trap and beam (the kits) goes through here.
+## ART'S HOOK: with poison's colours in fx_looks.gd EL and hud.json element_ramp, turn POISON_LOOK on and every one of them
+## carries "poison". (With POISON_KIND off nothing is changed: what is told as poison today, a monster's poison on him, a summoned
+## toad's, is told as it was.)
+static var POISON_LOOK := false
+
+
+static func look_el(el) -> String:
+	return "phys" if POISON_KIND and not POISON_LOOK and str(el) == "poison" else str(el)
+
+
+## How the kinds of damage are said on a move's page.
+const KIND_SAID := {"phys": "physical", "fire": "fire", "frost": "frost", "lightning": "lightning", "poison": "poison"}
+## (POISON_KIND: the kind each word had in the tables as they were loaded, for turning it off again)
+static var _poison_was := {}
+
+
+## POISON_KIND, THE TABLES (never by tools/godot_words.ts: in code, as they are loaded and whenever the switch is turned): the
+## kind "poison" for Poison, Poison II and every melded word made with Poison that has no kind of its own (Blight, Rupture, Siphon
+## and the designed melds of Poison with a shaping word). Fumes, Frostbite and Contagion keep fire, frost and lightning, and
+## `meld_second` finds poison as their other half by itself, and physical as Blight's. Off: every kind as the tables have it.
+static func _poison_tables(D: Dictionary) -> void:
+	var W: Dictionary = D["words"]
+	for w in W:
+		var def: Dictionary = W[w]
+		var of = def.get("of")
+		var mine: bool = w == "poison" or (D["melds"]["rankOf"].has(w) and D["melds"]["rankOf"][w]["word"] == "poison") \
+			or (of is Array and (of as Array).has("poison"))
+		if not mine:
+			continue
+		if not _poison_was.has(w):
+			_poison_was[w] = def.get("element")
+		if _poison_was[w] != null:
+			continue
+		if POISON_KIND:
+			def["element"] = "poison"
+		elif def.get("element") == "poison":
+			def["element"] = null
 ##   BURN_MORE   burning's own (his word, 22 Nov 2026, of what sets burning apart from poison: “Or a burning target takes more total
 ##               fire damage”; and “Yes” to sizing it by the damage check): a burning enemy takes this much more from every fire hit
 ##               (not from the burning itself: monster.gd _take). Poison stacks, eight doses deep, for the long fight on one; burning
@@ -239,6 +399,9 @@ static func data() -> Dictionary:
 		_data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 		# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: always known, made at the bench only while it is ON)
 		Melds52.add_to(_data)
+		# (THE DAMAGE WORDS REWORKED, POISON_KIND: poison a kind of damage of its own, the tables patched as they are loaded)
+		if POISON_KIND:
+			_poison_tables(_data)
 		# (EVADE_AT: the evasive move open at this level, not the game's 5)
 		if EVADE_AT > 0:
 			_data["moveOpens"][2] = EVADE_AT
@@ -523,13 +686,14 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var element := "phys"
 	# (A MELD OF TWO KINDS OF DAMAGE DEALS BOTH, meld_second: the other half's kind, "" where the hit is all of one)
 	var element2 := ""
-	for w in front + behind:
+	# (BEHIND_PLAIN: only a word in front changes an attack's damage; a word behind, a melded one too, never turns the hit)
+	for w in (front if BEHIND_PLAIN else front + behind):
 		if w != null and D["words"][w]["element"] != null:
 			element = D["words"][w]["element"]
 			element2 = meld_second(D, w, element)
 			break
 	if element2 != "":
-		var said_el := {"phys": "physical", "fire": "fire", "frost": "frost", "lightning": "lightning"}
+		var said_el := KIND_SAID
 		lines.append("Half its damage is %s, half %s." % [said_el[element2] if element2 == "phys" else said_el[element], said_el[element] if element2 == "phys" else said_el[element2]])
 	# (what the move grows with: the class's own attribute (the Warrior's Strength, the Ranger's Dexterity, ...); a class of two, the
 	# Warlock, their sum less HYBRID_LESS)
@@ -613,6 +777,10 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var front_more := 0.0
 	# (ELEMENT_HIT: the best of the damage words' own bonuses to the hit)
 	var word_hit := 0.0
+	# (POWER_PHYS: Power's own bonus, kept apart from the other damage words': only a physical blow has it; the two sums are made
+	# where the hit is finished, below. Only as the game adds its words up now: WORDS_ADD and ELEMENT_HIT on)
+	var phys_only: bool = POWER_PHYS and ELEMENT_HIT and WORDS_ADD
+	var power_hit := 0.0
 
 	# ----- in front: the hit -----
 	if has.call(front, "power"):
@@ -620,7 +788,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var k: float = rk.call(front, "power")
 		var dmg := 25.0 * k + 0.6 * a
 		var big := 20.0 * k + 0.3 * a
-		if ELEMENT_HIT:
+		if phys_only:
+			power_hit = dmg
+		elif ELEMENT_HIT:
 			word_hit = maxf(word_hit, dmg)
 		elif WORDS_ADD:
 			front_more += dmg
@@ -630,7 +800,12 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		if single:
 			r["splash"] = maxf(r["splash"], 1.2)
 			r["splash_dmg"] = maxf(r["splash_dmg"], 0.5)
-		lines.append("Power%s: +%s damage, +%s size%s." % [rn.call(front, "power"), _pct(dmg), _pct(big), ", splashes nearby enemies" if single else ""])
+		if phys_only:
+			# (the line says the rule plainly until the Story chat's own; and where none of the attack's damage is physical, that)
+			var none: bool = element != "phys" and element2 != "phys"
+			lines.append("Power%s: +%s physical damage%s, +%s size%s." % [rn.call(front, "power"), _pct(dmg), " (this attack does none)" if none else "", _pct(big), ", splashes nearby enemies" if single else ""])
+		else:
+			lines.append("Power%s: +%s damage, +%s size%s." % [rn.call(front, "power"), _pct(dmg), _pct(big), ", splashes nearby enemies" if single else ""])
 	if has.call(front, "swift"):
 		var a: float = grows_by.call(front, "swift")
 		if ACTION_SPEED:
@@ -731,6 +906,12 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			lines.append("Lightning%s: +%s damage, lightning damage, arcs to %d more enemies for %s." % [rn.call(front, "lightning"), _pct(lh), r["arcs"], _pct(arc)])
 		else:
 			lines.append("Lightning%s: lightning damage, arcs to %d more enemies for %s." % [rn.call(front, "lightning"), r["arcs"], _pct(arc)])
+	# (POISON_KIND: Poison in front adds to the hit as the other three do, by POISON_HIT (choice 1), growing with Dexterity as all
+	# of Poison does: among the damage words' bonuses, of which the best one counts)
+	var poison_more := 0.0
+	if POISON_KIND and POISON_HIT > 0.0 and ELEMENT_HIT and has.call(front, "poison"):
+		poison_more = POISON_HIT * rk.call(front, "poison") + 0.6 * grows_by.call(front, "poison")
+		word_hit = maxf(word_hit, poison_more)
 	# (ELEMENT_HIT: the best damage word's bonus to the hit, as one of the words in front)
 	if ELEMENT_HIT and word_hit > 0.0:
 		if WORDS_ADD:
@@ -744,9 +925,21 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		# (a weaker hit, and the poison does the work: every hit adds a dose. BLIGHT: the hit is not weakened)
 		var dose: float = 20.0 * rk.call(front, "poison") + 0.4 * grows_by.call(front, "poison")
 		r["poison"] = dose / 100.0 / (float(D["poison"]["time"]) if POISON_SPREAD else 1.0)
-		if meld != "blight":
+		if POISON_KIND:
+			# (POISON_KIND: the hit is poison damage and applies Poison; how hard it is, by POISON_HIT: harder with the other damage
+			# words above, softer where it is below nothing (not in Blight), or neither. The line says the rule plainly)
+			var how := "poison damage; poisons"
+			if poison_more > 0.0:
+				how = "+%s damage, poison damage; poisons" % _pct(poison_more)
+			elif POISON_HIT < 0.0 and meld != "blight":
+				dmg_mult *= 1.0 + POISON_HIT / 100.0
+				how = "poison damage, hits %s softer; poisons" % _pct(-POISON_HIT)
+			lines.append("Poison%s: %s for %s of the hit over %s s. Up to %s doses add up." % [rn.call(front, "poison"), how, _pct(dose), _num(D["poison"]["time"]), (str(POISON_MOST) + (" (%s with Venom)" % _num(D["poison"]["stacks"]) if cls == "ranger" else "")) if POISON_TREE else _num(D["poison"]["stacks"])])
+		elif meld != "blight":
 			dmg_mult *= 0.8
-		if POISON_SPREAD:
+		if POISON_KIND:
+			pass
+		elif POISON_SPREAD:
 			lines.append("Poison%s: %s for %s of the hit over %s s. Up to %s doses add up." % [rn.call(front, "poison"), "poisons" if meld == "blight" else "hits 20% softer; poisons", _pct(dose), _num(D["poison"]["time"]), (str(POISON_MOST) + (" (%s with Venom)" % _num(D["poison"]["stacks"]) if cls == "ranger" else "")) if POISON_TREE else _num(D["poison"]["stacks"])])
 		else:
 			lines.append("Poison%s: %s for %s of the hit a second for %s s. Up to %s doses add up." % [rn.call(front, "poison"), "poisons" if meld == "blight" else "hits 20% softer; poisons", _pct(dose), _num(D["poison"]["time"]), _num(D["poison"]["stacks"])])
@@ -887,20 +1080,25 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var k: float = rk.call(behind, w)
 		var tag: String = rn.call(behind, w)
 		softer = true
-		r["pierce"] = true
+		# (BEHIND_PLAIN: nothing behind makes an attack pass through; what is left of the softer hit, BEHIND_SOFT, said where any is)
+		var thru := "passes through, "
+		if BEHIND_PLAIN:
+			thru = "" if BEHIND_SOFT >= 1.0 else "hits %s softer, " % _pct((1.0 - BEHIND_SOFT) * 100.0)
+		else:
+			r["pierce"] = true
 		if w == "fire":
 			var dps := 25.0 * k + 0.6 * a
 			r["zone"] = {"kind": "burn", "element": "fire", "dps": dps / 100.0, "slow": 0.0, "dur": 4.0}
-			lines.append("of Flame%s: passes through, leaves ground that burns for %s a second." % [tag, _pct(dps)])
+			lines.append("of Flame%s: %sleaves ground that burns for %s a second." % [tag, thru, _pct(dps)])
 		elif w == "frost":
 			var slow := minf(75.0, 40.0 * k + 0.3 * a)
 			var dps := 10.0 * k + 0.2 * a
 			r["zone"] = {"kind": "ice", "element": "frost", "dps": dps / 100.0, "slow": slow / 100.0, "dur": 4.0}
-			lines.append("of Frost%s: passes through, leaves ice that slows by %s." % [tag, _pct(slow)])
+			lines.append("of Frost%s: %sleaves ice that slows by %s." % [tag, thru, _pct(slow)])
 		else:
 			var zap := 30.0 * k + 0.6 * a
 			r["zone"] = {"kind": "storm", "element": "lightning", "dps": zap / 100.0, "slow": 0.0, "dur": 4.0}
-			lines.append("of Lightning%s: passes through, leaves a storm that strikes for %s." % [tag, _pct(zap)])
+			lines.append("of Lightning%s: %sleaves a storm that strikes for %s." % [tag, thru, _pct(zap)])
 		# (one element behind)
 		break
 	if has.call(behind, "leech"):
@@ -1000,9 +1198,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["pace"] /= 1.0 - float(FL["shorter"])
 		r["boost"] *= 1.0 + float(FL["stronger"])
 		lines.append("%s: everything it makes is %s shorter and does as much in that time; its boosts %s stronger." % ["Fleeting" if has.call(front, "fleeting") else "of Moments", _pct(float(FL["shorter"]) * 100.0), _pct(float(FL["stronger"]) * 100.0)])
-	# (an element behind: it passes through, and hits softer)
+	# (an element behind: it passes through, and hits softer; BEHIND_PLAIN: it does not pass through, and is as soft as BEHIND_SOFT)
 	if softer:
-		dmg_mult *= 0.7
+		dmg_mult *= BEHIND_SOFT if BEHIND_PLAIN else 0.7
 
 	# ----- WORDMELDING: each melded word's twist, in front and behind (game/melds.ts, melds8.ts) -----
 	var T: Dictionary = D["melds"]["tune"]
@@ -1026,6 +1224,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				said = "one bolt %s harder instead of arcs; it stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), _num(T["thunder"]["stun"])]
 			"blight":
 				said = "the hit is not weakened, and its poison bites up to %s times harder as the enemy's life runs out." % _num(T["blight"]["most"])
+				# (POISON_KIND: with no softer hit left to Poison, the phrase says nothing)
+				if POISON_KIND and POISON_HIT >= 0.0:
+					said = "its poison bites up to %s times harder as the enemy's life runs out." % _num(T["blight"]["most"])
 			"scald":
 				said = "a burning enemy that gets chilled, or a chilled one set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
 			"wildfire":
@@ -1154,7 +1355,16 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	r["haste"] *= r["boost"]
 	r["shield"] *= r["boost"]
 
-	dmg_mult *= 1.0 + front_more / 100.0
+	if phys_only:
+		# (POWER_PHYS: the words in front as two sums. `front_more` is the sum for a blow that is not physical: the best of the
+		# other damage words' bonuses, Heavy, Precise, Thunder's bolt, Power left out. A physical blow's has the better of Power's and
+		# that best in its place, so that a physical blow is exactly as it was. The move's share is its own kind's; `power_k`, the
+		# one over the other, is for the blows beside it that are not of its kind: hero.gd hit_monster, avg_hit)
+		var more_phys: float = front_more - word_hit + maxf(word_hit, power_hit)
+		r["power_k"] = (1.0 + more_phys / 100.0) / (1.0 + front_more / 100.0)
+		dmg_mult *= 1.0 + (more_phys if element == "phys" else front_more) / 100.0
+	else:
+		dmg_mult *= 1.0 + front_more / 100.0
 	r["dmg_mult"] = dmg_mult
 	# (WHAT ITS WORDS MAKE OF ITS HITS, over the move with none in it: what else it sets off grows with them too, hero.gd side)
 	r["word_k"] = dmg_mult / dmg_bare if dmg_bare > 0.0 else 1.0

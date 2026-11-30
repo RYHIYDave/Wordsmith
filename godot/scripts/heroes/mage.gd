@@ -68,7 +68,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			var a := base + (0.0 if n == 1 else (k - (n - 1) / 2.0) * 2.0 * fan)
 			var u := Vector2(cos(a), sin(a))
 			shots.append({"x": from.x + u.x * 0.5, "y": from.y + u.y * 0.5, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
-				"r": float(def["radius"]) * float(r["size"]), "dist": float(def["range"]), "dmg": each, "element": r["element"], "look": "wave",
+				"r": float(def["radius"]) * float(r["size"]), "dist": float(def["range"]), "dmg": each, "element": Words.look_el(r["element"]), "look": "wave",
 				"pierce": true, "hit": hit, "volley": n > 1, "skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": k, "flown": 0.0})
 		_say({"t": "wave", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "w": float(def["radius"]) * float(r["size"]), "el": r["element"], "words": words, "echo": echo})
 	elif def["kind"] == "orb":
@@ -86,7 +86,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			# (LASTING and FLEETING: out longer or shorter, and Fleeting's waves coming faster, as many in all)
 			_next_id += 1
 			orbs.append({"id": _next_id, "x": p.x, "y": p.y, "t": 0.0, "life": float(T["tune"]["orbLife"]) * float(r["last"]),
-				"next": float(T["tune"]["orbEvery"]) / float(r["pace"]), "waves": 1, "skill": i, "frac": each, "element": r["element"]})
+				"next": float(T["tune"]["orbEvery"]) / float(r["pace"]), "waves": 1, "skill": i, "frac": each, "element": Words.look_el(r["element"])})
 			_say({"t": "orbSet", "x": p.x, "y": p.y, "r": rad, "el": r["element"], "words": words})
 			_orb_wave(i, p, rad, each, false, true)
 		else:
@@ -109,7 +109,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			var u := Vector2(cos(a), sin(a))
 			shots.append({"x": from.x + u.x * 0.4, "y": from.y + u.y * 0.4, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
 				"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
-				"dmg": each, "element": r["element"], "pierce": bool(r["pierce"]) or id == "spear", "hit": hit, "volley": n > 1, "skill": i,
+				"dmg": each, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]) or id == "spear", "hit": hit, "volley": n > 1, "skill": i,
 				"trail": 0.0, "words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "ball" if id == "ball" else "mspear"})
 	# ("of Echoes": the move made again a moment later, weaker, from where it was made)
 	if primary and float(r["echo"]) > 0.0:
@@ -178,7 +178,7 @@ func _channel_bite(i: int, from: Vector2, way: Vector2, frac: float, echo: bool,
 				var gd := 1.3
 				var gn := 0
 				while gn < int(T["tune"]["beamPatches"]) and gd < len:
-					h.wakes.add_ground(r["zone"], i, st + way * gd, 1.0, h.avg_hit(i, each), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], i, st + way * gd, 1.0, h.ground_hit(i, each), r["meld_behind"])
 					gn += 1
 					gd += float(T["tune"]["beamPatchGap"])
 	if hits > 0:

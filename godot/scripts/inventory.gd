@@ -1312,6 +1312,10 @@ func _coach() -> String:
 ## One hit of a move, lowest to highest, as the ATTACKS page gives it (game.ts hitRange, baseFor): with all that his gear
 ## and attributes add, without what comes and goes in a fight and before a critical hit.
 func hit_range(i: int) -> Array:
+	# (THE DAMAGE WORDS REWORKED, words.gd: with Power raising physical damage only, or poison a kind of its own, the hit as the
+	# fight makes it: both halves of a two-kind hit, Power's bonus on the physical one alone, a poison hit with his Poison Damage)
+	if Words.POWER_PHYS or Words.POISON_KIND:
+		return hero.hit_span(i)
 	var r: Dictionary = hero.loadout.r(i)
 	var st: Dictionary = hero.stats
 	var el: String = r["element"]

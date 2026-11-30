@@ -136,7 +136,7 @@ func each(i: int, o, n: int, count: int, at: Vector2, w: Vector2) -> void:
 				H.tell(id, "gap", o.world)
 		"stinger":
 			for k in n:
-				o.dose(maxf(1.0, H.hero.avg_hit(i, H.n("stinger", "dose", 0.12))), -1.0, "poison")
+				o.dose(maxf(1.0, H.hero.avg_hit(i, H.n("stinger", "dose", 0.12))), -1.0, H.hero.dose_el(i))
 			H.tell(id, "dose", o.world, {"n": n})
 		"icelance":
 			o.chill_by(minf(0.8, H.n("icelance", "chill", 0.25) + H.n("icelance", "per", 0.12) * n))
@@ -237,7 +237,7 @@ func end(i: int, first, hits: Array, at: Vector2, w: Vector2, line: float, frac:
 					H.tell("stinger", "burst", p)
 					H.ground("venom", i, p, H.n("stinger", "r", 1.2), 3.0, H.hero.avg_hit(i, H.n("stinger", "dps", 0.15)))
 					for q in H.near(p, H.n("stinger", "r", 1.2) + 0.2):
-						q.dose(maxf(1.0, H.hero.avg_hit(i, H.n("stinger", "dose", 0.12))), -1.0, "poison"))
+						q.dose(maxf(1.0, H.hero.avg_hit(i, H.n("stinger", "dose", 0.12))), -1.0, H.hero.dose_el(i)))
 		"impaler":
 			# (all it ran through carried on its point to the line's end, and slammed there in a heap)
 			var to: Vector2 = at + w * line

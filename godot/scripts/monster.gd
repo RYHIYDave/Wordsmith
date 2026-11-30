@@ -1473,7 +1473,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	_bar = BAR_FOR
 	if state == "sleep":
 		mgr.wake(self)
-	var told := {"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": crit, "el": el, "onHero": false, "heavy": heavy}
+	var told := {"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": crit, "el": Words.look_el(el), "onHero": false, "heavy": heavy}
 	if not front.is_empty():
 		told["words"] = front
 	if poison:
