@@ -321,18 +321,24 @@ func _case(w: String, side: String) -> void:
 			P[1].chill = 0.3
 			await M._w_strike(h)
 			await M._wait(0.05)
-			# (words.gd SHOCK: its twist rides its Shock's bolts: waited for the beat on which they fly)
+			# (words.gd SHOCK: its twist rides its Shock's bolts, on the beat: A, chilled by the hit, is struck by B's and C's bolts, whose
+			# chill freezes it, and frozen it passes the bolt on to the nearest it had not struck)
 			if Words.SHOCK:
+				var arcs0: int = M.fx.seen.get("arc", 0)
 				await M._w_until(func() -> bool: return M.fx.seen.get("shockBeat", 0) >= 1, 2.6)
-			var passed: Array = []
-			var n: int = M.fx.seen.get("arc", 0)
-			# (the arc passed on from B, frozen by it, to the nearest it had not struck)
-			var told: Dictionary = M.fx.last.get("arc", {})
-			for o in [P[3]]:
-				if o.chill_t > 0.0:
-					passed.append(o.id)
-			said += "; its arcs chill (C chilled %s); B, chilled already, frozen by its arc (%.2f s), passed it on to D (chilled %s); %d arcs told" % [P[2].chill_t > 0.0, P[1].frozen_t, P[3].chill_t > 0.0, n]
-			M._w_is(wrong, P[2].chill_t > 0.0 and P[1].frozen_t > 0.0 and P[3].chill_t > 0.0 and M.fx.seen.get("arc", 0) >= 4, "B frozen %.2f, D chilled %s" % [P[1].frozen_t, P[3].chill_t > 0.0])
+				var more: int = M.fx.seen.get("arc", 0) - arcs0
+				said += "; its Shock's bolts chill what they strike: on the beat A, chilled by the hit, frozen by a bolt (%.2f s), passed it on (%d bolts told on the beat: three, and one passed on as Hailstorm's: %s)" % [A.frozen_t, more, str(M.fx.last.get("arc", {}).get("meld", ""))]
+				M._w_is(wrong, M.fx.seen.get("shockBeat", 0) == 1 and A.frozen_t > 0.0 and more >= 4, "A frozen %.2f, %d bolts told" % [A.frozen_t, more])
+			else:
+				var passed: Array = []
+				var n: int = M.fx.seen.get("arc", 0)
+				# (the arc passed on from B, frozen by it, to the nearest it had not struck)
+				var told: Dictionary = M.fx.last.get("arc", {})
+				for o in [P[3]]:
+					if o.chill_t > 0.0:
+						passed.append(o.id)
+				said += "; its arcs chill (C chilled %s); B, chilled already, frozen by its arc (%.2f s), passed it on to D (chilled %s); %d arcs told" % [P[2].chill_t > 0.0, P[1].frozen_t, P[3].chill_t > 0.0, n]
+				M._w_is(wrong, P[2].chill_t > 0.0 and P[1].frozen_t > 0.0 and P[3].chill_t > 0.0 and M.fx.seen.get("arc", 0) >= 4, "B frozen %.2f, D chilled %s" % [P[1].frozen_t, P[3].chill_t > 0.0])
 		["hailstorm", "behind"]:
 			await M._w_strike(h)
 			var storms: Array = _patches("storm")

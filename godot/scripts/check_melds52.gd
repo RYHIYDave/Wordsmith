@@ -260,7 +260,9 @@ func run(only := "") -> void:
 			# (behind, the line the game has on now: melds52.gd behind_text, Onrush's his own while ONRUSH_QUICK is on, the doc's else)
 			var lined: bool = (r["lines"] as Array).any(func(l): return str(l).contains(str(wd["frontText"] if side == "front" else M52.behind_text(id)).substr(0, 20)))
 			await M._w_strike(h)
-			await M._wait(1.6)
+			# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: a meld of Lightning's twist in front rides its Shock's bolts, which fly on the
+			# beat, not at the hit: a beat more waited)
+			await M._wait(1.6 + (Words.shock_beat() if Words.SHOCK and side == "front" and Words.parts_of(id).has("lightning") else 0.0))
 			var lost := 0
 			for k in M._w_pack.size():
 				lost += maxi(0, int(roundf(M._w_was[k] - M._w_pack[k].life)))
