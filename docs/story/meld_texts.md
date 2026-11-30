@@ -346,3 +346,70 @@ copied here when the sheet is finished.
 - BRAMBLE (Bleeding). Front: "Reduced damage, increased AOE, applies Bleed. Bleeding enemies spread Bleed to enemies they touch." Behind: "On hit, deal damage to nearby enemies. Leaves Thorns. Thorns grow into a wide thicket."
 - LEGION (Reaping). Front: "Reduced damage, increased AOE, kills reduce cooldowns. Each kill's soul hits the enemies near it on its way to you." Behind: "On hit, deal damage to nearby enemies. On kill, raise a Spirit. Spirits' hits also hit enemies near their target."
 - PURGE (Culling). Front: "Reduced damage, increased AOE, culls enemies at low life. Culls from higher life the more enemies it hits at once. A hit that culls 3 or more culls every enemy at low life in sight." Behind: "On hit, deal damage to nearby enemies. Leaves a Reaper's Mark. Reaper's Mark is 200% wider."
+- TSUNAMI (Surging). Front: "Reduced damage, increased AOE. Every 3rd use releases a Shockwave. The Shockwave rolls out as a wave across the room, carrying the enemies it hits before it." Behind: "On hit, deal damage to nearby enemies. On dodge, release a Surge. Surge is 200% wider."
+
+## Pulling's melds
+
+- CONFLUENCE (Splitting). Front: "Pulls enemies, splits into 3 copies. Each copy pulls the enemy it hits toward where the first one struck." Behind: "Leaves a Vortex. Releases Shards. After 0.6 seconds, a Vortex pulls the Shards back in, hitting again for 50% of their damage."
+- BECKON (Hexing). Front: "Pulls enemies, applies Hex. Hexed enemies are pulled 100% farther, and the enemies they are pulled to are Hexed." Behind: "Leaves a Vortex and a Hex Circle in the same place. Enemies that reach the center are Bound for a moment."
+- HORIZON (Stilling). Front: "Pulls enemies, applies Still. Pulled enemies are Stilled when they arrive, 20% stronger." Behind: "Leaves a Vortex and a Time Bubble. Vortex applies Still to the enemies it pulls."
+- REEL (Binding). Front: "Pulls enemies, applies Bind. Pulled enemies are Bound where they arrive, 25% longer." Behind: "Leaves a Vortex and a Snare. Vortex pulls enemies onto the Snare."
+- GAFF (Piercing). Front: "Pulls enemies, pierces enemies. After piercing, every enemy on the line is pulled back to the first enemy hit." Behind: "Leaves a Vortex. A Lance strikes along the attack's path. The Vortex forms at the end of the Lance, and the Lance pulls the enemies it hits into it."
+- FISHHOOK (Bleeding). Front: "Pulls enemies, applies Bleed. Pulled enemies Bleed harder while they are pulled." Behind: "Leaves a Vortex and Thorns. Enemies pulled into the Vortex Bleed."
+- GRAVEWELL (Reaping). Front: "Pulls enemies, kills reduce cooldowns. A kill pulls the enemies near it to where it fell." Behind: "Leaves a Vortex. On kill, raise a Spirit. Any enemy that dies within Vortex rises as your Spirit."
+- GALLOWS (Culling). Front: "Pulls enemies, culls enemies at low life. Pulled enemies at low life are culled where they meet." Behind: "Leaves a Vortex and a Reaper's Mark. Enemies at low life pulled to the center of Vortex are culled."
+- UNDERTOW (Surging). Front: "Pulls enemies. Every 3rd use releases a Shockwave. The Shockwave goes out, then draws back to you, pulling the enemies it hit." Behind: "Leaves a Vortex. On dodge, release a Surge. Your dodge leaves a Vortex."
+
+## Splitting's melds
+
+- COVEN (Hexing). Front: "Splits into 3 copies, applies Hex. Copies apply Hex. An enemy Hexed by two copies is Hexed 100% longer." Behind: "Releases Shards. Leaves a Hex Circle. Each Shard leaves a small Hex Circle for 3 seconds."
+- CONSTELLATION (Stilling). Front: "Splits into 3 copies, applies Still. Copies hang still for 0.4 seconds, then fly at the nearest enemies and apply Still." Behind: "Releases Shards. Leaves a Time Bubble. Shards stop in the air for 3 seconds. Enemies that touch one are Stilled."
+- WEB (Binding). Front: "Splits into 3 copies, applies Bind. Copies apply Bind. An enemy Bound by two copies is Bound 100% longer." Behind: "Releases Shards. Leaves a Snare. Each Shard leaves a small Snare for 4 seconds."
+- TRIDENT (Piercing). Front: "Splits into 3 copies, pierces enemies. After the first enemy, splits into 3 copies that each pierce on." Behind: "Releases Shards. A Lance strikes along the attack's path. Shards fly out from the end of the Lance and pierce everything they meet."
+- THORNSPRAY (Bleeding; RULE `change-fronts-leave-nothing-on-the-floor`: its patches of thorns in front go). Front: "Splits into 3 copies, applies Bleed. Copies apply Bleed, and make a Bleed already on the enemy stronger." Behind: "Releases Shards. Leaves Thorns. Each Shard leaves a small patch of Thorns where it lands."
+- POLTERGEIST (Reaping). Front: "Splits into 3 copies, kills reduce cooldowns. Each kill's soul throws a Shard at the nearest enemy." Behind: "Releases Shards. On kill, raise a Spirit. Spirits throw Shards at what they fight."
+- DECIMATE (Culling). Front: "Splits into 3 copies, culls enemies at low life. Copies cull enemies at low life. A copy that culls splits into 3 again." Behind: "Releases Shards. Leaves a Reaper's Mark. Shards cull the enemies at low life they hit."
+- RICOCHET (Surging). Front: "Splits into 3 copies. Every 3rd use releases a Shockwave. The Shockwave throws 3 more copies at the nearest enemies." Behind: "Releases Shards. On dodge, release a Surge. Surge releases Shards in every direction."
+
+## Hexing's melds
+
+- TORPOR (Stilling; RULE `change-the-shape-words-rules`: no crawl). Front: "Applies Hex and Still. Hexed and Stilled enemies take 15% more damage." Behind: "Leaves a Hex Circle and a Time Bubble in the same place."
+- WITCHKNOT (Binding). Front: "Applies Hex and Bind. Hexed and Bound enemies take 15% more damage." Behind: "Leaves a Hex Circle and a Snare. Snare applies Hex to the enemy it catches."
+- WITCHPIN (Piercing). Front: "Applies Hex, pierces enemies. Enemies pierced are linked. Hitting one hurts all the others." Behind: "Leaves a Hex Circle. A Lance strikes along the attack's path. The Lance leaves a strip of Hex Circle along its path, and Binds enemies that cross it for a moment."
+- BLOODHEX (Bleeding; RULE `change-fronts-leave-nothing-on-the-floor`: its dripping circles go). Front: "Applies Hex and Bleed. Bleed does not end while the enemy is Hexed." Behind: "Leaves a Hex Circle and Thorns in the same place. An enemy that dies within it leaves a new Hex Circle where it fell."
+- HAUNTING (Reaping). Front: "Applies Hex, kills reduce cooldowns. A Hexed enemy that dies sends a ghost to the nearest enemy: it is Hexed, and the enemies around it are knocked back." Behind: "Leaves a Hex Circle. On kill, raise a Spirit. Enemies your Spirits pass are Hexed."
+- CONDEMN (Culling). Front: "Applies Hex, culls enemies at low life. A Hexed enemy that is culled passes its Hex to the nearest enemy." Behind: "Leaves a Hex Circle and a Reaper's Mark. When Hex Circle ends, enemies at low life within it are culled."
+- HEXWAVE (Surging). Front: "Applies Hex. Every 3rd use releases a Shockwave. Shockwave Hexes the enemies it hits, and Staggers those already Hexed." Behind: "Leaves a Hex Circle. On dodge, release a Surge. Your dodge leaves a Hex Circle."
+
+## Stilling's melds
+
+- AMBER (Binding). Front: "Applies Still and Bind. Bind lasts as long as Still. When Bind ends, the enemy shatters, hitting nearby enemies." Behind: "Leaves a Time Bubble and a Snare. The enemy the Snare catches is sealed, and enemies near it are Stilled."
+- SUNDIAL (Piercing; RULE `change-the-shape-words-rules`: no crawl). Front: "Applies Still, pierces enemies. Each enemy pierced is Stilled more than the one before. The last enemy pierced cannot act for a moment." Behind: "Leaves a Time Bubble. A Lance strikes along the attack's path. The Lance leaves a strip of Time Bubble along its path."
+- CLOT (Bleeding; RULE `change-the-shape-words-rules`: no crawl). Front: "Applies Still and Bleed. Bleed is held back while the enemy is Stilled. When Still ends, all of it deals its damage at once." Behind: "Leaves a Time Bubble and Thorns in the same place."
+- LIMBO (Reaping; RULE `change-the-shape-words-rules`: no crawl). Front: "Applies Still, kills reduce cooldowns. Where an enemy dies, nearby enemies are Stilled for a moment." Behind: "Leaves a Time Bubble. On kill, raise a Spirit. Spirits carry a Time Bubble with them."
+- FINAL HOUR (Culling). Front: "Applies Still, culls enemies at low life. Still is stronger the lower the enemy's life. Enemies at low life cannot act, and are culled." Behind: "Leaves a Time Bubble and a Reaper's Mark. Enemies at low life within Time Bubble cannot act until the Reaper's Mark at its center culls them."
+- LULL (Surging). Front: "Applies Still. Every 3rd use releases a Shockwave. For 2 seconds after, enemies near you are Stilled." Behind: "Leaves a Time Bubble. On dodge, release a Surge. Your dodge leaves a Time Bubble."
+
+## Binding's melds
+
+- SKEWER (Piercing). Front: "Applies Bind, pierces enemies. Bind lasts longer the more enemies are pierced." Behind: "Leaves a Snare. A Lance strikes along the attack's path. The Lance leaves a Snare along its path."
+- BRIAR (Bleeding). Front: "Applies Bind and Bleed. When Bind ends, the enemy's Bleed is stronger." Behind: "Leaves a Snare and Thorns. The enemy the Snare catches Bleeds."
+- GRAVEBIND (Reaping). Front: "Applies Bind, kills reduce cooldowns. Each kill Binds the nearest enemy." Behind: "Leaves a Snare. On kill, raise a Spirit. Spirits' hits Bind."
+- NOOSE (Culling). Front: "Applies Bind, culls enemies at low life. Bound enemies lose a little life each second, and are culled at low life." Behind: "Leaves a Snare and a Reaper's Mark. The Snare culls the enemy at low life it catches."
+- TANGLE (Surging; RULE `change-fronts-leave-nothing-on-the-floor`: its ring of snares in front goes). Front: "Applies Bind. Every 3rd use releases a Shockwave. Shockwave Binds the enemies it hits." Behind: "Leaves a Snare. On dodge, release a Surge. Surge Binds the enemies it hits."
+
+## Piercing's melds
+
+- HARROW (Bleeding). Front: "Pierces enemies, applies Bleed. Spikes hit each enemy pierced and the enemies beside it. Pierced enemies Bleed fully even standing still." Behind: "A Lance strikes along the attack's path. Leaves Thorns. The Lance leaves Thorns along its path."
+- WRAITHSPEAR (Reaping). Front: "Pierces enemies, kills reduce cooldowns. A kill's soul flies on down the line, hitting enemies beyond, before it comes to you." Behind: "A Lance strikes along the attack's path. On kill, raise a Spirit. Spirits throw Lances at what they fight."
+- DEATHBLOW (Culling). Front: "Pierces enemies, culls enemies at low life. Each enemy at low life pierced is culled. Each cull carries it 1 tile farther." Behind: "A Lance strikes along the attack's path. Leaves a Reaper's Mark. The Lance culls every enemy at low life on its path."
+- BREAKTHROUGH (Surging). Front: "Pierces enemies. Every 3rd use releases a Shockwave. The Shockwave rolls straight down the attack's line as far as the room goes." Behind: "A Lance strikes along the attack's path. On dodge, release a Surge. A Lance strikes down the way you dodged."
+
+## Bleeding's, Reaping's and Culling's melds
+
+- BLOODHARVEST (Bleeding and Reaping). Front: "Applies Bleed, kills reduce cooldowns. An enemy that bleeds to death rises as your Spirit for a few seconds, and reduces cooldowns twice as much." Behind: "Leaves Thorns. On kill, raise a Spirit. Spirits' hits apply Bleed, and spread Bleed from enemies already Bleeding."
+- BUTCHER (Bleeding and Culling). Front: "Applies Bleed, culls enemies at low life. A culled enemy spreads a strong Bleed to nearby enemies." Behind: "Leaves Thorns and a Reaper's Mark. Thorns cull the enemies at low life they Bleed."
+- BLOODWAVE (Bleeding and Surging). Front: "Applies Bleed. Every 3rd use releases a Shockwave. Shockwave makes each Bleeding enemy it hits take all of its Bleed at once." Behind: "Leaves Thorns. On dodge, release a Surge. Your dodge leaves a ring of Thorns."
+- HARVEST (Reaping and Culling). Front: "Kills reduce cooldowns, culls enemies at low life. Each cull culls every enemy at low life near it, and reduces cooldowns twice as much." Behind: "On kill, raise a Spirit. Leaves a Reaper's Mark. Enemies the Reaper's Mark culls rise as your Spirits."
+- SOULSTORM (Reaping and Surging). Front: "Kills reduce cooldowns. Every 3rd use releases a Shockwave. The Shockwave carries out the souls of your last few seconds' kills, each hitting the enemies it passes." Behind: "On kill, raise a Spirit. On dodge, release a Surge. Enemies the Surge kills rise as your Spirits."
+- DEATHKNELL (Culling and Surging). Front: "Culls enemies at low life. Every 3rd use releases a Shockwave. Shockwave culls the enemies at low life it hits." Behind: "Leaves a Reaper's Mark. On dodge, release a Surge. Your dodge leaves a bell that tolls each second for a few seconds, culling enemies at low life near it."
