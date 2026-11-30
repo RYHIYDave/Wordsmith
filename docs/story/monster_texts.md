@@ -243,3 +243,74 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 - FRACTAL (Splitting, Lightning): Splits on death, converts attack damage to lightning damage, makes you take more damage. For 4 seconds, an arc joins the two split monsters: crossing it deals 30% of attack damage as lightning damage and makes you take more damage for 1.5 seconds.
 - SCATTER (Splitting, Swift): Splits on death, increased movement and action speed. The split monsters have 30% increased action speed.
 - RUBBLE (Splitting, Heavy): Splits on death, knocks you back. On splitting, within 1.6 tiles, knock you back 1.2 tiles.
+
+A meld with no monster effect of its own in the code says only its parts (marked "parts only").
+
+- DOOM (Hexing, Power) REDO: Makes you take more damage, increased damage and life. Deals 30% more damage while you are hexed by it. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.
+- PLAGUE (Hexing, Poison): Makes you take more damage, deals poison damage over time. A hit while you take more damage from it makes the poison deal its damage 50% faster.
+- HOARFROST (Hexing, Frost): Makes you take more damage, converts attack damage to frost damage, slows you. A hit while you are slowed makes the taking more damage last 100% longer.
+- BRIMSTONE (Hexing, Flame) REDO: Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from it makes Burn last 50% longer. While you are Burning, within 6 tiles, every 2.5 seconds, brimstone falls within 0.8 tiles of you after 0.8 seconds for 50% of attack damage.
+- JINX (Hexing, Lightning): Makes you take more damage, converts attack damage to lightning damage. While you take more damage from it, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.
+- WHISPER (Hexing, Swift): Makes you take more damage, increased movement and action speed. 25% increased action speed while you take more damage from it.
+- BURDEN (Hexing, Heavy) REDO: Makes you take more damage, knocks you back. While you take more damage from it, hits knock you back 1.5 tiles. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds.
+- STASIS (Stilling, Power): Slows your cooldowns, increased damage and life. Deals up to 40% more damage, the slower your cooldowns.
+- STAGNATION (Stilling, Poison): Slows your cooldowns, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer.
+- FROSTLOCK (Stilling, Frost): Slows your cooldowns, converts attack damage to frost damage, slows you. (parts only)
+- SLOW BURN (Stilling, Flame): Slows your cooldowns, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn last 50% longer.
+- STORMGLASS (Stilling, Lightning): Slows your cooldowns, converts attack damage to lightning damage, makes you take more damage. A lightning hit makes the taking more damage last 50% longer.
+- TIMESLIP (Stilling, Swift) REDO: Slows your cooldowns, increased movement and action speed. From 2 to 6 tiles, steps out beside you, every 4 seconds.
+- STANDSTILL (Stilling, Heavy): Slows your cooldowns, knocks you back. (parts only)
+- SHACKLE (Binding, Power): Holds you in place, increased damage and life. Deals 30% more damage while you cannot move.
+- STRANGLER (Binding, Poison): Holds you in place, deals poison damage over time. A hit while you cannot move makes the poison deal its damage 50% faster.
+- ICEBOUND (Binding, Frost): Holds you in place, converts attack damage to frost damage, slows you. A hit while you are slowed makes the hold last 50% longer.
+- FIRETRAP (Binding, Flame): Holds you in place, converts attack damage to fire damage, applies Burn. A hit while you cannot move makes Burn deal 50% more damage.
+- TETHER (Binding, Lightning): Holds you in place, converts attack damage to lightning damage, makes you take more damage. While you cannot move, take 25% of attack damage as lightning damage every 0.6 seconds.
+- LASSO (Binding, Swift): Holds you in place, increased movement and action speed. (parts only)
+- ANCHOR (Binding, Heavy): Holds you in place, knocks you back. Hits hold you instead of knocking you back, and deal 30% more damage while you cannot move.
+- CONFLUENCE (Pulling, Splitting): Pulls you, splits on death. The split monsters carry Pulling.
+- BECKON (Pulling, Hexing) REDO: Pulls you, makes you take more damage. While you take more damage from it, from 1.4 to 6 tiles, pulls you in every 2.5 seconds.
+- HORIZON (Pulling, Stilling): Pulls you, slows your cooldowns. (parts only)
+- REEL (Pulling, Binding): Pulls you, holds you in place. (parts only)
+- COVEN (Splitting, Hexing): Splits on death, makes you take more damage. The split monsters carry Hexing.
+- CONSTELLATION (Splitting, Stilling): Splits on death, slows your cooldowns. The split monsters carry Stilling. On splitting, leaves 3 still points for 3 seconds: touching one slows your cooldowns by 40% for 4 seconds.
+- WEB (Splitting, Binding): Splits on death, holds you in place. The split monsters carry Binding.
+- TORPOR (Hexing, Stilling): Makes you take more damage, slows your cooldowns. (parts only)
+- WITCHKNOT (Hexing, Binding): Makes you take more damage, holds you in place. (parts only)
+- AMBER (Stilling, Binding) REDO: Slows your cooldowns, holds you in place. Hits hold you in place for 0.8 seconds.
+- BACKWASH (Pulling, Twin): Pulls you, attacks hit twice. (parts only)
+- GULLET (Pulling, Leech): Pulls you, heals on hit. (parts only)
+- HARPOON (Pulling, Precise): Pulls you, ignores armour. (parts only)
+- WHIRLPOOL (Pulling, Frenzied): Pulls you, faster at low life. Pulls you up to 40% farther, the lower the monster's life.
+- HAVEN (Pulling, Guarding): Pulls you, has a Barrier. (parts only)
+- EDDY (Pulling, Lasting): Pulls you, effects last longer. Keeps pulling you for 1.2 seconds after a hit.
+- WHIPLASH (Pulling, Fleeting): Pulls you, effects are shorter. (parts only)
+- MAELSTROM (Pulling, Vast): Pulls you, increased AOE. Pulls you 60% farther.
+- HYDRA (Splitting, Twin): Splits on death, attacks hit twice. The split monsters carry Twin.
+- SWARM (Splitting, Leech): Splits on death, heals on hit. The split monsters carry Leech.
+- SHELLBURST (Splitting, Volatile): Splits on death, explodes on death. The split monsters carry Volatile.
+- PINPOINT (Splitting, Precise): Splits on death, ignores armour. (parts only)
+- RIOT (Splitting, Frenzied): Splits on death, faster at low life. The split monsters carry Frenzied.
+- PHALANX (Splitting, Guarding): Splits on death, has a Barrier. The split monsters carry Guarding.
+- REBOUND (Splitting, Lasting): Splits on death, effects last longer. The split monsters have 40% more life.
+- FLECHETTE (Splitting, Fleeting) REDO: Splits on death, effects are shorter. The split monsters have 30% increased action speed. On death, darts hit you for 20% of attack damage.
+- STARBURST (Splitting, Vast): Splits on death, increased AOE. Splits into 3 monsters.
+- REFRAIN (Hexing, Twin): Makes you take more damage, attacks hit twice. A hit while you take more damage from it makes that 50% stronger.
+- BLOODCURSE (Hexing, Leech) REDO: Makes you take more damage, heals on hit. While you take more damage from it, a hit heals 4% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.
+- HEXBLAST (Hexing, Volatile): Makes you take more damage, explodes on death. On death, within 2 tiles, you take 20% more damage for 3 seconds.
+- EVIL EYE (Hexing, Precise) REDO: Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds.
+- DELIRIUM (Hexing, Frenzied) REDO: Makes you take more damage, faster at low life. While you take more damage from it, 25% increased action speed, and from 1.6 to 5.5 tiles it dashes at you every 2.5 seconds.
+- TALISMAN (Hexing, Guarding): Makes you take more damage, has a Barrier. Hitting the Barrier makes you take 20% more damage for 3 seconds, at most every 0.8 seconds.
+- GRUDGE (Hexing, Lasting) REDO: Makes you take more damage, effects last longer. A hit while you take more damage from it makes that last 100% longer. After you hit the monster, its next hit deals 100% more damage.
+- OMEN (Hexing, Fleeting): Makes you take more damage, effects are shorter. A hit while you take more damage from it makes that 50% stronger and 33% shorter.
+- PALL (Hexing, Vast): Makes you take more damage, increased AOE. (parts only)
+- REWIND (Stilling, Twin): Slows your cooldowns, attacks hit twice. (parts only)
+- SAP (Stilling, Leech): Slows your cooldowns, heals on hit. (parts only)
+- SLOW FUSE (Stilling, Volatile): Slows your cooldowns, explodes on death. The explosion goes off after 0.8 seconds within 1.8 tiles for 100% of attack damage, and within 2 tiles slows your cooldowns by 40% for 4 seconds.
+- STILLPOINT (Stilling, Precise) REDO: Slows your cooldowns, ignores armour. Every 3rd hit slows you by 60% for 0.4 seconds.
+- QUICKENING (Stilling, Frenzied) REDO: Slows your cooldowns, faster at low life. Below 70% life, within 4 tiles, an afterimage hits you for 15% of attack damage every 1.5 seconds.
+- RESPITE (Stilling, Guarding): Slows your cooldowns, has a Barrier. (parts only)
+- ETERNITY (Stilling, Lasting) REDO: Slows your cooldowns, effects last longer. A hit while your cooldowns are slowed makes that last 100% longer. Hits slow you by 60% for 0.45 seconds, at most every 3 seconds.
+- STUTTER (Stilling, Fleeting): Slows your cooldowns, effects are shorter. A hit while your cooldowns are slowed makes that 40% stronger and 33% shorter.
+- DOLDRUMS (Stilling, Vast): Slows your cooldowns, increased AOE. (parts only)
+- FETTERS (Binding, Twin) REDO: Holds you in place, attacks hit twice. When the hold ends, slows you by 30% for 2 seconds.
+- THRALL (Binding, Leech): Holds you in place, heals on hit. (parts only)
