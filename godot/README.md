@@ -2355,7 +2355,7 @@ line to another of the answers that were offered changes the game with no other 
     checks the design names once with the switches on (high, redo, reap5, city, words610, bbuilds, glows, bughunt): the
     damage words check holds the Mage's Forking, Overload and Kindling itself.
 
-## Attack speed, and Frenzy on hit (the Build agent, 30 Nov 2026; BOTH SWITCHES OFF until his yes)
+## Attack speed, and Frenzy on hit (the Build agent, 30 Nov 2026; BOTH SWITCHES ON, at his yes, 30 Nov 2026)
 
 His words, in the Story chat, 29 Nov 2026 (his clock), by 19:30: “I think Frenzy behind should stack just like Might.  And it
 should just be attack speed, not action speed.  But frenzy in front needs its own thing.”; by 19:37: “yes a new stat, but action
@@ -2366,10 +2366,11 @@ back” (not the design's pick: no softening); a Heavy attack played slower, “
 Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 melds made with Frenzied, “Yes, all of them with it
 (Recommended)”.
 
-- THE SWITCHES: `words.gd` `ATTACK_SPEED` and `FRENZY_ON_HIT`, both OFF. Off, every number, line and blow is the game's as it
-  was (with them off `resolve` adds nothing to a move: the keys below are there only with a switch on). To switch one on, its one
-  line: `static var ATTACK_SPEED := true`, `static var FRENZY_ON_HIT := true`; for a run, `WS_ATTACK_SPEED=1`,
-  `WS_FRENZY_ON_HIT=1`. `checks/words_check.gd` turns both off.
+- THE SWITCHES: `words.gd` `ATTACK_SPEED` and `FRENZY_ON_HIT`, both ON, at his yes, 30 Nov 2026 (the attack speed film, by
+  13:07, “I love it.  One note.  Whirlwind is a duration move. ...”, his note built; the new Whirlwind film, by 13:31, “Yes,
+  that's it (Recommended)”; Art's two looks, by 13:53, each “Yes, looks good (Recommended)”). Off, every number, line and blow
+  is the game's as it was (with them off `resolve` adds nothing to a move: the keys below are there only with a switch on).
+  `checks/words_check.gd` turns both off (the old game's numbers have neither).
 - ATTACK_SPEED ON: every attack's wind-up, its follow-through and its pictures after the blow are divided by his pace for it,
   `hero.gd play_pace(i)`: gear's Attack Speed and Dexterity's (`loot.gd derive`, the new stat `as_k`), x the action speed of
   the words in front of that attack (`words.gd resolve`, `act_k`: Swift's figure, 1.25 at no points, and any meld of Swift;
@@ -2409,7 +2410,8 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
   nothing answers it yet, and the old `frenzy` (a use) and `frenzyFed` (a kill) are no longer told. Frenzied in front has no
   event of its own: its strength is `hero.rage_k(i)` - 1, there to be read by a look each frame.
 - ART'S TWO LOOKS (Art, 30 Nov 2026, branch `art/add-attack-speed-and-change-frenzy`; ONLY WITH FRENZY_ON_HIT ON, the switch
-  rage_k and frenzyHit hang on; pictures first, not yet seen by him; `docs/mockups/frenzy_look/`), all in `fx_words610.gd`, in
+  rage_k and frenzyHit hang on; seen by him and his yes, 30 Nov 2026, by 13:53, Frenzied in front: “Yes, looks good
+  (Recommended)”, Frenzy on hit: “Yes, looks good (Recommended)”; `docs/mockups/frenzy_look/`), all in `fx_words610.gd`, in
   Frenzied's own orange-red (its ramp in `words.json` looks), the hero's cyan edge untouched:
   - FRENZIED IN FRONT, ON HIM (`rage_of`, read each frame: the word's own bonus at his life over its most, 0 at full life, 0.5 at
     half, 1 at the last of it, 1.5 with Frenzied II; `update`, `_draw_rage`): his heart beats, once in 1.25 s barely hurt to once in
@@ -2427,7 +2429,7 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
     words check's pack, Frenzied in front of his Strike at full, half and 8% life, standing (on a beat and between) and striking;
     then Frenzied behind, seven Strikes, 1 stack to 5 and held; stills and the hero's spot on each (`spots.txt`); `--frames=1` every
     picture for ffmpeg at 30 a second.
-- STILL HOLDING TODAY'S RULE, to change with the switches when they go on (each passes with them off): `check_words610.gd`'s
+- TAUGHT THE NEW RULE when the switches went on (30 Nov 2026; before, each held today's rule): `check_words610.gd`'s
   cases `["frenzied", "front"]` and `["frenzied", "behind"]`, `check_bughunt.gd`'s “Guarding and Frenzied in front of the quick
   attack”, `check_talents.gd`'s Red Mist (true of his swings still), the words walk's Swift and Heavy cases, and the melds'
   films' kill moments behind (`check_melds52.gd`, `check_redo.gd`).

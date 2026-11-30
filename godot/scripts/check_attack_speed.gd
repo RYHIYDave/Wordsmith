@@ -297,7 +297,7 @@ func run(main, hero, dir: String) -> void:
 	var was_b: bool = Words.FRENZY_ON_HIT
 	h.stats["life_regen"] = 0.0
 	h.set_process(false)
-	_line(not was_a and not was_b, "the switches as they are pushed: ATTACK_SPEED %s, FRENZY_ON_HIT %s (both OFF until his yes)" % ["ON" if was_a else "OFF", "ON" if was_b else "OFF"])
+	_line(was_a and was_b, "the switches as they are pushed: ATTACK_SPEED %s, FRENZY_ON_HIT %s (both ON, at his yes, 30 Nov 2026)" % ["ON" if was_a else "OFF", "ON" if was_b else "OFF"])
 
 	# =============================================================== BOTH OFF: as the game has had it
 	Words.ATTACK_SPEED = false

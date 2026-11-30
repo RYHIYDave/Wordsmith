@@ -120,7 +120,7 @@ const SWIFT_DODGE := 3.0
 static var ACTION_SPEED := true
 ## ATTACK SPEED, AND FRENZY ON HIT (docs/gameplay/attack_speed_and_frenzy.md; the card add-attack-speed-and-change-frenzy). His words,
 ## 29 Nov 2026, by 19:37: “if i increase my attack speed, you better believe i want my attacks to come out faster”; and of action
-## speed, “action speed would encompass that as well”. TWO SWITCHES, BOTH OFF UNTIL HIS YES (with both off every number, line and
+## speed, “action speed would encompass that as well”. TWO SWITCHES, BOTH ON, AT HIS YES, 30 Nov 2026 (with both off every number, line and
 ## blow is the game's as it was; `WS_ATTACK_SPEED=1`, `WS_FRENZY_ON_HIT=1` turn one on for a run, `_static_init`):
 ##   ATTACK_SPEED  ATTACK SPEED IS HOW FAST HIS ATTACKS ARE PLAYED: every attack's wind-up, its follow-through and the pictures after
 ##                 its blow, and a held move whole (the same cuts, closer together, over sooner; the Snipe drawn to full sooner), are
@@ -138,8 +138,8 @@ static var ACTION_SPEED := true
 ##                 lower his life, none at full life, half of it at half (hero.gd rage_k, read as each hit is made). Frenzied II: the
 ##                 stack half as big again, in front the most half as big again (melds52.gd _rank). His answer 4, “Yes, all of them with
 ##                 it (Recommended)”: the 25 melds made with Frenzied give the same, in front and behind; their own effects as they were.
-static var ATTACK_SPEED := false
-static var FRENZY_ON_HIT := false
+static var ATTACK_SPEED := true
+static var FRENZY_ON_HIT := true
 ## (FRENZY_ON_HIT's numbers, the design's: 8% a stack, as today; 5 seconds, “just like Might”; idea 2's 60%)
 const FRENZY_EACH := 0.08
 const FRENZY_SECS := 5.0
