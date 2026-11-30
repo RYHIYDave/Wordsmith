@@ -38,6 +38,9 @@ func _init() -> void:
 	Words.ELEMENT_HIT = false
 	Words.DEFENCE_WORDS = false
 	Words.ACTION_SPEED = false
+	# (THE DAMAGE WORDS REWORKED: the five off, as the old game had the words)
+	for k in Words.REWORK:
+		Words.turn(k, false)
 	var path := "res://assets/words/check.json"
 	if not FileAccess.file_exists(path):
 		print("WORDS CHECK: no check.json: run `npx tsx tools/godot_words.ts check` first")

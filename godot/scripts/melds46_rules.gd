@@ -255,7 +255,7 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_frozen
 	var r: Dictionary = h.loadout.r(i)
 	# (behind: what a hit does whatever the move is in front)
 	if b == "hornet" and h.haste_t > 0.0 and not m.dead:
-		m.dose(maxf(1.0, dmg * float(_t("hornet")["sting"])), 3.0, "poison")
+		m.dose(maxf(1.0, dmg * float(_t("hornet")["sting"])), 3.0, h.dose_el(i))
 		if _once("hornet_b", 0.3):
 			_tell({"id": "hornet", "what": "sting", "x": at.x, "y": at.y, "m": m})
 	if b == "lamprey" and p.time < float(_echo_until[i]) and float(r["leech"]) > 0.0:
@@ -289,7 +289,7 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_frozen
 			if float(r["poison"]) > 0.0 and not m.dead:
 				var dose: float = dmg * float(r["poison"]) * float(r["pace"])
 				for n in hornet_n - 1:
-					m.dose(dose, float(Words.data()["poison"]["time"]) * float(r["last"]), "poison")
+					m.dose(dose, float(Words.data()["poison"]["time"]) * float(r["last"]), h.dose_el(i))
 			if not quiet:
 				_tell({"id": "hornet", "what": "barb", "n": hornet_n, "x": at.x, "y": at.y, "m": m})
 		"glide":
@@ -671,7 +671,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 							_tell({"id": "anvil", "what": "forge", "x": o.world.x, "y": o.world.y, "m": o})
 					elif o.stagger_t > 0.0 and tick:
 						if id == "mire":
-							o.dose(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_t("mire")["dose"])), 3.0, "poison")
+							o.dose(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_t("mire")["dose"])), 3.0, h.dose_el(int(z.get("skill", 0))))
 							_tell({"id": "mire", "what": "seep", "x": o.world.x, "y": o.world.y, "m": o})
 						else:
 							o.chill_by(0.3)

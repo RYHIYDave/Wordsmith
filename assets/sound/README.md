@@ -808,3 +808,22 @@ What changes:
 ### Cost
 
 No credits. The breeze is cut from the Shaft's Rim's draught, which we already had.
+
+## Sixteenth batch: Shock's beat and Shocked Ground (the sound chat, 30 Nov 2026; the card rework-the-damage-words-rules)
+
+For the damage words reworked (godot/scripts/words.gd SHOCK and GROUND_STATES, both off). Made in code by
+`tools/shock_sounds.py` (numpy and ffmpeg; no outside service, no credits): MP3, 48 kHz mono, 128 kbps, as the combat sounds.
+Six files, no name clashes. NOT YET SHOWN TO HIM: the sound page for him is the card's; these stand until he has heard them.
+
+- `shock_beat_1` to `_3` (0.55 s): Shock's beat, a bolt's crack with a short buzzing sizzle and no ringing tail, so that one
+  every 2 s in a long fight does not wear. ONE A BEAT, however many bolts fly, in place of the build's stand-in `zap`
+  (monsters.gd `_shock_beat`, at `BEAT_VOL` 0.8). Three takes, so sfx.gd never plays the same one twice running. About
+  -21 LUFS, 6 dB under `zap`: it is sharp, so it is heard over the fight without being loud.
+- `shock_ground_1` to `_3` (0.42 s): Shocked Ground taking hold of an enemy (wakes.gd `_ground_shock`, as `groundState`
+  `shock` is told): a soft fizz rising out of the ground to a small tick. At 0.5, and no more than one each 0.6 s however many
+  walk in (wakes.gd `GROUND_FIZZ`). Nothing on the beat: the beat's own crack covers the ground's flash. Burning and Frozen
+  Ground taking hold stay silent.
+- Shock landing (`shockOn`), and Shock ending (`shockOff`): no sound. Shock lands on every Lightning hit, and the hit already
+  plays its `zap`; a second sound on every hit would pile up.
+
+With the switches off, nothing here plays. Checked by `--only=damagewords` (SHOCK 5, SOUND and GROUND_STATES 6, SOUND).

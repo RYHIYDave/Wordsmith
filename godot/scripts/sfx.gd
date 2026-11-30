@@ -38,6 +38,7 @@ func play(name: String, volume_db := 0.0) -> void:
 	heard.append([name, p.stream.resource_path.get_file()])
 	if heard.size() > 80:
 		heard.pop_front()
+	played[name] = int(played.get(name, 0)) + 1
 
 
 ## One of its takes; where it has three or more, not the one `key` played last (engine/audio.ts playTake).
@@ -66,6 +67,8 @@ var last_cry: Array = []
 ## (for the checks: the cries passed over, one time in `keep` heard; the last sounds played by name, [name, its take's file])
 var passed_over := 0
 var heard: Array = []
+## (for the checks: how many times each sound has played)
+var played := {}
 
 
 func voice(who: String, cry: String) -> void:

@@ -36,13 +36,15 @@ void fragment() {
 """
 
 ## The states read off a monster each frame (monster.gd's fields), and the bit `read` gives each.
-const STATES: Array[StringName] = [&"frozen_t", &"chill_t", &"burn_t", &"poison_t", &"stun_t", &"stagger_t"]
+## (`shock_dmg`: SHOCKED, THE DAMAGE WORDS REWORKED, words.gd SHOCK: 0 on every monster with the switch off, so nothing reads it then)
+const STATES: Array[StringName] = [&"frozen_t", &"chill_t", &"burn_t", &"poison_t", &"stun_t", &"stagger_t", &"shock_dmg"]
 const FROZEN := 1
 const CHILLED := 2
 const BURNING := 4
 const POISONED := 8
 const STUNNED := 16
 const STAGGERED := 32
+const SHOCKED := 64
 
 static var _flat: ShaderMaterial
 
@@ -151,9 +153,9 @@ func begin() -> void:
 
 
 ## A monster in a state this frame.
-func touched(m: Object, frozen: bool, chilled: bool, burning: bool, poisoned: bool) -> void:
+func touched(m: Object, frozen: bool, chilled: bool, burning: bool, poisoned: bool, shocked := false) -> void:
 	var id := m.get_instance_id()
-	_touched[id] = [m, frozen, chilled, burning, poisoned]
+	_touched[id] = [m, frozen, chilled, burning, poisoned, shocked]
 	if frozen:
 		_frozen[id] = m.world
 
@@ -224,6 +226,12 @@ func _tint(q: Array) -> Color:
 func _state_tint(q: Array, m: Object) -> Color:
 	var t: float = fx.clock
 	var id := float(m.get_instance_id() % 997)
+	# (SHOCKED, THE DAMAGE WORDS REWORKED: it strobes the lightning word's pale yellow over whatever else it is in, white for a blink on
+	# the beat; on the frames it is not lit, its other state shows: fx_shock.gd tint)
+	if q.size() > 5 and q[5] and fx.shock != null:
+		var ts: Color = fx.shock.tint(m)
+		if ts.a > 0.0:
+			return ts
 	if q[1]:
 		# frozen solid: a block of pale ice
 		return Color(L.P["bu5"], 0.78)

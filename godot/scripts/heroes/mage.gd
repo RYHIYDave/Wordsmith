@@ -68,7 +68,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			var a := base + (0.0 if n == 1 else (k - (n - 1) / 2.0) * 2.0 * fan)
 			var u := Vector2(cos(a), sin(a))
 			shots.append({"x": from.x + u.x * 0.5, "y": from.y + u.y * 0.5, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
-				"r": float(def["radius"]) * float(r["size"]), "dist": float(def["range"]), "dmg": each, "element": r["element"], "look": "wave",
+				"r": float(def["radius"]) * float(r["size"]), "dist": float(def["range"]), "dmg": each, "element": Words.look_el(r["element"]), "look": "wave",
 				"pierce": true, "hit": hit, "volley": n > 1, "skill": i, "trail": 0.0, "words": words, "age": 0.0, "n": k, "flown": 0.0})
 		_say({"t": "wave", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "w": float(def["radius"]) * float(r["size"]), "el": r["element"], "words": words, "echo": echo})
 	elif def["kind"] == "orb":
@@ -86,7 +86,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			# (LASTING and FLEETING: out longer or shorter, and Fleeting's waves coming faster, as many in all)
 			_next_id += 1
 			orbs.append({"id": _next_id, "x": p.x, "y": p.y, "t": 0.0, "life": float(T["tune"]["orbLife"]) * float(r["last"]),
-				"next": float(T["tune"]["orbEvery"]) / float(r["pace"]), "waves": 1, "skill": i, "frac": each, "element": r["element"]})
+				"next": float(T["tune"]["orbEvery"]) / float(r["pace"]), "waves": 1, "skill": i, "frac": each, "element": Words.look_el(r["element"])})
 			_say({"t": "orbSet", "x": p.x, "y": p.y, "r": rad, "el": r["element"], "words": words})
 			_orb_wave(i, p, rad, each, false, true)
 		else:
@@ -109,7 +109,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 			var u := Vector2(cos(a), sin(a))
 			shots.append({"x": from.x + u.x * 0.4, "y": from.y + u.y * 0.4, "vx": u.x * float(r["proj_speed"]), "vy": u.y * float(r["proj_speed"]),
 				"r": minf(0.6, float(def["radius"]) * float(r["size"]) * (1.5 if float(r["splash"]) >= 1.5 else 1.0)), "dist": float(def["range"]),
-				"dmg": each, "element": r["element"], "pierce": bool(r["pierce"]) or id == "spear", "hit": hit, "volley": n > 1, "skill": i,
+				"dmg": each, "element": Words.look_el(r["element"]), "pierce": bool(r["pierce"]) or id == "spear", "hit": hit, "volley": n > 1, "skill": i,
 				"trail": 0.0, "words": words, "age": 0.0, "n": k, "flown": 0.0, "look": "ball" if id == "ball" else "mspear"})
 	# ("of Echoes": the move made again a moment later, weaker, from where it was made)
 	if primary and float(r["echo"]) > 0.0:
@@ -178,7 +178,7 @@ func _channel_bite(i: int, from: Vector2, way: Vector2, frac: float, echo: bool,
 				var gd := 1.3
 				var gn := 0
 				while gn < int(T["tune"]["beamPatches"]) and gd < len:
-					h.wakes.add_ground(r["zone"], i, st + way * gd, 1.0, h.avg_hit(i, each), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], i, st + way * gd, 1.0, h.ground_hit(i, each), r["meld_behind"])
 					gn += 1
 					gd += float(T["tune"]["beamPatchGap"])
 	if hits > 0:
@@ -448,7 +448,7 @@ func _step_tree(dt: float) -> void:
 			if best != null:
 				h._tell({"t": "arc", "x0": best.world.x, "y0": best.world.y, "x1": best.world.x, "y1": best.world.y, "sky": true})
 				h.sfx.play("thunder", linear_to_db(0.5))
-				best.shock_t = float(_TT()["shockSecs"])
+				best.shock_mark(float(_TT()["shockSecs"]))
 				best.damage(h.side(best, h.talent_hit("lightning", float(T["share"]))), "lightning", false, false, [], false, false, -1)
 				_storm_t = float(T["every"])
 			else:
@@ -487,7 +487,7 @@ func release_charge(m, at: Vector2) -> void:
 	var p := at
 	h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true})
 	if not m.dead:
-		m.shock_t = float(_TT()["shockSecs"])
+		m.shock_mark(float(_TT()["shockSecs"]))
 		m.damage(h.side(m, hit), "lightning", false, false, [], false, false, -1)
 	for n in range(1, int(C["n"])):
 		var best = null
@@ -504,7 +504,7 @@ func release_charge(m, at: Vector2) -> void:
 		done.append(best)
 		h._tell({"t": "arc", "x0": p.x, "y0": p.y, "x1": best.world.x, "y1": best.world.y})
 		p = best.world
-		best.shock_t = float(_TT()["shockSecs"])
+		best.shock_mark(float(_TT()["shockSecs"]))
 		best.damage(h.side(best, hit), "lightning", false, false, [], false, false, -1)
 	h.sfx.play("thunder", linear_to_db(0.6))
 
@@ -540,7 +540,7 @@ func _talent_warp(x0: Vector2, x1: Vector2) -> void:
 		near.sort_custom(func(a, b): return a.world.distance_to(x1) < b.world.distance_to(x1))
 		for m in near.slice(0, int(S["n"])):
 			h._tell({"t": "arc", "x0": m.world.x, "y0": m.world.y, "x1": m.world.x, "y1": m.world.y, "sky": true})
-			m.shock_t = float(T["shockSecs"])
+			m.shock_mark(float(T["shockSecs"]))
 			m.damage(h.side(m, h.talent_hit("lightning", float(S["share"]), 2), 2), "lightning", false, false, [], false, false, 2)
 		if not near.is_empty():
 			h.sfx.play("thunder", linear_to_db(0.7))
@@ -558,7 +558,12 @@ func on_kill(m) -> void:
 		var jolt: float = h.talent_hit("lightning", float(O["share"]))
 		for o in near:
 			h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y})
-			o.shock_t = float(T["shockSecs"])
+			# (SHOCK, words.gd: Overload passes on the real Shock, bolts and all, for a Shock's whole time: the dead one's own, or,
+			# where it carried none of its own, 40% of Overload's jolt)
+			if Words.SHOCK:
+				o.shock_by(m.shock_dmg if m.shock_dmg > 0.0 else maxf(1.0, roundf(jolt * Words.SHOCK_SHARE)), Words.shock_secs(), m.shock_skill, false, m.shock_meld, m.shock_more)
+			else:
+				o.shock_t = float(T["shockSecs"])
 		for o in near:
 			o.damage(h.side(o, jolt), "lightning", false, false, [], false, false, -1)
 		if not near.is_empty():
@@ -657,7 +662,7 @@ func _step_aura(dt: float, town: bool) -> void:
 			m.damage(h.side(m, h.talent_hit("fire", float(A["burn"]) * 0.5)), "fire", false, false, [], false, true, -1)
 		elif kind == "lightning":
 			h._tell({"t": "arc", "x0": h.world.x, "y0": h.world.y, "x1": m.world.x, "y1": m.world.y})
-			m.shock_t = float(_TT()["shockSecs"])
+			m.shock_mark(float(_TT()["shockSecs"]))
 			m.damage(h.side(m, h.talent_hit("lightning", float(A["bolt"]))), "lightning", false, false, [], false, false, -1)
 		else:
 			m.chill = maxf(m.chill if m.chill_t > 0.0 else 0.0, float(A["chill"]))

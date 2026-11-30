@@ -686,6 +686,9 @@ func _strike_windup() -> float:
 
 ## What he tells of what his rules have done (fx.gd: the game's own telling; a place may have none).
 func _tell(e: Dictionary) -> void:
+	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: poison damage has no look of its own as a kind yet: told as it was, look_el)
+	if Words.POISON_KIND and e.has("el") and e["el"] is String:
+		e["el"] = Words.look_el(e["el"])
 	if fx != null:
 		fx.event(e)
 
@@ -700,6 +703,11 @@ func _el_pct(el: String) -> float:
 			return stats.get("frost_pct", 0.0)
 		"lightning":
 			return stats.get("light_pct", 0.0)
+		"poison":
+			# (POISON_KIND, words.gd: poison a kind of damage of its own, his gear's Poison Damage its bonus; off, "poison" is no
+			# kind and falls to his Physical Damage as it did)
+			if Words.POISON_KIND:
+				return stats.get("poison_pct", 0.0)
 	return stats.get("phys_pct", 0.0)
 
 
@@ -707,6 +715,9 @@ func _el_pct(el: String) -> float:
 ## what his gear adds flat to that element's hits (items.ts FLAT_PAIRS: loot.gd gives none of those yet, so the weapon's).
 func base_for(el: String) -> Array:
 	var k := {"fire": "fire", "frost": "frost", "lightning": "light"}.get(el, "") as String
+	# (POISON_KIND, words.gd: his gear's flat poison is inside a poison hit)
+	if Words.POISON_KIND and el == "poison":
+		k = "poison"
 	var lo: float = stats["dmg_min"] + (stats.get(k + "_min", 0.0) if k != "" else 0.0)
 	var hi: float = stats["dmg_max"] + (stats.get(k + "_max", 0.0) if k != "" else 0.0)
 	return [lo, hi]
@@ -719,7 +730,8 @@ func _flat_extras(el: String, el2 := "") -> Array:
 	var out: Array = []
 	if uniques != null and uniques.one_element():
 		return out
-	for e in [["fire", "fire"], ["frost", "frost"], ["lightning", "light"]]:
+	# (POISON_KIND, words.gd: his gear's flat poison a fourth: a blow of poison beside any hit not of poison)
+	for e in ([["fire", "fire"], ["frost", "frost"], ["lightning", "light"], ["poison", "poison"]] if Words.POISON_KIND else [["fire", "fire"], ["frost", "frost"], ["lightning", "light"]]):
 		if e[0] == el or e[0] == el2:
 			continue
 		var lo: float = stats.get(e[1] + "_min", 0.0)
@@ -731,21 +743,103 @@ func _flat_extras(el: String, el2 := "") -> Array:
 
 ## The average of one hit of move `i`, `frac` of it, as his numbers and his might stand, before a critical (game.ts avgHit):
 ## what the ground a move leaves is sized by.
-func avg_hit(i: int, frac: float) -> float:
+## (THE DAMAGE WORDS REWORKED, words.gd: `as_el`, the same hit with ANOTHER kind's bonus from his gear in place of its own, for
+## what a word behind leaves: a Burn laid by the ground of a physical attack is fire damage, made more by his Fire Damage in place
+## of the attack's own Physical Damage, never both. POWER_PHYS: `power_k`, Power's bonus on the physical blows alone.)
+func avg_hit(i: int, frac: float, as_el := "") -> float:
 	var r: Dictionary = loadout.r(i)
-	var base := base_for(r["element"])
-	var avg: float = (base[0] + base[1]) / 2.0 * float(r["dmg_mult"]) * frac * (1.0 + (stats["dmg_pct"] + _el_pct(r["element"]) + might) / 100.0)
+	var el: String = r["element"]
+	var base := base_for(el)
+	var own: float = _el_pct(as_el if as_el != "" else el)
+	var pk: float = float(r.get("power_k", 1.0))
+	var avg: float = (base[0] + base[1]) / 2.0 * float(r["dmg_mult"]) * frac * (1.0 + (stats["dmg_pct"] + own + might) / 100.0)
 	# (A MELD OF TWO KINDS OF DAMAGE: its two halves, each with its own flat damage and its own bonus)
 	var e2: String = str(r.get("element2", ""))
 	if e2 != "":
 		var plain: float = (stats["dmg_min"] + stats["dmg_max"]) / 4.0
 		var b2 := base_for(e2)
-		avg = ((plain + (base[0] + base[1]) / 2.0 - plain * 2.0) * (1.0 + (stats["dmg_pct"] + _el_pct(r["element"]) + might) / 100.0) \
-			+ (plain + (b2[0] + b2[1]) / 2.0 - plain * 2.0) * (1.0 + (stats["dmg_pct"] + _el_pct(e2) + might) / 100.0)) * float(r["dmg_mult"]) * frac
+		var k2: float = _half_k(el, e2, pk)
+		avg = ((plain + (base[0] + base[1]) / 2.0 - plain * 2.0) * (1.0 + (stats["dmg_pct"] + own + might) / 100.0) \
+			+ (plain + (b2[0] + b2[1]) / 2.0 - plain * 2.0) * (1.0 + (stats["dmg_pct"] + (_el_pct(as_el) if as_el != "" else _el_pct(e2)) + might) / 100.0) * k2) * float(r["dmg_mult"]) * frac
 	# (and the flat damage of the other elements it carries)
-	for e in _flat_extras(r["element"], e2):
-		avg += (float(e[1]) + float(e[2])) / 2.0 * float(r["dmg_mult"]) * frac * (1.0 + (stats["dmg_pct"] + _el_pct(e[0]) + might) / 100.0)
+	for e in _flat_extras(el, e2):
+		avg += (float(e[1]) + float(e[2])) / 2.0 * float(r["dmg_mult"]) * frac * (1.0 + (stats["dmg_pct"] + _el_pct(e[0]) + might) / 100.0) / (pk if el == "phys" else 1.0)
 	return avg
+
+
+## (THE DAMAGE WORDS REWORKED, words.gd) ONE HIT OF MOVE `i`, ITS LEAST AND ITS MOST, as the ATTACKS page gives it (inventory.gd
+## hit_range) with POWER_PHYS or POISON_KIND on: the hit as hit_monster makes it, both halves of a two-kind hit, each with his
+## gear's flat damage and bonus of its own kind, Power's bonus on the physical one alone; without his might or what comes and goes
+## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it.
+func hit_span(i: int) -> Array:
+	var r: Dictionary = loadout.r(i)
+	var el: String = r["element"]
+	var e2: String = str(r.get("element2", ""))
+	var b := base_for(el)
+	var out: Array = []
+	for top in 2:
+		var w: float = stats["dmg_max"] if top == 1 else stats["dmg_min"]
+		var v: float = float(b[top]) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0)
+		if e2 != "":
+			var b2 := base_for(e2)
+			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
+				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
+		out.append(maxi(1, roundi(v * float(r["dmg_mult"]))))
+	return out
+
+
+## (POISON_KIND, words.gd) THE KIND A DOSE OF MOVE `i` IS GIVEN WITH (monster.gd dose `el`: the kind of the hit it is a share of, whose
+## bonus from his gear is taken out of it and his Poison Damage put in): the attack's own kind. Off: "poison", which is no kind
+## and stands for his Physical Damage, as the melds' doses have always passed it.
+func dose_el(i: int) -> String:
+	if not Words.POISON_KIND or i < 0 or i > 2:
+		return "poison"
+	return str(loadout.r(i)["element"])
+
+
+## THE HIT A GROUND OF MOVE `i` IS SIZED BY (the ground of Flame, Frost or Lightning behind it: `_wake`, a shot's trail): the
+## move's average hit. (THE DAMAGE WORDS REWORKED, words.gd BEHIND_PLAIN, GROUND_STATES: where the ground is of another kind than
+## the attack, with that kind's bonus from his gear in place of the attack's own, so that his Fire Damage still makes Burning Ground
+## hotter under a physical attack.)
+func ground_hit(i: int, frac: float) -> float:
+	var r: Dictionary = loadout.r(i)
+	var z = r["zone"]
+	if z != null and (Words.BEHIND_PLAIN or Words.GROUND_STATES) and str(z["element"]) != str(r["element"]):
+		return avg_hit(i, frac, str(z["element"]))
+	return avg_hit(i, frac)
+
+
+## (POISON_KIND, words.gd) WHAT A DOSE SIZED BY MOVE `i`'S WHOLE HIT IS MULTIPLIED BY, for a move of two kinds, so that his Poison
+## Damage counts in it once: monster.gd dose takes only the first kind's bonus out of all it is given, so it is given each half
+## without its own kind's bonus, as if of the first (as hit_monster weighs the hit's own dose), by the move's average halves.
+## 1 for a move of one kind, or with POISON_KIND off. (Contagion's bolts, melds.gd arc; the damage check's sum, check_dmg.gd _dps.)
+func dose_two_k(i: int) -> float:
+	if not (Words.POISON_KIND and Words.POISON_ADD) or i < 0 or i > 2:
+		return 1.0
+	var r: Dictionary = loadout.r(i)
+	var el: String = r["element"]
+	var e2: String = str(r.get("element2", ""))
+	if e2 == "":
+		return 1.0
+	var ga: float = maxf(0.01, 1.0 + (stats["dmg_pct"] + might + _el_pct(el)) / 100.0)
+	var gb: float = maxf(0.01, 1.0 + (stats["dmg_pct"] + might + _el_pct(e2)) / 100.0)
+	var plain: float = (float(stats["dmg_min"]) + float(stats["dmg_max"])) / 4.0
+	var b := base_for(el)
+	var b2 := base_for(e2)
+	var a_raw: float = (float(b[0]) + float(b[1])) / 2.0 - plain
+	var b_raw: float = ((float(b2[0]) + float(b2[1])) / 2.0 - plain) * _half_k(el, e2, float(r.get("power_k", 1.0)))
+	var whole: float = a_raw * ga + b_raw * gb
+	if whole <= 0.0:
+		return 1.0
+	return (a_raw + b_raw) * ga / whole
+
+
+## (POWER_PHYS, words.gd) What the other half of a two-kind hit is made by, the move's share being its first kind's: the physical
+## half has Power's bonus (`pk`, the move's `power_k`) and no other has; 1 where both halves are of the same sort.
+func _half_k(el: String, el2: String, pk: float) -> float:
+	if pk == 1.0 or (el == "phys") == (el2 == "phys"):
+		return 1.0
+	return pk if el2 == "phys" else 1.0 / pk
 
 
 ## ONE HIT OF MOVE `i` ON A MONSTER, `frac` of it, with everything a word in front adds (game.ts hitMonster, in its order).
@@ -835,6 +929,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		var fb := base_for(el2)
 		half_a = (plain + lerpf(fa[0] - stats["dmg_min"], fa[1] - stats["dmg_max"], t01)) * pct_f * shared
 		half_b = (plain + lerpf(fb[0] - stats["dmg_min"], fb[1] - stats["dmg_max"], t01)) * (1.0 + (stats["dmg_pct"] + _el_pct(el2) + melds.fervor_pct(el2) + might) / 100.0) * shared
+		# (POWER_PHYS, words.gd: Power's bonus on the physical half alone)
+		half_b *= _half_k(el, el2, float(r.get("power_k", 1.0)))
 		# (the two together a whole number, as any hit is; then each its share of it)
 		dmg = maxf(2.0, roundf(half_a + half_b))
 		half_a = clampf(roundf(half_a), 1.0, dmg - 1.0)
@@ -852,21 +948,25 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if r["chill"] > 0.0:
 		m.chill_by(r["chill"])
 	# (UNIQUE ITEMS: the Prism, fire, frost and lightning each count as all three: what one of them hits burns, is chilled and shocked)
-	if el != "phys" and uniques != null and uniques.wears("prism"):
+	if el != "phys" and el != "poison" and uniques != null and uniques.wears("prism"):
 		var Pm: Dictionary = uniques.ut["prism"]
 		if float(r["ignite"]) <= 0.0:
 			m.set_alight(dmg * float(Pm["burn"]) / 3.0, maxf(m.burn_t, 3.0))
 		if float(r["chill"]) <= 0.0:
 			m.chill_by(float(Pm["chill"]))
-		m.shock_t = maxf(m.shock_t, float(Talents.D["tune"]["shockSecs"]))
+		# (SHOCK, words.gd: the Prism's shock is the real Shock, 40% of the blow that did it, for its own time)
+		if Words.SHOCK:
+			m.shock_by(maxf(1.0, roundf(dmg * Words.SHOCK_SHARE)), float(Talents.D["tune"]["shockSecs"]), i)
+		else:
+			m.shock_t = maxf(m.shock_t, float(Talents.D["tune"]["shockSecs"]))
 	# (WORDMELDING: Thunder in front, one big bolt out of the sky in place of the arcs)
 	melds.thunder_bolt(r, at, quiet)
 	var front: Array = [] if quiet else loadout.wfronts(i)
 	# (LEECH behind: what it strikes, still alive, is marked for the harvest)
 	if r["orb_chance"] > 0.0 and not quiet:
 		_tell({"t": "mark", "x": at.x, "y": at.y})
-	# (lightning comes down on the one it hits before it jumps to the others)
-	if r["arcs"] > 0 and not quiet:
+	# (lightning comes down on the one it hits before it jumps to the others; SHOCK, words.gd: on the one it hits and Shocks)
+	if (r["arcs"] > 0 or float(r.get("shock", 0.0)) > 0.0) and not quiet:
 		_tell(Melds.tag(r, {"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true}))
 	if spent:
 		_tell({"t": "markSpent", "id": m.id, "x": at.x, "y": at.y, "dx": at.x - world.x, "dy": at.y - world.y})
@@ -898,13 +998,26 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	# talents and uniques made of it. The hit's own element's is in the hit already (base_for). It leaves nothing of its element
 	# (no burning, chill or shock: those are the words'). Not with a weapon that can deal no other type (the Kindling Rod, the
 	# Icicle).
+	# (POWER_PHYS, words.gd: beside a physical hit they have none of Power's bonus, which is in `shared`)
+	var flat_k: float = 1.0 / float(r.get("power_k", 1.0)) if el == "phys" else 1.0
 	for e in _flat_extras(el, el2):
-		var x: float = roundf(randf_range(float(e[1]), float(e[2])) * shared * (1.0 + (stats["dmg_pct"] + _el_pct(e[0]) + melds.fervor_pct(e[0]) + might) / 100.0))
+		var x: float = roundf(randf_range(float(e[1]), float(e[2])) * shared * flat_k * (1.0 + (stats["dmg_pct"] + _el_pct(e[0]) + melds.fervor_pct(e[0]) + might) / 100.0))
 		if x >= 1.0 and not m.dead:
 			m.damage(x, e[0], false, false, [], false, false, i)
 	# (THE SKILL TREES: a lightning hit leaves it shocked, which Overload works on; Kindling, his fire leaves the ground burning
 	# where it hits; Deep Freeze, a frozen one struck slides away, freezing what it meets; Charged, the charge goes off)
-	if el == "lightning" or el2 == "lightning" or int(r["arcs"]) > 0:
+	if Words.SHOCK:
+		# (SHOCK, words.gd: “On hit, applies Shock.”: EVERY hit of an attack with Lightning in front, a splash's and the fourth of an
+		# area's too, Shocks what it strikes: its bolts the word's share of this hit as it landed (as Burn's share is), for
+		# shock_secs(); LASTING longer, FLEETING shorter and harder, as for burning. In place of the mark, and of the arcs at once,
+		# below. Any other hit of lightning of his (a move turned to lightning with no Lightning in front of it) leaves the Shock the
+		# mark has become: 40% of the blow, for the mark's own time. Thunder's applies none.)
+		var sh: float = float(r.get("shock", 0.0))
+		if sh > 0.0:
+			m.shock_by(maxf(1.0, roundf(dmg * sh * float(r["pace"]))), Words.shock_secs() * float(r["last"]) * m52.shock_secs_k(i), i, false, str(r["meld"]) if r["meld"] != null else "", m52.shock_more(i))
+		elif (el == "lightning" or el2 == "lightning") and r["meld"] != "thunder":
+			m.shock_by(maxf(1.0, roundf(dmg * Words.SHOCK_SHARE)), float(Talents.D["tune"]["shockSecs"]), i)
+	elif el == "lightning" or el2 == "lightning" or int(r["arcs"]) > 0:
 		m.shock_t = float(Talents.D["tune"]["shockSecs"])
 	if (el == "fire" or el2 == "fire") and has("kindling"):
 		_kindle(at, i)
@@ -948,8 +1061,15 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	var p_max: float = stats.get("poison_max", 0.0)
 	# (FLAT DAMAGE OF AN ELEMENT ADDS TO EVERY HIT: his gear's flat poison is poison on every hit, whether the hit poisons of itself
 	# or not; until 24 Nov 2026 only on one that did)
-	if (p_min != 0.0 or p_max != 0.0) and not (uniques != null and uniques.one_element()):
+	# (POISON_KIND, words.gd: his gear's flat poison is a blow of poison now, in the hit or beside it (_flat_extras), not a dose)
+	if (p_min != 0.0 or p_max != 0.0) and not (uniques != null and uniques.one_element()) and not Words.POISON_KIND:
 		dose += randf_range(p_min, maxf(p_min, p_max)) / float(Words.data()["poison"]["time"])
+	# (POISON_KIND: the dose of a two-kind hit is its share of both halves, each without its own kind's bonus, his Poison Damage in
+	# it once: monster.gd dose takes the first kind's bonus out of all it is given, so it is given both halves as if of the first)
+	if dose > 0.0 and Words.POISON_KIND and Words.POISON_ADD and el2 != "" and dmg > 0.0:
+		var ga: float = maxf(0.01, 1.0 + (stats["dmg_pct"] + might + _el_pct(el)) / 100.0)
+		var gb: float = maxf(0.01, 1.0 + (stats["dmg_pct"] + might + _el_pct(el2)) / 100.0)
+		dose *= (half_a / ga + half_b / gb) * ga / dmg
 	if dose > 0.0:
 		m.dose(dose * float(r.get("poison_k", 1.0)), float(Words.data()["poison"]["time"]) * float(r["last"]) * float(r.get("poison_t", 1.0)), el)
 	# (WORDMELDING: the melded word's twist on this hit, in front and behind: melds.gd)
@@ -1205,7 +1325,7 @@ func _wake(i: int, at: Vector2, rad: float, frac: float, ground := true) -> void
 	# (WORDMELDING: what a melded word behind leaves is its own, its twist and all: wakes.gd; `ground` false: a beam lays its ground
 	# along its line, not here)
 	if r["zone"] != null and ground:
-		wakes.add_ground(r["zone"], i, at, maxf(1.0, rad), avg_hit(i, frac), r["meld_behind"])
+		wakes.add_ground(r["zone"], i, at, maxf(1.0, rad), ground_hit(i, frac), r["meld_behind"])
 	# (LASTING and FLEETING: what it leaves lasts longer or shorter, Fleeting's doing as much in all)
 	if r["cloud"] > 0.0:
 		wakes.add_cloud(i, at, maxf(1.5, rad), avg_hit(i, frac) * float(r["cloud"]) * float(r["pace"]), 5.0 * float(r["last"]), r["meld_behind"])

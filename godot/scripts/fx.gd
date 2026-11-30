@@ -62,6 +62,8 @@ const WildRanger := preload("res://scripts/fx_wild_ranger.gd")
 const Words3 := preload("res://scripts/fx_words3.gd")
 const Wakes := preload("res://scripts/fx_wakes.gd")
 const Figures := preload("res://scripts/fx_figures.gd")
+## (THE DAMAGE WORDS REWORKED: Shock's looks, the grounds' states, a poison hit's number: fx_shock.gd; nothing with their switches off)
+const Shock := preload("res://scripts/fx_shock.gd")
 const UFx := preload("res://scripts/fx_uniques.gd")
 const Monster := preload("res://scripts/monster.gd")
 ## (floors 6 to 10's words at work: Twin's, Leech's, Volatile's, Precise's, Frenzied's and Guarding's looks: fx_words610.gd)
@@ -184,6 +186,7 @@ var wild_ranger
 var words3: Words3
 var ground: Wakes
 var figures: Figures
+var shock: Shock
 var _over: _Layer
 var _air: _Layer
 var _text: _Layer
@@ -246,6 +249,8 @@ func _init() -> void:
 	ground.fx = self
 	figures = Figures.new()
 	figures.fx = self
+	shock = Shock.new()
+	shock.fx = self
 	city3 = City3.new()
 	city3.fx = self
 	w610 = Words610.new()
@@ -294,6 +299,7 @@ func _exit_tree() -> void:
 	wild_ranger.clear()
 	words3.clear()
 	figures.clear()
+	shock.clear()
 	w610.clear()
 	m52fx.clear()
 	city3.clear()
@@ -331,6 +337,8 @@ func event(e: Dictionary) -> void:
 		last["hit_words"] = e
 	# (m3: the melded words' looks, called up by what the rules said happened, before the effects take it: main.ts eventsM3)
 	m3.event(e)
+	# (THE DAMAGE WORDS REWORKED: shockOn, shockBeat, shockOff, groundState: fx_shock.gd; told only with their switches on)
+	shock.event(e)
 	# (v3: Volatile's five melds' looks, called up as the ten's are: main.ts eventsV3; m8: the eight's moments, fx.ts handle)
 	v3.event(e)
 	m8.handle(e)
@@ -511,6 +519,7 @@ func clear() -> void:
 	words3.clear()
 	ground.clear()
 	figures.clear()
+	shock.clear()
 	w610.clear()
 	m52fx.clear()
 	city3.clear()
@@ -923,7 +932,10 @@ func _handle(e: Dictionary) -> void:
 			_burst(e)
 		"arc":
 			# (left out: a melded word's arc, Forking's)
-			if e.get("sky", false):
+			if e.get("shock", false):
+				# (SHOCK's bolts: the beat draws them all at once, body to body: fx_shock.gd shockBeat)
+				pass
+			elif e.get("sky", false):
 				sky_bolt(e["x1"], e["y1"], false)
 			else:
 				ground_bolt(e["x0"], e["y0"], e["x1"], e["y1"])
@@ -1124,6 +1136,11 @@ func _hit(e: Dictionary) -> void:
 		return
 	var el: String = e.get("el", "phys")
 	var ramp := _ramp(el)
+	# (THE DAMAGE WORDS REWORKED, POISON_KIND: a hit of poison, told `kind` "poison" by monster.gd only with the switch on: its number
+	# rises in poison's own green, and poison flies off it: fx_shock.gd)
+	var of_poison: bool = e.get("kind", "") == "poison"
+	if of_poison:
+		ramp = L.VENOM
 	var crit: bool = e.get("crit", false)
 	var heavy: bool = e.get("heavy", false)
 	# (big and wild: what his blade hits is struck hard, and what it is made of flies off it)
@@ -1133,7 +1150,9 @@ func _hit(e: Dictionary) -> void:
 	if on_hero:
 		float_text(x, y, "-" + amount, L.P["bl4"], false, 30.0)
 	else:
-		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2]), crit or heavy)
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy)
+		if of_poison:
+			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
 	spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
 	# (m3: a melded word's own look stands in for its two words' marks, and for Power's weight: fx.ts meldLookWords)
 	var w = Melds3.look_words(e.get("words"))
@@ -1480,6 +1499,7 @@ func ambient(list: Array, dt: float) -> void:
 			if not q.dead and (h == null or (absf(w.x - eye.x) < SCAN_REACH and absf(w.y - eye.y) < SCAN_REACH)):
 				_near.append(q)
 	figures.begin()
+	shock.begin()
 	var marked: bool = not words3.marks.is_empty()
 	for o in _near:
 		if not is_instance_valid(o):
@@ -1514,8 +1534,12 @@ func ambient(list: Array, dt: float) -> void:
 		var chilled := bits & Figures.CHILLED != 0
 		var burning := bits & Figures.BURNING != 0
 		var poisoned := bits & Figures.POISONED != 0
-		if frozen or chilled or burning or poisoned or m3t:
-			figures.touched(m, frozen, chilled, burning, poisoned)
+		# (THE DAMAGE WORDS REWORKED, SHOCK: Shocked, its crackle and its light: fx_shock.gd; never with the switch off)
+		var shocked := bits & Figures.SHOCKED != 0
+		if frozen or chilled or burning or poisoned or shocked or m3t:
+			figures.touched(m, frozen, chilled, burning, poisoned, shocked)
+		if shocked:
+			shock.seen(m, amb, lit)
 		# on fire: flames off it, and its light
 		if burning:
 			if randf() < 0.55 * amb:
@@ -1657,6 +1681,7 @@ func update(dt: float, real: float) -> void:
 	words3.tick(dt)
 	city3.tick(dt)
 	figures.tick(dt)
+	shock.tick(dt)
 	w610.update(dt)
 	m52fx.update(dt)
 	w10.update(dt)
@@ -1805,7 +1830,7 @@ static func pline(c: CanvasItem, x0f: float, y0f: float, x1f: float, y1f: float,
 
 ## Whether anything is alive to be drawn; the layers are drawn again while there is, and once more after.
 func _alive() -> bool:
-	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or w610.alive() or m52fx.alive() or city3.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive()
+	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive()
 
 
 func _redraw() -> void:
@@ -2074,6 +2099,7 @@ func _paint_air(c: CanvasItem) -> void:
 	var white: Color = P["white"]
 	ground.draw_air(c)
 	words3.draw_air(c)
+	shock.draw_air(c)
 	# (m3: the melded words' clouds, steam and fog, and what is over the monsters and him: render.ts airM3)
 	m3.paint(c, 1)
 	# (v3: Volatile's five melds' domes, pillars, spikes and what flies: render.ts airV3; m8: the eight's, fx.ts drawAir)

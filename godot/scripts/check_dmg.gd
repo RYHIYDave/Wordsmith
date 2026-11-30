@@ -187,6 +187,7 @@ func _dps() -> float:
 	var el: String = r["element"]
 	var b: Array = h.base_for(el)
 	var avg: float = (float(b[0]) + float(b[1])) / 2.0 * float(r["dmg_mult"]) * (1.0 + (float(h.stats["dmg_pct"]) + h._el_pct(el) + h.might) / 100.0)
+	avg = _two_kinds(avg, h.might)
 	avg *= h._talent_hit_mult(dummy)
 	var cc: float = clampf(float(h.stats["crit_chance"]), 0.0, 100.0) / 100.0
 	var hit: float = avg * (1.0 + cc * float(h.stats["crit_mult"]) / 100.0)
@@ -204,12 +205,18 @@ func _dps() -> float:
 	if float(r["poison"]) > 0.0:
 		var P: Dictionary = Words.data()["poison"]
 		var flat: float = (float(h.stats.get("poison_min", 0.0)) + float(h.stats.get("poison_max", 0.0))) / 2.0 / float(P["time"])
+		# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: his gear's flat poison is in a poison hit, not a dose)
+		if Words.POISON_KIND:
+			flat = 0.0
 		var pp: float = float(h.stats.get("poison_pct", 0.0))
 		var dose: float = (hit * float(r["poison"]) * float(r["pace"]) + flat) * (1.0 + pp / 100.0)
 		# (POISON_ADD, words.gd: the hit's share without its element bonus, damage and Poison Damage added)
 		if Words.POISON_ADD:
 			var gen: float = float(h.stats["dmg_pct"]) + h.might
-			dose = hit * float(r["poison"]) * float(r["pace"]) * (1.0 + (gen + pp) / 100.0) / (1.0 + (gen + h._el_pct(el)) / 100.0) + flat * (1.0 + pp / 100.0)
+			# (POISON_KIND: for a move of two kinds each half without its own kind's bonus, so his Poison Damage counts once, as
+			# hero.gd hit_monster sizes the dose: dose_two_k, 1 for one kind or with the switch off. Until 30 Nov 2026 only the
+			# first kind's bonus came out, and a poison half's Poison Damage counted twice: docs/gameplay/damage_words_poison.md)
+			dose = hit * float(r["poison"]) * float(r["pace"]) * (1.0 + (gen + pp) / 100.0) * h.dose_two_k(0) / (1.0 + (gen + h._el_pct(el)) / 100.0) + flat * (1.0 + pp / 100.0)
 		dps += dose * float(Words.poison_most(h))
 	if float(r["ignite"]) > 0.0:
 		dps += hit * n * float(r["ignite"]) / 3.0 * float(r["pace"])
@@ -223,7 +230,25 @@ func _hit() -> Array:
 	var el: String = r["element"]
 	var b: Array = h.base_for(el)
 	var avg: float = (float(b[0]) + float(b[1])) / 2.0 * float(r["dmg_mult"]) * (1.0 + (float(h.stats["dmg_pct"]) + h._el_pct(el) + float(r["might"]) * 5.0) / 100.0)
+	avg = _two_kinds(avg, float(r["might"]) * 5.0)
 	return [avg, avg * (1.0 + float(h.stats["crit_mult"]) / 100.0)]
+
+
+## (THE DAMAGE WORDS REWORKED, words.gd: with POWER_PHYS or POISON_KIND on) The average hit of a move of two kinds as the fight
+## makes it (hero.gd hit_monster): its two halves, each with his gear's flat damage and bonus of its own kind, Power's bonus on
+## the physical one alone. `avg`: the hit worked out as all of its first kind, which it is given back as with the switches off or
+## for a move of one kind.
+func _two_kinds(avg: float, might: float) -> float:
+	var r: Dictionary = h.loadout.r(0)
+	var e2: String = str(r.get("element2", ""))
+	if e2 == "" or not (Words.POWER_PHYS or Words.POISON_KIND):
+		return avg
+	var el: String = r["element"]
+	var b: Array = h.base_for(el)
+	var b2: Array = h.base_for(e2)
+	var plain: float = (float(h.stats["dmg_min"]) + float(h.stats["dmg_max"])) / 4.0
+	return (((float(b[0]) + float(b[1])) / 2.0 - plain) * (1.0 + (float(h.stats["dmg_pct"]) + h._el_pct(el) + might) / 100.0) \
+		+ ((float(b2[0]) + float(b2[1])) / 2.0 - plain) * (1.0 + (float(h.stats["dmg_pct"]) + h._el_pct(e2) + might) / 100.0) * h._half_k(el, e2, float(r.get("power_k", 1.0)))) * float(r["dmg_mult"])
 
 
 # --- the hero made ---

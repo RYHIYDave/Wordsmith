@@ -59,6 +59,9 @@ func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: floa
 		return
 	var z := {"kind": zone["kind"], "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": float(zone["dur"]), "element": zone["element"],
 		"dmg": hit * float(zone["dps"]), "slow": float(zone["slow"]), "tick": 0.2, "skill": skill}
+	# (GROUND_STATES, words.gd: what the ground did a second before it applied its state, for the melds' own twists sized by it)
+	if zone.has("was"):
+		z["was"] = hit * float(zone["was"])
 	if meld != null:
 		z["meld"] = meld
 	list.append(z)
@@ -103,11 +106,15 @@ func add_rune(skill: int, at: Vector2, rad: float, dmg: float, el: String, meld 
 	if huge:
 		rad *= float(D["runeWide"])
 		dmg *= float(D["runeHard"])
-	var z := {"kind": "rune", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": float(M["tune"][meld]["wait"]) if meld != null else 1.2, "element": el, "dmg": dmg, "slow": 0.0, "tick": 0.0, "skill": skill}
+	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a poison attack's rune harms as poison, `el_dmg`, and is shown as it was: look_el)
+	var shown: String = Words.look_el(el)
+	var z := {"kind": "rune", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": float(M["tune"][meld]["wait"]) if meld != null else 1.2, "element": shown, "dmg": dmg, "slow": 0.0, "tick": 0.0, "skill": skill}
+	if shown != el:
+		z["el_dmg"] = el
 	if meld != null:
 		z["meld"] = meld
 	list.append(z)
-	_tell(_melded({"t": "zone", "kind": "rune", "x": at.x, "y": at.y, "r": rad, "el": el}, meld))
+	_tell(_melded({"t": "zone", "kind": "rune", "x": at.x, "y": at.y, "r": rad, "el": shown}, meld))
 	if sfx != null:
 		sfx.play("rune", linear_to_db(0.7))
 
@@ -266,6 +273,7 @@ func _on_floor(at: Vector2) -> bool:
 
 ## Every patch's time passes, and it does what it does (updateZones).
 func _process(dt: float) -> void:
+	_fizz_in -= dt
 	if list.is_empty():
 		return
 	for z in list.duplicate():
@@ -385,7 +393,7 @@ func _rune(z: Dictionary) -> void:
 		sfx.play("explode", linear_to_db(0.8))
 	for m in monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= float(z["r"]) + m.r:
-			m.damage(_side(m, maxf(1.0, roundf(z["dmg"])), int(z["skill"])), z["element"], false, false, [], false, false, int(z["skill"]))
+			m.damage(_side(m, maxf(1.0, roundf(z["dmg"])), int(z["skill"])), z.get("el_dmg", z["element"]), false, false, [], false, false, int(z["skill"]))
 	if z.get("meld") != null:
 		_rune_twist(z)
 
@@ -415,14 +423,14 @@ func _meld_zone(z: Dictionary, dt: float) -> bool:
 			if not by.is_empty():
 				var m = by.pick_random()
 				_tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": m.world.x, "y1": m.world.y, "meld": "wildfire"})
-				m.damage(_side(m, maxf(1.0, roundf(float(z["dmg"]) * (float(T["wildfire"]["spark"]) / 0.25))), int(z["skill"])), "fire", false, false, [], false, false, int(z["skill"]))
+				m.damage(_side(m, maxf(1.0, roundf(float(z.get("was", z["dmg"])) * (float(T["wildfire"]["spark"]) / 0.25))), int(z["skill"])), "fire", false, false, [], false, false, int(z["skill"]))
 				if sfx != null:
 					sfx.play("zap", linear_to_db(0.4))
 	elif meld == "fumes" and z["kind"] == "venom":
 		# (anything burning that comes into the cloud sets it off)
 		var lit := false
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and m.world.distance_to(at) <= float(z["r"]) + m.r * 0.5:
+			if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and not (Words.GROUND_STATES and m.burn_ground) and m.world.distance_to(at) <= float(z["r"]) + m.r * 0.5:
 				lit = true
 		if lit:
 			z["t"] = z["dur"]
@@ -441,7 +449,7 @@ func _meld_zone(z: Dictionary, dt: float) -> bool:
 		# (the ice poisons what crosses it)
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(at) <= float(z["r"]) + m.r * 0.5:
-				m.dose(float(z["dmg"]))
+				m.dose(float(z.get("was", z["dmg"])))
 				m.last_skill = int(z["skill"])
 	elif meld == "contagion" and z["kind"] == "venom" and due:
 		# (the cloud shocks one that stands in it)
@@ -516,8 +524,19 @@ func _bite(z: Dictionary) -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(at) <= z["r"] + m.r * 0.5:
 			inside.append(m)
+	# (THE DAMAGE WORDS REWORKED, words.gd GROUND_STATES: “Yes, grounds apply the effect (Recommended)”. Burning, Frozen and Shocked
+	# Ground apply Burn, Chill and Shock to every enemy within, again at every bite, and do no harm of their own: _ground_burn,
+	# _ground_chill, _ground_shock, below. Every fire, ice and storm he leaves comes through here, a meld's and a talent's too.)
+	var states: bool = Words.GROUND_STATES
 	match z["kind"]:
 		"storm":
+			if states and Words.SHOCK:
+				for m in inside:
+					_ground_shock(m, z)
+					# (WORDMELDING: Hailstorm's storm of ice: Shocked Ground that also Chills)
+					if float(z["slow"]) > 0.0:
+						_ground_chill(m, z)
+				return
 			if inside.is_empty():
 				return
 			var m = inside.pick_random()
@@ -548,12 +567,87 @@ func _bite(z: Dictionary) -> void:
 					m.last_skill = int(z["skill"])
 		_:
 			for m in inside:
+				if states and z["kind"] == "burn":
+					_ground_burn(m, z)
+					continue
+				if states and z["kind"] == "ice":
+					_ground_chill(m, z)
+					continue
+				if states and z["kind"] == "steam":
+					# (WORDMELDING: Scald behind's steam: its harm is its own twist and stays; its slow is Chill)
+					_ground_chill(m, z)
+					m.damage(_side(m, maxf(1.0, roundf(z["dmg"] * 0.5)), int(z.get("skill", -1))), z["element"], false, false, [], false, true, int(z.get("skill", -1)))
+					continue
 				# (WORDMELDING: Scald behind's steam slows as ice does)
 				if z["kind"] == "ice" or z["kind"] == "steam":
 					m.chill = maxf(m.chill if m.chill_t > 0.0 else 0.0, z["slow"])
 					# (as long as the ice's, or a longer one it has: Permafrost's five seconds ended 0.7 s off the ice)
 					m.chill_t = maxf(m.chill_t, 0.7)
 				m.damage(_side(m, maxf(1.0, roundf(z["dmg"] * 0.5)), int(z.get("skill", -1))), z["element"], false, false, [], false, true, int(z.get("skill", -1)))
+
+
+## BURNING GROUND BURNS (words.gd GROUND_STATES): what stands in it burns as hard a second as the ground's figure (for Flame's own,
+## the Burn Flame in front of that attack would give: its share of the attack's average hit, over 3 s), 3 s from this bite on: so
+## it does not run out while it stands there, and lasts its full 3 s after it leaves. It never adds up: one Burn, the hotter. A
+## GROUND NEVER LENGTHENS A HOTTER BURN: one hotter than its own on the enemy is left alone until it has run out. What it sets
+## burning IS burning, for everything that waits on it (his fire hits do more to it, Searing spreads it, a kill of it feeds
+## Cauterize and Powderkeg), but for Fumes' cloud, which only a Burn from a hit sets off (`burn_ground`).
+## HOOK FOR ART AND SOUND, drawn by fx_shock.gd, sounded for "shock" alone (`shock_ground`, below): {t: "groundState", state: "burn" | "chill" | "shock", kind: the ground's,
+## id, m, x, y} as a ground puts its state on one that did not carry it.
+func _ground_burn(m, z: Dictionary) -> void:
+	var skill := int(z.get("skill", -1))
+	# (what his talents and his uniques make of it, as of any harm of his ground: the share alone, a Burn's pace is not a whole number)
+	var dps: float = float(z["dmg"]) * _side(m, 1000000.0, skill) / 1000000.0
+	if m.burn_t > 0.0 and m.burn_base() > dps * 1.0001:
+		return
+	var fresh: bool = m.burn_t <= 0.0
+	var its_own: bool = fresh or m.burn_ground
+	m.set_alight(dps, 3.0)
+	m.burn_ground = its_own
+	if skill >= 0:
+		m.last_skill = skill
+	if fresh:
+		_tell({"t": "groundState", "state": "burn", "kind": z["kind"], "id": m.id, "m": m, "x": m.world.x, "y": m.world.y})
+
+
+## FROZEN GROUND CHILLS (words.gd GROUND_STATES; his words: “i dont think frost needs the damage over time, the slow is enough.”):
+## what stands on it is Chilled by the ground's figure (for Frost's own, the Chill Frost in front would give; ice laid with no
+## figure of its own, Frost's 30%), 2.5 s from this bite on. No damage. It never freezes by itself: the Chill is set directly,
+## not as a chilling hit is (monster.gd chill_by, which is what freezes); a Frost HIT on what it has Chilled freezes it at once,
+## as on any Chilled enemy. It never lengthens a deeper Chill.
+func _ground_chill(m, z: Dictionary) -> void:
+	var slow: float = float(z["slow"]) if float(z["slow"]) > 0.0 else 0.3
+	if m.chill_t > 0.0 and m.chill > slow * 1.0001:
+		return
+	var fresh: bool = m.chill_t <= 0.0
+	m.chill = slow
+	m.chill_t = 2.5
+	if fresh:
+		_tell({"t": "groundState", "state": "chill", "kind": z["kind"], "id": m.id, "m": m, "x": m.world.x, "y": m.world.y})
+
+
+## (Shocked Ground's fizz: [how loud, the least gap in seconds]: the sound chat's sixteenth batch; and the seconds till the next
+## may sound, on the grounds' own clock)
+const GROUND_FIZZ := [0.5, 0.6]
+var _fizz_in := 0.0
+
+## SHOCKED GROUND SHOCKS (words.gd GROUND_STATES with SHOCK; his words: “Yes, it applies Shock (Recommended)”): what stands in it is
+## Shocked, its bolts the ground's figure (for Lightning's own, a bolt's share of the attack's average hit; a meld's or a talent's
+## storm, as big as its strikes were), for a Shock's whole time from this bite on. No strike of its own, and no thunder. One enemy
+## alone in it: nothing but its Shock. It never lengthens a harder Shock (monster.gd shock_by, `from_ground`).
+func _ground_shock(m, z: Dictionary) -> void:
+	var skill := int(z.get("skill", -1))
+	var fresh: bool = m.shock_dmg <= 0.0
+	m.shock_by(_side(m, maxf(1.0, roundf(float(z["dmg"]))), skill), Words.shock_secs(), skill, true, str(z["meld"]) if z.get("meld") != null else "")
+	if skill >= 0:
+		m.last_skill = skill
+	if fresh and m.shock_dmg > 0.0:
+		_tell({"t": "groundState", "state": "shock", "kind": z["kind"], "id": m.id, "m": m, "x": m.world.x, "y": m.world.y})
+		# (THE SOUND CHAT'S: a soft fizz as it takes hold of one, no more than one each GROUND_FIZZ[1] s however many walk
+		# in; on the beat it is the beat's own crack that sounds. assets/sound/README.md, sixteenth batch)
+		if sfx != null and _fizz_in <= 0.0:
+			_fizz_in = GROUND_FIZZ[1]
+			sfx.play("shock_ground", linear_to_db(GROUND_FIZZ[0]))
 
 
 ## Told as it is laid (fx.gd `zone`); and it is to be drawn from now.

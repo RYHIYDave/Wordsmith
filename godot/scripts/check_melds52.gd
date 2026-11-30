@@ -260,7 +260,9 @@ func run(only := "") -> void:
 			# (behind, the line the game has on now: melds52.gd behind_text, Onrush's his own while ONRUSH_QUICK is on, the doc's else)
 			var lined: bool = (r["lines"] as Array).any(func(l): return str(l).contains(str(wd["frontText"] if side == "front" else M52.behind_text(id)).substr(0, 20)))
 			await M._w_strike(h)
-			await M._wait(1.6)
+			# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: a meld of Lightning's twist in front rides its Shock's bolts, which fly on the
+			# beat, not at the hit: a beat more waited)
+			await M._wait(1.6 + (Words.shock_beat() if Words.SHOCK and side == "front" and Words.parts_of(id).has("lightning") else 0.0))
 			var lost := 0
 			for k in M._w_pack.size():
 				lost += maxi(0, int(roundf(M._w_was[k] - M._w_pack[k].life)))
@@ -273,6 +275,11 @@ func run(only := "") -> void:
 			if M52.is_reap(id):
 				want = id + (":soul" if side == "front" else ":rise")
 			var seen: bool = want == "" or int(h.m52.told.get(want, 0)) > 0
+			# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: Lodestone's tug rides its Shock's bolts, and drags only a Shocked enemy that
+			# stands apart; in this formation the Shocked stand close, so it is seen in the damage words check's own: SHOCK 10)
+			if Words.SHOCK and id == "lodestone" and side == "front" and not seen:
+				print("MELDS52   lodestone front: its tug held by --only=damagewords (SHOCK 10, a Shocked enemy set apart)")
+				seen = true
 			if not seen:
 				not_seen.append("%s %s" % [id, side])
 			var ok: bool = named and lined and lost > 0 and seen
@@ -596,6 +603,10 @@ func film(only := "") -> void:
 				for sp in h.last.spirits:
 					sp["t"] = maxf(float(sp["t"]), float(sp["life"]) - 0.2)
 			var rest := (1.4 if side == "front" else 2.2) + float(LONGER.get(id + ":" + side, 0.0)) + (2.2 if M52.is_reap(id) and side == "behind" else 0.0)
+			# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: a meld of Lightning's twist in front rides its Shock's bolts, which fly on
+			# the beat, not at the hit: a beat more waited)
+			if Words.SHOCK and side == "front" and Words.parts_of(id).has("lightning"):
+				rest += Words.shock_beat()
 			# (THE CITY'S MELDS behind: a vortex's end is its own moment; a snare springs on one walked onto it)
 			if side == "behind" and (M52.is_city(id) or M52.is_city2(id)) and not M52.is_new_rank(id):
 				var of: Array = M52.T()["of"][id]

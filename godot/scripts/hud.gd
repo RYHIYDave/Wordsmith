@@ -1041,7 +1041,7 @@ func _draw_plate(s: int, r: Rect2, pieces: Array, keys: Array, ready: Dictionary
 	var iy := r.position.y + floorf((PH - 20) / 2.0)
 	# (a move whose words have given it an element: its picture rimmed in that element's colour)
 	var el: String = hero.loadout.r(s)["element"]
-	_slot(r.position.x, iy, 20, "ability:" + skills[s]["icon"], Color(_data["element_ramp"][el][2]) if el != "phys" else T["edgeHi"])
+	_slot(r.position.x, iy, 20, "ability:" + skills[s]["icon"], Color(_data["element_ramp"][el][2]) if el != "phys" and _data["element_ramp"].has(el) else T["edgeHi"])
 	if s == 1:
 		var cover := clampf(1.0 - float(ready["whirl"]), 0.0, 1.0)
 		var going: bool = hero._act == "whirl" and hero._spun >= 0.0

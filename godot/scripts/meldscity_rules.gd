@@ -391,7 +391,7 @@ func pulled(i: int, at: Vector2, moved: Array) -> void:
 						n += 1
 				n = mini(n, int(T["most"]))
 				for k in n:
-					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(r["poison"])), float(Words.data()["poison"]["time"]) * float(r["last"]), "poison")
+					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(r["poison"])), float(Words.data()["poison"]["time"]) * float(r["last"]), h.dose_el(i))
 				if n > 0:
 					_tell({"id": "sump", "what": "drip", "n": n, "x": o.world.x, "y": o.world.y, "m": o})
 			_tell({"id": "sump", "what": "drain", "x": at.x, "y": at.y})
@@ -511,7 +511,7 @@ func copy_hit(o, i: int, kind: String) -> void:
 				_tell({"id": "splinter", "what": "jolt", "x": o.world.x, "y": o.world.y, "x1": at0.x, "y1": at0.y, "m": o})
 			"spore":
 				if not o.dead:
-					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("spore")["dose"]) / 4.0), 4.0, "poison")
+					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("spore")["dose"]) / 4.0), 4.0, h.dose_el(i))
 				_tell({"id": "spore", "what": "puff", "x": o.world.x, "y": o.world.y, "m": o})
 			"sleet":
 				if o.frozen_t > 0.0 and not bool(cp.get("again", false)):
@@ -535,7 +535,7 @@ func copy_hit(o, i: int, kind: String) -> void:
 				var q = _nearest(o.world, 3.5, o)
 				if q != null:
 					h._tell({"t": "arc", "x0": o.world.x, "y0": o.world.y, "x1": q.world.x, "y1": q.world.y, "meld": "fractal"})
-					q.shock_t = maxf(q.shock_t, 1.0)
+					q.shock_mark(1.0, true)
 					q.damage(_avg(i, float(_t("fractal")["arc"]) * float(r["split"])), "lightning", false, false, [], false, false, i)
 					_tell({"id": "fractal", "what": "fork", "x": o.world.x, "y": o.world.y, "x1": q.world.x, "y1": q.world.y})
 			"rubble":
@@ -631,7 +631,7 @@ func shard_land(i: int, pos: Vector2) -> void:
 			W.add_patch(i, "burn", pos, float(T["burnR"]), float(T["burnSecs"]), maxf(1.0, h.avg_hit(i, 1.0) * 0.15), "fire", "embers")
 		"fractal":
 			for o in _near(pos, 0.7):
-				o.shock_t = maxf(o.shock_t, 1.0)
+				o.shock_mark(1.0, true)
 				o.damage(_avg(i, float(_t("fractal")["bolt"]) * float(r["shards"])), "lightning", false, false, [], false, false, i)
 			h._tell({"t": "arc", "x0": pos.x, "y0": pos.y, "x1": pos.x, "y1": pos.y, "sky": true, "meld": "fractal"})
 			_tell({"id": "fractal", "what": "bolt", "x": pos.x, "y": pos.y})
@@ -688,7 +688,7 @@ func snared(z: Dictionary, o) -> bool:
 			_tell({"id": "shackle", "what": "bite", "x": at.x, "y": at.y, "m": o, "hold": true})
 		"strangler":
 			for k in 2:
-				o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("strangler")["dose"]) / 4.0), 4.0, "poison")
+				o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("strangler")["dose"]) / 4.0), 4.0, h.dose_el(i))
 			_tell({"id": "strangler", "what": "thorns", "x": at.x, "y": at.y, "m": o})
 		"icebound":
 			var oo = o
@@ -706,7 +706,7 @@ func snared(z: Dictionary, o) -> bool:
 			var T := _t("tether")
 			for q in _near(at, float(T["bolt"]), o):
 				h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": q.world.x, "y1": q.world.y, "meld": "tether"})
-				q.shock_t = maxf(q.shock_t, 1.0)
+				q.shock_mark(1.0, true)
 				q.damage(_avg(i, float(T["boltK"])), "lightning", false, false, [], false, false, i)
 			_tell({"id": "tether", "what": "burst", "x": at.x, "y": at.y, "r": float(T["bolt"])})
 		"anchor":
@@ -783,7 +783,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 		"sump":
 			if k == "vortex" and tick:
 				for o in _near(at, rad):
-					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("sump")["dose"]) / 4.0), 4.0, "poison")
+					o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("sump")["dose"]) / 4.0), 4.0, h.dose_el(i))
 		"drift":
 			if k == "vortex":
 				for o in _near(at, rad):
@@ -801,7 +801,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 				var best = _nearest(at, rad)
 				if best != null:
 					h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": best.world.x, "y1": best.world.y, "sky": true, "meld": "lodestone"})
-					best.shock_t = maxf(best.shock_t, 1.0)
+					best.shock_mark(1.0, true)
 					best.damage(_avg(i, 0.3), "lightning", false, false, [], false, false, i)
 		"gravity":
 			if k == "vortex":
@@ -826,7 +826,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 				if float(z["pl_t"]) <= 0.0:
 					z["pl_t"] = float(_t("plague")["every"])
 					for o in _near(at, rad):
-						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("plague")["dose"]) / 4.0), 4.0, "poison")
+						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("plague")["dose"]) / 4.0), 4.0, h.dose_el(i))
 		"hoarfrost":
 			if k == "hex" and tick:
 				for o in _near(at, rad):
@@ -856,7 +856,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 				if float(z["st_t"]) <= 0.0:
 					z["st_t"] = float(_t("stagnation")["every"])
 					for o in _near(at, rad):
-						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("stagnation")["dose"]) / 4.0), 4.0, "poison")
+						o.dose(maxf(1.0, h.avg_hit(i, 1.0) * float(_t("stagnation")["dose"]) / 4.0), 4.0, h.dose_el(i))
 		"frostlock":
 			if k == "bubble":
 				for o in _near(at, rad):
@@ -873,7 +873,7 @@ func ground(z: Dictionary, id: String, at: Vector2, rad: float, tick: bool, dt: 
 					z["sg_t"] = float(_t("stormglass")["every"])
 					for o in _near(at, rad):
 						h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y, "sky": true, "meld": "stormglass"})
-						o.shock_t = maxf(o.shock_t, 1.0)
+						o.shock_mark(1.0, true)
 						o.damage(_avg(i, float(_t("stormglass")["bolt"])), "lightning", false, false, [], false, false, i)
 		"standstill":
 			if k == "bubble":
@@ -909,7 +909,7 @@ func step(dt: float) -> void:
 			var g: Dictionary = mm["glass"]
 			mm.erase("glass")
 			h._tell({"t": "arc", "x0": float(g["x"]), "y0": float(g["y"]), "x1": m.world.x, "y1": m.world.y, "meld": "stormglass"})
-			m.shock_t = maxf(m.shock_t, 1.0)
+			m.shock_mark(1.0, true)
 			m.damage(float(g["dmg"]), "lightning", false, false, [], false, false, int(g["i"]))
 			_tell({"id": "stormglass", "what": "crack", "x": m.world.x, "y": m.world.y, "x1": float(g["x"]), "y1": float(g["y"])})
 		# (Stagnation: the poison does not wear off while the slow holds: its time stands still as long as the slow does)
@@ -970,7 +970,7 @@ func step(dt: float) -> void:
 				var i: int = int(a.m52["tether"])
 				h._tell({"t": "arc", "x0": a.world.x, "y0": a.world.y, "x1": o.world.x, "y1": o.world.y, "meld": "tether"})
 				for q in [a, o]:
-					q.shock_t = maxf(q.shock_t, 1.0)
+					q.shock_mark(1.0, true)
 					q.damage(_avg(i, float(_t("tether")["arc"])), "lightning", false, false, [], false, false, i)
 				_tell({"id": "tether", "what": "chain", "x": a.world.x, "y": a.world.y, "x1": o.world.x, "y1": o.world.y})
 	# (Constellation: the shards hanging in the air slow what touches them)
