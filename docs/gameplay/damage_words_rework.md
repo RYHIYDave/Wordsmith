@@ -50,9 +50,9 @@ titles are readings of his words, not his words.
     attack with it does about as much as the same attack with no word at all.
   - The 30% softer hit behind was never set because fire was too strong. It came with the passing through, in the game's
     first design, and no balance check ever set it.
-- THE BALANCE, in one line each: every best single-target build of the 22 and 25 Nov checks is untouched; Lightning's
-  clearing of packs with a tap attack is what changes most (it was the fastest of every hero, by the arcs that now go);
-  words behind stop being a loss on one enemy.
+- THE BALANCE, in one line each: the best single-target builds of the 25 Nov check are untouched, and those of 22 Nov but
+  for two (Eruption a little less; Fumes by choice 1); Lightning's clearing of packs with a tap attack is what changes
+  most (it was the fastest of every hero, by the arcs that now go); words behind stop being a loss on one enemy.
 - FOUR CHOICES are left for him (part 6): how hard a Poison attack hits; whether the softer hit behind goes; whether a
   Lightning attack on one enemy also hits those beside it, as Flame's and Frost's do; how fast Shock beats.
 
@@ -97,13 +97,13 @@ The states, as they sit on a monster:
   enemy already chilled freezes it: 1.1 s (an elite 0.6 s, a boss never), and it cannot be frozen again for 4 s.
 - LIGHTNING'S ARCS (`monsters.gd arcs`, line 266; `hero.gd`, about line 1016): only a hit in full arcs (in an area attack
   the first three enemies struck; a splash never). Each arc then JUMPS ON, enemy to enemy, as many times more as the hit
-  had arcs less one (`_jump`, his pick of 12 Nov 2026, “Arcs keep jumping (Recommended)”): 2 arcs strike 4 enemies, 6 arcs
-  (a level 50 hero) 36. The Mage's talent Forking adds 2 arcs. An arc is plain lightning damage; nothing of the attack's
-  words goes with it.
+  had arcs less one (`_jump`, his pick of 12 Nov 2026, “Arcs keep jumping (Recommended)”): 2 arcs strike up to 4 enemies,
+  6 arcs (a level 50 hero) up to 36. The Mage's talent Forking adds 2 arcs. An arc is plain lightning damage; nothing of
+  the attack's words goes with it.
 - “SHOCKED” EXISTS ALREADY, AS A MARK ONLY (`monster.gd shock_t`, line 233; `hero.gd`, about line 902): a lightning hit, an
   arc, and several talents' and melds' bolts leave an enemy “shocked” for 2 s (`assets/talents.json`, `shockSecs`). It does
-  nothing by itself. What reads it: the Mage's Overload (a shocked enemy that dies passes it on), the melds Jolt and
-  Tempest, the unique Prism.
+  nothing by itself. What reads it: the Mage's Overload (a shocked enemy that dies passes it on) and the melds Jolt and
+  Tempest. The unique Prism leaves it too.
 - POISON (`monster.gd dose`, line 1801; the bites, `monsters.gd _dots`): each dose adds to the poison's strength, up to 4;
   every new dose starts the whole poison's 4 s again; past 4 the poison is no weaker than four of the new dose. A dose is
   its share of the hit as it landed, WITHOUT the hit's own kind's bonus from gear, WITH Damage and Poison Damage added
@@ -367,9 +367,9 @@ twist says what happens to an enemy that an arc strikes, it now happens to an en
 strikes. Twelve: Wildfire (it is set burning), Hailstorm (chilled; a frozen one passes the bolt on), Contagion (poisoned),
 Conduit (he is healed), Seeker (the bolts go to the Shocked enemy with the least life, and can be critical), Quicksilver
 (a little speed), Fulgurite (stunned a moment), Lodestone (dragged toward the sender), Jinx (cursed), Stormglass (the bolt
-hangs on a slowed enemy), Galvanic (it bleeds), Smite (culled). In the code all twelve hang on the same three hooks, which the new
-bolts must call (part 7). The bolts come on the beat and only among the Shocked, so these twists come less often and to
-fewer enemies than today: that is the change he asked for, not a fault.
+hangs on a slowed enemy), Galvanic (it bleeds), Smite (culled). In the code all twelve hang on the same three hooks,
+which the new bolts must call (part 7). The bolts come on the beat and only among the Shocked, so these twists come less
+often and to fewer enemies than today: that is the change he asked for, not a fault.
 
 **Kind C. In front, bolts of the meld's own make: they stay as they are.** Forking (its own fork to a second enemy, at
 once), Chain Reaction (an explosion's arcs), Fractal (its copies' forks), Static (its shield's arcs), Stormlance,
@@ -418,7 +418,7 @@ reaches that meld's description with him, and is a card for Design if he then ch
 | Permafrost, behind | ice that lasts the whole fight did 10% a second all that time. Now it Chills only | a real loss of damage; his words |
 | Fervor, behind | “your fire a little”: the word behind no longer makes the attack fire, so its hotter fire helps only fire he does some other way | as it falls out |
 | Scald, behind | its steam “hurts and hides”: the hurting is its own twist, not the ice's | the steam keeps its harm; its slow is Chill |
-| Hailstorm, behind | “a storm of ice that slows and strikes” | Shocked Ground that also Chills |
+| Hailstorm, behind | “A storm of ice that slows and strikes.”: the striking was the storm's own | Shocked Ground that also Chills |
 
 ---
 
@@ -479,6 +479,13 @@ in front 1.60 times here, 1.58 there; Lightning in front (the Tinkerer) 1.32 and
 and 1.18. They are shares of an attack, with no gear and no talents unless said: they show which way and about how far,
 not damage a second in a real fight. What needs the damage check run is listed at the end of this part.
 
+The sums, so that anyone can do them again (r = attacks a second; A = the word's attribute as the game counts it: in full
+to 50, then 50 + 100 x ln(1 + the rest / 100)): the hit with a damage word, 1 + (25 + 0.6 A) / 100; burning a second,
+(30 + 0.8 A) / 3 % of the hit, one at a time, and a quarter more from fire hits on a burning enemy; poison a second with
+n doses up, n x (20 + 0.4 A) / 4 % of the hit; an arc or a bolt, (40 + 0.5 A) % of the hit; today's arcs, 2 + one for
+every 40 A, each jumping on as many times less one; today's grounds a second, 25 + 0.6 A, 10 + 0.2 A and (a strike) 30 +
+0.6 A % of the hit, the hit 30% softer; Might, 6 + 0.1 A % a step, five deep.
+
 ### In front, on one enemy
 
 A word alone in front of the quick attack, rank I, no gear. Damage a second as a multiple of the same attack with no word.
@@ -518,8 +525,8 @@ Reading it:
   (whose Dexterity is low), the best word on ONE enemy for the two Dexterity heroes (the Ranger with Venom about 15% over
   Flame, the Tinkerer more, because her Flame grows with her low Intelligence). And only on one enemy: Poison gives
   nothing against a pack, where Flame, Frost and (by choice 3) Lightning hit everything beside the target. That is the
-  place his rulebook gives it: “for the long fight on one enemy”. With either other answer Poison stays the weakest word by
-  a factor of two or more, as it is today.
+  place his rulebook gives it: “for the long fight on one enemy”. With either other answer Poison stays at the bottom of
+  the five for nearly every hero, as it is today: at level 50 about half of Flame or less, and with nothing for a pack.
 
 Poison and gear, two worked cases (the 22 Nov check's level 50 heroes as they were geared, both with Physical and Poison
 Damage on their gear):
@@ -630,7 +637,7 @@ attack; beside it, what Might at five deep adds on the one he hits:
 | Build (which check found it best) | What changes | About how much |
 |---|---|---|
 | Behind, in every best build of both checks: Power II and Fleeting; Haymaker; Momentum | nothing | none |
-| The best into one elite: Fire II and Swift (Ranger); Rekindle (Ranger, Tinkerer, Brawler, 25 Nov); Anvil and Twin, Sunder, Shiver (Warrior); Scald (the Mages, the Warlock, 25 Nov); Brand, Brimstone | nothing: Flame, Frost and Power in front are not changed, and none of them has a word behind that is | none |
+| The best into one elite: Fire II and Swift (Ranger); Rekindle (Ranger, Tinkerer, Brawler, 25 Nov); Anvil and Twin, Sunder, Shiver (Warrior); Scald (the Mages, the Warlock, 25 Nov); Brand, Brimstone | nothing: Flame, Frost and Power in front are not changed, and none of these builds carries a word behind that changes | none |
 | Eruption and Swift (the Warlock's and the fire Mage's best into one elite, 22 Nov) | its molten pool no longer burns on top of the hit's own Burn: only the hotter | by hand about a tenth less on an enemy that stands in the pool; none on one that does not |
 | Fumes and Precise (the Brawler's best into one elite, 22 Nov) | half fire, half poison; by choice 1 its 20% softer hit goes (the pick) or stays | the pick: about a quarter more on the hit; 20% softer kept: about as today, half of it now poison |
 | Blight (the Ranger's best of his own kind, 25 Nov; the Warrior's poison line) | half physical, half poison; each half takes its own bonus from gear | a Dexterity hero, the pick: about a fifth more; a Strength hero: a sixth to a quarter less |
@@ -660,3 +667,359 @@ attack; beside it, what Might at five deep adds on the one he hits:
 4. A Strike and a Shot with each of the three words behind, into one enemy and into the pack: the hand sums of “Behind”.
 
 One heavy thing at a time on the machine.
+
+---
+
+## 6. The choices left for him
+
+Four. Each ready to ask as a pop-up, in this order; none waits on a later one.
+
+**CHOICE 1. HOW HARD A POISON ATTACK HITS.** Poison in front will now turn the attack's damage into poison damage, as you
+asked. Today a Poison attack also hits 20% softer, where Flame, Frost and Lightning each hit 25% harder: how hard should a
+Poison attack hit?
+
+1. **25% harder, like the other three (Recommended).** When you play: Poison reads and works as Flame, Frost and Lightning
+   do: it converts, it is 25% increased poison damage, it applies Poison. A good word against one tough enemy; still
+   nothing against a crowd.
+2. **Neither softer nor harder.** When you play: it converts and poisons, with nothing added to the hit. It stays at the
+   bottom of the five damage words, as it is today.
+3. **Still 20% softer.** When you play: as today, only the damage is now poison damage. An attack with it does about as
+   much as the same attack with no word.
+
+Why the first: your words were “convert just like every other  damage word”, and the other three all come with the 25%. And
+poison is not the strongest today: since it was mended on 22 Nov it is no hero's best in the damage checks, and on one
+enemy it is the weakest of the five by far (part 5).
+
+**CHOICE 2. THE SOFTER HIT BEHIND.** You asked whether an attack with Flame behind hits 30% softer because fire was too
+strong. The record says no: the softer hit came with the passing through, as its price, in the game's first design, and
+no balance check ever set it. Now that the passing through is gone, should the softer hit go too, for Flame, Frost and
+Lightning behind alike?
+
+1. **It goes (Recommended).** When you play: the attack hits as hard as with nothing behind it, and leaves its ground.
+   Against one enemy a Strike of Flame does about an eighth more than a plain Strike; today it does a little less.
+2. **Half of it stays: 15% softer.** When you play: about even with a plain Strike against one enemy; ahead only against a
+   crowd.
+3. **It stays: 30% softer.** When you play: behind any attack, Flame, Frost or Lightning is worse than an empty slot
+   unless several enemies stand in the ground: about a fifth worse against one enemy, now that the grounds are weaker.
+
+Why the first: what it paid for has gone, and with the weaker grounds (your pick) any softer hit makes a word behind a
+loss.
+
+The record, for whoever asks him: `docs/DESIGN_NOTES.md`, section 1, “Power words”, has as his decision at the game's
+start (the notes' wording, not a quotation of him): “position matters. Flame Orb = a large projectile that explodes in a
+fire area on contact. Orb of Flame = passes through enemies, less damage, leaves a trail of burning ground.” The figure is
+the first build's (the same notes, section 3: “of Flame”: fire, -30% hit, projectiles pierce and leave a trail). The code's
+own note is only “an element behind: it passes through, and hits softer”. Nothing anywhere says fire was too strong.
+
+**CHOICE 3. A LIGHTNING ATTACK ON ONE ENEMY.** With your Shock, a Lightning attack that strikes one enemy Shocks only that
+one, so no bolt ever flies and against a pack the word does nothing (today its arcs did that work). Flame and Frost make
+such an attack hit the enemies beside its target as well: should Lightning do the same?
+
+1. **Yes, as Flame and Frost do (Recommended).** When you play: a Lightning Strike or Shot also hits the enemies beside
+   its target for 100%, and Shocks them all, so the bolts begin. Against a pack Lightning sits between Frost and Flame.
+2. **Yes, but for 50%, as Power does.** When you play: those beside the target are hit half as hard, and are still all
+   Shocked. Against a pack Lightning sits between Power and Frost.
+3. **No.** When you play: Lightning is the word for attacks that already hit many (a Whirlwind, a Volley, an Orb) and for
+   its ground. In front of a tap attack it is 25% more damage and nothing else.
+
+Why the first: Power, Flame and Frost each give an attack on one enemy a hit on those beside it; without it Lightning
+would be the only one that does nothing more for the attack you use most (part 5, the table of tap attacks).
+
+**CHOICE 4. SHOCK'S BEAT.** How often should Shocked enemies send their bolts, and how long should Shock last? They all
+send on the same beat, so the whole web flashes at once.
+
+1. **Every 2 seconds, lasting 4 (Recommended).** When you play: two bolts from each Shock, a slow heavy crack. Lightning is
+   in Flame's league: a little under it on fast attacks, about a third over it on big slow ones.
+2. **Every second, lasting 3.** When you play: three bolts from each Shock, livelier and busier. Lightning becomes the
+   hardest-hitting of the three against packs, by up to four fifths on big slow attacks.
+
+Why the first: at 40% a bolt, two bolts give a pack what today's lightning gives it from an area attack at the start of
+the game; three put Lightning on top, and its ground well over every other word behind.
+
+### Settled without him: to be told as news, not asked
+
+Each with its reason in parts 2 to 4.
+
+- A word behind never changes an attack's damage (his answer of 19:50), so the Power design's one question is closed and
+  its one loss is gone.
+- Poison is a fifth kind of damage. Poison Damage on gear now makes poison HITS bigger too; the dose gets it once, not
+  twice; “Adds X-Y Poison Damage” works as the other three's do.
+- Blight, Fumes, Frostbite and Contagion are half one kind and half poison, as his rule of 24 Nov has every meld of two
+  kinds.
+- The grounds apply their state every half second; states refresh and never add up; a ground never lengthens a stronger
+  state; the state's numbers grow as the word's do in front.
+- Frozen Ground never freezes by itself; a Frost hit on an enemy it has Chilled does, as today.
+- Every fire, ice and storm the hero leaves is the named ground, a meld's and a talent's too.
+- Shock: one beat for all; the nearest other Shocked enemy within 3.5 tiles; nothing on a lone enemy; the attribute adds to
+  the bolt's damage only; whatever Shocks an enemy gives it this Shock.
+- The Mage's Forking sends each bolt of her Shock to three; her Overload passes on the real Shock.
+- Rank II follows. The monsters' side stays, all five.
+- The Rot Axe no longer works together with a Poison attack.
+- Lightning behind does nothing to a lone enemy any more; Permafrost's ice no longer does damage.
+- The sixteen flagged meld effects wait for their turn in the wording, each with a default that keeps it working.
+
+---
+
+## 7. What Build does next
+
+No code is changed by this document. The whole is built behind switches that are OFF on the game's main line until his
+yes; with all of them off, every number is as today (`checks/words_check.gd` must still differ by 0).
+
+### The switches (`godot/scripts/words.gd`, beside `POWER_PHYS`; each with a `WS_…=1` for a run, as the Power design has)
+
+| Switch | What it turns on |
+|---|---|
+| `POWER_PHYS` | the Power design, as written |
+| `BEHIND_PLAIN` | a word behind neither turns the hit nor passes through; the softer hit by his answer (`BEHIND_SOFT`: 1.0, 0.85 or 0.7) |
+| `POISON_KIND` | poison a fifth kind; Poison in front converts; its hit by his answer (`POISON_HIT`: +25, 0 or -20) |
+| `SHOCK` | Lightning in front applies Shock; no arcs at once; `SHOCK_BEAT` and `SHOCK_SECS` by his answer (2 and 4, or 1 and 3); `SHOCK_REACH` 3.5; the hit on those beside by his answer (`LIGHT_SPLASH`: 1.0, 0.5 or none) |
+| `GROUND_STATES` | Burning, Frozen and Shocked Ground apply Burn, Chill and Shock; ice does no damage (Shocked Ground needs `SHOCK`) |
+
+One switch to a rule, so that each step is checked alone against today; for his look at it, all five on.
+
+### The steps, in an order that can be built and checked one at a time
+
+1. **`POWER_PHYS`.** The Power design's part 5, steps 1 to 3 and 5, as written. Its step 4 is answered by this card. Its
+   `power_k` already treats every blow that is not physical alike, so the fifth kind needs no second change to it.
+2. **`BEHIND_PLAIN`** (`words.gd resolve`).
+   - The kind is read off the words in front only (about line 526: `front`, not `front + behind`).
+   - The loop over the words behind (about 879 to 905): `r["pierce"]` is not set; `softer` multiplies by `BEHIND_SOFT`
+     (about 1004); the lines lose “passes through”.
+   - Nothing to do in `heroes/kit.gd`: a shot reads `r["pierce"]`, and lays its trail and its end's ground as today.
+3. **`POISON_KIND`.**
+   - THE TABLES, in code as they are loaded (`words.gd data()`, after `Melds52.add_to`), NEVER by running
+     `tools/godot_words.ts`: the kind (`element`) “poison” for `poison`, `poison2`, Blight, Rupture, Siphon and the 19
+     designed melds of Poison with a shaping word. Fumes, Frostbite and Contagion keep theirs; `meld_second` then finds
+     poison as their other half by itself, and “phys” as Blight's.
+   - `words.gd resolve`: the Poison block (about 743): no `dmg_mult *= 0.8` and its bonus (25 x rank + 0.6 x Dexterity)
+     into `word_hit`, by `POISON_HIT`; the line of two kinds (about 532) must know “poison”.
+   - `hero.gd`: `_el_pct` (690) gives `poison_pct` for poison; `base_for` (703) adds `poison_min` and `poison_max`;
+     `_flat_extras` (713) has poison as a fourth flat kind; in `hit_monster` the flat poison's dose (about 942 to 947)
+     goes, being in `_flat_extras` now; the dose (949) stays as it is: with the hit's kind poison, `monster.gd dose` (1801)
+     already gives the share of the hit as it landed.
+   - `monsters.gd _dots` (about 359): the poison's bite is of kind “poison”.
+   - EVERYTHING THAT READS A KIND OFF A FIXED LIST must learn the fifth: `hero.gd` 1365 and `heroes/mage.gd` 185 (the sound
+     of what an area strikes), `inventory.gd hit_range` (1314), `main.gd _w_avg` (5025), `fx.gd` (about 1233, 1322, 1366),
+     `check_dmg.gd`. A search for `"lightning"` finds them all.
+   - THE MELDS' DOSES that pass the word “poison” for the hit's kind (`o.dose(…, "poison")` in `melds52_rules.gd` and
+     `meldscity_rules.gd`) must pass the attack's own kind (`r["element"]`): today “poison” there falls through to Physical
+     Damage, which is right only while a poison attack is physical.
+   - `uniques.gd rot` (598) is left as it is (physical hits only): that is the Rot Axe's change, to be told.
+4. **`SHOCK`.**
+   - `monster.gd`: beside `shock_t` (233), what a bolt does (`shock_dmg`), whose it is (`shock_skill`) and its meld; one
+     way in, `shock_by(dmg, secs, skill, from_ground)`: the harder of the two, its time begins again (a ground's never over
+     a harder one); gone in `clear_afflictions`.
+   - `monsters.gd`: one clock for the beat, beside `_dots` (346). On the beat, for every Shocked enemy: the nearest other
+     Shocked enemy within reach (not shut in, not rising, not chained), struck for `shock_dmg` as lightning, an `arc` told,
+     and THE THREE HOOKS TODAY'S ARCS CALL, so that kind B of part 3 follows by itself: `hero.m52.arc_pick` (Seeker),
+     `hero.m52.arc_struck` (Conduit, Quicksilver, Fulgurite, Lodestone, Jinx, Stormglass, Galvanic, Smite) and
+     `hero.melds.arc` (Wildfire, Contagion, Hailstorm). One sound a beat, not one a bolt. A hit no longer calls `arcs`
+     (266) nor `_jump` (322); both stay for the switch off. The Mage's Forking: three targets, not one
+     (`assets/talents.json`, `tune.forking`).
+   - `words.gd resolve`, the Lightning block (719): no arcs; `r["shock"]` = (40 x rank + 0.5 x A) / 100; by `LIGHT_SPLASH`,
+     the splash as Flame's block sets it; Thunder (about 1017): no Shock.
+   - `hero.gd hit_monster`: on EVERY hit, a splash's and the fourth of an area's too (“On hit”), the Shock, sized by the
+     hit as it landed, in place of the mark (about 902) and of the call to `monsters.arcs` (1016); LASTING and FLEETING as
+     for Burn.
+   - EVERY OTHER PLACE THAT SETS `shock_t` gives Shock, 40% of the blow that did it, for its own time: `monsters.gd` 284;
+     `heroes/mage.gd` 451, 490, 507, 543, 561, 660; `hero.gd` 856 (the Prism); `melds52_rules.gd` 454; `meldscity_rules.gd`
+     537, 633, 708, 803, 875, 911, 972.
+   - The flagged melds' defaults of part 3: Overcharge (`melds52_rules.gd`, about 214), Tempest (451 and 853), Thunder.
+5. **`GROUND_STATES`.**
+   - `words.gd resolve`, the loop behind: the ground carries the state's figures: fire, a second: (30 x rank + 0.8 x A) / 3;
+     ice: the Chill, 30 x rank + 0.3 x A, 70 at most, and no damage; a storm: a bolt's share, 40 x rank + 0.5 x A.
+     Hailstorm's storm and Scald's steam (about 1089 to 1104) keep their own.
+   - `hero.gd avg_hit` (729): a way to ask for the attack's average hit with ANOTHER kind's gear bonus in place of its own
+     (rule 7), for `_wake` (1194) and a shot's trail (`heroes/kit.gd`, about 639) to size a ground by.
+   - `wakes.gd _bite` (511): fire: `set_alight` with the ground's figure, 3 s, unless a hotter burn is on the enemy; no
+     damage. Ice: the Chill for 2.5 s, set directly and NOT through `chill_by` (which is what freezes), unless a deeper one
+     is on it; no damage. Steam: as today, its harm its own. A storm: `shock_by`, no strike, no thunder.
+   - Fire, ice and storms laid by `add_patch` and by the melds' own ways (`meldshigh_rules.gd ground`, about 277) go
+     through the same bite, so they follow.
+   - The flagged melds' defaults: Frostbite (`wakes.gd _meld_zone`, about 440: its poison from a figure kept for it), Fumes
+     (about 421: a Burn that came from a ground does not light its cloud), Wildfire's sparks (409), Jolt's burst
+     (`melds52_rules.gd _ended`, about 1068), Rekindle's flare (1050), Flashfire's hotter ground (785).
+6. **The words on the page.** The lines `resolve` writes for a move's page, and the runes' texts in the tables, are the
+   Story chat's, when he has passed them (part 8). Until then the lines say the new rule plainly.
+7. Not touched: Power behind; Poison Cloud; Cracked Ground; Flame's and Frost's effects in front; every meld's own effect
+   but the defaults named; the monsters' words (`foe_words.gd`, `foe_melds*.gd`, `hero.gd hurt_by`); the TypeScript game.
+
+### The checks that hold today's numbers
+
+Each is run with the switches off (nothing may move) and on; where a line holds a number this card changes, the line
+changes with the rule.
+
+- `godot/checks/words_check.gd` holds `resolve` against the old game: every new switch off there with the others (about
+  line 30). 0 differ.
+- `--only=words`, the first seven words' cases (`main.gd`): `_w_strike_front` (about 5254: Lightning's “arcs … at once”,
+  the chain, “arc told 5”; Poison's dose and its eight bites; Frost's freeze), `_w_arcs` (5064), `_w_strike_behind` and
+  `_w_ground` (5372, 5463: the 0.7, the passing through, burning ground's bites, the ice's 0.7 s of chill and its bite,
+  the storm's strikes), `_w_whirl_case` and `_w_lunge_case` (5541, 5599), `_w_more` (5652), `_w_chilled` (5751), `_w_avg`
+  (5025).
+- `--only=words --cases=meld` (`check_melds.gd`): the arcs of Wildfire, Hailstorm and Contagion, Scald's steam,
+  Hailstorm's storm, Frostbite's ice, Contagion's cloud, the hits of Blight and Fumes.
+- `--only=words --cases=m52` (`check_melds52.gd`): one case to a designed meld: every Lightning one, every one with a
+  ground, every Poison one's kind.
+- `--only=talents` (`check_talents.gd`: Kindling about 1228, Rime 1238, Forking and Overload 1263, Venom 1411).
+- `--only=defuniques` (`check_defuniques.gd`, 41 to 43: the halves of Hailstorm, Eruption and Scald; 628), the Prism's line
+  in `check_glows.gd` (1817), the bug hunt (`check_bughunt.gd`, 176).
+- `check_high.gd`, `check_redo.gd`, `check_reap5.gd`, `check_city.gd`, `check_words610.gd`, `check_bbuilds.gd` name
+  `shock_t`, the doses or the burning: each once with the switches on.
+- `check_dmg.gd` and `inventory.gd hit_range`: as the Power design says of them, and the fifth kind.
+
+### A check to add (`--only=damagewords`; thirty blows wherever a number is held; the switches on against off)
+
+1. A Strike of Flame: every blow physical, as hard as a plain Strike (or softer by his answer). A Shot of Flame stops on
+   the first enemy, and leaves its ground along its way and where it ends.
+2. A Power Strike of Flame: physical, with all of Power's bonus.
+3. Burning Ground: an enemy in it burns, as hard as Flame in front of that Strike would burn it, and takes nothing else
+   from the ground; it stops burning 3 s after it steps out; a hotter Burn on it is neither replaced nor lengthened.
+4. Frozen Ground: an enemy in it is Chilled by Chill's figure, takes no damage, and is never frozen by the ground; it is
+   Chilled 2.5 s after it steps out; a Frost Strike on it then freezes it at once.
+5. A Lightning Strike at one of three enemies: who is Shocked (the one, or all three, by his answer); no arc flies at
+   the moment of the hit; on the beat each Shocked enemy sends one bolt, 40% of the hit that Shocked it, to the nearest
+   other; a lone Shocked enemy sends none; a bolt Shocks no one; the bolts are as many as his answer gives; they stop when
+   the Shock runs out.
+6. Shocked Ground: one enemy in it, nothing in 4 s but its Shock; three in it, three bolts a beat; no strike of the storm.
+7. A Poison Strike: every blow poison damage, made more by Poison Damage on gear and not by Physical Damage; as hard as
+   his answer; its dose 20% of the hit over 4 s, Poison Damage in it once; four deep (a Ranger with Venom, eight); flat
+   poison from gear inside the hit; a plain Strike with flat poison carries a blow of poison beside it and no dose.
+8. Blight, Fumes, Frostbite, Contagion: two blows, each half its own kind; Power's part on Blight's physical half only.
+9. Rank II of each of the five, in front and behind: half as strong again.
+10. One meld of each kind of part 3: Conduit (a bolt heals), Wildfire (a bolt sets burning), Forking (its fork as today),
+    Permafrost (ice for the fight, no damage), Smoulder, Tempest; and each flagged one's default.
+11. The Mage: Forking (three bolts from each Shocked enemy), Overload (the Shock passed on, bolts and all), Kindling (her
+    patch Burns).
+12. A monster carrying each of the five words: every number on the hero as with the switches off.
+
+And the damage check's four runs of part 5.
+
+### What must be shown or heard anew
+
+PICTURES FIRST: nothing of this shows in the game until he has seen it and said yes.
+
+ART must make:
+1. A SHOCKED ENEMY: a state that stays 4 s and reads at a glance beside burning, chilled and poisoned, which have their
+   looks (`fx_figures.gd`). Nothing exists for it. What could be its start: the crackle Tempest already puts on what it
+   shocks (`fx_m52p_last.gd`, about 427).
+2. SHOCK'S BEAT: the bolts between Shocked enemies, all at one instant. The arc drawn today (`fx.gd`, the `arc` telling,
+   with the melds' tints of it) could serve as it is; whether the beat wants a flash of its own is Art's.
+3. SHOCKED GROUND: today's storm ground (`fx_wakes.gd`: the floor under a thundercloud, a rim that flickers, arcs that
+   jump about) with no bolt coming down out of the cloud any more. To be looked at: does it still read?
+4. A POISON ATTACK: wherever a look goes by the kind of damage (the number rising off a hit, a burst's or a shot's tint),
+   poison needs its own. Poison's colour and the word Poison's own looks exist.
+5. If he says yes to choice 3: a Lightning attack bursting on those beside its target. The burst is drawn already for
+   lightning's other uses.
+6. Burning Ground, Frozen Ground, Poison Cloud, Cracked Ground: their looks stand.
+
+SOUND must make (the sound rulebook is retired; the sound chat is writing new rules):
+1. SHOCK'S BEAT: one sound for the beat, however many bolts fly. `zap`, played today once for a hit's arcs, could stand in.
+2. SHOCKED GROUND: each of the storm's strikes plays `thunder` today; with the strikes gone the ground is silent between
+   beats. Whether it wants a sound while it lies is Sound's to say.
+3. Nothing else: burning, ice, poison and the hits sound as they do.
+
+---
+
+## 8. What the Story chat must know
+
+### Each description he has set or holds, against these rules
+
+| Word and place | The text set or held with him, as the Story chat's card has it | Do these rules make it true? |
+|---|---|---|
+| Power, in front | “25% increased physical damage, 20% increased AOE. Single Target attacks hit nearby enemies for 50% damage.” | True as written. “Nearby” is within 1.2 tiles |
+| Power, behind | “On hit, gain Might. Might: 6% increased damage for 5 seconds. Stacks up to 5 times.” | True as written. All damage, not physical only |
+| Flame, in front | “Converts attack damage to fire damage. 25% increased fire damage. On hit, apply Burn. Burn: Apply 30% of attack damage as fire damage over 3 seconds. Single Target attacks hit nearby enemies for 100% damage.” | True as written. “Nearby” is within 1.5 tiles |
+| Flame, behind | “Leaves Burning Ground for 4 seconds. Burning Ground: Enemies within Burning Ground are Burned.” | True as written. The line “30% reduced damage” held before it: by choice 2 (the pick: no such line) |
+| Frost, in front | “Converts attack damage to frost damage. 25% increased frost damage. On hit, apply Chill. Chill: Slowed by 30% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. Single Target attacks hit nearby enemies for 100% damage.” | True, with two things it does not say: it is a hit that Chills (a Frost attack) that freezes a Chilled enemy, not any hit; an elite is frozen 0.6 s, a boss never |
+| Frost, behind | “Leaves Frozen Ground for 4 seconds. Frozen Ground: Enemies within Frozen Ground are Chilled.” | True as written |
+| Lightning, in front (held) | “Converts attack damage to lightning damage. 25% increased lightning damage. On hit, apply Shock. Shock: Arcs to another Shocked enemy for 40% of attack damage every X seconds.” | X is 2 by the pick (choice 4). It needs Shock's time said: 4 seconds by the pick. By choice 3's pick it ends with the same last sentence as Flame's and Frost's. “Another” is the nearest, within 3.5 tiles |
+| Lightning, behind | “Leaves Shocked Ground for 4 seconds. Shocked Ground: Enemies within Shocked Ground are Shocked.” | True as written. The earlier draft with a strike every half second is dead |
+| Poison, in front (held) | “20% reduced damage. On hit, apply Poison. Poison: Apply 20% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.” | The Poison sentence is true. The line on converting is to be added in the others' words. “20% reduced damage”: by choice 1 (the pick puts “25% increased poison damage” in its place). A Ranger with Venom stacks 8 |
+| Poison, behind (draft) | “Enemies within Poison Cloud take 25% of attack damage as poison damage per second, and for 2 seconds after leaving.” | True as written; the cloud lies 5 seconds |
+
+NUMBERS THAT MUST CHANGE in a text he has SET: none. In the texts he HOLDS: Poison's “20% reduced damage” (choice 1),
+Lightning's “X” and Shock's time (choice 4), the behind line “30% reduced damage” (choice 2).
+
+### What else it must know
+
+1. “ATTACK DAMAGE” for what a ground does is the attack's average hit, no critical. For Burn, Poison and Shock off a hit it
+   is that hit as it landed.
+2. THE GROUNDS' STATES are weaker a second than the old grounds and outlast them: Burn goes on 3 s after an enemy leaves
+   Burning Ground, Chill 2.5 s, Shock 4 s by the pick.
+3. BURNING GROUND DOES NOT ADD TO A BURN. An enemy burns once, as hard as the hotter of the two.
+4. ONE NAME, TWO THINGS. On a monster, Lightning “shocks you”: the hero takes a fifth more from every blow for 3 s. That
+   is not Shock. Either that one gets another name in the monsters' texts, or a card asks him whether it should follow.
+5. POISON IS A KIND OF DAMAGE NOW: “poison damage” in his texts is exactly so, and “Poison Damage” on gear makes poison
+   attacks bigger, not only doses.
+6. THE BASE WORDS' SHORT TEXTS in the tables are untrue under these rules: Flame's, Frost's and Lightning's behind
+   (“Passes through, hits softer, leaves …”), Lightning's in front (“Arcs to nearby enemies.”), Poison's in front (“A
+   weaker hit that poisons.”, by choice 1).
+7. THE MELDS' TEXTS these rules make untrue, for its pass over the melds:
+   - “A weaker hit” in seventeen melds of Poison (Bloat, Canker, Fever, Gangrene, Hemlock, Hornet, Miasma, Needle,
+     Nightshade, Pestilence, Plague, Spore, Stagnation, Stinger, Strangler, Sump, Viper), by choice 1.
+   - “Passes through” in Rekindle and Flashfreeze behind.
+   - every “arcs to nearby enemies” and “that arcs” of a Lightning meld in front: it applies Shock; what the meld does to
+     “every enemy an arc strikes” it does to every enemy a bolt of its Shock strikes.
+   - “a storm that strikes” and “its bolts” where the storm is the word's own (Conduit, Smite, Jinx, Lodestone, Tempest,
+     Stormfront, Thunderclap, Hailstorm behind): it is Shocked Ground.
+   - “ice that slows” is Frozen Ground and “burning ground” Burning Ground, wherever a meld says them.
+   - Eruption's “A heavy fire hit” and Avalanche's “A heavy cold hit”: half physical, half the element, since 24 Nov.
+   - the sixteen flagged effects of part 3: each is his to settle when its description comes up, and a card for Design if
+     he changes what it does.
+8. TWO TALENTS OF THE MAGE read on in spirit: Forking (“Lightning arcs to two more enemies.”: each bolt of her Shock goes
+   to three) and Overload (“A shocked enemy that dies passes its shock on to the three nearest.”: the real Shock). Kindling's
+   text is truer than before.
+9. THE ROT AXE's text may want a line: it does nothing for a Poison attack.
+
+---
+
+## 9. The lines proposed for his rulebook
+
+Not put there: `docs/gameplay/RULEBOOK.md` is his. Proposed, in “Wordsmithing and power”, after “Burning and poison
+differ”, once he has answered the four choices (the picks are written in; each changes with his answer):
+
+> - **In front changes the damage; behind only leaves something (the Godot game, 29 Nov 2026).** Your words: “A word
+>   behind leaves the damage alone”; and of the passing through, “Out of the game, all three (Recommended)”. A damage word
+>   in front of an attack turns its damage to the word's kind and makes it bigger; a word behind never changes the attack,
+>   and no word behind makes it pass through enemies. An attack with Flame, Frost or Lightning behind hits as hard as
+>   without.
+> - **Five kinds of damage (29 Nov 2026):** physical, fire, frost, lightning and poison. Your words: “have it convert just
+>   like every other  damage word”. Poison in front turns the attack's damage to poison, is 25% increased poison damage as
+>   the other three are of theirs, and applies Poison, four doses deep (the Ranger's Venom, eight). Power in front raises
+>   physical damage only (“Physical only, change it”).
+> - **Three grounds, three states (29 Nov 2026).** Your words: “why arent we just doing enemies within frozen ground are
+>   chilled?  or burned for burning ground?”, “Yes, grounds apply the effect (Recommended)”, and of the ice, “i dont think
+>   frost needs the damage over time, the slow is enough.” Burning Ground Burns, Frozen Ground Chills, Shocked Ground
+>   Shocks: the word's own state with its own numbers, laid on again every half second, never adding up, lasting its own
+>   time after an enemy leaves. No ground does harm of its own; Frozen Ground never freezes by itself. Poison Cloud and
+>   Cracked Ground are as they were.
+> - **Shock (29 Nov 2026).** Your words: “On hit, applies Shock.  Shocked enemies periodically arc bolts to other shocked
+>   enemies for 40% damage.”; “Change the game to my Shock (Recommended)”. Shock lasts 4 seconds. Every 2 seconds, on one
+>   beat for all, each Shocked enemy sends a bolt to the nearest other Shocked enemy within 3.5 tiles for 40% of attack
+>   damage (more with the attribute; Lightning II 60%). A lone Shocked enemy does nothing. Lightning's arcs at the moment
+>   of the hit, and their jumping on (12 Nov), are gone; more bolts are the Mage's lightning path's (Forking, Overload). A
+>   Lightning attack on one enemy also hits those beside it, as Flame's and Frost's do.
+
+---
+
+## How this was checked
+
+- READ, in the game's code, for this card: `godot/scripts/words.gd` (whole), `wakes.gd` (whole), `melds.gd` (whole);
+  `hero.gd` (the hit, the average hit, what a move leaves, the blade and the area, a blow on the hero); `monster.gd` (harm
+  taken, the states and how they run down, burning, chill and freeze, the dose, stun and stagger); `monsters.gd` (the
+  arcs, the bites); `heroes/kit.gd` (a shot's passing through, its trail, its splash); `heroes/mage.gd` (her lightning
+  talents); `melds52_rules.gd`, `meldscity_rules.gd`, `melds46_rules.gd`, `meldshigh_rules.gd`, `mh_bleed.gd`, `mh_cull.gd`
+  (where a meld rides the arcs, lays a ground or reads “shocked”); `uniques.gd` (the uniques that turn a hit); and the
+  tables `assets/words/words.json`, `assets/words/melds52.json`, `assets/loot/imbue.json`, `assets/talents.json`.
+- THE POWER DESIGN's part 1, against the same code: it holds, with the one correction at the head of part 1 here.
+- THE MELDS: all 115 listed from the two tables by a script (25 with each word); each one's kind in part 3 by its text and
+  by a search of the rules files for what it reads (the three hooks of the arcs, the kinds of ground, a ground's figure,
+  `shock_t`, the passing through). Not every line of every rules file was read: a meld's effect that reads one of these in
+  a way the search did not show would be found by Build's step-by-step checks.
+- THE BALANCE: the damage check's report and its runs of 22 and 25 Nov, read; the sums of part 5 by a script of the code's
+  own formulas, held against the check's “worked out” lines. Godot was not run; nothing was fought.
+- THE RECORD for his question on the softer hit: `docs/DESIGN_NOTES.md` (sections 1 and 3), `src/game/words.ts` and
+  `words.gd` (the code's own note), searched for the softer hit, the passing through and their reasons.
+- HIS WORDS: from the two cards in the queue (`rework-the-damage-words-rules`, `shorten-meld-descriptions-so-they-say-what-each`),
+  read 30 Nov 2026, copied letter for letter; the older ones from where the code and his rulebook record them
+  (`words.gd`, `hero.gd`, `docs/gameplay/RULEBOOK.md`).
