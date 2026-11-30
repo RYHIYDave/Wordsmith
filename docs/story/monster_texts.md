@@ -264,7 +264,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - FROSTLOCK (Stilling, Frost): Slows your cooldowns, converts attack damage to frost damage, slows you. (parts only)
 - SLOW BURN (Stilling, Flame): Slows your cooldowns, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn last 50% longer.
 - STORMGLASS (Stilling, Lightning): Slows your cooldowns, converts attack damage to lightning damage, makes you take more damage. A lightning hit makes the taking more damage last 50% longer.
-- TIMESLIP (Stilling, Swift) REDO: Slows your cooldowns, increased movement and action speed. From 2 to 6 tiles, steps out beside you, every 4 seconds.
+- TIMESLIP (Stilling, Swift) REDO: Slows your cooldowns, increased movement and action speed. From 2 to 6 tiles, the monster steps out beside you, every 4 seconds.
 - STANDSTILL (Stilling, Heavy): Slows your cooldowns, knocks you back. (parts only)
 - SHACKLE (Binding, Power): Holds you in place, increased damage and life. Deals 30% more damage while you cannot move.
 - STRANGLER (Binding, Poison): Holds you in place, deals poison damage over time. A hit while you cannot move makes the poison deal its damage 50% faster.
@@ -329,7 +329,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - PIN (Binding, Precise) REDO: Holds you in place, ignores armour. Every other hit holds you in place for 0.5 seconds, 0.6 seconds longer.
 - MAULER (Binding, Frenzied) REDO: Holds you in place, faster at low life. While you cannot move, or on every 2nd hit, strikes you twice more in quick succession for 25% of attack damage each.
 - STOCKADE (Binding, Guarding): Holds you in place, has a Barrier. (parts only)
-- MANACLE (Binding, Lasting) REDO: Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from it.
+- MANACLE (Binding, Lasting) REDO: Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from the monster.
 - SNAG (Binding, Fleeting): Holds you in place, effects are shorter. A hit while you cannot move makes the hold 40% shorter.
 - DRAGNET (Binding, Vast): Holds you in place, increased AOE. (parts only)
 - CINDERBROOD (Reaping, Flame): Rises once on death, converts attack damage to fire damage, applies Burn. Rises as an imp for 5 seconds that hurls fireballs at you every 1.5 seconds for 60% of attack damage.
@@ -337,7 +337,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - STORMWAKE (Reaping, Lightning): Rises once on death, converts attack damage to lightning damage, makes you take more damage. Rises as a stormwisp for 5 seconds that zaps you every 1.2 seconds for 45% of attack damage.
 - BOGBORN (Reaping, Poison): Rises once on death, deals poison damage over time. Rises as a blight toad for 5 seconds that spits at you every 1.5 seconds for 40% of attack damage, then bursts in a poison cloud.
 - CHARNEL (Reaping, Power): Rises once on death, increased damage and life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5 tiles every 2 seconds for 100% of attack damage after 0.8 seconds.
-- IMPALER (Piercing, Power): Projectiles pass through walls, increased damage and life. Each wall a projectile passes through makes it deal 40% more damage.
+- IMPALER (Piercing, Power): Projectiles pass through walls, increased damage and life. Each wall a projectile passes through makes the projectile deal 40% more damage.
 - STINGER (Piercing, Poison): Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6 tiles for 3 seconds that deals 24% of attack damage per second.
 - ICELANCE (Piercing, Frost): Projectiles pass through walls, converts attack damage to frost damage, slows you. A hit while you are slowed freezes you for a moment. FLAG (its number not found)
 - SUNSPEAR (Piercing, Flame): Projectiles pass through walls, converts attack damage to fire damage, applies Burn. Projectiles leave a line of fire 0.5 tiles wide for 2.5 seconds that deals 30% of attack damage as fire damage per second.
