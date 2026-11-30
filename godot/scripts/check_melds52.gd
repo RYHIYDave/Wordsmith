@@ -596,6 +596,10 @@ func film(only := "") -> void:
 				for sp in h.last.spirits:
 					sp["t"] = maxf(float(sp["t"]), float(sp["life"]) - 0.2)
 			var rest := (1.4 if side == "front" else 2.2) + float(LONGER.get(id + ":" + side, 0.0)) + (2.2 if M52.is_reap(id) and side == "behind" else 0.0)
+			# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: a meld of Lightning's twist in front rides its Shock's bolts, which fly on
+			# the beat, not at the hit: a beat more waited)
+			if Words.SHOCK and side == "front" and Words.parts_of(id).has("lightning"):
+				rest += Words.shock_beat()
 			# (THE CITY'S MELDS behind: a vortex's end is its own moment; a snare springs on one walked onto it)
 			if side == "behind" and (M52.is_city(id) or M52.is_city2(id)) and not M52.is_new_rank(id):
 				var of: Array = M52.T()["of"][id]

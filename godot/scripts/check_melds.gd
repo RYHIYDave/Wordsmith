@@ -288,7 +288,8 @@ func _case(w: String, side: String) -> void:
 			var n0: int = M.fx.seen.get("arc", 0)
 			await _hold(0.75)
 			var sparks: int = M.fx.seen.get("arc", 0) - n0
-			var spark := int(maxf(1.0, roundf(float(g.get("dmg", 0.0)) * float(T["wildfire"]["spark"]) / 0.25)))
+			# (words.gd GROUND_STATES: its sparks keep the size of what the ground did a second before, the zone's `was`)
+			var spark := int(maxf(1.0, roundf(float(g.get("was", g.get("dmg", 0.0))) * float(T["wildfire"]["spark"]) / 0.25)))
 			var lost: int = M._w_lost()[3]
 			said += "; the burning ground (Wildfire's: %d) threw %d sparks in 0.75 s (formula one at once, then each %.1f s) at D, 2.2 off it, each %d (formula %.2f x %.1f / 0.25): it lost %d" % [grounds.size(), sparks, T["wildfire"]["every"], spark, g.get("dmg", 0.0), T["wildfire"]["spark"], lost]
 			M._w_is(wrong, grounds.size() == 1 and sparks == 2 and lost == 2 * spark and M.fx.last.get("arc", {}).get("meld") == "wildfire", "%d sparks, lost %d" % [sparks, lost])
@@ -320,6 +321,9 @@ func _case(w: String, side: String) -> void:
 			P[1].chill = 0.3
 			await M._w_strike(h)
 			await M._wait(0.05)
+			# (words.gd SHOCK: its twist rides its Shock's bolts: waited for the beat on which they fly)
+			if Words.SHOCK:
+				await M._w_until(func() -> bool: return M.fx.seen.get("shockBeat", 0) >= 1, 2.6)
 			var passed: Array = []
 			var n: int = M.fx.seen.get("arc", 0)
 			# (the arc passed on from B, frozen by it, to the nearest it had not struck)
@@ -360,14 +364,23 @@ func _case(w: String, side: String) -> void:
 			A.poison_n = 0
 			await _hold(0.3)
 			said += "; Frostbite's ice (%d), biting %.3f a second: A on it poisoned %.3f a second, %d dose (formula a dose as hard as the ice)" % [ice.size(), g.get("dmg", 0.0), A.poison_dps, A.poison_n]
-			M._w_is(wrong, ice.size() == 1 and A.poison_n == 1 and _near(A.poison_dps, float(g.get("dmg", 0.0))), "poison %.3f x%d" % [A.poison_dps, A.poison_n])
+			# (words.gd GROUND_STATES: its poison by the ice's old figure, kept as Frostbite's own: the zone's `was`)
+			M._w_is(wrong, ice.size() == 1 and A.poison_n == 1 and _near(A.poison_dps, float(g.get("was", g.get("dmg", 0.0)))), "poison %.3f x%d" % [A.poison_dps, A.poison_n])
 		["contagion", "front"]:
 			await M._w_strike(h)
 			await M._wait(0.05)
-			var arc := int(maxf(1.0, roundf(_hit() * float(r["arc_dmg"]))))
-			var want: float = arc * maxf(r["poison"], 0.2)
-			said += "; every enemy its arcs strike poisoned: B %.3f, C %.3f a second (formula %d x %.2f = %.3f); D, a chain's jump, %.3f" % [P[1].poison_dps, P[2].poison_dps, arc, maxf(r["poison"], 0.2), want, P[3].poison_dps]
-			M._w_is(wrong, _near(P[1].poison_dps, want) and _near(P[2].poison_dps, want) and P[3].poison_t <= 0.0, "B %.3f C %.3f" % [P[1].poison_dps, P[2].poison_dps])
+			# (words.gd SHOCK: its twist rides its Shock's bolts: on the beat every enemy a bolt strikes is poisoned, a dose more:
+			# A by B's and C's, B by A's, C by none)
+			if Words.SHOCK:
+				var doses: Array = [P[0].poison_n, P[1].poison_n, P[2].poison_n]
+				await M._w_until(func() -> bool: return M.fx.seen.get("shockBeat", 0) >= 1, 2.6)
+				said += "; every enemy its Shock's bolts strike poisoned, a dose more: on the beat A, B and C went from %s doses to %d, %d and %d (formula two bolts on A, one on B, none on C)" % [str(doses), P[0].poison_n, P[1].poison_n, P[2].poison_n]
+				M._w_is(wrong, M.fx.seen.get("shockBeat", 0) == 1 and P[0].poison_n == int(doses[0]) + 2 and P[1].poison_n == int(doses[1]) + 1 and P[2].poison_n == int(doses[2]), "doses %d %d %d" % [P[0].poison_n, P[1].poison_n, P[2].poison_n])
+			else:
+				var arc := int(maxf(1.0, roundf(_hit() * float(r["arc_dmg"]))))
+				var want: float = arc * maxf(r["poison"], 0.2)
+				said += "; every enemy its arcs strike poisoned: B %.3f, C %.3f a second (formula %d x %.2f = %.3f); D, a chain's jump, %.3f" % [P[1].poison_dps, P[2].poison_dps, arc, maxf(r["poison"], 0.2), want, P[3].poison_dps]
+				M._w_is(wrong, _near(P[1].poison_dps, want) and _near(P[2].poison_dps, want) and P[3].poison_t <= 0.0, "B %.3f C %.3f" % [P[1].poison_dps, P[2].poison_dps])
 		["contagion", "behind"]:
 			await M._w_strike(h)
 			var clouds: Array = _patches("venom").filter(func(z): return z.get("meld") == "contagion")
@@ -607,6 +620,9 @@ func _case(w: String, side: String) -> void:
 			var arc := int(maxf(1.0, roundf(_hit(float(r["count_dmg"])) * float(r["arc_dmg"])))) if int(r["arcs"]) > 0 else 0
 			var lost: int = M._w_lost()[1]
 			var want := int(roundf(hits * fork)) + hits * arc
+			# (words.gd SHOCK, LIGHT_SPLASH: its Lightning also hits those beside its target, B among them, with each of its hits)
+			if Words.SHOCK and int(r["arcs"]) == 0 and float(r["splash"]) > 0.0:
+				want += hits * _hit(float(r["count_dmg"]) * float(r["splash_dmg"]))
 			said += "; each hit on A (%d) arcs to the nearest other, B, for %.2f (formula %d x %.1f x %.1f), besides its lightning's %d: B lost %d (formula %d); forking told %d" % [hits, fork, _hit(float(r["count_dmg"])), E["forking"]["share"], k8, arc, lost, want, M.fx.seen.get("meld8", 0)]
 			M._w_is(wrong, lost == want and M.fx.seen.get("meld8", 0) == hits, "B lost %d" % lost)
 		["shiver", "front"], ["shiver", "behind"]:

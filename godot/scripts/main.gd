@@ -5006,6 +5006,9 @@ func _w_reset(h: Hero) -> void:
 	h.stats["crit_chance"] = 0.0
 	fx.seen = {}
 	fx.last = {}
+	# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: Shock's beat counted afresh as a case begins, a whole beat off)
+	if Hero.Words.SHOCK:
+		_monsters._shock_in = Hero.Words.shock_beat()
 	_w_mark()
 
 
@@ -5034,6 +5037,11 @@ func _w_set(h: Hero, i: int, side: String, words: Array) -> Dictionary:
 func _w_avg(h: Hero, i: int, frac := 1.0, might := 0.0) -> float:
 	var r: Dictionary = h.loadout.r(i)
 	var el: float = h._el_pct(str(r["element"]))
+	# (THE DAMAGE WORDS REWORKED, words.gd POWER_PHYS: a hit of two kinds, its two halves, each with its own bonus, Power's on the
+	# physical one alone: hero.gd hit_monster. Only where the move has a `power_k`, which it has with that switch on.)
+	var e2: String = str(r.get("element2", ""))
+	if e2 != "" and r.has("power_k"):
+		return W_ROLL * float(r["dmg_mult"]) * frac * (0.5 * (1.0 + (h.stats["dmg_pct"] + el + might) / 100.0) + 0.5 * (1.0 + (h.stats["dmg_pct"] + h._el_pct(e2) + might) / 100.0) * h._half_k(str(r["element"]), e2, float(r["power_k"])))
 	return W_ROLL * float(r["dmg_mult"]) * frac * (1.0 + (h.stats["dmg_pct"] + el + might) / 100.0)
 
 
@@ -5071,6 +5079,8 @@ func _w_tol(least: float) -> float:
 ## lost beyond the move's own hit is whole arcs; and as many arcs were told as did harm, and three more, the ones called down
 ## out of the sky on the first three struck (the fourth, struck quietly, calls none and none jumps from it).
 func _w_arcs(h: Hero, i: int, struck: int, wrong: Array) -> String:
+	if Hero.Words.SHOCK:
+		return _w_shock_area(h, i, struck, wrong)
 	var r: Dictionary = h.loadout.r(i)
 	var want := _w_hit(h, i)
 	var arc := int(maxf(1.0, roundf(want * float(r["arc_dmg"]))))
@@ -5085,6 +5095,100 @@ func _w_arcs(h: Hero, i: int, struck: int, wrong: Array) -> String:
 	_w_is(wrong, whole and by_arcs == (told - 3) * arc, "the arcs took %d in all (%s), arc told %d" % [by_arcs, str(lost), told])
 	_w_is(wrong, told >= 9 and told <= 15, "arc told %d" % told)
 	return "its lightning: arc told %d: 3 called down on the first three struck, %d that did harm, %d each (formula %d x %.2f), %d in all, to the nearest 2 of each and on by chain; the fourth struck, quiet, called none; in all they lost %s" % [told, told - 3, arc, want, r["arc_dmg"], by_arcs, str(lost)]
+
+
+## (THE DAMAGE WORDS REWORKED, words.gd SHOCK) LIGHTNING IN FRONT OF THE STRIKE, held against his Shock: no arc at the hit (the one
+## told is the bolt out of the sky on what it struck); A, and B and C its burst struck, are Shocked, each one's bolt the word's
+## share of the hit that Shocked it, for a Shock's time; then, a Shock's time watched, the beats: on each, every Shocked one's
+## bolt to the nearest other Shocked (B's and C's to A, A's to B), as many beats as a Shock's time holds, whenever in the beat
+## it was laid; and no longer Shocked after.
+func _w_shock_strike(h: Hero, r: Dictionary, lost: Array, wrong: Array) -> String:
+	var W := Hero.Words
+	var a: Monster = _w_pack[0]
+	var bolts: Array = []
+	for m in _w_pack:
+		bolts.append(int(m.shock_dmg))
+	var want_bolts: Array = []
+	for k in _w_pack.size():
+		want_bolts.append(int(maxf(1.0, roundf(float(lost[k]) * float(r["shock"])))) if lost[k] > 0 else 0)
+	var n_shocked := 0
+	for b in bolts:
+		if b > 0:
+			n_shocked += 1
+	# (a beat may have fallen while the case's picture was taken: its bolts are told already)
+	var early: int = fx.seen.get("shockBeat", 0)
+	var said := "; no arc at the hit (arc told %d: the bolt out of the sky on A%s); Shocked for a Shock's %s s (%.2f s left): each one's bolt %s (formula what it lost x %.2f: %s)" % [fx.seen.get("arc", 0), "" if early == 0 else ", and a beat's bolts since", str(W.shock_secs()), a.shock_t, str(bolts.slice(0, 3)), r["shock"], str(want_bolts.slice(0, 3))]
+	_w_is(wrong, int(r["arcs"]) == 0 and fx.seen.get("arc", 0) == 1 + early * n_shocked and lost[3] == 0 and lost[4] == 0 and lost[5] == 0, "at the hit the pack lost %s, arc told %d" % [str(lost), fx.seen.get("arc", 0)])
+	_w_is(wrong, bolts == want_bolts and a.shock_t > W.shock_secs() - 1.0 and a.shock_t <= W.shock_secs() + 0.001, "Shocked %s for %.2f s" % [str(bolts), a.shock_t])
+	await _w_watch(W.shock_secs() + 0.6)
+	var beats: int = roundi(W.shock_secs() / W.shock_beat()) if bolts[1] > 0 else 0
+	var after := _w_lost()
+	var took: Array = []
+	for k in after.size():
+		took.append(after[k] - lost[k])
+	var want_took: Array = [beats * (bolts[1] + bolts[2]), beats * bolts[0] if bolts[1] > 0 else 0, 0]
+	said += "; over its time the bolts took A %d B %d C %d (formula %d beats: B's and C's on A, A's on B: %s), D E F %d; shockBeat told %d; then no longer Shocked (%.2f)" % [took[0], took[1], took[2], beats, str(want_took), took[3] + took[4] + took[5], fx.seen.get("shockBeat", 0), a.shock_t]
+	_w_is(wrong, took.slice(0, 3) == want_took and took[3] + took[4] + took[5] == 0 and fx.seen.get("shockBeat", 0) == beats and a.shock_dmg <= 0.0, "the bolts took %s, shockBeat told %d, A's Shock %.1f" % [str(took), fx.seen.get("shockBeat", 0), a.shock_dmg])
+	return said
+
+
+## (words.gd SHOCK) LIGHTNING IN FRONT OF A MOVE THAT STRIKES AN AREA, held against his Shock a moment after: all it struck are
+## Shocked, the fourth, struck quietly, too, each one's bolt the word's share of the hit; three bolts out of the sky told, on the
+## first three struck; what each lost beyond the hit is whole bolts, four to a beat (each Shocked one's to its nearest other),
+## as many beats as have fallen since.
+func _w_shock_area(h: Hero, i: int, struck: int, wrong: Array) -> String:
+	var r: Dictionary = h.loadout.r(i)
+	var want := _w_hit(h, i)
+	var bolt := int(maxf(1.0, roundf(want * float(r["shock"]))))
+	var lost := _w_lost()
+	var beats: int = fx.seen.get("shockBeat", 0)
+	var shocked := 0
+	var by_bolts := 0
+	var whole := true
+	for k in lost.size():
+		var more: int = lost[k] - (want if k < struck else 0)
+		whole = whole and more >= 0 and more % bolt == 0
+		by_bolts += more
+		if int(_w_pack[k].shock_dmg) == bolt:
+			shocked += 1
+	_w_is(wrong, shocked == struck and int(r["arcs"]) == 0, "%d Shocked, not %d" % [shocked, struck])
+	_w_is(wrong, whole and by_bolts == beats * struck * bolt, "the bolts took %d in all (%s), %d beats" % [by_bolts, str(lost), beats])
+	_w_is(wrong, fx.seen.get("arc", 0) == 3 + beats * struck, "arc told %d" % fx.seen.get("arc", 0))
+	return "its Shock: all %d it struck Shocked, the fourth, struck quietly, too, each one's bolt %d (formula %d x %.2f); no arcs at the hit: arc told %d, 3 called down on the first three struck and %d bolts on %d beats since; in all they lost %s" % [shocked, bolt, want, r["shock"], fx.seen.get("arc", 0), beats * struck, beats, str(lost)]
+
+
+## (words.gd GROUND_STATES) THE GROUND OF FLAME, FROST OR LIGHTNING BEHIND A MOVE, held against the rule that it applies its
+## word's state and does no harm of its own, over the time it was watched (`seen`, main.gd _w_watch): `dmg`, its figure (fire, its
+## Burn a second; a storm, a bolt).
+func _w_ground_state(h: Hero, r: Dictionary, kind: String, dmg: float, inside: Array, names: String, seen: Dictionary, wrong: Array) -> String:
+	var n: Array = seen["n"]
+	var took: Array = seen["lost"]
+	var a: Monster = _w_pack[inside[0]]
+	match kind:
+		"burn":
+			# (Burned from its first bite, 0.2 s after it is laid, to 3 s after its last: its Burn's bites, twice a second)
+			var bite := int(maxf(1.0, roundf(dmg * 0.5)))
+			for k in inside:
+				_w_is(wrong, n[k] in [8, 9] and took[k] == n[k] * bite, "%s burned %d in %d bites" % ["ABCDEF"[k], took[k], n[k]])
+			_w_is(wrong, absf(a.burn_dps - dmg) < 0.01 and a.burn_t > 1.0 and a.burn_ground, "%s burning %.2f for %.2f s more" % ["ABCDEF"[inside[0]], a.burn_dps, a.burn_t])
+			return "; BURNING GROUND: %s stood in it: each Burned %.2f a second (formula the Burn Flame in front would give, %.2f) and bitten by its Burn alone, %s times for %s (formula 8 or 9 x %d); still burning %.2f s after the ground has gone" % [names, a.burn_dps, dmg, str(n.slice(0, inside.size())), str(took.slice(0, inside.size())), bite, a.burn_t]
+		"ice":
+			for k in inside:
+				_w_is(wrong, n[k] == 0 and took[k] == 0, "%s lost %d on the ice" % ["ABCDEF"[k], took[k]])
+			_w_is(wrong, absf(seen["most"]["chill"] - float(r["zone"]["slow"])) < 0.001 and seen["most"]["frozen"] <= 0.0 and a.chill_t > 0.8, "the ice chilled %.3f, froze %.2f, %.2f s left" % [seen["most"]["chill"], seen["most"]["frozen"], a.chill_t])
+			return "; FROZEN GROUND: %s stood on it: Chilled %.3f (formula Frost in front's Chill, %.3f), no damage (%s), never frozen by it; still Chilled %.2f s after the ground has gone" % [names, seen["most"]["chill"], r["zone"]["slow"], str(took.slice(0, inside.size())), a.chill_t]
+		_:
+			# (Shocked from its first bite: on each beat every one in it sends its bolt to its nearest other)
+			var bolt := int(maxf(1.0, roundf(dmg)))
+			var beats: int = fx.seen.get("shockBeat", 0)
+			# (all it lost since the ground was laid: a beat may have fallen before the watch began)
+			took = _w_lost()
+			var sum := 0
+			for k in inside:
+				sum += took[k]
+			_w_is(wrong, beats in [2, 3] and sum == beats * inside.size() * bolt and fx.seen.get("arc", 0) == beats * inside.size(), "%d beats, the bolts took %d, arc told %d" % [beats, sum, fx.seen.get("arc", 0)])
+			_w_is(wrong, int(a.shock_dmg) == bolt and a.shock_t > 2.0, "%s Shocked %.1f for %.2f s more" % ["ABCDEF"[inside[0]], a.shock_dmg, a.shock_t])
+			return "; SHOCKED GROUND: %s stood in it: each Shocked, its bolt %d (formula Lightning in front's share of the hit, %.2f), no strike of the storm; %d beats while it was watched, %d bolts each, took %s, %d in all (formula %d x %d x %d); still Shocked %.2f s after the ground has gone" % [names, bolt, dmg, beats, inside.size(), str(took.slice(0, inside.size())), sum, beats, inside.size(), bolt, a.shock_t]
 
 
 ## The tellings sent since the case began, by name.
@@ -5288,6 +5392,11 @@ func _w_strike_front(h: Hero, w: String) -> void:
 		_w_is(wrong, style == ("blast" if r["splash_dmg"] >= 1.0 else "shock"), "the splash told as %s" % style)
 	elif w != "lightning":
 		_w_is(wrong, lost[1] == 0 and lost[2] == 0, "B and C took %d and %d with no splash" % [lost[1], lost[2]])
+	# (THE DAMAGE WORDS REWORKED, words.gd SHOCK: Lightning in front applies Shock, no arcs at once: held against that rule)
+	if w == "lightning" and Hero.Words.SHOCK:
+		said += await _w_shock_strike(h, r, lost, wrong)
+		_w_say(what, said, wrong)
+		return
 	match w:
 		"power":
 			var reach: float = fx.last.get("swing", {}).get("reach", 0.0)
@@ -5478,6 +5587,10 @@ func _w_ground(h: Hero, i: int, at: Vector2, rad: float, inside: Array, what: St
 	var g: Dictionary = wakes.list[0]
 	var kind: String = g["kind"]
 	var hit := _w_avg(h, i)
+	# (THE DAMAGE WORDS REWORKED, words.gd BEHIND_PLAIN, GROUND_STATES: the ground is sized by the attack's hit with its OWN kind's
+	# bonus from his gear in place of the attack's: hero.gd ground_hit)
+	if r["zone"] != null and (Hero.Words.BEHIND_PLAIN or Hero.Words.GROUND_STATES):
+		hit = W_ROLL * float(r["dmg_mult"]) * (1.0 + (h.stats["dmg_pct"] + h._el_pct(str(r["zone"]["element"]))) / 100.0)
 	var dmg := 0.0
 	var dur := 4.0
 	var share := 0.0
@@ -5508,6 +5621,13 @@ func _w_ground(h: Hero, i: int, at: Vector2, rad: float, inside: Array, what: St
 		if not inside.has(k):
 			out += took[k]
 	_w_is(wrong, out == 0, "those not in it lost %d" % out)
+	# (THE DAMAGE WORDS REWORKED, words.gd GROUND_STATES: Burning, Frozen and Shocked Ground apply Burn, Chill and Shock and do no
+	# harm of their own: held against that rule)
+	if Hero.Words.GROUND_STATES and (kind in ["burn", "ice"] or (kind == "storm" and Hero.Words.SHOCK)):
+		said += _w_ground_state(h, r, kind, dmg, inside, names, seen, wrong)
+		said += "; then gone (%d lie)" % wakes.list.size()
+		_w_is(wrong, wakes.list.is_empty(), "%d patches still lie" % wakes.list.size())
+		return said
 	match kind:
 		"burn", "ice":
 			var bite := int(maxf(1.0, roundf(dmg * 0.5)))

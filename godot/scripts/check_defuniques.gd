@@ -589,7 +589,11 @@ func run(main, hero, d: String) -> void:
 	foe.poison_dps = 0.0
 	foe.poison_n = 0
 	h.hit_monster(foe, 0, 1.0, false)
-	_line(float(h.loadout.r(0)["poison"]) == 0.0 and foe.poison_dps > 0.0 and foe.poison_t > 0.0, "the same Strike with a ring of 8 flat poison and no Poison word: it is poisoned, %.1f a second for %.0f s" % [foe.poison_dps, foe.poison_t])
+	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: his gear's flat poison is a blow of poison beside the hit, not a dose)
+	if Words.POISON_KIND:
+		_line(float(h.loadout.r(0)["poison"]) == 0.0 and foe.poison_dps <= 0.0 and float(foe.trace.get("move 0 poison", 0.0)) > 0.0, "the same Strike with a ring of 8 flat poison and no Poison word: a blow of poison beside it (%d) and no dose on it" % int(foe.trace.get("move 0 poison", 0.0)))
+	else:
+		_line(float(h.loadout.r(0)["poison"]) == 0.0 and foe.poison_dps > 0.0 and foe.poison_t > 0.0, "the same Strike with a ring of 8 flat poison and no Poison word: it is poisoned, %.1f a second for %.0f s" % [foe.poison_dps, foe.poison_t])
 	foe.poison_t = 0.0
 	foe.poison_dps = 0.0
 	foe.poison_n = 0
