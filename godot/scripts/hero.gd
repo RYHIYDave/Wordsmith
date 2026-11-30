@@ -91,6 +91,8 @@ const HideClip := preload("res://scripts/hide_clip.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Tails := preload("res://scripts/tails.gd")
+## (ATTACK SPEED: the kits' clock for an attack's pictures, attack_frame, his Strike's too)
+const Kit := preload("res://scripts/heroes/kit.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Words := preload("res://scripts/words.gd")
@@ -210,7 +212,7 @@ var walked := 0.0
 
 ## HIS STATS (game/stats.ts derive), as a new Warrior has them (defs.ts CLASSES.warrior) with the Iron Greatsword (7 to 11,
 ## 1.05 a second, his Dex making it 1.09); his gear, his levels and his words change them (loot.gd derive).
-var stats := {"str": 14.0, "dex": 8.0, "int": 6.0, "level": 1, "dmg_min": 7.0, "dmg_max": 11.0, "aps": 1.092, "dmg_pct": 0.0,
+var stats := {"str": 14.0, "dex": 8.0, "int": 6.0, "level": 1, "dmg_min": 7.0, "dmg_max": 11.0, "aps": 1.092, "as_k": 1.04, "dmg_pct": 0.0,
 	"phys_pct": 0.0, "fire_pct": 0.0, "frost_pct": 0.0, "light_pct": 0.0, "poison_pct": 0.0, "cdr": 0.015,
 	"crit_chance": 5.8, "crit_mult": 50.0, "life_regen": 0.6, "life_on_hit": 0.0, "life_on_kill": 0.0, "armor": 0.0,
 	"move_speed": 0.0, "area": 1.0, "gold_find": 0.0}
@@ -242,6 +244,8 @@ var haste_t := 0.0
 ## game.ts `marked`).
 var frenzy := 0
 var frenzy_t := 0.0
+## (FRENZY ON HIT, words.gd FRENZY_ON_HIT: the size of a stack of his Frenzy, as the word behind that last gave one made it)
+var frenzy_each := 0.08
 var shield := 0.0
 var shield_t := 0.0
 ## THE THREE DEFENCES (loot.gd DEFENCE_LAYERS): his barrier, a second life in front of his life that takes every harm first; full
@@ -363,6 +367,10 @@ var ride_way := Vector2.ZERO
 var _side := 0
 var _list := BakedHero.IDLE
 var _t := 0.0
+## (ATTACK SPEED, words.gd ATTACK_SPEED: the greatsword Warrior's pictures' times, clips.json; and the pace his Whirl or Whirlwind
+## is played at, as it was begun)
+var _clips_gs := {}
+var _spin_k := 1.0
 ## the attack he is in: "", "strike", "whirl", "lunge", and how far into it
 var _act := ""
 var _act_t := 0.0
@@ -423,7 +431,10 @@ var stays_down := false
 
 
 func _ready() -> void:
-	tails = Tails.new(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"])
+	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	tails = Tails.new(clips_all["tails"])
+	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
+	_clips_gs = clips_all["warrior"]["lists"]
 	_aura = Sprite2D.new()
 	_aura.texture = Glow.tex()
 	_aura.material = Glow.added()
@@ -593,7 +604,8 @@ func rate() -> float:
 ## (ONRUSH behind, his own: each stack of his Might in a Speed Burst, sooner; with the mana switch on it is off the mana instead,
 ## mana_of: melds46_rules.gd onrush_k)
 func cd_pace() -> float:
-	return frenzy_pace() * ((1.0 - still_k) if still_t > 0.0 else 1.0) / (1.0 if by_mana() else m52.onrush_k())
+	# (FRENZY ON HIT, words.gd FRENZY_ON_HIT: the frenzy is attack speed only, and Red Mist with it: a wait runs as it would)
+	return (1.0 if Words.FRENZY_ON_HIT else frenzy_pace()) * ((1.0 - still_k) if still_t > 0.0 else 1.0) / (1.0 if by_mana() else m52.onrush_k())
 
 
 ## His pace on his feet, tiles a second (game.ts walkPace): his own and his gear's, quickened by his haste; chilled by a
@@ -620,7 +632,8 @@ func walk_pace() -> float:
 ## WARRIOR'S BATTLE AXE: Red Mist, his kills' fury, faster still)
 func frenzy_pace() -> float:
 	var mist: float = 1.0 + float(Talents.D["warriorTune"]["redMist"]["each"]) * red_mist if red_mist_t > 0.0 else 1.0
-	return (1.0 + float(Words.data()["frenzy"]["each"]) * frenzy) * mist
+	# (FRENZY ON HIT: a stack the size its word gave it, Frenzied II's half as big again)
+	return (1.0 + (frenzy_each if Words.FRENZY_ON_HIT else float(Words.data()["frenzy"]["each"])) * frenzy) * mist
 
 
 ## (game.ts hammerStun) A stun of his hammer's (UNIQUE ITEMS, SET 1: Death Knell's rings: uniques.gd).
@@ -635,6 +648,55 @@ func _hammer_stun(m, secs: float) -> void:
 func attack_pace() -> float:
 	# (ONRUSH behind, his own: each stack of his Might in a Speed Burst, 3% off the time between his attacks, after all else)
 	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k()
+
+
+## ATTACK SPEED (words.gd ATTACK_SPEED; his words, 29 Nov 2026: “if i increase my attack speed, you better believe i want my attacks to
+## come out faster”): HOW MUCH FASTER MOVE `i` IS PLAYED, its wind-up, its follow-through, its pictures after the blow, a held move
+## whole: his gear's Attack Speed and his Dexterity's (stats `as_k`), x the action speed of the words in front of it (Swift's, Swift
+## II's, Heavy's slower: words.gd `act_k`), x attack_pace (the frenzy, Red Mist, the Hand, Fervor, Onrush's). Juggernaut's and Charge's
+## giving back of Heavy's slowness is in attack_pace for his quick attack; for another move, only where it is that move's own meld.
+## No limit (his answer 1): words.gd play_soft is the pull back, none. 1 with the switch off.
+func play_pace(i: int) -> float:
+	if not Words.ATTACK_SPEED:
+		return 1.0
+	var p: float = float(stats.get("as_k", 1.0)) * float(loadout.r(i).get("act_k", 1.0)) * attack_pace()
+	if i != 0 and m52 != null:
+		p /= m52.rate_k()
+		var slower: float = float(Words.data()["heavy"]["slower"])
+		match m52.fid(i):
+			"charge":
+				p *= slower
+			"juggernaut":
+				if frenzy > 0:
+					p *= 1.0 + (slower - 1.0) * float(mini(frenzy, int(Words.data()["frenzy"]["max"]))) / float(Words.data()["frenzy"]["max"])
+		return Words.play_soft(p)
+	return p
+
+
+## (ATTACK_SPEED) His quick attack's pace: its blows a second over his weapon's own, as play_pace(0), with what slows or quickens
+## his blows alone besides: a chill on him (half of it), Bloodlust's rakes. 1 with the switch off.
+func tap_pace() -> float:
+	if not Words.ATTACK_SPEED:
+		return 1.0
+	var p := play_pace(0)
+	if chill_t > 0.0:
+		p *= 1.0 - chill_k * 0.5
+	if kit != null and kit.has_method("rate_k"):
+		p *= kit.rate_k()
+	return p
+
+
+## FRENZIED IN FRONT, his answer 3 (words.gd FRENZY_ON_HIT): “The more hurt you are, the harder you hit”: up to the word's most
+## increased damage, none at full life, half of it at half his life, all of it at the last of it; added to the words' other bonuses in
+## front (`rage_over`, their sum). His life against his most as the hit is made; a barrier is not his life. 1 without it.
+func rage_k(i: int) -> float:
+	if not Words.FRENZY_ON_HIT or i < 0 or i > 2:
+		return 1.0
+	var r: Dictionary = loadout.r(i)
+	if not r.has("rage") or max_life <= 0.0:
+		return 1.0
+	var hurt: float = clampf(1.0 - life / max_life, 0.0, 1.0)
+	return 1.0 + float(r["rage"]) * hurt / maxf(0.01, float(r.get("rage_over", 1.0)))
 
 
 ## UNIQUE ITEMS: BROKEN SHACKLES, he can be hit during his swipe move: nothing his moves do keeps blows off him (game.ts hitInMove).
@@ -679,7 +741,22 @@ func _run_later(dt: float) -> void:
 
 ## How long into a Strike its blow lands (useBasic): its wind-up, never more than two fifths of the time between blows.
 func _strike_windup() -> float:
-	return minf(STRIKE["windup"], 0.4 / rate()) * m52.windup_k(0)
+	# (ATTACK SPEED: its own over his pace, never more than two fifths of the time between blows; tap_pace is 1 with the switch off)
+	return minf(STRIKE["windup"] / tap_pace(), 0.4 / rate()) * m52.windup_k(0)
+
+
+## (ATTACK SPEED) A Strike's follow-through: its own over his pace (as it was with the switch off).
+func _strike_follow() -> float:
+	return STRIKE["follow"] / tap_pace()
+
+
+## (ATTACK SPEED) The picture of his Strike now (heroes/kit.gd attack_frame): its wind-up's pictures squeezed or stretched so that its
+## blow's picture (clips.json `hit`) is shown as the blow lands, the pictures after it at his pace.
+func _strike_frame() -> int:
+	var c = _clips_gs.get(str(_list))
+	if c == null:
+		return int(_t * CLIP_FPS)
+	return Kit.attack_frame(c, _act_t, _strike_windup(), tap_pace())
 
 
 # --- his words in the fight ---
@@ -764,7 +841,7 @@ func avg_hit(i: int, frac: float, as_el := "") -> float:
 	# (and the flat damage of the other elements it carries)
 	for e in _flat_extras(el, e2):
 		avg += (float(e[1]) + float(e[2])) / 2.0 * float(r["dmg_mult"]) * frac * (1.0 + (stats["dmg_pct"] + _el_pct(e[0]) + might) / 100.0) / (pk if el == "phys" else 1.0)
-	return avg
+	return avg * rage_k(i)
 
 
 ## (THE DAMAGE WORDS REWORKED, words.gd) ONE HIT OF MOVE `i`, ITS LEAST AND ITS MOST, as the ATTACKS page gives it (inventory.gd
@@ -899,6 +976,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if crit and last != null:
 		m.m52["crit_at"] = last.high.clock()
 	dmg *= m52.more(m, i, quiet)
+	# (FRENZIED IN FRONT, FRENZY_ON_HIT: the more hurt he is, the harder this hits)
+	dmg *= rage_k(i)
 	# (THE LEVELING UNIQUES: The Sure Thing, every hit a critical one, and a critical hit no harder)
 	var sure_thing: bool = uniques != null and uniques.sure_thing()
 	if sure_thing:
@@ -1146,6 +1225,15 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 ## five blows' worth at most, and lasts 5 s from now. Once for each blow that lands, however many it catches: a Whirlwind's
 ## turn through five skeletons is one.
 func _landed_on(i: int) -> void:
+	# FRENZIED BEHIND, ON HIT (words.gd FRENZY_ON_HIT): a stack of Frenzy for each blow of it that lands, as Might; all of them held
+	# FRENZY_SECS from now (x Lasting or Fleeting). The hook for its look: `frenzyHit` (no look answers it yet: Art's to give)
+	if Words.FRENZY_ON_HIT and loadout.r(i)["frenzy_feed"]:
+		var fr: Dictionary = loadout.r(i)
+		frenzy = mini(int(Words.data()["frenzy"]["max"]), frenzy + 1)
+		frenzy_each = float(fr.get("frenzy_each", Words.FRENZY_EACH))
+		frenzy_t = maxf(frenzy_t, Words.FRENZY_SECS * float(fr["last"]))
+		boost_by["frenzy"] = i
+		_tell({"t": "frenzyHit", "x": world.x, "y": world.y, "n": frenzy, "secs": frenzy_t})
 	var more: float = loadout.r(i)["might"]
 	if more <= 0.0:
 		return
@@ -1167,8 +1255,9 @@ func _boons(i: int) -> void:
 		haste_t = 3.0 * float(r["last"]) * float(hk[1])
 		boost_by["haste"] = i
 		_tell({"t": "buff", "kind": "haste", "x": world.x, "y": world.y, "stacks": 1, "secs": haste_t})
-	# FRENZIED in front: each use adds to the frenzy, up to its most, and holds it a while longer
-	if r["frenzy"]:
+	# FRENZIED in front: each use adds to the frenzy, up to its most, and holds it a while longer (FRENZY_ON_HIT: no more; its own
+	# effect is rage_k's)
+	if r["frenzy"] and not Words.FRENZY_ON_HIT:
 		var F: Dictionary = Words.data()["frenzy"]
 		frenzy = mini(int(F["max"]), frenzy + 1)
 		frenzy_t = maxf(frenzy_t, float(F["hold"]) * float(r["last"]) * float(r.get("frenzy_k", 1.0)))
@@ -1215,7 +1304,7 @@ func killed(m) -> void:
 	if i < 0 or i > 2:
 		return
 	var r: Dictionary = loadout.r(i)
-	if r["frenzy_feed"]:
+	if r["frenzy_feed"] and not Words.FRENZY_ON_HIT:
 		var F: Dictionary = Words.data()["frenzy"]
 		frenzy = mini(int(F["max"]), frenzy + 1)
 		frenzy_t = minf(float(F["hold"]) * 3.0 * float(r["last"]), frenzy_t + float(F["hold"]) * float(r["last"]))
@@ -1714,8 +1803,8 @@ func _process(dt: float) -> void:
 		"strike":
 			if not _landed and _act_t >= _strike_windup():
 				_land_strike()
-			var done := int(_t * CLIP_FPS) >= art.count(_side, _list)
-			if done or (_landed and _act_t >= _strike_windup() + STRIKE["follow"] and way != Vector2.ZERO):
+			var done := (_strike_frame() if Words.ATTACK_SPEED else int(_t * CLIP_FPS)) >= art.count(_side, _list)
+			if done or (_landed and _act_t >= _strike_windup() + _strike_follow() and way != Vector2.ZERO):
 				_end_act()
 				can_walk = true
 		"whirl":
@@ -1724,9 +1813,10 @@ func _process(dt: float) -> void:
 			can_walk = true
 			slow = WHIRL["walk"]
 		"whirl1":
-			if not _landed and _act_t >= WHIRL1["hit"]:
+			# (ATTACK SPEED: the one spin played at his pace, its cut and its follow-through sooner; _spin_k 1 with the switch off)
+			if not _landed and _act_t >= WHIRL1["hit"] / _spin_k:
 				_land_whirl1()
-			if _act_t >= WHIRL1["hit"] + WHIRL1["follow"]:
+			if _act_t >= (WHIRL1["hit"] + WHIRL1["follow"]) / _spin_k:
 				_end_act()
 				can_walk = true
 
@@ -1840,6 +1930,7 @@ func _begin_whirl1() -> void:
 	_whirl_full = _whirl_cd
 	mana -= mana_of(1)
 	_landed = false
+	_spin_k = play_pace(1)
 	_start(WHIRL_LIST, "whirl1")
 
 
@@ -1885,6 +1976,8 @@ func _begin_whirl() -> void:
 	_next_bite = 0.0
 	_spun = -1.0
 	_whirl_wake = 0.0
+	# (ATTACK SPEED: the pace it is played at, held as it began: the same cuts closer together, over sooner)
+	_spin_k = play_pace(1)
 	_start(WHIRL_LIST, "whirl")
 
 
@@ -1895,14 +1988,16 @@ func _begin_whirl() -> void:
 func _spin(dt: float, held: bool) -> void:
 	# (LASTING and FLEETING: held longer or shorter; Fleeting's turns coming faster, as many in all)
 	var r1: Dictionary = loadout.r(1)
-	var length: float = WHIRL["channel"] * float(r1["last"])
-	var tick: float = WHIRL["tick"] / float(r1["pace"])
+	# (ATTACK SPEED: its wind-up, length, cuts and follow-through over his pace as it began; _spin_k 1 with the switch off)
+	var length: float = WHIRL["channel"] * float(r1["last"]) / _spin_k
+	var tick: float = WHIRL["tick"] / float(r1["pace"]) / _spin_k
+	var follow: float = WHIRL["follow"] / _spin_k
 	# (UNIQUE ITEMS: Millstone, Whirlwind has no time limit: he spins for as long as he holds)
 	var endless: bool = uniques != null and uniques.wears("millstone")
-	if _spun >= 0.0 and _spun >= length + WHIRL["follow"] and (_landed or not endless):
+	if _spun >= 0.0 and _spun >= length + follow and (_landed or not endless):
 		_end_act()
 		return
-	if _act_t < WHIRL["windup"]:
+	if _act_t < WHIRL["windup"] / _spin_k:
 		return
 	if _spun < 0.0:
 		# (it begins: its words told, and what a use of it gives him given once, now: game.ts beginChannel)
@@ -1916,7 +2011,7 @@ func _spin(dt: float, held: bool) -> void:
 	if _landed:
 		# (let go: the rest of its follow-through, standing out of the spin)
 		_spun += dt
-		if _spun >= _stopped_at + WHIRL["follow"]:
+		if _spun >= _stopped_at + follow:
 			_end_act()
 		return
 	# (ABILITIES: MANA: it goes on while he has the mana for it, paid as it goes: game.ts updateChannel)
@@ -1935,7 +2030,7 @@ func _spin(dt: float, held: bool) -> void:
 	_next_bite -= dt
 	if by_m and length > 0.0:
 		mana = maxf(0.0, mana - mana_of(1) / length * dt)
-	var a := atan2(face.y, face.x) + WHIRL["spin"] * TAU * dt
+	var a := atan2(face.y, face.x) + WHIRL["spin"] * TAU * dt * _spin_k
 	face = Vector2(cos(a), sin(a))
 
 
@@ -1944,7 +2039,7 @@ func _spin(dt: float, held: bool) -> void:
 ## carries it on for a moment from where it stopped, its turns for the word's share.
 func _end_channel(echoes: bool) -> void:
 	var r: Dictionary = loadout.r(1)
-	var length: float = WHIRL["channel"] * float(r["last"])
+	var length: float = WHIRL["channel"] * float(r["last"]) / _spin_k
 	_landed = true
 	_stopped_at = _spun
 	var k := clampf(_spun / length, WHIRL["min_cool"], 1.0)
@@ -2873,11 +2968,14 @@ func _show() -> void:
 		# (the leap's pictures go by how far through the flight he is)
 		i = mini(int(_act_t / _lunge["dur"] * n), n - 1)
 	elif _act == "whirl":
-		# (his spin goes round at 30 frames a second, from its first frame as the wind-up begins)
-		i = int(_act_t * CLIP_FPS) % n
+		# (his spin goes round at 30 frames a second, from its first frame as the wind-up begins; ATTACK SPEED, at his pace)
+		i = int(_act_t * CLIP_FPS * _spin_k) % n
 	elif _act == "whirl1":
 		# (THE ONE-SPIN WHIRL: his spin gone round once, then held on its last as he follows through: figure.ts spinOnce)
-		i = mini(int(_act_t * CLIP_FPS), n - 1)
+		i = mini(int(_act_t * CLIP_FPS * _spin_k), n - 1)
+	elif _act == "strike" and Words.ATTACK_SPEED:
+		# (ATTACK SPEED: his Strike clocked as every kit's attack is: its blow's picture as the blow lands, the rest at his pace)
+		i = mini(_strike_frame(), n - 1)
 	elif _act == "strike" or _landing:
 		i = mini(int(_t * CLIP_FPS), n - 1)
 	else:

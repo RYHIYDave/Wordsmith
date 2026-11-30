@@ -38,6 +38,9 @@ func _init() -> void:
 	Words.ELEMENT_HIT = false
 	Words.DEFENCE_WORDS = false
 	Words.ACTION_SPEED = false
+	# (ATTACK SPEED, AND FRENZY ON HIT: words.gd; the old game's numbers have neither)
+	Words.ATTACK_SPEED = false
+	Words.FRENZY_ON_HIT = false
 	# (THE DAMAGE WORDS REWORKED: the five off, as the old game had the words)
 	for k in Words.REWORK:
 		Words.turn(k, false)

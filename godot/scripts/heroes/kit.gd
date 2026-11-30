@@ -221,7 +221,7 @@ func _aim(reach: float, kind := "", which := -1) -> Vector2:
 		var m = h.monsters.nearest(h.world, reach)
 		if m != null:
 			if kind == "volley":
-				return _lead(m, float(_def(1)["windup"]) + float(T["tune"]["volleyDelay"]) + float(T["tune"]["volleyLead"]))
+				return _lead(m, float(_def(1)["windup"]) / h.play_pace(1) + float(T["tune"]["volleyDelay"]) + float(T["tune"]["volleyLead"]))
 			return m.world
 	return h.world + h.face * 3.0
 
@@ -263,7 +263,8 @@ func _use_basic(at: Vector2) -> void:
 	_face(at)
 	# (a fast weapon's wind-up is never more than two fifths of the time between its blows)
 	# (Haymaker's and Whipcrack's shorter wind-up, as the Strike's (hero.gd): the bug hunt's sixth round)
-	var wind: float = minf(float(_def(0)["windup"]), 0.4 / rate) * (float(h.m52.windup_k(0)) if h.m52 != null else 1.0)
+	# (ATTACK SPEED, words.gd ATTACK_SPEED: its own wind-up over his pace, never more than two fifths of the time between blows)
+	var wind: float = minf(float(_def(0)["windup"]) / h.tap_pace(), 0.4 / rate) * (float(h.m52.windup_k(0)) if h.m52 != null else 1.0)
 	# (A TWO-HIT COMBO, defs.ts COMBO: a melee quick attack's second swing if this one comes soon enough after a first, else the first;
 	# and a small step forward with either: game.ts useBasic)
 	if str(_def(0)["kind"]) == "melee":
@@ -291,14 +292,19 @@ func _use_skill(i: int, at: Vector2) -> void:
 		queued = {"tx": at.x, "ty": at.y, "t": 0.4}
 		return
 	_face(at)
-	_begin(i, at, float(_def(i)["windup"]))
+	# (ATTACK SPEED: its wind-up over his pace for it; 1 with the switch off)
+	_begin(i, at, float(_def(i)["windup"]) / h.play_pace(i))
 
 
 func _begin(i: int, at: Vector2, wind: float) -> void:
 	# (his voice, now and then, as he attacks: game.ts begin, engine/audio.ts heroVoice)
 	h.sfx.voice(h.cls, "attack")
 	var def := _def(i)
-	attack = {"skill": i, "age": 0.0, "wind": wind, "t": wind + float(def["follow"]), "second": i == 0 and combo == 1}
+	# (ATTACK SPEED: its follow-through and its pictures after the blow at his pace; only with the switch on is it kept)
+	var pk: float = h.tap_pace() if i == 0 else h.play_pace(i)
+	attack = {"skill": i, "age": 0.0, "wind": wind, "t": wind + float(def["follow"]) / pk, "second": i == 0 and combo == 1}
+	if Words.ATTACK_SPEED:
+		attack["pace"] = pk
 	let_go_t = -1.0
 	_anim_t = 0.0
 	windup = {"skill": i, "tx": at.x, "ty": at.y, "t": wind}
@@ -380,6 +386,9 @@ func _begin_channel(i: int, at: Vector2) -> void:
 	h.uses[i] += 1
 	h._time_word_sound(i)
 	channel = {"skill": i, "t": 0.0, "next": 0.0, "bites": 0, "tx": at.x, "ty": at.y, "wake": 0.0}
+	# (ATTACK SPEED: the pace it is played at, held as it began: the same bites closer together, over sooner, the Snipe drawn sooner)
+	if Words.ATTACK_SPEED:
+		channel["k"] = h.play_pace(i)
 	var to: Vector2 = at - h.world
 	var way: Vector2 = to / to.length() if to.length() >= 0.01 else h.face
 	h._cast(i, str(def["kind"]), h.world, way)
@@ -398,7 +407,8 @@ func _update_channel(dt: float) -> void:
 	var i: int = ch["skill"]
 	var def := _def(i)
 	var r: Dictionary = h.loadout.r(i)
-	var length: float = float(def.get("channel", 0.0)) * float(r["last"])
+	var ck: float = float(ch.get("k", 1.0))
+	var length: float = float(def.get("channel", 0.0)) * float(r["last"]) / ck
 	var hold := _holding()
 	if def["kind"] == "snipe":
 		if hold:
@@ -409,13 +419,13 @@ func _update_channel(dt: float) -> void:
 		ch["t"] = float(ch["t"]) + dt
 		_hold_pose(i, def)
 		if not hold or float(ch["t"]) >= length:
-			snipe_power = minf(1.0, float(ch["t"]) / float(T["swap"]["snipe"]["full"]))
+			snipe_power = minf(1.0, float(ch["t"]) / (float(T["swap"]["snipe"]["full"]) / ck))
 			var to := Vector2(ch["tx"], ch["ty"])
 			_end_channel(false)
 			_deliver(i, h.world, to, 1.0, true)
 			snipe_power = 0.0
 		return
-	var tick: float = float(def.get("tick", 0.25)) / float(r["pace"])
+	var tick: float = float(def.get("tick", 0.25)) / float(r["pace"]) / ck
 	# (ABILITIES: MANA: it goes on while he has the mana for it, paid as it goes: game.ts updateChannel)
 	var by_m: bool = float(r["mana"]) > 0.0
 	if int(ch["bites"]) > 0 and (not hold or (h.mana <= 0.0 if by_m else float(ch["t"]) >= length - 1e-6)):
@@ -460,7 +470,8 @@ func _end_channel(echoes: bool) -> void:
 	var i: int = ch["skill"]
 	var def := _def(i)
 	var r: Dictionary = h.loadout.r(i)
-	var length: float = float(def.get("channel", 0.0)) * float(r["last"])
+	var ck: float = float(ch.get("k", 1.0))
+	var length: float = float(def.get("channel", 0.0)) * float(r["last"]) / ck
 	var part: float = clampf(float(ch["t"]) / length, 0.0, 1.0) if length > 0.0 else 1.0
 	if charges[i] > 0:
 		charges[i] -= 1
@@ -468,7 +479,9 @@ func _end_channel(echoes: bool) -> void:
 	cd[i] = float(r["cooldown"]) if float(r["mana"]) > 0.0 else float(r["cooldown"]) * maxf(float(T["tune"]["channelMinCool"]), part)
 	full[i] = maxf(0.01, cd[i])
 	if not attack.is_empty():
-		attack["t"] = float(def["follow"])
+		attack["t"] = float(def["follow"]) / ck
+		if ch.has("k"):
+			attack["pace"] = ck
 	let_go_t = 0.0
 	_say({"t": "channelEnd", "kind": def["kind"], "x": h.world.x, "y": h.world.y, "el": r["element"], "part": part})
 	if echoes and float(r["echo"]) > 0.0 and int(ch["bites"]) > 0:
@@ -754,9 +767,10 @@ func _way_of() -> int:
 
 ## (figure.ts attackFrame) The frame of an attack `age` seconds after it was begun, its wind-up `wind`: the picture's own wind-up
 ## played to end when the rules' does, then at its own pace.
-static func attack_frame(c: Dictionary, age: float, wind: float) -> int:
+## (ATTACK SPEED, words.gd ATTACK_SPEED: `pace`, how much faster the pictures after the blow are played: 1 with the switch off)
+static func attack_frame(c: Dictionary, age: float, wind: float, pace := 1.0) -> int:
 	var hit: float = float(c["hit"]) if c.get("hit") != null else 0.0
-	var t := ((age / wind) * hit if wind > 0.0 else hit) if age < wind else hit + (age - wind)
+	var t := ((age / wind) * hit if wind > 0.0 else hit) if age < wind else hit + (age - wind) * pace
 	return floori(t * float(c["fps"]) + 1e-6)
 
 
@@ -784,21 +798,23 @@ func picture(side: int) -> Array:
 	var way := _way_of()
 	# (A MOVE HELD, figure.ts: its beginning while it winds up, held round and round while it goes on, let go after; where his
 	# pictures have them)
+	# (ATTACK SPEED: a move held, its pictures at the pace it is played at; 1 with the switch off)
+	var pk: float = float(attack.get("pace", 1.0))
 	if not channel.is_empty() and L.has("41"):
-		return [41, held_frame(L["41"], float(channel["t"]))]
+		return [41, held_frame(L["41"], float(channel["t"]) * float(channel.get("k", 1.0)))]
 	if let_go_t >= 0.0 and not attack.is_empty() and L.has("43"):
 		var c: Dictionary = L["43"]
-		if let_go_t < (int(c["n"]) - 1) / float(c["fps"]):
-			return [43, clampi(floori(let_go_t * float(c["fps"]) + 1e-6), 0, int(c["n"]) - 1)]
+		if let_go_t * pk < (int(c["n"]) - 1) / float(c["fps"]):
+			return [43, clampi(floori(let_go_t * pk * float(c["fps"]) + 1e-6), 0, int(c["n"]) - 1)]
 	if not windup.is_empty() and float(_def(int(windup["skill"])).get("channel", 0.0)) > 0.0 and L.has("42") and not attack.is_empty():
-		return [42, mini(int(L["42"]["n"]) - 1, attack_frame(L["42"], float(attack["age"]), float(attack["wind"])))]
+		return [42, mini(int(L["42"]["n"]) - 1, attack_frame(L["42"], float(attack["age"]), float(attack["wind"]), pk))]
 	if not attack.is_empty():
 		var s: int = attack["skill"]
 		# (THE MAGE'S AND THE RANGER'S MOVES TO LEARN: a move with pictures of its own is those, standing or walking: figure.ts,
 		# clips.moves; the bake's 129 to 132)
 		var mine: int = {"snare": 129, "rally": 130, "ball": 131, "spear": 132}.get(h.loadout.id(s), -1)
 		if mine > 0 and L.has(str(mine)):
-			return [mine, mini(int(L[str(mine)]["n"]) - 1, attack_frame(L[str(mine)], float(attack["age"]), float(attack["wind"])))]
+			return [mine, mini(int(L[str(mine)]["n"]) - 1, attack_frame(L[str(mine)], float(attack["age"]), float(attack["wind"]), pk))]
 		# (a combo's second swing: its own pictures, made walking too: figure.ts attackSkill 2, clips.attack2, attack2Walk)
 		var second: bool = attack.get("second", false) and L.has("19")
 		var list := (19 if second else 14) if s == 0 else 20
@@ -809,7 +825,7 @@ func picture(side: int) -> Array:
 			list = (19 if second else 14) if s == 0 else 20
 			c = L.get(str(list))
 		if c != null:
-			return [list, mini(int(c["n"]) - 1, attack_frame(c, float(attack["age"]), float(attack["wind"])))]
+			return [list, mini(int(c["n"]) - 1, attack_frame(c, float(attack["age"]), float(attack["wind"]), pk))]
 	if way >= 0:
 		# (his walk by how far he has gone, to the nearest picture: figure.ts, a walk whose feet grip the floor)
 		var list := 2 if way == 0 else 2 + way
