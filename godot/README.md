@@ -2355,6 +2355,87 @@ line to another of the answers that were offered changes the game with no other 
     checks the design names once with the switches on (high, redo, reap5, city, words610, bbuilds, glows, bughunt): the
     damage words check holds the Mage's Forking, Overload and Kindling itself.
 
+## Attack speed, and Frenzy on hit (the Build agent, 30 Nov 2026; BOTH SWITCHES OFF until his yes)
+
+His words, in the Story chat, 29 Nov 2026 (his clock), by 19:30: “I think Frenzy behind should stack just like Might.  And it
+should just be attack speed, not action speed.  But frenzy in front needs its own thing.”; by 19:37: “yes a new stat, but action
+speed would encompass that as well.  if i increase my attack speed, you better believe i want my attacks to come out faster”. The
+design: `docs/gameplay/attack_speed_and_frenzy.md` (its part 8 is this build; the card `add-attack-speed-and-change-frenzy`).
+HIS FOUR ANSWERS, 29 Nov 2026, by 22:16, by pop-up: how fast a big move may get, “No limit.  If things get weird we’ll pull it
+back” (not the design's pick: no softening); a Heavy attack played slower, “Yes, Heavy mirrors Swift (Recommended)”; what
+Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 melds made with Frenzied, “Yes, all of them with it
+(Recommended)”.
+
+- THE SWITCHES: `words.gd` `ATTACK_SPEED` and `FRENZY_ON_HIT`, both OFF. Off, every number, line and blow is the game's as it
+  was (with them off `resolve` adds nothing to a move: the keys below are there only with a switch on). To switch one on, its one
+  line: `static var ATTACK_SPEED := true`, `static var FRENZY_ON_HIT := true`; for a run, `WS_ATTACK_SPEED=1`,
+  `WS_FRENZY_ON_HIT=1`. `checks/words_check.gd` turns both off.
+- ATTACK_SPEED ON: every attack's wind-up, its follow-through and its pictures after the blow are divided by his pace for it,
+  `hero.gd play_pace(i)`: gear's Attack Speed and Dexterity's (`loot.gd derive`, the new stat `as_k`), x the action speed of
+  the words in front of that attack (`words.gd resolve`, `act_k`: Swift's figure, 1.25 at no points, and any meld of Swift;
+  Swift II a further 1.15, `melds52.gd _rank`; Heavy 1 / 1.25), x `attack_pace()` (the frenzy, Red Mist, the Half-Carved
+  Hand, Fervor, Onrush's; Juggernaut's and Charge's giving back of Heavy's slowness for the quick attack, and for another move
+  only where it is that move's own meld). A tap attack (`tap_pace`: with a chill on him and Bloodlust's rakes too) comes as
+  often as it did; its wind-up is the lesser of its own over his pace and two fifths of the time between blows. A held move is
+  played faster whole, its pace held as it begins: the same cuts closer together, over sooner, its picture spun faster (the
+  greatsword's Whirlwind and one-spin Whirl, `hero.gd _spin_k`; the kits' Beam and Snipe, `kit.gd` `channel["k"]`), its wait
+  after a whole spin all of it. Where it is done: `kit.gd _use_basic`, `_use_skill`, `_begin` (`attack["pace"]`),
+  `attack_frame` (the pictures after the blow at the pace), `picture`, `_update_channel`, `_end_channel`, `_aim` (Volley's lead);
+  `warrior_arms.gd _own_picture`; the greatsword's own, `hero.gd _strike_windup`, `_strike_follow`, `_strike_frame` (his Strike
+  now clocked as every kit's attack is: its blow's picture, clips.json `hit`, as the blow lands), the `whirl1` and `whirl`
+  steps, `_spin`, `_end_channel`, `_show`. NOT sped: a cooldown, a mana cost, an evade, what flies, what is left behind, Twin's
+  second blow and the echoes, the Brawler (his own pace already), a monster's wind-up. His answer 1, no limit: past twice as
+  fast the clips' pictures are skipped (he accepted it); `words.gd PLAY_KNEE` is the pull back (0: none; 2.0 would be the
+  design's own softening, `play_soft`).
+- FRENZY_ON_HIT ON: Frenzied behind an attack gives a stack of Frenzy for each blow of it that lands (`hero.gd _landed_on`, where
+  Might is given; however many it catches, one), 8% attack speed a stack (`FRENZY_EACH`; Frenzied II 12%, `frenzy_each`), 5 at
+  most, held 5 s from the last (`FRENZY_SECS`, x Lasting or Fleeting), all gone together. No stack on a use (`_boons`) or a
+  kill (`killed`); a wait no sooner with it, Red Mist with it (`cd_pace`). Frenzied in front: `hero.gd rage_k`, up to 60%
+  increased damage the lower his life (`RAGE_MOST`; none at full, 30% at half; Frenzied II 90%), added to the words' other
+  bonuses in front (`rage_over`), read as each hit is made (`hit_monster`, `avg_hit`); a barrier is not his life. The 25 melds
+  made with Frenzied give both, by their parts; their own effects are as they were, reading his Frenzy whatever gave it (the
+  design's "leans", its section 6, wait for the Story chat's texts). The move's page, until the Story chat's wording: “Frenzied:
+  up to +60% damage the lower your life (+30% at half life).”; “of Frenzy: each hit that lands adds +8% attack speed for 5 s (up
+  to 5 times).” `words.json`'s `frenzy` `hold` (3) is untouched: the melds' own adds still use it.
+- FOR ART (not made here; pictures first): a look for Frenzied in front's new effect, and the frenzy's sparks moved to a blow that
+  lands. THE HOOK: with FRENZY_ON_HIT on, each stack given tells `{"t": "frenzyHit", x, y, n, secs}` (`hero.gd _landed_on`);
+  nothing answers it yet, and the old `frenzy` (a use) and `frenzyFed` (a kill) are no longer told. Frenzied in front has no
+  event of its own: its strength is `hero.rage_k(i)` - 1, there to be read by a look each frame.
+- STILL HOLDING TODAY'S RULE, to change with the switches when they go on (each passes with them off): `check_words610.gd`'s
+  cases `["frenzied", "front"]` and `["frenzied", "behind"]`, `check_bughunt.gd`'s “Guarding and Frenzied in front of the quick
+  attack”, `check_talents.gd`'s Red Mist (true of his swings still), the words walk's Swift and Heavy cases, and the melds'
+  films' kill moments behind (`check_melds52.gd`, `check_redo.gd`).
+- A FILM FOR HIM (pictures first, the design's ask): `--only=attackspeedfilm --shots=<dir>` (`film_attack_speed.gd`), with
+  `--write-movie <dir>/raw.avi --fixed-fps 60`: the hammer's Earthquake, the greatsword's Whirlwind and the Ranger's Volley,
+  each today, with Swift in front, at +100% and at +200% attack speed, labelled, with a clock from the press, and stills.
+  `--frames=1` keeps every picture of it (`<dir>/frames/00001.jpg` ...) for ffmpeg at 60 a second (Godot's own movie writer
+  records at the project's 960x540, not the phone's size). Made 30 Nov 2026 at 1266x584, 42.6 s.
+- CHECKS (30 Nov 2026; each under `--fixed-fps 30 --phone=1266x585 --touch=1`):
+  - `--only=attackspeed --shots=<dir>` (`check_attack_speed.gd`, 74 of 74), his moves stepped by hand a sixtieth of a second at a
+    time: BOTH OFF, the greatsword's Strike and Whirlwind, the hammer's Smash and Earthquake, the Ranger's Shot and Volley at his
+    attack speed x1, 1.25, 1.4, 2 and 3: each as the game has had it (the Earthquake 0.633 s, the Volley 0.4 s, the Whirlwind's
+    8 cuts in 2.4 s at every speed); the words make nothing new; Frenzied a stack on use and on a kill, the frenzy shortening a
+    wait. ATTACK_SPEED ON: each lands at its own wind-up over his pace to a step (the Earthquake 0.633, 0.517, 0.467, 0.317,
+    0.217 s; the Volley 0.417, 0.333, 0.300, 0.217, 0.150 s; the Whirlwind's 8 cuts in 2.40, 1.93, 1.72, 1.20, 0.80 s), the
+    picture shown as the blow lands its clip's blow picture to one picture at every pace (the greatsword's Strike too), over at its
+    follow-through over his pace, a whole wait after it; Swift's 1.25, Swift II's 1.4375, Heavy's 0.8, Onrush's 1.25; the
+    Lunge's flight, Swift's arrow and a wait not sped; from one landing to the next, Swift 0.800 and Heavy 1.250 of the time
+    without for the Strike, the Earthquake (0.802, 1.252), the Volley and the Whirlwind; the Earthquake with Heavy 0.800 s, with
+    Swift 0.517 s, the blow's picture in both. FRENZY_ON_HIT ON: Frenzied behind the Strike, one blow through 2 of the pack 1
+    stack held 5.0 s, a blow at the air none, a kill none more; a Strike every half second, stacks 1, 2, 3, 4, 5, 5, 5, all gone
+    together 4.52 s after the last; Frenzied in front no stack on use; 5 stacks his attack speed x1.40 and a wait x1.00, the
+    Earthquake 0.467 s; Frenzied II 12% and 90%; Frenzied in front of the Strike a hit of 150 at full life, 195 at half (x1.300),
+    231 at a tenth (x1.540), 239 at the last of it; the 25 melds made with Frenzied; Berserk behind, a stack on hit. The table of
+    today beside new is printed (`ATTACKSPEED TABLE`).
+  - With both off, as the main line: `--only=damagewordsdump --dump=<file>` (every move with every word in front and behind at 0,
+    50 and 100 points, Frenzied and Swift and Heavy among them, and the fight of the five damage words on the pack), written from
+    this branch and from the main line's own scripts (8de2baa0): the same file to the byte (90915 lines). `--only=actionspeed` 22
+    of 22; `--only=onrushbehind` 23 of 23; `--only=words --cases=610:frenzied` 6 of 6 (Frenzied's six cases, today's rule); `--only=talents` 88 of 89, Red Mist
+    among them, its one wrong (66, Minefield's three traps) the same from the main line's own scripts.
+  - NOT RUN: `checks/words_check.gd` (it cannot be run here); the whole suite; `check_bughunt.gd`, `check_melds52.gd`,
+    `check_redo.gd` and the damage check (`--only=dmg`) with the switches on; the kits' held moves (the Mage's Beam, the Ranger's
+    Snipe) measured in the fight (their code is the Whirlwind's way, `kit.gd _update_channel`, not stepped by the check).
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
