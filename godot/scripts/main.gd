@@ -4032,6 +4032,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "actionspeed": await preload("res://scripts/check_action_speed.gd").new().run(self, hero, dir); get_tree().quit(); return
+	# (ONRUSH BEHIND A MOVE, HIS OWN, melds52.gd ONRUSH_QUICK: --only=onrushbehind, on the words check's pack: check_onrush_behind.gd)
+	if _arg("only") == "onrushbehind": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4848,6 +4850,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		await get_tree().process_frame
 		frames += get_process_delta_time()
 	_w_frame = frames / 30.0
+	if _arg("only") == "onrushbehind":
+		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
+		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
 		await preload("res://scripts/check_melds52.gd").new(self, h).film(_arg("cases").trim_prefix("m52film").trim_prefix(":"))

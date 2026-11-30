@@ -231,6 +231,8 @@ var strike_words: Dictionary:
 ## feet, for `haste_t` seconds more.
 var might := 0.0
 var might_t := 0.0
+## (the size of one stack of his might, as whatever last gave it gave it: his stacks are his might over this, might_stacks)
+var might_each := 0.0
 var haste := 0.0
 var haste_t := 0.0
 ## FLOORS 6 TO 10'S WORDS ON HIM (game.ts Hero frenzy, frenzyT, shield, shieldT; game.ts boons, kill): THE FRENZY, Frenzied: so
@@ -588,8 +590,10 @@ func rate() -> float:
 
 
 ## How fast the waits of his moves come round (game.ts updateHero `pace`): the frenzy's quicker; STILLING, on a monster, slower.
+## (ONRUSH behind, his own: each stack of his Might in a Speed Burst, sooner; with the mana switch on it is off the mana instead,
+## mana_of: melds46_rules.gd onrush_k)
 func cd_pace() -> float:
-	return frenzy_pace() * ((1.0 - still_k) if still_t > 0.0 else 1.0)
+	return frenzy_pace() * ((1.0 - still_k) if still_t > 0.0 else 1.0) / (1.0 if by_mana() else m52.onrush_k())
 
 
 ## His pace on his feet, tiles a second (game.ts walkPace): his own and his gear's, quickened by his haste; chilled by a
@@ -629,7 +633,8 @@ func _hammer_stun(m, secs: float) -> void:
 
 ## How much faster his attacks are played (game.ts frenzyPace x handPace): the frenzy's, and the Half-Carved Hand's below half life.
 func attack_pace() -> float:
-	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k()
+	# (ONRUSH behind, his own: each stack of his Might in a Speed Burst, 3% off the time between his attacks, after all else)
+	return frenzy_pace() * (uniques.hand_pace() if uniques != null else 1.0) * melds.fervor_pace() * m52.rate_k() / m52.onrush_k()
 
 
 ## UNIQUE ITEMS: BROKEN SHACKLES, he can be hit during his swipe move: nothing his moves do keeps blows off him (game.ts hitInMove).
@@ -1025,6 +1030,7 @@ func _landed_on(i: int) -> void:
 	if more <= 0.0:
 		return
 	might = minf(more * m52.might_most(i), might + more * m52.might_k(i))
+	might_each = more
 	# (LASTING and FLEETING: as long as everything its move gives)
 	might_t = maxf(might_t, 5.0 * float(loadout.r(i)["last"]) * m52.might_secs(i))
 	boost_by["might"] = i
@@ -1540,7 +1546,7 @@ func _process(dt: float) -> void:
 		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0:
 			lunge_at = _pointer(way, LUNGE["range"])
 		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and move_open(2):
-			if mana < float(loadout.r(2)["mana"]):
+			if mana < mana_of(2):
 				no_mana()
 			else:
 				_begin_lunge(lunge_at)
@@ -1712,7 +1718,7 @@ func _begin_whirl1() -> void:
 	var r: Dictionary = loadout.r(1)
 	_whirl_cd = float(r["cooldown"])
 	_whirl_full = _whirl_cd
-	mana -= float(r["mana"])
+	mana -= mana_of(1)
 	_landed = false
 	_start(WHIRL_LIST, "whirl1")
 
@@ -1808,7 +1814,7 @@ func _spin(dt: float, held: bool) -> void:
 	_spun += dt
 	_next_bite -= dt
 	if by_m and length > 0.0:
-		mana = maxf(0.0, mana - float(r1["mana"]) / length * dt)
+		mana = maxf(0.0, mana - mana_of(1) / length * dt)
 	var a := atan2(face.y, face.x) + WHIRL["spin"] * TAU * dt
 	face = Vector2(cos(a), sin(a))
 
@@ -1898,7 +1904,7 @@ func _begin_lunge(target: Vector2) -> void:
 	# (THE HIGH CITY'S RUNES MELDED: Spark behind, his dodge back a third sooner: mh_surge.gd)
 	_lunge_cd = float(loadout.r(2)["cooldown"]) * last.high.surge.dodge_cd_k()
 	_lunge_full = _lunge_cd
-	mana -= float(loadout.r(2)["mana"])
+	mana -= mana_of(2)
 	_lunge = {"from": world, "to": land, "dur": 0.26 + dist * 0.03}
 	_act = "lunge"
 	_act_t = 0.0
@@ -2444,13 +2450,30 @@ func by_mana() -> bool:
 	return loadout.limit == "mana"
 
 
+## What move `i` costs him in mana at this moment: its own (words.gd resolve), and ONRUSH behind, his own: each stack of his Might
+## in a Speed Burst, 3% less (melds46_rules.gd onrush_k: 1 but for that; a move costs mana only with the mana switch on).
+func mana_of(i: int) -> float:
+	return float(loadout.r(i)["mana"]) * m52.onrush_k()
+
+
+## His stacks of Might, the count his buff shows: his might over the size of one stack as it was last given (Power behind, a
+## meld made with Power, a kill's or an orb's); none with no might, never more than the most a move of his lets it reach (5; 7
+## with Momentum behind one).
+func might_stacks() -> int:
+	if might <= 0.0 or might_each <= 0.0:
+		return 0
+	var most := 5.0
+	for i in 3:
+		most = maxf(most, m52.might_most(i))
+	return clampi(roundi(might / might_each), 1, roundi(most))
+
+
 ## (game.ts manaToBegin) What move `i` must have in mana to be begun: all it costs, or for one held, its first bite's worth.
 func mana_to_begin(i: int) -> float:
-	var r: Dictionary = loadout.r(i)
 	var def: Dictionary = Words.skill(loadout.id(i))
 	if float(def.get("channel", 0.0)) > 0.0 and float(def.get("tick", 0.0)) > 0.0:
-		return float(r["mana"]) * float(def["tick"]) / float(def["channel"])
-	return float(r["mana"])
+		return mana_of(i) * float(def["tick"]) / float(def["channel"])
+	return mana_of(i)
 
 
 ## (game.ts noMana) Not enough mana: a dull sound and the words, not again for a moment.

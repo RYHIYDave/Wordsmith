@@ -443,7 +443,7 @@ func _use_evasive(at: Vector2, way: Vector2) -> void:
 	if charges[2] < 1:
 		return
 	# (ABILITIES: MANA: not without the mana for it: game.ts useEvasive, noMana)
-	if h.mana < float(h.loadout.r(2)["mana"]):
+	if h.mana < h.mana_of(2):
 		h.no_mana()
 		return
 	var land := _reach_point(at, float(def["range"]))

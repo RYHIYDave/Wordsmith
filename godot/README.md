@@ -2174,6 +2174,46 @@ stay, cooldowns follow (Recommended)”. The design: `docs/gameplay/action_coold
   the byte from the scripts before this change. `checks/words_check.gd` turns the switch off. The words walk (`--only=words`)
   says the same before and after (24 of its 67 lines were wrong before this, none of them Swift's part, and are the same 24).
 
+## Onrush behind a move: 3% action speed for each stack of Might in a Speed Burst (the Build agent, 29 Nov 2026; OFF until his yes)
+
+His words, 29 Nov 2026, his correction of what the meld Onrush (Swift and Power) says behind a move: “Onrush, behind: On use,
+gain Speed Burst and Might.  While affected by Speed Burst, gain 3% action speed per stack of Might.” Told it is a new effect
+and not what the meld does today: “Change the meld to mine (Recommended)”. Whether Might comes from the use or from hits:
+“From hits, as Power does now (Recommended)”. Which moves get faster: “if might stacks affect other attacks besides the attack
+it is attached to, then so does Speed Burst”, read as every move of his. The design: `docs/gameplay/onrush_behind.md`.
+
+- THE SWITCH: `melds52.gd` `ONRUSH_QUICK`, OFF. Off, Onrush behind is as it was: its hold of Might, his bowling aside, its
+  text. To switch it on, that one line: `static var ONRUSH_QUICK := true`.
+- ON: behind a move Onrush gives Speed Burst on each use and Might on each hit that lands, as its two words do. Its own:
+  while a Speed Burst is on him (his haste, whatever gave it), each stack of his Might (whatever gave it) takes 3% off the
+  time between uses of every move of his: `melds46_rules.gd` `onrush_k` (1 less 3% a stack: 0.85 at 5, 0.79 at Momentum's 7),
+  dividing `hero.gd` `attack_pace` (his attacks: the Strike, the kits' quick attacks, the Brawler's) and `cd_pace` (every wait
+  of his moves). The share comes off after any other action speed, flat, with no cap but the stacks. With the mana switch on
+  the wait is left alone and a move's mana is that share less (`hero.gd` `mana_of`, which every place a move's mana is asked
+  for or taken now reads: `hero.gd`, `heroes/kit.gd` and the heroes' own evasive moves). Gone: the hold of Might in a Speed
+  Burst (`melds46_rules.gd` `step`) and his bowling aside of those near him (`meldsredo2.gd` `step`). The monster's side is as
+  it was, with its looks. The number: `tools/melds52/tune.json`, `onrush` `quick` 0.03.
+- HIS STACKS: `hero.gd` `might_stacks`, his Might over the size of one stack as it was last given (`might_each`, set wherever
+  Might is given: `hero.gd` `_landed_on`, Berserk and Bloodlust in `melds52_rules.gd`, Doom in `meldscity_rules.gd`, Charnel
+  in `meldsreap_rules.gd`); none with no Might, never more than the most a move of his lets it reach (5; 7 with Momentum).
+- THE TEXT BEHIND, on: “On use, gain Speed Burst. On hit, gain Might. While affected by Speed Burst, gain 3% action speed per
+  stack of Might.” From `tools/melds52/docs_onrush_behind.txt` by `tools/melds52/make.py` into `melds52.json` `onrushQuick`
+  (a remake keeps it); shown by `melds52.gd` (`behind_text`, the move's line; `_onrush_text`, the rune's own) only while the
+  switch is on. Off, the texts of `docs_last110.txt` and `tools/meldsredo/redo.txt`, which are not touched. No other text is.
+  On a phone the move's page has room for Power's and Swiftness's lines and no more: the meld's line is read on the rune's
+  card (the rune pressed), as today's is.
+- Nothing new is drawn or sounded. On, the rule tells `onrush:quick` (for its checks; no look answers it).
+- Checks: `--only=onrushbehind --shots=<dir>` (`check_onrush_behind.gd`, 23 checks, on the words check's pack): off, the
+  texts, no faster, the hold, the bowling aside, `check_redo.gd`'s own case; on, the text, x1.00, 0.97, 0.91 and 0.85 at 0, 1,
+  3 and 5 stacks on the time between Strikes and on a wait, x1 without Speed Burst, without Might or with Onrush in front
+  only, every move of his (the Whirlwind's and the Lunge's waits run for real, the Strike with Onrush behind the Whirlwind),
+  six Strikes as they are made, Might from Power behind another move, Momentum's 7 stacks (0.79), the hold and his bowling
+  aside gone, a monster with Onrush still rushing and bowling him over, `check_redo.gd`'s cases; the Ranger's Shots, his
+  Volley's wait and his roll's; with Swift in front 0.8 times those; by mana the wait as it was and the mana x0.85, a Volley
+  paid for; off again; the table and the picture for him (`docs/mockups/onrush_behind/`). `check_redo.gd` holds with the
+  switch off and on (behind, `bowl` off and `quick` on). Run again: `--only=actionspeed` 22 of 22, `--only=cageride` 27 of
+  27, `--only=words --cases=redo:round=2` 5 of 5, `--only=words --cases=m52:onrush,hornet,momentum,berserk,bloodlust` 9 of 9.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

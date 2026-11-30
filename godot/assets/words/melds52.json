@@ -14954,7 +14954,8 @@
   "onrush": {
    "more": 0.5,
    "foeMore": 0.5,
-   "foeRest": 2.0
+   "foeRest": 2.0,
+   "quick": 0.03
   },
   "hornet": {
    "window": 1.0,
@@ -16427,5 +16428,10 @@
    "fortress",
    "frostbite"
   ]
- ]
+ ],
+ "onrushQuick": {
+  "onrush": {
+   "behindText": "On use, gain Speed Burst. On hit, gain Might. While affected by Speed Burst, gain 3% action speed per stack of Might."
+  }
+ }
 }

@@ -589,6 +589,7 @@ func killed(m, i: int) -> void:
 			var more: float = float(r["might"])
 			if more > 0.0:
 				h.might = minf(more * 5.0, h.might + more * float(_tune("berserk")["mightKill"]))
+				h.might_each = more
 				h.might_t = maxf(h.might_t, 5.0 * float(r["last"]))
 		"fever":
 			if m.poison_t > 0.0:
@@ -1205,6 +1206,7 @@ func orb_taken() -> void:
 				var more: float = h.loadout.r(i)["might"]
 				if more > 0.0:
 					h.might = minf(more * 5.0, h.might + more * float(_tune("bloodlust")["orbMight"]))
+					h.might_each = more
 					h.might_t = maxf(h.might_t, 5.0)
 				_tell({"id": "bloodlust", "what": "orb", "x": h.world.x, "y": h.world.y})
 			"secondwind":
@@ -1222,6 +1224,11 @@ func rate_k() -> float:
 		var slower: float = float(Words.data()["heavy"]["slower"])
 		return 1.0 + (slower - 1.0) * float(h.frenzy) / float(_frenzy_most())
 	return 1.0
+
+
+## ONRUSH behind, his own (melds52.gd ONRUSH_QUICK): the share left of the time between his uses (melds46_rules.gd onrush_k).
+func onrush_k() -> float:
+	return x.onrush_k()
 
 
 ## HAYMAKER: less wind-up before the blow.
