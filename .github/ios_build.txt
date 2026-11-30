@@ -13,3 +13,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 29 Nov 2026: the town's stairs blocked once they have caved in and floor 2 is reached; before that the game opens at floor 1's start; on, at his yes.
 29 Nov 2026: action speed: Swift's one number for cooldowns and swings alike, 20%; on, at his yes.
 30 Nov 2026: Onrush behind a move: 3% action speed for each stack of Might while Speed Burst is on; on, at his yes.
+30 Nov 2026: the damage words reworked (Power physical only; a word behind no longer changes or passes through; Poison a kind of damage; Shock and its beat; the grounds apply Burn, Chill and Shock), with their looks and sounds; on, at his yes.
