@@ -252,7 +252,7 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 
 A meld with no monster effect of its own in the code says only its parts (marked "parts only").
 
-- DOOM (Hexing, Power) REDO: Makes you take more damage, increased damage and life. Deals 30% more damage while you are hexed by it. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.
+- DOOM (Hexing, Power) REDO: Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from it. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.
 - PLAGUE (Hexing, Poison): Makes you take more damage, deals poison damage over time. A hit while you take more damage from it makes the poison deal its damage 50% faster.
 - HOARFROST (Hexing, Frost): Makes you take more damage, converts attack damage to frost damage, slows you. A hit while you are slowed makes the taking more damage last 100% longer.
 - BRIMSTONE (Hexing, Flame) REDO: Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from it makes Burn last 50% longer. While you are Burning, within 6 tiles, every 2.5 seconds, brimstone falls within 0.8 tiles of you after 0.8 seconds for 50% of attack damage.
@@ -304,9 +304,9 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - BLOODCURSE (Hexing, Leech) REDO: Makes you take more damage, heals on hit. While you take more damage from it, a hit heals 4% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.
 - HEXBLAST (Hexing, Volatile): Makes you take more damage, explodes on death. On death, within 2 tiles, you take 20% more damage for 3 seconds.
 - EVIL EYE (Hexing, Precise) REDO: Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds.
-- DELIRIUM (Hexing, Frenzied) REDO: Makes you take more damage, faster at low life. While you take more damage from it, 25% increased action speed, and from 1.6 to 5.5 tiles it dashes at you every 2.5 seconds.
+- DELIRIUM (Hexing, Frenzied) REDO: Makes you take more damage, faster at low life. While you take more damage from it, 25% increased action speed, and from 1.6 to 5.5 tiles the monster dashes at you every 2.5 seconds.
 - TALISMAN (Hexing, Guarding): Makes you take more damage, has a Barrier. Hitting the Barrier makes you take 20% more damage for 3 seconds, at most every 0.8 seconds.
-- GRUDGE (Hexing, Lasting) REDO: Makes you take more damage, effects last longer. A hit while you take more damage from it makes that last 100% longer. After you hit the monster, its next hit deals 100% more damage.
+- GRUDGE (Hexing, Lasting) REDO: Makes you take more damage, effects last longer. A hit while you take more damage from it makes that last 100% longer. After you hit the monster, the monster's next hit deals 100% more damage.
 - OMEN (Hexing, Fleeting): Makes you take more damage, effects are shorter. A hit while you take more damage from it makes that 50% stronger and 33% shorter.
 - PALL (Hexing, Vast): Makes you take more damage, increased AOE. (parts only)
 - REWIND (Stilling, Twin): Slows your cooldowns, attacks hit twice. (parts only)
