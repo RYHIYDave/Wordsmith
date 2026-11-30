@@ -223,10 +223,10 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 - RAPIER (Precise, Frenzied) REDO: Ignores armour, faster at low life. Up to 30% chance to deal a critical hit, the lower the monster's life. Below 60% life, lunges through you from up to 3 tiles, at most every 3 seconds.
 - RIPOSTE (Precise, Guarding) REDO: Ignores armour, has a Barrier. Hitting the Barrier makes the next hit a critical hit, and strikes you back at once for 40% of attack damage, at most every 0.8 seconds.
 - VENDETTA (Precise, Lasting) REDO: Ignores armour, effects last longer. 15% chance to deal a critical hit; for 4 seconds after a critical hit, 30% chance to deal a critical hit. Every 3rd hit marks you for 4 seconds: the monster deals 30% more damage to you.
-- AMBUSH (Precise, Fleeting) REDO: Ignores armour, effects are shorter. Until it first hits you, the monster is half hidden, and its first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once.
+- AMBUSH (Precise, Fleeting) REDO: Ignores armour, effects are shorter. Until the monster first hits you, the monster is half hidden, and that first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once.
 - BULLSEYE (Precise, Vast) REDO: Ignores armour, increased AOE. 20% chance to deal a critical hit. Within 2.5 tiles, every 3 seconds, rings close in around you: a hit at their center is a critical hit.
-- SHIELDWALL (Frenzied, Guarding): Faster at low life, has a Barrier. Each time the monster loses 15% of its life, the Barrier grows 20%.
-- FURY (Frenzied, Lasting) REDO: Faster at low life, effects last longer. Up to 30% increased action speed, the lower the monster's life; kept when it heals. Below 50% life, charges at you, once.
+- SHIELDWALL (Frenzied, Guarding): Faster at low life, has a Barrier. Each time the monster loses 15% of the monster's life, the Barrier grows 20%.
+- FURY (Frenzied, Lasting) REDO: Faster at low life, effects last longer. Up to 30% increased action speed, the lower the monster's life; kept when the monster heals. Below 50% life, charges at you, once.
 - SPREE (Frenzied, Fleeting): Faster at low life, effects are shorter. Every 2.5 seconds, 100% increased action speed for 0.6 seconds.
 - RAMPAGE (Frenzied, Vast): Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75 tiles, the lower the monster's life, for 30% of attack damage after 0.4 seconds.
 - SANCTUARY (Guarding, Lasting): Has a Barrier, effects last longer. When the Barrier breaks, a Barrier of 10% of maximum life grows back after 3 seconds.
@@ -252,13 +252,13 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 
 A meld with no monster effect of its own in the code says only its parts (marked "parts only").
 
-- DOOM (Hexing, Power) REDO: Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from it. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.
-- PLAGUE (Hexing, Poison): Makes you take more damage, deals poison damage over time. A hit while you take more damage from it makes the poison deal its damage 50% faster.
+- DOOM (Hexing, Power) REDO: Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.
+- PLAGUE (Hexing, Poison): Makes you take more damage, deals poison damage over time. A hit while you take more damage from the monster makes the poison deal its damage 50% faster.
 - HOARFROST (Hexing, Frost): Makes you take more damage, converts attack damage to frost damage, slows you. A hit while you are slowed makes the taking more damage last 100% longer.
-- BRIMSTONE (Hexing, Flame) REDO: Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from it makes Burn last 50% longer. While you are Burning, within 6 tiles, every 2.5 seconds, brimstone falls within 0.8 tiles of you after 0.8 seconds for 50% of attack damage.
-- JINX (Hexing, Lightning): Makes you take more damage, converts attack damage to lightning damage. While you take more damage from it, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.
-- WHISPER (Hexing, Swift): Makes you take more damage, increased movement and action speed. 25% increased action speed while you take more damage from it.
-- BURDEN (Hexing, Heavy) REDO: Makes you take more damage, knocks you back. While you take more damage from it, hits knock you back 1.5 tiles. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds.
+- BRIMSTONE (Hexing, Flame) REDO: Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6 tiles, every 2.5 seconds, brimstone falls within 0.8 tiles of you after 0.8 seconds for 50% of attack damage.
+- JINX (Hexing, Lightning): Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.
+- WHISPER (Hexing, Swift): Makes you take more damage, increased movement and action speed. 25% increased action speed while you take more damage from the monster.
+- BURDEN (Hexing, Heavy) REDO: Makes you take more damage, knocks you back. While you take more damage from the monster, hits knock you back 1.5 tiles. Hits slow you by 30% for 1.5 seconds, at most every 1.5 seconds.
 - STASIS (Stilling, Power): Slows your cooldowns, increased damage and life. Deals up to 40% more damage, the slower your cooldowns.
 - STAGNATION (Stilling, Poison): Slows your cooldowns, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer.
 - FROSTLOCK (Stilling, Frost): Slows your cooldowns, converts attack damage to frost damage, slows you. (parts only)
@@ -274,7 +274,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - LASSO (Binding, Swift): Holds you in place, increased movement and action speed. (parts only)
 - ANCHOR (Binding, Heavy): Holds you in place, knocks you back. Hits hold you instead of knocking you back, and deal 30% more damage while you cannot move.
 - CONFLUENCE (Pulling, Splitting): Pulls you, splits on death. The split monsters carry Pulling.
-- BECKON (Pulling, Hexing) REDO: Pulls you, makes you take more damage. While you take more damage from it, from 1.4 to 6 tiles, pulls you in every 2.5 seconds.
+- BECKON (Pulling, Hexing) REDO: Pulls you, makes you take more damage. While you take more damage from the monster, from 1.4 to 6 tiles, pulls you in every 2.5 seconds.
 - HORIZON (Pulling, Stilling): Pulls you, slows your cooldowns. (parts only)
 - REEL (Pulling, Binding): Pulls you, holds you in place. (parts only)
 - COVEN (Splitting, Hexing): Splits on death, makes you take more damage. The split monsters carry Hexing.
@@ -300,14 +300,14 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - REBOUND (Splitting, Lasting): Splits on death, effects last longer. The split monsters have 40% more life.
 - FLECHETTE (Splitting, Fleeting) REDO: Splits on death, effects are shorter. The split monsters have 30% increased action speed. On death, darts hit you for 20% of attack damage.
 - STARBURST (Splitting, Vast): Splits on death, increased AOE. Splits into 3 monsters.
-- REFRAIN (Hexing, Twin): Makes you take more damage, attacks hit twice. A hit while you take more damage from it makes that 50% stronger.
-- BLOODCURSE (Hexing, Leech) REDO: Makes you take more damage, heals on hit. While you take more damage from it, a hit heals 4% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.
+- REFRAIN (Hexing, Twin): Makes you take more damage, attacks hit twice. A hit while you take more damage from the monster makes that 50% stronger.
+- BLOODCURSE (Hexing, Leech) REDO: Makes you take more damage, heals on hit. While you take more damage from the monster, a hit heals 4% of maximum life, and within 5 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.
 - HEXBLAST (Hexing, Volatile): Makes you take more damage, explodes on death. On death, within 2 tiles, you take 20% more damage for 3 seconds.
 - EVIL EYE (Hexing, Precise) REDO: Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds.
-- DELIRIUM (Hexing, Frenzied) REDO: Makes you take more damage, faster at low life. While you take more damage from it, 25% increased action speed, and from 1.6 to 5.5 tiles the monster dashes at you every 2.5 seconds.
+- DELIRIUM (Hexing, Frenzied) REDO: Makes you take more damage, faster at low life. While you take more damage from the monster, 25% increased action speed, and from 1.6 to 5.5 tiles the monster dashes at you every 2.5 seconds.
 - TALISMAN (Hexing, Guarding): Makes you take more damage, has a Barrier. Hitting the Barrier makes you take 20% more damage for 3 seconds, at most every 0.8 seconds.
-- GRUDGE (Hexing, Lasting) REDO: Makes you take more damage, effects last longer. A hit while you take more damage from it makes that last 100% longer. After you hit the monster, the monster's next hit deals 100% more damage.
-- OMEN (Hexing, Fleeting): Makes you take more damage, effects are shorter. A hit while you take more damage from it makes that 50% stronger and 33% shorter.
+- GRUDGE (Hexing, Lasting) REDO: Makes you take more damage, effects last longer. A hit while you take more damage from the monster makes that last 100% longer. After you hit the monster, the monster's next hit deals 100% more damage.
+- OMEN (Hexing, Fleeting): Makes you take more damage, effects are shorter. A hit while you take more damage from the monster makes that 50% stronger and 33% shorter.
 - PALL (Hexing, Vast): Makes you take more damage, increased AOE. (parts only)
 - REWIND (Stilling, Twin): Slows your cooldowns, attacks hit twice. (parts only)
 - SAP (Stilling, Leech): Slows your cooldowns, heals on hit. (parts only)
@@ -355,7 +355,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - BROADSPEAR (Piercing, Vast): Projectiles pass through walls, increased AOE. Projectiles are 100% wider.
 - GAFF (Piercing, Pulling): Projectiles pass through walls, pulls you. Hits pull you 0.6 tiles toward the monster.
 - TRIDENT (Piercing, Splitting): Projectiles pass through walls, splits on death. Projectiles split into 3 as they pass through a wall.
-- WITCHPIN (Piercing, Hexing): Projectiles pass through walls, makes you take more damage. While you take more damage from it, projectiles deal 30% more damage and turn to follow you.
+- WITCHPIN (Piercing, Hexing): Projectiles pass through walls, makes you take more damage. While you take more damage from the monster, projectiles deal 30% more damage and turn to follow you.
 - SUNDIAL (Piercing, Stilling): Projectiles pass through walls, slows your cooldowns. Projectiles slow your cooldowns too.
 - SKEWER (Piercing, Binding): Projectiles pass through walls, holds you in place. Hits hold you in place for 0.8 seconds.
 - GORE (Bleeding, Power): Deals damage over time, increased damage and life. Harder hits make the bleeding up to 100% stronger.
@@ -366,35 +366,35 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - LACERATE (Bleeding, Swift): Deals damage over time, increased movement and action speed. Every 3rd hit opens the wound for 4 seconds: monsters near you have 25% increased action speed.
 - MANGLE (Bleeding, Heavy): Deals damage over time, knocks you back. Knocking you back makes the bleeding 50% stronger.
 - FANGS (Bleeding, Twin): Deals damage over time, attacks hit twice. The second hit makes the bleeding 100% stronger.
-- BLOODFEAST (Bleeding, Leech): Deals damage over time, heals on hit. Your bleeding heals the monster, and each heal makes its next hit deal 5% more damage.
+- BLOODFEAST (Bleeding, Leech): Deals damage over time, heals on hit. Your bleeding heals the monster, and each heal makes the monster's next hit deal 5% more damage.
 - BLOODBURST (Bleeding, Volatile): Deals damage over time, explodes on death. The explosion makes you bleed.
 - ARTERY (Bleeding, Precise): Deals damage over time, ignores armour. Every 3rd hit makes the bleeding 200% stronger for 1.5 seconds.
 - BLOODRAGE (Bleeding, Frenzied): Deals damage over time, faster at low life. The bleeding is up to 100% stronger, the lower the monster's life. 30% increased action speed while you are bleeding.
 - THORNSHIELD (Bleeding, Guarding): Deals damage over time, has a Barrier. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8 tiles for 60% of attack damage after 0.3 seconds.
-- HEMORRHAGE (Bleeding, Lasting): Deals damage over time, effects last longer. The bleeding lasts longer and grows stronger; at full, it bursts and opens again. FLAG (its numbers not found)
+- HEMORRHAGE (Bleeding, Lasting): Deals damage over time, effects last longer. The bleeding lasts longer and grows stronger; at full, the wound bursts and opens again. FLAG (its numbers not found)
 - PAPERCUT (Bleeding, Fleeting): Deals damage over time, effects are shorter. Each hit leaves a cut, up to 5: each cut makes hits deal 6% more damage. The bleeding deals its damage 50% faster.
 - BRAMBLE (Bleeding, Vast): Deals damage over time, increased AOE. (parts only)
 - FISHHOOK (Bleeding, Pulling): Deals damage over time, pulls you. A pull makes the bleeding 50% stronger.
 - THORNSPRAY (Bleeding, Splitting): Deals damage over time, splits on death. On splitting, thorns burst within 1.5 tiles for 50% of attack damage after 0.3 seconds.
-- BLOODHEX (Bleeding, Hexing): Deals damage over time, makes you take more damage. While you take more damage from it, the bleeding does not end and slows you by 25%.
+- BLOODHEX (Bleeding, Hexing): Deals damage over time, makes you take more damage. While you take more damage from the monster, the bleeding does not end and slows you by 25%.
 - CLOT (Bleeding, Stilling): Deals damage over time, slows your cooldowns. (parts only)
 - BRIAR (Bleeding, Binding): Deals damage over time, holds you in place. Breaking free of the hold makes you bleed.
 - WRAITHSTEP (Reaping, Swift): Rises once on death, increased movement and action speed. Rises fast and comes straight for you.
-- TOMBSTONE (Reaping, Heavy): Rises once on death, knocks you back. As it rises, slams within 1.5 tiles for 100% of attack damage after 0.5 seconds.
+- TOMBSTONE (Reaping, Heavy): Rises once on death, knocks you back. As the monster rises, slams within 1.5 tiles for 100% of attack damage after 0.5 seconds.
 - REVENANTS (Reaping, Twin): Rises once on death, attacks hit twice. Rises as 2 monsters, the second with 50% life.
 - GHOUL (Reaping, Leech): Rises once on death, heals on hit. Risen, each hit heals the monster for 50% of the damage dealt, and monsters within 2.5 tiles too.
 - SOULBURST (Reaping, Volatile): Rises once on death, explodes on death. (parts only)
 - DEADEYE (Reaping, Precise): Rises once on death, ignores armour. Risen, monsters within 3 tiles deal 20% more damage.
-- MACABRE (Reaping, Frenzied): Rises once on death, faster at low life. Risen, 60% increased action speed, and monsters near it have 30% increased action speed.
+- MACABRE (Reaping, Frenzied): Rises once on death, faster at low life. Risen, 60% increased action speed, and monsters near the monster have 30% increased action speed.
 - GRAVEWARDEN (Reaping, Guarding): Rises once on death, has a Barrier. Risen, regains a Barrier of 15% of maximum life every 3 seconds.
 - UNDYING (Reaping, Lasting): Rises once on death, effects last longer. Rises with 50% more life. When the risen monster dies within 4 tiles of you, holds you in place for 0.8 seconds.
 - FETCH (Reaping, Fleeting): Rises once on death, effects are shorter. Rises beside you, fast, for 5 seconds.
 - LEGION (Reaping, Vast): Rises once on death, increased AOE. Rises still carrying Vast.
-- GRAVEWELL (Reaping, Pulling): Rises once on death, pulls you. As it rises, pulls you 1 tile toward it from up to 6 tiles.
+- GRAVEWELL (Reaping, Pulling): Rises once on death, pulls you. As the monster rises, pulls you 1 tile toward the monster from up to 6 tiles.
 - POLTERGEIST (Reaping, Splitting): Rises once on death, splits on death. (parts only)
 - HAUNTING (Reaping, Hexing): Rises once on death, makes you take more damage. Risen, within 10 tiles, you take more damage and are slowed by 25%.
 - LIMBO (Reaping, Stilling): Rises once on death, slows your cooldowns. Rises 80% later; risen, within 10 tiles, slows your cooldowns.
-- GRAVEBIND (Reaping, Binding): Rises once on death, holds you in place. As it rises, holds you in place for 1 second from up to 6 tiles.
+- GRAVEBIND (Reaping, Binding): Rises once on death, holds you in place. As the monster rises, holds you in place for 1 second from up to 6 tiles.
 - GUILLOTINE (Culling, Power): Hits harder when you are low, increased damage and life. While you are low, hits knock you back 1.2 tiles.
 - NIGHTSHADE (Culling, Poison): Hits harder when you are low, deals poison damage over time. While you are low, a hit makes the poison deal 50% more damage.
 - COLDCUT (Culling, Frost): Hits harder when you are low, converts attack damage to frost damage, slows you. While you are low, hits slow you by 60% for 0.5 seconds.
@@ -438,12 +438,12 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - LULL (Surging, Stilling): Releases Shockwaves, slows your cooldowns. The Shockwave slows your cooldowns by 30% for 2 seconds.
 - TANGLE (Surging, Binding): Releases Shockwaves, holds you in place. The Shockwave holds you in place for 0.9 seconds.
 - HARROW (Piercing, Bleeding): Projectiles pass through walls, deals damage over time. A projectile passing within 1.3 tiles makes you bleed, even while you stand still.
-- WRAITHSPEAR (Piercing, Reaping): Projectiles pass through walls, rises once on death. As it rises, shoots at you through walls for 100% of attack damage.
+- WRAITHSPEAR (Piercing, Reaping): Projectiles pass through walls, rises once on death. As the monster rises, shoots at you through walls for 100% of attack damage.
 - DEATHBLOW (Piercing, Culling): Projectiles pass through walls, hits harder when you are low. (parts only)
 - BREAKTHROUGH (Piercing, Surging): Projectiles pass through walls, releases Shockwaves. The Shockwave passes through walls.
-- BLOODHARVEST (Bleeding, Reaping): Deals damage over time, rises once on death. If you are bleeding as it rises, a second monster with 40% life rises beside it.
+- BLOODHARVEST (Bleeding, Reaping): Deals damage over time, rises once on death. If you are bleeding as the monster rises, a second monster with 40% life rises beside the monster.
 - BUTCHER (Bleeding, Culling): Deals damage over time, hits harder when you are low. While you are low, the bleeding is 50% stronger.
 - BLOODWAVE (Bleeding, Surging): Deals damage over time, releases Shockwaves. The Shockwave makes all that is left of the bleeding strike at once.
-- HARVEST (Reaping, Culling): Rises once on death, hits harder when you are low. Risen, each monster dying within 4 tiles heals it by 15% of maximum life.
-- SOULSTORM (Reaping, Surging): Rises once on death, releases Shockwaves. As it rises, releases a Shockwave within 2.4 tiles for 80% of attack damage after 0.6 seconds.
+- HARVEST (Reaping, Culling): Rises once on death, hits harder when you are low. Risen, each monster dying within 4 tiles heals the monster by 15% of maximum life.
+- SOULSTORM (Reaping, Surging): Rises once on death, releases Shockwaves. As the monster rises, releases a Shockwave within 2.4 tiles for 80% of attack damage after 0.6 seconds.
 - DEATHKNELL (Culling, Surging): Hits harder when you are low, releases Shockwaves. (parts only)
