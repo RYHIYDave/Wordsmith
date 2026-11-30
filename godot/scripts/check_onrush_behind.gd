@@ -119,7 +119,8 @@ func run(main, hero, dir: String) -> void:
 	var redone: String = T["redo"]["onrush"]["behindText"]
 	var pack: Array = M._w_pack
 	var across := Vector2(-M._w_face.y, M._w_face.x)
-	_line(not was, "the switch as it is pushed: %s" % ("OFF" if not was else "ON"))
+	# (on at his yes, 29 Nov 2026, by 21:30; every line below sets the switch it needs itself)
+	_line(was, "the switch as it is pushed: %s" % ("OFF" if not was else "ON"))
 
 	# =============================================================== OFF: as the game has had it
 	_switch(false)
