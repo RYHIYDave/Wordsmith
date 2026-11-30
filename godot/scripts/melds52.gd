@@ -68,8 +68,9 @@ static var REDO_ON := true
 ## of every move of his (melds46_rules.gd onrush_k; hero.gd attack_pace, cd_pace, mana_of); its hold of Might (melds46_rules.gd
 ## step) and his bowling aside (meldsredo2.gd step) gone; its text behind his own (melds52.json `onrushQuick`, from
 ## tools/melds52/docs_onrush_behind.txt). The monster's side as it was. OFF: as it was, the hold, the bowling aside, its text.
-## OFF UNTIL HIS YES.
-static var ONRUSH_QUICK := false
+## ON at his yes, 29 Nov 2026, by 21:30, shown the rune's card with the new text and told the numbers, asked by pop-up “Switch it
+## on?”: “Yes, put it in (Recommended)”.
+static var ONRUSH_QUICK := true
 ## (what each rune is worth inside one on gear: items.ts MELD_GEAR_STRENGTH; a level 2 rune's: RANK2's half again)
 const GEAR := 0.75
 const GEAR_RANK := 1.5
