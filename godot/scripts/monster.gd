@@ -1498,6 +1498,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		told["words"] = front
 	if poison:
 		told["poison"] = true
+	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
+	elif Words.POISON_KIND and el == "poison":
+		told["kind"] = "poison"
 	_tell(told)
 	# (ACT 1: one whose rules hold its life up is kept there: the Carrion Queen, who must first be where her death was drawn:
 	# game.ts damageMonster, lifeFloor)
@@ -1808,7 +1811,7 @@ func _burn_out() -> void:
 ## `meld`, `more`: whose Shock it is (above). Shocked already: the harder of the two, and its time begins again (a weaker one
 ## never cuts a harder one's time short); the beat is not disturbed. `from_ground`: Shocked Ground's, which never lengthens a
 ## harder Shock: it leaves one alone until that has run out.
-## HOOKS FOR ART AND SOUND, told to fx.gd and drawn or sounded by nothing yet: {t: "shockOn", id, m, x, y, secs, dmg, ground}
+## HOOKS FOR ART AND SOUND, told to fx.gd, drawn by fx_shock.gd (sounded by nothing yet): {t: "shockOn", id, m, x, y, secs, dmg, ground}
 ## as Shock is put on one not Shocked; {t: "shockOff", id, m, x, y} as it ends (shock_end).
 func shock_by(dmg: float, secs: float, skill := -1, from_ground := false, meld := "", more := 0) -> void:
 	if dead or secs <= 0.0:

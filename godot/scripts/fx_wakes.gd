@@ -24,10 +24,17 @@ const L := preload("res://scripts/fx_looks.gd")
 ## (THE STORM CLOUDS MADE AGAIN, behind its switch: fx_cloud.gd)
 const Cloud := preload("res://scripts/fx_cloud.gd")
 const Words3 := preload("res://scripts/fx_words3.gd")
+const Words := preload("res://scripts/words.gd")
 ## (m3: the patches a melded word lays are drawn as its own look: fx_melds3.gd; render.ts ownsZone)
 const Melds3 := preload("res://scripts/fx_melds3.gd")
 ## (v3: and the runes of Volatile's five, Powderkeg's burning ground and Rupture's cloud, theirs: fx_volatile3.gd; render.ts ownsZoneV3)
 const Volatile3 := preload("res://scripts/fx_volatile3.gd")
+
+
+## (THE DAMAGE WORDS REWORKED, words.gd GROUND_STATES with SHOCK: a storm's ground strikes no more, it Shocks what stands in it:
+## drawn charged, fx_shock.gd. False with either switch off: the storm as it was.)
+static func charged() -> bool:
+	return Words.GROUND_STATES and Words.SHOCK
 
 
 static func _owned(z: Dictionary) -> bool:
@@ -193,6 +200,12 @@ func tend(dt: float) -> void:
 					var a := randf() * TAU
 					var b := a + 1.2 + randf() * 2.4
 					fx.ground_bolt(x + cos(a) * r * 0.8, y + sin(a) * r * 0.8, x + cos(b) * r * 0.8, y + sin(b) * r * 0.8)
+				# (SHOCKED GROUND: its charge crawls in over the floor from the rim, toward whatever stands in it: fx_shock.gd)
+				if charged() and randf() < 0.14 * amb:
+					var a := randf() * TAU
+					var d := randf() * r * 0.4
+					var b := randf() * TAU
+					fx.ground_bolt(x + cos(a) * r * 0.95, y + sin(a) * r * 0.95, x + cos(b) * d, y + sin(b) * d)
 				if randf() < 0.45 * amb:
 					fx.spray(x + (randf() - 0.5) * r * 1.5, y + (randf() - 0.5) * r * 1.5, 1, L.EL["lightning"], 1.6, 40.0, 2.0)
 	for key in _known.keys():
@@ -331,6 +344,15 @@ func draw(c: CanvasItem, p: Dictionary) -> void:
 			_ring(c, px, py, r, Color(P["lt4"] if lit else P["lt3"], fade), 2)
 			if big:
 				fx.floor_oval(c, cx, cy, zr * 0.55, P["lt4"], (0.05 + 0.05 * absf(sin(t * 11.0 + seed))) * fade)
+			# (SHOCKED GROUND, THE DAMAGE WORDS REWORKED: no bolt falls; it is charged: the floor flashes with every beat of Shock,
+			# its rim white: fx_shock.gd)
+			if charged() and fx.shock != null:
+				# (charged: the floor itself glows faintly yellow and flickers, so it reads as live with no bolt falling on it)
+				fx.floor_oval(c, px, py, r * 0.9, P["lt2"], (0.1 + (0.08 if lit else 0.0)) * fade)
+				var b: float = fx.shock.beat_glow()
+				if b > 0.0:
+					fx.floor_oval(c, px, py, r, P["lt3"], 0.22 * b * fade)
+					_ring(c, px, py, r, Color(P["white"], b * fade), 1)
 
 
 ## Dots round a circle of `r` tiles on the floor about a whole pixel, every `gap`th (render.ts ringDots, as it is painted

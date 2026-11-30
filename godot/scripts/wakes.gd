@@ -591,7 +591,7 @@ func _bite(z: Dictionary) -> void:
 ## GROUND NEVER LENGTHENS A HOTTER BURN: one hotter than its own on the enemy is left alone until it has run out. What it sets
 ## burning IS burning, for everything that waits on it (his fire hits do more to it, Searing spreads it, a kill of it feeds
 ## Cauterize and Powderkeg), but for Fumes' cloud, which only a Burn from a hit sets off (`burn_ground`).
-## HOOK FOR ART AND SOUND, drawn and sounded by nothing yet: {t: "groundState", state: "burn" | "chill" | "shock", kind: the ground's,
+## HOOK FOR ART AND SOUND, drawn by fx_shock.gd, sounded by nothing yet: {t: "groundState", state: "burn" | "chill" | "shock", kind: the ground's,
 ## id, m, x, y} as a ground puts its state on one that did not carry it.
 func _ground_burn(m, z: Dictionary) -> void:
 	var skill := int(z.get("skill", -1))

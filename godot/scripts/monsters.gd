@@ -361,7 +361,7 @@ var shock_bolts := 0
 ## Stormglass, Galvanic, Smite) and hero.melds.arc (Wildfire, Contagion, Hailstorm), each with the move whose Shock it is. The
 ## Mage's Forking: each bolt to that many more (assets/talents.json tune.forking); Overcharge: `shock_more`.
 ## WHAT IS SHOWN AND HEARD OF IT, for now, is only what exists and the design names as able to serve: each bolt the `arc` telling
-## as today's arcs are told (marked `shock`), and one `zap` a beat. HOOKS FOR ART AND SOUND, drawn and sounded by nothing yet:
+## as today's arcs are told (marked `shock`), and one `zap` a beat. HOOKS FOR ART AND SOUND, drawn by fx_shock.gd (which draws the bolts itself, not the `arc`), sounded by nothing yet:
 ## {t: "shockBeat", bolts: how many, from: [[x, y], ...], to: [[x, y], ...]} once a beat on which a bolt flew; each bolt's own
 ## `arc` carries `shock: true`, `from` and `to` (the two monsters' ids); "shockOn" and "shockOff" are monster.gd's.
 func _shock_beat(dt: float) -> void:

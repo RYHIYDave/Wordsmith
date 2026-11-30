@@ -1465,15 +1465,26 @@ func _stills(dir: String) -> void:
 		# (spread so that a bolt between two reads as a line: Lightning in front, 1.4 tiles apart, within its burst; on a ground, closer, to stand in it)
 		_spread(1.4 if (s[1] as Array).has("lightning") else 0.75)
 		M._monsters._shock_in = 2.0
+		var g0: int = M.fx.seen.get("groundState", 0)
 		await M._w_strike(h)
+		# (ART: the moment a ground first puts its state on one: fx_shock.gd groundState)
+		if (s[2] as Array).size() > 0:
+			await M._snap_when("%s/%sa_ground_takes_hold.png" % [dir, s[0].substr(0, 1)], func() -> bool: return M.fx.seen.get("groundState", 0) > g0, 1.5)
 		if s[0] == "1_lightning_strike_hit":
 			await M._snap("%s/%s.png" % [dir, s[0]])
+			# (ART: the Shocked between beats, crackling: fx_shock.gd)
+			await M._wait(0.5)
+			await M._snap("%s/1b_lightning_strike_shocked_between_beats.png" % dir)
 			s = shots[1]
 		if s[3]:
 			var b0: int = M._monsters.shock_beats
 			await M._w_until(func() -> bool: return M._monsters.shock_beats > b0 and M._monsters.shock_bolts > 0, 3.0)
 			await M._snap("%s/%s.png" % [dir, s[0]])
 			print("DAMAGEWORDS STILL %s: the beat's bolts %d; Shocked %s" % [s[0], M._monsters.shock_bolts, str(_shocked())])
+			# (ART: a moment after the beat, the Shocked ground and the Shocked between beats: fx_shock.gd)
+			if s[0] == "5_strike_of_lightning_shocked_ground_beat":
+				await M._wait(0.7)
+				await M._snap("%s/5b_shocked_ground_between_beats.png" % dir)
 		else:
 			await M._wait(1.1)
 			await M._snap("%s/%s.png" % [dir, s[0]])
@@ -1481,6 +1492,17 @@ func _stills(dir: String) -> void:
 			for m in M._w_pack:
 				on.append("burn %.1f chill %.2f" % [m.burn_t, m.chill if m.chill_t > 0.0 else 0.0])
 			print("DAMAGEWORDS STILL %s: %s" % [s[0], ", ".join(PackedStringArray(on))])
+	# (ART: a Poison Strike's hit, its number, with poison a kind of damage and as it is today: fx.gd _hit)
+	for q in [["7a_poison_strike_hit_today", []], ["7b_poison_strike_hit_new", Words.REWORK]]:
+		_on(q[1])
+		_put(0, ["poison"], [])
+		_spread(1.4)
+		# (what rose off the last still gone first)
+		await M._wait(1.6)
+		await M._w_strike(h)
+		await M._wait(0.45)
+		await M._snap("%s/%s.png" % [dir, q[0]])
+		print("DAMAGEWORDS STILL %s: told %s" % [q[0], str(M.fx.last.get("hit", {}).get("kind", "(no kind)"))])
 	_off()
 
 
