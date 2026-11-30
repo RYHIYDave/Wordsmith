@@ -4038,6 +4038,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "actionspeed": await preload("res://scripts/check_action_speed.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (ONRUSH BEHIND A MOVE, HIS OWN, melds52.gd ONRUSH_QUICK: --only=onrushbehind, on the words check's pack: check_onrush_behind.gd)
 	if _arg("only") == "onrushbehind": await _words_shots(hero, dir); get_tree().quit(); return
+	# (ATTACK SPEED, AND FRENZY ON HIT, words.gd ATTACK_SPEED, FRENZY_ON_HIT: --only=attackspeed, and the film for him,
+	# --only=attackspeedfilm, on the words check's pack: check_attack_speed.gd, film_attack_speed.gd)
+	if _arg("only") == "attackspeed" or _arg("only") == "attackspeedfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4856,6 +4859,12 @@ func _words_shots(h: Hero, dir: String) -> void:
 	_w_frame = frames / 30.0
 	if _arg("only") == "onrushbehind":
 		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "attackspeed":
+		await preload("res://scripts/check_attack_speed.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "attackspeedfilm":
+		await preload("res://scripts/film_attack_speed.gd").new().run(self, h, dir)
 		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
