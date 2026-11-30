@@ -314,3 +314,130 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - DOLDRUMS (Stilling, Vast): Slows your cooldowns, increased AOE. (parts only)
 - FETTERS (Binding, Twin) REDO: Holds you in place, attacks hit twice. When the hold ends, slows you by 30% for 2 seconds.
 - THRALL (Binding, Leech): Holds you in place, heals on hit. (parts only)
+
+### The High City's melds (foe_meldshigh.gd, its numbers the code's own defaults; meldsreap_rules.gd)
+
+"While you are low" is below 35% of your life (words.json last.cull.low).
+
+- TRIPWIRE (Binding, Volatile): Holds you in place, explodes on death. (parts only)
+- PIN (Binding, Precise) REDO: Holds you in place, ignores armour. Every other hit holds you in place for 0.5 seconds, 0.6 seconds longer.
+- MAULER (Binding, Frenzied) REDO: Holds you in place, faster at low life. While you cannot move, or on every 2nd hit, strikes you twice more in quick succession for 25% of attack damage each.
+- STOCKADE (Binding, Guarding): Holds you in place, has a Barrier. (parts only)
+- MANACLE (Binding, Lasting) REDO: Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from it.
+- SNAG (Binding, Fleeting): Holds you in place, effects are shorter. A hit while you cannot move makes the hold 40% shorter.
+- DRAGNET (Binding, Vast): Holds you in place, increased AOE. (parts only)
+- CINDERBROOD (Reaping, Flame): Rises once on death, converts attack damage to fire damage, applies Burn. Rises as an imp for 5 seconds that hurls fireballs at you every 1.5 seconds for 60% of attack damage.
+- WINTERGRAVE (Reaping, Frost): Rises once on death, converts attack damage to frost damage, slows you. Rises as a rimeling for 5 seconds that flings icicles at you every 1.4 seconds for 50% of attack damage.
+- STORMWAKE (Reaping, Lightning): Rises once on death, converts attack damage to lightning damage, makes you take more damage. Rises as a stormwisp for 5 seconds that zaps you every 1.2 seconds for 45% of attack damage.
+- BOGBORN (Reaping, Poison): Rises once on death, deals poison damage over time. Rises as a blight toad for 5 seconds that spits at you every 1.5 seconds for 40% of attack damage, then bursts in a poison cloud.
+- CHARNEL (Reaping, Power): Rises once on death, increased damage and life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5 tiles every 2 seconds for 100% of attack damage after 0.8 seconds.
+- IMPALER (Piercing, Power): Projectiles pass through walls, increased damage and life. Each wall a projectile passes through makes it deal 40% more damage.
+- STINGER (Piercing, Poison): Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6 tiles for 3 seconds that deals 24% of attack damage per second.
+- ICELANCE (Piercing, Frost): Projectiles pass through walls, converts attack damage to frost damage, slows you. A hit while you are slowed freezes you for a moment. FLAG (its number not found)
+- SUNSPEAR (Piercing, Flame): Projectiles pass through walls, converts attack damage to fire damage, applies Burn. Projectiles leave a line of fire 0.5 tiles wide for 2.5 seconds that deals 30% of attack damage as fire damage per second.
+- STORMLANCE (Piercing, Lightning): Projectiles pass through walls, converts attack damage to lightning damage, makes you take more damage. A projectile that passes close by arcs to you.
+- DART (Piercing, Swift): Projectiles pass through walls, increased movement and action speed. 20% increased action speed. Steps 0.9 tiles aside after each shot.
+- BATTERING RAM (Piercing, Heavy): Projectiles pass through walls, knocks you back. Projectiles knock you back 0.8 tiles.
+- PITCHFORK (Piercing, Twin): Projectiles pass through walls, attacks hit twice. Fires 2 projectiles side by side.
+- BLOODLANCE (Piercing, Leech): Projectiles pass through walls, heals on hit. Projectiles heal the monsters they pass through by 5% of their maximum life.
+- FUSE (Piercing, Volatile): Projectiles pass through walls, explodes on death. The explosion flies on through walls in a line toward you.
+- BODKIN (Piercing, Precise): Projectiles pass through walls, ignores armour. Projectiles pass through your Barrier and break it.
+- BARRAGE (Piercing, Frenzied): Projectiles pass through walls, faster at low life. Below 40% life, fires 3 projectiles in a fan.
+- SPEARWALL (Piercing, Guarding): Projectiles pass through walls while the Barrier holds, has a Barrier. When you break the Barrier, the monster is Staggered for 1.2 seconds.
+- LONGSPEAR (Piercing, Lasting): Projectiles pass through walls, effects last longer. Hits make the poison, Burn and slow on you last 30% longer.
+- FLICKER (Piercing, Fleeting): Projectiles pass through walls, effects are shorter. Projectiles fly 33% faster, each followed 0.25 seconds later by a copy on the same path.
+- BROADSPEAR (Piercing, Vast): Projectiles pass through walls, increased AOE. Projectiles are 100% wider.
+- GAFF (Piercing, Pulling): Projectiles pass through walls, pulls you. Hits pull you 0.6 tiles toward the monster.
+- TRIDENT (Piercing, Splitting): Projectiles pass through walls, splits on death. Projectiles split into 3 as they pass through a wall.
+- WITCHPIN (Piercing, Hexing): Projectiles pass through walls, makes you take more damage. While you take more damage from it, projectiles deal 30% more damage and turn to follow you.
+- SUNDIAL (Piercing, Stilling): Projectiles pass through walls, slows your cooldowns. Projectiles slow your cooldowns too.
+- SKEWER (Piercing, Binding): Projectiles pass through walls, holds you in place. Hits hold you in place for 0.8 seconds.
+- GORE (Bleeding, Power): Deals damage over time, increased damage and life. Harder hits make the bleeding up to 100% stronger.
+- GANGRENE (Bleeding, Poison): Deals damage over time, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer. On death, leaves poison within 1.4 tiles for 4 seconds that deals 30% of attack damage per second.
+- RIMEBLOOD (Bleeding, Frost): Deals damage over time, converts attack damage to frost damage, slows you. Hits slow you by at least 35%.
+- BLOODBOIL (Bleeding, Flame): Deals damage over time, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes the bleeding 50% stronger.
+- GALVANIC (Bleeding, Lightning): Deals damage over time, converts attack damage to lightning damage, makes you take more damage. A hit while you take more damage from lightning makes the bleeding 30% stronger.
+- LACERATE (Bleeding, Swift): Deals damage over time, increased movement and action speed. Every 3rd hit opens the wound for 4 seconds: monsters near you have 25% increased action speed.
+- MANGLE (Bleeding, Heavy): Deals damage over time, knocks you back. Knocking you back makes the bleeding 50% stronger.
+- FANGS (Bleeding, Twin): Deals damage over time, attacks hit twice. The second hit makes the bleeding 100% stronger.
+- BLOODFEAST (Bleeding, Leech): Deals damage over time, heals on hit. Your bleeding heals the monster, and each heal makes its next hit deal 5% more damage.
+- BLOODBURST (Bleeding, Volatile): Deals damage over time, explodes on death. The explosion makes you bleed.
+- ARTERY (Bleeding, Precise): Deals damage over time, ignores armour. Every 3rd hit makes the bleeding 200% stronger for 1.5 seconds.
+- BLOODRAGE (Bleeding, Frenzied): Deals damage over time, faster at low life. The bleeding is up to 100% stronger, the lower the monster's life. 30% increased action speed while you are bleeding.
+- THORNSHIELD (Bleeding, Guarding): Deals damage over time, has a Barrier. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8 tiles for 60% of attack damage after 0.3 seconds.
+- HEMORRHAGE (Bleeding, Lasting): Deals damage over time, effects last longer. The bleeding lasts longer and grows stronger; at full, it bursts and opens again. FLAG (its numbers not found)
+- PAPERCUT (Bleeding, Fleeting): Deals damage over time, effects are shorter. Each hit leaves a cut, up to 5: each cut makes hits deal 6% more damage. The bleeding deals its damage 50% faster.
+- BRAMBLE (Bleeding, Vast): Deals damage over time, increased AOE. (parts only)
+- FISHHOOK (Bleeding, Pulling): Deals damage over time, pulls you. A pull makes the bleeding 50% stronger.
+- THORNSPRAY (Bleeding, Splitting): Deals damage over time, splits on death. On splitting, thorns burst within 1.5 tiles for 50% of attack damage after 0.3 seconds.
+- BLOODHEX (Bleeding, Hexing): Deals damage over time, makes you take more damage. While you take more damage from it, the bleeding does not end and slows you by 25%.
+- CLOT (Bleeding, Stilling): Deals damage over time, slows your cooldowns. (parts only)
+- BRIAR (Bleeding, Binding): Deals damage over time, holds you in place. Breaking free of the hold makes you bleed.
+- WRAITHSTEP (Reaping, Swift): Rises once on death, increased movement and action speed. Rises fast and comes straight for you.
+- TOMBSTONE (Reaping, Heavy): Rises once on death, knocks you back. As it rises, slams within 1.5 tiles for 100% of attack damage after 0.5 seconds.
+- REVENANTS (Reaping, Twin): Rises once on death, attacks hit twice. Rises as 2 monsters, the second with 50% life.
+- GHOUL (Reaping, Leech): Rises once on death, heals on hit. Risen, each hit heals the monster for 50% of the damage dealt, and monsters within 2.5 tiles too.
+- SOULBURST (Reaping, Volatile): Rises once on death, explodes on death. (parts only)
+- DEADEYE (Reaping, Precise): Rises once on death, ignores armour. Risen, monsters within 3 tiles deal 20% more damage.
+- MACABRE (Reaping, Frenzied): Rises once on death, faster at low life. Risen, 60% increased action speed, and monsters near it have 30% increased action speed.
+- GRAVEWARDEN (Reaping, Guarding): Rises once on death, has a Barrier. Risen, regains a Barrier of 15% of maximum life every 3 seconds.
+- UNDYING (Reaping, Lasting): Rises once on death, effects last longer. Rises with 50% more life. When the risen monster dies within 4 tiles of you, holds you in place for 0.8 seconds.
+- FETCH (Reaping, Fleeting): Rises once on death, effects are shorter. Rises beside you, fast, for 5 seconds.
+- LEGION (Reaping, Vast): Rises once on death, increased AOE. Rises still carrying Vast.
+- GRAVEWELL (Reaping, Pulling): Rises once on death, pulls you. As it rises, pulls you 1 tile toward it from up to 6 tiles.
+- POLTERGEIST (Reaping, Splitting): Rises once on death, splits on death. (parts only)
+- HAUNTING (Reaping, Hexing): Rises once on death, makes you take more damage. Risen, within 10 tiles, you take more damage and are slowed by 25%.
+- LIMBO (Reaping, Stilling): Rises once on death, slows your cooldowns. Rises 80% later; risen, within 10 tiles, slows your cooldowns.
+- GRAVEBIND (Reaping, Binding): Rises once on death, holds you in place. As it rises, holds you in place for 1 second from up to 6 tiles.
+- GUILLOTINE (Culling, Power): Hits harder when you are low, increased damage and life. While you are low, hits knock you back 1.2 tiles.
+- NIGHTSHADE (Culling, Poison): Hits harder when you are low, deals poison damage over time. While you are low, a hit makes the poison deal 50% more damage.
+- COLDCUT (Culling, Frost): Hits harder when you are low, converts attack damage to frost damage, slows you. While you are low, hits slow you by 60% for 0.5 seconds.
+- CREMATE (Culling, Flame): Hits harder when you are low, converts attack damage to fire damage, applies Burn. While you are low, a hit makes Burn deal 50% more damage.
+- SMITE (Culling, Lightning): Hits harder when you are low, converts attack damage to lightning damage, makes you take more damage. While you are low, each hit strikes you again for 30% of its damage as lightning damage.
+- COUP (Culling, Swift): Hits harder when you are low, increased movement and action speed. While you are low, 50% increased action speed.
+- CRUSHER (Culling, Heavy): Hits harder when you are low, knocks you back. While you are low, hits slow you by 60% for 0.5 seconds.
+- SCISSORS (Culling, Twin): Hits harder when you are low, attacks hit twice. While you are low, the second hit deals 50% more damage.
+- BLOODPRICE (Culling, Leech): Hits harder when you are low, heals on hit. While you are low, a hit heals 8% of maximum life.
+- DEATHBURST (Culling, Volatile): Hits harder when you are low, explodes on death. While you are low, the explosion deals 225% of attack damage within 1.8 tiles after 0.7 seconds.
+- MERCY (Culling, Precise): Hits harder when you are low, ignores armour. While you are low, hits deal 50% more damage.
+- MASSACRE (Culling, Frenzied): Hits harder when you are low, faster at low life. While you are low, 30% increased action speed; a monster dying within 3.5 tiles grants 30% increased action speed and 20% more damage for 3 seconds.
+- LAST RITES (Culling, Guarding): Hits harder when you are low, has a Barrier. While you are low, the Barrier grows back up to 20% of maximum life. On death, the Barrier passes to the nearest monster within 4 tiles.
+- DEATHWATCH (Culling, Lasting): Hits harder when you are low, effects last longer. While you are low, hits make the poison, Burn and slow on you last 100% longer.
+- QUIETUS (Culling, Fleeting): Hits harder when you are low, effects are shorter. While you are low, a hit makes all that is left of the poison and Burn on you strike at once.
+- PURGE (Culling, Vast): Hits harder when you are low, increased AOE. While you are low, each hit sends a ring within 2.2 tiles of the monster for 50% of its damage after 0.45 seconds.
+- GALLOWS (Culling, Pulling): Hits harder when you are low, pulls you. While you are low, hits pull you 0.8 tiles toward the monster.
+- DECIMATE (Culling, Splitting): Hits harder when you are low, splits on death. (parts only)
+- CONDEMN (Culling, Hexing): Hits harder when you are low, makes you take more damage. While you are low, a hit makes the taking more damage 50% stronger.
+- FINAL HOUR (Culling, Stilling): Hits harder when you are low, slows your cooldowns. While you are low, a hit makes the slow on your cooldowns 50% stronger.
+- NOOSE (Culling, Binding): Hits harder when you are low, holds you in place. While you are low, a hit while you cannot move makes the hold last 100% longer.
+- UPHEAVAL (Surging, Power): Releases Shockwaves, increased damage and life. The Shockwave knocks you back 1.2 tiles.
+- PESTILENCE (Surging, Poison): Releases Shockwaves, deals poison damage over time. The Shockwave poisons you for 15% of attack damage per second for 3 seconds.
+- BLIZZARD (Surging, Frost): Releases Shockwaves, converts attack damage to frost damage, slows you. The Shockwave slows you by 35% for 2 seconds.
+- NOVA (Surging, Flame): Releases Shockwaves, converts attack damage to fire damage, applies Burn. The Shockwave burns you for 15% of attack damage per second for 3 seconds.
+- THUNDERCLAP (Surging, Lightning): Releases Shockwaves, converts attack damage to lightning damage, makes you take more damage. (parts only)
+- RUSH (Surging, Swift): Releases Shockwaves, increased movement and action speed. After the Shockwave, charges at you for 1.5 seconds.
+- SEISMIC (Surging, Heavy): Releases Shockwaves, knocks you back. The Shockwave slows you by 60% for 0.4 seconds.
+- TREMOR (Surging, Twin): Releases Shockwaves, attacks hit twice. 0.35 seconds later, a second Shockwave 50% wider for 60% of attack damage.
+- HEARTBEAT (Surging, Leech): Releases Shockwaves, heals on hit. The Shockwave heals the monster and every monster it reaches by 8% of maximum life.
+- OVERLOAD (Surging, Volatile): Releases Shockwaves, explodes on death. The Shockwave leaves a charge under you that bursts within 1 tile for 80% of attack damage after 0.8 seconds.
+- LENS (Surging, Precise): Releases Shockwaves, ignores armour. (parts only)
+- CRESCENDO (Surging, Frenzied): Releases Shockwaves, faster at low life. Shockwaves come up to 60% sooner, the lower the monster's life.
+- BASTION (Surging, Guarding): Releases Shockwaves, has a Barrier. The Shockwave restores the Barrier to 30% of maximum life and gives every monster it reaches a Barrier of 20% of maximum life.
+- RESONANCE (Surging, Lasting): Releases Shockwaves, effects last longer. The Shockwave strikes twice more, 0.4 seconds apart, for 40% of attack damage each.
+- SPARK (Surging, Fleeting): Releases Shockwaves, effects are shorter. Shockwaves come 40% sooner, 20% smaller, for 40% less damage, and each throws a spark at you for 30% of attack damage.
+- TSUNAMI (Surging, Vast): Releases Shockwaves, increased AOE. The Shockwave is 100% wider.
+- UNDERTOW (Surging, Pulling): Releases Shockwaves, pulls you. The Shockwave pulls you 1 tile toward the monster.
+- RICOCHET (Surging, Splitting): Releases Shockwaves, splits on death. The Shockwave flings 3 shards at you for 40% of attack damage each.
+- HEXWAVE (Surging, Hexing): Releases Shockwaves, makes you take more damage. The Shockwave makes you take 15% more damage for 3 seconds.
+- LULL (Surging, Stilling): Releases Shockwaves, slows your cooldowns. The Shockwave slows your cooldowns by 30% for 2 seconds.
+- TANGLE (Surging, Binding): Releases Shockwaves, holds you in place. The Shockwave holds you in place for 0.9 seconds.
+- HARROW (Piercing, Bleeding): Projectiles pass through walls, deals damage over time. A projectile passing within 1.3 tiles makes you bleed, even while you stand still.
+- WRAITHSPEAR (Piercing, Reaping): Projectiles pass through walls, rises once on death. As it rises, shoots at you through walls for 100% of attack damage.
+- DEATHBLOW (Piercing, Culling): Projectiles pass through walls, hits harder when you are low. (parts only)
+- BREAKTHROUGH (Piercing, Surging): Projectiles pass through walls, releases Shockwaves. The Shockwave passes through walls.
+- BLOODHARVEST (Bleeding, Reaping): Deals damage over time, rises once on death. If you are bleeding as it rises, a second monster with 40% life rises beside it.
+- BUTCHER (Bleeding, Culling): Deals damage over time, hits harder when you are low. While you are low, the bleeding is 50% stronger.
+- BLOODWAVE (Bleeding, Surging): Deals damage over time, releases Shockwaves. The Shockwave makes all that is left of the bleeding strike at once.
+- HARVEST (Reaping, Culling): Rises once on death, hits harder when you are low. Risen, each monster dying within 4 tiles heals it by 15% of maximum life.
+- SOULSTORM (Reaping, Surging): Rises once on death, releases Shockwaves. As it rises, releases a Shockwave within 2.4 tiles for 80% of attack damage after 0.6 seconds.
+- DEATHKNELL (Culling, Surging): Hits harder when you are low, releases Shockwaves. (parts only)
