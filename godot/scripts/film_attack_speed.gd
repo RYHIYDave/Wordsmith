@@ -191,6 +191,9 @@ func run(main, hero, out_dir: String) -> void:
 	print("ATTACKSPEEDFILM: the screen %dx%d; the film from frame %d" % [vp.x, vp.y, Engine.get_frames_drawn()])
 	_title.text = "ATTACK SPEED: how fast an attack is played"
 	_sub.text = "Earthquake, Whirlwind and Volley: today, with Swift in front, and with high attack speed."
+	if M._arg("part") == "whirlwind":
+		_title.text = "WHIRLWIND: a move that lasts a set time"
+		_sub.text = "It spins its whole time at every speed; attack speed adds cuts within it."
 	if M._arg("frames") == "1":
 		DirAccess.make_dir_recursive_absolute(dir + "/frames")
 		_grabbing = true
@@ -198,22 +201,29 @@ func run(main, hero, out_dir: String) -> void:
 	await M._wait(2.5)
 	var moves := [
 		["hammer", "EARTHQUAKE", "the hammer comes down %.2f s after you press", 0.633, 0.3],
-		["gs", "WHIRLWIND", "its 8 cuts take %.2f s", 2.4, 0.7],
+		["gs", "WHIRLWIND", "it spins its whole 2.4 s and cuts %d times (8 today)", 8.0, 1.2],
 		["ranger", "VOLLEY", "the arrows are loosed %.2f s after you press", 0.4, 0.2],
 	]
+	# (`--part=whirlwind`: the Whirlwind alone, made again after his note of 30 Nov 2026, by 13:07: a move that lasts a set time
+	# keeps its whole time, and attack speed adds cuts within it)
+	if M._arg("part") != "":
+		moves = moves.filter(func(mv): return str(mv[1]).to_lower() == M._arg("part"))
 	for mv in moves:
 		for sp in SPEEDS:
 			_hero(str(mv[0]), sp)
 			var k: float = 1.0 if not bool(sp["on"]) else float(sp["as"]) * (1.25 if bool(sp["swift"]) else 1.0)
 			_title.text = "%s  ·  %s" % [mv[1], sp["say"]]
-			_sub.text = str(mv[2]) % (float(mv[3]) / k) + (("   ·   " + str(sp["more"])) if sp.has("more") else "")
+			if str(mv[0]) == "gs":
+				_sub.text = str(mv[2]) % ceili(float(mv[3]) * k - 1e-6)
+			else:
+				_sub.text = str(mv[2]) % (float(mv[3]) / k) + (("   ·   " + str(sp["more"])) if sp.has("more") else "")
 			await M._wait(0.6)
 			# (the first use: a still a set moment after the press, the same moment at every speed)
 			await _use(str(mv[0]), "%s_%s_at_%.1fs" % [str(mv[1]).to_lower(), sp["key"], float(mv[4])], float(mv[4]))
 			if str(mv[0]) != "gs":
 				# (the second: a still as its blow lands)
 				await _use(str(mv[0]), "%s_%s_blow" % [str(mv[1]).to_lower(), sp["key"]], 0.0)
-	_title.text = "That is all.  Past three times as fast it would go on getting faster: no limit, at your word."
+	_title.text = "That is all.  Past three times as fast it would go on getting faster: no limit, at your word." if M._arg("part") == "" else "That is all.  The spin keeps its whole time; attack speed adds cuts."
 	_sub.text = ""
 	await M._wait(2.0)
 	print("ATTACKSPEEDFILM: to frame %d; %d pictures kept" % [Engine.get_frames_drawn(), _grab_n])

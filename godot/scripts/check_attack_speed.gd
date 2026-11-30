@@ -8,10 +8,12 @@
 ##     wind-up whatever his speed; a tap attack's the lesser of its own and two fifths of the time between blows); the words make
 ##     nothing new; Frenzied in front a stack on use, behind a stack on a kill, the frenzy shortening a wait;
 ##   - ATTACK_SPEED ON: each lands at its own wind-up over his pace, to a step; THE PICTURE SHOWN AS THE BLOW LANDS IS ITS CLIP'S
-##     BLOW PICTURE, to one picture, at every pace (the greatsword's Strike too); it is over at its follow-through over his pace; a
-##     held move gives the same cuts at every pace, sooner; a wait is the same; the Lunge's flight and an arrow's speed the same;
-##     Swift in front (and a meld of it, Swift II) and Heavy in front: from one landing to the next 0.8 and 1.25 of the time without,
-##     a tap attack, a big move and a held move alike;
+##     BLOW PICTURE, to one picture, at every pace (the greatsword's Strike too); it is over at its follow-through over his pace; A
+##     MOVE THAT LASTS A SET TIME (the Whirlwind, the Mage's Beam) KEEPS ITS WHOLE TIME AND CUTS MORE OFTEN WITHIN IT, his pace times
+##     as many (his words, 30 Nov 2026, by 13:07: “Whirlwind is a duration move.  So it still needs to run for the entire duration of
+##     the spin.  But attack speed increases the rate of hits in the whirlwind.”); a wait is the same; the Lunge's flight and an
+##     arrow's speed the same; Swift in front (and a meld of it, Swift II) and Heavy in front: from one landing to the next 0.8 and
+##     1.25 of the time without, a tap attack and a big move; a held move as many cuts again in its whole time, or fewer;
 ##   - FRENZY_ON_HIT ON: Frenzied behind the Strike, one stack a blow that lands however many it catches, none from a miss, a use or
 ##     a kill, 5 at most, held 5 s from the last and all gone together; 5 stacks 1.4 times his attack speed and his Earthquake that
 ##     much sooner; a wait no sooner; Frenzied II's 12%; Frenzied in front, his hit at full, half and low life; the 25 melds made with
@@ -154,6 +156,33 @@ func _gs_whirl() -> Dictionary:
 	return out
 
 
+## The Mage's Beam held to its end (heroes/kit.gd _update_channel): its first bite, its bites, how long it was held, her wait.
+func _kit_held() -> Dictionary:
+	var kit = h.kit
+	_calm()
+	kit.hold_auto = true
+	kit._use_skill(1, h.world + M._w_face * 4.0)
+	var out := {"first": -1.0, "cuts": 0, "spun": 0.0, "cd": 0.0}
+	var t := 0.0
+	var began := false
+	while t < 5.0:
+		var was: Dictionary = kit.channel
+		_step()
+		t += DT
+		h.world = M._w_home
+		if not kit.channel.is_empty():
+			began = true
+			out["cuts"] = int(kit.channel["bites"])
+			out["spun"] = float(kit.channel["t"])
+			if float(out["first"]) < 0.0 and int(kit.channel["bites"]) > 0:
+				out["first"] = t
+		elif began:
+			out["cd"] = float(kit.cd[1])
+			break
+	kit.hold_auto = false
+	return out
+
+
 func _put(i: int, side: String, words: Array) -> void:
 	M._w_put(h, i, side, words)
 	h.loadout.refresh()
@@ -168,6 +197,13 @@ func _hero(which: String) -> void:
 			M.set_class("warrior", true)
 			h.talents = ["warhammer"]
 			h.talents_changed()
+		"beam":
+			# (the Mage with her tree's Beam in her hold: check_talents.gd's way)
+			M.set_class("mage", true)
+			h.talents = ["charged", "beam"]
+			h.picks["@hold"] = "beam"
+			h.talents_changed()
+			h.swap()
 		_:
 			M.set_class("warrior", true)
 			h.talents = ["gswhirlwind"]
@@ -184,10 +220,19 @@ func _hero(which: String) -> void:
 ## Every move in the list at every pace, as the switches are now: [name, hero, move, own wind-up, own follow].
 func _all(on: bool) -> Dictionary:
 	var got := {}
-	for hero in ["gs", "hammer", "ranger"]:
+	for hero in ["gs", "hammer", "ranger", "beam"]:
 		_hero(hero)
 		for p in PACES:
 			_pace(p)
+			if hero == "beam":
+				var b := _kit_held()
+				got["Beam %s" % p] = b
+				var kb: float = p if on else 1.0
+				var bw: int = ceili(2.0 / (0.2 / kb) - 1e-6)
+				_line(h.loadout.id(1) == "beam" and _near(float(b["first"]), 0.14 / kb) and int(b["cuts"]) == bw and _near(float(b["spun"]), 2.0, 2.0 * DT) and absf(float(b["cd"]) - float(h.loadout.r(1)["cooldown"])) < 0.02,
+					"%s, the Mage's Beam held at x%s: its first bite %.3f s in (%.3f wanted), %d bites (%d wanted) in %.3f s (its whole 2 s), then her whole wait %.2f s (%.2f)" % [
+						"ON" if on else "OFF", p, b["first"], 0.14 / kb, b["cuts"], bw, b["spun"], b["cd"], h.loadout.r(1)["cooldown"]])
+				continue
 			if hero == "gs":
 				var s := _gs_strike()
 				var w := _gs_whirl()
@@ -202,9 +247,10 @@ func _all(on: bool) -> Dictionary:
 						"ON" if on else "OFF", p, s["land"], want_s, s["pic"], s["hit"], (", its clip done at %.3f s (%.3f wanted)" % [s["end"], clip_end]) if on else ""])
 				var k: float = p if on else 1.0
 				var r1: Dictionary = h.loadout.r(1)
-				_line(_near(float(w["first"]), 0.12 / k) and int(w["cuts"]) == 8 and _near(float(w["spun"]), 2.4 / k, 2.0 * DT) and absf(float(w["cd"]) - float(r1["cooldown"])) < 0.02,
-					"%s, the Whirlwind held at x%s: its first cut %.3f s in (%.3f wanted), %d cuts in %.3f s (%.3f wanted), then its whole wait %.2f s (%.2f)" % [
-						"ON" if on else "OFF", p, w["first"], 0.12 / k, w["cuts"], w["spun"], 2.4 / k, w["cd"], r1["cooldown"]])
+				var cuts_want: int = ceili(2.4 / (0.3 / k) - 1e-6)
+				_line(_near(float(w["first"]), 0.12 / k) and int(w["cuts"]) == cuts_want and _near(float(w["spun"]), 2.4, 2.0 * DT) and absf(float(w["cd"]) - float(r1["cooldown"])) < 0.02,
+					"%s, the Whirlwind held at x%s: its first cut %.3f s in (%.3f wanted), %d cuts (%d wanted) in %.3f s (its whole 2.4 s), then its whole wait %.2f s (%.2f)" % [
+						"ON" if on else "OFF", p, w["first"], 0.12 / k, w["cuts"], cuts_want, w["spun"], w["cd"], r1["cooldown"]])
 			else:
 				for i in [0, 1]:
 					var def: Dictionary = Words.skill(h.loadout.id(i))
@@ -315,7 +361,7 @@ func run(main, hero, dir: String) -> void:
 	# (Swift and Heavy in front: from one landing to the next)
 	var rows: Array = []
 	var ok_sw := true
-	for which in ["tap", "hammer", "ranger", "gs"]:
+	for which in ["tap", "hammer", "ranger"]:
 		var plain: float = _cycle(which, [])
 		var sw: float = _cycle(which, ["swift"])
 		var hv: float = _cycle(which, ["heavy"])
@@ -324,6 +370,21 @@ func run(main, hero, dir: String) -> void:
 		ok_sw = ok_sw and absf(sw / plain - 0.8) <= by and absf(hv / plain - 1.25) <= by * 1.5
 		rows.append("%s %.3f s, with Swift x%.3f, with Heavy x%.3f" % [name, plain, sw / plain, hv / plain])
 	_line(ok_sw, "ON, from one landing to the next (a sixtieth of a second each way): " + "; ".join(rows))
+	# (a move that lasts a set time: Swift and Heavy, as action speed, more cuts or fewer in its whole time)
+	var held_rows: Array = []
+	var ok_h := true
+	for which in ["gs", "beam"]:
+		for words in [["swift"], ["heavy"]]:
+			_hero(which)
+			_put(1, "front", words)
+			_pace(1.0)
+			var o: Dictionary = _gs_whirl() if which == "gs" else _kit_held()
+			var k: float = 1.25 if words[0] == "swift" else 0.8
+			var whole: float = 2.4 if which == "gs" else 2.0
+			var want: int = ceili(whole / ((0.3 if which == "gs" else 0.2) / k) - 1e-6)
+			ok_h = ok_h and int(o["cuts"]) == want and _near(float(o["spun"]), whole, 2.0 * DT)
+			held_rows.append("%s with %s, %d cuts (%d wanted) in %.2f s" % ["the Whirlwind" if which == "gs" else "the Beam", words[0].capitalize(), o["cuts"], want, o["spun"]])
+	_line(ok_h, "ON, a move that lasts a set time, with Swift or Heavy in front: " + "; ".join(held_rows))
 	# (a Heavy Earthquake and a Swift one, as he will see them: his answer 2, Heavy the mirror of Swift)
 	_hero("hammer")
 	_put(1, "front", ["heavy"])
@@ -500,10 +561,13 @@ func run(main, hero, dir: String) -> void:
 			var key := ("Strike %s" % p) if name == "strike" else ("%s %s" % [name, p])
 			cells.append("%.2f/%.2f" % [float(off[key]["land"]), float(on[key]["land"])])
 		print("ATTACKSPEED TABLE %-8s %s" % [name, "  ".join(cells)])
-	var wcells: Array = []
-	for p in PACES:
-		wcells.append("%.2f/%.2f" % [float(off["Whirlwind %s" % p]["spun"]), float(on["Whirlwind %s" % p]["spun"])])
-	print("ATTACKSPEED TABLE %-8s %s (its 8 cuts, s)" % ["whirlwind", "  ".join(wcells)])
+	for nm in ["Whirlwind", "Beam"]:
+		var wcells: Array = []
+		for p in PACES:
+			var a: Dictionary = off["%s %s" % [nm, p]]
+			var b: Dictionary = on["%s %s" % [nm, p]]
+			wcells.append("%d/%d in %.1f/%.1f s" % [int(a["cuts"]), int(b["cuts"]), float(a["spun"]), float(b["spun"])])
+		print("ATTACKSPEED TABLE %-8s %s (its cuts in its time)" % [nm.to_lower(), "  ".join(wcells)])
 
 	Words.ATTACK_SPEED = was_a
 	Words.FRENZY_ON_HIT = was_b

@@ -407,8 +407,9 @@ func _update_channel(dt: float) -> void:
 	var i: int = ch["skill"]
 	var def := _def(i)
 	var r: Dictionary = h.loadout.r(i)
+	# (ATTACK SPEED: its whole time kept, his pace adding bites within it (the Beam); the Snipe, one arrow, drawn to full sooner)
 	var ck: float = float(ch.get("k", 1.0))
-	var length: float = float(def.get("channel", 0.0)) * float(r["last"]) / ck
+	var length: float = float(def.get("channel", 0.0)) * float(r["last"])
 	var hold := _holding()
 	if def["kind"] == "snipe":
 		if hold:
@@ -471,7 +472,7 @@ func _end_channel(echoes: bool) -> void:
 	var def := _def(i)
 	var r: Dictionary = h.loadout.r(i)
 	var ck: float = float(ch.get("k", 1.0))
-	var length: float = float(def.get("channel", 0.0)) * float(r["last"]) / ck
+	var length: float = float(def.get("channel", 0.0)) * float(r["last"])
 	var part: float = clampf(float(ch["t"]) / length, 0.0, 1.0) if length > 0.0 else 1.0
 	if charges[i] > 0:
 		charges[i] -= 1

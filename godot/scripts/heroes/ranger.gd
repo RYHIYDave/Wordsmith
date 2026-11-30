@@ -59,7 +59,8 @@ func rally_now() -> Dictionary:
 func snipe_draw() -> Dictionary:
 	if channel.is_empty() or h.loadout.id(int(channel["skill"])) != "snipe":
 		return {}
-	var full: float = T["swap"]["snipe"]["full"]
+	# (ATTACK SPEED, words.gd ATTACK_SPEED: drawn to full sooner at his pace, kit.gd channel["k"]; 1 with the switch off)
+	var full: float = float(T["swap"]["snipe"]["full"]) / float(channel.get("k", 1.0))
 	return {"tx": channel["tx"], "ty": channel["ty"], "power": minf(1.0, float(channel["t"]) / full), "held": channel["t"], "since_full": float(channel["t"]) - full}
 
 

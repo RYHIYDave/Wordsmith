@@ -1988,8 +1988,10 @@ func _begin_whirl() -> void:
 func _spin(dt: float, held: bool) -> void:
 	# (LASTING and FLEETING: held longer or shorter; Fleeting's turns coming faster, as many in all)
 	var r1: Dictionary = loadout.r(1)
-	# (ATTACK SPEED: its wind-up, length, cuts and follow-through over his pace as it began; _spin_k 1 with the switch off)
-	var length: float = WHIRL["channel"] * float(r1["last"]) / _spin_k
+	# (ATTACK SPEED: a move that lasts a set time keeps its whole time, and his pace as it began adds cuts within it; its wind-up and
+	# follow-through over his pace. His words, 30 Nov 2026, by 13:07: “Whirlwind is a duration move.  So it still needs to run for the
+	# entire duration of the spin.  But attack speed increases the rate of hits in the whirlwind.” _spin_k 1 with the switch off)
+	var length: float = WHIRL["channel"] * float(r1["last"])
 	var tick: float = WHIRL["tick"] / float(r1["pace"]) / _spin_k
 	var follow: float = WHIRL["follow"] / _spin_k
 	# (UNIQUE ITEMS: Millstone, Whirlwind has no time limit: he spins for as long as he holds)
@@ -2039,7 +2041,7 @@ func _spin(dt: float, held: bool) -> void:
 ## carries it on for a moment from where it stopped, its turns for the word's share.
 func _end_channel(echoes: bool) -> void:
 	var r: Dictionary = loadout.r(1)
-	var length: float = WHIRL["channel"] * float(r["last"]) / _spin_k
+	var length: float = WHIRL["channel"] * float(r["last"])
 	_landed = true
 	_stopped_at = _spun
 	var k := clampf(_spun / length, WHIRL["min_cool"], 1.0)
