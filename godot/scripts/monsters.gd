@@ -350,8 +350,9 @@ var shock_beats := 0
 var shock_bolts := 0
 
 
-## (how loud Shock's beat is played: the sound chat's sixteenth batch)
-const BEAT_VOL := 0.8
+## (how loud Shock's beat is played: the sound chat's sixteenth batch; 0.6 from 0.8, about 2.5 dB quieter, at his word, 30 Nov 2026:
+## “The beat is a little aggressive.  Maybe tone that down a smidge”)
+const BEAT_VOL := 0.6
 
 ## SHOCK'S BEAT (THE DAMAGE WORDS REWORKED, words.gd SHOCK; his words: “Shocked enemies periodically arc bolts to other shocked
 ## enemies for 40% damage.”). ONE CLOCK FOR THE WHOLE FIGHT: every words.gd shock_beat() seconds every Shocked enemy sends its bolt

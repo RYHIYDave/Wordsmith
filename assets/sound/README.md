@@ -828,3 +828,5 @@ Six files, no name clashes. Heard by him on the card's sound page, 30 Nov 2026.
   plays its `zap`; a second sound on every hit would pile up.
 
 With the switches off, nothing here plays. Checked by `--only=damagewords` (SHOCK 5, SOUND and GROUND_STATES 6, SOUND).
+- 30 Nov 2026: Shock's beat played quieter, `BEAT_VOL` 0.6 from 0.8 (about 2.5 dB), nothing else changed. His words, by 11:35,
+  after hearing the sound page: “The beat is a little aggressive.  Maybe tone that down a smidge”.
