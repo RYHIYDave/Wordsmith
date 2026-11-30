@@ -140,6 +140,12 @@ static var ACTION_SPEED := true
 ##                 it (Recommended)”: the 25 melds made with Frenzied give the same, in front and behind; their own effects as they were.
 static var ATTACK_SPEED := true
 static var FRENZY_ON_HIT := true
+## THE MIRROR STANDS (the card change-the-shape-words-rules; docs/gameplay/seven_small_rule_changes.md, part 5): Mirroring behind
+## leaves one Mirror for 6 s that repeats every attack he makes. OFF: pictures first. Art's part only so far, the LOOKS
+## (fx_words7.gd, "THE MIRROR STANDS"): with it on, a repeat lights the Mirror and leaves it whole (`mirrorCast`), its 6 s begun
+## again shimmers up it (`mirrorStand`), it cracks in its last second and breaks once (`mirrorBreak`). Build makes the rule under
+## this same switch (last_words.gd cast). With it off, the Mirror is drawn exactly as before.
+static var MIRROR_STANDS := false
 ## (FRENZY_ON_HIT's numbers, the design's: 8% a stack, as today; 5 seconds, “just like Might”; idea 2's 60%)
 const FRENZY_EACH := 0.08
 const FRENZY_SECS := 5.0
