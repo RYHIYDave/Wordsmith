@@ -52,7 +52,7 @@ Numbers are the game's at no attribute points (most grow with the word's attribu
 | Frost | Converts attack damage to frost damage. 25% increased frost damage. On hit, apply Chill. Chill: Slowed by 30% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. 0.6 seconds on Elites. Does not affect Bosses. Single Target attacks hit nearby enemies for 100% damage. | Leaves Frozen Ground for 4 seconds. Frozen Ground: Enemies within Frozen Ground are Chilled. (RULE: no pass-through, no damage, the ground applies Chill, `rework-the-damage-words-rules`) |
 | Lightning | Converts attack damage to lightning damage. 25% increased lightning damage. On hit, apply Shock. Shock: Arcs to another Shocked enemy for 40% of attack damage every X seconds. (RULE: Shock, `rework-the-damage-words-rules`; X and how long Shock lasts are Design's; the shorter wording still wants his yes) | Leaves Shocked Ground for 4 seconds. Shocked Ground: Enemies within Shocked Ground are Shocked. (RULE: the same card) |
 | Swift | 20% increased action speed. 30% increased projectile speed. | On use, gain Speed Burst for 3 seconds. Speed Burst: 15% increased movement speed and +45 dodge. |
-| Heavy | 50% increased damage. 25% reduced action speed. Hits stun for 0.8 seconds. | Leaves Cracked Ground for 4 seconds. Cracked Ground: Enemies within Cracked Ground are staggered for 0.55 seconds, then cannot be staggered again for 1.5 seconds. Does not affect Bosses. |
+| Heavy | 50% increased damage. 25% reduced action speed. On hit, apply Stagger. Stagger: Cannot act for 0.5 seconds, then cannot be staggered again for 1.5 seconds. 50% reduced duration on Elites. Does not affect Bosses. (corrected 29 Nov, 21:36: since stuns were made rare Heavy staggers, it does not stun) | Leaves Cracked Ground for 4 seconds. Cracked Ground: Enemies within Cracked Ground are Staggered. (RULE: one length for the two staggers, `change-sunder-works-on-staggered-enemies`) |
 | Twin | 45% reduced damage. Attacks hit twice. | Attacks repeat after 0.8 seconds for 40% damage. |
 | Leech | On hit, heal 1 life per enemy hit. | On kill, 35% chance to drop a Life Orb. Life Orb: Heals 15% of your life. |
 | Volatile | On kill, the enemy explodes, dealing 12% of its life as damage to nearby enemies. (he approved it; "its" offered to be mended to "the enemy's", not answered) | Leaves a Volatile Rune. Volatile Rune: Detonates after 1.2 seconds for 70% of attack damage. |
@@ -73,6 +73,7 @@ Numbers are the game's at no attribute points (most grow with the word's attribu
 | Culling | On hit, kill enemies below 15% life. Elites must be below 7.5% life. Does not affect Bosses. | Leaves a Reaper's Mark for 8 seconds. Reaper's Mark: Kills the first enemy below 30% life to enter Reaper's Mark. Elites must be below 15% life. Does not affect Bosses. |
 | Surging | Every 3rd use releases a Shockwave around you for 80% of attack damage. | On dodge, release a Surge around you for 60% of attack damage. |
 | Plundering | On kill, enemies drop 50% more gold. | On kill, enemies drop 25% more gold. Gold flies to you. (RULE: `change-plundering-behind-gold-flies-to-you`) |
+| Greed | On kill, enemies drop loot with 50% increased magic find. | On kill, 5% chance to drop an extra item. 20% chance from Elites, Champions and Bosses. |
 | Mirroring | A Reflection repeats the attack beside you for 40% of attack damage. | Leaves a Mirror for 6 seconds. Mirror: Repeats your attacks from the Mirror for X% of attack damage. (RULE: `change-mirroring-behind-mirror-repeats-every-attack`; X is Design's) |
 
 ## The two melds he began with
@@ -81,13 +82,32 @@ Numbers are the game's at no attribute points (most grow with the word's attribu
   While affected by Speed Burst, gain 50% increased damage and attacks dash through enemies, pushing
   them aside." Behind, his rule (the card `change-onrush-behind-action-speed-per-might`): Speed Burst
   on use, Might on hit; while affected by Speed Burst, 3% action speed for each stack of Might.
-- SUNDER (Power and Heavy): shown to him as it reads and what it does; not corrected yet.
+- SUNDER (Power and Heavy), set by him ("Sunder is good, take the crack out"). In front: "Increased
+  physical damage and AOE, reduced action speed, applies Stagger. Staggered and Stunned enemies take
+  30% more damage. Hitting a Staggered or Stunned enemy applies Sundered. Sundered: Take 25% more
+  damage for 3 seconds." Behind: "Gain Might, leaves Cracked Ground. Staggered and Stunned enemies
+  take 15% more damage." (RULE: on the Staggered too, its own crack gone,
+  `change-sunder-works-on-staggered-enemies`)
+
+## The door words (only for the Rim's door; the same text in front and behind)
+
+RULE for all four: the number is rolled, 100% to 200%, each time the word is burned into the door;
+every rune is the same and stacks (`change-door-words-roll-100-to-200-more`).
+
+- Chains: "Rim's door only. 100% to 200% more Chained Rares."
+- Siege: "Rim's door only. 100% to 200% more Strongholds."
+- Toll: "Rim's door only. Muffled Bells always appear. Muffled Bells call 100% to 200% more tough enemies."
+- Crown: "Rim's door only. Royal Packs always appear. 100% to 200% more Royal Packs."
+
+Also his: never "twice as many" ("X% more"). MOST "stuns" in the melds' texts are staggers now
+(monster.gd STUNS_RARE): each is to be checked. The five shape-word rule cards named in the table
+(Guarding, Stilling, Bleeding, Plundering, Mirroring) were folded by the dispatcher into one card,
+`change-the-shape-words-rules`.
 
 ## Still to ask him
 
-- Greed (the better-loot word) and the four door words (Chains, Siege, Toll, Crown): not among the 28.
 - The rank II words ("As Power, half as strong again.").
-- Whether the third text of each word and meld, ON A MONSTER, is rewritten too.
+- The third text of each word and meld, ON A MONSTER: his pick, "Later, after the melds (Recommended)".
 - Where the texts live: `godot/assets/words/words.json` (the 28 words, 23 melds), `melds52.json`
   (the other melds, Greed and the door words under `extra`, the redone texts under `redo`). His doc
   "Wordsmith: Word Combinations" follows the game's texts.
