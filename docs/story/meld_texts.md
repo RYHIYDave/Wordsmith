@@ -417,7 +417,7 @@ RULE marks a text that says what the game does not do yet: the card named holds 
 - BRIAR (Bleeding). Front: "Applies Bind and Bleed. When Bind ends, the enemy's Bleed is stronger." Behind: "Leaves a Snare and Thorns. The enemy the Snare catches Bleeds."
 - GRAVEBIND (Reaping). Front: "Applies Bind, kills reduce cooldowns. Each kill Binds the nearest enemy." Behind: "Leaves a Snare. On kill, raise a Spirit. Spirits' hits Bind."
 - NOOSE (Culling). Front: "Applies Bind, culls enemies at low life. Bound enemies lose a little life each second, and are culled at low life." Behind: "Leaves a Snare and a Reaper's Mark. The Snare culls the enemy at low life it catches."
-- TANGLE (Surging; RULE `change-fronts-leave-nothing-on-the-floor`: its ring of snares in front goes). Front: "Applies Bind. Every 3rd use releases a Shockwave. Shockwave Binds the enemies it hits." Behind: "Leaves a Snare. On dodge, release a Surge. Surge Binds the enemies it hits."
+- TANGLE (Surging; RULE `change-fronts-leave-nothing-on-the-floor`: its ring of snares in front goes). Front: "Applies Bind. Every 3rd use releases a Shockwave." Behind: "Leaves a Snare. On dodge, release a Surge. Surge Binds the enemies it hits."
 
 ## Piercing's melds
 
