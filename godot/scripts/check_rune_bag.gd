@@ -161,6 +161,34 @@ func run(main, hero, dir: String) -> void:
 		rb.card_scroll = 9999.0
 		await M._wait(0.3)
 		await _snap(dir, "r06c_card_longest_end")
+	# (the ten melds' held texts, words.gd TEN_TEXT, 1 Dec 2026: the longest of their cards held, its texts as its switch leaves
+	# them, and run down to its end)
+	var ten_w := ""
+	var ten_sw := ""
+	var ten_n := 0
+	for sw in Words.TEN_TEXT:
+		for id in Words.TEN_TEXT[sw]:
+			if not rb.held_ids().has(id):
+				continue
+			var n := 0
+			for k in Words.TEN_TEXT[sw][id]:
+				n += str(Words.TEN_TEXT[sw][id][k]).length()
+			if n > ten_n:
+				ten_n = n
+				ten_w = id
+				ten_sw = sw
+	var shows := ten_w != ""
+	if ten_w != "":
+		var tw: Dictionary = Words.word(ten_w)
+		for k in Words.TEN_TEXT[ten_sw][ten_w]:
+			shows = shows and (str(tw.get(k, "")) == str(Words.TEN_TEXT[ten_sw][ten_w][k])) == Words.ten_on(ten_sw)
+		rb.open_card(ten_w)
+		await M._wait(0.3)
+		await _snap(dir, "r06d_card_ten")
+		rb.card_scroll = 9999.0
+		await M._wait(0.3)
+		await _snap(dir, "r06e_card_ten_end")
+	_line(shows, "the ten melds' longest card held (%s, %s %s): its texts %s" % [ten_w, ten_sw, "ON" if ten_sw != "" and Words.ten_on(ten_sw) else "OFF", "the Story chat's (the switch on)" if ten_sw != "" and Words.ten_on(ten_sw) else "the old (the switch off)"])
 	rb.card = ""
 	# --- the scroll bar held: the whole bag at once, its bubble
 	rb.sort = "A-Z"

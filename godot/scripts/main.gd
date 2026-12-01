@@ -4053,12 +4053,18 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "attackspeed" or _arg("only") == "attackspeedfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (FRENZY'S TWO NEW LOOKS, Art's, words.gd FRENZY_ON_HIT: the pictures for him, --only=frenzyart: film_frenzy_art.gd)
 	if _arg("only") == "frenzyart": await _words_shots(hero, dir); get_tree().quit(); return
+	# (CHARNEL IN FRONT'S BONE BURST, Art's, words.gd CHARNEL_BONE_LOOK: the pictures for him, --only=boneburst: film_bone_burst.gd)
+	if _arg("only") == "boneburst": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE MIRROR STANDS, Art's, words.gd MIRROR_STANDS: the pictures for him, --only=mirrorstands: film_mirror_stands.gd)
 	if _arg("only") == "mirrorstands": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE SEVEN SMALL RULE CHANGES, words.gd WARD_ALLIES ... ONE_STAGGER: the game written out, --only=shapewordsdump, the check,
 	# --only=shapewords, and the film for him, --only=shapewordsfilm, on the words check's pack: check_shape_words_dump.gd,
 	# check_shape_words.gd, film_shape_words.gd)
 	if _arg("only") in ["shapewordsdump", "shapewords", "shapewordsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE TEN MELDS TO HIS NEW DESCRIPTIONS, words.gd ERUPTION_SWAP ... FRONTS_LEAVE_NOTHING: the game written out, --only=tenmeldsdump,
+	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
+	# check_ten_melds.gd, film_ten_melds.gd)
+	if _arg("only") in ["tenmeldsdump", "tenmelds", "tenmeldsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4887,6 +4893,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 	if _arg("only") == "frenzyart":
 		await preload("res://scripts/film_frenzy_art.gd").new().run(self, h, dir)
 		return
+	if _arg("only") == "boneburst":
+		await preload("res://scripts/film_bone_burst.gd").new().run(self, h, dir)
+		return
 	if _arg("only") == "mirrorstands":
 		await preload("res://scripts/film_mirror_stands.gd").new().run(self, h, dir)
 		return
@@ -4898,6 +4907,15 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "shapewordsfilm":
 		await load("res://scripts/film_shape_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "tenmeldsdump":
+		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "tenmelds":
+		await load("res://scripts/check_ten_melds.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "tenmeldsfilm":
+		await load("res://scripts/film_ten_melds.gd").new().run(self, h, dir)
 		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):

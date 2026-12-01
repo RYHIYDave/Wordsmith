@@ -96,19 +96,26 @@ func add_rune(skill: int, at: Vector2, rad: float, dmg: float, el: String, meld 
 	if meld != null and not M["volt"].has(meld):
 		meld = null
 	var huge: bool = meld == "demolition"
-	if huge:
+	# (DEMOLITION_RUNES, words.gd: his “Drop both”: a rune on every attack, no limit of one, the normal fuse)
+	if huge and not Words.DEMOLITION_RUNES:
 		for z in list:
 			if z["kind"] == "rune" and int(z["skill"]) == skill and z.get("meld") == "demolition":
 				return
 	if not _room() or not _on_floor(at):
 		return
 	var D: Dictionary = M["tune"]["demolition"]
-	if huge:
+	if huge and Words.DEMOLITION_RUNES:
+		rad *= float(Words.TEN_TUNE["demolitionWide"])
+		dmg *= float(Words.TEN_TUNE["demolitionHard"])
+	elif huge:
 		rad *= float(D["runeWide"])
 		dmg *= float(D["runeHard"])
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a poison attack's rune harms as poison, `el_dmg`, and is shown as it was: look_el)
 	var shown: String = Words.look_el(el)
-	var z := {"kind": "rune", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": float(M["tune"][meld]["wait"]) if meld != null else 1.2, "element": shown, "dmg": dmg, "slow": 0.0, "tick": 0.0, "skill": skill}
+	var wait: float = float(M["tune"][meld]["wait"]) if meld != null else 1.2
+	if huge and Words.DEMOLITION_RUNES:
+		wait = float(Words.TEN_TUNE["demolitionWait"])
+	var z := {"kind": "rune", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": wait, "element": shown, "dmg": dmg, "slow": 0.0, "tick": 0.0, "skill": skill}
 	if shown != el:
 		z["el_dmg"] = el
 	if meld != null:

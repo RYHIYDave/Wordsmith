@@ -1454,6 +1454,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	var bm: float = Words.burn_more(mgr.hero if mgr != null else null)
 	if bm > 0.0 and el == "fire" and (burn_t > 0.0 or hell_t > 0.0) and not dot:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + bm)))
+	# (FUMES_FEED, words.gd: Fumes in front of a move of his, Burn and Poison feed each other: Burning, it takes more of his poison;
+	# Poisoned, more of his fire; hits and what burns and poisons over time alike)
+	if Words.FUMES_FEED and (skill >= 0 or dot or poison) and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.melds.fumes_front():
+		if ((el == "poison" or poison) and burn_t > 0.0) or (el == "fire" and poison_t > 0.0):
+			dmg = maxf(1.0, roundf(dmg * (1.0 + float(Words.TEN_TUNE["fumesFeed"]))))
 	# (THE SKILL TREES REMADE: Giant Slayer's cracks in its guard: more from everything)
 	if cracks > 0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + 0.03 * cracks)))
@@ -1936,14 +1941,16 @@ const RARE_STAGGER := 0.5
 const RARE_AGAIN := 1.5
 
 
-func stun_for(secs: float, meld := "", big := false) -> void:
+## (HEAVY_STAGGER, words.gd: `k` a Heavy meld's stretch of the Stagger it gives, Bedrock's 1.5, Daze's 0.5; `short`, Daze's wait
+## before another half as long)
+func stun_for(secs: float, meld := "", big := false, k := 1.0, short := false) -> void:
 	if dead or boss:
 		return
 	# (THE 52 DESIGNED MELDS: Fortress, while its shield holds nothing stops it)
 	if shield > 0.0 and word_share("fortress") > 0.0:
 		return
 	if STUNS_RARE and not big:
-		rare_stagger(secs)
+		rare_stagger(secs, k, short)
 		return
 	var t := secs / 2.0 if elite else secs
 	if t <= stun_t:
@@ -1964,14 +1971,46 @@ func held_still() -> bool:
 
 
 ## (STUNS MADE RARE) A stun not of the biggest hits, a stagger instead: its attack broken off, held a moment.
-func rare_stagger(secs: float) -> void:
+func rare_stagger(secs: float, k := 1.0, short := false) -> void:
 	if dead or boss or stagger_cd > 0.0 or stun_t > 0.0:
 		return
 	var t := minf(secs, RARE_STAGGER) / (2.0 if elite else 1.0)
+	# (HEAVY_STAGGER, words.gd: stretched by its own share, never past 1 s (an elite half), the 1.5 s before another from its end;
+	# Daze's half as long, and its wait half as long too)
+	if Words.HEAVY_STAGGER:
+		stagger_base = t
+		stagger_kk = k
+		t = minf(t * k, float(Words.TEN_TUNE["staggerMost"]) / (2.0 if elite else 1.0))
+		stagger_t = maxf(stagger_t, t)
+		stagger_cd = t + RARE_AGAIN * (float(Words.TEN_TUNE["dazeAgain"]) if short else 1.0)
+		break_off()
+		_tell({"t": "stagger", "id": id, "x": world.x, "y": world.y, "fromX": world.x - 0.01, "fromY": world.y})
+		return
 	stagger_t = maxf(stagger_t, t)
 	stagger_cd = t + RARE_AGAIN
 	break_off()
 	_tell({"t": "stagger", "id": id, "x": world.x, "y": world.y, "fromX": world.x - 0.01, "fromY": world.y})
+
+
+## (HEAVY_STAGGER) The Stagger it is held in, given and as far stretched as it is: what it was given, and by how much stretched.
+var stagger_base := 0.0
+var stagger_kk := 1.0
+
+
+## HEAVY_STAGGER, words.gd: the Stagger it is held in stretched by `k` (Gravity's, Standstill's, Anchor's), from the length it was
+## given, by the strongest share that applies (never one on another), never past 1 s (an elite half); the wait before another
+## moved on by as much as it was lengthened.
+func stretch_stagger(k: float) -> void:
+	if stagger_t <= 0.0 or k <= stagger_kk:
+		return
+	if stagger_base <= 0.0:
+		stagger_base = stagger_t / stagger_kk
+	var most: float = float(Words.TEN_TUNE["staggerMost"]) / (2.0 if elite else 1.0)
+	var add: float = minf(stagger_base * k, most) - minf(stagger_base * stagger_kk, most)
+	stagger_kk = k
+	if add > 0.0:
+		stagger_t += add
+		stagger_cd += add
 
 
 ## HEAVY behind (game.ts staggerMonster): it has walked onto cracked ground lying at `from`, and reels (0.55 s), its attack
@@ -1987,6 +2026,10 @@ func stagger_from(from: Vector2) -> void:
 		if stun_t > 0.0:
 			return
 		var t := Words.STAGGER_SECS / (2.0 if elite else 1.0)
+		# (HEAVY_STAGGER: the length it was given, for a stretch of it: stretch_stagger)
+		if Words.HEAVY_STAGGER:
+			stagger_base = t
+			stagger_kk = 1.0
 		stagger_t = maxf(stagger_t, t)
 		stagger_cd = t + float(heavy["staggerAgain"])
 		break_off()

@@ -140,6 +140,15 @@ static var ACTION_SPEED := true
 ##                 it (Recommended)”: the 25 melds made with Frenzied give the same, in front and behind; their own effects as they were.
 static var ATTACK_SPEED := true
 static var FRENZY_ON_HIT := true
+## CHARNEL IN FRONT'S BONE BURST, ITS LOOK (the card change-ten-melds-to-his-new-descriptions; docs/gameplay/ten_meld_changes.md,
+## part 7e: “Comes, for Bone Burst: a burst of bone from the dead and the shove (Art; a picture to him first).”). ON, at his yes,
+## 30 Nov 2026, by pop-up after the pictures: “Yes, looks good (Recommended)”. Art's part only, the LOOK (fx_bone_burst.gd): the dead one bursts into bone (a short bone-white flash, the floor cracked
+## under it, splinters, ribs and chips tumbling out to land within the reach, the floor's grit kicked out in a jagged front to the
+## reach, dust billowing), and on each it hits, shards striking it and the shove (scuffs ploughed behind its feet, speed lines;
+## a boss struck and holding). What it reads, for Build (who makes the rule under its own switch, CHARNEL_NEW): a telling
+## {"t": "boneBurst", "x", "y", "r"} at the dead one's place (r the reach, tiles), with "to", the enemies it hit (the monsters
+## themselves), and "far", how far they are thrown. With it off, nothing of it is read or drawn: the game is drawn exactly as before.
+static var CHARNEL_BONE_LOOK := true
 ## THE MIRROR STANDS (the card change-the-shape-words-rules; docs/gameplay/seven_small_rule_changes.md, part 5): Mirroring behind
 ## leaves one Mirror for 6 s that repeats every attack he makes. ON, at his yes, 30 Nov 2026. Art's part only so far, the LOOKS
 ## (fx_words7.gd, "THE MIRROR STANDS"): with it on, a repeat lights the Mirror and leaves it whole (`mirrorCast`), its 6 s begun
@@ -199,6 +208,223 @@ const PLUNDER_PULLED := {"gold": 0.25, "grow": 0.0025, "most": 0.5}
 const DOOR_ROLL_FROM := 100
 const DOOR_ROLL_TO := 200
 const STAGGER_SECS := 0.5
+
+## THE TEN MELDS TO HIS NEW DESCRIPTIONS (docs/gameplay/ten_meld_changes.md; the card change-ten-melds-to-his-new-descriptions,
+## ten cards of the Story chat folded into one, and the card change-fronts-leave-nothing-on-the-floor with them; his words in each
+## part of the design). ELEVEN SWITCHES, ONE TO A PART, ALL ON, AT HIS YES, 30 Nov 2026, by pop-up, the whole card with the film:
+## “Yes, switch them on (Recommended)” (and Art's look for Bone Burst, CHARNEL_BONE_LOOK, above: “Yes, looks good (Recommended)”):
+## with all eleven off every number, line and blow is the game's as it was (check_ten_melds_dump.gd, written before any rule was
+## touched and after: the same to the byte). `WS_<NAME>=0` turns one off for a run (`_static_init`); a check turns one with `ten`. The check: check_ten_melds.gd (--only=tenmelds). Each
+## switch carries the Story chat's held texts of its melds (TEN_TEXT, below): off, the old ones show.
+##   ERUPTION_SWAP     his “Swap the heat buildup and molten ground” and “every 5th attack”: IN FRONT every 5th use of the move erupts
+##                     round the enemy its first hit strikes (150%, 2 tiles), one that strikes nothing on the next that does; no
+##                     pool. BEHIND its Burning Ground's Burn deals TEN_TUNE eruptionBurn more; no heat, no word “HEAT” (melds.gd).
+##   THUNDER_SWAP      his “Swap the thunder clap.  Allow it to shock.  Behind, Have shocked enemies hit by bolts stagger” and
+##                     “Both go (Recommended)”: IN FRONT all of Power and Lightning (Shock, the splash), and every 4th use a
+##                     Thunderclap round him (80%, 2.4 tiles); no harder bolt, no stun, no bolt out of the sky. BEHIND every Shock bolt
+##                     of his Staggers what it strikes (the one Stagger; needs ONE_STAGGER) while a move of his has it behind.
+##   BLIGHT_NO_CLOUD   his “take off the poison cloud on the front”: no venom where a poisoned enemy it killed falls.
+##   DEMOLITION_RUNES  his “Drop both”: behind, a rune on every attack, the normal 1.2 s, TEN_TUNE demolition 50% wider and harder.
+##   BLOODLUST_NO_SPRAY his “at full life, deal 100% increased damage is enough for the front”: no spray at full life.
+##   BERSERK_NEW       his “Knockback when hurt (Recommended)”; “On hit, gain Might and Frenzy.  On kill, gain Might and Frenzy.  Kills
+##                     can add two extra stacks to Might and Frenzy.”; “Kills can go 2 past the cap (Recommended)”; “It goes
+##                     (Recommended)”: IN FRONT below half his life his hits throw back those near (as the full Frenzy's did); no 6% a
+##                     stack, no red marks. BEHIND a kill a stack of Might and of Frenzy, up to 2 past the most, kept 5 s from the
+##                     last kill; a hit never lowers them; no roar.
+##   CHARNEL_NEW       his pick, 30 Nov 2026, “Switch to Bone Burst (Recommended)”, the design's Bone Burst: “Enemies it kills burst
+##                     into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking them back.”: in place of the
+##                     Might, what Charnel in front kills bursts (meldsreap_rules.gd front_kill): those within 1.5 tiles struck for
+##                     half the move's average hit, physical, and thrown 0.8 tiles (a boss never); what the burst kills does not burst
+##                     again, and leaves its soul as any kill does. Told `boneBurst` {x, y, r} at the dead one's place, for Art's look.
+##   UPHEAVAL_AT_MOST  his “have surge go off when you hit. Maximum might stacks.”, “Yes, spends all 5 (Recommended)” and “No, not at
+##                     5.  At maximum”: behind, no surge on his dodge; when a hit of it brings his Might to his most, all of it is
+##                     spent in a Surge round him, TEN_TUNE upheavalEach of attack damage a stack (mh_surge.gd upheaval_spend).
+##   FUMES_FEED        his “Burn and Poison feed each other”: in front no cloud; while a move of his has it in front, a Burning enemy
+##                     takes 25% more poison damage of his, a Poisoned one 25% more fire damage of his, hits and over time
+##                     (monster.gd _take).
+##   HEAVY_STAGGER     his “Work on Stagger, can lengthen it (Recommended)”: Bedrock's ring, Daze's stars, Burden's weight, Mangle's
+##                     tear wait on a Stagger as on a stun; Bedrock, Gravity, Standstill, Anchor stretch it by their share, never past
+##                     1 s (an elite half), never multiplied, the 1.5 s before another from its end; Daze's 0.25 s, again after 0.75 s
+##                     (monster.gd rare_stagger, stretch). Needs ONE_STAGGER.
+##   FRONTS_LEAVE_NOTHING his “Again, I don't really want a behind mechanic on a front.  Behind is good tho”: what fourteen fronts leave
+##                     on the floor goes, the rest of each stays: Stinger's venom, Gangrene's rot, Smoulder's coals, Inferno's trail,
+##                     Glide's ice, Spearwall's row, Bastion's walls, Aftermath's smoke, Longspear's line, Resonance's ring, Quietus'
+##                     mark, Thornspray's roots, Bloodhex's drips, Tangle's snares (each at its place: `Words.FRONTS_LEAVE_NOTHING`).
+static var ERUPTION_SWAP := true
+static var THUNDER_SWAP := true
+static var BLIGHT_NO_CLOUD := true
+static var DEMOLITION_RUNES := true
+static var BLOODLUST_NO_SPRAY := true
+static var BERSERK_NEW := true
+static var CHARNEL_NEW := true
+static var UPHEAVAL_AT_MOST := true
+static var FUMES_FEED := true
+static var HEAVY_STAGGER := true
+static var FRONTS_LEAVE_NOTHING := true
+## (the eleven, in the design's order, the fronts' last)
+const TEN := ["ERUPTION_SWAP", "THUNDER_SWAP", "BLIGHT_NO_CLOUD", "DEMOLITION_RUNES", "BLOODLUST_NO_SPRAY", "BERSERK_NEW", "CHARNEL_NEW",
+	"UPHEAVAL_AT_MOST", "FUMES_FEED", "HEAVY_STAGGER", "FRONTS_LEAVE_NOTHING"]
+## (their numbers, the design's: Eruption every 5th use, its ground's Burn 100% more; Thunder every 4th; Demolition's rune 50% wider
+## and harder, 1.2 s; Berserk below half life, 2 past the most for 5 s; Charnel's bone burst, 1.5 tiles, 50%, thrown 0.8; Upheaval a third of
+## Surging's surge a stack (20%, to 30% with Intelligence); Fumes 25%; a stretched Stagger 1 s at most, Daze's half and its wait
+## half)
+const TEN_TUNE := {"eruptionEvery": 5, "eruptionBurn": 1.0, "thunderEvery": 4, "demolitionWide": 1.5, "demolitionHard": 1.5,
+	"demolitionWait": 1.2, "berserkHurt": 0.5, "berserkOver": 2, "berserkOverSecs": 5.0, "boneR": 1.5, "boneHit": 0.5,
+	"boneThrow": 0.8, "upheavalEach": 1.0 / 3.0, "fumesFeed": 0.25, "staggerMost": 1.0, "dazeAgain": 0.5}
+## THE STORY CHAT'S TEXTS HELD FOR THESE (docs/story/meld_texts.md, RULE and FLAG marks; docs/story/word_wording.md, “IN THE GAME”),
+## by switch: shown while it is on, the old ones while it is off. X filled from the design (Eruption 100, Demolition 50, Fumes 25);
+## Eruption's front without Heat and Upheaval's behind, the design's lines; Charnel's front, his pick's line.
+const TEN_TEXT := {
+	"ERUPTION_SWAP": {"eruption": {"frontText": "Converts 50% of attack damage to physical damage and 50% to fire damage. Increased damage and AOE, applies Burn. Every 5th attack erupts for 150% of attack damage to nearby enemies.",
+		"behindText": "On hit, gain Might. Leaves Burning Ground. Burn from this Burning Ground deals 100% increased damage."}},
+	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. Increased damage and AOE, applies Shock. Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
+		"behindText": "On hit, gain Might. Leaves Shocked Ground. Shock bolts apply Stagger."}},
+	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. Increased damage and AOE, applies Poison. Poison deals up to 100% increased damage based on the enemy's missing life.",
+		"behindText": "On hit, gain Might. Leaves a Poison Cloud. Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3 tiles."}},
+	"DEMOLITION_RUNES": {"demolition": {"behindText": "On hit, gain Might. Leaves a Volatile Rune. Volatile Rune has 50% increased AOE and damage."}},
+	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "Increased physical damage and AOE, heals on hit. At full life, deal 100% increased damage."}},
+	"BERSERK_NEW": {"berserk": {"frontText": "Increased physical damage and AOE, increased damage based on your missing life. Below 50% life, hits knock nearby enemies back.",
+		"behindText": "On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
+	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies it kills burst into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking them back."}},
+	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
+	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. Increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
+	"HEAVY_STAGGER": {
+		"bedrock": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects last longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3 tiles.",
+			"behindText": "Leaves Cracked Ground. Effects last longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone hits an enemy within Cracked Ground for 30% of attack damage and Staggers it."},
+		"daze": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects are shorter, Buffs are stronger. Stagger lasts 50% shorter. Hits on Staggered and Stunned enemies deal 30% increased damage and Stagger up to 3 nearby enemies.",
+			"behindText": "Leaves Cracked Ground. Effects are shorter, Buffs are stronger. Cracked Ground Staggers every 0.35 seconds."},
+		"gravity": {"frontText": "Increased damage, reduced action speed, applies Stagger, pulls enemies. Pulls every enemy within 2.6 tiles of where it struck. Stagger lasts 50% longer on pulled enemies.",
+			"behindText": "Leaves Cracked Ground and a Vortex. Every 0.8 seconds, Vortex Staggers the enemies within it."},
+		"burden": {"frontText": "Increased damage, reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside it are Staggered.",
+			"behindText": "Leaves Cracked Ground and a Hex Circle in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for a moment."},
+		"standstill": {"frontText": "Increased damage, reduced action speed, applies Stagger and Still. Staggered enemies are Stilled. Stagger lasts 50% longer.",
+			"behindText": "Leaves Cracked Ground and a Time Bubble. Every 0.8 seconds, Time Bubble Staggers the enemies within it."},
+		"anchor": {"frontText": "Increased damage, reduced action speed, applies Stagger and Bind. Stagger lasts 100% longer on Bound enemies.",
+			"behindText": "Leaves Cracked Ground and a Snare. Snare Staggers the enemy it catches."},
+		"mangle": {"frontText": "Increased damage, reduced action speed, applies Stagger and Bleed. When Stagger ends, Bleed deals 200% increased damage for the enemy's first steps.",
+			"behindText": "Leaves Cracked Ground and Thorns. Staggered enemies within Thorns take 30% of attack damage."}},
+	"FRONTS_LEAVE_NOTHING": {
+		"stinger": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of Poison than the one before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
+			"behindText": "Leaves a Poison Cloud. A Lance strikes along the attack's path. The Lance leaves a Poison Cloud along its path for 4 seconds."},
+		"gangrene": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
+			"behindText": "Leaves a Poison Cloud and Thorns. Thorns leave a Poison Cloud."},
+		"smoulder": {"frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, effects last longer. Burn lasts 100% longer.",
+			"behindText": "Leaves Burning Ground. Effects last longer. Burning Ground lasts 200% longer."},
+		"inferno": {"frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, reduced damage. 50% increased AOE.",
+			"behindText": "Leaves Burning Ground. On hit, deal damage to nearby enemies. Burning Ground spreads outward."},
+		"glide": {"frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased action speed. Hitting a Chilled enemy grants 15% increased movement speed for 1 second.",
+			"behindText": "Leaves Frozen Ground. On use, gain Speed Burst. While within Frozen Ground, gain 30% increased movement speed, and enemies you pass are Chilled and knocked back."},
+		"spearwall": {"frontText": "On use, gain Barrier. Pierces enemies. Barrier is larger for each enemy pierced.",
+			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path. The Lance leaves a wall of light along its path that stops enemy projectiles."},
+		"bastion": {"frontText": "On use, gain Barrier. Every 3rd use releases a Shockwave. Shockwave adds to your Barrier for each enemy it hits.",
+			"behindText": "Leaves a Ward Circle. On dodge, release a Surge. Where your dodge lands, leaves a Ward Circle and knocks the enemies within it out."},
+		"aftermath": {"frontText": "Effects last longer, reduced damage. 50% increased AOE.",
+			"behindText": "Effects last longer. On hit, deal damage to nearby enemies. That damage lingers for 1 second, hitting enemies that step into it."},
+		"longspear": {"frontText": "Effects last longer, pierces enemies. Pierces 50% farther.",
+			"behindText": "Effects last longer. A Lance strikes along the attack's path. The Lance stays for 1.5 seconds, hitting enemies that cross it."},
+		"resonance": {"frontText": "Effects last longer. Every 3rd use releases a Shockwave. Effects last 50% longer.",
+			"behindText": "Effects last longer. On dodge, release a Surge. The Surge strikes again each second for a few seconds where you dodged from."},
+		"quietus": {"frontText": "Effects are shorter, Buffs are stronger, culls enemies at low life.",
+			"behindText": "Effects are shorter, Buffs are stronger. Leaves a Reaper's Mark. Reaper's Mark lasts 33% shorter but is not spent: it culls every enemy at low life that crosses it."},
+		"thornspray": {"frontText": "Splits into 3 copies, applies Bleed. Copies apply Bleed, and make a Bleed already on the enemy stronger.",
+			"behindText": "Releases Shards. Leaves Thorns. Each Shard leaves a small patch of Thorns where it lands."},
+		"bloodhex": {"frontText": "Applies Hex and Bleed. Bleed does not end while the enemy is Hexed.",
+			"behindText": "Leaves a Hex Circle and Thorns in the same place. An enemy that dies within it leaves a new Hex Circle where it fell."},
+		"tangle": {"frontText": "Applies Bind. Every 3rd use releases a Shockwave.",
+			"behindText": "Leaves a Snare. On dodge, release a Surge. Surge Binds the enemies it hits."}},
+}
+## (the texts each held one replaced, kept the first time it is put on: what shows again with it off)
+static var _ten_was := {}
+
+
+## One of the eleven turned on or off (a check's; a run's): its texts among the words with it. A hero's moves are made afresh by
+## whoever turns it (loadout.gd refresh).
+static func ten(name: String, on: bool) -> void:
+	match name:
+		"ERUPTION_SWAP":
+			ERUPTION_SWAP = on
+		"THUNDER_SWAP":
+			THUNDER_SWAP = on
+		"BLIGHT_NO_CLOUD":
+			BLIGHT_NO_CLOUD = on
+		"DEMOLITION_RUNES":
+			DEMOLITION_RUNES = on
+		"BLOODLUST_NO_SPRAY":
+			BLOODLUST_NO_SPRAY = on
+		"BERSERK_NEW":
+			BERSERK_NEW = on
+		"CHARNEL_NEW":
+			CHARNEL_NEW = on
+		"UPHEAVAL_AT_MOST":
+			UPHEAVAL_AT_MOST = on
+		"FUMES_FEED":
+			FUMES_FEED = on
+		"HEAVY_STAGGER":
+			HEAVY_STAGGER = on
+		"FRONTS_LEAVE_NOTHING":
+			FRONTS_LEAVE_NOTHING = on
+	if not _data.is_empty():
+		_ten_texts(_data)
+
+
+## (“5th”, “4th”: as the Story chat's texts count attacks)
+static func _nth(n: int) -> String:
+	return "%d%s" % [n, "st" if n == 1 else ("nd" if n == 2 else ("rd" if n == 3 else "th"))]
+
+
+## Whether one of the eleven is on, by its name.
+static func ten_on(name: String) -> bool:
+	match name:
+		"ERUPTION_SWAP":
+			return ERUPTION_SWAP
+		"THUNDER_SWAP":
+			return THUNDER_SWAP
+		"BLIGHT_NO_CLOUD":
+			return BLIGHT_NO_CLOUD
+		"DEMOLITION_RUNES":
+			return DEMOLITION_RUNES
+		"BLOODLUST_NO_SPRAY":
+			return BLOODLUST_NO_SPRAY
+		"BERSERK_NEW":
+			return BERSERK_NEW
+		"CHARNEL_NEW":
+			return CHARNEL_NEW
+		"UPHEAVAL_AT_MOST":
+			return UPHEAVAL_AT_MOST
+		"FUMES_FEED":
+			return FUMES_FEED
+		"HEAVY_STAGGER":
+			return HEAVY_STAGGER
+		"FRONTS_LEAVE_NOTHING":
+			return FRONTS_LEAVE_NOTHING
+	return false
+
+
+## The held texts among the words (`D`: data): each switch's on while it is on, the words' own while it is off. Nothing is touched
+## while none was ever on.
+## (A meld of the 52 has its text in melds52.json's own table too, read for its line behind a move, melds52.gd behind_text: that one
+## follows the switch as well, where it is not the same table.)
+static func _ten_texts(D: Dictionary) -> void:
+	var t52: Dictionary = Melds52.T()["words"]
+	for sw in TEN_TEXT:
+		var on := ten_on(sw)
+		for id in TEN_TEXT[sw]:
+			var tables: Array = [["D", D["words"].get(id)]]
+			if t52.has(id) and not is_same(t52[id], D["words"].get(id)):
+				tables.append(["T", t52[id]])
+			for tw in tables:
+				var w = tw[1]
+				if w == null:
+					continue
+				for key in TEN_TEXT[sw][id]:
+					var k := "%s:%s/%s" % [tw[0], id, key]
+					if on and not _ten_was.has(k):
+						_ten_was[k] = str(w[key])
+					if on:
+						w[key] = TEN_TEXT[sw][id][key]
+					elif _ten_was.has(k):
+						w[key] = _ten_was[k]
+
 
 
 ## One of the ten turned on or off (a check's; a run's). A hero's moves are made afresh by whoever turns it (loadout.gd refresh).
@@ -362,6 +588,12 @@ static func _static_init() -> void:
 	if OS.has_environment("WS_SHOCK_BEAT_SECS"):
 		var bs := OS.get_environment("WS_SHOCK_BEAT_SECS").split(",")
 		SHOCK_BEAT_SECS = [float(bs[0]), float(bs[1])]
+	# (THE TEN MELDS, all on: WS_<NAME>=0 turns one off for a run, as for the dump of the game as it was)
+	for k in TEN:
+		if OS.get_environment("WS_" + k) == "1":
+			ten(k, true)
+		elif OS.get_environment("WS_" + k) == "0":
+			ten(k, false)
 
 
 ## One of the five turned on or off (a check's; a run's): the tables follow POISON_KIND at once. A hero's moves are made afresh
@@ -594,6 +826,8 @@ static func data() -> Dictionary:
 		# (EVADE_AT: the evasive move open at this level, not the game's 5)
 		if EVADE_AT > 0:
 			_data["moveOpens"][2] = EVADE_AT
+		# (THE TEN MELDS: the held texts of each switch that is on)
+		_ten_texts(_data)
 	return _data
 
 
@@ -1091,7 +1325,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			# attribute adds to the bolt alone. By LIGHT_SPLASH (choice 3) an attack on one enemy also hits those beside its target,
 			# as Flame's block sets it; not Thunder's, which applies no Shock: its twist, below)
 			r["shock"] = arc / 100.0
-			if single and LIGHT_SPLASH > 0.0 and meld != "thunder":
+			if single and LIGHT_SPLASH > 0.0 and (meld != "thunder" or THUNDER_SWAP):
 				r["splash"] = maxf(r["splash"], LIGHT_SPLASH_R)
 				r["splash_dmg"] = maxf(r["splash_dmg"], LIGHT_SPLASH)
 		else:
@@ -1100,8 +1334,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var lh: float = 25.0 * rk.call(front, "lightning") + 0.6 * a
 		if ELEMENT_HIT:
 			word_hit = maxf(word_hit, lh)
-		# (THUNDER: one big bolt instead of arcs: its twist, below)
-		if meld == "thunder":
+		# (THUNDER: one big bolt instead of arcs: its twist, below; THUNDER_SWAP: Shock, as any Lightning)
+		if meld == "thunder" and not THUNDER_SWAP:
 			lines.append("Lightning: %slightning damage." % (("+%s damage, " % _pct(lh)) if ELEMENT_HIT else ""))
 		elif SHOCK:
 			# (the line says the rule plainly until the Story chat's own)
@@ -1314,8 +1548,10 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			var dps := 25.0 * k + 0.6 * a
 			if GROUND_STATES:
 				var burn := 30.0 * k + 0.8 * a
-				r["zone"] = {"kind": "burn", "element": "fire", "dps": burn / 3.0 / 100.0, "slow": 0.0, "dur": 4.0, "was": dps / 100.0}
-				lines.append("of Flame%s: %sleaves Burning Ground for 4 s: enemies within it are Burned, %s of the hit over 3 s." % [tag, thru, _pct(burn)])
+				# (ERUPTION_SWAP: Eruption behind, the Burn from its Burning Ground deals 100% more)
+				var hot: float = 1.0 + float(TEN_TUNE["eruptionBurn"]) if ERUPTION_SWAP and meld_behind == "eruption" else 1.0
+				r["zone"] = {"kind": "burn", "element": "fire", "dps": burn * hot / 3.0 / 100.0, "slow": 0.0, "dur": 4.0, "was": dps / 100.0}
+				lines.append("of Flame%s: %sleaves Burning Ground for 4 s: enemies within it are Burned, %s of the hit over 3 s." % [tag, thru, _pct(burn * hot)])
 			else:
 				r["zone"] = {"kind": "burn", "element": "fire", "dps": dps / 100.0, "slow": 0.0, "dur": 4.0}
 				lines.append("of Flame%s: %sleaves ground that burns for %s a second." % [tag, thru, _pct(dps)])
@@ -1477,19 +1713,26 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		match meld:
 			"eruption":
 				said = "the blast leaves a pool of molten ground that burns for %s of the hit a second." % _pct(float(T["eruption"]["poolDps"]) * 100.0)
+				# (ERUPTION_SWAP: the Story chat's line, with the design's numbers)
+				if ERUPTION_SWAP:
+					said = "every %s attack erupts for %s of attack damage to nearby enemies." % [_nth(int(TEN_TUNE["eruptionEvery"])), _pct(float(T["eruption"]["blast"]) * 100.0)]
 			"avalanche":
 				said = "shoves enemies %s tiles back; one that is stopped by a wall or another is frozen." % _num(T["avalanche"]["shove"])
 			"thunder":
-				# (one big bolt instead of arcs, and it stuns; SHOCK: instead of Shock)
-				r["arcs"] = 0
-				r["arc_dmg"] = 0.0
-				r.erase("shock")
-				if WORDS_ADD:
-					front_more += float(T["thunder"]["bolt"]) * 100.0
+				# (THUNDER_SWAP: all of Power and Lightning in front, and every 4th attack a Thunderclap round him: melds.gd used)
+				if THUNDER_SWAP:
+					said = "every %s attack releases a Thunderclap around you for %s of attack damage." % [_nth(int(TEN_TUNE["thunderEvery"])), _pct(float(T["thunder"]["clap"]) * 100.0)]
 				else:
-					dmg_mult *= 1.0 + float(T["thunder"]["bolt"])
-				r["stun"] = maxf(r["stun"], float(T["thunder"]["stun"]))
-				said = "one bolt %s harder instead of %s; it stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), "Shock" if SHOCK else "arcs", _num(T["thunder"]["stun"])]
+					# (one big bolt instead of arcs, and it stuns; SHOCK: instead of Shock)
+					r["arcs"] = 0
+					r["arc_dmg"] = 0.0
+					r.erase("shock")
+					if WORDS_ADD:
+						front_more += float(T["thunder"]["bolt"]) * 100.0
+					else:
+						dmg_mult *= 1.0 + float(T["thunder"]["bolt"])
+					r["stun"] = maxf(r["stun"], float(T["thunder"]["stun"]))
+					said = "one bolt %s harder instead of %s; it stuns for %s s." % [_pct(float(T["thunder"]["bolt"]) * 100.0), "Shock" if SHOCK else "arcs", _num(T["thunder"]["stun"])]
 			"blight":
 				said = "the hit is not weakened, and its poison bites up to %s times harder as the enemy's life runs out." % _num(T["blight"]["most"])
 				# (POISON_KIND: with no softer hit left to Poison, the phrase says nothing)
@@ -1501,6 +1744,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				said = "its Shock's bolts set burning what they strike." if SHOCK else "its arcs set burning what they strike."
 			"fumes":
 				said = "an enemy both burning and poisoned gives off a toxic cloud."
+				# (FUMES_FEED: the Story chat's line, with the design's number)
+				if FUMES_FEED:
+					said = "Burning enemies take %s increased poison damage. Poisoned enemies take %s increased fire damage." % [_pct(float(TEN_TUNE["fumesFeed"]) * 100.0), _pct(float(TEN_TUNE["fumesFeed"]) * 100.0)]
 			"hailstorm":
 				said = "its Shock's bolts chill what they strike; a frozen enemy passes the bolt on." if SHOCK else "its arcs chill what they strike; a frozen enemy passes the arc on."
 			"frostbite":
@@ -1549,10 +1795,16 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		match meld_behind:
 			"eruption":
 				said = "each hit builds heat; at %s, the next hit erupts for %s." % [_num(T["eruption"]["heat"]), _pct(float(T["eruption"]["blast"]) * 100.0)]
+				# (ERUPTION_SWAP: the Story chat's line, with the design's number)
+				if ERUPTION_SWAP:
+					said = "Burn from this Burning Ground deals %s increased damage." % _pct(float(TEN_TUNE["eruptionBurn"]) * 100.0)
 			"avalanche":
 				said = "every hit on a chilled enemy, %s harder." % _pct(float(T["avalanche"]["chilled"]) * 100.0)
 			"thunder":
 				said = "every %s hits, a thunderclap bursts around you for %s." % [_num(T["thunder"]["every"]), _pct(float(T["thunder"]["clap"]) * 100.0)]
+				# (THUNDER_SWAP: the Story chat's line)
+				if THUNDER_SWAP:
+					said = "Shock bolts apply Stagger."
 			"blight":
 				said = "an enemy it poisons takes %s more damage from everything while poisoned." % _pct(float(T["blight"]["more"]) * 100.0)
 			"scald":
@@ -1578,6 +1830,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			# (VOLATILE'S MELDS: what Volatile behind leaves, its rune, does more)
 			"demolition":
 				said = "one huge rune, %s harder and %s times as wide, slow to go off." % [_pct((float(T["demolition"]["runeHard"]) - 1.0) * 100.0), _num(T["demolition"]["runeWide"])]
+				# (DEMOLITION_RUNES: the Story chat's line, with the design's number)
+				if DEMOLITION_RUNES:
+					said = "Volatile Rune has %s increased AOE and damage." % _pct((float(TEN_TUNE["demolitionHard"]) - 1.0) * 100.0)
 			"powderkeg":
 				said = "the rune leaves burning ground when it goes off."
 			"shatter":
@@ -1612,6 +1867,14 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["act_k"] = act
 	var loc52 := {"dmg_mult": dmg_mult, "size": size, "cooldown": cooldown, "rate": rate, "waits": waits, "mana": mana, "by_mana": by_mana, "action_speed": ACTION_SPEED}
 	Melds52.resolve(r, loc52, front, behind, lines)
+	# (HEAVY_STAGGER: Bedrock's and Daze's share of the Stagger carried as its stretch, not in the stun asked: monster.gd rare_stagger;
+	# Daze's the wait before another half as long too)
+	if HEAVY_STAGGER and (meld == "bedrock" or meld == "daze"):
+		var kk: float = float(Melds52.T()["tune"][meld]["stun"])
+		r["stun"] = float(r["stun"]) / kk
+		r["stagger_k"] = kk
+		if meld == "daze":
+			r["stagger_short"] = true
 	mana = loc52["mana"]
 	dmg_mult = loc52["dmg_mult"]
 	size = loc52["size"]

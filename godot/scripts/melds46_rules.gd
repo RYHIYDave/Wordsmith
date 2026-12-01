@@ -397,7 +397,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_frozen
 				if not quiet and _once("hourglass", 0.3):
 					_tell({"id": "hourglass", "what": "turn", "x": at.x, "y": at.y, "m": m})
 		"aftermath":
-			if not quiet:
+			# (FRONTS_LEAVE_NOTHING, words.gd: nothing lingers where it struck; its 50% more AOE stays)
+			if not quiet and not Words.FRONTS_LEAVE_NOTHING:
 				var A := _t("aftermath")
 				var rad: float = 1.2 * float(r["size"]) + 1.0
 				var hit2 := {}

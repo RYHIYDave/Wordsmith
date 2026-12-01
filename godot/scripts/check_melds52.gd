@@ -280,6 +280,11 @@ func run(only := "") -> void:
 			if Words.SHOCK and id == "lodestone" and side == "front" and not seen:
 				print("MELDS52   lodestone front: its tug held by --only=damagewords (SHOCK 10, a Shocked enemy set apart)")
 				seen = true
+			# (THE TEN MELDS, words.gd: a twist a switch of that card has changed is held by --only=tenmelds while it is on)
+			var ten: String = preload("res://scripts/check_ten_melds.gd").held_by(id, side)
+			if ten != "" and not seen:
+				print("MELDS52   %s %s: its twist held by --only=tenmelds (%s on)" % [id, side, ten])
+				seen = true
 			if not seen:
 				not_seen.append("%s %s" % [id, side])
 			var ok: bool = named and lined and lost > 0 and seen
