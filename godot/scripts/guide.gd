@@ -27,6 +27,8 @@ extends RefCounted
 const Words := preload("res://scripts/words.gd")
 
 const STEPS := 3.0
+## (THE FIRST MELD: how far up from his feet the tap's ghost is laid on the wordsmith, game pixels on the screen)
+const FM_TAP_UP := 16.0
 ## (defs.ts GUIDE.sight: the body, or a word on the floor, is pointed out from this far off)
 const SIGHT := 9.0
 ## (ui/guide.ts pressName, with a mouse: what makes the quick attack, the slow one, the evasive move)
@@ -86,6 +88,9 @@ const QUEST_LOG := {
 	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Bring it to the wordsmith."],
+	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
+	"meldFirst": ["THE MELDSTONE", "Meld two words at the wordsmith."],
+	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops it."],
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Bring it to the mystic."],
@@ -146,6 +151,8 @@ func quest_log() -> Array:
 		out.append(QUEST_LOG["meldCarried"])
 	elif loot.meld_ask and loot.meld == "":
 		out.append(QUEST_LOG["meld"])
+	elif loot.first_meld_due():
+		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
 	var q6 = main.get("quest610")
 	if q6 != null:
 		match str(q6.feather):
@@ -276,6 +283,14 @@ func _lesson() -> Dictionary:
 		var lying: String = _word_near(hero.world)
 		if lying != "":
 			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over it to take it."}
+	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
+	# ghost on him)
+	if town and loot.first_meld_due() and not (main._inv != null and main._inv.visible):
+		if _touch() and main.town != null and is_instance_valid(main.town):
+			var at = main.town.smith_at()
+			if at != null:
+				gesture = {"kind": "tap", "at": (main._touch.to_view(at) - Vector2(0, FM_TAP_UP)).round()}
+		return {"caption": "WORDSMITHING", "text": "Meld at the WORDSMITH", "sub": _go_up()}
 	if loot.quest != "":
 		if loot.prompt_t > 0.0:
 			if town:
@@ -427,6 +442,8 @@ func _word_near(from: Vector2) -> String:
 func _givers_now() -> Array:
 	var loot = main.loot
 	var out: Array = []
+	# (THE FIRST MELD is not counted here: this list makes the "Speak to" line at the top, and the tutorial's own banner is the top's
+	# line in town, nothing on a floor (docs/story/first_meld_tutorial.md section 3); his rune over him is quest610.gd givers')
 	if loot.quest != "" or (not loot.ring_lit and not loot.quest_given):
 		out.append("wordsmith")
 	if loot.armourer_due() != "":
@@ -526,6 +543,33 @@ func _move_banner() -> Dictionary:
 
 func _go_up() -> String:
 	return "He stands in the ring of stones. Go up to him and press B." if _pad() else ("He stands in the ring of stones. Tap him." if _touch() else "He stands in the ring of stones. Go up to him and press E.")
+
+
+## THE GUIDE'S POINTER drawn on another screen (THE FIRST MELD on the wordsmith's half: inventory.gd, rune_bag.gd, meld_stone.gd),
+## as hud.gd draws it on the flask: its bobbing arrow (hud.gd _arrow, row for row) pointing down at (x, y), or `up` from under it
+## where there is no room over the thing (the MELD tab at the screen's top); in game pixels, on `ci` drawn at two to a game pixel.
+const POINT_C := Color("#7af8f0")
+const POINT_INK := Color("#120d18")
+
+
+static func point_arrow(ci: CanvasItem, x: float, y: float, t: float, up := false) -> void:
+	var bob := roundf(absf(sin(t * 5.0)) * 3.0)
+	var rows := [[0, 0], [-1, 1], [-2, 2], [-3, 3], [-1, 1], [-1, 1], [-1, 1]]
+	for pass_ in [[1.0, 1.0, POINT_INK], [0.0, 0.0, POINT_C]]:
+		for i in rows.size():
+			var k: float = i + 1 + bob
+			var yy: float = (y + k - 1.0) if up else (y - k)
+			ci.draw_rect(Rect2(x + rows[i][0] + pass_[0], yy + pass_[1], rows[i][1] - rows[i][0] + 1, 1), pass_[2])
+
+
+## (hud.gd, the flask's: its edge lit as it pulses, three times a second) A box's edge, game pixels.
+static func point_edge(ci: CanvasItem, r: Rect2, t: float) -> void:
+	if int(floorf(t * 3.0)) % 2 != 0:
+		return
+	ci.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1), POINT_C)
+	ci.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), POINT_C)
+	ci.draw_rect(Rect2(r.position.x, r.position.y, 1, r.size.y), POINT_C)
+	ci.draw_rect(Rect2(r.end.x - 1, r.position.y, 1, r.size.y), POINT_C)
 
 
 func _pad() -> bool:

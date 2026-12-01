@@ -43,6 +43,8 @@ const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
+## (THE FIRST MELD: the guide's pointer, drawn as it is on the flask)
+const Guide := preload("res://scripts/guide.gd")
 ## (his yes to the mock-up, 23 Nov 2026: “Build both in the game (Recommended)”)
 const RUNE_BAG := {"on": true}
 var _rb  # rune_bag.gd
@@ -268,6 +270,7 @@ func toggle() -> void:
 		altar = -1
 		wsmith = ""
 		svc = ""
+		_fm_closed()
 		# (THE CLICK THAT CLOSED IT IS NO BLOW: his “pressing DONE in the inventory screen also inputs an attack when it closes”,
 		# 28 Nov 2026; DONE, a shop's or a service's close, as CONTINUE on the start screen: main.gd _drop_held_clicks)
 		if main != null:
@@ -1092,11 +1095,20 @@ func _draw() -> void:
 	draw_rect(Rect2(-gl, -gt, W + gl + gr, _vh() + gt + gb), PANEL)
 	var first: bool = loot.first_word_waits()
 	_rb_on = ""
+	# (THE FIRST MELD: the step his half is on this frame, for the bag's pointer and the stone's line)
+	_fm = fm_now()
+	var fm_tile: String = str(_fm.get("word", "")) if _fm.get("point", "") == "tile" else ""
+	var fm_was: String = _fm_key
+	_fm_key = fm_tile
 	if RUNE_BAG.on and wsmith == "meld":
 		# (THE RUNE BAG beside the melding stone, on this panel's half)
 		_rb_on = "panel"
+		_rb.fm_point = fm_tile
 		_rb.draw(Rect2(0, 0, W, _vh()), true)
 		_half(1)
+		# (a rune newly pointed at, out of view: the bag shown on ALL and scrolled to it, once)
+		if fm_tile != "" and fm_tile != fm_was and not _rb.tile_shown(fm_tile):
+			_rb.show_word(fm_tile)
 	else:
 		# (the bottom that never changes stands on a ground of its own; not on THE SKILL TREES' page)
 		if _page != "talents":
@@ -2615,6 +2627,93 @@ const WS_INTRO_52 := "Two runes and runedust go in; one rune comes out. Two diff
 const WS_INTRO := "Two damage words and runedust go in; one word comes out. Two different words make a melded word, found by trying. Two of the same make that word a rank higher."
 
 
+## THE FIRST MELD (loot.gd FIRST_MELD; docs/story/first_meld_tutorial.md): the step his half is on, read from what it shows, never
+## kept: {step, line, point, word}. 2: on TRADE, "PRESS MELD AT THE TOP.", the MELD tab pointed at; 3: the stone, both hollows
+## empty, his first word pointed at in the bag; 4: one of his two laid in, the other pointed at; 5: two that meld laid in, MELD
+## pointed at (no runedust: its own line, nothing pointed at); 6 and 7 once his first meld is made (`fm_made`, till another rune is
+## laid in or the screen is closed): the new rune pointed at, then "NOW SET ... ON AN ATTACK.". {} where the game's own lines say
+## it (off his pair, a pair word not spare, two that do not meld). `point`: "tab", "tile", "meld", "new" or "".
+var fm_made := ""
+## (his closing words, due as the screen is closed on his first meld: the word it made)
+var fm_close := ""
+## (what was pointed at last frame: a rune pointed at newly is brought into view in the bag, once)
+var _fm_key := ""
+var _fm := {}
+
+
+func fm_now() -> Dictionary:
+	if wsmith == "" or not RUNE_BAG.on:
+		return {}
+	if fm_made != "":
+		if wsmith != "meld":
+			return {}
+		if _ms.waiting() != "":
+			return {"step": 6, "line": "", "point": "new", "word": fm_made}
+		if _ms.busy() or meld_in[0] != null or meld_in[1] != null:
+			return {}
+		return {"step": 7, "line": "NOW SET %s ON AN ATTACK." % _fm_name(fm_made), "point": "", "word": fm_made}
+	if not loot.first_meld_due():
+		return {}
+	if wsmith == "trade":
+		return {"step": 2, "line": "PRESS MELD AT THE TOP.", "point": "tab", "word": ""}
+	if not _ms.anim.is_empty():
+		return {}
+	var pair: Array = loot.meldstone_words()
+	var a = meld_in[0]
+	var b = meld_in[1]
+	if a != null and b != null:
+		var why := _ws_why()
+		if why == "" and Words.meld_of(a, b) != "":
+			return {"step": 5, "line": "PRESS MELD. A MELD TAKES %d RUNEDUST." % loot.meld_cost(), "point": "meld", "word": ""}
+		if why == "Needs %d runedust" % loot.meld_cost():
+			return {"step": 5, "line": "NEEDS %d RUNEDUST. THE CULT BELOW DROPS IT." % loot.meld_cost(), "point": "", "word": ""}
+		return {}
+	if a != null or b != null:
+		var one: String = a if a != null else b
+		if not pair.has(one):
+			return {}
+		var other: String = pair[1] if one == pair[0] else pair[0]
+		if int(loot.words.get(other, 0)) <= meld_in.count(other) or _ws_problem(other) != "":
+			return {}
+		return {"step": 4, "line": "NOW PRESS %s." % _fm_name(other), "point": "tile", "word": other}
+	if int(loot.words.get(pair[0], 0)) > 0 and int(loot.words.get(pair[1], 0)) > 0 and _ws_problem(pair[0]) == "":
+		return {"step": 3, "line": "PRESS %s IN YOUR RUNES." % _fm_name(pair[0]), "point": "tile", "word": pair[0]}
+	if not _fm_any_pair():
+		return {"step": 3, "line": "YOU NEED TWO SPARE RUNES THAT MELD.", "point": "", "word": ""}
+	return {}
+
+
+func _fm_name(w: String) -> String:
+	return str(Words.word(w)["name"]).to_upper()
+
+
+## (THE FIRST MELD) Has he two spare runes that meld, any two (two of one included)?
+func _fm_any_pair() -> bool:
+	var spare: Array = []
+	for w in loot.words:
+		if int(loot.words[w]) > 0:
+			spare.append(str(w))
+	for i in spare.size():
+		for j in range(i, spare.size()):
+			var a: String = spare[i]
+			var b: String = spare[j]
+			if a == b and int(loot.words[a]) < 2:
+				continue
+			if Words.meld_problem(a, b) == "" and Words.meld_of(a, b) != "":
+				return true
+	return false
+
+
+## (THE FIRST MELD) The screen closed on his first meld: his last words, over his head.
+func _fm_closed() -> void:
+	fm_made = ""
+	_fm_key = ""
+	_fm = {}
+	if fm_close != "" and main != null:
+		main.giver_says("wordsmith", loot.first_meld_done_line(fm_close), loot.MSG_QUEST)
+	fm_close = ""
+
+
 ## Opened at the wordsmith (town.gd): his half on its first page, nothing laid (main.ts: meldPage false, meldIn emptied).
 func open_wordsmith() -> void:
 	shop = ""
@@ -2691,6 +2790,8 @@ func _ws_lay(w: String) -> String:
 	var i := meld_in.find(null)
 	meld_in[i] = w
 	loot.melded = {}
+	# (THE FIRST MELD: another rune laid in, step 7's line is over)
+	fm_made = ""
 	if RUNE_BAG.on:
 		_ms.finish_now()
 		_ms_drop[i] = _ms._now
@@ -2770,10 +2871,15 @@ func _ws_press(action: String, arg) -> void:
 			_word = ""
 			var a: String = meld_in[0] if meld_in[0] != null else ""
 			var b: String = meld_in[1] if meld_in[1] != null else ""
+			var first: bool = loot.first_meld_due()
 			var no: String = loot.meld_words(a, b, RUNE_BAG.on)
 			_say(no)
 			if no == "":
 				meld_in = [null, null]
+				# (THE FIRST MELD made: taught; steps 6 and 7, and his last words as the screen is closed)
+				if first:
+					fm_made = str(loot.melded["word"])
+					fm_close = fm_made
 				if RUNE_BAG.on:
 					_ms.start(a, b, str(loot.melded["word"]), bool(loot.melded["first"]))
 
@@ -2808,6 +2914,19 @@ func _ws_side(blink: bool) -> void:
 		_hits.append([tab, "ws_tab", null, null])
 	if wsmith == "trade":
 		_ws_trade(blink, x0, w)
+		# (THE FIRST MELD, step 2: the line at the foot of his half, in cyan; the MELD tab's edge pulsing, the arrow up at it from
+		# under it, there being no room over it at the screen's top)
+		if _fm.get("step", 0) == 2 and loot.meld == "open":
+			var bw := _width(label, SMALL) + 12.0 * K
+			var tab := Rect2(x0 + w - bw, 6, bw, 22)
+			draw_set_transform(_xf, 0.0, Vector2(K, K))
+			Guide.point_edge(self, Rect2(tab.position / K, tab.size / K), _t)
+			Guide.point_arrow(self, (tab.position.x + tab.size.x / 2.0) / K, tab.end.y / K + 1.0, _t, true)
+			draw_set_transform(_xf)
+			var fl: String = _fm["line"]
+			var fr := Rect2(x0 - 12.0, _vh() - 30.0, w + 24.0, 22.0)
+			draw_rect(fr, Color(INK, 0.9))
+			_mid(fr, fl, NORMAL, PICK)
 		return
 	if stone:
 		return

@@ -2830,6 +2830,61 @@ THE WIRING (the Build agent, 29 Nov 2026; `CAGE_RISES` on at his yes; with it of
   one command, `python3 docs/mockups/town_cage/film_with_sound.py` (`--only=cageride_film` under Godot's movie writer for the
   sound; docs/mockups/town_cage/README.md says how).
 
+## The Fleshmancer's runedust, and his first meld taught at the wordsmith (the Build agent, 1 Dec 2026; BOTH SWITCHES OFF until his yes to the pictures)
+
+His words, from the queue's drop box, 30 Nov 2026: “The fleshmancer boss should drop at least 1 runedust.  Then there needs a be
+a tutorial on how to meld your first words when you get back to town with the meld stone.” His pick, 1 Dec 2026, by pop-up: “3,
+as the game had it (Recommended)”. Two lanes' docs, brought in with this (merged, `--no-ff`):
+`docs/gameplay/fleshmancer_runedust.md` (the Design lane's, cf67f611; its part d) and `docs/story/first_meld_tutorial.md` (the
+Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lane's own is marked so below.
+- **THE DROP** (`loot.gd` FLESH_DUST, off; DUST_WAIT 2.75): in `on_kill`'s boss block (after the practice room's and a summoned
+  one's returns), the kind `fleshmancer` (not `minifm`) leaves words.json `melds.tune.fleshmancerDust` (3) runedust by where he
+  fell, every kill, Normal and Hardcore, on an endless level of floor 5 too. `act1/quest610.gd` `drop_dust(at, n, wait)`: the
+  heap's age starts at -wait, its picture hidden and no glow while it is under 0; it cannot be taken till WAIT after it is out
+  (as ever). The strongholds and the Bells pass no wait. Its look, sound and "+3 RUNEDUST" are the strongholds' own.
+- **THE TUTORIAL** (`loot.gd` FIRST_MELD, off; `meld_taught`, saved as `meldTaught`; `first_meld_due()`: the switch on, melding
+  open, not taught, not a test hero, the practice room or an endless level). FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST (said
+  in the code): he would come back with no runedust and the tutorial would stop at its last press.
+  - The hand-in (`loot.gd give_meldstone`): the two MELD_LESSON lines left out while it is due. `town.gd _first_meld`: 2.9 s on
+    (GIVEN.settled), his line over his head, “With the MELDSTONE, A and B become one. Let me show you.” (QUEST TALK; once a
+    visit; come back to town with it still waiting, as the hero first comes within FM_NEAR, 4 tiles, of him: the 4 is the Build
+    lane's, the doc says only “near”).
+  - `guide.gd`: step 1's banner in town with the screen closed (WORDSMITHING / “Meld at the WORDSMITH” / the game's own `_go_up`
+    line), with a finger the tap's ghost on him (FM_TAP_UP, 16 game pixels up from his feet, the Build lane's, to lie on his
+    body); the quest's line `meldFirst` “Meld two words at the wordsmith.”, `meldDust` “Find runedust. The cult drops it.” with
+    none. The wordsmith is counted in `quest610.gd givers()` (his rune over him) but NOT in `guide.gd _givers_now()`: that list
+    makes the “Speak to the WORDSMITH.” line at the top, which on a floor would break the doc's “nothing at the top” (found by
+    the check; the doc listed both). His rune waits while his own words are in the box over his head (it lay on their last
+    line; only while the tutorial is due).
+  - The steps on his half, read from what it shows (`inventory.gd fm_now`): 2 on TRADE, “PRESS MELD AT THE TOP.” in cyan at
+    its foot, the MELD tab's edge pulsing; 3 “PRESS A IN YOUR RUNES.” and 4 “NOW PRESS B.” in the stone's foot line, A's or B's
+    tile in the bag pointed at (edge and arrow, `rune_bag.gd`; out of view, the bag put on ALL and scrolled to it once); 5
+    “PRESS MELD. A MELD TAKES 1 RUNEDUST.” over MELD, the arrow on the button only (the line raised to y 230 so the arrow fits
+    under it); 6 the game's “PRESS IT TO TAKE IT”, the arrow over the new rune; 7 “NOW SET M ON AN ATTACK.” till the screen is
+    closed or another rune laid in; closed, his last words, “M does the work of both, and then some. Find more runedust with the
+    cult, below.” (“M: one word, made stronger. ...” for two of one word). With no runedust, “NEEDS 1 RUNEDUST. THE CULT BELOW
+    DROPS IT.” and nothing pointed at; with no two spare runes that meld, “YOU NEED TWO SPARE RUNES THAT MELD.”; off his pair or
+    a pair word gone, the game's own lines.
+  - THE POINTER (`guide.gd point_arrow`, `point_edge`): hud.gd's arrow, row for row, its cyan, its bob, the edge's three pulses a
+    second. On the MELD tab it points UP from under the tab (the tab is at the screen's very top, with no room over it): the
+    one place it is turned over, a Build lane choice he should see in the pictures.
+  - An old save (the Meldstone given, no `meldTaught`): taught if a melded or ranked word is found (the meta's `known`) or held;
+    else it waits (`save.gd melded_before`).
+- CHECKS (1 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME; both switches off in the
+  game, the two new checks set them themselves and put them back): `--only=fleshdust` (`scripts/check_flesh_dust.gd`) 10 of 10:
+  off, no runedust and the Meldstone; on, one heap of 3 by where he fell, hidden and not taken with the hero on it, first seen
+  2.80 s after the kill, hidden still at 2.77 s (its picture a frame behind the heap's clock), taken (+3, “+3 RUNEDUST”); again with melding open, 3 and no
+  Meldstone; an endless floor 5, 3; the practice room and a minifm, none; in town, his class's pair melded at once.
+  `--only=firstmeld` (`scripts/check_first_meld.gd`) 95 of 95: off, the two lesson lines and no step; on, all six classes
+  through all seven steps (each line as the doc writes it, what is pointed at, each press moving it on, done at the meld, his
+  last words on closing, never again, `meldTaught` saved); then closed mid-way, left town, no runedust, a pair word sold, B
+  laid first, off his pair, two of one word as the first meld, the flag read back and an old save both ways, the practice room,
+  a test hero, an endless level. The checks of today's numbers the drop doc lists, both switches off: `--only=meld` 15 of 15;
+  `--only=runebag` 16 of 18 (its two wrong, Scald forming in the hollow and flying into the bag, the same as on main);
+  `--only=save_write` then `--only=save_read` 11 of 11; `--only=quests610` 41 of 41; `--only=descent` 13 of 19, the SAME 13 of
+  19 on origin/main ecb4f773 run beside it (its step 12 on, the Meldstone's hand-in after the cage ride up, finds no
+  “E: Wordsmith” prompt there: not this work's, and left for the Build lane to look at).
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

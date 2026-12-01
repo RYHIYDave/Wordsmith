@@ -21,6 +21,7 @@ extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
 const Words := preload("res://scripts/words.gd")
+const Guide := preload("res://scripts/guide.gd")
 
 const K := 2.0
 const PANEL := Color("#0e0c24")
@@ -330,6 +331,34 @@ func tile_at(w: String) -> Vector2:
 			var y: float = _top() + float(it["y"]) - scroll + 3.0
 			return rect.position + Vector2(float(it["x"]) + (_tile_w - 24.0) / 2.0, y) * K
 	return Vector2(-1, -1)
+
+
+## (THE FIRST MELD: the rune the wordsmith's step points at, inventory.gd fm_now; "" none) Its tile's edge pulses in cyan and the
+## guide's arrow bobs over it (guide.gd point_arrow, as on the flask).
+var fm_point := ""
+
+
+## Is a rune's tile wholly in view in the grid just now?
+func tile_shown(w: String) -> bool:
+	for it in _items:
+		if it.has("id") and it["id"] == w:
+			var y: float = _top() + float(it["y"]) - scroll
+			return y >= _top() and y + TILE_H <= _bottom()
+	return false
+
+
+func _fm_pointer() -> void:
+	if fm_point == "" or card != "":
+		return
+	for it in _items:
+		if it.has("id") and it["id"] == fm_point:
+			var y: float = _top() + float(it["y"]) - scroll
+			if y < _top() - 2.0 or y + TILE_H > _bottom() + 2.0:
+				return
+			var x: float = float(it["x"])
+			Guide.point_edge(inv, Rect2(x + 1, y + 1, _tile_w - 2, TILE_H - 2), inv._t)
+			Guide.point_arrow(inv, roundf(x + _tile_w / 2.0), y + 1.0, inv._t)
+			return
 
 
 ## A rune just made: the bag shows it (its group or ALL, no search), scrolled to.
@@ -662,6 +691,7 @@ func draw(r: Rect2, smith: bool) -> void:
 			_box(bx - 8 - bw, by, bw, 18, PICK_BG, PICK)
 			_rect(bx - 8, by + 7, 4, 4, PICK)
 			_t(title, bx - 8 - bw / 2.0, by + 5, TEXT, "normal", 1, "center")
+	_fm_pointer()
 	if card != "":
 		_card(W)
 	inv.draw_set_transform(inv._xf)
