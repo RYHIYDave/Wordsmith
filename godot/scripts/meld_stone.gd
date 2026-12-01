@@ -17,6 +17,7 @@ extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
 const Words := preload("res://scripts/words.gd")
+const Guide := preload("res://scripts/guide.gd")
 
 const K := 2.0
 const PICK := Color("#7af8f0")
@@ -545,6 +546,10 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 	var ny := 213.0
 	var mid := 120.0
 	var made := waiting()
+	# (THE FIRST MELD, inventory.gd fm_now: the step's line in the foot line's place, in the friend's cyan; with MELD pointed at,
+	# raised clear of the arrow over it)
+	var fm: Dictionary = inv._fm if inv.get("_fm") is Dictionary else {}
+	var fl: String = str(fm.get("line", ""))
 	if made != "":
 		var age: float = t - M_NAME + 0.15
 		var k := _ease(age / 0.25)
@@ -559,11 +564,18 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 		_t(nm, mid, ny + 5.0 - (1.0 - k) * 4.0, Color(nc.r, nc.g, nc.b, k), "normal", sc, "center", Color(INK.r, INK.g, INK.b, k))
 		if age > 0.6:
 			_t("PRESS IT TO TAKE IT", mid, 235.0, PICK if int(_now * 2.0) % 2 == 1 else FAINT, "small", 1, "center")
+		# (THE FIRST MELD, step 6: the arrow over the new rune)
+		if fm.get("point", "") == "new":
+			Guide.point_arrow(inv, O.x, O.y - NS / 2.0 - 3.0, inv._t)
 	elif anim.is_empty():
 		if pt["s"] != "":
 			var pw := PF.width(pt["s"]) + 14.0
 			_rect(mid - pw / 2.0, ny + 2.0, pw, 13.0, PLATE)
 			_t(pt["s"], mid, ny + 5.0, pt["c"], "normal", 1, "center")
+			if fl != "":
+				_t(fl, mid, 230.0 if fm.get("point", "") == "meld" else 235.0, PICK, "small", 1, "center", INK)
+		elif fl != "":
+			_t(fl, mid, 235.0, PICK, "small", 1, "center", INK)
 		elif inv.meld_in[0] == null and inv.meld_in[1] == null:
 			_t("TWO RUNES IN, ONE OUT. PRESS TWO OF YOURS.", mid, 235.0, FAINT, "small", 1, "center")
 		else:
@@ -583,6 +595,9 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 	inv.draw_set_transform(inv._xf + Vector2(ox, oy), 0.0, Vector2(K, K))
 	_t(label, br.get_center().x, br.position.y + 5.5, Color.WHITE if can else FAINT, "normal", 1, "center")
 	hits.append([sbr, "ws_meld", null, null])
+	# (THE FIRST MELD, step 5: the arrow over MELD; the button keeps its own pulse and colour)
+	if fm.get("point", "") == "meld":
+		Guide.point_arrow(inv, roundf(br.get_center().x), br.position.y + 1.0, inv._t)
 	# the runedust he carries, beside the trade's tab
 	var dc := Color(str(Words.data()["melds"]["dust"]))
 	var dx := 140.0

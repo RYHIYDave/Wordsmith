@@ -369,6 +369,21 @@ var furnace := ""
 ## the wordsmith has asked for it.
 var meld := ""
 var meld_ask := false
+## THE FLESHMANCER DROPS RUNEDUST (docs/gameplay/fleshmancer_runedust.md, the Design lane's; his words, 30 Nov 2026: “The
+## fleshmancer boss should drop at least 1 runedust.”; his pick, 1 Dec 2026: “3, as the game had it (Recommended)”): every time
+## he is killed, Normal and Hardcore, and on an endless level that is floor 5 (not in the practice room, nor a minifm), words.json
+## melds.tune.fleshmancerDust (3) where he fell, held under the floor DUST_WAIT s (just after the Meldstone's STONE_WAIT), then
+## bursting up as a stronghold's does (act1/quest610.gd drop_dust). OFF: the game as before; the main chat turns it on.
+static var FLESH_DUST := false
+const DUST_WAIT := 2.75
+## THE FIRST MELD TAUGHT AT THE WORDSMITH (docs/story/first_meld_tutorial.md, the Story lane's; his words, 30 Nov 2026: “Then there
+## needs a be a tutorial on how to meld your first words when you get back to town with the meld stone.”): from the Meldstone's
+## hand-in until his first meld is made, the wordsmith teaches it in seven steps (town.gd: his line 2.9 s after; guide.gd: the banner,
+## the quest's line, his rune; inventory.gd and meld_stone.gd: the steps on his half and the cyan arrow). `meld_taught` (saved,
+## "meldTaught") once a meld is made. OFF until his yes to the pictures. FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST: without the
+## Fleshmancer's runedust he comes back with none, and the tutorial stops at its last press (“Needs 1 runedust”).
+static var FIRST_MELD := false
+var meld_taught := false
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false
 ## THE CHAINED RARE: the floors of the story whose chained rare he has beaten; there he is never chained again (chained_rare.gd).
@@ -868,6 +883,9 @@ func on_kill(m) -> void:
 			_item(at, 4 if i == 0 else (2 if deep else 1))
 		_boss_unique(m, at)
 		_orb(at)
+		# (FLESH_DUST: the Fleshmancer's runedust where he fell, held under the floor while his pit closes; the minifm none)
+		if FLESH_DUST and str(m.kind) == "fleshmancer" and main != null and main.quest610 != null:
+			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT)
 	elif m.champion:
 		potions = POTIONS
 		_gold(at, randi_range(15, 25) * p)
@@ -2322,6 +2340,8 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 	words[b] = int(words[b]) - 1
 	words[m] = int(words.get(m, 0)) + 1
 	main.quest610.dust -= meld_cost()
+	# (FIRST_MELD: a meld made, his first meld is taught, never shown again)
+	meld_taught = true
 	var k := _know(m)
 	var first: bool = not k["found"]
 	k["found"] = true
@@ -2619,8 +2639,36 @@ func give_meldstone() -> void:
 	gain_word(ws[0], false)
 	words[ws[1]] = int(words.get(ws[1], 0)) + 1
 	say(MELD_WORDS % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()], MSG_QUEST)
+	# (FIRST_MELD: the wordsmith's steps take the lesson's place: town.gd, inventory.gd)
+	if first_meld_due():
+		return
 	for line in MELD_LESSON:
 		say(line, MSG_QUEST)
+
+
+## THE FIRST MELD WAITS (FIRST_MELD; docs/story/first_meld_tutorial.md section 4): the switch on, melding open, no meld made yet;
+## never for a test hero, in the practice room or on an endless level (no story there, as the guide has it).
+func first_meld_due() -> bool:
+	if not FIRST_MELD or meld != "open" or meld_taught or main == null:
+		return false
+	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
+
+
+## (FIRST_MELD) The wordsmith's lines, his two words named: his first (2.9 s after the hand-in), and his last as the screen is
+## closed on the first meld (`made`: what it made; a level higher: "one word, made stronger").
+const FM_SAY := "The wordsmith: \"With the MELDSTONE, %s and %s become one. Let me show you.\""
+const FM_DONE := "The wordsmith: \"%s does the work of both, and then some. Find more runedust with the cult, below.\""
+const FM_DONE_RANK := "The wordsmith: \"%s: one word, made stronger. Find more runedust with the cult, below.\""
+
+
+func first_meld_line() -> String:
+	var ws: Array = meldstone_words()
+	return FM_SAY % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()]
+
+
+func first_meld_done_line(made: String) -> String:
+	var nm := str(Words.word(made)["name"]).to_upper()
+	return (FM_DONE_RANK if Words.is_rank(made) or made.ends_with("2") else FM_DONE) % nm
 
 
 # --- what is said ---

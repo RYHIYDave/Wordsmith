@@ -197,7 +197,7 @@ func mystic_hand_in() -> void:
 func givers() -> Array:
 	var loot = main.loot
 	var out: Array = []
-	if loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due():
+	if loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115
@@ -349,8 +349,10 @@ func hunt_banner(seen: bool, dt: float) -> Dictionary:
 
 # --- the strongholds' reward (holds.gd): runedust, a page of the muster roll ---
 
-func drop_dust(at: Vector2, n: int) -> void:
-	_thing("dust", main.loot._scatter(at), n)
+## (`wait`: seconds it lies hidden under the floor first, its age counted up from -wait: the Fleshmancer's, loot.gd FLESH_DUST,
+## DUST_WAIT; the strongholds' and the Bells' none)
+func drop_dust(at: Vector2, n: int, wait := 0.0) -> void:
+	_thing("dust", main.loot._scatter(at), n, wait)
 
 
 ## (game.ts rollPageAt, MUSTER) A page of the cult's muster roll, where the stronghold fell, until he has them all.
@@ -366,11 +368,12 @@ func roll_page_at(at: Vector2) -> void:
 	_thing("roll", main.loot.floor_near(at), 0)
 
 
-func _thing(what: String, at: Vector2, n: int) -> void:
+func _thing(what: String, at: Vector2, n: int, wait := 0.0) -> void:
 	var node := _Thing.new()
 	node.q = self
 	node.what = what
 	node.n = n
+	node.age = -wait
 	node.position = Iso.to_screen(at.x, at.y)
 	main.hero.get_parent().add_child(node)
 	var label = null
@@ -380,7 +383,7 @@ func _thing(what: String, at: Vector2, n: int) -> void:
 		label.color = PIECE
 		label.z_index = 60
 		node.add_child(label)
-	_things.append({"what": what, "at": at, "node": node, "age": 0.0, "n": n})
+	_things.append({"what": what, "at": at, "node": node, "age": -wait, "n": n})
 
 
 func _took(t: Dictionary) -> void:
@@ -614,6 +617,10 @@ class _Thing extends Node2D:
 	func _process(_dt: float) -> void:
 		if _pic == null or not _pic.is_inside_tree():
 			return
+		# (held under the floor while it waits: nothing of it seen, no glow; it cannot be taken till WAIT after it is out)
+		if age < 0.0:
+			_pic.visible = false
+			return
 		var d := position.y / 16.0
 		if what == "dust":
 			var heap := 0 if n <= 2 else (1 if n <= 4 else 2)
@@ -689,6 +696,10 @@ class _Marks extends Node2D:
 			var who: Array = q.givers()
 			for s in main.town.data["stations"]:
 				if not who.has(s["kind"]):
+					continue
+				# (THE FIRST MELD, loot.gd FIRST_MELD: his rune waits while his own words are in the box over his head, where it
+				# would lie on their last line)
+				if s["kind"] == "wordsmith" and main.loot.first_meld_due() and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
 					continue
 				var name := Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0 - Vector2(0, float(NAME_LIFT.get(s["kind"], 40)))
 				var head = null

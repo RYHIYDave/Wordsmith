@@ -171,6 +171,11 @@ var cage = null
 ## line by them said this visit)
 var stairs_blocked := false
 var told_stairs := false
+## THE FIRST MELD (loot.gd FIRST_MELD): when his first line is due (2.9 s after the hand-in, the stone settled: GIVEN.settled), and
+## whether he has said it this visit (once a visit at most; on a later visit, as the hero first comes within FM_NEAR tiles of him)
+var fm_say_at := -1.0
+var fm_told := false
+const FM_NEAR := 4.0
 
 
 func _ready() -> void:
@@ -352,6 +357,7 @@ func _process(dt: float) -> void:
 	_show_kept()
 	if not _kept.is_empty():
 		_show_given(dt)
+	_first_meld()
 	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
 	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
@@ -364,6 +370,34 @@ func _process(dt: float) -> void:
 		var across: float = hero.world.y - st["y"]
 		if along >= -0.1 and along < 0.95 and across >= 0.05 and across < float(st["wide"]) - 0.05:
 			main.go_to("floor1", "stairs")
+
+
+## THE FIRST MELD (loot.gd FIRST_MELD): the wordsmith's first line over his head, once the Meldstone has settled over his slab; or,
+## come back to town with it still waiting (left mid-way, a save from before), as the hero first comes near him. Once a visit.
+func _first_meld() -> void:
+	if fm_told or not loot.first_meld_due() or not hero.alive or main._inv.visible:
+		return
+	if fm_say_at >= 0.0:
+		if _t < fm_say_at:
+			return
+	else:
+		var at = smith_at()
+		if at == null or hero.world.distance_to(at) > FM_NEAR:
+			return
+	fm_say_at = -1.0
+	fm_told = true
+	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
+
+
+## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
+func smith_at():
+	for f in _folk:
+		if str(f.get("kind", "")) == "wordsmith":
+			return Vector2(float(f["x"]), float(f["y"]))
+	for s in data.get("stations", []):
+		if str(s["kind"]) == "wordsmith":
+			return Vector2(float(s["x"]), float(s["y"]))
+	return null
 
 
 ## THE SERVICES' NAMES (render.ts: each station's name `lift` game pixels over it, NAME_LIFT or the place's own; in the friend's pale
@@ -742,6 +776,10 @@ func _do(what: String) -> void:
 				stands.add_child(q)
 				gp.append(q)
 			_given = {"g": 0.0, "hero": hero.world, "slammed": false, "pics": gp}
+			# (FIRST_MELD: his first line once the stone has settled into its circle)
+			if loot.first_meld_due():
+				fm_say_at = _t + float(GIVEN["settled"])
+				fm_told = false
 			if int(main.way_depth) < 6:
 				main.way_depth = 6
 				barred = true

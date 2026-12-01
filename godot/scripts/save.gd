@@ -41,6 +41,8 @@ static func run_of(main) -> Dictionary:
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
 		"cageUp": loot.cage_up,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
+		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
+		"meldTaught": loot.meld_taught,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
 		"dust": q.dust if q != null else 0, "feather": q.feather if q != null else "", "citySeen": q.city_seen if q != null else false,
@@ -172,6 +174,23 @@ static func restore_meta(main, m: Dictionary) -> void:
 	loot.limit = "cooldown"
 
 
+## (FIRST_MELD, an old save) Has he a melded or ranked word: found (the meta's `known`, read first) or held (the run's words).
+static func melded_before(loot, s: Dictionary) -> bool:
+	var W := preload("res://scripts/words.gd")
+	var ids: Array = []
+	for w in loot.known:
+		if loot.known[w] is Dictionary and loot.known[w].get("found", false) == true:
+			ids.append(str(w))
+	if s.get("words") is Dictionary:
+		for w in s["words"]:
+			if int(_num(s["words"][w], 0)) > 0:
+				ids.append(str(w))
+	for w in ids:
+		if loot._words["color"].has(w) and (W.is_meld(w) or W.is_rank(w)):
+			return true
+	return false
+
+
 ## The run put back (game.ts restore), before his town is laid out.
 static func restore_run(main, s: Dictionary) -> void:
 	var loot = main.loot
@@ -232,6 +251,12 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.furnace = str(s.get("furnace", "")) if s.get("furnace", "") in ["asked", "gear", "out", "done"] else ""
 	loot.meld = str(s.get("meld", "")) if s.get("meld", "") in ["stone", "open"] else ""
 	loot.meld_ask = s.get("meldAsk", false) == true
+	# (THE FIRST MELD TAUGHT, loot.gd FIRST_MELD; a save from before it, the Meldstone given: taught if a melded or ranked word is
+	# among the words he has found or holds, else it waits: docs/story/first_meld_tutorial.md section 3)
+	if s.has("meldTaught"):
+		loot.meld_taught = s["meldTaught"] == true
+	else:
+		loot.meld_taught = loot.meld == "open" and melded_before(loot, s)
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
