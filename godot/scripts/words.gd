@@ -465,14 +465,6 @@ static func shape_on(name: String) -> bool:
 		"ONE_STAGGER":
 			return ONE_STAGGER
 	return false
-## CHARNEL IN FRONT'S WIDENING SWEEP, ITS LOOK (the card change-ten-melds-to-his-new-descriptions; docs/gameplay/ten_meld_changes.md,
-## part 7e: “Widening Sweep needs a mark of its stacks on him (Art).”). OFF: pictures first. Art's part only, the LOOK
-## (fx_charnel_sweep.gd): a wheel of up to five cyan scythe blades on the floor round him, one a stack, each shrinking as its 4 s run
-## out, the wheel wider with each; a soul flying to him from the dead as one is gathered; a sign on his swing that it reaches wider.
-## What it reads, for Build (who makes the rule under its own switch, CHARNEL_NEW): `hero.sweep`, an Array of the seconds left of
-## each stack he holds (at most 5); a telling {"t": "sweepSoul", "x", "y"} (where the soul came from) as each is gathered. With it
-## off, nothing of it is drawn or read: the game is drawn exactly as before.
-static var CHARNEL_SWEEP_LOOK := false
 ## (FRENZY_ON_HIT's numbers, the design's: 8% a stack, as today; 5 seconds, “just like Might”; idea 2's 60%)
 const FRENZY_EACH := 0.08
 const FRENZY_SECS := 5.0
