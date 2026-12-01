@@ -272,9 +272,12 @@ func run(main, hero, dir: String) -> void:
 	inv._press("ws_meld", null)
 	var made_now: bool = loot.melded.get("word", "") == "scald" and int(loot.words.get("scald", 0)) == 1 and inv.meld_in == [null, null] and M.quest610.dust == dust0 - 1
 	var hidden: bool = not rb.held_ids().has("scald")
-	var t0 := Time.get_ticks_msec()
+	# (THE MELD'S MOMENTS COUNTED IN THE GAME'S OWN TIME, not the clock on the wall: the stone's forming the game times itself, and on
+	# a busy machine the game runs slower than the clock, so by the clock "about two seconds on" came before it had formed. As
+	# main.gd's _cavein_shots, mended 30 Nov 2026, commit 799e59a7.)
+	var clock: SceneTreeTimer = M.get_tree().create_timer(600.0)
 	for t in [0.12, 0.35, 0.6, 0.85, 1.12, 1.3, 1.45, 1.65, 2.1, 2.6]:
-		var wait: float = t - (Time.get_ticks_msec() - t0) / 1000.0
+		var wait: float = t - (600.0 - clock.time_left)
 		if wait > 0.0:
 			await M._wait(wait)
 		await _snap(dir, "s04_meld_%04d" % int(t * 1000))

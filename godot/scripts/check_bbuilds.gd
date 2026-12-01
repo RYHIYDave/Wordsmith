@@ -134,28 +134,32 @@ func run(main, hero, d: String) -> void:
 	h.talents = ["vstiffjab"]
 	_lay([[1.6, 0.0]])
 	await _run(0.3)
-	var t0 := Time.get_ticks_msec()
+	# (THE TWO TIMED IN THE GAME'S OWN TIME, not the clock on the wall: the punches the game times itself, and on a machine busier
+	# for one than the other the clock could put Flurry behind. As main.gd's _cavein_shots, mended 30 Nov 2026, commit 799e59a7.)
+	var clock: SceneTreeTimer = M.get_tree().create_timer(600.0)
+	var game_ms := func() -> int: return int(round((600.0 - clock.time_left) * 1000.0))
+	var t0: int = game_ms.call()
 	await _press("tap")
 	await _press("tap")
 	await _press("tap")
 	await _run(4.0, func(): return _played())
-	var plain_ms := Time.get_ticks_msec() - t0
+	var plain_ms: int = game_ms.call() - t0
 	h.talents = ["vstiffjab", "vflurry"]
 	_lay([[1.6, 0.0]])
 	await _run(0.3)
 	var a0: float = A.life
 	var seen: Array = []
 	var o := {"snapped": false, "flurry": true}
-	t0 = Time.get_ticks_msec()
+	t0 = game_ms.call()
 	await _press("tap")
 	await _run(4.0, func():
 		if not K.mv.is_empty() and (seen.is_empty() or seen.back() != K.mv["id"]):
 			seen.append(K.mv["id"])
 			o["flurry"] = bool(o["flurry"]) and K.mv.get("flurry", false)
 		return _played() and seen.size() >= 3)
-	var flurry_ms := Time.get_ticks_msec() - t0
+	var flurry_ms: int = game_ms.call() - t0
 	_line(seen == ["jab", "cross", "hook"] and bool(o["flurry"]) and A.life < a0 and flurry_ms < plain_ms,
-		"Flurry: one tap threw %s (%s), the one before him struck (%.0f to %.0f), in %d ms (three taps without it: %d ms)" % [seen, "all Flurry punches" if o["flurry"] else "not all Flurry", a0, A.life, flurry_ms, plain_ms])
+		"Flurry: one tap threw %s (%s), the one before him struck (%.0f to %.0f), in %d ms of the game's time (three taps without it: %d ms)" % [seen, "all Flurry punches" if o["flurry"] else "not all Flurry", a0, A.life, flurry_ms, plain_ms])
 	_line(is_equal_approx(float(B3.FLURRY["share"]), 0.6) and int(B3.FLURRY["n"]) == 3, "Flurry: each punch for %.0f%% of a punch, %d a tap" % [float(B3.FLURRY["share"]) * 100.0, int(B3.FLURRY["n"])])
 	h.talents = ["vstiffjab", "vquickhands", "vflurry"]
 	_lay([[1.6, 0.0]])
