@@ -4014,6 +4014,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_profile.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
+	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
+	if _arg("only") == "bossfearlife":
+		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (DEFENCE IN EVERY TREE: --only=deftal --deftal=1, check_deftal.gd)
 	if _arg("only") == "deftal":
 		await preload("res://scripts/check_deftal.gd").new().run(self, hero, dir)
