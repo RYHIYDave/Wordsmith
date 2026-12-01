@@ -82,7 +82,7 @@ func _calm() -> void:
 
 
 ## The greatsword Warrior, `id` on `side` of his Strike, the pack whole where it stands.
-func _set(side: String, id: String) -> void:
+func _put(side: String, id: String) -> void:
 	M.set_class("warrior", true)
 	h.talents = ["gswhirlwind"]
 	h.talents_changed()
@@ -133,20 +133,20 @@ func run(main, hero, out_dir: String) -> void:
 		_grabbing = true
 		RenderingServer.frame_post_draw.connect(_grab)
 	# =============================================================== 1. ERUPTION
-	_set("front", "eruption")
+	_put("front", "eruption")
 	_say("ERUPTION IN FRONT (new): every 5th attack erupts", "no Heat by name, no molten pool: the embers at his feet count his attacks")
 	await M._wait(0.4)
 	for k in 5:
 		if k == 4:
 			_say("ERUPTION IN FRONT (new): every 5th attack erupts", "the 5th: it erupts round what it strikes, 150% of the hit, 2 tiles")
-		await _strike(0.25 if k == 4 else 0.5)
+		await _strike(0.6 if k == 4 else 0.5)
 		if k == 3:
 			await _snap("1_eruption_four_no_pool")
 	await _snap("1_eruption_fifth")
-	await M._wait(0.6)
+	await M._wait(0.5)
 	# =============================================================== 2. THUNDER
-	_set("front", "thunder")
-	_say("THUNDER IN FRONT (new): it Shocks, and every 4th attack a Thunderclap", "no bolt out of the sky: Shocked enemies bolt one another")
+	_put("front", "thunder")
+	_say("THUNDER IN FRONT (new): it Shocks, and every 4th attack a Thunderclap", "it Shocks as any Lightning: Shocked enemies bolt one another; no stun, no harder hit")
 	await M._wait(0.3)
 	for k in 4:
 		if k == 3:
@@ -157,16 +157,19 @@ func run(main, hero, out_dir: String) -> void:
 	await _snap("2_thunder_clap")
 	await M._wait(0.7)
 	# =============================================================== 3. DEMOLITION
-	_set("behind", "demolition")
+	_put("behind", "demolition")
 	_say("DEMOLITION BEHIND (new): a rune on every attack", "no limit of one, the normal 1.2 s fuse, 50% wider and harder")
 	await M._wait(0.3)
+	# (he steps along the pack between his Strikes, that each rune is seen where it lies)
+	var across := Vector2(-M._w_face.y, M._w_face.x)
 	for k in 4:
-		await _strike(0.35)
+		_at = M._spot_near(M._w_home + across * (0.9 * k - 1.2), 0.0, M._w_home)
+		await _strike(0.3)
 		if k == 2:
 			await _snap("3_demolition_runes")
 	await M._wait(1.0)
 	# =============================================================== 4. THE STRETCHED STAGGER
-	_set("front", "bedrock")
+	_put("front", "bedrock")
 	_say("BEDROCK (Heavy): its Stagger lasts 50% longer", "0.75 s (an elite half), and struck while it reels, a ring of rock throws those beside it")
 	await M._wait(0.3)
 	await _strike(0.45)
@@ -175,20 +178,20 @@ func run(main, hero, out_dir: String) -> void:
 	await _snap("4_bedrock_ring")
 	await M._wait(1.2)
 	# =============================================================== 5. THE FRONTS
-	_set("front", "glide")
+	_put("front", "glide")
 	_say("A FRONT LEAVES NOTHING ON THE FLOOR (new)", "Glide: he skates on after each attack, faster; no trail of ice behind him")
 	await M._wait(0.3)
 	for k in 3:
 		await _strike(0.45)
 	await _snap("5_glide_no_ice")
-	_set("front", "tangle")
+	_put("front", "tangle")
 	h.uses = [1, 1, 1]
 	_say("A FRONT LEAVES NOTHING ON THE FLOOR (new)", "Tangle: every 3rd use a Shockwave that Binds; no ring of snares left round him")
 	await M._wait(0.2)
 	for k in 2:
 		await _strike(0.45)
 	await _snap("5_tangle_no_snares")
-	_set("front", "inferno")
+	_put("front", "inferno")
 	for m in M._w_pack:
 		m.speed = 0.8
 	_say("A FRONT LEAVES NOTHING ON THE FLOOR (new)", "Inferno: what burns no longer sets the floor alight where it walks")
