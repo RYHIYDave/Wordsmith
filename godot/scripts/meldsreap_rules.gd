@@ -131,13 +131,21 @@ func front_kill(m, i: int, id: String) -> void:
 				_tell({"id": id, "what": "puff", "x": at.x, "y": at.y, "n": hit.size(), "r": float(t["burstR"])})
 				hero.sfx.play("poison", linear_to_db(0.6))
 		"charnel":
-			# (CHARNEL_NEW, words.gd, his pick, “Widening Sweep”: the soul a stack of 10% more AOE for 4 s, 5 at most, not Might; its
-			# look, a mark of the stacks on him, Art's (CHARNEL_SWEEP_LOOK), told here as `sweep`)
+			# (CHARNEL_NEW, words.gd, his pick, “Switch to Bone Burst (Recommended)”: not Might; what it kills bursts into bone, those
+			# within 1.5 tiles struck for 50% of the move's average hit, physical, and thrown 0.8 tiles (a boss never). What the burst
+			# kills does not burst again (`bone`), and leaves its soul as any kill does. Told `boneBurst` {x, y, r} for its look, Art's.)
 			if Words.CHARNEL_NEW:
-				hero.sweep_add()
-				# (Art's look, CHARNEL_SWEEP_LOOK: the soul flying to him from where it fell, its blade waiting for it: fx_charnel_sweep.gd)
-				hero._tell({"t": "sweepSoul", "x": at.x, "y": at.y})
-				_tell({"id": id, "what": "sweep", "x": hero.world.x, "y": hero.world.y, "x1": at.x, "y1": at.y, "n": hero.sweep_n()})
+				if bool(m.m52.get("bone", false)):
+					return
+				var TT: Dictionary = Words.TEN_TUNE
+				var R: float = float(TT["boneR"])
+				hero._tell({"t": "boneBurst", "x": at.x, "y": at.y, "r": R})
+				for o in near.call(R):
+					o.m52["bone"] = true
+					hero.last.high.hit(o, i, float(TT["boneHit"]), "phys")
+					if is_instance_valid(o) and not o.dead:
+						o.m52.erase("bone")
+						hero.last.high.throw(o, at, float(TT["boneThrow"]))
 				return
 			var most: float = float(t["might"]) * float(t["mightMost"])
 			if hero.might < most:

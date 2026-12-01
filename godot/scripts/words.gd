@@ -221,10 +221,11 @@ const STAGGER_SECS := 0.5
 ##                     (Recommended)”: IN FRONT below half his life his hits throw back those near (as the full Frenzy's did); no 6% a
 ##                     stack, no red marks. BEHIND a kill a stack of Might and of Frenzy, up to 2 past the most, kept 5 s from the
 ##                     last kill; a hit never lowers them; no roar.
-##   CHARNEL_NEW       his pick, 30 Nov 2026, “Widening Sweep”: “Each soul gathered gives 10% increased AOE for 4 seconds, up to 5
-##                     times.”: in place of the Might, each soul a kill of it leaves is a stack (hero.gd sweep, each its own time
-##                     left; `sweep_n()`), and every move of his is that much wider as it is used. Its look, a mark of the stacks on
-##                     him, is Art's (CHARNEL_SWEEP_LOOK).
+##   CHARNEL_NEW       his pick, 30 Nov 2026, “Switch to Bone Burst (Recommended)”, the design's Bone Burst: “Enemies it kills burst
+##                     into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking them back.”: in place of the
+##                     Might, what Charnel in front kills bursts (meldsreap_rules.gd front_kill): those within 1.5 tiles struck for
+##                     half the move's average hit, physical, and thrown 0.8 tiles (a boss never); what the burst kills does not burst
+##                     again, and leaves its soul as any kill does. Told `boneBurst` {x, y, r} at the dead one's place, for Art's look.
 ##   UPHEAVAL_AT_MOST  his “have surge go off when you hit. Maximum might stacks.”, “Yes, spends all 5 (Recommended)” and “No, not at
 ##                     5.  At maximum”: behind, no surge on his dodge; when a hit of it brings his Might to his most, all of it is
 ##                     spent in a Surge round him, TEN_TUNE upheavalEach of attack damage a stack (mh_surge.gd upheaval_spend).
@@ -254,12 +255,12 @@ static var FRONTS_LEAVE_NOTHING := false
 const TEN := ["ERUPTION_SWAP", "THUNDER_SWAP", "BLIGHT_NO_CLOUD", "DEMOLITION_RUNES", "BLOODLUST_NO_SPRAY", "BERSERK_NEW", "CHARNEL_NEW",
 	"UPHEAVAL_AT_MOST", "FUMES_FEED", "HEAVY_STAGGER", "FRONTS_LEAVE_NOTHING"]
 ## (their numbers, the design's: Eruption every 5th use, its ground's Burn 100% more; Thunder every 4th; Demolition's rune 50% wider
-## and harder, 1.2 s; Berserk below half life, 2 past the most for 5 s; Charnel's 10% a soul, 4 s, 5 at most; Upheaval a third of
+## and harder, 1.2 s; Berserk below half life, 2 past the most for 5 s; Charnel's bone burst, 1.5 tiles, 50%, thrown 0.8; Upheaval a third of
 ## Surging's surge a stack (20%, to 30% with Intelligence); Fumes 25%; a stretched Stagger 1 s at most, Daze's half and its wait
 ## half)
 const TEN_TUNE := {"eruptionEvery": 5, "eruptionBurn": 1.0, "thunderEvery": 4, "demolitionWide": 1.5, "demolitionHard": 1.5,
-	"demolitionWait": 1.2, "berserkHurt": 0.5, "berserkOver": 2, "berserkOverSecs": 5.0, "sweepEach": 0.1, "sweepSecs": 4.0,
-	"sweepMost": 5, "upheavalEach": 1.0 / 3.0, "fumesFeed": 0.25, "staggerMost": 1.0, "dazeAgain": 0.5}
+	"demolitionWait": 1.2, "berserkHurt": 0.5, "berserkOver": 2, "berserkOverSecs": 5.0, "boneR": 1.5, "boneHit": 0.5,
+	"boneThrow": 0.8, "upheavalEach": 1.0 / 3.0, "fumesFeed": 0.25, "staggerMost": 1.0, "dazeAgain": 0.5}
 ## THE STORY CHAT'S TEXTS HELD FOR THESE (docs/story/meld_texts.md, RULE and FLAG marks; docs/story/word_wording.md, “IN THE GAME”),
 ## by switch: shown while it is on, the old ones while it is off. X filled from the design (Eruption 100, Demolition 50, Fumes 25);
 ## Eruption's front without Heat and Upheaval's behind, the design's lines; Charnel's front, his pick's line.
@@ -274,7 +275,7 @@ const TEN_TEXT := {
 	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "Increased physical damage and AOE, heals on hit. At full life, deal 100% increased damage."}},
 	"BERSERK_NEW": {"berserk": {"frontText": "Increased physical damage and AOE, increased damage based on your missing life. Below 50% life, hits knock nearby enemies back.",
 		"behindText": "On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
-	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Each soul gathered gives 10% increased AOE for 4 seconds, up to 5 times."}},
+	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies it kills burst into bone, hitting enemies within 1.5 tiles for 50% of attack damage and knocking them back."}},
 	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
 	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. Increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
 	"HEAVY_STAGGER": {

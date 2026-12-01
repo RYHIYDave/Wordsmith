@@ -250,10 +250,6 @@ var frenzy_each := 0.08
 ## Might and Frenzy fall back to the most)
 var might_over_t := 0.0
 var frenzy_over_t := 0.0
-## (CHARNEL_NEW, his “Widening Sweep”: each soul Charnel in front gathered, its seconds left; 5 at most, the oldest taken by a sixth.
-## Each is 10% more AOE on every move of his as it is used: sweep_size. For its look (Art's, CHARNEL_SWEEP_LOOK): sweep_n(), and
-## each stack's time left here)
-var sweep: Array = []
 var shield := 0.0
 var shield_t := 0.0
 ## THE THREE DEFENCES (loot.gd DEFENCE_LAYERS): his barrier, a second life in front of his life that takes every harm first; full
@@ -1723,8 +1719,8 @@ func _process(dt: float) -> void:
 		if frenzy_t <= 0.0:
 			frenzy_t = 0.0
 			frenzy = 0
-	# (THE TEN MELDS: the stacks a kill took past the most kept their 5 s; Charnel's sweep runs out)
-	if Words.BERSERK_NEW or Words.CHARNEL_NEW:
+	# (THE TEN MELDS: the stacks a kill took past the most kept their 5 s)
+	if Words.BERSERK_NEW:
 		ten_wane(dt)
 	# (THE WARRIOR'S BATTLE AXE: Red Mist runs out)
 	if red_mist_t > 0.0:
@@ -2727,8 +2723,7 @@ func most_might() -> float:
 
 
 ## THE TEN MELDS, a step of their times (hero.gd _process): BERSERK_NEW, once the stacks a kill took past the most have had their
-## 5 s, Might and Frenzy fall back to the most if above it (the first five go on, 5 s from the last hit); CHARNEL_NEW, each soul of
-## the sweep runs out.
+## 5 s, Might and Frenzy fall back to the most if above it (the first five go on, 5 s from the last hit).
 func ten_wane(dt: float) -> void:
 	if might_over_t > 0.0:
 		might_over_t -= dt
@@ -2741,10 +2736,6 @@ func ten_wane(dt: float) -> void:
 		if frenzy_over_t <= 0.0:
 			frenzy_over_t = 0.0
 			frenzy = mini(frenzy, int(Words.data()["frenzy"]["max"]))
-	if not sweep.is_empty():
-		for k in sweep.size():
-			sweep[k] = float(sweep[k]) - dt
-		sweep = sweep.filter(func(s): return float(s) > 0.0)
 
 
 ## (BERSERK_NEW) A kill by move `i`, Berserk behind it: a stack of Might and a stack of Frenzy, each up to 2 past the most, the
@@ -2766,29 +2757,6 @@ func berserk_kill(i: int) -> void:
 	frenzy_over_t = secs
 	boost_by["frenzy"] = i
 	_tell({"t": "frenzyHit", "x": world.x, "y": world.y, "n": frenzy, "secs": frenzy_t})
-
-
-## (CHARNEL_NEW) A soul gathered: one more stack of the sweep, its own 4 s; at 5, the oldest goes for it.
-func sweep_add() -> void:
-	sweep.append(float(Words.TEN_TUNE["sweepSecs"]))
-	sweep.sort()
-	while sweep.size() > int(Words.TEN_TUNE["sweepMost"]):
-		sweep.pop_front()
-
-
-## (CHARNEL_NEW) How many stacks of the sweep he has.
-func sweep_n() -> int:
-	return sweep.size()
-
-
-## (CHARNEL_NEW) Move `i`, as it is used, as wide as the sweep makes it: its own size, 10% more for each stack (as Rampage's swell).
-func sweep_size(i: int) -> void:
-	var r: Dictionary = loadout.r(i)
-	if not r.has("size_sweep"):
-		if sweep.is_empty():
-			return
-		r["size_sweep"] = float(r["size"])
-	r["size"] = float(r["size_sweep"]) * (1.0 + float(Words.TEN_TUNE["sweepEach"]) * sweep.size())
 
 
 ## (game.ts manaToBegin) What move `i` must have in mana to be begun: all it costs, or for one held, its first bite's worth.
@@ -2868,7 +2836,6 @@ func fresh_place() -> void:
 	frenzy_t = 0.0
 	might_over_t = 0.0
 	frenzy_over_t = 0.0
-	sweep = []
 	shield = 0.0
 	shield_t = 0.0
 	_later = []

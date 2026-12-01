@@ -377,8 +377,7 @@ func _clap(i: int, clap: float) -> void:
 
 ## A USE OF MOVE `i` BY HIS HAND (hero.gd _cast: not an echo, not a repeat; whether it strikes or not): THE TEN MELDS' counts by
 ## uses. ERUPTION_SWAP, Eruption in front: one more toward the 5th (held there until a hit of it lands: hit). THUNDER_SWAP, Thunder
-## in front: every 4th, a thunderclap round him at once, 80% of the move's average hit. CHARNEL_NEW: the move as wide as his sweep
-## makes it (hero.gd sweep_size).
+## in front: every 4th, a thunderclap round him at once, 80% of the move's average hit.
 func used(i: int) -> void:
 	if i < 0 or i > 2:
 		return
@@ -390,8 +389,6 @@ func used(i: int) -> void:
 		if hits[i] >= int(Words.TEN_TUNE["thunderEvery"]):
 			hits[i] = 0
 			_clap(i, maxf(1.0, roundf(hero.avg_hit(i, float(T()["thunder"]["clap"])))))
-	if Words.CHARNEL_NEW:
-		hero.sweep_size(i)
 
 
 ## THUNDER_SWAP behind: whether a move of his has Thunder behind (every Shock bolt of his then Staggers: monsters.gd _shock_beat).

@@ -14,7 +14,8 @@
 ##   5. BLOODLUST   in front at full life no spray; off, the spray.
 ##   6. BERSERK     in front above half life nothing thrown, below it B and C thrown; behind five hits 5 and 5, two kills 7 and 7, a
 ##                  hit at 7 leaves 7, 5 s after the last kill 5 and 5 while hits go on, no roar; off, today's.
-##   7. CHARNEL     in front a kill no Might, a stack of the sweep; the next use 10% wider; five at most; gone after 4 s; off, Might.
+##   7. CHARNEL     in front a kill no Might; what it kills bursts, those within 1.5 tiles struck for 50% of the average hit and
+##                  thrown; what the burst kills bursts not again, and leaves its soul; off, Might.
 ##   8. UPHEAVAL    behind four hits 4, the fifth spends 5 in a Surge round him (100% of the hit), Might 0, a dodge none of it; with
 ##                  Momentum behind another move it waits for 7; off, the dodge's.
 ##   9. FUMES       a skeleton Burned and Poisoned takes a poison blow of 100 as 125, a fire blow as 125 x Burning's own, its ticks
@@ -73,7 +74,6 @@ func _case(i: int, side: String, id: String, more: Array = []) -> Dictionary:
 	for x in more:
 		h.loadout.put(int(x[0]), str(x[1]), str(x[2]))
 	D._fresh()
-	h.sweep = []
 	h.might_over_t = 0.0
 	h.frenzy_over_t = 0.0
 	Mon.trace = {}
@@ -173,7 +173,7 @@ func _texts() -> void:
 	_line(str(Words.word("eruption")["frontText"]).contains("Every 5th attack erupts") and not str(Words.word("eruption")["frontText"]).contains("Heat")
 		and str(Words.word("eruption")["behindText"]).contains("100% increased"), "    Eruption: “%s” / “%s”" % [Words.word("eruption")["frontText"], Words.word("eruption")["behindText"]])
 	_on(["UPHEAVAL_AT_MOST", "CHARNEL_NEW", "DEMOLITION_RUNES", "FUMES_FEED"])
-	_line(str(Words.word("upheaval")["behindText"]).contains("At maximum Might") and str(Words.word("charnel")["frontText"]).contains("10% increased AOE for 4 seconds, up to 5 times")
+	_line(str(Words.word("upheaval")["behindText"]).contains("At maximum Might") and str(Words.word("charnel")["frontText"]).contains("burst into bone, hitting enemies within 1.5 tiles for 50% of attack damage")
 		and str(Words.word("demolition")["behindText"]).contains("50% increased") and str(Words.word("fumes")["frontText"]).contains("25% increased poison"),
 		"    Upheaval behind “%s”; Charnel in front “%s”; Demolition 50, Fumes 25" % [Words.word("upheaval")["behindText"], Words.word("charnel")["frontText"]])
 	_on([])
@@ -467,28 +467,24 @@ func _berserk() -> void:
 func _charnel() -> void:
 	for on in [true, false]:
 		_on(["CHARNEL_NEW"] if on else [])
-		var r: Dictionary = _case(0, "front", "charnel")
-		var size0: float = float(r["size"])
+		_case(0, "front", "charnel")
+		M._w_mark()
+		var b0 := _seen("boneBurst")
 		P()[0].life = 1.0
-		h._land_strike()
-		var might: float = h.might
-		var n1: int = h.sweep_n()
-		h._land_strike()
-		var size1: float = float(h.loadout.r(0)["size"])
+		P()[1].life = 1.0
+		# (A killed by a blow of the move, B beside it at 1 life: the burst kills B, which does not burst again)
+		h.last.high.hit(P()[0], 0, 0.05)
+		var bursts := _seen("boneBurst") - b0
+		var lost: Array = M._w_lost()
+		var want := roundf(h.avg_hit(0, 0.5))
+		var thrown: bool = not P()[2].thrown.is_empty()
+		var souls := _told("charnel:soul")
 		if on:
-			for k in 6:
-				var m = P()[1 + k % 2]
-				m.dead = false
-				m.life = 1.0
-				h._land_strike()
-			var most: int = h.sweep_n()
-			_steps(42)
-			h._land_strike()
-			var size_after: float = float(h.loadout.r(0)["size"])
-			_line(might == 0.0 and n1 == 1 and _near(size1, size0 * 1.1, 1e-4) and most == 5 and h.sweep_n() == 0 and _near(size_after, size0, 1e-4) and _told("charnel:might") == 0,
-				"7. CHARNEL_NEW in front, his “Widening Sweep”: a kill, no Might (%.1f), a stack (%d); the next use %.3f wide, %.3f before (10%% more); six more kills, %d at most; 4.2 s on, none, %.3f wide" % [might, n1, size1, size0, most, size_after])
+			_line(h.might == 0.0 and _told("charnel:might") == 0 and bursts == 1 and P()[1].dead and _near(float(lost[2]), want, 2.0) and thrown and lost[3] == 0 and souls == 2,
+				"7. CHARNEL_NEW in front, his “Switch to Bone Burst (Recommended)”: A killed, no Might (%.1f); it bursts once (%d told `boneBurst`): C, within 1.5 tiles, takes %d (50%% of the average hit, %d) and is thrown (%s), D beyond it %d; B, killed by the burst, bursts not again, and leaves its soul (souls %d)" % [
+				h.might, bursts, lost[2], int(want), str(thrown), lost[3], souls])
 		else:
-			_line(might > 0.0 and n1 == 0 and _near(size1, size0, 1e-6), "   off: a kill, Might %.1f, no sweep" % might)
+			_line(h.might > 0.0 and bursts == 0, "   off: a kill, Might %.1f, no burst (%d)" % [h.might, bursts])
 
 
 # ============================================================================================================== 8. UPHEAVAL
