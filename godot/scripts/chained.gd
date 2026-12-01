@@ -27,7 +27,7 @@
 ##     as it snaps, 0.8 s in, whoever is within 2.3 tiles is struck, x0.5, and thrown back). Each makes him quicker (1.5, then
 ##     2.2 times his first pace) and changes his figure (chained, chained1, chained2); free of the ball he has none to throw.
 ##   He calls out his big moves ("Mine! MINE!", "Round... round... ROUND!", "Mmmph... FREE!"), a line at most every 5 seconds.
-## FASTER AND RELENTLESS (docs/gameplay/bosses_and_barrier.md parts g and h; behind BOSS_FEAR, OFF: boss_fear.gd, whose table
+## FASTER AND RELENTLESS (docs/gameplay/bosses_and_barrier.md parts g and h; behind BOSS_FEAR, ON 1 Dec 2026: boss_fear.gd, whose table
 ##   "chained" every lever below is read from; off, everything as above): each move's clock, and his pictures with it, run its
 ##   `rate` times as fast, so every warning is shorter by it; what is timed in real seconds (the marks' lengths, how long he
 ##   holds a hooked hero, the crack's run, his whirl's chains at most every 0.3 s) divided by it; its `after`, `cooldown` and

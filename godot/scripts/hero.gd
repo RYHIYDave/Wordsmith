@@ -279,7 +279,7 @@ const BOSS_HIT := {"warden": 2.0, "headsman": 2.0, "chained": 6.5, "amalgam": 5.
 ## (set true around a hurt that is not a boss's own blow, by whoever calls it; hurt_by sets it while a blow is worked, so that a
 ## hurt inside it, a melded word's or a unique's, is never made harder)
 var harder_off := false
-## BOSSES BY THEIR PROFILES (docs/gameplay/bosses_and_barrier.md parts d, g and h; boss_fear.gd BOSS_FEAR, OFF): with BOSS_FEAR
+## BOSSES BY THEIR PROFILES (docs/gameplay/bosses_and_barrier.md parts d, g and h; boss_fear.gd BOSS_FEAR, ON 1 Dec 2026): with BOSS_FEAR
 ## on, a kind in its table takes its own blow multiplier ("hit") in place of BOSS_HIT's, BOSS_HIT_HARDER on or off. And
 ## whenever a blow is made harder (either switch): THE CAP (rule 3a), no harder blow past three fifths of a whole hero (his
 ## Barrier and life together; a blow that was more today stays as today); THE BREATH (rule 3b), for 2.5 s after a harder blow of

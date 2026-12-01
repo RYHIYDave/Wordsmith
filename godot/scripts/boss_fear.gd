@@ -1,8 +1,12 @@
 ## BOSSES BY THEIR PROFILES: THE FEAR TABLE (docs/gameplay/bosses_and_barrier.md, parts g and h; the card
 ## let-bosses-attack-again-before-the-barrier-refil). His words, 1 Dec 2026: “Then balance him.  Take damage speed and life into
 ## account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”.
-## THE SWITCH, `BOSS_FEAR`: OFF until his yes (`WS_BOSS_FEAR=1` on for a run; a check turns it with `BossFear.BOSS_FEAR`). Off,
-## every boss is as today and nothing here is read.
+## THE SWITCH, `BOSS_FEAR`: ON, at his yes, 1 Dec 2026, by pop-up, to a film of the tuned Chained One: “That’s fine, but he just
+## looks sped up”; asked how to fix that: “Just keep it.  This is a rabbit hole I didn’t want to get into at this stage of the
+## game”. It acts on THE CHAINED ONE ONLY: his is the only kind in TABLE, and a kind not in it is as today (its life, its pace,
+## its moves, its blows, and no cap and no breath on them: hero.gd `_harder_on`); BOSS_HIT_HARDER (hero.gd) stays OFF, so no
+## other boss's blow is made harder. A kind added to TABLE acts at once: only at his yes. (`WS_BOSS_FEAR=0` off for a run,
+## `WS_BOSS_FEAR=1` on; a check turns it with `BossFear.BOSS_FEAR`.) Off, every boss is as before and nothing here is read.
 ## THE LEVERS, one table for every boss kind, `TABLE[kind]`, read only while the switch is on (a kind not in it: as today):
 ##   "life"   his life multiplier, laid as he is made (monster.gd setup), so that the floors' files do not change yet.
 ##   "hit"    his blow multiplier: his own blows (hero.gd `_boss_own`), with the cap (no harder blow past three fifths of a whole
@@ -23,7 +27,7 @@
 ## here and his script reading it as chained.gd does.
 extends RefCounted
 
-static var BOSS_FEAR := false
+static var BOSS_FEAR := true
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
