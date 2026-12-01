@@ -4059,6 +4059,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# --only=shapewords, and the film for him, --only=shapewordsfilm, on the words check's pack: check_shape_words_dump.gd,
 	# check_shape_words.gd, film_shape_words.gd)
 	if _arg("only") in ["shapewordsdump", "shapewords", "shapewordsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE TEN MELDS TO HIS NEW DESCRIPTIONS, words.gd ERUPTION_SWAP ... FRONTS_LEAVE_NOTHING: the game written out, --only=tenmeldsdump,
+	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
+	# check_ten_melds.gd, film_ten_melds.gd)
+	if _arg("only") in ["tenmeldsdump", "tenmelds", "tenmeldsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4898,6 +4902,15 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "shapewordsfilm":
 		await load("res://scripts/film_shape_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "tenmeldsdump":
+		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "tenmelds":
+		await load("res://scripts/check_ten_melds.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "tenmeldsfilm":
+		await load("res://scripts/film_ten_melds.gd").new().run(self, h, dir)
 		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
