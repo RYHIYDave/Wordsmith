@@ -3997,6 +3997,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_hit.gd").new().fight(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "bosshitmoves":
+		await preload("res://scripts/check_boss_hit.gd").new().moves(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "bosshitfilm":
 		await preload("res://scripts/check_boss_hit.gd").new().film(self, hero, dir)
 		get_tree().quit()

@@ -272,6 +272,9 @@ func run(main, hero, d: String) -> void:
 
 	# (4) RULE 3, BY THE TABLE: each kind's biggest move on that floor's test Mage, whole, takes no more than 4/5 of the two
 	_rule3()
+	# (5) THE HEADSMAN'S WHOLE FLURRY, as the game strikes it (his Flame and Power with it), on the floor 2 test heroes whole: its
+	# three cuts (headsman.gd FLURRY, 0.7, 0.7 and 1.0 of his roll) landing one after another, nothing between them; and his vault
+	await _flurry()
 	for m in stands:
 		if is_instance_valid(m):
 			m.queue_free()
@@ -358,6 +361,51 @@ func _rule3() -> void:
 	_line(all_ok, "rule 3, by the table: no boss's biggest move, landing whole on that floor's test Mage at full Barrier and life, takes all of the two, even at the top of its roll (the most: %.0f%%)" % (worst_top * 100.0))
 	_line(el_fells.is_empty(), "rule 3, as the game strikes (a boss with Flame, Frost or Lightning strikes with it, her resistance cutting it, not her armour): no biggest move takes all of a whole test Mage at the middle of its roll (the most: %.0f%%)%s" % [el_worst * 100.0, "" if el_fells.is_empty() else "; ALL OF HER: " + ", ".join(el_fells)])
 	_line(overs.is_empty(), "rule 3, by the table: none takes more than four fifths of the two at the middle of its roll (the most: %.0f%%)%s" % [worst * 100.0, "" if overs.is_empty() else "; over: " + ", ".join(overs) + " (the design reckoned 30% off for armour; the game's test Mage has less)"])
+
+
+func _flurry() -> void:
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor2/monsters.json"))
+	var e: Dictionary = {}
+	for m in J["monsters"]:
+		if str(m.get("kind", "")) == "headsman":
+			e = m
+	var lo := float(e["dmgMin"])
+	var hi := float(e["dmgMax"])
+	for cls in ["mage", "warrior"]:
+		await _trial(cls, 2, false)
+		var hs = _stand("headsman", e.get("words", []))
+		for roll in [(lo + hi) / 2.0, hi]:
+			var row: Array = []
+			var fells := false
+			for on in [false, true]:
+				HeroS.BOSS_HIT_HARDER = on
+				_plain()
+				h.alive = true
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+				var whole: float = h.max_life + h.max_barrier
+				var took := 0.0
+				for cut in [0.7, 0.7, 1.0]:
+					var b0: float = h.barrier
+					var l0: float = h.life
+					hs.harm_hero(h, roll * cut)
+					took += (b0 - h.barrier) + (l0 - h.life)
+					if not h.alive:
+						break
+				var vb: float = h.barrier
+				_plain()
+				h.alive = true
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+				hs.harm_hero(h, roll * 1.8)
+				var vault: float = whole - h.barrier - h.life
+				if on:
+					fells = took >= whole - 0.5
+				row.append("%s: the flurry %d (%.0f%% of him)%s, the vault %d (%.0f%%)" % ["on" if on else "today", took, took / whole * 100.0, " ALL OF HIM, he falls" if took >= whole - 0.5 else "", vault, vault / whole * 100.0])
+			h.alive = true
+			h.life = h.max_life
+			_line(not fells, "the Headsman (%s, x2) on the floor 2 test %s whole (Barrier %d + life %d), his roll %.1f%s: %s" % [e.get("words", []), cls, h.max_barrier, h.max_life, roll, " (the top of it)" if roll == hi else " (the middle)", "; ".join(row)])
+		HeroS.BOSS_HIT_HARDER = false
 
 
 # --- THE TEST RUN FOR HIM ---
@@ -551,7 +599,120 @@ func _fight_one(cls: String, f: int, cap: float) -> void:
 		[moves.filter(func(x): return x["whole"]).size(), most_name, most_mv * 100.0, mw.size(), "never" if mf.is_empty() else "%d times (%s)" % [mf.size(), ", ".join(mf.map(func(x): return str(x["mv"])))]])
 
 
+# --- EACH MOVE ON A WHOLE HERO (a scripted fight: `--only=bosshitmoves`) ---
+
+## The boss's biggest moves, each on a whole hero: the level select's test hero (WS_BOSSHIT_CLS) stands WS_BOSSHIT_AT tiles (4) before
+## the boss of floor WS_BOSSHIT_BOSSES ("2 6") and does nothing; between its acts he is made whole again (life and Barrier full), so
+## that every act lands on him whole; all the blows of one act summed. WS_BOSSHIT_CAP seconds a side (75). Today, and the switch on.
+func moves(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	var was: bool = HeroS.BOSS_HIT_HARDER
+	var classes: PackedStringArray = (OS.get_environment("WS_BOSSHIT_CLS") if OS.has_environment("WS_BOSSHIT_CLS") else "mage warrior").split(" ", false)
+	var floors: PackedStringArray = (OS.get_environment("WS_BOSSHIT_BOSSES") if OS.has_environment("WS_BOSSHIT_BOSSES") else "2 6").split(" ", false)
+	var cap := float(OS.get_environment("WS_BOSSHIT_CAP")) if OS.has_environment("WS_BOSSHIT_CAP") else 75.0
+	var at := float(OS.get_environment("WS_BOSSHIT_AT")) if OS.has_environment("WS_BOSSHIT_AT") else 4.0
+	for f in floors:
+		for cls in classes:
+			for side in ["off", "on"]:
+				seed(500 * int(f) + (7 if cls == "mage" else 3))
+				HeroS.BOSS_HIT_HARDER = side == "on"
+				await _moves_one(cls, int(f), cap, at)
+	HeroS.BOSS_HIT_HARDER = was
+	var fa := FileAccess.open(dir + "/bosshit_moves.txt", FileAccess.WRITE)
+	if fa != null:
+		fa.store_string("\n".join(out) + "\n")
+		fa.close()
+	print("BOSSMOVES done")
+
+
+func _moves_one(cls: String, f: int, cap: float, at: float) -> void:
+	await _trial(cls, f)
+	if M.sight != null:
+		M.sight.see_all()
+	var boss = M._d_boss()
+	if boss == null:
+		return
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m != boss:
+			m.queue_free()
+	await M._wait(0.2)
+	_plain()
+	M.loot.derive()
+	h.practice = true
+	h.world = M._spot_near(boss.world, at, M._free_near(boss.world + boss.face * at))
+	h._place()
+	var whole: float = h.max_barrier + h.max_life
+	var per := {}
+	var cur = null
+	var cur_rec := {}
+	var last = h.last_blow
+	var t := 0.0
+	var fell := 0
+	while t < cap:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		var act_now = boss.h2.get("act") if boss.get("h2") != null else null
+		if OS.has_environment("WS_BOSSHIT_TRACE") and int(t) != int(t - M.get_process_delta_time()):
+			print("BOSSMOVES trace t %.0f dist %.1f waits %s state %s act %s cds %s mode %s" % [t, h.world.distance_to(boss.world), boss.get("waits"), boss.state, _act_of(boss), boss.h2.get("cds"), boss.h2.get("mode")])
+		# (between its acts: whole again, and kept where he stands, `at` tiles before it)
+		if act_now == null:
+			h.life = h.max_life
+			h.barrier = h.max_barrier
+			h.burn_t = 0.0
+			h.poison_t = 0.0
+			# (thrown far off: set down again `at` tiles before it)
+			var off: Vector2 = h.world - boss.world
+			if off.length() > at + 5.0 or off.length() < at - 1.0:
+				h.world = M._spot_near(boss.world, at, M._free_near(boss.world + off.normalized() * at))
+				h._place()
+		# (WS_BOSSHIT_ONLY: only these of its acts, the others' waits held: "flurry vault", its biggest)
+		if OS.has_environment("WS_BOSSHIT_ONLY") and boss.get("h2") != null and boss.h2.get("cds") is Array and boss.h2.get("ACTS") is Array:
+			var only: PackedStringArray = OS.get_environment("WS_BOSSHIT_ONLY").split(" ", false)
+			var C: Array = boss.h2.cds
+			for i in C.size():
+				if not only.has(str(boss.h2.ACTS[i]["id"])):
+					C[i] = maxf(float(C[i]), 5.0)
+		if not is_same(h.last_blow, last) and not h.last_blow.is_empty():
+			last = h.last_blow
+			if float(last.get("own", 1.0)) > 1.0 and not last.get("dodged", false) and not last.get("blocked", false):
+				if act_now == null or not is_same(act_now, cur):
+					cur = act_now
+					cur_rec = {"mv": _act_of(boss) if act_now != null else "?", "took": 0.0, "n": 0}
+					per[str(cur_rec["mv"]) + "#" + str(per.size())] = cur_rec
+				cur_rec["took"] = float(cur_rec["took"]) + float(last.get("barrier", 0.0)) + float(last.get("dmg", 0.0))
+				cur_rec["n"] = int(cur_rec["n"]) + 1
+				if h.life >= h.max_life - 0.5 and float(last.get("dmg", 0.0)) > 0.0:
+					fell += 1
+	h.practice = false
+	var by := {}
+	for k in per:
+		var r: Dictionary = per[k]
+		var mv: String = r["mv"]
+		if not by.has(mv):
+			by[mv] = {"n": 0, "most": 0.0, "sum": 0.0, "blows": 0}
+		by[mv]["n"] += 1
+		by[mv]["most"] = maxf(by[mv]["most"], float(r["took"]))
+		by[mv]["sum"] += float(r["took"])
+		by[mv]["blows"] = maxi(int(by[mv]["blows"]), int(r["n"]))
+	_put("")
+	_put("=== floor %d, %s, the %s test hero (life %d, Barrier %d: %d whole), standing %.0f tiles off, made whole before each move; the switch %s ===" % [f, boss.title, cls, h.max_life, h.max_barrier, whole, at, "ON" if HeroS.BOSS_HIT_HARDER else "OFF"])
+	for mv in by:
+		var b: Dictionary = by[mv]
+		_put("    %-24s %2d landed (up to %d blows each): on average %d, the most %d: %.0f%% of him whole%s" % [mv, b["n"], b["blows"], float(b["sum"]) / b["n"], b["most"], float(b["most"]) / whole * 100.0, "  FELLS HIM FROM WHOLE" if float(b["most"]) >= whole - 0.5 else ""])
+	_put("  fell from whole: %d times" % fell)
+
+
 # --- THE FILM ---
+
+## A spot 2.2 tiles before the boss, where its fist slam comes down, on floor that can be stood on.
+func _before(boss) -> Vector2:
+	var p: Vector2 = M._free_near(boss.world + boss.face * 2.2)
+	if p.distance_to(boss.world) > 2.8:
+		p = M._spot_near(boss.world, 2.2, p)
+	return p
+
 
 func film(main, hero, d: String) -> void:
 	M = main
@@ -578,13 +739,19 @@ func film(main, hero, d: String) -> void:
 		h.world = M._free_near(boss.world + boss.face * 6.0)
 		h._place()
 		var t := 0.0
-		while t < 12.0 and h.world.distance_to(boss.world) > 2.2 + float(boss.r):
+		while t < 12.0 and h.world.distance_to(boss.world) > 2.3:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			var to: Vector2 = boss.world - h.world
 			h.auto_dir = Iso.to_screen(to.normalized().x, to.normalized().y).normalized()
 		h.auto_dir = Vector2.ZERO
-		# (full again, then the frames: until a slam has landed and two seconds after, nine seconds at most)
+		# (where its fist comes down, if she could not walk there: set down 2.2 tiles before it)
+		if h.world.distance_to(boss.world) > 2.6:
+			h.world = _before(boss)
+			h._place()
+		print("BOSSFILM %s: she stands %.2f tiles from it (its body %.2f round), after %.1f s" % [side, h.world.distance_to(boss.world), float(boss.r), t])
+		# (full again, then the frames: until its slam has landed and two seconds after, twenty seconds at most; whole until then,
+		# whatever else of its comes down on her (the frames before the slam's last two seconds are left out of the film))
 		h.life = h.max_life
 		h.barrier = h.max_barrier
 		var fd: String = dir + "/frames_" + str(side)
@@ -593,7 +760,7 @@ func film(main, hero, d: String) -> void:
 		var landed := -1.0
 		var i := 0
 		t = 0.0
-		while t < 9.0 and (landed < 0.0 or t < landed + 2.2):
+		while t < 20.0 and (landed < 0.0 or t < landed + 2.2):
 			await RenderingServer.frame_post_draw
 			var img: Image = M.get_viewport().get_texture().get_image()
 			img.save_png("%s/f%04d.png" % [fd, i])
@@ -603,10 +770,19 @@ func film(main, hero, d: String) -> void:
 			var to: Vector2 = boss.world - h.world
 			if to.length() > 0.01:
 				h._turn(to.normalized())
+			if OS.has_environment("WS_BOSSHIT_TRACE") and int(t) != int(t - M.get_process_delta_time()):
+				print("BOSSFILM trace t %.0f act %s dist %.2f" % [t, _act_of(boss), h.world.distance_to(boss.world)])
 			if not is_same(h.last_blow, last) and not h.last_blow.is_empty():
 				last = h.last_blow
-				if float(last.get("own", 1.0)) > 1.0 and landed < 0.0 and not last.get("dodged", false):
+				if float(last.get("own", 1.0)) > 1.0 and landed < 0.0 and not last.get("dodged", false) and _act_of(boss).begins_with("unfinished:slam"):
 					landed = t
-					print("BOSSFILM %s: %s at %.2f s took %d of her Barrier and %d of her life (Barrier %d, life %d)" % [side, _act_of(boss), t, last.get("barrier", 0.0), last.get("dmg", 0.0), h.max_barrier, h.max_life])
+					print("BOSSFILM %s: frame %d: %s at %.2f s took %d of her Barrier and %d of her life (Barrier %d, life %d)" % [side, i, _act_of(boss), t, last.get("barrier", 0.0), last.get("dmg", 0.0), h.max_barrier, h.max_life])
+			if landed < 0.0:
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+				# (thrown back out of its reach between its moves: set down before it again)
+				if _act_of(boss) == "" and h.world.distance_to(boss.world) > 2.6:
+					h.world = _before(boss)
+					h._place()
 		print("BOSSFILM %s: %d frames" % [side, i])
 	HeroS.BOSS_HIT_HARDER = was

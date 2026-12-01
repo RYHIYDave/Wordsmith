@@ -2612,6 +2612,53 @@ rank II words), `meld_texts.md` (the 325 melds), `monster_texts.md` (ON A MONSTE
   forming in the hollow, and flying into the bag) the same with the old texts. `--only=rarerunes` 12 of 12 (Plundering's line
   taught the new text); `--only=shapewords` 48 of 48 (the door words' line taught); `--only=onrushbehind` 23 of 23.
 
+## Bosses hit harder, boss by boss (the Build agent, 1 Dec 2026; OFF: the design's numbers fell a whole hero, back to Design)
+
+His words, 30 Nov 2026: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s filled
+back up.”; to a first fix that slowed his Barrier, “Thats a terrible fix.  My defenses get worse to fight the boss?”; asked how
+bosses should get through, “They need to hit harder.  They basically can’t hit you now anyway if they it needs to be
+substantial”. Shown the design, by pop-up: “Yes, build it (Recommended)”, told a test run of the quarry boss and the Headsman
+comes back before it goes live. The design: `docs/gameplay/bosses_and_barrier.md` (the Design lane's, merged in), its part d.
+
+- THE SWITCH: `hero.gd` `BOSS_HIT_HARDER`, OFF (a `static var`, so a check can turn it; `WS_BOSS_HIT_HARDER=1` on for a run). Off,
+  every blow is as it was: the number is asked, then left at 1. `BOSS_HIT` beside it, by kind, the design's (x2 to x7.5).
+- ON: `hurt_by` asks `_boss_own(src)`: the monster whose own blow, mark or shot it is (`_blow_src`), alive and of a kind in
+  `BOSS_HIT`, and `harder_off` false; the blow multiplied by its number after `foe.harder` and before rounding, so his armour,
+  resistances, wards, Guarding's shield, the Unbowed and the Barrier meet it as any blow. Poison, burning, a melded word's
+  after-blow and Leech's heal are worked from the blow divided by it (today's). `hurt_by` is now a wrapper round `_hurt_by` that
+  holds `harder_off` true while the blow is worked, so nothing that hurts him inside a blow (a melded word's, a unique's) is ever
+  harder. `last_blow` keeps `barrier` (what his Barrier took), `hard` and `own` (the number, the switch on or off), for checks.
+- AS TODAY (`harder_off` around it): Twin's echo (`monster.gd _twice`, `perils.gd _twin_step`); a melded word's ground
+  (`foe_words.gd _hurt_from`); the Drowned Eye's bile pool and the siege's bolts (`act1/colossus.gd _handle`, `by` pool and rain);
+  ground that hurts again and again, `perils.gd _hurt(..., tick)`: the Fleshmancer's fire stream and lanes, the Carrion Queen's
+  eclipse dives, the Crier's burning letters, the Rat King's flood (and his swarm's bites, `act2/ratking.gd`), the Censor's ink,
+  the Moth's settled dust, the Queen's poison cloud (floor 18), the King's marching decree (floor 19, struck once a second while
+  he is among them), every Warped Wordsmith ground that ticks (`ws_marks.gd _tick`, the spore cloud, Scald's beams, Blight), and
+  the ordinary floors' own (sigil fire, censer smoke, firepot fire, spit pools, oil, the Stoker's coals, the Drowned's slick, the
+  deer's hedge). Nothing found hurting from the Physician's light. A blow after its boss died, adds, hazards: never a boss's own.
+  NOT DONE: a Twin Warden's second shot, ring or rain (`monster.gd` lines of the old kind's moves, a fresh shot or mark of its own)
+  would be harder; only an endless Warden with Twin has it.
+- CHECKS (1 Dec 2026, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=defence` 17 of 17, the
+  switch off; `--only=dmg` (`WS_DMG=warrior`, `WS_DMG_GEAR` from tools/godot_dmg_gear.ts) ran through, no error; `--only=bosshit`
+  (`check_boss_hit.gd`) 31 checks, 25 right: off, the Unfinished's slam on the floor 6 test Mage 40 (its roll less her armour); on,
+  x4.5 (179: all her 171 Barrier and 8 of her life), the boulder, the Fleshmancer's shard, the Stag's gore, the Troll Chieftain's
+  smash, the Mist Wolf's bite, the Drowned Eye's snap, the Rat King's blow each its number; a Cultist, a fire-stream tick, both
+  Twin echoes, the Leech heal, the poison, a mark after its boss died, the bile pool, the siege's bolts, a melded ground, the
+  flood: as today; the Barrier after a boss's blow 3 s then full 2 s later (Quickglass, its own wait). THE SIX WRONG ARE THE
+  DESIGN'S NUMBERS, not the build: the Headsman's whole flurry (three cuts, his Flame with it) fells the floor 2 test Mage and the
+  test Warrior from whole at x2, at the middle of his roll and the top (today 99 of 182, 54%); by the table, struck with their
+  element as the game strikes (Flame, Lightning, Frost cut by resistance, not armour; the design reckoned every blow plain), the
+  biggest moves of the Headsman, the Chained One, the Fleshmancer, the Carrion Queen and the Censor take 101% to 111% of a whole
+  test Mage; and plain, the Fleshmancer's 81%, over four fifths. So the switch stays OFF and the numbers go back to Design.
+- THE TEST RUN FOR HIM (`--only=bosshitfight`: the level select's test heroes, a plain player in reach, no dodging, a flask under
+  35%; `--only=bosshitmoves`: standing off, whole before each move): all eight fights won, today and on, in 46 to 57 s. The
+  Unfinished today never broke the test Mage's Barrier; on, every landed blow broke it (6 times in 7), its slam up to 163 of her
+  231 life, nothing from whole more than 59% of her. The Headsman's lunge on, from a broken Barrier, takes all of a test Mage's
+  90 life (fire, 82 at the middle); his vault on a whole Mage 92%; his flurry never landed in the fights. Written:
+  `scratchpad/boss-hits/bosshit_fight.txt`, `bosshit_moves.txt`.
+- THE FILM: `--only=bosshitfilm`, the floor 6 test Mage standing in the Unfinished's reach, its fist slam (in the wall, `slamWall`)
+  today and on, frames to `<shots>/frames_off`, `frames_on`; made into `unfinished_slam_today_and_harder.mp4` with ffmpeg (9.5 s).
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
