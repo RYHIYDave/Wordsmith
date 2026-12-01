@@ -4053,6 +4053,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "attackspeed" or _arg("only") == "attackspeedfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (FRENZY'S TWO NEW LOOKS, Art's, words.gd FRENZY_ON_HIT: the pictures for him, --only=frenzyart: film_frenzy_art.gd)
 	if _arg("only") == "frenzyart": await _words_shots(hero, dir); get_tree().quit(); return
+	# (CHARNEL IN FRONT'S BONE BURST, Art's, words.gd CHARNEL_BONE_LOOK: the pictures for him, --only=boneburst: film_bone_burst.gd)
+	if _arg("only") == "boneburst": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE MIRROR STANDS, Art's, words.gd MIRROR_STANDS: the pictures for him, --only=mirrorstands: film_mirror_stands.gd)
 	if _arg("only") == "mirrorstands": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE SEVEN SMALL RULE CHANGES, words.gd WARD_ALLIES ... ONE_STAGGER: the game written out, --only=shapewordsdump, the check,
@@ -4890,6 +4892,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "frenzyart":
 		await preload("res://scripts/film_frenzy_art.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "boneburst":
+		await preload("res://scripts/film_bone_burst.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "mirrorstands":
 		await preload("res://scripts/film_mirror_stands.gd").new().run(self, h, dir)

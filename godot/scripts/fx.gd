@@ -92,6 +92,11 @@ const Melds8 := preload("res://scripts/fx_melds8.gd")
 var m8: Melds8
 ## (UNIQUE ITEMS: what the uniques show in play: fx_uniques.gd)
 var uq: UFx
+## (CHARNEL IN FRONT'S BONE BURST, what the dead one bursts into and the shove on those it hits: fx_bone_burst.gd; only with
+## words.gd CHARNEL_BONE_LOOK on, which is off: off, it is neither told, ticked nor drawn)
+const WordsRules := preload("res://scripts/words.gd")
+const BoneBurst := preload("res://scripts/fx_bone_burst.gd")
+var bburst: BoneBurst
 
 ## (main.ts: `gdt = fx.freeze > 0 ? dt * 0.06 : dt`)
 const HOLD_PACE := 0.06
@@ -269,6 +274,8 @@ func _init() -> void:
 	m8.fx = self
 	uq = UFx.new()
 	uq.fx = self
+	bburst = BoneBurst.new()
+	bburst.fx = self
 
 
 func _ready() -> void:
@@ -308,6 +315,7 @@ func _exit_tree() -> void:
 	m3.clear()
 	v3.clear()
 	m8.clear()
+	bburst.clear()
 	uq.clear()
 
 
@@ -343,6 +351,8 @@ func event(e: Dictionary) -> void:
 	v3.event(e)
 	m8.handle(e)
 	uq.handle(e)
+	if WordsRules.CHARNEL_BONE_LOOK:
+		bburst.event(e)
 	# (m3, v3, m8: a melded word's own bolts, blasts and patches are its look's, not the effects': fx.ts handle, meldOwnsEvent,
 	# ownsEventV3; Implode's burst and Forking's arc are melds8.ts's)
 	# (w7: the seven last words' events are their looks' own: fx.ts handle, ownsEventW7; their zones too: ownsZoneW7)
@@ -528,6 +538,7 @@ func clear() -> void:
 	m3.clear()
 	v3.clear()
 	m8.clear()
+	bburst.clear()
 	uq.clear()
 	_redraw()
 
@@ -1697,6 +1708,8 @@ func update(dt: float, real: float) -> void:
 	v3.read()
 	v3.tick(dt)
 	m8.update(dt)
+	if WordsRules.CHARNEL_BONE_LOOK:
+		bburst.update(dt)
 
 
 static func _trim(list: Array, most: int) -> void:
@@ -1830,7 +1843,7 @@ static func pline(c: CanvasItem, x0f: float, y0f: float, x1f: float, y1f: float,
 
 ## Whether anything is alive to be drawn; the layers are drawn again while there is, and once more after.
 func _alive() -> bool:
-	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive()
+	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
 
 
 func _redraw() -> void:
@@ -1958,6 +1971,8 @@ func _paint_ground(c: CanvasItem) -> void:
 	m8.draw_ground(c)
 	uq.draw_ground(c)
 	w610.draw_floor(c)
+	if WordsRules.CHARNEL_BONE_LOOK:
+		bburst.draw_floor(c)
 	m52fx.draw_floor(c)
 	w10.draw_floor(c)
 	# (w7: render.ts floorW7)
@@ -2152,6 +2167,8 @@ func _paint_air(c: CanvasItem) -> void:
 	# (Volatile's rune's column of light, Leeching's wisps, Precise's pins and sights, Frenzied's sparks, Guarding's shell and the
 	# motes of its ward: fx_words610.gd. Left out: the wand's beams, the Mage's)
 	w610.draw_air(c, wakes.list if wakes != null and is_instance_valid(wakes) else [])
+	if WordsRules.CHARNEL_BONE_LOOK:
+		bburst.draw_air(c)
 	m52fx.draw_air(c)
 	city3.draw_air(c, wakes.list if wakes != null and is_instance_valid(wakes) else [])
 	for f: Dictionary in flashes:

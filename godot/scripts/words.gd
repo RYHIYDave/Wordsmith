@@ -140,6 +140,15 @@ static var ACTION_SPEED := true
 ##                 it (Recommended)”: the 25 melds made with Frenzied give the same, in front and behind; their own effects as they were.
 static var ATTACK_SPEED := true
 static var FRENZY_ON_HIT := true
+## CHARNEL IN FRONT'S BONE BURST, ITS LOOK (the card change-ten-melds-to-his-new-descriptions; docs/gameplay/ten_meld_changes.md,
+## part 7e: “Comes, for Bone Burst: a burst of bone from the dead and the shove (Art; a picture to him first).”). OFF: pictures
+## first. Art's part only, the LOOK (fx_bone_burst.gd): the dead one bursts into bone (a short bone-white flash, the floor cracked
+## under it, splinters, ribs and chips tumbling out to land within the reach, the floor's grit kicked out in a jagged front to the
+## reach, dust billowing), and on each it hits, shards striking it and the shove (scuffs ploughed behind its feet, speed lines;
+## a boss struck and holding). What it reads, for Build (who makes the rule under its own switch, CHARNEL_NEW): a telling
+## {"t": "boneBurst", "x", "y", "r"} at the dead one's place (r the reach, tiles), with "to", the enemies it hit (the monsters
+## themselves), and "far", how far they are thrown. With it off, nothing of it is read or drawn: the game is drawn exactly as before.
+static var CHARNEL_BONE_LOOK := false
 ## THE MIRROR STANDS (the card change-the-shape-words-rules; docs/gameplay/seven_small_rule_changes.md, part 5): Mirroring behind
 ## leaves one Mirror for 6 s that repeats every attack he makes. ON, at his yes, 30 Nov 2026. Art's part only so far, the LOOKS
 ## (fx_words7.gd, "THE MIRROR STANDS"): with it on, a repeat lights the Mirror and leaves it whole (`mirrorCast`), its 6 s begun
