@@ -2601,7 +2601,8 @@ rank II words), `meld_texts.md` (the 325 melds), `monster_texts.md` (ON A MONSTE
 - KEPT AT THE OLD TEXT (their RULE cards not built): Eruption, Thunder, Blight, Berserk, both sides; Demolition, Upheaval behind;
   Bloodlust, Fumes in front; the 14 melds of `change-fronts-leave-nothing-on-the-floor`; Heavy's 7 FLAG melds and Heavy II in front
   (`fix-heavy-melds-built-on-the-stun`); Flame II, Frost II, Lightning II, Bleeding II behind (“Status stronger”, not built);
-  Charnel in front (Design's).
+  Charnel in front (Design's). ALL THESE BUT HEAVY II AND THE FOUR “STATUS STRONGER” NOW SHOWN, with their rules (the ten melds'
+  section, below: its switches carry them).
 - THE FIVE FLAGGED MONSTER TEXTS, to what the game does: Staccato and Whipcrack parts only (their own part on a monster only a
   picture; Whipcrack's `foeWindup` never read); Parry's “70% less damage for 0.5 seconds” out (`foeLess` never read: its 10%
   Barrier stays); Icelance “Every 2nd hit while you are slowed slows you by 60% for 0.6 seconds” (`foe_meldshigh.gd`,
@@ -2612,7 +2613,7 @@ rank II words), `meld_texts.md` (the 325 melds), `monster_texts.md` (ON A MONSTE
   forming in the hollow, and flying into the bag) the same with the old texts. `--only=rarerunes` 12 of 12 (Plundering's line
   taught the new text); `--only=shapewords` 48 of 48 (the door words' line taught); `--only=onrushbehind` 23 of 23.
 
-## Ten melds to his new descriptions, and the fronts that leave nothing on the floor (the Build agent, 1 Dec 2026; ALL ELEVEN SWITCHES OFF until his yes)
+## Ten melds to his new descriptions, and the fronts that leave nothing on the floor (the Build agent, 1 Dec 2026; ALL ELEVEN SWITCHES ON, and Art's look for Bone Burst, at his yes, 30 Nov 2026)
 
 His words, in the Story chat, 29 and 30 Nov 2026 (his clock), each a correction of a meld's description; ten cards folded into
 `change-ten-melds-to-his-new-descriptions`, and `change-fronts-leave-nothing-on-the-floor` with them (his rule, on Fumes: “Again, I
@@ -2620,12 +2621,14 @@ don't really want a behind mechanic on a front.  Behind is good tho”). The des
 section d is this build). HIS PICK for Charnel in front, 30 Nov 2026, by pop-up, after he was told the other Reaping melds make a
 kill hit those near it: “Switch to Bone Burst (Recommended)” (it had been “Widening Sweep”; that was taken back out).
 
-- THE ELEVEN SWITCHES, one to a part, in `words.gd` (the list `Words.TEN`), ALL OFF: `ERUPTION_SWAP`, `THUNDER_SWAP`, `BLIGHT_NO_CLOUD`,
+- THE ELEVEN SWITCHES, one to a part, in `words.gd` (the list `Words.TEN`), ALL ON, at his yes, 30 Nov 2026, by pop-up, the whole
+  card with the film: “Yes, switch them on (Recommended)”: `ERUPTION_SWAP`, `THUNDER_SWAP`, `BLIGHT_NO_CLOUD`,
   `DEMOLITION_RUNES`, `BLOODLUST_NO_SPRAY`, `BERSERK_NEW`, `CHARNEL_NEW`, `UPHEAVAL_AT_MOST`, `FUMES_FEED`, `HEAVY_STAGGER`,
-  `FRONTS_LEAVE_NOTHING`. For a run, `WS_<NAME>=1`; a check turns one with `Words.ten(name, on)`. Their numbers, the design's, in
+  `FRONTS_LEAVE_NOTHING`. To switch one off, its one line; for a run, `WS_<NAME>=0` (`=1` on); a check turns one with
+  `Words.ten(name, on)`. The dump of the game as it was (below) wants all eleven off: `WS_<NAME>=0` for each. Their numbers, the design's, in
   `TEN_TUNE` beside them (`words.json` is not touched). `THUNDER_SWAP` behind and `HEAVY_STAGGER` need `ONE_STAGGER` (on). Art's
-  look for Bone Burst is its own switch, `CHARNEL_BONE_LOOK` (off, pictures first: `fx_bone_burst.gd`, `--only=boneburst`), to go on
-  with `CHARNEL_NEW`.
+  look for Bone Burst is its own switch, `CHARNEL_BONE_LOOK` (`fx_bone_burst.gd`, `--only=boneburst`), ON with `CHARNEL_NEW`, at
+  his yes to its pictures, 30 Nov 2026, by pop-up: “Yes, looks good (Recommended)”.
 - THE TEXTS: each switch carries the Story chat's held texts of its melds (`TEN_TEXT`, from `docs/story/meld_texts.md`): on, they
   show (in `words.gd data`, and in melds52.json's own table where it is another, for the line behind a move); off, the old ones.
   X filled from the design (Eruption 100, Demolition 50, Fumes 25); Eruption's front without Heat and Upheaval's behind, the
@@ -2690,6 +2693,16 @@ kill hit those near it: “Switch to Bone Burst (Recommended)” (it had been �
     1,061,323 to 794,222 (x0.75); DEMOLITION behind 815,908 to 1,279,803 (x1.57); FUMES in front (Swift, Haymaker behind) 1,184,450 to
     1,436,308 (x1.21); UPHEAVAL behind 786,990 to 878,635 (x1.12; the check never dodges, so today's surge never came). The rows with
     the same words move by a tenth from run to run (Power in front alone, 325,622 and 293,322).
+- SWITCHED ON, READIED FOR THE MAIN LINE (1 Dec 2026, on `build/change-ten-melds-bring-in`), each check under `--fixed-fps 30
+  --phone=1266x585 --touch=1`, its own XDG_DATA_HOME, with all twelve on as pushed (the eleven and `CHARNEL_BONE_LOOK`):
+  `--only=tenmelds` 42 of 42 (its first line now wants all eleven ON); every held text of the thirty melds shown as the game loads
+  its words (55 of 55, in words.json's table and melds52.json's own); `--only=words --cases=reap5` 20 of 20 (Charnel in front: no
+  Might, its bone burst told); `--only=shapewords` 48 of 48 (the seven rules live since the night before); `--only=runebag` 17 of
+  19, taught one line and two pictures (`r06d_card_ten`, `r06e_card_ten_end`): the longest held card of the thirty (Glide), its
+  texts the Story chat's with its switch on, wrapped whole on the card; its two wrong (Scald forming in the hollow, and flying into
+  the bag) as before. `--only=words --cases=high:` (all 110), 6 of 9: twelve cases say “held by --only=tenmelds”; wrong, in front
+  Smite and Mercy, behind Artery and Deadeye, the same with all eleven off (`WS_<NAME>=0` each; off, Mangle in front missed too);
+  on a monster Bloodprice once, seen when run again with all on, alone and with the eight cases before it: not this change's.
 - A FILM FOR HIM: `--only=tenmeldsfilm --shots=<dir> --frames=1` (`film_ten_melds.gd`; the switches it shows on for the run): Eruption
   erupting every 5th attack, Thunder's Shock and Thunderclap in front, Demolition's runes on every attack, Bedrock's longer Stagger and
   its ring, Glide, Tangle and Inferno in front with nothing on the floor. Made 1 Dec 2026 at 1266x584, 18 s,
