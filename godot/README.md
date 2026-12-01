@@ -2472,7 +2472,7 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
     (`tap_pace`); `--cases=m52:<the 24 with Frenzied>` 9 of 9 (48 cases) and `--cases=redo:<those>` 5 of 5, unchanged;
     `--only=damagewords` 54 of 54; `--only=heroes --cls=ranger` 5 of 5.
 
-## Seven small rule changes to his new descriptions: Guarding, Stilling, Bleeding, Plundering, Mirroring, the door words, Sunder (the Build agent, 30 Nov 2026; ALL TEN SWITCHES OFF until his yes)
+## Seven small rule changes to his new descriptions: Guarding, Stilling, Bleeding, Plundering, Mirroring, the door words, Sunder (the Build agent, 30 Nov 2026; ALL TEN SWITCHES ON, at his yes, 30 Nov 2026)
 
 His words, in the Story chat, 29 Nov 2026 (his clock), each a correction of a word's description (the card
 `change-the-shape-words-rules`, seven cards folded into one); the design is `docs/gameplay/seven_small_rule_changes.md` (each part's
@@ -2481,10 +2481,12 @@ section d is this build). HIS ANSWERS, as the dispatcher passed them on: Stillin
 crack out”; the Mirror's looks, 30 Nov 2026, by 15:57, “Yes, looks good (Recommended)”; asked whether an attack near the Mirror, which
 begins its 6 s again, is also repeated by it, “Yes, it repeats it too (Recommended)”.
 
-- THE TEN SWITCHES, one to a rule, in `words.gd` (MIRROR_STANDS above the others, Art's, its rule now built under it), ALL OFF:
+- THE TEN SWITCHES, one to a rule, in `words.gd` (MIRROR_STANDS above the others, Art's, its rule now built under it), ALL ON, at
+  his yes, 30 Nov 2026, each by pop-up after seeing the film: Still on an enemy walking at full pace, “Yes, it reads fine
+  (Recommended)”; the Mirror at 25%, “Keep 25% (Recommended)”; all seven, “Yes, switch them on (Recommended)”:
   `WARD_ALLIES`, `STILL_ACTIONS`, `CHILL_FEET_ONLY`, `BUBBLE_SHOTS_FLY`, `THORNS_BLEED`, `PLUNDER_PULL`, `MIRROR_STANDS`, `DOOR_ROLL`,
-  `SUNDER_STAGGER`, `ONE_STAGGER` (the list `Words.SHAPE`). To switch one on, its one line; for a run, `WS_<NAME>=1`; a check turns one
-  with `Words.shape(name, on)`. With all ten off the game is as it was to the byte (below). The design's numbers are constants beside
+  `SUNDER_STAGGER`, `ONE_STAGGER` (the list `Words.SHAPE`). To switch one off, its one line; for a run, `WS_<NAME>=0` (`=1` on); a
+  check turns one with `Words.shape(name, on)`. The dump of the game as it was (below) wants all ten off: `WS_<NAME>=0` for each. With all ten off the game is as it was to the byte (below). The design's numbers are constants beside
   them: `MIRROR_STAND` (25%, 0.1% a point of Intelligence, 40% at most, 6 s, renewed within 1 tile), `PLUNDER_PULLED` (25%, 0.25% a
   point of Dexterity, 50% at most), `DOOR_ROLL_FROM`/`TO` (100, 200), `STAGGER_SECS` (0.5). `words.json` is not touched.
 - `WARD_ALLIES`: `wakes.gd ward_at(at)`, the strongest ward's share at a spot; a blow on him asks it (`hero.gd hurt_by`, the same
@@ -2569,6 +2571,13 @@ begins its 6 s again, is also repeated by it, “Yes, it repeats it too (Recomme
     way. SUNDER, with SUNDER_STAGGER and ONE_STAGGER (the Warrior, Swift in front, Haymaker behind): Sunder in front 1,208,515 to
     1,455,500 (x1.20); Sunder behind (Blight, Swift in front) 845,029 to 896,372 (x1.06). The one-word rows move by a tenth either
     way from run to run (Sunder in front alone 480,247 to 434,059): the fights' own spread.
+- SWITCHED ON AND BROUGHT INTO THE MAIN LINE (1 Dec 2026), each check under `--fixed-fps 30 --phone=1266x585 --touch=1`, its
+  own XDG_DATA_HOME, with all ten on as pushed: `--only=shapewords` 48 of 48 (its first line now wants all ten ON);
+  `--only=lastwords` 22 of 22; `--only=doorwords` 16 of 17, the one wrong the altar's prompt (16), the same from the main line's
+  own scripts; `--only=words --cases=redo:sunder` 5 of 5 (“no crack”); `--only=citywords` 16 of 16; `--only=stuns` 7 of 7;
+  `--only=words --cases=high:` the 22 melds with thorns, 7 of 9: Mangle in front's moment (as before, the same with the switches
+  off) and Artery behind's burst, not seen in three strikes, the same with all ten off (`WS_<NAME>=0` each) and with the words'
+  old texts: not this change's.
 - A FILM FOR HIM: `--only=shapewordsfilm --shots=<dir> --frames=1` (`film_shape_words.gd`; the switches it shows on for the run): the
   Mirror for real (the hammer's Earthquake leaves it, his Strikes repeated from it, renewed within a tile, broken by a new one 3 tiles
   off), Stilling (two skeletons walk at him as fast, the Stilled one's swing slower), Thorns (Bleeding, no cut), the door words (the
