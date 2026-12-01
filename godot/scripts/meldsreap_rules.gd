@@ -18,6 +18,7 @@
 extends RefCounted
 
 const M52 := preload("res://scripts/melds52.gd")
+const Words := preload("res://scripts/words.gd")
 const KIND := {"cinderbrood": "imp", "wintergrave": "rimeling", "stormwake": "stormwisp", "bogborn": "toad", "charnel": "bonebrute"}
 const EL := {"cinderbrood": "fire", "wintergrave": "frost", "stormwake": "lightning", "bogborn": "poison", "charnel": "phys"}
 const RUNE := {"cinderbrood": "fire", "wintergrave": "frost", "stormwake": "lightning", "bogborn": "poison", "charnel": "power"}
@@ -130,6 +131,12 @@ func front_kill(m, i: int, id: String) -> void:
 				_tell({"id": id, "what": "puff", "x": at.x, "y": at.y, "n": hit.size(), "r": float(t["burstR"])})
 				hero.sfx.play("poison", linear_to_db(0.6))
 		"charnel":
+			# (CHARNEL_NEW, words.gd, his pick, “Widening Sweep”: the soul a stack of 10% more AOE for 4 s, 5 at most, not Might; its
+			# look, a mark of the stacks on him, Art's (CHARNEL_SWEEP_LOOK), told here as `sweep`)
+			if Words.CHARNEL_NEW:
+				hero.sweep_add()
+				_tell({"id": id, "what": "sweep", "x": hero.world.x, "y": hero.world.y, "x1": at.x, "y1": at.y, "n": hero.sweep_n()})
+				return
 			var most: float = float(t["might"]) * float(t["mightMost"])
 			if hero.might < most:
 				hero.might = minf(most, hero.might + float(t["might"]))

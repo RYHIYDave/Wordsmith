@@ -209,7 +209,8 @@ func used(i: int, echo: bool, at := Vector2.INF) -> void:
 			_tell({"id": "quickdraw", "what": "draw", "x": h.world.x, "y": h.world.y})
 		last_use[i] = time
 		# BERSERK: each use another mark of the five lit in red
-		if f == "berserk" and h.frenzy > 0:
+		# (BERSERK_NEW, words.gd: the red marks go with the 6% a stack)
+		if f == "berserk" and h.frenzy > 0 and not Words.BERSERK_NEW:
 			_tell({"id": "berserk", "what": "stack", "n": h.frenzy, "x": h.world.x, "y": h.world.y})
 		# OVERCHARGE: each use one more arc, as the frenzy grows, up to five
 		if f == "overcharge":
@@ -301,7 +302,9 @@ func more(m, i: int, quiet: bool) -> float:
 				m.chill = 0.0
 				_tell({"id": "coldsnap", "what": "snap", "x": m.world.x, "y": m.world.y, "m": m})
 		"berserk":
-			k *= 1.0 + float(_tune("berserk")["each"]) * h.frenzy
+			# (BERSERK_NEW, words.gd: no 6% a stack of Frenzy, his “Knockback when hurt (Recommended)” in its place)
+			if not Words.BERSERK_NEW:
+				k *= 1.0 + float(_tune("berserk")["each"]) * h.frenzy
 		"bulwark":
 			if _shielded():
 				k *= 1.0 + float(_tune("bulwark")["more"])
@@ -445,7 +448,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_burnin
 			if m.frozen_t > 0.0 and not was_frozen:
 				m.frozen_t *= float(P["freeze"])
 		"smoulder":
-			if m.burn_t > 0.0:
+			# (FRONTS_LEAVE_NOTHING, words.gd: no smouldering ground where one it set burning dies)
+			if m.burn_t > 0.0 and not Words.FRONTS_LEAVE_NOTHING:
 				_tag(m)
 				m.m52["smoulder"] = true
 		"canker", "bedrock":
@@ -491,7 +495,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_burnin
 						spread.append(o.world)
 				_tell({"id": "glacier", "what": "spread", "x": at.x, "y": at.y, "to": spread})
 		"inferno":
-			if m.burn_t > 0.0:
+			# (FRONTS_LEAVE_NOTHING, words.gd: no trail of fire where the burning walk)
+			if m.burn_t > 0.0 and not Words.FRONTS_LEAVE_NOTHING:
 				_tag(m)
 				m.m52["inferno"] = {"i": i, "dps": m.burn_dps * float(_tune("inferno")["trail"]), "tick": 0.0}
 		"stormfront":
@@ -587,7 +592,7 @@ func killed(m, i: int) -> void:
 				if _alive(o) and o.world.distance_to(m.world) <= rad + o.r:
 					o.stun_for(float(_tune("concussion")["stun"]))
 			_tell({"id": "concussion", "what": "boom", "x": m.world.x, "y": m.world.y, "r": rad})
-	if (bool(m.m52.get("smoulder", false)) or (f == "smoulder" and m.burn_t > 0.0)) and h.wakes != null:
+	if (bool(m.m52.get("smoulder", false)) or (f == "smoulder" and m.burn_t > 0.0)) and h.wakes != null and not Words.FRONTS_LEAVE_NOTHING:
 		var S := _tune("smoulder")
 		h.wakes.add_patch(i, "burn", m.world, 1.0, float(S["ground"]), maxf(1.0, h.avg_hit(i, 1.0) * float(S["groundDps"])), "fire", "smoulder")
 		_tell({"id": "smoulder", "what": "coals", "x": m.world.x, "y": m.world.y})
@@ -595,7 +600,10 @@ func killed(m, i: int) -> void:
 		"berserk":
 			_tell({"id": "berserk", "what": "kill", "x": m.world.x, "y": m.world.y, "x1": h.world.x, "y1": h.world.y})
 			var more: float = float(r["might"])
-			if more > 0.0:
+			# (BERSERK_NEW, words.gd: a stack of Might and a stack of Frenzy, each up to 2 past the most: hero.gd berserk_kill)
+			if Words.BERSERK_NEW:
+				h.berserk_kill(i)
+			elif more > 0.0:
 				h.might = minf(more * 5.0, h.might + more * float(_tune("berserk")["mightKill"]))
 				h.might_each = more
 				h.might_t = maxf(h.might_t, 5.0 * float(r["last"]))
@@ -1192,6 +1200,13 @@ func might_k(i: int) -> float:
 
 
 func might_most(i: int) -> float:
+	# (UPHEAVAL_AT_MOST, words.gd: Upheaval behind builds to his most, the highest of his moves')
+	if Words.UPHEAVAL_AT_MOST and bid(i) == "upheaval":
+		var most := 5.0
+		for k in 3:
+			if bid(k) != "upheaval":
+				most = maxf(most, 5.0 + (float(_tune("momentum")["might"]) if bid(k) == "momentum" else 0.0))
+		return most
 	return 5.0 + (float(_tune("momentum")["might"]) if bid(i) == "momentum" else 0.0)
 
 

@@ -34,6 +34,7 @@
 ##   Deathblow (mh_pierce.gd), Deathknell (mh_surge.gd)
 extends RefCounted
 
+const Words := preload("res://scripts/words.gd")
 var H
 ## (Purge: how many each move's use has struck)
 var _hits: Array = [0, 0, 0]
@@ -179,8 +180,10 @@ func culled(m, i: int, mark: bool, at: Vector2, life: float) -> void:
 			_rites = {"i": i, "until": H.clock() + H.n("lastrites", "secs", 6.0)}
 			H.tell(id, "rites", H.hero.world)
 		"quietus":
-			H.reaper(i, at, H.n("quietus", "r", 0.9), _cull(i), H.n("quietus", "brief", 1.0), {"meld": "quietus_f", "keep": true})
-			H.tell(id, "brief", at)
+			# (FRONTS_LEAVE_NOTHING, words.gd: a cull of the front leaves no brief mark; behind's, its own: `mark`)
+			if mark or not Words.FRONTS_LEAVE_NOTHING:
+				H.reaper(i, at, H.n("quietus", "r", 0.9), _cull(i), H.n("quietus", "brief", 1.0), {"meld": "quietus_f", "keep": true})
+				H.tell(id, "brief", at)
 		"decimate":
 			if H.clock() - float(m.m52.get("copy_at", -9.0)) < 0.25:
 				H.tell(id, "split", at)

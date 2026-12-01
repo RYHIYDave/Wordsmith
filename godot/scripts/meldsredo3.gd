@@ -6,6 +6,7 @@
 extends RefCounted
 
 const M52 := preload("res://scripts/melds52.gd")
+const Words := preload("res://scripts/words.gd")
 
 var R
 var h
@@ -28,6 +29,12 @@ func _init(hub, hero) -> void:
 
 func _H():
 	return R._H()
+
+
+## Held as the Heavy melds' lines wait on: stunned; with HEAVY_STAGGER (words.gd), his “Work on Stagger, can lengthen it
+## (Recommended)”, Staggered too.
+func _held(m) -> bool:
+	return m.held_still() if Words.HEAVY_STAGGER else m.stun_t > 0.0
 
 
 func _drink(o, i: int, share: float, id: String) -> void:
@@ -73,7 +80,8 @@ func struck(m, i: int, _dmg: float, c: bool, at: Vector2) -> void:
 							H.curse(q, 4.0, 0.15)
 							R.tell("beckon", "pass", mm.world, {"x1": q.world.x, "y1": q.world.y, "minor": true}))
 		"bedrock":
-			if m.stun_t > 0.0 and R.once("bed%d" % id_m, 1.0):
+			# (HEAVY_STAGGER, words.gd: on a Staggered one as on a stunned one: _held)
+			if _held(m) and R.once("bed%d" % id_m, 1.0):
 				R.tell("bedrock", "ring", m.world, {"r": 1.3})
 				for q in R.near(m.world, 1.3, 4, [m]):
 					H.throw(q, m.world, 0.8)
@@ -82,7 +90,8 @@ func struck(m, i: int, _dmg: float, c: bool, at: Vector2) -> void:
 				R.tell("bloodcurse", "drops", m.world, {"x1": h.world.x, "y1": h.world.y})
 				_drink(m, i, 0.05, "bloodcurse")
 		"bloodlust":
-			if h.life >= h.max_life - 0.5 and R.once("bl%d" % id_m, 0.3):
+			# (BLOODLUST_NO_SPRAY, words.gd: his “at full life, deal 100% increased damage is enough for the front”)
+			if h.life >= h.max_life - 0.5 and not Words.BLOODLUST_NO_SPRAY and R.once("bl%d" % id_m, 0.3):
 				R.tell("bloodlust", "spray", m.world, {"r": 1.4})
 				for q in R.near(m.world, 1.4, 3, [m]):
 					H.hit(q, i, 0.25)
@@ -95,9 +104,9 @@ func struck(m, i: int, _dmg: float, c: bool, at: Vector2) -> void:
 				for q in R.near(m.world, 1.6, 6, [m]):
 					H.throw(q, m.world, 0.7)
 		"burden":
-			if m.stun_t > 0.0 and m.hex_t > 0.0 and not m.dead and not m.m52.has("rd_burden"):
+			if _held(m) and m.hex_t > 0.0 and not m.dead and not m.m52.has("rd_burden"):
 				m.m52["rd_burden"] = i
-				R.tell("burden", "weight", m.world, {"secs": m.stun_t, "m": m})
+				R.tell("burden", "weight", m.world, {"secs": maxf(m.stun_t, m.stagger_t) if Words.HEAVY_STAGGER else m.stun_t, "m": m})
 		"cataclysm":
 			if R.once("cat", 0.4):
 				var all: Array = R.near(at, 2.4)
@@ -109,9 +118,14 @@ func struck(m, i: int, _dmg: float, c: bool, at: Vector2) -> void:
 			if (m.chill_t > 0.0 or m.frozen_t > 0.0) and R.once("cb%d" % id_m, 0.5):
 				R.tell("coldblood", "warmth", m.world, {"x1": h.world.x, "y1": h.world.y})
 		"daze":
-			if m.stun_t > 0.0 and R.once("dz%d" % id_m, 0.5):
+			if _held(m) and R.once("dz%d" % id_m, 0.5):
 				for q in R.near(m.world, 1.4, 3, [m]):
-					H.stun(q, 0.3)
+					# (HEAVY_STAGGER: Daze's own Stagger, 0.25 s, again after 0.75 s)
+					if Words.HEAVY_STAGGER:
+						if R.ok(q) and not q.boss:
+							q.stun_for(Words.STAGGER_SECS, "", false, 0.5, true)
+					else:
+						H.stun(q, 0.3)
 					R.tell("daze", "stars", m.world, {"x1": q.world.x, "y1": q.world.y})
 		"doubletap":
 			if c:
@@ -380,11 +394,12 @@ func step(_dt: float) -> void:
 	for m in H.list():
 		if not R.ok(m):
 			continue
-		if m.m52.has("rd_burden") and m.stun_t <= 0.0:
+		if m.m52.has("rd_burden") and not _held(m):
 			m.m52.erase("rd_burden")
 			R.tell("burden", "crash", m.world, {"r": 1.3})
 			for q in R.near(m.world, 1.3, 4, [m]):
-				H.stun(q, 0.4)
+				# (HEAVY_STAGGER: the one Stagger)
+				H.stun(q, Words.STAGGER_SECS if Words.HEAVY_STAGGER else 0.4)
 		if m.m52.has("rd_fb") and m.chill_t <= 0.0 and m.frozen_t <= 0.0:
 			m.m52.erase("rd_fb")
 			R.tell("frostbite", "burst", m.world, {"r": 1.4})

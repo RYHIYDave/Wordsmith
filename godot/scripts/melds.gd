@@ -195,7 +195,8 @@ func avalanche(m, r: Dictionary, dmg: float, quiet: bool) -> float:
 
 ## THUNDER in front: one big bolt out of the sky on the one it hits, in place of the arcs.
 func thunder_bolt(r: Dictionary, at: Vector2, quiet: bool) -> void:
-	if r["meld"] == "thunder" and not quiet:
+	# (THUNDER_SWAP, words.gd: no bolt out of the sky; it Shocks as any Lightning)
+	if r["meld"] == "thunder" and not quiet and not Words.THUNDER_SWAP:
 		_tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true, "meld": "thunder"})
 		_sfx("thunder", 0.6)
 
@@ -280,9 +281,15 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 			implosions.append({"x": at.x, "y": at.y, "t": float(I["wait"]), "dmg": dmg * float(I["share"]) * imp, "r": br, "i": i, "el": r["element"]})
 			_tell({"t": "meld8", "id": "implode", "x": at.x, "y": at.y, "reach": I["reach"], "r": br, "wait": I["wait"], "k": imp})
 	if mf == "eruption" and not quiet:
-		# (the blast leaves a pool of molten ground)
-		var Er: Dictionary = TT["eruption"]
-		_patch(i, "burn", at, float(Er["pool"]), float(Er["poolDur"]), dmg * float(Er["poolDps"]), "fire")
+		# (ERUPTION_SWAP, words.gd: no pool; every 5th use, its first hit that lands erupts round what it strikes: used(), _erupt)
+		if Words.ERUPTION_SWAP:
+			if heat[i] >= int(Words.TEN_TUNE["eruptionEvery"]):
+				heat[i] = 0
+				_erupt(i, at, dmg)
+		else:
+			# (the blast leaves a pool of molten ground)
+			var Er: Dictionary = TT["eruption"]
+			_patch(i, "burn", at, float(Er["pool"]), float(Er["poolDur"]), dmg * float(Er["poolDps"]), "fire")
 	elif mf == "avalanche" and not m.dead and not m.boss:
 		# (shoved back from him; one stopped short by a wall or another is frozen where it stands)
 		var way: Vector2 = m.world - hero.world
@@ -309,7 +316,7 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 		_tell({"t": "burst", "x": at.x, "y": at.y, "r": 0.9, "el": "frost", "style": "blast", "meld": "scald"})
 		_sfx("shatter", 0.7)
 		m.damage(maxf(1.0, roundf(dmg * float(TT["scald"]["crack"]))), r["element"], false, false, [], false, false, i)
-	elif mf == "fumes" and not m.dead and m.fumes_cd <= 0.0 and m.burn_t > 0.0 and m.poison_t > 0.0:
+	elif mf == "fumes" and not m.dead and m.fumes_cd <= 0.0 and m.burn_t > 0.0 and m.poison_t > 0.0 and not Words.FUMES_FEED:
 		# (burning and poisoned, it gives off a toxic cloud)
 		var F: Dictionary = TT["fumes"]
 		m.fumes_cd = float(F["again"])
@@ -319,39 +326,93 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 	if quiet:
 		return
 	var mb = r["meld_behind"]
-	if mb == "eruption":
+	# (ERUPTION_SWAP, words.gd: behind no heat, its Burning Ground hotter: words.gd resolve)
+	if mb == "eruption" and not Words.ERUPTION_SWAP:
 		# (heat builds a hit at a time; at full heat, the next hit erupts round what it strikes)
 		var Er: Dictionary = TT["eruption"]
 		if heat[i] >= int(Er["heat"]):
 			heat[i] = 0
-			var blast := maxf(1.0, roundf(dmg * float(Er["blast"])))
-			_tell({"t": "burst", "x": at.x, "y": at.y, "r": Er["blastR"], "el": "fire", "style": "blast", "meld": "eruption"})
-			_tell({"t": "shake", "amount": 3})
-			hero.kick(3.0)
-			_sfx("explode", 0.8)
-			for o in _list().duplicate():
-				if is_instance_valid(o) and not o.dead and o.world.distance_to(at) <= float(Er["blastR"]) + o.r:
-					o.damage(blast, "fire", false, false, [], false, false, i)
+			_erupt(i, at, dmg)
 		else:
 			heat[i] += 1
 			if heat[i] >= int(Er["heat"]):
 				_tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "HEAT", "color": Words.data()["melds"]["heat"]})
-	elif mb == "thunder":
-		# (every few hits, a thunderclap round him)
+	elif mb == "thunder" and not Words.THUNDER_SWAP:
+		# (every few hits, a thunderclap round him; THUNDER_SWAP, words.gd: it is the front's, every 4th use: used())
 		var Th: Dictionary = TT["thunder"]
 		hits[i] += 1
 		if hits[i] >= int(Th["every"]):
 			hits[i] = 0
-			var clap := maxf(1.0, roundf(dmg * float(Th["clap"])))
-			_tell({"t": "burst", "x": hero.world.x, "y": hero.world.y, "r": Th["clapR"], "el": "lightning", "style": "blast", "meld": "thunder"})
-			_tell({"t": "shake", "amount": 3})
-			hero.kick(3.0)
-			_sfx("thunder", 0.8)
-			for o in _list().duplicate():
-				if is_instance_valid(o) and not o.dead and o.world.distance_to(hero.world) <= float(Th["clapR"]) + o.r:
-					o.damage(clap, "lightning", false, false, [], false, false, i)
+			_clap(i, maxf(1.0, roundf(dmg * float(Th["clap"]))))
 	elif mb == "blight" and not m.dead:
 		m.blight_t = float(TT["blight"]["secs"])
+
+
+## ERUPTION: it erupts round `at`, 2 tiles, for 150% of the hit that did `dmg` (behind at full heat; ERUPTION_SWAP, in front, the
+## 5th use's first hit that lands).
+func _erupt(i: int, at: Vector2, dmg: float) -> void:
+	var Er: Dictionary = T()["eruption"]
+	var blast := maxf(1.0, roundf(dmg * float(Er["blast"])))
+	_tell({"t": "burst", "x": at.x, "y": at.y, "r": Er["blastR"], "el": "fire", "style": "blast", "meld": "eruption"})
+	_tell({"t": "shake", "amount": 3})
+	hero.kick(3.0)
+	_sfx("explode", 0.8)
+	for o in _list().duplicate():
+		if is_instance_valid(o) and not o.dead and o.world.distance_to(at) <= float(Er["blastR"]) + o.r:
+			o.damage(blast, "fire", false, false, [], false, false, i)
+
+
+## THUNDER: a thunderclap round him, 2.4 tiles, each it reaches struck for `clap`, lightning (behind every 4th hit; THUNDER_SWAP, in
+## front, every 4th use).
+func _clap(i: int, clap: float) -> void:
+	var Th: Dictionary = T()["thunder"]
+	_tell({"t": "burst", "x": hero.world.x, "y": hero.world.y, "r": Th["clapR"], "el": "lightning", "style": "blast", "meld": "thunder"})
+	_tell({"t": "shake", "amount": 3})
+	hero.kick(3.0)
+	_sfx("thunder", 0.8)
+	for o in _list().duplicate():
+		if is_instance_valid(o) and not o.dead and o.world.distance_to(hero.world) <= float(Th["clapR"]) + o.r:
+			o.damage(clap, "lightning", false, false, [], false, false, i)
+
+
+## A USE OF MOVE `i` BY HIS HAND (hero.gd _cast: not an echo, not a repeat; whether it strikes or not): THE TEN MELDS' counts by
+## uses. ERUPTION_SWAP, Eruption in front: one more toward the 5th (held there until a hit of it lands: hit). THUNDER_SWAP, Thunder
+## in front: every 4th, a thunderclap round him at once, 80% of the move's average hit. CHARNEL_NEW: the move as wide as his sweep
+## makes it (hero.gd sweep_size).
+func used(i: int) -> void:
+	if i < 0 or i > 2:
+		return
+	var r: Dictionary = hero.loadout.r(i)
+	if Words.ERUPTION_SWAP and r["meld"] == "eruption" and heat[i] < int(Words.TEN_TUNE["eruptionEvery"]):
+		heat[i] += 1
+	if Words.THUNDER_SWAP and r["meld"] == "thunder":
+		hits[i] += 1
+		if hits[i] >= int(Words.TEN_TUNE["thunderEvery"]):
+			hits[i] = 0
+			_clap(i, maxf(1.0, roundf(hero.avg_hit(i, float(T()["thunder"]["clap"])))))
+	if Words.CHARNEL_NEW:
+		hero.sweep_size(i)
+
+
+## THUNDER_SWAP behind: whether a move of his has Thunder behind (every Shock bolt of his then Staggers: monsters.gd _shock_beat).
+func thunder_behind() -> bool:
+	if not Words.THUNDER_SWAP:
+		return false
+	for k in 3:
+		if hero.loadout.r(k)["meld_behind"] == "thunder":
+			return true
+	return false
+
+
+## FUMES_FEED: whether a move of his has Fumes in front (a Burning enemy takes more of his poison, a Poisoned one more of his fire:
+## monster.gd _take).
+func fumes_front() -> bool:
+	if not Words.FUMES_FEED:
+		return false
+	for k in 3:
+		if hero.loadout.r(k)["meld"] == "fumes":
+			return true
+	return false
 
 
 ## WHAT AN ARC CARRIES (game.ts meldArc): of move `i`'s hit on `from`, to `o`, struck for `arc`; `struck`, all its arcs strike at

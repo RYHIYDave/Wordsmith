@@ -32,6 +32,7 @@
 extends RefCounted
 
 const L := preload("res://scripts/fx_looks.gd")
+const Words := preload("res://scripts/words.gd")
 ## (THE STORM CLOUDS MADE AGAIN, behind its switch: fx_cloud.gd)
 const Cloud := preload("res://scripts/fx_cloud.gd")
 const FILE := "res://assets/words/melds3.json"
@@ -1583,8 +1584,8 @@ func draw_floor(c) -> void:
 		var C: PackedColorArray = RAMP["eruption"]
 		var hx: float = H["x"]
 		var hy: float = H["y"]
-		var k := float(heat) / HEAT_FULL
-		var full := heat >= HEAT_FULL
+		var k := float(heat) / _heat_full()
+		var full := heat >= _heat_full()
 		var cx := _wx(hx, hy)
 		var cy := _wy(hx, hy)
 		_ellipse(c, cx, cy, 0.35 + 0.35 * k, C[3] if full else C[2], (0.25 + 0.3 * k) * (0.75 + 0.25 * sin(t * 12.0) if full else 1.0))
@@ -2155,11 +2156,16 @@ func _jaws(c, sx: float, cy: float, q: Dictionary, half: float) -> void:
 	_alpha(1.0)
 
 
+## Eruption's full heat as drawn: HEAT_FULL; with ERUPTION_SWAP (words.gd) one use early, at 4 of 5: “the next attack erupts”.
+func _heat_full() -> int:
+	return HEAT_FULL - 1 if Words.ERUPTION_SWAP else HEAT_FULL
+
+
 ## Eruption behind: an ember for each heat, circling his feet; at full heat they blaze and smoke (drawHeat).
 func _draw_heat(c, hx: float, hy: float, t: float) -> void:
 	var C: PackedColorArray = RAMP["eruption"]
 	var n := heat
-	var full := n >= HEAT_FULL
+	var full := n >= _heat_full()
 	for i in n:
 		var a := t * (5.0 if full else 2.6) + float(i) / n * TAU
 		var px := R(hx + cos(a) * 15.0)
@@ -2435,9 +2441,10 @@ func tick(dt: float) -> void:
 	var hv := 0
 	var cv := -1
 	for i in 3:
-		if H["meldBehind"][i] == "eruption":
+		# (THE TEN MELDS, words.gd ERUPTION_SWAP and THUNDER_SWAP: the count is the front's now, of uses)
+		if H["meld" if Words.ERUPTION_SWAP else "meldBehind"][i] == "eruption":
 			hv = maxi(hv, int(H["heat"][i]))
-		if H["meldBehind"][i] == "thunder":
+		if H["meld" if Words.THUNDER_SWAP else "meldBehind"][i] == "thunder":
 			cv = maxi(cv, int(H["hits"][i]))
 	heat = hv
 	claps = cv
@@ -2448,7 +2455,7 @@ func tick(dt: float) -> void:
 			break
 	var room: float = fx.room()
 	# at full heat he smokes, and sparks fly up off his feet
-	if heat >= HEAT_FULL and _r() < 14.0 * dt * room:
+	if heat >= _heat_full() and _r() < 14.0 * dt * room:
 		var C: PackedColorArray = RAMP["eruption"]
 		var px: float = H["x"] + _rnd(-0.3, 0.3)
 		var py: float = H["y"] + _rnd(-0.3, 0.3)

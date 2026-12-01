@@ -10,6 +10,7 @@
 extends RefCounted
 
 const M52 := preload("res://scripts/melds52.gd")
+const Words := preload("res://scripts/words.gd")
 
 var h
 var rules
@@ -145,15 +146,17 @@ func used(i: int, echo: bool, at := Vector2.INF) -> void:
 	var fi := f(i)
 	match fi:
 		"glide":
-			# (he skates on after it: a trail of ice behind him, chilling what crosses it)
+			# (he skates on after it: a trail of ice behind him, chilling what crosses it; FRONTS_LEAVE_NOTHING, words.gd: the skate's
+			# speed, no trail)
 			var a: Vector2 = h.world
 			var to: Vector2 = h.world + h.face * 1.4
 			_H().haste(1.25, 0.6, "glide")
 			tell("glide", "skate", a, {"x1": to.x, "y1": to.y})
-			for k in 3:
-				later(0.15 * k, func() -> void:
-					if _H() != null:
-						_H().ground("ice", i, h.world, 0.55, 2.5, h.avg_hit(i, 0.08), "frost"))
+			if not Words.FRONTS_LEAVE_NOTHING:
+				for k in 3:
+					later(0.15 * k, func() -> void:
+						if _H() != null:
+							_H().ground("ice", i, h.world, 0.55, 2.5, h.avg_hit(i, 0.08), "frost"))
 		"bulwark":
 			# (behind his shield, the use drives its face forward: a wave of force throwing back those before him)
 			later(0.06, func() -> void:
@@ -201,7 +204,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet := false) -> void
 					H.throw(q, m.world, 0.7)
 					tell("ambush", "flinch", m.world, {"x1": q.world.x, "y1": q.world.y, "minor": true})
 		"berserk":
-			if H.frenzy_full() and once("bers", 0.25):
+			# (BERSERK_NEW, words.gd: his “Knockback when hurt (Recommended)”: below half his life, not at a full Frenzy)
+			if (h.life < float(Words.TEN_TUNE["berserkHurt"]) * h.max_life if Words.BERSERK_NEW else H.frenzy_full()) and once("bers", 0.25):
 				tell("berserk", "quake", at, {"r": 1.6})
 				for q in near(at, 1.6, 6):
 					H.throw(q, at, 0.8)
@@ -362,7 +366,8 @@ func killed(m, i: int) -> void:
 	var was_poisoned: bool = m.poison_t > 0.0 or m.m52.get("rd_pois", false)
 	match f(i):
 		"blight":
-			if was_poisoned:
+			# (BLIGHT_NO_CLOUD, words.gd: his “take off the poison cloud on the front”)
+			if was_poisoned and not Words.BLIGHT_NO_CLOUD:
 				tell("blight", "wither", at, {"r": 1.0})
 				H.ground("venom", i, at, 1.0, 4.0, h.avg_hit(i, 0.1))
 		"fervor":
@@ -371,9 +376,11 @@ func killed(m, i: int) -> void:
 				q.set_alight(maxf(1.0, h.avg_hit(i, 0.1)), 3.0)
 	match b(i):
 		"berserk":
-			tell("berserk", "roar", h.world, {"r": 2.5})
-			for q in near(h.world, 2.5):
-				H.throw(q, h.world, 0.9)
+			# (BERSERK_NEW, words.gd: the roar's knockback goes, his “It goes (Recommended)”)
+			if not Words.BERSERK_NEW:
+				tell("berserk", "roar", h.world, {"r": 2.5})
+				for q in near(h.world, 2.5):
+					H.throw(q, h.world, 0.9)
 		"fervor":
 			fervor_until = clock() + 3.0
 		"fever":

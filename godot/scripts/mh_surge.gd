@@ -29,6 +29,7 @@
 ##   thorns), Soulstorm (the souls just gathered ride it; his dodge raises what it kills), Deathknell (culls the weak; a bell)
 extends RefCounted
 
+const Words := preload("res://scripts/words.gd")
 var H
 ## (Blizzard: hail round him till {until, i}; Lull: time slowed round him till)
 var _hail := {}
@@ -203,16 +204,20 @@ func cast(i: int, at: Vector2, share: float) -> void:
 		"bastion":
 			if not struck.is_empty():
 				H.shield(H.n("bastion", "per", 0.015) * struck.size(), id)
-			# (it stands round him as a ring of walls of light: what reaches it is thrown back, and shots break on it)
-			var secs: float = H.n("bastion", "secs", 3.0)
-			_bastion = {"at": at, "r": R, "until": H.clock() + secs, "i": i, "pushed": {}}
-			for k in 8:
-				var a0: Vector2 = at + Vector2(1, 0).rotated(TAU * k / 8.0) * R
-				var a1: Vector2 = at + Vector2(1, 0).rotated(TAU * (k + 1) / 8.0) * R
-				H.pierce.walls.append({"a": a0, "b": a1, "t": 0.0, "dur": secs, "id": "bastion"})
-				H.tell(id, "wall", a0, {"x1": a1.x, "y1": a1.y, "secs": secs})
+			# (it stands round him as a ring of walls of light: what reaches it is thrown back, and shots break on it;
+			# FRONTS_LEAVE_NOTHING, words.gd: no walls, the Barrier stays)
+			if not Words.FRONTS_LEAVE_NOTHING:
+				var secs: float = H.n("bastion", "secs", 3.0)
+				_bastion = {"at": at, "r": R, "until": H.clock() + secs, "i": i, "pushed": {}}
+				for k in 8:
+					var a0: Vector2 = at + Vector2(1, 0).rotated(TAU * k / 8.0) * R
+					var a1: Vector2 = at + Vector2(1, 0).rotated(TAU * (k + 1) / 8.0) * R
+					H.pierce.walls.append({"a": a0, "b": a1, "t": 0.0, "dur": secs, "id": "bastion"})
+					H.tell(id, "wall", a0, {"x1": a1.x, "y1": a1.y, "secs": secs})
 		"resonance":
-			_rings.append({"at": at, "r": R, "t": 0.0, "dur": H.n("resonance", "secs", 3.0), "i": i, "last": {}})
+			# (FRONTS_LEAVE_NOTHING, words.gd: the ring no longer hangs round him)
+			if not Words.FRONTS_LEAVE_NOTHING:
+				_rings.append({"at": at, "r": R, "t": 0.0, "dur": H.n("resonance", "secs", 3.0), "i": i, "last": {}})
 		"undertow":
 			H.later(H.n("undertow", "after", 0.4), func() -> void:
 				H.tell("undertow", "back", at)
@@ -232,9 +237,11 @@ func cast(i: int, at: Vector2, share: float) -> void:
 		"lull":
 			_lull = {"until": H.clock() + H.n("lull", "secs", 2.0), "i": i}
 		"tangle":
-			for k in 6:
-				var d := Vector2(1, 0).rotated(TAU * k / 6.0 + 0.5) * (R * 0.8)
-				H.ground("snare", i, at + d, 0.0, 0.0, H.n("tangle", "hold", 1.2))
+			# (FRONTS_LEAVE_NOTHING, words.gd: no ring of snares; nothing in its place)
+			if not Words.FRONTS_LEAVE_NOTHING:
+				for k in 6:
+					var d := Vector2(1, 0).rotated(TAU * k / 6.0 + 0.5) * (R * 0.8)
+					H.ground("snare", i, at + d, 0.0, 0.0, H.n("tangle", "hold", 1.2))
 		"bloodwave":
 			for o in struck:
 				if H.ok(o) and o.bleed_t > 0.0:
@@ -288,6 +295,26 @@ func _rush(i: int, share: float) -> void:
 
 
 # --- behind: the dodge ---
+
+## UPHEAVAL_AT_MOST (words.gd), his “have surge go off when you hit. Maximum might stacks.”: a hit of move `i` (Upheaval behind it)
+## has brought his Might to his most: all of it spent in a Surge round him, 2.2 tiles, a third of Surging's surge (20% of attack
+## damage, to 30% with Intelligence) for each stack spent (hero.gd _landed_on).
+func upheaval_spend(i: int) -> void:
+	var n: int = H.hero.might_stacks()
+	if n <= 0:
+		return
+	var S := _S()
+	var R: float = S["dodgeRadius"]
+	var at: Vector2 = H.hero.world
+	var share: float = float(H.hero.loadout.r(i)["dodge_surge"]) * float(Words.TEN_TUNE["upheavalEach"]) * n
+	H.tell("upheaval", "spend", at, {"n": H.hero.might})
+	H.hero.might = 0.0
+	H.hero.might_over_t = 0.0
+	H.hero._tell({"t": "surge", "x": at.x, "y": at.y, "r": R})
+	H.lw.rec("surge_wave")
+	H.hero._blast(i, at, R, share, "nova", false, -6.0)
+	H.tell("upheaval", "dodge", at, {"r": R})
+
 
 ## His dodge, by move `i` (the one whose surge is strongest), from `at`: its meld's own surge, or Surging's. `share` its strength.
 func dodge(i: int, at: Vector2, share: float) -> void:

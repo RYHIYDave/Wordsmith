@@ -246,6 +246,14 @@ var frenzy := 0
 var frenzy_t := 0.0
 ## (FRENZY ON HIT, words.gd FRENZY_ON_HIT: the size of a stack of his Frenzy, as the word behind that last gave one made it)
 var frenzy_each := 0.08
+## (THE TEN MELDS, words.gd BERSERK_NEW: the seconds the stacks a kill took past the most are kept, from the last such kill; then
+## Might and Frenzy fall back to the most)
+var might_over_t := 0.0
+var frenzy_over_t := 0.0
+## (CHARNEL_NEW, his “Widening Sweep”: each soul Charnel in front gathered, its seconds left; 5 at most, the oldest taken by a sixth.
+## Each is 10% more AOE on every move of his as it is used: sweep_size. For its look (Art's, CHARNEL_SWEEP_LOOK): sweep_n(), and
+## each stack's time left here)
+var sweep: Array = []
 var shield := 0.0
 var shield_t := 0.0
 ## THE THREE DEFENCES (loot.gd DEFENCE_LAYERS): his barrier, a second life in front of his life that takes every harm first; full
@@ -1210,7 +1218,10 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			last.struck(m, i, dmg)
 		# HEAVY in front stuns what it hits; gear with Heavy burned into it may stun too (its chance, 50% at most: none yet here)
 		var heavy: Dictionary = Words.data()["heavy"]
-		if r["stun"] > 0.0:
+		if r["stun"] > 0.0 and Words.HEAVY_STAGGER:
+			# (HEAVY_STAGGER, words.gd: Bedrock's stretch and Daze's shortening carried to the Stagger: monster.gd rare_stagger)
+			m.stun_for(r["stun"], "thunder" if r["meld"] == "thunder" else "", false, float(r.get("stagger_k", 1.0)), bool(r.get("stagger_short", false)))
+		elif r["stun"] > 0.0:
 			m.stun_for(r["stun"], "thunder" if r["meld"] == "thunder" else "")
 		else:
 			var chance: float = minf(float(heavy["stunCap"]), stats.get("stun_chance", 0.0))
@@ -1234,7 +1245,8 @@ func _landed_on(i: int) -> void:
 	# FRENZY_SECS from now (x Lasting or Fleeting). The hook for its look: `frenzyHit` (no look answers it yet: Art's to give)
 	if Words.FRENZY_ON_HIT and loadout.r(i)["frenzy_feed"]:
 		var fr: Dictionary = loadout.r(i)
-		frenzy = mini(int(Words.data()["frenzy"]["max"]), frenzy + 1)
+		# (BERSERK_NEW, words.gd: a hit never takes away the stacks a kill took past the most)
+		frenzy = maxi(frenzy, mini(int(Words.data()["frenzy"]["max"]), frenzy + 1)) if Words.BERSERK_NEW else mini(int(Words.data()["frenzy"]["max"]), frenzy + 1)
 		frenzy_each = float(fr.get("frenzy_each", Words.FRENZY_EACH))
 		frenzy_t = maxf(frenzy_t, Words.FRENZY_SECS * float(fr["last"]))
 		boost_by["frenzy"] = i
@@ -1242,12 +1254,18 @@ func _landed_on(i: int) -> void:
 	var more: float = loadout.r(i)["might"]
 	if more <= 0.0:
 		return
-	might = minf(more * m52.might_most(i), might + more * m52.might_k(i))
+	var built: float = minf(more * m52.might_most(i), might + more * m52.might_k(i))
+	# (BERSERK_NEW and UPHEAVAL_AT_MOST, words.gd: a hit never takes Might away: one past the move's own most, a kill's, or another
+	# move's 7, is kept)
+	might = maxf(might, built) if Words.BERSERK_NEW or Words.UPHEAVAL_AT_MOST else built
 	might_each = more
 	# (LASTING and FLEETING: as long as everything its move gives)
 	might_t = maxf(might_t, 5.0 * float(loadout.r(i)["last"]) * m52.might_secs(i))
 	boost_by["might"] = i
 	_tell({"t": "buff", "kind": "might", "x": world.x, "y": world.y, "stacks": maxi(1, roundi(might / more))})
+	# (UPHEAVAL_AT_MOST, words.gd: Upheaval behind, the hit has brought his Might to his most: all of it spent in a Surge round him)
+	if Words.UPHEAVAL_AT_MOST and loadout.r(i)["meld_behind"] == "upheaval" and might_stacks() >= roundi(most_might()):
+		last.high.surge.upheaval_spend(i)
 
 
 ## What a use of move `i` gives him from the words behind it (game.ts boons): "of Swiftness", his haste, for 3 s. Once a use.
@@ -1357,6 +1375,9 @@ func _explode(m, r: Dictionary, i: int) -> void:
 func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> void:
 	# (THE 52 DESIGNED MELDS: a use of the move, its own or its echo: Flurry, Quickdraw, Overcharge, Tailwind, Blink: melds52_rules.gd)
 	m52.used(i, echo, at)
+	# (THE TEN MELDS: what counts the uses by his hand, Eruption's and Thunder's in front, and Charnel's sweep: melds.gd used)
+	if not echo:
+		melds.used(i)
 	var front: Array = loadout.wfronts(i)
 	var behind: Array = loadout.wbehinds(i)
 	if front.is_empty() and behind.is_empty() and not echo:
@@ -1702,6 +1723,9 @@ func _process(dt: float) -> void:
 		if frenzy_t <= 0.0:
 			frenzy_t = 0.0
 			frenzy = 0
+	# (THE TEN MELDS: the stacks a kill took past the most kept their 5 s; Charnel's sweep runs out)
+	if Words.BERSERK_NEW or Words.CHARNEL_NEW:
+		ten_wane(dt)
 	# (THE WARRIOR'S BATTLE AXE: Red Mist runs out)
 	if red_mist_t > 0.0:
 		red_mist_t = maxf(0.0, red_mist_t - dt)
@@ -2688,7 +2712,83 @@ func might_stacks() -> int:
 	var most := 5.0
 	for i in 3:
 		most = maxf(most, m52.might_most(i))
+	# (BERSERK_NEW, words.gd: a kill's stacks may go 2 past it, while they are kept)
+	if Words.BERSERK_NEW and might_over_t > 0.0:
+		most += float(Words.TEN_TUNE["berserkOver"])
 	return clampi(roundi(might / might_each), 1, roundi(most))
+
+
+## (UPHEAVAL_AT_MOST) The most Might his hits can build: the highest of his moves' (5; 7 with Momentum behind one).
+func most_might() -> float:
+	var most := 5.0
+	for i in 3:
+		most = maxf(most, m52.might_most(i))
+	return most
+
+
+## THE TEN MELDS, a step of their times (hero.gd _process): BERSERK_NEW, once the stacks a kill took past the most have had their
+## 5 s, Might and Frenzy fall back to the most if above it (the first five go on, 5 s from the last hit); CHARNEL_NEW, each soul of
+## the sweep runs out.
+func ten_wane(dt: float) -> void:
+	if might_over_t > 0.0:
+		might_over_t -= dt
+		if might_over_t <= 0.0:
+			might_over_t = 0.0
+			if might_each > 0.0:
+				might = minf(might, might_each * most_might())
+	if frenzy_over_t > 0.0:
+		frenzy_over_t -= dt
+		if frenzy_over_t <= 0.0:
+			frenzy_over_t = 0.0
+			frenzy = mini(frenzy, int(Words.data()["frenzy"]["max"]))
+	if not sweep.is_empty():
+		for k in sweep.size():
+			sweep[k] = float(sweep[k]) - dt
+		sweep = sweep.filter(func(s): return float(s) > 0.0)
+
+
+## (BERSERK_NEW) A kill by move `i`, Berserk behind it: a stack of Might and a stack of Frenzy, each up to 2 past the most, the
+## extra kept 5 s from this kill.
+func berserk_kill(i: int) -> void:
+	var r: Dictionary = loadout.r(i)
+	var over: float = float(Words.TEN_TUNE["berserkOver"])
+	var secs: float = float(Words.TEN_TUNE["berserkOverSecs"])
+	var more: float = float(r["might"])
+	if more > 0.0:
+		might = maxf(might, minf(more * (m52.might_most(i) + over), might + more))
+		might_each = more
+		might_t = maxf(might_t, 5.0 * float(r["last"]))
+		might_over_t = secs
+		boost_by["might"] = i
+	var F: Dictionary = Words.data()["frenzy"]
+	frenzy = maxi(frenzy, mini(int(F["max"]) + int(over), frenzy + 1))
+	frenzy_t = maxf(frenzy_t, Words.FRENZY_SECS * float(r["last"]))
+	frenzy_over_t = secs
+	boost_by["frenzy"] = i
+	_tell({"t": "frenzyHit", "x": world.x, "y": world.y, "n": frenzy, "secs": frenzy_t})
+
+
+## (CHARNEL_NEW) A soul gathered: one more stack of the sweep, its own 4 s; at 5, the oldest goes for it.
+func sweep_add() -> void:
+	sweep.append(float(Words.TEN_TUNE["sweepSecs"]))
+	sweep.sort()
+	while sweep.size() > int(Words.TEN_TUNE["sweepMost"]):
+		sweep.pop_front()
+
+
+## (CHARNEL_NEW) How many stacks of the sweep he has.
+func sweep_n() -> int:
+	return sweep.size()
+
+
+## (CHARNEL_NEW) Move `i`, as it is used, as wide as the sweep makes it: its own size, 10% more for each stack (as Rampage's swell).
+func sweep_size(i: int) -> void:
+	var r: Dictionary = loadout.r(i)
+	if not r.has("size_sweep"):
+		if sweep.is_empty():
+			return
+		r["size_sweep"] = float(r["size"])
+	r["size"] = float(r["size_sweep"]) * (1.0 + float(Words.TEN_TUNE["sweepEach"]) * sweep.size())
 
 
 ## (game.ts manaToBegin) What move `i` must have in mana to be begun: all it costs, or for one held, its first bite's worth.
@@ -2766,6 +2866,9 @@ func fresh_place() -> void:
 	haste_t = 0.0
 	frenzy = 0
 	frenzy_t = 0.0
+	might_over_t = 0.0
+	frenzy_over_t = 0.0
+	sweep = []
 	shield = 0.0
 	shield_t = 0.0
 	_later = []

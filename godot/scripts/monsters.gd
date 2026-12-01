@@ -422,6 +422,10 @@ func _shock_beat(dt: float) -> void:
 		shock_bolts += 1
 		told["from"].append([s["x"], s["y"]])
 		told["to"].append([at.x, at.y])
+		# (THUNDER_SWAP, words.gd: while a move of his has Thunder behind, every Shock bolt of his Staggers what it strikes: the one
+		# Stagger, from where the bolt came)
+		if s["mine"] and is_instance_valid(hero) and Words.ONE_STAGGER and hero.melds.thunder_behind() and not o.dead:
+			o.stagger_from(Vector2(s["x"], s["y"]))
 		if s["mine"] and is_instance_valid(hero):
 			hero.m52.arc_struck(o, int(s["skill"]), Vector2(s["x"], s["y"]))
 			if str(s["meld"]) != "" and is_instance_valid(m):
