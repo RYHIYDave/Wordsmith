@@ -330,7 +330,9 @@ func _boss_own(src) -> float:
 		return 1.0
 	var kind := str(m.get("kind"))
 	if BossFear.has(kind):
-		return float(BossFear.val(kind, "hit", 1.0))
+		# (his blow multiplier, and on top of it the move's own, `<kind>.<move>.hit`, for the move whose blow this is: monster.gd
+		# fear_move; none, 1)
+		return float(BossFear.val(kind, "hit", 1.0)) * float(BossFear.move(kind, str(m.get("fear_move")), "hit", 1.0))
 	return float(BOSS_HIT.get(kind, 1.0))
 var uses: Array = [0, 0, 0]
 var _marked: Array = [-1, -1, -1]

@@ -279,7 +279,7 @@ func run(main, hero, d: String) -> void:
 		_line(broke and absf(first - wait) <= 0.1 and absf(full - (wait + 2.0)) <= 0.15,
 			"on%s: the slam breaks her Barrier; it begins to fill %.2f s after (%.1f asked), full %.2f s after (%.1f)" % [" with Quickglass" if qg else "", first, wait, full, wait + 2.0])
 
-	# (3b) BOSS_FEAR (boss_fear.gd; BOSS_HIT_HARDER off): a stand-in of kind `chained` strikes x1.25 (the FEAR table's "hit");
+	# (3b) BOSS_FEAR (boss_fear.gd; BOSS_HIT_HARDER off): a stand-in of kind `chained` strikes the FEAR table's "hit" (x1.35);
 	# a second blow of his 1 s later as today (the breath); a third 2.6 s after the first x1.25 again; BOSS_FEAR off, x1.0
 	var Fear = load("res://scripts/boss_fear.gd")
 	var co = _stand("chained")
@@ -290,16 +290,25 @@ func run(main, hero, d: String) -> void:
 			HeroS.BOSS_HIT_HARDER = false
 			_plain()
 			co.hard_until = 0.0
-			for at in ([0.0, 1.0, 2.6] if k == 1 else [0.0]):
+			# (and on, 6 s after, a blow of his ball's: his "hit" times the ball's own, `chained.ball.hit`; monster.gd fear_move)
+			for at in ([0.0, 1.0, 2.6, 6.0] if k == 1 else [0.0]):
 				h._clock = 1000.0 + at
 				h.alive = true
 				h.life = h.max_life
 				h.barrier = h.max_barrier
 				h.last_blow = {}
+				co.fear_move = "ball" if at == 6.0 else ""
 				co.harm_hero(h, mid)
+				co.fear_move = ""
 				hits.append(float(h.last_blow.get("hard", 0.0)))
 		Fear.BOSS_FEAR = false
-		_line(hits == [1.0, 1.25, 1.0, 1.25], "BOSS_FEAR: a blow of the Chained One's off x%.2f; on x%.2f, 1 s after x%.2f (the breath), 2.6 s after x%.2f" % hits)
+		var hk := float(Fear.TABLE["chained"]["hit"])
+		var bk := hk * float(Fear.TABLE["chained"]["ball"].get("hit", 1.0))
+		var fear_want := [1.0, hk, 1.0, hk, bk]
+		var same := hits.size() == fear_want.size()
+		for i in mini(hits.size(), fear_want.size()):
+			same = same and absf(float(hits[i]) - float(fear_want[i])) < 0.001
+		_line(same, "BOSS_FEAR: a blow of the Chained One's off x%.2f; on x%.2f (the table's %.2f), 1 s after x%.2f (the breath), 2.6 s after x%.2f; his ball's x%.2f (%.2f asked)" % [hits[0], hits[1], hk, hits[2], hits[3], hits[4], bk])
 
 	# (4) RULE 3, BY THE TABLE: each kind's biggest move on that floor's test Mage, whole, takes no more than 4/5 of the two
 	_rule3()

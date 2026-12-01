@@ -11,8 +11,11 @@
 ##            off after him (GAIT).
 ##   each move by its id: "rate" (its clock, and his pictures, run so many times as fast: every warning shorter by it), "after"
 ##            (his wait after it), "cooldown", "first" (seconds from waking before it may first be used), "chain" (the id of a
-##            move begun at once as it ends, if ready and the hero in its reach; "" none).
-##   and his own (the marks laid later in a move's clock, his chase in his whirl...): named in his script where it reads them.
+##            move begun at once as it ends, if ready and the hero in its reach; "" none), "hit" (that move's own blow
+##            multiplier, on top of his "hit": every blow of the move; the cap and the breath as for any harder blow; unset, 1;
+##            his script names the move as it strikes, monster.gd `fear_move`).
+##   and his own (the marks laid later or sooner in a move's clock, his chase in his whirl...): named in his script where it
+##   reads them (the Chained One's: crackMark, turnAtCrack, ballMark, hookMark, whirlExtra, whirlChase).
 ## A RUN'S OWN NUMBERS, for Design to try without editing code: `WS_FEAR` or `--fear=`, a list of kind.key=value or
 ## kind.move.key=value, by spaces or commas: `--fear=chained.life=0.8,chained.lash.rate=1.6,chained.whirl.chain=`. Each named
 ## number takes the place of the table's for that run (printed as the run starts: `BOSSFEAR ...`).
@@ -27,13 +30,17 @@ const TABLE := {
 	# were the start). The crack's lane marked at 2.03 of the lash's clock (2.33 today) and he turns to the hero as it is
 	# ("turnAtCrack" 1); the ball's spot at 1.21 (1.5 today); his whirl's spin two seconds shorter ("whirlExtra", 2 today) and
 	# his chase in it 2.4 tiles a second (1.7 today); the whirl chains nothing on (the whirl then the hook passed four fifths).
+	# BUILD'S TWO LEVERS for Design's last two targets (part i, "For Build"): the hook's blow waiting marked at 2.29 of its clock
+	# ("hookMark"; 2.57 today), so its warning is 0.65 s at rate 1.2; the ball's own blow x1.2 on top of his x1.35 ("ball.hit",
+	# x1.62 in all), so his heaviest blow, the ball, is 32% of a hero whole as the fight run measures it (in the fight, a hero
+	# often shocked by his Lightning: a fifth more); on a fresh hero, unshocked, 26%.
 	"chained": {
 		"life": 0.6, "hit": 1.35, "pace": 1.6, "stopAt": 1.6, "slack": 0.3,
-		"crackMark": 2.03, "turnAtCrack": 1.0, "ballMark": 1.21, "whirlExtra": 0.0, "whirlChase": 2.4,
+		"crackMark": 2.03, "turnAtCrack": 1.0, "ballMark": 1.21, "hookMark": 2.29, "whirlExtra": 0.0, "whirlChase": 2.4,
 		"lash": {"rate": 1.45, "after": 0.05, "cooldown": 0.0, "first": 0.0, "chain": "hook"},
 		"whirl": {"rate": 1.0, "after": 0.15, "cooldown": 4.0, "first": 2.0, "chain": ""},
 		"hook": {"rate": 1.2, "after": 0.1, "cooldown": 2.0, "first": 0.5, "chain": ""},
-		"ball": {"rate": 2.0, "after": 0.15, "cooldown": 3.0, "first": 2.0, "chain": "hook"},
+		"ball": {"rate": 2.0, "after": 0.15, "cooldown": 3.0, "first": 2.0, "chain": "hook", "hit": 1.2},
 	},
 }
 

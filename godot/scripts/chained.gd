@@ -32,7 +32,8 @@
 ##   `rate` times as fast, so every warning is shorter by it; what is timed in real seconds (the marks' lengths, how long he
 ##   holds a hooked hero, the crack's run, his whirl's chains at most every 0.3 s) divided by it; its `after`, `cooldown` and
 ##   `first` the table's; the crack's lane marked later (`crackMark`) and he turns to the hero as it is (`turnAtCrack`); the
-##   ball's spot marked later (`ballMark`); his spin shorter (`whirlExtra`) and his chase in it faster (`whirlChase`); his walk
+##   ball's spot marked later (`ballMark`), the hook's blow waiting marked sooner (`hookMark`); a move's own blow multiplier
+##   on top of his (`<move>.hit`, the ball's); his spin shorter (`whirlExtra`) and his chase in it faster (`whirlChase`); his walk
 ##   `pace` times as fast, standing nearer (`stopAt`) and setting off sooner (`slack`); and as the lash, the whirl or the ball
 ##   ends (not one itself chained on, and no chain to tear loose first), the move its `chain` names (the hook) begun at once if
 ##   it is ready and the hero in its reach and in sight, marked chained.
@@ -438,11 +439,13 @@ func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			act["b"] = 2
 			hero.held = 0.0
 	# (THE BLOW WAITING: his fists hammered down before him where the hero lies)
-	if _at(t0, t1, HOOK["warn"]):
+	# (`hookMark`: when its mark is laid in the hook's clock, today 2.57 s)
+	var hw: float = fear("hookMark", HOOK["warn"])
+	if _at(t0, t1, hw):
 		var c := beside(m.world, m.face, hand, HOOK["ahead"], 0.0)
 		act["x"] = c.x
 		act["y"] = c.y
-		m.mgr.perils.mark(c.x, c.y, RING["hammer"], maxf(0.05, (HOOK_BLOW - HOOK["warn"]) / rate), m)
+		m.mgr.perils.mark(c.x, c.y, RING["hammer"], maxf(0.05, (HOOK_BLOW - hw) / rate), m)
 	if _at(t0, t1, HOOK_BLOW):
 		var spot := Vector2(act["x"], act["y"])
 		if ring_strikes(hero.world - spot, RING["hammer"] * m.mgr.perils.wide(m) + HERO_R * 0.5):
@@ -564,8 +567,11 @@ func died(m) -> void:
 func _blow(m, hero, mult: float) -> void:
 	if hero.alive:
 		m.twice_act(hero, mult)
-		# (with his words: bosses.ts blow, hurtHero(roll, monsterElement(m), m.words, m))
+		# (with his words: bosses.ts blow, hurtHero(roll, monsterElement(m), m.words, m); BOSS_FEAR: which move's blow it is, for
+		# that move's own blow multiplier, `chained.<move>.hit`, hero.gd _boss_own)
+		m.fear_move = str(ACTS[int(act["i"])]["id"]) if act != null else ""
 		m.harm_hero(hero, m._roll() * mult)
+		m.fear_move = ""
 
 
 ## game.ts knockHero: a blow from `from` knocks the hero back `share` steps (walls stop him).

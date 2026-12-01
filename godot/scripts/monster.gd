@@ -258,6 +258,9 @@ var dmg_max := 1.0
 ## the checks)
 var hard_until := 0.0
 var last_roll := 0.0
+## (BOSS_FEAR: the id of his move whose blow is being struck, while it is, for that move's own blow multiplier in his FEAR table,
+## boss_fear.gd `<kind>.<move>.hit`; "" else. Set by his script around harm_hero: chained.gd `_blow`)
+var fear_move := ""
 var speed := 1.0
 var pack_id := -1
 var boss := false

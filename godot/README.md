@@ -2730,6 +2730,69 @@ This builds the tool Design tunes with and the Chained One's levers at part g's 
   breath), 2.6 s after x1.25, off x1.00; the shard and the bite (x7.5, x7) held to the cap, 241 of 402; the two wrong are the
   table's design numbers as before (27, 28). `--only=defence` 17 of 17. BOSS_FEAR and BOSS_HIT_HARDER OFF.
 
+## The Chained One tuned: two more levers, the ball's blow and the hook's mark (the Build agent, 1 Dec 2026; BOSS_FEAR OFF)
+
+His words, 1 Dec 2026: “Then balance him.  Take damage speed and life into account and balance him.  It’s not a giant blanket
+“triple their damage” “halve their life”.  Balance it”. Design tuned him (`docs/gameplay/bosses_and_barrier.md` part i, branch
+design/tune-the-chained-one 88564598); two of his targets wanted levers the table did not have. Built here, and set to those two
+targets only; no other number changed.
+
+- `<move>.hit` (`boss_fear.gd`): a move's own blow multiplier, on top of the boss's `hit`, for every blow of that move. His script
+  names the move as it strikes (`monster.gd fear_move`, set round `harm_hero` in `chained.gd _blow`); `hero.gd _boss_own` takes
+  `hit` times it, so the cap (three fifths of a whole hero) and the breath (2.5 s after a harder blow, as today) meet it as any
+  harder blow. Unset, 1. SET: `chained.ball.hit` 1.2 (his blows x1.35, the ball's x1.62 in all).
+- `hookMark` (`chained.gd _hook`): when the hook's blow waiting is marked in its clock (today 2.57 s; the blow at 3.07). Unset, as
+  today. SET: 2.29, so at the hook's rate 1.2 its warning is 0.65 s (0.42 at Design's tune). A hero still being dragged in sees it
+  laid while he is held: he is let go about 0.2 s after it shows (the hold is as it was), with about 0.45 s left to get out.
+- THE BALL'S 32%: the run's "heaviest blow" is the mean of a move landed twice or more, and against these six heroes the ball lands
+  0 to 3 times a run (the good players stay in, the ranged careless ones take it), so it was measured both ways. IN THE FIGHT (the
+  run's own measure, as Design's 23% and the basic 16% were): careless ranged runs at x1.2 landed it at 36, 26, 31, 33 and 35%
+  (mean 32%; the run's line 31% and 32%). ON A FRESH HERO standing in it, unshocked (`--only=bosshitmoves` with `WS_BOSS_FEAR=1`,
+  `WS_BOSSHIT_BOSSES=3`, `WS_BOSSHIT_ONLY=ball`, the six floor 3 test heroes, 5 or 6 throws each): today 16.5%, Design's tune 21.9%,
+  x1.45 31.8%, so at x1.2 about 26%. The difference is his Lightning (the trial's Chained One has it): a shocked hero takes a fifth
+  more, and in the fight the ball mostly lands on a hero already shocked. x1.45 (32% on a fresh hero) was tried: in the fight it
+  took 35 to 44% (mean 39%) and the ball then the hook came to 77% of a whole Ranger at the top of the roll, near the 80% limit.
+- THE TABLE (the six floor 3 test heroes, careless and good; today and with the two levers from this branch's full run; Design's
+  tune from part i's run):
+
+  | | today | Design's tune | with the two levers | target |
+  |---|---|---|---|---|
+  | moves begun a minute | 12.9 | 18.2 | 18.0 | |
+  | moves to dodge a minute (good) | 18.0 | 23.7 | 24.7 | 29 |
+  | warnings, s | 0.50-0.87 | 0.42-0.80 | 0.60-0.80 (hook's blow waiting 0.65) | 0.6-0.7 |
+  | good: hits taken a minute | 0.8 | 4.3 | 3.2 | 3.6 |
+  | good: flasks, falls | 0.0, 0.0 | 0.7, 0.2 | 0.5, 0.0 | 0-1, 1 in 10 |
+  | good: fight, s | 73 | 47 | 48 | 50 |
+  | careless: falls, flasks, fight | 3.2, 3.0, 60 s | 1.3, 3, 34 s | 1.7, 3.0, 35 s | 1-2 falls |
+  | basic blow, heaviest | 11%, 17% (lash #3) | 16%, 23% (ball) | 17%; the ball 32% in the fight (5 landings; this run's line 18%, lash #3: the ball landed once, 35%) | 16%, 32% |
+  | worst move or chain, top of roll | 89% (whirl, Tinkerer: fell) | 53% | 55% (lash, Ranger) | 80% at most |
+  | worst one harder blow, top of roll | none | 30% (ball) | 35% (ball) | 60% at most |
+  | his life | 2025 | 1215 | 1215 | |
+
+  Each warning with the levers: lash 0.60, crack 0.62, whirl chains 0.70, its ring 0.60, hook line 0.71, the blow waiting 0.65, ball
+  0.63, a chain torn loose 0.80 (as today). The good players' hits differ run to run (3.2 to 4.3 a minute at the same numbers in
+  the tries); the Brawler is still most of them (80 s, 3 flasks).
+- THE FILM FOR HIS YES: `scratchpad/chained-tuned/chained_one_today_then_tuned.mp4` (40.7 s, 1266x584): the floor 3 test Warrior,
+  the good player, 20 s today then 20 s tuned, a plain line over each and his life and Barrier and the boss's life under it, every
+  frame; and five stills. `--only=bossprofilefilm` takes `WS_PROFILE_FILM_OFF`, `WS_PROFILE_FILM_ON` (its two lines, "|" between)
+  and `WS_PROFILE_FILM_SEED` (4242; the film's 11), and tells each side's moves and the blows that landed. Today he is never
+  touched; tuned his Barrier is broken to 9 of 68 by the whirl in 9 s, and the boss is at 810 of 1215 at 20 s (1662 of 2025 today).
+  The ball and the hook do not come in these 20 s: a Warrior who stays in reach is lashed and whirled, not thrown at.
+- THE BRAWLER'S LOCK (Design's finding, NOT changed): his combo is `heroes/brawler.gd`. A move being played (`mv`, `_play`) lets him
+  walk only in its wind-up and wind-down (`_walkable`, at `TUNE.walk`, 0.6 of his pace); in its blow the art carries him
+  (`_carry_at`), not the stick. Three globes in (`_full`) and the combo is locked: presses wait for its end. R (`change`, the check's
+  `auto_change`) cancels it at once (`step`, "THE COMBO CANCELLED"), and the run's good Brawler presses it as a warning shows, but he
+  stands nearest of all (0.86 tiles), has no evade he uses (his jump crouches first), and is struck mid-jab (the trace: `jab/q1`).
+  A fix would touch `brawler.gd` (let a move's blow be broken off by a step as R does, or let his jump leave the floor at once when
+  a warning shows) and its rules in `docs/gameplay/RULEBOOK.md` if the lock is his price: a Design question and his yes first.
+- CHECKS (1 Dec 2026, by 19:57 UTC, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=bossprofile
+  --boss=chained` (headless), all 24 fights won, the table above (7.0 minutes); careless ranged runs (`WS_PROFILE_SIDES=on`,
+  `WS_PROFILE_PLAYERS=careless`, `WS_PROFILE_CLS="mage ranger warlock tinkerer"`) three at x1.2 and three at x1.45; the ball alone
+  (`--only=bosshitmoves`, above) today, at Design's tune and at x1.45; `--only=bosshit` 32 checks, 30 right: its line 25 now reads
+  the table's `hit` (it asked part g's 1.25, so it was wrong at Design's 1.35) and adds a ball's blow, x1.62 asked and struck; 27
+  and 28 are the old design numbers, as before; `--only=bossprofilefilm` (xvfb, opengl3), frames looked at and deleted. BOSS_FEAR
+  and BOSS_HIT_HARDER OFF.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

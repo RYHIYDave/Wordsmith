@@ -235,6 +235,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var group = null
 	var prev_act = null
 	var begun := 0
+	var begun_ids: Array = []
 	var chained_on := 0
 	var landed_acts: Array = []
 	var dangers: Array = []
@@ -262,6 +263,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# (his moves, begun and chained)
 		if act_now != null and not is_same(act_now, prev_act):
 			begun += 1
+			begun_ids.append(_id_of(boss, act_now))
 			if prev_act != null:
 				chained_on += 1
 				if group != null:
@@ -395,7 +397,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		M._touch.on = touch_was
 	var mins := maxf(t, 1.0) / 60.0
 	var rec := {"cls": cls, "player": player, "won": boss.dead, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
-		"begun": begun / mins, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
+		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": boss.max_life,
 		"basic": _basic_id(boss)}
 	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows)" % [
@@ -670,21 +672,40 @@ func film(main, hero, d: String) -> void:
 	HeroS.BOSS_HIT_HARDER = false
 	for side in ["off", "on"]:
 		Fear.BOSS_FEAR = side == "on"
-		seed(4242)
+		# (WS_PROFILE_FILM_SEED: the film's own seed, the same for both sides; 4242)
+		seed(int(OS.get_environment("WS_PROFILE_FILM_SEED")) if OS.has_environment("WS_PROFILE_FILM_SEED") else 4242)
 		var fd := "%s/frames_%s" % [dir, side]
 		DirAccess.make_dir_recursive_absolute(fd)
 		var layer := CanvasLayer.new()
 		layer.layer = 120
+		# (a plain line over it: which it is and what changed; WS_PROFILE_FILM_OFF / _ON its words, else these; and under it the
+		# hero's life and Barrier and the boss's life, as they are, every frame)
+		var said: String = OS.get_environment("WS_PROFILE_FILM_" + side.to_upper()) if OS.has_environment("WS_PROFILE_FILM_" + side.to_upper()) \
+			else ("TODAY (BOSS_FEAR off)  -  %s, the good player (%s)" % [kind, cls] if side == "off" else "BOSS_FEAR on: the FEAR table  -  %s, the good player (%s)" % [kind, cls])
 		var lab := Label.new()
-		lab.text = ("TODAY (BOSS_FEAR off)" if side == "off" else "BOSS_FEAR on: part g's starting numbers") + "  -  %s, the good player (%s)" % [kind, cls]
+		lab.text = said.replace("|", "\n")
 		lab.position = Vector2(16, 64)
 		lab.add_theme_font_size_override("font_size", 26)
 		lab.add_theme_color_override("font_color", Color(1, 1, 1))
 		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		lab.add_theme_constant_override("outline_size", 6)
 		layer.add_child(lab)
+		var now := Label.new()
+		now.position = Vector2(16, 64 + 36 * (said.count("|") + 1) + 6)
+		now.add_theme_font_size_override("font_size", 24)
+		now.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
+		now.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		now.add_theme_constant_override("outline_size", 6)
+		layer.add_child(now)
+		var tell := func() -> void:
+			var b = M._d_boss()
+			now.text = "The %s: life %d / %d,  Barrier %d / %d%s" % [cls.capitalize(), int(ceilf(h.life)), int(h.max_life), int(ceilf(h.barrier)), int(h.max_barrier),
+				("\nThe boss: life %d / %d" % [int(ceilf(b.life)), int(b.max_life)]) if b != null and is_instance_valid(b) else ""]
+		M.get_tree().process_frame.connect(tell)
 		M.add_child(layer)
 		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], "good", secs, fd, secs)
+		M.get_tree().process_frame.disconnect(tell)
 		layer.queue_free()
-		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(), str(rec.get("warned", []))])
+		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed (%s); his moves %s; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(),
+			", ".join(rec.get("blows", []).map(func(x): return "%s #%d %.0f%%" % [x["mv"], x["idx"], float(x["share"]) * 100.0])), str(rec.get("begun_ids", [])), str(rec.get("warned", []))])
 	Fear.BOSS_FEAR = was
