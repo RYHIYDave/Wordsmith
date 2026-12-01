@@ -35,6 +35,7 @@
 ##   its lance culls; Breakthrough (with Surging): mh_surge.gd.
 extends RefCounted
 
+const Words := preload("res://scripts/words.gd")
 var H
 ## (Fuse: charges to go off {o, at, i})
 var _fuses: Array = []
@@ -220,13 +221,15 @@ func end(i: int, first, hits: Array, at: Vector2, w: Vector2, line: float, frac:
 				H.orb(last.world)
 				H.tell(id, "burst", last.world)
 		"spearwall":
-			# (a row of spears springs up across its line: what runs onto them is struck and thrown back)
-			var c: Vector2 = H.hero.world + w * H.n("spearwall", "ahead", 1.6)
-			var across := Vector2(-w.y, w.x)
-			var half: float = H.n("spearwall", "half", 1.5)
-			var a0: Vector2 = c - across * half
-			_lines.append({"a": a0, "way": across, "len": half * 2.0, "w": 0.5, "t": 0.0, "dur": H.n("spearwall", "row", 3.0), "i": i, "hit": [], "id": "spearwall", "push": w})
-			H.tell(id, "spears", a0, {"x1": a0.x + across.x * half * 2.0, "y1": a0.y + across.y * half * 2.0, "secs": H.n("spearwall", "row", 3.0)})
+			# (a row of spears springs up across its line: what runs onto them is struck and thrown back; FRONTS_LEAVE_NOTHING,
+			# words.gd: no row, its Barrier stays)
+			if not Words.FRONTS_LEAVE_NOTHING:
+				var c: Vector2 = H.hero.world + w * H.n("spearwall", "ahead", 1.6)
+				var across := Vector2(-w.y, w.x)
+				var half: float = H.n("spearwall", "half", 1.5)
+				var a0: Vector2 = c - across * half
+				_lines.append({"a": a0, "way": across, "len": half * 2.0, "w": 0.5, "t": 0.0, "dur": H.n("spearwall", "row", 3.0), "i": i, "hit": [], "id": "spearwall", "push": w})
+				H.tell(id, "spears", a0, {"x1": a0.x + across.x * half * 2.0, "y1": a0.y + across.y * half * 2.0, "secs": H.n("spearwall", "row", 3.0)})
 		"stinger":
 			# (the sting stays in the last as a barb that swells, and bursts in venom)
 			if last != null and is_instance_valid(last):
@@ -235,7 +238,9 @@ func end(i: int, first, hits: Array, at: Vector2, w: Vector2, line: float, frac:
 				H.later(H.n("stinger", "burst", 0.8), func() -> void:
 					var p: Vector2 = lst.world if is_instance_valid(lst) else lat
 					H.tell("stinger", "burst", p)
-					H.ground("venom", i, p, H.n("stinger", "r", 1.2), 3.0, H.hero.avg_hit(i, H.n("stinger", "dps", 0.15)))
+					# (FRONTS_LEAVE_NOTHING, words.gd: the burst's doses, no cloud)
+					if not Words.FRONTS_LEAVE_NOTHING:
+						H.ground("venom", i, p, H.n("stinger", "r", 1.2), 3.0, H.hero.avg_hit(i, H.n("stinger", "dps", 0.15)))
 					for q in H.near(p, H.n("stinger", "r", 1.2) + 0.2):
 						q.dose(maxf(1.0, H.hero.avg_hit(i, H.n("stinger", "dose", 0.12))), -1.0, H.hero.dose_el(i)))
 		"impaler":
@@ -297,8 +302,10 @@ func end(i: int, first, hits: Array, at: Vector2, w: Vector2, line: float, frac:
 				H.bind(o, H.n("skewer", "hold", 1.0) * (1.0 + H.n("skewer", "per", 0.25) * (count - 1)))
 			H.tell(id, "pin", lat, {"n": count})
 		"longspear":
-			_lines.append({"a": at, "way": w, "len": line, "w": 0.5, "t": 0.0, "dur": H.n("longspear", "linger", 1.2), "i": i, "hit": all.map(func(o): return o.get_instance_id())})
-			H.tell(id, "linger", at, {"x1": at.x + w.x * line, "y1": at.y + w.y * line})
+			# (FRONTS_LEAVE_NOTHING, words.gd: its line no longer stays; it pierces 50% farther still)
+			if not Words.FRONTS_LEAVE_NOTHING:
+				_lines.append({"a": at, "way": w, "len": line, "w": 0.5, "t": 0.0, "dur": H.n("longspear", "linger", 1.2), "i": i, "hit": all.map(func(o): return o.get_instance_id())})
+				H.tell(id, "linger", at, {"x1": at.x + w.x * line, "y1": at.y + w.y * line})
 		"flicker":
 			var me = self
 			H.later(H.n("flicker", "after", 0.12), func() -> void: me._flash(i, all, at, w, line))

@@ -18,6 +18,7 @@
 extends RefCounted
 
 const M52 := preload("res://scripts/melds52.gd")
+const Words := preload("res://scripts/words.gd")
 const KIND := {"cinderbrood": "imp", "wintergrave": "rimeling", "stormwake": "stormwisp", "bogborn": "toad", "charnel": "bonebrute"}
 const EL := {"cinderbrood": "fire", "wintergrave": "frost", "stormwake": "lightning", "bogborn": "poison", "charnel": "phys"}
 const RUNE := {"cinderbrood": "fire", "wintergrave": "frost", "stormwake": "lightning", "bogborn": "poison", "charnel": "power"}
@@ -130,12 +131,37 @@ func front_kill(m, i: int, id: String) -> void:
 				_tell({"id": id, "what": "puff", "x": at.x, "y": at.y, "n": hit.size(), "r": float(t["burstR"])})
 				hero.sfx.play("poison", linear_to_db(0.6))
 		"charnel":
+			# (CHARNEL_NEW, words.gd, his pick, “Switch to Bone Burst (Recommended)”: not Might; what it kills bursts into bone, those
+			# within 1.5 tiles struck for 50% of the move's average hit, physical, and thrown 0.8 tiles (a boss never). What the burst
+			# kills does not burst again (`bone`), and leaves its soul as any kill does. A tenth of a second after the kill (as Volatile's
+			# explosion), that the killing blow is seen first. Told `boneBurst` {x, y, r, to: the monsters it struck, far} for its look,
+			# Art's (fx_bone_burst.gd, CHARNEL_BONE_LOOK). No sound of its own: none made, and the design names one only as “may”.)
+			if Words.CHARNEL_NEW:
+				if bool(m.m52.get("bone", false)):
+					return
+				hero._after(0.1, func() -> void: bone_burst(at, i))
+				return
 			var most: float = float(t["might"]) * float(t["mightMost"])
 			if hero.might < most:
 				hero.might = minf(most, hero.might + float(t["might"]))
 				hero.might_each = float(t["might"])
 			hero.might_t = maxf(hero.might_t, float(t["mightSecs"]))
 			_tell({"id": id, "what": "might", "x": hero.world.x, "y": hero.world.y, "x1": at.x, "y1": at.y})
+
+
+## CHARNEL_NEW (words.gd), his Bone Burst: what Charnel in front of move `i` killed at `at` bursts into bone: those within 1.5 tiles
+## struck for 50% of the move's average hit, physical, and thrown 0.8 tiles (a boss never); what it kills does not burst again.
+func bone_burst(at: Vector2, i: int) -> void:
+	var TT: Dictionary = Words.TEN_TUNE
+	var R: float = float(TT["boneR"])
+	var hit: Array = _list().filter(func(o): return _ok(o) and o.world.distance_to(at) <= R + o.r * 0.5)
+	hero._tell({"t": "boneBurst", "x": at.x, "y": at.y, "r": R, "to": hit, "far": float(TT["boneThrow"])})
+	for o in hit:
+		o.m52["bone"] = true
+		hero.last.high.hit(o, i, float(TT["boneHit"]), "phys")
+		if is_instance_valid(o) and not o.dead:
+			o.m52.erase("bone")
+			hero.last.high.throw(o, at, float(TT["boneThrow"]))
 
 
 # --- BEHIND: HIS CREATURES ----------------------------------------------------------------------------------------------

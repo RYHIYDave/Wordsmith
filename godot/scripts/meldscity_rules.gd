@@ -933,6 +933,9 @@ func step(dt: float) -> void:
 					mm["stun_long"] = true
 					if m.stun_t > 0.0:
 						m.stun_t *= k
+					elif Words.HEAVY_STAGGER:
+						# (HEAVY_STAGGER: never past 1 s (an elite half), never one share on another, the wait after moved on with it)
+						m.stretch_stagger(k)
 					else:
 						m.stagger_t *= k
 					var who: String = "anchor" if mm.has("anchor") and m.bind_t > 0.0 else ("standstill" if mm.has("standstill") else "gravity")

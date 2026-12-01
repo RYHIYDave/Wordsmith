@@ -149,6 +149,11 @@ func _case(w: String, side: String) -> void:
 	var P: Array = M._w_pack
 	var A = P[0]
 	await M._wait(0.15)
+	# (THE TEN MELDS, words.gd: a case whose rule a switch of that card has changed is held by --only=tenmelds while it is on)
+	var ten: String = preload("res://scripts/check_ten_melds.gd").held_by(w, side)
+	if ten != "":
+		M._w_say(what, said + "; %s on: its new rule held by --only=tenmelds (check_ten_melds.gd)" % ten, wrong)
+		return
 	match [w, side]:
 		# ----- THE TEN -----
 		["eruption", "front"]:

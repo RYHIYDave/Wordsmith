@@ -348,6 +348,10 @@ func _after(id: String, side: String) -> void:
 ## One meld on one side of the Strike: its setup, the Strike (twice, thrice for those that wait on a third), what it waits on, and
 ## its new moment watched for.
 func _case(id: String, side: String, snap: bool) -> String:
+	# (THE TEN MELDS, words.gd: a case whose rule a switch of that card has changed is held by --only=tenmelds while it is on)
+	var ten: String = preload("res://scripts/check_ten_melds.gd").held_by(id, side)
+	if ten != "":
+		return "%s:held by --only=tenmelds (%s on)" % [id, ten]
 	_fresh()
 	var r: Dictionary = M._w_set(h, 0, side, [id])
 	setup(id, side)

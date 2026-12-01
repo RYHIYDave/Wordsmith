@@ -2612,6 +2612,89 @@ rank II words), `meld_texts.md` (the 325 melds), `monster_texts.md` (ON A MONSTE
   forming in the hollow, and flying into the bag) the same with the old texts. `--only=rarerunes` 12 of 12 (Plundering's line
   taught the new text); `--only=shapewords` 48 of 48 (the door words' line taught); `--only=onrushbehind` 23 of 23.
 
+## Ten melds to his new descriptions, and the fronts that leave nothing on the floor (the Build agent, 1 Dec 2026; ALL ELEVEN SWITCHES OFF until his yes)
+
+His words, in the Story chat, 29 and 30 Nov 2026 (his clock), each a correction of a meld's description; ten cards folded into
+`change-ten-melds-to-his-new-descriptions`, and `change-fronts-leave-nothing-on-the-floor` with them (his rule, on Fumes: “Again, I
+don't really want a behind mechanic on a front.  Behind is good tho”). The design: `docs/gameplay/ten_meld_changes.md` (each part's
+section d is this build). HIS PICK for Charnel in front, 30 Nov 2026, by pop-up, after he was told the other Reaping melds make a
+kill hit those near it: “Switch to Bone Burst (Recommended)” (it had been “Widening Sweep”; that was taken back out).
+
+- THE ELEVEN SWITCHES, one to a part, in `words.gd` (the list `Words.TEN`), ALL OFF: `ERUPTION_SWAP`, `THUNDER_SWAP`, `BLIGHT_NO_CLOUD`,
+  `DEMOLITION_RUNES`, `BLOODLUST_NO_SPRAY`, `BERSERK_NEW`, `CHARNEL_NEW`, `UPHEAVAL_AT_MOST`, `FUMES_FEED`, `HEAVY_STAGGER`,
+  `FRONTS_LEAVE_NOTHING`. For a run, `WS_<NAME>=1`; a check turns one with `Words.ten(name, on)`. Their numbers, the design's, in
+  `TEN_TUNE` beside them (`words.json` is not touched). `THUNDER_SWAP` behind and `HEAVY_STAGGER` need `ONE_STAGGER` (on). Art's
+  look for Bone Burst is its own switch, `CHARNEL_BONE_LOOK` (off, pictures first: `fx_bone_burst.gd`, `--only=boneburst`), to go on
+  with `CHARNEL_NEW`.
+- THE TEXTS: each switch carries the Story chat's held texts of its melds (`TEN_TEXT`, from `docs/story/meld_texts.md`): on, they
+  show (in `words.gd data`, and in melds52.json's own table where it is another, for the line behind a move); off, the old ones.
+  X filled from the design (Eruption 100, Demolition 50, Fumes 25); Eruption's front without Heat and Upheaval's behind, the
+  design's lines; Charnel's front, his pick's line. Heavy II in front kept at its old text: the design leaves Heavy II as it is.
+- `ERUPTION_SWAP`: `melds.gd used` (a use by his hand, `hero.gd _cast`, not an echo or a repeat) counts toward the 5th; the 5th use's
+  first hit that lands erupts (`_erupt`, 150%, 2 tiles), one that strikes nothing on the next that does; no pool; behind no heat, its
+  Burning Ground's Burn twice Flame's (`words.gd resolve`); `fx_melds3.gd` reads the front's count, the blaze at 4 of 5.
+- `THUNDER_SWAP`: in front Power's and Lightning's own (Shock, the splash), no bolt out of the sky, no stun, no harder hit; every 4th
+  use `_clap` round him for 80% of the average hit; behind, `monsters.gd _shock_beat`: every bolt of his Staggers what it strikes
+  (`stagger_from`) while a move of his has it behind.
+- `BLIGHT_NO_CLOUD`: `meldsredo_rules.gd killed`, no wither. `DEMOLITION_RUNES`: `wakes.gd add_rune`, no limit of one, 1.2 s, 1.5 wide
+  and hard. `BLOODLUST_NO_SPRAY`: `meldsredo3.gd struck`, no spray.
+- `BERSERK_NEW`: in front the quake below half his life (`meldsredo_rules.gd struck`), no 6% a stack, no red marks; behind
+  `hero.gd berserk_kill`: a stack of Might and of Frenzy to 2 past the most, kept 5 s from the last kill (`might_over_t`,
+  `frenzy_over_t`, `ten_wane`), a hit never lowers them, `might_stacks` to 7; no roar.
+- `CHARNEL_NEW`, Bone Burst: `meldsreap_rules.gd bone_burst`, a tenth of a second after the kill: those within 1.5 tiles struck for
+  50% of the average hit, physical, thrown 0.8 tiles (a boss never); what it kills bursts not again and leaves its soul; no Might, no
+  `charnel:might`. TOLD for Art's look: `{"t": "boneBurst", "x", "y", "r": 1.5, "to": [the monsters struck], "far": 0.8}`. No sound
+  of its own (none made; the design names the Bonebrute's only as “may”).
+- `UPHEAVAL_AT_MOST`: `last_words.gd dodge_surge` passes it over; `hero.gd _landed_on`, a hit that brings his Might to his most
+  (`most_might`, 7 with Momentum) calls `mh_surge.gd upheaval_spend`: all spent in a Surge round him, a third of Surging's surge a
+  stack (100% at 5). Its own blow gives one stack again, as the dodge's surge did. `melds52_rules.gd might_most`: it builds to his most.
+- `FUMES_FEED`: no cloud (`melds.gd hit`); `monster.gd _take`: while a move of his has Fumes in front, a Burning one takes 25% more of
+  his poison, a Poisoned one 25% more of his fire, hits and ticks.
+- `HEAVY_STAGGER`: `monster.gd rare_stagger` (and `stun_for`) take a stretch `k` and Daze's `short`: Bedrock 0.75 s, Daze 0.25 s and
+  again after 0.75 s, never past 1 s (an elite half), the 1.5 s from its end; `stretch_stagger` (Gravity, Standstill, Anchor:
+  `meldscity_rules.gd step`) by the strongest share from its length given, the wait moved with it; Bedrock's ring, Daze's stars,
+  Burden's weight and fall (`meldsredo3.gd _held`), Mangle's tear (`mh_bleed.gd`) on the Staggered.
+- `FRONTS_LEAVE_NOTHING`, each at its place: Stinger's venom (`mh_pierce.gd`), Gangrene's rot and Thornspray's roots and Bloodhex's
+  drips (`mh_bleed.gd`), Smoulder's coals and Inferno's trail (`melds52_rules.gd`), Glide's ice (`meldsredo_rules.gd used`),
+  Spearwall's row and Longspear's line (`mh_pierce.gd`), Bastion's walls, Resonance's ring and Tangle's snares (`mh_surge.gd`),
+  Aftermath's smoke (`melds46_rules.gd`), Quietus' brief mark (`mh_cull.gd`, the front's cull only). LEFT WITH NOTHING OF ITS OWN in
+  front: Quietus (Fleeting's and Culling's parts only) and Tangle (as the card says).
+- CHECKS (1 Dec 2026; each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME):
+  - `--only=tenmelds` (`scripts/check_ten_melds.gd`; it turns the switches itself and puts back what it found): 42 of 42. The texts
+    (30 melds, on and off); 1, four uses nothing, the fifth erupts round A, B and C for 150% of the hit as dealt, D not, no pool; a fifth
+    from 12 tiles off strikes nothing, the sixth erupts; behind no heat, its ground x2.00, A burning 40.68 a second against 20.34;
+    off, the pool and heat by hits. 2, it Shocks, no stun, B splashed, the 4th claps A and C for 80% of the average hit, D not; four uses
+    12 tiles off, the clap all the same; off, no Shock, a 0.5 s stun; behind, a beat of bolts Staggers A and B 0.5 s, the elite C 0.25
+    s, not again for 2.0 and 1.75 s, again at 2.1 s; off none. 3, no venom; behind its spread. 4, two runes lying 1.5 s after three
+    uses, reach 3.00 (Volatile's 2.00 x 1.5), 1.2 s, 228 against 304 (x0.75); off one, 4.00, 2.4 s. 5, sprays 0 (off 2). 6, nothing thrown
+    above half life, B and C at 40%; behind [5, 5], two kills [7, 7], a hit at 7 [7, 7], 5 s on [5, 5], no roar; off [5, 5] and the
+    roar. 7, A killed, no Might, one burst: C 105 (50% of the average hit, 105) and thrown, D 0; B killed by it bursts not again,
+    souls 2; off Might 8. 8, Might [1, 2, 3, 4, 1], spent once, a dodge none; with Momentum, at the seventh; off the dodge's. 9, a
+    poison blow of 100 as 125, a fire blow 156, B only Burned 125, a Burn tick of 40 as 50, no cloud; off 100, 40, the cloud. 10,
+    Bedrock 0.75 s, again after 2.25, its ring; Anchor 1.00 s, again after 2.50, the elite 0.50, Bedrock's 0.75 on one Bound with
+    Anchor's mark 1.00 (not 1.5); a boss none; Daze 0.25 s, again after 1.00, its stars; Burden's weight and fall, Mangle's tear;
+    off, 0.5, 0.4, never. 11, all fourteen: what each leaves seen off on the Strike, none of it on; Glide's skate stays.
+  - ALL ELEVEN OFF, THE GAME AS IT WAS: `--only=tenmeldsdump --dump=<file>` (`check_ten_melds_dump.gd`, which names none of them: the
+    thirty melds' texts, every move's `resolve` with each in front and behind at 0 and 100 points, and a fight of each on the Strike,
+    front and behind, and the Whirlwind's turn, stepped by hand), written before any rule was touched (ca9d21d3) and after: the same
+    to the byte (5388 lines), after every change since, the last at 5cb6dc71.
+  - THE CHECKS THAT HOLD TODAY'S NUMBERS, taught: under a switch on, a case it changes is held by `--only=tenmelds`
+    (`check_ten_melds.gd held_by`) and says so, in `check_melds.gd` (`--cases=meld:`), `check_redo.gd`, `check_high.gd`,
+    `check_melds52.gd`; `check_reap5.gd` holds Bone Burst itself. `--cases=reap5` 20 of 20 off and with `CHARNEL_NEW`.
+  - ARTERY BEHIND'S BURST, the miss the last bring-in found in `--cases=high:`: a test setup, not the rule. A had 429 life left after
+    the first Strike, and the second Strike's certain critical (Precise's mark spent) killed it; a dead one does not burst
+    (`mh_bleed.gd struck` asks `H.ok(m)`). Mended in the check: its pack 4000 life, as Bloodboil's and Mangle's. `--cases=high:artery`
+    9 of 9.
+  - THE DAMAGE CHECK (`--only=dmg`, the Warrior's quick attack into the floor 20 elite, `WS_DMG_WORDS` holding the words, the gear chosen
+    for them; `scratchpad/ten-melds/dmg/summary.txt`), all four words, today against new: ERUPTION behind (Power, Swift in front)
+    1,061,323 to 794,222 (x0.75); DEMOLITION behind 815,908 to 1,279,803 (x1.57); FUMES in front (Swift, Haymaker behind) 1,184,450 to
+    1,436,308 (x1.21); UPHEAVAL behind 786,990 to 878,635 (x1.12; the check never dodges, so today's surge never came). The rows with
+    the same words move by a tenth from run to run (Power in front alone, 325,622 and 293,322).
+- A FILM FOR HIM: `--only=tenmeldsfilm --shots=<dir> --frames=1` (`film_ten_melds.gd`; the switches it shows on for the run): Eruption
+  erupting every 5th attack, Thunder's Shock and Thunderclap in front, Demolition's runes on every attack, Bedrock's longer Stagger and
+  its ring, Glide, Tangle and Inferno in front with nothing on the floor. Made 1 Dec 2026 at 1266x584, 18 s,
+  `scratchpad/ten-melds/ten_melds_film.mp4` with its ten stills; looked at, frame by frame at its moments.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

@@ -185,8 +185,8 @@ func tick(m, dmg: float, moved: bool) -> float:
 				m.bleed_t = maxf(m.bleed_t, 0.6)
 				if H.once("bhex%d" % m.get_instance_id(), 1.0):
 					H.tell(id, "unending", m.world)
-				# (its blood drips into hex circles under it as it goes)
-				if H.once("drip%d" % m.get_instance_id(), H.n("bloodhex", "drip", 1.2)):
+				# (its blood drips into hex circles under it as it goes; FRONTS_LEAVE_NOTHING, words.gd: no more)
+				if not Words.FRONTS_LEAVE_NOTHING and H.once("drip%d" % m.get_instance_id(), H.n("bloodhex", "drip", 1.2)):
 					H.ground("hex", int(m.m52.get("bleed_i", 0)), m.world, 0.8, H.n("bloodhex", "circle", 3.0), 0.25)
 					H.tell(id, "drip", m.world)
 		"rimeblood":
@@ -293,8 +293,8 @@ func copy_hit(o, i: int) -> void:
 		o.m52["thorn_wide"] = true
 		o.bleed_dps *= H.n("thornspray", "wider", 1.3)
 		H.tell("thornspray", "wider", o.world)
-	# (thorns take root under it)
-	if H.once("troot%d" % o.get_instance_id(), 1.0):
+	# (thorns take root under it; FRONTS_LEAVE_NOTHING, words.gd: no more)
+	if not Words.FRONTS_LEAVE_NOTHING and H.once("troot%d" % o.get_instance_id(), 1.0):
 		H.thorns(i, o.world, 0.5, H.hero.avg_hit(i, H.n("thornspray", "root", 0.2)), 2.5, {"meld": "thornspray"})
 		H.tell("thornspray", "root", o.world)
 
@@ -331,7 +331,9 @@ func killed(m, i: int) -> void:
 	if H.f(i) == "gangrene" and m.poison_t > 0.0 and m.bleed_t > 0.0:
 		# (festering, it dies in a cloud of rot that poisons and bleeds those near)
 		H.tell("gangrene", "rot", m.world)
-		H.ground("venom", i, m.world, H.n("gangrene", "rot", 1.4), 4.0, H.hero.avg_hit(i, H.n("gangrene", "dps", 0.15)))
+		# (FRONTS_LEAVE_NOTHING, words.gd: its bleeding those near stays, the cloud of rot goes)
+		if not Words.FRONTS_LEAVE_NOTHING:
+			H.ground("venom", i, m.world, H.n("gangrene", "rot", 1.4), 4.0, H.hero.avg_hit(i, H.n("gangrene", "dps", 0.15)))
 		for q in H.near(m.world, H.n("gangrene", "rot", 1.4), 6, [m]):
 			_bleed(q, maxf(m.bleed_dps, H.hero.avg_hit(i, 0.2)) * 0.6, _secs(i))
 	if H.f(i) == "bloodburst" and m.bleed_t > 0.0:
@@ -520,7 +522,8 @@ func step(_dt: float) -> void:
 			continue
 		match str(o.m52.get("bleed_by", "")):
 			"mangle":
-				if o.stun_t > 0.0:
+				# (HEAVY_STAGGER, words.gd: as its Stagger ends too)
+				if (o.held_still() if Words.HEAVY_STAGGER else o.stun_t > 0.0):
 					o.m52["stunned"] = true
 				elif o.m52.get("stunned", false):
 					o.m52["stunned"] = false

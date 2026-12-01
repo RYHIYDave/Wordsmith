@@ -399,6 +399,9 @@ func dodge_surge(at: Vector2) -> void:
 	var most := 0.0
 	for k in 3:
 		var s: float = hero.loadout.r(k)["dodge_surge"]
+		# (UPHEAVAL_AT_MOST, words.gd: Upheaval's surge is at his most Might, not on his dodge: mh_surge.gd upheaval_spend)
+		if Words.UPHEAVAL_AT_MOST and hero.loadout.r(k)["meld_behind"] == "upheaval":
+			s = 0.0
 		var a: float = hero.avg_hit(k, s) if s > 0.0 else 0.0
 		if a > most:
 			most = a

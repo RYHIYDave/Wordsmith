@@ -290,7 +290,9 @@ func setup(id: String, side: String) -> void:
 			pack[k].life = pack[k].max_life * 0.08
 	# (Bloodboil and Mangle in front: enough life that the two Strikes and their burning and bleeding leave them standing, to
 	# walk boiling, or to tear as the stun ends)
-	if id in ["bloodboil", "mangle"] and side == "front":
+	# (Artery behind too: its burst waits on a critical on the marked one that leaves it standing. Seen 1 Dec 2026: A had 429 left
+	# after the first Strike, and the second Strike's certain critical (the mark spent) killed it, and a dead one does not burst)
+	if (id in ["bloodboil", "mangle"] and side == "front") or (id == "artery" and side == "behind"):
 		for m in pack:
 			m.max_life = 4000.0
 			m.life = 4000.0
@@ -302,6 +304,10 @@ func setup(id: String, side: String) -> void:
 
 ## One meld on one side of the Strike: its setup, the Strike (twice), what it waits on after, and its own moment watched for.
 func _case(id: String, side: String, snap: bool) -> String:
+	# (THE TEN MELDS, words.gd: a case whose rule a switch of that card has changed is held by --only=tenmelds while it is on)
+	var ten: String = preload("res://scripts/check_ten_melds.gd").held_by(id, side)
+	if ten != "":
+		return "%s:held by --only=tenmelds (%s on)" % [id, ten]
 	_fresh()
 	# (Purge in front waits on one blow culling three: the Whirl's, which strikes all round him; the Strike strikes one)
 	var whirl: bool = id == "purge" and side == "front"
