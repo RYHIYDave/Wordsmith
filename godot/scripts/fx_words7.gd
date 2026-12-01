@@ -113,6 +113,8 @@ var bleeders := {}
 var carriers := {}
 var hot := {}
 var panes := {}
+## (THE MIRROR STANDS: the panes that have once risen whole, by their zone's key: they stay so when their time begins again)
+var stood := {}
 var swing = null
 var sounds: Array = []
 var spirit_was := {}
@@ -199,6 +201,7 @@ func clear() -> void:
 	carriers = {}
 	hot = {}
 	panes = {}
+	stood = {}
 	swing = null
 	sounds = []
 	spirit_was = {}
@@ -301,6 +304,8 @@ func _sy(x: float, y: float, z := 0.0) -> float:
 
 ## (whether the place's floor lifts what stands on it anywhere: fx.gd's, as last read)
 var _lifted := false
+## (THE MIRROR STANDS: how much of a standing Mirror is let through while he stands in front of it, 0 to 1; 0 but there)
+var _veil := 0.0
 
 
 ## One dot of the game's pixels where it rounds it to (dot: its fillRect).
@@ -308,6 +313,8 @@ var _lifted := false
 func _dot(x: float, y: float, col: Color, w := 1, h := 1) -> void:
 	var px := floorf(x + 0.5)
 	var py := floorf(y + 0.5)
+	if _veil > 0.0 and not _dith(px, py, 1.0 - _veil, 31):
+		return
 	if _rec != null:
 		for j in h:
 			for i in w:
@@ -2485,8 +2492,9 @@ func _mirror_behind(a: Dictionary) -> void:
 			_dot(px + ((1.0 if i % 2 else -1.0) if k > tall / 2.0 else 0.0), by + 1 - k, C[5] if k == int(floorf(tall)) - 1 else C[3])
 			k += 1
 		_dot(px + 1, by + 1, C[1])
-	# its attack again: his cut, in glass, the same shape as his, coming out of it and landing (not while it only stands)
-	if a["part"] != "zone" and t < GLASS_CUT:
+	# its attack again: his cut, in glass, the same shape as his, coming out of it and landing (not while it only stands, nor as
+	# it breaks)
+	if a["part"] == "cast" and t < GLASS_CUT:
 		var ang := atan2(float(a["dy"]), float(a["dx"]))
 		var reach: float = float(swing["reach"]) if swing != null else 1.5
 		_glass_cut(a["x"], a["y"], ang, reach, t)
@@ -2563,6 +2571,314 @@ func _mirror_monster(a: Dictionary) -> void:
 
 
 # =====================================================================================================================
+# THE MIRROR STANDS (words.gd MIRROR_STANDS, off: pictures first). Art's, the card change-the-shape-words-rules (the design,
+# docs/gameplay/seven_small_rule_changes.md, part 5e): one Mirror stands 6 s and repeats every attack he makes, and breaks once.
+# Today's one film (cast, crack, shatter: mirrorBehind) is cut in two and the cast made to read again and again:
+#   STANDING (the rules' zone `mirror`, drawn as today): the pane where he stood, his reflection in it. With the switch: once
+#     risen it stays risen when its time begins again; it never sinks, it breaks; a little cyan glint runs round its rim every
+#     1.5 s (it is there, and his); in its last second hairline cracks creep into it.
+#   A REPEAT (`mirrorCast`, part "repeat"): the pane lights and STAYS WHOLE: a ring of light runs out over its glass from its
+#     heart, its rim flares the friend's cyan, sparks leave its face the way it aims. A tap's repeat ("tap"): today's cut in glass
+#     coming out of it, and landing. A big move's ("big"): a bigger flare, a star at its heart, rays and a spray of glass light
+#     flung the way it aims, a ring on the floor at its foot. A held move's cut or tick ("cut"): a small quick pulse.
+#   ITS TIME BEGUN AGAIN (`mirrorStand`, part "stand"): a band of light sweeps up its glass.
+#   ITS BREAK (`mirrorBreak`, part "break"): today's cracking and shattering alone, its cracks going on from where its last
+#     second left them, a flash as it bursts.
+# Hooks (events through hero._tell, read in `event`), for Build:
+#   mirrorCast {x, y, dx, dy, how: "tap" | "big" | "cut", stays} : a repeat from the Mirror at (x, y) toward (dx, dy); `stays`
+#     defaults to MIRROR_STANDS (false: today's film, the Mirror spent).
+#   mirrorStand {x, y} : the Mirror at (x, y) has begun its 6 s again (keep its zone where it is, its key, and set its `t` to 0).
+#   mirrorBreak {x, y} : the Mirror at (x, y) breaks; send it the frame its zone is taken out (its time run out, or another laid).
+
+## (a repeat's time, each kind; its time begun again's; how far into its cracking its last second takes it)
+const MIRROR_REPEAT := {"tap": 0.38, "big": 0.55, "cut": 0.2}
+const MIRROR_RENEW := 0.4
+const MIRROR_WARN := 1.0
+const MIRROR_WARN_CRACK := 0.1
+const MIRROR_GLINT_EVERY := 1.5
+const MIRROR_GLINT_RUN := 0.5
+
+
+## The Mirror the rules keep nearest (x, y), within 0.6 tiles, or null.
+func _mirror_zone_at(x: float, y: float) -> Variant:
+	var best = null
+	var bd := 0.6
+	for z: Dictionary in view["zones"]:
+		if zone_w7(z) != "mirror":
+			continue
+		var d := _hyp(float(z["x"]) - x, float(z["y"]) - y)
+		if d <= bd:
+			bd = d
+			best = z
+	return best
+
+
+## A repeat begins: over the pane if it stands risen (`bare` if it has not risen yet: he stands on it), or a whole pane drawn with
+## it (`lone`) if the rules keep none there.
+func _mirror_repeat_at(x: float, y: float, dx: float, dy: float, how: String) -> void:
+	if not MIRROR_REPEAT.has(how):
+		how = "tap"
+	var z = _mirror_zone_at(x, y)
+	var bare := false
+	var lone := z == null
+	if z != null:
+		x = z["x"]
+		y = z["y"]
+		bare = _pane_up(z) < 0.0 or (not stood.has(z["key"]) and float(z["t"]) - _pane_up(z) < T_PANE * 0.5)
+	var a := play("mirroring", "behind", {"part": "repeat", "x": x, "y": y, "dx": dx, "dy": dy, "dur": float(MIRROR_REPEAT[how]),
+		"seed": _zone_seed({"x": x, "y": y}) + int(clock * 60.0) % 997})
+	a["how"] = how
+	a["bare"] = bare
+	a["lone"] = lone
+
+
+## The pane's rows, left and right edge on the screen, at row `y` (or [] if the row is not in it).
+static func _pane_row(y: float, bx: float, top: float, Ht: float) -> Array:
+	var x0 := 99999.0
+	var x1 := -99999.0
+	for x in range(int(floorf(bx - 12.0)), int(ceilf(bx + 12.0)) + 1):
+		if pane_inside(x, y, bx, top, Ht):
+			x0 = minf(x0, x)
+			x1 = maxf(x1, x)
+	return [] if x0 > x1 else [x0, x1]
+
+
+## Hairline cracks in the pane, `crack` seconds into its cracking: the same as mirrorBehind lays them, the same seed.
+func _mirror_cracks(bx: float, top: float, Ht: float, seed: int, crack: float) -> void:
+	var C: PackedColorArray = RAMP["mirroring"]
+	var k := _c01(crack / 0.3)
+	for i in 4:
+		var px := bx + (_h(i, seed, 7) - 0.5) * 8.0
+		var py := top + Ht * (0.3 + _h(i, seed, 8) * 0.4)
+		var s := 0
+		while s < 12.0 * k:
+			px += (_h(s, i, seed) - 0.5) * 3.0
+			py += (_h(s, i, seed + 3) - 0.5) * 3.0
+			if pane_inside(px, py, bx, top, Ht):
+				_dot(px, py, C[5])
+			s += 1
+
+
+## How much of the Mirror `z` is let through: 0.6 while he stands in front of it (nearer the eye) and his body is over it on
+## the screen.
+func _mirror_veil(z: Dictionary) -> float:
+	var h: Dictionary = view["hero"]
+	if float(h["x"]) + float(h["y"]) <= float(z["x"]) + float(z["y"]):
+		return 0.0
+	var dx := _sx(h["x"], h["y"]) - _sx(z["x"], z["y"])
+	var dy := _sy(h["x"], h["y"]) - _sy(z["x"], z["y"])
+	# (his body, some 30 high above his feet, over the pane, 38 high above its foot, 18 wide)
+	return 0.6 if absf(dx) < 16.0 and dy > -4.0 and dy < 30.0 else 0.0
+
+
+## Standing (the switch on): the pane as today, kept risen, never sinking; a glint round its rim now and then; cracks creeping in
+## over its last second.
+func _mirror_standing(z: Dictionary, a: Dictionary) -> void:
+	if _taken_over(z, "mirroring", "break"):
+		return
+	var key: String = z["key"]
+	if stood.has(key) or float(a["t"]) >= T_PANE:
+		stood[key] = true
+		a["t"] = maxf(float(a["t"]), T_PANE)
+	# (it never sinks: it breaks, `mirrorBreak`)
+	a["dur"] = float(a["t"]) + 1.0
+	# (it is drawn over the figures: while he stands in front of it, over it on the screen, it is let half through, that he is seen)
+	_veil = _mirror_veil(z)
+	_mirror_behind(a)
+	_veil = 0.0
+	if not stood.has(key):
+		return
+	var bx := _sx(z["x"], z["y"])
+	var by := _sy(z["x"], z["y"])
+	var Ht := 38.0
+	var top := by - Ht
+	# a glint running round its rim, up its left side, over its arch and down its right, every 1.5 s
+	var g := fmod(float(z["t"]) + float(a["seed"] % 97) * 0.01, MIRROR_GLINT_EVERY)
+	if g < MIRROR_GLINT_RUN:
+		var u := g / MIRROR_GLINT_RUN
+		var row := by - 1.0 - (u / 0.5) * (Ht - 1.0) if u < 0.5 else top + 1.0 + ((u - 0.5) / 0.5) * (Ht - 2.0)
+		var r := _pane_row(roundf(row), bx, top, Ht)
+		if not r.is_empty():
+			_glint(float(r[0]) if u < 0.5 else float(r[1]), roundf(row), 2 if absf(u - 0.5) < 0.3 else 1, FRIEND[2], FRIEND[3])
+	# its last second: hairline cracks creep in (its break goes on from them)
+	var left := float(z["dur"]) - float(z["t"])
+	if left < MIRROR_WARN:
+		_mirror_cracks(bx, top, Ht, int(a["seed"]), MIRROR_WARN_CRACK * (1.0 - left / MIRROR_WARN))
+
+
+## A repeat: the pane lights and stays whole (and its cut in glass, for a tap).
+func _mirror_repeat(a: Dictionary) -> void:
+	var C: PackedColorArray = RAMP["mirroring"]
+	var t: float = a["t"]
+	var how: String = a.get("how", "tap")
+	var seed: int = a["seed"]
+	var q := _c01(t / float(a["dur"]))
+	var bx := _sx(a["x"], a["y"])
+	var by := _sy(a["x"], a["y"])
+	var Ht := 38.0
+	var Wd := 18.0
+	var top := by - Ht
+	var left := bx - Wd / 2.0
+	var heart := Vector2(bx, top + Ht * 0.45)
+	# (the way it aims, on the screen)
+	var ax := (float(a["dx"]) - float(a["dy"])) * 16.0
+	var ay := (float(a["dx"]) + float(a["dy"])) * 8.0
+	var al := maxf(0.001, sqrt(ax * ax + ay * ay))
+	ax /= al
+	ay /= al
+	var big := how == "big"
+	var cut := how == "cut"
+	if bool(a.get("lone", false)):
+		var z := {"id": -1, "word": "mirroring", "side": "behind", "part": "zone", "t": 1.0, "dur": 99.0, "seed": _zone_seed(a), "x": a["x"], "y": a["y"],
+			"x1": a["x"], "y1": a["y"], "dx": 1.0, "dy": 0.0, "ids": [], "pts": [], "r": 0.5, "delay": 0.0, "width": 1.0, "stone": false, "dieT": 0.0, "rules": false, "whole": false}
+		_mirror_behind(z)
+	if not bool(a.get("bare", false)):
+		# a ring of light running out over its glass from its heart (two for a big move)
+		var rings := [0.0, 0.12] if big else [0.0]
+		for d0 in rings:
+			var rq := _c01((t - float(d0)) / (0.32 if big else (0.16 if cut else 0.24)))
+			if rq <= 0.0 or rq >= 1.0:
+				continue
+			var rr := 2.0 + (30.0 if big else 22.0) * _ease_out(rq)
+			for y in range(int(floorf(top)), int(floorf(by)) + 1):
+				for x in range(int(floorf(left - 2.0)), int(ceilf(left + Wd + 2.0)) + 1):
+					if not pane_inside(x, y, bx, top, Ht):
+						continue
+					var dd := sqrt((x - heart.x) * (x - heart.x) * 2.2 + (y - heart.y) * (y - heart.y))
+					if absf(dd - rr) < 1.3 and _dith(x, y, 1.0 - rq * 0.7, seed):
+						_dot(x, y, C[5] if rq < 0.4 else C[4])
+		# a bright band of light swept across its face, the way it aims
+		var bq := _c01(t / (0.2 if cut else 0.3))
+		if bq < 1.0:
+			var b0 := -6.0 + 40.0 * bq
+			for y in range(int(floorf(top)), int(floorf(by)) + 1):
+				for x in range(int(floorf(left - 2.0)), int(ceilf(left + Wd + 2.0)) + 1):
+					if not pane_inside(x, y, bx, top, Ht):
+						continue
+					var band := ((x - left) if ax >= 0.0 else (left + Wd - x)) * 0.9 + (y - top) * 0.55
+					if absf(band - b0) < (2.5 if big else 1.5):
+						_dot(x, y, C[5] if absf(band - b0) < 0.8 else C[4])
+		# its rim flaring the friend's cyan, then cooling
+		var fl := 1.0 - _c01(t / (0.3 if big else (0.14 if cut else 0.22)))
+		if fl > 0.0:
+			for y in range(int(floorf(top)), int(floorf(by)) + 1):
+				for x in range(int(floorf(left - 2.0)), int(ceilf(left + Wd + 2.0)) + 1):
+					if not pane_inside(x, y, bx, top, Ht):
+						continue
+					var edge := not pane_inside(x - 1, y, bx, top, Ht) or not pane_inside(x, y - 1, bx, top, Ht) or not pane_inside(x + 1, y, bx, top, Ht) or not pane_inside(x, y + 1, bx, top, Ht)
+					if edge and _dith(x, y, fl, seed + 1):
+						_dot(x, y, C[5] if (x + y) % 3 == 0 and fl > 0.5 else FRIEND[3])
+						# (its glow outside it, for a big move)
+						if big and fl > 0.4 and (x + y) % 2 == 0:
+							_dot(x + (-1 if x < bx else 1), y, FRIEND[2])
+	# a big move's: a star at its heart, rays and a spray of glass light flung the way it aims, a ring on the floor at its foot
+	if big:
+		# (the whole pane blazing white for an instant)
+		if t < 0.1 and not bool(a.get("bare", false)):
+			for y in range(int(floorf(top)), int(floorf(by)) + 1):
+				for x in range(int(floorf(left - 2.0)), int(ceilf(left + Wd + 2.0)) + 1):
+					if pane_inside(x, y, bx, top, Ht) and _dith(x, y, 0.75 - t * 6.0, seed + 3):
+						_dot(x, y, C[5] if (x + y) % 3 else C[4])
+		if t < 0.26:
+			var sq := t / 0.26
+			_star(heart.x, heart.y, 10.0 + 22.0 * (1.0 - sq), _pc([C[2], C[3], C[4], C[5]]), seed, 8, t * 3.0)
+			_star(heart.x, heart.y, 4.0 + 10.0 * (1.0 - sq), _pc([FRIEND[0], FRIEND[1], FRIEND[2], FRIEND[3]]), seed + 5, 4, 0.4)
+		for i in 7:
+			var an := atan2(ay, ax) + (float(i) - 3.0) * 0.24 + (_h(i, seed, 11) - 0.5) * 0.12
+			var rq := _c01((t - i * 0.012) / 0.28)
+			if rq <= 0.0 or rq >= 1.0:
+				continue
+			var L0 := 8.0 + 44.0 * _ease_out(rq)
+			var L1 := L0 + 22.0 * (1.0 - rq)
+			_streak(heart.x + cos(an) * L0, heart.y + sin(an) * L0 * 0.75, heart.x + cos(an) * L1, heart.y + sin(an) * L1 * 0.75,
+				_pc([C[2], C[3], C[4], C[5]]) if i % 2 == 0 else _pc([FRIEND[0], FRIEND[1], FRIEND[2], FRIEND[3]]), 2 if i == 3 else 1, 0.0, 1.0 - rq * 0.5)
+		for i in 16:
+			var an := atan2(ay, ax) + (_h(i, seed, 12) - 0.5) * 1.3
+			var sp := 50.0 + _h(i, seed, 13) * 60.0
+			var s := t - _h(i, seed, 14) * 0.06
+			if s <= 0.0:
+				continue
+			var px := heart.x + cos(an) * sp * s
+			var py := heart.y + sin(an) * sp * s * 0.75 - 20.0 * s + 120.0 * s * s
+			if py > by + 6.0:
+				continue
+			_sliver(px, py, an + s * 14.0, 2.0 + _h(i, seed, 15) * 3.0, C)
+			if i % 3 == 0 and s < 0.3:
+				_glint(px, py, 1, FRIEND[3])
+		var fq := _c01(t / 0.4)
+		if fq < 1.0:
+			var fr := 8.0 + 44.0 * _ease_out(fq)
+			for i in 56:
+				var an := TAU * i / 56.0
+				if not _dith(bx + cos(an) * fr, by + sin(an) * fr * 0.5, 1.0 - fq, seed + 2):
+					continue
+				_dot(bx + cos(an) * fr, by + 1.0 + sin(an) * fr * 0.5, C[4] if i % 4 else FRIEND[3])
+	elif not bool(a.get("bare", false)):
+		# sparks leaving its face, the way it aims
+		var n := 2 if cut else 5
+		for i in n:
+			var s := t - i * 0.02
+			if s <= 0.0 or s > 0.25:
+				continue
+			var an := atan2(ay, ax) + (_h(i, seed, 16) - 0.5) * 1.0
+			var px := heart.x + (_h(i, seed, 17) - 0.5) * 10.0 + cos(an) * 90.0 * s
+			var py := heart.y + (_h(i, seed, 18) - 0.5) * 18.0 + sin(an) * 60.0 * s
+			_glint(px, py, 1, FRIEND[3] if i % 2 == 0 else C[4])
+	else:
+		# (bare: he stands where it stands, its pane not yet risen: a glint of glass at his feet)
+		if t < 0.16:
+			_star(bx, by - 6.0, 4.0 + 6.0 * (1.0 - t / 0.16), _pc([C[2], C[3], C[4], C[5]]), seed, 6)
+	# a tap's repeat: its cut in glass, the same shape as his, coming out of it and landing (today's)
+	if how == "tap" and t < GLASS_CUT:
+		var ang := atan2(float(a["dy"]), float(a["dx"]))
+		var reach: float = float(swing["reach"]) if swing != null else 1.5
+		_glass_cut(a["x"], a["y"], ang, reach, t)
+		_glass_hits(a["x"], a["y"], ang, reach, t)
+
+
+## Its 6 s begun again: a band of light sweeps up its glass, bottom to top, its rim glinting cyan as it passes.
+func _mirror_renewed(a: Dictionary) -> void:
+	var C: PackedColorArray = RAMP["mirroring"]
+	var t: float = a["t"]
+	var q := _c01(t / (float(a["dur"]) * 0.8))
+	if q >= 1.0:
+		return
+	var bx := _sx(a["x"], a["y"])
+	var by := _sy(a["x"], a["y"])
+	var Ht := 38.0
+	var top := by - Ht
+	var row := by - Ht * _ease_out(q)
+	for y in range(int(floorf(row - 3.0)), int(ceilf(row + 3.0)) + 1):
+		var r := _pane_row(y, bx, top, Ht)
+		if r.is_empty():
+			continue
+		var d := absf(y - row)
+		for x in range(int(r[0]), int(r[1]) + 1):
+			if d < 1.0:
+				_dot(x, y, C[5])
+			elif _dith(x, y, 1.0 - d / 3.0, int(a["seed"])):
+				_dot(x, y, C[4])
+		_dot(r[0] - 1, y, FRIEND[3])
+		_dot(r[1] + 1, y, FRIEND[3])
+
+
+## Its break: today's cracking and shattering alone (mirrorBehind, from where its last second's cracks left off), a flash as it
+## bursts.
+func _mirror_break(a: Dictionary) -> void:
+	_mirror_behind(a)
+	var crack: float = float(a["t"]) - float((a["pts"] as Array)[0])
+	var since := crack - T_BREAKING
+	if since >= 0.0 and since < 0.14:
+		var C: PackedColorArray = RAMP["mirroring"]
+		var bx := _sx(a["x"], a["y"])
+		var by := _sy(a["x"], a["y"])
+		var k := since / 0.14
+		_star(bx, by - 18.0, 6.0 + 14.0 * (1.0 - k), _pc([C[2], C[3], C[4], C[5]]), int(a["seed"]), 8)
+		_glint(bx - 6.0, by - 26.0, 2, FRIEND[3])
+		_glint(bx + 5.0, by - 10.0, 1, FRIEND[3])
+
+
+# =====================================================================================================================
 # The hooks fx.gd calls.
 
 ## Which layers each look is in (LAYERS).
@@ -2606,7 +2922,12 @@ func _draw_act(a: Dictionary, floor: bool) -> void:
 			elif not floor:
 				_plunder_monster(a)
 		"mirroring:front": _mirror_front(a)
-		"mirroring:behind": _mirror_behind(a)
+		"mirroring:behind":
+			match str(a["part"]):
+				"repeat": _mirror_repeat(a)
+				"stand": _mirror_renewed(a)
+				"break": _mirror_break(a)
+				_: _mirror_behind(a)
 		"mirroring:monster": _mirror_monster(a)
 
 
@@ -2675,7 +2996,10 @@ func _draw_zones(floor: bool) -> void:
 			var a := _zone_act(z, "mirroring", "behind")
 			a["t"] = float(z["t"]) - up
 			a["dur"] = float(z["dur"]) - up
-			_mirror_behind(a)
+			if Words.MIRROR_STANDS:
+				_mirror_standing(z, a)
+			else:
+				_mirror_behind(a)
 
 
 ## What lasts on those the words touch: the bleeding, his gold carried off, a monster with Culling while he is low (drawStates).
@@ -2793,6 +3117,9 @@ func spots() -> Array:
 		if up < 0.0:
 			continue
 		var fade := _c01((float(z["t"]) - up) / 0.25) * _c01((float(z["dur"]) - float(z["t"])) / 0.4)
+		# (THE MIRROR STANDS: once risen, its time begun again leaves it lit)
+		if k == "mirror" and Words.MIRROR_STANDS and stood.has(z["key"]):
+			fade = _c01((float(z["dur"]) - float(z["t"])) / 0.4)
 		out.append([_sx(z["x"], z["y"]), _sy(z["x"], z["y"]) - (18.0 if k == "mirror" else 4.0), 34.0 if k == "mirror" else 30.0 + float(z["r"]) * 20.0, (0.5 if k == "thorns" else 0.7) * fade])
 	return out
 
@@ -3210,7 +3537,22 @@ func event(e: Dictionary) -> void:
 						bd = d
 						x = z["x"]
 						y = z["y"]
-			play("mirroring", "behind", {"part": "cast", "x": x, "y": y, "dx": float(e.get("dx", h["fx"])), "dy": float(e.get("dy", h["fy"])), "dur": T_CAST + T_BREAKING + T_SHATTER})
+			if bool(e.get("stays", Words.MIRROR_STANDS)):
+				_mirror_repeat_at(x, y, float(e.get("dx", h["fx"])), float(e.get("dy", h["fy"])), str(e.get("how", "tap")))
+			else:
+				play("mirroring", "behind", {"part": "cast", "x": x, "y": y, "dx": float(e.get("dx", h["fx"])), "dy": float(e.get("dy", h["fy"])), "dur": T_CAST + T_BREAKING + T_SHATTER})
+		# (THE MIRROR STANDS, words.gd MIRROR_STANDS: its 6 s begun again, and its one break)
+		"mirrorStand":
+			if Words.MIRROR_STANDS:
+				var z = _mirror_zone_at(float(e.get("x", hxw)), float(e.get("y", hyw)))
+				if z != null and _pane_up(z) >= 0.0:
+					play("mirroring", "behind", {"part": "stand", "x": z["x"], "y": z["y"], "seed": _zone_seed(z), "dur": MIRROR_RENEW})
+		"mirrorBreak":
+			if Words.MIRROR_STANDS:
+				var bxw := float(e.get("x", hxw))
+				var byw := float(e.get("y", hyw))
+				play("mirroring", "behind", {"part": "break", "x": bxw, "y": byw, "seed": _zone_seed({"x": bxw, "y": byw}), "pts": [-MIRROR_WARN_CRACK],
+					"dur": T_BREAKING - MIRROR_WARN_CRACK + T_SHATTER})
 		"mirrorBack":
 			var m = _mon(e.get("id"), true)
 			if m == null:
@@ -3220,7 +3562,7 @@ func event(e: Dictionary) -> void:
 
 
 ## The plain looks the effects would draw of these are the seven's to draw (fx.ts handle, ownsEventW7).
-const OWN := ["pierceLine", "lance", "bleedOn", "heroBleed", "reapSoul", "spirit", "spiritHit", "rise", "culled", "cullBlow", "surge", "goldSpray", "goldBurst", "goldStolen", "reflection", "mirrorCast", "mirrorBack"]
+const OWN := ["pierceLine", "lance", "bleedOn", "heroBleed", "reapSoul", "spirit", "spiritHit", "rise", "culled", "cullBlow", "surge", "goldSpray", "goldBurst", "goldStolen", "reflection", "mirrorCast", "mirrorBack", "mirrorStand", "mirrorBreak"]
 
 
 static func owns_event(e: Dictionary) -> bool:
@@ -3254,6 +3596,9 @@ func read() -> void:
 	if last != null:
 		for z: Dictionary in last.zones:
 			zones.append({"key": "%s:%s:%s" % [z["kind"], z["x"], z["y"]], "kind": z["kind"], "x": z["x"], "y": z["y"], "r": z["r"], "t": z["t"], "dur": z["dur"]})
+			# (a zone drawn as another's look: THE MIRROR STANDS' film lays a Mirror the rules of today leave alone)
+			if z.has("look"):
+				zones[-1]["look"] = z["look"]
 	var perils = fx.monsters.get("perils") if fx.monsters != null and is_instance_valid(fx.monsters) else null
 	if perils != null and is_instance_valid(perils):
 		for p: Dictionary in perils.list:
@@ -3462,7 +3807,7 @@ func _pane_picture(bx: float, by: float, top: float, Ht: float) -> void:
 			_pane_made.erase(_pane_made.keys()[0])
 	var made: Dictionary = _pane_made[key]
 	_flush()
-	_segs.append({"tex": made["tex"], "rect": Rect2(x0 * 2.0, y0 * 2.0, float(made["w"]) * 2.0 / dn, float(made["h"]) * 2.0 / dn), "mod": Color(1, 1, 1, 0.85)})
+	_segs.append({"tex": made["tex"], "rect": Rect2(x0 * 2.0, y0 * 2.0, float(made["w"]) * 2.0 / dn, float(made["h"]) * 2.0 / dn), "mod": Color(1, 1, 1, 0.85 * (1.0 - _veil * 0.75))})
 
 
 ## A picture among what stands at depth `depth` (x + y, tiles), its anchor at (x, y) on the screen (game pixels): `pic` {tex,

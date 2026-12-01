@@ -396,6 +396,9 @@ func _begin_channel(i: int, at: Vector2) -> void:
 	if def["kind"] == "beam":
 		h.sfx.play("beam", linear_to_db(0.8))
 	h._boons(i)
+	# (MIRROR_STANDS, words.gd: Mirroring behind a held move lays its Mirror as the hold begins; the Mirror makes each bite again)
+	if Words.MIRROR_STANDS and h.last != null:
+		h.last.mirror_leave(i)
 	let_go_t = -1.0
 
 
@@ -443,6 +446,9 @@ func _update_channel(dt: float) -> void:
 		if leaves:
 			ch["wake"] = float(ch["wake"]) + float(T["tune"]["channelWake"])
 		_channel_bite(i, h.world, h.face, 1.0, false, leaves, int(ch["bites"]) == 0)
+		# (MIRROR_STANDS, words.gd: the Mirror makes the bite again)
+		if h.last != null:
+			h.last.mirror_cut(h.world, h.face, func(at: Vector2, w: Vector2, f: float) -> void: _channel_bite(i, at, w, f, true, false, false))
 		ch["next"] = float(ch["next"]) + tick
 		ch["bites"] = int(ch["bites"]) + 1
 	ch["t"] = float(ch["t"]) + dt

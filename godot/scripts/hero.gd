@@ -2013,8 +2013,9 @@ func _spin(dt: float, held: bool) -> void:
 		_time_word_sound(1)
 		_cast(1, "whirl", world, face)
 		_boons(1)
-		# (THE LAST WORDS, once a spin as its boons are: its reflection, and the mirrors', one turn of it where they stand)
-		last.cast(1, world, face, 1.0, func(p: Vector2, _w: Vector2, f: float) -> void: _whirl1_cut(p, f, true))
+		# (THE LAST WORDS, once a spin as its boons are: its reflection, and the mirrors', one turn of it where they stand; MIRROR_STANDS,
+		# words.gd: the Mirror makes each cut again as it lands, below)
+		last.cast(1, world, face, 1.0, func(p: Vector2, _w: Vector2, f: float) -> void: _whirl1_cut(p, f, true), true)
 	if _landed:
 		# (let go: the rest of its follow-through, standing out of the spin)
 		_spun += dt
@@ -2031,6 +2032,8 @@ func _spin(dt: float, held: bool) -> void:
 		if leaves:
 			_whirl_wake += WHIRL["wake"]
 		_bite(world, face, 1.0, false, leaves)
+		# (MIRROR_STANDS, words.gd: the Mirror makes the cut again)
+		last.mirror_cut(world, face, func(p: Vector2, w: Vector2, f: float) -> void: _bite(p, w, f, true, false))
 		_bites += 1
 		_next_bite += tick
 	_spun += dt
@@ -2368,12 +2371,10 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var shocked := shock_t > 0.0
 	if shocked:
 		dmg *= 1.2
-	# GUARDING behind: inside a ward he takes less (the strongest ward he stands in)
+	# GUARDING behind: inside a ward he takes less (the strongest ward he stands in: wakes.gd ward_at, which an ally would ask too)
 	var ward := 0.0
 	if wakes != null and is_instance_valid(wakes):
-		for z in wakes.list:
-			if z["kind"] == "ward" and world.distance_to(Vector2(z["x"], z["y"])) <= float(z["r"]):
-				ward = maxf(ward, float(z["dmg"]))
+		ward = wakes.ward_at(world)
 	if ward > 0.0:
 		dmg *= 1.0 - ward
 	# (THE CITY'S WORDS: HEXING behind, a blow from one standing in a hex circle is weaker)

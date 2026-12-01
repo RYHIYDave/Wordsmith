@@ -2472,6 +2472,109 @@ Frenzied does in front, “The more hurt you are, the harder you hit”; the 25 
     (`tap_pace`); `--cases=m52:<the 24 with Frenzied>` 9 of 9 (48 cases) and `--cases=redo:<those>` 5 of 5, unchanged;
     `--only=damagewords` 54 of 54; `--only=heroes --cls=ranger` 5 of 5.
 
+## Seven small rule changes to his new descriptions: Guarding, Stilling, Bleeding, Plundering, Mirroring, the door words, Sunder (the Build agent, 30 Nov 2026; ALL TEN SWITCHES OFF until his yes)
+
+His words, in the Story chat, 29 Nov 2026 (his clock), each a correction of a word's description (the card
+`change-the-shape-words-rules`, seven cards folded into one); the design is `docs/gameplay/seven_small_rule_changes.md` (each part's
+section d is this build). HIS ANSWERS, as the dispatcher passed them on: Stilling, “Still slows actions, Chill slows movement
+(Recommended)”; inside a Time Bubble, 22:31, “No, shots fly at full speed (Recommended)”; Sunder, 21:44, “Sunder is good, take the
+crack out”; the Mirror's looks, 30 Nov 2026, by 15:57, “Yes, looks good (Recommended)”; asked whether an attack near the Mirror, which
+begins its 6 s again, is also repeated by it, “Yes, it repeats it too (Recommended)”.
+
+- THE TEN SWITCHES, one to a rule, in `words.gd` (MIRROR_STANDS above the others, Art's, its rule now built under it), ALL OFF:
+  `WARD_ALLIES`, `STILL_ACTIONS`, `CHILL_FEET_ONLY`, `BUBBLE_SHOTS_FLY`, `THORNS_BLEED`, `PLUNDER_PULL`, `MIRROR_STANDS`, `DOOR_ROLL`,
+  `SUNDER_STAGGER`, `ONE_STAGGER` (the list `Words.SHAPE`). To switch one on, its one line; for a run, `WS_<NAME>=1`; a check turns one
+  with `Words.shape(name, on)`. With all ten off the game is as it was to the byte (below). The design's numbers are constants beside
+  them: `MIRROR_STAND` (25%, 0.1% a point of Intelligence, 40% at most, 6 s, renewed within 1 tile), `PLUNDER_PULLED` (25%, 0.25% a
+  point of Dexterity, 50% at most), `DOOR_ROLL_FROM`/`TO` (100, 200), `STAGGER_SECS` (0.5). `words.json` is not touched.
+- `WARD_ALLIES`: `wakes.gd ward_at(at)`, the strongest ward's share at a spot; a blow on him asks it (`hero.gd hurt_by`, the same
+  numbers whatever the switch); the line says “you and your allies inside it take 33% less damage”. No ally can be harmed today, so
+  nothing in a fight changes.
+- `STILL_ACTIONS`: a monster's whole clock is still slowed by a Still and a Time Bubble (`time_of`, kept each step as `_tk`), but every
+  step it takes is its pace over that clock (`monster.gd slow()`, which every walker, charge, leap and gait already multiplies by), and
+  its walking pictures run on the real clock. A boss by half, as before. `CHILL_FEET_ONLY`: a wind-up runs in its own time Chilled
+  (`monster.gd wind_chill()`, the two lines that were `0.6 + 0.4 * slow()`, and `act1/act1.gd`'s). `BUBBLE_SHOTS_FLY`: `monsters.gd
+  _fly`, no crawling in a bubble. The lines: “Stilling: what it hits is Stilled for 2 s: 40% reduced action speed (its attacks and
+  its waits, not its walk).”; “of Stillness: leaves a Time Bubble for 4 s; enemies within it have 60% reduced action speed” (and, with
+  BUBBLE_SHOTS_FLY off, “, and their shots in it fly as much slower”).
+- `THORNS_BLEED`: Bleeding behind's figure is Bleeding's own (`dps`, `dpsMost`, 0.1% a point of Strength); `last_words.gd
+  _step_zones`: at each half-second beat no cut and no `bleed_cut` sound, the enemy within set Bleeding with the thorns' figure
+  (`bleed_k` of `dmg`: 1 for the plain thorns and for a meld's thorns that are a share of them, Lacerate's path, Bloodrage's spring,
+  Fangs' ring and Thornspray's flung patches carrying their parent's; 0.5, the half that bled, for thorns of a figure of their own:
+  Harrow's row, Thornspray's roots, Bloodhex's), never over a harder Bleed; the meld's own touch (`mh_bleed.gd cut`) still at each beat.
+- `PLUNDER_PULL`: `last_words.gd killed` sets `loot.kill_fly` as the kill is answered and drops the quarter more where the enemy fell;
+  every gold drop made until the kill's own drops are done (its own, Plundering in front's, a Plundering monster's stolen gold) is
+  marked `fly` and flies to him from any distance (`loot.gd` the pick-up loop), Gold Find and the door's gold counted as it arrives;
+  `monster.gd _die` clears it with `kill_mf`. The burst look (`goldBurst`) at the kill, `plunder_stream` as each flying piece arrives.
+- `MIRROR_STANDS`: `last_words.gd mirror()`, `mirror_repeat`, `mirror_cut`, `mirror_leave`, `mirror_break`. `cast` (every use by his
+  hand): the Mirror repeats it (`how` "tap" for move 0, "big" for the others; not for a held move's start, `held`), then Mirroring
+  behind lays it, or within a tile of it begins its time again (`mirrorStand`; repeated first, his “it repeats it too”), or farther
+  breaks it and lays the new one. Each cut of the greatsword's Whirlwind (`hero.gd _spin`) and each bite of a kit's held move (`kit.gd
+  _update_channel`; Mirroring behind a held move lays it as the hold begins) is repeated (`how` "cut"). Its time up, `mirrorBreak` and
+  `mirror_break` in the frame it is taken out. A repeat is made as an echo is (no boons, no use counted, never repeated). Art's looks
+  answer the three hooks with no change of theirs.
+- `DOOR_ROLL`: `main.gd _burn_plan` rolls each door word 100 to 200 (`door_rolls`, cleared with `dungeon_words`, never saved) and the
+  “Burned in” line says it (“Chains: 147% more Chained Rares”); `door_words.gd more`, `times` (Chains, Siege), `toll_reps`,
+  `crown_share`, `siege_own`, `line` (the range, “100% to 200% more chained rares.”); `act1/altar_rooms.gd ROLL_MOST` 6.
+- `SUNDER_STAGGER`: `monster.gd _take`, `melds.gd struck8` (the crack for the longer of the stun and the stagger), `meldsredo2.gd`
+  (front) ask `held_still()`; Sunder behind lays no crack (its looks `sunder:crack`, `sunder:trip` no longer called). `ONE_STAGGER`:
+  `monster.gd stagger_from` holds as a lesser stun's stagger: 0.5 s, an elite 0.25 s, not over a stun, not again for 1.5 s after.
+- WHAT THE DESIGN SAID THAT THE GAME DOES NOT (told, not built): the design's rule 9 for the Mirror says a repeat “leaves nothing
+  behind (no ground ...)”, as it says today's repeat does. Today an echo, and today's Mirror repeat, DO leave the move's ground where
+  the blow lands (`hero.gd _strike` calls `_wake` for an echo too). Built as today: a repeat leaves the move's ground as an echo does;
+  no second Mirror, no shield, no use counted.
+- CHECKS (30 Nov 2026; each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME):
+- `--only=shapewords` (`scripts/check_shape_words.gd`; it turns the switches itself and puts back what it found): 48 of 48. 1, the
+    ward's line, `ward_at` inside, at the edge and outside the share a blow of 40 on him takes (27, 27, 40), the ally hooks finding
+    nobody. 2, a skeleton Stilled 40% walks 0.993 tiles in half a second as one not Stilled, its wind-up and its wait at 0.6 of the
+    pace; its walking pictures on the real clock; in a bubble 0.4; a boss's clock 0.8 and its feet whole; Chilled 30% it walks 0.695
+    and winds up in its own time; CHILL_FEET_ONLY off, today's 0.88; STILL_ACTIONS off, today's 0.6 walk; an arrow in a bubble at full
+    speed (off, 0.4 of it); the lines. 3, Thorns' Bleed Bleeding's own (0.164 at the check's Strength); nothing at a beat; stood 3 s,
+    the Bleed's bites alone, twice walked; out of them its Bleed runs 4 s on; a harder Bleed keeps its strength and end, then the
+    Thorns' own; off, the cut. 4, 25% to 50%; 20 elites each at Gold Find 0, 50, and 50 with Plundering on the door: no gold left a
+    second after each kill, the purse exactly each drop and the quarter more times Gold Find and the door's gold (616, 910, 1200); with
+    Plundering in front too, all flying; in front alone, none flying. 5, 25% and 40%; ten Strikes, ten repeats of 44 each (wanted 44)
+    from where it stands, it there after each; its seventh second broken, told once, nothing repeated; a Whirlwind's 9 cuts, 9 repeats
+    told “cut”; the hammer's Earthquake repeated, told “big”; within a tile repeated and renewed (mirrorStand); 3 tiles off the old
+    breaks; an echo, the reflection of Mirrored in front, a spirit's rakes and a rune not repeated; a repeat no shield, no use, no second
+    Mirror; off, one repeat at 60.6% and the Mirror spent. 6, the roll set by hand to 100, 125, 150, 175, 200: chained rares from 2 and
+    3 4/6, 5/7, 5/8, 6/8, 6/9; gates 4, 5, 5, 6, 6; tough ones with 4 calling bells 8, 9, 10, 11, 12; royals 50% to 75% (the High
+    City's 25% to 50%); beside floors 6 to 10's own 2 to 4; the most raised to 6; 30 doors opened, each word its own number, the
+    “Burned in” line naming both; the rune's range; a save keeps the words and no number; off, twice. 7, a skeleton Staggered by a
+    Heavy hit takes 100 as 130, an elite held 0.25 s the same, a boss neither; the guard's sundering asks held_still(); the crack shows
+    for a stagger; Cracked Ground 0.5 s, an elite 0.25 s, not again for 1.5 s, none over a stun; both off, today's 0.55 and 100.
+  - ALL TEN OFF, THE GAME AS IT WAS: `--only=shapewordsdump --dump=<file>` (`check_shape_words_dump.gd`, which names none of the ten:
+    the ward, Still, the bubble's arrow, Thorns, Plundering, the Mirror, the door words, the staggers and Sunder, stepped by hand),
+    written before any rule was touched (dee09d94) and after: the same to the byte (57 lines). `--only=damagewordsdump`, the same: the
+    RESOLVE half (every word in front and behind at 0, 50, 100 points: every line and number of `resolve`) the same to the byte; the
+    FIGHT half the same as the main line's run of it, once Stormfront's one line of bolts was run again (its first run on the main
+    line differed from its second, as the damage words section says such a line does).
+  - THE CHECKS THAT HOLD TODAY'S NUMBERS, taught the new rule only under the switches: `--only=lastwords` 22 of 22 off, and 22 of 22
+    with THORNS_BLEED, PLUNDER_PULL and MIRROR_STANDS (“a kill's gold flies into his purse”, “and it stands”); `--only=doorwords` 16
+    of 17 off and with DOOR_ROLL at its most, the one wrong (the altar's prompt, 16) the same from the main line's own scripts;
+    `--cases=redo:sunder` 5 of 5 off and with SUNDER_STAGGER (“no crack”); `--only=citywords` 16 of 16 with STILL_ACTIONS,
+    CHILL_FEET_ONLY and BUBBLE_SHOTS_FLY (its Stilled clocks are the same); `--only=stuns` 7 of 7 with SUNDER_STAGGER and ONE_STAGGER;
+    `--cases=high:` the 22 melds with thorns, with THORNS_BLEED: 8 of 9, the one wrong Mangle in front's moment, the same with the
+    switch off. The words walk's Cracked Ground case reads the one Stagger under ONE_STAGGER (not run: the walk's first seven are 58
+    cases with 24 wrong on the main line).
+  - TRIED, NOT ASSUMED (the design's asks), with the roll at 200: 9 chained rares were laid on an endless floor 8 and on floor 12; 6
+    of the cult's gates on floor 3; on floor 8, beside its own stronghold, only 2 gates fit where the roll asks 4 (as many as the
+    map's edge holds, as today); Crown at 200 gave 20 royal packs of 27 (74%) on floor 8, and a frame cost 54.2 ms against 55.5 ms
+    without it on this machine's software renderer: no cost to see here. NOT A PHONE: the phone's speed with 75% royal packs is still
+    to be tried on one.
+  - THE DAMAGE CHECK (`--only=dmg`, `WS_DMG_WORDS` holding the words, the gear chosen for them; the quick attack into the floor 20 elite
+    a second, all four words; `scratchpad/dmg/summary.txt` of the run): THE MIRROR at 25%, the Warrior's Strike (in front Blight,
+    Swift): today's Mirror 963,728, the new one 796,587 (x0.83), Haymaker behind 1,051,186; the Ranger (in front Needle, Swift):
+    3,165,647 today, 2,747,440 new (x0.87), Haymaker 3,543,563. As the design says: a cut behind a tap attack, under Haymaker either
+    way. SUNDER, with SUNDER_STAGGER and ONE_STAGGER (the Warrior, Swift in front, Haymaker behind): Sunder in front 1,208,515 to
+    1,455,500 (x1.20); Sunder behind (Blight, Swift in front) 845,029 to 896,372 (x1.06). The one-word rows move by a tenth either
+    way from run to run (Sunder in front alone 480,247 to 434,059): the fights' own spread.
+- A FILM FOR HIM: `--only=shapewordsfilm --shots=<dir> --frames=1` (`film_shape_words.gd`; the switches it shows on for the run): the
+  Mirror for real (the hammer's Earthquake leaves it, his Strikes repeated from it, renewed within a tile, broken by a new one 3 tiles
+  off), Stilling (two skeletons walk at him as fast, the Stilled one's swing slower), Thorns (Bleeding, no cut), the door words (the
+  rune's range on the Rim's door, the rolled number as the door opens). Made 30 Nov 2026 at 1266x584, 22.5 s,
+  `scratchpad/shape-words/shape_words_film.mp4` with its nine stills; looked at, frame by frame at its moments.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

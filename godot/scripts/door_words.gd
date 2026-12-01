@@ -14,7 +14,16 @@
 ##     not a quarter: main.gd royal_packs); on the High City's floors, whose own royals stay, a quarter more of its packs touched.
 ## ON: pictures first (their stones, docs/mockups/door_words/, https://claude.ai/artifact/QxnGXdmQm1j11rGyFaGCYe); ON at his pick,
 ## “Switch them on (Recommended)”, 24 Nov 2026.
+## DOOR_ROLL (words.gd; docs/gameplay/seven_small_rule_changes.md, part 6), his words, 29 Nov 2026: “Make them a roll.  100-200%
+## more”, and asked how, “Roll when the door opens (Recommended)”: every rune of a word the same (it reads the range); as the door opens
+## each door word burned in rolls a whole number from 100 to 200, every one as likely (main.gd _burn_plan, door_rolls), and brings
+## 1 + that many hundredths times its encounter (more), rounded to whole ones (a half up): Chains of the level's 2 or 3, Siege of 2
+## (6 at most; on floors 6 to 10, 2 x the roll's hundredths beside the floor's own), Toll a third tough one at the last bells rung,
+## as many as the roll's share over 100 of the bells that call one, Crown a chance for each pack (25% x (1 + roll); on the High
+## City's floors, 25% x the roll's hundredths of the other packs).
 extends RefCounted
+
+const Words := preload("res://scripts/words.gd")
 
 const IDS := ["chains", "siege", "toll", "crown"]
 static var ON := true
@@ -48,8 +57,80 @@ static func burned(main, w: String) -> int:
 	return n
 
 
+## How many times as much of its encounter `w` brings, burned into the level he is on: MORE (twice), or with DOOR_ROLL its roll,
+## 1 + roll / 100 (2 to 3; 2 with no roll kept).
+static func more(main, w: String) -> float:
+	if not Words.DOOR_ROLL or main == null:
+		return float(MORE)
+	var rolls = main.get("door_rolls")
+	if not (rolls is Dictionary) or not rolls.has(w):
+		return float(MORE)
+	return 1.0 + float(rolls[w]) / 100.0
+
+
+## `n` of an encounter, `w` burned in: twice, or with DOOR_ROLL n x (1 + roll / 100), rounded (a half up). Chains' chained rares.
+static func times(main, w: String, n: int) -> int:
+	if Words.DOOR_ROLL:
+		return roundi(n * more(main, w))
+	return n * MORE
+
+
+## Toll burned in: how many tough ones the `k`-th bell rung calls, of the `callers` bells that call one: two; with DOOR_ROLL a third
+## at as many of them as the roll's share over 100 says, rounded, the last bells he rings first.
+static func toll_reps(main, k: int, callers: int) -> int:
+	if not Words.DOOR_ROLL:
+		return MORE
+	var thirds: int = roundi(callers * (more(main, "toll") - 2.0))
+	return 3 if k > callers - thirds else 2
+
+
+## Crown burned in: the share of the packs a royal touches: half (`base` x 2), or on the High City's floors (`own`) CROWN_OWN; with
+## DOOR_ROLL `base` x (1 + roll / 100), and on the High City's floors CROWN_OWN x the roll's hundredths.
+static func crown_share(main, own: bool, base: float) -> float:
+	if not Words.DOOR_ROLL:
+		return CROWN_OWN if own else base * MORE
+	return CROWN_OWN * (more(main, "crown") - 1.0) if own else base * more(main, "crown")
+
+
+## Siege burned in on floors 6 to 10, beside their own: SIEGE_OWN, or with DOOR_ROLL SIEGE_OWN x the roll's hundredths, rounded.
+static func siege_own(main) -> int:
+	if not Words.DOOR_ROLL:
+		return SIEGE_OWN
+	return roundi(SIEGE_OWN * (more(main, "siege") - 1.0))
+
+
+## A roll as the door opens (DOOR_ROLL): a whole number from 100 to 200, every one as likely.
+static func roll(rng: RandomNumberGenerator = null) -> int:
+	return rng.randi_range(Words.DOOR_ROLL_FROM, Words.DOOR_ROLL_TO) if rng != null else randi_range(Words.DOOR_ROLL_FROM, Words.DOOR_ROLL_TO)
+
+
+## (DOOR_ROLL) The word with its roll, as the door opens and while he is on that level: “Chains: 147% more Chained Rares”.
+static func rolled(w: String, n: int) -> String:
+	match w:
+		"chains":
+			return "Chains: %d%% more Chained Rares" % n
+		"siege":
+			return "Siege: %d%% more Strongholds" % n
+		"toll":
+			return "Toll: %d%% more tough ones at the Muffled Bells" % n
+		"crown":
+			return "Crown: %d%% more Royal Packs" % n
+	return w
+
+
 ## What it does burned in, as the Rim's door says it (inventory.gd, the gate's lines): `short` its line under its name there.
+## DOOR_ROLL: the range, the same on every rune.
 static func line(w: String, short := false) -> String:
+	if Words.DOOR_ROLL:
+		match w:
+			"chains":
+				return "100% to 200% more chained rares." if short else "100% to 200% more chained rares in it, rolled as the door opens"
+			"siege":
+				return "100% to 200% more strongholds." if short else "100% to 200% more strongholds in it, rolled as the door opens"
+			"toll":
+				return "The Muffled Bells for sure, 100% to 200% more tough ones." if short else "The Muffled Bells in it for sure, and 100% to 200% more tough ones at the bells, rolled as the door opens"
+			"crown":
+				return "Royal packs for sure, 100% to 200% more." if short else "Royal packs in it for sure, and 100% to 200% more of them, rolled as the door opens"
 	match w:
 		"chains":
 			return "Twice as many chained rares." if short else "Twice as many chained rares in it"

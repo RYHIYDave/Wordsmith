@@ -5,6 +5,7 @@
 extends RefCounted
 
 const M52 := preload("res://scripts/melds52.gd")
+const Words := preload("res://scripts/words.gd")
 
 var R
 var h
@@ -143,7 +144,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2) -> void:
 				for q in R.near(m.world, 1.8, 4, [m]):
 					H.still(q, 2.0, 0.35)
 		"sunder":
-			if m.stun_t > 0.0 and not m.dead and R.once("sun%d" % id_m, 1.0):
+			# (SUNDER_STAGGER, words.gd: on one held still, stunned or staggered)
+			if (m.held_still() if Words.SUNDER_STAGGER else m.stun_t > 0.0) and not m.dead and R.once("sun%d" % id_m, 1.0):
 				m.m52["rd_sunder"] = R.clock() + 3.0
 				R.tell("sunder", "plates", m.world)
 		"tempo":
@@ -175,7 +177,8 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2) -> void:
 				for q in R.near(h.world, 2.2):
 					H.stun(q, 0.35)
 		"sunder":
-			if m.stun_t > 0.0 and R.once("scr%d" % id_m, 1.5):
+			# (SUNDER_STAGGER, words.gd, his “Sunder is good, take the crack out”: no crack in the ground)
+			if not Words.SUNDER_STAGGER and m.stun_t > 0.0 and R.once("scr%d" % id_m, 1.5):
 				cracks.append({"at": m.world, "until": R.clock() + 4.0, "i": i})
 				R.tell("sunder", "crack", m.world, {"r": 0.7})
 		"vendetta":

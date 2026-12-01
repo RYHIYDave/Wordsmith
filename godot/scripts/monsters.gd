@@ -994,8 +994,9 @@ func _fly(dt: float) -> void:
 	var bubbles: bool = hero != null and hero.wakes != null and is_instance_valid(hero.wakes) and not hero.wakes.list.is_empty()
 	for a in _arrows:
 		var step: float = a["speed"] * dt
-		# (THE CITY'S WORDS: STILLING behind, a shot in a bubble crawls: game.ts updateProjectiles)
-		if bubbles:
+		# (THE CITY'S WORDS: STILLING behind, a shot in a bubble crawls: game.ts updateProjectiles; BUBBLE_SHOTS_FLY, words.gd, his “No,
+		# shots fly at full speed (Recommended)”: not at all)
+		if bubbles and not Words.BUBBLE_SHOTS_FLY:
 			var z = hero.wakes.patch_at("bubble", a["pos"])
 			if z != null:
 				step *= 1.0 - float(z["dmg"])

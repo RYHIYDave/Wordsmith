@@ -233,7 +233,8 @@ func add_thorns(i: int, at: Vector2, rad: float, frac: float) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	var dmg: float = hero.avg_hit(i, frac) * float(r["thorns"]) * float(r["pace"])
 	var dur: float = float(B["thornLife"]) * float(r["last"])
-	var z := {"kind": "thorns", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": dur, "dmg": dmg, "tick": 0.0, "skill": i}
+	# (`bleed_k`, THORNS_BLEED: the share of `dmg` their Bleed is a second: the plain thorns', all of it, Bleeding's own figure)
+	var z := {"kind": "thorns", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": dur, "dmg": dmg, "tick": 0.0, "skill": i, "bleed_k": 1.0}
 	# (THE HIGH CITY'S RUNES MELDED: each meld's own thorns: mh_bleed.gd)
 	high.bleed.thorns(i, z)
 	zones.append(z)
@@ -287,8 +288,9 @@ static func mirror_side(f: Vector2) -> Vector2:
 ## What the last words make of a use of move `i`, made from `from` the way `way` (game.ts lastWordsCast): SURGING in front, every
 ## third use a shockwave round him; MIRRORING in front, his reflection beside him makes the same attack; a mirror lying makes it
 ## again from where it stands, and is spent; MIRRORING behind leaves a mirror where he stands. `again(from, way, frac)` makes the
-## attack.
-func cast(i: int, from: Vector2, way: Vector2, frac: float, again: Callable) -> void:
+## attack. MIRROR_STANDS (words.gd): the one Mirror repeats it and stands (mirror_repeat), and Mirroring behind lays it or begins its
+## time again (mirror_leave); `held`: a held move's use as it begins, whose cuts the Mirror repeats each as it lands (mirror_cut).
+func cast(i: int, from: Vector2, way: Vector2, frac: float, again: Callable, held := false) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	var S: Dictionary = L()["surge"]
 	# (THE HIGH CITY'S RUNES MELDED: when it comes, and each meld's own shockwave: mh_surge.gd)
@@ -304,6 +306,11 @@ func cast(i: int, from: Vector2, way: Vector2, frac: float, again: Callable) -> 
 		rec("mirror_rise", float(SOFT["reflection"]))
 		rec("mirror_swing")
 		again.call(at, way, frac * float(r["mirror"]))
+	if Words.MIRROR_STANDS:
+		if not held:
+			mirror_repeat(from, way, frac, "tap" if i == 0 else "big", again)
+		mirror_leave(i)
+		return
 	for k in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[k]
 		if z["kind"] != "mirror":
@@ -320,6 +327,70 @@ func cast(i: int, from: Vector2, way: Vector2, frac: float, again: Callable) -> 
 		var dur: float = float(L()["mirroring"]["leaveLife"]) * float(r["last"])
 		zones.append({"kind": "mirror", "x": hero.world.x, "y": hero.world.y, "r": 0.5, "t": 0.0, "dur": dur, "dmg": r["mirror_leave"], "tick": 0.0, "skill": i})
 		hero._tell({"t": "zone", "kind": "mirror", "x": hero.world.x, "y": hero.world.y, "r": 0.5, "el": "phys", "dur": dur})
+
+
+# --- THE MIRROR STANDS (words.gd MIRROR_STANDS; docs/gameplay/seven_small_rule_changes.md, part 5) ---
+# His words, 29 Nov 2026, 20:50: “How about behind leaves a mirror for 6 seconds.  Repeats your attacks from the mirror for 20% of
+# attack damage.”, and 20:52, “Yes, but leave the damage % up to design.”: one Mirror, his, for 6 s (Lasting and Fleeting as ever),
+# repeating every attack he makes from where it stands, for 25% (0.1% a counted point of Intelligence, 40% at most), and standing.
+# Laid again within a tile of it, its 6 s begin again (and the attack is repeated by it too: his “Yes, it repeats it too
+# (Recommended)”); farther off, it breaks and the new one stands where he is. A repeat is the attack as its echo is made: no boons,
+# no use counted, nothing left behind, never a repeat of a repeat. The looks are Art's (fx_words7.gd): mirrorCast {how: tap, big,
+# cut}, mirrorStand, mirrorBreak; the sounds today's, mirror_swing at each repeat, mirror_break once.
+
+## The Mirror standing, or null.
+func mirror() -> Variant:
+	for z in zones:
+		if z["kind"] == "mirror":
+			return z
+	return null
+
+
+## The Mirror makes an attack again: from where it stands, toward where he aims (2 tiles on from `from` along `way`), for its share
+## of `frac`; `how` the look's: "tap" (a tap attack), "big" (a big move, an evade's blow), "cut" (a cut or a tick of a held move).
+func mirror_repeat(from: Vector2, way: Vector2, frac: float, how: String, again: Callable) -> void:
+	var z = mirror()
+	if z == null:
+		return
+	var zat := Vector2(z["x"], z["y"])
+	var to: Vector2 = from + way * 2.0 - zat
+	var zw: Vector2 = to.normalized() if to.length() > 1e-6 else way
+	hero._tell({"t": "mirrorCast", "x": zat.x, "y": zat.y, "dx": zw.x, "dy": zw.y, "kind": "melee", "how": how})
+	rec("mirror_swing")
+	again.call(zat, zw, frac * float(z["dmg"]))
+
+
+## A cut (or a tick) of held move `i` has landed, made from `from` the way `way`: the Mirror makes it again (MIRROR_STANDS).
+func mirror_cut(from: Vector2, way: Vector2, again: Callable) -> void:
+	if Words.MIRROR_STANDS:
+		mirror_repeat(from, way, 1.0, "cut", again)
+
+
+## Move `i` has Mirroring behind: its Mirror laid where he stands, one at a time (MIRROR_STANDS).
+func mirror_leave(i: int) -> void:
+	var r: Dictionary = hero.loadout.r(i)
+	if float(r["mirror_leave"]) <= 0.0 or not _open(hero.world):
+		return
+	var dur: float = float(Words.MIRROR_STAND["life"]) * float(r["last"])
+	var z = mirror()
+	if z != null and hero.world.distance_to(Vector2(z["x"], z["y"])) <= float(Words.MIRROR_STAND["near"]):
+		# (within a tile of it: it stands where it stands, its time begun again)
+		z["t"] = 0.0
+		z["dur"] = dur
+		z["dmg"] = maxf(float(z["dmg"]), float(r["mirror_leave"]))
+		hero._tell({"t": "mirrorStand", "x": z["x"], "y": z["y"]})
+		return
+	if z != null:
+		mirror_break(z)
+	zones.append({"kind": "mirror", "x": hero.world.x, "y": hero.world.y, "r": 0.5, "t": 0.0, "dur": dur, "dmg": r["mirror_leave"], "tick": 0.0, "skill": i})
+	hero._tell({"t": "zone", "kind": "mirror", "x": hero.world.x, "y": hero.world.y, "r": 0.5, "el": "phys", "dur": dur})
+
+
+## The Mirror breaks, its time up or a new one laid: taken out, and its break seen and heard in the same frame.
+func mirror_break(z: Dictionary) -> void:
+	zones.erase(z)
+	hero._tell({"t": "mirrorBreak", "x": z["x"], "y": z["y"]})
+	rec("mirror_break")
 
 
 ## SURGING behind (of any of his moves): his dodge releases a surge at `at`, as strong as the strongest of them makes it.
@@ -369,12 +440,22 @@ func killed(m, i: int) -> void:
 		var base := _plunder_gold(m)
 		var loot = hero.monsters.loot if hero.monsters != null else null
 		var P: Dictionary = L()["plunder"]
+		# PLUNDER_PULL (words.gd), his “Gimme the pull but add like 25% more gold”: every piece of gold this kill drops flies to him
+		# (its own, Plundering in front's, the gold a Plundering monster stole: monster.gd _die), however far (loot.gd kill_fly)
+		var pull: bool = Words.PLUNDER_PULL and float(r["plunder_burst"]) > 0.0 and loot != null
+		if pull:
+			loot.kill_fly = true
 		if float(r["plunder"]) > 0.0 and loot != null:
 			loot._gold(m.world, maxi(1, roundi(base * float(r["plunder"]))))
 			# (its extra item, Greed's now: his yes to Greed, 24 Nov 2026)
 			hero._tell({"t": "goldSpray", "x": m.world.x, "y": m.world.y, "item": false})
 			rec("plunder_spray")
-		if float(r["plunder_burst"]) > 0.0 and loot != null:
+		if pull:
+			# (a quarter of a full drop more, dropped where it fell, and flying; Gold Find and the door's gold as it reaches him)
+			loot._gold(m.world, maxi(1, roundi(base * float(r["plunder_burst"]))))
+			hero._tell({"t": "goldBurst", "x": m.world.x, "y": m.world.y})
+			rec("plunder_spray")
+		elif float(r["plunder_burst"]) > 0.0 and loot != null:
 			var n := maxi(1, roundi(base * float(r["plunder_burst"]) * (1.0 + float(hero.stats.get("gold_find", 0.0)) / 100.0)))
 			loot.gold += n
 			hero._tell({"t": "goldBurst", "x": m.world.x, "y": m.world.y, "n": n})
@@ -455,6 +536,15 @@ func _step_zones(dt: float) -> void:
 				for o in _list().duplicate():
 					if not is_instance_valid(o) or o.dead or o.kind == "bat" or _shut(o) or not MhBleed.inside(z, o.world.distance_to(at), o.r):
 						continue
+					# THORNS_BLEED (words.gd), his “Just apply Bleed (Recommended)”: no cut; the enemy within is set Bleeding, the
+					# thorns' figure (Bleeding's own: `bleed_k` all of `dmg`; a meld's thorns of a figure of their own, half of it, the
+					# half that bled), its 4 s begun again; never over a harder Bleed, whose strength and end are its own
+					if Words.THORNS_BLEED:
+						var bd: float = float(z["dmg"]) * float(z.get("bleed_k", 0.5))
+						if not (o.bleed_t > 0.0 and o.bleed_dps > bd):
+							bleed_monster(o, bd, float(L()["bleed"]["secs"]))
+						high.bleed.cut(o, z)
+						continue
 					o.damage(hero.side(o, maxf(1.0, roundf(float(z["dmg"]) * 0.5)), int(z["skill"])), "phys", false, false, [], false, true, int(z["skill"]))
 					bleed_monster(o, float(z["dmg"]) * 0.5, float(L()["bleed"]["secs"]))
 					rec("bleed_cut")
@@ -477,6 +567,9 @@ func _step_zones(dt: float) -> void:
 				zones.remove_at(k)
 				continue
 		if float(z["t"]) >= float(z["dur"]):
+			if z["kind"] == "mirror" and Words.MIRROR_STANDS:
+				mirror_break(z)
+				continue
 			zones.remove_at(k)
 
 

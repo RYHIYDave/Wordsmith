@@ -140,6 +140,116 @@ static var ACTION_SPEED := true
 ##                 it (Recommended)”: the 25 melds made with Frenzied give the same, in front and behind; their own effects as they were.
 static var ATTACK_SPEED := true
 static var FRENZY_ON_HIT := true
+## THE MIRROR STANDS (the card change-the-shape-words-rules; docs/gameplay/seven_small_rule_changes.md, part 5): Mirroring behind
+## leaves one Mirror for 6 s that repeats every attack he makes. OFF: pictures first. Art's part only so far, the LOOKS
+## (fx_words7.gd, "THE MIRROR STANDS"): with it on, a repeat lights the Mirror and leaves it whole (`mirrorCast`), its 6 s begun
+## again shimmers up it (`mirrorStand`), it cracks in its last second and breaks once (`mirrorBreak`). Build makes the rule under
+## this same switch (last_words.gd cast). With it off, the Mirror is drawn exactly as before.
+static var MIRROR_STANDS := false
+## THE SEVEN SMALL RULE CHANGES, TO HIS NEW DESCRIPTIONS (docs/gameplay/seven_small_rule_changes.md; the card
+## change-the-shape-words-rules; his words, 29 Nov 2026, in each part of the design). TEN SWITCHES, ONE TO A RULE, ALL OFF UNTIL HIS
+## YES (MIRROR_STANDS, above, is the fifth part's): with all ten off every number, line and blow is the game's as it was
+## (check_shape_words_dump.gd and check_damage_words_dump.gd, written before and after: the same to the byte). `WS_<NAME>=1` turns
+## one on for a run (`_static_init`); a check turns one on and off with `shape`. The check: check_shape_words.gd (--only=shapewords).
+##   WARD_ALLIES      Guarding behind, his words: “You and Allies within Ward Circle take 30% less damage.”: the ward's share at a
+##                    spot is one function (wakes.gd ward_at), which a blow on him asks and anything that one day harms an ally
+##                    asks too. No ally can be harmed today: the line says “you and your allies”, the numbers are the same.
+##   STILL_ACTIONS    Stilling, his pick, “Still slows actions, Chill slows movement (Recommended)”: a Still and a Time Bubble slow
+##                    what an enemy DOES (its wind-ups, blows, recoveries and waits: its whole clock, as before) and not its feet:
+##                    every step it takes is its pace over that clock (monster.gd slow), and its walking pictures run on the real
+##                    clock. A boss by half, as before.
+##   CHILL_FEET_ONLY  Chill slows movement only: its two fifths on a wind-up go (monster.gd wind_chill, act1.gd).
+##   BUBBLE_SHOTS_FLY Inside a Time Bubble, his answer, 29 Nov 2026, 22:31: “No, shots fly at full speed (Recommended)” (monsters.gd
+##                    _fly).
+##   THORNS_BLEED     Bleeding behind, his “Just apply Bleed (Recommended)”: Thorns cut no more; every half second each enemy within
+##                    them is set Bleeding with Bleeding's own figure (15% of the attack's average hit a second, more with Strength,
+##                    30% at most, 4 s, twice while moving), never over a harder Bleed (last_words.gd _step_zones). A meld's thorns
+##                    that are a share of the plain ones keep that share of the Bleed (`bleed_k` 1); those with a figure of their own
+##                    keep the Bleed half of it (Harrow's row, Thornspray's roots, Bloodhex's).
+##   PLUNDER_PULL     Plundering behind, his “Gimme the pull but add like 25% more gold”: a quarter of a full drop more, dropped
+##                    where the enemy fell (0.25% a counted point of Dexterity, 50% at most), and every piece of gold that kill
+##                    drops flies to him from wherever it lies (loot.gd kill_fly, the drop's `fly`): its own, Plundering in front's,
+##                    a Plundering monster's stolen gold; Gold Find and the door's gold count as it reaches him, as for any gold.
+##   DOOR_ROLL        The door words, his “Make them a roll.  100-200% more” and “Roll when the door opens (Recommended)”: each door
+##                    word burned in rolls a whole number from 100 to 200 as the door opens (main.gd _burn_plan, door_rolls), and
+##                    brings 1 + that many hundredths times its encounter, rounded (door_words.gd more); strongholds 6 at most; the
+##                    rune says the range, “Burned in” the roll.
+##   SUNDER_STAGGER   Sunder, his “Yes, Sunder should work on staggered enemies too” and “Sunder is good, take the crack out”: its
+##                    three places ask held_still() (stunned or staggered) in place of a true stun; Sunder behind's own crack in the
+##                    ground is gone (meldsredo2.gd).
+##   ONE_STAGGER      One Stagger in the game, following his “Cracked Ground applies Stagger (Recommended)”: Cracked Ground and
+##                    everything that staggers through it (the Smash, the melds) hold as a lesser stun's stagger holds: 0.5 s, an
+##                    elite 0.25 s, a boss never, not over a stun, not again for 1.5 s after (monster.gd stagger_from).
+static var WARD_ALLIES := false
+static var STILL_ACTIONS := false
+static var CHILL_FEET_ONLY := false
+static var BUBBLE_SHOTS_FLY := false
+static var THORNS_BLEED := false
+static var PLUNDER_PULL := false
+static var DOOR_ROLL := false
+static var SUNDER_STAGGER := false
+static var ONE_STAGGER := false
+## (the ten, in the design's order)
+const SHAPE := ["WARD_ALLIES", "STILL_ACTIONS", "CHILL_FEET_ONLY", "BUBBLE_SHOTS_FLY", "THORNS_BLEED", "PLUNDER_PULL", "MIRROR_STANDS",
+	"DOOR_ROLL", "SUNDER_STAGGER", "ONE_STAGGER"]
+## (their numbers, the design's: the Mirror's 25%, 0.1% a counted point of Intelligence, 40% at most, 6 s, renewed within a tile;
+## Plundering behind's 25%, 0.25% a point of Dexterity, 50% at most; the door's roll; the one Stagger)
+const MIRROR_STAND := {"share": 0.25, "grow": 0.001, "most": 0.4, "life": 6.0, "near": 1.0}
+const PLUNDER_PULLED := {"gold": 0.25, "grow": 0.0025, "most": 0.5}
+const DOOR_ROLL_FROM := 100
+const DOOR_ROLL_TO := 200
+const STAGGER_SECS := 0.5
+
+
+## One of the ten turned on or off (a check's; a run's). A hero's moves are made afresh by whoever turns it (loadout.gd refresh).
+static func shape(name: String, on: bool) -> void:
+	match name:
+		"WARD_ALLIES":
+			WARD_ALLIES = on
+		"STILL_ACTIONS":
+			STILL_ACTIONS = on
+		"CHILL_FEET_ONLY":
+			CHILL_FEET_ONLY = on
+		"BUBBLE_SHOTS_FLY":
+			BUBBLE_SHOTS_FLY = on
+		"THORNS_BLEED":
+			THORNS_BLEED = on
+		"PLUNDER_PULL":
+			PLUNDER_PULL = on
+		"MIRROR_STANDS":
+			MIRROR_STANDS = on
+		"DOOR_ROLL":
+			DOOR_ROLL = on
+		"SUNDER_STAGGER":
+			SUNDER_STAGGER = on
+		"ONE_STAGGER":
+			ONE_STAGGER = on
+
+
+## Whether one of the ten is on, by its name.
+static func shape_on(name: String) -> bool:
+	match name:
+		"WARD_ALLIES":
+			return WARD_ALLIES
+		"STILL_ACTIONS":
+			return STILL_ACTIONS
+		"CHILL_FEET_ONLY":
+			return CHILL_FEET_ONLY
+		"BUBBLE_SHOTS_FLY":
+			return BUBBLE_SHOTS_FLY
+		"THORNS_BLEED":
+			return THORNS_BLEED
+		"PLUNDER_PULL":
+			return PLUNDER_PULL
+		"MIRROR_STANDS":
+			return MIRROR_STANDS
+		"DOOR_ROLL":
+			return DOOR_ROLL
+		"SUNDER_STAGGER":
+			return SUNDER_STAGGER
+		"ONE_STAGGER":
+			return ONE_STAGGER
+	return false
 ## (FRENZY_ON_HIT's numbers, the design's: 8% a stack, as today; 5 seconds, “just like Might”; idea 2's 60%)
 const FRENZY_EACH := 0.08
 const FRENZY_SECS := 5.0
@@ -235,6 +345,10 @@ static func _static_init() -> void:
 		ATTACK_SPEED = true
 	if OS.get_environment("WS_FRENZY_ON_HIT") == "1":
 		FRENZY_ON_HIT = true
+	# (THE SEVEN SMALL RULE CHANGES: on for a run, for a film or a phone build to try)
+	for k in SHAPE:
+		if OS.get_environment("WS_" + k) == "1":
+			shape(k, true)
 	# (and the four choices' other answers, for a run of the damage check: WS_POISON_HIT=0, WS_BEHIND_SOFT=0.85, WS_LIGHT_SPLASH=0.5,
 	# WS_SHOCK_BEAT_SECS=1,3)
 	if OS.has_environment("WS_POISON_HIT"):
@@ -1110,7 +1224,11 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var SL: Dictionary = C["still"]
 		var k: float = rk.call(front, "stilling")
 		r["still"] = minf(float(SL["most"]), float(SL["slower"]) * k + 0.001 * grows_by.call(front, "stilling"))
-		lines.append("Stilling: what it hits is slowed in time for %s s: it moves, attacks and shoots %s slower." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
+		if STILL_ACTIONS:
+			# (STILL_ACTIONS: “On hit, apply Still. Still: 40% reduced action speed for 2 seconds.”)
+			lines.append("Stilling: what it hits is Stilled for %s s: %s reduced action speed (its attacks and its waits, not its walk)." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
+		else:
+			lines.append("Stilling: what it hits is slowed in time for %s s: it moves, attacks and shoots %s slower." % [_num(SL["secs"]), _pct(r["still"] * 100.0)])
 	if has.call(front, "binding"):
 		var BD: Dictionary = C["bind"]
 		var k: float = rk.call(front, "binding")
@@ -1248,7 +1366,11 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			lines.append("of Frenzy: each kill adds a stack and holds the frenzy %s s more." % _num(frenzy["hold"]))
 	if has.call(behind, "guarding"):
 		r["ward"] = minf(0.5, float(guard["ward"]) + 0.002 * grows_by.call(behind, "guarding"))
-		lines.append("of Warding: leaves a ward circle for %s s; inside it you take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
+		if WARD_ALLIES:
+			# (WARD_ALLIES: “You and Allies within Ward Circle take 30% less damage.”)
+			lines.append("of Warding: leaves a ward circle for %s s; you and your allies inside it take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
+		else:
+			lines.append("of Warding: leaves a ward circle for %s s; inside it you take %s less damage." % [_num(guard["wardTime"]), _pct(r["ward"] * 100.0)])
 	# THE CITY'S WORDS BEHIND (Version 23.8)
 	if has.call(behind, "pulling"):
 		r["vortex"] = float(D["pull"]["vortex"]) * rk.call(behind, "pulling")
@@ -1267,7 +1389,11 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var SL: Dictionary = C["still"]
 		var k: float = rk.call(behind, "stilling")
 		r["bubble"] = minf(float(SL["crawlMost"]), float(SL["crawl"]) * k + 0.001 * grows_by.call(behind, "stilling"))
-		lines.append("of Stillness: leaves a bubble for %s s where enemies and their shots are %s slower." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0)])
+		if STILL_ACTIONS:
+			# (STILL_ACTIONS: “Enemies within Time Bubble have 60% reduced action speed.”; their shots by BUBBLE_SHOTS_FLY)
+			lines.append("of Stillness: leaves a Time Bubble for %s s; enemies within it have %s reduced action speed%s." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0), "" if BUBBLE_SHOTS_FLY else ", and their shots in it fly as much slower"])
+		else:
+			lines.append("of Stillness: leaves a bubble for %s s where enemies and their shots are %s slower." % [_num(SL["bubble"]), _pct(r["bubble"] * 100.0)])
 	if has.call(behind, "binding"):
 		var BD: Dictionary = C["bind"]
 		var k: float = rk.call(behind, "binding")
@@ -1280,8 +1406,13 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("of the Lance: a moment later a lance of light strikes down its line for %s of a hit." % _pct(r["lance"] * 100.0))
 	if has.call(behind, "bleeding"):
 		var BL: Dictionary = LW["bleed"]
-		r["thorns"] = minf(float(BL["thornsMost"]), float(BL["thorns"]) + 0.001 * grows_by.call(behind, "bleeding"))
-		lines.append("of Thorns: leaves thorns for %s s that cut whatever walks in them for %s of a hit a second, and make it bleed." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0)])
+		if THORNS_BLEED:
+			# (THORNS_BLEED: “Thorns: Enemies within Thorns are Bleeding.”, with Bleeding's own figure)
+			r["thorns"] = minf(float(BL["dpsMost"]), float(BL["dps"]) + 0.001 * grows_by.call(behind, "bleeding"))
+			lines.append("of Thorns: leaves Thorns for %s s; enemies within them are Bleeding, %s of the hit a second, %s times as much while they move." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0), _num(BL["moving"])])
+		else:
+			r["thorns"] = minf(float(BL["thornsMost"]), float(BL["thorns"]) + 0.001 * grows_by.call(behind, "bleeding"))
+			lines.append("of Thorns: leaves thorns for %s s that cut whatever walks in them for %s of a hit a second, and make it bleed." % [_num(BL["thornLife"]), _pct(r["thorns"] * 100.0)])
 	if has.call(behind, "reaping"):
 		var RP: Dictionary = LW["reap"]
 		r["spirit"] = minf(float(RP["spiritDmgMost"]), float(RP["spiritDmg"]) + 0.001 * grows_by.call(behind, "reaping"))
@@ -1296,15 +1427,25 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("of the Surge: your dodge releases a surge for %s of this attack's hit." % _pct(r["dodge_surge"] * 100.0))
 	if has.call(behind, "plundering"):
 		var PL: Dictionary = LW["plunder"]
-		r["plunder_burst"] = minf(float(PL["burstMost"]), float(PL["burst"]) + 0.005 * grows_by.call(behind, "plundering"))
-		lines.append("of Plunder: an enemy it kills bursts with gold that flies to you, %s more." % _pct(r["plunder_burst"] * 100.0))
+		if PLUNDER_PULL:
+			# (PLUNDER_PULL: “On kill, enemies drop 25% more gold. Gold flies to you.”)
+			r["plunder_burst"] = minf(float(PLUNDER_PULLED["most"]), float(PLUNDER_PULLED["gold"]) + float(PLUNDER_PULLED["grow"]) * grows_by.call(behind, "plundering"))
+			lines.append("of Plunder: an enemy it kills drops %s more gold, and all of its gold flies to you." % _pct(r["plunder_burst"] * 100.0))
+		else:
+			r["plunder_burst"] = minf(float(PL["burstMost"]), float(PL["burst"]) + 0.005 * grows_by.call(behind, "plundering"))
+			lines.append("of Plunder: an enemy it kills bursts with gold that flies to you, %s more." % _pct(r["plunder_burst"] * 100.0))
 	if has.call(behind, "greed"):
 		r["greed_item"] = float(GREED["item"])
 		lines.append("of Greed: an enemy it kills sometimes drops an extra item (%d%% chance; an elite, a champion or a boss %d%%)." % [roundi(100.0 * float(GREED["item"])), roundi(100.0 * float(GREED["eliteItem"]))])
 	if has.call(behind, "mirroring"):
 		var MI: Dictionary = LW["mirroring"]
-		r["mirror_leave"] = minf(float(MI["leaveMost"]), float(MI["leaveShare"]) + 0.001 * grows_by.call(behind, "mirroring"))
-		lines.append("of Mirrors: leaves a mirror where you stood; your next attack it makes again from there, for %s." % _pct(r["mirror_leave"] * 100.0))
+		if MIRROR_STANDS:
+			# (MIRROR_STANDS: “Leaves a Mirror for 6 seconds. Mirror: Repeats your attacks from the Mirror for X% of attack damage.”, X 25)
+			r["mirror_leave"] = minf(float(MIRROR_STAND["most"]), float(MIRROR_STAND["share"]) + float(MIRROR_STAND["grow"]) * grows_by.call(behind, "mirroring"))
+			lines.append("of Mirrors: leaves a Mirror for %s s; it repeats every attack you make, for %s." % [_num(MIRROR_STAND["life"]), _pct(r["mirror_leave"] * 100.0)])
+		else:
+			r["mirror_leave"] = minf(float(MI["leaveMost"]), float(MI["leaveShare"]) + 0.001 * grows_by.call(behind, "mirroring"))
+			lines.append("of Mirrors: leaves a mirror where you stood; your next attack it makes again from there, for %s." % _pct(r["mirror_leave"] * 100.0))
 	if has.call(behind, "vast"):
 		var V: Dictionary = D["vast"]
 		r["vast"] = minf(float(V["splashMost"]), float(V["splash"]) + 0.001 * grows_by.call(behind, "vast"))

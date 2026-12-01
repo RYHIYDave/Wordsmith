@@ -385,6 +385,9 @@ func _nudge() -> void:
 
 func _own(id: String, side := "") -> String:
 	var want: Array = EXPECT.get(id, {}).get(side, [])
+	# (words.gd SUNDER_STAGGER, his “Sunder is good, take the crack out”: behind, no crack in the ground)
+	if id == "sunder" and side == "behind" and Words.SUNDER_STAGGER:
+		return "" if h.m52.told.has("sunder:crack") else "sunder:no crack (SUNDER_STAGGER)"
 	if id == "onrush" and side == "behind" and M52.ONRUSH_QUICK:
 		want = ["quick"]
 	for k in h.m52.told.keys():

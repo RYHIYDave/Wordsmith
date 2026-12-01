@@ -270,7 +270,7 @@ func _step_act(m, A: Array, dt: float, hero) -> void:
 	var a: Dictionary = A[act["i"]]
 	var t0: float = act["t"]
 	# (`rate`: an act made quicker, the Troll Chieftain's in his rage: act.rate)
-	act["t"] = minf(float(a["long"]), t0 + dt * float(act.get("rate", 1.0)) * ((0.6 + 0.4 * m.slow()) if t0 < float(a["hit"]) else 1.0))
+	act["t"] = minf(float(a["long"]), t0 + dt * float(act.get("rate", 1.0)) * (m.wind_chill() if t0 < float(a["hit"]) else 1.0))
 	var t1: float = act["t"]
 	m._anim_t = act_clock(a, t1)
 	var was = act

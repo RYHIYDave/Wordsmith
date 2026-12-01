@@ -316,7 +316,8 @@ func royal_packs(data: Dictionary) -> int:
 		rng.randomize()
 	if royal_seed < 0 and not crown and rng.randi_range(1, int(ROYAL_ENDLESS["level"])) != 1:
 		return 0
-	var share: float = DoorWords.CROWN_OWN if own else float(ROYAL_ENDLESS["share"]) * (DoorWords.MORE if crown else 1)
+	# (DOOR_ROLL, words.gd: a quarter x (1 + the roll), and on the High City's floors a quarter x the roll's hundredths: door_words.gd)
+	var share: float = DoorWords.crown_share(self, own, float(ROYAL_ENDLESS["share"])) if crown else float(ROYAL_ENDLESS["share"])
 	var packs := {}
 	for m in data.get("monsters", []):
 		if bool(m.get("boss", false)) or int(m.get("packId", -1)) < 0:
@@ -500,10 +501,14 @@ func enter_endless() -> void:
 func _burn_plan() -> void:
 	dungeon_words = plan
 	plan = []
+	door_rolls = {}
 	for w in dungeon_words:
 		loot.learn(w)
+		# (DOOR_ROLL, words.gd: each door word rolls its number as the door opens: door_words.gd)
+		if Words.DOOR_ROLL and DoorWords.is_door(w) and not door_rolls.has(str(w)):
+			door_rolls[str(w)] = DoorWords.roll()
 	if not dungeon_words.is_empty():
-		loot.say("Burned in: %s" % ", ".join(dungeon_words.map(func(w): return str(Words.word(w)["name"]))), Color("#7af8f0"))
+		loot.say("Burned in: %s" % ", ".join(dungeon_words.map(func(w): return DoorWords.rolled(str(w), int(door_rolls[str(w)])) if door_rolls.has(str(w)) else str(Words.word(w)["name"]))), Color("#7af8f0"))
 
 
 # --- THE SHAFT'S RIM (game/rim.ts; main.gd's part: its record stone as he comes in, the gate's words, the shards held) ---
@@ -513,6 +518,9 @@ func _burn_plan() -> void:
 ## for each, likelier words (game.ts rollGear, dropLoot, gainXp: wordsWeight).
 var plan: Array = []
 var dungeon_words: Array = []
+## (DOOR_ROLL, words.gd: each door word's roll as the door opened, 100 to 200, kept beside dungeon_words and gone with them; never
+## saved, as they are not)
+var door_rolls := {}
 ## The endless level his record stone was last cut to (game.ts rimSeen); the shards of the tablet held, the account's, bits 0 to 3
 ## (game.ts meta.quarters: the bosses of floors 5, 10, 15 and 20).
 var rim_seen := 0
@@ -564,6 +572,7 @@ var arena = null
 func go_final() -> void:
 	in_endless = true
 	dungeon_words = []
+	door_rolls = {}
 	go_to("final", "start")
 	sfx.play("portal")
 
@@ -2062,9 +2071,9 @@ func _build(where: String, arrive: String) -> void:
 		else:
 			nr.randomize()
 		var count: int = ChainedRare.endless_n(nr) if in_endless else 1
-		# (THE DOOR WORDS: Chains burned in, twice as many: door_words.gd)
+		# (THE DOOR WORDS: Chains burned in, twice as many: door_words.gd; DOOR_ROLL, its roll, rounded)
 		if DoorWords.burned(self, "chains") > 0:
-			count *= DoorWords.MORE
+			count = DoorWords.times(self, "chains", count)
 		for i in count:
 			var cr := ChainedRare.new()
 			cr.main = self
@@ -2149,6 +2158,7 @@ func _build(where: String, arrive: String) -> void:
 		town.rim = where == "rim"
 		# (game.ts enterTown: the words burned into a dungeon are gone with it)
 		dungeon_words = []
+		door_rolls = {}
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES: no cage until he has ridden it up, town_cage_ride.gd)
 		town.cage_up = loot.cage_up
 		_place.add_child(town)
@@ -4043,6 +4053,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "attackspeed" or _arg("only") == "attackspeedfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (FRENZY'S TWO NEW LOOKS, Art's, words.gd FRENZY_ON_HIT: the pictures for him, --only=frenzyart: film_frenzy_art.gd)
 	if _arg("only") == "frenzyart": await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE MIRROR STANDS, Art's, words.gd MIRROR_STANDS: the pictures for him, --only=mirrorstands: film_mirror_stands.gd)
+	if _arg("only") == "mirrorstands": await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE SEVEN SMALL RULE CHANGES, words.gd WARD_ALLIES ... ONE_STAGGER: the game written out, --only=shapewordsdump, the check,
+	# --only=shapewords, and the film for him, --only=shapewordsfilm, on the words check's pack: check_shape_words_dump.gd,
+	# check_shape_words.gd, film_shape_words.gd)
+	if _arg("only") in ["shapewordsdump", "shapewords", "shapewordsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4871,6 +4887,18 @@ func _words_shots(h: Hero, dir: String) -> void:
 	if _arg("only") == "frenzyart":
 		await preload("res://scripts/film_frenzy_art.gd").new().run(self, h, dir)
 		return
+	if _arg("only") == "mirrorstands":
+		await preload("res://scripts/film_mirror_stands.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "shapewordsdump":
+		await preload("res://scripts/check_shape_words_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "shapewords":
+		await load("res://scripts/check_shape_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "shapewordsfilm":
+		await load("res://scripts/film_shape_words.gd").new().run(self, h, dir)
+		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
 		await preload("res://scripts/check_melds52.gd").new(self, h).film(_arg("cases").trim_prefix("m52film").trim_prefix(":"))
@@ -5676,8 +5704,10 @@ func _w_ground(h: Hero, i: int, at: Vector2, rad: float, inside: Array, what: St
 				_w_is(wrong, _w_pack[0].poison_t <= 0.0, "A still poisoned %.2f s" % _w_pack[0].poison_t)
 		"cracks":
 			var heavy: Dictionary = Hero.Words.data()["heavy"]
-			said += "; %s stood on it: staggered %d times in all, A reeling %.2f s at a time (formula twice each: %.2f s, then not for %.1f s more)" % [names, fx.seen.get("stagger", 0), seen["most"]["stagger"], heavy["stagger"], heavy["staggerAgain"]]
-			_w_is(wrong, fx.seen.get("stagger", 0) == 2 * inside.size() and absf(seen["most"]["stagger"] - float(heavy["stagger"])) < _w_tol(0.15), "stagger told %d, A reeling %.2f" % [fx.seen.get("stagger", 0), seen["most"]["stagger"]])
+			# (words.gd ONE_STAGGER: the one Stagger, half a second)
+			var reel: float = Hero.Words.STAGGER_SECS if Hero.Words.ONE_STAGGER else float(heavy["stagger"])
+			said += "; %s stood on it: staggered %d times in all, A reeling %.2f s at a time (formula twice each: %.2f s, then not for %.1f s more)" % [names, fx.seen.get("stagger", 0), seen["most"]["stagger"], reel, heavy["staggerAgain"]]
+			_w_is(wrong, fx.seen.get("stagger", 0) == 2 * inside.size() and absf(seen["most"]["stagger"] - reel) < _w_tol(0.15), "stagger told %d, A reeling %.2f" % [fx.seen.get("stagger", 0), seen["most"]["stagger"]])
 	said += "; then gone (%d lie)" % wakes.list.size()
 	_w_is(wrong, wakes.list.is_empty(), "%d patches still lie" % wakes.list.size())
 	return said
