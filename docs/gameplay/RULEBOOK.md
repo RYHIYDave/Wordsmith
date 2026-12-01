@@ -7,7 +7,7 @@ levels of Version 19.5, the master rune-stone of Version 19.6, the monster packs
 the monsters' attacks of Version 19.8, the new monsters, leaders and rings of Version 19.9, the
 fixes and word slots of Version 20.0, the skill trees and the controller of Version 20.1, and his
 new shape for the game of 10 Oct, sets of five floors with the Crypt first, written in), and both
-change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. The two pictures in the doc are written out here in words. How it was
+change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. The two pictures in the doc are written out here in words. How it was
 found: `docs/gameplay/interview.md`.
 
 Wordsmith is a dungeon delver for phone and PC where words are the power: tense at the start,
@@ -159,6 +159,8 @@ add it to your gameplay rulebook.”, by 21:46: “Yes, add it (Recommended)” 
 are made this way; the others are looked at one at a time). The first made so: the Drowned Eye,
 floor 10 (arms bursting up round you all the while, more each phase, the siege's bolts with them at
 the last; his sweep back and forth three times in a row; his life as it was).
+A boss's life is set by what he is, never raised just to drag a fight out (since 1 Dec 2026). Your
+yes, 1 Dec 2026, by pop-up: “Yes, add that line (Recommended)”.
 
 ## Wordsmithing and power
 
