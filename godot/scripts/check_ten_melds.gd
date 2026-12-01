@@ -495,6 +495,8 @@ func _charnel() -> void:
 		P()[1].life = 1.0
 		# (A killed by a blow of the move, B beside it at 1 life: the burst kills B, which does not burst again)
 		h.last.high.hit(P()[0], 0, 0.05)
+		# (the burst a tenth of a second after the kill)
+		_steps(2)
 		var bursts := _seen("boneBurst") - b0
 		var lost: Array = M._w_lost()
 		var want := roundf(h.avg_hit(0, 0.5))
