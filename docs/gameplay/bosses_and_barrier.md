@@ -37,7 +37,7 @@ him to choose, the Headsman's (end of this doc); the rest asks only his yes.
 | Why the Barrier holds today | A boss's blow takes a fifth to a third of a usual Barrier (the quarry's rock boss, the Unfinished: **23%**, his “quarter”). The Barrier refills 3 s after the last harm and is full 2 s later, so a boss's blows, landing a few seconds apart, never break it. |
 | The new rule | **Every boss's own blows are made harder, each boss by a number of its own (×1.25 to ×7), so that a blow that lands takes all of a usual Barrier and reaches his life. No harder blow takes more than three fifths of a hero who was whole, and after one lands the boss's blows for the next 2.5 s land as today: no one move can fell a hero who was whole.** The Barrier, its wait and its fill, Quickglass and everything else of his: as today. |
 | The quarry's rock boss | The Unfinished, ×4.5. Its fist slam takes all of a usual Barrier at floor 6 (171) and goes on into his life; its stomp, all of it and a quarter of his life. Today the slam takes a quarter of the Barrier. |
-| The Headsman | ×1.25, the least of any boss (his choice, below: ×2.5 if his flurry is made lighter). His blows are Flame, which the floor 2 heroes have little or nothing against: they already take the most of any floor's boss (his lunge 45% of a usual Barrier), and his flurry, three cuts, already takes up to 71% of a whole floor 2 Ranger. His fight's length (his life, 2002) is not changed by this card. |
+| The Headsman | ×1.25, the least of any boss (his choice, below: ×2.5 if his flurry is made lighter). His blows are Flame, which the floor 2 heroes have little or nothing against: they already take the most of any floor's boss (his lunge 45% of a usual Barrier), and his flurry, three cuts, already takes up to 71% of a whole floor 2 Ranger. His life, 2002, falls to **561** at his word (“Yes, less life (Recommended)”): part f. |
 | Short of the aim | Seven bosses' ordinary blows take most of a usual Barrier, not all of it, because a move of several blows (at today's harm after its first) holds their number down: the Chained One, the Mist Wolf, the Crier, the Moth (86% to 93% of it); the Drowned Eye (59%), the Cantor (37%) and the Headsman (56%) much less. Part c says which move. |
 | What stays as today | His adds, the floors' hazards, ground that hurts again and again (pools, streams, swarms, floods, clouds), and what a boss's words add (Twin's echo, poison and burning, Leech's heal, Mirroring, a Volatile boss's blast), and the Cantor's copies. Only the boss's own blows grow. |
 | For him | One choice, the Headsman's (end of this doc); else a yes to the rule. One switch, `BOSS_HIT_HARDER`, off until then. |
@@ -359,8 +359,7 @@ off) saw him break the test Mage's Barrier four times in 55 s, his lunge taking 
 damage alone, without Strength or words): the Headsman about 180, the Chained One about 160, the Amalgamation about 180, the
 Unfinished about 230, the Carrion Queen about 100, the Warden about 40 (with the floor 2 sword). So the Headsman takes about as long as the next two
 floors' bosses, at a level where the hero has the fewest words and talents, and five times the Warden just before him: his
-“damage sponge”. This card leaves his life as it is: the design does not need it changed (his blows grow least; his fight
-grows no longer). Worth his look another day, as a card of its own, if it still feels long: his life, not his blows.
+“damage sponge”. Asked, he chose less life: **561**, part f (“The Headsman's life”).
 
 ### Hardcore, the endless levels, the Warped Wordsmith
 
@@ -491,6 +490,61 @@ size of the blow (`hero.gd`, at most 5), the Barrier's look breaking (round his 
 of 27 Nov), Shatterglass's burst, his hurt cry. No picture is needed before it goes live: nothing changes how the game looks
 (PICTURES FIRST does not apply).
 
+## f. The Headsman's life
+
+**HIS WORDS**, 30 Nov 2026: “the only boss I'm scared of is the headsman because he's a damage sponge and you have to fight
+him for so long”; 1 Dec 2026: “He’s not scary, you just run out of potions because he takes forever to kill.” Asked by
+pop-up whether he should have less life (2002 at floor 2, almost five times the Warden's 420, as much as floor 3's boss),
+his pick: “Yes, less life (Recommended)”. His blows stay at ×1.25 (part c). It also keeps his rulebook's line, “Bosses: long
+fights from what you dodge, not from more life” (since 23 Oct).
+
+**The number: 561** (was 2002). His times in `BOSS_LIFE`, 2.5 → **0.7**.
+
+**Where it comes from today.** No phase of his goes by his life (`headsman.gd` has none; what goes by a share of a boss's
+life, Demolition's burst at half and the hurt sounds, keeps its share). His life is laid once, in the floor's file, as the
+game spawned him (`game.ts spawn`): his kind's 440 × the floor's power (1 + 0.4 × (2 − 1) = 1.4) × his `BOSS_LIFE` times
+(`defs.ts`, 2.5) × his word Power (1.3) = 2002. Floor 2 has one file (no second, as floors 7, 8, 10 and 19 have); he is
+always Power and Flame. Hardcore lays the same file: the same life. An endless level lays it times its `boss` strength
+(`main.gd endless_strength`, `monster.gd setup`), so there he is 561 times that, 28% of today's at every level, as on
+floor 2.
+
+**Why 561.** The yardstick is Build's test run (switch off; `bosshit_fight.txt`): the floor 2 test Mage and Warrior as a
+plain player fights (up to him, his quick attack and his hold, no dodging, a flask under 35% of his life). They kill him at
+35 to 36 a second (2002 in 55 s and 57 s), and today's blows take 7.7 (Mage) and 12.2 (Warrior) of their life a second; ×1.25
+less the breath, about 9.9 and 14.9. A hero has 3 flasks at most (`loot.gd POTIONS`), each 45% of his life: with his life,
+2.35 lives in all before he falls (the Mage 212, the Warrior 303). So a fight longer than about 20 s fells a plain player;
+the aim is one he ends standing, with life to spare, the Warrior (in reach, his Barrier small) the tightest. Of the
+numbers worked (×1, ×0.9, ×0.8, ×0.75, ×0.7, ×0.6): ×0.8 and up leave the Warrior a quarter of his life or less, so a
+fight a little worse than the run's ends in a fall; ×0.7 leaves him half, and holds if his blows land a fifth more often
+than in the run; ×0.6 is barely more than the Warden.
+
+| Floor 2 test hero, a plain player (no dodging) | Today (2002) | After (561) |
+|---|---|---|
+| Mage (life 90, Barrier 92): time to kill | 55 s | **15.4 s** |
+| her flasks, his blows ×1.25 | all 3, and she falls 4 or 5 times | 3 drunk (the third late), 59 of her 90 life left; no fall |
+| Warrior (life 129, Barrier 58): time to kill | 57 s | **16.0 s** |
+| his flasks, his blows ×1.25 | all 3, and he falls 5 times | 3 drunk (the third late), 65 of his 129 life left; no fall |
+| either, his blows as today (switch off) | 3, and 3 or 4 falls | 2 drunk, a flask in hand |
+| Ranger, Warlock, Tinkerer, Brawler | not in the run | **28% of today's time** (the kill goes by his life alone) |
+
+A plain player drinks early (under 35%): one who waits, or who steps out of the flurry and the vault (each called and
+marked), ends with a flask in hand. **Beside the others**: the Warden 420 (floor 1) and the Chained One 2025 (floor 3).
+561 is a third more than the Warden, his blows harder (34 to 48 Flame, the Warden's 18 to 26 plain) and his moves more;
+about 4 s longer than the Warden for the same floor 2 hero (420 in about 11.7 s). The Chained One stays almost four times
+him: worth a look, as the Headsman was, if floor 3 is next felt to drag (not this card's).
+
+**What Build changes.** Not behind a switch: his pick is his yes.
+- `godot/assets/floor2/monsters.json`: the Headsman (`"kind": "headsman"`, id 188): `"life": 2002` → `561`, and
+  `"maxLife": 2002` → `561`. Nothing else of him (his damage 34.16 to 47.82, his words, his xp 238) changes.
+- `src/game/defs.ts`, `BOSS_LIFE.times`: `headsman: 2.5` → `headsman: 0.7`, so that the floor's file made again
+  (`tools/godot_export.ts`) keeps 561.
+- No text changes: no card or line tells his life.
+
+**The check** (in `check_boss_hit.gd`, `--only=bosshit`, one line): the floor 2 file's Headsman laid: his life and max life
+561 (440 × 1.4 × 0.7 × 1.3, rounded), and on an endless level 561 times its `boss` strength. And the test run for him
+(`--only=bosshitfight`, the Headsman, the Mage, the Warrior and the Ranger): won with no fall, in about 15 to 16 s for the
+Mage and the Warrior, a flask under 35% as before.
+
 ---
 
 ## The choice for him
@@ -510,7 +564,8 @@ but one-shots”; the Headsman feared for his length, not his blows). He is aske
 - seven bosses' ordinary blows take most of a usual Barrier, not all of it: a move of several blows holds their number (the
   Drowned Eye, the Cantor and the Headsman much less);
 - his adds, the ground that keeps hurting, what the bosses' words add and the Cantor's copies stay as today;
-- the Headsman's life is left alone; worth his look another day, on a card of its own, if his fight still feels long.
+- the Headsman's life, 2002, falls to 561 (his pick, “Yes, less life (Recommended)”; part f): his fight about 16 s for a
+  floor 2 test hero, not 55 s.
 
 ## The line proposed for his rulebook
 
@@ -569,3 +624,12 @@ fights from what you dodge”:
   in part d, at the top of its roll for rule 3c and the middle for rule 2; dodge and block left out. The scripts:
   `bh3/heroes.py`, `bh3/hard3.py`, `bh3/more.py`, `bh3/partc.py` in the Design lane's scratchpad (not in the game).
 - Wanted before a yes on balance, once built: the check above, and the test run for him (part d) with the switch on.
+- PART F, THE HEADSMAN'S LIFE (1 Dec 2026; nothing run in Godot: a Build agent had the machine). Read: `game.ts spawn` (his
+  life: kind × power × `BOSS_LIFE` × Power), `defs.ts BOSS_LIFE`, `MONSTERS.headsman`; every floor's `monsters.json` (his one
+  file, his words; the other bosses' lives); `headsman.gd` whole (no phase by his life); `monster.gd setup` (the endless
+  strength), `_hurt`'s shares of a boss's life; `main.gd endless_strength`; `game/modes.ts` (Hardcore: nothing on monsters);
+  `loot.gd` (`POTIONS`, `POTION_HEAL`, `drink`, the flasks filled), `hero.gd heal`; Build's `check_boss_hit.gd _fight_one`
+  (the plain player) and its `bosshit_fight.txt`. THE SUMS by a short script (`hl/life.py` in the Design lane's scratchpad):
+  each life worked from the formula; the time to kill from the run's (it goes by his life alone); the life lost a second
+  from the run's blows, ×1.2 for ×1.25 less the breath; the flasks drunk under 35%. The run's own falls (Mage 3, Warrior 4,
+  switch off) agree with the sum (3.4 and 4.1).
