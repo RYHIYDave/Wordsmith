@@ -4005,6 +4005,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_hit.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
+	# (BOSSES BY THEIR PROFILES, boss_fear.gd BOSS_FEAR: --only=bossprofile --boss=<kind>, the profile fight run; bossprofilefilm, the film)
+	if _arg("only") == "bossprofile":
+		await preload("res://scripts/check_boss_profile.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bossprofilefilm":
+		await preload("res://scripts/check_boss_profile.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
 	# (DEFENCE IN EVERY TREE: --only=deftal --deftal=1, check_deftal.gd)
 	if _arg("only") == "deftal":
 		await preload("res://scripts/check_deftal.gd").new().run(self, hero, dir)

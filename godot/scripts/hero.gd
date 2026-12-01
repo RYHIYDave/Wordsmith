@@ -275,6 +275,16 @@ const BOSS_HIT := {"warden": 2.0, "headsman": 2.0, "chained": 6.5, "amalgam": 5.
 ## (set true around a hurt that is not a boss's own blow, by whoever calls it; hurt_by sets it while a blow is worked, so that a
 ## hurt inside it, a melded word's or a unique's, is never made harder)
 var harder_off := false
+## BOSSES BY THEIR PROFILES (docs/gameplay/bosses_and_barrier.md parts d, g and h; boss_fear.gd BOSS_FEAR, OFF): with BOSS_FEAR
+## on, a kind in its table takes its own blow multiplier ("hit") in place of BOSS_HIT's, BOSS_HIT_HARDER on or off. And
+## whenever a blow is made harder (either switch): THE CAP (rule 3a), no harder blow past three fifths of a whole hero (his
+## Barrier and life together; a blow that was more today stays as today); THE BREATH (rule 3b), for 2.5 s after a harder blow of
+## his (the hero's clock: it stands still while the game is paused) that boss's blows are as today (`hard_until` on him).
+const BossFear := preload("res://scripts/boss_fear.gd")
+const BOSS_HIT_CAP := 0.6
+const BOSS_HIT_BREATH := 2.5
+## (a check's: every blow on him kept here as it lands, while it is an Array; null, none kept)
+var blow_log = null
 
 
 static func _static_init() -> void:
@@ -287,7 +297,28 @@ static func _static_init() -> void:
 ## BOSSES HIT HARDER: how many times harder this blow is (1 unless the switch is on, `harder_off` is false, and the monster whose
 ## own blow, mark or shot it is lives and is of a kind in BOSS_HIT).
 func _boss_hard(src) -> float:
-	return _boss_own(src) if BOSS_HIT_HARDER else 1.0
+	return _boss_own(src) if _harder_on(src) else 1.0
+
+
+## (either switch makes this blow harder: BOSS_HIT_HARDER, or BOSS_FEAR for a kind in its table)
+func _harder_on(src) -> bool:
+	if BOSS_HIT_HARDER:
+		return true
+	if not BossFear.BOSS_FEAR:
+		return false
+	var m = _blow_src(src)
+	return m != null and BossFear.has(str(m.get("kind")))
+
+
+## (a living boss's own blow: its kind a boss's, in BOSS_HIT or the FEAR table, `harder_off` false; the breath apart)
+func _boss_blow(src) -> bool:
+	if harder_off:
+		return false
+	var m = _blow_src(src)
+	if m == null or bool(m.get("dead")):
+		return false
+	var kind := str(m.get("kind"))
+	return BOSS_HIT.has(kind) or BossFear.TABLE.has(kind)
 
 
 ## (the same, the switch on or off: its kind's number for a living boss's own blow, else 1; kept with the blow for the checks)
@@ -297,7 +328,10 @@ func _boss_own(src) -> float:
 	var m = _blow_src(src)
 	if m == null or bool(m.get("dead")):
 		return 1.0
-	return float(BOSS_HIT.get(str(m.get("kind")), 1.0))
+	var kind := str(m.get("kind"))
+	if BossFear.has(kind):
+		return float(BossFear.val(kind, "hit", 1.0))
+	return float(BOSS_HIT.get(kind, 1.0))
 var uses: Array = [0, 0, 0]
 var _marked: Array = [-1, -1, -1]
 ## (FOR LASTING'S, FLEETING'S AND VAST'S LOOKS, fx_words10.gd, as render/words10.ts reads the game's Hero) WHICH OF HIS MOVES GAVE
@@ -2336,11 +2370,30 @@ func resist(el: String) -> float:
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
 	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
 	var own := _boss_own(src)
-	var hard := own if BOSS_HIT_HARDER else 1.0
+	var hard := own if _harder_on(src) else 1.0
+	var bo := _boss_blow(src)
+	# (THE BREATH: 2.5 s after a harder blow of his, as today)
+	var bm = _blow_src(src) if hard != 1.0 else null
+	if bm != null and _clock < float(bm.get("hard_until")):
+		hard = 1.0
 	var was_off := harder_off
 	harder_off = true
+	var before := last_blow
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
+	if not is_same(before, last_blow):
+		last_blow["bo"] = bo
+		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):
+			bm.set("hard_until", _clock + BOSS_HIT_BREATH)
+		if blow_log is Array:
+			var lb: Dictionary = last_blow.duplicate()
+			lb["roll_k"] = 1.0
+			if bm == null:
+				bm = _blow_src(src)
+			if bm != null and bo and float(bm.get("last_roll")) > 0.0:
+				# (how much harder it would have been at the top of its roll: for the checks of rule 3c)
+				lb["roll_k"] = float(bm.get("dmg_max")) / float(bm.get("last_roll"))
+			blow_log.append(lb)
 
 
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
@@ -2459,10 +2512,13 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var foe = _foe()
 	if foe != null:
 		dmg *= foe.harder(k, parts, _blow_src(src))
-	# (BOSSES HIT HARDER: a boss's own blow, its kind's times; his armour, wards, shield, the Unbowed and his Barrier meet it so)
+	# (BOSSES HIT HARDER: a boss's own blow, its kind's times; his armour, wards, shield, the Unbowed and his Barrier meet it so;
+	# THE CAP: no more than three fifths of him whole, unless it was more today)
+	var today := maxf(1.0, roundf(dmg))
 	if hard != 1.0:
-		dmg *= hard
+		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
+	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
 	# struck him)
 	if uniques != null:
@@ -2518,7 +2574,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var FL: Dictionary = Words.data()["fleeting"]
 	var longer: float = 1.0 + float(LA["monster"]) * float(k.call("lasting"))
 	# (BOSSES HIT HARDER: what the blow leaves, poison, burning, a melded word's after-blow, Leech's heal, from the blow as today's)
-	var left: float = dmg / hard if hard != 1.0 else dmg
+	var left: float = dmg * today_k if hard != 1.0 else dmg
 	var lasts: float = longer * (1.0 - float(FL["monster"]) * float(k.call("fleeting")))
 	# (for the three's looks: whose poison, burning or chill is on him, and the word of time it was laid with: game.ts dotBy)
 	if k.call("poison") > 0.0 or parts.any(func(p): return p[0] == "fire" or p[0] == "frost"):

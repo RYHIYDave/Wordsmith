@@ -2659,6 +2659,77 @@ comes back before it goes live. The design: `docs/gameplay/bosses_and_barrier.md
 - THE FILM: `--only=bosshitfilm`, the floor 6 test Mage standing in the Unfinished's reach, its fist slam (in the wall, `slamWall`)
   today and on, frames to `<shots>/frames_off`, `frames_on`; made into `unfinished_slam_today_and_harder.mp4` with ffmpeg (9.5 s).
 
+## Bosses by their profiles: the FEAR table and the profile fight run (the Build agent, 1 Dec 2026; BOSS_FEAR OFF, not tuned)
+
+His words, 1 Dec 2026: “It's not a barrier problem, and it's not really a damage problem, it's a fear problem.  Non of these are
+particularly scary.  All the bosses are slow and lumbering and hit so infrequently that a player with half a brain can dodge
+almost everything.  And get hit so little that it doesn't pose a challenge.” — “Then balance him.  Take damage speed and life into
+account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”. His yes to the plan:
+“Yes, every boss (Recommended)”. The design: `docs/gameplay/bosses_and_barrier.md` parts g and h (the Design lane's, merged in).
+This builds the tool Design tunes with and the Chained One's levers at part g's starting numbers. Nothing is tuned here.
+
+- THE SWITCH AND THE TABLE: `scripts/boss_fear.gd`. `BOSS_FEAR` OFF (`WS_BOSS_FEAR=1` on for a run; a check sets
+  `BossFear.BOSS_FEAR`); off, nothing in it is read and every boss is as today. `TABLE[kind]`, one place for every boss's levers:
+  `life` (multiplier, laid in `monster.gd setup` for a boss while the switch is on, so the floors' files do not change), `hit`
+  (blow multiplier), `pace`, `stopAt`, `slack`, and each move by id: `rate`, `after`, `cooldown`, `first`, `chain`; and the
+  boss's own (the Chained One's `crackMark`, `turnAtCrack`, `ballMark`, `whirlExtra`, `whirlChase`). (Part g named `monster.gd`
+  for the switch; it sits with the table instead, so there is one place to read.)
+- A RUN'S OWN NUMBERS, no code edited: `--fear=chained.life=0.8,chained.lash.rate=1.6,chained.whirl.chain=` or the same in
+  `WS_FEAR` (spaces or commas); printed as the run starts (`BOSSFEAR ...`, and the profile run's first line).
+- THE CHAINED ONE WIRED (`chained.gd`, part g): each move's clock and his pictures `rate` times as fast; what is timed in real
+  seconds divided by it (every mark's length, the hook's hold, the crack's run, the whirl's chains no closer than 0.3 s); the
+  crack's lane marked at `crackMark` and he turns to the hero as it is; the ball's spot at `ballMark`; his spin `whirlExtra`
+  times round, his chase in it `whirlChase`; his walk `pace` times, nearer (`stopAt`) and sooner (`slack`); and as the lash, the
+  whirl or the ball ends (not one chained on itself, no chain to tear loose first) the move its `chain` names (the hook) begun at
+  once if ready, the hero 3 to 7.5 off and in sight, marked `chained`. Off: `rate` 1, the table's numbers unread, nothing chained.
+  The other bosses: a table of theirs in `boss_fear.gd` and their script reading it the same way, one by one.
+- THE BLOW (`hero.gd`): with `BOSS_FEAR` on, a kind in the table takes its `hit`, `BOSS_HIT_HARDER` on or off. Built with it,
+  part d's two rules for any harder blow (either switch): THE CAP (`BOSS_HIT_CAP` 0.6, no harder blow past three fifths of a whole
+  hero unless it was more today; what it leaves, poison and the rest, from today's blow) and THE BREATH (`BOSS_HIT_BREATH` 2.5 s:
+  after a harder blow, that boss's blows as today until the hero's clock passes his `hard_until`). `last_blow` keeps `bo` (a
+  living boss's own blow); `blow_log`, when a check sets it to an Array, keeps every blow as it lands, with `roll_k` (his roll's
+  top over the roll it had; `monster.gd last_roll`).
+- THE PROFILE FIGHT RUN (`check_boss_profile.gd`): `--only=bossprofile --boss=<kind>`. The boss of his floor against the floor's
+  six test heroes, switch off then on, two players. CARELESS: bosshitfight's (in reach, quick attack and hold, never a dodge, a
+  flask under 35%), out of a move of many blows after its fifth (part g), a melee one back in when its last blow is marked.
+  GOOD: 0.25 s after a warning shows (a move's start for a blow in reach, a line, a lane, a mark), if he stands in what it will
+  strike he stops attacking and walks out the shortest clear way (sixteen tried) at 4.6 tiles a second; his evade if he cannot be
+  out in time (one every 4 s; not the Brawler's crouching jump: he lets his combo go, his R, and walks); no step toward it and,
+  melee, no swing unless the boss is in reach until it has struck. The touch stick is put aside for the run (it held him still
+  every frame). Measured, part h's: moves begun and to dodge a minute, each warning's length, the good player's hits a minute,
+  flasks, falls and fight, the careless player's falls, flasks and fight, the basic and heaviest blow as a share of a hero whole,
+  the worst move or chain and the worst harder blow at the top of the roll; one table, today, on, target (part h's table, every
+  boss's in the file). `WS_PROFILE_CLS`, `_SIDES`, `_PLAYERS`, `_CAP` (150 s), `_REACT` narrow it; `WS_PROFILE_TRACE=1` tells
+  every blow on the good player. Written `<shots>/bossprofile_<kind>.txt`. Runs headless (`godot --headless`): 8.2 minutes for
+  the Chained One, all 24 fights. `--only=bossprofilefilm`: the good player, off then on, 20 s each, a line over it.
+- THE CHAINED ONE, TODAY AGAINST PART G'S NUMBERS (the six floor 3 test heroes, means; his life 2025 both):
+
+  | | today | BOSS_FEAR on (part g) | target (part h) |
+  |---|---|---|---|
+  | moves begun a minute | 12.6 | 18.7 | |
+  | moves to dodge a minute (good) | 17.7 | 24.9 | 29 |
+  | warnings, s | 0.50-0.87 | 0.36-0.80 | 0.6-0.7 |
+  | good: hits taken a minute | 1.1 | 5.7 | 3.6 |
+  | good: flasks, falls | 0.2, 0 | 1.0, 0.7 | 0-1, 1 in 10 |
+  | good: fight, s | 82 | 78 | 50 |
+  | careless: falls, flasks, fight | 3.2, 3, 59 s | 5.2, 3, 62 s | 1-2 falls |
+  | basic blow (lash's first), heaviest | 11%, 16% (the crack) | 14%, 19% (the ball) | 16%, 32% |
+  | worst move or chain, top of roll | 95% (the whirl, the Brawler) | 84% (whirl then hook, the Warlock: fell) | 80% at most |
+  | worst one harder blow, top of roll | none | 25% (the lash) | 60% at most |
+
+  Each warning on: lash 0.62, crack 0.52, whirl's chains 0.54, its ring 0.46, hook's line 0.62, the blow waiting 0.36, ball 0.63,
+  a chain torn loose 0.80 (today 0.87, 0.60, 0.70, 0.60, 0.83, 0.50, 0.97, 0.80). Read with care: the GOOD BRAWLER is the
+  model's weak player (his combo locks him as it plays: 13.7 hits a minute and 4 falls on, 5.7 a minute today; without him the
+  good players take 0.2 a minute today and 4.2 on); the worst-chain line is a careless Brawler held in the whirl by his combo
+  (today 95%, past the five chains rule 3c counts) and, on, a Warlock whirled and hooked who fell (84%). Poison apart.
+- THE FILM (a first look, before tuning): `chained_one_today_then_fear_on.mp4`, the good player (the floor 3 test Warrior),
+  20 s today then 20 s with `BOSS_FEAR` on, a line over each; frames looked at and deleted.
+- CHECKS (1 Dec 2026, 17:56 UTC, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=bossprofile
+  --boss=chained` (headless), all 24 fights won, the table above; `--only=bossprofilefilm` (xvfb, opengl3);
+  `--only=bosshit` 32 checks, 30 right: the new line 25, BOSS_FEAR on, a Chained One's blow x1.25, the next 1 s later x1.00 (the
+  breath), 2.6 s after x1.25, off x1.00; the shard and the bite (x7.5, x7) held to the cap, 241 of 402; the two wrong are the
+  table's design numbers as before (27, 28). `--only=defence` 17 of 17. BOSS_FEAR and BOSS_HIT_HARDER OFF.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

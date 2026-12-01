@@ -27,9 +27,19 @@
 ##     as it snaps, 0.8 s in, whoever is within 2.3 tiles is struck, x0.5, and thrown back). Each makes him quicker (1.5, then
 ##     2.2 times his first pace) and changes his figure (chained, chained1, chained2); free of the ball he has none to throw.
 ##   He calls out his big moves ("Mine! MINE!", "Round... round... ROUND!", "Mmmph... FREE!"), a line at most every 5 seconds.
+## FASTER AND RELENTLESS (docs/gameplay/bosses_and_barrier.md parts g and h; behind BOSS_FEAR, OFF: boss_fear.gd, whose table
+##   "chained" every lever below is read from; off, everything as above): each move's clock, and his pictures with it, run its
+##   `rate` times as fast, so every warning is shorter by it; what is timed in real seconds (the marks' lengths, how long he
+##   holds a hooked hero, the crack's run, his whirl's chains at most every 0.3 s) divided by it; its `after`, `cooldown` and
+##   `first` the table's; the crack's lane marked later (`crackMark`) and he turns to the hero as it is (`turnAtCrack`); the
+##   ball's spot marked later (`ballMark`); his spin shorter (`whirlExtra`) and his chase in it faster (`whirlChase`); his walk
+##   `pace` times as fast, standing nearer (`stopAt`) and setting off sooner (`slack`); and as the lash, the whirl or the ball
+##   ends (not one itself chained on, and no chain to tear loose first), the move its `chain` names (the hook) begun at once if
+##   it is ready and the hero in its reach and in sight, marked chained.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Fear := preload("res://scripts/boss_fear.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 
 ## (GAITS.chained)
@@ -141,12 +151,36 @@ var _kept: Array = []
 var _read_in := 0.0
 
 
+# --- FASTER AND RELENTLESS: his levers, the table's with BOSS_FEAR on, else today's ---
+
+## A number of his (boss_fear.gd "chained"), else `dflt`.
+static func fear(key: String, dflt):
+	return Fear.val("chained", key, dflt)
+
+
+## A number of move `i`'s: `rate`, `after`, `cooldown`, `first`, `chain` (today's: ACTS', a rate of 1, no chain).
+static func fear_of(i: int, key: String):
+	var a: Dictionary = ACTS[i]
+	var dflt = a.get(key, 1.0 if key == "rate" else ("" if key == "chain" else 0.0))
+	return Fear.move("chained", a["id"], key, dflt)
+
+
+## How many more times round his spin is played (CO2.whirl.loops; `whirlExtra`).
+static func extra() -> float:
+	return float(fear("whirlExtra", WHIRL_LOOP["extra"]))
+
+
+## How long move `a` is in its own clock (the whirl's with his spin as long as it now is).
+static func long_of(a: Dictionary) -> float:
+	return WHIRL_LONG + extra() if a["id"] == "whirl" else float(a["long"])
+
+
 ## A step of him, awake (monster.gd step hands him here).
 func step(m, dt: float, hero) -> void:
 	_clock += dt
 	if cds.is_empty():
-		for a in ACTS:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+		for i in ACTS.size():
+			cds.append(float(fear_of(i, "first")) * randf_range(0.7, 1.2))
 		_want(m, "chained1")
 	# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 	for k in cds.size():
@@ -168,7 +202,8 @@ func step(m, dt: float, hero) -> void:
 	if want < 0 and m._cd <= 0.0 and hero.alive:
 		want = _pick(dist, los)
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
-	var go: bool = hero.alive and want < 0 and (dist > GAIT["stopAt"] + GAIT["slack"] or (not los and dist > 1.2))
+	var stop_at: float = fear("stopAt", GAIT["stopAt"])
+	var go: bool = hero.alive and want < 0 and (dist > stop_at + float(fear("slack", GAIT["slack"])) or (not los and dist > 1.2))
 	if not moving:
 		m._set_list("idle")
 		gt += dt
@@ -181,7 +216,7 @@ func step(m, dt: float, hero) -> void:
 		return
 	# CARRIED OVER THE FLOOR AT HIS PACE, from the first moment of setting off to the last of stopping
 	# (chilled, slower by the chill's share: bosses.ts step, `slow`; monster.gd slow)
-	var sp: float = m.speed * m.slow() * m.rage()
+	var sp: float = m.speed * m.slow() * m.rage() * float(fear("pace", 1.0))
 	var v := Vector2.ZERO
 	if dist > 0.01:
 		v = to / dist if dist < 2.5 and los else m.mgr.flow_dir(m.world)
@@ -191,7 +226,7 @@ func step(m, dt: float, hero) -> void:
 	var before := gt
 	gt += dt * sp / GAIT["pace"]
 	var stop := want >= 0 or v == Vector2.ZERO
-	var here: bool = stop or (los and dist - GAIT["pace"] * GAIT["halt"] <= GAIT["stopAt"])
+	var here: bool = stop or (los and dist - GAIT["pace"] * GAIT["halt"] <= stop_at)
 	if mode == "setOff":
 		if gt >= GAIT["setOff"]:
 			_to("halt" if here else "walk")
@@ -246,7 +281,8 @@ func _start(m, i: int, hero) -> void:
 	if dist > 0.01:
 		m.face = to / dist
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y}
+	act = {"i": i, "t": 0.0, "hand": hand_of(m.face), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
+		"rate": float(fear_of(i, "rate")), "ex": extra(), "long": long_of(a)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	match a["id"]:
@@ -272,10 +308,12 @@ func _start(m, i: int, hero) -> void:
 func _step_act(m, dt: float, hero) -> void:
 	var a: Dictionary = ACTS[act["i"]]
 	var t0: float = act["t"]
-	act["t"] = minf(a["long"], t0 + dt)
+	var long: float = act["long"]
+	# (FASTER AND RELENTLESS: its clock run `rate` times as fast)
+	act["t"] = minf(long, t0 + dt * float(act["rate"]))
 	var t1: float = act["t"]
 	# (his pictures go by the act's own clock: his whirl's two turns played round and round)
-	m._anim_t = act_clock(a, t1)
+	m._anim_t = act_clock(a, t1, float(act["ex"]))
 	match a["id"]:
 		"lash":
 			_lash(m, a, t0, t1, hero)
@@ -287,8 +325,8 @@ func _step_act(m, dt: float, hero) -> void:
 			_ball(m, a, t0, t1, hero)
 		_:
 			_snap(m, a, t0, t1, hero)
-	if t1 >= a["long"]:
-		_end(m, a)
+	if t1 >= long:
+		_end(m, a, hero)
 
 
 ## THE LASH: the forehand and the backhand, each a strip before him; then the finisher's crack, run out along its lane.
@@ -305,14 +343,23 @@ func _lash(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		m.mgr.sfx.play("slam", linear_to_db(0.5))
 	# (the finisher's lane marked as his fists go up; the crack struck once as it runs out along it)
 	var f: float = LASH_HITS[2]
-	if _at(t0, t1, CRACK_WARN):
-		m.mgr.perils.co_crack(m, m.world, m.face, f - CRACK_WARN)
+	var rate: float = act["rate"]
+	var cw: float = fear("crackMark", CRACK_WARN)
+	if _at(t0, t1, cw):
+		# (FASTER AND RELENTLESS: he turns to the hero as the lane is marked, and the crack and his step on go the new way)
+		if float(fear("turnAtCrack", 0.0)) > 0.0:
+			var to: Vector2 = hero.world - m.world
+			if to.length() > 0.01:
+				m.face = to.normalized()
+				act["hand"] = hand_of(m.face)
+				hand = act["hand"]
+		m.mgr.perils.co_crack(m, m.world, m.face, (f - cw) / rate)
 	if _at(t0, t1, f):
 		hero.kick(5.0)
 		m.mgr.sfx.play("slam")
-	if t1 >= f and t0 < f + CRACK["run"] + 0.05 and (int(act["b"]) & 1) == 0:
+	if t1 >= f and t0 < f + (CRACK["run"] + 0.05) * rate and (int(act["b"]) & 1) == 0:
 		var r := from_figure(m.world, m.face, hand, hero.world)
-		if crack_strikes(r.x, r.y, t1 - f):
+		if crack_strikes(r.x, r.y, (t1 - f) / rate):
 			act["b"] = int(act["b"]) | 1
 			_blow(m, hero, CRACK_DMG)
 			_knock(m.world, hero, 0.8)
@@ -320,28 +367,30 @@ func _lash(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 
 ## THE CHAIN WHIRL: he comes on after the hero as he spins, his chains out round him; then the ring, slammed out round him.
 func _whirl(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
-	var from := act_time(WHIRL["from"])
-	var to := act_time(WHIRL["to"])
+	var ex: float = act["ex"]
+	var rate: float = act["rate"]
+	var from := act_time(WHIRL["from"], ex)
+	var to := act_time(WHIRL["to"], ex)
 	var d: Vector2 = hero.world - m.world
 	var dist := d.length()
 	# (as he gathers them, how far his chains will reach is marked round him)
 	if _at(t0, t1, GATHER_FROM):
-		m.mgr.perils.co_reach(m, m.world.x, m.world.y, WHIRL["reach"], WHIRL_SPIN - GATHER_FROM)
+		m.mgr.perils.co_reach(m, m.world.x, m.world.y, WHIRL["reach"], (WHIRL_SPIN - GATHER_FROM) / rate)
 	if _at(t0, t1, from):
 		m.mgr.sfx.play("swing")
 	if t1 > from and t0 < to:
 		if dist > 0.9:
-			_carry(m, d / dist * minf(dist - 0.9, WHIRL["chase"] * dt))
-		# (a blow at most in each `gap`)
-		if dist <= WHIRL["reach"] + HERO_R * 0.5 and t1 - float(act["a"]) >= WHIRL["gap"]:
+			_carry(m, d / dist * minf(dist - 0.9, float(fear("whirlChase", WHIRL["chase"])) * dt))
+		# (a blow at most in each `gap`, real seconds)
+		if dist <= WHIRL["reach"] + HERO_R * 0.5 and t1 - float(act["a"]) >= WHIRL["gap"] * rate:
 			act["a"] = t1
 			_blow(m, hero, a["dmg"])
 			_knock(m.world, hero, 0.6)
 	# (the ring: its red circle marked as his fists go up)
-	var hit := act_time(WHIRL_HIT)
-	var warn := act_time(WHIRL["warn"])
+	var hit := act_time(WHIRL_HIT, ex)
+	var warn := act_time(WHIRL["warn"], ex)
 	if _at(t0, t1, warn):
-		m.mgr.perils.mark(m.world.x, m.world.y, RING["whirl"], maxf(0.05, hit - warn), m)
+		m.mgr.perils.mark(m.world.x, m.world.y, RING["whirl"], maxf(0.05, (hit - warn) / rate), m)
 	if _at(t0, t1, hit):
 		if ring_strikes(hero.world - m.world, RING["whirl"] * m.mgr.perils.wide(m) + HERO_R * 0.5):
 			_blow(m, hero, WHIRL["ringDmg"])
@@ -355,10 +404,11 @@ func _whirl(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 	var hand: int = act["hand"]
 	var reach: float = act["a"]
+	var rate: float = act["rate"]
 	# (as he aims it, the line it will fly along runs out over the floor)
 	if _at(t0, t1, AIM_FROM):
 		var left: float = HOOK_FROM[1] * LOOK_K
-		m.mgr.perils.co_aim(m, beside(m.world, m.face, hand, 0.6, left), beside(m.world, m.face, hand, reach, left * 0.3), HOOK_LET - AIM_FROM)
+		m.mgr.perils.co_aim(m, beside(m.world, m.face, hand, 0.6, left), beside(m.world, m.face, hand, reach, left * 0.3), (HOOK_LET - AIM_FROM) / rate)
 	if _at(t0, t1, HOOK_LET):
 		m.mgr.sfx.play("swing", linear_to_db(0.7))
 	if t1 > HOOK_LET and int(act["b"]) == 0 and t0 < HOOK_BITE + 0.06:
@@ -372,7 +422,7 @@ func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if hero.alive and hero.world.distance_to(w) <= HOOK["r"] and hero._invuln <= 0.0 and hero._act != "lunge":
 				act["b"] = 1
 				_blow(m, hero, a["dmg"])
-				hero.held = HOOK_BACK - t1 + 0.05
+				hero.held = (HOOK_BACK - t1) / rate + 0.05
 				_word(m, hero.world, "Hooked", HOOKED)
 				m.mgr.sfx.play("hit", linear_to_db(0.8))
 				break
@@ -392,7 +442,7 @@ func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		var c := beside(m.world, m.face, hand, HOOK["ahead"], 0.0)
 		act["x"] = c.x
 		act["y"] = c.y
-		m.mgr.perils.mark(c.x, c.y, RING["hammer"], maxf(0.05, HOOK_BLOW - HOOK["warn"]), m)
+		m.mgr.perils.mark(c.x, c.y, RING["hammer"], maxf(0.05, (HOOK_BLOW - HOOK["warn"]) / rate), m)
 	if _at(t0, t1, HOOK_BLOW):
 		var spot := Vector2(act["x"], act["y"])
 		if ring_strikes(hero.world - spot, RING["hammer"] * m.mgr.perils.wide(m) + HERO_R * 0.5):
@@ -413,8 +463,9 @@ func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 ## THE BALL: where it will land marked from the first; whipped down; it lands, and its ring goes out.
 func _ball(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 	var spot := Vector2(act["x"], act["y"])
-	if _at(t0, t1, BALL["warn"]):
-		m.mgr.perils.mark(spot.x, spot.y, RING["ball"], maxf(0.05, BALL_LAND - BALL["warn"]), m)
+	var bw: float = fear("ballMark", BALL["warn"])
+	if _at(t0, t1, bw):
+		m.mgr.perils.mark(spot.x, spot.y, RING["ball"], maxf(0.05, (BALL_LAND - bw) / float(act["rate"])), m)
 	if _at(t0, t1, BALL_LET):
 		m.mgr.sfx.play("swing")
 	if _at(t0, t1, BALL_LAND):
@@ -448,9 +499,11 @@ func _snap(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 	m.mgr.perils.co_left(m.world, m.face, act["hand"], 0 if a["id"] == "breakL" else 1)
 
 
-## endAct: the lash ends where his steps have taken him; free of one more chain he is quicker, and seen so.
-func _end(m, a: Dictionary) -> void:
+## endAct: the lash ends where his steps have taken him; free of one more chain he is quicker, and seen so. (FASTER AND
+## RELENTLESS: the move its `chain` names begun at once, if it may be.)
+func _end(m, a: Dictionary, hero) -> void:
 	var i: int = act["i"]
+	var was_chained: bool = act.get("chained", false)
 	if a["id"] == "lash":
 		var p := beside(m.world, m.face, act["hand"], TRAVEL, 0.0)
 		if m.mgr.map.walkable(floori(p.x), floori(p.y)):
@@ -459,14 +512,38 @@ func _end(m, a: Dictionary) -> void:
 	m.state = "chase"
 	act = null
 	_to("stand")
-	m._cd = float(a["after"]) * randf_range(0.9, 1.15)
-	if a["cooldown"] > 0.0:
-		cds[i] = a["cooldown"]
+	m._cd = float(fear_of(i, "after")) * randf_range(0.9, 1.15)
+	if float(fear_of(i, "cooldown")) > 0.0:
+		cds[i] = float(fear_of(i, "cooldown"))
 	if a["id"] == "breakL" or a["id"] == "breakBall":
 		form += 1
 		m.speed *= FASTER[form] / FASTER[form - 1]
 		_become(m, "chained1" if form == 1 else "chained2")
 	m._set_list("idle", true)
+	# (FASTER AND RELENTLESS: a move chained on at once, no wait)
+	var ch: String = str(fear_of(i, "chain"))
+	if ch != "" and not was_chained and not a.get("forced", false) and _forced(m) < 0 and hero != null and hero.alive:
+		var j := _chain_ok(m, ch, hero)
+		if j >= 0:
+			_start(m, j, hero)
+			act["chained"] = true
+
+
+## The move `id` may be chained on now: ready, the hero in its reach and in sight (the ball while he has it). Its index, or -1.
+func _chain_ok(m, id: String, hero) -> int:
+	for j in ACTS.size():
+		var b: Dictionary = ACTS[j]
+		if b["id"] != id or b.get("forced", false) or cds[j] > 0.0:
+			continue
+		if b["id"] == "ball" and form >= 2:
+			return -1
+		var dist: float = hero.world.distance_to(m.world)
+		if dist < b["near"] or dist > b["far"]:
+			return -1
+		if not (dist < 16.0 and m.mgr.sees(m.world, hero.world)):
+			return -1
+		return j
+	return -1
 
 
 ## breakOff: his act is broken off; a hero he had hooked is let go.
@@ -590,11 +667,11 @@ static func _at(t0: float, t1: float, at: float) -> bool:
 
 
 ## actClock: where in its pictures an act `t` seconds in is: the whirl's stretch played round and round, then on to its end.
-static func act_clock(a: Dictionary, t: float) -> float:
+static func act_clock(a: Dictionary, t: float, ex := -1.0) -> float:
 	var l: Dictionary = WHIRL_LOOP
 	var at: float = l["at"]
 	var span: float = l["span"]
-	var extra: float = l["extra"]
+	var extra: float = l["extra"] if ex < 0.0 else ex
 	if a["id"] != "whirl" or t < at + span:
 		return t
 	if t < at + span + extra:
@@ -603,9 +680,9 @@ static func act_clock(a: Dictionary, t: float) -> float:
 
 
 ## actTimeOf: a moment of the whirl's pictures as the act's own clock has it (its stretch played round).
-static func act_time(at: float) -> float:
+static func act_time(at: float, ex := -1.0) -> float:
 	var l: Dictionary = WHIRL_LOOP
-	return at + float(l["extra"]) if at >= float(l["at"]) + float(l["span"]) else at
+	return at + (float(l["extra"]) if ex < 0.0 else ex) if at >= float(l["at"]) + float(l["span"]) else at
 
 
 static func smooth(u: float) -> float:

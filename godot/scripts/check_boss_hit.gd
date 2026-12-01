@@ -8,7 +8,9 @@
 ##                          blow would have taken today, the Fleshmancer's poison as today's, a mark landing after its boss died as
 ##                          today, the Troll Chieftain's smash 4.5 times, the Drowned Eye's snap 2.5 times and his bile pool as
 ##                          today; (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
-##                          1.5 s); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
+##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
+##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
+##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
 ##                          four fifths of her Barrier and life. A boss of a floor not this one is a stand-in: a Cultist called up
 ##                          and given the boss's kind (what the rule asks of a blow is its kind alone), taken out of the monsters'
 ##                          step so that nothing of the kind's own runs. One line each, BOSSHIT, and the sum.
@@ -103,6 +105,10 @@ func _stand(kind: String, words: Array = []):
 func _one(on: bool, fn: Callable, barrier := true) -> Dictionary:
 	HeroS.BOSS_HIT_HARDER = on
 	_plain()
+	# (each blow with its boss's breath cleared: hero.gd BOSS_HIT_BREATH)
+	for m in M._monsters.list + stands:
+		if is_instance_valid(m):
+			m.hard_until = 0.0
 	h.alive = true
 	h.life = h.max_life
 	h.barrier = h.max_barrier if barrier else 0.0
@@ -118,7 +124,8 @@ func _one(on: bool, fn: Callable, barrier := true) -> Dictionary:
 func _ratio(what: String, k: float, fn: Callable) -> void:
 	var off := _one(false, fn)
 	var on := _one(true, fn)
-	var want: float = float(off["took"]) * k
+	# (THE CAP, rule 3a: no more than three fifths of her whole, unless it was more today: hero.gd BOSS_HIT_CAP)
+	var want: float = minf(float(off["took"]) * k, maxf(float(off["took"]), HeroS.BOSS_HIT_CAP * (h.max_barrier + h.max_life)))
 	_line(absf(float(on["took"]) - want) <= k * 0.5 + 0.51 and float(on["hard"]) == k and float(off["hard"]) == 1.0,
 		"%s: today %d, on %d (x%.2f; x%.1f asked)" % [what, off["took"], on["took"], float(on["took"]) / maxf(1.0, float(off["took"])), k])
 
@@ -194,6 +201,8 @@ func run(main, hero, d: String) -> void:
 		_plain()
 		h.barrier = h.max_barrier
 		h.last_blow = {}
+		# (its breath cleared: the gore before it was harder: hero.gd BOSS_HIT_BREATH)
+		stag.hard_until = 0.0
 		mark.call(stag, mid)
 		var first: float = float(h.last_blow.get("hard", 0.0))
 		h.last_blow = {}
@@ -269,6 +278,28 @@ func run(main, hero, d: String) -> void:
 		var wait: float = h.uniques.barrier_wait(HeroS.BARRIER_WAIT) if qg else HeroS.BARRIER_WAIT
 		_line(broke and absf(first - wait) <= 0.1 and absf(full - (wait + 2.0)) <= 0.15,
 			"on%s: the slam breaks her Barrier; it begins to fill %.2f s after (%.1f asked), full %.2f s after (%.1f)" % [" with Quickglass" if qg else "", first, wait, full, wait + 2.0])
+
+	# (3b) BOSS_FEAR (boss_fear.gd; BOSS_HIT_HARDER off): a stand-in of kind `chained` strikes x1.25 (the FEAR table's "hit");
+	# a second blow of his 1 s later as today (the breath); a third 2.6 s after the first x1.25 again; BOSS_FEAR off, x1.0
+	var Fear = load("res://scripts/boss_fear.gd")
+	var co = _stand("chained")
+	if co != null:
+		var hits: Array = []
+		for k in 2:
+			Fear.BOSS_FEAR = k == 1
+			HeroS.BOSS_HIT_HARDER = false
+			_plain()
+			co.hard_until = 0.0
+			for at in ([0.0, 1.0, 2.6] if k == 1 else [0.0]):
+				h._clock = 1000.0 + at
+				h.alive = true
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+				h.last_blow = {}
+				co.harm_hero(h, mid)
+				hits.append(float(h.last_blow.get("hard", 0.0)))
+		Fear.BOSS_FEAR = false
+		_line(hits == [1.0, 1.25, 1.0, 1.25], "BOSS_FEAR: a blow of the Chained One's off x%.2f; on x%.2f, 1 s after x%.2f (the breath), 2.6 s after x%.2f" % hits)
 
 	# (4) RULE 3, BY THE TABLE: each kind's biggest move on that floor's test Mage, whole, takes no more than 4/5 of the two
 	_rule3()
