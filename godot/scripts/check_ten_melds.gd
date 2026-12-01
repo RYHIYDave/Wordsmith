@@ -445,6 +445,10 @@ func _berserk() -> void:
 			h._land_strike()
 			_steps(5)
 		seen.append([h.might_stacks(), h.frenzy])
+		# (A whole again, for the hits that go on)
+		P()[0].dead = false
+		P()[0].visible = true
+		P()[0].life = P()[0].max_life
 		h._land_strike()
 		seen.append([h.might_stacks(), h.frenzy])
 		for k in 11:
@@ -590,7 +594,18 @@ func _heavy() -> void:
 		var st: float = a.stagger_t + 0.1
 		var cd: float = a.stagger_cd + 0.1
 		var bound: bool = a.bind_t > 0.0
-		var el: float = P()[2].stagger_t + 0.1
+		# (the elite C, Bound, marked by Anchor, Staggered: half)
+		var c = P()[2]
+		c.bind_t = 2.0
+		c.m52["anchor"] = 0
+		if not h.m52._tagged.has(c):
+			h.m52._tagged.append(c)
+		c.stagger_cd = 0.0
+		c.stagger_t = 0.0
+		c.m52.erase("stun_long")
+		c.stun_for(0.8)
+		_steps(1)
+		var el: float = c.stagger_t + 0.1
 		# Bedrock's own Stagger (0.75 s) on A, still Bound and marked by Anchor, once its wait is over
 		_steps(27)
 		a.bind_t = 2.0

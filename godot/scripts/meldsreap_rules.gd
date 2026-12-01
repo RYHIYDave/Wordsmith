@@ -135,6 +135,8 @@ func front_kill(m, i: int, id: String) -> void:
 			# look, a mark of the stacks on him, Art's (CHARNEL_SWEEP_LOOK), told here as `sweep`)
 			if Words.CHARNEL_NEW:
 				hero.sweep_add()
+				# (Art's look, CHARNEL_SWEEP_LOOK: the soul flying to him from where it fell, its blade waiting for it: fx_charnel_sweep.gd)
+				hero._tell({"t": "sweepSoul", "x": at.x, "y": at.y})
 				_tell({"id": id, "what": "sweep", "x": hero.world.x, "y": hero.world.y, "x1": at.x, "y1": at.y, "n": hero.sweep_n()})
 				return
 			var most: float = float(t["might"]) * float(t["mightMost"])
