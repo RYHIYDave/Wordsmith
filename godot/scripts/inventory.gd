@@ -528,7 +528,8 @@ func _pick_label() -> String:
 		return "SELL FOR %d" % loot.sell_value(_picked["item"])
 	if svc == "stash":
 		return "STASH"
-	return "WEAR"
+	# (GEAR'S BUTTONS: what was WEAR says EQUIP, his word)
+	return "EQUIP" if GEAR_BUTTONS_LOOK else "WEAR"
 
 
 ## The word set in a slot as it stands now (a slot laid out a moment ago may have been filled or emptied since), or null.
@@ -679,6 +680,8 @@ func _press(action: String, arg) -> void:
 			_ms.take()
 		"swap":
 			_all = not _all
+		"gb_compare", "gb_drop", "gb_back", "gb_ring1", "gb_ring2", "gb_drop_yes":
+			_gb_press(action)
 		"pick_do":
 			# (the piece picked with a finger: what its button says, done)
 			if not _picked.is_empty():
@@ -2361,6 +2364,24 @@ var _piece_drag := {}
 ## pointer, a click does it. With either, a piece is carried: from the bag onto his gear, worn; from his gear onto the bag, taken
 ## off; from the bag over a vendor's or the stash's half, sold or put away. {action, where, item}
 var _picked := {}
+## GEAR'S BUTTONS (his words, from the queue's drop box, 30 Nov 2026, 12:06: “Gear need a drop button and a compare button.  Change
+## wear to equip”): a LOOK, behind a switch that is off till he has seen its pictures (PICTURES FIRST; its film: check_gear_buttons.gd,
+## `--only=gearbuttons`). With fingers, a piece picked has under its card its own button on top, the width of the card (EQUIP where
+## WEAR was; SELL FOR at a vendor's, STASH at the stash, TAKE OFF on one he wears), and under it COMPARE and DROP, side by side, DROP
+## always at the right (none to COMPARE on one he wears). COMPARE lays the piece beside what he has on in its slot, over the game's
+## half (_gb_compare); DROP asks first (_gb_drop). Only the look: the top button does what the one button did; DROP IT only puts
+## the question away, the drop itself being Build's, and whether a piece dropped is gone or left on the floor a rule not yet settled
+## (GB_DROP_FLOOR draws either). Off, the card and its one button as before.
+static var GEAR_BUTTONS_LOOK := false
+## (how the drop question reads till that rule is settled: false, gone for good; true, left on the floor where he stands)
+static var GB_DROP_FLOOR := false
+## (the view over the game's half for the piece picked, "" (none), "compare" or "drop"; the piece it is for; for a ring, which of his
+## two it is laid beside, "ring1" or "ring2")
+var _gb_view := ""
+var _gb_for = null
+var _gb_ring := ""
+## (a button's height: the HUD's own for a finger, hud.gd TOUCH_BUTTON_H)
+const GB_H := 22.0 * K
 ## (WORD_ROOM, WORD_LEX: the tile that turns the bottom, and whether it shows every word; LEXICON, whether it is open, its panel)
 const SWAP_W := 22.0
 var _swap_r := Rect2()
@@ -2450,6 +2471,10 @@ func _draw_picked() -> void:
 		return
 	var r := Rect2(_to_screen(cell["r"].position), cell["r"].size)
 	_frame_line(r.grow(K), PICK)
+	# (GEAR'S BUTTONS, a look behind its switch: the card with EQUIP, COMPARE and DROP, or the view one of them opened)
+	if GEAR_BUTTONS_LOOK:
+		_gb_picked(it, r)
+		return
 	var w := 150.0 * K
 	var bh := 15.0 * K
 	var h := _card(it, Vector2.ZERO, true, true)
@@ -2461,6 +2486,387 @@ func _draw_picked() -> void:
 	var br := Rect2(p.x + 5.0 * K, p.y + h + 3.0 * K, minf(w - 10.0 * K, _width(label, NORMAL) + 16.0 * K), bh)
 	_gbutton(br, label, true, br.has_point(_to_screen(_mouse)))
 	_card_buttons.append([Rect2(_to_panel(br.position), br.size), "pick_do"])
+
+
+# --- GEAR'S BUTTONS (GEAR_BUTTONS_LOOK, a look behind its switch: his words of 30 Nov 2026) ---
+
+## The piece picked with a finger: its card and its buttons under it, or the view one of them opened over the game's half (the
+## piece's cell still framed in the friend's cyan on the panel).
+func _gb_picked(it: Dictionary, r: Rect2) -> void:
+	if not is_same(_gb_for, it):
+		_gb_for = it
+		_gb_view = ""
+		_gb_ring = ""
+	if _gb_view != "":
+		_half(-1)
+		if _gb_view == "compare":
+			_gb_compare(it)
+		else:
+			_gb_drop(it, r.position.y + r.size.y / 2.0)
+		_half(0)
+		return
+	var w := 150.0 * K
+	var rows := _gb_rows()
+	var foot := rows.size() * (3.0 * K + GB_H)
+	var h := _card(it, Vector2.ZERO, true, true)
+	var p := Vector2(r.end.x + 4.0 * K, r.position.y) if r.position.x + r.size.x / 2.0 < size.x / 2.0 else Vector2(r.position.x - w - 4.0 * K, r.position.y)
+	p.x = clampf(p.x, 4.0, size.x - w - 4.0)
+	p.y = clampf(p.y, 4.0, maxf(4.0, size.y - h - foot - 4.0 * K))
+	_card(it, p, true)
+	var bw := floorf((w - 3.0 * K) / 2.0 / K) * K
+	var y := p.y + h + 3.0 * K
+	for row in rows:
+		for b in row:
+			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - bw, y, w if int(b[3]) < 0 else bw, GB_H)
+			_gbutton(br, b[0], b[2], br.has_point(_to_screen(_mouse)))
+			_card_buttons.append([Rect2(_to_panel(br.position), br.size), b[1]])
+		y += GB_H + 3.0 * K
+
+
+## The buttons under the card, a row at a time, each [label, what it does, pink, where: -1 the card's width, 0 its left half, 1 its
+## right]: what the one button did, on top (EQUIP, SELL FOR, STASH, TAKE OFF); under it COMPARE and DROP, DROP always at the right.
+func _gb_rows() -> Array:
+	var top := [[_pick_label(), "pick_do", true, -1]]
+	if _picked["action"] == "worn":
+		return [top, [["DROP", "gb_drop", false, 1]]]
+	return [top, [["COMPARE", "gb_compare", false, 0], ["DROP", "gb_drop", false, 1]]]
+
+
+func _gb_press(action: String) -> void:
+	match action:
+		"gb_compare":
+			_gb_view = "compare"
+		"gb_drop":
+			_gb_view = "drop"
+		"gb_back":
+			_gb_view = ""
+		"gb_ring1", "gb_ring2":
+			_gb_ring = action.trim_prefix("gb_")
+		"gb_drop_yes":
+			# (the drop itself is Build's, and whether it is gone or left on the floor a rule to settle: here the question is put away)
+			_gb_view = ""
+
+
+## What the piece picked is laid beside: {pieces: what he has on there (none, one, or for a weapon for both hands his weapon and
+## his off-hand both, which it would take the place of), slot, tabs: a ring, laid beside one of his two at a time, note: why it
+## could not go on}.
+func _gb_worn(it: Dictionary) -> Dictionary:
+	var slot: String = str(it["slot"])
+	if slot == "ring":
+		# (first the one EQUIP would put it in place of: an empty one, else the left: loot.gd equip_from_bag)
+		if _gb_ring == "":
+			_gb_ring = "ring2" if loot.gear["ring1"] != null and loot.gear["ring2"] == null else "ring1"
+		var g = loot.gear[_gb_ring]
+		return {"pieces": [] if g == null else [g], "slot": _gb_ring, "tabs": true}
+	if slot == "mainhand":
+		var ps: Array = []
+		if loot.gear["mainhand"] != null:
+			ps.append(loot.gear["mainhand"])
+		if int(it.get("hands", 1)) == 2 and loot.gear["offhand"] != null:
+			ps.append(loot.gear["offhand"])
+		return {"pieces": ps, "slot": "mainhand"}
+	if slot == "offhand" and loot._two_handed():
+		return {"pieces": [], "slot": "offhand", "note": "Your weapon takes both hands."}
+	var g = loot.gear.get(slot)
+	return {"pieces": [] if g == null else [g], "slot": slot}
+
+
+## Pieces' numbers as their cards read them (their built-in lines, their properties, the words burned in), each line's numbers
+## taken out of it and the same kind of line on two pieces added: {keys: in the order first met, by: by key {label, v: its
+## numbers, pct}, does: the lines with no number (a unique's own, its price), each [line, colour]}. A weapon's pace is a line.
+func _gb_stats(pieces: Array) -> Dictionary:
+	var by := {}
+	var keys: Array = []
+	var does: Array = []
+	var re := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
+	for it in pieces:
+		var ls: Array = (loot.lines_of(it, "implicit") as Array) + (loot.lines_of(it) as Array)
+		for im in it.get("imbues", []):
+			ls += loot.lines_of(im)
+		if int(it["rarity"]) == 3 and it.get("unique") != null:
+			for l in does_of(it):
+				does.append([str(l), loot.RARITY_COLOR[3], false])
+			# (its price, a cost: in its own red, and marked as worse)
+			if it.get("price") != null:
+				does.append([str(it["price"]), BAD, true])
+		var lines: Array = []
+		for l in ls:
+			lines.append([str(l), ""])
+		# (a weapon's pace, under its damage)
+		if str(it.get("slot", "")) == "mainhand" and float(it.get("aps", 0.0)) > 0.0:
+			lines.insert(mini(1, lines.size()), ["%.2f" % float(it["aps"]), "aps"])
+		for pair in lines:
+			var line: String = pair[0]
+			var ms := re.search_all(line)
+			if ms.is_empty():
+				does.append([line, MAGIC, false])
+				continue
+			var bare := line.trim_prefix("+").trim_prefix("-")
+			var key: String = pair[1] if pair[1] != "" else re.sub(bare, "#", true)
+			var nums: Array = []
+			for m in ms:
+				nums.append(float(m.get_string()) * (-1.0 if line.begins_with("-") and nums.is_empty() else 1.0))
+			if not by.has(key):
+				var label := "Attacks a second" if key == "aps" else key.replace("Adds ", "").replace("#-#", "").replace("#%", "").replace("#", "").replace(" to ", " ").replace("  ", " ").strip_edges()
+				by[key] = {"label": label, "v": nums, "pct": key.contains("#%")}
+				keys.append(key)
+			elif (by[key]["v"] as Array).size() == nums.size() and key != "aps":
+				for k in nums.size():
+					by[key]["v"][k] += nums[k]
+	return {"keys": keys, "by": by, "does": does}
+
+
+## A line's numbers as the card writes them: one, or a range; a whole number whole.
+func _gb_num(v: Array, pct: bool, places := 1) -> String:
+	var parts: Array = []
+	for x in v:
+		var f: float = x
+		parts.append(("%d" % int(roundf(f))) if is_equal_approx(f, roundf(f)) else (("%." + str(places) + "f") % f))
+	return "-".join(parts) + ("%" if pct else "")
+
+
+func _gb_mean(v: Array) -> float:
+	var t := 0.0
+	for x in v:
+		t += float(x)
+	return t / maxf(1.0, v.size())
+
+
+## A small triangle, seven game pixels across and four high, its point up (better) or down (worse), its top-left at `at`.
+func _gb_arrow(at: Vector2, up: bool, c: Color) -> void:
+	for i in 4:
+		var row := i if up else 3 - i
+		draw_rect(Rect2(at.x + (3 - row) * K, at.y + i * K, (2 * row + 1) * K, K), c)
+
+
+## (what a line that one of them has not reads as in its column: a short faint stroke)
+func _gb_none(right: float, y: float) -> void:
+	draw_rect(Rect2(right - 5.0 * K, y + 4.0 * K, 5.0 * K, K), FAINT)
+
+
+## THE COMPARE VIEW, over the game's half: COMPARE along its top in the friend's cyan; the piece picked (THIS ONE) beside what he has
+## on there (YOU HAVE ON; a ring beside the left or the right one, as tabs; a weapon for both hands beside his weapon and off-hand
+## together; an empty slot its faint shape, Nothing); then line by line each number both have or either has, THIS and NOW, and
+## the CHANGE: better, a cyan point up and the number in cyan (the friend's colour); worse, a plain grey point down and the number
+## in the same plain grey (no glow, no pink, no gold); the same, a faint =; a line only one has, a faint stroke where the other's
+## number would be. Under them what a unique does that has no number: what only this one does (its price marked as worse), and
+## what would be lost. At its foot what the marks mean, and its buttons: what the card's top one does, DROP, BACK.
+func _gb_compare(it: Dictionary) -> void:
+	var W := _hw()
+	var top := _side_frame("COMPARE")
+	var x0 := W + SIDE_M * K
+	var iw := W - 2.0 * SIDE_M * K
+	var cw := floorf((iw - 6.0 * K) / 2.0 / K) * K
+	var worn := _gb_worn(it)
+	var tabs: bool = worn.get("tabs", false)
+	var now: Array = worn["pieces"]
+	var y := top
+	# (the two heads: a cell with the piece, its name in its rarity's colour, its kind)
+	var head_y := y + (19.0 if tabs else 8.0) * K
+	for side in 2:
+		var hx := x0 + side * (cw + 6.0 * K)
+		if side == 1 and tabs:
+			var tw := floorf((cw - 3.0 * K) / 2.0 / K) * K
+			for k in 2:
+				var rs := "ring%d" % (k + 1)
+				var tr := Rect2(hx + k * (cw - tw), y, tw, 16.0 * K)
+				_gbutton(tr, ["LEFT RING", "RIGHT RING"][k], false, _gb_ring == rs, true)
+				_card_buttons.append([tr, "gb_" + rs])
+		else:
+			_small(Vector2(hx, head_y - 8.0 * K), "THIS ONE" if side == 0 else "YOU HAVE ON", DIM)
+		var ps: Array = [it] if side == 0 else now
+		var cell := Rect2(hx, head_y, CELL, CELL)
+		if ps.is_empty():
+			_gbox(cell, SLOT, EDGE)
+			_icon_at(GHOST.get(worn["slot"], ""), cell, 0.3)
+			_top(Vector2(hx + CELL + 4.0 * K, head_y + K), "Nothing", NORMAL, FAINT)
+			_small(Vector2(hx + CELL + 4.0 * K, head_y + 11.0 * K), "Your %s slot is empty" % str(SLOT_NAMES.get(worn["slot"], "")).to_lower(), DIM)
+			continue
+		for j in ps.size():
+			var pc: Dictionary = ps[j]
+			var c := Rect2(hx + j * (CELL + 2.0 * K), head_y, CELL, CELL)
+			_gbox(c, BG2, loot.RARITY_COLOR[int(pc["rarity"])])
+			_icon_at(pc["icon"], c)
+		var tx := hx + ps.size() * (CELL + 2.0 * K) + 2.0 * K
+		var ny := head_y + K
+		var px := NORMAL if ps.size() == 1 else SMALL
+		for pc in ps:
+			for ln in _wrap(str(pc["name"]), hx + cw - tx, px).slice(0, 2):
+				_top(Vector2(tx, ny), ln, px, loot.RARITY_COLOR[int(pc["rarity"])])
+				ny += (9.0 if px == NORMAL else 7.0) * K
+		if ps.size() == 1:
+			_small(Vector2(tx, ny), "%s %s" % [RARITY_NAMES[int(ps[0]["rarity"])], str(ps[0].get("kind", ""))], DIM)
+		else:
+			# (a weapon for both hands: both of these come off for it)
+			_small(Vector2(tx, ny + K), "BOTH COME OFF FOR IT", DIM)
+	y = head_y + maxf(CELL, 25.0 * K) + 5.0 * K
+	# (the lines)
+	var a := _gb_stats([it])
+	var b := _gb_stats(now)
+	var keys: Array = (a["keys"] as Array).duplicate()
+	for k in b["keys"]:
+		if not keys.has(k):
+			keys.append(k)
+	var c_this := x0 + 196.0 * K
+	var c_now := x0 + 246.0 * K
+	var c_chg := x0 + 255.0 * K
+	_small(Vector2(c_this, y), "THIS", DIM, true)
+	_small(Vector2(c_now, y), "NOW", DIM, true)
+	_small(Vector2(c_chg, y), "CHANGE", DIM)
+	y += 8.0 * K
+	var foot_y := _vh() - SIDE_M * K - GB_H - 11.0 * K
+	var pitch := 10.0 * K
+	for i in keys.size():
+		if y + pitch > foot_y:
+			_small(Vector2(x0, y + K), "and %d more" % (keys.size() - i), DIM)
+			y += 8.0 * K
+			break
+		var k: String = keys[i]
+		var ea = a["by"].get(k)
+		var eb = b["by"].get(k)
+		var e: Dictionary = ea if ea != null else eb
+		if i % 2 == 0:
+			draw_rect(Rect2(x0 - 2.0 * K, y - K, iw + 4.0 * K, pitch), BOX)
+		var places := 2 if k == "aps" else 1
+		var label: String = e["label"]
+		var lpx := NORMAL if _width(label, NORMAL) <= 140.0 * K else SMALL
+		_top(Vector2(x0, y + (0.0 if lpx == NORMAL else 2.0 * K)), label, lpx, TEXT)
+		if ea != null:
+			var s := _gb_num(ea["v"], e["pct"], places)
+			_top(Vector2(c_this - _width(s, NORMAL), y), s, NORMAL, TEXT)
+		else:
+			_gb_none(c_this, y)
+		if eb != null:
+			var s := _gb_num(eb["v"], e["pct"], places)
+			_top(Vector2(c_now - _width(s, NORMAL), y), s, NORMAL, TEXT)
+		else:
+			_gb_none(c_now, y)
+		var d: float = (_gb_mean(ea["v"]) if ea != null else 0.0) - (_gb_mean(eb["v"]) if eb != null else 0.0)
+		if absf(d) < 0.005:
+			_top(Vector2(c_chg + 9.0 * K, y), "=", NORMAL, FAINT)
+		else:
+			var up := d > 0.0
+			var col: Color = PICK if up else DIM
+			_gb_arrow(Vector2(c_chg, y + 2.0 * K), up, col)
+			_top(Vector2(c_chg + 9.0 * K, y), ("+" if up else "-") + _gb_num([absf(d)], e["pct"], places), NORMAL, col)
+		y += pitch
+	# (what has no number: what only this one does, and what would be lost)
+	var gained: Array = []
+	var lost: Array = []
+	for l in a["does"]:
+		if not (b["does"] as Array).any(func(o): return o[0] == l[0]):
+			gained.append(l)
+	for l in b["does"]:
+		if not (a["does"] as Array).any(func(o): return o[0] == l[0]):
+			lost.append(l)
+	for grp in [[gained, "ONLY THIS ONE", true], [lost, "YOU WOULD LOSE", false]]:
+		if (grp[0] as Array).is_empty() or y + 14.0 * K > foot_y:
+			continue
+		y += 2.0 * K
+		_small(Vector2(x0, y), grp[1], DIM)
+		y += 7.0 * K
+		for l in grp[0]:
+			var parts := _wrap(str(l[0]), iw - 10.0 * K, SMALL)
+			if y + 7.0 * K > foot_y:
+				break
+			var better: bool = grp[2] and not l[2]
+			_gb_arrow(Vector2(x0, y), better, PICK if better else DIM)
+			for part in parts:
+				if y + 7.0 * K > foot_y:
+					break
+				_top(Vector2(x0 + 10.0 * K, y), part, SMALL, l[1] if grp[2] else DIM)
+				y += 7.0 * K
+	# (why it could not go on as it is)
+	var notes: Array = []
+	if worn.has("note"):
+		notes.append(worn["note"])
+	if int(it.get("req", 1)) > loot.level:
+		notes.append("Needs level %d: you are %d." % [int(it["req"]), loot.level])
+	for nt in notes:
+		if y + 11.0 * K <= foot_y:
+			y += 2.0 * K
+			_top(Vector2(x0, y), nt, NORMAL, BAD)
+			y += 9.0 * K
+	# (the marks, and the buttons)
+	var ly := _vh() - SIDE_M * K - GB_H - 9.0 * K
+	_gb_arrow(Vector2(x0, ly), true, PICK)
+	_small(Vector2(x0 + 9.0 * K, ly), "BETTER", PICK)
+	var lx := x0 + 9.0 * K + _width("BETTER", SMALL) + 8.0 * K
+	_gb_arrow(Vector2(lx, ly), false, DIM)
+	_small(Vector2(lx + 9.0 * K, ly), "WORSE", DIM)
+	lx += 9.0 * K + _width("WORSE", SMALL) + 8.0 * K
+	draw_rect(Rect2(lx, ly + 2.0 * K, 5.0 * K, K), FAINT)
+	_small(Vector2(lx + 7.0 * K, ly), "NOT ON IT", DIM)
+	if tabs:
+		_small(Vector2(x0 + iw, ly), "EQUIP PUTS IT ON THE %s" % ("LEFT" if _gb_ring == "ring1" else "RIGHT"), DIM, true)
+	var bw := floorf((iw - 6.0 * K) / 3.0 / K) * K
+	var by := _vh() - SIDE_M * K - GB_H
+	var bs := [[_pick_label(), "pick_do", true], ["DROP", "gb_drop", false], ["BACK", "gb_back", false]]
+	for i in bs.size():
+		var br := Rect2(x0 + i * (bw + 3.0 * K), by, bw, GB_H)
+		_gbutton(br, bs[i][0], bs[i][2], false)
+		_card_buttons.append([br, bs[i][1]])
+
+
+## THE DROP QUESTION, over the game's half against the panel's edge, level with the piece, as the burn question is (_draw_reading):
+## the piece, its name in its rarity's colour; what dropping it does (gone for good; or, GB_DROP_FLOOR, left on the floor where he
+## stands); DROP IT, pink, and CANCEL.
+func _gb_drop(it: Dictionary, mid: float) -> void:
+	var W := _hw()
+	var cw := 190.0 * K
+	var inner := cw - 10.0 * K
+	var name_lines := _wrap(str(it["name"]), inner - CELL - 4.0 * K, NORMAL).slice(0, 2)
+	var says: Array = []
+	if _picked["action"] == "worn":
+		says.append(["You are wearing it.", DIM, SMALL])
+	if GB_DROP_FLOOR:
+		says.append(["It is left on the floor where you stand.", TEXT, NORMAL])
+		says.append(["You can pick it up again.", DIM, SMALL])
+	else:
+		says.append(["It is gone for good.", TEXT, NORMAL])
+		var n: int = it.get("imbues", []).size()
+		if n > 0:
+			says.append(["The %s burned into it %s with it." % ["word" if n == 1 else "%d words" % n, "goes" if n == 1 else "go"], DIM, SMALL])
+	var rows: Array = []
+	for s in says:
+		for part in _wrap(s[0], inner, s[2]):
+			rows.append([part, s[1], s[2]])
+	var head := maxf(CELL, 9.0 * K * name_lines.size() + 7.0 * K)
+	var tall := 0.0
+	for r in rows:
+		tall += (9.0 if r[2] == NORMAL else 7.0) * K
+	var ch := 5.0 * K + 11.0 * K + head + 5.0 * K + tall + 4.0 * K + GB_H + 5.0 * K
+	var cx := 2.0 * W - 3.0 * K - cw
+	var cy := clampf(roundf(mid - ch / 2.0), 3.0 * K, _vh() - ch - 3.0 * K)
+	_gbox(Rect2(cx, cy, cw, ch), INK, EDGE)
+	var y := cy + 5.0 * K
+	_top(Vector2(cx + 5.0 * K, y), "DROP IT?", NORMAL, TEXT)
+	y += 11.0 * K
+	var cell := Rect2(cx + 5.0 * K, y, CELL, CELL)
+	_gbox(cell, BG2, loot.RARITY_COLOR[int(it["rarity"])])
+	_icon_at(it["icon"], cell)
+	var ty := y + K
+	for ln in name_lines:
+		_top(Vector2(cell.end.x + 4.0 * K, ty), ln, NORMAL, loot.RARITY_COLOR[int(it["rarity"])])
+		ty += 9.0 * K
+	_small(Vector2(cell.end.x + 4.0 * K, ty), "%s %s" % [RARITY_NAMES[int(it["rarity"])], str(it.get("kind", ""))], DIM)
+	y += head + 5.0 * K
+	for r in rows:
+		_top(Vector2(cx + 5.0 * K, y), r[0], r[2], r[1])
+		y += (9.0 if r[2] == NORMAL else 7.0) * K
+	y += 4.0 * K
+	var bw := floorf((inner - 3.0 * K) / 2.0 / K) * K
+	var blink := sin(_t * 7.0) > 0.0
+	for i in 2:
+		var br := Rect2(cx + 5.0 * K + i * (inner - bw), y, bw, GB_H)
+		if i == 0:
+			_gbox(br, Color(PRESS, 0.35 if blink else 0.18), PRESS)
+			_mid(br, "DROP IT", NORMAL, Color.WHITE)
+			_card_buttons.append([br, "gb_drop_yes"])
+		else:
+			_gbox(br, BOX, EDGE)
+			_mid(br, "CANCEL", NORMAL, TEXT)
+			_card_buttons.append([br, "gb_back"])
 
 
 ## A frame of one game pixel round `r` (ui/town.ts: where letting go will put what is carried).
