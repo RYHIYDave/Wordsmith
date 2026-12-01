@@ -56,6 +56,7 @@ stands.
 | What stays as today | His adds, the floors' hazards, ground that hurts again and again (pools, streams, swarms, floods, clouds), and what a boss's words add (Twin's echo, poison and burning, Leech's heal, Mirroring, a Volatile boss's blast), and the Cantor's copies. Only the boss's own blows grow. |
 | For him | A yes to part h's plan, and one question on his rulebook (may a boss's life go up: the giants'?) (end of this doc). The Chained One's life is no longer a choice: it is tuned (his “Then balance him”). Then a film of each kind's first boss for his yes. Two switches, `BOSS_HIT_HARDER` and `BOSS_FEAR`, off until then. |
 | Every boss's profile (part h) | **His “Balance it”**: each boss set on speed (moves to dodge a minute, warnings), damage (a landed blow, as a share of a usual hero) and life (a good player's fight), by what he is: QUICK (the Headsman's kind: faster, harder, less life), GIANT (the Unfinished's: slow, crushing, a long fight), BRUISER, CASTER, SWARM-CALLER; the Warden gentle, the Warped Wordsmith the finale. Targets for each, today against them, the levers named; numbers set by tuning in a fight run Build builds. Furthest off: the side bosses, the King, the Carrion Queen, the Hollow Stag, the Fleshmancer, the Drowned Eye, the Rat King, the Headsman. Order: the Chained One, the Headsman, then each kind's first, then floor by floor; the Unfinished at its redo. |
+| The Chained One, tuned (part i) | Tuned in the fight run to his BRUISER targets, all his levers together: 18 moves a minute begun, every warning 0.6 to 0.7 s but the hook's blow waiting (0.42) and a chain torn loose (0.80, as today); a good player struck 4.3 times a minute (the Brawler 11.7, the rest 2.8), his fight 47 s; a careless one falls 1.3 times; his basic blow 16% of a hero, the ball 23% (of 32%); worst 53%. Life ×0.6 (1215), blows ×1.35; the whirl chains nothing on. `BOSS_FEAR` OFF; a film for his yes next. |
 | Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
 
 ---
@@ -1077,6 +1078,112 @@ Crier) goes to him for his yes before the rest of that kind (PICTURES FIRST: the
   laid as he is made while the switch is on (`monster.gd setup`), so that he can play it before the floors' files change; once he
   says yes, the files and `BOSS_LIFE.times` (`defs.ts`) take the numbers.
 - Nothing more till then: part f's change to the floor 2 file and `BOSS_LIFE.times` is not made.
+
+## i. The Chained One, tuned
+
+**HIS WORDS**, 1 Dec 2026: “Then balance him.  Take damage speed and life into account and balance him.  It’s not a giant
+blanket “triple their damage” “halve their life”.  Balance it” — “And look at each boss and what they should be in terms of
+those metrics.” His yes to the plan: “Yes, every boss (Recommended)”; and to the rulebook line: “Yes, add that line
+(Recommended)”.
+
+The Design lane tuned him in Build's fight run (`--only=bossprofile --boss=chained`, `--fear=`; branch
+build/let-bosses-attack-again-before-the-barrier-refil at af24fe9e), all his levers together, to his BRUISER targets (part h).
+The numbers are in `godot/scripts/boss_fear.gd`, his entry; **`BOSS_FEAR` stays OFF** (the run turns it on for itself). Nothing
+here is in the game until he has seen the film and said yes (PICTURES FIRST: his pictures play faster).
+
+### The final numbers (`boss_fear.gd`, "chained")
+
+| Lever | Today | Part g (the start) | **Tuned** | What it does |
+|---|---|---|---|---|
+| life | ×1 (2025) | ×1 | **×0.6 (1215)** | down, as the rulebook allows: a good fight of about 50 s |
+| hit (his blows) | ×1 | ×1.25 | **×1.35** | his basic blow 16% of a hero; the cap and the 2.5 s breath as built |
+| pace (his walk), stopAt, slack | 1.1 tiles a second, 2.1, 0.7 | ×1.4, 1.6, 0.3 | **×1.6 (1.76 tiles a second), 1.6, 0.3** | 2.6 and 3.9 as his chains break: never faster than the hero (4.6) |
+| lash: rate, after, chain | 1, 0.4, – | 1.4, 0.1, hook | **1.45, 0.05, hook** | 2.48 s a lash; the forehand warned 0.60 s |
+| the crack's mark (`crackMark`), turned to the hero | 2.33, no | 2.2, yes | **2.03, yes** | its lane 0.62 s before it |
+| whirl: rate, after, cooldown, first, chain | 1, 0.6, 10, 5, – | 1.3, 0.15, 6, 2.5, hook | **1.0, 0.15, 4, 2, none** | its warnings as today (in the band); far more often |
+| his spin (`whirlExtra`), his chase in it | 2, 1.7 | 1, 2.4 | **0, 2.4** | 3.4 s a whirl (5.4 today); at most four chains |
+| hook: rate, after, cooldown, first | 1, 0.15, 8, 2.5 | 1.4, 0.1, 4.5, 1.25 | **1.2, 0.1, 2, 0.5** | its line 0.69 s before it bites |
+| ball: rate, after, cooldown, first, chain | 1, 0.6, 12, 7, – | 1.3, 0.15, 7, 3.5, hook | **2.0, 0.15, 3, 2, hook** | 2.24 s a throw (4.48 today) |
+| the ball's mark (`ballMark`) | 1.5 | 1.65 | **1.21** | its spot 0.63 s before it lands |
+
+### The final table: today, tuned, target
+
+The full run of the table as committed (the six floor 3 test heroes, the careless player and the good one, the switch off then
+on; 6.4 minutes; `--fixed-fps 30 --phone=1266x585 --touch=1`, headless). Part g's column is Build's run of its numbers.
+
+| | Today (switch off) | Part g | **Tuned** | Target (part h) |
+|---|---|---|---|---|
+| moves begun a minute | 12.9 | 18.7 | **18.2** | |
+| moves to dodge a minute (good) | 18.7 | 24.9 | **23.7** (melee 30, ranged 20) | 29 |
+| warnings, s | 0.60-0.87 | 0.36-0.80 | **0.42-0.80**: lash 0.60, crack 0.62, whirl's chains 0.70, its ring 0.60, hook's line 0.71, ball 0.63; the blow waiting 0.42; a chain torn loose 0.80 (as today) | 0.6-0.7 |
+| good: hits taken a minute | 1.0 | 5.7 | **4.3** (the Brawler 11.7; the other five 2.8) | 3.6 |
+| good: flasks, falls | 0.2, 0 | 1.0, 0.7 | **0.7, 0.2** (the fall the Brawler's; the other five none) | 0-1, 1 in 10 at most |
+| good: fight, s | 72 | 78 | **47** | 50 |
+| careless: falls, flasks, fight | 3.2, 3, 61 s | 5.2, 3, 62 s | **1.3, 3, 34 s** | 1-2 falls |
+| basic blow (the lash's first), heaviest | 11%, 17% (the crack) | 14%, 19% (the ball) | **16%, 23% (the ball)** | 16%, 32% |
+| worst move or chain, top of roll | 90% (the whirl, a Ranger: fell) | 84% (whirl then hook, a Warlock: fell) | **53% (the lash, a Ranger)** | 80% at most |
+| worst one harder blow, top of roll | none | 25% | **30% (the ball)** | 60% at most |
+| his life | 2025 | 2025 | **1215** | |
+
+Within a fifth of every target but two: **the heaviest blow** (23% of 32%) and **the blow waiting's warning** (0.42 s): both
+want a lever the table does not have (below). Moves to dodge are 18% under (within a fifth); the good player's hits 19% over,
+all of it the Brawler's.
+
+### What was favoured, and why
+
+- **The warnings over the pace.** At the band's warnings (0.6 to 0.7 s) his moves cannot be run much faster than today: the
+  lash's warning is its start (1.45 at most), the whirl's chains and ring are 0.6 to 0.7 s only at today's clock, the hook's
+  line only near 1.2. So his pace comes from everything else: waits down to 0.05 to 0.15 s, cooldowns of 2 to 4 s, his moves
+  ready almost at once, his spin two seconds shorter, the ball's mark laid earlier in its own clock so it can be thrown twice as
+  fast. He begins 18 moves a minute, about as many as his moves' own lengths allow, and a good melee hero dodges 30 a minute
+  (the target); a ranged one 20 (his hook and his ball, a lash when he walks in). The mean, 23.7, is the price of keeping every
+  warning readable. His walk ×1.6, not ×2: tried, ×2 gave no more moves, and he would outrun the hero with both chains broken.
+- **The hook's line over its blow waiting.** At rate 1.2 the line warns 0.69 s; the blow waiting (for a hero already caught)
+  0.42. Its mark is laid at a fixed moment of his clock: no lever lays it earlier. A `hookMark` lever (as `crackMark` and
+  `ballMark`) would put both in the band: for Build.
+- **His basic blow over his heaviest.** One blow multiplier moves every blow alike, and his moves' own weights (the lash 0.9,
+  the ball 1.5) hold the heaviest at about 1.4 times the basic. The basic blow is the one felt all fight, so it was set to its
+  16%; the ball then takes 23%, not 32%. ×1.8 would give the ball 32% and every lash 21%. A lever for one move's blow (part h
+  names it: a move's own `dmg` where one move alone is short) would bring the ball up alone: for Build.
+- **Four fifths kept, by the chains.** The whirl no longer chains the hook on: the whirl then the hook took 84% of a whole
+  Warlock in part g's run, and 80% when tried again here (try F). His spin is two seconds shorter (at most four chains), so a
+  hero held in it, the Brawler in his combo too, is not held long: his worst on is 53%, from 90% today. The lash and the ball
+  still chain the hook on (he pulls you back in, the bruiser's mark): the ball then the hook came to 52% to 62% in the tries.
+- **His life down, to ×0.6 (1215).** The good fight 47 s, the careless player's falls 1.3 (from 3.2 today): a careless player is
+  meant to fall, once or twice on floor 3. His rulebook allows a life to come down; nothing here raises one.
+
+### A finding for Build and Design: the Brawler's combo
+
+The good Brawler is struck far more than any other good hero, today and tuned: 5.7 moves a minute today (the other five none),
+11.7 tuned (the other five 2.8), and the one fall of the good players. His combo locks him while it plays, so the run's good
+player, who lets it go (his R) to step out, still starts late. It is the hero's, not the boss's: detuning the Chained One for him
+would leave him toothless against the other five. Without the Brawler the good player's hits are 2.8 a minute, a little under the
+target; if the Brawler's lock is eased, the boss can be pressed a little more (the hook's blow waiting, his chains). For Build
+(can the Brawler's combo be let go at once, as for a dodge?) and for Design (is the lock part of the Brawler's price?).
+
+### The tries (the switch on; one fight a hero a player; the run is fixed, but a small change can turn a fight, so read ±1)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic, heaviest | Worst |
+|---|---|---|---|---|---|---|
+| A | life 0.65, hit 1.4; lash 1.3 (crack 2.1); whirl 1.0, spin 0.5, no chain; hook 1.15 | 21.5 | 2.7, 51 s | 1.7 | 16%, 24% | 67% (whirl) |
+| B | + lash 1.4 (crack 2.07), after 0.05; cooldowns whirl 4.5, hook 3.5, ball 5.5; firsts 2, 1, 3; walk 1.5 | 20.5 | 3.0, 53 s | 1.7 | 17%, 22% | 59% |
+| C | + walk 2.0; ball 1.6 (mark 1.46); hook first 0.5 | 23.9 | 4.1, 52 s | 1.7 | 17%, 22% | 62% (ball then hook) |
+| D | + lash 1.45 (crack 2.03); spin 0; hook 1.2, cooldown 2.5; ball cooldown 4.5; whirl 4 | 23.7 | 4.2, 55 s | 2.0 | 17%, 23% | 60% |
+| E | + ball 2.0 (mark 1.21); life 0.6; hit 1.35 | 23.9 | 4.1, 48 s | 1.5 | 16%, 24% | 52% |
+| F | E + the whirl chains the hook; hook cooldown 2; whirl 3.5 | 22.0 | 4.2, 47 s | 2.0 | 16%, 24% | **80%** (whirl then hook): dropped |
+| G | E + hook 2, whirl 3.5; lash after 0; firsts ball 2, whirl 1.5 | 24.1 | 5.2 (the Brawler 17, 4 falls), 48 s | 1.5 | 17%, 24% | 53%: not kept |
+| H | E + walk 1.6 | 23.8 | 4.4, 50 s | 1.5 | 16%, 22% | 61% |
+| I | H + ball cooldown 3, hook 2; ball first 2 | 24.3 | 4.4, 48 s | 1.5 | 16%, 22% | 52%: **kept** |
+| The table | I written into `boss_fear.gd`; the full run, both sides | 23.7 | 4.3, 47 s | 1.3 | 16%, 23% | 53% |
+
+### What comes next
+
+- **The film for him** (Build's `--only=bossprofilefilm`, with these numbers), his pictures faster (the lash ×1.45, the hook ×1.2,
+  the ball ×2): his yes before `BOSS_FEAR` goes on for the Chained One, and before the rest of the bruisers.
+- On his yes: his life into the floor 3 file and `BOSS_LIFE` (×0.6), as part h says.
+- For Build: a `hookMark` lever and a lever for one move's blow (the ball's), so that the last two targets can be met; the
+  Brawler's combo (above).
+- Then the Headsman (part h's order), the quick pattern.
 
 ---
 

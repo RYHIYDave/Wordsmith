@@ -23,16 +23,17 @@ extends RefCounted
 static var BOSS_FEAR := false
 
 const TABLE := {
-	# THE CHAINED ONE (floor 3, a BRUISER): part g's starting values. The crack's lane marked at 2.2 of the lash's clock (2.33
-	# today) and he turns to the hero as it is ("turnAtCrack" 1); the ball's spot at 1.65 (1.5 today); his whirl's spin a
-	# second shorter ("whirlExtra", 2 today) and his chase in it 2.4 tiles a second (1.7 today).
+	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
+	# were the start). The crack's lane marked at 2.03 of the lash's clock (2.33 today) and he turns to the hero as it is
+	# ("turnAtCrack" 1); the ball's spot at 1.21 (1.5 today); his whirl's spin two seconds shorter ("whirlExtra", 2 today) and
+	# his chase in it 2.4 tiles a second (1.7 today); the whirl chains nothing on (the whirl then the hook passed four fifths).
 	"chained": {
-		"life": 1.0, "hit": 1.25, "pace": 1.4, "stopAt": 1.6, "slack": 0.3,
-		"crackMark": 2.2, "turnAtCrack": 1.0, "ballMark": 1.65, "whirlExtra": 1.0, "whirlChase": 2.4,
-		"lash": {"rate": 1.4, "after": 0.1, "cooldown": 0.0, "first": 0.0, "chain": "hook"},
-		"whirl": {"rate": 1.3, "after": 0.15, "cooldown": 6.0, "first": 2.5, "chain": "hook"},
-		"hook": {"rate": 1.4, "after": 0.1, "cooldown": 4.5, "first": 1.25, "chain": ""},
-		"ball": {"rate": 1.3, "after": 0.15, "cooldown": 7.0, "first": 3.5, "chain": "hook"},
+		"life": 0.6, "hit": 1.35, "pace": 1.6, "stopAt": 1.6, "slack": 0.3,
+		"crackMark": 2.03, "turnAtCrack": 1.0, "ballMark": 1.21, "whirlExtra": 0.0, "whirlChase": 2.4,
+		"lash": {"rate": 1.45, "after": 0.05, "cooldown": 0.0, "first": 0.0, "chain": "hook"},
+		"whirl": {"rate": 1.0, "after": 0.15, "cooldown": 4.0, "first": 2.0, "chain": ""},
+		"hook": {"rate": 1.2, "after": 0.1, "cooldown": 2.0, "first": 0.5, "chain": ""},
+		"ball": {"rate": 2.0, "after": 0.15, "cooldown": 3.0, "first": 2.0, "chain": "hook"},
 	},
 }
 
