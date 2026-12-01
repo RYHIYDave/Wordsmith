@@ -373,16 +373,18 @@ var meld_ask := false
 ## fleshmancer boss should drop at least 1 runedust.”; his pick, 1 Dec 2026: “3, as the game had it (Recommended)”): every time
 ## he is killed, Normal and Hardcore, and on an endless level that is floor 5 (not in the practice room, nor a minifm), words.json
 ## melds.tune.fleshmancerDust (3) where he fell, held under the floor DUST_WAIT s (just after the Meldstone's STONE_WAIT), then
-## bursting up as a stronghold's does (act1/quest610.gd drop_dust). OFF: the game as before; the main chat turns it on.
-static var FLESH_DUST := false
+## bursting up as a stronghold's does (act1/quest610.gd drop_dust). ON at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes,
+## switch them on (Recommended)”.
+static var FLESH_DUST := true
 const DUST_WAIT := 2.75
 ## THE FIRST MELD TAUGHT AT THE WORDSMITH (docs/story/first_meld_tutorial.md, the Story lane's; his words, 30 Nov 2026: “Then there
 ## needs a be a tutorial on how to meld your first words when you get back to town with the meld stone.”): from the Meldstone's
 ## hand-in until his first meld is made, the wordsmith teaches it in seven steps (town.gd: his line 2.9 s after; guide.gd: the banner,
 ## the quest's line, his rune; inventory.gd and meld_stone.gd: the steps on his half and the cyan arrow). `meld_taught` (saved,
 ## "meldTaught") once a meld is made. OFF until his yes to the pictures. FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST: without the
-## Fleshmancer's runedust he comes back with none, and the tutorial stops at its last press (“Needs 1 runedust”).
-static var FIRST_MELD := false
+## Fleshmancer's runedust he comes back with none, and the tutorial stops at its last press (“Needs 1 runedust”). ON, with
+## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
+static var FIRST_MELD := true
 var meld_taught := false
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false

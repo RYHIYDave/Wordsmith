@@ -2830,19 +2830,19 @@ THE WIRING (the Build agent, 29 Nov 2026; `CAGE_RISES` on at his yes; with it of
   one command, `python3 docs/mockups/town_cage/film_with_sound.py` (`--only=cageride_film` under Godot's movie writer for the
   sound; docs/mockups/town_cage/README.md says how).
 
-## The Fleshmancer's runedust, and his first meld taught at the wordsmith (the Build agent, 1 Dec 2026; BOTH SWITCHES OFF until his yes to the pictures)
+## The Fleshmancer's runedust, and his first meld taught at the wordsmith (the Build agent, 1 Dec 2026; BOTH SWITCHES ON at his yes to the pictures, 1 Dec 2026, by pop-up: “Yes, switch them on (Recommended)”)
 
 His words, from the queue's drop box, 30 Nov 2026: “The fleshmancer boss should drop at least 1 runedust.  Then there needs a be
 a tutorial on how to meld your first words when you get back to town with the meld stone.” His pick, 1 Dec 2026, by pop-up: “3,
 as the game had it (Recommended)”. Two lanes' docs, brought in with this (merged, `--no-ff`):
 `docs/gameplay/fleshmancer_runedust.md` (the Design lane's, cf67f611; its part d) and `docs/story/first_meld_tutorial.md` (the
 Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lane's own is marked so below.
-- **THE DROP** (`loot.gd` FLESH_DUST, off; DUST_WAIT 2.75): in `on_kill`'s boss block (after the practice room's and a summoned
+- **THE DROP** (`loot.gd` FLESH_DUST, ON; DUST_WAIT 2.75): in `on_kill`'s boss block (after the practice room's and a summoned
   one's returns), the kind `fleshmancer` (not `minifm`) leaves words.json `melds.tune.fleshmancerDust` (3) runedust by where he
   fell, every kill, Normal and Hardcore, on an endless level of floor 5 too. `act1/quest610.gd` `drop_dust(at, n, wait)`: the
   heap's age starts at -wait, its picture hidden and no glow while it is under 0; it cannot be taken till WAIT after it is out
   (as ever). The strongholds and the Bells pass no wait. Its look, sound and "+3 RUNEDUST" are the strongholds' own.
-- **THE TUTORIAL** (`loot.gd` FIRST_MELD, off; `meld_taught`, saved as `meldTaught`; `first_meld_due()`: the switch on, melding
+- **THE TUTORIAL** (`loot.gd` FIRST_MELD, ON; `meld_taught`, saved as `meldTaught`; `first_meld_due()`: the switch on, melding
   open, not taught, not a test hero, the practice room or an endless level). FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST (said
   in the code): he would come back with no runedust and the tutorial would stop at its last press.
   - The hand-in (`loot.gd give_meldstone`): the two MELD_LESSON lines left out while it is due. `town.gd _first_meld`: 2.9 s on
