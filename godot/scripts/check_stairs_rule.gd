@@ -53,10 +53,13 @@ func _frames(k: int) -> void:
 		await M.get_tree().process_frame
 
 
-## Wait until `cond` holds, `secs` at most: whether it did.
+## Wait until `cond` holds, `secs` at most: whether it did. (THE `secs` COUNTED IN THE GAME'S OWN TIME, not the clock on the wall:
+## what it waits on, the cave-in's film above all, the game times itself, and on a busy machine the game runs slower than the clock
+## (a fixed 30 frames to the game's second, each frame as long as it takes): by the clock the film was given up on while it still
+## ran, "the film played out" WRONG on a busy machine. As main.gd's _cavein_shots, mended 30 Nov 2026, commit 799e59a7.)
 func _until(cond: Callable, secs: float) -> bool:
-	var until := Time.get_ticks_msec() + int(secs * 1000.0)
-	while Time.get_ticks_msec() < until:
+	var clock: SceneTreeTimer = M.get_tree().create_timer(secs)
+	while clock.time_left > 0.0:
 		if cond.call():
 			return true
 		await M.get_tree().process_frame

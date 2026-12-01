@@ -2119,6 +2119,22 @@ so not in the checks' runs unless they ask for the cave-in; `--stairsblocked=1` 
   `cageride` (27 of 27), `towncage` (13 of 13), `townpots` (22 of 22), `cavein --cavein=1` with the block off and on, and
   `townnames` (2 of 2, MENDED: it wanted seven services and stood him by the Lexicon's, in the stash since 24 Nov; it reads the
   names as the town shows them, six, and WAYPOINT with this switch on).
+- MENDED (the Build agent, 1 Dec 2026): THE CHECKS COUNT IN THE GAME'S OWN TIME, NOT THE CLOCK ON THE WALL. The check's `_until`
+  gave the cave-in's film 14 seconds by the wall clock, while the game times the film itself: on a busy machine the game runs
+  slower than the clock (a fixed 30 frames to the game's second, each frame as long as it takes), and line 06 (“the film played
+  out”) failed now and then. Now a game timer (`create_timer`), as the cave-in's own check was mended on 30 Nov (commit
+  799e59a7); the same 14 seconds, now of the game's time. The same fault mended in two more checks: `check_rune_bag.gd`, the
+  meld's moments (by the clock “about two seconds on” came before Scald had formed: its two lines, Scald formed and flown into
+  the bag, WRONG on every run, idle or busy; it is not the new texts), and `check_bbuilds.gd`, Flurry's tap against three taps
+  without it (timed by the clock, one run busier than the other could put Flurry behind). LEFT, not the same fault: the frame
+  costs and stalls timed by the clock on purpose (`check_door_words.gd` `_frame_ms`, `check_glows.gd`'s walk, `main.gd`'s fx
+  hold); the clock only printed (`check_autorun.gd`, `check_looks10.gd`, `check_looks_melds.gd`, `check_looks_volatile.gd`,
+  `check_speed.gd`); the clock as a wobble for the pack (`check_high.gd`, `check_redo.gd` `_nudge`); and `main.gd` `_b67`'s
+  death pictures taken by the clock (pictures and a printed line only, no OK or WRONG; `main.gd` is the game, left alone).
+- CHECKS (1 Dec 2026, `--fixed-fps 30 --phone=1266x585 --touch=1`, each with a data folder of its own): `--only=stairsrule
+  --cavein=1` 72 of 72 three times in a row, and again with the machine made busy (four cores burned: 236 s, against 125);
+  `--only=runebag` 18 of 18 three times and busy (main's check, idle: 16 of 18); `--only=bbuilds --bbuilds=1` 23 of 23 three
+  times and busy (Flurry 1467 ms of the game's time against 2833, the same on every run).
 - TO SWITCH IT ON, at his yes: `godot/scripts/main.gd`, `static var STAIRS_BLOCKED := false` to `:= true`.
 
 ## The four pots out of the middle of the town (the Build agent, 29 Nov 2026)
