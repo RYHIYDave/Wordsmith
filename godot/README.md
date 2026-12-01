@@ -2904,6 +2904,14 @@ targets only; no other number changed.
   the table's `hit` (it asked part g's 1.25, so it was wrong at Design's 1.35) and adds a ball's blow, x1.62 asked and struck; 27
   and 28 are the old design numbers, as before; `--only=bossprofilefilm` (xvfb, opengl3), frames looked at and deleted. BOSS_FEAR
   and BOSS_HIT_HARDER OFF.
+- BOSS_FEAR ON, THE CHAINED ONE ONLY (the Build agent, 1 Dec 2026, build/update-2026-12-01b): his yes, 1 Dec 2026, by pop-up, to
+  the film: “That’s fine, but he just looks sped up”; asked how to fix that: “Just keep it.  This is a rabbit hole I didn’t want
+  to get into at this stage of the game”. `boss_fear.gd BOSS_FEAR` true; his is the only kind in its table, so every other boss is
+  as before (its life, pace, moves; its blows never made harder, so no cap and no breath on them: `hero.gd _harder_on`);
+  BOSS_HIT_HARDER stays OFF. His life is 2025 x0.6 = 1215 as he is made (`monster.gd setup`), in the story, hardcore and endless
+  alike; floor 3's file is left at 2025 (the multiplier does it). `--only=bossfearlife` (`check_boss_fear_life.gd`, headless):
+  floor 3 laid in the story, hardcore and as an endless level at delve depth 1 and 2, the switch on and off: 1215, 1215, 6075,
+  8100 (off 2025, 2025, 10125, 13500), the Headsman 2002 with it on; 10 of 10.
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
@@ -3074,6 +3082,16 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   one wrong `f6_reward_taken` (the stronghold's runedust not yet flown into him at 0.4 s, its own WAIT; right in the first
   run and in `--part=holds` alone, 19 of 19); `--only=save_write` then `--only=save_read` 11 of 11, taught one line
   (`check_save.gd`: its hero's first meld made, else that banner is up as it is read back).
+- THE UPDATE OF 1 DEC 2026, WITH THE CHAINED ONE (build/update-2026-12-01b: build/tune-the-chained-one 32d3305d brought in,
+  BOSS_FEAR ON for him only; each check alone, its own data folder, `--fixed-fps 30 --phone=1266x585 --touch=1`):
+  `--only=bossprofile --boss=chained` (headless, `WS_PROFILE_SIDES=on`) all 12 fights won, his life 1215: moves to dodge 24.0 a
+  minute, warnings 0.60-0.80 s, a good player's hits 3.3 a minute, flasks 0.5, falls 0, fight 45 s; careless falls 1.7, fight
+  36 s; basic blow 16%, heaviest 17% (lash #3: the run counts a move landed twice or more), worst move 53% (whirl, Brawler),
+  worst harder blow 27% (the tuned table's: 24.7, 3.2, 48 s, 55%). `--only=bossfearlife` 10 of 10. `--only=bosshit` 32 checks, 30 right (its
+  25, BOSS_FEAR's: x1.35, the breath x1.00, the ball x1.62; 27 and 28 the old design numbers, as before). `--only=defence` (xvfb,
+  opengl3: it takes pictures) 17 of 17. The Headsman with the switch on (`--boss=headsman`, the good Warrior and Mage, off then
+  on): his life 2002 both, 28.2 and 28.1 moves a minute, the same warnings, no blow of his made harder. `--only=tenmelds` 42 of
+  42, `--only=firstmeld` 95 of 95, `--only=fleshdust` 10 of 10 (xvfb, opengl3).
 
 ## Not in it yet
 
