@@ -1,0 +1,1345 @@
+# Bosses and the Barrier: bosses hit harder
+
+The Design lane's answer to the card `let-bosses-attack-again-before-the-barrier-refil`, third pass, 1 Dec 2026. ONE doc:
+what the Barrier and the bosses do today, the new rule with every number set boss by boss, what it does to each hero, what
+Build does. No code is changed by it; nothing below is in the game until he has said yes and Build has built it. The game
+is the Godot game (`godot/`), read at `main` ecb4f773.
+
+**The third pass** (after Build's test run, `build/let-bosses-attack-again-before-the-barrier-refil` a76df2b6): the second
+pass counted every blow as plain, cut by about 30% of armour, and each boss by its biggest move alone. Nine bosses' blows are
+Flame, Lightning or Frost, cut instead by resistance, which the test heroes mostly lack: with the second pass's numbers one
+move could fell a whole test hero (Build's figures: the Headsman's flurry, and the Chained One's, the Fleshmancer's, the
+Carrion Queen's and the Censor's biggest moves, 101% to 111% of a whole test Mage). And many moves are several blows (the Chained One's lash is three; the Crier's toll
+five; the Prince's midnight twelve): counted whole, a number of their own for each boss would have to fall to ×1 to ×2, and
+no ordinary blow would be felt. So this pass counts each boss's element and armour as the game's `hurt_by` works them, every
+move of several blows boss by boss, against all six test heroes, and adds two lines to the rule (rules 3a and 3b): **a harder
+blow never takes more than three fifths of a whole hero**, and **after a harder blow, a boss's blows for the next 2.5 s land
+as today**. The table (part c) and Build's part (part d) are new; what changed from the second pass is marked.
+
+**His words.**
+- The queue's drop box, 30 Nov 2026, 12:12 his clock: “Bosses don’t really attack fast enough to get through barrier.  By
+  the time they attack again it’s filled back up.” (The card's title is the page's reading of his words, not his words.)
+- 30 Nov 2026, by pop-up, to the first pass's fix (in a boss fight the Barrier waits 6 s, then fills a tenth a second):
+  “Thats a terrible fix.  My defenses get worse to fight the boss?”. That fix is gone: the Barrier stays exactly as today.
+- 30 Nov 2026, by pop-up, asked how bosses should get through instead, his own words: “They need to hit harder.  They
+  basically can’t hit you now anyway if they it needs to be substantial”.
+- 30 Nov 2026: “I got hit by the biggest slowest boss, the quarry rock boss and it maybe did a quarter of my barrier”.
+- And, passed on by the main chat: “It doesn't need to be nothing but one-shots, but the only boss I'm scared of is the
+  headsman because he's a damage sponge and you have to fight him for so long”.
+
+Each line of the rule is marked HIS WORDS, FOLLOWS (from his words, with the reason), or AS TODAY. One thing is left for
+him to choose, the Chained One's life (end of this doc); the rest asks only his yes.
+
+**Later, 1 Dec 2026, his words**: “There is no need to do anything to the quarry boss since it's getting redone” and “And the
+headsman is fine, he just has too much health”. So **the Headsman and the Unfinished are ×1, as today** (part d's `BOSS_HIT`;
+the Headsman only part f's life), their choice (rule 4) and their sample of part g are dropped, and the sample of part g is the
+Chained One alone (his pick, “The Chained One (Recommended)”). **The other bosses' numbers below wait for his yes to the
+film of the Chained One** (part g). What is marked DROPPED below is kept for the record.
+
+**Later still, 1 Dec 2026, his words**: “Then balance him.  Take damage speed and life into account and balance him.  It’s not a
+giant blanket “triple their damage” “halve their life”.  Balance it”, “Put the headsman back into the pool to be balanced
+properly”, and “And look at each boss and what they should be in terms of those metrics.” So **part h gives every boss a
+profile** (speed, damage, life, by what he is) and targets to tune him to in real fights. **Part f's 561 is withdrawn**; part
+g's numbers for the Chained One are a starting point for tuning, not final; rule 2's blanket (every basic blow to a full Barrier,
+×1.25 to ×7) is withdrawn, and each boss's blow multiplier is one of his levers. Where part h and the parts above differ, part h
+stands.
+
+## The short of it
+
+| | |
+|---|---|
+| Why the Barrier holds today | A boss's blow takes a fifth to a third of a usual Barrier (the quarry's rock boss, the Unfinished: **23%**, his “quarter”). The Barrier refills 3 s after the last harm and is full 2 s later, so a boss's blows, landing a few seconds apart, never break it. |
+| The new rule | **Every boss's own blows are made harder, each boss by a number of its own (×1.25 to ×7), so that a blow that lands takes all of a usual Barrier and reaches his life. No harder blow takes more than three fifths of a hero who was whole, and after one lands the boss's blows for the next 2.5 s land as today: no one move can fell a hero who was whole.** The Barrier, its wait and its fill, Quickglass and everything else of his: as today. |
+| The quarry's rock boss | DROPPED at his word (it is being redone): ×1, as today. As written: the Unfinished, ×4.5. Its fist slam takes all of a usual Barrier at floor 6 (171) and goes on into his life; its stomp, all of it and a quarter of his life. Today the slam takes a quarter of the Barrier. |
+| The Headsman | **Back in the pool, at his word** (“Put the headsman back into the pool to be balanced properly”): part f's 561 is WITHDRAWN; his profile is part h's QUICK (his words: “he should be faster, deal more damage, but have less life”), tuned second, after the Chained One. Before that: ×1, as today, at his word (“And the headsman is fine, he just has too much health”); as written, DROPPED: ×1.25, the least of any boss. His blows are Flame, which the floor 2 heroes have little or nothing against: they already take the most of any floor's boss (his lunge 45% of a usual Barrier), and his flurry, three cuts, already takes up to 71% of a whole floor 2 Ranger. |
+| Short of the aim | Seven bosses' ordinary blows take most of a usual Barrier, not all of it, because a move of several blows (at today's harm after its first) holds their number down: the Chained One, the Mist Wolf, the Crier, the Moth (86% to 93% of it); the Drowned Eye (59%), the Cantor (37%) and the Headsman (56%) much less. Part c says which move. |
+| What stays as today | His adds, the floors' hazards, ground that hurts again and again (pools, streams, swarms, floods, clouds), and what a boss's words add (Twin's echo, poison and burning, Leech's heal, Mirroring, a Volatile boss's blast), and the Cantor's copies. Only the boss's own blows grow. |
+| For him | A yes to part h's plan, and one question on his rulebook (may a boss's life go up: the giants'?) (end of this doc). The Chained One's life is no longer a choice: it is tuned (his “Then balance him”). Then a film of each kind's first boss for his yes. Two switches, `BOSS_HIT_HARDER` and `BOSS_FEAR`, off until then. |
+| Every boss's profile (part h) | **His “Balance it”**: each boss set on speed (moves to dodge a minute, warnings), damage (a landed blow, as a share of a usual hero) and life (a good player's fight), by what he is: QUICK (the Headsman's kind: faster, harder, less life), GIANT (the Unfinished's: slow, crushing, a long fight), BRUISER, CASTER, SWARM-CALLER; the Warden gentle, the Warped Wordsmith the finale. Targets for each, today against them, the levers named; numbers set by tuning in a fight run Build builds. Furthest off: the side bosses, the King, the Carrion Queen, the Hollow Stag, the Fleshmancer, the Drowned Eye, the Rat King, the Headsman. Order: the Chained One, the Headsman, then each kind's first, then floor by floor; the Unfinished at its redo. |
+| The Chained One, tuned (part i) | Tuned in the fight run to his BRUISER targets, all his levers together: 18 moves a minute begun, every warning 0.6 to 0.7 s but the hook's blow waiting (0.42) and a chain torn loose (0.80, as today); a good player struck 4.3 times a minute (the Brawler 11.7, the rest 2.8), his fight 47 s; a careless one falls 1.3 times; his basic blow 16% of a hero, the ball 23% (of 32%); worst 53%. Life ×0.6 (1215), blows ×1.35; the whirl chains nothing on. `BOSS_FEAR` OFF; a film for his yes next. |
+| Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
+
+---
+
+## a. Today
+
+### The Barrier
+
+- **What it is** (`loot.gd`, the THREE DEFENCES, lines 61 to 76; on since his yes of 22 Nov 2026): a second life in front
+  of his life, taking every harm first, no less for armour once armour has cut the blow (`hero.gd hurt_by`, line 2448).
+  Burning, poison, Frostbite and Bleed ticks go through it too (`hero.gd dots`, lines 2622 to 2660).
+- **When it fills** (`hero.gd`, lines 251 to 261 and 1673 to 1677): `BARRIER_WAIT` 3.0 s after the last harm of any kind
+  (every harm sets the wait again, `_through_barrier`, line 566, even with the Barrier already gone), then `BARRIER_FILL`
+  0.5 of its most a second. **From empty: full 5 s after the last hit.** A blow that took a quarter of it is back 3.5 s
+  after.
+- **Where it comes from** (`loot.gd derive`, lines 610 to 641):
+  - CLOTH gear (Linen, Silk, Velvet: robe, gloves, sash): Barrier in place of its armour, 1.5 times a heavy piece's
+    armour of that level (`BARRIER_K` 2 x `LEATHER_K` 0.75). A unique may carry Barrier as its own defence (`udef`): Prismheart,
+    Shortcut, Halo, and the levelling ones (Paper Charm, Starched Robe, Windsock, House of Cards, Walking Stick).
+  - INTELLIGENCE: the gear's Barrier 0.5% more a counted point (`INT_BARRIER`), and **2.5 Barrier a point of its own**
+    (`EVEN_INT_BARRIER`, his “Fix the balance (Recommended)” of 26 Nov), only with some Barrier on the gear (his words of
+    27 Nov). The second is most of it: a Mage's Barrier is about as big as her life.
+  - The Glazier's Ring: his armour turned to Barrier, 1.5 a point (`uniques.gd armour_as_barrier`).
+  - Guarding burned into gear: its old chance to block made Barrier, 10 a point.
+  - TALENTS (`talents.gd`, lines 77 to 112): Ice Shell (Mage), +20% of life as Barrier. Warding Warp (Mage), each warp
+    fills a quarter of it (`heroes/mage.gd`, line 516). Soul Ward (Warlock), a cursed one dying fills a tenth, up to half
+    again past full (`heroes/warlock.gd`, line 898).
+  - GUARDING IN FRONT (`hero.gd _boons`, line 1272; words.json `guard.shield` 0.1): each use of the move tops the Barrier up
+    by 10% of his life (to 20% with Strength), at once, whatever the wait.
+  - UNIQUES: Quickglass, the wait 1.5 s in place of 3 (`uniques.gd barrier_wait`, line 416; `tune.quick.wait`). The Decanter,
+    a flask drunk fills it (line 439). Shatterglass bursts as it breaks; Shieldwall and Ice Shell do something as it breaks.
+- **Who has one:** only the hero. No ally has life (the Golem, companions, spirits, decoys: nothing can harm them; see
+  `docs/gameplay/seven_small_rule_changes.md`, part 1). No monster has a Barrier: Guarding on a monster is a shield.
+- **How big it is**, worked from the level select's test heroes (`assets/loot/trials.json`, the game's own heroes made
+  ready for each floor: level, attributes, gear), by the formulas above (a short script, by hand; nothing run in Godot).
+  Every class's test hero wears a Velvet or Silk Sash, cloth, so every class has some:
+
+| Floor | Hero level | Mage: life / Barrier | Mage in a cloth robe, gloves and sash: Barrier | Warrior: life / Barrier |
+|---|---|---|---|---|
+| 2 | 2 | 90 / 92 | 115 | 129 / 58 |
+| 5 | 8 | 189 / 150 | 223 | 273 / 78 |
+| 10 | 15 | 297 / 255 | 411 | 441 / 128 |
+| 15 | 20 | 381 / 330 | 570 | 555 / 174 |
+| 20 | 21 | 402 / 386 | 711 | 591 / 214 |
+
+  At the top (`docs/tests/speed_tank_2026-11-26.txt`), the toughest builds carry 1767 to 1994 Barrier on 2142 to 2258 life.
+
+### The bosses
+
+Every boss is a run of acts: each has its length, then a short wait (`after`, rolled 0.9 to 1.15 times), and his big moves
+each wait their own cooldown; while he is in reach the basic blow fills the time between (`act1/act1.gd` line 303,
+`headsman.gd` 239, `chained.gd` 462; each boss's `ACTS`). The Warden is an ordinary monster's moves (`monster_moves.gd`).
+**Blow every** below is his basic blow, over and over, while the hero stands in reach; **his blow** is its average after a
+test Mage's armour (about 30% off at every floor, physical; elements are cut by resistances instead); **Barrier** the test
+Mage's; **back before the next?** whether the 3 s wait and the fill give it back before his next blow.
+
+| Floor | Boss | His basic blow | Blow every | His blow | Biggest move | Barrier | A blow takes | Back before the next? | Blows in a row to break it (test Mage / cloth Mage) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Warden | swing | 2.3 s | 13 | lockdown, 16 | 92 | 14% | no | 8 / 10 |
+| 2 | Headsman | lunge | 1.9 s | 30 | vault, 53 | 92 | 32% | no | 4 / 4 |
+| 3 | Chained One | lash (3 blows an act) | 1.3 s | 19 | ball, 32 | 125 | 16% | no | 7 / 9 |
+| 4 | Ossuary Amalgamation | fan | 3.1 s | 26 | devour, 48 | 159 | 17% | 6% of it | 9 / 13 |
+| 5 | Fleshmancer | shards (2 an act, from afar) | 1.8 s | 17 | rings, 35 | 150 | 11% | no | 10 / 14 |
+| 6 | The Unfinished | slam | 3.2 s | 40 | stomp, 52 | 171 | 23% | 11% of it | 8 / 22 |
+| 7 | Carrion Queen | rake | 2.2 s | 37 | dive, 59 | 189 | 20% | no | 6 / 8 |
+| 8 | Cantor | strike | 2.7 s | 42 | rockfall, 42 | 199 | 21% | no | 5 / 8 |
+| 9 | Hollow Stag | gore (and Twin's echo of it) | 2.3 s | 47 (95 with the echo) | charge, 71 | 215 | 22% (44% with the echo) | no | 5 / 8 |
+| 10 | Drowned Eye | tentacle slams (2 or 3 arms) | about 2 s | 60 | the maw's snap, 151 | 255 | 24% | no | 5 / 7 |
+| 11 | Crier | toll (from afar) | 4.6 s | 48 | proclaim, 64 | 260 | 19% | **yes, full** | **never** |
+| 12 | Rat King | bite | 2.6 s | 55 | roll, 77 | 282 | 20% | no | 6 / 9 |
+| 13 | Scraper | snap | 1.6 s | 66 | strip, 145 | 303 | 22% | no | 5 / 8 |
+| 13 | Quill | stab (and Twin's echo of it) | 1.8 s | 56 (112 with the echo) | lines, 50 | 303 | 18% (37% with the echo) | no | 6 / 10 |
+| 14 | Physician | rap | 2.7 s | 65 | operate, 129 | 309 | 21% | no | 5 / 9 |
+| 15 | Censor | slash | 2.3 s | 72 | strike, 108 | 330 | 22% | no | 5 / 8 |
+| 16 | Princess | lash | 2.5 s | 79 | leap, 79 | 352 | 22% | no | 5 / 8 |
+| 17 | Prince | thrust | 2.3 s | 86 | dance, 121 | 360 | 24% | no | 5 / 8 |
+| 18 | Queen | comb | 1.9 s | 93 | shatter, 150 | 369 | 25% | no | 4 / 8 |
+| 19 | King | charge | 3.6 s | 106 | weight, 149 | 377 | 28% | **yes, full** | **never** |
+| 20 | Moth | ghost wing (her moves begin and end on her 2.4 s wingbeat) | 4.5 s | 116 | eclipse, 151 | 386 | 30% | **yes, full** | **never** |
+| End | Warped Wordsmith | the boar's charge, gore, stomp; his words | about 3.3 s | 215 | avalanche, 296 | 386 | 56% | 15% of it | 3 / 6 |
+
+Notes to the table:
+- **Corrected in the third pass.** This table counts every blow as plain, cut by about 30% of armour. Nine bosses' blows
+  are not plain (`monster.gd element`: the first of Flame, Frost and Lightning among its words, else its kind's own): the
+  Headsman and the Fleshmancer, Flame; the Chained One, the Amalgamation, the Carrion Queen and floor 8's first Cantor,
+  Lightning; the Drowned Eye, Flame (floor 10's second, Frost); the Censor, Flame; floor 19's first King, Frost. These are cut
+  by his resistance instead (`hero.gd hurt_by`, `resist`), and the test Mage has none to Flame and Lightning and a little to
+  Frost: their blows land whole. The Headsman's lunge takes 41 of her 92 (45%), not 30; the Chained One's lash 36 (29%), not
+  19; the Drowned Eye's arm 86 (34%), not 60; the Censor's slash 104 (32%), not 72; the Carrion Queen's rake 51 (27%), not
+  37; the Fleshmancer's shard 23 (15%); the Cantor's strike 58 (29%). The King's (Frost) is a little less: 94 (25%). Part c's
+  "today" column has every boss's own figure; the gaps and the rest of this table stand.
+- **Twin** on a boss (the Hollow Stag, the Quill) brings each of its blows again 0.28 s later, whole (`monster.gd _twice`,
+  `perils.gd _twin_step`; a boss's word at full share): each blow that lands is two. The first pass left the echo out;
+  the shares above with it are this pass's.
+- Floor 9's two side bosses (the Troll Chieftain, smash every 3.7 s; the Mist Wolf, bite every 2.1 s) are elites in the
+  game's files, not bosses. The floors' bosses on an endless level are these same bosses, their blows grown with the
+  level; the hero grows too, so the shares hold.
+- The Drowned Eye: phase 1, two arms, each slamming every 3 to 4.5 s; phase 2, three arms with the water slams every 7 to
+  9 s and his body's moves every 5 to 7 s; phase 3, his eye's gaze and slam 0.6 to 1.2 s apart after each, the siege's
+  bolts every 2.6 s (`act1/colossus_fight.gd`, its head).
+- The Warped Wordsmith: one move at a time, 0.45 to 0.95 s apart; after the boar's charges, WINDED 3.2 s; on foot, below
+  half his life, SPENT 3 s after each meld (`act3/wsboss.gd`, its head; `assets/act3/wsboss.json`).
+- **Frenzied** on a boss (floors 2 to 5's and others') brings his acts sooner as he is hurt, up to half again as fast near
+  death (`monster.gd rage`, `frenzy`; words.json `frenzy.monster` 0.5). **Swift** on a boss shortens his waits by 30%.
+
+### The rules now live that touch it
+
+- **Attack speed** (his, now live: `Words.ATTACK_SPEED`): the hero's moves play faster. It does not touch the Barrier,
+  except that a hero with Guarding in front uses his move more often, so tops the Barrier up more often.
+- **Still slows actions only** (`Words.STILL_ACTIONS`, live): on a boss at half strength (`monster.gd time_of`; words.json
+  `city.still.boss` 0.5): Still 40% makes his blows come 20% slower, a Time Bubble 30%. So today Stilling a boss **stretches
+  his gaps past the 3 s wait**: the Cantor's 2.7 s becomes 3.4, the Amalgamation's 3.1 becomes 3.9. It makes what he says
+  more so.
+- **Chill slows feet only** (`Words.CHILL_FEET_ONLY`, live): it no longer slows a boss's wind-ups, so it changes none of
+  the gaps above.
+
+## Why it reads as he says
+
+The table is a boss **standing in reach and striking every blow home**. Then, for 19 of the 22, the Barrier does break:
+after 4 to 10 blows in a row. But nobody fights a boss that way: his rulebook makes a boss's fight long “from what you
+dodge” (rulebook, “Bosses: long fights from what you dodge”, his yes of 23 Oct), and the bosses are built on openings of
+about 3 s (the Wordsmith's Winded and Spent; the Moth's beat; the Crier's long toll; the King's charge).
+
+So the blows that land come apart, and **a hero struck once every 4 s, or less often, never loses his Barrier to any boss
+but the Warped Wordsmith**: each blow takes about a fifth of it, and the 3 s wait and the 2 s fill give all of it back before
+the next one lands. The first pass slowed the refill; he turned that down (his defences must not get worse) and named the
+answer himself: the blows are too small. A blow that takes a fifth of the Barrier is not felt however often it lands; a
+blow that takes all of it and reaches his life is felt the first time.
+
+## b. The new rule
+
+1. **A boss's own blows are made harder, by a number of its own (the table in part c): ×1.25 to ×7.** HIS WORDS: “They need
+   to hit harder”; “it needs to be substantial”.
+2. **The number is set so that his ordinary blow, landing, takes all of a usual Barrier and a little more:** 1.1 times the
+   Barrier of the game's own test Mage for that floor (`assets/loot/trials.json`, the level select's heroes: the Barrier a
+   hero of that floor usually has), after her armour or her resistance to the boss's element, to the nearest half, where
+   rule 3 lets it. FOLLOWS: his words, “substantial”, and “it maybe did a quarter of my barrier”. The plainest case, the
+   Unfinished's fist slam, goes from a quarter of the Barrier to all of it and on into his life (×4.5, the least half-step
+   that does it), and every boss's ordinary blow is set to land the same way. A number per boss, because one number for all
+   does not hold: today one blow takes from 15% of a usual Barrier (the Fleshmancer's shard) to 56% (the Wordsmith's), so one
+   number would leave some still unfelt and make others fell him at a blow.
+3. **No one move fells a hero who was whole.** Three lines make it so:
+   - **a. No harder blow takes more than three fifths of him whole** (his Barrier and his life at their most, together). A
+     blow that would, takes three fifths, or what it takes today if that is more. FOLLOWS: “It doesn't need to be nothing but
+     one-shots”. It holds for every hero, not the test heroes alone: a hero of little life and no Barrier, a hero on an
+     endless level, a build the test heroes are not. It touches the biggest marked moves (the Drowned Eye's snap, the
+     Scraper's strip, the Queen's hurled glass, the Physician's operation, the Wordsmith's avalanche) and, at the top of their
+     roll, some ordinary blows on the heroes of least Barrier and life (the test Warrior and Ranger); a boss's ordinary blow
+     at the middle of its roll on the test Mage is under it, at every floor.
+   - **b. After a harder blow lands, the boss's blows for the next 2.5 s land as today.** One harder blow to a move: a move
+     of several blows (the Headsman's flurry, the Chained One's lash and its crack, the Mist Wolf's three rakes, the Cantor's
+     strike and its echo, the Crier's tolls, the Drowned Eye's hook and the snap it drags him into, the Moth's phantoms, the
+     Wordsmith's three rings) strikes once harder and the rest as today; the longest such moves (the lash, its crack 2.1 s
+     after its first lash; the Crier's five tolls, 2.1 s from the first to the last) are inside 2.5 s. A boss that strikes oftener than that (the Scraper's snap every 1.6 s, the
+     Headsman's lunge every 1.9 s) lands a harder blow every other time. FOLLOWS: counted whole, moves of three to twelve
+     blows would hold their bosses to ×1 to ×2 (part c), and his ordinary blow would not be felt; and a dodge missed in the
+     middle of a flurry must not end him.
+   - **c. Each number is held** so that no move of the boss, landing whole on any of that floor's six test heroes (trials.json:
+     Warrior, Ranger, Mage, Warlock, Tinkerer, Brawler) at full Barrier and life, at the top of its roll, takes more than four
+     fifths of the two together. "Landing whole": every blow of it that can land on one hero who stands where he is (or is
+     caught, hooked, dragged or chased), within its first 1.5 s; Twin's echo of each that does not throw him off the spot;
+     Lightning's fifth more for each blow after the first (he is shocked). A move that goes on longer (the Crier's five tolls,
+     the Prince's twelve chimes, the Chained One's whirling chains, the Mist Wolf's cloud) is a pattern to step out of,
+     counted for its first 1.5 s, as ground is (rule 8). The Headsman's flurry is counted all three cuts (they fall in three
+     places, 1.3 round each: a hero standing takes one at most; one stepping across them can take two, and one running
+     across them at his full pace, 4.6 tiles a second, all three).
+   Where rule 3 holds a number below rule 2's, the ordinary blow takes most of a usual Barrier rather than all of it: part c
+   names the move that holds it.
+4. **DROPPED at his word, 1 Dec 2026** (“And the headsman is fine, he just has too much health”): **the Headsman ×1, as
+   today**; his life is part f's. As written: **The Headsman: ×1.25, the least, unless his flurry is made lighter (his
+   choice, end of this doc).** FOLLOWS: “the only
+   boss I'm scared of is the headsman because he's a damage sponge and you have to fight him for so long”. His blows are
+   Flame, and the floor 2 heroes have little or none against it: his lunge already takes 45% of a usual Barrier, the most of
+   any floor's boss, and his flurry already takes up to 71% of a whole floor 2 Ranger (148 life, no Barrier) at the top of
+   its roll; Build's test fight saw his blows break the test Mage's Barrier four times in 55 s today. His flurry is what
+   holds him: at ×1.25 it takes 78% of that Ranger. His life is not changed (part c says how it stands beside the others').
+5. **The Warden, floor 1's boss: ×2.** FOLLOWS: the gameplay rulebook, “The first dungeon is gentle”. ×2 makes his blow
+   felt (a quarter of a usual Barrier) without making the first boss a wall (rule 2 would ask ×8).
+6. **Which are bosses:** each floor's boss (the floors' files mark them `boss`: floors 1 to 20, floor 13's pair, the Warped
+   Wordsmith) and floor 9's two side bosses (the Troll Chieftain, the Mist Wolf), on the story's floors and on the endless
+   levels; known by kind, from the table (no other monster in the game is of these kinds). FOLLOWS: his card is about
+   bosses; floor 9's two are his “side bosses” (his words of 13 Nov 2026: “I need two side bosses”).
+7. **What grows: the boss's own blows.** Its blow in reach; what it throws, rolls, fires or brings down (the Unfinished's
+   hurled block and its rockslide's boulders, the Cantor's rockfall, the Fleshmancer's shards and rings, the Moth's moves,
+   the Wordsmith's melded words); the marks it lays that strike once as they land or pass; and the Drowned Eye's tentacles,
+   whose every blow is his (`colossus.gd _handle`). FOLLOWS: his words are about the boss hitting.
+8. **What does not grow (AS TODAY):**
+   - **His adds**, monsters of their own: the Warden's dead, the Fleshmancer's raised, the Carrion Queen's flock called down,
+     the Hollow Stag's fog wolves, the Crier's Hushed, the Physician's patients, the Queen's reflections (floor 18), and any
+     other a boss calls up. Their blows are theirs.
+   - **The floors' hazards**: traps, the place's own perils, and on floor 10 the siege's bolts (the cult's, raining while its
+     pillars burn).
+   - **Ground that hurts again and again**, even of a boss's laying: the Fleshmancer's fire stream and its burning lanes; the
+     Carrion Queen's eclipse, her flock diving at him out of the dark (the pools of light are its answer); the Drowned Eye's
+     bile pool; the burning letters the Crier's decree leaves (its roll, striking once, grows); the Rat King's swarm biting
+     and his flood carrying him; the Physician's light; the Censor's ground; the Moth's settled dust; the Warped Wordsmith's
+     clouds and fumes; and the melded words' grounds. FOLLOWS: only the boss's own blows grow; ground that bites every
+     fraction of a second, made four or five times harder, would kill by standing in it, not by being struck.
+   - **What a boss's words add**: Twin's echo of a blow (the Hollow Stag's, the Quill's: the blow is harder, its echo at
+     today's harm); the poison and the burning a blow leaves; Leech's heal (what the blow would have taken today; else the
+     Scraper and the Princess, both Leeching, would heal four or five times as much off him: his note of 9 Oct, “bosses with
+     leech are very hard to kill for warrior.  Almost impossible.”); Mirroring's harm sent back (his own harm, not the
+     boss's); a Volatile boss's blast as it dies; a melded word's after-blow. FOLLOWS: the words were weighed at today's
+     blows, and each would multiply the rule.
+   - **The Cantor's copies** (his move rung out again by the two echoes of him he tears away: `cantor:copy`). FOLLOWS: they
+     are echoes of him, as Twin's is; and on floor 8's second Cantor (Power, Twin) the copies of his shout, out and back,
+     with Twin's echo of each, already take up to 86% of a whole floor 8 Ranger today, if every one lands.
+9. **A blow landing after its boss has died** (what was still rolling as he fell) **is as today.** FOLLOWS: a fight won is
+   won.
+10. **Everything of his is as today:** the Barrier's size, its 3 s wait and its fill of half of it a second (`BARRIER_WAIT`,
+    `BARRIER_FILL`), Quickglass, armour, dodge, resistances, Guarding in front, the Barrier talents, the flasks. HIS WORDS:
+    “My defenses get worse to fight the boss?”.
+11. **Ordinary monsters, elites, guardians, packs, the Bells, the altar rooms, the practice room: as today.** FOLLOWS.
+
+## c. What it is worth
+
+By a short script of the game's formulas (nothing run in Godot): the six test heroes of each floor worked from `assets/loot/trials.json` as `loot.gd derive` makes them (life, Barrier, armour, resistances; the floor 2 and 6 Mage and Warrior agree with Build's run to the point); each boss's blow from its floor's `monsters.json` (its roll, its words); each blow cut as `hero.gd hurt_by` cuts it: a plain one by his armour (`armour_cut`, the floor's depth), a Flame or Frost one by his resistance to it, a Lightning one by his resistance to Lightning, and a fifth more while he is shocked. Each boss's moves read from its own file (its `ACTS` and what each lays; the list is in the script, `bh3/hard3.py` in the Design lane's scratchpad). **The test Mage** is the level select's (floor 6: Barrier 171, life 231, armour 60, nothing against Flame or Lightning); **the test Warrior** wears the same armour, with more life and a smaller Barrier (floor 6: 85, life 315). "Barrier / life": what one blow, landing on him whole at the middle of its roll, takes from each; Twin's echo, at today's harm, comes 0.28 s after it and is not in these columns. The Warden's are against the floor 2 test heroes (none is made for floor 1).
+
+The last column is the move that comes nearest four fifths of a whole hero (rule 3c), at the top of its roll, on the test hero it hurts most of the six, the first blow harder and the rest as today (rule 3b), each harder blow no more than three fifths of him whole (rule 3a); today's figure beside it. **Holds it**: that move holds the number below rule 2's (the number rule 2 asks in brackets). "60%" is the cap of rule 3a.
+
+| Floor | Boss | His blows are | Today: his blow on the test Mage, share of her Barrier | Times harder (second pass) | After: his blow on the test Mage (Barrier / life) | After: his blow on the test Warrior (Barrier / life) | His worst move after, at the top of its roll (today) |
+|---|---|---|---|---|---|---|---|
+| 1 | Warden | plain | 13, 14% | **×2** (×2) | 25: 25 / 0 | 25: 25 / 0 | lockdown: 26% of a whole Ranger (today 13%) |
+| 2 | Headsman (DROPPED: ×1 at his word) | Flame | 41, 45% | **×1.25** (×2) | 51: 51 / 0 | 51: 51 / 0 | **holds it** (rule 2: ×2.5): flurry (three cuts): 78% of a whole Ranger (today 71%) |
+| 3 | Chained One | Lightning | 36, 29% | **×3** (×6.5) | 109: 109 / 0 | 109: 64 / 45 (23% of life) | **holds it** (rule 2: ×4): lash (two lashes and the crack): 79% of a whole Brawler (today 45%) |
+| 4 | Ossuary Amalgamation | Lightning | 34, 21% | **×5** (×5) | 168: 159 / 9 (6% of life) | 168: 83 / 85 (38% of life) | fan: 60% of a whole Warrior (today 13%) |
+| 5 | Fleshmancer | Flame | 23, 15% | **×7** (×7.5) | 159: 150 / 9 (5% of life) | 159: 78 / 81 (30% of life) | **holds it** (rule 2: ×7.5): shards (two of each fan, close): 78% of a whole Mage (today 31%) |
+| 6 | The Unfinished (DROPPED: ×1 at his word) | plain | 40, 23% | **×4.5** (×4.5) | 179: 171 / 8 (3% of life) | 179: 85 / 94 (30% of life) | hurled block: 60% of a whole Warrior (today 14%) |
+| 7 | Carrion Queen | Lightning | 51, 27% | **×4** (×5.5) | 204: 189 / 15 (6% of life) | 204: 90 / 114 (33% of life) | dive: 60% of a whole Warrior (today 22%) |
+| 8 | Cantor | Lightning (floor 8's second: plain, Power, Twin) | 58, 29% | **×1.25** (×5) | 73: 73 / 0 | 73: 73 / 0 | **holds it** (rule 2: ×2.5): rockfall (two rocks): 76% of a whole Ranger, against floor 8's second (today 71%) |
+| 9 | Hollow Stag | plain, Twin | 47, 22% | **×4** (×4) | 190: 190 / 0 | 190: 115 / 75 (19% of life) | charge: 79% of a whole Ranger (today 39%) |
+| 9 | Troll Chieftain (side) | plain | 39, 18% | **×6** (×4.5) | 231: 215 / 16 (6% of life) | 231: 115 / 116 (30% of life) | smash: 60% of a whole Ranger (today 11%) |
+| 9 | Mist Wolf (side) | plain | 34, 16% | **×5.5** (×7) | 185: 185 / 0 | 185: 115 / 70 (18% of life) | **holds it** (rule 2: ×7): cloud (its four bites): 78% of a whole Ranger (today 37%) |
+| 10 | Drowned Eye | Flame (floor 10's second: Frost, Twin) | 86, 34% | **×1.75** (×2.5) | 150: 150 / 0 | 150: 128 / 22 (5% of life) | **holds it** (rule 2: ×3.5): water slam (both waves and the crash): 78% of a whole Mage (today 57%) |
+| 11 | Crier | plain | 48, 19% | **×5** (×6) | 242: 242 / 0 | 242: 133 / 109 (24% of life) | **holds it** (rule 2: ×6): toll (three tolls in 1.5 s): 79% of a whole Ranger (today 34%) |
+| 12 | Rat King | plain | 55, 20% | **×5.5** (×5.5) | 303: 282 / 21 (6% of life) | 303: 140 / 163 (34% of life) | roll (run over, and its stop): 70% of a whole Ranger (today 27%) |
+| 13 | Scraper | plain | 66, 22% | **×5** (×3.5) | 330: 303 / 27 (8% of life) | 330: 148 / 182 (36% of life) | snap: 60% of a whole Ranger (today 14%) |
+| 13 | Quill | plain, Twin | 56, 18% | **×5** (×5) | 279: 279 / 0 | 279: 148 / 131 (26% of life) | stab: 71% of a whole Ranger (today 24%) |
+| 14 | Physician | plain | 65, 21% | **×5.5** (×4) | 355: 309 / 46 (13% of life) | 355: 166 / 189 (36% of life) | rap: 60% of a whole Ranger (today 13%) |
+| 15 | Censor | Flame | 104, 32% | **×3.5** (×5) | 364: 330 / 34 (9% of life) | 364: 174 / 190 (34% of life) | slash: 60% of a whole Mage (today 17%) |
+| 16 | Princess | plain | 79, 22% | **×5** (×5) | 395: 352 / 43 (11% of life) | 395: 182 / 213 (36% of life) | lash: 60% of a whole Warrior (today 12%) |
+| 17 | Prince | plain | 86, 24% | **×4.5** (×4.5) | 388: 360 / 28 (7% of life) | 388: 190 / 198 (34% of life) | midnight (three chimes in 1.5 s): 70% of a whole Ranger (today 32%) |
+| 18 | Queen | plain | 93, 25% | **×4.5** (×4) | 421: 369 / 52 (13% of life) | 421: 198 / 223 (38% of life) | comb: 60% of a whole Warrior (today 14%) |
+| 19 | King | Frost (floor 19's second: plain) | 94, 25% | **×4** (×4) | 375: 375 / 0 | 375: 206 / 169 (29% of life) | charge and its sparks: 73% of a whole Ranger, against floor 19's second (today 31%) |
+| 20 | Moth | plain | 116, 30% | **×3** (×3.5) | 349: 349 / 0 | 349: 214 / 135 (23% of life) | **holds it** (rule 2: ×3.5): swarm (three phantoms): 77% of a whole Ranger (today 46%) |
+| End | Warped Wordsmith | plain | 215, 56% | **×2** (×2) | 430: 386 / 44 (11% of life) | 430: 214 / 216 (36% of life) | stomp (three rings): 71% of a whole Ranger (today 49%) |
+
+### The heroes he asked about, floors 2, 10 and 20
+
+That floor's boss; a full test hero; one move landing, at the middle of its roll. The Ranger is the test hero that comes
+nearest the line most often (his armour the least, and no Barrier at floor 2).
+
+| | Today: his blow | After: his blow | Today: his biggest | After: his biggest |
+|---|---|---|---|---|
+| **Floor 2, the Headsman** (×1.25) | | | flurry, three cuts | |
+| Mage (Barrier 92, life 90) | 41: 45% of the Barrier | 51: 55% of the Barrier | 98: all the Barrier, 6 life (7%) | 109: all the Barrier, 17 life (18%) |
+| Warrior (Barrier 58, life 129) | 41: 71% of the Barrier | 51: 88% of the Barrier | 98: all the Barrier, 40 life (31%) | 109: all the Barrier, 51 life (39%) |
+| Ranger (no Barrier, life 148) | 37: 25% of his life | 47: 32% of his life | 90: 60% of his life | 99: 67% of his life |
+| **Floor 10, the Drowned Eye** (×1.75) | | | shovel, a hook and the snap | |
+| Mage (Barrier 255, life 297) | 86: 34% of the Barrier | 150: 59% of the Barrier | 279: all the Barrier, 24 life (8%) | 396: all the Barrier, 141 life (47%) |
+| Warrior (Barrier 128, life 441) | 86: 67% of the Barrier | 150: all the Barrier, 22 life (5%) | 279: all the Barrier, 151 life (34%) | 406: all the Barrier, 278 life (63%) |
+| Ranger (Barrier 128, life 411) | 49: 38% of the Barrier | 86: 67% of the Barrier | 159: all the Barrier, 31 life (8%) | 251: all the Barrier, 123 life (30%) |
+| **Floor 20, the Moth** (×3) | | | swarm, three phantoms | |
+| Mage (Barrier 386, life 402) | 116: 30% of the Barrier | 349: 90% of the Barrier | 279: 72% of the Barrier | 465: all the Barrier, 79 life (20%) |
+| Warrior (Barrier 214, life 591) | 116: 54% of the Barrier | 349: all the Barrier, 135 life (23%) | 279: all the Barrier, 65 life (11%) | 465: all the Barrier, 251 life (42%) |
+| Ranger (Barrier 214, life 604) | 135: 63% of the Barrier | 405: all the Barrier, 191 life (32%) | 324: all the Barrier, 110 life (18%) | 540: all the Barrier, 326 life (54%) |
+
+(The Drowned Eye is Flame on floor 10: the Mage and the Warrior have nothing against it, the Ranger 43%. His snap, ×1.75,
+is held at three fifths of a whole Warrior by rule 3a.)
+
+- **The Warrior** has a small Barrier (his sash's) and much life: every landed blow now reaches his life at most bosses: an
+  ordinary blow a fifth to a third of it from floor 3 on, a worst move up to three fifths. His armour, dodge and life are as
+  today.
+- **The Ranger** has no Barrier at floor 2, and the least armour of the six: he is the one rule 3c is most often held by.
+  Every one of his numbers above stays under four fifths of him.
+- **Two harder blows** come at least 2.5 s apart (rule 3b). Two ordinary ones landing before the Barrier begins to refill
+  (it waits 3 s after the last harm), at the middle of their roll, on a whole test Mage, Warrior or Ranger: on floors 1, 2, 8
+  and 10 he keeps a third of himself or more (the Headsman's, the Cantor's and the Drowned Eye's numbers are small); on
+  floors 3 to 13 most bosses leave him a fifth or less, the Amalgamation's fell all three, and the Unfinished's, the Troll
+  Chieftain's, the Rat King's, the Scraper's and the Quill's can fell the Ranger; from floor 14 on, and against the Warped
+  Wordsmith, two fell the Mage or the Warrior or leave him a few points (the Moth's leave about a tenth). Standing in a boss's reach is no longer safe; stepping out between blows, dodging, or a flask between them is
+  the answer. Never one move on a whole hero. HIS WORDS: “substantial”; “It doesn't need to be nothing but one-shots”.
+
+### The quarry's rock boss, the plainest case
+
+DROPPED at his word, 1 Dec 2026 (“There is no need to do anything to the quarry boss since it's getting redone”): the
+Unfinished ×1, as today. Kept as written, for the reasoning of rule 2.
+
+**The Unfinished** (floor 6, the Quarry, “The Unfinished Cut”: the stone colossus half-carved out of the quarry's far wall;
+his “biggest slowest boss”: its fist slam once every 3.2 s in reach, wound up 1.2 s, its walk 0.9 tiles a second). Its slam today: 40 after a test Mage's
+armour, **23% of her Barrier (171)**: his “maybe did a quarter of my barrier”, to the number. After, ×4.5:
+
+| One blow, landing | Test Mage (Barrier 171, life 231) | Mage in full cloth (261, 231) | Test Warrior (85, 315) |
+|---|---|---|---|
+| Fist slam, its ordinary blow (×1): today 40 | 179: all the Barrier, 8 life | 179: 68% of the Barrier | 179: all the Barrier, 94 life (30%) |
+| Hurled block (×1.2): today 48 | 214: all the Barrier, 43 life (19%) | 214: 82% of the Barrier | 214: all the Barrier, 129 life (41%) |
+| Stomp (×1.3), its biggest: today 52 | 232: all the Barrier, 61 life (26%) | 232: 89% of the Barrier | 232: all the Barrier, 147 life (47%) |
+| A rockslide boulder (×0.9): today 36 | 161: 94% of the Barrier | 161: 62% of the Barrier | 161: all the Barrier, 76 life (24%) |
+
+Two slams landing in a row (3.2 s apart: a tenth of the Barrier back between) leave the test Mage 62 of her 231 life, the
+Mage in full cloth 161, the Warrior 51 of his 315. Today it takes 8 slams in a row to break the test Mage's Barrier, 22 the cloth Mage's (part a).
+
+### The Headsman
+
+DROPPED at his word, 1 Dec 2026 (“And the headsman is fine, he just has too much health”): his blows ×1, as today; his life
+561 (part f, itself WITHDRAWN: he is back in the pool, part h). Kept as written:
+
+**His blows: ×1.25, the least of any boss** (rule 4), unless he chooses ×2.5 with his flurry made lighter. His blows are
+Flame (his word, on floor 2's file): nothing of the floor 2 heroes' armour cuts them, and they have little or no resistance
+to Flame (the Mage and the Warrior none, the Ranger, the Warlock and the Tinkerer 9%). Today his lunge takes 41 of the test
+Mage's 92 Barrier (45%), the most of any floor's boss; his vault (×1.8) 74; his flurry, three cuts (0.7, 0.7 and 1.0 of his
+blow), up to 115 at the top of its roll: 71% of a whole floor 2 Ranger (148 life, no Barrier). Build's test fight (switch
+off) saw him break the test Mage's Barrier four times in 55 s, his lunge taking up to 48% of her life.
+
+- **×1.25** (the most his flurry allows: it then takes 78% of that Ranger): his lunge 51, 55% of a usual Barrier; his vault
+  92, the test Mage's Barrier; his flurry the Barrier and 17 of her life. He grows least of all; his fight stays feared for
+  its length.
+- **×2.5, his flurry's three cuts lighter (0.4, 0.4 and 0.6 of his blow in place of 0.7, 0.7 and 1.0)**: his lunge 102, all
+  of a usual Barrier and 10 of her life, as rule 2 asks; his vault and his lunge held at three fifths of a whole Ranger (rule
+  3a); his flurry 68% of that Ranger (less than today's 71%), his blade wheel 66%.
+
+**His life, beside the others'** (the floors' files): the Headsman 2002 at floor 2; the Warden 420 (floor 1); the Chained One
+2025 (floor 3); the Ossuary Amalgamation 2585 (floor 4); the Fleshmancer 5577 (floor 5, a lair boss); the Unfinished 4320
+(floor 6); the Carrion Queen 2142 (floor 7). Reckoned roughly in swings of the test Warrior's own sword at each floor (its
+damage alone, without Strength or words): the Headsman about 180, the Chained One about 160, the Amalgamation about 180, the
+Unfinished about 230, the Carrion Queen about 100, the Warden about 40 (with the floor 2 sword). So the Headsman takes about as long as the next two
+floors' bosses, at a level where the hero has the fewest words and talents, and five times the Warden just before him: his
+“damage sponge”. Asked, he chose less life: **561**, part f (“The Headsman's life”).
+
+### Hardcore, the endless levels, the Warped Wordsmith
+
+- **Hardcore**: the same numbers as Normal; a death there loses the hero, so rule 3 (no one move fells a whole hero; no
+  harder blow more than three fifths of him, whoever he is) is what keeps a boss fair in it. Two harder blows landing 2.5 to
+  3 s apart can now end a Hardcore hero; that is the dodge the fight asks.
+- **The endless levels' bosses**: the same bosses with the same numbers; their blows grow with the level as every
+  monster's do (as strong as the level's depth, and 10% more for each endless level before it: `main.gd endless_strength`),
+  and the hero's Barrier and life grow with him. Every endless level is Hardcore (his pick of 20 Oct). Words laid on them at the Rim's gate (Twin, poison,
+  Leech) are as today on a boss by rule 8, so no laid word multiplies the rule. A laid Flame, Frost or Lightning changes
+  what cuts the blow (his resistance in place of his armour); rule 3a holds a harder blow at three fifths of him whatever
+  cuts it.
+- **The Warped Wordsmith**: ×2. Today his blows are the biggest of all (56% of a usual Barrier at floor 20; his avalanche,
+  Frost, 68%); after, his ordinary blow (the boar's charge) takes all of a floor 20 test Mage's Barrier (386) and 44 of her
+  life; his avalanche, his bolt's burst (Lightning), his wildfire's burst and his blight are held at three fifths of a whole
+  test hero (rule 3a); his stomp's three rings, the first harder, 71% of a whole Ranger. His clouds and fumes, as today
+  (rule 8).
+- **Floor 9's side bosses**: every blow of theirs is one roll (`act1/f9_boss.gd`: their acts' `dmg` is not read), and the
+  Mist Wolf's claw is three rakes (0.45, 0.45, 0.7). The Troll Chieftain ×6 (each blow, his club smash among them, the
+  Barrier and 16 of a Mage's life); the Mist Wolf ×5.5 (her bite 86% of a usual Barrier; her cloud's four bites, the first
+  harder, 78% of a whole Ranger, which holds her number). Both fought as bosses (rule 6).
+
+### What else it touches
+
+- **Uniques and talents that answer a big blow** are worth more against a boss: the Unbowed (no blow more than a share of
+  his life), the Moth's Wing and the Standing Stone (less from every hit), Guarding in front's shield, Ice Shell, Warding
+  Warp, the Decanter, Shatterglass. None is changed.
+- **Lightning bosses** (the Chained One, the Amalgamation, the Carrion Queen, floor 8's first Cantor): a blow landing while
+  he is still shocked by an earlier one is a fifth harder, as today; within one move it is counted (rule 3c: it is what
+  holds the Chained One, his lash's second lash and crack landing on a shocked hero).
+- **Resistances are worth more against a boss of an element**: a hero with Flame resistance takes the Headsman's, the
+  Fleshmancer's, the Drowned Eye's and the Censor's harder blows cut by it, as today's. Nothing of his is changed.
+- **The tank builds** (Barrier about 1800, armour taking 70%): a floor 20 boss's ordinary blow now takes about a tenth of
+  their Barrier (the Moth's 8%, the Wordsmith's 10%); still many blows to break it. Their build, as today.
+- **Allies and monsters**: none has a Barrier; nothing changes for them.
+
+## d. What Build does
+
+All behind one switch; with it off, everything as today. Build has built the second pass (`build/let-bosses-attack-again-
+before-the-barrier-refil`, 4cd57700 and a76df2b6: `BOSS_HIT_HARDER`, `BOSS_HIT`, `harder_off`, `_boss_own`, the ticks, the
+check). All of that stands; **what this pass changes** is marked THIRD PASS, and what his later word changes (1 Dec 2026:
+the Headsman and the Unfinished ×1) is marked HIS WORD. **The numbers of every other boss wait for his yes to the film of the
+Chained One** (part g): `BOSS_HIT_HARDER` stays off till then.
+
+- **`hero.gd`**, beside `BARRIER_WAIT`:
+  - `static var BOSS_HIT_HARDER := false` (as built).
+  - PART H: these numbers are a starting point for tuning at most (rule 2's blanket is withdrawn); each boss's is tuned to his
+    damage target. THIRD PASS and HIS WORD, **the numbers**: `const BOSS_HIT := {"warden": 2.0, "headsman": 1.0, "chained": 3.0, "amalgam": 5.0,
+    "fleshmancer": 7.0, "unfinished": 1.0, "queen": 4.0, "cantor": 1.25, "stag": 4.0, "warchief": 6.0, "mistwolf": 5.5,
+    "eye": 1.75, "crier": 5.0, "ratking": 5.5, "scraper": 5.0, "quill": 5.0, "physician": 5.5, "censor": 3.5, "princess": 5.0,
+    "prince": 4.5, "gqueen": 4.5, "gking": 4.0, "moth": 3.0, "wsboss": 2.0}`. Changed from the second pass: headsman 2 → 1.25
+    (2.5 if he chooses the lighter flurry: then also below), chained 6.5 → 3, fleshmancer 7.5 → 7, queen 5.5 → 4, cantor 5 →
+    1.25, warchief 4.5 → 6, mistwolf 7 → 5.5, eye 2.5 → 1.75, crier 6 → 5, scraper 3.5 → 5, physician 4 → 5.5, censor 5 →
+    3.5, gqueen 4 → 4.5, moth 3.5 → 3. The same: warden, amalgam, unfinished, stag, ratking, quill, princess, prince, gking,
+    wsboss. HIS WORD (1 Dec 2026, “There is no need to do anything to the quarry boss since it's getting redone” and “And
+    the headsman is fine, he just has too much health”): **headsman 1.25 → 1.0, unfinished 4.5 → 1.0**, as today; they stay
+    in the table at 1.0 (still bosses, rule 6). The Chained One's 3.0 here is with `BOSS_HIT_HARDER` alone; with `BOSS_FEAR`
+    on he is 1.25 (part g).
+  - THIRD PASS, **the cap** (rule 3a): `const BOSS_HIT_CAP := 0.6`. In `_hurt_by`, where the blow is multiplied (`if hard !=
+    1.0: dmg *= hard`): keep the blow as it is before it, `today`; then `dmg = minf(dmg * hard, maxf(today, BOSS_HIT_CAP *
+    (max_barrier + max_life)))`. What the blow leaves (poison, burning, the melded word's after-blow, Leech's heal) is worked
+    from `today` in place of `dmg / hard` (with the cap, dividing back is no longer today's blow).
+  - THIRD PASS, **the breath** (rule 3b): `const BOSS_HIT_BREATH := 2.5`, and on the monster a time, `hard_until` (the game's
+    own clock, which stands still while the game is paused). `_boss_own(src)`: 1.0 also while the clock is short of the
+    boss's `hard_until`. When a blow is made harder (`hard > 1.0`, past the dodge, the block and Parry: where it is
+    multiplied), the boss's `hard_until` is set to the clock + 2.5. A blow soaked by Guarding's shield or the Barrier has
+    landed. The breath is the boss's own: the Scraper's and the Quill's are each their own.
+  - DROPPED at his word (his choice is gone): THIRD PASS, **if he chooses the Headsman at ×2.5**: `"headsman": 2.5`, and
+    his flurry's cuts in `headsman.gd FLURRY.cuts`
+    0.4, 0.4 and 0.6 in place of 0.7, 0.7 and 1.0 (behind the same switch: the cuts as today with it off).
+- THIRD PASS, **`act1/cantor_marks.gd`**: the Cantor's copies (`cantor:copy`: what they sing, line 92, and the rocks their
+  rockfall drops, `rocks_round` with `own` false) with `harder_off` (rule 8).
+- As built and unchanged: Twin's echo with `harder_off` (`monster.gd _twice`, `perils.gd _twin_step`); `perils.gd _hurt`'s
+  `tick` for the ground of rule 8 in the marks' files; `foe_words.gd _hurt_from`; `act1/colossus.gd _handle`'s pool and rain;
+  Mirroring's harm back, a Volatile boss's blast, adds, traps as today with no change.
+- **The checks that hold today's numbers**: with the switch off nothing changes, so only what `hurt_by` touches is run once:
+  `--only=defence` (`check_defence.gd`), `--only=dmg` (`check_dmg.gd`).
+- **The check, `check_boss_hit.gd`, `--only=bosshit`** (as built; THIRD PASS where marked). Each blow given with the boss's
+  breath cleared (`hard_until` 0), unless it is the breath being checked:
+  1. Switch off: the Unfinished's slam takes what it takes today (its roll less her armour).
+  2. Switch on: HIS WORD, the Unfinished's slam and a rockslide boulder as today (×1), and the Headsman's lunge as today; a
+     stand-in of kind `ratking` (×5.5) striking with the slam's roll takes 5.5 times what the slam takes (220 of the floor 6
+     test Mage's 171 Barrier and 231 life: under the cap); a Cultist's blow as today; the
+     Fleshmancer's fire stream (a tick) as today; the Hollow Stag's gore 4 times and its Twin echo as today; the Scraper's
+     Leech heals what the blow would have taken today; the Fleshmancer's poison as today's; a mark landing after its boss died
+     as today; THIRD PASS: the Troll Chieftain's smash **6** times (was 4.5); the Drowned Eye's snap **1.75** times (was
+     2.5), and his bile pool as today; a stand-in of the Cantor's copy (`cantor:copy`) as today.
+  3. Switch on: after a boss's blow the Barrier waits 3 s and fills half of itself a second, as today (Quickglass 1.5 s).
+  4. THIRD PASS, the breath: the `ratking` stand-in's blow (the slam's roll) 5.5 times; a second 1 s after it, as today; a
+     third 2.6 s after the first, 5.5 times again; a fourth 1 s after that, as today.
+  5. THIRD PASS, the cap: a stand-in of kind `scraper` (×5) striking with 2.2 times the Unfinished's middle roll (its strip)
+     takes three fifths of her Barrier and life together (0.6 × (171 + 231) = 241), not 5 times its blow; the poison it
+     leaves (a stand-in with Poison) from today's blow.
+  6. Rule 3c, by the table: the list below (each kind's roll from its floor's file, its element, its moves' blows), at the
+     top of the roll, the biggest blow of each move times its number and capped, the rest as today, Lightning's fifth more
+     after the first, Twin's echo of each at today's: on each of that floor's six test heroes, no more than four fifths of his
+     Barrier and life together. A boss's damage or a hero's gear changed later shows here.
+- **The test run for him** (`--only=bosshitfight`, as built): after his yes to the film, run again with these numbers, the
+  Headsman and the Unfinished (as today: HIS WORD), and (new) the Chained One, the Crier and the Drowned Eye, whose numbers a move of several blows holds: their worst move
+  should land on a whole test hero without felling him.
+- No other file changes. The texts: none of the game's cards or lines tells a boss's damage, so no text changes.
+
+**The moves counted** (for check 6; from the bosses' files, as part c reads them; shares of one roll, "+" between the blows
+of one move; the roll as the floor's file has it):
+
+| Kind | Floor | × | Roll, element | Moves |
+|---|---|---|---|---|
+| `warden` | 1 | ×2 | 18.00 to 26.00, plain | swing 0.8; bolts 0.5; lockdown 1 |
+| `headsman` | 2 | ×1 (HIS WORD; was ×1.25) | 34.16 to 47.82, Flame | lunge 1; flurry (three cuts) 0.7+0.7+1; blade wheel (three turns) 0.5+0.5+0.5; vault 1.8 |
+| `chained` | 3 | ×3 (×1.25 with `BOSS_FEAR`: part g) | 25.92 to 36.00, Lightning | lash (two lashes and the crack) 0.9+0.9+1.3; whirl (chains, 1.5 s of them) 0.55+0.55+0.55+0.55+0.55; whirl ring 1; hook and the blow waiting 0.5+1.2; ball 1.5; a chain snapping 0.5 |
+| `amalgam` | 4 | ×5 | 31.54 to 44.82, Lightning | fan 1; skull rain (a skull) 0.45; floor arms (the arm under him) 0.75; devour 1.8 |
+| `fleshmancer` | 5 | ×7 | 44.74 to 63.17, Flame | shards (two of each fan, close) 0.42+0.42+0.42+0.42; rings (the ring he stands on) 0.9; fire stream, its first touch 0.5; rising 1 |
+| `unfinished` | 6 | ×1 (HIS WORD; was ×4.5) | 46.20 to 63.00, plain | slam 1; hurled block 1.2; stomp 1.3; rockslide (a boulder) 0.9; tearing free 0.8 |
+| `queen` | 7 | ×4 | 41.76 to 60.32, Lightning | rake 1; gust 0.5; dive 1.6; dive home 1.6 |
+| `cantor` | 8 | ×1.25 | 48.26 to 68.58, Lightning; second: 67.56 to 96.01, plain, Twin | strike and its echo 1+0.5; shout (out and back) 0.8+0.8; rockfall (two rocks) 1+1 |
+| `stag` | 9 | ×4 | 55.20 to 77.28, plain, Twin | gore 1; charge 1.5; closing in 1.2 |
+| `warchief` | 9 | ×6 | 44.16 to 63.48, plain | smash 1; slam 1; rush 1; war cry 1 |
+| `mistwolf` | 9 | ×5.5 | 38.64 to 55.20, plain | bite 1; claw (three rakes) 0.45+0.45+0.7; lunge 1; cloud (its four bites) 1+1+1+1 |
+| `eye` | 10 | ×1.75 | 59.60 to 83.44, Flame; second: 59.60 to 83.44, Frost, Twin | arm slam 1.2; water slam (both waves and the crash) 1+1+1.8 (no Twin echo: it throws him); shovel (a hook and the snap) 0.9+3 (no Twin echo: it throws him); gaze 1.1; eye slam 1.4; bile 1.3 |
+| `crier` | 11 | ×5 | 64.00 to 89.60, plain | toll (three tolls in 1.5 s) 0.9+0.9+0.9; shout (the wave and three echoes) 0.6+0.6+0.6+0.6; proclaim 1.2 |
+| `ratking` | 12 | ×5.5 | 64.98 to 92.34, plain | bite 1; a word thrown (as Flame) 0.9 (Flame); a word thrown (as Frost) 0.9 (Frost); a word thrown (as Lightning) 0.9 (Lightning); roll (run over, and its stop) 1.4+0.84; unknotting 0.7 |
+| `scraper` | 13 | ×5 | 80.08 to 109.20, plain | snap 1; rush 1.3; scour 1.4; strip 2.2 |
+| `quill` | 13 | ×5 | 65.52 to 94.64, plain, Twin | stab 1; lines (the line he stands on) 0.9 |
+| `physician` | 14 | ×5.5 | 77.20 to 108.08, plain | rap 1; draw 0.8; operate 2 |
+| `censor` | 15 | ×3.5 | 85.68 to 122.40, Flame | slash 1; strike 1.5; redact 1.2 |
+| `princess` | 16 | ×5 | 94.60 to 133.30, plain | lash 1; snare 0.4; eleven 0.7; vow 0.8; leap 1 |
+| `prince` | 17 | ×4.5 | 103.96 to 144.64, plain | thrust 1; masks (a mask) 0.8; dance 1.4; midnight (three chimes in 1.5 s) 0.7+0.7+0.7 |
+| `gqueen` | 18 | ×4.5 | 113.76 to 156.42, plain | comb 1; glass 1.3; shatter 1.6; her ring, all six glasses hurled 2.7; out of her glass 1.3 |
+| `gking` | 19 | ×4 | 128.96 to 178.56, Frost; second: 128.96 to 178.56, plain | charge and its sparks 1+0.7; decree (two knights) 0.8+0.8; weight 1.4; faces (four) 0.3+0.3+0.3+0.3; grab 0.3 |
+| `moth` | 20 | ×3 | 139.86 to 196.84, plain | buffet 1; eyes 1.3; beat 1.1; swarm (three phantoms) 0.8+0.8+0.8 |
+| `wsboss` | End | ×2 | 162.00 to 226.80, plain | charge 1.6; gore 1.4; stomp (three rings) 1+0.6+0.6; power 1.5; flame 1.1 (Flame); frost 1 (Frost); bolt bursting 1.7 (Lightning); eruption 1.2 (Flame); hail bolt 1.3 (Frost); thunder and its clap 1.3+0.2 (Lightning); avalanche 2.2 (Frost); blight 1.6 (Poison (cut by his Lightning resistance)); wildfire burst 1.6 (Flame); scald beam 0.9 (Flame) |
+
+## e. Art and Sound
+
+Nothing new. A bigger blow already shows and sounds bigger by what is in the game: his flash, the screen kicked by the
+size of the blow (`hero.gd`, at most 5), the Barrier's look breaking (round his life globe, its line over his life: his yes
+of 27 Nov), Shatterglass's burst, his hurt cry. No picture is needed before it goes live: nothing changes how the game looks
+(PICTURES FIRST does not apply).
+
+## f. The Headsman's life
+
+**WITHDRAWN at his word, 1 Dec 2026**: “Put the headsman back into the pool to be balanced properly”. The 561 is not to be built
+(no change to the floor 2 file or to `BOSS_LIFE.times`); his life is tuned with his speed and his blows to his profile, part h
+(QUICK: a good player's fight about 30 s at floor 2). Kept as it was written, for the record:
+
+**HIS WORDS**, 30 Nov 2026: “the only boss I'm scared of is the headsman because he's a damage sponge and you have to fight
+him for so long”; 1 Dec 2026: “He’s not scary, you just run out of potions because he takes forever to kill.” Asked by
+pop-up whether he should have less life (2002 at floor 2, almost five times the Warden's 420, as much as floor 3's boss),
+his pick: “Yes, less life (Recommended)”. His blows stay at ×1.25 (part c). It also keeps his rulebook's line, “Bosses: long
+fights from what you dodge, not from more life” (since 23 Oct).
+
+**The number: 561** (was 2002). His times in `BOSS_LIFE`, 2.5 → **0.7**.
+
+**Where it comes from today.** No phase of his goes by his life (`headsman.gd` has none; what goes by a share of a boss's
+life, Demolition's burst at half and the hurt sounds, keeps its share). His life is laid once, in the floor's file, as the
+game spawned him (`game.ts spawn`): his kind's 440 × the floor's power (1 + 0.4 × (2 − 1) = 1.4) × his `BOSS_LIFE` times
+(`defs.ts`, 2.5) × his word Power (1.3) = 2002. Floor 2 has one file (no second, as floors 7, 8, 10 and 19 have); he is
+always Power and Flame. Hardcore lays the same file: the same life. An endless level lays it times its `boss` strength
+(`main.gd endless_strength`, `monster.gd setup`), so there he is 561 times that, 28% of today's at every level, as on
+floor 2.
+
+**Why 561.** The yardstick is Build's test run (switch off; `bosshit_fight.txt`): the floor 2 test Mage and Warrior as a
+plain player fights (up to him, his quick attack and his hold, no dodging, a flask under 35% of his life). They kill him at
+35 to 36 a second (2002 in 55 s and 57 s), and today's blows take 7.7 (Mage) and 12.2 (Warrior) of their life a second; ×1.25
+less the breath, about 9.9 and 14.9. A hero has 3 flasks at most (`loot.gd POTIONS`), each 45% of his life: with his life,
+2.35 lives in all before he falls (the Mage 212, the Warrior 303). So a fight longer than about 20 s fells a plain player;
+the aim is one he ends standing, with life to spare, the Warrior (in reach, his Barrier small) the tightest. Of the
+numbers worked (×1, ×0.9, ×0.8, ×0.75, ×0.7, ×0.6): ×0.8 and up leave the Warrior a quarter of his life or less, so a
+fight a little worse than the run's ends in a fall; ×0.7 leaves him half, and holds if his blows land a fifth more often
+than in the run; ×0.6 is barely more than the Warden.
+
+| Floor 2 test hero, a plain player (no dodging) | Today (2002) | After (561) |
+|---|---|---|
+| Mage (life 90, Barrier 92): time to kill | 55 s | **15.4 s** |
+| her flasks, his blows ×1.25 | all 3, and she falls 4 or 5 times | 3 drunk (the third late), 59 of her 90 life left; no fall |
+| Warrior (life 129, Barrier 58): time to kill | 57 s | **16.0 s** |
+| his flasks, his blows ×1.25 | all 3, and he falls 5 times | 3 drunk (the third late), 65 of his 129 life left; no fall |
+| either, his blows as today (switch off) | 3, and 3 or 4 falls | 2 drunk, a flask in hand |
+| Ranger, Warlock, Tinkerer, Brawler | not in the run | **28% of today's time** (the kill goes by his life alone) |
+
+A plain player drinks early (under 35%): one who waits, or who steps out of the flurry and the vault (each called and
+marked), ends with a flask in hand. **Beside the others**: the Warden 420 (floor 1) and the Chained One 2025 (floor 3).
+561 is a third more than the Warden, his blows harder (34 to 48 Flame, the Warden's 18 to 26 plain) and his moves more;
+about 4 s longer than the Warden for the same floor 2 hero (420 in about 11.7 s). The Chained One stays almost four times
+him: worth a look, as the Headsman was, if floor 3 is next felt to drag (part g weighs it, as his choice).
+
+**What Build changes.** Not behind a switch: his pick is his yes.
+- `godot/assets/floor2/monsters.json`: the Headsman (`"kind": "headsman"`, id 188): `"life": 2002` → `561`, and
+  `"maxLife": 2002` → `561`. Nothing else of him (his damage 34.16 to 47.82, his words, his xp 238) changes.
+- `src/game/defs.ts`, `BOSS_LIFE.times`: `headsman: 2.5` → `headsman: 0.7`, so that the floor's file made again
+  (`tools/godot_export.ts`) keeps 561.
+- No text changes: no card or line tells his life.
+
+**The check** (in `check_boss_hit.gd`, `--only=bosshit`, one line): the floor 2 file's Headsman laid: his life and max life
+561 (440 × 1.4 × 0.7 × 1.3, rounded), and on an endless level 561 times its `boss` strength. And the test run for him
+(`--only=bosshitfight`, the Headsman, the Mage, the Warrior and the Ranger): won with no fall, in about 15 to 16 s for the
+Mage and the Warrior, a flask under 35% as before.
+
+## g. Faster and relentless: the sample, the Chained One
+
+**HIS WORDS**, 1 Dec 2026: “It's not a barrier problem, and it's not really a damage problem, it's a fear problem.  Non of
+these are particularly scary.  All the bosses are slow and lumbering and hit so infrequently that a player with half a brain
+can dodge almost everything.  And get hit so little that it doesn't pose a challenge.” Asked how to make bosses scary, his
+pick: “I fear this is going to overtune every single boss but sure, faster and more relentless.” Then, of the first sample
+(the Headsman and the Unfinished, now dropped: the end of this part): “There is no need to do anything to the quarry boss
+since it's getting redone” and “And the headsman is fine, he just has too much health”. Asked which boss is the first
+sample, his pick: “The Chained One (Recommended)”.
+
+**A STARTING POINT FOR TUNING, NOT FINAL** (part h, after his “Then balance him.  Take damage speed and life into account and
+balance him.”): every number below (each move's `rate`, `after`, `cooldown`, `first`, the hook chained on, his pace, his blows
+×1.25) is where the tuning of the Chained One starts; the fight run moves them until he meets his targets (part h: a bruiser,
+about 29 moves to dodge a minute, his basic blow 16% of a usual floor 3 hero, a good player's fight about 50 s). His life is
+tuned with them: the choice of 1013 below is gone.
+
+So **the sample is the Chained One (floor 3) alone**: he attacks far more often, chains a move into his hook when the hero
+steps away, presses him, and warns less; his harder blows are weighed again with the new pace so the two do not stack. All
+behind one switch, `BOSS_FEAR`, off. **The Headsman and the Unfinished get no `BOSS_FEAR` and no harder blows** (the Headsman
+only part f's life; the Unfinished as today; part d's `BOSS_HIT` has both at 1). **The other bosses wait for his yes to a
+film of the Chained One** (switch off, then on; PICTURES FIRST: his pictures play faster).
+
+### Him today (`chained.gd`, the floor 3 file)
+
+Lightning and Poison (no Power, not Frenzied, not Swift); his roll 25.92 to 36 (31 at the middle); life 2025; his walk 1.1
+tiles a second, 1.5 and 2.2 times that as his chains break (below 0.66 and 0.33 of his life). The test heroes of floor 3 (level
+5; `trials.json` by `loot.gd derive`): the Warrior 195 life and 64 Barrier, the Brawler 186 and 64, the Mage 141 and 125, the
+Ranger 209, the Warlock 218, the Tinkerer 212 (none); a tenth against Lightning (the Warrior, the Brawler, the Mage), a quarter
+(the other three). His blows are Lightning: cut by that, not by armour, and **a fifth more while the hero is shocked** (3 s
+after any of his blows: every blow after a move's first). **Poison**: each blow leaves 0.6 of itself over 4 s (the harder of
+what he has and this; less his poison resistance), ticking through the Barrier, and every tick sets the Barrier's 3 s wait
+again: while he keeps landing, the Barrier does not come back. His moves, blow by blow (each moment in his act's own clock):
+
+| Move | When (reach) | Its blows (share of a roll) | Its warning | Long; `after`; `cooldown`; `first` |
+|---|---|---|---|---|
+| **Lash**, his basic blow | within 3.2 | forehand 0.87 s (0.9), a strip 4.1 long before him; backhand 1.73 s (0.9), 4.2 long; **the crack** 2.93 s (1.3), run out along the floor 2.4 to 6.4 before him, 0.8 either side, knocking him back | the wind-up, 0.87 s; the crack's lane marked at 2.33 s, 0.6 s before it | 3.6 s; 0.4; none; 0 |
+| **Whirl** | within 2.9 | from 1.15 s to 4.2 s he spins and comes on at 1.7 tiles a second, his chains 3.5 round him: a blow every 0.3 s (0.55), each knocking him back; **the ring** at 4.8 s, 3.5 round him (1.0) | his chains' reach marked at 0.3 s: 0.85 s to the first; the ring marked at 4.2 s, 0.6 s | 5.4 s; 0.6; 10; 5 |
+| **Hook** | 3 to 7.5 | flung at 1.63 s, bites at 1.73 s: within 0.6 of its line he is caught (0.5), held and dragged to 0.9 before him; **the blow waiting**, 1.5 round a point 2 before him, at 3.07 s (1.2) | its line of aim from 0.9 s: 0.73 s; the blow waiting marked at 2.57 s, 0.5 s | 3.7 s; 0.15; 8; 2.5 |
+| **Ball** | 3.2 to 5.6, while he has it | lands 2.47 s, 2.5 round a spot 4.5 before him (1.5), knocking him back | its spot marked at 1.5 s: 0.97 s | 4.48 s; 0.6; 12; 7 |
+| **A chain torn loose** (the rules bring it) | – | its snap at 0.8 s, 2.3 round him (0.5) | his roar as it begins | 2.3 s; 0.3 |
+
+He picks the biggest ready move he is in reach of (ball, hook, whirl, lash) and turns no more until it is over. A hero standing
+before him (Build's plain player stands 2.2 tiles off, or 5.2 with a ranged weapon, and he walks in to 2.1) meets the lash and
+the whirl; the hook and the ball are for one who stands off.
+
+### The targets
+
+Worked for the two kinds of player of part g's first sample:
+- **CARELESS**: dodges nothing before it lands (Build's plain player: in reach, his quick attack and his hold, a flask under
+  35% of his life). Caught in the whirl's chains he walks out after the fifth (as rule 3c counts it); a melee one walks back
+  in for the ring, a ranged one stays out of it.
+- **GOOD**: dodges each warned move: 0.3 s after its warning (the move's start, its line or its mark) he steps out of it if he
+  can (4.6 tiles a second; with under 0.4 s to spare, as often as not); else his evade if it is ready (one every 4 s); else
+  it lands. Caught by the whirl as it starts, he is out after its second chain.
+
+| Target | Today | New |
+|---|---|---|
+| **Moves he must dodge**, a minute | 17 to 18 (one every 3.4 s) | **about 30 to 40: one every 1.5 to 2 s** |
+| **Careless**: harm a second | (his whole fight already costs all 3 flasks and 2 to 5 falls: his life, below) | **never more than twice today's** (×1.5 to ×1.85); never felled from whole by one move or chain (four fifths at most, below) |
+| **Good**: struck by | almost nothing (0 to 0.2 moves a minute) | **one warned move in five** (about 4 a minute) |
+| **Good**: flasks | none | **a flask in hand at the end** (none to two and a half drunk at his life today; none or one at the life proposed) |
+
+### Today against new (the model's sums; the six floor 3 test heroes; his life as today, 2025)
+
+Today: the game as it is (no switch on). New: `BOSS_FEAR` on, his blows ×1.25 (below). Time: the fight's length. Careless
+harm: a second, Barrier and life together, poison in it.
+
+| Floor 3 test hero | Moves to dodge a minute, today → new | Careless: harm a second, today → new | Careless: time, flasks, falls, today → new | Good: struck a minute (of the moves he dodges), today → new | Good: time, flasks, today → new |
+|---|---|---|---|---|---|
+| Warrior | 17.9 → **39** | 28.9 → **43.1** (×1.49) | 50 s, 3, 5 → 50 s, 3, **8** | 0.2 (2%) → **3.8 (17%)** | 79 s, 0 → **85 s, 1.2** |
+| Brawler | 17.9 → **39** | 28.9 → **43.1** (×1.49) | 50 s, 3, 5 → 50 s, 3, **8.5** | 0.2 (2%) → **3.8 (17%)** | 79 s, 0 → **85 s, 1.4** |
+| Mage | 17.0 → **33** | 18.4 → **33.8** (×1.84) | 46 s, 3, 2 → 46 s, 3, **6** | 0 → **4.2 (19%)** | 52 s, 0 → **56 s, 0.1** |
+| Ranger | 16.9 → **35** | 17.3 → **30.3** (×1.75) | 60 s, 3, 2.8 → 60 s, 3, **5.9** | 0 → **4.5 (20%)** | 67 s, 0 → **72 s, 2.0** (a fall one fight in ten) |
+| Warlock | 16.9 → **34** | 17.3 → **30.3** (×1.75) | 60 s, 3, 2.5 → 60 s, 3, **5.1** | 0 → **4.4 (20%)** | 68 s, 0 → **73 s, 2.1** |
+| Tinkerer | 17.1 → **34** | 16.2 → **29.7** (×1.83) | 61 s, 3, 3 → 61 s, 3, **6** | 0 → **4.7 (21%)** | 69 s, 0 → **74 s, 2.4** |
+
+(Moves a minute he begins at the hero: 14 today, 21 new; "to dodge" counts each warning, the crack apart from its lash with
+`BOSS_FEAR` on. The third pass alone, his blows ×3 at today's pace, for the same Warrior: careless 43.8 a second and 8 falls,
+and a good player still struck 0.2 moves a minute: harder blows alone do not touch a good player, as he said.)
+
+**His life.** 2025 at floor 3 (his kind's 450 × the floor's 1.8 × `BOSS_LIFE` 2.5), almost four times the 561 part f gave the Headsman (withdrawn: part h).
+**It is a problem like the Headsman's was**: today a plain player's fight with him is 46 to 61 s, as the Headsman's was (55 to
+57 s), and costs all three flasks and two to five falls before anything here; with `BOSS_FEAR` a careless one falls five to
+eight and a half times, and a good melee one fights 85 s. With his life about half (**1013**, `BOSS_LIFE` 2.5 → 1.25), and `BOSS_FEAR`:
+
+| Floor 3 test hero, his life 1013 | Careless: time, flasks, falls | Good: time, flasks, struck a minute |
+|---|---|---|
+| Warrior, Brawler | 25 s, 3, 2.6 to 3 | 41 s, 0.4, 3.1 |
+| Mage | 23 s, 3, 0.9 | 28 s, 0, 3.1 |
+| Ranger | 30 s, 3, 1 | 35 s, 0.4, 4.1 |
+| Warlock, Tinkerer | 30 to 31 s, 3, 1 | 36 s, 0.4 to 0.6, 3.9 to 4.1 |
+
+A careless ranged hero then falls about once, a careless melee one (in his lash and his whirl the whole fight) two or three
+times; a good one ends with two or three flasks in hand. **Not changed here**: his choice (end of this doc).
+
+### The Chained One, with `BOSS_FEAR`
+
+Each move's moments in its own clock as today, run `rate` times as fast (his pictures with them); the warnings below in real
+seconds.
+
+| Move | `rate` | Its warning | `after` | `cooldown` | `first` | Chained on at once |
+|---|---|---|---|---|---|---|
+| lash | **×1.4** (3.6 s → 2.57 s) | the forehand 0.87 → **0.62 s**; the crack's lane marked at **2.2** of its clock (was 2.33): 0.6 → **0.52 s**, and **he turns to the hero as it is marked** (today he stays turned as the lash began: one step aside dodged all three; now the crack wants a second) | 0.4 → **0.1** | 0 | 0 | **the hook**, if the hero is 3 to 7.5 off |
+| whirl | **×1.3**; his spin a second shorter (`WHIRL_LOOP.extra` 2 → **1**: 5.4 s → 3.38 s) | first chain 0.85 → **0.65 s**; the ring marked at 3.2 of its clock, struck at 3.8: 0.6 → **0.46 s** | 0.6 → **0.15** | 10 → **6** | 5 → **2.5** | **the hook** |
+| hook | **×1.4** (3.7 s → 2.64 s) | its line 0.73 → **0.52 s**; the blow waiting 0.5 → **0.36 s** | 0.15 → **0.1** | 8 → **4.5** | 2.5 → **1.25** | – (its blow waiting is its own) |
+| ball | **×1.3** (4.48 s → 3.45 s) | its spot marked at **1.65** of its clock (was 1.5): 0.97 → **0.63 s** | 0.6 → **0.15** | 12 → **7** | 7 → **3.5** | **the hook** |
+| a chain torn loose | ×1 | as today | 0.3 | – | – | – |
+
+- **Chained on**: as the lash, the whirl or the ball ends (not one itself chained on, and no chain to tear loose first),
+  if his hook is ready, the hero 3 to 7.5 off and in sight, the hook is flung at once (no `after`), marked chained. A hero
+  who steps back out of his reach is dragged back in. Only the hook is chained on: a lash or a whirl chained onto another
+  of his moves would take more than four fifths of a whole hero (below).
+- **The whirl's chains** strike at most every 0.3 s of real time, as today (its gap in his clock 0.3 × the rate): six chains
+  in his shorter spin, not eleven.
+- **Pressing**: his walk ×1.4 (1.1 → 1.54 tiles a second; 2.3 and 3.4 as his chains break; his walk's pictures by the ground,
+  as now); he stands nearer and sets off sooner: `GAIT.stopAt` 2.1 → **1.6**, `slack` 0.7 → **0.3** (he comes after a hero
+  1.9 off, not 2.8); in his whirl he comes on at **2.4** tiles a second (was 1.7; the hero runs 4.6); the lash's step on
+  (1.22 tiles) is toward where the hero now is (he turned for the crack).
+- **His blows ×1.25** (the third pass's ×3 → **1.25** with `BOSS_FEAR` on): the first blow of each move a quarter harder,
+  the rest within 2.5 s as today. **The breath** (rule 3b) **is kept**: it is what keeps the pace and the weight from
+  stacking (with every blow ×1.25 a careless Mage would take 2.1 times today's). **The cap** (rule 3a) is kept as built and
+  never reached on floor 3 (his biggest harder blow, the ball at the top of its roll, 61 on the Mage, against three fifths of
+  the least whole test hero, 125). ×1.5 was weighed and put down: his whirl and the hook chained on it would come to 80%
+  of a whole Brawler with its poison. A lash struck at the middle of its roll then takes 84% of the test Mage's Barrier (today
+  79%), the crack alone 35%.
+
+### What stays (his rules)
+
+- **No one move or chain takes a whole hero past four fifths.** At the top of his roll, on the floor 3 test hero it hurts
+  most (the Brawler; the six within 5 points), Lightning's fifth for every blow after the first, the first ×1.25, the breath,
+  as rule 3c counts (the whirl's chains for 1.5 s, five); his poison by the last blow beside it:
+
+  | Move or chain | Today | New |
+  |---|---|---|
+  | the lash (two lashes and the crack) | 46%, poison 4% more | 49%, poison 3% |
+  | the whirl's five chains and its ring | 57%, 4% | 59%, 2% |
+  | the hook and the blow waiting | 25%, 1% | 27%, 1% |
+  | the ball | 19% | 24% |
+  | the whirl, then the hook (today 0.6 s after it; new chained on) | 66%, 7% | **72%, 5%: 77% in all** |
+  | the ball, then the hook | 45%, 11% | 53%, 10% |
+
+  Two moves a few seconds apart can fell him, as the rule says.
+- The tearing free, his calls (a line at most every 5 s), his words (Lightning's shock, the Poison: as today, rule 8): as today.
+
+### What Build changes (all behind `BOSS_FEAR`; off, everything as today)
+
+Build has not built the first sample (the Headsman and the Unfinished): nothing of it is to be built.
+- **`monster.gd`**: `static var BOSS_FEAR := false` (`WS_BOSS_FEAR=1` on for a run, as `BOSS_HIT_HARDER`).
+- **`hero.gd`**: `const BOSS_FEAR_HIT := {"chained": 1.25}`. In `_boss_own`, with `BOSS_FEAR` on, a kind in `BOSS_FEAR_HIT`
+  takes that number whether `BOSS_HIT_HARDER` is on or off (the cap and the breath as built); every other kind as
+  `BOSS_HIT_HARDER` and `BOSS_HIT` say.
+- **`chained.gd`**: a `const FEAR` of the table above (each move's `rate`, `after`, `cooldown`, `first`; the crack's mark
+  2.2 s, the ball's 1.65 s; the whirl's loop `extra` 1, its chase 2.4; `stopAt` 1.6, `slack` 0.3; his walk ×1.4). Where
+  `ACTS`, `GAIT`, `CRACK_WARN`, `BALL.warn`, `WHIRL.chase` and `WHIRL_LOOP.extra` are read, the switch picks (`act_clock`
+  and `act_time` given the loop's `extra`; the whirl's `long` `WHIRL_LONG` + it).
+  - `step`: his walk `sp` × 1.4 with the switch on (his walk's pictures follow it, as now).
+  - `_step_act`: `act["t"]` runs `dt × rate` (the move's `rate`; 1 for a chain torn loose), so every moment of the move and
+    his pictures (`m._anim_t = act_clock(...)`) run with it. What is timed in real seconds is divided by the rate: the
+    marks' times (`co_crack`'s `f − CRACK_WARN`, `co_reach`'s, the ring's, `co_aim`'s, the blow waiting's, the ball's: each
+    `/ rate`); `hero.held` while he is dragged (`(HOOK_BACK − t1) / rate + 0.05`); the crack's run and the rings' wave (as
+    today in real seconds: `crack_strikes(r.x, r.y, (t1 − f) / rate)`, and its window `f + (CRACK.run + 0.05) × rate`).
+    The whirl's chains: a blow when `t1 − act["a"] >= WHIRL.gap × rate`.
+  - `_lash`: at the crack's mark (2.2 s with the switch on), he turns to the hero (`m.face` to him, `act["hand"]` again by
+    `hand_of`) before the lane is marked; the crack, and the step on at its end, go the new way.
+  - `_end` (given the hero): with the switch on, after the lash, the whirl or the ball, not after a move itself chained on
+    and not with a chain to tear loose (`_forced` first): the hook, if `cds` has it ready, the hero 3 to 7.5 off and in
+    sight, begun at once (`_start`, no `after`), marked chained (`act["chained"]`).
+- No text changes; no new pictures (his old ones played faster; the turn at the crack is his lash's own frame turned).
+
+### The check and the film
+
+- **`check_boss_hit.gd --only=bossfear`**: the floor 3 test Warrior standing 2.2 tiles before the Chained One, then the test
+  Mage 5.2 off, never dodging, a minute each, `BOSS_FEAR` off and on (`BOSS_HIT_HARDER` off). Lines:
+  1. the moves he begins a minute (on: 18 or more, about 21; off: about 14);
+  2. from each move's start to its first blow, real seconds (on: lash 0.62, whirl 0.88, hook's bite 1.24, ball 1.90; off:
+     0.87, 1.15, 1.73, 2.47); the whole moves (on: 2.57, 3.38, 2.64, 3.45 s);
+  3. the whirl's chains never closer than 0.3 s (off and on);
+  4. on: at the crack's mark he faces the hero; off: as the lash began;
+  5. on: a hook chained on only after a lash, a whirl or a ball, the hero 3 to 7.5 off; never a move chained on after a
+     chained one; off: none;
+  6. his walk 1.4 times as fast (on), and 1.5 and 2.2 times that again as his chains break (both);
+  7. on: the first blow of a move 1.25 times today's, the rest within 2.5 s as today; off: every blow as today;
+  8. on: the Headsman's lunge and the Unfinished's slam as today, their moves' times as today (no `BOSS_FEAR` of theirs);
+  9. no one move or chain takes all of a whole hero; and rule 3c by the table, the list in part d with `chained` at 1.25:
+     no move or chain above four fifths.
+- **The test run** (`--only=bosshitfight`, `WS_BOSSHIT_BOSSES=3`, the six classes, `BOSS_FEAR` off and on): the plain player
+  as built, and a dodging player (0.3 s after a move begins, its line is drawn or its mark laid, he walks out of it, else
+  his evade if ready): time, flasks, falls, moves landing a minute. Within a fifth of the tables above, time apart: the
+  kill a second in the tables is Build's floor 2 run scaled by each floor 3 weapon (the Mage 43.7, the Warrior and the Brawler
+  40.7, the Ranger 34.0, the Warlock 33.6, the Tinkerer 33.0 a second); no run has fought him yet, so the run's times stand.
+- **The film for him** (Build's, as `--only=bosshitfilm`): the Chained One against the floor 3 test Warrior, the dodging
+  player, about 30 s with the switch off, then the same 30 s on: his lash and its crack turned on the hero, his whirl, the
+  hook flung at a hero who stepped away. His yes to it brings the rest of the bosses.
+
+### Dropped at his word: the first sample (the Headsman and the Unfinished)
+
+His words, 1 Dec 2026: “There is no need to do anything to the quarry boss since it's getting redone” and “And the headsman
+is fine, he just has too much health”. **DROPPED**: everything below is not to be built (no `BOSS_FEAR` for either, no
+`BOSS_FEAR_PACE`, no change to `headsman.gd` or `act1/unfinished.gd`); their blows ×1 (part d). Kept as it was written, for
+the record.
+
+#### Today against new (the model's sums; the test heroes of the floor)
+
+| | Moves to dodge a minute | Careless: harm a second | Good: struck a minute | Careless: time, flasks, falls | Good: time, flasks |
+|---|---|---|---|---|---|
+| **Headsman** today (×1.25, life 561) | 15.5 (one every 3.9 s) | 0.36 rolls | 1.6 (11% of them) | Mage 15.4 s, 3, none; Warrior 16.0 s, 3, none | Mage 19.0 s, 0; Warrior 19.7 s, 0 |
+| **Headsman** new (×1, life 561) | **30.9** (one every 1.9 s) | 0.57 rolls | **7.3 (24%)** | Mage 15.4 s, 3, **falls once**; Warrior 16.0 s, 3, **falls once** | Mage **21.8 s**, 0; Warrior **22.6 s**, 0 (his Barrier broken about every 8 s, refilled between) |
+| **Unfinished** today (×4.5) | 18.9 (one every 3.2 s) | 1.49 rolls | none | Build's run: Mage 54 s, 2, none; Warrior 46 s, 2, once | Mage 74 s, 0; Warrior 68 s, 0 |
+| **Unfinished** new (×3) | **35.0** (one every 1.7 s) | 1.23 rolls (0.83 of today's) | **7.3 (21%)** | Mage 55 s, 3, none; Warrior 51 s, 3, once | Mage **85 s**, 0; Warrior **79 s**, 2 |
+
+(A roll: one blow at the middle of its roll, before what he withstands. The Headsman's floor 2 Mage and Warrior; the
+Unfinished's floor 6 Mage, life 231 and Barrier 171, and Warrior, 315 and 85. The Mage, kept 5.5 tiles off by the plain
+player, meets only the Unfinished's hurl and rockslide: 12 a minute today, 18 new, her harm 0.91 of today's.)
+
+The Unfinished's good fight grows from about 70 s to about 80: if it drags, his life (4320) is the lever, as the Headsman's
+was; not changed here.
+
+#### The Headsman, with `BOSS_FEAR`
+
+| Act | Its clock (`rate`) | Its warning (start to first blow) | `after` | `cooldown` | `first` | Chained on at once |
+|---|---|---|---|---|---|---|
+| lunge | ×1 (as today: it is already the shortest, 0.6 s) | 0.6 s | 0.4 → **0.15** | 0 | 0 | **another lunge, 6 times in 10** |
+| dashL, dashR | **×1.3** | – | 0.15 → **0.1** | 4.5 → **3**; their shared wait 2 → **1** | 2, 3.5 → **1, 1.75** | **a lunge** |
+| flurry | **×1.2** | 0.62 → **0.52 s** | 0.5 → **0.2** | 8 → **5** | 3 → **1.5** | – |
+| wheel | **×1.25** | 0.8 → **0.64 s** | 0.5 → **0.2** | 9 → **6** | 5 → **2.5** | **a lunge** |
+| vault | **×1.2** | its mark 1.18 → **0.98 s** | 0.6 → **0.2** | 11 → **7** | 6 → **3** | – |
+
+- **Pressing**: his pace ×1.3 (the floor's 2.6 tiles a second → 3.4; his walk's pictures by the ground, as now); he stands
+  nearer: `GAIT.stopAt` 2.6 → **2.0**, `slack` 0.6 → **0.3**. The flurry, whose cuts fall 3.4 to 5.5 tiles before him, from
+  3 tiles only (`near` 2.2 → **3.0**): close in, he lunges and wheels; stepped back, the flurry and the vault come.
+- **His blows ×1** (today's; the third pass's ×1.25 off with `BOSS_FEAR` on): his pace already takes 1.9 times today's from
+  a careless player.
+
+#### The Unfinished, with `BOSS_FEAR` (free, and in the wall the same; tearing free as today)
+
+| Act | `rate` | Its warning | `after` | `cooldown` (before Swift's ×0.7) | `first` | Chained on at once |
+|---|---|---|---|---|---|---|
+| slam | **×1.8** | 1.2 → **0.67 s** | 0.7 → **0.15** | 0 | 0 | **the stomp** |
+| hurl | **×1.5** | its shadow 1.1 → **about 0.9 s** (its flight as today) | 0.6 → **0.15** | 7 → **4** | 3 → **1.5** | – |
+| stomp | **×1.6** | 1.3 → **0.81 s** (its ring from 0.31 s) | 0.7 → **0.15** | 9 → **4.5** | 5 → **2.5** | **the slam** |
+| rockslide | **×1.5** | its lanes 0.7 → **0.47 s** | 0.8 → **0.2** | 14 → **8** | 8 → **4** | **the slam** |
+
+- **Pressing**: its pace ×1.5 (1.2 tiles a second → 1.8; its walk's pictures by the ground); `GAIT.stopAt` 2.0 → **1.6**,
+  `slack` 0.8 → **0.4**.
+- **Its blows ×3** (the third pass's ×4.5 → 3 with `BOSS_FEAR` on): a slam at the middle of its roll then takes 70% of the
+  floor 6 Mage's Barrier, a stomp 91%; landing 1.7 s apart, the Barrier no longer comes back between them.
+
+## h. Every boss's profile
+
+**HIS WORDS**, 1 Dec 2026, in order: “It's not a barrier problem, and it's not really a damage problem, it's a fear problem.
+Non of these are particularly scary.  All the bosses are slow and lumbering and hit so infrequently that a player with half a
+brain can dodge almost everything.  And get hit so little that it doesn't pose a challenge.” — “I fear this is going to
+overtune every single boss but sure, faster and more relentless.” — “Then balance him.  Take damage speed and life into account
+and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it” — “Put the headsman back into
+the pool to be balanced properly” — “And look at each boss and what they should be in terms of those metrics.  The headsman does
+flips and attacks quickly, he should be faster, deal more damage, but have less life.  The quarry boss is huge and plodding,
+should be slow but have a large health pool, and do crazy damage if his very slow hits connect.”
+
+So every boss gets **a profile**: what he is (his body, how he moves and strikes, from his own script and his pictures) set on
+three measures, each against the other bosses; then **targets** in numbers a fight run can measure; then the **levers** that move
+him there. The numbers of the levers are not set here: they are set by tuning in real fights (Build builds the run that measures
+these; Design then tunes each boss until he hits his targets). Nothing here is in the game; all of it behind `BOSS_FEAR`, off,
+until he has said yes.
+
+**What it changes in the parts above.**
+- **Part f's 561 is WITHDRAWN** (“Put the headsman back into the pool to be balanced properly”): not to be built. His life is set
+  by tuning, to his profile below (a good player's fight about 30 s at floor 2).
+- **Part g's numbers for the Chained One** (each move's `rate`, `after`, `cooldown`, `first`, the hook chained on, his pace ×1.4,
+  his blows ×1.25) **are a starting point for tuning, not final.** So is his life: the choice of 1013 is gone (his “Then balance
+  him”); his profile asks a good player's fight of about 50 s, which today's model puts near three quarters of his life, not half.
+- **Part b's rule 2** (every boss's basic blow set to take all of a usual Barrier, ×1.25 to ×7) is the blanket he turned down
+  (“It’s not a giant blanket”): **withdrawn**. Part c's and part d's `BOSS_HIT` numbers are a starting point at most; each boss's
+  blow multiplier is now one lever, tuned to his damage target. **Rules 3a, 3b and 3c stay** (no harder blow past three fifths of a
+  whole hero, the 2.5 s breath, no move or chain past four fifths), and so does everything of part b's rules 6 to 11.
+
+### The three measures
+
+- **SPEED: the moves he makes you dodge a minute**, and **his warnings** (real seconds from a move's start, its line or its mark to
+  its first blow). Each warning counts once: a lash one, the Crier's toll five (each toll marks where you stand), the Chained One's
+  whirl two (its chains, its ring). Counted for a hero who fights him and dodges, so his ranged moves find him about half the time.
+- **DAMAGE: what one landed blow takes of a usual hero**: at the middle of its roll, cut by his armour or his resistance as
+  `hero.gd hurt_by` cuts it, as a share of **a usual hero whole** (his Barrier and life together: the mean of that floor's six
+  test heroes, `trials.json`; Twin's echo counted in). Two numbers: his basic blow, and his heaviest single blow.
+- **LIFE: how long the fight lasts for a good player**, in seconds. Today: his life (with Guarding's shield) over a usual hero's
+  damage a second, with a good player hitting three quarters of the time (part g's model: from 0.63 for a melee hero to 0.9 for a
+  ranged one, the rest stepping out).
+
+And, measured in the same run: **a good player's hits taken a minute** (the moves of his that land on a player who dodges, part
+g's GOOD player), **the good player's flasks**, and **a careless player's falls** (part g's CARELESS player; fallen, up again whole,
+the practice room's rule, and counted).
+
+### The profiles
+
+His two examples set the pattern, and both hit hard: what a boss is given in speed he pays in life, and the other way round.
+
+| Profile | Who | Speed | Damage | Life | Feared for |
+|---|---|---|---|---|---|
+| **QUICK** (the Headsman's) | quick on his feet, short wind-ups, flips, dashes, dives | the most moves, the shortest warnings | a blow felt (a fifth of a hero), heavy ones a third | the least: a short, fierce fight | never a moment to stand still |
+| **GIANT** (the Unfinished's) | huge, slow, plodding; big areas | the fewest moves, the longest warnings (his very slow hits) | crushing: a third of a hero a blow, half with his heaviest | the most: a long fight | one mistake costs half of you |
+| **BRUISER** | in your face, steady, relentless; pulls you back in | many moves, short warnings | a fifth of a hero a blow, a third with his heaviest | middling | he never lets go |
+| **CASTER** | keeps his distance; fills the room with lines, rings, waves | many warnings, a little longer (patterns to read), overlapping | light each (a ninth of a hero), heavier set pieces | middling | nowhere is safe for long |
+| **SWARM-CALLER** | calls a crowd (the Hushed, his patients, his dead); his own blows fewer | his own moves fewest but a giant's, his adds fill the gaps (adds as today: part b rule 8) | light each | middling | the room fills while you fight |
+
+Two of their own: **the Warden** (floor 1, GENTLE: his rulebook, “The first dungeon is gentle”: the first boss's blows are felt,
+nothing more) and **the Warped Wordsmith** (the FINALE: every measure high: his words for him, “the biggest, baddest boss in the
+game”, “something you have to prep for”).
+
+**The scale, at the middle of the game (floors 6 to 10)**; the other floors by the gentle rise below.
+
+| Profile | Moves to dodge a minute | Warnings | Good player: hits taken a minute | Basic blow, of a usual hero | Heaviest blow | Good player's fight |
+|---|---|---|---|---|---|---|
+| Quick | 40 (one every 1.5 s) | 0.5 to 0.6 s | 5 | 20% | 35% | 40 s |
+| Bruiser | 32 | 0.6 to 0.7 s | 4 | 18% | 35% | 60 s |
+| Caster | 34 | 0.7 to 0.9 s | 5 | 11% | 25% | 55 s |
+| Swarm-caller | 24 (his own) | 0.7 to 0.8 s | 3.5 (his own) | 12% | 25% | 55 s |
+| Giant | 16 (one every 4 s) | 1.1 to 1.4 s | 1.3 | 35% | 50% | 95 s |
+
+Each costs a good player about the same over his fight: about three quarters of a whole hero (the quick boss 5 a minute × 20% ×
+40 s; the giant 1.3 × 35% × 95 s; the caster and the swarm-caller a little less of their own, and their ground and adds besides):
+about one flask, his Barrier filling again between blows taking the rest. So each is feared in his own way, and none is the easy one.
+
+**The gentle rise, floor by floor** (his rulebook: “The first dungeon is gentle”): moves and hits a minute, and damage, ×0.9 on
+floors 2 to 5, ×1 on 6 to 10, ×1.05 on 11 to 15, ×1.1 on 16 to 19, ×1.15 on 20; the fight's length ×0.8, ×1, ×1.1, ×1.2, and
+×1.5 for the Moth, the campaign's last boss. A careless player's falls: none on floor 1; one or two on floors 2 to 5; two or three
+on 6 to 10; three on 11 to 15; three or four on 16 to 20 (a careless player is meant to fall: his “fear problem”). A good player's
+flasks: none on floor 1; none or one on 2 to 5; about one on 6 to 10; one or two on 11 to 15; two on 16 to 19; two or three on 20;
+and he falls at most one fight in ten (one in five on floor 20).
+
+**Three rules for all:**
+- **No single move or chain takes a full hero past four fifths** (80%: rule 3c, checked by check 6), and no one harder blow past
+  three fifths (rule 3a). A heaviest blow's target is never above 60%.
+- **No boss makes fewer moves than today** (his “slow and lumbering”): where a profile's pace is below what a boss already makes
+  (the Drowned Eye, the King, the Crier, the floor 13 pair), his pace is held as it is.
+- **The side bosses** (floor 9's Troll Chieftain and Mist Wolf, elites in the files) fight half as long as their profile's boss.
+
+### Each boss's profile
+
+| Floor | Boss | What he is (his script, his pictures) | Profile |
+|---|---|---|---|
+| 1 | Warden | a swing, a fan of bolts, the lockdown's bars across his hall; calls his dead | GENTLE |
+| 2 | Headsman | made “sleeker and more agile” at his word (17 Oct); a lunge, bounds to either side, the flurry's three darts, the blade wheel, the vault | **QUICK** (his words) |
+| 3 | Chained One | shambles in, quicker as his chains break; the lash and its crack, the whirl, the hook that drags you back, the ball | BRUISER |
+| 4 | Ossuary Amalgamation | crawls (0.8 tiles a second); rears to its full height, holds, crashes down; the fan of arms, skulls, devour | GIANT |
+| 5 | Fleshmancer | human sized, his outline's “spells fill the room and must be dodged”; glides, teleports; shards, rings, fire | CASTER |
+| 6 | The Unfinished | the stone colossus half carved out of the quarry wall; grinds after you (0.9 tiles a second); slam, hurled block, stomp, rockslide | **GIANT** (his words); waits for its redo |
+| 7 | Carrion Queen | a huge vulture hopping about her eyrie; the rake, the gust, the dive; calls her flock | QUICK |
+| 8 | Cantor | the choirmaster: everything he does echoes a beat later; strike, shout off the walls, copies, rockfall | CASTER |
+| 9 | Hollow Stag | bounds round the clearing at 5.5 tiles a second; gore, charge; his fog wolves | QUICK |
+| 9 | Troll Chieftain (side) | the club smash 4.3 tiles out, the floor shaking at every footfall; slam, rush, war cry | GIANT |
+| 9 | Mist Wolf (side) | the spectral wolf (2.4 tiles a second): bite, the claw's three rakes, lunge, cloud | QUICK |
+| 10 | Drowned Eye | the swamp colossus in the black water: his tentacles, the water slams, the shovel, his eye's gaze and slam | GIANT |
+| 11 | Crier | “a huge man”, “Heavy and pompous, then sudden”; the toll that follows you, the shout off the walls; the crowd of the Hush | SWARM-CALLER |
+| 12 | Rat King | a knot of rats; bite, words stolen from you and spat back, the roll, unknotting | BRUISER |
+| 13 | Scraper | a giant crayfish of pages, four tiles long; the claw snap every second, the scour, the backward rush, the strip | BRUISER (with the Quill) |
+| 13 | Quill | a silent heron of pages: the nib stab, ink lines; flies where the Scraper sends it | QUICK (with the Scraper) |
+| 14 | Physician | stalks a tile a second; the rap, the draw (pulls a word from your moves), diagnosis and the operation; his rounds raise patients | SWARM-CALLER |
+| 15 | Censor | the Silent Order's leader with his great ink brush; slash, strike-through twice, redact; ink filling the floor | CASTER |
+| 16 | Princess | hovers and glides four tiles a second, darting round you; the lash, the snare, the Eleven, the Vow, the steed | QUICK |
+| 17 | Prince | “dancing the whole fight”; darts, the thrust, masks, the dance, midnight | QUICK |
+| 18 | Queen | his pick “Cold and slow, then sudden”; the comb, out of a glass behind you, reflections, shatter, the ring of mirrors | CASTER |
+| 19 | King | his pick “Slow and heavy, huge reach”; the charge down the hall, the decree, the crown's weight, the curtains' faces | GIANT |
+| 20 | Moth | wings wider than the room, his pick “Slow, heavy wingbeats”; buffet, beat, her eyes, phantoms, dust; the campaign's last | CASTER |
+| End | Warped Wordsmith | on his boar, the boar's moves and his words by turns; the endless mode's last | FINALE |
+
+### The targets, boss by boss
+
+His profile at his floor's rise. "(held)": his pace today is above his profile's, and is kept (rule above).
+
+| Floor | Boss | Profile | Moves to dodge a minute | Warnings, s | Good: hits taken a minute | Basic blow, of a usual hero | Heaviest | Good fight, s | Careless: falls | Good: flasks |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Warden | gentle | 20 | 0.8-1.0 | 2.0 | 9% | 15% | 25 | 0 | 0 |
+| 2 | Headsman | quick | 36 | 0.5-0.6 | 4.5 | **26%** (his words: more) | **45%** | 30 | 1-2 | 0-1 |
+| 3 | Chained One | bruiser | 29 | 0.6-0.7 | 3.6 | 16% | 32% | 50 | 1-2 | 0-1 |
+| 4 | Ossuary Amalgamation | giant | 14 | 1.1-1.4 | 1.2 | 32% | 45% | 75 | 1-2 | 0-1 |
+| 5 | Fleshmancer | caster | 31 | 0.7-0.9 | 4.5 | 10% | 22% | 45 | 1-2 | 0-1 |
+| 6 | The Unfinished (its redo) | giant | 16 | 1.1-1.4 | 1.3 | 35% | 50% | 95 | 2-3 | 1 |
+| 7 | Carrion Queen | quick | 40 | 0.5-0.6 | 5.0 | 20% | 35% | 40 | 2-3 | 1 |
+| 8 | Cantor | caster | 34 | 0.7-0.9 | 5.0 | 11% | 25% | 55 | 2-3 | 1 |
+| 9 | Hollow Stag | quick | 40 | 0.5-0.6 | 5.0 | 20% | 35% | 40 | 2-3 | 1 |
+| 9 | Troll Chieftain (side) | giant | 16 | 1.1-1.4 | 1.3 | 35% | 50% | 50 | 2-3 | 1 |
+| 9 | Mist Wolf (side) | quick | 40 | 0.5-0.6 | 5.0 | 20% | 35% | 20 | 2-3 | 1 |
+| 10 | Drowned Eye | giant | 22 (held) | 1.1-1.4 | 1.3 | 35% | 50% | 95 | 2-3 | 1 |
+| 11 | Crier | swarm-caller | 28 (held) | 0.7-0.8 | 3.7 | 13% | 26% | 60 | 3 | 1-2 |
+| 12 | Rat King | bruiser | 34 | 0.6-0.7 | 4.2 | 19% | 37% | 65 | 3 | 1-2 |
+| 13 | Scraper | bruiser | 21 (held) | 0.6-0.7 | 2.5 | 19% | 37% | 65, the pair | 3 | 1-2 |
+| 13 | Quill | quick | 31 (held) | 0.5-0.6 | 3.2 | 21% | 37% | 65, the pair | 3 | 1-2 |
+| 14 | Physician | swarm-caller | 25 | 0.7-0.8 | 3.7 | 13% | 26% | 60 | 3 | 1-2 |
+| 15 | Censor | caster | 36 | 0.7-0.9 | 5.2 | 12% | 26% | 60 | 3 | 1-2 |
+| 16 | Princess | quick | 44 | 0.5-0.6 | 5.5 | 22% | 38% | 50 | 3-4 | 2 |
+| 17 | Prince | quick | 44 | 0.5-0.6 | 5.5 | 22% | 38% | 50 | 3-4 | 2 |
+| 18 | Queen | caster | 37 | 0.7-0.9 | 5.5 | 12% | 28% | 65 | 3-4 | 2 |
+| 19 | King | giant | 22 (held) | 1.1-1.4 | 1.4 | 38% | 55% | 115 | 3-4 | 2 |
+| 20 | Moth | caster | 39 | 0.7-0.9 | 5.8 | 13% | 29% | 80 | 3-4 | 2-3 |
+| End | Warped Wordsmith | finale | 36 | 0.6-0.8 | 4.0 | 30% | 55% | 150 | 5 or more: a careless player does not beat him | all 3; he must come ready |
+
+- **The Headsman** (his words): faster (36 moves a minute, from 21), more damage (his lunge 26% of a usual floor 2 hero, from
+  24%; his heaviest 45%, from 42%), less life (a good player's fight about 30 s, from about 85). His flurry already takes 71% of a
+  whole floor 2 Ranger today: more damage leans on rule 3c, so his flurry's cuts are a lever of their own.
+- **The Unfinished** (his words; not built now, “There is no need to do anything to the quarry boss since it's getting redone”):
+  slow (about today's pace, 16 moves a minute; his wind-ups kept long, 1.1 to 1.4 s), crushing (35% of a usual floor 6 hero a blow,
+  from 10%; his stomp 50%, from 13%), a large life (a good fight about 95 s, from about 75). This is what his redo should follow.
+- **The pair of floor 13** fight together: each at three fifths of his profile's pace, and one fight's length for the two.
+
+### Today against target, and the levers
+
+**Today** is the model's reading of the game as it is (main ecb4f773; nothing run in Godot): the pace from each boss's own rule
+(his `ACTS`: the biggest ready move, its length, `after`, `cooldown`, `first`; Swift and Frenzied as the game has them); the
+damage from the formulas; the fight's length from the test heroes' gear, set on Build's two runs. **The good player's hits a
+minute today are not in this table**: the model has only two (the Chained One 0 to 0.2 a minute, the Headsman 1.6): almost
+nothing lands on a player who dodges, as he said. The fight run measures them all.
+
+| Floor | Boss | Moves to dodge a minute | Warnings, s | Basic blow | Heaviest | Good fight, s | The levers that move him |
+|---|---|---|---|---|---|---|---|
+| 1 | Warden | 12 → **20** (×1.7) | 0.95 → **0.8-1.0** | 8% → **9%** | 10% → **15%** | 18 → **25** | waits (`after`, 1.5 to 2.4 s today: the longest of all), cooldowns; a little life |
+| 2 | Headsman | 21 → **36** (×1.7) | 0.89 → **0.5-0.6** | 24% → **26%** | 42% → **45%** | 85 → **30** (×0.35) | waits, cooldowns, chains (a lunge on a lunge, after a dash or the wheel), act clocks (warnings), walking pace; blow multiplier a little up, the flurry's cuts; **life multiplier down** |
+| 3 | Chained One | 16 → **29** (×1.8) | 1.61 → **0.6-0.7** | 10% → **16%** | 16% → **32%** | 65 → **50** | part g's: act clocks, waits, cooldowns, the hook chained on, walking pace; blow multiplier; life multiplier a little down |
+| 4 | Ossuary Amalgamation | 14 → **14** | 1.36 → **1.1-1.4** | 11% → **32%** (×2.8) | 20% → **45%** | 67 → **75** | **blow multiplier** (devour, the fan); pace and warnings as today; life a little up |
+| 5 | Fleshmancer | 14 → **31** (×2.2) | 1.05 → **0.7-0.9** | 11% → **10%** | 13% → **22%** | 117 → **45** (×0.38) | waits (`after` 0.8 to 1.0 today), cooldowns, act clocks; the heavy moves' blows (rings, rising) up, his shards as today; **life multiplier down** (5577, a lair boss's) |
+| 6 | The Unfinished | 15 → **16** | 1.45 → **1.1-1.4** | 10% → **35%** (×3.6) | 13% → **50%** | 75 → **95** | for its redo: **blow multiplier**; life multiplier up; pace and wind-ups kept slow |
+| 7 | Carrion Queen | 13 → **40** (×3.1) | 1.28 → **0.5-0.6** | 11% → **20%** | 18% → **35%** | 32 → **40** | her roaming hops fewer between moves (`QUEEN_ROAM`), waits, cooldowns, act clocks, a dive chained on a rake; blow multiplier; life a little up |
+| 8 | Cantor | 21 → **34** (×1.6) | 0.98 → **0.7-0.9** | 12% → **11%** | 12% → **25%** | 65 → **55** | waits, cooldowns, his procession's pace; the rockfall's blow up; life a little down |
+| 9 | Hollow Stag | 13 → **40** (×3.1) | 0.95 → **0.5-0.6** | 19% → **20%** | 28% → **35%** | 66 → **40** (×0.61) | his bounds between blows fewer, cooldowns (the charge), act clocks; blows as today; **life multiplier down** |
+| 9 | Troll Chieftain (side) | 14 → **16** | 1.21 → **1.1-1.4** | 8% → **35%** (×4.5) | 8% → **50%** | 18 → **50** (×2.8) | **blow multiplier** (his acts' `dmg` read, as the bosses' are: today one roll for every blow); **life multiplier up** |
+| 9 | Mist Wolf (side) | 15 → **40** (×2.7) | 0.69 → **0.5-0.6** | 7% → **20%** (×3) | 7% → **35%** | 15 → **20** | waits, cooldowns, chains (a claw on a bite); **blow multiplier** (her acts' `dmg` read); life a little up |
+| 10 | Drowned Eye | 22 → **22** (held) | 0.93 → **1.1-1.4** | 12% → **35%** (×3) | 29% → **50%** | 63 → **95** (×1.5) | **blow multiplier** (his arms' slams, the waves, the eye's slam: `HURTS`); the tentacles' pace held (his “The tentacles hit too often.”); life multiplier up |
+| 11 | Crier | 28 → **28** (held) | 1.13 → **0.7-0.8** | 8% → **13%** | 11% → **26%** | 59 → **60** | act clocks (the tolls' bursts sooner), blow multiplier (proclaim, the shout); his crowd as today |
+| 12 | Rat King | 16 → **34** (×2.1) | 1.17 → **0.6-0.7** | 9% → **19%** (×2.2) | 12% → **37%** | 56 → **65** | waits, cooldowns, act clocks, walking pace, a bite chained on his roll's stop; **blow multiplier** |
+| 13 | Scraper | 21 → **21** (held) | 0.69 → **0.6-0.7** | 10% → **19%** (×1.9) | 22% → **37%** | 77 → **65** (the pair) | **blow multiplier**; life a little down (the pair's: his shield, 1183, in it) |
+| 13 | Quill | 31 → **31** (held) | 0.74 → **0.5-0.6** | 17% → **21%** | 15% → **37%** | 77 → **65** (the pair) | the ink lines' blow up; act clocks a little; life a little down |
+| 14 | Physician | 9 → **25** (×2.8) | 1.77 → **0.7-0.8** | 9% → **13%** | 19% → **26%** | 53 → **60** | waits, cooldowns (the draw), act clocks of his rap and draw (his diagnosis stays a long mark: it is his operation's warning); blow multiplier a little |
+| 15 | Censor | 15 → **36** (×2.4) | 0.95 → **0.7-0.9** | 10% → **12%** | 15% → **26%** | 66 → **60** | waits, cooldowns (the strike-through, redact), walking pace (0.8 tiles a second); his heavy moves' blows up |
+| 16 | Princess | 28 → **44** (×1.6) | 0.90 → **0.5-0.6** | 10% → **22%** (×2.1) | 10% → **38%** | 34 → **50** (×1.5) | her darts between moves fewer, waits, cooldowns, act clocks; **blow multiplier**; life multiplier up |
+| 17 | Prince | 24 → **44** (×1.8) | 0.88 → **0.5-0.6** | 11% → **22%** (×2) | 16% → **38%** | 35 → **50** (×1.4) | his darts between blows fewer, cooldowns, act clocks; **blow multiplier**; life multiplier up |
+| 18 | Queen | 16 → **37** (×2.4) | 1.14 → **0.7-0.9** | 12% → **12%** | 19% → **28%** | 36 → **65** (×1.8) | waits, cooldowns (the glass, shatter), act clocks; her heavy moves up; **life multiplier up** |
+| 19 | King | 22 → **22** (held) | 1.07 → **1.1-1.4** | 12% → **38%** (×3.3) | 17% → **55%** | 38 → **115** (×3) | **blow multiplier** (his charge, the crown's weight); **life multiplier up**; pace and warnings as today |
+| 20 | Moth | 20 → **39** (×2) | 1.12 → **0.7-0.9** | 14% → **13%** | 18% → **29%** | 83 → **80** | her moves off the wingbeat's wait (each waits for her 2.4 s beat today), cooldowns; her eyes and phantoms up; life as today |
+| End | Warped Wordsmith | 20 → **36** (×1.8) | 1.00 → **0.6-0.8** | 26% → **30%** | 32% → **55%** | 127 → **150** | the gaps between his moves (0.45 to 0.95 s), Winded and Spent shorter; his heavy words up (held by rule 3a); life a little up |
+
+The levers, named (their numbers set by tuning): **waits** (each move's `after`); **cooldowns** (`cooldown`, `first`); **warnings**
+(the move's clock run faster, `rate`, and its marks laid later: part g's way); **chains** (a move begun at once as another ends,
+part g's hook); **walking pace** (`GAIT.pace`, `stopAt`, `slack`; for the roamers, the hops, bounds and darts between moves); **blow
+multiplier** (part d's `BOSS_HIT` for the kind, and a move's own `dmg` where one move alone is short); **life multiplier**. For a
+giant, one more: **his areas**, as big as his body (a crushing blow must be hard to step clear of in its long warning, or a good
+player is never struck).
+
+**Furthest off** (the three measures together): the two **side bosses** (made as elites: blows a fifth to a third of their
+target, their fights a third to three quarters), **the King** (a third of a giant's blow, a third of a giant's fight), **the Carrion Queen**
+and **the Hollow Stag** (a third of the quick pace), **the Fleshmancer** (half the pace, a fight two and a half times too long),
+**the Drowned Eye** (a third of the blow), **the Rat King**, and **the Headsman** (a fight almost three times too long). Nearest:
+the Crier, the Quill, the Cantor, the Moth, the Scraper and the Warped Wordsmith.
+
+**How many bosses grow in what**: pace grows in 18 of the 24 (held in the Amalgamation, the Drowned Eye, the King, the Crier and
+the floor 13 pair); the blow grows most in the giants (×2.8 to ×4.5), the Mist Wolf (×3) and the quick ones of floors 16 and 17
+(×2), and hardly at all in the casters; the fight comes down most in the Headsman, the Fleshmancer and the Hollow Stag (to a third
+or two thirds), a little in the Chained One, the Cantor, the Censor and the floor 13 pair, and grows in the giants, the side
+bosses, the Warden, the Carrion Queen, the Princess, the Prince and the Queen. Not a blanket: each boss by his own profile.
+
+**A rule of his to ask about first.** His rulebook (“Bosses: long fights from what you dodge, not from more life”, since 23 Oct):
+“its life is not raised to make a fight last”. His words of 1 Dec ask the quarry boss for “a large health pool”, and the giant's
+profile (and the Queen's, the Princess's, the Prince's longer fights) would raise some bosses' life. So, before any life goes
+up, he is asked (below, The choice for him). Until he says yes, a fight that must grow longer grows first from what he dodges
+(more moves, bigger areas: the rulebook's way), and its life is not raised; the lives that come down (the Headsman, the
+Fleshmancer, the Hollow Stag) the rule allows.
+
+### The order to balance them in
+
+1. **The Chained One** (the sample, the bruiser's pattern): part g's numbers as the start, his life with them.
+2. **The Headsman** (the quick pattern; his words).
+3. **The Ossuary Amalgamation** (the giant pattern, while the Unfinished waits; and floor 4 after 2 and 3).
+4. **The Fleshmancer** (the caster pattern; far off).
+5. **The Warden**, set gently below floors 2 to 5 once they stand.
+6. The rest of the first act by floor: the Carrion Queen, the Cantor, the Hollow Stag, the Troll Chieftain and the Mist Wolf, the
+   Drowned Eye.
+7. The second act by floor: the Crier (the swarm-caller's pattern), the Rat King, the Scraper and the Quill together, the Physician,
+   the Censor.
+8. The third act by floor: the Princess, the Prince, the Queen, the King, the Moth.
+9. **The Warped Wordsmith** last, against the strongest heroes.
+10. **The Unfinished** when its redo comes, to its profile above.
+
+Each boss is tuned in the fight run until he is within a fifth of his targets on every measure; each floor's then sets the next's
+start, so the rise stays gentle. A film of each kind's first (the Chained One, the Headsman, the Amalgamation, the Fleshmancer, the
+Crier) goes to him for his yes before the rest of that kind (PICTURES FIRST: their pictures play faster).
+
+### What Build does for it (once he has said yes to the plan)
+
+- **The profile run**: part g's test run (`--only=bosshitfight`) for any boss, with `BOSS_FEAR` off and on: the six test heroes
+  of his floor, the careless player and the good one (part g: 0.3 s to react, out at 4.6 tiles a second, else his evade, one every
+  4 s). For each: moves begun and warnings a minute; each warning's length; hits landing a minute (the good player's); harm per
+  landed blow as a share of the hero whole (his basic and his heaviest); the fight's length; flasks drunk; falls; and the worst
+  move or chain at the top of its roll on a whole hero (no more than 80%). One line a boss, today and target beside it.
+- **The levers behind `BOSS_FEAR`**, boss by boss, as part g's are for the Chained One (a `FEAR` table in his script: each move's
+  `rate`, `after`, `cooldown`, `first`, its chain; his pace), `BOSS_FEAR_HIT` for his blow, and **a life multiplier for his kind**
+  laid as he is made while the switch is on (`monster.gd setup`), so that he can play it before the floors' files change; once he
+  says yes, the files and `BOSS_LIFE.times` (`defs.ts`) take the numbers.
+- Nothing more till then: part f's change to the floor 2 file and `BOSS_LIFE.times` is not made.
+
+## i. The Chained One, tuned
+
+**HIS WORDS**, 1 Dec 2026: “Then balance him.  Take damage speed and life into account and balance him.  It’s not a giant
+blanket “triple their damage” “halve their life”.  Balance it” — “And look at each boss and what they should be in terms of
+those metrics.” His yes to the plan: “Yes, every boss (Recommended)”; and to the rulebook line: “Yes, add that line
+(Recommended)”.
+
+The Design lane tuned him in Build's fight run (`--only=bossprofile --boss=chained`, `--fear=`; branch
+build/let-bosses-attack-again-before-the-barrier-refil at af24fe9e), all his levers together, to his BRUISER targets (part h).
+The numbers are in `godot/scripts/boss_fear.gd`, his entry; **`BOSS_FEAR` stays OFF** (the run turns it on for itself). Nothing
+here is in the game until he has seen the film and said yes (PICTURES FIRST: his pictures play faster).
+
+### The final numbers (`boss_fear.gd`, "chained")
+
+| Lever | Today | Part g (the start) | **Tuned** | What it does |
+|---|---|---|---|---|
+| life | ×1 (2025) | ×1 | **×0.6 (1215)** | down, as the rulebook allows: a good fight of about 50 s |
+| hit (his blows) | ×1 | ×1.25 | **×1.35** | his basic blow 16% of a hero; the cap and the 2.5 s breath as built |
+| pace (his walk), stopAt, slack | 1.1 tiles a second, 2.1, 0.7 | ×1.4, 1.6, 0.3 | **×1.6 (1.76 tiles a second), 1.6, 0.3** | 2.6 and 3.9 as his chains break: never faster than the hero (4.6) |
+| lash: rate, after, chain | 1, 0.4, – | 1.4, 0.1, hook | **1.45, 0.05, hook** | 2.48 s a lash; the forehand warned 0.60 s |
+| the crack's mark (`crackMark`), turned to the hero | 2.33, no | 2.2, yes | **2.03, yes** | its lane 0.62 s before it |
+| whirl: rate, after, cooldown, first, chain | 1, 0.6, 10, 5, – | 1.3, 0.15, 6, 2.5, hook | **1.0, 0.15, 4, 2, none** | its warnings as today (in the band); far more often |
+| his spin (`whirlExtra`), his chase in it | 2, 1.7 | 1, 2.4 | **0, 2.4** | 3.4 s a whirl (5.4 today); at most four chains |
+| hook: rate, after, cooldown, first | 1, 0.15, 8, 2.5 | 1.4, 0.1, 4.5, 1.25 | **1.2, 0.1, 2, 0.5** | its line 0.69 s before it bites |
+| ball: rate, after, cooldown, first, chain | 1, 0.6, 12, 7, – | 1.3, 0.15, 7, 3.5, hook | **2.0, 0.15, 3, 2, hook** | 2.24 s a throw (4.48 today) |
+| the ball's mark (`ballMark`) | 1.5 | 1.65 | **1.21** | its spot 0.63 s before it lands |
+
+### The final table: today, tuned, target
+
+The full run of the table as committed (the six floor 3 test heroes, the careless player and the good one, the switch off then
+on; 6.4 minutes; `--fixed-fps 30 --phone=1266x585 --touch=1`, headless). Part g's column is Build's run of its numbers.
+
+| | Today (switch off) | Part g | **Tuned** | Target (part h) |
+|---|---|---|---|---|
+| moves begun a minute | 12.9 | 18.7 | **18.2** | |
+| moves to dodge a minute (good) | 18.7 | 24.9 | **23.7** (melee 30, ranged 20) | 29 |
+| warnings, s | 0.60-0.87 | 0.36-0.80 | **0.42-0.80**: lash 0.60, crack 0.62, whirl's chains 0.70, its ring 0.60, hook's line 0.71, ball 0.63; the blow waiting 0.42; a chain torn loose 0.80 (as today) | 0.6-0.7 |
+| good: hits taken a minute | 1.0 | 5.7 | **4.3** (the Brawler 11.7; the other five 2.8) | 3.6 |
+| good: flasks, falls | 0.2, 0 | 1.0, 0.7 | **0.7, 0.2** (the fall the Brawler's; the other five none) | 0-1, 1 in 10 at most |
+| good: fight, s | 72 | 78 | **47** | 50 |
+| careless: falls, flasks, fight | 3.2, 3, 61 s | 5.2, 3, 62 s | **1.3, 3, 34 s** | 1-2 falls |
+| basic blow (the lash's first), heaviest | 11%, 17% (the crack) | 14%, 19% (the ball) | **16%, 23% (the ball)** | 16%, 32% |
+| worst move or chain, top of roll | 90% (the whirl, a Ranger: fell) | 84% (whirl then hook, a Warlock: fell) | **53% (the lash, a Ranger)** | 80% at most |
+| worst one harder blow, top of roll | none | 25% | **30% (the ball)** | 60% at most |
+| his life | 2025 | 2025 | **1215** | |
+
+Within a fifth of every target but two: **the heaviest blow** (23% of 32%) and **the blow waiting's warning** (0.42 s): both
+want a lever the table does not have (below). Moves to dodge are 18% under (within a fifth); the good player's hits 19% over,
+all of it the Brawler's.
+
+### What was favoured, and why
+
+- **The warnings over the pace.** At the band's warnings (0.6 to 0.7 s) his moves cannot be run much faster than today: the
+  lash's warning is its start (1.45 at most), the whirl's chains and ring are 0.6 to 0.7 s only at today's clock, the hook's
+  line only near 1.2. So his pace comes from everything else: waits down to 0.05 to 0.15 s, cooldowns of 2 to 4 s, his moves
+  ready almost at once, his spin two seconds shorter, the ball's mark laid earlier in its own clock so it can be thrown twice as
+  fast. He begins 18 moves a minute, about as many as his moves' own lengths allow, and a good melee hero dodges 30 a minute
+  (the target); a ranged one 20 (his hook and his ball, a lash when he walks in). The mean, 23.7, is the price of keeping every
+  warning readable. His walk ×1.6, not ×2: tried, ×2 gave no more moves, and he would outrun the hero with both chains broken.
+- **The hook's line over its blow waiting.** At rate 1.2 the line warns 0.69 s; the blow waiting (for a hero already caught)
+  0.42. Its mark is laid at a fixed moment of his clock: no lever lays it earlier. A `hookMark` lever (as `crackMark` and
+  `ballMark`) would put both in the band: for Build.
+- **His basic blow over his heaviest.** One blow multiplier moves every blow alike, and his moves' own weights (the lash 0.9,
+  the ball 1.5) hold the heaviest at about 1.4 times the basic. The basic blow is the one felt all fight, so it was set to its
+  16%; the ball then takes 23%, not 32%. ×1.8 would give the ball 32% and every lash 21%. A lever for one move's blow (part h
+  names it: a move's own `dmg` where one move alone is short) would bring the ball up alone: for Build.
+- **Four fifths kept, by the chains.** The whirl no longer chains the hook on: the whirl then the hook took 84% of a whole
+  Warlock in part g's run, and 80% when tried again here (try F). His spin is two seconds shorter (at most four chains), so a
+  hero held in it, the Brawler in his combo too, is not held long: his worst on is 53%, from 90% today. The lash and the ball
+  still chain the hook on (he pulls you back in, the bruiser's mark): the ball then the hook came to 52% to 62% in the tries.
+- **His life down, to ×0.6 (1215).** The good fight 47 s, the careless player's falls 1.3 (from 3.2 today): a careless player is
+  meant to fall, once or twice on floor 3. His rulebook allows a life to come down; nothing here raises one.
+
+### A finding for Build and Design: the Brawler's combo
+
+The good Brawler is struck far more than any other good hero, today and tuned: 5.7 moves a minute today (the other five none),
+11.7 tuned (the other five 2.8), and the one fall of the good players. His combo locks him while it plays, so the run's good
+player, who lets it go (his R) to step out, still starts late. It is the hero's, not the boss's: detuning the Chained One for him
+would leave him toothless against the other five. Without the Brawler the good player's hits are 2.8 a minute, a little under the
+target; if the Brawler's lock is eased, the boss can be pressed a little more (the hook's blow waiting, his chains). For Build
+(can the Brawler's combo be let go at once, as for a dodge?) and for Design (is the lock part of the Brawler's price?).
+
+### The tries (the switch on; one fight a hero a player; the run is fixed, but a small change can turn a fight, so read ±1)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic, heaviest | Worst |
+|---|---|---|---|---|---|---|
+| A | life 0.65, hit 1.4; lash 1.3 (crack 2.1); whirl 1.0, spin 0.5, no chain; hook 1.15 | 21.5 | 2.7, 51 s | 1.7 | 16%, 24% | 67% (whirl) |
+| B | + lash 1.4 (crack 2.07), after 0.05; cooldowns whirl 4.5, hook 3.5, ball 5.5; firsts 2, 1, 3; walk 1.5 | 20.5 | 3.0, 53 s | 1.7 | 17%, 22% | 59% |
+| C | + walk 2.0; ball 1.6 (mark 1.46); hook first 0.5 | 23.9 | 4.1, 52 s | 1.7 | 17%, 22% | 62% (ball then hook) |
+| D | + lash 1.45 (crack 2.03); spin 0; hook 1.2, cooldown 2.5; ball cooldown 4.5; whirl 4 | 23.7 | 4.2, 55 s | 2.0 | 17%, 23% | 60% |
+| E | + ball 2.0 (mark 1.21); life 0.6; hit 1.35 | 23.9 | 4.1, 48 s | 1.5 | 16%, 24% | 52% |
+| F | E + the whirl chains the hook; hook cooldown 2; whirl 3.5 | 22.0 | 4.2, 47 s | 2.0 | 16%, 24% | **80%** (whirl then hook): dropped |
+| G | E + hook 2, whirl 3.5; lash after 0; firsts ball 2, whirl 1.5 | 24.1 | 5.2 (the Brawler 17, 4 falls), 48 s | 1.5 | 17%, 24% | 53%: not kept |
+| H | E + walk 1.6 | 23.8 | 4.4, 50 s | 1.5 | 16%, 22% | 61% |
+| I | H + ball cooldown 3, hook 2; ball first 2 | 24.3 | 4.4, 48 s | 1.5 | 16%, 22% | 52%: **kept** |
+| The table | I written into `boss_fear.gd`; the full run, both sides | 23.7 | 4.3, 47 s | 1.3 | 16%, 23% | 53% |
+
+### What comes next
+
+- **The film for him** (Build's `--only=bossprofilefilm`, with these numbers), his pictures faster (the lash ×1.45, the hook ×1.2,
+  the ball ×2): his yes before `BOSS_FEAR` goes on for the Chained One, and before the rest of the bruisers.
+- On his yes: his life into the floor 3 file and `BOSS_LIFE` (×0.6), as part h says.
+- For Build: a `hookMark` lever and a lever for one move's blow (the ball's), so that the last two targets can be met; the
+  Brawler's combo (above).
+- Then the Headsman (part h's order), the quick pattern.
+
+---
+
+## The choice for him
+
+**Part h's (1 Dec 2026, latest).** Two, as pop-ups, our pick first:
+
+> **Every boss balanced by his own profile?** “Yes, tune each to his profile (Recommended)”: each boss set on speed, damage and
+> life by what he is (the Headsman quick: faster, harder, less life; the giants slow, crushing, long), tuned in real fights, the
+> Chained One first, then the Headsman / “Only the Chained One and the Headsman for now” / his own words.
+
+> **May a boss's life go up?** His rulebook says a boss's life is not raised to make a fight last; he asked the quarry boss for
+> “a large health pool”. “Yes: life by what he is, never by life alone (Recommended)”: the quick ones less, the huge ones more,
+> each fight still made long first by what you dodge / “No, never more life” (the giants' fights then grow from what they throw
+> alone) / his own words. Recommended, his rulebook's line to read, after “its life is not raised to make a fight last”: “; but a
+> boss's life is set by what he is: a quick one has less, a huge one more.”
+
+Then, as news, a film of each kind's first (the Chained One, the Headsman, the Amalgamation, the Fleshmancer, the Crier), the
+switch off and then on, for his yes before the rest of that kind.
+
+ANSWERED at his word (“Then balance him.  Take damage speed and life into account and balance him.  It’s not a giant blanket
+“triple their damage” “halve their life”.  Balance it”): the Chained One's life is tuned, not chosen. As it was asked:
+
+> **The Chained One: less life too?** “Yes, about half: 2025 to 1013 (Recommended)”, his fight about 25 to 30 s for a floor 3
+> hero / “Keep his life” / his own words.
+
+DROPPED at his word (“And the headsman is fine, he just has too much health”): the Headsman's choice of rule 4 (×1.25, or
+×2.5 with his flurry lighter). He is ×1, as today.
+
+WITHDRAWN as a whole by part h (his “Balance it”); kept as it was written: The rest is his own answer (“They need to hit harder”), set to his words (“substantial”; “It doesn't need to be nothing
+but one-shots”); after his “fear problem” it waits for his yes to the film. He is asked his yes to it, and told as news:
+- the numbers, boss by boss (×1.25 to ×7; the Headsman and the Unfinished ×1, at his word);
+- no harder blow takes more than three fifths of a whole hero, any hero; after one, the boss's blows for 2.5 s are as
+  today; so one move never fells a whole hero, but two harder blows a few seconds apart can;
+- seven bosses' ordinary blows take most of a usual Barrier, not all of it: a move of several blows holds their number (the
+  Drowned Eye and the Cantor much less);
+- his adds, the ground that keeps hurting, what the bosses' words add and the Cantor's copies stay as today;
+- the Headsman's life, 2002, falls to 561 (his pick, “Yes, less life (Recommended)”; part f): his fight about 16 s for a
+  floor 2 test hero, not 55 s. (WITHDRAWN: part f.)
+
+## The line proposed for his rulebook
+
+Not written into `docs/gameplay/RULEBOOK.md`: it is his. **Part h (latest)**: proposed, for his yes, once the bosses are tuned,
+after “Bosses: long fights from what you dodge”:
+
+> **Every boss is feared in his own way.** Each boss is set by what he is: a quick one makes you dodge all the time and has
+> the least life; a huge one is slow, with long warnings, but one blow crushes and his fight is long; between them the bruisers,
+> the casters and the swarm-callers. Each floor's boss is a little harder than the last. No single move or chain takes more than
+> four fifths of a hero who was whole.
+
+And the question on life (The choice for him): with his yes, after “its life is not raised to make a fight last”: “; but a
+boss's life is set by what he is: a quick one has less, a huge one more.”
+
+As written before part h (WITHDRAWN with rule 2; kept for the record):
+
+> **A boss's blow is felt.** A boss's own blow that lands takes all or most of a usual Barrier and reaches your life; its biggest
+> moves take more. No single blow takes more than three fifths of a hero who was whole, and a boss lands a hard blow at most
+> once in two and a half seconds; but two in a row can fell you: dodge them. Its adds, the ground it leaves burning and what
+> its words add hit as hard as before. Your Barrier refills as it always has.
+
+---
+
+## How this was checked
+
+- THE CARD AND HIS WORDS: as the brief and the main chat give them, with their days and times; the card's title is the
+  page's.
+- THE CODE, read at `main` ecb4f773; nothing was run (a Build agent had the machine). Read for this pass, beside what the
+  first pass read for part a (commit f00b21b5: the Barrier's files, every boss's `ACTS` and head, the tables): `hero.gd` (`hurt_by` whole, `_blow_src`, `blow_by`, `_through_barrier`, the refill), `monster.gd`
+  (`setup` and the endless strength, `_roll`, `harm_hero`, `_twice`, `twin`, Mirroring's harm back, the death's Volatile
+  blast, Splitting and Reaping never on a boss), `perils.gd` (`_hurt`, `_twin_step`, `_twin_mark`), `monsters.gd` (shots'
+  `blow_by`), `foe_words.gd _hurt_from`, `act1/act1.gd` (`blow`, `peril`), `act1/colossus.gd _handle` and
+  `colossus_fight.gd` (`HURTS`, the pool's tick), `main.gd endless_strength`; the heads and `ACTS` of `headsman.gd`,
+  `chained.gd`, `fleshmancer.gd` (its rings: one ring strikes a hero once), `act1/unfinished.gd`, `qgolem.gd` (the quarry's
+  golems, not its boss), `act1/warchief.gd`, `act1/mistwolf.gd`, `act1/queen.gd`, `act1/cantor.gd`, `act1/stag.gd`,
+  `act2/crier.gd`, `act2/ratking.gd`, `act2/scraper.gd`, `act2/quill.gd`, `act2/physician.gd`, `act2/censor.gd`,
+  `act3/princess.gd`, `prince.gd`, `gqueen.gd`, `gking.gd`, `moth.gd`, `wsboss.gd`; every floor's `monsters.json` (each
+  boss's damage, life and words; that no other monster is of a boss's kind); `assets/loot/trials.json`; the gameplay
+  rulebook (bosses, the first dungeon, endless, Hardcore).
+- THE QUARRY'S ROCK BOSS: floor 6 is the Quarry; its boss is the Unfinished, “a stone colossus the cult half-carved out of
+  the quarry wall” (`act1/unfinished.gd`, its head), the slowest of the bosses in reach (3.2 s) and the slowest on its feet
+  (0.9 tiles a second). The Quarry Golems on the same floor are its monsters, not a boss. Its slam: 23% of the test Mage's
+  Barrier, his “quarter”.
+- THE SUMS of the second pass, by a short script of the formulas: every blow taken as plain, cut by armour, and each boss
+  by its biggest move. Build's run showed both wrong for the bosses of an element and for moves of several blows.
+- THE THIRD PASS (1 Dec 2026, after Build's run, a76df2b6, its `bosshit_fight.txt` and `bosshit_moves.txt`; nothing run
+  in Godot: an Art agent had the machine). Read again: `hero.gd hurt_by` (the element's parts, `resist`, `armour_cut` and the
+  floor's depth, `shocked`), `monster.gd element`, `harm_hero`, `twin`, `twice_act`; `perils.gd _hurt` (a mark's element is
+  its boss's); `loot.gd derive`, `mods_of`, `implicit_of` (cloth's Barrier, leather's dodge, resistances capped at 75%); every
+  floor's `monsters.json`, its boss's words and its kind's element (the variants: floors 7, 8, 10 and 19's second files);
+  and every boss's moves, blow by blow: `headsman.gd` (`ACTS`, `FLURRY` and where its cuts fall, `WHEEL`, `VAULT`),
+  `chained.gd` (the lash's two lashes and crack, the whirl's chains each 0.3 s and its ring, the hook and the blow waiting),
+  `amalgam.gd` (the fan, the skulls, the arms, devour), `fleshmancer.gd` and `perils.gd`'s steps of its shards (two fans),
+  rings, fire and rising, `act1/unfinished.gd`, `act1/queen.gd`, `act1/cantor.gd` and `cantor_marks.gd` (the strike and its
+  echo, the shout out and back, the rocks round him and over the hero, the copies), `act1/stag.gd`, `act1/f9_boss.gd`,
+  `warchief.gd`, `mistwolf.gd` (one roll a blow; the claw's three rakes; the cloud's four bites), `act1/colossus_fight.gd`
+  (`HURTS`; the arms' slams, the waves and the crash, the shovel's hooks and the snap, the gaze, the eye's slam),
+  `act2/crier.gd` and `crier_marks.gd` (the five tolls, the shout's echoes, the decree), `act2/ratking.gd` and `rk_marks.gd`,
+  `act2/scraper.gd`, `quill.gd` and `pair_marks.gd`, `act2/physician.gd` and `ph_marks.gd`, `act2/censor.gd` and
+  `censor_marks.gd`, `act3/princess.gd` and `marks16.gd`, `prince.gd` and `marks17.gd` (the masks, the dance, the twelve
+  chimes), `gqueen.gd` and `marks18.gd` (the ring's glass hurled at once), `gking.gd` and `gk_marks.gd`, `moth.gd`,
+  `moth_marks.gd` and `assets/act3/moth.json` (the phantoms), `wsboss.gd`, `ws_marks.gd` and `assets/act3/wsboss.json`;
+  Build's `check_boss_hit.gd` and its `hero.gd` (`_boss_own`, `_hurt_by`, the blow multiplied, what it leaves divided back).
+  THE SUMS: the six test heroes of each floor worked by `loot.gd derive` in a short script (the floor 2 and 6 Mage and
+  Warrior agree with Build's run: life 90, 129, 231, 315; Barrier 92, 58, 171, 85; armour 31 and 60); each move as listed
+  in part d, at the top of its roll for rule 3c and the middle for rule 2; dodge and block left out. The scripts:
+  `bh3/heroes.py`, `bh3/hard3.py`, `bh3/more.py`, `bh3/partc.py` in the Design lane's scratchpad (not in the game).
+- Wanted before a yes on balance, once built: the check above, and the test run for him (part d) with the switch on.
+- PART F, THE HEADSMAN'S LIFE (1 Dec 2026; nothing run in Godot: a Build agent had the machine). Read: `game.ts spawn` (his
+  life: kind × power × `BOSS_LIFE` × Power), `defs.ts BOSS_LIFE`, `MONSTERS.headsman`; every floor's `monsters.json` (his one
+  file, his words; the other bosses' lives); `headsman.gd` whole (no phase by his life); `monster.gd setup` (the endless
+  strength), `_hurt`'s shares of a boss's life; `main.gd endless_strength`; `game/modes.ts` (Hardcore: nothing on monsters);
+  `loot.gd` (`POTIONS`, `POTION_HEAL`, `drink`, the flasks filled), `hero.gd heal`; Build's `check_boss_hit.gd _fight_one`
+  (the plain player) and its `bosshit_fight.txt`. THE SUMS by a short script (`hl/life.py` in the Design lane's scratchpad):
+  each life worked from the formula; the time to kill from the run's (it goes by his life alone); the life lost a second
+  from the run's blows, ×1.2 for ×1.25 less the breath; the flasks drunk under 35%. The run's own falls (Mage 3, Warrior 4,
+  switch off) agree with the sum (3.4 and 4.1).
+- PART G, FASTER AND RELENTLESS (1 Dec 2026; nothing run in Godot). Read: `headsman.gd` whole (`step`, `_pick`, `_start`,
+  `_acting`, `_end`: his acts' clocks, waits, the dashes' shared wait, where each blow falls), `act1/act1.gd` (`step`,
+  `_pick`, `start_act`, `_step_act` and `act.rate`, `_end`, Swift), `act1/unfinished.gd` whole (`ACTS`, `UF`, `GAIT`,
+  `acting`'s marks and what is timed in the act's clock), `monster.gd` (`rage`, `frenzy`, the picture clock, `setup`), the
+  floors' files (the Unfinished Swift and Frenzied, its pace 1.215), `defs.ts` (the evades' waits, `heroSpeed`). THE SUMS:
+  a model of each boss's picking and waiting, ten thousand seconds, five seeds (`hl/fear.py`, `hl/ranged.py`, `hl/table.py`
+  in the Design lane's scratchpad): today's Headsman against Build's run agrees (0.30 rolls a second against the Warrior's
+  measured 13.2 a second, about 0.32); the Unfinished's landed moves it puts too high against Build's run (19 a minute
+  against 8 to 12: its walk, its wall and the Mage's reach are not in it), so its harm is read as a share of Build's run, not
+  as its own. The time to kill from Build's run, less the time a good player is out of reach.
+  DROPPED at his word (the Headsman and the Unfinished); kept for the record.
+- PART G, THE CHAINED ONE (1 Dec 2026, later; nothing run in Godot: a Build agent had the machine). Read: `chained.gd` whole
+  (`ACTS`, `GAIT`, `LASH`, `LASH_HITS`, `CRACK`, `CRACK_WARN`, `WHIRL`, `WHIRL_LOOP`, `HOOK`, `BALL`, `SNAP`, `BREAK_AT`,
+  `FASTER`; `step`, `_forced`, `_pick`, `_start`, `_step_act`, `_lash`, `_whirl`, `_hook`, `_ball`, `_snap`, `_end`,
+  `act_clock`, `act_time`, `crack_reach`, `crack_strikes`, `ring_strikes`); the floor 3 file (his Lightning and Poison, his
+  roll, life 2025, pace 1.1); `defs.ts` (`MONSTERS.chained`, `BOSS_LIFE`) and `game.ts spawn` (his life, rounded);
+  `hero.gd hurt_by` (Lightning's resistance, the shock's fifth, Poison's 0.6 over `POISON_TIME` 4 s, the harder of two, the
+  ticks through the Barrier and its wait); the floor 3 test heroes by `loot.gd derive` (`trials.json`, their Lightning and
+  poison resistance summed from their gear); Build's `check_boss_hit.gd _fight_one` (the plain player: 1.5 or 4.5 off, plus
+  the boss's 0.7; a flask under 35%). THE SUMS: a model of his picking, waiting, walking, chaining and every blow, with the
+  Barrier, the shock, the poison, the flasks and the falls, each floor 3 test hero, careless and good, ten minutes and five to
+  eight seeds for the rates, a fight to his death for the times (`co/cofear.py`, `co/final.py`, and `co/worst.py` for the
+  worst moves at the top of the roll, in the Design lane's scratchpad). Not checked against a run: no run has fought him (the
+  test run of part g is the first), and the kill a second is Build's floor 2 run scaled by the floor 3 weapons, so the
+  fights' times are the least sure of the figures; the shares (today against new) are the model's own.
+- PART H, EVERY BOSS'S PROFILE (1 Dec 2026, latest; nothing run in Godot: a Build agent had the machine). Read: the head and
+  `ACTS`/`GAIT` of every boss's script (`headsman.gd`, `chained.gd`, `amalgam.gd`, `fleshmancer.gd`, `act1/unfinished.gd`,
+  `queen.gd`, `cantor.gd`, `stag.gd`, `warchief.gd`, `mistwolf.gd`, `colossus_fight.gd` (`PACE`, `HURTS`), `act2/crier.gd`,
+  `ratking.gd`, `scraper.gd`, `quill.gd`, `physician.gd`, `censor.gd`, `act3/princess.gd`, `prince.gd`, `gqueen.gd`, `gking.gd`,
+  `moth.gd` and `assets/act3/moth.json` (`acts`, `beat`), `wsboss.gd`'s head; `monster_moves.gd`'s Warden); `monster.gd frenzy`;
+  `loot.gd derive` (his damage's parts); every floor's `monsters.json` (each boss's life, shield, roll, words); `trials.json`;
+  the gameplay rulebook (the first dungeon; “Bosses: long fights from what you dodge, not from more life”); Build's
+  `bosshit_fight.txt` (the floor 2 and floor 6 runs, switch off). THE SUMS, short scripts in the Design lane's scratchpad (`bp/`):
+  `rhythm.py`, each boss's pace by his own rule (the biggest ready move he is in reach of, its length, `after` x0.9 to x1.15, its
+  cooldown; a ranged move found half the time; a pad for his walking, hopping and darting; Swift and Frenzied), set against part
+  g's two models (the Chained One 16 to dodge a minute against the model's 17 to 18; the Headsman 21 against 15.5: the rhythm
+  model reads him about a third fast); the Drowned Eye and the Warped Wordsmith by hand from their heads. `today.py`, each boss's
+  blows on the six test heroes of his floor (`co/heroes.py`, `hurt_by`'s cut), and his fight's length from a gear proxy of the
+  heroes' damage (`dps.py`: their weapons' damage, attack speed, their damage bonuses, their main attribute, criticals) x2.0, set on
+  Build's runs (floor 2: the Mage 36 and the Warrior 35 a second, against the proxy's 34; floor 6: 79 and 85, against 88 and 86). `profile.py`, the targets
+  and the gaps. The least sure: the fight's length (a proxy of the heroes' damage, set on two runs) and the pace of the bosses
+  who roam, dart or bound (the Carrion Queen, the Hollow Stag, the Princess, the Prince, the Moth: their pad is a guess); the
+  good player's hits a minute today are not modelled but for two. The fight run replaces all of today's figures.

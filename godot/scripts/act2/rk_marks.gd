@@ -96,11 +96,11 @@ static func _sluice(P, p: Dictionary, dt: float) -> void:
 		p["d"] = 1
 		p["hit"] = t + float(RK.FLOOD["every"])
 		if hero._invuln <= 0.0:
-			P._hurt(p, p["dmg"], hero.world, "frost")
+			P._hurt(p, p["dmg"], hero.world, "frost", true)
 	elif t >= float(p["hit"]):
 		p["hit"] = t + float(RK.FLOOD["every"])
 		if hero._invuln <= 0.0:
-			P._hurt(p, float(p["dmg"]) * 0.5, hero.world, "frost")
+			P._hurt(p, float(p["dmg"]) * 0.5, hero.world, "frost", true)
 	var way := Vector2(0, 1) if C["alongY"] else Vector2(1, 0)
 	hero._slide(way * float(RK.FLOOD["carry"]) * dt)
 

@@ -67,12 +67,17 @@ func _by(src) -> Dictionary:
 ## A MARK'S BLOW ON THE HERO, `dmg` (game.ts hurtFrom, and bosses.ts stepPerils `hurt`: hurtHero(p.dmg, p.el, p.words, null,
 ## p.from, p.x, p.y, p.half)): with the words it was made with, from where it lies (or `at`); `el`, an element of its own the
 ## game gives it in place of its monster's (the high priest's smoke and the Stoker's fire are Flame).
-func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "") -> void:
+## `tick`: ground that hurts again and again while he stays in it (BOSSES HIT HARDER, hero.gd: as today, even of a boss's laying).
+func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false) -> void:
 	var by: Dictionary = p.get("by", {})
 	var from := at if at != Vector2.INF else Vector2(float(p.get("x", hero.world.x)), float(p.get("y", hero.world.y)))
 	hero.blow_by = p.get("src")
 	var e := el if el != "" else str(by.get("el", "phys"))
+	var was_off: bool = hero.harder_off
+	if tick:
+		hero.harder_off = true
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
+	hero.harder_off = was_off
 	hero.blow_by = null
 	_twin_mark(p, dmg, e, by, from)
 
@@ -118,7 +123,11 @@ func _twin_step(dt: float) -> void:
 			continue
 		var by: Dictionary = e["by"]
 		hero.blow_by = src
+		# (BOSSES HIT HARDER, hero.gd: Twin's echo, as today)
+		var was_off: bool = hero.harder_off
+		hero.harder_off = true
 		hero.hurt_by(e["dmg"], e["el"], by.get("words", []), by.get("half", {}), null, e["from"])
+		hero.harder_off = was_off
 		hero.blow_by = null
 	_echoes = keep
 
@@ -883,7 +892,7 @@ func _process(dt: float) -> void:
 					if p["t"] >= next:
 						p["done"] += 1
 						if hero.alive and hero.world.distance_to(at) <= MM.burn_radius(p["t"]):
-							_hurt(p, p["dmg"] * MM.SIGIL["share"])
+							_hurt(p, p["dmg"] * MM.SIGIL["share"], Vector2.INF, "", true)
 				if p["t"] >= MM.SIGIL["pillar"] + MM.SIGIL["fall"] + MM.SIGIL["burn"]:
 					stays = false
 			"rime":
@@ -915,7 +924,7 @@ func _process(dt: float) -> void:
 				if p["tick"] <= 0.0:
 					p["tick"] += MM.SMOKE["tick"]
 					if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= MM.SMOKE["r"] + 0.15:
-						_hurt(p, p["dmg"], Vector2.INF, "fire")
+						_hurt(p, p["dmg"], Vector2.INF, "fire", true)
 				stays = p["t"] < MM.SMOKE["dur"]
 			"rain":
 				if not p["done"] and p["t"] >= MM.RAIN["delay"]:
@@ -1147,7 +1156,7 @@ func _step_fm(p: Dictionary) -> bool:
 				var rel := FM.from_figure(at, p["face"], p["hand"], h)
 				if FM.fire_strikes(t, rel.x, rel.y, p["mini"]):
 					p["last"] = t
-					_hurt(p, float(p["dmg"]) * (1.0 if FM.in_stream(t, rel.x, rel.y, p["mini"]) else float(FM.FM2["laneShare"])))
+					_hurt(p, float(p["dmg"]) * (1.0 if FM.in_stream(t, rel.x, rel.y, p["mini"]) else float(FM.FM2["laneShare"])), Vector2.INF, "", true)
 		"fm_rise":
 			if not p["done"] and t >= 0.0:
 				p["done"] = true
@@ -2581,7 +2590,7 @@ func _st_coals(p: Dictionary, t: float, o: Vector2) -> void:
 	p["done"] = tick
 	for i in int(ST.COALS["n"]):
 		if ST.coal_burning(i, t) and hero.world.distance_to(ST.coal_spot(k, o, aim, i)) <= reach:
-			_hurt(p, float(p["dmg"]) * ST.TUNE["burn"], ST.coal_spot(k, o, aim, i), "fire")
+			_hurt(p, float(p["dmg"]) * ST.TUNE["burn"], ST.coal_spot(k, o, aim, i), "fire", true)
 			break
 
 
@@ -2607,7 +2616,7 @@ func _st_rake(p: Dictionary, t: float, o: Vector2) -> void:
 		return
 	var age := since - ST.rake_passes(way)
 	if age >= 0.0 and age < ST.RAKE_FIRE["burns"] - ST.RAKE_FIRE["dies"] * 0.5:
-		_hurt(p, float(p["dmg"]) * ST.TUNE["burn"], hero.world, "fire")
+		_hurt(p, float(p["dmg"]) * ST.TUNE["burn"], hero.world, "fire", true)
 
 
 ## THE RING: a hero within its depth as it passes him, and not in one of its gaps, is struck once.

@@ -263,6 +263,81 @@ var _barrier_wait := 0.0
 const DODGE_K := 0.75
 const BARRIER_WAIT := 3.0
 const BARRIER_FILL := 0.5
+## BOSSES HIT HARDER (docs/gameplay/bosses_and_barrier.md, part d; the card let-bosses-attack-again-before-the-barrier-refil;
+## his words, 30 Nov 2026: “They need to hit harder.  They basically can’t hit you now anyway if they it needs to be
+## substantial”): a boss's own blow on him (its blow in reach, what it throws, the marks it lays that strike once) made harder by
+## its kind's number, after `foe.harder` and before rounding; what the blow leaves (poison, burning, a melded word's after-blow,
+## Leech's heal) worked from the blow as it would be today. Not: its adds, the floors' hazards, ground that hurts again and again
+## (`harder_off`, set by perils.gd `_hurt(..., tick)`, foe_words.gd `_hurt_from`, colossus.gd's pool and rain), Twin's echo, any
+## hurt that comes inside another, nor a blow landing after its boss has died. His Barrier, its wait and its fill: as they were.
+## OFF until his yes; `WS_BOSS_HIT_HARDER=1` on for a run; a check turns it with `Hero.BOSS_HIT_HARDER` (the script's static).
+static var BOSS_HIT_HARDER := false
+const BOSS_HIT := {"warden": 2.0, "headsman": 2.0, "chained": 6.5, "amalgam": 5.0, "fleshmancer": 7.5, "unfinished": 4.5,
+	"queen": 5.5, "cantor": 5.0, "stag": 4.0, "warchief": 4.5, "mistwolf": 7.0, "eye": 2.5, "crier": 6.0, "ratking": 5.5,
+	"scraper": 3.5, "quill": 5.0, "physician": 4.0, "censor": 5.0, "princess": 5.0, "prince": 4.5, "gqueen": 4.0, "gking": 4.0,
+	"moth": 3.5, "wsboss": 2.0}
+## (set true around a hurt that is not a boss's own blow, by whoever calls it; hurt_by sets it while a blow is worked, so that a
+## hurt inside it, a melded word's or a unique's, is never made harder)
+var harder_off := false
+## BOSSES BY THEIR PROFILES (docs/gameplay/bosses_and_barrier.md parts d, g and h; boss_fear.gd BOSS_FEAR, OFF): with BOSS_FEAR
+## on, a kind in its table takes its own blow multiplier ("hit") in place of BOSS_HIT's, BOSS_HIT_HARDER on or off. And
+## whenever a blow is made harder (either switch): THE CAP (rule 3a), no harder blow past three fifths of a whole hero (his
+## Barrier and life together; a blow that was more today stays as today); THE BREATH (rule 3b), for 2.5 s after a harder blow of
+## his (the hero's clock: it stands still while the game is paused) that boss's blows are as today (`hard_until` on him).
+const BossFear := preload("res://scripts/boss_fear.gd")
+const BOSS_HIT_CAP := 0.6
+const BOSS_HIT_BREATH := 2.5
+## (a check's: every blow on him kept here as it lands, while it is an Array; null, none kept)
+var blow_log = null
+
+
+static func _static_init() -> void:
+	if OS.get_environment("WS_BOSS_HIT_HARDER") == "1":
+		BOSS_HIT_HARDER = true
+	elif OS.get_environment("WS_BOSS_HIT_HARDER") == "0":
+		BOSS_HIT_HARDER = false
+
+
+## BOSSES HIT HARDER: how many times harder this blow is (1 unless the switch is on, `harder_off` is false, and the monster whose
+## own blow, mark or shot it is lives and is of a kind in BOSS_HIT).
+func _boss_hard(src) -> float:
+	return _boss_own(src) if _harder_on(src) else 1.0
+
+
+## (either switch makes this blow harder: BOSS_HIT_HARDER, or BOSS_FEAR for a kind in its table)
+func _harder_on(src) -> bool:
+	if BOSS_HIT_HARDER:
+		return true
+	if not BossFear.BOSS_FEAR:
+		return false
+	var m = _blow_src(src)
+	return m != null and BossFear.has(str(m.get("kind")))
+
+
+## (a living boss's own blow: its kind a boss's, in BOSS_HIT or the FEAR table, `harder_off` false; the breath apart)
+func _boss_blow(src) -> bool:
+	if harder_off:
+		return false
+	var m = _blow_src(src)
+	if m == null or bool(m.get("dead")):
+		return false
+	var kind := str(m.get("kind"))
+	return BOSS_HIT.has(kind) or BossFear.TABLE.has(kind)
+
+
+## (the same, the switch on or off: its kind's number for a living boss's own blow, else 1; kept with the blow for the checks)
+func _boss_own(src) -> float:
+	if harder_off:
+		return 1.0
+	var m = _blow_src(src)
+	if m == null or bool(m.get("dead")):
+		return 1.0
+	var kind := str(m.get("kind"))
+	if BossFear.has(kind):
+		# (his blow multiplier, and on top of it the move's own, `<kind>.<move>.hit`, for the move whose blow this is: monster.gd
+		# fear_move; none, 1)
+		return float(BossFear.val(kind, "hit", 1.0)) * float(BossFear.move(kind, str(m.get("fear_move")), "hit", 1.0))
+	return float(BOSS_HIT.get(kind, 1.0))
 var uses: Array = [0, 0, 0]
 var _marked: Array = [-1, -1, -1]
 ## (FOR LASTING'S, FLEETING'S AND VAST'S LOOKS, fx_words10.gd, as render/words10.ts reads the game's Hero) WHICH OF HIS MOVES GAVE
@@ -2315,6 +2390,35 @@ func resist(el: String) -> float:
 ##     hard), FROST chills (three tenths, for 2 s), LIGHTNING shocks (3 s).
 ## (Left out, with the game's switches for them: see the head of this file.)
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
+	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
+	var own := _boss_own(src)
+	var hard := own if _harder_on(src) else 1.0
+	var bo := _boss_blow(src)
+	# (THE BREATH: 2.5 s after a harder blow of his, as today)
+	var bm = _blow_src(src) if hard != 1.0 else null
+	if bm != null and _clock < float(bm.get("hard_until")):
+		hard = 1.0
+	var was_off := harder_off
+	harder_off = true
+	var before := last_blow
+	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
+	harder_off = was_off
+	if not is_same(before, last_blow):
+		last_blow["bo"] = bo
+		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):
+			bm.set("hard_until", _clock + BOSS_HIT_BREATH)
+		if blow_log is Array:
+			var lb: Dictionary = last_blow.duplicate()
+			lb["roll_k"] = 1.0
+			if bm == null:
+				bm = _blow_src(src)
+			if bm != null and bo and float(bm.get("last_roll")) > 0.0:
+				# (how much harder it would have been at the top of its roll: for the checks of rule 3c)
+				lb["roll_k"] = float(bm.get("dmg_max")) / float(bm.get("last_roll"))
+			blow_log.append(lb)
+
+
+func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
 		return
 	# (THE PACKSTRAP: a blow reached him, shield or none: its shield comes back only so long after the last)
@@ -2430,7 +2534,13 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var foe = _foe()
 	if foe != null:
 		dmg *= foe.harder(k, parts, _blow_src(src))
+	# (BOSSES HIT HARDER: a boss's own blow, its kind's times; his armour, wards, shield, the Unbowed and his Barrier meet it so;
+	# THE CAP: no more than three fifths of him whole, unless it was more today)
+	var today := maxf(1.0, roundf(dmg))
+	if hard != 1.0:
+		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
+	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
 	# struck him)
 	if uniques != null:
@@ -2466,10 +2576,12 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	if soaked > 0.0 or ward > 0.0:
 		_tell({"t": "guarded", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 	# (THE THREE DEFENCES: BARRIER, his second life, takes what is left first)
+	# (BOSSES HIT HARDER: what his barrier took, and how much harder the blow was, kept with it for the checks: check_boss_hit.gd)
+	var b_was := barrier
 	if not unhurt:
 		dmg = _through_barrier(dmg)
 	if dmg <= 0.0:
-		last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": 0.0, "knock": knocked, "soaked": soaked, "ward": ward}
+		last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": 0.0, "knock": knocked, "soaked": soaked, "ward": ward, "barrier": b_was - barrier, "hard": hard, "own": own}
 		return
 	if not unhurt:
 		life -= dmg
@@ -2483,6 +2595,8 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var LA: Dictionary = Words.data()["lasting"]
 	var FL: Dictionary = Words.data()["fleeting"]
 	var longer: float = 1.0 + float(LA["monster"]) * float(k.call("lasting"))
+	# (BOSSES HIT HARDER: what the blow leaves, poison, burning, a melded word's after-blow, Leech's heal, from the blow as today's)
+	var left: float = dmg * today_k if hard != 1.0 else dmg
 	var lasts: float = longer * (1.0 - float(FL["monster"]) * float(k.call("fleeting")))
 	# (for the three's looks: whose poison, burning or chill is on him, and the word of time it was laid with: game.ts dotBy)
 	if k.call("poison") > 0.0 or parts.any(func(p): return p[0] == "fire" or p[0] == "frost"):
@@ -2492,7 +2606,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	# POISON, on a monster: most of the blow again, over the next few seconds, less what he withstands of poison
 	if k.call("poison") > 0.0:
 		var kept: float = 1.0 - stats.get("res_poison", 0.0) / 100.0
-		poison_dps = maxf(poison_dps if poison_t > 0.0 else 0.0, dmg * 0.6 * float(k.call("poison")) * kept / POISON_TIME * (longer / lasts))
+		poison_dps = maxf(poison_dps if poison_t > 0.0 else 0.0, left * 0.6 * float(k.call("poison")) * kept / POISON_TIME * (longer / lasts))
 		poison_t = POISON_TIME * lasts
 	# (what each element of the blow leaves: a minion's half of Flame burns half as hard)
 	for p in parts:
@@ -2500,7 +2614,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 		var share: float = (1.0 if two != "" else float(p[1])) * FoeWords.rank_of_element(words, p[0])
 		match p[0]:
 			"fire":
-				burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dmg * 0.3 * share / 3.0 * (longer / lasts))
+				burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, left * 0.3 * share / 3.0 * (longer / lasts))
 				burn_t = 3.0 * lasts
 			"frost":
 				chill_k = maxf(chill_k if chill_t > 0.0 else 0.0, 0.3 * share)
@@ -2509,14 +2623,14 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				shock_t = maxf(shock_t, 3.0 * share)
 	# (EVERY WORD ON A DUNGEON: what its melded word leaves on him and round him: foe_words.gd after_blow)
 	if foe != null:
-		foe.after_blow(k, _blow_src(src), dmg, parts)
+		foe.after_blow(k, _blow_src(src), left, parts)
 	# LEECH, on a monster: it heals what its blow takes
 	var healed := 0.0
 	if src != null and is_instance_valid(src) and not src.dead and k.call("leech") > 0.0:
-		healed = minf(float(src.max_life), float(src.life) + dmg * float(k.call("leech"))) - float(src.life)
+		healed = minf(float(src.max_life), float(src.life) + left * float(k.call("leech"))) - float(src.life)
 		src.life += healed
 		_tell({"t": "text", "x": src.world.x, "y": src.world.y, "text": "heals", "color": "#ff8a80"})
-	last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": dmg, "knock": knocked, "soaked": soaked, "ward": ward, "longer": longer, "lasts": lasts, "healed": healed}
+	last_blow = {"raw": raw, "el": el, "words": words, "half": hw, "parts": each, "shocked": shocked, "dmg": dmg, "knock": knocked, "soaked": soaked, "ward": ward, "longer": longer, "lasts": lasts, "healed": healed, "barrier": b_was - barrier, "hard": hard, "own": own}
 	# (UNIQUE ITEMS: what a blow that took life from him does with them: uniques.gd hurt)
 	if uniques != null:
 		uniques.hurt(src)

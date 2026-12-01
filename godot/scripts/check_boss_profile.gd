@@ -1,0 +1,711 @@
+## THE PROFILE FIGHT RUN (docs/gameplay/bosses_and_barrier.md part h, "What Build does for it"; the card
+## let-bosses-attack-again-before-the-barrier-refil): the tool Design tunes each boss with, his FEAR table's numbers (boss_fear.gd)
+## tried by `--fear=` or `WS_FEAR` without editing code.
+##   `--only=bossprofile --boss=<kind>` (`WS_PROFILE_BOSS`; "chained"): the boss of his floor against the level select's six test
+##   heroes of that floor (assets/loot/trials.json), BOSS_FEAR off (today) and then on, each hero by two players:
+##     CARELESS: up to him and at him with his quick attack and his hold, in reach (1.5 tiles past his body, 4.5 with a ranged
+##       weapon) and never a dodge; a flask under 35% of his life (bosshitfight's player). Caught in a move of many blows (the
+##       whirl's chains) he walks out after the fifth, as rule 3c counts it (part g), and stays out till it ends; a melee one walks
+##       back in when its last blow is marked (the ring), a ranged one stays out.
+##     GOOD: the same, but he dodges each warned move: 0.25 s (WS_PROFILE_REACT) after its warning shows (the move's start for a
+##       blow in reach, its line, its lane or its mark), if he stands in what it will strike, he stops attacking and walks out of
+##       it the shortest way (at his pace, 4.6 tiles a second: sixteen ways round him tried, the shortest out that meets no wall
+##       and ends in no other danger already seen); if he cannot be out before it strikes (a swing he is in counted 0.3 s), his
+##       evade instead toward the same way (one every 4 s at most, if the game has it ready; not the Brawler's, whose jump
+##       crouches first: he walks, his combo let go, his R); until it has struck he takes no step toward it and, melee, swings
+##       only with the boss in his reach. Hooked, he goes where he is dragged. What a move strikes, as he reads it (a player reads the pictures; this reads the boss's numbers): the Chained One's
+##       lash a strip before him 4.5 tiles long, 1.7 to his right and 0.9 to his left, from the move's start to its backhand;
+##       the crack's lane and the hook's line as laid (co_crack, co_aim); the whirl's chains a ring round him 0.4 wider than they
+##       reach (he chases), following him, from the gathering mark (co_reach) to the move's end; every red circle (`mark`) as laid; a chain torn loose 2.6 round him.
+##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
+##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
+##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
+##   standing in what they would strike) and each warning's length (from it to the blow, real seconds); the good player's hits
+##   taken a minute (his moves that landed on him), flasks, falls and fight; the careless player's falls, flasks and fight; harm
+##   per landed blow as a share of that hero whole (Barrier and life together): his basic blow (his first move's first blow) and
+##   his heaviest (the hardest of his blows by move and place in it, on average); the worst single move or chain (a move chained
+##   on with the one before it) on a hero, at the top of its roll (each blow scaled by his roll's top over the roll it had),
+##   against 80%; and the worst one harder blow so, against 60%. Poison apart. One table: today, BOSS_FEAR on, his target.
+##   WS_PROFILE_CLS ("warrior brawler mage ranger warlock tinkerer"), WS_PROFILE_SIDES ("off on"), WS_PROFILE_PLAYERS
+##   ("careless good") narrow it. Written: <shots>/bossprofile_<kind>.txt. Lines BOSSPROFILE.
+##   `--only=bossprofilefilm` (`--boss=`, `WS_PROFILE_CLS` its first hero, "warrior"): THE FILM, the good player against him, the
+##   switch off and then on, WS_PROFILE_FILM s each (20), a line over it saying which; the frames to <shots>/frames_off, frames_on.
+extends RefCounted
+
+const HeroS := preload("res://scripts/hero.gd")
+const Save := preload("res://scripts/save.gd")
+const Iso := preload("res://scripts/iso.gd")
+const Fear := preload("res://scripts/boss_fear.gd")
+const Chained := preload("res://scripts/chained.gd")
+
+## Each boss's floor (the story's).
+const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
+	"cantor": 8, "stag": 9, "eye": 10, "crier": 11, "ratking": 12, "scraper": 13, "quill": 13, "physician": 14, "censor": 15,
+	"princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}
+
+## PART H'S TARGETS, boss by boss (its targets table): moves to dodge a minute; warnings, s; a good player's hits taken a minute;
+## basic blow and heaviest, % of a usual hero whole; a good player's fight, s; a careless player's falls; a good player's flasks.
+const TARGETS := {
+	"warden": {"profile": "gentle", "moves": 20, "warn": [0.8, 1.0], "hits": 2.0, "basic": 9, "heavy": 15, "fight": 25, "falls": [0, 0], "flasks": [0, 0]},
+	"headsman": {"profile": "quick", "moves": 36, "warn": [0.5, 0.6], "hits": 4.5, "basic": 26, "heavy": 45, "fight": 30, "falls": [1, 2], "flasks": [0, 1]},
+	"chained": {"profile": "bruiser", "moves": 29, "warn": [0.6, 0.7], "hits": 3.6, "basic": 16, "heavy": 32, "fight": 50, "falls": [1, 2], "flasks": [0, 1]},
+	"amalgam": {"profile": "giant", "moves": 14, "warn": [1.1, 1.4], "hits": 1.2, "basic": 32, "heavy": 45, "fight": 75, "falls": [1, 2], "flasks": [0, 1]},
+	"fleshmancer": {"profile": "caster", "moves": 31, "warn": [0.7, 0.9], "hits": 4.5, "basic": 10, "heavy": 22, "fight": 45, "falls": [1, 2], "flasks": [0, 1]},
+	"unfinished": {"profile": "giant", "moves": 16, "warn": [1.1, 1.4], "hits": 1.3, "basic": 35, "heavy": 50, "fight": 95, "falls": [2, 3], "flasks": [1, 1]},
+	"queen": {"profile": "quick", "moves": 40, "warn": [0.5, 0.6], "hits": 5.0, "basic": 20, "heavy": 35, "fight": 40, "falls": [2, 3], "flasks": [1, 1]},
+	"cantor": {"profile": "caster", "moves": 34, "warn": [0.7, 0.9], "hits": 5.0, "basic": 11, "heavy": 25, "fight": 55, "falls": [2, 3], "flasks": [1, 1]},
+	"stag": {"profile": "quick", "moves": 40, "warn": [0.5, 0.6], "hits": 5.0, "basic": 20, "heavy": 35, "fight": 40, "falls": [2, 3], "flasks": [1, 1]},
+	"warchief": {"profile": "giant (side)", "moves": 16, "warn": [1.1, 1.4], "hits": 1.3, "basic": 35, "heavy": 50, "fight": 50, "falls": [2, 3], "flasks": [1, 1]},
+	"mistwolf": {"profile": "quick (side)", "moves": 40, "warn": [0.5, 0.6], "hits": 5.0, "basic": 20, "heavy": 35, "fight": 20, "falls": [2, 3], "flasks": [1, 1]},
+	"eye": {"profile": "giant", "moves": 22, "warn": [1.1, 1.4], "hits": 1.3, "basic": 35, "heavy": 50, "fight": 95, "falls": [2, 3], "flasks": [1, 1]},
+	"crier": {"profile": "swarm-caller", "moves": 28, "warn": [0.7, 0.8], "hits": 3.7, "basic": 13, "heavy": 26, "fight": 60, "falls": [3, 3], "flasks": [1, 2]},
+	"ratking": {"profile": "bruiser", "moves": 34, "warn": [0.6, 0.7], "hits": 4.2, "basic": 19, "heavy": 37, "fight": 65, "falls": [3, 3], "flasks": [1, 2]},
+	"scraper": {"profile": "bruiser (with the Quill)", "moves": 21, "warn": [0.6, 0.7], "hits": 2.5, "basic": 19, "heavy": 37, "fight": 65, "falls": [3, 3], "flasks": [1, 2]},
+	"quill": {"profile": "quick (with the Scraper)", "moves": 31, "warn": [0.5, 0.6], "hits": 3.2, "basic": 21, "heavy": 37, "fight": 65, "falls": [3, 3], "flasks": [1, 2]},
+	"physician": {"profile": "swarm-caller", "moves": 25, "warn": [0.7, 0.8], "hits": 3.7, "basic": 13, "heavy": 26, "fight": 60, "falls": [3, 3], "flasks": [1, 2]},
+	"censor": {"profile": "caster", "moves": 36, "warn": [0.7, 0.9], "hits": 5.2, "basic": 12, "heavy": 26, "fight": 60, "falls": [3, 3], "flasks": [1, 2]},
+	"princess": {"profile": "quick", "moves": 44, "warn": [0.5, 0.6], "hits": 5.5, "basic": 22, "heavy": 38, "fight": 50, "falls": [3, 4], "flasks": [2, 2]},
+	"prince": {"profile": "quick", "moves": 44, "warn": [0.5, 0.6], "hits": 5.5, "basic": 22, "heavy": 38, "fight": 50, "falls": [3, 4], "flasks": [2, 2]},
+	"gqueen": {"profile": "caster", "moves": 37, "warn": [0.7, 0.9], "hits": 5.5, "basic": 12, "heavy": 28, "fight": 65, "falls": [3, 4], "flasks": [2, 2]},
+	"gking": {"profile": "giant", "moves": 22, "warn": [1.1, 1.4], "hits": 1.4, "basic": 38, "heavy": 55, "fight": 115, "falls": [3, 4], "flasks": [2, 2]},
+	"moth": {"profile": "caster", "moves": 39, "warn": [0.7, 0.9], "hits": 5.8, "basic": 13, "heavy": 29, "fight": 80, "falls": [3, 4], "flasks": [2, 3]},
+	"wsboss": {"profile": "finale", "moves": 36, "warn": [0.6, 0.8], "hits": 4.0, "basic": 30, "heavy": 55, "fight": 150, "falls": [5, 99], "flasks": [3, 3]},
+}
+
+## (the good player's reaction, real seconds; his pace; his evade, one every so many seconds at most)
+var REACT := 0.25
+const PACE := 4.6
+const EVADE_EVERY := 4.0
+## (how much wider than its own a danger is read: half the hero's body)
+const PAD := 0.3
+
+var M
+var h
+var dir := ""
+var kind := "chained"
+var out: Array = []
+
+
+func _put(s: String) -> void:
+	out.append(s)
+	print("BOSSPROFILE " + s)
+
+
+## The level select's test hero of `cls` for floor `f` (main.gd trial_run, as the level select makes him), on that floor.
+func _trial(cls: String, f: int) -> void:
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, f))
+	M.loot.derive()
+	await M.go_to("floor%d" % f, "down")
+	await M._wait(1.5)
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+
+
+func _plain() -> void:
+	h.stats["dodge"] = 0.0
+	h.stats["block_chance"] = 0.0
+	h.unhurt = false
+	h._invuln = 0.0
+	h.shield = 0.0
+	h.shield_t = 0.0
+	h.shock_t = 0.0
+	h.poison_t = 0.0
+	h.poison_dps = 0.0
+	h.burn_t = 0.0
+	h.burn_dps = 0.0
+	h.hex_t = 0.0
+	h.blow_by = null
+	h.harder_off = false
+
+
+## His acts (ACTS, or acts()), and the one he is making ({} none).
+static func _acts(boss) -> Array:
+	var ai = boss.get("h2")
+	if ai == null:
+		return []
+	if ai.has_method("acts"):
+		return ai.acts()
+	return ai.get("ACTS") if ai.get("ACTS") is Array else []
+
+
+static func _act(boss):
+	var ai = boss.get("h2")
+	if ai == null:
+		return null
+	var a = ai.get("act")
+	return a if a is Dictionary else null
+
+
+static func _id_of(boss, act) -> String:
+	if act == null or not act.has("i"):
+		return ""
+	var A := _acts(boss)
+	var i := int(act["i"])
+	return str(A[i]["id"]) if i >= 0 and i < A.size() else ""
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	var t_start := Time.get_ticks_msec()
+	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
+	if not FLOOR_OF.has(kind):
+		_put("%s: no floor of his to fight him on (the side bosses and the Warped Wordsmith are not reached here yet)" % kind)
+		return
+	var f: int = FLOOR_OF[kind]
+	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
+	var sides: PackedStringArray = (OS.get_environment("WS_PROFILE_SIDES") if OS.has_environment("WS_PROFILE_SIDES") else "off on").split(" ", false)
+	var players: PackedStringArray = (OS.get_environment("WS_PROFILE_PLAYERS") if OS.has_environment("WS_PROFILE_PLAYERS") else "careless good").split(" ", false)
+	var cap := float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else 150.0
+	if OS.has_environment("WS_PROFILE_REACT"):
+		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
+	var was_fear: bool = Fear.BOSS_FEAR
+	var was_hard: bool = HeroS.BOSS_HIT_HARDER
+	HeroS.BOSS_HIT_HARDER = false
+	var res := {}
+	var over := Fear.overrides()
+	_put("THE PROFILE RUN: %s (floor %d), heroes %s, players %s, the switch %s; the good player reacts in %.2f s; %s" % [kind, f,
+		" ".join(classes), " ".join(players), " then ".join(sides), REACT,
+		"the FEAR table as it stands" if over.is_empty() else "the run's own numbers: %s" % str(over)])
+	for side in sides:
+		Fear.BOSS_FEAR = side == "on"
+		res[side] = {}
+		for player in players:
+			res[side][player] = []
+			for cls in classes:
+				seed(7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
+				var rec: Dictionary = await _fight(cls, f, player, cap)
+				res[side][player].append(rec)
+	Fear.BOSS_FEAR = was_fear
+	HeroS.BOSS_HIT_HARDER = was_hard
+	_table(res, sides, players)
+	_put("")
+	_put("it took %.1f minutes" % ((Time.get_ticks_msec() - t_start) / 60000.0))
+	var fa := FileAccess.open("%s/bossprofile_%s.txt" % [dir, kind], FileAccess.WRITE)
+	if fa != null:
+		fa.store_string("\n".join(out) + "\n")
+		fa.close()
+	print("BOSSPROFILE done")
+
+
+# --- ONE FIGHT ---
+
+func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", film_for := 0.0) -> Dictionary:
+	await _trial(cls, f)
+	if M.sight != null:
+		M.sight.see_all()
+	var boss = M._d_boss()
+	if boss == null or str(boss.kind) != kind:
+		_put("floor %d: no %s here (%s)" % [f, kind, "none" if boss == null else str(boss.kind)])
+		return {}
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m != boss:
+			m.queue_free()
+	await M._wait(0.2)
+	_plain()
+	h.practice = true
+	h.stats.erase("dodge")
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.world = M._free_near(boss.world + boss.face * 6.0)
+	h._place()
+	var good := player == "good"
+	var whole: float = h.max_barrier + h.max_life
+	var melee: bool = cls in ["warrior", "brawler"]
+	var reach := 1.5 if melee else 4.5
+	var perils = boss.mgr.perils
+	# (the touch stick, untouched, would hold him still every frame: this player's hands are the check's)
+	var touch_was: bool = M._touch.on if M._touch != null else false
+	if M._touch != null:
+		M._touch.on = false
+	h.blow_log = []
+	var t := 0.0
+	var falls := 0
+	var flasks := 0
+	var evades := 0
+	var drank := false
+	var pl: float = h.life
+	var blows: Array = []
+	var groups: Array = []
+	var group = null
+	var prev_act = null
+	var begun := 0
+	var begun_ids: Array = []
+	var chained_on := 0
+	var landed_acts: Array = []
+	var dangers: Array = []
+	var warned: Array = []
+	var last_evade := -100.0
+	var dodging := 0.0
+	var out_of = null
+	var out_marks := 0.0
+	var mark_t := -1.0
+	var frame := 0
+	var film_i := 0
+	while (t < cap and not boss.dead) if film_dir == "" else t < film_for:
+		if film_dir != "":
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
+			film_i += 1
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		frame += 1
+		var act_now = _act(boss)
+		if OS.has_environment("WS_PROFILE_TRACE") and int(t / 5.0) != int((t - dt) / 5.0):
+			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s" % [t, player,
+				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act])
+		# (his moves, begun and chained)
+		if act_now != null and not is_same(act_now, prev_act):
+			begun += 1
+			begun_ids.append(_id_of(boss, act_now))
+			if prev_act != null:
+				chained_on += 1
+				if group != null:
+					group["mv"].append(_id_of(boss, act_now))
+			else:
+				group = {"mv": [_id_of(boss, act_now)], "took": 0.0, "top": 0.0, "fell": false}
+				groups.append(group)
+			act_now["_pn"] = 0
+			_act_danger(boss, act_now, t, dangers, warned)
+		# (his blows that landed since the last frame)
+		for lb in h.blow_log:
+			if lb.get("dodged", false) or lb.get("blocked", false):
+				continue
+			var took: float = float(lb.get("barrier", 0.0)) + float(lb.get("dmg", 0.0))
+			if not lb.get("bo", false):
+				continue
+			var on_act = act_now if act_now != null else prev_act
+			var idx := 0
+			if on_act != null:
+				on_act["_pn"] = int(on_act.get("_pn", 0)) + 1
+				idx = on_act["_pn"]
+				if not landed_acts.any(func(x): return is_same(x, on_act)):
+					landed_acts.append(on_act)
+			else:
+				landed_acts.append({})
+			var mv := _id_of(boss, on_act)
+			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
+			var top: float = took * float(lb.get("roll_k", 1.0))
+			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
+			if OS.has_environment("WS_PROFILE_TRACE"):
+				print("BOSSPROFILE trace %s %.2f landed %s #%d (%.0f%%; x%.2f) his act %s kitmv %s, held %.2f, dist %.2f, dangers %s" % [player, t, mv, idx, took / whole * 100.0,
+					float(lb.get("hard", 1.0)), h._act, (str(h.kit.get("mv").get("id", "")) + "/q" + str(h.kit.get("queue").size()) if h.kit != null and h.kit.get("mv") != null else ""), h.held, h.world.distance_to(boss.world),
+					str(dangers.map(func(x): return "%s born %.2f strike %.2f in %s" % [x["label"], x["born"], x["strike"], _inside(boss, x, h.world)]))])
+			if group == null:
+				group = {"mv": [mv], "took": 0.0, "top": 0.0, "fell": false}
+				groups.append(group)
+			group["took"] += took / whole
+			group["top"] += top / whole
+			group["fell"] = group["fell"] or fell
+			pl -= float(lb.get("dmg", 0.0))
+		h.blow_log.clear()
+		if act_now == null:
+			group = null
+		prev_act = act_now
+		# (fallen, and up again: his life full at once from under half, no flask drunk)
+		if h.life >= h.max_life - 0.5 and pl < h.max_life * 0.5 and not drank:
+			falls += 1
+		drank = false
+		pl = h.life
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0:
+			M.loot.drink()
+			flasks += 1
+			drank = true
+		# (what he has laid on the floor since the last frame)
+		for p in perils.list:
+			if p.has("_pf"):
+				continue
+			p["_pf"] = true
+			if p.get("src") == boss:
+				_mark_danger(boss, p, t, dangers, warned)
+				if str(p["kind"]) == "warn":
+					mark_t = t
+		dangers = dangers.filter(func(x): return t < float(x["until"]) and (x.get("act") == null or is_same(x["act"], _act(boss))))
+		# (the player's hands)
+		var to: Vector2 = boss.world - h.world
+		var dl := to.length()
+		var esc := _escape(boss, dangers, t) if good else {}
+		if not esc.is_empty():
+			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
+			if cls == "brawler" and h.kit != null and not (h.kit.mv.is_empty() and h.kit.queue.is_empty() and h.kit.globes.is_empty()) and not (not h.kit.mv.is_empty() and h.kit.mv.get("id") == "dodge"):
+				h.auto_change = true
+			dodging += dt
+			h.auto_attack = false
+			h.auto_whirl = false
+			var way: Vector2 = esc["way"]
+			# (how long till he is out: walking, and first the end of a swing he is in)
+			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
+			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
+			if need > float(esc["left"]) - 0.03 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
+				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				last_evade = t
+				evades += 1
+			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+			if OS.has_environment("WS_PROFILE_TRACE") and frame % 3 == 0:
+				print("BOSSPROFILE trace %.2f dodging: at %s way %s dist %.2f left %.2f; his act %s, held %.2f, pace %.2f slow_t %.2f knock_t %.2f kit %s move %s channel %s" % [t, h.world, way, esc["dist"], esc["left"], h._act, h.held, h.walk_pace(), h._slow_t, h._knock_t, h.kit, (h.kit.move if h.kit != null else {}).keys(), (h.kit.channel if h.kit != null else {}).keys()])
+			continue
+		dodging = 0.0
+		if cls == "brawler":
+			h.auto_change = false
+		# (THE CARELESS PLAYER caught in a move of many blows, the whirl's chains: out after the fifth, as rule 3c counts it, and kept
+		# out till it ends; a melee one walks back in when its last blow is marked (the ring), a ranged one stays out: part g)
+		if not good and act_now != null and int(act_now.get("_pn", 0)) >= 5 and not is_same(act_now, out_of):
+			out_of = act_now
+			out_marks = t
+		if out_of != null and not is_same(out_of, act_now):
+			out_of = null
+		if out_of != null:
+			var marked: bool = melee and mark_t >= out_marks
+			if not marked and dl < 4.6:
+				var aw: Vector2 = -to.normalized() if dl > 0.01 else -boss.face
+				h.auto_dir = Iso.to_screen(aw.x, aw.y).normalized()
+				h.auto_attack = false
+				h.auto_whirl = false
+				continue
+		if dl > 0.01:
+			h._turn(to.normalized())
+		var go := dl > reach + float(boss.r)
+		var held_off := false
+		if good:
+			# (never back into what is still to strike: not a step nearer, nor a swing that would carry him into it)
+			var nxt: Vector2 = h.world + to.normalized() * 0.6
+			for x in dangers:
+				if t >= float(x["born"]) + REACT and _inside(boss, x, nxt):
+					held_off = true
+		if go and not held_off:
+			var wd := to.normalized()
+			h.auto_dir = Iso.to_screen(wd.x, wd.y).normalized()
+		else:
+			h.auto_dir = Vector2.ZERO
+		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
+		var swing: bool = not good or (dl <= reach + float(boss.r) + 0.3 and not (held_off and melee))
+		h.auto_attack = swing
+		h.auto_whirl = swing
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_lunge = Vector2.INF
+	h.practice = false
+	h.blow_log = null
+	if M._touch != null:
+		M._touch.on = touch_was
+	var mins := maxf(t, 1.0) / 60.0
+	var rec := {"cls": cls, "player": player, "won": boss.dead, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
+		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
+		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": boss.max_life,
+		"basic": _basic_id(boss)}
+	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows)" % [
+		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if boss.dead else "NOT WON", t, boss.max_life, falls, flasks, evades,
+		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size()])
+	return rec
+
+
+## His first move that is not brought by the rules: his basic blow's.
+static func _basic_id(boss) -> String:
+	for a in _acts(boss):
+		if not a.get("forced", false):
+			return str(a["id"])
+	return ""
+
+
+# --- WHAT THE GOOD PLAYER READS AS COMING ---
+
+## A move of his begun: what it will strike, as a player reads it from his start.
+func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
+	var A := _acts(boss)
+	var i := int(act.get("i", -1))
+	if i < 0 or i >= A.size():
+		return
+	var a: Dictionary = A[i]
+	var id := str(a["id"])
+	var rate := float(act.get("rate", 1.0))
+	var d := {}
+	if kind == "chained":
+		match id:
+			"lash":
+				d = {"shape": "lane", "at": boss.world, "face": boss.face, "hand": int(act["hand"]), "f0": -0.5, "f1": 4.5, "l0": -1.7, "l1": 0.9,
+					"len": Chained.LASH_HITS[0] / rate, "until": t + (Chained.LASH_HITS[1] + 0.05) / rate}
+			"breakL", "breakBall":
+				d = {"shape": "circle", "c": boss.world, "r": Chained.SNAP["r"] + PAD, "len": Chained.SNAP["at"] / rate, "until": t + (Chained.SNAP["at"] + 0.1) / rate}
+			_:
+				# (the whirl's from its gathering mark, the hook's and the ball's from their line and their mark)
+				return
+	else:
+		if float(a.get("near", 0.0)) > 0.0:
+			return
+		var far := float(a.get("far", 2.5))
+		d = {"shape": "circle", "c": boss.world, "r": far + PAD, "follow": true, "len": float(a.get("hit", 0.6)) / rate, "until": t + 60.0, "act": act}
+	d["label"] = id
+	_born(boss, d, t, dangers, warned)
+
+
+## Something he laid on the floor (perils.gd list): what it will strike.
+func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	var id := _id_of(boss, _act(boss))
+	var d := {}
+	match str(p["kind"]):
+		"warn":
+			var dur := float(p.get("dur", 0.5))
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["r"]) + PAD * 0.5, "len": dur, "until": t + dur + 0.1, "label": id + " mark"}
+		"co_crack":
+			var w := float(p.get("warn", 0.5))
+			d = {"shape": "lane", "at": Vector2(p["x"], p["y"]), "face": p["way"], "hand": 1, "f0": Chained.CRACK["from"] - 1.9 - PAD, "f1": Chained.CRACK["to"] + PAD,
+				"l0": -Chained.CRACK["half"] - PAD, "l1": Chained.CRACK["half"] + PAD, "len": w, "until": t + w + 0.25, "label": "crack"}
+		"co_aim":
+			var a: Vector2 = p["a"]
+			var b: Vector2 = p["b"]
+			var dur := float(p.get("dur", 0.5))
+			var L := a.distance_to(b)
+			d = {"shape": "lane", "at": a, "face": (b - a) / maxf(0.01, L), "hand": 1, "f0": -PAD, "f1": L + Chained.HOOK["past"] + PAD,
+				"l0": -Chained.HOOK["r"] - PAD, "l1": Chained.HOOK["r"] + PAD, "len": dur + 0.1, "until": t + dur + 0.25, "label": "hook line"}
+		"co_reach":
+			var dur := float(p.get("dur", 0.5))
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["r"]) + PAD + 0.4, "follow": true, "len": dur, "until": t + 60.0, "act": _act(boss), "label": "whirl chains"}
+		_:
+			return
+	_born(boss, d, t, dangers, warned)
+
+
+## A warning shows: kept, and counted if he stands in what it will strike.
+func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	d["born"] = t
+	d["strike"] = t + float(d["len"])
+	if not d.has("act"):
+		d["act"] = null
+	if _inside(boss, d, h.world):
+		warned.append([d["label"], float(d["len"])])
+	dangers.append(d)
+
+
+func _inside(boss, d: Dictionary, p: Vector2) -> bool:
+	if d["shape"] == "circle":
+		var c: Vector2 = boss.world if d.get("follow", false) else d["c"]
+		return p.distance_to(c) <= float(d["r"])
+	var r: Vector2 = Chained.from_figure(d["at"], d["face"], int(d["hand"]), p)
+	return r.x >= float(d["f0"]) and r.x <= float(d["f1"]) and r.y >= float(d["l0"]) and r.y <= float(d["l1"])
+
+
+## The way out of the most pressing danger he stands in, read REACT after it showed: {way, dist, left}; {} if none. Sixteen ways
+## round him tried, each walked out along in tenths of a tile until he is out of it; a way that meets a wall, or ends in another
+## danger already seen, left out; the shortest of the rest.
+func _escape(boss, dangers: Array, t: float) -> Dictionary:
+	var best = null
+	for d in dangers:
+		if t < float(d["born"]) + REACT or not _inside(boss, d, h.world):
+			continue
+		if best == null or float(d["strike"]) < float(best["strike"]):
+			best = d
+	if best == null:
+		return {}
+	var others: Array = dangers.filter(func(x): return not is_same(x, best) and t >= float(x["born"]) + REACT)
+	var pick := {}
+	var fallback := {}
+	for k in 16:
+		var w := Vector2.RIGHT.rotated(TAU * k / 16.0)
+		var s := 0.0
+		var ok := true
+		while s < 7.0:
+			s += 0.1
+			var p: Vector2 = h.world + w * s
+			if not boss.mgr.clear(p.x, p.y, 0.3):
+				ok = false
+				break
+			if not _inside(boss, best, p):
+				break
+		if not ok or s >= 7.0:
+			continue
+		s += 0.15
+		var end: Vector2 = h.world + w * s
+		var clean := not others.any(func(x): return _inside(boss, x, end))
+		if clean and (pick.is_empty() or s < float(pick["dist"])):
+			pick = {"way": w, "dist": s}
+		if fallback.is_empty() or s < float(fallback["dist"]):
+			fallback = {"way": w, "dist": s}
+	if pick.is_empty():
+		pick = fallback
+	if pick.is_empty():
+		var off: Vector2 = h.world - boss.world
+		pick = {"way": off.normalized() if off.length() > 0.05 else -boss.face, "dist": 1.0}
+	pick["left"] = float(best["strike"]) - t
+	return pick
+
+
+# --- THE TABLE ---
+
+static func _mean(a: Array) -> float:
+	if a.is_empty():
+		return 0.0
+	var s := 0.0
+	for x in a:
+		s += float(x)
+	return s / a.size()
+
+
+func _of(res: Dictionary, side: String, player: String, key: String) -> Array:
+	var L: Array = []
+	if not res.has(side) or not res[side].has(player):
+		return L
+	for r in res[side][player]:
+		if not r.is_empty():
+			L.append(r[key])
+	return L
+
+
+## The measures of one side: {name: value text}.
+func _side(res: Dictionary, side: String) -> Dictionary:
+	var o := {}
+	if not res.has(side):
+		return o
+	var all: Array = []
+	for player in res[side]:
+		for r in res[side][player]:
+			if not r.is_empty():
+				all.append(r)
+	if all.is_empty():
+		return o
+	var basic_id: String = all[0]["basic"]
+	o["moves begun a minute"] = "%.1f" % _mean(_of(res, side, "good", "begun") + _of(res, side, "careless", "begun"))
+	o["moves to dodge a minute (good)"] = "%.1f" % _mean(_of(res, side, "good", "dodge_n"))
+	# (each warning's length, by what it was, as the good player met them)
+	var by := {}
+	for w in _of(res, side, "good", "warned"):
+		for x in w:
+			if not by.has(x[0]):
+				by[x[0]] = []
+			by[x[0]].append(x[1])
+	var ws: Array = []
+	var lo := 99.0
+	var hi := 0.0
+	for k in by:
+		var m := _mean(by[k])
+		lo = minf(lo, m)
+		hi = maxf(hi, m)
+		ws.append("%s %.2f" % [k, m])
+	o["warnings, s"] = ("%.2f-%.2f" % [lo, hi]) if not ws.is_empty() else "-"
+	o["  each warning, s"] = ", ".join(ws) if not ws.is_empty() else "-"
+	o["good: hits taken a minute"] = "%.1f" % _mean(_of(res, side, "good", "hits"))
+	o["good: flasks"] = "%.1f" % _mean(_of(res, side, "good", "flasks"))
+	o["good: falls"] = "%.1f" % _mean(_of(res, side, "good", "falls"))
+	o["good: fight, s"] = "%.0f" % _mean(_of(res, side, "good", "t"))
+	o["careless: falls"] = "%.1f" % _mean(_of(res, side, "careless", "falls"))
+	o["careless: flasks"] = "%.1f" % _mean(_of(res, side, "careless", "flasks"))
+	o["careless: fight, s"] = "%.0f" % _mean(_of(res, side, "careless", "t"))
+	# (harm per landed blow, both players' blows: his basic blow, his first move's first; his heaviest, by move and place in it)
+	var g := {}
+	var single := 0.0
+	var single_mv := ""
+	for r in all:
+		for b in r["blows"]:
+			var k := "%s #%d" % [b["mv"], b["idx"]]
+			if not g.has(k):
+				g[k] = []
+			g[k].append(b["share"])
+			if float(b["hard"]) > 1.0 and float(b["top"]) > single:
+				single = float(b["top"])
+				single_mv = k
+	var basic := _mean(g.get(basic_id + " #1", []))
+	var heavy := 0.0
+	var heavy_k := ""
+	for k in g:
+		if g[k].size() >= 2 and _mean(g[k]) > heavy:
+			heavy = _mean(g[k])
+			heavy_k = k
+	o["basic blow, % of a hero"] = "%.0f%%" % (basic * 100.0)
+	o["heaviest blow, %"] = "%.0f%% (%s)" % [heavy * 100.0, heavy_k]
+	var worst := 0.0
+	var worst_k := ""
+	var worst_fell := false
+	for r in all:
+		for gr in r["groups"]:
+			if float(gr["top"]) > worst:
+				worst = float(gr["top"])
+				worst_k = "%s, %s" % [" then ".join(gr["mv"]), r["cls"]]
+				worst_fell = gr["fell"]
+	o["worst move or chain, top of roll"] = "%.0f%% (%s)%s" % [worst * 100.0, worst_k, " FELL" if worst_fell else ""]
+	o["worst one harder blow, top of roll"] = ("%.0f%% (%s)" % [single * 100.0, single_mv]) if single > 0.0 else "none harder"
+	o["his life"] = "%d" % int(all[0]["life"])
+	o["_worst"] = worst
+	o["_single"] = single
+	return o
+
+
+func _table(res: Dictionary, sides: PackedStringArray, players: PackedStringArray) -> void:
+	var T: Dictionary = TARGETS.get(kind, {})
+	var off := _side(res, "off")
+	var on := _side(res, "on")
+	var tg := {}
+	if not T.is_empty():
+		tg = {"moves to dodge a minute (good)": str(T["moves"]), "warnings, s": "%.1f-%.1f" % T["warn"], "good: hits taken a minute": "%.1f" % T["hits"],
+			"good: flasks": "%d-%d" % T["flasks"], "good: falls": "1 in 10 at most", "good: fight, s": str(T["fight"]),
+			"careless: falls": "%d-%d" % T["falls"], "basic blow, % of a hero": "%d%%" % T["basic"], "heaviest blow, %": "%d%%" % T["heavy"],
+			"worst move or chain, top of roll": "80% at most", "worst one harder blow, top of roll": "60% at most"}
+	_put("")
+	_put("=== %s (%s), floor %d: today against target ===" % [kind, T.get("profile", "?"), FLOOR_OF[kind]])
+	_put("%-38s %-24s %-24s %s" % ["", "TODAY (switch off)", "BOSS_FEAR ON", "TARGET (part h)"])
+	var names: Array = []
+	for k in (on if not on.is_empty() else off):
+		if not str(k).begins_with("_"):
+			names.append(k)
+	for k in names:
+		_put("%-38s %-24s %-24s %s" % [k, str(off.get(k, "-")), str(on.get(k, "-")), str(tg.get(k, ""))])
+	for s in [off, on]:
+		if s.has("_worst") and (float(s["_worst"]) > 0.8 or float(s["_single"]) > 0.6):
+			_put("RULE 3 BROKEN (%s): a move or chain past four fifths of a whole hero, or one harder blow past three fifths" % ("off" if is_same(s, off) else "on"))
+
+
+# --- THE FILM ---
+
+func film(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
+	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
+	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
+	var was: bool = Fear.BOSS_FEAR
+	HeroS.BOSS_HIT_HARDER = false
+	for side in ["off", "on"]:
+		Fear.BOSS_FEAR = side == "on"
+		# (WS_PROFILE_FILM_SEED: the film's own seed, the same for both sides; 4242)
+		seed(int(OS.get_environment("WS_PROFILE_FILM_SEED")) if OS.has_environment("WS_PROFILE_FILM_SEED") else 4242)
+		var fd := "%s/frames_%s" % [dir, side]
+		DirAccess.make_dir_recursive_absolute(fd)
+		var layer := CanvasLayer.new()
+		layer.layer = 120
+		# (a plain line over it: which it is and what changed; WS_PROFILE_FILM_OFF / _ON its words, else these; and under it the
+		# hero's life and Barrier and the boss's life, as they are, every frame)
+		var said: String = OS.get_environment("WS_PROFILE_FILM_" + side.to_upper()) if OS.has_environment("WS_PROFILE_FILM_" + side.to_upper()) \
+			else ("TODAY (BOSS_FEAR off)  -  %s, the good player (%s)" % [kind, cls] if side == "off" else "BOSS_FEAR on: the FEAR table  -  %s, the good player (%s)" % [kind, cls])
+		var lab := Label.new()
+		lab.text = said.replace("|", "\n")
+		lab.position = Vector2(16, 64)
+		lab.add_theme_font_size_override("font_size", 26)
+		lab.add_theme_color_override("font_color", Color(1, 1, 1))
+		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		lab.add_theme_constant_override("outline_size", 6)
+		layer.add_child(lab)
+		var now := Label.new()
+		now.position = Vector2(16, 64 + 36 * (said.count("|") + 1) + 6)
+		now.add_theme_font_size_override("font_size", 24)
+		now.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
+		now.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		now.add_theme_constant_override("outline_size", 6)
+		layer.add_child(now)
+		var tell := func() -> void:
+			var b = M._d_boss()
+			now.text = "The %s: life %d / %d,  Barrier %d / %d%s" % [cls.capitalize(), int(ceilf(h.life)), int(h.max_life), int(ceilf(h.barrier)), int(h.max_barrier),
+				("\nThe boss: life %d / %d" % [int(ceilf(b.life)), int(b.max_life)]) if b != null and is_instance_valid(b) else ""]
+		M.get_tree().process_frame.connect(tell)
+		M.add_child(layer)
+		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], "good", secs, fd, secs)
+		M.get_tree().process_frame.disconnect(tell)
+		layer.queue_free()
+		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed (%s); his moves %s; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(),
+			", ".join(rec.get("blows", []).map(func(x): return "%s #%d %.0f%%" % [x["mv"], x["idx"], float(x["share"]) * 100.0])), str(rec.get("begun_ids", [])), str(rec.get("warned", []))])
+	Fear.BOSS_FEAR = was

@@ -254,6 +254,13 @@ var life := 1.0
 var max_life := 1.0
 var dmg_min := 1.0
 var dmg_max := 1.0
+## (BOSSES BY THEIR PROFILES, hero.gd: the breath, his blows as today until the hero's clock reaches it; and his last roll, for
+## the checks)
+var hard_until := 0.0
+var last_roll := 0.0
+## (BOSS_FEAR: the id of his move whose blow is being struck, while it is, for that move's own blow multiplier in his FEAR table,
+## boss_fear.gd `<kind>.<move>.hit`; "" else. Set by his script around harm_hero: chained.gd `_blow`)
+var fear_move := ""
 var speed := 1.0
 var pack_id := -1
 var boss := false
@@ -464,6 +471,12 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			pool.shuffle()
 			while words.size() < want and not pool.is_empty():
 				words.append(pool.pop_back())
+	# (BOSSES BY THEIR PROFILES, boss_fear.gd: with BOSS_FEAR on, his life multiplier, so that the floors' files do not change yet)
+	if boss and BossFear.has(kind):
+		var lk: float = float(BossFear.val(kind, "life", 1.0))
+		if lk != 1.0:
+			max_life = maxf(1.0, roundf(max_life * lk))
+			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -953,7 +966,11 @@ func _twice(hero, reaches: Callable, share: float) -> void:
 		return
 	mgr.after(0.28, func() -> void:
 		if not dead and hero.alive and reaches.call():
-			harm_hero(hero, _roll() * share * twin()))
+			# (BOSSES HIT HARDER, hero.gd: Twin's echo, as today)
+			var was_off: bool = hero.harder_off
+			hero.harder_off = true
+			harm_hero(hero, _roll() * share * twin())
+			hero.harder_off = was_off)
 
 
 func _blow(hero, dist: float, reach: float, share: float) -> bool:
@@ -1273,7 +1290,8 @@ func _turn_to(to: Vector2, dist: float) -> void:
 
 func _roll() -> float:
 	# (THE HIGH CITY, FLOOR 19: within the reach of a king's knight's standing banner, a third harder: act3/kknight.gd rally_of)
-	return randf_range(dmg_min, dmg_max) * KK.rally_of(self)
+	last_roll = randf_range(dmg_min, dmg_max)
+	return last_roll * KK.rally_of(self)
 
 
 # --- its own words ---
@@ -2485,6 +2503,7 @@ const BLUE_NAME := Color("#6f8cff")
 const YELLOW_NAME := Color("#ffe070")
 ## (the game's looks: art/bestiary.ts FIGURE_SIZE, art/icons.ts WORD_COLOR: fx_looks.gd)
 const Looks := preload("res://scripts/fx_looks.gd")
+const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
 
 

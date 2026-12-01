@@ -137,7 +137,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			# (her poison: who stands in it, a little each half second)
 			if hero.alive and t >= float(p["a"]) and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(QN.CLOUD["r"]) and A1.open_to(hero):
 				p["a"] = t + float(QN.CLOUD["every"])
-				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
+				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]), "", true)
 		"gqueen:ring":
 			# (time run out: every mirror still whole hurls its glass at him at once)
 			if int(p["c"]) == 0 and t >= float(QN.RING["long"]):

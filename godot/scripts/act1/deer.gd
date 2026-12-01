@@ -282,7 +282,7 @@ static func step_hedge(P, p: Dictionary) -> void:
 	var j_near: int = hedge_at().find(near)
 	if t - hedge_up(j_near) > 0.3 and t >= float(p["b"]) and open_to(hero):
 		p["b"] = t + float(STING["every"])
-		P._hurt(p, float(p["dmg"]) * float(STING["share"]), hero.world)
+		P._hurt(p, float(p["dmg"]) * float(STING["share"]), hero.world, "", true)
 
 
 static func _on(at: Vector2, f: Vector2, al: float, aside: float) -> Vector2:

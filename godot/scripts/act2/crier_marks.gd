@@ -89,7 +89,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			# (THE FLOOR TAKEN AWAY while its letters burn)
 			if t >= float(p["b"]) and CR.decree_burns(s, r.x, r.y, float(p["d"])):
 				p["b"] = t + float(D["every"])
-				P._hurt(p, float(p["dmg"]) * 0.4, hero.world)
+				P._hurt(p, float(p["dmg"]) * 0.4, hero.world, "", true)
 		"crier:call9":
 			# (out of each pool the Hushed come, two a pool, so many as he may call)
 			var pools: Array = p.get("pools", [])
