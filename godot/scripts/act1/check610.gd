@@ -42,6 +42,9 @@ func run(main, h, d: String) -> void:
 	loot.ring_lit = true
 	loot.furnace = "done"
 	loot.meld = "open"
+	# (well past the first meld too, loot.gd FIRST_MELD, on since 1 Dec 2026: a hero who has never melded has its banner in town,
+	# “Meld at the WORDSMITH”, in the mystic's place)
+	loot.meld_taught = true
 	loot.level = 20
 	loot.taught = true
 	loot.derive()

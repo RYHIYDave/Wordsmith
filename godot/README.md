@@ -2884,6 +2884,15 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   `--only=save_write` then `--only=save_read` 11 of 11; `--only=quests610` 41 of 41; `--only=descent` 13 of 19, the SAME 13 of
   19 on origin/main ecb4f773 run beside it (its step 12 on, the Meldstone's hand-in after the cage ride up, finds no
   “E: Wordsmith” prompt there: not this work's, and left for the Build lane to look at).
+- THE UPDATE OF 1 DEC 2026 (build/update-2026-12-01: the ten melds, the checks' mend, these two switches ON; each check alone,
+  its own data folder, `--fixed-fps 30 --phone=1266x585 --touch=1`): `--only=tenmelds` 42 of 42; `--only=shapewords` 48 of 48;
+  `--only=runebag` 19 of 19 (the mend's two found again, and the ten melds' card); `--only=stairsrule --cavein=1` 72 of 72;
+  `--only=fleshdust` 10 of 10; `--only=firstmeld` 95 of 95; `--only=meld` 15 of 15; `--only=quests610` 40 of 41, taught one
+  line (`act1/check610.gd`: its hero, well past the first lessons, past the first meld too, `meld_taught`; with FIRST_MELD on
+  and no meld made, the town's banner is “Meld at the WORDSMITH” in the mystic's place, its two town steps wrong before), its
+  one wrong `f6_reward_taken` (the stronghold's runedust not yet flown into him at 0.4 s, its own WAIT; right in the first
+  run and in `--part=holds` alone, 19 of 19); `--only=save_write` then `--only=save_read` 11 of 11, taught one line
+  (`check_save.gd`: its hero's first meld made, else that banner is up as it is read back).
 
 ## Not in it yet
 

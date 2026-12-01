@@ -45,6 +45,9 @@ func write(main, hero, dir: String) -> void:
 	loot.furnace = "done"
 	loot.meld = "open"
 	loot.meld_ask = true
+	# (his first meld made, loot.gd FIRST_MELD, on since 1 Dec 2026: else its banner, “Meld at the WORDSMITH”, is up in town when
+	# read back; the flag's own reading back is check_first_meld.gd's)
+	loot.meld_taught = true
 	loot.taught = true
 	loot.cleared = 7
 	M.way_depth = 8
