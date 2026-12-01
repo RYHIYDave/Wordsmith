@@ -2759,7 +2759,19 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   - An old save (the Meldstone given, no `meldTaught`): taught if a melded or ranked word is found (the meta's `known`) or held;
     else it waits (`save.gd melded_before`).
 - CHECKS (1 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME; both switches off in the
-  game, the two new checks set them themselves and put them back): RESULTS_HERE
+  game, the two new checks set them themselves and put them back): `--only=fleshdust` (`scripts/check_flesh_dust.gd`) 10 of 10:
+  off, no runedust and the Meldstone; on, one heap of 3 by where he fell, hidden and not taken with the hero on it, first seen
+  2.80 s after the kill, hidden still at 2.77 s (its picture a frame behind the heap's clock), taken (+3, “+3 RUNEDUST”); again with melding open, 3 and no
+  Meldstone; an endless floor 5, 3; the practice room and a minifm, none; in town, his class's pair melded at once.
+  `--only=firstmeld` (`scripts/check_first_meld.gd`) 95 of 95: off, the two lesson lines and no step; on, all six classes
+  through all seven steps (each line as the doc writes it, what is pointed at, each press moving it on, done at the meld, his
+  last words on closing, never again, `meldTaught` saved); then closed mid-way, left town, no runedust, a pair word sold, B
+  laid first, off his pair, two of one word as the first meld, the flag read back and an old save both ways, the practice room,
+  a test hero, an endless level. The checks of today's numbers the drop doc lists, both switches off: `--only=meld` 15 of 15;
+  `--only=runebag` 16 of 18 (its two wrong, Scald forming in the hollow and flying into the bag, the same as on main);
+  `--only=save_write` then `--only=save_read` 11 of 11; `--only=quests610` 41 of 41; `--only=descent` 13 of 19, the SAME 13 of
+  19 on origin/main ecb4f773 run beside it (its step 12 on, the Meldstone's hand-in after the cage ride up, finds no
+  “E: Wordsmith” prompt there: not this work's, and left for the Build lane to look at).
 
 ## Not in it yet
 
