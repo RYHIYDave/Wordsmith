@@ -141,14 +141,14 @@ static var ACTION_SPEED := true
 static var ATTACK_SPEED := true
 static var FRENZY_ON_HIT := true
 ## THE MIRROR STANDS (the card change-the-shape-words-rules; docs/gameplay/seven_small_rule_changes.md, part 5): Mirroring behind
-## leaves one Mirror for 6 s that repeats every attack he makes. OFF: pictures first. Art's part only so far, the LOOKS
+## leaves one Mirror for 6 s that repeats every attack he makes. ON, at his yes, 30 Nov 2026. Art's part only so far, the LOOKS
 ## (fx_words7.gd, "THE MIRROR STANDS"): with it on, a repeat lights the Mirror and leaves it whole (`mirrorCast`), its 6 s begun
 ## again shimmers up it (`mirrorStand`), it cracks in its last second and breaks once (`mirrorBreak`). Build makes the rule under
 ## this same switch (last_words.gd cast). With it off, the Mirror is drawn exactly as before.
-static var MIRROR_STANDS := false
+static var MIRROR_STANDS := true
 ## THE SEVEN SMALL RULE CHANGES, TO HIS NEW DESCRIPTIONS (docs/gameplay/seven_small_rule_changes.md; the card
-## change-the-shape-words-rules; his words, 29 Nov 2026, in each part of the design). TEN SWITCHES, ONE TO A RULE, ALL OFF UNTIL HIS
-## YES (MIRROR_STANDS, above, is the fifth part's): with all ten off every number, line and blow is the game's as it was
+## change-the-shape-words-rules; his words, 29 Nov 2026, in each part of the design). TEN SWITCHES, ONE TO A RULE, ALL ON, AT HIS
+## YES, 30 Nov 2026 (MIRROR_STANDS, above, is the fifth part's): with all ten off every number, line and blow is the game's as it was
 ## (check_shape_words_dump.gd and check_damage_words_dump.gd, written before and after: the same to the byte). `WS_<NAME>=1` turns
 ## one on for a run (`_static_init`); a check turns one on and off with `shape`. The check: check_shape_words.gd (--only=shapewords).
 ##   WARD_ALLIES      Guarding behind, his words: “You and Allies within Ward Circle take 30% less damage.”: the ward's share at a
@@ -180,15 +180,15 @@ static var MIRROR_STANDS := false
 ##   ONE_STAGGER      One Stagger in the game, following his “Cracked Ground applies Stagger (Recommended)”: Cracked Ground and
 ##                    everything that staggers through it (the Smash, the melds) hold as a lesser stun's stagger holds: 0.5 s, an
 ##                    elite 0.25 s, a boss never, not over a stun, not again for 1.5 s after (monster.gd stagger_from).
-static var WARD_ALLIES := false
-static var STILL_ACTIONS := false
-static var CHILL_FEET_ONLY := false
-static var BUBBLE_SHOTS_FLY := false
-static var THORNS_BLEED := false
-static var PLUNDER_PULL := false
-static var DOOR_ROLL := false
-static var SUNDER_STAGGER := false
-static var ONE_STAGGER := false
+static var WARD_ALLIES := true
+static var STILL_ACTIONS := true
+static var CHILL_FEET_ONLY := true
+static var BUBBLE_SHOTS_FLY := true
+static var THORNS_BLEED := true
+static var PLUNDER_PULL := true
+static var DOOR_ROLL := true
+static var SUNDER_STAGGER := true
+static var ONE_STAGGER := true
 ## (the ten, in the design's order)
 const SHAPE := ["WARD_ALLIES", "STILL_ACTIONS", "CHILL_FEET_ONLY", "BUBBLE_SHOTS_FLY", "THORNS_BLEED", "PLUNDER_PULL", "MIRROR_STANDS",
 	"DOOR_ROLL", "SUNDER_STAGGER", "ONE_STAGGER"]
@@ -345,10 +345,12 @@ static func _static_init() -> void:
 		ATTACK_SPEED = true
 	if OS.get_environment("WS_FRENZY_ON_HIT") == "1":
 		FRENZY_ON_HIT = true
-	# (THE SEVEN SMALL RULE CHANGES: on for a run, for a film or a phone build to try)
+	# (THE SEVEN SMALL RULE CHANGES, all on: WS_<NAME>=0 turns one off for a run, as for the dump of the game as it was)
 	for k in SHAPE:
 		if OS.get_environment("WS_" + k) == "1":
 			shape(k, true)
+		elif OS.get_environment("WS_" + k) == "0":
+			shape(k, false)
 	# (and the four choices' other answers, for a run of the damage check: WS_POISON_HIT=0, WS_BEHIND_SOFT=0.85, WS_LIGHT_SPLASH=0.5,
 	# WS_SHOCK_BEAT_SECS=1,3)
 	if OS.has_environment("WS_POISON_HIT"):
