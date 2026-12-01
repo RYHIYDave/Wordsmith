@@ -143,6 +143,24 @@ func run(main, hero, dir: String) -> void:
 	rb.open_card(meld_w)
 	await M._wait(0.3)
 	await _snap(dir, "r06_card_meld")
+	# (the longest card held, the Story chat's texts in, 1 Dec 2026: Fervor's, and the card run down to its end)
+	var long_w := ""
+	var long_n := 0
+	for w in rb.held_ids():
+		var wd: Dictionary = Words.word(w)
+		var n := 0
+		for k in ["about", "frontText", "behindText", "monsterText"]:
+			n += str(wd.get(k, "")).length()
+		if n > long_n:
+			long_n = n
+			long_w = w
+	if long_w != "":
+		rb.open_card(long_w)
+		await M._wait(0.3)
+		await _snap(dir, "r06b_card_longest")
+		rb.card_scroll = 9999.0
+		await M._wait(0.3)
+		await _snap(dir, "r06c_card_longest_end")
 	rb.card = ""
 	# --- the scroll bar held: the whole bag at once, its bubble
 	rb.sort = "A-Z"

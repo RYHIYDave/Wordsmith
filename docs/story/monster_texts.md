@@ -6,6 +6,8 @@ same wording as the hero's texts (his pick for Power, 30 Nov 2026: "Like the her
 numbers shown on base words; "you" is the hero. Numbers are the game's: hero.gd (a monster's blow on him),
 monster.gd, chained_rare.gd (game.ts spawn: Power, Swift, Guarding), words.json.
 
+IN THE GAME since 1 Dec 2026, but for the texts kept back: `word_wording.md`, "IN THE GAME".
+
 ## The rules he added for monsters (30 Nov 2026)
 
 - Same wording as the hero's texts; "you" is the hero (his pick for Power: "Like the hero's (Recommended)").
@@ -205,7 +207,7 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 - TEMPO (Twin, Frenzied) REDO: Attacks hit twice, faster at low life. Each hit grants 8% increased action speed, up to 40%. Every 3rd hit slows you by 60% for 0.35 seconds.
 - REDOUBT (Twin, Guarding): Attacks hit twice, has a Barrier. When the Barrier breaks, a second Barrier of 8% of maximum life forms, once.
 - REVERB (Twin, Lasting) REDO: Attacks hit twice, effects last longer. Each hit makes the poison, Burn and slow on you last 20% longer, up to 12 seconds. Each hit strikes you again 0.5 seconds later for 30% of its damage.
-- STACCATO (Twin, Fleeting): Attacks hit twice, effects are shorter. The second hit comes with no warning. FLAG (its number is in the monster's wind-up, not found)
+- STACCATO (Twin, Fleeting): Attacks hit twice, effects are shorter. (Build, 1 Dec 2026: on a monster its own part only shows a picture, foe_melds46.gd; "The second hit comes with no warning." taken out, parts only)
 - RIPPLE (Twin, Vast): Attacks hit twice, increased AOE. Hits burst within 2.4 tiles for 30% of attack damage after 0.35 seconds.
 - BLOODBLOOM (Leech, Volatile): Heals on hit, explodes on death. On death, heals monsters within 2.5 tiles for 12% of their maximum life.
 - LANCET (Leech, Precise) REDO: Heals on hit, ignores armour. 15% chance to deal a critical hit; a critical hit heals 12% of maximum life. Every 3rd hit, take 1.2% of your maximum life as damage per second for 3 seconds.
@@ -230,11 +232,11 @@ on him (hero.gd shock_t). REDO marks a redone meld: its first part kept, its add
 - SPREE (Frenzied, Fleeting): Faster at low life, effects are shorter. Every 2.5 seconds, 100% increased action speed for 0.6 seconds.
 - RAMPAGE (Frenzied, Vast): Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75 tiles, the lower the monster's life, for 30% of attack damage after 0.4 seconds.
 - SANCTUARY (Guarding, Lasting): Has a Barrier, effects last longer. When the Barrier breaks, a Barrier of 10% of maximum life grows back after 3 seconds.
-- PARRY (Guarding, Fleeting): Has a Barrier, effects are shorter. After each hit, gains a Barrier of 10% of maximum life and takes 70% less damage for 0.5 seconds. FLAG (the 70% is in the tune; where it is read not found)
+- PARRY (Guarding, Fleeting): Has a Barrier, effects are shorter. After each hit, gains a Barrier of 10% of maximum life. (Build, 1 Dec 2026: the 70% less damage, tune foeLess, is never read by the game, foe_melds46.gd: taken out)
 - AEGIS (Guarding, Vast): Has a Barrier, increased AOE. When the Barrier forms, monsters within 3 tiles gain a Barrier of 50% of it.
 - HOURGLASS (Lasting, Fleeting) REDO: Effects last longer, effects are shorter. Each hit makes the poison and Burn on you last 20% longer and deal 20% more damage. While poison, Burn or a slow is on you, after 3 seconds all that is left of the poison and Burn strikes at once, up to 25% of your maximum life.
 - AFTERMATH (Lasting, Vast): Effects last longer, increased AOE. Hits leave cracked ground within 1 tile for 3 seconds that deals 30% of attack damage per second.
-- WHIPCRACK (Fleeting, Vast): Effects are shorter, increased AOE. Attacks wind up 50% faster. FLAG (the 50% is in the tune; where it is read not found)
+- WHIPCRACK (Fleeting, Vast): Effects are shorter, increased AOE. (Build, 1 Dec 2026: the tune's foeWindup 0.5 is never read, foe_melds46.gd: "Attacks wind up 50% faster." taken out, parts only)
 - MAW (Pulling, Power): Pulls you, increased damage and life. The next hit after pulling you deals 35% more damage.
 - SUMP (Pulling, Poison): Pulls you, deals poison damage over time. Each hit adds 50% of its damage as poison damage over 4 seconds.
 - DRIFT (Pulling, Frost): Pulls you, converts attack damage to frost damage, slows you. While you are slowed, pulls you 100% farther.
@@ -339,7 +341,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - CHARNEL (Reaping, Power): Rises once on death, increased damage and life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5 tiles every 2 seconds for 100% of attack damage after 0.8 seconds.
 - IMPALER (Piercing, Power): Projectiles pass through walls, increased damage and life. Each wall a projectile passes through makes the projectile deal 40% more damage.
 - STINGER (Piercing, Poison): Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6 tiles for 3 seconds that deals 24% of attack damage per second.
-- ICELANCE (Piercing, Frost): Projectiles pass through walls, converts attack damage to frost damage, slows you. A hit while you are slowed freezes you for a moment. FLAG (its number not found)
+- ICELANCE (Piercing, Frost): Projectiles pass through walls, converts attack damage to frost damage, slows you. Every 2nd hit while you are slowed slows you by 60% for 0.6 seconds. (Build, 1 Dec 2026: foe_meldshigh.gd, every 2nd hit while he is Chilled, hold_by_meld(0.6), a 60% slow since stuns were made rare)
 - SUNSPEAR (Piercing, Flame): Projectiles pass through walls, converts attack damage to fire damage, applies Burn. Projectiles leave a line of fire 0.5 tiles wide for 2.5 seconds that deals 30% of attack damage as fire damage per second.
 - STORMLANCE (Piercing, Lightning): Projectiles pass through walls, converts attack damage to lightning damage, makes you take more damage. A projectile that passes close by arcs to you.
 - DART (Piercing, Swift): Projectiles pass through walls, increased movement and action speed. 20% increased action speed. Steps 0.9 tiles aside after each shot.
@@ -371,7 +373,7 @@ A meld with no monster effect of its own in the code says only its parts (marked
 - ARTERY (Bleeding, Precise): Deals damage over time, ignores armour. Every 3rd hit makes the bleeding 200% stronger for 1.5 seconds.
 - BLOODRAGE (Bleeding, Frenzied): Deals damage over time, faster at low life. The bleeding is up to 100% stronger, the lower the monster's life. 30% increased action speed while you are bleeding.
 - THORNSHIELD (Bleeding, Guarding): Deals damage over time, has a Barrier. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8 tiles for 60% of attack damage after 0.3 seconds.
-- HEMORRHAGE (Bleeding, Lasting): Deals damage over time, effects last longer. The bleeding lasts longer and grows stronger; at full, the wound bursts and opens again. FLAG (its numbers not found)
+- HEMORRHAGE (Bleeding, Lasting): Deals damage over time, effects last longer. The bleeding grows 50% stronger each second after the monster's last hit. After 2 seconds, the wound bursts and opens again for 4 seconds. (Build, 1 Dec 2026: foe_meldshigh.gd bleed_k, the bite x 1 + 0.5 a second since its last hit; at 2 it bursts, begun again, 4 s at least)
 - PAPERCUT (Bleeding, Fleeting): Deals damage over time, effects are shorter. Each hit leaves a cut, up to 5: each cut makes hits deal 6% more damage. The bleeding deals its damage 50% faster.
 - BRAMBLE (Bleeding, Vast): Deals damage over time, increased AOE. (parts only)
 - FISHHOOK (Bleeding, Pulling): Deals damage over time, pulls you. A pull makes the bleeding 50% stronger.

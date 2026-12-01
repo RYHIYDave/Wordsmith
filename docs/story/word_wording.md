@@ -5,6 +5,25 @@ The Story chat's record for the queue card `shorten-meld-descriptions-so-they-sa
 time, are in that card's notes; this file holds what came of them. NOTHING HERE IS IN THE GAME YET:
 the texts go in after he has seen them all, and after the rule cards named below are built.
 
+## IN THE GAME (the Build agent, 1 Dec 2026)
+
+His word, 30 Nov 2026, asked what to do with the finished texts: "Update the words doc. Then put them in the game".
+In the game now (`godot/assets/words/words.json`: `words`, `foe.page`, `foe.text`; `melds52.json`: `words`, `redo`,
+`extra`, `onrushQuick`), by id: every text with no RULE mark, and every text whose RULE card is live (the damage words
+reworked, attack speed and Frenzy with Frenzied II, the seven small rule changes with Sunder, the door words' roll,
+Onrush behind). Code-made lines set to these texts: Plundering in front (`melds52.gd`), the door words' short line under
+the roll (`door_words.gd line`). The move pages' own lines (`words.gd resolve`, with his own numbers) are not these texts
+and are as they were.
+
+KEPT AT THE OLD TEXT, until their cards are built: Eruption, Thunder, Blight (both sides); Demolition behind; Bloodlust
+in front; Berserk (both); Upheaval behind; Fumes in front; the fourteen melds of `change-fronts-leave-nothing-on-the-floor`
+(Stinger, Gangrene, Smoulder, Inferno, Glide, Spearwall, Bastion, Aftermath, Longspear, Resonance, Quietus, Thornspray,
+Bloodhex, Tangle: both sides); Heavy's seven FLAG melds (`fix-heavy-melds-built-on-the-stun`: Bedrock, Daze, Gravity,
+Burden, Standstill, Anchor, Mangle: both sides) and Heavy II in front; the rank II grounds' "Status stronger" (Flame II,
+Frost II, Lightning II, Bleeding II behind); Charnel in front (waits on Design).
+
+THE FIVE FLAGGED MONSTER TEXTS, set to what the game does (`monster_texts.md`, each line mended there too).
+
 The 28 base words went through him one at a time on 29 Nov 2026 (17:20 to 20:52, his clock). The
 melds (650 texts) come next, written from this pattern.
 

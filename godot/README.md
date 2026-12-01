@@ -2584,6 +2584,34 @@ begins its 6 s again, is also repeated by it, “Yes, it repeats it too (Recomme
   rune's range on the Rim's door, the rolled number as the door opens). Made 30 Nov 2026 at 1266x584, 22.5 s,
   `scratchpad/shape-words/shape_words_film.mp4` with its nine stills; looked at, frame by frame at its moments.
 
+## The words' new short texts, the Story chat's (the Build agent, 1 Dec 2026)
+
+His ask, to the Story chat: “I’d like to get the description of some of the melds to better reflect what it is that they are
+doing without being so wordy...”; on 30 Nov 2026, asked what to do with the finished texts: “Update the words doc. Then put them
+in the game”. The texts: `docs/story/word_wording.md` (the pattern, the base words, Greed, the door words, Sunder, Onrush, the 26
+rank II words), `meld_texts.md` (the 325 melds), `monster_texts.md` (ON A MONSTER); what went in and what waits:
+`word_wording.md`, “IN THE GAME”.
+
+- WHERE: swapped by id, no number in the code changed: `words.json` `words` (the 28 words, the 23 melds, Power II to Poison II:
+  front, behind, on a monster), `foe.page` (on a monster, whole) and `foe.text` (its own part, after the first sentence);
+  `melds52.json` `words` (the other melds, Twin II to Surging II), `redo` (the shown texts of the 60 redone, the same), `extra`
+  (Greed, the door words). Onrush behind's is `onrushQuick` (his own, already this text; the switch-off texts left as they were).
+  In code: Plundering in front's line (`melds52.gd`, set over words.json since Greed) and the door words' short line under the
+  roll (`door_words.gd line`). The move pages' own lines (`words.gd resolve`, his own numbers) are not these texts: as they were.
+- KEPT AT THE OLD TEXT (their RULE cards not built): Eruption, Thunder, Blight, Berserk, both sides; Demolition, Upheaval behind;
+  Bloodlust, Fumes in front; the 14 melds of `change-fronts-leave-nothing-on-the-floor`; Heavy's 7 FLAG melds and Heavy II in front
+  (`fix-heavy-melds-built-on-the-stun`); Flame II, Frost II, Lightning II, Bleeding II behind (“Status stronger”, not built);
+  Charnel in front (Design's).
+- THE FIVE FLAGGED MONSTER TEXTS, to what the game does: Staccato and Whipcrack parts only (their own part on a monster only a
+  picture; Whipcrack's `foeWindup` never read); Parry's “70% less damage for 0.5 seconds” out (`foeLess` never read: its 10%
+  Barrier stays); Icelance “Every 2nd hit while you are slowed slows you by 60% for 0.6 seconds” (`foe_meldshigh.gd`,
+  `hold_by_meld`); Hemorrhage “grows 50% stronger each second after the monster's last hit. After 2 seconds, the wound bursts and
+  opens again for 4 seconds” (`bleed_k`).
+- CHECKS (1 Dec 2026, `--fixed-fps 30 --phone=1266x585 --touch=1`): `--only=runebag` 16 of 18 with two new pictures, the
+  longest card held (Fervor) and run to its end (`r06b`, `r06c`): the card scrolls, every section read; its two wrong (Scald
+  forming in the hollow, and flying into the bag) the same with the old texts. `--only=rarerunes` 12 of 12 (Plundering's line
+  taught the new text); `--only=shapewords` 48 of 48 (the door words' line taught); `--only=onrushbehind` 23 of 23.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

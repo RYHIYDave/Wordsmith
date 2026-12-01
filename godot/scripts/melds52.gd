@@ -184,9 +184,9 @@ static func add_to(D: Dictionary) -> void:
 			for pg in D.get("lexPages", []):
 				if (pg["words"] as Array).has("plundering") and not (pg["words"] as Array).has(id):
 					pg["words"].append(id)
-	# (and Plundering's extra item, now Greed's: his yes to Greed, 24 Nov 2026)
+	# (and Plundering's extra item, now Greed's: his yes to Greed, 24 Nov 2026; the text the Story chat's, docs/story/word_wording.md)
 	if D["words"].has("plundering") and t.get("extra", {}).has("greed"):
-		D["words"]["plundering"]["frontText"] = "Kills drop more gold."
+		D["words"]["plundering"]["frontText"] = "On kill, enemies drop 50% more gold."
 	M["d52"] = t["melds"]
 	M["ranks52"] = t["ranks"]
 	# (on a monster, a level 2 rune laid with its rune makes it half as strong again: monster.gd word_share, foe.rankBy)

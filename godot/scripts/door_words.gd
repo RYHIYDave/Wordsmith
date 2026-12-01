@@ -121,16 +121,17 @@ static func rolled(w: String, n: int) -> String:
 ## What it does burned in, as the Rim's door says it (inventory.gd, the gate's lines): `short` its line under its name there.
 ## DOOR_ROLL: the range, the same on every rune.
 static func line(w: String, short := false) -> String:
+	# (the short line under the roll, the Story chat's text for the rune, docs/story/word_wording.md, less its "Rim's door only.")
 	if Words.DOOR_ROLL:
 		match w:
 			"chains":
-				return "100% to 200% more chained rares." if short else "100% to 200% more chained rares in it, rolled as the door opens"
+				return "100% to 200% more Chained Rares." if short else "100% to 200% more chained rares in it, rolled as the door opens"
 			"siege":
-				return "100% to 200% more strongholds." if short else "100% to 200% more strongholds in it, rolled as the door opens"
+				return "100% to 200% more Strongholds." if short else "100% to 200% more strongholds in it, rolled as the door opens"
 			"toll":
-				return "The Muffled Bells for sure, 100% to 200% more tough ones." if short else "The Muffled Bells in it for sure, and 100% to 200% more tough ones at the bells, rolled as the door opens"
+				return "Muffled Bells always appear. Muffled Bells call 100% to 200% more tough enemies." if short else "The Muffled Bells in it for sure, and 100% to 200% more tough ones at the bells, rolled as the door opens"
 			"crown":
-				return "Royal packs for sure, 100% to 200% more." if short else "Royal packs in it for sure, and 100% to 200% more of them, rolled as the door opens"
+				return "Royal Packs always appear. 100% to 200% more Royal Packs." if short else "Royal packs in it for sure, and 100% to 200% more of them, rolled as the door opens"
 	match w:
 		"chains":
 			return "Twice as many chained rares." if short else "Twice as many chained rares in it"

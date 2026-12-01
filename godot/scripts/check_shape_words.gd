@@ -626,7 +626,7 @@ func _doors() -> void:
 		if str(msg["text"]).begins_with("Burned in"):
 			last_said = str(msg["text"])
 	_line(apart and named and in_range, "6. as the door opens each word rolls its own whole number, 100 to 200 (30 doors: apart %s): “%s”" % [apart, last_said])
-	_line(DoorWords.line("chains", true) == "100% to 200% more chained rares." and DoorWords.line("crown").contains("100% to 200% more"),
+	_line(DoorWords.line("chains", true) == "100% to 200% more Chained Rares." and DoorWords.line("crown").contains("100% to 200% more"),
 		"6. the rune and the door say the range, the same on every rune: “%s”" % DoorWords.line("chains", true))
 	M.plan = ["siege", "toll"]
 	var run: Dictionary = Save.run_of(M)

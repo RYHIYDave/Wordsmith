@@ -39,9 +39,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of force.",
-   "frontText": "More damage and a bigger hit.",
-   "behindText": "Each hit that lands builds a short damage bonus.",
-   "monsterText": "Hits harder and has more life."
+   "frontText": "25% increased physical damage, 20% increased AOE. Single Target attacks hit nearby enemies for 50% damage.",
+   "behindText": "On hit, gain Might. Might: 6% increased damage for 5 seconds. Stacks up to 5 times.",
+   "monsterText": "40% increased damage. 30% increased life."
   },
   "poison": {
    "id": "poison",
@@ -52,9 +52,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of venom. A slow death.",
-   "frontText": "A weaker hit that poisons. Poison stacks.",
-   "behindText": "Leaves a cloud of poison.",
-   "monsterText": "Poisons you."
+   "frontText": "Converts attack damage to poison damage. 25% increased poison damage. On hit, apply Poison. Poison: Apply 20% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.",
+   "behindText": "Leaves a Poison Cloud for 5 seconds. Poison Cloud: Enemies within Poison Cloud take 25% of attack damage as poison damage per second, and for 2 seconds after leaving.",
+   "monsterText": "On hit, take 60% of attack damage as poison damage over 4 seconds."
   },
   "frost": {
    "id": "frost",
@@ -65,9 +65,9 @@
    "attr": "int",
    "element": "frost",
    "about": "The word of cold.",
-   "frontText": "Frost damage. Chills, then freezes.",
-   "behindText": "Passes through, hits softer, leaves ice that slows.",
-   "monsterText": "Deals frost damage and slows you."
+   "frontText": "Converts attack damage to frost damage. 25% increased frost damage. On hit, apply Chill. Chill: Slowed by 30% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. 0.6 seconds on Elites. Does not affect Bosses. Single Target attacks hit nearby enemies for 100% damage.",
+   "behindText": "Leaves Frozen Ground for 4 seconds. Frozen Ground: Enemies within Frozen Ground are Chilled.",
+   "monsterText": "Converts attack damage to frost damage. On hit, you are slowed by 30% for 2 seconds."
   },
   "fire": {
    "id": "fire",
@@ -78,9 +78,9 @@
    "attr": "int",
    "element": "fire",
    "about": "The word of fire.",
-   "frontText": "Fire damage. Explodes and sets enemies burning.",
-   "behindText": "Passes through, hits softer, leaves burning ground.",
-   "monsterText": "Deals fire damage and sets you burning."
+   "frontText": "Converts attack damage to fire damage. 25% increased fire damage. On hit, apply Burn. Burn: Apply 30% of attack damage as fire damage over 3 seconds. Single Target attacks hit nearby enemies for 100% damage.",
+   "behindText": "Leaves Burning Ground for 4 seconds. Burning Ground: Enemies within Burning Ground are Burned.",
+   "monsterText": "Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of attack damage as fire damage over 3 seconds."
   },
   "lightning": {
    "id": "lightning",
@@ -91,9 +91,9 @@
    "attr": "int",
    "element": "lightning",
    "about": "The word of storms.",
-   "frontText": "Lightning damage. Arcs to nearby enemies.",
-   "behindText": "Passes through, hits softer, leaves a storm that strikes.",
-   "monsterText": "Deals lightning damage and shocks you."
+   "frontText": "Converts attack damage to lightning damage. 25% increased lightning damage. On hit, apply Shock. Shock: Arcs to another Shocked enemy for 40% of attack damage every 2 seconds. Lasts 4 seconds. Single Target attacks hit nearby enemies for 100% damage.",
+   "behindText": "Leaves Shocked Ground for 4 seconds. Shocked Ground: Enemies within Shocked Ground are Shocked.",
+   "monsterText": "Converts attack damage to lightning damage. On hit, take 20% more damage for 3 seconds."
   },
   "swift": {
    "id": "swift",
@@ -104,9 +104,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of speed.",
-   "frontText": "Faster to use again.",
-   "behindText": "Each use gives you a burst of speed.",
-   "monsterText": "Moves and attacks faster."
+   "frontText": "20% increased action speed. 30% increased projectile speed.",
+   "behindText": "On use, gain Speed Burst for 3 seconds. Speed Burst: 15% increased movement speed and +45 dodge.",
+   "monsterText": "35% increased movement speed. 30% increased action speed."
   },
   "heavy": {
    "id": "heavy",
@@ -117,9 +117,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of weight. Slow, and crushing.",
-   "frontText": "Slower, hits much harder and stuns.",
-   "behindText": "Leaves cracked ground that staggers enemies.",
-   "monsterText": "Its blows knock you back."
+   "frontText": "50% increased damage. 25% reduced action speed. On hit, apply Stagger. Stagger: Cannot act for 0.5 seconds, then cannot be staggered again for 1.5 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
+   "behindText": "Leaves Cracked Ground for 4 seconds. Cracked Ground: Enemies within Cracked Ground are Staggered.",
+   "monsterText": "On hit, knock you back 0.6 tiles."
   },
   "twin": {
    "id": "twin",
@@ -130,9 +130,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of doubling. Two of a thing, each the weaker for it.",
-   "frontText": "Strikes, fires or bursts twice, each time weaker.",
-   "behindText": "Repeats itself a moment later, weaker.",
-   "monsterText": "Attacks twice."
+   "frontText": "45% reduced damage. Attacks hit twice.",
+   "behindText": "Attacks repeat after 0.8 seconds for 40% damage.",
+   "monsterText": "Attacks hit twice."
   },
   "leech": {
    "id": "leech",
@@ -143,9 +143,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of hunger. It takes life from what it touches.",
-   "frontText": "Heals you for every enemy hit.",
-   "behindText": "Enemies it kills drop life orbs.",
-   "monsterText": "Heals when it hits you."
+   "frontText": "On hit, heal 1 life per enemy hit.",
+   "behindText": "On kill, 35% chance to drop a Life Orb. Life Orb: Heals 15% of your life.",
+   "monsterText": "On hit, heal for 100% of the damage dealt."
   },
   "volatile": {
    "id": "volatile",
@@ -156,9 +156,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of ruin. Things burst.",
-   "frontText": "Enemies it kills explode.",
-   "behindText": "Leaves a rune that detonates a moment later.",
-   "monsterText": "Explodes when it dies."
+   "frontText": "On kill, the enemy explodes, dealing 12% of its life as damage to nearby enemies.",
+   "behindText": "Leaves a Volatile Rune. Volatile Rune: Detonates after 1.2 seconds for 70% of attack damage.",
+   "monsterText": "On death, explode after 0.7 seconds for 150% of attack damage within 1.8 tiles."
   },
   "precise": {
    "id": "precise",
@@ -169,9 +169,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of the exact. Narrow, and deadly.",
-   "frontText": "More damage, a smaller area.",
-   "behindText": "Marks an enemy: your next hit on it is a certain critical.",
-   "monsterText": "Its hits find the gaps in your armour."
+   "frontText": "30% increased damage. 30% reduced AOE.",
+   "behindText": "On hit, apply Mark to the first enemy hit. Mark: The next hit on a Marked enemy is a critical hit. Lasts 5 seconds.",
+   "monsterText": "Attacks ignore 50% of your armour."
   },
   "frenzied": {
    "id": "frenzied",
@@ -182,9 +182,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of rage. Faster, and faster.",
-   "frontText": "Each use makes the next faster, up to five times.",
-   "behindText": "Kills keep the frenzy going.",
-   "monsterText": "Speeds up as it is hurt."
+   "frontText": "Up to 60% increased damage, the lower your life.",
+   "behindText": "On hit, gain Frenzy. Frenzy: 8% increased attack speed for 5 seconds. Stacks up to 5 times.",
+   "monsterText": "Up to 50% increased action speed, the lower the monster's life."
   },
   "guarding": {
    "id": "guarding",
@@ -195,9 +195,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of the shield. It keeps you.",
-   "frontText": "Each use gives you a brief shield.",
-   "behindText": "Leaves a ward circle: you take less damage inside it.",
-   "monsterText": "Carries a shield that soaks damage."
+   "frontText": "On use, gain 10% of your maximum life as Barrier for 3 seconds.",
+   "behindText": "Leaves a Ward Circle for 4 seconds. Ward Circle: You and Allies within Ward Circle take 30% less damage.",
+   "monsterText": "Has a Barrier of 20% of maximum life."
   },
   "lasting": {
    "id": "lasting",
@@ -208,9 +208,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the long hour. What it makes, stays.",
-   "frontText": "Everything it makes and gives lasts half again as long.",
-   "behindText": "Everything it makes and gives lasts half again as long.",
-   "monsterText": "Its poison, burning and chill last longer on you."
+   "frontText": "Effects of this attack are 50% longer.",
+   "behindText": "Effects of this attack are 50% longer.",
+   "monsterText": "Effects of the monster's attacks are 50% longer."
   },
   "fleeting": {
    "id": "fleeting",
@@ -221,9 +221,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of the moment. All of it, sooner.",
-   "frontText": "Everything it makes and gives is a third shorter, and does as much in that time.",
-   "behindText": "Everything it makes and gives is a third shorter, and does as much in that time.",
-   "monsterText": "Its poison and burning hurt you faster."
+   "frontText": "Effects of this attack are 33% shorter. Buffs are 33% stronger.",
+   "behindText": "Effects of this attack are 33% shorter. Buffs are 33% stronger.",
+   "monsterText": "Effects of the monster's attacks are 33% shorter."
   },
   "vast": {
    "id": "vast",
@@ -234,9 +234,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of the wide. Broad, and lighter.",
-   "frontText": "A much bigger area, a little less damage.",
-   "behindText": "Each hit splashes onto the enemies near what it hits.",
-   "monsterText": "Its attacks reach wider."
+   "frontText": "15% reduced damage. 40% increased AOE.",
+   "behindText": "On hit, deal 25% of attack damage to nearby enemies.",
+   "monsterText": "30% increased AOE."
   },
   "pulling": {
    "id": "pulling",
@@ -247,9 +247,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the drawing in. Everything comes to it.",
-   "frontText": "Drags the enemies it hits toward where it struck.",
-   "behindText": "Leaves a vortex that keeps drawing enemies in.",
-   "monsterText": "Its blows drag you toward it."
+   "frontText": "On hit, pull enemies up to 1.5 tiles toward the attack.",
+   "behindText": "Leaves a Vortex for 3 seconds. Vortex: Enemies within Vortex are pulled toward the center.",
+   "monsterText": "On hit, pull you up to 0.6 tiles toward the monster."
   },
   "splitting": {
    "id": "splitting",
@@ -260,9 +260,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of the breaking apart. One becomes many.",
-   "frontText": "Breaks into three smaller copies that fly on to other enemies.",
-   "behindText": "Where it ends, shards fly out in every direction.",
-   "monsterText": "Splits in two when it dies."
+   "frontText": "On first hit, the attack splits into 3 copies that seek other enemies for 40% of attack damage.",
+   "behindText": "Releases 6 Shards in every direction. Shards: Deal 25% of attack damage.",
+   "monsterText": "On death, splits into 2 monsters, each with 50% life."
   },
   "hexing": {
    "id": "hexing",
@@ -273,9 +273,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the curse. What it marks is undone.",
-   "frontText": "Curses what it hits: it takes more damage from everything.",
-   "behindText": "Leaves a hex circle: enemies inside deal less damage.",
-   "monsterText": "Its blows curse you: you take more damage."
+   "frontText": "On hit, apply Hex. Hex: Take 20% more damage for 4 seconds.",
+   "behindText": "Leaves a Hex Circle for 4 seconds. Hex Circle: Enemies within Hex Circle deal 25% less damage.",
+   "monsterText": "On hit, take 20% more damage for 3 seconds."
   },
   "stilling": {
    "id": "stilling",
@@ -286,9 +286,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the held breath. Time slows for it.",
-   "frontText": "What it hits is slowed in time.",
-   "behindText": "Leaves a bubble where enemies and their shots crawl.",
-   "monsterText": "Its blows slow your cooldowns."
+   "frontText": "On hit, apply Still. Still: 40% reduced action speed for 2 seconds. 50% reduced effect on Bosses.",
+   "behindText": "Leaves a Time Bubble for 4 seconds. Time Bubble: Enemies within Time Bubble have 60% reduced action speed.",
+   "monsterText": "On hit, your cooldowns recover 40% slower for 4 seconds."
   },
   "binding": {
    "id": "binding",
@@ -299,9 +299,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of the knot. What it holds stays held.",
-   "frontText": "Holds the enemies it hits in place.",
-   "behindText": "Leaves a snare for the next enemy to cross.",
-   "monsterText": "Its blows root you to the spot."
+   "frontText": "On hit, apply Bind. Bind: Cannot move for 1.4 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
+   "behindText": "Leaves a Snare for 10 seconds. Snare: The next enemy to enter Snare is Bound for 1.8 seconds.",
+   "monsterText": "On hit, you cannot move for 0.8 seconds, then cannot be held again for 3 seconds."
   },
   "piercing": {
    "id": "piercing",
@@ -312,9 +312,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of the point. Nothing stands in its way.",
-   "frontText": "Goes through everything in its path.",
-   "behindText": "A lance of light strikes down its line a moment later.",
-   "monsterText": "Its shots fly through walls to reach you."
+   "frontText": "Attacks pierce all enemies. Melee attacks hit enemies up to 3 tiles behind the target for 60% of attack damage.",
+   "behindText": "After 0.5 seconds, a Lance strikes along the attack's path for 80% of attack damage.",
+   "monsterText": "Projectiles pass through walls."
   },
   "bleeding": {
    "id": "bleeding",
@@ -325,9 +325,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of the open wound. It does not close.",
-   "frontText": "Makes enemies bleed, worse while they move.",
-   "behindText": "Leaves thorns that cut whatever walks through.",
-   "monsterText": "Its blows make you bleed."
+   "frontText": "On hit, apply Bleed. Bleed: Take 15% of attack damage as physical damage per second for 4 seconds. Doubled while moving.",
+   "behindText": "Leaves Thorns for 5 seconds. Thorns: Enemies within Thorns are Bleeding.",
+   "monsterText": "On hit, take 1.2% of your maximum life as damage per second for 3 seconds."
   },
   "reaping": {
    "id": "reaping",
@@ -338,9 +338,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the harvest. What falls is gathered in.",
-   "frontText": "Kills leave a soul that takes time off your cooldowns.",
-   "behindText": "Kills raise a spirit that fights for you for a while.",
-   "monsterText": "Rises once after it dies."
+   "frontText": "On kill, reduce all cooldowns by 1 second.",
+   "behindText": "On kill, raise a Spirit for 6 seconds. Spirit: Attacks enemies for 50% of attack damage. Up to 3 Spirits.",
+   "monsterText": "On death, rises once after 1.5 seconds with 50% life. Does not affect Bosses."
   },
   "culling": {
    "id": "culling",
@@ -351,9 +351,9 @@
    "attr": "str",
    "element": null,
    "about": "The word of the end. The weak are taken.",
-   "frontText": "Enemies left nearly dead by its hit die outright.",
-   "behindText": "Leaves a reaper's mark that culls the first weak enemy to cross it.",
-   "monsterText": "Hits much harder when you are low."
+   "frontText": "On hit, kill enemies below 15% life. Elites must be below 7.5% life. Does not affect Bosses.",
+   "behindText": "Leaves a Reaper's Mark for 8 seconds. Reaper's Mark: Kills the first enemy below 30% life to enter Reaper's Mark. Elites must be below 15% life. Does not affect Bosses.",
+   "monsterText": "Deals 60% more damage while you are below 35% life."
   },
   "surging": {
    "id": "surging",
@@ -364,9 +364,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the swell. It gathers, then breaks.",
-   "frontText": "Every third use releases a shockwave round you.",
-   "behindText": "Your dodge releases a surge.",
-   "monsterText": "Sends out a shockwave every few seconds."
+   "frontText": "Every 3rd use releases a Shockwave around you for 80% of attack damage.",
+   "behindText": "On dodge, release a Surge around you for 60% of attack damage.",
+   "monsterText": "Every 5 seconds while you are within 6 tiles, releases a Shockwave within 2.4 tiles for 100% of attack damage after 0.8 seconds."
   },
   "plundering": {
    "id": "plundering",
@@ -377,9 +377,9 @@
    "attr": "dex",
    "element": null,
    "about": "The word of the taking. What is theirs is yours.",
-   "frontText": "Kills drop more gold, and sometimes an extra item.",
-   "behindText": "Gold bursts from kills and flies to you.",
-   "monsterText": "Each blow steals some of your gold, dropped when it dies."
+   "frontText": "On kill, enemies drop 50% more gold.",
+   "behindText": "On kill, enemies drop 25% more gold. Gold flies to you.",
+   "monsterText": "On hit, steal 2% of your gold, up to 6. Drops the stolen gold on death."
   },
   "mirroring": {
    "id": "mirroring",
@@ -390,9 +390,9 @@
    "attr": "int",
    "element": null,
    "about": "The word of the reflection. Two of you, where there was one.",
-   "frontText": "A reflection of you makes the same attack beside you, weaker.",
-   "behindText": "Leaves a mirror that repeats your next attack from where you stood.",
-   "monsterText": "Sends part of the harm you do it back at you."
+   "frontText": "A Reflection repeats the attack beside you for 40% of attack damage.",
+   "behindText": "Leaves a Mirror for 6 seconds. Mirror: Repeats your attacks from the Mirror for 25% of attack damage.",
+   "monsterText": "Reflects 15% of damage taken back to you, at most once every 0.4 seconds."
   },
   "eruption": {
    "id": "eruption",
@@ -409,7 +409,7 @@
    "about": "Power and Flame, melded.",
    "frontText": "A heavy fire hit. The blast leaves a pool of molten ground.",
    "behindText": "Hits build heat. At full heat the next hit erupts.",
-   "monsterText": ""
+   "monsterText": "Increased damage and life, converts attack damage to fire damage, applies Burn. Every 4th attack, erupts within 2.2 tiles for 140% of attack damage as fire damage after 0.8 seconds."
   },
   "avalanche": {
    "id": "avalanche",
@@ -424,9 +424,9 @@
    "attr": "int",
    "element": "frost",
    "about": "Power and Frost, melded.",
-   "frontText": "A heavy cold hit that shoves enemies back and freezes the ones it stops.",
-   "behindText": "Every hit on a chilled enemy hits harder.",
-   "monsterText": ""
+   "frontText": "Converts 50% of attack damage to physical damage and 50% to frost damage. Increased damage and AOE, applies Chill. On hit, push enemies 1.2 tiles. Enemies stopped by a wall or another enemy are Frozen. Does not affect Bosses.",
+   "behindText": "On hit, gain Might. Leaves Frozen Ground. 30% increased damage to Chilled enemies.",
+   "monsterText": "Increased damage and life, converts attack damage to frost damage, slows you. Deals 35% more damage while you are slowed."
   },
   "thunder": {
    "id": "thunder",
@@ -443,7 +443,7 @@
    "about": "Power and Lightning, melded.",
    "frontText": "One big bolt instead of arcs. It stuns.",
    "behindText": "Every few hits, a thunderclap bursts around you.",
-   "monsterText": ""
+   "monsterText": "Increased damage and life, converts attack damage to lightning damage, makes you take more damage. Every 3rd attack, releases a thunderclap within 2 tiles for 100% of attack damage as lightning damage after 0.75 seconds."
   },
   "blight": {
    "id": "blight",
@@ -460,7 +460,7 @@
    "about": "Power and Poison, melded.",
    "frontText": "The hit is not weakened, and poison bites harder the lower the enemy's life.",
    "behindText": "Poisoned enemies take more damage from everything.",
-   "monsterText": ""
+   "monsterText": "Increased damage and life, deals poison damage over time. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1 tile for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
   },
   "scald": {
    "id": "scald",
@@ -475,9 +475,9 @@
    "attr": "int",
    "element": "fire",
    "about": "Flame and Frost, melded.",
-   "frontText": "A burning enemy that gets chilled, or a chilled one set burning, cracks for a burst of damage.",
-   "behindText": "Fire meeting ice on the ground bursts into steam that hurts and hides.",
-   "monsterText": ""
+   "frontText": "Converts 50% of attack damage to fire damage and 50% to frost damage. Increased fire and frost damage, applies Burn and Chill. Chilling a Burning enemy or Burning a Chilled enemy deals 60% of attack damage.",
+   "behindText": "Leaves Burning Ground and Frozen Ground. Where they meet, leaves Steam for 4 seconds. Steam: Enemies within Steam take 25% of attack damage as fire damage per second and are Chilled. You cannot be seen while within Steam.",
+   "monsterText": "Converts 50% of attack damage to fire damage and 50% to frost damage, applies Burn, slows you. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
   },
   "wildfire": {
    "id": "wildfire",
@@ -492,9 +492,9 @@
    "attr": "int",
    "element": "fire",
    "about": "Flame and Lightning, melded.",
-   "frontText": "Burning jumps to nearby enemies the way lightning arcs.",
-   "behindText": "The burning ground throws sparks at enemies near it.",
-   "monsterText": ""
+   "frontText": "Converts 50% of attack damage to fire damage and 50% to lightning damage. Increased fire and lightning damage, applies Burn and Shock. Shock bolts apply Burn.",
+   "behindText": "Leaves Burning Ground and Shocked Ground. Every 0.6 seconds, Burning Ground throws a spark at an enemy within 2.5 tiles for 30% of attack damage.",
+   "monsterText": "Converts 50% of attack damage to fire damage and 50% to lightning damage, applies Burn, makes you take more damage. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4 tiles every second for 25% of attack damage."
   },
   "fumes": {
    "id": "fumes",
@@ -510,8 +510,8 @@
    "element": "fire",
    "about": "Flame and Poison, melded.",
    "frontText": "Burning poisoned enemies give off a toxic cloud.",
-   "behindText": "The poison cloud explodes when anything burning enters it.",
-   "monsterText": ""
+   "behindText": "Leaves Burning Ground and a Poison Cloud. When a Burning enemy enters the Poison Cloud, the Poison Cloud explodes for 100% of attack damage as fire damage.",
+   "monsterText": "Converts attack damage to fire damage, applies Burn, deals poison damage over time. On death, leaves a poison cloud within 1.6 tiles for 6 seconds that deals 30% of attack damage per second. If anything Burning enters the cloud, the cloud explodes within 2.2 tiles for 200% of attack damage as fire damage."
   },
   "hailstorm": {
    "id": "hailstorm",
@@ -526,9 +526,9 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Lightning, melded.",
-   "frontText": "Arcs chill everything they touch. Frozen enemies pass arcs on further.",
-   "behindText": "A storm of ice that slows and strikes.",
-   "monsterText": ""
+   "frontText": "Converts 50% of attack damage to frost damage and 50% to lightning damage. Increased frost and lightning damage, applies Chill and Shock. Shock bolts apply Chill. Frozen enemies pass Shock bolts on.",
+   "behindText": "Leaves Frozen Ground and Shocked Ground. Enemies within Shocked Ground are also Chilled.",
+   "monsterText": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you, makes you take more damage. Every 5 seconds while you are within 9 tiles, hail falls on you within 1.4 tiles for 80% of attack damage as frost damage after 1.1 seconds."
   },
   "frostbite": {
    "id": "frostbite",
@@ -543,9 +543,9 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Poison, melded.",
-   "frontText": "Chilled enemies lose life over time, and frozen ones twice as fast.",
-   "behindText": "The ice on the ground poisons what crosses it.",
-   "monsterText": ""
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. Increased poison and frost damage, applies Poison and Chill. Chilled enemies take 15% of attack damage as frost damage per second, doubled while Frozen. When Chill ends, it spreads to nearby enemies.",
+   "behindText": "Leaves Frozen Ground and a Poison Cloud. Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
+   "monsterText": "Deals poison damage over time, converts attack damage to frost damage, slows you. While you are slowed, take 20% of attack damage per second. While you are slowed within 6 tiles, every 1.5 seconds you cannot act for 0.5 seconds."
   },
   "contagion": {
    "id": "contagion",
@@ -560,9 +560,9 @@
    "attr": "int",
    "element": "lightning",
    "about": "Lightning and Poison, melded.",
-   "frontText": "Every enemy an arc touches is poisoned.",
-   "behindText": "The poison cloud shocks whatever stands in it.",
-   "monsterText": ""
+   "frontText": "Converts 50% of attack damage to poison damage and 50% to lightning damage. Increased poison and lightning damage, applies Poison and Shock. Shock bolts apply Poison.",
+   "behindText": "Leaves Shocked Ground and a Poison Cloud. Every half second, lightning strikes an enemy within Poison Cloud for 50% of attack damage.",
+   "monsterText": "Converts attack damage to lightning damage, makes you take more damage, deals poison damage over time. On death, leaves a cloud within 1.5 tiles for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds."
   },
   "demolition": {
    "id": "demolition",
@@ -577,9 +577,9 @@
    "attr": "str",
    "element": null,
    "about": "Power and Volatile, melded.",
-   "frontText": "Bigger explosions. Elites and bosses also explode once, at half life.",
+   "frontText": "Increased physical damage and AOE, enemies explode on kill. Explosions have 50% increased AOE and deal 50% increased damage. Elites and Bosses also explode once at 50% life, for 50% of the explosion's damage.",
    "behindText": "One huge rune, slow to go off.",
-   "monsterText": ""
+   "monsterText": "Increased damage and life, explodes on death. The explosion goes off after 1.8 seconds within 3.4 tiles for 220% of attack damage."
   },
   "powderkeg": {
    "id": "powderkeg",
@@ -594,9 +594,9 @@
    "attr": "int",
    "element": "fire",
    "about": "Flame and Volatile, melded.",
-   "frontText": "Burning enemies explode when killed, and the blast sets others burning.",
-   "behindText": "The rune leaves burning ground when it goes off.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, enemies explode on kill. Burning enemies explode for 50% more damage, and the explosion applies Burn.",
+   "behindText": "Leaves Burning Ground and a Volatile Rune. Volatile Rune leaves Burning Ground for 4 seconds when it detonates.",
+   "monsterText": "Converts attack damage to fire damage, applies Burn, explodes on death. The explosion leaves burning ground within 1.6 tiles for 4 seconds that deals 40% of attack damage as fire damage per second."
   },
   "shatter": {
    "id": "shatter",
@@ -611,9 +611,9 @@
    "attr": "int",
    "element": "frost",
    "about": "Frost and Volatile, melded.",
-   "frontText": "Frozen enemies burst into shards that hit those around them.",
-   "behindText": "The rune freezes what is near, then bursts.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, enemies explode on kill. Frozen enemies that die burst for 25% of their life to enemies within 2.2 tiles.",
+   "behindText": "Leaves Frozen Ground and a Volatile Rune. Volatile Rune Freezes nearby enemies before it detonates.",
+   "monsterText": "Converts attack damage to frost damage, slows you, explodes on death. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage."
   },
   "chainreaction": {
    "id": "chainreaction",
@@ -628,9 +628,9 @@
    "attr": "int",
    "element": "lightning",
    "about": "Lightning and Volatile, melded.",
-   "frontText": "An exploding enemy sends arcs to the nearest enemies. Those it kills explode too.",
-   "behindText": "Runes are linked. One going off sets off the rest.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, enemies explode on kill. Explosions arc to the 3 nearest enemies within 3.5 tiles for 50% of the explosion's damage. Enemies killed by the arcs explode too.",
+   "behindText": "Leaves Shocked Ground and a Volatile Rune. When a Volatile Rune detonates, it sets off your other Volatile Runes within 6 tiles.",
+   "monsterText": "Converts attack damage to lightning damage, makes you take more damage, explodes on death. As the explosion goes off, lightning strikes you within 4.5 tiles for 60% of attack damage."
   },
   "rupture": {
    "id": "rupture",
@@ -645,9 +645,9 @@
    "attr": "dex",
    "element": null,
    "about": "Poison and Volatile, melded.",
-   "frontText": "Poisoned enemies burst when killed, splashing their poison on those around.",
-   "behindText": "The rune bursts into a poison cloud.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, enemies explode on kill. Poisoned enemies that die spread their Poison to enemies within 2 tiles.",
+   "behindText": "Leaves a Poison Cloud and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
+   "monsterText": "Deals poison damage over time, explodes on death. On death, leaves a poison cloud within 2 tiles for 5 seconds that deals 30% of attack damage per second."
   },
   "siphon": {
    "id": "siphon",
@@ -662,9 +662,9 @@
    "attr": "dex",
    "element": null,
    "about": "Leech and Poison, melded.",
-   "frontText": "Your poison heals you while it eats them.",
-   "behindText": "Your poison heals you a little.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, heals on hit. Your Poison heals you for 30% of the damage it deals.",
+   "behindText": "Leaves a Poison Cloud. Kills can drop a Life Orb. Your Poison heals you for 15% of the damage it deals. Enemies that die Poisoned heal you for 15% of attack damage.",
+   "monsterText": "Heals on hit, deals poison damage over time. While you are poisoned, your healing is 50% less, and within 6 tiles the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "cauterize": {
    "id": "cauterize",
@@ -679,9 +679,9 @@
    "attr": "int",
    "element": "fire",
    "about": "Leech and Flame, melded.",
-   "frontText": "Killing a burning enemy heals you a chunk.",
-   "behindText": "Killing a burning enemy heals you a little.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, heals on hit. Killing a Burning enemy heals you for 6% of your life.",
+   "behindText": "Leaves Burning Ground. Kills can drop a Life Orb. Killing a Burning enemy heals you for 3% of your life and spreads Burn to up to 4 nearby enemies.",
+   "monsterText": "Heals on hit, converts attack damage to fire damage, applies Burn. Below 35% life, heals 15% of maximum life, once; within 2 tiles, that burns you for 15% of attack damage per second for 3 seconds."
   },
   "forking": {
    "id": "forking",
@@ -696,9 +696,9 @@
    "attr": "dex",
    "element": "lightning",
    "about": "Twin and Lightning, melded.",
-   "frontText": "Every hit arcs to a second enemy nearby.",
-   "behindText": "Every hit arcs to a second enemy nearby, weaker.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to lightning damage. Increased lightning damage, applies Shock, attacks hit twice with reduced damage. Hits arc to a second enemy within 3 tiles for 50% of attack damage.",
+   "behindText": "Leaves Shocked Ground. Attacks repeat. Hits arc to a second enemy within 3 tiles for 25% of attack damage.",
+   "monsterText": "Attacks hit twice, converts attack damage to lightning damage, makes you take more damage. Each lightning hit strikes again within 0.9 tiles of where you stood for 45% of attack damage after 0.5 seconds."
   },
   "shiver": {
    "id": "shiver",
@@ -713,9 +713,9 @@
    "attr": "dex",
    "element": "frost",
    "about": "Precise and Frost, melded.",
-   "frontText": "Critical hits freeze the target for a moment.",
-   "behindText": "Critical hits freeze the target for an instant.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased damage, reduced AOE. Critical hits Freeze for 0.8 seconds.",
+   "behindText": "Leaves Frozen Ground. On hit, apply Mark. Critical hits Freeze for 0.4 seconds.",
+   "monsterText": "Ignores armour, converts attack damage to frost damage, slows you. 22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds."
   },
   "sunder": {
    "id": "sunder",
@@ -730,9 +730,9 @@
    "attr": "str",
    "element": null,
    "about": "Heavy and Power, melded.",
-   "frontText": "Stunned enemies take extra damage.",
-   "behindText": "Stunned enemies take a little extra damage.",
-   "monsterText": ""
+   "frontText": "Increased physical damage and AOE, reduced action speed, applies Stagger. Staggered and Stunned enemies take 30% more damage. Hitting a Staggered or Stunned enemy applies Sundered. Sundered: Take 25% more damage for 3 seconds.",
+   "behindText": "On hit, gain Might. Leaves Cracked Ground. Staggered and Stunned enemies take 15% more damage.",
+   "monsterText": "Knocks you back, increased damage and life. The next hit within 2 seconds of knocking you back deals 80% more damage. Every 2nd hit makes you take 20% more damage from the monster for 3 seconds."
   },
   "fervor": {
    "id": "fervor",
@@ -747,9 +747,9 @@
    "attr": "str",
    "element": "fire",
    "about": "Frenzied and Flame, melded.",
-   "frontText": "Each kill makes you attack faster and burn hotter for a few seconds.",
-   "behindText": "Each kill quickens you and your fire a little.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, increased damage based on your missing life. On kill, gain 6% increased attack speed and 10% increased Burn damage for 4 seconds, up to 5 times, and spread Burn to nearby enemies.",
+   "behindText": "Leaves Burning Ground. On hit, gain Frenzy. On kill, gain 3% increased attack speed and 5% increased Burn damage for 4 seconds, up to 5 times. While active, each use applies Burn to the 2 nearest enemies.",
+   "monsterText": "Faster at low life, converts attack damage to fire damage, applies Burn. Each monster dying within 5 tiles grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4 tiles, the next hit leaves fire within 1.1 tiles for 3 seconds that deals 40% of attack damage as fire damage per second."
   },
   "rimeward": {
    "id": "rimeward",
@@ -764,9 +764,9 @@
    "attr": "str",
    "element": "frost",
    "about": "Guarding and Frost, melded.",
-   "frontText": "Blocking a hit chills the attacker.",
-   "behindText": "Blocking a hit chills the attacker a little.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill. On use, gain Barrier. Blocking a hit applies Chill to the attacker: 40% reduced movement speed for 2 seconds.",
+   "behindText": "Leaves Frozen Ground and a Ward Circle. Blocking a hit applies Chill to the attacker: 20% reduced movement speed.",
+   "monsterText": "Has a Barrier, converts attack damage to frost damage, slows you. Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds."
   },
   "implode": {
    "id": "implode",
@@ -781,9 +781,9 @@
    "attr": "int",
    "element": null,
    "about": "Pulling and Volatile, melded.",
-   "frontText": "Drags enemies together, then the spot bursts.",
-   "behindText": "Drags enemies together a little, then a small burst.",
-   "monsterText": ""
+   "frontText": "Enemies explode on kill, pulls enemies. Pulls enemies within 3 tiles together, then after 0.4 seconds bursts for 80% of attack damage within 2.2 tiles.",
+   "behindText": "Leaves a Volatile Rune and a Vortex. Pulls enemies together a little, then bursts for 40% of attack damage.",
+   "monsterText": "Pulls you, explodes on death. On death, pulls you in from up to 4.5 tiles, then explodes after 1.2 seconds within 2.6 tiles for 180% of attack damage."
   },
   "power2": {
    "id": "power2",
@@ -794,9 +794,9 @@
    "attr": "str",
    "element": null,
    "about": "Two Power, melded: Power at rank II.",
-   "frontText": "As Power, half as strong again.",
-   "behindText": "As of Power, half as strong again.",
-   "monsterText": ""
+   "frontText": "37.5% increased physical damage, 30% increased AOE. Single Target attacks hit nearby enemies for 50% damage.",
+   "behindText": "On hit, gain Might. Might: 9% increased damage for 5 seconds. Stacks up to 5 times.",
+   "monsterText": "60% increased damage. 45% increased life."
   },
   "fire2": {
    "id": "fire2",
@@ -807,9 +807,9 @@
    "attr": "int",
    "element": "fire",
    "about": "Two Flame, melded: Flame at rank II.",
-   "frontText": "As Flame, half as strong again.",
+   "frontText": "Converts attack damage to fire damage. 37.5% increased fire damage. On hit, apply Burn. Burn: Apply 45% of attack damage as fire damage over 3 seconds. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "As of Flame, half as strong again.",
-   "monsterText": ""
+   "monsterText": "Converts attack damage to fire damage. On hit, take 45% of attack damage as fire damage over 3 seconds."
   },
   "frost2": {
    "id": "frost2",
@@ -820,9 +820,9 @@
    "attr": "int",
    "element": "frost",
    "about": "Two Frost, melded: Frost at rank II.",
-   "frontText": "As Frost, half as strong again.",
+   "frontText": "Converts attack damage to frost damage. 37.5% increased frost damage. On hit, apply Chill. Chill: Slowed by 45% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. 0.6 seconds on Elites. Does not affect Bosses. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "As of Frost, half as strong again.",
-   "monsterText": ""
+   "monsterText": "Converts attack damage to frost damage. On hit, you are slowed by 45% for 2 seconds."
   },
   "lightning2": {
    "id": "lightning2",
@@ -833,9 +833,9 @@
    "attr": "int",
    "element": "lightning",
    "about": "Two Lightning, melded: Lightning at rank II.",
-   "frontText": "As Lightning, half as strong again.",
+   "frontText": "Converts attack damage to lightning damage. 37.5% increased lightning damage. On hit, apply Shock. Shock: Arcs to another Shocked enemy for 60% of attack damage every 2 seconds. Lasts 4 seconds. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "As of Lightning, half as strong again.",
-   "monsterText": ""
+   "monsterText": "Converts attack damage to lightning damage. On hit, take 20% more damage for 4.5 seconds."
   },
   "poison2": {
    "id": "poison2",
@@ -846,9 +846,9 @@
    "attr": "dex",
    "element": null,
    "about": "Two Poison, melded: Poison at rank II.",
-   "frontText": "As Poison, half as strong again.",
-   "behindText": "As of Venom, half as strong again.",
-   "monsterText": ""
+   "frontText": "Converts attack damage to poison damage. 37.5% increased poison damage. On hit, apply Poison. Poison: Apply 30% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.",
+   "behindText": "Leaves a Poison Cloud for 5 seconds. Poison Cloud: Enemies within Poison Cloud take 37.5% of attack damage as poison damage per second, and for 2 seconds after leaving.",
+   "monsterText": "On hit, take 90% of attack damage as poison damage over 4 seconds."
   }
  },
  "moves": [
@@ -2276,29 +2276,29 @@
    }
   },
   "text": {
-   "eruption": "Builds heat as it fights; at full heat its next blow erupts around it.",
-   "avalanche": "Hits harder while you are chilled.",
-   "thunder": "Every few blows, a thunderclap bursts around it.",
-   "blight": "While its poison is on you, you take more damage from everything.",
-   "scald": "A fire hit while you are chilled, or a frost hit while you burn, cracks for more.",
-   "wildfire": "Its blows leave small fires that throw sparks at you.",
-   "fumes": "Dies in a poison cloud that explodes if anything burning walks in.",
-   "hailstorm": "Calls hail down around you every few seconds.",
-   "frostbite": "While you are chilled by it, you lose life.",
-   "contagion": "Leaves a poison cloud that shocks you where it dies.",
-   "demolition": "Its dying blast is huge, but slow to go off.",
-   "powderkeg": "Its dying blast leaves the ground burning.",
-   "shatter": "Bursts into a ring of ice shards when it dies.",
-   "chainreaction": "Its dying blast throws lightning at you.",
-   "rupture": "Bursts when it dies, splashing poison on the ground.",
-   "siphon": "While its poison is on you, you heal less.",
-   "cauterize": "When low on life, it sears its wounds shut and heals, once.",
-   "forking": "Each lightning blow forks: a second bolt strikes where you were.",
-   "shiver": "Its critical hits freeze you for a moment.",
-   "sunder": "Its next blow after knocking you back hits much harder.",
-   "fervor": "Each enemy dying near it makes it faster and its fire hotter.",
-   "rimeward": "Hitting its shield chills you.",
-   "implode": "When it dies it pulls you in, then bursts."
+   "eruption": "Every 4th attack, erupts within 2.2 tiles for 140% of attack damage as fire damage after 0.8 seconds.",
+   "avalanche": "Deals 35% more damage while you are slowed.",
+   "thunder": "Every 3rd attack, releases a thunderclap within 2 tiles for 100% of attack damage as lightning damage after 0.75 seconds.",
+   "blight": "While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1 tile for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds.",
+   "scald": "Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage.",
+   "wildfire": "On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4 tiles every second for 25% of attack damage.",
+   "fumes": "On death, leaves a poison cloud within 1.6 tiles for 6 seconds that deals 30% of attack damage per second. If anything Burning enters the cloud, the cloud explodes within 2.2 tiles for 200% of attack damage as fire damage.",
+   "hailstorm": "Every 5 seconds while you are within 9 tiles, hail falls on you within 1.4 tiles for 80% of attack damage as frost damage after 1.1 seconds.",
+   "frostbite": "While you are slowed, take 20% of attack damage per second. While you are slowed within 6 tiles, every 1.5 seconds you cannot act for 0.5 seconds.",
+   "contagion": "On death, leaves a cloud within 1.5 tiles for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds.",
+   "demolition": "The explosion goes off after 1.8 seconds within 3.4 tiles for 220% of attack damage.",
+   "powderkeg": "The explosion leaves burning ground within 1.6 tiles for 4 seconds that deals 40% of attack damage as fire damage per second.",
+   "shatter": "On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage.",
+   "chainreaction": "As the explosion goes off, lightning strikes you within 4.5 tiles for 60% of attack damage.",
+   "rupture": "On death, leaves a poison cloud within 2 tiles for 5 seconds that deals 30% of attack damage per second.",
+   "siphon": "While you are poisoned, your healing is 50% less, and within 6 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.",
+   "cauterize": "Below 35% life, heals 15% of maximum life, once; within 2 tiles, that burns you for 15% of attack damage per second for 3 seconds.",
+   "forking": "Each lightning hit strikes again within 0.9 tiles of where you stood for 45% of attack damage after 0.5 seconds.",
+   "shiver": "22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds.",
+   "sunder": "The next hit within 2 seconds of knocking you back deals 80% more damage. Every 2nd hit makes you take 20% more damage from the monster for 3 seconds.",
+   "fervor": "Each monster dying within 5 tiles grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4 tiles, the next hit leaves fire within 1.1 tiles for 3 seconds that deals 40% of attack damage as fire damage per second.",
+   "rimeward": "Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds.",
+   "implode": "On death, pulls you in from up to 4.5 tiles, then explodes after 1.2 seconds within 2.6 tiles for 180% of attack damage."
   },
   "rank": 1.5,
   "rankBy": {
@@ -2309,34 +2309,34 @@
    "poison": "poison2"
   },
   "page": {
-   "eruption": "Hits harder and has more life; deals fire damage and sets you burning. Builds heat as it fights; at full heat its next blow erupts around it.",
-   "avalanche": "Hits harder and has more life; deals frost damage and slows you. Hits harder while you are chilled.",
-   "thunder": "Hits harder and has more life; deals lightning damage and shocks you. Every few blows, a thunderclap bursts around it.",
-   "blight": "Hits harder and has more life; poisons you. While its poison is on you, you take more damage from everything.",
-   "scald": "Deals fire damage and sets you burning; deals frost damage and slows you. A fire hit while you are chilled, or a frost hit while you burn, cracks for more.",
-   "wildfire": "Deals fire damage and sets you burning; deals lightning damage and shocks you. Its blows leave small fires that throw sparks at you.",
-   "fumes": "Deals fire damage and sets you burning; poisons you. Dies in a poison cloud that explodes if anything burning walks in.",
-   "hailstorm": "Deals frost damage and slows you; deals lightning damage and shocks you. Calls hail down around you every few seconds.",
-   "frostbite": "Deals frost damage and slows you; poisons you. While you are chilled by it, you lose life.",
-   "contagion": "Deals lightning damage and shocks you; poisons you. Leaves a poison cloud that shocks you where it dies.",
-   "demolition": "Hits harder and has more life; explodes when it dies. Its dying blast is huge, but slow to go off.",
-   "powderkeg": "Deals fire damage and sets you burning; explodes when it dies. Its dying blast leaves the ground burning.",
-   "shatter": "Deals frost damage and slows you; explodes when it dies. Bursts into a ring of ice shards when it dies.",
-   "chainreaction": "Deals lightning damage and shocks you; explodes when it dies. Its dying blast throws lightning at you.",
-   "rupture": "Poisons you; explodes when it dies. Bursts when it dies, splashing poison on the ground.",
-   "siphon": "Heals when it hits you; poisons you. While its poison is on you, you heal less.",
-   "cauterize": "Heals when it hits you; deals fire damage and sets you burning. When low on life, it sears its wounds shut and heals, once.",
-   "forking": "Attacks twice; deals lightning damage and shocks you. Each lightning blow forks: a second bolt strikes where you were.",
-   "shiver": "Its hits find the gaps in your armour; deals frost damage and slows you. Its critical hits freeze you for a moment.",
-   "sunder": "Its blows knock you back; hits harder and has more life. Its next blow after knocking you back hits much harder.",
-   "fervor": "Speeds up as it is hurt; deals fire damage and sets you burning. Each enemy dying near it makes it faster and its fire hotter.",
-   "rimeward": "Carries a shield that soaks damage; deals frost damage and slows you. Hitting its shield chills you.",
-   "implode": "Its blows drag you toward it; explodes when it dies. When it dies it pulls you in, then bursts.",
-   "power2": "Hits harder and has more life, half as strong again.",
-   "fire2": "Deals fire damage and sets you burning, half as strong again.",
-   "frost2": "Deals frost damage and slows you, half as strong again.",
-   "lightning2": "Deals lightning damage and shocks you, half as strong again.",
-   "poison2": "Poisons you, half as strong again."
+   "eruption": "Increased damage and life, converts attack damage to fire damage, applies Burn. Every 4th attack, erupts within 2.2 tiles for 140% of attack damage as fire damage after 0.8 seconds.",
+   "avalanche": "Increased damage and life, converts attack damage to frost damage, slows you. Deals 35% more damage while you are slowed.",
+   "thunder": "Increased damage and life, converts attack damage to lightning damage, makes you take more damage. Every 3rd attack, releases a thunderclap within 2 tiles for 100% of attack damage as lightning damage after 0.75 seconds.",
+   "blight": "Increased damage and life, deals poison damage over time. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1 tile for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds.",
+   "scald": "Converts 50% of attack damage to fire damage and 50% to frost damage, applies Burn, slows you. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage.",
+   "wildfire": "Converts 50% of attack damage to fire damage and 50% to lightning damage, applies Burn, makes you take more damage. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4 tiles every second for 25% of attack damage.",
+   "fumes": "Converts attack damage to fire damage, applies Burn, deals poison damage over time. On death, leaves a poison cloud within 1.6 tiles for 6 seconds that deals 30% of attack damage per second. If anything Burning enters the cloud, the cloud explodes within 2.2 tiles for 200% of attack damage as fire damage.",
+   "hailstorm": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you, makes you take more damage. Every 5 seconds while you are within 9 tiles, hail falls on you within 1.4 tiles for 80% of attack damage as frost damage after 1.1 seconds.",
+   "frostbite": "Deals poison damage over time, converts attack damage to frost damage, slows you. While you are slowed, take 20% of attack damage per second. While you are slowed within 6 tiles, every 1.5 seconds you cannot act for 0.5 seconds.",
+   "contagion": "Converts attack damage to lightning damage, makes you take more damage, deals poison damage over time. On death, leaves a cloud within 1.5 tiles for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds.",
+   "demolition": "Increased damage and life, explodes on death. The explosion goes off after 1.8 seconds within 3.4 tiles for 220% of attack damage.",
+   "powderkeg": "Converts attack damage to fire damage, applies Burn, explodes on death. The explosion leaves burning ground within 1.6 tiles for 4 seconds that deals 40% of attack damage as fire damage per second.",
+   "shatter": "Converts attack damage to frost damage, slows you, explodes on death. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage.",
+   "chainreaction": "Converts attack damage to lightning damage, makes you take more damage, explodes on death. As the explosion goes off, lightning strikes you within 4.5 tiles for 60% of attack damage.",
+   "rupture": "Deals poison damage over time, explodes on death. On death, leaves a poison cloud within 2 tiles for 5 seconds that deals 30% of attack damage per second.",
+   "siphon": "Heals on hit, deals poison damage over time. While you are poisoned, your healing is 50% less, and within 6 tiles the monster drains 1 life from you every 0.8 seconds, healing 2.",
+   "cauterize": "Heals on hit, converts attack damage to fire damage, applies Burn. Below 35% life, heals 15% of maximum life, once; within 2 tiles, that burns you for 15% of attack damage per second for 3 seconds.",
+   "forking": "Attacks hit twice, converts attack damage to lightning damage, makes you take more damage. Each lightning hit strikes again within 0.9 tiles of where you stood for 45% of attack damage after 0.5 seconds.",
+   "shiver": "Ignores armour, converts attack damage to frost damage, slows you. 22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds.",
+   "sunder": "Knocks you back, increased damage and life. The next hit within 2 seconds of knocking you back deals 80% more damage. Every 2nd hit makes you take 20% more damage from the monster for 3 seconds.",
+   "fervor": "Faster at low life, converts attack damage to fire damage, applies Burn. Each monster dying within 5 tiles grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4 tiles, the next hit leaves fire within 1.1 tiles for 3 seconds that deals 40% of attack damage as fire damage per second.",
+   "rimeward": "Has a Barrier, converts attack damage to frost damage, slows you. Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds.",
+   "implode": "Pulls you, explodes on death. On death, pulls you in from up to 4.5 tiles, then explodes after 1.2 seconds within 2.6 tiles for 180% of attack damage.",
+   "power2": "60% increased damage. 45% increased life.",
+   "fire2": "Converts attack damage to fire damage. On hit, take 45% of attack damage as fire damage over 3 seconds.",
+   "frost2": "Converts attack damage to frost damage. On hit, you are slowed by 45% for 2 seconds.",
+   "lightning2": "Converts attack damage to lightning damage. On hit, take 20% more damage for 4.5 seconds.",
+   "poison2": "On hit, take 90% of attack damage as poison damage over 4 seconds."
   },
   "holdLife": 0.25
  },

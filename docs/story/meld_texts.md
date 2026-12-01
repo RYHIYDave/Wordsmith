@@ -6,6 +6,8 @@ what's going on correctly, send it to me so I can look at it." So the texts belo
 pattern (`word_wording.md`) and checked in the game's rules; those he set one by one are marked SET (his
 word), the rest WRITTEN (the Story chat's, from his pattern). NOTHING HERE IS IN THE GAME YET.
 
+IN THE GAME since 1 Dec 2026, but for the texts kept back: `word_wording.md`, "IN THE GAME".
+
 RULE marks a text that says what the game does not do yet: the card named holds the change.
 
 ## The base words' parts, as a meld names them (no numbers)

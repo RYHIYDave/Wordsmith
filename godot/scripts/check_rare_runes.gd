@@ -56,7 +56,7 @@ func run(main, hero_in, _dir: String) -> void:
 	# GREED (his “Yes build greed”, 24 Nov 2026)
 	var Wd := preload("res://scripts/words.gd")
 	var gw: Dictionary = Wd.word("greed")
-	_line(str(gw.get("name", "")) == "Greed" and Wd.meld_problem("greed", "twin") != "" and Wd.meld_of("greed", "greed") == "" and str(Wd.word("plundering")["frontText"]) == "Kills drop more gold.",
+	_line(str(gw.get("name", "")) == "Greed" and Wd.meld_problem("greed", "twin") != "" and Wd.meld_of("greed", "greed") == "" and str(Wd.word("plundering")["frontText"]) == "On kill, enemies drop 50% more gold.",
 		"Greed is a word (%s / %s), it never melds ('%s'), and Plundering's extra item is Greed's now (Plundering: '%s')" % [gw.get("front", ""), gw.get("behind", ""), Wd.meld_problem("greed", "twin"), Wd.word("plundering")["frontText"]])
 	_line(not here.has("greed") and L.drops_at(18).has("greed") == false, "Greed never drops on floor 18 as the story has it")
 	M.in_endless = true
