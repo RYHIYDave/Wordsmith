@@ -3,8 +3,10 @@
 ## equip”. With fingers, on floor 1, the gear screen open, pieces of the bag and of his gear picked by a tap and pictured:
 ##   a: the switch OFF, as the game is (WEAR, the one button), then ON: a piece of the bag (EQUIP, COMPARE, DROP), one he wears
 ##      (TAKE OFF, DROP), one at the armourer's (SELL FOR, COMPARE, DROP);
-##   b: COMPARE pressed: one piece better on every line, one mixed, an empty slot, a ring beside his left and then his right one, a
-##      unique (what only it does), a weapon for both hands beside his weapon and off-hand;
+##   b: COMPARE pressed, the two cards side by side (his answer to the first pictures, 1 Dec 2026: “The compare is way too big, I
+##      don’t want it to take up the whole half of the screen.  Just put the two cards next to each other.”): one piece better on
+##      every line, one mixed, an empty slot, a ring beside his left and then his right one, a unique, a weapon for both hands
+##      beside his weapon and off-hand, a shield while his weapon takes both hands;
 ##   c: DROP pressed: the question as it reads if a piece dropped is gone for good, and if it is left on the floor; one he wears with
 ##      words burned in; and what each could look like after (made here by the film itself: the drop is Build's).
 ## `--gbstage=off` pictures only the switch-off stills (a01, a01b), for setting beside the same stills of the game without this look.
@@ -149,7 +151,7 @@ func run(main, hero, dir: String) -> void:
 	ok = await _pick(inv, false, 0, "")
 	await _button(inv, "gb_compare")
 	await M._snap(dir + "/b01_compare_better_on_every_line.png")
-	_line(inv._gb_view == "compare", "COMPARE tapped: the helm beside his own, over the game's half")
+	_line(inv._gb_view == "compare" and _labels(inv) == ["pick_do", "gb_back", "gb_drop"], "COMPARE tapped: the helm's card beside his own's; EQUIP, BACK, DROP under it")
 	await _button(inv, "gb_back")
 	_line(inv._gb_view == "" and not inv._picked.is_empty(), "BACK: the card again")
 	await M._snap(dir + "/b01b_back_to_the_card.png")
@@ -162,7 +164,7 @@ func run(main, hero, dir: String) -> void:
 	ok = await _pick(inv, false, 3, "")
 	await _button(inv, "gb_compare")
 	await M._snap(dir + "/b04_compare_ring_beside_the_left.png")
-	_line(inv._gb_ring == "ring1", "a ring: first beside the one EQUIP would replace (%s)" % inv._gb_ring)
+	_line(inv._gb_ring == "ring1" and _labels(inv).has("gb_ring2"), "a ring: first beside the one EQUIP would replace (%s), the other by its tab" % inv._gb_ring)
 	await _button(inv, "gb_ring2")
 	await M._snap(dir + "/b05_compare_ring_beside_the_right.png")
 	_line(inv._gb_ring == "ring2", "RIGHT RING tapped: beside the right one")
@@ -181,6 +183,13 @@ func run(main, hero, dir: String) -> void:
 	await _button(inv, "gb_compare")
 	await M._snap(dir + "/b07_compare_both_hands.png")
 	_line(inv._gb_worn(P["great"])["pieces"].size() == 2, "a weapon for both hands: beside his weapon and his off-hand both")
+	# (a shield while his weapon takes both hands)
+	_dress({"helm": P["cap"], "mainhand": P["great"]}, [P["buckler"]])
+	await _wait(0.2)
+	await _pick(inv, false, 0, "")
+	await _button(inv, "gb_compare")
+	await M._snap(dir + "/b09_compare_shield_weapon_takes_both_hands.png")
+	_line(inv._gb_worn(P["buckler"]).has("note"), "a shield while his weapon takes both hands: Nothing on, and why")
 	# (a: at the armourer's)
 	_dress({"helm": P["cap"], "mainhand": P["sword"], "ring1": P["jasper"], "ring2": P["circle"]}, [P["cap2"], P["sword2"], P["greaves"], P["ring"]])
 	inv.toggle()
