@@ -130,7 +130,7 @@ func run(main, hero, _dir: String) -> void:
 		was[k] = Words.ten_on(k)
 	h.set_process(false)
 	h.unhurt = true
-	_line(was.values().all(func(v): return v == false), "the switches as they are pushed (all eleven OFF until his yes): %s" % ", ".join(Words.TEN.map(func(k): return "%s %s" % [k, "ON" if was[k] else "OFF"])))
+	_line(was.values().all(func(v): return v == true), "the switches as they are pushed (all eleven ON, at his yes, 30 Nov 2026): %s" % ", ".join(Words.TEN.map(func(k): return "%s %s" % [k, "ON" if was[k] else "OFF"])))
 	M.set_class("warrior", true)
 	h.talents = ["gswhirlwind"]
 	h.talents_changed()

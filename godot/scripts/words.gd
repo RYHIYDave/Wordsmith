@@ -141,14 +141,14 @@ static var ACTION_SPEED := true
 static var ATTACK_SPEED := true
 static var FRENZY_ON_HIT := true
 ## CHARNEL IN FRONT'S BONE BURST, ITS LOOK (the card change-ten-melds-to-his-new-descriptions; docs/gameplay/ten_meld_changes.md,
-## part 7e: “Comes, for Bone Burst: a burst of bone from the dead and the shove (Art; a picture to him first).”). OFF: pictures
-## first. Art's part only, the LOOK (fx_bone_burst.gd): the dead one bursts into bone (a short bone-white flash, the floor cracked
+## part 7e: “Comes, for Bone Burst: a burst of bone from the dead and the shove (Art; a picture to him first).”). ON, at his yes,
+## 30 Nov 2026, by pop-up after the pictures: “Yes, looks good (Recommended)”. Art's part only, the LOOK (fx_bone_burst.gd): the dead one bursts into bone (a short bone-white flash, the floor cracked
 ## under it, splinters, ribs and chips tumbling out to land within the reach, the floor's grit kicked out in a jagged front to the
 ## reach, dust billowing), and on each it hits, shards striking it and the shove (scuffs ploughed behind its feet, speed lines;
 ## a boss struck and holding). What it reads, for Build (who makes the rule under its own switch, CHARNEL_NEW): a telling
 ## {"t": "boneBurst", "x", "y", "r"} at the dead one's place (r the reach, tiles), with "to", the enemies it hit (the monsters
 ## themselves), and "far", how far they are thrown. With it off, nothing of it is read or drawn: the game is drawn exactly as before.
-static var CHARNEL_BONE_LOOK := false
+static var CHARNEL_BONE_LOOK := true
 ## THE MIRROR STANDS (the card change-the-shape-words-rules; docs/gameplay/seven_small_rule_changes.md, part 5): Mirroring behind
 ## leaves one Mirror for 6 s that repeats every attack he makes. ON, at his yes, 30 Nov 2026. Art's part only so far, the LOOKS
 ## (fx_words7.gd, "THE MIRROR STANDS"): with it on, a repeat lights the Mirror and leaves it whole (`mirrorCast`), its 6 s begun
@@ -211,9 +211,10 @@ const STAGGER_SECS := 0.5
 
 ## THE TEN MELDS TO HIS NEW DESCRIPTIONS (docs/gameplay/ten_meld_changes.md; the card change-ten-melds-to-his-new-descriptions,
 ## ten cards of the Story chat folded into one, and the card change-fronts-leave-nothing-on-the-floor with them; his words in each
-## part of the design). ELEVEN SWITCHES, ONE TO A PART, ALL OFF until his yes: with all eleven off every number, line and blow is
-## the game's as it was (check_ten_melds_dump.gd, written before any rule was touched and after: the same to the byte). `WS_<NAME>=1`
-## turns one on for a run (`_static_init`); a check turns one with `ten`. The check: check_ten_melds.gd (--only=tenmelds). Each
+## part of the design). ELEVEN SWITCHES, ONE TO A PART, ALL ON, AT HIS YES, 30 Nov 2026, by pop-up, the whole card with the film:
+## “Yes, switch them on (Recommended)” (and Art's look for Bone Burst, CHARNEL_BONE_LOOK, above: “Yes, looks good (Recommended)”):
+## with all eleven off every number, line and blow is the game's as it was (check_ten_melds_dump.gd, written before any rule was
+## touched and after: the same to the byte). `WS_<NAME>=0` turns one off for a run (`_static_init`); a check turns one with `ten`. The check: check_ten_melds.gd (--only=tenmelds). Each
 ## switch carries the Story chat's held texts of its melds (TEN_TEXT, below): off, the old ones show.
 ##   ERUPTION_SWAP     his “Swap the heat buildup and molten ground” and “every 5th attack”: IN FRONT every 5th use of the move erupts
 ##                     round the enemy its first hit strikes (150%, 2 tiles), one that strikes nothing on the next that does; no
@@ -249,17 +250,17 @@ const STAGGER_SECS := 0.5
 ##                     on the floor goes, the rest of each stays: Stinger's venom, Gangrene's rot, Smoulder's coals, Inferno's trail,
 ##                     Glide's ice, Spearwall's row, Bastion's walls, Aftermath's smoke, Longspear's line, Resonance's ring, Quietus'
 ##                     mark, Thornspray's roots, Bloodhex's drips, Tangle's snares (each at its place: `Words.FRONTS_LEAVE_NOTHING`).
-static var ERUPTION_SWAP := false
-static var THUNDER_SWAP := false
-static var BLIGHT_NO_CLOUD := false
-static var DEMOLITION_RUNES := false
-static var BLOODLUST_NO_SPRAY := false
-static var BERSERK_NEW := false
-static var CHARNEL_NEW := false
-static var UPHEAVAL_AT_MOST := false
-static var FUMES_FEED := false
-static var HEAVY_STAGGER := false
-static var FRONTS_LEAVE_NOTHING := false
+static var ERUPTION_SWAP := true
+static var THUNDER_SWAP := true
+static var BLIGHT_NO_CLOUD := true
+static var DEMOLITION_RUNES := true
+static var BLOODLUST_NO_SPRAY := true
+static var BERSERK_NEW := true
+static var CHARNEL_NEW := true
+static var UPHEAVAL_AT_MOST := true
+static var FUMES_FEED := true
+static var HEAVY_STAGGER := true
+static var FRONTS_LEAVE_NOTHING := true
 ## (the eleven, in the design's order, the fronts' last)
 const TEN := ["ERUPTION_SWAP", "THUNDER_SWAP", "BLIGHT_NO_CLOUD", "DEMOLITION_RUNES", "BLOODLUST_NO_SPRAY", "BERSERK_NEW", "CHARNEL_NEW",
 	"UPHEAVAL_AT_MOST", "FUMES_FEED", "HEAVY_STAGGER", "FRONTS_LEAVE_NOTHING"]
@@ -587,7 +588,7 @@ static func _static_init() -> void:
 	if OS.has_environment("WS_SHOCK_BEAT_SECS"):
 		var bs := OS.get_environment("WS_SHOCK_BEAT_SECS").split(",")
 		SHOCK_BEAT_SECS = [float(bs[0]), float(bs[1])]
-	# (THE TEN MELDS, all off: WS_<NAME>=1 turns one on for a run, as for a film or the damage check)
+	# (THE TEN MELDS, all on: WS_<NAME>=0 turns one off for a run, as for the dump of the game as it was)
 	for k in TEN:
 		if OS.get_environment("WS_" + k) == "1":
 			ten(k, true)

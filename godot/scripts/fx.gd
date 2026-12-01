@@ -93,7 +93,7 @@ var m8: Melds8
 ## (UNIQUE ITEMS: what the uniques show in play: fx_uniques.gd)
 var uq: UFx
 ## (CHARNEL IN FRONT'S BONE BURST, what the dead one bursts into and the shove on those it hits: fx_bone_burst.gd; only with
-## words.gd CHARNEL_BONE_LOOK on, which is off: off, it is neither told, ticked nor drawn)
+## words.gd CHARNEL_BONE_LOOK on, which is on at his yes, 30 Nov 2026: off, it is neither told, ticked nor drawn)
 const WordsRules := preload("res://scripts/words.gd")
 const BoneBurst := preload("res://scripts/fx_bone_burst.gd")
 var bburst: BoneBurst

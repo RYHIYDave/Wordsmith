@@ -1,4 +1,4 @@
-## CHARNEL IN FRONT'S BONE BURST, ITS LOOK (Art, 1 Dec 2026; words.gd CHARNEL_BONE_LOOK, off: pictures first). The card
+## CHARNEL IN FRONT'S BONE BURST, ITS LOOK (Art, 1 Dec 2026; words.gd CHARNEL_BONE_LOOK, on at his yes to the pictures, 30 Nov 2026). The card
 ## change-ten-melds-to-his-new-descriptions; the design, docs/gameplay/ten_meld_changes.md part 7e: “Comes, for Bone Burst: a burst
 ## of bone from the dead and the shove (Art; a picture to him first).” His pick, 30 Nov 2026: “Switch to Bone Burst (Recommended)”;
 ## its rule, Build's to make (CHARNEL_NEW): “Enemies it kills burst into bone, hitting enemies within 1.5 tiles for 50% of attack
