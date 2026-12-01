@@ -423,7 +423,11 @@ func _ground(at: Vector2, r: float, secs: float, kind: String, el: String, dmg: 
 func _hurt_from(z: Dictionary) -> void:
 	var h = main.hero
 	h.blow_by = z.get("src")
+	# (BOSSES HIT HARDER, hero.gd: a melded word's ground, as today)
+	var was_off: bool = h.harder_off
+	h.harder_off = true
 	h.hurt_by(float(z["dmg"]), str(z["element"]), z.get("words", []), z.get("half", {}), null, Vector2(z["x"], z["y"]))
+	h.harder_off = was_off
 	h.blow_by = null
 
 

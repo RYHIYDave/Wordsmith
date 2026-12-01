@@ -53,7 +53,7 @@ static func _lantern(P, p: Dictionary) -> void:
 	if s >= next and s < float(WA.POOL["burn"]) - float(WA.POOL["fade"]) * 0.5:
 		p["done"] = int(p["done"]) + 1
 		if up and WA.in_oil(hero.world - at, s):
-			P._hurt(p, float(p["dmg"]) * float(WA.OIL_BURN["share"]), at, "fire")
+			P._hurt(p, float(p["dmg"]) * float(WA.OIL_BURN["share"]), at, "fire", true)
 
 
 static func step(P, p: Dictionary, _dt: float) -> bool:

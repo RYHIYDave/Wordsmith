@@ -25,11 +25,12 @@ static func _moving(hero) -> bool:
 	return hero._act == "lunge"
 
 
-static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := true) -> bool:
+## `tick`: his ground that hurts again and again while he stays in it (BOSSES HIT HARDER, hero.gd: as today).
+static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := true, tick := false) -> bool:
 	var hero = P.hero
 	if dodge and _moving(hero):
 		return false
-	P._hurt(p, float(p["dmg"]) * mult, at if at != Vector2.INF else Vector2(p["x"], p["y"]), str(p.get("el", "")))
+	P._hurt(p, float(p["dmg"]) * mult, at if at != Vector2.INF else Vector2(p["x"], p["y"]), str(p.get("el", "")), tick)
 	return true
 
 
@@ -37,7 +38,7 @@ static func _tick(P, p: Dictionary, dt: float, every: float, mult: float) -> voi
 	p["d"] = float(p["d"]) - dt
 	if float(p["d"]) <= 0.0:
 		p["d"] = every
-		_hurt(P, p, mult, P.hero.world, false)
+		_hurt(P, p, mult, P.hero.world, false, true)
 
 
 static func _chill(hero, k: float, secs := 0.5) -> void:
@@ -153,7 +154,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["d"] = float(p["d"]) - dt
 				if float(p["d"]) <= 0.0:
 					p["d"] = S["cloud"]["every"]
-					_hurt(P, p, float(S["cloud"]["dmg"]), at, false)
+					_hurt(P, p, float(S["cloud"]["dmg"]), at, false, true)
 	return t < float(p["dur"])
 
 
@@ -331,13 +332,13 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				var last := float(p[key]) if float(p[key]) != 0.0 else -9.0
 				if along > 0.4 and across <= float(T2["scald"]["beam"]["half"]) and t - last > float(T2["scald"]["beam"]["every"]):
 					p[key] = t
-					_hurt(P, p, float(T2["scald"]["beam"]["dmg"]), at, false)
+					_hurt(P, p, float(T2["scald"]["beam"]["dmg"]), at, false, true)
 					if kind == "frost":
 						_chill(hero, 0.6)
 		"blight":
 			var heave := float(WS.A("BLIGHT")["heave"])
 			if t0 < heave and t >= heave and not _moving(hero) and blight_reached(p, heave, h.x, h.y):
-				_hurt(P, p, float(T2["blight"]["dmg"]), h)
+				_hurt(P, p, float(T2["blight"]["dmg"]), h, true, true)
 				hero.poison_t = maxf(hero.poison_t, float(T2["blight"]["poison"]))
 				hero.poison_dps = maxf(hero.poison_dps, float(p["dmg"]) * 0.08)
 		"fumes":

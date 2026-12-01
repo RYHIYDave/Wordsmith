@@ -133,7 +133,7 @@ static func _bars(P, p: Dictionary, src) -> void:
 		if not k["list"].is_empty() and is_same(k["list"][0], p) and hero.alive and P._clock - float(k["hurt"]) >= float(CE.FILL["tick"]) \
 				and CE.inked(map, hero.world.x, hero.world.y):
 			k["hurt"] = P._clock
-			P._hurt(p, k["dmg"], hero.world)
+			P._hurt(p, k["dmg"], hero.world, "", true)
 	# (lying wet: whoever walks in it is slowed by it, until it dries)
 	if int(p["done"]) == 0 or t > LIE - 0.5:
 		return

@@ -95,7 +95,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					if absf(r.x - float(k["x"])) > float(KG.DECREE["fwd"]) or absf(r.y - float(k["y"])) > float(KG.DECREE["side"]):
 						continue
 					p["c"] = t
-					P._hurt(p, float(p["dmg"]), hero.world)
+					# (his knights marching through him, once a second while he stays among them: BOSSES HIT HARDER, as today)
+					P._hurt(p, float(p["dmg"]), hero.world, "", true)
 					break
 		"gking:faces":
 			# (a face passes through him: struck, no oftener than the gap, no more than four a cast)

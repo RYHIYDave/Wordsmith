@@ -143,7 +143,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 					if t >= next and t < float(p["dur"]) - float(FP.FIRE["fade"]):
 						p["done"] = int(p["done"]) + 1
 						if h.distance_to(at) <= float(FP.FIRE["r"]) + A1.HERO_R * 0.5:
-							P._hurt(p, float(p["dmg"]) * float(FP.FIRE["dmg"]), at, "fire")
+							P._hurt(p, float(p["dmg"]) * float(FP.FIRE["dmg"]), at, "fire", true)
 		"chanter:chain":
 			if int(p["done"]) == 0:
 				if t < 0.0:
@@ -191,7 +191,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 					if t >= next and t < float(p["dur"]) - float(SC.SPIT["fade"]):
 						p["done"] = int(p["done"]) + 1
 						if near <= float(SC.SPIT["pool"]):
-							P._hurt(p, float(p["dmg"]) * float(SC.POOL["share"]), at)
+							P._hurt(p, float(p["dmg"]) * float(SC.POOL["share"]), at, "", true)
 	return float(p["t"]) < float(p["dur"])
 
 

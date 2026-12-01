@@ -953,7 +953,11 @@ func _twice(hero, reaches: Callable, share: float) -> void:
 		return
 	mgr.after(0.28, func() -> void:
 		if not dead and hero.alive and reaches.call():
-			harm_hero(hero, _roll() * share * twin()))
+			# (BOSSES HIT HARDER, hero.gd: Twin's echo, as today)
+			var was_off: bool = hero.harder_off
+			hero.harder_off = true
+			harm_hero(hero, _roll() * share * twin())
+			hero.harder_off = was_off)
 
 
 func _blow(hero, dist: float, reach: float, share: float) -> bool:

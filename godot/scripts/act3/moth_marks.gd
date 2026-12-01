@@ -62,7 +62,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["d"] = float(p["d"]) - dt
 				if float(p["d"]) <= 0.0:
 					p["d"] = MO.T("dust")["every"]
-					P._hurt(p, float(p["dmg"]), hero.world)
+					P._hurt(p, float(p["dmg"]), hero.world, "", true)
 		"moth:phantoms":
 			# (each phantom strikes him once, as its body passes over him; rolling, not)
 			if hero._act != "lunge":

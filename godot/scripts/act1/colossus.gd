@@ -212,7 +212,11 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 		match str(e["t"]):
 			"hurt":
 				m.mgr.used["colossus_hurt_" + str(e["by"])] = m.mgr.used.get("colossus_hurt_" + str(e["by"]), 0) + 1
+				# (BOSSES HIT HARDER, hero.gd: his bile pool and the siege's bolts, as today; the rest are his and harder)
+				var was_off: bool = hero.harder_off
+				hero.harder_off = hero.harder_off or str(e["by"]) in ["pool", "rain"]
 				blow(m, hero, float(e["mult"]))
+				hero.harder_off = was_off
 				if (float(e["du"]) != 0.0 or float(e["dv"]) != 0.0) and hero.life > 0.0:
 					var o := F.stone_to_world(S, 0.0, 0.0)
 					var to := F.stone_to_world(S, float(e["du"]), float(e["dv"]))

@@ -209,4 +209,4 @@ static func step_slick(P, p: Dictionary) -> void:
 	hero.chill(0.12, 1.0 - float(SLICK["slow"]))
 	if t >= float(p["b"]) and free:
 		p["b"] = t + float(STING["every"])
-		P._hurt(p, float(p["dmg"]) * float(STING["share"]))
+		P._hurt(p, float(p["dmg"]) * float(STING["share"]), Vector2.INF, "", true)
