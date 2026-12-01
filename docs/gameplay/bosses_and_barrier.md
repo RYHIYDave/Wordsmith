@@ -41,6 +41,7 @@ him to choose, the Headsman's (end of this doc); the rest asks only his yes.
 | Short of the aim | Seven bosses' ordinary blows take most of a usual Barrier, not all of it, because a move of several blows (at today's harm after its first) holds their number down: the Chained One, the Mist Wolf, the Crier, the Moth (86% to 93% of it); the Drowned Eye (59%), the Cantor (37%) and the Headsman (56%) much less. Part c says which move. |
 | What stays as today | His adds, the floors' hazards, ground that hurts again and again (pools, streams, swarms, floods, clouds), and what a boss's words add (Twin's echo, poison and burning, Leech's heal, Mirroring, a Volatile boss's blast), and the Cantor's copies. Only the boss's own blows grow. |
 | For him | One choice, the Headsman's (end of this doc); else a yes to the rule. One switch, `BOSS_HIT_HARDER`, off until then. |
+| Faster and relentless (part g) | His “fear problem”: the Headsman and the Unfinished as a sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.7 to 2 s), chained, pressing, warned less; their blows weighed again with the pace (the Headsman ×1, the Unfinished ×3). A careless player falls about once; a good one is struck by one warned move in five. A film of the two for his yes before the rest. |
 
 ---
 
@@ -545,6 +546,121 @@ him: worth a look, as the Headsman was, if floor 3 is next felt to drag (not thi
 (`--only=bosshitfight`, the Headsman, the Mage, the Warrior and the Ranger): won with no fall, in about 15 to 16 s for the
 Mage and the Warrior, a flask under 35% as before.
 
+## g. Faster and relentless: the sample
+
+**HIS WORDS**, 1 Dec 2026: “It's not a barrier problem, and it's not really a damage problem, it's a fear problem.  Non of
+these are particularly scary.  All the bosses are slow and lumbering and hit so infrequently that a player with half a brain
+can dodge almost everything.  And get hit so little that it doesn't pose a challenge.” Asked how to make bosses scary, his
+pick: “I fear this is going to overtune every single boss but sure, faster and more relentless.”
+
+So, for **two bosses only**, the Headsman (floor 2) and the Unfinished (floor 6, the quarry's rock boss): they attack far
+more often, chain one move into the next, press him when he steps away, and warn less; their blows are weighed again with
+the new pace so the two do not stack. All behind one switch, `BOSS_FEAR`, off. **The other bosses wait for his yes to a film
+of these two** (switch off, then on; PICTURES FIRST: their pictures play faster).
+
+### The targets
+
+Worked for a hero standing in reach before the boss (Build's plain player), and its two kinds of player:
+- **CARELESS**: never dodges.
+- **GOOD**: dodges each warned move: 0.3 s after its tell (the move's start, or its mark on the floor) he steps out of its
+  reach if he can (4.6 tiles a second; if he has under 0.4 s to spare, he misjudges it as often as not), else uses his evade
+  if it is ready (one every 4 s; the six classes' are 3 to 5), else it lands.
+
+| Target | Today | New |
+|---|---|---|
+| **Moves he must dodge**, a minute | Headsman 15, Unfinished 19 | **about 30 to 35: one every 1.7 to 2 s** |
+| **Careless**: struck by | every one | every one; harm a second **never more than twice today's blows** (the Headsman ×1.9 of today's, the Unfinished ×0.83 of the third pass's ×4.5): he **falls about once** in the fight (a floor 2 test hero, against the Headsman at 561); never felled from whole by one move |
+| **Good**: struck by | almost none (Headsman 1.6 a minute; Unfinished none) | **one warned move in five** (about 7 a minute), and he ends with a flask in hand |
+| **The fight**, a good player | a fifth to a third longer than a careless one's (time stepping out) | two fifths to a half longer (he dodges twice as often) |
+
+### Today against new (the model's sums; the test heroes of the floor)
+
+| | Moves to dodge a minute | Careless: harm a second | Good: struck a minute | Careless: time, flasks, falls | Good: time, flasks |
+|---|---|---|---|---|---|
+| **Headsman** today (×1.25, life 561) | 15.5 (one every 3.9 s) | 0.36 rolls | 1.6 (11% of them) | Mage 15.4 s, 3, none; Warrior 16.0 s, 3, none | Mage 19.0 s, 0; Warrior 19.7 s, 0 |
+| **Headsman** new (×1, life 561) | **30.9** (one every 1.9 s) | 0.57 rolls | **7.3 (24%)** | Mage 15.4 s, 3, **falls once**; Warrior 16.0 s, 3, **falls once** | Mage **21.8 s**, 0; Warrior **22.6 s**, 0 (his Barrier broken about every 8 s, refilled between) |
+| **Unfinished** today (×4.5) | 18.9 (one every 3.2 s) | 1.49 rolls | none | Build's run: Mage 54 s, 2, none; Warrior 46 s, 2, once | Mage 74 s, 0; Warrior 68 s, 0 |
+| **Unfinished** new (×3) | **35.0** (one every 1.7 s) | 1.23 rolls (0.83 of today's) | **7.3 (21%)** | Mage 55 s, 3, none; Warrior 51 s, 3, once | Mage **85 s**, 0; Warrior **79 s**, 2 |
+
+(A roll: one blow at the middle of its roll, before what he withstands. The Headsman's floor 2 Mage and Warrior; the
+Unfinished's floor 6 Mage, life 231 and Barrier 171, and Warrior, 315 and 85. The Mage, kept 5.5 tiles off by the plain
+player, meets only the Unfinished's hurl and rockslide: 12 a minute today, 18 new, her harm 0.91 of today's.)
+
+The Unfinished's good fight grows from about 70 s to about 80: if it drags, his life (4320) is the lever, as the Headsman's
+was; not changed here.
+
+### The Headsman, with `BOSS_FEAR`
+
+| Act | Its clock (`rate`) | Its warning (start to first blow) | `after` | `cooldown` | `first` | Chained on at once |
+|---|---|---|---|---|---|---|
+| lunge | ×1 (as today: it is already the shortest, 0.6 s) | 0.6 s | 0.4 → **0.15** | 0 | 0 | **another lunge, 6 times in 10** |
+| dashL, dashR | **×1.3** | – | 0.15 → **0.1** | 4.5 → **3**; their shared wait 2 → **1** | 2, 3.5 → **1, 1.75** | **a lunge** |
+| flurry | **×1.2** | 0.62 → **0.52 s** | 0.5 → **0.2** | 8 → **5** | 3 → **1.5** | – |
+| wheel | **×1.25** | 0.8 → **0.64 s** | 0.5 → **0.2** | 9 → **6** | 5 → **2.5** | **a lunge** |
+| vault | **×1.2** | its mark 1.18 → **0.98 s** | 0.6 → **0.2** | 11 → **7** | 6 → **3** | – |
+
+- **Pressing**: his pace ×1.3 (the floor's 2.6 tiles a second → 3.4; his walk's pictures by the ground, as now); he stands
+  nearer: `GAIT.stopAt` 2.6 → **2.0**, `slack` 0.6 → **0.3**. The flurry, whose cuts fall 3.4 to 5.5 tiles before him, from
+  3 tiles only (`near` 2.2 → **3.0**): close in, he lunges and wheels; stepped back, the flurry and the vault come.
+- **His blows ×1** (today's; the third pass's ×1.25 off with `BOSS_FEAR` on): his pace already takes 1.9 times today's from
+  a careless player.
+
+### The Unfinished, with `BOSS_FEAR` (free, and in the wall the same; tearing free as today)
+
+| Act | `rate` | Its warning | `after` | `cooldown` (before Swift's ×0.7) | `first` | Chained on at once |
+|---|---|---|---|---|---|---|
+| slam | **×1.8** | 1.2 → **0.67 s** | 0.7 → **0.15** | 0 | 0 | **the stomp** |
+| hurl | **×1.5** | its shadow 1.1 → **about 0.9 s** (its flight as today) | 0.6 → **0.15** | 7 → **4** | 3 → **1.5** | – |
+| stomp | **×1.6** | 1.3 → **0.81 s** (its ring from 0.31 s) | 0.7 → **0.15** | 9 → **4.5** | 5 → **2.5** | **the slam** |
+| rockslide | **×1.5** | its lanes 0.7 → **0.47 s** | 0.8 → **0.2** | 14 → **8** | 8 → **4** | **the slam** |
+
+- **Pressing**: its pace ×1.5 (1.2 tiles a second → 1.8; its walk's pictures by the ground); `GAIT.stopAt` 2.0 → **1.6**,
+  `slack` 0.8 → **0.4**.
+- **Its blows ×3** (the third pass's ×4.5 → 3 with `BOSS_FEAR` on): a slam at the middle of its roll then takes 70% of the
+  floor 6 Mage's Barrier, a stomp 91%; landing 1.7 s apart, the Barrier no longer comes back between them.
+
+### What stays (his rules)
+
+- **No one move fells a whole hero**: the cap (rule 3a, three fifths of a whole hero) and the breath (rule 3b, 2.5 s) stay,
+  and the breath is what keeps the pace and the weight from stacking: a hard blow, then 2.5 s of today's. **New: a move
+  chained on does not chain again.** The worst chains from whole, at the top of the roll: the Headsman's wheel and its
+  lunge 120, 109 through the floor 2 Ranger's Flame resistance (74% of him: 148 life, no Barrier; his flurry alone is 71%
+  today); the Unfinished's stomp (×3) and its slam (in the breath, as today) 225 after armour (56% of the floor 6 Mage and
+  of the Warrior). Two moves a few seconds apart can fell him, as the rule says.
+- The tearing free, his adds, the ground, the words, the calls (a line at most every 5 s): as today.
+
+### What Build changes (all behind `BOSS_FEAR`; off, everything as today)
+
+- **`monster.gd`**: `static var BOSS_FEAR := false`, and `const BOSS_FEAR_PACE := {"headsman": 1.3, "unfinished": 1.5}`:
+  in `setup`, with the switch on, its `speed` times that.
+- **`hero.gd`**: in `_boss_own`, with `BOSS_FEAR` on, the Headsman's number 1.0 and the Unfinished's 3.0 in place of
+  `BOSS_HIT`'s (the cap and the breath as built).
+- **`headsman.gd`**: a `const FEAR` of the table above (each act's `rate`, `after`, `cooldown`, `first`, its chain and its
+  chance), `stopAt` 2.0, `slack` 0.3, the flurry's `near` 3.0, the dashes' shared wait 1. Where `ACTS`, `GAIT` and the 2.0
+  in `_end` are read, the switch picks. `_step_act`: the act's clock runs `dt × rate`, and his pictures by it
+  (`m._anim_t = act["t"]`, as `act1.gd` does with `act.rate`). The vault's mark (`vault_mark`'s time to the slam) divided
+  by the rate. `_end`: with the switch on and the act not itself chained on, its chain's act, if it is ready, he is in its
+  reach and in sight (and, for the lunge, 6 times in 10), is begun at once (`_start`, turned to him; no `after`), marked
+  chained.
+- **`act1/unfinished.gd`**: `acts()` and `gait()` give, with the switch on, copies of `ACTS` and `GAIT` with the table's
+  numbers (wall and free alike); `start` sets `act["rate"]` (which `act1.gd _step_act` already runs); the marks timed in
+  the act's clock divided by it (the hurl's `lands` and its `c`, the rockslide's lanes' `hits − laid`); `end` begins its
+  chain as the Headsman's does (`start_act`, if ready, in reach and in sight; not after one chained on).
+- No text changes; no new pictures (the old ones played faster).
+
+### The check and the film
+
+- **`check_boss_hit.gd --only=bossfear`**: the floor's test Warrior standing 2.4 tiles before the Headsman, then 2.5
+  before the Unfinished (free), never dodging, a minute each, `BOSS_FEAR` off and on. Lines: the moves begun a minute and
+  those landing (on: the Headsman 25 or more, about 31; the Unfinished 28 or more, about 35; off: as today); from each act's
+  start to its first blow (on: lunge 0.6, wheel 0.64, flurry 0.52, vault 0.98 s; slam 0.67, stomp 0.81 s); no chain begun
+  from a chained act; no one move takes all of him from whole.
+- **The test run** (`--only=bosshitfight`, both bosses, the Mage, the Warrior and the Ranger, switch on): the plain player
+  as built, and a dodging player (0.3 s after a move begins or its mark is laid he walks out of its reach, else uses his
+  evade if ready): time, flasks, falls, moves landing a minute. Within a fifth of the tables above.
+- **The film for him** (Build's, as `--only=bosshitfilm`): each of the two, about 30 s, the switch off and then on, the
+  same hero dodging. His yes to it brings the rest of the bosses.
+
 ---
 
 ## The choice for him
@@ -633,3 +749,13 @@ fights from what you dodge”:
   each life worked from the formula; the time to kill from the run's (it goes by his life alone); the life lost a second
   from the run's blows, ×1.2 for ×1.25 less the breath; the flasks drunk under 35%. The run's own falls (Mage 3, Warrior 4,
   switch off) agree with the sum (3.4 and 4.1).
+- PART G, FASTER AND RELENTLESS (1 Dec 2026; nothing run in Godot). Read: `headsman.gd` whole (`step`, `_pick`, `_start`,
+  `_acting`, `_end`: his acts' clocks, waits, the dashes' shared wait, where each blow falls), `act1/act1.gd` (`step`,
+  `_pick`, `start_act`, `_step_act` and `act.rate`, `_end`, Swift), `act1/unfinished.gd` whole (`ACTS`, `UF`, `GAIT`,
+  `acting`'s marks and what is timed in the act's clock), `monster.gd` (`rage`, `frenzy`, the picture clock, `setup`), the
+  floors' files (the Unfinished Swift and Frenzied, its pace 1.215), `defs.ts` (the evades' waits, `heroSpeed`). THE SUMS:
+  a model of each boss's picking and waiting, ten thousand seconds, five seeds (`hl/fear.py`, `hl/ranged.py`, `hl/table.py`
+  in the Design lane's scratchpad): today's Headsman against Build's run agrees (0.30 rolls a second against the Warrior's
+  measured 13.2 a second, about 0.32); the Unfinished's landed moves it puts too high against Build's run (19 a minute
+  against 8 to 12: its walk, its wall and the Mage's reach are not in it), so its harm is read as a share of Build's run, not
+  as its own. The time to kill from Build's run, less the time a good player is out of reach.
