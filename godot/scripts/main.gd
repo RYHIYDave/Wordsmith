@@ -4063,6 +4063,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
 	# check_ten_melds.gd, film_ten_melds.gd)
 	if _arg("only") in ["tenmeldsdump", "tenmelds", "tenmeldsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (CHARNEL IN FRONT'S WIDENING SWEEP, Art's, words.gd CHARNEL_SWEEP_LOOK: the pictures for him, --only=charnelsweep: film_charnel_sweep.gd)
+	if _arg("only") == "charnelsweep": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4911,6 +4913,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "tenmeldsfilm":
 		await load("res://scripts/film_ten_melds.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "charnelsweep":
+		await preload("res://scripts/film_charnel_sweep.gd").new().run(self, h, dir)
 		return
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: `--cases=m52`, or `--cases=m52:<id>,<id>`: check_melds52.gd)
 	if _arg("cases").begins_with("m52film"):
