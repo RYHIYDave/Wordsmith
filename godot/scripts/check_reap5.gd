@@ -168,7 +168,14 @@ func _front(id: String) -> void:
 			did = "%d near it poisoned" % n2
 		"charnel":
 			did = "his might %d%%" % int(h.might)
-	var ok: bool = named and m.dead and int(told.get(id + ":soul", 0)) > 0 and int(told.get(id + ":" + what, 0)) > 0 and not did.begins_with("0 ") and did != "the pack lost 0" and did != "his might 0%"
+	# (THE TEN MELDS, words.gd CHARNEL_NEW: Charnel in front no Might, his Bone Burst: those near the dead struck and thrown, told
+	# `boneBurst`; its numbers held by --only=tenmelds)
+	var bone := id == "charnel" and Words.CHARNEL_NEW
+	if bone:
+		did = "no Might (%d%%), its bone burst told %d, the pack lost %d" % [int(h.might), int(M.fx.seen.get("boneBurst", 0)), int(_lost())]
+	var ok: bool = named and m.dead and int(told.get(id + ":soul", 0)) > 0 and (int(told.get(id + ":" + what, 0)) > 0 or bone) and not did.begins_with("0 ") and did != "the pack lost 0" and did != "his might 0%"
+	if bone:
+		ok = named and m.dead and int(told.get(id + ":soul", 0)) > 0 and h.might == 0.0 and int(M.fx.seen.get("boneBurst", 0)) > 0
 	_line(ok, "%s in front ('%s'): the kill's soul, its %s: %s" % [M52.T()["words"][id]["name"], r["name"], what, did])
 	if dir != "":
 		await M._snap("%s/reap_%s_front.png" % [dir, id])

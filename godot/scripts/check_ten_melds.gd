@@ -41,6 +41,27 @@ var bad: Array = []
 var was := {}
 
 
+## FOR THE CHECKS THAT HOLD TODAY'S NUMBERS (check_melds.gd, check_redo.gd, check_high.gd, check_melds52.gd): the switch of this card
+## that has changed what `id` does on `side` ("front", "behind"), if it is on; "" if none is. While it is on, that case's new rule is
+## this check's to hold, and theirs says so in place of today's numbers.
+const HELD := {
+	"ERUPTION_SWAP": [["eruption", "front"], ["eruption", "behind"]], "THUNDER_SWAP": [["thunder", "front"], ["thunder", "behind"]],
+	"BLIGHT_NO_CLOUD": [["blight", "front"]], "DEMOLITION_RUNES": [["demolition", "behind"]], "BLOODLUST_NO_SPRAY": [["bloodlust", "front"]],
+	"BERSERK_NEW": [["berserk", "front"], ["berserk", "behind"]], "CHARNEL_NEW": [["charnel", "front"]], "UPHEAVAL_AT_MOST": [["upheaval", "behind"]],
+	"FUMES_FEED": [["fumes", "front"]],
+	"HEAVY_STAGGER": [["bedrock", "front"], ["daze", "front"], ["gravity", "front"], ["burden", "front"], ["standstill", "front"], ["anchor", "front"], ["mangle", "front"]],
+	"FRONTS_LEAVE_NOTHING": [["stinger", "front"], ["gangrene", "front"], ["smoulder", "front"], ["inferno", "front"], ["glide", "front"], ["spearwall", "front"],
+		["bastion", "front"], ["aftermath", "front"], ["longspear", "front"], ["resonance", "front"], ["quietus", "front"], ["thornspray", "front"],
+		["bloodhex", "front"], ["tangle", "front"]]}
+
+
+static func held_by(id: String, side: String) -> String:
+	for sw in HELD:
+		if Words.ten_on(sw) and (HELD[sw] as Array).has([id, side]):
+			return sw
+	return ""
+
+
 func _line(ok: bool, s: String) -> void:
 	n += 1
 	if not ok:
