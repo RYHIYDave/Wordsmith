@@ -981,6 +981,83 @@ static func meld_in(side: Array):
 	return null
 
 
+## EVERY MELDED WORD ON A SIDE, in its slots' order (TWO MELDS ON ONE SIDE, 2 Dec 2026: since a meld of two shape words takes no
+## damage-word place, is_damage, a side may hold two, and the Polyglot's Mantle's two damage words may be two melds; his pick, 1 Dec
+## 2026, by pop-up: “Both melds fully work”). A move carries them all, `melds` and `melds_behind` (resolve), each one's own part run
+## as it would be alone; `meld` and `meld_behind` stay the first of each.
+static func melds_on(side: Array) -> Array:
+	var out: Array = []
+	for x in side:
+		if x != null and is_meld(x) and not out.has(x):
+			out.append(x)
+	return out
+
+
+## TWO MELDS ON ONE SIDE, AT WORK: how many times a moment of move `r` (resolve's) is run, once for each melded word on its fuller
+## side; 1 with one meld a side or none, as it always was.
+static func passes(r: Dictionary) -> int:
+	return maxi(1, maxi((r.get("melds", []) as Array).size(), (r.get("melds_behind", []) as Array).size()))
+
+
+## The move seen through pass `k`: its `meld` the `k`th melded word in front (null past the last), its `meld_behind` the `k`th
+## behind, so that every rule that reads one meld a side reads that one, as if it were alone; `lens` marks it. Pass 0 is the move
+## as it always is (`unlens`).
+static func lens(r: Dictionary, k: int) -> void:
+	var f: Array = r.get("melds", [])
+	var b: Array = r.get("melds_behind", [])
+	r["meld"] = f[k] if k < f.size() else null
+	r["meld_behind"] = b[k] if k < b.size() else null
+	r["lens"] = k
+
+
+static func unlens(r: Dictionary) -> void:
+	var f: Array = r.get("melds", [])
+	var b: Array = r.get("melds_behind", [])
+	r["meld"] = f[0] if not f.is_empty() else null
+	r["meld_behind"] = b[0] if not b.is_empty() else null
+	r.erase("lens")
+
+
+## A moment of move `r` run once for each pass (`fn`, no arguments), each meld's own part as it would be alone: once, as always, with
+## one meld a side; once also within a pass already begun (a rule that calls another), so that no part runs twice.
+static func each_meld(r: Dictionary, fn: Callable) -> void:
+	var n := passes(r)
+	if n <= 1 or r.has("lens"):
+		fn.call()
+		return
+	for k in n:
+		lens(r, k)
+		fn.call()
+	unlens(r)
+
+
+## Whether move `r` (resolve's) has melded word `id` in front (`has_meld`) or behind (`has_meld_behind`): any of a side's melds; within
+## a pass (`lens`), the one it sees, so that a rule asked inside a pass runs its part once.
+static func has_meld(r: Dictionary, id: String) -> bool:
+	if r.has("lens") or not r.has("melds"):
+		return r.get("meld") == id
+	return (r["melds"] as Array).has(id)
+
+
+static func has_meld_behind(r: Dictionary, id: String) -> bool:
+	if r.has("lens") or not r.has("melds_behind"):
+		return r.get("meld_behind") == id
+	return (r["melds_behind"] as Array).has(id)
+
+
+## The same for a moment that gives a figure back (`fn`, taking the figure so far and giving it back changed): each meld's change made
+## on top of the other's (a share multiplied in, a count added to, a choice kept), the first's first.
+static func each_meld_v(r: Dictionary, v: Variant, fn: Callable) -> Variant:
+	var n := passes(r)
+	if n <= 1 or r.has("lens"):
+		return fn.call(v)
+	for k in n:
+		lens(r, k)
+		v = fn.call(v)
+	unlens(r)
+	return v
+
+
 ## The melded word on a side that has `w` among its two words, or null. (A side may hold two melded words since a meld of two shape
 ## words takes no damage-word place, is_damage: each of its words follows its own meld, three quarters and its attribute, not the
 ## first meld on the side's.)
@@ -1124,6 +1201,12 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		return false
 	var meld = bent["meld"] if bent.get("meld") != null else meld_in(front)
 	var meld_behind = meld_in(behind)
+	# (TWO MELDS ON ONE SIDE: every melded word on each side, the first `meld` and `meld_behind`; a meld given without melding, the
+	# Amalgam's Heart's, first)
+	var melds_f: Array = melds_on(front)
+	if bent.get("meld") != null and not melds_f.has(bent["meld"]):
+		melds_f.push_front(bent["meld"])
+	var melds_b: Array = melds_on(behind)
 	# (one enemy at a time: a blade. A word that makes "the hit" bigger gives these a splash.)
 	var single: bool = def["kind"] in ["melee", "projectile", "summon"]
 	var lines: Array = [def["desc"]]
@@ -1207,7 +1290,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		"count": 1, "count_dmg": 1.0, "echo": 0.0, "leech": 0.0, "orb_chance": 0.0, "volatile": 0.0, "rune": 0.0, "precise": false, "mark": false,
 		"frenzy": false, "frenzy_feed": false, "shield": 0.0, "ward": 0.0, "last": 1.0, "pace": 1.0, "boost": 1.0, "vast": 0.0, "wide": 1.0,
 		# (WORDMELDING)
-		"meld": meld, "meld_behind": meld_behind, "pull": 0.0, "vortex": 0.0,
+		"meld": meld, "meld_behind": meld_behind, "melds": melds_f, "melds_behind": melds_b, "pull": 0.0, "vortex": 0.0,
 		# (THE CITY'S WORDS: in front, Splitting's copies, Hexing's curse, Stilling's slow, Binding's hold; behind, Splitting's shards,
 		# Hexing's circle, Stilling's bubble, Binding's snare)
 		"split": 0.0, "hex": 0.0, "still": 0.0, "bind": 0.0, "shards": 0.0, "hex_circle": 0.0, "bubble": 0.0, "snare": 0.0,
@@ -1346,7 +1429,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			# attribute adds to the bolt alone. By LIGHT_SPLASH (choice 3) an attack on one enemy also hits those beside its target,
 			# as Flame's block sets it; not Thunder's, which applies no Shock: its twist, below)
 			r["shock"] = arc / 100.0
-			if single and LIGHT_SPLASH > 0.0 and (meld != "thunder" or THUNDER_SWAP):
+			if single and LIGHT_SPLASH > 0.0 and (not melds_f.has("thunder") or THUNDER_SWAP):
 				r["splash"] = maxf(r["splash"], LIGHT_SPLASH_R)
 				r["splash_dmg"] = maxf(r["splash_dmg"], LIGHT_SPLASH)
 		else:
@@ -1356,7 +1439,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		if ELEMENT_HIT:
 			word_hit = maxf(word_hit, lh)
 		# (THUNDER: one big bolt instead of arcs: its twist, below; THUNDER_SWAP: Shock, as any Lightning)
-		if meld == "thunder" and not THUNDER_SWAP:
+		if melds_f.has("thunder") and not THUNDER_SWAP:
 			lines.append("Lightning: %slightning damage." % (("+%s damage, " % _pct(lh)) if ELEMENT_HIT else ""))
 		elif SHOCK:
 			# (the line says the rule plainly until the Story chat's own)
@@ -1392,18 +1475,18 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			var how := "poison damage; poisons"
 			if poison_more > 0.0:
 				how = "+%s damage, poison damage; poisons" % _pct(poison_more)
-			elif POISON_HIT < 0.0 and meld != "blight":
+			elif POISON_HIT < 0.0 and not melds_f.has("blight"):
 				dmg_mult *= 1.0 + POISON_HIT / 100.0
 				how = "poison damage, hits %s softer; poisons" % _pct(-POISON_HIT)
 			lines.append("Poison%s: %s for %s of the hit over %s s. Up to %s doses add up." % [rn.call(front, "poison"), how, _pct(dose), _num(D["poison"]["time"]), (str(POISON_MOST) + (" (%s with Venom)" % _num(D["poison"]["stacks"]) if cls == "ranger" else "")) if POISON_TREE else _num(D["poison"]["stacks"])])
-		elif meld != "blight":
+		elif not melds_f.has("blight"):
 			dmg_mult *= 0.8
 		if POISON_KIND:
 			pass
 		elif POISON_SPREAD:
-			lines.append("Poison%s: %s for %s of the hit over %s s. Up to %s doses add up." % [rn.call(front, "poison"), "poisons" if meld == "blight" else "hits 20% softer; poisons", _pct(dose), _num(D["poison"]["time"]), (str(POISON_MOST) + (" (%s with Venom)" % _num(D["poison"]["stacks"]) if cls == "ranger" else "")) if POISON_TREE else _num(D["poison"]["stacks"])])
+			lines.append("Poison%s: %s for %s of the hit over %s s. Up to %s doses add up." % [rn.call(front, "poison"), "poisons" if melds_f.has("blight") else "hits 20% softer; poisons", _pct(dose), _num(D["poison"]["time"]), (str(POISON_MOST) + (" (%s with Venom)" % _num(D["poison"]["stacks"]) if cls == "ranger" else "")) if POISON_TREE else _num(D["poison"]["stacks"])])
 		else:
-			lines.append("Poison%s: %s for %s of the hit a second for %s s. Up to %s doses add up." % [rn.call(front, "poison"), "poisons" if meld == "blight" else "hits 20% softer; poisons", _pct(dose), _num(D["poison"]["time"]), _num(D["poison"]["stacks"])])
+			lines.append("Poison%s: %s for %s of the hit a second for %s s. Up to %s doses add up." % [rn.call(front, "poison"), "poisons" if melds_f.has("blight") else "hits 20% softer; poisons", _pct(dose), _num(D["poison"]["time"]), _num(D["poison"]["stacks"])])
 	if has.call(front, "volatile"):
 		var boom: float = 12.0 + 0.2 * grows_by.call(front, "volatile")
 		r["volatile"] = boom / 100.0
@@ -1570,7 +1653,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			if GROUND_STATES:
 				var burn := 30.0 * k + 0.8 * a
 				# (ERUPTION_SWAP: Eruption behind, the Burn from its Burning Ground deals 100% more)
-				var hot: float = 1.0 + float(TEN_TUNE["eruptionBurn"]) if ERUPTION_SWAP and meld_behind == "eruption" else 1.0
+				var hot: float = 1.0 + float(TEN_TUNE["eruptionBurn"]) if ERUPTION_SWAP and melds_b.has("eruption") else 1.0
 				r["zone"] = {"kind": "burn", "element": "fire", "dps": burn * hot / 3.0 / 100.0, "slow": 0.0, "dur": 4.0, "was": dps / 100.0}
 				lines.append("of Flame%s: %sleaves Burning Ground for 4 s: enemies within it are Burned, %s of the hit over 3 s." % [tag, thru, _pct(burn * hot)])
 			else:
@@ -1729,9 +1812,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# ----- WORDMELDING: each melded word's twist, in front and behind (game/melds.ts, melds8.ts) -----
 	var T: Dictionary = D["melds"]["tune"]
 	var E: Dictionary = D["melds"]["eightTune"]
-	if meld != null:
+	for meld_f in melds_f:
 		var said := ""
-		match meld:
+		match meld_f:
 			"eruption":
 				said = "the blast leaves a pool of molten ground that burns for %s of the hit a second." % _pct(float(T["eruption"]["poolDps"]) * 100.0)
 				# (ERUPTION_SWAP: the Story chat's line, with the design's numbers)
@@ -1803,8 +1886,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"implode":
 				said = "drags enemies within %s tiles together, then bursts there for %s of the hit." % [_num(E["implode"]["reach"]), _pct(float(E["implode"]["share"]) * 100.0)]
 		if said != "":
-			lines.append("%s: %s" % [word(meld)["name"], said])
-	if meld_behind != null:
+			lines.append("%s: %s" % [word(meld_f)["name"], said])
+	for meld_b in melds_b:
 		var B: float = E["behind"]
 		var said := ""
 		# (a line of one of its words that its twist does in another way)
@@ -1813,7 +1896,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				if str(lines[k]).begins_with(start):
 					lines.remove_at(k)
 					return
-		match meld_behind:
+		match meld_b:
 			"eruption":
 				said = "each hit builds heat; at %s, the next hit erupts for %s." % [_num(T["eruption"]["heat"]), _pct(float(T["eruption"]["blast"]) * 100.0)]
 				# (ERUPTION_SWAP: the Story chat's line, with the design's number)
@@ -1880,7 +1963,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"implode":
 				said = "drags enemies together a little, then a small burst for %s of the hit." % _pct(float(E["implode"]["share"]) * B * 100.0)
 		if said != "":
-			lines.append("%s: %s" % [word(meld_behind)["behind"], said])
+			lines.append("%s: %s" % [word(meld_b)["behind"], said])
 
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: what each makes of the move's numbers, melds52.gd)
 	# (ATTACK_SPEED: only with the switch on is it there, so that with it off every move is as it was to the byte)
@@ -1890,11 +1973,14 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	Melds52.resolve(r, loc52, front, behind, lines)
 	# (HEAVY_STAGGER: Bedrock's and Daze's share of the Stagger carried as its stretch, not in the stun asked: monster.gd rare_stagger;
 	# Daze's the wait before another half as long too)
-	if HEAVY_STAGGER and (meld == "bedrock" or meld == "daze"):
-		var kk: float = float(Melds52.T()["tune"][meld]["stun"])
+	# (TWO MELDS ON ONE SIDE: Bedrock and Daze both in front, each one's share carried, one after the other)
+	for mm in ["bedrock", "daze"]:
+		if not HEAVY_STAGGER or not melds_f.has(mm):
+			continue
+		var kk: float = float(Melds52.T()["tune"][mm]["stun"])
 		r["stun"] = float(r["stun"]) / kk
-		r["stagger_k"] = kk
-		if meld == "daze":
+		r["stagger_k"] = float(r.get("stagger_k", 1.0)) * kk
+		if mm == "daze":
 			r["stagger_short"] = true
 	mana = loc52["mana"]
 	dmg_mult = loc52["dmg_mult"]

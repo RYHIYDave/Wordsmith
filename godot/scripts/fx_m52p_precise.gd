@@ -588,7 +588,7 @@ func paint_air_more() -> void:
 		return
 	# (Quickdraw rested: the glint on his weapon: ready)
 	for i in 3:
-		if h.m52.fid(i) == "quickdraw" and h.m52.time - float(h.m52.last_use[i]) >= float(M52.tune("quickdraw")["rest"]):
+		if h.m52.fids(i).has("quickdraw") and h.m52.time - float(h.m52.last_use[i]) >= float(M52.tune("quickdraw")["rest"]):
 			_glint(_wx(h.world.x, h.world.y) + 7.0, _wy(h.world.x, h.world.y) - 18.0, 2.0, ramp("quickdraw"))
 			break
 	if h.monsters == null or not is_instance_valid(h.monsters):

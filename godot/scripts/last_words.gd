@@ -400,7 +400,7 @@ func dodge_surge(at: Vector2) -> void:
 	for k in 3:
 		var s: float = hero.loadout.r(k)["dodge_surge"]
 		# (UPHEAVAL_AT_MOST, words.gd: Upheaval's surge is at his most Might, not on his dodge: mh_surge.gd upheaval_spend)
-		if Words.UPHEAVAL_AT_MOST and hero.loadout.r(k)["meld_behind"] == "upheaval":
+		if Words.UPHEAVAL_AT_MOST and Words.has_meld_behind(hero.loadout.r(k), "upheaval"):
 			s = 0.0
 		var a: float = hero.avg_hit(k, s) if s > 0.0 else 0.0
 		if a > most:
@@ -433,8 +433,11 @@ func killed(m, i: int) -> void:
 		hero.cool_by(float(r["reap"]))
 		hero._tell({"t": "reapSoul", "x": m.world.x, "y": m.world.y})
 		rec("reap_soul")
-		if reap.on() and reap.is_reap(r.get("meld")):
-			reap.front_kill(m, i, str(r["meld"]))
+		# (TWO MELDS ON ONE SIDE: each of Reaping's melds with a damage rune in front, its own)
+		if reap.on():
+			for mm in r.get("melds", [r.get("meld")]):
+				if reap.is_reap(mm):
+					reap.front_kill(m, i, str(mm))
 		# (THE HIGH CITY'S RUNES MELDED: each meld's own soul: mh_reap.gd)
 		high.reap.soul(m, i)
 	if float(r["spirit"]) > 0.0 and not m.boss:
@@ -485,7 +488,12 @@ func _raise_spirit(m, i: int, share: float) -> void:
 	var sp := {"id": _next_id, "x": m.world.x, "y": m.world.y, "t": 0.0, "life": R["spiritSecs"], "next": 0.3, "skill": i, "share": share}
 	_next_id += 1
 	# (REAPING WITH A DAMAGE RUNE behind: its own creature in place of the grey spirit, meldsreap_rules.gd)
+	# (TWO MELDS ON ONE SIDE: one spirit, the first of Reaping's melds behind's creature where there is one)
 	var mb = hero.loadout.r(i).get("meld_behind")
+	for mm in hero.loadout.r(i).get("melds_behind", []):
+		if reap.is_reap(mm):
+			mb = mm
+			break
 	if reap.on() and reap.is_reap(mb):
 		reap.make_creature(sp, str(mb))
 	else:

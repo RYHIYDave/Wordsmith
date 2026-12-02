@@ -832,7 +832,7 @@ func step(dt: float) -> void:
 
 func _behind_i(id: String) -> int:
 	for i in 3:
-		if p.bid(i) == id:
+		if p.bids(i).has(id):
 			return i
 	return 0
 
@@ -861,7 +861,7 @@ func parried(at: Vector2) -> bool:
 func pace() -> float:
 	if p.any_has("glide", false) and h.wakes != null:
 		for z in p._wards:
-			if str(z.get("m52", "")) == "glide" and str(z["kind"]) == "ice" and Vector2(z["x"], z["y"]).distance_to(h.world) <= float(z["r"]):
+			if (str(z.get("m52", "")) == "glide" or (z.get("m52_also", []) as Array).has("glide")) and str(z["kind"]) == "ice" and Vector2(z["x"], z["y"]).distance_to(h.world) <= float(z["r"]):
 				if _once("glide_skate", 0.5):
 					_tell({"id": "glide", "what": "ice", "x": h.world.x, "y": h.world.y})
 				return 1.0 + float(_t("glide")["iceMove"])
@@ -871,7 +871,7 @@ func pace() -> float:
 ## A life orb taken: TRANSFUSION behind, it heals on over a few seconds.
 func orb_taken() -> void:
 	for i in 3:
-		if p.bid(i) == "transfusion":
+		if p.bids(i).has("transfusion"):
 			var T := _t("transfusion")
 			var n: int = int(T["ticks"])
 			_drips.append({"left": n, "each": h.max_life * float(T["orbHeal"]) / n, "t": float(T["secs"]) / n, "every": float(T["secs"]) / n})
@@ -892,7 +892,7 @@ func onrush_k() -> float:
 
 ## CHARGE: Heavy no slower (the Strike's own pace).
 func rate_k() -> float:
-	if p.fid(0) == "charge":
+	if p.fids(0).has("charge"):
 		return float(Words.data()["heavy"]["slower"])
 	return 1.0
 

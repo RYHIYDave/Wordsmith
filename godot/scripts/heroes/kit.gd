@@ -16,6 +16,7 @@ var striking := {}
 
 const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
+const Melds := preload("res://scripts/melds.gd")
 ## (THE SKILL TREES: talents.gd, its numbers for every class's tree)
 const Talents := preload("res://scripts/talents.gd")
 
@@ -657,7 +658,7 @@ func _step_shots(dt: float) -> void:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
 					p["trail"] = 0.0
-					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.ground_hit(int(p["skill"]), float(p["dmg"])), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.ground_hit(int(p["skill"]), float(p["dmg"])), Melds.ground_of(r), Melds.ground_also(r))
 			if not dead and float(p["dist"]) <= 0.0:
 				_end_shot(p)
 				dead = true

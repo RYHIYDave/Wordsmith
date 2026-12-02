@@ -44,26 +44,42 @@ static func is_meld(m) -> bool:
 	return m != null and str(m) != "" and M52.is_high(str(m)) and not M52.is_new_rank(str(m))
 
 
-## His High City meld in front of move `i`, or "".
+## His High City meld in front of move `i`, or "". (TWO MELDS ON ONE SIDE: the first High City meld on the side, whatever stands
+## before it; within a pass of the move's moments, melds52_rules.gd _each, the one that pass sees: so each one's part on a hit, a
+## use, a mark, an arc runs. What a word makes once a use (Piercing's line and lance, Bleeding's thorns, Culling's reaper's mark,
+## Reaping's spirit, Surging's shockwave) is the first High City meld's own, as it always was with one.)
 func f(i: int) -> String:
-	if not M52.HIGH_ON or i < 0 or i > 2 or hero.loadout == null:
-		return ""
-	var m = hero.loadout.r(i).get("meld")
-	return str(m) if is_meld(m) else ""
+	var all := fs(i)
+	return str(all[0]) if not all.is_empty() else ""
 
 
 ## His High City meld behind move `i`, or "".
 func b(i: int) -> String:
+	var all := bs(i)
+	return str(all[0]) if not all.is_empty() else ""
+
+
+## Every High City meld in front of move `i` (`fs`) and behind (`bs`), in its slots' order; within a pass, the one it sees.
+func fs(i: int) -> Array:
 	if not M52.HIGH_ON or i < 0 or i > 2 or hero.loadout == null:
-		return ""
-	var m = hero.loadout.r(i).get("meld_behind")
-	return str(m) if is_meld(m) else ""
+		return []
+	var r: Dictionary = hero.loadout.r(i)
+	var all: Array = [r.get("meld")] if r.has("lens") or not r.has("melds") else r["melds"]
+	return all.filter(func(m): return is_meld(m))
+
+
+func bs(i: int) -> Array:
+	if not M52.HIGH_ON or i < 0 or i > 2 or hero.loadout == null:
+		return []
+	var r: Dictionary = hero.loadout.r(i)
+	var all: Array = [r.get("meld_behind")] if r.has("lens") or not r.has("melds_behind") else r["melds_behind"]
+	return all.filter(func(m): return is_meld(m))
 
 
 ## Whether any of his moves has meld `id` in front (or behind).
 func any(id: String, front := true) -> int:
 	for i in 3:
-		if (f(i) if front else b(i)) == id:
+		if (fs(i) if front else bs(i)).has(id):
 			return i
 	return -1
 

@@ -110,12 +110,74 @@ func bid(i: int) -> String:
 	return m if m != null and M52.is_new(m) else ""
 
 
-## Whether any of his moves has meld `id` in front (`front`) or behind.
+## Whether any of his moves has meld `id` in front (`front`) or behind (TWO MELDS ON ONE SIDE: any meld on a side, words.gd has_meld).
 func any_has(id: String, front := true) -> bool:
+	if h.loadout == null or not M52.is_new(id):
+		return false
 	for i in 3:
-		if (fid(i) if front else bid(i)) == id:
+		var r: Dictionary = h.loadout.r(i)
+		if Words.has_meld(r, id) if front else Words.has_meld_behind(r, id):
 			return true
 	return false
+
+
+# --- TWO MELDS ON ONE SIDE (his pick, 1 Dec 2026, by pop-up: “Both melds fully work”) ---
+# A moment of move `i` is run once for each melded word on its fuller side, each pass seeing one meld a side as if it were alone
+# (words.gd each_meld, lens): every rule here and in the rules it calls (melds46, the city's, the redone, the High City's) reads
+# `fid`, `bid` and the move's `meld`, so each meld's own part runs as it would alone. A figure given back is made by each pass on
+# top of the last (a share multiplied in, a count added to). What is not of a meld (Duelist's mark on the one struck, a ward he
+# stands in) is the first pass's only. With one meld a side, one pass, as it always was.
+
+## A moment of move `i` run for each pass.
+func _each(i: int, fn: Callable) -> void:
+	if i < 0 or i > 2 or h.loadout == null:
+		fn.call()
+		return
+	Words.each_meld(h.loadout.r(i), fn)
+
+
+## A figure of move `i` made by each pass in turn (`fn` takes it and gives it back).
+func _each_v(i: int, v: Variant, fn: Callable) -> Variant:
+	if i < 0 or i > 2 or h.loadout == null:
+		return fn.call(v)
+	return Words.each_meld_v(h.loadout.r(i), v, fn)
+
+
+## Whether this is the first pass of move `i` (or no pass at all): what is not a meld's is done in it only.
+func _first(i: int) -> bool:
+	if i < 0 or i > 2 or h.loadout == null:
+		return true
+	var r: Dictionary = h.loadout.r(i)
+	return not r.has("lens") or int(r["lens"]) == 0
+
+
+## The new melds in front of move `i`, every one (within a pass, the one it sees).
+func fids(i: int) -> Array:
+	if i < 0 or i > 2 or h.loadout == null:
+		return []
+	var r: Dictionary = h.loadout.r(i)
+	var all: Array = [r["meld"]] if r.has("lens") or not r.has("melds") else r["melds"]
+	return all.filter(func(m): return m != null and M52.is_new(m))
+
+
+## A patch move `i` laid marked as meld `id`'s (`m52`): in the first pass (or none) as it always was; in a later one, a patch already
+## another meld's carries this one too (`m52_also`: _grounds runs each).
+func tag_patch(z: Dictionary, id: String, i: int) -> void:
+	if _first(i) or not z.has("m52"):
+		z["m52"] = id
+	elif str(z["m52"]) != id and not (z.get("m52_also", []) as Array).has(id):
+		if not z.has("m52_also"):
+			z["m52_also"] = []
+		z["m52_also"].append(id)
+
+
+## The new melds behind move `i`, every one (within a pass, the one it sees).
+func bids(i: int) -> Array:
+	if i < 0 or i > 2 or h.loadout == null:
+		return []
+	var r: Dictionary = h.loadout.r(i)
+	var all: Array = [r["meld_behind"]] if r.has("lens") or not r.has("melds_behind") else r["melds_behind"]
+	return all.filter(func(m): return m != null and M52.is_new(m))
 
 
 func _tune(id: String) -> Dictionary:
@@ -168,6 +230,10 @@ func _shielded() -> bool:
 ## Blow `k` of a use of move `i` is landing: how hard it lands, as a share of the use's `count_dmg` (Onslaught's second, full;
 ## Flurry's, each a little weaker).
 func blow(i: int, k: int) -> float:
+	return _each_v(i, 1.0, func(v): return v * _blow(i, k))
+
+
+func _blow(i: int, k: int) -> float:
 	blow_n = k
 	y2.blow(i, k)
 	var f := fid(i)
@@ -188,6 +254,17 @@ func used(i: int, echo: bool, at := Vector2.INF) -> void:
 	# (a use begins at its first blow: left at the last one's, every hit of another class's move counted as a second blow (a
 	# Warrior's or a Brawler's before it); the bug hunt's sixth round, 25 Nov 2026)
 	blow_n = 0
+	# QUICKDRAW: the first use after two seconds without, a certain critical (when it was last used is the move's, not a meld's: once
+	# a use)
+	if not echo and i >= 0 and i <= 2:
+		qd_ready[i] = (h.loadout != null and Words.has_meld(h.loadout.r(i), "quickdraw")) and time - float(last_use[i]) >= float(_tune("quickdraw")["rest"])
+	_each(i, func() -> void: _used(i, echo, at))
+	# (when it was last used, once every meld's part has read it: meldsredo2.gd's Quickdraw)
+	if not echo and i >= 0 and i <= 2:
+		last_use[i] = time
+
+
+func _used(i: int, echo: bool, at: Vector2) -> void:
 	# (THE HIGH CITY'S RUNES MELDED: meldshigh_rules.gd)
 	if not echo and h.last != null:
 		h.last.high.used(i)
@@ -203,11 +280,9 @@ func used(i: int, echo: bool, at := Vector2.INF) -> void:
 			flurry_at = time
 			r["count"] = flurry_n
 			_tell({"id": "flurry", "what": "stack", "n": flurry_n, "x": h.world.x, "y": h.world.y, "dx": h.face.x, "dy": h.face.y})
-		# QUICKDRAW: the first use after two seconds without, a certain critical
-		qd_ready[i] = f == "quickdraw" and time - float(last_use[i]) >= float(_tune("quickdraw")["rest"])
-		if qd_ready[i]:
+		# QUICKDRAW: the first use after two seconds without, a certain critical (ready, or not, as the use began: used)
+		if f == "quickdraw" and qd_ready[i]:
 			_tell({"id": "quickdraw", "what": "draw", "x": h.world.x, "y": h.world.y})
-		last_use[i] = time
 		# BERSERK: each use another mark of the five lit in red
 		# (BERSERK_NEW, words.gd: the red marks go with the 6% a stack)
 		if f == "berserk" and h.frenzy > 0 and not Words.BERSERK_NEW:
@@ -254,7 +329,7 @@ func used(i: int, echo: bool, at := Vector2.INF) -> void:
 # --- a hit ---
 
 func crit(m, i: int, c: bool, quiet: bool) -> bool:
-	var out: bool = y2.crit(m, i, x.crit(m, i, _crit52(m, i, c, quiet), quiet), quiet)
+	var out: bool = _each_v(i, c, func(v): return y2.crit(m, i, x.crit(m, i, _crit52(m, i, v, quiet), quiet), quiet))
 	# (ALL MELDS REDONE: when a hit of his was critical, for a kill's twist that waits on one: meldsredo2.gd)
 	if out and M52.REDO_ON and is_instance_valid(m) and h.last != null:
 		m.m52["rd_crit_at"] = rd.clock()
@@ -286,6 +361,10 @@ func _crit52(m, i: int, c: bool, quiet: bool) -> bool:
 
 
 func more(m, i: int, quiet: bool) -> float:
+	return _each_v(i, 1.0, func(v): return v * _more(m, i, quiet))
+
+
+func _more(m, i: int, quiet: bool) -> float:
 	var f := fid(i)
 	var k := 1.0
 	match f:
@@ -330,13 +409,17 @@ func more(m, i: int, quiet: bool) -> float:
 			if n >= 3 and time - float(_throttle.get("cataclysm", -9.0)) > 0.3:
 				_throttle["cataclysm"] = time
 				_tell({"id": "cataclysm", "what": "star", "x": m.world.x, "y": m.world.y, "n": n})
-	# DUELIST behind: the one it marked takes more from everything until the mark is spent
-	if m.mark_t > 0.0 and str(m.m52.get("mark", "")) == "duelist":
+	# DUELIST behind: the one it marked takes more from everything until the mark is spent (the mark is the one struck's: once)
+	if _first(i) and m.mark_t > 0.0 and str(m.m52.get("mark", "")) == "duelist":
 		k *= 1.0 + float(_tune("duelist")["more"])
 	return k * x.more(m, i, quiet) * y.more(m, i, quiet) * y2.more(m, i, quiet) * rd.more(m, i)
 
 
 func heal_k(m, i: int) -> float:
+	return _each_v(i, 1.0, func(v): return v * _heal_k(m, i))
+
+
+func _heal_k(m, i: int) -> float:
 	var f := fid(i)
 	var k := 1.0
 	match f:
@@ -359,6 +442,10 @@ func heal_k(m, i: int) -> float:
 
 ## After hit `dmg` of move `i` has landed on `m` (`was_*`: what it was before this hit).
 func struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_burning: bool, was_chilled: bool, was_frozen: bool, was_shocked: bool) -> void:
+	_each(i, func() -> void: _struck(m, i, dmg, c, at, quiet, was_burning, was_chilled, was_frozen, was_shocked))
+
+
+func _struck(m, i: int, dmg: float, c: bool, at: Vector2, quiet: bool, was_burning: bool, was_chilled: bool, was_frozen: bool, was_shocked: bool) -> void:
 	var f := fid(i)
 	var r: Dictionary = h.loadout.r(i)
 	x.struck(m, i, dmg, c, at, quiet, was_frozen)
@@ -575,6 +662,10 @@ func _quake(at: Vector2, i: int) -> void:
 func killed(m, i: int) -> void:
 	if i < 0 or i > 2:
 		return
+	_each(i, func() -> void: _killed(m, i))
+
+
+func _killed(m, i: int) -> void:
 	x.killed(m, i)
 	y.killed(m, i)
 	y2.killed(m, i)
@@ -592,7 +683,9 @@ func killed(m, i: int) -> void:
 				if _alive(o) and o.world.distance_to(m.world) <= rad + o.r:
 					o.stun_for(float(_tune("concussion")["stun"]))
 			_tell({"id": "concussion", "what": "boom", "x": m.world.x, "y": m.world.y, "r": rad})
-	if (bool(m.m52.get("smoulder", false)) or (f == "smoulder" and m.burn_t > 0.0)) and h.wakes != null and not Words.FRONTS_LEAVE_NOTHING:
+	# (the one struck carrying Smoulder's mark: its coals once, in the first pass)
+	var smoulder: bool = bool(m.m52.get("smoulder", false))
+	if ((smoulder and _first(i)) or (f == "smoulder" and m.burn_t > 0.0 and not smoulder)) and h.wakes != null and not Words.FRONTS_LEAVE_NOTHING:
 		var S := _tune("smoulder")
 		h.wakes.add_patch(i, "burn", m.world, 1.0, float(S["ground"]), maxf(1.0, h.avg_hit(i, 1.0) * float(S["groundDps"])), "fire", "smoulder")
 		_tell({"id": "smoulder", "what": "coals", "x": m.world.x, "y": m.world.y})
@@ -646,12 +739,17 @@ func killed(m, i: int) -> void:
 # --- Precise behind's marks ---
 
 func marked(m, i: int) -> void:
+	_each(i, func() -> void: _marked(m, i))
+
+
+func _marked(m, i: int) -> void:
 	# (THE HIGH CITY'S RUNES MELDED: meldshigh_rules.gd)
 	if h.last != null:
 		h.last.high.marked(m, i)
 	rd.marked(m, i)
 	var b := bid(i)
-	if b in ["duelist", "needle", "brand", "seeker", "quickdraw"]:
+	# (one mark on one: two melds behind that each mark, the first's, TWO MELDS ON ONE SIDE)
+	if b in ["duelist", "needle", "brand", "seeker", "quickdraw"] and (_first(i) or not ["duelist", "needle", "brand", "seeker", "quickdraw"].has(str(m.m52.get("mark", "")))):
 		_tag(m)
 		m.m52["mark"] = b
 		_tell({"id": b, "what": "mark", "x": m.world.x, "y": m.world.y, "m": m})
@@ -675,7 +773,7 @@ func mark_spent(m) -> void:
 		h.haste = maxf(h.haste, float(Q["haste"]))
 		h.haste_t = maxf(h.haste_t, float(Q["hasteSecs"]))
 		for i in 3:
-			if bid(i) == "quickdraw":
+			if Words.has_meld_behind(h.loadout.r(i), "quickdraw"):
 				h.cool_by(float(h.loadout.r(i)["cooldown"]) * float(Q["cut"]))
 		_tell({"id": "quickdraw", "what": "crack", "x": m.world.x, "y": m.world.y, "m": m})
 	m.m52.erase("mark")
@@ -702,20 +800,25 @@ func seek_first(near: Array) -> Array:
 ## (SHOCK, words.gd) OVERCHARGE in front of move `i`: how many more Shocked enemies each bolt of its Shock goes to, one for each step
 ## of his frenzy, up to its five. TEMPEST in front: how many times as long its Shock lasts.
 func shock_more(i: int) -> int:
-	return mini(int(_tune("overcharge")["most"]), h.frenzy) if fid(i) == "overcharge" else 0
+	return _each_v(i, 0, func(v): return v + (mini(int(_tune("overcharge")["most"]), h.frenzy) if fid(i) == "overcharge" else 0))
 
 
 func shock_secs_k(i: int) -> float:
-	return float(_tune("tempest")["shock"]) if fid(i) == "tempest" else 1.0
+	return _each_v(i, 1.0, func(v): return v * (float(_tune("tempest")["shock"]) if fid(i) == "tempest" else 1.0))
 
 
 func arc_pick(near: Array, i: int) -> Array:
-	if fid(i) == "seeker":
-		near.sort_custom(func(a, b) -> bool: return a.life < b.life)
+	_each(i, func() -> void:
+		if fid(i) == "seeker":
+			near.sort_custom(func(a, b) -> bool: return a.life < b.life))
 	return seek_first(near)
 
 
 func arc_struck(o, i: int, from := Vector2.INF) -> void:
+	_each(i, func() -> void: _arc_struck(o, i, from))
+
+
+func _arc_struck(o, i: int, from: Vector2) -> void:
 	x.arc_struck(o, i)
 	y.arc_struck(o, i, from)
 	# (THE HIGH CITY'S RUNES MELDED: meldshigh_rules.gd)
@@ -733,14 +836,19 @@ func arc_struck(o, i: int, from := Vector2.INF) -> void:
 
 ## What move `i` left at `at` (hero.gd _wake), the patches it laid being wakes.list from `from` on: each the meld's own.
 func wake(i: int, at: Vector2, rad: float, from: int) -> void:
+	_each(i, func() -> void: _wake(i, at, rad, from))
+
+
+func _wake(i: int, at: Vector2, rad: float, from: int) -> void:
 	rd.wake(i, at, rad)
 	var b := bid(i)
 	if b == "" or h.wakes == null:
 		return
 	var W = h.wakes
 	var laid: Array = W.list.slice(from)
+	# (TWO MELDS ON ONE SIDE: a patch is the first meld's; another behind is carried as well, `m52_also`, and _grounds runs each)
 	for z in laid:
-		z["m52"] = b
+		tag_patch(z, b, i)
 	var r: Dictionary = h.loadout.r(i)
 	match b:
 		"viper":
@@ -749,7 +857,7 @@ func wake(i: int, at: Vector2, rad: float, from: int) -> void:
 				if str(z["kind"]) == "venom":
 					var z0: Dictionary = z
 					_later_do(float(_tune("viper")["second"]), func() -> void:
-						W.add_cloud(i, Vector2(z0["x"], z0["y"]), float(z0["r"]), float(z0.get("dmg", 0.0)), float(z0["dur"]), r["meld_behind"])
+						W.add_cloud(i, Vector2(z0["x"], z0["y"]), float(z0["r"]), float(z0.get("dmg", 0.0)), float(z0["dur"]), "viper")
 						var z2: Dictionary = W.list[W.list.size() - 1]
 						z2["m52"] = "viper"
 						z2["creep"] = true)
@@ -842,7 +950,7 @@ func wake(i: int, at: Vector2, rad: float, from: int) -> void:
 				if str(z["kind"]) == "cracks":
 					z["r"] = float(z["r"]) * float(_tune("heavy2")["wide"])
 	for z in laid:
-		if str(z["kind"]) in ["ward", "cracks", "burn", "ice", "storm", "venom", "rune"]:
+		if str(z["kind"]) in ["ward", "cracks", "burn", "ice", "storm", "venom", "rune"] and not _wards.has(z):
 			_wards.append(z)
 	x.wake(i, laid, b)
 	y.wake(i, laid, b)
@@ -966,101 +1074,137 @@ func _grounds(dt: float) -> void:
 			# (gone with the floor, or ended: its end, if it has one, was seen as it came: near_end below)
 			gone.append(z)
 			continue
-		var id: String = str(z.get("m52", ""))
-		var at := Vector2(z["x"], z["y"])
-		var rad: float = z["r"]
-		var near_end: bool = float(z["t"]) >= float(z["dur"]) - dt * 1.5
-		z["m52_t"] = float(z.get("m52_t", 0.0)) - dt
-		var tick: bool = float(z["m52_t"]) <= 0.0
-		if tick:
-			z["m52_t"] = 0.5
-		match id:
-			"viper":
-				if z.get("creep", false):
-					var best = null
-					for o in _mons():
-						if _alive(o) and (best == null or o.world.distance_to(at) < best.world.distance_to(at)):
-							best = o
-					if best != null and best.world.distance_to(at) > 0.2:
-						var to: Vector2 = at.move_toward(best.world, float(_tune("viper")["creep"]) * dt)
-						z["x"] = to.x
-						z["y"] = to.y
-			"rekindle", "coldsnap", "bloat", "jolt":
-				if near_end and not z.get("m52_end", false):
-					z["m52_end"] = true
-					_ended(z)
-			"marrow":
-				if tick:
-					for o in _mons():
-						if _alive(o) and o.stagger_t > 0.0 and o.world.distance_to(at) <= rad + o.r:
-							h.heal_flat(float(_tune("marrow")["drain"]))
-							_tell({"id": "marrow", "what": "drain", "x": o.world.x, "y": o.world.y, "x1": h.world.x, "y1": h.world.y})
-			"pressurepoint":
-				for o in _mons():
-					if _alive(o) and o.stagger_t > 0.0 and o.mark_t <= 0.0 and o.world.distance_to(at) <= rad + o.r:
-						o.mark_t = float(Words.data()["precise"]["markTime"])
-						h._tell({"t": "markOn", "id": o.id, "x": o.world.x, "y": o.world.y, "secs": o.mark_t})
-						# (seen: its pressure point found on the staggered one, the check of 27 Nov 2026: nothing of its own showed behind)
-						_tell({"id": "pressurepoint", "what": "mark", "x": o.world.x, "y": o.world.y, "m": o})
-			"daze":
-				if tick:
-					z["m52_t"] = float(_tune("daze")["pulse"])
-					for o in _mons():
-						if _alive(o) and o.world.distance_to(at) <= rad + o.r:
-							o.stagger_cd = 0.0
-							o.stagger_from(at)
-			"conduit":
-				if tick:
-					for o in _mons():
-						if _alive(o) and o.world.distance_to(at) <= rad + o.r:
-							h.heal_flat(float(_tune("conduit")["storm"]))
-							_tell({"id": "conduit", "what": "bead", "x": o.world.x, "y": o.world.y, "x1": h.world.x, "y1": h.world.y})
-							break
-			"hemlock":
-				if tick:
-					for o in _mons():
-						if _alive(o) and o.world.distance_to(at) <= rad + o.r:
-							o.dose(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("hemlock")["ward"]) / 4.0), 4.0, h.dose_el(int(z.get("skill", 0))))
-			"cinderward":
-				for o in _mons():
-					if _alive(o) and absf(o.world.distance_to(at) - rad) <= 0.4:
-						o.set_alight(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("cinderward")["edge"]) / 3.0), 3.0)
-			"static":
-				if float(z["m52_t"]) <= 0.0 or tick:
-					z["m52_t"] = float(_tune("static")["every"])
-					for o in _mons():
-						if _alive(o) and o.world.distance_to(at) <= rad + o.r:
-							h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y, "meld": "static"})
-							o.damage(maxf(1.0, roundf(h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("static")["ward"]))), "lightning", false, false, [], false, false, int(z.get("skill", 0)))
-							break
-			"fortress":
-				for o in _mons():
-					if _alive(o) and o.world.distance_to(at) <= rad + o.r and not z.has("in_" + str(o.id)):
-						z["in_" + str(o.id)] = true
-						o.stagger_from(at)
-			"miasma":
-				z["r"] = float(z["r"]) * (1.0 + float(_tune("miasma")["grow"]) * dt / maxf(1.0, float(z["dur"])) * 4.0)
-			"glacier":
-				z["r"] = float(z["r"]) * (1.0 + float(_tune("glacier")["creep"]) * dt / maxf(1.0, float(z["dur"])) * 4.0)
-			"inferno":
-				if str(z["kind"]) == "burn" and float(z["t"]) < 3.0:
-					z["r"] = float(z["r"]) * (1.0 + float(_tune("inferno")["spread"]) * dt)
-			"stormfront":
-				if z.get("drift", false) and str(z["kind"]) == "storm":
-					var best = null
-					for o in _mons():
-						if _alive(o) and o.world.distance_to(at) <= 8.0 and (best == null or o.world.distance_to(at) < best.world.distance_to(at)):
-							best = o
-					if best != null:
-						var to: Vector2 = at.move_toward(best.world, 0.8 * dt)
-						z["x"] = to.x
-						z["y"] = to.y
-			_:
-				x.ground(z, id, at, rad, tick, dt)
-				y.ground(z, id, at, rad, tick, dt)
-				y2.ground(z, id, at, rad, tick, dt)
+		if not z.has("m52_also"):
+			_ground(z, dt)
+			continue
+		# (TWO MELDS ON ONE SIDE: each meld the patch carries, seen as if it were its one, each with its own clock and its own end)
+		var keys := ["m52", "m52_t", "m52_end", "m52_ended"]
+		var mine := {}
+		for k in keys:
+			if z.has(k):
+				mine[k] = z[k]
+		_ground(z, dt)
+		for k in keys:
+			if z.has(k):
+				mine[k] = z[k]
+		var theirs: Dictionary = z.get("m52_theirs", {})
+		for id2 in z["m52_also"]:
+			var t: Dictionary = theirs.get(id2, {})
+			for k in keys:
+				z.erase(k)
+				if t.has(k):
+					z[k] = t[k]
+			z["m52"] = id2
+			_ground(z, dt)
+			t = {}
+			for k in keys:
+				if z.has(k):
+					t[k] = z[k]
+			theirs[id2] = t
+		z["m52_theirs"] = theirs
+		for k in keys:
+			z.erase(k)
+			if mine.has(k):
+				z[k] = mine[k]
 	for z in gone:
 		_wards.erase(z)
+
+
+## One patch's meld at work this step (its `m52`).
+func _ground(z: Dictionary, dt: float) -> void:
+	var id: String = str(z.get("m52", ""))
+	var at := Vector2(z["x"], z["y"])
+	var rad: float = z["r"]
+	var near_end: bool = float(z["t"]) >= float(z["dur"]) - dt * 1.5
+	z["m52_t"] = float(z.get("m52_t", 0.0)) - dt
+	var tick: bool = float(z["m52_t"]) <= 0.0
+	if tick:
+		z["m52_t"] = 0.5
+	match id:
+		"viper":
+			if z.get("creep", false):
+				var best = null
+				for o in _mons():
+					if _alive(o) and (best == null or o.world.distance_to(at) < best.world.distance_to(at)):
+						best = o
+				if best != null and best.world.distance_to(at) > 0.2:
+					var to: Vector2 = at.move_toward(best.world, float(_tune("viper")["creep"]) * dt)
+					z["x"] = to.x
+					z["y"] = to.y
+		"rekindle", "coldsnap", "bloat", "jolt":
+			if near_end and not z.get("m52_end", false):
+				z["m52_end"] = true
+				_ended(z)
+		"marrow":
+			if tick:
+				for o in _mons():
+					if _alive(o) and o.stagger_t > 0.0 and o.world.distance_to(at) <= rad + o.r:
+						h.heal_flat(float(_tune("marrow")["drain"]))
+						_tell({"id": "marrow", "what": "drain", "x": o.world.x, "y": o.world.y, "x1": h.world.x, "y1": h.world.y})
+		"pressurepoint":
+			for o in _mons():
+				if _alive(o) and o.stagger_t > 0.0 and o.mark_t <= 0.0 and o.world.distance_to(at) <= rad + o.r:
+					o.mark_t = float(Words.data()["precise"]["markTime"])
+					h._tell({"t": "markOn", "id": o.id, "x": o.world.x, "y": o.world.y, "secs": o.mark_t})
+					# (seen: its pressure point found on the staggered one, the check of 27 Nov 2026: nothing of its own showed behind)
+					_tell({"id": "pressurepoint", "what": "mark", "x": o.world.x, "y": o.world.y, "m": o})
+		"daze":
+			if tick:
+				z["m52_t"] = float(_tune("daze")["pulse"])
+				for o in _mons():
+					if _alive(o) and o.world.distance_to(at) <= rad + o.r:
+						o.stagger_cd = 0.0
+						o.stagger_from(at)
+		"conduit":
+			if tick:
+				for o in _mons():
+					if _alive(o) and o.world.distance_to(at) <= rad + o.r:
+						h.heal_flat(float(_tune("conduit")["storm"]))
+						_tell({"id": "conduit", "what": "bead", "x": o.world.x, "y": o.world.y, "x1": h.world.x, "y1": h.world.y})
+						break
+		"hemlock":
+			if tick:
+				for o in _mons():
+					if _alive(o) and o.world.distance_to(at) <= rad + o.r:
+						o.dose(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("hemlock")["ward"]) / 4.0), 4.0, h.dose_el(int(z.get("skill", 0))))
+		"cinderward":
+			for o in _mons():
+				if _alive(o) and absf(o.world.distance_to(at) - rad) <= 0.4:
+					o.set_alight(maxf(1.0, h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("cinderward")["edge"]) / 3.0), 3.0)
+		"static":
+			if float(z["m52_t"]) <= 0.0 or tick:
+				z["m52_t"] = float(_tune("static")["every"])
+				for o in _mons():
+					if _alive(o) and o.world.distance_to(at) <= rad + o.r:
+						h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y, "meld": "static"})
+						o.damage(maxf(1.0, roundf(h.avg_hit(int(z.get("skill", 0)), 1.0) * float(_tune("static")["ward"]))), "lightning", false, false, [], false, false, int(z.get("skill", 0)))
+						break
+		"fortress":
+			for o in _mons():
+				if _alive(o) and o.world.distance_to(at) <= rad + o.r and not z.has("in_" + str(o.id)):
+					z["in_" + str(o.id)] = true
+					o.stagger_from(at)
+		"miasma":
+			z["r"] = float(z["r"]) * (1.0 + float(_tune("miasma")["grow"]) * dt / maxf(1.0, float(z["dur"])) * 4.0)
+		"glacier":
+			z["r"] = float(z["r"]) * (1.0 + float(_tune("glacier")["creep"]) * dt / maxf(1.0, float(z["dur"])) * 4.0)
+		"inferno":
+			if str(z["kind"]) == "burn" and float(z["t"]) < 3.0:
+				z["r"] = float(z["r"]) * (1.0 + float(_tune("inferno")["spread"]) * dt)
+		"stormfront":
+			if z.get("drift", false) and str(z["kind"]) == "storm":
+				var best = null
+				for o in _mons():
+					if _alive(o) and o.world.distance_to(at) <= 8.0 and (best == null or o.world.distance_to(at) < best.world.distance_to(at)):
+						best = o
+				if best != null:
+					var to: Vector2 = at.move_toward(best.world, 0.8 * dt)
+					z["x"] = to.x
+					z["y"] = to.y
+		_:
+			x.ground(z, id, at, rad, tick, dt)
+			y.ground(z, id, at, rad, tick, dt)
+			y2.ground(z, id, at, rad, tick, dt)
 
 
 ## A patch of his meld's ending: Rekindle's ground flares again; Cold Snap's ice freezes what is on it as it melts; Bloat's cloud
@@ -1183,7 +1327,7 @@ func dodge() -> float:
 
 func _in_ward(id: String) -> bool:
 	for z in _wards:
-		if str(z.get("m52", "")) == id and str(z["kind"]) == "ward" and Vector2(z["x"], z["y"]).distance_to(h.world) <= float(z["r"]):
+		if (str(z.get("m52", "")) == id or (z.get("m52_also", []) as Array).has(id)) and str(z["kind"]) == "ward" and Vector2(z["x"], z["y"]).distance_to(h.world) <= float(z["r"]):
 			return true
 	return false
 
@@ -1191,8 +1335,12 @@ func _in_ward(id: String) -> bool:
 ## BULWARK behind: inside its ward, Power's might builds twice as fast. MOMENTUM behind: two more steps of it, and longer.
 ## HAYMAKER behind: twice as fast, fading in half the time.
 func might_k(i: int) -> float:
+	return _each_v(i, 1.0, func(v): return v * _might_k(i))
+
+
+func _might_k(i: int) -> float:
 	var b := bid(i)
-	if _in_ward("bulwark"):
+	if _first(i) and _in_ward("bulwark"):
 		return float(_tune("bulwark")["might"])
 	if b == "haymaker":
 		return float(_tune("haymaker")["build"])
@@ -1200,17 +1348,26 @@ func might_k(i: int) -> float:
 
 
 func might_most(i: int) -> float:
+	return _each_v(i, 5.0, func(v): return _might_most(i, v))
+
+
+## (TWO MELDS ON ONE SIDE: `most`, the most so far, five stacks to begin with: Momentum's two more added to it, Upheaval's the
+## highest of his other moves' kept where higher)
+func _might_most(i: int, most: float) -> float:
 	# (UPHEAVAL_AT_MOST, words.gd: Upheaval behind builds to his most, the highest of his moves')
 	if Words.UPHEAVAL_AT_MOST and bid(i) == "upheaval":
-		var most := 5.0
 		for k in 3:
-			if bid(k) != "upheaval":
-				most = maxf(most, 5.0 + (float(_tune("momentum")["might"]) if bid(k) == "momentum" else 0.0))
+			if k != i and h.loadout != null and not Words.has_meld_behind(h.loadout.r(k), "upheaval"):
+				most = maxf(most, 5.0 + (float(_tune("momentum")["might"]) if Words.has_meld_behind(h.loadout.r(k), "momentum") else 0.0))
 		return most
-	return 5.0 + (float(_tune("momentum")["might"]) if bid(i) == "momentum" else 0.0)
+	return most + (float(_tune("momentum")["might"]) if bid(i) == "momentum" else 0.0)
 
 
 func might_secs(i: int) -> float:
+	return _each_v(i, 1.0, func(v): return v * _might_secs(i))
+
+
+func _might_secs(i: int) -> float:
 	var b := bid(i)
 	if b == "momentum":
 		return 1.0 + float(_tune("momentum")["longer"])
@@ -1221,6 +1378,12 @@ func might_secs(i: int) -> float:
 
 ## The haste "of Swiftness" gives: TAILWIND behind half again as long; BLINK behind a third as long and much faster.
 func haste_k(i: int) -> Array:
+	return _each_v(i, [1.0, 1.0], func(v):
+		var k: Array = _haste_k(i)
+		return [float(v[0]) * float(k[0]), float(v[1]) * float(k[1])])
+
+
+func _haste_k(i: int) -> Array:
 	var b := bid(i)
 	if b == "tailwind":
 		return [1.0, 1.0 + float(_tune("tailwind")["longer"])]
@@ -1234,19 +1397,20 @@ func orb_taken() -> void:
 	x.orb_taken()
 	rd.orb_taken()
 	for i in 3:
-		match bid(i):
-			"bloodlust":
-				var more: float = h.loadout.r(i)["might"]
-				if more > 0.0:
-					h.might = minf(more * 5.0, h.might + more * float(_tune("bloodlust")["orbMight"]))
-					h.might_each = more
-					h.might_t = maxf(h.might_t, 5.0)
-				_tell({"id": "bloodlust", "what": "orb", "x": h.world.x, "y": h.world.y})
-			"secondwind":
-				var S := _tune("secondwind")
-				h.haste = maxf(h.haste, float(S["orbHaste"]))
-				h.haste_t = maxf(h.haste_t, float(S["hasteSecs"]))
-				_tell({"id": "secondwind", "what": "orb", "x": h.world.x, "y": h.world.y})
+		for b in bids(i):
+			match b:
+				"bloodlust":
+					var more: float = h.loadout.r(i)["might"]
+					if more > 0.0:
+						h.might = minf(more * 5.0, h.might + more * float(_tune("bloodlust")["orbMight"]))
+						h.might_each = more
+						h.might_t = maxf(h.might_t, 5.0)
+					_tell({"id": "bloodlust", "what": "orb", "x": h.world.x, "y": h.world.y})
+				"secondwind":
+					var S := _tune("secondwind")
+					h.haste = maxf(h.haste, float(S["orbHaste"]))
+					h.haste_t = maxf(h.haste_t, float(S["hasteSecs"]))
+					_tell({"id": "secondwind", "what": "orb", "x": h.world.x, "y": h.world.y})
 
 
 ## JUGGERNAUT: at a full frenzy, Heavy no slower.
@@ -1266,17 +1430,17 @@ func onrush_k() -> float:
 
 ## HAYMAKER: less wind-up before the blow.
 func windup_k(i: int) -> float:
-	return (float(_tune("haymaker")["windup"]) if fid(i) == "haymaker" else 1.0) * x.windup_k(i)
+	return _each_v(i, 1.0, func(v): return v * ((float(_tune("haymaker")["windup"]) if fid(i) == "haymaker" else 1.0) * x.windup_k(i)))
 
 
 ## FLURRY behind: its repeat sooner.
 func echo_k(i: int) -> float:
-	return (float(_tune("flurry")["sooner"]) if bid(i) == "flurry" else 1.0) * x.echo_k(i)
+	return _each_v(i, 1.0, func(v): return v * ((float(_tune("flurry")["sooner"]) if bid(i) == "flurry" else 1.0) * x.echo_k(i)))
 
 
 ## STACCATO: Twin's blows with no pause between (hero.gd: the gap between a use's blows).
 func gap_k(i: int) -> float:
-	return x.gap_k(i)
+	return _each_v(i, 1.0, func(v): return v * x.gap_k(i))
 
 
 ## PARRY: nothing gets through his brief shell or its ward (hero.gd hurt_by).

@@ -211,8 +211,8 @@ func more(m, _i: int) -> float:
 func killed(m, i: int, was_poisoned: bool) -> void:
 	var H = _H()
 	var at: Vector2 = m.world
-	if m.m52.get("rd_vend", false):
-		# (Vendetta: its death passes the vendetta to the nearest)
+	if m.m52.get("rd_vend", false) and R.rules._first(i):
+		# (Vendetta: its death passes the vendetta to the nearest; the kill's, once, in its first pass)
 		var to: Array = R.near(at, 6.0, 1, [m])
 		if not to.is_empty():
 			to[0].m52["rd_vend"] = true
@@ -230,7 +230,7 @@ func killed(m, i: int, was_poisoned: bool) -> void:
 		"transfusion":
 			pulses.append({"at": at, "until": R.clock() + 5.0, "i": i, "next": 0.0})
 			R.tell("transfusion", "pool", at, {"secs": 5.0, "r": 1.5})
-	for z in R.zones:
+	for z in (R.zones if R.rules._first(i) else []):
 		if R.clock() > float(z["until"]) or at.distance_to(z["at"]) > float(z["r"]):
 			continue
 		if str(z["id"]) == "quickening":
@@ -257,7 +257,7 @@ func struck_him(src) -> void:
 	if not R.ok(src):
 		return
 	for i in 3:
-		if R.f(i) == "riposte" and R.rules._shielded() and R.once("rip", 0.3):
+		if R.fs(i).has("riposte") and R.rules._shielded() and R.once("rip", 0.3):
 			H.hit(src, i, 0.5)
 			R.tell("riposte", "answer", h.world, {"x1": src.world.x, "y1": src.world.y})
 			break
@@ -369,13 +369,13 @@ func step(_dt: float) -> void:
 	var tail := ""
 	var ww := -1
 	for i in 3:
-		if R.b(i) == "onrush" and not M52.ONRUSH_QUICK:
+		if R.bs(i).has("onrush") and not M52.ONRUSH_QUICK:
 			rush_b = true
-		if R.f(i) == "tailwind":
+		if R.fs(i).has("tailwind"):
 			tail = "gust"
-		elif R.b(i) == "tailwind" and tail == "":
+		elif R.bs(i).has("tailwind") and tail == "":
 			tail = "trail"
-		if R.f(i) == "windward":
+		if R.fs(i).has("windward"):
 			ww = i
 	if rush_b and h.haste_t > 0.0:
 		for q in R.near(h.world, 0.8):

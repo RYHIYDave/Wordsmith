@@ -26,6 +26,8 @@ const IDS := ["eruption", "thunder", "blight", "demolition", "bloodlust", "berse
 	"stinger", "gangrene", "smoulder", "inferno", "glide", "spearwall", "bastion", "aftermath", "longspear", "resonance", "quietus",
 	"thornspray", "bloodhex", "tangle", "heavy"]
 
+## (the words written out: IDS here; every meld and level 2 rune in check_all_melds_dump.gd)
+var ids: Array = IDS
 var M
 var h
 var out: PackedStringArray = []
@@ -62,7 +64,7 @@ func write(main, hero, into: PackedStringArray, part := "") -> void:
 # ------------------------------------------------------------------------------------------------------------------ TEXT
 
 func _text() -> void:
-	for id in IDS:
+	for id in ids:
 		out.append("T %s %s" % [id, JSON.stringify(Words.word(id), "", true, true)])
 		if M52.T()["words"].has(id):
 			out.append("T %s behind_text %s" % [id, M52.behind_text(id)])
@@ -76,11 +78,26 @@ func _resolve() -> void:
 	for sid in skills:
 		for p in [0.0, 100.0]:
 			var d := {"str": p, "dex": p, "int": p, "area": 1.0, "aps": 1.0, "cdr": 0.1}
-			for id in IDS:
+			for id in ids:
 				for side in 2:
 					var r: Dictionary = Words.resolve(sid, [id] if side == 0 else [null], [null] if side == 0 else [id], d, "dex")
-					out.append("R %s %s %s %d %s" % [sid, "front" if side == 0 else "behind", id, int(p), JSON.stringify(r, "", true, true)])
+					out.append("R %s %s %s %d %s" % [sid, "front" if side == 0 else "behind", id, int(p), JSON.stringify(_alone(r), "", true, true)])
 	print("TENMELDS DUMP: resolve, %d lines" % out.size())
+
+
+## (TWO MELDS ON ONE SIDE, 2 Dec 2026: a move carries every melded word on each side, `melds` and `melds_behind`; with one, they are
+## its `meld` and `meld_behind` and nothing more, said here if not, and left out of the line so that it reads as before they were)
+func _alone(r: Dictionary) -> Dictionary:
+	if not r.has("melds"):
+		return r
+	var want_f: Array = [] if r["meld"] == null else [r["meld"]]
+	var want_b: Array = [] if r["meld_behind"] == null else [r["meld_behind"]]
+	if r["melds"] != want_f or r["melds_behind"] != want_b:
+		out.append("R NOT ALONE %s: melds %s, melds_behind %s" % [str(r["id"]), str(r["melds"]), str(r["melds_behind"])])
+	var o := r.duplicate()
+	o.erase("melds")
+	o.erase("melds_behind")
+	return o
 
 
 # ------------------------------------------------------------------------------------------------------------------ FIGHT
@@ -204,7 +221,7 @@ func _fight() -> void:
 	M.wakes.fx = null
 	var unhurt: bool = h.unhurt
 	h.unhurt = true
-	for id in IDS:
+	for id in ids:
 		for side in ["front", "behind"]:
 			var name := "%s %s" % [id, side]
 			var r := _case(0, side, id)

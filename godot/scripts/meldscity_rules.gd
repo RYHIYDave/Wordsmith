@@ -97,9 +97,18 @@ func _behind_has(i: int, w: String) -> bool:
 
 func _any_city() -> bool:
 	for i in 3:
-		if f(i) != "" or b(i) != "" or _front_has(i, "splitting2") or _behind_has(i, "splitting2") or _behind_has(i, "binding2"):
+		if not fs(i).is_empty() or not bs(i).is_empty() or _front_has(i, "splitting2") or _behind_has(i, "splitting2") or _behind_has(i, "binding2"):
 			return true
 	return false
+
+
+## (TWO MELDS ON ONE SIDE: every city meld in front of move `i`, and behind; within a pass, the one it sees: melds52_rules.gd fids)
+func fs(i: int) -> Array:
+	return p.fids(i).filter(func(m): return M52.is_city(m))
+
+
+func bs(i: int) -> Array:
+	return p.bids(i).filter(func(m): return M52.is_city(m))
 
 
 func _avg(i: int, k: float) -> float:
@@ -330,7 +339,13 @@ func arc_struck(o, i: int, from: Vector2) -> void:
 # --- Pulling in front (city_words.gd pull_in) ---
 
 ## How far to reach for what to drag (Gravity drags in all near; Firewhirl its blast's edge).
+## (TWO MELDS ON ONE SIDE: each of what city_words.gd asks of a move's melds is asked of each meld on a side in turn, its answer
+## made on top of the last's: melds52_rules.gd _each_v)
 func pull_reach(i: int, reach: float, single: bool) -> float:
+	return p._each_v(i, reach, func(v): return _pull_reach_one(i, v, single))
+
+
+func _pull_reach_one(i: int, reach: float, single: bool) -> float:
 	if z2 != null and z2.f(i) != "":
 		return z2.pull_reach(i, reach)
 	match f(i):
@@ -343,6 +358,10 @@ func pull_reach(i: int, reach: float, single: bool) -> float:
 
 ## How many times as far `o` is dragged.
 func pull_k(i: int, o) -> float:
+	return p._each_v(i, 1.0, func(v): return v * _pull_k_one(i, o))
+
+
+func _pull_k_one(i: int, o) -> float:
 	if z2 != null and z2.f(i) != "":
 		return z2.pull_k(i, o)
 	match f(i):
@@ -357,6 +376,10 @@ func pull_k(i: int, o) -> float:
 
 ## What was dragged (`moved`) toward `at` by move `i`.
 func pulled(i: int, at: Vector2, moved: Array) -> void:
+	p._each(i, func() -> void: _pulled_one(i, at, moved))
+
+
+func _pulled_one(i: int, at: Vector2, moved: Array) -> void:
 	if z2 != null:
 		z2.pulled(i, at, moved)
 	var id := f(i)
@@ -447,47 +470,60 @@ func pulled(i: int, at: Vector2, moved: Array) -> void:
 
 ## How many copies a split of move `i` breaks into.
 func split_n(i: int, n: int) -> int:
+	return p._each_v(i, n, func(v): return _split_n_one(i, v))
+
+
+func _split_n_one(i: int, n: int) -> int:
 	if z2 != null and z2.f(i) != "":
 		return z2.split_n(i, n)
 	if f(i) == "scatter":
 		return mini(int(_t("scatter")["most"]), n + quick_n(i))
-	if _front_has(i, "splitting2"):
+	# (a level 2 rune is no meld's: the first pass's)
+	if _front_has(i, "splitting2") and p._first(i):
 		return int(_t("splitting2")["copies"])
 	return n
 
 
 ## How many times as strong each copy is.
 func split_k(i: int) -> float:
+	return p._each_v(i, 1.0, func(v): return v * _split_k_one(i))
+
+
+func _split_k_one(i: int) -> float:
 	if z2 != null and z2.f(i) != "":
 		return z2.split_k(i)
 	if f(i) == "splinter":
 		return float(_t("splinter")["k"])
-	if _front_has(i, "splitting2"):
+	if _front_has(i, "splitting2") and p._first(i):
 		return float(_t("splitting2")["each"])
 	return 1.0
 
 
 ## (the city's runes with the floor 6–10 runes: whom the copies fly at, how fast they and the shards fly: meldscity2_rules.gd)
 func split_to(i: int, near: Array) -> Array:
-	return z2.split_to(i, near) if z2 != null else near
+	return p._each_v(i, near, func(v): return z2.split_to(i, v) if z2 != null else v)
 
 
 func split_speed(i: int) -> float:
-	return z2.split_speed(i) if z2 != null else 1.0
+	return p._each_v(i, 1.0, func(v): return v * (z2.split_speed(i) if z2 != null else 1.0))
 
 
 func shard_speed(i: int) -> float:
-	return z2.shard_speed(i) if z2 != null else 1.0
+	return p._each_v(i, 1.0, func(v): return v * (z2.shard_speed(i) if z2 != null else 1.0))
 
 
 ## How long the copies hang still before they fly (Constellation).
 func split_delay(i: int) -> float:
-	return float(_t("constellation")["hang"]) if f(i) == "constellation" else 0.0
+	return p._each_v(i, 0.0, func(v): return v + (float(_t("constellation")["hang"]) if f(i) == "constellation" else 0.0))
 
 
 ## The split of move `i` at `at` begins (its copies flying at `to`).
 func split_begun(i: int, at: Vector2, to: Array) -> void:
 	_copied[i] = {"use": h.uses[i], "ids": {}, "at": at}
+	p._each(i, func() -> void: _split_begun_one(i, at, to))
+
+
+func _split_begun_one(i: int, at: Vector2, to: Array) -> void:
 	var id := f(i)
 	if id != "":
 		_tell({"id": id, "what": "split", "x": at.x, "y": at.y, "to": to, "hang": split_delay(i)})
@@ -495,6 +531,10 @@ func split_begun(i: int, at: Vector2, to: Array) -> void:
 
 ## A copy (`kind` "copy") or a shard ("shard") of move `i` has struck `o`.
 func copy_hit(o, i: int, kind: String) -> void:
+	p._each(i, func() -> void: _copy_hit_one(o, i, kind))
+
+
+func _copy_hit_one(o, i: int, kind: String) -> void:
 	if z2 != null:
 		z2.copy_hit(o, i, kind)
 	if o == null or not is_instance_valid(o) or o.dead and kind != "copy":
@@ -586,19 +626,31 @@ func copy_hit(o, i: int, kind: String) -> void:
 # --- Splitting behind (city_words.gd throw_shards) ---
 
 func shard_n(i: int, n: int) -> int:
+	return p._each_v(i, n, func(v): return _shard_n_one(i, v))
+
+
+func _shard_n_one(i: int, n: int) -> int:
 	if z2 != null and z2.b(i) != "":
 		return z2.shard_n(i, n)
-	return roundi(n * float(_t("splitting2")["shards"])) if _behind_has(i, "splitting2") else n
+	return roundi(n * float(_t("splitting2")["shards"])) if _behind_has(i, "splitting2") and p._first(i) else n
 
 
 func shard_reach(i: int) -> float:
+	return p._each_v(i, 1.0, func(v): return v * _shard_reach_one(i))
+
+
+func _shard_reach_one(i: int) -> float:
 	if z2 != null and z2.b(i) != "":
 		return z2.shard_reach(i)
-	return float(_t("splitting2")["reach"]) if _behind_has(i, "splitting2") else 1.0
+	return float(_t("splitting2")["reach"]) if _behind_has(i, "splitting2") and p._first(i) else 1.0
 
 
 ## The shards of move `i` fly out from `at`, landing at `lands`.
 func shards_begun(i: int, at: Vector2, lands: Array) -> void:
+	p._each(i, func() -> void: _shards_begun_one(i, at, lands))
+
+
+func _shards_begun_one(i: int, at: Vector2, lands: Array) -> void:
 	if z2 != null:
 		z2.shards_begun(i, at, lands)
 	var cp: Dictionary = _copied.get(i, {"use": -1, "ids": {}, "at": at})
@@ -611,6 +663,10 @@ func shards_begun(i: int, at: Vector2, lands: Array) -> void:
 
 ## A shard of move `i` has come down at `pos`.
 func shard_land(i: int, pos: Vector2) -> void:
+	p._each(i, func() -> void: _shard_land_one(i, pos))
+
+
+func _shard_land_one(i: int, pos: Vector2) -> void:
 	if z2 != null:
 		z2.shard_land(i, pos)
 	var id := b(i)
@@ -649,7 +705,7 @@ func shard_land(i: int, pos: Vector2) -> void:
 		"web":
 			W.add_snare(i, pos, float(r["snare"]) if float(r["snare"]) > 0.0 else float(_C()["bind"]["snareSecs"]))
 	for z in W.list.slice(from):
-		z["m52"] = id
+		p.tag_patch(z, id, i)
 		if not p._wards.has(z):
 			p._wards.append(z)
 
@@ -658,6 +714,10 @@ func shard_land(i: int, pos: Vector2) -> void:
 
 ## How long a hold of move `i` on `m` lasts, given Binding's own `secs`.
 func bind_secs(i: int, m, secs: float) -> float:
+	return p._each_v(i, secs, func(v): return _bind_secs_one(i, m, v))
+
+
+func _bind_secs_one(i: int, m, secs: float) -> float:
 	if z2 != null and z2.f(i) != "":
 		return z2.bind_secs(i, m, secs)
 	match f(i):
@@ -670,8 +730,21 @@ func bind_secs(i: int, m, secs: float) -> float:
 	return secs
 
 
-## His snare `z` has sprung on `o` (wakes.gd _snare): whether the snare is spent.
+## His snare `z` has sprung on `o` (wakes.gd _snare): whether the snare is spent. (TWO MELDS ON ONE SIDE: a snare carrying another
+## meld behind too, `m52_also`, springs each's as if it were its one; whether it is spent, the first's)
 func snared(z: Dictionary, o) -> bool:
+	if not z.has("m52_also"):
+		return _snared_one(z, o, true)
+	var first = z.get("m52")
+	var spent := _snared_one(z, o, true)
+	for id2 in z["m52_also"]:
+		z["m52"] = id2
+		_snared_one(z, o, false)
+	z["m52"] = first
+	return spent
+
+
+func _snared_one(z: Dictionary, o, whole: bool) -> bool:
 	if z2 != null:
 		var spent = z2.snared(z, o)
 		if spent != null:
@@ -723,8 +796,8 @@ func snared(z: Dictionary, o) -> bool:
 			_tell({"id": "reel", "what": "snare", "x": at.x, "y": at.y, "m": o})
 		"web", "lasso":
 			_tell({"id": id, "what": "snare", "x": at.x, "y": at.y, "m": o})
-	# (Binding II behind: its snare catches two)
-	if _behind_has(i, "binding2"):
+	# (Binding II behind: its snare catches two; the first meld's spring's only)
+	if _behind_has(i, "binding2") and whole:
 		var left: int = int(z.get("left", int(_t("binding2")["catches"]))) - 1
 		z["left"] = left
 		_tell({"id": "binding2", "what": "caught", "x": at.x, "y": at.y, "left": left})
@@ -741,6 +814,10 @@ func wake(_i: int, _laid: Array, _id: String) -> void:
 ## What move `i` left, the city's words' patches and the others alike (hero.gd _wake, after the city's own are laid: wakes.list from
 ## `from` on): each marked as its meld's, followed (melds52_rules.gd _grounds), and what its meld adds to them.
 func wake_city(i: int, from: int) -> void:
+	p._each(i, func() -> void: _wake_city_one(i, from))
+
+
+func _wake_city_one(i: int, from: int) -> void:
 	if z2 != null:
 		z2.wake_city(i, from)
 	var id := b(i)
@@ -749,7 +826,7 @@ func wake_city(i: int, from: int) -> void:
 	var W = h.wakes
 	var laid: Array = W.list.slice(from)
 	for z in laid:
-		z["m52"] = id
+		p.tag_patch(z, id, i)
 		var k: String = str(z["kind"])
 		if id == "gravity" and k == "vortex":
 			W.add_cracks(i, Vector2(z["x"], z["y"]), float(z["r"]), float(z["dur"]))
@@ -757,7 +834,7 @@ func wake_city(i: int, from: int) -> void:
 			p._wards.append(z)
 	# (Gravity's cracks under its vortex, laid just now)
 	for z in W.list.slice(from + laid.size()):
-		z["m52"] = id
+		p.tag_patch(z, id, i)
 		if not p._wards.has(z):
 			p._wards.append(z)
 	_tell({"id": id, "what": "leave", "x": float(laid[0]["x"]) if not laid.is_empty() else h.world.x, "y": float(laid[0]["y"]) if not laid.is_empty() else h.world.y})
@@ -989,31 +1066,32 @@ func step(dt: float) -> void:
 		_pass_t -= dt
 		_tug_t -= dt
 		for i in 3:
-			match b(i):
-				"riptide":
-					if _tug_t <= 0.0:
-						var T := _t("riptide")
-						var behind: Vector2 = h.world - h.face.normalized() * 0.9
-						for o in _near(h.world, float(T["wake"])):
-							if o.boss:
-								continue
-							var d: Vector2 = behind - o.world
-							if d.length() > 0.5:
-								h.melds._slide(o, d / d.length() * minf(d.length() - 0.4, float(T["tug"]) * 0.25), 6)
-						_tell({"id": "riptide", "what": "wake", "x": h.world.x, "y": h.world.y, "dx": h.face.x, "dy": h.face.y})
-				"whisper":
-					if _pass_t <= 0.0:
-						for o in _near(h.world, float(_t("whisper")["pass"])):
-							if o.hex_t <= 0.0:
-								_curse(o, float(_C()["hex"]["more"]))
-								_tell({"id": "whisper", "what": "pass", "x": o.world.x, "y": o.world.y, "m": o})
-				"lasso":
-					if _lasso_burst:
-						var o = _nearest(h.world, float(_t("lasso")["pass"]))
-						if o != null:
-							_lasso_burst = false
-							_hold(o, float(_r(i)["snare"]) if float(_r(i)["snare"]) > 0.0 else float(_C()["bind"]["snareSecs"]))
-							_tell({"id": "lasso", "what": "loop", "x": o.world.x, "y": o.world.y, "x1": h.world.x, "y1": h.world.y, "m": o})
+			for bk in bs(i):
+				match bk:
+					"riptide":
+						if _tug_t <= 0.0:
+							var T := _t("riptide")
+							var behind: Vector2 = h.world - h.face.normalized() * 0.9
+							for o in _near(h.world, float(T["wake"])):
+								if o.boss:
+									continue
+								var d: Vector2 = behind - o.world
+								if d.length() > 0.5:
+									h.melds._slide(o, d / d.length() * minf(d.length() - 0.4, float(T["tug"]) * 0.25), 6)
+							_tell({"id": "riptide", "what": "wake", "x": h.world.x, "y": h.world.y, "dx": h.face.x, "dy": h.face.y})
+					"whisper":
+						if _pass_t <= 0.0:
+							for o in _near(h.world, float(_t("whisper")["pass"])):
+								if o.hex_t <= 0.0:
+									_curse(o, float(_C()["hex"]["more"]))
+									_tell({"id": "whisper", "what": "pass", "x": o.world.x, "y": o.world.y, "m": o})
+					"lasso":
+						if _lasso_burst:
+							var o = _nearest(h.world, float(_t("lasso")["pass"]))
+							if o != null:
+								_lasso_burst = false
+								_hold(o, float(_r(i)["snare"]) if float(_r(i)["snare"]) > 0.0 else float(_C()["bind"]["snareSecs"]))
+								_tell({"id": "lasso", "what": "loop", "x": o.world.x, "y": o.world.y, "x1": h.world.x, "y1": h.world.y, "m": o})
 		if _tug_t <= 0.0:
 			_tug_t = 0.25
 		if _pass_t <= 0.0:
@@ -1023,7 +1101,7 @@ func step(dt: float) -> void:
 ## His pace: Timeslip's bubble.
 func pace() -> float:
 	for i in 3:
-		if b(i) == "timeslip" and h.wakes != null:
+		if bs(i).has("timeslip") and h.wakes != null:
 			var z = h.wakes.patch_at("bubble", h.world)
 			if z != null and int(z.get("skill", -1)) == i:
 				return 1.0 + float(_t("timeslip")["haste"])

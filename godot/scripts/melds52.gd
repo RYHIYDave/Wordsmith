@@ -289,16 +289,17 @@ static func set_onrush_quick(on: bool, D: Dictionary) -> void:
 ## resolved so far; `loc` its figures still being made {dmg_mult, size, cooldown, rate, waits}, given back changed; its line on
 ## the move's page, the doc's own words. The rest of each twist is at work in the fight (melds52_rules.gd).
 static func resolve(r: Dictionary, loc: Dictionary, front: Array, behind: Array, lines: Array) -> void:
-	var f = r["meld"]
-	var b = r["meld_behind"]
 	var ranks_f: Array = front.filter(func(w): return w != null and is_new_rank(w))
 	var ranks_b: Array = behind.filter(func(w): return w != null and is_new_rank(w))
-	if f != null and is_new(f) and not is_new_rank(f):
-		_front(str(f), r, loc)
-		lines.append("%s: %s" % [T()["words"][f]["name"], T()["words"][f]["frontText"]])
-	if b != null and is_new(b) and not is_new_rank(b):
-		_behind(str(b), r, loc)
-		lines.append("%s: %s" % [T()["words"][b]["behind"], behind_text(str(b))])
+	# (TWO MELDS ON ONE SIDE: each melded word on a side, in its slots' order, its own figures and its own line; words.gd melds_on)
+	for f in r.get("melds", []):
+		if is_new(f) and not is_new_rank(f):
+			_front(str(f), r, loc)
+			lines.append("%s: %s" % [T()["words"][f]["name"], T()["words"][f]["frontText"]])
+	for b in r.get("melds_behind", []):
+		if is_new(b) and not is_new_rank(b):
+			_behind(str(b), r, loc)
+			lines.append("%s: %s" % [T()["words"][b]["behind"], behind_text(str(b))])
 	for w in ranks_f:
 		_rank(str(w), true, r, loc)
 		lines.append("%s: %s" % [T()["words"][w]["name"], T()["words"][w]["frontText"]])
@@ -314,21 +315,24 @@ static func _wider(loc: Dictionary, r: Dictionary, k: float) -> void:
 
 static func _front(id: String, r: Dictionary, loc: Dictionary) -> void:
 	var t := tune(id)
+	# (TWO MELDS ON ONE SIDE: two that each change the poison's or the burn's pace, each one's change made on top of the other's;
+	# alone, as it always was)
+	var k := func(key: String, by: float) -> void: r[key] = float(r.get(key, 1.0)) * by
 	match id:
 		"viper":
 			# (two doses at once, eating twice as fast: the same poison in half the time)
-			r["poison_k"] = float(t["doses"]) * float(t["pace"])
-			r["poison_t"] = 1.0 / float(t["pace"])
+			k.call("poison_k", float(t["doses"]) * float(t["pace"]))
+			k.call("poison_t", 1.0 / float(t["pace"]))
 		"canker":
-			r["poison_t"] = float(t["longer"])
+			k.call("poison_t", float(t["longer"]))
 		"bloat":
-			r["poison_k"] = float(t["faster"])
-			r["poison_t"] = 1.0 / float(t["faster"])
+			k.call("poison_k", float(t["faster"]))
+			k.call("poison_t", 1.0 / float(t["faster"]))
 		"smoulder":
-			r["burn_t"] = float(t["burn"])
+			k.call("burn_t", float(t["burn"]))
 		"flashfire":
-			r["burn_k"] = float(t["faster"])
-			r["burn_t"] = 1.0 / float(t["faster"])
+			k.call("burn_k", float(t["faster"]))
+			k.call("burn_t", 1.0 / float(t["faster"]))
 		"bedrock":
 			r["stun"] = float(r["stun"]) * float(t["stun"])
 		"daze":
