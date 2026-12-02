@@ -31,7 +31,8 @@ extends "res://scripts/act1/f9_boss.gd"
 ## (baked_figure.gd `groups`): what he does facing any way held while he is near (monsters.gd _fetch_lairs), each move asked for as he
 ## begins it (`start`), his death once he is low. OFF (as it is: pictures first): he is drawn exactly as he has been, his two sides
 ## mirrored for the other two. Nothing of his rules changes with it: his blows land where they always landed.
-static var CHIEFTAIN_REDRAW := false
+## ON at his word, 2 Dec 2026: “Put the new chieftain in.  May as well after all that”.
+static var CHIEFTAIN_REDRAW := true
 ## (the figure he is drawn from: the redraw's, or the game's own)
 const REDRAWN := "warchief8"
 
