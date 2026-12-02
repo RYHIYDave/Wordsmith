@@ -271,6 +271,21 @@ func _by_id(list: Array, id: int):
 
 # --- the Queen, her feather, the eyrie's scene ---
 
+func _film(q6) -> void:
+	var at := dir + "/film"
+	DirAccess.make_dir_recursive_absolute(at)
+	var k := 0
+	var f := 0
+	while k == 0 or not q6.scene.is_empty():
+		await RenderingServer.frame_post_draw
+		f += 1
+		if f % 2 == 0:
+			M.get_viewport().get_texture().get_image().save_png(at + "/%04d.png" % k)
+			k += 1
+		if k > 900:
+			break
+
+
 func _queen(h) -> void:
 	await _go("floor7")
 	var q6 = M.quest610
@@ -278,6 +293,9 @@ func _queen(h) -> void:
 	_at(h, boss.world + Vector2(2.5, 2.5))
 	await M._wait(1.0)
 	await M._d_kill(boss)
+	# (--film=1: the film from her fall to the picture back, every other frame, at the screen's own size: film/NNNN.png)
+	if M._arg("film") != "":
+		_film(q6)
 	await M._wait(0.3)
 	await step("f7_feather", q6.feather == "got" and said("You pluck the Queen's FEATHER.") != "" and not q6.scene.is_empty(), "the Queen struck dead: \"%s\"; the eyrie's scene begun (%s)" % [said("You pluck"), q6.scene.get("phase", "-")])
 	await M._w_until(func(): return q6.scene.get("phase", "") == "walk", 4.0)
@@ -285,10 +303,16 @@ func _queen(h) -> void:
 	await step("f7_scene_walk", q6.scene.get("phase", "") == "walk" and not M._hud.visible and q6._bar_rects[0].size.y > 10.0, "the bars in, the buttons gone; he is walked to the edge (%.1f, %.1f, to %.1f, %.1f)" % [h.world.x, h.world.y, q6.scene["to"].x, q6.scene["to"].y])
 	await M._w_until(func(): return q6.scene.get("phase", "") == "out" or q6.scene.is_empty(), 5.0)
 	await M._wait(0.8)
-	await step("f7_scene_pan", q6.scene.get("phase", "") == "out" and absf(h.lean.x) > 10.0, "at the edge, turned to the drop: the picture panning out over it (%.0f picture pixels)" % h.lean.x)
+	# (he is walked there with the touch controls on too: --touch=1, his iPhone's)
+	var to: Vector2 = q6.scene.get("to", h.world)
+	await step("f7_scene_pan", q6.scene.get("phase", "") == "out" and absf(h.lean.x) > 10.0 and h.world.distance_to(to) < 1.0, "at the edge (%.1f, %.1f; %.2f tiles from it), turned to the drop: the picture panning out over it (%.0f picture pixels)" % [h.world.x, h.world.y, h.world.distance_to(to), h.lean.x])
 	await M._w_until(func(): return q6.scene.get("said", false), 4.0)
 	await M._wait(0.6)
-	await step("f7_scene_town", q6.scene.get("phase", "") == "hold" and q6.scene.get("said", false), "held on the town far below under the dome: \"%s\"" % q6.T["eyrie"])
+	# (THE TOWN SEEN: of its picture's cells, the share not under the ground's own picture, between the bars, not behind him; his
+	# words, 1 Dec 2026: “I couldn't see the town behind the mountain”)
+	var ts: Dictionary = q6.town_seen_now()
+	var share := float(ts["seen"]) / float(ts["of"])
+	await step("f7_scene_town", q6.scene.get("phase", "") == "hold" and q6.scene.get("said", false) and share >= 0.8, "held on the town far below under the dome, %d%% of it seen (%d of %d cells, its picture at %.0f, %.0f of a screen %s; framed %s): \"%s\"" % [roundi(share * 100.0), ts["seen"], ts["of"], ts["at"].x, ts["at"].y, M.get_viewport().get_visible_rect().size, q6.framed, q6.T["eyrie"]])
 	await M._w_until(func(): return q6.scene.is_empty(), 6.0)
 	await M._wait(0.4)
 	await step("f7_scene_done", q6.scene.is_empty() and q6.city_seen and M._hud.visible and h.lean == Vector2.ZERO, "the picture back, the bars out, the buttons back; the town seen (%s)" % q6.city_seen)

@@ -133,10 +133,15 @@ func _hero():
 	return main.hero if main != null else null
 
 
-## Is the game on the screen in play (not a screen of its own up, nor paused, nor he fallen)?
+## Is the game on the screen in play (not a screen of its own up, nor paused, nor he fallen, nor a film of the game's walking him:
+## the eyrie's, act1/quest610.gd, `scene_pace`)?
+## (THE FILM WALKS HIM ON A PHONE TOO. His words, 1 Dec 2026, on his iPhone: “Also when the cinematic played after I killed the
+## carrion queen, I couldn't see the town behind the mountain”. With the touch controls on, the stick's way was written over his
+## `auto_dir` each frame, nothing when no finger was on it, so the film's walk to the eyrie's edge never moved him: he stood
+## where she fell and the picture panned from there, the town behind the eyrie's own rock. Hands off while a film walks him.)
 func _playing() -> bool:
 	var h = _hero()
-	return h != null and h.alive and not get_tree().paused and main._title == null and main._cards == null
+	return h != null and h.alive and not get_tree().paused and main._title == null and main._cards == null and h.scene_pace <= 0.0
 
 
 ## Where a place on the floor is on the screen, in game pixels (two picture pixels each), and the screen's size in them.

@@ -60,6 +60,11 @@ var dust := 0
 ## (the ward-stone's hunt on the line at the top: {t, fallen}; the eyrie's scene playing: {phase, t, to, side, said})
 var hunt := {}
 var scene := {}
+## (THE TOWN FRAMED for the eyrie's film, _frame_town: the screen's size it was laid for; the side of the screen the drop opens
+## on, 0 until it is found; and what it found, for the checks: of the town's cells how many seen, the side, its place in the sky)
+var _framed_for := Vector2.ZERO
+var eyrie_side := 0.0
+var framed := {}
 ## (floor 10's pillars: pillars.gd)
 var pillars
 var holds
@@ -104,6 +109,9 @@ func enter(where: String) -> void:
 	_whirls = []
 	scene = {}
 	hunt = {}
+	_framed_for = Vector2.ZERO
+	eyrie_side = 0.0
+	framed = {}
 	_scene_off()
 	pillars = null
 	holds = null
@@ -263,7 +271,8 @@ func _queen_down(m) -> void:
 	if city_seen or holds == null or not holds.data.has("eyrie"):
 		return
 	var e: Dictionary = holds.data["eyrie"]
-	scene = {"phase": "wait", "t": 0.0, "to": Vector2(e["to"]["x"], e["to"]["y"]), "side": float(e["side"]), "said": false, "quip": -1.0}
+	var side: float = eyrie_side if eyrie_side != 0.0 else float(e["side"])
+	scene = {"phase": "wait", "t": 0.0, "to": Vector2(e["to"]["x"], e["to"]["y"]), "side": side, "said": false, "quip": -1.0}
 
 
 # --- the pieces (game.ts wantsPiece, dropPiece, piecesMade) ---
@@ -419,6 +428,7 @@ func _process(dt: float) -> void:
 	_clock += dt
 	if main == null or main.hero == null:
 		return
+	_frame_town()
 	_step_scene(dt)
 	_take_things(dt)
 	_prompt = ["", ""]
@@ -532,10 +542,7 @@ func _step_scene(dt: float) -> void:
 				return
 	if float(scene.get("quip", -1.0)) >= 0.0:
 		scene["quip"] = float(scene["quip"]) + dt
-	# (the picture's lean: out over the drop toward the town, a share of the screen's width at most, and up a tenth of its height)
-	var vs: Vector2 = main.get_viewport().get_visible_rect().size / 2.0
-	var pan := scene_pan()
-	h.lean = Vector2(float(scene["side"]) * minf(vs.x * float(E["share"]), float(E["most"])) * pan, -vs.y * 0.1 * pan) * 2.0
+	h.lean = scene_lean(float(scene["side"]), main.get_viewport().get_visible_rect().size) * scene_pan()
 	# (no buttons; black bars across the top and the bottom of the screen, as a film's)
 	main._hud.visible = false
 	main._mini.visible = false
@@ -547,6 +554,133 @@ func _step_scene(dt: float) -> void:
 	_bar_rects[0].size = Vector2(full.x, bar)
 	_bar_rects[1].position = Vector2(0, full.y - bar)
 	_bar_rects[1].size = Vector2(full.x, bar)
+
+
+## The picture's lean, all the way out: out over the drop toward the town, a share of the screen's width at most, and up a tenth
+## of its height (render.ts sceneLean; picture pixels, the game's pixels doubled).
+func scene_lean(side: float, size: Vector2) -> Vector2:
+	var E: Dictionary = Q["eyrie"]
+	var vs := size / 2.0
+	return Vector2(side * minf(vs.x * float(E["share"]), float(E["most"])), -vs.y * 0.1) * 2.0
+
+
+## THE TOWN FRAMED (the eyrie's film). His words, 1 Dec 2026, on his iPhone: “Also when the cinematic played after I killed the
+## carrion queen, I couldn't see the town behind the mountain”. The game lays the town in the Ledge Road's sky past the edge of
+## the eyrie nearest her ground's middle, on the side of the screen that edge lies (holds.json `side`; the game's queenDown and
+## render/outdoor.ts paintTownLayer). On the Ledge Road as it is laid now that edge is the eyrie's far one, up the screen and only
+## a little to its right: so the picture leaned right, onto the mountain, and the town lay behind the eyrie's rock and the
+## mountain's. Now, as the floor is come into (again if the screen's size changes; never while the film plays), each way the
+## picture can lean is tried from where the film stands him, the town's own picture laid along the sky at every place in reach,
+## and where most of it is seen (the ground's own picture not painted there, between the film's bars, not behind him) is where it
+## lies in the sky, and the way the picture leans. Its picture, its height in the sky and the sky's slide are the game's own.
+const FRAME_CELL := 16.0
+
+
+func _frame_town() -> void:
+	if holds == null or city_seen or not scene.is_empty() or main.look == null or not (holds.data as Dictionary).has("eyrie"):
+		return
+	var size: Vector2 = main.get_viewport().get_visible_rect().size
+	if size == _framed_for or size.x <= 0.0:
+		return
+	_framed_for = size
+	var sky = main.look.sky_town()
+	if sky == null:
+		return
+	var t0 := Time.get_ticks_usec()
+	var tw: Dictionary = sky.S["town"]
+	var horizon := float(sky.S["horizon"])
+	# (the town's own picture in cells of FRAME_CELL: those with anything of it painted)
+	var timg: Image = sky.town.get_image()
+	if timg == null:
+		return
+	if timg.is_compressed():
+		timg.decompress()
+	var C := int(FRAME_CELL)
+	var cols := ceili(timg.get_width() / FRAME_CELL)
+	var rows := ceili(timg.get_height() / FRAME_CELL)
+	var mask: Array[Vector2i] = []
+	for b in rows:
+		for a in cols:
+			var cell := Rect2i(a * C, b * C, mini(C, timg.get_width() - a * C), mini(C, timg.get_height() - b * C))
+			if not timg.get_region(cell).is_invisible():
+				mask.append(Vector2i(a, b))
+	if mask.is_empty():
+		return
+	_town_mask = mask
+	# (where the town's picture stands on the screen up and down: the sky's own, look.gd _Sky)
+	var top := roundf(size.y / 4.0 - horizon / 2.0) * 2.0
+	var ty := top + float(tw["y"]) + horizon
+	var bar := roundf(size.y * 0.11)
+	var e: Dictionary = holds.data["eyrie"]
+	var stand := Iso.to_screen(float(e["to"]["x"]), float(e["to"]["y"]))
+	var imgs := {}
+	var best := {"seen": -1, "side": 0.0, "ox": 0.0, "lo": 0, "hi": 0}
+	var across := ceili(size.x / FRAME_CELL)
+	for side in [float(e["side"]), -float(e["side"])]:
+		var lean := scene_lean(side, size)
+		# (the middle of the picture as the film holds on the town: where he stands, the camera's own lift, the lean; and he on it)
+		var mid: Vector2 = stand + Vector2(0, -24) + lean
+		var him: Vector2 = size / 2.0 + Vector2(0, 24) - lean
+		# (each cell of the screen across the town's band: is the sky seen there?)
+		var open := {}
+		for j in rows:
+			for i in across:
+				var p := Vector2((i + 0.5) * FRAME_CELL, ty + (j + 0.5) * FRAME_CELL)
+				if p.y < bar or p.y >= size.y - bar:
+					continue
+				if absf(p.x - him.x) < 36.0 and p.y > him.y - 110.0 and p.y < him.y + 10.0:
+					continue
+				if main.look.ground_painted(mid - size / 2.0 + p, imgs):
+					continue
+				open[Vector2i(i, j)] = true
+		# (the town's picture laid at each place along the band: how much of it is seen)
+		var ox: float = size.x / 2.0 - mid.x
+		for k in range(-cols, across):
+			var seen := 0
+			for c in mask:
+				if open.has(Vector2i(k + c.x, c.y)):
+					seen += 1
+			# (of the places where most is seen, the middle one: the town well inside the open sky, not at its edge)
+			if seen > int(best["seen"]):
+				best = {"seen": seen, "side": side, "ox": ox, "lo": k, "hi": k}
+			elif seen == int(best["seen"]) and best["side"] == side and int(best["hi"]) == k - 1:
+				best["hi"] = k
+	imgs.clear()
+	if int(best["seen"]) <= 0:
+		return
+	eyrie_side = float(best["side"])
+	sky.town_x = floorf((int(best["lo"]) + int(best["hi"])) / 2.0) * FRAME_CELL - float(best["ox"]) / 2.0
+	framed = {"seen": int(best["seen"]), "of": mask.size(), "side": eyrie_side, "x": sky.town_x, "ms": (Time.get_ticks_usec() - t0) / 1000}
+
+
+var _town_mask: Array[Vector2i] = []
+
+
+## (for the checks) What of the town is seen on the screen now, as _frame_town counts it: its cells seen, of how many; where its
+## picture is on the screen.
+func town_seen_now() -> Dictionary:
+	var sky = main.look.sky_town() if main.look != null else null
+	if sky == null or _town_mask.is_empty():
+		return {"seen": 0, "of": maxi(1, _town_mask.size()), "at": Vector2.ZERO}
+	var vp: Viewport = main.get_viewport()
+	var size: Vector2 = vp.get_visible_rect().size
+	var c: Vector2 = vp.get_camera_2d().get_screen_center_position()
+	var horizon := float(sky.S["horizon"])
+	var at := Vector2(sky.town_x + (size.x / 2.0 - c.x) / 2.0, roundf(size.y / 4.0 - horizon / 2.0) * 2.0 + float(sky.S["town"]["y"]) + horizon)
+	var him: Vector2 = main.hero.position - (c - size / 2.0)
+	var bar := float(_bar_rects[0].size.y) if _bar_rects[0].visible else 0.0
+	var imgs := {}
+	var seen := 0
+	for m in _town_mask:
+		var p: Vector2 = at + (Vector2(m) + Vector2(0.5, 0.5)) * FRAME_CELL
+		if p.x < 0.0 or p.x >= size.x or p.y < bar or p.y >= size.y - bar:
+			continue
+		if absf(p.x - him.x) < 36.0 and p.y > him.y - 110.0 and p.y < him.y + 10.0:
+			continue
+		if main.look.ground_painted(c - size / 2.0 + p, imgs):
+			continue
+		seen += 1
+	return {"seen": seen, "of": _town_mask.size(), "at": at}
 
 
 func scene_pan() -> float:

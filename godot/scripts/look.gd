@@ -1486,9 +1486,48 @@ func _make_sky(S: Dictionary) -> void:
 	sky.tex = load(DIR + str(S["pic"]))
 	if S.has("town"):
 		sky.town = load(DIR + str(S["town"]["pic"]))
+		sky.town_x = float(S["town"]["x"])
 	layer.add_child(sky)
 	add_child(layer)
 	_sky_node = sky
+
+
+## THE TOWN FAR BELOW in the Ledge Road's sky (the look's `sky.town`), for the eyrie's film to lay where it is seen
+## (act1/quest610.gd _frame_town): the sky's node, or null where this look's sky has no town.
+func sky_town() -> Node2D:
+	if _sky_node == null or not ("town_x" in _sky_node) or _sky_node.town == null:
+		return null
+	return _sky_node
+
+
+## Whether the ground's own picture is painted at `p` (picture pixels of the place): its blocks' pixels, each block's read once
+## into `imgs` (the caller's, let go of when done). Nothing painted is where the sky shows.
+func ground_painted(p: Vector2, imgs: Dictionary) -> bool:
+	if _blocks.is_empty():
+		return false
+	if _block_of.is_empty():
+		for i in _blocks.size():
+			var r0: Rect2 = _blocks[i]["rect"]
+			_block_of[Vector2i(floori(r0.position.x / r0.size.x), floori(r0.position.y / r0.size.y))] = i
+	var r: Rect2 = _blocks[0]["rect"]
+	var k := Vector2i(floori(p.x / r.size.x), floori(p.y / r.size.y))
+	if not _block_of.has(k):
+		return false
+	var i: int = _block_of[k]
+	if not imgs.has(i):
+		var b: Dictionary = _blocks[i]
+		var tex: Texture2D = b["tex"] if b["tex"] != null else load(b["path"])
+		var img: Image = tex.get_image() if tex != null else null
+		if img != null and img.is_compressed():
+			img.decompress()
+		imgs[i] = img
+	var im: Image = imgs[i]
+	if im == null:
+		return false
+	var at := p - (_blocks[i]["rect"] as Rect2).position
+	return im.get_pixel(clampi(int(at.x), 0, im.get_width() - 1), clampi(int(at.y), 0, im.get_height() - 1)).a > 0.5
+
+var _block_of := {}
 
 
 ## WHAT IS SEEN WHEN (the look's `fog`): every thing that waits on a tile is not drawn until that tile has been seen
@@ -2361,6 +2400,8 @@ class _Sky extends Node2D:
 	var S: Dictionary
 	var tex: Texture2D
 	var town: Texture2D
+	## (where the town lies in the sky's land, picture pixels: the look's `sky.town.x`, or where the eyrie's film lays it)
+	var town_x := 0.0
 
 	func _process(_dt: float) -> void:
 		queue_redraw()
@@ -2382,7 +2423,7 @@ class _Sky extends Node2D:
 			x += wrap
 		if town != null:
 			var tw: Dictionary = S["town"]
-			draw_texture(town, Vector2(float(tw["x"]) + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])))
+			draw_texture(town, Vector2(town_x + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])))
 		if top + h < size.y:
 			draw_rect(Rect2(0, top + h, size.x, size.y - top - h), Color(str(S["haze"])))
 
