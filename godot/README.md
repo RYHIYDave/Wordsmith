@@ -3113,17 +3113,17 @@ redraw-the-troll-chieftain-arm-and-more-facings.
   mirrored, so his club stays in his right hand whichever way he faces. His moves are painted from the four ways his rules square
   him to for a move (f9_boss.gd begin; stoker.gd FRAMES); his stand, walk, struck and death from all eight. Drawn from the side
   nearest the way he faces (monster.gd, as the endless boss).
-- **TAKEN IN A MOVE AT A TIME** (`warchief8.json` has `groups`; baked_figure.gd): 2,026 frames on 37 sheets (8.1 MB), where the
+- **TAKEN IN A MOVE AT A TIME** (`warchief8.json` has `groups`; baked_figure.gd): 2,024 frames on 39 sheets (8.3 MB), where the
   game's figure is 849 on 12 and fetched whole. His stand, walk and struck of all sides are held while he is near (monsters.gd
   _fetch_lairs), each move asked for as he begins it (warchief.gd start), his death once he is under 35% of his life. In a 40 s
-  fight, 6 of the 37 sheets were held.
+  fight, 7 of the 39 sheets were held.
 - **THE SWITCH** (act1/warchief.gd CHIEFTAIN_REDRAW, off): off, he is drawn from the game's own `warchief` exactly as before (the
   same files, the same path). The painters refactored for the redraw paint his two sides byte for byte as before: all 882 frames,
-  set beside the old painters' in node.
+  set beside the painters of before the redraw (cb41d113) in node, again with the new carry.
 - **HIS SIZE**: kept as it is, his pick, 2 Dec 2026: “Keep his size (Recommended)”. (The 80% version, `tools/godot_bake_chieftain.ts
   small`, was for its pictures only and was never kept in the game.)
 `--only=chieftain` (check_chieftain.gd; xvfb, opengl3): 7 of 7, and its pictures: each facing today and redrawn, the smash from
-the four ways, a full turn walking, the two sizes beside the hero.
+the four ways, a full turn walking (again with the new carry, 2 Dec 2026: 7 of 7).
 
 ## Not in it yet
 
