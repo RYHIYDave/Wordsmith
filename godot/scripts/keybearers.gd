@@ -166,6 +166,9 @@ class Bearer extends RefCounted:
 	var act = null
 	## (how long since a blow last landed on him: game.ts struckT)
 	var _struck := 1e9
+	## (FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, the one left: his waits between moves and his moves' cooldowns run so many times
+	## as fast; 1, as ever. key_gate.gd HURRY; docs/gameplay/key_holders_together.md b 2)
+	var hurry := 1.0
 
 	func _gait() -> Dictionary:
 		return {}
@@ -194,7 +197,7 @@ class Bearer extends RefCounted:
 				cds.append(float(a["first"]) * randf_range(0.7, 1.2))
 		# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 		for k in cds.size():
-			cds[k] -= dt * m.frenzy()
+			cds[k] -= dt * m.frenzy() * hurry
 		# (struck, he reels from the blow, not from what burns or poisons him: monster.gd struck_t)
 		_struck = m.struck_t
 		# (put to sleep in the middle of a move, as the hero fell, and woken again: the move is broken off)
@@ -204,7 +207,7 @@ class Bearer extends RefCounted:
 		if act != null:
 			_step_act(m, acts, dt, hero)
 			return
-		m._cd -= dt * m.rage()
+		m._cd -= dt * m.rage() * hurry
 		m.state = "chase"
 		var to: Vector2 = hero.world - m.world
 		var dist := to.length()
