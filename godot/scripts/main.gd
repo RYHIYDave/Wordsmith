@@ -2940,7 +2940,7 @@ func _wu_reads(s: int) -> Array:
 ##   (none); a carrier struck dead on floor 3, its word lying and taken up (WORD FOUND); the boss's word; the Stoker's gear,
 ##   the crank, the furnace out (the quest told, the line that sends him back); floor 3's sealed door, which wants FLAME; a
 ##   word from an ordinary monster and from a chest (their chances made certain); the armourer's word, HEAVY, and his
-##   shelves again; HEAVY set where POWER was; at level 15, a second slot in front, "One damage word per side", and a word
+##   shelves again; HEAVY set where POWER was; at level 20, a second slot in front, "One damage word per side", and a word
 ##   set into the exact slot pressed, the first of the two empty; the fallen wordsmith's satchel for a hero whose ring was
 ##   lit before he searched one, his first word laid by him, announced large and offered its place at the next quiet
 ##   moment; and the fallen wordsmith on floor 3 for a hero with neither the lit ring nor the stone who has searched none.

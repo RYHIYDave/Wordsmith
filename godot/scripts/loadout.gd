@@ -3,10 +3,10 @@
 ## them (words.gd resolve). The hero carries one of these (hero.gd `loadout`); the gear screen sets words in it (inventory.gd);
 ## the fight reads `r(i)`.
 ##
-## THE SLOTS (defs.ts MOVE_OPENS, SLOT_OPENS as the first levels set them): none until the wordsmith's ring is lit; a move
-## not yet open has none (the quick attack opens at once, the slow one at level 2, the evasive one at 5); an open move has
-## one in front at once, one behind from level 4, a second in front from 15 and a second behind from 20. One damage word to
-## a side (words.gd socket_problem).
+## THE SLOTS (defs.ts MOVE_OPENS; words.gd slot_opens, SLOTS_LATER): none until the wordsmith's ring is lit; a move not yet
+## open has none (the quick attack opens at once, the slow one at level 2, the evasive one at 5); an open move has one in front
+## at once, one behind from level 4, a second in front from 20 and a second behind from 30. One damage word to a side
+## (words.gd socket_problem).
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")

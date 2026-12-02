@@ -12,7 +12,7 @@
 ##     name, how it is made), its slots BEHIND, and what A HIT of it does (game.ts hitRange) and how often. A slot is a socket
 ##     the size of a bag's cell; a word set in it shows as its rune stone. A move not yet open is not shown, nor a slot not
 ##     yet open (THE FIRST LEVELS: none until the wordsmith's ring is lit; one in front at once, one behind from level 4, the
-##     second in front at 15 and behind at 20: loadout.gd). Under the three lines the move last touched is read out: its
+##     second in front at 20 and behind at 30: loadout.gd). Under the three lines the move last touched is read out: its
 ##     whole name in its words' colours, its damage, and its lines (words.gd resolve): its card.
 ##   YOUR WORDS: the words he holds, each a tile (its rune stone, its name, how many). A WORD IS READ BY PRESSING IT, and put
 ##     somewhere by dragging it there, or by pressing it and then the place (ui/inventory.ts, the owner's words there). On a

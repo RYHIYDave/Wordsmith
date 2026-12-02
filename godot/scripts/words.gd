@@ -1119,8 +1119,8 @@ static func move_open(i: int, level: int) -> bool:
 
 ## A NEW WORD SLOT'S MOMENT, ITS LOOK (the card open-the-second-word-slots-later-front-20-behind-30; docs/gameplay/word_slots_later.md
 ## d 8; the words docs/story/slot_moment.md). His pick, 2 Dec 2026, by pop-up: “Yes, make it a moment (Recommended)”; his words of
-## 1 Dec: “i didnt even notice the third slot opening up and finally noticed when the 4th opened.” OFF until he has seen its
-## pictures and said yes (pictures first). Art's part only, the LOOKS, built as a new move's moment is: (1) NEW WORD SLOT at the
+## 1 Dec: “i didnt even notice the third slot opening up and finally noticed when the 4th opened.” ON: he has seen its films and
+## said yes, 2 Dec 2026, by pop-up: “Yes, looks good (Recommended)” (pictures first). Art's part only, the LOOKS, built as a new move's moment is: (1) NEW WORD SLOT at the
 ## top of the screen for 3.4 s, a picture of an attack's plate with its new notch lit, IN FRONT or BEHIND written large beside it,
 ## and the line under it (hud.gd _slot_toast); (2) on each attack's plate on the bottom of the screen the new notch opens out
 ## from its middle with the new move's flourish, lit cyan while the moment lasts (hud.gd _phrase, _draw_phrase); (3) on the gear
@@ -1128,23 +1128,24 @@ static func move_open(i: int, level: int) -> bool:
 ## What it reads, for Build (who makes the rule under its own switch, SLOT_MOMENT): main.gd slot_moment(side), called as the slot
 ## opens, which sets main.slot_toast and main.slot_fresh. With it off, nothing of it is read or drawn: the game is drawn exactly
 ## as before.
-static var SLOT_MOMENT_LOOK := false
+static var SLOT_MOMENT_LOOK := true
 
 
 ## A NEW WORD SLOT'S MOMENT, WHEN IT IS BEGUN (Build's; docs/gameplay/word_slots_later.md d 8): as a level opens a slot among his
 ## attacks' OWN slots (loot.gd gain_xp: not when the Dog-Eared Page or the practice room has every slot open already), main.gd
 ## slot_moment(side) is called, for the first behind at 4 as for the seconds; the level-up's offer of a held word waits till the
 ## moment is over (loot.gd _offer); the new slot stays marked on the gear screen till a word is set in it (loadout.gd `fresh`,
-## cleared in loadout.gd put and kept in the save). His pick, 2 Dec 2026, by pop-up: “Yes, make it a moment (Recommended)”.
-static var SLOT_MOMENT := false
+## cleared in loadout.gd put and kept in the save). His pick, 2 Dec 2026, by pop-up: “Yes, make it a moment (Recommended)”; ON,
+## with its look, at his yes to its films: “Yes, looks good (Recommended)”.
+static var SLOT_MOMENT := true
 
 
 ## THE SECOND SLOTS LATER (the card open-the-second-word-slots-later-front-20-behind-30; docs/gameplay/word_slots_later.md): the
 ## second in front at 20, the second behind at 30; the first in front with the ring and the first behind at 4 as they were. His
 ## words, 1 Dec 2026: “id say lvl 20, then maybe the second behind slot at lvl 30 or later.” His pick, 2 Dec 2026, by pop-up:
-## “Yes, 20 and 30 (Recommended)”. Off, the words' own table (words.json slotOpens: 1, 15 in front; 4, 20 behind). words.json and
-## the first game's defs.ts are left alone (words.json is written from defs.ts, so a re-export cannot undo this).
-const SLOTS_LATER := {"on": false, "front": [1, 20], "behind": [4, 30]}
+## “Yes, 20 and 30 (Recommended)”: ON. Off, the words' own table (words.json slotOpens: 1, 15 in front; 4, 20 behind). words.json
+## and the first game's defs.ts are left alone (words.json is written from defs.ts, so a re-export cannot undo this).
+const SLOTS_LATER := {"on": true, "front": [1, 20], "behind": [4, 30]}
 ## (`--slotslater=1` / `=0` for the checks, as loot.gd xp_by_level_arg; -1, the switch)
 static var slots_later_arg := -1
 

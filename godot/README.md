@@ -202,7 +202,8 @@ through chat, so the art and sounds go into the project whole).
   - WHAT A MOVE BECOMES WITH ITS WORDS (`scripts/words.gd`; game/words.ts resolveSkill; its tables taken from the game by
     `tools/godot_words.ts`): held against the game's own on 1671 loadouts, every number, name and line of text the same.
     The slots open as the game opens them (`scripts/loadout.gd`): none until the wordsmith's ring is lit, one in front at
-    once, one behind from level 4, the seconds at 15 and 20; one damage word a side.
+    once, one behind from level 4, the seconds at 20 and 30 (`words.gd` SLOTS_LATER, his pick of 2 Dec 2026; before, at 15
+    and 20); one damage word a side.
   - WHAT THEY DO IN THE FIGHT (`scripts/hero.gd` hit_monster, `monster.gd`, `monsters.gd`, `wakes.gd`; game.ts strike,
     hitMonster, landed, wake, updateZones): Power's harder, bigger blow and its splash, and behind, might that builds;
     Flame's explosion and burning; Frost's burst, its chill and a second hit's freeze; Lightning jumping on from enemy to
