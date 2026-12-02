@@ -49,6 +49,23 @@ const TABLE := {
 		"hook": {"rate": 1.2, "after": 0.1, "cooldown": 2.0, "first": 0.5, "chain": ""},
 		"ball": {"rate": 2.0, "after": 0.15, "cooldown": 3.0, "first": 2.0, "chain": "hook", "hit": 1.2},
 	},
+	# THE HEADSMAN (floor 2, QUICK): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part j). His life x0.32
+	# (641), his blows x1.2 (the lunge 27% of a hero), his walk x1.6. The lunge at today's clock (its warning 0.60 s, the band's
+	# top: any shorter and a good player is struck twice as often) and his waits all but gone; the wheel x1.35 (0.59 s), every
+	# 2.5 s; each bound to his side chains a lunge on, and comes half as often. The flurry and the vault only on a hero far enough
+	# off for them to reach (their cuts and slam fall 3.4 to 6.1 tiles before him: the flurry from 4.2, the vault from 3.5), and
+	# then often: the flurry x1.1 (0.56 s), the vault x1.2 with its spot marked at 0.78 (0.55 s), its blow x0.88 on top of his
+	# (about 44% of a hero, the heaviest; 56% at the top of its roll on the smallest).
+	"headsman": {
+		"life": 0.32, "hit": 1.2, "pace": 1.6,
+		"vaultMark": 0.78,
+		"lunge": {"rate": 1.0, "after": 0.05, "cooldown": 0.0, "first": 0.0, "chain": "", "far": 3.7},
+		"dashL": {"rate": 1.0, "after": 0.15, "cooldown": 10.0, "first": 2.0, "chain": "lunge"},
+		"dashR": {"rate": 1.0, "after": 0.15, "cooldown": 10.0, "first": 3.5, "chain": "lunge"},
+		"flurry": {"rate": 1.1, "after": 0.15, "cooldown": 3.0, "first": 1.0, "chain": "", "near": 4.2, "far": 6.6},
+		"wheel": {"rate": 1.35, "after": 0.1, "cooldown": 2.5, "first": 1.5, "chain": ""},
+		"vault": {"rate": 1.2, "after": 0.15, "cooldown": 3.5, "first": 0.5, "chain": "", "near": 3.5, "hit": 0.88},
+	},
 }
 
 static var _table := {}
