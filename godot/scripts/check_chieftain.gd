@@ -1,0 +1,175 @@
+## THE TROLL CHIEFTAIN REDRAWN, CHECKED AND PICTURED (--only=chieftain; act1/warchief.gd CHIEFTAIN_REDRAW, off; the queue's
+## redraw-the-troll-chieftain-arm-and-more-facings). In his camp on floor 9, beside the hero, at the phone's size:
+##   THE SWITCH: off, floor 9's chieftain is drawn from the game's own figure (`warchief`, two sides, mirrored for the other two),
+##     as he has always been; on, from his redraw's (`warchief8`, eight sides, taken in a move at a time).
+##   HIS FACINGS: standing, each of the eight ways, as the game has him and redrawn (`face_<way>_<today|redraw>.png`).
+##   HIS SMASH: its wind-up, its whirl, held over his head, the strike and after, from each of the four ways his rules turn him to
+##     for a move (`smash_<way>_<moment>_<today|redraw>.png`).
+##   TURNING ROUND: him walking on the spot as he turns a whole circle, a picture a step (`turn_<today|redraw>/NN.png`).
+##   HIS SIZE: standing beside the hero redrawn at his size and at 80% of it (`size_<100|80>.png`).
+##   A FIGHT, the switch on: he fights the hero (unhurt) for a while; every picture of him shown, none missing, from the side nearest
+##     the way he faces, and in every move squared to one of the four ways his moves are painted from.
+## Each picture as the phone shows it (the window the phone's own size: --phone=1266x585), not doubled.
+extends RefCounted
+
+const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Warchief := preload("res://scripts/act1/warchief.gd")
+
+var M
+var h
+var n := 0
+var bad: Array = []
+## The eight ways, as the game numbers its sides' facings (art/sides_more.ts MORE_WAY).
+const R := 0.7071067811865476
+const WAYS := {"front": Vector2(1, 0), "toward": Vector2(R, R), "frontL": Vector2(0, 1), "sideL": Vector2(-R, R),
+	"backL": Vector2(-1, 0), "away": Vector2(-R, -R), "back": Vector2(0, -1), "side": Vector2(R, -R)}
+const MOVE_WAYS := ["front", "frontL", "backL", "back"]
+## (the smash's moments, seconds in: stepping in, the whirl, held over his head, the strike, after)
+const SMASH_AT := {"1windup": 0.3, "2whirl": 0.7, "3held": 1.2, "4strike": 1.32, "5after": 1.6}
+
+
+func _line(ok: bool, what: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print(("  ok  " if ok else "  NO  ") + what)
+
+
+func _shot(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png(path)
+
+
+func _chief():
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.kind == "warchief":
+			return m
+	return null
+
+
+## Floor 9 again, the switch as given: his figure as the floor gives it.
+func _floor9(redraw: bool):
+	Warchief.CHIEFTAIN_REDRAW = redraw
+	await M.go_to("town", "down")
+	await M._wait(0.5)
+	await M.go_to("floor9", "down")
+	await M._wait(1.0)
+	return _chief()
+
+
+## Him shown as given, held there (none of his rules moving him): `list` at `t` seconds, facing `f`.
+func _pose(tc, art, f: Vector2, list: String, t: float) -> void:
+	tc.art = art
+	tc.face = f
+	tc._list = list
+	tc._anim_t = t
+	tc._place()
+	tc._show()
+
+
+func run(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	M.way_depth = maxi(M.way_depth, 9)
+	# THE SWITCH
+	var tc = await _floor9(false)
+	_line(tc != null and tc.art.name == "warchief" and tc.art.sides == 2 and not tc.art.lazy and tc.art.deferred,
+		"the switch off: drawn from the game's own figure, %s, %d sides, fetched as his camp is entered" % [tc.art.name, tc.art.sides] if tc != null else "the switch off: no chieftain")
+	tc = await _floor9(true)
+	_line(tc != null and tc.art.name == "warchief8" and tc.art.sides == 8 and tc.art.lazy,
+		"the switch on: drawn from his redraw's, %s, %d sides, taken in a move at a time" % [tc.art.name, tc.art.sides] if tc != null else "the switch on: no chieftain")
+	if tc == null:
+		return
+	var info: Dictionary = M._monsters._info
+	var today = BakedFigure.new(M._monsters._figures_dir, "warchief", info)
+	var redraw = tc.art
+	var small = BakedFigure.new(M._monsters._figures_dir, "warchief8s", {"warchief8s": info["warchief"]})
+	# (his camp: everything else put out of the way; he held where he is, the hero beside him)
+	var camp = M.map.area("lair")
+	var at: Vector2 = M._free_near(Vector2(camp["blob"]["x"], camp["blob"]["y"]))
+	var fight: Array = M._monsters.list.duplicate()
+	for m in fight:
+		if is_instance_valid(m) and m != tc:
+			m.visible = false
+	M._monsters.list = []
+	tc.world = at
+	h.world = M._free_near(at + Vector2(-2.2, 2.2))
+	h.face = Vector2(1, -1).normalized() if "face" in h else Vector2.ZERO
+	M.sight.see_all()
+	await M._wait(0.8)
+	# HIS FACINGS
+	for way in WAYS:
+		for v in [["today", today], ["redraw", redraw]]:
+			_pose(tc, v[1], WAYS[way], "idle", 0.0)
+			await M._wait(0.05)
+			_pose(tc, v[1], WAYS[way], "idle", 0.0)
+			await _shot("%s/face_%s_%s.png" % [dir, way, v[0]])
+	# HIS SMASH
+	for way in MOVE_WAYS:
+		for k in SMASH_AT:
+			for v in [["today", today], ["redraw", redraw]]:
+				_pose(tc, v[1], WAYS[way], "attack", SMASH_AT[k] + 0.001)
+				await M._wait(0.03)
+				_pose(tc, v[1], WAYS[way], "attack", SMASH_AT[k] + 0.001)
+				await _shot("%s/smash_%s_%s_%s.png" % [dir, way, k, v[0]])
+	# TURNING ROUND (on the spot, walking, a whole circle in 64 steps)
+	for v in [["today", today], ["redraw", redraw]]:
+		DirAccess.make_dir_recursive_absolute("%s/turn_%s" % [dir, v[0]])
+		for k in 64:
+			var a := TAU * k / 64.0
+			_pose(tc, v[1], Vector2(cos(a), sin(a)), "walk", k / 15.0)
+			await M._wait(0.02)
+			_pose(tc, v[1], Vector2(cos(a), sin(a)), "walk", k / 15.0)
+			await _shot("%s/turn_%s/%02d.png" % [dir, v[0], k])
+	# HIS SIZE, beside the hero
+	for v in [["100", redraw], ["80", small]]:
+		_pose(tc, v[1], WAYS["frontL"], "idle", 0.0)
+		await M._wait(0.05)
+		_pose(tc, v[1], WAYS["frontL"], "idle", 0.0)
+		await _shot("%s/size_%s.png" % [dir, v[0]])
+	_line(small.sides == 8 and today.sides == 2 and redraw.sides == 8, "the three figures: today's %d sides, the redraw's %d, the smaller %d" % [today.sides, redraw.sides, small.sides])
+	# A FIGHT, the switch on
+	tc.art = redraw
+	tc._list = "idle"
+	for m in fight:
+		if is_instance_valid(m) and m != tc:
+			m.queue_free()
+	M._monsters.list = [tc]
+	h.world = M._free_near(at + Vector2(-3.0, 3.0))
+	var sides := {}
+	var missing := 0
+	var unsquare: Array = []
+	var acts := {}
+	var t0 := Time.get_ticks_msec()
+	var shots := 0
+	var mid_tex = null
+	while Time.get_ticks_msec() - t0 < 40000 and not tc.dead:
+		await M.get_tree().process_frame
+		if tc._sprite.texture == null:
+			missing += 1
+		var side: int = tc.art.eight_side(tc.face.x, tc.face.y)
+		sides[side] = true
+		if tc.state == "act":
+			var a = tc.h2.act
+			if a != null:
+				acts[str(a.get("id", "?"))] = true
+			var sq := false
+			for w in MOVE_WAYS:
+				if tc.face.distance_to(WAYS[w]) < 0.01:
+					sq = true
+			if not sq:
+				unsquare.append(tc.face)
+			if shots < 6 and (Time.get_ticks_msec() - t0) > shots * 5000:
+				await _shot("%s/fight_%d.png" % [dir, shots])
+				shots += 1
+		# (the hero kept beside him, so that he goes on fighting)
+		if h.world.distance_to(tc.world) > 7.0:
+			h.world = M._free_near(tc.world + Vector2(-3.0, 3.0))
+	_line(missing == 0, "in the fight: no frame of him shown without its picture (%d missing)" % missing)
+	_line(unsquare.is_empty(), "in the fight: every move made facing one of the four ways it is painted from (%d frames otherwise%s)" % [unsquare.size(), "" if unsquare.is_empty() else ": " + str(unsquare.slice(0, 4))])
+	_line(acts.size() >= 2, "in the fight: his moves made: %s; the sides he was seen from: %s" % [acts.keys(), sides.keys()])
+	_line(redraw.held() < redraw.sheets.size(), "taken in a move at a time: %d of his %d sheets held" % [redraw.held(), redraw.sheets.size()])
+	Warchief.CHIEFTAIN_REDRAW = false
+	h.unhurt = false
+	print("CHIEFTAIN: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])

@@ -90,6 +90,30 @@ export const CHIEF_MOVES: Record<ChiefMove, MoveInfo> = {
   rush: { long: 2.6, beats: [{ at: 1.45, freeze: 0.12, shake: 9, ring: 0.5 }], strikes: [[1.15, 1.45]] },
 };
 
+/**
+ * HIS REDRAW'S CLUB ARM IN HIS MOVES (art/f9_bosses_sculpt.ts ChiefLook `arm`, ChiefPose `carry`): carried as redrawn as each move
+ * begins, eased out of it by its first key (`from`), not at all through the move, and eased back into it from its wind-down (`to`) to
+ * its end, where he stands again. His death: eased out of it as he is thrown back.
+ */
+export const CHIEF_ARM_FADE: Record<ChiefMove | 'die', { from: number; to: number; long: number }> = {
+  smash: { from: 0.3, to: 2.3, long: 2.9 },
+  slam: { from: 0.3, to: 1.95, long: 2.6 },
+  warcry: { from: 0.15, to: 2.65, long: 3.3 },
+  rush: { from: 0.3, to: 1.7, long: 2.6 },
+  die: { from: 0.2, to: Infinity, long: Infinity },
+};
+/** How much he carries his club as redrawn, `t` seconds into `move` (or his death). */
+export function chiefArmAt(move: ChiefMove | 'die', t: number): number {
+  const F = CHIEF_ARM_FADE[move];
+  const s = (k: number): number => {
+    const c = Math.max(0, Math.min(1, k));
+    return c * c * (3 - 2 * c);
+  };
+  if (t < F.from) return s(1 - t / F.from);
+  if (t > F.to) return s((t - F.to) / (F.long - F.to));
+  return 0;
+}
+
 /** Him standing with nothing of a whirl on him, so that each move's eases in from there. */
 const CS: ChiefPose = { ...CHIEF_STAND, turn: 0 };
 
