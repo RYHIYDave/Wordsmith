@@ -121,7 +121,7 @@ function chiefPx(view: F9View, pose: ChiefPose, way: ChiefWay = {}): Px {
   return way.turn || way.look ? sculptChief9(view, pose, YAW + (way.turn ?? 0), CHIEF9_CANVAS, way.look ?? {}).px : sculptChief9(view, pose, YAW, CHIEF9_CANVAS).px;
 }
 /** (a name for a way, for what is kept) */
-const wayKey = (way: ChiefWay): string => (way.turn || way.look ? `${way.turn ?? 0}:${way.look?.arm ? 1 : 0}:${way.look?.k ?? CK}` : '');
+const wayKey = (way: ChiefWay): string => (way.turn || way.look ? `${way.turn ?? 0}:${way.look?.arm ? 1 : 0}:${way.look?.k ?? CK}:${way.look?.carry ?? ''}` : '');
 
 /** HIM, frame `i` of `move` (F9_FPS), seen `view` (`way`: his redraw's): kept over his floor point, with what follows him. */
 export function chiefMovePainted(view: F9View, move: ChiefMove, i: number, way: ChiefWay = {}): Painted & { ax: number; ay: number } {
@@ -130,7 +130,7 @@ export function chiefMovePainted(view: F9View, move: ChiefMove, i: number, way: 
   const ck = way.look?.k ?? CK;
   const wk = wayKey(way);
   // (his redraw's club arm: carried as redrawn as the move begins and ends, not in it)
-  const armed = (q: ChiefPose): ChiefPose => (way.look?.arm ? armRedrawn(q) : q);
+  const armed = (q: ChiefPose): ChiefPose => (way.look?.arm ? armRedrawn(q, way.look.carry) : q);
   const inPlay = (q: number): ChiefPose => (way.look?.arm ? { ...chiefInPlay(move, q), carry: chiefArmAt(move, q) } : chiefInPlay(move, q));
   const M = CHIEF_MOVES[move];
   const t = i / F9_FPS;

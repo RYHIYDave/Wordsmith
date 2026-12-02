@@ -98,7 +98,7 @@ export const CHIEF_MOVES: Record<ChiefMove, MoveInfo> = {
 export const CHIEF_ARM_FADE: Record<ChiefMove | 'die', { from: number; to: number; long: number }> = {
   smash: { from: 0.3, to: 2.3, long: 2.9 },
   slam: { from: 0.3, to: 1.95, long: 2.6 },
-  warcry: { from: 0.15, to: 2.65, long: 3.3 },
+  warcry: { from: 0.57, to: 2.65, long: 3.3 },
   rush: { from: 0.3, to: 1.7, long: 2.6 },
   die: { from: 0.2, to: Infinity, long: Infinity },
 };

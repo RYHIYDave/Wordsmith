@@ -2,14 +2,15 @@
 // act1/warchief.gd CHIEFTAIN_REDRAW, off; the queue's redraw-the-troll-chieftain-arm-and-more-facings). Light: no picture painted.
 //   His club arm moves only where he carries his club: in every blow it is where it always was, so his club lands where it always
 //     landed (his rules' CHIEF_LANDS and Godot's warchief.gd LANDS stand).
-//   Carried, it is the redraw's own: his fist before his chest, the club's far end back over his shoulder, behind him and up.
+//   Carried, it is the redraw's own (CHIEF_CARRY; his words to the first try's pictures: “It does read that it’s resting on his
+//     shoulder.  It looks weird.  All scrunched up.”): his arm hanging long and open at his side, the club trailing down behind him.
 //   His eight sides turned as the heroes' are (art/sides_more.ts MORE_TURN), his front and back seen as they always were, his moves
 //     painted from the four ways his rules turn him to for them.
 // @ts-ignore
 import { test } from 'node:test';
 // @ts-ignore
 import assert from 'node:assert/strict';
-import { CHIEF_CARRY2, CHIEF_STAND, armRedrawn, carryOf } from '../src/art/f9_bosses_sculpt';
+import { CHIEF_CARRIES, CHIEF_CARRY, CHIEF_CARRY2, CHIEF_STAND, armRedrawn, carryOf } from '../src/art/f9_bosses_sculpt';
 import { CHIEF_ARM_FADE, CHIEF_MOVES, chiefArmAt, chiefClubHead, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk } from '../src/art/f9_bosses_moves';
 import type { ChiefMove } from '../src/art/f9_bosses_moves';
 import { CHIEF8_MOVES_OF, CHIEF8_SIDES } from '../src/art/f9_bosses_art';
@@ -35,12 +36,26 @@ test('his club arm is redrawn only where he carries the club: every blow as it w
   }
 });
 
-test('carried, his club arm is the redraw\'s: fist before his chest, the club back over his right shoulder', () => {
+test('carried, his club arm is the redraw\'s: his arm hanging long and open, the club trailing down behind him, clear of his head', () => {
   const s = armRedrawn(CHIEF_STAND);
   assert.deepEqual(s.fistR, CHIEF_CARRY2.fistR);
   assert.deepEqual(s.clubEnd, CHIEF_CARRY2.clubEnd);
-  // (the club's far end behind him and up over his right shoulder; its fist before him)
-  assert.ok(s.clubEnd[0] < 0 && s.clubEnd[1] < -25 && s.clubEnd[2] > 100 && s.fistR[0] > 10);
+  assert.equal(CHIEF_CARRY, 'trail');
+  // (NOT SCRUNCHED, his word to the first try: his fist far from his shoulder, the arm all but straight; the first try's folded)
+  const shoulder = [1, -31, 78];
+  assert.ok(off(s.fistR, shoulder) > 44, `his fist ${off(s.fistR, shoulder).toFixed(1)} from his shoulder`);
+  assert.ok(off(CHIEF_CARRIES.tucked.fistR, shoulder) < 25);
+  // (his fist low at his side, by his thigh, out to his right; the club's head behind him, low over the ground, further out)
+  const head = chiefClubHead(s);
+  assert.ok(s.fistR[2] < 40 && s.fistR[1] < -35 && Math.abs(s.fistR[0]) < 15, `his fist ${s.fistR}`);
+  assert.ok(head[0] < -20 && head[1] < s.fistR[1] && head[2] < 15 && head[2] > 0, `the club's head ${head.map((v) => v.toFixed(1))}`);
+  // (nowhere near his head: every point of the club, handle to head, below his belt)
+  for (let k = -0.15; k <= 1.0001; k += 0.05) {
+    const p = s.fistR.map((v, i) => v + (head[i] - v) * k);
+    assert.ok(p[2] < 40, `the club at ${k.toFixed(2)} of its length: ${p.map((v) => v.toFixed(0))}`);
+  }
+  // (each carry offered for the pictures whole: a fist his arm reaches, an elbow's bend)
+  for (const [name, c] of Object.entries(CHIEF_CARRIES)) assert.ok(off(c.fistR, shoulder) < 53.5 && Math.hypot(...c.elbow) > 0.5, name);
   // (his stand, walk and struck all carry it so, all the way round)
   for (let t = 0; t < 2; t += 0.05) {
     assert.ok(carryOf(chiefStill(t)) > 0.95, `standing at ${t.toFixed(2)}`);
