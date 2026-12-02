@@ -994,7 +994,7 @@ func _nearest_to(at: Vector2, reach: float, not_this = null):
 	if h.monsters == null:
 		return null
 	for q in h.monsters.list:
-		if not is_instance_valid(q) or q == not_this or q.dead or h.monsters.shut_in(q):
+		if not is_instance_valid(q) or q == not_this or q.dead or h.monsters.shut_in(q) or not h.monsters.friend_hurts(q):
 			continue
 		var d: float = q.world.distance_to(at) - q.r
 		if d < bd:
@@ -1142,12 +1142,12 @@ func _step_bound(dt: float) -> void:
 	var bd := 1e9
 	if h.monsters != null:
 		for m in h.monsters.list:
-			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or h.monsters.shut_in(m):
+			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or h.monsters.shut_in(m) or not h.monsters.friend_hurts(m):
 				continue
 			if m.world.distance_to(h.world) > float(B["hunt"]):
 				continue
 			var d: float = m.world.distance_to(at) - m.r
-			if d < bd and h.monsters.sees(at, m.world):
+			if d < bd and h.monsters.friend_sees(at, m):
 				bd = d
 				best = m
 	var face_to := func(p: Vector2) -> void:

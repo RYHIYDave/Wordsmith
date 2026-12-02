@@ -248,14 +248,15 @@ func _cone(h, v: Vector2, reach: float):
 	var best = null
 	var bs := INF
 	for m in main._monsters.list:
-		if not is_instance_valid(m) or m.dead or m.state == "sleep":
+		if not is_instance_valid(m) or m.dead or m.state == "sleep" or not main._monsters.friend_hurts(m):
 			continue
 		var to: Vector2 = m.world - h.world
 		var d := to.length()
 		if d > reach or d < 0.01:
 			continue
 		var a := acos(clampf(to.dot(v) / d, -1.0, 1.0))
-		if a > 0.38 or not main._monsters.sees(h.world, m.world):
+		# (in his sight as what goes for his enemies on its own sees them: monsters.gd friend_sees, the Drowned Eye's tentacles)
+		if a > 0.38 or not main._monsters.friend_sees(h.world, m):
 			continue
 		var score := a + d * 0.03
 		if score < bs:

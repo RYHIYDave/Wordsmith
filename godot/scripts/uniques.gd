@@ -914,10 +914,10 @@ func _step_risen(dt: float) -> void:
 	var best = null
 	var bd := 1e9
 	for m in hero.monsters.list:
-		if not _fine(m) or not m.seen or m.state == "sleep" or m.world.distance_to(hero.world) > float(B["leash"]):
+		if not _fine(m) or not m.seen or m.state == "sleep" or m.world.distance_to(hero.world) > float(B["leash"]) or not hero.monsters.friend_hurts(m):
 			continue
 		var d: float = m.world.distance_to(p["at"]) - m.r - float(p["r"])
-		if d < bd and hero.monsters.sees(p["at"], m.world):
+		if d < bd and hero.monsters.friend_sees(p["at"], m):
 			bd = d
 			best = m
 	if best != null and bd <= float(B["reach"]) and float(p["cd"]) <= 0.0:

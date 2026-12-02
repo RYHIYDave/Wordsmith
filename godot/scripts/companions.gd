@@ -242,12 +242,12 @@ func _step(p: Dictionary, dt: float) -> void:
 	var best = null
 	var bd := 1e9
 	for m in hero.monsters.list:
-		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or hero.monsters.shut_in(m):
+		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or hero.monsters.shut_in(m) or not hero.monsters.friend_hurts(m):
 			continue
 		if m.world.distance_to(hero.world) > leash:
 			continue
 		var d: float = m.world.distance_to(at) - m.r
-		if d < bd and hero.monsters.sees(at, m.world):
+		if d < bd and hero.monsters.friend_sees(at, m):
 			bd = d
 			best = m
 	if best != null and bd <= float(K["reach"]) and float(p["cd"]) <= 0.0:

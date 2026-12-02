@@ -402,17 +402,18 @@ func _lock_update(dt: float):
 	var h = _hero()
 	var cur = lock if lock != null and is_instance_valid(lock) and not lock.dead else null
 	if cur != null:
-		var in_sight: bool = cur.seen and main.sees(h.world, cur.world)
+		# (what goes for his enemies on its own sees them so too: monsters.gd friend_sees, the Drowned Eye's tentacles off his stone)
+		var in_sight: bool = cur.seen and main._monsters.friend_sees(h.world, cur)
 		_lost = 0.0 if in_sight else _lost + dt
 		if h.world.distance_to(cur.world) > LOCK["keep"] or _lost > LOCK["lostFor"] or cur.state == "sleep":
 			cur = null
 	var best = null
 	var bd := INF
 	for m in main._monsters.list:
-		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep":
+		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or not main._monsters.friend_hurts(m):
 			continue
 		var d: float = h.world.distance_to(m.world)
-		if d > LOCK["take"] or d >= bd or not main.sees(h.world, m.world):
+		if d > LOCK["take"] or d >= bd or not main._monsters.friend_sees(h.world, m):
 			continue
 		bd = d
 		best = m
@@ -622,14 +623,14 @@ func _ahead(reach: float) -> Vector2:
 	var best = null
 	var bd := INF
 	for m in main._monsters.list:
-		if not is_instance_valid(m) or m.dead or not m.seen:
+		if not is_instance_valid(m) or m.dead or not m.seen or not main._monsters.friend_hurts(m):
 			continue
 		var to: Vector2 = m.world - h.world
 		var d := to.length()
 		if d > LOCK["ahead"] or d >= bd:
 			continue
 		var c: float = to.dot(h.face) / d if d > 0.6 else 1.0
-		if c < LOCK["cone"] or not main.sees(h.world, m.world):
+		if c < LOCK["cone"] or not main._monsters.friend_sees(h.world, m):
 			continue
 		bd = d
 		best = m
