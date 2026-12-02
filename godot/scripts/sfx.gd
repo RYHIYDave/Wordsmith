@@ -6,6 +6,7 @@
 extends Node
 
 const DIR := "res://assets/sound/"
+const AudioOpts := preload("res://scripts/audio_opts.gd")
 const VOICES := 12
 
 var _takes := {}
@@ -20,6 +21,8 @@ var amb_near := {}
 
 
 func _ready() -> void:
+	# (THE AUDIO OPTIONS' buses, audio_opts.gd: recorded sounds on Effects, voices on Voices, each sent on to Master)
+	AudioOpts.ensure_buses()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -34,6 +37,7 @@ func play(name: String, volume_db := 0.0) -> void:
 	_next = (_next + 1) % VOICES
 	p.stream = _pick(name, takes)
 	p.volume_db = volume_db
+	p.bus = &"Effects"
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
 	if heard.size() > 80:
@@ -110,6 +114,7 @@ func _cry(who: String, kind: String) -> bool:
 	_next = (_next + 1) % VOICES
 	p.stream = _pick("voice:%s:%s" % [who, kind], takes)
 	p.volume_db = linear_to_db(VOICE_TUNE["vol"])
+	p.bus = &"Voices"
 	p.play()
 	last_cry = [who, kind]
 	return true
@@ -176,7 +181,8 @@ func _process(dt: float) -> void:
 			play(a["name"], linear_to_db(minf(vol, 4.0)))
 
 
-## A sound file of its own (a boss's called line in his voice, assets/voices: monsters.gd speak), played as a take is.
+## A sound file of its own (a boss's called line in his voice, assets/voices: monsters.gd speak; what the hero and the town's
+## people say, speech.gd), played as a take is, on the Voices bus.
 func play_path(path: String, volume_db := 0.0) -> void:
 	if not _files.has(path):
 		_files[path] = load(path) if ResourceLoader.exists(path) else null
@@ -186,6 +192,7 @@ func play_path(path: String, volume_db := 0.0) -> void:
 	_next = (_next + 1) % VOICES
 	p.stream = _files[path]
 	p.volume_db = volume_db
+	p.bus = &"Voices"
 	p.play()
 
 

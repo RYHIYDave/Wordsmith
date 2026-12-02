@@ -36,6 +36,8 @@ var _title_d := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# (THE AUDIO OPTIONS' buses, audio_opts.gd: every track on Music, sent on to Master)
+	preload("res://scripts/audio_opts.gd").ensure_buses()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "music.json"))
 	_table = data["places"]
 	_fades = data["music"]
@@ -146,6 +148,7 @@ class _Track extends AudioStreamPlayer:
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
+		bus = &"Music"
 
 	func fade(to: float, over: float) -> void:
 		target = to

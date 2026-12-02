@@ -3739,6 +3739,41 @@ lines, 0 wrong; `bossfearlife` 14 of 14 (his life 641, his levers and bounds as 
 49%), warnings 0.55-0.60, the worst chain 56%; `bossprofile --boss=chained` (the same narrowing) 4 won, his life 1215, warnings
 0.60-0.80, his tuned figures; `save_write` then `save_read` 11 of 11. Not one SCRIPT ERROR.
 
+## Audio options: volume sliders (the Build agent, 2 Dec 2026; AUDIO_OPTIONS OFF until his yes to the pictures)
+
+The card "Add audio options with volume sliders to the menu"; his words, 30 Nov 2026: “I’d like audio options with sliders”.
+- THE BUSES (`audio_opts.gd ensure_buses`, called as `sfx.gd` and `music.gd` start): before, every sound played on Master. Now
+  three buses, each sent on to Master and at 0 dB unless a slider moves it, so nothing sounds different at full volume: MUSIC
+  (`music.gd`'s tracks: the title theme, each place's walk and fight), EFFECTS (`sfx.gd play`: every recorded sound, the monsters'
+  growls and deaths among them, the place's sounds now and then, the clicks), VOICES (`sfx.gd voice`: the hero's shouts, grunts,
+  lines and his death cry; `sfx.gd play_path`: what the hero and the town's people say, `speech.gd`, and a boss's called lines,
+  `monsters.gd speak`). The buses and the routing are in whatever the switch says.
+- THE SLIDERS (`audio_opts.gd`): MASTER, MUSIC, EFFECTS, VOICES, each 0 to 100%, the bus's loudness that share of full
+  (`linear_to_db`: 50% is -6 dB), heard as it is dragged; under 3% the bus is muted and the slider says OFF. A press anywhere on a
+  track puts the knob there and it follows the finger or the mouse while held; the arrow keys too (up and down a row, left and
+  right 5%). Made from the game's own parts, as it has no slider: the track a dark slot rimmed as a button is, filled in the
+  friendly cyan (`accentLo`, a line of `accent` on top) up to the knob; the knob a small button, lit and rimmed in cyan while held
+  or under the pointer; the name and the level in the game's letters.
+- WHERE: the start screen's OPTIONS, AUDIO in place of SOUND: ON or OFF (`title.gd`, page `audio`: over the picture put back into
+  the dark as the level select's, the name, "Audio", the four rows 24 game pixels tall, BACK at the foot, Escape too); the pause
+  panel's middle button "Audio" in place of "Sound on" (`minimap.gd`: the sliders in the panel, rows 22 tall with a finger, Back,
+  or Esc, to the pause panel).
+- KEPT WITH THE DEVICE, not with the hero: `user://touch.cfg` (where the aim's choice is kept), section `audio`, written as a
+  slider is let go; read back as the game starts (`main.gd _ready`, `AudioOpts.restore`), with the switch on.
+- THE SWITCH: `audio_opts.gd AUDIO_OPTIONS`, OFF: the options and the pause panel as they were, nothing read back. `--audio=1`
+  turns it on for a run. Pictures for him: the start screen's options and audio page, a slider dragged, MUSIC and EFFECTS off,
+  the pause panel and its audio, both ways of holding the phone (1266x585 and 585x1266).
+- THE CHECK, `--only=audiooptions --shots=<dir>` (`check_audio_options.gd`), two runs of the game: the buses and the routing (a hit
+  and a click on Effects, the death cry and a spoken line on Voices, the walk and the title theme on Music); the switch off and
+  on; each slider half way moves its own bus only; a drag held and let go, kept; OFF at the far left and at 2%, on at 3%; a
+  finger's touch and drag (through `touch.gd`), a mouse's, the arrow keys; BACK; the pause panel's four; kept in the settings file
+  and not in the hero's save; begun again, the levels read back; the switch off, nothing read back.
+
+CHECKS, 2 Dec 2026, by 22:12 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+--rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `audiooptions` 24 of 24
+(and 24 of 24 again `--phone=585x1266 --upright=1`); `title_live` its 8 lines OK, done; `menus` 5 checks, 0 wrong. Not one
+SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

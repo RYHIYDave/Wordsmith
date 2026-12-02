@@ -10,11 +10,14 @@
 ##   THE PAUSE BUTTON under the small map, and Esc (a controller's START): the game held, the controls as a short table,
 ##     RESUME and the sound on or off. (The game's third button, END RUN, waits for the title screen.) Esc also closes the
 ##     gear screen, as in the game.
+##   THE AUDIO OPTIONS (audio_opts.gd, its switch AUDIO_OPTIONS): the pause panel's middle button "Audio" in place of "Sound on";
+##     pressed, the panel shows "Audio" and the four sliders one under the other, and Back (or Esc) to the pause panel again.
 extends Control
 
 const PF := preload("res://scripts/pixel_font.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const AudioOpts := preload("res://scripts/audio_opts.gd")
 
 ## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
 ## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
@@ -73,6 +76,12 @@ var _y1 := -1
 var _resume_at := -1
 var _hits: Array = []
 var _enter_was := true
+## THE AUDIO OPTIONS in the pause panel: shown (in place of the table); the row the keys are on (lit once a key has been used);
+## the row held (-1: none)
+var audio := false
+var aud_sel := 0
+var aud_drag := -1
+var _aud_keys := false
 
 
 func _ready() -> void:
@@ -113,7 +122,11 @@ func _process(dt: float) -> void:
 			_press("death")
 		_enter_was = enter
 	elif Input.is_action_just_pressed("pause"):
-		show_panel("" if open != "" else "pause")
+		# (the audio options shown: Esc back to the pause panel)
+		if open == "pause" and audio:
+			_audio_back()
+		else:
+			show_panel("" if open != "" else "pause")
 	elif Input.is_action_just_pressed("map") and not main.is_home(main.place) and open != "pause":
 		show_panel("" if open == "map" else "map")
 	queue_redraw()
@@ -125,6 +138,8 @@ func show_panel(what: String) -> void:
 		return
 	open = what
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
+	if audio:
+		_audio_back()
 	if what != "":
 		get_tree().paused = true
 		_resume_at = -1
@@ -149,11 +164,31 @@ func claims(p: Vector2) -> bool:
 
 
 func _input(e: InputEvent) -> void:
+	if open == "pause" and audio and main != null and main.hero != null:
+		# (the audio options: a slider held follows the pointer or the finger, and is let go; the arrow keys)
+		if e is InputEventMouseMotion and aud_drag >= 0:
+			# (a finger's moves come forwarded (touch.gd); the mouse put where a finger is moves by itself, its button up: not a drag)
+			if e.device == InputEvent.DEVICE_ID_EMULATION or e.button_mask & MOUSE_BUTTON_MASK_LEFT != 0:
+				audio_drag((e.position - position) / 2.0)
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and aud_drag >= 0:
+			audio_release()
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+			audio_key(e.keycode)
+			get_viewport().set_input_as_handled()
+			return
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
 	if main == null or main.hero == null or (inv != null and inv.visible):
 		return
 	var p: Vector2 = (e.position - position) / 2.0
+	if open == "pause" and audio:
+		audio_press(p)
+		get_viewport().set_input_as_handled()
+		return
 	if open == "map":
 		show_panel("")
 		get_viewport().set_input_as_handled()
@@ -185,7 +220,13 @@ func _press(what: String) -> void:
 			open = ""
 			main.death_done()
 		"sound":
-			AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+			if AudioOpts.AUDIO_OPTIONS:
+				audio = true
+				aud_sel = 0
+				aud_drag = -1
+				_aud_keys = false
+			else:
+				AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		"quit":
 			open = ""
 			main.end_run()
@@ -587,6 +628,9 @@ func _large(W: float, H: float) -> void:
 
 ## panels.ts drawPause: the game held; the controls as a short table; RESUME and the sound.
 func _pause(W: float, H: float) -> void:
+	if audio:
+		_pause_audio(W, H)
+		return
 	# (on a phone, how the attacks are aimed, over the cooldowns' switch, and over that PLAY UPRIGHT or PLAY SIDEWAYS: ui/panels.ts
 	# drawPause, `opt.aim` and `turn` with a finger only; its buttons taller and its table a phone's)
 	var touch: bool = main._touch != null and main._touch.on
@@ -636,9 +680,109 @@ func _pause(W: float, H: float) -> void:
 		_hits.append([Rect2(px + 6, ay, pw - 12, bh), "maim"])
 		_button(px + 6, ay, pw - 12, bh, main._touch.mouse_label())
 	_button(px + 6, by, bw, bh, "Resume", false, true)
-	_button(px + 8 + bw, by, bw, bh, "Sound off" if AudioServer.is_bus_mute(0) else "Sound on")
+	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)
 	_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else "End run", false, false, T["bad"])
+
+
+## THE AUDIO OPTIONS IN THE PAUSE PANEL (audio_opts.gd): the panel as the pause panel's (its shadow, box and hair of light), "Audio"
+## over the four sliders, their rows taller with a finger, and Back under them, where the pause panel's middle button stands.
+func _audio_layout(W: float, H: float) -> Dictionary:
+	var touch: bool = main._touch != null and main._touch.on
+	var bh := 18.0 if touch else 13.0
+	var rh := 22.0 if touch else 18.0
+	var gap := 4.0
+	var n := AudioOpts.BUSES.size()
+	var pw := minf(W - 8, 250.0)
+	var ph := minf(H - 6, 18 + n * rh + (n - 1) * gap + 8 + bh + 6)
+	var px := floorf((W - pw) / 2.0)
+	var py := maxf(3.0, floorf((H - ph) / 2.0))
+	var bw := floorf((pw - 16) / 3.0)
+	var rows: Array = []
+	for i in n:
+		rows.append(Rect2(px + 10, py + 18 + i * (rh + gap), pw - 20, rh))
+	return {"pw": pw, "ph": ph, "px": px, "py": py, "rows": rows, "back": Rect2(px + 8 + bw, py + ph - bh - 5, bw, bh), "lw": AudioOpts.label_w()}
+
+
+func _pause_audio(W: float, H: float) -> void:
+	var L := _audio_layout(W, H)
+	var px: float = L["px"]
+	var py: float = L["py"]
+	var pw: float = L["pw"]
+	var ph: float = L["ph"]
+	_rect(0, 0, W, H, Color(P["black"], 0.6))
+	_block(px + 2, py + 2, pw, ph, Color(P["black"], 0.55))
+	_box(px, py, pw, ph, T["bg"], T["edge"])
+	_rect(px + 2, py + 0.5, pw - 4, 0.5, T["accentLo"])
+	_text("Audio", px + floorf(pw / 2.0), py + 5, T["accent"], {"align": "center"})
+	var ptr: Vector2 = (get_viewport().get_mouse_position() - position) / 2.0
+	var rows: Array = L["rows"]
+	for i in rows.size():
+		var pp := AudioOpts.parts(rows[i], L["lw"])
+		var lit: bool = aud_drag == i or (aud_drag < 0 and ((pp["grab"] as Rect2).has_point(ptr) or (_aud_keys and aud_sel == i)))
+		AudioOpts.draw_row(self, rows[i], AudioOpts.BUSES[i], L["lw"], lit, T, P)
+	var b: Rect2 = L["back"]
+	_hits = [[b, "audio_back"]]
+	_button(b.position.x, b.position.y, b.size.x, b.size.y, "Back")
+
+
+## A press on the audio options (game pixels): a slider's track takes hold of it there; Back, the pause panel again.
+func audio_press(p: Vector2) -> void:
+	var L := _audio_layout(floorf(size.x / 2.0), floorf(size.y / 2.0))
+	if (L["back"] as Rect2).has_point(p):
+		_click()
+		_audio_back()
+		return
+	var rows: Array = L["rows"]
+	for i in rows.size():
+		var pp := AudioOpts.parts(rows[i], L["lw"])
+		if (pp["grab"] as Rect2).has_point(p):
+			aud_sel = i
+			aud_drag = i
+			_aud_keys = false
+			AudioOpts.set_level(AudioOpts.BUSES[i], AudioOpts.pct_at(pp["track"], p.x))
+			return
+
+
+## The slider held, followed (game pixels).
+func audio_drag(p: Vector2) -> void:
+	if aud_drag < 0:
+		return
+	var L := _audio_layout(floorf(size.x / 2.0), floorf(size.y / 2.0))
+	var pp := AudioOpts.parts(L["rows"][aud_drag], L["lw"])
+	AudioOpts.set_level(AudioOpts.BUSES[aud_drag], AudioOpts.pct_at(pp["track"], p.x))
+
+
+## Let go: kept with the device, and a click heard at the level it was left at.
+func audio_release() -> void:
+	if aud_drag < 0:
+		return
+	aud_drag = -1
+	AudioOpts.save()
+	_click()
+
+
+## The arrow keys: up and down a row, left and right 5%.
+func audio_key(k: int) -> void:
+	var n := AudioOpts.BUSES.size()
+	_aud_keys = true
+	if k == KEY_UP or k == KEY_DOWN:
+		aud_sel = (aud_sel + (1 if k == KEY_DOWN else -1) + n) % n
+		return
+	var b: String = AudioOpts.BUSES[aud_sel]
+	AudioOpts.set_level(b, int(AudioOpts.level[b]) + (AudioOpts.STEP if k == KEY_RIGHT else -AudioOpts.STEP))
+	AudioOpts.save()
+	_click()
+
+
+func _audio_back() -> void:
+	audio_release()
+	audio = false
+
+
+func _click() -> void:
+	if main != null and main.sfx != null:
+		main.sfx.play("click")
 
 
 ## (ui/panels.ts drawDeath) A FALLEN HERO'S SCREEN: YOU FELL (a Normal hero, who wakes in town) or YOU DIED (a Hardcore hero, lost),
