@@ -3411,7 +3411,7 @@ and `meld_behind` stay the first). Each meld's own part runs as it would alone, 
   `--only=damagewordkind` 33 of 33; `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61. Not one SCRIPT
   ERROR.
 
-## A hero level for every floor, and experience by the gap (the Build agent, 2 Dec 2026; the rule ON at his yes, the card's line OFF until his yes to the pictures)
+## A hero level for every floor, and experience by the gap (the Build agent, 2 Dec 2026; the rule ON at his yes, the card's line ON at his answer to its picture)
 
 His words, 1 Dec 2026: “There needs to be a player level in mind for each floor level.  And an xp bonus for underleveled
 characters, as well as an xp penalty for overleveled characters.  I'm so wildly overleveled by floor level 15 I'm killing bosses in
@@ -3428,7 +3428,8 @@ in `--no-ff`); built to its part d.
   strongholds' waves, the Bells and the Hush's raised, the chained rare, endless. The door words' 10% each still on top
   (`gain_xp`, unchanged); the practice room pays nothing still; the checks' own `gain_xp` untouched. The curve stays. Nothing in
   the save changes.
-- WHAT HE SEES, `loot.gd XP_BY_LEVEL_SHOWN`, OFF (pictures first): on the floor's name card and the endless level's card only, a
+- WHAT HE SEES, `loot.gd XP_BY_LEVEL_SHOWN`, ON at his answer to the card's picture, 2 Dec 2026: “It shows LV 13 which is fine.
+  IF you really want to change it, it could be level 13.  But it doesn’t really matter”; the line kept as built. On the floor's name card and the endless level's card only, a
   line of its own under the floor's level, in the card's own small letters spaced out, its colour, no rules: “HERO LEVEL 13”
   (`XP_BY_LEVEL_SHOWN.line`, “Hero level %d”: the card already says the floor's own “Level 9”, so a bare “Level 13” would read
   against it). On an endless level the pink HARDCORE moves down a line under it. `main.gd` sets the card's `hero` as he comes
@@ -3447,6 +3448,13 @@ in `--no-ff`); built to its part d.
   Endless 1 (“HERO LEVEL 13”, 22, 1, 27), pictured. `--only=practice` (the practice room's real kills): its “four of them killed:
   no experience (0.0)” OK, and every line OK but TITLE 81, the OPTIONS list, where the start screen has an ATTACKS item the check
   does not know (the start screen is not touched here; not run on main). `--only=save_write` then `--only=save_read` 11 of 11. Not one SCRIPT ERROR.
+- THE UPDATE OF 2 DEC 2026, THE SECOND (build/update-2026-12-02b from main 880b66c9, gear's buttons already in it; brought in
+  `--no-ff`: build/make-both-melds-on-one-side-fully-work baa605b4, its README beside gear's buttons, both kept; build/set-a-level-
+  for-each-floor-and-scale-xp-by-level-g d2754f82; then XP_BY_LEVEL_SHOWN ON in a commit of its own; each check alone, its own
+  data folder, `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3): `--only=damagewordkind` 33 of 33; `--only=twomelds`
+  40 of 40; `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61; `--only=gearbuttons` 15 of 15;
+  `--only=geardrop` 20 of 20; `--only=xplevel` 13 of 13; `--only=save_write` then `--only=save_read` 11 of 11. Not one WRONG nor
+  SCRIPT ERROR.
 
 ## Not in it yet
 
