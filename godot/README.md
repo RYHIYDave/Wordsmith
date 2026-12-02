@@ -3183,7 +3183,9 @@ app for want of memory makes no crash report at all. (2) A build with this mend,
 CHECKS, 2 Dec 2026: `--only=death610 --tap=1` on main's code (cb41d113, the check brought in), floor 7, a blow and the nearest
 pack: 4 of 4, and the two SCRIPT ERRORs above at each tap (minimap.gd 166, touch.gd 184); with the mend, floors 6 to 10, a blow
 and two packs each, every button tapped: 28 of 28 and floor 10's last pack (the gear screen left open by the check) 2 of 2 again
-with it closed, not one SCRIPT ERROR; six falls on floor 7, 12 of 12, what is held as he wakes the same each time.
+with it closed, not one SCRIPT ERROR; six falls on floor 7, 12 of 12, what is held as he wakes the same each time; on main 28d12d90 with the mend, floors 7 and 9, a blow and a pack, tapped, 8 of 8, and the game's other ways of beginning again,
+`--only=fall_live` 1 of 1, `--only=title_live`, `--only=trial` and `--only=practice` (their Leave and the death screen's button
+pressed), not one WRONG nor SCRIPT ERROR.
 
 ## Not in it yet
 
