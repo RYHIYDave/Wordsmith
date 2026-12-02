@@ -26,6 +26,13 @@
 ##   `vaultMark` (when the vault's spot is marked in its clock; 0.26 today, the slam at 1.44), `flurryCut1`, `flurryCut2`,
 ##   `flurryCut3` (each cut's share of his blow; 0.7, 0.7, 1.0 today), `wheelEvery` (the wheel's blows at most so often, real
 ##   seconds; 11/30 today) and `dashShare` (the wait one dash lays on the other; 2.0 s today).
+## HIS BOUND BACK (Build, 2 Dec 2026; part j: his flurry's cuts fall 3.4 to 5.5 tiles before him and his vault's slam 6.1, yet he
+##   begins his moves on heroes 1.5 to 2.1 off, so neither landed): `flurry.backstep`, `vault.backstep`, tiles (unset: today).
+##   Picked on a hero nearer than the move's `near` only if the bounds bring him into its reach (`near` to `far`) and their way is
+##   clear: he turns side-on to the hero and makes his own bound aside (the dash's picture as it is, dashL or dashR, whichever
+##   carries him away as he is drawn: no new picture; a hop straight back facing the hero has no picture of its own), 1.5 tiles a
+##   bound (so the tiles are taken in whole bounds), each at the dashes' rate; then the move at once, turned to the hero, whatever
+##   the hero has done meanwhile (a hero who follows him in is under it again). The bound is ACTS' "back", never picked on its own.
 extends RefCounted
 
 const Fear := preload("res://scripts/boss_fear.gd")
@@ -38,7 +45,12 @@ const ACTS := [
 	{"id": "flurry", "clip": "flurry", "long": 2.38, "hit": 0.62, "dmg": 0.7, "cooldown": 8.0, "first": 3.0, "after": 0.5, "near": 2.2, "far": 6.2},
 	{"id": "wheel", "clip": "wheel", "long": 2.36, "hit": 0.8, "dmg": 0.5, "cooldown": 9.0, "first": 5.0, "after": 0.5, "near": 0.0, "far": 3.8},
 	{"id": "vault", "clip": "vault", "long": 2.5, "hit": 1.44, "dmg": 1.8, "cooldown": 11.0, "first": 6.0, "after": 0.6, "near": 3.7, "far": 8.4},
+	# (THE BOUND BACK, before the flurry or the vault when its `backstep` is set: never picked on its own; his dash's picture)
+	{"id": "back", "clip": "dashL", "long": 0.5, "hit": 0.5, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 0.0, "bound": true},
 ]
+## The bound back: how far one bound carries him (his dash's picture, as SHIFT dashL and dashR), and its place in ACTS.
+const BOUND := 1.5
+const BACK := 6
 const LUNGE := {"reach": 3.7, "from": -1.5, "to": 1.3}
 const FLURRY := {"r": 1.3, "cuts": [[0.62, 3.421, 2.165, 0.7], [1.08, 4.022, -2.123, 0.7], [1.54, 5.513, -0.021, 1.0]]}
 const WHEEL := {"stop": 1.86, "every": 11.0 / 30.0, "from": 0.6, "to": 1.7, "drive": 2.5, "ahead": 0.97, "r": 1.5}
@@ -85,12 +97,22 @@ static func vault_mark() -> float:
 	return float(fear("vaultMark", VAULT["warnFrom"]))
 
 
+## How many bounds back he makes before move `i` (`<move>.backstep`, tiles, in whole bounds of BOUND: his dash's picture carries
+## him 1.5 tiles, so 1.5 is one bound and 3 two; unset or 0, none: today).
+static func bounds_of(i: int) -> int:
+	if ACTS[i].get("bound", false):
+		return 0
+	var b := float(Fear.move("headsman", ACTS[i]["id"], "backstep", 0.0))
+	return 0 if b <= 0.0 else maxi(1, roundi(b / BOUND))
+
+
 ## A step of him, awake (monster.gd step hands him here).
 func step(m, dt: float, hero) -> void:
 	_clock += dt
 	if cds.is_empty():
 		for i in ACTS.size():
-			cds.append(float(fear_of(i, "first")) * randf_range(0.7, 1.2))
+			# (the bound back has no wait of its own, and draws no number: his other waits fall as they did before it was added)
+			cds.append(0.0 if ACTS[i].get("bound", false) else float(fear_of(i, "first")) * randf_range(0.7, 1.2))
 	# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 	for k in cds.size():
 		cds[k] -= dt * m.frenzy()
@@ -159,10 +181,18 @@ func _to(next: String) -> void:
 func _pick(m, dist: float, los: bool, hero) -> int:
 	for i in range(ACTS.size() - 1, -1, -1):
 		var a: Dictionary = ACTS[i]
-		if cds[i] > 0.0:
+		if a.get("bound", false) or cds[i] > 0.0:
 			continue
-		if dist < float(fear_of(i, "near")) or dist > float(fear_of(i, "far")):
+		var near := float(fear_of(i, "near"))
+		var far := float(fear_of(i, "far"))
+		if dist > far:
 			continue
+		if dist < near:
+			# (BY HIS PROFILE: too near for it, but bounds back first, if it has them, and they bring the hero into its reach)
+			var nb := bounds_of(i)
+			if nb == 0 or dist + nb * BOUND < near or dist + nb * BOUND > far or not los or not _clear_back(m, hero, nb):
+				continue
+			return i
 		if SHIFT.has(a["id"]) and not _clear(m, a, hero):
 			continue
 		if not los:
@@ -171,10 +201,14 @@ func _pick(m, dist: float, los: bool, hero) -> int:
 	return -1
 
 
-## startAct: turned to the hero, and from here on turned no more until it is over.
-func _start(m, i: int, hero) -> void:
+## startAct: turned to the hero, and from here on turned no more until it is over. (BY HIS PROFILE: a move with bounds back,
+## begun on a hero nearer than its `near`: the bounds first, then the move.)
+func _start(m, i: int, hero, bound_ok := true) -> void:
 	var a: Dictionary = ACTS[i]
 	var to: Vector2 = hero.world - m.world
+	if bound_ok and bounds_of(i) > 0 and to.length() < float(fear_of(i, "near")):
+		_start_back(m, i, bounds_of(i), hero)
+		return
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
@@ -190,6 +224,59 @@ func _start(m, i: int, hero) -> void:
 	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock
 		m.call_line(CALLS[a["id"]], SAY_FOR)
+
+
+## THE BOUND BACK (BY HIS PROFILE, `flurry.backstep`, `vault.backstep`): his own bound aside, the dash's picture as it is, made
+## with him turned side-on to the hero so that it carries him straight away from him (his left, or his right, away: dashL or
+## dashR, whichever that is as he is drawn), BOUND tiles a bound; `n` bounds, then move `then` begun at once, turned to the hero.
+func _start_back(m, then: int, n: int, hero) -> void:
+	var away: Vector2 = m.world - hero.world
+	away = away.normalized() if away.length() > 0.01 else -m.face
+	var f := Vector2(-away.y, away.x)
+	m.face = f
+	m.state = "act"
+	act = {"i": BACK, "t": 0.0, "hand": hand_of(f), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
+		"rate": float(fear_of(1, "rate")), "then": then, "left": n - 1, "to": m.world + away * BOUND}
+	m._set_list("dashL" if hand_of(f) == 1 else "dashR", true)
+	m.mgr.used["back"] = m.mgr.used.get("back", 0) + 1
+
+
+## The bound back's whole way clear: `n` bounds straight away from the hero, every step of it on floor he may walk, and room to
+## stand where he lands.
+func _clear_back(m, hero, n: int) -> bool:
+	var away: Vector2 = m.world - hero.world
+	away = away.normalized() if away.length() > 0.01 else -m.face
+	var end: Vector2 = m.world + away * BOUND * n
+	var k_n := maxi(2, ceili(BOUND * n / 0.25))
+	for k in range(1, k_n + 1):
+		if not _walkable(m, m.world.lerp(end, float(k) / k_n)):
+			return false
+	for o in [Vector2(0.35, 0), Vector2(-0.35, 0), Vector2(0, 0.35), Vector2(0, -0.35)]:
+		if not _walkable(m, end + o):
+			return false
+	return true
+
+
+## A bound back over: he is where it carried him; another bound, or the move it was made for, begun at once (if the hero is
+## still there to begin it on and its way is clear; else he stands).
+func _end_back(m, hero) -> void:
+	var to: Vector2 = act["to"]
+	var then: int = act["then"]
+	var left: int = act["left"]
+	if _walkable(m, to):
+		m.world = to
+	m.state = "chase"
+	act = null
+	_to("stand")
+	m._set_list("idle", true)
+	if hero == null or not hero.alive or not (hero.world.distance_to(m.world) < 16.0 and m.mgr.sees(m.world, hero.world)):
+		return
+	if left > 0 and _clear_back(m, hero, 1):
+		_start_back(m, then, left, hero)
+		return
+	if SHIFT.has(ACTS[then]["id"]) and not _clear(m, ACTS[then], hero):
+		return
+	_start(m, then, hero, false)
 
 
 func _step_act(m, dt: float, hero) -> void:
@@ -271,6 +358,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 ## endAct: a move that carries him ends where he has gone; his dashes share a wait. (BY HIS PROFILE: the move its `chain` names
 ## begun at once, if it may be.)
 func _end(m, a: Dictionary, hero = null) -> void:
+	if a.get("bound", false):
+		_end_back(m, hero)
+		return
 	var i: int = act["i"]
 	var was_chained: bool = act.get("chained", false)
 	if SHIFT.has(a["id"]):

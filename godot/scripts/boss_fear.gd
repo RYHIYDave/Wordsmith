@@ -3,7 +3,9 @@
 ## account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”.
 ## THE SWITCH, `BOSS_FEAR`: ON, at his yes, 1 Dec 2026, by pop-up, to a film of the tuned Chained One: “That’s fine, but he just
 ## looks sped up”; asked how to fix that: “Just keep it.  This is a rabbit hole I didn’t want to get into at this stage of the
-## game”. It acts on THE CHAINED ONE ONLY: his is the only kind in TABLE, and a kind not in it is as today (its life, its pace,
+## game”. It acts on THE CHAINED ONE AND THE HEADSMAN: theirs are the only kinds in TABLE (the Headsman's, Design's tune of part
+## j, added 2 Dec 2026 on the branches design/tune-the-headsman and build/tune-the-headsman: on the main line only at his yes to
+## its film), and a kind not in it is as today (its life, its pace,
 ## its moves, its blows, and no cap and no breath on them: hero.gd `_harder_on`); BOSS_HIT_HARDER (hero.gd) stays OFF, so no
 ## other boss's blow is made harder. A kind added to TABLE acts at once: only at his yes. (`WS_BOSS_FEAR=0` off for a run,
 ## `WS_BOSS_FEAR=1` on; a check turns it with `BossFear.BOSS_FEAR`.) Off, every boss is as before and nothing here is read.
@@ -25,9 +27,11 @@
 ## number takes the place of the table's for that run (printed as the run starts: `BOSSFEAR ...`).
 ## WIRED: the Chained One (chained.gd), part g's numbers as the start. THE HEADSMAN (headsman.gd, 2 Dec 2026): every lever above,
 ## each move's `near` and `far` (the hero's distance at which he may use it) and his own (vaultMark, flurryCut1 to flurryCut3, wheelEvery, dashShare), his moves lunge, dashL, dashR, flurry, wheel and
-## vault; NO ENTRY OF HIS in TABLE yet (Design's to give, his yes to make it live), so he is as today; `--fear=headsman.<lever>=`
-## tries his numbers for a run. The other bosses are wired one by one, each with a table here and his script reading it as
-## chained.gd does.
+## vault; and (Build, 2 Dec 2026) `backstep` on the flurry and the vault: tiles he bounds straight back from the hero before the
+## move, when the hero is nearer than its `near` (his own bound aside, the dash's picture, made side-on to the hero: 1.5 tiles a
+## bound, so the tiles are taken in whole bounds; unset, none: today); HIS ENTRY below is Design's tune (part j) and Build's
+## bounds; `--fear=headsman.<lever>=` tries his numbers for a run. The other bosses are wired one by one, each with a table here
+## and his script reading it as chained.gd does.
 extends RefCounted
 
 static var BOSS_FEAR := true
@@ -56,15 +60,20 @@ const TABLE := {
 	# off for them to reach (their cuts and slam fall 3.4 to 6.1 tiles before him: the flurry from 4.2, the vault from 3.5), and
 	# then often: the flurry x1.1 (0.56 s), the vault x1.2 with its spot marked at 0.78 (0.55 s), its blow x0.88 on top of his
 	# (about 44% of a hero, the heaviest; 56% at the top of its roll on the smallest).
+	# BUILD'S BOUND BACK (part j, "His flurry and his vault"; build/tune-the-headsman): before the flurry and the vault, on a hero
+	# nearer than their `near`, two bounds straight back ("backstep" 3 tiles: his dash's picture, 1.5 tiles a bound), a fit of
+	# where they fall, not a balance number: he begins his close moves on a hero 1.5 to 2.1 off, so 3 tiles puts him 4.5 to 5.1
+	# off, inside the flurry's third cut (4.2 to 6.8 before him) and the vault's slam (3.5 to 8.8); one bound (1.5) leaves the
+	# flurry short and the vault at the slam's edge.
 	"headsman": {
 		"life": 0.32, "hit": 1.2, "pace": 1.6,
 		"vaultMark": 0.78,
 		"lunge": {"rate": 1.0, "after": 0.05, "cooldown": 0.0, "first": 0.0, "chain": "", "far": 3.7},
 		"dashL": {"rate": 1.0, "after": 0.15, "cooldown": 10.0, "first": 2.0, "chain": "lunge"},
 		"dashR": {"rate": 1.0, "after": 0.15, "cooldown": 10.0, "first": 3.5, "chain": "lunge"},
-		"flurry": {"rate": 1.1, "after": 0.15, "cooldown": 3.0, "first": 1.0, "chain": "", "near": 4.2, "far": 6.6},
+		"flurry": {"rate": 1.1, "after": 0.15, "cooldown": 3.0, "first": 1.0, "chain": "", "near": 4.2, "far": 6.6, "backstep": 3.0},
 		"wheel": {"rate": 1.35, "after": 0.1, "cooldown": 2.5, "first": 1.5, "chain": ""},
-		"vault": {"rate": 1.2, "after": 0.15, "cooldown": 3.5, "first": 0.5, "chain": "", "near": 3.5, "hit": 0.88},
+		"vault": {"rate": 1.2, "after": 0.15, "cooldown": 3.5, "first": 0.5, "chain": "", "near": 3.5, "hit": 0.88, "backstep": 3.0},
 	},
 }
 

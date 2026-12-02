@@ -2978,6 +2978,68 @@ properly”. Second in part h's order; his profile QUICK at floor 2. This wires 
   and 28 the old design numbers, as before); `--only=defence` (xvfb, opengl3) 17 of 17. BOSS_FEAR ON (the Chained One only),
   BOSS_HIT_HARDER OFF, as on main.
 
+## The Headsman tuned, and his bound back (the Build agent, 2 Dec 2026; branch build/tune-the-headsman, on design/tune-the-headsman)
+
+His words: “The headsman does flips and attacks quickly, he should be faster, deal more damage, but have less life.” — “He’s not
+scary, you just run out of potions because he takes forever to kill.” Design tuned him (part j: his entry in `boss_fear.gd`); his
+flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1 tiles before him; he begins his moves on heroes
+1.5 to 2.1 off). NOT ON THE MAIN LINE: his entry acts at once wherever it is (BOSS_FEAR is on), so it waits for his yes to the film
+(PICTURES FIRST: his wheel, flurry and vault play faster, and he bounds back before the last two).
+- HIS BOUND BACK (`headsman.gd`; levers `flurry.backstep`, `vault.backstep`, tiles; unset, none: today): on a hero nearer than the
+  move's `near`, picked only if the bounds bring the hero into its reach (`near` to `far`) and their way is clear; he turns side-on
+  to the hero and makes HIS OWN BOUND ASIDE, the dash's picture as it is (dashL or dashR, whichever carries him away as he is
+  drawn), 1.5 tiles a bound (so the tiles are taken in whole bounds), then the move at once, turned to the hero. NO NEW PICTURE:
+  a hop straight back while facing the hero has none of its own (Art's, if he wants one). The bound is ACTS' "back", never picked
+  on its own; it draws no random number as he wakes, so with no `backstep` every fight is as before it was added. The profile run
+  counts it as "back" (a move begun, none to dodge; the bounds and the move after them are one chain in its counting).
+- SET IN HIS ENTRY: 3 tiles (two bounds) before each, a fit of where they fall: a hero 1.5 to 2.1 off is then 4.5 to 5.1 off,
+  inside the flurry's third cut (4.2 to 6.8) and the vault's slam (3.5 to 8.8); one bound leaves the flurry short and the vault
+  at the slam's edge. Tried first by `--fear=headsman.flurry.backstep=3,headsman.vault.backstep=3` (the same figures within a run's
+  wobble), then written in.
+- THE TABLE (`--only=bossprofile --boss=headsman`, the six floor 2 test heroes, careless and good, 24 fights, all won; today and
+  with the bound from this run, Design's tune from part j):
+
+  | | today | Design's tune | with the bound | target (part h) |
+  |---|---|---|---|---|
+  | moves begun a minute | 34.7 | 37.2 | 40.6 (lunge 9.7, bounds back 11.7, vault 5.8, wheel 7.7, flurry 0.8, dashes 5.3) | |
+  | moves to dodge a minute (good) | 18.4 | 27.8 | 21.2 | 36 |
+  | warnings, s | 0.60-1.18 | 0.55-0.60 | 0.55-0.60 (the flurry 0.56) | 0.5-0.6 |
+  | good: hits taken a minute | 5.5 | 7.7 | 5.0 | 4.5 |
+  | good: flasks, falls | 1.3, 0.3 | 1.2, 0.3 | 0.8, 0 | 0-1, 1 in 10 at most |
+  | good: fight, s | 83 | 34 | 32 | 30 |
+  | careless: falls, flasks, fight | 3.0, 2.5, 75 s | 1.8, 2.8, 25 s | 1.3, 1.8, 28 s | 1-2 falls |
+  | basic blow (the lunge) | 23% | 27% | 29% | 26% |
+  | heaviest blow | 23% (the lunge) | 27% (the lunge; the vault too seldom to count) | 46% (the vault, 11 landings) | 45% |
+  | worst move or chain, top of roll | 44% (the wheel) | 47% (the wheel) | 56% (two bounds then the vault, a Ranger) | 80% at most |
+  | worst one harder blow, top of roll | none harder | 36% (the lunge) | 56% (the vault) | 60% at most |
+  | his life | 2002 | 641 | 641 | |
+
+  THE VAULT NOW STARTS AND LANDS: begun 5.8 a minute (Design's 1.2), its mark warned 0.55 s, it landed 11 times (46% of a hero, his
+  heaviest, as part h asks). It lands on a hero who keeps off (traced in a try: the careless Mage and Ranger); a melee hero who
+  follows him in as he bounds is under the slam again, and a good player steps out of the mark. THE FLURRY STARTS BUT DOES NOT
+  LAND: begun 0.8 a minute (Design's none), warned 0.56 s with the hero standing in it, never struck: it is the third pick of his
+  "biggest ready" order, behind the vault and the wheel (ready every 3.5 and 2.5 s), so it seldom comes, and when it does a hero
+  following him in is under its cuts by the first (0.56 s) and a good one steps out. That is Design's (its order, its waits) or
+  Art's (cuts nearer), not the bound's. No rule broken: the worst move or chain 56% (under 80%), the worst harder blow 56% (under
+  60%), the careless player's falls 1.3 (one or two). What moved: MOVES TO DODGE 21.2 (Design's 27.8; target 36): the bounds are
+  a second of nothing to dodge before each vault; the good player's hits 5.0 (7.7; target 4.5).
+- `--only=bossfearlife` lines 10 and 11 now ask for his entry: his life 2002 x0.32 = 641, his levers as his entry has them (today's
+  where it names none), each move's `backstep` with them; line 14 new: a run's `backstep` read in whole bounds (2 tiles one, 3 two).
+  Line 12 reads his own row by its place after ACTS (one more act now).
+- THE FILM FOR HIS YES (`--only=bossprofilefilm --boss=headsman`, the good player, 20 s today then 20 s tuned, a plain line over
+  each, his life and Barrier and the boss's life under it), in the Build agent's scratchpad, `headsman-tuned/`:
+  `headsman_mage_today_then_tuned.mp4` (40.2 s, 1266x584; tuned: two bounds back before each of his first two vaults, three
+  vaults in all, one slam lands, her Barrier 92 to 12; the flurry does not come in these 20 s), `headsman_warrior_today_then_tuned.mp4` (40.8 s; tuned:
+  two vaults, both passing over the Warrior, who follows him in), `headsman_flurry_alone.mp4` (14 s, tuned, his vault and wheel
+  held back by `--fear=headsman.vault.first=999,headsman.wheel.first=999` so that the flurry comes, labelled so: two flurries after
+  two bounds each, both on the Mage, who steps out); stills `still_1_bound_back.png` to `still_6_flurry_third_cut.png`. Frames
+  looked at and deleted.
+- CHECKS (2 Dec 2026, by 20:10 UTC, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=bossfearlife`
+  (headless) 14 of 14; `--only=bossprofile --boss=headsman` (headless) off then on, all 24 fights won, the table above (6.6
+  minutes), and on alone with the bound given by `--fear=` (2.3 minutes); `--only=bossprofilefilm --boss=headsman` (xvfb, opengl3)
+  the Mage, the Warrior, and the flurry alone. Nothing else touched; BOSS_FEAR ON (the Chained One and, on this branch, the
+  Headsman), BOSS_HIT_HARDER OFF.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
