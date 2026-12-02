@@ -2819,7 +2819,9 @@ func buy_back(i: int) -> String:
 # one floor deeper; their rarity the floor's own chances with the shelves' luck (TUNE.shopLuck), no magic find, never a unique; a
 # Warrior's greatswords his own weapon's kind (for_him). Saved with the run (save.gd). Buy-back as ever. The wordsmith's draw takes
 # in the hero's level too (roll_word_stock). The stranger as ever. OFF: the shelves the file has (`shops`), as before. ---
-static var VENDOR_REFRESH := false
+# ON at his yes, 1 Dec 2026, by pop-up, to the pictures of the shelves: “Yes, switch it on (Recommended)”; then, 2 Dec 2026:
+# “id like the vendor's fix put in asap so i can play more with that function”.
+static var VENDOR_REFRESH := true
 ## (what each vendor deals in, his plain weapons at each item level: items.json `vendors`, tools/godot_loot.ts)
 var _vendors := {}
 ## The count of floors completed and his level when the shelves were last stocked; level 0, never stocked for this hero (a new
