@@ -16,6 +16,30 @@ extends RefCounted
 
 const PATH := "user://wordsmith_save.json"
 const V := 1
+const Words := preload("res://scripts/words.gd")
+
+
+## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
+## comes into town, of the slots an old save had open that have closed (loadout.gd trim: `closed`, `came_back`): the level each
+## now opens at; then, if any word went back among his words, each by its name, in capitals, a count where there is more than one.
+## [] if nothing closed.
+static func slot_lines(L) -> Array:
+	var out: Array = []
+	var opens: Dictionary = Words.slot_opens()
+	if L.closed.has("front") and (opens["front"] as Array).size() > 1:
+		out.append("The second word slot IN FRONT now opens at level %d." % int(opens["front"][1]))
+	if L.closed.has("behind") and (opens["behind"] as Array).size() > 1:
+		out.append("The second word slot BEHIND now opens at level %d." % int(opens["behind"][1]))
+	var order: Array = []
+	var count := {}
+	for w in L.came_back:
+		if not count.has(w):
+			order.append(w)
+		count[w] = int(count.get(w, 0)) + 1
+	if not order.is_empty():
+		var names: Array = order.map(func(w): return str(Words.word(w)["name"]).to_upper() + (" x%d" % int(count[w]) if int(count[w]) > 1 else ""))
+		out.append("Back with your words: %s." % ", ".join(PackedStringArray(names)))
+	return out
 
 
 ## Everything of the run (game.ts save).
@@ -51,6 +75,10 @@ static func run_of(main) -> Dictionary:
 		# (the run's own number: game.ts save `seed`)
 		"seed": main.run_seed,
 	}
+	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT: the slots a level opened that no word has yet been set in, marked on the gear
+	# screen till one is: loadout.gd `fresh`; written only while there are any)
+	if not h.loadout.fresh.is_empty():
+		run["slotFresh"] = h.loadout.fresh.keys()
 	# (ENDLESS MODE: the endless level reached and the floor it is, once it is open to him: game.ts save `endless`, `endlessFloor`)
 	if int(main.endless) > 0:
 		run["endless"] = main.endless
@@ -303,6 +331,8 @@ static func restore_run(main, s: Dictionary) -> void:
 		q16.court = str(s.get("court", "")) if s.get("court", "") in ["asked", "given"] else ""
 		q16.captain_jar = str(s.get("captainJar", "")) if s.get("captainJar", "") in ["got", "given"] else ""
 	# his moves' slots: the words set in each, as they were (a word no longer one of the game's is let go)
+	h.loadout.closed = {}
+	h.loadout.came_back = []
 	for side in ["front", "behind"]:
 		var got = s.get(side)
 		if not (got is Array) or got.size() != 3:
@@ -312,6 +342,24 @@ static func restore_run(main, s: Dictionary) -> void:
 			into[i] = (got[i] as Array).map(func(w): return w if (w is String and loot._words["color"].has(w)) else null) if got[i] is Array else []
 	loot.derive()
 	h.loadout.set_level(loot.level, loot.ring_lit)
+	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER; docs/gameplay/word_slots_later.md b 3: a hero saved with a word in a slot that
+	# has since closed: it moves to an empty open slot on its side of the same move, or goes back among his words, never lost; and
+	# he is told once, as he comes into town: main.gd slot_note, the Story's lines, docs/story/slot_moment.md part 2)
+	for w in h.loadout.trim():
+		loot.words[w] = int(loot.words.get(w, 0)) + 1
+	main.slot_note = slot_lines(h.loadout) if Words.slots_later_on() else []
+	h.loadout.closed = {}
+	h.loadout.came_back = []
+	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT: the slots opened and not yet filled, marked still: those still there, empty)
+	h.loadout.fresh = {}
+	if s.get("slotFresh") is Array:
+		for key in s["slotFresh"]:
+			var p: PackedStringArray = str(key).split(":")
+			if p.size() != 3 or not (p[1] in ["front", "behind"]):
+				continue
+			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
+			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
+				h.loadout.fresh[str(key)] = true
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

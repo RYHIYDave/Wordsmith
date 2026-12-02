@@ -130,7 +130,8 @@ func _moment(lv: int) -> void:
 	# (the held word's offer waits for the moment to be over: Build's to make so; here the gear screen is opened after it)
 	var held: String = loot.offer
 	loot.offer = ""
-	if side != "" and M.has_method("slot_moment"):
+	# (with Build's SLOT_MOMENT on, the game's own level-up has begun it already)
+	if side != "" and not Words.SLOT_MOMENT and M.has_method("slot_moment"):
 		M.slot_moment(side)
 	print("SLOTMOMENT %d: level %d, slots %s/%s -> %s/%s, the new one %s; said: %s" % [lv, loot.level, had[0], had[1], L.front[0].size(), L.behind[0].size(), side, " | ".join(PackedStringArray(loot.msgs.map(func(m): return str(m["text"]))))])
 	# (stills along the moment, by its own clock: 3.4 s from the level gained)

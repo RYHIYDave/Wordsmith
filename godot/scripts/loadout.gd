@@ -32,6 +32,13 @@ var hushed := false
 ## bendWords); and the words each move works with as they bend them (game.ts SkillState.eff), null where none is worn.
 var uq = null
 var eff: Array = [null, null, null]
+## A NEW WORD SLOT'S MOMENT (words.gd SLOT_MOMENT): the slots a level has just opened and no word has yet been set in, marked on the
+## gear screen till one is ({"<move>:<side>:<k>": true}; main.gd slot_fresh reads it, slot_moment fills it; kept in the save).
+var fresh := {}
+## THE SECOND SLOTS LATER (words.gd SLOTS_LATER): what trim() has closed since it was last read (save.gd restore_run, an old save):
+## the sides on which an open move lost a slot ({"front": true}), and the words that came out of them, back to his words.
+var closed := {}
+var came_back: Array = []
 
 
 ## His level, and whether the ring is lit: the slots there are now. A slot that opens is empty; none is ever taken away.
@@ -52,9 +59,14 @@ func set_level(lv: int, lit: bool) -> void:
 ## (game.ts slots) The slots an open move has now, in front and behind: none before the ring is lit; then by level (every one in the
 ## practice room, or with the Dog-Eared Page).
 func _slots_now() -> Array:
-	if not ring and not practice:
+	return slots_at(level, ring)
+
+
+## The slots an open move would have at level `lv`, the ring lit or not, as he is now (the practice room, the Dog-Eared Page).
+func slots_at(lv: int, lit: bool) -> Array:
+	if not lit and not practice:
 		return [0, 0]
-	return Words.socket_count(999 if practice or (uq != null and uq.every_slot()) else level)
+	return Words.socket_count(999 if practice or (uq != null and uq.every_slot()) else lv)
 
 
 ## (game.ts refresh) The slots in front of move `i`: the Third Word, one more in front of the tap.
@@ -63,17 +75,33 @@ func _front_want(i: int, n: Array) -> int:
 
 
 ## (game.ts refresh) A unique taken off: a slot it opened closes, and a second damage word on a side (the Polyglot's Mantle's) goes:
-## the words that come out, for his pouch.
+## the words that come out, for his pouch. THE SECOND SLOTS LATER (words.gd SLOTS_LATER, on; docs/gameplay/word_slots_later.md b 3):
+## a slot that closes, on an old save as on a unique taken off, first gives its word to an empty open slot on its side of the same
+## move, in order; only a word with nowhere to go comes out. Nothing is ever lost.
 func trim() -> Array:
 	var back: Array = []
 	var n: Array = _slots_now()
 	var most: int = uq.damage_a_side() if uq != null else 1
+	var later: bool = Words.slots_later_on()
 	for i in 3:
 		var open: bool = practice or (ring and Words.move_open(i, level))
 		for which in 2:
 			var side: Array = front[i] if which == 0 else behind[i]
 			var want: int = (_front_want(i, n) if which == 0 else int(n[1])) if open else 0
+			var sname: String = "front" if which == 0 else "behind"
+			if open and side.size() > want:
+				closed[sname] = true
+			if later:
+				for k in range(want, side.size()):
+					if side[k] == null:
+						continue
+					var gap: int = side.find(null)
+					if gap >= 0 and gap < want:
+						side[gap] = side[k]
+						side[k] = null
+						fresh.erase("%d:%s:%d" % [i, sname, gap])
 			while side.size() > want:
+				fresh.erase("%d:%s:%d" % [i, sname, side.size() - 1])
 				var w = side.pop_back()
 				if w != null:
 					back.append(w)
@@ -87,6 +115,7 @@ func trim() -> Array:
 				else:
 					dmg += 1
 	_r = [null, null, null]
+	came_back.append_array(back)
 	return back
 
 
@@ -122,9 +151,16 @@ func put(i: int, side: String, w: String) -> String:
 	if why != "":
 		return why
 	var g := slots(i, side)
-	g[g.find(null)] = w
+	var k: int = g.find(null)
+	g[k] = w
+	filled(i, side, k)
 	_r[i] = null
 	return ""
+
+
+## A word has been set in slot `k` of a side of move `i`: a new slot's mark (words.gd SLOT_MOMENT) is gone for good.
+func filled(i: int, side: String, k: int) -> void:
+	fresh.erase("%d:%s:%d" % [i, side, k])
 
 
 ## The word in slot `k` of a side of move `i` taken out: its id, or "" if the slot was empty (or is not there).

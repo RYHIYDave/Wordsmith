@@ -647,8 +647,12 @@ func ui(dir: String) -> void:
 		M.sight.see_all()
 	loot.ring_lit = true
 	loot.level = 20
-	loot.derive()
+	# (every slot open, whatever the level, as the practice room has them (words.gd SLOTS_LATER: the second behind at 30); put back
+	# after: so check_damage_words.gd does)
 	var L = h.loadout
+	var was_p: bool = L.practice
+	L.practice = true
+	loot.derive()
 	for k in 3:
 		for s in ["front", "behind"]:
 			for j in L.slots(k, s).size():
@@ -728,4 +732,5 @@ func ui(dir: String) -> void:
 	M._wu(refused and over == "Already there" and note == "Already there" and L.slots(1, "behind")[1] == null, "each pressed again onto the side it is set on: %s (the game: \"Already there\", or \"No free socket\" where its side is full); a second %s pressed onto the Whirlwind's free slot behind, beside itself: '%s', it says '%s', the slot still empty" % [", ".join(PackedStringArray(said)), wilds[6], over, note])
 	M._inv.toggle()
 	h.world = at0
+	L.practice = was_p
 	print("WORDSUI610: the nine words' stones, taken, on the gear screen, set and refused")

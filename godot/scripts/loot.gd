@@ -1621,6 +1621,10 @@ func _offer(dt: float) -> void:
 		offer = ""
 	if offer == "" or main == null:
 		return
+	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT: the gear screen waits till the moment is over, and its quiet is counted after)
+	if Words.SLOT_MOMENT and main.slot_moment_up():
+		_quiet = 0.0
+		return
 	var busy := false
 	if monsters != null:
 		for m in monsters.list:
@@ -1831,6 +1835,9 @@ func gain_xp(n: float) -> void:
 	while xp >= xp_to_next(level):
 		xp -= xp_to_next(level)
 		var had: Array = Words.socket_count(level) if ring_lit else [0, 0]
+		# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT: his attacks' OWN slots before the level, so that a slot the Dog-Eared Page
+		# or the practice room had open already is not told again)
+		var own_had: Array = hero.loadout.slots_at(level, ring_lit)
 		level += 1
 		points += 1
 		derive()
@@ -1851,10 +1858,17 @@ func gain_xp(n: float) -> void:
 				main.move_toast = {"skill": now[0], "t": 0.0, "then": now.slice(1)}
 		# (a new slot has opened on his attacks: say so, and if a word he holds fits it, offer it a place: game.ts gainXp)
 		var has: Array = Words.socket_count(level) if ring_lit else [0, 0]
+		if Words.SLOT_MOMENT:
+			# (A NEW WORD SLOT'S MOMENT: only where his attacks' own slots have grown; the line as ever, and the moment, its look
+			# main.gd slot_moment; the offer of a held word waits till it is over: _offer)
+			had = own_had
+			has = hero.loadout.slots_at(level, ring_lit)
 		if int(has[0]) > int(had[0]) or int(has[1]) > int(had[1]):
 			var front: bool = int(has[0]) > int(had[0])
 			var nth: String = ["A", "A second", "A third"][clampi(int(has[0] if front else has[1]) - 1, 0, 2)]
 			say("%s word slot has opened %s your attacks." % [nth, "IN FRONT of" if front else "BEHIND"], MSG_WORD)
+			if Words.SLOT_MOMENT and main != null:
+				main.slot_moment("front" if front else "behind")
 			for w in held():
 				if placeable(w):
 					offer = w

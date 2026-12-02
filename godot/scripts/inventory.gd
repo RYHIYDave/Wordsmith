@@ -843,6 +843,7 @@ func place(i: int, side: String, k: int, w: String) -> String:
 			return why
 	else:
 		g[k] = w
+		hero.loadout.filled(i, side, k)
 		loot.derive()
 	loot.words[w] = int(loot.words[w]) - 1
 	if back != null:
@@ -1261,9 +1262,8 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 			# the word in hand, held over a slot it may go in: it is shown sitting there
 			_tile(r, _word, c["side"], {"lit": true, "edge": Color.WHITE, "stone": true})
 		elif c["word"] != null:
-			# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: a new slot is marked till a word is first set in it)
-			if Words.SLOT_MOMENT_LOOK and main != null:
-				main.slot_fresh.erase("%d:%s:%d" % [c["i"], c["side"], c["k"]])
+			# (A NEW WORD SLOT'S MOMENT: a new slot is marked till a word is first set in it; its mark goes where the word is set,
+			# loadout.gd put and filled)
 			var looked: bool = _look != null and _look == [c["i"], c["side"], c["k"]]
 			# (a word in hand could take this one's place: its edge says so)
 			var opts := {"lit": looked or hot, "stone": true}
