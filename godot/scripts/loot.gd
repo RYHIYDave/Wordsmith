@@ -1763,9 +1763,11 @@ const XP_BY_LEVEL := {"on": true,
 	"pay": {16: 0.7, 17: 0.7, 18: 0.7, 19: 0.7, 20: 0.7}}
 ## (`--xpbylevel=1` on for a run, `=0` off; -1 as the switch has it. The same for what he sees, `--xplevelshown`)
 static var xp_by_level_arg := -1
-## What he sees of it, OFF till his yes to the pictures: the floor's hero level on its name card and the endless level's card, and
-## only there (his pick, 2 Dec 2026, by pop-up: “Only on the card”). hud.gd _floor_card; main.gd sets the card's "hero".
-const XP_BY_LEVEL_SHOWN := {"on": false,
+## What he sees of it: the floor's hero level on its name card and the endless level's card, and only there (his pick, 2 Dec 2026,
+## by pop-up: “Only on the card”). hud.gd _floor_card; main.gd sets the card's "hero". ON at his answer to the card's picture,
+## 2 Dec 2026: “It shows LV 13 which is fine.  IF you really want to change it, it could be level 13.  But it doesn’t really
+## matter”: the line kept as built.
+const XP_BY_LEVEL_SHOWN := {"on": true,
 	# its words (the card already says the floor's own "Level 9", so the hero's is named for him; Story's to change)
 	"line": "Hero level %d"}
 static var xp_by_level_shown_arg := -1
