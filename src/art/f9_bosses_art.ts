@@ -23,9 +23,11 @@ import type { Painted } from './kit';
 import { FLAME } from './mkit';
 import { project } from './skeleton';
 import type { V3 } from './skeleton';
-import { CHIEF9_CANVAS, CK, WK, WOLF9_CANVAS, sculptChief9, sculptWolf9 } from './f9_bosses_sculpt';
-import type { ChiefPose, WolfPose } from './f9_bosses_sculpt';
-import { CHIEF_MOVES, CHIEF_PLAY, CLAW_ARC, chiefClubHead, WOLF_MOVES, WOLF_PLAY, chiefCarry, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk, wolfCarry, wolfDie, wolfInPlay, wolfReel, wolfStill, wolfWalk } from './f9_bosses_moves';
+import { CHIEF9_CANVAS, CK, WK, WOLF9_CANVAS, armRedrawn, sculptChief9, sculptWolf9 } from './f9_bosses_sculpt';
+import type { ChiefLook, ChiefPose, WolfPose } from './f9_bosses_sculpt';
+import type { EightArt } from './sides';
+import type { WuSide } from './warrior_up';
+import { CHIEF_MOVES, CHIEF_PLAY, CLAW_ARC, chiefRedrawn, chiefClubHead, WOLF_MOVES, WOLF_PLAY, chiefCarry, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk, wolfCarry, wolfDie, wolfInPlay, wolfReel, wolfStill, wolfWalk } from './f9_bosses_moves';
 import type { ChiefMove, WolfMove } from './f9_bosses_moves';
 import { MIST, arcPath, arcs, embers, embersMist, ghost, put, rage, slash, smear, speedLines } from './f9_bosses_paint';
 import type { Pr } from './f9_bosses_paint';
@@ -43,21 +45,29 @@ const PAD = 210;
 const CHIEF_AURA: Light = { x: CHIEF9_CANVAS.ax - 2, y: CHIEF9_CANVAS.ay - 70, r: 84, color: '#ff3a78', a: 0.12 };
 const WOLF_AURA: Light = { x: WOLF9_CANVAS.ax, y: WOLF9_CANVAS.ay - 44, r: 70, color: '#ff3a78', a: 0.1 };
 
-/** Where a point of a figure's ground (its own lengths) is on its canvas, seen `view`, it grown `k`. */
-export function f9At(view: F9View, k: number, ax: number, ay: number): Pr {
+/** A point of a figure's own ground turned `turn` degrees to its left about the floor point under it (his redraw's sides). */
+const turned = (f: number, l: number, turn: number): [number, number] => {
+  if (!turn) return [f, l];
+  const a = (turn * Math.PI) / 180;
+  return [f * Math.cos(a) - l * Math.sin(a), f * Math.sin(a) + l * Math.cos(a)];
+};
+/** Where a point of a figure's ground (its own lengths) is on its canvas, seen `view`, it grown `k` (and turned `turn`). */
+export function f9At(view: F9View, k: number, ax: number, ay: number, turn = 0): Pr {
   return (f, l, u) => {
-    const p = project([f * k, l * k, u * k], view);
+    const [tf, tl] = turned(f, l, turn);
+    const p = project([tf * k, tl * k, u * k], view);
     return [ax + p[0], ay + p[1]];
   };
 }
 /** How far on the picture a step of `d` (its own lengths) along its forward is. */
-const stepOf = (view: F9View, k: number, d: number): [number, number] => {
-  const p = project([d * k, 0, 0], view);
+const stepOf = (view: F9View, k: number, d: number, turn = 0): [number, number] => {
+  const [tf, tl] = turned(d, 0, turn);
+  const p = project([tf * k, tl * k, 0], view);
   return [p[0], p[1]];
 };
 /** The way forward on the picture (a unit). */
-const fwdOf = (view: F9View): [number, number] => {
-  const p = stepOf(view, 1, 1);
+const fwdOf = (view: F9View, turn = 0): [number, number] => {
+  const p = stepOf(view, 1, 1, turn);
   const n = Math.hypot(p[0], p[1]) || 1;
   return [p[0] / n, p[1] / n];
 };
@@ -97,20 +107,37 @@ function kept(key: string, make: () => Px): Px {
 // =================================================================================================
 // THE TROLL CHIEFTAIN
 
-/** Him at a pose, painted on his canvas. */
-function chiefPx(view: F9View, pose: ChiefPose): Px {
-  return sculptChief9(view, pose, YAW, CHIEF9_CANVAS).px;
+/**
+ * HIS REDRAW'S WAY OF BEING PAINTED (behind Godot's warchief.gd CHIEFTAIN_REDRAW, off; art/f9_bosses_sculpt.ts ChiefLook): `turn`,
+ * how far he is turned to his left before the camera from `view` (his six more sides: art/sides_more.ts MORE_TURN's own numbers);
+ * `look`, his club arm redrawn and his size. Not given, he is painted to the pixel as he has always been.
+ */
+export interface ChiefWay {
+  turn?: number;
+  look?: ChiefLook;
 }
+/** Him at a pose, painted on his canvas. */
+function chiefPx(view: F9View, pose: ChiefPose, way: ChiefWay = {}): Px {
+  return way.turn || way.look ? sculptChief9(view, pose, YAW + (way.turn ?? 0), CHIEF9_CANVAS, way.look ?? {}).px : sculptChief9(view, pose, YAW, CHIEF9_CANVAS).px;
+}
+/** (a name for a way, for what is kept) */
+const wayKey = (way: ChiefWay): string => (way.turn || way.look ? `${way.turn ?? 0}:${way.look?.arm ? 1 : 0}:${way.look?.k ?? CK}:${way.look?.carry ?? ''}` : '');
 
-/** HIM, frame `i` of `move` (F9_FPS), seen `view`: kept over his floor point, with what follows him. */
-export function chiefMovePainted(view: F9View, move: ChiefMove, i: number): Painted & { ax: number; ay: number } {
+/** HIM, frame `i` of `move` (F9_FPS), seen `view` (`way`: his redraw's): kept over his floor point, with what follows him. */
+export function chiefMovePainted(view: F9View, move: ChiefMove, i: number, way: ChiefWay = {}): Painted & { ax: number; ay: number } {
   const C = CHIEF9_CANVAS;
+  const turn = way.turn ?? 0;
+  const ck = way.look?.k ?? CK;
+  const wk = wayKey(way);
+  // (his redraw's club arm: carried as redrawn, into and out of the move as his moves' grips run: chiefRedrawn)
+  const armed = (q: ChiefPose): ChiefPose => (way.look?.arm ? armRedrawn(q, way.look.carry) : q);
+  const inPlay = (q: number): ChiefPose => (way.look?.arm ? chiefRedrawn(move, q) : chiefInPlay(move, q));
   const M = CHIEF_MOVES[move];
   const t = i / F9_FPS;
-  const pose = chiefInPlay(move, t);
-  const body = chiefPx(view, pose);
+  const pose = inPlay(t);
+  const body = chiefPx(view, pose, way);
   const out = roomy(C);
-  const pr = f9At(view, CK, C.ax + PAD, C.ay + PAD);
+  const pr = f9At(view, ck, C.ax + PAD, C.ay + PAD, turn);
   const lights: Light[] = [];
   const carry = chiefCarry(move, t);
   // (UNDER HIM: his after-images through each strike, the frames before this one, left where he was: the rush's run far behind him)
@@ -123,8 +150,8 @@ export function chiefMovePainted(view: F9View, move: ChiefMove, i: number): Pain
       const q = Math.max(a - 0.05, Math.min(t, b) - (k * (b - a)) / n);
       const j = Math.max(0, Math.min(i - 1, Math.round(q * F9_FPS)));
       if (j >= i) continue;
-      const g = kept(`chief:${view}:${move}:${j}`, () => chiefPx(view, chiefInPlay(move, j / F9_FPS)));
-      const [dx, dy] = stepOf(view, CK, chiefCarry(move, j / F9_FPS) - carry);
+      const g = kept(`chief:${view}:${wk}:${move}:${j}`, () => chiefPx(view, inPlay(j / F9_FPS), way));
+      const [dx, dy] = stepOf(view, ck, chiefCarry(move, j / F9_FPS) - carry, turn);
       ghost(out, g, FLAME, (1 - k / (n + 1)) * fade, 9800 + k, Math.round(PAD + dx), Math.round(PAD + dy));
     }
   }
@@ -133,7 +160,7 @@ export function chiefMovePainted(view: F9View, move: ChiefMove, i: number): Pain
     for (const [back, k] of [[6, 0.3], [4, 0.45], [2, 0.65]] as const) {
       const j = i - back;
       if (j < 0) continue;
-      const g = kept(`chief:${view}:${move}:${j}`, () => chiefPx(view, chiefInPlay(move, j / F9_FPS)));
+      const g = kept(`chief:${view}:${wk}:${move}:${j}`, () => chiefPx(view, inPlay(j / F9_FPS), way));
       ghost(out, g, FLAME, k, 9820 + back, PAD, PAD);
     }
   }
@@ -143,8 +170,8 @@ export function chiefMovePainted(view: F9View, move: ChiefMove, i: number): Pain
   if (strike && (move === 'smash' || move === 'slam' || (move === 'warcry' && strike[0] < 2))) {
     // (the club's smear, from where the strike began to where it is)
     const [a, b] = strike;
-    const p0 = chiefInPlay(move, a);
-    const p1 = chiefInPlay(move, Math.min(t, b));
+    const p0 = armed(inPlay(a));
+    const p1 = armed(inPlay(Math.min(t, b)));
     const piv: V3 = [p1.hip[0], p1.hip[1] - 12, p1.hip[2] + 76];
     const mid = (q: ChiefPose): V3 => {
       const h = chiefClubHead(q);
@@ -154,7 +181,7 @@ export function chiefMovePainted(view: F9View, move: ChiefMove, i: number): Pain
     const inner = arcPath(piv, mid(p0), mid(p1), 14).map((q) => pr(q[0], q[1], q[2]));
     smear(out, outer, 22, FLAME, t > b ? 1 - (t - b) / 0.1 : 1, inner);
   }
-  const [ux, uy] = fwdOf(view);
+  const [ux, uy] = fwdOf(view, turn);
   const hip = pr(pose.hip[0], pose.hip[1], 0);
   if (move === 'warcry') {
     const head = pr(pose.hip[0] + 30, 0, 118);
@@ -198,32 +225,35 @@ function hashOf(a: number, b: number, s: number): number {
   return v - Math.floor(v);
 }
 
-/** HIS PICTURES SEEN ONE WAY: his stand, his walk, his four moves, struck, his death. */
-function chiefSet(view: F9View): AnimSet {
+/** HIS PICTURES SEEN ONE WAY: his stand, his walk, his four moves, struck, his death. (`moves`: false, his moves not painted from
+ * this side: his redraw's four sides between the four ways his rules turn him to for a move, art/sides.ts.) */
+function chiefSet(view: F9View, way: ChiefWay = {}, moves = true): AnimSet {
   const C = CHIEF9_CANVAS;
-  const plain = (pose: ChiefPose, aura: Light | null = CHIEF_AURA) => toSprite({ px: chiefPx(view, pose), lights: [] }, aura, C.ax, C.ay);
+  const plain = (pose: ChiefPose, aura: Light | null = CHIEF_AURA) => toSprite({ px: chiefPx(view, pose, way), lights: [] }, aura, C.ax, C.ay);
   const I = CHIEF_PLAY.idle;
   const Wk = CHIEF_PLAY.walk;
-  const idle = lazyFrames(I.frames, (i) => plain(chiefStill(i / I.fps)));
-  const walk = lazyFrames(Wk.frames, (i) => plain(chiefWalk(i / Wk.fps)));
+  // (his redraw's: his club carried as redrawn, chiefRedrawn)
+  const shown = (kind: 'idle' | 'walk' | 'reel' | 'die', t: number, as: (q: number) => ChiefPose): ChiefPose => (way.look?.arm ? chiefRedrawn(kind, t) : as(t));
+  const idle = lazyFrames(I.frames, (i) => plain(shown('idle', i / I.fps, chiefStill)));
+  const walk = lazyFrames(Wk.frames, (i) => plain(shown('walk', i / Wk.fps, chiefWalk)));
   const moveClip = (move: ChiefMove): Clip => {
     const M = CHIEF_MOVES[move];
     const n = Math.round(M.long * F9_FPS) + 1;
-    return { frames: lazyFrames(n, (i) => {
-      const f = chiefMovePainted(view, move, i);
+    return { frames: moves ? lazyFrames(n, (i) => {
+      const f = chiefMovePainted(view, move, i, way);
       return toSprite(f, CHIEF_AURA, f.ax, f.ay);
-    }), fps: F9_FPS, hit: M.beats[0].at };
+    }) : [], fps: F9_FPS, hit: M.beats[0].at };
   };
   const smash = moveClip('smash');
   const rn = Math.round(CHIEF_PLAY.reel * F9_FPS) + 1;
-  const reel: Clip = { frames: lazyFrames(rn, (i) => plain(chiefReel(i / F9_FPS))), fps: F9_FPS };
+  const reel: Clip = { frames: lazyFrames(rn, (i) => plain(shown('reel', i / F9_FPS, chiefReel))), fps: F9_FPS };
   const dn = Math.round(CHIEF_PLAY.dies * F9_DIE_FPS) + 1;
-  const die: Clip = { frames: lazyFrames(dn, (i) => plain(chiefDie(i / F9_DIE_FPS), null)), fps: F9_DIE_FPS };
+  const die: Clip = { frames: lazyFrames(dn, (i) => plain(shown('die', i / F9_DIE_FPS, chiefDie), null)), fps: F9_DIE_FPS };
   const hitAt = Math.round(CHIEF_MOVES.smash.beats[0].at * F9_FPS);
   return {
     idle,
     walk,
-    attack: lazyFrames(3, (i) => smash.frames[[Math.round(hitAt * 0.7), hitAt + 1, Math.round((hitAt + smash.frames.length) / 2)][i]]),
+    attack: moves ? lazyFrames(3, (i) => smash.frames[[Math.round(hitAt * 0.7), hitAt + 1, Math.round((hitAt + smash.frames.length) / 2)][i]]) : [],
     idleFps: I.fps,
     walkFps: Wk.fps,
     clips: { attack: smash, die, reel, moves: { slam: moveClip('slam'), warcry: moveClip('warcry'), rush: moveClip('rush') } },
@@ -233,6 +263,36 @@ function chiefSet(view: F9View): AnimSet {
 /** THE TROLL CHIEFTAIN'S PICTURES, as the game holds a monster's. */
 export function makeWarchiefArt(): ActorArt {
   return { front: chiefSet('front'), back: chiefSet('rear') };
+}
+
+/**
+ * HIS REDRAW'S SIDES (the queue's redraw-the-troll-chieftain-arm-and-more-facings): each side and how far he is turned for it, as
+ * the heroes' eight are (art/sides_more.ts MORE_TURN): his front and his back as they have always been seen (`front`, and `rear`
+ * turned 0), the six more truly turned from in front, never mirrored, so that his club is in his right hand whichever way he faces.
+ * `moves`: his moves painted from it. His rules turn him square to one of four ways for every move (Godot's f9_boss.gd begin;
+ * stoker.gd FRAMES: down and to the right, down and to the left, up and to the left, up and to the right), so his moves are
+ * painted from those four; the four between have his stand, his walk, struck and his death (what he does facing any way).
+ */
+export const CHIEF8_SIDES: Readonly<Record<WuSide, { view: F9View; turn: number; moves: boolean }>> = {
+  front: { view: 'front', turn: 0, moves: true },
+  toward: { view: 'front', turn: -45, moves: false },
+  frontL: { view: 'front', turn: -90, moves: true },
+  sideL: { view: 'front', turn: -135, moves: false },
+  backL: { view: 'front', turn: 180, moves: true },
+  away: { view: 'front', turn: 135, moves: false },
+  back: { view: 'rear', turn: 0, moves: true },
+  side: { view: 'front', turn: 45, moves: false },
+};
+/** Of the four sides between, the side whose moves it shows (never seen in play: his moves face one of the four). */
+export const CHIEF8_MOVES_OF: Readonly<Partial<Record<WuSide, WuSide>>> = { toward: 'front', sideL: 'frontL', away: 'backL', side: 'back' };
+
+/** THE TROLL CHIEFTAIN REDRAWN: his club arm placed right, from all eight sides (`look.k`: his size). */
+export function makeWarchiefArt8(look: ChiefLook = { arm: true }): EightArt {
+  const out: Partial<Record<WuSide, AnimSet>> = {};
+  for (const [side, w] of Object.entries(CHIEF8_SIDES) as [WuSide, (typeof CHIEF8_SIDES)[WuSide]][]) {
+    out[side] = chiefSet(w.view, { turn: w.turn, look }, w.moves);
+  }
+  return out as EightArt;
 }
 
 // =================================================================================================

@@ -3456,6 +3456,71 @@ in `--no-ff`); built to its part d.
   `--only=geardrop` 20 of 20; `--only=xplevel` 13 of 13; `--only=save_write` then `--only=save_read` 11 of 11. Not one WRONG nor
   SCRIPT ERROR.
 
+## The Troll Chieftain redrawn: his club arm, and eight sides of his own (the Art agent, 2 Dec 2026; CHIEFTAIN_REDRAW OFF until his yes to the pictures)
+
+His words, 1 Dec 2026: “The chieftain in level 9 needs his arm placement adjusted, this club arm doesn't look right.  Also, he
+needs more than 2 mirrored drawings.  Hes too big and his club switches hands.” The queue's
+redraw-the-troll-chieftain-arm-and-more-facings.
+- **HIS CLUB ARM** (art/f9_bosses_sculpt.ts ChiefLook `arm`, CHIEF_CARRIES, CHIEF_CARRY, chiefArmR; art/f9_bosses_moves.ts
+  chiefRedrawn, CHIEF_ARM_INTO, CHIEF_ARM_OUT): as he stood, his fist was up at his shoulder, his elbow flung out and down to his
+  belly (the arm folded into a lump) and the club held out from his chest, up and away to his right. The first try put his fist
+  before his chest and the club back over his shoulder; his words to its pictures: “It does read that it’s resting on his shoulder.
+  It looks weird.  All scrunched up.” The second carried it trailing down behind him, chosen as a still; his words to it: “It feels
+  like you did the easiest possible job with the minimalist amount of effort.  Guaranteed if I pick trailing his wrist does a 180
+  every time he attacks and it looks so stupid.” He was right: trailed, the club's head is out by his little finger, and in every
+  blow it is out by his thumb. So THIS PASS IS MADE FROM HIS MOVES' GRIPS: each move's first and last grip written down (the smash
+  begins, 0.3 s, with the club in both hands at his right hip, swung down and round behind him, and ends, 1.9 s, with its head in the
+  ground before him; the slam begins, 0.3 s, squatting, the club across before him, its head out to his right, and ends, 1.5 s,
+  driven into the ground before him; the war cry begins, 0.15 s, with his fist before his chest and the club up behind his shoulder,
+  and ends, 1.85 s, with both arms flung up; the bull rush begins, 0.3 s, with the club tucked level before him like a ram, and
+  ends, 1.52 s, swung up from under; his death goes to one knee on it, 0.62 s), all with the club's head out by his thumb. HIS
+  CARRY (`low`): his arm hanging long and open at his side, his elbow back, his fist by his hip, the club slanting forward and out
+  past his right foot, its head low over the ground, out by his thumb, the back of his hand to the outside: already as the rush's
+  ram and as the smash's and slam's ends; into the rest his arm swings and his hand only travels (the club swung out round his right
+  side and behind him, the smash; swung in across before him, the slam; lifted up beside him, the war cry). HIS HAND BUILT ON HIS
+  FOREARM (chiefArmR): its knuckles carry on the line of his forearm, so his wrist never folds back on itself. THE CLUB TURNED, NEVER
+  SLID (turnToward): its length holds and it never flips end for end. THE WAY INTO AND OUT OF EACH MOVE KEYED (CHIEF_ARM_INTO,
+  CHIEF_ARM_OUT, eased once over the whole way, his fist carried with his chest's sway): the smash's over its first 0.45 s, the
+  slam's 0.3 s, the rush's 0.3 s, the war cry's 0.9 s; out of the smash from 1.9 s, the slam from 1.5 s, the war cry from 1.85 s
+  (through the crouch and the strides), the rush from 1.6 s; struck, his fist jolted back and the club kicked out; his death as it
+  goes to one knee. ONE CHANGE TO A MOVE'S LOOK, FOR HIM TO SEE: in the war cry his club fist no longer beats his chest (beating it,
+  his wrist would turn back and forth with every blow): it lifts the club up beside him while his other fist hammers, gathers at his
+  right breast rather than his breastbone, and is thrown open to the roar as before. Every blow is where it always was, so his club
+  lands where it always landed: no rule or number of his changes. MEASURED A FRAME AT A TIME (30 a second) THROUGH EVERY TRANSITION
+  (tests/chieftain_motion.ts; tests/chieftain_redraw.test.ts): his stand and his walk (at four points of its stride) into each move,
+  each move out to his stand and to his walk, struck, his death's going down: his hand turns at most 19.8 degrees in a frame, his
+  wrist at most 63 degrees round his forearm from his carry to any wind-up and back (none past 90), the club at most 9.6
+  degrees a frame, never back the way it came, never along his forearm, never further into his head or chest than the moves' own poses
+  at either end; the club as long as it is in every frame.
+- **HIS EIGHT SIDES** (art/f9_bosses_art.ts makeWarchiefArt8, CHIEF8_SIDES): each truly turned (art/sides_more.ts MORE_TURN), never
+  mirrored, so his club stays in his right hand whichever way he faces. His moves are painted from the four ways his rules square
+  him to for a move (f9_boss.gd begin; stoker.gd FRAMES); his stand, walk, struck and death from all eight. Drawn from the side
+  nearest the way he faces (monster.gd, as the endless boss).
+- **TAKEN IN A MOVE AT A TIME** (`warchief8.json` has `groups`; baked_figure.gd): 2,032 frames on 41 sheets (8.3 MB; re-baked
+  with this carry, full size, 2 Dec 2026), where the game's figure is 849 on 12 and fetched whole. His stand, walk and struck of all
+  sides are held while he is near (monsters.gd _fetch_lairs), each move asked for as he begins it (warchief.gd start), his death once
+  he is under 35% of his life. In a 40 s fight, 7 of the 41 sheets were held.
+- **THE SWITCH** (act1/warchief.gd CHIEFTAIN_REDRAW, off): off, he is drawn from the game's own `warchief` exactly as before (the
+  same files, the same path). The painters refactored for the redraw paint his two sides byte for byte as before: all 882 frames,
+  set beside the painters of before the redraw (cb41d113) in node, again with the new carry; and with this pass's carry, his two
+  sides as `tools/godot_bake_chieftain.ts today` paints them now are byte for byte the bake of the commit before it (3393f92a): every
+  sheet and the list the same. The game's own `warchief.*`, monster.gd and monsters.gd are untouched by this pass.
+- **HIS SIZE**: kept as it is, his pick, 2 Dec 2026: “Keep his size (Recommended)”. (The 80% version, `tools/godot_bake_chieftain.ts
+  small`, was for its pictures only and was never kept in the game.)
+`--only=chieftain` (check_chieftain.gd; xvfb, opengl3): 7 of 7, and its pictures: each facing today and redrawn, the smash from
+the four ways, a full turn walking (again with the new carry, 2 Dec 2026: 7 of 7).
+`--only=chieftainfilm` (check_chieftain.gd `film`; `--way=`, `--move=` for one): HIS FILMS, in his camp at the phone's size, him
+walking up, into each of his four moves and out of it to stand and walk on, from each of the four ways his moves face, today's and
+redrawn: every frame the game shows of him pictured, 30 a second, where he stands on the screen each frame, his moves' steps carried
+over the floor as his rules carry him (warchief.gd CARRY), and a still of his carry in his camp. Only his pictures: what his moves
+leave on the floor is his rules' and is not made there.
+- CHECKS (2 Dec 2026, the carry made from his moves' grips; `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3, a data
+  folder of its own): `tests/chieftain_redraw.test.ts` 4 of 4 (33 transitions, 759 frames measured: his hand at most 19.8 degrees
+  a frame, his wrist at most 63 degrees round his forearm, the club at most 9.6 degrees a frame, never back the way it came, never
+  nearer than 28 degrees to his forearm's line, never further into him than either end); `tests/f9_bosses.test.ts` 8 of 8;
+  `tsc --noEmit` clean; `--only=chieftain` 7 of 7; `--only=chieftainfilm` 32 films of frames (4 ways, 4 moves, today and
+  redrawn), each looked at; the switch off: the bake `today` byte for byte as 3393f92a's.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
@@ -3484,6 +3549,7 @@ Nothing of the game's own: every talent of every tree is in.
 | `assets/words/looks10.json` | Lasting's, Fleeting's and Vast's colours, beats and numbers (render/words10.ts): `npx tsx tools/godot_words10.ts`; with `check`, the game's own painter on 60 moments and 8 s of its clock, for `godot --headless --path godot -s res://checks/looks10_check.gd` (not kept) |
 | `assets/fx` | the films of what the moves mark and throw up, painted by the game's own painters: `npx tsx tools/godot_fx.ts` (about a minute) |
 | `assets/monsters/moth.json`, `moth-N.png` | the Moth's pictures, baked a move at a time with the sheets each move lies on: `node tools/godot_bake_moth.mjs` (about six minutes) |
+| `assets/monsters/warchief8.json`, `warchief8-N.png`, `warchief8s.*` | the Troll Chieftain redrawn (his club arm, his eight sides; behind act1/warchief.gd CHIEFTAIN_REDRAW), and at 80% of his size: `node node_modules/tsx/dist/cli.mjs tools/godot_bake_chieftain.ts redraw` (`small`), in node, the sheets each move lies on (about a quarter of an hour each) |
 | `assets/act3/moth.json` | the Moth's numbers, her wings' outlines, her colours, where her death's motes and words leave her: `npx tsx tools/godot_moth.ts`; with `check`, the game's own painters on 68 moments, for `godot --headless --path godot -s res://checks/moth_check.gd` (not kept) |
 | `assets/floor6/holds.json` ... `floor10/holds.json`, `assets/act1/quest610.json` | the strongholds (their places, guards, halls and each one's five waves as the game spawns them), the eyrie's edge (floor 7), the cult's obelisks (floor 10), and the words and numbers of the quest line: `npx tsx tools/godot_holds.ts` |
 | `assets/looks/floor<N>_hold<n>` | a stronghold's hall as it is drawn from in it: `node tools/godot_record.mjs <N> --hold <n>` |

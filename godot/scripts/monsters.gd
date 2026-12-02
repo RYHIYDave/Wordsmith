@@ -13,6 +13,7 @@ const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Warchief := preload("res://scripts/act1/warchief.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -155,6 +156,18 @@ func _fetch_lairs() -> void:
 		var into: bool = area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO
 		if into or m.world.distance_to(hero.world) <= FETCH_NEAR:
 			m.art.fetch()
+	# (one taken in a move at a time, the Troll Chieftain redrawn: what he does facing any way, all his sides, held while he is near;
+	# his death once he is low)
+	for m in list:
+		if not is_instance_valid(m) or m.art == null or not m.art.lazy or not FETCH_AT.has(m.kind) or m.dead:
+			continue
+		var area = map.area(str(FETCH_AT[m.kind]))
+		var into: bool = area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO
+		if into or m.world.distance_to(hero.world) <= FETCH_NEAR:
+			for l in ["idle", "walk", "reel"]:
+				m.art.want(l)
+			if m.life < m.max_life * 0.35:
+				m.art.want("die")
 
 
 func load_floor(path: String, figures_dir: String, given := {}) -> void:
@@ -168,8 +181,12 @@ func load_floor(path: String, figures_dir: String, given := {}) -> void:
 	_figures_dir = figures_dir
 	for m in data["monsters"]:
 		var figure: String = m["figure"]
+		# (the Troll Chieftain redrawn, behind its switch: act1/warchief.gd CHIEFTAIN_REDRAW; his lists his own figure's)
+		var drawn: String = Warchief.figure_of(figure)
+		if drawn != figure and not info.has(drawn) and info.has(figure):
+			info[drawn] = info[figure]
 		if not _figures.has(figure):
-			_figures[figure] = BakedFigure.new(figures_dir, figure, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
+			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
 		if not _plain.has(m["kind"]) and not m["boss"] and not m["elite"] and not m["champion"] and (m["words"] as Array).is_empty() and m.get("rarity") == null:
 			# (a copy without a royal's crest or a carried rune: one a royal touched made every split, risen and called-up one of its kind

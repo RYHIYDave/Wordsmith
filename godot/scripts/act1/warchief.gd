@@ -21,6 +21,25 @@
 ##     tenth of what is left): whoever he runs into before 1.5 s is struck, x1.6, and thrown back 3.6.
 extends "res://scripts/act1/f9_boss.gd"
 
+## HIS REDRAW (the queue's redraw-the-troll-chieftain-arm-and-more-facings, 2 Dec 2026; art/f9_bosses_art.ts makeWarchiefArt8,
+## baked by tools/godot_bake_chieftain.ts into assets/monsters/warchief8.*). His words, 1 Dec 2026: “The chieftain in level 9 needs
+## his arm placement adjusted, this club arm doesn't look right.  Also, he needs more than 2 mirrored drawings.  Hes too big and his
+## club switches hands.” On: his club arm placed right (his arm hanging long and open at his side, the club slanting forward and out,
+## its head low: art/f9_bosses_sculpt.ts CHIEF_CARRY, made from his moves' grips so his wrist never turns over going into them) and HIS EIGHT SIDES, each truly turned, never mirrored, so that his club stays in his right hand whichever way
+## he faces (monster.gd: drawn from the side nearest the way he faces, as the endless boss is); his moves from the four ways his rules
+## turn him to for them (f9_boss.gd begin), his stand, walk, struck and death from all eight. Taken in a move at a time
+## (baked_figure.gd `groups`): what he does facing any way held while he is near (monsters.gd _fetch_lairs), each move asked for as he
+## begins it (`start`), his death once he is low. OFF (as it is: pictures first): he is drawn exactly as he has been, his two sides
+## mirrored for the other two. Nothing of his rules changes with it: his blows land where they always landed.
+static var CHIEFTAIN_REDRAW := false
+## (the figure he is drawn from: the redraw's, or the game's own)
+const REDRAWN := "warchief8"
+
+
+## The figure he is drawn from, the switch as it is (monsters.gd load_floor).
+static func figure_of(figure: String) -> String:
+	return REDRAWN if CHIEFTAIN_REDRAW and figure == "warchief" else figure
+
 ## (his own lengths to a length; CHIEF_PLAY.walk)
 const CK := 1.5
 const WALK := {"pace": 1.3, "frames": 12, "fps": 12}
@@ -117,6 +136,9 @@ func can(_m, a: Dictionary, _dist: float, _los: bool) -> bool:
 
 func start(m, a: Dictionary, hero) -> void:
 	begin(m, a, hero, "warchief:fx:")
+	# (his redraw, taken in a move at a time: this move from the way he now faces, asked for as he begins it)
+	if m.art != null and m.art.lazy:
+		m.art.want(str(a["clip"]), m.art.eight_side(m.face.x, m.face.y) if m.art.sides == 8 else (1 if m.face.x + m.face.y < -0.2 else 0))
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:

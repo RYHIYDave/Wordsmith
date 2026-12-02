@@ -2417,7 +2417,8 @@ func _show() -> void:
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss")
+	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or (kind == "warchief" and art.sides == 8))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
