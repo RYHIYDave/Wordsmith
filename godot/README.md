@@ -3411,6 +3411,43 @@ and `meld_behind` stay the first). Each meld's own part runs as it would alone, 
   `--only=damagewordkind` 33 of 33; `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61. Not one SCRIPT
   ERROR.
 
+## A hero level for every floor, and experience by the gap (the Build agent, 2 Dec 2026; the rule ON at his yes, the card's line OFF until his yes to the pictures)
+
+His words, 1 Dec 2026: “There needs to be a player level in mind for each floor level.  And an xp bonus for underleveled
+characters, as well as an xp penalty for overleveled characters.  I'm so wildly overleveled by floor level 15 I'm killing bosses in
+3 seconds.” His picks, 2 Dec 2026, by pop-up: the rule “Yes, as set (Recommended)”; showing it “Only on the card”. The design is
+Design's, `docs/gameplay/levels_and_experience.md` (design/set-a-level-for-each-floor-and-scale-xp-by-level-g ecd18849, brought
+in `--no-ff`); built to its part d.
+- THE RULE, `loot.gd XP_BY_LEVEL`, ON. Each floor's hero level (`level_target`): 1, 2, 5, 6, 8, 10, 11, 11, 13, 15, 16, 17, 18,
+  19, 20, 21, 22, 23, 24, 25 on floors 1 to 20 (the test heroes' own to 16, then one a floor); an endless level its depth plus 6
+  (27 at depth 21; with DELVE DEEPER 30 at depth 2). Its band (`level_band`) runs to the next floor's level, at least one wide
+  (floor 9: 13 to 15; floor 20: 25 to 27); an endless level's two wide.
+- WHAT A KILL PAYS (`kill_xp_scale`, by his level as the monster dies, against the band of the depth `power()` counts): in the band
+  as before; under it 20% more a level, at most double; over its top 30% less a level, never less than a tenth; and on a story
+  floor 16 to 20 (not an endless level made from one) times 0.7. `on_kill` pays `m.xp * kill_xp_scale()`: every kill, bosses,
+  strongholds' waves, the Bells and the Hush's raised, the chained rare, endless. The door words' 10% each still on top
+  (`gain_xp`, unchanged); the practice room pays nothing still; the checks' own `gain_xp` untouched. The curve stays. Nothing in
+  the save changes.
+- WHAT HE SEES, `loot.gd XP_BY_LEVEL_SHOWN`, OFF (pictures first): on the floor's name card and the endless level's card only, a
+  line of its own under the floor's level, in the card's own small letters spaced out, its colour, no rules: “HERO LEVEL 13”
+  (`XP_BY_LEVEL_SHOWN.line`, “Hero level %d”: the card already says the floor's own “Level 9”, so a bare “Level 13” would read
+  against it). On an endless level the pink HARDCORE moves down a line under it. `main.gd` sets the card's `hero` as he comes
+  in (after `loot.enter_place`, so the depth is the new floor's); `hud.gd _floor_card` draws it.
+- FOR THE CHECKS: `--xpbylevel=1` / `=0` the rule on or off for a run, `--xplevelshown=1` / `=0` the card's line (unset, as the
+  switch has it).
+- NOT DONE HERE (part d 5, for the balance work later): the test heroes of floors 17 to 20 are still 21 (`trials.json`), under
+  their floors' new levels 22 to 25.
+- CHECKS (2 Dec 2026, by 12:28 UTC, on de4b93c8's code, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb,
+  opengl3, its own XDG_DATA_HOME): `--only=xplevel` (`check_xp_level.gd`, new) 13 of 13: the table of every floor's level and band
+  and the endless depths'; the rule off, a floor 9 kill pays its experience at every level and the card has no hero level; floor
+  9 levels 13, 14, 15 x1, 16 x0.7, 17 x0.4, 18 and 30 x0.1, 12 x1.2, 9 x1.8, 5 and 1 x2; two door words burned, x1.2 on top; the
+  practice room pays nothing; floor 17 levels 21 x0.84, 22 and 23 x0.7, 24 x0.49, 25 x0.28, 27 x0.07; Endless 1 made from floor 17
+  (depth 21) 27 to 29 x1, 30 x0.7, 31 x0.4, 25 x1.4, no 70%; delved to depth 2, depth 24, band 30 to 32; floor 1, a hero of level 1
+  killing the Warden comes to level 2 with 89 over, the rule on as off; with the line shown, the cards of floors 9, 17, 1 and
+  Endless 1 (“HERO LEVEL 13”, 22, 1, 27), pictured. `--only=practice` (the practice room's real kills): its “four of them killed:
+  no experience (0.0)” OK, and every line OK but TITLE 81, the OPTIONS list, where the start screen has an ATTACKS item the check
+  does not know (the start screen is not touched here; not run on main). `--only=save_write` then `--only=save_read` 11 of 11. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

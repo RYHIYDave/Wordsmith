@@ -1489,10 +1489,26 @@ func _floor_card(W: float, H: float) -> void:
 	var ry := ly + 2.0
 	_rule(cx - lw / 2.0 - 5, cx - lw / 2.0 - 5 - 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
 	_rule(cx + lw / 2.0 + 5, cx + lw / 2.0 + 5 + 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
+	# (XP_BY_LEVEL_SHOWN, loot.gd: the floor's hero level on a line of its own under it, in the same small letters spaced out, no
+	# rules; main.gd puts it on the card only with the switch on)
+	var below := ly + 12.0
+	if floor_card.has("hero"):
+		var hero_line: String = str(floor_card["hero"]).to_upper()
+		var hw := 0.0
+		for i in hero_line.length():
+			hw += (3.0 if hero_line[i] == " " else PF.width(hero_line[i], "small")) + (gap if i > 0 else 0.0)
+		var hx := cx - roundf(hw / 2.0)
+		for i in hero_line.length():
+			var ch := hero_line[i]
+			if ch != " ":
+				PF.draw(self, ch, hx + 1, below + 1, Color(STONE_INK, a), {"font": "small"})
+				PF.draw(self, ch, hx, below, Color(STONE_SMALL, a), {"font": "small"})
+			hx += (3.0 if ch == " " else PF.width(ch, "small")) + gap
+		below += 12.0
 	# (ENDLESS MODE: the warning under it, in the enemy's pink, in the letters of the screen's lines, to be read at a glance)
 	if floor_card.has("warn"):
 		var warn: String = str(floor_card["warn"]).to_upper()
-		var wy := ly + 12.0
+		var wy := below
 		_text(warn, cx + 1, wy + 1, Color(Color("#0d0716"), a), {"align": "center"})
 		_text(warn, cx, wy, Color(Color("#ff4f8a"), a), {"align": "center"})
 

@@ -964,6 +964,10 @@ func _ready() -> void:
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: `--levels2=1` for their checks and pictures, LEVELS2 off)
 	levels2_arg = _arg("levels2") == "1"
+	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
+	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
+	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
+	Loot.xp_by_level_shown_arg = int(_arg("xplevelshown")) if _arg("xplevelshown") != "" else -1
 	# (the checks written for the Warrior's Whirlwind give him its talent; `--whirl1`, his one-spin Whirl as he starts: talents.gd)
 	preload("res://scripts/talents.gd").checks_whirlwind = _arg("shots") != "" and _arg("whirl1") == ""
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
@@ -2094,6 +2098,9 @@ func _build(where: String, arrive: String) -> void:
 	elif _hud != null:
 		_hud.floor_card = {}
 	loot.enter_place(map, stands, monsters, where == "floor1")
+	# (XP_BY_LEVEL_SHOWN: the floor's hero level on its card, the endless level's too, by the depth loot counts it at: loot.gd)
+	if _hud != null and not _hud.floor_card.is_empty() and Loot.xp_by_level_shown():
+		_hud.floor_card["hero"] = str(Loot.XP_BY_LEVEL_SHOWN["line"]) % Loot.level_target(loot.power())
 	# (THE CHAINED RARE: floors 2 to 5 once words fall, and an endless level that is one of floors 1 to 5: chained_rare.gd)
 	chained_rare = null
 	chained_rares = []
@@ -4165,6 +4172,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (GEAR'S BUTTONS, a look behind its switch: EQUIP, COMPARE, DROP; its pictures, check_gear_buttons.gd)
 	if _arg("only") == "gearbuttons":
 		await preload("res://scripts/check_gear_buttons.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A HERO LEVEL FOR EVERY FLOOR, AND EXPERIENCE BY THE GAP: kills' pay against the floor's band; check_xp_level.gd)
+	if _arg("only") == "xplevel":
+		await preload("res://scripts/check_xp_level.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (GEAR'S DROP, the real thing: a full bag, a unique ring on the floor, a piece dropped, picked up again; check_gear_drop.gd)

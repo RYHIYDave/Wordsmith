@@ -799,7 +799,8 @@ func on_kill(m) -> void:
 	# (THE PRACTICE ROOM: no experience, and nothing to collect but the odd life orb: game.ts gainXp, dropLoot)
 	var practising: bool = main != null and main.get("practice") == true
 	if not practising:
-		gain_xp(m.xp)
+		# (XP_BY_LEVEL: by his level against the floor's band, as the monster dies)
+		gain_xp(m.xp * kill_xp_scale())
 	hero.heal_flat(hero.stats["life_on_kill"])
 	# (UNIQUE ITEMS: The Physician's Coat, no flask refills from kills)
 	var counts: bool = hero.uniques == null or hero.uniques.flasks_from_kills()
@@ -1742,6 +1743,79 @@ func drink() -> void:
 
 
 # --- levels ---
+
+## A HERO LEVEL FOR EVERY FLOOR, AND EXPERIENCE BY THE GAP (docs/gameplay/levels_and_experience.md; his words, 1 Dec 2026: “There
+## needs to be a player level in mind for each floor level.  And an xp bonus for underleveled characters, as well as an xp penalty
+## for overleveled characters.  I'm so wildly overleveled by floor level 15 I'm killing bosses in 3 seconds.”). Each floor has the
+## level a hero should come into it at (the test heroes' own to floor 16, then one a floor to 25 at 20; an endless level its depth
+## plus 6); its band runs to the next floor's (an endless level's two wide). In the band a kill pays as it did; under it 20% more
+## for each level under, at most double; over its top 30% less for each level over, never less than a tenth. And a story floor
+## 16 to 20's kills pay 70%. Every kill (on_kill); not the practice room's, not the checks' own gain_xp. `--xpbylevel=1` for the
+## checks (check_xp_level.gd).
+## ON at his yes to the rule, 2 Dec 2026, by pop-up: “Yes, as set (Recommended)” (it changes no look: nothing on screen but by
+## XP_BY_LEVEL_SHOWN).
+const XP_BY_LEVEL := {"on": true,
+	# the hero level of floors 1 to 20 (the test heroes' to 16, then one a floor); endless: its depth + "endless"
+	"targets": [1, 2, 5, 6, 8, 10, 11, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+	"endless": 6, "endless_width": 2,
+	"under": 0.20, "most": 1.0, "over": 0.30, "least": 0.10,
+	# a story floor's kills, times this
+	"pay": {16: 0.7, 17: 0.7, 18: 0.7, 19: 0.7, 20: 0.7}}
+## (`--xpbylevel=1` on for a run, `=0` off; -1 as the switch has it. The same for what he sees, `--xplevelshown`)
+static var xp_by_level_arg := -1
+## What he sees of it, OFF till his yes to the pictures: the floor's hero level on its name card and the endless level's card, and
+## only there (his pick, 2 Dec 2026, by pop-up: “Only on the card”). hud.gd _floor_card; main.gd sets the card's "hero".
+const XP_BY_LEVEL_SHOWN := {"on": false,
+	# its words (the card already says the floor's own "Level 9", so the hero's is named for him; Story's to change)
+	"line": "Hero level %d"}
+static var xp_by_level_shown_arg := -1
+
+
+static func xp_by_level_on() -> bool:
+	return xp_by_level_arg == 1 if xp_by_level_arg >= 0 else bool(XP_BY_LEVEL["on"])
+
+
+static func xp_by_level_shown() -> bool:
+	return xp_by_level_shown_arg == 1 if xp_by_level_shown_arg >= 0 else bool(XP_BY_LEVEL_SHOWN["on"])
+
+
+## The hero level of the floor at depth `p` (loot.power()): floors 1 to 20 by the table; past 20 (an endless level) its depth + 6.
+static func level_target(p: int) -> int:
+	var t: Array = XP_BY_LEVEL["targets"]
+	if p > t.size():
+		return p + int(XP_BY_LEVEL["endless"])
+	return int(t[clampi(p, 1, t.size()) - 1])
+
+
+## The floor's band, (lo, hi): from its hero level to the next floor's, at least one wide; an endless level's two wide (floor 20's
+## next is the first endless depth's: 27).
+static func level_band(p: int) -> Vector2i:
+	var lo := level_target(p)
+	if p > (XP_BY_LEVEL["targets"] as Array).size():
+		return Vector2i(lo, lo + int(XP_BY_LEVEL["endless_width"]))
+	return Vector2i(lo, maxi(lo + 1, level_target(p + 1)))
+
+
+## What a kill pays times, by hero level `lv` on depth `p`: the gap to the band, and a story floor's own pay.
+static func xp_scale_at(p: int, lv: int) -> float:
+	var b := level_band(p)
+	var s := 1.0
+	if lv < b.x:
+		s = 1.0 + minf(float(XP_BY_LEVEL["most"]), float(XP_BY_LEVEL["under"]) * (b.x - lv))
+	elif lv > b.y:
+		s = maxf(float(XP_BY_LEVEL["least"]), 1.0 - float(XP_BY_LEVEL["over"]) * (lv - b.y))
+	if p <= (XP_BY_LEVEL["targets"] as Array).size():
+		s *= float((XP_BY_LEVEL["pay"] as Dictionary).get(p, 1.0))
+	return s
+
+
+## A kill's pay times this, for him as he is, where he is (1.0 with the rule off). power() gives an endless level its depth, so an
+## endless level made from floors 16 to 20 never takes their 70%.
+func kill_xp_scale() -> float:
+	if not xp_by_level_on():
+		return 1.0
+	return xp_scale_at(power(), level)
+
 
 func xp_to_next(l: int) -> float:
 	return 3.0 * (45.0 + 33.0 * l + 9.0 * l * l)
