@@ -75,6 +75,12 @@ func soul(m, i: int) -> void:
 	souls.append(now)
 	while not souls.is_empty() and now - float(souls[0]) > H.n("soulstorm", "keep", 4.0):
 		souls.pop_front()
+	# (TWO MELDS ON ONE SIDE: the soul is the kill's, counted once; each meld in front its own on it)
+	H.each(i, func() -> void: _soul(m, i))
+
+
+func _soul(m, i: int) -> void:
+	var now: float = H.clock()
 	var id: String = H.f(i)
 	if id == "":
 		return

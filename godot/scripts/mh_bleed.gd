@@ -78,7 +78,15 @@ func on(m, i: int, dmg: float, fresh: bool) -> void:
 	var id: String = H.f(i)
 	if id == "" or not H.ok(m):
 		return
-	m.m52["bleed_by"] = id
+	# (TWO MELDS ON ONE SIDE: the wound is the first meld's, as it always was, and carries another's in front too, `bleed_also`:
+	# each one's own on its bites, tick)
+	if H.first(i) or not m.m52.has("bleed_by"):
+		m.m52["bleed_by"] = id
+		m.m52.erase("bleed_also")
+	elif str(m.m52["bleed_by"]) != id and not (m.m52.get("bleed_also", []) as Array).has(id):
+		if not m.m52.has("bleed_also"):
+			m.m52["bleed_also"] = []
+		m.m52["bleed_also"].append(id)
 	m.m52["bleed_i"] = i
 	if fresh or not m.m52.has("bleed_from"):
 		m.m52["bleed_from"] = H.clock()
@@ -140,7 +148,6 @@ func on(m, i: int, dmg: float, fresh: bool) -> void:
 func tick(m, dmg: float, moved: bool) -> float:
 	if not M52.HIGH_ON:
 		return dmg
-	var id: String = str(m.m52.get("bleed_by", ""))
 	var now: float = H.clock()
 	var k := 1.0
 	# (one run through: it bleeds as hard standing still: Harrow)
@@ -156,75 +163,77 @@ func tick(m, dmg: float, moved: bool) -> float:
 		k *= H.n("mangle", "tear", 3.0)
 	if float(m.m52.get("gal_t", 0.0)) > now:
 		k *= 1.5
-	match id:
-		"gangrene":
-			if m.poison_t > 0.0:
-				k *= 1.0 + H.n("gangrene", "perDose", 0.15) * m.poison_n
-				if H.once("fester%d" % m.get_instance_id(), 1.0):
-					H.tell(id, "fester", m.world, {"n": m.poison_n})
-		"lacerate":
-			k *= 1.0 + H.n("lacerate", "per", 0.5) * int(m.m52.get("lac", 0))
-		"hemorrhage":
-			var grown: float = 1.0 + H.n("hemorrhage", "grow", 0.5) * (now - float(m.m52.get("bleed_from", now)))
-			k *= minf(H.n("hemorrhage", "most", 3.0), grown)
-			if H.once("hem%d" % m.get_instance_id(), 1.0):
-				H.tell(id, "grows", m.world)
-			if grown >= H.n("hemorrhage", "full", 2.0):
-				# (grown full, the wound ruptures: all near it bleed, and it opens again, fresh)
-				m.m52["bleed_from"] = now
-				H.tell(id, "rupture", m.world)
-				for q in H.near(m.world, H.n("hemorrhage", "r", 1.6), 6, [m]):
-					_bleed(q, m.bleed_dps * H.n("hemorrhage", "spray", 0.6), 3.0)
-		"fishhook":
-			if not m.thrown.is_empty():
-				k *= H.n("fishhook", "dragged", 3.0)
-				if H.once("fish%d" % m.get_instance_id(), 0.5):
-					H.tell(id, "drag", m.world)
-		"bloodhex":
-			if m.hex_t > 0.0:
-				m.bleed_t = maxf(m.bleed_t, 0.6)
-				if H.once("bhex%d" % m.get_instance_id(), 1.0):
-					H.tell(id, "unending", m.world)
-				# (its blood drips into hex circles under it as it goes; FRONTS_LEAVE_NOTHING, words.gd: no more)
-				if not Words.FRONTS_LEAVE_NOTHING and H.once("drip%d" % m.get_instance_id(), H.n("bloodhex", "drip", 1.2)):
-					H.ground("hex", int(m.m52.get("bleed_i", 0)), m.world, 0.8, H.n("bloodhex", "circle", 3.0), 0.25)
-					H.tell(id, "drip", m.world)
-		"rimeblood":
-			if m.frozen_t > 0.0 and not m.m52.get("rime", false):
-				m.m52["rime"] = true
-				_spikes(m)
-			elif m.frozen_t <= 0.0:
-				m.m52["rime"] = false
-		"bloodboil":
-			if moved and m.burn_t > 0.0 and H.once("boil%d" % m.get_instance_id(), 0.5):
-				H.tell(id, "spatter", m.world)
-				for q in H.near(m.world, H.n("bloodboil", "r", 1.3), 4, [m]):
-					q.set_alight(maxf(1.0, m.burn_base() * H.n("bloodboil", "fire", 0.6)), 2.0)
-		"bramble":
-			if H.once("bram%d" % m.get_instance_id(), 0.5):
-				for q in H.near(m.world, m.r + 0.9, 4, [m]):
-					if q.bleed_t <= 0.0:
-						_bleed(q, m.bleed_dps * H.n("bramble", "spread", 0.5), 3.0)
-						H.tell(id, "spread", m.world, {"x1": q.world.x, "y1": q.world.y})
-		"clot":
-			if m.still_t > 0.0:
-				m.m52["held"] = float(m.m52.get("held", 0.0)) + dmg * k
-				return 0.0
-			elif float(m.m52.get("held", 0.0)) > 0.0:
-				var all: float = float(m.m52["held"])
-				m.m52["held"] = 0.0
-				H.tell(id, "pour", m.world, {"n": all})
-				return dmg * k + all
-		"bloodfeast":
-			# (what it bleeds streams to him, healing him; once he is whole, it hardens round him into a red shield)
-			if H.hero.life >= H.hero.max_life - 0.5:
-				H.shield(H.n("bloodfeast", "harden", 0.006), id)
-				if H.once("harden", 1.0):
-					H.tell(id, "harden", H.hero.world)
-			else:
-				H.heal_life(dmg * k * H.n("bloodfeast", "share", 0.25), id)
-			if H.once("feast%d" % m.get_instance_id(), 0.6):
-				H.tell(id, "stream", m.world, {"x1": H.hero.world.x, "y1": H.hero.world.y})
+	# (TWO MELDS ON ONE SIDE: each meld the wound carries, its own on the bite)
+	for id in [str(m.m52.get("bleed_by", ""))] + (m.m52.get("bleed_also", []) as Array):
+		match id:
+			"gangrene":
+				if m.poison_t > 0.0:
+					k *= 1.0 + H.n("gangrene", "perDose", 0.15) * m.poison_n
+					if H.once("fester%d" % m.get_instance_id(), 1.0):
+						H.tell(id, "fester", m.world, {"n": m.poison_n})
+			"lacerate":
+				k *= 1.0 + H.n("lacerate", "per", 0.5) * int(m.m52.get("lac", 0))
+			"hemorrhage":
+				var grown: float = 1.0 + H.n("hemorrhage", "grow", 0.5) * (now - float(m.m52.get("bleed_from", now)))
+				k *= minf(H.n("hemorrhage", "most", 3.0), grown)
+				if H.once("hem%d" % m.get_instance_id(), 1.0):
+					H.tell(id, "grows", m.world)
+				if grown >= H.n("hemorrhage", "full", 2.0):
+					# (grown full, the wound ruptures: all near it bleed, and it opens again, fresh)
+					m.m52["bleed_from"] = now
+					H.tell(id, "rupture", m.world)
+					for q in H.near(m.world, H.n("hemorrhage", "r", 1.6), 6, [m]):
+						_bleed(q, m.bleed_dps * H.n("hemorrhage", "spray", 0.6), 3.0)
+			"fishhook":
+				if not m.thrown.is_empty():
+					k *= H.n("fishhook", "dragged", 3.0)
+					if H.once("fish%d" % m.get_instance_id(), 0.5):
+						H.tell(id, "drag", m.world)
+			"bloodhex":
+				if m.hex_t > 0.0:
+					m.bleed_t = maxf(m.bleed_t, 0.6)
+					if H.once("bhex%d" % m.get_instance_id(), 1.0):
+						H.tell(id, "unending", m.world)
+					# (its blood drips into hex circles under it as it goes; FRONTS_LEAVE_NOTHING, words.gd: no more)
+					if not Words.FRONTS_LEAVE_NOTHING and H.once("drip%d" % m.get_instance_id(), H.n("bloodhex", "drip", 1.2)):
+						H.ground("hex", int(m.m52.get("bleed_i", 0)), m.world, 0.8, H.n("bloodhex", "circle", 3.0), 0.25)
+						H.tell(id, "drip", m.world)
+			"rimeblood":
+				if m.frozen_t > 0.0 and not m.m52.get("rime", false):
+					m.m52["rime"] = true
+					_spikes(m)
+				elif m.frozen_t <= 0.0:
+					m.m52["rime"] = false
+			"bloodboil":
+				if moved and m.burn_t > 0.0 and H.once("boil%d" % m.get_instance_id(), 0.5):
+					H.tell(id, "spatter", m.world)
+					for q in H.near(m.world, H.n("bloodboil", "r", 1.3), 4, [m]):
+						q.set_alight(maxf(1.0, m.burn_base() * H.n("bloodboil", "fire", 0.6)), 2.0)
+			"bramble":
+				if H.once("bram%d" % m.get_instance_id(), 0.5):
+					for q in H.near(m.world, m.r + 0.9, 4, [m]):
+						if q.bleed_t <= 0.0:
+							_bleed(q, m.bleed_dps * H.n("bramble", "spread", 0.5), 3.0)
+							H.tell(id, "spread", m.world, {"x1": q.world.x, "y1": q.world.y})
+			"clot":
+				if m.still_t > 0.0:
+					m.m52["held"] = float(m.m52.get("held", 0.0)) + dmg * k
+					return 0.0
+				elif float(m.m52.get("held", 0.0)) > 0.0:
+					var all: float = float(m.m52["held"])
+					m.m52["held"] = 0.0
+					H.tell(id, "pour", m.world, {"n": all})
+					return dmg * k + all
+			"bloodfeast":
+				# (what it bleeds streams to him, healing him; once he is whole, it hardens round him into a red shield)
+				if H.hero.life >= H.hero.max_life - 0.5:
+					H.shield(H.n("bloodfeast", "harden", 0.006), id)
+					if H.once("harden", 1.0):
+						H.tell(id, "harden", H.hero.world)
+				else:
+					H.heal_life(dmg * k * H.n("bloodfeast", "share", 0.25), id)
+				if H.once("feast%d" % m.get_instance_id(), 0.6):
+					H.tell(id, "stream", m.world, {"x1": H.hero.world.x, "y1": H.hero.world.y})
 	if m.bleed_t <= 0.0:
 		m.m52["lac"] = 0
 	return dmg * k
@@ -472,7 +481,7 @@ static func inside(z: Dictionary, d: float, r: float) -> bool:
 func step(_dt: float) -> void:
 	var now: float = H.clock()
 	for i in 3:
-		if H.b(i) == "lacerate" and H.hero.haste_t > 0.0:
+		if H.bs(i).has("lacerate") and H.hero.haste_t > 0.0:
 			if _path[i] == Vector2.INF or H.hero.world.distance_to(_path[i]) >= H.n("lacerate", "gap", 0.9):
 				_path[i] = H.hero.world
 				H.thorns(i, H.hero.world, 0.5, H.hero.avg_hit(i, float(H.hero.loadout.r(i)["thorns"])) * 0.6, 2.5, {"meld": "lacerate", "bleed_k": 1.0})
@@ -520,23 +529,24 @@ func step(_dt: float) -> void:
 	for o in H.list():
 		if not H.ok(o) or o.bleed_t <= 0.0:
 			continue
-		match str(o.m52.get("bleed_by", "")):
-			"mangle":
-				# (HEAVY_STAGGER, words.gd: as its Stagger ends too)
-				if (o.held_still() if Words.HEAVY_STAGGER else o.stun_t > 0.0):
-					o.m52["stunned"] = true
-				elif o.m52.get("stunned", false):
-					o.m52["stunned"] = false
-					o.m52["tear_t"] = now + H.n("mangle", "secs", 1.5)
-					H.tell("mangle", "tear", o.world)
-			"briar":
-				if o.bind_t > 0.0:
-					o.m52["bound"] = true
-				elif o.m52.get("bound", false):
-					o.m52["bound"] = false
-					o.m52["tear_t"] = now + H.n("briar", "secs", 1.5)
-					o.damage(maxf(1.0, roundf(o.bleed_dps * H.n("briar", "tear", 1.5))), "phys", false, false, [], false, true, int(o.m52.get("bleed_i", -1)))
-					H.tell("briar", "tear", o.world)
+		for by in [str(o.m52.get("bleed_by", ""))] + (o.m52.get("bleed_also", []) as Array):
+			match by:
+				"mangle":
+					# (HEAVY_STAGGER, words.gd: as its Stagger ends too)
+					if (o.held_still() if Words.HEAVY_STAGGER else o.stun_t > 0.0):
+						o.m52["stunned"] = true
+					elif o.m52.get("stunned", false):
+						o.m52["stunned"] = false
+						o.m52["tear_t"] = now + H.n("mangle", "secs", 1.5)
+						H.tell("mangle", "tear", o.world)
+				"briar":
+					if o.bind_t > 0.0:
+						o.m52["bound"] = true
+					elif o.m52.get("bound", false):
+						o.m52["bound"] = false
+						o.m52["tear_t"] = now + H.n("briar", "secs", 1.5)
+						o.damage(maxf(1.0, roundf(o.bleed_dps * H.n("briar", "tear", 1.5))), "phys", false, false, [], false, true, int(o.m52.get("bleed_i", -1)))
+						H.tell("briar", "tear", o.world)
 	# (Gangrene behind: one festering leaves puffs of rot behind it as it walks)
 	for o in H.list():
 		if not H.ok(o) or float(o.m52.get("fester_t", 0.0)) < now:

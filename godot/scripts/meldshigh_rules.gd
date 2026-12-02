@@ -76,6 +76,30 @@ func bs(i: int) -> Array:
 	return all.filter(func(m): return is_meld(m))
 
 
+## (TWO MELDS ON ONE SIDE, his words to the main chat, 2 Dec 2026: “Yeah obviously we want the melds to work / Why would we not
+## want them to work?”) A moment of move `i` run once for each High City meld on its fuller side, each pass seeing one meld a side
+## (words.gd each_meld): `each`; a figure made by each in turn: `each_v`; whether this is the first pass (or none): `first`, where
+## what is the kill's or the hit's, not a meld's, is done once.
+func each(i: int, fn: Callable) -> void:
+	if i < 0 or i > 2 or hero.loadout == null:
+		fn.call()
+		return
+	Words.each_meld(hero.loadout.r(i), fn)
+
+
+func each_v(i: int, v: Variant, fn: Callable) -> Variant:
+	if i < 0 or i > 2 or hero.loadout == null:
+		return fn.call(v)
+	return Words.each_meld_v(hero.loadout.r(i), v, fn)
+
+
+func first(i: int) -> bool:
+	if i < 0 or i > 2 or hero.loadout == null:
+		return true
+	var r: Dictionary = hero.loadout.r(i)
+	return not r.has("lens") or int(r["lens"]) == 0
+
+
 ## Whether any of his moves has meld `id` in front (or behind).
 func any(id: String, front := true) -> int:
 	for i in 3:
@@ -349,6 +373,10 @@ func struck(m, i: int, dmg: float, c: bool, at: Vector2) -> void:
 func killed(m, i: int) -> void:
 	if not M52.HIGH_ON:
 		return
+	each(i, func() -> void: _killed(m, i))
+
+
+func _killed(m, i: int) -> void:
 	pierce.killed(m, i)
 	bleed.killed(m, i)
 	cull.killed(m, i)
@@ -409,6 +437,10 @@ func hurt_k() -> float:
 func copy_hit(o, i: int, kind := "copy") -> void:
 	if busy > 0 or not M52.HIGH_ON:
 		return
+	each(i, func() -> void: _copy_hit(o, i, kind))
+
+
+func _copy_hit(o, i: int, kind: String) -> void:
 	if kind == "copy":
 		bleed.copy_hit(o, i)
 	cull.copy_hit(o, i, kind)
@@ -418,7 +450,7 @@ func copy_hit(o, i: int, kind := "copy") -> void:
 func leaves(i: int, at: Vector2, rad: float) -> void:
 	if not M52.HIGH_ON:
 		return
-	reap.leaves(i, at, rad)
+	each(i, func() -> void: reap.leaves(i, at, rad))
 
 
 func step(dt: float) -> void:

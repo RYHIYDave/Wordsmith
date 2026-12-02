@@ -3343,22 +3343,36 @@ and `meld_behind` stay the first). Each meld's own part runs as it would alone, 
   move leaves, as one element behind always made (the first element's): the other meld's twist on it where its kind is theirs. One
   mark of Precise's on one enemy: the first meld's that marks. What is the hit's or the kill's, not a meld's (Duelist's mark taking
   more, Smoulder's coals from a marked one, a death in a redone meld's ground, Vendetta passed on, Quickdraw's rest): once. Might's
-  most: Momentum's two more added, Upheaval's highest kept. Bedrock and Daze together: both their shares of the Stagger. What a
-  High City word makes once a use (Piercing's line and lance, Bleeding's thorns, Culling's reaper's mark, Reaping's spirit,
-  Surging's shockwave): the first High City meld's own shape of it (before, a High City meld second on a side shaped nothing);
-  each High City meld's part on a hit, a use, a mark and an arc runs. One spirit: the first of Reaping's damage melds behind's
-  creature. A snare caught by two: spent as the first's says. His shell while his shield holds: the first Guarding meld's look.
+  most: Momentum's two more added, Upheaval's highest kept. Bedrock and Daze together: both their shares of the Stagger. A snare
+  caught by two: spent as the first's says. His shell while his shield holds: the first Guarding meld's look.
+- WHAT A HIGH CITY WORD MAKES ONCE A USE, each meld's own shape of it as it would be alone (his words, 2 Dec 2026: “Yeah obviously
+  we want the melds to work / Why would we not want them to work?”; before, only the first High City meld shaped it, and before
+  this card one second on a side shaped nothing). Where two shapes can sit on the one thing, both on it: PIERCING'S LINE, one line,
+  each meld's way, length, width, fan of lines, share and certain critical on it in turn (`last_words.gd pierce_on`,
+  `meldshigh_rules.gd each_v`), each one's own on those it goes through and at its end; ITS LANCE, one lance shaped by each (its
+  width the wider), each one's own where it strikes and lands; SURGING'S SHOCKWAVE (`mh_surge.gd cast`, `dodge`), one ring,
+  each meld's size and share multiplied in, each one's own on what it struck, and it comes when either meld says (a beam, a rolling
+  wave or a breach cannot be the ring: each its own); its landing, each one's. Where two cannot be one thing, one of each:
+  BLEEDING'S THORNS and CULLING'S REAPER'S MARK (`_one_of_each`: a second laid beside, as the word lays it, shaped by the second
+  meld; a mark takes as the meld it was laid as, `mh_cull.gd mark_meld`); REAPING'S SPIRIT (`_raise_spirit`: each meld behind
+  that shapes one raises its own, a Reaping damage meld's creature among them). A wound of Bleeding carries each meld in front
+  that laid it (`bleed_also`), each one's own on its bites; a soul, a cull, a kill, a copy's hit and what a move leaves: each
+  meld's own, what is the kill's counted once (`meldshigh_rules.gd each`, `first`).
 - CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME):
   `--only=allmeldsdump --dump=<file>` (`check_all_melds_dump.gd`: the ten melds' dump, `check_ten_melds_dump.gd`, over every melded
   and ranked word, 351: its texts, every move's resolve with it alone in front and behind at 0 and 100 points, the Warrior's
   fight with it alone on his Strike, front and behind, and his Whirlwind's turn; `--ids=a,b` those alone), written before the change
   (ea7c0133) and after: 61046 lines, the same but for the lines of four cases that differ from one run to the next of the same game
   (Brimstone behind, Heartbeat behind's dodge and Wildfire behind's kill between runs of the unchanged game; Stillpoint on the
-  Whirlwind between two runs of the changed one); those four written alone, before and after, the same to the byte. `--only=twomelds` (`check_two_melds.gd`) 27 of 27: Flurry + Eruption in front either way
+  Whirlwind between two runs of the changed one); those four written alone, before and after, the same to the byte; again after the
+  High City's (the same four, the same to the byte alone). `--only=twomelds` (`check_two_melds.gd`) 40 of 40: Flurry + Eruption in front either way
   round (Flurry's blows growing to 4, Eruption's heat [1, 2, 3, 4, 0, 1]); Thunder + Eruption in front refused without the
   Polyglot's Mantle and with it each count its own ([1, 2, 3, 0, ...] and [1, 2, 3, 4, 0, ...]); Flurry + Eruption behind
   (Flurry's burst on each repeat, Eruption's ground 100% hotter and marked its own); Flurry + Tailwind, + Scatter, + Implode in
-  front (two of the 52, one of the city's, one of the eight, each one's own seen); the move page listing both lines each time.
+  front (two of the 52, one of the city's, one of the eight, each one's own seen); the move page listing both lines each time; and
+  two High City melds on a side, each one's own told: Broadspear + Trident's line, Broadspear + Flicker's lance, Bramble + Papercut's
+  thorns (one of each), Purge + Quietus's reaper's marks (one of each), Tombstone + Revenants' spirits (one of each), Spark +
+  Crescendo's shockwave, Tsunami + Nova's dodge surge.
   `--only=damagewordkind` 33 of 33; `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61. Not one SCRIPT
   ERROR.
 

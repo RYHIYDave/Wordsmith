@@ -53,6 +53,7 @@ func run(main, hero, _dir: String) -> void:
 	_pair_front("tailwind", "tailwind:gust", func() -> bool: return h.m52.tail_t > 0.0, "his Tailwind burst on him")
 	_pair_front("scatter", "scatter:quick", func() -> bool: return int(h.m52.y.quick_n(0)) > 0, "Scatter's quick uses counted")
 	_pair_front("implode", "", func() -> bool: return _implosions > 0, "Implode's bursts to come")
+	_high()
 	_bare()
 	_put(0, [], [])
 	_fresh()
@@ -217,3 +218,72 @@ func _pair_front(other: String, key: String, seen: Callable, what: String) -> vo
 	var stacks: int = int(h.m52.told.get("flurry:stack", 0))
 	var told: int = int(h.m52.told.get(key, 0)) if key != "" else -1
 	_line(stacks >= 3 and (key == "" or told >= 1) and yes, "both at work, three Strikes: Flurry's blows told %d times; %s%s" % [stacks, ("'%s' told %d times, " % [key, told]) if key != "" else "", what + (" seen" if yes else " NOT seen")])
+
+
+# --- the High City's: what a word makes once a use, each meld's own shape of it (his words, 2 Dec 2026: “Yeah obviously we want
+# the melds to work / Why would we not want them to work?”) ---
+
+## Two High City melds on one side of the Strike (`front`, `behind`), `n` Strikes (the last `kill` of them each killing one of the
+## pack), and each meld's own moments told (`want`: "id:what"), with `more` (giving [ok, what was seen]) besides.
+func _high_pair(what: String, front: Array, behind: Array, n: int, kill: int, want: Array, more := Callable()) -> void:
+	var why := _put(0, front, behind)
+	var r: Dictionary = h.loadout.r(0)
+	var pair: Array = front if not front.is_empty() else behind
+	var names: String = " + ".join(pair.map(func(w): return str(Words.word(w)["name"]).to_upper()))
+	_line(why == "" and r["melds"] == front and r["melds_behind"] == behind, "%s %s the Strike: %s" % [names, "in front of" if not front.is_empty() else "behind", "'" + why + "'" if why != "" else "both go in"])
+	_begin()
+	for k in n:
+		if k >= n - kill:
+			P()[0].life = 1.0
+		_strike(6)
+	var seen: Array = []
+	var missing: Array = []
+	for t in want:
+		if int(h.m52.told.get(t, 0)) > 0:
+			seen.append(t)
+		else:
+			missing.append(t)
+	var extra: Array = [true, ""]
+	if more.is_valid():
+		extra = more.call()
+	_line(missing.is_empty() and bool(extra[0]), "%s: each meld's own told %s%s%s" % [what, str(seen), (", NOT " + str(missing)) if not missing.is_empty() else "", ("; " + str(extra[1])) if str(extra[1]) != "" else ""])
+
+
+func _zones_of(kind: String) -> Array:
+	var out: Array = []
+	for z in h.last.zones:
+		if str(z["kind"]) == kind:
+			out.append(str(z.get("meld", "")))
+	return out
+
+
+func _high() -> void:
+	# PIERCING's line: Broadspear's three times as wide, Trident's three lines after the first, each its own at the line's end
+	_high_pair("PIERCING's line", ["broadspear", "trident"], [], 2, 0, ["broadspear:line", "broadspear:wide", "trident:line", "trident:three"])
+	# PIERCING's lance: Broadspear's as wide as a road, Flicker's at once
+	_high_pair("PIERCING's lance", [], ["broadspear", "flicker"], 2, 0, ["broadspear:road", "broadspear:lance", "flicker:quick", "flicker:lance"])
+	# BLEEDING's thorns: Bramble's thicket and Papercut's, one of each
+	_high_pair("BLEEDING's thorns", [], ["bramble", "papercut"], 1, 0, ["bramble:thicket", "papercut:flurry"],
+		func() -> Array:
+			var t := _zones_of("thorns")
+			return [t.has("bramble") and t.has("papercut"), "thorns laid %s" % str(t)])
+	# CULLING's reaper's mark: Purge's three times as wide, Quietus's kept, one of each
+	_high_pair("CULLING's reaper's mark", [], ["purge", "quietus"], 1, 0, ["purge:wide", "quietus:keep"],
+		func() -> Array:
+			var t := _zones_of("reaper")
+			return [t.has("purge") and t.has("quietus"), "marks laid %s" % str(t)])
+	# REAPING's spirit: one of each, Tombstone's and Revenants'
+	_high_pair("REAPING's spirit", [], ["tombstone", "revenants"], 2, 1, [],
+		func() -> Array:
+			var s: Array = h.last.spirits.map(func(sp): return str(sp.get("meld", "")))
+			return [s.has("tombstone") and s.has("revenants"), "spirits risen %s" % str(s)])
+	# SURGING's shockwave: Spark's smaller, Crescendo's bigger with the frenzy, one ring, each its own on it
+	_high_pair("SURGING's shockwave", ["spark", "crescendo"], [], 4, 0, ["spark:wave", "spark:spark", "crescendo:wave", "crescendo:grow"])
+	# SURGING behind, his dodge's surge: Tsunami's three times as wide, Nova's fire, each its own
+	_put(0, [], ["tsunami", "nova"])
+	_begin()
+	h.last.dodge_surge(h.world)
+	_steps(3)
+	var want := ["tsunami:dodge", "tsunami:wide", "nova:dodge", "nova:fire"]
+	var missing: Array = want.filter(func(t): return int(h.m52.told.get(t, 0)) <= 0)
+	_line(h.loadout.r(0)["melds_behind"] == ["tsunami", "nova"] and missing.is_empty(), "SURGING behind, TSUNAMI + NOVA, his dodge's surge: each meld's own told%s" % ((", NOT " + str(missing)) if not missing.is_empty() else " " + str(want)))
