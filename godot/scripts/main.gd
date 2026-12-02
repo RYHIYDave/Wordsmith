@@ -4162,6 +4162,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_gear_buttons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (GEAR'S DROP, the real thing: a full bag, a unique ring on the floor, a piece dropped, picked up again; check_gear_drop.gd)
+	if _arg("only") == "geardrop":
+		await preload("res://scripts/check_gear_drop.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "tappick":
 		await preload("res://scripts/check_safe.gd").new().tap_pick(self, hero, dir)
 		get_tree().quit()

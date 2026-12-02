@@ -7,8 +7,12 @@
 ##      don’t want it to take up the whole half of the screen.  Just put the two cards next to each other.”): one piece better on
 ##      every line, one mixed, an empty slot, a ring beside his left and then his right one, a unique, a weapon for both hands
 ##      beside his weapon and off-hand, a shield while his weapon takes both hands;
-##   c: DROP pressed: the question as it reads if a piece dropped is gone for good, and if it is left on the floor; one he wears with
-##      words burned in; and what each could look like after (made here by the film itself: the drop is Build's).
+##   c: DROP pressed (his answer, by pop-up: “I don’t want it to ask, just drop it.  And it stays on the floor”): a piece of the bag
+##      dropped at once, no question, out of the bag and on the floor; one he wears with words burned in, taken off and on the floor
+##      with its words; the two lying beyond his reach, the gear screen shut.
+## THE REAL ACTIONS (Build, 2 Dec 2026): EQUIP wears it, a ring's in place of the ring its tab chose; BACK; DROP (loot.gd
+## drop_piece). The labels as he picked them: none over the tapped card, EQUIPPED over his. Its own fuller check of the drop:
+## check_gear_drop.gd, `--only=geardrop`.
 ## `--gbstage=off` pictures only the switch-off stills (a01, a01b), for setting beside the same stills of the game without this look.
 extends RefCounted
 
@@ -86,6 +90,14 @@ func _button(inv, id: String) -> bool:
 	return false
 
 
+## Whether `it` lies on the floor (the very piece, not a copy).
+func _lying(L, it: Dictionary) -> bool:
+	for d in L._drops:
+		if d["kind"] == "gear" and is_same(d["item"], it):
+			return true
+	return false
+
+
 func _labels(inv) -> Array:
 	return inv._card_buttons.map(func(b): return b[1])
 
@@ -134,7 +146,8 @@ func run(main, hero, dir: String) -> void:
 	inv.toggle()
 	inv._page = "gear"
 	await _wait(0.5)
-	# (a: the card and its buttons; first with the switch off, as the game is)
+	# (a: the card and its buttons; first with the switch off, as the game was)
+	inv.get_script().GEAR_BUTTONS_LOOK = false
 	var ok: bool = await _pick(inv, false, 0, dir + "/a01_off_today_wear.png")
 	_line(ok and inv._pick_label() == "WEAR" and _labels(inv) == ["pick_do"], "switch off: a piece of the bag picked, its one button %s" % inv._pick_label())
 	ok = await _pick(inv, true, "helm", dir + "/a01b_off_today_take_off.png")
@@ -168,6 +181,10 @@ func run(main, hero, dir: String) -> void:
 	await _button(inv, "gb_ring2")
 	await M._snap(dir + "/b05_compare_ring_beside_the_right.png")
 	_line(inv._gb_ring == "ring2", "RIGHT RING tapped: beside the right one")
+	# (EQUIP follows the tab: the ring in place of his right one, which goes into the bag)
+	await _button(inv, "pick_do")
+	_line(is_same(L.gear["ring2"], P["ring"]) and is_same(L.gear["ring1"], P["jasper"]) and L.bag.has(P["circle"]),
+		"EQUIP with RIGHT RING chosen: on in place of his right ring, the left kept, the right one into the bag")
 	# (a unique: what only it does)
 	var uq = L.unique_piece("brokenshackles")
 	if uq != null:
@@ -203,43 +220,31 @@ func run(main, hero, dir: String) -> void:
 	inv.toggle()
 	inv.shop = ""
 	await _wait(0.3)
-	# (c: DROP)
+	# (c: DROP: at once, no question, onto the floor where he stands)
 	inv.toggle()
 	inv._page = "gear"
 	await _wait(0.4)
-	await _pick(inv, false, 1, "")
+	var before: int = L.bag.size()
+	var gone: Dictionary = L.bag[1]
+	await _pick(inv, false, 1, dir + "/c00_before_drop.png")
 	await _button(inv, "gb_drop")
-	await M._snap(dir + "/c01_drop_asks_gone_for_good.png")
-	_line(inv._gb_view == "drop", "DROP tapped: asked first")
-	inv.get_script().GB_DROP_FLOOR = true
-	inv.queue_redraw()
-	await _wait(0.2)
-	await M._snap(dir + "/c02_drop_asks_left_on_the_floor.png")
-	inv.get_script().GB_DROP_FLOOR = false
-	await _button(inv, "gb_back")
-	_line(inv._gb_view == "", "CANCEL: the card again, nothing dropped (%d in the bag)" % L.bag.size())
-	# (one he wears, with two words burned in)
+	await M._snap(dir + "/c01_dropped_at_once.png")
+	_line(L.bag.size() == before - 1 and not L.bag.has(gone) and _lying(L, gone) and inv._picked.is_empty() and not _labels(inv).has("gb_back"),
+		"DROP tapped: dropped at once, no question: out of the bag (%d to %d), on the floor" % [before, L.bag.size()])
+	# (one he wears, with two words burned in: taken off and dropped, its words with it)
 	var sw: Dictionary = L.gear["mainhand"]
 	sw["imbues"] = [{"word": "fire", "lines": ["+4-7 Fire Damage"], "stats": ["fireMin"], "mods": []}, {"word": "swift", "lines": ["+5% Attack Speed"], "stats": ["atkSpeed"], "mods": []}]
 	await _pick(inv, true, "mainhand", "")
 	await _button(inv, "gb_drop")
-	await M._snap(dir + "/c03_drop_asks_worn_with_words.png")
-	sw.erase("imbues")
-	await _button(inv, "gb_back")
-	# (what each could look like after: made here, the drop being Build's)
-	await _pick(inv, false, 1, "")
-	await _button(inv, "gb_drop")
-	var gone: Dictionary = L.bag[1]
-	await _button(inv, "gb_drop_yes")
-	L.bag.remove_at(1)
-	inv._picked = {}
-	inv._say("%s dropped" % gone["name"])
-	await _wait(0.3)
-	await M._snap(dir + "/c04_after_gone_for_good.png")
+	await M._snap(dir + "/c03_dropped_worn_with_words.png")
+	_line(L.gear["mainhand"] == null and _lying(L, sw) and sw.get("imbues", []).size() == 2 and L.bag.size() == before - 1,
+		"DROP on one he wears: off him and on the floor, not into the bag, its two words in it")
 	inv.toggle()
-	await _wait(0.3)
-	# (beyond his reach, so that he does not take it straight up again)
-	L.lay_item(h.world + Vector2(2.5, 1.5), gone)
-	await _wait(1.2)
-	await M._snap(dir + "/c05_after_left_on_the_floor.png")
+	await _wait(1.0)
+	var far := true
+	for d in L._drops:
+		if d["kind"] == "gear" and (is_same(d["item"], gone) or is_same(d["item"], sw)):
+			far = far and (d["at"] as Vector2).distance_to(h.world) > L.GEAR_TAKE
+	await M._snap(dir + "/c05_lying_on_the_floor.png")
+	_line(far and _lying(L, gone) and _lying(L, sw), "the two lie beyond his reach, not taken straight back up")
 	print("GEARBUTTONS: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])

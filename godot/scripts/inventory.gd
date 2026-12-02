@@ -359,6 +359,10 @@ func _gui_input(ev: InputEvent) -> void:
 					_shelf_pick = []
 				elif h[1] == "bag" and shop != "" and h[0].has_point(e.position) and _word == "" and _pending.is_empty():
 					_press("bag", h[2])
+				# (GEAR'S BUTTONS: with a mouse, the right button on a piece of the bag or one he wears picks it, as a finger's tap
+				# does: its card and EQUIP, COMPARE, DROP under it; a vendor's right button still sells at once, above)
+				elif GEAR_BUTTONS_LOOK and (h[1] == "bag" or h[1] == "worn") and h[0].has_point(e.position) and _word == "" and _pending.is_empty() and not loot.first_word_waits():
+					_picked = {"action": h[1], "where": h[2], "item": loot.piece(h[2])}
 				if h[1] == "ws_cell" and h[0].has_point(e.position):
 					_ws_quick(h[2])
 				elif h[1] == "gm_kind" and h[0].has_point(e.position):
@@ -375,7 +379,8 @@ func _gui_input(ev: InputEvent) -> void:
 
 func _pressed(at: Vector2) -> void:
 	for b in _card_buttons:
-		if b[0].has_point(at):
+		# (a button that lies across the seam of the screen's two halves: its other part too, _gb_hit)
+		if b[0].has_point(at) or (b.size() > 2 and (b[2] as Rect2).has_point(at)):
 			_press(b[1], null)
 			return
 	# (THE RUNE BAG: a press on it is its own)
@@ -644,7 +649,7 @@ func _press(action: String, arg) -> void:
 				# (THE STASH: a piece of the bag put away: game.ts stashItem)
 				_say(loot.stash_item(int(arg)))
 			else:
-				loot.equip_from_bag(arg)
+				loot.equip_from_bag(arg, _gb_into)
 		"collar":
 			# (THE PACK COLLAR: its companion picked, in town; out of town a tap says so: companions.gd pick_collar)
 			var why: String = main._companions.pick_collar(str(arg))
@@ -683,14 +688,18 @@ func _press(action: String, arg) -> void:
 			_ms.take()
 		"swap":
 			_all = not _all
-		"gb_compare", "gb_drop", "gb_back", "gb_ring1", "gb_ring2", "gb_drop_yes":
+		"gb_compare", "gb_drop", "gb_back", "gb_ring1", "gb_ring2":
 			_gb_press(action)
 		"pick_do":
 			# (the piece picked with a finger: what its button says, done)
 			if not _picked.is_empty():
 				var pk := _picked
 				_picked = {}
+				# (GEAR'S BUTTONS: a ring's EQUIP puts it in place of the ring its tab chose)
+				if GEAR_BUTTONS_LOOK and pk["action"] == "bag" and str(pk["item"].get("slot", "")) == "ring" and is_same(_gb_for, pk["item"]):
+					_gb_into = _gb_ring
 				_press(pk["action"], pk["where"])
+				_gb_into = ""
 		"shelf_take":
 			if not _shelf_pick.is_empty():
 				_press(_shelf_pick[0], _shelf_pick[1])
@@ -2402,18 +2411,18 @@ var _picked := {}
 ## wear to equip”): a LOOK, behind a switch that is off till he has seen its pictures (PICTURES FIRST; its film: check_gear_buttons.gd,
 ## `--only=gearbuttons`). With fingers, a piece picked has under its card its own button on top, the width of the card (EQUIP where
 ## WEAR was; SELL FOR at a vendor's, STASH at the stash, TAKE OFF on one he wears), and under it COMPARE and DROP, side by side, DROP
-## always at the right (none to COMPARE on one he wears). COMPARE lays the piece beside what he has on in its slot, over the game's
-## half (_gb_compare); DROP asks first (_gb_drop). Only the look: the top button does what the one button did; DROP IT only puts
-## the question away, the drop itself being Build's, and whether a piece dropped is gone or left on the floor a rule not yet settled
-## (GB_DROP_FLOOR draws either). Off, the card and its one button as before.
+## always at the right (none to COMPARE on one he wears). COMPARE lays the piece's card beside the card of what he has on in its
+## slot, EQUIPPED over his (_gb_beside); a ring's tabs choose which of his two it is laid beside, and which EQUIP puts it in place
+## of. DROP drops it at once, no question (his answer, by pop-up: “I don’t want it to ask, just drop it.  And it stays on the
+## floor”): out of the bag, or taken off, and laid on the floor where he stands, just beyond his reach (loot.gd drop_piece). With
+## a mouse, the right button on a piece picks it so. Off, the card and its one button as before.
 static var GEAR_BUTTONS_LOOK := false
-## (how the drop question reads till that rule is settled: false, gone for good; true, left on the floor where he stands)
-static var GB_DROP_FLOOR := false
-## (the view over the game's half for the piece picked, "" (none), "compare" or "drop"; the piece it is for; for a ring, which of his
-## two it is laid beside, "ring1" or "ring2")
+## (the view for the piece picked, "" (its card) or "compare"; the piece it is for; for a ring, which of his two it is laid beside
+## and EQUIP puts it in place of, "ring1" or "ring2"; and while a ring's EQUIP is done, that ring)
 var _gb_view := ""
 var _gb_for = null
 var _gb_ring := ""
+var _gb_into := ""
 ## (a button's height: the HUD's own for a finger, hud.gd TOUCH_BUTTON_H)
 const GB_H := 22.0 * K
 ## (WORD_ROOM, WORD_LEX: the tile that turns the bottom, and whether it shows every word; LEXICON, whether it is open, its panel)
@@ -2519,25 +2528,19 @@ func _draw_picked() -> void:
 	var label := _pick_label()
 	var br := Rect2(p.x + 5.0 * K, p.y + h + 3.0 * K, minf(w - 10.0 * K, _width(label, NORMAL) + 16.0 * K), bh)
 	_gbutton(br, label, true, br.has_point(_to_screen(_mouse)))
-	_card_buttons.append([Rect2(_to_panel(br.position), br.size), "pick_do"])
+	_gb_hit(br, "pick_do")
 
 
 # --- GEAR'S BUTTONS (GEAR_BUTTONS_LOOK, a look behind its switch: his words of 30 Nov 2026) ---
 
 ## The piece picked with a finger: its card and its buttons under it; with COMPARE, the card of what he has on there beside it (each
 ## card its own size, where the card shows, nothing else over the screen: his answer to the first pictures, 1 Dec 2026, “The compare
-## is way too big, I don’t want it to take up the whole half of the screen.  Just put the two cards next to each other.”); with
-## DROP, its question (the piece's cell still framed in the friend's cyan on the panel).
+## is way too big, I don’t want it to take up the whole half of the screen.  Just put the two cards next to each other.”).
 func _gb_picked(it: Dictionary, r: Rect2) -> void:
 	if not is_same(_gb_for, it):
 		_gb_for = it
 		_gb_view = ""
 		_gb_ring = ""
-	if _gb_view == "drop":
-		_half(-1)
-		_gb_drop(it, r.position.y + r.size.y / 2.0)
-		_half(0)
-		return
 	var cmp := _gb_view == "compare"
 	var w := 150.0 * K
 	var rows := _gb_rows()
@@ -2546,7 +2549,7 @@ func _gb_picked(it: Dictionary, r: Rect2) -> void:
 	var left := r.position.x + r.size.x / 2.0 >= size.x / 2.0
 	var p := Vector2(r.position.x - w - 4.0 * K, r.position.y) if left else Vector2(r.end.x + 4.0 * K, r.position.y)
 	p.x = clampf(p.x, 4.0, size.x - w - 4.0)
-	# (with COMPARE, room over the cards for what each is: THIS ONE, YOU HAVE ON, or a ring's two tabs)
+	# (with COMPARE, room over the cards for what his is: EQUIPPED, or a ring's two tabs)
 	var head := 0.0
 	var worn := {}
 	if cmp:
@@ -2562,7 +2565,7 @@ func _gb_picked(it: Dictionary, r: Rect2) -> void:
 		for b in row:
 			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - bw, y, w if int(b[3]) < 0 else bw, GB_H)
 			_gbutton(br, b[0], b[2], br.has_point(_to_screen(_mouse)))
-			_card_buttons.append([Rect2(_to_panel(br.position), br.size), b[1]])
+			_gb_hit(br, b[1])
 		y += GB_H + 3.0 * K
 
 
@@ -2583,14 +2586,17 @@ func _gb_press(action: String) -> void:
 		"gb_compare":
 			_gb_view = "compare"
 		"gb_drop":
-			_gb_view = "drop"
+			# (dropped at once, no question: out of the bag or off him, onto the floor where he stands: loot.gd drop_piece)
+			if _picked.is_empty() or loot.first_word_waits():
+				return
+			var pk := _picked
+			_picked = {}
+			_gb_view = ""
+			_say(loot.drop_piece(pk["where"]))
 		"gb_back":
 			_gb_view = ""
 		"gb_ring1", "gb_ring2":
 			_gb_ring = action.trim_prefix("gb_")
-		"gb_drop_yes":
-			# (the drop itself is Build's, and whether it is gone or left on the floor a rule to settle: here the question is put away)
-			_gb_view = ""
 
 
 ## What the piece picked is laid beside: {pieces: what he has on there (none, one, or for a weapon for both hands his weapon and
@@ -2620,8 +2626,8 @@ func _gb_worn(it: Dictionary) -> Dictionary:
 ## (a ring's two tabs: their height)
 const GB_TAB := 13.0 * K
 
-## THE CARD OF WHAT HE HAS ON, beside the piece's own (THIS ONE, at `p`, `w` wide, its buttons `foot` under it), on the side of it
-## away from the panel, each card its own size: YOU HAVE ON over it; a ring's, his left or right one by two small tabs over it; a
+## THE CARD OF WHAT HE HAS ON, beside the piece's own (at `p`, `w` wide, its buttons `foot` under it, no word over it), on the side
+## of it away from the panel, each card its own size: EQUIPPED over it; a ring's, his left or right one by two small tabs over it; a
 ## weapon for both hands, his weapon's card over his off-hand's; an empty slot, a small box with its faint shape, Nothing on. Where
 ## the two would not go side by side (a screen held upright and narrow), his is set over the piece's. Returns where the piece's card
 ## is to go (moved only if his would not fit).
@@ -2658,17 +2664,16 @@ func _gb_beside(p: Vector2, w: float, foot: float, head: float, worn: Dictionary
 		p.x = q.x + cw + gap if left else q.x - gap - w
 	# (his cards: as high as the piece's where they fit, else up off the bottom)
 	q.y = clampf(q.y, 4.0 + head, maxf(4.0 + head, size.y - col - 4.0))
-	# (THIS ONE, over the piece's card, in the friend's cyan its cell is framed in)
-	_small(Vector2(p.x + K, p.y - 8.0 * K), "THIS ONE", PICK)
+	# (no word over the piece's card: his answer, by pop-up, to the pictures; EQUIPPED, his pick, over his)
 	if tabs:
 		var tw := floorf((w - 3.0 * K) / 2.0 / K) * K
 		for k in 2:
 			var rs := "ring%d" % (k + 1)
 			var tr := Rect2(q.x + k * (w - tw), q.y - 3.0 * K - GB_TAB, tw, GB_TAB)
 			_gbutton(tr, ["LEFT RING", "RIGHT RING"][k], false, _gb_ring == rs, true)
-			_card_buttons.append([Rect2(_to_panel(tr.position), tr.size), "gb_" + rs])
+			_gb_hit(tr, "gb_" + rs)
 	elif not ps.is_empty():
-		_small(Vector2(q.x + K, q.y - 8.0 * K), "YOU HAVE ON" if ps.size() == 1 else "YOU HAVE ON: BOTH COME OFF", DIM)
+		_small(Vector2(q.x + K, q.y - 8.0 * K), "EQUIPPED" if ps.size() == 1 else "EQUIPPED: BOTH COME OFF", DIM)
 	if ps.is_empty():
 		var box := Rect2(q, Vector2(none_w, CELL + 6.0 * K))
 		_gbox(box, BOX, EDGE)
@@ -2722,65 +2727,26 @@ func _gb_arrow(at: Vector2, up: bool, c: Color) -> void:
 		draw_rect(Rect2(at.x + (3 - row) * K, at.y + i * K, (2 * row + 1) * K, K), c)
 
 
-## THE DROP QUESTION, over the game's half against the panel's edge, level with the piece, as the burn question is (_draw_reading):
-## the piece, its name in its rarity's colour; what dropping it does (gone for good; or, GB_DROP_FLOOR, left on the floor where he
-## stands); DROP IT, pink, and CANCEL.
-func _gb_drop(it: Dictionary, mid: float) -> void:
-	var W := _hw()
-	var cw := 190.0 * K
-	var inner := cw - 10.0 * K
-	var name_lines := _wrap(str(it["name"]), inner - CELL - 4.0 * K, NORMAL).slice(0, 2)
-	var says: Array = []
-	if _picked["action"] == "worn":
-		says.append(["You are wearing it.", DIM, SMALL])
-	if GB_DROP_FLOOR:
-		says.append(["It is left on the floor where you stand.", TEXT, NORMAL])
-		says.append(["You can pick it up again.", DIM, SMALL])
+## A button of the piece's card, `r` as it is drawn on the screen, kept to be pressed (_card_buttons, in the panel's lay: _to_panel).
+## The card lies beside its cell and may run over the seam between the screen's two halves, where the panel's lay jumps: the part
+## past the seam kept as well (else a press there missed it and fell on the bag's cells under it).
+func _gb_hit(r: Rect2, id: String) -> void:
+	var a := r
+	var b := Rect2()
+	if _tall():
+		var top := size.y - _ph()
+		if r.position.y < top and r.end.y > top:
+			a = Rect2(r.position, Vector2(r.size.x, top - r.position.y))
+			b = Rect2(Vector2(r.position.x, top), Vector2(r.size.x, r.end.y - top))
 	else:
-		says.append(["It is gone for good.", TEXT, NORMAL])
-		var n: int = it.get("imbues", []).size()
-		if n > 0:
-			says.append(["The %s burned into it %s with it." % ["word" if n == 1 else "%d words" % n, "goes" if n == 1 else "go"], DIM, SMALL])
-	var rows: Array = []
-	for s in says:
-		for part in _wrap(s[0], inner, s[2]):
-			rows.append([part, s[1], s[2]])
-	var head := maxf(CELL, 9.0 * K * name_lines.size() + 7.0 * K)
-	var tall := 0.0
-	for r in rows:
-		tall += (9.0 if r[2] == NORMAL else 7.0) * K
-	var ch := 5.0 * K + 11.0 * K + head + 5.0 * K + tall + 4.0 * K + GB_H + 5.0 * K
-	var cx := 2.0 * W - 3.0 * K - cw
-	var cy := clampf(roundf(mid - ch / 2.0), 3.0 * K, _vh() - ch - 3.0 * K)
-	_gbox(Rect2(cx, cy, cw, ch), INK, EDGE)
-	var y := cy + 5.0 * K
-	_top(Vector2(cx + 5.0 * K, y), "DROP IT?", NORMAL, TEXT)
-	y += 11.0 * K
-	var cell := Rect2(cx + 5.0 * K, y, CELL, CELL)
-	_gbox(cell, BG2, loot.RARITY_COLOR[int(it["rarity"])])
-	_icon_at(it["icon"], cell)
-	var ty := y + K
-	for ln in name_lines:
-		_top(Vector2(cell.end.x + 4.0 * K, ty), ln, NORMAL, loot.RARITY_COLOR[int(it["rarity"])])
-		ty += 9.0 * K
-	_small(Vector2(cell.end.x + 4.0 * K, ty), "%s %s" % [RARITY_NAMES[int(it["rarity"])], str(it.get("kind", ""))], DIM)
-	y += head + 5.0 * K
-	for r in rows:
-		_top(Vector2(cx + 5.0 * K, y), r[0], r[2], r[1])
-		y += (9.0 if r[2] == NORMAL else 7.0) * K
-	y += 4.0 * K
-	var bw := floorf((inner - 3.0 * K) / 2.0 / K) * K
-	var blink := sin(_t * 7.0) > 0.0
-	for i in 2:
-		var br := Rect2(cx + 5.0 * K + i * (inner - bw), y, bw, GB_H)
-		if i == 0:
-			_gbox(br, Color(PRESS, 0.35 if blink else 0.18), PRESS)
-			_mid(br, "DROP IT", NORMAL, Color.WHITE)
-			_card_buttons.append([br, "gb_drop_yes"])
-		else:
-			_gbox(br, BOX, EDGE)
-			_mid(br, "CANCEL", NORMAL, TEXT)
-			_card_buttons.append([br, "gb_back"])
+		var W := size.x / 2.0
+		if r.position.x < W and r.end.x > W:
+			a = Rect2(r.position, Vector2(W - r.position.x, r.size.y))
+			b = Rect2(Vector2(W, r.position.y), Vector2(r.end.x - W, r.size.y))
+	if b.has_area():
+		_card_buttons.append([Rect2(_to_panel(a.position), a.size), id, Rect2(_to_panel(b.position), b.size)])
+	else:
+		_card_buttons.append([Rect2(_to_panel(r.position), r.size), id])
 
 
 ## A frame of one game pixel round `r` (ui/town.ts: where letting go will put what is carried).

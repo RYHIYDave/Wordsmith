@@ -1399,6 +1399,48 @@ func lay_item(at: Vector2, it: Dictionary) -> void:
 	_drop("gear", _scatter(at), it["icon"], {"item": it})
 
 
+## GEAR'S BUTTONS, DROP (his words, 30 Nov 2026: “Gear need a drop button and a compare button.  Change wear to equip”; his answer,
+## by pop-up: “I don’t want it to ask, just drop it.  And it stays on the floor”): a piece of the bag (`where` its place) or one he
+## wears (`where` its slot, taken off) dropped at once, as it is (the words burned into it stay in it), laid on the floor where he
+## stands, in town as on a floor, a little beyond his reach (drop_spot) so that it is not taken straight back up; floor loot from
+## then on, picked up again by walking onto it, and gone with the place as any loot left lying (nothing on a floor is saved).
+## What it says.
+func drop_piece(where) -> String:
+	var it = piece(where)
+	if it == null:
+		return ""
+	if where is String:
+		gear[where] = null
+	else:
+		bag.remove_at(int(where))
+	derive()
+	if hero != null and stands != null and map != null:
+		_drop("gear", drop_spot(hero.world), it["icon"], {"item": it, "dropped": true})
+	return "%s dropped" % it["name"]
+
+
+## (DROP) Where a piece he drops lies: on floor round him, a little beyond his reach (GEAR_TAKE), apart from other gear lying there
+## where it can be; failing all, the nearest floor (a piece he dropped waits for him to have stepped off it all the same: _process).
+func drop_spot(at: Vector2) -> Vector2:
+	var a0 := randf() * TAU
+	for apart in [true, false]:
+		for r in [GEAR_TAKE + 0.35, GEAR_TAKE + 0.65, GEAR_TAKE + 1.0]:
+			for k in 16:
+				var p: Vector2 = at + Vector2.from_angle(a0 + k * TAU / 16.0) * float(r)
+				if not map.walkable(floori(p.x), floori(p.y)) or map.in_wall(p.x, p.y):
+					continue
+				if not map.step.is_empty() and not _on_floor(p):
+					continue
+				var clear := true
+				if apart:
+					for d in _drops:
+						if d["kind"] == "gear" and (d["at"] as Vector2).distance_to(p) < 0.6:
+							clear = false
+				if clear:
+					return p
+	return floor_near(at)
+
+
 ## (QUESTS1115, game.ts layOut) A piece of a pick of three laid out before `by` (the armourer), at `at`: taken, the others go back.
 func lay_pick(at: Vector2, it: Dictionary, by: String) -> void:
 	_drop("gear", at, it["icon"], {"item": it, "choice": by})
@@ -1525,8 +1567,11 @@ func _process(dt: float) -> void:
 		# (a word stands in its light for a moment before it can be taken: it is an event, not a coin; the Meldstone, while it
 		# bursts up and comes down to hang)
 		if d["age"] >= (float(_tune["wordStands"]) if d["kind"] == "word" else STONE_STANDS if d["kind"] == "stone" else WAIT):
+			# (DROP: a piece he dropped is not taken up again till he has once been out of its reach)
+			if d.get("dropped", false) and dist > GEAR_TAKE:
+				d["dropped"] = false
 			if d["kind"] == "gear":
-				take = picked == "" and dist <= GEAR_TAKE and _take_item(d["item"])
+				take = picked == "" and dist <= GEAR_TAKE and not d.get("dropped", false) and _take_item(d["item"])
 				# (QUESTS1115: one of the armourer's pick taken: the others laid with it go back, game.ts pickTaken)
 				if take and d.has("choice"):
 					picked = str(d["choice"])
@@ -1639,8 +1684,9 @@ func _two_handed() -> bool:
 
 
 ## Wear a piece from the bag (game.ts equipFromBag): what was worn there goes into the bag in its place; a two-handed
-## weapon sends the off-hand to the bag too.
-func equip_from_bag(i: int) -> void:
+## weapon sends the off-hand to the bag too. (GEAR'S BUTTONS: a ring put on in place of the one `into` names, "ring1" or "ring2",
+## his left or right, as its tab chose.)
+func equip_from_bag(i: int, into := "") -> void:
 	var it: Dictionary = bag[i]
 	var slots := slots_for(it)
 	var slot: String = slots[0]
@@ -1648,6 +1694,8 @@ func equip_from_bag(i: int) -> void:
 		if gear[s] == null:
 			slot = s
 			break
+	if into != "" and slots.has(into):
+		slot = into
 	if slot == "offhand" and _two_handed():
 		say("Your weapon takes both hands", MSG_BAD)
 		return
