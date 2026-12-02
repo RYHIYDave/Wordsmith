@@ -1143,7 +1143,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "obelisks"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	# (a test hero: never saved, and nothing of the save read; one fallen, woken from what was kept of him in memory)
@@ -1164,7 +1164,8 @@ func _ready() -> void:
 		saving = false
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
 			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
-			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0):
+			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
+			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
@@ -1181,6 +1182,16 @@ func _ready() -> void:
 			_restored = tf["run"]
 			first = open_at()[0]
 			arrive = open_at()[1]
+	elif _arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started:
+		# (A NORMAL HERO FALLEN ON FLOORS 6 TO 10, as in play: check_death_610.gd; a hero made for the first floor of it, as the level
+		# select makes one, saved as he goes)
+		var D610 := preload("res://scripts/check_death_610.gd")
+		D610.started = true
+		D610.cases = D610.make_cases(_arg("floors"), _arg("ways"))
+		_restored = trial_run(_arg("cls") if _arg("cls") != "" else "warrior", D610.first_floor())
+		Save.restore_run(self, _restored)
+		first = "floor%d" % D610.first_floor()
+		arrive = "start"
 	elif trial >= 2:
 		_restored = trial_run(str(fresh["cls"]), trial)
 		Save.restore_run(self, _restored)
@@ -1345,13 +1356,13 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		# (THE PRACTICE ROOM: the game begun again with the practice hero in the arena; never saved)
 		new_hero = {"cls": c, "practice": true}
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_begin_again()
 		return
 	if floor > 0:
 		# (THE LEVEL SELECT: the game begun again with the test hero made ready for the floor picked, straight to it; never saved)
 		new_hero = {"cls": c, "trial": floor}
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_begin_again()
 		return
 	next_mode = m
 	if _restored.is_empty():
@@ -1367,7 +1378,7 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 	if saving:
 		Save.write(self, null)
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_begin_again()
 
 
 ## THE LEVEL SELECT'S TEST HERO for a class and a floor from the second (game.ts forTrial, readyFor: made by the game itself,
@@ -1532,7 +1543,25 @@ func end_run() -> void:
 	new_hero = {}
 	wake_note = ""
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_begin_again()
+
+
+## THE GAME BEGUN AGAIN (its scene loaded afresh: a fallen hero's "Back to town" or "New run", END RUN, a new hero over a saved
+## one, the practice room, the level select), ONCE THE PRESS THAT ASKED FOR IT IS OVER, never in the middle of it. The engine takes
+## the old game off the screen the moment it is asked (SceneTree.change_scene_to_node), so a press handled where it asked found
+## itself off the screen: touch.gd and minimap.gd then call get_viewport().set_input_as_handled() on no screen at all. On a
+## computer that is only a script error; in the app's build (a release build: Godot checks no null there) it reads memory at
+## nothing, and the app closes: the likeliest cause of his iPhone's closing as he tapped "Back to town" on the death screen (his
+## words, 1 Dec 2026: “The game crashed when I died”). `--only=death610 --tap=1` (check_death_610.gd) taps it as a finger does.
+## Asked twice before it is done, once.
+var _beginning_again := false
+
+
+func _begin_again() -> void:
+	if _beginning_again:
+		return
+	_beginning_again = true
+	get_tree().reload_current_scene.call_deferred()
 
 
 ## THE CLASS CARDS over everything, the game held behind them (main.ts, mode 'title'); the hero picked begins the run where `first`
@@ -4348,6 +4377,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A FALLEN HERO, Normal and Hardcore: check_fall.gd; and the real way of it, the game begun again from its save: fall_live)
 	if _arg("only") == "fall_live":
 		await preload("res://scripts/check_fall.gd").new().live(self, hero, dir)
+		return
+	# (A NORMAL HERO FALLEN ON FLOORS 6 TO 10, as in play, the game begun again from its save each time: check_death_610.gd)
+	if _arg("only") == "death610":
+		await preload("res://scripts/check_death_610.gd").new().run(self, hero, dir)
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
@@ -9045,7 +9078,7 @@ func death_done() -> void:
 		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
 	if saving or trial > 0:
-		get_tree().reload_current_scene()
+		_begin_again()
 	else:
 		# (a check, saving nothing: he is up again where he came in, and the fall is over)
 		hero._back()

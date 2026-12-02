@@ -163,7 +163,9 @@ func _input(e: InputEvent) -> void:
 			if h[0].has_point(p):
 				_press(h[1])
 				break
-		get_viewport().set_input_as_handled()
+		# (a press that began the game again may have taken this screen away: main.gd _begin_again)
+		if is_inside_tree():
+			get_viewport().set_input_as_handled()
 		return
 	var W := floorf(size.x / 2.0)
 	var mw := minf(66.0, floorf(W * 0.2))

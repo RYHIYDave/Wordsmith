@@ -1,0 +1,84 @@
+# THE IPHONE APP'S CRASH REPORTS, read from App Store Connect (a diagnostic; it changes nothing at Apple and builds nothing).
+# When a TestFlight app closes by a crash, the phone offers to share it with the developer; a crash he lets it share lands in App
+# Store Connect (TestFlight, Crashes), and its API gives it back to the key the iPhone build already uses (ASC_KEY_ID,
+# ASC_ISSUER_ID, ASC_KEY_P8: App Store Connect API key, Admin access). This reads them and prints, for each, only what says what
+# crashed: when, which build, the phone's model and system, the exception and its address, and the crashed thread's first frames.
+# NOTHING THAT NAMES HIM (his email, his comment, the phone's identifiers): the repository and so this run's log are public.
+# A phone that closes the app for want of memory (iOS's jetsam) makes no crash report, so no entry here is itself a sign of that.
+# Runs by hand only (Actions, iPhone crash reports, Run workflow): nothing runs against Apple on its own.
+name: iPhone crash reports
+
+on:
+  workflow_dispatch:
+
+jobs:
+  crashes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The crashes his phone shared
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_P8" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ]; then echo "No App Store Connect key"; exit 0; fi
+          pip install --quiet pyjwt cryptography requests
+          python3 - <<'PY'
+          import os, re, time, jwt, requests
+          kid = os.environ["ASC_KEY_ID"].strip()
+          iss = os.environ["ASC_ISSUER_ID"].strip()
+          key = os.environ["ASC_KEY_P8"].strip() + "\n"
+          now = int(time.time())
+          tok = jwt.encode({"iss": iss, "iat": now, "exp": now + 1000, "aud": "appstoreconnect-v1"}, key, algorithm="ES256",
+                           headers={"kid": kid, "typ": "JWT"})
+          H = {"Authorization": "Bearer " + tok}
+          API = "https://api.appstoreconnect.apple.com"
+
+          def get(path, **params):
+              r = requests.get(API + path, headers=H, params=params, timeout=60)
+              if r.status_code != 200:
+                  errs = [e.get("title", "") + ": " + e.get("detail", "") for e in r.json().get("errors", [])] if r.headers.get("content-type", "").startswith("application/json") else [r.text[:200]]
+                  print("  %s -> %d %s" % (path, r.status_code, "; ".join(errs)))
+                  return None
+              return r.json()
+
+          apps = get("/v1/apps", **{"filter[bundleId]": "com.wordsmithgame.wordsmith"})
+          if not apps or not apps["data"]:
+              print("The app is not found under this key."); raise SystemExit(0)
+          app = apps["data"][0]["id"]
+          builds = {}
+          b = get("/v1/builds", **{"filter[app]": app, "limit": 50, "sort": "-uploadedDate", "fields[builds]": "version,uploadedDate"})
+          for x in (b or {}).get("data", []):
+              builds[x["id"]] = x["attributes"]["version"]
+          print("Builds:", ", ".join(sorted(set(builds.values()), key=lambda v: int(v) if v.isdigit() else 0)))
+          subs = get("/v1/apps/%s/betaFeedbackCrashSubmissions" % app, limit=50, sort="-createdDate", include="build")
+          if subs is None:
+              subs = get("/v1/apps/%s/betaFeedbackCrashSubmissions" % app, limit=50)
+          if subs is None:
+              raise SystemExit(0)
+          print("Crash reports shared from TestFlight: %d" % len(subs["data"]))
+          keep = re.compile(r"^(Exception Type|Exception Subtype|Exception Codes|Exception Reason|Termination Reason|Termination Description|Triggered by Thread|Crashed Thread|Version|OS Version|Hardware Model|Code Type|Date/Time|Launch Time)\s*:")
+          for s in subs["data"]:
+              a = s["attributes"]
+              bid = ((s.get("relationships", {}).get("build", {}) or {}).get("data") or {}).get("id")
+              print("\n== %s, build %s, %s, iOS %s, up %s s, %s%% battery" % (a.get("createdDate"), builds.get(bid, "?"), a.get("deviceModel"),
+                    a.get("osVersion"), int((a.get("appUptimeInMilliseconds") or 0) / 1000), a.get("batteryPercentage")))
+              log = get("/v1/betaFeedbackCrashSubmissions/%s/crashLog" % s["id"])
+              text = (((log or {}).get("data") or {}).get("attributes") or {}).get("logText") or ""
+              if not text:
+                  print("  (no log text)"); continue
+              lines = text.splitlines()
+              for ln in lines:
+                  if keep.match(ln.strip()):
+                      print("  " + ln.strip())
+              # the crashed thread's first frames (a .ips report's JSON is not parsed: its lines with a frame's image and offset)
+              for i, ln in enumerate(lines):
+                  if re.match(r"^Thread \d+ (name: .*)?Crashed:", ln) or re.match(r"^Thread \d+ Crashed:", ln):
+                      for f in lines[i:i + 16]:
+                          print("  | " + f)
+                      break
+              else:
+                  m = [ln for ln in lines if '"triggered"' in ln or '"faultingThread"' in ln]
+                  print("  (%d lines; %s)" % (len(lines), " ".join(x.strip() for x in m[:2])))
+          PY
