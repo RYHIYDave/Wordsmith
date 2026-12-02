@@ -202,7 +202,8 @@ through chat, so the art and sounds go into the project whole).
   - WHAT A MOVE BECOMES WITH ITS WORDS (`scripts/words.gd`; game/words.ts resolveSkill; its tables taken from the game by
     `tools/godot_words.ts`): held against the game's own on 1671 loadouts, every number, name and line of text the same.
     The slots open as the game opens them (`scripts/loadout.gd`): none until the wordsmith's ring is lit, one in front at
-    once, one behind from level 4, the seconds at 15 and 20; one damage word a side.
+    once, one behind from level 4, the seconds at 20 and 30 (`words.gd` SLOTS_LATER, his pick of 2 Dec 2026; before, at 15
+    and 20); one damage word a side.
   - WHAT THEY DO IN THE FIGHT (`scripts/hero.gd` hit_monster, `monster.gd`, `monsters.gd`, `wakes.gd`; game.ts strike,
     hitMonster, landed, wake, updateZones): Power's harder, bigger blow and its splash, and behind, might that builds;
     Flame's explosion and burning; Frost's burst, its chill and a second hit's freeze; Lightning jumping on from enemy to
@@ -3530,6 +3531,78 @@ leave on the floor is his rules' and is not made there.
   `--only=lairfetch` 4 of 4; a probe of floor 9 with the switch as the game has it (not kept): the chieftain from `warchief8`, the
   Mist Wolf from its own `mistwolf` as before, each fighting the hero 20 s (the wolf's bite and claw, his smash), not a frame of
   either without its picture; `tests/chieftain_redraw.test.ts` 4 of 4. Not one SCRIPT ERROR.
+
+## A new word slot's moment: how it looks (the Art agent, 2 Dec 2026; SLOT_MOMENT_LOOK ON at his yes to the films, below)
+
+The card `open-the-second-word-slots-later-front-20-behind-30`. His pick, 2 Dec 2026, by pop-up, for a new slot to get its own
+moment as a new move does: “Yes, make it a moment (Recommended)”; his words of 1 Dec: “i didnt even notice the third slot opening
+up and finally noticed when the 4th opened.” The design `docs/gameplay/word_slots_later.md` (Design's branch), the words
+`docs/story/slot_moment.md` (Story's, merged in). Art's part only, the LOOKS; the rule (the levels 20 and 30, `SLOTS_LATER`) and
+when the moment is begun (`SLOT_MOMENT`) are Build's.
+
+- THE SWITCH: `words.gd` `SLOT_MOMENT_LOOK`, OFF. Off, nothing of it is read or drawn: the film driver below, run with `--look=0` on
+  this branch and on `main` (35135e5b) with only the driver added, made the same 486 pictures to the pixel, wide (1266x585) and
+  upright (585x1266): every frame of the three moments and every still, the gear screen's included.
+- WHAT BUILD CALLS: `main.gd slot_moment(side)` ("front" or "behind") as the attacks' own slots grow. It sets `main.slot_toast`
+  ({side, k, n, t}: the new slot is the last on its side) and marks the empty new slot of each open move in `main.slot_fresh`
+  ("<move>:<side>:<k>").
+- (1) THE BOX (`hud.gd _slot_toast`), a new move's box (`_move_toast`) in all but its picture and words, its timing the same (3.4 s,
+  after a new move's, never over it): NEW WORD SLOT; the picture of an attack's plate twice the HUD's size, his quick attack's own
+  picture on it, the plain notches of that side and the new one, the last, opening out from its middle with a flash of white, then
+  lit cyan and beating, a burst of rays as it opens (`_slot_pic`); IN FRONT or BEHIND large beside it, flashing white then cyan; and
+  the line under it, “Set a word behind each attack.”, “Set two words in front of each attack.”, “Set two words behind each attack.”.
+- (2) THE PLATES (`hud.gd _phrase`, `_empty_new`, `_new_notch`): on each attack's plate the new notch opens out from its middle at
+  0.3 s over 0.35 s, the plate growing with it, with a new move's flourish (`_flourish`: the flash, the two rings, the rays, the
+  sparks); lit cyan with a halo while the moment lasts, settling into the plain notch over its last 0.6 s. How the plates stand
+  (side by side or stacked) and how tightly they are written is settled with the slot open in full, at once, as without the
+  moment, so they never jump while it opens. The Lunge's button shows no empty slots, so nothing opens on it.
+- (3) THE GEAR SCREEN (`inventory.gd`, ATTACKS): an empty slot in `slot_fresh` drawn with a cyan edge breathing, a cyan glow round
+  it, its plus lit and a little lower under a small NEW; once a word is in it its mark is gone for good (erased as the page is
+  drawn; Build may rather erase it where a word is set).
+- THE FILM DRIVER: `--only=slotmoment --shots=<dir>` (`film_slot_moment.gd`), on floor 1, the Warrior: the look on for the run
+  (`--look=0` off), the rule faked by the words' own table (`slotOpens` 1, 20 / 4, 30), `--levels=4,20,30`. Each: the hero at the
+  level below with words set and one held that fits, the game's own level-up (`loot.gain_xp`: its news line, its offer), then
+  `slot_moment`; every frame kept (`frames_<level>`), stills, and the gear screen marked, with the word in hand, and with it set.
+- FOR BUILD: the level-up's offer of a held word opens the gear screen 0.9 s after the level (`loot.gd _offer`), which would cut the
+  moment off; the driver holds it till the moment is over. Build should do the same (the offer waits while `slot_toast` is up).
+
+## The attacks' second word slots later, front 20, behind 30, and a new slot's moment begun (the Build agent, 2 Dec 2026; SLOTS_LATER, SLOT_MOMENT and SLOT_MOMENT_LOOK ON at his word)
+
+The card `open-the-second-word-slots-later-front-20-behind-30`; the design `docs/gameplay/word_slots_later.md` part d, the words
+`docs/story/slot_moment.md`, the looks above. His picks, 2 Dec 2026, by pop-up: “Yes, 20 and 30 (Recommended)”; “Yes, make it a
+moment (Recommended)”; to the moment's films: “Yes, looks good (Recommended)”.
+
+- THE RULE (`words.gd` `SLOTS_LATER`, ON): one in front with the ring, one behind at 4, the second in front at 20, the second
+  behind at 30. `slot_opens()` (its lists on, the words' own table off), `socket_count` counts it, `every_slot_level()` (30 on, 20
+  off). `words.json` and `defs.ts` left alone. `--slotslater=1` / `=0` for the checks.
+- A SLOT THAT CLOSES (`loadout.gd trim`): its word goes into an empty open slot on its side of the same move first, else back among
+  his words; never lost. So for an old save (`save.gd restore_run`, after `set_level`) and for a unique taken off (the Dog-Eared
+  Page). An old save's closed slot is told once as he comes into town, in the word colour (`main.slot_note`, `say_slot_note`):
+  “The second word slot IN FRONT now opens at level 20.” (or BEHIND ... 30), then “Back with your words: SWIFT.” where any came
+  back (a count, “x2”, where more than one). The feed shows the newest line on top.
+- THE MOMENT (`words.gd` `SLOT_MOMENT`, ON): `loot.gd gain_xp` says the slot's line and calls `main.slot_moment(side)` only where his
+  attacks' OWN slots grow (`loadout.slots_at`: not with the Dog-Eared Page worn, nor in the practice room), at 4 behind, 20 in front,
+  30 behind. The level-up's offer of a held word waits while the moment is up (`loot.gd _offer`, `main.slot_moment_up`), then opens
+  the gear screen 0.9 s after it, as ever. The new slots' marks are the hero's own (`loadout.gd fresh`; `main.slot_fresh` reads
+  it), each move's own new slot; cleared where a word is set (`loadout.gd put`, `filled`: the gear screen's exact slot), no longer
+  as the page is drawn; kept in the save (`slotFresh`, written only while there are any).
+- THE CHECKS THAT WANTED A SECOND WORD BEHIND AT LEVEL 20: `check_words610.gd ui` (run by `--only=wordsui`) and `check_two_melds.gd`
+  open every slot as the practice room has them (`L.practice`, put back after), their level unchanged. `--only=wordsui`'s second
+  slot step is at the second in front's level (20). The others that set level 20 set no second word behind, or set the slots by
+  hand (`check_bughunt.gd`), and are left alone.
+- THE NEW CHECK, `--only=slotslater --shots=<dir>` (`check_slots_later.gd`): the count off and on, the ring dark, the practice room,
+  the Dog-Eared Page, the Third Word; the levels gained 19 to 20 and 29 to 30 (line, offer, moment); 1 to 30 one by one, the
+  moment at 4, 20 and 30 only; the offer waiting for the moment, the look on; the marks set, cleared, saved and put back; old saves
+  at 17 and 25 (words moved, back, a meld back as itself, every word still his, the lines told once; off, as saved); the Dog-Eared
+  Page taken off at 17; the level select's floor 10 and 15 heroes.
+
+CHECKS, 2 Dec 2026, on this branch with all three switches on, one at a time, each its own XDG_DATA_HOME, `xvfb-run -a godot --path
+godot --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `slotslater` 28 of 28;
+`slotmoment` the three moments (4 behind, 20 in front, 30 behind) begun by the game's own level-up, the gear screen's marks gone
+where a word is set; `wordsui` 61 lines, 0 wrong (its level 20 step and floors 6 to 10's nine words among them); `meld` 15 lines,
+0 wrong; `twomelds` 40 of 40; `gearbuttons` 15 checks, 0 wrong; `save_write` then `save_read` 11 of 11; and `save_read` of that
+save made an old one by hand (level 17, LIGHTNING and SWIFT in front of the Smash): back in town at 17, LIGHTNING kept, SWIFT among
+his words, the two lines in the feed. Not one SCRIPT ERROR.
 
 ## Not in it yet
 

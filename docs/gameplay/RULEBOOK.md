@@ -7,7 +7,7 @@ levels of Version 19.5, the master rune-stone of Version 19.6, the monster packs
 the monsters' attacks of Version 19.8, the new monsters, leaders and rings of Version 19.9, the
 fixes and word slots of Version 20.0, the skill trees and the controller of Version 20.1, and his
 new shape for the game of 10 Oct, sets of five floors with the Crypt first, written in), and both
-change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. The two pictures in the doc are written out here in words. How it was
+change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. Since 2 Dec (the same, by the Build agent, at his pick “Yes, 20 and 30 (Recommended)”): the attacks' second word slots at levels 20 and 30, and a new slot's moment. The two pictures in the doc are written out here in words. How it was
 found: `docs/gameplay/interview.md`.
 
 Wordsmith is a dungeon delver for phone and PC where words are the power: tense at the start,
@@ -192,14 +192,22 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   the first, the floors and then the endless levels, held at triple: a named monster's or a guardian's
   of carrying one, an ordinary monster's, a chest's and a vault's, the Bells'. Floor 6, where melding
   opens, 1.5 times; floor 15, 2.4 times; triple from Endless 6.
-- **Slots:** none until the wordsmith’s ring is lit; then one in front, with the first word; the
-  second in front at level 4, one behind at level 15 and the second behind at level 20 (since
-  Version 20.0; your words of 9 Oct, 22:25: “I want you to have a little time experimenting with the
-  words before another one is available.”; 22:51: “Move slot 2 back to level 4.” and “That should be
-  early”; 22:52: “Two is enough for a long time I think”. From Version 19.5 they opened at 5, 7 and
-  10.) A slot is not shown until it opens. In the practice room every slot is open, whatever the
-  level. Very late, a third in front at 15 and a third behind at 20 (an idea, switched off: its
-  levels to be set again, now that the slots behind open at 15 and 20).
+- **Slots:** none until the wordsmith’s ring is lit; then one in front, with the first word; one
+  behind at level 4; the second in front at level 20, and the second behind at level 30, just past
+  the end of the story, in the first few endless levels (since 2 Dec 2026; your words of 1 Dec
+  2026: “id say lvl 20, then maybe the second behind slot at lvl 30 or later.”; your pick of 2 Dec:
+  “Yes, 20 and 30 (Recommended)”). A hero saved with a word in a slot that has closed keeps it: it
+  moves to an empty slot on the same side, or goes back among your words, and you are told which.
+  A new slot has its moment on the screen, as a new move has (your pick of 2 Dec: “Yes, make it a
+  moment (Recommended)”).
+  Before, from Version 20.0, they opened at 4, 15 and 20 (your words of 9 Oct, 22:25: “I want you to
+  have a little time experimenting with the words before another one is available.”; 22:51: “Move
+  slot 2 back to level 4.” and “That should be early”; 22:52: “Two is enough for a long time I
+  think”), in the order of your words of 17 Oct: “Let’s switch the second word slot unlock to the
+  after slot.   Third is the second before slot”. From Version 19.5 they opened at 5, 7 and 10. A
+  slot is not shown until it opens. In the practice room every slot is open, whatever the level.
+  Very late, a third in front and a third behind (an idea of the first game's, switched off and
+  not in the game: its levels to be set again, past level 30).
 - **Forging:** three of the same word forge into one stronger word at the wordsmith, up to rank V.
   **Rank II (since Version 23.7):** two of the same damage word and a meld's runedust, at the
   wordsmith's melding page, make that word at rank II (Power II, Flame II, Frost II, Lightning II,
@@ -522,7 +530,7 @@ changes one only with your yes.
 | A flask heals | 45% of life | `TUNE.potionHeal` |
 | Kills to refill a charge | 18 | `TUNE.potionKills` |
 | Word slots | none until the ring is lit; then 1 in front, with the first word, once the ring has powered up (4.7 s) | `SLOT_OPENS`, `QUEST_ITEM.ringSecs` |
-| The other slots open | the second in front at level 4; behind, at level 15 and level 20 | `SLOT_OPENS_FIRST` |
+| The other slots open | one behind at level 4; the second in front at level 20, the second behind at level 30 | `words.gd` `SLOTS_LATER` (the first game's `SLOT_OPENS_FIRST`) |
 | The quest’s line at the top | 6 s as the stone is taken, and 6 s on coming into town with it | `QUEST_ITEM.promptSecs` |
 | Leech on a monster | heals what its blow takes (a minion half) | `game.ts` `hurtHero` |
 | The moves open | tap at level 1, tap and hold at 2, the swipe at 5 | `MOVE_OPENS` |
@@ -542,7 +550,7 @@ changes one only with your yes.
 | The new monsters | the Shade from dungeon 2, the Boneward from 3, the Golem from 4 | `MONSTERS` |
 | Their big moves | the Boneward’s spear every 6 s at most, the Golem’s skull every 5 s, the champion’s cry every 14 s (it lasts 5 s), the great shot every 8 s, the censer every 7 s (its smoke 3 s), the chieftain’s slam every 7 s | `MONSTER_MOVES`, `RALLY`, `SMOKE` |
 | The first pack | 3 slow skeletons: speed 2 (3 for the rest), a quarter of a blow, the life of one and a half bare taps | `FIRST_DUNGEON.softball` |
-| The third slot (switch off) | level 15 in front, level 20 behind | the note on `SLOT_OPENS` |
+| The third slot (an idea, not in the game) | its levels to be set again, past level 30 | the note on `SLOT_OPENS` (the first game's) |
 | Words a boss gives | 1, and a chance of a second: 6% for each dungeon past the first, 25% more for each gate word | `TUNE.bossExtraPerDepth`, `bossExtraPerWord` |
 | The Greater boss | every fifth dungeon, with twice the life | `game.ts` |
 | Words on the gate | up to 3 | `TUNE.planMax` |
@@ -560,7 +568,7 @@ it goes in.
 | --- | --- | --- |
 | Normal and Hardcore | Both, since Version 19.1 | Done |
 | Endless mode, past the last floor built | Since Version 23.3 | Done |
-| The first levels | Since Version 19.5 | Done: the ring dark until the master rune-stone goes in, then powering up, since Version 19.6; the first word once it has powered up, and the slots at 4, 15 and 20, since Version 20.0 |
+| The first levels | Since Version 19.5 | Done: the ring dark until the master rune-stone goes in, then powering up, since Version 19.6; the first word once it has powered up, and the slots at 4, 15 and 20, since Version 20.0; at 4, 20 and 30 since 2 Dec 2026 |
 | The new words | Thirteen since Version 19.3: Heavy, Precise, Frenzied and Guarding; seventeen since Version 23.8: Pulling, Splitting, Hexing and Stilling, from floor 11 down; eighteen since 23.9: Binding; and Volatile's five melds | Mystical, Power for attacks only, Volatile's bomb |
 | Sets of five floors, each themed to its bosses, on down without end | One dungeon after another, with no end | Each set its own bosses, monsters and look, with the art chat: the Crypt first |
 | A boss of its own on every floor; a lair boss on every fifth | The Warden ends every dungeon; a Greater Warden, with twice the life, every fifth | The Crypt’s: the Headsman, the Chained One and the amalgamation (the art chat’s, with your yes), and the fleshmancer, not yet drawn |
