@@ -1687,6 +1687,10 @@ func _build(where: String, arrive: String) -> void:
 	var ground := GroundArt.new(dir if FileAccess.file_exists(dir + "/ground.json") else TOWN_DIR)
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
 	if is_home(where):
+		# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the Armourer's and the Mystic's shelves anew if he has gained a level since
+		# they were last stocked; only here, as he comes in, never during a visit)
+		if loot.restock_due():
+			loot.roll_shops()
 		loot.roll_word_stock(last_floor)
 
 	# THE PLACE'S LOOK as the game draws it (look.gd), where tools/godot_looks.ts has recorded one; else the plain ground
@@ -4361,6 +4365,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TOWN'S OTHER SERVICES: the stranger's gamble, the stash, the Lexicon: check_services.gd)
 	if _arg("only") == "services":
 		await preload("res://scripts/check_services.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: check_vendors.gd)
+	if _arg("only") == "vendors":
+		await preload("res://scripts/check_vendors.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CAMP INSIDE VELLUM'S GATE, his town from floor 10 on: check_camp.gd)

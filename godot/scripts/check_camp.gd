@@ -102,8 +102,10 @@ func run(main, hero, dir: String) -> void:
 	await M._key(KEY_E)
 	await M._wait(0.4)
 	await M._snap(dir + "/c04_his_half.png")
-	_line(M._inv.visible and M._inv.wsmith == "trade" and loot.word_stock == ["swift", "twin", "vast"] and loot.word_price() == 2700,
-		"the wordsmith: his half (%s), his shelf %s at %d (the game's: swift, twin, vast; 2700)" % [M._inv.wsmith, loot.word_stock, loot.word_price()])
+	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH on, his pick “Each new level”: his level, 20, in the wordsmith's draw too)
+	var words_want: Array = ["lasting", "fleeting", "swift"] if loot.VENDOR_REFRESH else ["swift", "twin", "vast"]
+	_line(M._inv.visible and M._inv.wsmith == "trade" and loot.word_stock == words_want and loot.word_price() == 2700,
+		"the wordsmith: his half (%s), his shelf %s at %d (%s; 2700)" % [M._inv.wsmith, loot.word_stock, loot.word_price(), ", ".join(words_want)])
 	M._inv.toggle()
 	# --- the kept Meldstone, on its round over his slab
 	await M._wait(0.3)

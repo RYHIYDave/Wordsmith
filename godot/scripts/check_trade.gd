@@ -3,7 +3,8 @@
 ## wordSellValue, buyWord, sellWord, buyBackWord): his shelf the game's own for seed 1 at that point (POISON, POWER, FROST at 1200
 ## gold, as tools printed it from the game), his ring dark refusing, a word read and refused for want of gold, bought, a spare word
 ## sold from its card and by being let go over his half, one bought back, the right button buying at once, the last nine sold
-## kept, and on the next visit a new shelf (from floor 9 with eight cleared: FLEETING, POISON, VOLATILE at 2400) and nothing of
+## kept, and on the next visit a new shelf (from floor 9 with eight cleared: FLEETING, POISON, VOLATILE at 2400; with loot.gd
+## VENDOR_REFRESH on, his level in the draw: TWIN, LEECH, FROST) and nothing of
 ## his sold kept. A line a step (OK or WRONG), pictures at the main ones; then the sum, TRADE.
 extends RefCounted
 
@@ -118,8 +119,10 @@ func run(main, hero, dir: String) -> void:
 	loot.cleared = 8
 	await M.go_to("town", "gate")
 	await M._wait(0.5)
-	_line(loot.word_stock == ["fleeting", "poison", "volatile"] and loot.word_price() == 2400 and loot.words_sold.is_empty(),
-		"the next visit, up from floor 9 with eight cleared: his shelf %s at %d (the game's: fleeting, poison, volatile; 2400), BUY BACK empty" % [loot.word_stock, loot.word_price()])
+	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH on, his pick “Each new level”: his level, 20, in the wordsmith's draw too)
+	var next: Array = ["twin", "leech", "frost"] if loot.VENDOR_REFRESH else ["fleeting", "poison", "volatile"]
+	_line(loot.word_stock == next and loot.word_price() == 2400 and loot.words_sold.is_empty(),
+		"the next visit, up from floor 9 with eight cleared: his shelf %s at %d (%s; 2400), BUY BACK empty" % [loot.word_stock, loot.word_price(), ", ".join(next)])
 	h.world = M._spot_near(smith, 1.4, h.world)
 	await M._wait(0.4)
 	await M._key(KEY_E)

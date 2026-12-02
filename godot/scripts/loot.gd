@@ -482,7 +482,7 @@ var won_hand: Array = []
 var royal := {}
 ## (items.ts VALUE_BY_RARITY, VALUE_PER_AFFIX, VALUE_IMBUED: a piece's price from its own, `vbase`: tools/godot_loot.ts VALUE)
 var _value := {}
-## the vendors' shelves (Game.rollShop on his first day in town)
+## the vendors' shelves (Game.rollShop on his first day in town; with VENDOR_REFRESH on, rolled again for him: roll_shops)
 var shops := {}
 ## (what he has sold to the vendors on this visit, oldest first: game.ts `sold`)
 var sold: Array = []
@@ -517,6 +517,10 @@ func _ready() -> void:
 	_uniques = data.get("uniques", {})
 	_value = data.get("value", {})
 	shops = data["shops"]
+	_vendors = data.get("vendors", {})
+	# (a check of the vendors' new stock with its switch on: --vendors=on)
+	if "--vendors=on" in OS.get_cmdline_user_args():
+		VENDOR_REFRESH = true
 	_words = data["words"]
 	quest_text = data["quest"]
 	stat_info = data["stats"]
@@ -1236,22 +1240,28 @@ func _rarity(quality: int, mf: float) -> int:
 	return maxi(i, least)
 
 
+## The pieces the game rolled on floor `p`, plain, magic and rare apart (no unique among them).
+func _lists_at(p: int) -> Array:
+	var key := str(p)
+	var here: Dictionary = _pools
+	if _depths.has(key):
+		here = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/depth/" + key + ".json"))
+	var lists: Array = [[], [], []]
+	for q in here:
+		for it in here[q]:
+			var r := int(it["rarity"])
+			if r <= 2:
+				lists[r].append(it)
+	return lists
+
+
 ## One of the pieces the game rolled on floor `p` of rarity `rarity` (the nearest rarity there is, if none).
 func _piece_of(p: int, rarity: int) -> Dictionary:
 	var key := str(p)
 	if not _by_rarity.has(key):
 		# (MEMORY, 22 Nov 2026: only this floor's pieces held, read from their own file: tools/godot_loot_split.mjs)
 		_by_rarity.clear()
-		var here: Dictionary = _pools
-		if _depths.has(key):
-			here = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/depth/" + key + ".json"))
-		var lists: Array = [[], [], []]
-		for q in here:
-			for it in here[q]:
-				var r := int(it["rarity"])
-				if r <= 2:
-					lists[r].append(it)
-		_by_rarity[key] = lists
+		_by_rarity[key] = _lists_at(p)
 	var by: Array = _by_rarity[key]
 	for k in [rarity, rarity - 1, rarity - 2, rarity + 1, rarity + 2]:
 		if k >= 0 and k <= 2 and not (by[k] as Array).is_empty():
@@ -2799,6 +2809,84 @@ func buy_back(i: int) -> String:
 	return ""
 
 
+# --- THE VENDORS' NEW STOCK (docs/gameplay/vendor_refresh.md; game.ts rollShop, defs.ts VENDORS and vendorStock). His words, 30 Nov
+# 2026: “I don’t think vendor inventories are changing.  They need to get updated either every player level or every game level
+# completed”; 1 Dec 2026: “Fix the vendors”; his pick, 1 Dec 2026, by pop-up: “Each new level”. The Armourer's and the Mystic's
+# shelves are stocked again together as he comes into his town (the prison town, the camp or the Rim: main.gd _build) if he has
+# gained a level since they were last stocked; never during a visit. Each shelf: a plain weapon of each of the vendor's kinds first
+# (the Armourer's greatsword and bow, the Mystic's staff and wand), then one piece for each slot he sells, from the tables of the
+# deepest floor completed, never above the hero's level (in endless mode floor 20's, the tables going no deeper), the last two from
+# one floor deeper; their rarity the floor's own chances with the shelves' luck (TUNE.shopLuck), no magic find, never a unique; a
+# Warrior's greatswords his own weapon's kind (for_him). Saved with the run (save.gd). Buy-back as ever. The wordsmith's draw takes
+# in the hero's level too (roll_word_stock). The stranger as ever. OFF: the shelves the file has (`shops`), as before. ---
+static var VENDOR_REFRESH := false
+## (what each vendor deals in, his plain weapons at each item level: items.json `vendors`, tools/godot_loot.ts)
+var _vendors := {}
+## The count of floors completed and his level when the shelves were last stocked; level 0, never stocked for this hero (a new
+## hero, or a save from before the shelves were kept: stocked as he first comes into town, for where he is then).
+var stocked := {"floors": 0, "level": 0}
+
+
+## Are the shelves to be stocked again as he comes into town (his pick: “Each new level”)?
+func restock_due() -> bool:
+	return VENDOR_REFRESH and not _vendors.is_empty() and level > int(stocked.get("level", 0))
+
+
+## The floor whose tables the shelves are stocked from: the deepest completed, never above his level, 1 to 20; in endless mode
+## floor 20's (never above his level either).
+func shelf_depth() -> int:
+	var d := cleared
+	if main != null and int(main.endless) > 0:
+		d = 20
+	return clampi(mini(d, level), 1, 20)
+
+
+## A piece's rarity on a shelf from floor `d` (items.ts rollRarity with TUNE.shopLuck): the floor's own chances, magic x3, rare x2.
+func _shop_rarity(d: int) -> int:
+	var w: Array = _uniques.get("chances", {}).get(str(d), [100.0, 0.0, 0.0])
+	var luck: Array = _tune.get("shopLuck", [1.0, 1.0])
+	var w0 := float(w[0])
+	var w1 := float(w[1]) * float(luck[0])
+	var w2 := float(w[2]) * float(luck[1])
+	var r := randf() * (w0 + w1 + w2)
+	return 0 if r < w0 else (1 if r < w0 + w1 else 2)
+
+
+## One piece of slot `slot` from `lists` (_lists_at), of rarity `rarity` or the nearest there is; a main-hand or off-hand piece one of
+## the vendor's kinds (`kinds`). Null if the floor has none.
+func _shop_piece(lists: Array, slot: String, rarity: int, kinds: Dictionary):
+	var want: Array = kinds.get(slot, [])
+	for k in [rarity, rarity - 1, rarity - 2, rarity + 1, rarity + 2]:
+		if k < 0 or k > 2:
+			continue
+		var fit: Array = (lists[k] as Array).filter(func(it): return str(it["slot"]) == slot and (want.is_empty() or want.has(str(it["kind"]))))
+		if not fit.is_empty():
+			return fit.pick_random().duplicate(true)
+	return null
+
+
+## Both shelves stocked anew for where he is (game.ts rollShop): what was on them and not bought is gone.
+func roll_shops() -> void:
+	var d := shelf_depth()
+	var deeper := mini(20, d + 1)
+	var lists := {d: _lists_at(d)}
+	if deeper != d:
+		lists[deeper] = _lists_at(deeper)
+	for id in ["armourer", "mystic"]:
+		var v: Dictionary = _vendors[id]
+		var stock: Array = []
+		for w in v["weapons"]:
+			stock.append(for_him((_vendors["plain"][w] as Array)[d - 1].duplicate(true)))
+		var slots: Array = v["slots"]
+		for i in slots.size():
+			var at := deeper if i >= slots.size() - 2 else d
+			var it = _shop_piece(lists[at], str(slots[i]), _shop_rarity(at), v["kinds"])
+			if it != null:
+				stock.append(for_him(it))
+		shops[id] = stock
+	stocked = {"floors": cleared, "level": level}
+
+
 # --- THE WORDSMITH'S TRADE IN WORDS (game.ts rollShop's lot of words, wordPrice, wordSellValue, buyWord, sellWord, buyBackWord;
 # defs.ts TUNE.wordStock and the rest): on each coming into town, his shelf: TUNE.wordStock words, no two the same, drawn from the
 # words found at the depth of the floor he has come from (types.ts wordsAt) by a lot of their own, the game's own sequence for the
@@ -2836,7 +2924,10 @@ static func mulberry(st: Array) -> float:
 
 ## His shelf for this visit, he having come from floor `depth` (game.ts rollShop): and nobody has anything of his yet.
 func roll_word_stock(depth: int) -> void:
-	var st := [((imul(GAME_SEED, 69069) ^ (depth * 7919 + cleared * 104729 + 0x57a1)) & 0xffffffff)]
+	# (THE VENDORS' NEW STOCK, VENDOR_REFRESH on, his pick “Each new level”: his level in the draw too, so that a new level brings new
+	# words; at level 1 the draw as before)
+	var lv := (level - 1) * 15485863 if VENDOR_REFRESH else 0
+	var st := [((imul(GAME_SEED, 69069) ^ (depth * 7919 + cleared * 104729 + lv + 0x57a1)) & 0xffffffff)]
 	if st[0] == 0:
 		st[0] = 0x9e3779b9
 	var pool: Array = (_words["at"].get(str(clampi(depth, 1, 10)), [_words["first"]]) as Array).duplicate()

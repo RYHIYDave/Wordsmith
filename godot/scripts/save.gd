@@ -80,6 +80,11 @@ static func run_of(main) -> Dictionary:
 		run["talents"] = h.talents.duplicate()
 	if not h.picks.is_empty():
 		run["picks"] = h.picks.duplicate()
+	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the Armourer's and the Mystic's shelves as they stand, what he bought gone, and
+	# when they were stocked, so that closing the app gives back the same shelves and never new ones)
+	if loot.VENDOR_REFRESH and int(loot.stocked.get("level", 0)) > 0:
+		run["shops"] = loot.shops.duplicate(true)
+		run["stocked"] = loot.stocked.duplicate()
 	# (THE ROYAL CARDS: the cards he holds, once he has any: game.ts save `cards`)
 	if not loot.cards.is_empty():
 		run["cards"] = loot.cards.duplicate()
@@ -277,6 +282,17 @@ static func restore_run(main, s: Dictionary) -> void:
 		q11.laid_out = []
 		if lo is Dictionary and lo.get("armourer") is Array:
 			q11.laid_out = lo["armourer"].filter(func(it): return it is Dictionary).slice(0, 3)
+	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the shelves put back, each piece checked as the bag's are; A SAVE WITHOUT THEM
+	# (from before they were kept, or a test hero's) is stocked for where he is as he first comes into town: main.gd _build)
+	if loot.VENDOR_REFRESH:
+		var sh = s.get("shops")
+		var st = s.get("stocked")
+		if sh is Dictionary and sh.get("armourer") is Array and sh.get("mystic") is Array and st is Dictionary and int(_num(st.get("level"), 0)) >= 1:
+			for id in ["armourer", "mystic"]:
+				loot.shops[id] = (sh[id] as Array).filter(func(it): return it is Dictionary).slice(0, int(loot._tune.get("shopSize", 10)))
+			loot.stocked = {"floors": maxi(0, int(_num(st.get("floors"), 0))), "level": maxi(1, int(_num(st.get("level"), 1)))}
+		else:
+			loot.stocked = {"floors": 0, "level": 0}
 	# (THE ROYAL CARDS: game.ts restore, cleanCards)
 	loot.cards = load("res://scripts/act3/royal_cards.gd").clean(s.get("cards"))
 	# (FLOORS 16 TO 20's quests: game.ts restore)
