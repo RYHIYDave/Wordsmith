@@ -3093,6 +3093,34 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   on): his life 2002 both, 28.2 and 28.1 moves a minute, the same warnings, no blow of his made harder. `--only=tenmelds` 42 of
   42, `--only=firstmeld` 95 of 95, `--only=fleshdust` 10 of 10 (xvfb, opengl3).
 
+## The Troll Chieftain redrawn: his club arm, and eight sides of his own (the Art agent, 2 Dec 2026; CHIEFTAIN_REDRAW OFF until his yes to the pictures)
+
+His words, 1 Dec 2026: “The chieftain in level 9 needs his arm placement adjusted, this club arm doesn't look right.  Also, he
+needs more than 2 mirrored drawings.  Hes too big and his club switches hands.” The queue's
+redraw-the-troll-chieftain-arm-and-more-facings.
+- **HIS CLUB ARM** (art/f9_bosses_sculpt.ts ChiefLook `arm`, CHIEF_CARRY2): as he stood, his fist was up at his shoulder, his elbow
+  flung out and down to his belly (the arm folded into a lump) and the club held out from his chest, up and away to his right. Now
+  his fist is before his chest, his elbow down at his side, the club laid back over his right shoulder. Only while he carries it:
+  his stand, walk and struck, eased out as each move begins and back in as it ends (art/f9_bosses_moves.ts CHIEF_ARM_FADE). In a
+  blow it is where it always was, so his club lands where it always landed: no rule or number of his changes
+  (tests/chieftain_redraw.test.ts).
+- **HIS EIGHT SIDES** (art/f9_bosses_art.ts makeWarchiefArt8, CHIEF8_SIDES): each truly turned (art/sides_more.ts MORE_TURN), never
+  mirrored, so his club stays in his right hand whichever way he faces. His moves are painted from the four ways his rules square
+  him to for a move (f9_boss.gd begin; stoker.gd FRAMES); his stand, walk, struck and death from all eight. Drawn from the side
+  nearest the way he faces (monster.gd, as the endless boss).
+- **TAKEN IN A MOVE AT A TIME** (`warchief8.json` has `groups`; baked_figure.gd): 2,026 frames on 37 sheets (8.1 MB), where the
+  game's figure is 849 on 12 and fetched whole. His stand, walk and struck of all sides are held while he is near (monsters.gd
+  _fetch_lairs), each move asked for as he begins it (warchief.gd start), his death once he is under 35% of his life. In a 40 s
+  fight, 6 of the 37 sheets were held.
+- **THE SWITCH** (act1/warchief.gd CHIEFTAIN_REDRAW, off): off, he is drawn from the game's own `warchief` exactly as before (the
+  same files, the same path). The painters refactored for the redraw paint his two sides byte for byte as before: all 882 frames,
+  set beside the old painters' in node.
+- **HIS SIZE**: a version at 80% (`tools/godot_bake_chieftain.ts small`, his stand, walk and struck only, for its pictures; not kept
+  in the game). If he picks it, his reaches must shrink with it (warchief.gd CK 1.5 to 1.2, and the art's CK), a rule's number:
+  not this switch's.
+`--only=chieftain` (check_chieftain.gd; xvfb, opengl3): 7 of 7, and its pictures: each facing today and redrawn, the smash from
+the four ways, a full turn walking, the two sizes beside the hero.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

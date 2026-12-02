@@ -60,6 +60,9 @@ func _floor9(redraw: bool):
 ## Him shown as given, held there (none of his rules moving him): `list` at `t` seconds, facing `f`.
 func _pose(tc, art, f: Vector2, list: String, t: float) -> void:
 	tc.art = art
+	# (out of the floor's list, so out of sight's hands: shown)
+	tc.visible = true
+	tc.seen = true
 	tc.face = f
 	tc._list = list
 	tc._anim_t = t
@@ -71,6 +74,9 @@ func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
 	h.unhurt = true
+	# (no lessons over the pictures)
+	M.loot.taught = true
+	h.walked = 999.0
 	M.way_depth = maxi(M.way_depth, 9)
 	# THE SWITCH
 	var tc = await _floor9(false)
@@ -84,7 +90,8 @@ func run(main, hero, dir: String) -> void:
 	var info: Dictionary = M._monsters._info
 	var today = BakedFigure.new(M._monsters._figures_dir, "warchief", info)
 	var redraw = tc.art
-	var small = BakedFigure.new(M._monsters._figures_dir, "warchief8s", {"warchief8s": info["warchief"]})
+	# (the smaller, for its pictures: not kept in the game, baked when wanted, tools/godot_bake_chieftain.ts small)
+	var small = BakedFigure.new(M._monsters._figures_dir, "warchief8s", {"warchief8s": info["warchief"]}) if FileAccess.file_exists(M._monsters._figures_dir + "/warchief8s.json") else null
 	# (his camp: everything else put out of the way; he held where he is, the hero beside him)
 	var camp = M.map.area("lair")
 	var at: Vector2 = M._free_near(Vector2(camp["blob"]["x"], camp["blob"]["y"]))
@@ -92,12 +99,14 @@ func run(main, hero, dir: String) -> void:
 	for m in fight:
 		if is_instance_valid(m) and m != tc:
 			m.visible = false
-	M._monsters.list = []
-	tc.world = at
-	h.world = M._free_near(at + Vector2(-2.2, 2.2))
+	M._monsters.list.clear()
+	# (beside his fire, not in it; the hero to his left on the screen; the floor's name gone from over him)
+	tc.world = M._free_near(at + Vector2(0.5, 2.5))
+	# (the hero up and to the left of him, so that he stands low on the screen and his club held high is in it)
+	h.world = M._free_near(tc.world + Vector2(-5.0, -1.5))
 	h.face = Vector2(1, -1).normalized() if "face" in h else Vector2.ZERO
 	M.sight.see_all()
-	await M._wait(0.8)
+	await M._wait(6.0)
 	# HIS FACINGS
 	for way in WAYS:
 		for v in [["today", today], ["redraw", redraw]]:
@@ -122,21 +131,26 @@ func run(main, hero, dir: String) -> void:
 			await M._wait(0.02)
 			_pose(tc, v[1], Vector2(cos(a), sin(a)), "walk", k / 15.0)
 			await _shot("%s/turn_%s/%02d.png" % [dir, v[0], k])
-	# HIS SIZE, beside the hero
+	# HIS SIZE, beside the hero, on the same row
+	h.world = M._free_near(tc.world + Vector2(-2.2, 2.2))
+	await M._wait(1.0)
 	for v in [["100", redraw], ["80", small]]:
+		if v[1] == null:
+			continue
 		_pose(tc, v[1], WAYS["frontL"], "idle", 0.0)
 		await M._wait(0.05)
 		_pose(tc, v[1], WAYS["frontL"], "idle", 0.0)
 		await _shot("%s/size_%s.png" % [dir, v[0]])
-	_line(small.sides == 8 and today.sides == 2 and redraw.sides == 8, "the three figures: today's %d sides, the redraw's %d, the smaller %d" % [today.sides, redraw.sides, small.sides])
+	_line(today.sides == 2 and redraw.sides == 8 and (small == null or small.sides == 8), "the figures: today's %d sides, the redraw's %d%s" % [today.sides, redraw.sides, "" if small == null else ", the smaller %d" % small.sides])
 	# A FIGHT, the switch on
 	tc.art = redraw
 	tc._list = "idle"
 	for m in fight:
 		if is_instance_valid(m) and m != tc:
 			m.queue_free()
-	M._monsters.list = [tc]
-	h.world = M._free_near(at + Vector2(-3.0, 3.0))
+	M._monsters.list.clear()
+	M._monsters.list.append(tc)
+	h.world = M._free_near(tc.world + Vector2(-3.0, 3.0))
 	var sides := {}
 	var missing := 0
 	var unsquare: Array = []
@@ -146,14 +160,14 @@ func run(main, hero, dir: String) -> void:
 	var mid_tex = null
 	while Time.get_ticks_msec() - t0 < 40000 and not tc.dead:
 		await M.get_tree().process_frame
-		if tc._sprite.texture == null:
+		if tc._sprite.texture == null or not tc._sprite.visible:
 			missing += 1
 		var side: int = tc.art.eight_side(tc.face.x, tc.face.y)
 		sides[side] = true
 		if tc.state == "act":
 			var a = tc.h2.act
 			if a != null:
-				acts[str(a.get("id", "?"))] = true
+				acts[str(tc.h2.acts()[int(a["i"])]["id"])] = true
 			var sq := false
 			for w in MOVE_WAYS:
 				if tc.face.distance_to(WAYS[w]) < 0.01:
