@@ -3531,6 +3531,40 @@ leave on the floor is his rules' and is not made there.
   Mist Wolf from its own `mistwolf` as before, each fighting the hero 20 s (the wolf's bite and claw, his smash), not a frame of
   either without its picture; `tests/chieftain_redraw.test.ts` 4 of 4. Not one SCRIPT ERROR.
 
+## A new word slot's moment: how it looks (the Art agent, 2 Dec 2026; SLOT_MOMENT_LOOK OFF until his yes to the pictures)
+
+The card `open-the-second-word-slots-later-front-20-behind-30`. His pick, 2 Dec 2026, by pop-up, for a new slot to get its own
+moment as a new move does: “Yes, make it a moment (Recommended)”; his words of 1 Dec: “i didnt even notice the third slot opening
+up and finally noticed when the 4th opened.” The design `docs/gameplay/word_slots_later.md` (Design's branch), the words
+`docs/story/slot_moment.md` (Story's, merged in). Art's part only, the LOOKS; the rule (the levels 20 and 30, `SLOTS_LATER`) and
+when the moment is begun (`SLOT_MOMENT`) are Build's.
+
+- THE SWITCH: `words.gd` `SLOT_MOMENT_LOOK`, OFF. Off, nothing of it is read or drawn: the film driver below, run with `--look=0` on
+  this branch and on `main` (35135e5b) with only the driver added, made the same 486 pictures to the pixel, wide (1266x585) and
+  upright (585x1266): every frame of the three moments and every still, the gear screen's included.
+- WHAT BUILD CALLS: `main.gd slot_moment(side)` ("front" or "behind") as the attacks' own slots grow. It sets `main.slot_toast`
+  ({side, k, n, t}: the new slot is the last on its side) and marks the empty new slot of each open move in `main.slot_fresh`
+  ("<move>:<side>:<k>").
+- (1) THE BOX (`hud.gd _slot_toast`), a new move's box (`_move_toast`) in all but its picture and words, its timing the same (3.4 s,
+  after a new move's, never over it): NEW WORD SLOT; the picture of an attack's plate twice the HUD's size, his quick attack's own
+  picture on it, the plain notches of that side and the new one, the last, opening out from its middle with a flash of white, then
+  lit cyan and beating, a burst of rays as it opens (`_slot_pic`); IN FRONT or BEHIND large beside it, flashing white then cyan; and
+  the line under it, “Set a word behind each attack.”, “Set two words in front of each attack.”, “Set two words behind each attack.”.
+- (2) THE PLATES (`hud.gd _phrase`, `_empty_new`, `_new_notch`): on each attack's plate the new notch opens out from its middle at
+  0.3 s over 0.35 s, the plate growing with it, with a new move's flourish (`_flourish`: the flash, the two rings, the rays, the
+  sparks); lit cyan with a halo while the moment lasts, settling into the plain notch over its last 0.6 s. How the plates stand
+  (side by side or stacked) and how tightly they are written is settled with the slot open in full, at once, as without the
+  moment, so they never jump while it opens. The Lunge's button shows no empty slots, so nothing opens on it.
+- (3) THE GEAR SCREEN (`inventory.gd`, ATTACKS): an empty slot in `slot_fresh` drawn with a cyan edge breathing, a cyan glow round
+  it, its plus lit and a little lower under a small NEW; once a word is in it its mark is gone for good (erased as the page is
+  drawn; Build may rather erase it where a word is set).
+- THE FILM DRIVER: `--only=slotmoment --shots=<dir>` (`film_slot_moment.gd`), on floor 1, the Warrior: the look on for the run
+  (`--look=0` off), the rule faked by the words' own table (`slotOpens` 1, 20 / 4, 30), `--levels=4,20,30`. Each: the hero at the
+  level below with words set and one held that fits, the game's own level-up (`loot.gain_xp`: its news line, its offer), then
+  `slot_moment`; every frame kept (`frames_<level>`), stills, and the gear screen marked, with the word in hand, and with it set.
+- FOR BUILD: the level-up's offer of a held word opens the gear screen 0.9 s after the level (`loot.gd _offer`), which would cut the
+  moment off; the driver holds it till the moment is over. Build should do the same (the offer waits while `slot_toast` is up).
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

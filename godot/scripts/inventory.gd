@@ -1220,6 +1220,17 @@ func _draw() -> void:
 
 # --- the ATTACKS page ---
 
+## A NEW WORD SLOT, NOT YET FILLED (words.gd SLOT_MOMENT_LOOK; main.gd slot_fresh): its edge cyan and slowly breathing, a cyan glow
+## round it, and a small NEW in it over its plus, till a word is first set in it.
+func _fresh_edge() -> Color:
+	return PICK_LO.lerp(PICK, 0.5 + 0.5 * sin(_t * 3.0))
+
+
+func _fresh_glow(r: Rect2) -> void:
+	var b := 0.5 + 0.5 * sin(_t * 3.0)
+	draw_rect(r.grow(2.0 * K), Color(PICK, 0.10 + 0.08 * b))
+	draw_rect(r.grow(K), Color(PICK, 0.18 + 0.14 * b))
+
 func _draw_attacks(blink: bool, first: bool) -> void:
 	for c in _caps:
 		_small(Vector2(c[1], _page_y), c[0], DIM, c[2])
@@ -1250,6 +1261,9 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 			# the word in hand, held over a slot it may go in: it is shown sitting there
 			_tile(r, _word, c["side"], {"lit": true, "edge": Color.WHITE, "stone": true})
 		elif c["word"] != null:
+			# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: a new slot is marked till a word is first set in it)
+			if Words.SLOT_MOMENT_LOOK and main != null:
+				main.slot_fresh.erase("%d:%s:%d" % [c["i"], c["side"], c["k"]])
 			var looked: bool = _look != null and _look == [c["i"], c["side"], c["k"]]
 			# (a word in hand could take this one's place: its edge says so)
 			var opts := {"lit": looked or hot, "stone": true}
@@ -1261,9 +1275,17 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 		else:
 			# an empty slot: a dark notch with a plus in the middle, lit while the word in hand could go in
 			var wanted: bool = first and c["i"] == 0 and c["side"] == "front" and c["k"] == 0
-			_gbox(r, (PICK_BG if blink else Color(0.06, 0.21, 0.33)) if ok else INK, ((PICK if blink else PICK_LO) if ok else (DIM if wanted or hot else EDGE)))
+			# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: a new slot, not yet filled, marked: its glow round it, lit cyan)
+			var fresh: bool = Words.SLOT_MOMENT_LOOK and main != null and main.slot_fresh.has("%d:%s:%d" % [c["i"], c["side"], c["k"]])
+			if fresh:
+				_fresh_glow(r)
+			_gbox(r, (PICK_BG if blink else Color(0.06, 0.21, 0.33)) if ok or fresh else INK, ((PICK if blink else PICK_LO) if ok else (_fresh_edge() if fresh else (DIM if wanted or hot else EDGE))))
 			var mid := r.position + (r.size / 2.0).floor()
-			var plus: Color = PICK if ok else EDGE
+			var plus: Color = PICK if ok or fresh else EDGE
+			if fresh:
+				# (its plus a little lower, under a small NEW)
+				mid.y += 3.0 * K
+				_small(Vector2(r.position.x + floorf((r.size.x - _width("NEW", SMALL)) / (2.0 * K)) * K, r.position.y + 3.0 * K), "NEW", PICK)
 			draw_rect(Rect2(mid.x - 3.0 * K, mid.y - K / 2.0, 7.0 * K, K), plus)
 			draw_rect(Rect2(mid.x - K / 2.0, mid.y - 3.0 * K, K, 7.0 * K), plus)
 	# under the three lines: the coach's line (a new player's first word); and, with nothing else being read, the move
