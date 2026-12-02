@@ -58,8 +58,9 @@ through chat, so the art and sounds go into the project whole).
   ring lights (its runes catching, the light running round the circle stone by stone, all flaring, 4.7 s), and he gives
   the word POWER, the gear screen opening on it. The guide's prompts in the game's own words (MOVE, the WORDSMITH, the
   STAIRS, Someone fell here, You carry the stone, Bring it, Put POWER on STRIKE, then what it does). THE VENDORS: E by
-  the armourer or the mystic, their shelves as the game rolls them on his first day (Game.rollShop), each piece at its
-  price (itemValue), bought into the bag; a piece in the bag sold for a quarter of its worth. Coming into town fills his
+  the armourer or the mystic, their shelves as the game rolled them on a new Warrior's first day (Game.rollShop, kept in
+  `items.json` `shops`; with `loot.gd` VENDOR_REFRESH on, stocked anew for him as he comes into town after a new level: "The
+  vendors' new stock", below), each piece at its price (itemValue), bought into the bag; a piece in the bag sold for a quarter of its worth. Coming into town fills his
   life and flasks; floor 1 is laid again, its monsters fresh, each time it is come into.
 - **The new looks** (his words, 14 Nov 2026: “And what you’re building is all old looks for the town and level 1”): floor 1
   as THE KING'S TOMB (the roots breaking in: daylight shafts, tombs, torches, the stairs up in its stone) and the town as
@@ -1213,7 +1214,8 @@ game/world_sounds.ts; `sfx.gd`, `monsters.gd`, `monster.gd`, `town.gd`, `main.gd
   fallen wordsmith, floor 3's furnace out, floor 5's temple open with no key-bearers, no lesson or quest line; the strongholds,
   the Bells and the bosses as ever. Every way on leads to the next ("Endless 1 cleared"). A death there is the hero's end, Normal
   or Hardcore. What drops goes by its depth (the gold; the pieces and their chances as on floor 20, the game's tables going no
-  deeper here); the vendors' too once it is open. Kept in the save; the deepest any hero cleared kept with the stash.
+  deeper here); the stranger's too, and the Armourer's and the Mystic's with `loot.gd` VENDOR_REFRESH on (floor 20's tables,
+  never above his level: "The vendors' new stock", below); the vendors' shelves with it off are the file's, the same everywhere. Kept in the save; the deepest any hero cleared kept with the stash.
 - `--only=endless` (`check_glows.gd`): 10 checks, pictured.
 - **The Shaft's Rim, endless mode's town** (game/rim.ts, render/rim.ts; `rim.gd`, `town.gd` rim): his town once endless opens.
   Its layout from the game (tools/godot_town.ts), its look recorded whole (tools/godot_record.mjs rim: its ground, the shaft and
@@ -3092,6 +3094,50 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   opengl3: it takes pictures) 17 of 17. The Headsman with the switch on (`--boss=headsman`, the good Warrior and Mage, off then
   on): his life 2002 both, 28.2 and 28.1 moves a minute, the same warnings, no blow of his made harder. `--only=tenmelds` 42 of
   42, `--only=firstmeld` 95 of 95, `--only=fleshdust` 10 of 10 (xvfb, opengl3).
+
+## The vendors' new stock (the Build agent, 1 Dec 2026; VENDOR_REFRESH OFF until his yes)
+
+His words, from the queue's drop box, 30 Nov 2026: “I don’t think vendor inventories are changing.  They need to get updated either
+every player level or every game level completed”; 1 Dec 2026: “Fix the vendors”. His pick, 1 Dec 2026, by pop-up: “Each new
+level”. The Design lane's `docs/gameplay/vendor_refresh.md` (122fff57, merged `--no-ff`) found the fault (the move to Godot kept one
+day-one roll of the web game's `rollShop` as a file, so the Armourer's and the Mystic's shelves never changed, for any hero, at any
+depth) and set the rule; built as its part d says, with his pick ("levels only").
+- **THE SWITCH**, `loot.gd` `VENDOR_REFRESH` (a `static var`, OFF). Off: the file's shelves (`items.json` `shops`), the wordsmith's
+  draw and the save exactly as before. `--vendors=on` sets it on for a run (a check's).
+- **WHEN** (`loot.gd` `restock_due`, `main.gd` `_build`): as he comes into his town (the prison town, the camp or the Rim), if his
+  level is above the level they were last stocked at (`loot.stocked`); several levels on one trip restock once; a level gained in
+  town, or with a shelf open, waits for his next coming in. A floor completed with no new level changes nothing (his pick).
+- **WHAT** (`loot.gd` `roll_shops`, `shelf_depth`, `_shop_rarity`, `_shop_piece`; game.ts rollShop, defs.ts VENDORS and vendorStock):
+  each shelf ten: the vendor's plain weapons first (the Armourer's Iron Greatsword and Short Bow, the Mystic's Walking Staff and Twig
+  Wand, items.ts plainWeapon at the shelf's item level), then one piece for each slot he sells (the Armourer two main hands, an off
+  hand, helm, armour, gloves, belt, boots; the Mystic two main hands, two off hands, two rings, two amulets), a main hand or off hand
+  only of his kinds (Greatsword or Bow and Quiver; Staff or Wand and Focus). The pieces are the game's own rolled pieces of that
+  floor's table (`assets/loot/depth/<n>.json`, uniques never), the floor the deepest completed (`cleared`), never above his level,
+  1 to 20, in endless mode floor 20's (never above his level either); the last two of each shelf one floor deeper (at most 20), so
+  they may say NEEDS LEVEL one above his, as the design has it ("something to grow into"). Rarity: the floor's chances, magic x3 and
+  rare x2 (TUNE.shopLuck), no magic find. A Warrior's greatswords made his weapon's kind (`for_him`).
+- **THE EXPORT** (`tools/godot_loot.ts`): `items.json` `vendors`: each vendor's weapons and slots (vendorStock for a Warrior), the
+  kinds of piece the game's own rollItem gives him for a main hand and an off hand, and his plain weapons at item levels 1 to 20.
+  Run whole on this branch: only `vendors` was new in `items.json`; `icons.png`, `icons.json` and `imbue.json` came out differently
+  (not of this change) and were put back as they were.
+- **THE SAVE** (`save.gd`): with the switch on, `run_of` writes `shops` (both shelves as they stand, a piece bought gone) and
+  `stocked`; `restore_run` reads them back (each piece kept only if it is a piece, ten at most) before the town is laid, so coming
+  back into it is not a restock. A save without them (from before, or a test hero's) is stocked for where he is as he first comes in.
+- **THE WORDSMITH** (`loot.gd` `roll_word_stock`): with the switch on his draw takes in the hero's level too (`(level - 1) x
+  15485863`: at level 1 the draw as before), so a new level brings new words. A word bought comes back on the next visit, as before.
+  The checks that hold his words at level 20 say the new ones with the switch on: `check_trade.gd` step 11 (TWIN, LEECH, FROST),
+  `check_camp.gd` step 5 (LASTING, FLEETING, SWIFT); with it off, the game's own as before.
+- **AS BEFORE:** buy-back (the visit's last 30 sold, emptied as he comes in); the stranger.
+- **SEEN, NOT PART OF THIS:** every class's shelves are a Warrior's (no wraps, wrench or tome in Godot's tables; the design's own note).
+- `--only=vendors` (`scripts/check_vendors.gd`), the design's eight cases with his pick, in 11 steps; with `--shots`, the Armourer's
+  and the Mystic's shelves pictured at level 1, 8 and 15 (with none, 8 and 15 floors completed), the dearest piece's card open.
+- CHECKS (1 Dec 2026 into 2 Dec 2026, by 00:05 UTC, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME;
+  the switch off in the game): `--only=vendors` 11 of 11 as a Warrior and 11 of 11 as a Mage (`--cls=mage`; the check sets the
+  switch itself, its first step with it off), pictured; with the switch OFF, `--only=trade` 11 of 11, `--only=camp` 9 of 9,
+  `--only=menus` (`check_glows.gd`, the armourer's shelf, a piece sold and bought back) 5 of 5, `--only=tappick` (`check_safe.gd`)
+  7 of 7, `--only=save_write` then `--only=save_read` 11 of 11; with it ON (`--vendors=on`), the same: trade 11 of 11, camp 9 of 9,
+  menus 5 of 5, tappick 7 of 7, save 11 of 11 (the shelves written, 12455 bytes against 3538). `godot --check-only` on the changed
+  scripts clean.
 
 ## Not in it yet
 

@@ -35,7 +35,7 @@ import { DARK_RING, Game } from '../src/game/game';
 import { DEFENCE_DEFS, LEVEL2_DEFS, LEVEL3_DEFS, LEVEL_DEFS, UNIQUE_DROPS, UNIQUE_RULES, UNIQUE_TUNE, liveDefs, makeUnique, uniqueDef, uniqueSlot, uniqueWeapon, wordIsIn } from '../src/game/uniques';
 import { rarityChances } from '../src/game/items';
 import { RNG as UniqueRng } from '../src/engine/rng';
-import { CLASS_BASES, ITEM_BASES, rollFullRare, rollItem } from '../src/game/items';
+import { CLASS_BASES, ITEM_BASES, plainWeapon, rollFullRare, rollItem } from '../src/game/items';
 import { RNG as LootRNG } from '../src/engine/rng';
 import { CLAPPER_REWARD, PAGES, QUEST1115_TEXT, QUESTS1115, jarWords } from '../src/game/quests1115';
 import { ROYALS, ROYAL_NAMES, ROYAL_TUNE } from '../src/game/royal_cards';
@@ -45,7 +45,7 @@ import { royalCrests } from '../src/art/royal_crest';
 import { CARD_FACE } from '../src/render/royal_cards';
 import { keySprite, springSprite } from '../src/art/quest1620';
 import { ITEM_ROOM, STAT_INFO, flatPair, imbueItem, imbueLines, imbueOptions, imbueOptionsFor, itemMods, itemRoom, itemValue, kindName, modLines, rarityFor, starterWeapon, statGroup } from '../src/game/items';
-import { CLASSES, FIRST_WORD, WORDS, wordGrowth, wordsAt } from '../src/game/defs';
+import { CLASSES, FIRST_WORD, VENDOR_IDS, WORDS, vendorStock, wordGrowth, wordsAt } from '../src/game/defs';
 import { TUNE, ATTR_GIVES, LOOT2 } from '../src/game/defs';
 import { FURNACE_WORD, QUEST_TEXT } from '../src/game/quests15';
 import { QUEST_MARKS, SPEAK_BACK, SPEAK_WHERE } from '../src/game/quest_marks';
@@ -355,6 +355,22 @@ const inTown = new Game('warrior', seed);
 const shopsOf = (inTown as unknown as { shops: Record<string, (Item | null)[]> }).shops;
 const shops: Record<string, unknown[]> = {};
 for (const [id, list] of Object.entries(shopsOf)) shops[id] = list.filter((it): it is Item => it !== null).map(plain);
+// THE VENDORS' NEW STOCK (docs/gameplay/vendor_refresh.md part d; loot.gd VENDOR_REFRESH, roll_shops): what each vendor deals in for a
+// Warrior (defs.ts vendorStock: his kinds of weapon, a plain one of each first on the shelf, and one rolled piece for each slot), the
+// kinds of piece (items.ts kindName) the game's own rollItem gives him for a main hand and an off hand (pickBase with his weapons:
+// a quiver with a bow, a focus with a wand), and each of his plain weapons at every item level 1 to 20 (items.ts plainWeapon).
+const VENDOR_ROLLS = 200;
+const vendorRng = new LootRNG(1703);
+const vendors: Record<string, unknown> = {};
+const vendorPlain: Record<string, unknown[]> = {};
+for (const id of VENDOR_IDS) {
+  const v = vendorStock(id, 'warrior');
+  const kindsOf = (slot: 'mainhand' | 'offhand'): string[] => [...new Set(Array.from({ length: VENDOR_ROLLS }, () => kindName(rollItem(10, vendorRng, { slot, weapons: v.weapons, cls: 'warrior' }))))].sort();
+  vendors[id] = { weapons: [...v.weapons], slots: [...v.slots], kinds: { mainhand: kindsOf('mainhand'), offhand: kindsOf('offhand') } };
+  for (const w of v.weapons) vendorPlain[w] = Array.from({ length: 20 }, (_, i) => plain(plainWeapon(w, i + 1)));
+}
+vendors.plain = vendorPlain;
+tally.push(`the vendors: ${VENDOR_IDS.map((id) => `${id} ${JSON.stringify((vendors[id] as { kinds: unknown }).kinds)}`).join(', ')}; plain ${Object.keys(vendorPlain).join(', ')} at item levels 1 to 20`);
 // THE STRANGER'S GAMBLE (game.ts gambleKinds, gamblePrice, gamble; defs.ts TUNE.gambleMult, gambleOdds): the kinds he throws for
 // a Warrior (each its name and its Normal picture), what a throw costs coming up from each floor (power 1 to 20), and for each
 // such floor and each quality a throw can come out at (0 plain, 1 magic, 2 rare) GAMBLE_N pieces rolled by the game's own
@@ -593,7 +609,7 @@ for (let depth = 1; depth <= 20; depth++) {
 }
 const uniques = { defs: uDefs, pieces: uPieces, tune: UNIQUE_TUNE, drops: UNIQUE_DROPS, rules: UNIQUE_RULES, gamble: TUNE.gambleOdds.unique, chances, powers, loot2: LOOT2 };
 tally.push(`uniques: ${Object.keys(uDefs).length}, ${Object.values(uPieces).reduce((n, l) => n + l.length, 0)} pieces made`);
-writeFileSync(`${OUT}/items.json`, JSON.stringify({ uniques, pools, byDepth, fullRares, value: VALUE, starter, starters, stats, tune: { ...TUNE }, attr: { ...ATTR_GIVES }, body: body ? { x: body.x, y: body.y } : null, shops, imbue, words, quest, gamble, royal, warriorArms }));
+writeFileSync(`${OUT}/items.json`, JSON.stringify({ uniques, pools, byDepth, fullRares, value: VALUE, starter, starters, stats, tune: { ...TUNE }, attr: { ...ATTR_GIVES }, body: body ? { x: body.x, y: body.y } : null, shops, vendors, imbue, words, quest, gamble, royal, warriorArms }));
 tally.push(`words on gear: ${[...OURS, ...MADE].join(', ')} on ${kinds.size} kinds of piece by level, ${sizes} sizes in all`);
 
 // --- the pictures in one sheet: each at two picture pixels to a game pixel, its anchor kept ---
