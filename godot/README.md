@@ -3135,7 +3135,7 @@ the phone's screen turning and its safe area, and his own save.
 CHECKS, 1 Dec 2026: `--only=death610` on build/update-2026-12-01b's code, the Warrior, floors 6 to 10, all seven ways: all 35
 falls, 70 of 70 (floor 6 in one run, floors 7 to 10 in another); on main's code (ecb4f773, the check copied in), the Warrior,
 floors 6 to 10, all seven ways: all 35 falls, 82 of 82 (in two runs: the first stopped from outside the game, by a SIGTERM, not a
-crash, on floor 8; floor 8 run again whole); the Warlock, the Tinkerer, the Ranger and the Mage, floors 7 and 9, a blow and two
+crash, on floor 8; floor 8 run again whole); the Warlock, the Tinkerer, the Ranger, the Mage and the Brawler, floors 7 and 9, a blow and two
 packs, 12 of 12 each. Not one SCRIPT ERROR in any log.
 
 ## Not in it yet
