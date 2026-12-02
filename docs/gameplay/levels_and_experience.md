@@ -183,7 +183,8 @@ Every kill pays its experience times this, by his level (whole levels) against t
   penalty all through the High City. With it, C comes into floor 20 at 26.2 (the band 25 to 27) and the endless levels at 27.
 - IF THE FLOORS GET LONGER LATER (more fights, more time on a floor), the rule holds him in the band by itself: more to kill
   takes him over the next floor's level and the pay falls away; a shorter floor leaves him under and the pay rises. Only a big
-  change (a floor worth twice as much) wants this page looked at again.
+  change (a floor worth twice as much) wants this page looked at again. (The bigger floors of `floors_1_to_10.md` are that
+  change: part f.)
 
 ### 4. What he sees (Design's pick; his yes asked)
 
@@ -309,3 +310,135 @@ Two questions, each a pop-up, our pick first.
    - Show nothing
 
 His own words are always possible on both.
+
+---
+
+## f. BIGGER FLOORS: EACH FLOOR'S PAY HELD (the design; nothing built)
+
+The card: `hold-each-floors-experience-as-the-floors-grow` (the work queue; card 1 of `docs/gameplay/floors_1_to_10.md`, on the
+branch `design/bring-floors-1-to-10-up-to-floor-9s-fun` at 47f1bd49). Lane: Design, then Build. Written by the Design agent,
+2 Dec 2026, from the Godot game on `main` at 87afa39a, where the rule above is built and on (`loot.gd XP_BY_LEVEL`, line 1761).
+Nothing of the game was run: the floors' own files read, and the same small model (part a) worked from them.
+
+His pick, 2 Dec 2026, by pop-up, for experience on the bigger floors: “Keep levels on track (Recommended)” (each kill pays a little
+less, so he still lands near each floor's level).
+
+### 1. The rule
+
+- **A BIGGER FLOOR'S KILLS PAY (OLD PAY ÷ NEW PAY) × 1.15, NEVER MORE THAN TODAY.** One factor a floor. The floor's monsters together
+  then pay 15% more than today, for the longer stay, and no more: the bands of part b stay true.
+- **OLD PAY**: the sum of `xp` of the floor's monsters as the game lays them today, its boss left out: every record in its
+  `monsters.json` but the one marked `boss`, from the folder the game picks with the bigger floor's switch off (floor7v2, floor8v2
+  and floor10v2 while LEVELS2 is on, as now; floors 2 to 6 their own). Packs, rares, leaders, champions and a floor's side bosses
+  and lair champions all count.
+- **NEW PAY**: the same sum over the bigger floor's own `monsters.json` (`assets/floor<N>v3/`, as the plan names it), as laid,
+  its new places' monsters with it (the quarry's carvers' floor, the cell row's prisoners, the Ossuary's gallery: whatever of them
+  its file lays).
+- **LEFT OUT OF BOTH, AND NOT HELD** (they do not grow with the floor, so holding them would only cut them): the boss; the
+  strongholds' waves (`holds.json`); the chained rare of floors 2 to 5; the Bells and what the Hush raises
+  (floors 11 to 15); whatever a monster calls up or splits into (it pays nothing already). All pay as now.
+- **PER FLOOR, ONLY WITH ITS BIGGER LAYOUT ON.** A floor's factor goes in with its own remade floor and with nothing else: while its
+  switch lays the old floor, it pays as today. Floor 1 and floor 9 are not made bigger and have none.
+- **STORY FLOORS ONLY.** On an endless level made from a bigger floor, no factor: an endless level pays by its size and depth, and
+  its band (depth + 6 to + 8) holds him: a bigger floor's endless level pays more for its longer stay, and the band takes it. Not
+  the practice room (it pays nothing).
+- **NEVER MORE THAN TODAY** follows what his pick was: each kill paying a little less. A floor that came out less than 15% bigger
+  would get a factor over 1, so the factor is held at 1 at most. None of the plan's floors comes near it.
+
+### 2. The factor, floor by floor
+
+The formula: **factor = min(1, 1.15 × old ÷ new)**, worked when the bigger floor is laid, from the two files, so it is right however
+big the floor came out. The plan's own estimates of each floor's growth give:
+
+| floor | old pay (boss out) | its boss, as now | its strongholds, as now | growth (the plan's) | expected factor | held pay (old × 1.15) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 Headsman's Yard | 1,834 | 238 | | 1.5 (packs 30 to 45) | **0.77** | 2,109 |
+| 3 Chained One's Pit | 2,732 | 345 | | 1.5 | **0.77** | 3,142 |
+| 4 Ossuary | 3,044 | 473 | | 1.5 (197 to 295) | **0.77** | 3,501 |
+| 5 Fleshmancer's Lair | 3,768 | 640 | | 1.5 | **0.77** | 4,333 |
+| 6 Quarry | 3,961 | 743 | 1,180 | 1.94 (143 to 260, its named 4 to 12) | **0.59** | 4,555 |
+| 7 Ledge Road (v2) | 6,102 | 850 | 2,612 | 1.49 (181 to 270) | **0.77** | 7,017 |
+| 8 Echo Canyon (v2) | 6,710 | 963 | 1,470 | 1.51 (139 to 210) | **0.76** | 7,716 |
+| 10 Sunken Fen (v2) | 6,705 | 2,925 | 2,683 | 1.51 (146 to 220) | **0.76** | 7,711 |
+| the eight | 34,856 | | | | | 40,084 (+5,228) |
+
+- The old pays are counted from the files on `main` (87afa39a); they are the plan's 34,856. The growths are the plan's own
+  estimates: the factors are what to expect, and the true one is the one worked from the bigger floor as it comes out.
+- THE QUARRY: by the count of its monsters alone (1.82) its factor is 0.63; with the eight more pack leaders and the foreman (a
+  leader pays 4 times, a champion 6) its pay grows by about 1.94, so about 0.59. "About 0.6."
+
+### 3. With XP_BY_LEVEL and the door words
+
+A kill of a laid monster on a bigger floor pays:
+
+**its file's `xp` × the floor's factor × `kill_xp_scale()` (the band, and floors 16 to 20's 70%) × (1 + 0.1 × each door word burned)**,
+rounded once, in `gain_xp`, only when a door word is burned (as now).
+
+- The factor is in the monster's own pay (`m.xp`), set as the floor is laid; XP_BY_LEVEL scales it at the kill as it scales any
+  kill; the door words after both. Nothing of either changes.
+- So a hero in his band on the bigger quarry kills a golem for about 0.59 of today's; one level over the band's top, 0.7 of that.
+- MODELLED (part a's model, a hero who kills every monster laid on each floor once, going down from level 1, XP_BY_LEVEL on): the
+  level he comes into each floor at.
+
+| floor | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| band | 5-6 | 6-8 | 8-10 | 10-11 | 11-12 | 11-13 | 13-15 | 15-16 | 16-17 |
+| today | 5.5 | 7.2 | 8.7 | 10.1 | 11.5 | 13.3 | 14.5 | 16.4 | 17.5 |
+| bigger, held | 5.7 | 7.5 | 9.0 | 10.5 | 12.0 | 13.6 | 14.8 | 16.5 | 17.7 |
+| bigger, not held | 6.1 | 8.0 | 9.5 | 11.1 | 12.8 | **14.2** | 15.2 | 16.8 | **18.0** |
+
+  Held, he comes into every floor in its band, a fifth to a half of a level higher than today. Not held, at the top of the band
+  on most floors and over it coming into floors 8 and 11, where XP_BY_LEVEL then takes 30% off every kill: the cut his pick was to
+  keep away.
+- If floors 16 to 20 are ever made bigger, the same factor multiplies with their 70%.
+
+### 4. What Build does
+
+All in the Godot game and its exporter; nothing in the save changes; nothing on screen changes, so no pictures. Built with the first
+bigger floor (the quarry, card 2), in the same update, not after.
+
+1. **THE ONE TABLE**, `godot/scripts/loot.gd`, beside `XP_BY_LEVEL`:
+
+   ```
+   const PAY_HELD := {"on": true, "bonus": 1.15, "most": 1.0}
+   static var pay_held_arg := -1   # `--payheld=1` / `=0` for the checks (as xp_by_level_arg)
+   static func pay_held_on() -> bool
+   ## The floor's factor from its monsters.json: min(most, bonus × old ÷ new); 1.0 with no `payHeld`, the switch off, or new <= 0.
+   static func held_factor(mdata: Dictionary) -> float
+   ```
+
+   ON at his pick above: it changes no look, and does nothing until a floor carries a `payHeld`.
+2. **THE PER-FLOOR FACTOR, READ FROM THE FLOOR'S OWN DATA.** `tools/godot_export.ts`, when it writes a bigger floor (`WS_OUT_SUFFIX`
+   v3, line 41), adds to that floor's `monsters.json`:
+
+   ```
+   "payHeld": {"from": "floor7v2", "old": 6102, "new": 9102}
+   ```
+
+   `old` summed from the folder named in `from` (the one the game picks for the floor with the bigger switch off) and `new` from the
+   records it writes, both boss left out, as part 1 says. Laid again, the floor's numbers are worked again.
+3. **THE SWITCH PER FLOOR IS ITS LAYOUT SWITCH.** `payHeld` is only in the bigger floor's folder, so the factor comes in when
+   `main.gd files_of` picks `floor<N>v3` and goes when it does not: no second list to keep in step with the layout switch.
+   `PAY_HELD.on` is the one switch over all of them.
+4. **WHERE IT TAKES**: `main.gd`, as the floor is laid (line 1927 to 1948): the factor `Loot.held_factor(mdata)`, or 1.0 on an
+   endless level (`in_endless`) or the final arena (`where == "final"`), handed to `monsters.load_floor` (`monsters.gd`, line 173);
+   there, after each `mon.setup` of the file's records (line 200), a monster not `boss` has `mon.xp *= factor`. That loop lays only
+   the file's records (and the packs Twin grows from them, which are the floor's own): the stronghold waves (`holds.gd`, line 431), the
+   chained rare (`chained_rare.gd`, line 189, a copy of the file's record, not of the monster) and what is called up
+   (`monsters.gd call_up_as`, line 974) are made elsewhere and keep their pay by that alone. `loot.gd on_kill` and `gain_xp` are
+   not touched.
+5. **THE CHECK**, `godot/scripts/check_pay_held.gd` (`--only=payheld`), headless, no pictures, seconds:
+   - the rule: `held_factor` of old 3,961 / new 7,684 is 0.593; old 100 / new 100 is 1.0 (never more than today); no `payHeld`, 1.0;
+     `--payheld=0`, 1.0;
+   - the files: for every `floor<N>v3` with `payHeld`, its `old` is its `from` folder's sum and its `new` its own (the numbers not
+     stale), and new × factor is old × 1.15 to within 1;
+   - laid (the quarry's own floor6v3 once it is in; before that, floor 6 with a `payHeld` of old 3,961 / new 5,942 given in its
+     records in memory): every laid monster but the boss pays its file's `xp` × the factor; the boss its file's; a stronghold
+     wave's monster its `holds.json` pay; on floor 2 laid the same way, the chained rare his leader's file pay; an endless level of the
+     floor, no factor;
+   - with XP_BY_LEVEL: in the band a kill pays `m.xp` (file × factor); one over the band's top, × 0.7 more; two door words, × 1.2 more;
+   - the model as one sum, no fights: from level 1, each of floors 1 to 10 paid once as laid (its monsters at their held pay, its
+     strongholds, its boss) through `kill_xp_scale` and the curve, with every bigger floor that is in switched on: the level coming
+     into each of floors 2 to 11 is in that floor's band (whole levels).
+   Nothing else is run: no whole suite, no playtest of this; each bigger floor's own check and playthrough (its card) see its pay
+   as part of the floor.
