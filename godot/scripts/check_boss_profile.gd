@@ -17,6 +17,10 @@
 ##       lash a strip before him 4.5 tiles long, 1.7 to his right and 0.9 to his left, from the move's start to its backhand;
 ##       the crack's lane and the hook's line as laid (co_crack, co_aim); the whirl's chains a ring round him 0.4 wider than they
 ##       reach (he chases), following him, from the gathering mark (co_reach) to the move's end; every red circle (`mark`) as laid; a chain torn loose 2.6 round him.
+##       The Headsman's lunge the half round before him to 3.7 tiles (from his right to his left, as it strikes), from its start
+##       to its blow; his flurry's three cuts each a circle where it falls, read as one, from its start to its first cut and on to
+##       its last; his blade wheel a lane before him from where it starts to where it stops; the vault from its mark
+##       (`vault_mark`, as wide as the slam); his dashes strike nothing.
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -37,6 +41,7 @@ const Save := preload("res://scripts/save.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const Chained := preload("res://scripts/chained.gd")
+const Headsman := preload("res://scripts/headsman.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -436,6 +441,33 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 			_:
 				# (the whirl's from its gathering mark, the hook's and the ball's from their line and their mark)
 				return
+	elif kind == "headsman":
+		# (THE HEADSMAN, as a player reads each move from his start; he is turned no more till it is over, so where it strikes is
+		# known then: headsman.gd _acting)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		match id:
+			"lunge":
+				# (the blade round low before him, at 3.7 tiles, from his right to his left)
+				d = {"shape": "sector", "at": at, "face": f, "hand": hand, "r": Headsman.LUNGE["reach"] + PAD, "b0": Headsman.LUNGE["from"] - 0.15,
+					"b1": Headsman.LUNGE["to"] + 0.15, "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+			"flurry":
+				# (his three darts: each cut's circle where it falls, read as one; it strikes from the first cut to the last)
+				var cs: Array = []
+				for c in Headsman.FLURRY["cuts"]:
+					cs.append(Headsman.beside(at, f, hand, c[1], c[2]))
+				var cuts: Array = Headsman.FLURRY["cuts"]
+				d = {"shape": "circles", "cs": cs, "r": Headsman.FLURRY["r"] + PAD, "len": float(cuts[0][0]) / rate,
+					"until": t + (float(cuts[cuts.size() - 1][0]) + 0.05) / rate}
+			"wheel":
+				# (the axe spun before him as he drives on: a lane from where it starts to where it stops, as wide as it is)
+				var W: Dictionary = Headsman.WHEEL
+				d = {"shape": "lane", "at": at, "face": f, "hand": hand, "f0": W["ahead"] - W["r"] - PAD, "f1": W["ahead"] + W["drive"] + W["r"] + PAD,
+					"l0": -W["r"] - PAD, "l1": W["r"] + PAD, "len": float(a["hit"]) / rate, "until": t + (W["stop"] + 0.05) / rate}
+			_:
+				# (the dashes strike nothing; the vault from its mark)
+				return
 	else:
 		if float(a.get("near", 0.0)) > 0.0:
 			return
@@ -464,6 +496,10 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			var L := a.distance_to(b)
 			d = {"shape": "lane", "at": a, "face": (b - a) / maxf(0.01, L), "hand": 1, "f0": -PAD, "f1": L + Chained.HOOK["past"] + PAD,
 				"l0": -Chained.HOOK["r"] - PAD, "l1": Chained.HOOK["r"] + PAD, "len": dur + 0.1, "until": t + dur + 0.25, "label": "hook line"}
+		"vault_mark":
+			# (the Headsman's vault: its spot marked as wide as the slam)
+			var dur := float(p.get("dur", 0.5))
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": Headsman.VAULT["reach"] + PAD, "len": dur, "until": t + dur + 0.1, "label": "vault mark"}
 		"co_reach":
 			var dur := float(p.get("dur", 0.5))
 			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["r"]) + PAD + 0.4, "follow": true, "len": dur, "until": t + 60.0, "act": _act(boss), "label": "whirl chains"}
@@ -487,6 +523,20 @@ func _inside(boss, d: Dictionary, p: Vector2) -> bool:
 	if d["shape"] == "circle":
 		var c: Vector2 = boss.world if d.get("follow", false) else d["c"]
 		return p.distance_to(c) <= float(d["r"])
+	if d["shape"] == "circles":
+		for c in d["cs"]:
+			if p.distance_to(c) <= float(d["r"]):
+				return true
+		return false
+	if d["shape"] == "sector":
+		var q: Vector2 = Chained.from_figure(d["at"], d["face"], int(d["hand"]), p)
+		if q.length() > float(d["r"]):
+			return false
+		# (at his feet, it strikes whatever way: within his body)
+		if q.length() <= 0.6:
+			return true
+		var b := atan2(q.y, q.x)
+		return b >= float(d["b0"]) and b <= float(d["b1"])
 	var r: Vector2 = Chained.from_figure(d["at"], d["face"], int(d["hand"]), p)
 	return r.x >= float(d["f0"]) and r.x <= float(d["f1"]) and r.y >= float(d["l0"]) and r.y <= float(d["l1"])
 

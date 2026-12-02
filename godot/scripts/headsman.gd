@@ -13,7 +13,20 @@
 ##     THE VAULT: the spot 6 tiles before him marked from 0.26 s; at 1.44 s the slam strikes all within 2.5 tiles of it, hard,
 ##       and throws them 2.2 steps.
 ##   He calls out his big moves ("Hold still.", "Heads will roll.", "The block awaits."), a line at most every 5 seconds.
+## BOSSES BY THEIR PROFILES (docs/gameplay/bosses_and_barrier.md part h: his profile QUICK; the card
+##   let-bosses-attack-again-before-the-barrier-refil), wired as the Chained One's are (chained.gd): every lever read from
+##   boss_fear.gd's table "headsman" while BOSS_FEAR is on; WITH NO ENTRY OF HIS THERE (as now), EVERYTHING AS ABOVE. Each move's
+##   clock, and his pictures with it, run its `rate` times as fast, so every warning is shorter by it; what is timed in real
+##   seconds (the vault's mark, the wheel's blows at most every 11/30 s) divided by it; its `after`, `cooldown` and `first` the
+##   table's; a move's own blow multiplier on top of his (`<move>.hit`, hero.gd _boss_own); his walk `pace` times as fast,
+##   standing nearer (`stopAt`) and setting off sooner (`slack`); and as a move ends (not one itself chained on), the move its
+##   `chain` names begun at once if it is ready, the hero in its reach and in sight and its way clear, marked chained. HIS OWN:
+##   `vaultMark` (when the vault's spot is marked in its clock; 0.26 today, the slam at 1.44), `flurryCut1`, `flurryCut2`,
+##   `flurryCut3` (each cut's share of his blow; 0.7, 0.7, 1.0 today), `wheelEvery` (the wheel's blows at most so often, real
+##   seconds; 11/30 today) and `dashShare` (the wait one dash lays on the other; 2.0 s today).
 extends RefCounted
+
+const Fear := preload("res://scripts/boss_fear.gd")
 
 const GAIT := {"pace": 1.6, "cycle": 10.0 / 15.0, "setOff": 0.34064691833451377, "halt": 0.4073135850011804, "stopAt": 2.6, "slack": 0.6}
 const ACTS := [
@@ -46,12 +59,36 @@ var _clock := 0.0
 var _last_call := -1000.0
 
 
+# --- BY HIS PROFILE: his levers, the table's with BOSS_FEAR on and an entry of his, else today's ---
+
+## A number of his (boss_fear.gd "headsman"), else `dflt`.
+static func fear(key: String, dflt):
+	return Fear.val("headsman", key, dflt)
+
+
+## A number of move `i`'s: `rate`, `after`, `cooldown`, `first`, `chain` (today's: ACTS', a rate of 1, no chain).
+static func fear_of(i: int, key: String):
+	var a: Dictionary = ACTS[i]
+	var dflt = a.get(key, 1.0 if key == "rate" else ("" if key == "chain" else 0.0))
+	return Fear.move("headsman", a["id"], key, dflt)
+
+
+## Each of the flurry's cuts, its share of his blow (FLURRY.cuts; `flurryCut1` to `flurryCut3`).
+static func cut_dmg(j: int) -> float:
+	return float(fear("flurryCut%d" % (j + 1), FLURRY["cuts"][j][3]))
+
+
+## When the vault's spot is marked in its clock (VAULT.warnFrom; `vaultMark`).
+static func vault_mark() -> float:
+	return float(fear("vaultMark", VAULT["warnFrom"]))
+
+
 ## A step of him, awake (monster.gd step hands him here).
 func step(m, dt: float, hero) -> void:
 	_clock += dt
 	if cds.is_empty():
-		for a in ACTS:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+		for i in ACTS.size():
+			cds.append(float(fear_of(i, "first")) * randf_range(0.7, 1.2))
 	# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 	for k in cds.size():
 		cds[k] -= dt * m.frenzy()
@@ -65,7 +102,8 @@ func step(m, dt: float, hero) -> void:
 	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
 	var want := _pick(m, dist, los, hero) if m._cd <= 0.0 and hero.alive else -1
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
-	var go: bool = hero.alive and want < 0 and (dist > GAIT["stopAt"] + GAIT["slack"] or (not los and dist > 1.2))
+	var stop_at: float = fear("stopAt", GAIT["stopAt"])
+	var go: bool = hero.alive and want < 0 and (dist > stop_at + float(fear("slack", GAIT["slack"])) or (not los and dist > 1.2))
 	if not moving:
 		m._set_list("idle")
 		gt += dt
@@ -78,7 +116,7 @@ func step(m, dt: float, hero) -> void:
 		return
 	# CARRIED OVER THE FLOOR AT HIS PACE, from the first moment of setting off to the last of stopping
 	# (chilled, slower by the chill's share: bosses.ts step, `slow`; monster.gd slow)
-	var sp: float = m.speed * m.slow() * m.rage()
+	var sp: float = m.speed * m.slow() * m.rage() * float(fear("pace", 1.0))
 	var v := Vector2.ZERO
 	if dist > 0.01:
 		v = to / dist if dist < 2.5 and los else m.mgr.flow_dir(m.world)
@@ -93,7 +131,7 @@ func step(m, dt: float, hero) -> void:
 	var before := gt
 	gt += dt * sp / GAIT["pace"]
 	var stop := want >= 0 or v == Vector2.ZERO
-	var here: bool = stop or (los and dist - GAIT["pace"] * GAIT["halt"] <= GAIT["stopAt"])
+	var here: bool = stop or (los and dist - GAIT["pace"] * GAIT["halt"] <= stop_at)
 	if mode == "setOff":
 		if gt >= GAIT["setOff"]:
 			_to("halt" if here else "walk")
@@ -138,7 +176,8 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y}
+	act = {"i": i, "t": 0.0, "hand": hand_of(m.face), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
+		"rate": float(fear_of(i, "rate"))}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "vault":
@@ -154,11 +193,15 @@ func _start(m, i: int, hero) -> void:
 func _step_act(m, dt: float, hero) -> void:
 	var a: Dictionary = ACTS[act["i"]]
 	var t0: float = act["t"]
-	act["t"] = minf(a["long"], t0 + dt)
+	# (BY HIS PROFILE: its clock run `rate` times as fast, and his pictures with it; at 1, as today)
+	var rate: float = act["rate"]
+	act["t"] = minf(a["long"], t0 + dt * rate)
 	var t1: float = act["t"]
+	if rate != 1.0:
+		m._anim_t = t1
 	_acting(m, a, t0, t1, hero)
 	if t1 >= a["long"]:
-		_end(m, a)
+		_end(m, a, hero)
 
 
 ## What each act does from t0 to t1 of it.
@@ -183,7 +226,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 					continue
 				var e := beside(m.world, m.face, hand, c[1], c[2])
 				if h.distance_to(e) <= FLURRY["r"]:
-					_blow(m, hero, c[3])
+					_blow(m, hero, cut_dmg(j))
 				m.mgr.sfx.play("swing", -3.0)
 				# (the third, the heaviest, bites the floor: its chips are in his picture)
 				if j == cuts.size() - 1:
@@ -199,7 +242,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			var c := beside(m.world, m.face, hand, WHEEL["ahead"] + WHEEL["drive"] * k, 0.0)
 			if h.distance_to(c) > WHEEL["r"]:
 				return
-			if int(act["b"]) > 0 and t1 - float(act["a"]) < WHEEL["every"]:
+			if int(act["b"]) > 0 and t1 - float(act["a"]) < float(fear("wheelEvery", WHEEL["every"])) * float(act["rate"]):
 				return
 			act["b"] = int(act["b"]) + 1
 			act["a"] = t1
@@ -207,8 +250,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			m.mgr.sfx.play("hit", -4.0)
 		"vault":
 			var spot := Vector2(act["x"], act["y"])
-			if at.call(VAULT["warnFrom"]):
-				m.mgr.perils.vault_mark(spot.x, spot.y, a["hit"] - VAULT["warnFrom"], m)
+			var vm := vault_mark()
+			if at.call(vm):
+				m.mgr.perils.vault_mark(spot.x, spot.y, maxf(0.05, (a["hit"] - vm) / float(act["rate"])), m)
 			if not at.call(a["hit"]):
 				return
 			# (THE SLAM: everything within its reach of the spot struck, hard, and thrown)
@@ -222,9 +266,11 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			m.mgr.sfx.play("explode", -4.0)
 
 
-## endAct: a move that carries him ends where he has gone; his dashes share a wait.
-func _end(m, a: Dictionary) -> void:
+## endAct: a move that carries him ends where he has gone; his dashes share a wait. (BY HIS PROFILE: the move its `chain` names
+## begun at once, if it may be.)
+func _end(m, a: Dictionary, hero = null) -> void:
 	var i: int = act["i"]
+	var was_chained: bool = act.get("chained", false)
 	if SHIFT.has(a["id"]):
 		var sh: Array = SHIFT[a["id"]]
 		var p := beside(m.world, m.face, act["hand"], sh[0], sh[1])
@@ -232,21 +278,49 @@ func _end(m, a: Dictionary) -> void:
 			m.world = p
 	if a["id"] == "dashL" or a["id"] == "dashR":
 		var other := 2 if a["id"] == "dashL" else 1
-		cds[other] = maxf(cds[other], 2.0)
+		cds[other] = maxf(cds[other], float(fear("dashShare", 2.0)))
 	m.state = "chase"
 	act = null
 	_to("stand")
-	m._cd = float(a["after"]) * randf_range(0.9, 1.15)
-	if a["cooldown"] > 0.0:
-		cds[i] = a["cooldown"]
+	m._cd = float(fear_of(i, "after")) * randf_range(0.9, 1.15)
+	if float(fear_of(i, "cooldown")) > 0.0:
+		cds[i] = float(fear_of(i, "cooldown"))
 	m._set_list("idle", true)
+	# (BY HIS PROFILE: a move chained on at once, no wait)
+	var ch: String = str(fear_of(i, "chain"))
+	if ch != "" and not was_chained and hero != null and hero.alive:
+		var j := _chain_ok(m, ch, hero)
+		if j >= 0:
+			_start(m, j, hero)
+			act["chained"] = true
+
+
+## The move `id` may be chained on now: ready, the hero in its reach and in sight, and (a move that carries him) its way clear.
+## Its index, or -1.
+func _chain_ok(m, id: String, hero) -> int:
+	for j in ACTS.size():
+		var b: Dictionary = ACTS[j]
+		if b["id"] != id or cds[j] > 0.0:
+			continue
+		var dist: float = hero.world.distance_to(m.world)
+		if dist < b["near"] or dist > b["far"]:
+			return -1
+		if not (dist < 16.0 and m.mgr.sees(m.world, hero.world)):
+			return -1
+		if SHIFT.has(b["id"]) and not _clear(m, b, hero):
+			return -1
+		return j
+	return -1
 
 
 func _blow(m, hero, mult: float) -> void:
 	if hero.alive:
 		m.twice_act(hero, mult)
-		# (with his words: bosses.ts blow, hurtHero(roll, monsterElement(m), m.words, m))
+		# (with his words: bosses.ts blow, hurtHero(roll, monsterElement(m), m.words, m); BY HIS PROFILE: which move's blow it is,
+		# for that move's own blow multiplier, `headsman.<move>.hit`, hero.gd _boss_own)
+		m.fear_move = str(ACTS[int(act["i"])]["id"]) if act != null else ""
 		m.harm_hero(hero, m._roll() * mult)
+		m.fear_move = ""
 
 
 ## h2Clear: whether a move that carries him has a clear way toward the hero, every step of it on floor he may walk, and room to
