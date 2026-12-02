@@ -3456,7 +3456,7 @@ in `--no-ff`); built to its part d.
   `--only=geardrop` 20 of 20; `--only=xplevel` 13 of 13; `--only=save_write` then `--only=save_read` 11 of 11. Not one WRONG nor
   SCRIPT ERROR.
 
-## The Troll Chieftain redrawn: his club arm, and eight sides of his own (the Art agent, 2 Dec 2026; CHIEFTAIN_REDRAW OFF until his yes to the pictures)
+## The Troll Chieftain redrawn: his club arm, and eight sides of his own (the Art agent, 2 Dec 2026; CHIEFTAIN_REDRAW ON at his word, 2 Dec 2026)
 
 His words, 1 Dec 2026: “The chieftain in level 9 needs his arm placement adjusted, this club arm doesn't look right.  Also, he
 needs more than 2 mirrored drawings.  Hes too big and his club switches hands.” The queue's
@@ -3520,6 +3520,16 @@ leave on the floor is his rules' and is not made there.
   nearer than 28 degrees to his forearm's line, never further into him than either end); `tests/f9_bosses.test.ts` 8 of 8;
   `tsc --noEmit` clean; `--only=chieftain` 7 of 7; `--only=chieftainfilm` 32 films of frames (4 ways, 4 moves, today and
   redrawn), each looked at; the switch off: the bake `today` byte for byte as 3393f92a's.
+- BROUGHT IN, ON (the Build agent, 2 Dec 2026; build/bring-in-the-redrawn-chieftain from main 1b2b6d69, the art branch 37ce0eb6
+  brought in `--no-ff`, main.gd's list of shot names that begin on floor 2 kept from both sides; then CHIEFTAIN_REDRAW true in a
+  commit of its own), at his word, 2 Dec 2026: “Put the new chieftain in.  May as well after all that”. `--only=lairfetch`
+  (check_glows.gd) taught the redraw: on, floor 9's chieftain drawn from `warchief8`, none of his sheets held as the Pinewood
+  begins, come to his camp his stand, walk and struck held (8 of his 41 sheets), the wolf's as before. CHECKS (each alone, a data
+  folder of its own, `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3): `--only=chieftain` 7 of 7 (the switch on:
+  drawn from `warchief8`, 8 sides, taken in a move at a time; a 40 s fight, 0 frames without a picture, 7 of 41 sheets held);
+  `--only=lairfetch` 4 of 4; a probe of floor 9 with the switch as the game has it (not kept): the chieftain from `warchief8`, the
+  Mist Wolf from its own `mistwolf` as before, each fighting the hero 20 s (the wolf's bite and claw, his smash), not a frame of
+  either without its picture; `tests/chieftain_redraw.test.ts` 4 of 4. Not one SCRIPT ERROR.
 
 ## Not in it yet
 

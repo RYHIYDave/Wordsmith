@@ -579,7 +579,9 @@ func _alpha_of(e: Dictionary) -> float:
 
 ## FLOOR 9'S SIDE BOSSES' PICTURES FETCHED AS THEIR LAIRS ARE ENTERED (--only=lairfetch; monsters.gd FETCH_AT, baked_figure.gd
 ## fetch): as the Pinewood begins, none of the Troll Chieftain's nor the Mist Wolf's sheets are held; come to the camp, the
-## chieftain's are taken in (off the game's thread) and he is drawn, the wolf's still not; come to the glade, the wolf's.
+## chieftain's are taken in (off the game's thread) and he is drawn, the wolf's still not; come to the glade, the wolf's. The
+## chieftain redrawn (act1/warchief.gd CHIEFTAIN_REDRAW, on at his word, 2 Dec 2026), taken in a move at a time: come to the camp,
+## his stand, walk and struck of all his sides held (monsters.gd _fetch_lairs), his moves only as he begins them.
 func lairfetch(main, hero, dir: String) -> void:
 	M = main
 	h = hero
@@ -599,12 +601,14 @@ func lairfetch(main, hero, dir: String) -> void:
 		return k
 	var all_of := func(m) -> int:
 		return m.art.sheets.size()
-	_line(who.size() == 2, "floor 9's two side bosses: %s" % [who.keys()])
+	var redrawn: bool = preload("res://scripts/act1/warchief.gd").CHIEFTAIN_REDRAW
+	var figure: String = str(who["warchief"].art.name) if who.has("warchief") else ""
+	_line(who.size() == 2 and figure == ("warchief8" if redrawn else "warchief"), "floor 9's two side bosses: %s (the chieftain drawn from %s)" % [who.keys(), figure])
 	if who.size() < 2:
 		return
 	var tc = who["warchief"]
 	var mw = who["mistwolf"]
-	_line(tc.art.deferred and mw.art.deferred and not tc.art.fetched and not mw.art.fetched and held.call(tc) == 0 and held.call(mw) == 0,
+	_line((tc.art.lazy if redrawn else tc.art.deferred) and mw.art.deferred and not tc.art.fetched and not mw.art.fetched and held.call(tc) == 0 and held.call(mw) == 0,
 		"as the Pinewood begins (he %.0f tiles from the chieftain, %.0f from the wolf): none of their %d and %d sheets held" % [h.world.distance_to(tc.world), h.world.distance_to(mw.world), all_of.call(tc), all_of.call(mw)])
 	# (to the camp's edge: the chieftain's taken in, the wolf's not)
 	var camp = M.map.area("lair")
@@ -618,8 +622,14 @@ func lairfetch(main, hero, dir: String) -> void:
 	await M._w_until(func(): return held.call(tc) == all_of.call(tc), 10.0)
 	await M._wait(0.6)
 	await M._snap(dir + "/lf_the_camp.png")
-	_line(tc.art.fetched and held.call(tc) == all_of.call(tc) and not mw.art.fetched and held.call(mw) == 0,
-		"in the chieftain's camp: his %d sheets in hand (%d), the wolf's still none (%d)" % [all_of.call(tc), held.call(tc), held.call(mw)])
+	if redrawn:
+		await M._w_until(func(): return tc.art.held() > 0 and tc.art._asked.is_empty(), 10.0)
+		await M._wait(0.6)
+		_line(held.call(tc) > 0 and held.call(tc) < all_of.call(tc) and not mw.art.fetched and held.call(mw) == 0,
+			"in the chieftain's camp: his stand, walk and struck in hand (%d of his %d sheets), the wolf's still none (%d)" % [held.call(tc), all_of.call(tc), held.call(mw)])
+	else:
+		_line(tc.art.fetched and held.call(tc) == all_of.call(tc) and not mw.art.fetched and held.call(mw) == 0,
+			"in the chieftain's camp: his %d sheets in hand (%d), the wolf's still none (%d)" % [all_of.call(tc), held.call(tc), held.call(mw)])
 	h.world = M._free_near(Vector2(glade["blob"]["x"], glade["blob"]["y"]))
 	await M._w_until(func(): return held.call(mw) == all_of.call(mw), 10.0)
 	await M._wait(0.6)
