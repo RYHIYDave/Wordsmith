@@ -20,3 +20,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 2 Dec 2026: the obelisks in the Drowned Eye's fight light in his last phase and take the ward stones, so floor 10 can be finished; the quest log no longer sends him back once home; at his word, a blocker, a second update tonight.
 2 Dec 2026: the Armourer's and the Mystic's shelves restock with gear for his level each time he comes into town after gaining a level; on, at his yes, out at once at his word.
 2 Dec 2026: the Carrion Queen's film shows the town; the app no longer closes on the death screen; summons and the lock-on take the Drowned Eye's tentacles.
+2 Dec 2026: gear has EQUIP, COMPARE and DROP (dropped at once, left on the floor), at his yes; out tonight with the queen's film, the death-screen mend and the tentacles, at his word.
