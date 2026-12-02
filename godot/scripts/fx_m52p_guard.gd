@@ -230,14 +230,17 @@ func paint_air_more() -> void:
 	# (his shell, a Guarding meld in front, while it holds)
 	# (only while a shield holds: a barrier is shown on his life globe, no shell round him; his words, 27 Nov 2026)
 	if h.shield > 0.0:
+		# (TWO MELDS ON ONE SIDE: the first of these in front of any of his moves, whichever slot it is in)
+		var f := ""
 		for i in 3:
-			var f: String = h.m52.fid(i)
-			if IDS.has(f):
-				if OWN:
-					_own_shell(func(cx: float, cy: float, rx: float, ry: float) -> void: _shell(f, cx, cy, rx, ry, 7))
-				else:
-					_shell(f, _wx(h.world.x, h.world.y), _wy(h.world.x, h.world.y) - 17.0, 17.0, 23.0, 7)
-				break
+			for g in h.m52.fids(i):
+				if f == "" and IDS.has(g):
+					f = g
+		if f != "":
+			if OWN:
+				_own_shell(func(cx: float, cy: float, rx: float, ry: float) -> void: _shell(f, cx, cy, rx, ry, 7))
+			else:
+				_shell(f, _wx(h.world.x, h.world.y), _wy(h.world.x, h.world.y) - 17.0, 17.0, 23.0, 7)
 	# (a monster's, carrying one, while its shield holds)
 	if h.monsters != null and is_instance_valid(h.monsters):
 		for o in h.monsters.list:

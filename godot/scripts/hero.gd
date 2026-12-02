@@ -742,12 +742,14 @@ func play_pace(i: int) -> float:
 	if i != 0 and m52 != null:
 		p /= m52.rate_k()
 		var slower: float = float(Words.data()["heavy"]["slower"])
-		match m52.fid(i):
-			"charge":
-				p *= slower
-			"juggernaut":
-				if frenzy > 0:
-					p *= 1.0 + (slower - 1.0) * float(mini(frenzy, int(Words.data()["frenzy"]["max"]))) / float(Words.data()["frenzy"]["max"])
+		# (TWO MELDS ON ONE SIDE: each of his melds in front, melds52_rules.gd fids)
+		for f in m52.fids(i):
+			match f:
+				"charge":
+					p *= slower
+				"juggernaut":
+					if frenzy > 0:
+						p *= 1.0 + (slower - 1.0) * float(mini(frenzy, int(Words.data()["frenzy"]["max"]))) / float(Words.data()["frenzy"]["max"])
 		return Words.play_soft(p)
 	return p
 
@@ -1177,8 +1179,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# mark has become: 40% of the blow, for the mark's own time. Thunder's applies none.)
 		var sh: float = float(r.get("shock", 0.0))
 		if sh > 0.0:
-			m.shock_by(maxf(1.0, roundf(dmg * sh * float(r["pace"]))), Words.shock_secs() * float(r["last"]) * m52.shock_secs_k(i), i, false, str(r["meld"]) if r["meld"] != null else "", m52.shock_more(i))
-		elif (el == "lightning" or el2 == "lightning") and r["meld"] != "thunder":
+			m.shock_by(maxf(1.0, roundf(dmg * sh * float(r["pace"]))), Words.shock_secs() * float(r["last"]) * m52.shock_secs_k(i), i, false, str(Melds.look_of(r)) if r["meld"] != null else "", m52.shock_more(i))
+		elif (el == "lightning" or el2 == "lightning") and not Words.has_meld(r, "thunder"):
 			m.shock_by(maxf(1.0, roundf(dmg * Words.SHOCK_SHARE)), float(Talents.D["tune"]["shockSecs"]), i)
 	elif el == "lightning" or el2 == "lightning" or int(r["arcs"]) > 0:
 		m.shock_t = float(Talents.D["tune"]["shockSecs"])
@@ -1291,9 +1293,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		var heavy: Dictionary = Words.data()["heavy"]
 		if r["stun"] > 0.0 and Words.HEAVY_STAGGER:
 			# (HEAVY_STAGGER, words.gd: Bedrock's stretch and Daze's shortening carried to the Stagger: monster.gd rare_stagger)
-			m.stun_for(r["stun"], "thunder" if r["meld"] == "thunder" else "", false, float(r.get("stagger_k", 1.0)), bool(r.get("stagger_short", false)))
+			m.stun_for(r["stun"], "thunder" if Words.has_meld(r, "thunder") else "", false, float(r.get("stagger_k", 1.0)), bool(r.get("stagger_short", false)))
 		elif r["stun"] > 0.0:
-			m.stun_for(r["stun"], "thunder" if r["meld"] == "thunder" else "")
+			m.stun_for(r["stun"], "thunder" if Words.has_meld(r, "thunder") else "")
 		else:
 			var chance: float = minf(float(heavy["stunCap"]), stats.get("stun_chance", 0.0))
 			if chance > 0.0 and randf() * 100.0 < chance:
@@ -1305,7 +1307,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	heal_flat(stats["life_on_hit"])
 	# LIGHTNING in front: it jumps to the nearest other enemies, and on from each (monsters.gd arcs)
 	if r["arcs"] > 0 and not quiet:
-		monsters.arcs(m, int(r["arcs"]), maxf(1.0, roundf(dmg * float(r["arc_dmg"]))), i, r["meld"] if r["meld"] != null else "")
+		monsters.arcs(m, int(r["arcs"]), maxf(1.0, roundf(dmg * float(r["arc_dmg"]))), i, Melds.look_of(r) if r["meld"] != null else "")
 
 
 ## "of Power" behind move `i` (game.ts landed): a blow of it has landed on an enemy, and his might grows by the word's share,
@@ -1335,7 +1337,7 @@ func _landed_on(i: int) -> void:
 	boost_by["might"] = i
 	_tell({"t": "buff", "kind": "might", "x": world.x, "y": world.y, "stacks": maxi(1, roundi(might / more))})
 	# (UPHEAVAL_AT_MOST, words.gd: Upheaval behind, the hit has brought his Might to his most: all of it spent in a Surge round him)
-	if Words.UPHEAVAL_AT_MOST and loadout.r(i)["meld_behind"] == "upheaval" and might_stacks() >= roundi(most_might()):
+	if Words.UPHEAVAL_AT_MOST and Words.has_meld_behind(loadout.r(i), "upheaval") and might_stacks() >= roundi(most_might()):
 		last.high.surge.upheaval_spend(i)
 
 
@@ -1511,13 +1513,13 @@ func _wake(i: int, at: Vector2, rad: float, frac: float, ground := true) -> void
 	# (WORDMELDING: what a melded word behind leaves is its own, its twist and all: wakes.gd; `ground` false: a beam lays its ground
 	# along its line, not here)
 	if r["zone"] != null and ground:
-		wakes.add_ground(r["zone"], i, at, maxf(1.0, rad), ground_hit(i, frac), r["meld_behind"])
+		wakes.add_ground(r["zone"], i, at, maxf(1.0, rad), ground_hit(i, frac), Melds.ground_of(r), Melds.ground_also(r))
 	# (LASTING and FLEETING: what it leaves lasts longer or shorter, Fleeting's doing as much in all)
 	if r["cloud"] > 0.0:
-		wakes.add_cloud(i, at, maxf(1.5, rad), avg_hit(i, frac) * float(r["cloud"]) * float(r["pace"]), 5.0 * float(r["last"]), r["meld_behind"])
+		wakes.add_cloud(i, at, maxf(1.5, rad), avg_hit(i, frac) * float(r["cloud"]) * float(r["pace"]), 5.0 * float(r["last"]), Melds.ground_of(r), Melds.ground_also(r))
 	# VOLATILE behind: a rune, where it struck, that goes off a moment later (game.ts addRune)
 	if r["rune"] > 0.0:
-		wakes.add_rune(i, at, 2.0 * float(r["size"]), avg_hit(i, frac) * float(r["rune"]), r["element"], r["meld_behind"])
+		wakes.add_rune(i, at, 2.0 * float(r["size"]), avg_hit(i, frac) * float(r["rune"]), r["element"], Melds.rune_of(r))
 	if r["cracks"] > 0.0:
 		wakes.add_cracks(i, at, maxf(1.0, rad), float(r["cracks"]) * float(r["last"]))
 	# GUARDING behind: a ward circle (game.ts leavePatches, addPatch 'ward')

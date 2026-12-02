@@ -268,7 +268,7 @@ func _step_axes(dt: float) -> void:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
 					p["trail"] = 0.0
-					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.ground_hit(int(p["skill"]), float(p["dmg"])), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], int(p["skill"]), n, 0.8, h.ground_hit(int(p["skill"]), float(p["dmg"])), Melds.ground_of(r), Melds.ground_also(r))
 		if dead:
 			shots.remove_at(i)
 			continue

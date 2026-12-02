@@ -66,9 +66,18 @@ func b(i: int) -> String:
 
 func any_f(id: String) -> int:
 	for i in 3:
-		if f(i) == id:
+		if fs(i).has(id):
 			return i
 	return -1
+
+
+## (TWO MELDS ON ONE SIDE: every redone meld in front of move `i`, and behind; within a pass, the one it sees: melds52_rules.gd)
+func fs(i: int) -> Array:
+	return rules.fids(i).filter(func(m): return M52.is_redo(m)) if M52.REDO_ON else []
+
+
+func bs(i: int) -> Array:
+	return rules.bids(i).filter(func(m): return M52.is_redo(m)) if M52.REDO_ON else []
 
 
 func clock() -> float:
@@ -390,8 +399,8 @@ func killed(m, i: int) -> void:
 		"fury":
 			embers.append({"at": at, "until": clock() + 6.0, "i": i})
 			tell("fury", "ember", at, {"secs": 6.0})
-	# (what died in a ground these left behind)
-	for z in zones:
+	# (what died in a ground these left behind: the kill's, once, in its first pass)
+	for z in (zones if rules._first(i) else []):
 		if clock() > float(z["until"]) or at.distance_to(z["at"]) > float(z["r"]):
 			continue
 		match str(z["id"]):

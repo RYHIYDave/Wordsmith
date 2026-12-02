@@ -619,7 +619,7 @@ func wake_city(i: int, from: int) -> void:
 	var laid: Array = W.list.slice(from)
 	var r: Dictionary = _r(i)
 	for z in laid:
-		z["m52"] = id
+		p.tag_patch(z, id, i)
 		var k: String = str(z["kind"])
 		var at := Vector2(z["x"], z["y"])
 		match id:

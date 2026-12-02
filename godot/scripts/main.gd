@@ -4101,6 +4101,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "damagewordsdump": await preload("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (and its check, the switches on against off: check_damage_words.gd)
 	if _arg("only") == "damagewords": await preload("res://scripts/check_damage_words.gd").new().run(self, hero, dir); get_tree().quit(); return
+	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
+	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
 		await preload("res://scripts/check_crash.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4129,6 +4131,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
 	# check_ten_melds.gd, film_ten_melds.gd)
 	if _arg("only") in ["tenmeldsdump", "tenmelds", "tenmeldsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (EVERY MELD ALONE WRITTEN OUT, and TWO MELDS ON ONE SIDE: --only=allmeldsdump, --only=twomelds; check_all_melds_dump.gd,
+	# check_two_melds.gd)
+	if _arg("only") in ["allmeldsdump", "twomelds"]: await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5013,6 +5018,12 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "tenmeldsdump":
 		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "allmeldsdump":
+		await load("res://scripts/check_all_melds_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "twomelds":
+		await load("res://scripts/check_two_melds.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "tenmelds":
 		await load("res://scripts/check_ten_melds.gd").new().run(self, h, dir)

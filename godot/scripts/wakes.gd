@@ -48,12 +48,14 @@ var foe = null
 
 ## FLAME, FROST or LIGHTNING behind move `skill` (addGround): its ground `zone` (words.gd resolve's: {kind, element, dps, slow,
 ## dur}) laid `rad` round `at`; `hit`: one hit of the move as his numbers stand, of which the ground does its share.
-func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: float, meld = null) -> void:
+## (TWO MELDS ON ONE SIDE: `also`, the other melded words behind whose twists it does too: melds.gd ground_also)
+func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: float, meld = null, also: Array = []) -> void:
 	var o = _again(zone["kind"], at, rad, 0.45)
 	if o != null:
 		# (WORDMELDING: laid again by a melded word behind, it is that word's patch from now, its twist and all)
 		if meld != null:
 			o["meld"] = meld
+			_also(o, also)
 		return
 	if not _room() or not _on_floor(at):
 		return
@@ -64,24 +66,27 @@ func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: floa
 		z["was"] = hit * float(zone["was"])
 	if meld != null:
 		z["meld"] = meld
+		_also(z, also)
 	list.append(z)
 	_tell(_melded({"t": "zone", "kind": zone["kind"], "x": at.x, "y": at.y, "r": rad, "el": zone["element"]}, meld))
 
 
 ## POISON behind move `skill` (addCloud): a cloud `rad` round `at` that poisons for `dps` a second, 5 s (`dur`: LASTING longer,
 ## FLEETING shorter).
-func add_cloud(skill: int, at: Vector2, rad: float, dps: float, dur := 5.0, meld = null) -> void:
+func add_cloud(skill: int, at: Vector2, rad: float, dps: float, dur := 5.0, meld = null, also: Array = []) -> void:
 	var o = _again("venom", at, rad, 0.6)
 	if o != null:
 		# (WORDMELDING: as for the ground: a cloud laid again by Fumes behind is Fumes' cloud, and goes up in fire)
 		if meld != null:
 			o["meld"] = meld
+			_also(o, also)
 		return
 	if not _room() or not _on_floor(at):
 		return
 	var z := {"kind": "venom", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": dur, "element": "phys", "dmg": dps, "slow": 0.0, "tick": 0.2, "skill": skill}
 	if meld != null:
 		z["meld"] = meld
+		_also(z, also)
 	list.append(z)
 	_tell(_melded({"t": "zone", "kind": "venom", "x": at.x, "y": at.y, "r": rad, "el": "phys"}, meld))
 
@@ -153,6 +158,14 @@ func add_venom(skill: int, at: Vector2, rad: float, dur: float, dps: float, dose
 		return
 	list.append({"kind": "venom", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": dur, "element": "phys", "dmg": dps, "slow": 0.0, "tick": 0.2, "skill": skill, "doses": doses})
 	_tell({"t": "zone", "kind": "venom", "x": at.x, "y": at.y, "r": rad, "el": "phys"})
+
+
+## (TWO MELDS ON ONE SIDE: the other melded words behind a patch is of, `meld_also`, kept only where there are any)
+static func _also(z: Dictionary, also: Array) -> void:
+	if also.is_empty():
+		z.erase("meld_also")
+	else:
+		z["meld_also"] = also.duplicate()
 
 
 ## (a telling marked with the melded word it is of, where it is of one)
@@ -325,7 +338,7 @@ func _process(dt: float) -> void:
 				_rune(z)
 			continue
 		# (WORDMELDING: the twists of what a melded word behind leaves; Fumes' cloud, set off, is gone)
-		if z.get("meld") != null and _meld_zone(z, dt):
+		if z.get("meld") != null and _meld_zones(z, dt):
 			continue
 		z["tick"] -= dt
 		if z["tick"] <= 0.0:
@@ -417,6 +430,37 @@ func _rune(z: Dictionary) -> void:
 
 
 # --- WORDMELDING: what a melded word behind leaves does (game.ts meldZone, runeTwist, updateZones) ---
+
+## (TWO MELDS ON ONE SIDE: the twist of each melded word the patch is of, `meld` and then each of `meld_also`, each seen as if it
+## were the patch's one, with a clock of its own, `meld_t` (the others' kept in `meld_ts`); with one, as it always was)
+func _meld_zones(z: Dictionary, dt: float) -> bool:
+	if not z.has("meld_also"):
+		return _meld_zone(z, dt)
+	var first = z["meld"]
+	if _meld_zone(z, dt):
+		return true
+	var t_first = z.get("meld_t")
+	var ts: Dictionary = z.get("meld_ts", {})
+	var gone := false
+	for m in z["meld_also"]:
+		z["meld"] = m
+		if ts.has(m):
+			z["meld_t"] = ts[m]
+		else:
+			z.erase("meld_t")
+		gone = _meld_zone(z, dt)
+		if z.has("meld_t"):
+			ts[m] = z["meld_t"]
+		if gone:
+			break
+	z["meld_ts"] = ts
+	z["meld"] = first
+	if t_first != null:
+		z["meld_t"] = t_first
+	else:
+		z.erase("meld_t")
+	return gone
+
 
 ## Zone `z`'s melded word's twist (game.ts meldZone). True if it is gone by it (Fumes' cloud, exploding).
 func _meld_zone(z: Dictionary, dt: float) -> bool:

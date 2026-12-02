@@ -33,6 +33,7 @@ extends RefCounted
 
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
+const Melds := preload("res://scripts/melds.gd")
 ## (THE STORM CLOUDS MADE AGAIN, behind its switch: fx_cloud.gd)
 const Cloud := preload("res://scripts/fx_cloud.gd")
 const FILE := "res://assets/words/melds3.json"
@@ -2715,8 +2716,11 @@ func read() -> void:
 	var behind := ["", "", ""]
 	for i in 3:
 		var r: Dictionary = h.loadout.r(i)
-		meld[i] = r.get("meld") if r.get("meld") is String else ""
-		behind[i] = r.get("meld_behind") if r.get("meld_behind") is String else ""
+		# (TWO MELDS ON ONE SIDE: the ten's, Volatile's and the eight's own first, whose looks these are: melds.gd look_of, ground_of)
+		var mf = Melds.look_of(r)
+		var mb = Melds.ground_of(r)
+		meld[i] = mf if mf is String else ""
+		behind[i] = mb if mb is String else ""
 	var hero := {"x": h.world.x, "y": h.world.y, "meld": meld, "meldBehind": behind, "heat": h.melds.heat, "hits": h.melds.hits}
 	var zones: Array = fx.wakes.list if fx.wakes != null and is_instance_valid(fx.wakes) else []
 	_patched = false

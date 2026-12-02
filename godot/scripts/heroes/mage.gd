@@ -178,7 +178,7 @@ func _channel_bite(i: int, from: Vector2, way: Vector2, frac: float, echo: bool,
 				var gd := 1.3
 				var gn := 0
 				while gn < int(T["tune"]["beamPatches"]) and gd < len:
-					h.wakes.add_ground(r["zone"], i, st + way * gd, 1.0, h.ground_hit(i, each), r["meld_behind"])
+					h.wakes.add_ground(r["zone"], i, st + way * gd, 1.0, h.ground_hit(i, each), Melds.ground_of(r), Melds.ground_also(r))
 					gn += 1
 					gd += float(T["tune"]["beamPatchGap"])
 	if hits > 0:

@@ -328,12 +328,15 @@ func update(dt: float) -> void:
 	# (only while a shield holds: a barrier is shown on his life globe, nothing round him; his words, 27 Nov 2026)
 	var sh: bool = h.shield > 0.0
 	if sh:
+		# (TWO MELDS ON ONE SIDE: the first of these in front of any of his moves, whichever slot it is in)
+		var f := ""
 		for i in 3:
-			var f: String = h.m52.fid(i)
-			if f in ["bulwark", "hemlock", "cinderward", "static", "windward", "fortress", "guarding2"]:
-				var a := randf() * TAU
-				fx.mote(h.world.x + cos(a) * 0.5, h.world.y + sin(a) * 0.5, ramp(f))
-				break
+			for g in h.m52.fids(i):
+				if f == "" and g in ["bulwark", "hemlock", "cinderward", "static", "windward", "fortress", "guarding2"]:
+					f = g
+		if f != "":
+			var a := randf() * TAU
+			fx.mote(h.world.x + cos(a) * 0.5, h.world.y + sin(a) * 0.5, ramp(f))
 	# (Berserk at a full frenzy: red steam off him; Juggernaut's steps shaking dust)
 	if h.frenzy >= int(preload("res://scripts/words.gd").data()["frenzy"]["max"]):
 		if h.m52.any_has("berserk"):

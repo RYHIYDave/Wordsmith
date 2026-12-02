@@ -1614,3 +1614,90 @@ func _tables() -> void:
 	h.fx = fx_h
 	M._monsters.fx = fx_m
 	M.wakes.fx = fx_w
+
+
+## WHICH WORDS ARE DAMAGE WORDS (words.gd is_damage; his words, 1 Dec 2026: “Twin is not a damage word”): `--only=damagewordkind`.
+## A damage word (Power, Flame, Frost, Lightning, Poison), its rank II and a melded word with one of them in it take a side's one
+## damage-word place; a shape word, its level 2 and a meld of two shape words never do. Every word the game knows held against
+## that, from the five alone; the side's rule as the game asks it (socket_problem; the gear screen's own place, inventory.gd); a
+## side filled under the old rule still whole; and a side of two melded words, each word at its own meld's three quarters.
+func run_kind(main, hero, _dir: String) -> void:
+	M = main
+	h = hero
+	var FIVE := ["power", "fire", "frost", "lightning", "poison"]
+	var D: Dictionary = Words.data()
+	var want := func(w: String) -> bool:
+		var k := str(Words.word(w)["kind"])
+		if k == "damage":
+			return FIVE.has(w)
+		if k == "rank":
+			return FIVE.has(str(D["melds"]["rankOf"][w]["word"]))
+		if k == "meld":
+			for p in D["melds"]["of"][w]:
+				if FIVE.has(str(p)):
+					return true
+		return false
+	for c in [["twin", false], ["twin2", false], ["swift2", false], ["bleeding", false], ["bleeding2", false], ["flurry", false], ["implode", false],
+			["onslaught", true], ["eruption", true], ["forking", true], ["power", true], ["power2", true], ["fire2", true], ["poison2", true]]:
+		var w: String = c[0]
+		var of = D["melds"]["of"].get(w, D["melds"]["rankOf"].get(w, {}).get("word", w))
+		_line(Words.is_damage(w) == c[1], "%s (%s, %s): %s" % [str(Words.word(w)["name"]), str(Words.word(w)["kind"]), str(of), "a damage word" if Words.is_damage(w) else "not a damage word"])
+	var wrong: Array = []
+	var count := {"damage": [0, 0], "shape": [0, 0], "meld": [0, 0], "rank": [0, 0]}
+	for w in D["words"]:
+		var k := str(Words.word(w)["kind"])
+		var yes: bool = Words.is_damage(w)
+		if yes != want.call(w):
+			wrong.append(w)
+		if count.has(k):
+			count[k][0] += 1
+			count[k][1] += 1 if yes else 0
+	_line(wrong.is_empty(), "every word the game knows against the rule: %d wrong %s; damage words %d of %d, shape words %d of %d, melded words %d of %d, ranked words %d of %d" % [
+		wrong.size(), str(wrong.slice(0, 8)), count["damage"][1], count["damage"][0], count["shape"][1], count["shape"][0], count["meld"][1], count["meld"][0], count["rank"][1], count["rank"][0]])
+	# --- the side's rule as the game asks it
+	for c in [[["fire", null], "twin2", ""], [["twin2", null], "fire", ""], [["power", null], "twin", ""], [["eruption", null], "twin2", ""],
+			[["fire", null], "swift2", ""], [["fire", null], "flurry", ""], [["flurry", null], "eruption", ""], [["twin2", null], "swift2", ""],
+			[["fire", null], "power2", "One damage word per side"], [["fire", null], "onslaught", "One damage word per side"],
+			[["power2", null], "fire2", "One damage word per side"], [["eruption", null], "frost", "One damage word per side"]]:
+		var why: String = Words.socket_problem(c[0], c[1])
+		_line(why == c[2], "%s beside %s: %s" % [str(Words.word(c[1])["name"]), str(Words.word(c[0][0])["name"]), "'" + why + "'" if why != "" else "goes in"])
+	_line(Words.socket_problem(["fire", null], "power2", 2) == "", "with two damage words a side (the Polyglot's Mantle): POWER II beside FLAME goes in")
+	# --- on his own quick attack, through the gear screen as he presses it
+	var L = h.loadout
+	var was_p: bool = L.practice
+	var was_f: Array = L.front[0].duplicate()
+	var was_b: Array = L.behind[0].duplicate()
+	L.practice = true
+	L.set_level(L.level, L.ring)
+	L.front[0] = [null, null]
+	L.behind[0] = [null, null]
+	L._r = [null, null, null]
+	for w in ["fire", "twin2", "power2", "flurry", "eruption"]:
+		M.loot.words[w] = int(M.loot.words.get(w, 0)) + 1
+	var a: String = M._inv.place(0, "front", 0, "fire")
+	var b: String = M._inv.place(0, "front", 1, "twin2")
+	var named: String = L.r(0)["name"]
+	_line(a == "" and b == "" and L.front[0] == ["fire", "twin2"], "his quick attack, FLAME pressed onto its first slot in front ('%s'), TWIN II onto its second: %s; it reads '%s'" % [a, "'" + b + "'" if b != "" else "it goes in", named])
+	var c2: String = M._inv.place(0, "front", 1, "power2")
+	_line(c2 == "One damage word per side" and L.front[0] == ["fire", "twin2"], "POWER II pressed onto TWIN II's slot beside FLAME: '%s', the side still %s" % [c2, str(L.front[0])])
+	var d1: String = M._inv.place(0, "behind", 0, "flurry")
+	var d2: String = M._inv.place(0, "behind", 1, "eruption")
+	_line(d1 == "" and d2 == "" and L.behind[0] == ["flurry", "eruption"], "behind it, FLURRY then ERUPTION: '%s', '%s', the side %s, %s" % [d1, d2, str(L.behind[0]), L.r(0)["name"]])
+	# --- a side filled under the old rule (one melded or ranked word on it): still whole, nothing taken off it
+	L.front[0] = ["twin2", null]
+	L.behind[0] = ["eruption", null]
+	L._r = [null, null, null]
+	var back: Array = L.trim()
+	_line(back.is_empty() and L.front[0] == ["twin2", null] and L.behind[0] == ["eruption", null], "an old side, TWIN II in front and ERUPTION behind, made up anew: %s taken off, the sides %s and %s" % [str(back), str(L.front[0]), str(L.behind[0])])
+	# --- two melded words on a side: each word at its own meld's three quarters, wherever the meld stands
+	var dd: Dictionary = L._d
+	var one: Dictionary = Words.resolve("strike", ["flurry", "eruption"], [], dd)
+	var two: Dictionary = Words.resolve("strike", ["eruption", "flurry"], [], dd)
+	var full: Dictionary = Words.resolve("strike", ["flurry", "power", "fire"], [], dd)
+	_line(is_equal_approx(float(one["dmg_mult"]), float(two["dmg_mult"])) and float(one["dmg_mult"]) < float(full["dmg_mult"]),
+		"FLURRY and ERUPTION in front of a Strike, either way round: x%.3f and x%.3f; FLURRY with POWER and FLAME whole, x%.3f (ERUPTION's two at three quarters each, as alone)" % [float(one["dmg_mult"]), float(two["dmg_mult"]), float(full["dmg_mult"])])
+	L.front[0] = was_f
+	L.behind[0] = was_b
+	L.practice = was_p
+	L._r = [null, null, null]
+	print("DAMAGEWORDKIND DONE: %d lines, %d wrong %s" % [n, bad.size(), str(bad)])

@@ -3330,6 +3330,87 @@ stays on the floor”. `inventory.gd` GEAR_BUTTONS_LOOK, ON.
   ring's tab, DROP from the bag and from his gear, both lying beyond his reach); `--only=tappick` 7 of 7; `--only=menus` 5 of
   5; `--only=save_write` then `--only=save_read` 11 of 11. Not one WRONG nor SCRIPT ERROR.
 
+## Twin is not a damage word: a shape word's level 2 and a meld of two shape words take no damage-word place (the Build agent, 2 Dec 2026; a mend, no switch)
+
+His words, 1 Dec 2026: “Twin is not a damage word”. FOUND: `words.gd is_damage` counted every word of kind "meld" or "rank" as a
+damage word (melds.ts isDamageWord, from when the only melds and ranks were of damage words), so since the 52 melds and the level
+2 runes came in, Twin II, Swift II and every shape word's level 2, and every meld of two shape words (Flurry, Implode, ...), took a
+side's one damage-word place: TWIN II pressed beside FLAME on the gear screen was refused, "One damage word per side". NOW
+(`is_damage`): a damage word (Power, Flame, Frost, Lightning, Poison; the rulebook's five, Bleeding not among them), its rank II, and
+a melded word one of whose two words is a damage word: 5 of 5 damage words, 5 of 26 ranked words, 115 of 325 melded words, none
+of the 28 shape words. His yes of 13 Oct 2026 to a melded word taking that place was asked of the ten melds of two damage words,
+which still take it. A side filled under the old rule stays as it is (the rule only allows more). A SIDE MAY NOW HOLD TWO MELDED
+WORDS (Flurry beside Eruption): each word on it is three quarters of itself and grows with the attribute of ITS OWN meld
+(`meld_with`; before, of the first meld on the side, so Eruption behind Flurry gave Power and Flame whole); the melded word's own
+twist is still the first one's alone on a side (`meld_in`), as with two melds under the Polyglot's Mantle. (Since 2 Dec 2026 each
+meld's own twist works: the next section.)
+- CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME): `--only=damagewordkind`
+  (`check_damage_words.gd run_kind`: Twin, Twin II, Swift II, Bleeding and its II, Flurry, Implode, Onslaught, Eruption, Forking,
+  Power, Power II, Flame II, Poison II each against the rule; every word the game knows against it, from the five alone; the side's
+  rule; Twin II beside Flame through the gear screen; an old side made up anew; Flurry and Eruption either way round) 33 of 33;
+  `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61; `--only=doorwords` 16 of 17, the one wrong
+  (16, the prompt beside a Siege gate's altar) the same with the old `words.gd`. Not one SCRIPT ERROR.
+
+## Two melds on one side, both at work (the Build agent, 2 Dec 2026; no switch)
+
+His pick, 1 Dec 2026, by pop-up: “Both melds fully work”. FOUND: since a meld of two shape words takes no damage-word place, one
+side of a move may hold two melds (Flurry beside Eruption; the Polyglot's Mantle's two damage melds; the Ghostwriter's and the
+Amalgam's Heart's words), and both melds' WORDS worked, but every rule of a meld's own part read the move's one `meld` (and one
+`meld_behind`): only the first meld's twist ran. Eruption second: its “every 5th attack erupts” did nothing.
+NOW a move carries every meld on each side, in its slots' order: `melds` and `melds_behind` (`words.gd resolve`, `melds_on`; `meld`
+and `meld_behind` stay the first). Each meld's own part runs as it would alone, its numbers unchanged:
+- THE MOVE PAGE: each meld's own line and its own figures (`words.gd resolve`'s twists for the ten, Volatile's five and the eight;
+  `melds52.gd resolve` for the 302 and the level 2 runes), listed one after the other as one meld's always was (no new look).
+- THE TEN, VOLATILE'S FIVE AND THE EIGHT (`melds.gd`): every rule asks whether ANY meld on the side is its own (`words.gd has_meld`,
+  `has_meld_behind`). A telling of an arc, a Shock or a bolt (their look, and the twist on them) is marked with the first of these
+  on the side (`melds.gd look_of`); a ground, cloud or rune left behind with the first of these behind (`ground_of`, `rune_of`), the
+  others carried on it (`meld_also`: `wakes.gd _meld_zones` runs each one's twist where its kind is theirs, each with its own clock).
+- THE 302 (the 52, the 46, the city's, the city's with the wilds', the redone, the High City's, Reaping's): each moment of a move (a
+  use, a blow, a hit, a critical, how hard, a heal, a kill, a mark, an arc, what it leaves, a pull, a split, its shards, a hold) is
+  run once for each meld on its fuller side, each pass seeing one meld a side as if it were alone (`words.gd each_meld`,
+  `each_meld_v`, `lens`; `melds52_rules.gd _each`, `_each_v`; the city's own `pull_reach` ... `wake_city` too). With one meld a
+  side, one pass, as it always was. What asks “has any of his moves this meld” asks every meld on every side (`any_has`, `fids`,
+  `bids`; the redone's, the city's and the High City's `fs`, `bs`, `any`). A patch the move laid carries a second meld's mark beside
+  the first's (`tag_patch`, `m52_also`): `_grounds` and a snare (`meldscity_rules.gd snared`) run each, with its own clock and end.
+- WHERE TWO WOULD FIGHT OVER ONE THING, said plainly: a figure two change (how hard it lands, a heal, a share of speed, a count, how
+  long a hold, how many copies) is changed by each in turn, the second on top of the first; two that each change the poison's or
+  the burn's pace multiply. Two counters stay two (Thunder's every 4th and Eruption's every 5th, each its own count). One ground a
+  move leaves, as one element behind always made (the first element's): the other meld's twist on it where its kind is theirs. One
+  mark of Precise's on one enemy: the first meld's that marks. What is the hit's or the kill's, not a meld's (Duelist's mark taking
+  more, Smoulder's coals from a marked one, a death in a redone meld's ground, Vendetta passed on, Quickdraw's rest): once. Might's
+  most: Momentum's two more added, Upheaval's highest kept. Bedrock and Daze together: both their shares of the Stagger. A snare
+  caught by two: spent as the first's says. His shell while his shield holds: the first Guarding meld's look.
+- WHAT A HIGH CITY WORD MAKES ONCE A USE, each meld's own shape of it as it would be alone (his words, 2 Dec 2026: “Yeah obviously
+  we want the melds to work / Why would we not want them to work?”; before, only the first High City meld shaped it, and before
+  this card one second on a side shaped nothing). Where two shapes can sit on the one thing, both on it: PIERCING'S LINE, one line,
+  each meld's way, length, width, fan of lines, share and certain critical on it in turn (`last_words.gd pierce_on`,
+  `meldshigh_rules.gd each_v`), each one's own on those it goes through and at its end; ITS LANCE, one lance shaped by each (its
+  width the wider), each one's own where it strikes and lands; SURGING'S SHOCKWAVE (`mh_surge.gd cast`, `dodge`), one ring,
+  each meld's size and share multiplied in, each one's own on what it struck, and it comes when either meld says (a beam, a rolling
+  wave or a breach cannot be the ring: each its own); its landing, each one's. Where two cannot be one thing, one of each:
+  BLEEDING'S THORNS and CULLING'S REAPER'S MARK (`_one_of_each`: a second laid beside, as the word lays it, shaped by the second
+  meld; a mark takes as the meld it was laid as, `mh_cull.gd mark_meld`); REAPING'S SPIRIT (`_raise_spirit`: each meld behind
+  that shapes one raises its own, a Reaping damage meld's creature among them). A wound of Bleeding carries each meld in front
+  that laid it (`bleed_also`), each one's own on its bites; a soul, a cull, a kill, a copy's hit and what a move leaves: each
+  meld's own, what is the kill's counted once (`meldshigh_rules.gd each`, `first`).
+- CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME):
+  `--only=allmeldsdump --dump=<file>` (`check_all_melds_dump.gd`: the ten melds' dump, `check_ten_melds_dump.gd`, over every melded
+  and ranked word, 351: its texts, every move's resolve with it alone in front and behind at 0 and 100 points, the Warrior's
+  fight with it alone on his Strike, front and behind, and his Whirlwind's turn; `--ids=a,b` those alone), written before the change
+  (ea7c0133) and after: 61046 lines, the same but for the lines of four cases that differ from one run to the next of the same game
+  (Brimstone behind, Heartbeat behind's dodge and Wildfire behind's kill between runs of the unchanged game; Stillpoint on the
+  Whirlwind between two runs of the changed one); those four written alone, before and after, the same to the byte; again after the
+  High City's (the same four, the same to the byte alone). `--only=twomelds` (`check_two_melds.gd`) 40 of 40: Flurry + Eruption in front either way
+  round (Flurry's blows growing to 4, Eruption's heat [1, 2, 3, 4, 0, 1]); Thunder + Eruption in front refused without the
+  Polyglot's Mantle and with it each count its own ([1, 2, 3, 0, ...] and [1, 2, 3, 4, 0, ...]); Flurry + Eruption behind
+  (Flurry's burst on each repeat, Eruption's ground 100% hotter and marked its own); Flurry + Tailwind, + Scatter, + Implode in
+  front (two of the 52, one of the city's, one of the eight, each one's own seen); the move page listing both lines each time; and
+  two High City melds on a side, each one's own told: Broadspear + Trident's line, Broadspear + Flicker's lance, Bramble + Papercut's
+  thorns (one of each), Purge + Quietus's reaper's marks (one of each), Tombstone + Revenants' spirits (one of each), Spark +
+  Crescendo's shockwave, Tsunami + Nova's dodge surge.
+  `--only=damagewordkind` 33 of 33; `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61. Not one SCRIPT
+  ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

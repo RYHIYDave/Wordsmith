@@ -108,11 +108,23 @@ func culled(m, i: int, mark: bool, at: Vector2, life: float) -> void:
 			break
 	if i < 0 or i > 2:
 		return
-	var id: String = H.b(i) if mark else H.f(i)
-	if id == "":
-		return
+	# (TWO MELDS ON ONE SIDE: a reaper's mark takes as its own meld's, the one it was laid as (`mark_meld`, last_words.gd _step_zones);
+	# a cull in front, each meld in front its own on it)
 	if mark:
-		_mark_took(id, m, i, at, life)
+		var mid: String = mark_meld if mark_meld != "" and H.bs(i).has(mark_meld) else H.b(i)
+		if mid != "":
+			_mark_took(mid, m, i, at, life)
+		return
+	H.each(i, func() -> void: _culled_front(m, i, mark, at, life))
+
+
+## (the meld whose reaper's mark is taking, while it takes: last_words.gd _step_zones, reaper_step)
+var mark_meld := ""
+
+
+func _culled_front(m, i: int, mark: bool, at: Vector2, life: float) -> void:
+	var id: String = H.f(i)
+	if id == "":
 		return
 	match id:
 		"guillotine":

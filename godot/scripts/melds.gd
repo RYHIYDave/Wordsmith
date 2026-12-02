@@ -98,27 +98,76 @@ func _shut(o) -> bool:
 	return hero.monsters != null and hero.monsters.shut_in(o)
 
 
-## (game.ts meldPatch: Eruption's molten pool, Fumes' cloud: wakes.gd add_patch)
-func _patch(i: int, kind: String, at: Vector2, rad: float, dur: float, dps: float, el: String) -> void:
+## (game.ts meldPatch: Eruption's molten pool, Fumes' cloud: wakes.gd add_patch; `look` the melded word whose it is)
+func _patch(i: int, kind: String, at: Vector2, rad: float, dur: float, dps: float, el: String, look: String) -> void:
 	if hero.wakes != null and is_instance_valid(hero.wakes):
-		hero.wakes.add_patch(i, kind, at, rad, dur, dps, el, hero.loadout.r(i)["meld"])
+		hero.wakes.add_patch(i, kind, at, rad, dur, dps, el, look)
 
 
 ## How strongly move `i` carries meld `id` (game.ts meld8): 1 in front, MELD8_TUNE.behind behind, 0 not at all.
 func k8(i: int, id: String) -> float:
 	if i < 0 or i > 2:
 		return 0.0
+	# (TWO MELDS ON ONE SIDE: any melded word on a side, words.gd has_meld)
 	var r: Dictionary = hero.loadout.r(i)
-	if r["meld"] == id:
+	if Words.has_meld(r, id):
 		return 1.0
-	return float(E()["behind"]) if r["meld_behind"] == id else 0.0
+	return float(E()["behind"]) if Words.has_meld_behind(r, id) else 0.0
 
 
 ## A telling of move `r`'s, marked with the melded word in front where it has one (the game's `...(r.meld ? { meld } : {})`).
 static func tag(r: Dictionary, e: Dictionary) -> Dictionary:
-	if r.get("meld") != null:
-		e["meld"] = r["meld"]
+	var m = look_of(r)
+	if m != null:
+		e["meld"] = m
 	return e
+
+
+## TWO MELDS ON ONE SIDE: the melded word in front that marks what move `r` throws (its arcs, its Shock, the bolt on what it hits),
+## for its look and its twist on them (arc): the first of the ten, Volatile's five and the eight in front, whose those are, else the
+## first meld; with one, that one, as always.
+static func look_of(r: Dictionary):
+	if r.has("lens") or (r.get("melds", []) as Array).size() <= 1:
+		return r.get("meld")
+	var M: Dictionary = Words.data()["melds"]
+	for m in r["melds"]:
+		if M["ten"].has(m) or M["volt"].has(m) or M["eight"].has(m):
+			return m
+	return r.get("meld")
+
+
+## The same behind, for what move `r` leaves (wakes.gd add_ground, add_cloud, add_rune): the first of those behind, else the first
+## meld; and the others of those behind (`ground_also`), each of whose twists the ground does too where its kind is theirs.
+static func ground_of(r: Dictionary):
+	if r.has("lens") or (r.get("melds_behind", []) as Array).size() <= 1:
+		return r.get("meld_behind")
+	var M: Dictionary = Words.data()["melds"]
+	for m in r["melds_behind"]:
+		if M["ten"].has(m) or M["volt"].has(m) or M["eight"].has(m):
+			return m
+	return r.get("meld_behind")
+
+
+## The first of Volatile's five behind, whose rune it is (wakes.gd add_rune keeps only theirs); with one, that one, as always.
+static func rune_of(r: Dictionary):
+	if r.has("lens") or (r.get("melds_behind", []) as Array).size() <= 1:
+		return r.get("meld_behind")
+	for m in r["melds_behind"]:
+		if Words.data()["melds"]["volt"].has(m):
+			return m
+	return r.get("meld_behind")
+
+
+static func ground_also(r: Dictionary) -> Array:
+	var out: Array = []
+	if r.has("lens") or (r.get("melds_behind", []) as Array).size() <= 1:
+		return out
+	var first = ground_of(r)
+	var M: Dictionary = Words.data()["melds"]
+	for m in r["melds_behind"]:
+		if m != first and (M["ten"].has(m) or M["volt"].has(m) or M["eight"].has(m)):
+			out.append(m)
+	return out
 
 
 ## FERVOR's fire harm now, % (game.ts fervorPct): a fire hit's.
@@ -186,7 +235,7 @@ func _slide(m, by: Vector2, steps: int) -> void:
 
 ## AVALANCHE behind: a hit on one chilled, harder (before it is rounded).
 func avalanche(m, r: Dictionary, dmg: float, quiet: bool) -> float:
-	if r["meld_behind"] == "avalanche" and m.chill_t > 0.0:
+	if Words.has_meld_behind(r, "avalanche") and m.chill_t > 0.0:
 		dmg *= 1.0 + float(T()["avalanche"]["chilled"])
 		if not quiet:
 			_tell({"t": "meldFx", "what": "crush", "id": m.id, "x": m.world.x, "y": m.world.y, "x1": m.world.x, "y1": m.world.y})
@@ -196,14 +245,14 @@ func avalanche(m, r: Dictionary, dmg: float, quiet: bool) -> float:
 ## THUNDER in front: one big bolt out of the sky on the one it hits, in place of the arcs.
 func thunder_bolt(r: Dictionary, at: Vector2, quiet: bool) -> void:
 	# (THUNDER_SWAP, words.gd: no bolt out of the sky; it Shocks as any Lightning)
-	if r["meld"] == "thunder" and not quiet and not Words.THUNDER_SWAP:
+	if Words.has_meld(r, "thunder") and not quiet and not Words.THUNDER_SWAP:
 		_tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true, "meld": "thunder"})
 		_sfx("thunder", 0.6)
 
 
 ## BLIGHT in front: how much harder its poison bites on `m` as its life has run out (1: none).
 static func blight_k(r: Dictionary, m) -> float:
-	if r["meld"] != "blight" or m.dead:
+	if not Words.has_meld(r, "blight") or m.dead:
 		return 1.0
 	return 1.0 + (float(T()["blight"]["most"]) - 1.0) * (1.0 - maxf(0.0, m.life) / m.max_life)
 
@@ -247,7 +296,8 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 	var r: Dictionary = hero.loadout.r(i)
 	var TT := T()
 	var M8 := E()
-	var mf = r["meld"]
+	# (TWO MELDS ON ONE SIDE: each melded word's own part, words.gd has_meld: with one, as it always was)
+	var mf := func(id: String) -> bool: return Words.has_meld(r, id)
 	# (THE EIGHT: FORKING's arc, IMPLODE's burst to come)
 	if not quiet:
 		var fork := k8(i, "forking")
@@ -280,7 +330,7 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 				_slide(o, (at - o.world) / d0 * go, 6)
 			implosions.append({"x": at.x, "y": at.y, "t": float(I["wait"]), "dmg": dmg * float(I["share"]) * imp, "r": br, "i": i, "el": r["element"]})
 			_tell({"t": "meld8", "id": "implode", "x": at.x, "y": at.y, "reach": I["reach"], "r": br, "wait": I["wait"], "k": imp})
-	if mf == "eruption" and not quiet:
+	if mf.call("eruption") and not quiet:
 		# (ERUPTION_SWAP, words.gd: no pool; every 5th use, its first hit that lands erupts round what it strikes: used(), _erupt)
 		if Words.ERUPTION_SWAP:
 			if heat[i] >= int(Words.TEN_TUNE["eruptionEvery"]):
@@ -289,8 +339,8 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 		else:
 			# (the blast leaves a pool of molten ground)
 			var Er: Dictionary = TT["eruption"]
-			_patch(i, "burn", at, float(Er["pool"]), float(Er["poolDur"]), dmg * float(Er["poolDps"]), "fire")
-	elif mf == "avalanche" and not m.dead and not m.boss:
+			_patch(i, "burn", at, float(Er["pool"]), float(Er["poolDur"]), dmg * float(Er["poolDps"]), "fire", "eruption")
+	if mf.call("avalanche") and not m.dead and not m.boss:
 		# (shoved back from him; one stopped short by a wall or another is frozen where it stands)
 		var way: Vector2 = m.world - hero.world
 		way = way / way.length() if way.length() > 0.0 else Vector2(1, 0)
@@ -310,24 +360,24 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 			if m.frozen_t > 0.0:
 				e["frozen"] = true
 			_tell(e)
-	elif mf == "scald" and not m.dead and m.scald_cd <= 0.0 and ((was_burning and r["chill"] > 0.0) or (was_chilled and r["ignite"] > 0.0)):
+	if mf.call("scald") and not m.dead and m.scald_cd <= 0.0 and ((was_burning and r["chill"] > 0.0) or (was_chilled and r["ignite"] > 0.0)):
 		# (fire meets ice in it: it cracks)
 		m.scald_cd = float(TT["scald"]["again"])
 		_tell({"t": "burst", "x": at.x, "y": at.y, "r": 0.9, "el": "frost", "style": "blast", "meld": "scald"})
 		_sfx("shatter", 0.7)
 		m.damage(maxf(1.0, roundf(dmg * float(TT["scald"]["crack"]))), r["element"], false, false, [], false, false, i)
-	elif mf == "fumes" and not m.dead and m.fumes_cd <= 0.0 and m.burn_t > 0.0 and m.poison_t > 0.0 and not Words.FUMES_FEED:
+	if mf.call("fumes") and not m.dead and m.fumes_cd <= 0.0 and m.burn_t > 0.0 and m.poison_t > 0.0 and not Words.FUMES_FEED:
 		# (burning and poisoned, it gives off a toxic cloud)
 		var F: Dictionary = TT["fumes"]
 		m.fumes_cd = float(F["again"])
-		_patch(i, "venom", at, float(F["cloud"]), float(F["dur"]), m.poison_dps, "phys")
-	elif mf == "frostbite" and not m.dead and (m.chill_t > 0.0 or m.frozen_t > 0.0):
+		_patch(i, "venom", at, float(F["cloud"]), float(F["dur"]), m.poison_dps, "phys", "fumes")
+	if mf.call("frostbite") and not m.dead and (m.chill_t > 0.0 or m.frozen_t > 0.0):
 		m.bite_dps = maxf(m.bite_dps, dmg * float(TT["frostbite"]["bite"]))
 	if quiet:
 		return
-	var mb = r["meld_behind"]
+	var mb := func(id: String) -> bool: return Words.has_meld_behind(r, id)
 	# (ERUPTION_SWAP, words.gd: behind no heat, its Burning Ground hotter: words.gd resolve)
-	if mb == "eruption" and not Words.ERUPTION_SWAP:
+	if mb.call("eruption") and not Words.ERUPTION_SWAP:
 		# (heat builds a hit at a time; at full heat, the next hit erupts round what it strikes)
 		var Er: Dictionary = TT["eruption"]
 		if heat[i] >= int(Er["heat"]):
@@ -337,14 +387,14 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 			heat[i] += 1
 			if heat[i] >= int(Er["heat"]):
 				_tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "HEAT", "color": Words.data()["melds"]["heat"]})
-	elif mb == "thunder" and not Words.THUNDER_SWAP:
+	if mb.call("thunder") and not Words.THUNDER_SWAP:
 		# (every few hits, a thunderclap round him; THUNDER_SWAP, words.gd: it is the front's, every 4th use: used())
 		var Th: Dictionary = TT["thunder"]
 		hits[i] += 1
 		if hits[i] >= int(Th["every"]):
 			hits[i] = 0
 			_clap(i, maxf(1.0, roundf(dmg * float(Th["clap"]))))
-	elif mb == "blight" and not m.dead:
+	if mb.call("blight") and not m.dead:
 		m.blight_t = float(TT["blight"]["secs"])
 
 
@@ -382,9 +432,9 @@ func used(i: int) -> void:
 	if i < 0 or i > 2:
 		return
 	var r: Dictionary = hero.loadout.r(i)
-	if Words.ERUPTION_SWAP and r["meld"] == "eruption" and heat[i] < int(Words.TEN_TUNE["eruptionEvery"]):
+	if Words.ERUPTION_SWAP and Words.has_meld(r, "eruption") and heat[i] < int(Words.TEN_TUNE["eruptionEvery"]):
 		heat[i] += 1
-	if Words.THUNDER_SWAP and r["meld"] == "thunder":
+	if Words.THUNDER_SWAP and Words.has_meld(r, "thunder"):
 		hits[i] += 1
 		if hits[i] >= int(Words.TEN_TUNE["thunderEvery"]):
 			hits[i] = 0
@@ -396,7 +446,7 @@ func thunder_behind() -> bool:
 	if not Words.THUNDER_SWAP:
 		return false
 	for k in 3:
-		if hero.loadout.r(k)["meld_behind"] == "thunder":
+		if Words.has_meld_behind(hero.loadout.r(k), "thunder"):
 			return true
 	return false
 
@@ -407,7 +457,7 @@ func fumes_front() -> bool:
 	if not Words.FUMES_FEED:
 		return false
 	for k in 3:
-		if hero.loadout.r(k)["meld"] == "fumes":
+		if Words.has_meld(hero.loadout.r(k), "fumes"):
 			return true
 	return false
 
@@ -418,15 +468,15 @@ func arc(o, from, i: int, arc_dmg: float, struck: Array) -> void:
 	if not is_instance_valid(o) or o.dead:
 		return
 	var r: Dictionary = hero.loadout.r(i)
-	if r["meld"] == "wildfire":
+	if Words.has_meld(r, "wildfire"):
 		# (burning jumps along the arc)
 		o.set_alight(arc_dmg * maxf(r["ignite"], 0.3) / 3.0, 3.0)
-	elif r["meld"] == "contagion":
+	if Words.has_meld(r, "contagion"):
 		# (POISON_KIND, words.gd: the bolt is sized by a hit whose poison half has his Poison Damage already; each half without its
 		# own kind's bonus, so that it counts once, as the hit's own dose: hero.gd dose_two_k, 1 with the switch off)
 		o.dose(arc_dmg * maxf(r["poison"], 0.2) * hero.dose_two_k(i), -1.0, "lightning")
 		o.last_skill = i
-	elif r["meld"] == "hailstorm":
+	if Words.has_meld(r, "hailstorm"):
 		# (the arc chills; a frozen one passes it on)
 		o.chill_by(maxf(r["chill"], 0.3))
 		if o.frozen_t > 0.0:
@@ -453,16 +503,21 @@ func explode(m, r: Dictionary, i: int, share := 1.0) -> void:
 	var at: Vector2 = m.world
 	var rad := 1.8
 	var boom: float = float(m.max_life) * float(r["volatile"]) * share
-	if r["meld"] == "demolition":
+	if Words.has_meld(r, "demolition"):
 		rad *= float(TT["demolition"]["bigger"])
 		boom *= float(TT["demolition"]["bigger"])
-	var keg: bool = r["meld"] == "powderkeg"
+	var keg: bool = Words.has_meld(r, "powderkeg")
 	if keg and m.burn_t > 0.0:
 		boom *= float(TT["powderkeg"]["burning"])
 	var hurt := maxf(1.0, roundf(boom))
 	var el: String = r["element"]
-	var meld = r["meld"] if r["meld"] != null and Words.data()["melds"]["volt"].has(r["meld"]) else null
-	var chain: bool = r["meld"] == "chainreaction"
+	# (the look's: the first of Volatile's melds in front)
+	var meld = null
+	for mm in (r.get("melds", []) if not r.has("lens") else [r["meld"]]):
+		if mm != null and Words.data()["melds"]["volt"].has(mm):
+			meld = mm
+			break
+	var chain: bool = Words.has_meld(r, "chainreaction")
 	hero._after(0.12, func() -> void:
 		var e := {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": el, "style": "blast", "words": ["volatile"]}
 		if meld != null:
@@ -508,7 +563,7 @@ func _chain_arcs(at: Vector2, dmg: float, i: int) -> void:
 ## A kill by move `i` (game.ts kill): SHATTER in front, a frozen one bursts into shards; RUPTURE, a poisoned one bursts its poison
 ## over those round it.
 func killed(m, r: Dictionary, i: int) -> void:
-	if r["meld"] == "shatter" and m.frozen_t > 0.0:
+	if Words.has_meld(r, "shatter") and m.frozen_t > 0.0:
 		var S: Dictionary = T()["shatter"]
 		var dmg := maxf(1.0, roundf(float(m.max_life) * float(S["share"])))
 		var at: Vector2 = m.world
@@ -520,7 +575,7 @@ func killed(m, r: Dictionary, i: int) -> void:
 				o.damage(dmg, "frost", false, false, [], false, false, i)
 				if not o.dead:
 					o.chill_by(0.3))
-	if r["meld"] == "rupture" and m.poison_t > 0.0 and m.poison_dps > 0.0:
+	if Words.has_meld(r, "rupture") and m.poison_t > 0.0 and m.poison_dps > 0.0:
 		var R: Dictionary = T()["rupture"]
 		var dps: float = m.poison_dps * float(R["share"])
 		var at: Vector2 = m.world
@@ -538,7 +593,7 @@ func half_life(m, skill: int) -> void:
 	if skill < 0 or skill > 2 or not (m.elite or m.boss) or m.demolished or m.life <= 0.0 or m.life > m.max_life * 0.5:
 		return
 	var rr: Dictionary = hero.loadout.r(skill)
-	if rr["meld"] != "demolition" or rr["volatile"] <= 0.0:
+	if not Words.has_meld(rr, "demolition") or rr["volatile"] <= 0.0:
 		return
 	m.demolished = true
 	_tell({"t": "volFx", "meld": "demolition", "what": "half", "id": m.id, "x": m.world.x, "y": m.world.y, "r": 1.8 * float(T()["demolition"]["bigger"])})

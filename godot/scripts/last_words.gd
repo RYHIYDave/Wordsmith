@@ -99,27 +99,34 @@ func _open(at: Vector2) -> bool:
 ## PIERCING in front: a blow of move `i` that has struck `first` at `at` goes on through it along `way`, striking every enemy in
 ## a line PIERCE.line tiles on, for `frac`.
 func pierce_on(i: int, first, at: Vector2, way: Vector2, frac: float) -> Array:
-	# (THE HIGH CITY'S RUNES MELDED: each meld's own line: mh_pierce.gd)
+	# (THE HIGH CITY'S RUNES MELDED: each meld's own line: mh_pierce.gd. TWO MELDS ON ONE SIDE: one line, each meld in front its own
+	# shape of it in turn (meldshigh_rules.gd each_v: its way turned, its length and width multiplied, its ways each fanned again,
+	# each struck's share multiplied, a certain critical if either says so), and each one's own on those it goes through and at its
+	# end)
 	var P = high.pierce
-	way = P.way(i, way)
+	way = high.each_v(i, way, func(v): return P.way(i, v))
 	var line0: float = L()["pierce"]["line"]
-	var line: float = line0 * P.line_k(i, line0)
-	var wide: float = 0.45 * P.wide_k(i)
+	var line: float = line0 * high.each_v(i, 1.0, func(v): return v * P.line_k(i, line0))
+	var wide: float = 0.45 * high.each_v(i, 1.0, func(v): return v * P.wide_k(i))
 	hero._tell({"t": "pierceLine", "x0": at.x, "y0": at.y, "x1": at.x + way.x * line, "y1": at.y + way.y * line})
 	rec("pierce_shot")
-	var ways: Array = P.ways(i, way)
+	var ways: Array = high.each_v(i, [way], func(v):
+		var out: Array = []
+		for w in v:
+			out.append_array(P.ways(i, w))
+		return out)
 	var hits: Array = []
 	for w in ways:
 		for o in high.on_line(at, w, line, wide, [first] + hits):
 			if (o.world - at).dot(w) >= 0.0:
 				hits.append(o)
-	var f2: float = frac * P.copy_k(i)
+	var f2: float = frac * high.each_v(i, 1.0, func(v): return v * P.copy_k(i))
 	var count := hits.size()
 	for k in count:
 		var o = hits[k]
-		hero.hit_monster(o, i, f2 * P.each_k(i, k + 1), true, P.sure(i, k + 1, count))
-		P.each(i, o, k + 1, count, at, way)
-	P.end(i, first, hits, at, way, line, frac)
+		hero.hit_monster(o, i, f2 * high.each_v(i, 1.0, func(v): return v * P.each_k(i, k + 1)), true, high.each_v(i, false, func(v): return v or P.sure(i, k + 1, count)))
+		high.each(i, func() -> void: P.each(i, o, k + 1, count, at, way))
+	high.each(i, func() -> void: P.end(i, first, hits, at, way, line, frac))
 	return hits
 
 
@@ -143,7 +150,7 @@ func cull_monster(m, under: float, i: int, mark := false) -> bool:
 		return false
 	var C: Dictionary = L()["cull"]
 	# (THE HIGH CITY'S RUNES MELDED: how near death each meld culls from: mh_cull.gd)
-	under = high.cull.under(m, i, under, mark)
+	under = high.each_v(i, under, func(v): return high.cull.under(m, i, v, mark))
 	if m.life > m.max_life * under * (float(C["elite"]) if m.elite or m.champion else 1.0):
 		return false
 	var e := {"t": "culled", "id": m.id, "m": m, "x": m.world.x, "y": m.world.y}
@@ -170,7 +177,7 @@ func struck(m, i: int, dmg: float) -> void:
 		var fresh: bool = m.bleed_t < 0.5
 		bleed_monster(m, dmg * float(r["bleed"]) * float(r["pace"]), float(L()["bleed"]["secs"]) * float(r["last"]))
 		# (THE HIGH CITY'S RUNES MELDED: each meld's own wound: mh_bleed.gd)
-		high.bleed.on(m, i, dmg, fresh)
+		high.each(i, func() -> void: high.bleed.on(m, i, dmg, fresh))
 	if float(r["cull"]) > 0.0:
 		cull_monster(m, float(r["cull"]), i)
 
@@ -181,7 +188,7 @@ func struck(m, i: int, dmg: float) -> void:
 ## tiles at the least), landing PIERCE.lanceDelay later on every enemy in it; one a move each lanceEvery seconds.
 func throw_lance(i: int, at: Vector2, frac: float) -> void:
 	var P: Dictionary = L()["pierce"]
-	if _clock - float(_lance_at[i]) < float(P["lanceEvery"]) * high.pierce.lance_every(i):
+	if _clock - float(_lance_at[i]) < float(P["lanceEvery"]) * high.each_v(i, 1.0, func(v): return v * high.pierce.lance_every(i)):
 		return
 	_lance_at[i] = _clock
 	var from: Vector2 = hero.world
@@ -191,8 +198,14 @@ func throw_lance(i: int, at: Vector2, frac: float) -> void:
 	var share := frac * float(hero.loadout.r(i)["lance"])
 	# (its look from a step in front of him; what it strikes, the whole line from where he stands)
 	var q := {"from": from, "way": way, "len": long, "at": _clock + float(P["lanceDelay"]), "skill": i, "share": share, "id": hero.loadout.r(i)["id"]}
-	# (THE HIGH CITY'S RUNES MELDED: each meld's own lance: mh_pierce.gd)
-	high.pierce.lance(i, q)
+	# (THE HIGH CITY'S RUNES MELDED: each meld's own lance: mh_pierce.gd. TWO MELDS ON ONE SIDE: one lance, each meld behind its own
+	# shape of it in turn, its width the wider of theirs)
+	var widest := [-1.0]
+	high.each(i, func() -> void:
+		high.pierce.lance(i, q)
+		if q.has("w"):
+			widest[0] = maxf(float(widest[0]), float(q["w"]))
+			q["w"] = widest[0])
 	way = q["way"]
 	long = q["len"]
 	var lead := minf(float(P["lanceLead"]), long - 0.5)
@@ -217,9 +230,9 @@ func _lance_lands(q: Dictionary) -> void:
 		var way: Vector2 = q["way"]
 		if absf(p.y * way.x - p.x * way.y) <= w + m.r:
 			hero.hit_monster(m, i, q["share"], true, high.pierce.lance_sure(q, m))
-			high.pierce.lance_hit(i, m, q)
+			high.each(i, func() -> void: high.pierce.lance_hit(i, m, q))
 			hits.append(m)
-	high.pierce.lance_end(i, q, hits)
+	high.each(i, func() -> void: high.pierce.lance_end(i, q, hits))
 
 
 ## BLEEDING behind: thorns at `at`, cutting whatever walks in them; one a move each BLEED.thornEvery seconds.
@@ -235,11 +248,12 @@ func add_thorns(i: int, at: Vector2, rad: float, frac: float) -> void:
 	var dur: float = float(B["thornLife"]) * float(r["last"])
 	# (`bleed_k`, THORNS_BLEED: the share of `dmg` their Bleed is a second: the plain thorns', all of it, Bleeding's own figure)
 	var z := {"kind": "thorns", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": dur, "dmg": dmg, "tick": 0.0, "skill": i, "bleed_k": 1.0}
-	# (THE HIGH CITY'S RUNES MELDED: each meld's own thorns: mh_bleed.gd)
-	high.bleed.thorns(i, z)
-	zones.append(z)
-	hero._tell({"t": "zone", "kind": "thorns", "x": at.x, "y": at.y, "r": z["r"], "el": "phys", "dur": z["dur"]})
-	rec("bleed_thorns")
+	# (THE HIGH CITY'S RUNES MELDED: each meld's own thorns: mh_bleed.gd. TWO MELDS ON ONE SIDE: thorns are one meld's shape, so a
+	# second meld behind that shapes them lays its own beside: `_one_of_each`)
+	for t in _one_of_each(i, z, func(zz: Dictionary) -> void: high.bleed.thorns(i, zz)):
+		zones.append(t)
+		hero._tell({"t": "zone", "kind": "thorns", "x": at.x, "y": at.y, "r": t["r"], "el": "phys", "dur": t["dur"]})
+		rec("bleed_thorns")
 
 
 ## CULLING behind: a reaper's mark at `at` for the first weak enemy to cross it; one a move each CULL.markEvery seconds.
@@ -252,10 +266,28 @@ func add_reaper(i: int, at: Vector2, under: float) -> void:
 		return
 	var dur: float = float(C["markLife"]) * float(hero.loadout.r(i)["last"])
 	var z := {"kind": "reaper", "x": at.x, "y": at.y, "r": C["markR"], "t": 0.0, "dur": dur, "dmg": under, "tick": 0.0, "skill": i}
-	# (THE HIGH CITY'S RUNES MELDED: each meld's own reaper's mark: mh_cull.gd)
-	high.cull.reaper(i, z)
-	zones.append(z)
-	hero._tell({"t": "zone", "kind": "reaper", "x": at.x, "y": at.y, "r": z["r"], "el": "phys", "dur": z["dur"]})
+	# (THE HIGH CITY'S RUNES MELDED: each meld's own reaper's mark: mh_cull.gd. TWO MELDS ON ONE SIDE: one of each, `_one_of_each`)
+	for t in _one_of_each(i, z, func(zz: Dictionary) -> void: high.cull.reaper(i, zz)):
+		zones.append(t)
+		hero._tell({"t": "zone", "kind": "reaper", "x": at.x, "y": at.y, "r": t["r"], "el": "phys", "dur": t["dur"]})
+
+
+## TWO MELDS ON ONE SIDE (his words, 2 Dec 2026: “Yeah obviously we want the melds to work”): what one meld behind shapes as its own,
+## thorns or a reaper's mark, `z` as Bleeding or Culling lays it: shaped by `shape` in each pass of move `i` (the first meld behind
+## that shapes it, as it always was), and for each further meld behind that shapes it, one more of its own beside it, laid as the
+## word lays it and shaped by that meld. With one meld behind, the one, as always.
+func _one_of_each(i: int, z: Dictionary, shape: Callable) -> Array:
+	var base: Dictionary = z.duplicate(true)
+	var made: Array = [z]
+	high.each(i, func() -> void:
+		if not z.has("meld"):
+			shape.call(z)
+		elif high.b(i) != "":
+			var z2: Dictionary = base.duplicate(true)
+			shape.call(z2)
+			if z2.has("meld"):
+				made.append(z2))
+	return made
 
 
 ## What move `i` leaves of the last words where it ends (game.ts leavePatches): the lance, the thorns, the reaper's mark.
@@ -294,7 +326,8 @@ func cast(i: int, from: Vector2, way: Vector2, frac: float, again: Callable, hel
 	var r: Dictionary = hero.loadout.r(i)
 	var S: Dictionary = L()["surge"]
 	# (THE HIGH CITY'S RUNES MELDED: when it comes, and each meld's own shockwave: mh_surge.gd)
-	var due: int = high.surge.due(i, hero.uses[i])
+	# (TWO MELDS ON ONE SIDE: it comes when any meld in front says it comes, else when Surging's own count says)
+	var due: int = high.each_v(i, -1, func(v): return maxi(int(v), high.surge.due(i, hero.uses[i])))
 	if float(r["surge"]) > 0.0 and hero.uses[i] > 0 and (due == 1 or due == -1 and hero.uses[i] % int(S["every"]) == 0):
 		high.surge.cast(i, hero.world, frac * float(r["surge"]))
 	if float(r["mirror"]) > 0.0:
@@ -400,7 +433,7 @@ func dodge_surge(at: Vector2) -> void:
 	for k in 3:
 		var s: float = hero.loadout.r(k)["dodge_surge"]
 		# (UPHEAVAL_AT_MOST, words.gd: Upheaval's surge is at his most Might, not on his dodge: mh_surge.gd upheaval_spend)
-		if Words.UPHEAVAL_AT_MOST and hero.loadout.r(k)["meld_behind"] == "upheaval":
+		if Words.UPHEAVAL_AT_MOST and Words.has_meld_behind(hero.loadout.r(k), "upheaval"):
 			s = 0.0
 		var a: float = hero.avg_hit(k, s) if s > 0.0 else 0.0
 		if a > most:
@@ -433,8 +466,11 @@ func killed(m, i: int) -> void:
 		hero.cool_by(float(r["reap"]))
 		hero._tell({"t": "reapSoul", "x": m.world.x, "y": m.world.y})
 		rec("reap_soul")
-		if reap.on() and reap.is_reap(r.get("meld")):
-			reap.front_kill(m, i, str(r["meld"]))
+		# (TWO MELDS ON ONE SIDE: each of Reaping's melds with a damage rune in front, its own)
+		if reap.on():
+			for mm in r.get("melds", [r.get("meld")]):
+				if reap.is_reap(mm):
+					reap.front_kill(m, i, str(mm))
 		# (THE HIGH CITY'S RUNES MELDED: each meld's own soul: mh_reap.gd)
 		high.reap.soul(m, i)
 	if float(r["spirit"]) > 0.0 and not m.boss:
@@ -479,18 +515,38 @@ func killed(m, i: int) -> void:
 
 ## REAPING behind: a spirit risen where `m` fell, fighting for him REAP.spiritSecs (the oldest gives way past REAP.spirits).
 func _raise_spirit(m, i: int, share: float) -> void:
+	# (TWO MELDS ON ONE SIDE: a spirit is one meld's shape, so each meld behind that shapes one (Reaping's with a damage rune, its
+	# creature; the High City's, its own spirit) raises its own; none, the grey spirit, as always)
+	var r: Dictionary = hero.loadout.r(i)
+	var shapers: Array = []
+	for mm in ([r.get("meld_behind")] if r.has("lens") or not r.has("melds_behind") else r["melds_behind"]):
+		if mm != null and ((reap.on() and reap.is_reap(mm)) or high.is_meld(mm)):
+			shapers.append(mm)
+	if shapers.is_empty():
+		shapers = [null]
+	for mm in shapers:
+		_raise_one(m, i, share, mm)
+
+
+func _raise_one(m, i: int, share: float, mb) -> void:
 	var R: Dictionary = L()["reap"]
 	if spirits.size() >= int(R["spirits"]):
 		spirits.pop_front()
 	var sp := {"id": _next_id, "x": m.world.x, "y": m.world.y, "t": 0.0, "life": R["spiritSecs"], "next": 0.3, "skill": i, "share": share}
 	_next_id += 1
 	# (REAPING WITH A DAMAGE RUNE behind: its own creature in place of the grey spirit, meldsreap_rules.gd)
-	var mb = hero.loadout.r(i).get("meld_behind")
 	if reap.on() and reap.is_reap(mb):
 		reap.make_creature(sp, str(mb))
 	else:
-		# (THE HIGH CITY'S RUNES MELDED: each meld's own spirit: mh_reap.gd)
-		high.reap.spirit_new(sp, i)
+		# (THE HIGH CITY'S RUNES MELDED: each meld's own spirit: mh_reap.gd; with two a side, seen through the pass of this one)
+		var r: Dictionary = hero.loadout.r(i)
+		var k: int = (r.get("melds_behind", []) as Array).find(mb) if mb != null else -1
+		if k > 0 and not r.has("lens"):
+			Words.lens(r, k)
+			high.reap.spirit_new(sp, i)
+			Words.unlens(r)
+		else:
+			high.reap.spirit_new(sp, i)
 	m.m52["raised"] = true
 	spirits.append(sp)
 	hero._tell({"t": "spirit", "id": sp["id"], "x": sp["x"], "y": sp["y"], "life": sp["life"], "kind": sp.get("kind", "")})
@@ -554,8 +610,11 @@ func _step_zones(dt: float) -> void:
 					# (THE HIGH CITY'S RUNES MELDED: each meld's own cut: mh_bleed.gd)
 					high.bleed.cut(o, z)
 		elif z["kind"] == "reaper":
-			# (THE HIGH CITY'S RUNES MELDED: each meld's own way of taking: mh_cull.gd)
+			# (THE HIGH CITY'S RUNES MELDED: each meld's own way of taking: mh_cull.gd; TWO MELDS ON ONE SIDE: as the meld it was laid as,
+			# `mark_meld`)
+			high.cull.mark_meld = str(z.get("meld", ""))
 			if high.cull.reaper_step(z, dt):
+				high.cull.mark_meld = ""
 				if z.get("gone", false) or float(z["t"]) >= float(z["dur"]):
 					zones.remove_at(k)
 				continue
@@ -566,6 +625,7 @@ func _step_zones(dt: float) -> void:
 				if cull_monster(o, z["dmg"], int(z["skill"]), true):
 					took = true
 					break
+			high.cull.mark_meld = ""
 			if took:
 				zones.remove_at(k)
 				continue

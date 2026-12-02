@@ -365,7 +365,8 @@ func struck(m, i: int, _dmg: float, _c: bool, _at: Vector2) -> void:
 
 ## A kill of move `i`: Sunspear's fire runs down its line; Wraithspear's soul flies on.
 func killed(m, i: int) -> void:
-	if m.m52.has("sunspear") and m.burn_t > 0.0:
+	# (the fire down its line is the one that fell's: once a kill, TWO MELDS ON ONE SIDE)
+	if m.m52.has("sunspear") and m.burn_t > 0.0 and H.first(i):
 		var line = m.m52["sunspear"]
 		for o in _sun.get(line, []):
 			if H.ok(o) and o != m:
@@ -680,6 +681,6 @@ func step(dt: float) -> void:
 			continue
 		if H.clock() - float(D["t"]) >= H.n("dart", "after", 0.9):
 			_dart[i] = null
-			if H.b(i) == "dart":
+			if H.bs(i).has("dart"):
 				lance_from(i, D["from"], H.hero.world, float(H.hero.loadout.r(i)["lance"]), {"path": true})
 				H.tell("dart", "path", D["from"], {"x1": H.hero.world.x, "y1": H.hero.world.y})

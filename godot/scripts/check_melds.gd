@@ -916,7 +916,7 @@ func page(dir: String) -> void:
 	await M._snap(dir + "/m09_scald_on_strike.png")
 	_line(h.loadout.slots(0, "front")[0] == "scald" and named == "Scald Strike" and int(loot.words.get("scald", 0)) == 0 and h.loadout.r(0)["meld"] == "scald",
 		"SCALD set in front of his Strike: '%s' (it does the work of FLAME and FROST: %s); a ranked word beside it refused: '%s'" % [named, str(h.loadout.wfronts(0)), two])
-	_line(two == "One damage word per side", "a melded word takes its side's one damage-word place: POWER II beside SCALD, '%s'" % two)
+	_line(two == "One damage word per side", "a melded word with a damage word in it takes its side's one damage-word place: POWER II beside SCALD, '%s'" % two)
 	# --- a melded word burned into gear, as the game makes it there; known on its page from then on
 	var w0 = loot.gear["mainhand"]
 	var opts: Array = loot.burn_options("demolition", w0)

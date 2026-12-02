@@ -216,7 +216,7 @@ func killed(m, i: int) -> void:
 			if H.frenzy_full():
 				H.heal_life(maxf(1.0, h.avg_hit(i, 0.2)), "feedingfrenzy")
 				R.tell("feedingfrenzy", "orb", at, {"x1": h.world.x, "y1": h.world.y})
-	for z in R.zones:
+	for z in (R.zones if R.rules._first(i) else []):
 		if R.clock() > float(z["until"]) or at.distance_to(z["at"]) > float(z["r"]):
 			continue
 		if str(z["id"]) == "coldblood":
@@ -247,7 +247,7 @@ func marked(m, i: int) -> void:
 func orb_taken() -> void:
 	var H = _H()
 	for i in 3:
-		if R.b(i) == "bloodlust":
+		if R.bs(i).has("bloodlust"):
 			R.tell("bloodlust", "wave", h.world, {"r": 2.0})
 			for q in R.near(h.world, 2.0):
 				H.throw(q, h.world, 0.8)
@@ -341,7 +341,7 @@ func step(_dt: float) -> void:
 				H.hit(q, streak_i, 0.35)
 				R.tell("blink", "cut", q.world)
 	for i in 3:
-		if R.f(i) == "blur" and H.frenzy_full() and R.once("blur", 0.3):
+		if R.fs(i).has("blur") and H.frenzy_full() and R.once("blur", 0.3):
 			R.r2.images.append({"at": h.world, "until": now + 0.6, "i": i, "hit": []})
 			R.tell("blur", "blur", h.world, {"secs": 0.6})
 	if now < blur_until:
