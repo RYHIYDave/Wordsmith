@@ -1,82 +1,106 @@
-// THE TROLL CHIEFTAIN REDRAWN (art/f9_bosses_sculpt.ts ChiefLook, art/f9_bosses_art.ts makeWarchiefArt8; behind Godot's
-// act1/warchief.gd CHIEFTAIN_REDRAW, off; the queue's redraw-the-troll-chieftain-arm-and-more-facings). Light: no picture painted.
-//   His club arm moves only where he carries his club: in every blow it is where it always was, so his club lands where it always
-//     landed (his rules' CHIEF_LANDS and Godot's warchief.gd LANDS stand).
-//   Carried, it is the redraw's own (CHIEF_CARRY; his words to the first try's pictures: “It does read that it’s resting on his
-//     shoulder.  It looks weird.  All scrunched up.”): his arm hanging long and open at his side, the club trailing down behind him.
+// THE TROLL CHIEFTAIN REDRAWN (art/f9_bosses_sculpt.ts ChiefLook, chiefArmR; art/f9_bosses_moves.ts chiefRedrawn; art/f9_bosses_art.ts
+// makeWarchiefArt8; behind Godot's act1/warchief.gd CHIEFTAIN_REDRAW, off; the queue's redraw-the-troll-chieftain-arm-and-more-facings).
+// Light: no picture painted.
+//   His club arm moves only where he carries his club and on the way into and out of his moves: every blow as it was, so his club
+//     lands where it always landed (his rules' CHIEF_LANDS and Godot's warchief.gd LANDS stand).
+//   Carried, it is the redraw's own (CHIEF_CARRY, `low`), made from the grips his moves begin and end with. His words to the third
+//     try's pictures: “It feels like you did the easiest possible job with the minimalist amount of effort.  Guaranteed if I pick
+//     trailing his wrist does a 180 every time he attacks and it looks so stupid.” So, measured a frame at a time (30 a second) through
+//     EVERY TRANSITION (tests/chieftain_motion.ts): his hand turns no more than a little from one frame to the next; his wrist never
+//     turns over (from his carry to each wind-up, and from each wind-down back to it, it turns less than 90 degrees round his
+//     forearm); the club never swings back the way it came, never jumps, never runs along his forearm (where a hand is undecided)
+//     and never goes further into his head or chest than the move's own poses at either end have it.
 //   His eight sides turned as the heroes' are (art/sides_more.ts MORE_TURN), his front and back seen as they always were, his moves
 //     painted from the four ways his rules turn him to for them.
 // @ts-ignore
 import { test } from 'node:test';
 // @ts-ignore
 import assert from 'node:assert/strict';
-import { CHIEF_CARRIES, CHIEF_CARRY, CHIEF_CARRY2, CHIEF_STAND, armRedrawn, carryOf } from '../src/art/f9_bosses_sculpt';
-import { CHIEF_ARM_FADE, CHIEF_MOVES, chiefArmAt, chiefClubHead, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk } from '../src/art/f9_bosses_moves';
+import { CHIEF_CARRIES, CHIEF_CARRY, CHIEF_STAND, CLUB_LONG, armRedrawn, chiefArmR } from '../src/art/f9_bosses_sculpt';
+import { CHIEF_ARM_INTO, CHIEF_ARM_OUT, CHIEF_MOVES, chiefClubHead, chiefDie, chiefInPlay, chiefRedrawn } from '../src/art/f9_bosses_moves';
 import type { ChiefMove } from '../src/art/f9_bosses_moves';
 import { CHIEF8_MOVES_OF, CHIEF8_SIDES } from '../src/art/f9_bosses_art';
 import { MORE_TURN, MORE_WAY } from '../src/art/sides_more';
+import { clearOf, measure, transitions, wristOf } from './chieftain_motion';
 
 const off = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-test('his club arm is redrawn only where he carries the club: every blow as it was, his club landing where it landed', () => {
+test('every blow as it was: his club arm redrawn only on the way into and out of his moves, his club landing where it landed', () => {
   for (const move of Object.keys(CHIEF_MOVES) as ChiefMove[]) {
     const M = CHIEF_MOVES[move];
-    for (const [a, b] of M.strikes) {
-      for (let t = a - 0.05; t <= b + 0.05; t += 1 / 60) {
-        const p = { ...chiefInPlay(move, t), carry: chiefArmAt(move, t) };
-        assert.equal(carryOf(p), 0, `${move} at ${t.toFixed(2)} s: his arm as it was`);
-        assert.ok(off(chiefClubHead(armRedrawn(p)), chiefClubHead(p)) < 1e-9, `${move} at ${t.toFixed(2)} s: the club where it was`);
-      }
+    const I = CHIEF_ARM_INTO[move];
+    const O = CHIEF_ARM_OUT[move];
+    // (from where the move's own keys take over to where they hand back: his fist and club exactly as the game has them)
+    const from = I.gather ? I.gather.until : I.at;
+    for (let t = from; t <= O.at + 1e-9; t += 1 / 60) {
+      const p = chiefRedrawn(move, t);
+      const q = chiefInPlay(move, t);
+      assert.ok(off(p.fistR, q.fistR) < 1e-9, `${move} at ${t.toFixed(2)} s: his fist as it was`);
+      assert.ok(off(chiefClubHead(p), chiefClubHead(q)) < 1e-9, `${move} at ${t.toFixed(2)} s: the club where it was`);
     }
-    for (const beat of M.beats) assert.equal(chiefArmAt(move, beat.at), 0, `${move}: its blow landing as it did`);
+    // (every blow inside that, landing as it did; the war cry's blow is thrown open from his gathering, its end the same)
+    for (const beat of M.beats) assert.ok(beat.at >= from && beat.at <= O.at, `${move}: its blow at ${beat.at} s in the move's own`);
+    for (const [a, b] of M.strikes) {
+      if (move === 'warcry' && a > 2) continue;
+      assert.ok(b >= from && b <= O.at, `${move}: its strike's end at ${b} s in the move's own`);
+      if (!(move === 'warcry' && a === 0.9)) assert.ok(a >= from, `${move}: its strike at ${a} s in the move's own`);
+    }
     // (as it begins and as it ends he carries it as redrawn, as he stands)
-    assert.equal(chiefArmAt(move, 0), 1, `${move}: begun as he stands`);
-    assert.equal(chiefArmAt(move, M.long), 1, `${move}: ended as he stands`);
-    assert.equal(CHIEF_ARM_FADE[move].long, M.long, move);
+    const C = CHIEF_CARRIES[CHIEF_CARRY];
+    for (const t of [0, M.long]) {
+      const p = chiefRedrawn(move, t);
+      assert.ok(off(p.fistR, C.fistR) < 1e-9, `${move} at ${t}: his fist carried`);
+      assert.ok(off(chiefClubHead({ ...p, hip: [0, 0, 0] }), chiefClubHead({ ...CHIEF_STAND, fistR: C.fistR, clubEnd: C.clubEnd, hip: [0, 0, 0] })) < 1e-6, `${move} at ${t}: his club carried`);
+    }
   }
+  // (his death: as it was from his knee on)
+  for (let t = CHIEF_ARM_INTO.die.at; t < 3; t += 0.05) assert.ok(off(chiefClubHead(chiefRedrawn('die', t)), chiefClubHead(chiefDie(t))) < 1e-9, `death at ${t.toFixed(2)}`);
 });
 
-test('carried, his club arm is the redraw\'s: his arm hanging long and open, the club trailing down behind him, clear of his head', () => {
-  const s = armRedrawn(CHIEF_STAND);
-  assert.deepEqual(s.fistR, CHIEF_CARRY2.fistR);
-  assert.deepEqual(s.clubEnd, CHIEF_CARRY2.clubEnd);
-  assert.equal(CHIEF_CARRY, 'trail');
-  // (NOT SCRUNCHED, his word to the first try: his fist far from his shoulder, the arm all but straight; the first try's folded)
-  const shoulder = [1, -31, 78];
-  assert.ok(off(s.fistR, shoulder) > 44, `his fist ${off(s.fistR, shoulder).toFixed(1)} from his shoulder`);
-  assert.ok(off(CHIEF_CARRIES.tucked.fistR, shoulder) < 25);
-  // (his fist low at his side, by his thigh, out to his right; the club's head behind him, low over the ground, further out)
+test('carried, his club arm is the redraw\'s: hanging long and open at his side, the club slanting forward and out, its head low', () => {
+  const s = chiefRedrawn('idle', 0);
+  assert.equal(CHIEF_CARRY, 'low');
+  const r = chiefArmR(s);
+  // (NOT SCRUNCHED, his word to the first try: his fist far from his shoulder, the arm all but straight)
+  assert.ok(off(r.fist, r.top) > 44, `his fist ${off(r.fist, r.top).toFixed(1)} from his shoulder`);
+  // (his fist low at his side, by his hip; the club's head before him and out to his right, low over the ground, clear of his foot)
   const head = chiefClubHead(s);
-  assert.ok(s.fistR[2] < 40 && s.fistR[1] < -35 && Math.abs(s.fistR[0]) < 15, `his fist ${s.fistR}`);
-  assert.ok(head[0] < -20 && head[1] < s.fistR[1] && head[2] < 15 && head[2] > 0, `the club's head ${head.map((v) => v.toFixed(1))}`);
-  // (nowhere near his head: every point of the club, handle to head, below his belt)
-  for (let k = -0.15; k <= 1.0001; k += 0.05) {
-    const p = s.fistR.map((v, i) => v + (head[i] - v) * k);
-    assert.ok(p[2] < 40, `the club at ${k.toFixed(2)} of its length: ${p.map((v) => v.toFixed(0))}`);
+  assert.ok(s.fistR[2] < 40 && s.fistR[1] < -38, `his fist ${s.fistR}`);
+  assert.ok(head[0] > 30 && head[1] < -60 && head[2] > 4 && head[2] < 25, `the club's head ${head.map((v) => v.toFixed(1))}`);
+  // (nowhere near his head: every point of the club below his belt)
+  for (let k = -0.15; k <= 1.0001; k += 0.05) assert.ok(s.fistR[2] + (head[2] - s.fistR[2]) * k < 40);
+  // (his hand on his forearm: the club well across it, never along it)
+  assert.ok(wristOf(s).across > 45, `the club ${wristOf(s).across.toFixed(0)} degrees off his forearm`);
+  // (the redrawn hand's own frame: its knuckles square to the club, its back square to both)
+  const d = (a: readonly number[], b: readonly number[]): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  assert.ok(Math.abs(d(r.knuckles, r.club)) < 1e-9 && Math.abs(d(r.back, r.club)) < 1e-9 && Math.abs(d(r.back, r.knuckles)) < 1e-9);
+  // (a pose of his stand placed as redrawn by armRedrawn is the carry too, the club as long as it is)
+  const a = armRedrawn(CHIEF_STAND);
+  assert.ok(off(a.fistR, CHIEF_CARRIES.low.fistR) < 1e-9);
+  assert.ok(Math.abs(off(a.clubEnd, a.fistR) - CLUB_LONG) < 1e-9);
+});
+
+test('THROUGH EVERY TRANSITION, a frame at a time: no wrist turned over, no club flipped or jumping, nothing through him', () => {
+  const lines: string[] = [];
+  for (const tr of transitions()) {
+    const m = measure(tr);
+    lines.push(`${m.name}: hand ${m.handTurn.toFixed(1)}/frame, wrist ${m.wristTurn.toFixed(0)}, club ${m.clubTurn.toFixed(1)}/frame, back ${m.back.toFixed(0)}, across >= ${m.across.toFixed(0)}, clear ${m.clear.toFixed(2)}`);
+    // (his hand turns a little a frame: the arm swings, the hand only travels)
+    assert.ok(m.handTurn <= 22, `${m.name}: his hand turned ${m.handTurn.toFixed(1)} degrees in a frame`);
+    assert.ok(m.rollStep <= 15, `${m.name}: his wrist turned ${m.rollStep.toFixed(1)} degrees in a frame`);
+    // (his wrist never turned over: less than 90 degrees round his forearm from where it was, the whole way)
+    assert.ok(m.wristTurn < 90, `${m.name}: his wrist turned ${m.wristTurn.toFixed(0)} degrees round his forearm`);
+    // (the club: no jump, never swung back the way it came, never along his forearm)
+    assert.ok(m.clubTurn <= 20, `${m.name}: the club turned ${m.clubTurn.toFixed(1)} degrees in a frame`);
+    assert.ok(m.back < 90, `${m.name}: the club swung back the way it came (${m.back.toFixed(0)} degrees)`);
+    assert.ok(m.across >= 25, `${m.name}: the club ${m.across.toFixed(0)} degrees off his forearm`);
+    // (no deeper into his head or chest than the poses at either end have it)
+    const ends = Math.min(1, clearOf(tr.poses[0]), clearOf(tr.poses[tr.poses.length - 1]));
+    assert.ok(m.clear >= ends - 0.02, `${m.name}: the club ${m.clear.toFixed(2)} out of him (its ends ${ends.toFixed(2)})`);
   }
-  // (each carry offered for the pictures whole: a fist his arm reaches, an elbow's bend)
-  for (const [name, c] of Object.entries(CHIEF_CARRIES)) assert.ok(off(c.fistR, shoulder) < 53.5 && Math.hypot(...c.elbow) > 0.5, name);
-  // (his stand, walk and struck all carry it so, all the way round)
-  for (let t = 0; t < 2; t += 0.05) {
-    assert.ok(carryOf(chiefStill(t)) > 0.95, `standing at ${t.toFixed(2)}`);
-    assert.ok(carryOf(chiefWalk(t)) > 0.95, `walking at ${t.toFixed(2)}`);
-  }
-  for (let t = 0; t <= 0.3; t += 0.05) assert.ok(carryOf(chiefReel(t)) > 0.95, `struck at ${t.toFixed(2)}`);
-  // (and it eases in and out of every move, never jumping: from one sixtieth of a second to the next, his fist goes no more than a few lengths)
-  for (const move of Object.keys(CHIEF_MOVES) as ChiefMove[]) {
-    for (let t = 0; t < CHIEF_MOVES[move].long; t += 1 / 60) {
-      const a = armRedrawn({ ...chiefInPlay(move, t), carry: chiefArmAt(move, t) });
-      const b = armRedrawn({ ...chiefInPlay(move, t + 1 / 60), carry: chiefArmAt(move, t + 1 / 60) });
-      const o = chiefInPlay(move, t);
-      const p = chiefInPlay(move, t + 1 / 60);
-      // (no more than it moved before, and a little)
-      assert.ok(off(a.fistR, b.fistR) <= off(o.fistR, p.fistR) + 1.5, `${move} at ${t.toFixed(2)}: his fist ${off(a.fistR, b.fistR).toFixed(2)}`);
-      assert.ok(off(a.clubEnd, b.clubEnd) <= off(o.clubEnd, p.clubEnd) + 4, `${move} at ${t.toFixed(2)}: his club ${off(a.clubEnd, b.clubEnd).toFixed(2)}`);
-    }
-  }
-  // (his death: thrown back out of it, never in it again)
-  assert.equal(chiefArmAt('die', 0), 1);
-  for (let t = 0.2; t < 3; t += 0.05) assert.equal(carryOf({ ...chiefDie(t), carry: chiefArmAt('die', t) }), 0);
+  console.log(lines.join('\n'));
+  // (and the club as long as it is, every frame of every transition)
+  for (const tr of transitions()) for (const p of tr.poses) assert.ok(Math.abs(off(p.clubEnd, p.fistR) - CLUB_LONG) < 1e-6, tr.name);
 });
 
 test('his eight sides turned as the heroes\' are; his moves from the four ways his rules turn him to', () => {

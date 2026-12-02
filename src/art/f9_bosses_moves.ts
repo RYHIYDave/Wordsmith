@@ -23,7 +23,7 @@
 
 import { GRID } from './skeleton';
 import type { V3 } from './skeleton';
-import { CHIEF_STAND, CK, CLUB_LONG, WK, WOLF_STAND } from './f9_bosses_sculpt';
+import { CHIEF_CARRIES, CHIEF_CARRY, CHIEF_STAND, CK, CLUB_LONG, WK, WOLF_STAND, armRedrawn, clubDirOf, turnToward } from './f9_bosses_sculpt';
 import type { ChiefPose, WolfPose } from './f9_bosses_sculpt';
 
 /** How a span between two keys is eased: `io` slow out and in; `out` fast away then settling; `in` slow then fast; `lin` even. */
@@ -91,27 +91,180 @@ export const CHIEF_MOVES: Record<ChiefMove, MoveInfo> = {
 };
 
 /**
- * HIS REDRAW'S CLUB ARM IN HIS MOVES (art/f9_bosses_sculpt.ts ChiefLook `arm`, ChiefPose `carry`): carried as redrawn as each move
- * begins, eased out of it by its first key (`from`), not at all through the move, and eased back into it from its wind-down (`to`) to
- * its end, where he stands again. His death: eased out of it as he is thrown back.
+ * HIS REDRAW'S CLUB ARM GOING INTO AND OUT OF HIS MOVES (art/f9_bosses_sculpt.ts ChiefLook `arm`; the queue's
+ * redraw-the-troll-chieftain-arm-and-more-facings). His words to the third try's pictures, 2 Dec 2026: “It feels like you did the
+ * easiest possible job with the minimalist amount of effort.  Guaranteed if I pick trailing his wrist does a 180 every time he attacks
+ * and it looks so stupid.” So his carry (CHIEF_CARRY, `low`) was made from the grips his moves begin and end with, each as the game has
+ * them (his right hand, the club's head out by his thumb, in every one):
+ *   THE SMASH begins (0.3 s) with the club in both hands at his right hip, swung down and round behind him low; it ends (1.9 s) with it
+ *     in both hands before him, its head in the ground far out before him.
+ *   THE SLAM begins (0.3 s) squatting, the club across before him in both hands, its head out to his right; it ends (1.5 s) the same
+ *     as the smash, its head driven into the ground before him.
+ *   THE WAR CRY begins (0.15 s) with his right fist before his chest, the club standing up behind his shoulder as he beats his chest;
+ *     it ends (1.85 s) with both arms flung up, the club up over his right shoulder.
+ *   THE BULL RUSH begins (0.3 s) with the club tucked under his arm, level before him like a ram; it ends (1.52 s) with it swung up
+ *     from under, before him, its head high.
+ *   HIS DEATH: down on one knee, the club head first into the ground before him in both hands (0.62 s).
+ * Held low at his side, its head forward and low, the back of his hand out (`low`), the club is already as the rush's ram and as the
+ * smash's and slam's ends; into the others his arm swings and his hand only travels: the club swung out round his right side and
+ * behind him (the smash), swung in across before him (the slam), his fist curled up to his chest (the war cry). Each move's own keys
+ * take over at `at`, so every blow and where the club lands stay as they were.
+ * `via`: where his fist and the club go on the way (his fist as CHIEF_STAND's; the club's way from it; his elbow's bend, if not eased).
  */
-export const CHIEF_ARM_FADE: Record<ChiefMove | 'die', { from: number; to: number; long: number }> = {
-  smash: { from: 0.3, to: 2.3, long: 2.9 },
-  slam: { from: 0.3, to: 1.95, long: 2.6 },
-  warcry: { from: 0.57, to: 2.65, long: 3.3 },
-  rush: { from: 0.3, to: 1.7, long: 2.6 },
-  die: { from: 0.2, to: Infinity, long: Infinity },
+export interface ArmKey {
+  at: number;
+  fist: V3;
+  dir: V3;
+  elbow?: V3;
+}
+export const CHIEF_ARM_INTO: Record<ChiefMove | 'die', { at: number; via: ArmKey[]; gather?: { fist: V3; dir: V3; until: number } }> = {
+  smash: { at: 0.45, via: [] },
+  slam: { at: 0.3, via: [] },
+  // (the war cry: his club fist out of the beating, the club lifted up beside him and shaken as his other fist hammers his chest;
+  // gathered at his right breast, not his breastbone, the club behind his shoulder as it was; and thrown open from there as it was)
+  warcry: { at: 0.9, via: [{ at: 0.45, fist: [40, -48, 62], dir: [0.05, -0.55, 0.83] }], gather: { fist: [34, -36, 58], dir: [-0.35, -0.63, 0.7], until: 0.97 } },
+  rush: { at: 0.3, via: [] },
+  die: { at: 0.62, via: [] },
 };
-/** How much he carries his club as redrawn, `t` seconds into `move` (or his death). */
-export function chiefArmAt(move: ChiefMove | 'die', t: number): number {
-  const F = CHIEF_ARM_FADE[move];
-  const s = (k: number): number => {
-    const c = Math.max(0, Math.min(1, k));
-    return c * c * (3 - 2 * c);
+export const CHIEF_ARM_OUT: Record<ChiefMove, { at: number; via: ArmKey[] }> = {
+  smash: { at: 1.9, via: [] },
+  slam: { at: 1.5, via: [] },
+  warcry: { at: 1.85, via: [{ at: 2.25, fist: [22, -42, 74], dir: [-0.18, -0.62, 0.76] }] },
+  rush: { at: 1.6, via: [] },
+};
+/** His elbow's bend as his moves have it (art/f9_bosses_sculpt.ts: his right arm's own). */
+export const CHIEF_OWN_ELBOW: V3 = [-0.3, -0.8, -1];
+/** The carry as an arm key. */
+function carryKey(at: number): ArmKey {
+  const C = CHIEF_CARRIES[CHIEF_CARRY];
+  return { at, fist: C.fistR, dir: clubDirOf(C), elbow: C.elbow };
+}
+/** A move's own arm at `at` seconds in, as an arm key. */
+function ownKey(move: ChiefMove | 'die', at: number): ArmKey {
+  const p = move === 'die' ? chiefDie(at) : chiefInPlay(move, at);
+  return { at, fist: p.fistR, dir: clubDirOf(p), elbow: CHIEF_OWN_ELBOW };
+}
+const smooth = (k: number): number => {
+  const c = Math.max(0, Math.min(1, k));
+  return c * c * (3 - 2 * c);
+};
+const lerpV = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+/** Along keys at `t`: the whole way eased once (slow away, slow in), the keys met at an even pace between; the club turned, never slid. */
+function alongKeys(given: ArmKey[], t: number): { fist: V3; dir: V3; elbow: V3; w: number } {
+  // (each key's way a unit)
+  const keys = given.map((k) => ({ ...k, dir: clubDirOf({ fistR: [0, 0, 0], clubEnd: k.dir }) }));
+  const t0 = keys[0].at;
+  const t1 = keys[keys.length - 1].at;
+  const u = (q: number): number => smooth((q - t0) / (t1 - t0));
+  const x = u(t);
+  let i = 1;
+  while (i < keys.length - 1 && u(keys[i].at) < x) i++;
+  const a = keys[i - 1];
+  const b = keys[i];
+  const ua = u(a.at);
+  const ub = u(b.at);
+  const k = ub > ua ? Math.max(0, Math.min(1, (x - ua) / (ub - ua))) : 1;
+  // (his elbow: a key's own, or eased from the first to the last)
+  const first = keys[0].elbow ?? CHIEF_OWN_ELBOW;
+  const last = keys[keys.length - 1].elbow ?? CHIEF_OWN_ELBOW;
+  const ea = a.elbow ?? lerpV(first, last, ua);
+  const eb = b.elbow ?? lerpV(first, last, ub);
+  return { fist: lerpV(a.fist, b.fist, k), dir: turnToward(a.dir, b.dir, k), elbow: lerpV(ea, eb, k), w: x };
+}
+/** A vector turned `deg` degrees about `ax` (a unit). */
+function turnedAbout(v: V3, ax: V3, deg: number): V3 {
+  const r = (deg * Math.PI) / 180;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  const d = v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2];
+  const x: V3 = [ax[1] * v[2] - ax[2] * v[1], ax[2] * v[0] - ax[0] * v[2], ax[0] * v[1] - ax[1] * v[0]];
+  return [v[0] * c + x[0] * s + ax[0] * d * (1 - c), v[1] * c + x[1] * s + ax[1] * d * (1 - c), v[2] * c + x[2] * s + ax[2] * d * (1 - c)];
+}
+/** A pose with his fist and club set (the club as long as it is), his elbow's bend, and marked as placed. */
+function withArm(p: ChiefPose, fist: V3, dir: V3, elbow: V3): ChiefPose {
+  return { ...p, fistR: fist, clubEnd: [fist[0] + dir[0] * CLUB_LONG, fist[1] + dir[1] * CLUB_LONG, fist[2] + dir[2] * CLUB_LONG], elbowR: elbow, armed: true };
+}
+
+/**
+ * His arm going along keys, carried with his body's own sway on the way (the war cry's beating, a whirl's lean): his fist carried
+ * round as his chest is turned from a steady turn between where it was at the transition's start (`t0`) and its end (`t1`), so that
+ * at both ends it is exactly as keyed, and in between his arm goes with his chest rather than his chest swinging about it (his elbow
+ * flung about, his hand flapping); the club's way kept steady, so it never whips back and forth.
+ */
+function rides(g: { fist: V3; dir: V3; elbow: V3; w: number }, p: ChiefPose, t: number, t0: number, t1: number, at: (q: number) => ChiefPose): { fist: V3; dir: V3; elbow: V3; w: number } {
+  const a = at(t0);
+  const b = at(t1);
+  const k = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+  const lean = p.lean - (a.lean + (b.lean - a.lean) * k);
+  const twist = p.twist - (a.twist + (b.twist - a.twist) * k);
+  if (Math.abs(lean) < 1e-9 && Math.abs(twist) < 1e-9) return g;
+  // (the turn as his sculpt turns his chest: pitched `lean` forward, then turned `twist` to his left, about his pivot)
+  const D = Math.PI / 180;
+  const cl = Math.cos(lean * D);
+  const sl = Math.sin(lean * D);
+  const ct = Math.cos(twist * D);
+  const st = Math.sin(twist * D);
+  const rot = (q: V3): V3 => {
+    const f1 = q[0] * cl + q[2] * sl;
+    const u1 = -q[0] * sl + q[2] * cl;
+    return [f1 * ct - q[1] * st, f1 * st + q[1] * ct, u1];
   };
-  if (t < F.from) return s(1 - t / F.from);
-  if (t > F.to) return s((t - F.to) / (F.long - F.to));
-  return 0;
+  const PIV: V3 = [0, 0, 38];
+  const f = rot([g.fist[0] - PIV[0], g.fist[1] - PIV[1], g.fist[2] - PIV[2]]);
+  // (only his fist: the club's way as keyed)
+  return { ...g, fist: [f[0] + PIV[0], f[1] + PIV[1], f[2] + PIV[2]] };
+}
+
+/** What he is shown doing: a move, his stand, his walk, struck, his death. */
+export type ChiefShown = ChiefMove | 'idle' | 'walk' | 'reel' | 'die';
+/**
+ * HIM REDRAWN, `t` seconds into what he is shown doing (`kind`), his club arm placed as redrawn (art/f9_bosses_sculpt.ts ChiefLook
+ * `arm`): carried low at his side as he stands and walks (the club's head swinging a little with his stride, a beat behind it) and as
+ * he is struck (jolted out and back); into and out of each move along CHIEF_ARM_INTO and CHIEF_ARM_OUT; in the move as it always was.
+ */
+export function chiefRedrawn(kind: ChiefShown, t: number): ChiefPose {
+  const C = CHIEF_CARRIES[CHIEF_CARRY];
+  if (kind === 'idle') {
+    const p = armRedrawn(chiefStill(t));
+    return withArm(p, p.fistR, clubDirOf(p), C.elbow);
+  }
+  if (kind === 'walk') {
+    const p = armRedrawn(chiefWalk(t));
+    const W = CHIEF_PLAY.walk;
+    const L = W.frames / W.fps;
+    const a = (round(t, L) / L) * Math.PI * 2;
+    // (the club's head swung back and on by his stride, a beat behind it: about his left-right, his fist going with his hip's roll)
+    return withArm(p, p.fistR, turnedAbout(clubDirOf(p), [0, 1, 0], 7 * Math.sin(a - 0.9)), C.elbow);
+  }
+  if (kind === 'reel') {
+    const p = armRedrawn(chiefReel(t));
+    const k = Math.max(0, Math.min(1, t / CHIEF_PLAY.reel));
+    const r = Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k * 0.4);
+    // (jolted: his fist thrown back and out, the club's head kicked up and out a beat after)
+    const fist: V3 = [p.fistR[0] - 4 * r, p.fistR[1] - 3 * r, p.fistR[2] + 2 * r];
+    return withArm(p, fist, turnedAbout(clubDirOf(p), [1, 0, 0], -9 * Math.sin(Math.PI * Math.min(1, k * 1.3))), C.elbow);
+  }
+  const base = kind === 'die' ? chiefDie(t) : chiefInPlay(kind, t);
+  const I = CHIEF_ARM_INTO[kind];
+  const G = I.gather;
+  const gathered: ArmKey | null = G ? { at: I.at, fist: G.fist, dir: clubDirOf({ fistR: [0, 0, 0], clubEnd: G.dir }), elbow: CHIEF_OWN_ELBOW } : null;
+  if (t < I.at) {
+    const g = rides(alongKeys([carryKey(0), ...I.via, gathered ?? ownKey(kind, I.at)], t), base, t, 0, I.at, (q) => (kind === 'die' ? chiefDie(q) : chiefInPlay(kind, q)));
+    return withArm(base, g.fist, g.dir, g.elbow);
+  }
+  if (G && gathered && t < G.until) {
+    const g = alongKeys([gathered, ownKey(kind, G.until)], t);
+    return withArm(base, g.fist, g.dir, g.elbow);
+  }
+  if (kind !== 'die') {
+    const O = CHIEF_ARM_OUT[kind];
+    const long = CHIEF_MOVES[kind].long;
+    if (t > O.at) {
+      const g = rides(alongKeys([ownKey(kind, O.at), ...O.via, carryKey(long)], t), base, t, O.at, long, (q) => chiefInPlay(kind, q));
+      return withArm(base, g.fist, g.dir, g.elbow);
+    }
+  }
+  return withArm(base, base.fistR, clubDirOf(base), CHIEF_OWN_ELBOW);
 }
 
 /** Him standing with nothing of a whirl on him, so that each move's eases in from there. */

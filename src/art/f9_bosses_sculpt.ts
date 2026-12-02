@@ -121,6 +121,10 @@ export interface ChiefPose {
   rimless?: boolean;
   /** (his redraw, `ChiefLook.arm`) How much he carries his club as redrawn, 0 to 1 (not given, all of it). */
   carry?: number;
+  /** (his redraw) His club arm already placed as redrawn (art/f9_bosses_moves.ts chiefRedrawn): his fist and club as they are. */
+  armed?: boolean;
+  /** (his redraw) Which way his right elbow bends, if not as his carry bends it (as he stands: forward, to his left, up). */
+  elbowR?: V3;
 }
 
 /** HIM STANDING: his club over his right shoulder, his left arm hanging. */
@@ -161,11 +165,14 @@ function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
  * off). His words, 1 Dec 2026: “The chieftain in level 9 needs his arm placement adjusted, this club arm doesn't look right.  Also, he
  * needs more than 2 mirrored drawings.  Hes too big and his club switches hands.” Given (`look`), he is sculpted so; not given, to
  * the pixel as he has always been.
- *   `arm`: HIS CLUB ARM PLACED RIGHT, carried as `carry` (CHIEF_CARRIES; CHIEF_CARRY unless given). As he has stood, his fist was up
- *     at his shoulder and his elbow flung out and down to his belly, the arm folded tight into a lump, the club held out from his
- *     chest, up and away to his right, its handle through his chest. Only where he carries it so (his stand, his walk, struck, and
- *     each move's going into it and coming out of it, eased in and out over those moments: art/f9_bosses_moves.ts chiefArmAt): never
- *     in a blow, so that where his club lands is where it always landed.
+ *   `arm`: HIS CLUB ARM PLACED RIGHT, carried as `carry` (CHIEF_CARRIES; CHIEF_CARRY unless given), and HIS RIGHT HAND BUILT ON HIS
+ *     FOREARM (chiefArmR): its knuckles carry on the line of his forearm, its back to the outside, the club through it, its head out by
+ *     his thumb, as in every blow; so his wrist never folds back on itself, whichever way the club points. As he has stood, his fist was
+ *     up at his shoulder and his elbow flung out and down to his belly, the arm folded tight into a lump, the club held out from his
+ *     chest, up and away to his right, its handle through his chest. His words to the third try's pictures (2 Dec 2026): “It feels
+ *     like you did the easiest possible job with the minimalist amount of effort.  Guaranteed if I pick trailing his wrist does a 180
+ *     every time he attacks and it looks so stupid.” So the carry is made from his moves' grips (art/f9_bosses_moves.ts
+ *     CHIEF_ARM_INTO, CHIEF_ARM_OUT): carried as each move's wind-up holds the club, so that his hand only travels and his arm swings.
  *   `k`: how big he is (CK, unless given; his pick, 2 Dec 2026: “Keep his size (Recommended)”).
  */
 export interface ChiefLook {
@@ -173,53 +180,127 @@ export interface ChiefLook {
   k?: number;
   carry?: ChiefCarry;
 }
-/** The ways he might carry his club, redrawn (one is his: CHIEF_CARRY; the others for the pictures, should he pick another). */
+/** The ways he might carry his club, redrawn (one is his: CHIEF_CARRY; the others kept for the record of what was shown him). */
 export type ChiefCarry = 'tucked' | 'trail' | 'shoulder' | 'low';
 /**
  * EACH CARRY: his right fist and the club's far end (his own lengths, as CHIEF_STAND's), and which way his elbow bends (`elbow`, as
  * he stands: forward, to his left, up).
  *   `tucked`: the first try (2 Dec 2026): his fist before his chest at his shoulder's height, the club back over his shoulder. His
  *     words to its pictures: “It does read that it’s resting on his shoulder.  It looks weird.  All scrunched up.”
- *   `trail`: his arm hanging long at his side, nearly straight, the club's handle in his fist by his thigh and the trunk trailing
- *     down and back behind him, its head low over the ground behind his heel: dragged after him as he goes.
- *   `shoulder`: the club on his shoulder, opened out: his arm reaching forward and down, nearly straight, his elbow out to his side,
- *     his fist low before his belly, the trunk running up over the outside of his shoulder and back, its head well behind him and
- *     out to his right, clear of his head and antlers.
- *   `low`: held down at his side at the ready: his arm hanging, his fist by his hip, the trunk slanting forward and down past his
- *     right foot, its head low before him.
+ *   `trail`: the second try: his arm hanging, the club trailing down behind him. Held so, the club's head is out by his little finger,
+ *     where in every blow it is out by his thumb: going into a move his wrist would turn right over (his words, above).
+ *   `shoulder`: shown beside it: the club on his shoulder, his arm reaching forward; the club's head up behind his head.
+ *   `low`: HIS: held down at his side, his arm hanging long and open, his elbow back, his fist by his hip, the trunk slanting forward
+ *     and out past his right foot, its head low over the ground before him; the club's head out by his thumb, the back of his hand to
+ *     the outside, as he holds it in every blow. Every move begins from it with his hand only travelling: the bull rush's ram straight
+ *     up from it, the slam's club across before him a swing in, the smash's club swung down and round behind him, the war cry's fist
+ *     curled up to his chest; and every blow ends in it, the club before him on the ground, hauled back to his side.
  */
 export const CHIEF_CARRIES: Readonly<Record<ChiefCarry, { fistR: V3; clubEnd: V3; elbow: V3 }>> = {
   tucked: { fistR: [20, -30, 79], clubEnd: [-24, -34, 116], elbow: [-0.8, -0.25, -1] },
   trail: { fistR: [9, -43, 33], clubEnd: [-30, -72, 9], elbow: [-1, -0.5, -0.35] },
   shoulder: { fistR: [30, -50, 54], clubEnd: [-18, -66, 96], elbow: [-0.3, -1, -0.4] },
-  low: { fistR: [12, -44, 36], clubEnd: [52, -70, 6], elbow: [-1, -0.5, -0.3] },
+  low: { fistR: [4, -44, 33], clubEnd: [43, -83, 15], elbow: [-1, -1, -0.2] },
 };
 /** HIS CARRY, redrawn. */
-export const CHIEF_CARRY: ChiefCarry = 'trail';
+export const CHIEF_CARRY: ChiefCarry = 'low';
 /** His fist and the club's far end as he carries it, redrawn (`arm`): his own lengths, as CHIEF_STAND's. */
 export const CHIEF_CARRY2 = CHIEF_CARRIES[CHIEF_CARRY];
 /** How much a pose is his carry, redrawn: its own `carry`, or all of it (his stand, his walk, struck). */
 export function carryOf(p: ChiefPose): number {
   return Math.max(0, Math.min(1, p.carry ?? 1));
 }
-/** A pose with his club arm placed as redrawn (`as`), as far as it is his carry. */
+/** Which way the club points from his fist at a pose (a unit). */
+export function clubDirOf(p: Pick<ChiefPose, 'fistR' | 'clubEnd'>): V3 {
+  return norm(sub(p.clubEnd, p.fistR));
+}
+/**
+ * A way `a` turned toward `b` by `k` (0 to 1) at an even pace round the great circle between them (never through its own fist, as
+ * points slid from one to the other would be; so the club's length holds and it never flips end for end). `about`: the way round, if
+ * the two are all but opposite.
+ */
+export function turnToward(a: V3, b: V3, k: number, about: V3 = [0, 0, 1]): V3 {
+  const c = Math.max(-1, Math.min(1, dot3(a, b)));
+  const th = Math.acos(c);
+  if (th < 1e-6) return a;
+  let ax = cross(a, b);
+  if (Math.hypot(...ax) < 1e-6) ax = norm(cross(a, about));
+  ax = norm(ax);
+  const r = th * k;
+  // (Rodrigues: a turned `r` about `ax`)
+  return norm(add(add(mul(a, Math.cos(r)), mul(cross(ax, a), Math.sin(r))), mul(ax, dot3(ax, a) * (1 - Math.cos(r)))));
+}
+/** A pose with his club arm placed as redrawn (`as`), as far as it is his carry (a pose already placed so, `armed`, as it is). */
 export function armRedrawn(p: ChiefPose, as: ChiefCarry = CHIEF_CARRY): ChiefPose {
+  if (p.armed) return p;
   const w = carryOf(p);
   if (w <= 0) return p;
   const S = CHIEF_STAND;
   const C = CHIEF_CARRIES[as];
-  const df = (i: number): number => (C.fistR[i] - S.fistR[i]) * w;
-  const de = (i: number): number => (C.clubEnd[i] - S.clubEnd[i]) * w;
-  return { ...p, fistR: [p.fistR[0] + df(0), p.fistR[1] + df(1), p.fistR[2] + df(2)], clubEnd: [p.clubEnd[0] + de(0), p.clubEnd[1] + de(1), p.clubEnd[2] + de(2)] };
+  // (the carry, moved as the pose moves his fist and club from his stand: his breath, his walk's bounce)
+  const fistC: V3 = add(C.fistR, sub(p.fistR, S.fistR));
+  const dirC = norm(sub(add(C.clubEnd, sub(p.clubEnd, S.clubEnd)), fistC));
+  const fist: V3 = add(p.fistR, mul(sub(fistC, p.fistR), w));
+  const dir = turnToward(clubDirOf(p), dirC, w);
+  return { ...p, fistR: fist, clubEnd: add(fist, mul(dir, CLUB_LONG)) };
+}
+/** How his elbow bends at a pose, redrawn: as his carry bends it, as far as the pose is his carry; his own way otherwise. */
+export function elbowHintOf(p: ChiefPose, as: ChiefCarry = CHIEF_CARRY): V3 {
+  const t = carryOf(p);
+  const e = CHIEF_CARRIES[as].elbow;
+  return p.elbowR ?? [-0.3 + (e[0] + 0.3) * t, -0.8 + (e[1] + 0.8) * t, -1 + (e[2] + 1) * t];
+}
+
+/**
+ * HIS RIGHT ARM AND HAND, REDRAWN (his own lengths, before he is grown: forward, to his left, up, from the floor under him, as his
+ * sculpt places them): his shoulder (`top`), his elbow, his wrist and his fist; the club's way from his fist (`club`), and his hand
+ * built on his forearm: its knuckles carrying on the line of his forearm (`knuckles`, square to the club), the back of his hand
+ * (`back`), the club's head out by his thumb. Its one choice of a way round: where the club runs all but along his forearm, the
+ * knuckles lean to the club's upper side (the way the game's own hand is built), so that it is never undecided.
+ */
+export interface ChiefArmR {
+  top: V3;
+  elbow: V3;
+  wrist: V3;
+  fist: V3;
+  club: V3;
+  knuckles: V3;
+  back: V3;
+}
+export function chiefArmR(Q: ChiefPose, as: ChiefCarry = CHIEF_CARRY): ChiefArmR {
+  const b = Q.breath * 1.2;
+  const cl = Math.cos(Q.lean * D);
+  const sl = Math.sin(Q.lean * D);
+  const ct = Math.cos(Q.twist * D);
+  const st = Math.sin(Q.twist * D);
+  const rot = (q: V3): V3 => {
+    const f1 = q[0] * cl + q[2] * sl;
+    const u1 = -q[0] * sl + q[2] * cl;
+    return [f1 * ct - q[1] * st, f1 * st + q[1] * ct, u1];
+  };
+  const PIV: V3 = [0, 0, 38];
+  const top = add(add(rot(sub([1, -31, 78 + b], PIV)), PIV), Q.hip);
+  const fist = add(Q.fistR, Q.hip);
+  const wrist = add(fist, mul(norm(sub(top, fist)), 6));
+  const elbow = bend(top, wrist, 24, 24, rot(elbowHintOf(Q, as)));
+  const club = clubDirOf(Q);
+  const fa = norm(sub(wrist, elbow));
+  // (the forearm's line, square to the club; where the two all but run together, leant to the club's upper side)
+  const on = sub(fa, mul(club, dot3(fa, club)));
+  const up: V3 = Math.abs(club[2]) > 0.95 ? norm(cross(club, [1, 0, 0])) : [0, 0, 1];
+  const upper = norm(sub(up, mul(club, dot3(up, club))));
+  const m = Math.hypot(...on);
+  const lean = Math.max(0, (0.35 - m) / 0.35);
+  const knuckles = norm(add(mul(norm(on, upper), 1 - lean), mul(upper, lean)));
+  return { top, elbow, wrist, fist, club, knuckles, back: cross(knuckles, club) };
 }
 
 /** THE TROLL CHIEFTAIN as he stands at `pose` (standing, unless given), seen `view`, turned `yaw`; on a canvas of `size` (his). */
 export function sculptChief9(view: PaintView, pose: Partial<ChiefPose> = {}, yaw = -10, size: { w: number; h: number; ax: number; ay: number } = CHIEF9_CANVAS, look: ChiefLook = {}): Drawn {
   const Q0: ChiefPose = { ...CHIEF_STAND, ...pose };
   const Q: ChiefPose = look.arm ? armRedrawn(Q0, look.carry) : Q0;
-  // (his club arm's elbow, redrawn: bent as his carry bends it, as far as he carries it so; in a blow as it always was)
-  const tuck = look.arm ? carryOf(Q0) : 0;
-  const bendTo = CHIEF_CARRIES[look.carry ?? CHIEF_CARRY].elbow;
+  // (his club arm and hand, redrawn: his hand built on his forearm, his elbow bent as his carry bends it, as far as he carries it so)
+  const armR = look.arm ? chiefArmR(Q, look.carry) : null;
   const sc = new Sculpt();
   const { F, L, U, P, X } = frame(yaw + (Q.turn ?? 0));
   const b = Q.breath * 1.2;
@@ -383,12 +464,11 @@ export function sculptChief9(view: PaintView, pose: Partial<ChiefPose> = {}, yaw
     const piece = s > 0 ? 'armL' : 'armR';
     const sh0: V3 = T([0, s * 29, 80 + b]);
     sc.ell(hide, piece, W(sh0), TX(13, 12, 12), 2.8);
-    const top = T([1, s * 31, 78 + b]);
+    const top = s < 0 && armR ? armR.top : T([1, s * 31, 78 + b]);
     const fist = add(s > 0 ? Q.fistL : Q.fistR, Q.hip);
     // (the wrist a little back from the fist, along the forearm)
-    const wrist = add(fist, mul(norm(sub(top, fist)), 6));
-    const hint: V3 = s < 0 && tuck > 0 ? [-0.3 + (bendTo[0] + 0.3) * tuck, s * 0.8 + (bendTo[1] - s * 0.8) * tuck, -1 + (bendTo[2] + 1) * tuck] : [-0.3, s * 0.8, -1];
-    const elbow = bend(top, wrist, 24, 24, rot(hint));
+    const wrist = s < 0 && armR ? armR.wrist : add(fist, mul(norm(sub(top, fist)), 6));
+    const elbow = s < 0 && armR ? armR.elbow : bend(top, wrist, 24, 24, rot([-0.3, s * 0.8, -1]));
     sc.cone(hide, piece, W(top), W(elbow), 10, 8.5, 2.6);
     sc.cone(hide, piece, W(elbow), W(wrist), 10.5, 8, 2.6);
     // (his forearm thicker than his upper arm: the swell of it)
@@ -475,8 +555,9 @@ export function sculptChief9(view: PaintView, pose: Partial<ChiefPose> = {}, yaw
   // HIS FISTS round the handle: the back of each hand outside it, the knuckles a ridge over it, the fingers wrapped round it in front,
   // the thumb across them
   const up: V3 = Math.abs(A[2]) > 0.95 ? norm(cross(A, F)) : [0, 0, 1];
-  const out = norm(cross(A, up));
-  const fwd = norm(cross(out, A));
+  // (redrawn: the hand on his forearm, its knuckles carrying on its line: chiefArmR)
+  const fwd = armR ? norm(W(armR.knuckles)) : norm(cross(norm(cross(A, up)), A));
+  const out = armR ? norm(cross(A, fwd)) : norm(cross(A, up));
   for (const [piece, d0] of Q.twoHand ? ([['fistR', 0], ['fistL', -9]] as const) : ([['fistR', 0]] as const)) {
     const g = at(d0);
     sc.ell(hide, piece, add(g, mul(out, -2.4)), [mul(A, 6), mul(out, 4.6), mul(fwd, 5.4)], 1.6, { tag: 'fist' });

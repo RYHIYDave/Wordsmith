@@ -27,7 +27,7 @@ import { CHIEF9_CANVAS, CK, WK, WOLF9_CANVAS, armRedrawn, sculptChief9, sculptWo
 import type { ChiefLook, ChiefPose, WolfPose } from './f9_bosses_sculpt';
 import type { EightArt } from './sides';
 import type { WuSide } from './warrior_up';
-import { CHIEF_MOVES, CHIEF_PLAY, CLAW_ARC, chiefArmAt, chiefClubHead, WOLF_MOVES, WOLF_PLAY, chiefCarry, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk, wolfCarry, wolfDie, wolfInPlay, wolfReel, wolfStill, wolfWalk } from './f9_bosses_moves';
+import { CHIEF_MOVES, CHIEF_PLAY, CLAW_ARC, chiefRedrawn, chiefClubHead, WOLF_MOVES, WOLF_PLAY, chiefCarry, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk, wolfCarry, wolfDie, wolfInPlay, wolfReel, wolfStill, wolfWalk } from './f9_bosses_moves';
 import type { ChiefMove, WolfMove } from './f9_bosses_moves';
 import { MIST, arcPath, arcs, embers, embersMist, ghost, put, rage, slash, smear, speedLines } from './f9_bosses_paint';
 import type { Pr } from './f9_bosses_paint';
@@ -129,9 +129,9 @@ export function chiefMovePainted(view: F9View, move: ChiefMove, i: number, way: 
   const turn = way.turn ?? 0;
   const ck = way.look?.k ?? CK;
   const wk = wayKey(way);
-  // (his redraw's club arm: carried as redrawn as the move begins and ends, not in it)
+  // (his redraw's club arm: carried as redrawn, into and out of the move as his moves' grips run: chiefRedrawn)
   const armed = (q: ChiefPose): ChiefPose => (way.look?.arm ? armRedrawn(q, way.look.carry) : q);
-  const inPlay = (q: number): ChiefPose => (way.look?.arm ? { ...chiefInPlay(move, q), carry: chiefArmAt(move, q) } : chiefInPlay(move, q));
+  const inPlay = (q: number): ChiefPose => (way.look?.arm ? chiefRedrawn(move, q) : chiefInPlay(move, q));
   const M = CHIEF_MOVES[move];
   const t = i / F9_FPS;
   const pose = inPlay(t);
@@ -232,8 +232,10 @@ function chiefSet(view: F9View, way: ChiefWay = {}, moves = true): AnimSet {
   const plain = (pose: ChiefPose, aura: Light | null = CHIEF_AURA) => toSprite({ px: chiefPx(view, pose, way), lights: [] }, aura, C.ax, C.ay);
   const I = CHIEF_PLAY.idle;
   const Wk = CHIEF_PLAY.walk;
-  const idle = lazyFrames(I.frames, (i) => plain(chiefStill(i / I.fps)));
-  const walk = lazyFrames(Wk.frames, (i) => plain(chiefWalk(i / Wk.fps)));
+  // (his redraw's: his club carried as redrawn, chiefRedrawn)
+  const shown = (kind: 'idle' | 'walk' | 'reel' | 'die', t: number, as: (q: number) => ChiefPose): ChiefPose => (way.look?.arm ? chiefRedrawn(kind, t) : as(t));
+  const idle = lazyFrames(I.frames, (i) => plain(shown('idle', i / I.fps, chiefStill)));
+  const walk = lazyFrames(Wk.frames, (i) => plain(shown('walk', i / Wk.fps, chiefWalk)));
   const moveClip = (move: ChiefMove): Clip => {
     const M = CHIEF_MOVES[move];
     const n = Math.round(M.long * F9_FPS) + 1;
@@ -244,9 +246,9 @@ function chiefSet(view: F9View, way: ChiefWay = {}, moves = true): AnimSet {
   };
   const smash = moveClip('smash');
   const rn = Math.round(CHIEF_PLAY.reel * F9_FPS) + 1;
-  const reel: Clip = { frames: lazyFrames(rn, (i) => plain(chiefReel(i / F9_FPS))), fps: F9_FPS };
+  const reel: Clip = { frames: lazyFrames(rn, (i) => plain(shown('reel', i / F9_FPS, chiefReel))), fps: F9_FPS };
   const dn = Math.round(CHIEF_PLAY.dies * F9_DIE_FPS) + 1;
-  const die: Clip = { frames: lazyFrames(dn, (i) => plain(way.look?.arm ? { ...chiefDie(i / F9_DIE_FPS), carry: chiefArmAt('die', i / F9_DIE_FPS) } : chiefDie(i / F9_DIE_FPS), null)), fps: F9_DIE_FPS };
+  const die: Clip = { frames: lazyFrames(dn, (i) => plain(shown('die', i / F9_DIE_FPS, chiefDie), null)), fps: F9_DIE_FPS };
   const hitAt = Math.round(CHIEF_MOVES.smash.beats[0].at * F9_FPS);
   return {
     idle,
