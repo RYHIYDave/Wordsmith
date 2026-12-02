@@ -1752,7 +1752,9 @@ func drink() -> void:
 ## for each level under, at most double; over its top 30% less for each level over, never less than a tenth. And a story floor
 ## 16 to 20's kills pay 70%. Every kill (on_kill); not the practice room's, not the checks' own gain_xp. `--xpbylevel=1` for the
 ## checks (check_xp_level.gd).
-const XP_BY_LEVEL := {"on": false,
+## ON at his yes to the rule, 2 Dec 2026, by pop-up: “Yes, as set (Recommended)” (it changes no look: nothing on screen but by
+## XP_BY_LEVEL_SHOWN).
+const XP_BY_LEVEL := {"on": true,
 	# the hero level of floors 1 to 20 (the test heroes' to 16, then one a floor); endless: its depth + "endless"
 	"targets": [1, 2, 5, 6, 8, 10, 11, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
 	"endless": 6, "endless_width": 2,
