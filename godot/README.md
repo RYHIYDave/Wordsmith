@@ -3116,6 +3116,28 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   presses it) and 20 of 20 with keys; `--part=unlit --touch=1` (his phone as it was: none lit) 11 of 11. Before the mend, keys:
   3 burning never came, no prompt, his kill unwarded.
 
+## A Normal hero fallen on floors 6 to 10, as in play (the Build agent, 1 Dec 2026)
+
+His words, 1 Dec 2026: “The game crashed when I died”; asked by pop-up: on a normal floor (not a boss, not endless), on Normal,
+on floors 6 to 10, on the iPhone build of main (ecb4f773). `--only=death610` (check_death_610.gd; main.gd wires it beside
+fall_live): the game saving, and begun again from its save each time he wakes, as in play (run it with a data folder of its own,
+`XDG_DATA_HOME=<a folder>`; its save deleted at the end). A hero made for floor 6 as the level select makes one; on each of floors
+6 to 10, come into it from his town, he falls seven ways: a monster's blow carrying runedust, poison ticking, burning ticking, a
+blow while his three moves are under way, and three times killed by the monsters themselves (set beside a monster with words, his
+life held at 1, his moves pressed now and then). Each time: the screen (YOU FELL, "Back to town"), its button, the game begun again
+from the save made as he fell, in his town, up, Normal, told what it cost. `--floors=7,8`, `--ways=blow,pack0` for some only;
+`--cls=` for another hero. A crash shows as the run stopping (no DEATH610 sum) or SCRIPT ERROR lines in its log.
+
+NOT REPRODUCED on a computer: no crash, no script error or engine error, on this branch's code nor on main's (ecb4f773). What
+cannot be tried here: the phone's own sound (here the sound is the engine's dummy, so a death's cry and music are never played),
+the phone's screen turning and its safe area, and his own save.
+
+CHECKS, 1 Dec 2026: `--only=death610` on build/update-2026-12-01b's code, the Warrior, floors 6 to 10, all seven ways: all 35
+falls, 70 of 70 (floor 6 in one run, floors 7 to 10 in another); on main's code (ecb4f773, the check copied in), the Warrior,
+floors 6 to 10, all seven ways: all 35 falls, 82 of 82 (in two runs: the first stopped from outside the game, by a SIGTERM, not a
+crash, on floor 8; floor 8 run again whole); the Warlock, the Tinkerer, the Ranger and the Mage, floors 7 and 9, a blow and two
+packs, 12 of 12 each. Not one SCRIPT ERROR in any log.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

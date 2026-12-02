@@ -1143,7 +1143,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "obelisks"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	# (a test hero: never saved, and nothing of the save read; one fallen, woken from what was kept of him in memory)
@@ -1164,7 +1164,8 @@ func _ready() -> void:
 		saving = false
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
 			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
-			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0):
+			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
+			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
@@ -1181,6 +1182,16 @@ func _ready() -> void:
 			_restored = tf["run"]
 			first = open_at()[0]
 			arrive = open_at()[1]
+	elif _arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started:
+		# (A NORMAL HERO FALLEN ON FLOORS 6 TO 10, as in play: check_death_610.gd; a hero made for the first floor of it, as the level
+		# select makes one, saved as he goes)
+		var D610 := preload("res://scripts/check_death_610.gd")
+		D610.started = true
+		D610.cases = D610.make_cases(_arg("floors"), _arg("ways"))
+		_restored = trial_run(_arg("cls") if _arg("cls") != "" else "warrior", D610.first_floor())
+		Save.restore_run(self, _restored)
+		first = "floor%d" % D610.first_floor()
+		arrive = "start"
 	elif trial >= 2:
 		_restored = trial_run(str(fresh["cls"]), trial)
 		Save.restore_run(self, _restored)
@@ -4344,6 +4355,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A FALLEN HERO, Normal and Hardcore: check_fall.gd; and the real way of it, the game begun again from its save: fall_live)
 	if _arg("only") == "fall_live":
 		await preload("res://scripts/check_fall.gd").new().live(self, hero, dir)
+		return
+	# (A NORMAL HERO FALLEN ON FLOORS 6 TO 10, as in play, the game begun again from its save each time: check_death_610.gd)
+	if _arg("only") == "death610":
+		await preload("res://scripts/check_death_610.gd").new().run(self, hero, dir)
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
