@@ -14,6 +14,7 @@ extends RefCounted
 
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
+const F9Boss := preload("res://scripts/act1/f9_boss.gd")
 
 var M
 var h
@@ -187,3 +188,110 @@ func run(main, hero, dir: String) -> void:
 	Warchief.CHIEFTAIN_REDRAW = false
 	h.unhurt = false
 	print("CHIEFTAIN: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+## HIS FILMS (--only=chieftainfilm; --way=, --move= for one): in his camp at the phone's size, him walking up and going into each of
+## his moves and out of it to stand and walk on, from each of the four ways his moves face (down and to the right, down and to the
+## left, up and to the left, up and to the right), as the game has him today and redrawn: every frame the game shows of him, 30 a
+## second, each pictured (`<way>_<move>_<today|redraw>/NNNN.png`), and where he stands on the screen each frame (`pos.txt`, for a
+## close-up); his moves' steps carried over the floor as his rules carry him (warchief.gd CARRY); and a still of his carry in his
+## camp (`carry_<today|redraw>.png`). Only his pictures: what his moves leave on the floor (the crack, the rings) is his rules' and
+## is not made here.
+const FILM_WAYS := {"downright": "front", "downleft": "frontL", "upleft": "backL", "upright": "back"}
+const FILM_CLIP := {"smash": "attack", "slam": "slam", "warcry": "warcry", "rush": "rush"}
+
+
+func _film_frame(tc, art, f: Vector2, list: String, t: float, at: Vector2, path: String, pos: Array) -> void:
+	tc.world = at
+	_pose(tc, art, f, list, t)
+	await M.get_tree().process_frame
+	tc.world = at
+	_pose(tc, art, f, list, t)
+	var o: Vector2 = tc._sprite.get_global_transform_with_canvas().origin
+	pos.append("%d %d" % [roundi(o.x), roundi(o.y)])
+	await _shot(path)
+
+
+func film(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	M.loot.taught = true
+	h.walked = 999.0
+	M.way_depth = maxi(M.way_depth, 9)
+	var tc = await _floor9(true)
+	if tc == null:
+		print("CHIEFTAIN FILM: no chieftain")
+		return
+	var info: Dictionary = M._monsters._info
+	var figs := {"today": BakedFigure.new(M._monsters._figures_dir, "warchief", info), "redraw": tc.art}
+	var camp = M.map.area("lair")
+	var c0: Vector2 = M._free_near(Vector2(camp["blob"]["x"], camp["blob"]["y"]))
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != tc:
+			m.visible = false
+	M._monsters.list.clear()
+	M.sight.see_all()
+	var only_way: String = M._arg("way")
+	var only_move: String = M._arg("move")
+	# A STILL OF HIS CARRY IN HIS CAMP, the hero beside him (to his left, clear of his club)
+	h.world = M._free_near(c0 + Vector2(2.4, -2.4))
+	h.face = Vector2(-1, 1).normalized()
+	await M._wait(3.0)
+	for v in figs:
+		tc.world = c0
+		_pose(tc, figs[v], WAYS["frontL"], "idle", 0.0)
+		await M._wait(0.05)
+		tc.world = c0
+		_pose(tc, figs[v], WAYS["frontL"], "idle", 0.0)
+		await _shot("%s/carry_%s.png" % [dir, v])
+	for way in FILM_WAYS:
+		if only_way != "" and way != only_way:
+			continue
+		var f: Vector2 = WAYS[FILM_WAYS[way]]
+		var side := Vector2(-f.y, f.x)
+		for move in FILM_CLIP:
+			if only_move != "" and move != only_move:
+				continue
+			var clip: String = FILM_CLIP[move]
+			var long := 0.0
+			for a in Warchief.ACTS:
+				if a["clip"] == clip:
+					long = float(a["long"])
+			var table: Array = Warchief.CARRY.get(move, [])
+			var goes := F9Boss.tiles(F9Boss.carry_of(table, long), Warchief.CK)
+			# (his walk up, his move, a breath standing, his walk on: laid along the way he faces, its middle beside the hero)
+			var walk_in := 1.0
+			var walk_out := 0.8
+			var pace := 1.3
+			var start: Vector2 = c0 - f * (pace * walk_in + goes * 0.5 + 0.3)
+			h.world = M._free_near(c0 + side * 3.2 - f * 0.5)
+			h.face = -side
+			await M._wait(0.6)
+			for v in figs:
+				var out := "%s/%s_%s_%s" % [dir, way, move, v]
+				DirAccess.make_dir_recursive_absolute(out)
+				var pos: Array = []
+				var k := 0
+				for i in roundi(walk_in * 30.0):
+					await _film_frame(tc, figs[v], f, "walk", i / 30.0, start + f * pace * i / 30.0, "%s/%04d.png" % [out, k], pos)
+					k += 1
+				var at0: Vector2 = start + f * pace * walk_in
+				for i in roundi(long * 30.0) + 1:
+					var t := i / 30.0
+					await _film_frame(tc, figs[v], f, clip, t + 0.001, at0 + f * F9Boss.tiles(F9Boss.carry_of(table, t), Warchief.CK), "%s/%04d.png" % [out, k], pos)
+					k += 1
+				var at1: Vector2 = at0 + f * goes
+				for i in 12:
+					await _film_frame(tc, figs[v], f, "idle", i / 30.0, at1, "%s/%04d.png" % [out, k], pos)
+					k += 1
+				for i in roundi(walk_out * 30.0):
+					await _film_frame(tc, figs[v], f, "walk", i / 30.0, at1 + f * pace * i / 30.0, "%s/%04d.png" % [out, k], pos)
+					k += 1
+				var fp := FileAccess.open("%s/pos.txt" % out, FileAccess.WRITE)
+				fp.store_string("\n".join(pos))
+				fp.close()
+				print("  filmed %s: %d frames" % [out, k])
+	Warchief.CHIEFTAIN_REDRAW = false
+	h.unhurt = false
+	print("CHIEFTAIN FILM: done")
