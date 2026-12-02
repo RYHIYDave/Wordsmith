@@ -3138,6 +3138,53 @@ floors 6 to 10, all seven ways: all 35 falls, 82 of 82 (in two runs: the first s
 crash, on floor 8; floor 8 run again whole); the Warlock, the Tinkerer, the Ranger, the Mage and the Brawler, floors 7 and 9, a blow and two
 packs, 12 of 12 each. Not one SCRIPT ERROR in any log.
 
+## The death screen's button tapped on a phone: the game begun again after the tap, not in it (the Build agent, 2 Dec 2026)
+
+FOUND: on a phone the death screen's button is TAPPED, and that is the one way the check above never pressed it (it called the
+button's code itself). A tap goes: touch.gd (`_input`, the finger on the screen's own things) hands it on as a mouse's press
+(`_mouse`, push_input) to minimap.gd (`_input`, `_press("death")`), which calls main.gd `death_done`, which began the game again
+(`reload_current_scene`). Godot 4.7 takes the old game off the screen THE MOMENT that is asked (SceneTree.change_scene_to_node:
+`root->remove_child(current_scene)`), so when the call came back, minimap.gd and then touch.gd, no longer on any screen, called
+`get_viewport().set_input_as_handled()` on nothing (minimap.gd 166, touch.gd 184). On a computer Godot catches it: two SCRIPT
+ERRORs, "Cannot call method 'set_input_as_handled' on a null value", and the game goes on. THE APP'S BUILD IS A RELEASE BUILD, and
+there Godot's script runner checks no null before a call (modules/gdscript/gdscript_vm.cpp, OPCODE_CALL_METHOD_BIND_VALIDATED_*:
+the check is DEBUG_ENABLED only), so the call runs on nothing and reads memory at an address near zero: a native crash, the app
+closed. So every "Back to town" (and "New run") tapped on the death screen would close the iPhone app, and END RUN tapped on the
+pause panel the same: the likeliest cause of his “The game crashed when I died” (1 Dec 2026: on floors 6 to 10, “The app closed”,
+“On the death screen”). Not seen on a phone or in a release build here (running Godot's own release build on this machine was not
+allowed), so: the likeliest cause, not a proven one.
+
+MENDED: main.gd `_begin_again` (every one of the game's five ways of beginning again: the death screen's button, END RUN, a new
+hero over a saved one, the practice room, the level select) asks for it once the press is over (`call_deferred`), once however
+often it is asked; and minimap.gd and touch.gd set the press handled only while they are still on the screen.
+
+`--only=death610 --tap=1` (check_death_610.gd): the button TOUCHED, as a finger does (an InputEventScreenTouch on its middle,
+through touch.gd), not called; and, as he wakes, what the game holds (Godot's own memory, the pictures, its objects). The gear
+screen, opened on him by a word offered while the monsters are at him, is closed before the check's own blow (nothing fells him
+under it in play).
+
+WHAT ELSE DIFFERS ON THE PHONE ON THIS PATH, and why none is the likelier: the death cry and the music through the phone's real
+sound (here Godot's dummy driver, which still mixes; nothing is started or stopped at the screen but what plays in play anyway);
+the screen drawn by GLES 3 there, desktop GL here (the death screen draws only rectangles and letters, no shader of its own; the
+GLES driver could not be started here, no EGL library); the save written as he falls (user://, the app's own folder; no error
+here); the screen held sideways again as the new game starts (`_turn`, the way it already is); MEMORY: what the game holds as he
+wakes stays the same death after death (317 MB of Godot's own, 200 MB of pictures; 15 objects more each time), so a fall leaks
+nothing that grows; the process at most 1.6 GB on this machine over 14 falls on floors 6 to 10 (its software drawing's pictures
+counted in it).
+
+TO SETTLE IT: (1) his phone's own report. The iPhone build goes to TestFlight, and when a TestFlight app crashes the phone offers
+to share the report with the developer; one he shares is in App Store Connect, and the key the iPhone build already has (its
+App Store Connect API key) reads it back. `.github/workflows/ios_crashes.yml` (a diagnostic; changes nothing at Apple) reads them
+and prints only what crashed (when, the build, the phone's model and system, the exception and its address, the crashed thread's
+first lines), nothing that names him (the repository is public). It runs by hand or when `.github/crash_reports.txt` changes on
+main. A crash at an address near zero (EXC_BAD_ACCESS, KERN_INVALID_ADDRESS at 0x0...) would be this one; a phone that closes an
+app for want of memory makes no crash report at all. (2) A build with this mend, and a fall on his phone, the button tapped.
+
+CHECKS, 2 Dec 2026: `--only=death610 --tap=1` on main's code (cb41d113, the check brought in), floor 7, a blow and the nearest
+pack: 4 of 4, and the two SCRIPT ERRORs above at each tap (minimap.gd 166, touch.gd 184); with the mend, floors 6 to 10, a blow
+and two packs each, every button tapped: 28 of 28 and floor 10's last pack (the gear screen left open by the check) 2 of 2 again
+with it closed, not one SCRIPT ERROR; six falls on floor 7, 12 of 12, what is held as he wakes the same each time.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

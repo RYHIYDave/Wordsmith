@@ -181,7 +181,9 @@ func _input(e: InputEvent) -> void:
 				if _playing():
 					_mouse(e.position, false)
 					_ui[e.index] = null
-				get_viewport().set_input_as_handled()
+				# (a press that began the game again may have taken this screen away: main.gd _begin_again)
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
 				return
 			_down(e.index, p)
 		else:

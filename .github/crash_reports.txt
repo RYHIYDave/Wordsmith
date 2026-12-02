@@ -1,0 +1,2 @@
+One line per run. Change this file on main to read the crash reports his phone shared (.github/workflows/ios_crashes.yml).
+2 Dec 2026: first read, after "The game crashed when I died".

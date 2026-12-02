@@ -99,6 +99,11 @@ func run(main, hero, _dir: String) -> void:
 		_line(M.is_home(M.place) and h.alive and M.hero_mode == "normal" and said,
 			"floor %d, %s: the game begun again from its save: in %s, up %s, Normal %s, told \"%s\"" % [c[0], c[1], M.place, h.alive, M.hero_mode == "normal",
 			M.loot.msgs.back()["text"] if not M.loot.msgs.is_empty() else ""])
+		# (what the game holds as he wakes, wake after wake: what Godot itself has taken, the pictures, its objects; a growth from
+		# one wake to the next is held over from the game before)
+		print("DEATH610 held as he wakes: %d MB, pictures %d MB, %d objects, %d nodes" % [OS.get_static_memory_usage() >> 20,
+			int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) >> 20, int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+			int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 		woken = false
 		at += 1
 		if at >= cases.size():
@@ -164,6 +169,11 @@ func run(main, hero, _dir: String) -> void:
 				i += 1
 			print("DEATH610 floor %d, %s: %s after %.1f s" % [floor_n, way, "killed by the monsters" if not h.alive else "not killed: a blow given", t])
 			if h.alive:
+				# (the gear screen opened on him meanwhile (a word offered him: main.gd offer_word) holds the game, and nothing
+				# can fell him under it in play: closed first, as he would)
+				if M._inv != null and M._inv.visible:
+					M._inv.toggle()
+					await M.get_tree().process_frame
 				await _strike(m)
 	var fell: bool = await _until(func() -> bool: return not h.alive, 5.0)
 	var up: bool = await _until(func() -> bool: return M._mini.open == "death", 6.0)
@@ -171,9 +181,24 @@ func run(main, hero, _dir: String) -> void:
 	_line(fell and up and d["title"] == "YOU FELL" and d["button"] == "Back to town",
 		"floor %d, %s: he falls (%s), the screen comes up (%s): %s, \"%s\", its button \"%s\"" % [floor_n, way, fell, up, d["title"], d["after"], d["button"]])
 	if not (fell and up):
+		# (what held the screen back: the game paused, and by what; between places; where he is)
+		print("DEATH610 no screen: paused %s, panel \"%s\", gear screen %s, between places %s, in %s, fell for %.1f s, title %s, cards %s" % [
+			M.get_tree().paused, M._mini.open, M._inv != null and M._inv.visible, M._going, M.place, M._fell_for, M._title != null, M._cards != null])
 		print("DEATH610: %d checks, %d wrong%s (stopped: no screen)" % [n, bad.size() + 1, str(bad)])
 		M.get_tree().quit()
 		return
 	await M._wait(0.5)
 	woken = true
+	if M._arg("tap") == "1":
+		# (`--tap=1`: THE BUTTON TOUCHED BY A FINGER, as on his iPhone: a touch on it, which touch.gd hands on to the screen as a
+		# mouse's press (minimap.gd _input, _press), the way the game is begun again on a phone; the button's middle, in the
+		# screen's own pixels. Nothing of the game is touched after it: it is being begun again.)
+		var r: Rect2 = M._mini._hits[0][0]
+		var t := InputEventScreenTouch.new()
+		t.index = 0
+		t.pressed = true
+		t.position = r.get_center() * 2.0 + M._mini.position
+		print("DEATH610 floor %d, %s: the button touched at %s" % [floor_n, way, t.position])
+		M.get_viewport().push_input(t, true)
+		return
 	M._mini._press("death")

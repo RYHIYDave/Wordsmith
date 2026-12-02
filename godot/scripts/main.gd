@@ -1356,13 +1356,13 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		# (THE PRACTICE ROOM: the game begun again with the practice hero in the arena; never saved)
 		new_hero = {"cls": c, "practice": true}
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_begin_again()
 		return
 	if floor > 0:
 		# (THE LEVEL SELECT: the game begun again with the test hero made ready for the floor picked, straight to it; never saved)
 		new_hero = {"cls": c, "trial": floor}
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_begin_again()
 		return
 	next_mode = m
 	if _restored.is_empty():
@@ -1378,7 +1378,7 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 	if saving:
 		Save.write(self, null)
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_begin_again()
 
 
 ## THE LEVEL SELECT'S TEST HERO for a class and a floor from the second (game.ts forTrial, readyFor: made by the game itself,
@@ -1543,7 +1543,25 @@ func end_run() -> void:
 	new_hero = {}
 	wake_note = ""
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_begin_again()
+
+
+## THE GAME BEGUN AGAIN (its scene loaded afresh: a fallen hero's "Back to town" or "New run", END RUN, a new hero over a saved
+## one, the practice room, the level select), ONCE THE PRESS THAT ASKED FOR IT IS OVER, never in the middle of it. The engine takes
+## the old game off the screen the moment it is asked (SceneTree.change_scene_to_node), so a press handled where it asked found
+## itself off the screen: touch.gd and minimap.gd then call get_viewport().set_input_as_handled() on no screen at all. On a
+## computer that is only a script error; in the app's build (a release build: Godot checks no null there) it reads memory at
+## nothing, and the app closes: the likeliest cause of his iPhone's closing as he tapped "Back to town" on the death screen (his
+## words, 1 Dec 2026: “The game crashed when I died”). `--only=death610 --tap=1` (check_death_610.gd) taps it as a finger does.
+## Asked twice before it is done, once.
+var _beginning_again := false
+
+
+func _begin_again() -> void:
+	if _beginning_again:
+		return
+	_beginning_again = true
+	get_tree().reload_current_scene.call_deferred()
 
 
 ## THE CLASS CARDS over everything, the game held behind them (main.ts, mode 'title'); the hero picked begins the run where `first`
@@ -9051,7 +9069,7 @@ func death_done() -> void:
 		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
 	if saving or trial > 0:
-		get_tree().reload_current_scene()
+		_begin_again()
 	else:
 		# (a check, saving nothing: he is up again where he came in, and the fall is over)
 		hero._back()
