@@ -23,8 +23,8 @@
 ## A RUN'S OWN NUMBERS, for Design to try without editing code: `WS_FEAR` or `--fear=`, a list of kind.key=value or
 ## kind.move.key=value, by spaces or commas: `--fear=chained.life=0.8,chained.lash.rate=1.6,chained.whirl.chain=`. Each named
 ## number takes the place of the table's for that run (printed as the run starts: `BOSSFEAR ...`).
-## WIRED: the Chained One (chained.gd), part g's numbers as the start. THE HEADSMAN (headsman.gd, 2 Dec 2026): every lever above
-## and his own (vaultMark, flurryCut1 to flurryCut3, wheelEvery, dashShare), his moves lunge, dashL, dashR, flurry, wheel and
+## WIRED: the Chained One (chained.gd), part g's numbers as the start. THE HEADSMAN (headsman.gd, 2 Dec 2026): every lever above,
+## each move's `near` and `far` (the hero's distance at which he may use it) and his own (vaultMark, flurryCut1 to flurryCut3, wheelEvery, dashShare), his moves lunge, dashL, dashR, flurry, wheel and
 ## vault; NO ENTRY OF HIS in TABLE yet (Design's to give, his yes to make it live), so he is as today; `--fear=headsman.<lever>=`
 ## tries his numbers for a run. The other bosses are wired one by one, each with a table here and his script reading it as
 ## chained.gd does.

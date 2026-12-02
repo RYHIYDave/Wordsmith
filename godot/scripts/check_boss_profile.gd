@@ -666,6 +666,21 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 		if g[k].size() >= 2 and _mean(g[k]) > heavy:
 			heavy = _mean(g[k])
 			heavy_k = k
+	# (which moves he began, a minute, both players; and each blow as it landed, its mean share and how many times: for Design)
+	var used := {}
+	var secs := 0.0
+	for r in all:
+		secs += float(r["t"])
+		for id in r["begun_ids"]:
+			used[id] = int(used.get(id, 0)) + 1
+	var us: Array = []
+	for id in used:
+		us.append("%s %.1f" % [id, used[id] / maxf(secs, 1.0) * 60.0])
+	o["  each move begun, a minute"] = ", ".join(us) if not us.is_empty() else "-"
+	var ls: Array = []
+	for k in g:
+		ls.append("%s %.0f%% x%d" % [k, _mean(g[k]) * 100.0, g[k].size()])
+	o["  each blow landed, mean, times"] = ", ".join(ls) if not ls.is_empty() else "-"
 	o["basic blow, % of a hero"] = "%.0f%%" % (basic * 100.0)
 	o["heaviest blow, %"] = "%.0f%% (%s)" % [heavy * 100.0, heavy_k]
 	var worst := 0.0

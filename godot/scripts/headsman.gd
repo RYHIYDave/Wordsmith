@@ -18,7 +18,9 @@
 ##   boss_fear.gd's table "headsman" while BOSS_FEAR is on; WITH NO ENTRY OF HIS THERE (as now), EVERYTHING AS ABOVE. Each move's
 ##   clock, and his pictures with it, run its `rate` times as fast, so every warning is shorter by it; what is timed in real
 ##   seconds (the vault's mark, the wheel's blows at most every 11/30 s) divided by it; its `after`, `cooldown` and `first` the
-##   table's; a move's own blow multiplier on top of his (`<move>.hit`, hero.gd _boss_own); his walk `pace` times as fast,
+##   table's; how near and how far off the hero may be for him to use it (`near`, `far`: the flurry's cuts fall 3.4 to 5.5 tiles
+##   before him, the vault's 6, yet today he may begin them on a hero 2.2 and 3.7 off); a move's own blow multiplier on top of
+##   his (`<move>.hit`, hero.gd _boss_own); his walk `pace` times as fast,
 ##   standing nearer (`stopAt`) and setting off sooner (`slack`); and as a move ends (not one itself chained on), the move its
 ##   `chain` names begun at once if it is ready, the hero in its reach and in sight and its way clear, marked chained. HIS OWN:
 ##   `vaultMark` (when the vault's spot is marked in its clock; 0.26 today, the slam at 1.44), `flurryCut1`, `flurryCut2`,
@@ -66,7 +68,7 @@ static func fear(key: String, dflt):
 	return Fear.val("headsman", key, dflt)
 
 
-## A number of move `i`'s: `rate`, `after`, `cooldown`, `first`, `chain` (today's: ACTS', a rate of 1, no chain).
+## A number of move `i`'s: `rate`, `after`, `cooldown`, `first`, `chain`, `near`, `far` (today's: ACTS', a rate of 1, no chain).
 static func fear_of(i: int, key: String):
 	var a: Dictionary = ACTS[i]
 	var dflt = a.get(key, 1.0 if key == "rate" else ("" if key == "chain" else 0.0))
@@ -159,7 +161,7 @@ func _pick(m, dist: float, los: bool, hero) -> int:
 		var a: Dictionary = ACTS[i]
 		if cds[i] > 0.0:
 			continue
-		if dist < a["near"] or dist > a["far"]:
+		if dist < float(fear_of(i, "near")) or dist > float(fear_of(i, "far")):
 			continue
 		if SHIFT.has(a["id"]) and not _clear(m, a, hero):
 			continue
@@ -303,7 +305,7 @@ func _chain_ok(m, id: String, hero) -> int:
 		if b["id"] != id or cds[j] > 0.0:
 			continue
 		var dist: float = hero.world.distance_to(m.world)
-		if dist < b["near"] or dist > b["far"]:
+		if dist < float(fear_of(j, "near")) or dist > float(fear_of(j, "far")):
 			return -1
 		if not (dist < 16.0 and m.mgr.sees(m.world, hero.world)):
 			return -1
