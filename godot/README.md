@@ -3162,6 +3162,34 @@ depth) and set the rule; built as its part d says, with his pick ("levels only")
   menus 5 of 5, tappick 7 of 7, save 11 of 11 (the shelves written, 12455 bytes against 3538). `godot --check-only` on the changed
   scripts clean.
 
+## The town seen in the Carrion Queen's film (the Build agent, 2 Dec 2026; a mend, no switch)
+
+His words, 1 Dec 2026, on his iPhone (main ecb4f773): “Also when the cinematic played after I killed the carrion queen, I couldn't
+see the town behind the mountain”. The town under the cult's dome is drawn for this film (the art chat's eyrie, his “Yes, this is
+it (Recommended)” of 14 Oct 2026; `assets/looks/floor7v2_skytown.png`, in the Ledge Road's sky) and was never in sight, for two
+faults, both mended; nothing is drawn anew:
+- THE FILM NEVER WALKED HIM ON A PHONE (`touch.gd` `_playing`): with the touch controls on, the stick's way (nothing, with no
+  finger on it) was written over his `auto_dir` every frame, so the film's walk to the eyrie's edge never moved him; he stood where
+  she fell. Now the touch controls keep their hands off him while a film walks him (`scene_pace` above 0: the eyrie's, the cage's).
+- THE PICTURE LEANED THE WRONG WAY, AND THE TOWN LAY BEHIND ROCK (`act1/quest610.gd` `_frame_town`, `scene_lean`; `look.gd`
+  `sky_town`, `ground_painted`, `_Sky.town_x`): the game lays the town past the edge of the eyrie nearest her ground's middle, on
+  the side of the screen that edge lies (holds.json `side` +1). On the Ledge Road as laid now that edge is the eyrie's far one, up
+  the screen and only a little right, so the picture leaned right onto the mountain: on the phone the town lay behind the eyrie's
+  own rock, walked to the edge behind the mountain. Now, as floor 7 is come into (again if the screen's size changes, never while
+  the film plays), each way the picture can lean is tried from where the film stands him, the town's own picture laid along the
+  sky at every place in reach, and where most of it is seen (the ground's own picture not painted there, between the film's bars,
+  not behind him) is where it lies in the sky, in the middle of the open stretch, and the way the picture leans: on floor 7 left,
+  out over the open drop, the whole town in sight (145 of its 145 cells, at 1266x585 and at 1280x720). About 12 to 18 ms, once.
+  The town's picture, its height in the sky, the sky's half-pace slide and the film's timings are the game's own.
+- Pictures for him: labelled stills before and after and the film after, in the scratchpad's `queen-film/` (the branch's report).
+- CHECKS (2 Dec 2026, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=quests610` 41 of 41, its
+  `f7_scene_pan` now asking that he was walked to the edge (0.16 tiles from it, with the touch controls on) and its
+  `f7_scene_town` that 80% or more of the town is in sight at the hold (`quest610.gd town_seen_now`: 100%, 145 of 145);
+  `--only=quests610 --part=queen --phone=1280x720` (keys, no touch) 6 of 6, 100% seen; `--only=cageride` 27 of 27 (the cage's
+  film, also `scene_pace`, with the touch controls' hands off). Before the mend, on ecb4f773's code: `f7_scene_pan` found him
+  8 tiles from the edge with touch, and the town at the hold lay behind the eyrie's rock (the before stills).
+  `--film=1` with `--part=queen` keeps the film's frames (`film/NNNN.png`, every other frame) for pictures.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
