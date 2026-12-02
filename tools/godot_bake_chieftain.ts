@@ -3,7 +3,8 @@
 // makeWarchiefArt8), in node (no page: his pictures are sculpted, every pixel worked out here, nothing drawn on a canvas):
 //   node node_modules/tsx/dist/cli.mjs tools/godot_bake_chieftain.ts [redraw|small|today] [folder]
 //     redraw  his club arm placed right, from all eight sides, his size as it is: `warchief8.json`, `warchief8-<n>.png`
-//     small   the same at 80% of his size (his pick on size, to be asked): `warchief8s.*`
+//     small   the same at 80% of his size (his pick on size, to be asked): `warchief8s.*`; for the pictures of it only his stand,
+//             his walk and struck (what he does facing any way), his moves and death left out (`whole` for all of it, should he pick it)
 //     today   his pictures as the game has them (two sides, mirrored for the other two), into the folder given: to prove that
 //             nothing of what the game shows of him today has changed (tools/godot_chieftain_same.py sets it beside the game's)
 // Taken in A MOVE AT A TIME, as the Moth is (tools/godot_bake_moth.mjs; scripts/baked_figure.gd `groups`): for each side and list,
@@ -25,7 +26,10 @@ import { encodePng } from './png.mjs';
   return this;
 };
 
-const which = process.argv[2] ?? 'redraw';
+const asked = process.argv[2] ?? 'redraw';
+const which = asked === 'whole' ? 'small' : asked;
+/** (the smaller, for its pictures: only what he does facing any way) */
+const onlyAbout = asked === 'small';
 const dir = path.resolve(process.argv[3] ?? 'godot/assets/monsters');
 const name = which === 'redraw' ? 'warchief8' : which === 'small' ? 'warchief8s' : 'warchief';
 const art = which === 'today' ? makeWarchiefArt() : makeWarchiefArt8({ arm: true, k: which === 'small' ? CK * 0.8 : CK });
@@ -134,8 +138,9 @@ const V = sets.length;
 // WHAT HE DOES FACING ANY WAY: his stand, his walk, struck, all his sides together
 for (const l of [IDLE, WALK, REEL]) for (let v = 0; v < V; v++) list(v, l);
 close();
+if (onlyAbout) for (let v = 0; v < V; v++) for (let l = 0; l < lens[v].length; l++) if (l !== IDLE && l !== WALK && l !== REEL) lens[v][l] = 0;
 // EACH MOVE FROM EACH SIDE, on its own sheets
-for (let l = 0; l < lists[0].length; l++) {
+for (let l = 0; l < lists[0].length && !onlyAbout; l++) {
   if (l === IDLE || l === WALK || l === REEL || l === DIE) continue;
   for (let v = 0; v < V; v++) {
     if (!lists[v][l].length) continue;
@@ -144,12 +149,12 @@ for (let l = 0; l < lists[0].length; l++) {
   }
 }
 // HIS DEATH
-for (let v = 0; v < V; v++) list(v, DIE);
+for (let v = 0; v < V && !onlyAbout; v++) list(v, DIE);
 close();
 // (the four sides between: their moves the side's named for them)
 for (const [v, w] of shares) {
   for (let l = 0; l < lens[v].length; l++) {
-    if (lists[v][l].length) continue;
+    if (lists[v][l].length || onlyAbout) continue;
     for (let i = 0; i < at.length; i += 4) if (at[i] === w && at[i + 1] === l) at.push(v, l, at[i + 2], at[i + 3]);
   }
 }
