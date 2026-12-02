@@ -12,7 +12,8 @@
 ##     while they burn, nothing at him; with the obelisks out, at him;
 ##   ranger: her two companions (with both companion talents: the hawk and the bat), their bites at the tentacles; in his third
 ##     phase as the others.
-## Never at his body in phases 1 and 2, where nothing reaches him. A line a step and the sum, SUMMONTARGETS.
+## With `--touch=1`, his own lock-on with fingers (touch.gd) too: a tentacle; in his third phase nothing while the obelisks burn, him
+## once they are out. Never at his body in phases 1 and 2, where nothing reaches him. A line a step and the sum, SUMMONTARGETS.
 extends RefCounted
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
@@ -220,6 +221,10 @@ func run(main, hero, d: String) -> void:
 	# (what is between them: the line from where he stands to each tentacle, over his stone and the water)
 	for a in _arms():
 		print("SUMMONTARGETS .. tentacle at (%.2f, %.2f), r %.2f: in sight of him %s; its tile %d" % [a.world.x, a.world.y, a.r, M._monsters.sees(h.world, a.world), M.map.tile(floori(a.world.x), floori(a.world.y))])
+	# (his own lock-on with fingers: a tentacle, not his body out of reach)
+	var lk = _lock()
+	if not (lk is String):
+		await _line(lk != null and _what(lk) == "arm", "his own lock-on with fingers (AUTO AIM) takes %s" % ("a tentacle" if _what(lk) == "arm" else ("his body" if _what(lk) == "eye" else "nothing")))
 	match cls:
 		"tinkerer":
 			await _tinkerer()
@@ -228,6 +233,16 @@ func run(main, hero, d: String) -> void:
 		"ranger":
 			await _ranger()
 	print("SUMMONTARGETS: %d of %d (%s)%s" % [n - bad.size(), n, cls, "" if bad.is_empty() else " (wrong: %s)" % str(bad)])
+
+
+## His own lock-on with fingers (touch.gd _lock_update, his phone's AUTO AIM), taken afresh where he stands: what it locks onto, or
+## null; "" without fingers.
+func _lock():
+	var T = M._touch
+	if T == null or not T.on:
+		return ""
+	T.lock = null
+	return T._lock_update(0.0)
 
 
 ## The slot of his move `id` on his bar, or -1.
@@ -259,6 +274,9 @@ func _phase3(who: String, keys: Array, out: Callable) -> void:
 		at_eye += _count(k + ":eye")
 	var turned: bool = boss.h2.a1.get("wardHit") != ward0
 	await _line(f.ph == 3 and lit == 3 and at_eye == 0 and not turned and absf(boss.life - life0) < 0.01, "his third phase, the three obelisks burning (%d), his ward up: %s wasted nothing on him (%d set about him, his ward turned %s; his life %.0f, was %.0f)" % [lit, who, at_eye, "one" if turned else "none", boss.life, life0], "p3_warded")
+	var lk = _lock()
+	if not (lk is String):
+		await _line(lk == null, "while they burn, his own lock-on with fingers takes nothing (%s), not him behind his ward" % _what(lk))
 	for i in 3:
 		P.set_piece(i)
 	await _hold(0.6, at)
@@ -274,6 +292,9 @@ func _phase3(who: String, keys: Array, out: Callable) -> void:
 	at_eye = 0
 	for k in keys:
 		at_eye += _count(k + ":eye")
+	lk = _lock()
+	if not (lk is String):
+		await _line(lk == boss, "his ward down, his own lock-on with fingers takes him (%s)" % _what(lk))
 	await _line(P.siege_broken() and at_eye > 0 and lost > 0.0, "the three set, his ward down: %s set about his eye %d times, his life %.0f taken (%.0f of %.0f left)" % [who, at_eye, lost, boss.life, boss.max_life], "p3_struck")
 
 

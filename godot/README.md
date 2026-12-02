@@ -3128,15 +3128,17 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   Damned Souls, companions.gd, uniques.gd, heroes/mage.gd), so that they go for his tentacles, and for him in his third phase once
   his ward is down, and spend nothing on what nothing can hurt (his body in phases 1 and 2, he behind his ward, one of the drowned
   under the water). Other bosses' parts and adds (the Queen's vultures, the Stag's and the Mist Wolf's wolves, the Amalgam's and the
-  Fleshmancer's) stand on ground and were seen already: none had this fault. Left as it is: the hero's own lock-on and aim with
-  fingers or a pad (touch.gd, pad.gd) still go by `sees`, so they do not lock onto a tentacle; his blows reach them all the same.
+  Fleshmancer's) stand on ground and were seen already: none had this fault. THE HERO'S OWN LOCK-ON AND AIM with fingers and a pad
+  (touch.gd `_lock_update`, `_ahead`; pad.gd `_cone`) ask the same two, so on a phone his AUTO AIM locks onto a tentacle, takes
+  nothing while the Eye's ward holds (not him behind it), and him once it is down.
 - CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME): `--only=summontargets`
-  (`scripts/check_summon_targets.gd`: a level 17 hero on the Eye's stone, striking nothing, the fight going on): `--cls=tinkerer` 6
-  of 6 (her Golem's small shots 4 at the tentacles, none at him; her Contraptions' bolts and bombs, 18 bombs at the tentacles;
-  phase 3, nothing at him while the obelisks burn, at his eye once they are out); `--cls=warlock` 4 of 4 (the Bound Demon's rakes,
-  11 at the tentacles); `--cls=ranger` 4 of 4 (the hawk's and the bat's bites, 8 at the tentacles). Before the mend: tinkerer 1 of
+  (`scripts/check_summon_targets.gd`: a level 17 hero on the Eye's stone, striking nothing, the fight going on; with `--touch=1`
+  his own lock-on with fingers too, three lines: a tentacle; nothing while the obelisks burn; him once they are out): `--cls=tinkerer`
+  9 of 9 (her Golem's small shots 4 at the tentacles, none at him; her Contraptions' bolts and bombs, 18 bombs at the tentacles;
+  phase 3, nothing at him while the obelisks burn, at his eye once they are out); `--cls=warlock` 7 of 7 (the Bound Demon's rakes,
+  11 at the tentacles); `--cls=ranger` 7 of 7 (the hawk's and the bat's bites, 8 at the tentacles). Before the mend: tinkerer 1 of
   6 (nothing at the tentacles; in phase 3, 25 shots and bombs at him behind his ward), warlock 3 of 4 (no rake at the tentacles), ranger 2 of 4
-  (no bite at the tentacles; 6 at him behind his ward).
+  (no bite at the tentacles; 6 at him behind his ward); those runs had no lock-on lines yet.
 
 ## Not in it yet
 
