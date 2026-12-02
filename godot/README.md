@@ -3295,6 +3295,41 @@ pressed), not one WRONG nor SCRIPT ERROR.
   `--only=summontargets` tinkerer 9 of 9, warlock 7 of 7, ranger 7 of 7; `--only=obelisks` 20 of 20 (fingers). Not one SCRIPT
   ERROR.
 
+## Gear's buttons: EQUIP, COMPARE, DROP (the Art agent's look, the Build agent's working, 2 Dec 2026; ON at his yes to the pictures)
+
+His words, 30 Nov 2026: “Gear need a drop button and a compare button.  Change wear to equip”; and, 1 Dec 2026: “I’m staring at a
+unique ring on the ground that I can’t pick up because my inventory is full.  And if I leave and come back the entire level
+resets.” The look is Art's (art/add-drop-and-compare-to-gear-and-say-equip 5e22857d, brought in `--no-ff`); his picks by pop-up:
+over the worn card “EQUIPPED (Recommended)”, nothing over the tapped one; for DROP, “I don’t want it to ask, just drop it.  And it
+stays on the floor”. `inventory.gd` GEAR_BUTTONS_LOOK, ON.
+- A PIECE TAPPED (with fingers; with a mouse, the right button on it, a vendor's right button still selling at once): its card,
+  and under it EQUIP (WEAR's word; SELL FOR at a vendor's, STASH at the stash, TAKE OFF on one he wears), then COMPARE and DROP.
+- EQUIP does what WEAR did. COMPARE lays the card of what he has on beside it (EQUIPPED over his), BACK where COMPARE was; a ring's
+  LEFT RING and RIGHT RING tabs choose which of his rings it is laid beside, and EQUIP puts it in place of that one
+  (`loot.gd equip_from_bag` `into`).
+- DROP (`loot.gd drop_piece`, `drop_spot`): at once, no question, from the bag or off him (not into the bag), the words burned
+  into it kept; laid on the floor where he stands, in town as on a floor, 1.45 to 2.1 tiles off (his pick-up reach is 1.1),
+  apart from other gear lying there where it can be, so that it is not taken straight back up; a piece he dropped is not taken
+  up again till he has once been out of its reach. From then on it is floor loot: walked onto, it is his again (worn at once in
+  an empty slot it fits, else into the bag, else it stays: “Your bag is full”), as any piece lying there. No sound of its own.
+- NOT SAVED: nothing lying on a floor is saved, nor was it before. The save is his gear, his bag and the rest; read back, he is
+  in his town at its start, and a floor is laid afresh each time it is come into (`loot.gd enter_place`: what lay on the floor
+  of the last place is gone with it), as the game has it. A piece dropped is gone once he leaves the place or the app is
+  opened again: that is his “the entire level resets”.
+- A MEND IN THE CARD'S BUTTONS (`inventory.gd _gb_hit`): the card lies beside its cell and can run over the seam between the
+  screen's two halves; a button there was kept by its left part only, and a press on its right part fell on the bag's cells
+  under it (a ring at the bag's last row: COMPARE picked another piece). Both parts are kept now.
+- CHECKS (2 Dec 2026, by 04:33 UTC, on 5df15d08's code, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb,
+  opengl3, its own XDG_DATA_HOME): `--only=geardrop` (`check_gear_drop.gd`, new) 20 of 20: a full bag and a unique ring at his
+  feet he cannot take up; a piece with two words dropped from the bag at once, no question; the ring taken up as the screen
+  shuts, the piece 1.45 tiles off, not taken back; walked onto with the bag full it stays, with room it is his, its words in
+  it; a worn ring dropped (off him, not into the bag, his life the less); COMPARE on a ring, Nothing on, the LEFT RING tab,
+  EQUIP in place of the left; the mouse's right button and DROP clicked; in town, dropped on its floor and walked onto; saved
+  and read back around a drop (the piece in neither the save's bag nor his gear; the same bag and gear back, words kept); the
+  place come into again, nothing lying there. `--only=gearbuttons` 15 of 15 (taught the real actions: EQUIP by the right
+  ring's tab, DROP from the bag and from his gear, both lying beyond his reach); `--only=tappick` 7 of 7; `--only=menus` 5 of
+  5; `--only=save_write` then `--only=save_read` 11 of 11. Not one WRONG nor SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
