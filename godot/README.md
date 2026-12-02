@@ -3098,12 +3098,17 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
 His words, 1 Dec 2026: “The chieftain in level 9 needs his arm placement adjusted, this club arm doesn't look right.  Also, he
 needs more than 2 mirrored drawings.  Hes too big and his club switches hands.” The queue's
 redraw-the-troll-chieftain-arm-and-more-facings.
-- **HIS CLUB ARM** (art/f9_bosses_sculpt.ts ChiefLook `arm`, CHIEF_CARRY2): as he stood, his fist was up at his shoulder, his elbow
-  flung out and down to his belly (the arm folded into a lump) and the club held out from his chest, up and away to his right. Now
-  his fist is before his chest, his elbow down at his side, the club laid back over his right shoulder. Only while he carries it:
-  his stand, walk and struck, eased out as each move begins and back in as it ends (art/f9_bosses_moves.ts CHIEF_ARM_FADE). In a
-  blow it is where it always was, so his club lands where it always landed: no rule or number of his changes
-  (tests/chieftain_redraw.test.ts).
+- **HIS CLUB ARM** (art/f9_bosses_sculpt.ts ChiefLook `arm`, CHIEF_CARRIES, CHIEF_CARRY): as he stood, his fist was up at his
+  shoulder, his elbow flung out and down to his belly (the arm folded into a lump) and the club held out from his chest, up and away
+  to his right. The first try put his fist before his chest and the club back over his shoulder; his words to its pictures: “It does
+  read that it’s resting on his shoulder.  It looks weird.  All scrunched up.” Now (`trail`) his arm hangs long and open at his
+  side, his fist by his thigh, and the club trails down behind him, its head low over the ground, out to his right: the weight of it
+  pulling his arm straight, nothing of it near his head; and it runs straight into his smash's wind-up (the club swung down behind
+  him). Two other carries are kept for the pictures, should he pick another: `shoulder` (on his shoulder, his arm reaching forward and
+  open, the club well clear of his head) and `low` (held down at his side, slanting forward past his foot). Only while he carries
+  it: his stand, walk and struck, eased out as each move begins and back in as it ends (art/f9_bosses_moves.ts CHIEF_ARM_FADE; the
+  war cry over its first beats, so the club is not flung up). In a blow it is where it always was, so his club lands where it always
+  landed: no rule or number of his changes (tests/chieftain_redraw.test.ts).
 - **HIS EIGHT SIDES** (art/f9_bosses_art.ts makeWarchiefArt8, CHIEF8_SIDES): each truly turned (art/sides_more.ts MORE_TURN), never
   mirrored, so his club stays in his right hand whichever way he faces. His moves are painted from the four ways his rules square
   him to for a move (f9_boss.gd begin; stoker.gd FRAMES); his stand, walk, struck and death from all eight. Drawn from the side
@@ -3115,9 +3120,8 @@ redraw-the-troll-chieftain-arm-and-more-facings.
 - **THE SWITCH** (act1/warchief.gd CHIEFTAIN_REDRAW, off): off, he is drawn from the game's own `warchief` exactly as before (the
   same files, the same path). The painters refactored for the redraw paint his two sides byte for byte as before: all 882 frames,
   set beside the old painters' in node.
-- **HIS SIZE**: a version at 80% (`tools/godot_bake_chieftain.ts small`, his stand, walk and struck only, for its pictures; not kept
-  in the game). If he picks it, his reaches must shrink with it (warchief.gd CK 1.5 to 1.2, and the art's CK), a rule's number:
-  not this switch's.
+- **HIS SIZE**: kept as it is, his pick, 2 Dec 2026: “Keep his size (Recommended)”. (The 80% version, `tools/godot_bake_chieftain.ts
+  small`, was for its pictures only and was never kept in the game.)
 `--only=chieftain` (check_chieftain.gd; xvfb, opengl3): 7 of 7, and its pictures: each facing today and redrawn, the smash from
 the four ways, a full turn walking, the two sizes beside the hero.
 
