@@ -7,7 +7,8 @@
 ## WORDMELDING (game/melds.ts, melds8.ts): and THE WORDS MELDING MAKES at the wordsmith after the Meldstone (`made`): the ten
 ## melds of two damage words, Volatile's five, the eight across the groups, the five damage words at rank II. A MELDED WORD does
 ## the work of both its words (partsOf: so for every rule here it is both of them) and a twist of its own, in front and behind
-## (`meld`, `meld_behind`; the fight does the twists: melds.gd); it takes its side's one damage-word place; both its words grow
+## (`meld`, `meld_behind`; the fight does the twists: melds.gd); one with a damage word in it takes its side's one damage-word
+## place (is_damage); both its words grow
 ## with the melded word's own attribute (ATTR_SPLIT.melds). A RANKED WORD is its word, its own figure half as strong again
 ## (RANK_TUNE), what the attribute adds on top, its rank named in the move's lines ("Power II: ..."). Neither melds again.
 ##
@@ -980,6 +981,16 @@ static func meld_in(side: Array):
 	return null
 
 
+## The melded word on a side that has `w` among its two words, or null. (A side may hold two melded words since a meld of two shape
+## words takes no damage-word place, is_damage: each of its words follows its own meld, three quarters and its attribute, not the
+## first meld on the side's.)
+static func meld_with(side: Array, w: String):
+	for x in side:
+		if x != null and is_meld(x) and parts_of(x).has(w):
+			return x
+	return null
+
+
 ## The attribute a word grows with (defs.ts wordAttr, ATTR_SPLIT on): "" for the ability's own (fire, frost and lightning set
 ## alone); a melded word's its own; any other word's its own.
 static func word_attr(w: String) -> String:
@@ -1006,10 +1017,21 @@ static func moves() -> Array:
 	return data()["moves"]
 
 
-## A damage word (Power, Poison, Frost, Flame, Lightning), or a melded or ranked word, which takes that place: one of them to a
-## side (melds.ts isDamageWord).
+## A damage word (Power, Poison, Frost, Flame, Lightning), its rank II, or a melded word one of whose two words is a damage word,
+## which takes that place: one of them to a side (melds.ts isDamageWord). A SHAPE WORD IS NEVER ONE, nor its level 2, nor a melded
+## word of two shape words (his words, 1 Dec 2026: “Twin is not a damage word”; his yes of 13 Oct 2026 to a melded word taking
+## that place, “Yes, it takes that place (Recommended)”, was asked of the ten melds of two damage words, which still take it).
+## Before, every melded and ranked word took it (Twin II, Swift II, Flurry): a side filled so stays as it is, the rule only
+## allowing more.
 static func is_damage(w: String) -> bool:
-	return word(w)["kind"] in ["damage", "meld", "rank"]
+	var k := str(word(w)["kind"])
+	if k == "damage":
+		return true
+	if k == "meld" or k == "rank":
+		for p in parts_of(w):
+			if str(word(p)["kind"]) == "damage":
+				return true
+	return false
 
 
 ## Whether move `i` (0, 1, 2) is open at a level (defs.ts MOVE_OPENS: the quick attack at once, the slow one at 2, the evasive
@@ -1131,8 +1153,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	# (HOW MUCH A WORD HERE GROWS, defs.ts ATTR_SPLIT: by the attribute of the melded word it is a part of, on that side; fire, frost
 	# and lightning set alone, by the move's own attribute; any other word by its own)
 	var grows_by := func(side: Array, w: String) -> float:
-		var m = meld_in(side)
-		var a: String = word_attr(m) if m != null and parts_of(m).has(w) else word_attr(w)
+		var m = meld_with(side, w)
+		var a: String = word_attr(m) if m != null else word_attr(w)
 		# (POISON_DEX: poison grows with Dexterity, in a meld too)
 		if POISON_DEX and w == "poison":
 			a = word_attr("poison")
@@ -1148,8 +1170,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var BOOST: float = float(bent.get("boost", 1.0))
 	var MB: float = float(bent.get("meld_boost", 1.0))
 	var st := func(side: Array, w: String) -> float:
-		var m = meld_in(side)
-		var part: bool = m != null and parts_of(m).has(w)
+		var part: bool = meld_with(side, w) != null
 		var k: float = BOOST
 		if part and MB != 1.0:
 			k *= MB
