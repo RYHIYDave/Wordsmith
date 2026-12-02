@@ -357,6 +357,7 @@ var _fi := 0
 var _filming := false
 var _caps: Array = []
 var _cap := ""
+var _k := 0
 
 
 ## The window as it is, at its own size (the phone's).
@@ -370,14 +371,13 @@ func _still(name: String) -> void:
 ## Frames go by, every second one kept for the film (15 a second), with what is happening.
 func _roll(secs: float, until := Callable()) -> bool:
 	var t := 0.0
-	var k := 0
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		M.loot.offer = ""
 		h.life = h.max_life
-		k += 1
-		if _filming and k % 2 == 0:
+		_k += 1
+		if _filming and _k % 2 == 0:
 			await RenderingServer.frame_post_draw
 			var img: Image = M.get_viewport().get_texture().get_image()
 			img.save_jpg("%s/f%04d.jpg" % [_fdir, _fi], 0.9)
@@ -415,7 +415,7 @@ func _fight(m, secs: float, to: float) -> void:
 		t += 0.2
 		var want: float = lerpf(from, m.max_life * to, clampf(t / secs, 0.0, 1.0))
 		if m.life > want + 1.0 and not m.waits:
-			m.damage(m.life - want)
+			m.damage(roundf(m.life - want))
 	h.auto_attack = false
 	h.auto_dir = Vector2.ZERO
 
@@ -437,53 +437,70 @@ func film(main, hero, d: String) -> void:
 	for m in _of_packs([17, 18, 19]):
 		M._monsters.list.erase(m)
 		m.queue_free()
-	_set_hero(Vector2(106.5, 115.5))
+	# (he has walked before, so the first lesson is not up; and the check's hand walks him as a film of the game's does, the
+	# touch stick's hands off him: hero.gd scene_pace)
+	h.walked = 9999.0
+	M.loot.taught = true
+	h.scene_pace = 1.0
+	# (their blows on him as the game shows them, his life kept full each frame: _roll)
+	h.unhurt = false
+	_set_hero(Vector2(108.5, 115.5))
 	await _wait(1.0)
 	_filming = true
 	_cap = "Floor 5: he comes up the mine toward the temple door. Both keybearers wait before it."
 	await _roll(1.0)
 	await _still("keygate_01_before_the_meeting")
 	await _walk(Vector2(122.0, 115.5), 0.5, 3.0, func(): return G.met)
-	_cap = "Within 9 tiles of either: both wake together. They wait, unharmed, 3.2 s."
-	await _roll(0.45)
-	await _still("keygate_02_both_wake_the_knife_speaks")
-	await _roll(1.0)
+	_cap = "Within 9 tiles of either: both wake together, say their lines, and wait 3.2 s, unharmed."
+	# (he walks on a few steps in their wait, as a player would, so that both are in his sight)
+	var met_t := 0.0
+	var step := 1.0 / 30.0
+	while met_t < 1.4:
+		var w: Vector2 = Vector2(118.0, 115.5) - h.world
+		h.auto_dir = Iso.to_screen(w.x, w.y).normalized() if w.length() > 0.3 else Vector2.ZERO
+		await _roll(step)
+		met_t += step
+		if absf(met_t - 0.5) < step / 2.0:
+			await _still("keygate_02_both_wake_the_knife_speaks")
+	h.auto_dir = Vector2.ZERO
 	await _still("keygate_03_both_lines_and_the_name")
 	_cap = "A blow in the wait does nothing: \"Not yet\"."
 	kn.damage(10.0)
 	fl.damage(10.0)
-	await _roll(0.4)
-	await _still("keygate_04_not_yet")
+	await _roll(1.0)
 	_cap = "The fight: the Knife up close, the Flame casting from behind."
 	await _roll(1.5, func(): return not kn.waits)
 	await _fight(kn, 5.0, 0.15)
-	await _still("keygate_05_the_fight")
-	_cap = "The Knife falls; his key drops. The Flame: \"One chain still holds.\" From now on he is quicker (x1.35)."
-	kn.damage(kn.life + 1000.0)
+	await _still("keygate_04_the_fight")
+	_cap = "The Knife falls; his key drops. The Flame: \"One chain still holds.\" Now quicker (x1.35)."
+	kn.damage(ceilf(kn.life))
 	await _roll(0.5)
-	await _still("keygate_06_the_knife_falls_the_flame_speaks")
+	await _still("keygate_05_the_knife_falls_the_flame_speaks")
 	await _roll(0.6)
 	_cap = "The Flame alone, quickened: his fan every 3.0 s, not 4."
 	await _fight(fl, 6.0, 0.1)
-	await _still("keygate_07_the_flame_quickened")
+	await _still("keygate_06_the_flame_quickened")
 	_cap = "The Flame falls: \"He will raise me.\" His key drops beside him."
-	fl.damage(fl.life + 1000.0)
+	fl.damage(ceilf(fl.life))
 	await _roll(0.6)
-	await _still("keygate_08_the_flame_falls_the_last_line")
+	await _still("keygate_07_the_flame_falls_the_last_line")
 	await _roll(0.9)
-	await _still("keygate_09_both_keys_lying")
+	await _still("keygate_08_both_keys_lying")
 	_cap = "Both keys taken."
 	for k in Keybearers.keys_lying(M._monsters):
 		await _walk(k, 0.3, 4.0)
 		await _roll(0.4)
 	_cap = "At the door with both keys: the chains fall, the doors open."
-	await _walk(Vector2(127.0, 115.5), 0.4, 5.0)
-	await _roll(1.6)
-	await _still("keygate_10_the_chains_fall")
+	await _walk(Vector2(127.6, 115.5), 0.3, 5.0)
+	await _roll(1.0)
+	await _still("keygate_09_the_chains_fall")
+	await _roll(0.6)
 	await _roll(4.0, func(): return M.temple.open)
 	await _roll(0.8)
-	await _still("keygate_11_the_door_open")
+	await _still("keygate_10_the_door_open")
 	_filming = false
+	h.scene_pace = 0.0
+	h.unhurt = true
 	var f := FileAccess.open(_fdir + "/captions.txt", FileAccess.WRITE)
 	f.store_string("\n".join(_caps) + "\n")
 	f.close()
