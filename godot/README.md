@@ -3285,6 +3285,16 @@ with it closed, not one SCRIPT ERROR; six falls on floor 7, 12 of 12, what is he
 `--only=fall_live` 1 of 1, `--only=title_live`, `--only=trial` and `--only=practice` (their Leave and the death screen's button
 pressed), not one WRONG nor SCRIPT ERROR.
 
+- THE UPDATE OF 2 DEC 2026 (build/update-2026-12-02 from main e0da06e6, the vendors already out; brought in `--no-ff`: the
+  Carrion Queen's film 5903947c, the death screen's mend 3b1071fe with `ios_crashes.yml` run by hand only and
+  `crash_reports.txt` dropped, the summons and lock-on at the Drowned Eye's tentacles 818e6d23; `touch.gd` keeps all three
+  changes; each check alone, its own data folder, `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3): `--only=quests610`
+  40 of 41, `f7_scene_pan` (0.15 tiles from the edge) and `f7_scene_town` (145 of 145 cells) right, the one wrong
+  `f6_reward_taken`, the timing wrong of 1 Dec (its runedust not yet flown into him at 0.4 s), and `--part=holds` alone 19 of 19;
+  `--only=cageride` 27 of 27; `--only=death610 --tap=1 --floors=7,9 --ways=blow,pack0` 8 of 8; `--only=fall_live` 1 of 1;
+  `--only=summontargets` tinkerer 9 of 9, warlock 7 of 7, ranger 7 of 7; `--only=obelisks` 20 of 20 (fingers). Not one SCRIPT
+  ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
