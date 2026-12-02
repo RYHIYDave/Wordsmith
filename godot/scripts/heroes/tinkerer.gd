@@ -890,10 +890,10 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 		var best = null
 		var bd := reach
 		for m in h.monsters.list:
-			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or hit.has(m):
+			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or hit.has(m) or not h.monsters.friend_hurts(m):
 				continue
 			var d: float = m.world.distance_to(from)
-			if d <= bd and h.monsters.sees(from, m.world):
+			if d <= bd and h.monsters.friend_sees(from, m):
 				bd = d
 				best = m
 		if best == null:
@@ -1060,12 +1060,12 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 	var bd := 1e9
 	if h.monsters != null:
 		for m in h.monsters.list:
-			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m):
+			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or not h.monsters.friend_hurts(m):
 				continue
 			if m.world.distance_to(h.world) > float(GT["leash"]):
 				continue
 			var d: float = at.distance_to(m.world) - m.r
-			if d < bd and h.monsters.sees(at, m.world):
+			if d < bd and h.monsters.friend_sees(at, m):
 				bd = d
 				best = m
 	# (its cannon: what it fights within its reach, from any way off (his word: it only shoots))
@@ -1446,9 +1446,9 @@ func _near_con(c: Dictionary, reach: float) -> Array:
 	if h.monsters == null:
 		return out
 	for m in h.monsters.list:
-		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m):
+		if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or not h.monsters.friend_hurts(m):
 			continue
-		if m.world.distance_to(at) <= reach and h.monsters.sees(at, m.world):
+		if m.world.distance_to(at) <= reach and h.monsters.friend_sees(at, m):
 			out.append(m)
 	out.sort_custom(func(a, b): return a.world.distance_to(at) < b.world.distance_to(at))
 	return out
@@ -1557,7 +1557,7 @@ func _bolt_strikes(t, i: int, frac: float, second: bool, little: bool) -> void:
 		var K: Dictionary = T["cluster"]
 		var next: Array = []
 		for m in h.monsters.list:
-			if m != t and is_instance_valid(m) and not m.dead and not h.monsters.shut_in(m) and m.world.distance_to(at) <= float(K["far"]) + 1.5 and h.monsters.sees(at, m.world):
+			if m != t and is_instance_valid(m) and not m.dead and not h.monsters.shut_in(m) and h.monsters.friend_hurts(m) and m.world.distance_to(at) <= float(K["far"]) + 1.5 and h.monsters.friend_sees(at, m):
 				next.append(m)
 		next.sort_custom(func(a, b): return a.world.distance_to(at) < b.world.distance_to(at))
 		for m in next.slice(0, int(K["n"])):

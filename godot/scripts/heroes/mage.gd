@@ -439,10 +439,10 @@ func _step_tree(dt: float) -> void:
 			var best = null
 			var bd: float = T["reach"]
 			for m in h.monsters.list:
-				if not is_instance_valid(m) or m.dead or m.state == "sleep" or h.monsters.shut_in(m):
+				if not is_instance_valid(m) or m.dead or m.state == "sleep" or h.monsters.shut_in(m) or not h.monsters.friend_hurts(m):
 					continue
 				var dd: float = m.world.distance_to(h.world)
-				if dd < bd and h.monsters.sees(h.world, m.world):
+				if dd < bd and h.monsters.friend_sees(h.world, m):
 					bd = dd
 					best = m
 			if best != null:

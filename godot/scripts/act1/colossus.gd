@@ -93,6 +93,25 @@ func reachable(_m) -> bool:
 	return f != null and not f.body_struck().is_empty()
 
 
+## (monsters.gd friend_sees) What goes for him on its own (her Golem, her Contraptions, the Bound Demon, the companions) sees his
+## tentacles and him from anywhere on his stone or its jetty: they stand in the water off its back edge, where the floor's grid has
+## no ground, so that no line to them was ever clear and none of those went for them (his words, 1 Dec 2026: “the contraptions from
+## the tinkerer dont shoot at the drowned eyes tentacles”). From anywhere else, a clear line, as for any.
+func sighted(m, from: Vector2) -> bool:
+	var S := stone_of(m)
+	if S != Vector2.INF and F.on_stone_or_jetty(F.world_to_stone(S, from.x, from.y)):
+		return true
+	return m.mgr.sees(from, m.world)
+
+
+## (monsters.gd friend_hurts) His body while his ward holds: a blow at it turned away, as `absorbs` (without its ping).
+func ward_up(_m) -> bool:
+	if a1.has("arm"):
+		return false
+	var f = a1.get("fight")
+	return f != null and f.shielded
+
+
 ## (absorbs; game.ts damageMonster) His body while one of the cult's obelisks burns: the blow turned away by his ward ("Shielded"),
 ## its ping (`wardHit`). His tentacles are not warded.
 func absorbs(_m) -> bool:

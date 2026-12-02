@@ -3115,6 +3115,28 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   pressed, the kill, the way home taken, the quest log at home) 20 of 20 with `--touch=1` (the HUD's button pressed as a finger
   presses it) and 20 of 20 with keys; `--part=unlit --touch=1` (his phone as it was: none lit) 11 of 11. Before the mend, keys:
   3 burning never came, no prompt, his kill unwarded.
+- WHAT GOES FOR THE ENEMY ON ITS OWN GOES FOR THE DROWNED EYE'S TENTACLES (build/let-the-tinkerers-contraptions-shoot-the-drowned-e,
+  2 Dec 2026). His words, 1 Dec 2026: “the contraptions from the tinkerer dont shoot at the drowned eyes tentacles”; then “i dont
+  think the golem shoots at them either.  but if you tap and hold it will shoot the big shot at the tentacle”. THE CAUSE: his
+  tentacles stand in the water off his stone's back edge, which the floor's grid holds as wall, and everything that picks its own
+  enemy asked for a clear line to it (monsters.gd `sees`), so none was ever in sight: the Golem and its tesla coil, the Contraptions
+  (bolts, bombs, their bolts' Cluster leaps), the Bound Demon, the Ranger's companions, the Fleshmancer's Brand's risen and the
+  Mage's Stormcaller all let them be; her big shot, aimed where she points, was never asked. THE MEND: monsters.gd `friend_sees`
+  (a clear line, or where the monster's own rules say it is seen from: `act1/colossus.gd sighted`, his tentacles and he seen from
+  anywhere on his stone or its jetty) and `friend_hurts` (not a boss who waits, not out of reach by its own rules, not invulnerable,
+  not behind the Eye's ward: `act1/colossus.gd ward_up`), asked by each of those (heroes/tinkerer.gd, heroes/warlock.gd, also the
+  Damned Souls, companions.gd, uniques.gd, heroes/mage.gd), so that they go for his tentacles, and for him in his third phase once
+  his ward is down, and spend nothing on what nothing can hurt (his body in phases 1 and 2, he behind his ward, one of the drowned
+  under the water). Other bosses' parts and adds (the Queen's vultures, the Stag's and the Mist Wolf's wolves, the Amalgam's and the
+  Fleshmancer's) stand on ground and were seen already: none had this fault. Left as it is: the hero's own lock-on and aim with
+  fingers or a pad (touch.gd, pad.gd) still go by `sees`, so they do not lock onto a tentacle; his blows reach them all the same.
+- CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME): `--only=summontargets`
+  (`scripts/check_summon_targets.gd`: a level 17 hero on the Eye's stone, striking nothing, the fight going on): `--cls=tinkerer` 6
+  of 6 (her Golem's small shots 4 at the tentacles, none at him; her Contraptions' bolts and bombs, 18 bombs at the tentacles;
+  phase 3, nothing at him while the obelisks burn, at his eye once they are out); `--cls=warlock` 4 of 4 (the Bound Demon's rakes,
+  11 at the tentacles); `--cls=ranger` 4 of 4 (the hawk's and the bat's bites, 8 at the tentacles). Before the mend: tinkerer 1 of
+  6 (nothing at the tentacles; in phase 3, 25 shots and bombs at him behind his ward), warlock 3 of 4 (no rake at the tentacles), ranger 2 of 4
+  (no bite at the tentacles; 6 at him behind his ward).
 
 ## Not in it yet
 

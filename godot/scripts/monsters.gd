@@ -713,6 +713,36 @@ func sees(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+## (WHAT GOES FOR HIS ENEMIES ON ITS OWN: her Golem and its tesla coil, her Contraptions and their bolts' leaps, the Bound Demon and
+## the Damned Souls, the Ranger's companions, the Fleshmancer's Brand's risen, the Mage's Stormcaller) Whether one of them at `from`
+## sees monster `m`: a clear line to it, as `sees`; or, where its own rules say where it is seen from (`sighted`: the Drowned Eye's
+## tentacles, rooted in the water off his stone, the line to them over what is no ground), as they say. (Mended 2 Dec 2026, his
+## words of 1 Dec: “the contraptions from the tinkerer dont shoot at the drowned eyes tentacles”: by `sees` alone none was ever seen.)
+func friend_sees(from: Vector2, m) -> bool:
+	if m.h2 != null and m.h2.has_method("sighted"):
+		return m.h2.sighted(m, from)
+	return sees(from, m.world)
+
+
+## Whether a blow of one of those would hurt `m` now (monster.gd hurt): not a boss who waits, not out of reach by its own rules (the
+## Drowned Eye's body in his first two phases, one of the drowned under the water, the Fleshmancer gone under the floor), not
+## invulnerable, not warded (the Drowned Eye while an obelisk burns). What would turn every blow away is not gone for, so that
+## nothing is spent on it, again and again, while what can be hurt stands by.
+func friend_hurts(m) -> bool:
+	if m.waits:
+		return false
+	var r = m.h2
+	if r == null:
+		return true
+	if r.has_method("reachable") and not r.reachable(m):
+		return false
+	if r.has_method("invulnerable") and r.invulnerable(m):
+		return false
+	if r.has_method("ward_up") and r.ward_up(m):
+		return false
+	return true
+
+
 ## (game.ts shutIn) What is in a room whose door is shut is out of the hero's reach altogether, awake or not, for as long as he
 ## is outside it: no blow, blast or shot of his reaches it, and it is no fight.
 func shut_in(m) -> bool:
