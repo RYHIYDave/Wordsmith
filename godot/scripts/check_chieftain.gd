@@ -237,7 +237,8 @@ func film(main, hero, dir: String) -> void:
 	# A STILL OF HIS CARRY IN HIS CAMP, the hero beside him (to his left, clear of his club)
 	h.world = M._free_near(c0 + Vector2(2.4, -2.4))
 	h.face = Vector2(-1, 1).normalized()
-	await M._wait(3.0)
+	# (long enough for the floor's quest line over the screen to go)
+	await M._wait(9.0)
 	for v in figs:
 		tc.world = c0
 		_pose(tc, figs[v], WAYS["frontL"], "idle", 0.0)
