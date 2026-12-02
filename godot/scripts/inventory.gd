@@ -2416,7 +2416,9 @@ var _picked := {}
 ## of. DROP drops it at once, no question (his answer, by pop-up: “I don’t want it to ask, just drop it.  And it stays on the
 ## floor”): out of the bag, or taken off, and laid on the floor where he stands, just beyond his reach (loot.gd drop_piece). With
 ## a mouse, the right button on a piece picks it so. Off, the card and its one button as before.
-static var GEAR_BUTTONS_LOOK := false
+## ON at his yes to the pictures (art/add-drop-and-compare-to-gear-and-say-equip 5e22857d), with his picks by pop-up for the labels,
+## “EQUIPPED (Recommended)”, and for DROP, “I don’t want it to ask, just drop it.  And it stays on the floor”.
+static var GEAR_BUTTONS_LOOK := true
 ## (the view for the piece picked, "" (its card) or "compare"; the piece it is for; for a ring, which of his two it is laid beside
 ## and EQUIP puts it in place of, "ring1" or "ring2"; and while a ring's EQUIP is done, that ring)
 var _gb_view := ""
