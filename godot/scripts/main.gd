@@ -142,6 +142,12 @@ var practice := false
 ## THE FIRST LEVELS' MOMENT: a move just opened with a level, {skill, t} (main.ts moveToast: the HUD's NEW MOVE and its plate's
 ## reveal), {} none
 var move_toast := {}
+## A NEW WORD SLOT'S MOMENT (words.gd SLOT_MOMENT_LOOK, off; docs/story/slot_moment.md): the slot just opened, {side, k, n, t}
+## (the side, "front" or "behind"; k, the new slot's place on that side; n, how many that side has now; t, its age), {} none.
+## After a new move's moment, never over it. And the slots opened and not yet filled, marked on the gear screen till a word is
+## first set in one: {"<move>:<side>:<k>": true}.
+var slot_toast := {}
+var slot_fresh := {}
 var hero_mode := "normal"
 ## NORMAL OR HARDCORE (game/modes.ts; game.ts die, wakes, wakeSave, losses; main.ts wake; ui/panels.ts drawDeath, wakeLine): his
 ## rulebook's “Every hero is made in one of two modes, picked at the start and kept for life.” A NORMAL hero who falls in a dungeon
@@ -2748,6 +2754,25 @@ func offer_word(_w: String) -> void:
 		_inv.toggle()
 
 
+## A NEW WORD SLOT'S MOMENT (words.gd SLOT_MOMENT_LOOK): a slot has just opened on `side` ("front" or "behind") of his attacks:
+## its moment at the top of the screen and on the plates, and the slot marked on the gear screen till a word is first set in it.
+## For Build to call as the slot opens (loot.gd gain_xp, once the attacks' own slots have grown); nothing is drawn of it while the
+## look is off.
+func slot_moment(side: String) -> void:
+	var L = hero.loadout
+	var n := 0
+	for i in 3:
+		n = maxi(n, (L.front[i] if side == "front" else L.behind[i]).size())
+	if n <= 0:
+		return
+	# (in front the new slot is the one beside the move's name, the last; behind, the one furthest from it, the last too)
+	slot_toast = {"side": side, "k": n - 1, "n": n, "t": 0.0}
+	for i in 3:
+		var g: Array = L.front[i] if side == "front" else L.behind[i]
+		if g.size() == n and g[n - 1] == null:
+			slot_fresh["%d:%s:%d" % [i, side, n - 1]] = true
+
+
 ## The word has been put on Strike: the guide shows what it does for a while (guide.gd USE).
 func word_placed() -> void:
 	guide.use_t = 10.0
@@ -3921,6 +3946,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "trial":
 		await preload("res://scripts/check_title.gd").new().trial_run(self, hero, dir)
+		return
+	# (A NEW WORD SLOT'S MOMENT, Art's, words.gd SLOT_MOMENT_LOOK: the pictures and the film for him: film_slot_moment.gd)
+	if _arg("only") == "slotmoment":
+		await load("res://scripts/film_slot_moment.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	if _arg("only") == "openings":
 		await preload("res://scripts/check_glows.gd").new().openings(self, hero, dir)

@@ -1117,6 +1117,20 @@ static func move_open(i: int, level: int) -> bool:
 	return level >= int(data()["moveOpens"][i])
 
 
+## A NEW WORD SLOT'S MOMENT, ITS LOOK (the card open-the-second-word-slots-later-front-20-behind-30; docs/gameplay/word_slots_later.md
+## d 8; the words docs/story/slot_moment.md). His pick, 2 Dec 2026, by pop-up: “Yes, make it a moment (Recommended)”; his words of
+## 1 Dec: “i didnt even notice the third slot opening up and finally noticed when the 4th opened.” OFF until he has seen its
+## pictures and said yes (pictures first). Art's part only, the LOOKS, built as a new move's moment is: (1) NEW WORD SLOT at the
+## top of the screen for 3.4 s, a picture of an attack's plate with its new notch lit, IN FRONT or BEHIND written large beside it,
+## and the line under it (hud.gd _slot_toast); (2) on each attack's plate on the bottom of the screen the new notch opens out
+## from its middle with the new move's flourish, lit cyan while the moment lasts (hud.gd _phrase, _draw_phrase); (3) on the gear
+## screen's ATTACKS page the new empty slot marked, a cyan glow and a small NEW, until a word is first set in it (inventory.gd).
+## What it reads, for Build (who makes the rule under its own switch, SLOT_MOMENT): main.gd slot_moment(side), called as the slot
+## opens, which sets main.slot_toast and main.slot_fresh. With it off, nothing of it is read or drawn: the game is drawn exactly
+## as before.
+static var SLOT_MOMENT_LOOK := false
+
+
 ## How many slots a move has in front and behind at a level (defs.ts socketCount, SLOT_OPENS as the first levels set them:
 ## one in front at once, one behind at 4, the second in front at 15, the second behind at 20).
 static func socket_count(level: int) -> Array:

@@ -132,6 +132,11 @@ func _process(dt: float) -> void:
 		if float(main.move_toast["t"]) > 3.4:
 			var then: Array = main.move_toast.get("then", [])
 			main.move_toast = {} if then.is_empty() else {"skill": then[0], "t": 0.0, "then": then.slice(1)}
+	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: after a new move's, held as it is; gone after 3.4 s)
+	if Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and floor_card.is_empty():
+		main.slot_toast["t"] = float(main.slot_toast["t"]) + dt
+		if float(main.slot_toast["t"]) > 3.4:
+			main.slot_toast = {}
 	if not card.is_empty():
 		if not get_tree().paused:
 			card["t"] += dt
@@ -524,6 +529,9 @@ func _draw() -> void:
 	_moth_now()
 	var avail0 := 37.0 + (26.0 if _touching() else 20.0) + 5
 	var t0 := 0
+	# (A NEW WORD SLOT'S MOMENT: how the plates stand and how tightly they are written is settled by the new slot opened in full,
+	# at once, as it is without the moment; only then does it open out in them)
+	_slot_full = true
 	var pc0 := [_phrase(0, 0), _phrase(1, 0)]
 	while _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex - 5) - avail0 and t0 < 2:
 		t0 += 1
@@ -551,6 +559,7 @@ func _draw() -> void:
 	while _plate_w(pieces[0]) + _plate_w(pieces[1]) + 5 > avail_r - avail_l and tight < 2:
 		tight += 1
 		pieces = [_phrase(0, tight), _phrase(1, tight)]
+	var tights := [tight, tight]
 	if _stacked:
 		# (a narrow screen, a phone held upright: one above the other, above the globes, each as full as the screen lets it be)
 		for sk in 2:
@@ -560,6 +569,10 @@ func _draw() -> void:
 				pp = _phrase(sk, kk)
 				kk += 1
 			pieces[sk] = pp
+			tights[sk] = kk - 1
+	_slot_full = false
+	if _slot_on():
+		pieces = [_phrase(0, tights[0]), _phrase(1, tights[1])]
 	var w0 := _plate_w(pieces[0])
 	var w1 := _plate_w(pieces[1])
 	var x0 := roundf((avail_l + avail_r - w0 - w1 - 5) / 2.0)
@@ -770,6 +783,8 @@ func _draw() -> void:
 		_toast(loot.toast["word"], loot.toast["t"], notice_y, loot.toast["big"], W)
 	elif main != null and not main.move_toast.is_empty() and not get_tree().paused and not card_up:
 		_notice_end = _move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y, W)
+	elif Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and not card_up:
+		_notice_end = _slot_toast(float(main.slot_toast["t"]), notice_y, W)
 	elif not b.is_empty() and not boss_up and not bells_up:
 		_banner(b, W)
 
@@ -880,16 +895,19 @@ func _phrase(s: int, tight: int) -> Array:
 	# (an empty socket glows while a word he holds could go into it right now: words.ts socketProblem)
 	var glow_f := _fits(front)
 	var glow_b := _fits(behind)
+	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: the new slot, while it is empty, opens out with its moment)
+	var fresh := _slot_new_k("front")
 	for k in front.size():
 		var w = front[k]
-		out.append(_word_piece(w, "front", tight >= 2, s, k) if w != null else _empty(glow_f))
+		out.append(_word_piece(w, "front", tight >= 2, s, k) if w != null else (_empty_new(glow_f) if k == fresh else _empty(glow_f)))
 	var name: String = String(_skills()[s]["name"]).to_upper()
 	out.append({"kind": "name", "text": name, "color": P["white"], "w": _width(name)})
 	var first := true
+	fresh = _slot_new_k("behind")
 	for k in behind.size():
 		var w = behind[k]
 		if w == null:
-			out.append(_empty(glow_b))
+			out.append(_empty_new(glow_b) if k == fresh else _empty(glow_b))
 			continue
 		var link := "of" if first else "and"
 		out.append({"kind": "link", "text": link, "color": T["dim"], "w": _width(link, "small")})
@@ -959,6 +977,188 @@ func _word_piece(w: String, form: String, rune: bool, s := -1, k := -1) -> Dicti
 
 func _empty(glow: bool) -> Dictionary:
 	return {"kind": "empty", "w": float(_data["sizes"]["slot_w"]), "glow": glow}
+
+
+# --- A NEW WORD SLOT'S MOMENT (words.gd SLOT_MOMENT_LOOK; docs/story/slot_moment.md): built as a new move's moment is ---
+
+## (its timing: the new notch opens out from its middle from SLOT_OPEN_AT over SLOT_OPEN, with a new move's flourish (_flourish);
+## lit cyan, a friend's glow, while the moment lasts, settling into the plain notch over its last SLOT_SETTLE seconds)
+const SLOT_OPEN_AT := 0.3
+const SLOT_OPEN := 0.35
+const SLOT_SECS := 3.4
+const SLOT_SETTLE := 0.6
+
+
+## Whether a new slot's moment is up: the look on, a slot opened, and no new move's moment before it.
+func _slot_on() -> bool:
+	return Words.SLOT_MOMENT_LOOK and main != null and not main.slot_toast.is_empty() and main.move_toast.is_empty()
+
+
+## The place on `side` ("front", "behind") of the slot whose moment is up; -1, none.
+func _slot_new_k(side: String) -> int:
+	if not _slot_on() or str(main.slot_toast["side"]) != side:
+		return -1
+	return int(main.slot_toast["k"])
+
+
+## The new slot's piece: as wide as it has opened so far (nothing at first, its gap included, so the plate grows with it).
+var _slot_full := false
+
+
+func _empty_new(glow: bool) -> Dictionary:
+	var age := float(main.slot_toast["t"])
+	var e := 1.0 if _slot_full else _ease_out(clampf((age - SLOT_OPEN_AT) / SLOT_OPEN, 0.0, 1.0))
+	var sw := float(_data["sizes"]["slot_w"])
+	var gap := float(_data["sizes"]["piece_gap"])
+	return {"kind": "empty", "w": (sw + gap) * e - gap, "glow": glow, "new": age, "open": e}
+
+
+static func _ease_out(k: float) -> float:
+	return 1.0 - pow(1.0 - k, 3.0)
+
+
+## The new slot on a plate, at `x` (where its piece begins): its notch opening out from its middle, a flash of white as it opens,
+## then lit cyan and beating; its flourish (a new move's: the flash, the rings, the rays, the sparks); settling into the plain
+## notch (glowing or not, as any) as the moment ends.
+func _new_notch(p: Dictionary, x: float, y: float, h: float, pulse: bool) -> void:
+	var sw := float(_data["sizes"]["slot_w"])
+	var sh := float(_data["sizes"]["slot_h"])
+	var age: float = p["new"]
+	var e: float = p["open"]
+	if e <= 0.0:
+		return
+	var since := age - SLOT_OPEN_AT
+	var sy := y + floorf((h - sh) / 2.0)
+	var mid := x + maxf(0.0, float(p["w"])) / 2.0
+	var cw := maxf(1.0, roundf(sw * e))
+	var nx := roundf(mid - cw / 2.0)
+	# (the plain notch's colours, what it settles into)
+	var glow: bool = p["glow"]
+	var edge0: Color = (T["accent"] if pulse else T["accentLo"]) if glow else T["edge"]
+	var fill0: Color = (T["accentBg"] if pulse else T["accentBg2"]) if glow else T["slot"]
+	var plus0: Color = T["accent"] if glow else T["edge"]
+	# (lit: white as it opens, then cyan, beating)
+	var beat := 0.5 + 0.5 * sin(since * 9.0)
+	var flash := since < 0.16
+	var edge1: Color = P["white"] if flash else T["accent"].lerp(P["white"], 0.55 * beat)
+	var fill1: Color = T["accent"] if flash else T["accentBg"].lerp(T["accentLo"], 0.35 * beat)
+	var plus1: Color = P["white"] if flash else T["accent"].lerp(P["white"], 0.7 * beat)
+	var lit := clampf((SLOT_SECS - age) / SLOT_SETTLE, 0.0, 1.0)
+	# (its halo, a pixel out, while it is lit)
+	if lit > 0.0 and e >= 1.0 and not flash:
+		var hc := Color(T["accent"], (0.25 + 0.35 * beat) * lit)
+		_rect(nx - 1, sy - 1, cw + 2, 1, hc)
+		_rect(nx - 1, sy + sh, cw + 2, 1, hc)
+		_rect(nx - 1, sy, 1, sh, hc)
+		_rect(nx + cw, sy, 1, sh, hc)
+	_rect(nx, sy, cw, sh, edge0.lerp(edge1, lit))
+	_rect(nx + 1, sy + 1, cw - 2, sh - 2, fill0.lerp(fill1, lit))
+	if e >= 1.0:
+		var plus: Color = plus0.lerp(plus1, lit)
+		_rect(nx + 3, sy + 6, 5, 1, plus)
+		_rect(nx + 5, sy + 4, 1, 5, plus)
+	if since >= 0.0 and since <= OPEN_END:
+		_flourishes.append([nx + sw / 2.0, sy + sh / 2.0, sw, sh, since])
+
+
+## The picture of the new slot in its box: an attack's plate, its name as a bar of white letters, its slots on that side as plain
+## notches and the new one, the last, lit cyan (opening out with the plates' own, then beating, with a burst of rays as it
+## opens). In front: the notches before the name, the new one beside it; behind: after it, the new one furthest out. Drawn twice
+## the HUD's size, `z` game pixels to its pixel.
+const SLOT_PIC_Z := 2.0
+
+
+func _slot_pic_size(n: int) -> Vector2:
+	return Vector2((2.0 + n * 13.0 + 16.0 + 2.0) * SLOT_PIC_Z, 18.0 * SLOT_PIC_Z)
+
+
+func _slot_pic(front: bool, n: int, x0: float, y0: float, age: float, fade: float) -> void:
+	var z := SLOT_PIC_Z
+	var size := _slot_pic_size(n)
+	var u := func(v: float) -> float: return v * z
+	# the plate
+	_box(x0, y0, size.x, size.y, Color(T["bg2"], fade), Color(T["edgeHi"], fade))
+	# the attack: his quick attack's picture, at its own size, framed as on a plate
+	var icon: String = "ability:" + str(_skills()[0]["icon"])
+	var ix: float = x0 + u.call(2.0 + (n * 13.0 if front else 0.0))
+	var iy: float = y0 + u.call(1.0)
+	_box(ix, iy, u.call(16.0), u.call(16.0), Color(T["slot"], fade), Color(T["edgeHi"], fade))
+	_pic(icon, ix, iy, u.call(16.0), u.call(16.0), Color(1, 1, 1, fade))
+	# the notches: n - 1 plain, the new one lit
+	var since := age - SLOT_OPEN_AT
+	var e := _ease_out(clampf(since / SLOT_OPEN, 0.0, 1.0))
+	var beat := 0.5 + 0.5 * sin(since * 9.0)
+	for k in n:
+		var nx: float = x0 + u.call(2.0 + k * 13.0 + (0.0 if front else 18.0))
+		var ny: float = y0 + u.call(3.0)
+		var nw: float = u.call(11.0)
+		var nh: float = u.call(12.0)
+		var fresh := k == n - 1
+		if not fresh:
+			_rect(nx, ny, nw, nh, Color(T["edge"], fade))
+			_rect(nx + z, ny + z, nw - 2.0 * z, nh - 2.0 * z, Color(T["slot"], fade))
+			_rect(nx + u.call(3.0), ny + u.call(6.0), u.call(5.0), z, Color(T["edge"], fade))
+			_rect(nx + u.call(5.0), ny + u.call(4.0), z, u.call(5.0), Color(T["edge"], fade))
+			continue
+		if e <= 0.0:
+			continue
+		var flash := since < 0.16
+		var cw := maxf(z, roundf(nw * e / z) * z)
+		var cx := nx + nw / 2.0
+		var lx := roundf((cx - cw / 2.0) / z) * z
+		var edge: Color = P["white"] if flash else T["accent"].lerp(P["white"], 0.55 * beat)
+		var fill: Color = T["accent"] if flash else T["accentBg"].lerp(T["accentLo"], 0.35 * beat)
+		var plus: Color = P["white"] if flash else T["accent"].lerp(P["white"], 0.7 * beat)
+		# (its glow round it, a pixel and then two out)
+		if not flash:
+			_rect(lx - 2.0, ny - 2.0, cw + 4.0, nh + 4.0, Color(T["accent"], (0.12 + 0.18 * beat) * fade))
+			_rect(lx - 1.0, ny - 1.0, cw + 2.0, nh + 2.0, Color(T["accent"], (0.2 + 0.25 * beat) * fade))
+		_rect(lx, ny, cw, nh, Color(edge, fade))
+		_rect(lx + z, ny + z, cw - 2.0 * z, nh - 2.0 * z, Color(fill, fade))
+		if e >= 1.0:
+			_rect(nx + u.call(3.0), ny + u.call(6.0), u.call(5.0), z, Color(plus, fade))
+			_rect(nx + u.call(5.0), ny + u.call(4.0), z, u.call(5.0), Color(plus, fade))
+		# (a burst of rays as it opens, turning, white and cyan, gone by 1.2 s)
+		if since >= 0.0 and since < 1.2:
+			var k2 := since / 1.2
+			var cy := ny + nh / 2.0
+			for i in 8:
+				var t := float(i) / 8.0 * TAU + since * 1.5
+				var r0 := 9.0 + 10.0 * k2
+				var r1 := r0 + 12.0 * (1.0 - k2)
+				var col := Color(P["white"] if i % 2 == 0 else T["accent"], (1.0 - k2) * fade)
+				for f in 6:
+					var r := r0 + (r1 - r0) * f / 5.0
+					_rect(roundf(cx + cos(t) * r * 1.3), roundf(cy + sin(t) * r), 1, 1, col)
+
+
+## (hud.ts drawMoveToast, for a slot) "NEW WORD SLOT": a slot just opened on his attacks, at the top of the screen for a moment as a
+## new move's is: the picture of the new slot, IN FRONT or BEHIND large beside it, and what he can do now (“Set two words in front
+## of each attack.”: docs/story/slot_moment.md, part 1). Returns where it ends.
+func _slot_toast(age: float, top: float, W: float) -> float:
+	var st: Dictionary = main.slot_toast
+	var front: bool = str(st["side"]) == "front"
+	var n: int = maxi(1, int(st["n"]))
+	var big := "IN FRONT" if front else "BEHIND"
+	var line := "Set %s %s each attack." % ["a word" if n <= 1 else "two words", "in front of" if front else "behind"]
+	var scale := 3 if W >= 380.0 else 2
+	var nw := _width(big) * scale
+	var pic := _slot_pic_size(n)
+	var bw := minf(W - 8.0, maxf(pic.x + 8.0 + nw + 24.0, _width(line) + 20.0))
+	var row_h := maxf(9.0 * scale, pic.y)
+	var bh := 14.0 + row_h + 14.0
+	var bx := floorf((W - bw) / 2.0)
+	var by := top - roundf((1.0 - minf(1.0, age / 0.18)) * 10.0)
+	var fade := maxf(0.0, 1.0 - (age - 2.8) / 0.5) if age > 2.8 else 1.0
+	_box(bx, by, bw, bh, Color(P["white"] if age < 0.1 else T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
+	_text("NEW WORD SLOT", floorf(W / 2.0), by + 4, Color(T["accent"], fade), {"align": "center", "font": "small"})
+	var tw := pic.x + 8.0 + nw
+	var x := floorf((W - tw) / 2.0)
+	_slot_pic(front, n, x, by + 12.0 + floorf((row_h - pic.y) / 2.0), age, fade)
+	var lit := age < 0.6 and int(floorf(age * 12.0)) % 2 == 0
+	_text(big, x + pic.x + 8.0, by + 12.0 + floorf((row_h - 9.0 * scale) / 2.0), Color(P["white"] if lit else T["accent"], fade), {"scale": scale, "shadow": Color(P["ink"], fade)})
+	_text(line, floorf(W / 2.0), by + 14.0 + row_h, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	return by + bh
 
 
 func _plate_w(ps: Array) -> float:
@@ -1187,6 +1387,9 @@ func _draw_phrase(ps: Array, x0: float, y: float, h: float, pulse: bool) -> void
 			"rune":
 				var k: String = "word:" + p["word"]
 				_pic(k, x, y + floorf((h - _pic_size(k).y) / 2.0), -1.0, -1.0, Color(0.5, 0.5, 0.55, 0.6) if p.get("grey", false) else Color.WHITE)
+			_ when p.has("new"):
+				# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: the new one opening out, lit)
+				_new_notch(p, x, y, h, pulse)
 			_:
 				# an empty socket: a dark notch with a plus in it, glowing while a spare word could go in
 				var sy := y + floorf((h - sh) / 2.0)
