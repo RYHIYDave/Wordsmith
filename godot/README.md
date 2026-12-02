@@ -3295,6 +3295,26 @@ pressed), not one WRONG nor SCRIPT ERROR.
   `--only=summontargets` tinkerer 9 of 9, warlock 7 of 7, ranger 7 of 7; `--only=obelisks` 20 of 20 (fingers). Not one SCRIPT
   ERROR.
 
+## Twin is not a damage word: a shape word's level 2 and a meld of two shape words take no damage-word place (the Build agent, 2 Dec 2026; a mend, no switch)
+
+His words, 1 Dec 2026: “Twin is not a damage word”. FOUND: `words.gd is_damage` counted every word of kind "meld" or "rank" as a
+damage word (melds.ts isDamageWord, from when the only melds and ranks were of damage words), so since the 52 melds and the level
+2 runes came in, Twin II, Swift II and every shape word's level 2, and every meld of two shape words (Flurry, Implode, ...), took a
+side's one damage-word place: TWIN II pressed beside FLAME on the gear screen was refused, "One damage word per side". NOW
+(`is_damage`): a damage word (Power, Flame, Frost, Lightning, Poison; the rulebook's five, Bleeding not among them), its rank II, and
+a melded word one of whose two words is a damage word: 5 of 5 damage words, 5 of 26 ranked words, 115 of 325 melded words, none
+of the 28 shape words. His yes of 13 Oct 2026 to a melded word taking that place was asked of the ten melds of two damage words,
+which still take it. A side filled under the old rule stays as it is (the rule only allows more). A SIDE MAY NOW HOLD TWO MELDED
+WORDS (Flurry beside Eruption): each word on it is three quarters of itself and grows with the attribute of ITS OWN meld
+(`meld_with`; before, of the first meld on the side, so Eruption behind Flurry gave Power and Flame whole); the melded word's own
+twist is still the first one's alone on a side (`meld_in`), as with two melds under the Polyglot's Mantle.
+- CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585 --touch=1`, its own XDG_DATA_HOME): `--only=damagewordkind`
+  (`check_damage_words.gd run_kind`: Twin, Twin II, Swift II, Bleeding and its II, Flurry, Implode, Onslaught, Eruption, Forking,
+  Power, Power II, Flame II, Poison II each against the rule; every word the game knows against it, from the five alone; the side's
+  rule; Twin II beside Flame through the gear screen; an old side made up anew; Flurry and Eruption either way round) 33 of 33;
+  `--only=meld` 15 of 15; `--only=runebag` 19 of 19; `--only=wordsui` 61 of 61; `--only=doorwords` 16 of 17, the one wrong
+  (16, the prompt beside a Siege gate's altar) the same with the old `words.gd`. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
