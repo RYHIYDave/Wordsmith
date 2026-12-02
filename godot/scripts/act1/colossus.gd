@@ -20,9 +20,14 @@
 ##   HIS DEATH: the fight won; his death's own sound whole from the killing blow; his death played on the fight's mark from then
 ##     (12.5 s), the screen shaken at its beats.
 ## What is drawn of it all hangs on one mark kept by the hero, "eye:fight" (perils.gd kind "a1"; drawn by colossus_draw.gd), so that
-## it is drawn wherever he is. THE CULT'S PILLARS of his phase 3 (game/quests610.ts PILLARS: lit as it begins, his ward holding while
-## one burns, the siege's bolts falling while one burns) are the descent's quest's, not here yet: with none standing, as the game
-## has it where none stand, his ward is down and the siege's bolts fall throughout phase 3 (`pillars`, for the quest to set).
+## it is drawn wherever he is. THE CULT'S PILLARS of his phase 3 (game/act1_rules/colossus.ts tick, wardSounds; game.ts
+## damageMonster), the descent's quest's (act1/pillars.gd, act1/quest610.gd): as his third phase begins (the story's floor 10, the
+## quest line on, not a practice) the three obelisks blaze where the art stands them (`pillars.light_at`, EYE3.pillars), and the
+## ward's sound comes up; while one burns his ward holds (a blow at his body turned away, "Shielded", the ward's ping) and the
+## siege's bolts fall; the last out, his ward breaks (its sound) and he can be hurt. Where none stand (endless, a practice), his
+## ward is down and the siege's bolts fall throughout phase 3, as the game has it. (Mended 2 Dec 2026: his fight never lit them,
+## so a piece could never be set; his words of 1 Dec 2026: "I can't progress after I kill the drowned eye.  The obelisks are
+## supposed to take ward stones but they don't.")
 extends "res://scripts/act1/act1.gd"
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
@@ -88,6 +93,51 @@ func reachable(_m) -> bool:
 	return f != null and not f.body_struck().is_empty()
 
 
+## (absorbs; game.ts damageMonster) His body while one of the cult's obelisks burns: the blow turned away by his ward ("Shielded"),
+## its ping (`wardHit`). His tentacles are not warded.
+func absorbs(_m) -> bool:
+	if a1.has("arm"):
+		return false
+	var f = a1.get("fight")
+	if f == null or not f.shielded:
+		return false
+	a1["wardHit"] = f.time
+	return true
+
+
+## The cult's obelisks of the story's floor 10 (act1/pillars.gd, kept by act1/quest610.gd), or null: none here (endless, a practice,
+## the quest line off).
+static func _quest_pillars(m):
+	var main = m.mgr.main if m.mgr != null else null
+	if main == null or main.get("practice") == true:
+		return null
+	var q6 = main.get("quest610")
+	if q6 == null or not q6.on():
+		return null
+	var P = q6.get("pillars")
+	return P if P != null and is_instance_valid(P) else null
+
+
+## (wardSounds) His ward's sounds in phase 3: coming up as it forms (EYE3.ward into the phase) while one burns, its ping where a blow
+## is turned (no oftener than WARD_SOUND.ping), its breaking a moment after the last is out.
+const WARD_SOUND := {"ping": 0.45, "breaks": 4.0 / 30.0}
+func _ward_sounds(m, f, dt: float) -> void:
+	if f.ph != 3:
+		return
+	var sfx = m.mgr.sfx
+	if sfx == null:
+		return
+	var ward: float = float(F.EYE3["ward"])
+	if f.mode == "fight" and f.shielded and f.ph_t >= ward and f.ph_t - dt < ward:
+		sfx.play("colossus_ward_on", 0.0)
+	if a1.has("wardHit") and a1.get("wardHeard") != a1["wardHit"] and (not a1.has("wardHeard") or float(a1["wardHit"]) - float(a1["wardHeard"]) >= WARD_SOUND["ping"]):
+		a1["wardHeard"] = a1["wardHit"]
+		sfx.play("colossus_ward_ping", linear_to_db(0.8))
+	if a1.has("wardOff") and not a1.get("wardBroke", false) and f.time - float(a1["wardOff"]) >= WARD_SOUND["breaks"]:
+		a1["wardBroke"] = true
+		sfx.play("colossus_ward_break", 0.0)
+
+
 ## (hittable) His bar comes up as his first tentacles stand, after his waking; and stays (game.ts bossShown).
 func hittable(_m) -> bool:
 	if a1.get("barUp", false):
@@ -123,14 +173,28 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		if not F.on_stone(p):
 			return true
 		_handle(m, S, f.begin())
-	# (phase 3: the cult's pillars: while one burns his ward holds and the siege's bolts fall; with none standing, no ward, and the
-	# bolts fall, as the game has it where none stand)
+	# (phase 3: the cult's pillars blaze as it begins, at the art's feet (off the stone's two ends and its near edge); while one burns
+	# his ward holds and the siege's bolts fall; with the last out, his ward breaks; with none standing, no ward, and the bolts fall,
+	# as the game has it where none stand)
+	var P = _quest_pillars(m)
+	if f.ph == 3 and f.mode == "fight" and P != null and P.pillars.is_empty():
+		var feet: Array = []
+		for uv in F.EYE3["pillars"]:
+			feet.append(F.stone_to_world(S, uv.x, uv.y))
+		P.light_at(feet)
+	pillars = []
+	if P != null:
+		for q in P.pillars:
+			pillars.append({"burning": bool(q["lit"])})
 	var burning := 0
 	for q in pillars:
 		if q.get("burning", false):
 			burning += 1
 	f.shielded = f.ph == 3 and burning > 0
 	f.siege = pillars.is_empty() or burning > 0
+	if f.ph == 3 and not pillars.is_empty() and burning == 0 and not a1.has("wardOff"):
+		a1["wardOff"] = f.time
+	_ward_sounds(m, f, dt)
 	# (his eye struck: his life dropped)
 	if f.ph == 3 and f.mode == "fight" and a1.has("life0") and m.life < float(a1["life0"]):
 		f.eye_hit()
@@ -403,3 +467,10 @@ func to_the_end(m) -> void:
 	m.life = m.max_life
 	m.state = "chase"
 	m.world = _body_where(S, f)
+	# (and the cult's obelisks out, as if broken, so that his ward is down for the blow that ends it: the checks that strike him
+	# dead are not about them; check_obelisks.gd is)
+	var P = _quest_pillars(m)
+	if P != null and P.pillars.is_empty():
+		for uv in F.EYE3["pillars"]:
+			var at := F.stone_to_world(S, uv.x, uv.y)
+			P.pillars.append({"x": at.x, "y": at.y, "lit": false, "by": "blows", "hits": 12, "last": -99.0, "out_at": -1.0, "from": Vector2.ZERO})

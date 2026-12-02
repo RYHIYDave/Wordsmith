@@ -161,7 +161,9 @@ func quest_log() -> Array:
 			"got":
 				out.append(_logged("featherCarried"))
 			"given":
-				if int(loot.cleared) < 10:
+				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
+				# "Set them in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
 						out.append(_logged("wardstoneDone"))

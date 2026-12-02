@@ -546,6 +546,21 @@ func step(dt: float, hero: Vector2, dodging: bool) -> Array:
 			_step_eye(dt, hero, dodging, body_round, ev)
 		else:
 			_direct(dt, hero, arm_round, body_round, ev)
+			# (A FIGHT THAT COULD NOT GO ON, mended 2 Dec 2026: his phase 2's tentacles rise in the last of his entrance and can be
+			# struck there; killed every one before the phase began, arm_killed saw no fight to end and the phase never did, him out
+			# of reach for good. Every one of them dying or dead in the fight: between, as the last killed in it would have made it)
+			var all := not arms.is_empty()
+			for a in arms:
+				if a.state != "dying" and a.state != "dead":
+					all = false
+			if all:
+				mode = "between"
+				between_t = 0.0
+				waves = []
+				crash = {}
+				rains = []
+				body2 = null
+				ev.append({"t": "flasks"})
 	return ev
 
 

@@ -3092,6 +3092,29 @@ Story lane's, c301a6b6; its section 4). Built as they say; what is the Build lan
   opengl3: it takes pictures) 17 of 17. The Headsman with the switch on (`--boss=headsman`, the good Warrior and Mage, off then
   on): his life 2002 both, 28.2 and 28.1 moves a minute, the same warnings, no blow of his made harder. `--only=tenmelds` 42 of
   42, `--only=firstmeld` 95 of 95, `--only=fleshdust` 10 of 10 (xvfb, opengl3).
+- THE OBELISKS MENDED IN THE SWAMP COLOSSUS'S FIGHT (build/mend-the-obelisks-after-the-drowned-eye-ward-stone, 2 Dec 2026). His
+  words, 1 Dec 2026: “I can't progress after I kill the drowned eye.  The obelisks are supposed to take ward stones but they
+  don't.” THE CAUSE: the game lights the cult's three obelisks as the Colossus's third phase begins (game/act1_rules/colossus.ts
+  tick, `g.pillarsLightAt`); the Godot fight never did (`act1/colossus.gd` kept `pillars` empty, "not here yet"), so on every
+  build (ecb4f773 and cb41d113 alike, keys and fingers alike) none ever burned, `pillars.near()` was never anything, and "Set a
+  ward-stone piece" never came up; his ward never held, so the Eye died without them, the way home opened on the stone all the
+  same, and the quest log kept saying “Set them in the obelisks.” after he was dead and even home, till he came into floor 11.
+  THE MEND: `act1/colossus.gd` tick lights them as phase 3 begins (the story's floor 10, the quest line on, not a practice) at
+  EYE3.pillars on his stone, keeps `pillars` from them, holds his ward while one burns (`absorbs`: a blow at his body turned away,
+  "Shielded" in the siege's pink, monster.gd), and plays the ward's three sounds as the game does (`_ward_sounds`: on, ping,
+  break); `to_the_end` (the checks' kill) puts them out first. `guide.gd`: the ward-stone's line is gone once the way to floor 11
+  is open (way 11), so a hero home from the Fen is not sent back. `act1/colossus_fight.gd`: a phase 2 whose three tentacles were
+  all killed before his entrance ended never ended (arm_killed sees no fight; the game's own fault too) and left him out of
+  reach for good: every one dying or dead in the fight is now `between`. HIS SAVE: nothing to mend; a save keeps no floor's boss
+  dead, so a hero who left the Fen without its way meets the Eye again, the obelisks lighting now; one who took the way home has
+  way 11 and is not sent back. NOT DRAWN YET (the game's, render/act1_fx/colossus_fx.ts drawColossusP3, `colossus_draw.gd` left
+  them out): the obelisks' fire and siege lines into him, his ward round him, a broken one toppling; what shows is the game's
+  stand-in under them (`pillars.gd`, render/pillars.ts): the siege's pink ring at a burning one's foot, cyan where a piece is set.
+- CHECKS (2 Dec 2026, each under `--fixed-fps 30 --phone=1266x585`, its own XDG_DATA_HOME): `--only=obelisks`
+  (`scripts/check_obelisks.gd`: a Normal level 17 with the three pieces, the fight played phase by phase, each obelisk's prompt
+  pressed, the kill, the way home taken, the quest log at home) 20 of 20 with `--touch=1` (the HUD's button pressed as a finger
+  presses it) and 20 of 20 with keys; `--part=unlit --touch=1` (his phone as it was: none lit) 11 of 11. Before the mend, keys:
+  3 burning never came, no prompt, his kill unwarded.
 
 ## Not in it yet
 

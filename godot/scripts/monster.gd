@@ -1424,12 +1424,12 @@ func damage(dmg: float, el := "phys", crit := false, heavy := false, front: Arra
 
 
 ## A word rising from it that says why a blow did nothing ("Invulnerable", "Shielded"), no oftener than every `gap` seconds.
-func _told_word(text: String, gap: float) -> void:
+func _told_word(text: String, gap: float, color := "#ffd27a") -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _word_told < gap:
 		return
 	_word_told = now
-	_tell({"t": "text", "x": world.x, "y": world.y, "text": text, "color": "#ffd27a"})
+	_tell({"t": "text", "x": world.x, "y": world.y, "text": text, "color": color})
 
 
 ## (the damage check, WS_DMG_TRACE: every harm taken, by the move it came of, its element, and whether it burned or poisoned)
@@ -1455,7 +1455,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		_told_word("Invulnerable", 0.7)
 		return
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
-		_told_word("Shielded", 0.4)
+		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
+		if kind == "eye":
+			_told_word("Shielded", 0.7, "#ff5fa8")
+		else:
+			_told_word("Shielded", 0.4)
 		return
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
