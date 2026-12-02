@@ -2979,12 +2979,12 @@ properly”. Second in part h's order; his profile QUICK at floor 2. This wires 
   and 28 the old design numbers, as before); `--only=defence` (xvfb, opengl3) 17 of 17. BOSS_FEAR ON (the Chained One only),
   BOSS_HIT_HARDER OFF, as on main.
 
-## The Headsman tuned, and his bound back (the Build agent, 2 Dec 2026; branch build/tune-the-headsman, on design/tune-the-headsman)
+## The Headsman tuned, and his bound back (the Build agent, 2 Dec 2026; his entry ON at his yes to the film, 2 Dec 2026: brought in, see the update below)
 
 His words: “The headsman does flips and attacks quickly, he should be faster, deal more damage, but have less life.” — “He’s not
 scary, you just run out of potions because he takes forever to kill.” Design tuned him (part j: his entry in `boss_fear.gd`); his
 flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1 tiles before him; he begins his moves on heroes
-1.5 to 2.1 off). NOT ON THE MAIN LINE: his entry acts at once wherever it is (BOSS_FEAR is on), so it waits for his yes to the film
+1.5 to 2.1 off). NOT ON THE MAIN LINE UNTIL HIS YES (now given, and brought in: the update below): his entry acts at once wherever it is (BOSS_FEAR is on), so it waits for his yes to the film
 (PICTURES FIRST: his wheel, flurry and vault play faster, and he bounds back before the last two).
 - HIS BOUND BACK (`headsman.gd`; levers `flurry.backstep`, `vault.backstep`, tiles; unset, none: today): on a hero nearer than the
   move's `near`, picked only if the bounds bring the hero into its reach (`near` to `far`) and their way is clear; he turns side-on
@@ -3728,6 +3728,16 @@ where a word is set; `wordsui` 61 lines, 0 wrong (its level 20 step and floors 6
 0 wrong; `twomelds` 40 of 40; `gearbuttons` 15 checks, 0 wrong; `save_write` then `save_read` 11 of 11; and `save_read` of that
 save made an old one by hand (level 17, LIGHTNING and SWIFT in front of the Smash): back in town at 17, LIGHTNING kept, SWIFT among
 his words, the two lines in the feed. Not one SCRIPT ERROR.
+
+THE UPDATE OF 2 DEC 2026 (the Build agent; branch build/update-2026-12-02c from main 35135e5b): build/open-the-second-word-slots-later-
+front-20-behind-30 (9e01637a) and build/tune-the-headsman (b67084bf) brought in, each `--no-ff`, no conflict. The Headsman's entry
+in `boss_fear.gd`'s TABLE and his bound back go out with it, at his answer to his film, 2 Dec 2026: “Yes, put him in (Recommended)”.
+CHECKS (each alone, a data folder of its own, `--fixed-fps 30 --phone=1266x585 --touch=1`; xvfb, opengl3, but the profile runs
+headless): `slotslater` 28 of 28; `slotmoment` the three moments (4, 20, 30), the marks gone where a word is set; `wordsui` 61
+lines, 0 wrong; `bossfearlife` 14 of 14 (his life 641, his levers and bounds as his entry has them); `bossprofile --boss=headsman`
+(`WS_PROFILE_SIDES=on`, `WS_PROFILE_CLS="mage ranger"`) 4 fights won, 21 to 35 s, his life 641, the vault landing (5 times,
+49%), warnings 0.55-0.60, the worst chain 56%; `bossprofile --boss=chained` (the same narrowing) 4 won, his life 1215, warnings
+0.60-0.80, his tuned figures; `save_write` then `save_read` 11 of 11. Not one SCRIPT ERROR.
 
 ## Not in it yet
 
