@@ -22,6 +22,9 @@
 ## the size, what it grows with, what it is, ON AN ATTACK, ON GEAR, ON A DUNGEON); and along the foot KEPT FOR YOUR NEXT CHARACTER,
 ## the words kept in the book. A tab, a word, a kept word pressed opens it; x, a press outside it, or Escape closes it.
 ##   THE TITLE THEME plays while it is up (music.gd title_music).
+##   AUDIO (audio_opts.gd, its switch AUDIO_OPTIONS): in the options in place of SOUND: ON or OFF; its page over the picture put
+## back into the dark, as the level select's: the name, "Audio", the four sliders (MASTER, MUSIC, EFFECTS, VOICES) one under the
+## other, BACK at the foot (Escape too). A press on a track takes hold of it there and it follows while held; the arrow keys too.
 extends Control
 
 signal resumed
@@ -31,6 +34,7 @@ const FoeWords := preload("res://scripts/foe_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const Ring := preload("res://scripts/title_ring.gd")
 const Cards := preload("res://scripts/class_cards.gd")
+const AudioOpts := preload("res://scripts/audio_opts.gd")
 ## (ui/panels.ts: the least the table's edge stands above the screen's foot; the room under it held upright; the most options
 ## a column is made for; the gap squeezed to, where there are more; how far over the column's head the name may drift)
 const SQUEEZE_GAP := 2.0
@@ -61,6 +65,10 @@ var lx_tab := -1
 var lx_sel := ""
 var t := 0.0
 var cards: Control = null
+## THE AUDIO PAGE: the row the keys are on (lit once a key has been used); the row held by the pointer or a finger (-1: none)
+var aud_sel := 0
+var aud_drag := -1
+var _aud_keys := false
 
 var K := {}
 var T := {}
@@ -138,6 +146,20 @@ func press_at(p: Vector2) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if page == "audio" and cards == null and not lex_open:
+		# (the audio page: a slider taken hold of at once, followed while held, let go)
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				audio_press(e.position / 2.0)
+			else:
+				audio_release()
+			accept_event()
+		elif e is InputEventMouseMotion and aud_drag >= 0:
+			# (a finger's moves come forwarded (touch.gd); the mouse put where a finger is moves by itself, its button up: not a drag)
+			if e.device == InputEvent.DEVICE_ID_EMULATION or e.button_mask & MOUSE_BUTTON_MASK_LEFT != 0:
+				audio_drag(e.position / 2.0)
+			accept_event()
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_press = e.position / 2.0
 		accept_event()
@@ -152,6 +174,23 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			lex_open = false
 			_click()
 			get_viewport().set_input_as_handled()
+		return
+	if page == "audio":
+		if k == KEY_ESCAPE:
+			_click()
+			_audio_back()
+		elif k == KEY_UP or k == KEY_DOWN:
+			aud_sel = (aud_sel + (1 if k == KEY_DOWN else -1) + AudioOpts.BUSES.size()) % AudioOpts.BUSES.size()
+			_aud_keys = true
+		elif k == KEY_LEFT or k == KEY_RIGHT:
+			var b: String = AudioOpts.BUSES[aud_sel]
+			AudioOpts.set_level(b, int(AudioOpts.level[b]) + (AudioOpts.STEP if k == KEY_RIGHT else -AudioOpts.STEP))
+			AudioOpts.save()
+			_aud_keys = true
+			_click()
+		else:
+			return
+		get_viewport().set_input_as_handled()
 		return
 	if k == KEY_ESCAPE and page == "options":
 		page = "menu"
@@ -171,7 +210,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _items() -> Array:
 	if page == "options":
 		return [
-			["mute", "SOUND: OFF" if AudioServer.is_bus_mute(0) else "SOUND: ON", "", false, false],
+			["audio", "AUDIO", "", false, false] if AudioOpts.AUDIO_OPTIONS else ["mute", "SOUND: OFF" if AudioServer.is_bus_mute(0) else "SOUND: ON", "", false, false],
 			# (ABILITIES: COOLDOWNS or MANA: gone at his word, “Mana option should go”: loot.gd set_limit)
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
@@ -263,6 +302,10 @@ func _process(dt: float) -> void:
 			_lex_press(p)
 		elif page == "floors":
 			_floors_press(p)
+		elif page == "audio":
+			# (shot mode's press, press_at: a tap)
+			audio_press(p)
+			audio_release()
 		else:
 			var items := _items()
 			for i in items.size():
@@ -285,6 +328,11 @@ func _pressed(id: String) -> void:
 			open_lexicon()
 		"options":
 			page = "options"
+		"audio":
+			page = "audio"
+			aud_sel = 0
+			aud_drag = -1
+			_aud_keys = false
 		"floors":
 			page = "floors"
 		"practice":
@@ -415,6 +463,9 @@ func _draw_front() -> void:
 	if page == "floors":
 		_draw_floors()
 		return
+	if page == "audio":
+		_draw_audio()
+		return
 	var ci := _front
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
@@ -445,6 +496,91 @@ func _draw_front() -> void:
 		var hint: String = items.filter(func(m): return m[2] != "").map(func(m): return m[2]).front() if items.any(func(m): return m[2] != "") else ""
 		if hint != "" and PF.width(hint, "small") <= W - 8.0:
 			_text(ci, hint, floorf(W / 2.0), L["rowsTop"] - 9.0, T["dim"], {"align": "center", "font": "small", "shadow": P["black"]})
+
+
+# --- THE AUDIO PAGE (audio_opts.gd) ---------------------------------------------------------------------------------------------
+
+## Where the audio page puts things: the name and "Audio" over the sliders, each a row as wide as fits (at most 300), one under the
+## other in the room between them and BACK; BACK at the foot on the left, as the level select's.
+func _audio_layout() -> Dictionary:
+	var W := _W()
+	var Hh := _H()
+	var S := _safe()
+	var big := 3 if W >= 380.0 else 2
+	var head_y := 6.0 + 9.0 * big + 1.0
+	var top := head_y + 16.0
+	var back := Rect2(4.0 + float(S["l"]), Hh - 22.0 - float(S["b"]), PF.width("BACK") + 20.0, 18)
+	var Ws: float = W - float(S["l"]) - float(S["r"])
+	var rw := minf(Ws - 24.0, 300.0)
+	var rh := 24.0
+	var gap := 8.0
+	var n := AudioOpts.BUSES.size()
+	var total := n * rh + (n - 1) * gap
+	var y0 := top + maxf(0.0, floorf((back.position.y - 6.0 - top - total) / 2.0))
+	var rows: Array = []
+	for i in n:
+		rows.append(Rect2(float(S["l"]) + floorf((Ws - rw) / 2.0), y0 + i * (rh + gap), rw, rh))
+	return {"big": big, "headY": head_y, "rows": rows, "back": back, "lw": AudioOpts.label_w()}
+
+
+## A press on the audio page (game pixels): a slider's track takes hold of it there; BACK goes back to the options.
+func audio_press(p: Vector2) -> void:
+	var L := _audio_layout()
+	if (L["back"] as Rect2).has_point(p):
+		_click()
+		_audio_back()
+		return
+	var rows: Array = L["rows"]
+	for i in rows.size():
+		var pp := AudioOpts.parts(rows[i], L["lw"])
+		if (pp["grab"] as Rect2).has_point(p):
+			aud_sel = i
+			aud_drag = i
+			_aud_keys = false
+			AudioOpts.set_level(AudioOpts.BUSES[i], AudioOpts.pct_at(pp["track"], p.x))
+			return
+
+
+## The slider held, followed (game pixels).
+func audio_drag(p: Vector2) -> void:
+	if aud_drag < 0:
+		return
+	var L := _audio_layout()
+	var pp := AudioOpts.parts(L["rows"][aud_drag], L["lw"])
+	AudioOpts.set_level(AudioOpts.BUSES[aud_drag], AudioOpts.pct_at(pp["track"], p.x))
+
+
+## Let go: kept with the device, and a click heard at the level it was left at.
+func audio_release() -> void:
+	if aud_drag < 0:
+		return
+	aud_drag = -1
+	AudioOpts.save()
+	_click()
+
+
+func _audio_back() -> void:
+	audio_release()
+	page = "options"
+
+
+func _draw_audio() -> void:
+	var ci := _front
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	var W := _W()
+	var Hh := _H()
+	var L := _audio_layout()
+	# (over the picture put back into the dark, as the level select's page)
+	_rect(ci, 0, 0, W, Hh, Color(Color(K["smithNight"]), 0.74))
+	_text(ci, str(K["title"]), floorf(W / 2.0), 6, T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
+	_text(ci, "Audio", floorf(W / 2.0), L["headY"], T["accent"], {"align": "center"})
+	var rows: Array = L["rows"]
+	var ptr := _pointer()
+	for i in rows.size():
+		var pp := AudioOpts.parts(rows[i], L["lw"])
+		var lit: bool = aud_drag == i or (aud_drag < 0 and ((pp["grab"] as Rect2).has_point(ptr) or (_aud_keys and aud_sel == i)))
+		AudioOpts.draw_row(ci, rows[i], AudioOpts.BUSES[i], L["lw"], lit, T, P)
+	_button(ci, L["back"], "BACK")
 
 
 # --- THE LEVEL SELECT'S PAGE (ui/panels.ts drawFloors) -------------------------------------------------------------------------
