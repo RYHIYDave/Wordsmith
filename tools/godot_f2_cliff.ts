@@ -42,7 +42,9 @@ function rock(shade: number, v: number, px: number): RGB {
 // so its layers, ledges and fissures still read; the haze it is lost in is the night sky's lowest colour, godot_f2_night.py)
 const night = (c: RGB): RGB => [Math.max(0, c[0] - 45) * 0.4, Math.max(0, c[1] - 45) * 0.4, Math.max(0, c[2] - 35) * 0.62];
 const HAZE: RGB = [14, 18, 43];
-const cover = JSON.parse(readFileSync('godot/assets/looks/floor2_cover.json', 'utf8'));
+// (the place: floor 2, or with WS_PLACE another laying of it: floor2v3, the longer floor 2's)
+const P = process.env.WS_PLACE ?? 'floor2';
+const cover = JSON.parse(readFileSync(`godot/assets/looks/${P}_cover.json`, 'utf8'));
 // (as wide as the whole floor and a margin, in picture pixels; as tall as the hang)
 const X0 = cover.x * 2 - 256;
 const W = cover.w * cover.grain * 2 + 512;
@@ -61,7 +63,7 @@ for (const [name, shade] of [['l', 1], ['r', -1]] as const) {
       out[o + 2] = Math.round(c[2]);
     }
   }
-  writeFileSync(`godot/assets/looks/floor2_cliff_${name}.raw`, out);
+  writeFileSync(`godot/assets/looks/${P}_cliff_${name}.raw`, out);
 }
-writeFileSync('godot/assets/looks/floor2_cliff.json', JSON.stringify({ x0: X0, w: W, h: H }));
+writeFileSync(`godot/assets/looks/${P}_cliff.json`, JSON.stringify({ x0: X0, w: W, h: H }));
 console.log('cliffs', W, H, 'from', X0);

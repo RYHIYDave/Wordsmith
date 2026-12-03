@@ -33,6 +33,8 @@ from PIL import Image
 from scipy.ndimage import binary_fill_holes, binary_dilation, binary_erosion
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot", "assets", "looks")
+# (the place: floor 2, or with WS_PLACE another laying of it: floor2v3, the longer floor 2's)
+PLACE = os.environ.get("WS_PLACE", "floor2")
 TILE = 1024
 SEED = 20261127
 
@@ -81,7 +83,7 @@ def _smooth_noise(n: int, step: float, amp: float, rng: np.random.Generator) -> 
 
 
 def main() -> None:
-    cover = json.load(open(os.path.join(ROOT, "floor2_cover.json")))
+    cover = json.load(open(os.path.join(ROOT, PLACE + "_cover.json")))
     edges = cover["cliff"]
     rng = np.random.default_rng(SEED)
     xs = [e[0] for e in edges] + [e[2] for e in edges]
@@ -362,12 +364,12 @@ def main() -> None:
     walk = wall_walk(uw, uh, ux0, uy0, rng)
     tm = up(tops_mask)
     under[tm] = walk[tm]
-    Image.fromarray((filled * 255).astype(np.uint8)).save(os.path.join(ROOT, "floor2_cover.png"))
+    Image.fromarray((filled * 255).astype(np.uint8)).save(os.path.join(ROOT, PLACE + "_cover.png"))
     print("under: %d holes' cells topped; %dx%d at (%d, %d)" % (holes.sum(), uw, uh, ux0, uy0))
-    under_tiles = _tiles(under, "floor2_under")
-    tiles = _tiles(out, "floor2_rock")
+    under_tiles = _tiles(under, PLACE + "_under")
+    tiles = _tiles(out, PLACE + "_rock")
     info = {"x": X0, "y": Y0, "tile": TILE, "tiles": tiles, "under": {"x": ux0, "y": uy0, "tiles": under_tiles}}
-    json.dump(info, open(os.path.join(ROOT, "floor2_rock.json"), "w"))
+    json.dump(info, open(os.path.join(ROOT, PLACE + "_rock.json"), "w"))
     if "--whole" in sys.argv:
         Image.fromarray(out).save("/tmp/floor2_rock_whole.png")
     print("rock: %dx%d at (%d, %d), %d tiles" % (W, H, X0, Y0, len(tiles)))
@@ -376,9 +378,9 @@ def main() -> None:
 def _cover_drawn() -> np.ndarray:
     """The cover as the look's pictures make it (floor2_cover.png as tools/godot_f2_night.py wrote it), kept aside the first
     time, since floor2_cover.png is written again with its holes filled."""
-    drawn = os.path.join(ROOT, "floor2_cover_drawn.png")
+    drawn = os.path.join(ROOT, PLACE + "_cover_drawn.png")
     if not os.path.exists(drawn):
-        Image.open(os.path.join(ROOT, "floor2_cover.png")).save(drawn)
+        Image.open(os.path.join(ROOT, PLACE + "_cover.png")).save(drawn)
     return np.array(Image.open(drawn).convert("L")) > 127
 
 

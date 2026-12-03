@@ -51,6 +51,14 @@ def main(place: str) -> None:
     L = json.load(open(os.path.join(ROOT, floor, "layout.json")))
     w, h = L["w"], L["h"]
     T = np.array(L["tiles"]).reshape(h, w)
+    # (the cell row, floor2v3's, stands as one block in the look (tools/godot_looks.ts): its rect wall, but for the ways into it)
+    row = d.get("cellRow")
+    if row:
+        x0, y0, x1, y1 = row["rect"]
+        keep = T.copy()
+        T[y0:y1 + 1, x0:x1 + 1] = 2
+        for a0, b0, a1, b1 in row["ways"]:
+            T[b0:b1 + 1, a0:a1 + 1] = keep[b0:b1 + 1, a0:a1 + 1]
 
     # each wall tile that has a face: its kind (by its picture)
     kind = {}
@@ -109,6 +117,10 @@ def main(place: str) -> None:
             p = pics[it["frames"][0]]
             xs += [it["x"] * 2 - p[4], it["x"] * 2 - p[4] + p[2]]
             ys += [it["y"] * 2 - p[5], it["y"] * 2 - p[5] + p[3]]
+    # (and every wall tile's own top: a block the look draws only the front of reaches past its pictures)
+    wy, wx = np.nonzero(T == 2)
+    xs += [int((wx - wy).min()) * 32 - 64, int((wx - wy).max()) * 32 + 64]
+    ys += [int((wx + wy).min()) * 16 - 256, int((wx + wy).max()) * 16 + 64]
     CX0, CY0 = int(min(xs)) - 64, int(min(ys)) - 256
     cov = np.zeros((int(max(ys)) - CY0 + 64, int(max(xs)) - CX0 + 64), bool)
     sh = np.array(sheet)[..., 3] > 0

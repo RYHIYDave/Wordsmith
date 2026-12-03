@@ -13,19 +13,23 @@
 # npx tsx tools/godot_f2_cliff.ts && python3 tools/godot_f2_night.py
 import json
 import math
+import os
 import random
 
 import numpy as np
 from PIL import Image
 
 LOOKS = 'godot/assets/looks/'
+# (the place: floor 2, or with WS_PLACE another laying of it, floor2v3 the longer floor 2's: its own cover and cliffs; the night
+# sky one for both, floor 2's)
+P = os.environ.get('WS_PLACE', 'floor2')
 GRAIN = 4  # game pixels to a pixel of the cover (look.gd DARK_GRAIN)
 
 
 def cover() -> None:
-    d = json.load(open(LOOKS + 'floor2.json'))
-    pics = json.load(open(LOOKS + 'floor2_pics.json'))
-    sheet = np.asarray(Image.open(LOOKS + 'floor2.png').convert('RGBA'))[:, :, 3]
+    d = json.load(open(LOOKS + P + '.json'))
+    pics = json.load(open(LOOKS + P + '_pics.json'))
+    sheet = np.asarray(Image.open(LOOKS + P + '.png').convert('RGBA'))[:, :, 3]
     boxes = []
     for it in d['items']:
         f = it.get('frames') or []
@@ -52,14 +56,17 @@ def cover() -> None:
     small = full.reshape(H // step, step, W // step, step).mean(axis=(1, 3))
     # (a body standing on the place's edge: its dark a little past where the pictures end, as the veil was)
     img = Image.fromarray((np.clip(small, 0.0, 1.0) * 255).astype(np.uint8), 'L')
-    img.save(LOOKS + 'floor2_cover.png')
+    img.save(LOOKS + P + '_cover.png')
     # (THE CLIFFS, his “You see the massive problem in the lower left quadrant here right?”, the sky seen under the walls: “A for
     # sure.  If you put a cliff edge under the walls maybe it will look better”. Every edge of the prison's ground with nothing
     # past it toward the eye, a cliff face hangs from: a tile's lower-left edge where the tile below-left of it is empty (a face
     # to the left), its lower-right edge where the tile below-right is (a face to the right); in game pixels, farthest first)
-    L = json.load(open('godot/assets/floor2/layout.json'))
+    L = json.load(open('godot/assets/' + P + '/layout.json'))
     tw, th, tiles = L['w'], L['h'], L['tiles']
+    row = L.get('cellRow', {}).get('rect')  # (the cell row stands whole as a block: its rock is ground the cliffs keep to)
     def solid(x: int, y: int) -> bool:
+        if row and row[0] <= x <= row[2] and row[1] <= y <= row[3]:
+            return True
         return 0 <= x < tw and 0 <= y < th and tiles[y * tw + x] != 0
     cliff = []
     for ty in range(th):
@@ -72,7 +79,7 @@ def cover() -> None:
             if not solid(tx + 1, ty):
                 cliff.append([bx, by, bx + 16, by - 8, 1])
     cliff.sort(key=lambda e: max(e[1], e[3]))
-    json.dump({'x': lx // 2, 'y': ly // 2, 'grain': GRAIN, 'w': W // step, 'h': H // step, 'cliff': cliff}, open(LOOKS + 'floor2_cover.json', 'w'))
+    json.dump({'x': lx // 2, 'y': ly // 2, 'grain': GRAIN, 'w': W // step, 'h': H // step, 'cliff': cliff}, open(LOOKS + P + '_cover.json', 'w'))
     print('cliff edges', len(cliff))
     print('cover', img.size, 'origin game px', lx // 2, ly // 2)
 
@@ -167,18 +174,19 @@ def cliffs() -> None:
     # (the cliffs' rock is the Ledge Road's own, painted by tools/godot_f2_cliff.ts as two raw pictures the width of the floor:
     # here made PNG, and the raw let go)
     import os
-    info = json.load(open(LOOKS + 'floor2_cliff.json'))
+    info = json.load(open(LOOKS + P + '_cliff.json'))
     for side in ('l', 'r'):
-        raw = LOOKS + 'floor2_cliff_%s.raw' % side
+        raw = LOOKS + P + '_cliff_%s.raw' % side
         if not os.path.exists(raw):
             continue
         img = Image.frombytes('RGB', (info['w'], info['h']), open(raw, 'rb').read())
-        img.save(LOOKS + 'floor2_cliff_%s.png' % side, optimize=True)
+        img.save(LOOKS + P + '_cliff_%s.png' % side, optimize=True)
         os.remove(raw)
     print('cliffs', info)
 
 
 if __name__ == '__main__':
     cover()
-    sky()
+    if P == 'floor2':
+        sky()
     cliffs()
