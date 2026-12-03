@@ -4168,6 +4168,32 @@ cell row: “Yes, build it in (Recommended)”.
   (its pictures as today), `f2moves`, `f2ways`, `yardgate` 7 of 7, `payheld` 15 of 15, `save_write` then `save_read` 11 of 11.
   Not one SCRIPT ERROR. `tsc --noEmit` clean.
 
+## Floor 2's cell row: beyond its walls plain dark (the Build agent, 3 Dec 2026; branch build/cell-row-floor-2-glows; LONGER 2 OFF)
+
+The film of the row laid on the floor showed, while he was inside it, the courtyards' torch glows as orange blobs floating in the
+black beyond the row's walls, all over the screen (the Art lane had the same in its test room, and hid them there,
+`check_cell_row.gd _hide_floor2`). Mended, inside the row only; outside it and with the switch off nothing changes:
+- THE GLOWS HIDDEN: `look.gd hide_glows` (called from `cell_row.gd _set_inside`): every glow of the place (its torches' and
+  fires', the main building's, the yard gate's mark; `_glows1`, `_glow_root`) hidden while he is inside the row, where it has its
+  own dark and its own glows; shown again as he comes out (314 on floor2v3).
+- BEYOND ITS WALLS PLAIN DARK: `cell_row.gd ROW_SEAL`, in the row's dark and its glow: on the floor, a point is the row's where
+  it, or a point up to `SEAL_RISE` (72 screen px, its walls' pictures standing 63 over a tile's top corner) under it, is over the
+  row's own ground or the tiles its walls stand on (`_foot_tex`, a tile a texel); elsewhere the dark is whole, whatever light reaches
+  there, and the row's own glows are kept off it: the courtyards, their buildings, the sky and its moon, their torches not seen.
+- WHAT IS OUTSIDE ITS BLOCK NOT DRAWN while he is inside it (`_step_floor`, `row_hidden`, as the row's own are while he is outside):
+  no monster's name or bar floating in the black (a champion's pack beyond his gate showed so).
+- ITS OWN LIGHT left as it was: on the phone's screen the figures read in the halls, the guard room and the turnkey's room
+  (looked at frame by frame in the film).
+- THE CHECK: `check_cell_row_floor.gd` line 17, the glows hidden every frame he is inside (1,656 frames), all shown again once he
+  is out, and no monster outside its block shown while he is in it. Its line "his key lies where he fell" also passes where he
+  took it up already, standing where the turnkey fell (it failed so once, in 1 run of 6, the key held).
+- THE BOSS AS TODAY: this branch has build/longer-floors-bosses-kept merged (the exporter's fix made for every longer floor, above);
+  floor2v3 exported again with it is the same, byte for byte (the Headsman's own `a1` kept).
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `cellrowfloor --longer=2` 26 checks, 0 wrong (its
+  film 915 frames at 15 a second, 58 s); `floor2` with the switch off, its six pictures as today, the courtyards' glows as they
+  were. Not one SCRIPT ERROR.
+
 ## The Ledge Road's three lookouts drawn (the Art lane, 3 Dec 2026; LOOKOUT_ART OFF until his yes to the pictures)
 
 Floor 7 laid longer (above) has three lookouts at turns of its trail, his pick for the Ledge Road “Mostly one way, views at turns
