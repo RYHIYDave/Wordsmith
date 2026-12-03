@@ -9,7 +9,7 @@
 //   godot/assets/voices/town/<who>_<n>.ogg         a townsperson's line, one take each (Vorbis q2)
 //   godot/assets/voices/voices.json  { calls: { boss: { move: line } }, voices: { boss: { line: [file, file] } }, tune: { sayFor, gap,
 //     basicGap }, hero: { class: { line: file } }, town: { who: { line: file } }, quips: QUIPS, arrival: ARRIVAL_LINES, eyrie:
-//     EYRIE_LINES, tags: TAGS, cavein: CAVE_IN_LINES }
+//     EYRIE_LINES, tags: TAGS, cavein: CAVE_IN_LINES, holdFalls: HOLD_FALLS }
 //   node tools/godot_voices.mjs   (from the repository's root; needs the Playwright the playtests use, and ffmpeg)
 //   WS_VOICE_LINES="line|line" node tools/godot_voices.mjs   (only those lines said afresh; every other file left alone)
 import { execFileSync } from 'node:child_process';
@@ -36,6 +36,16 @@ const tables = await esbuild.build({
 const mod = { exports: {} };
 new Function('module', 'exports', 'require', tables.outputFiles[0].text)(mod, mod.exports, () => ({}));
 const { BOSS_CALL_LINES, BOSS_CALLS, QUIPS, ARRIVAL_LINES, CAVE_IN_LINES, TAGS, EYRIE_LINES, BOSS_VOICES, HERO_VOICE } = mod.exports;
+// (THE MUSTER ROLL: the hero's own line as his first stronghold falls, by class, Godot's own: docs/story/muster_roll_quest.md section 5;
+// godot/scripts/act1/quest610.gd hold_won)
+const HOLD_FALLS = {
+  warrior: 'One hall cleansed. The mountain holds more.',
+  ranger: "Their den's cleared out. They left the dust behind.",
+  mage: 'They turned my own word on me. Poor choice.',
+  warlock: 'It enjoyed that. The burning, most of all.',
+  tinkerer: 'A lock made of words. Clever. Not clever enough.',
+  brawler: 'That all they had? Bring on the next hall.',
+};
 // (main.ts TOWN_VOICE: whose voice each of the town's people speaks in)
 const TOWN_VOICE = { armourer: ['warrior', 'male'], mystic: ['mage', 'male'], wordsmith: ['mage', 'male'], stranger: ['ranger', 'male'] };
 
@@ -60,6 +70,8 @@ const heroLines = (cls) => {
   for (const w of ARMS[cls]) for (const t of QUIPS.weapon[w] ?? []) out.add(t);
   // (last, so that every line before it keeps its file: the stairs caving in behind him on floor 1, main.gd _cave_in)
   out.add(CAVE_IN_LINES[cls]);
+  // (after it, for the same reason: his line as his first stronghold falls)
+  out.add(HOLD_FALLS[cls]);
   return [...out].filter((t) => typeof t === 'string' && t.length > 0);
 };
 
@@ -144,6 +156,7 @@ writeFileSync(join(OUT, 'voices.json'), JSON.stringify({
   cavein: CAVE_IN_LINES,
   eyrie: EYRIE_LINES,
   tags: TAGS,
+  holdFalls: HOLD_FALLS,
 }, null, 1) + '\n');
 const nb = Object.values(voices).reduce((s, v) => s + Object.keys(v).length, 0);
 const nh = Object.values(hero).reduce((s, v) => s + Object.keys(v).length, 0);

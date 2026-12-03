@@ -29,6 +29,8 @@ const Words := preload("res://scripts/words.gd")
 const STEPS := 3.0
 ## (THE FIRST MELD: how far up from his feet the tap's ghost is laid on the wordsmith, game pixels on the screen)
 const FM_TAP_UP := 16.0
+## (THE MUSTER ROLL: how far up from the altar's foot the tap's ghost is laid on it, game pixels on the screen)
+const ALTAR_TAP_UP := 8.0
 ## (defs.ts GUIDE.sight: the body, or a word on the floor, is pointed out from this far off)
 const SIGHT := 9.0
 ## (ui/guide.ts pressName, with a mouse: what makes the quick attack, the slow one, the evasive move)
@@ -91,6 +93,18 @@ const QUEST_LOG := {
 	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
 	"meldFirst": ["THE MELDSTONE", "Meld two words at the wordsmith."],
 	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops it."],
+	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
+	"rollFind": ["THE MUSTER ROLL", "Find the stronghold in the Quarry."],
+	"rollFindAny": ["THE MUSTER ROLL", "Find a cult stronghold."],
+	"rollGuards": ["THE MUSTER ROLL", "Defeat its two guards."],
+	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
+	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry one."],
+	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
+	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
+	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
+	"rollPage": ["THE MUSTER ROLL", "Take the muster roll page."],
+	"rollMore": ["THE MUSTER ROLL", "Break strongholds for pages (%d of 3)."],
+	"rollBack": ["THE MUSTER ROLL", "Bring the roll to the mystic."],
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Bring it to the mystic."],
@@ -154,6 +168,21 @@ func quest_log() -> Array:
 	elif loot.first_meld_due():
 		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
 	var q6 = main.get("quest610")
+	# (THE MUSTER ROLL, asked first: its step, read from what is on the floor)
+	if q6 != null:
+		var rs: String = q6.roll_step()
+		match rs:
+			"find":
+				out.append(_logged("rollFindAny" if q6.roll_past_quarry() else "rollFind"))
+			"guards", "take", "spare", "altar", "door", "page", "back":
+				out.append(_logged("roll" + rs.capitalize()))
+			"waves":
+				var hs = q6.holds
+				var hn: int = q6.roll_hold()
+				var ql: Array = QUEST_LOG["rollWave"]
+				out.append([ql[0], str(ql[1]) % [maxi(1, int(hs.st[hn]["wave"])), int(hs.Q["hold"]["waves"]["n"])]])
+			"more":
+				out.append(_logged("rollMore", int(q6.roll_pages)))
 	if q6 != null:
 		match str(q6.feather):
 			"asked":
@@ -229,6 +258,16 @@ func banner(seen := true) -> Dictionary:
 		var fb: Dictionary = f.banner(seen and not main.get_tree().paused, dt)
 		if not fb.is_empty():
 			return fb
+	# (THE MUSTER ROLL, act1/quest610.gd: each step's line at the top till his first stronghold falls; with a finger at the altar to be
+	# given a word, the tap's ghost on it, as on the wordsmith in the first meld)
+	var q6 = main.quest610
+	if q6 != null:
+		var ghost = q6.altar_ghost()
+		if ghost != null and _touch() and not (main._inv != null and main._inv.visible):
+			gesture = {"kind": "tap", "at": (main._touch.to_view(ghost) - Vector2(0, ALTAR_TAP_UP)).round()}
+		var rb: Dictionary = q6.roll_banner(seen and not main.get_tree().paused, dt)
+		if not rb.is_empty():
+			return rb
 	if _speak.is_empty():
 		# (QUESTS610, F9_LAIRS: the ward-stone's hunt, DEFEAT each boss, when nothing else is to be said: ui/guide.ts huntBanner)
 		return main.quest610.hunt_banner(seen and not main.get_tree().paused, dt) if main.quest610 != null else {}
@@ -477,6 +516,9 @@ func _back_now() -> String:
 		return "armourer"
 	if main.quest610 != null and main.quest610.on() and main.quest610.feather == "got":
 		return "mystic"
+	# (THE MUSTER ROLL: three pages his, the roll not given: act1/quest610.gd)
+	if main.quest610 != null and main.quest610.on() and main.quest610.roll_due() == "rollGive":
+		return "mystic"
 	# (QUESTS1115)
 	if main.quest1115 != null and main.quest1115.on():
 		if main.quest1115.jar == "got":
@@ -496,6 +538,13 @@ func _back_now() -> String:
 ## (game.ts updateSpeak, with SPEAK_NEW and SPEAK_RETURN) Whoever has something for him now: the moment one of them is new,
 ## the line; on coming into town, whoever waits there, what he brings back first; on coming into a floor, what he brings
 ## back; and the moment he has something to bring back that he had not a moment before.
+## (THE MUSTER ROLL, act1/quest610.gd) He has spoken to `who`: its "Speak to" line has done its work and goes, so that her words
+## over her head are not under it.
+func spoken(who: String) -> void:
+	if not _speak.is_empty() and _speak["who"] == who:
+		_speak = {}
+
+
 func _speak_step() -> void:
 	var due := _givers_now()
 	var back := _back_now()
@@ -562,6 +611,16 @@ static func point_arrow(ci: CanvasItem, x: float, y: float, t: float, up := fals
 			var k: float = i + 1 + bob
 			var yy: float = (y + k - 1.0) if up else (y - k)
 			ci.draw_rect(Rect2(x + rows[i][0] + pass_[0], yy + pass_[1], rows[i][1] - rows[i][0] + 1, 1), pass_[2])
+
+
+## (THE MUSTER ROLL, the altar's hollow) The same arrow on its side, its point at (x, y) and pointing left, bobbing to and fro.
+static func point_arrow_left(ci: CanvasItem, x: float, y: float, t: float) -> void:
+	var bob := roundf(absf(sin(t * 5.0)) * 3.0)
+	var rows := [[0, 0], [-1, 1], [-2, 2], [-3, 3], [-1, 1], [-1, 1], [-1, 1]]
+	for pass_ in [[1.0, 1.0, POINT_INK], [0.0, 0.0, POINT_C]]:
+		for i in rows.size():
+			var k: float = i + 1 + bob
+			ci.draw_rect(Rect2(x + k - 1.0 + pass_[0], y + rows[i][0] + pass_[1], 1, rows[i][1] - rows[i][0] + 1), pass_[2])
 
 
 ## (hud.gd, the flask's: its edge lit as it pulses, three times a second) A box's edge, game pixels.

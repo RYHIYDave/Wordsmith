@@ -1174,7 +1174,7 @@ func _ready() -> void:
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "obelisks", "summontargets", "audiooptions"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -4611,6 +4611,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK: its pictures, today and new, and its proof: check_quest_items.gd)
 	if _arg("only") == "questitems":
 		await preload("res://scripts/check_quest_items.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MUSTER ROLL, the mystic's quest that teaches the stronghold, and the altar for every player: act1/quest610.gd
+	# MUSTER_QUEST, ALTAR_FIXES; check_muster_quest.gd)
+	if _arg("only") == "musterquest":
+		await load("res://scripts/check_muster_quest.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)

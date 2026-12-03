@@ -268,6 +268,8 @@ func toggle() -> void:
 	else:
 		shop = ""
 		altar = -1
+		# (its stronghold's holds.gd let go with it: a floor left frees it)
+		altar_holds = null
 		wsmith = ""
 		svc = ""
 		_fm_closed()
@@ -1710,6 +1712,18 @@ func _draw_words(first: bool) -> void:
 			_tile(r, c["w"], "name", {"lit": sel or c["r"].has_point(_mouse), "edge": PICK if sel else null, "count": n, "bare": c["bare"], "stone": c["stone"]})
 		if first and c["w"] == loot.first_spare() and _word == "":
 			_arrow(Vector2(c["r"].end.x + 2.0 * K, c["r"].position.y + c["r"].size.y / 2.0))
+	# (THE MUSTER ROLL, the altar's teaching: the word to give pointed at, its tile's edge pulsing, the guide's arrow over it)
+	var at_: Dictionary = altar_teach()
+	if at_.get("point", "") == "word":
+		for c in line:
+			if c["w"] == at_["word"]:
+				var r: Rect2 = c["r"]
+				draw_set_transform(_xf, 0.0, Vector2(K, K))
+				Guide.point_edge(self, Rect2(r.position / K, r.size / K), _t)
+				# (from below: over it the YOUR WORDS heading would be under the arrow)
+				Guide.point_arrow(self, roundf((r.position.x + r.size.x / 2.0) / K), r.end.y / K + 1.0, _t, true)
+				draw_set_transform(_xf)
+				break
 
 
 ## (WORD_LEX, ui.ts panel) His lexicon: a panel with a soft shadow under it and a hair of light along its top, LEXICON and how many
@@ -2839,6 +2853,7 @@ func _altar_side(blink: bool) -> void:
 	var next := laid.size()
 	var hang: String = _word if _word != "" and not _over.is_empty() and _over["kind"] == "altar" else ""
 	var ok: bool = _word != "" and altar_holds.problem(altar, _word) == ""
+	altar_teach()
 	for i in 3:
 		var r := Rect2(x0, y + i * (CELL + 12.0), CELL, CELL)
 		var row := Rect2(x0 - 6.0, r.position.y - 6.0, w + 12.0, CELL + 12.0)
@@ -2858,11 +2873,21 @@ func _altar_side(blink: bool) -> void:
 			if here and hang != "" and not ok:
 				_text(Vector2(tx, r.position.y + 24), altar_holds.problem(altar, hang), 11, BAD)
 			elif here and laid.is_empty():
-				_text(Vector2(tx, r.position.y + 24), "Click one of your words, then here. Or drag it here.", 9, FAINT)
+				# (ALTAR_FIXES, MUSTER_QUEST: Tap, Click or Press A, as he plays: act1/quest610.gd hollow_line)
+				var hl: String = main.quest610.hollow_line() if main != null and main.quest610 != null else "Click one of your words, then here. Or drag it here."
+				# (pointed at, the line moves over for the arrow between them)
+				_text(Vector2(tx + (24.0 if _altar_teach.get("point", "") == "hollow" else 0.0), r.position.y + 24), hl, 9, FAINT)
+			# (THE MUSTER ROLL, the altar's teaching: a word in hand, the hollow it goes in pointed at)
+			if here and _altar_teach.get("point", "") == "hollow":
+				draw_set_transform(_xf, 0.0, Vector2(K, K))
+				Guide.point_edge(self, Rect2(r.position / K, r.size / K), _t)
+				# (from its right, before its line: over it the GIVEN TO THE DOOR heading would be under the arrow, under it the next hollow)
+				Guide.point_arrow_left(self, r.end.x / K + 2.0, roundf(r.get_center().y / K), _t)
+				draw_set_transform(_xf)
 			_hits.append([row, "altar_put", i, null])
 	y += 3.0 * (CELL + 12.0) + 6.0
 	if not laid.is_empty():
-		var dust := int(_holds_dust(laid.size()))
+		var dust := int(_holds_dust(laid))
 		# (THE HALL AS IT IS NOW, its waves (holds.gd HOLD_WAVES), not the yellow pack of the old hall the game's altar still
 		# promises: TO_LOOK_AT 32; his go-ahead of 22 Nov 2026, "Start all that")
 		var within := "Within: a yellow pack of the cult's best. Reward: %d runedust, and gear." % dust
@@ -2879,12 +2904,51 @@ func _altar_side(blink: bool) -> void:
 	_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
 	_mid(br, label, NORMAL, Color.WHITE if can else FAINT)
 	_hits.append([br, "altar_open", null, null])
+	# (THE MUSTER ROLL, the altar's teaching: a word laid, OPEN THE DOOR pointed at, and over it in cyan what more words do)
+	if _altar_teach.get("point", "") == "open":
+		var teach: String = str(main.quest610.R["teach"])
+		var lines: Array = _wrap(teach, w, 10)
+		var ty := br.position.y - 14.0 - 13.0 * lines.size()
+		for l in lines:
+			_text(Vector2(x0 + w - _width(l, 10), ty), l, 10, PICK)
+			ty += 13.0
+		draw_set_transform(_xf, 0.0, Vector2(K, K))
+		Guide.point_arrow(self, roundf(br.get_center().x / K), br.position.y / K, _t)
+		draw_set_transform(_xf)
 
 
-## (ui/town.ts: HOLD_TUNE.dust by how many words are laid, as the altar's half reads it)
-func _holds_dust(n: int) -> float:
-	var t: Array = altar_holds.T["dust"]
-	return float(t[mini(n, t.size() - 1)])
+## (THE MUSTER ROLL, act1/quest610.gd roll_teach_altar) The altar's teaching this frame: {point: "word" (the word to give, `word`),
+## "hollow" (a word in hand: the hollow it goes in), "open" (a word laid: OPEN THE DOOR)}, or {} where he is taught or not at it.
+var _altar_teach := {}
+
+
+func altar_teach() -> Dictionary:
+	_altar_teach = {}
+	if altar < 0 or altar_holds == null or main == null or main.quest610 == null or altar_holds != main.quest610.holds:
+		return _altar_teach
+	if not main.quest610.roll_teach_altar(altar):
+		return _altar_teach
+	if not altar_holds.st[altar]["words"].is_empty():
+		_altar_teach = {"point": "open"}
+	elif _word != "" and altar_holds.problem(altar, _word) == "":
+		_altar_teach = {"point": "hollow"}
+	else:
+		var w: String = main.quest610.roll_word_for(altar)
+		if w != "":
+			_altar_teach = {"point": "word", "word": w}
+	return _altar_teach
+
+
+## (ui/town.ts: HOLD_TUNE.dust by how many words are laid, as the altar's half reads it; ALTAR_FIXES: what the hall pays for them,
+## holds.gd dust_for, a melded or ranked word counting as two)
+func _holds_dust(laid: Array) -> float:
+	var H = altar_holds if altar_holds != null and is_instance_valid(altar_holds) else (main.quest610.holds if main != null and main.quest610 != null else null)
+	if H == null:
+		return 0.0
+	if main != null and main.quest610 != null and main.quest610.altar_fixes():
+		return float(H.dust_for(laid))
+	var t: Array = H.T["dust"]
+	return float(t[mini(laid.size(), t.size() - 1)])
 
 
 static func _lower(t: String) -> String:

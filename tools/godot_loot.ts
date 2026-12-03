@@ -408,6 +408,14 @@ for (let lv = 10; lv <= 20; lv++) {
   for (const sl of ['amulet', 'ring', 'belt'] as const) fullRares[String(lv)][sl] = Array.from({ length: 8 }, () => plain(rollFullRare(lv, sl, frRng, { cls: 'warrior' })));
   for (const wk of [...new Set(gambleKindsList.filter((k) => k.weapon).map((k) => k.weapon as WeaponKind))]) fullRares[String(lv)][`mainhand:${wk}`] = Array.from({ length: 8 }, () => plain(rollFullRare(lv, 'mainhand', frRng, { cls: 'warrior', forWeapon: wk })));
 }
+// (THE MUSTER ROLL, the mystic's pick for it, game.ts rollHandIn, MUSTER.slots: a belt, an amulet and a ring, fully modded, at max(1,
+// power, min(10, floors cleared)); levels 10 and on are above, and floors 6 to 9 may give 6 to 9: eight of each, on a roll of their
+// own so that every table above stays as it was; godot/scripts/act1/quest610.gd, docs/story/muster_roll_quest.md section 8)
+const rollRng = new LootRNG(610);
+for (let lv = 6; lv <= 9; lv++) {
+  fullRares[String(lv)] ??= {};
+  for (const sl of ['belt', 'amulet', 'ring'] as const) fullRares[String(lv)][sl] = Array.from({ length: 8 }, () => plain(rollFullRare(lv, sl, rollRng, { cls: 'warrior' })));
+}
 // THE ROYAL CARDS (game/royal_cards.ts, the High City's event; godot/scripts/loot.gd, inventory.gd): the four royals, their names, the
 // colour each card is named in (render/royal_cards.ts royalLabelColor: its royal's trim, lit), how many packs a royal touches and
 // which (ROYAL_TUNE: game.ts spawns it; the floors' exports carry each monster's `royal`), where a card's face lies on its picture

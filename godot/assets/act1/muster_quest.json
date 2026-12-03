@@ -1,0 +1,39 @@
+{
+ "_": "THE MUSTER ROLL, the mystic's quest that teaches the stronghold (docs/story/muster_roll_quest.md): Godot's own words and numbers, written by hand (quest610.json is the web game's, made by tools/godot_holds.ts). act1/quest610.gd reads it.",
+ "text": {
+  "rollAsk": "The mystic: \"The cult writes every stronghold and every soldier into its muster roll, and each stronghold keeps a page. Their doors open only to a word given to the altar. The first stands in the Quarry. Bring me three pages, and we will know who truly leads them.\"",
+  "rollAskFound": "The mystic: \"You have been at the cult's door. Each of their strongholds keeps a page of its muster roll: every stronghold, every soldier. Bring me three pages, and we will know who truly leads them.\"",
+  "rollAskPrompt": "Mystic",
+  "rollGivePrompt": "Mystic",
+  "rollGiven": "The mystic reads the roll: \"Under all their names, a circle with none: the SILENT ORDER. They will not come through the gate. They will come in under the city, through the sewers.\" She lays out three pieces: take your pick.",
+  "offerAgain": "Your pick is laid out by the mystic.",
+  "offerTaken": "The mystic takes the others back."
+ },
+ "top": {
+  "found": ["A cult STRONGHOLD.", "Its door opens only to a word given to its altar."],
+  "find": ["Find the cult's STRONGHOLD.", "It stands off the road, near the Quarry's far end."],
+  "guards": ["Defeat the GUARDS.", "One carries a word. Its rune bobs over his head."],
+  "take": ["Take the GUARD'S WORD.", "Walk over it."],
+  "spare": ["You need a spare word.", "The guards carry one."],
+  "altar": ["Give the ALTAR a word.", ""],
+  "door": ["The seal is broken.", "Go through the door."],
+  "waves": ["Defeat %d WAVES.", "Each one carries the words you burned."],
+  "page": ["The STRONGHOLD falls.", "Take the runedust and the muster roll page."],
+  "more": ["%d of %d PAGES.", "Every stronghold keeps one. Its seal comes back when you leave the floor."]
+ },
+ "altarSub": {
+  "keys": "Go up to the altar and press E.",
+  "pad": "Go up to the altar and press B.",
+  "touch": "Tap the altar."
+ },
+ "hollow": {
+  "keys": "Click one of your words, then here. Or drag it here.",
+  "touch": "Tap one of your words, then here. Or drag it here.",
+  "pad": "Press A on one of your words, then here."
+ },
+ "teach": "ONE WORD OPENS IT. MORE MAKE IT HARDER, AND RICHER.",
+ "pick": {"slots": ["belt", "amulet", "ring"], "before": 1.8, "apart": 1.6, "most": 10, "low": 6, "high": 20},
+ "show": 6.0,
+ "meet": 10.0,
+ "lineAfter": 1.0
+}

@@ -25,8 +25,25 @@
 ## THE THINGS THAT LIE (the game's drops 'dust', 'piece', 'quest' roll): RUNEDUST (the strongholds' reward: holds.gd) bursting
 ## up out of the floor, lying in its heap and glittering, coming to him, whirling up round him and into him ("+N RUNEDUST");
 ## counted as the game counts it (`dust`, shown on the gear screen by the bag; spent at the wordsmith, a meld a runedust: loot.gd
-## meld_words); A PAGE OF THE CULT'S MUSTER ROLL (MUSTER: each stronghold won gives one, three at most: `roll_pages`; the
-## mystic's ask for the roll and her reward for it are not brought over).
+## meld_words); A PAGE OF THE CULT'S MUSTER ROLL (MUSTER: each stronghold won gives one, three at most: `roll_pages`).
+## THE MUSTER ROLL, THE MYSTIC'S QUEST THAT TEACHES THE STRONGHOLD (MUSTER_QUEST, below; docs/story/muster_roll_quest.md; game.ts
+## rollDue, rollHandIn, layOut, laidOutAgain, pickTaken; its words assets/act1/muster_quest.json). His words, 2 Dec 2026, by pop-up:
+## “Use the mystic Muster Roll quest to introduce the stronghold altar mechanics and then we can be done with the stronghold quest”.
+##   HER ASK, the gate down the mountain open: the roll asked BEFORE her feather (used once, the roll; again, the feather).
+##   IF HE NEVER SPOKE TO HER it starts by itself the first time, on a story floor 6 to 10, he sees a stronghold's guard or comes
+##     within 10 tiles of its gate (`roll` "found", "A cult STRONGHOLD." at the top); her ask then waits in town in its own words.
+##   THE STEPS (roll_step, read from what is on the floor, never kept): find, guards, take, spare, altar, door, waves, page, more,
+##     back; on the left under THE MUSTER ROLL (guide.gd quest_log) at every stronghold till three pages are his; at the top (6 s a
+##     step, the furnace's way) only till his first stronghold falls (`roll_taught`: the first page taken; a page in an old save).
+##   AT THE ALTAR, not taught: the guide's cyan pointer on the word to give, then the hollow, then OPEN THE DOOR with its cyan line
+##     (inventory.gd); with a finger the tap's ghost on the altar (guide.gd).
+##   HIS LINE 1 s after his first stronghold falls ("The stronghold falls."), by class (voices.json holdFalls; no takes yet).
+##   THE ROLL BROUGHT: she reads it, and lays out his pick of three fully modded rares, a belt, an amulet and a ring, at max(1,
+##     power, min(10, floors cleared)) (items.json fullRares 6 to 20), before her table, kept (`roll_pick`, saved as laidOut.mystic)
+##     and laid out again in town till one is taken.
+## THE ALTAR FOR EVERY PLAYER (ALTAR_FIXES, below): it shows what the hall pays (holds.gd dust_for: 3 / 6 / 9, a melded or ranked
+## word counting as two); a finger taps it as a town service is tapped (touch.gd _spot_at); its empty hollow says Tap, Click or
+## Press A as he plays; and a page drops only on a story floor, not an endless level.
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
@@ -40,6 +57,11 @@ const QuestLook := preload("res://scripts/quest_look.gd")
 
 ## (the bug hunt's fourth round: a quest's rune over a townsman's head, but on his name, put over the name; on at his yes, 25 Nov 2026, "3. Marker clear (Recommended)")
 static var MARK_CLEAR := true
+## THE MUSTER ROLL (above; docs/story/muster_roll_quest.md section 8). OFF until his yes to the pictures (PICTURES FIRST). It brings
+## the altar's tap and its hollow's line by how he plays with it (altar_tap_on, hollow_line), the teaching wanting both.
+static var MUSTER_QUEST := false
+## THE ALTAR FOR EVERY PLAYER (above): its promise, its tap, its hollow's line, the page only on a story floor. OFF until his yes.
+static var ALTAR_FIXES := false
 const MSG_QUEST := Color("#7af8f0")
 const PIECE := Color("#e8dcc0")
 const PULL := 3.2
@@ -58,6 +80,20 @@ var city_seen := false
 var pieces := 0
 var roll_pages := 0
 var dust := 0
+## THE MUSTER ROLL (MUSTER_QUEST): "" / "found" (started by itself at a stronghold) / "asked" / "given"; taught (his first stronghold
+## broken: the top lines and the altar's pointers over); her pick laid out and not yet taken (game.ts Hero.laidOut.mystic)
+var roll := ""
+var roll_taught := false
+var roll_pick: Array = []
+## (assets/act1/muster_quest.json)
+var R := {}
+## (this visit's: the steps told at the top, the line at the top now and the one waiting behind it ({key, t}); seconds till his line
+## as the stronghold falls, under 0 none; the word each stronghold's guards carried, by its number)
+var _roll_told := {}
+var _roll_top := {}
+var _roll_next := {}
+var _roll_line := -1.0
+var _guard_words := {}
 ## (the ward-stone's hunt on the line at the top: {t, fallen}; the eyrie's scene playing: {phase, t, to, side, said})
 var hunt := {}
 var scene := {}
@@ -85,6 +121,7 @@ var _prompt := ["", ""]
 func _ready() -> void:
 	Q = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act1/quest610.json"))
 	T = Q["text"]
+	R = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act1/muster_quest.json"))
 	_bars = CanvasLayer.new()
 	_bars.layer = 20
 	for i in 2:
@@ -129,6 +166,17 @@ func enter(where: String) -> void:
 	_quip.q = self
 	_quip.z_index = 60
 	place.add_child(_quip)
+	_roll_told = {}
+	_roll_top = {}
+	_roll_next = {}
+	_roll_line = -1.0
+	_guard_words = {}
+	# (THE MUSTER ROLL: her pick still laid out for him, laid out again before her as he comes into a town she is in: game.ts
+	# laidOutAgain)
+	if main.is_home(where):
+		if MUSTER_QUEST and not roll_pick.is_empty() and _mystic_at() != null:
+			_lay_out_pick()
+			main.loot.say(str(R["text"]["offerAgain"]), MSG_QUEST)
 	if where == "town":
 		return
 	var depth: int = main.map.depth
@@ -173,23 +221,56 @@ func enter(where: String) -> void:
 # --- the mystic (game.ts mysticDue, mysticHandIn) ---
 
 ## What the mystic has for this hero: her ask for the feather (the gate down the mountain open), or the feather taken from him; "".
+## (THE MUSTER ROLL, MUSTER_QUEST: what he brings first, the feather then the roll, then her ask for the roll, then the feather's:
+## the roll asked first, the Quarry's stronghold being nearer than the Queen; game.ts handInNear, the web game the other way round)
 func mystic_due() -> String:
 	if not on():
 		return ""
 	if feather == "got":
 		return "featherGive"
+	var r := roll_due()
+	if r != "":
+		return r
 	if feather == "" and int(main.way_depth) >= 6:
 		return "featherAsk"
 	return ""
 
 
+## (game.ts rollDue) The roll brought (three pages his, not given), or her ask for it (the gate down the mountain open, not asked);
+## "". Never for a test hero or in the practice room.
+func roll_due() -> String:
+	if not MUSTER_QUEST or main == null or int(main.get("trial")) > 0 or main.get("practice") == true:
+		return ""
+	if roll != "given" and roll_pages >= int(Q["muster"]["pages"]):
+		return "rollGive"
+	if (roll == "" or roll == "found") and int(main.way_depth) >= 6:
+		return "rollAsk"
+	return ""
+
+
 func mystic_prompt() -> String:
 	var due := mystic_due()
+	if due == "rollAsk" or due == "rollGive":
+		return str(R["text"][due + "Prompt"])
 	return str(T["featherAskPrompt"]) if due == "featherAsk" else (str(T["featherGivePrompt"]) if due == "featherGive" else "")
 
 
 func mystic_hand_in() -> void:
 	var due := mystic_due()
+	if due == "rollAsk":
+		# (her ask: in its own words where he has already been at the cult's door)
+		var line: String = R["text"]["rollAskFound"] if roll == "found" else R["text"]["rollAsk"]
+		roll = "asked"
+		main.sfx.play("power", linear_to_db(0.6))
+		main.giver_says("mystic", line, MSG_QUEST)
+		if main.guide != null:
+			main.guide.spoken("mystic")
+		return
+	if due == "rollGive":
+		_roll_given()
+		if main.guide != null:
+			main.guide.spoken("mystic")
+		return
 	if due == "featherAsk":
 		feather = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
@@ -231,6 +312,9 @@ func turn_in_for() -> String:
 	if loot.ring_lit and loot.furnace == "out":
 		return "armourer"
 	if on() and feather == "got":
+		return "mystic"
+	# (THE MUSTER ROLL: three pages his, the roll not given)
+	if on() and roll_due() == "rollGive":
 		return "mystic"
 	# (QUESTS1115)
 	if main.quest1115 != null and main.quest1115.on():
@@ -369,6 +453,9 @@ func drop_dust(at: Vector2, n: int, wait := 0.0) -> void:
 func roll_page_at(at: Vector2) -> void:
 	if not bool(Q["switches"]["muster"]):
 		return
+	# (ALTAR_FIXES: never on an endless level, as the game's own rollPageAt has it)
+	if ALTAR_FIXES and not main.story_here():
+		return
 	var lying := 0
 	for t in _things:
 		if t["what"] == "roll":
@@ -423,6 +510,11 @@ func _took(t: Dictionary) -> void:
 			main.sfx.play("rare")
 			main.loot.say(str(T["rollGot"][roll_pages - 1]), MSG_QUEST)
 			main.fx.float_text(h.world.x, h.world.y, "MUSTER ROLL %d / %d" % [roll_pages, int(Q["muster"]["pages"])], QuestLook.name_color(PIECE))
+			# (THE MUSTER ROLL: his first page taken, he is taught; once, at the top, how many he has)
+			if MUSTER_QUEST and not roll_taught:
+				roll_taught = true
+				if roll_on() and (roll == "found" or roll == "asked") and roll_pages < int(Q["muster"]["pages"]):
+					_tell_top("more")
 
 
 # --- each frame ---
@@ -434,11 +526,325 @@ func _process(dt: float) -> void:
 	_frame_town()
 	_step_scene(dt)
 	_take_things(dt)
+	_roll_tick(dt)
 	_prompt = ["", ""]
 	if pillars != null and is_instance_valid(pillars) and pillars.near() >= 0:
 		_prompt = ["E: " + str(T["pillarPrompt"]), "pillar"]
 		if Input.is_action_just_pressed("interact") and main.hero.alive and not main._inv.visible:
 			pillars.set_piece(pillars.near())
+
+
+# --- THE MUSTER ROLL (MUSTER_QUEST; docs/story/muster_roll_quest.md) ---
+
+## Whether the roll's steps are played here: the switch on, the quest line on, a story place, not a test hero or the practice room.
+func roll_on() -> bool:
+	return MUSTER_QUEST and on() and main != null and main.story_here() and int(main.get("trial")) <= 0 and main.get("practice") != true
+
+
+func altar_fixes() -> bool:
+	return ALTAR_FIXES
+
+
+## (ALTAR_FIXES, and MUSTER_QUEST's teaching that wants it) A finger taps a stronghold's altar, its door sealed, as a town service.
+func altar_tap_on() -> bool:
+	return ALTAR_FIXES or MUSTER_QUEST
+
+
+## How he plays now: "touch" (fingers), "pad" (a controller), "keys" (a mouse and keys): the altar's lines by it.
+func how_played() -> String:
+	if main.pad_live:
+		return "pad"
+	if main._touch != null and main._touch.on:
+		return "touch"
+	return "keys"
+
+
+## The altar's empty hollow's faint line (ALTAR_FIXES or MUSTER_QUEST: by how he plays; else the game's, as with a mouse).
+func hollow_line() -> String:
+	return str(R["hollow"][how_played() if altar_tap_on() else "keys"])
+
+
+## The step he is on (section 4 of the doc), read from what is on the floor now: "find", "guards", "take", "spare", "altar", "door",
+## "waves", "page", "more", "back", or "" (not under way, or given).
+func roll_step() -> String:
+	if not roll_on() or roll == "" or roll == "given":
+		return ""
+	if roll_pages >= int(Q["muster"]["pages"]):
+		return "back"
+	for t in _things:
+		if t["what"] == "roll":
+			return "page"
+	var n := roll_hold()
+	if n >= 0:
+		return _hold_step(n)
+	return "more" if roll_pages > 0 else "find"
+
+
+## Past the Quarry: on a floor deeper, or the Quarry cleared (the left line "Find a cult stronghold.").
+func roll_past_quarry() -> bool:
+	return int(main.loot.cleared) >= 6 or (not main.is_home(main.place) and main.map != null and int(main.map.depth) > 6)
+
+
+## The stronghold he is at, not yet won: the hall he is in; else of those whose gate is within MEET tiles or one of whose guards he
+## sees, the nearest. -1: none (or not a story floor 6 to 10).
+func roll_hold() -> int:
+	if holds == null or not is_instance_valid(holds) or main.map == null or main.is_home(main.place):
+		return -1
+	if int(main.map.depth) < 6 or int(main.map.depth) > 10:
+		return -1
+	if holds.inside >= 0 and not holds.st[holds.inside]["won"]:
+		return holds.inside
+	var best := -1
+	var bd := INF
+	for q in holds.data["holds"]:
+		var n := int(q["n"])
+		if holds.st[n]["won"]:
+			continue
+		var d: float = Vector2(float(q["altar"]["x"]), float(q["altar"]["y"])).distance_to(main.hero.world)
+		if d > float(R["meet"]) and not _guard_seen(q):
+			continue
+		if d < bd:
+			bd = d
+			best = n
+	return best
+
+
+func _hold_step(n: int) -> String:
+	var s: Dictionary = holds.st[n]
+	if s["entered"]:
+		return "waves"
+	if s["open"]:
+		return "door"
+	if not _guards_of(holds.hold(n)).is_empty():
+		return "guards"
+	if not s["words"].is_empty() or roll_word_for(n) != "":
+		return "altar"
+	return "take" if _word_lying(holds.hold(n)) else "spare"
+
+
+## (a stronghold's guards alive)
+func _guards_of(q: Dictionary) -> Array:
+	var ids: Array = q["guardIds"].map(func(x): return int(x))
+	var out: Array = []
+	for m in main._monsters.list:
+		if is_instance_valid(m) and not m.dead and ids.has(int(m.pack_id)):
+			out.append(m)
+	return out
+
+
+func _guard_seen(q: Dictionary) -> bool:
+	for m in _guards_of(q):
+		if m.seen:
+			return true
+	return false
+
+
+## (a word lying on the floor near stronghold `q`'s altar)
+func _word_lying(q: Dictionary) -> bool:
+	var a := Vector2(float(q["altar"]["x"]), float(q["altar"]["y"]))
+	for d in main.loot._drops:
+		if d["kind"] == "word" and (d["at"] as Vector2).distance_to(a) <= float(R["meet"]):
+			return true
+	return false
+
+
+## The word to give stronghold `n`'s altar: the guard's word if he holds it and the altar would take it, else his first spare word
+## that it would; "".
+func roll_word_for(n: int) -> String:
+	var loot = main.loot
+	for w in _guard_words.get(n, []):
+		if int(loot.words.get(w, 0)) > 0 and holds.problem(n, w) == "":
+			return w
+	for w in loot.held():
+		if holds.problem(n, w) == "":
+			return w
+	return ""
+
+
+## The altar's teaching (section 4): he has not been taught, the step is `altar`, at stronghold `n`.
+func roll_teach_altar(n: int) -> bool:
+	return roll_on() and not roll_taught and roll_step() == "altar" and roll_hold() == n
+
+
+## Where the tap's ghost lies (the altar of the stronghold whose teaching is up, the altar's tap on), or null.
+func altar_ghost():
+	if not altar_tap_on():
+		return null
+	var n := roll_hold()
+	if n < 0 or not roll_teach_altar(n):
+		return null
+	var q: Dictionary = holds.hold(n)
+	return Vector2(float(q["altar"]["x"]), float(q["altar"]["y"]))
+
+
+## What of the step is said at the top (its key in muster_quest.json `top`), or "" where nothing is: the Quarry's "find" only in it;
+## "spare" only at the altar; "more" told as the first page is taken; "back" is the game's own "Return to the MYSTIC.".
+func _top_key(step: String) -> String:
+	match step:
+		"", "back", "more":
+			return ""
+		"find":
+			return "find" if main.place == "floor6" else ""
+		"spare":
+			var n := roll_hold()
+			return "spare" if n >= 0 and holds.altar_near() == n else ""
+	return step
+
+
+func _tell_top(key: String) -> void:
+	var it := {"key": key, "t": float(R["show"])}
+	# (the self-start's line holds its time; the step's waits behind it)
+	if not _roll_top.is_empty() and _roll_top["key"] == "found" and float(_roll_top["t"]) > 0.0 and key != "found":
+		_roll_next = it
+	else:
+		_roll_top = it
+		_roll_next = {}
+
+
+## (guide.gd banner, after the furnace's and before the "Speak to" line) The roll's line at the top: each step's once a visit as it
+## comes, SHOW seconds, counted only while it is seen, waiting behind the floor's name (furnace.gd banner's way); {} else.
+func roll_banner(seen: bool, dt: float) -> Dictionary:
+	if not roll_on():
+		_roll_top = {}
+		_roll_next = {}
+		return {}
+	if not roll_taught and (roll == "found" or roll == "asked"):
+		var k := _top_key(roll_step())
+		if k != "" and not _roll_told.has(k):
+			_roll_told[k] = true
+			_tell_top(k)
+	if _roll_top.is_empty():
+		return {}
+	if main._hud != null and not main._hud.floor_card.is_empty():
+		return {}
+	if seen:
+		_roll_top["t"] = float(_roll_top["t"]) - dt
+	if float(_roll_top["t"]) <= 0.0:
+		_roll_top = _roll_next
+		_roll_next = {}
+		if _roll_top.is_empty():
+			return {}
+	var key: String = _roll_top["key"]
+	var top: Array = R["top"][key]
+	var text: String = top[0]
+	var sub: String = top[1]
+	match key:
+		"waves":
+			text = text % int(Q["hold"]["waves"]["n"])
+		"more":
+			text = text % [roll_pages, int(Q["muster"]["pages"])]
+		"altar":
+			sub = str(R["altarSub"][how_played()])
+	return {"caption": "QUEST", "text": text, "sub": sub}
+
+
+## (holds.gd _won) A stronghold won: his line a second after "The stronghold falls." the first time; taught where all three pages
+## were his already.
+func hold_won(_n: int) -> void:
+	if not roll_on() or roll == "given" or roll_taught:
+		return
+	_roll_line = float(R["lineAfter"])
+	if roll_pages >= int(Q["muster"]["pages"]):
+		roll_taught = true
+
+
+## Each frame: his line as the stronghold falls; the guards' words noted; the self-start.
+func _roll_tick(dt: float) -> void:
+	if _roll_line >= 0.0:
+		_roll_line -= dt
+		if _roll_line < 0.0 and main._speech != null:
+			var V: Dictionary = main._speech.V
+			main._speech.say(str(V.get("holdFalls", {}).get(main.hero.cls, "")))
+	if not roll_on() or holds == null or not is_instance_valid(holds) or main.map == null or main.is_home(main.place):
+		return
+	if int(main.map.depth) < 6 or int(main.map.depth) > 10:
+		return
+	for q in holds.data["holds"]:
+		for m in _guards_of(q):
+			if not m.carries.is_empty():
+				_guard_words[int(q["n"])] = m.carries.duplicate()
+	# (THE SELF-START: never spoken to her, he comes to a stronghold)
+	if roll == "" and main.hero.alive and roll_hold() >= 0:
+		roll = "found"
+		if not roll_taught:
+			_roll_told["found"] = true
+			_tell_top("found")
+
+
+# --- her pick (game.ts rollHandIn, layOut, pickTaken; act2/quest1115.gd the armourer's, its pattern) ---
+
+## The roll given: what it names, and his pick of three fully modded rares laid out before her, at max(1, power, min(10, floors
+## cleared)) (the baked levels 6 to 20).
+func _roll_given() -> void:
+	var loot = main.loot
+	roll = "given"
+	var P: Dictionary = R["pick"]
+	var lv := clampi(maxi(maxi(1, int(main.last_floor)), mini(int(P["most"]), int(loot.cleared))), int(P["low"]), int(P["high"]))
+	var pool: Dictionary = loot._full_rares.get(str(lv), {})
+	roll_pick = []
+	for sl in P["slots"]:
+		var l: Array = pool.get(sl, [])
+		if not l.is_empty():
+			roll_pick.append(l[randi() % l.size()].duplicate(true))
+	main.sfx.play("rare")
+	main.giver_says("mystic", str(R["text"]["rollGiven"]), MSG_QUEST)
+	_lay_out_pick()
+
+
+func _mystic_at():
+	if main.town == null or not is_instance_valid(main.town):
+		return null
+	for st in main.town.data["stations"]:
+		if st["kind"] == "mystic":
+			return Vector2(float(st["x"]), float(st["y"]))
+	return null
+
+
+## His pick laid out before the mystic, a piece on each of three tiles of floor apart, nearest the hero first (quest1115.gd _lay_out).
+func _lay_out_pick() -> void:
+	var at0 = _mystic_at()
+	if roll_pick.is_empty() or at0 == null:
+		return
+	var ar: Vector2 = at0
+	var P: Dictionary = R["pick"]
+	var M = main.map
+	var h: Vector2 = main.hero.world
+	var spots: Array = []
+	for ty in range(floori(ar.y) - 4, floori(ar.y) + 5):
+		for tx in range(floori(ar.x) - 4, floori(ar.x) + 5):
+			if not M.walkable(tx, ty) or M.walk[ty * M.w + tx] != 1:
+				continue
+			var p := Vector2(tx + 0.5, ty + 0.5)
+			var from := p.distance_to(ar)
+			if from < 1.2 or from > float(P["before"]) + 1.6:
+				continue
+			# (not under his feet: a piece within his reach as it is laid would be his at once, loot.gd GEAR_TAKE)
+			if p.distance_to(h) < main.loot.GEAR_TAKE + 0.4:
+				continue
+			spots.append({"at": p, "d": p.distance_to(h) + 0.5 * absf(from - float(P["before"]))})
+	spots.sort_custom(func(a, b): return a["d"] < b["d"])
+	var chosen: Array = []
+	for sp in spots:
+		if chosen.size() >= roll_pick.size():
+			break
+		var apart := true
+		for c in chosen:
+			if c.distance_to(sp["at"]) < float(P["apart"]):
+				apart = false
+		if apart:
+			chosen.append(sp["at"])
+	main.loot.take_back("mystic")
+	for i in roll_pick.size():
+		var at: Vector2 = chosen[i] if i < chosen.size() else main.loot.floor_near(ar + Vector2((i - 1) * float(P["apart"]), float(P["before"])))
+		main.loot.lay_pick(at, roll_pick[i], "mystic")
+
+
+## (loot.gd, as he takes one of her pick: already in his bag) The others laid with it go back.
+func pick_taken(by: String) -> void:
+	if by != "mystic":
+		return
+	roll_pick = []
+	main.loot.say(str(R["text"]["offerTaken"]), MSG_QUEST)
 
 
 ## What E would do here, of the quest line: [shown, what].

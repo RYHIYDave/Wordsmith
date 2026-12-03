@@ -687,6 +687,8 @@ func _use() -> void:
 		"mystic":
 			# (QUESTS610, game.ts handInNear, mysticDue: her ask for the Queen's feather, or the feather taken from him: act1/quest610.gd)
 			# (QUESTS1115: and her jar, act2/quest1115.gd; what he brings back first, before any new ask)
+			# (THE MUSTER ROLL, MUSTER_QUEST: mystic_due gives it too, in its place: the feather brought, the roll brought, then her ask
+			# for the roll, then for the feather; the jar brought before the roll's)
 			var feather: String = main.quest610.mystic_due() if main.quest610 != null else ""
 			var jar: String = main.quest1115.jar_due() if main.quest1115 != null else ""
 			if feather == "featherGive" or (feather != "" and jar != "jarGive"):

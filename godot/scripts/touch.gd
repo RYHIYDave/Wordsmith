@@ -35,7 +35,7 @@ const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
 ## (main.ts SPOT_SIZE: how wide either side and how tall a thing is touched, game pixels)
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
-	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42]}
+	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30]}
 const KEEP := "user://touch.cfg"
 ## AUTO AIM WITH A MOUSE (his words, 27 Nov 2026, playing on his computer: “and no options for targetting like auto aim”): the pause
 ## panel's ATTACKS switch on a computer too, two ways: WHERE YOU POINT (the mouse, as before) or AUTO AIM (each blow at the enemy the
@@ -581,7 +581,7 @@ func _process(dt: float) -> void:
 		var dd: float = h.world.distance_to(at)
 		if moving or float(errand["t"]) > 12.0 or (aim["active"] and aim["held"]):
 			errand = {}
-		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else 1.6))):
+		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else 1.6)))):
 			if errand["kind"] != "body":
 				_press("interact")
 				_after_interact = true
@@ -722,6 +722,17 @@ func _spot_at(p: Vector2) -> Dictionary:
 	elif main.loot != null and main.loot._body != null and not main.loot._body["searched"]:
 		var b: Vector2 = main.loot._body["at"]
 		test.call("body", "body", b, b)
+	# (A STRONGHOLD'S ALTAR, its door sealed: touched, he is walked to it and it is used there, as E does: act1/quest610.gd
+	# altar_tap_on, ALTAR_FIXES or MUSTER_QUEST)
+	var q6 = main.get("quest610")
+	if town == null and q6 != null and q6.altar_tap_on():
+		for hs in [q6.holds, q6.rooms]:
+			if hs == null or not is_instance_valid(hs):
+				continue
+			for q in hs.data["holds"]:
+				if not hs.st[int(q["n"])]["open"]:
+					var a := Vector2(float(q["altar"]["x"]), float(q["altar"]["y"]))
+					test.call("altar", "altar", a, a)
 	# (THE CHAINED RARE, while his chains hold him: touched, he is walked to and his chains broken there: chained_rare.gd)
 	for cr in main.get("chained_rares"):
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():

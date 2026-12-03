@@ -142,7 +142,7 @@ func run(main, hero, dir: String) -> void:
 	await M._snap(dir + "/g01_gate_asleep.png")
 	var near: int = R.altar_near()
 	await _wait(0.1)
-	_line(near == 0 and str(R.prompt[0]).begins_with("E: Altar"), "beside it: '%s' (altar %d; he at %s, it at %s)" % [R.prompt[0], near, str(h.world), str(a)])
+	_line(near == 0 and str(R.prompt[0]) == "E: Give words to open the door", "beside it: '%s' (altar %d; he at %s, it at %s)" % [R.prompt[0], near, str(h.world), str(a)])
 	# --- THE ALTAR'S HALF: a word laid
 	M.loot.words["fire"] = 1
 	M._inv.open_altar(0, R)

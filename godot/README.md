@@ -3880,6 +3880,48 @@ Story lane's, `docs/story/key_holders_at_the_gate.md`; the rules and numbers Des
   10). `--only=keygatefilm` both on: 10 stills and 442 frames, every still and the frames looked at: names and lines over nothing.
   Not one SCRIPT ERROR.
 
+## The Muster Roll: the mystic's quest that teaches the first stronghold, and the altar for every player (the Build agent, 3 Dec 2026; MUSTER_QUEST and ALTAR_FIXES OFF until his yes to the pictures)
+
+The plan: `docs/story/muster_roll_quest.md` (branch story/the-muster-roll-teaches-the-altar, merged here). His words: “Use the
+mystic Muster Roll quest to introduce the stronghold altar mechanics and then we can be done with the stronghold quest”.
+- THE SWITCHES are static vars in `act1/quest610.gd` (not in `quest610.json`: that file is made by `tools/godot_holds.ts` from the
+  web game): `MUSTER_QUEST` and `ALTAR_FIXES`, both false. The Godot-only words are in a file of their own,
+  `assets/act1/muster_quest.json` (her ask, its "found" form, her given line, the top lines, the left lines' numbers, the
+  hollow's line by device, the teaching line, her pick's numbers).
+- MUSTER_QUEST: on floors 6 and on (`way_depth` >= 6) the mystic asks for the roll before her feather (`mystic_due`: featherGive,
+  then `roll_due`'s rollGive or rollAsk, then featherAsk); not for a test hero, nor in the practice room, nor on an endless level.
+  On floors 6 to 10, at his first sight of a guard or within 10 tiles of a stronghold's gate, the quest starts itself ("A cult
+  STRONGHOLD."), and her ask then has its own words. Each step has its line on the left (`guide.gd` QUEST_LOG) and, until his
+  first stronghold falls, a top line for 6 s counted only while seen (`roll_banner`): find, guards, take the guard's word, give
+  the altar a word (Tap the altar / press E / press B, as he plays), the door, the waves ("Defeat 5 WAVES." and wave n of 5 on the
+  left), the fall, the page, n of 3 PAGES. At the altar: his word pointed at, then the hollow, then OPEN THE DOOR with "ONE WORD
+  OPENS IT. MORE MAKE IT HARDER, AND RICHER." in cyan over it (the guide's cyan pointer, `inventory.gd altar_teach`); the tap's
+  ghost over the altar with a finger. The hero's line 1 s after the fall (`voices.json holdFalls`, six classes: TEXT ONLY, no
+  takes yet: Sound's later). Taught once a page is taken; a page in an old save counts as taught. Three pages: "Return to the
+  MYSTIC.", her rune over the waypoint; brought, her line and her pick laid before her: a belt, an amulet and a ring at his level
+  (the deepest floor reached or cleared, 6 to 20), one to take, the others taken back; kept in the save (`roll`, `rollTaught`,
+  `laidOut.mystic`) and laid out again on coming into town. The rares of levels 6 to 9 are baked (`tools/godot_loot.ts`, seed 610;
+  `items.json fullRares` "6" to "9"; 10 to 20 as before). MUSTER_QUEST brings the altar's tap and its hollow's line with it.
+- ALTAR_FIXES, for every player: the altar promises what the hall pays (3 / 6 / 9 runedust, a melded word as two: `holds.gd
+  dust_for`, one reckoning for both); it can be tapped on a phone as a town service is (`touch.gd`, walked to and opened); its empty
+  hollow says Tap, Click or Press A as he plays; a page drops only on a story floor, never on an endless level.
+- Off, the game is as today: her feather first, no roll, the altar's 2 / 4 / 6 and its mouse line, no tap, a page on an endless
+  level. Two mends with the switches either way: the altar's half lets go of its stronghold as the screen closes
+  (`inventory.gd toggle`, `altar_holds`), and `_holds_dust` never reads a stronghold of a floor already left.
+- THE CHECK, `--only=musterquest --shots=<dir>` (`check_muster_quest.gd`): off; ALTAR_FIXES alone; both on, the quest through
+  (her ask, every step's left and top lines in order, the pointers, the tap, the five waves, the fall and his line a second
+  after it, the page, taught, floor 7 with no top lines, three pages, the return, her pick, saved and read back, laid out again,
+  one taken); then the cases (the self-start, leaving mid-way, a fall, no spare word, floor 7 first, an old save with a page,
+  endless, the practice room, a test hero, the six hero lines, the lines by device). A fall is checked through the save, not
+  played. Pictures for him: m_NN_<what>.png.
+
+CHECKS, 3 Dec 2026, by 02:10 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+--rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `musterquest` 45 checks,
+0 wrong (the switches off, on alone and both on, in the one run); `quests610` 41 of 41; `save_write` then `save_read` 11 of 11;
+`holdfronts` done; `doorwords` 17 checks, 1 wrong [16] and `altarrooms` 12 checks, 1 wrong [5]: both only their old
+expectation "E: Altar", the prompt "E: Give words to open the door" since 61ff7cee, the line seen in both logs; the two
+expectations put right here, not run again. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

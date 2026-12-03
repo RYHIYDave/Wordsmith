@@ -235,7 +235,9 @@ Smaller:
 - **The Swamp Colossus.** A slammed tentacle is described as hittable anywhere along the line it lies on (armShape), but the
   game never uses that: blows reach it only at its root, out in the water. The old pink ring standing in for the pillars is
   still drawn under his own pillar fire.
-- **The quest line.** A muster roll page drops even if the mystic never asked for the roll.
+- **The quest line.** A muster roll page drops even if the mystic never asked for the roll. (The game's own way too, kept: 3 Dec
+  2026, the Muster Roll brought over, act1/quest610.gd MUSTER_QUEST, OFF till his yes, gives her ask for it, its steps, and her
+  pick when it is brought; with ALTAR_FIXES, also off till his yes, no page drops on an endless level.)
 
 ## In the game, found while bringing over Lasting's, Fleeting's and Vast's looks (15 Nov 2026)
 
