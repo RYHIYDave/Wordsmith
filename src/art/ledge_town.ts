@@ -23,8 +23,12 @@ export const TOWN_AT: [number, number] = [192, 100];
 export const SWAMP_AT: [number, number] = [70, 92];
 const PINK = FLAME.map(rgbOf);
 
-/** Paint the town into `buf` (w by h picture pixels of the sky's land), its middle at game pixel `town` of it and the swamp's at `swamp`. */
-export function paintTown(buf: Uint8ClampedArray, w: number, h: number, hidden: (px: number, py: number) => boolean, town: readonly [number, number] = TOWN_AT, swamp: readonly [number, number] = SWAMP_AT): void {
+/**
+ * Paint the town into `buf` (w by h picture pixels of the sky's land), its middle at game pixel `town` of it and the swamp's at `swamp`.
+ * (LOOKOUT_ART, the Ledge Road's lookouts: seen from further off, `scale` of its size about its middle, and `far` of the way further
+ * into the air's haze; as the eyrie sees it, 1 and 0.)
+ */
+export function paintTown(buf: Uint8ClampedArray, w: number, h: number, hidden: (px: number, py: number) => boolean, town: readonly [number, number] = TOWN_AT, swamp: readonly [number, number] = SWAMP_AT, scale = 1, far = 0): void {
   const gw = Math.floor(w / 2);
   const gh = Math.floor(h / 2);
   const get = (gx: number, gy: number): RGB => {
@@ -32,11 +36,11 @@ export function paintTown(buf: Uint8ClampedArray, w: number, h: number, hidden: 
     return [buf[o], buf[o + 1], buf[o + 2]];
   };
   /** Lay one game pixel, `haze` of the way to what is behind it (all of it is far off, in the air's blue); a cloud below the ledge hides it. */
-  const put = (x: number, y: number, c: RGB, haze = 0.3): void => {
-    const gx = Math.round(x);
-    const gy = Math.round(y);
+  const put = (x0: number, y0: number, c: RGB, haze = 0.3): void => {
+    const gx = Math.round(scale === 1 ? x0 : town[0] + (x0 - town[0]) * scale);
+    const gy = Math.round(scale === 1 ? y0 : town[1] + (y0 - town[1]) * scale);
     if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) return;
-    const m = mixc(c, get(gx, gy), haze);
+    const m = mixc(c, get(gx, gy), far ? haze + (1 - haze) * far : haze);
     for (let dy = 0; dy < 2; dy++) {
       for (let dx = 0; dx < 2; dx++) {
         if (hidden(gx * 2 + dx, gy * 2 + dy)) continue;

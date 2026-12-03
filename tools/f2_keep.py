@@ -41,9 +41,14 @@ COURSE = 12         # the outer walls' courses, picture pixels
 WALL = 150          # the outer walls' height (their faces), picture pixels
 CUT = 88            # where a face is cut: this many picture pixels above its anchor (the look's faces' foot below it)
 SEED = 271127
-X0T, X1T, Y0T, Y1T = 1, 14, 68, 76     # the building's tiles: x 1 to 13, y 68 to 75 (edges 1..14, 68..76)
-DOOR = (70, 75)     # the east face's tiles that the gatehouse stands on (its gable in front)
-TOWER_AT = (11, 73) # the tower's tiles: x 11 to 13, y 73 to 75
+# THE PLACE: floor 2 (godot/assets/floor2) or, with WS_PLACE, another laying of it (floor2v3: the longer floor 2, the cell row's;
+# card 6): the building stands round its start room as on floor 2, wherever the room is
+PLACE = os.environ.get("WS_PLACE", "floor2")
+_START = [r for r in json.load(open(os.path.join(ROOT, "..", PLACE, "layout.json")))["rooms"] if r["kind"] == "start"][0]
+_RX, _RY = _START["x"], _START["y"]     # floor 2's: 2, 69
+X0T, X1T, Y0T, Y1T = _RX - 1, _RX + 12, _RY - 1, _RY + 7     # the building's tiles: on floor 2 x 1 to 13, y 68 to 75 (edges 1..14, 68..76)
+DOOR = (_RY + 1, _RY + 6)     # the east face's tiles that the gatehouse stands on (its gable in front): on floor 2 70 to 74
+TOWER_AT = (_RX + 9, _RY + 4) # the tower's tiles: on floor 2 x 11 to 13, y 73 to 75
 LEFT = ["face left 10", "face left 11", "face left 12", "face left 13", "face left 14"]
 RIGHT = ["face right 10", "face right 11", "face right 12", "face right 13"]
 OUTER_L = ["face left", "face left 1", "face left 2", "face left 3"]
@@ -59,13 +64,30 @@ JOINT = (14, 12, 36)
 
 def main() -> None:
     rng = np.random.default_rng(SEED)
-    d = json.load(open(os.path.join(ROOT, "floor2.json")))
-    pics = json.load(open(os.path.join(ROOT, "floor2_pics.json")))
-    sheet = Image.open(os.path.join(ROOT, "floor2.png")).convert("RGBA")
+    d = json.load(open(os.path.join(ROOT, PLACE + ".json")))
+    pics = json.load(open(os.path.join(ROOT, PLACE + "_pics.json")))
+    sheet = Image.open(os.path.join(ROOT, PLACE + ".png")).convert("RGBA")
 
     def pic(name: str) -> np.ndarray:
         x, y, w, h, _ax, _ay = pics[name]
         return np.array(sheet.crop((x, y, x + w, y + h)))
+
+    # (another laying of floor 2 names its pictures in the order its look first meets them: floor 2's names, by which the faces
+    # are picked here, are found in it by their pixels)
+    global LEFT, RIGHT, OUTER_L, OUTER_R
+    if PLACE != "floor2":
+        pics2 = json.load(open(os.path.join(ROOT, "floor2_pics.json")))
+        sheet2 = Image.open(os.path.join(ROOT, "floor2.png")).convert("RGBA")
+
+        def key(sh: Image.Image, v: list) -> tuple:
+            x, y, w, h, ax, ay = v
+            return (w, h, ax, ay, sh.crop((x, y, x + w, y + h)).tobytes())
+        mine = {key(sheet, v): n for n, v in pics.items() if n.startswith("face ")}
+        same = {n: mine.get(key(sheet2, pics2[n])) for n in LEFT + RIGHT + OUTER_L + OUTER_R}
+        lost = [n for n, m in same.items() if m is None]
+        if lost:
+            print("keep: floor 2's faces not in %s: %s" % (PLACE, lost))
+        LEFT, RIGHT, OUTER_L, OUTER_R = ([same[n] for n in group if same[n]] for group in (LEFT, RIGHT, OUTER_L, OUTER_R))
 
     # the look's own windowed faces on the building's tiles (their feet kept, so the room's windows and their glow stay)
     own = {}
@@ -296,7 +318,7 @@ def main() -> None:
         big[:h, cx:cx + w] = im
         out.append([cx, 0, w, h, int(sx), int(sy), float(depth)])
         cx += w + 1
-    Image.fromarray(big).save(os.path.join(ROOT, "floor2_keep.png"))
+    Image.fromarray(big).save(os.path.join(ROOT, PLACE + "_keep.png"))
     lo_x = min(p[1] for p in pieces)
     lo_y = min(p[2] for p in pieces)
     hi_x = max(p[1] + p[0].shape[1] for p in pieces)
@@ -307,11 +329,11 @@ def main() -> None:
     for im, sx, sy, _d in pieces:
         ys, xs = np.nonzero(im[..., 3] > 0)
         cov[(sy - lo_y + ys) // G, (sx - lo_x + xs) // G] = True
-    Image.fromarray((cov * 255).astype(np.uint8)).save(os.path.join(ROOT, "floor2_keep_cover.png"))
-    info = {"sheet": "floor2_keep.png", "pieces": out, "inside": [X0T, Y0T, X1T, Y1T],
+    Image.fromarray((cov * 255).astype(np.uint8)).save(os.path.join(ROOT, PLACE + "_keep_cover.png"))
+    info = {"sheet": PLACE + "_keep.png", "pieces": out, "inside": [X0T, Y0T, X1T, Y1T],
             "lights": inside_lights(d),
-            "cover": {"x": lo_x / 2, "y": lo_y / 2, "grain": G / 2, "file": "floor2_keep_cover.png"}}
-    json.dump(info, open(os.path.join(ROOT, "floor2_keep.json"), "w"))
+            "cover": {"x": lo_x / 2, "y": lo_y / 2, "grain": G / 2, "file": PLACE + "_keep_cover.png"}}
+    json.dump(info, open(os.path.join(ROOT, PLACE + "_keep.json"), "w"))
     print("keep: %d pieces, %d picture pixels higher (the tower %d more), the sheet %dx%d; %d lights inside" % (len(out), RISE, TOWER, W, H, len(info["lights"])))
 
 
@@ -339,7 +361,7 @@ def gatehouse(d: dict, pics: dict, sheet: Image.Image) -> dict:
 
 def inside_lights(d: dict) -> list:
     """The lights of the things standing inside the building (its braziers, the waypoint's glow and light), game pixels."""
-    L = json.load(open(os.path.join(ROOT, "..", "floor2", "layout.json")))
+    L = json.load(open(os.path.join(ROOT, "..", PLACE, "layout.json")))
     w = L["w"]
     T = L["tiles"]
     pts = []

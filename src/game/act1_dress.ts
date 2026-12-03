@@ -22,6 +22,8 @@
 
 import { F8F9_FIX } from './f8f9';
 import { levels2 } from './levels2';
+import { LOOKOUT_ART } from './longer_floors';
+import { LOOKOUT_PIECES, RAIL_SPAN, RAIL_WAYS } from '../art/lookouts';
 import { RNG } from '../engine/rng';
 import { act1Floor, cityFloor } from './act1';
 import { dressAct2 } from './act2_dress';
@@ -853,6 +855,8 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
     }
   }
   const ownDress = (role: string): boolean => lairsHere && (role === 'lair' || role === 'side');
+  // ---- (LONGER, floor 7: game/longer_floors.ts) THE LEDGE ROAD'S LOOKOUTS' OWN DRESSING (LOOKOUT_ART, off): laid last, below
+  // (`dressLookouts`), so that the rest of the floor is dressed as it is with the switch off, by the same dice.
 
   // ---- ACT1_SCENES: each open area's things together as one of the floor's scenes, in its outer band
   const scened = ACT1_SCENES.on && ACT1_SCENES.floors.includes(n) && !!ACT1_SCENE_SETS[n];
@@ -1033,6 +1037,9 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
     }
   }
 
+  // ---- (LONGER, floor 7) THE LOOKOUTS' OWN DRESSING, in place of what the road's dressing laid in them (LOOKOUT_ART, off)
+  if (LOOKOUT_ART.on && land.lookouts && land.drop) dressLookouts(L, land, props, whole, put);
+
   // THE GAME'S OWN THINGS AS THE FLOOR'S: its barrels and urns are its two breakables (render/act1_pieces.ts)
   L.props.push(...props);
   if (hazards.length) {
@@ -1042,4 +1049,165 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
   void laneDist;
   void ((land: Land) => land);
   return out;
+}
+
+/**
+ * (LONGER, floor 7: LOOKOUT_ART) THE LEDGE ROAD'S LOOKOUTS DRESSED, the art lane's (art/lookouts.ts; the plan's card 3: a wider ledge,
+ * a chest, quiet, the sky opening beyond it). In each lookout, what the road's own dressing laid there taken up (its things that
+ * stand about and lie, its rope rail; never a barrel, urn or chest of the game's, nor the cult's camp), and laid instead, none of it
+ * in the way (all walked through, as the road's things are: DOODADS_THROUGH), none on the chest nor on a barrel or urn:
+ *   ITS RAIL along its lip over the drop, where the lip looks toward the eye: a post every RAIL_SPAN, the rail on to the next;
+ *   A CAIRN at the rail's one end;
+ *   A VIEWING STONE set back from the lip's middle, facing out;
+ *   ITS OWN PIECES, each lookout's a little different, in the order the trail comes to them: the first a wind-bent pine at the
+ *   rail's other end and flowers in the rock; the second a cold hearth and a coil of rope; the third the rail broken at its middle,
+ *   a streamer on a pole at its other end, stones stacked small and a feather caught on the rock.
+ * Its own dice (each lookout's seed), so that nothing else of the floor is laid otherwise.
+ */
+function dressLookouts(
+  L: Level,
+  land: Land,
+  props: PropInst[],
+  whole: (x: number, y: number) => boolean,
+  put: (name: string, x: number, y: number, solid: boolean, variant?: number, at?: { x: number; y: number }) => PropInst,
+): void {
+  const f = L.floor;
+  const W = f.w;
+  const P = LOOKOUT_PIECES;
+  const camp = new Set<string>([...CAMP.things, ...CAMP.big, ...CAMP.lying]);
+  const blobs = land.lookouts!.map((k) => land.areas[k].blob);
+  // (what the road laid in them, taken up)
+  for (let i = props.length - 1; i >= 0; i--) {
+    const p = props[i];
+    if (p.kind !== 'piece' || p.solid || !p.name || camp.has(p.name)) continue;
+    const reach = p.name.startsWith('rope rail') ? 1.2 : 1.08;
+    if (blobs.some((b) => blobDist(b, p.x, p.y) < reach)) props.splice(i, 1);
+  }
+  const fallsAway = (x: number, y: number): boolean => {
+    const tx = Math.floor(x);
+    const ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= W || ty >= f.h) return false;
+    return land.drop![ty * W + tx] === 1;
+  };
+  const ground = (x: number, y: number): boolean => whole(Math.floor(x), Math.floor(y)) && L.walk[Math.floor(y) * W + Math.floor(x)] === 1;
+  blobs.forEach((b, idx) => {
+    const rng = new RNG((b.seed * 7919 + 1013) >>> 0);
+    // (the game's own things in it, kept clear: its chest, its barrels and urns)
+    const own = L.props.filter((p) => p.kind !== 'piece' && blobDist(b, p.x, p.y) < 1.3).map((p) => [p.x, p.y] as [number, number]);
+    const clearOf = (x: number, y: number, r: number): boolean => own.every(([ox, oy]) => Math.hypot(ox - x, oy - y) >= r);
+    const at = (x: number, y: number): [number, number] => [Math.floor(x), Math.floor(y)];
+    // THE LIP: from its middle out each way round that looks toward the eye, to where the ground ends over the drop
+    const lip: { a: number; x: number; y: number; ex: number; ey: number }[] = [];
+    for (let s = 0; s < 240; s++) {
+      const a = (s / 240) * Math.PI * 2;
+      const c = Math.cos(a);
+      const n = Math.sin(a);
+      // (looking toward the eye: down the screen, along x + y, within about 60 degrees of it)
+      if ((c + n) / Math.SQRT2 < 0.5) continue;
+      // (over its floor, the chest's and a barrel's tiles too, and the floor's edge cut across a tile, to the first that is not floor)
+      let r = 0.5;
+      const floorAt = (x: number, y: number): boolean => {
+        const tx = Math.floor(x);
+        const ty = Math.floor(y);
+        return tx >= 0 && ty >= 0 && tx < W && ty < f.h && f.tiles[ty * W + tx] === T_FLOOR;
+      };
+      while (r < 14 && floorAt(b.x + c * r, b.y + n * r)) r += 0.05;
+      const ex = b.x + c * r;
+      const ey = b.y + n * r;
+      if (r >= 14 || !fallsAway(ex, ey) || blobDist(b, ex, ey) > 1.3) continue;
+      // (the post a little in from the edge, on ground he may stand on)
+      let back = 0.55;
+      while (back < 1.3 && !ground(b.x + c * (r - back), b.y + n * (r - back))) back += 0.1;
+      if (back >= 1.3) continue;
+      r -= back - 0.55;
+      lip.push({ a, x: b.x + c * (r - 0.55), y: b.y + n * (r - 0.55), ex, ey });
+    }
+    if (lip.length < 6) return;
+    // (its runs, unbroken, and the longest of them)
+    const runs: (typeof lip)[] = [];
+    for (const q of lip) {
+      const last = runs[runs.length - 1];
+      const prev = last?.[last.length - 1];
+      if (prev && Math.hypot(q.x - prev.x, q.y - prev.y) < 0.9 && q.a - prev.a < 0.1) last.push(q);
+      else runs.push([q]);
+    }
+    const run = runs.reduce((m, r) => (r.length > m.length ? r : m), runs[0]);
+    // THE POSTS, RAIL_SPAN apart along it (as the crow flies, post to post)
+    const span = RAIL_SPAN / 40;
+    const posts: [number, number][] = [[run[0].x, run[0].y]];
+    for (const q of run) {
+      const [px, py] = posts[posts.length - 1];
+      const d = Math.hypot(q.x - px, q.y - py);
+      if (d >= span) {
+        const t = span / d;
+        posts.push([px + (q.x - px) * t, py + (q.y - py) * t]);
+      }
+    }
+    if (posts.length < 3) return;
+    // (the lip's middle: the post furthest toward the eye)
+    let mid = 0;
+    for (let i = 1; i < posts.length; i++) if (posts[i][0] + posts[i][1] > posts[mid][0] + posts[mid][1]) mid = i;
+    const gap = idx === 2 ? mid : -1;
+    const ok = posts.map(([x, y]) => ground(x, y) && clearOf(x, y, 0.9));
+    posts.forEach(([x, y], i) => {
+      if (!ok[i]) return;
+      const [tx, ty] = at(x, y);
+      if (i === gap) {
+        put(P.broken, tx, ty, false, 0, { x, y });
+        return;
+      }
+      const next = posts[i + 1];
+      const joined = !!next && ok[i + 1] && i + 1 !== gap;
+      const way = joined ? ((Math.round((Math.atan2(next[1] - y, next[0] - x) / (Math.PI * 2)) * RAIL_WAYS) % RAIL_WAYS) + RAIL_WAYS) % RAIL_WAYS : RAIL_WAYS;
+      put(P.rail, tx, ty, false, way, { x, y });
+    });
+    // (a spot a little in from the lip, past one of the rail's ends: `end` 0 the first, 1 the last)
+    const pastEnd = (end: number, along: number, inward: number): [number, number] => {
+      const [x0, y0] = end === 0 ? posts[0] : posts[posts.length - 1];
+      const [x1, y1] = end === 0 ? posts[1] : posts[posts.length - 2];
+      const d = Math.hypot(x0 - x1, y0 - y1) || 1;
+      const ux = (x0 - x1) / d;
+      const uy = (y0 - y1) / d;
+      const ix = b.x - x0;
+      const iy = b.y - y0;
+      const il = Math.hypot(ix, iy) || 1;
+      return [x0 + ux * along + (ix / il) * inward, y0 + uy * along + (iy / il) * inward];
+    };
+    const lay = (name: string, x: number, y: number, variant = 0, apart = false): boolean => {
+      if (!ground(x, y) || !clearOf(x, y, 1.2)) return false;
+      // (a tall piece kept out from in front of and behind the chest and a barrel on the screen, not only off their tiles)
+      if (apart && !own.every(([ox, oy]) => Math.hypot(ox - x, oy - y) >= 2.4 || Math.abs(x - y - (ox - oy)) >= 1.6)) return false;
+      const [tx, ty] = at(x, y);
+      put(name, tx, ty, false, variant, { x, y });
+      return true;
+    };
+    /** Lay it at the first of these spots that will take it. */
+    const layFirst = (name: string, spots: [number, number][], variant = 0, apart = false): void => {
+      for (const [x, y] of spots) if (lay(name, x, y, variant, apart)) return;
+    };
+    // A CAIRN at the rail's first end
+    layFirst('cairn', [pastEnd(0, 0.9, 0.3), pastEnd(0, 0.6, 0.8), pastEnd(0, 0.3, 1.3)]);
+    // THE VIEWING STONE, set back from the lip's middle, facing out (a little along the lip, each lookout its own way)
+    const [mx, my] = posts[mid];
+    const il = Math.hypot(b.x - mx, b.y - my) || 1;
+    const ix = (b.x - mx) / il;
+    const iy = (b.y - my) / il;
+    const side = idx === 1 ? -1 : 1;
+    const along = (k: number): [number, number] => [-iy * k * side, ix * k * side];
+    const stoneAt = (inward: number, k: number): [number, number] => [mx + ix * inward + along(k)[0], my + iy * inward + along(k)[1]];
+    layFirst(P.stone, [stoneAt(1.9, 0.8), stoneAt(2.1, 1.8), stoneAt(2.2, -0.6), stoneAt(2.6, 2.6), stoneAt(2.6, -1.8), stoneAt(1.9, 2.6), stoneAt(1.9, -1.8), stoneAt(2.4, 3.2), stoneAt(2.4, -2.6)], idx, true);
+    if (idx === 0) {
+      layFirst(P.pine, [pastEnd(1, 0.8, 0.4), pastEnd(1, 0.5, 0.9), pastEnd(1, 0.2, 1.4)]);
+      layFirst(P.flowers, [pastEnd(1, -0.6, 1.4), pastEnd(1, -1, 1.8)]);
+      layFirst(P.flowers, [stoneAt(1.2, -1.9), stoneAt(1.4, -2.6)]);
+    } else if (idx === 1) {
+      layFirst(P.hearth, [stoneAt(2.4, -2.4), stoneAt(2.8, -3.2), stoneAt(3.2, -1.8)]);
+      layFirst(P.coil, [pastEnd(1, -0.4, 0.9), pastEnd(1, -1.2, 0.9)]);
+      layFirst(P.stacks, [stoneAt(1.2, 2.6), stoneAt(1.4, 3.3)]);
+    } else {
+      layFirst(P.streamer, [pastEnd(1, 0.8, 0.3), pastEnd(1, 0.5, 0.8), pastEnd(1, 0.2, 1.3)]);
+      layFirst(P.stacks, [stoneAt(1.3, -2.4), stoneAt(1.6, -3)]);
+      layFirst(P.feather, [stoneAt(0.9, 1.4 + rng.range(0, 0.6)), stoneAt(1.1, 2.2)]);
+    }
+  });
 }

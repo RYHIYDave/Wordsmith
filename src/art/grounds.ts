@@ -1372,3 +1372,5 @@ export function forgetGrounds(): void {
 export const GROUNDS_FOOTPRINTS = { well: { w: 1, d: 1 }, tumbrilAlongX: { w: 3, d: 1 }, tumbrilAlongY: { w: 1, d: 3 } };
 /** (ISO_X kept for whoever lays the strips: a tile along the plane is this many picture pixels) */
 export const GROUNDS_TILE = ISO_X;
+/** The grounds' own paints and measures, lent to floor 2's cell row (art/cell_row.ts) so that its halls are of the same stone. */
+export const GROUNDS_KIT = { STONE, TIMBER, IRON, STRAW, FLAG, SEAM, VOID, WINDOW, FIRE, PUDDLE, TW, TH, HALF, FADE_STEPS, G0, G1, clampK, mixC, mod, fbm, stoneAt, dressedAt, tallyAt, tileOf, strawTile, gaolFlagAt, gaolTile, toRight, gatehouse };

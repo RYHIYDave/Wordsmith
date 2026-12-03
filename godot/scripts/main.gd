@@ -35,6 +35,8 @@ const Inventory := preload("res://scripts/inventory.gd")
 const Minimap := preload("res://scripts/minimap.gd")
 const Temple := preload("res://scripts/temple.gd")
 const KeyGate := preload("res://scripts/key_gate.gd")
+## (FLOOR 2 LONGER, THE CELL ROW: cell_row.gd lay_floor)
+const CellRow := preload("res://scripts/cell_row.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
@@ -726,6 +728,8 @@ var sight: Sight
 var stone: Stone
 ## (floor 5's temple door, its chains and keys: temple.gd; null elsewhere)
 var temple: Temple
+## (FLOOR 2 LONGER, THE CELL ROW, on floor 2 laid longer with it: cell_row.gd; null elsewhere)
+var cell_row = null
 ## (floor 5's two keybearers at the temple door, with KEY_HOLDERS_AT_GATE on: key_gate.gd; null elsewhere)
 var key_gate = null
 ## (floor 3's furnace, its crank and the fire in the Chained One's way: furnace.gd; null elsewhere)
@@ -785,13 +789,68 @@ static func depth_of(where: String) -> int:
 const LEVELS2 := {"on": true, "floors": [1, 7, 8, 10, 19]}
 static var levels2_arg := false
 
+## FLOORS 7, 8 AND 10 LONGER (docs/gameplay/floors_1_to_10.md, cards 3, 4 and 5; his words, 30 Nov 2026: “The quarry is way too
+## small of a level.  You aren’t in it long enough.  I could say that about most levels besides maybe the first”; his picks: floors
+## “13–15 minutes (Recommended)”, and asked what to start next, “Longer floors 1–10”). Each its remade floor made longer by the
+## game's own map-maker (src/game/longer_floors.ts), its packs half as many again, each of today's size along more road: 7, the
+## Ledge Road's trail 15 legs to 31, and three LOOKOUTS at its turns (a wider ledge over the drop, no monster within 12 tiles, a
+## chest; their dressing and the sky at each the art lane's, layout.json `lookouts`); 8, Echo Canyon's way 14 areas to 23, and a
+## SECOND HOLLOW where the canyon turns across, a champion's pack in it; 10, the Sunken Fen's way 16 islands to 26, the Colossus's
+## stone, jetty and fight untouched. PICTURES FIRST: each floor's own switch, off until his yes. On, the floor's files
+## and its recorded look are assets/floor<N>v3/ and assets/looks/floor<N>v3*; its kills pay as THE FLOOR'S PAY HELD sets them
+## (loot.gd PAY_HELD, which comes on with any of them). `--longer=7,8,10` (or any of them) for the checks and pictures.
+## FLOOR 2 LONGER, WITH THE CELL ROW (docs/gameplay/cell_row_and_diggers_breach.md, card 6; his words, 30 Nov 2026: “Level 9 is
+## absolutely the best level.  It's really big”, “I just like being in the levels for a while and getting a feel for them.”; and to
+## the plan's films of the cell row: “Yes, build it in (Recommended)”): the prison's grounds five courtyards across and three deep,
+## the yard at the far corner, and the condemned's block along the first row's north side, its cells' doors banging open as he
+## passes, the turnkey and his four warders in the last room, his key opening the vault (cell_row.gd lay_floor). Its own switch,
+## 2, off until his yes to its pictures; with it the cell row's look comes on (cell_row.gd CELL_ROW_LOOK). `--longer=2`.
+const LONGER := {2: false, 7: false, 8: false, 10: false}
+static var longer_arg := []
+## THE LEDGE ROAD'S LOOKOUTS' LOOK (the art lane's: src/game/longer_floors.ts LOOKOUT_ART, src/art/lookouts.ts; his pick of 13 Oct
+## 2026 for the Ledge Road, “Mostly one way, views at turns (Recommended)”). With floor 7 longer, each of its three lookouts dressed
+## as a place to stop: a rail of bleached timber along its lip, a cairn, a viewing stone, its own pieces (a wind-bent pine; a cold
+## hearth and a coil of rope; a streamer on the wind and the rail broken); under its lip the cliff's face falls into cloud and the
+## sky opens, the town far below in it (look.gd _Sky `views`). Its recorded look is assets/looks/floor7v3_lookouts* (the pictures
+## that are the same as floor7v3's are that look's own). PICTURES FIRST: off until his yes. `--lookouts=1` for the checks and pictures.
+const LOOKOUT_ART := false
+static var lookout_art_arg := false
+## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
+## check_pay_held.gd)
+var pay_held_given := {}
 
-## The name a place's files go by: "floor7v2" for a remade floor while LEVELS2 is on, else the place's own.
+
+## Whether floor `n` is laid longer: its own switch, or `--longer`.
+static func longer_on(n: int) -> bool:
+	return bool(LONGER.get(n, false)) or longer_arg.has(n)
+
+
+## Whether any floor is laid longer (THE FLOOR'S PAY HELD comes on with the first of them: loot.gd pay_held_on).
+static func any_longer() -> bool:
+	for n in LONGER:
+		if longer_on(int(n)):
+			return true
+	return false
+
+
+## The name a place's files go by: "floor7v3" for a longer floor while its switch is on, "floor7v2" for a remade floor while LEVELS2
+## is on, else the place's own.
 static func files_of(where: String) -> String:
+	if where.begins_with("floor") and longer_on(int(where.substr(5))) and FileAccess.file_exists("res://assets/%sv3/layout.json" % where):
+		return where + "v3"
 	if (bool(LEVELS2["on"]) or levels2_arg) and where.begins_with("floor") and (LEVELS2["floors"] as Array).has(int(where.substr(5))):
 		if FileAccess.file_exists("res://assets/%sv2/layout.json" % where):
 			return where + "v2"
 	return where
+
+
+## The name a place's recorded look goes by: its files' (files_of), or with THE LOOKOUTS' LOOK on (LOOKOUT_ART, `--lookouts=1`)
+## and the Ledge Road laid longer, its look with the lookouts dressed, where it is recorded.
+static func look_of(where: String) -> String:
+	var f := files_of(where)
+	if f == "floor7v3" and (LOOKOUT_ART or lookout_art_arg) and Look.has_look(f + "_lookouts"):
+		return f + "_lookouts"
+	return f
 
 
 ## The folder of a place's files.
@@ -983,6 +1042,14 @@ func _ready() -> void:
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: `--levels2=1` for their checks and pictures, LEVELS2 off)
 	levels2_arg = _arg("levels2") == "1"
+	# (FLOORS 7, 8 AND 10 LONGER: `--longer=7,8,10`, those floors laid longer for a run; `--payheld=1` or `=0`, THE FLOOR'S PAY HELD
+	# on or off for a run: loot.gd PAY_HELD)
+	longer_arg = []
+	for n in _arg("longer").split(",", false):
+		longer_arg.append(int(n))
+	Loot.pay_held_arg = int(_arg("payheld")) if _arg("payheld") != "" else -1
+	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
+	lookout_art_arg = _arg("lookouts") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1174,7 +1241,7 @@ func _ready() -> void:
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -1758,7 +1825,7 @@ func _build(where: String, arrive: String) -> void:
 		loot.roll_word_stock(last_floor)
 
 	# THE PLACE'S LOOK as the game draws it (look.gd), where tools/godot_looks.ts has recorded one; else the plain ground
-	var looked := Look.has_look(files_of(where))
+	var looked := Look.has_look(look_of(where))
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
@@ -1804,7 +1871,7 @@ func _build(where: String, arrive: String) -> void:
 		TownStairs.blocked = where == "town" and town_stairs_blocked()
 	if looked:
 		look = Look.new()
-		look.place = files_of(where)
+		look.place = look_of(where)
 		# (floor 2 under one night sky, look.gd F2_SKY; `--f2sky=1` for its pictures)
 		look.f2_sky = look.F2_SKY or _arg("f2sky") == "1"
 		look.f2_keep = look.F2_KEEP or _arg("f2keep") == "1"
@@ -1957,7 +2024,12 @@ func _build(where: String, arrive: String) -> void:
 						if not ws.has(prize):
 							ws.append(prize)
 						d["words"] = ws
-		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata)
+		# (THE FLOOR'S PAY HELD: a longer floor's laid monsters pay its factor of their file's pay, never on an endless level or the
+		# final arena: loot.gd PAY_HELD)
+		if pay_held_given.has(where) and not mdata.has("payHeld"):
+			mdata["payHeld"] = pay_held_given[where]
+		var held: float = 1.0 if in_endless or where == "final" else loot.held_factor(mdata)
+		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		# (THE PRIZE CARRIERS: one carrying Plundering or Greed stands out, its pillar of light, its finding told: prize_carry.gd)
@@ -2032,6 +2104,16 @@ func _build(where: String, arrive: String) -> void:
 		_doors.sfx = sfx
 		_place.add_child(_doors)
 		hero.doors = _doors
+	# (FLOOR 2 LONGER, THE CELL ROW: on floor 2 laid longer with it, the row laid on the floor, its doors, prisoners, turnkey, his gate and
+	# the vault's key: cell_row.gd lay_floor)
+	cell_row = null
+	if where == "floor2" and files_of(where) != where and CellRow.look_on(self):
+		var lj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		if lj is Dictionary and lj.has("cellRow"):
+			cell_row = CellRow.new()
+			cell_row.name = "CellRow"
+			_place.add_child(cell_row)
+			cell_row.lay_floor(self, lj["cellRow"])
 	# (floor 5: the temple's door, barred by two chains until both keys are brought: temple.gd)
 	temple = null
 	if map.temple != null:
@@ -2220,7 +2302,7 @@ func _build(where: String, arrive: String) -> void:
 		if looked:
 			look.sight = sight
 			# (F2_SKY: the prison's grounds drawn whole from the first; the small map still fills as he goes)
-			if look.f2_sky and look.place == "floor2":
+			if look.f2_sky and look.is_floor2():
 				look.reveal_all()
 
 	town = null
@@ -4438,6 +4520,26 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_splash.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
+	if _arg("only") == "payheld":
+		await preload("res://scripts/check_pay_held.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 2 LONGER WITH THE CELL ROW, on the floor itself: check_cell_row_floor.gd, with --longer=2)
+	if _arg("only") == "cellrowfloor":
+		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
+	if _arg("only") == "longer":
+		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE LEDGE ROAD'S LOOKOUTS' LOOK, its pictures and film: check_lookouts.gd, with --longer=7 --lookouts=1)
+	if _arg("only") == "lookouts":
+		await preload("res://scripts/check_lookouts.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)
 	if _arg("only") == "levels2":
 		await preload("res://scripts/check_levels2.gd").new().run(self, hero, dir)
@@ -4732,6 +4834,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "stairs":
 		await _stair_shots(hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "cellrow":
+		# (floor 2's cell row, its pieces and figures in a test room: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
+		await preload("res://scripts/check_cell_row.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "floor2":

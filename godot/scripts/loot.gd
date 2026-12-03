@@ -1780,6 +1780,33 @@ const XP_BY_LEVEL_SHOWN := {"on": true,
 static var xp_by_level_shown_arg := -1
 
 
+## THE FLOOR'S PAY HELD (docs/gameplay/levels_and_experience.md part f; floors_1_to_10.md card 1; his pick, 2 Dec 2026, by pop-up, for
+## experience on the bigger floors: “Keep levels on track (Recommended)”): a floor made bigger has its laid monsters pay its factor
+## of their file's pay, min(most, bonus × old ÷ new): `old` the pay of the floor the game lays with its bigger switch off, `new` the
+## bigger floor's, both the boss left out (its monsters.json `payHeld`, written as it is laid: tools/godot_export.ts). Its monsters
+## together then pay 15% more than today's for the longer stay, never more than today's each. Strongholds' waves, the boss, the
+## chained rare, what is called up or split off, the Bells and endless levels pay as they did (main.gd hands the factor to
+## monsters.gd load_floor, which puts it only on the file's own records). Off, and comes on with the first longer floor (main.gd
+## LONGER: `any_longer`); `--payheld=1` or `=0` for a run (check_pay_held.gd).
+const PAY_HELD := {"on": false, "bonus": 1.15, "most": 1.0}
+static var pay_held_arg := -1
+
+
+## Whether THE FLOOR'S PAY HELD is on: its switch, or any longer floor's (main.gd LONGER); `--payheld` over both.
+static func pay_held_on() -> bool:
+	if pay_held_arg >= 0:
+		return pay_held_arg == 1
+	return bool(PAY_HELD["on"]) or load("res://scripts/main.gd").any_longer()
+
+
+## A floor's factor from its monsters.json: min(most, bonus × old ÷ new); 1.0 with no `payHeld`, the switch off, or new <= 0.
+static func held_factor(mdata: Dictionary) -> float:
+	var p = mdata.get("payHeld")
+	if not pay_held_on() or not (p is Dictionary) or float(p.get("new", 0.0)) <= 0.0:
+		return 1.0
+	return minf(float(PAY_HELD["most"]), float(PAY_HELD["bonus"]) * float(p["old"]) / float(p["new"]))
+
+
 static func xp_by_level_on() -> bool:
 	return xp_by_level_arg == 1 if xp_by_level_arg >= 0 else bool(XP_BY_LEVEL["on"])
 

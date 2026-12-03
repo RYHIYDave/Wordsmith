@@ -41,6 +41,8 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
+## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
+const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (a monster whose figure's pictures are held only near him is drawn from them within this many tiles of him: past what he can see
 ## of it, a tall one on a phone held upright among them (its screen reaches about 25 tiles from him at its corners); monsters.gd
@@ -61,6 +63,8 @@ const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
+## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
+const Turnkey := preload("res://scripts/turnkey.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
 const BOSS_AI := {
@@ -413,6 +417,9 @@ var _sprite: Sprite2D
 var _lift := 0.0
 ## (THE HEADSMAN MADE NEW: his prowl and his acts are his own: headsman.gd)
 var h2 = null
+## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
+## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
+var held_in := false
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -482,6 +489,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
+	# (FLOOR 2 LONGER, THE CELL ROW: the turnkey fights by his own rules, the champion's kind under them: turnkey.gd)
+	if str(m.get("row", "")) == "turnkey":
+		h2 = Turnkey.new()
+		h2.begun(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out.
@@ -576,6 +587,12 @@ func step(dt: float, hero) -> void:
 	# (thrown: it goes on its way, whatever else it is doing: game.ts updateMonsters, flyThrown)
 	if not thrown.is_empty():
 		_fly(real)
+	# (THE CELL ROW: shut in his cell, or walked out of it by the row: cell_row.gd)
+	if held_in:
+		_place()
+		_show()
+		queue_redraw()
+		return
 	# (THE CHAINED RARE: held by his chains he stands where he is and turns to the hero in his sight; nothing wakes him but his
 	# chains broken: chained_rare.gd)
 	if chained == 1:
@@ -1371,7 +1388,7 @@ func harm_hero(hero, dmg: float) -> void:
 
 
 func wake_up() -> void:
-	if state == "sleep" and chained != 1:
+	if state == "sleep" and chained != 1 and not held_in:
 		state = "chase"
 		_cd = randf_range(0.2, 0.9)
 
@@ -2425,7 +2442,7 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or (kind == "warchief" and art.sides == 8))
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or (kind == "warchief" and art.sides == 8) or (art.sides == 8 and art.name in CELL_ROW_FIGURES))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():

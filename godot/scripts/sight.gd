@@ -97,6 +97,9 @@ func _show_monsters() -> void:
 		# (one with rules of its own that say when it is seen: the Swamp Colossus and his tentacles, always: game.ts r1.seenBy)
 		if m.h2 != null and m.h2.has_method("seen_by"):
 			seen = m.h2.seen_by(m)
+		# (THE CELL ROW: what is inside its block while he is outside it, under its roof, is not seen: cell_row.gd)
+		if m.get_meta("row_hidden", false):
+			seen = false
 		m.visible = seen
 		m.seen = seen
 

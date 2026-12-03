@@ -24,6 +24,8 @@ import type { Piece } from '../art/floor1';
 import { quarryPieceSteps, quarryPieces } from '../art/floor6';
 import { LEDGE_SLOPES } from '../art/ledge';
 import { ledgePieces } from '../art/floor7';
+import { LOOKOUT_PIECES, lookoutPieces } from '../art/lookouts';
+import { LOOKOUT_ART } from '../game/longer_floors';
 import { canyonPieceSteps, canyonPieces } from '../art/floor8';
 import { pinewoodPieces } from '../art/floor9';
 import { F9_LAIR_MOVING, f9LairPieces } from '../art/f9_lairs';
@@ -127,7 +129,7 @@ function act1ListsOf(n: number, part: ListPart): Piece[] {
     const own2 = (): Piece[] => (n === 11 ? gateWardPieces() : n === 12 ? undercityPieces() : n === 13 ? millracePieces() : n === 14 ? houseOfQuietPieces() : greatLibraryPieces());
     return [...part('hush', hushSetPieces), ...part('own', own2), ...fronts];
   }
-  const own = (): Piece[] => (n === 6 ? quarryPieces() : n === 7 ? ledgePieces() : n === 8 ? canyonPieces() : n === 9 ? (F9_LAIRS.on ? [...pinewoodPieces(), ...f9LairPieces()] : pinewoodPieces()) : fenPieces());
+  const own = (): Piece[] => (n === 6 ? quarryPieces() : n === 7 ? (LOOKOUT_ART.on ? [...ledgePieces(), ...lookoutPieces()] : ledgePieces()) : n === 8 ? canyonPieces() : n === 9 ? (F9_LAIRS.on ? [...pinewoodPieces(), ...f9LairPieces()] : pinewoodPieces()) : fenPieces());
   // (the strongholds' gatehouse, court, altar, braziers and banners are the Quarry's: art/floor6.ts; the hall's, the redoubt's)
   const shared = (): Piece[] => (n === 6 ? [] : quarryPieces().filter((p) => p.name.startsWith("the redoubt's") || p.name.startsWith("the court's") || p.name === 'the altar of the words' || p.name === "the cult's brazier" || p.name === "the cult's banner" || p.name === 'pine' || p.name === 'boulder'));
   // (HALL_LOOK: the strongholds' halls made new, the cult's sanctum: art/cult_sanctum.ts)
@@ -183,7 +185,9 @@ const MOVING = new Set(["the cult's pillar", 'the hooded idol', "the cult's grea
   // (THE HIGH CITY, FLOOR 19, THE KEEP: its honest fire, its frames over and over: the braziers, the pitch heating, the torches on the walls)
   'a brazier', 'a cauldron of pitch', 'a torch in its sconce',
   // (F9_LAIRS, on at his yes of 14 Nov 2026: floor 9's side areas' fire and moonbeam: art/f9_lairs.ts)
-  ...F9_LAIR_MOVING]);
+  ...F9_LAIR_MOVING,
+  // (LOOKOUT_ART, off: the Ledge Road's last lookout's streamer on the wind: art/lookouts.ts)
+  LOOKOUT_PIECES.streamer]);
 const LOOP_FPS = 8;
 /**
  * ACT 2, THE BELLS (game/bells.ts): THE BELLS' PICTURES BY THEIR STATE. A small bell's frames are the art's: quiet, awake (ready

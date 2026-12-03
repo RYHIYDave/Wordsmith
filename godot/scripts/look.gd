@@ -269,7 +269,7 @@ func _ready() -> void:
 	for k in pics:
 		var p: Array = pics[k]
 		_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}
-	if f2_keep and place == "floor2":
+	if f2_keep and is_floor2():
 		_make_keep()
 	if wall_tops and FileAccess.file_exists(DIR + place + "_tops.json"):
 		_add_tops()
@@ -397,7 +397,7 @@ func _ready() -> void:
 			for sp in D["sprites"]:
 				_fog_sprite1(sp, t)
 	_make_skies()
-	if f2_sky and place == "floor2":
+	if f2_sky and is_floor2():
 		_make_night_sky()
 	if data.has("waypoint") and _way_node != null:
 		var w: Dictionary = data["waypoint"]
@@ -522,11 +522,51 @@ func _add_tops() -> void:
 	(data["items"] as Array).append_array(W["items"])
 
 
+## THE CELL ROW (cell_row.gd, floor2v3's): what the look stands of its block (its faces, its roof, what stands against it) hidden
+## while he is inside it, where the row draws itself; shown again as he comes out.
+var _block_nodes: Array = []
+
+
+func hide_block(r: Rect2i, hidden: bool) -> void:
+	if _block_nodes.is_empty():
+		for e in _stand1:
+			var it: Dictionary = e[1]
+			var wx := (float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0
+			var wy := (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0
+			if r.has_point(Vector2i(floori(wx + 0.01), floori(wy + 0.01))):
+				_block_nodes.append(e[0])
+	for n in _block_nodes:
+		if is_instance_valid(n):
+			n.visible = not hidden
+
+
+## THE CELL ROW: the place's glows (its torches' and fires', the main building's, the yard gate's mark), every one of them outside
+## the row's walls, hidden while he is inside it, where the row has its own dark and its own glows: beyond its walls is plain dark,
+## not the courtyards' torches floating in it. Shown again as he comes out.
+var _glows1: Array = []
+
+
+func hide_glows(hidden: bool) -> void:
+	for s in _glows1:
+		if is_instance_valid(s):
+			s.visible = not hidden
+	if _glow_root != null and is_instance_valid(_glow_root):
+		_glow_root.visible = not hidden
+	if not _yg.is_empty() and is_instance_valid(_yg["lights"]):
+		_yg["lights"].visible = not hidden
+
+
+## Whether this look is floor 2's: as it is (floor2), or laid longer with the cell row (floor2v3: main.gd LONGER, card 6), whose
+## keep, cover, rock, wall tops and yard gate are its own files by the same names (tools/f2_keep.py and the rest, WS_PLACE).
+func is_floor2() -> bool:
+	return place == "floor2" or place == "floor2v3"
+
+
 ## F2_KEEP: the main building's pieces (floor2_keep.json: its faces and its roof), each standing among the figures at its depth.
 func _make_keep() -> void:
-	if not FileAccess.file_exists(DIR + "floor2_keep.json"):
+	if not FileAccess.file_exists(DIR + place + "_keep.json"):
 		return
-	_keep = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_keep.json"))
+	_keep = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_keep.json"))
 	var tex: Texture2D = load(DIR + str(_keep["sheet"]))
 	for e in _keep["pieces"]:
 		var s := Sprite2D.new()
@@ -648,7 +688,7 @@ func _make_night_sky() -> void:
 	# for sure.  If you put a cliff edge under the walls maybe it will look better”; and, 27 Nov 2026, “There's a new cliff I need
 	# for floor 2”: the crag the prison stands on, falling away under every edge toward the eye into the night's haze; and the
 	# tops of its thick walls, which the look never drew (tools/f2_rock.py: floor2_rock.json, its tiles and the underside's))
-	var R: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_rock.json"))
+	var R: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_rock.json"))
 	var rock := Node2D.new()
 	rock.name = "floor2_rock"
 	var at0 := Vector2(float(R["x"]), float(R["y"]))
@@ -677,8 +717,8 @@ func _make_night_sky() -> void:
 ## F2_SKY: the dark's veil laid only where the place's own pictures stand (floor2_cover.png, a pixel to every DARK_GRAIN game
 ## pixels, white where something is drawn); past them its alpha is nothing, and the night sky is seen as it is.
 func _veil_to_cover(alpha: PackedFloat32Array, lo: Vector2, w: int, h: int) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_cover.json"))
-	var tex: Texture2D = load(DIR + "floor2_cover.png")
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_cover.json"))
+	var tex: Texture2D = load(DIR + place + "_cover.png")
 	var img := tex.get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -849,16 +889,16 @@ func show_door(i: int, open: float) -> void:
 ## thrown off the cobbles both ways and rolling out low, sparks struck off the spikes: 16 frames, its first ones lighting the
 ## floor), the screen shaking a little while its first four show. Risen again, it is the plain look's (its mark dark).
 func _make_yard_gate() -> void:
-	if place != "floor2" or not FileAccess.file_exists(DIR + "floor2_gate.json"):
+	if not is_floor2() or not FileAccess.file_exists(DIR + place + "_gate.json"):
 		return
-	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_gate.json"))
+	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_gate.json"))
 	var door := -1
 	for j in data.get("doors", []).size():
 		if data["doors"][j]["kind"] == "bossgate":
 			door = j
 	if door < 0:
 		return
-	var tex: Texture2D = load(DIR + "floor2_gate.png")
+	var tex: Texture2D = load(DIR + place + "_gate.png")
 	var pics := {}
 	for p in g["pics"]:
 		pics[p["name"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"]), "lights": p["lights"]}
@@ -1214,7 +1254,7 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	var alpha := PackedFloat32Array()
 	alpha.resize(w * h)
 	alpha.fill(1.0)
-	if f2_sky and place == "floor2":
+	if f2_sky and is_floor2():
 		_veil_to_cover(alpha, lo, w, h)
 	# (F2_KEEP: the dark as it would be over the main building whole: all of it, but for the lights inside it)
 	var whole := PackedFloat32Array()
@@ -1287,6 +1327,7 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 		s.modulate.a = clampf(g[2], 0.0, 1.0)
 		s.z_index = 51
 		root.add_child(s)
+		_glows1.append(s)
 		if not _keep_nodes.is_empty() and _keep_light(g[0]):
 			_keep_glows.append([s, s.modulate.a])
 		# (a glow is not seen until the tile it is over has been)
@@ -1487,6 +1528,11 @@ func _make_sky(S: Dictionary) -> void:
 	if S.has("town"):
 		sky.town = load(DIR + str(S["town"]["pic"]))
 		sky.town_x = float(S["town"]["x"])
+	# (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the land and the town as each sees it, near its lip, and its drifting mist)
+	for v in S.get("views", []):
+		sky.views.append(v)
+		sky.view_tex.append(load(DIR + str(v["pic"])))
+		sky.mist_tex.append(load(DIR + str(v["mist"])) if v.has("mist") else null)
 	layer.add_child(sky)
 	add_child(layer)
 	_sky_node = sky
@@ -2402,9 +2448,49 @@ class _Sky extends Node2D:
 	var town: Texture2D
 	## (where the town lies in the sky's land, picture pixels: the look's `sky.town.x`, or where the eyrie's film lays it)
 	var town_x := 0.0
+	## (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the land and the town far below as each lookout sees it (render/outdoor.ts
+	## paintLookoutViews, art/lookout_view.ts): its lip's middle on the world's picture (`lx`, `ly`; `at` its x), where its
+	## picture's left edge stands from the screen's middle with the camera there (`dx`; it slides at half the ground's pace, as
+	## the sky), its top in the sky's measure (`y`), where its town is on it (`tx`, `ty`); whole with the camera within
+	## VIEW_FADE[0] of the lip (up and down counting 1.6 times), none past VIEW_FADE[1]; the eyrie's town not drawn with it)
+	var views: Array = []
+	var view_tex: Array = []
+	const VIEW_FADE := [640.0, 1000.0]
+	## (its mist, `mist`, drifting slowly across it: laid twice, `my` below the view's top, the second lower and a little quicker;
+	## each [picture pixels a second, where it starts across] (render/outdoor.ts MIST_LAYERS); it comes round every MIST_W across)
+	var mist_tex: Array = []
+	const MIST := [[4.0, 0.0], [7.0, 517.0]]
+	const MIST_W := 1280.0
+	## (and about the town far below a few birds wheeling slowly in the air between: each its way round (picture pixels across and
+	## up and down, from the town's middle in the view's picture), how long once round, where it starts)
+	const BIRDS := [[150.0, 10.0, 14.0, 0.0], [110.0, 8.0, 11.0, 2.1], [190.0, 14.0, 19.0, 4.0], [80.0, 6.0, 9.0, 5.3]]
+	const BIRDS_AT := Vector2(325.0, 164.0)
+	var _t := 0.0
 
-	func _process(_dt: float) -> void:
+	## How much of lookout view `v` shows with the camera's middle at `c` (render/outdoor.ts viewShown).
+	static func view_shown(v: Dictionary, c: Vector2) -> float:
+		var d := Vector2(c.x - float(v["lx"]), (c.y - float(v["ly"])) * 1.6).length()
+		return clampf((VIEW_FADE[1] - d) / (VIEW_FADE[1] - VIEW_FADE[0]), 0.0, 1.0)
+
+	func _process(dt: float) -> void:
+		_t += dt
 		queue_redraw()
+
+	## The birds over a lookout's view whose picture's corner is at `at` (its town at `town` on it), shown `a`: small dark wings, beating now and then.
+	func _birds(at: Vector2, town: Vector2, a: float) -> void:
+		var col := Color(0.15, 0.16, 0.21, 0.9 * a)
+		for i in BIRDS.size():
+			var b: Array = BIRDS[i]
+			var ang := TAU * _t / float(b[2]) + float(b[3])
+			var p := at + town + Vector2(cos(ang) * float(b[0]), sin(ang) * float(b[1]) - 40.0)
+			p = p.round()
+			# (gliding, wings spread in a shallow M, their tips a little down; every few seconds a few beats, the tips up)
+			var beat := fmod(_t * 1.3 + float(b[3]), 4.0) < 0.9 and fmod(_t * 6.0, 1.0) < 0.5
+			var tip := -4.0 if beat else 2.0
+			var elbow := -2.0 if beat else -1.0
+			for sd in [-1.0, 1.0]:
+				draw_polyline(PackedVector2Array([p, p + Vector2(4.0 * sd, elbow), p + Vector2(9.0 * sd, tip)]), col, 2.0)
+			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(3, 3)), col)
 
 	func _draw() -> void:
 		var vp := get_viewport()
@@ -2421,11 +2507,40 @@ class _Sky extends Node2D:
 		while x < size.x:
 			draw_texture_rect(tex, Rect2(x, top, wrap, h), false)
 			x += wrap
-		if town != null:
-			var tw: Dictionary = S["town"]
-			draw_texture(town, Vector2(town_x + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])))
+		# (below the sky's picture, its haze goes on; before the lookouts' views, which reach further down than the sky's picture)
 		if top + h < size.y:
 			draw_rect(Rect2(0, top + h, size.x, size.y - top - h), Color(str(S["haze"])))
+		var seen := 0.0
+		if not views.is_empty() and cam != null:
+			var c: Vector2 = cam.get_screen_center_position()
+			for k in views.size():
+				var v: Dictionary = views[k]
+				var a := view_shown(v, c)
+				if a <= 0.0:
+					continue
+				seen = maxf(seen, a)
+				var at := Vector2(size.x / 2.0 + float(v["dx"]) + (float(v["at"]) - c.x) / 2.0, top + float(v["y"]) + float(S["horizon"]))
+				draw_texture(view_tex[k], at, Color(1, 1, 1, a))
+				var mt: Texture2D = mist_tex[k]
+				if mt != null:
+					var vw := float(view_tex[k].get_width())
+					for li in MIST.size():
+						var L: Array = MIST[li]
+						var my := float(v["my"][li])
+						var off := roundf(fposmod(_t * float(L[0]) + float(L[1]), MIST_W) / 2.0) * 2.0
+						var mx := off - MIST_W
+						while mx < vw:
+							# (cut to the view's own width at its ends)
+							var x0 := maxf(mx, 0.0)
+							var x1 := minf(mx + MIST_W, vw)
+							if x1 > x0:
+								draw_texture_rect_region(mt, Rect2(at + Vector2(x0, my), Vector2(x1 - x0, float(mt.get_height()))), Rect2(x0 - mx, 0.0, x1 - x0, float(mt.get_height())), Color(1, 1, 1, a))
+							mx += MIST_W
+				var town := Vector2(float(v["tx"]), float(v["ty"])) if v.has("tx") else BIRDS_AT
+				_birds(at, town, a)
+		if town != null and seen < 1.0:
+			var tw: Dictionary = S["town"]
+			draw_texture(town, Vector2(town_x + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])), Color(1, 1, 1, 1.0 - seen))
 
 
 ## F2_SKY's cliffs: from each edge of the prison's ground with nothing past it toward the eye (floor2_cover.json `cliff`: x1, y1,

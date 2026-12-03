@@ -27,7 +27,10 @@ import { SLAM_FRAMES, YARD_GATE, YARD_GATE_DROP, YARD_SLAM_AT, makeYardGateArt, 
 paintWithoutCanvas();
 gameSwitches();
 if (!YARD_GATE.on) throw new Error('YARD_GATE is off: the yard has no gate of its own');
-const game = new Game('warrior', 1);
+// (the place: floor 2, or with WS_PLACE another laying of it, its own seed WS_SEED: floor2v3, the longer floor 2's, seed 3, its
+// switch WS_CELL_ROW on)
+const PLACE = process.env.WS_PLACE ?? 'floor2';
+const game = new Game('warrior', Number(process.env.WS_SEED ?? 1));
 game.depth = 2;
 game.enterDungeon();
 const L = game.level;
@@ -111,8 +114,8 @@ named.forEach(([, sp], i) => {
 });
 const OUT = 'godot/assets/looks';
 mkdirSync(OUT, { recursive: true });
-writeFileSync(`${OUT}/floor2_gate.png`, pngRGBA(sheet));
-writeFileSync(`${OUT}/floor2_gate.json`, JSON.stringify({
+writeFileSync(`${OUT}/${PLACE}_gate.png`, pngRGBA(sheet));
+writeFileSync(`${OUT}/${PLACE}_gate.json`, JSON.stringify({
   door: { a: s.a, plane: s.plane, alongX: s.alongX },
   pics: placed,
   drop,

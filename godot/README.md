@@ -3947,6 +3947,353 @@ themselves; `keygate` by `--keyholders=0` / `--keyholderlines=0`).
   of 11 (first 10 of 11: the top line "Speak to the MYSTIC.", mended above); a new game on floor 1, `--place=floor1` for 1800
   frames, and floor 1's pictures (`--shots` alone, SHOTS DONE). Not one SCRIPT ERROR.
 
+## Floors 7, 8 and 10 longer, and the floor's pay held (the Build agent, 3 Dec 2026; LONGER and PAY_HELD OFF until his yes to the pictures)
+
+The plan: `docs/gameplay/floors_1_to_10.md` cards 1, 3, 4 and 5 (branch design/bring-floors-1-to-10-up-to-floor-9s-fun, merged
+here) and `docs/gameplay/levels_and_experience.md` part f (branch design/hold-each-floors-experience-as-the-floors-grow, merged
+here). His words, 30 Nov 2026: “The quarry is way too small of a level.  You aren’t in it long enough.  I could say that about
+most levels besides maybe the first”; “I just like being in the levels for a while and getting a feel for them.  XP might have to
+be adjusted if we're in levels for more time.” His picks: “13–15 minutes (Recommended)”, “Keep levels on track (Recommended)”,
+“Longer floors 1–10”.
+- THE SWITCHES: main.gd `LONGER` {7, 8, 10}, each floor its own, all false (`--longer=7,8,10` for a run); loot.gd `PAY_HELD`,
+  false, and on with any longer floor (`any_longer`; `--payheld=1` or `=0` over both). Off, each floor is exactly as today (the
+  remade floor, `floor<N>v2`, with LEVELS2 on), and every laid monster pays as today. On, the floor is laid from
+  `assets/floor<N>v3/` and its look `looks/floor<N>v3*` (`files_of`: v3 before v2, only with the floor's switch on).
+- THE FLOORS (`src/game/longer_floors.ts` LONGER, its map-maker `src/game/act1_layout.ts`; each the remade floor made longer):
+  - MORE PACKS OF TODAY'S SIZE ALONG MORE ROAD, NOT BIGGER PACKS (the plan's word): every area holds the packs its remade floor's
+    would (one, mostly), the longer way brings the rest, and no pack is bigger than the remade floor's biggest once grown with the
+    levels (`LONGER.most`: 9 on the Ledge Road, 10 in the canyon and the fen; a pack drawn bigger comes as the biggest that grows
+    to no more, `PackSpot.most` holding it in `Game.fillPack`, Twin at the gate still half as big again on top).
+  - 7, THE LEDGE ROAD: its trail 15 legs to 31, its two strongholds; and THREE LOOKOUTS at turns of the trail (a turn of more than
+    half a radian, spread along it): a wider ledge on the drop side (5.4 by 4.4 tiles against the outcrops' 3.4 to 4.6 by 2.6 to
+    3.4), one chest, and QUIET: no monster within 12 tiles of its middle (`LONGER.quiet`; a pack is kept off where the ground its
+    monsters are scattered over, as `nav.ts scatter` takes it, comes within 12 and 2 to spare, and a cliff crawler's 5 more, as
+    it waits under the lip nearest it). The quiet takes the packs of about three legs round each lookout, so the trail runs nine
+    legs past the card's 22 to bring its packs. Card 3 gave "a chest or a shrine of flasks": the game has no shrine of flasks, so
+    each has a chest.
+  - 8, ECHO CANYON: its way 14 areas to 23, its one stronghold; and A SECOND HOLLOW (as the side cave, 4.6 by 4) off an area the
+    canyon reaches across, a champion's pack in it. The side cave, the high and low ways, the lairs and the Cantor's hall as they
+    are.
+  - 10, THE SUNKEN FEN: its way 16 islands to 26, its boardwalks 6 to 10 tiles between islands (2 to 5 today: more road between
+    fights, not islands crowded closer) and no pack on them (two tiles wide: a pack there stands in a line), its two strongholds;
+    the second way and the sunken shrine as they are; the Colossus's stone, his jetty and his fight untouched (the same boss.json
+    ground).
+- THE FLOOR'S PAY HELD (card 1, part f): each laid monster of a longer floor pays its pay × min(1, 1.15 × old ÷ new), `old` the
+  remade floor's pay and `new` the longer's, the boss left out of both (monsters.json `payHeld`, written by
+  `tools/godot_export.ts` for `WS_OUT_SUFFIX=v3`; `main.gd` hands the factor to `monsters.gd load_floor`, which puts it only on
+  the file's own records). Strongholds' waves, the bosses, the chained rare, what is called up or split off, the Bells and endless
+  levels pay as they did. The factors: floor 7 0.8655, floor 8 0.7324, floor 10 0.9670: each floor together pays 15% more than
+  today's for the longer stay, never more than today's each, and his level coming into floors 2 to 11 stays in its band (3, 5, 7,
+  8, 10, 11, 13, 14, 16, 17, with or without the longer floors).
+- HOW THEY ARE MADE: `WS_LONGER=7,8,10 WS_OUT_SUFFIX=v3` on `tools/godot_export.ts <N>`, `tools/godot_holds.ts` (with `WS_FLOORS`)
+  and `tools/godot_boss_ground.ts <N>` (floors 7 and 10 have no land.json, as their v2); the look with `node tools/godot_record.mjs
+  <N> [--hold n] --suffix v3 --page <page>`, the page built (`tools/build_to.mjs`) with `LEVELS2.on` and `LONGER.floors` true in
+  the sources for the build alone. Off, the v2 floors made again come out the same (no change in git). Today beside longer:
+  `python3 tools/level_compare.py <N> <out.png> "<title>" <ids> v2 v3` (the lookouts ringed green).
+- THE MEASURES (the plan's own model: walking the way to clear it at 4.6 tiles a second × 1.3, the fights by life and damage, the
+  strongholds, the boss's good fight), remade → longer:
+  - 7: ground 1653 → 2859 tiles, the walk to clear it 304 → 541, packs 34 → 51 (the biggest 9 → 8), monsters 181 → 280 (the
+    card's about 270), chests 3 → 5, 10.2 → 13.6 minutes; the most monsters within 8 tiles of one 24 → 27.
+  - 8: ground 2168 → 3098, walk 476 → 784, packs 26 → 36 (the biggest 10 → 10), monsters 139 → 201 (about 210), named 17 → 27,
+    9.5 → 13.4 minutes; the most within 8 tiles 13 → 12.
+  - 10: ground 1745 → 2426, walk 448 → 720, packs 24 → 33 (the biggest 10 → 9), monsters 146 → 227 (about 220), 10.6 → 13.1
+    minutes; the most within 8 tiles 13 → 10.
+  (Mended, 3 Dec 2026: first laid, its packs came half as many again inside the same areas, two to an island or outcrop, and
+  larger: 319, 236 and 282 monsters, a wall of 25 drowned on one of the fen's islands, a cultist pack on the trail beside the
+  first lookout. Now as above.)
+- FOR ART, THE LOOKOUTS' LOOK (`longer_floors.ts LOOKOUT_ART`, off; the hook `act1_dress.ts dressAct1`, its LOOKOUT_ART block,
+  over `Land.lookouts`, and `assets/floor7v3/layout.json lookouts`: each its centre, half-widths, turn and room): a railing or
+  cairn at the lip over the drop, a viewing stone, its own small pieces, and the sky opening beyond it with the city far below.
+  Until then each is the road's own ledge ground and pieces, and the Godot sky as it is.
+- THE CHECKS: `--only=payheld` (`check_pay_held.gd`: the rule, the files, off, floors 7, 8 and 10 laid and a stronghold's wave
+  on each, an endless floor 8, floor 2 with a factor given and its chained rare, the door words, the levels' model);
+  `--only=longer --longer=<N>` (`check_longer.gd`: the files, the packs and monsters against the remade floor's and the card's
+  figure (within 5.5%), no pack bigger than the remade floor's biggest and no crowd (monsters within 8 tiles of one) past its by
+  more than 15%, its strongholds, every monster on walkable ground and reached on foot from the start, every chest, area, gate,
+  the waypoint and the boss's ground reached; the boss; no monster within 12 tiles of a lookout's middle; pictures of the start,
+  the new ground (each lookout, the second hollow, the fen's new islands), its busiest spot and the large map; `--at=x,y;x,y` for
+  more).
+
+- MENDED, two checks, neither weakened: `act1/check610.gd` f6_reward_taken gave the stronghold's runedust exactly its 0.4 s lie
+  before it may be taken (quest610.gd WAIT), to the frame; with the longer floors on, the drops roll otherwise and it fell a frame
+  short, every time (41 of 42): it now waits up to a second more for it. `check_longer.gd`'s own monsters-in-a-wall test reads each
+  monster where its file lays it, and as it stands once laid but for the vultures, which circle over the drop as they come for him. Its pictures now close the gear
+  screen first, which a chest's word opens on its own as he walks.
+- CHECKS, 3 Dec 2026, by 05:43 UTC, on this branch, after the mending, each alone with its own XDG_DATA_HOME, `xvfb-run -a
+  godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`:
+  `payheld` 15 checks, all OK (the levels coming into floors 2 to 11 the same with the floors on or off); `longer --longer=7` 12
+  checks, all OK (its lookouts' nearest monsters 14.9, 15.1 and 16.3 tiles off); `longer --longer=8` 9 checks, all OK;
+  `longer --longer=10` 9 checks, all OK; `quests610 --longer=7,8,10` 42 of 42; `boss --floor=8 --longer=8` every move made and
+  every moment, 15 of 15; `boss --floor=10 --longer=10` (the Colossus) 10 of 13, the same three wrong as with the floor off
+  (phase 3: his eye struck at rest does not flinch, so no death and no way home in the check): the fight as it is today, not
+  this branch's. `tsc --noEmit` clean. The looks re-recorded, "the same level" as each floor's layout.json and its strongholds'
+  halls. Not one SCRIPT ERROR.
+
+## Floor 2's cell row: its place, the dead in irons, the turnkey and his irons (the Art lane, 3 Dec 2026; CELL_ROW_LOOK OFF until his yes to the films)
+
+Card 6 of the plan, `docs/gameplay/cell_row_and_diggers_breach.md`, part 1h, "What Art must draw": the row's pieces, its two
+figures and the irons, in floor 2's night (the grounds' stone, iron, timber and straw), drawn here and laid in a test room for the
+films. Nothing of it is in floor 2 as the game lays it: where the row goes in the floor, and the figures as the game's own monsters
+(their life, their blows, the pay), are the main chat's, from the plan.
+- THE PLACE (`src/art/cell_row.ts`, baked by `tools/godot_bake_cell_row.ts` to `assets/cellrow/place-0.png` and `place.json`, 845
+  pictures): the gaoler's room's walls, 80 high, with their bays (bare, a torch in its bracket in four frames, empty irons on a ring,
+  a barred hatch on the night, tallies scratched in fives, shackles, a rack of cudgels and irons, a board of empty pegs, the cell
+  door's doorway under its lintel), along x and along y; the floors (flags, straw, a drift of straw, the gutter along x and along y),
+  16 of each. THE CELL DOOR, along x and along y: a low oak leaf, three straps from big hinges, studs, a lock plate with a hasp and
+  ring, a grille of four bars at head height; shut; its rattle in four frames (the leaf jolting, the ring swinging, dust from its
+  head in four frames), played unevenly at about 8 a second; banging open in six (flung out past square in a frame, back flat
+  against the wall, a rebound and the settle, over 0.33 s; `BANG_AT`) with a burst of dust in nine; open, flat against the wall
+  beside the doorway. THE EYES in a full door's grille: one to four pairs, the enemy's pink burning to gold, each pair blinking out
+  of step every 2 to 4 s (`cell_row.gd _draw_air`). THE PIECES: the guard room's long table with the cult's black candles lit
+  (four frames), two benches (one kicked over), a stool, a pail, the grounds' brazier of irons; his high desk with the great ledger
+  open (grey rules, no letters) and his stool, a brazier, a barrel; in the cells pallets, slop buckets, an urn, and in the empty
+  one THE SLUMPED ONE, a dead in irons against its back wall (it never rises). HIS GATE: the grounds' gatehouse, its way open, and
+  its portcullis in 29 heights, rising in 1.1 s (34 frames at 30 a second) in heaves, each settling back a little, up into the arch's
+  head with a last jolt.
+- THE DEAD IN IRONS, `irons8`, and THE TURNKEY, `turnkey8` (`src/art/cell_row_figs.ts`, baked by
+  `tools/godot_bake_cell_row_figs.ts` to `assets/monsters/irons8*` and `turnkey8*`, their lists' speeds in `assets/cellrow/lists.json`):
+  each painted truly from all eight sides (`monster.gd CELL_ROW_FIGURES`). The dead: the skeleton's bones, cuffs joined by a short
+  chain, a collar, a fetter trailing its chain; idle 12, walk 10 (the fettered leg dragged, 2.2 tiles a second), the blow 22 (both
+  fists raised and held, down in a flash with the chain between them), reel 10, the death 32 (the crumble, the irons last with a
+  clank), out of a cell 25 (stumbling out, its hands on the door's frame). The turnkey: hood, apron over rusted mail, the great
+  ring of keys at his hip, the irons on a hook, an iron-shod club; idle 24 (a key turned over on the ring), walk 8, the cosh 44,
+  reel 10, the death 49 (the ring striking last, a key skidding out), the irons 54 (unhooked, whirled overhead, flung: the throw a
+  flash, his arm following through).
+- THE IRONS (`assets/cellrow/irons_fly.png`, `irons_lie.png`, `irons_ankles.png`): spinning end over end on their chain in 16
+  frames, five turns a second, speed lines behind them as they leave his hand and their shadow on the floor, coming down from his
+  hand to the hero's ankles over the way to where he stood; on the ankles in four frames (the chain swinging as he walks), in plain
+  iron with no glow (the plan's part 1f), a clank of gold sparks the moment they wrap him; held 2.5 s, 40% slower (`hero.chill`); missed, lying where they fell and fading. Shown at twice the figures' measure (`IRONS_SHOW`), so that they can be
+  followed on a phone. THE WARNING: his line of throw on the floor, the bone marksman's (`perils.gd _aim_line`), pink turning to gold,
+  following the hero and still its last 0.2 s.
+- THE SWITCH: `scripts/cell_row.gd CELL_ROW_LOOK`, OFF: floor 2 is laid as it is today; nothing of the row is made but in its check.
+- THE CHECK, `--only=cellrow --shots=<dir>` (`check_cell_row.gd`; `--part=` to film only some of `stills,door_y,hall,irons,gate,
+  fig_irons,fig_turnkey`): the row laid as a test room in empty rock of floor 2's map (at 76, 10) (the hall of three cells, a door
+  along y off the guard room, his room, his gate), floor 2's own look hidden; the pictures each on its sheet; seven stills; the
+  door along y waking, rattling, banging open as he comes within 4 tiles and its two dead coming out (a third of speed); the
+  hall walked, the row waking, the doors rattling within 6 and banging open within 4, five dead following him; the irons thrown and
+  hitting (at speed and a third), him slowed, and missed; the gate rising (at speed and a third); each figure from its eight sides,
+  every clip, at speed and a third, and walking a circle.
+
+CHECKS, 3 Dec 2026, by 06:30 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+--rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `cellrow` 44 checks, 0 wrong
+(and `--part=irons` again after the last change to the irons: 34 of 34); floor 2's own, the switch off: `floor2` its six pictures,
+`f2moves` the Headsman's every move seen, `f2ways` the waypoint, the spikes, the darts and the sealed door as before, `yardgate` 7
+checks, 0 wrong. Not one SCRIPT ERROR.
+
+THE CLOSE FILMS (the Art lane, 3 Dec 2026): at the game's camera the turnkey and the dead in irons are small and dark on a phone,
+and he judges motion, so `check_cell_row_close.gd` films them close, the camera nearer (a camera of the check's own, never the
+game's; nothing of the figures changed: they stand in the hero's own pool of light, the hero hidden), a caption on each saying what
+is playing. Only when asked for: `--part=close` (all of them) or `close_turnkey`, `close_dead`, `close_door`, `close_irons`.
+- `close_turnkey_turning`, `close_dead_turning`: the figure half the screen's height, standing, then walking on the spot, facing
+  each of the eight ways in turn; `close_<figure>_clips_1x` and `_clips_third`: every clip in turn (the turnkey: standing, walking,
+  the cosh, the irons, reeling, his death; the dead: standing, walking, the blow, out of a cell, reeling, its death), seen from the
+  front and from the side at once, at the game's speed and at a third, the caption counting the pictures.
+- `close_door`: a cell door along x, shut, its eyes lit, rattling, banging open at speed and again at a third, open, its two dead
+  coming out. `close_irons_1x`, `close_irons_third`: the turnkey's reach for his irons, the whirl and his line of throw, the line
+  still, the throw and flight, the hit on the hero's ankles and his walk in them.
+WHAT THE CLOSE FILMS SHOWED, AND WAS MENDED: (1) a dead in irons coming out of its cell was hidden behind the way's side wall
+seen through the doorway, all but its feet, till it was out (`cell_row.gd _come_out`: sorted behind the wall's face at d0; now
+between that face and the doorway's frame, d0 + 0.9: it is seen in the doorway, its hands on the frame); (2) a door banging open
+never showed its first picture, the leaf flung out past square, at the game's speed (`_step_doors`: its time was counted on before
+its picture was chosen; now after); (3) the turnkey, standing, took his ring of keys from his hip into his hand in one picture of
+ten a second (`art/cell_row_figs.ts tkStandKey`: taken up over a third of a second as his hand rises, not 0.15 s; `turnkey8`
+baked again, only its first sheet changed).
+CHECKS (3 Dec 2026, after the mending): `--only=cellrow` with every part of its own and `close_irons`, 46 checked, all ok;
+`close_turnkey,close_dead`, 30 checked, all ok; `close_door,close_irons`, 30 checked, all ok. Not one SCRIPT ERROR.
+
+## Floor 2 longer, with the cell row (the Build agent, 3 Dec 2026; LONGER 2 OFF until his yes to the pictures)
+
+The plan: `docs/gameplay/cell_row_and_diggers_breach.md` card 6 and `docs/gameplay/floors_1_to_10.md` card 1 (branch
+design/cell-row-and-diggers-breach, 17e04e81), with the Art lane's row (art/cell-row-and-turnkey, e8cd24cc, the section above),
+both merged here. His words, 30 Nov 2026: “Level 9 is absolutely the best level.  It's really big”; “I just like being in the
+levels for a while and getting a feel for them.”; his pick, floors “13–15 minutes (Recommended)”; and to the plan's films of the
+cell row: “Yes, build it in (Recommended)”.
+- THE SWITCH: main.gd `LONGER` 2, false (`--longer=2` for a run). Off, floor 2 is exactly as today (`assets/floor2`, its look
+  `looks/floor2*`), and the row's look switch, `cell_row.gd CELL_ROW_LOOK`, stays off with it. On, floor 2 is laid from
+  `assets/floor2v3/` and its look `looks/floor2v3*` (`files_of`), the row laid on it (`cell_row.gd look_on`: CELL_ROW_LOOK or
+  LONGER 2), and PAY_HELD on with it (`any_longer`), as floors 7, 8 and 10 have it.
+- THE FLOOR (`src/game/cell_row_way.ts`, `dungeon.ts` planRow and layRow, exported with `WS_CELL_ROW=1 WS_OUT_SUFFIX=v3
+  npx tsx tools/godot_export.ts 3 2`; seed 3, below): the grounds five courtyards across and three deep (15, from 12), he comes in
+  at one corner and the Headsman's yard is at the far one, as today 13 by 13; four branches (the vault off the last row, two lairs,
+  a side room); three rooms of elites; the budget a quarter more. THE HEADSMAN AS TODAY (1i, “not touched”): the exporter keeps
+  floor 2's own Headsman's words, life and blows on the longer floor whatever its seed rolls (Power Flame, 2,002 life, 34.16 to
+  47.82), only where he stands its own. NOTHING OF THE FLOOR'S OWN IN THE ROW: `level.ts clearRow` takes out of the row what the
+  floor's dress and the grounds laid in it after the row was (a gibbet in an empty cell, braziers in the guard room and the
+  turnkey's room, bones; its floor walked again), last, so nothing else of the floor changes.
+- ITS LOOK, recorded again for floor2v3 (`WS_CELL_ROW=1 WS_OUT_SUFFIX=v3 WS_SEED=3 npx tsx tools/godot_looks.ts floor2`), and floor 2's
+  own companions made for it, each now taking `WS_PLACE` (and the yard's gate `WS_SEED`), in this order: `tools/f2_keep.py`,
+  `godot_f2_night.py`, `godot_f2_cliff.ts`, `godot_f2_night.py` again, `f2_rock.py`, `wall_tops.py floor2v3`,
+  `godot_yard_gate.ts`, then `godot --headless --import`. From outside, the row is a block under its roof like the others (the
+  look's); `look.gd hide_block` takes the look's block away while he is inside, where the row draws itself, and puts it back as he
+  comes out. `look.gd is_floor2()`: floor2v3 is floor 2's look in everything it does.
+- THE ROW ON THE FLOOR (`cell_row.gd lay_floor`, the Art lane's place and pieces, its tiles the floor's own): in by an ordinary
+  door in the first courtyard's back wall, up a way into HALL A, through THE GUARD ROOM (the keepers, five cultists, at their
+  table), HALL B, to THE TURNKEY'S ROOM, and out by HIS GATE into the fifth courtyard. Inside, the row's walls, floors, bays,
+  torches, dark and pieces; outside, while he is not in it, nothing of it drawn and its monsters out of sight (`row_hidden`,
+  `sight.gd`).
+- THE CELL DOORS: eight, a fixed table of who is in which (the plan's 1d: hall A irons 2, shades 3, irons 3, empty; hall B irons
+  4 in the deep cell, empty, irons 2, shades 3: 11 dead in irons, 6 shades). Each shut on its prisoners, who are held in it
+  (`monster.gd held_in`: asleep, out of everything's reach, `monsters.gd shut_in`), till he comes: the hall wakes as he enters it
+  (its full doors' grilles lit with eyes, the nearest first), a full door rattles within 6 tiles and bangs open within 4, only at
+  his coming, and its prisoners come out one by one, 0.55 s apart, each by its "out of a cell" picture, then awake. The empty cells
+  hold the slumped one, who never rises.
+- THE DEAD IN IRONS (`irons8`): the skeleton's numbers, named "Skeleton" as the floor's own, their pace 2.2, their pay held.
+- THE TURNKEY (`turnkey.gd`, a keybearer's script; `monster.gd` takes him by his `row`): a champion, his four warders with him,
+  his name shown "THE TURNKEY" (`cell_row.gd TURNKEY_NAME_SHOWN`; Story's to write); his cosh (reach 1.6, his blow) and HIS IRONS
+  (2.5 to 7 tiles, every 8 s): the mark on the floor follows him till the throw, the irons fly, and where they catch him they do 0.6
+  of his blow and slow him 40% for 2.5 s (`hero.chill`: the most of what slows him, a Shade's rime not added to it). As he dies he
+  drops THE VAULT KEY (a key of `keybearers.gd`, "Vault key") and his gate rises.
+- THE VAULT KEY: taken as he walks over it ("The vault key.", the key on the map's bar till it is used). THE VAULT, in the floor's
+  last third, opens to it: within 2.6 tiles of the sealed door with the key, it turns (0.6 s, `cell_row.gd VAULT_LINE`, "The key
+  turns in its lock.", Story's to write), the door opens as a sealed door does and the key is gone. A Strike with POWER opens it as
+  today.
+- THE PAY HELD (part f, as the other longer floors): floor 2's kills 1,834 today, floor2v3's 2,510, the factor min(1, 1.15 x 1,834
+  / 2,510) = 0.840; the Headsman's 238 unheld.
+- SEED 3: seed 1 came out at 15.75 minutes by the plan's model; seed 3 at about 14.2.
+- ITS MINUTES by the plan's model (1j; the test hero, 35 damage a second; walking at 4.6 tiles a second x 1.3; a pack's common
+  monsters' life over twice that, named over once, 6 s a pack; the vault and the Headsman 0.6): today's floor 2 4.0 walking, 4.9
+  fighting, 9.5 in all; floor2v3 6.7 walking (to clear 1,428 tiles, 1.70 times today's 840), 6.9 fighting, about 14.2 in all.
+  Its ground 5,235 tiles, its straight way 175, 127 across, 44 packs, 248 monsters.
+- `--only=cellrowfloor --longer=2 --shots=<dir>` (`check_cell_row_floor.gd`): the switches; floor 2's files with them off and on;
+  the row laid; every cell reached on foot; the row's table; each cell's prisoners held; the turnkey's numbers; the Headsman and
+  his yard as today; the vault's door wanting POWER; the pay held; then the walk through at a phone's size, filmed (15 a second,
+  `<dir>/film`): the doors opening as he passes, the halls waking, every prisoner out, the irons thrown, no monster of the row in a
+  wall or a shut door, the turnkey fought, his key, his gate; the key at the vault (`<dir>/vault`); the floor laid again and POWER
+  opening the vault; the yard reached.
+- CHECKS (3 Dec 2026, by 16:11 UTC, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3, a data folder of
+  its own; the words walk and the whole suite not run, as asked): `--only=cellrowfloor --longer=2` 25 checks, 0 wrong (the row
+  laid, every cell reached, the table, the turnkey, the Headsman and yard as today, the pay held, the doors banging open each within
+  4 tiles, every prisoner out, the irons thrown, no monster in a wall or a shut door, at most 5 of the row within 3 tiles of him at
+  once, his key, his gate, the key opening the vault, POWER opening it, the yard reached); with the switch off, `--only=floor2`
+  (its pictures as today), `f2moves`, `f2ways`, `yardgate` 7 of 7, `payheld` 15 of 15, `save_write` then `save_read` 11 of 11.
+  Not one SCRIPT ERROR. `tsc --noEmit` clean.
+
+## Floor 2's cell row: beyond its walls plain dark (the Build agent, 3 Dec 2026; branch build/cell-row-floor-2-glows; LONGER 2 OFF)
+
+The film of the row laid on the floor showed, while he was inside it, the courtyards' torch glows as orange blobs floating in the
+black beyond the row's walls, all over the screen (the Art lane had the same in its test room, and hid them there,
+`check_cell_row.gd _hide_floor2`). Mended, inside the row only; outside it and with the switch off nothing changes:
+- THE GLOWS HIDDEN: `look.gd hide_glows` (called from `cell_row.gd _set_inside`): every glow of the place (its torches' and
+  fires', the main building's, the yard gate's mark; `_glows1`, `_glow_root`) hidden while he is inside the row, where it has its
+  own dark and its own glows; shown again as he comes out (314 on floor2v3).
+- BEYOND ITS WALLS PLAIN DARK: `cell_row.gd ROW_SEAL`, in the row's dark and its glow: on the floor, a point is the row's where
+  it, or a point up to `SEAL_RISE` (72 screen px, its walls' pictures standing 63 over a tile's top corner) under it, is over the
+  row's own ground or the tiles its walls stand on (`_foot_tex`, a tile a texel); elsewhere the dark is whole, whatever light reaches
+  there, and the row's own glows are kept off it: the courtyards, their buildings, the sky and its moon, their torches not seen.
+- WHAT IS OUTSIDE ITS BLOCK NOT DRAWN while he is inside it (`_step_floor`, `row_hidden`, as the row's own are while he is outside):
+  no monster's name or bar floating in the black (a champion's pack beyond his gate showed so).
+- ITS OWN LIGHT left as it was: on the phone's screen the figures read in the halls, the guard room and the turnkey's room
+  (looked at frame by frame in the film).
+- THE CHECK: `check_cell_row_floor.gd` line 17, the glows hidden every frame he is inside (1,656 frames), all shown again once he
+  is out, and no monster outside its block shown while he is in it. Its line "his key lies where he fell" also passes where he
+  took it up already, standing where the turnkey fell (it failed so once, in 1 run of 6, the key held).
+- THE BOSS AS TODAY: this branch has build/longer-floors-bosses-kept merged (the exporter's fix made for every longer floor, above);
+  floor2v3 exported again with it is the same, byte for byte (the Headsman's own `a1` kept).
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `cellrowfloor --longer=2` 26 checks, 0 wrong (its
+  film 915 frames at 15 a second, 58 s); `floor2` with the switch off, its six pictures as today, the courtyards' glows as they
+  were. Not one SCRIPT ERROR.
+
+## The Ledge Road's three lookouts drawn (the Art lane, 3 Dec 2026; LOOKOUT_ART OFF until his yes to the pictures)
+
+Floor 7 laid longer (above) has three lookouts at turns of its trail, his pick for the Ledge Road “Mostly one way, views at turns
+(Recommended)”: a wider ledge on the drop side, a chest, quiet. Until now each was the road's own ground. Now, with the switch
+on, each is a place to stop and look out.
+- THE SWITCH: `src/game/longer_floors.ts LOOKOUT_ART` and main.gd `LOOKOUT_ART`, both false (`--lookouts=1` for a run). Off, the
+  floor is exactly as Build left it: the same dressing, the same look `floor7v3`, the same sky. On (and floor 7 longer), the
+  look is `floor7v3_lookouts` (main.gd `look_of`): only its pictures that differ are its own (the sheet, 21 ground blocks, the
+  three views and their three mists); the rest are floor7v3's.
+- WHAT STANDS AT EACH (`src/art/lookouts.ts`, laid by `src/game/act1_dress.ts dressLookouts`, last of all and with its own
+  numbers, so nothing else on the floor moves): A RAIL along the lip over the drop, posts of bleached timber wedged in stones
+  every 1.3 tiles, a pole lashed between their heads and a rope sagging under it, each run turned as the lip turns; a CAIRN at
+  its first end; A VIEWING STONE set back from the lip's middle, facing out, kept clear of the chest on the screen as well as on
+  the ground. Then each its own: the first, a wind-bent pine at the rail's far end and flowers in the rock; the second, a cold
+  hearth (a ring of blackened stones, a kettle on its side), a climber's coil of rope and pitons, stones stacked small; the
+  third, a streamer of old red cloth on a pole at the lip, waving (8 frames), its rail broken in the middle (a post leaning out,
+  the pole snapped and hanging), stones stacked small, a feather caught on the rock. The viewing stone is each its own too: a
+  long slab on rubble; a slab with an upright to lean on; two slabs stepped. Every piece is walked through: the walkable ground
+  is Build's to the tile, and nothing is laid on or before the chest or the barrels. (The third lookout also holds the cult's
+  camp that Build's dressing put there: tent, skull standard, watchfire; left as it is.)
+- THE VIEW OUT (redone 3 Dec 2026, the same day, on the art lead's notes to the first: the view sat in a hard-edged box cut into
+  the cliff; the town was a pink grid dome, which on this game's palette reads as the enemy's magic; the cloud under the lip was
+  a bright white scalloped band that read as snow or foam; a pale streak ran through the first view; the three views were alike):
+  - THE LAND FALLS AWAY: under each lookout's lip the cliff's face, which elsewhere hangs down past the screen, sinks into the haze
+    of the depth below, a step paler the further down, its foot ragged (each rib of the rock going down to its own depth) and lost
+    in the dither, never cut (`art/terrain.ts hangCut`, `art/ledge.ts LOOKOUT_DROP`, `lookoutFoot`, `lookoutPaint`). How far an
+    edge is a lookout's lip is by how far across the screen it is from the lip's middle (whole within 250 picture pixels, nothing
+    past 720: `render/outdoor.ts LOOKOUT_OPEN`), along the lookout's own stretch of the road, so that however the lip turns the
+    face reaches down further and further to either side until it is the face as it is everywhere: no sides to the opening, the
+    drop going on along the ledge. Across the face under the lookout, two drifts of mist, broken along their length, whole in
+    their middles and thinning out at their edges, lit along their tops (`lookoutWisp`).
+  - THE LAND FAR BELOW AND THE TOWN IN IT (`art/lookout_view.ts paintLookoutView`, the view's picture, 2200 by 420 picture
+    pixels, its middle under the lip's middle, sliding with the sky): fields and hedges in two lays turned to each other, woods
+    lit on the upper left, a river and its banks, roads out of the gates, all crowding toward the horizon and lost in its haze,
+    meeting the sky's own far land at the horizon unseen; the town small with distance, painted a game pixel at a time: roofs of
+    tile, slate and thatch lit on the left, their walls under them, packed inside a wall that bulges and draws in, its towers
+    capped in slate, its gate, a keep with its great tower, a temple and its spire, houses along the roads out, each throwing its
+    shadow to the lower right, smoke going up off a few chimneys and leaning off on the wind. No glow of either side's colours,
+    no dome: a town, in the land's own far-off colours; a warm lamp in a window or two. Lower down, mist lies over the land, more
+    and more of it, its foot the sky's own haze (`VIEW_FOOT`, the look's `haze`), so that no edge of the sky's picture shows.
+    The sky's own pale streak and its puffs of cloud under the ledge are covered where the view shows.
+  - THE MIST DRIFTS (`paintLookoutMist`, 1280 by 240, coming round across): three banks of it broken into drifts, whole in their
+    middles and thinning out in the dither at their fringes, the land showing between; their tops catching the light, brightest
+    where a heap faces up and left, their undersides in shade. Laid over the view twice (`lookoutMistAt`): its first bank above
+    the town and the rest under it, then again lower down; drifting slowly to the right, the second a little quicker (4 and 7
+    picture pixels a second, whole game pixels at a time: look.gd `_Sky.MIST`, render/outdoor.ts `MIST_LAYERS`).
+  - EACH ITS OWN (`VIEWS`): the first, furthest off, early in the day: cool hazy air, a low pale sun, long shadows, thick mist, the
+    town seen across its wide side, two lamps still lit; the second, at midday: the clearest air, short shadows, thin mist, nearer,
+    from the town's other side, the river past it; the third, nearest and steepest, late in the day: warm air, a golden-grey light,
+    the longest shadows, warm lit tops to the mist, six lamps lit. Each its own fields, river and roads.
+  - Whole within 640 picture pixels of the lip's middle and gone by 1000 (`VIEW_FADE`, wider than before, so that the sky behind
+    never shows through the opening), the eyrie's town hidden while it shows. In the app, a few birds wheel slowly over the town
+    below (look.gd `_Sky._birds`, round the town where the view says it is: `tx`, `ty`).
+- HOW IT IS MADE: the look recorded as floor 7's v3 (`node tools/godot_record.mjs 7 --suffix v3 --page <page>`), the page built
+  with `LEVELS2.on`, `LONGER.floors[7]` and `LOOKOUT_ART.on` true in the sources for the build alone; the pictures that are the
+  same as floor7v3's, byte for byte, are dropped and the rest renamed `floor7v3_lookouts*`. "the same level as
+  godot/assets/floor7v3/layout.json". The recorder writes each view as `<name>_skyview<k>.png`, its mist as `<name>_skymist<k>.png`,
+  and `sky.views` in the look (each with `mist`, `my`, `tx`, `ty`).
+- THE PICTURES: `--only=lookouts --longer=7 --lookouts=1` (`check_lookouts.gd`): the look in use, the three views, at each
+  lookout the hero at its lip (f7_lookout_<k>.png, its view shown whole), the second seen wider (f7_lookout_wide.png), and a film
+  of him walking up to it off to the side of its chest and standing at its lip (film/f<nnnn>.png, 15 a second).
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `lookouts --longer=7 --lookouts=1` 7 checks, all
+  OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks, all OK (its
+  look floor7v3_lookouts; the lookouts' nearest monsters 14.9, 15.1 and 16.3 tiles off, as off); `quests610 --longer=7,8,10` 42
+  of 42. `tsc --noEmit` clean. Not one SCRIPT ERROR.
+  Again 3 Dec 2026, with the view out redrawn (the land falling away, the town, the mist): `lookouts --longer=7 --lookouts=1` 7
+  checks, all OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks,
+  all OK (its look floor7v3_lookouts; the nearest monsters 14.9, 15.1 and 16.3 tiles off, as off). `tsc --noEmit` clean. Not
+  one SCRIPT ERROR.
+
+## The longer floors keep today's bosses (the Build agent, 3 Dec 2026; branch build/longer-floors-bosses-kept)
+
+The build of floor 2's cell row (branch build/cell-row-floor-2) found that laying a floor longer rolled its monsters afresh, its
+boss with them: other words, other life, other blows. The plan has the bosses “as now (they do not grow)”
+(`docs/gameplay/floors_1_to_10.md`). Floors 7, 8 and 10 had been laid longer before that was found, and all three bosses differed:
+- FLOOR 7: The Power Lasting Carrion Queen, life 2,785, blows 58.5 to 84.4, where today's is The Lightning Poison Carrion Queen,
+  life 2,142, blows 41.8 to 60.3 (carrying lightning, not power).
+- FLOOR 8: The Precise Swift Cantor, life 5,016, blows 48.3 to 68.6, speed 1.89, where today's is The Power Twin Cantor, life
+  6,521, blows 67.6 to 96.0, speed 1.4 (carrying power and lightning, not precise and swift).
+- FLOOR 10: The Guarding Twin Lasting Drowned Eye, with a ward of 1,104, where today's is The Frost Twin Swift Drowned Eye, no
+  ward (carrying frost and lasting, not guarding and lasting); his life (5,520) and blows the same.
+- Each paid as today's (850, 963, 2,925) either way.
+- MENDED: `tools/godot_export.ts` THE BOSS AS TODAY (the cell row branch's fix, made for every longer floor: `WS_LONGER` or
+  `WS_CELL_ROW=1`, with `WS_OUT_SUFFIX=v3`): the boss is the one of the floor the game lays with the switch off (`floor<N>v2`
+  where there is one, else `floor<N>`, as the pay held's `from`), every bit of his record but where he stands (his number, where
+  he is, the way he faces, and his rules' own `a1`, which keeps the queen's perch). Floors 7, 8 and 10 exported again (`WS_LONGER=7,8,10
+  WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 <N>`, the same seed 1): only the boss's record changed in each monsters.json;
+  layout, ground and the pay held the same, so the looks were not recorded again (the land.json the exporter also writes was
+  left out for floors 7 and 10, as before).
+- THE CHECK: `check_longer.gd` "its boss as today's": his kind, name, words, life, blows, speed, size, pay, ward and what he
+  carries in the file the same as the remade floor's, and as laid.
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `longer --longer=7` 14 checks, all OK; `longer
+  --longer=8` 10, all OK; `longer --longer=10` 10, all OK (each "its boss as today's" among them); `lookouts --longer=7
+  --lookouts=1` 7, all OK; `boss --floor=7 --longer=7` (The Lightning Poison Carrion Queen) every move made, dead, the way on
+  opening; `boss --floor=8 --longer=8` (The Power Twin Cantor) 15 of 15 moments, dead, the way on opening; `boss --floor=10
+  --longer=10` (The Frost Twin Swift Drowned Eye) 10 of 13, the same three wrong as with the floor off (phase 3, above);
+  `quests610 --longer=7,8,10` 42 of 42; `payheld` 15, all OK. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

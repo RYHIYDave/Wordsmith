@@ -37,6 +37,8 @@ export interface GroundsGate {
   a: number;
   line: number;
   kind: GatewayKind;
+  /** (THE CELL ROW) The turnkey's gate: its own pictures stand there (godot/scripts/cell_row.gd), not a gatehouse's; the faces beside it hidden as any way's are. */
+  hidden?: boolean;
 }
 /** A room's floor rectangle (tiles). */
 export interface GroundsRect {
@@ -55,6 +57,11 @@ export interface GroundsPlan {
   walk: Uint8Array;
   chapel: DoorSpot | null;
   wayIn: DoorSpot | null;
+  /**
+   * (THE CELL ROW, for its look: tools/godot_looks.ts) What stands as a block from outside though there is floor in it: a face with
+   * one of these behind it is a block's, not the outer wall's.
+   */
+  roofs?: GroundsRect[];
 }
 
 /** A small hash of a tile, 0 to 1. */
@@ -134,6 +141,8 @@ export function planGrounds(f: Floor): GroundsPlan | null {
     gates.push(gaolDoor);
     house = { x: start.x + start.w, y: a, w: first.x - start.x - start.w, h: 3 };
   }
+  // (THE CELL ROW: the turnkey's gate, three tiles of the fifth courtyard's back wall: game/cell_row_way.ts)
+  if (f.cellRow) gates.push({ alongX: true, a: f.cellRow.gate.x, line: f.cellRow.front, kind: 'open', hidden: true });
   // THE LONG WALK: the courtyards from the first to the last on the main path, by the ways between them (fewest courtyards)
   const last = courts.reduce((m, r) => (r.path > m.path ? r : m), first);
   const prev = new Map<number, { from: number; gate: GroundsGate }>();

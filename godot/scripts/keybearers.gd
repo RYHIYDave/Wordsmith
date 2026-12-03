@@ -470,6 +470,10 @@ class TempleKey extends Node2D:
 	var t := 0.0
 	## (QUEST_ITEM_LOOK: what holds its name and its green, once it lies)
 	var _named: Node2D = null
+	## (what its taking says, monsters.gd quest_item, and its name over it: floor 2's vault key, the turnkey's, is one of these too:
+	## turnkey.gd)
+	var what := "key"
+	var label_text := "Temple key"
 
 	func _ready() -> void:
 		position = Iso.to_screen(from.x, from.y)
@@ -484,7 +488,7 @@ class TempleKey extends Node2D:
 		# (taken once it has come to rest, by walking onto it)
 		var hero = mgr.hero
 		if t >= fall + float(KEY_DROP["rest"]) and hero != null and hero.alive and hero.world.distance_to(at) <= float(KEY_DROP["take"]):
-			mgr.quest_item.emit("key", at)
+			mgr.quest_item.emit(what, at)
 			queue_free()
 			return
 		if before < fall and t >= fall:
@@ -498,7 +502,7 @@ class TempleKey extends Node2D:
 			_named.position = Vector2(0.0, -lift)
 			add_child(_named)
 			var label = load("res://scripts/loot.gd")._Tag.new()
-			label.text = "Temple key"
+			label.text = label_text
 			label.z_index = 60
 			_named.add_child(label)
 			QuestLook.mark(_named, label, mgr.perils.look if mgr.perils != null else null)

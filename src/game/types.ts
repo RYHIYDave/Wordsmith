@@ -494,6 +494,8 @@ export interface Room {
   crypt?: boolean;
   /** FLOOR 2 AS THE PRISON'S GROUNDS (game/grounds_way.ts, behind GROUNDS; absent where it is off): a courtyard of its grid, under the sky. */
   court?: boolean;
+  /** (THE CELL ROW, game/cell_row_way.ts, behind CELL_ROW; absent where it is off) Which room of the row it is. */
+  row?: 'hallA' | 'guard' | 'hallB' | 'turnkey' | 'cell';
   /**
    * (THE TRAPS, game/traps.ts) A SEALED DOOR stands in its way in, a rune of this word on it: it
    * opens only to a hit from an attack that carries the word (`DoorSpot.word`).
@@ -531,6 +533,16 @@ export interface PackSpot {
    * when it is filled, as before.
    */
   kind?: MonsterKind;
+  /**
+   * (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts LONGER.most) The most of it, once grown with the levels (Game.fillPack):
+   * a longer floor's packs no bigger than its remade floor's biggest. Absent: as many as it grows to.
+   */
+  most?: number;
+  /**
+   * (THE CELL ROW, game/cell_row_way.ts) One of the row's packs, laid by its table, not the budget's dice (Game.rowPack): `what`,
+   * dead in irons, shades, the keepers (cultists) or the turnkey and his warders; `cell`, its cell's place in Floor.cellRow.cells.
+   */
+  row?: { what: 'irons' | 'shades' | 'keepers' | 'turnkey'; cell?: number };
 }
 
 /**
@@ -658,6 +670,8 @@ export interface Floor {
   hazards?: HazardSpot[];
   /** (THE FIRST FIVE FLOORS) The bone heaps of the Fleshmancer's hall, where he raises his dead (game/bosses.ts); absent where there are none. */
   heaps?: Vec[];
+  /** (THE CELL ROW, game/cell_row_way.ts) Floor 2's cell row, where it is laid. */
+  cellRow?: import('./cell_row_way').CellRowFloor;
   /** (THE HEADSMAN'S YARD) Floor 2's boss hall laid as the yard, outdoors (game/yard.ts); absent where it is not. */
   yard?: YardPlan;
 }

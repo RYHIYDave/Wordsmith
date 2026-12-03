@@ -32,7 +32,7 @@
 
 import { RNG } from '../engine/rng';
 import { FIRST_DUNGEON, FIRST_LEVELS, MONSTER_PACKS, packKinds, packRange, sizeOf } from './defs';
-import { DOORS, doorTiles, layDoors } from './doors';
+import { DOORS, doorPiers, doorTiles, layDoors } from './doors';
 import { TRAPS, TRAPS_FROM, layHazards, sealVault, unsealDoorless } from './traps';
 import { flowField, UNREACHABLE } from './nav';
 import { laySunken, layTerraces } from './relief';
@@ -41,6 +41,7 @@ import { WAYS } from './ways';
 import { levels2 } from './levels2';
 import { YARD_N, layYard, yardOn } from './yard';
 import { GROUNDS_HALL, groundsHere } from './grounds_way';
+import { ROW, cellRowHere, fillRow, type CellFill, type CellRowFloor, type RowPart } from './cell_row_way';
 import type { Floor, MonsterKind, PackSpot, PropKind, PropSpot, Room, RoomKind } from './types';
 
 // ---------------------------------------------------------------------------------------------
@@ -192,6 +193,13 @@ let yardHere = false;
  * each between two neighbours (set by `planLevel`). Its rooms keep their corners and its floor is level.
  */
 let groundsNow = false;
+/**
+ * FLOOR 2 LONGER, WITH THE CELL ROW (game/cell_row_way.ts, behind CELL_ROW, off): the floor being laid is the grounds with the
+ * row (set by `planLevel`); and while its branches are grown, the sides of a room they may leave by (`sidesNow`: none on the north
+ * side, between the row's doors, none on the east), null for any.
+ */
+let rowNow = false;
+let sidesNow: number[] | null = null;
 /** The side of a cell block that its cells hang off: its back wall along its length (3, the upper right on the screen, if it runs along x; 2, the upper left, if along y). */
 function blockBack(w: number, h: number): number {
   return w >= h ? 3 : 2;
@@ -249,7 +257,7 @@ interface Rect {
 }
 
 /** What a room is for, decided while the level is planned. */
-type Role = 'start' | 'path' | 'boss' | 'side' | 'vault' | 'lair' | 'nook' | 'cell';
+type Role = 'start' | 'path' | 'boss' | 'side' | 'vault' | 'lair' | 'nook' | 'cell' | 'row';
 
 /** A room while the level is being planned. */
 interface RoomPlan extends Rect {
@@ -269,6 +277,9 @@ interface RoomPlan extends Rect {
   court?: boolean;
   /** (LEVELS2, floor 1) THE SIDE CRYPT: a vault laid as a tomb, one chest in it. */
   crypt?: boolean;
+  /** (THE CELL ROW, game/cell_row_way.ts) Which room of the row it is; a cell, what is in it. */
+  row?: RowPart;
+  fill?: CellFill;
 }
 
 /**
@@ -624,6 +635,8 @@ function grow(
     if (cryptK > 0 && from.block && side === blockBack(from.w, from.h)) side = (side + (rng.chance(0.5) ? 1 : 3)) % 4;
     if (cryptK > 0 && size.block && (side + 2) % 4 === blockBack(size.w, size.h)) side = (side + (rng.chance(0.5) ? 1 : 3)) % 4;
     if (yardHall) side = 1;
+    // (THE CELL ROW: its branches leave by the sides allowed them, the west and the south)
+    if (sidesNow && !sidesNow.includes(side)) side = sidesNow[rng.int(0, sidesNow.length - 1)];
     const blockHere = cryptK > 0 && (from.block === true || size.block === true);
     // THE MIX: now and then the new room is set down NEXT DOOR to the last one: three tiles of
     // rock between them, facing each other along most of the shorter one's side, a door and no
@@ -737,6 +750,98 @@ interface Plan {
   nook: number;
   /** COMBO: how many ways round it has (each a loop the hero can walk round). */
   loops: number;
+  /** (THE CELL ROW) Its rooms and the two ways in and out of it: planRow. */
+  row?: RowPlan;
+}
+
+/** THE CELL ROW as planned: its rooms by id, its cells (hall A's four, then hall B's), the ways from courtyard 1 and to courtyard 5 (by their place among the corridors). */
+interface RowPlan {
+  hallA: number;
+  guard: number;
+  hallB: number;
+  turnkey: number;
+  cells: number[];
+  doorWay: number;
+  gateWay: number;
+  court1: number;
+  court5: number;
+}
+
+/**
+ * THE CELL ROW (game/cell_row_way.ts; the plan's 1c): along the north side of the first row of courtyards, `front` tiles of rock
+ * back from their back walls (the line `Y0`): hall A, the guard room, hall B and the turnkey's room in one line along x, three tiles
+ * of rock between each two, joined by ways three wide at the halls' back three rows; four cells off each hall's back wall, 4 across
+ * and 3 deep (the deep cell 4), three tiles of rock between cell and hall and between two cells, each come into by a way a tile
+ * wide whose door stands at the hall's end; the row's door, a way 3 wide and 4 long from courtyard 1's back wall into hall A near
+ * its west end; his gate, a way 3 wide and 4 long from his room's front wall down into courtyard 5's back wall, over its middle.
+ * The guard room takes the length (9 to 16) that brings his gate over the fifth's middle and the row's door into the first; his
+ * gate may stand two tiles off that middle and anywhere along his room's front wall. Null where nothing fits (the floor is laid again).
+ */
+function planRow(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], court1: RoomPlan, court5: RoomPlan, Y0: number): RowPlan | null {
+  const fill = fillRow(() => rng.next());
+  const hallY0 = Y0 - ROW.front - ROW.hallDeep;
+  const bigY0 = Y0 - ROW.front - ROW.guardDeep;
+  const mid5 = court5.x0 + (court5.w >> 1);
+  let best: { g: number; tkx0: number; L: number; d: number } | null = null;
+  let bestScore = Infinity;
+  for (let go = -2; go <= 2; go++) {
+    const g = mid5 - 1 + go;
+    if (g < court5.x0 + 2 || g + 2 > court5.x1 - 2) continue;
+    for (let tko = 1; tko <= ROW.tkW - 4; tko++) {
+      const tkx0 = g - tko;
+      const hBx0 = tkx0 - ROW.rock - ROW.hallLen;
+      for (let L = ROW.guardLen[0]; L <= ROW.guardLen[1]; L++) {
+        const hAx0 = hBx0 - ROW.rock - L - ROW.rock - ROW.hallLen;
+        // (the row's door: in hall A's first stretch, before its second cell; two tiles of wall at least either side in courtyard 1's)
+        const lo = Math.max(hAx0 + 1, court1.x0 + 2);
+        const hi = Math.min(hAx0 + 6, court1.x1 - 4);
+        if (lo > hi) continue;
+        const score = Math.abs(go) * 2 + Math.abs(tko - 4) + Math.abs(L - 12) * 0.5 + (lo - hAx0 - 1) * 0.4;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { g, tkx0, L, d: lo };
+        }
+      }
+    }
+  }
+  if (!best) return null;
+  const { g, tkx0, L, d } = best;
+  const hBx0 = tkx0 - ROW.rock - ROW.hallLen;
+  const gx0 = hBx0 - ROW.rock - L;
+  const hAx0 = gx0 - ROW.rock - ROW.hallLen;
+  const add = (x: number, y: number, w: number, h: number, part: RowPart): RoomPlan => {
+    const r = makeRoom(rooms.length, x, y, w, h, 'row', -1);
+    r.row = part;
+    rooms.push(r);
+    return r;
+  };
+  const hallA = add(hAx0, hallY0, ROW.hallLen, ROW.hallDeep, 'hallA');
+  const guard = add(gx0, bigY0, L, ROW.guardDeep, 'guard');
+  const hallB = add(hBx0, hallY0, ROW.hallLen, ROW.hallDeep, 'hallB');
+  const tk = add(tkx0, bigY0, ROW.tkW, ROW.tkDeep, 'turnkey');
+  const leg = (x0: number, y0: number, x1: number, y1: number, horiz: boolean, a: number, b: number): Leg => ({ x0, y0, x1, y1, horiz, lane: horiz ? (y0 + y1) >> 1 : (x0 + x1) >> 1, roomA: a, roomB: b });
+  const join = (a: RoomPlan, b: RoomPlan): void => {
+    corridors.push({ a: a.id, b: b.id, legs: [leg(a.x1 + 1, hallY0, b.x0 - 1, hallY0 + 2, true, a.id, b.id)] });
+  };
+  join(hallA, guard);
+  join(guard, hallB);
+  join(hallB, tk);
+  const cells: number[] = [];
+  [hallA, hallB].forEach((H, h) => {
+    (h === 0 ? fill.a : fill.b).forEach((f, k) => {
+      const deep = f.what === 'irons' && f.n === 4 ? ROW.deepCell : ROW.cellDeep;
+      const x = H.x0 + 1 + k * (ROW.cellW + ROW.rock);
+      const c = add(x, hallY0 - ROW.rock - deep, ROW.cellW, deep, 'cell');
+      c.fill = f;
+      cells.push(c.id);
+      corridors.push({ a: H.id, b: c.id, legs: [leg(x + 1, c.y1 + 1, x + 1, hallY0 - 1, false, H.id, c.id)] });
+    });
+  });
+  const doorWay = corridors.length;
+  corridors.push({ a: court1.id, b: hallA.id, legs: [leg(d, Y0 - ROW.front, d + 2, Y0 - 1, false, court1.id, hallA.id)] });
+  const gateWay = corridors.length;
+  corridors.push({ a: tk.id, b: court5.id, legs: [leg(g, Y0 - ROW.front, g + 2, Y0 - 1, false, tk.id, court5.id)] });
+  return { hallA: hallA.id, guard: guard.id, hallB: hallB.id, turnkey: tk.id, cells, doorWay, gateWay, court1: court1.id, court5: court5.id };
 }
 
 /**
@@ -788,7 +893,8 @@ export const OPEN_HALL = { cols: 4, rows: 3, gap: 3, wall: 0.18, room: [12, 15] 
 function planOpen(rng: RNG, depth: number, used: Set<number>): Plan | null {
   // (FLOOR 2 AS THE PRISON'S GROUNDS: bigger rooms, courtyards; six tiles of cell block between two; the gaoler's room small)
   const GR = groundsNow;
-  const C = OPEN_HALL.cols;
+  // (THE CELL ROW: five courtyards across)
+  const C = rowNow ? ROW.cols : OPEN_HALL.cols;
   const R = OPEN_HALL.rows;
   const G = GR ? GROUNDS_HALL.gap : OPEN_HALL.gap;
   const cw = Array.from({ length: C }, () => (GR ? rng.int(GROUNDS_HALL.room[0], GROUNDS_HALL.room[1]) : rng.int(OPEN_HALL.room[0], OPEN_HALL.room[1])));
@@ -803,7 +909,9 @@ function planOpen(rng: RNG, depth: number, used: Set<number>): Plan | null {
   }
   rooms.push(makeRoom(0, 0, 0, first.w, first.h, 'start', 0));
   rooms[0].base = first.base;
-  const enter = rng.int(0, R - 1);
+  const enterRoll = rng.int(0, R - 1);
+  // (THE CELL ROW: he comes in on the first row, always, so that the walk ends at the far corner, where the yard grows off)
+  const enter = rowNow ? 0 : enterRoll;
   // (THE GROUNDS: the gaoler's house between his room and the grid, a block like the others)
   const gx0 = GR ? first.w + GROUNDS_HALL.gap : first.w + rng.int(ROOM_GAP + 1, 7);
   let rowY = 0;
@@ -907,6 +1015,28 @@ function planOpen(rng: RNG, depth: number, used: Set<number>): Plan | null {
   const pathLen = rooms.length + 1;
   if (grow(rng, rooms, corridors, last, hall, 'boss', pathLen - 1, -1) < 0) return null;
   rooms[rooms.length - 1].base = hall.base;
+  // (THE CELL ROW: grown after the grid and the yard, before the branches; its branches four, on the west and south sides only)
+  if (rowNow) {
+    const row = planRow(rng, rooms, corridors, rooms[idOf.get('0,0')!], rooms[idOf.get(`${C - 1},0`)!], gy0 + rowAt[0]);
+    if (!row) return null;
+    const span = SPAN_MAX - 2 * EDGE;
+    const xs = rooms.map((r) => [r.x0, r.x1]).flat();
+    const ys = rooms.map((r) => [r.y0, r.y1]).flat();
+    if (Math.max(...xs) - Math.min(...xs) + 1 > span || Math.max(...ys) - Math.min(...ys) + 1 > span) return null;
+    try {
+      // (the vault off the south side of the last row, off the third courtyard from the walk's end: met in the floor's last third)
+      sidesNow = [1];
+      if (!growBranch(rng, rooms, corridors, [idOf.get(`${C - 3},${R - 1}`)!], 'vault', used)) return null;
+      sidesNow = [1, 2];
+      const hosts: number[] = [];
+      for (let r = 1; r < R; r++) hosts.push(idOf.get(`0,${r}`)!);
+      for (let c = 1; c < C - 1; c++) hosts.push(idOf.get(`${c},${R - 1}`)!);
+      for (const reward of ['lair', 'lair', 'side'] as Role[]) if (!growBranch(rng, rooms, corridors, rng.shuffle(hosts.slice()), reward, used)) return null;
+    } finally {
+      sidesNow = null;
+    }
+    return { rooms, corridors, pathLen, gated: -1, nook: -1, loops: -1, row };
+  }
   // (its branches off the grid's outside rooms)
   const want = branchCount(depth);
   const later: Role[] = ['lair'];
@@ -928,6 +1058,7 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   squareStart = WAYS.on && depth === 1;
   yardHere = yardOn(depth);
   groundsNow = kindHere === 'open' && groundsHere(depth);
+  rowNow = groundsNow && cellRowHere(depth);
   const pathLen = pathRoomCount(depth);
   const used = new Set<number>();
   // (OPEN: the great hall, a map-maker of its own)
@@ -1463,6 +1594,8 @@ interface Layout {
   gated: number;
   nook: number;
   locks: number;
+  /** (THE CELL ROW) the plan's: planRow. */
+  row?: RowPlan;
 }
 
 /** Slide the plan so it sits in the middle of the smallest square map that holds it. Returns the map's side. */
@@ -1520,7 +1653,7 @@ function tryLayout(rng: RNG, depth: number): Layout | null {
   for (let i = 0; i < open.length; i++) open[i] = tiles[i] === T_FLOOR ? 1 : 0;
   const field = flowField(open, size, size, centreX(rooms[0]), centreY(rooms[0]));
   for (const r of rooms) if (field[centreY(r) * size + centreX(r)] === UNREACHABLE) return null;
-  return { size, rooms, corridors, pathLen, tiles, corr, clips, gated, nook, locks: -1 };
+  return { size, rooms, corridors, pathLen, tiles, corr, clips, gated, nook, locks: -1, row: plan.row };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1536,7 +1669,8 @@ function assignKinds(rng: RNG, depth: number, lay: Layout): RoomKind[] {
   const free = lay.rooms.filter(r => r.role === 'path' && r.path >= 2);
   rng.shuffle(free);
   free.sort((p, q) => (p.w * p.h >= 72 ? 0 : 1) - (q.w * q.h >= 72 ? 0 : 1));
-  const want = Math.min(eliteRoomCount(depth), Math.max(0, free.length - 1));
+  // (THE CELL ROW: three rooms of elites, from two)
+  const want = Math.min(rowNow ? ROW.elites : eliteRoomCount(depth), Math.max(0, free.length - 1));
   const chosen: RoomPlan[] = [];
   for (const apart of [2, 1]) {
     for (const r of free) {
@@ -1896,15 +2030,16 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
 
   // --- how many packs go where ---
   const range = packSizeRange(depth);
-  const goal = Math.round(monsterBudget(depth) * rng.range(0.93, 1.07));
+  // (THE CELL ROW: the grounds' budget a quarter more, the same dice; the row's own monsters by its table, on top: game.ts rowPack)
+  const goal = Math.round(monsterBudget(depth) * (rowNow ? ROW.budget : 1) * rng.range(0.93, 1.07));
   const normalIn = rooms.map(() => 0); // 'normal' packs per room
   let eliteRooms = 0;
   let lairs = 0;
   for (const r of rooms) {
     if (capacity[r.id] === 0) continue; // no legal tile at all (cannot happen with real room sizes)
     const kind = kinds[r.id];
-    // (THE CRYPT: nothing fights in a cell)
-    if (r.role === 'cell') continue;
+    // (THE CRYPT: nothing fights in a cell; THE CELL ROW: its rooms hold what its table puts there)
+    if (r.role === 'cell' || r.role === 'row') continue;
     if (kind === 'normal') {
       // (THE CRYPT OPENS UP: a room grown bigger holds the packs it would have held: more room, not more monsters)
       const area = r.base ?? r.w * r.h;
@@ -1927,7 +2062,7 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
     const options: number[] = []; // room id, or -1 for a corridor pack
     for (const r of rooms) {
       const kind = kinds[r.id];
-      if (kind === 'normal' && r.role !== 'cell' && normalIn[r.id] < capacity[r.id]) options.push(r.id);
+      if (kind === 'normal' && r.role !== 'cell' && r.role !== 'row' && normalIn[r.id] < capacity[r.id]) options.push(r.id);
       if (kind === 'elite' && normalIn[r.id] === 0 && capacity[r.id] >= 2) options.push(r.id);
     }
     if (corridorPacks < maxCorridorPacks) options.push(-1);
@@ -2380,6 +2515,7 @@ export function generateFloor(depth: number, seed: number): Floor {
     if (r.role === 'cell') rooms[r.id].cell = true;
     if (r.court) rooms[r.id].court = true;
     if (r.crypt) rooms[r.id].crypt = true;
+    if (r.row) rooms[r.id].row = r.row;
   }
   const floor: Floor = {
     depth: d,
@@ -2421,7 +2557,73 @@ export function generateFloor(depth: number, seed: number): Floor {
   // (THE HEADSMAN'S YARD: nothing of the Crypt's lying about in it)
   const Y = floor.yard;
   if (Y) floor.props = floor.props.filter((p) => !((p.kind === 'bones' || p.kind === 'rubble') && p.x >= Y.x && p.x < Y.x + Y.n && p.y >= Y.y && p.y < Y.y + Y.n));
+  // (THE CELL ROW: its door, its things and its monsters, laid last)
+  if (lay.row) layRow(floor, lay);
   return floor;
+}
+
+/**
+ * THE CELL ROW, LAID (game/cell_row_way.ts; the plan's 1c and 1d), once the floor is: none of the map-maker's doors in it (each
+ * doorway's piers floor again), but the row's door, an ordinary door in the first courtyard's back wall; nothing of the floor's own
+ * lying in it, nor a trap (its pieces are its own: godot/scripts/cell_row.gd); its record, `Floor.cellRow`; and its monsters by its
+ * table, eight packs (Game.rowPack): each cell's prisoners in it, the keepers at the guard room's table, the turnkey and his four
+ * warders before his desk.
+ */
+function layRow(f: Floor, lay: Layout): void {
+  const R = lay.row!;
+  const room = (id: number): RoomPlan => lay.rooms[id];
+  const hallA = room(R.hallA);
+  const guard = room(R.guard);
+  const tk = room(R.turnkey);
+  const dw = lay.corridors[R.doorWay].legs[0];
+  const gw = lay.corridors[R.gateWay].legs[0];
+  const Y0 = room(R.court1).y0;
+  const ids = new Set([R.hallA, R.guard, R.hallB, R.turnkey, ...R.cells]);
+  const x0 = hallA.x0 - 1;
+  const x1 = tk.x1 + 1;
+  const y0 = Math.min(...R.cells.map((id) => room(id).y0), guard.y0) - 1;
+  const y1 = Y0 - 1;
+  const inRect = (i: number): boolean => {
+    const x = i % f.w;
+    const y = Math.floor(i / f.w);
+    return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  };
+  const doors = f.doors ?? [];
+  const kept = doors.filter((d) => !ids.has(d.room) && !doorTiles(f, d).some(inRect));
+  for (const d of doors) if (!kept.includes(d)) for (const i of doorPiers(f, d)) f.tiles[i] = T_FLOOR;
+  const door = { kind: 'door' as const, room: R.hallA, alongX: true, near: false, a: dw.x0, plane: Y0, out: -1 as const };
+  for (const i of doorPiers(f, door)) f.tiles[i] = T_WALL;
+  kept.push(door);
+  f.doors = kept;
+  // (the vault's sealed door wants POWER, as floor 2's does today: the key from the row opens it as well, the plan's 1g)
+  for (const d of kept) if (d.kind === 'worddoor') d.word = 'power';
+  for (const r of f.rooms) if (r.sealed) r.sealed = 'power';
+  f.props = f.props.filter((p) => !inRect(p.y * f.w + p.x));
+  if (f.hazards) f.hazards = f.hazards.filter((h) => {
+    for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) if (inRect(y * f.w + x)) return false;
+    return !(h.slot && inRect(h.slot.y * f.w + h.slot.x));
+  });
+  const cells = R.cells.map((id, i) => {
+    const c = room(id);
+    return { room: id, door: [c.x0 + 1, hallA.y0 - 1] as [number, number], hall: (i < 4 ? 'a' : 'b') as 'a' | 'b', what: c.fill!.what, n: c.fill!.n, deep: c.h === ROW.deepCell };
+  });
+  const rec: CellRowFloor = {
+    hallA: R.hallA, guard: R.guard, hallB: R.hallB, turnkey: R.turnkey, cells,
+    door: { x: dw.x0 + 1, y: Y0 - 1, a: dw.x0 },
+    gate: { x: gw.x0, y: Y0 - 1 },
+    front: Y0,
+    rect: [x0, y0, x1, y1],
+    ways: [[dw.x0, dw.y0, dw.x1, dw.y1], [gw.x0, gw.y0, gw.x1, gw.y1]],
+  };
+  f.cellRow = rec;
+  cells.forEach((c, i) => {
+    const r = room(c.room);
+    if (c.what === 'empty') return;
+    f.packs.push({ x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, roomId: c.room, size: c.n, tier: 'normal', kind: c.what === 'irons' ? 'skeleton' : 'shade', row: { what: c.what, cell: i } });
+  });
+  // (the keepers at their table, by the guard room's middle; the turnkey before his desk, his warders two and two before him)
+  f.packs.push({ x: guard.x0 + guard.w / 2, y: guard.y0 + 4.5, roomId: R.guard, size: 5, tier: 'normal', kind: 'cultist', row: { what: 'keepers' } });
+  f.packs.push({ x: tk.x0 + 6, y: tk.y0 + 3.5, roomId: R.turnkey, size: 5, tier: 'elite', kind: 'skeleton', row: { what: 'turnkey' } });
 }
 
 /**

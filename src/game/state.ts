@@ -461,6 +461,8 @@ export interface Monster {
   carries: WordId[];
   /** THE ROYAL CARDS (game/royal_cards.ts): the royal who touched its pack, whose crest it wears and whose card it drops (absent: none). */
   royal?: Royal;
+  /** (THE CELL ROW, game/cell_row_way.ts) One of the row's own: a dead one in irons, a shade or a keeper of the row, the turnkey, one of his warders. */
+  row?: 'irons' | 'shade' | 'keeper' | 'turnkey' | 'warder';
   state: MonsterState;
   /** Time left in the current state. */
   t: number;

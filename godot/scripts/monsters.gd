@@ -170,7 +170,8 @@ func _fetch_lairs() -> void:
 				m.art.want("die")
 
 
-func load_floor(path: String, figures_dir: String, given := {}) -> void:
+## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
+func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> void:
 	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(path))
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json"))
 	_defs = data["defs"]
@@ -181,6 +182,11 @@ func load_floor(path: String, figures_dir: String, given := {}) -> void:
 	_figures_dir = figures_dir
 	for m in data["monsters"]:
 		var figure: String = m["figure"]
+		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
+		if not info.has(figure) and Monster.CELL_ROW_FIGURES.has(figure):
+			var rows = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cellrow/lists.json"))
+			if rows is Dictionary and rows.has(figure):
+				info[figure] = rows[figure]
 		# (the Troll Chieftain redrawn, behind its switch: act1/warchief.gd CHIEFTAIN_REDRAW; his lists his own figure's)
 		var drawn: String = Warchief.figure_of(figure)
 		if drawn != figure and not info.has(drawn) and info.has(figure):
@@ -198,6 +204,8 @@ func load_floor(path: String, figures_dir: String, given := {}) -> void:
 		var mon := Monster.new()
 		mon.mgr = self
 		mon.setup(m, data["defs"][m["kind"]], _figures[figure])
+		if held != 1.0 and not mon.boss:
+			mon.xp *= held
 		stands.add_child(mon)
 		list.append(mon)
 	_flow.resize(map.w * map.h)
@@ -636,6 +644,9 @@ func rally(m: Monster) -> void:
 
 ## Pack-mates within 14 tiles wake with it; a boss roars, the others call out.
 func wake(m: Monster) -> void:
+	# (THE CELL ROW: nothing wakes one shut in his cell; his door and his turn do: cell_row.gd)
+	if m.held_in:
+		return
 	# (THE CHAINED RARE: nothing wakes him while his chains hold: chained_rare.gd)
 	if m.chained == 1:
 		return
@@ -765,6 +776,9 @@ func friend_hurts(m) -> bool:
 func shut_in(m) -> bool:
 	# (THE CHAINED RARE, held by his chains: out of his reach as what is shut in is, until he breaks them: chained_rare.gd)
 	if m is Object and m.get("chained") == 1:
+		return true
+	# (THE CELL ROW: one shut in his cell, till his turn comes to come out: cell_row.gd)
+	if m is Object and m.get("held_in") == true:
 		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false
