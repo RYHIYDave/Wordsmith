@@ -805,7 +805,13 @@ static var levels2_arg := false
 ## the yard at the far corner, and the condemned's block along the first row's north side, its cells' doors banging open as he
 ## passes, the turnkey and his four warders in the last room, his key opening the vault (cell_row.gd lay_floor). Its own switch,
 ## 2, off until his yes to its pictures; with it the cell row's look comes on (cell_row.gd CELL_ROW_LOOK). `--longer=2`.
-const LONGER := {2: false, 7: false, 8: false, 10: false}
+## FLOORS 3 AND 5 LONGER (the same document, card 7; his words, 4 Dec 2026: “3 and 5 are easy.  Extend the stoker area, and the
+## cultist area in floor 5”, and “No more cultists room after the door”, his pick then “Yes, after the door (Recommended)”): 3, the
+## Chained One's pit, THE STOKER'S WAY, nine rooms more on the way to the Stoker's arena, its hall carved off the last of them; 5,
+## the Fleshmancer's lair, THE CULT'S TEMPLE beyond the chained door five rooms longer, with three side ways, its packs the cult's
+## own (dagger cultists and cultists), the way up to the door and the keybearers at the gate as today (their spots: layout.json
+## `keyGate`, key_gate.gd). Each its own switch, off until his yes; `--longer=3,5` for the checks and pictures.
+const LONGER := {2: false, 3: false, 5: false, 7: false, 8: false, 10: false}
 static var longer_arg := []
 ## THE LEDGE ROAD'S LOOKOUTS' LOOK (the art lane's: src/game/longer_floors.ts LOOKOUT_ART, src/art/lookouts.ts; his pick of 13 Oct
 ## 2026 for the Ledge Road, “Mostly one way, views at turns (Recommended)”). With floor 7 longer, each of its three lookouts dressed

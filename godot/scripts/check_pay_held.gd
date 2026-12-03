@@ -6,7 +6,7 @@
 ##   2  the files: every floor<N>v3 with `payHeld`: its `old` its `from` floor's pay, its `new` its own (the boss left out of both), and
 ##      new × factor is old × 1.15 to within 1.
 ##   3  off: floor 7 laid as today (floor7v2), every monster paying its file's pay.
-##   4  laid, each longer floor (7, 8, 10): every laid monster but the boss pays its file's pay × the factor, the boss his file's; a
+##   4  laid, each longer floor (3, 5, 7, 8, 10: FLOORS): every laid monster but the boss pays its file's pay × the factor, the boss his file's; a
 ##      stronghold wave's monster its holds.json pay; an endless level of the floor, no factor.
 ##   5  floor 2 laid with a `payHeld` given in memory: its monsters held, the chained rare his leader's file pay.
 ##   6  with XP_BY_LEVEL: in the band a kill pays `m.xp` (file × factor); one over the band's top × 0.7 more; two door words × 1.2 more.
@@ -17,6 +17,8 @@ extends RefCounted
 
 const Loot := preload("res://scripts/loot.gd")
 const Main := preload("res://scripts/main.gd")
+## (the longer floors: 7, 8 and 10, the remade floors made longer, their `from` floor<N>v2; 3 and 5, the Prison's, from floor<N>)
+const FLOORS := [3, 5, 7, 8, 10]
 
 var M
 var h
@@ -113,7 +115,7 @@ func run(main, hero, _dir: String) -> void:
 
 	# 2: THE FILES
 	var factors := {}
-	for fl in [7, 8, 10]:
+	for fl in FLOORS:
 		var dir := "res://assets/floor%dv3" % fl
 		if not FileAccess.file_exists(dir + "/monsters.json"):
 			_line(false, "floor %d: no %s" % [fl, dir])
@@ -130,7 +132,7 @@ func run(main, hero, _dir: String) -> void:
 		Loot.pay_held_arg = -1
 		factors[fl] = f
 		var held := own_pay * f
-		_line(str(p["from"]) == "floor%dv2" % fl and absf(float(p["old"]) - from_pay) < 0.5 and absf(float(p["new"]) - own_pay) < 0.5 and (absf(held - from_pay * 1.15) <= 1.0 or (f == 1.0 and held <= from_pay * 1.15)),
+		_line(str(p["from"]) == ("floor%dv2" % fl if fl >= 7 else "floor%d" % fl) and absf(float(p["old"]) - from_pay) < 0.5 and absf(float(p["new"]) - own_pay) < 0.5 and (absf(held - from_pay * 1.15) <= 1.0 or (f == 1.0 and held <= from_pay * 1.15)),
 			"floor %d: payHeld from %s, old %.0f (its file %.0f), new %.0f (its own %.0f): factor %.4f; held %.1f against old x 1.15 = %.1f" % [fl, p["from"], float(p["old"]), from_pay, float(p["new"]), own_pay, f, held, from_pay * 1.15])
 
 	# 3: OFF: floor 7 as today
@@ -142,8 +144,8 @@ func run(main, hero, _dir: String) -> void:
 		"off: floor 7 laid from %s, %d monsters each paying its file's pay%s" % [f7, int(r3["all"]), "" if (r3["wrong"] as Array).is_empty() else ": " + ", ".join((r3["wrong"] as Array).slice(0, 4))])
 
 	# 4: LAID, EACH LONGER FLOOR
-	Main.longer_arg = [7, 8, 10]
-	for fl in [7, 8, 10]:
+	Main.longer_arg = FLOORS.duplicate()
+	for fl in FLOORS:
 		var place := "floor%d" % fl
 		M.in_endless = false
 		await _go(place)
@@ -151,8 +153,10 @@ func run(main, hero, _dir: String) -> void:
 		var md := _json("res://assets/%s/monsters.json" % fd)
 		var f: float = factors.get(fl, -1.0)
 		var r := _laid_against(md, f)
-		_line(fd == place + "v3" and f > 0.0 and f < 1.0 and (r["wrong"] as Array).is_empty() and int(r["boss"]) == 1 and int(r["held"]) == (md["monsters"] as Array).size() - 1,
-			"floor %d longer, laid from %s: %d monsters at their file's pay x %.4f, the boss (%d) at his own%s" % [fl, fd, int(r["held"]), f, int(r["boss"]), "" if (r["wrong"] as Array).is_empty() else ": " + ", ".join((r["wrong"] as Array).slice(0, 4))])
+		# (floor 5: the packs of the room before the temple door taken off the floor for the keybearers, main.gd KEY_HOLDERS_AT_GATE)
+		var gone: int = int(M.key_gate.removed) if fl == 5 and M.key_gate != null else 0
+		_line(fd == place + "v3" and f > 0.0 and f < 1.0 and (r["wrong"] as Array).is_empty() and int(r["boss"]) == 1 and int(r["held"]) + gone == (md["monsters"] as Array).size() - 1,
+			"floor %d longer, laid from %s: %d monsters at their file's pay x %.4f (%d taken off for the keybearers), the boss (%d) at his own%s" % [fl, fd, int(r["held"]), f, gone, int(r["boss"]), "" if (r["wrong"] as Array).is_empty() else ": " + ", ".join((r["wrong"] as Array).slice(0, 4))])
 		# (a stronghold's first wave, risen: its holds.json pay)
 		if M.holds != null and is_instance_valid(M.holds):
 			var hj := _json("res://assets/%s/holds.json" % fd)
@@ -220,7 +224,7 @@ func run(main, hero, _dir: String) -> void:
 	Loot.pay_held_arg = -1
 
 	# 6: WITH XP_BY_LEVEL, on floor 8 longer
-	Main.longer_arg = [7, 8, 10]
+	Main.longer_arg = FLOORS.duplicate()
 	Loot.xp_by_level_arg = 1
 	await _go("floor8")
 	var one = null
@@ -267,7 +271,7 @@ func run(main, hero, _dir: String) -> void:
 ## From level 1, each of floors 1 to 10 paid once as laid, its kills through the band rule and the curve (XP_BY_LEVEL on): the level
 ## coming into each of floors 2 to 11. `longer`: the longer floors on (their monsters at their held pay).
 func _model(longer: bool) -> Array:
-	Main.longer_arg = [7, 8, 10] if longer else []
+	Main.longer_arg = FLOORS.duplicate() if longer else []
 	Loot.pay_held_arg = 1 if longer else 0
 	var lv := 1
 	var xp := 0.0

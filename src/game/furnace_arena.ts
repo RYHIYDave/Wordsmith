@@ -50,6 +50,14 @@ export function carveArena(f: Floor): Arena | null {
     const d = (o: Room | undefined): number => (o ? Math.hypot(x - mid(o)[0], y - mid(o)[1]) : 99);
     return Math.min(d(start), d(boss));
   };
+  // (FLOORS 3 AND 5 LONGER, floor 3: at the end of THE STOKER'S WAY, out of its last room the way its ground was kept clear for it:
+  // game/longer_floors.ts PRISON, game/dungeon.ts growStokerWay)
+  const W = f.stokerWay;
+  if (W) {
+    const end = f.rooms.find((r) => r.id === W.end);
+    const a = end ? tryArena(f, end, W.dx, W.dy) : null;
+    if (a) return a;
+  }
   const rooms = f.rooms.filter(wanted).sort((a, b) => far(b) - far(a));
   for (const r of rooms) {
     // (out through a back wall first: the arena then lies farther from the eye, its far wall, where the furnace stands, seen)

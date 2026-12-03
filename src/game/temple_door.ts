@@ -13,6 +13,7 @@
 import { doorMiddle, doorTiles } from './doors';
 import type { DoorInst } from './doors';
 import type { DoorSpot } from './types';
+import { T_FLOOR } from './types';
 import type { Level } from './state';
 import type { Threshold } from './lair_way';
 
@@ -171,4 +172,97 @@ export function keyBearerSpots(L: Level): { x: number; y: number; room: number }
     if (s && !out.some((o) => o.room === r.id)) out.push({ ...s, room: r.id });
   }
   return out;
+}
+
+/**
+ * (FLOORS 3 AND 5 LONGER, floor 5: game/longer_floors.ts PRISON) THE KEYBEARERS' SPOTS BEFORE THE DOOR, as Design set them on today's
+ * floor (docs/gameplay/key_holders_together.md part 3: the Knife at (122.5, 116.5), 7 tiles before the door's middle (129.5, 115.5),
+ * the Flame at (125.5, 114.5), 4 before it, one either side of the line to it, both facing the way he comes), laid the same way from
+ * the door wherever it stands and whichever way it faces: `out` the way from the door into the mine (today (-1, 0)), `across` it
+ * turned (today (0, 1)): the Knife at the door's middle + 7 out + 1 across, the Flame + 4 out - 1 across; the room the Flame stands
+ * in, whose packs are taken off the floor (today room 10; -1 if he stands in none). On today's floor this gives today's spots.
+ */
+export function keyGateSpots(L: Level): { knife: { x: number; y: number }; flame: { x: number; y: number }; face: { x: number; y: number }; room: number; mid: { x: number; y: number } } | null {
+  const T = L.temple;
+  const d = templeDoorOf(L);
+  if (!T || !d) return null;
+  const m = doorMiddle(d.spot);
+  const o = T.at.alongX ? { x: 0, y: -T.at.temple } : { x: -T.at.temple, y: 0 };
+  const a = { x: o.y, y: -o.x };
+  const knife = { x: m.x + 7 * o.x + a.x, y: m.y + 7 * o.y + a.y };
+  const flame = { x: m.x + 4 * o.x - a.x, y: m.y + 4 * o.y - a.y };
+  const f = L.floor;
+  const inRoom = (p: { x: number; y: number }): number => f.rooms.find((r) => p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h)?.id ?? -1;
+  const room = inRoom(flame) >= 0 ? inRoom(flame) : inRoom(knife);
+  return { knife, flame, face: o, room, mid: m };
+}
+
+/**
+ * (FLOORS 3 AND 5 LONGER, floor 5) WHETHER THE GROUND BEFORE THE DOOR HOLDS THE KEYBEARERS' FIGHT as today's does (key_holders_together.md
+ * part 3: both spots open floor, nothing solid on them; the line to the door's middle open floor for 12 tiles out of the door, room
+ * for the Flame's 9; a room before the door, the ground about the spots 100 tiles of open floor or more, today's 146). A longer floor 5
+ * whose door has not such ground is laid again (game/level.ts).
+ */
+export function keyGateGround(L: Level): boolean {
+  const g = keyGateSpots(L);
+  // (the door facing as today's, east, the two facing west, the way he comes: so the two stand on the screen as Design's and the
+  // pictures he saw have them, their names and lines clear of each other: monster.gd name_lift, slip_box)
+  if (!g || g.room < 0 || g.face.x !== -1 || g.face.y !== 0) return false;
+  const f = L.floor;
+  const solid = new Set<number>();
+  for (const p of L.props) if (p.solid) solid.add(p.ty * f.w + p.tx);
+  const open = (x: number, y: number): boolean => {
+    const tx = Math.floor(x);
+    const ty = Math.floor(y);
+    return tx >= 0 && ty >= 0 && tx < f.w && ty < f.h && L.walk[ty * f.w + tx] === 1 && !solid.has(ty * f.w + tx);
+  };
+  if (!open(g.knife.x, g.knife.y) || !open(g.flame.x, g.flame.y)) return false;
+  for (let k = 2; k <= 12; k++) if (!open(g.mid.x + k * g.face.x, g.mid.y + k * g.face.y)) return false;
+  const a = { x: g.face.y, y: -g.face.x };
+  let n = 0;
+  for (let k = 1; k <= 13; k++) for (let j = -5; j <= 5; j++) if (open(g.mid.x + k * g.face.x + j * a.x, g.mid.y + k * g.face.y + j * a.y)) n++;
+  return n >= 100;
+}
+
+/**
+ * FLOOR 5 LONGER: THE TEMPLE SHUT BY ITS DOOR. Whether, the door shut and every other door and gate open, no tile of the temple (its
+ * rooms, his hall) is reached on foot from where he comes in. A longer floor laid with two rooms so near that the whole of the wall
+ * between them opens (the threshold a run longer than the door's three tiles) leaves a way round the door: laid again (level.ts).
+ */
+export function templeSealed(L: Level): boolean {
+  const f = L.floor;
+  const W = f.w;
+  const T = L.temple;
+  const door = T ? L.doors[T.door] : null;
+  if (!door) return false;
+  const shut = new Set(doorTiles(f, door.spot));
+  const other = new Set<number>();
+  for (const d of L.doors) if (d !== door) for (const i of doorTiles(f, d.spot)) other.add(i);
+  const inside = new Set<number>();
+  for (const r of f.rooms) {
+    if (!(r.temple || r.kind === 'boss')) continue;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) inside.add(y * W + x);
+  }
+  const s0 = Math.floor(f.start.y) * W + Math.floor(f.start.x);
+  const seen = new Uint8Array(W * f.h);
+  seen[s0] = 1;
+  const q = [s0];
+  while (q.length) {
+    const i = q.pop()!;
+    if (inside.has(i)) return false;
+    const x = i % W;
+    const y = Math.floor(i / W);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= f.h) continue;
+      const j = ny * W + nx;
+      if (seen[j] || shut.has(j)) continue;
+      if (L.walk[j] === 1 || f.tiles[j] === T_FLOOR || other.has(j)) {
+        seen[j] = 1;
+        q.push(j);
+      }
+    }
+  }
+  return true;
 }

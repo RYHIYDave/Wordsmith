@@ -21,10 +21,12 @@ export function gameSwitches(): void {
   useAllOfIt(ALL_OF_IT.on);
   // (THE FIVE WEAKEST FLOORS REMADE, game/levels2.ts: WS_LEVELS2=1, the remade floors laid)
   if (typeof process !== 'undefined' && process.env.WS_LEVELS2 === '1') LEVELS2.on = true;
-  // (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts: WS_LONGER=7,8,10, those floors laid longer; their remade floors' with them)
+  // (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts: WS_LONGER=7,8,10, those floors laid longer; their remade floors' with them.
+  // FLOORS 3 AND 5 LONGER: WS_LONGER=3,5, the Prison's two, which are not remade floors: LEVELS2 as it is for them)
   if (typeof process !== 'undefined' && process.env.WS_LONGER) {
-    for (const n of process.env.WS_LONGER.split(',')) LONGER.floors[Number(n)] = true;
-    LEVELS2.on = true;
+    const ns = process.env.WS_LONGER.split(',').map(Number);
+    for (const n of ns) LONGER.floors[n] = true;
+    if (ns.some((n) => n !== 3 && n !== 5)) LEVELS2.on = true;
   }
   // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: WS_CELL_ROW=1, floor 2 laid bigger with its row)
   if (typeof process !== 'undefined' && process.env.WS_CELL_ROW === '1') CELL_ROW.on = true;

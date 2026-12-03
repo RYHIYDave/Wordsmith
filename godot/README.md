@@ -4294,6 +4294,61 @@ boss with them: other words, other life, other blows. The plan has the bosses �
   --longer=10` (The Frost Twin Swift Drowned Eye) 10 of 13, the same three wrong as with the floor off (phase 3, above);
   `quests610 --longer=7,8,10` 42 of 42; `payheld` 15, all OK. Not one SCRIPT ERROR.
 
+## Floors 3 and 5 longer (the Build agent, 3 Dec 2026; LONGER 3 and 5 OFF until his yes to the pictures)
+
+The plan: `docs/gameplay/floors_1_to_10.md` card 7 (the main way's rooms half as many again, the monster budget half as much again,
+`SPAN_MAX` raised, more side ways on floor 5; about 13.5 minutes each). His steer, 4 Dec 2026: “3 and 5 are easy.  Extend the
+stoker area, and the cultist area in floor 5”; and, of floor 5, “No more cultists room after the door”, asked whether the extra
+rooms go after the door, his pick: “Yes, after the door (Recommended)”. So the length comes from those two places, and no plain
+rooms are added (each floor reaches 13 minutes without them).
+- THE SWITCHES: main.gd `LONGER` gains 3 and 5, false (`--longer=3,5` for a run); `src/game/longer_floors.ts` `LONGER.floors[3]`,
+  `[5]` and `PRISON`. Off, each floor is exactly as today (exported again with the switches off: every key and every monster as
+  in `assets/floor3/` and `assets/floor5/`). On, the floor is laid from `assets/floor<N>v3/` and its look `looks/floor<N>v3*`;
+  THE FLOOR'S PAY HELD comes on with it (floor 3 0.9065, floor 5 0.7297).
+- 3, THE STOKER'S WAY (`dungeon.ts growStokerWay`): the Stoker's arena (`furnace_arena.ts`, as it is: 11 tiles a side, its
+  hallway, furnace, crank, his fight) is come to along a way of its own, nine rooms one after another off the main way, the arena's
+  hallway out of the last (layout.json rooms `stoker`; `floor.stokerWay`). Its packs are floor 3's own, drawn as the floor draws
+  them: there is no monster of the Stoker's own and no look of a forge way to give it, so its rooms are the pit's look, the
+  furnace's grates in their floors as the floor lays them. (For Art and Design, if he wants it in a look and monsters of its own.)
+- 5, THE CULT'S TEMPLE AFTER THE DOOR (`dungeon.ts planLevel`, `lair_way.ts partsOf`): the temple (today the room the chained door
+  opens into and his hall) is five rooms more of the main way after the door, before his hall, with three side ways more off them
+  (vaults); everything there the temple's look (`layLair`) and every pack in it the cult's own (dagger cultists and cultists, as
+  floor 5 draws them; a guardian's lair and an elite room's leader as ever). The way up to the door, the keybearers at the gate
+  and his hall as today: the mine has today's rooms, side ways, lever gate and elite rooms, and the door faces as today's, its
+  ground before it as Design's (`temple_door.ts keyGateGround`), with no way round it (`templeSealed`: a first lay had two rooms
+  so near the whole wall between them was open, a way round the door to his hall), else the floor is laid again (`level.ts`).
+  Key_gate.gd stands the two where the floor's own ground before the door is (layout.json `keyGate`; today's spots on today's
+  floor).
+- THE BOSS AND THE FLOOR'S OWN AS TODAY (`tools/godot_export.ts`, as the floor 2 longer's exporter does for the Headsman): the
+  Chained One, the Fleshmancer, the Stoker and both keybearers keep today's words, life and blows; only where they stand is new.
+- HOW THEY ARE MADE: `WS_LONGER=3` (or 5) `WS_OUT_SUFFIX=v3` on `tools/godot_export.ts 1 <N>`; the look with `node
+  tools/godot_record.mjs <N> --suffix v3 --page <page>`, the page built (`tools/build_to.mjs`) with `LONGER.floors` 3 and 5 true in
+  the sources for the build alone ("the same level" as each layout.json). Today beside longer: `python3 tools/level_compare.py <N>
+  <out.png> "<title>" "" "" v3` (the Stoker's way orange, his arena red; the temple purple, its door magenta).
+- THE MEASURES (the plan's model), today → longer:
+  - 3: map 139 → 202 tiles a side, ground 2893 → 4298, the walk to clear it 817 → 1236, packs 30 → 44 (the biggest 11 → 11),
+    monsters 162 → 252 (78 of them on the Stoker's way), the most within 8 tiles of one 20 → 22, chests 7 → 6, 9.6 → 13.3 minutes.
+  - 5: map 159 → 189, ground 3203 → 5136, walk 597 → 1175, off the way 14% → 33%, packs 32 → 45 (the biggest 12 → 10), monsters
+    177 → 279 (before the door 157 → 165; the temple 20 → 114: 85 dagger cultists, 25 cultists, 3 mini fleshmancers, a high
+    priest), the most within 8 tiles 21 → 18, chests 6 → 8, 9.5 → 14.2 minutes. The keybearers take 6 off the room before the
+    door (today 5).
+- THE CHECKS: `--only=longer --longer=3` and `--longer=5` (`check_longer.gd`, as for 7, 8 and 10, against today's floor, every
+  door opened as he opens them; the boss and the floor's own against today's floor laid in the same run; floor 3: the Stoker's way
+  reached, his arena off its last room, the Stoker in it; floor 5: the temple not reached with the door shut and reached with it
+  open, its monsters the cult's, the keybearers' ground; pictures of the new rooms and the busiest spot); `--only=keygate
+  --longer=5` (`check_key_gate.gd`, its spots carried to the floor's door); `--only=payheld` (floors 3 and 5 too).
+- CHECKS, 3 Dec 2026, by 17:10 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+  --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `longer --longer=3` 10
+  checks, all OK; `longer --longer=5` 11 checks, all OK; `keygate --longer=5` 22 of 22; `keygate` (today's floor) 22 of 22;
+  `keygate --longer=5 --keyholders=0` 3 of 3; `payheld` 19 checks, all OK; `boss --floor=5` with `--longer=5` and without, the
+  Fleshmancer the same (Poison Flame Power, 5577 life, struck dead with 3 of his marks out, the hero harmed 5 frames after, both
+  ways); `boss --floor=3` with `--longer=3` and without, the Chained One the same (Lightning Poison, 1215 life); `furnacesteps
+  --furnacesteps=1` with `--longer=3` and without, 6 of 6; `gates --floor=3` and `--floor=5`, each with the floor longer and
+  without, every gate, the furnace and its crank, the room that locks and the temple door working and his hall reached;
+  `questitems` with `--longer=3,5` and without, 21 checks, 0 wrong; `save_write` then `save_read` with `--longer=3,5`, 11 of 11.
+  `tsc --noEmit` clean. Both looks recorded, "the same level" as each layout.json. Not one SCRIPT ERROR. (The words walk and the
+  whole suite not run, as asked.)
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
