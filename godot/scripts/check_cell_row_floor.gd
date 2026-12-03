@@ -35,6 +35,7 @@ var most_near := 0
 ## (the place's glows while he is inside the row: frames inside, and frames inside with one of them shown)
 var glow_in := 0
 var glow_shown_in := 0
+var out_shown_in := 0
 
 
 func _line(ok: bool, what: String) -> void:
@@ -101,6 +102,10 @@ func _watch() -> void:
 		for gs in M.look._glows1:
 			if is_instance_valid(gs) and gs.is_visible_in_tree():
 				glow_shown_in += 1
+				break
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.visible and not CR.rect.has_point(Vector2i(floori(m.world.x), floori(m.world.y))):
+				out_shown_in += 1
 				break
 	if not CR.irons.is_empty() and irons_seen.find(str(CR.irons["state"])) < 0:
 		irons_seen += str(CR.irons["state"]) + " "
@@ -416,8 +421,8 @@ func _walkthrough(CR, W: int) -> void:
 	for gs in M.look._glows1:
 		if is_instance_valid(gs) and gs.visible:
 			glows_back += 1
-	_line(glow_in > 0 and glow_shown_in == 0 and glows_back == M.look._glows1.size() and M.look._glows1.size() > 0,
-		"the courtyards' glows hidden while he is inside the row (%d frames inside, %d with one shown), all %d shown again once he is out (%d)" % [glow_in, glow_shown_in, M.look._glows1.size(), glows_back])
+	_line(glow_in > 0 and glow_shown_in == 0 and glows_back == M.look._glows1.size() and M.look._glows1.size() > 0 and out_shown_in == 0,
+		"the courtyards' glows hidden while he is inside the row (%d frames inside, %d with one shown), all %d shown again once he is out (%d); no monster outside its block shown while he is in it (%d frames with one)" % [glow_in, glow_shown_in, M.look._glows1.size(), glows_back, out_shown_in])
 	h.auto_attack = false
 	var far: Array = []
 	for k in banged:

@@ -1454,9 +1454,15 @@ func _step_floor(dt: float) -> void:
 			if not is_instance_valid(m):
 				continue
 			var mk := Vector2i(floori(m.world.x), floori(m.world.y))
-			var hide: bool = (m.held_in and not m.get_meta("row_out", false)) or (not inside and rect.has_point(mk) and mk.y <= inner_y)
+			# (and while he is inside, what is outside its block, under the dark beyond its walls: its name and its bar not
+			# floating in the black)
+			var hide: bool = (m.held_in and not m.get_meta("row_out", false)) or (not inside and rect.has_point(mk) and mk.y <= inner_y) \
+					or (inside and not rect.has_point(mk))
 			if m.get_meta("row_hidden", false) != hide:
 				m.set_meta("row_hidden", hide)
+				# (gone at once, not at sight's next look)
+				if hide:
+					m.visible = false
 	if key_node != null and is_instance_valid(key_node):
 		var kk := Vector2i(floori(key_node.at.x), floori(key_node.at.y))
 		key_node.visible = inside or not rect.has_point(kk)
