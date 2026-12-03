@@ -148,6 +148,14 @@ func run(main, hero, d: String) -> void:
 		await _figures(R.irons_art, "fig_irons", ["idle", "walk", "attack", "reel", "out", "die"], ["attack", "reel", "out", "die"], 2.2)
 	if want.call("fig_turnkey"):
 		await _figures(R.turnkey_art, "fig_turnkey", ["idle", "walk", "attack", "reel", "irons", "die"], ["attack", "reel", "irons", "die"], 1.6)
+	# (CLOSE: the figures, a cell door and the irons filmed close, check_cell_row_close.gd: only when asked for, `--part=close` for all
+	# of them, or close_turnkey, close_dead, close_door, close_irons)
+	var close: Array = []
+	for c in ["close_turnkey", "close_dead", "close_door", "close_irons"]:
+		if c in parts.split(",") or "close" in parts.split(","):
+			close.append(c)
+	if not close.is_empty():
+		await preload("res://scripts/check_cell_row_close.gd").new().run(self, close)
 	print("CELL ROW: %d checked, %s" % [n, "all ok" if bad.is_empty() else "NOT OK: %s" % [bad]])
 
 

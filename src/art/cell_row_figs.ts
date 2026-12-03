@@ -1438,7 +1438,9 @@ function tkStand(): Motion {
   };
 }
 function tkStandKey(t: number): { held: number; turn: number } {
-  const held = t < 0.2 ? 0 : t < 0.35 ? (t - 0.2) / 0.15 : t < 1.18 ? 1 : t < 1.28 ? 1 - (t - 1.18) / 0.1 : 0;
+  // (the ring taken up over a third of a second as his hand rises, not in 0.15 s: at ten pictures a second that was one picture,
+  // the ring jumping from his hip into his hand)
+  const held = t < 0.04 ? 0 : t < 0.38 ? (t - 0.04) / 0.34 : t < 1.18 ? 1 : t < 1.28 ? 1 - (t - 1.18) / 0.1 : 0;
   const turn = 180 * smooth((t - 0.45) / 0.14) + 180 * smooth((t - 0.86) / 0.14);
   return { held: smooth(held), turn };
 }

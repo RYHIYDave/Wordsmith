@@ -493,15 +493,17 @@ func _step_doors(dt: float) -> void:
 				if dd["state"] == "rattle":
 					_rattle(dd, dt)
 			"bang":
-				dd["t"] = float(dd["t"]) + dt
+				# (its frame by the time it has been banging open as this frame begins, counted on after: counted on first, the
+				# first frame, the leaf flung out past square, was never shown at the game's speed, 30 a second)
 				var at: Array = data["bang_at"]
 				var bang: Array = data["leaf"][dd["ax"]]["bang"]
 				var f := 0
 				for j in at.size():
-					if float(dd["t"]) >= float(at[j]):
+					if float(dd["t"]) + 0.0001 >= float(at[j]):
 						f = j
 				_leaf_to(dd, bang[f])
-				_dust(dd, "burst", int(float(dd["t"]) * 30.0))
+				_dust(dd, "burst", int(float(dd["t"]) * 30.0 + 0.0001))
+				dd["t"] = float(dd["t"]) + dt
 				if float(dd["t"]) > 0.34:
 					dd["state"] = "open"
 					dd["t"] = 0.0
@@ -635,7 +637,9 @@ func _come_out(dd: Dictionary, p: Puppet) -> void:
 	p.world = Vector2(o.x + k.x + 0.5, o.y + k.y + 0.5) - way * 0.05
 	p.face = way
 	# (behind the wall's stones till it is through the doorway: seen only in it, not over the wall's top)
-	p.cap = float(dd["d0"]) - 0.5
+	# (sorted in front of the way's side wall seen through the doorway, the wall's face at d0, and behind the doorway's frame at
+	# d0 + 1: put behind d0, the side wall hid all of it but its feet till it was out)
+	p.cap = float(dd["d0"]) + 0.9
 	p.past = Vector3(0.0 if dd["along_x"] else 1.0, float((o.y + k.y if dd["along_x"] else o.x + k.x) + 1) + 0.35, 0.0)
 	p.play("out")
 

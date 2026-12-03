@@ -3998,6 +3998,27 @@ CHECKS, 3 Dec 2026, by 06:30 UTC, on this branch, each alone with its own XDG_DA
 `f2moves` the Headsman's every move seen, `f2ways` the waypoint, the spikes, the darts and the sealed door as before, `yardgate` 7
 checks, 0 wrong. Not one SCRIPT ERROR.
 
+THE CLOSE FILMS (the Art lane, 3 Dec 2026): at the game's camera the turnkey and the dead in irons are small and dark on a phone,
+and he judges motion, so `check_cell_row_close.gd` films them close, the camera nearer (a camera of the check's own, never the
+game's; nothing of the figures changed: they stand in the hero's own pool of light, the hero hidden), a caption on each saying what
+is playing. Only when asked for: `--part=close` (all of them) or `close_turnkey`, `close_dead`, `close_door`, `close_irons`.
+- `close_turnkey_turning`, `close_dead_turning`: the figure half the screen's height, standing, then walking on the spot, facing
+  each of the eight ways in turn; `close_<figure>_clips_1x` and `_clips_third`: every clip in turn (the turnkey: standing, walking,
+  the cosh, the irons, reeling, his death; the dead: standing, walking, the blow, out of a cell, reeling, its death), seen from the
+  front and from the side at once, at the game's speed and at a third, the caption counting the pictures.
+- `close_door`: a cell door along x, shut, its eyes lit, rattling, banging open at speed and again at a third, open, its two dead
+  coming out. `close_irons_1x`, `close_irons_third`: the turnkey's reach for his irons, the whirl and his line of throw, the line
+  still, the throw and flight, the hit on the hero's ankles and his walk in them.
+WHAT THE CLOSE FILMS SHOWED, AND WAS MENDED: (1) a dead in irons coming out of its cell was hidden behind the way's side wall
+seen through the doorway, all but its feet, till it was out (`cell_row.gd _come_out`: sorted behind the wall's face at d0; now
+between that face and the doorway's frame, d0 + 0.9: it is seen in the doorway, its hands on the frame); (2) a door banging open
+never showed its first picture, the leaf flung out past square, at the game's speed (`_step_doors`: its time was counted on before
+its picture was chosen; now after); (3) the turnkey, standing, took his ring of keys from his hip into his hand in one picture of
+ten a second (`art/cell_row_figs.ts tkStandKey`: taken up over a third of a second as his hand rises, not 0.15 s; `turnkey8`
+baked again, only its first sheet changed).
+CHECKS (3 Dec 2026, after the mending): `--only=cellrow` with every part of its own and `close_irons`, 46 checked, all ok;
+`close_turnkey,close_dead`, 30 checked, all ok; `close_door,close_irons`, 30 checked, all ok. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
