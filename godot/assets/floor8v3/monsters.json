@@ -11149,17 +11149,17 @@
   {
    "id": 200,
    "kind": "cantor",
-   "name": "The Precise Swift Cantor",
+   "name": "The Power Twin Cantor",
    "x": 24.5,
    "y": 26.5,
    "r": 0.55,
    "fx": 0.7071,
    "fy": 0.7071,
-   "life": 5016,
-   "maxLife": 5016,
-   "dmgMin": 48.26,
-   "dmgMax": 68.58,
-   "speed": 1.89,
+   "life": 6521,
+   "maxLife": 6521,
+   "dmgMin": 67.564,
+   "dmgMax": 96.01199999999999,
+   "speed": 1.4,
    "elite": false,
    "champion": false,
    "boss": true,
@@ -11168,7 +11168,7 @@
    "cd": 0,
    "packId": -2,
    "anim": "idle",
-   "animT": 2.6420444471295923,
+   "animT": 2.7205131899099797,
    "flash": 0,
    "burnT": 0,
    "burnDps": 0,
@@ -11192,16 +11192,16 @@
    "atk": 0,
    "dead": false,
    "xp": 963,
-   "seed": 0.15699646132998168,
+   "seed": 0.27796229207888246,
    "figure": "cantor",
    "words": [
-    "precise",
-    "swift"
+    "power",
+    "twin"
    ],
    "half": [],
    "carries": [
-    "precise",
-    "swift"
+    "power",
+    "lightning"
    ],
    "a1": {
     "last": 0

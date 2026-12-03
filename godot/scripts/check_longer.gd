@@ -154,6 +154,11 @@ func run(main, hero, dir: String) -> void:
 	M.go_to(place, "start")
 	await M._wait(3.0)
 	_line(M.place == place and M.map != null and M.map.w == int(lay["w"]), "laid: %s, %dx%d" % [M.place, M.map.w, M.map.h])
+	# (floor 7: THE LOOKOUTS' LOOK, main.gd LOOKOUT_ART: its own recorded look with it on, `--lookouts=1`; the floor's own with it off)
+	if d == 7:
+		var lk_on: bool = Main.LOOKOUT_ART or Main.lookout_art_arg
+		var want := "floor7v3_lookouts" if lk_on else "floor7v3"
+		_line(M.look != null and M.look.place == want, "its look %s (the lookouts' look %s)" % [M.look.place if M.look != null else "none", "on" if lk_on else "off"])
 	var got := _reach(Vector2i(int(floor(M.map.start.x)), int(floor(M.map.start.y))))
 	var reached := 0
 	for i in got.size():
@@ -212,6 +217,25 @@ func run(main, hero, dir: String) -> void:
 	var want_boss := {7: "queen", 8: "cantor", 10: "eye"}
 	_line(boss != null and str(boss.kind) == str(want_boss.get(d, "")) and (d != 10 or (M.map.stone != null and M.map.landing != null)),
 		"its boss %s%s" % [boss.kind if boss != null else "none", (", his stone at %s, the landing at %s" % [M.map.stone, M.map.landing]) if d == 10 else ""])
+	# THE BOSS AS TODAY (the bosses “as now (they do not grow)”, docs/gameplay/floors_1_to_10.md; tools/godot_export.ts THE BOSS AS
+	# TODAY): his name, words, life, blows and pay those of the remade floor's boss, in the file and as laid; only where he stands his own
+	var b_was: Dictionary = {}
+	var b_now: Dictionary = {}
+	for m in _json(v2 + "/monsters.json")["monsters"]:
+		if bool(m.get("boss", false)):
+			b_was = m
+	for m in mon["monsters"]:
+		if bool(m.get("boss", false)):
+			b_now = m
+	var b_diff: Array = []
+	for k in ["kind", "name", "words", "half", "life", "maxLife", "dmgMin", "dmgMax", "speed", "r", "xp", "shield", "carries", "seed"]:
+		if str(b_was.get(k)) != str(b_now.get(k)):
+			b_diff.append("%s %s (today %s)" % [k, b_now.get(k), b_was.get(k)])
+	if boss == null or boss.title != str(b_was.get("name")) or str(boss.words) != str(b_was.get("words")) or boss.max_life != float(b_was.get("maxLife", -1)) \
+			or boss.dmg_min != float(b_was.get("dmgMin", -1)) or boss.dmg_max != float(b_was.get("dmgMax", -1)) or boss.xp != float(b_was.get("xp", -1)):
+		b_diff.append("laid as %s, life %s" % [boss.title if boss != null else "none", boss.max_life if boss != null else 0])
+	_line(not b_was.is_empty() and b_diff.is_empty(),
+		"its boss as today's: %s, life %s, blows %.1f to %.1f, pay %s%s" % [b_now.get("name"), b_now.get("maxLife"), float(b_now.get("dmgMin", 0)), float(b_now.get("dmgMax", 0)), b_now.get("xp"), ("" if b_diff.is_empty() else "; NOT: " + "; ".join(b_diff))])
 	# WHERE HE COMES IN
 	M._hud.card = {}
 	M._hud.floor_card = {}

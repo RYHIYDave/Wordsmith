@@ -162,6 +162,20 @@ export interface TerrainLook {
   /** The cliff's face hanging below an edge that looks toward the eye over the drop: how far down it shows at most (picture pixels; its foot wanders), and its colour `v` picture pixels down. */
   hang?: { tall: number; at(v: number, px: number, py: number, shade: number): RGB };
   /**
+   * (THE LEDGE ROAD'S LOOKOUTS, game/longer_floors.ts LOOKOUT_ART, off) WHERE THE FACE SINKS INTO HAZE AND MIST: under an edge at
+   * world (ex, ey), how far it is a lookout's lip (`at`: 1 the lip, less further off); `foot(px, at, full)` then how far down the
+   * face hanging under it reaches at picture column px, its own reach there being `full`, and how near a lookout it is (`w`, 0
+   * to 1: 0 the face as it is); `reach` how far under the edge the mist may still lie past the face's foot (picture pixels); and
+   * `paint(v, foot, w, px, py, rock)` the colour `v` picture pixels under the edge, `rock` the face's own colour there (null past
+   * its foot), or null: nothing there, the sky shows.
+   */
+  hangCut?: {
+    at(ex: number, ey: number): number;
+    foot(px: number, at: number, full: number): [number, number];
+    reach: number;
+    paint(v: number, foot: number, w: number, px: number, py: number, rock: RGB | null): RGB | null;
+  };
+  /**
    * THE CANYON'S WALLS SEEN (with F8F9_FIX on; his words, 4 Nov 2026, 08:20: “The perspective of the side walls is still off.  I
    * should be able to see the walls of the canyons when points of the plateau jut out”). Without it, where a cliff stands in front
    * of the floor within `rise` (a point of the plateau jutting toward the eye), that near cliff's top, cut away over the floor,
@@ -633,6 +647,10 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
   const nextFloor = new Int32Array(wn);
   const kind = new Uint8Array(kn);
   const hit = new Int32Array(kn);
+  // (L.hangCut: under a lookout's lip, each pixel's foot of the face hanging there and how near the lookout it is; -1 for none)
+  const cut = L.drop ? L.hangCut : undefined;
+  const cutFoot = new Float32Array(kn);
+  const cutNear = new Float32Array(kn);
   const lastFace = new Int32Array(kn);
   const nextOff = new Int32Array(kn);
   const rgba = new Uint8ClampedArray(w * h * 4);
@@ -668,9 +686,14 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
     const hangHere = hang ? Math.round(HT * (0.62 + 0.38 * vnoise(px / 13, 0.5, L.seed + 7))) : 0;
     let hangEdge = NaN;
     let hangTurn = 0;
+    // (L.hangCut: the edge the face hangs from last asked of, the face's foot under it and how near a lookout it is)
+    let cutEdge = NaN;
+    let cutF = 0;
+    let cutW = 0;
     // what the eye meets at each picture pixel down it
     let lface = -1;
     for (let j = 0; j < kn; j++) {
+      cutNear[j] = -1;
       const py = kA + j;
       const wi = py - wA;
       let k: number;
@@ -683,6 +706,20 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
         const s0 = lastSolid[wi];
         v = wi - s0;
         k = s0 >= 0 && v <= hangHere ? TK.Hang : TK.Drop;
+        if (cut && s0 >= 0) {
+          if (s0 !== cutEdge) {
+            cutEdge = s0;
+            const [ex, ey] = worldOf(px, wA + s0);
+            [cutF, cutW] = cut.foot(px, cut.at(ex, ey), hangHere);
+          }
+          if (cutW > 0) {
+            k = v <= Math.max(cutF, cut.reach) ? TK.Hang : TK.Drop;
+            if (k === TK.Hang) {
+              cutNear[j] = cutW;
+              cutFoot[j] = cutF;
+            }
+          }
+        }
       } else if (whole) {
         // the face of the rock over the next floor down, if that floor is within the rock's height; else the top (cut away
         // if there is floor over it within H, as before)
@@ -748,6 +785,24 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
         }
       } else if (k === TK.Drop) {
         col = [0, 0, 0];
+      } else if (k === TK.Hang && cutNear[j] >= 0) {
+        // (L.hangCut) under a lookout's lip: the face sinking into haze, its foot ragged and lost, mist drifting across it
+        let rock: RGB | null = null;
+        if (hit[j] <= cutFoot[j]) {
+          const s0 = py - hit[j];
+          if (s0 !== hangEdge) {
+            hangEdge = s0;
+            const [ex, ey] = worldOf(px, s0);
+            hangTurn = hangShade(T, ex, ey);
+          }
+          rock = hang!.at(hit[j], px, py, hangTurn);
+        }
+        const got = cut!.paint(hit[j], cutFoot[j], cutNear[j], px, py, rock);
+        if (got) col = got;
+        else {
+          col = [0, 0, 0];
+          ok = TK.Drop;
+        }
       } else if (k === TK.Hang) {
         // turned as the edge it hangs from: looking out of the floor, over the drop
         const s0 = py - hit[j];
@@ -787,7 +842,7 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
       rgba[o] = col[0];
       rgba[o + 1] = col[1];
       rgba[o + 2] = col[2];
-      rgba[o + 3] = k === TK.Drop ? 0 : 255;
+      rgba[o + 3] = k === TK.Drop || ok === TK.Drop ? 0 : 255;
       outKind[r * w + c] = ok;
     }
   }

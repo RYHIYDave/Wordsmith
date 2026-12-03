@@ -4168,6 +4168,106 @@ cell row: “Yes, build it in (Recommended)”.
   (its pictures as today), `f2moves`, `f2ways`, `yardgate` 7 of 7, `payheld` 15 of 15, `save_write` then `save_read` 11 of 11.
   Not one SCRIPT ERROR. `tsc --noEmit` clean.
 
+## The Ledge Road's three lookouts drawn (the Art lane, 3 Dec 2026; LOOKOUT_ART OFF until his yes to the pictures)
+
+Floor 7 laid longer (above) has three lookouts at turns of its trail, his pick for the Ledge Road “Mostly one way, views at turns
+(Recommended)”: a wider ledge on the drop side, a chest, quiet. Until now each was the road's own ground. Now, with the switch
+on, each is a place to stop and look out.
+- THE SWITCH: `src/game/longer_floors.ts LOOKOUT_ART` and main.gd `LOOKOUT_ART`, both false (`--lookouts=1` for a run). Off, the
+  floor is exactly as Build left it: the same dressing, the same look `floor7v3`, the same sky. On (and floor 7 longer), the
+  look is `floor7v3_lookouts` (main.gd `look_of`): only its pictures that differ are its own (the sheet, 21 ground blocks, the
+  three views and their three mists); the rest are floor7v3's.
+- WHAT STANDS AT EACH (`src/art/lookouts.ts`, laid by `src/game/act1_dress.ts dressLookouts`, last of all and with its own
+  numbers, so nothing else on the floor moves): A RAIL along the lip over the drop, posts of bleached timber wedged in stones
+  every 1.3 tiles, a pole lashed between their heads and a rope sagging under it, each run turned as the lip turns; a CAIRN at
+  its first end; A VIEWING STONE set back from the lip's middle, facing out, kept clear of the chest on the screen as well as on
+  the ground. Then each its own: the first, a wind-bent pine at the rail's far end and flowers in the rock; the second, a cold
+  hearth (a ring of blackened stones, a kettle on its side), a climber's coil of rope and pitons, stones stacked small; the
+  third, a streamer of old red cloth on a pole at the lip, waving (8 frames), its rail broken in the middle (a post leaning out,
+  the pole snapped and hanging), stones stacked small, a feather caught on the rock. The viewing stone is each its own too: a
+  long slab on rubble; a slab with an upright to lean on; two slabs stepped. Every piece is walked through: the walkable ground
+  is Build's to the tile, and nothing is laid on or before the chest or the barrels. (The third lookout also holds the cult's
+  camp that Build's dressing put there: tent, skull standard, watchfire; left as it is.)
+- THE VIEW OUT (redone 3 Dec 2026, the same day, on the art lead's notes to the first: the view sat in a hard-edged box cut into
+  the cliff; the town was a pink grid dome, which on this game's palette reads as the enemy's magic; the cloud under the lip was
+  a bright white scalloped band that read as snow or foam; a pale streak ran through the first view; the three views were alike):
+  - THE LAND FALLS AWAY: under each lookout's lip the cliff's face, which elsewhere hangs down past the screen, sinks into the haze
+    of the depth below, a step paler the further down, its foot ragged (each rib of the rock going down to its own depth) and lost
+    in the dither, never cut (`art/terrain.ts hangCut`, `art/ledge.ts LOOKOUT_DROP`, `lookoutFoot`, `lookoutPaint`). How far an
+    edge is a lookout's lip is by how far across the screen it is from the lip's middle (whole within 250 picture pixels, nothing
+    past 720: `render/outdoor.ts LOOKOUT_OPEN`), along the lookout's own stretch of the road, so that however the lip turns the
+    face reaches down further and further to either side until it is the face as it is everywhere: no sides to the opening, the
+    drop going on along the ledge. Across the face under the lookout, two drifts of mist, broken along their length, whole in
+    their middles and thinning out at their edges, lit along their tops (`lookoutWisp`).
+  - THE LAND FAR BELOW AND THE TOWN IN IT (`art/lookout_view.ts paintLookoutView`, the view's picture, 2200 by 420 picture
+    pixels, its middle under the lip's middle, sliding with the sky): fields and hedges in two lays turned to each other, woods
+    lit on the upper left, a river and its banks, roads out of the gates, all crowding toward the horizon and lost in its haze,
+    meeting the sky's own far land at the horizon unseen; the town small with distance, painted a game pixel at a time: roofs of
+    tile, slate and thatch lit on the left, their walls under them, packed inside a wall that bulges and draws in, its towers
+    capped in slate, its gate, a keep with its great tower, a temple and its spire, houses along the roads out, each throwing its
+    shadow to the lower right, smoke going up off a few chimneys and leaning off on the wind. No glow of either side's colours,
+    no dome: a town, in the land's own far-off colours; a warm lamp in a window or two. Lower down, mist lies over the land, more
+    and more of it, its foot the sky's own haze (`VIEW_FOOT`, the look's `haze`), so that no edge of the sky's picture shows.
+    The sky's own pale streak and its puffs of cloud under the ledge are covered where the view shows.
+  - THE MIST DRIFTS (`paintLookoutMist`, 1280 by 240, coming round across): three banks of it broken into drifts, whole in their
+    middles and thinning out in the dither at their fringes, the land showing between; their tops catching the light, brightest
+    where a heap faces up and left, their undersides in shade. Laid over the view twice (`lookoutMistAt`): its first bank above
+    the town and the rest under it, then again lower down; drifting slowly to the right, the second a little quicker (4 and 7
+    picture pixels a second, whole game pixels at a time: look.gd `_Sky.MIST`, render/outdoor.ts `MIST_LAYERS`).
+  - EACH ITS OWN (`VIEWS`): the first, furthest off, early in the day: cool hazy air, a low pale sun, long shadows, thick mist, the
+    town seen across its wide side, two lamps still lit; the second, at midday: the clearest air, short shadows, thin mist, nearer,
+    from the town's other side, the river past it; the third, nearest and steepest, late in the day: warm air, a golden-grey light,
+    the longest shadows, warm lit tops to the mist, six lamps lit. Each its own fields, river and roads.
+  - Whole within 640 picture pixels of the lip's middle and gone by 1000 (`VIEW_FADE`, wider than before, so that the sky behind
+    never shows through the opening), the eyrie's town hidden while it shows. In the app, a few birds wheel slowly over the town
+    below (look.gd `_Sky._birds`, round the town where the view says it is: `tx`, `ty`).
+- HOW IT IS MADE: the look recorded as floor 7's v3 (`node tools/godot_record.mjs 7 --suffix v3 --page <page>`), the page built
+  with `LEVELS2.on`, `LONGER.floors[7]` and `LOOKOUT_ART.on` true in the sources for the build alone; the pictures that are the
+  same as floor7v3's, byte for byte, are dropped and the rest renamed `floor7v3_lookouts*`. "the same level as
+  godot/assets/floor7v3/layout.json". The recorder writes each view as `<name>_skyview<k>.png`, its mist as `<name>_skymist<k>.png`,
+  and `sky.views` in the look (each with `mist`, `my`, `tx`, `ty`).
+- THE PICTURES: `--only=lookouts --longer=7 --lookouts=1` (`check_lookouts.gd`): the look in use, the three views, at each
+  lookout the hero at its lip (f7_lookout_<k>.png, its view shown whole), the second seen wider (f7_lookout_wide.png), and a film
+  of him walking up to it off to the side of its chest and standing at its lip (film/f<nnnn>.png, 15 a second).
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `lookouts --longer=7 --lookouts=1` 7 checks, all
+  OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks, all OK (its
+  look floor7v3_lookouts; the lookouts' nearest monsters 14.9, 15.1 and 16.3 tiles off, as off); `quests610 --longer=7,8,10` 42
+  of 42. `tsc --noEmit` clean. Not one SCRIPT ERROR.
+  Again 3 Dec 2026, with the view out redrawn (the land falling away, the town, the mist): `lookouts --longer=7 --lookouts=1` 7
+  checks, all OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks,
+  all OK (its look floor7v3_lookouts; the nearest monsters 14.9, 15.1 and 16.3 tiles off, as off). `tsc --noEmit` clean. Not
+  one SCRIPT ERROR.
+
+## The longer floors keep today's bosses (the Build agent, 3 Dec 2026; branch build/longer-floors-bosses-kept)
+
+The build of floor 2's cell row (branch build/cell-row-floor-2) found that laying a floor longer rolled its monsters afresh, its
+boss with them: other words, other life, other blows. The plan has the bosses “as now (they do not grow)”
+(`docs/gameplay/floors_1_to_10.md`). Floors 7, 8 and 10 had been laid longer before that was found, and all three bosses differed:
+- FLOOR 7: The Power Lasting Carrion Queen, life 2,785, blows 58.5 to 84.4, where today's is The Lightning Poison Carrion Queen,
+  life 2,142, blows 41.8 to 60.3 (carrying lightning, not power).
+- FLOOR 8: The Precise Swift Cantor, life 5,016, blows 48.3 to 68.6, speed 1.89, where today's is The Power Twin Cantor, life
+  6,521, blows 67.6 to 96.0, speed 1.4 (carrying power and lightning, not precise and swift).
+- FLOOR 10: The Guarding Twin Lasting Drowned Eye, with a ward of 1,104, where today's is The Frost Twin Swift Drowned Eye, no
+  ward (carrying frost and lasting, not guarding and lasting); his life (5,520) and blows the same.
+- Each paid as today's (850, 963, 2,925) either way.
+- MENDED: `tools/godot_export.ts` THE BOSS AS TODAY (the cell row branch's fix, made for every longer floor: `WS_LONGER` or
+  `WS_CELL_ROW=1`, with `WS_OUT_SUFFIX=v3`): the boss is the one of the floor the game lays with the switch off (`floor<N>v2`
+  where there is one, else `floor<N>`, as the pay held's `from`), every bit of his record but where he stands (his number, where
+  he is, the way he faces, and his rules' own `a1`, which keeps the queen's perch). Floors 7, 8 and 10 exported again (`WS_LONGER=7,8,10
+  WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 <N>`, the same seed 1): only the boss's record changed in each monsters.json;
+  layout, ground and the pay held the same, so the looks were not recorded again (the land.json the exporter also writes was
+  left out for floors 7 and 10, as before).
+- THE CHECK: `check_longer.gd` "its boss as today's": his kind, name, words, life, blows, speed, size, pay, ward and what he
+  carries in the file the same as the remade floor's, and as laid.
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `longer --longer=7` 14 checks, all OK; `longer
+  --longer=8` 10, all OK; `longer --longer=10` 10, all OK (each "its boss as today's" among them); `lookouts --longer=7
+  --lookouts=1` 7, all OK; `boss --floor=7 --longer=7` (The Lightning Poison Carrion Queen) every move made, dead, the way on
+  opening; `boss --floor=8 --longer=8` (The Power Twin Cantor) 15 of 15 moments, dead, the way on opening; `boss --floor=10
+  --longer=10` (The Frost Twin Swift Drowned Eye) 10 of 13, the same three wrong as with the floor off (phase 3, above);
+  `quests610 --longer=7,8,10` 42 of 42; `payheld` 15, all OK. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
