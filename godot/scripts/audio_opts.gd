@@ -12,14 +12,15 @@
 ##   middle button "Audio" in place of "Sound on" (minimap.gd), the sliders in the panel, Back to it.
 ##   KEPT WITH THE DEVICE, not with the hero: in the game's settings file, user://touch.cfg (the aim's and the screen's choices
 ##   are there too), section "audio"; read back as the game starts (main.gd _ready: restore).
-## THE SWITCH, AUDIO_OPTIONS: off until his yes to the pictures; with it off the options are as they were (SOUND: ON or OFF, "Sound
-## on"), nothing read back, every bus at 0 dB. The buses and the routing are there either way (nothing changes at full volume).
-## `--audio=1` turns it on for a run. Checked by `--only=audiooptions` (check_audio_options.gd).
+## THE SWITCH, AUDIO_OPTIONS: ON, at his yes to the pictures, 2 Dec 2026, by pop-up: “Yes, put them in (Recommended)”. With it
+## off the options are as they were (SOUND: ON or OFF, "Sound on"), nothing read back, every bus at 0 dB. The buses and the routing
+## are there either way (nothing changes at full volume). `--audio=0` turns it off for a run, `--audio=1` on. Checked by
+## `--only=audiooptions` (check_audio_options.gd).
 extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
 
-static var AUDIO_OPTIONS := false
+static var AUDIO_OPTIONS := true
 
 const BUSES := ["Master", "Music", "Effects", "Voices"]
 const LABELS := {"Master": "MASTER", "Music": "MUSIC", "Effects": "EFFECTS", "Voices": "VOICES"}
