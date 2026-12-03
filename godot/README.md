@@ -4100,6 +4100,35 @@ on, each is a place to stop and look out.
   all OK (its look floor7v3_lookouts; the nearest monsters 14.9, 15.1 and 16.3 tiles off, as off). `tsc --noEmit` clean. Not
   one SCRIPT ERROR.
 
+## The longer floors keep today's bosses (the Build agent, 3 Dec 2026; branch build/longer-floors-bosses-kept)
+
+The build of floor 2's cell row (branch build/cell-row-floor-2) found that laying a floor longer rolled its monsters afresh, its
+boss with them: other words, other life, other blows. The plan has the bosses “as now (they do not grow)”
+(`docs/gameplay/floors_1_to_10.md`). Floors 7, 8 and 10 had been laid longer before that was found, and all three bosses differed:
+- FLOOR 7: The Power Lasting Carrion Queen, life 2,785, blows 58.5 to 84.4, where today's is The Lightning Poison Carrion Queen,
+  life 2,142, blows 41.8 to 60.3 (carrying lightning, not power).
+- FLOOR 8: The Precise Swift Cantor, life 5,016, blows 48.3 to 68.6, speed 1.89, where today's is The Power Twin Cantor, life
+  6,521, blows 67.6 to 96.0, speed 1.4 (carrying power and lightning, not precise and swift).
+- FLOOR 10: The Guarding Twin Lasting Drowned Eye, with a ward of 1,104, where today's is The Frost Twin Swift Drowned Eye, no
+  ward (carrying frost and lasting, not guarding and lasting); his life (5,520) and blows the same.
+- Each paid as today's (850, 963, 2,925) either way.
+- MENDED: `tools/godot_export.ts` THE BOSS AS TODAY (the cell row branch's fix, made for every longer floor: `WS_LONGER` or
+  `WS_CELL_ROW=1`, with `WS_OUT_SUFFIX=v3`): the boss is the one of the floor the game lays with the switch off (`floor<N>v2`
+  where there is one, else `floor<N>`, as the pay held's `from`), every bit of his record but where he stands (his number, where
+  he is, the way he faces, and his rules' own `a1`, which keeps the queen's perch). Floors 7, 8 and 10 exported again (`WS_LONGER=7,8,10
+  WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 <N>`, the same seed 1): only the boss's record changed in each monsters.json;
+  layout, ground and the pay held the same, so the looks were not recorded again (the land.json the exporter also writes was
+  left out for floors 7 and 10, as before).
+- THE CHECK: `check_longer.gd` "its boss as today's": his kind, name, words, life, blows, speed, size, pay, ward and what he
+  carries in the file the same as the remade floor's, and as laid.
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `longer --longer=7` 14 checks, all OK; `longer
+  --longer=8` 10, all OK; `longer --longer=10` 10, all OK (each "its boss as today's" among them); `lookouts --longer=7
+  --lookouts=1` 7, all OK; `boss --floor=7 --longer=7` (The Lightning Poison Carrion Queen) every move made, dead, the way on
+  opening; `boss --floor=8 --longer=8` (The Power Twin Cantor) 15 of 15 moments, dead, the way on opening; `boss --floor=10
+  --longer=10` (The Frost Twin Swift Drowned Eye) 10 of 13, the same three wrong as with the floor off (phase 3, above);
+  `quests610 --longer=7,8,10` 42 of 42; `payheld` 15, all OK. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
