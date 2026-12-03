@@ -1927,7 +1927,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			elif _page == "attacks":
 				_lines(rows, "Drag it onto an attack, or click a slot: it can be taken out again.", TEXT, SMALL, inner)
 			else:
-				_lines(rows, "Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.", TEXT, SMALL, inner)
+				_lines(rows, hand_hint(), TEXT, SMALL, inner)
 			# (WORDMELDING: with the wordsmith's half melding, its hint and TO THE MELD: ui/meld.ts wordHint, wordButtons)
 			if wsmith == "meld":
 				var hint := _ws_hint(_word)
@@ -2873,8 +2873,7 @@ func _altar_side(blink: bool) -> void:
 			if here and hang != "" and not ok:
 				_text(Vector2(tx, r.position.y + 24), altar_holds.problem(altar, hang), 11, BAD)
 			elif here and laid.is_empty():
-				# (ALTAR_FIXES, MUSTER_QUEST: Tap, Click or Press A, as he plays: act1/quest610.gd hollow_line)
-				var hl: String = main.quest610.hollow_line() if main != null and main.quest610 != null else "Click one of your words, then here. Or drag it here."
+				var hl: String = _hollow_line()
 				# (pointed at, the line moves over for the arrow between them)
 				_text(Vector2(tx + (24.0 if _altar_teach.get("point", "") == "hollow" else 0.0), r.position.y + 24), hl, 9, FAINT)
 			# (THE MUSTER ROLL, the altar's teaching: a word in hand, the hollow it goes in pointed at)
@@ -2915,6 +2914,19 @@ func _altar_side(blink: bool) -> void:
 		draw_set_transform(_xf, 0.0, Vector2(K, K))
 		Guide.point_arrow(self, roundf(br.get_center().x / K), br.position.y / K, _t)
 		draw_set_transform(_xf)
+
+
+## (ALTAR_FIXES, MUSTER_QUEST) The altar's empty hollow's line: Tap, Click or Press A, as he plays (act1/quest610.gd hollow_line).
+func _hollow_line() -> String:
+	return main.quest610.hollow_line() if main != null and main.quest610 != null else "Click one of your words, then here. Or drag it here."
+
+
+## A word in hand, its card's hint on the gear page: at a stronghold's altar the word goes into the altar's hollow, not into gear,
+## so the card says the hollow's own line (Tap, Click or Press A, as he plays); elsewhere, burning it into gear.
+func hand_hint() -> String:
+	if altar >= 0 and altar_holds != null:
+		return _hollow_line()
+	return "Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become."
 
 
 ## (THE MUSTER ROLL, act1/quest610.gd roll_teach_altar) The altar's teaching this frame: {point: "word" (the word to give, `word`),

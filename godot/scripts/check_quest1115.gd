@@ -98,6 +98,9 @@ func run(main, hero, out: String) -> void:
 	h.walked = 50.0
 	h.unhurt = false
 	M.quest610.feather = "given"
+	# (the Muster Roll given in act 1: on, from floor 6 on her first use is her ask for the roll, act1/quest610.gd mystic_due)
+	M.quest610.roll = "given"
+	M.quest610.roll_pick = []
 	M.quest610.city_seen = true
 	loot.cleared = 11
 	Q.jar = ""
@@ -301,8 +304,12 @@ func _the_clapper() -> void:
 	var ar := _station("armourer")
 	await _near(ar)
 	shown = M.town.prompt[0]
+	var stood: Vector2 = h.world
 	await M._key(KEY_E)
-	# (laid out nearest him first, as the game lays it: one within his reach he would take at once; he steps back to look)
+	# (laid out nearest him first, as the game lays it, none within his reach (he would take it at once); he steps back to look)
+	var near_all: Array = M.loot._drops.filter(func(d): return str(d.get("choice", "")) == "armourer").map(func(d): return Vector2(d["at"]).distance_to(stood))
+	_line(near_all.size() == 3 and near_all.all(func(x): return x >= M.loot.GEAR_TAKE + 0.4) and Q.laid_out.size() == 3,
+		"his pick laid out, none within his reach where he stood (%s tiles from him; he takes at %.1f): none his at once (%d kept)" % [str(near_all.map(func(x): return snappedf(x, 0.1))), M.loot.GEAR_TAKE, Q.laid_out.size()])
 	h.world = M._spot_near(ar, 6.0, h.world)
 	await _run(0.2)
 	var picks: Array = M.loot._drops.filter(func(d): return str(d.get("choice", "")) == "armourer")
