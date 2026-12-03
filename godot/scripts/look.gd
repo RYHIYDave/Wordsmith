@@ -269,7 +269,7 @@ func _ready() -> void:
 	for k in pics:
 		var p: Array = pics[k]
 		_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}
-	if f2_keep and place == "floor2":
+	if f2_keep and is_floor2():
 		_make_keep()
 	if wall_tops and FileAccess.file_exists(DIR + place + "_tops.json"):
 		_add_tops()
@@ -397,7 +397,7 @@ func _ready() -> void:
 			for sp in D["sprites"]:
 				_fog_sprite1(sp, t)
 	_make_skies()
-	if f2_sky and place == "floor2":
+	if f2_sky and is_floor2():
 		_make_night_sky()
 	if data.has("waypoint") and _way_node != null:
 		var w: Dictionary = data["waypoint"]
@@ -522,11 +522,35 @@ func _add_tops() -> void:
 	(data["items"] as Array).append_array(W["items"])
 
 
+## THE CELL ROW (cell_row.gd, floor2v3's): what the look stands of its block (its faces, its roof, what stands against it) hidden
+## while he is inside it, where the row draws itself; shown again as he comes out.
+var _block_nodes: Array = []
+
+
+func hide_block(r: Rect2i, hidden: bool) -> void:
+	if _block_nodes.is_empty():
+		for e in _stand1:
+			var it: Dictionary = e[1]
+			var wx := (float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0
+			var wy := (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0
+			if r.has_point(Vector2i(floori(wx + 0.01), floori(wy + 0.01))):
+				_block_nodes.append(e[0])
+	for n in _block_nodes:
+		if is_instance_valid(n):
+			n.visible = not hidden
+
+
+## Whether this look is floor 2's: as it is (floor2), or laid longer with the cell row (floor2v3: main.gd LONGER, card 6), whose
+## keep, cover, rock, wall tops and yard gate are its own files by the same names (tools/f2_keep.py and the rest, WS_PLACE).
+func is_floor2() -> bool:
+	return place == "floor2" or place == "floor2v3"
+
+
 ## F2_KEEP: the main building's pieces (floor2_keep.json: its faces and its roof), each standing among the figures at its depth.
 func _make_keep() -> void:
-	if not FileAccess.file_exists(DIR + "floor2_keep.json"):
+	if not FileAccess.file_exists(DIR + place + "_keep.json"):
 		return
-	_keep = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_keep.json"))
+	_keep = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_keep.json"))
 	var tex: Texture2D = load(DIR + str(_keep["sheet"]))
 	for e in _keep["pieces"]:
 		var s := Sprite2D.new()
@@ -648,7 +672,7 @@ func _make_night_sky() -> void:
 	# for sure.  If you put a cliff edge under the walls maybe it will look better”; and, 27 Nov 2026, “There's a new cliff I need
 	# for floor 2”: the crag the prison stands on, falling away under every edge toward the eye into the night's haze; and the
 	# tops of its thick walls, which the look never drew (tools/f2_rock.py: floor2_rock.json, its tiles and the underside's))
-	var R: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_rock.json"))
+	var R: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_rock.json"))
 	var rock := Node2D.new()
 	rock.name = "floor2_rock"
 	var at0 := Vector2(float(R["x"]), float(R["y"]))
@@ -677,8 +701,8 @@ func _make_night_sky() -> void:
 ## F2_SKY: the dark's veil laid only where the place's own pictures stand (floor2_cover.png, a pixel to every DARK_GRAIN game
 ## pixels, white where something is drawn); past them its alpha is nothing, and the night sky is seen as it is.
 func _veil_to_cover(alpha: PackedFloat32Array, lo: Vector2, w: int, h: int) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_cover.json"))
-	var tex: Texture2D = load(DIR + "floor2_cover.png")
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_cover.json"))
+	var tex: Texture2D = load(DIR + place + "_cover.png")
 	var img := tex.get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -849,16 +873,16 @@ func show_door(i: int, open: float) -> void:
 ## thrown off the cobbles both ways and rolling out low, sparks struck off the spikes: 16 frames, its first ones lighting the
 ## floor), the screen shaking a little while its first four show. Risen again, it is the plain look's (its mark dark).
 func _make_yard_gate() -> void:
-	if place != "floor2" or not FileAccess.file_exists(DIR + "floor2_gate.json"):
+	if not is_floor2() or not FileAccess.file_exists(DIR + place + "_gate.json"):
 		return
-	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "floor2_gate.json"))
+	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_gate.json"))
 	var door := -1
 	for j in data.get("doors", []).size():
 		if data["doors"][j]["kind"] == "bossgate":
 			door = j
 	if door < 0:
 		return
-	var tex: Texture2D = load(DIR + "floor2_gate.png")
+	var tex: Texture2D = load(DIR + place + "_gate.png")
 	var pics := {}
 	for p in g["pics"]:
 		pics[p["name"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"]), "lights": p["lights"]}
@@ -1214,7 +1238,7 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	var alpha := PackedFloat32Array()
 	alpha.resize(w * h)
 	alpha.fill(1.0)
-	if f2_sky and place == "floor2":
+	if f2_sky and is_floor2():
 		_veil_to_cover(alpha, lo, w, h)
 	# (F2_KEEP: the dark as it would be over the main building whole: all of it, but for the lights inside it)
 	var whole := PackedFloat32Array()

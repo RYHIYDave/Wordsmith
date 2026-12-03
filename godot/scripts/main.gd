@@ -35,6 +35,8 @@ const Inventory := preload("res://scripts/inventory.gd")
 const Minimap := preload("res://scripts/minimap.gd")
 const Temple := preload("res://scripts/temple.gd")
 const KeyGate := preload("res://scripts/key_gate.gd")
+## (FLOOR 2 LONGER, THE CELL ROW: cell_row.gd lay_floor)
+const CellRow := preload("res://scripts/cell_row.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
@@ -726,6 +728,8 @@ var sight: Sight
 var stone: Stone
 ## (floor 5's temple door, its chains and keys: temple.gd; null elsewhere)
 var temple: Temple
+## (FLOOR 2 LONGER, THE CELL ROW, on floor 2 laid longer with it: cell_row.gd; null elsewhere)
+var cell_row = null
 ## (floor 5's two keybearers at the temple door, with KEY_HOLDERS_AT_GATE on: key_gate.gd; null elsewhere)
 var key_gate = null
 ## (floor 3's furnace, its crank and the fire in the Chained One's way: furnace.gd; null elsewhere)
@@ -795,7 +799,13 @@ static var levels2_arg := false
 ## stone, jetty and fight untouched. PICTURES FIRST: each floor's own switch, off until his yes. On, the floor's files
 ## and its recorded look are assets/floor<N>v3/ and assets/looks/floor<N>v3*; its kills pay as THE FLOOR'S PAY HELD sets them
 ## (loot.gd PAY_HELD, which comes on with any of them). `--longer=7,8,10` (or any of them) for the checks and pictures.
-const LONGER := {7: false, 8: false, 10: false}
+## FLOOR 2 LONGER, WITH THE CELL ROW (docs/gameplay/cell_row_and_diggers_breach.md, card 6; his words, 30 Nov 2026: “Level 9 is
+## absolutely the best level.  It's really big”, “I just like being in the levels for a while and getting a feel for them.”; and to
+## the plan's films of the cell row: “Yes, build it in (Recommended)”): the prison's grounds five courtyards across and three deep,
+## the yard at the far corner, and the condemned's block along the first row's north side, its cells' doors banging open as he
+## passes, the turnkey and his four warders in the last room, his key opening the vault (cell_row.gd lay_floor). Its own switch,
+## 2, off until his yes to its pictures; with it the cell row's look comes on (cell_row.gd CELL_ROW_LOOK). `--longer=2`.
+const LONGER := {2: false, 7: false, 8: false, 10: false}
 static var longer_arg := []
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
@@ -2075,6 +2085,16 @@ func _build(where: String, arrive: String) -> void:
 		_doors.sfx = sfx
 		_place.add_child(_doors)
 		hero.doors = _doors
+	# (FLOOR 2 LONGER, THE CELL ROW: on floor 2 laid longer with it, the row laid on the floor, its doors, prisoners, turnkey, his gate and
+	# the vault's key: cell_row.gd lay_floor)
+	cell_row = null
+	if where == "floor2" and files_of(where) != where and CellRow.look_on(self):
+		var lj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		if lj is Dictionary and lj.has("cellRow"):
+			cell_row = CellRow.new()
+			cell_row.name = "CellRow"
+			_place.add_child(cell_row)
+			cell_row.lay_floor(self, lj["cellRow"])
 	# (floor 5: the temple's door, barred by two chains until both keys are brought: temple.gd)
 	temple = null
 	if map.temple != null:
@@ -2263,7 +2283,7 @@ func _build(where: String, arrive: String) -> void:
 		if looked:
 			look.sight = sight
 			# (F2_SKY: the prison's grounds drawn whole from the first; the small map still fills as he goes)
-			if look.f2_sky and look.place == "floor2":
+			if look.f2_sky and look.is_floor2():
 				look.reveal_all()
 
 	town = null
@@ -4484,6 +4504,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
 	if _arg("only") == "payheld":
 		await preload("res://scripts/check_pay_held.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 2 LONGER WITH THE CELL ROW, on the floor itself: check_cell_row_floor.gd, with --longer=2)
+	if _arg("only") == "cellrowfloor":
+		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)

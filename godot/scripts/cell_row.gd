@@ -28,7 +28,8 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 
-## THE SWITCH: off until his yes to the pictures.
+## THE SWITCH: off until his yes to the pictures. It comes on with floor 2's own (main.gd LONGER 2, `--longer=2`): the floor laid
+## longer with the row is floor2v3, and the row is laid on it (`lay_floor`).
 const CELL_ROW_LOOK := false
 const DIR := "res://assets/cellrow/"
 const FIGS := "res://assets/monsters"
@@ -39,6 +40,8 @@ const RATTLE_NEAR := 6.0
 const BANG_NEAR := 4.0
 const OUT_EVERY := 0.55
 const IRONS_PACE := 2.2
+## (the turnkey's name as the floor's file gives it him: Story's to write, game/cell_row_way.ts TURNKEY_NAME)
+const TURNKEY_NAME_SHOWN := "THE TURNKEY"
 const TURNKEY_PACE := 1.6
 const IRONS_FLY := 14.0
 const IRONS_SLOW := 0.4
@@ -86,6 +89,35 @@ var t := 0.0
 ## (the check's own: a door, a gate or the turnkey held as it is, by its moments' rules or not)
 var rules := true
 var hall_rect := Rect2()
+
+## ON THE FLOOR ITSELF (`lay_floor`: floor 2 laid longer, floor2v3; the plan's card 6). The row's rooms are the floor's own (the map-maker
+## lays them: layout.json `cellRow`), its tiles absolute (o is 0, 0); its cells' doors are bound to the prisoners the floor lays in
+## them (monsters.json `row`), who are shut in, asleep, out of everything's reach (monster.gd held_in) until the door bangs open and
+## their turn comes to come out; its turnkey a monster of the game's (turnkey.gd). Seen from outside, the row is a block under its
+## roof (the look's, tools/godot_looks.ts): what is in it is drawn only while he is inside it (`inside`), and then the look's block
+## is not.
+var on_floor := false
+var R := {}
+var rect := Rect2i()
+var rooms := {}
+var cell_rs: Array = []
+var door_ks: Array = []
+var gate_x := GATE_X
+var gate_wall_y := GATE_WALL_Y
+var row_nodes: Array = []
+var halls: Array = []
+var outs: Array = []
+var inside := true
+var key_held := false
+var vault := {}
+var vault_t := 0.0
+## (the row's last line of floor, the halls' and rooms' bottom: what is below it, the ways out, is the courtyards' look's)
+var inner_y := 0
+## THE VAULT DOOR'S LINE as the key opens it (Story's to write: the plan 1g); and the line as the key is taken
+const VAULT_LINE := "The key turns in its lock."
+const KEY_LINE := "The vault key."
+const VAULT_NEAR := 2.6
+const VAULT_TURN := 0.6
 
 
 # =================================================================================================
@@ -140,6 +172,7 @@ func stand(key: String, at: Vector2, d: float) -> Sprite2D:
 	s.set_meta("row", true)
 	set_pic(s, key)
 	stands.add_child(s)
+	row_nodes.append(s)
 	return s
 
 
@@ -216,6 +249,9 @@ func lay(main, at: Vector2i) -> void:
 func _carve(k: Vector2i, open: bool) -> void:
 	var tx := o.x + k.x
 	var ty := o.y + k.y
+	if on_floor:
+		_block(tx, ty, open)
+		return
 	if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h:
 		return
 	var i := ty * map.w + tx
@@ -258,6 +294,8 @@ func _lay_floors() -> void:
 
 
 func _door_at(k: Vector2i) -> bool:
+	if on_floor:
+		return door_ks.has(k)
 	for c in CELLS:
 		if k == Vector2i(c.position.x + 1, -1):
 			return true
@@ -266,6 +304,8 @@ func _door_at(k: Vector2i) -> bool:
 
 ## The bays of the walls, by tile and face: what each is set with (the rest bare stone, a stroke of tallies here and there).
 func _bay(k: Vector2i, along_x: bool) -> String:
+	if on_floor:
+		return _bay_floor(k, along_x)
 	if _door_at(k):
 		return "door"
 	if along_x and k.y == -1 and _in(Rect2i(0, -1, 20, 1), k):
@@ -298,10 +338,10 @@ func _lay_walls() -> void:
 		if _door_at(k):
 			seen[k] = true
 	for k in seen:
-		var x_face: bool = floor_at.has(Vector2i(k.x, k.y + 1)) and not (_door_at(k) and k.x == -13)
-		var y_face: bool = floor_at.has(Vector2i(k.x + 1, k.y)) and not (_door_at(k) and k.x != -13)
+		var x_face: bool = floor_at.has(Vector2i(k.x, k.y + 1)) and not (_door_at(k) and _y_door(k))
+		var y_face: bool = floor_at.has(Vector2i(k.x + 1, k.y)) and not (_door_at(k) and not _y_door(k))
 		# (his gatehouse stands there instead)
-		if k.y == GATE_WALL_Y and k.x >= GATE_X - 1 and k.x <= GATE_X + 3:
+		if k.y == gate_wall_y and k.x >= gate_x - 1 and k.x <= gate_x + 3:
 			continue
 		var top := scr(o.x + k.x, o.y + k.y)
 		var d := float(o.x + k.x + o.y + k.y + 1)
@@ -357,30 +397,35 @@ func _piece(name: String, at: Vector2) -> void:
 
 func _lay_gate() -> void:
 	var g: Dictionary = data["gate"]["x"]
-	var x0 := float(o.x + GATE_X)
-	var yf := float(o.y + GATE_WALL_Y + 1)
+	var x0 := float(o.x + gate_x)
+	var yf := float(o.y + gate_wall_y + 1)
 	gate = {"raise": 0, "t": -1.0, "bars": [], "rise": data["gate"]["rise"]}
 	for q in g["house"]:
-		stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.02)
+		stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.02).set_meta("gate", true)
 	_gate_bars(0)
-	for x in range(GATE_X, GATE_X + 3):
-		_carve(Vector2i(x, GATE_WALL_Y), false)
+	for x in range(gate_x, gate_x + 3):
+		_carve(Vector2i(x, gate_wall_y), false)
 
 
 func _gate_bars(r: int) -> void:
 	for s in gate["bars"]:
+		row_nodes.erase(s)
 		s.queue_free()
 	gate["bars"] = []
 	var g: Dictionary = data["gate"]["x"]
-	var x0 := float(o.x + GATE_X)
-	var yf := float(o.y + GATE_WALL_Y + 1)
+	var x0 := float(o.x + gate_x)
+	var yf := float(o.y + gate_wall_y + 1)
 	for q in g["bars"][str(r)]:
-		gate["bars"].append(stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.01))
+		var b := stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.01)
+		b.set_meta("gate", true)
+		gate["bars"].append(b)
 	gate["raise"] = r
 
 
 func raise_gate() -> void:
 	gate["t"] = 0.0
+	if on_floor and M != null and M.sfx != null:
+		M.sfx.play("gate_rise", linear_to_db(0.8))
 
 
 func _step_gate(dt: float) -> void:
@@ -393,8 +438,8 @@ func _step_gate(dt: float) -> void:
 		_gate_bars(int(rise[f]))
 	if f == rise.size() - 1:
 		gate["t"] = -1.0
-		for x in range(GATE_X, GATE_X + 3):
-			_carve(Vector2i(x, GATE_WALL_Y), true)
+		for x in range(gate_x, gate_x + 3):
+			_carve(Vector2i(x, gate_wall_y), true)
 
 
 # =================================================================================================
@@ -466,8 +511,10 @@ func open_door(dd: Dictionary) -> void:
 
 func _step_doors(dt: float) -> void:
 	var hw: Vector2 = hero.world
+	if on_floor:
+		_wake_halls(hw)
 	# THE ROW WAKES: the first time he is in the hall, every grille with prisoners lit, the nearest first
-	if woke < 0.0 and rules and hall_rect.grow(0.2).has_point(hw):
+	elif woke < 0.0 and rules and hall_rect.grow(0.2).has_point(hw):
 		woke = t
 		var order: Array = doors.duplicate()
 		order.sort_custom(func(a, b): return door_mid(a).distance_to(hw) < door_mid(b).distance_to(hw))
@@ -481,7 +528,7 @@ func _step_doors(dt: float) -> void:
 		var full: bool = not (dd["inside"] as Array).is_empty() or not (dd["pairs"] as Array).is_empty()
 		match dd["state"]:
 			"shut", "rattle":
-				if rules and far <= BANG_NEAR:
+				if rules and far <= BANG_NEAR and (not on_floor or hero.alive):
 					open_door(dd)
 				elif rules and full and far <= RATTLE_NEAR and dd["lit_at"] >= 0.0 and t >= dd["lit_at"]:
 					dd["state"] = "rattle"
@@ -517,7 +564,10 @@ func _step_doors(dt: float) -> void:
 				for j in ins.size():
 					var when := 0.05 + j * OUT_EVERY
 					if before < when and float(dd["t"]) >= when:
-						_come_out(dd, ins[j])
+						if on_floor:
+							_come_out_m(dd, ins[j])
+						else:
+							_come_out(dd, ins[j])
 
 
 func _rattle(dd: Dictionary, dt: float) -> void:
@@ -777,11 +827,15 @@ func _step_irons(dt: float) -> void:
 			var n := 6
 			for j in range(1, n + 1):
 				var q := was.lerp(now, float(j) / n)
-				if q.distance_to(hero.world) < 0.45:
+				if q.distance_to(hero.world) < 0.45 and (not on_floor or (hero.alive and hero._invuln <= 0.0)):
 					irons["pos"] = q
 					irons["state"] = "ankles"
 					irons["t"] = 0.0
 					hero.chill(IRONS_SLOW_T, IRONS_SLOW)
+					# (on the floor, 0.6 of his blow: turnkey.gd)
+					var by = irons.get("by")
+					if by != null and is_instance_valid(by) and float(irons.get("dmg", 0.0)) > 0.0:
+						by.harm_hero(hero, float(irons["dmg"]))
 					hit = true
 					break
 				if not floor_at.has(Vector2i(floori(q.x) - o.x, floori(q.y) - o.y)) or float(Vector2(irons["start"]).distance_to(q)) > 12.0:
@@ -851,6 +905,11 @@ func _lay_dark() -> void:
 	var hi := scr(o.x + 36, o.y - 10)
 	var top := scr(o.x - 20, o.y - 10)
 	var bot := scr(o.x + 36, o.y + 7)
+	if on_floor:
+		lo = scr(rect.position.x, rect.end.y + 6)
+		hi = scr(rect.end.x, rect.position.y)
+		top = scr(rect.position.x, rect.position.y)
+		bot = scr(rect.end.x, rect.end.y + 6)
 	var r := Rect2(Vector2(lo.x - 400, top.y - 400), Vector2(hi.x - lo.x + 800, bot.y - top.y + 800))
 	dark = ColorRect.new()
 	dark.position = r.position
@@ -1034,6 +1093,15 @@ func _aim_line(a: Vector2, b: Vector2, k: float) -> void:
 func _process(dt: float) -> void:
 	if hero == null:
 		return
+	if on_floor:
+		_step_floor(dt)
+		if not inside:
+			t += dt
+			_step_doors(dt)
+			_step_outs(dt)
+			_step_irons(dt)
+			_step_gate(dt)
+			return
 	t += dt
 	for a in anims:
 		var keys: Array = a["keys"]
@@ -1041,7 +1109,10 @@ func _process(dt: float) -> void:
 		if a["node"].get_meta("key") != keys[f]:
 			set_pic(a["node"], keys[f])
 	_step_doors(dt)
-	_step_puppets(dt)
+	if on_floor:
+		_step_outs(dt)
+	else:
+		_step_puppets(dt)
 	_step_irons(dt)
 	_step_gate(dt)
 	_step_dark()
@@ -1052,3 +1123,342 @@ static func _hash(a: int, b: int, c: int) -> float:
 	var h := (a * 374761393 + b * 668265263 + c * 2147483647) & 0x7fffffff
 	h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff
 	return float(h % 10000) / 10000.0
+
+
+# =================================================================================================
+# ON THE FLOOR ITSELF: floor 2 laid longer with the row (the plan's card 6; main.gd LONGER 2)
+
+## Whether the row is laid on floor 2 as the game lays it: floor 2's own switch (main.gd LONGER 2, `--longer=2`), or this one.
+static func look_on(main) -> bool:
+	return CELL_ROW_LOOK or main.longer_on(2)
+
+
+## Lay the row on the floor (layout.json `cellRow`, `cr`): its floors, walls, pieces, doors, his gate and its dark, from its own rooms;
+## its prisoners shut in their cells; the vault's door, which his key opens.
+func lay_floor(main, cr: Dictionary) -> void:
+	M = main
+	hero = M.hero
+	map = M.map
+	o = Vector2i.ZERO
+	on_floor = true
+	R = cr
+	load_art()
+	var rr: Array = cr["rect"]
+	rect = Rect2i(int(rr[0]), int(rr[1]), int(rr[2]) - int(rr[0]) + 1, int(rr[3]) - int(rr[1]) + 1)
+	for part in ["hallA", "guard", "hallB", "turnkey"]:
+		rooms[part] = _room_rect(int(cr[part]))
+	for c in cr["cells"]:
+		cell_rs.append(_room_rect(int(c["room"])))
+		door_ks.append(Vector2i(int(c["door"][0]), int(c["door"][1])))
+	gate_x = int(cr["gate"]["x"])
+	gate_wall_y = int(cr["gate"]["y"])
+	inner_y = (rooms["hallA"] as Rect2i).end.y - 1
+	# (its floor: every tile of ground in its block, down to the ways out (the courtyards' back wall's line is the look's))
+	for y in range(rect.position.y, gate_wall_y):
+		for x in range(rect.position.x, rect.end.x):
+			var i := y * map.w + x
+			if map.tiles[i] == FloorMap.FLOOR and map.walk[i] == 1:
+				floor_at[Vector2i(x, y)] = true
+	stands = M.look.stands if M.look != null else M._place
+	floor_node = Node2D.new()
+	floor_node.name = "CellRowFloor"
+	M._place.add_child(floor_node)
+	if M.look != null:
+		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
+	_lay_floors_floor()
+	_lay_walls()
+	_lay_doors_floor()
+	_lay_pieces_floor()
+	_lay_gate()
+	_lay_dark()
+	for part in ["hallA", "hallB"]:
+		var r: Rect2i = rooms[part]
+		var ds: Array = []
+		for dd in doors:
+			if dd["hall"] == ("a" if part == "hallA" else "b"):
+				ds.append(dd)
+		halls.append({"r": Rect2(Vector2(r.position), Vector2(r.size)), "doors": ds, "woke": false})
+	_hold_cells()
+	for d in map.doors:
+		if d["kind"] == "worddoor":
+			vault = d
+	if M._monsters != null:
+		M._monsters.quest_item.connect(_taken)
+	inside = true
+	_set_inside(false)
+
+
+func _room_rect(id: int) -> Rect2i:
+	var r: Dictionary = map.room(id)
+	return Rect2i(int(r["x"]), int(r["y"]), int(r["w"]), int(r["h"]))
+
+
+## A tile of the floor's own walked on or not, seen through or not (a cell's door, his gate).
+func _block(tx: int, ty: int, open: bool) -> void:
+	if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h:
+		return
+	var i := ty * map.w + tx
+	map.walk[i] = 1 if open else 0
+	map.shut[i] = 0 if open else 1
+
+
+## (the test room's door along y, off its guard room; the floor's row has none)
+func _y_door(k: Vector2i) -> bool:
+	return not on_floor and k == Vector2i(-13, 1)
+
+
+func _in_cell(k: Vector2i) -> int:
+	for i in cell_rs.size():
+		if (cell_rs[i] as Rect2i).has_point(k):
+			return i
+	return -1
+
+
+func _lay_floors_floor() -> void:
+	var ha: Rect2i = rooms["hallA"]
+	var hb: Rect2i = rooms["hallB"]
+	for k in floor_at:
+		var kind := "flag"
+		var h := _hash(k.x, k.y, 3)
+		var hall: bool = ha.has_point(k) or hb.has_point(k)
+		if _in_cell(k) >= 0:
+			kind = "drift" if h > 0.55 else "straw"
+		elif hall and k.y == ha.position.y and not _door_at(Vector2i(k.x, k.y - 1)):
+			kind = "gutterX"
+		elif hall or (rooms["guard"] as Rect2i).has_point(k) or (rooms["turnkey"] as Rect2i).has_point(k):
+			kind = "straw" if h > 0.86 else "flag"
+		var list: Array = data["floors"][kind]
+		var key: String = list[posmod(k.x, 4) * 4 + posmod(k.y, 4)]
+		lie(key, scr(k.x, k.y))
+
+
+## The bays of the row's walls on the floor, as Art sets the test room's, each by its room: a hall's back wall, by each cell's door a
+## torch two before it, tallies just after it and a set of irons or a hatch three on; a cell's back wall its shackles; the guard room's
+## back wall a torch near each end, the rack in its middle; the turnkey's room's his board of pegs, a torch, the barred hatch and a
+## torch, as in the test room; the rest bare stone, a stroke of tallies here and there.
+func _bay_floor(k: Vector2i, along_x: bool) -> String:
+	if _door_at(k):
+		return "door"
+	if along_x:
+		for part in ["hallA", "hallB"]:
+			var r: Rect2i = rooms[part]
+			if k.y == r.position.y - 1 and k.x >= r.position.x and k.x < r.end.x:
+				for i in door_ks.size():
+					var d: Vector2i = door_ks[i]
+					if d.y != k.y:
+						continue
+					if k.x == d.x + 1:
+						return "tallies"
+					if k.x == d.x - 2:
+						return "torch"
+					if k.x == d.x + 3:
+						return "irons" if i % 2 == 0 else "hatch"
+				return "bare"
+		for i in cell_rs.size():
+			var c: Rect2i = cell_rs[i]
+			if k.y == c.position.y - 1 and k.x >= c.position.x and k.x < c.end.x:
+				return "shackles" if k.x == c.position.x + 1 + i % 2 else "bare"
+		var g: Rect2i = rooms["guard"]
+		if k.y == g.position.y - 1 and k.x >= g.position.x and k.x < g.end.x:
+			var mid := g.position.x + g.size.x / 2
+			if k.x == g.position.x + 1 or k.x == g.end.x - 2:
+				return "torch"
+			if k.x == mid or k.x == mid + 1:
+				return "rack"
+			return "bare"
+		var tk: Rect2i = rooms["turnkey"]
+		if k.y == tk.position.y - 1 and k.x >= tk.position.x and k.x < tk.end.x:
+			return {1: "pegs", 2: "torch", 9: "hatch", 10: "torch"}.get(k.x - tk.position.x, "bare")
+	return "tallies" if _hash(k.x, k.y, 9) > 0.93 else "bare"
+
+
+## Each cell's door in its hall's back wall, its grille's eyes as many as are in it (four at most: the deep cell's four), none for an
+## empty one.
+func _lay_doors_floor() -> void:
+	for i in cell_rs.size():
+		var c: Dictionary = R["cells"][i]
+		var cr: Rect2i = cell_rs[i]
+		var n: int = 0 if c["what"] == "empty" else mini(int(c["n"]), 4)
+		_door(door_ks[i], true, n, Vector2(cr.position.x + cr.size.x * 0.5, cr.position.y + cr.size.y * 0.5))
+		doors[doors.size() - 1]["hall"] = c["hall"]
+		doors[doors.size() - 1]["cell"] = i
+
+
+## The rooms' pieces where Art sets them in the test room's, each from its room's corner: the guard room's (in the middle of its
+## length, the test room's being 9 long); the turnkey's room's; in each cell with prisoners a pallet (and a pail in every other); in an
+## empty one the slumped one in irons against its back wall, an urn (hall A's) or a barrel (hall B's), a pail.
+func _lay_pieces_floor() -> void:
+	var g: Rect2i = rooms["guard"]
+	var gx := float(g.position.x) + float(g.size.x - 9) * 0.5
+	var gy := float(g.position.y)
+	for q in [["table", 3.0, 3.5], ["bench", 3.0, 2.4], ["bench, kicked over", 2.8, 4.6], ["brazier", 5.5, 6.5], ["stool", 7.0, 3.0],
+			["stool, kicked over", 1.4, 6.6], ["pail", 0.6, 7.6]]:
+		_piece(q[0], Vector2(gx + q[1], gy + q[2]))
+	var tk: Rect2i = rooms["turnkey"]
+	for q in [["his desk", 6.2, 0.8], ["his stool", 7.6, 1.7], ["brazier", 4.5, 5.5], ["barrel", 9.4, 7.4]]:
+		_piece(q[0], Vector2(tk.position.x + q[1], tk.position.y + q[2]))
+	for i in cell_rs.size():
+		var c: Rect2i = cell_rs[i]
+		var at := Vector2(c.position)
+		if R["cells"][i]["what"] == "empty":
+			_piece("the slumped one", at + Vector2(1.6, 0.45))
+			_piece("urn" if R["cells"][i]["hall"] == "a" else "barrel", at + Vector2(3.3, 0.7))
+			_piece("pail", at + Vector2(0.4, 1.7))
+		else:
+			_piece("pallet", at + Vector2(0.2, 0.0))
+			if i % 2 == 0:
+				_piece("pail", at + Vector2(3.3, float(c.size.y) - 1.4))
+
+
+## The prisoners the floor lays in each cell, shut in it: asleep, unseen, out of everything's reach (monster.gd held_in), the nearest
+## its door first out.
+func _hold_cells() -> void:
+	if M._monsters == null:
+		return
+	for m in M._monsters.list:
+		if not is_instance_valid(m) or m.dead:
+			continue
+		var i := _in_cell(Vector2i(floori(m.world.x), floori(m.world.y)))
+		if i < 0:
+			continue
+		m.held_in = true
+		m.set_meta("row_hidden", true)
+		doors[i]["inside"].append(m)
+	for dd in doors:
+		var mid: Vector2 = door_mid(dd)
+		(dd["inside"] as Array).sort_custom(func(a, b): return a.world.distance_to(mid) < b.world.distance_to(mid))
+
+
+## THE ROW WAKES, a hall at a time: the first time he steps into it, the grille of every cell of it with prisoners lit, the nearest
+## first, the next 0.08 s after.
+func _wake_halls(hw: Vector2) -> void:
+	for hl in halls:
+		if hl["woke"] or not (hl["r"] as Rect2).grow(0.2).has_point(hw):
+			continue
+		hl["woke"] = true
+		var order: Array = (hl["doors"] as Array).duplicate()
+		order.sort_custom(func(a, b): return door_mid(a).distance_to(hw) < door_mid(b).distance_to(hw))
+		var i := 0
+		for dd in order:
+			if not (dd["pairs"] as Array).is_empty():
+				dd["lit_at"] = t + i * WAKE_STAGGER
+				i += 1
+
+
+## His turn come, a prisoner comes out through the doorway (its `out`, stumbling, at 1.7 tiles a second), then wakes by the game's
+## own rule and follows him.
+func _come_out_m(dd: Dictionary, m) -> void:
+	if not is_instance_valid(m) or m.dead:
+		return
+	var k: Vector2i = dd["k"]
+	m.world = Vector2(k.x + 0.5, k.y + 0.45)
+	m.face = Vector2(0, 1)
+	m.set_meta("row_out", true)
+	m.set_meta("row_hidden", false)
+	m.visible = true
+	if m.art.has("out"):
+		m._set_list("out", true)
+		outs.append({"m": m, "t": 0.0, "long": maxf(0.3, m.art.length("out"))})
+	else:
+		_release(m)
+
+
+func _step_outs(dt: float) -> void:
+	for i in range(outs.size() - 1, -1, -1):
+		var e: Dictionary = outs[i]
+		var m = e["m"]
+		if not is_instance_valid(m) or m.dead:
+			outs.remove_at(i)
+			continue
+		e["t"] = float(e["t"]) + dt
+		m.world += m.face * 1.7 * dt
+		if float(e["t"]) >= float(e["long"]):
+			outs.remove_at(i)
+			_release(m)
+
+
+func _release(m) -> void:
+	m.held_in = false
+	m.remove_meta("row_out")
+	m.wake_up()
+	m._set_list("walk")
+
+
+## Every frame on the floor: whether he is inside the row (its block, down to its ways out), and what is drawn of it and in it; his key
+## at the vault's door.
+func _step_floor(dt: float) -> void:
+	var hw: Vector2 = hero.world
+	var hk := Vector2i(floori(hw.x), floori(hw.y))
+	var now: bool = rect.has_point(hk) and hk.y < gate_wall_y
+	if now != inside:
+		_set_inside(now)
+	if M._monsters != null:
+		for m in M._monsters.list:
+			if not is_instance_valid(m):
+				continue
+			var mk := Vector2i(floori(m.world.x), floori(m.world.y))
+			var hide: bool = (m.held_in and not m.get_meta("row_out", false)) or (not inside and rect.has_point(mk) and mk.y <= inner_y)
+			if m.get_meta("row_hidden", false) != hide:
+				m.set_meta("row_hidden", hide)
+	if key_node != null and is_instance_valid(key_node):
+		var kk := Vector2i(floori(key_node.at.x), floori(key_node.at.y))
+		key_node.visible = inside or not rect.has_point(kk)
+	_step_vault(dt)
+
+
+var key_node = null
+
+
+## Inside: the row drawn, its dark over it, the look's block not; outside: the block, and nothing of what is in it but his gate.
+func _set_inside(v: bool) -> void:
+	inside = v
+	floor_node.visible = v
+	for n in row_nodes:
+		if is_instance_valid(n) and not n.get_meta("gate", false):
+			n.visible = v
+	for n in [dark, glow, air]:
+		if n != null:
+			n.visible = v
+	if M.look != null and M.look.has_method("hide_block"):
+		M.look.hide_block(rect, v)
+
+
+## His irons off his hand (turnkey.gd), along his line of throw, from `h` game pixels up; `dmg`, what they do to the hero they meet.
+func irons_fly(m, h: float, dmg: float) -> void:
+	var dir: Vector2 = m.face
+	if not mark.is_empty():
+		dir = (Vector2(mark["to"]) - Vector2(mark["from"])).normalized()
+	var st: Vector2 = m.world + dir * 0.5
+	irons = {"state": "fly", "pos": st, "dir": dir, "t": 0.0, "h": h, "h0": h, "start": st,
+		"aim": clampf(st.distance_to(hero.world), 1.0, MARK_REACH), "by": m, "dmg": dmg}
+	mark = {}
+
+
+## THE KEY taken (monsters.gd quest_item "vaultkey"): held, shown as held (minimap.gd), until it opens the vault.
+func _taken(what: String, _at: Vector2) -> void:
+	if what != "vaultkey":
+		return
+	key_held = true
+	if M.loot != null:
+		M.loot.say(KEY_LINE, Color("#7af8f0"))
+	if M.sfx != null:
+		M.sfx.play("gold", linear_to_db(0.9))
+
+
+## THE KEY OPENS THE VAULT as well as POWER (the plan 1g): within 2.6 tiles of its sealed door with the key, the key turns in its lock
+## (0.6 s) and the door opens as a sealed door does (doors.gd open_seal), and stays open; the key is gone from what he holds. If POWER
+## opened it first, the key opens nothing.
+func _step_vault(dt: float) -> void:
+	if not key_held or vault.is_empty() or int(vault["want"]) != 0 or M._doors == null:
+		vault_t = 0.0
+		return
+	var mid := Vector2(float(vault["middle"]["x"]), float(vault["middle"]["y"]))
+	if not hero.alive or hero.world.distance_to(mid) > VAULT_NEAR:
+		vault_t = 0.0
+		return
+	vault_t += dt
+	if vault_t >= VAULT_TURN:
+		M._doors.open_seal(vault)
+		key_held = false
+		if M.loot != null and VAULT_LINE != "":
+			M.loot.say(VAULT_LINE, Color("#8af078"))

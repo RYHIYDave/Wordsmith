@@ -13523,16 +13523,16 @@
   {
    "id": 249,
    "kind": "headsman",
-   "name": "Flame Poison Headsman",
+   "name": "Power Flame Headsman",
    "x": 117.5,
    "y": 101.5,
    "r": 0.7,
    "fx": 0.7071,
    "fy": 0.7071,
-   "life": 1540,
-   "maxLife": 1540,
-   "dmgMin": 24.4,
-   "dmgMax": 34.16,
+   "life": 2002,
+   "maxLife": 2002,
+   "dmgMin": 34.16,
+   "dmgMax": 47.824,
    "speed": 2.6,
    "elite": false,
    "champion": false,
@@ -13542,7 +13542,7 @@
    "cd": 0,
    "packId": -2,
    "anim": "idle",
-   "animT": 2.3435814699623734,
+   "animT": 1.459188302513212,
    "flash": 0,
    "burnT": 0,
    "burnDps": 0,
@@ -13566,15 +13566,15 @@
    "atk": 0,
    "dead": false,
    "xp": 238,
-   "seed": 0.8721646694466472,
+   "seed": 0.11863070726394653,
    "figure": "headsman",
    "words": [
-    "fire",
-    "poison"
+    "power",
+    "fire"
    ],
    "half": [],
    "carries": [
-    "fire"
+    "power"
    ],
    "a1": null
   }

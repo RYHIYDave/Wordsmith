@@ -823,6 +823,27 @@ export function insideDoorway(s: DoorSpot): { x: number; y: number } {
   return { x: s.alongX ? m.x : m.x - s.out * 1.7, y: s.alongX ? m.y - s.out * 1.7 : m.y };
 }
 
+/**
+ * THE CELL ROW CLEARED of what the floor's dress and the grounds laid in it once the row was (game/dungeon.ts layRow clears the
+ * map-maker's own): their things, the floor's pieces and moments, inside its walls; and all its floor walked again.
+ */
+function clearRow(level: Level): void {
+  const f = level.floor;
+  const [x0, y0, x1, y1] = f.cellRow!.rect;
+  const W = f.w;
+  const inRow = (x: number, y: number): boolean => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  level.props = level.props.filter((p) => !inRow(p.tx, p.ty));
+  // (its floor all walked: what the dress held a tile for stands there no more)
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (f.tiles[y * W + x] === T_FLOOR && !(f.cut && f.cut[y * W + x] !== 0)) level.walk[y * W + x] = 1;
+  const d = level.dress;
+  if (!d) return;
+  const at = (i: number): boolean => inRow(i % W, Math.floor(i / W));
+  d.tiles = d.tiles.filter((t) => !at(t.i));
+  // (a wall's piece by the floor before its face: the row's back wall to the courtyards keeps theirs)
+  d.wall = d.wall.filter((w) => !at(w.side === 0 ? w.i + W : w.i + 1));
+  d.moments = d.moments.filter((m) => !inRow(Math.floor(m.x), Math.floor(m.y)));
+}
+
 /** Dungeon number `depth`: one large generated level whose boss room holds the way home. */
 export function makeDungeon(depth: number, seed: number, opts: { furnace?: boolean; endless?: boolean; tries?: number } = {}): Level {
   // (ACT 1, THE DESCENT: floors 6 to 10 are open ground, laid by a map-maker of their own: game/act1_layout.ts)
@@ -935,6 +956,9 @@ export function makeDungeon(depth: number, seed: number, opts: { furnace?: boole
   if (grounds) layGrounds(level);
   // (FLOOR 1, TOMB: the king's tomb's own tombs, after the floor's things: game/tomb_way.ts)
   if (tombHere(depth)) layTomb(level);
+  // (FLOOR 2 LONGER, THE CELL ROW, game/cell_row_way.ts: nothing of the floor's own lying in it, the dress's and the grounds' things
+  // laid after it too: its pieces are its own, godot/scripts/cell_row.gd. Last, so nothing else of the floor is laid otherwise)
+  if (floor.cellRow) clearRow(level);
   // (FLOOR 5, LAIR_TEMPLE: which of it is the mine and which the temple, the thresholds between, the rails and the rift's cracks;
   // its own things, after the floor's: game/lair_way.ts)
   if (lairHere(depth)) {

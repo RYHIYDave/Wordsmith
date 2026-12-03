@@ -314,6 +314,17 @@ func _draw() -> void:
 ## many; from when he has been told of the door or holds one, until the door is open.
 func _keys() -> void:
 	var T = main.temple
+	# (FLOOR 2 LONGER, THE CELL ROW: the turnkey's key, held till it opens the vault: cell_row.gd)
+	var CR = main.get("cell_row")
+	if (T == null or not is_instance_valid(T)) and CR != null and is_instance_valid(CR) and CR.key_held:
+		var kp: Array = hud._data["pics"].get("key", [])
+		if kp.is_empty():
+			return
+		var spare0: int = main.loot.spare() if main.loot != null else 0
+		var kx0 := 4.0 + PF.width("INVENTORY (I)", "small") + 10.0 + 3.0 + (26.0 if spare0 > 0 else 0.0) + (16.0 if main.loot != null and main.loot.quest != "" else 0.0) + 7.0
+		var cy0 := 24.0 + 13.0 / 2.0
+		draw_texture_rect_region(hud._tex, Rect2(roundf(kx0 - kp[4] / 2.0), roundf(cy0 - kp[5] / 2.0), kp[2] / 2.0, kp[3] / 2.0), Rect2(kp[0], kp[1], kp[2], kp[3]))
+		return
 	if T == null or not is_instance_valid(T) or not (T.told or T.keys > 0) or T.open:
 		return
 	var p: Array = hud._data["pics"].get("key", [])

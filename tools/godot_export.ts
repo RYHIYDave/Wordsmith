@@ -288,6 +288,17 @@ if (process.env.WS_OUT_SUFFIX === 'v3') {
   payHeld = { from, old: pay(JSON.parse(readFileSync(`godot/assets/${from}/monsters.json`, 'utf8')).monsters), new: pay(monsters as { boss?: boolean; xp?: number }[]) };
   console.log(`the pay held: ${from} ${payHeld.old}, this floor ${payHeld.new}: factor ${Math.min(1, (1.15 * payHeld.old) / payHeld.new).toFixed(3)}`);
 }
+// (FLOOR 2 LONGER, WITH THE CELL ROW: the Headsman as today, “not touched” (docs/gameplay/cell_row_and_diggers_breach.md 1i; the
+// bosses “as now (they do not grow)”, floors_1_to_10.md): his words, life and blows those of floor 2 as the game lays it with the
+// switch off, whatever this seed rolled; only where he stands is this floor's)
+if (process.env.WS_CELL_ROW === '1' && process.env.WS_OUT_SUFFIX === 'v3') {
+  const today = (JSON.parse(readFileSync(`godot/assets/floor${depth}/monsters.json`, 'utf8')).monsters as Record<string, unknown>[]).find((m) => m.boss);
+  const boss = (monsters as Record<string, unknown>[]).find((m) => m.boss);
+  if (today && boss && today.kind === boss.kind) {
+    for (const k of ['name', 'life', 'maxLife', 'dmgMin', 'dmgMax', 'speed', 'r', 'xp', 'seed', 'animT', 'words', 'half', 'carries']) boss[k] = today[k];
+    console.log(`the Headsman as today: ${String(boss.name)}, life ${String(boss.life)}`);
+  }
+}
 writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: plain(game.hero), monsters, defs, ...(beds.length ? { beds } : {}), ...ground, ...(bells ? { bells } : {}), ...(payHeld ? { payHeld } : {}) }, null, 1));
 const tally: Record<string, number> = {};
 for (const m of monsters) tally[`${m.kind}/${m.figure}`] = (tally[`${m.kind}/${m.figure}`] ?? 0) + 1;
