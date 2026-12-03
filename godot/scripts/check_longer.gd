@@ -273,7 +273,11 @@ func run(main, hero, dir: String) -> void:
 	for k in ["kind", "name", "words", "half", "life", "maxLife", "dmgMin", "dmgMax", "speed", "r", "xp", "shield", "carries", "seed"]:
 		if str(b_was.get(k)) != str(b_now.get(k)):
 			b_diff.append("%s %s (today %s)" % [k, b_now.get(k), b_was.get(k)])
-	if boss == null or boss.title != str(b_was.get("name")) or str(boss.words) != str(b_was.get("words")) or boss.max_life != float(b_was.get("maxLife", -1)) \
+	# (floors 3 and 5: his life as laid against today's floor laid in this run: the Chained One is laid with less life than his file's, today too)
+	var b_life: float = float(b_was.get("maxLife", -1))
+	if prison and boss != null and today_laid.has(str(boss.kind)):
+		b_life = float(today_laid[str(boss.kind)][1])
+	if boss == null or boss.title != str(b_was.get("name")) or str(boss.words) != str(b_was.get("words")) or absf(boss.max_life - b_life) > 0.5 \
 			or boss.dmg_min != float(b_was.get("dmgMin", -1)) or boss.dmg_max != float(b_was.get("dmgMax", -1)) or boss.xp != float(b_was.get("xp", -1)):
 		b_diff.append("laid as %s, life %s" % [boss.title if boss != null else "none", boss.max_life if boss != null else 0])
 	_line(not b_was.is_empty() and b_diff.is_empty(),
