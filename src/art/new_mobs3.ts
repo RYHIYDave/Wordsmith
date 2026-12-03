@@ -852,9 +852,9 @@ export function dyingMoment(mob: Mob, t: number): Moment {
 }
 
 const THEN = new Map<string, Bit[]>();
-/** Its solids as they were at the moment `t` of its death, seen this way (kept: every piece that lets go then is cut from them). */
-function bitsThen(mob: Mob, st: Stage, t: number): Bit[] {
-  const key = `${mob.id}:${st.view}:${t.toFixed(4)}`;
+/** Its solids as they were at the moment `t` of its death, seen this way (kept: every piece that lets go then is cut from them). `side`: a stage turned for one of eight sides (fallApartOn), named so that its kept solids are its own. */
+function bitsThen(mob: Mob, st: Stage, t: number, side = ''): Bit[] {
+  const key = `${mob.id}:${st.view}${side}:${t.toFixed(4)}`;
   let b = THEN.get(key);
   if (!b) THEN.set(key, (b = mob.bits(st, dyingMoment(mob, t))));
   return b;
@@ -863,7 +863,14 @@ function bitsThen(mob: Mob, st: Stage, t: number): Bit[] {
 /** A MONSTER OF BONES `k` OF THE WAY THROUGH ITS DEATH: the bones give way, then each piece lets go and falls to lie on the floor. */
 function fallApart(mob: Mob, k: number, view: GameView): Painted {
   const can = canvasOf(mob);
-  const st = stage(paintViewOf(mob, view), can.ax, can.ay, can);
+  return fallApartOn(mob, k, stage(paintViewOf(mob, view), can.ax, can.ay, can), '');
+}
+/**
+ * THE SAME, ON A STAGE GIVEN (a figure painted from eight sides, its stage turned for the side: art/cell_row_figs.ts), `side` naming
+ * that side so that the solids it keeps of the moment each piece lets go are that side's own. Its rim none, as every dying one's.
+ */
+export function fallApartOn(mob: Mob, k: number, st: Stage, side: string): Painted {
+  const can = canvasOf(mob);
   const t = clamp01(k) * mob.dieTime;
   const now = dyingMoment(mob, t);
   const live = mob.bits(st, now);
@@ -878,7 +885,7 @@ function fallApart(mob: Mob, k: number, view: GameView): Painted {
   for (const piece of pieces) {
     const f = plan(piece);
     if (!f || t < f.from) continue;
-    const was = bitsThen(mob, st, f.from).filter((b) => b.piece === piece && b.shape.k !== 'glow' && (b.shape.k !== 'cloth' || b.shape.rigid === true));
+    const was = bitsThen(mob, st, f.from, side).filter((b) => b.piece === piece && b.shape.k !== 'glow' && (b.shape.k !== 'cloth' || b.shape.rigid === true));
     if (!was.length) continue;
     const c0 = middleOf(was);
     // its long line: the furthest two of its points apart

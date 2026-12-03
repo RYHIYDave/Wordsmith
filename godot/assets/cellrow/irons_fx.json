@@ -1,0 +1,11 @@
+{
+  "canvas": {
+    "w": 84,
+    "h": 60,
+    "ax": 42,
+    "ay": 40
+  },
+  "spin_frames": 16,
+  "spin_turns": 5,
+  "ankle_frames": 4
+}
