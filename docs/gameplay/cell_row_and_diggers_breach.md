@@ -3,7 +3,7 @@
 Cards 6 and 8 of `docs/gameplay/floors_1_to_10.md` (branch `design/bring-floors-1-to-10-up-to-floor-9s-fun`, 47f1bd49), made
 concrete. Lane: Design; then Build, Art and Story. Written by the Design agent, 3 Dec 2026, on branch
 `design/cell-row-and-diggers-breach` from `main` at 3d7435dc. Nothing of the game was run or changed. What was read: the plan and
-its measure of floor 9; the two rulebooks; `godot/README.md`; the map-makers (`src/game/dungeon.ts` `planOpen` and `addCells`,
+its measure of floor 9; the two rulebooks; `godot/README.md`; the map-makers (`src/game/dungeon.ts` `planOpen`, `planLevel` and `addCells`,
 `src/game/grounds_way.ts`, `src/game/yard.ts`); `godot/scripts/doors.gd`, `minifm.gd`, `fleshmancer.gd`, `temple.gd`,
 `keybearers.gd`; floors 2 and 4 as the Godot game lays them (`godot/assets/floor2/`, `floor4/`: `layout.json`, `monsters.json`);
 the floors' looks (`docs/mockups/floor2_look/`, `floor4_look/`) and stories (`docs/mockups/prison_stories/`); the pay rule
@@ -30,7 +30,7 @@ at: the row's doors and its slow line of prisoners, the turnkey's irons; the tid
 **Floor 2, the Headsman's Yard, with THE CELL ROW.**
 - The grounds a quarter bigger (15 courtyards, from 12: five across, three deep), he comes in at one corner and the Headsman's yard
   is at the far one. With the row, the floor is half as big again in ground (about 5,100 tiles, from 3,534) and takes **about 14
-  minutes** at its test hero (from 9.2).
+  minutes** at its test hero (from 9.3).
 - THE CELL ROW: the condemned's cell block along the grounds' north wall, gone into by a door in the first courtyard and left by
   the turnkey's gate four courtyards on: two halls of four cells, the keepers' guard room between them, the turnkey's room at the
   end. A cell holding prisoners shows their eyes in its grille, rattles as he nears, and bangs open as he passes; the prisoners
@@ -40,16 +40,18 @@ at: the row's doors and its slow line of prisoners, the turnkey's irons; the tid
 - Pay held: each kill on the bigger floor pays about 0.83 of today's; the floor pays 2,109 in all, 15% more than today.
 
 **Floor 4, the Ossuary, with THE DIGGERS' BREACH.**
-- Its main path a third longer (16 rooms, from 12), one more branch, its monsters a third more; with the breach, half as big again
-  in time: **about 13.5 minutes** (from 9.3).
+- Laid as the combo floor he has already picked (five branches each with a room to cross, two ways round: not yet on for floor 4),
+  its monsters about 1.3 times today's, and the breach: **about 14 minutes** (from 10.1). No more rooms on its main path: a mock of
+  its map-maker on 20 seeds shows sixteen would make it nearly 17 minutes, nearly as long as floor 9.
 - THE DIGGERS' BREACH: in a back wall of a room in the floor's last third, where the story's breach is, the chapel wall broken
   through into the miners' drift (raw rock, timber sets, rails) and on into their gallery, where they cut into the buried charnel
   and the bones poured out in a heap. A lesser fleshmancer stands at the heap raising the dead, his dagger cultists round him.
 - THE TIDE: once he has seen the breach, a skeleton comes up out of the heap every 8 seconds and walks out to find him, never more
-  than three at once, worth nothing, until he goes in and kills the fleshmancer; the breach glows the enemy's pink and gold at each
+  than three at once, worth nothing, while he is within 40 tiles of the breach (about the three rooms of the main path round it),
+  until he goes in and kills the fleshmancer; the breach glows the enemy's pink and gold at each
   raising, and goes dark when it is over. In the gallery the fleshmancer raises two at a time from the heap and, below it, brings
   THE SLIDE down on whoever stands before it: a marked fan of bones.
-- Pay held: about 0.81 of today's a kill; the floor pays 3,501 in all.
+- Pay held: about 0.84 of today's a kill; the floor pays 3,501 in all.
 
 **For him:** one question (the tide, part 3). The two new figures (the turnkey, the prisoner in irons) come to him as the art
 rulebook has it, a brief and pictures; Design's answers to the briefs are proposed below for him to change.
@@ -60,17 +62,18 @@ rulebook has it, a brief and pictures; Design's answers to the briefs are propos
 
 ### 1a. Today
 
-Floor 2 as the Godot game lays it (`godot/assets/floor2/`, seed 1), measured the plan's way with my own script:
+Floor 2 as the Godot game lays it (`godot/assets/floor2/`, seed 1), measured the plan's way (the walk to clear by the tie-proof
+count of part 4, which both cards use):
 
 | | today |
 |---|---|
 | ground (tiles he can walk on) | 3,534 |
 | the straight way, where he comes in to the Headsman | 120 |
-| walk to clear (my script; the plan's own figure 714) | 844 |
+| walk to clear (the plan printed 714: one draw of the same rule, part 4) | 869 |
 | off the way (more than 12 from the straight way) | 65% |
 | packs; monsters (the Headsman left out) | 30; 187 |
 | what its monsters pay, the Headsman left out | 1,834 |
-| minutes at its test hero (level 2) | 9.2 (the plan) |
+| minutes at its test hero (level 2) | 9.3 (the plan: 9.2) |
 
 Laid by `planOpen` with the grounds on (`groundsNow`): a grid of courtyards four across and three deep, each 14 to 18 by 12 to 15
 tiles, cell blocks six tiles deep standing between them, a way three wide through most of them; the gaoler's room (6 by 6) west of
@@ -88,11 +91,11 @@ rows from the row he comes in on, but the ways between courtyards cut across, so
   row puts the yard at the farthest corner.) The yard itself, its pieces and its gate are not touched.
 - **THE STRAIGHT WAY: about 160 tiles** (from 120). Not the plan's 220: that would take seven courtyards across, wider than the map
   may be, or a long empty approach to the yard. The time comes instead from the row and from more ground to roam.
-- **BRANCHES: four** (from three): the vault (1d), two guardians' lairs and a side room, hung off the west and south sides of the
+- **BRANCHES: four** (from three): the vault (1g), two guardians' lairs and a side room, hung off the west and south sides of the
   grid. None on the north side between the row's two doors, none on the east (the map's width).
 - **ROOMS OF ELITES: three** (from two). **ITS MONSTERS: the map-maker's budget for floor 2 a quarter more** (the same dice), so
-  the courtyards and branches hold about 37 packs and 234 monsters (from 30 and 187); the row's own 8 packs and 27 monsters (1c)
-  come on top: **about 45 packs, about 261 monsters** in all (floor 9 has 347). More ground than monsters, as the plan asks: a pack
+  the courtyards and branches hold about 36 packs and 234 monsters (from 30 and 187); the row's own 8 packs and 27 monsters (1d)
+  come on top: **about 44 packs, about 261 monsters** in all (floor 9 has 347). More ground than monsters, as the plan asks: a pack
   still about every five seconds of walking.
 - **ITS SIZE: about 128 by 90 tiles** (today 121 by 121, the grid 104 by 73 of it).
 
@@ -108,7 +111,7 @@ Places 9 has it and as the gaoler's house already does.
 door in the first courtyard's back wall, out by the turnkey's gate in the fifth's. A way round, not a dead end, by his words of 31
 Oct: “you can have two branches that go in separate directions, but then reconnect somewhere further along”: he never walks back
 through halls he has emptied. First on the floor because the pens are the story's first beat, and because the key it gives is
-wanted in the floor's last third (1d). Off the straight way all through (it runs 15 tiles and more north of it): it is a place he
+wanted in the floor's last third (1g). Off the straight way all through (it runs 15 tiles and more north of it): it is a place he
 chooses, as floor 9's camps are.
 
 **The layout, in tiles.** Plan view; x runs right, the back (low y, the upper right on the screen) is up. Every wall and room
@@ -171,7 +174,7 @@ get near them”, and “I don’t want monsters to open doors”. Nothing in th
   dead in irons are slow: a different fight in the same hall.
 - **THE KEEPERS**: cultists, the floor's own, at the guard room's table (the cult keeps the prison now; floor 2's thread of the
   cult's black candles is on their table).
-- **THE WARDERS**: four skeletons, the turnkey's own pack (1e).
+- **THE WARDERS**: four skeletons, the turnkey's own pack (1f).
 
 **WHAT IS IN EACH ROOM** (the row's own table, laid as the strongholds' waves and floor 5's keybearers are, not by the budget's
 dice; shuffled by the floor's seed within the rules given):
@@ -328,14 +331,14 @@ tuned (`bosses_and_barrier.md` part h: 34 s).
 
 | | today | bigger, with the row |
 |---|---|---|
-| walk to clear (my script) | 844 tiles: 4.0 min | about 1,440: 6.8 min |
-| the courtyards' and branches' fights | 4.6 min | about 5.8 min |
-| the cell row's fights | | about 1.1 min |
-| the vault, the Headsman | 0.6 min | 0.7 min |
-| **in all** | **9.2 min** | **about 14.3 min** |
+| walk to clear (part 4's count) | 869 tiles: 4.1 min | about 1,445 (1.66 times, the mock): 6.8 min |
+| the courtyards' and branches' fights | 30 packs: 4.6 min | about 36 packs: 5.6 min |
+| the cell row's fights | | 8 packs: about 1.1 min |
+| the vault, the Headsman | 0.6 min | 0.65 min |
+| **in all** | **9.3 min** | **about 14.2 min** |
 
-With the plan's own walk figure (714 today) in place of mine, the bigger floor comes to about 13.3. **13.3 to 14.3 minutes: inside
-13 to 15**, under floor 9's 17. The row is about 2.5 minutes of it.
+**About 14.2 minutes: inside 13 to 15**, and 79% of floor 9 by the same count (17.9 minutes; the plan's 16.9 was one draw of the
+walk, part 4). The row is about 2.5 minutes of it.
 
 ### 1k. What Build does
 
@@ -360,7 +363,7 @@ With the plan's own walk figure (714 today) in place of mine, the bigger floor c
    the sealed door taking the key (as `temple.gd` takes floor 5's); the irons' slow and a Shade's rime not adding.
 4. **THE LOOK** recorded again from the game for the bigger floor (`tools/godot_looks.ts`, floor 2) once Art's pieces are in.
 5. **THE CHECKS** (only this floor, as CLAUDE.md asks; no whole suite): on a few seeds, the floor's measures (ground about 4,800 to
-   5,500; straight way 150 to 175; walk to clear 1.6 to 1.8 times today's by the same script; the yard at the far corner; the map
+   5,500; straight way 150 to 175; walk to clear 1.55 to 1.75 times today's by part 4's count; the yard at the far corner; the map
    within 160 across); the row laid every time (eight cells, the table's counts, the first cell's two in irons, the turnkey's gate
    over the fifth courtyard); part f's check for its pay; one playthrough of the row at a phone's size (doors rattling and banging,
    the line following, the irons, the key, his gate, the vault by key and by POWER); then the pictures, to him.
@@ -371,209 +374,337 @@ With the plan's own walk figure (714 today) in place of mine, the bigger floor c
 
 ### 2a. Today
 
-Floor 4 as the Godot game lays it (`godot/assets/floor4/`, seed 1): a combo floor (his pick for it), its look "A with B's break-in"
-(his pick of 2 Nov: “A with B's break-in (Recommended)”: the candlelit chapel of bones, and near the way in one or two walls burst
-open with the mine's rock); its story his pick “The miners dig in (Recommended)”: the quiet dead, the dead dug out, the cult among
-the bones, the miners' last camp, the breach, then the Amalgamation.
+Floor 4 as the Godot game lays it (`godot/assets/floor4/`, seed 1). Its look is his pick of 2 Nov, “A with B's break-in
+(Recommended)” (the candlelit chapel of bones, and near the way in one or two walls burst open with the mine's rock); its story his
+pick “The miners dig in (Recommended)” (the quiet dead, the dead dug out, the cult among the bones, the miners' last camp, the breach,
+then the Amalgamation).
+
+**It is not yet laid as the combo floor he picked.** His pick for floor 4 is combo (`CRYPT_KINDS` in `src/game/dungeon.ts`), but the
+map-maker lays a floor as its kind only once he has said yes to its maps, and so far that is floors 1 and 2 (`LEVEL_KINDS.floors`
+is `[1, 2]`). Floor 4 today is the Crypt's plain layout: twelve rooms on its main path, four branches (two of them with a room to
+cross first), no way round, a gate with its lever in a nook, a room that locks, one cell block of four empty cells. (The first
+version of this paper said "five branches, two ways round": that was the combo's count, not today's floor. Corrected here.)
 
 | | today |
 |---|---|
 | ground | 3,193 |
 | the straight way | 231 |
-| walk to clear (my script; the plan's own 739) | 755 |
+| walk to clear (part 4's count; the plan printed 739) | 826 |
 | off the way | 31% |
 | packs; monsters (the Amalgamation left out) | 31; 197 (two of the packs a mini fleshmancer and his daggers) |
 | what its monsters pay, the Amalgamation left out | 3,044 |
-| minutes at its test hero (level 6) | 9.3 (the plan) |
+| minutes at its test hero (level 6) | 10.1 (the plan: 9.3) |
 
-Twelve rooms on its main path, five branches (two treasure rooms, two guardians' lairs, a side room), two ways round, a gate with
-its lever, a room that locks, a cell block of four empty cells. It has no place of its own: its gates and its locking room are
-mechanisms, and the story's breach is a scene of pieces in a room.
+It has no place of its own: its gate and its locking room are mechanisms, and the story's breach is a scene of pieces in a room.
 
-### 2b. The floor, bigger
+### 2b. The floor, bigger: the combo he picked, not more rooms
 
-- **SIXTEEN ROOMS ON ITS MAIN PATH** (from 12; above today's `PATH_MAX` of 15, so a table by floor, card 7's change), **SIX
-  BRANCHES and the combo's one more** (from four and one), **THREE WAYS ROUND** (from two), **ITS MONSTER BUDGET A THIRD MORE**
-  (the same dice). Not half as much again: with the breach, a third more rooms comes to about 13.5 minutes; half as much again and
-  the breach would be about 16.
-- **THE MAP'S LIMIT** raised from 160 to 180 tiles for the Prison's floors (card 7's own change; floor 5 is 159 today). Floor 4 is
-  126 by 126 today; with sixteen rooms and the breach it should come to about 145 to 165.
-- EXPECTED (scaled from today's floor by its rooms; the combo map-maker grows its rooms in random directions, so no mock was made):
-  ground about 4,300 and the breach's 230, **about 4,500** (1.4 times); straight way about 300; walk to clear about 1,070 (1.4
-  times); off the way about a third. Packs about 44, monsters about 275 (from 197; floor 9 has 347), and the dead the fleshmancer
-  raises, worth nothing.
+A mock of floor 4's own map-maker was laid on 20 seeds for each case (part 4 says how; it lays today's floor within a few per cent:
+ground 3,258, straight way 244, walk to clear 782, packs 29, against today's 3,193, 231, 826, 31). What each case comes to, its
+figures carried to the real floor by those same few per cent, and its minutes by the plan's model (part 4's count of the walk):
+
+| floor 4 laid as | ground | straight way | walk to clear | packs | minutes |
+|---|---|---|---|---|---|
+| today (plain, 12 path rooms) | 3,193 | 231 | 826 | 31 | 10.1 |
+| combo, his pick (12 path rooms, 5 branches each with a room to cross, 2 ways round) | about 4,100 | about 225 | about 1,125 | about 40 | 12.9 |
+| **combo and the breach** | **about 4,380** | **about 225** | **about 1,225** | **about 40, and the breach's 2** | **14.1** |
+| combo, 14 path rooms, and the breach | about 4,900 | about 265 | about 1,375 | about 46 | 15.8 |
+| combo, 16 path rooms, and the breach (what card 8 asked, as card 7) | about 5,200 | about 290 | about 1,455 | about 50 | 16.7 |
+| combo, 16 path rooms, 7 branches, 3 ways round, and the breach (the first version of this paper) | about 5,830 | about 300 | about 1,695 | about 56 | 18.9 |
+
+So the first version of this paper was wrong about floor 4: it scaled today's plain floor by its rooms, and missed that the combo
+layout he has already picked grows the floor by a third before a room is added. **Floor 4 needs no more rooms on its main path.**
+Laid as the combo he picked, with the breach, it comes to about 14 minutes, the middle of 13 to 15 (and 79% of floor 9 by the same
+count); sixteen rooms would make it nearly 17, nearly as long as floor 9.
+
+- **THE LAYOUT**: the combo, as `LEVEL_KINDS` would lay it with floor 4 in it (twelve rooms on the main path; five branches, each
+  with a room to cross before its vault or lair; two ways round; the gate and its nook; the room that locks; the cell block), and
+  the breach grown after (2c). The map's limit stays 160 (the mock's widest, with the breach, was 156).
+- **ITS MONSTERS**: the budget about 1.3 times today's, so that its packs stay today's size as its rooms grow by as much (the
+  map-maker deals a floor's budget out over its rooms' packs: more rooms and the same budget would only make every pack smaller):
+  about 40 packs, about 256 monsters, and the breach's 9 laid monsters (2d), about 265 in all (floor 9 has 347); the dead the
+  lesser fleshmancer raises on top, worth nothing.
 
 ### 2c. The diggers' breach: the place
 
 **What it is.** The miners came up from the mine below (floor 5's) and broke into the buried chapel; what they broke into was the
 charnel, and the bones poured out. The cult took the breach for its own: a lesser fleshmancer stands at the heap, raising the dead
-out of it, his dagger cultists round him. (The rulebook of the Fleshmancer, floor 5: “He is the one creating the ossuary guys and
-the giant amalgamation.” Here is one of his own at that work.) It is the story's last beat made a place: the floor's story ends at
-the real breach, then the Amalgamation.
+out of it, his dagger cultists round him. (The rulebook, of the Fleshmancer of floor 5: “He is the one creating the ossuary guys and
+the giant amalgamation.” Here is one of his own at that work.) It is the story's breach made a place: the floor's story ends at it,
+then the Amalgamation.
 
-**Where.** In a back wall of a room of the main path between 60% and 85% of the way, one of the rooms the story's breach beat is
-laid in (so its story runs into it). Never the room that locks, the gated room, the cell block, the Amalgamation's hall or the room
-before it. The wall must stand whole for three tiles clear of its doorways, with room behind it for the drift and the gallery; if
-no room of the stretch has that, the next room on; if none, the floor is laid again. In a back wall so that he sees the breach face
-on as he crosses the room. The look's break-ins near the way in (rock burst through, no way through) stay as they are.
+**Where.** In a wall of a room of the main path between 60% and 85% of the way, one of the rooms the story's last beat is laid in.
+Never the room that locks, the gated room, the cell block, the Amalgamation's hall or the room before it. The opening is three tiles
+of a wall at least nine long, its middle three tiles or more from the wall's ends, with room behind it for the drift and the gallery
+(the map-maker's own gaps: three tiles of rock from the room the drift leaves, four between the gallery or the pass-by and any other
+room, three from any corridor). In the mock a room with that room behind it was found on every seed, some only after the floor had been laid again (28 times
+over the 20 seeds, 1.4 a seed), as the map-maker already re-lays a plan that does not fit. Where it fell, over the 20 seeds: 72% of the way along the main path on average; its mouth about 170 tiles from where he
+comes in, the Amalgamation's gate about 70 tiles on from it. The look's break-ins near the way in (rock burst through, no way
+through) stay as they are: the floor starts with the mine breaking in, and ends at the place it broke through.
 
-**The layout, in tiles.** Plan view; the back is up.
+**The layout, in tiles.** Plan view.
 
 ```
                          THE GALLERY  15 x 11  (raw rock)
           +-------------------------------------------------+
-          | [shaft 2x2,   THE CUT: 5 tiles of the charnel wall |
-          |  windlass]       cut open; THE HEAP 3 x 2 below it  |
-          |                   \ the slide's fan, 100 deg, 5 /    |
-          |  cart on the       \   tiles from the heap's  /     |
-          |  rails ...           \  foot (marked first)  /       |
-          | [strongbox]          (the lesser fleshmancer)        |
+          | [shaft 2x2,    THE CUT: 5 tiles of the charnel wall |
+          |  windlass]       laid open; THE HEAP 3 x 2 below it |
+          |                   \ the slide's fan: 100 deg, 5   /  |
+          |  cart on the       \   tiles from the heap's foot /   |
+          |  rails' end          \                          /     |
+          | [strongbox]          (the lesser fleshmancer)          |
           +--------------------+   +-----------------------------+
-                               |   |   the drift, its second leg: 6 to 8 long
+                               |   |   the drift, its second leg: 6 to 8 long, 3 wide
                            +---+   +---+
-                           |  PASS-BY  |   5 x 5: the watch, 4 dagger cultists; tools, a lantern
+                           |  PASS-BY  |   5 x 5: the watch, 4 dagger cultists; the miners' tools, a lantern
                            +---+   +---+
                                |   |   the drift, its first leg: 8 to 10 long, 3 wide, the rails down it
-   ===== the host room's back wall ==[THE BREACH]== (three tiles broken through, timbered) =====
+   ===== the host room's wall ======[THE BREACH]====== (three tiles broken through, timbered) =====
                          the host room, on the main path
 ```
 
-- THE BREACH: three tiles of the host room's back wall broken through (a way 3 wide), the chapel's stone jagged round it, two timber
-  props and a cap beam holding the mine's rock over it.
-- THE DRIFT: the miners' tunnel, 3 wide, 14 to 18 long with one elbow; at the elbow THE PASS-BY, 5 by 5, where the miners left their
-  tools. The rails run down its middle (flat: walked over). Walls raw rock, a timber set (two posts and a cap) every three tiles.
-- THE GALLERY: 15 by 11 of raw rock. At its back wall THE CUT, five tiles of the chapel's charnel wall laid open, and below it THE
-  HEAP, 3 tiles by 2 (not walked on: the floor's `heaps`, as floor 5's hall carries its heaps). The miners' shaft in a corner (2 by
-  2, not walked on) with its windlass; their cart on the rails' end; their strongbox (a chest).
-- About 230 tiles of floor. A dead end, but a short one: about 30 tiles from the breach to the heap.
+The drift turns at the pass-by, left or right, so the gallery is never straight on from the breach: from the host room he sees the
+breach, its glow and the drift's first leg, not the heap. **From the breach's mouth to the heap: about 30 tiles** (the mock: 30 on
+average), about 10 seconds' walk for a skeleton. About 240 tiles of floor in all.
 
-### 2d. The fight: the tide, the heap, the slide
+### 2d. The breach, beat by beat
 
-**THE TIDE** (what he raises comes out to the main path until he is stopped):
-- It begins the first time the breach's three tiles are in the hero's sight, or he comes within 24 tiles of the heap.
-- From then, while the lesser fleshmancer lives, **every 8 seconds**, if fewer than **3** of the tide stand: the heap shakes, the
-  enemy's fire runs over it, and one skeleton claws up out of its side (floor 4's skeleton, 45 life, as the Fleshmancer raises his:
-  `fleshmancer.gd raise_dead`), and makes for the hero by the floor's own ways. It is awake from the first: it walks out of the drift,
-  through the breach and onto the main path wherever he is, and follows him as any awake monster does. **Worth nothing**, as
-  everything a monster calls up is today: nothing to farm.
-- It pauses while the hero is more than 40 tiles from the heap by the floor's ways, or inside the Amalgamation's hall (his gate shuts
-  them out as it shuts out everything); it goes on when he comes back.
-- **HOW IT READS** on the main path (the art rulebook: pink burning to gold for the enemy; the warning first): at each raising the
-  breach glows the enemy's pink and gold, on the rock inside it and on the floor before it (up in 0.3 s, down over a second), and the
-  heap's clatter is heard; a few seconds later a skeleton white with bone dust stumbles out of the breach. Before he has ever been
-  in, he knows where they come from and that it will not stop by itself.
-- WHEN THE FLESHMANCER FALLS: the tide and every dead he raised fall where they stand (`fall_with`, as today), the heap stills, its
-  fire dies, and a puff of bone dust rolls out of the breach once; its glow is gone for good. Stopped, and seen to be.
+At the floor's test hero (level 6, about 52 damage a second). Each beat: what happens, its danger, and how it reads on a phone (844
+by 390). Two rules hold all through: what warns is the enemy's pink burning to gold, and only what warns glows (the bones, the
+scree, the dust are plain); and he makes one act at a time (his fire, his raising, his slide never overlap: the game's acts already
+work so), so there is never more than one of his marks on the floor at once.
 
-**THE WATCH** in the pass-by: 4 dagger cultists of the floor, a pack as the floor lays one. A fight in a tight place, their frenzy
-of stabs in a tunnel 3 wide: the opposite of the gallery's.
+**Beat 1. FIRST SIGHT: THE HOST ROOM.**
+- What happens: he comes into a room of the chapel with a broken wall: three tiles of it gone into the dark, timber props holding
+  the mine's rock over the gap, a miner's lantern on a prop. As it first comes into his sight, a pink-gold glow swells deep inside
+  it (0.3 s up, a second down) and the clatter of bones is heard from it. **THE TIDE BEGINS** (the breach's mouth in his sight, or he
+  within 24 tiles of it by the floor's ways).
+- Danger: none yet. About ten seconds later the first of the tide stumbles out.
+- On a phone: the breach is the one opening in a wall that glows, and the glow is the enemy's colour in the chapel's grey and its
+  candles' honest yellow: it reads as "something of theirs, in there" from across the room. The miner's lantern beside it is plain
+  orange, so it is never mistaken for the warning.
 
-**THE GALLERY**: the lesser fleshmancer (the floor's mini fleshmancer: 105 life, his blow 16.3 to 23.2, his pace 1.6) and his 4
-dagger cultists, a yellow pack: he its leader, they his minions. He keeps to his work: he goes no further than 4 tiles from the
-heap's foot (beyond, he stands and casts). His acts:
-- **HIS FIRE**, as today (his basic blow, within 3.2 tiles: the stream whipped across before him, the floor burning in lanes).
-- **THE RAISING** (in place of his call out of the cult's bodies): every 8 s, while fewer than 4 of his dead stand (the tide's count
-  with them): the heap shakes (0.6 s: `fleshmancer.gd heap_shake`), his fire runs down onto it, and two skeletons claw up out of it,
-  on the side nearer the hero, 0.16 s apart, each up in 1.4 s (as the Fleshmancer's from his heaps: `_raise_from_heaps`). His first
-  1.5 s into the fight.
-- **THE SLIDE** (his own: one move more than his daggers have their stabs; the rulebook's leader): while the hero is within 6 tiles
-  of the heap's foot, once every 11 s at most. He turns to the heap, flings both arms up and wide; the heap's face cracks in lines
-  of the enemy's pink and gold and **a fan is marked on the floor from the heap's foot, 100 degrees wide and 5 tiles out, filling
-  from the heap outward over 0.9 s**; then he drags both hands down, and the heap's face slides out over the fan in a flash: whoever
-  is in it is struck (0.9 of his blow) and thrown back 1.2 tiles; the fan is left SCREE, loose bones underfoot, 30% slower to cross,
-  for 4 s. It strikes the hero only (his own dead and daggers are his). The heap is a step smaller after each slide, three steps in
-  all (drawn only).
-- So the gallery's shape: the heap is the danger and the source. Its dead come from beside it; its slide sweeps the ground before
-  it; the fleshmancer will not leave it. Stand to the heap's sides, cut through the daggers and the dead, kill the man at the heap.
-  A ranged hero can stand off from him (his fire reaches 3.6 tiles), but then the daggers and the dead come for her.
-- HE FALLS: the dead fall with him (the tide too), the heap stills and goes dark; his yellow pack's loot; the strongbox. About 25 s
-  of fighting at the floor's test hero (his life is little; the fight is the crowd and the slide).
+**Beat 2. THE TIDE, ON THE MAIN PATH.**
+- What happens: every 8 seconds, while the lesser fleshmancer lives and fewer than **3** of the tide stand, the heap gives up one
+  skeleton (the floor's skeleton, 45 life, 3 tiles a second: `fleshmancer.gd raise_dead`); it walks the 30 tiles out (about ten
+  seconds) and comes for him by the floor's ways wherever he is, awake from the first. **Worth nothing**, as everything a monster
+  calls up is today. It pauses while he is more than **40 tiles from the breach's mouth** by the floor's ways, or in the
+  Amalgamation's hall, and goes on when he comes back. (In the mock, 40 tiles from the mouth takes in about three rooms of the main
+  path and one off it, 3.7 rooms in all: the rooms around the breach. The first version of this paper measured the 40 from the heap,
+  which in the mock reached only the host room itself; corrected.)
+- Danger: a drip, not a wave: one skeleton is nothing, but one arriving every 8 seconds on top of a pack he is fighting, three at
+  most, is a cost to staying. He chooses: finish the rooms round about with the drip coming, or go in and stop it.
+- On a phone: each raising flashes the breach's glow again; ten seconds later a skeleton white with bone dust comes out of it. The
+  white dust sets the tide's dead apart from the floor's own skeletons (they are the heap's: worth nothing, and endless), and the
+  pulse at the breach says where they come from. No mark on the floor: they are seen, not warned of.
 
-**THE PACING**, at the floor's test hero (level 6, about 52 damage a second):
+**Beat 3. THE DRIFT.**
+- What happens: through the breach the chapel's stone gives way to raw rock: a tunnel three wide, a timber set every three tiles,
+  the miners' rails down the middle, the glow brighter ahead. As he passes a set, grit runs from its cap and a prop creaks (one of the
+  floor's moments around him: Places 8; it never hurts).
+- Danger: any of the tide on its way out meets him head-on in the drift, one at a time in three tiles' width: easy, and the drift's
+  lesson that the tunnel is narrow.
+- On a phone: the walls darken and warm from grey to the mine's brown; the lit timber sets stepping away into the dark show the
+  drift's length and its turn ahead.
 
-| beat | what happens | about |
-|---|---|---|
-| 1. the host room | the breach seen in its back wall, glowing; the tide begins | |
-| 2. the tide | while he finishes the rooms about it, a skeleton out of the breach every 8 s, three at most: pressure, worth nothing | 10 s of fighting in all |
-| 3. the drift | raw rock, timber creaking (grit falls from a prop as he passes: one of the floor's moments around him), the rails | 8 s walking |
-| 4. the watch | 4 daggers in the pass-by, a tight fight | 8 s |
-| 5. the gallery | the heap, the man at it, his daggers rushing, two dead out of the heap; his fire up close; the slide before the heap | 22 s |
-| 6. stopped | the dead fall, the heap goes dark, the breach's glow out; the strongbox | 5 s |
-| 7. back out | 30 tiles to the breach | 9 s |
+**Beat 4. THE WATCH, AT THE PASS-BY.**
+- What happens: at the drift's elbow a 5 by 5 widening where the miners left their tools: four dagger cultists of the floor, a pack
+  as the floor lays one, wake as he comes round into it.
+- Danger: their frenzy of stabs in a space with no room to back off; the tight fight before the wide one.
+- On a phone: the daggers' own warning pose (the blade drawn back), already in the game. The turn hides the gallery until the watch
+  is passed.
 
-**The breach is about 1.5 minutes of the floor.**
+**Beat 5. FIRST SIGHT OF THE GALLERY.**
+- What happens: the drift's second leg opens into the gallery. Across it, under the cut in the far wall (the stacked dead of the
+  charnel laid open in section), the heap; at the heap, the lesser fleshmancer with his arms raised over it, his yellow name; his four
+  daggers turning. The heap shakes; his fire runs down onto it.
+- Danger: the rush: four daggers and, 1.5 s into the fight, his first raising (two dead out of the heap). He does not come to meet
+  him: he keeps within 4 tiles of the heap's foot.
+- On a phone: the room is lit from one place, the heap, by his fire on it: the eye goes to the heap and the man at it. The drift
+  enters the gallery from a side (it turned at the pass-by), so the heap and the ground before it are seen across, not head-on: the
+  fan of the slide (beat 6) is seen whole when it is first marked.
 
-### 2e. What Art must draw (pictures first; floor 4's own, toward its 40 to 50)
+**Beat 6. THE FIGHT AT THE HEAP.** Three dangers, each from a different place and each warned its own way:
+- THE CROWD: his four daggers, then the dead he raises: every 8 seconds, while fewer than 4 of his dead stand (the tide counted
+  with them), the heap shakes for 0.6 s (`fleshmancer.gd heap_shake`), his fire runs down onto it, and two skeletons claw up out of
+  its side nearer the hero, 0.16 s apart, each 1.4 s coming up (as the Fleshmancer's do from his heaps). Read: the shake and the fire
+  on the heap 0.6 s before; then the dead coming up, slowly enough to be struck down before they stand.
+- HIS FIRE, close: his basic blow, as today: within 3.2 tiles, claws cocked and held, then the stream whipped across before him out to
+  3.6 tiles, the floor burning in five lanes for 2 s. Read: his held pose with the fire in both claws; then the burning lanes,
+  pink-gold, to step out of.
+- **THE SLIDE** (his own move: one more than his daggers have, as the rulebook gives a leader): while the hero is within 6 tiles of
+  the heap's foot, at most once every 11 s.
+  - Wind-up (0.9 s): he turns to the heap and flings both arms up and wide, and holds them (the warning pose); the heap's face cracks
+    in lines of pink burning to gold; and **a fan is marked on the floor from the heap's foot, 100 degrees wide and 5 tiles out,
+    filling from the heap outward** over the 0.9 s: its edge and its arc bright from the first frame, its inside filling dim enough
+    that the floor, the hero and every monster in it stay in sight (Animations 4).
+  - Strike (a flash): he drags both hands down; the heap's face lets go and a wave of bones pours out over the fan in two or three
+    frames, skulls bouncing and rolling on past its edge, the screen kicking and the blow landing with the rulebook's tenth of a
+    second's freeze. Whoever is in it (the hero only; his own dead and daggers are his) takes 0.9 of his blow and is thrown back 1.2
+    tiles, away from the heap.
+  - Wind-down: he sags a moment, spent; the fan is left as **SCREE**, loose bones over its tiles, plain, 30% slower to cross, for 4 s,
+    fading in its last second.
+  - The heap is a step smaller after each slide: three steps in all, then it slides no more (drawn only; the raising goes on from
+    what is left).
+- Danger, together: the crowd pins him; the slide punishes standing in front of the heap to reach the man; the fire punishes
+  standing next to him. The way to win: come at him from the heap's side, out of the fan, cut down what is between, kill the man at
+  the heap. A hero who fights at range can stand off from him (his fire reaches 3.6 tiles), but then his daggers and his dead come for
+  her. About 25 s of fighting at the test hero: his life is little (105); the fight is the crowd and the slide.
+- On a phone: at any moment at most one of his marks is on the floor, because he acts once at a time: the fan (from the heap,
+  wide), or his fire's lanes (from him, near). Each has its own shape and its own place, so they are never confused.
 
-In look A's colours (the cool grey stone and pale ivory bone of `src/art/chapel.ts`) where it is the chapel, and the mine's ROCK
-(`chapel.ts`, look B's break-in) where it is the miners'. Light from the upper left; nothing cyan; the enemy's pink burning to gold
-only on the enemy and his fire and marks; the miners' lanterns an honest orange. Real shapes; checked at a phone's size and beside
-the Gate Ward; every animation as big, wild and weighty as it can be, wind-up and wind-down big, the strike a flash.
+**Beat 7. THE FALL.**
+- What happens: he goes down (his death as today). Every dead he raised, in the gallery and on the main path, falls where it stands
+  (`fall_with`, as today); the heap stills and its fire dies; a puff of bone dust rolls out of the breach's mouth into the host room
+  once (0.6 s), and its glow is gone for good. His yellow pack's loot; the miners' strongbox opens to him.
+- Danger: none. Stopped, and seen to be.
+- On a phone: the one pink-gold light in the gallery goes out; back in the host room the breach is a dark hole with a settling cloud.
 
-1. **THE BREACH**, a way through (look B's break-in, `breakIn`, made passable): three tiles of the chapel wall broken open in a
-   jagged arch into the mine's rock, two timber props and a cap beam, rubble spilled on the chapel floor either side of the way (not
-   on its three tiles), a miner's lantern hung on a prop. Its glow (the enemy's pink and gold on the rock inside and on the floor
-   before it: up in 0.3 s at each raising, down over a second) and its going dark (a puff of bone dust rolling out once, 0.6 s).
-2. **THE DRIFT**: raw-rock wall faces (faceted, three tones, darker and browner than the chapel's grey), timber sets every three
-   tiles against both walls (wall bays), a fallen set; floors of raked earth with floor 4's own rails and spilled ore; THE PASS-BY's
-   tools hung on the rock, a lantern on a hook, sacks.
-3. **THE GALLERY**: raw-rock walls; at its back **THE CUT**, five tiles of the chapel's charnel wall laid open in section (the stacked
-   dead's long bones end-on and their skulls, as the chapel's niches but broken, bones pouring out); **THE HEAP** (3 by 2 tiles,
-   against the cut: long bones, skulls, ribs; three sizes as it is spent; its shake, as floor 5's heaps; still and dark once he has
-   fallen); the windlass over the shaft (floor 4's own; the shaft a black hole in a rim of timber); floor 4's own cart on the rails'
-   end, ore sacks, broken ladder, empty boots, drill steels, timber crib; **THE MINERS' STRONGBOX** (an iron-banded chest).
-4. **THE SLIDE**: the fan marked on the floor (filling from the heap's foot outward, the enemy's pink burning to gold, its edges and
-   its arc clear at a phone's size); the heap's face cracking in pink-gold lines; the slide itself (the face giving way, a wave of
-   bones out over the fan in two or three frames, skulls bouncing and rolling to a stop, dust, the screen kicking); **THE SCREE**
-   (loose bones over the fan's tiles, plain, fading over its last second). The hero and every warning stay in sight through it
-   (Animations 4).
-5. **THE LESSER FLESHMANCER'S NEW CLIPS** (his look as today): THE SLIDE (turned to the heap, arms flung up and wide and held: the
-   wind-up; both hands dragged down as if tearing the heap's face: the strike; spent a moment: the wind-down) and his raising aimed
-   at the heap (his fire falling on it).
-6. **THE DEAD OUT OF THE HEAP**: floor 4's skeleton clawing up out of the heap's side, bones sliding off it, white with bone dust.
+**Beat 8. BACK OUT.** 30 tiles to the breach, the drift silent, about 9 seconds' walk; the rooms around it quiet.
 
-### 2f. The pay, held
+| beat | about |
+|---|---|
+| 1-2. the host room and the tide (while he clears the rooms round about) | about 15 s of the tide's fighting |
+| 3. the drift | 8 s walking |
+| 4. the watch | 8 s |
+| 5-6. the gallery | 25 s |
+| 7. the fall, the strongbox | 5 s |
+| 8. back out | 9 s |
+
+**The breach is about 1.5 minutes of the floor**, about 40 s of it fighting. A hero who never goes in has the tide for as long as he
+is within 40 tiles of the mouth, and finds the gate to the Amalgamation about 70 tiles further on, out of its reach.
+
+### 2e. The lesser fleshmancer: his brief
+
+He is a figure already in the game (the mini fleshmancer of floors 4 and 5, the leader of a pack of dagger cultists), his look the
+owner's pick of 11 Oct, “Mini fleshmancer: less like the boss” (`src/art/cultists.ts`). What is new is where he is, what he does
+there, and two clips; and one change to his look (the dust), so he comes to him again as the art rulebook's "A new character" has it,
+a brief and pictures. Design's answers, proposed, for him to change:
+
+1. **What is it, and where does it live?** The lesser fleshmancer of the diggers' breach: one of the Fleshmancer's own, at work in the
+   miners' gallery on floor 4, raising the dead out of the heap of bones the miners let loose.
+2. **Friend or enemy?** Enemy: his eyes, his fire, his marks on the floor pink burning to gold; his one-pixel pink edge; nothing cyan.
+3. **How big, and how should that feel?** The knight's height (his master is a head taller): a leader, menacing for what he does, not
+   for his size. The heap is the big thing in the room; he is the one to reach.
+4. **How does it move?** He floats and glides, as now. At the heap he works: he keeps within 4 tiles of its foot and turns back to it
+   between his acts. Alive when still: kneading the fire in his claws and letting a little of it fall on the heap, which answers with
+   a small slip of bones.
+5. **The one thing you'd know it by?** As now: no staff, a claw of fire in each hand, the mask, the pointed hood, the fringe of small
+   bones round his mantle. Here also the hem of his robe grey with bone dust: the heap's.
+6. **What does it carry, and how does it attack?** Nothing but his fire. His fire (as now); his raising, turned toward the heap; and
+   THE SLIDE, the heap brought down on whoever stands before it.
+7. **How does it die?** As now (his death clip); and at his fall every dead of his falls, the heap stills and the breach goes dark.
+8. **Anything it must never look like?** His master (no staff, no ribs of bone over his hood); a miner; a dagger cultist; anything
+   cyan.
+
+**What comes back to him before anything goes in**, as the rulebook asks: a sheet of him standing at the heap, front and back, beside
+a hero for size; THE SLIDE and THE RAISING FROM THE HEAP as moving pictures; the gallery round him.
+
+**His new clips:**
+- **THE SLIDE** (about 1.4 s in all): turned to the heap, arms flung up and wide, held 0.9 s, the fringe of bones and his mantle's
+  tails lifting in the heap's updraught (Movement 4, loose things follow), the fire in his claws flaring; then both hands dragged down
+  in a flash as if tearing the heap's face off, his whole body behind them, smeared with after-images (Movement 9); then a moment
+  bent and spent, his mantle settling, before he straightens.
+- **THE RAISING FROM THE HEAP** (his raise clip of today, 2.2 s, aimed): turned to the heap, his claws thrown toward it, his fire
+  pouring down onto it 0.8 s in, the heap shaking, the shriek at 1.1 s; then back to the hero.
+- **AT THE HEAP** (his stand, at work): kneading his fire, a little of it dropped onto the heap now and then.
+
+### 2f. What Art must draw (pictures first; floor 4's own, toward its 40 to 50)
+
+In look A's colours (the cool grey stone and pale ivory bone of `src/art/chapel.ts`) where it is the chapel, and in the mine's ROCK
+(`chapel.ts`, look B's break-in) where it is the miners'. Light from the upper left, three tones a material; nothing cyan; pink
+burning to gold only on the enemy, his fire and his marks; the miners' lanterns an honest orange. Real shapes, not circles and
+squares (rule 9). Each checked at a phone's size and beside the Gate Ward and the Brawler (rule 10). Every animation as big, wild,
+kinetic and weighty as it can be (Animations 1), wind-up and wind-down big, the strike a flash (Movement 9). Twenty pieces, floor 4's
+own, all new.
+
+1. **THE BREACH** (the place's most important piece; along x and along y): look B's break-in (`breakIn`) made a way through. Three
+   tiles of the chapel wall broken open in a jagged arch, the chapel's dressed grey stone cracked back from it a tile either side and
+   the mine's brown rock showing in the break; two timber props and a cap beam holding the rock over the gap; rubble spilled on the
+   chapel floor either side of the way (never on its three tiles); a miner's lantern hung on a prop. Its states:
+   - dark (before the tide, and after);
+   - the pulse: the enemy's pink burning to gold on the rock inside and on the chapel floor before it, up in 0.3 s at each raising,
+     down over a second; at its height the timbers and the rubble rim-lit;
+   - the tide coming out: a skeleton stumbling through, a hand on a prop, dust shed from it;
+   - going dark: one puff of bone dust rolling out over the chapel floor (0.6 s), settling.
+2. **THE DRIFT'S WALLS**: raw-rock faces, faceted, three tones, darker and browner than the chapel's grey (three kinds, so a run of
+   them does not repeat), with drill-holes in rows and a smear of soot over each lantern hook.
+3. **THE TIMBER SET**: two posts and a cap against the drift's walls every three tiles (wall bays); one split and sagging; one fallen
+   across a corner (an obstacle, not across the way). Its moment: grit running from the cap and the prop creaking as he passes, four
+   frames.
+4. **THE RAILS** (floor 4's own, flat, walked over): straight, a bend at the pass-by, an end-stop at the gallery.
+5. **THE PASS-BY'S TOOLS**: a rack of picks, shovels and a sledge on the rock; a lantern on a hook; sacks; a water barrel; a dropped
+   helmet.
+6. **THE GALLERY'S FLOOR**: raked earth, spilled ore, and bone dust thickening toward the heap until the floor is white at its foot.
+7. **THE CUT**: five tiles of the far wall where the miners cut into the charnel: the chapel's niches broken open in section, the
+   stacked dead's long bones end-on and their skulls in rows, bones pouring out of the break onto the heap.
+8. **THE HEAP** (3 by 2 tiles, against the cut; not walked on): long bones, skulls, ribs, a pick handle sticking out of it. Its
+   states: three sizes as it is spent; its shake (six frames, bones jostling, a few sliding off); its raising (a skeleton clawing up
+   out of its side, bones sliding off it, 1.4 s); still and dark once he has fallen.
+9. **THE SLIDE'S MARK** (on the floor): the fan, 100 degrees and 5 tiles, from the heap's foot; its edge and arc bright from the
+   first frame, its inside filling outward over 0.9 s, dim enough to see through. The heap's face cracking in pink-gold lines at the
+   same time.
+10. **THE SLIDE**: the heap's face letting go; a wave of bones over the fan in two or three frames; skulls bouncing and rolling past
+    its edge and stopping; dust; the screen's kick. **THE SCREE**: loose bones over the fan's tiles, plain, fading over its last
+    second.
+11. **THE SHAFT AND WINDLASS**: a black hole two tiles across in a rim of timber, the windlass over it (drum, crank, rope going down
+    into the dark), a bucket on its hook. Its moment: the rope swaying, the drum creaking a quarter turn; now and then a stone rattling
+    down the shaft.
+12. **THE CART** on the rails' end, heaped with bones instead of ore: the miners' last load.
+13. **THE MINERS' STRONGBOX**: an iron-banded chest with a miner's hasp; closed, opening, open.
+14. **THE MINERS' TALLY**: strokes in fives cut in the rock by the shaft (never letters).
+15. **THE TIDE'S DEAD**: the floor's skeleton with a skin of white bone dust, shedding it as it walks: a look of the skeleton, the
+    tide's and the raised dead's both.
+16. **THE LESSER FLESHMANCER'S NEW CLIPS** (2e): the slide, the raising from the heap, his stand at the heap; the dust on his hem.
+
+### 2g. The pay, held
 
 - OLD PAY (floor 4 today, the Amalgamation left out): 3,044.
-- NEW PAY, expected: the floor a third more, about 4,109; the breach's laid monsters 196 (8 dagger cultists at 14, the lesser
-  fleshmancer 84); the dead he raises nothing: **about 4,305**.
-- **THE FACTOR: min(1, 1.15 × 3,044 ÷ 4,305) = about 0.81.** **HELD PAY: 3,501.** Part f's model holds (into floor 5 at about 9.0,
-  the band 8 to 10).
+- NEW PAY, expected: the floor's monsters about 1.3 times today's, about 3,957; the breach's laid monsters 196 (8 dagger cultists at
+  14, the lesser fleshmancer 84); the dead he raises and the tide nothing: **about 4,153**.
+- **THE FACTOR: min(1, 1.15 × 3,044 ÷ 4,153) = about 0.84.** **HELD PAY: 3,501**, 15% more than today. Part f's model holds (into
+  floor 5 at about 9.0, the band 8 to 10).
 
-### 2g. The minutes against 13 to 15
+### 2h. The minutes against 13 to 15
 
-The same model, at the test hero (level 6, about 52 damage a second, floor 2's 35 carried by the monsters' life as the plan does);
-the Amalgamation's good fight 75 s (part h).
+The plan's model, at the test hero (level 6, about 52 damage a second, floor 2's 35 carried by the monsters' life as the plan does);
+the Amalgamation's good fight 75 s (part h); the walk to clear by part 4's count.
 
-| | today | bigger, with the breach |
+| | today | combo and the breach |
 |---|---|---|
-| walk to clear (my script) | 755 tiles: 3.6 min | about 1,070: 5.0 min |
-| the floor's fights | 5.0 min | about 6.7 min |
+| walk to clear | 826 tiles: 3.9 min | about 1,225 (1.48 times, the mock): 5.8 min |
+| the floor's fights | 31 packs: 5.0 min | about 40 packs: 6.4 min |
 | the breach's fights (the tide, the watch, the gallery) | | about 0.7 min |
 | the Amalgamation | 1.25 min | 1.25 min |
-| **in all** | **9.8 min** (the plan: 9.3) | **about 13.6 min** |
+| **in all** | **10.1 min** | **about 14.1 min** |
 
-From the plan's own 9.3, about 13.1. **13.1 to 13.6 minutes: inside 13 to 15.**
+**About 14.1 minutes: inside 13 to 15**, and 79% of floor 9 (17.9 by the same count).
 
-### 2h. What Build does
+### 2i. What Build does
 
-1. **THE SWITCH**: `assets/floor4v3/`, its own switch, **off until his yes to its pictures**.
-2. **THE MAP-MAKER** (`src/game/dungeon.ts`, the combo floor): floor 4's path rooms 16 (the table by floor, card 7's), its branches
-   six and the combo's one, its ways round three, the map's limit 180 (card 7's), its budget a third more; **THE BREACH** grown after
-   the branches (a new step): its host as 2c says, the breach (three wall tiles made a way, a kind of its own so the look draws it),
-   the drift with its elbow and pass-by, the gallery (a room kind of its own), the heap in the level's `heaps` (as floor 5's), the
-   shaft, the cart and the strongbox; its monsters (the watch, a pack laid as the floor lays one; the lesser fleshmancer and his four,
-   a yellow pack) set there, not by the dice. The exporter writes `floor4v3` with part f's `payHeld`.
-3. **THE GODOT GAME**: the mini fleshmancer given a heap (`minifm.gd`: his raising out of the heap in place of his call, his leash of
-   4 tiles, his slide); THE TIDE (its rule as 2d, in his script or a small one of its own); the slide's peril (`perils.gd`: the marked
-   fan, the strike and throw, the scree); the breach's glow and its going dark; `fall_with` taking the tide too.
+1. **THE SWITCH**: `assets/floor4v3/`, its own switch, **off until his yes to its pictures**, which are two things: floor 4's maps laid
+   as the combo he picked (as floors 1 and 2 had theirs before `LEVEL_KINDS` took them), and the breach.
+2. **THE MAP-MAKER** (`src/game/dungeon.ts`): floor 4 laid as its kind, combo (`LEVEL_KINDS.floors` takes in 4, for the v3 export);
+   its budget about 1.3 times (`monsterBudget` by floor); **THE BREACH** grown after the ways round and the cells (a new step): its
+   host as 2c says, re-laying the plan where no host has room; the breach (three wall tiles made a way, a kind of its own so the look
+   draws it), the drift (two legs, the turn left or right at random), the pass-by, the gallery (a room kind of its own), the heap in
+   the level's `heaps` (as floor 5's), the shaft, the cart and the strongbox; its monsters (the watch, a pack laid as the floor lays
+   one; the lesser fleshmancer and his four, a yellow pack) set there, not by the dice; the story's last beat laid in the host room.
+   The exporter writes `floor4v3` with part f's `payHeld`.
+3. **THE GODOT GAME**: the mini fleshmancer given a heap (`minifm.gd`: his raising out of the heap in place of his call out of the
+   cult's bodies, his leash of 4 tiles, the slide as a third act, one act at a time as now); THE TIDE (its rule as 2d: begins when the
+   mouth is in sight or he is within 24 tiles of it; one every 8 s; 3 at most; paused beyond 40 tiles of the mouth and in the boss's
+   hall; in his script or a small one of its own); the slide's peril (`perils.gd`: the marked fan, the strike and throw, the scree,
+   the hero only); the breach's pulse and its going dark; `fall_with` taking the tide too.
 4. **THE LOOK** recorded again for the bigger floor once Art's pieces are in.
-5. **THE CHECKS** (this floor only): on a few seeds, the measures (ground about 4,200 to 4,900; walk to clear 1.3 to 1.5 times today's
-   by the same script; within 180); the breach laid every time, where 2c says; the tide (begins when the breach is seen; one every
+5. **THE CHECKS** (this floor only, no whole suite): on a few seeds, the measures (ground about 4,100 to 4,700; walk to clear 1.4 to
+   1.55 times today's by part 4's count; within 160); the breach laid every time, where 2c says, its heap 25 to 35 tiles from its
+   mouth, at least two rooms of the main path within 40 tiles of its mouth; the tide (begins at the mouth's first sight; one every
    8 s; three at most; paused beyond 40 tiles and in the boss's hall; all fall with him; none pay); the slide (marked 0.9 s before;
-   strikes only in the fan; the scree slows; only the hero); part f's check; one playthrough at a phone's size; the pictures, to him.
+   strikes only in the fan; the scree slows; the hero only; never while his fire's lanes burn); part f's check; one playthrough at a
+   phone's size; the pictures, to him.
 
-### 2i. Story, for both floors
+### 2j. Story, for both floors
 
 - Floor 2: the turnkey's name; the sealed door's line naming both ways in. Nothing else written: the stories are told by rooms only.
 - Floor 4: the lesser fleshmancer's name if he is to have one (today a leader is named by his word and kind); the story's last beat,
@@ -585,41 +716,77 @@ From the plan's own 9.3, about 13.1. **13.1 to 13.6 minutes: inside 13 to 15.**
 
 As a pop-up, our pick first, his own words always possible.
 
-1. **"In the Ossuary, a lesser fleshmancer in a side gallery raises the dead from a bone heap, and they walk out to the main path to
-   find you, one every 8 seconds and never more than three at once, worth no experience, until you go in and stop him. Keep that
-   pressure?"**
+1. **"In the Ossuary, a lesser fleshmancer in a side gallery raises the dead from a bone heap, and while you are near the breach
+   they walk out into the rooms around it to find you, one every 8 seconds and never more than three at once, worth no experience,
+   until you go in and stop him. Keep that pressure?"**
    - **Yes, they come out until he's stopped (Recommended)**
    - Only once you're in the gallery
    - Fewer: one every 15 seconds
 
-Nothing else needs his word before Build begins. The pictures of both places come to him before anything goes live (PICTURES
-FIRST), and with them the briefs for the two new figures, the turnkey and the dead in irons, with Design's answers above for him to
-keep or change (the art rulebook's "A new character"). The floors' lengths are his pick already (“13–15 minutes (Recommended)”), and
-the pay rule his pick of 2 Dec (“Keep levels on track (Recommended)”).
+Nothing else needs his word before Build begins. The pictures come to him before anything goes live (PICTURES FIRST): both places;
+floor 4's maps laid as the combo floor he picked (he said yes to floors 1's and 2's maps before they were laid so); and the briefs
+for the two new figures, the turnkey and the dead in irons, and for the lesser fleshmancer again (a new place, new clips and the dust
+on his hem), with Design's answers above for him to keep or change (the art rulebook's "A new character"). The floors' lengths are
+his pick already (“13–15 minutes (Recommended)”), and the pay rule his pick of 2 Dec (“Keep levels on track (Recommended)”).
 
 ---
 
 ## 4. HOW IT WAS MEASURED, AND HOW LONG IT TOOK
 
-- **TODAY'S FLOORS**: from `godot/assets/floor2/` and `floor4/` (`layout.json`, `monsters.json`), with a short script of my own
-  done the plan's way (its scripts are in another chat's scratchpad): ground the walk grid's tiles; the straight way the steps on
-  floor tiles from where he comes in to the boss; the walk to clear the paths from the start to within six steps of each pack's
-  middle, joined, out and back, less the straight way; off the way the ground more than 12 steps from it. Ground, straight way and
-  off the way match the plan exactly (3,534, 120, 65%; 3,193, 231, 31%). The walk to clear comes out 844 and 755 against the plan's
-  714 and 739 (the "within six steps" read differently), so the bigger floors are given in my figures and as ratios to today's, and
-  the minutes both ways.
+- **TODAY'S FLOORS**: from `godot/assets/floor2/`, `floor4/` and `floor9/` (`layout.json`, `monsters.json`), with short scripts of my
+  own done the plan's way (its own scripts are in another chat's scratchpad; mine are in this session's scratchpad, `m/`): ground
+  the walk grid's tiles; the straight way the steps on floor tiles from where he comes in to the boss; off the way the ground more
+  than 12 steps from it. These three match the plan exactly (3,534, 120, 65%; 3,193, 231, 31%).
+- **THE WALK TO CLEAR, AND WHY THE TWO COUNTS DIFFERED.** The plan's rule: the shortest paths from the start to within six steps of
+  each pack's middle, joined, walked out and back, then on to the boss. The first version of this paper got 844 and 755 where the
+  plan printed 714 and 739, and gave both. Tried out (each floor of the plan's table, every reading of "within six steps": counted
+  across the grid, as the crow flies, as the larger of the two, or as steps walked; on the floor grid or the walk grid), no reading
+  gives the plan's figures on every floor. What moves the count is not the reading but **ties**: where two or more paths are
+  equally short (in an open courtyard there are hundreds), a search keeps whichever it meets first, and so the order it happens to
+  try its four neighbours in. Run with each of the 24 orders, the same rule gives floor 2 anything from 812 to 936, floor 4 from 739
+  to 919, floor 9 from 1,284 to 1,664. The plan's figures are single draws from those spreads (floor 4's 739 is its lowest; floor
+  2's 714 is below its spread, so it differs a little in something else besides). **Neither count was right; both were one draw.**
+  So both cards now use one count that does not hang on the draw: the plan's rule run with all 24 orders, averaged. It gives today:
+  floor 2, 869; floor 4, 826; floor 9, 1,475 (the plan: 714, 739, 1,266). Floor 9 by the same count is 17.9 minutes (the plan's
+  16.9 plus the longer walk), so the bigger floors are given in minutes and as a share of floor 9 by the same count: floor 2 about
+  14.2 (79%), floor 4 about 14.1 (79%). His “13–15 minutes (Recommended)” was asked against the plan's figures, where it was 77% to
+  89% of floor 9; both floors sit in it either way. (A count that keeps no ties at all, the shortest tree reaching every pack, was
+  tried too and set aside: it halves floor 9's walk, far below what a player walks.)
 - **FLOOR 2 BIGGER**: a mock of `planOpen` with the grounds on (courtyards, the blocks six deep, the ways through them with a wall
   left now and then, the gaoler's room, the yard off the walk's last courtyard, the branches, the row as 1c lays it), 20 seeds,
-  packs about two to a courtyard. The mock of today's floor comes out close to the real one (ground 3,565, straight way 127, walk to
-  clear 726 by the mock's packs). Five across with the row: ground 1.44 times, straight way 1.31, walk to clear 1.70, off the way 63%,
-  the map 128 by 90. Six across with the row: 1.65, 1.49, 1.94 (16 minutes; too long). Five across without the row: 1.24, 1.31, 1.34.
-- **FLOOR 4 BIGGER**: not mocked (the combo map-maker grows rooms in random directions); today's figures scaled by its rooms (16 of
-  12) and the breach's own tiles added. The least sure figures of this paper; the floor's own check (2h) measures the true ones.
+  packs about two to a courtyard. Its today comes out close to the real floor (ground 3,565, straight way 127, walk to clear 883 by
+  part 4's count, against 3,534, 120, 869). Five across with the row: ground 1.44 times, straight way 1.31, walk to clear 1.66 by part
+  4's count (1.70 by the first count), off the way 63%, the map 128 by 90. Six across with the row (the first count): 1.65, 1.49, 1.94
+  (16 minutes; too long). Five across without the row: 1.24, 1.31, 1.34.
+- **FLOOR 4 BIGGER**: a mock of floor 4's own map-maker (`planLevel` for the Crypt's fourth floor, ported to a short script): its
+  room sizes by class and grown by 4, the main path grown room from the last with corridors 4 to 5 long, a third of joints two rooms
+  next door and those breached, a tenth with an elbow, 15% set off corner to corner; the branches one to each stretch of the path,
+  a room to cross before the reward (always on the combo, half the time on the plain floor); the gate's nook; the combo's ways round
+  (a room or two off room i joined to room i + 2 to i + 4); the map's limit; the gaps between rooms and corridors (rooms 4 apart,
+  next door 3, corridors 3 from what they do not join); one pack to every 90 tiles of a room's floor, as today's floor 4 has (its path
+  rooms 22 packs on 1,945 tiles, its branch rooms 9 on 836), none in the start, the boss's hall, the nook or a cell; the breach grown
+  after as 2c says. 20 seeds each case. Its plain floor of today comes out within a few per cent of the real one (ground 3,258,
+  straight way 244, walk to clear 782, packs 29, against 3,193, 231, 826, 31), and every case's figures are carried to the real floor
+  by those same ratios (ground 0.98, straight way 0.95, walk 1.06, packs 1.05). The results are in 2b's table. What it leaves out:
+  the map-maker's cut corners and walls grown thick (taken in by the ratios), its triangles' corridors drawn as squares, the cells'
+  ways (60 tiles added). Its least sure part is the packs: the real map-maker deals out a budget, the mock lays them by floor area;
+  2b's budget of 1.3 times is set so that the two agree.
+- **THE BREACH IN THE MOCK**: where its host fell (72% of the way on average), the heap's distance from the mouth (30 tiles on
+  average), the rooms within 40 tiles of the mouth (3.7, of them 2.85 on the main path), the mouth's distance from the start and from
+  the Amalgamation's gate, and how often the floor had to be laid again for it to fit (28 times over 20 seeds).
 - **MINUTES**: the plan's model (at the end of `floors_1_to_10.md`), with the bosses' good fights of part h (the Headsman as tuned,
-  34 s; the Amalgamation 75 s). The row's and the breach's fights counted from their own monsters (1d, 2d).
+  34 s; the Amalgamation 75 s); a pack's fight as today's floor's packs average (floor 2, 9.3 s; floor 4, 9.6 s); the row's and the
+  breach's fights counted from their own monsters (1d, 2d).
 - **PAY**: part f's rule and its old pays, which these files give exactly (1,834; 3,044).
-- **TIME SPENT, by the clock** (UTC, 3 Dec 2026): from 03:34 to 03:57, **about 23 minutes in all**. 03:34 to 03:52 reading and
-  measuring (the plan, both rulebooks, the README, the doors, the pay rule, both floors' files and scripts; then floor 2's mock and
-  its runs, most of that time); 03:52 to 03:57 writing both plans down and checking the quotes. Split as honestly as it can be:
-  **card 6, the cell row, about 15 minutes**; **card 8, the diggers' breach, about 8 minutes**. Card 8 had less time and has no mock
-  of its own: its sizes are the least sure figures here (above), and its fight was designed in writing, not tried.
+- **TIME SPENT, by the clock** (UTC, 3 Dec 2026):
+  - FIRST PASS, 03:34 to 03:57, about 23 minutes: reading and measuring (the plan, both rulebooks, the README, the doors, the pay
+    rule, both floors' files and scripts; floor 2's mock and its runs) until 03:52, then writing both plans and checking the quotes.
+    Card 6 about 15 minutes, card 8 about 8. Card 8 was too thin: its sizes were scaled from today's plain floor and its fight was
+    written, not worked through.
+  - SECOND PASS, asked for card 8 alone, 03:58 to 04:12: the walk counts settled (the readings tried on ten floors, the tie test on six, the averaged count
+    on floors 2, 4 and 9 and on floor 2's mock again); floor 4's map-maker read (`planLevel`, `grow`, `growBranch`, `growLoop`,
+    `placePacks`) and mocked; its mock checked against today's floor and run on 20 seeds in seven cases, with the breach; the mini
+    fleshmancer's script and look read again; card 8 rewritten (2a to 2i) and card 6's minutes put on the new count. About
+    14 minutes, all but about 2 of them card 8's.
+  - In all, about 37 minutes: **card 6 about 17 minutes, card 8 about 20.** Short, by the clock; what card 8 now stands on is in 2b and in
+    this part (the mock, its check against today, the settled count), not in the minutes it took.
