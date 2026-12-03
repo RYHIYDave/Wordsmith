@@ -212,6 +212,7 @@ func _items() -> Array:
 		return [
 			["audio", "AUDIO", "", false, false] if AudioOpts.AUDIO_OPTIONS else ["mute", "SOUND: OFF" if AudioServer.is_bus_mute(0) else "SOUND: ON", "", false, false],
 			# (ABILITIES: COOLDOWNS or MANA: gone at his word, “Mana option should go”: loot.gd set_limit)
+			["vibrate", "VIBRATION: ON" if AudioOpts.HitBuzz.on else "VIBRATION: OFF", "", false, false],
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
@@ -345,6 +346,10 @@ func _pressed(id: String) -> void:
 			main.loot.set_limit("cooldown" if main.loot.limit == "mana" else "mana")
 			if main.saving:
 				preload("res://scripts/save.gd").write(main, main._restored if not main._restored.is_empty() else null)
+		"vibrate":
+			# (the buzz when he is hit: hit_buzz.gd; kept with the device's choices)
+			AudioOpts.HitBuzz.on = not AudioOpts.HitBuzz.on
+			AudioOpts.save()
 		"aim":
 			main._touch.flip_aim()
 		"turn":

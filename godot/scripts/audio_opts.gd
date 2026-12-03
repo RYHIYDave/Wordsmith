@@ -19,6 +19,7 @@
 extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
+const HitBuzz := preload("res://scripts/hit_buzz.gd")
 
 static var AUDIO_OPTIONS := true
 
@@ -70,16 +71,20 @@ static func save() -> void:
 	cf.load(KEEP)
 	for b in BUSES:
 		cf.set_value("audio", str(b).to_lower(), int(level[b]))
+	# (VIBRATION: ON or OFF, the buzz when he is hit: hit_buzz.gd)
+	cf.set_value("vibration", "on", HitBuzz.on)
 	cf.save(KEEP)
 
 
 ## Read back as the game starts (main.gd _ready), with the switch on; nothing kept, every bus at full.
 static func restore() -> void:
 	ensure_buses()
-	if not AUDIO_OPTIONS:
-		return
 	var cf := ConfigFile.new()
 	var ok := cf.load(KEEP) == OK
+	# (VIBRATION: on unless kept off; read back whatever the audio switch)
+	HitBuzz.on = not ok or cf.get_value("vibration", "on", true) != false
+	if not AUDIO_OPTIONS:
+		return
 	for b in BUSES:
 		var v = cf.get_value("audio", str(b).to_lower(), 100) if ok else 100
 		set_level(b, int(v) if (v is int or v is float) else 100)

@@ -2587,6 +2587,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		return
 	if not unhurt:
 		life -= dmg
+		# (A BUZZ WHEN HE IS HIT: the phone's, harder for a harder blow: hit_buzz.gd)
+		preload("res://scripts/hit_buzz.gd").hit(dmg, max_life, alive)
 	_flash = 0.15
 	_tell({"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": false, "el": el, "onHero": true})
 	kick(minf(5.0, 1.0 + dmg / 8.0))
