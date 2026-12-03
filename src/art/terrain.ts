@@ -162,12 +162,19 @@ export interface TerrainLook {
   /** The cliff's face hanging below an edge that looks toward the eye over the drop: how far down it shows at most (picture pixels; its foot wanders), and its colour `v` picture pixels down. */
   hang?: { tall: number; at(v: number, px: number, py: number, shade: number): RGB };
   /**
-   * (THE LEDGE ROAD'S LOOKOUTS, game/longer_floors.ts LOOKOUT_ART, off) WHERE THE FACE FALLS INTO CLOUD: under an edge at world
-   * (ex, ey), how far (0 to 1) the face hanging below it is cut short (`at`), so that the sky opens past the lip; `short` how far
-   * down it then shows (picture pixels), and `cloud(t, lit, px, py)` the bank of cloud it falls into, `t` 0 at the bank's top to
-   * 1 at its foot, `lit` how far the pixel's own puff of it is turned to the light (or null: nothing there, the sky shows).
+   * (THE LEDGE ROAD'S LOOKOUTS, game/longer_floors.ts LOOKOUT_ART, off) WHERE THE FACE SINKS INTO HAZE AND MIST: under an edge at
+   * world (ex, ey), how far it is a lookout's lip (`at`: 1 the lip, less further off); `foot(px, at, full)` then how far down the
+   * face hanging under it reaches at picture column px, its own reach there being `full`, and how near a lookout it is (`w`, 0
+   * to 1: 0 the face as it is); `reach` how far under the edge the mist may still lie past the face's foot (picture pixels); and
+   * `paint(v, foot, w, px, py, rock)` the colour `v` picture pixels under the edge, `rock` the face's own colour there (null past
+   * its foot), or null: nothing there, the sky shows.
    */
-  hangCut?: { at(ex: number, ey: number): number; short: number; cloud(t: number, lit: number, px: number, py: number): RGB | null };
+  hangCut?: {
+    at(ex: number, ey: number): number;
+    foot(px: number, at: number, full: number): [number, number];
+    reach: number;
+    paint(v: number, foot: number, w: number, px: number, py: number, rock: RGB | null): RGB | null;
+  };
   /**
    * THE CANYON'S WALLS SEEN (with F8F9_FIX on; his words, 4 Nov 2026, 08:20: “The perspective of the side walls is still off.  I
    * should be able to see the walls of the canyons when points of the plateau jut out”). Without it, where a cliff stands in front
@@ -614,13 +621,6 @@ export interface TerrainPiece {
  * PAINT A PIECE OF THE GROUND: the world's picture from (x0, y0), w by h picture pixels. Every pixel is
  * painted, opaque, but the drop's (a look with one), which are clear. Two pieces side by side are one picture.
  */
-/** (L.hangCut) a steady number 0..1 for a puff's index. */
-function puffHash(i: number, seed: number): number {
-  let x = Math.imul(i ^ (seed * 374761393), 668265263) ^ 0x5bd1e995;
-  x = Math.imul(x ^ (x >>> 13), 1274126177);
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
-}
-
 export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: number): TerrainPiece {
   const L = T.look;
   const H = L.rise;
@@ -647,12 +647,10 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
   const nextFloor = new Int32Array(wn);
   const kind = new Uint8Array(kn);
   const hit = new Int32Array(kn);
-  // (L.hangCut: each pixel of the cloud a hanging face falls into, where it lies in the bank (0 its top to 1 its foot) and how its
-  // puff is lit; -1 for none)
+  // (L.hangCut: under a lookout's lip, each pixel's foot of the face hanging there and how near the lookout it is; -1 for none)
   const cut = L.drop ? L.hangCut : undefined;
-  const cloudT = new Float32Array(kn);
-  const cloudLit = new Float32Array(kn);
-  const cloudRock = new Uint8Array(kn);
+  const cutFoot = new Float32Array(kn);
+  const cutNear = new Float32Array(kn);
   const lastFace = new Int32Array(kn);
   const nextOff = new Int32Array(kn);
   const rgba = new Uint8ClampedArray(w * h * 4);
@@ -688,14 +686,14 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
     const hangHere = hang ? Math.round(HT * (0.62 + 0.38 * vnoise(px / 13, 0.5, L.seed + 7))) : 0;
     let hangEdge = NaN;
     let hangTurn = 0;
-    // (L.hangCut: the edge the face hangs from last asked of, and how far it is cut there)
+    // (L.hangCut: the edge the face hangs from last asked of, the face's foot under it and how near a lookout it is)
     let cutEdge = NaN;
+    let cutF = 0;
     let cutW = 0;
-    let cutWide = 0;
     // what the eye meets at each picture pixel down it
     let lface = -1;
     for (let j = 0; j < kn; j++) {
-      cloudT[j] = -1;
+      cutNear[j] = -1;
       const py = kA + j;
       const wi = py - wA;
       let k: number;
@@ -712,59 +710,13 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
           if (s0 !== cutEdge) {
             cutEdge = s0;
             const [ex, ey] = worldOf(px, wA + s0);
-            const raw = cut.at(ex, ey);
-            const w0 = Math.max(0, Math.min(1, raw));
-            cutW = w0 * w0 * (3 - 2 * w0);
-            // (the bank reaches further than the cut, its top sloping gently up the rock beside: (raw 1 is the cut made whole, 0
-            // where it starts; the bank starts 4 times as far out)
-            const w1 = Math.max(0, Math.min(1, (raw + 4) / 5));
-            cutWide = w1 * w1 * (3 - 2 * w1);
+            [cutF, cutW] = cut.foot(px, cut.at(ex, ey), hangHere);
           }
-          if (cutWide > 0) {
-            // the face cut short, its foot lost in a bank of cloud: the bank's top in round puffs, its foot fading out
-            let len = hangHere + (cut.short * (0.85 + 0.3 * vnoise(px / 17, 2.5, L.seed + 9)) - hangHere) * cutW;
-            // (the bank's own line: low under the lookout, up the rock beside it, gently)
-            const base = cut.short * (0.85 + 0.3 * vnoise(px / 17, 2.5, L.seed + 9)) - 4 + 120 * (1 - cutWide);
-            // (round puffs along its top, a puff each 18 px or so, smaller where the bank thins out at its ends; and a second row
-            // of them inside it, lower, so that the bank billows)
-            const big = 0.45 + 0.55 * cutWide;
-            const puff = (row: number, at: number, sz: number): [number, number, number] => {
-              let t = Infinity;
-              let pc = 0;
-              let pr = 1;
-              const i0 = Math.floor((px - row * 9) / 18);
-              for (let i = i0 - 3; i <= i0 + 3; i++) {
-                const r = (11 + 12 * puffHash(i, L.seed + 5 * row)) * big * sz;
-                const cx = i * 18 + row * 9 + 9 + 8 * (puffHash(i, L.seed + 5 * row + 1) - 0.5);
-                const dx = px - cx;
-                if (Math.abs(dx) >= r) continue;
-                const t0 = at - Math.sqrt(r * r - dx * dx);
-                if (t0 < t) {
-                  t = t0;
-                  pc = cx;
-                  pr = r;
-                }
-              }
-              return [t === Infinity ? at : t, pc, pr];
-            };
-            const [top, pcx, pr] = puff(0, base, 1);
-            const inner = base + 16 * big;
-            const [top2, pcx2, pr2] = puff(1, inner, 0.75);
-            const foot = base + 22 + 24 * cutWide + 12 * vnoise(px / 13, 8.5, L.seed + 13);
-            // (in the cut, no rock left showing under the bank)
-            if (cutW > 0.05) len = Math.min(len, foot - 10);
-            k = v <= len ? TK.Hang : TK.Drop;
-            if (v >= top && v <= foot) {
-              k = TK.Hang;
-              cloudT[j] = (v - top) / (foot - top);
-              cloudRock[j] = v <= len ? 1 : 0;
-              // (each puff lit from above and the left: near its rim, by which way the rim faces; the inner row's rims dimmer)
-              const lit = (c: number, r: number, at: number, w: number): number => {
-                const rim = r - Math.hypot(px - c, v - at);
-                const face = Math.max(0, -(0.55 * (px - c) / r + 0.83 * (v - at) / r));
-                return rim > 0 && rim < w ? face : rim >= w ? 0.3 * face : 0;
-              };
-              cloudLit[j] = v >= top2 ? 0.8 * lit(pcx2, pr2, inner, 5) : lit(pcx, pr, base, 8);
+          if (cutW > 0) {
+            k = v <= Math.max(cutF, cut.reach) ? TK.Hang : TK.Drop;
+            if (k === TK.Hang) {
+              cutNear[j] = cutW;
+              cutFoot[j] = cutF;
             }
           }
         }
@@ -808,7 +760,6 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
       const k = kind[j];
       let col: RGB;
       let ok = k;
-      let cloudCol: RGB | null = null;
       if (k === TK.Floor) {
         const [x, y] = worldOf(px, py);
         const inside = Math.max(0, Math.min(1, (T.field(x, y) - T.edge(x, y)) * 2.5));
@@ -834,13 +785,24 @@ export function paintTerrain(T: Terrain, x0: number, y0: number, w: number, h: n
         }
       } else if (k === TK.Drop) {
         col = [0, 0, 0];
-      } else if (k === TK.Hang && cloudT[j] >= 0 && (cloudCol = cut!.cloud(cloudT[j], cloudLit[j], px, py)) !== null) {
-        // (L.hangCut) the bank of cloud the face falls into
-        col = cloudCol;
-      } else if (k === TK.Hang && cloudT[j] >= 0 && !cloudRock[j]) {
-        // (L.hangCut) where the bank thins to nothing with no rock behind it, the sky
-        col = [0, 0, 0];
-        ok = TK.Drop;
+      } else if (k === TK.Hang && cutNear[j] >= 0) {
+        // (L.hangCut) under a lookout's lip: the face sinking into haze, its foot ragged and lost, mist drifting across it
+        let rock: RGB | null = null;
+        if (hit[j] <= cutFoot[j]) {
+          const s0 = py - hit[j];
+          if (s0 !== hangEdge) {
+            hangEdge = s0;
+            const [ex, ey] = worldOf(px, s0);
+            hangTurn = hangShade(T, ex, ey);
+          }
+          rock = hang!.at(hit[j], px, py, hangTurn);
+        }
+        const got = cut!.paint(hit[j], cutFoot[j], cutNear[j], px, py, rock);
+        if (got) col = got;
+        else {
+          col = [0, 0, 0];
+          ok = TK.Drop;
+        }
       } else if (k === TK.Hang) {
         // turned as the edge it hangs from: looking out of the floor, over the drop
         const s0 = py - hit[j];

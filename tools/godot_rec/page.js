@@ -1720,9 +1720,10 @@
     return {
       wrap: od.sky.width, h: od.sky.height, done: od.skyDone, png: od.sky.toDataURL('image/png').split(',')[1],
       town: town ? { x: town.x, y: town.y, w: town.cvs.width, h: town.cvs.height, png: town.cvs.toDataURL('image/png').split(',')[1] } : null,
-      // (LOOKOUT_ART: the town as each of the Ledge Road's lookouts sees it, near its lip: render/outdoor.ts paintLookoutViews)
+      // (LOOKOUT_ART: the land and the town as each of the Ledge Road's lookouts sees it, near its lip, and its drifting mist:
+      // render/outdoor.ts paintLookoutViews)
       views: od.land.lookouts && od.paintLookoutViews && window.__dbg.lookoutArt && window.__dbg.lookoutArt.on
-        ? od.paintLookoutViews().map((v) => ({ at: v.at, lx: v.lx, ly: v.ly, dx: v.dx, y: v.y, w: v.cvs.width, h: v.cvs.height, png: v.cvs.toDataURL('image/png').split(',')[1] }))
+        ? od.paintLookoutViews().map((v) => ({ at: v.at, lx: v.lx, ly: v.ly, dx: v.dx, y: v.y, tx: v.tx, ty: v.ty, w: v.cvs.width, h: v.cvs.height, png: v.cvs.toDataURL('image/png').split(',')[1], mist: v.mist.toDataURL('image/png').split(',')[1], my: v.my }))
         : null,
     };
   };

@@ -200,23 +200,80 @@ function mountainside(x: number, y: number, px: number, py: number, back: number
 export const LEDGE_RIM = { on: true, rim: 1.7, shade: { wide: 2.0, dark: 0, at: [0.7, 0.85] as const, sun: 1.7, sunDark: 0.26, most: 0.5 } };
 
 /**
- * (THE LEDGE ROAD'S LOOKOUTS, game/longer_floors.ts LOOKOUT_ART, off) THE FACE UNDER A LOOKOUT FALLS INTO CLOUD: cut short
- * `short` picture pixels under the lip (its foot wandering), into a bank of the sky's own clouds, lit on its round tops from the
- * upper left, thinning out below in the dither; past it nothing is painted, and the sky opens with the land far below and the
- * town in it (render/outdoor.ts). `opening(ex, ey)`: how far (0 to 1) the edge at world (ex, ey) is a lookout's lip.
+ * (THE LEDGE ROAD'S LOOKOUTS, game/longer_floors.ts LOOKOUT_ART, off) UNDER A LOOKOUT THE LAND FALLS AWAY: the cliff's face under
+ * its lip, which elsewhere hangs down past the screen, sinks into the haze of the depth below, a step paler the further down; its
+ * foot ragged, each rib of the rock hanging to its own depth (`short` picture pixels under the lip, and up to `tip` more), and
+ * lost in the dither, not cut. Away from the lookout, along the road's lip to either side, the face reaches down further and further
+ * until it is the face as it is everywhere, its haze going with it, so that the opening has no sides, only the drop going on.
+ * Across it, near and in front, thin wisps of mist lie along the rock, partly see-through, their tops catching the light. Past the
+ * foot nothing is painted: the sky shows, and in it the land far below as that lookout sees it (art/lookout_view.ts), the mist
+ * drifting over it. `opening(ex, ey)` (render/outdoor.ts): how far the edge at world (ex, ey) is a lookout's lip (1 under it, 0 away).
  */
-export const LOOKOUT_CLOUD = { short: 46, thin: 0.62 };
-function lookoutCloud(t: number, lit: number, px: number, py: number): RGB | null {
-  if (t > LOOKOUT_CLOUD.thin && bayer(px, py) < (t - LOOKOUT_CLOUD.thin) / (1 - LOOKOUT_CLOUD.thin)) return null;
-  if (lit > 0.72) return CLOUD[4];
-  if (lit > 0.42) return CLOUD[3];
-  return t < 0.4 ? CLOUD[2] : t < 0.7 ? CLOUD[1] : CLOUD[0];
+export const LOOKOUT_DROP = { short: 66, tip: 24, haze: 220, melt: 96, reach: 170, even: 470 };
+/** The haze the face sinks into, and the mist: its underside, its body, its light, its tops where the sun catches them. */
+const DROP_HAZE: RGB = hex('#9ea7bf');
+const DROP_MIST: RGB[] = ['#8a93ad', '#a3abc2', '#bfc5d6', '#dcdfe8'].map(hex);
+/** A 4 by 4 ordered dither's threshold at a picture pixel's game pixel (two by two picture pixels to one, as everything). */
+const gbay = (px: number, py: number): number => bayer(Math.floor(px / 2), Math.floor(py / 2));
+function lookoutFoot(px: number, at: number, full: number): [number, number] {
+  const n = vnoise(px / 41, 3.5, 977) - 0.5;
+  const t = Math.max(0, Math.min(1, at + 0.25 * n * Math.min(at, 1 - at) * 4));
+  const w = t * t * (3 - 2 * t);
+  if (w <= 0) return [full, 0];
+  // (the face's ribs, each going down to its own depth before it is lost; the face reaching down further and further away from
+  // the lookout, more slowly than its haze and its mist thin out, so that both go on along the lip past where it is whole again)
+  const rib = vnoise(px / 34, 4.5, 978);
+  const spur = Math.pow(Math.max(0, 1 - Math.abs(2 * rib - 1)), 1.4);
+  const short = LOOKOUT_DROP.short + LOOKOUT_DROP.tip * spur + 12 * (vnoise(px / 9, 5.5, 979) - 0.5);
+  // (and near the lookout, the face's own wandering reach evened out, so that its haze and its melting go down it evenly, not in
+  // stripes)
+  const reach = full + (LOOKOUT_DROP.even - full) * Math.min(1, w * 4);
+  return [reach + (short - reach) * w * w, w];
+}
+/**
+ * The mist lying across the face under a lookout, `v` under its lip: a drift of it across the face and another lower, where the face
+ * is lost, each broken along its length, whole in its middle and thinning out at its edges in the dither, lit along its top; thinning
+ * away to either side of the lookout.
+ */
+const WISPS = [
+  { at: 50, th: 13 },
+  { at: 104, th: 17 },
+];
+function lookoutWisp(v: number, w: number, px: number, d: number): RGB | null {
+  for (let i = 0; i < WISPS.length; i++) {
+    const W = WISPS[i];
+    const amt = Math.max(0, Math.min(1, (vnoise(px / 47, 7.5 + i * 2, 982 + i) - 0.36) / 0.36)) * Math.min(1, w * w * w * 1.4);
+    if (amt <= 0) continue;
+    const mid = W.at + 14 * (vnoise(px / 71, 6.5 + i, 981) - 0.5);
+    const top = mid - W.th * amt * (0.7 + 0.6 * vnoise(px / 11, 8.5 + i, 983));
+    const bot = mid + W.th * amt * 0.45;
+    if (v < top || v > bot) continue;
+    const rel = (v - top) / Math.max(1, bot - top);
+    // (whole along its middle, broken up only at its edges and where it thins out)
+    const dens = Math.min(1, rel * 3 + 0.1) * Math.min(1, (1 - rel) * 2.2) * (0.25 + 0.65 * amt);
+    if (d >= dens) continue;
+    return DROP_MIST[rel < 0.2 ? 2 : rel < 0.75 ? 1 : 0];
+  }
+  return null;
+}
+function lookoutPaint(v: number, foot: number, w: number, px: number, py: number, rock: RGB | null): RGB | null {
+  const d = gbay(px, py);
+  const wisp = lookoutWisp(v, w, px, d);
+  if (wisp) return wisp;
+  if (!rock) return null;
+  // (the last of the face melts into the haze, in the dither; above it the face a step paler the further down)
+  const mw = Math.min(LOOKOUT_DROP.melt, foot * 0.55);
+  const melt = Math.max(0, (v - (foot - mw)) / mw);
+  if (melt > 0 && d < melt) return null;
+  const hz = Math.min(0.85, Math.min(1, v / LOOKOUT_DROP.haze) * w * 0.8 + melt * 0.5);
+  const q = Math.max(0, Math.min(5, Math.floor(hz * 5 + (d - 0.5) * 0.9))) / 5;
+  return q > 0 ? mixc(rock, DROP_HAZE, q) : rock;
 }
 
 /** THE LEDGE ROAD'S GROUND, for a level whose drop is where `drop` says (and, LOOKOUT_ART, its lookouts' lips where `opening` says). */
 export function ledgeLook(drop: (x: number, y: number) => boolean, opening?: (ex: number, ey: number) => number): TerrainLook {
   return {
-    ...(opening ? { hangCut: { at: opening, short: LOOKOUT_CLOUD.short, cloud: lookoutCloud } } : {}),
+    ...(opening ? { hangCut: { at: opening, foot: lookoutFoot, reach: LOOKOUT_DROP.reach, paint: lookoutPaint } } : {}),
     rise: 110,
     climb: 4,
     turnOver: 0.6,

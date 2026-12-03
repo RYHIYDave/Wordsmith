@@ -1487,10 +1487,11 @@ func _make_sky(S: Dictionary) -> void:
 	if S.has("town"):
 		sky.town = load(DIR + str(S["town"]["pic"]))
 		sky.town_x = float(S["town"]["x"])
-	# (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the town as each sees it, near its lip)
+	# (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the land and the town as each sees it, near its lip, and its drifting mist)
 	for v in S.get("views", []):
 		sky.views.append(v)
 		sky.view_tex.append(load(DIR + str(v["pic"])))
+		sky.mist_tex.append(load(DIR + str(v["mist"])) if v.has("mist") else null)
 	layer.add_child(sky)
 	add_child(layer)
 	_sky_node = sky
@@ -2406,15 +2407,20 @@ class _Sky extends Node2D:
 	var town: Texture2D
 	## (where the town lies in the sky's land, picture pixels: the look's `sky.town.x`, or where the eyrie's film lays it)
 	var town_x := 0.0
-	## (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the town as each lookout sees it (render/outdoor.ts paintLookoutViews): its
-	## lip's middle on the world's picture (`lx`, `ly`; `at` its x), where its picture's left edge stands from the screen's middle
-	## with the camera there (`dx`; it slides at half the ground's pace, as the sky), its top in the sky's measure (`y`); whole
-	## with the camera within VIEW_FADE[0] of the lip (up and down counting 1.6 times), none past VIEW_FADE[1]; the eyrie's
-	## town not drawn with it)
+	## (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the land and the town far below as each lookout sees it (render/outdoor.ts
+	## paintLookoutViews, art/lookout_view.ts): its lip's middle on the world's picture (`lx`, `ly`; `at` its x), where its
+	## picture's left edge stands from the screen's middle with the camera there (`dx`; it slides at half the ground's pace, as
+	## the sky), its top in the sky's measure (`y`), where its town is on it (`tx`, `ty`); whole with the camera within
+	## VIEW_FADE[0] of the lip (up and down counting 1.6 times), none past VIEW_FADE[1]; the eyrie's town not drawn with it)
 	var views: Array = []
 	var view_tex: Array = []
-	const VIEW_FADE := [420.0, 760.0]
-	## (and about the town far below, below the cloud under the lip, a few birds wheeling slowly in the air between: each its way round (picture pixels across and
+	const VIEW_FADE := [640.0, 1000.0]
+	## (its mist, `mist`, drifting slowly across it: laid twice, `my` below the view's top, the second lower and a little quicker;
+	## each [picture pixels a second, where it starts across] (render/outdoor.ts MIST_LAYERS); it comes round every MIST_W across)
+	var mist_tex: Array = []
+	const MIST := [[4.0, 0.0], [7.0, 517.0]]
+	const MIST_W := 1280.0
+	## (and about the town far below a few birds wheeling slowly in the air between: each its way round (picture pixels across and
 	## up and down, from the town's middle in the view's picture), how long once round, where it starts)
 	const BIRDS := [[150.0, 10.0, 14.0, 0.0], [110.0, 8.0, 11.0, 2.1], [190.0, 14.0, 19.0, 4.0], [80.0, 6.0, 9.0, 5.3]]
 	const BIRDS_AT := Vector2(325.0, 164.0)
@@ -2429,13 +2435,13 @@ class _Sky extends Node2D:
 		_t += dt
 		queue_redraw()
 
-	## The birds over a lookout's view whose picture's corner is at `at`, shown `a`: small dark wings, beating now and then.
-	func _birds(at: Vector2, a: float) -> void:
+	## The birds over a lookout's view whose picture's corner is at `at` (its town at `town` on it), shown `a`: small dark wings, beating now and then.
+	func _birds(at: Vector2, town: Vector2, a: float) -> void:
 		var col := Color(0.15, 0.16, 0.21, 0.9 * a)
 		for i in BIRDS.size():
 			var b: Array = BIRDS[i]
 			var ang := TAU * _t / float(b[2]) + float(b[3])
-			var p := at + BIRDS_AT + Vector2(cos(ang) * float(b[0]), sin(ang) * float(b[1]))
+			var p := at + town + Vector2(cos(ang) * float(b[0]), sin(ang) * float(b[1]) - 40.0)
 			p = p.round()
 			# (gliding, wings spread in a shallow M, their tips a little down; every few seconds a few beats, the tips up)
 			var beat := fmod(_t * 1.3 + float(b[3]), 4.0) < 0.9 and fmod(_t * 6.0, 1.0) < 0.5
@@ -2460,6 +2466,9 @@ class _Sky extends Node2D:
 		while x < size.x:
 			draw_texture_rect(tex, Rect2(x, top, wrap, h), false)
 			x += wrap
+		# (below the sky's picture, its haze goes on; before the lookouts' views, which reach further down than the sky's picture)
+		if top + h < size.y:
+			draw_rect(Rect2(0, top + h, size.x, size.y - top - h), Color(str(S["haze"])))
 		var seen := 0.0
 		if not views.is_empty() and cam != null:
 			var c: Vector2 = cam.get_screen_center_position()
@@ -2471,12 +2480,26 @@ class _Sky extends Node2D:
 				seen = maxf(seen, a)
 				var at := Vector2(size.x / 2.0 + float(v["dx"]) + (float(v["at"]) - c.x) / 2.0, top + float(v["y"]) + float(S["horizon"]))
 				draw_texture(view_tex[k], at, Color(1, 1, 1, a))
-				_birds(at, a)
+				var mt: Texture2D = mist_tex[k]
+				if mt != null:
+					var vw := float(view_tex[k].get_width())
+					for li in MIST.size():
+						var L: Array = MIST[li]
+						var my := float(v["my"][li])
+						var off := roundf(fposmod(_t * float(L[0]) + float(L[1]), MIST_W) / 2.0) * 2.0
+						var mx := off - MIST_W
+						while mx < vw:
+							# (cut to the view's own width at its ends)
+							var x0 := maxf(mx, 0.0)
+							var x1 := minf(mx + MIST_W, vw)
+							if x1 > x0:
+								draw_texture_rect_region(mt, Rect2(at + Vector2(x0, my), Vector2(x1 - x0, float(mt.get_height()))), Rect2(x0 - mx, 0.0, x1 - x0, float(mt.get_height())), Color(1, 1, 1, a))
+							mx += MIST_W
+				var town := Vector2(float(v["tx"]), float(v["ty"])) if v.has("tx") else BIRDS_AT
+				_birds(at, town, a)
 		if town != null and seen < 1.0:
 			var tw: Dictionary = S["town"]
 			draw_texture(town, Vector2(town_x + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])), Color(1, 1, 1, 1.0 - seen))
-		if top + h < size.y:
-			draw_rect(Rect2(0, top + h, size.x, size.y - top - h), Color(str(S["haze"])))
 
 
 ## F2_SKY's cliffs: from each edge of the prison's ground with nothing past it toward the eye (floor2_cover.json `cliff`: x1, y1,

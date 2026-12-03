@@ -23,6 +23,7 @@ import { LOOKOUT_ART } from '../game/longer_floors';
 import { fenLook } from '../art/fen';
 import { SKY_WRAP, cloudBelow, ledgeLook, paintSky } from '../art/ledge';
 import { paintTown } from '../art/ledge_town';
+import { MIST_PIC, VIEW_PIC, lookoutMistAt, lookoutTownAt, paintLookoutMist, paintLookoutView } from '../art/lookout_view';
 import { pinewoodLook } from '../art/pinewood';
 import { QUARRY_LOOK } from '../art/quarry';
 import { GRAIN, TK, paintTerrain, pictureOf, terrainOf, worldOf } from '../art/terrain';
@@ -56,6 +57,7 @@ import { pinewoodFlow } from '../art/pinewood';
 import { wallsThick } from './act2_walls';
 import type { WallBit } from './act2_walls';
 import { blobDist, laneDist, segDist } from '../game/act1_layout';
+import type { Blob as LandBlob } from '../game/act1_layout';
 import type { Land } from '../game/act1_layout';
 import type { Floor } from '../game/types';
 import { T_FLOOR, T_WALL } from '../game/types';
@@ -331,9 +333,22 @@ export function landLook(land: Land, floor: Floor, fresh = false): TerrainLook {
       return CANYON_LOOK;
     case 'ledge': {
       const drop = land.drop;
-      // (LOOKOUT_ART, off: under each lookout's lip the face falls into cloud and the sky opens: art/ledge.ts LOOKOUT_CLOUD)
-      const looks = LOOKOUT_ART.on && land.lookouts ? land.lookouts.map((k) => land.areas[k].blob) : [];
-      const opening = looks.length ? (ex: number, ey: number): number => Math.max(...looks.map((b) => (1.3 - blobDist(b, ex, ey)) / 0.3)) : undefined;
+      // (LOOKOUT_ART, off: under each lookout's lip the face sinks into haze and mist and the sky opens: art/ledge.ts LOOKOUT_DROP)
+      // (how far an edge is a lookout's lip, 0 to 1: by how far across the screen it is from the lip's middle, whole within
+      // LOOKOUT_OPEN[0] picture pixels of it and nothing past LOOKOUT_OPEN[1], so that the opening's sides slope away evenly however
+      // the lip turns; and only along the lookout's own stretch of the road, by how far it is from the lookout, not a cliff further off)
+      const looks = LOOKOUT_ART.on && land.lookouts ? land.lookouts.map((k) => ({ b: land.areas[k].blob, x: lookoutLip(land.areas[k].blob)[2] })) : [];
+      const [o0, o1] = LOOKOUT_OPEN;
+      const opening = looks.length
+        ? (ex: number, ey: number): number =>
+            Math.max(
+              ...looks.map(({ b, x }) => {
+                const across = Math.max(0, Math.min(1, (o1 - Math.abs((ex - ey) * 32 - x)) / (o1 - o0)));
+                const near = Math.max(0, Math.min(1, (3.2 - blobDist(b, ex, ey)) / 0.8));
+                return across * near;
+              }),
+            )
+        : undefined;
       return ledgeLook((tx, ty) => {
         if (!drop) return false;
         const x = Math.max(0, Math.min(W - 1, tx));
@@ -517,12 +532,13 @@ export class OutdoorGround {
   /** THE LEDGE ROAD: the town far below under the cult's dome (art/ledge_town.ts), in the sky's land once, not round and round as the sky is: its picture, where its left edge is in the sky (picture pixels, not wrapped), and its top. */
   private town: { cvs: HTMLCanvasElement; x: number; y: number } | null = null;
   /**
-   * (LOOKOUT_ART, off) THE TOWN FAR BELOW AS EACH LOOKOUT SEES IT: its picture, painted once for the floor (paintLookoutViews);
-   * `at` the lip's middle's x on the world's picture, `lx`, `ly` it (picture pixels); `dx` where the picture's left edge stands
-   * from the screen's middle with the camera on the lip (it slides at half the ground's pace, as the sky); `y` its top in the
-   * sky's own measure (from the horizon).
+   * (LOOKOUT_ART, off) THE LAND AND THE TOWN FAR BELOW AS EACH LOOKOUT SEES IT: its picture, painted once for the floor
+   * (paintLookoutViews); `at` the lip's middle's x on the world's picture, `lx`, `ly` it (picture pixels); `dx` where the
+   * picture's left edge stands from the screen's middle with the camera on the lip (it slides at half the ground's pace, as the
+   * sky); `y` its top in the sky's own measure (from the horizon); `mist` its drifting mist (art/lookout_view.ts MIST_PIC), laid
+   * `my` below its top, and `tx`, `ty` where its town is on it (for the birds).
    */
-  views: { cvs: HTMLCanvasElement; at: number; lx: number; ly: number; dx: number; y: number }[] | null = null;
+  views: { cvs: HTMLCanvasElement; mist: HTMLCanvasElement; my: [number, number]; at: number; lx: number; ly: number; dx: number; y: number; tx: number; ty: number }[] | null = null;
   /** Where the camera was last frame. */
   private camWas: { ox: number; oy: number } | null = null;
   /** For the tests and measuring: pieces painted, and the time it took. */
@@ -921,59 +937,35 @@ export class OutdoorGround {
   }
 
   /**
-   * (LOOKOUT_ART, off) THE TOWN FAR BELOW FROM EACH LOOKOUT (art/ledge_town.ts, as the eyrie's): from the lookout's lip, the town
-   * out beyond it, low in the open sky under the cloud the face falls into: from the first lookout the furthest off, smallest and
-   * haziest; from the last, nearest the Queen's peak, nearly as the eyrie sees it. Only what of it differs from the sky behind is
-   * kept; no cloud of the sky's passes in front (the sky behind it is not the same on every screen's width).
+   * (LOOKOUT_ART, off) THE LAND AND THE TOWN FAR BELOW FROM EACH LOOKOUT (art/lookout_view.ts): from the lookout's lip, the land a
+   * long way down under the haze and the mist, the town in it as that lookout sees it, at its own time of light; its middle across
+   * under the lip's middle, sliding with the sky. With it its mist, drifting.
    */
   paintLookoutViews(): typeof this.views {
     const land = this.land;
     if (!land || !land.lookouts || land.kind !== 'ledge') return [];
-    const PW = 600;
-    const PH = 280;
-    const TOWN: [number, number] = [190, 100];
-    const SWAMP: [number, number] = [68, 92];
-    const SIZE = [0.62, 0.7, 0.78];
-    const FAR = [0.32, 0.2, 0.1];
-    // (how far below the horizon the town lies on the screen, picture pixels: below the bank of cloud under the lip, in the open)
-    const LOW = [188, 190, 192];
-    return land.lookouts.map((k, i) => {
-      const b = land.areas[k].blob;
-      // the lip's middle: the edge of the lookout furthest toward the eye
-      let best = -Infinity;
-      let lx = b.x;
-      let ly = b.y;
-      for (let s = 0; s < 72; s++) {
-        const a = (s / 72) * Math.PI * 2;
-        let r = 0;
-        while (r < 12 && blobDist(b, b.x + Math.cos(a) * r, b.y + Math.sin(a) * r) < 1) r += 0.1;
-        const x = b.x + Math.cos(a) * r;
-        const y = b.y + Math.sin(a) * r;
-        if (x + y > best) {
-          best = x + y;
-          lx = x;
-          ly = y;
-        }
-      }
-      const j = Math.min(i, SIZE.length - 1);
-      const y0 = LOW[j] - TOWN[1] * 2;
-      const x0 = 0;
-      const sky = paintSky(x0, y0, PW, PH);
-      const buf = sky.slice();
-      paintTown(buf, PW, PH, () => false, TOWN, SWAMP, SIZE[j], FAR[j]);
-      const out = new Uint8ClampedArray(PW * PH * 4);
-      for (let q = 0; q < PW * PH * 4; q += 4) {
-        if (buf[q] === sky[q] && buf[q + 1] === sky[q + 1] && buf[q + 2] === sky[q + 2]) continue;
-        out[q] = buf[q];
-        out[q + 1] = buf[q + 1];
-        out[q + 2] = buf[q + 2];
-        out[q + 3] = 255;
-      }
+    const canvasOf = (rgba: Uint8ClampedArray, w: number, h: number): HTMLCanvasElement => {
       const cvs = document.createElement('canvas');
-      cvs.width = PW;
-      cvs.height = PH;
-      (cvs.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(out, PW, PH), 0, 0);
-      return { cvs, at: (lx - ly) * 32, lx: (lx - ly) * 32, ly: (lx + ly) * 16, dx: -TOWN[0] * 2, y: y0 };
+      cvs.width = w;
+      cvs.height = h;
+      (cvs.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+      return cvs;
+    };
+    return land.lookouts.map((k, i) => {
+      const [lx, ly] = lookoutLip(land.areas[k].blob);
+      const [tx, ty] = lookoutTownAt(i);
+      return {
+        cvs: canvasOf(paintLookoutView(i), VIEW_PIC.w, VIEW_PIC.h),
+        mist: canvasOf(paintLookoutMist(i), MIST_PIC.w, MIST_PIC.h),
+        my: lookoutMistAt(i),
+        at: (lx - ly) * 32,
+        lx: (lx - ly) * 32,
+        ly: (lx + ly) * 16,
+        dx: -VIEW_PIC.w / 2,
+        y: VIEW_PIC.top,
+        tx,
+        ty,
+      };
     });
   }
 
@@ -1005,6 +997,11 @@ export class OutdoorGround {
     const slide = (((-cam.ox * GRAIN) / 2) % SKY_WRAP + SKY_WRAP) % SKY_WRAP;
     const top = Math.round(H / 2 - (HORIZON / GRAIN) * 1);
     for (let x = -slide; x < W * GRAIN; x += SKY_WRAP) g.drawImage(this.sky, 0, 0, SKY_WRAP, SKY_H, x / GRAIN, top, SKY_WRAP / GRAIN, SKY_H / GRAIN);
+    // (below the sky's picture, its haze goes on; before the lookouts' views, which reach further down than the sky's picture)
+    if (top + SKY_H / GRAIN < H) {
+      g.fillStyle = '#8a98b4';
+      g.fillRect(0, top + SKY_H / GRAIN, W, H - top - SKY_H / GRAIN);
+    }
     // THE LEDGE ROAD: the town far below under the cult's dome, where it shows past the eyrie's edge
     if (this.land?.kind === 'ledge') {
       // (LOOKOUT_ART: the town as each lookout sees it, near its lip; the eyrie's not with it)
@@ -1018,7 +1015,22 @@ export class OutdoorGround {
           if (a <= 0) continue;
           seen = Math.max(seen, a);
           g.globalAlpha = a;
-          g.drawImage(v.cvs, W / 2 + (v.dx + (v.at - cx) / 2) / GRAIN, top + (v.y + HORIZON) / GRAIN, v.cvs.width / GRAIN, v.cvs.height / GRAIN);
+          const vx = W / 2 + (v.dx + (v.at - cx) / 2) / GRAIN;
+          const vy = top + (v.y + HORIZON) / GRAIN;
+          g.drawImage(v.cvs, vx, vy, v.cvs.width / GRAIN, v.cvs.height / GRAIN);
+          // (its mist drifting slowly across it, a band of it and another lower and a little quicker, whole game pixels at a time)
+          g.save();
+          g.beginPath();
+          g.rect(vx, vy, v.cvs.width / GRAIN, v.cvs.height / GRAIN);
+          g.clip();
+          const now = performance.now() / 1000;
+          for (let L = 0; L < MIST_LAYERS.length; L++) {
+            const [pace, from] = MIST_LAYERS[L];
+            const my = v.my[L];
+            const off = Math.round(((now * pace + from) % MIST_PIC.w) / 2) * 2;
+            for (let mx = off - MIST_PIC.w; mx < v.cvs.width; mx += MIST_PIC.w) g.drawImage(v.mist, vx + mx / GRAIN, vy + my / GRAIN, MIST_PIC.w / GRAIN, MIST_PIC.h / GRAIN);
+          }
+          g.restore();
           g.globalAlpha = 1;
         }
       }
@@ -1030,16 +1042,38 @@ export class OutdoorGround {
         g.globalAlpha = 1;
       }
     }
-    // (below the sky's picture, its haze goes on)
-    if (top + SKY_H / GRAIN < H) {
-      g.fillStyle = '#8a98b4';
-      g.fillRect(0, top + SKY_H / GRAIN, W, H - top - SKY_H / GRAIN);
-    }
   }
 }
 
+/** (LOOKOUT_ART) A lookout's lip's middle: the edge of its ground furthest toward the eye (world x, y), and its x on the world's picture (picture pixels). */
+function lookoutLip(b: LandBlob): [number, number, number] {
+  let best = -Infinity;
+  let lx = b.x;
+  let ly = b.y;
+  for (let s = 0; s < 72; s++) {
+    const a = (s / 72) * Math.PI * 2;
+    let r = 0;
+    while (r < 12 && blobDist(b, b.x + Math.cos(a) * r, b.y + Math.sin(a) * r) < 1) r += 0.1;
+    const x = b.x + Math.cos(a) * r;
+    const y = b.y + Math.sin(a) * r;
+    if (x + y > best) {
+      best = x + y;
+      lx = x;
+      ly = y;
+    }
+  }
+  return [lx, ly, (lx - ly) * 32];
+}
+/** (LOOKOUT_ART) Under a lookout the face sinks into haze within LOOKOUT_OPEN[0] picture pixels across the screen of its lip's middle, and less and less out to LOOKOUT_OPEN[1] (art/ledge.ts LOOKOUT_DROP). */
+export const LOOKOUT_OPEN = [250, 720] as const;
+
 /** (LOOKOUT_ART) A lookout's view of the town shows whole with the camera within VIEW_FADE[0] picture pixels of its lip's middle, and none past VIEW_FADE[1] (up and down the screen counting 1.6 times). */
-export const VIEW_FADE = [420, 760] as const;
+export const VIEW_FADE = [640, 1000] as const;
+/** (LOOKOUT_ART) A lookout's mist laid over its view, twice (where: its `my`): how fast it drifts (picture pixels a second), where it starts across (look.gd _Sky MIST). */
+const MIST_LAYERS: readonly (readonly [number, number])[] = [
+  [4, 0],
+  [7, 517],
+];
 
 /** A 4 by 4 ordered dither's threshold at a picture pixel, 0 to 1. */
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];

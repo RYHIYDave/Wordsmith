@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djnygh1fcv8fp"
-path="res://.godot/imported/floor7v3_lookouts_g_2_10.png-2482a49044ee84e460488c4430695e0a.ctex"
+uid="uid://cak4bjk5cx80w"
+path="res://.godot/imported/floor7v3_lookouts_g_1_10.png-efd043878f00e5321a6298d543a32f1f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/looks/floor7v3_lookouts_g_2_10.png"
-dest_files=["res://.godot/imported/floor7v3_lookouts_g_2_10.png-2482a49044ee84e460488c4430695e0a.ctex"]
+source_file="res://assets/looks/floor7v3_lookouts_g_1_10.png"
+dest_files=["res://.godot/imported/floor7v3_lookouts_g_1_10.png-efd043878f00e5321a6298d543a32f1f.ctex"]
 
 [params]
 

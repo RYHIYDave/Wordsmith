@@ -343,8 +343,12 @@ if (skyRec) {
   if (skyRec.town) fs.writeFileSync(path.join(OUT, `${name}_skytown.png`), Buffer.from(skyRec.town.png, 'base64'));
   // (LOOKOUT_ART: the town as each lookout sees it: its picture, the lip's middle on the world's picture, where the picture stands
   // from the screen's middle with the camera there, and its top in the sky's measure; look.gd _Sky)
-  (skyRec.views ?? []).forEach((v, k) => fs.writeFileSync(path.join(OUT, `${name}_skyview${k}.png`), Buffer.from(v.png, 'base64')));
-  const views = (skyRec.views ?? []).map((v, k) => ({ pic: `${name}_skyview${k}.png`, at: v.at, lx: v.lx, ly: v.ly, dx: v.dx, y: v.y }));
+  (skyRec.views ?? []).forEach((v, k) => {
+    fs.writeFileSync(path.join(OUT, `${name}_skyview${k}.png`), Buffer.from(v.png, 'base64'));
+    if (v.mist) fs.writeFileSync(path.join(OUT, `${name}_skymist${k}.png`), Buffer.from(v.mist, 'base64'));
+  });
+  // (and its drifting mist, `mist`, laid twice `my` below its top, and where its town is on it, `tx`, `ty`, for the birds)
+  const views = (skyRec.views ?? []).map((v, k) => ({ pic: `${name}_skyview${k}.png`, at: v.at, lx: v.lx, ly: v.ly, dx: v.dx, y: v.y, ...(v.mist ? { mist: `${name}_skymist${k}.png`, my: v.my, tx: v.tx, ty: v.ty } : {}) }));
   sky = { pic: `${name}_sky.png`, wrap: skyRec.wrap, h: skyRec.h, horizon: 232, fill: '#7a90bc', haze: '#8a98b4', ...(skyRec.town ? { town: { pic: `${name}_skytown.png`, x: skyRec.town.x, y: skyRec.town.y } } : {}), ...(views.length ? { views } : {}) };
 }
 const doc = {
