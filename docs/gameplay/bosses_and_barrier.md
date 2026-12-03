@@ -57,6 +57,7 @@ stands.
 | For him | A yes to part h's plan, and one question on his rulebook (may a boss's life go up: the giants'?) (end of this doc). The Chained One's life is no longer a choice: it is tuned (his “Then balance him”). Then a film of each kind's first boss for his yes. Two switches, `BOSS_HIT_HARDER` and `BOSS_FEAR`, off until then. |
 | Every boss's profile (part h) | **His “Balance it”**: each boss set on speed (moves to dodge a minute, warnings), damage (a landed blow, as a share of a usual hero) and life (a good player's fight), by what he is: QUICK (the Headsman's kind: faster, harder, less life), GIANT (the Unfinished's: slow, crushing, a long fight), BRUISER, CASTER, SWARM-CALLER; the Warden gentle, the Warped Wordsmith the finale. Targets for each, today against them, the levers named; numbers set by tuning in a fight run Build builds. Furthest off: the side bosses, the King, the Carrion Queen, the Hollow Stag, the Fleshmancer, the Drowned Eye, the Rat King, the Headsman. Order: the Chained One, the Headsman, then each kind's first, then floor by floor; the Unfinished at its redo. |
 | The Chained One, tuned (part i) | Tuned in the fight run to his BRUISER targets, all his levers together: 18 moves a minute begun, every warning 0.6 to 0.7 s but the hook's blow waiting (0.42) and a chain torn loose (0.80, as today); a good player struck 4.3 times a minute (the Brawler 11.7, the rest 2.8), his fight 47 s; a careless one falls 1.3 times; his basic blow 16% of a hero, the ball 23% (of 32%); worst 53%. Life ×0.6 (1215), blows ×1.35; the whirl chains nothing on. `BOSS_FEAR` OFF; a film for his yes next. |
+| The Headsman, tuned (part j) | Tuned in the fight run to his QUICK targets: a good player dodges 28 moves a minute (18 today), every warning 0.55 to 0.60 s; struck 7.7 times a minute (the Brawler 16.6, the other five about 5), one flask, his fight 34 s (83 today); a careless one falls 1.8 times (3.8); his lunge 27% of a hero, his vault about 44%. Life ×0.32 (641), blows ×1.2, walk ×1.6; his flurry and vault only on a hero far enough off for them to reach, and they seldom are in a close fight (for Art or Build). His entry acts at once (`BOSS_FEAR` on): on its branch only; a film for his yes next. |
 | Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
 
 ---
@@ -1184,6 +1185,140 @@ target; if the Brawler's lock is eased, the boss can be pressed a little more (t
 - For Build: a `hookMark` lever and a lever for one move's blow (the ball's), so that the last two targets can be met; the
   Brawler's combo (above).
 - Then the Headsman (part h's order), the quick pattern.
+
+## j. The Headsman, tuned
+
+**HIS WORDS**, 1 Dec 2026: “The headsman does flips and attacks quickly, he should be faster, deal more damage, but have less
+life.” — “He’s not scary, you just run out of potions because he takes forever to kill.” — “Put the headsman back into the
+pool to be balanced properly” — “Then balance him.  Take damage speed and life into account and balance him.  It’s not a giant
+blanket “triple their damage” “halve their life”.  Balance it”.
+
+The Design lane tuned him in Build's fight run (`--only=bossprofile --boss=headsman`, `--fear=`; branch
+build/wire-the-headsman-for-his-profile at bd3ce4b1), all his levers together, to his QUICK targets (part h, floor 2). The
+numbers are his entry in `godot/scripts/boss_fear.gd` (branch design/tune-the-headsman). `BOSS_FEAR` is on (for the Chained
+One), so **his entry makes him act so at once**: on this branch only; the main line waits for his yes to a film (PICTURES
+FIRST: his wheel, his flurry and his vault play faster).
+
+### The final numbers (`boss_fear.gd`, "headsman")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (2002) | **×0.32 (641)** | down, as the rulebook allows: a good fight of about 34 s, from 83 |
+| hit (his blows) | ×1 | **×1.2** | his lunge 27% of a hero; the cap and the 2.5 s breath as built |
+| pace (his walk); stopAt, slack | 2.6 tiles a second; 2.6, 0.6 | **×1.6 (4.2 tiles a second)**; as today | he closes again at once when a hero steps out (the hero's 4.6) |
+| lunge: rate, after, far | 1, 0.4, 3.4 | **1.0, 0.05, 3.7** | warned 0.60 s, as today (the band's top); thrown again at once; from as far as it reaches |
+| dashL, dashR: cooldown, chain | 4.5, – | **10, lunge** | half as many bounds, and each one a lunge on at once: he bounds aside and strikes |
+| flurry: rate, after, cooldown, first, near, far | 1, 0.5, 8, 3, 2.2, 6.2 | **1.1, 0.15, 3, 1, 4.2, 6.6** | only on a hero 4.2 off or more, where its last cut falls; then often; warned 0.56 s |
+| wheel: rate, after, cooldown, first | 1, 0.5, 9, 5 | **1.35, 0.1, 2.5, 1.5** | warned 0.59 s (0.80 today); ready again 2.5 s after it (9 today): 7.2 a minute, from 4.2 |
+| vault: rate, after, cooldown, first, near | 1, 0.6, 11, 6, 3.7 | **1.2, 0.15, 3.5, 0.5, 3.5** | thrown on any hero its slam can reach (3.5 tiles off and more), every 3.5 s; it opens the fight |
+| the vault's mark (`vaultMark`) | 0.26 (warned 1.18 s) | **0.78** | its spot marked 0.55 s before the slam |
+| the vault's own blow (`vault.hit`) | ×1 | **×0.88** (×1.06 in all) | about 44% of a usual hero, his heaviest; 56% at the top of its roll on the smallest (the Tinkerer), under three fifths |
+| chains: lunge, wheel, flurry, vault | – | **none** | the wheel then the lunge took 66% to 76% in the tries and doubled the hits |
+| the flurry's cuts, the wheel's gap, the dashes' shared wait | 0.7, 0.7, 1.0; 11/30 s; 2 s | as today | |
+
+### The final table: today, tuned, target
+
+The full run with his entry (the six floor 2 test heroes, the careless player and the good one; `--fixed-fps 30
+--phone=1266x585 --touch=1`, headless; 2 Dec 2026). Today is the same run's switch off. The run is fixed, but a small change can
+turn a fight: the column "×1.17" is the full run once more with his blows ×1.17 and the vault ×0.85, the rest the same, to show
+how far one run moves.
+
+| | Today (switch off) | **Tuned** | ×1.17 (a second run) | Target (part h) |
+|---|---|---|---|---|
+| moves begun a minute | 35.2 (lunge 13.7, dashes 14.3, wheel 4.2, flurry 2.6, vault 0.1) | **37.2** (lunge 20.8, dashes 8.1, wheel 7.2, vault 1.2) | 37.0 | |
+| moves to dodge a minute (good) | 18.1 | **27.8** | 27.6 | 36 |
+| warnings, s | 0.60-1.18: lunge 0.60, wheel 0.80, the vault's mark 1.18 | **0.55-0.60**: lunge 0.60, wheel 0.59, the vault's mark 0.55 (the flurry 0.56 in the tries) | 0.55-0.60 | 0.5-0.6 |
+| good: hits taken a minute | 5.1 (the Brawler 12.1) | **7.7** (the Brawler 16.6; the other five 5.9) | 5.9 (the Brawler 14.2; the other five 4.2) | 4.5 |
+| good: flasks, falls | 1.2, 0.2 | **1.2, 0.3** (both falls the Brawler's; the other five none) | 1.0, 0 | 0-1, 1 in 10 at most |
+| good: fight, s | 83 | **34** | 34 | 30 |
+| careless: falls, flasks, fight | 3.8, 3.0, 72 s | **1.8, 2.8, 25 s** | 0.8, 3.0, 26 s | 1-2 falls |
+| basic blow (the lunge) | 23% | **27%** | 26% | 26% |
+| heaviest blow | 23% (the lunge) | **27% (the lunge)**: the vault, about 44%, landed too seldom in the run to be counted (below) | 26% | 45% |
+| worst move or chain, top of roll | 44% (the wheel, a Ranger) | **47% (the wheel, a Tinkerer)** | 53% (the vault, a Tinkerer) | 80% at most |
+| worst one harder blow, top of roll | none harder | **36% (the lunge)** | 35% (the lunge) | 60% at most |
+| his life | 2002 | **641** | 641 | |
+
+Within a fifth of every target but three: **moves to dodge** (27.8, 23% under; ×1.5 of today), **the good player's hits**
+(7.7; the Brawler's lock, 16.6 of it: the other five 5.9 in this run and 4.2 in the second, about the target) and **the heaviest
+blow as the run counts it** (27%, the lunge: his heaviest, the vault, about 44%, lands too seldom in the run to be counted; below).
+The flasks (1.2) and the good fight (34 s) are within a fifth; everything else in its band.
+
+### What was favoured, and why
+
+- **The warnings over the pace.** His lunge is his pictures' 1.5 s, its blow at 0.6 of it: warned in the band (0.5 to 0.6 s), it
+  can be thrown at most about 38 times a minute with nothing else, and he walks, bounds and wheels besides. Shorter warnings buy
+  moves but not fairly: at the lunge ×1.1 and the wheel ×1.5 (warned 0.55 and 0.53, try F) the moves to dodge came to 28.2 and
+  the good player's hits to 11.1 a minute, flasks 1.5: a good player cannot step out of a lunge warned 0.55 s from two tiles off
+  without his evade. So the lunge keeps today's clock (0.60 s, the band's top) and his speed comes from everything else: no
+  waits left after his moves (0.05 to 0.15 s), the wheel every 2.5 s, the vault every 3.5, his walk ×1.6, his bounds each a
+  lunge on, half as many of them. He begins 37 moves a minute; a good player dodges 28 (today 18).
+- **The good player's hits over moves to dodge.** Every shorter warning or chain tried (A, B, C, F) took the hits to 8 to 11 a
+  minute and his flasks to 1.5 to 1.8. The kept numbers hold the five heroes without the Brawler at 4 to 6 hits a minute and one
+  flask. The Brawler is struck most, as by the Chained One (part i): his combo locks him (Build's and Design's finding there);
+  not hidden by detuning the boss.
+- **His blows ×1.2 (the lunge 27%, of 26%) for the careless player's falls.** At ×1.17 the careless player fell 0.8 times; at
+  ×1.2, 1.8 (his band: one or two). The good player's flasks then 1.2, at the edge of his band (0 to 1).
+- **Three fifths over the heaviest blow's 45%.** The vault's own blow ×0.88 (×1.06 in all): about 44% of a usual hero, and at
+  the top of its roll 56% of the smallest whole (the Tinkerer). At ×1.14 in all it reached 60% (try I).
+- **His life down, to ×0.32 (641).** The good fight 34 s (from 83), the careless player's falls 1.8 (from 3.8). No potions run
+  out for a good player: his flasks 1.2 (1.2 today, over a fight two and a half times as long).
+- **No chains but the bounds'.** The wheel then the lunge took 66% to 76% of a whole hero (B, C) and doubled the good player's
+  hits; the lunge then the vault 63% with the vault harder past three fifths (A). The bounds chain the lunge on: he bounds aside
+  and strikes at once, the quick boss's mark.
+
+### His flurry and his vault: made to land where they can, which is seldom in this run
+
+Build found that his flurry and his vault never landed (the flurry's cuts fall 3.4 to 5.5 tiles before him, the vault's slam
+6.1; he begins them on heroes 2.2 off and more). Now he begins **the flurry only on a hero 4.2 to 6.6 off** (where its third cut,
+the heaviest, falls; its first two fall 2.1 tiles to either side, so a hero straight before him is met only by the third) and **the
+vault on a hero 3.5 off and more** (the slam reaches 3.5 to 8.8 tiles before him), each as soon as it is ready again (every 3 and
+3.5 s), the vault ready first of all (0.5 s after he wakes), so a hero still far off as the fight starts meets it. So neither is ever wasted on a hero it cannot
+reach, and a hero who keeps away from him, a ranged one above all, is met by them at once.
+
+**But in the run's fights the heroes are almost never that far off.** Measured (a print of my own in a try, not kept): he began
+his lunges on a hero 2.0 tiles off (the middle of them), his wheel 1.5 to 2.1, his bounds 1.4 to 1.9; the vault and the flurry
+3.9 to 4.3. Both the run's players stand in reach of him, and his own moves carry him in (the wheel 2.5 tiles, the vault 3.1,
+the flurry 2.3), while a good player steps out of his lunge to the side, not back (the lunge sweeps the half round before him).
+So in the final run the vault was begun 1.2 times a minute (it landed once, in the second run: 38%, not made harder) and the
+flurry not at all; his heaviest blow in the table is his lunge. Stand-off levers (`stopAt` 4.3 and 4.6, tries B and C) did not
+hold him off: one vault or wheel and he is in reach again, and nothing of his steps back. **To make them threats in a close
+fight is not in his levers**: either his pictures put the flurry's cuts and the vault's slam nearer (Art), or Build gives him a
+bound back before them (a dash away as a lever, say `dashBack`, so that the vault is thrown on a hero he has just left).
+
+### For Build: the film, and two checks to change
+
+- **The film** (`--only=bossprofilefilm --boss=headsman`), his pictures faster: the wheel ×1.35, the flurry ×1.1, the vault
+  ×1.2 (the lunge and the bounds as today). Its first hero is the Warrior; a ranged one (`WS_PROFILE_CLS=mage`, his opening
+  vault on the hero 6 tiles off) would show the vault, which a close fight seldom does.
+- **`--only=bossfearlife` lines 10 and 11** ask for him with no entry (his life 2002 with the switch on; his levers as today):
+  with his entry they read 641 and his entry's levers (13 checks, 2 wrong, both these): they are to ask for the entry now.
+- `boss_fear.gd`'s head still says he has no entry and that `BOSS_FEAR` acts on the Chained One only; only his entry was changed
+  here.
+
+### The tries (the switch on; the six heroes, both players; read ±1 on falls and hits: a small change turns a fight)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic | Worst |
+|---|---|---|---|---|---|---|
+| A | life 0.35, hit 1.2, walk 1.4; lunge 1.15 (0.52 s), after 0.1, the vault chained on; wheel 1.4, cooldown 5, the lunge chained on; flurry from 4.2; vault from 3.6, 1.2, mark 0.78, cooldown 4 | 29.2 | 10.8, 34 s | 1.7 | 27% | 63% (the lunge then the vault; the vault alone 63%, past three fifths) |
+| B | + stands 4.3 off (slack 0.8); lunge 1.05, reach 3.7; bounds chain the lunge; wheel from 4.5; vault from 3.8, blow ×0.9 | 28.4 | 8.8, 33 s | 1.7 | 28% | 66% (the wheel then the lunge) |
+| C | + stands 4.6 off; walk 1.3; lunge 1.0, after 0.3; cooldowns 3 to 3.5 | 27.3 | 8.3, 33 s | 1.2 | 27% | 76% (the wheel then the lunge) |
+| D | stands as today; the wheel chains nothing; life 0.32, hit 1.15 | 24.6 | 5.4, 34 s | 0.8 | 25% | 52% (the vault) |
+| E | + life 0.3, walk 1.5, lunge after 0.1, wheel cooldown 3 | 25.8 | 6.9, 31 s | 0.8 | 25% | 46% |
+| F | E + lunge 1.1 (0.55 s), wheel 1.5 (0.53 s) | 28.2 | 11.1, 30 s | 1.5 | 26% | 43%: dropped (the hits) |
+| G | E + hit 1.2, walk 1.6, lunge after 0.05, wheel cooldown 2.5, bounds 7 | 27.4 | 8.5, 31 s | 0.7 | 26% | 47% |
+| H | G + life 0.32, bounds 9, the vault's blow ×0.95 | 27.4 | 8.6, 33 s | 1.3 | 28% | 47% |
+| I | H + the vault from 3.5 | 27.9 | 7.1 (the other five 5.2), 32 s | 1.2 | 26% | 60% (the vault alone: at three fifths) |
+| J | I + the lunge begun from 4.0, the vault's blow ×0.85 | 26.9 | 6.2, 31 s | 1.3 | 27% | 47% |
+| K | I + the vault's blow ×0.85, bounds 12 | 28.1 | 7.6, 32 s | 1.3 | 27% | 54% (the vault) |
+| ×1.17 | K with bounds 10, hit 1.17, written into `boss_fear.gd`; the full run, both sides | 27.6 | 5.9 (the other five 4.2), 34 s | 0.8 | 26% | 53% (the vault) |
+| **The table** | the same, hit 1.2 and the vault ×0.88: **kept** | **27.8** | **7.7 (the other five 5.9), 34 s** | **1.8** | **27%** | **47%** |
+
+### What comes next
+
+- **The film for him**, his yes before the Headsman's entry goes to the main line; then his life into the floor 2 file and
+  `BOSS_LIFE` (×0.32), as part h says.
+- For Art or Build: the flurry and the vault in a close fight (above).
+- Then the Ossuary Amalgamation (part h's order), the giant pattern.
 
 ---
 

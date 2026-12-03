@@ -202,7 +202,8 @@ through chat, so the art and sounds go into the project whole).
   - WHAT A MOVE BECOMES WITH ITS WORDS (`scripts/words.gd`; game/words.ts resolveSkill; its tables taken from the game by
     `tools/godot_words.ts`): held against the game's own on 1671 loadouts, every number, name and line of text the same.
     The slots open as the game opens them (`scripts/loadout.gd`): none until the wordsmith's ring is lit, one in front at
-    once, one behind from level 4, the seconds at 15 and 20; one damage word a side.
+    once, one behind from level 4, the seconds at 20 and 30 (`words.gd` SLOTS_LATER, his pick of 2 Dec 2026; before, at 15
+    and 20); one damage word a side.
   - WHAT THEY DO IN THE FIGHT (`scripts/hero.gd` hit_monster, `monster.gd`, `monsters.gd`, `wakes.gd`; game.ts strike,
     hitMonster, landed, wake, updateZones): Power's harder, bigger blow and its splash, and behind, might that builds;
     Flame's explosion and burning; Frost's burst, its chill and a second hit's freeze; Lightning jumping on from enemy to
@@ -2915,6 +2916,131 @@ targets only; no other number changed.
   floor 3 laid in the story, hardcore and as an endless level at delve depth 1 and 2, the switch on and off: 1215, 1215, 6075,
   8100 (off 2025, 2025, 10125, 13500), the Headsman 2002 with it on; 10 of 10.
 
+## The Headsman wired for his profile (the Build agent, 2 Dec 2026; BOSS_FEAR ON for the Chained One only; NO ENTRY OF HIS, not tuned)
+
+His words: “The headsman does flips and attacks quickly, he should be faster, deal more damage, but have less life.” — “He’s not
+scary, you just run out of potions because he takes forever to kill.” — “Put the headsman back into the pool to be balanced
+properly”. Second in part h's order; his profile QUICK at floor 2. This wires his levers; Design sets the numbers.
+
+- HIS LEVERS (`scripts/headsman.gd`, read from `boss_fear.gd TABLE["headsman"]` as `chained.gd` reads the Chained One's): each
+  move (`lunge`, `dashL`, `dashR`, `flurry`, `wheel`, `vault`) by its id: `rate` (its clock and his pictures so many times as fast),
+  `after`, `cooldown`, `first`, `chain` (a move begun at once as it ends, if ready, the hero in its reach and in sight and its way
+  clear; not one itself chained on), `hit` (that move's own blow multiplier: `monster.gd fear_move` set round `harm_hero`), and
+  `near`, `far` (the hero's distance at which he may use it: new, for him, see below); his `life`, `hit`, `pace`, `stopAt`,
+  `slack`; and his own: `vaultMark` (when the vault's spot is marked in its clock, 0.26 today; the slam at 1.44: its warning
+  (1.44 - vaultMark) / rate), `flurryCut1`, `flurryCut2`, `flurryCut3` (each cut's share of his blow: 0.7, 0.7, 1.0 today: part
+  h's “the flurry's cuts”), `wheelEvery` (the wheel's blows at most so often, real seconds, 11/30 today) and `dashShare` (the wait
+  a dash lays on the other, 2.0 s today). What is timed in real seconds (the vault's mark, the wheel's gap) divided by `rate`.
+- NO ENTRY OF HIS IN THE TABLE, so with BOSS_FEAR on as it is he is as today: every lever reads today's number (`--only=bossfearlife`
+  line 11 lists them all), his life 2002, his blows never made harder. An entry, once Design gives one, acts at once: only at his yes.
+  A run tries numbers without code: `--fear=headsman.life=0.35,headsman.lunge.rate=1.3,headsman.wheel.chain=lunge,headsman.vaultMark=0.5`
+  (all tried: the life read as made, 1001 at x0.5; the warnings shorten by the rate; a chain on; the mark later).
+- THE PROFILE RUN READS HIS MOVES (`check_boss_profile.gd`), as it reads the Chained One's: the lunge the half round before him to
+  3.7 tiles from its start to its blow; the flurry's three cuts each a circle where it will fall, read as one, from its start to its
+  first cut and on to its last; the wheel a lane before him from where it starts to where it stops; the vault from its mark
+  (`vault_mark`); the dashes strike nothing. (Before, he was read as any other boss: a ring round him to each move's `far`, his
+  dashes too, so its figures of 1 Dec, 28 moves a minute, are not these.) The table now also tells each move begun a minute and
+  each blow as it landed (mean share, how many times), for every boss.
+- HIM TODAY AGAINST PART H (`--only=bossprofile --boss=headsman`, the six floor 2 test heroes, careless and good, 12 fights, all won;
+  in brackets a second run with the switch on and no entry, which is today: the run is not frame-for-frame repeatable, the same
+  fight twice differs by a few seconds):
+
+  | | today | target (part h, QUICK, floor 2) |
+  |---|---|---|
+  | moves begun a minute | 35.5 (lunge 13.9, dashL 7.5, dashR 7.1, wheel 4.2, flurry 2.7, vault 0.1) | |
+  | moves to dodge a minute (good) | 17.6 (17.5) | 36 |
+  | warnings, s | 0.60-1.18: lunge 0.60, wheel 0.80, the vault's mark 1.18 | 0.5-0.6 |
+  | good: hits taken a minute | 5.2 (4.9); the Brawler 12.7 of it, the other five 1.7 to 6.8 | 4.5 |
+  | good: flasks, falls | 1.0, 0.3 | 0-1, 1 in 10 |
+  | good: fight, s | 83 (85) | 30 |
+  | careless: falls, flasks, fight | 4.2, 3.0, 75 s | 1-2 falls |
+  | basic blow (the lunge), heaviest | 23%, 23% (the lunge: 132 landings; the wheel 12% a turn, up to three turns) | 26%, 45% |
+  | worst move or chain, top of roll | 45% (the wheel, the Ranger: fell) | 80% at most |
+  | worst one harder blow | none harder | 60% at most |
+  | his life | 2002 | (the fight's length) |
+
+- WHAT DESIGN SHOULD KNOW BEFORE TUNING HIM: HIS FLURRY AND HIS VAULT NEVER LAND IN THE FIGHT (not once in 12 fights; a careless
+  Mage traced). The flurry's cuts fall 3.4 to 5.5 tiles before him and the vault's slam 6.1, but he begins the flurry on a hero 2.2
+  to 6.2 off and the vault 3.7 to 8.4, and he walks to stand 2.6 off (setting off again past 3.2), so the heroes, melee and ranged
+  alike, are almost always too near: the flurry passes over them and the vault is begun 0.1 times a minute. So today his heaviest
+  blow is his lunge, and the 42% part h's model gave the vault does not come. Tried for a run (`flurry.near=0, vault.near=0,
+  vault.cooldown=5`): the vault 4.1 a minute, the flurry 3.8, still neither landed. The levers that bear on it: `near` (the flurry
+  and the vault only on a hero far enough off for them to reach: about 3 and 4.5), `stopAt` and `slack` (where he stands), or
+  `lunge.hit` and `wheel.hit` carrying his damage. Where the cuts and the slam fall is his pictures' (art), not a lever. His
+  dashes are two fifths of the moves he begins and strike nothing: “moves begun” counts them, “moves to dodge” does not.
+- CHECKS (2 Dec 2026, by 17:56 UTC, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=bossprofile
+  --boss=headsman` (headless) twice, off then on (8.7 minutes) and off alone (4.5), all fights won, the table above; short runs
+  with his numbers given (`--fear=`, the good and careless Mage and Ranger, 60 s): rate, chain, life, hit, near, vaultMark,
+  wheelEvery, dashShare as asked; `--only=bossprofile --boss=chained` (headless, `WS_PROFILE_SIDES=on`, as live), all 12 won, his
+  tuned figures: 24.6 to dodge a minute, warnings 0.60-0.80, a good player's hits 3.7 a minute, flasks 0.5, falls 0, fight 48 s;
+  careless falls 1.7, fight 35 s; basic 16%, the ball 29%, worst move 52%, worst harder blow 37%, his life 1215;
+  `--only=bossfearlife` (headless) 13 of 13 (three new: his levers as today with no entry, a run's numbers read as given, his
+  life x0.5 1001); `--only=bosshit` (xvfb, opengl3) 32 checks, 30 right (25, BOSS_FEAR's x1.35 and the ball's x1.62, right; 27
+  and 28 the old design numbers, as before); `--only=defence` (xvfb, opengl3) 17 of 17. BOSS_FEAR ON (the Chained One only),
+  BOSS_HIT_HARDER OFF, as on main.
+
+## The Headsman tuned, and his bound back (the Build agent, 2 Dec 2026; his entry ON at his yes to the film, 2 Dec 2026: brought in, see the update below)
+
+His words: “The headsman does flips and attacks quickly, he should be faster, deal more damage, but have less life.” — “He’s not
+scary, you just run out of potions because he takes forever to kill.” Design tuned him (part j: his entry in `boss_fear.gd`); his
+flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1 tiles before him; he begins his moves on heroes
+1.5 to 2.1 off). NOT ON THE MAIN LINE UNTIL HIS YES (now given, and brought in: the update below): his entry acts at once wherever it is (BOSS_FEAR is on), so it waits for his yes to the film
+(PICTURES FIRST: his wheel, flurry and vault play faster, and he bounds back before the last two).
+- HIS BOUND BACK (`headsman.gd`; levers `flurry.backstep`, `vault.backstep`, tiles; unset, none: today): on a hero nearer than the
+  move's `near`, picked only if the bounds bring the hero into its reach (`near` to `far`) and their way is clear; he turns side-on
+  to the hero and makes HIS OWN BOUND ASIDE, the dash's picture as it is (dashL or dashR, whichever carries him away as he is
+  drawn), 1.5 tiles a bound (so the tiles are taken in whole bounds), then the move at once, turned to the hero. NO NEW PICTURE:
+  a hop straight back while facing the hero has none of its own (Art's, if he wants one). The bound is ACTS' "back", never picked
+  on its own; it draws no random number as he wakes, so with no `backstep` every fight is as before it was added. The profile run
+  counts it as "back" (a move begun, none to dodge; the bounds and the move after them are one chain in its counting).
+- SET IN HIS ENTRY: 3 tiles (two bounds) before each, a fit of where they fall: a hero 1.5 to 2.1 off is then 4.5 to 5.1 off,
+  inside the flurry's third cut (4.2 to 6.8) and the vault's slam (3.5 to 8.8); one bound leaves the flurry short and the vault
+  at the slam's edge. Tried first by `--fear=headsman.flurry.backstep=3,headsman.vault.backstep=3` (the same figures within a run's
+  wobble), then written in.
+- THE TABLE (`--only=bossprofile --boss=headsman`, the six floor 2 test heroes, careless and good, 24 fights, all won; today and
+  with the bound from this run, Design's tune from part j):
+
+  | | today | Design's tune | with the bound | target (part h) |
+  |---|---|---|---|---|
+  | moves begun a minute | 34.7 | 37.2 | 40.6 (lunge 9.7, bounds back 11.7, vault 5.8, wheel 7.7, flurry 0.8, dashes 5.3) | |
+  | moves to dodge a minute (good) | 18.4 | 27.8 | 21.2 | 36 |
+  | warnings, s | 0.60-1.18 | 0.55-0.60 | 0.55-0.60 (the flurry 0.56) | 0.5-0.6 |
+  | good: hits taken a minute | 5.5 | 7.7 | 5.0 | 4.5 |
+  | good: flasks, falls | 1.3, 0.3 | 1.2, 0.3 | 0.8, 0 | 0-1, 1 in 10 at most |
+  | good: fight, s | 83 | 34 | 32 | 30 |
+  | careless: falls, flasks, fight | 3.0, 2.5, 75 s | 1.8, 2.8, 25 s | 1.3, 1.8, 28 s | 1-2 falls |
+  | basic blow (the lunge) | 23% | 27% | 29% | 26% |
+  | heaviest blow | 23% (the lunge) | 27% (the lunge; the vault too seldom to count) | 46% (the vault, 11 landings) | 45% |
+  | worst move or chain, top of roll | 44% (the wheel) | 47% (the wheel) | 56% (two bounds then the vault, a Ranger) | 80% at most |
+  | worst one harder blow, top of roll | none harder | 36% (the lunge) | 56% (the vault) | 60% at most |
+  | his life | 2002 | 641 | 641 | |
+
+  THE VAULT NOW STARTS AND LANDS: begun 5.8 a minute (Design's 1.2), its mark warned 0.55 s, it landed 11 times (46% of a hero, his
+  heaviest, as part h asks). It lands on a hero who keeps off (traced in a try: the careless Mage and Ranger); a melee hero who
+  follows him in as he bounds is under the slam again, and a good player steps out of the mark. THE FLURRY STARTS BUT DOES NOT
+  LAND: begun 0.8 a minute (Design's none), warned 0.56 s with the hero standing in it, never struck: it is the third pick of his
+  "biggest ready" order, behind the vault and the wheel (ready every 3.5 and 2.5 s), so it seldom comes, and when it does a hero
+  following him in is under its cuts by the first (0.56 s) and a good one steps out. That is Design's (its order, its waits) or
+  Art's (cuts nearer), not the bound's. No rule broken: the worst move or chain 56% (under 80%), the worst harder blow 56% (under
+  60%), the careless player's falls 1.3 (one or two). What moved: MOVES TO DODGE 21.2 (Design's 27.8; target 36): the bounds are
+  a second of nothing to dodge before each vault; the good player's hits 5.0 (7.7; target 4.5).
+- `--only=bossfearlife` lines 10 and 11 now ask for his entry: his life 2002 x0.32 = 641, his levers as his entry has them (today's
+  where it names none), each move's `backstep` with them; line 14 new: a run's `backstep` read in whole bounds (2 tiles one, 3 two).
+  Line 12 reads his own row by its place after ACTS (one more act now).
+- THE FILM FOR HIS YES (`--only=bossprofilefilm --boss=headsman`, the good player, 20 s today then 20 s tuned, a plain line over
+  each, his life and Barrier and the boss's life under it), in the Build agent's scratchpad, `headsman-tuned/`:
+  `headsman_mage_today_then_tuned.mp4` (40.2 s, 1266x584; tuned: two bounds back before each of his first two vaults, three
+  vaults in all, one slam lands, her Barrier 92 to 12; the flurry does not come in these 20 s), `headsman_warrior_today_then_tuned.mp4` (40.8 s; tuned:
+  two vaults, both passing over the Warrior, who follows him in), `headsman_flurry_alone.mp4` (14 s, tuned, his vault and wheel
+  held back by `--fear=headsman.vault.first=999,headsman.wheel.first=999` so that the flurry comes, labelled so: two flurries after
+  two bounds each, both on the Mage, who steps out); stills `still_1_bound_back.png` to `still_6_flurry_third_cut.png`. Frames
+  looked at and deleted.
+- CHECKS (2 Dec 2026, by 20:10 UTC, `--fixed-fps 30 --phone=1266x585 --touch=1`, each its own XDG_DATA_HOME): `--only=bossfearlife`
+  (headless) 14 of 14; `--only=bossprofile --boss=headsman` (headless) off then on, all 24 fights won, the table above (6.6
+  minutes), and on alone with the bound given by `--fear=` (2.3 minutes); `--only=bossprofilefilm --boss=headsman` (xvfb, opengl3)
+  the Mage, the Warrior, and the flurry alone. Nothing else touched; BOSS_FEAR ON (the Chained One and, on this branch, the
+  Headsman), BOSS_HIT_HARDER OFF.
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
@@ -3530,6 +3656,128 @@ leave on the floor is his rules' and is not made there.
   `--only=lairfetch` 4 of 4; a probe of floor 9 with the switch as the game has it (not kept): the chieftain from `warchief8`, the
   Mist Wolf from its own `mistwolf` as before, each fighting the hero 20 s (the wolf's bite and claw, his smash), not a frame of
   either without its picture; `tests/chieftain_redraw.test.ts` 4 of 4. Not one SCRIPT ERROR.
+
+## A new word slot's moment: how it looks (the Art agent, 2 Dec 2026; SLOT_MOMENT_LOOK ON at his yes to the films, below)
+
+The card `open-the-second-word-slots-later-front-20-behind-30`. His pick, 2 Dec 2026, by pop-up, for a new slot to get its own
+moment as a new move does: “Yes, make it a moment (Recommended)”; his words of 1 Dec: “i didnt even notice the third slot opening
+up and finally noticed when the 4th opened.” The design `docs/gameplay/word_slots_later.md` (Design's branch), the words
+`docs/story/slot_moment.md` (Story's, merged in). Art's part only, the LOOKS; the rule (the levels 20 and 30, `SLOTS_LATER`) and
+when the moment is begun (`SLOT_MOMENT`) are Build's.
+
+- THE SWITCH: `words.gd` `SLOT_MOMENT_LOOK`, OFF. Off, nothing of it is read or drawn: the film driver below, run with `--look=0` on
+  this branch and on `main` (35135e5b) with only the driver added, made the same 486 pictures to the pixel, wide (1266x585) and
+  upright (585x1266): every frame of the three moments and every still, the gear screen's included.
+- WHAT BUILD CALLS: `main.gd slot_moment(side)` ("front" or "behind") as the attacks' own slots grow. It sets `main.slot_toast`
+  ({side, k, n, t}: the new slot is the last on its side) and marks the empty new slot of each open move in `main.slot_fresh`
+  ("<move>:<side>:<k>").
+- (1) THE BOX (`hud.gd _slot_toast`), a new move's box (`_move_toast`) in all but its picture and words, its timing the same (3.4 s,
+  after a new move's, never over it): NEW WORD SLOT; the picture of an attack's plate twice the HUD's size, his quick attack's own
+  picture on it, the plain notches of that side and the new one, the last, opening out from its middle with a flash of white, then
+  lit cyan and beating, a burst of rays as it opens (`_slot_pic`); IN FRONT or BEHIND large beside it, flashing white then cyan; and
+  the line under it, “Set a word behind each attack.”, “Set two words in front of each attack.”, “Set two words behind each attack.”.
+- (2) THE PLATES (`hud.gd _phrase`, `_empty_new`, `_new_notch`): on each attack's plate the new notch opens out from its middle at
+  0.3 s over 0.35 s, the plate growing with it, with a new move's flourish (`_flourish`: the flash, the two rings, the rays, the
+  sparks); lit cyan with a halo while the moment lasts, settling into the plain notch over its last 0.6 s. How the plates stand
+  (side by side or stacked) and how tightly they are written is settled with the slot open in full, at once, as without the
+  moment, so they never jump while it opens. The Lunge's button shows no empty slots, so nothing opens on it.
+- (3) THE GEAR SCREEN (`inventory.gd`, ATTACKS): an empty slot in `slot_fresh` drawn with a cyan edge breathing, a cyan glow round
+  it, its plus lit and a little lower under a small NEW; once a word is in it its mark is gone for good (erased as the page is
+  drawn; Build may rather erase it where a word is set).
+- THE FILM DRIVER: `--only=slotmoment --shots=<dir>` (`film_slot_moment.gd`), on floor 1, the Warrior: the look on for the run
+  (`--look=0` off), the rule faked by the words' own table (`slotOpens` 1, 20 / 4, 30), `--levels=4,20,30`. Each: the hero at the
+  level below with words set and one held that fits, the game's own level-up (`loot.gain_xp`: its news line, its offer), then
+  `slot_moment`; every frame kept (`frames_<level>`), stills, and the gear screen marked, with the word in hand, and with it set.
+- FOR BUILD: the level-up's offer of a held word opens the gear screen 0.9 s after the level (`loot.gd _offer`), which would cut the
+  moment off; the driver holds it till the moment is over. Build should do the same (the offer waits while `slot_toast` is up).
+
+## The attacks' second word slots later, front 20, behind 30, and a new slot's moment begun (the Build agent, 2 Dec 2026; SLOTS_LATER, SLOT_MOMENT and SLOT_MOMENT_LOOK ON at his word)
+
+The card `open-the-second-word-slots-later-front-20-behind-30`; the design `docs/gameplay/word_slots_later.md` part d, the words
+`docs/story/slot_moment.md`, the looks above. His picks, 2 Dec 2026, by pop-up: “Yes, 20 and 30 (Recommended)”; “Yes, make it a
+moment (Recommended)”; to the moment's films: “Yes, looks good (Recommended)”.
+
+- THE RULE (`words.gd` `SLOTS_LATER`, ON): one in front with the ring, one behind at 4, the second in front at 20, the second
+  behind at 30. `slot_opens()` (its lists on, the words' own table off), `socket_count` counts it, `every_slot_level()` (30 on, 20
+  off). `words.json` and `defs.ts` left alone. `--slotslater=1` / `=0` for the checks.
+- A SLOT THAT CLOSES (`loadout.gd trim`): its word goes into an empty open slot on its side of the same move first, else back among
+  his words; never lost. So for an old save (`save.gd restore_run`, after `set_level`) and for a unique taken off (the Dog-Eared
+  Page). An old save's closed slot is told once as he comes into town, in the word colour (`main.slot_note`, `say_slot_note`):
+  “The second word slot IN FRONT now opens at level 20.” (or BEHIND ... 30), then “Back with your words: SWIFT.” where any came
+  back (a count, “x2”, where more than one). The feed shows the newest line on top.
+- THE MOMENT (`words.gd` `SLOT_MOMENT`, ON): `loot.gd gain_xp` says the slot's line and calls `main.slot_moment(side)` only where his
+  attacks' OWN slots grow (`loadout.slots_at`: not with the Dog-Eared Page worn, nor in the practice room), at 4 behind, 20 in front,
+  30 behind. The level-up's offer of a held word waits while the moment is up (`loot.gd _offer`, `main.slot_moment_up`), then opens
+  the gear screen 0.9 s after it, as ever. The new slots' marks are the hero's own (`loadout.gd fresh`; `main.slot_fresh` reads
+  it), each move's own new slot; cleared where a word is set (`loadout.gd put`, `filled`: the gear screen's exact slot), no longer
+  as the page is drawn; kept in the save (`slotFresh`, written only while there are any).
+- THE CHECKS THAT WANTED A SECOND WORD BEHIND AT LEVEL 20: `check_words610.gd ui` (run by `--only=wordsui`) and `check_two_melds.gd`
+  open every slot as the practice room has them (`L.practice`, put back after), their level unchanged. `--only=wordsui`'s second
+  slot step is at the second in front's level (20). The others that set level 20 set no second word behind, or set the slots by
+  hand (`check_bughunt.gd`), and are left alone.
+- THE NEW CHECK, `--only=slotslater --shots=<dir>` (`check_slots_later.gd`): the count off and on, the ring dark, the practice room,
+  the Dog-Eared Page, the Third Word; the levels gained 19 to 20 and 29 to 30 (line, offer, moment); 1 to 30 one by one, the
+  moment at 4, 20 and 30 only; the offer waiting for the moment, the look on; the marks set, cleared, saved and put back; old saves
+  at 17 and 25 (words moved, back, a meld back as itself, every word still his, the lines told once; off, as saved); the Dog-Eared
+  Page taken off at 17; the level select's floor 10 and 15 heroes.
+
+CHECKS, 2 Dec 2026, on this branch with all three switches on, one at a time, each its own XDG_DATA_HOME, `xvfb-run -a godot --path
+godot --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `slotslater` 28 of 28;
+`slotmoment` the three moments (4 behind, 20 in front, 30 behind) begun by the game's own level-up, the gear screen's marks gone
+where a word is set; `wordsui` 61 lines, 0 wrong (its level 20 step and floors 6 to 10's nine words among them); `meld` 15 lines,
+0 wrong; `twomelds` 40 of 40; `gearbuttons` 15 checks, 0 wrong; `save_write` then `save_read` 11 of 11; and `save_read` of that
+save made an old one by hand (level 17, LIGHTNING and SWIFT in front of the Smash): back in town at 17, LIGHTNING kept, SWIFT among
+his words, the two lines in the feed. Not one SCRIPT ERROR.
+
+THE UPDATE OF 2 DEC 2026 (the Build agent; branch build/update-2026-12-02c from main 35135e5b): build/open-the-second-word-slots-later-
+front-20-behind-30 (9e01637a) and build/tune-the-headsman (b67084bf) brought in, each `--no-ff`, no conflict. The Headsman's entry
+in `boss_fear.gd`'s TABLE and his bound back go out with it, at his answer to his film, 2 Dec 2026: “Yes, put him in (Recommended)”.
+CHECKS (each alone, a data folder of its own, `--fixed-fps 30 --phone=1266x585 --touch=1`; xvfb, opengl3, but the profile runs
+headless): `slotslater` 28 of 28; `slotmoment` the three moments (4, 20, 30), the marks gone where a word is set; `wordsui` 61
+lines, 0 wrong; `bossfearlife` 14 of 14 (his life 641, his levers and bounds as his entry has them); `bossprofile --boss=headsman`
+(`WS_PROFILE_SIDES=on`, `WS_PROFILE_CLS="mage ranger"`) 4 fights won, 21 to 35 s, his life 641, the vault landing (5 times,
+49%), warnings 0.55-0.60, the worst chain 56%; `bossprofile --boss=chained` (the same narrowing) 4 won, his life 1215, warnings
+0.60-0.80, his tuned figures; `save_write` then `save_read` 11 of 11. Not one SCRIPT ERROR.
+
+## Audio options: volume sliders (the Build agent, 2 Dec 2026; AUDIO_OPTIONS OFF until his yes to the pictures)
+
+The card "Add audio options with volume sliders to the menu"; his words, 30 Nov 2026: “I’d like audio options with sliders”.
+- THE BUSES (`audio_opts.gd ensure_buses`, called as `sfx.gd` and `music.gd` start): before, every sound played on Master. Now
+  three buses, each sent on to Master and at 0 dB unless a slider moves it, so nothing sounds different at full volume: MUSIC
+  (`music.gd`'s tracks: the title theme, each place's walk and fight), EFFECTS (`sfx.gd play`: every recorded sound, the monsters'
+  growls and deaths among them, the place's sounds now and then, the clicks), VOICES (`sfx.gd voice`: the hero's shouts, grunts,
+  lines and his death cry; `sfx.gd play_path`: what the hero and the town's people say, `speech.gd`, and a boss's called lines,
+  `monsters.gd speak`). The buses and the routing are in whatever the switch says.
+- THE SLIDERS (`audio_opts.gd`): MASTER, MUSIC, EFFECTS, VOICES, each 0 to 100%, the bus's loudness that share of full
+  (`linear_to_db`: 50% is -6 dB), heard as it is dragged; under 3% the bus is muted and the slider says OFF. A press anywhere on a
+  track puts the knob there and it follows the finger or the mouse while held; the arrow keys too (up and down a row, left and
+  right 5%). Made from the game's own parts, as it has no slider: the track a dark slot rimmed as a button is, filled in the
+  friendly cyan (`accentLo`, a line of `accent` on top) up to the knob; the knob a small button, lit and rimmed in cyan while held
+  or under the pointer; the name and the level in the game's letters.
+- WHERE: the start screen's OPTIONS, AUDIO in place of SOUND: ON or OFF (`title.gd`, page `audio`: over the picture put back into
+  the dark as the level select's, the name, "Audio", the four rows 24 game pixels tall, BACK at the foot, Escape too); the pause
+  panel's middle button "Audio" in place of "Sound on" (`minimap.gd`: the sliders in the panel, rows 22 tall with a finger, Back,
+  or Esc, to the pause panel).
+- KEPT WITH THE DEVICE, not with the hero: `user://touch.cfg` (where the aim's choice is kept), section `audio`, written as a
+  slider is let go; read back as the game starts (`main.gd _ready`, `AudioOpts.restore`), with the switch on.
+- THE SWITCH: `audio_opts.gd AUDIO_OPTIONS`, OFF: the options and the pause panel as they were, nothing read back. `--audio=1`
+  turns it on for a run. Pictures for him: the start screen's options and audio page, a slider dragged, MUSIC and EFFECTS off,
+  the pause panel and its audio, both ways of holding the phone (1266x585 and 585x1266).
+- THE CHECK, `--only=audiooptions --shots=<dir>` (`check_audio_options.gd`), two runs of the game: the buses and the routing (a hit
+  and a click on Effects, the death cry and a spoken line on Voices, the walk and the title theme on Music); the switch off and
+  on; each slider half way moves its own bus only; a drag held and let go, kept; OFF at the far left and at 2%, on at 3%; a
+  finger's touch and drag (through `touch.gd`), a mouse's, the arrow keys; BACK; the pause panel's four; kept in the settings file
+  and not in the hero's save; begun again, the levels read back; the switch off, nothing read back.
+
+CHECKS, 2 Dec 2026, by 22:12 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+--rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `audiooptions` 24 of 24
+(and 24 of 24 again `--phone=585x1266 --upright=1`); `title_live` its 8 lines OK, done; `menus` 5 checks, 0 wrong. Not one
+SCRIPT ERROR.
+
+BROUGHT IN, 3 Dec 2026, ON (`AUDIO_OPTIONS` true), at his yes to the pictures, 2 Dec 2026, by pop-up: “Yes, put them in
+(Recommended)”; `--audio=0` puts it off for a run. The check puts the switch off itself for its "switch off" step. Checks, 3 Dec
+2026, by 00:49 UTC, the same way: `audiooptions` 24 of 24; `title_live` its 8 lines OK, done; `menus` 5 checks, 0 wrong. Not one
+SCRIPT ERROR.
 
 ## Floor 5's two keybearers fought together at the temple door (the Build agent, 2 Dec 2026; both switches OFF until his yes to the pictures)
 

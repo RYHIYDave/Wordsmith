@@ -20,6 +20,7 @@ const GroundArt := preload("res://scripts/ground_art.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Music := preload("res://scripts/music.gd")
+const AudioOpts := preload("res://scripts/audio_opts.gd")
 const FloorLayer := preload("res://scripts/floor_layer.gd")
 const Stands := preload("res://scripts/stands.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -143,6 +144,21 @@ var practice := false
 ## THE FIRST LEVELS' MOMENT: a move just opened with a level, {skill, t} (main.ts moveToast: the HUD's NEW MOVE and its plate's
 ## reveal), {} none
 var move_toast := {}
+## A NEW WORD SLOT'S MOMENT (words.gd SLOT_MOMENT_LOOK, off; docs/story/slot_moment.md): the slot just opened, {side, k, n, t}
+## (the side, "front" or "behind"; k, the new slot's place on that side; n, how many that side has now; t, its age), {} none.
+## After a new move's moment, never over it. And the slots opened and not yet filled, marked on the gear screen till a word is
+## first set in one: {"<move>:<side>:<k>": true}: the hero's own (loadout.gd `fresh`: cleared where a word is set, loadout.gd put,
+## and kept in the save with him).
+var slot_toast := {}
+## THE SECOND SLOTS LATER (words.gd SLOTS_LATER): the lines an old save's closed slot is told with, once, as he comes into town
+## (save.gd restore_run, slot_lines), [] none.
+var slot_note: Array = []
+var slot_fresh: Dictionary:
+	get:
+		return hero.loadout.fresh if hero != null and hero.loadout != null else {}
+	set(v):
+		if hero != null and hero.loadout != null:
+			hero.loadout.fresh = v
 var hero_mode := "normal"
 ## NORMAL OR HARDCORE (game/modes.ts; game.ts die, wakes, wakeSave, losses; main.ts wake; ui/panels.ts drawDeath, wakeLine): his
 ## rulebook's “Every hero is made in one of two modes, picked at the start and kept for life.” A NORMAL hero who falls in a dungeon
@@ -971,6 +987,8 @@ func _ready() -> void:
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
 	Loot.xp_by_level_shown_arg = int(_arg("xplevelshown")) if _arg("xplevelshown") != "" else -1
+	# (THE SECOND SLOTS LATER: `--slotslater=1` the rule on for a run, `=0` off: words.gd SLOTS_LATER)
+	Words.slots_later_arg = int(_arg("slotslater")) if _arg("slotslater") != "" else -1
 	# (the checks written for the Warrior's Whirlwind give him its talent; `--whirl1`, his one-spin Whirl as he starts: talents.gd)
 	preload("res://scripts/talents.gd").checks_whirlwind = _arg("shots") != "" and _arg("whirl1") == ""
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
@@ -1028,6 +1046,11 @@ func _ready() -> void:
 	add_child(shop)
 	music = Music.new()
 	add_child(music)
+	# (THE AUDIO OPTIONS, audio_opts.gd: the sliders' levels read back from the device's settings, with its switch on; `--audio=1`
+	# turns it on for a run)
+	if _arg("audio") != "":
+		AudioOpts.AUDIO_OPTIONS = _arg("audio") == "1"
+	AudioOpts.restore()
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -1148,7 +1171,7 @@ func _ready() -> void:
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "obelisks", "summontargets"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "obelisks", "summontargets", "audiooptions"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -1246,6 +1269,8 @@ func _ready() -> void:
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
 		woke = true
+	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER: an old save's closed slot told once, as he comes in, in the word colour)
+	say_slot_note()
 	# (THE START SCREEN, every time the game begins (title.gd): the game waiting behind it, a saved hero in his town, till CONTINUE
 	# or a new hero; not as a fallen hero wakes, nor as a new hero picked over a saved one begins, warping in)
 	if not fresh.is_empty():
@@ -2790,6 +2815,39 @@ func offer_word(_w: String) -> void:
 		_inv.toggle()
 
 
+## A NEW WORD SLOT'S MOMENT (words.gd SLOT_MOMENT_LOOK): a slot has just opened on `side` ("front" or "behind") of his attacks:
+## its moment at the top of the screen and on the plates, and the slot marked on the gear screen till a word is first set in it.
+## Called as the slot opens (Build's, words.gd SLOT_MOMENT: loot.gd gain_xp, once the attacks' own slots have grown); nothing is
+## drawn of it while the look is off.
+func slot_moment(side: String) -> void:
+	var L = hero.loadout
+	var n := 0
+	for i in 3:
+		n = maxi(n, (L.front[i] if side == "front" else L.behind[i]).size())
+	if n <= 0:
+		return
+	# (in front the new slot is the one beside the move's name, the last; behind, the one furthest from it, the last too)
+	slot_toast = {"side": side, "k": n - 1, "n": n, "t": 0.0}
+	# (each open move's own last slot on that side, empty: the Third Word's tap has one more in front than the others)
+	for i in 3:
+		var g: Array = L.front[i] if side == "front" else L.behind[i]
+		if not g.is_empty() and g[g.size() - 1] == null:
+			slot_fresh["%d:%s:%d" % [i, side, g.size() - 1]] = true
+
+
+## An old save's closed slot (save.gd restore_run): its lines said once in the feed, in the word colour; then gone.
+func say_slot_note() -> void:
+	for line in slot_note:
+		loot.say(str(line), loot.MSG_WORD)
+	slot_note = []
+
+
+## Whether a new slot's moment is up on the screen (its look on, not yet over): the level-up's offer of a held word waits for it
+## (loot.gd _offer), so that the gear screen does not open over it.
+func slot_moment_up() -> bool:
+	return Words.SLOT_MOMENT_LOOK and not slot_toast.is_empty()
+
+
 ## The word has been put on Strike: the guide shows what it does for a while (guide.gd USE).
 func word_placed() -> void:
 	guide.use_t = 10.0
@@ -2930,7 +2988,7 @@ func _wu_reads(s: int) -> Array:
 ##   (none); a carrier struck dead on floor 3, its word lying and taken up (WORD FOUND); the boss's word; the Stoker's gear,
 ##   the crank, the furnace out (the quest told, the line that sends him back); floor 3's sealed door, which wants FLAME; a
 ##   word from an ordinary monster and from a chest (their chances made certain); the armourer's word, HEAVY, and his
-##   shelves again; HEAVY set where POWER was; at level 15, a second slot in front, "One damage word per side", and a word
+##   shelves again; HEAVY set where POWER was; at level 20, a second slot in front, "One damage word per side", and a word
 ##   set into the exact slot pressed, the first of the two empty; the fallen wordsmith's satchel for a hero whose ring was
 ##   lit before he searched one, his first word laid by him, announced large and offered its place at the next quiet
 ##   moment; and the fallen wordsmith on floor 3 for a hero with neither the lit ring nor the stone who has searched none.
@@ -3418,8 +3476,10 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _snap(dir + "/w29_heavy_strike.png")
 	_wu(names.call()[0] == "%s Strike of Venom" % rw_front and int(loot.words.get(rw, 0)) == 0 and int(loot.words["power"]) == 2, "HEAVY set in front of Strike where POWER was: '%s'; POWER back among his words x%d; its lines: %s" % [names.call()[0], int(loot.words["power"]), L.r(0)["lines"]])
 
-	# --- at level 15 (not come to on floors 1 to 5; set here to show the rule): a second slot in front, one damage word a side
-	loot.level = 15
+	# --- at the second in front's level (15; 20 with words.gd SLOTS_LATER on; not come to on floors 1 to 5; set here to show the
+	# rule): a second slot in front, one damage word a side
+	var second_front: int = int(Words.slot_opens()["front"][1])
+	loot.level = second_front
 	loot.derive()
 	loot.words["frost"] = int(loot.words.get("frost", 0)) + 1
 	_inv._press("word", "power")
@@ -3429,7 +3489,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 1])
 	await _wait(0.2)
 	await _snap(dir + "/w30_one_damage_word_per_side.png")
-	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == 1, "level 15: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
+	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == 1, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
 	_inv.toggle()
 	await _wait(0.3)
 	await _snap(dir + "/w31_two_slots_in_front_at_the_bottom.png")
@@ -3961,8 +4021,22 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "title_live":
 		await preload("res://scripts/check_title.gd").new().live(self, hero, dir)
 		return
+	# (THE AUDIO OPTIONS: the buses, the sliders on the start screen and the pause panel, kept with the device: check_audio_options.gd)
+	if _arg("only") == "audiooptions":
+		await load("res://scripts/check_audio_options.gd").new().run(self, hero, dir)
+		return
 	if _arg("only") == "trial":
 		await preload("res://scripts/check_title.gd").new().trial_run(self, hero, dir)
+		return
+	# (A NEW WORD SLOT'S MOMENT, Art's, words.gd SLOT_MOMENT_LOOK: the pictures and the film for him: film_slot_moment.gd)
+	if _arg("only") == "slotmoment":
+		await load("res://scripts/film_slot_moment.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER, and a new slot's moment begun, SLOT_MOMENT: check_slots_later.gd)
+	if _arg("only") == "slotslater":
+		await load("res://scripts/check_slots_later.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	if _arg("only") == "openings":
 		await preload("res://scripts/check_glows.gd").new().openings(self, hero, dir)

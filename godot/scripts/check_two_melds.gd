@@ -32,6 +32,10 @@ func run(main, hero, _dir: String) -> void:
 	h.talents = ["gswhirlwind"]
 	h.talents_changed()
 	M._kit_look()
+	# (every slot open, whatever the level, as the practice room has them (words.gd SLOTS_LATER: the second behind at 30): two melds
+	# behind the Strike; put back after, as check_damage_words.gd does)
+	var was_p: bool = h.loadout.practice
+	h.loadout.practice = true
 	h.loadout.set_level(20, true)
 	h.loadout.limit = "cooldown"
 	if h.kit != null:
@@ -63,6 +67,7 @@ func run(main, hero, _dir: String) -> void:
 	M._monsters.fx = fx_m
 	M.wakes.fx = fx_w
 	h.set_process(true)
+	h.loadout.practice = was_p
 	print("TWOMELDS DONE: %d of %d, wrong %s" % [n_ok, n_ok + bad.size(), str(bad)])
 
 
