@@ -3774,6 +3774,11 @@ CHECKS, 2 Dec 2026, by 22:12 UTC, on this branch, each alone with its own XDG_DA
 (and 24 of 24 again `--phone=585x1266 --upright=1`); `title_live` its 8 lines OK, done; `menus` 5 checks, 0 wrong. Not one
 SCRIPT ERROR.
 
+BROUGHT IN, 3 Dec 2026, ON (`AUDIO_OPTIONS` true), at his yes to the pictures, 2 Dec 2026, by pop-up: “Yes, put them in
+(Recommended)”; `--audio=0` puts it off for a run. The check puts the switch off itself for its "switch off" step. Checks, 3 Dec
+2026, by 00:49 UTC, the same way: `audiooptions` 24 of 24; `title_live` its 8 lines OK, done; `menus` 5 checks, 0 wrong. Not one
+SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

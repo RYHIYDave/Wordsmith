@@ -193,7 +193,8 @@ func run(main, hero, d: String) -> void:
 	_line(hit == "Effects" and click == "Effects", "a hit on Effects (%s), a click on Effects (%s)" % [hit, click])
 	_line(cry == "Voices" and spoken == "Voices", "the hero's death cry on Voices (%s), a spoken line (%s) on Voices (%s)" % [cry, line_path.get_file(), spoken])
 	_line(not music_buses.is_empty() and music_buses.all(func(x): return x == "Music"), "the music (the place's walk and the title theme) on Music: %s" % ", ".join(music_buses))
-	# THE SWITCH OFF
+	# THE SWITCH OFF (on in the game since his yes, 2 Dec 2026: put off here to see the options as they were)
+	AudioOpts.AUDIO_OPTIONS = false
 	var ts = M.title_up(M.place)
 	ts.pointer = Vector2(-50, -50)
 	await _frames(3)
