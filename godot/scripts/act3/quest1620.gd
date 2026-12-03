@@ -24,6 +24,7 @@ extends Node
 
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 const Words := preload("res://scripts/words.gd")
 const RoyalCards := preload("res://scripts/act3/royal_cards.gd")
 
@@ -256,7 +257,7 @@ func _part_taken(bit: int, what: String) -> void:
 	bird_parts |= bit
 	main.sfx.play("rare")
 	main.loot.say(_t("partGotBody" if what == "body" else ("partGotKey" if what == "key" else "partGotSpring"), parts_taken()), MSG_QUEST)
-	main.fx.event({"t": "text", "x": h.world.x, "y": h.world.y, "text": "SONGBIRD %d / 3" % parts_taken(), "color": "#e8dcc0"})
+	main.fx.event({"t": "text", "x": h.world.x, "y": h.world.y, "text": "SONGBIRD %d / 3" % parts_taken(), "color": "#" + QuestLook.name_color(PIECE).to_html(false)})
 
 
 # --- what lies (render.ts drops, 'quest': art/quest1620.ts keySprite, springSprite) ---
@@ -275,6 +276,8 @@ func _thing(what: String, at: Vector2) -> void:
 	label.up = 18.0
 	label.z_index = 60
 	node.add_child(label)
+	# (QUEST_ITEM_LOOK: its name in the quests' green, its light and its shaft: quest_look.gd)
+	QuestLook.mark(node, label, main.look)
 	_things.append({"what": what, "at": at, "node": node, "age": 0.0})
 
 
@@ -497,7 +500,8 @@ class _Thing extends Node2D:
 		if _mote >= 0.1:
 			_mote = 0.0
 			if randf() < 0.3:
-				q.main.fx.mote(at.x, at.y, PackedColorArray([Color("#7fe8ff"), Color.WHITE]))
+				# (QUEST_ITEM_LOOK: its motes in the quests' green, not the friend's cyan)
+				q.main.fx.mote(at.x, at.y, PackedColorArray([QuestLook.name_color(Color("#7fe8ff")), Color.WHITE]))
 
 	func _draw() -> void:
 		var pop := sin(age / 0.4 * PI) * 9.0 if age < 0.4 else 0.0

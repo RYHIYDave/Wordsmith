@@ -44,6 +44,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 
 ## (art/key_bearers.ts KEY_K: how many times as big as their cultists they are; art/new_mobs3.ts TILE3: so many of a figure's
 ## own lengths to a tile)
@@ -464,6 +465,8 @@ class TempleKey extends Node2D:
 	var at := Vector2.ZERO
 	var from := Vector2.ZERO
 	var t := 0.0
+	## (QUEST_ITEM_LOOK: what holds its name and its green, once it lies)
+	var _named: Node2D = null
 
 	func _ready() -> void:
 		position = Iso.to_screen(from.x, from.y)
@@ -485,6 +488,17 @@ class TempleKey extends Node2D:
 			mgr.sfx.play("gold", linear_to_db(0.9))
 		var on := _on_floor()
 		position = Iso.to_screen(on.x, on.y)
+		# (QUEST_ITEM_LOOK, once it lies: its name over it in the quests' green, its light and its shaft: quest_look.gd)
+		if QuestLook.QUEST_ITEM_LOOK and t >= fall and _named == null:
+			_named = Node2D.new()
+			var lift: float = mgr.map.lift_at(at.x, at.y) if mgr.map != null else 0.0
+			_named.position = Vector2(0.0, -lift)
+			add_child(_named)
+			var label = load("res://scripts/loot.gd")._Tag.new()
+			label.text = "Temple key"
+			label.z_index = 60
+			_named.add_child(label)
+			QuestLook.mark(_named, label, mgr.perils.look if mgr.perils != null else null)
 		# (lying, its light in the dark round it, so that it is seen: render/act1_fx/keybearers.ts)
 		if t >= fall and mgr.perils != null and mgr.perils.look != null:
 			mgr.perils.look.spot(Iso.to_screen(at.x, at.y) / 2.0 + Vector2(0, -2), 20.0 + 4.0 * sin(t * 3.0), 0.45)
@@ -516,7 +530,8 @@ class TempleKey extends Node2D:
 		if high > 0.5:
 			draw_colored_polygon(_oval(foot, 6.0, 3.0), Color(0, 0, 0, 0.3))
 		# (lying, its light on the floor round it, so that it is seen)
-		if t >= fall:
+		# (QUEST_ITEM_LOOK: the green light on the floor stands for this one: quest_look.gd)
+		if t >= fall and not QuestLook.QUEST_ITEM_LOOK:
 			var r := 2.0 * (20.0 + 4.0 * sin(t * 3.0))
 			for k in 3:
 				draw_colored_polygon(_oval(foot + Vector2(0, -4), r * (1.0 - 0.3 * k), r * 0.5 * (1.0 - 0.3 * k)), Color(BRASS[3], 0.09))
