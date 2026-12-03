@@ -797,6 +797,14 @@ static var levels2_arg := false
 ## (loot.gd PAY_HELD, which comes on with any of them). `--longer=7,8,10` (or any of them) for the checks and pictures.
 const LONGER := {7: false, 8: false, 10: false}
 static var longer_arg := []
+## THE LEDGE ROAD'S LOOKOUTS' LOOK (the art lane's: src/game/longer_floors.ts LOOKOUT_ART, src/art/lookouts.ts; his pick of 13 Oct
+## 2026 for the Ledge Road, “Mostly one way, views at turns (Recommended)”). With floor 7 longer, each of its three lookouts dressed
+## as a place to stop: a rail of bleached timber along its lip, a cairn, a viewing stone, its own pieces (a wind-bent pine; a cold
+## hearth and a coil of rope; a streamer on the wind and the rail broken); under its lip the cliff's face falls into cloud and the
+## sky opens, the town far below in it (look.gd _Sky `views`). Its recorded look is assets/looks/floor7v3_lookouts* (the pictures
+## that are the same as floor7v3's are that look's own). PICTURES FIRST: off until his yes. `--lookouts=1` for the checks and pictures.
+const LOOKOUT_ART := false
+static var lookout_art_arg := false
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
 var pay_held_given := {}
@@ -824,6 +832,15 @@ static func files_of(where: String) -> String:
 		if FileAccess.file_exists("res://assets/%sv2/layout.json" % where):
 			return where + "v2"
 	return where
+
+
+## The name a place's recorded look goes by: its files' (files_of), or with THE LOOKOUTS' LOOK on (LOOKOUT_ART, `--lookouts=1`)
+## and the Ledge Road laid longer, its look with the lookouts dressed, where it is recorded.
+static func look_of(where: String) -> String:
+	var f := files_of(where)
+	if f == "floor7v3" and (LOOKOUT_ART or lookout_art_arg) and Look.has_look(f + "_lookouts"):
+		return f + "_lookouts"
+	return f
 
 
 ## The folder of a place's files.
@@ -1021,6 +1038,8 @@ func _ready() -> void:
 	for n in _arg("longer").split(",", false):
 		longer_arg.append(int(n))
 	Loot.pay_held_arg = int(_arg("payheld")) if _arg("payheld") != "" else -1
+	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
+	lookout_art_arg = _arg("lookouts") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1796,7 +1815,7 @@ func _build(where: String, arrive: String) -> void:
 		loot.roll_word_stock(last_floor)
 
 	# THE PLACE'S LOOK as the game draws it (look.gd), where tools/godot_looks.ts has recorded one; else the plain ground
-	var looked := Look.has_look(files_of(where))
+	var looked := Look.has_look(look_of(where))
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
@@ -1842,7 +1861,7 @@ func _build(where: String, arrive: String) -> void:
 		TownStairs.blocked = where == "town" and town_stairs_blocked()
 	if looked:
 		look = Look.new()
-		look.place = files_of(where)
+		look.place = look_of(where)
 		# (floor 2 under one night sky, look.gd F2_SKY; `--f2sky=1` for its pictures)
 		look.f2_sky = look.F2_SKY or _arg("f2sky") == "1"
 		look.f2_keep = look.F2_KEEP or _arg("f2keep") == "1"
@@ -4489,6 +4508,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
 	if _arg("only") == "longer":
 		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE LEDGE ROAD'S LOOKOUTS' LOOK, its pictures and film: check_lookouts.gd, with --longer=7 --lookouts=1)
+	if _arg("only") == "lookouts":
+		await preload("res://scripts/check_lookouts.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)

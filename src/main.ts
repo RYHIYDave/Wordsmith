@@ -1,6 +1,7 @@
 // Entry point: builds the art, then runs the frame loop that ties input, rules, drawing and
 // interface together.
 
+import { LOOKOUT_ART } from './game/longer_floors';
 import { TEMPLE_DOOR } from './art/temple_door';
 import { STORIES } from './game/stories';
 import { LAIR_STORY } from './art/lair_story';
@@ -3617,6 +3618,8 @@ function start(carried: unknown, hot: HotHook | undefined): void {
     mothFx: mothFxBytes,
     /** THE FOREST AS A FEW PICTURES (render/tops_cache.ts): its switch (renderer.topsCache has what it did). */
     topsCache: TOPS_CACHE,
+    /** (LONGER, floor 7) THE LEDGE ROAD'S LOOKOUTS' LOOK's switch (game/longer_floors.ts), for the Godot port's recording of their views. */
+    lookoutArt: LOOKOUT_ART,
     /** THE NEXT VERSION'S LOOKS, each off until he has seen it (his pictures: tools/scenarios/looks_next.mjs). */
     looks: { BODIES, ALTAR_GOES, DRESS_EDGES, PINE_PATH, F8F9_FIX, F9_LAIRS },
     /** The level-up choice opens by itself in a quiet moment. Tests that need an uninterrupted fight switch this off. */

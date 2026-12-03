@@ -563,7 +563,7 @@
         // pace, not where they fall on this screen: written down on their own, REC.sky)
         const od = d.renderer.outdoor;
         const sv = REC.srcs[e.src];
-        if (od && sv && (sv === od.sky || (od.town && sv === od.town.cvs))) { note('the sky (its own layer)'); continue; }
+        if (od && sv && (sv === od.sky || (od.town && sv === od.town.cvs) || (od.views && od.views.some((v) => v.cvs === sv)))) { note('the sky (its own layer)'); continue; }
         const q = drawOf(e, note);
         if (!q) continue;
         if (nearHero(q.x, q.y, q.w, q.h)) { note('by the hero'); continue; }
@@ -1720,6 +1720,10 @@
     return {
       wrap: od.sky.width, h: od.sky.height, done: od.skyDone, png: od.sky.toDataURL('image/png').split(',')[1],
       town: town ? { x: town.x, y: town.y, w: town.cvs.width, h: town.cvs.height, png: town.cvs.toDataURL('image/png').split(',')[1] } : null,
+      // (LOOKOUT_ART: the town as each of the Ledge Road's lookouts sees it, near its lip: render/outdoor.ts paintLookoutViews)
+      views: od.land.lookouts && od.paintLookoutViews && window.__dbg.lookoutArt && window.__dbg.lookoutArt.on
+        ? od.paintLookoutViews().map((v) => ({ at: v.at, lx: v.lx, ly: v.ly, dx: v.dx, y: v.y, w: v.cvs.width, h: v.cvs.height, png: v.cvs.toDataURL('image/png').split(',')[1] }))
+        : null,
     };
   };
 })();

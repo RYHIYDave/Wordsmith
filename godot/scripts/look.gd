@@ -1487,6 +1487,10 @@ func _make_sky(S: Dictionary) -> void:
 	if S.has("town"):
 		sky.town = load(DIR + str(S["town"]["pic"]))
 		sky.town_x = float(S["town"]["x"])
+	# (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the town as each sees it, near its lip)
+	for v in S.get("views", []):
+		sky.views.append(v)
+		sky.view_tex.append(load(DIR + str(v["pic"])))
 	layer.add_child(sky)
 	add_child(layer)
 	_sky_node = sky
@@ -2402,9 +2406,44 @@ class _Sky extends Node2D:
 	var town: Texture2D
 	## (where the town lies in the sky's land, picture pixels: the look's `sky.town.x`, or where the eyrie's film lays it)
 	var town_x := 0.0
+	## (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the town as each lookout sees it (render/outdoor.ts paintLookoutViews): its
+	## lip's middle on the world's picture (`lx`, `ly`; `at` its x), where its picture's left edge stands from the screen's middle
+	## with the camera there (`dx`; it slides at half the ground's pace, as the sky), its top in the sky's measure (`y`); whole
+	## with the camera within VIEW_FADE[0] of the lip (up and down counting 1.6 times), none past VIEW_FADE[1]; the eyrie's
+	## town not drawn with it)
+	var views: Array = []
+	var view_tex: Array = []
+	const VIEW_FADE := [420.0, 760.0]
+	## (and about the town far below, below the cloud under the lip, a few birds wheeling slowly in the air between: each its way round (picture pixels across and
+	## up and down, from the town's middle in the view's picture), how long once round, where it starts)
+	const BIRDS := [[150.0, 10.0, 14.0, 0.0], [110.0, 8.0, 11.0, 2.1], [190.0, 14.0, 19.0, 4.0], [80.0, 6.0, 9.0, 5.3]]
+	const BIRDS_AT := Vector2(325.0, 164.0)
+	var _t := 0.0
 
-	func _process(_dt: float) -> void:
+	## How much of lookout view `v` shows with the camera's middle at `c` (render/outdoor.ts viewShown).
+	static func view_shown(v: Dictionary, c: Vector2) -> float:
+		var d := Vector2(c.x - float(v["lx"]), (c.y - float(v["ly"])) * 1.6).length()
+		return clampf((VIEW_FADE[1] - d) / (VIEW_FADE[1] - VIEW_FADE[0]), 0.0, 1.0)
+
+	func _process(dt: float) -> void:
+		_t += dt
 		queue_redraw()
+
+	## The birds over a lookout's view whose picture's corner is at `at`, shown `a`: small dark wings, beating now and then.
+	func _birds(at: Vector2, a: float) -> void:
+		var col := Color(0.15, 0.16, 0.21, 0.9 * a)
+		for i in BIRDS.size():
+			var b: Array = BIRDS[i]
+			var ang := TAU * _t / float(b[2]) + float(b[3])
+			var p := at + BIRDS_AT + Vector2(cos(ang) * float(b[0]), sin(ang) * float(b[1]))
+			p = p.round()
+			# (gliding, wings spread in a shallow M, their tips a little down; every few seconds a few beats, the tips up)
+			var beat := fmod(_t * 1.3 + float(b[3]), 4.0) < 0.9 and fmod(_t * 6.0, 1.0) < 0.5
+			var tip := -4.0 if beat else 2.0
+			var elbow := -2.0 if beat else -1.0
+			for sd in [-1.0, 1.0]:
+				draw_polyline(PackedVector2Array([p, p + Vector2(4.0 * sd, elbow), p + Vector2(9.0 * sd, tip)]), col, 2.0)
+			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(3, 3)), col)
 
 	func _draw() -> void:
 		var vp := get_viewport()
@@ -2421,9 +2460,21 @@ class _Sky extends Node2D:
 		while x < size.x:
 			draw_texture_rect(tex, Rect2(x, top, wrap, h), false)
 			x += wrap
-		if town != null:
+		var seen := 0.0
+		if not views.is_empty() and cam != null:
+			var c: Vector2 = cam.get_screen_center_position()
+			for k in views.size():
+				var v: Dictionary = views[k]
+				var a := view_shown(v, c)
+				if a <= 0.0:
+					continue
+				seen = maxf(seen, a)
+				var at := Vector2(size.x / 2.0 + float(v["dx"]) + (float(v["at"]) - c.x) / 2.0, top + float(v["y"]) + float(S["horizon"]))
+				draw_texture(view_tex[k], at, Color(1, 1, 1, a))
+				_birds(at, a)
+		if town != null and seen < 1.0:
 			var tw: Dictionary = S["town"]
-			draw_texture(town, Vector2(town_x + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])))
+			draw_texture(town, Vector2(town_x + ox / 2.0, top + float(tw["y"]) + float(S["horizon"])), Color(1, 1, 1, 1.0 - seen))
 		if top + h < size.y:
 			draw_rect(Rect2(0, top + h, size.x, size.y - top - h), Color(str(S["haze"])))
 

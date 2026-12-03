@@ -154,6 +154,11 @@ func run(main, hero, dir: String) -> void:
 	M.go_to(place, "start")
 	await M._wait(3.0)
 	_line(M.place == place and M.map != null and M.map.w == int(lay["w"]), "laid: %s, %dx%d" % [M.place, M.map.w, M.map.h])
+	# (floor 7: THE LOOKOUTS' LOOK, main.gd LOOKOUT_ART: its own recorded look with it on, `--lookouts=1`; the floor's own with it off)
+	if d == 7:
+		var lk_on: bool = Main.LOOKOUT_ART or Main.lookout_art_arg
+		var want := "floor7v3_lookouts" if lk_on else "floor7v3"
+		_line(M.look != null and M.look.place == want, "its look %s (the lookouts' look %s)" % [M.look.place if M.look != null else "none", "on" if lk_on else "off"])
 	var got := _reach(Vector2i(int(floor(M.map.start.x)), int(floor(M.map.start.y))))
 	var reached := 0
 	for i in got.size():

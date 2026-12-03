@@ -199,9 +199,24 @@ function mountainside(x: number, y: number, px: number, py: number, back: number
  */
 export const LEDGE_RIM = { on: true, rim: 1.7, shade: { wide: 2.0, dark: 0, at: [0.7, 0.85] as const, sun: 1.7, sunDark: 0.26, most: 0.5 } };
 
-/** THE LEDGE ROAD'S GROUND, for a level whose drop is where `drop` says. */
-export function ledgeLook(drop: (x: number, y: number) => boolean): TerrainLook {
+/**
+ * (THE LEDGE ROAD'S LOOKOUTS, game/longer_floors.ts LOOKOUT_ART, off) THE FACE UNDER A LOOKOUT FALLS INTO CLOUD: cut short
+ * `short` picture pixels under the lip (its foot wandering), into a bank of the sky's own clouds, lit on its round tops from the
+ * upper left, thinning out below in the dither; past it nothing is painted, and the sky opens with the land far below and the
+ * town in it (render/outdoor.ts). `opening(ex, ey)`: how far (0 to 1) the edge at world (ex, ey) is a lookout's lip.
+ */
+export const LOOKOUT_CLOUD = { short: 46, thin: 0.62 };
+function lookoutCloud(t: number, lit: number, px: number, py: number): RGB | null {
+  if (t > LOOKOUT_CLOUD.thin && bayer(px, py) < (t - LOOKOUT_CLOUD.thin) / (1 - LOOKOUT_CLOUD.thin)) return null;
+  if (lit > 0.72) return CLOUD[4];
+  if (lit > 0.42) return CLOUD[3];
+  return t < 0.4 ? CLOUD[2] : t < 0.7 ? CLOUD[1] : CLOUD[0];
+}
+
+/** THE LEDGE ROAD'S GROUND, for a level whose drop is where `drop` says (and, LOOKOUT_ART, its lookouts' lips where `opening` says). */
+export function ledgeLook(drop: (x: number, y: number) => boolean, opening?: (ex: number, ey: number) => number): TerrainLook {
   return {
+    ...(opening ? { hangCut: { at: opening, short: LOOKOUT_CLOUD.short, cloud: lookoutCloud } } : {}),
     rise: 110,
     climb: 4,
     turnOver: 0.6,

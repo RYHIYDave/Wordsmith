@@ -4029,6 +4029,46 @@ be adjusted if we're in levels for more time.” His picks: “13–15 minutes (
   this branch's. `tsc --noEmit` clean. The looks re-recorded, "the same level" as each floor's layout.json and its strongholds'
   halls. Not one SCRIPT ERROR.
 
+## The Ledge Road's three lookouts drawn (the Art lane, 3 Dec 2026; LOOKOUT_ART OFF until his yes to the pictures)
+
+Floor 7 laid longer (above) has three lookouts at turns of its trail, his pick for the Ledge Road “Mostly one way, views at turns
+(Recommended)”: a wider ledge on the drop side, a chest, quiet. Until now each was the road's own ground. Now, with the switch
+on, each is a place to stop and look out.
+- THE SWITCH: `src/game/longer_floors.ts LOOKOUT_ART` and main.gd `LOOKOUT_ART`, both false (`--lookouts=1` for a run). Off, the
+  floor is exactly as Build left it: the same dressing, the same look `floor7v3`, the same sky. On (and floor 7 longer), the
+  look is `floor7v3_lookouts` (main.gd `look_of`): only its pictures that differ are its own (the sheet, 19 ground blocks, the
+  three views); the rest are floor7v3's.
+- WHAT STANDS AT EACH (`src/art/lookouts.ts`, laid by `src/game/act1_dress.ts dressLookouts`, last of all and with its own
+  numbers, so nothing else on the floor moves): A RAIL along the lip over the drop, posts of bleached timber wedged in stones
+  every 1.3 tiles, a pole lashed between their heads and a rope sagging under it, each run turned as the lip turns; a CAIRN at
+  its first end; A VIEWING STONE set back from the lip's middle, facing out, kept clear of the chest on the screen as well as on
+  the ground. Then each its own: the first, a wind-bent pine at the rail's far end and flowers in the rock; the second, a cold
+  hearth (a ring of blackened stones, a kettle on its side), a climber's coil of rope and pitons, stones stacked small; the
+  third, a streamer of old red cloth on a pole at the lip, waving (8 frames), its rail broken in the middle (a post leaning out,
+  the pole snapped and hanging), stones stacked small, a feather caught on the rock. The viewing stone is each its own too: a
+  long slab on rubble; a slab with an upright to lean on; two slabs stepped. Every piece is walked through: the walkable ground
+  is Build's to the tile, and nothing is laid on or before the chest or the barrels. (The third lookout also holds the cult's
+  camp that Build's dressing put there: tent, skull standard, watchfire; left as it is.)
+- THE VIEW OUT: under each lookout's lip the cliff's face, which elsewhere hangs down past the screen, is cut short and falls
+  into a bank of cloud (`art/terrain.ts hangCut`, `art/ledge.ts LOOKOUT_CLOUD`): round puffs lit from the upper left, a second
+  row of them lower down, its foot thinning into the sky; the bank runs on more thinly along the rock to either side. Below it
+  the sky opens, and in it the town far below as that lookout sees it (`render/outdoor.ts paintLookoutViews`: the eyrie's own
+  town and swamp, smaller and hazier the further off; held under the lip, sliding with the sky; whole within 420 picture pixels
+  of the lip's middle and gone by 760, the eyrie's town hidden while it shows). In the app, a few birds wheel slowly round the
+  town below (look.gd `_Sky._birds`).
+- HOW IT IS MADE: the look recorded as floor 7's v3 (`node tools/godot_record.mjs 7 --suffix v3 --page <page>`), the page built
+  with `LEVELS2.on`, `LONGER.floors[7]` and `LOOKOUT_ART.on` true in the sources for the build alone; the pictures that are the
+  same as floor7v3's, byte for byte, are dropped and the rest renamed `floor7v3_lookouts*`. "the same level as
+  godot/assets/floor7v3/layout.json". The recorder writes each view as `<name>_skyview<k>.png` and `sky.views` in the look.
+- THE PICTURES: `--only=lookouts --longer=7 --lookouts=1` (`check_lookouts.gd`): the look in use, the three views, at each
+  lookout the hero at its lip (f7_lookout_<k>.png, its view shown whole), the second seen wider (f7_lookout_wide.png), and a film
+  of him walking up to it off to the side of its chest and standing at its lip (film/f<nnnn>.png, 15 a second).
+- CHECKS, 3 Dec 2026, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver opengl3
+  --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `lookouts --longer=7 --lookouts=1` 7 checks, all
+  OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks, all OK (its
+  look floor7v3_lookouts; the lookouts' nearest monsters 14.9, 15.1 and 16.3 tiles off, as off); `quests610 --longer=7,8,10` 42
+  of 42. `tsc --noEmit` clean. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
