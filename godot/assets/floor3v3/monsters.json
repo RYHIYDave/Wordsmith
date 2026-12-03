@@ -13601,7 +13601,7 @@
   {
    "id": 252,
    "kind": "chained",
-   "name": "Frost Poison Chained One",
+   "name": "Lightning Poison Chained One",
    "x": 167.5,
    "y": 35.5,
    "r": 0.7,
@@ -13620,7 +13620,7 @@
    "cd": 0,
    "packId": -2,
    "anim": "idle",
-   "animT": 2.6482590443920344,
+   "animT": 2.7465262713376433,
    "flash": 0,
    "burnT": 0,
    "burnDps": 0,
@@ -13644,10 +13644,10 @@
    "atk": 0,
    "dead": false,
    "xp": 345,
-   "seed": 0.620493616675958,
+   "seed": 0.18996710632927716,
    "figure": "chained",
    "words": [
-    "frost",
+    "lightning",
     "poison"
    ],
    "half": [],

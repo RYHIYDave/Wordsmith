@@ -13,6 +13,7 @@
 import { doorMiddle, doorTiles } from './doors';
 import type { DoorInst } from './doors';
 import type { DoorSpot } from './types';
+import { T_FLOOR } from './types';
 import type { Level } from './state';
 import type { Threshold } from './lair_way';
 
@@ -219,4 +220,47 @@ export function keyGateGround(L: Level): boolean {
   let n = 0;
   for (let k = 1; k <= 13; k++) for (let j = -5; j <= 5; j++) if (open(g.mid.x + k * g.face.x + j * a.x, g.mid.y + k * g.face.y + j * a.y)) n++;
   return n >= 100;
+}
+
+/**
+ * FLOOR 5 LONGER: THE TEMPLE SHUT BY ITS DOOR. Whether, the door shut and every other door and gate open, no tile of the temple (its
+ * rooms, his hall) is reached on foot from where he comes in. A longer floor laid with two rooms so near that the whole of the wall
+ * between them opens (the threshold a run longer than the door's three tiles) leaves a way round the door: laid again (level.ts).
+ */
+export function templeSealed(L: Level): boolean {
+  const f = L.floor;
+  const W = f.w;
+  const T = L.temple;
+  const door = T ? L.doors[T.door] : null;
+  if (!door) return false;
+  const shut = new Set(doorTiles(f, door.spot));
+  const other = new Set<number>();
+  for (const d of L.doors) if (d !== door) for (const i of doorTiles(f, d.spot)) other.add(i);
+  const inside = new Set<number>();
+  for (const r of f.rooms) {
+    if (!(r.temple || r.kind === 'boss')) continue;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) inside.add(y * W + x);
+  }
+  const s0 = Math.floor(f.start.y) * W + Math.floor(f.start.x);
+  const seen = new Uint8Array(W * f.h);
+  seen[s0] = 1;
+  const q = [s0];
+  while (q.length) {
+    const i = q.pop()!;
+    if (inside.has(i)) return false;
+    const x = i % W;
+    const y = Math.floor(i / W);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= f.h) continue;
+      const j = ny * W + nx;
+      if (seen[j] || shut.has(j)) continue;
+      if (L.walk[j] === 1 || f.tiles[j] === T_FLOOR || other.has(j)) {
+        seen[j] = 1;
+        q.push(j);
+      }
+    }
+  }
+  return true;
 }

@@ -20,6 +20,10 @@
 ##         the Knife's line and hurry, the Knife's last line.
 ##   BOTH: an endless level's floor 5: neither keybearer there, the door open, no key gate.
 ## A line a thing; then the sum, KEYGATE.
+## FLOOR 5 LONGER (`--longer=5`, main.gd LONGER): the same, on the longer floor: the ground before the door laid where the door now
+## is (layout.json `keyGate`), so each spot above is carried to it from today's door, turned with it (today's middle (129.5, 115.5)
+## to keyGate.mid, today's west, the way he comes, to keyGate.face); the Knife's and the Flame's first spots, room 10 (keyGate.room), "room 16" (the
+## room the Knife first stands in) and "room 9" (the way's room before room 10) as the floor has them (monsters.json, layout.json).
 ## `--only=keygatefilm` (`film`): the pictures for him, the switches on: the meeting at the door as he walks up, both waking, the
 ## lines over them, the Knife falling and the Flame quickening, the keys falling, the Flame falling, the keys taken, the door
 ## opening; phone-size stills (the window's own size) and the frames of a film (every second frame, with what happens told in
@@ -36,6 +40,16 @@ var h
 var n := 0
 var bad: Array = []
 var dir := ""
+## (today's spots to the floor's: the door's middle and the way they face, today's on today's floor; the rooms as the floor has
+## them: `_rooms`; `shift`: whether the floor's door is not today's)
+var shift := Vector2.ZERO
+var g_mid := Vector2(129.5, 115.5)
+var g_face := Vector2(-1, 0)
+var knife_room := {}
+var r9_packs: Array = [17, 18, 19]
+var r16_packs: Array = [27]
+var knife_at := Vector2(66.5, 139.5)
+var flame_at := Vector2(120.5, 117.5)
 
 
 func _line(ok: bool, what: String) -> void:
@@ -78,6 +92,63 @@ func _of_packs(ids: Array) -> Array:
 	return M._monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and ids.has(o.pack_id))
 
 
+## A spot of today's floor where the floor has it: so far out from the door and so far across as today's, the door's way turned.
+func _p(x: float, y: float) -> Vector2:
+	var d := Vector2(x, y) - Vector2(129.5, 115.5)
+	var k := -d.x
+	var j := d.y
+	return g_mid + g_face * k + Vector2(g_face.y, -g_face.x) * j
+
+
+## The floor's own: the door's offset; the Knife's and the Flame's first spots; the Knife's first room and its packs; the way's room
+## before room 10 and its packs (on today's floor: (66.5, 139.5), (120.5, 117.5), room 16 and pack 27, room 9 and packs 17 to 19).
+func _rooms() -> void:
+	var map = M.map
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % M.files_of("floor5")))
+	for o in J["monsters"]:
+		if str(o["kind"]) == "keyblade":
+			knife_at = Vector2(float(o["x"]), float(o["y"]))
+		elif str(o["kind"]) == "keyflame":
+			flame_at = Vector2(float(o["x"]), float(o["y"]))
+	var r10 := 10
+	shift = Vector2.ZERO
+	g_mid = Vector2(129.5, 115.5)
+	g_face = Vector2(-1, 0)
+	if map.key_gate != null:
+		g_mid = Vector2(float(map.key_gate["mid"]["x"]), float(map.key_gate["mid"]["y"]))
+		g_face = Vector2(float(map.key_gate["face"]["x"]), float(map.key_gate["face"]["y"]))
+		shift = g_mid - Vector2(129.5, 115.5) + Vector2(0.001, 0.0)
+		r10 = int(map.key_gate["room"])
+	var path10 := -9
+	for r in map.rooms:
+		if int(r["id"]) == r10:
+			path10 = int(r["path"])
+	r9_packs = []
+	r16_packs = []
+	for r in map.rooms:
+		var rx := float(r["x"])
+		var ry := float(r["y"])
+		if knife_at.x >= rx and knife_at.x < rx + float(r["w"]) and knife_at.y >= ry and knife_at.y < ry + float(r["h"]):
+			knife_room = r
+		for i in map.packs.size():
+			if int(map.packs[i]) != int(r["id"]):
+				continue
+			if int(r["path"]) == path10 - 1 and path10 > 0:
+				r9_packs.append(i)
+	for i in map.packs.size():
+		if not knife_room.is_empty() and int(map.packs[i]) == int(knife_room["id"]):
+			r16_packs.append(i)
+	print("KEYGATE the floor's: the door's middle %s, they face %s; the Knife first at %s (room %s, packs %s), the Flame at %s; room 10 = %d, the room before it's packs %s" % [g_mid, g_face, knife_at, knife_room.get("id", "-"), r16_packs, flame_at, r10, r9_packs])
+
+
+func _in_knife_room(x: float, y: float) -> bool:
+	if knife_room.is_empty():
+		return false
+	var rx := float(knife_room["x"])
+	var ry := float(knife_room["y"])
+	return x >= rx and x <= rx + float(knife_room["w"]) and y >= ry and y <= ry + float(knife_room["h"])
+
+
 func _near(a: Vector2, b: Vector2) -> bool:
 	return a.distance_to(b) < 0.01
 
@@ -93,7 +164,7 @@ func _msgs() -> Array:
 
 ## The floor's monsters as monsters.json has them, by pack.
 func _json_packs(ids: Array) -> Array:
-	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor5/monsters.json"))
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % M.files_of("floor5")))
 	return J["monsters"].filter(func(o): return ids.has(int(o["packId"])))
 
 
@@ -140,6 +211,7 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	await _go("floor5")
+	_rooms()
 	var on: bool = M.key_holders_on()
 	var words: bool = M.key_holder_lines_on()
 	print("KEYGATE switches: KEY_HOLDERS_AT_GATE %s, KEY_HOLDERS_LINES %s (on floor 5: %s, %s)" % [M.KEY_HOLDERS_AT_GATE, M.KEY_HOLDERS_LINES, on, words])
@@ -154,10 +226,12 @@ func run(main, hero, d: String) -> void:
 func _off() -> void:
 	var kn = _kind("keyblade")
 	var fl = _kind("keyflame")
-	var shades := _of_packs([20])
-	_line(kn != null and fl != null and _near(kn.world, Vector2(66.5, 139.5)) and _near(fl.world, Vector2(120.5, 117.5)) and shades.size() == 5 and M.key_gate == null and not M.temple.keepers,
-		"off: the Knife at %s, the Flame at %s, room 10's shades %d, key gate %s, the door's keepers line %s" % [kn.world if kn else "-", fl.world if fl else "-", shades.size(), M.key_gate, M.temple.keepers])
-	_set_hero(Vector2(127.0, 115.5))
+	var r10ids: Array = range(M.map.packs.size()).filter(func(i): return int(M.map.packs[i]) == (10 if M.map.key_gate == null else int(M.map.key_gate["room"])))
+	var shades := _of_packs(r10ids)
+	var want10 := _json_packs(r10ids).size()
+	_line(kn != null and fl != null and _near(kn.world, knife_at) and _near(fl.world, flame_at) and shades.size() == want10 and want10 > 0 and M.key_gate == null and not M.temple.keepers,
+		"off: the Knife at %s, the Flame at %s, room 10's %d of %d (packs %s), key gate %s, the door's keepers line %s" % [kn.world if kn else "-", fl.world if fl else "-", shades.size(), want10, r10ids, M.key_gate, M.temple.keepers])
+	_set_hero(_p(127.0, 115.5))
 	await _wait(1.0, func(): return M.temple.told)
 	_line(M.temple.told and _msgs().has(Temple.MINE_LINE) and not _msgs().has(Temple.KEEPERS_LINE), "off: the door's first line with no key: %s" % [_msgs().filter(func(s): return s.begins_with("Two chains"))])
 
@@ -170,25 +244,29 @@ func _on(words: bool) -> void:
 		_line(false, "on: no key gate (%s) or a keybearer missing (%s, %s)" % [G, kn, fl])
 		return
 	# THE TWO ON THEIR SPOTS
-	var in16 := func(m): return m.world.x >= 62.0 and m.world.x <= 70.0 and m.world.y >= 136.0 and m.world.y <= 142.0
-	_line(_near(kn.world, Vector2(122.5, 116.5)) and _near(fl.world, Vector2(125.5, 114.5)) and kn.face == Vector2(-1, 0) and fl.face == Vector2(-1, 0)
+	var in16 := func(m): return _in_knife_room(m.world.x, m.world.y)
+	_line(_near(kn.world, _p(122.5, 116.5)) and _near(fl.world, _p(125.5, 114.5)) and _near(kn.world, G.spot("keyblade")) and _near(fl.world, G.spot("keyflame")) and kn.face == g_face and fl.face == g_face
 		and kn.state == "sleep" and fl.state == "sleep" and kn.waits and fl.waits and not in16.call(kn) and not in16.call(fl),
 		"on: the Knife at %s, the Flame at %s, facing %s and %s, %s and %s, waiting %s and %s; in room 16: %s, %s" % [kn.world, fl.world, kn.face, fl.face, kn.state, fl.state, kn.waits, fl.waits, in16.call(kn), in16.call(fl)])
 	# ROOM 16, ROOM 10, ROOM 9
-	var daggers := _of_packs([27])
-	var want16 := _json_packs([27])
-	var at16 := daggers.size() == 5
+	var daggers := _of_packs(r16_packs)
+	var want16 := _json_packs(r16_packs)
+	var at16 := daggers.size() == want16.size()
 	for o in want16:
 		at16 = at16 and daggers.any(func(m): return _near(m.world, Vector2(float(o["x"]), float(o["y"]))))
-	var chests: Array = M.map.props.filter(func(p): return p["kind"] == "chest" and float(p["x"]) >= 62.0 and float(p["x"]) <= 70.0 and float(p["y"]) >= 136.0 and float(p["y"]) <= 142.0)
-	var r10: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.pack_id >= 0 and o.pack_id < M.map.packs.size() and int(M.map.packs[o.pack_id]) == 10)
-	var r9 := _of_packs([17, 18, 19])
-	var want9 := _json_packs([17, 18, 19])
-	var at9 := r9.size() == 15
+	var chests: Array = M.map.props.filter(func(p): return p["kind"] == "chest" and _in_knife_room(float(p["x"]), float(p["y"])))
+	var room10: int = G.room()
+	var r10: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.pack_id >= 0 and o.pack_id < M.map.packs.size() and int(M.map.packs[o.pack_id]) == room10)
+	var want10 := _json_packs(range(M.map.packs.size()).filter(func(i): return int(M.map.packs[i]) == room10)).size()
+	var r9 := _of_packs(r9_packs)
+	var want9 := _json_packs(r9_packs)
+	var at9 := r9.size() == want9.size() and want9.size() > 0
 	for o in want9:
 		at9 = at9 and r9.any(func(m): return _near(m.world, Vector2(float(o["x"]), float(o["y"]))) and m.state == "sleep")
-	_line(at16 and chests.size() == 2 and chests.all(func(p): return int(p["state"]) == 0) and r10.is_empty() and G.removed == 5 and at9,
-		"on: room 16's daggers %d where they were %s, its chests %d shut; room 10's packs on the floor %d (taken off %d); room 9's %d where they were, asleep %s" % [daggers.size(), at16, chests.size(), r10.size(), G.removed, r9.size(), at9])
+	# (today's: room 16's five daggers and two chests, room 10's five shades, room 9's fifteen)
+	var today_ok: bool = shift != Vector2.ZERO or (daggers.size() == 5 and chests.size() == 2 and G.removed == 5 and r9.size() == 15)
+	_line(at16 and chests.all(func(p): return int(p["state"]) == 0) and r10.is_empty() and G.removed == want10 and want10 > 0 and at9 and today_ok,
+		"on: room %s's (the Knife's first) %d where they were %s, its chests %d shut; room %d's packs on the floor %d (taken off %d of %d); the room before it's %d where they were, asleep %s" % [knife_room.get("id", "-"), daggers.size(), at16, chests.size(), room10, r10.size(), G.removed, want10, r9.size(), at9])
 	# THEIR NUMBERS AS TODAY
 	var nums := "the Knife %d life, blows %.1f to %.1f, hurry %.2f; the Flame %d life, blows %.1f to %.1f, hurry %.2f" % [kn.max_life, kn.dmg_min, kn.dmg_max, kn.h2.hurry, fl.max_life, fl.dmg_min, fl.dmg_max, fl.h2.hurry]
 	_line(roundi(kn.max_life) == 312 and roundi(fl.max_life) == 260 and absf(kn.dmg_min - 15.0) < 0.06 and absf(kn.dmg_max - 22.6) < 0.06 and absf(fl.dmg_min - 16.9) < 0.06 and absf(fl.dmg_max - 24.4) < 0.06
@@ -196,13 +274,13 @@ func _on(words: bool) -> void:
 	# NOT YET: 9.1 tiles from the Knife (room 9's held so that only the meeting could wake them: monsters.wake wakes even one that waits)
 	for m in r9:
 		m.waits = true
-	_set_hero(Vector2(113.4, 116.5))
+	_set_hero(_p(113.4, 116.5))
 	await _wait(0.6)
 	_line(kn.state == "sleep" and fl.state == "sleep" and not G.met, "the hero 9.1 tiles from the Knife (%.2f): nothing wakes (%s, %s, met %s)" % [h.world.distance_to(kn.world), kn.state, fl.state, G.met])
 	# THE MEETING
 	var woke := {}
 	var f0 := Engine.get_process_frames()
-	_set_hero(Vector2(113.6, 116.5))
+	_set_hero(_p(113.6, 116.5))
 	await _wait(1.0, func():
 		for m in [kn, fl]:
 			if m.state != "sleep" and not woke.has(m.kind):
@@ -232,7 +310,7 @@ func _on(words: bool) -> void:
 	if words and dir != "":
 		await _still("keygate_edge_lines")
 	# (he steps up, both in his sight: their names apart)
-	_set_hero(Vector2(117.5, 115.5))
+	_set_hero(_p(117.5, 115.5))
 	await _wait(0.25)
 	var apart2 := _apart(kn, fl)
 	_line(apart2[0], "he at 117.5, both in sight (drawn %s, %s): their names apart: %s" % [kn.visible, fl.visible, apart2[1]])
@@ -262,16 +340,16 @@ func _on(words: bool) -> void:
 	await _wait(1.5)
 	# HE FALLS
 	await _fall_and_back()
-	_line(_near(kn.world, Vector2(122.5, 116.5)) and _near(fl.world, Vector2(125.5, 114.5)) and kn.state == "sleep" and fl.state == "sleep" and kn.waits and fl.waits and not G.met and kn.face == Vector2(-1, 0),
+	_line(_near(kn.world, _p(122.5, 116.5)) and _near(fl.world, _p(125.5, 114.5)) and kn.state == "sleep" and fl.state == "sleep" and kn.waits and fl.waits and not G.met and kn.face == g_face,
 		"he falls after the meeting: both back on their spots (%s, %s), asleep (%s, %s), waiting (%s, %s), met %s" % [kn.world, fl.world, kn.state, fl.state, kn.waits, fl.waits, G.met])
-	_set_hero(Vector2(113.6, 116.5))
+	_set_hero(_p(113.6, 116.5))
 	await _wait(1.3, func(): return _count(G, "meet") == 2 and (not words or _count(G, "line keyflame") == 2))
 	_line(_count(G, "meet") == 2 and kn.state != "sleep" and fl.state != "sleep" and kn.waits and (not words or (_count(G, "line keyblade") == 2 and _count(G, "line keyflame") == 2 and _count(G, "card") == 2)),
 		"coming near again: the meeting again (%d meetings, the lines %d and %d, the name %d)" % [_count(G, "meet"), _count(G, "line keyblade"), _count(G, "line keyflame"), _count(G, "card")])
 	# A BLOW FROM 12 TILES
 	await _wait(2.5, func(): return not kn.waits)
 	await _fall_and_back()
-	_set_hero(Vector2(113.5, 114.5))
+	_set_hero(_p(113.5, 114.5))
 	await _wait(0.4)
 	var before: bool = G.met
 	l1 = fl.life
@@ -290,7 +368,7 @@ func _on(words: bool) -> void:
 	for k in keys:
 		_set_hero(k)
 		await _wait(1.0, func(): return not Keybearers.keys_lying(M._monsters).has(k))
-	_set_hero(Vector2(127.0, 115.5))
+	_set_hero(_p(127.0, 115.5))
 	await _wait(6.0, func(): return M.temple.open)
 	_line(M.temple.keys == 2 and M.temple.open and M.map.walk[int(M.temple._door["tiles"][1])] == 1, "both keys taken (%d); the door opens: %s, walked %s" % [M.temple.keys, M.temple.open, M.map.walk[int(M.temple._door["tiles"][1])]])
 	# A FRESH FLOOR 5: THE DOOR'S FIRST LINE, AND THE FLAME KILLED FIRST
@@ -302,7 +380,7 @@ func _on(words: bool) -> void:
 	if G == null or kn == null or fl == null:
 		_line(false, "a fresh floor 5: no key gate or a keybearer missing")
 		return
-	_set_hero(Vector2(127.0, 115.5))
+	_set_hero(_p(127.0, 115.5))
 	await _wait(1.0, func(): return M.temple.told)
 	var want := Temple.KEEPERS_LINE if words else Temple.MINE_LINE
 	var other := Temple.MINE_LINE if words else Temple.KEEPERS_LINE
@@ -327,8 +405,8 @@ func _kills(first, second, words: bool, a: String, b: String, fall := false) -> 
 		var meets := _count(G, "meet")
 		var lines_n: int = G.told.filter(func(e): return str(e[1]).begins_with("line")).size()
 		await _fall_and_back()
-		var back: bool = _near(second.world, KeyGate.SPOTS[second.kind]) and second.state == "sleep" and not second.waits and second.h2.hurry == KeyGate.HURRY
-		_set_hero(Vector2(113.6, 116.5) if second.kind == "keyblade" else Vector2(116.6, 114.5))
+		var back: bool = _near(second.world, G.spot(second.kind)) and second.state == "sleep" and not second.waits and second.h2.hurry == KeyGate.HURRY
+		_set_hero(_p(113.6, 116.5) if second.kind == "keyblade" else _p(116.6, 114.5))
 		await _wait(1.0, func(): return second.state != "sleep")
 		var lines_after: int = G.told.filter(func(e): return str(e[1]).begins_with("line")).size()
 		_line(back and second.state != "sleep" and not second.waits and _count(G, "meet") == meets and lines_after == lines_n and _said(second) == "",
@@ -472,6 +550,7 @@ func film(main, hero, d: String) -> void:
 	_fdir = d + "/film"
 	DirAccess.make_dir_recursive_absolute(_fdir)
 	await _go("floor5")
+	_rooms()
 	var G = M.key_gate
 	var kn = _kind("keyblade")
 	var fl = _kind("keyflame")
@@ -479,7 +558,7 @@ func film(main, hero, d: String) -> void:
 		print("KEYGATEFILM: the switches are not both on (key gate %s, words %s)" % [G, G.lines if G != null else "-"])
 		return
 	# (room 9's packs, met and killed on the way in before he comes to the ground: taken off for the film)
-	for m in _of_packs([17, 18, 19]):
+	for m in _of_packs(r9_packs):
 		M._monsters.list.erase(m)
 		m.queue_free()
 	# (he has walked before, so the first lesson is not up; and the check's hand walks him as a film of the game's does, the
@@ -489,19 +568,19 @@ func film(main, hero, d: String) -> void:
 	h.scene_pace = 1.0
 	# (their blows on him as the game shows them, his life kept full each frame: _roll)
 	h.unhurt = false
-	_set_hero(Vector2(108.5, 115.5))
+	_set_hero(_p(108.5, 115.5) if shift == Vector2.ZERO else M._free_near(_p(108.5, 115.5)))
 	await _wait(1.0)
 	_filming = true
 	_cap = "Floor 5: he comes up the mine toward the temple door. Both keybearers wait before it."
 	await _roll(1.0)
 	await _still("keygate_01_before_the_meeting")
-	await _walk(Vector2(122.0, 115.5), 0.5, 3.0, func(): return G.met)
+	await _walk(_p(122.0, 115.5), 0.5, 3.0, func(): return G.met)
 	_cap = "Within 9 tiles of either: both wake together, say their lines, and wait 3.2 s, unharmed."
 	# (he walks on a few steps in their wait, as a player would, so that both are in his sight)
 	var met_t := 0.0
 	var step := 1.0 / 30.0
 	while met_t < 1.4:
-		var w: Vector2 = Vector2(118.0, 115.5) - h.world
+		var w: Vector2 = _p(118.0, 115.5) - h.world
 		h.auto_dir = Iso.to_screen(w.x, w.y).normalized() if w.length() > 0.3 else Vector2.ZERO
 		await _roll(step)
 		met_t += step
@@ -536,7 +615,7 @@ func film(main, hero, d: String) -> void:
 		await _walk(k, 0.3, 4.0)
 		await _roll(0.4)
 	_cap = "At the door with both keys: the chains fall, the doors open."
-	await _walk(Vector2(127.6, 115.5), 0.3, 5.0)
+	await _walk(_p(127.6, 115.5), 0.3, 5.0)
 	await _roll(1.0)
 	await _still("keygate_09_the_chains_fall")
 	await _roll(0.6)

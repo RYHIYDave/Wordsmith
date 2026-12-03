@@ -32,6 +32,10 @@ const SPOTS := {"keyblade": Vector2(122.5, 116.5), "keyflame": Vector2(125.5, 11
 const FACE := Vector2(-1, 0)
 ## (the room whose packs are taken off the floor: room 10, the ground before the door)
 const ROOM := 10
+## FLOOR 5 LONGER (main.gd LONGER): the floor laid anew, the same ground before the door found where the door now is: the Knife 7
+## tiles out from its middle and 1 to his right, the Flame 4 out and 1 to his left, facing the way he comes, the room before it the
+## Flame's (layout.json `keyGate`, game/temple_door.ts keyGateSpots; on today's floor they give the spots above). Null: the above.
+var gate = null
 ## (Monster.AGGRO; doors.gd INTRO, SAY_FOR; the Flame's line so long after the Knife's; fleshmancer.gd HURRY.by)
 const MEET := 9.0
 const WAIT := 3.2
@@ -77,7 +81,7 @@ func setup() -> void:
 			continue
 		if SPOTS.has(m.kind) and not m.dead:
 			two[m.kind] = m
-		elif m.pack_id >= 0 and m.pack_id < map.packs.size() and int(map.packs[m.pack_id]) == ROOM:
+		elif m.pack_id >= 0 and m.pack_id < map.packs.size() and int(map.packs[m.pack_id]) == room():
 			monsters.list.erase(m)
 			m.queue_free()
 			removed += 1
@@ -119,6 +123,33 @@ class _Lines extends Node2D:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## Where one stands ("keyblade", "keyflame"): Design's spot, or the longer floor's (`gate`).
+func spot(kind: String) -> Vector2:
+	var g = _gate()
+	if g == null:
+		return SPOTS[kind]
+	var p: Dictionary = g["knife" if kind == "keyblade" else "flame"]
+	return Vector2(float(p["x"]), float(p["y"]))
+
+
+## The way they face: west on today's floor, the longer floor's otherwise.
+func face() -> Vector2:
+	var g = _gate()
+	return FACE if g == null else Vector2(float(g["face"]["x"]), float(g["face"]["y"]))
+
+
+## The room before the door whose packs are taken off the floor.
+func room() -> int:
+	var g = _gate()
+	return ROOM if g == null else int(g["room"])
+
+
+func _gate():
+	if gate == null and map != null and map.key_gate != null:
+		gate = map.key_gate
+	return gate
+
+
 ## How long they wait at the meeting: 3.2 s, their lines and name said; 1.0 s, the words off.
 func wait() -> float:
 	return WAIT if lines else WAIT_SILENT
@@ -126,8 +157,8 @@ func wait() -> float:
 
 ## One set on his spot, facing west, asleep; `waiting`: nothing harms him until the meeting.
 func _put_back(m, waiting: bool) -> void:
-	m.world = SPOTS[m.kind]
-	m.face = FACE
+	m.world = spot(m.kind)
+	m.face = face()
 	m.state = "sleep"
 	m.waits = waiting
 	if m.h2 != null:

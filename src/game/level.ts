@@ -1,7 +1,7 @@
 // Builds the two kinds of level: the town hub and a generated dungeon.
 
 import { TEMPLE_DOOR } from '../art/temple_door';
-import { keyBearerSpots, keyGateGround, placeTempleDoor } from './temple_door';
+import { keyBearerSpots, keyGateGround, placeTempleDoor, templeSealed } from './temple_door';
 import { longerPrison } from './longer_floors';
 import { carveArena } from './furnace_arena';
 import { RNG } from '../engine/rng';
@@ -945,9 +945,9 @@ export function makeDungeon(depth: number, seed: number, opts: { furnace?: boole
     // from the next seed, until one has; and one without two rooms of the mine for the door's key-bearers: game/temple_door.ts)
     // (ENDLESS MODE, NO STORY: an endless level's floor 5 has no temple door, his pick “Door open, no key-bearers (Recommended)”: game.ts storyHere)
     // (FLOORS 3 AND 5 LONGER: and one whose door has not the ground before it that the keybearers' fight at the gate has today:
-    // game/temple_door.ts keyGateGround; tried more often, the door standing in a room's wall less often)
+    // game/temple_door.ts keyGateGround; and the temple shut by its door, no way round it: templeSealed; tried more often, the door standing in a room's wall less often)
     const tries = longerPrison(depth) ? 60 : 12;
-    if (TEMPLE_DOOR.on && !opts.endless && (!placeTempleDoor(level) || keyBearerSpots(level).length < 2 || (longerPrison(depth) && !keyGateGround(level))) && (opts.tries ?? 0) < tries) return makeDungeon(depth, seed + 7919, { ...opts, tries: (opts.tries ?? 0) + 1 });
+    if (TEMPLE_DOOR.on && !opts.endless && (!placeTempleDoor(level) || keyBearerSpots(level).length < 2 || (longerPrison(depth) && (!keyGateGround(level) || !templeSealed(level)))) && (opts.tries ?? 0) < tries) return makeDungeon(depth, seed + 7919, { ...opts, tries: (opts.tries ?? 0) + 1 });
   }
   return level;
 }

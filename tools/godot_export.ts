@@ -282,6 +282,21 @@ const ground = censor ? { censor: { ground: censorGround(level, censor.x, censor
 // (FLOORS 7, 8 AND 10 LONGER, THE FLOOR'S PAY HELD (docs/gameplay/levels_and_experience.md part f; godot/scripts/loot.gd PAY_HELD): a
 // longer floor (WS_OUT_SUFFIX v3) carries its pay against the floor the game lays with its switch off (its remade floor's, floor<N>v2,
 // where there is one; else its own): `old` that floor's monsters' `xp`, `new` these, the boss left out of both)
+// (FLOORS 3 AND 5 LONGER: THE BOSS AND THE FLOOR'S OWN AS TODAY. The bosses “as now (they do not grow)” (floors_1_to_10.md): the
+// Chained One and the Fleshmancer, and the floor's set pieces, the Stoker and the two keybearers, have the words, life and blows of
+// floor 3 and floor 5 as the game lays them with the switch off (godot/assets/floor<N>/monsters.json), whatever this seed rolled;
+// only where each stands is this floor's. As the floor 2 longer's exporter does for the Headsman)
+if (process.env.WS_OUT_SUFFIX === 'v3' && longerPrison(depth)) {
+  const today = JSON.parse(readFileSync(`godot/assets/floor${depth}/monsters.json`, 'utf8')).monsters as Record<string, unknown>[];
+  const fixed = (m: Record<string, unknown>): boolean => !!m.boss || ['stoker', 'keyblade', 'keyflame'].includes(String(m.kind));
+  for (const m of monsters as Record<string, unknown>[]) {
+    if (!fixed(m)) continue;
+    const t = today.find((o) => fixed(o) && o.kind === m.kind);
+    if (!t) continue;
+    for (const k of ['name', 'life', 'maxLife', 'dmgMin', 'dmgMax', 'speed', 'r', 'xp', 'seed', 'animT', 'words', 'half', 'carries']) m[k] = t[k];
+    console.log(`as today: ${String(m.kind)}, ${String(m.name)}, life ${String(m.life)}`);
+  }
+}
 let payHeld: { from: string; old: number; new: number } | null = null;
 if (process.env.WS_OUT_SUFFIX === 'v3') {
   const from = process.env.WS_PAY_FROM ?? (existsSync(`godot/assets/floor${depth}v2/monsters.json`) ? `floor${depth}v2` : `floor${depth}`);

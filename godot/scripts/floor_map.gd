@@ -62,6 +62,9 @@ var arena = null
 ## Fleshmancer's hall [{x, y}]; null elsewhere.
 var temple = null
 var heaps = null
+## FLOOR 5 LONGER (main.gd LONGER): where the two keybearers stand before the temple door, as the map-maker found the ground before
+## it {knife, flame, face, room, mid} (game/temple_door.ts keyGateSpots; key_gate.gd); null on today's floor (key_gate.gd's own spots)
+var key_gate = null
 ## THE DESCENT'S OPEN GROUND (floors 6 and down: game/act1_layout.ts Land; land.json beside the layout, tools/godot_export.ts):
 ## {kind, areas: [{role, room, blob: {x, y, rx, ry, rot, wob, seed}}]}; null on a floor that has none. And A FENCE that is no
 ## wall of its tiles (Level.fence: the Hollow Stag's wood closing in, act1/stag.gd): a Callable (x, y, r) -> bool, whether a body
@@ -123,6 +126,7 @@ func _init(path: String) -> void:
 	arena = data.get("arena")
 	temple = data.get("temple")
 	heaps = data.get("heaps")
+	key_gate = data.get("keyGate")
 	stone = data.get("stone")
 	landing = data.get("landing")
 	jar = data.get("jar")
