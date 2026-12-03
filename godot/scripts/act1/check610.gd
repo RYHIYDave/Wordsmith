@@ -106,6 +106,13 @@ func _town_ask(h) -> void:
 	var b: Dictionary = M.guide.banner(true)
 	await step("town_mystic_mark", q6.givers().has("mystic") and b.get("text", "") == "Speak to the MYSTIC.", "the gate down the mountain open: the mystic has a task (givers %s); her mark over her; the line \"%s\" / \"%s\"" % [str(q6.givers()), b.get("text", ""), b.get("sub", "")])
 	var asked: String = M.town.prompt[0]
+	# (THE MUSTER ROLL, act1/quest610.gd MUSTER_QUEST, on in the game since his yes, 3 Dec 2026: from floor 6 on, her ask for the
+	# roll comes before her feather's; used once for it, then again for the feather)
+	if q6.roll_due() == "rollAsk":
+		await M._key(KEY_E)
+		await M._wait(0.4)
+		await step("town_mystic_roll", asked == "E: Mystic" and q6.roll == "asked" and q6.feather == "" and said("The mystic: \"The cult writes") != "", "used (\"%s\"), the Muster Roll first: roll %s, feather '%s': \"%s\"" % [asked, q6.roll, q6.feather, said("The mystic: \"The cult writes")])
+		asked = M.town.prompt[0]
 	await M._key(KEY_E)
 	await M._wait(0.4)
 	await step("town_mystic_asks", asked == "E: Mystic" and q6.feather == "asked" and said("The mystic: \"No word") != "", "used (\"%s\"): \"%s\"" % [asked, said("The mystic: \"No word")])

@@ -1,5 +1,5 @@
 ## QUEST ITEMS IN THEIR OWN GREEN, THE PICTURES AND THE PROOF (`--only=questitems --shots=<dir> --phone=1266x585 --touch=1`,
-## with `--fixed-fps 30`; quest_look.gd QUEST_ITEM_LOOK, a look behind its switch, OFF in the game: this check puts it on for
+## with `--fixed-fps 30`; quest_look.gd QUEST_ITEM_LOOK, ON in the game since his yes, 3 Dec 2026: this check puts it on or off for
 ## itself and puts back what it found). His words, 1 Dec 2026: “Question items dropped by enemies need to be a bright color.
 ## Green or cyan or something.  It’s hard to tell them apart from the white loot”.
 ##   On each floor of `--floors=` (default floor1, dark; floor7, bright; floor9, the Pinewood, green, where the ward-stone pieces drop): the hero set on open floor, and to his right a pile of loot lying
@@ -270,6 +270,14 @@ func _drop_of(where: String, kinds: Array, shot: String, named: Callable) -> Arr
 	h.position = Iso.to_screen(h.world.x, h.world.y)
 	await _hold(0.3)
 	target.hurt(1e9)
+	# (floor 5's keybearers at the temple door, key_gate.gd, on in the game since 3 Dec 2026: the blow wakes both and lands on
+	# nothing while they wait ("Not yet"); the wait over, struck dead again)
+	if not target.dead and target.get("waits") == true:
+		var w := 0.0
+		while w < 6.0 and target.waits:
+			await _frame()
+			w += M.get_process_delta_time()
+		target.hurt(1e9)
 	var got: Array = []
 	var t := 0.0
 	while t < 9.0 and got.is_empty():
@@ -327,7 +335,8 @@ func run(main, hero, d: String) -> void:
 	if FileAccess.file_exists("res://scripts/quest_look.gd"):
 		QL = load("res://scripts/quest_look.gd")
 	var was: bool = QL.QUEST_ITEM_LOOK if QL != null else false
-	_line(not was, "the switch QUEST_ITEM_LOOK is off in the game" if QL != null else "the game as it was: no quest_look.gd, today's pictures alone")
+	# (on in the game since his yes, 3 Dec 2026: “Yes, put them in (Recommended)”; each step below puts it on or off for itself)
+	_line(was if QL != null else true, "the switch QUEST_ITEM_LOOK is on in the game" if QL != null else "the game as it was: no quest_look.gd, today's pictures alone")
 	var floors: Array = (M._arg("floors") if M._arg("floors") != "" else "floor1,floor7,floor9").split(",")
 	for f in floors:
 		if str(f) != "none":

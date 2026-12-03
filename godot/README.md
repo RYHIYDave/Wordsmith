@@ -3922,6 +3922,31 @@ CHECKS, 3 Dec 2026, by 02:10 UTC, on this branch, each alone with its own XDG_DA
 expectation "E: Altar", the prompt "E: Give words to open the door" since 61ff7cee, the line seen in both logs; the two
 expectations put right here, not run again. Not one SCRIPT ERROR.
 
+## THE UPDATE OF 3 DEC 2026: quest items in green, the keybearers at the temple door, the Muster Roll (all three ON)
+
+At his picks, 3 Dec 2026, by pop-up: “Yes, put them in (Recommended)” (the green quest items), “Yes, put it in (Recommended)” (the
+keybearers at the temple door), “Yes, put it in (Recommended)” (the Muster Roll quest with the altar fixes); “This evening”.
+release/dec3-update from main 7292a861, the three brought in `--no-ff`: art/make-enemy-dropped-question-items-bright-green-o
+e1831c7b, build/place-a-fight-with-both-key-holders-at-floor-5s-gate 714ea571, build/the-muster-roll-quest 7bad9c55; the README's
+three sections side by side; main.gd's `questitems` and `musterquest` checks both kept; quest610.gd's muster roll count in the
+quests' green (`QuestLook.name_color`) with the Muster Roll's teaching after it. Then one commit putting the five switches on:
+`quest_look.gd QUEST_ITEM_LOOK`, main.gd `KEY_HOLDERS_AT_GATE` and `KEY_HOLDERS_LINES`, act1/quest610.gd `MUSTER_QUEST` and
+`ALTAR_FIXES`. Each check still sets its switch off for its off steps (`questitems` and `musterquest` put the static vars off
+themselves; `keygate` by `--keyholders=0` / `--keyholderlines=0`).
+- MENDED, three checks, each to the game as it now is, none weakened: `check_quest_items.gd`, its first line now that the switch is
+  on in the game; and its floor 5 keybearer, struck in the temple door's wait ("Not yet", key_gate.gd), struck again once the wait
+  is over, so that his key falls (the green key and its shaft, seen in the picture). `act1/check610.gd`: from floor 6 the mystic's
+  first use is her ask for the roll (a new line, `town_mystic_roll`: the roll asked, her words), then her feather's, as before.
+  `check_save.gd`: the save written has the muster roll asked with one page (so the mystic has no task in town and no top line
+  shows, as the check wants), and they are read back (line 08).
+- CHECKS, 3 Dec 2026, by 03:10 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+  --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `questitems` 21 checks, 0
+  wrong (first 19 of 21: the two mended above); `keygate` both on (the game) 22 of 22, both off 3 of 3, the fight off and the words
+  on 3 of 3, the fight on and the words off 22 of 22; `musterquest` 45 checks, 0 wrong; `quests610` 42 of 42 (first 40 of 41: the
+  mystic's ask, mended above); `doorwords` 17 checks, 0 wrong; `altarrooms` 12 checks, 0 wrong; `save_write` then `save_read` 11
+  of 11 (first 10 of 11: the top line "Speak to the MYSTIC.", mended above); a new game on floor 1, `--place=floor1` for 1800
+  frames, and floor 1's pictures (`--shots` alone, SHOTS DONE). Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

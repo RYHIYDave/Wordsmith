@@ -1,8 +1,8 @@
 ## THE CHECK OF THE SAVED GAME, in two runs of the app, as he would close it and open it again:
 ##   --only=save_write: a hero part way through the game (level 12, his gear and bag, spare words and words set in his Strike,
-##     gold, the ring lit, the furnace out, the Meldstone his, runedust, the feather given, two of the ward-stone's pieces, floor 8
-##     reached, up from floor 7 with seven cleared, a word bought from the wordsmith, a piece in the stash, a word kept in the
-##     Lexicon) is written; then the app closes.
+##     gold, the ring lit, the furnace out, the Meldstone his, runedust, the feather given, two of the ward-stone's pieces, the muster
+##     roll asked for with one page his, floor 8 reached, up from floor 7 with seven cleared, a word bought from the wordsmith, a
+##     piece in the stash, a word kept in the Lexicon) is written; then the app closes.
 ##   --only=save_read: the app opened again: all of it read back, he in his town at its start (the gate down the mountain open,
 ##     as floor 8 reached has it), life and flasks full; pictured; then the save is deleted, as the check's own.
 ## A line a thing; then the sum, SAVE.
@@ -55,6 +55,11 @@ func write(main, hero, dir: String) -> void:
 	M.quest610.dust = 3
 	M.quest610.feather = "given"
 	M.quest610.pieces = 2
+	# (THE MUSTER ROLL, act1/quest610.gd MUSTER_QUEST, on in the game since 3 Dec 2026: the mystic has asked for it, one page his;
+	# a hero this far on has had her ask, so she has no task for him in town)
+	M.quest610.roll = "asked"
+	M.quest610.roll_pages = 1
+	M.quest610.roll_taught = true
 	for k in loot.words.keys():
 		loot.words[k] = 0
 	loot.words["power"] = 2
@@ -91,7 +96,7 @@ func read(main, hero, dir: String) -> void:
 	var file := Save.read()
 	_line(not file.is_empty(), "the app opened again: a save there to read back")
 	_line(M.place == "town" and h.world.distance_to(M.map.start) < 0.1 and h.life == h.max_life and loot.potions == loot.POTIONS and h.walked >= 40.0 and M.guide.banner().is_empty(),
-		"he is back in his town (%s), at its start, his life and flasks full; no first lesson shown again (walked %.0f)" % [M.place, h.walked])
+		"he is back in his town (%s), at its start (%.2f off), his life and flasks full (%d of %d, flasks %d of %d); no first lesson shown again (walked %.0f; the top line %s)" % [M.place, h.world.distance_to(M.map.start), h.life, h.max_life, loot.potions, loot.POTIONS, h.walked, M.guide.banner()])
 	_line(loot.level == LEVEL and absf(loot.xp - 1234.0) < 0.01 and loot.points == 5 and float(loot.attrs["str"]) == 30.0 and loot.gold == GOLD,
 		"level %d, experience %.0f, %d points to place, strength %.0f, %d gold" % [loot.level, loot.xp, loot.points, loot.attrs["str"], loot.gold])
 	_line(loot.bag.size() == 2 and loot.gear["ring1"] != null and str(loot.gear["ring1"]["name"]) == str(_ring_of(loot)["name"]) and loot.gear["mainhand"] != null,
@@ -103,8 +108,8 @@ func read(main, hero, dir: String) -> void:
 		"his tree (%s): the warhammer his weapon, its moves his (%s), his weapon a %s, '%s'" % [h.talents, h.loadout.id(0), mh.get("kind", "-"), mh.get("name", "-")])
 	_line(loot.ring_lit and loot.furnace == "done" and loot.meld == "open" and loot.meld_ask and loot.body_searched and loot.quest_given,
 		"the ring lit, the furnace quest done, the Meldstone his, the fallen wordsmith searched")
-	_line(M.quest610.dust == 3 and M.quest610.feather == "given" and M.quest610.pieces == 2,
-		"floors 6 to 10's quests: %d runedust, the feather %s, %d of the ward-stone's pieces" % [M.quest610.dust, M.quest610.feather, M.quest610.pieces])
+	_line(M.quest610.dust == 3 and M.quest610.feather == "given" and M.quest610.pieces == 2 and M.quest610.roll == "asked" and M.quest610.roll_pages == 1 and M.quest610.roll_taught,
+		"floors 6 to 10's quests: %d runedust, the feather %s, %d of the ward-stone's pieces; the muster roll %s, %d page, taught %s" % [M.quest610.dust, M.quest610.feather, M.quest610.pieces, M.quest610.roll, M.quest610.roll_pages, M.quest610.roll_taught])
 	_line(M.way_depth == 8 and M.last_floor == 7 and loot.cleared == 7 and M.town != null and not M.town.barred and not loot.cage_up,
 		"the floors: floor %d reached, up from floor %d, %d cleared; the gate down the mountain open (barred %s); the town's cage not ridden up, as written (%s)" % [M.way_depth, M.last_floor, loot.cleared, M.town.barred if M.town != null else "-", loot.cage_up])
 	_line(loot.word_stock.size() == 3 and loot.word_stock[1] == null and loot.word_stock[0] != null,
