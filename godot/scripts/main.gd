@@ -798,7 +798,7 @@ static var levels2_arg := false
 ## FLOORS 3 AND 5 LONGER (the same document, card 7; his words, 4 Dec 2026: “3 and 5 are easy.  Extend the stoker area, and the
 ## cultist area in floor 5”, and “No more cultists room after the door”, his pick then “Yes, after the door (Recommended)”): 3, the
 ## Chained One's pit, THE STOKER'S WAY, nine rooms more on the way to the Stoker's arena, its hall carved off the last of them; 5,
-## the Fleshmancer's lair, THE CULT'S TEMPLE beyond the chained door four rooms longer, with two side rooms, its packs the cult's
+## the Fleshmancer's lair, THE CULT'S TEMPLE beyond the chained door five rooms longer, with three side ways, its packs the cult's
 ## own (dagger cultists and cultists), the way up to the door and the keybearers at the gate as today (their spots: layout.json
 ## `keyGate`, key_gate.gd). Each its own switch, off until his yes; `--longer=3,5` for the checks and pictures.
 const LONGER := {3: false, 5: false, 7: false, 8: false, 10: false}

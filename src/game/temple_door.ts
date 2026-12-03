@@ -205,7 +205,9 @@ export function keyGateSpots(L: Level): { knife: { x: number; y: number }; flame
  */
 export function keyGateGround(L: Level): boolean {
   const g = keyGateSpots(L);
-  if (!g || g.room < 0) return false;
+  // (the door facing as today's, east, the two facing west, the way he comes: so the two stand on the screen as Design's and the
+  // pictures he saw have them, their names and lines clear of each other: monster.gd name_lift, slip_box)
+  if (!g || g.room < 0 || g.face.x !== -1 || g.face.y !== 0) return false;
   const f = L.floor;
   const solid = new Set<number>();
   for (const p of L.props) if (p.solid) solid.add(p.ty * f.w + p.tx);

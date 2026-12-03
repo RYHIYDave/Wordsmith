@@ -79,8 +79,10 @@ export const LOOKOUT_ART = { on: false };
  *   5  THE CULT'S TEMPLE: the temple (game/lair_way.ts: today the room the temple door opens into and his hall) is `temple.rooms`
  *      rooms more of the main way before his hall, behind the chained door; the side ways off them the temple's too (`temple.sides`
  *      of them, more than the floor's own, each to a vault); every pack in the temple the cult's own (the dagger cultists and the
- *      cultists, drawn as floor 5 draws them: defs.ts CULT). The door, its two keybearers before it (main.gd KEY_HOLDERS_AT_GATE),
- *      the mine before them and his hall as they are.
+ *      cultists, drawn as floor 5 draws them: defs.ts CULT; a guardian's lair and an elite room's leader as ever). The door, its
+ *      two keybearers before it (main.gd KEY_HOLDERS_AT_GATE), the mine before them and his hall as they are: the door facing as
+ *      today's, its ground before it as Design's (temple_door.ts keyGateGround), and no way round it (templeSealed), else the
+ *      floor is laid again (level.ts).
  * Both: the monster budget (dungeon.ts monsterBudget) half as much again; no pack bigger than today's biggest (`most`); the map's
  * largest span (`span`) raised to fit (floor 5 is 159 of 160 today).
  */
@@ -94,7 +96,7 @@ export const PRISON = {
   /** Floor 3: the Stoker's way's rooms before his arena. */
   stoker: { rooms: 9 },
   /** Floor 5: the temple's rooms more on the main way after its door, before his hall; its side ways more than the floor's own; its elite rooms. */
-  temple: { rooms: 4, sides: 2, elite: 1 },
+  temple: { rooms: 5, sides: 3, elite: 1 },
 };
 
 /** Whether floor `depth` is the Prison's floor 3 or 5 laid longer (its own switch). */

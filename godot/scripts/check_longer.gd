@@ -169,6 +169,19 @@ func run(main, hero, dir: String) -> void:
 	var lay: Dictionary = _json(M.dir_of(place) + "/layout.json")
 	var mon: Dictionary = _json(M.dir_of(place) + "/monsters.json")
 	await M._wait(0.4)
+	# (floors 3 and 5: today's floor laid first, the switch off for it, and its boss and set pieces as the game makes them read:
+	# THE BOSS AND THE FLOOR'S OWN AS TODAY, below)
+	var today_laid := {}
+	if prison:
+		Main.longer_arg.erase(d)
+		M.go_to(place, "start")
+		await M._wait(3.0)
+		for x in M._monsters.list:
+			if is_instance_valid(x) and (x.boss or str(x.kind) in ["stoker", "keyblade", "keyflame"]):
+				today_laid[str(x.kind)] = [x.title, x.max_life, x.dmg_min, x.dmg_max, x.words.duplicate()]
+		Main.longer_arg.append(d)
+		M.go_to("town", "start")
+		await M._wait(2.0)
 	M.go_to(place, "start")
 	await M._wait(3.0)
 	_line(M.place == place and M.map != null and M.map.w == int(lay["w"]), "laid: %s, %dx%d" % [M.place, M.map.w, M.map.h])
@@ -239,6 +252,22 @@ func run(main, hero, dir: String) -> void:
 	var want_boss := {3: "chained", 5: "fleshmancer", 7: "queen", 8: "cantor", 10: "eye"}
 	_line(boss != null and str(boss.kind) == str(want_boss.get(d, "")) and (d != 10 or (M.map.stone != null and M.map.landing != null)),
 		"its boss %s%s" % [boss.kind if boss != null else "none", (", his stone at %s, the landing at %s" % [M.map.stone, M.map.landing]) if d == 10 else ""])
+	# (FLOORS 3 AND 5: THE BOSS AND THE FLOOR'S OWN AS TODAY: the Chained One and the Stoker, the Fleshmancer and the two keybearers,
+	# as laid on the longer floor against today's floor laid in this run (its switch off): their names (their words), life and blows;
+	# only where they stand is new)
+	if prison:
+		var said := []
+		var same := not today_laid.is_empty()
+		for kind in today_laid:
+			var t: Array = today_laid[kind]
+			var o = null
+			for x in M._monsters.list:
+				if is_instance_valid(x) and str(x.kind) == kind:
+					o = x
+			var ok: bool = o != null and o.title == str(t[0]) and absf(o.max_life - float(t[1])) < 0.5 and absf(o.dmg_min - float(t[2])) < 0.01 and absf(o.dmg_max - float(t[3])) < 0.01 and o.words == t[4]
+			same = same and ok
+			said.append("%s '%s' life %d blows %.1f to %.1f%s" % [kind, o.title if o != null else "-", o.max_life if o != null else 0, o.dmg_min if o != null else 0.0, o.dmg_max if o != null else 0.0, "" if ok else " (today's '%s' life %d blows %.1f to %.1f)" % [t[0], float(t[1]), float(t[2]), float(t[3])]])
+		_line(same, "the boss and the floor's own as today's floor has them laid: %s" % ["; ".join(said)])
 	# WHERE HE COMES IN
 	M._hud.card = {}
 	M._hud.floor_card = {}
@@ -320,7 +349,9 @@ func run(main, hero, dir: String) -> void:
 		var behind: Array = temple.filter(func(r): return not _reached(shut, Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0), 1))
 		var open_all: Array = temple.filter(func(r): return _reached(got, Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0), 3))
 		var kinds := {}
-		var cult := ["dagger", "cultist", "minifm"]
+		# (the cult's own: the dagger cultists, the cultists, a mini fleshmancer or a high priest leading an elite room; and a guardian's
+		# lair's guardians, as ever)
+		var cult := ["dagger", "cultist", "minifm", "priest"]
 		var not_cult := 0
 		for m in mon["monsters"]:
 			if bool(m.get("boss", false)):
@@ -328,7 +359,7 @@ func run(main, hero, dir: String) -> void:
 			for r in temple:
 				if float(m["x"]) >= float(r["x"]) and float(m["x"]) < float(r["x"]) + float(r["w"]) and float(m["y"]) >= float(r["y"]) and float(m["y"]) < float(r["y"]) + float(r["h"]):
 					kinds[m["kind"]] = int(kinds.get(m["kind"], 0)) + 1
-					if not cult.has(str(m["kind"])):
+					if not cult.has(str(m["kind"])) and str(m.get("figure", "")) != "guardian":
 						not_cult += 1
 		_line(temple.size() >= 10 and behind.size() == temple.size() and open_all.size() == temple.size() and not_cult == 0 and not kinds.is_empty(),
 			"the cult's temple: %d rooms beyond the door (%s), %d not reached with the door shut, %d reached with it open; its monsters %s, %d not the cult's" % [temple.size(), temple.map(func(r): return int(r["id"])), behind.size(), open_all.size(), kinds, not_cult])
@@ -340,7 +371,7 @@ func run(main, hero, dir: String) -> void:
 				g_ok = g_ok and M.map.walkable(int(floor(sp.x)), int(floor(sp.y))) and _reached(shut, sp, 0)
 		_line(g_ok, "the keybearers' ground before the door: %s, both spots walked on and reached with the door shut" % [g])
 		if g != null:
-			await _shot(dir, "f%d_%d_before_the_door" % [d, k], Vector2(float(g["mid"]["x"]), float(g["mid"]["y"])) + Vector2(-8.0, 0.0))
+			await _shot(dir, "f%d_%d_before_the_door" % [d, k], Vector2(float(g["mid"]["x"]), float(g["mid"]["y"])) + Vector2(float(g["face"]["x"]), float(g["face"]["y"])) * 13.0)
 			k += 1
 		for i in [0, temple.size() / 2, temple.size() - 1]:
 			var r: Dictionary = temple[i]
