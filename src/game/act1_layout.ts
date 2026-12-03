@@ -39,6 +39,7 @@ import { COLOSSUS, onStoneOrJetty, stoneToWorld, worldToStone } from './colossus
 import type { StoneAt } from './colossus_fight';
 import { act1Def } from './act1';
 import { levels2 } from './levels2';
+import { LONGER, longer } from './longer_floors';
 import { act1Pack } from './act1_mobs';
 import { isAct2Land } from './act1';
 import type { Act1LandKind, LandKind } from './act1';
@@ -220,6 +221,8 @@ export interface Land extends Act2Land {
   exit: { x: number; y: number };
   /** Where the hero comes in (and the floor's waypoint stands, beside it). */
   arrive: { x: number; y: number };
+  /** (LONGER, floor 7: game/longer_floors.ts) THE LEDGE ROAD'S LOOKOUTS, by their place in `areas` (the art lane's hook: LOOKOUT_ART). */
+  lookouts?: number[];
 }
 
 export type AreaRole = 'start' | 'path' | 'boss' | 'side' | 'lair' | 'yard';
@@ -315,6 +318,8 @@ export interface Area {
   parent: number;
   /** A circle round it, for keeping areas apart. */
   r: number;
+  /** (ECHO CANYON) Come to across the screen, where the canyon turns across (LONGER's second hollow is grown off one). */
+  across?: boolean;
 }
 export interface Plan {
   areas: Area[];
@@ -331,6 +336,10 @@ export interface Plan {
   /** (planMassive) Lines along the one massive ground either side of its middle: bridged where they meet water, as the way is. */
   along?: [number, number][][];
   /** Extra shapes taken out of the floor (the Fen's pool), and put in (the Fen's boardwalks, the Pinewood's bridges). */
+  /** (LONGER, floor 7: game/longer_floors.ts) THE LOOKOUTS' areas, by their place in `areas`. */
+  lookouts?: number[];
+  /** (LONGER, floor 8) THE SECOND HOLLOW's area, by its place in `areas`. */
+  hollow?: number;
 }
 
 export const radiusOf = (b: Blob): number => Math.max(b.rx, b.ry) * (1 + b.wob);
@@ -625,6 +634,10 @@ export const PINE_PATH = { on: true, w: 4.6, clear: 7 };
  * significantly longer as well". (They were: the Quarry 6, the Ledge Road 9 legs, Echo Canyon 8, the Pinewood 6, the Fen 9.)
  */
 export const CHAIN: Record<Act1LandKind, number> = { quarry: 10, ledge: 15, canyon: 14, pine: 11, fen: 16 };
+/** The main way's length on floor `depth` of kind `kind`: CHAIN's, or a longer floor's own (game/longer_floors.ts). */
+export function chainOf(kind: Act1LandKind, depth: number): number {
+  return longer(depth) && LONGER.chain[kind] ? LONGER.chain[kind] : CHAIN[kind];
+}
 
 function planFor(kind: Act1LandKind, rng: RNG, depth = 0): Plan | null {
   const size = sizer(kind);
@@ -639,9 +652,9 @@ function planFor(kind: Act1LandKind, rng: RNG, depth = 0): Plan | null {
       return planChain(rng, { count: CHAIN.quarry, heading: rng.pick([LEFT, RIGHT, UP, DOWN]) + rng.range(-0.4, 0.4), spread: 1.2, turn: 0.75, size, broad: 0.45, laneW: 2.8, laneLong: [3, 6], gap: 3 });
     case 'canyon':
       // (up the screen, mostly; a turn across now and then: see `canyonTrail`)
-      return planCanyon(rng, size, kind === 'canyon' && levels2(depth));
+      return planCanyon(rng, size, kind === 'canyon' && levels2(depth), chainOf('canyon', depth));
     case 'ledge':
-      return planLedge(rng, size, across);
+      return planLedge(rng, size, across, chainOf('ledge', depth), longer(depth) ? LONGER.lookouts : 0);
     case 'pine':
       if (A1_OPEN.on.includes('pine')) {
         const o = A1_OPEN.pine!;
@@ -651,7 +664,7 @@ function planFor(kind: Act1LandKind, rng: RNG, depth = 0): Plan | null {
       // the trees maybe make them a little wider", 17 Oct 2026, 11:37)
       return planChain(rng, { count: CHAIN.pine, heading: across + rng.range(-0.3, 0.3), spread: 0.9, turn: 0.6, size, broad: 0.55, laneW: PINE_PATH.on ? PINE_PATH.w : 3.2, laneLong: [3, 7], gap: 4 });
     case 'fen': {
-      const fen = planChain(rng, { count: CHAIN.fen, heading: across + rng.range(-0.3, 0.3), spread: 0.9, turn: 0.8, size, broad: 0, laneW: 2, laneLong: [2, 5], gap: 3 });
+      const fen = planChain(rng, { count: chainOf('fen', depth), heading: across + rng.range(-0.3, 0.3), spread: 0.9, turn: 0.8, size, broad: 0, laneW: 2, laneLong: [2, 5], gap: 3 });
       // (LEVELS2, floor 10: a second way across the fen, by two islands of its own and their boardwalks, from one island of the
       // first way to the third on from it: game/levels2.ts)
       if (fen && levels2(depth) && !forkWay(rng, fen.areas, fen.lanes, { span: 3, islands: 2, offs: [11, 13, 9], size: (r) => size(r, 'path'), w: [2, 2], gap: 3 })) return null;
@@ -661,7 +674,7 @@ function planFor(kind: Act1LandKind, rng: RNG, depth = 0): Plan | null {
 }
 
 /** THE CANYON: a winding way up the screen, a hollow now and then; where it turns across, it runs across for a while. */
-function planCanyon(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; ry: number; wob: number }, fork = false): Plan | null {
+function planCanyon(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; ry: number; wob: number }, fork = false, count = CHAIN.canyon): Plan | null {
   const areas: Area[] = [];
   const lanes: Lane[] = [];
   const way: [number, number][] = [];
@@ -671,11 +684,12 @@ function planCanyon(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; 
   const b0: Blob = { x, y, rx: s0.rx, ry: s0.ry, rot: rng.range(0, Math.PI), wob: s0.wob, seed: rng.int(0, 9999) };
   areas.push({ blob: b0, role: 'start', path: 0, parent: -1, r: radiusOf(b0) });
   way.push([x, y]);
-  for (let i = 1; i < CHAIN.canyon; i++) {
-    const role: AreaRole = i === CHAIN.canyon - 1 ? 'boss' : 'path';
+  for (let i = 1; i < count; i++) {
+    const role: AreaRole = i === count - 1 ? 'boss' : 'path';
     const sz = size(rng, role);
     // (two steps in three up the screen; one in three across it, left or right)
-    const h = rng.chance(0.34) ? (rng.chance(0.5) ? LEFT : RIGHT) + rng.range(-0.25, 0.25) : UP + rng.range(-0.35, 0.35);
+    const turned = rng.chance(0.34);
+    const h = turned ? (rng.chance(0.5) ? LEFT : RIGHT) + rng.range(-0.25, 0.25) : UP + rng.range(-0.35, 0.35);
     const prev = areas[areas.length - 1];
     const rOld = Math.max(prev.blob.rx, prev.blob.ry);
     const rNew = Math.max(sz.rx, sz.ry);
@@ -684,7 +698,7 @@ function planCanyon(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; 
     const b: Blob = { x: nx, y: ny, rx: sz.rx, ry: sz.ry, rot: rng.range(0, Math.PI), wob: sz.wob, seed: rng.int(0, 9999) };
     const lane = wander(rng, prev.blob.x, prev.blob.y, nx, ny, rng.range(4.2, 5.4), 1.4);
     if (!clear(areas, b, 4, [areas.length - 1], lane)) return null;
-    areas.push({ blob: b, role, path: i, parent: areas.length - 1, r: radiusOf(b) });
+    areas.push({ blob: b, role, path: i, parent: areas.length - 1, r: radiusOf(b), ...(turned ? { across: true } : {}) });
     lanes.push(lane);
     way.push([nx, ny]);
     x = nx;
@@ -802,7 +816,7 @@ function forkWay(rng: RNG, areas: Area[], lanes: Lane[], o: ForkOpts): boolean {
  * a turn round the mountain it goes up and to the left (or right) a way, and the sky opens beyond it;
  * outcrops off its lower side for the fights; the Queen's peak at its end, the drop all round.
  */
-function planLedge(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; ry: number; wob: number }, across: number): Plan | null {
+function planLedge(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; ry: number; wob: number }, across: number, count = CHAIN.ledge, lookouts = 0): Plan | null {
   const areas: Area[] = [];
   const lanes: Lane[] = [];
   const trail: [number, number][] = [[0, 0]];
@@ -812,7 +826,7 @@ function planLedge(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; r
   const legs: number[] = [];
   const up = across === LEFT ? 180 * DEG : 270 * DEG;
   let sinceTurn = 0;
-  for (let i = 0; i < CHAIN.ledge; i++) {
+  for (let i = 0; i < count; i++) {
     if (sinceTurn >= 2 && rng.chance(0.55)) {
       legs.push(up + rng.range(-0.15, 0.15));
       sinceTurn = 0;
@@ -828,6 +842,10 @@ function planLedge(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; r
   }
   const W = rng.range(3.6, 4.4);
   lanes.push({ pts: trail, w: W });
+  // (LONGER, floor 7: THE LOOKOUTS, at `lookouts` of the trail's turns, spread along it: the outcrops of the legs either side of
+  // one set back from it, so that the lookout is a breath of its own: game/longer_floors.ts)
+  const look = lookouts ? turnsOf(trail, lookouts) : [];
+  if (look.length < lookouts) return null;
   // the start, at the trail's beginning; outcrops along its lower side; the peak past its end
   const s0 = size(rng, 'start');
   areas.push({ blob: { x: 0, y: 0, rx: s0.rx, ry: s0.ry, rot: 0, wob: s0.wob, seed: rng.int(0, 9999) }, role: 'start', path: 0, parent: -1, r: 0 });
@@ -838,8 +856,10 @@ function planLedge(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; r
     if (i < 2) continue;
     const [ax, ay] = trail[i - 1];
     const [bx, by] = trail[i];
-    const mx = (ax + bx) / 2;
-    const my = (ay + by) / 2;
+    // (LONGER: a leg ending at a lookout's turn has its outcrop nearer its start, one starting at one nearer its end)
+    const t = 0.5 + (look.includes(i - 1) ? 0.17 : 0) - (look.includes(i) ? 0.17 : 0);
+    const mx = look.length ? ax + (bx - ax) * t : (ax + bx) / 2;
+    const my = look.length ? ay + (by - ay) * t : (ay + by) / 2;
     const h = Math.atan2(by - ay, bx - ax);
     // (the drop's side: of the two sides, the one further down the screen)
     const n1 = h + Math.PI / 2;
@@ -858,7 +878,78 @@ function planLedge(rng: RNG, size: (rng: RNG, role: AreaRole) => { rx: number; r
   areas.push({ blob: { x: bx, y: by, rx: sb.rx, ry: sb.ry, rot: h, wob: sb.wob, seed: rng.int(0, 9999) }, role: 'boss', path: path++, parent: areas.length - 1, r: 0 });
   way.push([bx, by]);
   for (const a of areas) a.r = radiusOf(a.blob);
-  return { areas, lanes, way, trail, holds: [] };
+  const plan: Plan = { areas, lanes, way, trail, holds: [] };
+  if (look.length) {
+    plan.lookouts = [];
+    for (const i of look) {
+      const k = lookoutAt(rng, plan, i);
+      if (k < 0) return null;
+      plan.lookouts.push(k);
+    }
+  }
+  return plan;
+}
+
+/**
+ * (LONGER, floor 7) THE TRAIL'S TURNS for the lookouts: `n` of its corners (the point between two legs that part by more than a
+ * third of a right angle), neither of the first two nor the last, spread along it (the middle one of each `n`th of them). Fewer
+ * if it has fewer.
+ */
+function turnsOf(T: readonly [number, number][], n: number): number[] {
+  const turns: number[] = [];
+  for (let i = 2; i < T.length - 2; i++) {
+    const h1 = Math.atan2(T[i][1] - T[i - 1][1], T[i][0] - T[i - 1][0]);
+    const h2 = Math.atan2(T[i + 1][1] - T[i][1], T[i + 1][0] - T[i][0]);
+    const d = Math.abs(Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1)));
+    if (d > 0.5) turns.push(i);
+  }
+  if (turns.length < n) return turns;
+  const out: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const i = turns[Math.floor(((k + 0.5) * turns.length) / n)];
+    // (never two at one corner, nor at two corners side by side)
+    if (out.some((j) => Math.abs(j - i) < 2)) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+/**
+ * (LONGER, floor 7) A LOOKOUT at the trail's turn at corner `i`: a wider ledge out over the drop where the trail turns, the outside of
+ * the turn first, else its inside, whichever falls away; clear of the trail's other legs, of the peak and of the outcrops' middles.
+ * Its index in the plan's areas, or -1.
+ */
+function lookoutAt(rng: RNG, plan: Plan, i: number): number {
+  const T = plan.trail!;
+  const W = plan.lanes[0].w;
+  const peak = plan.areas.find((a) => a.role === 'boss')!.blob;
+  const S = LONGER.lookout;
+  const h1 = Math.atan2(T[i][1] - T[i - 1][1], T[i][0] - T[i - 1][0]);
+  const h2 = Math.atan2(T[i + 1][1] - T[i][1], T[i + 1][0] - T[i][0]);
+  const ox = Math.cos(h1) - Math.cos(h2);
+  const oy = Math.sin(h1) - Math.sin(h2);
+  const out = Math.atan2(oy, ox);
+  // (along the trail where it turns: its long side with the trail)
+  const rot = Math.atan2(Math.sin(h1) + Math.sin(h2), Math.cos(h1) + Math.cos(h2));
+  const seed = rng.int(0, 9999);
+  for (const side of [out, out + Math.PI]) {
+    for (const off of [W / 2 + S.ry * 0.35, W / 2 + S.ry * 0.6]) {
+      const [cx, cy] = along(T[i][0], T[i][1], side, off);
+      const [fx, fy] = along(cx, cy, side, S.ry * 0.8);
+      if (!ledgeDrops(T, peak, cx, cy) || !ledgeDrops(T, peak, fx, fy)) continue;
+      const b: Blob = { x: cx, y: cy, rx: S.rx, ry: S.ry, rot, wob: S.wob, seed };
+      const r = radiusOf(b);
+      if (Math.hypot(peak.x - cx, peak.y - cy) < radiusOf(peak) + r + 4) continue;
+      if (Math.hypot(T[0][0] - cx, T[0][1] - cy) < r + 10) continue;
+      // (clear of the trail's other legs, but the two that meet at its corner and the ones either side of them)
+      if (T.some((p, k) => k > 0 && (k < i - 1 || k > i + 2) && segDist(cx, cy, T[k - 1][0], T[k - 1][1], p[0], p[1]) < r + W / 2 + 1)) continue;
+      // (no outcrop's middle on it: their packs stand there)
+      if (plan.areas.some((a) => a.role === 'path' && blobDist(b, a.blob.x, a.blob.y) < 1.15)) continue;
+      plan.areas.push({ blob: b, role: 'side', path: -1, parent: 0, r });
+      return plan.areas.length - 1;
+    }
+  }
+  return -1;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -900,7 +991,9 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
   if (!plan) return null;
   const size = sizer(pk);
   // SIDE AREAS: the strongholds (always one, never more than two: one in three floors two), a reward, a lair
-  const holds = isAct2Land(kind) ? 0 : rng.chance(0.34) ? 2 : 1;
+  let holds = isAct2Land(kind) ? 0 : rng.chance(0.34) ? 2 : 1;
+  // (LONGER: as many as its remade floor has: game/longer_floors.ts)
+  if (longer(depth) && LONGER.holds[depth]) holds = LONGER.holds[depth];
   const yards: number[] = [];
   for (let n = 0; n < holds; n++) {
     // (a yard whose gate's wall looks down the screen to the left: the yard lies off its host toward lesser y, so the gate is at its far side)
@@ -923,10 +1016,16 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
   if (depth >= 7 && kind !== 'ledge' && !(f9Lairs(depth) && growSide(rng, plan, 'lair', LAIR9, 2.8, 3) >= 0)) growSide(rng, plan, 'lair', { rx: 4.5, ry: 4, wob: 0.12 }, kind === 'fen' ? 2 : 2.8, 3);
   // (LEVELS2, floor 10: the sunken shrine, a second reward off the fen's later half, its chests among a drowned temple's stones:
   // game/act1_dress.ts lays the stones)
-  if (kind === 'fen' && levels2(depth) && growSide(rng, plan, 'side', { rx: 5.4, ry: 4.8, wob: 0.12 }, 2, 3, undefined, (a) => a.path >= CHAIN.fen * 0.4) < 0) return null;
+  if (kind === 'fen' && levels2(depth) && growSide(rng, plan, 'side', { rx: 5.4, ry: 4.8, wob: 0.12 }, 2, 3, undefined, (a) => a.path >= chainOf('fen', depth) * 0.4) < 0) return null;
   // (LEVELS2, floor 8: a side cave too, a champion's pack in it and a chest at its back: game/levels2.ts)
   // (off the way's later half, not by the start)
-  if (kind === 'canyon' && levels2(depth) && growSide(rng, plan, 'lair', { rx: 4.6, ry: 4, wob: 0.14 }, 2.6, 3, undefined, (a) => a.path >= CHAIN.canyon * 0.4) < 0) return null;
+  if (kind === 'canyon' && levels2(depth) && growSide(rng, plan, 'lair', { rx: 4.6, ry: 4, wob: 0.14 }, 2.6, 3, undefined, (a) => a.path >= chainOf('canyon', depth) * 0.4) < 0) return null;
+  // (LONGER, floor 8: A SECOND HOLLOW, a champion's pack in it, off an area of the way where the canyon turns across, after the way's
+  // first few: game/longer_floors.ts)
+  if (kind === 'canyon' && longer(depth)) {
+    plan.hollow = growSide(rng, plan, 'lair', LONGER.hollow, 2.6, 3, undefined, (a) => !!a.across && a.path >= 3);
+    if (plan.hollow < 0) return null;
+  }
 
   // THE BOUNDS: everything moved so the open ground starts MARGIN tiles in; the halls inside laid beyond it
   let x0 = Infinity;
@@ -1216,6 +1315,7 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
     holds: holdList,
     exit: exitAt,
     arrive,
+    ...(plan.lookouts ? { lookouts: [...plan.lookouts] } : {}),
   };
   return { floor, land };
 }
@@ -1421,10 +1521,20 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
     out.push({ x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5, roomId: room, size, tier, kind: mk });
     used.push([x, y]);
   };
+  // (LONGER, floor 7: no pack on a lookout, nor at its edge: game/longer_floors.ts)
+  const looks = (plan.lookouts ?? []).map((k) => plan.areas[k].blob);
+  const onLook = (x: number, y: number): boolean => looks.some((b) => blobDist(b, x, y) < 1.8);
+  // (LONGER: an area's packs by its size times the floor's own factor, the parts of one carried from area to area, so that a small
+  // island or outcrop has its second pack now and then; set a little closer, and looked for over more of the area)
+  const more = longer(depth) ? LONGER.packs[depth] ?? 1 : 0;
+  let carry = 0.5;
+  const apart = more ? 4 : 5;
+  const reachIn = more ? 0.72 : 0.62;
   let owed = 0.5;
   plan.areas.forEach((a, i) => {
     const room = f.rooms[areaRoom[i]];
     if (a.role === 'start' || a.role === 'boss' || a.role === 'yard') return;
+    if (plan.lookouts?.includes(i)) return;
     const b = a.blob;
     const area = Math.PI * b.rx * b.ry;
     // (one massive ground: its packs by the ground it really covers, the parts of one carried from shape to shape)
@@ -1433,6 +1543,10 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
       owed += (area * plan.packShare) / 70;
       n = Math.floor(owed);
       owed -= n;
+    } else if (more && a.role !== 'lair') {
+      carry += (area * more) / (kind === 'ledge' ? 14 : 70);
+      n = Math.max(1, Math.floor(carry));
+      carry = Math.max(0, carry - n);
     } else n = a.role === 'lair' ? 1 : Math.max(1, Math.round(area / (kind === 'ledge' ? (levels2(depth) ? 14 : 22) : 70)));
     // (F9_LAIRS, on at his yes of 14 Nov 2026: floor 9's side area the mist wolf's glade, no pack of the floor's in it: his wolves come at his howl)
     if (a.role === 'side' && f9Lairs(depth)) return;
@@ -1449,14 +1563,16 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
       }
     }
     for (let k = 0; k < n; k++) {
-      for (let tries = 0; tries < 30; tries++) {
+      for (let tries = 0; tries < (more ? 60 : 30); tries++) {
         const ang = rng.range(0, Math.PI * 2);
-        const d = Math.sqrt(rng.next()) * 0.62;
+        const d = Math.sqrt(rng.next()) * reachIn;
         const x = b.x + Math.cos(ang) * b.rx * d;
         const y = b.y + Math.sin(ang) * b.ry * d;
-        if (!free(x, y, 1)) continue;
+        // (LONGER: an area's second pack and after on a little less room)
+        if (!free(x, y, more && k > 0 ? 0.5 : 1)) continue;
         if (Math.hypot(x - startX, y - startY) < 10) continue;
-        if (used.some(([ux, uy]) => Math.hypot(ux - x, uy - y) < 5)) continue;
+        if (used.some(([ux, uy]) => Math.hypot(ux - x, uy - y) < apart)) continue;
+        if (looks.length && onLook(x, y)) continue;
         const tier: PackSpot['tier'] = a.role === 'lair' ? 'champion' : room.kind === 'elite' && k === 0 ? 'elite' : 'normal';
         const p = act1Pack(depth, rng, tier);
         put(x, y, room.id, tier, p.kind, p.size);
@@ -1470,6 +1586,7 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
     if (len < 12 || rng.chance(0.5)) continue;
     const mid = l.pts[Math.floor(l.pts.length / 2)];
     if (!free(mid[0], mid[1], 0.5) || used.some(([ux, uy]) => Math.hypot(ux - mid[0], uy - mid[1]) < 6) || Math.hypot(mid[0] - startX, mid[1] - startY) < 10) continue;
+    if (looks.length && onLook(mid[0], mid[1])) continue;
     // (F9_LAIRS, on at his yes of 14 Nov 2026: none at floor 9's glade's edge either)
     if (f9Lairs(depth) && plan.areas.some((q) => q.role === 'side' && blobDist(q.blob, mid[0], mid[1]) < 1.5)) continue;
     const p = act1Pack(depth, rng, 'normal');
@@ -1483,7 +1600,8 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
       for (const k of [0.33, 0.67]) {
         const mx = T[i - 1][0] + (T[i][0] - T[i - 1][0]) * k;
         const my = T[i - 1][1] + (T[i][1] - T[i - 1][1]) * k;
-        if (!free(mx, my, 0.5) || used.some(([ux, uy]) => Math.hypot(ux - mx, uy - my) < 4) || Math.hypot(mx - startX, my - startY) < 10) continue;
+        if (!free(mx, my, 0.5) || used.some(([ux, uy]) => Math.hypot(ux - mx, uy - my) < (more ? 3.5 : 4)) || Math.hypot(mx - startX, my - startY) < 10) continue;
+        if (looks.length && onLook(mx, my)) continue;
         const p = act1Pack(depth, rng, 'normal');
         put(mx, my, -1, 'normal', p.kind, Math.max(2, Math.ceil(p.size * 0.7)));
       }
@@ -1513,8 +1631,8 @@ function baseProps(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[], 
   plan.areas.forEach((a, i) => {
     const b = a.blob;
     if (a.role === 'side') {
-      // the reward: two or three chests near its middle
-      const n = rng.int(2, 3);
+      // the reward: two or three chests near its middle (LONGER, floor 7: a lookout's one)
+      const n = plan.lookouts?.includes(i) ? 1 : rng.int(2, 3);
       for (let k = 0, t = 0; k < n && t < 40; t++) {
         const tx = Math.floor(b.x + rng.range(-2, 2));
         const ty = Math.floor(b.y + rng.range(-1.5, 1.5));
@@ -1524,7 +1642,7 @@ function baseProps(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[], 
       }
     }
     // (LEVELS2, floor 8: the side cave's chest, at its back behind its champion's pack: the canyon's lairs after its first)
-    if (a.role === 'lair' && kind === 'canyon' && levels2(f.depth) && plan.areas.findIndex((q) => q.role === 'lair') !== i) {
+    if (a.role === 'lair' && kind === 'canyon' && levels2(f.depth) && plan.areas.findIndex((q) => q.role === 'lair') !== i && plan.hollow !== i) {
       const host = plan.areas[a.parent].blob;
       const ang = Math.atan2(b.y - host.y, b.x - host.x);
       for (let t = 0; t < 30; t++) {

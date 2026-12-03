@@ -10,7 +10,7 @@
 // ANY FLOOR: the second number is the floor (1 if not given), written to godot/assets/floor<N>/: its layout as the game's
 // map-maker lays it for that seed, where a new Warrior comes in, its ways on (the stairwell that opens in the boss's hall,
 // the waypoint, floor 3's door out the back, floor 4's cave, floor 5's shaft), its traps, and every monster the game spawns.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import type { Sprite } from '../src/engine/px';
 import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
@@ -197,6 +197,9 @@ writeFileSync(`${OUT}/layout.json`, JSON.stringify({
   // stoneAt), and the landing on the boss's ground the hero is carried across to it from (game.ts updateStone); null elsewhere)
   stone: level.land?.stone ? { cx: level.land.stone.cx, cy: level.land.stone.cy } : null,
   landing: level.land?.landing ? { x: level.land.landing.x, y: level.land.landing.y } : null,
+  // (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts: THE LEDGE ROAD'S LOOKOUTS, each its area (blob) and its room: the art lane's
+  // hook for their dressing and the sky at each (LOOKOUT_ART); only where the floor has them)
+  ...(level.land?.lookouts ? { lookouts: level.land.lookouts.map((k) => ({ ...level.land!.areas[k].blob, room: level.land!.areas[k].room })) } : {}),
 }));
 
 // --- 3. its monsters: each as game.ts spawn made it (life, damage and speed with the first floor's softening in them), its
@@ -271,7 +274,17 @@ const beds = level.props
 const censor = game.monsters.find((m) => m.kind === 'censor');
 const book = level.props.find((p) => p.kind === 'piece' && p.name === STOLEN_BOOK);
 const ground = censor ? { censor: { ground: censorGround(level, censor.x, censor.y), book: book ? { x: book.x, y: book.y } : null } } : {};
-writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: plain(game.hero), monsters, defs, ...(beds.length ? { beds } : {}), ...ground, ...(bells ? { bells } : {}) }, null, 1));
+// (FLOORS 7, 8 AND 10 LONGER, THE FLOOR'S PAY HELD (docs/gameplay/levels_and_experience.md part f; godot/scripts/loot.gd PAY_HELD): a
+// longer floor (WS_OUT_SUFFIX v3) carries its pay against the floor the game lays with its switch off (its remade floor's, floor<N>v2,
+// where there is one; else its own): `old` that floor's monsters' `xp`, `new` these, the boss left out of both)
+let payHeld: { from: string; old: number; new: number } | null = null;
+if (process.env.WS_OUT_SUFFIX === 'v3') {
+  const from = process.env.WS_PAY_FROM ?? (existsSync(`godot/assets/floor${depth}v2/monsters.json`) ? `floor${depth}v2` : `floor${depth}`);
+  const pay = (ms: { boss?: boolean; xp?: number }[]): number => ms.reduce((s, m) => s + (m.boss ? 0 : Number(m.xp ?? 0)), 0);
+  payHeld = { from, old: pay(JSON.parse(readFileSync(`godot/assets/${from}/monsters.json`, 'utf8')).monsters), new: pay(monsters as { boss?: boolean; xp?: number }[]) };
+  console.log(`the pay held: ${from} ${payHeld.old}, this floor ${payHeld.new}: factor ${Math.min(1, (1.15 * payHeld.old) / payHeld.new).toFixed(3)}`);
+}
+writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: plain(game.hero), monsters, defs, ...(beds.length ? { beds } : {}), ...ground, ...(bells ? { bells } : {}), ...(payHeld ? { payHeld } : {}) }, null, 1));
 const tally: Record<string, number> = {};
 for (const m of monsters) tally[`${m.kind}/${m.figure}`] = (tally[`${m.kind}/${m.figure}`] ?? 0) + 1;
 console.log(`monsters: ${monsters.length}: ${Object.entries(tally).map(([k, n]) => `${n} ${k}`).join(', ')}`);

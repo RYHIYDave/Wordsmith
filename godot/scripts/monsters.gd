@@ -170,7 +170,8 @@ func _fetch_lairs() -> void:
 				m.art.want("die")
 
 
-func load_floor(path: String, figures_dir: String, given := {}) -> void:
+## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
+func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> void:
 	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(path))
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json"))
 	_defs = data["defs"]
@@ -198,6 +199,8 @@ func load_floor(path: String, figures_dir: String, given := {}) -> void:
 		var mon := Monster.new()
 		mon.mgr = self
 		mon.setup(m, data["defs"][m["kind"]], _figures[figure])
+		if held != 1.0 and not mon.boss:
+			mon.xp *= held
 		stands.add_child(mon)
 		list.append(mon)
 	_flow.resize(map.w * map.h)

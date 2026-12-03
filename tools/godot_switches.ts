@@ -6,6 +6,7 @@ import { ENEMY_MOVES, useEnemyMoves } from '../src/game/enemy_moves';
 import { FLOOR_LOOKS, useFloorLooks } from '../src/game/floor_looks';
 import { ALL_OF_IT, useAllOfIt } from '../src/game/all_of_it';
 import { LEVELS2 } from '../src/game/levels2';
+import { LONGER } from '../src/game/longer_floors';
 import { CORNER_WALLS } from '../src/render/walls';
 // (his three new words' own colours and runes: below)
 import { GLYPH, WORD_COLOR, WORD_GLOW } from '../src/art/icons';
@@ -19,6 +20,11 @@ export function gameSwitches(): void {
   useAllOfIt(ALL_OF_IT.on);
   // (THE FIVE WEAKEST FLOORS REMADE, game/levels2.ts: WS_LEVELS2=1, the remade floors laid)
   if (typeof process !== 'undefined' && process.env.WS_LEVELS2 === '1') LEVELS2.on = true;
+  // (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts: WS_LONGER=7,8,10, those floors laid longer; their remade floors' with them)
+  if (typeof process !== 'undefined' && process.env.WS_LONGER) {
+    for (const n of process.env.WS_LONGER.split(',')) LONGER.floors[Number(n)] = true;
+    LEVELS2.on = true;
+  }
   // (THE WALLS ACROSS A ROOM'S CUT CORNERS in the floor's own carved stone, render/walls.ts: WS_CORNER_WALLS=1, for their pictures)
   if (typeof process !== 'undefined' && process.env.WS_CORNER_WALLS === '1') CORNER_WALLS.on = true;
   // LASTING'S, FLEETING'S AND VAST'S OWN COLOURS AND RUNES, the art chat's (render/words10.ts W10_RAMP, W10_GLYPH), in place of

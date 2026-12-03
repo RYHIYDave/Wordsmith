@@ -243,6 +243,9 @@ func _hold_through(h, H) -> void:
 	var dust0: int = q6.dust
 	_at(h, Vector2(q["fight"]["x"], q["fight"]["y"]) + Vector2(0.6, 0.6))
 	await M._wait(0.25)
+	# (the dust lies 0.4 s before it can be taken, quest610.gd WAIT, counted from the fall: given up to a second more, as the frames
+	# fall; the check gave it 0.4 s to the frame)
+	await M._w_until(func(): return q6.dust == dust0 + 9, 1.0)
 	await step("f6_reward_taken", q6.dust == dust0 + 9 and q6.roll_pages == 1, "walked to: +9 RUNEDUST, whirling into him (runedust %d), and the muster roll's page (%d of 3)" % [q6.dust, q6.roll_pages])
 	M.loot.gear = M.loot.gear
 	inv.toggle()

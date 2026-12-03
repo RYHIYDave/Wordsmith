@@ -22,6 +22,7 @@
 
 import { F8F9_FIX } from './f8f9';
 import { levels2 } from './levels2';
+import { LOOKOUT_ART } from './longer_floors';
 import { RNG } from '../engine/rng';
 import { act1Floor, cityFloor } from './act1';
 import { dressAct2 } from './act2_dress';
@@ -853,6 +854,13 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
     }
   }
   const ownDress = (role: string): boolean => lairsHere && (role === 'lair' || role === 'side');
+  // ---- (LONGER, floor 7: game/longer_floors.ts) THE LEDGE ROAD'S LOOKOUTS' OWN DRESSING, the art lane's to draw (LOOKOUT_ART, off).
+  // Until then each lookout is dressed as the road's other areas are, below. Once drawn, laid here by `put` in each lookout's blob: a
+  // railing or cairn at its lip over the drop, a viewing stone, its own small pieces; and the sky opening beyond it (the city far
+  // below), drawn where the sky is (render/outdoor.ts drawSky) by Land.lookouts.
+  if (LOOKOUT_ART.on && land.lookouts) {
+    for (const k of land.lookouts) void land.areas[k].blob;
+  }
 
   // ---- ACT1_SCENES: each open area's things together as one of the floor's scenes, in its outer band
   const scened = ACT1_SCENES.on && ACT1_SCENES.floors.includes(n) && !!ACT1_SCENE_SETS[n];

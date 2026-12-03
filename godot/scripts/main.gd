@@ -785,9 +785,41 @@ static func depth_of(where: String) -> int:
 const LEVELS2 := {"on": true, "floors": [1, 7, 8, 10, 19]}
 static var levels2_arg := false
 
+## FLOORS 7, 8 AND 10 LONGER (docs/gameplay/floors_1_to_10.md, cards 3, 4 and 5; his words, 30 Nov 2026: “The quarry is way too
+## small of a level.  You aren’t in it long enough.  I could say that about most levels besides maybe the first”; his picks: floors
+## “13–15 minutes (Recommended)”, and asked what to start next, “Longer floors 1–10”). Each its remade floor made longer by the
+## game's own map-maker (src/game/longer_floors.ts): 7, the Ledge Road's trail 15 legs to 22, its packs half as many again, and three
+## LOOKOUTS at its turns (a wider ledge over the drop, no pack on it, a chest; their dressing and the sky at each the art lane's,
+## layout.json `lookouts`); 8, Echo Canyon's way 14 areas to 21, its packs half as many again, and a SECOND HOLLOW where the canyon
+## turns across, a champion's pack in it; 10, the Sunken Fen's way 16 islands to 23, its islands' packs half as many again, the
+## Colossus's stone, jetty and fight untouched. PICTURES FIRST: each floor's own switch, off until his yes. On, the floor's files
+## and its recorded look are assets/floor<N>v3/ and assets/looks/floor<N>v3*; its kills pay as THE FLOOR'S PAY HELD sets them
+## (loot.gd PAY_HELD, which comes on with any of them). `--longer=7,8,10` (or any of them) for the checks and pictures.
+const LONGER := {7: false, 8: false, 10: false}
+static var longer_arg := []
+## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
+## check_pay_held.gd)
+var pay_held_given := {}
 
-## The name a place's files go by: "floor7v2" for a remade floor while LEVELS2 is on, else the place's own.
+
+## Whether floor `n` is laid longer: its own switch, or `--longer`.
+static func longer_on(n: int) -> bool:
+	return bool(LONGER.get(n, false)) or longer_arg.has(n)
+
+
+## Whether any floor is laid longer (THE FLOOR'S PAY HELD comes on with the first of them: loot.gd pay_held_on).
+static func any_longer() -> bool:
+	for n in LONGER:
+		if longer_on(int(n)):
+			return true
+	return false
+
+
+## The name a place's files go by: "floor7v3" for a longer floor while its switch is on, "floor7v2" for a remade floor while LEVELS2
+## is on, else the place's own.
 static func files_of(where: String) -> String:
+	if where.begins_with("floor") and longer_on(int(where.substr(5))) and FileAccess.file_exists("res://assets/%sv3/layout.json" % where):
+		return where + "v3"
 	if (bool(LEVELS2["on"]) or levels2_arg) and where.begins_with("floor") and (LEVELS2["floors"] as Array).has(int(where.substr(5))):
 		if FileAccess.file_exists("res://assets/%sv2/layout.json" % where):
 			return where + "v2"
@@ -983,6 +1015,12 @@ func _ready() -> void:
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: `--levels2=1` for their checks and pictures, LEVELS2 off)
 	levels2_arg = _arg("levels2") == "1"
+	# (FLOORS 7, 8 AND 10 LONGER: `--longer=7,8,10`, those floors laid longer for a run; `--payheld=1` or `=0`, THE FLOOR'S PAY HELD
+	# on or off for a run: loot.gd PAY_HELD)
+	longer_arg = []
+	for n in _arg("longer").split(",", false):
+		longer_arg.append(int(n))
+	Loot.pay_held_arg = int(_arg("payheld")) if _arg("payheld") != "" else -1
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1957,7 +1995,12 @@ func _build(where: String, arrive: String) -> void:
 						if not ws.has(prize):
 							ws.append(prize)
 						d["words"] = ws
-		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata)
+		# (THE FLOOR'S PAY HELD: a longer floor's laid monsters pay its factor of their file's pay, never on an endless level or the
+		# final arena: loot.gd PAY_HELD)
+		if pay_held_given.has(where) and not mdata.has("payHeld"):
+			mdata["payHeld"] = pay_held_given[where]
+		var held: float = 1.0 if in_endless or where == "final" else loot.held_factor(mdata)
+		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		# (THE PRIZE CARRIERS: one carrying Plundering or Greed stands out, its pillar of light, its finding told: prize_carry.gd)
@@ -4436,6 +4479,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SPLASH SHARP: check_splash.gd)
 	if _arg("only") == "splash":
 		await preload("res://scripts/check_splash.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
+	if _arg("only") == "payheld":
+		await preload("res://scripts/check_pay_held.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
+	if _arg("only") == "longer":
+		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIVE WEAKEST FLOORS REMADE: check_levels2.gd, with --levels2=1 --floor=<N>)
