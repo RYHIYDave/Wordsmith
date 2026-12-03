@@ -3819,6 +3819,25 @@ Story lane's, `docs/story/key_holders_at_the_gate.md`; the rules and numbers Des
   (the frame the Flame first strikes him 77 or 81, as main's own runs differ); `--only=gates --floor=5`: the same line as main's (on:
   keys held 0 where the shot strikes them dead in their wait, then given). `--only=keygatefilm`: 10 stills and 442 frames, looked
   at. Not one SCRIPT ERROR.
+- MENDED BEFORE HE SEES IT (3 Dec 2026, what the first pictures showed; monster.gd `pair`, set by key_gate.gd on the two, null
+  on every other monster, so nothing else is drawn otherwise): THEIR NAMES, side by side on their spots, overlapped: the game has
+  no way of its own to set two names apart, so while the two would overlap, the name of the one nearer the eye (the lower on the
+  screen) is lifted over the other's, a game pixel clear (`name_lift`; its bar stays at its head; it follows them in the fight).
+  THEIR LINES overlapped each other and a pillar was drawn over the Knife's: both are now drawn by key_gate.gd `_Lines` over the
+  dark and over everything in front of them (as their names are), the later said set over the earlier and kept there while it is
+  up (`slip_box`), and kept on the screen as a wide floating line is (fx.gd `_paint_text`), shown though the one who says it is
+  past his sight: stopped at the 9-tile edge, the Flame (12 tiles off, sight.gd RADIUS 11) is not drawn, and before, neither was
+  his line. THE WAIT WITH THE WORDS OFF: the 3.2 s were for their lines and their name, and with the words off neither shows, so
+  they wait 1.0 s (`WAIT_SILENT`, the time a name card takes to come up, hud.gd NAME_AT), then fight; with the words on, 3.2 s as
+  before. Their spots are Design's, unmoved. Not changed: "The Keybearers" card's band (the game's own boss card, across the
+  screen at 0.62 of its height for its 3.2 s) passes over whatever stands under it, the Knife's name among it when he stands low
+  on the screen.
+- CHECKS (3 Dec 2026, by 01:45 UTC, merged with main 7292a861, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`,
+  xvfb, opengl3, its own XDG_DATA_HOME): `--only=keygate` both off 3 of 3; the fight off and the words on 3 of 3; the fight on and
+  the words off 22 of 22 (the fight 30 frames after the meeting); both on 22 of 22 (two new lines: with him at the 9-tile edge
+  both lines up, on the screen, over nothing, the Flame not drawn; stepped up, both in sight, their names apart, the Flame's lifted
+  10). `--only=keygatefilm` both on: 10 stills and 442 frames, every still and the frames looked at: names and lines over nothing.
+  Not one SCRIPT ERROR.
 
 ## Not in it yet
 

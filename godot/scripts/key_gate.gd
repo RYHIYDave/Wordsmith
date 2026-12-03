@@ -16,7 +16,12 @@
 ##   HE FALLS: those still standing are set back on their spots, facing west, asleep, with the life they had. Both standing: they
 ##     wait again, and the meeting is had again as he comes near (lines, name and wait). One standing: he waits for nothing, says
 ##     nothing, and wakes by the game's own rule, his hurry kept.
-##   THE WORDS (`lines`, main.gd KEY_HOLDERS_LINES): off, nothing is said and no name comes up; the fight is the same.
+##   THE WORDS (`lines`, main.gd KEY_HOLDERS_LINES): off, nothing is said and no name comes up; the fight is the same, but for the
+##     wait: the 3.2 s were for their lines and their name, and with neither they wait 1.0 s (WAIT_SILENT), the time a name card
+##     takes to come up (hud.gd NAME_AT), then fight.
+##   DRAWN APART (monster.gd `pair`, set here on both): their two names over their heads, side by side on their spots, the nearer's
+##     lifted over the other's; their lines over all (no pillar over them), kept on the screen (the Flame's read from 12 tiles),
+##     the later said over the earlier.
 extends Node
 
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -30,6 +35,8 @@ const ROOM := 10
 ## (Monster.AGGRO; doors.gd INTRO, SAY_FOR; the Flame's line so long after the Knife's; fleshmancer.gd HURRY.by)
 const MEET := 9.0
 const WAIT := 3.2
+## (the words off: no line, no name; the wait the time a name card takes to come up, hud.gd NAME_AT)
+const WAIT_SILENT := 1.0
 const SAY_FOR := 1.9
 const SECOND_AT := 1.0
 const HURRY := 1.35
@@ -78,6 +85,43 @@ func setup() -> void:
 		_put_back(two[k], true)
 		_awake[k] = false
 		_fell[k] = false
+	# (their names and lines drawn apart, their lines over all and on the screen: monster.gd `pair`, _Lines)
+	if two.size() == 2:
+		two["keyblade"].pair = two["keyflame"]
+		two["keyflame"].pair = two["keyblade"]
+		var drawn := _Lines.new()
+		drawn.two = two
+		two["keyblade"].get_parent().add_child(drawn)
+
+
+## Their lines, drawn over the dark and over all in front of them, each where monster.gd slip_box puts it (over him, on the
+## screen, clear of the other's), whether or not he who says it is in sight.
+class _Lines extends Node2D:
+	const PF := preload("res://scripts/pixel_font.gd")
+	var two := {}
+
+	func _ready() -> void:
+		z_index = 60
+
+	func _process(_dt: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+		var back := (get_global_transform_with_canvas() * Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)).affine_inverse()
+		for k in ["keyblade", "keyflame"]:
+			var m = two.get(k)
+			if m == null or not is_instance_valid(m) or not m.says_over():
+				continue
+			var at: Rect2 = back * m.slip_box()
+			var w: float = PF.width(m._said) + 10.0
+			m._say_slip_at(self, roundf(at.position.x + floorf(w / 2.0)), roundf(at.position.y + 3.0))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## How long they wait at the meeting: 3.2 s, their lines and name said; 1.0 s, the words off.
+func wait() -> float:
+	return WAIT if lines else WAIT_SILENT
 
 
 ## One set on his spot, facing west, asleep; `waiting`: nothing harms him until the meeting.
@@ -131,7 +175,7 @@ func _process(dt: float) -> void:
 			if fl != null and is_instance_valid(fl) and not fl.dead:
 				fl.call_line(FLAME_LINE, SAY_FOR)
 				_note("line keyflame")
-		if t >= WAIT:
+		if t >= wait():
 			t = -1.0
 			for m in _standing():
 				m.waits = false

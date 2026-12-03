@@ -2191,16 +2191,21 @@ const SAY_LIFT := 84.0
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
 func _say_slip() -> void:
 	var t := _said_secs - _said_t
+	_say_slip_at(self, 0.0, -_said_lift - roundf(minf(1.0, t / 0.12) * 4.0))
+
+
+## (the slip drawn on `c`, its middle at `x`, its letters' top at `y`, game pixels)
+func _say_slip_at(c: CanvasItem, x: float, y: float) -> void:
+	var t := _said_secs - _said_t
 	var a := minf(1.0, t / 0.15) if t < _said_secs - 0.4 else maxf(0.0, (_said_secs - t) / 0.4)
 	var w := PF.width(_said) + 10.0
-	var y := -_said_lift - roundf(minf(1.0, t / 0.12) * 4.0)
 	var foot := y + 1.0 + 10.0
 	var ink := Color(SAY_INK, 0.8 * a)
-	draw_rect(Rect2(-floorf(w / 2.0), y - 3.0, w, 14.0), ink)
-	draw_rect(Rect2(-2, foot, 5, 1), ink)
-	draw_rect(Rect2(-1, foot + 1, 3, 1), ink)
-	draw_rect(Rect2(0, foot + 2, 1, 1), ink)
-	PF.draw(self, _said, 0, y, Color(SAY_GOLD, a), {"align": "center", "shadow": Color(SAY_INK, a)})
+	c.draw_rect(Rect2(x - floorf(w / 2.0), y - 3.0, w, 14.0), ink)
+	c.draw_rect(Rect2(x - 2, foot, 5, 1), ink)
+	c.draw_rect(Rect2(x - 1, foot + 1, 3, 1), ink)
+	c.draw_rect(Rect2(x, foot + 2, 1, 1), ink)
+	PF.draw(c, _said, x, y, Color(SAY_GOLD, a), {"align": "center", "shadow": Color(SAY_INK, a)})
 
 
 ## Say a line over his head for so many seconds (game.ts bossIntro, render/fx.ts bossSay); `lift` game pixels over where he stands;
@@ -2239,6 +2244,8 @@ func call_out(move: String, basic := false) -> void:
 
 
 func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
+	_said_frame = Engine.get_process_frames()
+	_slip_up = 0.0
 	_said = text
 	_said_t = secs
 	_said_secs = secs
@@ -2483,7 +2490,8 @@ func _draw() -> void:
 	if (_said_t > 0.0 or _not_yet > 0.0) and (not dead or _said_fallen):
 		# (in the game's letters, in game pixels: render/fx.ts)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-		if _said_t > 0.0:
+		# (one of two met together: its line is drawn over all, kept on the screen: key_gate.gd _Lines, slip_box)
+		if _said_t > 0.0 and pair == null:
 			_say_slip()
 		if _not_yet > 0.0:
 			var rise := roundf((0.9 - _not_yet) * 12.0)
@@ -2570,7 +2578,7 @@ func _draw_over(c: CanvasItem) -> void:
 			# (THE PRIZE CARRIERS: its name in the prize's colour)
 			if PrizeCarry.ON and PrizeCarry.prize_of(self) != "":
 				hue = PrizeCarry.color_of(self)
-			PF.draw(c, title, 0.0, y - 8.0, hue, {"align": "center", "font": "small", "shadow": INK})
+			PF.draw(c, title, 0.0, y - 8.0 - name_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
 	if chained == 1 and ChainedRare.signs():
@@ -2626,6 +2634,93 @@ class _Over extends Node2D:
 
 	func _draw() -> void:
 		m._draw_over(self)
+
+
+# --- FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR: two met together (key_gate.gd sets `pair`) ---
+
+## (key_gate.gd: the other of the two met together before the temple door; null for every other monster, whose name and line are
+## drawn as ever) Two named side by side are drawn apart (nothing else in the game is):
+##   THEIR NAMES: while the two would overlap, the name of the one nearer the eye (the lower on the screen) is lifted over the
+##     other's, a game pixel clear (name_lift); its bar stays at its head.
+##   THEIR LINES: drawn by key_gate.gd (_Lines) over the dark and over all that stands in front of them (no pillar over one),
+##     as their names are; kept on the screen, as a wide floating line is (fx.gd _paint_text), and shown though the one who says
+##     it stands past his sight (the Flame, 12 tiles off as the Knife is met at 9, is not drawn: sight.gd RADIUS 11), so that it
+##     is read where he is; and, both up and meeting, the later said set over the earlier (at the screen's top, under it), and
+##     kept there while it is up.
+var pair = null
+## (the frame its line was said; how far its line has been set up over the other's, game pixels, while it is up)
+var _said_frame := 0
+var _slip_up := 0.0
+## (how near the screen's edges a line comes, game pixels)
+const SLIP_EDGE := 6.0
+
+
+## Game pixels from the floor point under it to the screen's own pixels.
+func _to_view() -> Transform2D:
+	return _over.get_global_transform_with_canvas() * Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)
+
+
+## Whether its name is drawn over it now (_draw_over).
+func name_shown() -> bool:
+	return _shows_over() and not boss and named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self)
+
+
+## Its name's box (the letters and their shadow), game pixels from the floor point under it, `lift` higher than its place.
+func _name_box(lift: float) -> Rect2:
+	var y := roundf(-_head() - 5.0 - _lift / 2.0)
+	var w := PF.width(title, "small")
+	return Rect2(roundf(-w / 2.0), y - 8.0 - lift, w + 1.0, 6.0)
+
+
+## How far its name is lifted over its place, game pixels: the nearer of two met together, while the two names would overlap.
+func name_lift() -> float:
+	if pair == null or not is_instance_valid(pair) or not name_shown() or not pair.name_shown():
+		return 0.0
+	var me := _to_view()
+	var it: Transform2D = pair._to_view()
+	if me.origin.y < it.origin.y or (me.origin.y == it.origin.y and get_instance_id() < pair.get_instance_id()):
+		return 0.0
+	var a: Rect2 = me * _name_box(0.0)
+	var b: Rect2 = it * pair._name_box(0.0)
+	var k := me.get_scale().y
+	if a.end.x + 2.0 * k <= b.position.x or b.end.x + 2.0 * k <= a.position.x or a.position.y >= b.end.y + k:
+		return 0.0
+	return ceilf((a.end.y - b.position.y + k) / k)
+
+
+## Its name's box as drawn, the screen's pixels (empty, no name drawn).
+func name_view_box() -> Rect2:
+	return _to_view() * _name_box(name_lift()) if name_shown() else Rect2()
+
+
+## Whether its line is up, drawn over all (one of two met together).
+func says_over() -> bool:
+	return pair != null and _said_t > 0.0 and (not dead or _said_fallen)
+
+
+## Its line's box (its slip and tail), the screen's pixels: over its head, kept on the screen, clear of the other's.
+func slip_box() -> Rect2:
+	var xf := _to_view()
+	var k := xf.get_scale().y
+	var t := _said_secs - _said_t
+	var w := PF.width(_said) + 10.0
+	var y := -_said_lift - roundf(minf(1.0, t / 0.12) * 4.0) - _slip_up
+	var box: Rect2 = xf * Rect2(-floorf(w / 2.0), y - 3.0, w, 17.0)
+	var view := _over.get_viewport_rect()
+	var edge := SLIP_EDGE * k
+	box.position.x = clampf(box.position.x, view.position.x + edge, maxf(view.position.x + edge, view.end.x - edge - box.size.x))
+	box.position.y = clampf(box.position.y, view.position.y + edge, maxf(view.position.y + edge, view.end.y - edge - box.size.y))
+	# (the later said set over the earlier, the two up together and meeting)
+	if pair != null and is_instance_valid(pair) and pair.says_over() and (pair._said_frame < _said_frame or (pair._said_frame == _said_frame and get_instance_id() > pair.get_instance_id())):
+		var o: Rect2 = pair.slip_box()
+		if box.grow(k).intersects(o):
+			var up := box.end.y + k - o.position.y
+			if box.position.y - up >= view.position.y + edge:
+				_slip_up += up / k
+				box.position.y -= up
+			else:
+				box.position.y = o.end.y + k
+	return box
 
 
 ## (game.ts drawnToDecoy) Within a live decoy's reach, it takes the decoy's spot in place of the hero's: it walks to it, and when its

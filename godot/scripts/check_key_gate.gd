@@ -8,7 +8,10 @@
 ##         room 9's fifteen, where they were; room 10's packs off the floor; their life, blows, acts and hurry as today.
 ##         The hero at (113.4, 116.5), 9.1 from the Knife: nothing wakes. At (113.6, 116.5): both woken in the same step, nothing of
 ##         room 9 woken by it; the Knife's line at once, the Flame's 1.0 s after, the name once (the words on; none, off). A blow on
-##         either in the 3.2 s does nothing; after, it lands.
+##         either in the 3.2 s does nothing (the words off, 1.0 s); after, it lands. The words on, both lines up with him at the
+##         9-tile edge (the Flame past his sight, not drawn): each wholly on the screen, neither over the other nor over a name (a
+##         still of it, keygate_edge_lines, in <shots>); he steps up to 117.5, both in sight: their two names apart (a still,
+##         keygate_names_apart).
 ##         He falls after the meeting: both back on their spots, asleep and waiting; the meeting again on coming near. Back again,
 ##         a blow on the Flame from 12 tiles begins the meeting.
 ##         The Knife killed first: the Flame's line, his hurry 1.35; the Flame killed: the last line over him fallen. Both keys on
@@ -221,6 +224,20 @@ func _on(words: bool) -> void:
 	var not_yet: bool = kn._not_yet > 0.0 and fl._not_yet > 0.0
 	await _wait(1.0)
 	var flame_said := _said(fl)
+	# (both lines up, he at the 9-tile edge, the Flame 12 tiles off: each line on the screen, none over another or over a name)
+	var apart1 := _apart(kn, fl, false)
+	var both_up: bool = kn.says_over() and fl.says_over()
+	_line(apart1[0] and kn.pair == fl and fl.pair == kn and (both_up if words else not kn.says_over() and not fl.says_over()),
+		"in the meeting, he at %.1f tiles from the Knife and %.1f from the Flame (the Flame drawn %s), both lines up %s: %s" % [h.world.distance_to(kn.world), h.world.distance_to(fl.world), fl.visible, both_up, apart1[1]])
+	if words and dir != "":
+		await _still("keygate_edge_lines")
+	# (he steps up, both in his sight: their names apart)
+	_set_hero(Vector2(117.5, 115.5))
+	await _wait(0.25)
+	var apart2 := _apart(kn, fl)
+	_line(apart2[0], "he at 117.5, both in sight (drawn %s, %s): their names apart: %s" % [kn.visible, fl.visible, apart2[1]])
+	if dir != "":
+		await _still("keygate_names_apart" if words else "keygate_names_apart_words_off")
 	_line(kn.life == l0 and fl.life == l1 and not_yet, "a blow on each in the wait: life %d and %d as before (%d, %d), 'Not yet' over them %s" % [kn.life, fl.life, l0, l1, not_yet])
 	if words:
 		var lk := _frame_of(G, "line keyblade")
@@ -237,8 +254,9 @@ func _on(words: bool) -> void:
 	kn.damage(20.0)
 	fl.damage(20.0)
 	await _wait(0.1)
-	_line(not kn.waits and not fl.waits and kn.life < l0 and fl.life < l1 and _frame_of(G, "fight") - meet_frame >= 95 and _frame_of(G, "fight") - meet_frame <= 97,
-		"after the wait (%d frames): they fight, and a blow lands: %d to %d, %d to %d" % [_frame_of(G, "fight") - meet_frame, l0, kn.life, l1, fl.life])
+	var want_f := roundi(G.wait() * 30.0)
+	_line(not kn.waits and not fl.waits and kn.life < l0 and fl.life < l1 and absi(_frame_of(G, "fight") - meet_frame - want_f) <= 1 and G.wait() == (KeyGate.WAIT if words else KeyGate.WAIT_SILENT),
+		"after the wait (%d frames; %.1f s, the words %s): they fight, and a blow lands: %d to %d, %d to %d" % [_frame_of(G, "fight") - meet_frame, G.wait(), "on" if words else "off", l0, kn.life, l1, fl.life])
 	kn.life = kn.max_life
 	fl.life = fl.max_life
 	await _wait(1.5)
@@ -320,6 +338,33 @@ func _kills(first, second, words: bool, a: String, b: String, fall := false) -> 
 	var last := str(second._said) if second._said_t > 0.0 and second._said_fallen else ""
 	_line(second.dead and (last == KeyGate.LAST_LINE if words else last == ""), "%s killed: said over him fallen: '%s'" % [b, last])
 	await _wait(1.0)
+
+
+## Their names' boxes and their lines' boxes on the screen (monster.gd name_view_box, slip_box): both names shown, no box over
+## another, every line wholly on the screen (`both`: both names shown). [whether so, what was seen]
+func _apart(kn, fl, both := true) -> Array:
+	var view: Rect2 = M.get_viewport().get_visible_rect()
+	var boxes := {}
+	for m in [kn, fl]:
+		var nb: Rect2 = m.name_view_box()
+		if nb.has_area():
+			boxes["%s name" % m.kind] = nb
+		if m.says_over():
+			boxes["%s line" % m.kind] = m.slip_box()
+	var ok: bool = not both or (boxes.has("keyblade name") and boxes.has("keyflame name"))
+	var said := []
+	var keys: Array = boxes.keys()
+	for i in keys.size():
+		var a: Rect2 = boxes[keys[i]]
+		said.append("%s %d,%d %dx%d" % [keys[i], a.position.x, a.position.y, a.size.x, a.size.y])
+		if str(keys[i]).ends_with("line") and not view.encloses(a):
+			ok = false
+			said.append("(off the screen)")
+		for j in range(i + 1, keys.size()):
+			if a.intersects(boxes[keys[j]]):
+				ok = false
+				said.append("(over %s)" % keys[j])
+	return [ok, "; ".join(said) + "; the Flame's name lifted %d" % fl.name_lift()]
 
 
 func _frame_of(G, what: String) -> int:
