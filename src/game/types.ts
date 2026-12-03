@@ -531,6 +531,11 @@ export interface PackSpot {
    * when it is filled, as before.
    */
   kind?: MonsterKind;
+  /**
+   * (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts LONGER.most) The most of it, once grown with the levels (Game.fillPack):
+   * a longer floor's packs no bigger than its remade floor's biggest. Absent: as many as it grows to.
+   */
+  most?: number;
 }
 
 /**

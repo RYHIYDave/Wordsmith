@@ -3960,20 +3960,29 @@ be adjusted if we're in levels for more time.” His picks: “13–15 minutes (
   remade floor, `floor<N>v2`, with LEVELS2 on), and every laid monster pays as today. On, the floor is laid from
   `assets/floor<N>v3/` and its look `looks/floor<N>v3*` (`files_of`: v3 before v2, only with the floor's switch on).
 - THE FLOORS (`src/game/longer_floors.ts` LONGER, its map-maker `src/game/act1_layout.ts`; each the remade floor made longer):
-  - 7, THE LEDGE ROAD: its trail 15 legs to 22, its packs half as many again (more on the long legs and the outcrops), its two
-    strongholds; and THREE LOOKOUTS at turns of the trail (a turn of more than half a radian, spread along it): a wider ledge on
-    the drop side (5.4 by 4.4 tiles against the outcrops' 3.4 to 4.6 by 2.6 to 3.4), no pack on it or by it, one chest. Card 3
-    gave "a chest or a shrine of flasks": the game has no shrine of flasks, so each has a chest.
-  - 8, ECHO CANYON: its way 14 areas to 21, its packs half as many again, its one stronghold; and A SECOND HOLLOW (as the side
-    cave, 4.6 by 4) off an area the canyon reaches across, a champion's pack in it. The side cave, the high and low ways, the
-    lairs and the Cantor's hall as they are.
-  - 10, THE SUNKEN FEN: its way 16 islands to 23, their packs half as many again, its two strongholds; the second way and the
-    sunken shrine as they are; the Colossus's stone, his jetty and his fight untouched (the same boss.json ground).
+  - MORE PACKS OF TODAY'S SIZE ALONG MORE ROAD, NOT BIGGER PACKS (the plan's word): every area holds the packs its remade floor's
+    would (one, mostly), the longer way brings the rest, and no pack is bigger than the remade floor's biggest once grown with the
+    levels (`LONGER.most`: 9 on the Ledge Road, 10 in the canyon and the fen; a pack drawn bigger comes as the biggest that grows
+    to no more, `PackSpot.most` holding it in `Game.fillPack`, Twin at the gate still half as big again on top).
+  - 7, THE LEDGE ROAD: its trail 15 legs to 31, its two strongholds; and THREE LOOKOUTS at turns of the trail (a turn of more than
+    half a radian, spread along it): a wider ledge on the drop side (5.4 by 4.4 tiles against the outcrops' 3.4 to 4.6 by 2.6 to
+    3.4), one chest, and QUIET: no monster within 12 tiles of its middle (`LONGER.quiet`; a pack is kept off where the ground its
+    monsters are scattered over, as `nav.ts scatter` takes it, comes within 12 and 2 to spare, and a cliff crawler's 5 more, as
+    it waits under the lip nearest it). The quiet takes the packs of about three legs round each lookout, so the trail runs nine
+    legs past the card's 22 to bring its packs. Card 3 gave "a chest or a shrine of flasks": the game has no shrine of flasks, so
+    each has a chest.
+  - 8, ECHO CANYON: its way 14 areas to 23, its one stronghold; and A SECOND HOLLOW (as the side cave, 4.6 by 4) off an area the
+    canyon reaches across, a champion's pack in it. The side cave, the high and low ways, the lairs and the Cantor's hall as they
+    are.
+  - 10, THE SUNKEN FEN: its way 16 islands to 26, its boardwalks 6 to 10 tiles between islands (2 to 5 today: more road between
+    fights, not islands crowded closer) and no pack on them (two tiles wide: a pack there stands in a line), its two strongholds;
+    the second way and the sunken shrine as they are; the Colossus's stone, his jetty and his fight untouched (the same boss.json
+    ground).
 - THE FLOOR'S PAY HELD (card 1, part f): each laid monster of a longer floor pays its pay × min(1, 1.15 × old ÷ new), `old` the
   remade floor's pay and `new` the longer's, the boss left out of both (monsters.json `payHeld`, written by
   `tools/godot_export.ts` for `WS_OUT_SUFFIX=v3`; `main.gd` hands the factor to `monsters.gd load_floor`, which puts it only on
   the file's own records). Strongholds' waves, the bosses, the chained rare, what is called up or split off, the Bells and endless
-  levels pay as they did. The factors: floor 7 0.7617, floor 8 0.7008, floor 10 0.7966: each floor together pays 15% more than
+  levels pay as they did. The factors: floor 7 0.8655, floor 8 0.7324, floor 10 0.9670: each floor together pays 15% more than
   today's for the longer stay, never more than today's each, and his level coming into floors 2 to 11 stays in its band (3, 5, 7,
   8, 10, 11, 13, 14, 16, 17, with or without the longer floors).
 - HOW THEY ARE MADE: `WS_LONGER=7,8,10 WS_OUT_SUFFIX=v3` on `tools/godot_export.ts <N>`, `tools/godot_holds.ts` (with `WS_FLOORS`)
@@ -3983,36 +3992,42 @@ be adjusted if we're in levels for more time.” His picks: “13–15 minutes (
   `python3 tools/level_compare.py <N> <out.png> "<title>" <ids> v2 v3` (the lookouts ringed green).
 - THE MEASURES (the plan's own model: walking the way to clear it at 4.6 tiles a second × 1.3, the fights by life and damage, the
   strongholds, the boss's good fight), remade → longer:
-  - 7: ground 1653 → 2311 tiles, the walk to clear it 304 → 503, packs 34 → 52, monsters 181 → 319, chests 3 → 6, 10.2 → 13.8
-    minutes.
-  - 8: ground 2168 → 2963, walk 476 → 702, packs 26 → 40, monsters 139 → 236, named 17 → 24, 9.5 → 13.3 minutes.
-  - 10: ground 1745 → 2163, walk 448 → 533, packs 24 → 40, monsters 146 → 282, 10.6 → 13.2 minutes.
-  The monsters run above the cards' "about" (270, 210, 220): the packs come larger than reckoned; all under floor 9's 347.
+  - 7: ground 1653 → 2859 tiles, the walk to clear it 304 → 541, packs 34 → 51 (the biggest 9 → 8), monsters 181 → 280 (the
+    card's about 270), chests 3 → 5, 10.2 → 13.6 minutes; the most monsters within 8 tiles of one 24 → 27.
+  - 8: ground 2168 → 3098, walk 476 → 784, packs 26 → 36 (the biggest 10 → 10), monsters 139 → 201 (about 210), named 17 → 27,
+    9.5 → 13.4 minutes; the most within 8 tiles 13 → 12.
+  - 10: ground 1745 → 2426, walk 448 → 720, packs 24 → 33 (the biggest 10 → 9), monsters 146 → 227 (about 220), 10.6 → 13.1
+    minutes; the most within 8 tiles 13 → 10.
+  (Mended, 3 Dec 2026: first laid, its packs came half as many again inside the same areas, two to an island or outcrop, and
+  larger: 319, 236 and 282 monsters, a wall of 25 drowned on one of the fen's islands, a cultist pack on the trail beside the
+  first lookout. Now as above.)
 - FOR ART, THE LOOKOUTS' LOOK (`longer_floors.ts LOOKOUT_ART`, off; the hook `act1_dress.ts dressAct1`, its LOOKOUT_ART block,
   over `Land.lookouts`, and `assets/floor7v3/layout.json lookouts`: each its centre, half-widths, turn and room): a railing or
   cairn at the lip over the drop, a viewing stone, its own small pieces, and the sky opening beyond it with the city far below.
   Until then each is the road's own ledge ground and pieces, and the Godot sky as it is.
 - THE CHECKS: `--only=payheld` (`check_pay_held.gd`: the rule, the files, off, floors 7, 8 and 10 laid and a stronghold's wave
   on each, an endless floor 8, floor 2 with a factor given and its chained rare, the door words, the levels' model);
-  `--only=longer --longer=<N>` (`check_longer.gd`: the files, the packs and monsters against the remade floor's, its
-  strongholds, every monster on walkable ground and reached on foot from the start, every chest, area, gate, the waypoint and the
-  boss's ground reached; the boss; pictures of the start, the new ground (each lookout, the second hollow, the fen's new islands)
-  and the large map; `--at=x,y;x,y` for more).
+  `--only=longer --longer=<N>` (`check_longer.gd`: the files, the packs and monsters against the remade floor's and the card's
+  figure (within 5.5%), no pack bigger than the remade floor's biggest and no crowd (monsters within 8 tiles of one) past its by
+  more than 15%, its strongholds, every monster on walkable ground and reached on foot from the start, every chest, area, gate,
+  the waypoint and the boss's ground reached; the boss; no monster within 12 tiles of a lookout's middle; pictures of the start,
+  the new ground (each lookout, the second hollow, the fen's new islands), its busiest spot and the large map; `--at=x,y;x,y` for
+  more).
 
 - MENDED, two checks, neither weakened: `act1/check610.gd` f6_reward_taken gave the stronghold's runedust exactly its 0.4 s lie
   before it may be taken (quest610.gd WAIT), to the frame; with the longer floors on, the drops roll otherwise and it fell a frame
   short, every time (41 of 42): it now waits up to a second more for it. `check_longer.gd`'s own monsters-in-a-wall test reads each
-  monster where its file lays it, and as it stands once laid but for the vultures, which circle over the drop as they come for him.
-- CHECKS, 3 Dec 2026, by 04:55 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
-  --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `payheld` 15 checks,
-  all OK; `longer --longer=7` 11 checks, all OK (first 10 of 11: four vultures over the drop near the start, mended above);
-  `longer --longer=8` 8 checks, all OK; `longer --longer=10` 8 checks, all OK; `boss --floor=10 --longer=10` (the Colossus) 10
-  of 13, the same three wrong with the floor off (phase 3: his eye struck at rest does not flinch, so no death and no way home in
-  the check): the fight as it is today, not this branch's; `boss --floor=7 --longer=7` every move made and her death, her gust's
-  shove 0.00 where the check stands him (3 tiles before her, 2.8 from the longer eyrie's lip: his rule, no shove nearer the drop,
-  holds it; 2.65 on the floor today); `boss --floor=8 --longer=8` every move and moment, 15 of 15; `quests610 --longer=7,8,10` 42 of
-  42 (with the floors off, 42 of 42); `musterquest --longer=7,8,10` 45 checks, 0 wrong. `tsc --noEmit` clean. The looks recorded
-  "the same level" as each floor's layout.json, and its strongholds' halls. Not one SCRIPT ERROR.
+  monster where its file lays it, and as it stands once laid but for the vultures, which circle over the drop as they come for him. Its pictures now close the gear
+  screen first, which a chest's word opens on its own as he walks.
+- CHECKS, 3 Dec 2026, by 05:43 UTC, on this branch, after the mending, each alone with its own XDG_DATA_HOME, `xvfb-run -a
+  godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`:
+  `payheld` 15 checks, all OK (the levels coming into floors 2 to 11 the same with the floors on or off); `longer --longer=7` 12
+  checks, all OK (its lookouts' nearest monsters 14.9, 15.1 and 16.3 tiles off); `longer --longer=8` 9 checks, all OK;
+  `longer --longer=10` 9 checks, all OK; `quests610 --longer=7,8,10` 42 of 42; `boss --floor=8 --longer=8` every move made and
+  every moment, 15 of 15; `boss --floor=10 --longer=10` (the Colossus) 10 of 13, the same three wrong as with the floor off
+  (phase 3: his eye struck at rest does not flinch, so no death and no way home in the check): the fight as it is today, not
+  this branch's. `tsc --noEmit` clean. The looks re-recorded, "the same level" as each floor's layout.json and its strongholds'
+  halls. Not one SCRIPT ERROR.
 
 ## Not in it yet
 

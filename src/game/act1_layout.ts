@@ -41,6 +41,8 @@ import { act1Def } from './act1';
 import { levels2 } from './levels2';
 import { LONGER, longer } from './longer_floors';
 import { act1Pack } from './act1_mobs';
+import { packGrowth } from './defs';
+import { CRAWLER } from './act1_rules/crawler';
 import { isAct2Land } from './act1';
 import type { Act1LandKind, LandKind } from './act1';
 import type { Act2Land } from './act2_types';
@@ -664,7 +666,7 @@ function planFor(kind: Act1LandKind, rng: RNG, depth = 0): Plan | null {
       // the trees maybe make them a little wider", 17 Oct 2026, 11:37)
       return planChain(rng, { count: CHAIN.pine, heading: across + rng.range(-0.3, 0.3), spread: 0.9, turn: 0.6, size, broad: 0.55, laneW: PINE_PATH.on ? PINE_PATH.w : 3.2, laneLong: [3, 7], gap: 4 });
     case 'fen': {
-      const fen = planChain(rng, { count: chainOf('fen', depth), heading: across + rng.range(-0.3, 0.3), spread: 0.9, turn: 0.8, size, broad: 0, laneW: 2, laneLong: [2, 5], gap: 3 });
+      const fen = planChain(rng, { count: chainOf('fen', depth), heading: across + rng.range(-0.3, 0.3), spread: 0.9, turn: 0.8, size, broad: 0, laneW: 2, laneLong: longer(depth) ? LONGER.fenWalk : [2, 5], gap: 3 });
       // (LEVELS2, floor 10: a second way across the fen, by two islands of its own and their boardwalks, from one island of the
       // first way to the third on from it: game/levels2.ts)
       if (fen && levels2(depth) && !forkWay(rng, fen.areas, fen.lanes, { span: 3, islands: 2, offs: [11, 13, 9], size: (r) => size(r, 'path'), w: [2, 2], gap: 3 })) return null;
@@ -1517,19 +1519,45 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
   };
   const startX = f.start.x;
   const startY = f.start.y;
+  // (LONGER: no pack bigger than its remade floor's biggest, once grown: game/longer_floors.ts LONGER.most)
+  // (a pack drawn bigger than that comes as the biggest that grows to no more than it, so that the floor's packs keep the remade
+  // floor's spread of sizes and are not piled at its top; `most` holds it whatever the growth rounds to)
+  const most = longer(depth) ? LONGER.most[depth] : undefined;
+  const cap = most !== undefined ? Math.max(1, Math.floor(most / packGrowth(depth))) : Infinity;
   const put = (x: number, y: number, room: number, tier: PackSpot['tier'], mk: MonsterKind, size: number): void => {
-    out.push({ x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5, roomId: room, size, tier, kind: mk });
+    out.push({ x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5, roomId: room, size: Math.min(size, cap), tier, kind: mk, ...(most !== undefined ? { most } : {}) });
     used.push([x, y]);
   };
-  // (LONGER, floor 7: no pack on a lookout, nor at its edge: game/longer_floors.ts)
+  // (LONGER, floor 7: THE LOOKOUTS ARE ITS BREATHS: no pack in sight of one, `quiet` tiles from its middle and its spread past that:
+  // game/longer_floors.ts)
+  // (the ground the pack's monsters are scattered over is the nearest floor to its spot, as Game.fillPack's scatter (nav.ts) takes
+  // it, the most of them and room to spare: none of it may lie within `quiet` of a lookout's middle, with `spread` to spare for
+  // the walk grid's edges)
   const looks = (plan.lookouts ?? []).map((k) => plan.areas[k].blob);
-  const onLook = (x: number, y: number): boolean => looks.some((b) => blobDist(b, x, y) < 1.8);
-  // (LONGER: an area's packs by its size times the floor's own factor, the parts of one carried from area to area, so that a small
-  // island or outcrop has its second pack now and then; set a little closer, and looked for over more of the area)
-  const more = longer(depth) ? LONGER.packs[depth] ?? 1 : 0;
-  let carry = 0.5;
-  const apart = more ? 4 : 5;
-  const reachIn = more ? 0.72 : 0.62;
+  const nearLook = (x: number, y: number, d: number): boolean => looks.some((b) => Math.hypot(b.x - x, b.y - y) < d);
+  // (a cliff crawler comes into the world under the lip nearest it, up to CRAWLER.lip.near off: act1_rules/crawler.ts)
+  const onLook = (x: number, y: number, mk?: MonsterKind): boolean => {
+    const off = mk === 'crawler' ? CRAWLER.lip.near : 0;
+    if (nearLook(x, y, LONGER.quiet + off)) return true;
+    if (!nearLook(x, y, LONGER.quiet + off + 14)) return false;
+    const n = most ?? 10;
+    const pool = n + Math.ceil(n * 0.6) + 2;
+    const visit = pool * 2 + 8;
+    const s0 = Math.floor(y) * W + Math.floor(x);
+    const seen = new Set<number>([s0]);
+    const q = [s0];
+    for (let h = 0; h < q.length && q.length < visit; h++) {
+      const i = q[h];
+      for (const j of [i - 1, i + 1, i - W, i + W]) {
+        if (j < 0 || j >= f.tiles.length || seen.has(j) || f.tiles[j] !== T_FLOOR) continue;
+        seen.add(j);
+        q.push(j);
+      }
+    }
+    const d2 = (i: number): number => ((i % W) + 0.5 - x) ** 2 + (Math.floor(i / W) + 0.5 - y) ** 2;
+    q.sort((a, b) => d2(a) - d2(b));
+    return q.slice(0, pool).some((i) => nearLook((i % W) + 0.5, Math.floor(i / W) + 0.5, LONGER.quiet + LONGER.spread + off));
+  };
   let owed = 0.5;
   plan.areas.forEach((a, i) => {
     const room = f.rooms[areaRoom[i]];
@@ -1543,10 +1571,6 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
       owed += (area * plan.packShare) / 70;
       n = Math.floor(owed);
       owed -= n;
-    } else if (more && a.role !== 'lair') {
-      carry += (area * more) / (kind === 'ledge' ? 14 : 70);
-      n = Math.max(1, Math.floor(carry));
-      carry = Math.max(0, carry - n);
     } else n = a.role === 'lair' ? 1 : Math.max(1, Math.round(area / (kind === 'ledge' ? (levels2(depth) ? 14 : 22) : 70)));
     // (F9_LAIRS, on at his yes of 14 Nov 2026: floor 9's side area the mist wolf's glade, no pack of the floor's in it: his wolves come at his howl)
     if (a.role === 'side' && f9Lairs(depth)) return;
@@ -1563,25 +1587,27 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
       }
     }
     for (let k = 0; k < n; k++) {
-      for (let tries = 0; tries < (more ? 60 : 30); tries++) {
+      for (let tries = 0; tries < 30; tries++) {
         const ang = rng.range(0, Math.PI * 2);
-        const d = Math.sqrt(rng.next()) * reachIn;
+        const d = Math.sqrt(rng.next()) * 0.62;
         const x = b.x + Math.cos(ang) * b.rx * d;
         const y = b.y + Math.sin(ang) * b.ry * d;
-        // (LONGER: an area's second pack and after on a little less room)
-        if (!free(x, y, more && k > 0 ? 0.5 : 1)) continue;
+        if (!free(x, y, 1)) continue;
         if (Math.hypot(x - startX, y - startY) < 10) continue;
-        if (used.some(([ux, uy]) => Math.hypot(ux - x, uy - y) < apart)) continue;
+        if (used.some(([ux, uy]) => Math.hypot(ux - x, uy - y) < 5)) continue;
         if (looks.length && onLook(x, y)) continue;
         const tier: PackSpot['tier'] = a.role === 'lair' ? 'champion' : room.kind === 'elite' && k === 0 ? 'elite' : 'normal';
         const p = act1Pack(depth, rng, tier);
+        if (looks.length && p.kind === 'crawler' && onLook(x, y, p.kind)) continue;
         put(x, y, room.id, tier, p.kind, p.size);
         break;
       }
     }
   });
-  // (along the lanes, a small pack here and there)
+  // (along the lanes, a small pack here and there; LONGER, the fen: none on its boardwalks, two tiles wide, where a pack stands in
+  // a line: its islands hold its packs)
   for (const l of plan.lanes) {
+    if (kind === 'fen' && longer(depth)) break;
     const len = l.pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l.pts[i - 1][0], p[1] - l.pts[i - 1][1]) : 0), 0);
     if (len < 12 || rng.chance(0.5)) continue;
     const mid = l.pts[Math.floor(l.pts.length / 2)];
@@ -1590,6 +1616,7 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
     // (F9_LAIRS, on at his yes of 14 Nov 2026: none at floor 9's glade's edge either)
     if (f9Lairs(depth) && plan.areas.some((q) => q.role === 'side' && blobDist(q.blob, mid[0], mid[1]) < 1.5)) continue;
     const p = act1Pack(depth, rng, 'normal');
+    if (looks.length && p.kind === 'crawler' && onLook(mid[0], mid[1], p.kind)) continue;
     put(mid[0], mid[1], -1, 'normal', p.kind, Math.max(2, Math.ceil(p.size * 0.6)));
   }
   // (LEVELS2, floor 7: packs along every leg of the Ledge Road's trail, where it is clear: game/levels2.ts)
@@ -1600,9 +1627,10 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
       for (const k of [0.33, 0.67]) {
         const mx = T[i - 1][0] + (T[i][0] - T[i - 1][0]) * k;
         const my = T[i - 1][1] + (T[i][1] - T[i - 1][1]) * k;
-        if (!free(mx, my, 0.5) || used.some(([ux, uy]) => Math.hypot(ux - mx, uy - my) < (more ? 3.5 : 4)) || Math.hypot(mx - startX, my - startY) < 10) continue;
+        if (!free(mx, my, 0.5) || used.some(([ux, uy]) => Math.hypot(ux - mx, uy - my) < 4) || Math.hypot(mx - startX, my - startY) < 10) continue;
         if (looks.length && onLook(mx, my)) continue;
         const p = act1Pack(depth, rng, 'normal');
+        if (looks.length && p.kind === 'crawler' && onLook(mx, my, p.kind)) continue;
         put(mx, my, -1, 'normal', p.kind, Math.max(2, Math.ceil(p.size * 0.7)));
       }
     }

@@ -788,11 +788,11 @@ static var levels2_arg := false
 ## FLOORS 7, 8 AND 10 LONGER (docs/gameplay/floors_1_to_10.md, cards 3, 4 and 5; his words, 30 Nov 2026: “The quarry is way too
 ## small of a level.  You aren’t in it long enough.  I could say that about most levels besides maybe the first”; his picks: floors
 ## “13–15 minutes (Recommended)”, and asked what to start next, “Longer floors 1–10”). Each its remade floor made longer by the
-## game's own map-maker (src/game/longer_floors.ts): 7, the Ledge Road's trail 15 legs to 22, its packs half as many again, and three
-## LOOKOUTS at its turns (a wider ledge over the drop, no pack on it, a chest; their dressing and the sky at each the art lane's,
-## layout.json `lookouts`); 8, Echo Canyon's way 14 areas to 21, its packs half as many again, and a SECOND HOLLOW where the canyon
-## turns across, a champion's pack in it; 10, the Sunken Fen's way 16 islands to 23, its islands' packs half as many again, the
-## Colossus's stone, jetty and fight untouched. PICTURES FIRST: each floor's own switch, off until his yes. On, the floor's files
+## game's own map-maker (src/game/longer_floors.ts), its packs half as many again, each of today's size along more road: 7, the
+## Ledge Road's trail 15 legs to 31, and three LOOKOUTS at its turns (a wider ledge over the drop, no monster within 12 tiles, a
+## chest; their dressing and the sky at each the art lane's, layout.json `lookouts`); 8, Echo Canyon's way 14 areas to 23, and a
+## SECOND HOLLOW where the canyon turns across, a champion's pack in it; 10, the Sunken Fen's way 16 islands to 26, the Colossus's
+## stone, jetty and fight untouched. PICTURES FIRST: each floor's own switch, off until his yes. On, the floor's files
 ## and its recorded look are assets/floor<N>v3/ and assets/looks/floor<N>v3*; its kills pay as THE FLOOR'S PAY HELD sets them
 ## (loot.gd PAY_HELD, which comes on with any of them). `--longer=7,8,10` (or any of them) for the checks and pictures.
 const LONGER := {7: false, 8: false, 10: false}

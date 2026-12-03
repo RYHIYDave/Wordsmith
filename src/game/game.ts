@@ -1833,7 +1833,7 @@ export class Game {
     f.packs.forEach((p, pi) => {
       if (MONSTER_PACKS.on && p.kind) {
         const from = this.monsters.length;
-        this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow);
+        this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow, p.most);
         if (royalFloor(this.depth) && p.tier !== 'champion' && royals.next() < ROYAL_TUNE.touched) {
           const r = royals.weighted(ROYALS, (k) => ROYAL_TUNE.weight[k]);
           for (let i = from; i < this.monsters.length; i++) this.monsters[i].royal = r;
@@ -1915,13 +1915,17 @@ export class Game {
    * yellow pack's leader has an elite's words, and the others, its minions, have those words at half
    * strength. PACKS GROW WITH THE LEVELS (defs.ts PACK_GROWTH, since Version 23.5): then as many times as big as its
    * level has them (`power`: the floor's depth, an endless level's), the part of one over rounded up as often as it is
-   * (`grow`: a pack 4.6 big is 5 three times in five, 4 twice).
+   * (`grow`: a pack 4.6 big is 5 three times in five, 4 twice). (FLOORS 7, 8 AND 10 LONGER: no more than `most`, the pack's
+   * PackSpot.most, where it has one: game/longer_floors.ts.)
    */
-  private fillPack(kind: MonsterKind, x: number, y: number, size: number, tier: 'normal' | 'elite' | 'champion', pi: number, rng: RNG, lot: RNG, tiers: RNG, grow: RNG | null = null): void {
+  private fillPack(kind: MonsterKind, x: number, y: number, size: number, tier: 'normal' | 'elite' | 'champion', pi: number, rng: RNG, lot: RNG, tiers: RNG, grow: RNG | null = null, most?: number): void {
     const f = this.level.floor;
-    const twin = foeWordsOf(this.dungeonWords).includes('twin') ? Math.round(size * GATE_TWIN_PACKS) : size;
+    const twinned = foeWordsOf(this.dungeonWords).includes('twin');
+    const twin = twinned ? Math.round(size * GATE_TWIN_PACKS) : size;
     const big = twin * packGrowth(this.power);
-    const n = big > twin && grow ? Math.floor(big) + (grow.next() < big - Math.floor(big) ? 1 : 0) : twin;
+    const grown = big > twin && grow ? Math.floor(big) + (grow.next() < big - Math.floor(big) ? 1 : 0) : twin;
+    // (Twin at the gate still makes it half as big again)
+    const n = most !== undefined ? Math.min(twinned ? Math.round(most * GATE_TWIN_PACKS) : most, grown) : grown;
     const spots = scatter(this.level.walk, f.w, f.h, x, y, n, rng);
     if (tier === 'champion') {
       // (a lair gives up a word as one guardian did: only the first of them may carry one; words are scarce)

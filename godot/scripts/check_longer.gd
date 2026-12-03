@@ -3,7 +3,9 @@
 ## longer one laid: every monster on ground he may stand on, every pack, chest, area, stronghold gate, the waypoint and the boss's
 ## ground reached on foot from where he comes in (floor 10: the landing his stone is reached from); its strongholds, quests and
 ## boss as the remade floor has them; then pictured at the phone's size: where he comes in, its new places (floor 7 each lookout,
-## floor 8 the second hollow, floor 10 its islands past the remade floor's last), and the large map, all of it seen.
+## floor 8 the second hollow, floor 10 its islands past the remade floor's last), its busiest spot, and the large map, all of it seen.
+## Its monsters near the plan's figure, no pack bigger than the remade floor's biggest, no crowd much past its, no monster within 12
+## tiles of a lookout.
 ## A line a thing, OK or WRONG; then the sum, LONGER.
 extends RefCounted
 
@@ -45,7 +47,26 @@ func _sum(dir: String) -> Dictionary:
 	var holds := 0
 	if FileAccess.file_exists(dir + "/holds.json"):
 		holds = (_json(dir + "/holds.json")["holds"] as Array).size()
-	return {"monsters": (Mo["monsters"] as Array).size() - 1, "packs": packs.size(), "named": named, "chests": chests, "rooms": kinds, "holds": holds}
+	# (its biggest pack; and its biggest crowd: the most monsters within 8 tiles of one of them, and where)
+	var count := {}
+	var ms: Array = (Mo["monsters"] as Array).filter(func(m): return not bool(m.get("boss", false)))
+	for m in ms:
+		count[m.get("packId", -1)] = int(count.get(m.get("packId", -1), 0)) + 1
+	var biggest := 0
+	for k in count:
+		biggest = maxi(biggest, int(count[k]))
+	var crowd := 0
+	var crowd_at := Vector2.ZERO
+	for m in ms:
+		var at := Vector2(float(m["x"]), float(m["y"]))
+		var c := 0
+		for o in ms:
+			if at.distance_to(Vector2(float(o["x"]), float(o["y"]))) < 8.0:
+				c += 1
+		if c > crowd:
+			crowd = c
+			crowd_at = at
+	return {"monsters": (Mo["monsters"] as Array).size() - 1, "packs": packs.size(), "named": named, "chests": chests, "rooms": kinds, "holds": holds, "biggest": biggest, "crowd": crowd, "crowd_at": crowd_at}
 
 
 ## Every tile reached on foot from `from` (4 ways round, the map's walk grid).
@@ -89,6 +110,11 @@ func _reached(got: PackedByteArray, p: Vector2, r := 1) -> bool:
 func _shot(dir: String, name: String, at: Vector2) -> void:
 	h.world = M._free_near(at)
 	await M._wait(1.4)
+	# (the gear screen opened on a word come by from a chest at hand, as the game does for a hero with no word at work: DONE, as a
+	# player who plays on presses it)
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
+		await M._wait(0.3)
 	M._hud.card = {}
 	M._hud.floor_card = {}
 	M.guide._speak = {}
@@ -113,8 +139,14 @@ func run(main, hero, dir: String) -> void:
 	print("LONGER now (v3): %s" % [now])
 	var pr := float(now["packs"]) / float(was["packs"])
 	var mr := float(now["monsters"]) / float(was["monsters"])
-	_line(pr >= 1.35 and mr >= 1.35 and int(now["monsters"]) <= 347,
-		"packs %d to %d (x%.2f), monsters %d to %d (x%.2f; floor 9 has 347), named or rare %d to %d, chests %d to %d" % [int(was["packs"]), int(now["packs"]), pr, int(was["monsters"]), int(now["monsters"]), mr, int(was["named"]), int(now["named"]), int(was["chests"]), int(now["chests"])])
+	# (the plan's figure for its monsters, docs/gameplay/floors_1_to_10.md cards 3 to 5: about 270, 210 and 220; within about 5%)
+	var plan: int = {7: 270, 8: 210, 10: 220}.get(d, 0)
+	var off := absf(float(now["monsters"]) / float(plan) - 1.0) if plan > 0 else 1.0
+	_line(pr >= 1.35 and mr >= 1.35 and int(now["monsters"]) <= 347 and off <= 0.055,
+		"packs %d to %d (x%.2f), monsters %d to %d (x%.2f; the plan's about %d, %.1f%% off; floor 9 has 347), named or rare %d to %d, chests %d to %d" % [int(was["packs"]), int(now["packs"]), pr, int(was["monsters"]), int(now["monsters"]), mr, plan, off * 100.0, int(was["named"]), int(now["named"]), int(was["chests"]), int(now["chests"])])
+	# MORE PACKS OF TODAY'S SIZE, NOT BIGGER ONES: no pack bigger than the remade floor's biggest, and no crowd much past its
+	_line(int(now["biggest"]) <= int(was["biggest"]) and float(now["crowd"]) <= float(was["crowd"]) * 1.15,
+		"its biggest pack %d (the remade floor's %d); its biggest crowd, monsters within 8 tiles of one, %d at %.0f, %.0f (the remade floor's %d)" % [int(now["biggest"]), int(was["biggest"]), int(now["crowd"]), now["crowd_at"].x, now["crowd_at"].y, int(was["crowd"])])
 	_line(int(now["holds"]) == int(was["holds"]), "its strongholds as the remade floor's: %d (was %d)" % [int(now["holds"]), int(was["holds"])])
 	var lay: Dictionary = _json(M.dir_of(place) + "/layout.json")
 	var mon: Dictionary = _json(M.dir_of(place) + "/monsters.json")
@@ -198,7 +230,11 @@ func run(main, hero, dir: String) -> void:
 				if is_instance_valid(o) and not o.dead and not o.boss:
 					near = minf(near, o.world.distance_to(c))
 			var chests: int = (lay["props"] as Array).filter(func(p): return p["kind"] == "chest" and Vector2(float(p["x"]), float(p["y"])).distance_to(c) < 5.0).size()
-			_line(near > float(lk["rx"]) * 0.9 and chests == 1 and _reached(got, c, 2), "a lookout at %.0f, %.0f (room %d): the nearest monster %.1f tiles off, %d chest, reached" % [c.x, c.y, int(lk["room"]), near, chests])
+			# (THE LOOKOUTS ARE ITS BREATHS: no monster within 12 tiles of its middle, longer_floors.ts LONGER.quiet; in its file too)
+			for m in mon["monsters"]:
+				if not bool(m.get("boss", false)):
+					near = minf(near, Vector2(float(m["x"]), float(m["y"])).distance_to(c))
+			_line(near >= 12.0 and chests == 1 and _reached(got, c, 2), "a lookout at %.0f, %.0f (room %d): the nearest monster %.1f tiles off (12 the least), %d chest, reached" % [c.x, c.y, int(lk["room"]), near, chests])
 			await _shot(dir, "f%d_%d_lookout" % [d, k], c + Vector2(1.0, 1.0))
 			k += 1
 	elif d == 8:
@@ -222,12 +258,17 @@ func run(main, hero, dir: String) -> void:
 			var c := Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
 			await _shot(dir, "f%d_%d_island_%d" % [d, k, int(r["path"])], c + Vector2(1.5, 1.5))
 			k += 1
+	# (ITS BUSIEST SPOT: where the most monsters stand within 8 tiles of one)
+	await _shot(dir, "f%d_%d_busiest" % [d, k], now["crowd_at"] + Vector2(3.0, 3.0))
+	k += 1
 	# (`--at=x,y;x,y`: the hero set down at each such place and pictured)
 	if M._arg("at") != "":
 		for pair in M._arg("at").split(";"):
 			var xy: PackedStringArray = str(pair).split(",")
 			await _shot(dir, "f%d_at_%s_%s" % [d, xy[0], xy[1]], Vector2(float(xy[0]), float(xy[1])))
 	# THE LARGE MAP, ALL OF IT SEEN
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
 	if M.sight != null:
 		M.sight.see_all()
 	M._mini.show_panel("map")
