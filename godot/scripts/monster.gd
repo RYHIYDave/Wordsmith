@@ -41,6 +41,8 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
+## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
+const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (a monster whose figure's pictures are held only near him is drawn from them within this many tiles of him: past what he can see
 ## of it, a tall one on a phone held upright among them (its screen reaches about 25 tiles from him at its corners); monsters.gd
@@ -2425,7 +2427,7 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or (kind == "warchief" and art.sides == 8))
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or (kind == "warchief" and art.sides == 8) or (art.sides == 8 and art.name in CELL_ROW_FIGURES))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():

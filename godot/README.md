@@ -3947,6 +3947,57 @@ themselves; `keygate` by `--keyholders=0` / `--keyholderlines=0`).
   of 11 (first 10 of 11: the top line "Speak to the MYSTIC.", mended above); a new game on floor 1, `--place=floor1` for 1800
   frames, and floor 1's pictures (`--shots` alone, SHOTS DONE). Not one SCRIPT ERROR.
 
+## Floor 2's cell row: its place, the dead in irons, the turnkey and his irons (the Art lane, 3 Dec 2026; CELL_ROW_LOOK OFF until his yes to the films)
+
+Card 6 of the plan, `docs/gameplay/cell_row_and_diggers_breach.md`, part 1h, "What Art must draw": the row's pieces, its two
+figures and the irons, in floor 2's night (the grounds' stone, iron, timber and straw), drawn here and laid in a test room for the
+films. Nothing of it is in floor 2 as the game lays it: where the row goes in the floor, and the figures as the game's own monsters
+(their life, their blows, the pay), are the main chat's, from the plan.
+- THE PLACE (`src/art/cell_row.ts`, baked by `tools/godot_bake_cell_row.ts` to `assets/cellrow/place-0.png` and `place.json`, 845
+  pictures): the gaoler's room's walls, 80 high, with their bays (bare, a torch in its bracket in four frames, empty irons on a ring,
+  a barred hatch on the night, tallies scratched in fives, shackles, a rack of cudgels and irons, a board of empty pegs, the cell
+  door's doorway under its lintel), along x and along y; the floors (flags, straw, a drift of straw, the gutter along x and along y),
+  16 of each. THE CELL DOOR, along x and along y: a low oak leaf, three straps from big hinges, studs, a lock plate with a hasp and
+  ring, a grille of four bars at head height; shut; its rattle in four frames (the leaf jolting, the ring swinging, dust from its
+  head in four frames), played unevenly at about 8 a second; banging open in six (flung out past square in a frame, back flat
+  against the wall, a rebound and the settle, over 0.33 s; `BANG_AT`) with a burst of dust in nine; open, flat against the wall
+  beside the doorway. THE EYES in a full door's grille: one to four pairs, the enemy's pink burning to gold, each pair blinking out
+  of step every 2 to 4 s (`cell_row.gd _draw_air`). THE PIECES: the guard room's long table with the cult's black candles lit
+  (four frames), two benches (one kicked over), a stool, a pail, the grounds' brazier of irons; his high desk with the great ledger
+  open (grey rules, no letters) and his stool, a brazier, a barrel; in the cells pallets, slop buckets, an urn, and in the empty
+  one THE SLUMPED ONE, a dead in irons against its back wall (it never rises). HIS GATE: the grounds' gatehouse, its way open, and
+  its portcullis in 29 heights, rising in 1.1 s (34 frames at 30 a second) in heaves, each settling back a little, up into the arch's
+  head with a last jolt.
+- THE DEAD IN IRONS, `irons8`, and THE TURNKEY, `turnkey8` (`src/art/cell_row_figs.ts`, baked by
+  `tools/godot_bake_cell_row_figs.ts` to `assets/monsters/irons8*` and `turnkey8*`, their lists' speeds in `assets/cellrow/lists.json`):
+  each painted truly from all eight sides (`monster.gd CELL_ROW_FIGURES`). The dead: the skeleton's bones, cuffs joined by a short
+  chain, a collar, a fetter trailing its chain; idle 12, walk 10 (the fettered leg dragged, 2.2 tiles a second), the blow 22 (both
+  fists raised and held, down in a flash with the chain between them), reel 10, the death 32 (the crumble, the irons last with a
+  clank), out of a cell 25 (stumbling out, its hands on the door's frame). The turnkey: hood, apron over rusted mail, the great
+  ring of keys at his hip, the irons on a hook, an iron-shod club; idle 24 (a key turned over on the ring), walk 8, the cosh 44,
+  reel 10, the death 49 (the ring striking last, a key skidding out), the irons 54 (unhooked, whirled overhead, flung: the throw a
+  flash, his arm following through).
+- THE IRONS (`assets/cellrow/irons_fly.png`, `irons_lie.png`, `irons_ankles.png`): spinning end over end on their chain in 16
+  frames, five turns a second, speed lines behind them as they leave his hand and their shadow on the floor, coming down from his
+  hand to the hero's ankles over the way to where he stood; on the ankles in four frames (the chain swinging as he walks), in plain
+  iron with no glow (the plan's part 1f), a clank of gold sparks the moment they wrap him; held 2.5 s, 40% slower (`hero.chill`); missed, lying where they fell and fading. Shown at twice the figures' measure (`IRONS_SHOW`), so that they can be
+  followed on a phone. THE WARNING: his line of throw on the floor, the bone marksman's (`perils.gd _aim_line`), pink turning to gold,
+  following the hero and still its last 0.2 s.
+- THE SWITCH: `scripts/cell_row.gd CELL_ROW_LOOK`, OFF: floor 2 is laid as it is today; nothing of the row is made but in its check.
+- THE CHECK, `--only=cellrow --shots=<dir>` (`check_cell_row.gd`; `--part=` to film only some of `stills,door_y,hall,irons,gate,
+  fig_irons,fig_turnkey`): the row laid as a test room in empty rock of floor 2's map (at 76, 10) (the hall of three cells, a door
+  along y off the guard room, his room, his gate), floor 2's own look hidden; the pictures each on its sheet; seven stills; the
+  door along y waking, rattling, banging open as he comes within 4 tiles and its two dead coming out (a third of speed); the
+  hall walked, the row waking, the doors rattling within 6 and banging open within 4, five dead following him; the irons thrown and
+  hitting (at speed and a third), him slowed, and missed; the gate rising (at speed and a third); each figure from its eight sides,
+  every clip, at speed and a third, and walking a circle.
+
+CHECKS, 3 Dec 2026, by 06:30 UTC, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot
+--rendering-driver opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `cellrow` 44 checks, 0 wrong
+(and `--part=irons` again after the last change to the irons: 34 of 34); floor 2's own, the switch off: `floor2` its six pictures,
+`f2moves` the Headsman's every move seen, `f2ways` the waypoint, the spikes, the darts and the sealed door as before, `yardgate` 7
+checks, 0 wrong. Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

@@ -1,0 +1,1050 @@
+## FLOOR 2'S CELL ROW, ITS LOOK (docs/gameplay/cell_row_and_diggers_breach.md, 1c, 1d, 1f, 1h), BEHIND THE SWITCH CELL_ROW_LOOK, OFF:
+## pictures first; nothing of floor 2 lays it until he has seen it and said yes. Its pieces are baked by tools/godot_bake_cell_row.ts
+## (assets/cellrow/place.json, art/cell_row.ts), its two figures by tools/godot_bake_cell_row_figs.ts (assets/monsters/irons8.*,
+## turnkey8.*, art/cell_row_figs.ts) and the irons off his hook with them (assets/cellrow/irons_*.png).
+##
+## What is here is what Art draws, laid in A TEST ROOM (`lay`) the check lays and films (--only=cellrow, check_cell_row.gd): a hall
+## of three cells with their doors along x, a cell's door along y off the guard room, the guard room, the way on into the
+## turnkey's room and his gate; and the row's moments as the plan has them, played by its figures as puppets (no rules of the
+## game's monsters: the game's own kinds for them are the main chat's to make, `monster.gd` CELL_ROW_FIGURES already showing
+## them from all eight sides):
+##   THE ROW WAKES: the first time he steps into the hall, the grille of every cell with prisoners lights with their eyes, the
+##     nearest first, the next 0.08 s after; an empty cell's stays dark. Eyes in pairs, one to four at different heights, the
+##     enemy's pink burning to gold, each pair blinking out of step every 2 to 4 s.
+##   THE RATTLE: within 6 tiles of a shut door with prisoners behind it, the leaf jolts in its frame (four frames played unevenly,
+##     about 8 a second), dust sifting from its head, its ring swinging, the eyes jostled.
+##   IT BANGS OPEN within 4 tiles: flung flat against the wall (two frames), a burst of dust, the rebound and the settle in 0.3 s;
+##     the prisoners come out one at a time, stumbling through the doorway, and follow him at 2.2 tiles a second.
+##   THE IRONS: the turnkey unhooks them and whirls them overhead (0.75 s); his line of throw is marked on the floor from him out to
+##     7 tiles in the enemy's pink burning to gold, following the hero, still its last 0.2 s; then the irons fly along it at 14 tiles
+##     a second, spinning on their chain; the first thing they meet, the hero (in irons: 40% slower for 2.5 s, the irons on his
+##     ankles in plain iron, no glow) or a wall; they lie where they fell for a second and are gone.
+##   HIS GATE: its portcullis down, and its rise in 1.1 s.
+##   THE DARK: the row is indoors and unlit but by its torches, braziers and candles (and his own pool): the place's dark over
+##     everything, cut round each light, the fires' glow added over it, the eyes' over that.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const BakedFigure := preload("res://scripts/baked_figure.gd")
+const FloorMap := preload("res://scripts/floor_map.gd")
+
+## THE SWITCH: off until his yes to the pictures.
+const CELL_ROW_LOOK := false
+const DIR := "res://assets/cellrow/"
+const FIGS := "res://assets/monsters"
+const FLAME2 := Color("#ff4f8a")
+const FLAME3 := Color("#ffb070")
+const WAKE_STAGGER := 0.08
+const RATTLE_NEAR := 6.0
+const BANG_NEAR := 4.0
+const OUT_EVERY := 0.55
+const IRONS_PACE := 2.2
+const TURNKEY_PACE := 1.6
+const IRONS_FLY := 14.0
+const IRONS_SLOW := 0.4
+const IRONS_SLOW_T := 2.5
+const IRONS_LIE := 1.0
+const MARK_REACH := 7.0
+const MARK_NEAR := 2.5
+const DARK := Color("#05040c")
+const DARK_A := 0.84
+const MOST_LIGHTS := 48
+## The irons shown at twice the measure they are painted to (_draw_air)
+const IRONS_SHOW := 2.0
+
+var M
+var hero
+var map: FloorMap
+var data := {}
+var sheets: Array[Texture2D] = []
+var lists := {}
+var irons_art: BakedFigure
+var turnkey_art: BakedFigure
+var fly_tex: Texture2D
+var lie_tex: Texture2D
+var ankle_tex: Texture2D
+var fx := {}
+var o := Vector2i.ZERO
+var floor_node: Node2D
+var stands: Node2D
+var dark: ColorRect
+var glow: ColorRect
+var air: Node2D
+var floor_at := {}
+var lit: Array = []  # [screen point (picture px), r (picture px), a, color, flicker]
+var anims: Array = []  # {node, keys, fps}
+var doors: Array = []
+var puppets: Array = []
+var turnkey = null
+var gate := {}
+var irons := {}  # the irons off his hook: {state, pos, dir, t, h, start}
+var mark := {}  # his line of throw: {from, to, k, t}
+var on_ankles := 0.0
+var lying := {}
+var woke := -1.0
+var t := 0.0
+## (the check's own: a door, a gate or the turnkey held as it is, by its moments' rules or not)
+var rules := true
+var hall_rect := Rect2()
+
+
+# =================================================================================================
+# THE PICTURES
+
+func load_art() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "place.json"))
+	for s in data["sheets"]:
+		sheets.append(_tex(DIR + s))
+	lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lists.json"))
+	irons_art = BakedFigure.new(FIGS, "irons8", lists)
+	turnkey_art = BakedFigure.new(FIGS, "turnkey8", lists)
+	fly_tex = _tex(DIR + "irons_fly.png")
+	lie_tex = _tex(DIR + "irons_lie.png")
+	ankle_tex = _tex(DIR + "irons_ankles.png")
+	fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + "irons_fx.json"))
+
+
+static func _tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path)
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	return ImageTexture.create_from_image(img)
+
+
+func has_pic(key: String) -> bool:
+	return data["pics"].has(key)
+
+
+func pic(key: String) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.centered = false
+	s.region_enabled = true
+	s.set_meta("dy", 0.0)
+	set_pic(s, key)
+	return s
+
+
+func set_pic(s: Sprite2D, key: String) -> void:
+	var q: Array = data["pics"][key]
+	s.texture = sheets[int(q[0])]
+	s.region_rect = Rect2(q[1], q[2], q[3], q[4])
+	s.offset = Vector2(-float(q[5]), -float(q[6]) + float(s.get_meta("dy")))
+	s.set_meta("key", key)
+
+
+## A picture stood among the figures: its anchor at the screen point `at` (picture px), sorted at depth `d` (tiles).
+func stand(key: String, at: Vector2, d: float) -> Sprite2D:
+	var s := pic(key)
+	s.set_meta("dy", at.y - d * Iso.HH)
+	s.position = Vector2(at.x, d * Iso.HH)
+	s.set_meta("row", true)
+	set_pic(s, key)
+	stands.add_child(s)
+	return s
+
+
+func lie(key: String, at: Vector2) -> Sprite2D:
+	var s := pic(key)
+	s.position = at
+	floor_node.add_child(s)
+	return s
+
+
+## The lights a picture gives off (the bake's, game pixels from its anchor), at its anchor's screen point.
+func lights_of(key: String, at: Vector2, flicker := 0.0) -> void:
+	for l in data["lights"].get(key, []):
+		lit.append([at + Vector2(float(l[0]), float(l[1])) * 2.0, float(l[2]) * 2.0, float(l[3]), Color(l[4]), flicker])
+
+
+static func scr(x: float, y: float) -> Vector2:
+	return Iso.to_screen(x, y)
+
+
+# =================================================================================================
+# THE TEST ROOM: laid at tile `at` of the floor's map (in rock), the floor carved for him to walk on
+
+## Every room of it, in tiles from its corner (x, y, w, h).
+const HALL := Rect2i(0, 0, 20, 4)
+const CELLS := [Rect2i(2, -6, 4, 3), Rect2i(9, -6, 4, 3), Rect2i(16, -6, 4, 3)]
+const GUARD := Rect2i(-12, -3, 9, 9)
+const WEST_WAY := Rect2i(-3, 0, 3, 3)
+const EAST_WAY := Rect2i(20, 0, 3, 3)
+const HIS_ROOM := Rect2i(23, -3, 11, 9)
+const WEST_CELL := Rect2i(-18, 0, 3, 4)
+## (his gate: the way through in his room's back wall, three wide, and the way beyond it)
+const GATE_X := 27
+const GATE_WALL_Y := -4
+const BEYOND := Rect2i(27, -8, 3, 4)
+
+
+func lay(main, at: Vector2i) -> void:
+	M = main
+	hero = M.hero
+	map = M.map
+	o = at
+	stands = M.look.stands if M.look != null else M._place
+	floor_node = Node2D.new()
+	floor_node.name = "CellRowFloor"
+	M._place.add_child(floor_node)
+	if M.look != null:
+		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
+	var rects: Array = [HALL, GUARD, WEST_WAY, EAST_WAY, HIS_ROOM, WEST_CELL, BEYOND]
+	rects.append_array(CELLS)
+	for r in rects:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				floor_at[Vector2i(x, y)] = true
+	# (the ways from the hall to the cells: a tile wide, through three of rock, the door at the hall's end)
+	for c in CELLS:
+		for y in [-3, -2, -1]:
+			floor_at[Vector2i(c.position.x + 1, y)] = true
+	for x in [-16, -15, -14, -13]:
+		floor_at[Vector2i(x, 1)] = true
+	for x in range(GATE_X, GATE_X + 3):
+		floor_at[Vector2i(x, GATE_WALL_Y)] = true
+	for k in floor_at:
+		_carve(k, true)
+	_lay_floors()
+	_lay_walls()
+	_lay_doors()
+	_lay_pieces()
+	_lay_gate()
+	_lay_dark()
+	hall_rect = Rect2(Vector2(o) + Vector2(HALL.position), Vector2(HALL.size))
+
+
+func _carve(k: Vector2i, open: bool) -> void:
+	var tx := o.x + k.x
+	var ty := o.y + k.y
+	if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h:
+		return
+	var i := ty * map.w + tx
+	map.tiles[i] = FloorMap.FLOOR
+	map.walk[i] = 1 if open else 0
+	if i < map.cut.size():
+		map.cut[i] = 0
+	if i < map.height.size():
+		map.height[i] = 0
+	# (which of its sides a body standing on it may lean over: floor_map.gd may_overlap)
+	if i < map.step.size():
+		var bits := 0
+		for q in [[Vector2i(1, 0), 1], [Vector2i(-1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
+			if floor_at.has(k + q[0]):
+				bits |= int(q[1])
+		map.step[i] = bits
+
+
+func _in(r: Rect2i, k: Vector2i) -> bool:
+	return r.has_point(k)
+
+
+func _lay_floors() -> void:
+	for k in floor_at:
+		var kind := "flag"
+		var h := _hash(k.x, k.y, 3)
+		var cell := false
+		for c in CELLS:
+			cell = cell or _in(c, k)
+		cell = cell or _in(WEST_CELL, k)
+		if cell:
+			kind = "drift" if h > 0.55 else "straw"
+		elif _in(HALL, k) and k.y == 0 and not _door_at(Vector2i(k.x, -1)):
+			kind = "gutterX"
+		elif _in(HALL, k) or _in(GUARD, k) or _in(HIS_ROOM, k):
+			kind = "straw" if h > 0.86 else "flag"
+		var list: Array = data["floors"][kind]
+		var key: String = list[posmod(k.x + o.x, 4) * 4 + posmod(k.y + o.y, 4)]
+		lie(key, scr(o.x + k.x, o.y + k.y))
+
+
+func _door_at(k: Vector2i) -> bool:
+	for c in CELLS:
+		if k == Vector2i(c.position.x + 1, -1):
+			return true
+	return k == Vector2i(-13, 1)
+
+
+## The bays of the walls, by tile and face: what each is set with (the rest bare stone, a stroke of tallies here and there).
+func _bay(k: Vector2i, along_x: bool) -> String:
+	if _door_at(k):
+		return "door"
+	if along_x and k.y == -1 and _in(Rect2i(0, -1, 20, 1), k):
+		for c in CELLS:
+			if k.x == c.position.x + 2:
+				return "tallies"
+		return {1: "torch", 6: "irons", 8: "torch", 13: "hatch", 15: "torch", 19: "irons"}.get(k.x, "bare")
+	if along_x and k.y == -7:
+		return "shackles" if k.x in [3, 11, 18] else "bare"
+	if not along_x and k.x == -19:
+		return "shackles" if k.y == 2 else "bare"
+	if along_x and k.y == -4 and _in(Rect2i(-12, -4, 9, 1), k):
+		return {-11: "torch", -8: "rack", -7: "rack", -5: "torch"}.get(k.x, "bare")
+	if along_x and k.y == -4 and _in(Rect2i(23, -4, 11, 1), k):
+		return {24: "pegs", 25: "torch", 32: "hatch", 33: "torch"}.get(k.x, "bare")
+	if not along_x and k.x == -13:
+		return "torch" if k.y == 4 else "bare"
+	return "tallies" if _hash(k.x, k.y, 9) > 0.93 else "bare"
+
+
+func _lay_walls() -> void:
+	var seen := {}
+	for k in floor_at:
+		for n in [Vector2i(k.x, k.y - 1), Vector2i(k.x - 1, k.y)]:
+			if floor_at.has(n) and not _door_at(n):
+				continue
+			seen[n] = true
+	# (the door tiles stand as walls too: their doorways)
+	for k in floor_at:
+		if _door_at(k):
+			seen[k] = true
+	for k in seen:
+		var x_face: bool = floor_at.has(Vector2i(k.x, k.y + 1)) and not (_door_at(k) and k.x == -13)
+		var y_face: bool = floor_at.has(Vector2i(k.x + 1, k.y)) and not (_door_at(k) and k.x != -13)
+		# (his gatehouse stands there instead)
+		if k.y == GATE_WALL_Y and k.x >= GATE_X - 1 and k.x <= GATE_X + 3:
+			continue
+		var top := scr(o.x + k.x, o.y + k.y)
+		var d := float(o.x + k.x + o.y + k.y + 1)
+		for face in [true, false]:
+			if (face and not x_face) or (not face and not y_face):
+				continue
+			var kind := _bay(k, face)
+			var keys: Array = data["walls"][kind]["x" if face else "y"]
+			var s := stand(keys[0], top, d)
+			if keys.size() > 1:
+				anims.append({"node": s, "keys": keys, "fps": 8.0, "phase": _hash(k.x, k.y, 5) * 3.0})
+				lights_of(keys[0], top, 0.08)
+
+
+func _lay_pieces() -> void:
+	# THE GUARD ROOM: the keepers' long table (the cult's black candles burning on it), a bench, one kicked over; the brazier in
+	# the middle, the room's light; a stool, a pail
+	_piece("table", Vector2(-9, 0.5))
+	_piece("bench", Vector2(-9, -0.6))
+	_piece("bench, kicked over", Vector2(-9.2, 1.6))
+	_piece("brazier", Vector2(-6.5, 3.5))
+	_piece("stool", Vector2(-5, 0))
+	_piece("stool, kicked over", Vector2(-10.6, 3.6))
+	_piece("pail", Vector2(-11.4, 4.6))
+	# THE TURNKEY'S ROOM: his high desk with the great ledger, his stool; a brazier; (his board of pegs and the barred window on
+	# its back wall)
+	_piece("his desk", Vector2(29.2, -2.2))
+	_piece("his stool", Vector2(30.6, -1.3))
+	_piece("brazier", Vector2(27.5, 2.5))
+	_piece("barrel", Vector2(32.4, 4.4))
+	# THE CELLS: the first two a pallet, the empty one the slumped one in irons against its back wall, an urn; slop buckets
+	_piece("pallet", Vector2(2.2, -6.0))
+	_piece("pail", Vector2(5.3, -4.4))
+	_piece("pallet", Vector2(9.2, -6.0))
+	_piece("the slumped one", Vector2(17.6, -5.55))
+	_piece("urn", Vector2(19.3, -5.3))
+	_piece("pail", Vector2(16.4, -4.3))
+	_piece("pallet", Vector2(-18, 0.2))
+
+
+func _piece(name: String, at: Vector2) -> void:
+	var p: Dictionary = data["pieces"][name]
+	var w := Vector2(o) + at
+	var centre: bool = p.get("centre", false)
+	var a := scr(w.x + (0.5 if centre else 0.0), w.y + (0.5 if centre else 0.0))
+	var d: float = w.x + w.y + (1.0 if centre else float(p["d"]))
+	var keys: Array = p["frames"]
+	var s := stand(keys[0], a, d)
+	if keys.size() > 1:
+		anims.append({"node": s, "keys": keys, "fps": float(p["fps"]) if float(p["fps"]) > 0.0 else 8.0, "phase": _hash(int(at.x), int(at.y), 6)})
+	lights_of(keys[0], a, 0.1)
+
+
+func _lay_gate() -> void:
+	var g: Dictionary = data["gate"]["x"]
+	var x0 := float(o.x + GATE_X)
+	var yf := float(o.y + GATE_WALL_Y + 1)
+	gate = {"raise": 0, "t": -1.0, "bars": [], "rise": data["gate"]["rise"]}
+	for q in g["house"]:
+		stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.02)
+	_gate_bars(0)
+	for x in range(GATE_X, GATE_X + 3):
+		_carve(Vector2i(x, GATE_WALL_Y), false)
+
+
+func _gate_bars(r: int) -> void:
+	for s in gate["bars"]:
+		s.queue_free()
+	gate["bars"] = []
+	var g: Dictionary = data["gate"]["x"]
+	var x0 := float(o.x + GATE_X)
+	var yf := float(o.y + GATE_WALL_Y + 1)
+	for q in g["bars"][str(r)]:
+		gate["bars"].append(stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.01))
+	gate["raise"] = r
+
+
+func raise_gate() -> void:
+	gate["t"] = 0.0
+
+
+func _step_gate(dt: float) -> void:
+	if float(gate["t"]) < 0.0:
+		return
+	gate["t"] = float(gate["t"]) + dt
+	var rise: Array = gate["rise"]
+	var f := mini(int(float(gate["t"]) * 30.0), rise.size() - 1)
+	if int(rise[f]) != int(gate["raise"]):
+		_gate_bars(int(rise[f]))
+	if f == rise.size() - 1:
+		gate["t"] = -1.0
+		for x in range(GATE_X, GATE_X + 3):
+			_carve(Vector2i(x, GATE_WALL_Y), true)
+
+
+# =================================================================================================
+# THE CELL DOORS
+
+func _lay_doors() -> void:
+	var eyes_of := [2, 3, 0]
+	for i in CELLS.size():
+		var c: Rect2i = CELLS[i]
+		_door(Vector2i(c.position.x + 1, -1), true, eyes_of[i], Vector2(c.position.x + 1.5, -2.2))
+	_door(Vector2i(-13, 1), false, 4, Vector2(-14.2, 1.5))
+
+
+func _door(k: Vector2i, along_x: bool, n: int, inside: Vector2) -> void:
+	var ax := "x" if along_x else "y"
+	var L: Dictionary = data["leaf"][ax]
+	var top := scr(o.x + k.x, o.y + k.y)
+	var d0 := float(o.x + k.x + o.y + k.y)
+	var s := stand(L["shut"], top, d0 + float(L["d"][L["shut"]]))
+	var pairs: Array = []
+	var heights := [0.0, 2.5, -2.0, 1.0]
+	var across := [0.0, -2.5, 2.0, 1.5]
+	for j in n:
+		pairs.append({"dx": across[j] if n > 1 else 0.0, "dy": heights[j] * (1.0 if j % 2 == 0 else -1.0) + (1.0 if n == 1 else 0.0),
+			"every": 2.0 + _hash(k.x, j, 11) * 2.0, "phase": _hash(k.x, j, 12) * 4.0, "burn": _hash(k.x, j, 13) * TAU})
+	doors.append({"k": k, "along_x": along_x, "ax": ax, "leaf": s, "top": top, "d0": d0, "pairs": pairs, "state": "shut",
+		"t": 0.0, "lit_at": -1.0, "next": 0.0, "frame": 0, "jostle": Vector2.ZERO, "dust": null, "inside": [], "in_at": Vector2(o) + inside})
+	_carve(k, false)
+
+
+## Its middle on the floor (where he is measured from).
+func door_mid(dd: Dictionary) -> Vector2:
+	var k: Vector2i = dd["k"]
+	if dd["along_x"]:
+		return Vector2(o.x + k.x + 0.5, o.y + k.y + 1.0)
+	return Vector2(o.x + k.x + 1.0, o.y + k.y + 0.5)
+
+
+func _leaf_to(dd: Dictionary, key: String) -> void:
+	var L: Dictionary = data["leaf"][dd["ax"]]
+	var s: Sprite2D = dd["leaf"]
+	var d: float = float(dd["d0"]) + float(L["d"][key])
+	s.set_meta("dy", float(dd["top"].y) - d * Iso.HH)
+	s.position = Vector2(dd["top"].x, d * Iso.HH)
+	set_pic(s, key)
+
+
+func _dust(dd: Dictionary, kind: String, f: int) -> void:
+	var D: Dictionary = data["dust"][dd["ax"]]
+	var frames: Array = D[kind]
+	if f < 0 or f >= frames.size():
+		if dd["dust"] != null:
+			dd["dust"].queue_free()
+			dd["dust"] = null
+		return
+	if dd["dust"] == null:
+		dd["dust"] = stand(frames[f], dd["top"], float(dd["d0"]) + 1.9)
+	else:
+		set_pic(dd["dust"], frames[f])
+
+
+func open_door(dd: Dictionary) -> void:
+	if dd["state"] == "bang" or dd["state"] == "open":
+		return
+	dd["state"] = "bang"
+	dd["t"] = 0.0
+	_carve(dd["k"], true)
+
+
+func _step_doors(dt: float) -> void:
+	var hw: Vector2 = hero.world
+	# THE ROW WAKES: the first time he is in the hall, every grille with prisoners lit, the nearest first
+	if woke < 0.0 and rules and hall_rect.grow(0.2).has_point(hw):
+		woke = t
+		var order: Array = doors.duplicate()
+		order.sort_custom(func(a, b): return door_mid(a).distance_to(hw) < door_mid(b).distance_to(hw))
+		var i := 0
+		for dd in order:
+			if not (dd["pairs"] as Array).is_empty():
+				dd["lit_at"] = t + i * WAKE_STAGGER
+				i += 1
+	for dd in doors:
+		var far: float = door_mid(dd).distance_to(hw)
+		var full: bool = not (dd["inside"] as Array).is_empty() or not (dd["pairs"] as Array).is_empty()
+		match dd["state"]:
+			"shut", "rattle":
+				if rules and far <= BANG_NEAR:
+					open_door(dd)
+				elif rules and full and far <= RATTLE_NEAR and dd["lit_at"] >= 0.0 and t >= dd["lit_at"]:
+					dd["state"] = "rattle"
+				elif rules and dd["state"] == "rattle":
+					dd["state"] = "shut"
+					_leaf_to(dd, data["leaf"][dd["ax"]]["shut"])
+					_dust(dd, "head", -1)
+					dd["jostle"] = Vector2.ZERO
+				if dd["state"] == "rattle":
+					_rattle(dd, dt)
+			"bang":
+				dd["t"] = float(dd["t"]) + dt
+				var at: Array = data["bang_at"]
+				var bang: Array = data["leaf"][dd["ax"]]["bang"]
+				var f := 0
+				for j in at.size():
+					if float(dd["t"]) >= float(at[j]):
+						f = j
+				_leaf_to(dd, bang[f])
+				_dust(dd, "burst", int(float(dd["t"]) * 30.0))
+				if float(dd["t"]) > 0.34:
+					dd["state"] = "open"
+					dd["t"] = 0.0
+					_leaf_to(dd, data["leaf"][dd["ax"]]["open"])
+			"open":
+				var before := float(dd["t"])
+				dd["t"] = before + dt
+				_dust(dd, "burst", int(float(dd["t"] + 0.34) * 30.0))
+				# (the prisoners out one at a time through the doorway)
+				var ins: Array = dd["inside"]
+				for j in ins.size():
+					var when := 0.05 + j * OUT_EVERY
+					if before < when and float(dd["t"]) >= when:
+						_come_out(dd, ins[j])
+
+
+func _rattle(dd: Dictionary, dt: float) -> void:
+	dd["t"] = float(dd["t"]) + dt
+	dd["next"] = float(dd["next"]) - dt
+	if float(dd["next"]) <= 0.0:
+		# (unevenly: about 8 a second, now quicker, now a catch)
+		var r := _hash(int(t * 97.0), dd["k"].x, 21)
+		dd["next"] = 0.07 + r * 0.11 + (0.12 if r > 0.85 else 0.0)
+		var f: int = (int(dd["frame"]) + 1 + (1 if r > 0.6 else 0)) % 4
+		dd["frame"] = f
+		_leaf_to(dd, data["leaf"][dd["ax"]]["rattle"][f])
+		dd["jostle"] = Vector2(roundf((_hash(f, int(t * 31.0), 22) - 0.5) * 2.0), roundf((_hash(f, int(t * 37.0), 23) - 0.5) * 2.0))
+	_dust(dd, "head", int(float(dd["t"]) * 8.0) % 4)
+
+
+# =================================================================================================
+# THE FIGURES, AS PUPPETS: a picture of the figure's from the side it is seen from as it faces, its list played
+
+class Puppet extends Node2D:
+	var art
+	var world := Vector2.ZERO
+	var face := Vector2(1, 0)
+	var list := "idle"
+	var at := 0.0
+	var once := false
+	var spr := Sprite2D.new()
+	var lights: Array = []
+	var shadow := 10.0
+	var what := ""
+	var state := "stand"
+	var cool := 0.0
+	var ankles := false
+	## (still behind a wall, coming out through its doorway: drawn behind the wall's stones, as far back as `cap`, till it is
+	## past `past` along x (or y): the wall's face and a little more)
+	var cap := INF
+	var past := Vector3.ZERO
+
+	func _init(a, w: Vector2, f: Vector2) -> void:
+		art = a
+		world = w
+		face = f
+		spr.centered = false
+		add_child(spr)
+
+	func play(l: String, keep := false) -> void:
+		if list == l and keep:
+			return
+		list = l
+		at = 0.0
+		once = not (l in ["idle", "walk"])
+
+	func done() -> bool:
+		return once and at >= art.length(list)
+
+	func show_now() -> void:
+		var sp := Iso.to_screen(world.x, world.y)
+		if cap < INF and (world.x if past.x > 0.5 else world.y) >= past.y:
+			cap = INF
+		var d := world.x + world.y
+		var lift := 0.0
+		if d > cap:
+			lift = (d - cap) * Iso.HH
+		position = sp - Vector2(0, lift)
+		spr.position = Vector2(0, lift)
+		var n: int = art.count(0, list)
+		if n == 0:
+			return
+		var i := int(at * art.fps(list))
+		i = i % n if not once else mini(i, n - 1)
+		var f: Dictionary = art.frame(face.x, face.y, list, i, true)
+		spr.texture = f["tex"]
+		spr.offset = f["offset"]
+		spr.flip_h = f["flip"]
+		spr.scale = Vector2.ONE * float(f["scale"])
+		lights = f.get("lights", [])
+		queue_redraw()
+
+	func _draw() -> void:
+		if shadow > 0.0:
+			var pts := PackedVector2Array()
+			for k in 20:
+				var a := TAU * k / 20.0
+				pts.append(spr.position + Vector2(cos(a) * shadow * 2.0, sin(a) * shadow))
+			draw_colored_polygon(pts, Color(0.02, 0.01, 0.04, 0.45))
+
+	## Where the figure truly stands, from this node (lowered to sort behind a wall: show_now).
+	func foot() -> Vector2:
+		return spr.position
+
+
+func puppet(art, at: Vector2, face: Vector2, what := "") -> Puppet:
+	var p := Puppet.new(art, Vector2(o) + at, face.normalized())
+	p.what = what
+	p.shadow = 13.0 if art == turnkey_art else 9.0
+	stands.add_child(p)
+	puppets.append(p)
+	p.show_now()
+	return p
+
+
+## The prisoners behind a door (asleep in the dark till it opens).
+func fill(dd: Dictionary, n: int) -> void:
+	for j in n:
+		var p := puppet(irons_art, Vector2(dd["in_at"]) - Vector2(o) + Vector2(_hash(j, 1, 31) - 0.5, -0.3 - j * 0.5) * (Vector2(0.6, 0.6)), Vector2(0, 1) if dd["along_x"] else Vector2(1, 0), "irons")
+		p.state = "asleep"
+		p.visible = false
+		dd["inside"].append(p)
+
+
+func _come_out(dd: Dictionary, p: Puppet) -> void:
+	p.visible = true
+	p.state = "out"
+	var k: Vector2i = dd["k"]
+	var way := Vector2(0, 1) if dd["along_x"] else Vector2(1, 0)
+	# (from the doorway itself: further in, the walls being low to the eye, its head would show over their top before it came out)
+	p.world = Vector2(o.x + k.x + 0.5, o.y + k.y + 0.5) - way * 0.05
+	p.face = way
+	# (behind the wall's stones till it is through the doorway: seen only in it, not over the wall's top)
+	p.cap = float(dd["d0"]) - 0.5
+	p.past = Vector3(0.0 if dd["along_x"] else 1.0, float((o.y + k.y if dd["along_x"] else o.x + k.x) + 1) + 0.35, 0.0)
+	p.play("out")
+
+
+func put_turnkey(at: Vector2, face: Vector2) -> Puppet:
+	turnkey = puppet(turnkey_art, at, face, "turnkey")
+	turnkey.state = "stand"
+	return turnkey
+
+
+func _step_puppets(dt: float) -> void:
+	var hw: Vector2 = hero.world
+	for p in puppets:
+		if not is_instance_valid(p):
+			continue
+		p.at += dt
+		if rules and p.what == "irons":
+			match p.state:
+				"out":
+					var way: Vector2 = p.face
+					p.world += way * (1.7 * dt)
+					if p.done():
+						p.state = "follow"
+						p.play("walk")
+				"follow":
+					var to: Vector2 = hw - p.world
+					if p.cool > 0.0:
+						p.cool -= dt
+					# (the line: kept off one another, walking or standing round him, so that they ring him and do not
+					# stand in one another)
+					var apart := Vector2.ZERO
+					for q in puppets:
+						if q != p and is_instance_valid(q) and q.what == "irons" and q.visible:
+							var dq: Vector2 = p.world - q.world
+							if dq.length() < 0.85 and dq.length() > 0.001:
+								apart += dq.normalized() * (0.85 - dq.length())
+					if to.length() < 0.95 and to.length() > 0.001:
+						apart -= to.normalized() * (0.95 - to.length())
+					if p.list == "attack" and not p.done():
+						p.world = _keep_in(p.world + apart * 1.5 * dt)
+					elif to.length() > 1.15:
+						p.face = to.normalized()
+						p.play("walk", true)
+						p.world = _keep_in(p.world + to.normalized() * IRONS_PACE * dt + apart * 2.5 * dt)
+					else:
+						p.world = _keep_in(p.world + apart * 2.5 * dt)
+						if p.cool <= 0.0:
+							p.face = to.normalized()
+							p.play("attack")
+							p.cool = 1.6
+						else:
+							p.play("idle", true)
+		if p == turnkey and rules:
+			_step_turnkey(p, dt)
+		p.show_now()
+
+
+func _keep_in(w: Vector2) -> Vector2:
+	var k := Vector2i(floori(w.x) - o.x, floori(w.y) - o.y)
+	if floor_at.has(k):
+		return w
+	return Vector2(clampf(w.x, o.x + HALL.position.x + 0.3, o.x + HALL.end.x - 0.3), clampf(w.y, o.y + 0.3, o.y + HALL.end.y - 0.3))
+
+
+# =================================================================================================
+# THE TURNKEY'S IRONS
+
+func throw_irons() -> void:
+	if turnkey == null or not irons.is_empty() or turnkey.list == "irons":
+		return
+	turnkey.play("irons")
+	turnkey.face = (hero.world - turnkey.world).normalized()
+	mark = {"from": turnkey.world, "to": turnkey.world + turnkey.face * MARK_REACH, "k": 0.0, "held": false}
+
+
+func _step_turnkey(p: Puppet, dt: float) -> void:
+	var tm: Dictionary = _turnkey_times()
+	var hw: Vector2 = hero.world
+	var far := hw.distance_to(p.world)
+	if p.list == "irons":
+		var tt := p.at
+		# (his line of throw: from him out to 7 tiles, following the hero, still its last 0.2 s)
+		if tt < float(tm["hold"]):
+			p.face = (hw - p.world).normalized()
+			mark["from"] = p.world
+			mark["to"] = p.world + p.face * MARK_REACH
+		if mark.has("from"):
+			mark["k"] = clampf((tt - float(tm["unhook"])) / (float(tm["hold"]) - float(tm["unhook"])), 0.0, 1.0)
+		if tt >= float(tm["throw"]) and irons.is_empty():
+			var dir: Vector2 = (Vector2(mark["to"]) - Vector2(mark["from"])).normalized()
+			var st: Vector2 = p.world + dir * 0.5
+			# (thrown low and hard at his feet: from the hand down to the ankles over the way to where he stood)
+			irons = {"state": "fly", "pos": st, "dir": dir, "t": 0.0, "h": float(tm["from"][1]), "h0": float(tm["from"][1]), "start": st,
+				"aim": clampf(st.distance_to(hw), 1.0, MARK_REACH)}
+			mark = {}
+		if p.done():
+			p.play("idle")
+			p.cool = 8.0
+		return
+	if p.list == "attack":
+		if p.done():
+			p.play("idle")
+		return
+	p.cool = maxf(0.0, p.cool - dt)
+	if p.state == "stand":
+		return
+	if far >= MARK_NEAR and far <= MARK_REACH and p.cool <= 0.0:
+		throw_irons()
+	elif far < 1.6:
+		p.face = (hw - p.world).normalized()
+		p.play("attack")
+	elif far > 1.4:
+		p.face = (hw - p.world).normalized()
+		p.play("walk", true)
+		p.world += p.face * TURNKEY_PACE * dt
+
+
+func _turnkey_times() -> Dictionary:
+	if not has_meta("tk"):
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIGS + "/turnkey8.json"))
+		set_meta("tk", d["cell_row"])
+	return get_meta("tk")
+
+
+func _step_irons(dt: float) -> void:
+	if irons.is_empty():
+		return
+	irons["t"] = float(irons["t"]) + dt
+	match irons["state"]:
+		"fly":
+			var was: Vector2 = irons["pos"]
+			var now: Vector2 = was + Vector2(irons["dir"]) * IRONS_FLY * dt
+			# (the first thing they meet: him, or a wall)
+			var hit := false
+			var n := 6
+			for j in range(1, n + 1):
+				var q := was.lerp(now, float(j) / n)
+				if q.distance_to(hero.world) < 0.45:
+					irons["pos"] = q
+					irons["state"] = "ankles"
+					irons["t"] = 0.0
+					hero.chill(IRONS_SLOW_T, IRONS_SLOW)
+					hit = true
+					break
+				if not floor_at.has(Vector2i(floori(q.x) - o.x, floori(q.y) - o.y)) or float(Vector2(irons["start"]).distance_to(q)) > 12.0:
+					irons["pos"] = was.lerp(now, float(j - 1) / n)
+					irons["state"] = "lie"
+					irons["t"] = 0.0
+					hit = true
+					break
+			if not hit:
+				irons["pos"] = now
+				# (from the hand down to the ankles' height by where he stood, then skimming the floor)
+				var gone: float = Vector2(irons["start"]).distance_to(now) / float(irons["aim"])
+				irons["h"] = lerpf(float(irons["h0"]), 8.0, clampf(gone, 0.0, 1.0))
+		"ankles":
+			irons["pos"] = hero.world
+			if float(irons["t"]) >= IRONS_SLOW_T:
+				irons["state"] = "lie"
+				irons["t"] = 0.0
+		"lie":
+			if float(irons["t"]) >= IRONS_LIE:
+				irons = {}
+	air.queue_redraw()
+
+
+# =================================================================================================
+# THE DARK, ITS LIGHTS, AND WHAT IS OVER THEM (the eyes, his line of throw, the irons)
+
+const DARK_SHADER := """
+shader_type canvas_item;
+uniform vec4 dark_col;
+uniform int n = 0;
+uniform vec4 pts[48];
+varying vec2 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	float cut = 0.0;
+	for (int i = 0; i < n; i++) {
+		vec2 d = (world - pts[i].xy) / vec2(pts[i].z, pts[i].z * 0.62);
+		float k = 1.0 - smoothstep(0.25, 1.0, length(d));
+		cut = max(cut, k * pts[i].w);
+	}
+	COLOR = vec4(dark_col.rgb, dark_col.a * (1.0 - cut));
+}
+"""
+const GLOW_SHADER := """
+shader_type canvas_item;
+render_mode blend_add;
+uniform int n = 0;
+uniform vec4 pts[48];
+uniform vec4 cols[48];
+varying vec2 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < n; i++) {
+		vec2 d = (world - pts[i].xy) / vec2(pts[i].z, pts[i].z * 0.8);
+		float k = max(0.0, 1.0 - length(d));
+		c += cols[i].rgb * k * k * pts[i].w;
+	}
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+func _lay_dark() -> void:
+	var lo := scr(o.x - 20, o.y + 7)
+	var hi := scr(o.x + 36, o.y - 10)
+	var top := scr(o.x - 20, o.y - 10)
+	var bot := scr(o.x + 36, o.y + 7)
+	var r := Rect2(Vector2(lo.x - 400, top.y - 400), Vector2(hi.x - lo.x + 800, bot.y - top.y + 800))
+	dark = ColorRect.new()
+	dark.position = r.position
+	dark.size = r.size
+	dark.z_index = 50
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = Shader.new()
+	sm.shader.code = DARK_SHADER
+	sm.set_shader_parameter("dark_col", Color(DARK.r, DARK.g, DARK.b, DARK_A))
+	dark.material = sm
+	M._place.add_child(dark)
+	glow = ColorRect.new()
+	glow.position = r.position
+	glow.size = r.size
+	glow.z_index = 51
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gm := ShaderMaterial.new()
+	gm.shader = Shader.new()
+	gm.shader.code = GLOW_SHADER
+	glow.material = gm
+	M._place.add_child(glow)
+	air = Node2D.new()
+	air.z_index = 52
+	air.draw.connect(_draw_air)
+	M._place.add_child(air)
+
+
+func _step_dark() -> void:
+	var pts := PackedVector4Array()
+	var cols := PackedVector4Array()
+	var all: Array = lit.duplicate()
+	# (his own pool, and the eyes' and the figures' own lights)
+	all.push_front([scr(hero.world.x, hero.world.y) - Vector2(0, 24), 300.0, 0.78, Color(0, 0, 0), 0.0])
+	for p in puppets:
+		if is_instance_valid(p) and p.visible:
+			for l in p.lights:
+				all.append([p.position + p.foot() + Vector2(float(l["dx"]), float(l["dy"])) * 2.0, float(l["r"]) * 2.0 * 2.2, float(l["a"]), Color(l["color"]), 0.0])
+	var cam: Vector2 = hero.world
+	all.sort_custom(func(a, b): return Iso.to_world(a[0]).distance_to(cam) < Iso.to_world(b[0]).distance_to(cam))
+	for l in all:
+		if pts.size() >= MOST_LIGHTS:
+			break
+		var fl: float = float(l[4])
+		var r: float = float(l[1]) * (1.0 + fl * sin(t * 9.0 + l[0].x * 0.01))
+		pts.append(Vector4(l[0].x, l[0].y, r * 1.5, minf(1.0, float(l[2]) * 1.6)))
+		cols.append(Vector4(l[3].r, l[3].g, l[3].b, 1.0))
+	for i in range(pts.size(), MOST_LIGHTS):
+		pts.append(Vector4.ZERO)
+		cols.append(Vector4.ZERO)
+	var sm: ShaderMaterial = dark.material
+	sm.set_shader_parameter("n", mini(all.size(), MOST_LIGHTS))
+	sm.set_shader_parameter("pts", pts)
+	var gm: ShaderMaterial = glow.material
+	gm.set_shader_parameter("n", mini(all.size(), MOST_LIGHTS))
+	# (the glow's reach a little short of the pool's, its strength the light's own)
+	var gp := PackedVector4Array()
+	for i in pts.size():
+		gp.append(Vector4(pts[i].x, pts[i].y, pts[i].z * 0.7, pts[i].w * 0.32))
+	gm.set_shader_parameter("pts", gp)
+	gm.set_shader_parameter("cols", cols)
+
+
+func _eye_col(burn: float) -> Color:
+	return FLAME2.lerp(FLAME3, 0.5 + 0.5 * sin(burn))
+
+
+func _draw_air() -> void:
+	# THE EYES in the grilles: pairs of points, pink burning to gold, each pair blinking out of step
+	for dd in doors:
+		if dd["lit_at"] < 0.0 or t < float(dd["lit_at"]) or dd["state"] == "open" or dd["state"] == "bang":
+			continue
+		var G: Dictionary = data["grille"][dd["ax"]]
+		var mid: Vector2 = Vector2(dd["top"]) + Vector2(G["x"], G["y"]) + Vector2(dd["jostle"])
+		var since := t - float(dd["lit_at"])
+		for pr in dd["pairs"]:
+			var cyc: float = fmod(t + float(pr["phase"]), float(pr["every"]))
+			if cyc < 0.12 or since < 0.05:
+				continue
+			var c := _eye_col(float(pr["burn"]) + t * 1.7)
+			var e := mid + Vector2(float(pr["dx"]), float(pr["dy"]))
+			if dd["along_x"]:
+				e += Vector2(0, float(pr["dx"]) * 0.5)
+			else:
+				e += Vector2(0, -float(pr["dx"]) * 0.5)
+			for side in [-1.0, 1.0]:
+				var q := e + Vector2(side * 1.5, side * (0.75 if dd["along_x"] else -0.75))
+				air.draw_circle(q, 5.0, Color(c, 0.16))
+				air.draw_rect(Rect2(roundf(q.x) - 1.0, roundf(q.y) - 1.0, 2.0, 2.0), c)
+				air.draw_rect(Rect2(roundf(q.x) - 0.5, roundf(q.y) - 1.0, 1.0, 1.0), Color(1.0, 0.92, 0.8))
+	# HIS LINE OF THROW (perils.gd _aim_line's way: the bone marksman's great shot)
+	if not mark.is_empty() and float(mark["k"]) > 0.01:
+		_aim_line(mark["from"], mark["to"], float(mark["k"]))
+	# THE IRONS: in flight, on his ankles, lying where they fell. (Painted to the figures' measure, where a shackle is a few pixels;
+	# shown twice that, IRONS_SHOW, so that on a phone the pair can be followed through the air and seen on his feet)
+	if not irons.is_empty():
+		var w: Vector2 = irons["pos"]
+		var at := scr(w.x, w.y)
+		var C: Dictionary = fx["canvas"]
+		var cw := float(C["w"])
+		var ch := float(C["h"])
+		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * IRONS_SHOW
+		var size := Vector2(cw, ch) * IRONS_SHOW
+		match irons["state"]:
+			"fly":
+				var f := int(float(irons["t"]) * float(fx["spin_turns"]) * float(fx["spin_frames"])) % int(fx["spin_frames"])
+				var lift := Vector2(0, float(irons["h"]) - 8.0)
+				var top: Vector2 = at - lift - anchor
+				# (speed lines behind them, as they leave his hand: the flash)
+				var back := -(scr(w.x + irons["dir"].x, w.y + irons["dir"].y) - at).normalized()
+				var fresh := clampf(1.0 - float(irons["t"]) / 0.25, 0.25, 1.0)
+				for j in 5:
+					var off := Vector2(-back.y, back.x) * (float(j) - 2.0) * 6.0
+					var a0 := at - lift + Vector2(0, 2.0) + off + back * (18.0 + j % 2 * 8.0)
+					air.draw_line(a0, a0 + back * (36.0 + 24.0 * fresh), Color(0.74, 0.72, 0.88, 0.55 * fresh), 2.0)
+				# (its shadow on the floor under it, so its fall to his feet reads)
+				_ellipse(at, 16.0, Color(0.02, 0.01, 0.04, 0.4), true)
+				air.draw_texture_rect_region(fly_tex, Rect2(top, size), Rect2(f * cw, 0, cw, ch))
+			"ankles":
+				var moving: bool = hero.walked > float(irons.get("walked", -1.0))
+				irons["walked"] = hero.walked
+				var f2 := (int(float(irons["t"]) * 8.0) % int(fx["ankle_frames"])) if moving else 0
+				var feet := scr(hero.world.x, hero.world.y)
+				var tt := float(irons["t"])
+				# (in plain iron, no glow: the plan, 1f)
+				var held_k := clampf((IRONS_SLOW_T - tt) / 0.4, 0.0, 1.0)
+				air.draw_texture_rect_region(ankle_tex, Rect2(feet - anchor + Vector2(0, 2), size), Rect2(f2 * cw, 0, cw, ch), Color(1, 1, 1, maxf(held_k, 0.0)))
+				# (THE CLANK as they wrap him: a flash of gold sparks off the iron, its first quarter second)
+				if tt < 0.25:
+					var k := tt / 0.25
+					for j in 9:
+						var a := TAU * j / 9.0 + 0.3
+						var dir := Vector2(cos(a), sin(a) * 0.55)
+						var r0 := 8.0 + 26.0 * k
+						air.draw_line(feet + dir * r0, feet + dir * (r0 + 10.0 * (1.0 - k)), FLAME3.lerp(Color(1, 0.95, 0.8), 0.4) * Color(1, 1, 1, 1.0 - k), 2.0)
+					_ellipse(feet, 10.0 + 30.0 * k, Color(FLAME3.r, FLAME3.g, FLAME3.b, 0.5 * (1.0 - k)), false)
+			"lie":
+				var fade := 1.0 - clampf((float(irons["t"]) - IRONS_LIE * 0.5) / (IRONS_LIE * 0.5), 0.0, 1.0)
+				air.draw_texture_rect(lie_tex, Rect2(at - anchor, size), false, Color(1, 1, 1, fade))
+
+
+## An ellipse on the floor (twice as wide as deep), filled or as a ring.
+func _ellipse(c: Vector2, rx: float, col: Color, filled: bool) -> void:
+	var pts := PackedVector2Array()
+	for k in 25:
+		var a := TAU * k / 24.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * rx * 0.5))
+	if filled:
+		pts.remove_at(24)
+		air.draw_colored_polygon(pts, col)
+	else:
+		air.draw_polyline(pts, col, 2.0)
+
+func _aim_line(a: Vector2, b: Vector2, k: float) -> void:
+	var kk := clampf(k, 0.0, 1.0)
+	var A := Iso.to_screen(a.x, a.y) / 2.0
+	var B := Iso.to_screen(b.x, b.y) / 2.0
+	var full := A.distance_to(B)
+	if full < 1.0:
+		return
+	var u := (B - A) / full
+	var reach := full * clampf(kk * 1.4, 0.0, 1.0)
+	var d := 6.0 + fmod(t * 26.0, 4.0)
+	while d < reach:
+		var fade := minf(1.0, (reach - d) / 18.0) * minf(1.0, (d - 4.0) / 8.0)
+		air.draw_rect(Rect2(roundf(A.x + u.x * d) * 2.0, roundf(A.y + u.y * d) * 2.0, 4.0, 2.0), Color(FLAME3 if kk > 0.85 else FLAME2, (0.25 + 0.55 * kk) * fade))
+		d += 4.0
+	if kk > 0.7:
+		var n := Vector2(-u.y, u.x)
+		d = 14.0 + fmod(t * 30.0, 14.0)
+		while d < reach - 6.0:
+			var c := Color(FLAME3, (kk - 0.7) * 3.0 * 0.8 * minf(1.0, (reach - d) / 18.0))
+			for side in [-1.0, 1.0]:
+				for j in [1.0, 2.0, 3.0]:
+					air.draw_rect(Rect2(roundf(A.x + u.x * (d - j) + n.x * side * j) * 2.0, roundf(A.y + u.y * (d - j) + n.y * side * j * 0.5) * 2.0, 2.0, 2.0), c)
+			d += 14.0
+
+
+# =================================================================================================
+
+func _process(dt: float) -> void:
+	if hero == null:
+		return
+	t += dt
+	for a in anims:
+		var keys: Array = a["keys"]
+		var f := int((t + float(a["phase"])) * float(a["fps"])) % keys.size()
+		if a["node"].get_meta("key") != keys[f]:
+			set_pic(a["node"], keys[f])
+	_step_doors(dt)
+	_step_puppets(dt)
+	_step_irons(dt)
+	_step_gate(dt)
+	_step_dark()
+	air.queue_redraw()
+
+
+static func _hash(a: int, b: int, c: int) -> float:
+	var h := (a * 374761393 + b * 668265263 + c * 2147483647) & 0x7fffffff
+	h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff
+	return float(h % 10000) / 10000.0
