@@ -4101,6 +4101,73 @@ baked again, only its first sheet changed).
 CHECKS (3 Dec 2026, after the mending): `--only=cellrow` with every part of its own and `close_irons`, 46 checked, all ok;
 `close_turnkey,close_dead`, 30 checked, all ok; `close_door,close_irons`, 30 checked, all ok. Not one SCRIPT ERROR.
 
+## Floor 2 longer, with the cell row (the Build agent, 3 Dec 2026; LONGER 2 OFF until his yes to the pictures)
+
+The plan: `docs/gameplay/cell_row_and_diggers_breach.md` card 6 and `docs/gameplay/floors_1_to_10.md` card 1 (branch
+design/cell-row-and-diggers-breach, 17e04e81), with the Art lane's row (art/cell-row-and-turnkey, e8cd24cc, the section above),
+both merged here. His words, 30 Nov 2026: “Level 9 is absolutely the best level.  It's really big”; “I just like being in the
+levels for a while and getting a feel for them.”; his pick, floors “13–15 minutes (Recommended)”; and to the plan's films of the
+cell row: “Yes, build it in (Recommended)”.
+- THE SWITCH: main.gd `LONGER` 2, false (`--longer=2` for a run). Off, floor 2 is exactly as today (`assets/floor2`, its look
+  `looks/floor2*`), and the row's look switch, `cell_row.gd CELL_ROW_LOOK`, stays off with it. On, floor 2 is laid from
+  `assets/floor2v3/` and its look `looks/floor2v3*` (`files_of`), the row laid on it (`cell_row.gd look_on`: CELL_ROW_LOOK or
+  LONGER 2), and PAY_HELD on with it (`any_longer`), as floors 7, 8 and 10 have it.
+- THE FLOOR (`src/game/cell_row_way.ts`, `dungeon.ts` planRow and layRow, exported with `WS_CELL_ROW=1 WS_OUT_SUFFIX=v3
+  npx tsx tools/godot_export.ts 3 2`; seed 3, below): the grounds five courtyards across and three deep (15, from 12), he comes in
+  at one corner and the Headsman's yard is at the far one, as today 13 by 13; four branches (the vault off the last row, two lairs,
+  a side room); three rooms of elites; the budget a quarter more. THE HEADSMAN AS TODAY (1i, “not touched”): the exporter keeps
+  floor 2's own Headsman's words, life and blows on the longer floor whatever its seed rolls (Power Flame, 2,002 life, 34.16 to
+  47.82), only where he stands its own. NOTHING OF THE FLOOR'S OWN IN THE ROW: `level.ts clearRow` takes out of the row what the
+  floor's dress and the grounds laid in it after the row was (a gibbet in an empty cell, braziers in the guard room and the
+  turnkey's room, bones; its floor walked again), last, so nothing else of the floor changes.
+- ITS LOOK, recorded again for floor2v3 (`WS_CELL_ROW=1 WS_OUT_SUFFIX=v3 WS_SEED=3 npx tsx tools/godot_looks.ts floor2`), and floor 2's
+  own companions made for it, each now taking `WS_PLACE` (and the yard's gate `WS_SEED`), in this order: `tools/f2_keep.py`,
+  `godot_f2_night.py`, `godot_f2_cliff.ts`, `godot_f2_night.py` again, `f2_rock.py`, `wall_tops.py floor2v3`,
+  `godot_yard_gate.ts`, then `godot --headless --import`. From outside, the row is a block under its roof like the others (the
+  look's); `look.gd hide_block` takes the look's block away while he is inside, where the row draws itself, and puts it back as he
+  comes out. `look.gd is_floor2()`: floor2v3 is floor 2's look in everything it does.
+- THE ROW ON THE FLOOR (`cell_row.gd lay_floor`, the Art lane's place and pieces, its tiles the floor's own): in by an ordinary
+  door in the first courtyard's back wall, up a way into HALL A, through THE GUARD ROOM (the keepers, five cultists, at their
+  table), HALL B, to THE TURNKEY'S ROOM, and out by HIS GATE into the fifth courtyard. Inside, the row's walls, floors, bays,
+  torches, dark and pieces; outside, while he is not in it, nothing of it drawn and its monsters out of sight (`row_hidden`,
+  `sight.gd`).
+- THE CELL DOORS: eight, a fixed table of who is in which (the plan's 1d: hall A irons 2, shades 3, irons 3, empty; hall B irons
+  4 in the deep cell, empty, irons 2, shades 3: 11 dead in irons, 6 shades). Each shut on its prisoners, who are held in it
+  (`monster.gd held_in`: asleep, out of everything's reach, `monsters.gd shut_in`), till he comes: the hall wakes as he enters it
+  (its full doors' grilles lit with eyes, the nearest first), a full door rattles within 6 tiles and bangs open within 4, only at
+  his coming, and its prisoners come out one by one, 0.55 s apart, each by its "out of a cell" picture, then awake. The empty cells
+  hold the slumped one, who never rises.
+- THE DEAD IN IRONS (`irons8`): the skeleton's numbers, named "Skeleton" as the floor's own, their pace 2.2, their pay held.
+- THE TURNKEY (`turnkey.gd`, a keybearer's script; `monster.gd` takes him by his `row`): a champion, his four warders with him,
+  his name shown "THE TURNKEY" (`cell_row.gd TURNKEY_NAME_SHOWN`; Story's to write); his cosh (reach 1.6, his blow) and HIS IRONS
+  (2.5 to 7 tiles, every 8 s): the mark on the floor follows him till the throw, the irons fly, and where they catch him they do 0.6
+  of his blow and slow him 40% for 2.5 s (`hero.chill`: the most of what slows him, a Shade's rime not added to it). As he dies he
+  drops THE VAULT KEY (a key of `keybearers.gd`, "Vault key") and his gate rises.
+- THE VAULT KEY: taken as he walks over it ("The vault key.", the key on the map's bar till it is used). THE VAULT, in the floor's
+  last third, opens to it: within 2.6 tiles of the sealed door with the key, it turns (0.6 s, `cell_row.gd VAULT_LINE`, "The key
+  turns in its lock.", Story's to write), the door opens as a sealed door does and the key is gone. A Strike with POWER opens it as
+  today.
+- THE PAY HELD (part f, as the other longer floors): floor 2's kills 1,834 today, floor2v3's 2,510, the factor min(1, 1.15 x 1,834
+  / 2,510) = 0.840; the Headsman's 238 unheld.
+- SEED 3: seed 1 came out at 15.75 minutes by the plan's model; seed 3 at about 14.2.
+- ITS MINUTES by the plan's model (1j; the test hero, 35 damage a second; walking at 4.6 tiles a second x 1.3; a pack's common
+  monsters' life over twice that, named over once, 6 s a pack; the vault and the Headsman 0.6): today's floor 2 4.0 walking, 4.9
+  fighting, 9.5 in all; floor2v3 6.7 walking (to clear 1,428 tiles, 1.70 times today's 840), 6.9 fighting, about 14.2 in all.
+  Its ground 5,235 tiles, its straight way 175, 127 across, 44 packs, 248 monsters.
+- `--only=cellrowfloor --longer=2 --shots=<dir>` (`check_cell_row_floor.gd`): the switches; floor 2's files with them off and on;
+  the row laid; every cell reached on foot; the row's table; each cell's prisoners held; the turnkey's numbers; the Headsman and
+  his yard as today; the vault's door wanting POWER; the pay held; then the walk through at a phone's size, filmed (15 a second,
+  `<dir>/film`): the doors opening as he passes, the halls waking, every prisoner out, the irons thrown, no monster of the row in a
+  wall or a shut door, the turnkey fought, his key, his gate; the key at the vault (`<dir>/vault`); the floor laid again and POWER
+  opening the vault; the yard reached.
+- CHECKS (3 Dec 2026, by 16:11 UTC, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3, a data folder of
+  its own; the words walk and the whole suite not run, as asked): `--only=cellrowfloor --longer=2` 25 checks, 0 wrong (the row
+  laid, every cell reached, the table, the turnkey, the Headsman and yard as today, the pay held, the doors banging open each within
+  4 tiles, every prisoner out, the irons thrown, no monster in a wall or a shut door, at most 5 of the row within 3 tiles of him at
+  once, his key, his gate, the key opening the vault, POWER opening it, the yard reached); with the switch off, `--only=floor2`
+  (its pictures as today), `f2moves`, `f2ways`, `yardgate` 7 of 7, `payheld` 15 of 15, `save_write` then `save_read` 11 of 11.
+  Not one SCRIPT ERROR. `tsc --noEmit` clean.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

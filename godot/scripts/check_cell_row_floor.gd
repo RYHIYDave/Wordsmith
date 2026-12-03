@@ -109,17 +109,26 @@ func _watch() -> void:
 	most_near = maxi(most_near, near)
 
 
+## He walks the screen's way `s`: on a phone (touch.gd writes its stick's way over auto_dir each frame) the left thumb's stick
+## held that way, else auto_dir (check_cell_row.gd `_walk`).
+func _steer(s: Vector2) -> void:
+	var T = M._touch
+	if T != null and T.on:
+		T.stick["active"] = s != Vector2.ZERO
+		T.stick["dx"] = s.x
+		T.stick["dy"] = s.y
+	h.auto_dir = s
+
+
 ## He walks (as a stick held) toward `to` until within `near` of it.
 func _walk(to: Vector2, near: float, most: float, until := Callable()) -> void:
 	var t := 0.0
 	while h.world.distance_to(to) > near and t < most and not (until.is_valid() and until.call()):
 		var w: Vector2 = (to - h.world).normalized()
-		h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+		_steer(Iso.to_screen(w.x, w.y).normalized())
 		await _roll(1.0 / 30.0)
 		t += 1.0 / 30.0
-		if OS.get_environment("WS_DBG") != "" and fmod(t, 0.5) < 0.034:
-			print("CELLROWFLOOR dbg walk to %s: at %s act '%s' held %s pace %s alive %s paused %s dir %s process %s" % [to, h.world, h._act, h.held, h.scene_pace, h.alive, M.get_tree().paused, h.auto_dir, h.is_processing()])
-	h.auto_dir = Vector2.ZERO
+	_steer(Vector2.ZERO)
 
 
 ## The nearest of the row's monsters awake and out within `reach` of him, in his sight.
@@ -143,10 +152,10 @@ func _fight(m, secs: float) -> void:
 	while t < secs + 2.0 and is_instance_valid(m) and not m.dead:
 		var w: Vector2 = m.world - h.world
 		if w.length() > 1.5:
-			h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+			_steer(Iso.to_screen(w.x, w.y).normalized())
 			h.auto_attack = false
 		else:
-			h.auto_dir = Vector2.ZERO
+			_steer(Vector2.ZERO)
 			h.auto_attack = true
 		await _roll(0.1)
 		t += 0.1
@@ -154,7 +163,7 @@ func _fight(m, secs: float) -> void:
 		if is_instance_valid(m) and not m.dead and m.life > want + 0.5:
 			m.damage(roundf(m.life - want))
 	h.auto_attack = false
-	h.auto_dir = Vector2.ZERO
+	_steer(Vector2.ZERO)
 
 
 ## On down the row to `to`: whatever of it is awake and near him fought first.
@@ -166,9 +175,9 @@ func _through(to: Vector2, most: float) -> void:
 			await _fight(m, 2.4 if m.title == CellRow.TURNKEY_NAME_SHOWN else 1.1)
 			continue
 		var w: Vector2 = (to - h.world).normalized()
-		h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+		_steer(Iso.to_screen(w.x, w.y).normalized())
 		await _roll(1.0 / 30.0)
-	h.auto_dir = Vector2.ZERO
+	_steer(Vector2.ZERO)
 
 
 ## Every tile reached on foot from `from` over the walk grid, the row's doors and his gate taken as open.
@@ -316,8 +325,13 @@ func run(main, hero, d: String) -> void:
 func _walkthrough(CR, W: int) -> void:
 	var door: Dictionary = CR.R["door"]
 	var dx := float(door["x"]) + 0.5
-	h.world = M._free_near(Vector2(dx, float(CR.rect.end.y) + 3.5))
+	# (between the door and the courtyard's stocks before it: the straight walk in is clear)
+	h.world = M._free_near(Vector2(dx, float(CR.rect.end.y) + 1.3))
 	h.face = Vector2(0, -1)
+	# (the first courtyard as he would have it once he has fought through it: its own packs fallen, that the film is the row's)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not CR.rect.grow(1).has_point(Vector2i(floori(m.world.x), floori(m.world.y))) and m.world.distance_to(h.world) < 18.0:
+			m.damage(m.life + 1.0)
 	await M._wait(1.2)
 	M._hud.card = {}
 	M._hud.floor_card = {}
