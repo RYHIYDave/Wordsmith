@@ -103,7 +103,7 @@ const VIEWS: ViewOf[] = [
     haze: hex('#b3aca6'),
     sun: hex('#f6d7aa'),
     shade: hex('#4f4d68'),
-    town: [28, 182],
+    town: [28, 170],
     rw: 42,
     turn: 1.05,
     tilt: 0.56,
@@ -566,10 +566,12 @@ export function paintLookoutMist(k: number): Uint8ClampedArray {
       const v = at(gx, gy);
       const d = bay(gx, gy);
       if (v < THR - FRINGE || (v < THR && d >= (v - (THR - FRINGE)) / FRINGE)) continue;
-      // (lit where it faces up and to the left, in shade beneath, the rest its body: paler in its thick heart)
-      // (its top lit, brightest where the heap rises to the right, facing the light; beneath it in shade; its thick heart paler)
+      // (thin still just inside its edge, the land showing through it here and there)
+      if (v < THR + 0.08 && d > 0.7) continue;
+      // (its top lit, brightest only where it faces right into the light at the upper left; beneath it in shade; its thick heart
+      // paler)
       const topEdge = at(gx - 1, gy - 2) < THR;
-      const c = topEdge ? (at(gx - 3, gy) < at(gx + 3, gy) ? V.mist[3] : V.mist[2]) : at(gx, gy + 2) < THR ? V.mist[0] : v > THR + 0.22 ? V.mist[2] : V.mist[1];
+      const c = topEdge ? (at(gx - 3, gy - 3) < THR - 0.12 && at(gx - 3, gy) < at(gx + 3, gy) ? V.mist[3] : V.mist[2]) : at(gx, gy + 2) < THR ? V.mist[0] : v > THR + 0.22 ? V.mist[2] : V.mist[1];
       for (let dy = 0; dy < 2; dy++) {
         for (let dx = 0; dx < 2; dx++) {
           const o = ((gy * 2 + dy) * PW + gx * 2 + dx) * 4;
