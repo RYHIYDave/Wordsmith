@@ -1048,6 +1048,9 @@ func _ready() -> void:
 	if _arg("audio") != "":
 		AudioOpts.AUDIO_OPTIONS = _arg("audio") == "1"
 	AudioOpts.restore()
+	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK, off: `--questlook=1` turns it on for a run)
+	if _arg("questlook") != "":
+		preload("res://scripts/quest_look.gd").QUEST_ITEM_LOOK = _arg("questlook") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -4552,6 +4555,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FLESHMANCER DROPS RUNEDUST, loot.gd FLESH_DUST: check_flesh_dust.gd)
 	if _arg("only") == "fleshdust":
 		await preload("res://scripts/check_flesh_dust.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK: its pictures, today and new, and its proof: check_quest_items.gd)
+	if _arg("only") == "questitems":
+		await preload("res://scripts/check_quest_items.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)

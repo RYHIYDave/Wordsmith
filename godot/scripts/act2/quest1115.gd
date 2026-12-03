@@ -25,6 +25,7 @@ extends Node
 
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 const Censor := preload("res://scripts/act2/censor.gd")
 const Words := preload("res://scripts/words.gd")
 
@@ -363,6 +364,8 @@ func _thing(what: String, at: Vector2, n: int) -> void:
 	label.color = PIECE
 	label.z_index = 60
 	node.add_child(label)
+	# (QUEST_ITEM_LOOK: its name in the quests' green, its light and its shaft: quest_look.gd)
+	QuestLook.mark(node, label, main.look)
 	_things.append({"what": what, "at": at, "node": node, "age": 0.0, "n": n})
 
 
@@ -372,12 +375,12 @@ func _took(t: Dictionary) -> void:
 	if t["what"] == "clapper":
 		clapper = "got"
 		main.loot.say(_t("clapperGot"), MSG_QUEST)
-		main.fx.float_text(h.world.x, h.world.y, "CLAPPER", PIECE)
+		main.fx.float_text(h.world.x, h.world.y, "CLAPPER", QuestLook.name_color(PIECE))
 		return
 	pages |= 1 << int(t["n"])
 	var k := taken()
 	main.loot.say(_t("pageGot", k), MSG_QUEST)
-	main.fx.float_text(h.world.x, h.world.y, "UNSTRUCK PAGE %d / 3" % k, PIECE)
+	main.fx.float_text(h.world.x, h.world.y, "UNSTRUCK PAGE %d / 3" % k, QuestLook.name_color(PIECE))
 
 
 # --- each frame ---
@@ -503,4 +506,5 @@ class _Thing extends Node2D:
 		if _mote >= 0.1:
 			_mote = 0.0
 			if randf() < 0.3:
-				q.main.fx.mote(w.x, w.y, PackedColorArray([Color("#7fe8ff"), Color.WHITE]))
+				# (QUEST_ITEM_LOOK: its motes in the quests' green, not the friend's cyan)
+				q.main.fx.mote(w.x, w.y, PackedColorArray([QuestLook.name_color(Color("#7fe8ff")), Color.WHITE]))

@@ -30,6 +30,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 
 ## (RULES.gait: the pace his walk is painted for, art/stoker_moves.ts ST_PACE, and its round, ST_WALK's 12 frames at 10 a
 ## second; he sets off and halts at once, his walk looping from his stand; STOKER_TUNE.stopAt)
@@ -467,6 +468,8 @@ class Gear extends Node2D:
 	var mgr  # monsters.gd
 	var at := Vector2.ZERO
 	var t := 0.0
+	## (QUEST_ITEM_LOOK: lit in the quests' green once it lies)
+	var _marked := false
 
 	func _ready() -> void:
 		position = Iso.to_screen(at.x, at.y)
@@ -478,6 +481,11 @@ class Gear extends Node2D:
 			mgr.quest_item.emit("gear", at)
 			queue_free()
 			return
+		# (QUEST_ITEM_LOOK, once it lies: its light and its shaft in the quests' green, quest_look.gd; its name, where furnace.gd's
+		# steps give it one, green too)
+		if QuestLook.QUEST_ITEM_LOOK and t >= DIES_LONG and not _marked:
+			_marked = true
+			QuestLook.mark(self, null, mgr.perils.look if mgr.perils != null else null)
 		# (lying, its light in the dark round it: render/act1_fx/stoker.ts gear)
 		if t >= DIES_LONG and mgr.perils != null and mgr.perils.look != null:
 			mgr.perils.look.spot(Iso.to_screen(at.x, at.y) / 2.0, 16.0, 0.35)

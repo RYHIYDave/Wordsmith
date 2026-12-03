@@ -21,6 +21,7 @@ extends Node
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const Loot := preload("res://scripts/loot.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 
 ## (quests15.ts CRANK_TIMES, FIRE_GONE; doors.ts LEVER_NEAR; scene_sounds.ts CRANK_SOUND)
 const TURN := 1.2
@@ -185,6 +186,8 @@ func _keeper_step() -> void:
 					_tag.color = PIECE
 					_tag.z_index = 60
 					g.add_child(_tag)
+					# (QUEST_ITEM_LOOK: its name in the quests' green, its light and its shaft, once its name shows)
+					QuestLook.mark(g, _tag, look)
 		if _tag != null:
 			_tag.visible = float(_tag.get_parent().t) >= Stoker.DIES_LONG
 

@@ -36,6 +36,7 @@ const Holds := preload("res://scripts/act1/holds.gd")
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 
 ## (the bug hunt's fourth round: a quest's rune over a townsman's head, but on his name, put over the name; on at his yes, 25 Nov 2026, "3. Marker clear (Recommended)")
 static var MARK_CLEAR := true
@@ -292,7 +293,7 @@ func _drop_piece(n: int, at: Vector2) -> void:
 		if t["what"] == "piece" and int(t["n"]) == n:
 			return
 	_thing("piece", main.loot._scatter(at), n)
-	main.fx.float_text(at.x, at.y, "A PIECE OF THE WARD-STONE", PIECE)
+	main.fx.float_text(at.x, at.y, "A PIECE OF THE WARD-STONE", QuestLook.name_color(PIECE))
 
 
 ## THE PINEWOOD come into after the ward-stone: the Mist Wolf carries the first piece, the Troll Chieftain the second, the Stag the
@@ -392,6 +393,8 @@ func _thing(what: String, at: Vector2, n: int, wait := 0.0) -> void:
 		label.color = PIECE
 		label.z_index = 60
 		node.add_child(label)
+		# (QUEST_ITEM_LOOK: its name in the quests' green, its light and its shaft: quest_look.gd)
+		QuestLook.mark(node, label, main.look)
 	_things.append({"what": what, "at": at, "node": node, "age": -wait, "n": n})
 
 
@@ -410,7 +413,7 @@ func _took(t: Dictionary) -> void:
 		"piece":
 			pieces |= 1 << int(t["n"])
 			var k := taken()
-			main.fx.float_text(h.world.x, h.world.y, "WARD-STONE %d / 3" % k, PIECE)
+			main.fx.float_text(h.world.x, h.world.y, "WARD-STONE %d / 3" % k, QuestLook.name_color(PIECE))
 			main.sfx.play("rare")
 			main.loot.say(str(T["pieceGot"][k - 1]), MSG_QUEST)
 			if k >= 3:
@@ -419,7 +422,7 @@ func _took(t: Dictionary) -> void:
 			roll_pages = mini(int(Q["muster"]["pages"]), roll_pages + 1)
 			main.sfx.play("rare")
 			main.loot.say(str(T["rollGot"][roll_pages - 1]), MSG_QUEST)
-			main.fx.float_text(h.world.x, h.world.y, "MUSTER ROLL %d / %d" % [roll_pages, int(Q["muster"]["pages"])], PIECE)
+			main.fx.float_text(h.world.x, h.world.y, "MUSTER ROLL %d / %d" % [roll_pages, int(Q["muster"]["pages"])], QuestLook.name_color(PIECE))
 
 
 # --- each frame ---

@@ -3779,6 +3779,47 @@ BROUGHT IN, 3 Dec 2026, ON (`AUDIO_OPTIONS` true), at his yes to the pictures, 2
 2026, by 00:49 UTC, the same way: `audiooptions` 24 of 24; `title_live` its 8 lines OK, done; `menus` 5 checks, 0 wrong. Not one
 SCRIPT ERROR.
 
+## Quest items in their own green (the Art lane, 3 Dec 2026; QUEST_ITEM_LOOK OFF until his yes to the pictures)
+
+The card "Make enemy-dropped question items bright green or cyan, not white"; his words, 1 Dec 2026: “Question items dropped by
+enemies need to be a bright color.  Green or cyan or something.  It’s hard to tell them apart from the white loot”. Read as the
+quest items: what a quest asks for, lying where an enemy dropped it.
+- WHAT THEY ARE, AND HOW THEY LOOKED: the ward-stone's pieces and the muster roll's pages (`act1/quest610.gd _thing`), the
+  unstruck pages and the bell clapper (`act2/quest1115.gd _thing`), the songbird's key and spring (`act3/quest1620.gd _thing`), the
+  Stoker's crank gear (`furnace.gd`, its name over `stoker.gd Gear`): each named over it in the small letters on the dark strip of
+  gear's names (`loot.gd _Tag`), in #e8dcc0, a near-white a step off plain gear's #cfc6bc; those of floors 11 to 20 with a few
+  motes of #7fe8ff now and then. The temple door's keys (`keybearers.gd TempleKey`): no name, a soft brass light on the floor. Not
+  touched, as none is white: the Meldstone (named in cyan, its own film), the Tablet Shards (the uniques' orange, his pick), the
+  royals' cards (their royals' colours), runedust (no name; its cyan heap).
+- THE LOOK (`scripts/quest_look.gd`, `QuestLook.mark(node, label, look)` where each is laid): its name in the quests' GREEN,
+  #5cff8a, on the same strip; under it a light of the green on the floor, three bands of an oval (16, 11 and 5 game pixels across
+  its half), row by row in whole game pixels, breathing, in the place's floor layer under every figure, the dark lifted round it
+  (`look.gd spot`); standing on it a slim shaft of the green, 7 game pixels wide and 48 tall (half a unique's beam), its core
+  white, thinning upward, breathing, three motes rising; as it lands, a ring of the green running out on the floor once (0.5 s).
+  The temple key named "Temple key", its brass light given up for the green one. The Stoker's gear lit so once it lies
+  (`stoker.gd Gear`), and named in green where `furnace.gd`'s steps name it (FURNACE_STEPS, off: nameless, as today). Their motes (floors 11 to 20) green, and the
+  counts that rise over him as one is taken (WARD-STONE k / 3, MUSTER ROLL, UNSTRUCK PAGE, CLAPPER, SONGBIRD) and "A PIECE OF THE
+  WARD-STONE" over the beast that dropped it, green too (`QuestLook.name_color`).
+- WHY GREEN, NOT CYAN: every other colour lying on a floor is taken: plain white, magic blue, rare yellow, unique orange
+  (`loot.gd RARITY_COLOR`); the friend's cyan glows on the heroes, friendly magic, runedust and the Meldstone, and the art rulebook
+  keeps glowing cyan to the hero's side (Colour 3); pink and gold glow on the enemy. A bright, full green is no one's; the words'
+  own greens (Swift #84c84c, Poison #b4cc24) are duller, and a word lies in a shaft of its own with a framed plate.
+- THE SWITCH: `quest_look.gd QUEST_ITEM_LOOK`, OFF: nothing of it made, everything drawn as before. `--questlook=1` turns it on
+  for a run.
+- THE CHECK, `--only=questitems --shots=<dir>` (`check_quest_items.gd`; `--floors=` to choose, default floor1, floor7, floor9):
+  the floor's monsters stood still out of the picture, the hero on open floor, a pile to his right (plain, magic, rare, gold, a
+  ward-stone piece, a muster roll page), today and new from the same luck; then every quest item side by side, today and new. Off,
+  each named in #e8dcc0 with no shaft; on, each in green in its shaft. Then, the look on, the real thing: floor 3's Stoker and a
+  floor 5 keybearer struck dead, what they drop lit and named by the game's own code (`--real=0` leaves it out). THE PROOF THAT OFF IS TODAY: the same check run on origin/main
+  as it was (no quest_look.gd; it goes through the same steps in the same time) gives its six TODAY pictures, and they and this
+  branch's are the same, pixel for pixel.
+
+CHECKS, 3 Dec 2026, on this branch, `xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=questitems
+--shots=<dir> --phone=1266x585 --touch=1`: 21 checks, 0 wrong (and `--floors=none --furnacesteps=1`: 3 of 3, the gear named
+green); on origin/main (7292a861) with the check alone added, 13 checks, 0 wrong, and its six TODAY pictures identical to this
+branch's, pixel for pixel. `gates --floor=3`, `--floor=4`, `--floor=5` with `--questlook=1`: as before (keys held 2, the gear
+taken and set in). Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.
