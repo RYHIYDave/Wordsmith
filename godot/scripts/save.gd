@@ -71,6 +71,8 @@ static func run_of(main) -> Dictionary:
 		"chainedTold": loot.chained_told,
 		"dust": q.dust if q != null else 0, "feather": q.feather if q != null else "", "citySeen": q.city_seen if q != null else false,
 		"pieces": q.pieces if q != null else 0, "rollPages": q.roll_pages if q != null else 0,
+		# (THE MUSTER ROLL, act1/quest610.gd: the mystic's ask, the roll brought (game.ts save `roll`); his first stronghold taught)
+		"roll": q.roll if q != null else "", "rollTaught": q.roll_taught if q != null else false,
 		"wordsBought": range(loot.word_stock.size()).filter(func(i): return loot.word_stock[i] == null),
 		# (the run's own number: game.ts save `seed`)
 		"seed": main.run_seed,
@@ -103,6 +105,11 @@ static func run_of(main) -> Dictionary:
 		run["clapper"] = q11.clapper
 		if not q11.laid_out.is_empty():
 			run["laidOut"] = {"armourer": q11.laid_out.duplicate(true)}
+	# (THE MUSTER ROLL: the mystic's pick laid out and not yet taken, beside the armourer's: game.ts save `laidOut`)
+	if q != null and not q.roll_pick.is_empty():
+		var lo: Dictionary = run.get("laidOut", {})
+		lo["mystic"] = q.roll_pick.duplicate(true)
+		run["laidOut"] = lo
 	# (THE SKILL TREES: the talents taken, and the picks made on them: game.ts save `talents`, `picks`)
 	if not h.talents.is_empty():
 		run["talents"] = h.talents.duplicate()
@@ -299,6 +306,14 @@ static func restore_run(main, s: Dictionary) -> void:
 		q.city_seen = s.get("citySeen", false) == true
 		q.pieces = clampi(int(_num(s.get("pieces"), 0)), 0, 7)
 		q.roll_pages = maxi(0, int(_num(s.get("rollPages"), 0)))
+		# (THE MUSTER ROLL: no `roll` kept (a save from before it), her ask still to come; a page held means he has broken a
+		# stronghold, so he has been taught: docs/story/muster_roll_quest.md section 7)
+		q.roll = str(s.get("roll", "")) if s.get("roll", "") in ["found", "asked", "given"] else ""
+		q.roll_taught = s.get("rollTaught", false) == true or q.roll_pages > 0
+		var lo = s.get("laidOut")
+		q.roll_pick = []
+		if lo is Dictionary and lo.get("mystic") is Array:
+			q.roll_pick = lo["mystic"].filter(func(it): return it is Dictionary).slice(0, 3)
 	# (FLOORS 11 TO 15's quests: game.ts restore, cleanLaidOut: up to three pieces of the armourer's pick)
 	var q11 = main.quest1115
 	if q11 != null:

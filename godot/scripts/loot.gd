@@ -1611,6 +1611,9 @@ func _process(dt: float) -> void:
 		take_back(picked)
 		if main != null and main.quest1115 != null:
 			main.quest1115.pick_taken(picked)
+		# (THE MUSTER ROLL: the mystic's pick, act1/quest610.gd)
+		if main != null and main.quest610 != null:
+			main.quest610.pick_taken(picked)
 
 
 ## (main.ts `quiet`, `offer`) A word come by that has somewhere to go is offered its place at the first quiet moment: nothing

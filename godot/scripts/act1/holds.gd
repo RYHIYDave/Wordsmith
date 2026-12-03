@@ -464,7 +464,7 @@ func _won(n: int) -> void:
 	var k: int = FoeWords.words_weight(s["words"])
 	var at := Vector2(q["fight"]["x"], q["fight"]["y"])
 	var L2: Dictionary = Q["hold"]["loot2"]
-	var dust := roundi(_up_to(T["dust"], k) * (float(L2["dust"]) if bool(L2["on"]) else 1.0))
+	var dust := dust_for(s["words"])
 	if dust > 0 and main.quest610 != null:
 		main.quest610.drop_dust(at, dust)
 	var items := int(_up_to(L2["hold"], k)) if bool(L2["on"]) else int(_up_to(T["items"], k))
@@ -477,6 +477,17 @@ func _won(n: int) -> void:
 		main.quest610.roll_page_at(at)
 	sfx.play("rare")
 	loot.say("The stronghold falls.", MSG_GOOD)
+	# (THE MUSTER ROLL: his line as his first stronghold falls, act1/quest610.gd)
+	if main.quest610 != null:
+		main.quest610.hold_won(n)
+
+
+## The runedust the hall pays for these words on its altar (game.ts updateHolds): HOLD_TUNE.dust by the words' worth (a melded or
+## ranked word two, his "Counts as two words"), x LOOT2.dust. One reckoning for the hall's reward and the altar's promise (inventory.gd,
+## ALTAR_FIXES): 3 / 6 / 9 for one, two, three plain words.
+func dust_for(words: Array) -> int:
+	var L2: Dictionary = Q["hold"]["loot2"]
+	return roundi(_up_to(T["dust"], FoeWords.words_weight(words)) * (float(L2["dust"]) if bool(L2["on"]) else 1.0))
 
 
 ## foe_melds.ts upTo: a table's value at `n`, carried on past its end by its last step.

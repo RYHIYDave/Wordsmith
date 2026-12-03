@@ -2244,5 +2244,13 @@
     "Got coin?"
    ]
   }
+ },
+ "holdFalls": {
+  "warrior": "One hall cleansed. The mountain holds more.",
+  "ranger": "Their den's cleared out. They left the dust behind.",
+  "mage": "They turned my own word on me. Poor choice.",
+  "warlock": "It enjoyed that. The burning, most of all.",
+  "tinkerer": "A lock made of words. Clever. Not clever enough.",
+  "brawler": "That all they had? Bring on the next hall."
  }
 }

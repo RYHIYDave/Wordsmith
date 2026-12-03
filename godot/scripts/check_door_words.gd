@@ -272,7 +272,7 @@ func run(main, hero, dir: String) -> void:
 		h.world = Vector2(float(q["altar"]["x"]), float(q["altar"]["y"]) + 1.6) if q.has("altar") else h.world
 		await _wait(0.6)
 		var pr: Array = M.prompt()
-		_line(str(pr[0]).begins_with("E: Altar"), "beside its altar: the prompt '%s'" % pr[0])
+		_line(str(pr[0]) == "E: Give words to open the door", "beside its altar: the prompt '%s'" % pr[0])
 	await _level(3, [])
 	var r3: int = M.quest610.holds.data["holds"].size() if M.quest610.holds != null else 0
 	await _level(3, ["siege"])
