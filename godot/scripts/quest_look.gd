@@ -16,7 +16,8 @@
 ## With the switch off nothing here is made and everything draws as before (`--only=questitems` proves it, picture by picture).
 extends RefCounted
 
-static var QUEST_ITEM_LOOK := false
+## (ON since his yes, 3 Dec 2026: “Yes, put them in (Recommended)”)
+static var QUEST_ITEM_LOOK := true
 
 ## (the quests' green; its deep shade for the floor's outer band; how tall the shaft stands, game pixels)
 const GREEN := Color("#5cff8a")

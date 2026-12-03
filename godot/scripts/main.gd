@@ -2761,11 +2761,13 @@ func furnace_steps_on() -> bool:
 ## chained gate in floor 5.” On, in story mode on floor 5 only: the Knife and the Flame stand before the door, room 10's shades taken
 ## off the floor, both woken together, the one left quickened. OFF until his yes to pictures of it (PICTURES FIRST); `--keyholders=1`
 ## sets it on, `=0` off.
-const KEY_HOLDERS_AT_GATE := false
+## (ON since his yes, 3 Dec 2026: “Yes, put it in (Recommended)”)
+const KEY_HOLDERS_AT_GATE := true
 ## THEIR WORDS (the Story lane's lines, not yet his yes): the Knife's and the Flame's as they meet, the name across the screen, the one
 ## left's, the last's, and the door's first line with no key. OFF until his yes; `--keyholderlines=1` sets them on, `=0` off. With the
 ## fight on and the words off, the fight is the same, said nothing (the door's old line).
-const KEY_HOLDERS_LINES := false
+## (ON since his yes, 3 Dec 2026, with the fight)
+const KEY_HOLDERS_LINES := true
 
 
 func key_holders_on() -> bool:

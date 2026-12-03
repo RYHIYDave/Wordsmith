@@ -59,9 +59,11 @@ const QuestLook := preload("res://scripts/quest_look.gd")
 static var MARK_CLEAR := true
 ## THE MUSTER ROLL (above; docs/story/muster_roll_quest.md section 8). OFF until his yes to the pictures (PICTURES FIRST). It brings
 ## the altar's tap and its hollow's line by how he plays with it (altar_tap_on, hollow_line), the teaching wanting both.
-static var MUSTER_QUEST := false
+## (ON since his yes, 3 Dec 2026: “Yes, put it in (Recommended)”)
+static var MUSTER_QUEST := true
 ## THE ALTAR FOR EVERY PLAYER (above): its promise, its tap, its hollow's line, the page only on a story floor. OFF until his yes.
-static var ALTAR_FIXES := false
+## (ON since his yes, 3 Dec 2026, with the Muster Roll)
+static var ALTAR_FIXES := true
 const MSG_QUEST := Color("#7af8f0")
 const PIECE := Color("#e8dcc0")
 const PULL := 3.2
