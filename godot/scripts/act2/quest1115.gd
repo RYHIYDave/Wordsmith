@@ -278,6 +278,10 @@ func _lay_out() -> void:
 			var from := p.distance_to(ar)
 			if from < 1.2 or from > float(C["before"]) + 1.6:
 				continue
+			# (not under his feet: a piece within his reach as it is laid would be his at once, loot.gd GEAR_TAKE; as the mystic's
+			# pick, act1/quest610.gd _lay_out_pick)
+			if p.distance_to(h) < main.loot.GEAR_TAKE + 0.4:
+				continue
 			spots.append({"at": p, "d": p.distance_to(h) + 0.5 * absf(from - float(C["before"]))})
 	spots.sort_custom(func(a, b): return a["d"] < b["d"])
 	var chosen: Array = []

@@ -427,6 +427,9 @@ func _quest() -> void:
 	var t1: Dictionary = inv.altar_teach()
 	_line(t1.get("point", "") == "hollow", "the word in hand: the first hollow pointed at (%s)" % str(t1))
 	await _pic("altar_hollow_pointed_at")
+	# (the word card's hint at the altar: the hollow's own line, as he plays, not the gear's "Click a piece of gear to burn it in")
+	var card_hint: String = inv.hand_hint()
+	var card_ok: bool = inv._reading() == "hand" and inv._page == "gear" and card_hint == q6.hollow_line() and card_hint.begins_with("Tap")
 	inv._altar_press("altar_put", 0)
 	await M._wait(0.3)
 	var t2: Dictionary = inv.altar_teach()
@@ -438,6 +441,8 @@ func _quest() -> void:
 	b = _top()
 	_line(H.st[0]["open"] and q6.roll_step() == "door" and b.get("text", "") == "The seal is broken." and _left() == "Go through the door.", "the door open: \"%s\" / \"%s\"; left \"%s\"" % [b.get("text", ""), b.get("sub", ""), _left()])
 	await _pic("door")
+	var off_hint: String = inv.hand_hint() if inv.altar < 0 else ""
+	_line(card_ok and off_hint.begins_with("Click a piece of gear to burn it in"), "the word card at the altar: \"%s\" (its hollow's line, as he plays); off the altar, the gear's as before: \"%s\"" % [card_hint, off_hint])
 	var gx := int(q["gx"])
 	var gy := int(q["gy"])
 	h.world = Vector2(gx - 0.5, gy + 0.4)

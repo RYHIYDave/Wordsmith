@@ -558,8 +558,8 @@ home to the camp, the camp's waypoint to the city's floors he has reached.
   E drying away all his ink at once; the armourer's ask once floor 10 is cleared, the clapper falling with the first Bells won,
   brought (hung in the camp's bell, floor 11's shrine bell, ringing; his pick of three fully modded rares, gloves, boots and a
   helm, rolled by the game itself: one taken, the others go back, laid out again until then). In the saved game. The armourer
-  lays them out nearest the hero first, as the game does, so one may lie within his reach and be his at once.
-  `--only=quests1115` (`check_quest1115.gd`): 19 steps.
+  lays them out nearest the hero first, as the game does, but none within his reach (it would be his at once), as the mystic's
+  Muster Roll pick (3 Dec 2026). `--only=quests1115` (`check_quest1115.gd`): 20 steps.
 - THE BELLS, each city floor's event (`scripts/act2/bells.gd`; game/bells.ts, Game's "ACT 2: THE BELLS"): the Muffled Bell struck,
   the Hush pours out over its fixed ground and every bell wakes, 15 s on the clock a bell; the Hush raising the floor's own round
   him in it, more and more; each bell rung by a blow, knocking back what is near, chipping the Hush back, calling its tough one
@@ -3946,6 +3946,21 @@ themselves; `keygate` by `--keyholders=0` / `--keyholderlines=0`).
   mystic's ask, mended above); `doorwords` 17 checks, 0 wrong; `altarrooms` 12 checks, 0 wrong; `save_write` then `save_read` 11
   of 11 (first 10 of 11: the top line "Speak to the MYSTIC.", mended above); a new game on floor 1, `--place=floor1` for 1800
   frames, and floor 1's pictures (`--shots` alone, SHOTS DONE). Not one SCRIPT ERROR.
+
+## Two mends after the Muster Roll (the Build agent, 3 Dec 2026; build/altar-word-card-and-armourer-pick)
+
+- THE ALTAR'S WORD CARD: with a word in hand at the Altar of the Words, the card's hint was the gear's ("Click a piece of gear to
+  burn it in"), wrong there. At the altar it is now the altar's own hollow line, as he plays (Tap, Click or Press A: act1/quest610.gd
+  `hollow_line`); off the altar, the gear's as before (`inventory.gd hand_hint`, `_hollow_line`). No new words.
+- THE ARMOURER'S PICK: laid out as the mystic's, it put a piece under his feet as he brought the clapper (0.0 tiles from him, seen
+  in the check with the old layout); it now skips spots within his reach as hers does (`act2/quest1115.gd _lay_out`).
+- CHECKS, 3 Dec 2026, on this branch, each alone with its own XDG_DATA_HOME, `xvfb-run -a godot --path godot --rendering-driver
+  opengl3 --fixed-fps 30 -- --only=<name> --shots=<dir> --phone=1266x585 --touch=1`: `musterquest` 46 checks, 0 wrong (line 23 new:
+  the card at the altar, "Tap one of your words, then here. Or drag it here.", and off it the gear's); `altarrooms` 12 checks, 0
+  wrong; `doorwords` 17 checks, 0 wrong; `quests1115` 20 checks, 0 wrong (line 14 new: the three laid 2.0, 2.0 and 2.8 tiles from
+  where he stood; with the old layout, 0.0, wrong). `quests1115` first had 3 wrong [1, 2, 3] since the Muster Roll went on: from floor
+  6 on the mystic's first use asks for the roll; the check now has the roll given (as the feather), as `quests610` was mended. Not
+  one SCRIPT ERROR.
 
 ## Not in it yet
 
