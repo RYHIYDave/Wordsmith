@@ -4036,8 +4036,8 @@ Floor 7 laid longer (above) has three lookouts at turns of its trail, his pick f
 on, each is a place to stop and look out.
 - THE SWITCH: `src/game/longer_floors.ts LOOKOUT_ART` and main.gd `LOOKOUT_ART`, both false (`--lookouts=1` for a run). Off, the
   floor is exactly as Build left it: the same dressing, the same look `floor7v3`, the same sky. On (and floor 7 longer), the
-  look is `floor7v3_lookouts` (main.gd `look_of`): only its pictures that differ are its own (the sheet, 19 ground blocks, the
-  three views); the rest are floor7v3's.
+  look is `floor7v3_lookouts` (main.gd `look_of`): only its pictures that differ are its own (the sheet, 21 ground blocks, the
+  three views and their three mists); the rest are floor7v3's.
 - WHAT STANDS AT EACH (`src/art/lookouts.ts`, laid by `src/game/act1_dress.ts dressLookouts`, last of all and with its own
   numbers, so nothing else on the floor moves): A RAIL along the lip over the drop, posts of bleached timber wedged in stones
   every 1.3 tiles, a pole lashed between their heads and a rope sagging under it, each run turned as the lip turns; a CAIRN at
@@ -4095,6 +4095,10 @@ on, each is a place to stop and look out.
   OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks, all OK (its
   look floor7v3_lookouts; the lookouts' nearest monsters 14.9, 15.1 and 16.3 tiles off, as off); `quests610 --longer=7,8,10` 42
   of 42. `tsc --noEmit` clean. Not one SCRIPT ERROR.
+  Again 3 Dec 2026, with the view out redrawn (the land falling away, the town, the mist): `lookouts --longer=7 --lookouts=1` 7
+  checks, all OK; `longer --longer=7` (off) 13 checks, all OK (its look floor7v3); `longer --longer=7 --lookouts=1` 13 checks,
+  all OK (its look floor7v3_lookouts; the nearest monsters 14.9, 15.1 and 16.3 tiles off, as off). `tsc --noEmit` clean. Not
+  one SCRIPT ERROR.
 
 ## Not in it yet
 
