@@ -20,7 +20,7 @@ import { levels2 } from './levels2';
 
 export const LONGER = {
   /** Each floor's own switch. */
-  floors: { 7: false, 8: false, 10: false } as Record<number, boolean>,
+  floors: { 3: false, 5: false, 7: false, 8: false, 10: false } as Record<number, boolean>,
   /**
    * The main way's length on each (game/act1_layout.ts CHAIN: 15, 14 and 16 as they are): each the least that brings its floor to
    * 13 minutes or more by the plan's model with its packs of today's size (the Ledge Road's lookouts keep about three legs quiet each).
@@ -32,7 +32,7 @@ export const LONGER = {
    * the remade floor's biggest, once grown with the levels (types.ts PackSpot.most, Game.fillPack): 9 on the Ledge Road, 10 in
    * the canyon and the fen (floor<N>v2's monsters.json).
    */
-  most: { 7: 9, 8: 10, 10: 10 } as Record<number, number>,
+  most: { 3: 11, 5: 12, 7: 9, 8: 10, 10: 10 } as Record<number, number>,
   /**
    * THE LOOKOUTS ARE ITS BREATHS: no monster within `quiet` tiles of a lookout's middle (game/act1_layout.ts placePacks: none of
    * the ground a pack's monsters are scattered over within `quiet` + `spread`).
@@ -66,3 +66,38 @@ export function longer(depth: number): boolean {
  * godot/assets/floor7v3/layout.json `lookouts`), and game/act1_dress.ts dressAct1, its LOOKOUT_ART block.
  */
 export const LOOKOUT_ART = { on: false };
+
+/**
+ * FLOORS 3 AND 5 LONGER (docs/gameplay/floors_1_to_10.md, card 7: the Chained One's Pit and the Fleshmancer's Lair; his words, 4 Dec
+ * 2026, of it: “3 and 5 are easy.  Extend the stoker area, and the cultist area in floor 5”). Each laid by the Crypt's map-maker
+ * (game/dungeon.ts), behind LONGER.floors[3] and [5], off; off, each floor is exactly as today. Its length comes mainly from the
+ * place he named, and from plain rooms of the main way only where that is not enough for 13 minutes by the plan's model:
+ *   3  THE STOKER'S WAY: the Stoker's arena (game/furnace_arena.ts, its 11 tiles a side, its hallway, its furnace and crank, his
+ *      fight, as they are) is come to along a way of its own: `stoker.rooms` rooms of floor 3's own, one after another off the
+ *      main way, its own packs in each, the arena's hallway out of the last of them; the ground the arena needs kept clear for it
+ *      as the floor is planned. The way and the arena are walked to, cleared and walked back from, for the furnace's gear.
+ *   5  THE CULT'S TEMPLE: the temple (game/lair_way.ts: today the room the temple door opens into and his hall) is `temple.rooms`
+ *      rooms more of the main way before his hall, behind the chained door; the side ways off them the temple's too (`temple.sides`
+ *      of them, more than the floor's own, each to a vault); every pack in the temple the cult's own (the dagger cultists and the
+ *      cultists, drawn as floor 5 draws them: defs.ts CULT). The door, its two keybearers before it (main.gd KEY_HOLDERS_AT_GATE),
+ *      the mine before them and his hall as they are.
+ * Both: the monster budget (dungeon.ts monsterBudget) half as much again; no pack bigger than today's biggest (`most`); the map's
+ * largest span (`span`) raised to fit (floor 5 is 159 of 160 today).
+ */
+export const PRISON = {
+  /** Plain rooms more on the main way (dungeon.ts pathRoomCount: 12 on floor 3, 13 on floor 5, as they are). */
+  path: { 3: 0, 5: 0 } as Record<number, number>,
+  /** The monster budget, times this. */
+  budget: 1.5,
+  /** The map's largest span, either way (dungeon.ts SPAN_MAX, 160). */
+  span: 220,
+  /** Floor 3: the Stoker's way's rooms before his arena. */
+  stoker: { rooms: 9 },
+  /** Floor 5: the temple's rooms more on the main way after its door, before his hall; its side ways more than the floor's own; its elite rooms. */
+  temple: { rooms: 4, sides: 2, elite: 1 },
+};
+
+/** Whether floor `depth` is the Prison's floor 3 or 5 laid longer (its own switch). */
+export function longerPrison(depth: number): boolean {
+  return (depth === 3 || depth === 5) && !!LONGER.floors[depth];
+}

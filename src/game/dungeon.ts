@@ -41,6 +41,8 @@ import { WAYS } from './ways';
 import { levels2 } from './levels2';
 import { YARD_N, layYard, yardOn } from './yard';
 import { GROUNDS_HALL, groundsHere } from './grounds_way';
+import { LONGER, PRISON, longerPrison } from './longer_floors';
+import { ARENA } from './furnace_arena';
 import type { Floor, MonsterKind, PackSpot, PropKind, PropSpot, Room, RoomKind } from './types';
 
 // ---------------------------------------------------------------------------------------------
@@ -192,6 +194,21 @@ let yardHere = false;
  * each between two neighbours (set by `planLevel`). Its rooms keep their corners and its floor is level.
  */
 let groundsNow = false;
+/**
+ * FLOORS 3 AND 5 LONGER (game/longer_floors.ts PRISON, behind LONGER.floors[3] and [5], off): the floor being planned is one of them
+ * (set by `planLevel`); and the ground kept clear as it is planned (`reserved`: floor 3's arena's, at the end of the Stoker's way),
+ * which no room or corridor comes near, and which the map is made big enough to hold.
+ */
+let prisonLonger = false;
+let reserved: Rect[] = [];
+/** The map's largest span, either way, for the floor being planned (SPAN_MAX; PRISON.span on a longer Prison floor). */
+function spanMax(): number {
+  return prisonLonger ? PRISON.span : SPAN_MAX;
+}
+/** True if `r` comes within `pad` tiles of the ground kept clear. */
+function nearReserved(r: Rect, pad: number): boolean {
+  return reserved.some((q) => near(r, q, pad));
+}
 /** The side of a cell block that its cells hang off: its back wall along its length (3, the upper right on the screen, if it runs along x; 2, the upper left, if along y). */
 function blockBack(w: number, h: number): number {
   return w >= h ? 3 : 2;
@@ -205,7 +222,9 @@ const CORRIDOR_PACKS_MAX = 4;
 
 /** Rooms on the main path, start and boss hall included. */
 export function pathRoomCount(depth: number): number {
-  return Math.min(PATH_MAX, PATH_MIN + ((Math.max(1, depth) - 1) >> 1));
+  const n = Math.min(PATH_MAX, PATH_MIN + ((Math.max(1, depth) - 1) >> 1));
+  // (FLOORS 3 AND 5 LONGER: its plain rooms more, and floor 5's temple's rooms more: game/longer_floors.ts PRISON)
+  return longerPrison(depth) ? n + (PRISON.path[depth] ?? 0) + (depth === 5 ? PRISON.temple.rooms : 0) : n;
 }
 
 /** Side branches off the main path. Each ends in a treasure vault or a guardian's lair. */
@@ -216,7 +235,9 @@ export function branchCount(depth: number): number {
 /** Total monsters a level of this depth aims for. (THE FIRST LEVELS: the first dungeon, gentler: defs.ts, FIRST_DUNGEON.) */
 export function monsterBudget(depth: number): number {
   if (FIRST_LEVELS.on && depth <= 1) return FIRST_DUNGEON.budget;
-  return Math.min(230, 120 + 8 * (Math.max(1, depth) - 1));
+  const n = Math.min(230, 120 + 8 * (Math.max(1, depth) - 1));
+  // (FLOORS 3 AND 5 LONGER: half as much again: game/longer_floors.ts PRISON)
+  return longerPrison(depth) ? Math.round(n * PRISON.budget) : n;
 }
 
 /** Smallest and largest size of a 'normal' pack at this depth. */
@@ -269,6 +290,9 @@ interface RoomPlan extends Rect {
   court?: boolean;
   /** (LEVELS2, floor 1) THE SIDE CRYPT: a vault laid as a tomb, one chest in it. */
   crypt?: boolean;
+  /** (FLOORS 3 AND 5 LONGER) Floor 3: a room of the Stoker's way. Floor 5: a room of the cult's temple. */
+  stoker?: boolean;
+  temple?: boolean;
 }
 
 /**
@@ -426,6 +450,8 @@ function legAllowed(leg: Leg, rooms: readonly RoomPlan[], corridors: readonly Co
   for (const c of corridors) {
     for (const e of c.legs) if (near(leg, e, CLEAR)) return false;
   }
+  // (FLOORS 3 AND 5 LONGER: nor near the ground kept clear)
+  if (reserved.length && nearReserved(leg, 2)) return false;
   return true;
 }
 
@@ -566,13 +592,13 @@ function grow(
   let by0 = Infinity;
   let bx1 = -Infinity;
   let by1 = -Infinity;
-  for (const r of rooms) {
+  for (const r of [...rooms, ...reserved]) {
     bx0 = Math.min(bx0, r.x0);
     by0 = Math.min(by0, r.y0);
     bx1 = Math.max(bx1, r.x1);
     by1 = Math.max(by1, r.y1);
   }
-  const span = SPAN_MAX - 2 * EDGE;
+  const span = spanMax() - 2 * EDGE;
   // (THE HEADSMAN'S YARD: the boss's hall the yard's size, grown toward +y, straight: come into by its far wall along x)
   const yardHall = yardHere && role === 'boss';
   if (yardHall) size = { ...size, w: YARD_N, h: YARD_N };
@@ -600,6 +626,7 @@ function grow(
       if (Math.max(by1, cand.y1) - Math.min(by0, cand.y0) + 1 > span) continue;
       if (rooms.some(r => gapBetween(cand, r) < ROOM_GAP)) continue;
       if (corridors.some(c => c.legs.some(leg => near(leg, cand, CLEAR)))) continue;
+      if (reserved.length && nearReserved(cand, 2)) continue;
       // (kept clear of every other room and corridor as a chain of squares, five tiles a side, along its middle line)
       const legs: Leg[] = [];
       for (let k = 0; k <= g; k++) {
@@ -666,6 +693,7 @@ function grow(
     if (Math.max(by1, cand.y1) - Math.min(by0, cand.y0) + 1 > span) continue;
     if (rooms.some(r => gapBetween(cand, r) < (pair && r === from ? PAIR_GAP : ROOM_GAP))) continue;
     if (corridors.some(c => c.legs.some(leg => near(leg, cand, CLEAR)))) continue;
+    if (reserved.length && nearReserved(cand, 2)) continue;
     rooms.push(cand);
     const legs = planCorridor(rng, rooms, corridors, from, cand);
     // (next door there is one way to join them, straight across the three tiles: no other will do)
@@ -737,6 +765,82 @@ interface Plan {
   nook: number;
   /** COMBO: how many ways round it has (each a loop the hero can walk round). */
   loops: number;
+  /** (FLOORS 3 AND 5 LONGER, floor 3) THE STOKER'S WAY: its last room (the arena's hallway comes out of it) and the way out of it. */
+  stoker?: StokerWay;
+}
+
+/** (FLOORS 3 AND 5 LONGER, floor 3) THE STOKER'S WAY: its last room, and the way (a step along x or y) its arena lies from it. */
+export interface StokerWay {
+  end: number;
+  dx: number;
+  dy: number;
+}
+
+/**
+ * (FLOORS 3 AND 5 LONGER, floor 3) THE GROUND THE STOKER'S ARENA NEEDS (game/furnace_arena.ts tryArena), out of room `r` through its
+ * wall on side `side` (0 +x, 1 +y, 2 -x, 3 -y): its hallway, the arena, their walls and a tile of nothing round them, wherever along
+ * that wall its way out is cut.
+ */
+function arenaGround(r: RoomPlan, side: number): Rect {
+  const deep = ARENA.hall + ARENA.side + 3;
+  const wide = (ARENA.side >> 1) + 2;
+  if (side === 0) return { x0: r.x1 + 2, x1: r.x1 + 1 + deep, y0: r.y0 - wide, y1: r.y1 + wide };
+  if (side === 2) return { x0: r.x0 - 1 - deep, x1: r.x0 - 2, y0: r.y0 - wide, y1: r.y1 + wide };
+  if (side === 1) return { x0: r.x0 - wide, x1: r.x1 + wide, y0: r.y1 + 2, y1: r.y1 + 1 + deep };
+  return { x0: r.x0 - wide, x1: r.x1 + wide, y0: r.y0 - 1 - deep, y1: r.y0 - 2 };
+}
+
+/**
+ * (FLOORS 3 AND 5 LONGER, floor 3) THE STOKER'S WAY: off a room of the main way's middle, PRISON.stoker.rooms rooms one after another,
+ * and beyond the last the ground its arena needs, kept clear (`reserved`) out through a wall the way into that room does not come by
+ * (a back wall first, where the arena's furnace is seen). Null if no room of the main way has space for it.
+ */
+function growStokerWay(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: number, used: Set<number>): StokerWay | null {
+  const hosts: number[] = [];
+  for (let i = 2; i <= pathLen - 3; i++) hosts.push(i);
+  const span = spanMax() - 2 * EDGE;
+  for (const host of rng.shuffle(hosts)) {
+    const roomMark = rooms.length;
+    const corridorMark = corridors.length;
+    let from = rooms[host];
+    let heading = -1;
+    let ok = true;
+    for (let k = 0; k < PRISON.stoker.rooms && ok; k++) {
+      const size = freshSize(rng, rng.chance(0.5) ? 'small' : 'medium', used);
+      heading = grow(rng, rooms, corridors, from, size, 'side', -1, heading);
+      if (heading < 0) ok = false;
+      else {
+        from = rooms[rooms.length - 1];
+        from.base = size.base;
+        from.stoker = true;
+      }
+    }
+    if (ok) {
+      const last = from;
+      const wayIn = corridors[corridors.length - 1];
+      for (const side of [2, 3, heading, 0, 1]) {
+        const g = arenaGround(last, side);
+        if (wayIn.legs.some((leg) => near(leg, g, 2))) continue;
+        if (rooms.some((r) => r !== last && gapBetween(g, r) < 2) || corridors.some((c) => c.legs.some((leg) => near(leg, g, 2)))) continue;
+        let bx0 = g.x0;
+        let by0 = g.y0;
+        let bx1 = g.x1;
+        let by1 = g.y1;
+        for (const r of rooms) {
+          bx0 = Math.min(bx0, r.x0);
+          by0 = Math.min(by0, r.y0);
+          bx1 = Math.max(bx1, r.x1);
+          by1 = Math.max(by1, r.y1);
+        }
+        if (bx1 - bx0 + 1 > span || by1 - by0 + 1 > span) continue;
+        reserved.push(g);
+        return { end: last.id, dx: SIDE_DX[side], dy: SIDE_DY[side] };
+      }
+    }
+    rooms.length = roomMark;
+    corridors.length = corridorMark;
+  }
+  return null;
 }
 
 /**
@@ -928,7 +1032,14 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   squareStart = WAYS.on && depth === 1;
   yardHere = yardOn(depth);
   groundsNow = kindHere === 'open' && groundsHere(depth);
+  // (FLOORS 3 AND 5 LONGER: game/longer_floors.ts PRISON; off, not a die more is thrown)
+  prisonLonger = longerPrison(depth) && kindHere !== 'open';
+  reserved = [];
   const pathLen = pathRoomCount(depth);
+  // (FLOORS 3 AND 5 LONGER, floor 5: the main way's rooms as they are today, the temple's rooms more coming after the door; the
+  // floor's own branches, its gate and lever, its elite rooms laid along today's stretch of it, up to the room the door opens into)
+  const templeMore = prisonLonger && depth === 5 ? PRISON.temple.rooms : 0;
+  const pathToday = pathLen - templeMore;
   const used = new Set<number>();
   // (OPEN: the great hall, a map-maker of its own)
   if (kindHere === 'open') return planOpen(rng, depth, used);
@@ -948,6 +1059,16 @@ function planLevel(rng: RNG, depth: number): Plan | null {
     if (size.block) rooms[i].block = true;
     rooms[i].base = size.base;
   }
+  // (FLOORS 3 AND 5 LONGER, floor 5: THE CULT'S TEMPLE, after the door: the room the door opens into, PRISON.temple.rooms rooms more
+  // of the main way, and his hall)
+  if (templeMore > 0) for (let i = pathToday - 2; i < pathLen; i++) rooms[i].temple = true;
+  // (FLOORS 3 AND 5 LONGER, floor 3: THE STOKER'S WAY, before the side branches, so that it has its room)
+  let stoker: StokerWay | undefined;
+  if (prisonLonger && depth === 3) {
+    const way = growStokerWay(rng, rooms, corridors, pathLen, used);
+    if (!way) return null;
+    stoker = way;
+  }
 
   // The side branches: one in each stretch of the path, never from the start room or the boss hall.
   // The first branch always ends in a vault, so the first side path a player tries pays off and a
@@ -956,13 +1077,22 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   const later: Role[] = ['lair'];
   while (later.length < want - 1) later.push(rng.chance(0.5) ? 'vault' : 'lair');
   const rewards: Role[] = ['vault', ...rng.shuffle(later)];
-  const inner = pathLen - 2;
+  const inner = pathToday - 2;
   for (let b = 0; b < want; b++) {
     const lo = 1 + Math.floor((b * inner) / want);
     const hi = Math.floor(((b + 1) * inner) / want);
     const hosts: number[] = [];
     for (let i = lo; i <= hi; i++) hosts.push(i);
     if (!growBranch(rng, rooms, corridors, rng.shuffle(hosts), rewards[b], used)) return null;
+  }
+  // (FLOORS 3 AND 5 LONGER, floor 5: THE TEMPLE'S SIDE WAYS, more than the floor's own, each off a room of the temple after the door
+  // and before his hall, each to a vault)
+  if (templeMore > 0) {
+    for (let b = 0; b < PRISON.temple.sides; b++) {
+      const hosts: number[] = [];
+      for (let i = pathToday - 2; i < pathLen - 1; i++) hosts.push(i);
+      if (!growBranch(rng, rooms, corridors, rng.shuffle(hosts), 'vault', used)) return null;
+    }
   }
   // (LEVELS2, floor 1: THE SIDE CRYPT, one more way off the main path, to a tomb with a chest in it, off its second half: game/levels2.ts)
   if (levels2(depth) && depth === 1) {
@@ -983,7 +1113,7 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   let nook = -1;
   if (MIX.on && MIX.levers && DOORS.on && depth >= MIX_FROM) {
     const ks: number[] = [];
-    for (let k = 2; k <= pathLen - 2; k++) ks.push(k);
+    for (let k = 2; k <= pathToday - 2; k++) ks.push(k);
     const size = freshSize(rng, 'nook', used);
     for (const k of rng.shuffle(ks)) {
       const joint = corridors.find(c => (c.a === k - 1 && c.b === k) || (c.a === k && c.b === k - 1));
@@ -1003,7 +1133,10 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   }
   // THE CRYPT: A ROW OF CELLS along the back wall of each cell block, where they fit.
   for (const host of rooms.slice(0, pathLen)) if (cryptK > 0 && host.block) addCells(rng, rooms, corridors, host);
-  return { rooms, corridors, pathLen, gated, nook, loops };
+  // (FLOORS 3 AND 5 LONGER, floor 5: what hangs off the temple is the temple's, as game/lair_way.ts partsOf has it: in the order
+  // they were grown, each branch's room from the room it was grown off)
+  if (templeMore > 0) for (const c of corridors) if (rooms[c.a].temple && rooms[c.b].path < 0) rooms[c.b].temple = true;
+  return { rooms, corridors, pathLen, gated, nook, loops, ...(stoker ? { stoker } : {}) };
 }
 
 /**
@@ -1025,7 +1158,13 @@ function addCells(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], host: Room
     bx1 = Math.max(bx1, r.x1);
     by1 = Math.max(by1, r.y1);
   }
-  const span = SPAN_MAX - 2 * EDGE;
+  for (const r of reserved) {
+    bx0 = Math.min(bx0, r.x0);
+    by0 = Math.min(by0, r.y0);
+    bx1 = Math.max(bx1, r.x1);
+    by1 = Math.max(by1, r.y1);
+  }
+  const span = spanMax() - 2 * EDGE;
   const alongX = blockBack(host.w, host.h) === 3;
   const len = alongX ? host.w : host.h;
   const count = Math.floor((len - 2 + 3) / CELL_PITCH);
@@ -1040,6 +1179,7 @@ function addCells(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], host: Room
     if (Math.max(by1, cand.y1) - Math.min(by0, cand.y0) + 1 > span) continue;
     if (rooms.some(r => r !== host && gapBetween(cand, r) < (r.role === 'cell' ? PAIR_GAP : ROOM_GAP))) continue;
     if (corridors.some(c => c.legs.some(leg => near(leg, cand, CLEAR)))) continue;
+    if (reserved.length && nearReserved(cand, 2)) continue;
     const lane = a0 + 1 + rng.int(0, 1);
     const leg: Leg = alongX
       ? { x0: lane - 1, x1: lane + 1, y0: cand.y1 + 1, y1: host.y0 - 1, horiz: false, lane, roomA: host.id, roomB: cand.id }
@@ -1463,6 +1603,8 @@ interface Layout {
   gated: number;
   nook: number;
   locks: number;
+  /** (FLOORS 3 AND 5 LONGER, floor 3) The Stoker's way (the plan's). */
+  stoker?: StokerWay;
 }
 
 /** Slide the plan so it sits in the middle of the smallest square map that holds it. Returns the map's side. */
@@ -1472,7 +1614,8 @@ function settle(plan: Plan): number {
   let x1 = -Infinity;
   let y1 = -Infinity;
   // Corridors never reach outside the box around the rooms they join, so the rooms are enough.
-  for (const r of plan.rooms) {
+  // (FLOORS 3 AND 5 LONGER: and the ground kept clear, so that the map holds it)
+  for (const r of [...plan.rooms, ...reserved]) {
     x0 = Math.min(x0, r.x0);
     y0 = Math.min(y0, r.y0);
     x1 = Math.max(x1, r.x1);
@@ -1490,6 +1633,7 @@ function settle(plan: Plan): number {
     r.y1 += dy;
   };
   plan.rooms.forEach(move);
+  reserved.forEach(move);
   for (const c of plan.corridors) {
     for (const leg of c.legs) {
       move(leg);
@@ -1520,7 +1664,7 @@ function tryLayout(rng: RNG, depth: number): Layout | null {
   for (let i = 0; i < open.length; i++) open[i] = tiles[i] === T_FLOOR ? 1 : 0;
   const field = flowField(open, size, size, centreX(rooms[0]), centreY(rooms[0]));
   for (const r of rooms) if (field[centreY(r) * size + centreX(r)] === UNREACHABLE) return null;
-  return { size, rooms, corridors, pathLen, tiles, corr, clips, gated, nook, locks: -1 };
+  return { size, rooms, corridors, pathLen, tiles, corr, clips, gated, nook, locks: -1, ...(plan.stoker ? { stoker: plan.stoker } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1533,7 +1677,9 @@ function assignKinds(rng: RNG, depth: number, lay: Layout): RoomKind[] {
   // Elite rooms: on the main path so nobody misses them, never the room right after the start,
   // roomy ones first so the elite pack has space to fight in, and not next door to each other
   // if that can be helped.
-  const free = lay.rooms.filter(r => r.role === 'path' && r.path >= 2);
+  // (FLOORS 3 AND 5 LONGER, floor 5: the elite rooms among today's stretch of the main way, up to the door, as many as today: the
+  // temple after it has its own, `PRISON.temple.elite`)
+  const free = lay.rooms.filter(r => r.role === 'path' && r.path >= 2 && !r.temple);
   rng.shuffle(free);
   free.sort((p, q) => (p.w * p.h >= 72 ? 0 : 1) - (q.w * q.h >= 72 ? 0 : 1));
   const want = Math.min(eliteRoomCount(depth), Math.max(0, free.length - 1));
@@ -1543,6 +1689,16 @@ function assignKinds(rng: RNG, depth: number, lay: Layout): RoomKind[] {
       if (chosen.length >= want) break;
       if (chosen.includes(r) || chosen.some(c => Math.abs(c.path - r.path) < apart)) continue;
       chosen.push(r);
+    }
+  }
+  if (lay.rooms.some(r => r.temple)) {
+    const inTemple = rng.shuffle(lay.rooms.filter(r => r.role === 'path' && r.temple));
+    let n = 0;
+    for (const r of inTemple) {
+      if (n >= PRISON.temple.elite) break;
+      if (chosen.some(c => Math.abs(c.path - r.path) < 2)) continue;
+      chosen.push(r);
+      n++;
     }
   }
   for (const r of chosen) kinds[r.id] = 'elite';
@@ -1879,6 +2035,8 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
   // kind and one more: its long empty corridors fought along, still a first floor's: game/levels2.ts)
   const alongWay = levels2(depth) && depth === 1;
   const corridorSpots: number[] = [];
+  // (FLOORS 3 AND 5 LONGER, floor 5: a corridor's packs in the temple, where both its ends are the temple's)
+  const templeSpot = new Set<number>();
   for (const c of lay.corridors) {
     // (no pack stands in a corridor across the screen: it is short, and its legs are only the squares it is kept clear by)
     if (c.across) continue;
@@ -1888,7 +2046,10 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
       const offs = alongWay ? (len >= 16 ? [Math.round(len / 3), Math.round((2 * len) / 3)] : [Math.floor(len / 2)]) : [rng.int(5, len - 6)];
       for (const off of offs) {
         const i = leg.horiz ? leg.lane * size + leg.x0 + off : (leg.y0 + off) * size + leg.lane;
-        if (st.clear[i] >= 2 && farFromStart(i)) corridorSpots.push(i);
+        if (st.clear[i] >= 2 && farFromStart(i)) {
+          corridorSpots.push(i);
+          if (rooms[c.a].temple && rooms[c.b].temple) templeSpot.add(i);
+        }
       }
     }
   }
@@ -2000,15 +2161,22 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
   if (MONSTER_PACKS.on) {
     const pool = packKinds(depth);
     const elites = packKinds(depth, true);
+    // (FLOORS 3 AND 5 LONGER, floor 5: THE CULT'S TEMPLE: its packs the cult's own, the dagger cultists and the cultists, each as
+    // floor 5 draws it (defs.ts CULT); a guardian's lair's as ever)
+    const cult = (list: typeof pool): typeof pool => list.filter((k) => k.kind === 'dagger' || k.kind === 'cultist');
+    const inTemple = (d: PackDraft): boolean => (d.roomId >= 0 ? rooms[d.roomId].temple === true : templeSpot.has(d.tile));
     for (const d of drafts) {
       const champion = d.tier === 'champion';
-      const kind: MonsterKind = champion ? 'brute' : st.kindRng.weighted(d.tier === 'elite' ? elites : pool, k => k.weight).kind;
+      const from = d.tier === 'elite' ? elites : pool;
+      const kind: MonsterKind = champion ? 'brute' : st.kindRng.weighted(inTemple(d) && cult(from).length ? cult(from) : from, k => k.weight).kind;
       const [lo, hi] = packRange(sizeOf(kind, champion), depth);
       d.kind = kind;
       d.size = st.kindRng.int(lo, d.roomId < 0 ? Math.min(hi, lo + 1) : hi);
     }
   }
 
+  // (FLOORS 3 AND 5 LONGER: no pack bigger, once grown with the levels, than the floor's biggest today: game/longer_floors.ts LONGER.most)
+  const most = longerPrison(depth) ? LONGER.most[depth] : undefined;
   return drafts.map(d => ({
     x: (d.tile % size) + 0.5,
     y: Math.floor(d.tile / size) + 0.5,
@@ -2016,6 +2184,7 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
     size: d.size,
     tier: d.tier,
     ...(d.kind ? { kind: d.kind } : {}),
+    ...(most !== undefined ? { most } : {}),
   }));
 }
 
@@ -2380,6 +2549,9 @@ export function generateFloor(depth: number, seed: number): Floor {
     if (r.role === 'cell') rooms[r.id].cell = true;
     if (r.court) rooms[r.id].court = true;
     if (r.crypt) rooms[r.id].crypt = true;
+    // (FLOORS 3 AND 5 LONGER: the Stoker's way's rooms, the temple's)
+    if (r.stoker) rooms[r.id].stoker = true;
+    if (r.temple) rooms[r.id].temple = true;
   }
   const floor: Floor = {
     depth: d,
@@ -2395,6 +2567,7 @@ export function generateFloor(depth: number, seed: number): Floor {
     props: st.props,
   };
   if (cut) floor.cut = cut;
+  if (lay.stoker) floor.stokerWay = { ...lay.stoker };
   if (lay.gated >= 0 && leverTile >= 0) floor.levers = [{ x: leverTile % size, y: Math.floor(leverTile / size), room: lay.gated }];
   // (THE HEADSMAN'S YARD: the boss's hall squared, what stood in it taken away and the yard's own set down: game/yard.ts)
   if (yardHere) layYard(floor, boss.id);

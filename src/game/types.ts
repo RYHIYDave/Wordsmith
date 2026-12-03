@@ -495,6 +495,12 @@ export interface Room {
   /** FLOOR 2 AS THE PRISON'S GROUNDS (game/grounds_way.ts, behind GROUNDS; absent where it is off): a courtyard of its grid, under the sky. */
   court?: boolean;
   /**
+   * (FLOORS 3 AND 5 LONGER, game/longer_floors.ts PRISON; absent where they are off) `stoker`: floor 3, a room of the Stoker's way,
+   * the arena's hallway out of its last. `temple`: floor 5, a room of the cult's temple, after its door (game/lair_way.ts partsOf).
+   */
+  stoker?: boolean;
+  temple?: boolean;
+  /**
    * (THE TRAPS, game/traps.ts) A SEALED DOOR stands in its way in, a rune of this word on it: it
    * opens only to a hit from an attack that carries the word (`DoorSpot.word`).
    */
@@ -659,6 +665,8 @@ export interface Floor {
   doors?: DoorSpot[];
   /** (THE MIX) The levers of the level's gates; absent where there are none. */
   levers?: LeverSpot[];
+  /** (FLOORS 3 AND 5 LONGER, floor 3: game/longer_floors.ts PRISON) THE STOKER'S WAY: its last room and the way its arena lies from it. */
+  stokerWay?: { end: number; dx: number; dy: number };
   /** (THE TRAPS) The spike floors and dart walls of the level; absent where there are none (game/traps.ts). */
   hazards?: HazardSpot[];
   /** (THE FIRST FIVE FLOORS) The bone heaps of the Fleshmancer's hall, where he raises his dead (game/bosses.ts); absent where there are none. */

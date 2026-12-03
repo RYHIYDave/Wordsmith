@@ -29,6 +29,8 @@ import { CRIERS_JAR } from '../src/game/act2/undercity';
 import { BELLS_TUNE, BELL_STILL } from '../src/game/bells';
 import { ACT2_OWN, act2Ready } from '../src/game/act2_mobs';
 import { cityFloor } from '../src/game/act1';
+import { keyGateSpots } from '../src/game/temple_door';
+import { longerPrison } from '../src/game/longer_floors';
 import { RNG } from '../src/engine/rng';
 
 declare const process: { argv: string[] };
@@ -142,7 +144,7 @@ writeFileSync(`${OUT}/layout.json`, JSON.stringify({
   start: { x: game.hero.x, y: game.hero.y, fx: game.hero.fx, fy: game.hero.fy }, boss: L.boss,
   // (THE MIX, game/dungeon.ts: the room whose way in a lever's gate bars (`gated`), the nook its lever stands in, the room that
   // locks: only where the map-maker marked one)
-  rooms: L.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, path: r.path, ...(r.gated ? { gated: true } : {}), ...(r.nook ? { nook: true } : {}), ...(r.locks ? { locks: true } : {}) })),
+  rooms: L.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, path: r.path, ...(r.gated ? { gated: true } : {}), ...(r.nook ? { nook: true } : {}), ...(r.locks ? { locks: true } : {}), ...(r.stoker ? { stoker: true } : {}), ...(r.temple ? { temple: true } : {}) })),
   // (the chests, barrels and urns: each by its place in the level's props (the looks' `props` go by it), where it stands, its
   // tile (solid: out of the walk grid until it is broken), and whether it is in a treasure vault; and THE MIX's levers, and
   // floor 3's forge crank, a lever by kind, named 'crank')
@@ -179,6 +181,9 @@ writeFileSync(`${OUT}/layout.json`, JSON.stringify({
   channels: level.channels ? structuredClone(level.channels) : null,
   // (FLOOR 5: the temple's door and its keys (game/temple_door.ts), and the bone heaps of the Fleshmancer's hall)
   temple: level.temple ? structuredClone(level.temple) : null,
+  // (FLOORS 3 AND 5 LONGER, floor 5: the keybearers' spots before the door, Design's laid from wherever the door stands:
+  // game/temple_door.ts keyGateSpots; godot/scripts/key_gate.gd reads them where they are given, else today's)
+  ...(longerPrison(depth) && level.temple ? { keyGate: keyGateSpots(level) } : {}),
   heaps: L.heaps ? L.heaps.map((q) => ({ ...q })) : null,
   // (game/doors.ts: each door and gate the map-maker laid, as the game keeps it (open, want), with its doorway's three tiles,
   // the tiles passed through (a door's middle one, a gate's three), the stone either side of a door, and its middle)

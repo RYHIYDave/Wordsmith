@@ -84,7 +84,8 @@ export function partsOf(f: Floor): Uint8Array {
   const ante = anteOf(f);
   const temple = (x: number, y: number): boolean => {
     const r = roomAt(f, x, y);
-    return !!r && (r === hall || r === ante);
+    // (FLOORS 3 AND 5 LONGER: and the temple's rooms more, after its door: game/longer_floors.ts PRISON)
+    return !!r && (r === hall || r === ante || r.temple === true);
   };
   const floorish = (i: number): boolean => f.tiles[i] === T_FLOOR;
   const s0 = Math.floor(f.start.y) * W + Math.floor(f.start.x);
