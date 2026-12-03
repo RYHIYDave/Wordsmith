@@ -302,7 +302,7 @@ if (process.env.WS_OUT_SUFFIX === 'v3' && (process.env.WS_CELL_ROW === '1' || pr
   if (today && boss && today.kind === boss.kind) {
     const was = `${String(boss.name)}, life ${String(boss.life)}`;
     for (const k of Object.keys(today)) if (!KEEP_PLACE.has(k)) boss[k] = structuredClone(today[k]);
-    for (const k of Object.keys(boss)) if (!(k in today)) delete boss[k];
+    for (const k of Object.keys(boss)) if (!(k in today) && !KEEP_PLACE.has(k)) delete boss[k];
     console.log(`the boss as today (${from}): ${String(boss.name)}, life ${String(boss.life)} (this seed rolled ${was})`);
   } else if (today || boss) throw new Error(`the boss as today: ${from} has ${String(today?.kind)}, this floor ${String(boss?.kind)}`);
 }
