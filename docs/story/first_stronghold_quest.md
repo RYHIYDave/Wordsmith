@@ -1,5 +1,11 @@
 # The Sealed Door: a quest for the first stronghold of the cult
 
+> **REPLACED, 3 Dec 2026, by `docs/story/muster_roll_quest.md`. Do not build this one.** His pick by pop-up, 2 Dec 2026: “Use the
+> mystic Muster Roll quest to introduce the stronghold altar mechanics and then we can be done with the stronghold quest”; asked
+> which he meant: “Only the Muster Roll (Recommended)”. So there is no separate stronghold quest and no wordsmith ask or reward: the
+> mystic's Muster Roll teaches the stronghold. Its findings (section 1, 13) and its teaching steps (section 4) were carried over
+> there; the rest is kept below only as a record.
+
 The Story lane's card `plan-a-quest-for-the-player-s-first-cultist-stro`, from `main` at 87afa39a. His words, 30 Nov 2026:
 “Need a quest for the player’s first cultist stronghold”. And 2 Dec 2026: “Look all this level stuff and boss stuff is fine but
 I need the stronghold quest built” and “I need the stuff that moves the story and helps with game accessibility done first”.
