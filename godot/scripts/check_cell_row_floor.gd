@@ -32,6 +32,9 @@ var rattled := {}
 var irons_seen := ""
 var stuck: Array = []
 var most_near := 0
+## (the place's glows while he is inside the row: frames inside, and frames inside with one of them shown)
+var glow_in := 0
+var glow_shown_in := 0
 
 
 func _line(ok: bool, what: String) -> void:
@@ -93,6 +96,12 @@ func _watch() -> void:
 			banged[k] = h.world.distance_to(CR.door_mid(dd))
 		if dd["state"] == "rattle":
 			rattled[k] = true
+	if CR.inside and M.look != null:
+		glow_in += 1
+		for gs in M.look._glows1:
+			if is_instance_valid(gs) and gs.is_visible_in_tree():
+				glow_shown_in += 1
+				break
 	if not CR.irons.is_empty() and irons_seen.find(str(CR.irons["state"])) < 0:
 		irons_seen += str(CR.irons["state"]) + " "
 	# (no monster of the row in a wall or a shut door; and how many stand within 3 tiles of him at once)
@@ -383,7 +392,8 @@ func _walkthrough(CR, W: int) -> void:
 	_line(tk != null and tk.dead, "the turnkey fought and fallen")
 	await _roll(1.0)
 	var keys: Array = Keybearers.keys_lying(M._monsters)
-	_line(not keys.is_empty() and CR.key_node != null, "his key lies where he fell: %s" % [keys])
+	# (or already taken: he stood where the turnkey fell, and walked over it as it dropped)
+	_line((not keys.is_empty() and CR.key_node != null) or CR.key_held, "his key lies where he fell: %s%s" % [keys, " (already taken up as he stood over it)" if keys.is_empty() and CR.key_held else ""])
 	_cap = "His key lies where he fell; his gate rises."
 	await _still("07_his_key_and_his_gate")
 	if not keys.is_empty():
@@ -402,6 +412,12 @@ func _walkthrough(CR, W: int) -> void:
 	await _roll(1.0)
 	_filming = false
 	await _still("08_out_by_his_gate")
+	var glows_back := 0
+	for gs in M.look._glows1:
+		if is_instance_valid(gs) and gs.visible:
+			glows_back += 1
+	_line(glow_in > 0 and glow_shown_in == 0 and glows_back == M.look._glows1.size() and M.look._glows1.size() > 0,
+		"the courtyards' glows hidden while he is inside the row (%d frames inside, %d with one shown), all %d shown again once he is out (%d)" % [glow_in, glow_shown_in, M.look._glows1.size(), glows_back])
 	h.auto_attack = false
 	var far: Array = []
 	for k in banged:

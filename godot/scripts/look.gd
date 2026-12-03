@@ -540,6 +540,22 @@ func hide_block(r: Rect2i, hidden: bool) -> void:
 			n.visible = not hidden
 
 
+## THE CELL ROW: the place's glows (its torches' and fires', the main building's, the yard gate's mark), every one of them outside
+## the row's walls, hidden while he is inside it, where the row has its own dark and its own glows: beyond its walls is plain dark,
+## not the courtyards' torches floating in it. Shown again as he comes out.
+var _glows1: Array = []
+
+
+func hide_glows(hidden: bool) -> void:
+	for s in _glows1:
+		if is_instance_valid(s):
+			s.visible = not hidden
+	if _glow_root != null and is_instance_valid(_glow_root):
+		_glow_root.visible = not hidden
+	if not _yg.is_empty() and is_instance_valid(_yg["lights"]):
+		_yg["lights"].visible = not hidden
+
+
 ## Whether this look is floor 2's: as it is (floor2), or laid longer with the cell row (floor2v3: main.gd LONGER, card 6), whose
 ## keep, cover, rock, wall tops and yard gate are its own files by the same names (tools/f2_keep.py and the rest, WS_PLACE).
 func is_floor2() -> bool:
@@ -1311,6 +1327,7 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 		s.modulate.a = clampf(g[2], 0.0, 1.0)
 		s.z_index = 51
 		root.add_child(s)
+		_glows1.append(s)
 		if not _keep_nodes.is_empty() and _keep_light(g[0]):
 			_keep_glows.append([s, s.modulate.a])
 		# (a glow is not seen until the tile it is over has been)

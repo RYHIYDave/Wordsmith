@@ -52,6 +52,9 @@ const MARK_NEAR := 2.5
 const DARK := Color("#05040c")
 const DARK_A := 0.84
 const MOST_LIGHTS := 48
+## (on the floor, how far over its ground the row's walls and what stands in it rise, screen px: its walls' pictures stand 63 over
+## a tile's top corner; the dark beyond that is whole: _lay_dark)
+const SEAL_RISE := 72.0
 ## The irons shown at twice the measure they are painted to (_draw_air)
 const IRONS_SHOW := 2.0
 
@@ -863,12 +866,42 @@ func _step_irons(dt: float) -> void:
 # =================================================================================================
 # THE DARK, ITS LIGHTS, AND WHAT IS OVER THEM (the eyes, his line of throw, the irons)
 
+## (ON THE FLOOR, beyond its walls plain dark: `sealed`; the row's own ground and walls, a tile a texel of `foot`, from tile `lo`,
+## `size` tiles; how far its walls and what stands in it rise over its ground, `rise`, screen px. A point is the row's where it, or
+## a point up to `rise` under it, is over the row's ground or walls; elsewhere the dark is whole, whatever light reaches there: the
+## courtyards, the sky, their torches not seen)
+const ROW_SEAL := """
+uniform float sealed = 0.0;
+uniform sampler2D foot : filter_linear;
+uniform vec2 lo;
+uniform vec2 size = vec2(1.0);
+uniform float rise = 0.0;
+float in_block(vec2 p) {
+	vec2 t = vec2((p.x / 32.0 + p.y / 16.0) * 0.5, (p.y / 16.0 - p.x / 32.0) * 0.5);
+	vec2 uv = (t - lo) / size;
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
+		return 0.0;
+	}
+	return smoothstep(0.15, 0.6, texture(foot, uv).r);
+}
+float of_row(vec2 p) {
+	if (sealed < 0.5) {
+		return 1.0;
+	}
+	float k = 0.0;
+	for (int i = 0; i <= 12; i++) {
+		k = max(k, in_block(p + vec2(0.0, rise * float(i) / 12.0)));
+	}
+	return k;
+}
+"""
 const DARK_SHADER := """
 shader_type canvas_item;
 uniform vec4 dark_col;
 uniform int n = 0;
 uniform vec4 pts[48];
 varying vec2 world;
+""" + ROW_SEAL + """
 void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	float cut = 0.0;
@@ -877,7 +910,7 @@ void fragment() {
 		float k = 1.0 - smoothstep(0.25, 1.0, length(d));
 		cut = max(cut, k * pts[i].w);
 	}
-	COLOR = vec4(dark_col.rgb, dark_col.a * (1.0 - cut));
+	COLOR = vec4(dark_col.rgb, mix(1.0, dark_col.a * (1.0 - cut), of_row(world)));
 }
 """
 const GLOW_SHADER := """
@@ -887,6 +920,7 @@ uniform int n = 0;
 uniform vec4 pts[48];
 uniform vec4 cols[48];
 varying vec2 world;
+""" + ROW_SEAL + """
 void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec3 c = vec3(0.0);
@@ -895,7 +929,7 @@ void fragment() {
 		float k = max(0.0, 1.0 - length(d));
 		c += cols[i].rgb * k * k * pts[i].w;
 	}
-	COLOR = vec4(c, 1.0);
+	COLOR = vec4(c * of_row(world), 1.0);
 }
 """
 
@@ -931,11 +965,34 @@ func _lay_dark() -> void:
 	gm.shader = Shader.new()
 	gm.shader.code = GLOW_SHADER
 	glow.material = gm
+	# (on the floor: beyond the row's walls plain dark, its own glows kept to it)
+	if on_floor:
+		var ft := _foot_tex()
+		for m in [sm, gm]:
+			m.set_shader_parameter("sealed", 1.0)
+			m.set_shader_parameter("foot", ft)
+			m.set_shader_parameter("lo", Vector2(rect.position - Vector2i(2, 2)))
+			m.set_shader_parameter("size", Vector2(rect.size + Vector2i(4, 4)))
+			m.set_shader_parameter("rise", SEAL_RISE)
 	M._place.add_child(glow)
 	air = Node2D.new()
 	air.z_index = 52
 	air.draw.connect(_draw_air)
 	M._place.add_child(air)
+
+
+## (on the floor) The row's own ground and the tiles its walls stand on, a texel a tile from two tiles before its block's corner:
+## what the dark leaves the row's own (ROW_SEAL).
+func _foot_tex() -> ImageTexture:
+	var lo: Vector2i = rect.position - Vector2i(2, 2)
+	var sz: Vector2i = rect.size + Vector2i(4, 4)
+	var img := Image.create(sz.x, sz.y, false, Image.FORMAT_L8)
+	for k in floor_at:
+		for n in [k, Vector2i(k.x, k.y - 1), Vector2i(k.x - 1, k.y), Vector2i(k.x - 1, k.y - 1)]:
+			var q: Vector2i = n - lo
+			if q.x >= 0 and q.y >= 0 and q.x < sz.x and q.y < sz.y:
+				img.set_pixel(q.x, q.y, Color(1, 1, 1))
+	return ImageTexture.create_from_image(img)
 
 
 func _step_dark() -> void:
@@ -1421,6 +1478,9 @@ func _set_inside(v: bool) -> void:
 			n.visible = v
 	if M.look != null and M.look.has_method("hide_block"):
 		M.look.hide_block(rect, v)
+	# (the courtyards' torches' glows, and every other glow of the place outside the row's walls, hidden while he is inside: look.gd)
+	if M.look != null and M.look.has_method("hide_glows"):
+		M.look.hide_glows(v)
 
 
 ## His irons off his hand (turnkey.gd), along his line of throw, from `h` game pixels up; `dmg`, what they do to the hero they meet.
