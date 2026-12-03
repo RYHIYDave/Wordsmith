@@ -284,6 +284,24 @@ if (process.env.WS_OUT_SUFFIX === 'v3') {
   payHeld = { from, old: pay(JSON.parse(readFileSync(`godot/assets/${from}/monsters.json`, 'utf8')).monsters), new: pay(monsters as { boss?: boolean; xp?: number }[]) };
   console.log(`the pay held: ${from} ${payHeld.old}, this floor ${payHeld.new}: factor ${Math.min(1, (1.15 * payHeld.old) / payHeld.new).toFixed(3)}`);
 }
+// (THE BOSS AS TODAY on a longer floor (floors 7, 8 and 10 longer; floor 2 longer, with the cell row): the bosses “as now (they do
+// not grow)” (docs/gameplay/floors_1_to_10.md), the Headsman “not touched” (docs/gameplay/cell_row_and_diggers_breach.md 1i). The
+// longer floor rolls its monsters afresh, and its boss with them: other words, other life and blows. So he is the boss of the
+// floor the game lays with the switch off (its remade floor's, floor<N>v2, where there is one; else its own: the pay held's
+// `from`), all of him but where he stands (`KEEP_PLACE`: his number in this file, where he is, the way he faces, and his rules'
+// own record, `a1`, which keeps the home he stands at). Made on branch build/cell-row-floor-2 for floor 2, here for every longer floor.)
+const KEEP_PLACE = new Set(['id', 'x', 'y', 'fx', 'fy', 'a1']);
+if (process.env.WS_OUT_SUFFIX === 'v3' && (process.env.WS_CELL_ROW === '1' || process.env.WS_LONGER)) {
+  const from = process.env.WS_PAY_FROM ?? (existsSync(`godot/assets/floor${depth}v2/monsters.json`) ? `floor${depth}v2` : `floor${depth}`);
+  const today = (JSON.parse(readFileSync(`godot/assets/${from}/monsters.json`, 'utf8')).monsters as Record<string, unknown>[]).find((m) => m.boss);
+  const boss = (monsters as Record<string, unknown>[]).find((m) => m.boss);
+  if (today && boss && today.kind === boss.kind) {
+    const was = `${String(boss.name)}, life ${String(boss.life)}`;
+    for (const k of Object.keys(today)) if (!KEEP_PLACE.has(k)) boss[k] = structuredClone(today[k]);
+    for (const k of Object.keys(boss)) if (!(k in today)) delete boss[k];
+    console.log(`the boss as today (${from}): ${String(boss.name)}, life ${String(boss.life)} (this seed rolled ${was})`);
+  } else if (today || boss) throw new Error(`the boss as today: ${from} has ${String(today?.kind)}, this floor ${String(boss?.kind)}`);
+}
 writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: plain(game.hero), monsters, defs, ...(beds.length ? { beds } : {}), ...ground, ...(bells ? { bells } : {}), ...(payHeld ? { payHeld } : {}) }, null, 1));
 const tally: Record<string, number> = {};
 for (const m of monsters) tally[`${m.kind}/${m.figure}`] = (tally[`${m.kind}/${m.figure}`] ?? 0) + 1;

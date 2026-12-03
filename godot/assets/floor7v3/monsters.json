@@ -16611,16 +16611,16 @@
   {
    "id": 277,
    "kind": "queen",
-   "name": "The Power Lasting Carrion Queen",
+   "name": "The Lightning Poison Carrion Queen",
    "x": 19.691285766027875,
    "y": 223.28137354366814,
    "r": 0.9,
    "fx": 1,
    "fy": 0,
-   "life": 2785,
-   "maxLife": 2785,
-   "dmgMin": 58.464000000000006,
-   "dmgMax": 84.44800000000001,
+   "life": 2142,
+   "maxLife": 2142,
+   "dmgMin": 41.760000000000005,
+   "dmgMax": 60.32000000000001,
    "speed": 1.5,
    "elite": false,
    "champion": false,
@@ -16630,7 +16630,7 @@
    "cd": 0,
    "packId": -2,
    "anim": "idle",
-   "animT": 1.4764061802998185,
+   "animT": 0.14144128491170704,
    "flash": 0,
    "burnT": 0,
    "burnDps": 0,
@@ -16654,15 +16654,15 @@
    "atk": 0,
    "dead": false,
    "xp": 850,
-   "seed": 0.9196954532526433,
+   "seed": 0.7999507458880544,
    "figure": "queen",
    "words": [
-    "power",
-    "lasting"
+    "lightning",
+    "poison"
    ],
    "half": [],
    "carries": [
-    "power"
+    "lightning"
    ],
    "a1": {
     "hx": 19.691285766027875,

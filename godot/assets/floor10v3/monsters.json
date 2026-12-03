@@ -12143,7 +12143,7 @@
   {
    "id": 224,
    "kind": "eye",
-   "name": "The Guarding Twin Lasting Drowned Eye",
+   "name": "The Frost Twin Swift Drowned Eye",
    "x": 476.5247691321003,
    "y": 97.52476913210026,
    "r": 3.3,
@@ -12162,7 +12162,7 @@
    "cd": 0,
    "packId": -2,
    "anim": "idle",
-   "animT": 0.37993590719997883,
+   "animT": 0.5770605350844562,
    "flash": 0,
    "burnT": 0,
    "burnDps": 0,
@@ -12178,7 +12178,7 @@
    "staggerCd": 0,
    "markT": 0,
    "shockT": 0,
-   "shield": 1104,
+   "shield": 0,
    "lastSkill": -1,
    "seen": false,
    "barT": 0,
@@ -12186,16 +12186,16 @@
    "atk": 0,
    "dead": false,
    "xp": 2925,
-   "seed": 0.17902298644185066,
+   "seed": 0.33465778385289013,
    "figure": "eye",
    "words": [
-    "guarding",
+    "frost",
     "twin",
-    "lasting"
+    "swift"
    ],
    "half": [],
    "carries": [
-    "guarding",
+    "frost",
     "lasting"
    ],
    "a1": null
