@@ -618,8 +618,8 @@ the pay rule his pick of 2 Dec (“Keep levels on track (Recommended)”).
 - **MINUTES**: the plan's model (at the end of `floors_1_to_10.md`), with the bosses' good fights of part h (the Headsman as tuned,
   34 s; the Amalgamation 75 s). The row's and the breach's fights counted from their own monsters (1d, 2d).
 - **PAY**: part f's rule and its old pays, which these files give exactly (1,834; 3,044).
-- **TIME SPENT**: started 03:34 (UTC, 3 Dec 2026), finished about 04:40. Reading what both cards share (the plan, both rulebooks, the
-  README, the doors, the pay rule) about 15 minutes; **card 6, the cell row: about 35 minutes** (reading floor 2's map-maker and
-  files, the mock and its runs, the row's design and writing it); **card 8, the diggers' breach: about 20 minutes** (floor 4's files,
-  the mini fleshmancer's and the Fleshmancer's scripts, the story and the look, the design and writing it). About an hour and ten
-  minutes in all.
+- **TIME SPENT, by the clock** (UTC, 3 Dec 2026): from 03:34 to 03:57, **about 23 minutes in all**. 03:34 to 03:52 reading and
+  measuring (the plan, both rulebooks, the README, the doors, the pay rule, both floors' files and scripts; then floor 2's mock and
+  its runs, most of that time); 03:52 to 03:57 writing both plans down and checking the quotes. Split as honestly as it can be:
+  **card 6, the cell row, about 15 minutes**; **card 8, the diggers' breach, about 8 minutes**. Card 8 had less time and has no mock
+  of its own: its sizes are the least sure figures here (above), and its fight was designed in writing, not tried.
