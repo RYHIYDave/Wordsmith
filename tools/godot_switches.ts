@@ -7,6 +7,7 @@ import { FLOOR_LOOKS, useFloorLooks } from '../src/game/floor_looks';
 import { ALL_OF_IT, useAllOfIt } from '../src/game/all_of_it';
 import { LEVELS2 } from '../src/game/levels2';
 import { LONGER } from '../src/game/longer_floors';
+import { CELL_ROW } from '../src/game/cell_row_way';
 import { CORNER_WALLS } from '../src/render/walls';
 // (his three new words' own colours and runes: below)
 import { GLYPH, WORD_COLOR, WORD_GLOW } from '../src/art/icons';
@@ -25,6 +26,8 @@ export function gameSwitches(): void {
     for (const n of process.env.WS_LONGER.split(',')) LONGER.floors[Number(n)] = true;
     LEVELS2.on = true;
   }
+  // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: WS_CELL_ROW=1, floor 2 laid bigger with its row)
+  if (typeof process !== 'undefined' && process.env.WS_CELL_ROW === '1') CELL_ROW.on = true;
   // (THE WALLS ACROSS A ROOM'S CUT CORNERS in the floor's own carved stone, render/walls.ts: WS_CORNER_WALLS=1, for their pictures)
   if (typeof process !== 'undefined' && process.env.WS_CORNER_WALLS === '1') CORNER_WALLS.on = true;
   // LASTING'S, FLEETING'S AND VAST'S OWN COLOURS AND RUNES, the art chat's (render/words10.ts W10_RAMP, W10_GLYPH), in place of

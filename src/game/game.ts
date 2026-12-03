@@ -43,6 +43,7 @@ import type { CompanionGroup, CompanionKind, PetPicks } from './companions';
 import type { HazardInst } from './traps';
 import { LANE_HELP, STAIR_HELP, STEP_E, STEP_N, STEP_S, STEP_W, mayOverlap } from './height';
 import { UNREACHABLE, flowDir, flowField, lineOfSight, scatter } from './nav';
+import { IRONS_PACE, TURNKEY_NAME } from './cell_row_way';
 import { armorReduction, derive } from './stats';
 import { BOSSES5, BossRules, H2_GAIT, HEADSMAN2_FIGHT, blinkedAway, bossKind, bossPace, gaitOf } from './bosses';
 import { ACT1, HIGH_CITY, act2Floor, cityFloor, highFloor, lastFloor } from './act1';
@@ -101,7 +102,7 @@ import { byNearness } from './world_sounds';
 import { QUEST_MARKS, SPEAK_NEW, SPEAK_RETURN } from './quest_marks';
 import { STOKER_ON } from '../art/stoker';
 import { MELD, MELD_DUST_COLOR, MELD_HAND_IN, MELD_TUNE, RANK2, STONE_RISE, VOLT_MELDS, isDamageWord, meldOf, meldProblem, rankBase, savedWords, withParts, wordIds } from './melds';
-import type { Attr, ClassId, Element, EquipSlot, Item, MeldId, MonsterKind, RankId, Rarity, Slot, StatMod, VoiceId, WeaponKind, WordId } from './types';
+import type { Attr, ClassId, Element, EquipSlot, Item, MeldId, MonsterKind, PackSpot, RankId, Rarity, Slot, StatMod, VoiceId, WeaponKind, WordId } from './types';
 import { resolveSkill, socketProblem } from './words';
 import { BRAWL_TUNE, COMBO_GAP, PUNCHES, newBrawl, punchFor } from './brawler';
 import type { BrawlState, PunchName } from './brawler';
@@ -1831,6 +1832,11 @@ export class Game {
     // (THE ROYAL CARDS, the High City's: which packs a royal touches, and which royal, from a lot of its own)
     const royals = new RNG((seed ^ 0x3c6ef372) >>> 0);
     f.packs.forEach((p, pi) => {
+      // (THE CELL ROW: its packs by its own table, game/cell_row_way.ts)
+      if (p.row) {
+        this.rowPack(p, pi, rng, lot, tiers);
+        return;
+      }
       if (MONSTER_PACKS.on && p.kind) {
         const from = this.monsters.length;
         this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow, p.most);
@@ -1947,6 +1953,51 @@ export class Game {
     // leader of any other yellow pack carries none, and neither does a minion nor one of a blue pack)
     // (THE NEW MONSTERS: a yellow pack of skeletons is led by the skeleton champion, a monster of his own)
     else spots.forEach((s, i) => this.spawn(i === 0 ? this.leaderOf(kind) : kind, s.x, s.y, pi, i === 0 ? 1 : 0, false, rng, i === 0 && tier === 'elite' ? lot : null, { rarity: i === 0 ? 'leader' : 'minion', words }));
+  }
+
+  /**
+   * THE CELL ROW'S PACKS (game/cell_row_way.ts; the plan's 1d), as its table lays them, not grown with the levels nor by the budget's
+   * dice: the dead in irons (the floor's skeleton, at their own pace, 2.2) and the shades in their cells; the keepers, five cultists at
+   * the guard room's table, blue one time in four by the floor's dice, never yellow; and the turnkey's yellow pack, he its leader (the
+   * skeleton champion, his name Story's: TURNKEY_NAME until then) with the floor's word for a leader, his four warders with it at half.
+   */
+  private rowPack(p: PackSpot, pi: number, rng: RNG, lot: RNG, tiers: RNG): void {
+    const f = this.level.floor;
+    const R = p.row!;
+    const spots = scatter(this.level.walk, f.w, f.h, p.x, p.y, p.size, rng);
+    const room = f.rooms.find((r) => r.id === p.roomId);
+    // (each of them in its own room: a cell is small, and its way out is no place to wake in)
+    const inside = (s: { x: number; y: number }): { x: number; y: number } =>
+      !room || (s.x >= room.x + 0.3 && s.y >= room.y + 0.3 && s.x <= room.x + room.w - 0.3 && s.y <= room.y + room.h - 0.3) ? s : { x: Math.min(room.x + room.w - 0.5, Math.max(room.x + 0.5, s.x)), y: Math.min(room.y + room.h - 0.5, Math.max(room.y + 0.5, s.y)) };
+    if (R.what === 'irons' || R.what === 'shades') {
+      for (const s0 of spots) {
+        const s = inside(s0);
+        const m = this.spawn(p.kind!, s.x, s.y, pi, 0, false, rng, lot);
+        m.row = R.what === 'irons' ? 'irons' : 'shade';
+        if (R.what === 'irons') m.speed = IRONS_PACE;
+      }
+      return;
+    }
+    if (R.what === 'keepers') {
+      const blue = tiers.next() < 0.25;
+      const words = blue && !this.bareDungeon() ? this.drawWords(tiers, 1) : [];
+      for (const s0 of spots) {
+        const s = inside(s0);
+        const m = this.spawn('cultist', s.x, s.y, pi, 0, false, rng, lot, blue ? { rarity: 'blue', words } : null);
+        m.row = 'keeper';
+      }
+      return;
+    }
+    const words = this.bareDungeon() ? [] : this.drawWords(tiers, this.power >= 6 ? 2 : 1);
+    spots.forEach((s0, i) => {
+      const s = inside(s0);
+      const m = this.spawn(i === 0 ? this.leaderOf('skeleton') : 'skeleton', s.x, s.y, pi, i === 0 ? 1 : 0, false, rng, i === 0 ? lot : null, { rarity: i === 0 ? 'leader' : 'minion', words });
+      m.row = i === 0 ? 'turnkey' : 'warder';
+      if (i === 0) m.name = TURNKEY_NAME;
+      // (he waits at his desk facing the hall, west; his warders with him)
+      m.fx = -1;
+      m.fy = 0;
+    });
   }
 
   /** What leads a yellow pack of `kind`: one of them (an elite), or a leader of his own (THE NEW MONSTERS: defs.ts LEADERS). */

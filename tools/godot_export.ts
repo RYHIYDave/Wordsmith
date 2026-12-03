@@ -142,7 +142,9 @@ writeFileSync(`${OUT}/layout.json`, JSON.stringify({
   start: { x: game.hero.x, y: game.hero.y, fx: game.hero.fx, fy: game.hero.fy }, boss: L.boss,
   // (THE MIX, game/dungeon.ts: the room whose way in a lever's gate bars (`gated`), the nook its lever stands in, the room that
   // locks: only where the map-maker marked one)
-  rooms: L.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, path: r.path, ...(r.gated ? { gated: true } : {}), ...(r.nook ? { nook: true } : {}), ...(r.locks ? { locks: true } : {}) })),
+  rooms: L.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, path: r.path, ...(r.gated ? { gated: true } : {}), ...(r.nook ? { nook: true } : {}), ...(r.locks ? { locks: true } : {}), ...(r.row ? { row: r.row } : {}) })),
+  // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: the row, its rooms, cells, door and gate; godot/scripts/cell_row.gd)
+  ...(L.cellRow ? { cellRow: structuredClone(L.cellRow) } : {}),
   // (the chests, barrels and urns: each by its place in the level's props (the looks' `props` go by it), where it stands, its
   // tile (solid: out of the walk grid until it is broken), and whether it is in a treasure vault; and THE MIX's levers, and
   // floor 3's forge crank, a lever by kind, named 'crank')
@@ -215,7 +217,9 @@ const kinds = new Set<string>();
 const monsters = game.monsters.map((m, i) => {
   kinds.add(m.kind);
   // (`a1`: what its kind's rules keep about it as it comes into the world: floor 14's patients lying in their beds)
-  return { ...plain(m), figure: bakeName(figureOf(m)), words: [...m.words], half: [...(m.half ?? [])], carries: [...lit.monsters[i].carries], a1: m.a1 ? plain(m.a1) : null };
+  // (THE CELL ROW: the dead in irons and the turnkey in the art lane's own figures, painted from all eight sides: monster.gd CELL_ROW_FIGURES)
+  const figure = m.row === 'irons' ? 'irons8' : m.row === 'turnkey' ? 'turnkey8' : bakeName(figureOf(m));
+  return { ...plain(m), figure, words: [...m.words], half: [...(m.half ?? [])], carries: [...lit.monsters[i].carries], a1: m.a1 ? plain(m.a1) : null };
 });
 // (ACT 2, THE BELLS, floors 11 to 15 (game/bells.ts, Game's "ACT 2: THE BELLS"; godot/scripts/act2/bells.gd): the plan (the
 // Muffled Bell, the bells to ring, the Hush's circle), its numbers; THE TOUGH ONE each bell rung calls, as the game itself makes

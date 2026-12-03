@@ -96,7 +96,8 @@ paintWithoutCanvas();
 gameSwitches();
 const OUT = 'godot/assets/looks';
 /** (WS_OUT_SUFFIX: floor 1 remade, written beside it as floor1<suffix>: game/levels2.ts) The files' name of a place. */
-const fileOf = (name: string): string => (name === 'floor1' ? name + (process.env.WS_OUT_SUFFIX ?? '') : name);
+// (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: WS_CELL_ROW=1 WS_OUT_SUFFIX=v3, floor 2 bigger, written as floor2v3)
+const fileOf = (name: string): string => (name === 'floor1' || (name === 'floor2' && process.env.WS_CELL_ROW === '1') ? name + (process.env.WS_OUT_SUFFIX ?? '') : name);
 mkdirSync(OUT, { recursive: true });
 
 // ================================================================================================================================
@@ -1569,7 +1570,8 @@ function recordZones(P: Place, atlas: Atlas): Zones | null {
   const r2 = (n: number): number => Math.round(n * 100) / 100;
   const pt = (x: number, y: number): [number, number] => [r2(wx(cam, x, y)), r2(wy(cam, x, y))];
   const A = G.A();
-  const skies = L.floor.rooms.filter((r) => r.kind !== 'boss' && r.kind !== 'start').map((r) => {
+  // (THE CELL ROW's rooms are indoors: no sky)
+  const skies = L.floor.rooms.filter((r) => r.kind !== 'boss' && r.kind !== 'start' && !r.row).map((r) => {
     const pics: [string, number, number][] = [];
     const spots = (G as unknown as { skySpots(r: { x: number; y: number; w: number; h: number }): [number, number][] }).skySpots(r);
     for (const [ox, oy] of spots) pics.push([atlas.key(A.beyond, 'night sky'), Math.round(wx(cam, r.x + ox, r.y + oy)), Math.round(wy(cam, r.x + ox, r.y + oy))]);
@@ -1658,11 +1660,22 @@ function stripsOfPx(s: Sprite): { s: Sprite; u: number }[] {
 }
 
 function groundsPlace(): Place {
-  const game = new Game('warrior', 1);
+  // (WS_SEED: the game's seed the floor is laid by, as tools/godot_export.ts takes it; 1 as ever)
+  const game = new Game('warrior', Number(process.env.WS_SEED ?? 1) >>> 0);
   game.depth = 2;
   game.enterDungeon();
   const L = game.level;
   const f = L.floor;
+  // (THE CELL ROW: from outside, a block like the others, its roof whole; what is inside it is drawn by the Godot game, cell_row.gd,
+  // as he steps in. So here all of it stands as the block's rock, but the ways in from the courtyards, and a face with it behind is
+  // a block's: GroundsPlan.roofs)
+  const CR = f.cellRow;
+  if (CR && L.grounds) {
+    const [x0, y0, x1, y1] = CR.rect;
+    const kept = (x: number, y: number): boolean => CR.ways.some(([a0, b0, a1, b1]) => x >= a0 && x <= a1 && y >= b0 && y <= b1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!kept(x, y) && f.tiles[y * f.w + x] !== T_WALL) f.tiles[y * f.w + x] = T_WALL;
+    L.grounds.roofs = [{ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }];
+  }
   const grounds = new GroundsView();
   if (!grounds.on(L)) throw new Error('floor 2 is not the prison grounds');
   grounds.warm();
@@ -1731,6 +1744,8 @@ function writePlace(P: Place, sheetWidth: number, crop: { x: number; y: number; 
     ...(zones ? { zones } : {}),
     ...(waypoint ? { waypoint } : {}),
     ...(traps ? { traps } : {}),
+    // (THE CELL ROW: the block it stands in, laid as rock here, and the ways in, kept: for tools/wall_tops.py and look.gd)
+    ...(P.L.floor.cellRow ? { cellRow: { rect: P.L.floor.cellRow.rect, ways: P.L.floor.cellRow.ways } } : {}),
     lights,
     pic_lights: Object.fromEntries(picLightsOf(atlas)),
   }));

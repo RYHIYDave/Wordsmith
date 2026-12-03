@@ -288,6 +288,11 @@ export class GroundsView implements LookView {
             let behind = false;
             for (let d = 1; d <= 24; d++) {
               const [qx, qy] = back(d);
+              // (THE CELL ROW: a block with its roof on, the row inside)
+              if (P.roofs?.some((r) => qx >= r.x && qy >= r.y && qx < r.x + r.w && qy < r.y + r.h)) {
+                behind = true;
+                break;
+              }
               if (isWall(qx, qy)) continue;
               behind = isFloor(qx, qy);
               break;
@@ -437,7 +442,7 @@ export class GroundsView implements LookView {
         out.push({ x, y, s: q.s, d: x + y + STRIP / 64 });
       }
     };
-    for (const g of C.plan.gates) strips(g, A.gateway(g.alongX, g.kind));
+    for (const g of C.plan.gates) if (!g.hidden) strips(g, A.gateway(g.alongX, g.kind));
     for (const s of [C.plan.chapel, C.plan.wayIn]) {
       if (!s) continue;
       const a = stretchAnchor(s);
