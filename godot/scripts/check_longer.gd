@@ -174,11 +174,13 @@ func run(main, hero, dir: String) -> void:
 	var today_laid := {}
 	if prison:
 		Main.longer_arg.erase(d)
+		Main.longer_off.append(d)
 		M.go_to(place, "start")
 		await M._wait(3.0)
 		for x in M._monsters.list:
 			if is_instance_valid(x) and (x.boss or str(x.kind) in ["stoker", "keyblade", "keyflame"]):
 				today_laid[str(x.kind)] = [x.title, x.max_life, x.dmg_min, x.dmg_max, x.words.duplicate()]
+		Main.longer_off.erase(d)
 		Main.longer_arg.append(d)
 		M.go_to("town", "start")
 		await M._wait(2.0)

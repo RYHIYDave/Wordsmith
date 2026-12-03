@@ -811,15 +811,17 @@ static var levels2_arg := false
 ## the Fleshmancer's lair, THE CULT'S TEMPLE beyond the chained door five rooms longer, with three side ways, its packs the cult's
 ## own (dagger cultists and cultists), the way up to the door and the keybearers at the gate as today (their spots: layout.json
 ## `keyGate`, key_gate.gd). Each its own switch, off until his yes; `--longer=3,5` for the checks and pictures.
-const LONGER := {2: false, 3: false, 5: false, 7: false, 8: false, 10: false}
+const LONGER := {2: true, 3: true, 5: true, 7: true, 8: true, 10: true}
 static var longer_arg := []
+## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
+static var longer_off := []
 ## THE LEDGE ROAD'S LOOKOUTS' LOOK (the art lane's: src/game/longer_floors.ts LOOKOUT_ART, src/art/lookouts.ts; his pick of 13 Oct
 ## 2026 for the Ledge Road, “Mostly one way, views at turns (Recommended)”). With floor 7 longer, each of its three lookouts dressed
 ## as a place to stop: a rail of bleached timber along its lip, a cairn, a viewing stone, its own pieces (a wind-bent pine; a cold
 ## hearth and a coil of rope; a streamer on the wind and the rail broken); under its lip the cliff's face falls into cloud and the
 ## sky opens, the town far below in it (look.gd _Sky `views`). Its recorded look is assets/looks/floor7v3_lookouts* (the pictures
 ## that are the same as floor7v3's are that look's own). PICTURES FIRST: off until his yes. `--lookouts=1` for the checks and pictures.
-const LOOKOUT_ART := false
+const LOOKOUT_ART := true
 static var lookout_art_arg := false
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
@@ -828,6 +830,8 @@ var pay_held_given := {}
 
 ## Whether floor `n` is laid longer: its own switch, or `--longer`.
 static func longer_on(n: int) -> bool:
+	if longer_off.has(n):
+		return false
 	return bool(LONGER.get(n, false)) or longer_arg.has(n)
 
 

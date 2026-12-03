@@ -30,7 +30,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 
 ## THE SWITCH: off until his yes to the pictures. It comes on with floor 2's own (main.gd LONGER 2, `--longer=2`): the floor laid
 ## longer with the row is floor2v3, and the row is laid on it (`lay_floor`).
-const CELL_ROW_LOOK := false
+const CELL_ROW_LOOK := true
 const DIR := "res://assets/cellrow/"
 const FIGS := "res://assets/monsters"
 const FLAME2 := Color("#ff4f8a")

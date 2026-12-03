@@ -245,10 +245,12 @@ func run(main, hero, d: String) -> void:
 	h.walked = 9999.0
 	h.scene_pace = 1.0
 	# THE SWITCH: floor 2's own, off; with it off floor 2 is laid as it is
-	_line(not bool(Main.LONGER[2]) and not CellRow.CELL_ROW_LOOK, "the switches: LONGER 2 %s, CELL_ROW_LOOK %s (both off)" % [Main.LONGER[2], CellRow.CELL_ROW_LOOK])
+	_line(bool(Main.LONGER[2]) and CellRow.CELL_ROW_LOOK, "the switches: LONGER 2 %s, CELL_ROW_LOOK %s (both on, at his yes, 3 Dec 2026)" % [Main.LONGER[2], CellRow.CELL_ROW_LOOK])
 	var was_arg: Array = Main.longer_arg.duplicate()
 	Main.longer_arg = []
+	Main.longer_off = [2]
 	_line(Main.files_of("floor2") == "floor2", "with the switch off, floor 2's files are floor 2's own: %s" % Main.files_of("floor2"))
+	Main.longer_off = []
 	Main.longer_arg = was_arg if not was_arg.is_empty() else [2]
 	_line(Main.files_of("floor2") == "floor2v3", "with it on (--longer=2), floor2v3: %s" % Main.files_of("floor2"))
 	await _go("floor2")
