@@ -3820,6 +3820,66 @@ green); on origin/main (7292a861) with the check alone added, 13 checks, 0 wrong
 branch's, pixel for pixel. `gates --floor=3`, `--floor=4`, `--floor=5` with `--questlook=1`: as before (keys held 2, the gear
 taken and set in). Not one SCRIPT ERROR.
 
+## Floor 5's two keybearers fought together at the temple door (the Build agent, 2 Dec 2026; both switches OFF until his yes to the pictures)
+
+His words, 30 Nov 2026: “I want to fight both of the key holders outside of the cultist chained gate in floor 5.” The plan is the
+Story lane's, `docs/story/key_holders_at_the_gate.md`; the rules and numbers Design's, `docs/gameplay/key_holders_together.md`
+(design/place-a-fight-with-both-key-holders-at-floor-5s-gate d897abdd, brought in `--no-ff`); built to its part d.
+- **THE SWITCH** (main.gd `KEY_HOLDERS_AT_GATE`, off; `key_holders_on()`, `--keyholders=1` / `=0` for a run): on only in story mode
+  on floor 5 (`map.temple`). Off, the floor is as before; on an endless level, as before (no keybearers, the door open), on or off.
+- **THEIR WORDS** (main.gd `KEY_HOLDERS_LINES`, off; `key_holder_lines_on()`, `--keyholderlines=1` / `=0`): the Story lane's six,
+  not yet his yes: the Knife's “Far enough, thief.”, the Flame's “The door stays shut.”, the name “The Keybearers” across the screen,
+  the one left's “One chain still holds.”, the last's “He will raise me.” over him fallen, and the door's first line with no key
+  “Two chains bar the temple's door. Its keepers hold the keys.” (temple.gd `keepers`, set only with both switches on). With the
+  fight on and the words off, the fight is the same and nothing is said (the door's old line).
+- **THE FIGHT** (`scripts/key_gate.gd`, every number Design's, made in main.gd's floor set-up after the floor's monsters): the Knife
+  at (122.5, 116.5) and the Flame at (125.5, 114.5) before the door, facing west, asleep and waiting; room 10's packs (the five
+  shades, pack 20) off the floor; room 16 (its five daggers, its two chests) and room 9 left as they are. Both woken in the same
+  step when he comes within 9 tiles of either in its sight, or a blow lands on either; then 3.2 s unharmed (“Not yet”), the Knife's
+  line at once, the Flame's 1.0 s after, each up 1.9 s, the name for 3.2 s; then they fight as keybearers.gd has them, and follow
+  him if he backs off. The first to fall: the other's line, and his waits between moves and his moves' cooldowns 1.35 times as fast
+  (keybearers.gd `Bearer.hurry`, 1 as ever otherwise). He falls: those standing back on their spots with the life they had; both,
+  the meeting again as he comes near; one, no wait and no words, woken by the game's own rule, his hurry kept. Their life, blows,
+  experience and keys as today.
+- **FOR THE CHECKS**: `--only=keygate` (`check_key_gate.gd`), its last line `KEYGATE:`; `--only=keygatefilm` (the same file, `film`,
+  both switches on): his pictures, phone-size stills and the frames of a film (every second frame, `captions.txt`) in
+  `<shots>/film`, walked as a film of the game's walks him (`scene_pace`), room 9's packs taken off as if killed on the way in, the
+  fight sped along by the check's own blows.
+- CHECKS (2 Dec 2026, by 21:23 UTC, on 7f2cacde's code, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1` (the autopilot
+  without `--touch`: with it the touch stick holds him still), xvfb, opengl3, its own XDG_DATA_HOME): `--only=keygate` both off 3 of
+  3, the fight off and the words on 3 of 3, the fight on and the words off 20 of 20, both on 20 of 20 (off: the Knife in room 16, the
+  Flame by the door, room 10's five shades, the door's old line; on: the two on their spots, waiting, room 16 and room 9 as they were,
+  room 10's packs off, their numbers and acts as today; 9.1 tiles nothing, 8.9 both in the same step and none of room 9; the lines
+  at the meeting's step and 30 frames after, the name once; a blow in the wait nothing, after it lands; he falls, both back and
+  waiting, the meeting again; a blow from 12 tiles begins it; each killed first, the other 1.35 and his line, the last's line; both
+  keys on floor walked to from where he comes in, both taken, the door open; a fresh floor's door line; he falls with one left; an
+  endless level's floor 5: neither there, the door open). The four the design names, the switch off, as on main (35135e5b, run
+  beside): `--only=endless` its line 10 “Endless 2 on floor 5: the temple open (true), no key-bearers (0)” OK (its lines 07 and 08
+  WRONG on main too, not this card's); `--only=autorun --cls=warrior` with WS_AUTORUN_FROM=5: 178 of 178, boss dead, 0 stalls (on:
+  173 of 173, 0 stalls); `--only=kind --floor=5 --kind=keyblade` and `keyflame`: the same moves, pictures, key and death as main's
+  (the frame the Flame first strikes him 77 or 81, as main's own runs differ); `--only=gates --floor=5`: the same line as main's (on:
+  keys held 0 where the shot strikes them dead in their wait, then given). `--only=keygatefilm`: 10 stills and 442 frames, looked
+  at. Not one SCRIPT ERROR.
+- MENDED BEFORE HE SEES IT (3 Dec 2026, what the first pictures showed; monster.gd `pair`, set by key_gate.gd on the two, null
+  on every other monster, so nothing else is drawn otherwise): THEIR NAMES, side by side on their spots, overlapped: the game has
+  no way of its own to set two names apart, so while the two would overlap, the name of the one nearer the eye (the lower on the
+  screen) is lifted over the other's, a game pixel clear (`name_lift`; its bar stays at its head; it follows them in the fight).
+  THEIR LINES overlapped each other and a pillar was drawn over the Knife's: both are now drawn by key_gate.gd `_Lines` over the
+  dark and over everything in front of them (as their names are), the later said set over the earlier and kept there while it is
+  up (`slip_box`), and kept on the screen as a wide floating line is (fx.gd `_paint_text`), shown though the one who says it is
+  past his sight: stopped at the 9-tile edge, the Flame (12 tiles off, sight.gd RADIUS 11) is not drawn, and before, neither was
+  his line. THE WAIT WITH THE WORDS OFF: the 3.2 s were for their lines and their name, and with the words off neither shows, so
+  they wait 1.0 s (`WAIT_SILENT`, the time a name card takes to come up, hud.gd NAME_AT), then fight; with the words on, 3.2 s as
+  before. Their spots are Design's, unmoved. Not changed: "The Keybearers" card's band (the game's own boss card, across the
+  screen at 0.62 of its height for its 3.2 s) passes over whatever stands under it, the Knife's name among it when he stands low
+  on the screen.
+- CHECKS (3 Dec 2026, by 01:45 UTC, merged with main 7292a861, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`,
+  xvfb, opengl3, its own XDG_DATA_HOME): `--only=keygate` both off 3 of 3; the fight off and the words on 3 of 3; the fight on and
+  the words off 22 of 22 (the fight 30 frames after the meeting); both on 22 of 22 (two new lines: with him at the 9-tile edge
+  both lines up, on the screen, over nothing, the Flame not drawn; stepped up, both in sight, their names apart, the Flame's lifted
+  10). `--only=keygatefilm` both on: 10 stills and 442 frames, every still and the frames looked at: names and lines over nothing.
+  Not one SCRIPT ERROR.
+
 ## Not in it yet
 
 Nothing of the game's own: every talent of every tree is in.

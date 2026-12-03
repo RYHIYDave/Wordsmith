@@ -34,6 +34,7 @@ const Loot := preload("res://scripts/loot.gd")
 const Inventory := preload("res://scripts/inventory.gd")
 const Minimap := preload("res://scripts/minimap.gd")
 const Temple := preload("res://scripts/temple.gd")
+const KeyGate := preload("res://scripts/key_gate.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
@@ -725,6 +726,8 @@ var sight: Sight
 var stone: Stone
 ## (floor 5's temple door, its chains and keys: temple.gd; null elsewhere)
 var temple: Temple
+## (floor 5's two keybearers at the temple door, with KEY_HOLDERS_AT_GATE on: key_gate.gd; null elsewhere)
+var key_gate = null
 ## (floor 3's furnace, its crank and the fire in the Chained One's way: furnace.gd; null elsewhere)
 var furnace: Furnace
 ## (what the fight shows of a blow and of a word: fx.gd; a place's own)
@@ -2039,9 +2042,22 @@ func _build(where: String, arrive: String) -> void:
 		temple.hero = hero
 		temple.monsters = monsters
 		temple.sfx = sfx
+		# (with both keybearers at the door, the door's first line says its keepers hold the keys: key_gate.gd)
+		temple.keepers = key_holders_on() and key_holder_lines_on()
 		_place.add_child(temple)
 		if not story_here():
 			temple.open_now()
+	# (floor 5 in story mode, KEY_HOLDERS_AT_GATE on: both keybearers before the temple door, fought together: key_gate.gd)
+	key_gate = null
+	if key_holders_on():
+		key_gate = KeyGate.new()
+		key_gate.main = self
+		key_gate.map = map
+		key_gate.hero = hero
+		key_gate.monsters = monsters
+		key_gate.lines = key_holder_lines_on()
+		key_gate.setup()
+		_place.add_child(key_gate)
 	# (floor 3 while its furnace burns: the fire in the Chained One's gateway, the forge crank: furnace.gd)
 	furnace = null
 	# (ENDLESS MODE, NO STORY: an endless level's floor 3 without its furnace burning: game.ts furnaceBurns, storyHere)
@@ -2738,6 +2754,32 @@ func furnace_steps_on() -> bool:
 	if _arg("furnacesteps") != "":
 		return _arg("furnacesteps") == "1"
 	return FURNACE_STEPS
+
+
+## FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, FOUGHT TOGETHER (key_gate.gd; docs/gameplay/key_holders_together.md part d,
+## docs/story/key_holders_at_the_gate.md). His words, 30 Nov 2026: “I want to fight both of the key holders outside of the cultist
+## chained gate in floor 5.” On, in story mode on floor 5 only: the Knife and the Flame stand before the door, room 10's shades taken
+## off the floor, both woken together, the one left quickened. OFF until his yes to pictures of it (PICTURES FIRST); `--keyholders=1`
+## sets it on, `=0` off.
+const KEY_HOLDERS_AT_GATE := false
+## THEIR WORDS (the Story lane's lines, not yet his yes): the Knife's and the Flame's as they meet, the name across the screen, the one
+## left's, the last's, and the door's first line with no key. OFF until his yes; `--keyholderlines=1` sets them on, `=0` off. With the
+## fight on and the words off, the fight is the same, said nothing (the door's old line).
+const KEY_HOLDERS_LINES := false
+
+
+func key_holders_on() -> bool:
+	if not story_here() or map == null or map.temple == null:
+		return false
+	if _arg("keyholders") != "":
+		return _arg("keyholders") == "1"
+	return KEY_HOLDERS_AT_GATE
+
+
+func key_holder_lines_on() -> bool:
+	if _arg("keyholderlines") != "":
+		return _arg("keyholderlines") == "1"
+	return KEY_HOLDERS_LINES
 
 
 ## A quest giver's line (the wordsmith's, the armourer's, the mystic's, the stranger's): with QUEST TALK on, in town where he stands,
@@ -4249,6 +4291,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (GEAR'S BUTTONS, a look behind its switch: EQUIP, COMPARE, DROP; its pictures, check_gear_buttons.gd)
 	if _arg("only") == "gearbuttons":
 		await preload("res://scripts/check_gear_buttons.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, FOUGHT TOGETHER: key_gate.gd; check_key_gate.gd)
+	if _arg("only") == "keygate":
+		await preload("res://scripts/check_key_gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "keygatefilm":
+		await preload("res://scripts/check_key_gate.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A HERO LEVEL FOR EVERY FLOOR, AND EXPERIENCE BY THE GAP: kills' pay against the floor's band; check_xp_level.gd)
