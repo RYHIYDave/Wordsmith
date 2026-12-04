@@ -59,6 +59,7 @@ stands.
 | The Chained One, tuned (part i) | Tuned in the fight run to his BRUISER targets, all his levers together: 18 moves a minute begun, every warning 0.6 to 0.7 s but the hook's blow waiting (0.42) and a chain torn loose (0.80, as today); a good player struck 4.3 times a minute (the Brawler 11.7, the rest 2.8), his fight 47 s; a careless one falls 1.3 times; his basic blow 16% of a hero, the ball 23% (of 32%); worst 53%. Life ×0.6 (1215), blows ×1.35; the whirl chains nothing on. `BOSS_FEAR` OFF; a film for his yes next. |
 | The Headsman, tuned (part j) | Tuned in the fight run to his QUICK targets: a good player dodges 28 moves a minute (18 today), every warning 0.55 to 0.60 s; struck 7.7 times a minute (the Brawler 16.6, the other five about 5), one flask, his fight 34 s (83 today); a careless one falls 1.8 times (3.8); his lunge 27% of a hero, his vault about 44%. Life ×0.32 (641), blows ×1.2, walk ×1.6; his flurry and vault only on a hero far enough off for them to reach, and they seldom are in a close fight (for Art or Build). His entry acts at once (`BOSS_FEAR` on): on its branch only; a film for his yes next. |
 | The Hollow Stag, tuned (part k) | Tuned in the fight run to his QUICK targets and his playtest (“Could be slightly more, maybe 25%.  I don't think he did any damage to me.”): his circle as it is; life ×1.25 (7245), blows ×2.6 (his gore 22% of a hero, from 10%), the charge on a gore; a good player dodges 26 moves a minute (14 today), warnings 0.55 to 0.57 s; struck 6.3 times a minute (the Brawler 16.3, the other five 4.3); a careless one falls 1.5 times (none today), 3.2 with his file's words. His own switch (`LIVE`) OFF; a film for his yes. |
+| The Drowned Eye, tuned (part l) | Tuned in the fight run to his GIANT targets and his playtest (“blew through the swamp boss with only using the big golem shot”): blows ×2 (his slam 23% of a hero, from 12%; the snap 37%), his slams, his eye's slam and his gazes warned 1.2 s (0.9), his tentacles' pace held (his “The tentacles hit too often.”); a good player struck 1.6 times a minute, a careless one falls 2.6 times (1.4 today). His life held: the fight run reads his three bars as a fight of three to six minutes for the test heroes (part h counted one); for Design. The Warlock's bolts do not reach his tentacles in the fight run (for Build). His own switch (`LIVE`) OFF; a film for his yes. |
 | Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
 
 ---
@@ -1425,6 +1426,96 @@ echo): his band, two or three.
 - **His yes** to the film, and his switch goes on (`LIVE["stag"] = true`); then his life into the floor 9 file and `BOSS_LIFE`
   (×1.25), as part h says.
 - For Build: the Brawler's combo (part i): struck 16 times a minute by a quick boss, he falls where the other five do not.
+
+## l. The Drowned Eye, tuned
+
+**HIS WORDS**, of his playtest: “blew through the swamp boss with only using the big golem shot” (before his obelisks were mended
+to light); of his tentacles, 8 Nov 22:32: “The tentacles hit too often.” And of every boss: “Bosses don’t really attack fast
+enough to get through barrier.  By the time they attack again it’s filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=eye`, `--fear=`; branch build/tune-bosses-2) to his GIANT targets
+(part h, floor 10): his blows up, his warnings longer, his pace held. **His own switch, `LIVE["eye"]` in
+`godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: his
+slams and gazes come slower).
+
+**New for the fight run (Build):** it reads his fight as a player does (`colossus_fight.gd`, every frame): his tentacles' slams
+(the line laid toward the hero), the water slams (the waves over the whole stone, a hero on the far half of a meeting pair spared,
+and the crash in the middle), the shovel's hooks and the snap, the gaze, the bile and its pools, the eye's slam and the siege's
+bolts. The player goes for the nearest tentacle his blows reach, his body in phase 3; his obelisks are not lit (as in the practice
+room: a player here cannot set their stones). His levers (`colossus.gd`, `colossus_fight.gd`): `slamRate` (his tentacles' slams),
+`eyeRate` (his eye's slam), `gazeRate` (his gazes): each the clock and the pictures of its move; and each of his blows by its own
+name for its own `hit` (slam, wave, crash, scrape, snap, gaze, eye, bile).
+
+### The final numbers (`boss_fear.gd`, "eye")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (5520 a bar; three bars and his body) | **×1 (held)** | his fight is long already: see below |
+| hit (his blows) | ×1 | **×2** | his slam 23% of a hero (12% today), the waves 17%, a gaze 22%, the eye's slam 32% |
+| snap: hit | ×1 | **×0.8** (×1.6 in all) | the heaviest: 37% (32% today), 56% at the top of its roll, under the cap |
+| slamRate (his tentacles' slams) | 1 | **0.75** | warned 1.24 s (0.93) |
+| eyeRate (his eye's slam) | 1 | **0.75** | warned 1.24 s (0.93) |
+| gazeRate (his gazes) | 1 | **0.75** | warned 1.20 s (0.90) |
+| the water slams, the shovel, the bile, the siege's bolts; his tentacles' pace | | as today | warned 1.1 s and longer already; his “too often” |
+
+### The final table: today, tuned, target
+
+The fight run (the floor 10 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 4 Dec 2026; a fight held to 400 s at most). His words rolled anew for each fight's visit (BOSS_WORDS_EACH_VISIT).
+**Five heroes: the Warlock is left out**, for his bolts never reach the tentacles in the fight run (below).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 19.0 (slam 12.0, rain 2.6, wave 1.6, gaze 1.4, bile 0.9, shovel 0.8, eye slam 0.5: the six heroes') | **17.4** (slam 7.3, rain 3.9, wave 1.7, gaze 1.7, bile 1.0, shovel 0.9, eye slam 0.8) | |
+| moves to dodge a minute (good) | 22.5 | **20.3** | 22 (held) |
+| warnings, s | slam 0.93, gaze 0.90, eye slam 0.93, hook 1.09, rain 1.10; bile 1.63, wave 2.41, crash 2.59 | **slam 1.24, gaze 1.20, eye slam 1.24, hook 1.20, rain 1.10**; bile 1.63, wave 2.54 | 1.1-1.4 |
+| good: hits taken a minute | 2.0 | **1.6** | 1.3 |
+| good: flasks, falls | 0, 0 | **0.4, 0** (the Brawler's two) | 1, 1 in 10 at most |
+| good: fight, s | 298 (the Ranger not won in 400) | **289** | 95 |
+| careless: falls, flasks, fight | 1.4, 4.0, 214 s (the Ranger not won in 300) | **2.6, 5.0, 209 s** | 2-3 falls |
+| basic blow (the slam) | 12% | **23%** | 35% |
+| heaviest blow | 32% (the snap) | **37% (the snap)** | 50% |
+| worst move or chain, top of roll | 45% | **56% (the snap)** | 80% at most |
+| worst one harder blow, top of roll | none harder | **56% (the snap)** | 60% at most |
+| his life | 5520 | **5520** | |
+
+Within a fifth of the targets: his pace (held), his warnings, the good player's hits and the careless player's falls. Short: his
+**basic blow** (23% of 35%) and his **heaviest** (37% of 50%), traded for the careless band (try A). Far off: **the fight** (below).
+
+### What was favoured, and why
+
+- **His fight is long already: his life held.** Part h's “63 s today” was counted by hand from his head (one bar); the fight run
+  reads his fight as it is: two tentacles (half a bar each), then three (a third each), then his body, each phase a bar of its own.
+  The test heroes take 160 to 390 s at it today (the Warrior and the Mage three minutes; the Ranger and the Tinkerer six). His
+  GIANT's 95 s would want his life cut to a third, where his playtest says he went through him too easily: not cut. For Design:
+  his target again, by the fight run's count (or his phases' bars made shorter).
+- **His blows ×2, not ×2.7.** At ×2.7 (try A) the careless player fell 13 times a fight (the Warlock 47 in 400 s, the Ranger 17,
+  the Tinkerer 12): in a fight of three to six minutes, struck nine to sixteen times a minute, he cannot last. At ×2 he falls 2.6
+  times (0 to 9), the band; his slam takes 23% of a hero (the floor 10 Warrior's whole Barrier, 128 of his 569: it gets through), his
+  snap 37%. The good player is struck 1.6 times a minute and drinks a flask in two or three fights.
+- **His warnings into the band, his pace held.** His slams, his eye's slam and his gazes at three quarters of their clocks: each
+  warned 1.2 s (0.9 today), the GIANT's band, so a crushing blow is seen coming; his tentacles' pace as it is (his “The tentacles
+  hit too often.”): a slam a little less often, for each is longer (7 a minute against 12; 20 moves to dodge a minute, of 22).
+
+### The tries (his switch on; one fight a hero a player)
+
+| Try | What changed | Good: hits, flasks | Careless: falls | Basic, heaviest | Worst one blow |
+|---|---|---|---|---|---|
+| A | hit 2.7, crash ×0.85, snap ×0.55; slams, eye, gazes ×0.75; six heroes | 1.4, 0.5 | 13.3 (the Warlock 47) | 29%, 37% (the eye's slam) | 56% |
+| **B, the table** | hit 2.0, snap ×0.8; slams, eye, gazes ×0.75; five heroes | **1.6, 0.4** | **2.6** | **23%, 37%** | **56%** |
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=eye`, `WS_PROFILE_FILEWORDS=1`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=6`
+  (new: the film begins that far into the fight), xvfb): the good Warrior against him, his file's words both sides (frost, twin,
+  swift), 30 s of his first phase his switch off and then on; 15 frames a second, 1266 by 584. Off: ten slams, each warned 0.93
+  s; on: nine, each 1.24 s, his slam lines out longer before they fall. None lands either side: the good Warrior steps out of
+  each (his blows' weight is in the table, not the film).
+- **His yes** to the film, and his switch goes on (`LIVE["eye"] = true`).
+- **For Build: the Warlock and the tentacles.** In the fight run his hellbolts never reach the Drowned Eye's tentacles (a hero's
+  shots end where he cannot stand: over the water), today or tuned: not won in 400 s by either player. The Ranger's arrows reach
+  them from the stone's edge. To be looked at in the game.
+- His own check (`--only=obelisks`, `WS_FEAR_ON=eye`, xvfb): 20 of 20, his switch on (his phases, the obelisks lit and set, the siege broken, the way home).
 
 ---
 

@@ -3041,7 +3041,7 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   the Mage, the Warrior, and the flurry alone. Nothing else touched; BOSS_FEAR ON (the Chained One and, on this branch, the
   Headsman), BOSS_HIT_HARDER OFF.
 
-## Each boss his own switch; the act1 bosses wired; the Hollow Stag tuned (the Design-and-Build lane, 4 Dec 2026; his switch OFF)
+## Each boss his own switch; the act1 bosses wired; the Hollow Stag and the Drowned Eye tuned (the Design-and-Build lane, 4 Dec 2026; his switch OFF)
 
 - EACH BOSS HIS OWN SWITCH (`boss_fear.gd LIVE`): a kind acts by his FEAR entry only while BOSS_FEAR and his own switch are on
   (`Fear.has`, `val`, `move`); the Chained One and the Headsman on (as they were), the Hollow Stag and the Drowned Eye OFF.
@@ -3066,6 +3066,16 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   `--only=bossprofilefilm --boss=stag` (xvfb). `--only=bossfearlife`: 12 of 14 right; lines 2 and 10 (the Chained One's and the
   Headsman's story life) read 1580 and 493 for 1215 and 641: the boss's words now rolled each visit (BOSS_WORDS_EACH_VISIT, Vast
   and the like) change his life after the multiplier; not of this branch (its levers lines all right).
+- THE DROWNED EYE TUNED (his switch OFF): his entry (`boss_fear.gd`, "eye"), Build's tune, part l of
+  docs/gameplay/bosses_and_barrier.md: blows x2, the snap x0.8 of it, `slamRate`, `eyeRate`, `gazeRate` 0.75 (warned 1.24 and
+  1.20 s), his life held. The profile run for him: a hero whose first move is shorter than 4.5 tiles stands within it of a
+  tentacle (none of the six today); `WS_PROFILE_FILM_FROM` (seconds): the film begins that far into the fight. CHECKS:
+  `--only=bossprofile --boss=eye` (headless; his fights three to six minutes: an hour a side for the twelve; `WS_PROFILE_CLS`
+  without the Warlock, whose hellbolts never reach his tentacles in the fight run: part l, for Build); `--only=bossprofilefilm
+  --boss=eye` (xvfb); `--only=obelisks` with `WS_FEAR_ON=eye` (xvfb: headless it stands at its first line).
+- THE OSSUARY AMALGAMATION's blows named for his entry (`amalgam.gd _blow`: `m.fear_move` its move's id, for `amalgam.<move>.hit`);
+  the profile run reads him (`check_boss_profile.gd`: his fan's dozen arm lines, devour's cone and maw, the rain's skulls and the
+  floor's arms from their marks).
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 

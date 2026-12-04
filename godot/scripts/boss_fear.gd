@@ -101,6 +101,15 @@ const TABLE := {
 		"bellow": {"rate": 1.4, "cooldown": 22.0},
 		"close": {"rate": 1.2},
 	},
+	# THE DROWNED EYE (floor 10, a GIANT): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# l) and to his playtest (“blew through the swamp boss with only using the big golem shot”): his blows x2 (his slam 23% of a
+	# hero, from 12%), his snap x1.6 in all (of its x2, 0.8: the heaviest, at the band's top); his tentacles' slams, his eye's slam
+	# and his gazes slower to come (x0.75: warned 1.24 s and 1.20 s, from 0.93 and 0.90), so each is seen and dodged; their pace
+	# held (his “The tentacles hit too often.”); his life as it is (his three bars make a long fight already: part l).
+	"eye": {
+		"life": 1.0, "hit": 2.0, "slamRate": 0.75, "eyeRate": 0.75, "gazeRate": 0.75,
+		"snap": {"hit": 0.8},
+	},
 }
 
 static var _table := {}

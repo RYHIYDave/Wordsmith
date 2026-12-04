@@ -360,8 +360,12 @@ func died(m) -> void:
 func _blow(m, hero, mult: float) -> void:
 	if hero.alive:
 		m.twice_act(hero, mult)
+		# (BY ITS PROFILE, boss_fear.gd: which of its moves struck, for that move's own blow multiplier, `amalgam.<move>.hit`:
+		# hero.gd _boss_own; nothing changed while its switch is off)
+		m.fear_move = str(ACTS[act["i"]]["id"]) if act != null else ""
 		# (with its words: bosses.ts blow, hurtHero(roll, monsterElement(m), m.words, m))
 		m.harm_hero(hero, m._roll() * mult)
+		m.fear_move = ""
 
 
 ## Devour's drag: a body (the hero, a beast) `rad` round that is in its cone is moved a step toward its maw, sliding along walls

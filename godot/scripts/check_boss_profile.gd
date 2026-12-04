@@ -45,6 +45,7 @@ const Headsman := preload("res://scripts/headsman.gd")
 const Stag := preload("res://scripts/act1/stag.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const CF := preload("res://scripts/act1/colossus_fight.gd")
+const Amalgam := preload("res://scripts/amalgam.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -241,11 +242,18 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		_eye_seen = {}
 		_eye_moves = {}
 		h.world = CF.stone_to_world(Colossus.stone_of(boss), 8.5, 6.5)
+		boss.wake_up()
 	h._place()
 	var good := player == "good"
 	var whole: float = h.max_barrier + h.max_life
 	var melee: bool = cls in ["warrior", "brawler"]
 	var reach := 1.5 if melee else 4.5
+	# (THE DROWNED EYE: his tentacles stand where they are and never come to him: a hero whose first move is short (the Warlock's
+	# rake, 2.6) stands within its own reach of them, not 4.5 off)
+	if kind == "eye" and h.kit != null:
+		reach = minf(reach, float(h.kit._def(0).get("range", reach)) - 0.3)
+	if OS.has_environment("WS_PROFILE_TRACE"):
+		print("BOSSPROFILE trace the %s's reach %.2f (his first move's range %s)" % [cls, reach, str(h.kit._def(0).get("range")) if h.kit != null else "-"])
 	var perils = boss.mgr.perils
 	# (the touch stick, untouched, would hold him still every frame: this player's hands are the check's)
 	var touch_was: bool = M._touch.on if M._touch != null else false
@@ -275,8 +283,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var mark_t := -1.0
 	var frame := 0
 	var film_i := 0
-	while (t < cap and not boss.dead) if film_dir == "" else t < film_for:
-		if film_dir != "":
+	# (WS_PROFILE_FILM_FROM: the film begins this many seconds into the fight, the fight played unfilmed till then; 0)
+	var film_from := float(OS.get_environment("WS_PROFILE_FILM_FROM")) if film_dir != "" and OS.has_environment("WS_PROFILE_FILM_FROM") else 0.0
+	while (t < cap and not boss.dead) if film_dir == "" else t < film_for + film_from:
+		if film_dir != "" and t >= film_from:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
 			film_i += 1
@@ -286,8 +296,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		frame += 1
 		var act_now = _act(boss)
 		if OS.has_environment("WS_PROFILE_TRACE") and int(t / 5.0) != int((t - dt) / 5.0):
-			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s" % [t, player,
-				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act])
+			var tg0: Dictionary = _target(boss)
+			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s; the target %.1f tiles off (r %.1f, real %s), the hero at %s" % [t, player,
+				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act,
+				h.world.distance_to(Vector2(tg0["at"])), float(tg0["r"]), str(tg0["real"]), str(h.world)])
 		# (his moves, begun and chained)
 		if act_now != null and not is_same(act_now, prev_act):
 			begun += 1
@@ -359,7 +371,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			if p.has("_pf"):
 				continue
 			p["_pf"] = true
-			if p.get("src") == boss:
+			# (the Ossuary Amalgamation's skulls and floor arms carry its blow, not itself: read as its own)
+			if p.get("src") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
 				_mark_danger(boss, p, t, dangers, warned)
 				if str(p["kind"]) == "warn":
 					mark_t = t
@@ -504,6 +517,23 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 			_:
 				# (the dashes strike nothing; the vault from its mark)
 				return
+	elif kind == "amalgam":
+		# (THE OSSUARY AMALGAMATION, turned no more once a move is begun: its fan's dozen arm lines, marked at 0.1 s and landing at
+		# its blow; devour's cone, marked at 0.5 s, raking him to its maw from 1.27 s and biting there; the rain's skulls and the
+		# floor's arms read from their marks as they are laid; its bursting strikes nothing)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		match id:
+			"fan":
+				d = {"shape": "fn", "fn": _am_fan.bind(at, f, hand), "show": float(Amalgam.FAN["mark"]) / rate,
+					"len": (float(a["hit"]) - float(Amalgam.FAN["mark"])) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+			"devour":
+				var D: Dictionary = Amalgam.DEVOUR
+				d = {"shape": "fn", "fn": _am_devour.bind(at, f, hand), "show": float(D["warn"]) / rate,
+					"len": (float(D["rake"]) - float(D["warn"])) / rate, "until": t + (float(D["bite"]) + 0.05) / rate}
+			_:
+				return
 	elif kind == "stag":
 		# (THE HOLLOW STAG: his gore the sweep before him, 150 degrees across, to 3.0 tiles, from his start to its blow; his charge
 		# from its lane, the wood closing from its new edge; his stare's knock and his bellow strike nothing)
@@ -549,6 +579,14 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 		"co_reach":
 			var dur := float(p.get("dur", 0.5))
 			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["r"]) + PAD + 0.4, "follow": true, "len": dur, "until": t + 60.0, "act": _act(boss), "label": "whirl chains"}
+		"am_drop":
+			# (a skull of its rain: where it lands, from its shadow)
+			var left := -float(p["t"])
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "rain"}
+		"am_arm":
+			# (a hole of arms of the dead: where they burst up)
+			var left := float(p["hit"]) + float(p["n"]["up"]) - float(p["t"])
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "floorArms"}
 		"a1":
 			var ac = _act(boss)
 			var rate: float = float(ac.get("rate", 1.0)) if ac != null else 1.0
@@ -571,6 +609,32 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 		_:
 			return
 	_born(boss, d, t, dangers, warned)
+
+
+## (the Ossuary Amalgamation's fan, as amalgam.gd fan_strikes reads it, the player's margin on it)
+static func _am_fan(p: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var r := Amalgam.Kit.from_figure(at, f, hand, p)
+	for line in Amalgam.fan_lines():
+		var along: float = r.x * cos(line[0]) + r.y * sin(line[0])
+		var across: float = -r.x * sin(line[0]) + r.y * cos(line[0])
+		if along >= float(Amalgam.FAN["near"]) - PAD and along <= float(line[1]) + 0.2 + PAD and absf(across) <= float(Amalgam.FAN["r"]) + PAD:
+			return true
+	return false
+
+
+## (its devour: in its cone, or by its maw, with the player's margin)
+static func _am_devour(p: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var D: Dictionary = Amalgam.DEVOUR
+	var r := Amalgam.Kit.from_figure(at, f, hand, p)
+	if r.distance_to(Vector2(float(D["maw"]), 0.0)) <= float(D["r"]) + PAD:
+		return true
+	if r.x < float(D["near"]) - PAD or r.x > float(D["reach"]) + float(D["end"]) + PAD:
+		return false
+	var k := clampf((r.x - float(D["near"])) / (float(D["reach"]) - float(D["near"])), 0.0, 1.0)
+	var half: float = lerpf(float(D["narrow"]), float(D["wide"]), k)
+	if r.x > float(D["reach"]):
+		half = float(D["wide"]) * (1.0 - (r.x - float(D["reach"])) / float(D["end"]))
+	return absf(r.y) <= maxf(0.0, half) + PAD
 
 
 ## A warning shows: kept, and counted if he stands in what it will strike.
