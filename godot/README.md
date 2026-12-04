@@ -4511,5 +4511,7 @@ through); (2) from the front its shoulder came out of the mound before its hand 
 his fire on it was a flat stripe (its front ragged now, column by column); (4) he stood over the golem as it rose (it comes up a
 tile further along the heap's foot now); (5) the mound was a flat slab with straight edges and bricks of bone (its foot round on the
 floor now, its top broken by bones, the bones of every length); (6) the Brawler stood in front of the golem in the films, hiding it
-(placed beside it now); (7) the hurled skeleton's burst rolled off to one side, at the breach's size (both ways now, at half size).
+(placed to its left now, so that it comes to his side); the close shot cut the golem's head under its caption (lowered); (7) the
+hurled skeleton's burst rolled off to one side, at the breach's size (both ways now, at half size), and it landed behind him, out of
+sight (beside him now), and off the foot of the screen (the shot moved in).
 The three purple rings over the Brawler in the films are his own combo globes, the game's.

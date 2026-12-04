@@ -498,7 +498,7 @@ func _golem() -> void:
 	# THE RISE, CLOSE
 	for take in [["1x", 1.0, "at the game's speed", 170], ["third", 1.0 / 3.0, "at a third of the game's speed", 470]]:
 		_golem_set()
-		_look(Vector2(-11.95, -15.05), 46.0, 2.6)
+		_look(Vector2(-13.2, -16.3), 46.0, 2.6)
 		await M._wait(0.3)
 		var k: float = take[1]
 		Engine.time_scale = k
@@ -514,13 +514,13 @@ func _golem() -> void:
 		Engine.time_scale = 1.0
 	# ITS KEY MOMENTS, STILL
 	_golem_set()
-	_look(Vector2(-11.95, -15.05), 46.0, 2.6)
+	_look(Vector2(-13.2, -16.3), 46.0, 2.6)
 	await M._wait(0.3)
 	var t0: float = R.t
 	R.raise_from_heap()
 	var keys := [[0.95, "01_mound_heaves", "HIS FIRE POURED: THE HEAP'S FOOT HEAVES UP"], [1.2, "02_hand_claws_out", "A HAND CLAWS OUT OF THE BONES"],
 		[1.38, "03_hand_down_on_the_bones", "DOWN ON THE BONES BEFORE IT"], [1.6, "04_skull_and_shoulders", "SKULL AND SHOULDERS COME UP"],
-		[1.8, "05_bones_bind_his_fire", "THE HEAP'S BONES FLY IN AND BIND, HIS FIRE OVER THEM"], [2.0, "06_hauled_up", "HAULED UP, THE MOUND SLIDING OFF"],
+		[1.8, "05_bones_bind_his_fire", "THE BONES FLY IN, BINDING IN HIS FIRE"], [2.0, "06_hauled_up", "HAULED UP, THE MOUND SLIDING OFF"],
 		[2.1, "07_stands_rearing", "IT STANDS, REARING BACK"], [2.4, "08_shakes_off_the_dust", "IT SHAKES OFF THE BONE DUST"],
 		[3.4, "09_comes_for_him", "IT COMES FOR THE BRAWLER"]]
 	for q in keys:
@@ -561,7 +561,7 @@ func _golem() -> void:
 				elif what == "move":
 					C._put(far.x, far.y, Vector2(-1, -0.6))
 				else:
-					R.golem_throw(g, C._at(far.x, far.y) - Vector2(0.5, 0.3))
+					R.golem_throw(g, C._at(far.x, far.y) - Vector2(1.0, -0.1))
 			if s < 2.6:
 				title.text = "THE OSSUARY GOLEM SWINGS ITS CLUB"
 				sub.text = "dragged up and wound back, held, its fire flaring; round in a flash; through and bent  ·  %s" % take[2]
@@ -590,7 +590,7 @@ func _golem() -> void:
 	await M._wait(1.0)
 	C._put(far.x, far.y, Vector2(-1, -0.6))
 	m0 = R.t
-	R.golem_throw(g2, C._at(far.x, far.y) - Vector2(0.5, 0.3))
+	R.golem_throw(g2, C._at(far.x, far.y) - Vector2(1.0, -0.1))
 	for q in [[0.7, "13_hurl_hauls_up_a_skeleton", "ITS HURL: A SKELETON HAULED UP OUT OF THE BONES"], [1.25, "14_hurl_heaved_back_held", "ITS HURL: HEAVED BACK AND HELD"],
 			[1.65, "15_hurl_in_flight", "ITS HURL: THE SKELETON IN FLIGHT"], [2.05, "16_hurl_bursts", "ITS HURL: IT BURSTS IN BONE DUST"]]:
 		while R.t - m0 < float(q[0]) - 0.01:
