@@ -459,7 +459,7 @@ func _golem() -> void:
 		R.heap_still = false
 		R.sl = {}
 		R.put_fm(Vector2(-10.7, -16.5))
-		_put(-9.4, -13.6, Vector2(-1, -1))
+		_put(-14.8, -15.2, Vector2(0.57, -0.82))
 		await M._wait(0.3)
 		Engine.time_scale = take[1]
 		var k: float = take[1]

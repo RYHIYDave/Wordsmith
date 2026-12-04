@@ -454,7 +454,7 @@ func _breach() -> void:
 # THE GOLEM UP OUT OF THE HEAP, CLOSE; ITS SWING AND ITS HURL
 
 ## (the Brawler beside the heap's foot, clear of the golem and of him)
-const G_HERO := Vector2(-9.4, -15.0)
+const G_HERO := Vector2(-14.8, -15.2)
 
 
 func _golem_set() -> void:
@@ -463,7 +463,7 @@ func _golem_set() -> void:
 	R.heap_still = false
 	R.sl = {}
 	R.put_fm(Vector2(-10.7, -16.5))
-	C._put(G_HERO.x, G_HERO.y, Vector2(-1, -0.6))
+	C._put(G_HERO.x, G_HERO.y, Vector2(0.57, -0.82))
 
 
 func _golem_say(r: float, speed: String) -> void:
@@ -498,7 +498,7 @@ func _golem() -> void:
 	# THE RISE, CLOSE
 	for take in [["1x", 1.0, "at the game's speed", 170], ["third", 1.0 / 3.0, "at a third of the game's speed", 470]]:
 		_golem_set()
-		_look(Vector2(-11.4, -15.6), 46.0, 2.6)
+		_look(Vector2(-11.95, -15.05), 46.0, 2.6)
 		await M._wait(0.3)
 		var k: float = take[1]
 		Engine.time_scale = k
@@ -514,7 +514,7 @@ func _golem() -> void:
 		Engine.time_scale = 1.0
 	# ITS KEY MOMENTS, STILL
 	_golem_set()
-	_look(Vector2(-11.4, -15.6), 46.0, 2.6)
+	_look(Vector2(-11.95, -15.05), 46.0, 2.6)
 	await M._wait(0.3)
 	var t0: float = R.t
 	R.raise_from_heap()
@@ -533,8 +533,8 @@ func _golem() -> void:
 		M.get_viewport().get_texture().get_image().save_png("%s/close_stills/close_golem_%s.png" % [C.dir, q[1]])
 	# ITS SWING AND ITS HURL, in the gallery, the Brawler before it
 	var ga := Vector2(-14.0, -13.6)
-	var near := Vector2(-12.3, -12.6)
-	var far := Vector2(-10.2, -11.4)
+	var near := Vector2(-12.4, -14.2)
+	var far := Vector2(-11.0, -13.4)
 	for take in [["1x", 1.0, "at the game's speed"], ["third", 1.0 / 3.0, "at a third of the game's speed"]]:
 		R.clear_puppets()
 		R.heap_sz = 0
@@ -542,8 +542,8 @@ func _golem() -> void:
 		g.moves = R.GOLEM["moves"]
 		g.life = R.GOLEM["life"]
 		g.play("idle")
-		C._put(near.x, near.y, Vector2(-1, -0.6))
-		_look(Vector2(-12.4, -12.6), 50.0, 2.4)
+		C._put(near.x, near.y, Vector2(-1, 0.4))
+		_look(Vector2(-12.6, -13.2), 50.0, 2.4)
 		await M._wait(0.3)
 		var k: float = take[1]
 		Engine.time_scale = k
@@ -574,7 +574,7 @@ func _golem() -> void:
 	R.clear_puppets()
 	var g2 = R.puppet(R.golem_art, ga, (C._at(near.x, near.y) - C._at(ga.x, ga.y)).normalized(), "golem")
 	g2.moves = R.GOLEM["moves"]
-	C._put(near.x, near.y, Vector2(-1, -0.6))
+	C._put(near.x, near.y, Vector2(-1, 0.4))
 	_look(Vector2(-12.4, -12.6), 50.0, 2.4)
 	_tags([])
 	await M._wait(0.3)

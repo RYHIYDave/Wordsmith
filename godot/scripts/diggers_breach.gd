@@ -63,7 +63,7 @@ const TIDE_PACE := 3.0
 ## comes up (the heap's foot, tiles from the room's corner), when in his raising (his fire poured), the heap a step smaller when
 ## (seconds into its rise), its shadow's size
 const GOLEM := {"life": 100.0, "pace": 1.3, "moves": {"swing": "attack", "throw": "throw"}, "hurlHit": 43.0 / 30.0, "swingHit": 26.0 / 30.0}
-const GOLEM_AT := Vector2(-12.5, -17.25)
+const GOLEM_AT := Vector2(-13.4, -17.2)
 const GOLEM_FROM := 0.8
 const GOLEM_SHRINK := 0.72
 const GOLEM_SHADOW := 19.0
@@ -740,13 +740,13 @@ func golem_throw(p: Puppet, at: Vector2) -> void:
 		p.face = to.normalized()
 	p.play(String(p.moves["throw"]))
 	var face: Vector2 = p.face
-	var from: Vector2 = p.world + face * 0.9
+	var from: Vector2 = p.world + face * 1.3
 	_soon(float(GOLEM["hurlHit"]), func():
 		var d := from.distance_to(at)
 		var s := puppet(golem_art, from - Vector2(o), face, "hurled")
 		s.play("hurled")
 		s.shadow = 6.0
-		flying.append({"p": s, "from": from, "to": at, "t0": t, "fly": 0.34 + 0.045 * d, "arc": 10.0 + 3.2 * d, "z0": 70.0, "z1": 16.0}))
+		flying.append({"p": s, "from": from, "to": at, "t0": t, "fly": 0.34 + 0.045 * d, "arc": 10.0 + 3.2 * d, "z0": 58.0, "z1": 16.0}))
 
 
 ## THE SLIDE (his own move): the wind-up, the fan marked, the strike, the scree.
@@ -835,13 +835,18 @@ func _step_flying() -> void:
 			puppets.erase(p)
 			p.queue_free()
 			var to: Vector2 = f["to"]
-			var b := stand(data["breach"]["x"]["puff"][0], scr(to.x, to.y), to.x + to.y + 0.5)
-			bursts.append({"node": b, "t0": t})
+			# (the breach's puff of bone dust rolling out both ways from where it lands, at half its size)
+			for side in ["x", "y"]:
+				var b := stand(data["breach"][side]["puff"][0], scr(to.x, to.y), to.x + to.y + 0.5)
+				b.scale = Vector2(0.55, 0.55)
+				# (its lift off its depth kept whole: the picture's offset is scaled with it)
+				b.set_meta("dy", float(b.get_meta("dy")) / 0.55)
+				bursts.append({"node": b, "t0": t, "side": side})
 			kick_t = t
 			if hero.has_method("kick"):
 				hero.kick(4.0)
-	var P: Array = data["breach"]["x"]["puff"]
 	for b in bursts.duplicate():
+		var P: Array = data["breach"][b["side"]]["puff"]
 		var f := int((t - float(b["t0"])) * 24.0)
 		if f >= P.size():
 			b["node"].queue_free()

@@ -262,7 +262,7 @@ export function riseFrame(t: number, view: GameView, i: number): Painted {
     }
   }
   // (his box as he shows now)
-  const box = { x0: C.w, x1: -1, y0: C.h, y1: -1 };
+  const box: { x0: number; x1: number; y0: number; y1: number } = { x0: C.w, x1: -1, y0: C.h, y1: -1 };
   for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) if (out.d[(y * C.w + x) * 4 + 3]) {
     box.x0 = Math.min(box.x0, x);
     box.x1 = Math.max(box.x1, x);
@@ -305,13 +305,18 @@ export function riseFrame(t: number, view: GameView, i: number): Painted {
   // fire on it while it heaves
   if (mound > 0.5) {
     for (let x = ax - MOUND_W; x <= ax + MOUND_W; x++) {
-      const tp = Math.round(front(x));
-      for (let y = tp; y <= ay + 3; y++) {
-        const rowShift = Math.floor(hash(0, y, 1731) * 6);
-        const seg = Math.floor((x + rowShift) / 5);
-        const at = (x + rowShift) % 5;
+      // (its top broken by bones lying out of it, its foot round on the floor as a heap's is, never a straight edge)
+      const u = (x + 0.5 - ax) / MOUND_W;
+      const tp = Math.round(front(x)) - (hash(x >> 1, 0, 1736) < 0.25 ? 1 : 0);
+      const bot = ay + 1 + Math.round(7 * Math.sqrt(Math.max(0, 1 - u * u)) * clamp01(mound / 12)) + (hash(x, 0, 1735) < 0.35 ? 1 : 0);
+      for (let y = tp; y <= bot; y++) {
+        // (bones of every length lying across it, a row at a time, now and then one end-on)
+        const L = 3 + Math.floor(hash(0, y, 1734) * 5);
+        const rowShift = Math.floor(hash(0, y, 1731) * 9);
+        const seg = Math.floor((x + rowShift) / L);
+        const at = (x + rowShift) % L;
         const h = hash(seg, y, 1732);
-        let c = y === tp ? DUSTW[4] : y === tp + 1 ? DUSTW[3] : at === 4 || h < 0.12 ? SEAM : at === 0 ? BONE5[4] : h < 0.45 ? BONE5[2] : BONE5[3];
+        let c = y === tp ? DUSTW[4] : y === tp + 1 ? DUSTW[3] : y === bot ? SEAM : at === L - 1 || h < 0.1 ? SEAM : h > 0.9 ? DUSTW[3] : at === 0 ? BONE5[4] : h < 0.45 ? BONE5[2] : BONE5[3];
         // (his fire licking over the mound as it heaves)
         if (y < tp + 6 && hash(x >> 1, (y + Math.floor(t * 30)) >> 1, 1733) < 0.22 * (t < 1.1 ? 1 : 0.3) && t > 0.04) c = y < tp + 2 ? FLAME[3] : FLAME[2];
         out.set(x, y, c);
@@ -411,6 +416,6 @@ export function riseFrame(t: number, view: GameView, i: number): Painted {
 export function riseAura(t: number): Light {
   const HC = canvasOf(BREACH_GOLEM);
   const a = HURL_GOLEM.aura;
-  return { ...a, x: a.x + RISE_CANVAS.ax - HC.ax, y: a.y + RISE_CANVAS.ay - HC.ay, a: a.a * clamp01((t - RISE.hand) / 0.8) };
+  return { ...a, x: a.x + RISE_CANVAS.ax - HC.ax, y: a.y + RISE_CANVAS.ay - HC.ay, a: (a.a ?? 0.5) * clamp01((t - RISE.hand) / 0.8) };
 }
 export const RISE_FPS = 30;

@@ -4484,3 +4484,32 @@ breaking unevenly, dust thrown up off it, its first frame already six tenths of 
 coming there was a frame of neither (`diggers_breach.gd _strike` shows the wave in the strike's own frame); (4) in the stills and the
 close films the figures stood behind the Brawler or behind a cart and the drift's timbers (placed apart on the gallery's floor);
 (5) the walk film ran on idle for twenty seconds after the slide (600 frames now).
+THE OSSUARY GOLEM OUT OF THE HEAP (the Art lane, 4 Dec 2026; his words: “Isn't there a bigger ossuary golem type guy we can put
+there?  Two skeletons isn't really substantial”; “In the original game we had a larger skeletal bone giant.  If that is gone, then
+yeah we want him to summon something bigger out of the bones”):
+- 17. THE GOLEM, `breachgolem` (`src/art/breach_golem.ts`, baked by `tools/godot_bake_breach_figs.ts golem`): the game's Ossuary
+  Golem as floor 5 has it (`art/action_f4_fx.ts makeHurlGolemArt`, at its pace, 1.3 tiles a second, the same size), white with the
+  heap's bone dust and shedding it as it goes, with all its lists (idle, walk, its swing, its death, reel, its hurl, its slam, the
+  skeleton it hurls) and one new clip, UP OUT OF THE HEAP 61 (2.0 s): a mound of the heap's bones heaving at the heap's foot, his
+  fire licking over it; the golem's hand clawing out of it first, then its skull and shoulders, bowed over the mound; the heap's
+  bones flying in onto it, each flaring in his fire as it binds, his fire running up over the binding bones pink to gold; hauled up
+  in two heaves, bones sliding off it; standing, rearing back, shaking itself so that the bone dust flies off it in a cloud.
+- In his raising (`diggers_breach.gd raise_from_heap`) he now calls ONE golem up out of the heap's foot (0.8 s in, when his fire
+  pours; its hand out at his shriek), the heap a step smaller 0.72 s into its rise; standing (2.8 s after he began) it comes for
+  the hero and stops a tile and a half off, with the game's golem's life (100) and moves: `golem_swing` (its club) and
+  `golem_throw` (its hurl: the game's golem hurls a whole skeleton, his pick of 31 Oct, not a skull: the skeleton flies on a low
+  arc and bursts in the breach's bone dust where it lands, the screen kicked). The tide's small dead still stumble out of the
+  breach. All behind `BREACH_LOOK`, off.
+- THE CHECK: `--part=golem` (the rise's clip, from the front and the back; his raising filmed at the game's camera, `golem_phone`,
+  `golem_phone_third`: the rise played through, standing 2.6 to 3.1 s after he began; ONE golem and none of the small dead; it
+  stood at the heap's foot inside the heap; its life, moves and pace; the heap a step smaller; it came for the Brawler);
+  `--part=close_golem` (`check_breach_close.gd`: the rise close beside the Brawler, `close_golem_1x`, `_third`; stills
+  `close_stills/close_golem_01` to `09`, the mound, the hand, the skull and shoulders, the bones binding, hauled up, standing,
+  shaking off the dust, coming for him; its swing and its hurl in the gallery, `close_golem_moves_1x`, `_third`, stills `10` to `16`).
+WHAT THE FILMS SHOWED, AND WAS MENDED: (1) its club arm jumped up overhead as the rise ended (its hands now held as at rest all
+through); (2) from the front its shoulder came out of the mound before its hand (it reaches up upright first now, then bows); (3)
+his fire on it was a flat stripe (its front ragged now, column by column); (4) he stood over the golem as it rose (it comes up a
+tile further along the heap's foot now); (5) the mound was a flat slab with straight edges and bricks of bone (its foot round on the
+floor now, its top broken by bones, the bones of every length); (6) the Brawler stood in front of the golem in the films, hiding it
+(placed beside it now); (7) the hurled skeleton's burst rolled off to one side, at the breach's size (both ways now, at half size).
+The three purple rings over the Brawler in the films are his own combo globes, the game's.
