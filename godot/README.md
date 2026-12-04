@@ -4476,3 +4476,11 @@ main chat's, from the plan.
   game's): the stills close, captioned; `close_fm_1x`, `_third` (every clip of his from the front and the back beside the Brawler);
   `close_heap_*` (at the heap, the raising, the dead clawing up out of it); `close_slide_*` (the fan marked, the strike, the Brawler
   in it knocked back, the scree); `close_dead_*` (every clip of the dead); `close_breach` (dark, the pulse, the tide out, going dark).
+WHAT THE FILMS SHOWED, AND WAS MENDED (the Art lane, 4 Dec 2026): (1) the gallery's bone dust was laid tile by tile from a noise
+that did not repeat with the tile, so its tiles met in seams and a lattice (`art/diggers_breach.ts fbmT`, a noise that repeats every
+four tiles at any scale; the dust round the heap one field, `heapDustTiles`, thinning out to ore and earth within six tiles); (2) the
+slide's wave was a flat pale sheet with a drawn arc for its edge (`slideWave`: now a tumbling mass of bones, its front ragged and
+breaking unevenly, dust thrown up off it, its first frame already six tenths of the fan); (3) between the mark going and the wave
+coming there was a frame of neither (`diggers_breach.gd _strike` shows the wave in the strike's own frame); (4) in the stills and the
+close films the figures stood behind the Brawler or behind a cart and the drift's timbers (placed apart on the gallery's floor);
+(5) the walk film ran on idle for twenty seconds after the slide (600 frames now).

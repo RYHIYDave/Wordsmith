@@ -376,7 +376,7 @@ func _dead() -> void:
 	var at_r := c + Vector2(0.9, -0.9)
 	var pl = R.puppet(R.dead_art, at_l, Vector2(1, 1), "look")
 	var pr = R.puppet(R.dead_art, at_r, Vector2(-1, -1), "look")
-	C._put(c.x - 2.2, c.y - 2.0, Vector2(1, 1))
+	C._put(c.x - 3.2, c.y + 1.4, Vector2(1, 0))
 	_look(c, 34.0, 3.0)
 	var clips := [["idle", "standing, dust sifting off it"], ["walk", "walking, shedding its dust"], ["attack", "its blow"],
 		["out", "stumbling out of the breach, a hand on the prop"], ["heapOut", "clawing up out of the heap's side"],
