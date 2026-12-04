@@ -1,8 +1,8 @@
-## FLOOR 2'S CELL ROW, CHECKED AND FILMED (--only=cellrow; scripts/cell_row.gd, behind CELL_ROW_LOOK, off). On floor 2, in rock
+## FLOOR 2'S CELL ROW, CHECKED AND FILMED (--only=cellrow; scripts/cell_row.gd, behind CELL_ROW_LOOK, on since his yes). On floor 2, in rock
 ## beside its courtyards, the check lays the row's test room (its hall of three cells, a door along y off the guard room, the guard
 ## room, the turnkey's room and his gate) and films it in the game at the phone's size (--phone=1266x585), each frame a picture
 ## `<film>/NNNN.jpg` (made into films by tools: ffmpeg), and its stills:
-##   THE SWITCH: off; floor 2 as the game lays it has nothing of the row.
+##   THE SWITCH: on; floor 2 as the game lays it has the row (LONGER 2); the test room laid on floor 2 as it was, that switch off.
 ##   THE PICTURES: every picture the row asks for is baked; both figures have every list from all eight sides.
 ##   still_*.png: the hall, its doors shut and lit; a cell open (the empty one, the slumped one in irons); the door along y; the guard
 ##     room; the turnkey's room; his gate down.
@@ -116,8 +116,14 @@ func run(main, hero, d: String) -> void:
 	M.loot.taught = true
 	h.walked = 999.0
 	print("FLOOR 2'S CELL ROW (scripts/cell_row.gd)")
-	_line(not CellRow.CELL_ROW_LOOK, "the switch CELL_ROW_LOOK is off")
-	_line(M._place.find_child("CellRowFloor", true, false) == null, "floor 2 as the game lays it has nothing of the row")
+	# (the look on since his yes, and floor 2 laid longer with the row (main.gd LONGER 2): the test room is then laid on floor 2 as it
+	# was before, its switch off for the check (main.gd longer_off), the row's own rock clear of the floor's)
+	_line(CellRow.CELL_ROW_LOOK, "the switch CELL_ROW_LOOK is on")
+	_line(M._place.find_child("CellRowFloor", true, false) != null and M.cell_row != null, "floor 2 as the game lays it has the row")
+	M.longer_off.append(2)
+	await M.go_to("floor2", "start")
+	await M._wait(1.0)
+	_line(M._place.find_child("CellRowFloor", true, false) == null, "floor 2 laid as before for the test room: nothing of the row")
 	R = CellRow.new()
 	R.load_art()
 	_pictures()
