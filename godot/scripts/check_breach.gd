@@ -13,6 +13,10 @@
 ##     a third of the speed).
 ##   fall_gallery, fall_breach: his fall seen in the gallery (his dead falling, the heap stilled, the strongbox opening) and at the
 ##     breach (its glow gone, the puff of bone dust out of its mouth).
+##   golem (--part=golem): HIS RAISING CALLS ONE OSSUARY GOLEM UP OUT OF THE HEAP (4 Dec 2026, his words: “Isn't there a bigger ossuary
+##     golem type guy we can put there?  Two skeletons isn't really substantial”): checked (its clip plays through, one golem and no
+##     dead come up, it stands at the heap's foot, the game's golem's life and moves, the heap a step smaller, it comes for the hero)
+##     and filmed at the game's camera, golem_phone and golem_phone_third, the Brawler in the gallery.
 ##   close (--part=close, check_breach_close.gd): the figures, the heap, the slide and the breach close.
 extends RefCounted
 
@@ -145,8 +149,10 @@ func run(main, hero, d: String) -> void:
 		await _fm_phone()
 	if want.call("fall"):
 		await _fall()
+	if want.call("golem"):
+		await _golem()
 	var closes: Array = []
-	for c in ["close_stills", "close_fm", "close_heap", "close_slide", "close_dead", "close_breach"]:
+	for c in ["close_stills", "close_fm", "close_heap", "close_slide", "close_dead", "close_breach", "close_golem"]:
 		if c in parts.split(",") or "close" in parts.split(","):
 			closes.append(c)
 	if not closes.is_empty():
@@ -186,7 +192,8 @@ func _pictures() -> void:
 		_line((T["cap"] as Array).size() == 5 and (T["split"] as Array).size() == 5 and R.has_pic(T["post"]) and R.has_pic(T["postSplit"]), "the timber set along %s: its cap (and the grit's four frames), split, its far post" % ax)
 	for name in ["shaft", "shaft stone", "cart x", "cart y", "strongbox x", "strongbox y", "sacks", "water barrel", "helmet", "fallen set", "rubble x", "rubble y", "candles", "pick"]:
 		_line(R.data["pieces"].has(name), "a piece: %s" % name)
-	for q in [[R.dead_art, ["idle", "walk", "attack", "die", "crawl", "out", "heapOut"]], [R.fm_art, ["idle", "walk", "attack", "die", "reel", "raise", "setOff", "halt", "atHeap", "heapRaise", "slide"]]]:
+	for q in [[R.dead_art, ["idle", "walk", "attack", "die", "crawl", "out", "heapOut"]], [R.fm_art, ["idle", "walk", "attack", "die", "reel", "raise", "setOff", "halt", "atHeap", "heapRaise", "slide"]],
+			[R.golem_art, ["idle", "walk", "attack", "die", "reel", "throw", "slam", "hurled", "heapRise"]]]:
 		var art = q[0]
 		var ok2: bool = art.sides == 2
 		var say := ""
@@ -437,3 +444,75 @@ func _fall() -> void:
 	R.heap_still = false
 	R.gone_dark = false
 	R.box_t = -99.0
+
+
+# -------------------------------------------------------------------------------------------------
+# THE GOLEM UP OUT OF THE HEAP, AT THE GAME'S SIZE: his raising, the golem hauled up, standing, coming for the Brawler; again at a third
+
+func _golem() -> void:
+	var art_ok: bool = R.golem_art.count(0, "heapRise") >= 55 and R.golem_art.count(1, "heapRise") >= 55 and absf(R.golem_art.length("heapRise") - 2.0) < 0.1
+	_line(art_ok, "the golem's rise out of the heap: its own clip, from the front and the back (%d frames, %.2f s)" % [R.golem_art.count(0, "heapRise"), R.golem_art.length("heapRise")])
+	var heap_foot: Vector2 = R.w(R.GOLEM_AT.x, R.GOLEM_AT.y)
+	for take in [["golem_phone", 1.0, 200], ["golem_phone_third", 1.0 / 3.0, 560]]:
+		R.clear_puppets()
+		R.heap_sz = 0
+		R.heap_still = false
+		R.sl = {}
+		R.put_fm(Vector2(-10.7, -16.5))
+		_put(-9.4, -13.6, Vector2(-1, -1))
+		await M._wait(0.3)
+		Engine.time_scale = take[1]
+		var k: float = take[1]
+		var st := {"t0": -1.0, "most": -1, "golems": 0, "dead": 0, "stood": Vector2.INF, "came": false, "from": INF, "near": INF, "shrank": -1.0, "rise_end": -1.0}
+		await _rec(take[0], take[2], func(i):
+			var s := float(i) / 30.0 * k
+			if st["t0"] < 0.0 and s >= 0.5:
+				st["t0"] = R.t
+				R.raise_from_heap()
+			var gs: Array = []
+			var ds := 0
+			for p in R.puppets:
+				if is_instance_valid(p) and p.what == "golem":
+					gs.append(p)
+				elif is_instance_valid(p) and p.art == R.dead_art:
+					ds += 1
+			st["golems"] = maxi(int(st["golems"]), gs.size())
+			st["dead"] = maxi(int(st["dead"]), ds)
+			if R.heap_sz == 1 and float(st["shrank"]) < 0.0:
+				st["shrank"] = R.t - float(st["t0"])
+			if gs.size() == 1:
+				var g = gs[0]
+				if g.list == "heapRise":
+					st["most"] = maxi(int(st["most"]), int(g.at * R.golem_art.fps("heapRise")))
+				elif g.state == "come" and st["stood"] == Vector2.INF:
+					st["stood"] = g.world
+					st["from"] = g.world.distance_to(h.world)
+					st["rise_end"] = R.t - float(st["t0"])
+				if g.state == "come":
+					st["near"] = minf(float(st["near"]), g.world.distance_to(h.world))
+					st["came"] = st["came"] or g.list == "walk")
+		Engine.time_scale = 1.0
+		if take[1] == 1.0:
+			var g = null
+			for p in R.puppets:
+				if is_instance_valid(p) and p.what == "golem":
+					g = p
+			var n_rise: int = R.golem_art.count(0, "heapRise")
+			_line(int(st["most"]) >= n_rise - 2 and float(st["rise_end"]) > 2.6 and float(st["rise_end"]) < 3.1,
+				"his raising: the golem's rise played through (to picture %d of %d), standing %.2f s after he began (his fire poured at 0.8, the rise 2.0 s)" % [int(st["most"]) + 1, n_rise, float(st["rise_end"])])
+			_line(int(st["golems"]) == 1 and int(st["dead"]) == 0, "ONE golem came up out of the heap (%d), and none of the small dead (%d)" % [st["golems"], st["dead"]])
+			var stood: Vector2 = st["stood"]
+			var foot := stood - Vector2(R.o)
+			_line(stood != Vector2.INF and stood.distance_to(heap_foot) < 0.05 and foot.x > R.HEAP_AT.x and foot.x < R.HEAP_AT.x + 3.0 and foot.y > R.HEAP_AT.y and foot.y < R.HEAP_AT.y + 2.0,
+				"it stood where the heap is: at its foot, %s from the room's corner (the heap over x %d to %d, y %d to %d)" % [str(foot), int(R.HEAP_AT.x), int(R.HEAP_AT.x) + 3, int(R.HEAP_AT.y), int(R.HEAP_AT.y) + 2])
+			var moves_ok: bool = g != null and g.moves.has("swing") and g.moves.has("throw")
+			if moves_ok:
+				for m in g.moves:
+					moves_ok = moves_ok and R.golem_art.has(String(g.moves[m]))
+			_line(g != null and g.life == 100.0 and g.max_life == 100.0 and moves_ok and absf(g.walk_pace - 1.3) < 0.01,
+				"it has the game's golem's life and moves: life %s of %s, its moves %s, 1.3 tiles a second" % [str(g.life if g else -1), str(g.max_life if g else -1), str(g.moves if g else {})])
+			_line(R.heap_sz == 1 and float(st["shrank"]) > 1.4 and float(st["shrank"]) < 1.7, "the heap a step smaller as its bones went into the golem (%.2f s in, the heap's size %d)" % [float(st["shrank"]), R.heap_sz])
+			_line(st["came"] and float(st["near"]) < float(st["from"]) - 0.8, "standing, it came for the Brawler (%.1f tiles off as it stood, %.1f at the nearest)" % [float(st["from"]), float(st["near"])])
+	R.clear_puppets()
+	R.heap_sz = 0
+	R.sl = {}

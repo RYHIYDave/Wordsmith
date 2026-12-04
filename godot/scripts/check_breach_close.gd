@@ -11,6 +11,9 @@
 ##     skulls rolling, the dust, the kick, the scree fading.
 ##   close_dead_1x, close_dead_third: the tide's dead, every list, from the front and the back.
 ##   close_breach: the breach dark, its pulse, one of the tide stumbling out through it, then going dark with its puff.
+##   close_golem_1x, close_golem_third: his raising, the Ossuary Golem hauled up out of the heap, standing, shaking off its dust and
+##     stepping toward the Brawler; close_golem_moves_1x, _third: the golem in the gallery swinging its club at the Brawler, then
+##     hurling a skeleton at him; close_stills/close_golem_NN_*.png: each key moment of them.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -51,6 +54,8 @@ func run(parts: Array) -> void:
 		await _dead()
 	if "close_breach" in parts:
 		await _breach()
+	if "close_golem" in parts:
+		await _golem()
 	_close()
 
 
@@ -443,3 +448,156 @@ func _breach() -> void:
 	R.gone_dark = false
 	R.heap_still = false
 	C._line(true, "the breach filmed close: dark, its pulse, the tide out of it, going dark")
+
+
+# -------------------------------------------------------------------------------------------------
+# THE GOLEM UP OUT OF THE HEAP, CLOSE; ITS SWING AND ITS HURL
+
+## (the Brawler beside the heap's foot, clear of the golem and of him)
+const G_HERO := Vector2(-9.4, -15.0)
+
+
+func _golem_set() -> void:
+	R.clear_puppets()
+	R.heap_sz = 0
+	R.heap_still = false
+	R.sl = {}
+	R.put_fm(Vector2(-10.7, -16.5))
+	C._put(G_HERO.x, G_HERO.y, Vector2(-1, -0.6))
+
+
+func _golem_say(r: float, speed: String) -> void:
+	if r < 0.0:
+		title.text = "THE RAISING: THE LESSER FLESHMANCER AT THE HEAP"
+		sub.text = speed
+	elif r < 0.8:
+		title.text = "THE RAISING: HIS CLAWS THROWN AT THE HEAP"
+		sub.text = speed
+	elif r < 1.1:
+		title.text = "HIS FIRE POURED DOWN: THE HEAP'S FOOT HEAVES UP"
+		sub.text = "the heap shaking; a mound of bones rising, his fire over it  ·  %s" % speed
+	elif r < 1.4:
+		title.text = "THE SHRIEK: A HAND CLAWS OUT OF THE BONES"
+		sub.text = "reaching, clawing; down on the bones before it  ·  %s" % speed
+	elif r < 2.0:
+		title.text = "SKULL AND SHOULDERS: THE BONES FLY IN AND BIND"
+		sub.text = "the heap's bones packing onto it, his fire running up over them; the heap a step smaller  ·  %s" % speed
+	elif r < 2.25:
+		title.text = "IT STANDS, REARING BACK, ITS FIRE FLARING"
+		sub.text = "its club dragged up out of the mound  ·  %s" % speed
+	elif r < 2.8:
+		title.text = "IT SHAKES OFF THE BONE DUST"
+		sub.text = "a shudder through the hulk, the dust thrown off in a cloud  ·  %s" % speed
+	else:
+		title.text = "THE OSSUARY GOLEM COMES FOR HIM"
+		sub.text = "the game's golem, its size on floor 5, white with the heap's dust  ·  %s" % speed
+
+
+func _golem() -> void:
+	R.rules = true
+	# THE RISE, CLOSE
+	for take in [["1x", 1.0, "at the game's speed", 170], ["third", 1.0 / 3.0, "at a third of the game's speed", 470]]:
+		_golem_set()
+		_look(Vector2(-11.4, -15.6), 46.0, 2.6)
+		await M._wait(0.3)
+		var k: float = take[1]
+		Engine.time_scale = k
+		var st := {"t0": -1.0}
+		await C._rec("close_golem_%s" % take[0], take[3], func(i):
+			_kicked()
+			var s := float(i) / 30.0 * k
+			if st["t0"] < 0.0 and s >= 0.3:
+				st["t0"] = R.t
+				R.raise_from_heap()
+			_tags([[G_HERO, "the Brawler"]] if i < 6 else [])
+			_golem_say(R.t - float(st["t0"]) if st["t0"] >= 0.0 else -1.0, take[2]))
+		Engine.time_scale = 1.0
+	# ITS KEY MOMENTS, STILL
+	_golem_set()
+	_look(Vector2(-11.4, -15.6), 46.0, 2.6)
+	await M._wait(0.3)
+	var t0: float = R.t
+	R.raise_from_heap()
+	var keys := [[0.95, "01_mound_heaves", "HIS FIRE POURED: THE HEAP'S FOOT HEAVES UP"], [1.2, "02_hand_claws_out", "A HAND CLAWS OUT OF THE BONES"],
+		[1.38, "03_hand_down_on_the_bones", "DOWN ON THE BONES BEFORE IT"], [1.6, "04_skull_and_shoulders", "SKULL AND SHOULDERS COME UP"],
+		[1.8, "05_bones_bind_his_fire", "THE HEAP'S BONES FLY IN AND BIND, HIS FIRE OVER THEM"], [2.0, "06_hauled_up", "HAULED UP, THE MOUND SLIDING OFF"],
+		[2.1, "07_stands_rearing", "IT STANDS, REARING BACK"], [2.4, "08_shakes_off_the_dust", "IT SHAKES OFF THE BONE DUST"],
+		[3.4, "09_comes_for_him", "IT COMES FOR THE BRAWLER"]]
+	for q in keys:
+		while R.t - t0 < float(q[0]) - 0.01:
+			await M.get_tree().process_frame
+		title.text = "THE OSSUARY GOLEM UP OUT OF THE HEAP  ·  %s" % q[2]
+		sub.text = "%.2f s into his raising" % (R.t - t0)
+		await RenderingServer.frame_post_draw
+		DirAccess.make_dir_recursive_absolute("%s/close_stills" % C.dir)
+		M.get_viewport().get_texture().get_image().save_png("%s/close_stills/close_golem_%s.png" % [C.dir, q[1]])
+	# ITS SWING AND ITS HURL, in the gallery, the Brawler before it
+	var ga := Vector2(-14.0, -13.6)
+	var near := Vector2(-12.3, -12.6)
+	var far := Vector2(-10.2, -11.4)
+	for take in [["1x", 1.0, "at the game's speed"], ["third", 1.0 / 3.0, "at a third of the game's speed"]]:
+		R.clear_puppets()
+		R.heap_sz = 0
+		var g = R.puppet(R.golem_art, ga, (C._at(near.x, near.y) - C._at(ga.x, ga.y)).normalized(), "golem")
+		g.moves = R.GOLEM["moves"]
+		g.life = R.GOLEM["life"]
+		g.play("idle")
+		C._put(near.x, near.y, Vector2(-1, -0.6))
+		_look(Vector2(-12.4, -12.6), 50.0, 2.4)
+		await M._wait(0.3)
+		var k: float = take[1]
+		Engine.time_scale = k
+		var plan := [[0.4, "swing"], [2.6, "move"], [3.2, "throw"]]
+		var frames := int(ceil(5.4 * 30.0 / k))
+		var st := {"step": 0, "t0": R.t}
+		await C._rec("close_golem_moves_%s" % take[0], frames, func(i):
+			_kicked()
+			var s: float = R.t - float(st["t0"])
+			if int(st["step"]) < plan.size() and s >= float(plan[int(st["step"])][0]):
+				var what: String = plan[int(st["step"])][1]
+				st["step"] = int(st["step"]) + 1
+				if what == "swing":
+					R.golem_swing(g)
+				elif what == "move":
+					C._put(far.x, far.y, Vector2(-1, -0.6))
+				else:
+					R.golem_throw(g, C._at(far.x, far.y) - Vector2(0.5, 0.3))
+			if s < 2.6:
+				title.text = "THE OSSUARY GOLEM SWINGS ITS CLUB"
+				sub.text = "dragged up and wound back, held, its fire flaring; round in a flash; through and bent  ·  %s" % take[2]
+			else:
+				title.text = "THE OSSUARY GOLEM HURLS A SKELETON"
+				sub.text = "hauled up out of the bones underfoot, heaved back and held; hurled, bursting in bone dust  ·  %s" % take[2]
+			_tags([[near if s < 2.6 else far, "the Brawler"]]))
+		Engine.time_scale = 1.0
+	# (its moves, still)
+	R.clear_puppets()
+	var g2 = R.puppet(R.golem_art, ga, (C._at(near.x, near.y) - C._at(ga.x, ga.y)).normalized(), "golem")
+	g2.moves = R.GOLEM["moves"]
+	C._put(near.x, near.y, Vector2(-1, -0.6))
+	_look(Vector2(-12.4, -12.6), 50.0, 2.4)
+	_tags([])
+	await M._wait(0.3)
+	var m0: float = R.t
+	R.golem_swing(g2)
+	for q in [[0.7, "10_swing_wound_and_held", "ITS SWING: WOUND BACK AND HELD"], [0.87, "11_swing_strike", "ITS SWING: THE STRIKE"], [1.1, "12_swing_through", "ITS SWING: THROUGH"]]:
+		while R.t - m0 < float(q[0]) - 0.01:
+			await M.get_tree().process_frame
+		title.text = "THE OSSUARY GOLEM  ·  %s" % q[2]
+		sub.text = ""
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/close_stills/close_golem_%s.png" % [C.dir, q[1]])
+	await M._wait(1.0)
+	C._put(far.x, far.y, Vector2(-1, -0.6))
+	m0 = R.t
+	R.golem_throw(g2, C._at(far.x, far.y) - Vector2(0.5, 0.3))
+	for q in [[0.7, "13_hurl_hauls_up_a_skeleton", "ITS HURL: A SKELETON HAULED UP OUT OF THE BONES"], [1.25, "14_hurl_heaved_back_held", "ITS HURL: HEAVED BACK AND HELD"],
+			[1.65, "15_hurl_in_flight", "ITS HURL: THE SKELETON IN FLIGHT"], [2.05, "16_hurl_bursts", "ITS HURL: IT BURSTS IN BONE DUST"]]:
+		while R.t - m0 < float(q[0]) - 0.01:
+			await M.get_tree().process_frame
+		title.text = "THE OSSUARY GOLEM  ·  %s" % q[2]
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/close_stills/close_golem_%s.png" % [C.dir, q[1]])
+	await M._wait(1.0)
+	R.clear_puppets()
+	C._line(true, "the golem up out of the heap filmed close, and its swing and its hurl")

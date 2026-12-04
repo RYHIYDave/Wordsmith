@@ -7,6 +7,9 @@
 //     fm    the lesser fleshmancer at the breach (BREACH_FM, his hem grey with the heap's dust): `breachfm.json`, `breachfm-<n>.png`;
 //           his lists: the mini fleshmancer's (idle, walk, attack, die, reel, raise, setOff, halt) and his three new ones, atHeap,
 //           heapRaise, slide
+//     golem the Ossuary Golem at the breach (art/breach_golem.ts, white with the heap's bone dust): `breachgolem.json`,
+//           `breachgolem-<n>.png`; its lists: the game's golem's as floor 5 has them (idle, walk, attack, die, reel, throw, slam,
+//           hurled: art/action_f4_fx.ts makeHurlGolemArt, at the rules' pace) and its own, heapRise (up out of the heap)
 // Their lists and speeds go into godot/assets/breach/lists.json (not the monsters' lists.json, which tools/godot_monster_lists.ts
 // writes afresh from the release's figures), and the moments the game needs into the figure's json as `breach`.
 import fs from 'node:fs';
@@ -17,6 +20,9 @@ import { framesOf } from '../src/art/bestiary';
 import { mobSet } from '../src/art/new_mobs3';
 import { AT_HEAP, BREACH_FM, DEAD_LISTS, HEAP_RAISE, OUT_TIME, SLIDE_CLIP, dustyHem, tideDead } from '../src/art/diggers_breach_figs';
 import { encodePng } from './png.mjs';
+import { makeHurlGolemArt, HURL, HURL_FROM, HURL_HIT } from '../src/art/action_f4_fx';
+import { RISE, RISE_CANVAS, RISE_FPS, dustedGolem, riseAura, riseFrame } from '../src/art/breach_golem';
+import { toSprite } from '../src/art/kit';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
@@ -155,4 +161,44 @@ if (asked === 'fm' || asked === 'all') {
     return ls;
   });
   bake('breachfm', lists, names, fps, { atHeap: AT_HEAP, heapRaise: HEAP_RAISE, slide: SLIDE_CLIP });
+}
+if (asked === 'golem' || asked === 'all') {
+  // (the rules' pace for it, the game's: game/defs.ts MONSTERS.golem.speed; floor 5's golem is baked at it)
+  const PACE = 1.3;
+  const art = makeHurlGolemArt(PACE);
+  const names: string[] = [];
+  const fps: number[] = [];
+  const riseN = Math.round(RISE.long * RISE_FPS) + 1;
+  const lists = (['front', 'back'] as const).map((view) => {
+    const set = view === 'front' ? art.front : art.back;
+    const c = set.clips;
+    if (!names.length) {
+      names.push('idle', 'walk');
+      fps.push(set.idleFps ?? 10, set.walkFps ?? 8);
+      for (const [n, clip] of [['attack', c?.attack], ['heavy', c?.heavy], ['die', c?.die], ['reel', c?.reel]] as const) if (clip) {
+        names.push(n);
+        fps.push(clip.fps);
+      }
+      for (const [n, clip] of Object.entries(c?.moves ?? {})) {
+        names.push(n);
+        fps.push(clip.fps);
+      }
+      names.push('heapRise');
+      fps.push(RISE_FPS);
+    }
+    // (white with the heap's bone dust, in every frame, shedding it as it goes)
+    const ls = framesOf(set);
+    const done = new Set<unknown>();
+    ls.forEach((l, li) => l.forEach((s, i) => {
+      if (done.has(s.img)) return;
+      done.add(s.img);
+      dustedGolem(s.img as unknown as Px, i, li === 1 ? 1 : li === 0 ? 0.3 : 0.5);
+    }));
+    ls.push(Array.from({ length: riseN }, (_, i) => {
+      const t = i / RISE_FPS;
+      return toSprite(riseFrame(t, view, i), riseAura(t), RISE_CANVAS.ax, RISE_CANVAS.ay);
+    }));
+    return ls;
+  });
+  bake('breachgolem', lists, names, fps, { rise: RISE, life: 100, pace: PACE, hurl: { hit: HURL_HIT, spin: HURL.spin, land: HURL.land, from: HURL_FROM, r: HURL.r } });
 }

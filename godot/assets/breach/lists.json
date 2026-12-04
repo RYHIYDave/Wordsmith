@@ -80,5 +80,46 @@
     "fps": 30
    }
   ]
+ },
+ "breachgolem": {
+  "sides": 2,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 11.555555555555555
+   },
+   {
+    "name": "attack",
+    "fps": 30
+   },
+   {
+    "name": "die",
+    "fps": 20
+   },
+   {
+    "name": "reel",
+    "fps": 30
+   },
+   {
+    "name": "throw",
+    "fps": 30
+   },
+   {
+    "name": "slam",
+    "fps": 30
+   },
+   {
+    "name": "hurled",
+    "fps": 19.200000000000003
+   },
+   {
+    "name": "heapRise",
+    "fps": 30
+   }
+  ]
  }
 }

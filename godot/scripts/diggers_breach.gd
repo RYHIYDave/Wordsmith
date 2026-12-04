@@ -15,7 +15,12 @@
 ##   THE SHAFT: its rope swaying and its drum creaking; now and then a stone rattling down it.
 ##   AT THE HEAP (`at_heap`): the lesser fleshmancer kneading his fire, a drop of it let fall, the heap answering with a slip of bones.
 ##   THE RAISING FROM THE HEAP (`raise_from_heap`): his claws thrown at the heap, his fire poured down onto it at 0.8 s, the heap
-##     shaking 0.6 s, the shriek at 1.1 s (the breach pulsing with it), two dead clawing up out of its side 0.16 s apart, 1.4 s each.
+##     shaking, and ONE OSSUARY GOLEM hauled up out of its foot (4 Dec 2026, his words: “Isn't there a bigger ossuary golem type guy
+##     we can put there?  Two skeletons isn't really substantial”; art/breach_golem.ts): the mound of bones heaving from 0.8 s, its
+##     hand clawing out of it at the shriek (1.1 s, the breach pulsing with it), skull and shoulders, the heap's bones flying in onto
+##     it and binding under the fleshmancer's fire, the heap a step smaller; standing at 2.05 s, shaking off its dust, done at 2.8 s;
+##     then it comes for the hero, with the game's golem's life and moves (GOLEM: its swing and its hurl, `golem_swing`,
+##     `golem_throw`). The tide's small dead still stumble out of the breach itself (`tide_out`).
 ##   THE SLIDE (`slide`): arms flung up and held 0.9 s; the heap's face cracking pink-gold; the fan marked on the floor from the
 ##     heap's foot, 100 degrees and 5 tiles, its edge and arc bright from the first frame, its inside filling outward, dim; then the
 ##     strike: the wave of bones over the fan in three frames, skulls rolling on past its edge, the dust, the screen's kick and the
@@ -53,8 +58,17 @@ const SCREE_FADE := 1.0
 const SHAKE_LONG := 0.6
 const RAISE_APART := 0.16
 const TIDE_PACE := 3.0
-## (the fleshmancer's lists that loop)
-const LOOPS := ["idle", "walk", "atHeap"]
+## THE GOLEM HE RAISES (the game's Ossuary Golem: game/defs.ts MONSTERS.golem, life 100, 1.3 tiles a second; its moves, the
+## swing and the hurl, game/defs.ts MONSTER_MOVES golemHurl, as their pictures play them: art/action_f4_fx.ts SWING, HURL): where it
+## comes up (the heap's foot, tiles from the room's corner), when in his raising (his fire poured), the heap a step smaller when
+## (seconds into its rise), its shadow's size
+const GOLEM := {"life": 100.0, "pace": 1.3, "moves": {"swing": "attack", "throw": "throw"}, "hurlHit": 43.0 / 30.0, "swingHit": 26.0 / 30.0}
+const GOLEM_AT := Vector2(-12.5, -17.25)
+const GOLEM_FROM := 0.8
+const GOLEM_SHRINK := 0.72
+const GOLEM_SHADOW := 19.0
+## (the lists that loop)
+const LOOPS := ["idle", "walk", "atHeap", "hurled"]
 
 var M
 var hero
@@ -64,6 +78,7 @@ var sheets: Array[Texture2D] = []
 var lists := {}
 var fm_art: BakedFigure
 var dead_art: BakedFigure
+var golem_art: BakedFigure
 var dagger_art: BakedFigure
 var o := Vector2i.ZERO
 var floor_node: Node2D
@@ -118,6 +133,9 @@ var box_node: Sprite2D
 var box_t := -99.0
 var fm = null
 var raised: Array = []
+## (what the golem has hurled, in the air: {p, from, to, t0, fly, arc, z0, z1}; its bursts: {node, t0})
+var flying: Array = []
+var bursts: Array = []
 var _at_heap_last := -1.0
 
 
@@ -131,6 +149,7 @@ func load_art() -> void:
 	lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lists.json"))
 	fm_art = BakedFigure.new(FIGS, "breachfm", lists)
 	dead_art = BakedFigure.new(FIGS, "breachdead", lists)
+	golem_art = BakedFigure.new(FIGS, "breachgolem", lists)
 	var ml: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIGS + "/lists.json"))
 	dagger_art = BakedFigure.new(FIGS, "dagger", ml)
 
@@ -493,6 +512,12 @@ class Puppet extends Node2D:
 	var way: Array = []
 	var pace := 3.0
 	var after := ""
+	## (the golem: its life, its moves (move -> its list), how high off the floor it is drawn (a thing flying, picture px))
+	var life := 0.0
+	var max_life := 0.0
+	var moves := {}
+	var lift := 0.0
+	var walk_pace := 0.0
 
 	func _init(a, ww: Vector2, f: Vector2) -> void:
 		art = a
@@ -512,7 +537,7 @@ class Puppet extends Node2D:
 		return once and at >= art.length(list)
 
 	func show_now() -> void:
-		position = Iso.to_screen(world.x, world.y)
+		position = Iso.to_screen(world.x, world.y) - Vector2(0, lift)
 		var n: int = art.count(0, list)
 		if n == 0:
 			return
@@ -538,7 +563,7 @@ class Puppet extends Node2D:
 func puppet(art, at: Vector2, face: Vector2, what := "") -> Puppet:
 	var p := Puppet.new(art, Vector2(o) + at, face.normalized())
 	p.what = what
-	p.shadow = 12.0 if art == fm_art else 9.0
+	p.shadow = 12.0 if art == fm_art else (GOLEM_SHADOW if art == golem_art else 9.0)
 	stands.add_child(p)
 	puppets.append(p)
 	p.show_now()
@@ -559,6 +584,11 @@ func clear_puppets() -> void:
 	puppets = []
 	fm = null
 	raised = []
+	flying = []
+	for b in bursts:
+		if is_instance_valid(b["node"]):
+			b["node"].queue_free()
+	bursts = []
 
 
 func _face_heap(p: Puppet) -> void:
@@ -582,8 +612,13 @@ func _step_puppets(dt: float) -> void:
 						p.state = "path"
 						p.play("walk")
 				"rise":
+					# (the golem's shadow growing as it comes up out of the heap)
+					if p.art == golem_art:
+						p.shadow = GOLEM_SHADOW * clampf((p.at - 0.35) / 0.9, 0.0, 1.0)
 					if p.done():
 						p.state = "come"
+						if p.art == golem_art:
+							p.shadow = GOLEM_SHADOW
 						p.play("walk")
 				"path":
 					if p.way.is_empty():
@@ -598,15 +633,19 @@ func _step_puppets(dt: float) -> void:
 							p.world += p.face * minf(to.length(), p.pace * dt)
 				"come":
 					var to2: Vector2 = hero.world - p.world
-					if to2.length() > 1.1:
+					if to2.length() > (1.6 if p.art == golem_art else 1.1):
 						p.face = to2.normalized()
 						p.play("walk", true)
-						p.world += p.face * (p.pace * 0.6 * dt)
+						p.world += p.face * ((p.walk_pace if p.walk_pace > 0.0 else p.pace * 0.6) * dt)
 					else:
 						p.face = to2.normalized()
 						p.play("idle", true)
 				"fall":
 					pass
+				"blow":
+					if p.done():
+						p.state = "stand"
+						p.play("idle")
 		if p == fm and p.done() and p.list != "die":
 			_face_heap(p)
 			p.play("atHeap")
@@ -655,8 +694,9 @@ func at_heap() -> void:
 	fm.play("atHeap")
 
 
-## THE RAISING FROM THE HEAP: his claws thrown at it, his fire poured down onto it 0.8 s in, the heap shaking 0.6 s, the shriek at
-## 1.1 s (the breach pulsing with it), two dead clawing up out of its side nearer the hero, 0.16 s apart.
+## THE RAISING FROM THE HEAP: his claws thrown at it, his fire poured down onto it 0.8 s in (the heap shaking with it), and ONE
+## OSSUARY GOLEM hauled up out of its foot from then (its own clip, 2.0 s: its hand out at his shriek, 1.1 s, the breach pulsing
+## with it); the heap's bones bound into it, the heap a step smaller; standing, it comes for the hero.
 func raise_from_heap() -> void:
 	if fm == null:
 		return
@@ -665,17 +705,48 @@ func raise_from_heap() -> void:
 	var R: Dictionary = {"throw": 0.8, "shriek": 1.1, "pourTo": 1.6}
 	fire_from = t + float(R["throw"])
 	fire_to = t + float(R["pourTo"]) + 0.3
-	_soon(float(R["shriek"]) - SHAKE_LONG, func(): shake_t = t)
+	_soon(float(R["throw"]), func(): shake_t = t)
 	_soon(float(R["shriek"]), func(): pulse())
-	var near_side: float = -1.0 if hero.world.x < o.x + FAN_APEX.x else 1.0
-	for j in 2:
-		var at := Vector2(FAN_APEX.x + near_side * (0.55 + 0.75 * j) - 0.1, FAN_APEX.y - 0.35 - 0.2 * j)
-		_soon(float(R["shriek"]) + RAISE_APART * j, func():
-			var p := puppet(dead_art, at, Vector2(near_side * 0.4, 1.0), "raised")
-			p.play("heapOut")
-			p.state = "rise"
-			p.pace = TIDE_PACE
-			raised.append(p))
+	_soon(GOLEM_FROM, func():
+		var to: Vector2 = hero.world - w(GOLEM_AT.x, GOLEM_AT.y)
+		var p := puppet(golem_art, GOLEM_AT, Vector2(0.35 * signf(to.x - to.y), 1.0), "golem")
+		p.play("heapRise")
+		p.state = "rise"
+		p.shadow = 0.0
+		p.pace = float(GOLEM["pace"])
+		p.walk_pace = float(GOLEM["pace"])
+		p.life = float(GOLEM["life"])
+		p.max_life = float(GOLEM["life"])
+		p.moves = GOLEM["moves"]
+		raised.append(p))
+	# (its bones bound into the golem: the heap a step smaller, in the midst of a shake so that it never jumps)
+	_soon(GOLEM_FROM + GOLEM_SHRINK - SHAKE_LONG * 0.5, func(): shake_t = t)
+	_soon(GOLEM_FROM + GOLEM_SHRINK, func(): heap_sz = mini(heap_sz + 1, 2))
+
+
+## THE GOLEM'S SWING (its club, wound and held, round in a flash): its clip played where it stands.
+func golem_swing(p: Puppet) -> void:
+	p.state = "blow"
+	p.play(String(p.moves["swing"]))
+
+
+## THE GOLEM'S HURL: it hauls a skeleton up out of the bones underfoot, heaves it back and hurls it at `at` (a floor point, world):
+## the skeleton tumbling through the air on a low quick arc (art/action_f4_fx.ts hurlFly, hurlArc), bursting in a puff of bone dust
+## where it lands, the screen kicked.
+func golem_throw(p: Puppet, at: Vector2) -> void:
+	p.state = "blow"
+	var to: Vector2 = at - p.world
+	if to.length() > 0.01:
+		p.face = to.normalized()
+	p.play(String(p.moves["throw"]))
+	var face: Vector2 = p.face
+	var from: Vector2 = p.world + face * 0.9
+	_soon(float(GOLEM["hurlHit"]), func():
+		var d := from.distance_to(at)
+		var s := puppet(golem_art, from - Vector2(o), face, "hurled")
+		s.play("hurled")
+		s.shadow = 6.0
+		flying.append({"p": s, "from": from, "to": at, "t0": t, "fly": 0.34 + 0.045 * d, "arc": 10.0 + 3.2 * d, "z0": 70.0, "z1": 16.0}))
 
 
 ## THE SLIDE (his own move): the wind-up, the fan marked, the strike, the scree.
@@ -727,7 +798,7 @@ func fall() -> void:
 		fm.play("die")
 		fm.state = "fall"
 	for p in puppets:
-		if is_instance_valid(p) and p.what in ["raised", "tide"]:
+		if is_instance_valid(p) and p.what in ["raised", "tide", "golem"]:
 			p.state = "fall"
 			p.play("die")
 	heap_still = true
@@ -745,6 +816,39 @@ func drop_stone() -> void:
 
 # =================================================================================================
 # EACH FRAME
+
+## WHAT THE GOLEM HURLED, in the air: along its arc, its shadow growing under it; landing, it bursts in a puff of bone dust and
+## the screen kicks.
+func _step_flying() -> void:
+	for f in flying.duplicate():
+		var p: Puppet = f["p"]
+		if not is_instance_valid(p):
+			flying.erase(f)
+			continue
+		var k := clampf((t - float(f["t0"])) / float(f["fly"]), 0.0, 1.0)
+		p.world = Vector2(f["from"]).lerp(Vector2(f["to"]), k)
+		p.lift = lerpf(float(f["z0"]), float(f["z1"]), k) + 4.0 * float(f["arc"]) * k * (1.0 - k)
+		p.shadow = 4.0 + 8.0 * k
+		p.show_now()
+		if k >= 1.0:
+			flying.erase(f)
+			puppets.erase(p)
+			p.queue_free()
+			var to: Vector2 = f["to"]
+			var b := stand(data["breach"]["x"]["puff"][0], scr(to.x, to.y), to.x + to.y + 0.5)
+			bursts.append({"node": b, "t0": t})
+			kick_t = t
+			if hero.has_method("kick"):
+				hero.kick(4.0)
+	var P: Array = data["breach"]["x"]["puff"]
+	for b in bursts.duplicate():
+		var f := int((t - float(b["t0"])) * 24.0)
+		if f >= P.size():
+			b["node"].queue_free()
+			bursts.erase(b)
+		else:
+			set_pic(b["node"], P[f])
+
 
 func _step_breach() -> void:
 	var f := int(t * 6.0) % 4
@@ -1027,6 +1131,7 @@ func _process(dt: float) -> void:
 		if a["node"].get_meta("key") != keys[f]:
 			set_pic(a["node"], keys[f])
 	_step_puppets(dt)
+	_step_flying()
 	_step_breach()
 	_step_heap()
 	_step_slide()
