@@ -172,10 +172,12 @@ func _floor(d: int, endless: bool) -> void:
 		var seen := {}
 		for m in V["mdata"]["monsters"]:
 			var pid := int(m.get("packId", -1))
-			if rolled.has(pid) or _prized(m):
+			if rolled.has(pid):
 				continue
 			var id := int(m["id"])
 			seen[id] = true
+			if _prized(m):
+				continue
 			var f = by_id.get(id)
 			if f == null:
 				# (one more of a kept pack as an endless level's packs grow: main.gd grow_packs, a copy of one of it)
@@ -312,6 +314,17 @@ func _floor(d: int, endless: bool) -> void:
 	# 5 on good ground
 	faults = []
 	var map: FloorMap = M.map
+	# (the floor's files laid here by the check itself with the second visit's number: as the game laid it, one for one (6). On an
+	# endless level its packs grow after, by dice of their own (main.gd grow_packs): those grown are not of the visit's laying)
+	var keep_packs: Array = map.packs.duplicate()
+	var orig: Array = (L["packs"] as Array).duplicate()
+	map.packs = orig.duplicate()
+	var laid: Dictionary = Mo.duplicate(true)
+	ShuffleVisit.lay(laid, map, int(B["seed"]), {"pool": pool, "depth": d, "kinds": true})
+	map.packs = keep_packs
+	var laid_ids := {}
+	for m in laid["monsters"]:
+		laid_ids[int(m["id"])] = true
 	for m in B["mdata"]["monsters"]:
 		if not rb.has(int(m.get("packId", -1))):
 			continue
@@ -322,26 +335,40 @@ func _floor(d: int, endless: bool) -> void:
 	var near_now := _nearest_apart(B["mdata"]["monsters"])
 	if near_now < minf(near_file, ShuffleVisit.APART) - 0.001:
 		faults.append("two packs %.2f apart (the files' nearest %.2f)" % [near_now, near_file])
-	_line(faults.is_empty(), "%s: every one made anew on open floor; the nearest two of different packs %.2f apart (the files' %.2f) %s" % [tag, near_now, near_file, faults.slice(0, 6)])
+	# (and any two, of one pack too: none on another)
+	var any_file := _nearest_any(Mo["monsters"], {})
+	var any_now := _nearest_any((B["mdata"]["monsters"] as Array).filter(func(m): return laid_ids.has(int(m["id"]))), rb)
+	if any_now < minf(any_file, ShuffleVisit.APART) - 0.001:
+		faults.append("two %.2f apart (the files' nearest %.2f)" % [any_now, any_file])
+	_line(faults.is_empty(), "%s: every one made anew on open floor; the nearest two of different packs %.2f apart (the files' %.2f), the nearest two of those made anew and any other %.2f (the files' %.2f) %s" \
+		% [tag, near_now, near_file, any_now, any_file, faults.slice(0, 6)])
 	# 6 brought back
 	var run: Dictionary = Save.run_of(M)
 	Save.restore_run(M, JSON.parse_string(JSON.stringify(run)))
 	await _go(place, -1)
 	var C := _snap()
 	var diffs := 0
-	var cm: Array = C["mdata"]["monsters"]
-	var bm: Array = B["mdata"]["monsters"]
-	if cm.size() != bm.size():
-		diffs = absi(cm.size() - bm.size())
-	else:
-		for i in bm.size():
-			for k in ["id", "kind", "words", "half", "name", "maxLife", "x", "y", "packId"]:
-				if str(cm[i].get(k)) != str(bm[i].get(k)) and not _prized(cm[i]) and not _prized(bm[i]):
+	var lm: Array = laid["monsters"]
+	for V in [B, C]:
+		var at := {}
+		for m in V["mdata"]["monsters"]:
+			at[int(m["id"])] = m
+		for m in lm:
+			var o = at.get(int(m["id"]))
+			if o == null:
+				diffs += 1
+				continue
+			if _prized(o):
+				continue
+			for k in ["kind", "words", "half", "name", "maxLife", "dmgMin", "speed", "xp", "x", "y", "packId", "figure"]:
+				if str(o.get(k)) != str(m.get(k)):
 					diffs += 1
 					break
-	_line(int(C["seed"]) == int(B["seed"]) and diffs == 0, "%s: the run written and read back, the floor laid again (visit %d): %d monsters of %d otherwise" % [tag, int(C["seed"]), diffs, bm.size()])
+		if not endless and (V["mdata"]["monsters"] as Array).size() != lm.size():
+			diffs += 1
+	_line(int(C["seed"]) == int(B["seed"]) and diffs == 0, "%s: the run written and read back, the floor laid again (visit %d): of the %d monsters the visit lays, %d otherwise than on the visit before it or than the files laid by its number here" % [tag, int(C["seed"]), lm.size(), diffs])
 	# 7 the pay, over 20 visits
-	var keep_packs: Array = map.packs.duplicate()
+	keep_packs = map.packs.duplicate()
 	var pay0 := 0.0
 	for m in Mo["monsters"]:
 		if not bool(m.get("boss", false)):
@@ -350,8 +377,8 @@ func _floor(d: int, endless: bool) -> void:
 	var nums: Array = []
 	for i in 20:
 		var data: Dictionary = Mo.duplicate(true)
+		map.packs = orig.duplicate()
 		ShuffleVisit.lay(data, map, 77000 + i * 131, {"pool": pool, "depth": d, "kinds": true})
-		map.packs = keep_packs.duplicate()
 		var pay := 0.0
 		for m in data["monsters"]:
 			if not bool(m.get("boss", false)):
@@ -413,6 +440,20 @@ func _pace_of_kind(Mo: Dictionary, m: Dictionary) -> bool:
 		if str(f["kind"]) == str(m["kind"]) and absf(float(f["speed"]) / (1.0 + 0.35 * _share(f, "swift")) - base) < 0.0005:
 			return true
 	return false
+
+
+## (the nearest two monsters stand, one of them of packs `of` (all, if none given))
+func _nearest_any(ms: Array, of: Dictionary) -> float:
+	var best := INF
+	for i in ms.size():
+		var a: Dictionary = ms[i]
+		var pa := Vector2(float(a["x"]), float(a["y"]))
+		for j in range(i + 1, ms.size()):
+			var b: Dictionary = ms[j]
+			if not of.is_empty() and not of.has(int(a.get("packId", -1))) and not of.has(int(b.get("packId", -1))):
+				continue
+			best = minf(best, pa.distance_to(Vector2(float(b["x"]), float(b["y"]))))
+	return best
 
 
 ## (the nearest two monsters of different packs stand, over the floor)

@@ -26,7 +26,7 @@
 ##   floor and that place (which kinds a floor or an area has and how often, a kind's pack size, a road's pack smaller, an elite
 ##   room's yellow, bats never led, the gardeners' corner theirs...); no kind comes where none of it stood, and their pictures are
 ##   the floor's own. Its members are that pack's as the files have them (their pictures, forms, life, blows, pace, pay), its
-##   number theirs (one more than its spot held stands near it, as above).
+##   number theirs (those more than its spot held each stand near it, as one more does above, and nearer than 10 tiles).
 ##   ITS WORDS: as many as it had, drawn anew from the words found at this level (game.ts drawWords: loot.gd words_found_at, the
 ##   level's own: the city's from floor 11, the High City's from 16), never two of Flame, Frost and Lightning; a blue pack's on every
 ##   one of it, a yellow pack's on its leader and at half on his minions (`half`). What the words make, as game.ts spawn makes it:
@@ -247,7 +247,7 @@ static func _place(ms: Array, spot: Dictionary, map: FloorMap, taken: Array, rng
 
 static func _free(spot: Dictionary, room: Dictionary, map: FloorMap, taken: Array, rng: RandomNumberGenerator) -> Vector2:
 	var mid: Vector2 = spot["mid"]
-	for r in range(0, 6):
+	for r in range(0, 10):
 		var ok: Array = []
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
