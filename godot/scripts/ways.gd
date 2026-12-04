@@ -160,6 +160,7 @@ func _open() -> void:
 		return
 	state = "opening"
 	_t = 0.0
+	_next_is_his()
 	match kind:
 		"stair":
 			_stair = _stair_for()
@@ -190,6 +191,18 @@ func _open() -> void:
 		sfx.play("thunder", -8.0)
 	main.say_way(kind, false)
 	_show()
+
+
+## THE NEXT ACT'S FIRST FLOOR HIS AS THE BOSS FALLS (floors 10 and 15): the town's waypoint leads on to it (floor 11, the city;
+## floor 16, the High City) from the moment the boss is dead, not only once the way on is walked into. His words, 4 Dec 2026, on
+## the iPhone: “There's no way to get to the high city from town after you've defeated level 15”: the boss beaten and the floor
+## left any other way (by its own waypoint, a death, the app closed), the waypoint led back down to the floor just won, the next
+## never reached (the floors of an act each have a waypoint at their start that is reached as he comes in; 11 and 16 are come to
+## only by the town's). Not on an endless level, nor in the practice room.
+func _next_is_his() -> void:
+	var n: int = map.depth
+	if (n == 10 or n == 15) and not main.in_endless and not main.practice and main.has_floor(n + 1):
+		main.way_depth = maxi(main.way_depth, n + 1)
 
 
 ## Which way on this floor has: the stairwell, floor 3's door, floor 4's cave, floor 5's shaft, the descent's way on ("" none).
