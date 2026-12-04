@@ -40,6 +40,7 @@ const CellRow := preload("res://scripts/cell_row.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
+const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
 ## (the checks: the Bells made on an endless level whatever its luck, by this seed; less, the level's own luck)
 var bells_seed := -1
 const Fx := preload("res://scripts/fx.gd")
@@ -367,6 +368,19 @@ func royal_packs(data: Dictionary) -> int:
 			m["royal"] = r
 		n += 1
 	return n
+
+
+## A FLOOR'S PACKS LAID ANEW EACH VISIT: the number this visit to `where` lays its packs by: the saved one, if the game was brought
+## back onto this very floor; the one given (the checks); else a new one.
+var _visit_kept := {}
+func _visit_seed_for(where: String) -> int:
+	if str(_visit_kept.get("place", "")) == where and int(_visit_kept.get("seed", -1)) >= 0:
+		return int(_visit_kept["seed"])
+	if visit_next >= 0:
+		var s := visit_next
+		visit_next = -1
+		return s
+	return randi() & 0x7fffffff
 
 
 func grow_packs(data: Dictionary, level: int) -> int:
@@ -754,6 +768,21 @@ var _chained_mdata := {}
 ## the level's luck for them, or -1: act1/altar_rooms.gd)
 var floor_mdata := {}
 var altar_seed := -1
+## A FLOOR'S PACKS LAID ANEW EACH VISIT (shuffle_visit.gd; his words, 3 Dec 2026: “Can I get a different seed for a level if I die
+## or leave it?”, and “If the monsters and chests can be done easily that would be nice, then add the floors changing to the list for
+## later”): each time he comes onto a floor, story or endless, its ordinary packs dealt out afresh among its ordinary pack spots, by
+## the visit's own number; its map, bosses, keybearers, quest pieces and set rooms as they are. Gameplay, no look of its own: ON.
+const SHUFFLE_EACH_VISIT := true
+## (the visit's number and the floor it is of, kept with the run (save.gd `visit`), so that a game brought back onto that floor lays
+## it as before; any other coming onto a floor rolls a new one. `visit_next`: the next visit's number, given (the checks), or -1;
+## `visit_keep`: the saved one, {place, seed}, good for the first place laid after the game is brought back. `visit_lay`: what was
+## dealt where: shuffle_visit.gd lay; `visit_mdata`, the monsters as dealt)
+var visit_place := ""
+var visit_seed := -1
+var visit_next := -1
+var visit_keep := {}
+var visit_lay := {}
+var visit_mdata := {}
 ## (FLOORS 16 TO 20 BESIDES THEIR FIGHTS: the clockwork songbird, the whole court, the captain's voice: act3/quest1620.gd)
 var quest1620
 ## (ACT 2, THE BELLS, the city floors' event: act2/bells.gd)
@@ -1803,6 +1832,14 @@ func _build(where: String, arrive: String) -> void:
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
 	place = where
+	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: no visit's number while he is anywhere but a floor; the saved one good only for the first
+	# place laid after the game is brought back)
+	visit_place = ""
+	visit_seed = -1
+	visit_lay = {}
+	visit_mdata = {}
+	_visit_kept = visit_keep
+	visit_keep = {}
 	hero.in_town = is_home(where)
 	# (ENDLESS MODE: in town he is on no endless level; the waypoint takes him back to the one he reached)
 	if not where.begins_with("floor") and where != "final":
@@ -2014,6 +2051,12 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/monsters.json"))
+		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
+		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
+			visit_seed = _visit_seed_for(where)
+			visit_place = where
+			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed)
+			visit_mdata = mdata
 		if where != "final":
 			grow_packs(mdata, endless_power() if in_endless else int(map.depth))
 		# (ENDLESS ANY LEVEL: the royals' packs on an endless level of any floor, by the level's luck: royal_packs)
@@ -4537,6 +4580,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SPLASH SHARP: check_splash.gd)
 	if _arg("only") == "splash":
 		await preload("res://scripts/check_splash.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: check_shuffle_each_visit.gd)
+	if _arg("only") == "shuffle":
+		await preload("res://scripts/check_shuffle_each_visit.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
