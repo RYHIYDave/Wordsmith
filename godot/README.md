@@ -3041,6 +3041,32 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   the Mage, the Warrior, and the flurry alone. Nothing else touched; BOSS_FEAR ON (the Chained One and, on this branch, the
   Headsman), BOSS_HIT_HARDER OFF.
 
+## Each boss his own switch; the act1 bosses wired; the Hollow Stag tuned (the Design-and-Build lane, 4 Dec 2026; his switch OFF)
+
+- EACH BOSS HIS OWN SWITCH (`boss_fear.gd LIVE`): a kind acts by his FEAR entry only while BOSS_FEAR and his own switch are on
+  (`Fear.has`, `val`, `move`); the Chained One and the Headsman on (as they were), the Hollow Stag and the Drowned Eye OFF.
+  `WS_FEAR_ON=stag,eye` / `WS_FEAR_OFF=...` for a run; `Fear.set_live(kind, on)` for a check. The profile run and its film turn
+  the fought boss's switch with the side (off: today; on: his entry).
+- EVERY ACT1 BOSS WIRED (`act1.gd`): each move's `rate` (its clock and pictures; a script's own rate set in `start` wins),
+  `after`, `cooldown`, `first`, `near`, `far`, `chain` (begun at once as it ends, ready, the hero in reach and sight) and `hit`
+  (`m.fear_move` while it acts), and the walk's `pace`, read from his entry by the move's id without his kind ("stag:gore" is
+  `stag.gore`). Off, or no entry: every number his act's own, as before.
+- THE HOLLOW STAG (`act1/stag.gd`): `pace` (his bounds as quick, each as long), `stareEvery` (6), `standFor` (0.25 s); his
+  landing checks read his gore's `far` and his charge's `near`/`far`; his charge's lane is drawn by the charge's own clock (a
+  rate). His entry: Design's tune, part k of docs/gameplay/bosses_and_barrier.md (life x1.25, blows x2.6, gore x1.65, the charge
+  on a gore, every 2.5 s).
+- THE DROWNED EYE (`act1/colossus.gd`, `colossus_fight.gd`): `slamRate`, `eyeRate`, `gazeRate` (his tentacles' slams, his eye's
+  slam, his gazes: their clocks and pictures), each of his blows named for its own `hit` (`a1.lastBy`, `fear_move`).
+- THE PROFILE RUN (`check_boss_profile.gd`) reads the Stag (his gore's sweep, his charge's lane, the wood's new edge) and the
+  Drowned Eye (his fight's threats read every frame from `colossus_fight.gd`: slams, waves and the crash, the shovel's hooks and
+  the snap, the gaze, the bile and its pools, the eye's slam, the siege's bolts; the player goes for the nearest tentacle his blows
+  reach, his body in phase 3; the obelisks not lit, as in practice: `M.practice` on for his fights). Each fight line names the
+  boss's words. `WS_PROFILE_FILEWORDS=1`: his file's words, not rolled for the visit (the run and the film).
+- CHECKS: `--only=bossprofile --boss=stag` (headless, 11 minutes, 24 fights won: part k's table); with `WS_PROFILE_FILEWORDS=1`;
+  `--only=bossprofilefilm --boss=stag` (xvfb). `--only=bossfearlife`: 12 of 14 right; lines 2 and 10 (the Chained One's and the
+  Headsman's story life) read 1580 and 493 for 1215 and 641: the boss's words now rolled each visit (BOSS_WORDS_EACH_VISIT, Vast
+  and the like) change his life after the multiplier; not of this branch (its levers lines all right).
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes

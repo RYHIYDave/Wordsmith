@@ -31,7 +31,11 @@
 ## move, when the hero is nearer than its `near` (his own bound aside, the dash's picture, made side-on to the hero: 1.5 tiles a
 ## bound, so the tiles are taken in whole bounds; unset, none: today); HIS ENTRY below is Design's tune (part j) and Build's
 ## bounds; `--fear=headsman.<lever>=` tries his numbers for a run. The other bosses are wired one by one, each with a table here
-## and his script reading it as chained.gd does.
+## and his script reading it as chained.gd does. EVERY ACT1 BOSS (act1.gd, 4 Dec 2026: the Hollow Stag and the others of his kind of
+## script) reads his moves' rate, after, cooldown, first, near, far, chain and hit, and his walk's pace, by the move's id without his
+## kind ("stag:gore" is "gore"). THE HOLLOW STAG (stag.gd): his bounds' pace, stareEvery, standFor. THE DROWNED EYE (colossus.gd,
+## colossus_fight.gd): slamRate, eyeRate, gazeRate, and each of his blows by its name (slam, wave, crash, scrape, snap, gaze, eye,
+## bile). A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
 static var BOSS_FEAR := true

@@ -973,6 +973,10 @@ func film(main, hero, d: String) -> void:
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
 	var was: bool = Fear.BOSS_FEAR
 	var was_live: bool = Fear.live(kind)
+	# (WS_PROFILE_FILEWORDS=1: his file's words both sides, so that the two films meet the same boss)
+	var was_roll: bool = M.visit_roll
+	if OS.get_environment("WS_PROFILE_FILEWORDS") == "1":
+		M.visit_roll = false
 	HeroS.BOSS_HIT_HARDER = false
 	for side in ["off", "on"]:
 		Fear.BOSS_FEAR = side == "on"
@@ -1015,3 +1019,4 @@ func film(main, hero, d: String) -> void:
 			", ".join(rec.get("blows", []).map(func(x): return "%s #%d %.0f%%" % [x["mv"], x["idx"], float(x["share"]) * 100.0])), str(rec.get("begun_ids", [])), str(rec.get("warned", []))])
 	Fear.BOSS_FEAR = was
 	Fear.set_live(kind, was_live)
+	M.visit_roll = was_roll
