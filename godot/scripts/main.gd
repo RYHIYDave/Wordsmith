@@ -6766,10 +6766,15 @@ func _floor2_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	print("COURT: at ", h.world, " zone ", look._zone, " dark ", look._dark.material.get_shader_parameter("dark_a"), " vignette ", look.vignette_now)
 	await _snap(dir + "/61_the_first_courtyard.png")
-	r = map.rooms[17]
+	# (the floor's first guardian's court, a far court under the sky: room 17 on floor 2 as it was; on floor 2 longer, room 17 is the
+	# cell row's first hall, its first guardian's court room 31)
+	for rr in map.rooms:
+		if rr.get("kind", "") == "guardian":
+			r = rr
+			break
 	h.world = Vector2(float(r["x"]) + 2.5, float(r["y"]) + 2.5)
 	await _wait(0.5)
-	print("FAR COURT: at ", h.world, " zone ", look._zone)
+	print("FAR COURT: at ", h.world, " (room ", r["id"], ") zone ", look._zone)
 	await _snap(dir + "/62_by_a_far_wall_the_sky.png")
 	var Y: Dictionary = look.data["zones"]["yard"]
 	h.world = Vector2(float(Y["x"]) + 3.5, float(Y["y"]) + 10.5)
