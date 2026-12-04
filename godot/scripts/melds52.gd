@@ -122,6 +122,18 @@ static func makes(a: String, b: String) -> String:
 	return ""
 
 
+## Does a designed meld take this rune, with any other, while its switch is on (or do two of it make its level 2)? So a later
+## rune (the city's, the High City's) goes into the wordsmith's hollows: Hexing with Lightning is Jinx (inventory.gd _ws_problem).
+static func melds_any(w: String) -> bool:
+	if makes(w, w) != "":
+		return true
+	for m in T()["melds"]:
+		var of: Array = T()["of"][m]
+		if (of[0] == w or of[1] == w) and makes(of[0], of[1]) != "":
+			return true
+	return false
+
+
 ## Is it one of the city's melds or level 2 runes?
 static func is_city(w) -> bool:
 	return w is String and T().get("city", []).has(w)

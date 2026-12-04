@@ -3139,7 +3139,7 @@ func _ws_problem(w: String) -> String:
 		return "A melded word melds no further"
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: the runes of floors 1 to 10 go in; a second of one, a damage
 	# rune's or one of the eleven's that rank up)
-	if Melds52.ON and Words.ids().slice(0, 16).has(w):
+	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
 		if meld_in.has(w) and str(Words.word(w)["kind"]) != "damage" and Melds52.makes(w, w) == "":
 			return "This rune has no level 2"
 		if meld_in.find(null) < 0:
@@ -3181,7 +3181,7 @@ func _ms_lay(w: String) -> void:
 
 ## The hint on a word's card while his half is melding (ui/meld.ts wordHint).
 func _ws_hint(w: String) -> String:
-	if Melds52.ON and Words.ids().slice(0, 16).has(w):
+	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
 		return "The wordsmith melds two different runes into one, or two of one rune into its next level."
 	if w == "volatile":
 		return "The wordsmith melds Volatile with a damage word into one."
