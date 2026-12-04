@@ -46,7 +46,7 @@ import { CARD_FACE } from '../src/render/royal_cards';
 import { keySprite, springSprite } from '../src/art/quest1620';
 import { ITEM_ROOM, STAT_INFO, flatPair, imbueItem, imbueLines, imbueOptions, imbueOptionsFor, itemMods, itemRoom, itemValue, kindName, modLines, rarityFor, starterWeapon, statGroup } from '../src/game/items';
 import { CLASSES, FIRST_WORD, VENDOR_IDS, WORDS, vendorStock, wordGrowth, wordsAt } from '../src/game/defs';
-import { TUNE, ATTR_GIVES, LOOT2 } from '../src/game/defs';
+import { TUNE, ATTR_GIVES, LOOT2, classWeapon } from '../src/game/defs';
 import { FURNACE_WORD, QUEST_TEXT } from '../src/game/quests15';
 import { QUEST_MARKS, SPEAK_BACK, SPEAK_WHERE } from '../src/game/quest_marks';
 import { WORD_COLOR, itemPic, makeIconArt } from '../src/art/icons';
@@ -335,6 +335,43 @@ for (let depth = 2; depth <= 20; depth++) {
   byDepth[String(depth)] = here;
   const lv = (here['0'] as { ilvl: number }[]).reduce((a, it) => a + it.ilvl, 0) / here['0'].length;
   tally.push(`floor ${depth}: ${POOLS.map(([q, n]) => `${n} of quality ${q}`).join(', ')}; an ordinary piece's level ${lv.toFixed(1)} on average`);
+}
+// THE NEW CLASSES' OWN WEAPONS IN THE DROPS: the Tinkerer's wrench, the Warlock's demonic tome and the Brawler's wraps. His words,
+// 4 Dec 2026: “Are all the weapon types in the game cause I've never seen a wrench”; asked whether wrenches, tomes and wraps should
+// drop like the other weapons: “Yes obviously”. The pools above are a Warrior's (the game finds a class's own weapon for that
+// class alone: items.ts pickBase), and Godot drops them for every hero, so they held none. Each pool is given, after its own
+// pieces (which are left as they were), as many of each of the three as a bow, a staff or a wand comes to there: a main hand is
+// 18 in 100 pieces (items.ts SLOT_WEIGHTS), and the half of those not of the weapon in hand (HELD_PIECE_CHANCE) is split evenly
+// among the four kinds a Warrior may find, so 0.18 x 0.5 / 4 of the pool each. Every piece is the game's own: rolled by
+// rollGear for a new hero of that class on that floor, at that quality (its rarity, its name tier, its damage, its price as
+// the game has them), the first that comes up of his own weapon kept; a unique is left out, as Godot leaves it out of a pool.
+const OWN_WEAPON_SHARE = (0.18 * 0.5) / 4;
+const ownClasses = (Object.keys(CLASSES) as ClassId[]).filter((c) => classWeapon(c) !== null);
+for (const [d, here] of Object.entries(byDepth)) {
+  const added: string[] = [];
+  for (const [ci, c] of ownClasses.entries()) {
+    const own = classWeapon(c);
+    // (a seed of its own for each class and floor: on the one seed the three would roll the same names and properties in step)
+    const g = new Game(c, (seed * 7919 + 1000 * (ci + 1) + Number(d)) >>> 0);
+    g.depth = Number(d);
+    g.enterDungeon();
+    const rollOwn = (q: number): Item => (g as unknown as { rollGear(q: number): Item }).rollGear(q);
+    let n = 0;
+    for (const [q, size] of POOLS) {
+      const want = Math.round(size * OWN_WEAPON_SHARE);
+      for (let k = 0; k < want; k++) {
+        let it = rollOwn(q);
+        for (let tries = 0; it.weapon !== own || it.rarity === 3; tries++) {
+          if (tries > 5000) throw new Error(`no ${own} for a ${c} on floor ${d}`);
+          it = rollOwn(q);
+        }
+        here[String(q)].push(plain(it));
+        n++;
+      }
+    }
+    added.push(`${n} ${own}`);
+  }
+  tally.push(`floor ${d}: the new classes' own weapons added, ${added.join(', ')}`);
 }
 // (QUESTS1115: THE ARMOURER'S PICK for the clapper, game.ts handIn1115: a fully modded rare of each of CLAPPER_REWARD.slots (gloves,
 // boots, a helm: two prefixes and two suffixes, items.ts rollFullRare), rolled at the level the game rolls them at, max(1, power,
