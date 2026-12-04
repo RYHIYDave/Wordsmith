@@ -52,7 +52,7 @@ func run(main, hero, dir: String) -> void:
 	await M._key(KEY_E)
 	await M._wait(0.3)
 	var kinds: Array = loot.gamble_kinds()
-	_line(p0 == "E: Stranger" and inv.visible and inv.svc == "stranger" and kinds.size() == 14,
+	_line(p0 == "E: Stranger" and inv.visible and inv.svc == "stranger" and kinds.size() == 17,
 		"'%s': his half, %d kinds to throw for (%s)" % [p0, kinds.size(), ", ".join(kinds.map(func(k): return k["name"]))])
 	# (a throw for a Ring coming up from floor 5: the game's price, its piece a ring of floor 5's level, in the bag)
 	var ring := -1

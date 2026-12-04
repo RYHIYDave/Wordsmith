@@ -1,20 +1,27 @@
 ## CHECKS: THE NEW CLASSES' OWN WEAPONS IN THE DROPS (his words, 4 Dec 2026: “Are all the weapon types in the game cause I've never
 ## seen a wrench”; asked whether wrenches, tomes and wraps should drop like the other weapons: “Yes obviously”), `--only=classweapons
 ## --shots=<dir>`, in town. The pools (tools/godot_loot.ts) were a Warrior's: greatswords, bows, staves and wands only. Now:
-##   1. every floor's pools hold 15 of each of the Tinkerer's wrench, the Warlock's demonic tome and the Brawler's wraps (7, 4, 2 and 2
-##      of the four pools), as many as a bow, a staff or a wand comes to there; none a unique; each name tier only where its item
-##      level allows it (Steel, Chained, Studded from 5; War, Pact, War from 10);
+##   1. every floor's weapons (as many as the Warrior's pools rolled) split evenly among the seven kinds, the greatsword, bow, staff,
+##      wand, the Tinkerer's wrench, the Warlock's demonic tome and the Brawler's wraps; none a unique; each name tier only where its
+##      item level allows it (Steel, Chained, Studded from 5; War, Pact, War from 10);
 ##   2. their numbers in line with the others' at the same floor, tier and level: the wraps' damage the greatsword's, the tome's
 ##      damage and critical chance the wand's, the wrench's damage a second within a tenth of the wand's; each one's price before its
 ##      properties (`vbase`) the greatsword's of the same tier and level;
 ##   3. the drops themselves (loot.gd roll_gear, at floors 1, 5, 10, 15, 20, from an ordinary monster, a better one, a hoard, a boss):
-##      each of the three drops on every one of those floors, at every rarity over them, each as often as a bow, a staff or a wand
-##      within a half to twice their mean, and none flooding;
+##      every kind of weapon on every one of those floors, the three at every rarity, each within 0.7 to 1.4 times the mean of the
+##      seven (the greatsword too), and weapons still 15 to 21 in 100 of all drops;
 ##   4. the starters and the uniques as they were: the six heroes' first weapons' numbers and pictures, the eighteen uniques that are
 ##      a wrench, a tome or wraps, and the unique skins' ids (skins.gd OF_UNIQUE) all uniques still;
 ##   5. a Warrior may wear one, as he may a bow (no hero is kept from any weapon), and it stays what it is (his greatswords alone
 ##      become his axe or hammer: loot.gd for_him);
-##   6. three stills: the gear screen with one of each in the bag, each one's card in turn (a finger's tap on it).
+##   6. a Warrior's own weapon (his greatswords made his greatsword, battle axe or warhammer: for_him) drops for him, on floor 10, about
+##      as often whichever he holds, and as often as any hero's own;
+##   7. the vendors (roll_shops, 400 restocks at level 10 for a Warrior, a Tinkerer, a Brawler, a Warlock): ten pieces a shelf, the
+##      rolled main hands each kind within 10% of an even share (the armourer's greatsword, bow, wrench, wraps; the mystic's staff, wand,
+##      tome), the plain weapons the game's for him (his own weapon's after the vendor's own, CLASS_WEAPON_VENDOR);
+##   8. the stranger: his 17 kinds in order, the three after the other weapons at the same price, 60 throws for each giving that kind;
+##   9. five stills: the gear screen with one of each in the bag, each one's card in turn (a finger's tap on it); the stranger with the
+##      wrench picked; the armourer's shelf for a Tinkerer.
 ## A line a step (CLASSWEAPONS nn).
 extends RefCounted
 
@@ -33,6 +40,7 @@ var L
 
 const OWN := ["Wrench", "Demonic Tome", "Brawler's Wraps"]
 const OTHERS := ["Bow", "Staff", "Wand"]
+const ALL := ["Greatsword", "Bow", "Staff", "Wand", "Wrench", "Demonic Tome", "Brawler's Wraps"]
 const TIERS := {
 	"Wrench": ["Iron Wrench", "Steel Wrench", "War Wrench"],
 	"Demonic Tome": ["Demonic Tome", "Chained Tome", "Pact Tome"],
@@ -112,6 +120,7 @@ func run(main, _hero, out: String) -> void:
 	var nums_ok := true
 	var nums_said: Array = []
 	var near := {}
+	var weapons_by_floor := {}
 	for d in range(1, 21):
 		var f := _floor(d)
 		var by := {}
@@ -119,18 +128,24 @@ func run(main, _hero, out: String) -> void:
 			for it in f[q]:
 				if it["weapon"]:
 					by[str(it["kind"])] = int(by.get(str(it["kind"]), 0)) + 1
-		var per_q := []
-		for q in ["0", "1", "2", "4"]:
-			per_q.append((f[q] as Array).filter(func(it): return OWN.has(str(it["kind"])) and str(it["kind"]) == "Wrench").size())
-		for k in OWN:
-			if int(by.get(k, 0)) != 15:
+		var tot := 0
+		for k in ALL:
+			tot += int(by.get(k, 0))
+		for k in ALL:
+			if absf(float(by.get(k, 0)) - tot / 7.0) > 3.0:
 				counts_ok = false
-				counts_said += " floor %d %s %d;" % [d, k, int(by.get(k, 0))]
-		if per_q != [7, 4, 2, 2]:
+				counts_said += " floor %d %s %d of %d;" % [d, k, int(by.get(k, 0)), tot]
+		if tot < 100 or tot > 130:
 			counts_ok = false
-			counts_said += " floor %d wrenches by pool %s;" % [d, per_q]
+			counts_said += " floor %d %d weapons;" % [d, tot]
+		for q in f:
+			var inq := ALL.map(func(k): return (f[q] as Array).filter(func(it): return str(it["kind"]) == k).size())
+			if inq.max() - inq.min() > 1:
+				counts_ok = false
+				counts_said += " floor %d pool %s %s;" % [d, q, inq]
+		weapons_by_floor[d] = tot
 		if d in [1, 10, 20]:
-			near[d] = "%s" % [OWN.map(func(k): return "%s %d" % [k, int(by.get(k, 0))]) + OTHERS.map(func(k): return "%s %d" % [k, int(by.get(k, 0))]) + ["Greatsword %d" % int(by.get("Greatsword", 0))]]
+			near[d] = "%d weapons: %s" % [tot, ", ".join(PackedStringArray(ALL.map(func(k): return "%s %d" % [k, int(by.get(k, 0))])))]
 		for q in f:
 			for it in f[q]:
 				if not OWN.has(str(it["kind"])):
@@ -165,7 +180,7 @@ func run(main, _hero, out: String) -> void:
 				if not gs.is_empty() and absf(float(it["vbase"]) / float(gs["vbase"]) - 1.0) > 0.02:
 					nums_ok = false
 					nums_said.append("%s worth %s vs %s %s" % [it["base"], it["vbase"], gs["base"], gs["vbase"]])
-	_line(counts_ok, "every floor 1 to 20: 15 wrenches, 15 tomes, 15 wraps (7, 4, 2, 2 of the four pools); floor 1 %s, floor 10 %s, floor 20 %s%s" % [near[1], near[10], near[20], counts_said])
+	_line(counts_ok, "every floor 1 to 20: its weapons (100 to 130 of its 640 pieces, as the Warrior's pools rolled them) split evenly among the seven kinds, each within 3 of a seventh, each pool's within 1 of each other; floor 1 %s; floor 10 %s; floor 20 %s%s" % [near[1], near[10], near[20], counts_said])
 	_line(tiers_ok, "each a main hand, plain, magic or rare, never a unique, each name tier only from its level (5, 10)%s" % tiers_said)
 	_line(nums_ok and cmp.values().all(func(c): return c > 20), "their numbers the others' at the same floor, tier and level: wraps = greatsword (%d compared), tome = wand (%d), wrench's damage a second within 10%% of the wand's (%d), price = greatsword's%s" % [cmp["Brawler's Wraps"], cmp["Demonic Tome"], cmp["Wrench"], "" if nums_said.is_empty() else " %s" % [nums_said.slice(0, 6)]])
 	# a sample of the numbers, for the report
@@ -184,6 +199,7 @@ func run(main, _hero, out: String) -> void:
 	# --- 3: THE DROPS THEMSELVES
 	var was_map = L.map
 	var fm := FakeMap.new()
+	var warrior_own := {}
 	var drops_ok := true
 	var drops_said: Array = []
 	var rar := {"Wrench": [0, 0, 0], "Demonic Tome": [0, 0, 0], "Brawler's Wraps": [0, 0, 0]}
@@ -204,19 +220,23 @@ func run(main, _hero, out: String) -> void:
 		L.map = was_map
 		total += all
 		var mean := 0.0
-		for k in OTHERS:
-			mean += float(c.get(k, 0)) / 3.0
+		var wsum := 0
+		for k in ALL:
+			mean += float(c.get(k, 0)) / 7.0
+			wsum += int(c.get(k, 0))
 		var here: Array = []
-		for k in OWN:
+		for k in ALL:
 			var ratio := float(c.get(k, 0)) / maxf(1.0, mean)
 			here.append("%s %d" % [k, int(c.get(k, 0))])
-			if int(c.get(k, 0)) == 0 or ratio < 0.5 or ratio > 2.0:
+			if int(c.get(k, 0)) == 0 or ratio < 0.7 or ratio > 1.4:
 				drops_ok = false
-		here += OTHERS.map(func(k): return "%s %d" % [k, int(c.get(k, 0))])
-		here.append("Greatsword %d" % int(c.get("Greatsword", 0)))
+		var share := float(wsum) / float(all)
+		if share < 0.15 or share > 0.21:
+			drops_ok = false
+		here.append("weapons %.1f%% of drops" % (100.0 * share))
 		drops_said.append("floor %d of %d: %s" % [d, all, ", ".join(PackedStringArray(here))])
 	L.map = was_map
-	_line(drops_ok, "rolled %d drops (loot.gd roll_gear): each of the three on every floor, each within a half to twice a bow's, staff's or wand's: %s" % [total, "; ".join(PackedStringArray(drops_said))])
+	_line(drops_ok, "rolled %d drops (loot.gd roll_gear): every kind of weapon on every floor, each within 0.7 to 1.4 times the mean of the seven (the greatsword too), weapons 15 to 21%% of all: %s" % [total, "; ".join(PackedStringArray(drops_said))])
 	_line(rar.values().all(func(a): return a[0] > 0 and a[1] > 0 and a[2] > 0), "and at every rarity (plain, magic, rare): %s" % [rar])
 	# --- 4: THE STARTERS AND THE UNIQUES AS THEY WERE
 	var st_ok := true
@@ -279,20 +299,140 @@ func run(main, _hero, out: String) -> void:
 	L.bag = was_bag
 	L.derive()
 	_line(worn_ok and kept.all(func(b): return b), "a Warrior wears a wrench as he may a bow, and none of the three becomes his axe or hammer (for_him)")
-	# --- 6: THE STILLS
+	# --- 6: A WARRIOR'S OWN WEAPON: his greatswords become his greatsword, axe or hammer (for_him); how often it drops for him, floor 10
+	var was_w: String = L.hero.weapon
+	var own_said: Array = []
+	for w in ["greatsword", "battleaxe", "warhammer"]:
+		L.cls = "warrior"
+		L.hero.weapon = w
+		fm.depth = 10
+		L.map = fm
+		var got := {}
+		var rolls := 5000
+		for i in rolls:
+			var it: Dictionary = L.for_him(L.roll_gear(0))
+			got[str(it.get("kind", ""))] = int(got.get(str(it.get("kind", "")), 0)) + 1
+		L.map = was_map
+		var his := str(L._arms[w]["kind"])
+		warrior_own[w] = int(got.get(his, 0))
+		own_said.append("holding a %s: %d of %d drops his (%.1f%%), %d greatswords, %d wrenches" % [his, int(got.get(his, 0)), rolls, 100.0 * int(got.get(his, 0)) / rolls, int(got.get("Greatsword", 0)) if w != "greatsword" else 0, int(got.get("Wrench", 0))])
+	L.hero.weapon = was_w
+	L.cls = was_cls
+	var fair: bool = warrior_own.values().all(func(x): return x > 0)
+	for w in warrior_own:
+		fair = fair and absf(float(warrior_own[w]) / float(warrior_own["greatsword"]) - 1.0) < 0.3 and float(warrior_own[w]) / 5000.0 > 0.015
+	_line(fair, "a Warrior's own weapon drops for him about as often whichever he holds, as any hero's own does (a seventh of the weapons): %s" % "; ".join(PackedStringArray(own_said)))
+	# --- 7: THE VENDORS (loot.gd roll_shops)
+	var was_shops: Dictionary = L.shops.duplicate(true)
+	var was_stocked: Dictionary = L.stocked.duplicate(true)
+	var was_level: int = L.level
+	var was_cleared: int = L.cleared
+	L.level = 10
+	L.cleared = 10
+	var v_ok := true
+	var v_said: Array = []
+	var want_plain := {"warrior": [["Greatsword", "Bow"], ["Staff", "Wand"]], "tinkerer": [["Greatsword", "Bow", "Wrench"], ["Staff", "Wand"]],
+		"brawler": [["Greatsword", "Bow", "Brawler's Wraps"], ["Staff", "Wand"]], "warlock": [["Greatsword", "Bow"], ["Staff", "Wand", "Demonic Tome"]]}
+	var even := {"armourer": ["Greatsword", "Bow", "Wrench", "Brawler's Wraps"], "mystic": ["Staff", "Wand", "Demonic Tome"]}
+	for c in ["warrior", "tinkerer", "brawler", "warlock"]:
+		L.cls = c
+		var rolled := {"armourer": {}, "mystic": {}}
+		var plains := {"armourer": [], "mystic": []}
+		for i in 400:
+			L.roll_shops()
+			for id in ["armourer", "mystic"]:
+				var v: Dictionary = (L._vendors[id].get("classes", {}) as Dictionary).get(c, L._vendors[id])
+				var stock: Array = L.shops[id]
+				var nw := (v["weapons"] as Array).size()
+				if i == 0:
+					plains[id] = stock.slice(0, nw).map(func(it): return str(it["kind"]))
+				if stock.size() != 10:
+					v_ok = false
+				for j in range(nw, stock.size()):
+					if str(stock[j]["slot"]) == "mainhand":
+						var k := str(stock[j]["kind"])
+						rolled[id][k] = int(rolled[id].get(k, 0)) + 1
+		for id in ["armourer", "mystic"]:
+			var r: Dictionary = rolled[id]
+			var sum := 0
+			for k in r:
+				sum += int(r[k])
+			for k in even[id]:
+				if absf(float(r.get(k, 0)) / maxf(1.0, float(sum)) - 1.0 / (even[id] as Array).size()) > 0.1:
+					v_ok = false
+			if r.keys().any(func(k): return not (even[id] as Array).has(k)):
+				v_ok = false
+		if plains["armourer"] != want_plain[c][0] or plains["mystic"] != want_plain[c][1]:
+			v_ok = false
+		v_said.append("%s: plain %s / %s; rolled main hands, armourer %s, mystic %s" % [c, plains["armourer"], plains["mystic"], rolled["armourer"], rolled["mystic"]])
+	L.cls = was_cls
+	L.level = was_level
+	L.cleared = was_cleared
+	L.shops = was_shops
+	L.stocked = was_stocked
+	_line(v_ok, "400 restocks of each class's shelves at level 10: ten pieces each, the rolled main hands each kind within 10%% of an even share, the plain weapons the game's for him: %s" % "; ".join(PackedStringArray(v_said)))
+	# --- 8: THE STRANGER
+	var kinds: Array = L.gamble_kinds()
+	var kn: Array = kinds.map(func(k): return str(k["name"]))
+	var g_ok: bool = kn == ["Greatsword", "Bow", "Wand", "Staff", "Demonic Tome", "Wrench", "Brawler's Wraps", "Shield", "Quiver", "Focus", "Helmet", "Armour", "Gloves", "Belt", "Boots", "Ring", "Amulet"]
+	var g_said: Array = []
+	var was_gold: int = L.gold
+	for k in range(4, 7):
+		g_ok = g_ok and L.gamble_price(k) == L.gamble_price(0)
+		var got := {}
+		var rr := [0, 0, 0]
+		for i in 60:
+			L.bag = []
+			L.gold = 1000000
+			if L.gamble(k) != "":
+				g_ok = false
+				continue
+			var it: Dictionary = L.bag[0]
+			got[str(it["kind"])] = int(got.get(str(it["kind"]), 0)) + 1
+			if int(it["rarity"]) <= 2:
+				rr[int(it["rarity"])] += 1
+		g_ok = g_ok and int(got.get(kn[k], 0)) >= 55 and got.keys().all(func(x): return x == kn[k])
+		g_said.append("%s at %d gold (a greatsword %d): %s, plain/magic/rare %s" % [kn[k], L.gamble_price(k), L.gamble_price(0), got, rr])
+	L.gold = was_gold
+	L.bag = was_bag
+	_line(g_ok, "the stranger's %d kinds %s; 60 throws for each of the three, each its own kind: %s" % [kn.size(), kn, "; ".join(PackedStringArray(g_said))])
+	# --- 9: THE STILLS
 	L.bag = [pick["Wrench"], pick["Demonic Tome"], pick["Brawler's Wraps"]]
 	var inv = M._inv
 	inv.toggle()
 	await M._wait(0.3)
 	inv._press("tab", "gear")
-	var names := ["classweapons_01_wrench_card", "classweapons_02_tome_card", "classweapons_03_wraps_card"]
+	var shots := ["classweapons_01_wrench_card", "classweapons_02_tome_card", "classweapons_03_wraps_card"]
 	for i in 3:
 		inv._picked = {}
 		inv._tap_piece("bag", i)
 		inv.queue_redraw()
 		await M._wait(0.25)
-		await M._snap(dir + "/" + names[i] + ".png")
+		await M._snap(dir + "/" + shots[i] + ".png")
 	inv._picked = {}
 	inv.toggle()
 	L.bag = was_bag
+	await M._wait(0.2)
+	L.gold = 5000
+	inv.open_service("stranger")
+	inv.gm_pick = 5
+	inv.queue_redraw()
+	await M._wait(0.3)
+	await M._snap(dir + "/classweapons_04_stranger_wrench.png")
+	inv.toggle()
+	await M._wait(0.2)
+	L.cls = "tinkerer"
+	L.level = 10
+	L.cleared = 10
+	L.roll_shops()
+	inv.open_shop("armourer")
+	await M._wait(0.3)
+	await M._snap(dir + "/classweapons_05_armourer_for_a_tinkerer.png")
+	inv.toggle()
+	L.cls = was_cls
+	L.level = was_level
+	L.cleared = was_cleared
+	L.shops = was_shops
+	L.stocked = was_stocked
+	L.gold = was_gold
 	print("CLASSWEAPONS DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])

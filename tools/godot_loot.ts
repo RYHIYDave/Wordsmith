@@ -45,7 +45,7 @@ import { royalCrests } from '../src/art/royal_crest';
 import { CARD_FACE } from '../src/render/royal_cards';
 import { keySprite, springSprite } from '../src/art/quest1620';
 import { ITEM_ROOM, STAT_INFO, flatPair, imbueItem, imbueLines, imbueOptions, imbueOptionsFor, itemMods, itemRoom, itemValue, kindName, modLines, rarityFor, starterWeapon, statGroup } from '../src/game/items';
-import { CLASSES, FIRST_WORD, VENDOR_IDS, WORDS, vendorStock, wordGrowth, wordsAt } from '../src/game/defs';
+import { CLASSES, CLASS_WEAPON_NAME, CLASS_WEAPON_VENDOR, FIRST_WORD, VENDOR_IDS, WORDS, vendorStock, wordGrowth, wordsAt } from '../src/game/defs';
 import { TUNE, ATTR_GIVES, LOOT2, classWeapon } from '../src/game/defs';
 import { FURNACE_WORD, QUEST_TEXT } from '../src/game/quests15';
 import { QUEST_MARKS, SPEAK_BACK, SPEAK_WHERE } from '../src/game/quest_marks';
@@ -336,42 +336,58 @@ for (let depth = 2; depth <= 20; depth++) {
   const lv = (here['0'] as { ilvl: number }[]).reduce((a, it) => a + it.ilvl, 0) / here['0'].length;
   tally.push(`floor ${depth}: ${POOLS.map(([q, n]) => `${n} of quality ${q}`).join(', ')}; an ordinary piece's level ${lv.toFixed(1)} on average`);
 }
-// THE NEW CLASSES' OWN WEAPONS IN THE DROPS: the Tinkerer's wrench, the Warlock's demonic tome and the Brawler's wraps. His words,
-// 4 Dec 2026: “Are all the weapon types in the game cause I've never seen a wrench”; asked whether wrenches, tomes and wraps should
-// drop like the other weapons: “Yes obviously”. The pools above are a Warrior's (the game finds a class's own weapon for that
-// class alone: items.ts pickBase), and Godot drops them for every hero, so they held none. Each pool is given, after its own
-// pieces (which are left as they were), as many of each of the three as a bow, a staff or a wand comes to there: a main hand is
-// 18 in 100 pieces (items.ts SLOT_WEIGHTS), and the half of those not of the weapon in hand (HELD_PIECE_CHANCE) is split evenly
-// among the four kinds a Warrior may find, so 0.18 x 0.5 / 4 of the pool each. Every piece is the game's own: rolled by
-// rollGear for a new hero of that class on that floor, at that quality (its rarity, its name tier, its damage, its price as
-// the game has them), the first that comes up of his own weapon kept; a unique is left out, as Godot leaves it out of a pool.
+// THE NEW CLASSES' OWN WEAPONS IN THE DROPS, AND EVERY KIND OF WEAPON AS OFTEN AS THE NEXT: the Tinkerer's wrench, the Warlock's
+// demonic tome and the Brawler's wraps among them. His words, 4 Dec 2026: “Are all the weapon types in the game cause I've never seen
+// a wrench”; asked whether wrenches, tomes and wraps should drop like the other weapons: “Yes obviously”. The pools above are a
+// Warrior's: the game finds a class's own weapon for that class alone (items.ts pickBase), and half his main hands are the weapon in
+// his hand (HELD_PIECE_CHANCE), so they held no wrench, tome or wraps and five greatswords to each bow, staff or wand; and Godot
+// drops them for every hero. So each pool keeps everything it rolled but its weapons, and its weapons, as many as it rolled (the
+// count of weapons in the loot unchanged), are rolled again split evenly among the seven kinds (EVEN_WEAPONS): the four any hero
+// finds and the three classes' own; where they do not split evenly, the odd ones go to a different kind in each pool, in turn.
+// Every piece is the game's own: rolled by rollGear for a new hero on that floor, at that quality (its rarity, its name tier, its
+// damage, its price as the game has them), a Warrior's for the four, a hero of the class for its own weapon, the first that comes
+// up of the kind wanted kept; a unique is left out, as Godot leaves it out of a pool. EVEN_WEAPONS false: the Warrior's weapons as
+// rolled, the three classes' own added after them, as many as a bow, a staff or a wand comes to (0.18 x 0.5 / 4 of the pool).
+const EVEN_WEAPONS = true;
 const OWN_WEAPON_SHARE = (0.18 * 0.5) / 4;
 const ownClasses = (Object.keys(CLASSES) as ClassId[]).filter((c) => classWeapon(c) !== null);
+const FOUND: [WeaponKind, ClassId][] = [
+  ...(['greatsword', 'bow', 'wand', 'staff'] as WeaponKind[]).map((w): [WeaponKind, ClassId] => [w, 'warrior']),
+  ...ownClasses.map((c): [WeaponKind, ClassId] => [classWeapon(c) as WeaponKind, c]),
+];
 for (const [d, here] of Object.entries(byDepth)) {
-  const added: string[] = [];
-  for (const [ci, c] of ownClasses.entries()) {
-    const own = classWeapon(c);
-    // (a seed of its own for each class and floor: on the one seed the three would roll the same names and properties in step)
-    const g = new Game(c, (seed * 7919 + 1000 * (ci + 1) + Number(d)) >>> 0);
+  // (a seed of its own for each kind and floor: on the one seed they would roll the same names and properties in step)
+  const rollers = FOUND.map(([w, c], ki) => {
+    const g = new Game(c, (seed * 7919 + 1000 * (ki + 1) + Number(d)) >>> 0);
     g.depth = Number(d);
     g.enterDungeon();
-    const rollOwn = (q: number): Item => (g as unknown as { rollGear(q: number): Item }).rollGear(q);
-    let n = 0;
-    for (const [q, size] of POOLS) {
-      const want = Math.round(size * OWN_WEAPON_SHARE);
-      for (let k = 0; k < want; k++) {
-        let it = rollOwn(q);
-        for (let tries = 0; it.weapon !== own || it.rarity === 3; tries++) {
-          if (tries > 5000) throw new Error(`no ${own} for a ${c} on floor ${d}`);
-          it = rollOwn(q);
-        }
-        here[String(q)].push(plain(it));
-        n++;
+    return (q: number): Item => {
+      let it = (g as unknown as { rollGear(q: number): Item }).rollGear(q);
+      for (let tries = 0; it.weapon !== w || it.rarity === 3; tries++) {
+        if (tries > 20000) throw new Error(`no ${w} for a ${c} on floor ${d}`);
+        it = (g as unknown as { rollGear(q: number): Item }).rollGear(q);
       }
-    }
-    added.push(`${n} ${own}`);
+      return it;
+    };
+  });
+  const made = FOUND.map(() => 0);
+  for (const [qi, [q, size]] of POOLS.entries()) {
+    const list = here[String(q)] as { slot: string }[];
+    const keep = EVEN_WEAPONS ? list.filter((it) => it.slot !== 'mainhand') : list;
+    const weapons = list.length - keep.length;
+    const want = FOUND.map((_, ki) => {
+      if (!EVEN_WEAPONS) return ki < 4 ? 0 : Math.round(size * OWN_WEAPON_SHARE);
+      const odd = (ki - Number(d) * POOLS.length - qi + 70 * FOUND.length) % FOUND.length;
+      return Math.floor(weapons / FOUND.length) + (odd < weapons % FOUND.length ? 1 : 0);
+    });
+    const out: unknown[] = [...keep];
+    want.forEach((nw, ki) => {
+      for (let k = 0; k < nw; k++) out.push(plain(rollers[ki](q)));
+      made[ki] += nw;
+    });
+    here[String(q)] = out;
   }
-  tally.push(`floor ${d}: the new classes' own weapons added, ${added.join(', ')}`);
+  tally.push(`floor ${d}: its weapons${EVEN_WEAPONS ? ' rolled again, evenly' : ', the new classes\' own added'}: ${FOUND.map(([w], ki) => `${made[ki]} ${w}`).join(', ')}`);
 }
 // (QUESTS1115: THE ARMOURER'S PICK for the clapper, game.ts handIn1115: a fully modded rare of each of CLAPPER_REWARD.slots (gloves,
 // boots, a helm: two prefixes and two suffixes, items.ts rollFullRare), rolled at the level the game rolls them at, max(1, power,
@@ -401,11 +417,28 @@ const VENDOR_ROLLS = 200;
 const vendorRng = new LootRNG(1703);
 const vendors: Record<string, unknown> = {};
 const vendorPlain: Record<string, unknown[]> = {};
+// THE NEW CLASSES' OWN WEAPONS AT THE VENDORS (his “Yes obviously”, 4 Dec 2026, as in the drops above): each vendor's rolled main hands
+// may be any of the three his (defs.ts CLASS_WEAPON_VENDOR: the armourer the wraps and the wrench, the mystic the demonic tome), for
+// every hero, as often as his other kinds (the pools are even: EVEN_WEAPONS); and for a hero of that class the game's own shelf
+// (vendorStock: his weapon's plain one after the vendor's own, in the place of the first rolled main hand), its kinds the game's for
+// him (`classes`; loot.gd roll_shops takes his class's where there is one).
+const classVendorRng = new LootRNG(1704);
 for (const id of VENDOR_IDS) {
   const v = vendorStock(id, 'warrior');
+  const ownHere = ownClasses.map((c) => classWeapon(c) as WeaponKind).filter((w) => CLASS_WEAPON_VENDOR[w as keyof typeof CLASS_WEAPON_VENDOR] === id);
+  const ownNames = ownHere.map((w) => CLASS_WEAPON_NAME[w as keyof typeof CLASS_WEAPON_NAME]);
   const kindsOf = (slot: 'mainhand' | 'offhand'): string[] => [...new Set(Array.from({ length: VENDOR_ROLLS }, () => kindName(rollItem(10, vendorRng, { slot, weapons: v.weapons, cls: 'warrior' }))))].sort();
-  vendors[id] = { weapons: [...v.weapons], slots: [...v.slots], kinds: { mainhand: kindsOf('mainhand'), offhand: kindsOf('offhand') } };
-  for (const w of v.weapons) vendorPlain[w] = Array.from({ length: 20 }, (_, i) => plain(plainWeapon(w, i + 1)));
+  const withOwn = (l: string[]): string[] => [...new Set([...l, ...ownNames])].sort();
+  vendors[id] = { weapons: [...v.weapons], slots: [...v.slots], kinds: { mainhand: withOwn(kindsOf('mainhand')), offhand: kindsOf('offhand') } };
+  const classes: Record<string, unknown> = {};
+  for (const c of ownClasses) {
+    const vc = vendorStock(id, c);
+    if (vc === v || JSON.stringify(vc) === JSON.stringify(v)) continue;
+    const kindsFor = (slot: 'mainhand' | 'offhand'): string[] => [...new Set(Array.from({ length: VENDOR_ROLLS }, () => kindName(rollItem(10, classVendorRng, { slot, weapons: vc.weapons, cls: c }))))].sort();
+    classes[c] = { weapons: [...vc.weapons], slots: [...vc.slots], kinds: { mainhand: withOwn(kindsFor('mainhand')), offhand: kindsFor('offhand') } };
+  }
+  (vendors[id] as Record<string, unknown>).classes = classes;
+  for (const w of [...v.weapons, ...ownHere]) vendorPlain[w] = Array.from({ length: 20 }, (_, i) => plain(plainWeapon(w, i + 1)));
 }
 vendors.plain = vendorPlain;
 tally.push(`the vendors: ${VENDOR_IDS.map((id) => `${id} ${JSON.stringify((vendors[id] as { kinds: unknown }).kinds)}`).join(', ')}; plain ${Object.keys(vendorPlain).join(', ')} at item levels 1 to 20`);
@@ -436,7 +469,39 @@ for (let depth = 1; depth <= 20; depth++) {
     [0, 1, 2].map((rarity) => Array.from({ length: GAMBLE_N }, () => plain(forHim(rollItem(Math.max(1, depth), rng, { slot: kind.slot, rarity: rarity as 0 | 1 | 2, weapons: kind.weapon ? [kind.weapon] : undefined, cls: 'warrior' }))))),
   );
 }
-tally.push(`the stranger: ${gambleKindsList.length} kinds (${gambleKindsList.map((k) => k.name).join(', ')}), a throw ${gamble.price['1'].join('/')} gold coming up from floor 1, ${gamble.price['10'].join('/')} from floor 10; ${GAMBLE_N} pieces of each quality for each kind and floor`);
+// THE NEW CLASSES' OWN WEAPONS AT THE STRANGER'S (his “Yes obviously”, 4 Dec 2026, as in the drops above): the wrench, the demonic
+// tome and the wraps among what he throws for, for every hero, after the other weapons (where gambleKinds puts a hero's own), each
+// its price and its pieces as the game has them for a hero of that class (gamblePrice, rollItem as gamble() rolls them), on a roll
+// of their own so that every other kind's pieces stay as they were.
+{
+  const at = gambleKindsList.filter((k) => k.slot === 'mainhand').length;
+  const ownKinds: { name: string; slot: string; weapon: string; icon: string }[] = [];
+  const ownPrice: Record<string, number[]> = {};
+  const ownPieces: Record<string, unknown[][][]> = {};
+  for (const [ci, c] of ownClasses.entries()) {
+    const own = classWeapon(c) as WeaponKind;
+    const g0 = new Game(c, seed);
+    const k0 = g0.gambleKinds().find((k) => k.weapon === own && k.slot === 'mainhand');
+    if (!k0) throw new Error(`no ${own} at the stranger's for a ${c}`);
+    const key = `${k0.icon}:0`;
+    if (!pics.has(key)) pics.set(key, itemPic(icons, k0.icon, 0));
+    ownKinds.push({ name: k0.name, slot: k0.slot, weapon: own, icon: key });
+    for (let depth = 1; depth <= 20; depth++) {
+      const gc = new Game(c, (seed * 7919 + 5000 + 100 * ci + depth) >>> 0);
+      gc.depth = depth;
+      const ki = gc.gambleKinds().findIndex((k) => k.weapon === own && k.slot === 'mainhand');
+      (ownPrice[String(depth)] ??= []).push(gc.gamblePrice(ki));
+      const rng = (gc as unknown as { rng: Parameters<typeof rollItem>[1] }).rng;
+      (ownPieces[String(depth)] ??= []).push([0, 1, 2].map((rarity) => Array.from({ length: GAMBLE_N }, () => plain(rollItem(Math.max(1, depth), rng, { slot: 'mainhand', rarity: rarity as 0 | 1 | 2, weapons: [own], cls: c })))));
+    }
+  }
+  gamble.kinds.splice(at, 0, ...(ownKinds as typeof gamble.kinds));
+  for (let depth = 1; depth <= 20; depth++) {
+    gamble.price[String(depth)].splice(at, 0, ...ownPrice[String(depth)]);
+    gamble.pieces[String(depth)].splice(at, 0, ...ownPieces[String(depth)]);
+  }
+}
+tally.push(`the stranger: ${gamble.kinds.length} kinds (${gamble.kinds.map((k) => k.name).join(', ')}), a throw ${gamble.price['1'].join('/')} gold coming up from floor 1, ${gamble.price['10'].join('/')} from floor 10; ${GAMBLE_N} pieces of each quality for each kind and floor`);
 // (QUESTS1620: THE WHOLE COURT, the stranger's, and THE CAPTAIN'S VOICE, the knight-captain's, game.ts handIn1620 and captainUsed:
 // a unique of his pool, or where there is none a fully modded rare, an amulet, a ring or a belt (the court's), a weapon of the kind
 // in his hand (the captain's), at max(1, power, min(20, floors cleared)). The uniques are not in the Godot version: the rares, for

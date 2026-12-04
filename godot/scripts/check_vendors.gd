@@ -38,7 +38,10 @@ func _names(id: String) -> Array:
 ## piece of each slot he sells, plain, magic or rare, of item level `d` (the last two `d` + 1, never past 20); none above `most`.
 func _shaped(d: int, most: int) -> String:
 	var loot = M.loot
-	var v: Dictionary = loot._vendors
+	var v: Dictionary = {}
+	for id in ["armourer", "mystic"]:
+		# (a Tinkerer's, a Brawler's or a Warlock's own shelf where the game has one: loot.gd roll_shops, `classes`)
+		v[id] = (loot._vendors[id].get("classes", {}) as Dictionary).get(loot.cls, loot._vendors[id])
 	for id in ["armourer", "mystic"]:
 		var stock: Array = loot.shops[id]
 		var slots: Array = v[id]["slots"]

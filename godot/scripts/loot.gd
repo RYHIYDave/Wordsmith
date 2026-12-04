@@ -3051,7 +3051,9 @@ func roll_shops() -> void:
 	if deeper != d:
 		lists[deeper] = _lists_at(deeper)
 	for id in ["armourer", "mystic"]:
-		var v: Dictionary = _vendors[id]
+		# (THE NEW CLASSES' OWN WEAPONS: a Tinkerer's or a Brawler's armourer, a Warlock's mystic, as the game stocks them for him: his
+		# weapon's plain one after the vendor's own, in the place of the first rolled main hand: tools/godot_loot.ts `classes`)
+		var v: Dictionary = (_vendors[id].get("classes", {}) as Dictionary).get(cls, _vendors[id])
 		var stock: Array = []
 		for w in v["weapons"]:
 			stock.append(for_him((_vendors["plain"][w] as Array)[d - 1].duplicate(true)))
