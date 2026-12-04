@@ -1512,7 +1512,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		if mk > 0.0 and mgr.hero != null and is_instance_valid(mgr.hero):
 			var MI: Dictionary = Words.data()["last"]["mirroring"]
 			mirror_t = MI["backEvery"]
-			var back := maxf(1.0, roundf(dmg * float(MI["back"]) * mk))
+			# (only the harm it really takes: no more than its life and its shield left; his word, 3 Dec 2026: “Only what it really took”)
+			var took := minf(dmg, maxf(0.0, life + shield))
+			var back := maxf(1.0, roundf(took * float(MI["back"]) * mk))
 			_tell({"t": "mirrorBack", "x0": world.x, "y0": world.y, "x1": mgr.hero.world.x, "y1": mgr.hero.world.y, "n": back})
 			mgr.hero.last.rec("mirror_back")
 			mgr.hero.hurt_by(back, "phys", [], {}, null, world)
