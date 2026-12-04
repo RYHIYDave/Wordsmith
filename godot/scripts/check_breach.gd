@@ -278,7 +278,7 @@ func _stills() -> void:
 	R.heap_sz = 0
 	R.sl = {}
 	# 11. THE SHAFT, 14. THE TALLY, 12. THE CART, 13. THE STRONGBOX
-	_put(-16.2, -15.6, Vector2(-1, -1))
+	_put(-15.2, -14.2, Vector2(-1, -1))
 	await _still("11_shaft_14_tally")
 	R.drop_stone()
 	await M._wait(0.12)
@@ -286,7 +286,7 @@ func _stills() -> void:
 	M.get_viewport().get_texture().get_image().save_png("%s/still_11_shaft_stone.png" % dir)
 	_put(-6.0, -10.0, Vector2(-1, -1))
 	await _still("12_cart")
-	_put(-17.2, -10.2, Vector2(-1, 0))
+	_put(-17.0, -13.4, Vector2(-1, 1))
 	await _still("13_strongbox_shut")
 	R.box_t = R.t - 0.14
 	await _still("13_strongbox_opening")
@@ -294,19 +294,19 @@ func _stills() -> void:
 	await _still("13_strongbox_open")
 	R.box_t = -99.0
 	# 15. THE TIDE'S DEAD beside the Brawler; 16. HIM, front and back, beside the Brawler
-	var d1 = R.puppet(R.dead_art, Vector2(-2.6, -11.5), Vector2(1, 1), "look")
-	var d2 = R.puppet(R.dead_art, Vector2(-1.4, -12.6), Vector2(-1, -1), "look")
+	var d1 = R.puppet(R.dead_art, Vector2(-9.2, -10.0), Vector2(1, 1), "look")
+	var d2 = R.puppet(R.dead_art, Vector2(-6.4, -12.0), Vector2(-1, -1), "look")
 	d1.play("idle")
 	d2.play("walk")
-	_put(-2.0, -11.0, Vector2(1, 0))
+	_put(-6.5, -9.0, Vector2(-1, 0))
 	await _still("15_tide_dead_beside_the_brawler")
 	d1.queue_free()
 	d2.queue_free()
-	var f1 = R.puppet(R.fm_art, Vector2(-10.2, -12.2), Vector2(1, 1), "look")
-	var f2 = R.puppet(R.fm_art, Vector2(-8.8, -13.3), Vector2(-1, -1), "look")
+	var f1 = R.puppet(R.fm_art, Vector2(-10.6, -11.0), Vector2(1, 1), "look")
+	var f2 = R.puppet(R.fm_art, Vector2(-7.4, -12.9), Vector2(-1, -1), "look")
 	f1.play("atHeap")
 	f2.play("atHeap")
-	_put(-9.4, -12.2, Vector2(1, 0))
+	_put(-6.6, -9.4, Vector2(-1, 0))
 	await _still("16_fm_front_back_beside_the_brawler")
 	f1.queue_free()
 	f2.queue_free()
@@ -338,7 +338,7 @@ func _walk_film() -> void:
 	var way: Array = [_at(5.5, -0.5), _at(5.5, -11.6), _at(4.0, -12.1), _at(-6.0, -12.0), _at(-9.3, -13.0)]
 	var st := {"leg": 0, "raised": false, "slid": false, "arrived": -1, "pulsed": false, "tide": false, "came": [false]}
 	var start_walk := 135
-	await _rec("walk", 980, func(i):
+	await _rec("walk", 600, func(i):
 		if i == 18 and not st["pulsed"]:
 			st["pulsed"] = true
 			R.pulse()

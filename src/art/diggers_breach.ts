@@ -66,6 +66,13 @@ const noise = K.noise;
 const noiseP = K.noiseP;
 const fbm = K.fbm;
 const fbm4 = K.fbm4;
+/**
+ * Smooth noise of `f` cells a tile (f whole) that repeats every four tiles, as a floor's run of tiles does: fbm4's three octaves at
+ * a frequency of its own. (fbm4 itself scaled, fbm4(x * 2.4), repeats every 4 / 2.4 tiles: a seam at every run's end, and at the
+ * finer scales the same few cells over and over, a lattice the eye picks out.)
+ */
+const fbmT = (x: number, y: number, k: number, f: number): number =>
+  0.55 * noiseP(x * f, y * f, k, 4 * f) + 0.3 * noiseP(x * 2 * f, y * 2 * f, k + 11, 8 * f) + 0.15 * noiseP(x * 4 * f, y * 4 * f, k + 23, 16 * f);
 const FIRE = EMBER;
 /** THE DRIFT'S ROCK: the chapel kit's mine rock taken a step darker and browner (2f 2: "darker and browner than the chapel's grey"). */
 export const DRIFT_ROCK: R5 = ['#0d0a09', '#1a1412', '#281e1a', '#382a23', '#4c3a2f'];
@@ -359,22 +366,22 @@ export const BREACH_FLOOR_KINDS: readonly BreachFloorKind[] = ['flags', 'drift',
 
 /** The drift's floor: trodden earth, grit of the rock, a stone here and there, wheel-ruts' dust. */
 function driftAt(x: number, y: number): string {
-  const n = fbm4(x * 2.2, y * 2.2, 1301);
+  const n = fbmT(x, y, 1301, 2);
   let k = n > 0.62 ? 3 : n < 0.35 ? 1 : 2;
   const g = hash(Math.floor(x * 24), Math.floor(y * 24), 1303);
   if (g > 0.93) k += 1;
   else if (g < 0.05) k -= 1;
   // (a stone: lit on its upper-left rim)
-  const st = fbm4(x * 6, y * 6, 1305);
-  if (st > 0.71) return ROCK[fbm4(x * 6 - 0.05, y * 6 + 0.05, 1305) < st - 0.02 ? 4 : 2];
+  const st = fbmT(x, y, 1305, 6);
+  if (st > 0.71) return ROCK[fbmT(x - 0.008, y + 0.008, 1305, 6) < st - 0.02 ? 4 : 2];
   return DIRT[clampK(k)];
 }
 /** The gallery's raked earth: the miners' rakes' grooves across it, broken; grit. */
 function earthAt(x: number, y: number): string {
   const c = driftAt(x + 7, y + 3);
   // (the rake's teeth drawn along x in runs, the grooves wavering, broken where the earth was trodden)
-  const g = (y * 5 + (fbm4(x * 0.8, y * 0.8, 1311) - 0.5) * 1.2) % 1;
-  if (fbm4(x * 1.1, y * 1.1, 1313) > 0.46) {
+  const g = (y * 5 + (fbmT(x, y, 1311, 1) - 0.5) * 1.2) % 1;
+  if (fbmT(x, y, 1313, 1) > 0.46) {
     if (g < 0.12) return DIRT[0];
     if (g < 0.2) return DIRT[3];
   }
@@ -383,20 +390,20 @@ function earthAt(x: number, y: number): string {
 /** Ore spilled from the baskets over the earth, in lumps: dull rust. */
 function oreAt(x: number, y: number): string {
   const c = earthAt(x, y);
-  const n = fbm4(x * 1.4, y * 1.4, 1321);
-  if (n < 0.5) return c;
-  const l = fbm4(x * 7, y * 7, 1323);
-  if (l < 0.55) return n > 0.58 ? ORE[1] : c;
-  const e = fbm4(x * 7 - 0.06, y * 7 + 0.06, 1323);
+  const n = fbmT(x, y, 1321, 1);
+  if (n < 0.6) return c;
+  const l = fbmT(x, y, 1323, 7);
+  if (l < 0.55) return n > 0.66 ? ORE[1] : c;
+  const e = fbmT(x - 0.009, y + 0.009, 1323, 7);
   return e < l - 0.02 ? ORE[4] : l > 0.66 ? ORE[3] : ORE[2];
 }
 /** Bone dust over the earth, `t` thick (1 to 3): drifts of it, then the floor white with it at the heap's foot. */
 function dustAt(x: number, y: number, t: number): string {
   const base = t >= 3 ? DUSTW[2] : earthAt(x, y);
-  const n = fbm4(x * 2.4, y * 2.4, 1331 + t);
+  const n = fbmT(x, y, 1331 + t, 2);
   const cover = [0, 0.36, 0.62, 1.1][t];
   if (n > 1 - cover) {
-    const g = fbm4(x * 8, y * 8, 1333);
+    const g = fbmT(x, y, 1333, 8);
     let k = t + (g > 0.62 ? 1 : g < 0.36 ? -1 : 0);
     if (t === 3) k = 3 + (g > 0.6 ? 1 : g < 0.3 ? -1 : 0);
     // (chips of bone in it)
@@ -404,6 +411,34 @@ function dustAt(x: number, y: number, t: number): string {
     return DUSTW[clampK(k)];
   }
   return base;
+}
+/**
+ * THE BONE DUST ROUND THE HEAP, as one field: (a, b) in the heap's own frame (a along its wall, b out from it; the slide's fan's apex
+ * at (1.5, 2)), thickening toward its foot until the floor is white there, thinning to bare raked earth some seven tiles out; never a
+ * tile's edge in it.
+ */
+function heapDustAt(a: number, b: number): string {
+  const r = Math.hypot(a - FAN.apexA, (b - FAN.apexB) * 0.85);
+  const cover = Math.max(0, Math.min(1.08, 1.25 - r / 4.3));
+  const n = fbmT(a, b, 1351, 2);
+  if (n <= 1.02 - cover) return cover > 0.8 ? DUSTW[2] : oreAt(a, b);
+  if (hash(Math.floor(a * 20), Math.floor(b * 20), 1335) > 0.968) return BONE[4];
+  const g = fbmT(a, b, 1353, 8);
+  const t = 1 + 2 * Math.min(1, cover + (n - (1.02 - cover)) * 0.8);
+  return DUSTW[clampK(Math.round(t) + (g > 0.62 ? 1 : g < 0.36 ? -1 : 0))];
+}
+/** The heap's dust field's tiles: { "dx,dy": tile } from the heap's footprint's top vertex, laid along x or along y. */
+export function heapDustTiles(alongX: boolean): Record<string, Sprite> {
+  const out: Record<string, Sprite> = {};
+  for (let da = -8; da <= 10; da++) for (let db = -1; db <= 10; db++) {
+    // (a tile only where some of it is within the dust's reach)
+    const ca = Math.max(da, Math.min(da + 1, FAN.apexA));
+    const cb = Math.max(db, Math.min(db + 1, FAN.apexB));
+    if (Math.hypot(ca - FAN.apexA, (cb - FAN.apexB) * 0.85) > 6.0) continue;
+    const [dx, dy] = alongX ? [da, db] : [db, da];
+    out[`${dx},${dy}`] = K.tileOf((x, y) => (alongX ? heapDustAt(x, y) : heapDustAt(y, x)), dx, dy);
+  }
+  return out;
 }
 /** The breach's own foot: the rock and earth it spilled over the flags (either side of the way: the chapel kit's rubble). */
 export function breachFloor(kind: BreachFloorKind, tx: number, ty: number): Sprite {
@@ -427,7 +462,7 @@ export function breachFloor(kind: BreachFloorKind, tx: number, ty: number): Spri
       return K.rubbleTile(tx % 2 === 0 ? 'x' : 'y');
     case 'spill':
       // (the threshold of the breach: rock grit and earth trodden over the broken flags)
-      return at((x, y) => (fbm4(x * 3, y * 3, 1341) > 0.45 ? driftAt(x, y) : K.floorAt(x, y)));
+      return at((x, y) => (fbmT(x, y, 1341, 3) > 0.45 ? driftAt(x, y) : K.floorAt(x, y)));
   }
 }
 

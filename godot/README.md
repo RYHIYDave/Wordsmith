@@ -4428,3 +4428,51 @@ the Stoker put under a third of his life so that his furnace bursts), `gates` (t
 locks, the temple door with the keybearers' own keys, the furnace with the Stoker's own gear; and whether the boss's hall
 can be walked to before and after), `waypoint`, `heights`, `traps`,
 `map` (the small map, the large one and the pause panel, by the keys and the pointer too).
+
+## Floor 4's diggers' breach: its place, the tide's dead, the lesser fleshmancer's new clips (the Art lane, 4 Dec 2026; BREACH_LOOK OFF until his yes to the films)
+
+Card 8 of the plan, `docs/gameplay/cell_row_and_diggers_breach.md`, parts 2c to 2f, "What Art must draw": the sixteen pieces of
+part 2f, in floor 4's colours (look A's chapel, `art/chapel.ts`, where it is the chapel; the mine's brown rock, look B's break-in,
+where it is the miners'), drawn here and laid in a test room for the films. Nothing of it is in floor 4 as the game lays it: where
+the breach goes in the floor, the tide and the heap as the game's own rules (who comes out, how often, his life, the pay), are the
+main chat's, from the plan.
+- THE PLACE (`src/art/diggers_breach.ts`, baked by `tools/godot_bake_breach.ts` to `assets/breach/place-0.png`, `place-1.png` and
+  `place.json`, 1340 pictures): 1. THE BREACH, along x and along y: three tiles of the chapel's wall broken open in a jagged arch,
+  the dressed stone cracked back from it, the mine's rock in the break, two props and a cap beam, a miner's lantern on the near prop
+  (four frames); dark, and lit (the pulse: the rock inside and the timbers' and rubble's edges pink burning to gold, laid over the
+  dark one, up in 0.3 s, down over a second, with a glow on the chapel's floor before it); the puff of bone dust rolling out as it
+  goes dark (18 frames, 0.6 s); rubble either side of the way, never on it. 2. THE DRIFT'S WALLS: raw rock in three kinds, drill-holes
+  in rows, a lantern on its hook (four frames) with its soot, an empty hook and its soot. 3. THE TIMBER SET every three tiles: two
+  posts and a cap across the drift; one split and sagging; grit running from the cap as he passes (four frames); one fallen across
+  the pass-by's corner. 4. THE RAILS: along x and y, the bend at the pass-by, the end-stops. 5. THE PASS-BY: the rack of picks,
+  shovels and a sledge, sacks, a water barrel, a dropped helmet, a pick. 6. THE GALLERY'S FLOOR: raked earth, spilled ore, and the
+  bone dust thickening to white at the heap's foot (one field round the heap, `heapDustTiles`, so that it has no tile's edge).
+  7. THE CUT: five tiles of the far wall, the charnel's niches broken open in section, long bones end-on, skulls in rows, bones
+  pouring out. 8. THE HEAP (3 by 2): three sizes, its shake (six frames), his fire running over it as he raises (six), still.
+  9. THE SLIDE'S MARK: the fan (100 degrees, 5 tiles) drawn on the floor, edge and arc bright from the first frame, its inside
+  filling over 0.9 s; the heap's face cracking pink to gold (six frames). 10. THE SLIDE: the wave of bones over the fan in three
+  frames, skulls rolling past its edge and stopping (twelve), dust, the screen's kick and a tenth of a second's stop; THE SCREE over
+  the fan, plain, fading over its last second. 11. THE SHAFT AND WINDLASS (eight frames: the rope swaying, the drum a quarter turn;
+  a stone now and then). 12. THE CART on the rails' end, heaped with bones. 13. THE STRONGBOX: shut, opening, open. 14. THE TALLY:
+  strokes in fives, never letters.
+- 15. THE TIDE'S DEAD, `breachdead`, and 16. THE LESSER FLESHMANCER, `breachfm` (`src/art/diggers_breach_figs.ts`, baked by
+  `tools/godot_bake_breach_figs.ts` to `assets/monsters/breachdead*` and `breachfm*`, their lists' speeds in `assets/breach/
+  lists.json`): the dead, the floor's skeleton with a skin of white bone dust, shedding it as it goes (idle 12, walk 8, its blow 22,
+  its death 21, the crawl 29) and two moves of its own: out of the breach 31 (head down, a hand braced on the prop, two staggering
+  steps, a stumble caught, its skull coming up), up out of the heap's side 29 (the bones it comes up through sliding off it). Him:
+  the mini fleshmancer, his hem grey with bone dust, and three new clips: AT THE HEAP 30 (3 s round: kneading his fire, a drop let
+  fall twice, and the heap answering with a slip of bones), THE RAISING FROM THE HEAP 67 (2.2 s: claws thrown at it, his fire
+  poured down onto it, the shriek, borne up), THE SLIDE 43 (1.4 s: arms flung up and wide and held shaking to 0.9 s, the warning;
+  dragged down in two frames with after-images of his fire; bent and spent; straightening).
+- THE SWITCH: `scripts/diggers_breach.gd BREACH_LOOK`, OFF: floor 4 is laid as it is today; nothing of the breach is made but in
+  its check.
+- THE CHECK, `--only=breach --shots=<dir>` (`check_breach.gd`; `--part=` any of `stills,walk,fm,fall,close`): the place laid as a
+  test room in empty rock of floor 4's map (at 108, 22): the chapel's host room, the breach, the drift, the pass-by, the drift on,
+  the gallery with the cut, the heap and the shaft; floor 4's own look hidden. Its pictures each on its sheet; a still of every
+  piece; `walk`, the walk from the host room through the breach (its pulse, one of the tide stumbling out), down the drift past the
+  pass-by into the gallery, him raising from the heap and sliding it at the hero; `fm_phone`, `fm_phone_third`, him at the heap at
+  the game's camera, the raising and the slide, at speed and at a third; `fall_gallery`, `fall_breach`, his fall (the heap stilled,
+  the strongbox opening) and the breach going dark with its puff. `close` (`check_breach_close.gd`, a camera of its own, never the
+  game's): the stills close, captioned; `close_fm_1x`, `_third` (every clip of his from the front and the back beside the Brawler);
+  `close_heap_*` (at the heap, the raising, the dead clawing up out of it); `close_slide_*` (the fan marked, the strike, the Brawler
+  in it knocked back, the scree); `close_dead_*` (every clip of the dead); `close_breach` (dark, the pulse, the tide out, going dark).

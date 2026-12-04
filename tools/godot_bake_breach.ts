@@ -6,6 +6,8 @@
 //   lights: { key: [[dx, dy, r, a, color]] }, game pixels from the picture's anchor.
 //   walls: { "<kind>": { x: [[keys of its frames] for each of the four tiles of a run], y: [...] } }   (ROCK_WALL_KINDS, and "chapel")
 //   floors: { "<kind>": [16 keys, (tx mod 4) * 4 + (ty mod 4)] }
+//   field: { x | y: { "dx,dy": key } }: the bone dust round the heap, by tile from the heap's footprint's top vertex (the gallery's
+//     floor laid by tile from there too, so that it meets the field's edge as one)
 //   rails: { "<kind>": key }
 //   STRIPS: what stands along a line (the breach, the cut, a set's cap) is cut into upright strips a quarter of a tile wide, each
 //     [key, du]: du, in tiles, how far along the line from the picture's anchor its middle is (along x: +x; along y: -y), so that
@@ -39,6 +41,7 @@ import {
   cut,
   heap,
   heapCracks,
+  heapDustTiles,
   heapFire,
   puff,
   rails,
@@ -185,6 +188,13 @@ if (want('floors')) {
     for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) floors[kind].push(take(`floor:${kind}:${a}:${b}`, breachFloor(kind, a, b)));
   }
   json.floors = floors;
+  // (the bone dust round the heap, one field: its tiles by where they are from the heap's footprint's top vertex)
+  const field: Record<string, Record<string, string>> = {};
+  for (const ax of XY) {
+    field[k(ax)] = {};
+    for (const [at, s] of Object.entries(heapDustTiles(ax))) field[k(ax)][at] = take(`field:${k(ax)}:${at}`, s);
+  }
+  json.field = field;
   const rl: Record<string, string> = {};
   for (const kind of RAIL_KINDS) rl[kind] = take(`rail:${kind}`, rails(kind));
   json.rails = rl;

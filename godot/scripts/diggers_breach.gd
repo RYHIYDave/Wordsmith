@@ -289,23 +289,26 @@ func _floor_kind(k: Vector2i) -> String:
 		return "spill"
 	if GALLERY.has_point(k):
 		# (bone dust thickening toward the heap until the floor is white at its foot; raked earth and spilled ore beyond)
-		var dd := (Vector2(k) + Vector2(0.5, 0.5)).distance_to(FAN_APEX)
-		if dd < 2.4:
-			return "dust3"
-		if dd < 4.0:
-			return "dust2"
-		if dd < 5.8 or (dd < 7.0 and h > 0.5):
-			return "dust1"
-		if (k.x <= -16 and k.y >= -17 and k.y <= -14) or h > 0.82:
-			return "ore"
-		return "earth"
+		# (raked earth, ore spilled over it here and there: one painting over the whole gallery, so that no tile's edge shows)
+		return "ore"
 	return "earth" if h > 0.78 else "drift"
 
 
 func _lay_floors() -> void:
 	for k in floor_at:
+		var at := scr(o.x + k.x, o.y + k.y)
+		# (the gallery: the bone dust round the heap one field, the earth round it laid by tile from the heap's corner to meet it)
+		if GALLERY.has_point(k):
+			var rel: Vector2i = k - Vector2i(HEAP_AT)
+			var fk := "%d,%d" % [rel.x, rel.y]
+			if data["field"]["x"].has(fk):
+				lie(data["field"]["x"][fk], at)
+				continue
+			var gl: Array = data["floors"][_floor_kind(k)]
+			lie(gl[posmod(rel.x, 4) * 4 + posmod(rel.y, 4)], at)
+			continue
 		var list: Array = data["floors"][_floor_kind(k)]
-		lie(list[posmod(k.x + o.x, 4) * 4 + posmod(k.y + o.y, 4)], scr(o.x + k.x, o.y + k.y))
+		lie(list[posmod(k.x + o.x, 4) * 4 + posmod(k.y + o.y, 4)], at)
 
 
 ## THE RAILS: up the drift's first leg at x 5, round the bend at the pass-by, along the second leg at y -12 into the gallery to
