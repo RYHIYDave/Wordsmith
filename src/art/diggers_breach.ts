@@ -847,7 +847,7 @@ export function scree(alongX: boolean): Sprite {
 export function slideWave(alongX: boolean, f: number): Sprite {
   const C = SLIDE_CANVAS;
   const { p, D, done } = deepCanvas(C.w, C.h, C.ax, C.ay);
-  const reach = FAN.reach * [0.42, 0.78, 1.04][f];
+  const reach = FAN.reach * [0.6, 0.86, 1.04][f];
   // (the smears behind the front: lines of dust along the fan's rays, the after-images of the flash)
   for (let i = 0; i < 26; i++) {
     const t = (hash(i, 1, 1481) - 0.5) * 2 * FAN.half;
@@ -861,7 +861,9 @@ export function slideWave(alongX: boolean, f: number): Sprite {
     const [X1, Y1] = D.at(x1, y1, 4);
     p.line(Math.round(X0), Math.round(Y0), Math.round(X1), Math.round(Y1), i % 3 === 0 ? DUSTW[4] : DUSTW[3]);
   }
-  // (the mass of it: dust under, bones over, those at the front up in the air, tumbling)
+  // (the mass of it: dust under, bones over; its front ragged, a lip of bones and dust breaking unevenly along the arc, never a
+  // drawn edge; behind it the dust in drifts with the floor showing through)
+  const edge = (t: number): number => reach * (0.84 + 0.2 * fbm(t * 0.07 + 3.1, f * 2.3 + 0.7, 1489));
   for (let py = 0; py < C.h; py++) for (let px = 0; px < C.w; px++) {
     const dx = px + 0.5 - C.ax;
     const dy = py + 0.5 - C.ay;
@@ -872,11 +874,33 @@ export function slideWave(alongX: boolean, f: number): Sprite {
     const rb = b - FAN.apexB;
     const r = Math.hypot(ra, rb);
     const t = (Math.atan2(ra, rb) * 180) / Math.PI;
-    if (r > reach || Math.abs(t) > FAN.half + 4 || rb < -0.2) continue;
-    const front = r > reach * 0.72;
+    const e = edge(t);
+    if (r > e || Math.abs(t) > FAN.half + 4 || rb < -0.2) continue;
     const n = fbm(x * 3, y * 3, 1483 + f);
-    if (!front && n < 0.42) continue;
-    p.set(px, py, DUSTW[clampK(front ? (n > 0.55 ? 4 : 3) : n > 0.6 ? 3 : 2)]);
+    const into = (e - r) / 0.9; // 0 at the front, 1 a tile behind it
+    if (into < 1) {
+      // the lip: clumps, thinning to nothing at the very front
+      if (n < 0.62 - into * 0.3 || hash(px, py, 1497 + f) < 0.22 * (1 - into)) continue;
+      p.set(px, py, DUSTW[clampK(n > 0.72 ? 4 : n > 0.55 ? 3 : 2)]);
+      continue;
+    }
+    if (n < 0.5) continue;
+    p.set(px, py, DUSTW[clampK(n > 0.68 ? 3 : n > 0.57 ? 2 : 1)]);
+  }
+  // (the dust thrown up off the front: billows over the lip, lit on their upper left, ragged at their rims)
+  for (let i = 0; i < 34; i++) {
+    const t = (hash(i, 1, 1499 + f) - 0.5) * 2 * FAN.half;
+    const r = edge(t) - 0.15 - hash(i, 2, 1499) * 0.5;
+    const [a, b] = fanPt(r, t);
+    const [x, y] = hw(alongX, a, b);
+    const [X, Y] = D.at(x, y, 6 + hash(i, 3, 1499) * 12);
+    const rad = 4 + hash(i, 4, 1499 + f) * 6 + f * 2;
+    for (let q = -rad; q <= rad; q++) for (let w = -rad * 0.7; w <= rad * 0.7; w++) {
+      const d = Math.hypot(q / rad, w / (rad * 0.7));
+      if (d > 1 || hash(Math.round(X + q), Math.round(Y + w), 1501 + f) < 0.15 + d * 0.45) continue;
+      const lit = (q + w) / rad < -0.35;
+      p.set(Math.round(X + q), Math.round(Y + w), lit ? DUSTW[4] : d > 0.75 ? DUSTW[2] : DUSTW[3]);
+    }
   }
   const list = screeBones(130 + f * 40, reach, 1485 + f, 0.45);
   layBones(D, alongX, list, (i) => {

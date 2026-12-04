@@ -209,21 +209,21 @@ func _stills() -> void:
 	R.rules = true
 	R.box_t = -99.0
 	h.visible = true
-	var d1 = R.puppet(R.dead_art, Vector2(-2.7, -11.6), Vector2(1, 1), "look")
-	var d2 = R.puppet(R.dead_art, Vector2(-1.3, -12.4), Vector2(-1, -1), "look")
+	var d1 = R.puppet(R.dead_art, Vector2(-15.5, -11.5), Vector2(1, 1), "look")
+	var d2 = R.puppet(R.dead_art, Vector2(-12.5, -13.0), Vector2(-1, -1), "look")
 	d1.play("idle")
 	d2.play("idle")
-	C._put(-2.0, -11.3, Vector2(1, 1))
-	_look(Vector2(-2.0, -11.8), 40.0, 3.0)
+	C._put(-14.0, -12.0, Vector2(1, 1))
+	_look(Vector2(-14.0, -12.4), 40.0, 3.0)
 	await _shot("15_tide_dead", "15. THE TIDE'S DEAD, BESIDE THE BRAWLER", "the floor's skeleton white with bone dust, front and back")
 	d1.queue_free()
 	d2.queue_free()
-	var f1 = R.puppet(R.fm_art, Vector2(-10.3, -12.0), Vector2(1, 1), "look")
-	var f2 = R.puppet(R.fm_art, Vector2(-8.7, -12.8), Vector2(-1, -1), "look")
+	var f1 = R.puppet(R.fm_art, Vector2(-11.2, -11.4), Vector2(1, 1), "look")
+	var f2 = R.puppet(R.fm_art, Vector2(-9.0, -14.0), Vector2(-1, -1), "look")
 	f1.play("atHeap")
 	f2.play("atHeap")
-	C._put(-9.5, -12.0, Vector2(1, 1))
-	_look(Vector2(-9.5, -12.4), 46.0, 3.0)
+	C._put(-9.8, -12.0, Vector2(1, 1))
+	_look(Vector2(-10.0, -12.6), 46.0, 3.0)
 	await _shot("16_fm", "16. THE LESSER FLESHMANCER, BESIDE THE BRAWLER", "front and back; his hem grey with the heap's bone dust")
 	f1.queue_free()
 	f2.queue_free()
@@ -237,7 +237,7 @@ func _stills() -> void:
 func _fm() -> void:
 	R.clear_puppets()
 	R.rules = false
-	var c := Vector2(-8.5, -11.0)
+	var c := Vector2(-11.0, -12.5)
 	var at_l := c + Vector2(-1.2, 0.9)
 	var at_r := c + Vector2(1.0, -1.0)
 	var pl = R.puppet(R.fm_art, at_l, Vector2(1, 1), "look")
@@ -288,7 +288,7 @@ func _heap() -> void:
 		R.heap_still = false
 		R.sl = {}
 		R.put_fm(Vector2(-10.7, -16.5))
-		C._put(-8.8, -14.2, Vector2(-1, -1))
+		C._put(-13.5, -12.8, Vector2(0.3, -1))
 		_look(Vector2(-12.0, -16.6), 44.0, 2.6)
 		await M._wait(0.3)
 		var k: float = take[1]
@@ -371,12 +371,12 @@ func _slide() -> void:
 func _dead() -> void:
 	R.clear_puppets()
 	R.rules = false
-	var c := Vector2(-2.0, -12.0)
+	var c := Vector2(-14.0, -12.0)
 	var at_l := c + Vector2(-1.0, 0.8)
 	var at_r := c + Vector2(0.9, -0.9)
 	var pl = R.puppet(R.dead_art, at_l, Vector2(1, 1), "look")
 	var pr = R.puppet(R.dead_art, at_r, Vector2(-1, -1), "look")
-	C._put(c.x - 1.6, c.y - 1.4, Vector2(1, 1))
+	C._put(c.x - 2.2, c.y - 2.0, Vector2(1, 1))
 	_look(c, 34.0, 3.0)
 	var clips := [["idle", "standing, dust sifting off it"], ["walk", "walking, shedding its dust"], ["attack", "its blow"],
 		["out", "stumbling out of the breach, a hand on the prop"], ["heapOut", "clawing up out of the heap's side"],

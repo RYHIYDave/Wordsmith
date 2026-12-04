@@ -708,6 +708,8 @@ func _strike() -> void:
 		heap_sz = mini(heap_sz + 1, 2)
 		if heap_sz == 2:
 			sl["spent"] = true)
+	# (the wave shown in the strike's own frame: the mark goes and the bones come in one picture, never a frame of neither)
+	_step_slide()
 
 
 ## Whether a floor point is in the slide's fan: 100 degrees, 5 tiles, from the heap's foot, out toward +y.
