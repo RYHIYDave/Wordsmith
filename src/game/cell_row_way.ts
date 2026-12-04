@@ -11,6 +11,8 @@
 // floor2v3/, its look floor2v3, picked by the Godot game's LONGER switch for floor 2, off until his yes to its pictures. Here, off:
 // floor 2 as it is; WS_CELL_ROW=1 puts it on for the export (tools/godot_switches.ts).
 
+import type { PackSpot, Room } from './types';
+
 export const CELL_ROW = { on: false };
 
 /** Whether floor `depth` is laid with the cell row (floor 2, the grounds, with the switch on). */
@@ -95,4 +97,117 @@ export interface CellRowFloor {
   rect: [number, number, number, number];
   /** The ways from the courtyards into the row (its door's and his gate's), kept as ground in the look: x0, y0, x1, y1. */
   ways: [number, number, number, number][];
+}
+
+/**
+ * THE GROUNDS' PACKS KEPT TO TODAY'S SIZE AND SPREAD (the floors plan, docs/gameplay/floors_1_to_10.md: “More ground before more
+ * monsters”, and no pack bigger than today's biggest, as floors 3 and 5 have it): on floor 2 laid with the row, once its monsters are
+ * spawned (Game.spawnMonsters, after every draw of the floor's dice, so that the rest of the floor is as it was):
+ *   `most`: no pack of the grounds bigger than floor 2's biggest today (10); a bigger one's last ones taken off.
+ *   `crowd`: no more monsters within `near` tiles of one than today's most (15) and a seventh more; while there are, one pack of the
+ *   room the crowd is in (the one whose going leaves the least crowd, the first of those) goes, as it stands, to a plain room of the
+ *   grounds (not the row's), at the spot where it makes the least crowd and stands furthest from any other (then nearest where it
+ *   was). With seed 3 (godot/assets/floor2v3): pack 6's eleventh bat taken off; pack 29, eight bats, from room 29 to room 15.
+ */
+export const ROW_SPREAD = { most: 10, crowd: 17, near: 8 };
+
+interface SpreadBody {
+  packId: number;
+  x: number;
+  y: number;
+  boss: boolean;
+}
+
+/** The most monsters within ROW_SPREAD.near of one of `list`, and that one (the first of the most). */
+function crowdOf<M extends SpreadBody>(list: readonly M[]): { n: number; at: M | null } {
+  let best = { n: 0, at: null as M | null };
+  for (const m of list) {
+    let c = 0;
+    for (const o of list) if (Math.hypot(m.x - o.x, m.y - o.y) < ROW_SPREAD.near) c++;
+    if (c > best.n) best = { n: c, at: m };
+  }
+  return best;
+}
+
+/** Whether `a` comes before `b`, the first number that differs deciding. */
+function before(a: readonly number[], b: readonly number[]): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+
+/** Floor 2 with the row: its grounds' packs kept to today's size and spread (ROW_SPREAD). `monsters` and `packs` are changed in place. */
+export function spreadRow<M extends SpreadBody>(monsters: M[], rooms: readonly Room[], packs: PackSpot[], walk: Uint8Array, w: number): void {
+  const grounds = (pid: number): boolean => pid >= 0 && pid < packs.length && !packs[pid].row && packs[pid].tier !== 'champion';
+  // NO PACK BIGGER THAN TODAY'S BIGGEST
+  const seen = new Map<number, number>();
+  for (let i = 0; i < monsters.length; i++) {
+    const m = monsters[i];
+    if (m.boss || !grounds(m.packId)) continue;
+    const k = (seen.get(m.packId) ?? 0) + 1;
+    seen.set(m.packId, k);
+    if (k > ROW_SPREAD.most) monsters.splice(i--, 1);
+  }
+  // NO CROWD PAST TODAY'S
+  for (let guard = 0; guard < 4; guard++) {
+    const all = monsters.filter((m) => !m.boss);
+    const top = crowdOf(all);
+    if (top.n <= ROW_SPREAD.crowd || !top.at || !grounds(top.at.packId)) return;
+    const from = packs[top.at.packId].roomId;
+    const room = rooms.find((r) => r.id === from);
+    if (!room) return;
+    let pick = -1;
+    let least = Infinity;
+    for (let pid = 0; pid < packs.length; pid++) {
+      if (!grounds(pid) || packs[pid].roomId !== from) continue;
+      const n = crowdOf(all.filter((m) => m.packId !== pid)).n;
+      if (n < least) {
+        least = n;
+        pick = pid;
+      }
+    }
+    if (pick < 0) return;
+    const moving = all.filter((m) => m.packId === pick);
+    const rest = all.filter((m) => m.packId !== pick);
+    const x0 = moving[0].x;
+    const y0 = moving[0].y;
+    const cx = room.x + room.w / 2;
+    const cy = room.y + room.h / 2;
+    let best: { key: number[]; room: number; x: number; y: number } | null = null;
+    for (const r of rooms) {
+      if (r.kind !== 'normal' || r.row || r.id === from) continue;
+      for (let ty = r.y + 1; ty < r.y + r.h - 1; ty++) {
+        for (let tx = r.x + 1; tx < r.x + r.w - 1; tx++) {
+          const pts: [number, number][] = [];
+          for (const m of moving) {
+            const x = tx + 0.5 + (m.x - x0);
+            const y = ty + 0.5 + (m.y - y0);
+            if (!(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || walk[Math.floor(y) * w + Math.floor(x)] !== 1) break;
+            pts.push([x, y]);
+          }
+          if (pts.length < moving.length) continue;
+          let near = Infinity;
+          let local = 0;
+          for (const [px, py] of pts) {
+            let c = 0;
+            for (const o of rest) {
+              const d = Math.hypot(px - o.x, py - o.y);
+              near = Math.min(near, d);
+              if (d < ROW_SPREAD.near) c++;
+            }
+            local = Math.max(local, c);
+          }
+          const key = [local + pts.length, -near, Math.hypot(tx - cx, ty - cy), r.id, tx, ty];
+          if (!best || before(key, best.key)) best = { key, room: r.id, x: tx + 0.5, y: ty + 0.5 };
+        }
+      }
+    }
+    if (!best) return;
+    for (const m of moving) {
+      m.x = best.x + (m.x - x0);
+      m.y = best.y + (m.y - y0);
+    }
+    packs[pick].roomId = best.room;
+    packs[pick].x = best.x;
+    packs[pick].y = best.y;
+  }
 }

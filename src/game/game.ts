@@ -43,7 +43,7 @@ import type { CompanionGroup, CompanionKind, PetPicks } from './companions';
 import type { HazardInst } from './traps';
 import { LANE_HELP, STAIR_HELP, STEP_E, STEP_N, STEP_S, STEP_W, mayOverlap } from './height';
 import { UNREACHABLE, flowDir, flowField, lineOfSight, scatter } from './nav';
-import { IRONS_PACE, TURNKEY_NAME } from './cell_row_way';
+import { IRONS_PACE, TURNKEY_NAME, cellRowHere, spreadRow } from './cell_row_way';
 import { armorReduction, derive } from './stats';
 import { BOSSES5, BossRules, H2_GAIT, HEADSMAN2_FIGHT, blinkedAway, bossKind, bossPace, gaitOf } from './bosses';
 import { ACT1, HIGH_CITY, act2Floor, cityFloor, highFloor, lastFloor } from './act1';
@@ -1901,6 +1901,8 @@ export class Game {
       q.fx = b.fx;
       q.fy = b.fy;
     }
+    // (FLOOR 2 WITH THE CELL ROW: the grounds' packs kept to today's size and spread, once all is drawn: game/cell_row_way.ts spreadRow)
+    if (cellRowHere(this.depth)) spreadRow(this.monsters, f.rooms, f.packs, this.level.walk, f.w);
   }
 
   /** Where one stands beside the boss `b`, `d` tiles to its side (or behind, or before it), on floor with room: where the Quill comes into the world. */
