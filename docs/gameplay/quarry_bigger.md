@@ -280,6 +280,7 @@ leader 380 and 144; a rubbling 19 and 7; a dagger cultist 47 and 18; a mini fles
 | P33 | the carvers' floor | half-cut golems, cut loose (part 4) | 4 | 304 | 88 |
 | P34 | the carvers' floor | half-cut golems, held in the wall (part 4) | 4 | 304 | 88 |
 | P35 | the carvers' floor | **CHAMPION**: the foreman, and the rubblings at the cutting bed (part 4) | 9 | 1,168 | 272 |
+| | | *(with the foreman's own fight, `quarry_foreman.md` part 9: P35 1,417 life and 488 pay; the floor 21,988 and 7,332)* | | | |
 | P36 | Deep Reach | **YELLOW**: a golem leader and six | 7 | 1,142 | 360 |
 | P37 | Deep Reach | quarry golems (blue) | 5 | 760 | 215 |
 | P38 | Deep Reach | **YELLOW**: a mini fleshmancer and six dagger cultists | 7 | 422 | 216 |
@@ -305,6 +306,8 @@ golem leader and a mini fleshmancer's yellow pack. The yellow packs are set by t
 ---
 
 ## 4. THE CARVERS' FLOOR
+
+> **THE FOREMAN HAS HIS OWN FIGHT NOW** (4 Dec 2026, at his pick of 2 Dec, “Yes, make his own fight (Recommended)”): `docs/gameplay/quarry_foreman.md`. It replaces what this part says of the foreman: his look, his moves (the golem's hammer and boulder and the strike on the bed are gone: four moves of his own), his numbers (life 1,265, the champion rule on his own kind), and the pit's size (`rx` 9 by `ry` 8). The half-cut golems, the rubblings, the strongbox, the mallet and the reasons to go stay as below; the loose half-cuts two at most at a time beside him; the held ones torn free by his rings (plug and feathers, the last count).
 
 ### What it is, and why he goes
 
@@ -405,6 +408,8 @@ strongbox.
 
 ## 5. THE TARGET TIME, CHECKED
 
+> With the foreman's own fight (`quarry_foreman.md` part 9) the carvers' floor takes about 60 s, not 45: a quarter of a minute more. The lays Build may keep: 14.1 to 15.0 minutes with the boss's redo, 13.9 to 14.8 with the boss as today; Build keeps a lay whose model is at 14.7 or under.
+
 The plan's model (`floors_1_to_10.md`, HOW IT WAS MEASURED), the same constants, worked on the new floor's shape and its 40 packs as
 part 3 lays them, at the floor's test hero (level 10; 82 damage a second at one, Build's run):
 
@@ -436,6 +441,8 @@ pack (the plan says so too): one timed playthrough (part 7) sets the model's min
 ---
 
 ## 6. ITS PAY, HELD (part f's rule)
+
+> With the foreman's own fight (`quarry_foreman.md` part 9) the floor's monsters pay 7,332 as laid, and THE FACTOR is **0.62** (1.15 × 3,961 ÷ 7,332); held, they pay about 4,550, as below.
 
 Part f, his pick “Keep levels on track (Recommended)”: **factor = min(1, 1.15 × old ÷ new)**, worked from the two files.
 
@@ -553,6 +560,8 @@ taken.
 ---
 
 ## 8. FOR HIM
+
+> The question below is now `quarry_foreman.md`'s question 2 (what the mallet is), asked once, there; with it his question 1, the foreman's brief.
 
 ONE QUESTION, a pop-up, our pick first:
 
