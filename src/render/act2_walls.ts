@@ -12,6 +12,7 @@
 // a fifth of a second (as the door walls' mock-up has it).
 
 import type { Land } from '../game/act1_layout';
+import { CITY_TOWN_CLEAR } from '../art/hub2_camp';
 
 /** THE SWITCH: on at his word (above); off, the walls toward the eye are cut down as before (the ground's rule), floor 11's slate as it was. */
 export const ACT2_WALLS = { on: true };
@@ -38,8 +39,9 @@ export const WILDS_WALLS = { on: false, thick: 2 };
 /** How far from the floor the rock of a floor stands whole, in tiles (0: none of it; Infinity: all of it). */
 export function wallsThick(land: Land): number {
   if (!ACT2_WALLS.on) return 0;
-  // (THE CAMP, game/camp.ts: its houses as the art chat painted them round the yard, those toward the eye cut down to the ground's own height)
-  if (land.swept) return 0;
+  // (THE CAMP, game/camp.ts: its houses as the art chat painted them round the yard, those toward the eye cut down to the ground's own height;
+  // CITY_TOWN_CLEAR on, art/hub2_camp.ts: standing whole, roofs and all, seen through round him, as floor 11's)
+  if (land.swept) return CITY_TOWN_CLEAR.on ? CITY_TOWN_CLEAR.thick : 0;
   switch (land.kind) {
     // (floor 11: its houses are a block deep, roofs and all)
     case 'gateward':

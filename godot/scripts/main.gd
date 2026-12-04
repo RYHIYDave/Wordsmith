@@ -863,6 +863,18 @@ static var longer_off := []
 ## that are the same as floor7v3's are that look's own). PICTURES FIRST: off until his yes. `--lookouts=1` for the checks and pictures.
 const LOOKOUT_ART := true
 static var lookout_art_arg := false
+## THE CITY TOWN CLEARED (his words, 3 Dec 2026, by 21:15: “Also it's kind of hard to get around in the city town.  Just a lot of
+## stuff in the way and you can't get between the guy on the log and the mystic's shop”; by 21:17: “And there's issues with the
+## ceiling and walls which I think got fixed in floor 11 that didn't get fixed in the town.  And the second waypoint is super
+## awkward.”): the camp inside Vellum's gate laid and recorded with the web game's CITY_TOWN_CLEAR on (art/hub2_camp.ts): its
+## houses toward the eye standing whole, roofs and all, seen through round him, as floor 11's (render/act2_walls.ts), not cut
+## down with their roofs lying flat on the ground; what stood in his way moved, lanes two tiles wide at least to every service,
+## the stash, the waypoint and the ways out; the way on into the city (drawn as a waypoint) out of the narrow street behind the
+## carts. Its files assets/campclear/layout.json (tools/godot_camp_clear.ts) and assets/looks/campclear* (tools/godot_record.mjs
+## camp --suffix clear). PICTURES FIRST: OFF until his yes; off, the camp as it was. `--citytownclear=1` for the checks and
+## pictures (check_city_town.gd, --only=citytown).
+const CITY_TOWN_CLEAR := false
+static var city_town_clear_arg := false
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
 var pay_held_given := {}
@@ -886,6 +898,8 @@ static func any_longer() -> bool:
 ## The name a place's files go by: "floor7v3" for a longer floor while its switch is on, "floor7v2" for a remade floor while LEVELS2
 ## is on, else the place's own.
 static func files_of(where: String) -> String:
+	if where == "camp" and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
+		return "campclear"
 	if where.begins_with("floor") and longer_on(int(where.substr(5))) and FileAccess.file_exists("res://assets/%sv3/layout.json" % where):
 		return where + "v3"
 	if (bool(LEVELS2["on"]) or levels2_arg) and where.begins_with("floor") and (LEVELS2["floors"] as Array).has(int(where.substr(5))):
@@ -1100,6 +1114,7 @@ func _ready() -> void:
 	Loot.pay_held_arg = int(_arg("payheld")) if _arg("payheld") != "" else -1
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
+	city_town_clear_arg = _arg("citytownclear") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1291,7 +1306,7 @@ func _ready() -> void:
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -4763,6 +4778,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: check_vendors.gd)
 	if _arg("only") == "vendors":
 		await preload("res://scripts/check_vendors.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
+	if _arg("only") == "citytown":
+		await preload("res://scripts/check_city_town.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CAMP INSIDE VELLUM'S GATE, his town from floor 10 on: check_camp.gd)

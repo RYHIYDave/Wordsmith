@@ -21,7 +21,8 @@
 //       if not its own))] or a run of pictures { f: [keys ("" for none)], fps, x, y (, a, w, h) }.
 //     items: what stands among the figures, by depth: { f: [keys], fps, x, y (where its anchor goes), d (the painter's depth),
 //       (a, w, h, add: 1), (wall: [x, y, depth, tile]: a wall that fades between the eye and the hero: its tile's top corner
-//       on the screen, its depth, its tile's place in the level's grid) }.
+//       on the screen, its depth, its tile's place in the level's grid), (wb: 1, a bit of the walls standing whole, render/act2_walls.ts:
+//       seen through round the hero by an oval window, look.gd) }.
 //     holes: the lights cut out of the dark: [x, y, r, ry, a, flicker] (an ellipse r by ry round (x, y), strength a; its size
 //       swings by `flicker`).   glows: what is added over the dark: [key, x, y (its middle), w, h, a, flicker].
 //     A run of pictures shows frame floor(t * fps) mod n at time t.
@@ -60,7 +61,7 @@ if (place !== 'town' && place !== 'camp' && place !== 'practice' && place !== 'r
 const hold = opt('hold', null) === null ? null : Number(opt('hold', '0'));
 // (--suffix v2: written beside the place's own, floor<N>v2: the remade floors, src/game/levels2.ts)
 const suffix = opt('suffix', '');
-const name = depth === 0 ? 'town' : depth === -1 ? 'camp' : depth === -2 ? 'practice' : depth === -3 ? 'rim' : depth === -4 ? 'final' : hold !== null ? `floor${depth}${suffix}_hold${hold}` : `floor${depth}${suffix}`;
+const name = depth === 0 ? 'town' : depth === -1 ? `camp${suffix}` : depth === -2 ? 'practice' : depth === -3 ? 'rim' : depth === -4 ? 'final' : hold !== null ? `floor${depth}${suffix}_hold${hold}` : `floor${depth}${suffix}`;
 const seed = Number(opt('seed', '1'));
 const N = Number(opt('samples', '120'));
 const pageFile = path.resolve(ROOT, opt('page', 'dist/godot_rec.html'));
@@ -94,6 +95,8 @@ await page.evaluate((s) => window.__rec.begin('warrior', s), seed);
 // them, which here would come and go between the frames; the Godot side groups them its own way, below)
 await page.evaluate(() => { if (window.__dbg.topsCache) window.__dbg.topsCache.on = false; });
 await settled();
+// (THE CITY TOWN CLEARED, art/hub2_camp.ts CITY_TOWN_CLEAR: `camp --suffix clear`, the camp with it on, written as campclear)
+if (depth === -1 && suffix === 'clear') await page.evaluate(() => { window.__dbg.cityTownClear.on = true; });
 const where = await page.evaluate(([dp, s]) => window.__rec.enter(dp, s), [depth, seed]);
 await settled();
 // (the films the side painter makes: waited for, so that the place is recorded with them and not with what stands in for them)
@@ -281,7 +284,7 @@ for (const q of res.ground) {
   if (!run || run.op !== q.add) ground.push((run = { op: q.add, list: [] }));
   run.list.push(q.f.length === 1 ? still(q) : moving(q));
 }
-const items0 = res.stands.map((q) => ({ f: q.f.map(key), ...(q.f.length > 1 ? { fps: q.fps } : {}), x: q.x, y: q.y, d: q.d, ...(q.a !== 1 ? { a: q.a } : {}), ...(q.w || q.h ? { w: q.w, h: q.h } : {}), ...(q.add ? { add: 1 } : {}), ...(q.wall ? { wall: q.wall } : {}) }));
+const items0 = res.stands.map((q) => ({ f: q.f.map(key), ...(q.f.length > 1 ? { fps: q.fps } : {}), x: q.x, y: q.y, d: q.d, ...(q.a !== 1 ? { a: q.a } : {}), ...(q.w || q.h ? { w: q.w, h: q.h } : {}), ...(q.add ? { add: 1 } : {}), ...(q.wall ? { wall: q.wall } : {}), ...(q.wb ? { wb: 1 } : {}) }));
 // THE FOREST AS FEWER THINGS: a run of still things that stand at one depth one after another in the renderer's order, within
 // one column of the screen GROUP game pixels wide (the Pinewood's trees, a row of them at a time), is one thing, `g`: its
 // pictures [key, x, y] drawn in that order (look.gd _Group). What is drawn is the same, and a figure sorts against them by
@@ -295,7 +298,7 @@ const { items, sMap } = (() => {
   const sMap = new Int32Array(items0.length);
   let run = null;
   items0.forEach((it, i) => {
-    const plain = it.f.length === 1 && it.f[0] !== '' && it.a === undefined && it.w === undefined && !it.add && !it.wall && !own.has(i) && (!fogS || fogS[i] < 0);
+    const plain = it.f.length === 1 && it.f[0] !== '' && it.a === undefined && it.w === undefined && !it.add && !it.wall && !it.wb && !own.has(i) && (!fogS || fogS[i] < 0);
     const col = Math.floor(it.x / GROUP);
     if (plain && run && run.d === it.d && run.col === col) {
       out[run.at].g.push([it.f[0], it.x, it.y]);

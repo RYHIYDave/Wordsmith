@@ -85,7 +85,49 @@ const STONES: [number, number][] = [[-2, -1], [-1, -2], [1, -2], [-2, 1], [2, -1
  * “Yes, paint them (Recommended)”): the street off to the right with its cart barricade HAULED ASIDE, dragged over against
  * the house fronts on the street's far side, the street open on out into the Gate Ward. Where it stands then. */
 export const CAMP_BARRICADE_ASIDE = { x: 38.6, y: 25.35 };
+
+/**
+ * THE CITY TOWN CLEARED (the Godot version's CITY_TOWN_CLEAR; OFF until his yes to its pictures). His words, 3 Dec 2026, by
+ * 21:15: “Also it's kind of hard to get around in the city town.  Just a lot of stuff in the way and you can't get between the
+ * guy on the log and the mystic's shop”; by 21:17: “And there's issues with the ceiling and walls which I think got fixed in
+ * floor 11 that didn't get fixed in the town.  And the second waypoint is super awkward.” On: the camp's houses toward the eye
+ * stand whole, roofs and all, seen through round him, as floor 11's (render/act2_walls.ts wallsThick), not cut down to the
+ * ground with their roofs lying flat on it; what stood in his way moved so that every service, the stash, the waypoint and
+ * the ways out are reached by lanes two tiles wide at least (CLEAR_MOVES); the way on into the city, drawn as a waypoint, out of
+ * the narrow street behind the carts to the street's open mouth (CLEAR_ONWARD).
+ */
+export const CITY_TOWN_CLEAR = { on: false, thick: 1 };
+/** (CITY_TOWN_CLEAR) Where each piece moved stands now: by its name and where it stood (x, y), its new place. */
+export const CLEAR_MOVES: { name: string; from: [number, number]; to: [number, number] }[] = [];
+/** (CITY_TOWN_CLEAR) The town's own things moved: by kind and the tile it stood on, its new tile. */
+export const CLEAR_TOWN_MOVES: { kind: TownKind; from: [number, number]; to: [number, number] }[] = [];
+/** (CITY_TOWN_CLEAR) The camp's three people moved with their logs: by who, their new place. */
+export const CLEAR_FOLK_MOVES: Partial<Record<'porter' | 'goodwife' | 'baker', [number, number]>> = {};
+/** (CITY_TOWN_CLEAR) The way on into the city: where it is now. */
+export const CLEAR_ONWARD = { x: 40.5, y: 26.5 };
 export function campPlace(all: boolean, wayOut = false): Place {
+  const pl = campPlaceAsLaid(all, wayOut);
+  if (!CITY_TOWN_CLEAR.on || all) return pl;
+  const near = (a: [number, number], x: number, y: number): boolean => Math.abs(a[0] - x) < 0.01 && Math.abs(a[1] - y) < 0.01;
+  return {
+    ...pl,
+    dress: pl.dress.map((l) => {
+      const m = CLEAR_MOVES.find((q) => q.name === l.name && near(q.from, l.x, l.y));
+      return m ? { ...l, x: m.to[0], y: m.to[1] } : l;
+    }),
+    town: pl.town.map((t) => {
+      const m = CLEAR_TOWN_MOVES.find((q) => q.kind === t.kind && near(q.from, t.x, t.y));
+      return m ? { ...t, x: m.to[0], y: m.to[1] } : t;
+    }),
+    folk: pl.folk?.map((f) => {
+      const to = CLEAR_FOLK_MOVES[f.who];
+      return to ? { ...f, x: to[0], y: to[1] } : f;
+    }),
+  };
+}
+
+/** The camp as the art chat laid it (campPlace, CITY_TOWN_CLEAR off). */
+function campPlaceAsLaid(all: boolean, wayOut: boolean): Place {
   const R: [number, number] = [21, 28];
   return {
     name: 'Vellum',
