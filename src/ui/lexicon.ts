@@ -24,8 +24,8 @@ import { foeText } from '../game/foe_melds';
 import type { Game } from '../game/game';
 import { imbueRules, statView, flatPair } from '../game/items';
 import type { Meta } from '../game/state';
-import { RANK_OF, WORD_IDS } from '../game/types';
-import type { Limit, RankId, Slot, StatKey, WordId } from '../game/types';
+import { MELD_OF, RANK_OF, WORD_IDS } from '../game/types';
+import type { Limit, MeldId, RankId, Slot, StatKey, WordId } from '../game/types';
 import type { Art } from '../render/render';
 import type { InvUi, Side } from './inventory';
 import { CELL, PITCH } from './panels';
@@ -59,8 +59,12 @@ export function newLexUi(): LexUi {
 
 const SLOT_NAME: Record<Slot, string> = { mainhand: 'weapon', offhand: 'off hand', helm: 'helm', chest: 'chest', gloves: 'gloves', belt: 'belt', boots: 'boots', amulet: 'amulet', ring: 'ring' };
 
-/** What a word may become on gear, slot by slot, in plain words (a melded word: two together, "A and B"). */
-export function gearLines(word: WordId, limit: Limit): string[] {
+/**
+ * What a word may become on gear, slot by slot, in plain words (a melded word: two together, "A and B"). `defence`: as the Godot
+ * game's three defences give it (godot/scripts/loot.gd _defence_option; the rune book, tools/godot_words.ts): a chance to block is
+ * Barrier, and Swift's cooldown recovery Dodge on the off-hand, helm, chest, belt, gloves and boots.
+ */
+export function gearLines(word: WordId, limit: Limit, defence = false): string[] {
   // (FLAT DAMAGE: a pair named by its least, read as what it adds: “Added Fire Damage”; and beside its word's own damage on one piece,
   // the two as one, “Fire Damage (% or added)”, short, so that every word's page still fits a phone held sideways. The gear's own
   // lines say each whole: “+12% Fire Damage”, “Adds X-Y Fire Damage to Fire Hits”)
@@ -80,9 +84,15 @@ export function gearLines(word: WordId, limit: Limit): string[] {
   const iw = itemWordOf(word);
   if (iw === 'split') return ['At the bench: one piece made two, its properties shared between them.'];
   if (iw === 'bind') return ['At the bench: a second piece of the same kind bound into the first, four properties in all.'];
+  const swift = word === 'swift' || (word in MELD_OF && MELD_OF[word as MeldId].includes('swift'));
+  const dodgeAt: readonly Slot[] = ['offhand', 'helm', 'chest', 'belt', 'gloves', 'boots'];
   return imbueRules(word).map((r) => {
     const where = r.slots.map((s) => SLOT_NAME[s]).join(', ');
-    const what = r.pairs ? r.pairs.map(([a, b]) => (a === b ? label(a) : `${label(a)} and ${label(b)}`)).join(', or ') : labels(r.stats).join(' or ');
+    let what = r.pairs ? r.pairs.map(([a, b]) => (a === b ? label(a) : `${label(a)} and ${label(b)}`)).join(', or ') : labels(r.stats).join(' or ');
+    if (defence) {
+      what = what.split(statView('blockChance', limit).label).join('Barrier');
+      if (swift && r.slots.every((s) => dodgeAt.includes(s))) what = what.split(statView('cdr', limit).label).join('Dodge');
+    }
     return `${where.charAt(0).toUpperCase()}${where.slice(1)}: ${what}.`;
   });
 }

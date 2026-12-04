@@ -188,7 +188,8 @@ writeFileSync(`${OUT}/words.json`, JSON.stringify({
   // (each word's page as the wordsmith's half reads it, under the word just made and under a word of his picked to buy,
   // ui/lexicon.ts wordPage: what it becomes on gear, in the Lexicon's words, and the note under it)
   // (and, ABILITIES: MANA, its gear lines as they read when mana is the limit, where they differ: `gearMana`)
-  page: Object.fromEntries([...OURS, ...MADE].map((w) => [w, { gear: gearLines(w, 'cooldown'), note: gearNote(w), ...(JSON.stringify(gearLines(w, 'mana')) !== JSON.stringify(gearLines(w, 'cooldown')) ? { gearMana: gearLines(w, 'mana') } : {}) }])),
+  // (the three defences' words as the Godot game gives them on gear, `defence`: Barrier for a chance to block, Swift's Dodge)
+  page: Object.fromEntries([...OURS, ...MADE].map((w) => [w, { gear: gearLines(w, 'cooldown', true), note: gearNote(w), ...(JSON.stringify(gearLines(w, 'mana', true)) !== JSON.stringify(gearLines(w, 'cooldown', true)) ? { gearMana: gearLines(w, 'mana', true) } : {}) }])),
   // (THE LEXICON's five pages by what the words do, ui/lexicon28.ts LEX_PAGES ('groups', his pick of 9 Nov 2026), and how many
   // words there are in all, types.ts WORD_IDS: "N OF 28 FOUND")
   lexPages: LEX_PAGES.map((p) => ({ name: p.name, words: [...p.words] })),
