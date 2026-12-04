@@ -2375,6 +2375,8 @@ func resist(el: String) -> float:
 			return stats.get("res_fire", 0.0)
 		"frost":
 			return stats.get("res_frost", 0.0)
+		"poison":
+			return stats.get("res_poison", 0.0)
 	return stats.get("res_light", 0.0)
 
 

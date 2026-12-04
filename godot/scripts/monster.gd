@@ -1517,7 +1517,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			var back := maxf(1.0, roundf(took * float(MI["back"]) * mk))
 			_tell({"t": "mirrorBack", "x0": world.x, "y0": world.y, "x1": mgr.hero.world.x, "y1": mgr.hero.world.y, "n": back})
 			mgr.hero.last.rec("mirror_back")
-			mgr.hero.hurt_by(back, "phys", [], {}, null, world)
+			# (it comes back as the blow's own element, against his resistance to it; his words, 3 Dec 2026: “I’m hitting him with a
+			# ton of lightning damage, it should come back at me as lightning damage”)
+			var back_el: String = {"fire": "fire", "frost": "frost", "lightning": "light", "poison": "poison"}.get(el, "phys")
+			mgr.hero.hurt_by(back, back_el, [], {}, null, world)
 	# (the trace: the harm as it lands, and how much of it came of what made it more)
 	if tracing:
 		trace[key0] = float(trace.get(key0, 0.0)) + dmg
