@@ -94,17 +94,47 @@ export const CAMP_BARRICADE_ASIDE = { x: 38.6, y: 25.35 };
  * stand whole, roofs and all, seen through round him, as floor 11's (render/act2_walls.ts wallsThick), not cut down to the
  * ground with their roofs lying flat on it; what stood in his way moved so that every service, the stash, the waypoint and
  * the ways out are reached by lanes two tiles wide at least (CLEAR_MOVES); the way on into the city, drawn as a waypoint, out of
- * the narrow street behind the carts to the street's open mouth (CLEAR_ONWARD).
+ * the narrow street behind the carts to the yard's open corner by its mouth (CLEAR_ONWARD).
  */
+/** `thick`: how far from the yard the houses toward the eye stand whole, tiles (render/act2_walls.ts wallsThick): a house front a
+ * tile deep, roof and all, as on the city's floors of rooms and halls; deeper, they hide the yard's near third behind their roofs. */
 export const CITY_TOWN_CLEAR = { on: false, thick: 1 };
-/** (CITY_TOWN_CLEAR) Where each piece moved stands now: by its name and where it stood (x, y), its new place. */
-export const CLEAR_MOVES: { name: string; from: [number, number]; to: [number, number] }[] = [];
-/** (CITY_TOWN_CLEAR) The town's own things moved: by kind and the tile it stood on, its new tile. */
-export const CLEAR_TOWN_MOVES: { kind: TownKind; from: [number, number]; to: [number, number] }[] = [];
+/**
+ * (CITY_TOWN_CLEAR) Where each piece moved stands now: by its name and where it stood (x, y), its new place. THE COOKING FIRE
+ * AND ITS THREE LOGS two tiles toward the eye, all together: the porter's log, north of the fire, stood a tile from the mystic's
+ * trestle, the one tile between them shut at both ends (his “you can't get between the guy on the log and the mystic's shop”);
+ * now three tiles of open ground lie between them.
+ */
+export const CLEAR_MOVES: { name: string; from: [number, number]; to: [number, number] }[] = [
+  { name: 'the cooking fire', from: [25.6, 22.6], to: [25.6, 24.6] },
+  { name: 'a log to sit on', from: [25.6, 20.5], to: [25.6, 22.5] },
+  { name: 'a log to sit on', from: [23.4, 22.8], to: [23.4, 24.8] },
+  { name: 'a log to sit on', from: [27.8, 23.0], to: [27.8, 25.0] },
+];
+/**
+ * (CITY_TOWN_CLEAR) The town's own things moved: by kind and where it stood, its new place. The brazier by the wordsmith's ring,
+ * which the fire's west log would stand on now, round to the ring's north, off the way between the gate and the fire; THE STASH
+ * from beside the tent at the yard's near edge, where the houses toward the eye standing whole hide it, up into the open.
+ */
+export const CLEAR_TOWN_MOVES: { kind: TownKind; from: [number, number]; to: [number, number] }[] = [
+  { kind: 'brazier', from: [22.6, 25.2], to: [19.6, 24.6] },
+  { kind: 'stash', from: [29, 29], to: [30, 27] },
+];
+/** (CITY_TOWN_CLEAR) The services' names moved with them: by the name, its new place. */
+export const CLEAR_LABEL_MOVES: Record<string, [number, number]> = { STASH: [30.5, 27.5] };
 /** (CITY_TOWN_CLEAR) The camp's three people moved with their logs: by who, their new place. */
-export const CLEAR_FOLK_MOVES: Partial<Record<'porter' | 'goodwife' | 'baker', [number, number]>> = {};
-/** (CITY_TOWN_CLEAR) The way on into the city: where it is now. */
-export const CLEAR_ONWARD = { x: 40.5, y: 26.5 };
+export const CLEAR_FOLK_MOVES: Partial<Record<'porter' | 'goodwife' | 'baker', [number, number]>> = {
+  porter: [25.6, 22.55],
+  goodwife: [23.45, 24.8],
+  baker: [27.75, 25.0],
+};
+/**
+ * (CITY_TOWN_CLEAR) THE WAY ON INTO THE CITY (drawn as a waypoint, the dais and its motes: his “second waypoint”): it lay four tiles
+ * down the narrow street off to the right, past the cart barricade hauled against the houses, under the houses toward the eye; now
+ * in the yard's open corner by the street's mouth, on the yard's own ground clear of the houses toward the eye (which, standing
+ * whole, hid the mouth itself), in sight from the fire.
+ */
+export const CLEAR_ONWARD = { x: 33.5, y: 23.0 };
 export function campPlace(all: boolean, wayOut = false): Place {
   const pl = campPlaceAsLaid(all, wayOut);
   if (!CITY_TOWN_CLEAR.on || all) return pl;
@@ -115,9 +145,15 @@ export function campPlace(all: boolean, wayOut = false): Place {
       const m = CLEAR_MOVES.find((q) => q.name === l.name && near(q.from, l.x, l.y));
       return m ? { ...l, x: m.to[0], y: m.to[1] } : l;
     }),
-    town: pl.town.map((t) => {
+    // (the Lexicon not in it: its shelf opens from the stash, the Godot version's LEXICON_IN_STASH; its tile, which still stopped
+    // him where nothing is drawn, floor to walk)
+    town: pl.town.filter((t) => t.kind !== 'lexicon').map((t) => {
       const m = CLEAR_TOWN_MOVES.find((q) => q.kind === t.kind && near(q.from, t.x, t.y));
       return m ? { ...t, x: m.to[0], y: m.to[1] } : t;
+    }),
+    labels: pl.labels.filter((l) => l[0] !== 'LEXICON').map((l): [string, number, number, number] => {
+      const to = CLEAR_LABEL_MOVES[l[0]];
+      return to ? [l[0], to[0], to[1], l[3]] : l;
     }),
     folk: pl.folk?.map((f) => {
       const to = CLEAR_FOLK_MOVES[f.who];

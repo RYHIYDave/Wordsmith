@@ -27,7 +27,7 @@ export const CAMP_DRESS = 110;
 /** Where he comes in from floor 10 (in through the city gate, at its mouth, as the art chat's film has it); where its way on to floor 11 takes him (a few tiles into the barricaded street, past the cart). */
 export const CAMP = { arrive: { x: 13.6, y: 22.5 }, onward: { x: 40.5, y: 26.5 } } as const;
 
-/** Where its way on into the city is (CITY_TOWN_CLEAR on: art/hub2_camp.ts CLEAR_ONWARD, out of the narrow street to its mouth). */
+/** Where its way on into the city is (CITY_TOWN_CLEAR on: art/hub2_camp.ts CLEAR_ONWARD, out of the narrow street to the yard by its mouth). */
 export function campOnward(): { x: number; y: number } {
   return CITY_TOWN_CLEAR.on ? { x: CLEAR_ONWARD.x, y: CLEAR_ONWARD.y } : { x: CAMP.onward.x, y: CAMP.onward.y };
 }
