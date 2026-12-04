@@ -14,6 +14,7 @@ extends RefCounted
 const Main := preload("res://scripts/main.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
 const Save := preload("res://scripts/save.gd")
+const BossFear := preload("res://scripts/boss_fear.gd")
 const FLOORS := [3, 5, 8, 10, 15, 17, 20]
 const ELEMENTS := ["fire", "frost", "lightning"]
 
@@ -211,8 +212,12 @@ func _floor(d: int, endless: bool) -> void:
 			var live: Dictionary = V["live"].get(str(f["kind"]), {})
 			if live.is_empty() or str(live["words"]) != str(m["words"]) or str(live["title"]) != str(m["name"]):
 				faults.append("%s in the game: %s" % [f["kind"], live])
-			elif not endless and absf(float(live["max"]) - float(m["maxLife"])) > 0.5:
-				faults.append("%s in the game with life %.0f, his %.0f" % [f["kind"], float(live["max"]), float(m["maxLife"])])
+			elif not endless:
+				# (in the game times his profile's life, as every boss's: monster.gd, boss_fear.gd)
+				var lk: float = float(BossFear.val(str(f["kind"]), "life", 1.0)) if BossFear.has(str(f["kind"])) else 1.0
+				var want := maxf(1.0, roundf(float(m["maxLife"]) * lk))
+				if absf(float(live["max"]) - want) > 0.5:
+					faults.append("%s in the game with life %.0f, his %.0f x%.2f" % [f["kind"], float(live["max"]), float(m["maxLife"]), lk])
 	_line(faults.is_empty() and checked > 0, "%s: %d bosses made anew (both visits), each's name, life, blows, pace and shield as boss_made makes them with his new words, his kind, place, size, picture and pay the files', his first carried word one of his new ones, the boss in the game so %s" \
 		% [tag, checked, faults.slice(0, 6)])
 	# 4 brought back
