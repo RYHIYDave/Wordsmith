@@ -78,17 +78,19 @@ D.update(parse(ROOT + '/tools/meldshigh/docs_high.txt'))
 missing = [k for k in list(RUNES) + [w + '2' for w in RANKS] if k not in D or 'front' not in D[k] and 'both' not in D[k]]
 assert not missing, missing
 
+# (CRAFTING EVERY MOD, his “Yes, build it as listed (Recommended)”, 3 Dec 2026, docs/gameplay/crafting_every_mod.md: what a rune was
+# given then on the pieces named, in brackets, as src/game/items.ts IMBUE_TABLE has it)
 GEAR = {  # (what each rune gives on gear: weapon, gloves, ring, amulet; and the armour: his Floor 6-10 doc's table)
-    'twin': ('Critical Chance or Dexterity', 'Critical Damage or Dexterity'), 'leech': ('Life on Hit or Life on Kill', 'Max Life or Life Regen'),
-    'volatile': ('Area of Effect or Intelligence', 'Cooldown Recovery or Intelligence'), 'precise': ('Critical Chance or Dexterity', 'Critical Damage or Dexterity'),
-    'frenzied': ('Attack Speed or Strength', 'Movement Speed or Strength'), 'guarding': ('Barrier or Strength', 'Barrier or Strength'),
-    'lasting': ('Damage or Intelligence', 'Life Regen or Intelligence'), 'fleeting': ('Cooldown Recovery or Dexterity', 'Cooldown Recovery or Dexterity'),
+    'twin': ('Critical Chance or Dexterity', 'Critical Damage or Dexterity'), 'leech': ('Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life)', 'Max Life or Life Regen'),
+    'volatile': ('Area of Effect or Intelligence', 'Cooldown Recovery or Intelligence'), 'precise': ('Critical Chance or Dexterity', 'Critical Damage or Dexterity (off hand: or Critical Chance)'),
+    'frenzied': ('Attack Speed or Strength', 'Movement Speed or Strength (off hand: or Attack Speed)'), 'guarding': ('Barrier or Strength', 'Barrier or Strength'),
+    'lasting': ('Damage or Intelligence (ring, amulet: or Life Regen)', 'Life Regen or Intelligence'), 'fleeting': ('Cooldown Recovery or Dexterity', 'Cooldown Recovery or Dexterity'),
     'vast': ('Area of Effect or Strength', 'Armour or Strength'), 'power': ('Physical Damage, Added Damage or Strength', 'Armour or Strength'),
-    'poison': ('Poison Damage or Poison Resistance', 'Poison Resistance'), 'frost': ('Frost Damage or Frost Resistance', 'Frost Resistance'),
-    'fire': ('Fire Damage or Fire Resistance', 'Fire Resistance'), 'lightning': ('Lightning Damage or Lightning Resistance', 'Lightning Resistance'),
-    'swift': ('Attack Speed or Dexterity (boots: Movement Speed)', 'Dodge or Dexterity'), 'heavy': ('Chance to Stun or Strength', 'Armour or Strength'),
+    'poison': ('Poison Damage or Poison Resistance', 'Poison Resistance (off hand: or Poison Damage)'), 'frost': ('Frost Damage or Frost Resistance', 'Frost Resistance (off hand: or Frost Damage)'),
+    'fire': ('Fire Damage or Fire Resistance', 'Fire Resistance (off hand: or Fire Damage)'), 'lightning': ('Lightning Damage or Lightning Resistance', 'Lightning Resistance (off hand: or Lightning Damage)'),
+    'swift': ('Attack Speed or Dexterity (gloves: or Dodge)', 'Dodge or Dexterity (boots: or Movement Speed)'), 'heavy': ('Chance to Stun or Strength (gloves: or Armour)', 'Armour or Strength'),
     # (the city's five: his Floor 11-15 doc's table)
-    'pulling': ('Pickup Reach', 'Pickup Reach'), 'splitting': ('Damage or Dexterity', 'Dexterity'), 'hexing': ('Damage or Intelligence', 'Intelligence'),
+    'pulling': ('Pickup Reach', 'Pickup Reach'), 'splitting': ('Damage or Dexterity', 'Dexterity (off hand: or Damage)'), 'hexing': ('Damage or Intelligence', 'Intelligence (off hand: or Damage)'),
     'stilling': ('Cooldown Recovery or Intelligence', 'Cooldown Recovery or Intelligence'), 'binding': ('Damage or Strength', 'Armour or Strength'),
     # (Reaping's: its Lexicon page)
     'reaping': ('Life on Kill or Intelligence', 'Cooldown Recovery or Intelligence'),

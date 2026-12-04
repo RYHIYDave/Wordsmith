@@ -4702,6 +4702,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_city.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (CRAFTING EVERY MOD, his “Yes, build it as listed (Recommended)”, 3 Dec 2026: check_crafting_every_mod.gd)
+	if _arg("only") == "craftmods":
+		await preload("res://scripts/check_crafting_every_mod.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (SPLITTING AND BINDING at the wordsmith's bench: check_itemwords.gd)
 	if _arg("only") == "itemwords":
 		await preload("res://scripts/check_itemwords.gd").new().run(self, hero, dir)

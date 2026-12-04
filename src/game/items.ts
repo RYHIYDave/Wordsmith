@@ -428,8 +428,15 @@ export const ITEM_ROOM = 4;
 type ImbueChoice = readonly ['prefix' | 'suffix', StatKey];
 interface ImbueRule {
   slots: readonly Slot[];
-  /** One or two choices. With two, imbueItem picks one at random. */
+  /** One, two or three choices. With more than one, imbueItem picks one at random. */
   options: readonly ImbueChoice[];
+  /**
+   * CRAFTING EVERY MOD (his “Yes, build it as listed (Recommended)”, 3 Dec 2026, to docs/gameplay/crafting_every_mod.md; his words
+   * that day, “I need crafting to be able to add all mods available on gear”): how many of the last choices were added then, each
+   * a mod the piece can be found with that no word burned into it before. A melded word's pairs with one of them come after all
+   * its pairs of before (imbueOptions), so that a meld keeps the first two pairs it had.
+   */
+  late?: number;
 }
 
 /**
@@ -441,12 +448,16 @@ const IMBUE_TABLE: Record<BaseWordId, readonly ImbueRule[]> = {
   power: [
     // (FLAT DAMAGE: “Adds X-Y Damage” on a weapon, gloves and a ring)
     { slots: ['mainhand', 'gloves', 'ring'], options: [['prefix', 'physPct'], ['prefix', 'dmgMin'], ['suffix', 'str']] },
-    { slots: ['amulet'], options: [['prefix', 'physPct'], ['suffix', 'str']] },
+    // (CRAFTING EVERY MOD: and Adds X-Y Damage on an amulet, as on a ring)
+    { slots: ['amulet'], options: [['prefix', 'physPct'], ['suffix', 'str'], ['prefix', 'dmgMin']], late: 1 },
     { slots: DEFENCE_SLOTS, options: [['prefix', 'armor'], ['suffix', 'str']] },
   ],
+  // (Swift's cooldown recovery on a piece that keeps him is dodge in the Godot game: loot.gd _defence_option. CRAFTING EVERY MOD: and
+  // on gloves and boots, the two leather pieces it could not reach)
   swift: [
-    { slots: OFFENCE_SLOTS, options: [['prefix', 'atkSpeed'], ['suffix', 'dex']] },
-    { slots: ['boots'], options: [['prefix', 'moveSpeed'], ['suffix', 'dex']] },
+    { slots: ['mainhand', 'ring', 'amulet'], options: [['prefix', 'atkSpeed'], ['suffix', 'dex']] },
+    { slots: ['gloves'], options: [['prefix', 'atkSpeed'], ['suffix', 'dex'], ['prefix', 'cdr']], late: 1 },
+    { slots: ['boots'], options: [['prefix', 'moveSpeed'], ['suffix', 'dex'], ['prefix', 'cdr']], late: 1 },
     { slots: ['offhand', 'helm', 'chest', 'belt'], options: [['prefix', 'cdr'], ['suffix', 'dex']] },
   ],
   twin: [
@@ -457,7 +468,9 @@ const IMBUE_TABLE: Record<BaseWordId, readonly ImbueRule[]> = {
   frost: elementImbue('frostPct', 'frostRes', 'frostMin'),
   lightning: elementImbue('lightPct', 'lightRes', 'lightMin'),
   leech: [
-    { slots: OFFENCE_SLOTS, options: [['prefix', 'lifeOnHit'], ['suffix', 'lifeOnKill']] },
+    { slots: ['mainhand'], options: [['prefix', 'lifeOnHit'], ['suffix', 'lifeOnKill']] },
+    // (CRAFTING EVERY MOD: and Max Life on gloves, a ring and an amulet: Leech the life word)
+    { slots: ['gloves', 'ring', 'amulet'], options: [['prefix', 'lifeOnHit'], ['suffix', 'lifeOnKill'], ['prefix', 'maxLife']], late: 1 },
     { slots: DEFENCE_SLOTS, options: [['prefix', 'maxLife'], ['suffix', 'lifeRegen']] },
   ],
   volatile: [
@@ -468,16 +481,22 @@ const IMBUE_TABLE: Record<BaseWordId, readonly ImbueRule[]> = {
   // to stun, Precise critical chance, Frenzied attack speed, Guarding a chance to block (his own
   // words page's gear for three of them); each, or its attribute
   heavy: [
-    { slots: OFFENCE_SLOTS, options: [['prefix', 'stunChance'], ['suffix', 'str']] },
+    { slots: ['mainhand', 'ring', 'amulet'], options: [['prefix', 'stunChance'], ['suffix', 'str']] },
+    // (CRAFTING EVERY MOD: and Armour on gloves: Heavy the armour word)
+    { slots: ['gloves'], options: [['prefix', 'stunChance'], ['suffix', 'str'], ['prefix', 'armor']], late: 1 },
     { slots: DEFENCE_SLOTS, options: [['prefix', 'armor'], ['suffix', 'str']] },
   ],
   precise: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'critChance'], ['suffix', 'dex']] },
-    { slots: DEFENCE_SLOTS, options: [['prefix', 'critMult'], ['suffix', 'dex']] },
+    // (CRAFTING EVERY MOD: and Critical Chance on the off-hand)
+    { slots: ['offhand'], options: [['prefix', 'critMult'], ['suffix', 'dex'], ['prefix', 'critChance']], late: 1 },
+    { slots: ['helm', 'chest', 'belt', 'boots'], options: [['prefix', 'critMult'], ['suffix', 'dex']] },
   ],
   frenzied: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'atkSpeed'], ['suffix', 'str']] },
-    { slots: DEFENCE_SLOTS, options: [['prefix', 'moveSpeed'], ['suffix', 'str']] },
+    // (CRAFTING EVERY MOD: and Attack Speed on the off-hand, a quiver's own)
+    { slots: ['offhand'], options: [['prefix', 'moveSpeed'], ['suffix', 'str'], ['prefix', 'atkSpeed']], late: 1 },
+    { slots: ['helm', 'chest', 'belt', 'boots'], options: [['prefix', 'moveSpeed'], ['suffix', 'str']] },
   ],
   guarding: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'blockChance'], ['suffix', 'str']] },
@@ -492,11 +511,15 @@ const IMBUE_TABLE: Record<BaseWordId, readonly ImbueRule[]> = {
   ],
   splitting: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'dmgPct'], ['suffix', 'dex']] },
-    { slots: DEFENCE_SLOTS, options: [['suffix', 'dex']] },
+    // (CRAFTING EVERY MOD: and more damage on the off-hand, as on the weapon)
+    { slots: ['offhand'], options: [['suffix', 'dex'], ['prefix', 'dmgPct']], late: 1 },
+    { slots: ['helm', 'chest', 'belt', 'boots'], options: [['suffix', 'dex']] },
   ],
   hexing: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'dmgPct'], ['suffix', 'int']] },
-    { slots: DEFENCE_SLOTS, options: [['suffix', 'int']] },
+    // (CRAFTING EVERY MOD: and more damage on the off-hand, as on the weapon)
+    { slots: ['offhand'], options: [['suffix', 'int'], ['prefix', 'dmgPct']], late: 1 },
+    { slots: ['helm', 'chest', 'belt', 'boots'], options: [['suffix', 'int']] },
   ],
   stilling: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'cdr'], ['suffix', 'int']] },
@@ -537,7 +560,8 @@ const IMBUE_TABLE: Record<BaseWordId, readonly ImbueRule[]> = {
   // (PLUNDERING: more gold, or Dexterity; better finds, or Dexterity)
   plundering: [
     { slots: OFFENCE_SLOTS, options: [['prefix', 'goldFind'], ['suffix', 'dex']] },
-    { slots: DEFENCE_SLOTS, options: [['prefix', 'magicFind'], ['suffix', 'dex']] },
+    // (CRAFTING EVERY MOD: and Gold Find on the pieces that keep him, as on those that strike)
+    { slots: DEFENCE_SLOTS, options: [['prefix', 'magicFind'], ['suffix', 'dex'], ['prefix', 'goldFind']], late: 1 },
   ],
   // (MIRRORING: more damage, or Intelligence; a chance to block, or Intelligence)
   mirroring: [
@@ -547,7 +571,9 @@ const IMBUE_TABLE: Record<BaseWordId, readonly ImbueRule[]> = {
   // HIS THREE NEW WORDS (9 Nov 2026; every word craftable, his 8 Nov “And those all craftable as well”)
   // (LASTING: more damage or Intelligence; life coming back, or Intelligence)
   lasting: [
-    { slots: OFFENCE_SLOTS, options: [['prefix', 'dmgPct'], ['suffix', 'int']] },
+    { slots: ['mainhand', 'gloves'], options: [['prefix', 'dmgPct'], ['suffix', 'int']] },
+    // (CRAFTING EVERY MOD: and life coming back on a ring and an amulet)
+    { slots: ['ring', 'amulet'], options: [['prefix', 'dmgPct'], ['suffix', 'int'], ['prefix', 'lifeRegen']], late: 1 },
     { slots: DEFENCE_SLOTS, options: [['prefix', 'lifeRegen'], ['suffix', 'int']] },
   ],
   // (FLEETING: faster cooldowns, or Dexterity, on either)
@@ -585,7 +611,9 @@ function elementImbue(damage: StatKey, resistance: StatKey, flat: StatKey): Imbu
     { slots: ['mainhand'], options: [['prefix', damage], ['prefix', flat]] },
     { slots: ['gloves', 'ring'], options: [['prefix', damage], ['prefix', flat], ['suffix', resistance]] },
     { slots: ['amulet'], options: [['prefix', damage], ['suffix', resistance]] },
-    { slots: DEFENCE_SLOTS, options: [['suffix', resistance]] },
+    // (CRAFTING EVERY MOD: and its damage on the off-hand, as on the amulet)
+    { slots: ['offhand'], options: [['suffix', resistance], ['prefix', damage]], late: 1 },
+    { slots: ['helm', 'chest', 'belt', 'boots'], options: [['suffix', resistance]] },
   ];
 }
 
@@ -1426,6 +1454,8 @@ export interface ImbueOption {
   max: number;
   /** A MELDED word's second property, given with the first (EVERY WORD ON GEAR): its own word's, rolled on its own. */
   also?: { kind: 'prefix' | 'suffix'; stat: StatKey; min: number; max: number };
+  /** One of the choices CRAFTING EVERY MOD added (ImbueRule `late`): a melded word's pairs with it come after its others. */
+  late?: boolean;
 }
 
 /** The affix family that sets the size of each single stat. */
@@ -1462,19 +1492,20 @@ function wordOptions(word: BaseWordId, slot: Slot, level: number, strength: numb
   // The table covers every word and slot; the fallbacks only keep a bad save from breaking the game.
   const rules = imbueTable(word) ?? IMBUE_TABLE.power;
   const rule = rules.find((r) => r.slots.includes(slot)) ?? rules[0];
-  return rule.options.map(([kind, stat]) => {
+  const late = (k: number): { late?: true } => (k >= rule.options.length - (rule.late ?? 0) ? { late: true } : {});
+  return rule.options.map(([kind, stat], k) => {
     // (FLAT DAMAGE: its average hit, as the found “adds damage” affix rolls it)
     if (flatPair(stat)) {
       const [lo, hi] = addedDamageAt(level);
       const min = Math.max(1, Math.round(lo * strength));
-      return { kind, stat, min, max: Math.max(min, Math.round(hi * strength)) };
+      return { kind, stat, min, max: Math.max(min, Math.round(hi * strength)), ...late(k) };
     }
     const family = FAMILY_BY_STAT.get(stat);
     const [lo, hi] = family ? familyRange(family, level) : [1, 1];
     const step = 1 / 10 ** STAT_INFO[stat].dp;
     const min = Math.max(step, roundStat(stat, lo * strength));
     const max = Math.max(min, roundStat(stat, hi * strength));
-    return { kind, stat, min, max };
+    return { kind, stat, min, max, ...late(k) };
   });
 }
 
@@ -1489,7 +1520,9 @@ export function imbueOptions(word: WordId, slot: Slot, ilvl: number): ImbueOptio
   if (meld) {
     const [a, b] = meld.map((w) => wordOptions(w, slot, level, IMBUE_STRENGTH * MELD_GEAR_STRENGTH));
     const out: ImbueOption[] = [];
-    for (const x of a) for (const y of b) if (statGroup(x.stat) !== statGroup(y.stat)) out.push({ ...x, also: { ...y } });
+    for (const x of a) for (const y of b) if (statGroup(x.stat) !== statGroup(y.stat)) out.push({ ...x, also: { kind: y.kind, stat: y.stat, min: y.min, max: y.max }, ...(x.late || y.late ? { late: true } : {}) });
+    // (CRAFTING EVERY MOD: its pairs of before first, in their order, then those with a choice added since: ImbueRule `late`)
+    out.sort((p, q) => Number(!!p.late) - Number(!!q.late));
     return out.length ? out : a;
   }
   return wordOptions(baseOf(word), slot, level, IMBUE_STRENGTH * (word in RANK_OF ? RANK_GEAR_STRENGTH : 1));

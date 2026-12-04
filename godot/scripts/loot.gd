@@ -210,12 +210,13 @@ static func defence_size(slot: String, ilvl: float) -> float:
 
 
 ## A word's option on a piece as the three defences' words make it: a chance to block, barrier; Swift's cooldown recovery on a
-## piece that keeps him (off-hand, helm, chest, belt), dodge. Each roll where it fell in the old range, in the new (from 55% of
+## piece that keeps him (off-hand, helm, chest, belt), dodge; and, CRAFTING EVERY MOD (his “Yes, build it as listed
+## (Recommended)”, 3 Dec 2026), on gloves and boots, the two leather pieces it could not reach (sized as gloves: defence_size). Each roll where it fell in the old range, in the new (from 55% of
 ## the most to the most; a melded word's three quarters of that).
 func _defence_option(w: String, slot: String, ilvl: float, o: Dictionary) -> Dictionary:
 	var k := 0.75 if Words.is_meld(w) else 1.0
 	var to := {}
-	var swift_here: bool = Words.parts_of(w).has("swift") and slot.trim_suffix("1").trim_suffix("2") in ["offhand", "helm", "chest", "belt"]
+	var swift_here: bool = Words.parts_of(w).has("swift") and slot.trim_suffix("1").trim_suffix("2") in ["offhand", "helm", "chest", "belt", "gloves", "boots"]
 	for r in o.get("rolls", []):
 		for m in r[1]:
 			if m[0] == "blockChance":
@@ -2019,7 +2020,8 @@ func imbue_options(w: String, it: Dictionary) -> Array:
 			var st: String = str(o["stat"])
 			if st == "goldFind" or st == "magicFind":
 				var mfo: Dictionary = mf_of.call(float(it["ilvl"]))
-				if not mfo.is_empty():
+				# (once: CRAFTING EVERY MOD gave Plundering Gold Find beside its Magic Find on the pieces that keep him)
+				if not mfo.is_empty() and not g.has(mfo):
 					g.append(mfo)
 			elif st == "dex":
 				for q in imbue_options("reaping", it):
@@ -2087,7 +2089,13 @@ func melds52_options(w: String, it: Dictionary) -> Array:
 				o["also"] = y["stat"]
 				o["alsoRolls"] = y["rolls"]
 				o["range"] = "%s and %s" % [x.get("range", ""), y.get("range", "")]
+				if bool(x.get("late", false)) or bool(y.get("late", false)):
+					o["late"] = true
 				out.append(o)
+		# (CRAFTING EVERY MOD: its pairs of before first, in their order, then those with a choice added since (imbue.json `late`,
+		# items.ts ImbueRule `late`), so that a meld keeps the first two pairs it had)
+		var early: Array = out.filter(func(o): return not bool(o.get("late", false)))
+		out = early + out.filter(func(o): return bool(o.get("late", false)))
 		if out.is_empty():
 			out = a
 	_opts52[key] = out

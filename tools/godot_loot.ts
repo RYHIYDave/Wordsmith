@@ -239,7 +239,8 @@ function becomes(word: WordId, like: Item): unknown[] {
       imbueItem(structuredClone(bare), word, { int: (a: number, b: number) => { ends = [a, b]; return a; } } as RNG, k);
       for (let v = ends[0]; v <= ends[1]; v++) roll({ int: () => v });
     }
-    return { stat: o.stat, kind: o.kind, range: rangeText(o, 'cooldown'), ...(rangeText(o, 'mana') !== rangeText(o, 'cooldown') ? { rangeMana: rangeText(o, 'mana') } : {}), rolls: [...made.values()] };
+    // (`late`: a choice CRAFTING EVERY MOD added, items.ts ImbueRule: loot.gd melds52_options pairs it after the others)
+    return { stat: o.stat, kind: o.kind, range: rangeText(o, 'cooldown'), ...(rangeText(o, 'mana') !== rangeText(o, 'cooldown') ? { rangeMana: rangeText(o, 'mana') } : {}), ...(o.late ? { late: true } : {}), rolls: [...made.values()] };
   });
 }
 

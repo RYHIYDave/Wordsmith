@@ -8015,83 +8015,83 @@
   "viper": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "flashfreeze": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "rekindle": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "flurry": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "aftershock": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bloodlust": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Physical Damage, Added Damage or Strength.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Physical Damage, Added Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "coldblood": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Frost Resistance."
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Frost Damage or Frost Resistance.",
+    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "conduit": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Lightning Resistance."
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Lightning Damage or Lightning Resistance.",
+    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "secondwind": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "marrow": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "quickfuse": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "concussion": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8099,84 +8099,84 @@
   "duelist": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Physical Damage, Added Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "needle": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "brand": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "seeker": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "quickdraw": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "pressurepoint": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Chance to Stun or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Armour or Strength."
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Chance to Stun or Strength (gloves: or Armour).",
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "berserk": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage, Added Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "fever": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "whiteout": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "overcharge": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "blur": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "juggernaut": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Chance to Stun or Strength.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Chance to Stun or Strength (gloves: or Armour).",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -8190,83 +8190,83 @@
   "hemlock": {
    "gear": [
     "Weapon, gloves, ring, amulet: Barrier or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "cinderward": {
    "gear": [
     "Weapon, gloves, ring, amulet: Barrier or Strength, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "static": {
    "gear": [
     "Weapon, gloves, ring, amulet: Barrier or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "windward": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Barrier or Strength, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Barrier or Strength, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Barrier or Strength, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "fortress": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Barrier or Strength, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Barrier or Strength, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Barrier or Strength, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "momentum": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Physical Damage, Added Damage or Strength.",
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Physical Damage, Added Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "canker": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Poison Resistance."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Poison Damage or Poison Resistance.",
+    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "permafrost": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Frost Resistance."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Frost Damage or Frost Resistance.",
+    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "smoulder": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Fire Resistance."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Fire Damage or Fire Resistance.",
+    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "tempest": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Lightning Resistance."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Lightning Damage or Lightning Resistance.",
+    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "tailwind": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bedrock": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8281,41 +8281,41 @@
   "bloat": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "coldsnap": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "flashfire": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "jolt": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "blink": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "daze": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8330,118 +8330,118 @@
   "miasma": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "glacier": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "inferno": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "stormfront": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "gale": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "earthquake": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Area of Effect or Strength, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Armour or Strength, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "onrush": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed), with Physical Damage, Added Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity, with Armour or Strength."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge), with Physical Damage, Added Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "hornet": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed), with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity, with Poison Resistance."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge), with Poison Damage or Poison Resistance.",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed), with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "glide": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed), with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity, with Frost Resistance."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge), with Frost Damage or Frost Resistance.",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed), with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "firewalk": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed), with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity, with Fire Resistance."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge), with Fire Damage or Fire Resistance.",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed), with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "quicksilver": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed), with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity, with Lightning Resistance."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge), with Lightning Damage or Lightning Resistance.",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed), with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "charge": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed), with Chance to Stun or Strength.",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity, with Armour or Strength."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge), with Chance to Stun or Strength (gloves: or Armour).",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "mire": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Chance to Stun or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Poison Resistance."
+    "Weapon, gloves, ring, amulet: Chance to Stun or Strength (gloves: or Armour), with Poison Damage or Poison Resistance.",
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "icebreaker": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Chance to Stun or Strength, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Frost Resistance."
+    "Weapon, gloves, ring, amulet: Chance to Stun or Strength (gloves: or Armour), with Frost Damage or Frost Resistance.",
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "anvil": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Chance to Stun or Strength, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Fire Resistance."
+    "Weapon, gloves, ring, amulet: Chance to Stun or Strength (gloves: or Armour), with Fire Damage or Fire Resistance.",
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "fulgurite": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Chance to Stun or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Lightning Resistance."
+    "Weapon, gloves, ring, amulet: Chance to Stun or Strength (gloves: or Armour), with Lightning Damage or Lightning Resistance.",
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "lamprey": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8455,7 +8455,7 @@
   },
   "doubletap": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Critical Damage or Dexterity.",
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Critical Damage or Dexterity (off hand: or Critical Chance).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Critical Chance or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8463,7 +8463,7 @@
   "tempo": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -8476,7 +8476,7 @@
   },
   "reverb": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8497,49 +8497,49 @@
   },
   "bloodbloom": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Area of Effect or Intelligence.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Cooldown Recovery or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "lancet": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Critical Damage or Dexterity."
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Critical Chance or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "feedingfrenzy": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Movement Speed or Strength."
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Attack Speed or Strength.",
+    "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "carapace": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Barrier or Strength.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Barrier or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "transfusion": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "lifeline": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Cooldown Recovery or Dexterity.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Cooldown Recovery or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bloodtide": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill, with Area of Effect or Strength.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life), with Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8547,14 +8547,14 @@
   "detonator": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "mayhem": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -8567,7 +8567,7 @@
   },
   "timebomb": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8589,69 +8589,69 @@
   "rapier": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "riposte": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Barrier or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Barrier or Strength."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Barrier or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "vendetta": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Life Regen or Intelligence."
+    "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Damage or Intelligence (ring, amulet: or Life Regen).",
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "ambush": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Cooldown Recovery or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Cooldown Recovery or Dexterity."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Cooldown Recovery or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bullseye": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity, with Area of Effect or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "shieldwall": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Barrier or Strength.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Barrier or Strength."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Barrier or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "fury": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Intelligence."
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence (ring, amulet: or Life Regen).",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "spree": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Dexterity."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Cooldown Recovery or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "rampage": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Strength.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "sanctuary": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Barrier or Strength, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Barrier or Strength, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Barrier or Strength, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8672,14 +8672,14 @@
   },
   "hourglass": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Cooldown Recovery or Dexterity.",
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Cooldown Recovery or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "aftermath": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Area of Effect or Strength.",
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen), with Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8701,41 +8701,41 @@
   "sump": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "drift": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "firewhirl": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "lodestone": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "riptide": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Pickup Reach, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Pickup Reach, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "gravity": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Pickup Reach, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Pickup Reach, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Pickup Reach, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8743,98 +8743,98 @@
   "splinter": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Physical Damage, Added Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "spore": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "sleet": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "embers": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "fractal": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "scatter": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "rubble": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Chance to Stun or Strength.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Armour or Strength."
+    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Chance to Stun or Strength (gloves: or Armour).",
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "doom": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Physical Damage, Added Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "plague": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "hoarfrost": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "brimstone": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "jinx": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "whisper": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "burden": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Chance to Stun or Strength.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Armour or Strength."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Chance to Stun or Strength (gloves: or Armour).",
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -8848,41 +8848,41 @@
   "stagnation": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "frostlock": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "slowburn": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "stormglass": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "timeslip": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "standstill": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8897,41 +8897,41 @@
   "strangler": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "icebound": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "firetrap": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "tether": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "lasso": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "anchor": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Armour or Strength, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -8939,14 +8939,14 @@
   "confluence": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Dexterity."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Dexterity (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "beckon": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -8967,35 +8967,35 @@
   "coven": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "constellation": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Cooldown Recovery or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Cooldown Recovery or Intelligence."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Cooldown Recovery or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "web": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "torpor": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Cooldown Recovery or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Cooldown Recovery or Intelligence."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Cooldown Recovery or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "witchknot": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Damage or Strength.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9015,7 +9015,7 @@
   },
   "gullet": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Pickup Reach, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Pickup Reach, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Pickup Reach, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9023,14 +9023,14 @@
   "harpoon": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "whirlpool": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Pickup Reach, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Pickup Reach, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9043,7 +9043,7 @@
   },
   "eddy": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Pickup Reach, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Pickup Reach, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Pickup Reach, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9065,126 +9065,126 @@
   "hydra": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Critical Damage or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "swarm": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Life on Hit or Life on Kill.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Max Life or Life Regen."
+    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "shellburst": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Area of Effect or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Cooldown Recovery or Intelligence."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Cooldown Recovery or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "pinpoint": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "riot": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "phalanx": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Barrier or Strength.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Barrier or Strength."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Barrier or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "rebound": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Life Regen or Intelligence."
+    "Weapon, gloves, ring, amulet: Damage or Dexterity, with Damage or Intelligence (ring, amulet: or Life Regen).",
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "flechette": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Cooldown Recovery or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Cooldown Recovery or Dexterity."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Cooldown Recovery or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "starburst": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity, with Area of Effect or Strength.",
-    "Off hand, helm, chest, belt, boots: Dexterity, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "refrain": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Critical Damage or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bloodcurse": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Life on Hit or Life on Kill.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Max Life or Life Regen."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "hexblast": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Area of Effect or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Cooldown Recovery or Intelligence."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Cooldown Recovery or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "evileye": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "delirium": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "talisman": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Barrier or Strength.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Barrier or Strength."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Barrier or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "grudge": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Life Regen or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Damage or Intelligence."
+    "Weapon, gloves, ring, amulet: Damage or Intelligence, with Damage or Intelligence (ring, amulet: or Life Regen).",
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "omen": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Cooldown Recovery or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Cooldown Recovery or Dexterity."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Cooldown Recovery or Dexterity."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "pall": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence, with Area of Effect or Strength.",
-    "Off hand, helm, chest, belt, boots: Intelligence, with Armour or Strength."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage), with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9197,7 +9197,7 @@
   },
   "sap": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9212,14 +9212,14 @@
   "stillpoint": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "quickening": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9232,7 +9232,7 @@
   },
   "eternity": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9260,7 +9260,7 @@
   },
   "thrall": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Armour or Strength, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9275,14 +9275,14 @@
   "pin": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "mauler": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Armour or Strength, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Armour or Strength, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9295,7 +9295,7 @@
   },
   "manacle": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Armour or Strength, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9317,28 +9317,28 @@
   "cinderbrood": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "wintergrave": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "stormwake": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bogborn": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9359,41 +9359,41 @@
   "stinger": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "icelance": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "sunspear": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "stormlance": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "dart": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "batteringram": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9407,7 +9407,7 @@
   },
   "bloodlance": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9422,14 +9422,14 @@
   "bodkin": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "barrage": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9442,7 +9442,7 @@
   },
   "longspear": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9471,14 +9471,14 @@
   "trident": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dexterity."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Dexterity (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "witchpin": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity, with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9506,41 +9506,41 @@
   "gangrene": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "rimeblood": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bloodboil": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "galvanic": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "lacerate": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "mangle": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9554,7 +9554,7 @@
   },
   "bloodfeast": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9569,14 +9569,14 @@
   "artery": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bloodrage": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9589,7 +9589,7 @@
   },
   "hemorrhage": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9618,14 +9618,14 @@
   "thornspray": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Dexterity."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Dexterity (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "bloodhex": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Life Regen or Strength, with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9645,14 +9645,14 @@
   },
   "wraithstep": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "tombstone": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9666,7 +9666,7 @@
   },
   "ghoul": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9681,14 +9681,14 @@
   "deadeye": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "macabre": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9701,7 +9701,7 @@
   },
   "undying": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9730,14 +9730,14 @@
   "poltergeist": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dexterity."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dexterity (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "haunting": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9765,41 +9765,41 @@
   "nightshade": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "coldcut": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "cremate": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "smite": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "coup": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "crusher": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Max Life or Strength, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9813,7 +9813,7 @@
   },
   "bloodprice": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Max Life or Strength, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9828,14 +9828,14 @@
   "mercy": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "massacre": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9848,7 +9848,7 @@
   },
   "deathwatch": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Strength, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Damage or Strength, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Max Life or Strength, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9877,14 +9877,14 @@
   "decimate": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Dexterity."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Dexterity (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "condemn": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Strength, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Max Life or Strength, with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9912,41 +9912,41 @@
   "pestilence": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Poison Damage or Poison Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Poison Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Poison Resistance (off hand: or Poison Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "blizzard": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Frost Damage or Frost Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Frost Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Frost Resistance (off hand: or Frost Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "nova": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Fire Damage or Fire Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Fire Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Fire Resistance (off hand: or Fire Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "thunderclap": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Lightning Damage or Lightning Resistance.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Lightning Resistance."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Lightning Resistance (off hand: or Lightning Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "rush": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "seismic": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Armour or Strength."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9960,7 +9960,7 @@
   },
   "heartbeat": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Max Life or Life Regen."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -9975,14 +9975,14 @@
   "lens": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "crescendo": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -9995,7 +9995,7 @@
   },
   "resonance": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Life Regen or Intelligence."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
@@ -10024,14 +10024,14 @@
   "ricochet": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dexterity."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Dexterity (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
   "hexwave": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence, with Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Intelligence."
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence, with Intelligence (off hand: or Damage)."
    ],
    "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair."
   },
@@ -10128,7 +10128,7 @@
   },
   "leech2": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill.",
+    "Weapon, gloves, ring, amulet: Life on Hit or Life on Kill (gloves, ring, amulet: or Max Life).",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen."
    ],
    "note": "Half as strong again as Leech."
@@ -10143,14 +10143,14 @@
   "precise2": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity."
+    "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity (off hand: or Critical Chance)."
    ],
    "note": "Half as strong again as Precise."
   },
   "frenzied2": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength.",
-    "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength (off hand: or Attack Speed)."
    ],
    "note": "Half as strong again as Frenzied."
   },
@@ -10163,7 +10163,7 @@
   },
   "lasting2": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Damage or Intelligence.",
+    "Weapon, gloves, ring, amulet: Damage or Intelligence (ring, amulet: or Life Regen).",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence."
    ],
    "note": "Half as strong again as Lasting."
@@ -10184,14 +10184,14 @@
   },
   "swift2": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (boots: Movement Speed).",
-    "Off hand, helm, chest, belt, boots: Dodge or Dexterity."
+    "Weapon, gloves, ring, amulet: Attack Speed or Dexterity (gloves: or Dodge).",
+    "Off hand, helm, chest, belt, boots: Dodge or Dexterity (boots: or Movement Speed)."
    ],
    "note": "Half as strong again as Swift."
   },
   "heavy2": {
    "gear": [
-    "Weapon, gloves, ring, amulet: Chance to Stun or Strength.",
+    "Weapon, gloves, ring, amulet: Chance to Stun or Strength (gloves: or Armour).",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
    "note": "Half as strong again as Heavy."
@@ -10206,14 +10206,14 @@
   "splitting2": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Dexterity.",
-    "Off hand, helm, chest, belt, boots: Dexterity."
+    "Off hand, helm, chest, belt, boots: Dexterity (off hand: or Damage)."
    ],
    "note": "Half as strong again as Splitting."
   },
   "hexing2": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence.",
-    "Off hand, helm, chest, belt, boots: Intelligence."
+    "Off hand, helm, chest, belt, boots: Intelligence (off hand: or Damage)."
    ],
    "note": "Half as strong again as Hexing."
   },
