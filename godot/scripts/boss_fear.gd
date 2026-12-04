@@ -35,6 +35,12 @@
 extends RefCounted
 
 static var BOSS_FEAR := true
+## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
+## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
+## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag and the Drowned Eye: OFF,
+## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
+## profile run turns one with `set_live`.)
+static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false}
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -75,6 +81,22 @@ const TABLE := {
 		"wheel": {"rate": 1.35, "after": 0.1, "cooldown": 2.5, "first": 1.5, "chain": ""},
 		"vault": {"rate": 1.2, "after": 0.15, "cooldown": 3.5, "first": 0.5, "chain": "", "near": 3.5, "hit": 0.88, "backstep": 3.0},
 	},
+	# THE HOLLOW STAG (floor 9, QUICK): TUNED by Design to his profile and his playtest (docs/gameplay/bosses_and_barrier.md part
+	# k). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (every act1 boss's acts: rate, after,
+	# cooldown, first, near, far, chain, hit; his walk's "pace") and his own (stag.gd): "pace" his bounds as quick (each as long),
+	# "stareEvery" the bounds between his stares (6, and 0 to 2 more, today), "standFor" how long he stands after a move before he
+	# is off again (0.25 s today). His life x1.25 (his words: “Could be slightly more, maybe 25%”); his blows x2.6 (his gore 19%
+	# of a hero, from 11%: “I don't think he did any damage to me”), the charge x0.95 on top (about 35%, his heaviest); the gore
+	# x1.65 (warned 0.55 s, from 0.90), at once again if the hero is still in reach, and from 2.9 tiles (its sweep's 3.0); the
+	# charge x1.4 (its lane 0.57 s before it), every 2.5 s, from 2 tiles, chained on a gore; his bounds x1.4; his bellow x1.4,
+	# every 22 s; the wood's close x1.2 (warned 1.17 s, from 1.40). His shrinking circle as it is.
+	"stag": {
+		"life": 1.25, "hit": 2.6, "pace": 1.4, "stareEvery": 12, "standFor": 0.1,
+		"gore": {"rate": 1.65, "after": 0.0, "far": 2.9, "chain": "charge"},
+		"charge": {"rate": 1.4, "cooldown": 2.5, "near": 2.0, "hit": 0.95},
+		"bellow": {"rate": 1.4, "cooldown": 22.0},
+		"close": {"rate": 1.2},
+	},
 }
 
 static var _table := {}
@@ -86,6 +108,20 @@ static func _static_init() -> void:
 		BOSS_FEAR = true
 	elif OS.get_environment("WS_BOSS_FEAR") == "0":
 		BOSS_FEAR = false
+	for k in OS.get_environment("WS_FEAR_ON").replace(",", " ").split(" ", false):
+		LIVE[k] = true
+	for k in OS.get_environment("WS_FEAR_OFF").replace(",", " ").split(" ", false):
+		LIVE[k] = false
+
+
+## His own switch (LIVE), whatever BOSS_FEAR says.
+static func live(kind: String) -> bool:
+	return bool(LIVE.get(kind, false))
+
+
+## His own switch turned, for a run or a check.
+static func set_live(kind: String, on: bool) -> void:
+	LIVE[kind] = on
 
 
 static func on() -> bool:
@@ -143,12 +179,12 @@ static func set_run(over: Dictionary) -> void:
 
 ## Whether a kind is in the table (and the switch on).
 static func has(kind: String) -> bool:
-	return BOSS_FEAR and table().has(kind)
+	return BOSS_FEAR and live(kind) and table().has(kind)
 
 
 ## A number of a kind's, the switch on and the kind in the table; else `dflt` (today's).
 static func val(kind: String, key: String, dflt):
-	if not BOSS_FEAR:
+	if not BOSS_FEAR or not live(kind):
 		return dflt
 	var d: Dictionary = table().get(kind, {})
 	return d.get(key, dflt)
@@ -156,7 +192,7 @@ static func val(kind: String, key: String, dflt):
 
 ## A number of one of a kind's moves, the switch on; else `dflt` (today's).
 static func move(kind: String, id: String, key: String, dflt):
-	if not BOSS_FEAR:
+	if not BOSS_FEAR or not live(kind):
 		return dflt
 	var d = table().get(kind, {}).get(id)
 	if not (d is Dictionary):

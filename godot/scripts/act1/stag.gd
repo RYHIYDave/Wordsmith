@@ -119,14 +119,15 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	_wall_kept(m)
 	if mode != "walk":
 		# (stood, with nothing to do yet: off again, round the clearing)
-		if mode == "stand" and _close_due(m) < 0 and int(a1["stareNow"]) == 0 and m._cd > 0.0 and gt > 0.25:
+		if mode == "stand" and _close_due(m) < 0 and int(a1["stareNow"]) == 0 and m._cd > 0.0 and gt > float(fear_k(m, "standFor", 0.25)):
 			mode = "walk"
 			gt = float(LAND9[0]) + 0.01
 			a1["bound"] = -1
 			_bound9(m, hero)
 		else:
 			return false
-	var slow: float = m.slow()
+	# (BY HIS PROFILE: his bounds `pace` times as quick, his bound as long: boss_fear.gd "stag")
+	var slow: float = m.slow() * float(fear_k(m, "pace", 1.0))
 	var before := gt
 	var go := dt * slow
 	var p0 := before - floorf(before / float(STOT9["period"])) * float(STOT9["period"])
@@ -140,12 +141,12 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			return _stop(m)
 		if int(a1["bounds"]) >= int(a1["stareAt"]):
 			a1["bounds"] = 0
-			a1["stareAt"] = 6 + floori(randf() * 3.0)
+			a1["stareAt"] = int(fear_k(m, "stareEvery", 6)) + floori(randf() * 3.0)
 			a1["stareNow"] = 1
 			return _stop(m)
-		if m._cd <= 0.0 and sees and dist <= float(ACTS[0]["far"]) - 0.1:
+		if m._cd <= 0.0 and sees and dist <= float(fear_a(m, ACTS[0], "far")) - 0.1:
 			return _stop(m)
-		if m._cd <= 0.0 and sees and cds.size() > 2 and cds[2] <= 0.0 and dist >= float(ACTS[2]["near"]) and dist <= float(ACTS[2]["far"]):
+		if m._cd <= 0.0 and sees and cds.size() > 2 and cds[2] <= 0.0 and dist >= float(fear_a(m, ACTS[2], "near")) and dist <= float(fear_a(m, ACTS[2], "far")):
 			return _stop(m)
 		_bound9(m, hero)
 	for k in cds.size():
@@ -198,7 +199,7 @@ func start(m, a: Dictionary, hero) -> void:
 			var body := _run_of(m, CHARGE9_CARRIED)
 			a1["run"] = CHARGE9_CARRIED if body >= CHARGE9_CARRIED - 0.05 else maxf(0.3, minf(CHARGE9_CARRIED, body + 0.42 - ANTLERS))
 			a1["ranDown"] = 0
-			peril(m, "stag:lane", m.world, {"t": 0.0, "dur": float(CHARGE9["crash"]) + 0.2, "d": a1["run"]})
+			a1["lane"] = peril(m, "stag:lane", m.world, {"t": 0.0, "dur": float(CHARGE9["crash"]) + 0.2, "d": a1["run"]})
 		"stag:stare":
 			# (his heavy landing: a ring of dust, knocking whoever is in it)
 			if hero.world.distance_to(m.world) <= float(STARE["knock"]) and hero._act != "lunge" and hero.alive:
@@ -244,6 +245,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					sound(m, "slam", 0.15)
 			if crossed(t0, t1, CHARGE9["hit"]):
 				m.mgr.sfx.play("boss_roar", linear_to_db(0.6))
+			# (BY HIS PROFILE: his lane drawn by his charge's own clock, run `rate` times as fast)
+			if a1.get("lane") is Dictionary and float(act.get("rate", 1.0)) != 1.0:
+				a1["lane"]["t"] = t1
 			var run: float = a1.get("run", CHARGE9_CARRIED)
 			var from := Vector2(act["x"], act["y"])
 			if t1 > float(CHARGE9["strike"][0]) and t0 < float(CHARGE9["crash"]):

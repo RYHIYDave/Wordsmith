@@ -368,6 +368,11 @@ var shielded := false
 var _next_id := 1
 ## The tentacles' clock (seconds): their stands are frames of it; set to 0 as they rise.
 var arm_clock := 0.0
+## BY HIS PROFILE (boss_fear.gd "eye", his switch on; colossus.gd sets them every step): his tentacles' slams, his eye's slam and
+## his gazes (phase 2's and 3's) played so many times as fast, their pictures with them (under 1: slower, their warnings longer)
+var slam_rate := 1.0
+var eye_rate := 1.0
+var gaze_rate := 1.0
 
 
 ## The hero has come onto the stone: phase 1, its two tentacles bursting up.
@@ -569,7 +574,7 @@ func step(dt: float, hero: Vector2, dodging: bool) -> Array:
 func _step_arms(dt: float, hero: Vector2, dodging: bool, arm_round: bool, ev: Array) -> void:
 	for a in arms:
 		var was: float = a.t
-		a.t += dt
+		a.t += dt * (slam_rate if a.state == "slam" else 1.0)
 		if a.state == "rise" and a.t >= ARM["burst"]:
 			a.state = "stand"
 			a.t = 0.0
@@ -876,7 +881,7 @@ func _step_eye(dt: float, hero: Vector2, dodging: bool, body_round: bool, ev: Ar
 		eye_next = "slam" if eye_next == "gaze" else "gaze"
 		return
 	var was := E.t
-	E.t += dt
+	E.t += dt * (gaze_rate if E.kind == "gaze" else eye_rate)
 	if E.kind == "gaze":
 		if was < GAZE["warn"] and E.t >= GAZE["warn"]:
 			ev.append({"t": "gaze"})
@@ -953,7 +958,7 @@ func _step_body2(dt: float, hero: Vector2, dodging: bool, body_was: float, ev: A
 		body2_next = "bile" if body2_next == "gaze" else "gaze"
 		return
 	var was := B.t
-	B.t += dt
+	B.t += dt * (gaze_rate if B.kind == "gaze" else 1.0)
 	if B.kind == "bile":
 		var L: Dictionary = BODY2["bile"]
 		if was < L["release"] and B.t >= L["release"]:
