@@ -1,0 +1,1037 @@
+## FLOOR 4'S DIGGERS' BREACH, ITS LOOK (docs/gameplay/cell_row_and_diggers_breach.md, 2c to 2f), BEHIND THE SWITCH BREACH_LOOK, OFF:
+## pictures first; nothing of floor 4 lays it until he has seen it and said yes. Its pieces are baked by tools/godot_bake_breach.ts
+## (assets/breach/place.json, art/diggers_breach.ts), its two figures by tools/godot_bake_breach_figs.ts (assets/monsters/breachdead.*,
+## breachfm.*, art/diggers_breach_figs.ts; their lists in assets/breach/lists.json).
+##
+## What is here is what Art draws, laid in A TEST ROOM (`lay`) the check lays and films (--only=breach, check_breach.gd): the host
+## room of the chapel with the breach in its north wall; the drift's first leg (its timber sets, the rails down it); the pass-by and
+## its tools; the drift's second leg, turned; the gallery with the cut, the heap, the shaft, the cart on the rails' end, the miners'
+## strongbox and their tally. Its moments as the plan has them, played by its figures as puppets (no rules of the game's monsters:
+## the game's own for them are Build's to make, 2i):
+##   THE PULSE (`pulse`): the breach's rock lit pink burning to gold from within, its rim lit, a glow on the chapel's floor before it:
+##     up in 0.3 s, down over a second.
+##   THE TIDE (`tide_out`): one of the tide's dead, white with bone dust, stumbling out through the breach, a hand on its prop.
+##   THE GRIT: as he passes a set, grit runs from its cap (four frames).
+##   THE SHAFT: its rope swaying and its drum creaking; now and then a stone rattling down it.
+##   AT THE HEAP (`at_heap`): the lesser fleshmancer kneading his fire, a drop of it let fall, the heap answering with a slip of bones.
+##   THE RAISING FROM THE HEAP (`raise_from_heap`): his claws thrown at the heap, his fire poured down onto it at 0.8 s, the heap
+##     shaking 0.6 s, the shriek at 1.1 s (the breach pulsing with it), two dead clawing up out of its side 0.16 s apart, 1.4 s each.
+##   THE SLIDE (`slide`): arms flung up and held 0.9 s; the heap's face cracking pink-gold; the fan marked on the floor from the
+##     heap's foot, 100 degrees and 5 tiles, its edge and arc bright from the first frame, its inside filling outward, dim; then the
+##     strike: the wave of bones over the fan in three frames, skulls rolling on past its edge, the dust, the screen's kick and the
+##     tenth of a second's freeze, whoever stands in it thrown back 1.2 tiles; the heap a step smaller; the SCREE left for 4 s,
+##     fading in its last second.
+##   THE FALL (`fall`): his death; his dead fall where they stand; the heap stills and its fire dies; a puff of bone dust rolls out
+##     of the breach's mouth into the host room and its glow is gone for good; the miners' strongbox opens.
+##   THE DARK: the mine is unlit but by the miners' lanterns (an honest orange), the chapel's candles and his fire on the heap.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const BakedFigure := preload("res://scripts/baked_figure.gd")
+const FloorMap := preload("res://scripts/floor_map.gd")
+
+## THE SWITCH: off until his yes to the pictures. Nothing of the game lays the breach while it is off (the check lays its test room).
+const BREACH_LOOK := false
+const DIR := "res://assets/breach/"
+const FIGS := "res://assets/monsters"
+const FLAME1 := Color("#c02a6a")
+const FLAME2 := Color("#ff4f8a")
+const FLAME3 := Color("#ffb070")
+const DARK := Color("#05040c")
+const DARK_A := 0.8
+const MOST_LIGHTS := 48
+## THE PULSE: up in 0.3 s, down over a second
+const PULSE_UP := 0.3
+const PULSE_DOWN := 1.0
+## THE SLIDE (2d beat 6): its wind-up, the blow's freeze, the knock, the scree's 4 s and its last second's fading
+const SLIDE_MARK := 0.9
+const SLIDE_FREEZE := 0.1
+const SLIDE_KNOCK := 1.2
+const SCREE_LONG := 4.0
+const SCREE_FADE := 1.0
+## THE HEAP: its shake, 0.6 s; the raised dead 0.16 s apart, 1.4 s each coming up
+const SHAKE_LONG := 0.6
+const RAISE_APART := 0.16
+const TIDE_PACE := 3.0
+## (the fleshmancer's lists that loop)
+const LOOPS := ["idle", "walk", "atHeap"]
+
+var M
+var hero
+var map: FloorMap
+var data := {}
+var sheets: Array[Texture2D] = []
+var lists := {}
+var fm_art: BakedFigure
+var dead_art: BakedFigure
+var dagger_art: BakedFigure
+var o := Vector2i.ZERO
+var floor_node: Node2D
+var stands: Node2D
+var dark: ColorRect
+var glow: ColorRect
+var air: Node2D
+var floor_at := {}
+var lit: Array = []  # [screen point (picture px), r (picture px), a, color, flicker]
+var anims: Array = []  # {node, keys, fps, phase}
+var puppets: Array = []
+var later: Array = []  # [at, Callable]
+var t := 0.0
+var rules := true
+
+## THE BREACH: its strips dark and lit, its lantern's frame, the pulse, gone dark
+var breach_dark: Array = []
+var breach_lit: Array = []
+var breach_at := Vector2.ZERO
+var breach_mouth := Vector2.ZERO
+var pulse_t := -99.0
+var gone_dark := false
+var puff_node: Sprite2D
+var puff_t := -99.0
+## THE HEAP, its overlays, his fire on it
+var heap_node: Sprite2D
+var cracks_node: Sprite2D
+var fire_node: Sprite2D
+var heap_sz := 0
+var shake_t := -99.0
+var slip_t := -99.0
+var fire_from := -99.0
+var fire_to := -99.0
+var cracks_t := -99.0
+var heap_glow := 1.0
+var heap_still := false
+## THE SLIDE: its mark, its wave, its roll, its dust, the scree
+var sl := {}
+var wave_node: Sprite2D
+var roll_node: Sprite2D
+var dust_node: Sprite2D
+var scree_node: Sprite2D
+var scree_t := -99.0
+var freeze_to := -99.0
+var kick_t := -99.0
+## THE SETS: [{nodes (strips), keys per frame, line point, along_x, t}]
+var sets: Array = []
+## THE SHAFT'S STONE, THE STRONGBOX
+var stone_node: Sprite2D
+var stone_t := -99.0
+var box_node: Sprite2D
+var box_t := -99.0
+var fm = null
+var raised: Array = []
+var _at_heap_last := -1.0
+
+
+# =================================================================================================
+# THE PICTURES
+
+func load_art() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "place.json"))
+	for s in data["sheets"]:
+		sheets.append(_tex(DIR + s))
+	lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lists.json"))
+	fm_art = BakedFigure.new(FIGS, "breachfm", lists)
+	dead_art = BakedFigure.new(FIGS, "breachdead", lists)
+	var ml: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIGS + "/lists.json"))
+	dagger_art = BakedFigure.new(FIGS, "dagger", ml)
+
+
+static func _tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path)
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	return ImageTexture.create_from_image(img)
+
+
+func has_pic(key: String) -> bool:
+	return data["pics"].has(key)
+
+
+func pic(key: String) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.centered = false
+	s.region_enabled = true
+	s.set_meta("dy", 0.0)
+	set_pic(s, key)
+	return s
+
+
+func set_pic(s: Sprite2D, key: String) -> void:
+	var q: Array = data["pics"][key]
+	s.texture = sheets[int(q[0])]
+	s.region_rect = Rect2(q[1], q[2], q[3], q[4])
+	s.offset = Vector2(-float(q[5]), -float(q[6]) + float(s.get_meta("dy")))
+	s.set_meta("key", key)
+
+
+## A picture stood among the figures: its anchor at the screen point `at` (picture px), sorted at depth `d` (tiles).
+func stand(key: String, at: Vector2, d: float) -> Sprite2D:
+	var s := pic(key)
+	s.set_meta("dy", at.y - d * Iso.HH)
+	s.position = Vector2(at.x, d * Iso.HH)
+	s.set_meta("breach", true)
+	set_pic(s, key)
+	stands.add_child(s)
+	return s
+
+
+func lie(key: String, at: Vector2) -> Sprite2D:
+	var s := pic(key)
+	s.position = at
+	floor_node.add_child(s)
+	return s
+
+
+## A thing standing along a line, laid as its strips ([key, du]: tools/godot_bake_breach.ts), its anchor at the world point `w`,
+## each strip sorted where its part of the line is (`along_x`: the line runs along x; else along y), `back` tiles behind it.
+func stand_strips(list: Array, w: Vector2, along_x: bool, back: float) -> Array:
+	var out: Array = []
+	var at := scr(w.x, w.y)
+	for q in list:
+		var du := float(q[1])
+		out.append(stand(q[0], at, w.x + w.y + (du if along_x else -du) - back))
+	return out
+
+
+## The lights a picture gives off (the bake's, game pixels from its anchor), at its anchor's screen point.
+func lights_of(key: String, at: Vector2, flicker := 0.0) -> void:
+	for l in data["lights"].get(key, []):
+		lit.append([at + Vector2(float(l[0]), float(l[1])) * 2.0, float(l[2]) * 2.0, float(l[3]), Color(l[4]), flicker])
+
+
+static func scr(x: float, y: float) -> Vector2:
+	return Iso.to_screen(x, y)
+
+
+func w(x: float, y: float) -> Vector2:
+	return Vector2(o) + Vector2(x, y)
+
+
+# =================================================================================================
+# THE TEST ROOM: laid at tile `at` of the floor's map (in rock), the floor carved for him to walk on
+
+## Its rooms, in tiles from its corner (x, y, w, h); the plan's (2c), the drift turned at the pass-by.
+const HOST := Rect2i(0, 0, 11, 8)
+const BREACH_TILES := Rect2i(4, -1, 3, 1)
+const DRIFT1 := Rect2i(4, -10, 3, 9)
+const PASSBY := Rect2i(3, -15, 5, 5)
+const DRIFT2 := Rect2i(-5, -13, 8, 3)
+const GALLERY := Rect2i(-20, -19, 15, 11)
+## The cut: five tiles of the gallery's north wall; the heap under it (3 by 2), its foot where the fan starts; the shaft in the corner
+const CUT_X0 := -15
+const CUT_Y := -20
+const HEAP_AT := Vector2(-14, -19)
+const FAN_APEX := Vector2(-12.5, -17)
+const SHAFT_AT := Vector2(-19, -19)
+## The sets: along the drift's first leg (on its west wall, the cap across along x), along its second (on its north wall, along y)
+const SETS1 := [-3, -6, -9]
+const SETS2 := [-4, -1, 2]
+const SPLIT1 := -6
+
+
+func lay(main, at: Vector2i) -> void:
+	M = main
+	hero = M.hero
+	map = M.map
+	o = at
+	stands = M.look.stands if M.look != null else M._place
+	floor_node = Node2D.new()
+	floor_node.name = "BreachFloor"
+	M._place.add_child(floor_node)
+	if M.look != null:
+		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
+	for r in [HOST, BREACH_TILES, DRIFT1, PASSBY, DRIFT2, GALLERY]:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				floor_at[Vector2i(x, y)] = true
+	for k in floor_at:
+		_carve(k, not _under_heap(k))
+	_lay_floors()
+	_lay_rails()
+	_lay_walls()
+	_lay_breach()
+	_lay_cut()
+	_lay_heap()
+	_lay_sets()
+	_lay_pieces()
+	_lay_dark()
+
+
+func _under_heap(k: Vector2i) -> bool:
+	return k.x >= int(HEAP_AT.x) and k.x < int(HEAP_AT.x) + 3 and k.y >= int(HEAP_AT.y) and k.y < int(HEAP_AT.y) + 2 \
+		or k.x >= int(SHAFT_AT.x) and k.x < int(SHAFT_AT.x) + 2 and k.y >= int(SHAFT_AT.y) and k.y < int(SHAFT_AT.y) + 2
+
+
+func _carve(k: Vector2i, open: bool) -> void:
+	var tx := o.x + k.x
+	var ty := o.y + k.y
+	if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h:
+		return
+	var i := ty * map.w + tx
+	map.tiles[i] = FloorMap.FLOOR
+	map.walk[i] = 1 if open else 0
+	if i < map.cut.size():
+		map.cut[i] = 0
+	if i < map.height.size():
+		map.height[i] = 0
+	if i < map.step.size():
+		var bits := 0
+		for q in [[Vector2i(1, 0), 1], [Vector2i(-1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
+			if floor_at.has(k + q[0]):
+				bits |= int(q[1])
+		map.step[i] = bits
+
+
+func _floor_kind(k: Vector2i) -> String:
+	var h := _hash(k.x, k.y, 3)
+	if HOST.has_point(k):
+		return "spill" if k.y == 0 and k.x >= 4 and k.x <= 6 else "flags"
+	if BREACH_TILES.has_point(k):
+		return "spill"
+	if GALLERY.has_point(k):
+		# (bone dust thickening toward the heap until the floor is white at its foot; raked earth and spilled ore beyond)
+		var dd := (Vector2(k) + Vector2(0.5, 0.5)).distance_to(FAN_APEX)
+		if dd < 2.4:
+			return "dust3"
+		if dd < 4.0:
+			return "dust2"
+		if dd < 5.8 or (dd < 7.0 and h > 0.5):
+			return "dust1"
+		if (k.x <= -16 and k.y >= -17 and k.y <= -14) or h > 0.82:
+			return "ore"
+		return "earth"
+	return "earth" if h > 0.78 else "drift"
+
+
+func _lay_floors() -> void:
+	for k in floor_at:
+		var list: Array = data["floors"][_floor_kind(k)]
+		lie(list[posmod(k.x + o.x, 4) * 4 + posmod(k.y + o.y, 4)], scr(o.x + k.x, o.y + k.y))
+
+
+## THE RAILS: up the drift's first leg at x 5, round the bend at the pass-by, along the second leg at y -12 into the gallery to
+## their end-stop, the cart on their end.
+func _lay_rails() -> void:
+	var R: Dictionary = data["rails"]
+	for y in range(-11, 0):
+		lie(R["y"], scr(o.x + 5, o.y + y))
+	lie(R["bend"], scr(o.x + 5, o.y - 12))
+	for x in range(-8, 5):
+		lie(R["x"], scr(o.x + x, o.y - 12))
+	lie(R["endX"], scr(o.x - 9, o.y - 12))
+
+
+## The bays of the rock walls, by tile and face: [kind, which of a run's four tiles].
+func _bay(k: Vector2i, along_x: bool) -> String:
+	var h := _hash(k.x, k.y, 9 if along_x else 11)
+	var plain := "rock1" if h < 0.3 else ("rock2" if h > 0.78 else "rock0")
+	if not along_x and k.x == DRIFT1.position.x - 1 and DRIFT1.has_point(Vector2i(k.x + 1, k.y)):
+		if k.y in SETS1:
+			return "postSplit" if k.y == SPLIT1 else "post"
+		return {-8: "lantern", -5: "hook", -2: "rock1"}.get(k.y, plain)
+	if along_x and k.y == DRIFT2.position.y - 1 and DRIFT2.has_point(Vector2i(k.x, k.y + 1)) and not PASSBY.has_point(Vector2i(k.x, k.y + 2)):
+		if k.x in SETS2:
+			return "post"
+		return {-2: "lantern", 0: "hook"}.get(k.x, plain)
+	if along_x and k.y == PASSBY.position.y - 1:
+		return {4: "rack", 6: "lantern"}.get(k.x, plain)
+	if along_x and k.y == GALLERY.position.y - 1:
+		return {-17: "tally", -18: "hook", -8: "lantern", -10: "rock2", -9: "rock2"}.get(k.x, plain)
+	if not along_x and k.x == GALLERY.position.x - 1:
+		return {-14: "lantern", -11: "rock2"}.get(k.y, plain)
+	return plain
+
+
+func _lay_walls() -> void:
+	var seen := {}
+	for k in floor_at:
+		for n in [Vector2i(k.x, k.y - 1), Vector2i(k.x - 1, k.y)]:
+			if not floor_at.has(n):
+				seen[n] = true
+	for k in seen:
+		var x_face: bool = floor_at.has(Vector2i(k.x, k.y + 1))
+		var y_face: bool = floor_at.has(Vector2i(k.x + 1, k.y))
+		# (the breach stands in its three tiles and paints its own jamb; the cut stands in its five)
+		if k.y == BREACH_TILES.position.y and k.x == BREACH_TILES.position.x - 1:
+			y_face = false
+		if k.y == CUT_Y and k.x >= CUT_X0 and k.x < CUT_X0 + 5:
+			x_face = false
+		var top := scr(o.x + k.x, o.y + k.y)
+		var d := float(o.x + k.x + o.y + k.y + 1)
+		for face in [true, false]:
+			if (face and not x_face) or (not face and not y_face):
+				continue
+			var onto := Vector2i(k.x, k.y + 1) if face else Vector2i(k.x + 1, k.y)
+			var along: int = k.x if face else k.y
+			var keys: Array
+			if HOST.has_point(onto):
+				keys = data["walls"]["chapel"]["x" if face else "y"][posmod(along, 4)]
+			else:
+				keys = data["walls"][_bay(k, face)]["x" if face else "y"][posmod(along + (o.x if face else o.y), 4)]
+			var s := stand(keys[0], top, d)
+			if keys.size() > 1:
+				anims.append({"node": s, "keys": keys, "fps": 8.0, "phase": _hash(k.x, k.y, 5) * 3.0})
+			lights_of(keys[0], top, 0.08)
+
+
+## THE BREACH: three tiles of the host room's north wall, its face on y = 0 from x 4 to 7; dark, and lit at the pulse's height over
+## it (shown as much as the pulse is up); its lantern's four frames.
+func _lay_breach() -> void:
+	var B: Dictionary = data["breach"]["x"]
+	breach_at = w(BREACH_TILES.position.x + 1.5, BREACH_TILES.position.y + 1)
+	for f in 4:
+		breach_dark.append(stand_strips(B["dark"][f], breach_at, true, 0.3))
+		breach_lit.append(stand_strips(B["lit"][f], breach_at, true, 0.29))
+	var a := scr(breach_at.x, breach_at.y)
+	breach_mouth = a + Vector2(float(B["mouth"][0]), float(B["mouth"][1]))
+	for l in B["lights"][0]:
+		lit.append([a + Vector2(float(l[0]), float(l[1])) * 2.0, float(l[2]) * 2.0, float(l[3]), Color(l[4]), 0.1])
+	puff_node = stand(B["puff"][0], a, breach_at.x + breach_at.y + 0.6)
+	puff_node.visible = false
+
+
+func _lay_cut() -> void:
+	stand_strips(data["cut"]["x"], w(CUT_X0 + 2.5, CUT_Y + 1), true, 0.3)
+
+
+func _lay_heap() -> void:
+	var at := w(HEAP_AT.x, HEAP_AT.y)
+	var a := scr(at.x, at.y)
+	var H: Dictionary = data["heap"]["x"]
+	heap_node = stand(H["still"][0][0], a, at.x + at.y + 1.0)
+	cracks_node = stand(H["cracks"][0][0], a, at.x + at.y + 1.01)
+	cracks_node.visible = false
+	fire_node = stand(H["fire"][0][0], a, at.x + at.y + 1.02)
+	fire_node.visible = false
+	var S: Dictionary = data["slide"]["x"]
+	var ap := w(FAN_APEX.x, FAN_APEX.y)
+	scree_node = lie(S["scree"], a)
+	scree_node.visible = false
+	wave_node = stand(S["wave"][0], a, ap.x + ap.y + 2.0)
+	wave_node.visible = false
+	roll_node = stand(S["roll"][0], a, ap.x + ap.y + 2.0)
+	roll_node.visible = false
+	dust_node = stand(data["breach"]["x"]["puff"][0], scr(ap.x, ap.y), ap.x + ap.y + 2.5)
+	dust_node.visible = false
+
+
+## THE SETS: a post in the wall's bay (the wall's own picture), the cap across the drift from it, the far post against its far side.
+func _lay_sets() -> void:
+	for y in SETS1:
+		_lay_set(w(DRIFT1.position.x, y + 0.5), true, y == SPLIT1, w(DRIFT1.end.x - 0.15, y + 0.5))
+	for x in SETS2:
+		_lay_set(w(x + 0.5, DRIFT2.position.y), false, false, w(x + 0.5, DRIFT2.end.y - 0.15))
+
+
+func _lay_set(at: Vector2, along_x: bool, split: bool, far: Vector2) -> void:
+	var S: Dictionary = data["sets"]["x" if along_x else "y"]
+	var frames: Array = S["split" if split else "cap"]
+	var per: Array = []
+	for f in frames.size():
+		var nodes := stand_strips(frames[f], at, along_x, 0.05)
+		for n in nodes:
+			n.visible = f == 0
+		per.append(nodes)
+	stand(S["postSplit" if split else "post"], scr(far.x, far.y), far.x + far.y)
+	sets.append({"frames": per, "at": at, "along_x": along_x, "t": -99.0, "shown": 0})
+
+
+func _lay_pieces() -> void:
+	# THE GALLERY: the shaft and its windlass in the corner, the cart on the rails' end, the miners' strongbox by the west wall
+	_piece("shaft", SHAFT_AT, false)
+	var sa := w(SHAFT_AT.x, SHAFT_AT.y)
+	stone_node = stand(data["pieces"]["shaft stone"]["frames"][0], scr(sa.x, sa.y), sa.x + sa.y + 2.05)
+	stone_node.visible = false
+	_piece("cart x", Vector2(-7.5, -11.5), true)
+	box_node = _piece("strongbox y", Vector2(-19.45, -11.5), true)
+	# THE PASS-BY'S TOOLS: (its rack and its lantern are its wall's) sacks, the water barrel, a dropped helmet, a pick; the fallen set
+	_piece("sacks", Vector2(6.7, -14.4), true)
+	_piece("water barrel", Vector2(7.45, -12.7), true)
+	_piece("helmet", Vector2(6.4, -11.4), true)
+	_piece("pick", Vector2(3.8, -11.6), true)
+	_piece("fallen set", Vector2(3.0, -15.0), false)
+	# THE HOST ROOM: the rock spilled either side of the way (never on its three tiles), the chapel's candles on its floor
+	_piece("rubble x", Vector2(2.9, 0.02), true)
+	_piece("rubble x", Vector2(8.15, 0.02), true)
+	_piece("candles", Vector2(1.6, 1.8), true)
+	_piece("candles", Vector2(9.4, 1.5), true)
+
+
+
+## A piece, its anchor at the floor point `at` (tiles from the room's corner); `centre`: anchored at its middle (sorted there),
+## else at its footprint's top vertex (sorted by its `d`).
+func _piece(name: String, at: Vector2, centre: bool) -> Sprite2D:
+	var p: Dictionary = data["pieces"][name]
+	var ww := Vector2(o) + at
+	var a := scr(ww.x, ww.y)
+	var d: float = ww.x + ww.y + (0.05 if centre else float(p["d"]))
+	var keys: Array = p["frames"]
+	var s := stand(keys[0], a, d)
+	if keys.size() > 1 and float(p["fps"]) > 0.0 and not name.begins_with("strongbox"):
+		anims.append({"node": s, "keys": keys, "fps": float(p["fps"]), "phase": _hash(int(at.x), int(at.y), 6)})
+	lights_of(keys[0], a, 0.1)
+	return s
+
+
+# =================================================================================================
+# THE FIGURES, AS PUPPETS
+
+class Puppet extends Node2D:
+	var art
+	var world := Vector2.ZERO
+	var face := Vector2(1, 0)
+	var list := "idle"
+	var at := 0.0
+	var once := false
+	var spr := Sprite2D.new()
+	var lights: Array = []
+	var shadow := 10.0
+	var what := ""
+	var state := "stand"
+	var way: Array = []
+	var pace := 3.0
+	var after := ""
+
+	func _init(a, ww: Vector2, f: Vector2) -> void:
+		art = a
+		world = ww
+		face = f
+		spr.centered = false
+		add_child(spr)
+
+	func play(l: String, keep := false) -> void:
+		if list == l and keep:
+			return
+		list = l
+		at = 0.0
+		once = not (l in LOOPS)
+
+	func done() -> bool:
+		return once and at >= art.length(list)
+
+	func show_now() -> void:
+		position = Iso.to_screen(world.x, world.y)
+		var n: int = art.count(0, list)
+		if n == 0:
+			return
+		var i := int(at * art.fps(list))
+		i = i % n if not once else mini(i, n - 1)
+		var f: Dictionary = art.frame(face.x, face.y, list, i)
+		spr.texture = f["tex"]
+		spr.offset = f["offset"]
+		spr.flip_h = f["flip"]
+		spr.scale = Vector2.ONE * float(f["scale"])
+		lights = f.get("lights", [])
+		queue_redraw()
+
+	func _draw() -> void:
+		if shadow > 0.0:
+			var pts := PackedVector2Array()
+			for k in 20:
+				var a := TAU * k / 20.0
+				pts.append(Vector2(cos(a) * shadow * 2.0, sin(a) * shadow))
+			draw_colored_polygon(pts, Color(0.02, 0.01, 0.04, 0.45))
+
+
+func puppet(art, at: Vector2, face: Vector2, what := "") -> Puppet:
+	var p := Puppet.new(art, Vector2(o) + at, face.normalized())
+	p.what = what
+	p.shadow = 12.0 if art == fm_art else 9.0
+	stands.add_child(p)
+	puppets.append(p)
+	p.show_now()
+	return p
+
+
+## The lesser fleshmancer, at the heap (tiles from the room's corner), turned to it.
+func put_fm(at: Vector2) -> Puppet:
+	fm = puppet(fm_art, at, Vector2(-0.3, -1.0), "fm")
+	fm.play("atHeap")
+	return fm
+
+
+func clear_puppets() -> void:
+	for p in puppets:
+		if is_instance_valid(p):
+			p.queue_free()
+	puppets = []
+	fm = null
+	raised = []
+
+
+func _face_heap(p: Puppet) -> void:
+	var to := w(FAN_APEX.x, FAN_APEX.y - 0.8) - p.world
+	if to.length() > 0.01:
+		p.face = to.normalized()
+
+
+func _step_puppets(dt: float) -> void:
+	var frozen := t < freeze_to
+	for p in puppets:
+		if not is_instance_valid(p):
+			continue
+		if not frozen:
+			p.at += dt
+		if rules:
+			match p.state:
+				"out":
+					p.world += p.face * (0.9 * dt)
+					if p.done():
+						p.state = "path"
+						p.play("walk")
+				"rise":
+					if p.done():
+						p.state = "come"
+						p.play("walk")
+				"path":
+					if p.way.is_empty():
+						p.state = "stand"
+						p.play("idle")
+					else:
+						var to: Vector2 = p.way[0] - p.world
+						if to.length() < 0.15:
+							p.way.pop_front()
+						else:
+							p.face = to.normalized()
+							p.world += p.face * minf(to.length(), p.pace * dt)
+				"come":
+					var to2: Vector2 = hero.world - p.world
+					if to2.length() > 1.1:
+						p.face = to2.normalized()
+						p.play("walk", true)
+						p.world += p.face * (p.pace * 0.6 * dt)
+					else:
+						p.face = to2.normalized()
+						p.play("idle", true)
+				"fall":
+					pass
+		if p == fm and p.done() and p.list != "die":
+			_face_heap(p)
+			p.play("atHeap")
+		p.show_now()
+
+
+# =================================================================================================
+# THE MOMENTS
+
+func _soon(after: float, f: Callable) -> void:
+	later.append([t + after, f])
+
+
+## THE PULSE at the breach: up in 0.3 s, down over a second.
+func pulse() -> void:
+	if not gone_dark:
+		pulse_t = t
+
+
+func _pulse_k() -> float:
+	var s := t - pulse_t
+	if s < 0.0 or gone_dark:
+		return 0.0
+	if s < PULSE_UP:
+		return s / PULSE_UP
+	return clampf(1.0 - (s - PULSE_UP) / PULSE_DOWN, 0.0, 1.0)
+
+
+## ONE OF THE TIDE stumbling out through the breach, then walking the way `path` (tiles from the room's corner).
+func tide_out(path: Array) -> Puppet:
+	var p := puppet(dead_art, Vector2(BREACH_TILES.position.x + 1.5, -0.95), Vector2(0, 1), "tide")
+	p.play("out")
+	p.state = "out"
+	for q in path:
+		p.way.append(Vector2(o) + Vector2(q))
+	p.pace = TIDE_PACE
+	return p
+
+
+## HIS STAND AT THE HEAP, at work: kneading his fire, a drop of it let fall now and then, the heap answering with a slip of bones
+## (scheduled from his clip's own moments as it plays: `_step_heap`).
+func at_heap() -> void:
+	if fm == null:
+		return
+	_face_heap(fm)
+	fm.play("atHeap")
+
+
+## THE RAISING FROM THE HEAP: his claws thrown at it, his fire poured down onto it 0.8 s in, the heap shaking 0.6 s, the shriek at
+## 1.1 s (the breach pulsing with it), two dead clawing up out of its side nearer the hero, 0.16 s apart.
+func raise_from_heap() -> void:
+	if fm == null:
+		return
+	_face_heap(fm)
+	fm.play("heapRaise")
+	var R: Dictionary = {"throw": 0.8, "shriek": 1.1, "pourTo": 1.6}
+	fire_from = t + float(R["throw"])
+	fire_to = t + float(R["pourTo"]) + 0.3
+	_soon(float(R["shriek"]) - SHAKE_LONG, func(): shake_t = t)
+	_soon(float(R["shriek"]), func(): pulse())
+	var near_side: float = -1.0 if hero.world.x < o.x + FAN_APEX.x else 1.0
+	for j in 2:
+		var at := Vector2(FAN_APEX.x + near_side * (0.55 + 0.75 * j) - 0.1, FAN_APEX.y - 0.35 - 0.2 * j)
+		_soon(float(R["shriek"]) + RAISE_APART * j, func():
+			var p := puppet(dead_art, at, Vector2(near_side * 0.4, 1.0), "raised")
+			p.play("heapOut")
+			p.state = "rise"
+			p.pace = TIDE_PACE
+			raised.append(p))
+
+
+## THE SLIDE (his own move): the wind-up, the fan marked, the strike, the scree.
+func slide() -> void:
+	if fm == null or heap_sz >= 2 and sl.get("spent", false):
+		return
+	_face_heap(fm)
+	fm.play("slide")
+	cracks_t = t
+	sl = {"t0": t, "struck": false}
+	_soon(0.96, _strike)
+
+
+func _strike() -> void:
+	sl["struck"] = true
+	sl["t1"] = t
+	freeze_to = t + SLIDE_FREEZE
+	kick_t = t
+	# (the game's camera kicked as a blow does it: hero.gd kick; a camera of the check's own takes `kick`)
+	if hero.has_method("kick"):
+		hero.kick(6.0)
+	scree_t = t + 0.15
+	cracks_t = -99.0
+	# (whoever stands in it thrown back 1.2 tiles, away from the heap)
+	if in_fan(hero.world):
+		var from := w(FAN_APEX.x, FAN_APEX.y)
+		var dir: Vector2 = (hero.world - from).normalized()
+		sl["knock"] = {"from": hero.world, "to": hero.world + dir * SLIDE_KNOCK}
+	_soon(0.2, func():
+		heap_sz = mini(heap_sz + 1, 2)
+		if heap_sz == 2:
+			sl["spent"] = true)
+
+
+## Whether a floor point is in the slide's fan: 100 degrees, 5 tiles, from the heap's foot, out toward +y.
+func in_fan(p: Vector2) -> bool:
+	var d := p - w(FAN_APEX.x, FAN_APEX.y)
+	if d.length() > float(data["fan"]["reach"]) or d.length() < 0.01:
+		return false
+	return absf(rad_to_deg(atan2(d.x, d.y))) <= float(data["fan"]["half"])
+
+
+## THE FALL: his death; his dead fall where they stand; the heap stills, its fire dies; the breach goes dark with a puff of bone
+## dust out of its mouth; the miners' strongbox opens.
+func fall() -> void:
+	if fm != null:
+		fm.play("die")
+		fm.state = "fall"
+	for p in puppets:
+		if is_instance_valid(p) and p.what in ["raised", "tide"]:
+			p.state = "fall"
+			p.play("die")
+	heap_still = true
+	fire_to = t
+	_soon(0.5, func():
+		gone_dark = true
+		puff_t = t)
+	_soon(1.2, func(): box_t = t)
+
+
+## THE SHAFT'S STONE rattling down it.
+func drop_stone() -> void:
+	stone_t = t
+
+
+# =================================================================================================
+# EACH FRAME
+
+func _step_breach() -> void:
+	var f := int(t * 6.0) % 4
+	var k := _pulse_k()
+	for i in 4:
+		for s in breach_dark[i]:
+			s.visible = i == f
+		for s in breach_lit[i]:
+			s.visible = i == f and k > 0.01
+			s.modulate.a = k
+	var P: Array = data["breach"]["x"]["puff"]
+	var pf := int((t - puff_t) * 18.0)
+	puff_node.visible = pf >= 0 and pf < P.size()
+	if puff_node.visible:
+		set_pic(puff_node, P[pf])
+
+
+func _step_heap() -> void:
+	var H: Dictionary = data["heap"]["x"]
+	var sf := 0
+	var s := t - shake_t
+	if s >= 0.0 and s < SHAKE_LONG and not heap_still:
+		sf = 1 + mini(int(s / SHAKE_LONG * 6.0), 5)
+	var q := t - slip_t
+	if q >= 0.0 and q < 0.3 and sf == 0 and not heap_still:
+		sf = 1 + mini(int(q / 0.1), 2)
+	var key: String = H["still"][heap_sz][sf]
+	if heap_node.get_meta("key") != key:
+		set_pic(heap_node, key)
+	# (his drops of fire let fall on it as he stands at it, and its answer)
+	if fm != null and is_instance_valid(fm) and fm.list == "atHeap":
+		var ph := fmod(fm.at, 3.0)
+		for dr in [0.9, 2.35]:
+			var when: float = dr + 0.4
+			if _at_heap_last < when and ph >= when:
+				slip_t = t
+		_at_heap_last = ph
+	# THE CRACKS, over the slide's wind-up
+	var c := t - cracks_t
+	cracks_node.visible = c >= 0.0 and c < 1.2 and not heap_still
+	if cracks_node.visible:
+		set_pic(cracks_node, H["cracks"][heap_sz][mini(int(c / SLIDE_MARK * 6.0), 5)])
+	# HIS FIRE ON IT, poured down as he raises
+	fire_node.visible = t >= fire_from and t < fire_to
+	if fire_node.visible:
+		set_pic(fire_node, H["fire"][heap_sz][int((t - fire_from) * 12.0) % 6])
+
+
+func _step_slide() -> void:
+	var S: Dictionary = data["slide"]["x"]
+	var t1: float = sl.get("t1", -99.0)
+	var s := t - t1
+	wave_node.visible = sl.get("struck", false) and s >= 0.0 and s < 0.15
+	if wave_node.visible:
+		set_pic(wave_node, S["wave"][mini(int(s / 0.05), 2)])
+	var R: Array = S["roll"]
+	roll_node.visible = sl.get("struck", false) and s >= 0.05 and s < 0.05 + R.size() / 15.0 + 0.6
+	if roll_node.visible:
+		set_pic(roll_node, R[mini(int((s - 0.05) * 15.0), R.size() - 1)])
+	var P: Array = data["breach"]["x"]["puff"]
+	var df := int((s - 0.04) * 20.0)
+	dust_node.visible = sl.get("struck", false) and df >= 0 and df < P.size()
+	if dust_node.visible:
+		set_pic(dust_node, P[df])
+	var sc := t - scree_t
+	scree_node.visible = sc >= 0.0 and sc < SCREE_LONG
+	if scree_node.visible:
+		scree_node.modulate.a = clampf((SCREE_LONG - sc) / SCREE_FADE, 0.0, 1.0)
+	# (the knock: thrown back over 0.15 s)
+	if sl.has("knock"):
+		var kk := clampf((t - t1 - SLIDE_FREEZE) / 0.15, 0.0, 1.0)
+		var K: Dictionary = sl["knock"]
+		hero.world = Vector2(K["from"]).lerp(K["to"], 1.0 - (1.0 - kk) * (1.0 - kk))
+		if kk >= 1.0:
+			sl.erase("knock")
+
+
+## The screen's kick at the slide's blow: an offset for the camera, a quarter of a second.
+func kick() -> Vector2:
+	var s := t - kick_t
+	if s < 0.0 or s > 0.25:
+		return Vector2.ZERO
+	var a := (1.0 - s / 0.25) * 9.0
+	return Vector2(sin(s * 90.0) * a, cos(s * 70.0) * a * 0.7)
+
+
+func _step_sets() -> void:
+	for st in sets:
+		var at: Vector2 = st["at"]
+		var near: bool = absf(hero.world.y - at.y) < 0.7 if st["along_x"] else absf(hero.world.x - at.x) < 0.7
+		var inside: bool = hero.world.x >= at.x - 0.2 and hero.world.x <= at.x + 3.2 if st["along_x"] else hero.world.y >= at.y - 0.2 and hero.world.y <= at.y + 3.2
+		if near and inside and t - float(st["t"]) > 3.0:
+			st["t"] = t
+		var s: float = t - float(st["t"])
+		var f := 0 if s < 0.0 or s >= 0.6 else 1 + mini(int(s / 0.15), 3)
+		if f != int(st["shown"]):
+			for i in st["frames"].size():
+				for n in st["frames"][i]:
+					n.visible = i == f
+			st["shown"] = f
+
+
+func _step_pieces() -> void:
+	var SF: Array = data["pieces"]["shaft stone"]["frames"]
+	var s := int((t - stone_t) * 15.0)
+	stone_node.visible = s >= 0 and s < SF.size()
+	if stone_node.visible:
+		set_pic(stone_node, SF[s])
+	var BF: Array = data["pieces"]["strongbox y"]["frames"]
+	var b := clampi(int((t - box_t) * 15.0), 0, BF.size() - 1) if box_t > -90.0 else 0
+	if box_node.get_meta("key") != BF[b]:
+		set_pic(box_node, BF[b])
+
+
+# =================================================================================================
+# THE DARK
+
+const DARK_SHADER := """
+shader_type canvas_item;
+uniform vec4 dark_col;
+uniform int n = 0;
+uniform vec4 pts[48];
+varying vec2 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	float cut = 0.0;
+	for (int i = 0; i < n; i++) {
+		vec2 d = (world - pts[i].xy) / vec2(pts[i].z, pts[i].z * 0.62);
+		float k = 1.0 - smoothstep(0.25, 1.0, length(d));
+		cut = max(cut, k * pts[i].w);
+	}
+	COLOR = vec4(dark_col.rgb, dark_col.a * (1.0 - cut));
+}
+"""
+const GLOW_SHADER := """
+shader_type canvas_item;
+render_mode blend_add;
+uniform int n = 0;
+uniform vec4 pts[48];
+uniform vec4 cols[48];
+varying vec2 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < n; i++) {
+		vec2 d = (world - pts[i].xy) / vec2(pts[i].z, pts[i].z * 0.8);
+		float k = max(0.0, 1.0 - length(d));
+		c += cols[i].rgb * k * k * pts[i].w;
+	}
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+func _lay_dark() -> void:
+	var top := scr(o.x - 24, o.y - 24)
+	var lo := scr(o.x - 24, o.y + 10)
+	var hi := scr(o.x + 14, o.y - 24)
+	var bot := scr(o.x + 14, o.y + 10)
+	var r := Rect2(Vector2(lo.x - 600, top.y - 600), Vector2(hi.x - lo.x + 1200, bot.y - top.y + 1200))
+	dark = ColorRect.new()
+	dark.position = r.position
+	dark.size = r.size
+	dark.z_index = 50
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = Shader.new()
+	sm.shader.code = DARK_SHADER
+	sm.set_shader_parameter("dark_col", Color(DARK.r, DARK.g, DARK.b, DARK_A))
+	dark.material = sm
+	M._place.add_child(dark)
+	glow = ColorRect.new()
+	glow.position = r.position
+	glow.size = r.size
+	glow.z_index = 51
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gm := ShaderMaterial.new()
+	gm.shader = Shader.new()
+	gm.shader.code = GLOW_SHADER
+	glow.material = gm
+	M._place.add_child(glow)
+	air = Node2D.new()
+	air.z_index = 52
+	air.draw.connect(_draw_air)
+	M._place.add_child(air)
+
+
+func _step_dark() -> void:
+	var pts := PackedVector4Array()
+	var cols := PackedVector4Array()
+	var all: Array = lit.duplicate()
+	all.push_front([scr(hero.world.x, hero.world.y) - Vector2(0, 24), 300.0, 0.78, Color(0, 0, 0), 0.0])
+	# THE PULSE: the breach's rock lit from within, and the chapel's floor before it
+	var k := _pulse_k()
+	if k > 0.01:
+		all.push_front([breach_mouth, 170.0, 0.9 * k, FLAME2.lerp(FLAME3, 0.35), 0.0])
+		all.push_front([scr(breach_at.x, breach_at.y + 1.2), 210.0, 0.6 * k, FLAME2, 0.0])
+	# HIS FIRE ON THE HEAP: the gallery lit from one place; brighter as it is poured
+	var hp := w(HEAP_AT.x + 1.5, HEAP_AT.y + 1.2)
+	if fm != null and is_instance_valid(fm) and not heap_still:
+		var pour := 0.45 if t >= fire_from and t < fire_to else 0.0
+		var crack := 0.3 if cracks_node.visible else 0.0
+		all.push_front([scr(hp.x, hp.y) - Vector2(0, 30), 380.0, 0.5 + pour + crack + 0.05 * sin(t * 7.0), FLAME2.lerp(FLAME3, 0.25 + 0.2 * sin(t * 3.0)), 0.0])
+	for p in puppets:
+		if is_instance_valid(p) and p.visible:
+			for l in p.lights:
+				all.append([p.position + Vector2(float(l["dx"]), float(l["dy"])) * 2.0, float(l["r"]) * 2.0 * 2.2, float(l["a"]), Color(l["color"]), 0.0])
+	var cam: Vector2 = hero.world
+	all.sort_custom(func(a, b): return Iso.to_world(a[0]).distance_to(cam) < Iso.to_world(b[0]).distance_to(cam))
+	for l in all:
+		if pts.size() >= MOST_LIGHTS:
+			break
+		var fl: float = float(l[4])
+		var r: float = float(l[1]) * (1.0 + fl * sin(t * 9.0 + l[0].x * 0.01))
+		pts.append(Vector4(l[0].x, l[0].y, r * 1.5, minf(1.0, float(l[2]) * 1.6)))
+		cols.append(Vector4(l[3].r, l[3].g, l[3].b, 1.0))
+	for i in range(pts.size(), MOST_LIGHTS):
+		pts.append(Vector4.ZERO)
+		cols.append(Vector4.ZERO)
+	var sm: ShaderMaterial = dark.material
+	sm.set_shader_parameter("n", mini(all.size(), MOST_LIGHTS))
+	sm.set_shader_parameter("pts", pts)
+	var gm: ShaderMaterial = glow.material
+	gm.set_shader_parameter("n", mini(all.size(), MOST_LIGHTS))
+	var gp := PackedVector4Array()
+	for i in pts.size():
+		gp.append(Vector4(pts[i].x, pts[i].y, pts[i].z * 0.7, pts[i].w * 0.32))
+	gm.set_shader_parameter("pts", gp)
+	gm.set_shader_parameter("cols", cols)
+
+
+## THE SLIDE'S MARK, on the floor: the fan from the heap's foot, its edge and arc bright from the first frame (pink burning to gold),
+## its inside filling outward over the wind-up, dim enough that the floor and whoever is in it stay seen.
+func _draw_air() -> void:
+	if sl.is_empty() or sl.get("struck", false):
+		return
+	var s: float = t - float(sl["t0"])
+	if s < 0.0:
+		return
+	var k := clampf(s / SLIDE_MARK, 0.0, 1.0)
+	var reach := float(data["fan"]["reach"])
+	var half := deg_to_rad(float(data["fan"]["half"]))
+	var ap := w(FAN_APEX.x, FAN_APEX.y)
+	var pt := func(r: float, a: float) -> Vector2: return scr(ap.x + sin(a) * r, ap.y + cos(a) * r)
+	var burn := FLAME2.lerp(FLAME3, 0.5 + 0.5 * sin(t * 9.0))
+	# (the inside, filled from the heap outward: dim; its leading edge a little brighter)
+	var fill := reach * (1.0 - (1.0 - k) * (1.0 - k))
+	if fill > 0.05:
+		var poly := PackedVector2Array([pt.call(0.0, 0.0)])
+		for i in 25:
+			poly.append(pt.call(fill, -half + 2.0 * half * i / 24.0))
+		air.draw_colored_polygon(poly, Color(FLAME2, 0.1 + 0.06 * k))
+		var lead := PackedVector2Array()
+		for i in 25:
+			lead.append(pt.call(fill, -half + 2.0 * half * i / 24.0))
+		air.draw_polyline(lead, Color(burn, 0.35), 2.0)
+	# (the edge and the arc: whole and bright from the first frame, a crisp line in two tones)
+	var edge := PackedVector2Array([pt.call(0.0, 0.0)])
+	for i in 41:
+		edge.append(pt.call(reach, -half + 2.0 * half * i / 40.0))
+	edge.append(pt.call(0.0, 0.0))
+	air.draw_polyline(edge, Color(FLAME1, 0.9), 4.0)
+	air.draw_polyline(edge, Color(burn, 0.95), 2.0)
+
+
+func _process(dt: float) -> void:
+	if hero == null:
+		return
+	t += dt
+	var due: Array = []
+	for e in later:
+		if t >= float(e[0]):
+			due.append(e)
+	for e in due:
+		later.erase(e)
+		e[1].call()
+	for a in anims:
+		var keys: Array = a["keys"]
+		var f := int((t + float(a["phase"])) * float(a["fps"])) % keys.size()
+		if a["node"].get_meta("key") != keys[f]:
+			set_pic(a["node"], keys[f])
+	_step_puppets(dt)
+	_step_breach()
+	_step_heap()
+	_step_slide()
+	_step_sets()
+	_step_pieces()
+	_step_dark()
+	air.queue_redraw()
+
+
+static func _hash(a: int, b: int, c: int) -> float:
+	var h := (a * 374761393 + b * 668265263 + c * 2147483647) & 0x7fffffff
+	h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff
+	return float(h % 10000) / 10000.0
