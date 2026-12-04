@@ -54,6 +54,9 @@ var hazards: Array = []
 var levers: Array = []
 ## (the room each pack is of, by the pack's id: a room that locks counts the living of its own packs inside it)
 var packs: Array = []
+## (FLOOR 7 LONGER: the Ledge Road's lookouts [{x, y, rx, ry, rot, wob, seed, room}], no monster within 12 tiles of one; [] elsewhere:
+## shuffle_visit.gd keeps it so as it lays the packs anew)
+var lookouts: Array = []
 ## QUESTS15, floor 3 while its furnace burns: {crank (its place among the props), keeper (the Stoker's id), gate (the door its
 ## fire bars), room, spot}, and the Stoker's arena {room, hall, furnace, crank, keeper}; null elsewhere.
 var furnace = null
@@ -122,6 +125,7 @@ func _init(path: String) -> void:
 	hazards = data.get("hazards", [])
 	levers = data.get("levers", [])
 	packs = data.get("packs", [])
+	lookouts = data.get("lookouts", []) if data.get("lookouts") is Array else []
 	furnace = data.get("furnace")
 	arena = data.get("arena")
 	temple = data.get("temple")

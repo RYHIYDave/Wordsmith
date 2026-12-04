@@ -130,6 +130,10 @@ static func run_of(main) -> Dictionary:
 		run["birdParts"] = q16.bird_parts
 		run["court"] = q16.court
 		run["captainJar"] = q16.captain_jar
+	# (A FLOOR'S PACKS LAID ANEW EACH VISIT, main.gd SHUFFLE_EACH_VISIT: the floor he is on and the number its packs were dealt by, so that
+	# a game brought back onto that floor lays it as before: main.gd visit_keep)
+	if str(main.visit_place) != "" and int(main.visit_seed) >= 0:
+		run["visit"] = {"place": main.visit_place, "seed": main.visit_seed}
 	# (FLOOR 14: a word the Physician holds is written into the save where it would go back to, as if beaten out of him: game.ts
 	# save, inTheSave; the game itself goes on as it is)
 	load("res://scripts/act2/physician.gd").in_the_save(run)
@@ -269,6 +273,9 @@ static func restore_run(main, s: Dictionary) -> void:
 	if main.run_seed == 0:
 		main.run_seed = randi()
 	main.endless = maxi(0, int(_num(s.get("endless"), 0)))
+	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: the visit he was on, good for the first place laid now: main.gd _visit_seed_for)
+	var vk = s.get("visit")
+	main.visit_keep = {"place": str(vk.get("place", "")), "seed": int(_num(vk.get("seed"), -1))} if vk is Dictionary else {}
 	main.delve = maxi(1, int(_num(s.get("delve"), 1)))
 	var ef := int(_num(s.get("endlessFloor"), 0))
 	main.endless_floor = (ef if ef >= 1 and ef <= main.last_built() else main.endless_floor_for(main.endless, 0)) if main.endless > 0 else 0
