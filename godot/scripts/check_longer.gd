@@ -13,6 +13,11 @@
 ## pictured: three of the way's rooms, the arena. Floor 5: THE CULT'S TEMPLE beyond the door, its rooms not reached with the door
 ## shut and every one reached with it open, every monster in it the cult's own, the keybearers' ground before the door (layout.json
 ## `keyGate`) walked on; pictured: the ground before the door, three of the temple's rooms.
+## FLOOR 2 LONGER WITH THE CELL ROW (card 6; `--longer=2`): against today's floor (floor2) as 3 and 5 are, its figure the plan's packs
+## (30 to about 45; the plan gives none for its monsters: more than today's, no more than half as much again); every door and gate
+## opened as he opens them, the cell row's doors and the turnkey's gate among them (cell_row.gd lay_floor; its own check, `--only=
+## cellrowfloor`); the Headsman as today's floor has him laid in the same run (his life as laid set by the boss-fear rule, boss_fear.gd,
+## not his file's).
 ## A line a thing, OK or WRONG; then the sum, LONGER.
 extends RefCounted
 
@@ -137,6 +142,10 @@ func run(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.ring_lit = true
 	h.walked = 500.0
+	# (the deal alone, as check_shuffle_each_visit.gd has it: NEW KINDS AND NEW WORDS EACH VISIT and THE BOSSES' WORDS NEW EACH VISIT
+	# off for the check (main.gd visit_roll), so that the boss and the floor's own are set beside today's by their files; those rolls
+	# have their own checks, --only=visitwords and --only=bosswords)
+	M.visit_roll = false
 	var d: int = int(Main.longer_arg[0]) if not Main.longer_arg.is_empty() else 7
 	var place := "floor%d" % d
 	var v2 := "res://assets/%sv2" % place
@@ -144,6 +153,8 @@ func run(main, hero, dir: String) -> void:
 	if not FileAccess.file_exists(v2 + "/layout.json"):
 		v2 = "res://assets/%s" % place
 	var prison := d == 3 or d == 5
+	# (floor 2, as 3 and 5: set beside today's floor laid in this run, its doors opened as he opens them)
+	var asis := prison or d == 2
 	_line(Main.files_of(place) == place + "v3", "floor %d longer: its files %s" % [d, Main.files_of(place)])
 	var was := _sum(v2)
 	var now := _sum(M.dir_of(place))
@@ -160,8 +171,13 @@ func run(main, hero, dir: String) -> void:
 	if prison:
 		ok_n = mr >= 1.35 and mr <= 1.65 and pr >= 1.15
 		off = 0.0
+	# (floor 2, card 6: its packs from 30 to about 45, within about 5%; its monsters more than today's, no more than half as much again)
+	if d == 2:
+		plan = 45
+		off = absf(float(now["packs"]) / float(plan) - 1.0)
+		ok_n = off <= 0.055 and mr > 1.0 and mr <= 1.65
 	_line(ok_n and int(now["monsters"]) <= 347,
-		"packs %d to %d (x%.2f), monsters %d to %d (x%.2f; the plan's about %d, %.1f%% off; floor 9 has 347), named or rare %d to %d, chests %d to %d" % [int(was["packs"]), int(now["packs"]), pr, int(was["monsters"]), int(now["monsters"]), mr, plan, off * 100.0, int(was["named"]), int(now["named"]), int(was["chests"]), int(now["chests"])])
+		"packs %d to %d (x%.2f), monsters %d to %d (x%.2f; the plan's about %d%s, %.1f%% off; floor 9 has 347), named or rare %d to %d, chests %d to %d" % [int(was["packs"]), int(now["packs"]), pr, int(was["monsters"]), int(now["monsters"]), mr, plan, " packs" if d == 2 else "", off * 100.0, int(was["named"]), int(now["named"]), int(was["chests"]), int(now["chests"])])
 	# MORE PACKS OF TODAY'S SIZE, NOT BIGGER ONES: no pack bigger than the remade floor's biggest, and no crowd much past its
 	_line(int(now["biggest"]) <= int(was["biggest"]) and float(now["crowd"]) <= float(was["crowd"]) * 1.15,
 		"its biggest pack %d (the remade floor's %d); its biggest crowd, monsters within 8 tiles of one, %d at %.0f, %.0f (the remade floor's %d)" % [int(now["biggest"]), int(was["biggest"]), int(now["crowd"]), now["crowd_at"].x, now["crowd_at"].y, int(was["crowd"])])
@@ -172,7 +188,7 @@ func run(main, hero, dir: String) -> void:
 	# (floors 3 and 5: today's floor laid first, the switch off for it, and its boss and set pieces as the game makes them read:
 	# THE BOSS AND THE FLOOR'S OWN AS TODAY, below)
 	var today_laid := {}
-	if prison:
+	if asis:
 		Main.longer_arg.erase(d)
 		Main.longer_off.append(d)
 		M.go_to(place, "start")
@@ -195,12 +211,19 @@ func run(main, hero, dir: String) -> void:
 	# (floors 3 and 5: every door and gate opened as he opens them; `shut`: all but the temple door)
 	var opened := {}
 	var opened_but_temple := {}
-	if prison:
+	if asis:
 		for dd in M.map.doors:
 			for t in dd["tiles"] + dd.get("way", []):
 				opened[int(t)] = true
 				if dd["kind"] != "templedoor":
 					opened_but_temple[int(t)] = true
+	# (floor 2: the cell row's doors, banging open as he passes, and the turnkey's gate, risen: cell_row.gd)
+	if d == 2 and M.cell_row != null:
+		var CR = M.cell_row
+		for kk in CR.door_ks:
+			opened[kk.y * M.map.w + kk.x] = true
+		for x in range(CR.gate_x, CR.gate_x + 3):
+			opened[CR.gate_wall_y * M.map.w + x] = true
 	var got := _reach(Vector2i(int(floor(M.map.start.x)), int(floor(M.map.start.y))), opened)
 	var reached := 0
 	for i in got.size():
@@ -256,7 +279,7 @@ func run(main, hero, dir: String) -> void:
 	for o in M._monsters.list:
 		if is_instance_valid(o) and o.boss:
 			boss = o
-	var want_boss := {3: "chained", 5: "fleshmancer", 7: "queen", 8: "cantor", 10: "eye"}
+	var want_boss := {2: "headsman", 3: "chained", 5: "fleshmancer", 7: "queen", 8: "cantor", 10: "eye"}
 	_line(boss != null and str(boss.kind) == str(want_boss.get(d, "")) and (d != 10 or (M.map.stone != null and M.map.landing != null)),
 		"its boss %s%s" % [boss.kind if boss != null else "none", (", his stone at %s, the landing at %s" % [M.map.stone, M.map.landing]) if d == 10 else ""])
 	# THE BOSS AS TODAY (the bosses “as now (they do not grow)”, docs/gameplay/floors_1_to_10.md; tools/godot_export.ts THE BOSS AS
@@ -275,7 +298,7 @@ func run(main, hero, dir: String) -> void:
 			b_diff.append("%s %s (today %s)" % [k, b_now.get(k), b_was.get(k)])
 	# (floors 3 and 5: his life as laid against today's floor laid in this run: the Chained One is laid with less life than his file's, today too)
 	var b_life: float = float(b_was.get("maxLife", -1))
-	if prison and boss != null and today_laid.has(str(boss.kind)):
+	if asis and boss != null and today_laid.has(str(boss.kind)):
 		b_life = float(today_laid[str(boss.kind)][1])
 	if boss == null or boss.title != str(b_was.get("name")) or str(boss.words) != str(b_was.get("words")) or absf(boss.max_life - b_life) > 0.5 \
 			or boss.dmg_min != float(b_was.get("dmgMin", -1)) or boss.dmg_max != float(b_was.get("dmgMax", -1)) or boss.xp != float(b_was.get("xp", -1)):
@@ -285,7 +308,7 @@ func run(main, hero, dir: String) -> void:
 	# (FLOORS 3 AND 5: THE BOSS AND THE FLOOR'S OWN AS TODAY: the Chained One and the Stoker, the Fleshmancer and the two keybearers,
 	# as laid on the longer floor against today's floor laid in this run (its switch off): their names (their words), life and blows;
 	# only where they stand is new)
-	if prison:
+	if asis:
 		var said := []
 		var same := not today_laid.is_empty()
 		for kind in today_laid:
