@@ -60,7 +60,7 @@ floor changes as you fight: flipped slabs and cut blocks pile up round you.
 **What he drops.** Champion's loot, a word he always carries, and the first time, the master mason's mallet. One question
 (below).
 
-**How long on paper.** This paper: begun 18:13 and finished 18:43 UTC, 4 Dec 2026: half an hour of one Design agent's work,
+**How long on paper.** This paper: begun 18:13 and finished 18:42 UTC, 4 Dec 2026: about half an hour of one Design agent's work,
 on top of the card's first design (2 Dec). The last part says what was done in it.
 
 ### QUESTIONS FOR HIM (pop-ups, our pick first)
@@ -835,7 +835,7 @@ whoosh and the chips' rattle; the tally stones scattering; his death's split.
 ## HOW THIS WAS WORKED, AND HOW LONG IT TOOK
 
 Begun 4 Dec 2026 at 18:13 UTC (the branch taken from `origin/design/make-the-quarry-bigger-so-he-stays-in-levels-lon` at 1b3ecf37);
-finished at 18:43 UTC, the same day: 30 minutes. Read first: CLAUDE.md, both rulebooks, `quarry_bigger.md`, the quarry card of `floors_1_to_10.md`, floor
+finished at 18:42 UTC, the same day: 29 minutes. Read first: CLAUDE.md, both rulebooks, `quarry_bigger.md`, the quarry card of `floors_1_to_10.md`, floor
 9's side bosses' paper (`docs/mockups/f9_side_bosses/README.md`, on `design/f9-side-bosses`), `bosses_and_barrier.md` parts c, g,
 h, i, j; the quarry golem's, the Unfinished's and floor 9's side bosses' rules; the champion's numbers in `game.ts spawn` and
 `defs.ts TUNE`; the floor 6 monsters' file; the test heroes. The model: `foreman/fight.py` and `foreman/heroes.py` in the Design
