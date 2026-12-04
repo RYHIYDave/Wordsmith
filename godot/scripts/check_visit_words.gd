@@ -184,7 +184,11 @@ func _floor(d: int, endless: bool) -> void:
 				if not endless:
 					faults.append("%s %d not in the files" % [m["kind"], id])
 				continue
-			for k in ["kind", "words", "name", "maxLife", "dmgMin", "dmgMax", "speed", "xp", "shield", "packId", "figure", "rarity"]:
+			# (THE BOSSES' WORDS NEW EACH VISIT: a boss made anew keeps all but his words and what they make: check_boss_words.gd)
+			var ks: Array = ["kind", "words", "name", "maxLife", "dmgMin", "dmgMax", "speed", "xp", "shield", "packId", "figure", "rarity"]
+			if (V["lay"].get("bosses", {}) as Dictionary).has(id):
+				ks = ["kind", "xp", "packId", "figure", "rarity"]
+			for k in ks:
 				if str(m.get(k)) != str(f.get(k)):
 					faults.append("%s %d's %s %s, the files' %s" % [m["kind"], id, k, str(m.get(k)), str(f.get(k))])
 		kept = seen.size()
@@ -320,7 +324,7 @@ func _floor(d: int, endless: bool) -> void:
 	var orig: Array = (L["packs"] as Array).duplicate()
 	map.packs = orig.duplicate()
 	var laid: Dictionary = Mo.duplicate(true)
-	ShuffleVisit.lay(laid, map, int(B["seed"]), {"pool": pool, "depth": d, "kinds": true})
+	ShuffleVisit.lay(laid, map, int(B["seed"]), {"pool": pool, "depth": d, "kinds": true, "bosses": Main.BOSS_WORDS_EACH_VISIT})
 	map.packs = keep_packs
 	var laid_ids := {}
 	for m in laid["monsters"]:
@@ -378,7 +382,7 @@ func _floor(d: int, endless: bool) -> void:
 	for i in 20:
 		var data: Dictionary = Mo.duplicate(true)
 		map.packs = orig.duplicate()
-		ShuffleVisit.lay(data, map, 77000 + i * 131, {"pool": pool, "depth": d, "kinds": true})
+		ShuffleVisit.lay(data, map, 77000 + i * 131, {"pool": pool, "depth": d, "kinds": true, "bosses": Main.BOSS_WORDS_EACH_VISIT})
 		var pay := 0.0
 		for m in data["monsters"]:
 			if not bool(m.get("boss", false)):

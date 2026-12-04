@@ -779,6 +779,11 @@ const SHUFFLE_EACH_VISIT := true
 ## Gameplay; their pictures the floor's own: ON. (`visit_roll`: the checks of the deal alone turn it off, check_shuffle_each_visit.gd)
 const NEW_EACH_VISIT := true
 var visit_roll := NEW_EACH_VISIT
+## THE BOSSES' WORDS NEW EACH VISIT (shuffle_visit.gd bosses_anew; his words, 4 Dec 2026: “I want the boss's words to be randomized as
+## well”): with the roll, every floor boss (story floors and endless levels) keeps his kind, place, fight and story and rolls new words
+## from the level's own, as many as he had, his name, life, blows, pace, shield and carried word made by them as spawn makes a boss's.
+## Gameplay, no look of its own: ON.
+const BOSS_WORDS_EACH_VISIT := true
 ## (the visit's number and the floor it is of, kept with the run (save.gd `visit`), so that a game brought back onto that floor lays
 ## it as before; any other coming onto a floor rolls a new one. `visit_next`: the next visit's number, given (the checks), or -1;
 ## `visit_keep`: the saved one, {place, seed}, good for the first place laid after the game is brought back. `visit_lay`: what was
@@ -2064,7 +2069,7 @@ func _build(where: String, arrive: String) -> void:
 			# (NEW KINDS AND NEW WORDS EACH VISIT: the words found at this level, as grow_packs reckons it: an endless level's, the floor's)
 			var roll := {}
 			if visit_roll:
-				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true}
+				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT}
 			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed, roll)
 			visit_mdata = mdata
 		if where != "final":
@@ -4600,6 +4605,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (NEW KINDS AND NEW WORDS EACH VISIT: check_visit_words.gd)
 	if _arg("only") == "visitwords":
 		await load("res://scripts/check_visit_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BOSSES' WORDS NEW EACH VISIT: check_boss_words.gd)
+	if _arg("only") == "bosswords":
+		await load("res://scripts/check_boss_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)

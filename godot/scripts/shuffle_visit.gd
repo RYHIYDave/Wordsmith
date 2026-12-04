@@ -36,6 +36,17 @@
 ##   what may drop here after, as every carried word is: main.gd).
 ##   A pack whose numbers are not as spawn makes them from its kind and words (floor 1's first pack, the softball) is left as dealt,
 ##   and is never what another is made as.
+## THE BOSSES' WORDS NEW EACH VISIT (his words, 4 Dec 2026: “I want the boss's words to be randomized as well”). Behind main.gd
+## BOSS_WORDS_EACH_VISIT, with the roll (`roll.bosses`). EVERY FLOOR BOSS (a story floor's, an endless level's: `boss` in the files)
+## keeps his kind, place, fight, story and pay, and rolls new words on each visit, by a draw of his own from the visit's number: as
+## many as he has in the files, from the words found at this level (as the packs' above), never two of Flame, Frost and Lightning
+## (game.ts drawWords). What they make, as game.ts spawn makes it for a boss (`boss_made`): his name (the words' fronts before his
+## kind's, "The" first; a Warden of a fifth floor "Greater"), his life (his kind's x (1 + 0.4 a floor below the first), x2 on a fifth
+## floor, x his own BOSS_LIFE, Power x1.3), his blows (DEPTH_SCALE.dmg, Power x1.4), his pace (his BOSS_PACE or his kind's, Swift
+## x1.35), Guarding's shield (a fifth of his life); the word he carries first one of his new ones, the rest he carries (spare drops,
+## none of his words) as the files have them, one his new words took drawn again. No boss's fight goes by a word of his own (only by
+## what a word does on any monster: monster.gd word_share), so none is kept. A boss whose numbers are not as spawn makes them from
+## his kind and words is left as he is (none is today).
 extends RefCounted
 
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -60,6 +71,12 @@ const SWIFT_PACE := 0.35
 const GUARD_SHIELD := 0.2
 const MINION := 0.5
 const ELEMENTS := ["fire", "frost", "lightning"]
+## (game.ts spawn for a boss: his life by the floor, x(1 + 0.4 (depth - 1)); defs.ts DEPTH_SCALE.dmg, his blows by the floor; BOSS_LIFE,
+## each boss's life times his own; BOSS_PACE, the pace each walks at in place of his kind's (the Headsman's with HEADSMAN2_FIGHT, on))
+const BOSS_DEPTH_LIFE := 0.4
+const DEPTH_DMG := 0.22
+const BOSS_LIFE := {"headsman": 2.5, "chained": 2.5, "amalgam": 2.5, "fleshmancer": 2.5, "unfinished": 3.0, "queen": 1.5, "cantor": 3.0, "stag": 3.0, "eye": 1.0, "crier": 3.0, "ratking": 3.0, "palimpsest": 3.0, "physician": 3.0, "censor": 1.5, "scraper": 3.0, "quill": 3.0, "princess": 1.5, "prince": 1.5, "gqueen": 1.5, "gking": 1.5, "moth": 1.5, "wsboss": 2.0}
+const BOSS_PACE := {"headsman": 2.6, "ratking": 2.4, "scraper": 2.2, "physician": 1.8, "censor": 1.6, "fleshmancer": 1.6, "cantor": 1.4}
 
 
 ## The group of places a pack's spot is of ("" for one kept where it is).
@@ -124,12 +141,13 @@ static func roles_of(map: FloorMap) -> Dictionary:
 ## Deal the floor's ordinary packs out anew by `seed` (the same seed, the same floor laid the same). `data`: the floor's monsters.json
 ## as read (its monsters' x and y changed in place); `map`: its map (its `packs`, each pack's room, changed to the room it is dealt
 ## to). `roll` (NEW KINDS AND NEW WORDS EACH VISIT; empty: none): {pool: the words found at this level, depth: the floor's (its
-## files'), kinds: whether its kind is drawn too}. Returns {seed, groups: {group: [pack ids]}, moved: {pack id: the pack whose spot it
-## took}, rolled: {pack id: {from: the pack it was made as, kind, words}}}.
+## files'), kinds: whether its kind is drawn too, bosses: whether the bosses' words are drawn anew too}. Returns {seed, groups: {group:
+## [pack ids]}, moved: {pack id: the pack whose spot it took}, rolled: {pack id: {from: the pack it was made as, kind, words}}, bosses:
+## {boss id: {kind, was: his words in the files, words: his new ones}} (one left as he is not in it)}.
 static func lay(data: Dictionary, map: FloorMap, seed: int, roll := {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var out := {"seed": seed, "groups": {}, "moved": {}, "rolled": {}}
+	var out := {"seed": seed, "groups": {}, "moved": {}, "rolled": {}, "bosses": {}}
 	var packs := {}
 	var order: Array = []
 	for m in data.get("monsters", []):
@@ -200,6 +218,8 @@ static func lay(data: Dictionary, map: FloorMap, seed: int, roll := {}) -> Dicti
 			_place(packs[pid], spots[at], map, taken, rng)
 			map.packs[pid] = int(spots[at]["room"])
 			out["moved"][pid] = at
+	if bool(roll.get("bosses", false)):
+		bosses_anew(data, seed, roll.get("pool", []), int(roll.get("depth", 1)), out)
 	return out
 
 
@@ -452,3 +472,91 @@ static func reworded(m: Dictionary, ws: Array, defs: Dictionary, depth: int, rr:
 	if not (m.get("carries", []) as Array).is_empty():
 		d["carries"] = [] if now.is_empty() else [now[rr.randi_range(0, now.size() - 1)]]
 	return d
+
+
+## THE BOSSES' WORDS NEW EACH VISIT (above): every boss of `data` (its monsters changed in place) with new words from `pool`, by a draw
+## of its own from the visit's number `seed`, and what they make (`boss_made`). Those made anew written into `out.bosses`.
+static func bosses_anew(data: Dictionary, seed: int, pool: Array, depth: int, out: Dictionary) -> void:
+	var rb := RandomNumberGenerator.new()
+	rb.seed = (seed ^ 0x5b0d1e47) & 0x7fffffff
+	var defs: Dictionary = data.get("defs", {})
+	if not out.has("bosses"):
+		out["bosses"] = {}
+	for m in data.get("monsters", []):
+		if not (m is Dictionary) or not bool(m.get("boss", false)):
+			continue
+		var was: Array = (m.get("words", []) as Array).duplicate()
+		if was.is_empty() or not boss_as_spawned(m, defs, depth):
+			continue
+		var ws := draw_words(pool, was.size(), rb)
+		var made := boss_made(m, ws, defs[str(m["kind"])], depth)
+		for k in made:
+			m[k] = made[k]
+		m["words"] = ws
+		m["half"] = []
+		# (what he carries: the first one of his words, as spawn has it; the rest spare drops, kept, one his new words took drawn again)
+		var had: Array = m.get("carries", [])
+		if not had.is_empty() and not ws.is_empty():
+			var c: Array = [ws[rb.randi_range(0, ws.size() - 1)]]
+			for i in range(1, had.size()):
+				var w := str(had[i])
+				if c.has(w) or ws.has(w):
+					var spare: Array = pool.filter(func(o): return not c.has(o) and not ws.has(o))
+					if spare.is_empty():
+						continue
+					w = str(spare[rb.randi_range(0, spare.size() - 1)])
+				c.append(w)
+			m["carries"] = c
+		out["bosses"][int(m["id"])] = {"kind": str(m["kind"]), "was": was, "words": ws.duplicate()}
+
+
+## A boss's name, life, blows, pace and shield with words `ws`, as game.ts spawn makes them for a boss of his kind (`def`, the files'
+## defs) at `depth` (the floor's: what an endless level makes more of him comes after, monsters.gd strength).
+static func boss_made(m: Dictionary, ws: Array, def: Dictionary, depth: int) -> Dictionary:
+	var kind := str(m["kind"])
+	var has := {"words": ws, "half": []}
+	var greater := depth % 5 == 0
+	var life := float(def["life"]) * (1.0 + BOSS_DEPTH_LIFE * float(depth - 1))
+	var dm := 1.0 + DEPTH_DMG * float(depth - 1)
+	if greater:
+		life *= 2.0
+	life *= float(BOSS_LIFE.get(kind, 1.0))
+	var power := share(has, "power")
+	if power > 0.0:
+		life *= 1.0 + POWER_LIFE * power
+		dm *= 1.0 + POWER_DMG * power
+	var base := str(def.get("name", kind))
+	var the := "The " if base.begins_with("The ") else ""
+	var parts: Array = ws.map(func(w): return str(Words.word(str(w))["front"]))
+	parts.append(base.substr(the.length()))
+	var name := the + " ".join(PackedStringArray(parts))
+	if greater and kind == "warden":
+		name = "Greater " + name
+	var lr := _round(life)
+	return {"name": name, "life": lr, "maxLife": lr, "dmgMin": float(def["dmgMin"]) * dm, "dmgMax": float(def["dmgMax"]) * dm,
+		"speed": float(BOSS_PACE.get(kind, def["speed"])) * (1.0 + SWIFT_PACE * share(has, "swift")),
+		"shield": _round(lr * GUARD_SHIELD * share(has, "guarding"))}
+
+
+## Whether boss `m` is as game.ts spawn makes a boss from his kind and his own words at `depth`: his name, life, blows, pace and
+## shield just those of `boss_made` with his words (and so may be made anew).
+static func boss_as_spawned(m: Dictionary, defs: Dictionary, depth: int) -> bool:
+	if not defs.has(str(m.get("kind", ""))) or not (m.get("half", []) as Array).is_empty():
+		return false
+	return boss_differs(m, boss_made(m, m.get("words", []), defs[str(m["kind"])], depth)).is_empty()
+
+
+## (what of `m` is not as `made` has it: [key, his, made's] each)
+static func boss_differs(m: Dictionary, made: Dictionary) -> Array:
+	var out: Array = []
+	for k in made:
+		var a = m.get(k)
+		var b = made[k]
+		var same: bool
+		if b is String:
+			same = str(a) == b
+		else:
+			same = a != null and absf(float(a) - float(b)) <= 1e-9 * maxf(1.0, absf(float(b)))
+		if not same:
+			out.append([k, a, b])
+	return out
