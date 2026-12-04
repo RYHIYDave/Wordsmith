@@ -1267,9 +1267,64 @@ func _piece_of(p: int, rarity: int) -> Dictionary:
 	var by: Array = _by_rarity[key]
 	for k in [rarity, rarity - 1, rarity - 2, rarity + 1, rarity + 2]:
 		if k >= 0 and k <= 2 and not (by[k] as Array).is_empty():
-			return (by[k] as Array).pick_random().duplicate(true)
+			var it: Dictionary = (by[k] as Array).pick_random()
+			# (EVERY CLASS FINDS ITS OWN MORE: a weapon that drops is of his own kind OWN_WEAPON_LEAN of the time)
+			if str(it.get("slot", "")) == "mainhand" and OWN_WEAPON_LEAN > 0.0:
+				var kind := _lean_kind(_kinds_in(by, "mainhand"))
+				if kind != "":
+					var of: Array = _of_kind(by, k, "mainhand", kind)
+					if not of.is_empty():
+						it = of.pick_random()
+			return it.duplicate(true)
 	var any: Array = _pools["0"]
 	return any.pick_random().duplicate(true)
+
+
+## EVERY CLASS FINDS ITS OWN MORE (his pick, 4 Dec 2026, asked how often each hero should find his own weapon: “Every class finds its
+## own more (Recommended)”): of the weapons that drop for him (or are rolled onto a vendor's shelf that sells his kind), this share is
+## his class's own kind (the kind of the weapon he starts with: the Warrior's greatsword, made his axe or hammer as it is laid down by
+## for_him; the Ranger's bow, the Mage's staff, the Warlock's demonic tome, the Tinkerer's wrench, the Brawler's wraps), the rest even
+## among the other kinds there. 0.625: what a Warrior's own came to before (the game's own HELD_PIECE_CHANCE, half, and his share of
+## the other half among the four kinds a Warrior found), now for every class. The pools themselves are even (tools/godot_loot.ts
+## EVEN_WEAPONS), so the weapons' share of all drops is as it was. 0: every kind as often as the next.
+static var OWN_WEAPON_LEAN := 0.625
+
+
+## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
+func own_kind() -> String:
+	return str(_starters.get(cls, {}).get("kind", ""))
+
+
+## The kind a weapon about to be found is to be, among `kinds`: his own OWN_WEAPON_LEAN of the time (where it is among them), else
+## any other evenly; "" where nothing is to change.
+func _lean_kind(kinds: Array) -> String:
+	var own := own_kind()
+	if own == "" or not kinds.has(own) or kinds.size() < 2:
+		return ""
+	if randf() < OWN_WEAPON_LEAN:
+		return own
+	var rest: Array = kinds.filter(func(k): return k != own)
+	return str(rest.pick_random())
+
+
+## The kinds of `slot` among the pieces of `by` (lists by rarity).
+func _kinds_in(by: Array, slot: String) -> Array:
+	var out: Array = []
+	for l in by:
+		for it in l:
+			if str(it.get("slot", "")) == slot and not out.has(str(it["kind"])):
+				out.append(str(it["kind"]))
+	return out
+
+
+## The pieces of `kind` in `by` (lists by rarity) at rarity `r`, or the nearest rarity that has one.
+func _of_kind(by: Array, r: int, slot: String, kind: String) -> Array:
+	for k in [r, r - 1, r - 2, r + 1, r + 2]:
+		if k >= 0 and k <= 2:
+			var of: Array = (by[k] as Array).filter(func(it): return str(it.get("slot", "")) == slot and str(it.get("kind", "")) == kind)
+			if not of.is_empty():
+				return of
+	return []
 
 
 ## game.ts poolUnique: a unique in place of a piece of quality `quality` (of slot `slot`, of weapon `weapon`, where asked), or
@@ -3034,6 +3089,11 @@ func _shop_rarity(d: int) -> int:
 ## the vendor's kinds (`kinds`). Null if the floor has none.
 func _shop_piece(lists: Array, slot: String, rarity: int, kinds: Dictionary):
 	var want: Array = kinds.get(slot, [])
+	# (EVERY CLASS FINDS ITS OWN MORE: a weapon rolled onto a shelf that sells his kind is his own OWN_WEAPON_LEAN of the time)
+	if slot == "mainhand" and OWN_WEAPON_LEAN > 0.0:
+		var kind := _lean_kind(want)
+		if kind != "":
+			want = [kind]
 	for k in [rarity, rarity - 1, rarity - 2, rarity + 1, rarity + 2]:
 		if k < 0 or k > 2:
 			continue

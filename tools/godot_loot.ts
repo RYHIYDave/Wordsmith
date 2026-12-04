@@ -511,6 +511,14 @@ for (let lv = 10; lv <= 20; lv++) {
   for (const sl of ['amulet', 'ring', 'belt'] as const) fullRares[String(lv)][sl] = Array.from({ length: 8 }, () => plain(rollFullRare(lv, sl, frRng, { cls: 'warrior' })));
   for (const wk of [...new Set(gambleKindsList.filter((k) => k.weapon).map((k) => k.weapon as WeaponKind))]) fullRares[String(lv)][`mainhand:${wk}`] = Array.from({ length: 8 }, () => plain(rollFullRare(lv, 'mainhand', frRng, { cls: 'warrior', forWeapon: wk })));
 }
+// (and THE CAPTAIN'S VOICE for a hero holding a wrench, a demonic tome or wraps: a weapon of that kind, as the game gives a hero of its
+// class (rollFullRare for him), on a roll of its own so that every table above stays as it was; till 4 Dec 2026 such a hero was given
+// a greatsword: act3/quest1620.gd captain_reward)
+const ownFrRng = new LootRNG(1621);
+for (let lv = 10; lv <= 20; lv++) for (const c of ownClasses) {
+  const own = classWeapon(c) as WeaponKind;
+  fullRares[String(lv)][`mainhand:${own}`] = Array.from({ length: 8 }, () => plain(rollFullRare(lv, 'mainhand', ownFrRng, { cls: c, forWeapon: own, weapons: [own] })));
+}
 // (THE MUSTER ROLL, the mystic's pick for it, game.ts rollHandIn, MUSTER.slots: a belt, an amulet and a ring, fully modded, at max(1,
 // power, min(10, floors cleared)); levels 10 and on are above, and floors 6 to 9 may give 6 to 9: eight of each, on a roll of their
 // own so that every table above stays as it was; godot/scripts/act1/quest610.gd, docs/story/muster_roll_quest.md section 8)

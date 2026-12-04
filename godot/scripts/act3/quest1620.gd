@@ -213,6 +213,28 @@ func hand_in(due: String, at: Vector2) -> void:
 
 ## A fully modded rare of slot `sl` at the level the game rolls it at, max(1, power, min(20, floors cleared)) (game.ts handIn1620,
 ## captainUsed: rollFullRare): the game's own, for each level the High City may give.
+## (THE CAPTAIN'S VOICE: a weapon of the kind in his hand, game.ts captainUsed.) A piece's `weapon` is only true or false here, so the
+## kind is read from its name: the Warrior's battle axe and warhammer are his greatsword's kind (loot.gd for_him makes it his own as
+## it is laid down). Till 4 Dec 2026 every hero was given a greatsword.
+const WEAPON_OF_KIND := {"Greatsword": "greatsword", "Battle Axe": "greatsword", "Warhammer": "greatsword", "Bow": "bow", "Wand": "wand",
+	"Staff": "staff", "Wrench": "wrench", "Demonic Tome": "tome", "Brawler's Wraps": "wraps"}
+
+
+## The captain's weapon for what the hero holds now: a fully modded rare of its kind (a greatsword where he holds none of a kind
+## the tables have).
+func captain_reward():
+	var mh = main.loot.gear.get("mainhand")
+	var weapon := ""
+	if mh != null:
+		weapon = str(WEAPON_OF_KIND.get(str(mh.get("kind", "")), ""))
+		if weapon == "" and mh.get("weapon") is String:
+			weapon = str(mh["weapon"])
+	var it = _reward("mainhand:" + weapon) if weapon != "" else null
+	if it == null:
+		it = _reward("mainhand:greatsword")
+	return it
+
+
 func _reward(sl: String):
 	var lv := clampi(maxi(maxi(1, int(main.last_floor)), mini(20, int(main.loot.cleared))), 10, 20)
 	var pool: Array = main.loot._full_rares.get(str(lv), {}).get(sl, [])
@@ -319,10 +341,7 @@ func captain_used() -> void:
 		return
 	captain_jar = "given"
 	_stand_down(true)
-	var weapon: String = str(loot.gear.get("mainhand", {}).get("weapon", "")) if loot.gear.get("mainhand") != null else ""
-	var it = _reward("mainhand:" + weapon)
-	if it == null:
-		it = _reward("mainhand:greatsword")
+	var it = captain_reward()
 	if it != null:
 		loot.lay_item(main.hero.world, it)
 	main.fx.event({"t": "questGiven", "x": captain.x, "y": captain.y})
