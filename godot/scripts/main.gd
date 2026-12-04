@@ -773,6 +773,12 @@ var altar_seed := -1
 ## later”): each time he comes onto a floor, story or endless, its ordinary packs dealt out afresh among its ordinary pack spots, by
 ## the visit's own number; its map, bosses, keybearers, quest pieces and set rooms as they are. Gameplay, no look of its own: ON.
 const SHUFFLE_EACH_VISIT := true
+## NEW KINDS AND NEW WORDS EACH VISIT (shuffle_visit.gd; his question, 4 Dec 2026, “Will the monsters have different words?”, his pick
+## “Yes, new words each visit (Recommended)”, and his next, “And different mob type as well”): with the deal, every pack it may move made
+## anew by the visit's number: a kind (and its pack) of the floor's own for that kind of place, and new words from the level's own.
+## Gameplay; their pictures the floor's own: ON. (`visit_roll`: the checks of the deal alone turn it off, check_shuffle_each_visit.gd)
+const NEW_EACH_VISIT := true
+var visit_roll := NEW_EACH_VISIT
 ## (the visit's number and the floor it is of, kept with the run (save.gd `visit`), so that a game brought back onto that floor lays
 ## it as before; any other coming onto a floor rolls a new one. `visit_next`: the next visit's number, given (the checks), or -1;
 ## `visit_keep`: the saved one, {place, seed}, good for the first place laid after the game is brought back. `visit_lay`: what was
@@ -2055,7 +2061,11 @@ func _build(where: String, arrive: String) -> void:
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
 			visit_seed = _visit_seed_for(where)
 			visit_place = where
-			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed)
+			# (NEW KINDS AND NEW WORDS EACH VISIT: the words found at this level, as grow_packs reckons it: an endless level's, the floor's)
+			var roll := {}
+			if visit_roll:
+				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true}
+			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed, roll)
 			visit_mdata = mdata
 		if where != "final":
 			grow_packs(mdata, endless_power() if in_endless else int(map.depth))
@@ -4585,6 +4595,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: check_shuffle_each_visit.gd)
 	if _arg("only") == "shuffle":
 		await preload("res://scripts/check_shuffle_each_visit.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (NEW KINDS AND NEW WORDS EACH VISIT: check_visit_words.gd)
+	if _arg("only") == "visitwords":
+		await load("res://scripts/check_visit_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)

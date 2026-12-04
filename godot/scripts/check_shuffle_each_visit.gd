@@ -12,7 +12,8 @@
 ##   5  brought back: the run written and read back (save.gd), the floor laid again: as before it, monster for monster.
 ## Then an endless level (floor 9): two visits dealt differently, its boss where he was. Pictures: floor 9's large map on its two
 ## visits, every monster seen (the elite and the rare marked), and a plot of each visit's packs (<dir>/shuffle_f9_*). A line a thing,
-## OK or WRONG; then the sum, SHUFFLE.
+## OK or WRONG; then the sum, SHUFFLE. The deal alone (main.gd visit_roll off): the packs made anew on each visit, NEW_EACH_VISIT, are
+## check_visit_words.gd's (`--only=visitwords`).
 extends RefCounted
 
 const Main := preload("res://scripts/main.gd")
@@ -153,9 +154,13 @@ func run(main, hero, out_dir: String) -> void:
 	M.chained_seed = 5
 	M.altar_seed = 5
 	_line(Main.SHUFFLE_EACH_VISIT, "the switch SHUFFLE_EACH_VISIT is on")
+	# (the deal alone: the packs as the files have them, not made anew (NEW_EACH_VISIT: check_visit_words.gd))
+	var was_roll: bool = M.visit_roll
+	M.visit_roll = false
 	for d in FLOORS:
 		await _floor(d)
 	await _endless()
+	M.visit_roll = was_roll
 	print("SHUFFLE: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: %s" % [bad]])
 
 

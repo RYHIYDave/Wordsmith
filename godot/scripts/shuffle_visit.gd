@@ -17,9 +17,29 @@
 ##   a gate's, the furnace's and the Stoker's arena, a lookout's, any room a boss or one of no pack stands in); and a pack with one of the cell row's own in it or a patient in a bed (floor 14).
 ##   CHESTS stay where they stand (their pictures are the floor's look, and a chest is a chest wherever it is): what is in one is
 ##   rolled as it opens (loot.gd from_chest), new each visit already.
+## NEW KINDS AND NEW WORDS EACH VISIT (his question, 4 Dec 2026, “Will the monsters have different words?”; asked whether the packs
+## should roll new words each visit too, his pick: “Yes, new words each visit (Recommended)”; and his next, “And different mob type as
+## well”). Behind main.gd NEW_EACH_VISIT, with the deal (`roll`, lay). EVERY PACK THE DEAL MAY MOVE (those of its groups, and none of
+## those kept above) is made anew on each visit, by the visit's number, before it is dealt:
+##   ITS KIND (and with it how many, and plain, blue or yellow): those of a pack of the floor's own of the same kind of place (its
+##   group), drawn among them alike, the pack itself among them. So the floor's own map-maker's rules stand as he made them for that
+##   floor and that place (which kinds a floor or an area has and how often, a kind's pack size, a road's pack smaller, an elite
+##   room's yellow, bats never led, the gardeners' corner theirs...); no kind comes where none of it stood, and their pictures are
+##   the floor's own. Its members are that pack's as the files have them (their pictures, forms, life, blows, pace, pay), its
+##   number theirs (one more than its spot held stands near it, as above).
+##   ITS WORDS: as many as it had, drawn anew from the words found at this level (game.ts drawWords: loot.gd words_found_at, the
+##   level's own: the city's from floor 11, the High City's from 16), never two of Flame, Frost and Lightning; a blue pack's on every
+##   one of it, a yellow pack's on its leader and at half on his minions (`half`). What the words make, as game.ts spawn makes it:
+##   its name (the words' fronts before its kind's name), its life (Power, x1.3 at full: the floor's life for its kind and rank
+##   with them), its blows (Power, x1.4), its pace (Swift, x1.35), Guarding's shield (a fifth of its life); a minion half of each.
+##   Its pay is its kind's and rank's, not its words'. A leader that carried a word carries one of his new ones (tilted and kept to
+##   what may drop here after, as every carried word is: main.gd).
+##   A pack whose numbers are not as spawn makes them from its kind and words (floor 1's first pack, the softball) is left as dealt,
+##   and is never what another is made as.
 extends RefCounted
 
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Words := preload("res://scripts/words.gd")
 
 ## (rooms the map marks as set rooms: dungeon.ts, longer_floors.ts, cell_row)
 const SET_FLAGS := ["temple", "stoker", "row", "gated", "nook", "locks"]
@@ -29,6 +49,17 @@ const KINDS := ["normal", "elite"]
 const QUIET := 12.0
 ## (how near one more of a pack stands to another monster at least)
 const APART := 0.8
+## (game.ts spawn and defs.ts: a monster's life by its floor, DEPTH_SCALE.life; a yellow pack's leader's life, PACKS.leaderLife, and a
+## blue pack's, PACKS.blueLife; Power's life and blows, Swift's pace, Guarding's shield, GUARD.monster; a minion's share, PACKS.minion)
+const DEPTH_LIFE := 0.35
+const LEADER_LIFE := 3.0
+const BLUE_LIFE := 1.2
+const POWER_LIFE := 0.3
+const POWER_DMG := 0.4
+const SWIFT_PACE := 0.35
+const GUARD_SHIELD := 0.2
+const MINION := 0.5
+const ELEMENTS := ["fire", "frost", "lightning"]
 
 
 ## The group of places a pack's spot is of ("" for one kept where it is).
@@ -92,11 +123,13 @@ static func roles_of(map: FloorMap) -> Dictionary:
 
 ## Deal the floor's ordinary packs out anew by `seed` (the same seed, the same floor laid the same). `data`: the floor's monsters.json
 ## as read (its monsters' x and y changed in place); `map`: its map (its `packs`, each pack's room, changed to the room it is dealt
-## to). Returns {seed, groups: {group: [pack ids]}, moved: {pack id: the pack whose spot it took}}.
-static func lay(data: Dictionary, map: FloorMap, seed: int) -> Dictionary:
+## to). `roll` (NEW KINDS AND NEW WORDS EACH VISIT; empty: none): {pool: the words found at this level, depth: the floor's (its
+## files'), kinds: whether its kind is drawn too}. Returns {seed, groups: {group: [pack ids]}, moved: {pack id: the pack whose spot it
+## took}, rolled: {pack id: {from: the pack it was made as, kind, words}}}.
+static func lay(data: Dictionary, map: FloorMap, seed: int, roll := {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var out := {"seed": seed, "groups": {}, "moved": {}}
+	var out := {"seed": seed, "groups": {}, "moved": {}, "rolled": {}}
 	var packs := {}
 	var order: Array = []
 	for m in data.get("monsters", []):
@@ -142,6 +175,8 @@ static func lay(data: Dictionary, map: FloorMap, seed: int) -> Dictionary:
 			spots[pid] = _spot(packs[pid], int(map.packs[pid]))
 	var keys: Array = groups.keys()
 	keys.sort()
+	if not roll.is_empty():
+		_roll(data, packs, groups, keys, roll, seed, out)
 	for g in keys:
 		var ids: Array = groups[g]
 		ids.sort()
@@ -158,6 +193,9 @@ static func lay(data: Dictionary, map: FloorMap, seed: int) -> Dictionary:
 			var pid: int = ids[i]
 			var at: int = to[i]
 			if at == pid:
+				# (made as another pack of its group: set down at its own spot)
+				if out["rolled"].has(pid) and int(out["rolled"][pid]["from"]) != pid:
+					_place(packs[pid], spots[pid], map, taken, rng)
 				continue
 			_place(packs[pid], spots[at], map, taken, rng)
 			map.packs[pid] = int(spots[at]["room"])
@@ -243,3 +281,174 @@ static func fits(c: Vector2, room: Dictionary, map: FloorMap, taken: Array) -> b
 		if p.distance_to(c) < APART:
 			return false
 	return true
+
+
+## NEW KINDS AND NEW WORDS EACH VISIT (above): every pack of the groups made anew by `roll`, by a draw of its own from the visit's
+## number (so that the deal itself is drawn as it was). `packs` and `data`'s monsters changed in place: a pack's members those of the
+## pack it is made as (its own numbers kept, new ones for more), with their new words.
+static func _roll(data: Dictionary, packs: Dictionary, groups: Dictionary, keys: Array, roll: Dictionary, seed: int, out: Dictionary) -> void:
+	var rr := RandomNumberGenerator.new()
+	rr.seed = (seed ^ 0x2f6b1d93) & 0x7fffffff
+	var pool: Array = roll.get("pool", [])
+	var depth := int(roll.get("depth", 1))
+	var defs: Dictionary = data.get("defs", {})
+	var kinds := bool(roll.get("kinds", false))
+	var next := 0
+	for m in data.get("monsters", []):
+		if m is Dictionary:
+			next = maxi(next, int(m.get("id", 0)) + 1)
+	# (each as the files have it, before any is made anew: what the others are made as)
+	var was := {}
+	for g in keys:
+		for pid in groups[g]:
+			was[pid] = (packs[pid] as Array).map(func(m): return (m as Dictionary).duplicate(true))
+	var made := {}
+	for g in keys:
+		var ids: Array = (groups[g] as Array).duplicate()
+		ids.sort()
+		var like: Array = ids.filter(func(pid): return as_spawned(was[pid], defs, depth))
+		for pid in ids:
+			if not like.has(pid):
+				continue
+			var from: int = like[rr.randi_range(0, like.size() - 1)] if kinds else pid
+			var src: Array = was[from]
+			var n := 0
+			for m in src:
+				n = maxi(n, (m.get("words", []) as Array).size())
+			var ws := draw_words(pool, n, rr)
+			var mine: Array = (packs[pid] as Array).map(func(m): return int(m["id"]))
+			var ids_of := {}
+			for i in src.size():
+				if i < mine.size():
+					ids_of[int(src[i]["id"])] = mine[i]
+				else:
+					ids_of[int(src[i]["id"])] = next
+					next += 1
+			var ms: Array = []
+			for m in src:
+				var d := reworded(m, ws, defs, depth, rr)
+				d["id"] = ids_of[int(m["id"])]
+				d["packId"] = pid
+				# (THE MASQUE: a dancer's partner, one of its own pack, by its new number)
+				var a1 = d.get("a1")
+				if a1 is Dictionary and a1.has("partner"):
+					a1["partner"] = int(ids_of.get(int(a1["partner"]), -1))
+				ms.append(d)
+			made[pid] = ms
+			out["rolled"][pid] = {"from": from, "kind": str(src[0]["kind"]), "words": ws.duplicate()}
+	if made.is_empty():
+		return
+	var all: Array = []
+	var put := {}
+	for m in data.get("monsters", []):
+		var pid := int(m.get("packId", -1)) if m is Dictionary else -1
+		if not made.has(pid):
+			all.append(m)
+		elif not put.has(pid):
+			put[pid] = true
+			all.append_array(made[pid])
+	data["monsters"] = all
+	for pid in made:
+		packs[pid] = made[pid]
+
+
+## `n` different words of `pool`, never two of Flame, Frost and Lightning (game.ts drawWords).
+static func draw_words(pool: Array, n: int, rr: RandomNumberGenerator) -> Array:
+	var got: Array = []
+	var left: Array = pool.duplicate()
+	while got.size() < n and not left.is_empty():
+		var w := str(left.pop_at(rr.randi_range(0, left.size() - 1)))
+		if ELEMENTS.has(w) and got.any(func(o): return ELEMENTS.has(o)):
+			continue
+		got.append(w)
+	return got
+
+
+## How much of word `w` monster `m` has (defs.ts wordShare): all of it, a minion's half of its leader's, or none.
+static func share(m: Dictionary, w: String) -> float:
+	if not (m.get("words", []) as Array).has(w):
+		return 0.0
+	return MINION if (m.get("half", []) as Array).has(w) else 1.0
+
+
+## Its life without its words, as game.ts spawn makes it: its kind's, by the floor (DEPTH_SCALE.life), by its rank.
+static func base_life(m: Dictionary, def: Dictionary, depth: int) -> float:
+	var r := str(m.get("rarity", ""))
+	var k := LEADER_LIFE if r == "leader" else (BLUE_LIFE if r == "blue" else 1.0)
+	return float(def.get("life", 0)) * (1.0 + DEPTH_LIFE * float(depth - 1)) * k
+
+
+## (Math.round: a half up)
+static func _round(v: float) -> float:
+	return floorf(v + 0.5)
+
+
+## Its name with words `ws` (game.ts spawn): a blue pack's one and a yellow pack's leader named by their words' fronts before its
+## kind's name ("The" kept first); any other as it was.
+static func named(m: Dictionary, ws: Array) -> String:
+	var name := str(m.get("name", ""))
+	var r := str(m.get("rarity", ""))
+	if not (r == "blue" or r == "leader") or (m.get("words", []) as Array).is_empty():
+		return name
+	var the := "The " if name.begins_with("The ") else ""
+	var rest := name.substr(the.length())
+	var pre := " ".join(PackedStringArray((m["words"] as Array).map(func(w): return str(Words.word(str(w))["front"]))))
+	if pre != "" and rest.begins_with(pre + " "):
+		rest = rest.substr(pre.length() + 1)
+	var parts: Array = ws.map(func(w): return str(Words.word(str(w))["front"]))
+	parts.append(rest)
+	return the + " ".join(PackedStringArray(parts))
+
+
+## Whether pack `ms` is as game.ts spawn makes it from its kinds and words (and so may be made anew, and others as it): each one's
+## life, shield and name its kind's, rank's and words' at `depth`; one set of words for the pack, at half on a minion.
+static func as_spawned(ms: Array, defs: Dictionary, depth: int) -> bool:
+	if ms.is_empty():
+		return false
+	var ws = null
+	for m in ms:
+		if not defs.has(str(m.get("kind", ""))):
+			return false
+		var mw: Array = m.get("words", [])
+		var r := str(m.get("rarity", ""))
+		if not mw.is_empty():
+			if ws == null:
+				ws = mw
+			elif str(ws) != str(mw):
+				return false
+		if r == "minion" and str(m.get("half", [])) != str(mw):
+			return false
+		if r != "minion" and not (m.get("half", []) as Array).is_empty():
+			return false
+		var life := _round(base_life(m, defs[str(m["kind"])], depth) * (1.0 + POWER_LIFE * share(m, "power")))
+		if absf(life - float(m["maxLife"])) > 0.01 or absf(float(m["life"]) - float(m["maxLife"])) > 0.01:
+			return false
+		if absf(_round(life * GUARD_SHIELD * share(m, "guarding")) - float(m.get("shield", 0))) > 0.01:
+			return false
+		if not mw.is_empty() and named(m, mw) != str(m.get("name", "")):
+			return false
+	return true
+
+
+## One of a pack made anew: `m` as the files have it, with the words `ws` (none, if it had none) and what they make (game.ts spawn).
+static func reworded(m: Dictionary, ws: Array, defs: Dictionary, depth: int, rr: RandomNumberGenerator) -> Dictionary:
+	var d: Dictionary = m.duplicate(true)
+	var had: Array = m.get("words", [])
+	var now: Array = [] if had.is_empty() else ws.duplicate()
+	d["words"] = now
+	d["half"] = now.duplicate() if not (m.get("half", []) as Array).is_empty() else []
+	var p0 := share(m, "power")
+	var s0 := share(m, "swift")
+	var p := share(d, "power")
+	var s := share(d, "swift")
+	var life := _round(base_life(m, defs[str(m["kind"])], depth) * (1.0 + POWER_LIFE * p))
+	d["life"] = life
+	d["maxLife"] = life
+	d["dmgMin"] = float(m["dmgMin"]) / (1.0 + POWER_DMG * p0) * (1.0 + POWER_DMG * p)
+	d["dmgMax"] = float(m["dmgMax"]) / (1.0 + POWER_DMG * p0) * (1.0 + POWER_DMG * p)
+	d["speed"] = float(m["speed"]) / (1.0 + SWIFT_PACE * s0) * (1.0 + SWIFT_PACE * s)
+	d["shield"] = _round(life * GUARD_SHIELD * share(d, "guarding"))
+	d["name"] = named(m, now)
+	if not (m.get("carries", []) as Array).is_empty():
+		d["carries"] = [] if now.is_empty() else [now[rr.randi_range(0, now.size() - 1)]]
+	return d
