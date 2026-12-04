@@ -8,9 +8,9 @@
 ## Checked by `--only=hitbuzz` (check_hit_buzz.gd), the calls caught by `sink` in place of the phone's.
 extends RefCounted
 
-const MS_LO := 15
+const MS_LO := 40
 const MS_HI := 60
-const AMP_LO := 0.3
+const AMP_LO := 0.6
 const AMP_HI := 1.0
 const FULL_AT := 0.25
 const WINDOW_MS := 150
