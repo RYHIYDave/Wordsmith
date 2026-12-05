@@ -1433,6 +1433,10 @@ func _table(res: Dictionary, sides: PackedStringArray, players: PackedStringArra
 
 # --- THE FILM ---
 
+## (the film's line, from the top: below the game's own word toast, "You hold a word", which covered it at 64)
+const FILM_TOP := 104
+
+
 func film(main, hero, d: String) -> void:
 	M = main
 	h = hero
@@ -1462,14 +1466,14 @@ func film(main, hero, d: String) -> void:
 			else ("TODAY (BOSS_FEAR off)  -  %s, the good player (%s)" % [kind, cls] if side == "off" else "BOSS_FEAR on: the FEAR table  -  %s, the good player (%s)" % [kind, cls])
 		var lab := Label.new()
 		lab.text = said.replace("|", "\n")
-		lab.position = Vector2(16, 64)
+		lab.position = Vector2(16, FILM_TOP)
 		lab.add_theme_font_size_override("font_size", 26)
 		lab.add_theme_color_override("font_color", Color(1, 1, 1))
 		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		lab.add_theme_constant_override("outline_size", 6)
 		layer.add_child(lab)
 		var now := Label.new()
-		now.position = Vector2(16, 64 + 36 * (said.count("|") + 1) + 6)
+		now.position = Vector2(16, FILM_TOP + 36 * (said.count("|") + 1) + 6)
 		now.add_theme_font_size_override("font_size", 24)
 		now.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
 		now.add_theme_color_override("font_outline_color", Color(0, 0, 0))

@@ -215,26 +215,27 @@ const TABLE := {
 	# 1.15), his waits shorter (0.4 s, from 0.6 to 1.0), his slam and rush every 5 s (7 and 9), his rush from 1.6 tiles (2.6: today
 	# he was almost always too near to rush); his life x4.3 (a good fight 50 s, from 13).
 	"warchief": {
-		"life": 4.3, "hit": 4.8,
+		"life": 4.1, "hit": 4.8,
 		"smash": {"after": 0.4},
 		"slam": {"rate": 0.75, "after": 0.4, "cooldown": 5.0, "hit": 1.15},
-		"rush": {"rate": 0.85, "after": 0.4, "cooldown": 5.0, "near": 1.6, "hit": 1.28},
+		"rush": {"rate": 0.85, "after": 0.4, "cooldown": 5.0, "near": 1.6, "hit": 1.12},
 		"warcry": {"rate": 0.85, "after": 0.4, "hit": 0.5},
 	},
 	# THE MIST WOLF (floor 9's side boss, QUICK, its fight half a quick boss's): TUNED by Build in the fight run to its profile
 	# (docs/gameplay/bosses_and_barrier.md part s). ITS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd
 	# (each move's rate, after, cooldown, first, near, far, chain, hit; its walk's "pace", and its squaring up's: f9_boss.gd). Its
 	# glade, its moves and their areas as they are. Its waits gone (0.5 to 0.8 s after a move today: 0.05); its bite x1.3, its claw
-	# x1.33, its lunge x1.38, its cloud x1.85 (each warned 0.51 s, from 0.66 to 0.95); its claw begun at once on a bite and its cloud on
-	# a claw (so a hero stepped out of its claw is still in its cloud); its claw every 1.5 s (4.5), its lunge every 2 (6), its cloud
-	# every 3.5 (13); its howl x1.5, its wolves as today; its walk x1.3; its blows x4 (its bite a fifth of a hero, from 6%), its lunge
-	# x1.6 on top (its heaviest, a third), its cloud's claws x0.5 (four of them); its life x1.5 (a good fight 20 s, from 12).
+	# x1.33, its lunge x1.38, its cloud x1.85 (each warned 0.51 s, from 0.66 to 0.95); its cloud begun at once on a claw (so a hero
+	# stepped out of its claw is still in its cloud; a claw on a bite as well passed four fifths with the cloud); its claw every 1.5 s
+	# (4.5), its lunge every 2 (6), its cloud every 3 (13); its howl x1.5, its wolves as today; its walk x1.3; its blows x4 (its bite
+	# a sixth to a fifth of a hero, from 6%), its lunge x1.6 on top (its heaviest, near a third: under the cap at the top of its
+	# roll), its cloud's claws x0.5 (four of them); its life x1.5 (a good fight 20 s, from 12).
 	"mistwolf": {
 		"life": 1.5, "hit": 4.0, "pace": 1.3,
-		"bite": {"rate": 1.3, "after": 0.05, "chain": "claw"},
+		"bite": {"rate": 1.3, "after": 0.05},
 		"claw": {"rate": 1.33, "after": 0.05, "cooldown": 1.5, "chain": "cloud"},
 		"lunge": {"rate": 1.38, "after": 0.05, "cooldown": 2.0, "hit": 1.6},
-		"cloud": {"rate": 1.85, "after": 0.05, "cooldown": 3.5, "hit": 0.5},
+		"cloud": {"rate": 1.85, "after": 0.05, "cooldown": 3.0, "hit": 0.5},
 		"howl": {"rate": 1.5, "after": 0.05},
 	},
 }
