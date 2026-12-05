@@ -92,8 +92,9 @@ static func strike_hero(m, hero, p: Dictionary, mult: float, from: Vector2) -> v
 func begin(m, a: Dictionary, hero, prefix: String) -> void:
 	var k := Stoker.nearest_frame(hero.world - m.world)
 	m.face = Stoker.FRAMES[k]["f"]
+	# (on his move's own rate by his profile, boss_fear.gd: off, 1; so as today)
 	if raging():
-		act["rate"] = 1.3
+		act["rate"] = float(act.get("rate", 1.0)) * 1.3
 	var p := peril(m, prefix + move_of(a["id"]), m.world, {"fx": m.face.x, "fy": m.face.y, "t": 0.0, "dur": float(a["long"]) + AFTER, "hit": a["hit"], "dmg": m._roll(), "a": k, "d": 0, "act": act})
 	a1["p"] = p
 	a1["px"] = m.world.x
@@ -146,7 +147,8 @@ func square_up(m, dt: float, hero, near: float, far: float, pace: float) -> bool
 	if float(a1.get("sq", 0.0)) > float(SQUARE["most"]):
 		return _squared(SQUARE["rest"])
 	a1["sq"] = float(a1.get("sq", 0.0)) + dt
-	var step := minf(off, m.speed * float(SQUARE["pace"]) * dt)
+	# (by his profile, boss_fear.gd: his walk's `pace` here too; off, 1)
+	var step := minf(off, m.speed * float(SQUARE["pace"]) * float(fear_k(m, "pace", 1.0)) * dt)
 	var u: Vector2 = (to - m.world) / off
 	var was: Vector2 = m.world
 	slide(m, u * step)

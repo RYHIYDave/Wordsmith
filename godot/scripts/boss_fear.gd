@@ -52,7 +52,11 @@ static var BOSS_FEAR := true
 ## Ossuary Amalgamation, the Fleshmancer, the Warden, the Carrion Queen and the Cantor: OFF,
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
-static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false, "queen": false, "cantor": false}
+static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false, "queen": false, "cantor": false,
+	"warchief": false, "mistwolf": false}
+## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
+## for their kinds by name: monster.gd setup)
+const SIDE := ["warchief", "mistwolf"]
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's

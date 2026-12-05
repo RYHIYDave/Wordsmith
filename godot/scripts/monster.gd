@@ -482,8 +482,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			pool.shuffle()
 			while words.size() < want and not pool.is_empty():
 				words.append(pool.pop_back())
-	# (BOSSES BY THEIR PROFILES, boss_fear.gd: with BOSS_FEAR on, his life multiplier, so that the floors' files do not change yet)
-	if boss and BossFear.has(kind):
+	# (BOSSES BY THEIR PROFILES, boss_fear.gd: with BOSS_FEAR on, his life multiplier, so that the floors' files do not change yet;
+	# floor 9's side bosses too, elites in the files: boss_fear.gd SIDE)
+	if (boss or BossFear.SIDE.has(kind)) and BossFear.has(kind):
 		var lk: float = float(BossFear.val(kind, "life", 1.0))
 		if lk != 1.0:
 			max_life = maxf(1.0, roundf(max_life * lk))
