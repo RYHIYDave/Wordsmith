@@ -540,6 +540,27 @@ func hide_block(r: Rect2i, hidden: bool) -> void:
 			n.visible = not hidden
 
 
+## FLOOR 4 LONGER, THE DIGGERS' BREACH (diggers_breach.gd lay_floor): what this look stands on these tiles (their places in the
+## level's grid, as keys) hidden for good, a wall by its own tile: the breach lays its own pictures there. How many were hidden.
+func hide_tiles(tiles: Dictionary) -> int:
+	var pairs: Array = []
+	if _format == 2:
+		for i in mini(data["items"].size(), _s_node.size()):
+			if _s_node[i] is Sprite2D:
+				pairs.append([_s_node[i], data["items"][i]])
+	else:
+		pairs = _stand1
+	var n := 0
+	for p in pairs:
+		var it: Dictionary = p[1]
+		var t := int(it["wall"][3]) if it.has("wall") and (it["wall"] as Array).size() > 3 else _tile_at1(float(it["x"]), float(it["y"]))
+		if tiles.has(t):
+			p[0].set_meta("hid", true)
+			p[0].visible = false
+			n += 1
+	return n
+
+
 ## THE CELL ROW: the place's glows (its torches' and fires', the main building's, the yard gate's mark), every one of them outside
 ## the row's walls, hidden while he is inside it, where the row has its own dark and its own glows: beyond its walls is plain dark,
 ## not the courtyards' torches floating in it. Shown again as he comes out.

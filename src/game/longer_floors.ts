@@ -20,7 +20,7 @@ import { levels2 } from './levels2';
 
 export const LONGER = {
   /** Each floor's own switch. */
-  floors: { 3: false, 5: false, 7: false, 8: false, 10: false } as Record<number, boolean>,
+  floors: { 3: false, 4: false, 5: false, 7: false, 8: false, 10: false } as Record<number, boolean>,
   /**
    * The main way's length on each (game/act1_layout.ts CHAIN: 15, 14 and 16 as they are): each the least that brings its floor to
    * 13 minutes or more by the plan's model with its packs of today's size (the Ledge Road's lookouts keep about three legs quiet each).
@@ -102,4 +102,39 @@ export const PRISON = {
 /** Whether floor `depth` is the Prison's floor 3 or 5 laid longer (its own switch). */
 export function longerPrison(depth: number): boolean {
   return (depth === 3 || depth === 5) && !!LONGER.floors[depth];
+}
+
+/**
+ * FLOOR 4 LONGER, WITH THE DIGGERS' BREACH (docs/gameplay/floors_1_to_10.md, card 8: “Bigger as card 7 (rooms, budget, span)”, and THE
+ * DIGGERS' BREACH, its place of its own; docs/gameplay/cell_row_and_diggers_breach.md, part 2). Behind LONGER.floors[4], off; off, the
+ * floor is exactly as today. Laid by the Crypt's map-maker (game/dungeon.ts) as today's floor 4 is, and:
+ *   - THE MAIN WAY `path` rooms more, the monster budget `budget` times, the map's largest span `span` (as card 7);
+ *   - THE BREACH (game/diggers_breach_way.ts): in the north wall (the upper right on the screen) of a room of the main way between
+ *     `breach.from` and `breach.to` of the way along it (never the gated room, the room that locks, the boss's hall or the room
+ *     before it), the chapel's wall broken through into the miners' drift, its pass-by, the drift turned, and their gallery with the
+ *     cut, the heap and the shaft; its ground kept clear as the floor is planned (as floor 3's arena's is). Its watch (four dagger
+ *     cultists, a pack as the floor lays one) at the pass-by; the lesser fleshmancer and his four daggers (a yellow pack) at the heap;
+ *     the miners' strongbox, which opens as he falls. Its look and his fight are the Godot game's (godot/scripts/diggers_breach.gd,
+ *     BREACH_LOOK; the art lane's pieces): what he raises out of the heap (one Ossuary Golem; his words of 4 Dec 2026: “Isn't there a
+ *     bigger ossuary golem type guy we can put there?  Two skeletons isn't really substantial”), and the tide of the dead out of the
+ *     breach onto the main way until he falls.
+ */
+export const OSSUARY = {
+  /** Plain rooms more on the main way (dungeon.ts pathRoomCount: 12 on floor 4, as it is). */
+  path: 6,
+  /** The monster budget, times this. */
+  budget: 1.6,
+  /** The map's largest span, either way (dungeon.ts SPAN_MAX, 160). */
+  span: 220,
+  /** Side ways more than the floor's own (dungeon.ts branchCount), each to a chest or a vault as the floor's are. */
+  branches: 1,
+  /** No pack bigger, once grown with the levels, than floor 4's biggest today (assets/floor4/monsters.json: 12). */
+  most: 12,
+  /** Where along the main way the breach's room may be (a share of the way: its first room 0, his hall 1). */
+  breach: { from: 0.55, to: 0.85 },
+};
+
+/** Whether floor `depth` is floor 4 laid longer, with the diggers' breach (its own switch). */
+export function longerOssuary(depth: number): boolean {
+  return depth === 4 && !!LONGER.floors[4];
 }

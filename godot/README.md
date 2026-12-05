@@ -4515,3 +4515,49 @@ floor now, its top broken by bones, the bones of every length); (6) the Brawler 
 hurled skeleton's burst rolled off to one side, at the breach's size (both ways now, at half size), and it landed behind him, out of
 sight (beside him now), and off the foot of the screen (the shot moved in).
 The three purple rings over the Brawler in the films are his own combo globes, the game's.
+
+## Floor 4 longer, with the diggers' breach laid in it (the Build agent, 4 Dec 2026; branch build/ossuary-longer; LONGER 4 OFF until his yes)
+
+The plan: `docs/gameplay/floors_1_to_10.md` card 8, “Bigger as card 7 (rooms, budget, span)”, his pick “13–15 minutes
+(Recommended)”; the diggers' breach a place of its own on the floor (`docs/gameplay/cell_row_and_diggers_breach.md`), with the Art
+lane's breach and its golem (art/breach-golem, db5a4706, the section above: nothing redrawn). His words, 4 Dec 2026: “Isn't there a
+bigger ossuary golem type guy we can put there?  Two skeletons isn't really substantial”.
+- THE SWITCH: main.gd `LONGER` 4, false (`--longer=4` for a run), and `src/game/longer_floors.ts` `LONGER.floors[4]`, false.
+  Off, floor 4 is exactly as main has it (`assets/floor4`, its look `looks/floor4*`; the floor4 export made again with the switch
+  off is the same, file for file). On, floor 4 is laid from `assets/floor4v3/` and its look `looks/floor4v3*` (`files_of`), the
+  breach laid on it (`diggers_breach.gd look_on`: BREACH_LOOK or LONGER 4; BREACH_LOOK stays false), and PAY_HELD with it.
+- THE FLOOR (`longer_floors.ts` OSSUARY, `dungeon.ts` growBreach, `src/game/diggers_breach_way.ts` carveBreach and clearBreach;
+  exported with `WS_LONGER=4 WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 4`): the main way six rooms longer (17 rooms to the
+  boss's hall, today 11), the budget 1.6 times, the span 220, one side way more, packs at most 12. Today: 23 rooms, 31 packs, 197
+  monsters, 4 chests, pay 3,044; longer: 29 rooms, 47 packs, 287 monsters, 5 chests (the strongbox one of them), pay 5,127, held by
+  0.683 (min(1, 1.15 x 3,044 / 5,127)). By the plan's model, 9.5 minutes today, about 13.5 longer. The boss (the Amalgamation, his
+  file as today's) and the lever gates as today.
+- THE BREACH ON THE FLOOR: carved into the north wall of room 11 of the main way (`layout.json` `breach`: `o` the host room's corner
+  as the test room has it, the pass-by and the gallery two side rooms of the floor's, the mouth, the watch's pack, his pack, the
+  strongbox), its shape the test room's tile for tile; what the floor's look stands on its tiles hidden (`look.gd hide_tiles`), its
+  own pictures drawn as each tile is seen, its lights cut in the floor's dark (`look.spot`). THE WATCH: four dagger cultists at the
+  pass-by (`game.ts fillPack` unled: never a minifm at their head). THE LESSER FLESHMANCER: the game's minifm, drawn as `breachfm`,
+  his four daggers with him, at the heap; by his rules at the breach (`minifm.gd` `breach`): leashed to the gallery; at the heap
+  while the hero is out of his sight; HIS RAISING (`heapRaise`): one Ossuary Golem (the game's golem, drawn as `breachgolem`, his
+  pack's, worth nothing) up out of the heap's foot by its own clip, while none of his stands; THE SLIDE (`slide`): the fan marked,
+  0.9 of his blow to the hero in it, thrown back 1.2 tiles away from the heap, the scree 30% slower to cross.
+- THE TIDE (`diggers_breach.gd _step_tide`): from the mouth first in the hero's sight, or he within 24 tiles of it by the floor's
+  ways: every 8 s the breach pulses and one skeleton (drawn as `breachdead`, worth nothing) stumbles out of it a second later and
+  comes down the main way for him; never more than 3 standing; paused while he is more than 40 tiles from it or in the boss's hall.
+- HIS FALL: everything he raised falls, the heap stills and the breach goes dark, and the miners' strongbox (a chest of the
+  floor's, held shut till then) opens: a vault's chest's gear and gold.
+- THE SHUFFLE (`shuffle_visit.gd`): the breach's rooms are set (`SET_FLAGS` "breach"), no pack dealt into them or out of them.
+- `--only=breachfloor --longer=4 --shots=<dir>` (`check_breach_floor.gd`): the switches; the files; the breach laid, its look
+  hidden under it, its ground reached and its solids not walked on; the watch and his pack; the strongbox held; then the walk at a
+  phone's size, filmed (15 a second, `<dir>/film`): the host room, the tide out of the mouth, into the breach, down the drift, the
+  gallery, the golem risen, the slide and its knock, his fall, the strongbox open, the tide never more than 3, none stuck.
+  `--only=longer --longer=4` (`check_longer.gd`, floor 4's lines: the breach laid, its side rooms off the main way reached on foot,
+  the watch and his pack, the strongbox, the main way longer). `--only=payheld --payfloors=4` (`check_pay_held.gd`, floor 4 among
+  FLOORS; `--payfloors` names the floors its parts 2 and 4 check).
+- CHECKS (4 to 5 Dec 2026, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3; the whole suite not run, as
+  asked): `breachfloor --longer=4` 23 checks, all OK; `longer --longer=4` 15 checks, 13 OK, the two wrong the boss's words and life
+  rolled anew on each visit (`BOSS_WORDS_EACH_VISIT`, on since these lines were written; his file as today's, the same in
+  floor4 and floor4v3); `payheld --payfloors=4` 8 checks, floor 4's payHeld OK (old 3,044, new 5,127, 0.6828), the model OK, five
+  wrong as they are on floor 3 too, unchanged by this work (PAY_HELD on now, and the packs and words made anew each visit:
+  `NEW_EACH_VISIT`); `breach` (the test room) 68 checks, one wrong, in what this work leaves as art/breach-golem has it (the heap 2 steps smaller after the
+  golem's raising and the slide, the check wanting 1). `tsc --noEmit` clean. Not one SCRIPT ERROR.

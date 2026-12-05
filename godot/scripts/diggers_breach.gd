@@ -29,6 +29,24 @@
 ##   THE FALL (`fall`): his death; his dead fall where they stand; the heap stills and its fire dies; a puff of bone dust rolls out
 ##     of the breach's mouth into the host room and its glow is gone for good; the miners' strongbox opens.
 ##   THE DARK: the mine is unlit but by the miners' lanterns (an honest orange), the chapel's candles and his fire on the heap.
+##
+## ON THE FLOOR ITSELF (`lay_floor`: floor 4 laid longer, floor4v3, main.gd LONGER 4, its own switch, off; the plan's card 8 and 2d):
+## the breach is carved by the floor's map-maker into the north wall of a room of the main way (src/game/diggers_breach_way.ts;
+## layout.json `breach`), its shape the test room's tile for tile, `o` the host room's corner as the test room has it. What the floor's
+## look stands on its tiles gives way to its own pictures (look.gd hide_tiles), each of them drawn once its tile has been seen; its
+## lights are cut in the floor's own dark. Its monsters are the game's: its watch (four dagger cultists at the pass-by), and the lesser
+## fleshmancer (the minifm, drawn as `breachfm`) with his four daggers at the heap, by his rules at the breach (minifm.gd `breach`):
+##   HIS RAISING FROM THE HEAP (`heap_raise`): one Ossuary Golem (the game's golem, drawn as `breachgolem`, his pack's, worth
+##     nothing) hauled up out of the heap's foot by its own clip, while no golem of his stands.
+##   THE SLIDE (`slide_wind`, `slide_strike`): the fan marked; its strike, 0.9 of his blow to the hero in it, thrown back 1.2 tiles;
+##     the scree 4 s, 30% slower to cross.
+##   THE TIDE (`_step_tide`): from the breach's mouth first in his sight, or he within 24 tiles of it by the floor's ways: every 8 s
+##     the breach pulses and one of the tide's dead (the floor's skeleton, drawn as `breachdead`, his pack's, worth nothing) stumbles
+##     out of it a second later and comes for him by the floor's ways; never more than 3 standing; paused while he is more than 40
+##     tiles from it by the floor's ways, or in the boss's hall.
+##   THE FALL: as he falls everything he raised falls (fleshmancer.gd fall_with, and his golem); the heap stills and its fire dies,
+##     the breach goes dark with its puff, and the miners' strongbox (a chest of the floor's, held shut till then) opens: a vault's
+##     chest's gear and gold.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -133,6 +151,23 @@ var box_node: Sprite2D
 var box_t := -99.0
 var fm = null
 var raised: Array = []
+## ON THE FLOOR (lay_floor): the layout's `breach`; the host room's tiles (from `o`); the lesser fleshmancer (a monster of the game's)
+## and his golem; the tide standing; when the next of it comes; whether it has begun; how far each tile is from the breach's mouth by
+## the floor's ways (tiles); the strongbox (the floor's chest); his fall
+var on_floor := false
+var B := {}
+var host_at := {}
+var fm_m = null
+var golems: Array = []
+var tide: Array = []
+var tide_on := false
+var tide_t := 0.0
+var mouth_dist := PackedInt32Array()
+var box_prop := {}
+var fell := false
+var hidden_n := 0
+const TIDE := {"every": 8.0, "most": 3, "begin": 24, "pause": 40, "out": 1.0, "pace": 0.9}
+const SCREE_SLOW := 0.3
 ## (what the golem has hurled, in the air: {p, from, to, t0, fly, arc, z0, z1}; its bursts: {node, t0})
 var flying: Array = []
 var bursts: Array = []
@@ -188,6 +223,7 @@ func stand(key: String, at: Vector2, d: float) -> Sprite2D:
 	s.set_meta("dy", at.y - d * Iso.HH)
 	s.position = Vector2(at.x, d * Iso.HH)
 	s.set_meta("breach", true)
+	s.set_meta("anchor", at)
 	set_pic(s, key)
 	stands.add_child(s)
 	return s
@@ -363,6 +399,11 @@ func _bay(k: Vector2i, along_x: bool) -> String:
 	return plain
 
 
+## Whether a tile (from `o`) is floor for the walls round it: the breach's, and on the floor the host room's too.
+func _fl(k: Vector2i) -> bool:
+	return floor_at.has(k) or host_at.has(k)
+
+
 func _lay_walls() -> void:
 	var seen := {}
 	for k in floor_at:
@@ -370,8 +411,8 @@ func _lay_walls() -> void:
 			if not floor_at.has(n):
 				seen[n] = true
 	for k in seen:
-		var x_face: bool = floor_at.has(Vector2i(k.x, k.y + 1))
-		var y_face: bool = floor_at.has(Vector2i(k.x + 1, k.y))
+		var x_face: bool = _fl(Vector2i(k.x, k.y + 1))
+		var y_face: bool = _fl(Vector2i(k.x + 1, k.y))
 		# (the breach stands in its three tiles and paints its own jamb; the cut stands in its five)
 		if k.y == BREACH_TILES.position.y and k.x == BREACH_TILES.position.x - 1:
 			y_face = false
@@ -385,7 +426,7 @@ func _lay_walls() -> void:
 			var onto := Vector2i(k.x, k.y + 1) if face else Vector2i(k.x + 1, k.y)
 			var along: int = k.x if face else k.y
 			var keys: Array
-			if HOST.has_point(onto):
+			if (host_at.has(onto) if on_floor else HOST.has_point(onto)):
 				keys = data["walls"]["chapel"]["x" if face else "y"][posmod(along, 4)]
 			else:
 				keys = data["walls"][_bay(k, face)]["x" if face else "y"][posmod(along + (o.x if face else o.y), 4)]
@@ -474,8 +515,9 @@ func _lay_pieces() -> void:
 	# THE HOST ROOM: the rock spilled either side of the way (never on its three tiles), the chapel's candles on its floor
 	_piece("rubble x", Vector2(2.9, 0.02), true)
 	_piece("rubble x", Vector2(8.15, 0.02), true)
-	_piece("candles", Vector2(1.6, 1.8), true)
-	_piece("candles", Vector2(9.4, 1.5), true)
+	if not on_floor:
+		_piece("candles", Vector2(1.6, 1.8), true)
+		_piece("candles", Vector2(9.4, 1.5), true)
 
 
 
@@ -770,8 +812,10 @@ func _strike() -> void:
 		hero.kick(6.0)
 	scree_t = t + 0.15
 	cracks_t = -99.0
-	# (whoever stands in it thrown back 1.2 tiles, away from the heap)
-	if in_fan(hero.world):
+	# (whoever stands in it thrown back 1.2 tiles, away from the heap; on the floor, the game's harm and knock: _strike_floor)
+	if on_floor:
+		pass
+	elif in_fan(hero.world):
 		var from := w(FAN_APEX.x, FAN_APEX.y)
 		var dir: Vector2 = (hero.world - from).normalized()
 		sl["knock"] = {"from": hero.world, "to": hero.world + dir * SLIDE_KNOCK}
@@ -884,8 +928,12 @@ func _step_heap() -> void:
 	if heap_node.get_meta("key") != key:
 		set_pic(heap_node, key)
 	# (his drops of fire let fall on it as he stands at it, and its answer)
-	if fm != null and is_instance_valid(fm) and fm.list == "atHeap":
-		var ph := fmod(fm.at, 3.0)
+	var at_heap: bool = fm != null and is_instance_valid(fm) and fm.list == "atHeap"
+	var ph: float = fmod(fm.at, 3.0) if at_heap else 0.0
+	if on_floor and _fm_up() and fm_m._list == "atHeap":
+		at_heap = true
+		ph = fmod(fm_m._anim_t, 3.0)
+	if at_heap:
 		for dr in [0.9, 2.35]:
 			var when: float = dr + 0.4
 			if _at_heap_last < when and ph >= when:
@@ -922,6 +970,9 @@ func _step_slide() -> void:
 	scree_node.visible = sc >= 0.0 and sc < SCREE_LONG
 	if scree_node.visible:
 		scree_node.modulate.a = clampf((SCREE_LONG - sc) / SCREE_FADE, 0.0, 1.0)
+		# (THE SCREE, on the floor: 30% slower to cross while he stands in it)
+		if on_floor and in_fan(hero.world):
+			hero.chill(0.15, SCREE_SLOW)
 	# (the knock: thrown back over 0.15 s)
 	if sl.has("knock"):
 		var kk := clampf((t - t1 - SLIDE_FREEZE) / 0.15, 0.0, 1.0)
@@ -1024,6 +1075,8 @@ func _lay_dark() -> void:
 	sm.shader.code = DARK_SHADER
 	sm.set_shader_parameter("dark_col", Color(DARK.r, DARK.g, DARK.b, DARK_A))
 	dark.material = sm
+	if on_floor:
+		dark.visible = false
 	M._place.add_child(dark)
 	glow = ColorRect.new()
 	glow.position = r.position
@@ -1045,7 +1098,10 @@ func _step_dark() -> void:
 	var pts := PackedVector4Array()
 	var cols := PackedVector4Array()
 	var all: Array = lit.duplicate()
-	all.push_front([scr(hero.world.x, hero.world.y) - Vector2(0, 24), 300.0, 0.78, Color(0, 0, 0), 0.0])
+	if on_floor:
+		all = lit.filter(func(l): return _seen_px(l[0]))
+	else:
+		all.push_front([scr(hero.world.x, hero.world.y) - Vector2(0, 24), 300.0, 0.78, Color(0, 0, 0), 0.0])
 	# THE PULSE: the breach's rock lit from within, and the chapel's floor before it
 	var k := _pulse_k()
 	if k > 0.01:
@@ -1053,7 +1109,7 @@ func _step_dark() -> void:
 		all.push_front([scr(breach_at.x, breach_at.y + 1.2), 210.0, 0.6 * k, FLAME2, 0.0])
 	# HIS FIRE ON THE HEAP: the gallery lit from one place; brighter as it is poured
 	var hp := w(HEAP_AT.x + 1.5, HEAP_AT.y + 1.2)
-	if fm != null and is_instance_valid(fm) and not heap_still:
+	if ((fm != null and is_instance_valid(fm)) or _fm_up()) and not heap_still and (not on_floor or _seen_px(scr(hp.x, hp.y))):
 		var pour := 0.45 if t >= fire_from and t < fire_to else 0.0
 		var crack := 0.3 if cracks_node.visible else 0.0
 		all.push_front([scr(hp.x, hp.y) - Vector2(0, 30), 380.0, 0.5 + pour + crack + 0.05 * sin(t * 7.0), FLAME2.lerp(FLAME3, 0.25 + 0.2 * sin(t * 3.0)), 0.0])
@@ -1070,6 +1126,10 @@ func _step_dark() -> void:
 		var r: float = float(l[1]) * (1.0 + fl * sin(t * 9.0 + l[0].x * 0.01))
 		pts.append(Vector4(l[0].x, l[0].y, r * 1.5, minf(1.0, float(l[2]) * 1.6)))
 		cols.append(Vector4(l[3].r, l[3].g, l[3].b, 1.0))
+	# (on the floor: each light cut in the floor's own dark, as the moves' lights are: look.gd spot, in game pixels)
+	if on_floor and M.look != null:
+		for q in pts:
+			M.look.spot(Vector2(q.x, q.y) * 0.5, q.z * 0.5, q.w)
 	for i in range(pts.size(), MOST_LIGHTS):
 		pts.append(Vector4.ZERO)
 		cols.append(Vector4.ZERO)
@@ -1136,6 +1196,8 @@ func _process(dt: float) -> void:
 		if a["node"].get_meta("key") != keys[f]:
 			set_pic(a["node"], keys[f])
 	_step_puppets(dt)
+	if on_floor:
+		_step_floor(dt)
 	_step_flying()
 	_step_breach()
 	_step_heap()
@@ -1150,3 +1212,395 @@ static func _hash(a: int, b: int, c: int) -> float:
 	var h := (a * 374761393 + b * 668265263 + c * 2147483647) & 0x7fffffff
 	h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff
 	return float(h % 10000) / 10000.0
+
+
+# =================================================================================================
+# ON THE FLOOR ITSELF: floor 4 laid longer with the breach (main.gd LONGER 4; layout.json `breach`; src/game/diggers_breach_way.ts)
+
+const FM := preload("res://scripts/fleshmancer.gd")
+## (his place at the heap, and his four daggers' round him: the test room's, tiles from `o`)
+const FM_AT := Vector2(-10.7, -16.5)
+const DAGGERS_AT := [Vector2(-12.0, -14.6), Vector2(-9.6, -15.4), Vector2(-13.6, -13.8), Vector2(-10.4, -13.4)]
+## (his leash, from the heap's foot; how near the heap he must be to raise from it or slide it; how near it the hero, for the slide)
+const LEASH := 4.0
+const AT_HEAP := 4.5
+const SLIDE_NEAR := 6.0
+const SLIDES := 3
+var slides := 0
+
+
+## Whether the breach is laid on floor 4 as the game lays it: floor 4's own switch (main.gd LONGER 4, `--longer=4`), or this one.
+static func look_on(main) -> bool:
+	return BREACH_LOOK or main.longer_on(4)
+
+
+## Lay the breach on the floor (layout.json `breach`, `b`): its floors, walls, the breach, the cut, the heap, its sets and pieces, its
+## glows; the look's pictures on its tiles hidden; each of its own drawn once its tile is seen; the lesser fleshmancer and his daggers
+## at the heap; the miners' strongbox held shut; how far each tile is from its mouth by the floor's ways.
+func lay_floor(main, b: Dictionary) -> void:
+	M = main
+	hero = M.hero
+	map = M.map
+	on_floor = true
+	B = b
+	o = Vector2i(int(b["o"][0]), int(b["o"][1]))
+	load_art()
+	var hr: Dictionary = map.room(int(b["host"]))
+	for y in range(int(hr["y"]), int(hr["y"]) + int(hr["h"])):
+		for x in range(int(hr["x"]), int(hr["x"]) + int(hr["w"])):
+			host_at[Vector2i(x, y) - o] = true
+	for r in [BREACH_TILES, DRIFT1, PASSBY, DRIFT2, GALLERY]:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				floor_at[Vector2i(x, y)] = true
+	stands = M.look.stands if M.look != null else M._place
+	floor_node = Node2D.new()
+	floor_node.name = "BreachFloor"
+	M._place.add_child(floor_node)
+	if M.look != null:
+		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
+	_lay_floors()
+	_lay_rails()
+	_lay_walls()
+	_lay_breach()
+	_lay_cut()
+	_lay_heap()
+	_lay_sets()
+	_lay_pieces()
+	_lay_dark()
+	_hide_look()
+	# (once the floor's sight is made, after this)
+	_fog.call_deferred()
+	_take_monsters()
+	_take_box()
+	_mouth_ways()
+
+
+## The floor's look's pictures on the breach's tiles and the walls round them (the host's wall but the tile west of the breach, which
+## the breach paints as its jamb, kept), hidden for good.
+func _hide_look() -> void:
+	if M.look == null or not M.look.has_method("hide_tiles"):
+		return
+	var tiles := {}
+	var W: int = map.w
+	var jamb := Vector2i(BREACH_TILES.position.x - 1, BREACH_TILES.position.y)
+	for k in floor_at:
+		tiles[(o.y + k.y) * W + o.x + k.x] = true
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var n: Vector2i = k + Vector2i(dx, dy)
+				if floor_at.has(n) or host_at.has(n) or (n.y >= BREACH_TILES.position.y and n != jamb):
+					continue
+				tiles[(o.y + n.y) * W + o.x + n.x] = true
+	hidden_n = M.look.hide_tiles(tiles)
+
+
+## WHAT IS SEEN WHEN: each of its pictures waits on the tile it stands on (as the look's own do: look.gd _fog_sprite1), unless seen.
+func _fog() -> void:
+	if M.look == null or not M.look._fogged or M.sight == null:
+		return
+	var W: int = map.w
+	var put := func(s: CanvasItem, at: Vector2) -> void:
+		var wp := Iso.to_world(at)
+		var tx := floori(wp.x + 0.01)
+		var ty := floori(wp.y + 0.01)
+		if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h or M.sight.explored[ty * W + tx] == 1:
+			return
+		M.look._fog_sprite1(s, ty * W + tx)
+	for c in floor_node.get_children():
+		put.call(c, c.position)
+	for c in stands.get_children():
+		if c.has_meta("breach") and c.has_meta("anchor"):
+			put.call(c, c.get_meta("anchor"))
+
+
+## Whether a point of the screen (picture px) is over ground he has seen.
+func _seen_px(px: Vector2) -> bool:
+	return M.sight == null or M.sight.seen_at(Iso.to_world(px))
+
+
+## The lesser fleshmancer (the floor's minifm drawn as `breachfm`) at his place at the heap, at work, by his rules at the breach; his
+## four daggers round him.
+func _take_monsters() -> void:
+	if M._monsters == null:
+		return
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.art != null and m.art.name == "breachfm":
+			fm_m = m
+	if fm_m == null:
+		return
+	fm_m.world = w(FM_AT.x, FM_AT.y)
+	fm_m.face = to_heap(fm_m.world)
+	fm_m.sleep_list = "atHeap"
+	fm_m._set_list("atHeap", true)
+	if fm_m.h2 != null and "breach" in fm_m.h2:
+		fm_m.h2.breach = self
+	var k := 0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m != fm_m and m.pack_id == fm_m.pack_id and k < DAGGERS_AT.size():
+			m.world = w(DAGGERS_AT[k].x, DAGGERS_AT[k].y)
+			k += 1
+
+
+## The miners' strongbox: the floor's chest at its tile, held shut (state 2: props.gd opens only a shut one, 0) until he falls.
+func _take_box() -> void:
+	for p in map.props:
+		if p["kind"] == "chest" and int(p["tx"]) == int(B["box"][0]) and int(p["ty"]) == int(B["box"][1]):
+			box_prop = p
+			p["state"] = 2
+
+
+## How far each tile is from the breach's mouth by the floor's ways (tiles, four ways round; -1: not reached).
+func _mouth_ways() -> void:
+	var W: int = map.w
+	mouth_dist.resize(W * map.h)
+	mouth_dist.fill(-1)
+	var s := Vector2i(int(B["mouth"][0]) + 1, int(B["mouth"][1]) + 1)
+	var q: Array[int] = [s.y * W + s.x]
+	mouth_dist[q[0]] = 0
+	var i := 0
+	while i < q.size():
+		var c: int = q[i]
+		i += 1
+		var x := c % W
+		var y := c / W
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = x + d.x
+			var ny: int = y + d.y
+			if nx < 0 or ny < 0 or nx >= W or ny >= map.h:
+				continue
+			var j := ny * W + nx
+			if mouth_dist[j] < 0 and map.walkable(nx, ny):
+				mouth_dist[j] = mouth_dist[c] + 1
+				q.append(j)
+
+
+## How far he is from the breach's mouth by the floor's ways (tiles; a long way where it does not reach him).
+func ways_to_mouth(at: Vector2) -> int:
+	var tx := floori(at.x)
+	var ty := floori(at.y)
+	if mouth_dist.is_empty() or tx < 0 or ty < 0 or tx >= map.w or ty >= map.h:
+		return 9999
+	var d: int = mouth_dist[ty * map.w + tx]
+	return d if d >= 0 else 9999
+
+
+func heap_foot() -> Vector2:
+	return w(FAN_APEX.x, FAN_APEX.y)
+
+
+## His way to the heap (as he turns back to it).
+func to_heap(p: Vector2) -> Vector2:
+	var to := w(FAN_APEX.x, FAN_APEX.y - 0.8) - p
+	return to.normalized() if to.length() > 0.01 else Vector2(0, -1)
+
+
+## HIS LEASH: whether he may go from `from` to `to` (within 4 tiles of the heap's foot, or nearer it than he was).
+func leashed(from: Vector2, to: Vector2) -> bool:
+	var d := to.distance_to(heap_foot())
+	return d <= LEASH or d < from.distance_to(heap_foot()) - 0.001
+
+
+func _fm_up() -> bool:
+	return fm_m != null and is_instance_valid(fm_m) and not fm_m.dead
+
+
+func golems_up() -> int:
+	var n := 0
+	for g in golems:
+		if is_instance_valid(g) and not g.dead:
+			n += 1
+	return n
+
+
+## Whether he may raise from the heap now: at it, and no golem of his standing or coming up.
+func may_raise(m) -> bool:
+	return not fell and golems_up() == 0 and m.world.distance_to(heap_foot()) <= AT_HEAP
+
+
+## Whether he may slide the heap now: at it, the hero within 6 tiles of its foot, its slides not spent, no fan marked.
+func may_slide(m) -> bool:
+	return not fell and slides < SLIDES and m.world.distance_to(heap_foot()) <= AT_HEAP and hero.alive \
+		and hero.world.distance_to(heap_foot()) <= SLIDE_NEAR and (sl.is_empty() or sl.get("struck", false))
+
+
+## HIS RAISING FROM THE HEAP (minifm.gd heapRaise, as it begins): his fire poured down onto it 0.8 s in, the heap shaking, the breach
+## pulsing at his shriek (1.1 s); ONE OSSUARY GOLEM hauled up out of its foot from 0.8 s; the heap a step smaller.
+func heap_raise(_m) -> void:
+	fire_from = t + 0.8
+	fire_to = t + 1.9
+	_soon(0.8, func(): shake_t = t)
+	_soon(1.1, func(): pulse())
+	_soon(GOLEM_FROM, func():
+		if _fm_up() and not fell:
+			_golem_up())
+	_soon(GOLEM_FROM + GOLEM_SHRINK - SHAKE_LONG * 0.5, func(): shake_t = t)
+	_soon(GOLEM_FROM + GOLEM_SHRINK, func(): heap_sz = mini(heap_sz + 1, 2))
+
+
+## One of the floor's monsters of his pack, worth nothing, made as the Fleshmancer's raised dead are (fleshmancer.gd raise_dead): the
+## game's `kind` grown with the floor, drawn as `figure`, coming up by its clip `list` (`secs`), turned `face`.
+func _raise(kind: String, figure: String, at: Vector2, face: Vector2, list: String):
+	var mgr = M._monsters
+	if mgr == null or not mgr._defs.has(kind) or fm_m == null:
+		return null
+	var def: Dictionary = mgr._defs[kind]
+	var deep := float(map.depth) - 1.0
+	var life := roundf(float(def["life"]) * (1.0 + float(FM.DEPTH_SCALE["life"]) * deep))
+	var blow: float = 1.0 + float(FM.DEPTH_SCALE["dmg"]) * deep
+	if not mgr._figures.has(figure):
+		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
+	var fig = mgr._figures[figure]
+	var s = fm_m.get_script().new()
+	s.mgr = mgr
+	s.setup({"kind": kind, "name": str(def.get("name", kind)), "x": at.x, "y": at.y, "fx": face.x, "fy": face.y, "r": float(def["radius"]), "life": life,
+		"maxLife": life, "dmgMin": float(def["dmgMin"]) * blow, "dmgMax": float(def["dmgMax"]) * blow, "speed": float(def["speed"]),
+		"packId": fm_m.pack_id, "boss": false, "champion": false}, def, fig)
+	s.xp = 0.0
+	s.rise(fig.length(list), list)
+	mgr.stands.add_child(s)
+	mgr.list.append(s)
+	return s
+
+
+## THE GOLEM out of the heap's foot (the test room's place for it), its rise its own clip; drawn out of the heap onto the floor before
+## it over the last of its rise (where it can walk: its body clear of the heap's tiles).
+func _golem_up() -> void:
+	var at := w(GOLEM_AT.x, GOLEM_AT.y)
+	var to: Vector2 = hero.world - at
+	var g = _raise("golem", "breachgolem", at, Vector2(0.35 * signf(to.x - to.y), 1.0).normalized(), "heapRise")
+	if g == null:
+		return
+	g.set_meta("breach_rise", [at, w(GOLEM_AT.x, FAN_APEX.y + g.r + 0.08)])
+	golems.append(g)
+
+
+## ONE OF THE TIDE: out through the breach, a hand on its prop (its clip), stepping into the host room; then it comes for him.
+func _tide_out() -> void:
+	if fell or not _fm_up():
+		return
+	var d = _raise("skeleton", "breachdead", w(BREACH_TILES.position.x + 1.5, -0.95), Vector2(0, 1), "out")
+	if d == null:
+		return
+	d.set_meta("tide", true)
+	tide.append(d)
+
+
+func tide_up() -> int:
+	var n := 0
+	for d in tide:
+		if is_instance_valid(d) and not d.dead:
+			n += 1
+	return n
+
+
+func _in_boss_hall() -> bool:
+	for r in map.rooms:
+		if str(r.get("kind", "")) == "boss" and FloorMap.in_room(r, hero.world):
+			return true
+	return false
+
+
+## THE TIDE: begun at the breach's mouth's first sight (or he within 24 tiles of it by the floor's ways); one every 8 s while fewer
+## than 3 stand, paused while he is more than 40 tiles from it by the floor's ways or in the boss's hall; till he falls.
+func _step_tide(dt: float) -> void:
+	if fell or not _fm_up() or not hero.alive:
+		return
+	var hd := ways_to_mouth(hero.world)
+	if not tide_on:
+		var mi: int = int(B["mouth"][1]) * map.w + int(B["mouth"][0]) + 1
+		var seen: bool = M.sight != null and mi < M.sight.visible_now.size() and M.sight.visible_now[mi] == 1
+		if hd <= int(TIDE["begin"]) or seen:
+			tide_on = true
+			tide_t = 0.0
+			pulse()
+		return
+	if hd > int(TIDE["pause"]) or _in_boss_hall():
+		return
+	tide_t += dt
+	if tide_t >= float(TIDE["every"]):
+		tide_t -= float(TIDE["every"])
+		if tide_up() < int(TIDE["most"]):
+			pulse()
+			_soon(float(TIDE["out"]), _tide_out)
+
+
+## Every frame on the floor: the golem drawn out of the heap as it comes up; the tide stepping out through the breach; the tide; his
+## fall.
+func _step_floor(dt: float) -> void:
+	for g in golems:
+		if not is_instance_valid(g) or not g.has_meta("breach_rise"):
+			continue
+		var q: Array = g.get_meta("breach_rise")
+		if g.state == "rise":
+			var k := clampf(1.0 - g._t / 0.6, 0.0, 1.0)
+			g.world = Vector2(q[0]).lerp(Vector2(q[1]), k * k * (3.0 - 2.0 * k))
+		else:
+			g.world = q[1]
+			g.remove_meta("breach_rise")
+	for d in tide:
+		if is_instance_valid(d) and d.state == "rise":
+			d.world.y += float(TIDE["pace"]) * dt
+	_step_tide(dt)
+	if fm_m != null and not fell and not _fm_up():
+		fell = true
+		_fall_floor()
+
+
+## THE SLIDE'S WIND-UP (minifm.gd slide, as it begins): the heap's face cracking, the fan marked from its foot.
+func slide_wind(_m) -> void:
+	cracks_t = t
+	sl = {"t0": t, "struck": false}
+
+
+## THE SLIDE'S STRIKE: the wave, the dust, the screen kicked, the scree; whoever stands in the fan (the hero only) takes `dmg` and is
+## thrown back 1.2 tiles, away from the heap.
+func slide_strike(m, dmg: float) -> void:
+	if sl.is_empty():
+		slide_wind(m)
+	_strike()
+	slides += 1
+	if hero.alive and in_fan(hero.world):
+		m.harm_hero(hero, dmg)
+		var away: Vector2 = hero.world - heap_foot()
+		hero.knock(away.normalized() if away.length() > 0.01 else Vector2(0, 1), SLIDE_KNOCK)
+
+
+## HIS FALL, on the floor: his golem falls with him (his dead and the tide fall by fleshmancer.gd fall_with, as he dies); the heap
+## stills and its fire dies; the breach's puff and its glow gone; the strongbox opens.
+func _fall_floor() -> void:
+	heap_still = true
+	fire_to = t
+	cracks_t = -99.0
+	if not sl.get("struck", true):
+		sl = {}
+	for g in golems:
+		if not is_instance_valid(g) or g.dead:
+			continue
+		if g.state == "rise":
+			g.dead = true
+			FM.gone(g)
+			continue
+		g.dead = true
+		g.state = "dead"
+		g._bar = 0.0
+		g._set_list("die", true)
+		M._monsters.perils.drop(g)
+		g.queue_redraw()
+	_soon(0.5, func():
+		gone_dark = true
+		puff_t = t)
+	_soon(1.2, func():
+		box_t = t
+		_open_box())
+
+
+## THE MINERS' STRONGBOX opens: a vault's chest's gear and gold before it (props.gd, loot.gd from_chest).
+func _open_box() -> void:
+	if box_prop.is_empty() or int(box_prop["state"]) == 1:
+		return
+	box_prop["state"] = 1
+	if M.sfx != null:
+		M.sfx.play("chest", linear_to_db(0.9))
+	if M.loot != null:
+		M.loot.from_chest(Vector2(float(box_prop["x"]), float(box_prop["y"])), true)

@@ -4,6 +4,7 @@ import { TEMPLE_DOOR } from '../art/temple_door';
 import { keyBearerSpots, keyGateGround, placeTempleDoor, templeSealed } from './temple_door';
 import { longerPrison } from './longer_floors';
 import { carveArena } from './furnace_arena';
+import { carveBreach, clearBreach } from './diggers_breach_way';
 import { RNG } from '../engine/rng';
 import { TUNE } from './defs';
 import { DOORS, doorMiddle, doorTiles, doorWay, layDoors, makeDoors, pierGrid, shutGrid } from './doors';
@@ -852,6 +853,9 @@ export function makeDungeon(depth: number, seed: number, opts: { furnace?: boole
   const floor = generateFloor(depth, seed);
   // (QUESTS15, FLOOR 3 WHILE THE FURNACE BURNS: the Stoker's arena, a room of its own at the end of a short open hallway: game/furnace_arena.ts)
   const arena = opts.furnace ? carveArena(floor) : null;
+  // (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH: its ground kept clear by the map-maker, carved now: game/diggers_breach_way.ts; a floor
+  // whose host room's wall or floor will not take it is laid again, from the next seed)
+  if (floor.breachAt && !carveBreach(floor) && (opts.tries ?? 0) < 30) return makeDungeon(depth, seed + 7919, { ...opts, tries: (opts.tries ?? 0) + 1 });
   // The exit portal stands in the boss room and stays dark until the boss dies.
   if (!WAYS.on) return finish(floor, false, portalAt(floor.boss.x, floor.boss.y, false));
   // THE WAYS (ways.ts, behind WAYS): no portal. The first floor's gate, cut in a back wall of its
@@ -960,6 +964,9 @@ export function makeDungeon(depth: number, seed: number, opts: { furnace?: boole
   // (FLOOR 2 LONGER, THE CELL ROW, game/cell_row_way.ts: nothing of the floor's own lying in it, the dress's and the grounds' things
   // laid after it too: its pieces are its own, godot/scripts/cell_row.gd. Last, so nothing else of the floor is laid otherwise)
   if (floor.cellRow) clearRow(level);
+  // (FLOOR 4 LONGER, THE DIGGERS' BREACH: nothing of the floor's own in it, its floor walked but for its pieces, and its strongbox: its
+  // pieces are the art lane's, godot/scripts/diggers_breach.gd. Last, as the cell row's)
+  if (floor.breach) clearBreach(level);
   // (FLOOR 5, LAIR_TEMPLE: which of it is the mine and which the temple, the thresholds between, the rails and the rift's cracks;
   // its own things, after the floor's: game/lair_way.ts)
   if (lairHere(depth)) {

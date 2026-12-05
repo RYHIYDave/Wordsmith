@@ -187,6 +187,14 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			var rows = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cellrow/lists.json"))
 			if rows is Dictionary and rows.has(figure):
 				info[figure] = rows[figure]
+		# (FLOOR 4 LONGER, THE DIGGERS' BREACH: its figures' lists are the breach's own: assets/breach/lists.json; all three of them,
+		# for what the lesser fleshmancer raises and the tide: diggers_breach.gd)
+		if not info.has(figure) and Monster.BREACH_FIGURES.has(figure):
+			var bl = JSON.parse_string(FileAccess.get_file_as_string("res://assets/breach/lists.json"))
+			if bl is Dictionary:
+				for k in bl:
+					if not info.has(k):
+						info[k] = bl[k]
 		# (the Troll Chieftain redrawn, behind its switch: act1/warchief.gd CHIEFTAIN_REDRAW; his lists his own figure's)
 		var drawn: String = Warchief.figure_of(figure)
 		if drawn != figure and not info.has(drawn) and info.has(figure):

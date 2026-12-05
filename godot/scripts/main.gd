@@ -37,6 +37,8 @@ const Temple := preload("res://scripts/temple.gd")
 const KeyGate := preload("res://scripts/key_gate.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: cell_row.gd lay_floor)
 const CellRow := preload("res://scripts/cell_row.gd")
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH: diggers_breach.gd lay_floor)
+const DiggersBreach := preload("res://scripts/diggers_breach.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
@@ -744,6 +746,8 @@ var stone: Stone
 var temple: Temple
 ## (FLOOR 2 LONGER, THE CELL ROW, on floor 2 laid longer with it: cell_row.gd; null elsewhere)
 var cell_row = null
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH, on floor 4 laid longer with it: diggers_breach.gd; null elsewhere)
+var breach = null
 ## (floor 5's two keybearers at the temple door, with KEY_HOLDERS_AT_GATE on: key_gate.gd; null elsewhere)
 var key_gate = null
 ## (floor 3's furnace, its crank and the fire in the Chained One's way: furnace.gd; null elsewhere)
@@ -851,7 +855,15 @@ static var levels2_arg := false
 ## the Fleshmancer's lair, THE CULT'S TEMPLE beyond the chained door five rooms longer, with three side ways, its packs the cult's
 ## own (dagger cultists and cultists), the way up to the door and the keybearers at the gate as today (their spots: layout.json
 ## `keyGate`, key_gate.gd). Each its own switch, off until his yes; `--longer=3,5` for the checks and pictures.
-const LONGER := {2: true, 3: true, 5: true, 7: true, 8: true, 10: true}
+## FLOOR 4 LONGER, WITH THE DIGGERS' BREACH (the same document, card 8: “Bigger as card 7 (rooms, budget, span)”, and the diggers'
+## breach a place of its own; his picks “13–15 minutes (Recommended)”, and, 4 Dec 2026, of what the lesser fleshmancer raises: “Isn't
+## there a bigger ossuary golem type guy we can put there?  Two skeletons isn't really substantial”): the Ossuary's main way six rooms
+## longer, its monster budget 1.6 times, one side way more; in the north wall of a room of its main way, the chapel's wall broken
+## into the miners' drift, the pass-by and its watch, and the gallery where the lesser fleshmancer raises an Ossuary Golem out of the
+## heap of bones and slides it, the tide of the dead coming out of the breach onto the main way until he falls, the miners' strongbox
+## opening as he does (diggers_breach.gd lay_floor, minifm.gd `breach`; its look the art lane's, not yet seen by him). The boss and
+## the lever gates as today. Its own switch, off until his yes to its pictures; `--longer=4` for the checks and pictures.
+const LONGER := {2: true, 3: true, 4: false, 5: true, 7: true, 8: true, 10: true}
 static var longer_arg := []
 ## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
 static var longer_off := []
@@ -2185,6 +2197,16 @@ func _build(where: String, arrive: String) -> void:
 			cell_row.name = "CellRow"
 			_place.add_child(cell_row)
 			cell_row.lay_floor(self, lj["cellRow"])
+	# (FLOOR 4 LONGER, THE DIGGERS' BREACH: on floor 4 laid longer with it, the breach laid on the floor, the lesser fleshmancer at his
+	# heap, the tide, the strongbox: diggers_breach.gd lay_floor)
+	breach = null
+	if where == "floor4" and files_of(where) != where and DiggersBreach.look_on(self):
+		var bj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		if bj is Dictionary and bj.get("breach") is Dictionary:
+			breach = DiggersBreach.new()
+			breach.name = "DiggersBreach"
+			_place.add_child(breach)
+			breach.lay_floor(self, bj["breach"])
 	# (floor 5: the temple's door, barred by two chains until both keys are brought: temple.gd)
 	temple = null
 	if map.temple != null:
@@ -4623,6 +4645,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 2 LONGER WITH THE CELL ROW, on the floor itself: check_cell_row_floor.gd, with --longer=2)
 	if _arg("only") == "cellrowfloor":
 		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
+	if _arg("only") == "breachfloor":
+		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)

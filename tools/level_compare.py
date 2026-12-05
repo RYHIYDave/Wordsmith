@@ -3,7 +3,8 @@ hero can walk), each monster a dot (red; gold for a pack's leader), chests gold 
 red mark, the remade floor's new side areas outlined (treasure gold, guardian orange, any other new area white).
   python3 tools/level_compare.py <N> <out.png> [title] [new room ids, comma separated] [was suffix] [now suffix]
 (FLOORS 7, 8 AND 10 LONGER, game/longer_floors.ts: "v2 v3", the remade floor as it is beside it longer; its lookouts ringed green.
-FLOORS 3 AND 5 LONGER: "\"\" v3", the floor as it is beside it longer; the Stoker's arena and way, the cult's temple and its door outlined)"""
+FLOORS 3 AND 5 LONGER: "\"\" v3", the floor as it is beside it longer; the Stoker's arena and way, the cult's temple and its door outlined.
+FLOOR 4 LONGER: "\"\" v3", the diggers' breach outlined, the breach in the wall marked, the miners' strongbox ringed)"""
 import json, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -66,6 +67,15 @@ def draw(L, mons, ox, label):
             d.rectangle([ox + t["a"] * S, TOP + t["line"] * S - 2, ox + (t["a"] + 3) * S, TOP + (t["line"] + 1) * S + 2], fill=(255, 60, 220))
         else:
             d.rectangle([ox + t["line"] * S - 2, TOP + t["a"] * S, ox + (t["line"] + 1) * S + 2, TOP + (t["a"] + 3) * S], fill=(255, 60, 220))
+    # (FLOOR 4 LONGER: the diggers' breach, its ground outlined, the breach in the host's wall marked, the miners' strongbox ringed)
+    B = L.get("breach")
+    if B:
+        x0, y0, x1, y1 = B["rect"]
+        d.rectangle([ox + x0 * S - 2, TOP + y0 * S - 2, ox + (x1 + 1) * S + 2, TOP + (y1 + 1) * S + 2], outline=(120, 230, 255), width=3)
+        mx, my = B["mouth"]
+        d.rectangle([ox + mx * S, TOP + my * S - 2, ox + (mx + 3) * S, TOP + (my + 1) * S + 2], fill=(255, 60, 220))
+        bx, by = B["box"]
+        d.ellipse([ox + bx * S - 6, TOP + by * S - 6, ox + (bx + 1) * S + 6, TOP + (by + 1) * S + 6], outline=(255, 255, 255), width=2)
     for lk in L.get("lookouts", []):
         r = max(lk["rx"], lk["ry"])
         d.ellipse([ox + (lk["x"] - r) * S, TOP + (lk["y"] - r) * S, ox + (lk["x"] + r) * S, TOP + (lk["y"] + r) * S], outline=(140, 255, 160), width=3)
@@ -96,7 +106,7 @@ def draw(L, mons, ox, label):
 draw(*was, PAD, "AS IT IS")
 draw(*now, PAD * 2 + W * S, "LONGER" if NOW_S == "v3" else "REMADE")
 y = TOP + H * S + 30
-items = [((230, 60, 70), "monster"), ((255, 200, 60), "pack leader"), ((255, 210, 70), "chest"), ((80, 230, 255), "start"), ((200, 30, 40), "boss"), ((255, 200, 60), "new treasure area"), ((255, 140, 40), "new guardian area"), ((240, 240, 240), "other new area")] + ([((140, 255, 160), "lookout")] if now[0].get("lookouts") else []) + ([((255, 90, 30), "the Stoker's arena"), ((255, 150, 60), "the Stoker's way")] if now[0].get("arena") else []) + ([((190, 110, 255), "the cult's temple (after the door)"), ((255, 60, 220), "the temple door")] if now[0].get("temple") else [])
+items = [((230, 60, 70), "monster"), ((255, 200, 60), "pack leader"), ((255, 210, 70), "chest"), ((80, 230, 255), "start"), ((200, 30, 40), "boss"), ((255, 200, 60), "new treasure area"), ((255, 140, 40), "new guardian area"), ((240, 240, 240), "other new area")] + ([((140, 255, 160), "lookout")] if now[0].get("lookouts") else []) + ([((255, 90, 30), "the Stoker's arena"), ((255, 150, 60), "the Stoker's way")] if now[0].get("arena") else []) + ([((190, 110, 255), "the cult's temple (after the door)"), ((255, 60, 220), "the temple door")] if now[0].get("temple") else []) + ([((120, 230, 255), "the diggers' breach"), ((255, 60, 220), "the breach in the wall")] if now[0].get("breach") else [])
 x = PAD
 for c, t in items:
     step = 50 + int(d.textlength(t, font=font(22)))

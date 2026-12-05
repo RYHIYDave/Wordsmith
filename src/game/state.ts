@@ -463,6 +463,8 @@ export interface Monster {
   royal?: Royal;
   /** (THE CELL ROW, game/cell_row_way.ts) One of the row's own: a dead one in irons, a shade or a keeper of the row, the turnkey, one of his warders. */
   row?: 'irons' | 'shade' | 'keeper' | 'turnkey' | 'warder';
+  /** (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH, game/diggers_breach_way.ts) One of the breach's own: its watch, or the lesser fleshmancer's pack. */
+  breach?: 'watch' | 'fm';
   state: MonsterState;
   /** Time left in the current state. */
   t: number;
