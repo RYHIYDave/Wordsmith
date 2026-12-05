@@ -36,16 +36,18 @@
 ## kind ("stag:gore" is "gore"). THE HOLLOW STAG (stag.gd): his bounds' pace, stareEvery, standFor. THE DROWNED EYE (colossus.gd,
 ## colossus_fight.gd): slamRate, eyeRate, gazeRate, and each of his blows by its name (slam, wave, crash, scrape, snap, gaze, eye,
 ## bile). THE OSSUARY AMALGAMATION (amalgam.gd): each move's rate, after, cooldown and hit, and armsRate (the floor's arms after
-## its slam). A boss acts by his entry only while his own switch (LIVE) is on.
+## its slam). THE FLESHMANCER (fleshmancer.gd, perils.gd): each move's rate, after, cooldown, first and hit, blinkEvery and crowd.
+## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
 static var BOSS_FEAR := true
 ## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
 ## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
-## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag and the Drowned Eye: OFF,
+## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye, the
+## Ossuary Amalgamation and the Fleshmancer: OFF,
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
-static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false}
+static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false}
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -122,6 +124,31 @@ const TABLE := {
 		"rain": {"cooldown": 8.0},
 		"floorArms": {"rate": 0.75, "cooldown": 7.0},
 		"devour": {"rate": 0.65, "cooldown": 9.0, "hit": 0.67},
+	},
+	# THE FLESHMANCER (floor 5, a CASTER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# n) and his outline (“spells fill the room and must be dodged”). HIS OWN SWITCH OFF (LIVE above) till his yes to the film.
+	# Wired in fleshmancer.gd (each move's rate, after, cooldown, first, hit; blinkEvery, crowd) and perils.gd (what he sends out
+	# on his act's clock, `fm_rate`; his marks his own blow, `src`, named for their move). His waits all but gone (0.9 to 1.0 s
+	# after a move today: 0.15 to 0.2); his rings x2 (warned 0.86 s, from 1.71), every 5 s (9); his fire x1.25 (0.85 s, from
+	# 1.07), every 6 s (15); his shards at today's clock (0.68 s: the band's foot); his teleport counted on a shorter clock
+	# (blinkEvery 0.8 s between his moves, crowd 1 s), so that he still goes now and then (1.4 a minute, 2.6 today) though he rests so little; his
+	# blows x2, his shards x1.3 on top (9% of a hero, from 5%), his rings x1.15 (a quarter at most), his rising x0.8;
+	# his fire as today (ground that burns again and again); his life x0.32 (a good fight 44 s, from 122).
+	"fleshmancer": {
+		"life": 0.32, "hit": 2.0, "blinkEvery": 0.8, "crowd": 1.0,
+		"shards": {"after": 0.15, "hit": 1.3},
+		"rings": {"rate": 2.0, "after": 0.15, "cooldown": 5.0, "hit": 1.15},
+		"fire": {"rate": 1.25, "after": 0.2, "cooldown": 6.0},
+		"raise": {"after": 0.2},
+		"rise": {"hit": 0.8},
+	},
+	# THE WARDEN (floor 1, GENTLE): BEING TUNED (part o).
+	"warden": {
+		"life": 1.0, "hit": 1.1,
+		"swing": {"rate": 0.85, "after": 0.8},
+		"bolts": {"after": 1.2, "cooldown": 2.5},
+		"lockdown": {"rate": 1.2, "after": 1.3, "cooldown": 6.0, "hit": 1.35},
+		"summon": {"after": 1.0},
 	},
 }
 

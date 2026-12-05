@@ -1079,7 +1079,13 @@ func _fly(dt: float) -> void:
 			# (with its monster's words, from a second back along its flight: game.ts updateProjectiles, hurtHero's (ox, oy))
 			var by: Dictionary = a["by"]
 			hero.blow_by = a.get("src")
+			# (a boss's shot named for its move, by his profile: its own blow multiplier, hero.gd _boss_own; monster.gd _land)
+			var fs = a.get("src") if a.has("fear_move") else null
+			if fs != null and is_instance_valid(fs):
+				fs.fear_move = str(a["fear_move"])
 			hero.hurt_by(float(a["dmg"]) * FoeHigh.hit_k(self, a), by["el"], by["words"], by["half"], null, p - a["dir"] * float(a["speed"]), FoeHigh.bare(a))
+			if fs != null and is_instance_valid(fs):
+				fs.fear_move = ""
 			hero.blow_by = null
 			a["hit"] = true
 			gone = not a["pierce"]

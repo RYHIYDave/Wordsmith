@@ -76,7 +76,17 @@ func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false
 	var was_off: bool = hero.harder_off
 	if tick:
 		hero.harder_off = true
+	# (a boss's mark named for its move, his blow multiplier's own for it: the Fleshmancer's by his profile, fleshmancer.gd _tag;
+	# and whose mark it is, for the checks that weigh his blows: hero.gd peril_by)
+	var fm = p.get("src") if p.has("fear_move") else null
+	if fm != null and is_instance_valid(fm):
+		fm.fear_move = str(p["fear_move"])
+	if p.has("of"):
+		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0))}
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
+	hero.peril_by = {}
+	if fm != null and is_instance_valid(fm):
+		fm.fear_move = ""
 	hero.harder_off = was_off
 	hero.blow_by = null
 	_twin_mark(p, dmg, e, by, from)
@@ -849,7 +859,8 @@ func _process(dt: float) -> void:
 	_twin_step(dt)
 	var keep: Array = []
 	for p in list:
-		p["t"] += dt
+		# (THE FLESHMANCER BY HIS PROFILE: what he sends out on his act's clock, `fm_rate` times as fast: fleshmancer.gd _tag)
+		p["t"] += dt * float(p["fm_rate"]) if p.has("fm_rate") else dt
 		var stays := true
 		match p["kind"]:
 			"warn":

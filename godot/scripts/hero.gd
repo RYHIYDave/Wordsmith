@@ -490,6 +490,10 @@ var frostbite_dps := 0.0
 var siphon_less := 0.0
 ## (game.ts blowBy: whose mark or ground it is that strikes him now, for the twists of its words: perils.gd, foe_words.gd)
 var blow_by = null
+## (for the checks that weigh a boss's blows, blow_log: whose mark it is that strikes him now, and how much harder it would be at
+## the top of its roll, {of, roll_k}, where the mark carries no source of its own (the Fleshmancer's, his switch off): perils.gd
+## _hurt; nothing in the game reads it)
+var peril_by := {}
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -2419,6 +2423,11 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			if bm != null and bo and float(bm.get("last_roll")) > 0.0:
 				# (how much harder it would have been at the top of its roll: for the checks of rule 3c)
 				lb["roll_k"] = float(bm.get("dmg_max")) / float(bm.get("last_roll"))
+			var pb = peril_by.get("of")
+			if pb != null and is_instance_valid(pb) and not bool(pb.get("dead")) and (BOSS_HIT.has(str(pb.get("kind"))) or BossFear.TABLE.has(str(pb.get("kind")))):
+				# (a boss's mark: his blow, and its roll as it was rolled when it was laid)
+				lb["bo"] = true
+				lb["roll_k"] = float(peril_by.get("roll_k", 1.0))
 			blow_log.append(lb)
 
 

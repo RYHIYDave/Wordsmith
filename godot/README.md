@@ -3081,6 +3081,16 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   fan's dozen arm lines, devour's cone and maw, the rain's skulls and the floor's arms from their marks). CHECKS:
   `--only=bossprofile --boss=amalgam` (headless, about 25 minutes both sides; once it stood still at its fourteenth fight: a
   player at a time, `WS_PROFILE_PLAYERS`, is surer); `--only=bossprofilefilm --boss=amalgam` (xvfb).
+- THE FLESHMANCER TUNED (build/tune-bosses-3, 5 Dec 2026; his switch OFF, `LIVE["fleshmancer"]`): his levers (`fleshmancer.gd`),
+  each move's `rate` (its clock and his pictures, and what it sends out on that clock: `perils.gd` runs a mark tagged `fm_rate`
+  that much faster), `after`, `cooldown`, `first`, `hit`; and `blinkEvery`, `crowd` (his teleport's clocks). While his switch is
+  on his shards, rings, fire and rising are his own blows (`src`, named for their move: `fear_move`, perils.gd `_hurt`), so his
+  blow multiplier, the cap and the breath meet them; off, they carry no source, as today. FOR THE CHECKS ONLY: each of them is
+  marked his (`of`, `roll_k`), and a blow of a boss's mark is weighed as his (hero.gd `peril_by`: blow_log `bo`), his switch off
+  or on; nothing in the game reads it. His entry, part n of docs/gameplay/bosses_and_barrier.md. The profile run reads him
+  (`check_boss_profile.gd`): each fan of shards' lanes, the rings' hands (two warnings), the fire's reach all round him, where he
+  rises. CHECKS: `--only=bossprofile --boss=fleshmancer` (headless, about 10 minutes a side); `--only=bossprofilefilm
+  --boss=fleshmancer` (xvfb).
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 

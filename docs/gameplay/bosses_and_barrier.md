@@ -61,6 +61,7 @@ stands.
 | The Hollow Stag, tuned (part k) | Tuned in the fight run to his QUICK targets and his playtest (“Could be slightly more, maybe 25%.  I don't think he did any damage to me.”): his circle as it is; life ×1.25 (7245), blows ×2.6 (his gore 22% of a hero, from 10%), the charge on a gore; a good player dodges 26 moves a minute (14 today), warnings 0.55 to 0.57 s; struck 6.3 times a minute (the Brawler 16.3, the other five 4.3); a careless one falls 1.5 times (none today), 3.2 with his file's words. His own switch (`LIVE`) OFF; a film for his yes. |
 | The Drowned Eye, tuned (part l) | Tuned in the fight run to his GIANT targets and his playtest (“blew through the swamp boss with only using the big golem shot”): blows ×2 (his slam 23% of a hero, from 12%; the snap 37%), his slams, his eye's slam and his gazes warned 1.2 s (0.9), his tentacles' pace held (his “The tentacles hit too often.”); a good player struck 1.6 times a minute, a careless one falls 2.6 times (1.4 today). His life held: the fight run reads his three bars as a fight of three to six minutes for the test heroes (part h counted one); for Design. The Warlock's bolts do not reach his tentacles in the fight run (for Build). His own switch (`LIVE`) OFF; a film for his yes. |
 | The Ossuary Amalgamation, tuned (part m) | Tuned in the fight run to its GIANT targets and his “he is not intimidating at all”: blows ×2.3 (its fan 32% of a hero, from 14%; devour 38%), its fan, devour and the floor's arms warned 1.2 to 1.3 s (0.6 to 1.0), its big moves sooner again, life ×1.07 (3596); a good player struck 1.2 times a minute (3.1 today), his fight 77 s; a careless one falls 0.2 times (none today). Its own switch (`LIVE`) OFF; a film for his yes. |
+| The Fleshmancer, tuned (part n) | Tuned in the fight run to his CASTER targets and his outline (“spells fill the room and must be dodged”): his waits all but gone, his rings and his fire quicker and more often (warned 0.86 and 0.85 s, from 1.71 and 1.07; every 5 and 6 s, from 9 and 15), his shards at today's clock; blows ×2 (his shards 9% of a hero, from 4%; his rings at most 24%), his fire as today; life ×0.32 (1785): a good fight 44 s (111 today); a good player struck 3.8 times a minute (3.2 today, most of it his fire). His own switch (`LIVE`) OFF; a film for his yes. |
 | Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
 
 ---
@@ -1602,6 +1603,109 @@ ending; run again a player at a time, as in the table, every fight played.)
   1.29 s, its fan's lines out longer before they land; one fan lands (22%).
 - **His yes** to the film, and its switch goes on (`LIVE["amalgam"] = true`).
 - It has no check of its own beside the fight run.
+
+## n. The Fleshmancer, tuned
+
+**HIS WORDS**, of him, in his rulebook: “a very powerful cultist fleshmancer, human sized, whose spells fill the room and must be
+dodged”; and, 17 Oct 2026, 11:37: “The fleshmancer needs a teleport to move around the arena.” And of every boss: “Bosses don’t
+really attack fast enough to get through barrier.  By the time they attack again it’s filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=fleshmancer`, `--fear=`; branch build/tune-bosses-3) to his CASTER
+targets (part h, floor 5): his waits all but gone, his rings and his fire quicker and more often, his blows up, his life down (the
+life that comes down the rulebook allows). His teleport kept. **His own switch, `LIVE["fleshmancer"]` in
+`godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: his
+rings and his fire play faster).
+
+**New for him (Build, in the same branch):** his levers (`fleshmancer.gd`): each move's `rate` (its clock, his pictures, and what
+it sends out: his shards, his rings and his fire run on his act's clock, `perils.gd`), `after`, `cooldown`, `first` and `hit`; and
+his teleport's two clocks, `blinkEvery` (seconds between his moves before he goes anyway; 12) and `crowd` (how long the hero may
+stand by him before he goes; 1.5). While his switch is on, his shards, rings, fire and rising are **his own blows** (each named for
+its move), so his blow multiplier, the cap (three fifths of a hero) and the 2.5 s breath meet them as every tuned boss's; with it
+off they are as today. His fire burns again and again (ground: as today, never harder). **For the fight run** each thing he sends
+out is marked his, so that it weighs his blows today too (`hero.gd peril_by`; nothing in the game reads it), and it reads him: each
+fan of shards' lanes (the second as it is drawn up), his rings of hands (two warnings: the first, third and fifth rings at his
+first slam, the others at his second), his fire everywhere it reaches round him, and where he rises.
+
+### The final numbers (`boss_fear.gd`, "fleshmancer")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (5577 with his file's words) | **×0.32 (1785)** | a good fight 44 s (111 today) |
+| hit (his blows) | ×1 | **×2** | his rings and his rising |
+| shards: hit, after | ×1, 0.9 s | **×1.3 (×2.6 in all), 0.15 s** | his basic blow 9% of a hero (4% today); at today's clock (warned 0.69 s, the band's foot) |
+| rings: rate, cooldown, after, hit | 1, 9 s, 0.8 s, ×1 | **2.0, 5 s, 0.15 s, ×1.15** | warned 0.86 s (1.71); at most 24% of a hero |
+| fire: rate, cooldown, after | 1, 15 s, 1.0 s | **1.25, 6 s, 0.2 s** | warned 0.85 s (1.07); his fire's burning as today |
+| raise: after | 0.8 s | **0.2 s** | his dead as today (every 17 s, six at most) |
+| rise: hit | ×1 | **×0.8 (×1.6 in all)** | his eruption out of the floor |
+| blinkEvery, crowd | 12 s, 1.5 s | **0.8 s, 1 s** | his teleport counted on a shorter clock, for he rests so little between moves now: 1.4 a minute (2.6 today) |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 5 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 5 Dec 2026; each side a run of its own, each its own data folder; a fight held to 150 s at most). His words rolled anew
+for each fight's visit (BOSS_WORDS_EACH_VISIT). His fire's burning is counted as his: each tick a blow, the move once.
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 18.6 (shards 4.7, raise 3.1, rings 2.9, fire 2.8, blink 2.6, rise 2.6) | **21.9** (shards 6.6, fire 5.1, rings 4.4, raise 3.1, blink 1.4, rise 1.3) | |
+| moves to dodge a minute (good) | 11.1 | **16.0** (the four ranged heroes 19 to 24; the Warrior 7.5, the Brawler 1.8) | 31 |
+| warnings, s | shards 0.69, fire 1.07, rings 1.71 | **shards 0.69, fire 0.85, rings 0.86** | 0.7-0.9 |
+| good: hits taken a minute | 3.2 | **3.8** | 4.5 |
+| good: flasks, falls | 0, 0 | **0.2, 0** | 0-1, 1 in 10 at most |
+| good: fight, s | 111 (the Tinkerer not won in 150) | **44** | 45 |
+| careless: falls, flasks, fight | 0, 1.3, 84 s | **0.2, 1.5, 33 s** | 1-2 falls |
+| basic blow (the shards) | 4% | **9%** | 10% |
+| heaviest blow | 8% (the rings) | **24% (the rings)** | 22% |
+| worst move or chain, top of roll | 48% (the fire, the Mage) | **48% (the rings)** | 80% at most |
+| worst one harder blow, top of roll | none harder | **39% (the rings)** | 60% at most |
+| his life | 5577 | **1785** | |
+
+Within a fifth of the targets: his warnings, his blows, his fight, the good player's hits (3.8 of 4.5) and flasks. Short: **moves
+to dodge** (16 of 31) and **the careless player's falls** (0.2 of 1 to 2).
+
+### What was favoured, and why
+
+- **His waits all but gone; his rings and his fire quicker and more often.** Today he rests 0.8 to 1.0 s after each move and his
+  rings come every 9 s, his fire every 15; he begins 19 moves a minute, a third of them his dead and his teleport. Tuned, he goes
+  from one spell to the next (0.15 to 0.2 s), his rings every 5 s at twice their clock (warned 0.86 s, from 1.71: inside the band)
+  and his fire every 6 s at 1.25 (0.85 s): so the room is full of his rings, his fire's burning lanes and his shards together.
+- **His shards at today's clock.** They are warned 0.69 s today (the first fan 0.77, the second 0.60), the band's foot: quicker,
+  they would pass under it.
+- **Moves to dodge: 16 of 31, as far as his spells go.** Each spell is long (his shards 2.7 s of pictures, his rings 3.1 at today's
+  clock, his fire 3.4, his dead 2.8); he begins 22 moves a minute and is in one almost all the fight. And a melee hero stands under
+  his fans of shards and between his first rings, where nothing reaches him: the Warrior and the Brawler dodge 2 to 8 a minute, a
+  ranged hero 19 to 24.
+- **His teleport kept** (his “The fleshmancer needs a teleport to move around the arena.”). It is counted only while he is between
+  his moves (as the game has it), and tuned he is almost never between them: with today's clocks he went once a minute or less.
+  On a shorter clock he goes 1.4 times a minute (2.6 today).
+- **His blows ×2, his fire as today.** His shards took 4% of a hero today, his rings 8%; tuned 9% and up to 24% (a fifth or a quarter
+  of a floor 5 Warrior whole, more than his Barrier). His fire burns as it did (ground that burns again and again is never made
+  harder: part b); most of a good player's hits are its burning.
+- **His life ×0.32**: a good fight 44 s (111 today; his CASTER's 45).
+- **Short: the careless player's falls** (0.2 of 1 to 2): his dead are as today, and a melee hero stands where his shards and his
+  first rings do not reach.
+
+### The tries (his switch on; one fight a hero a player; read ±2 on hits a minute: D and C differ only in the rings' blow)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic, heaviest | Worst one blow |
+|---|---|---|---|---|---|---|
+| A | life 0.5, hit 1.6, rings ×1.05; waits 0.15 to 0.2; rings 2.0 every 5, fire 1.25 every 8 (his fire's burning not yet counted) | 14.3 | 0.1, 58 s | 0.2 | 8%, 18% | 28% |
+| B | life 0.42, hit 2.0; his teleport every 1.5 s between moves, crowd 1; rings every 4, fire every 6 (his burning counted from here) | 14.2 | 2.9, 52 s | 0.3 | 8%, 21% | 36% |
+| C | life 0.38; shards ×1.3, rise ×0.8; teleport every 0.8 | 16.9 | 3.2, 49 s | 0.3 | 11%, 17% | 35% |
+| D | C + rings ×1.3 | 18.6 | 7.5, 58 s | 0.5 | 10%, 25% | 44% |
+| **E, the table** | life 0.32; rings every 5, ×1.15 | **16.0** | **3.8, 44 s** | **0.2** | **9%, 24%** | **39%** |
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=fleshmancer`, `WS_PROFILE_CLS=mage`, `WS_PROFILE_FILEWORDS=1`, `WS_PROFILE_FILM=30`,
+  `WS_PROFILE_FILM_FROM=2`, xvfb): the good Mage against him (a melee hero stands under his shards: the Mage shows them), his
+  file's words both sides (poison, flame, power), 30 s his switch off and then on; 15 frames a second, 1266 by 584. Off: seven
+  moves (shards twice, rings twice, fire once, his dead twice), his rings warned 1.07 and 1.83 s, his fire 1.07; on: ten (shards
+  three times, rings three times, fire twice, his dead twice), his rings warned 0.92 s, his fire 0.85; he falls at 30 s (his life
+  a third). The Mage steps out of almost all of it both sides; his fire's burning touches her a few times.
+- **His yes** to the film, and his switch goes on (`LIVE["fleshmancer"] = true`); then his life into the floor 5 file and
+  `BOSS_LIFE` (×0.32), as part h says.
+- Then the Warden (part h's order), gently below floors 2 to 5.
 
 ---
 
