@@ -58,6 +58,9 @@ stands.
 | Every boss's profile (part h) | **His “Balance it”**: each boss set on speed (moves to dodge a minute, warnings), damage (a landed blow, as a share of a usual hero) and life (a good player's fight), by what he is: QUICK (the Headsman's kind: faster, harder, less life), GIANT (the Unfinished's: slow, crushing, a long fight), BRUISER, CASTER, SWARM-CALLER; the Warden gentle, the Warped Wordsmith the finale. Targets for each, today against them, the levers named; numbers set by tuning in a fight run Build builds. Furthest off: the side bosses, the King, the Carrion Queen, the Hollow Stag, the Fleshmancer, the Drowned Eye, the Rat King, the Headsman. Order: the Chained One, the Headsman, then each kind's first, then floor by floor; the Unfinished at its redo. |
 | The Chained One, tuned (part i) | Tuned in the fight run to his BRUISER targets, all his levers together: 18 moves a minute begun, every warning 0.6 to 0.7 s but the hook's blow waiting (0.42) and a chain torn loose (0.80, as today); a good player struck 4.3 times a minute (the Brawler 11.7, the rest 2.8), his fight 47 s; a careless one falls 1.3 times; his basic blow 16% of a hero, the ball 23% (of 32%); worst 53%. Life ×0.6 (1215), blows ×1.35; the whirl chains nothing on. `BOSS_FEAR` OFF; a film for his yes next. |
 | The Headsman, tuned (part j) | Tuned in the fight run to his QUICK targets: a good player dodges 28 moves a minute (18 today), every warning 0.55 to 0.60 s; struck 7.7 times a minute (the Brawler 16.6, the other five about 5), one flask, his fight 34 s (83 today); a careless one falls 1.8 times (3.8); his lunge 27% of a hero, his vault about 44%. Life ×0.32 (641), blows ×1.2, walk ×1.6; his flurry and vault only on a hero far enough off for them to reach, and they seldom are in a close fight (for Art or Build). His entry acts at once (`BOSS_FEAR` on): on its branch only; a film for his yes next. |
+| The Hollow Stag, tuned (part k) | Tuned in the fight run to his QUICK targets and his playtest (“Could be slightly more, maybe 25%.  I don't think he did any damage to me.”): his circle as it is; life ×1.25 (7245), blows ×2.6 (his gore 22% of a hero, from 10%), the charge on a gore; a good player dodges 26 moves a minute (14 today), warnings 0.55 to 0.57 s; struck 6.3 times a minute (the Brawler 16.3, the other five 4.3); a careless one falls 1.5 times (none today), 3.2 with his file's words. His own switch (`LIVE`) OFF; a film for his yes. |
+| The Drowned Eye, tuned (part l) | Tuned in the fight run to his GIANT targets and his playtest (“blew through the swamp boss with only using the big golem shot”): blows ×2 (his slam 23% of a hero, from 12%; the snap 37%), his slams, his eye's slam and his gazes warned 1.2 s (0.9), his tentacles' pace held (his “The tentacles hit too often.”); a good player struck 1.6 times a minute, a careless one falls 2.6 times (1.4 today). His life held: the fight run reads his three bars as a fight of three to six minutes for the test heroes (part h counted one); for Design. The Warlock's bolts do not reach his tentacles in the fight run (for Build). His own switch (`LIVE`) OFF; a film for his yes. |
+| The Ossuary Amalgamation, tuned (part m) | Tuned in the fight run to its GIANT targets and his “he is not intimidating at all”: blows ×2.3 (its fan 32% of a hero, from 14%; devour 38%), its fan, devour and the floor's arms warned 1.2 to 1.3 s (0.6 to 1.0), its big moves sooner again, life ×1.07 (3596); a good player struck 1.2 times a minute (3.1 today), his fight 77 s; a careless one falls 0.2 times (none today). Its own switch (`LIVE`) OFF; a film for his yes. |
 | Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
 
 ---
@@ -1319,6 +1322,286 @@ bound back before them (a dash away as a lever, say `dashBack`, so that the vaul
   `BOSS_LIFE` (×0.32), as part h says.
 - For Art or Build: the flurry and the vault in a close fight (above).
 - Then the Ossuary Amalgamation (part h's order), the giant pattern.
+
+## k. The Hollow Stag, tuned
+
+**HIS WORDS**, of his playtest: “The boss fight with the deer is really good too with the shrinking circle.  His health pool is
+pretty good compared to my current damage.  Could be slightly more, maybe 25%.  I don't think he did any damage to me.” And of
+every boss: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s filled back up.”;
+asked to balance every boss to his profile, one at a time: “Yes, every boss (Recommended)”.
+
+Tuned in Build's fight run (`--only=bossprofile --boss=stag`, `--fear=`; branch build/tune-bosses-2), all his levers together,
+to his QUICK targets (part h, floor 9) and to his playtest: his shrinking circle kept as it is (the wood closes at three
+quarters, a half and a quarter, its wall and its fence as they are), his life up by a quarter (his “maybe 25%”: above his
+profile's, at his word), his blows and his pace up. **His own switch, `LIVE["stag"]` in `godot/scripts/boss_fear.gd`, is OFF**:
+nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: his gore, his charge, his bellow and the
+wood's close play faster).
+
+**New for him (Build, in the same branch):** every boss now has **his own switch** (`boss_fear.gd LIVE`: the Chained One and the
+Headsman on, as they were; the Stag and the Drowned Eye off), so that each goes live on his yes alone; and **every boss of the
+act1 kind** (`act1.gd`: the Stag, the Carrion Queen, the Cantor, the Crier, the Rat King and most of the later ones) reads his
+entry's `rate`, `after`, `cooldown`, `first`, `near`, `far`, `chain` and `hit` for each of his moves, and `pace` for his walk,
+with no more wiring (a move is named without his kind: `stag.gore.rate`). His own (`stag.gd`): `pace` his bounds as quick (each
+as long), `stareEvery` the bounds between his stares (6 to 8 today), `standFor` how long he stands after a move before he bounds
+off again (0.25 s today); his charge's lane is drawn by his charge's own clock.
+
+### The final numbers (`boss_fear.gd`, "stag")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (5796) | **×1.25 (7245)** | up a quarter, his words; above his profile's (part h: down), at his word |
+| hit (his blows) | ×1 | **×2.6** | his gore 22% of a hero (10% today); the cap and the 2.5 s breath as built |
+| pace (his bounds) | 5.5 tiles a second, a bound every 0.6 s | **×1.4** | 7.7 tiles a second, each bound as long |
+| stareEvery; standFor | 6 (+0 to 2) bounds; 0.25 s | **12; 0.1 s** | half as many stares; off again at once |
+| gore: rate, after, far, chain | 1, 0.3, 2.6, – | **1.65, 0, 2.9, charge** | warned 0.55 s (0.90); again at once while the hero is in reach; from as far as its sweep goes (3.0); the charge on it when ready |
+| charge: rate, cooldown, near, hit | 1, 9, 3.2, ×1 | **1.4, 2.5, 2.0, ×0.95** | its lane 0.57 s before it (0.80); every 2.5 s, from 2 tiles: so it comes on a gore, the hero knocked back; about a third of a hero |
+| bellow: rate, cooldown | 1, 18 | **1.4, 22** | his roar and the wolves sooner in it; a little less often, so the time goes to his blows |
+| close (the wood): rate | 1 | **1.2** | warned 1.17 s (1.40); the circle shrinks as today |
+| the stare, the wolves, the wall | | as today | |
+
+### The final table: today, tuned, target
+
+The full run with his entry (the six floor 9 test heroes, the careless player and the good one, his switch off then on;
+`--fixed-fps 30 --phone=1266x585 --touch=1`, headless; 4 Dec 2026; 11 minutes). His words are rolled anew for each fight's
+visit (BOSS_WORDS_EACH_VISIT): a dozen word sets met in each column; the last column is the same run with **his file's words**
+(twin, volatile), his switch on.
+
+| | Today (switch off) | **Tuned** | His file's words | Target (part h) |
+|---|---|---|---|---|
+| moves begun a minute | 19.8 (gore 12.1, close 3.5, bellow 2.7, stare 1.6, charge 0.1) | **32.5** (gore 22.4, charge 3.3, bellow 2.5, close 2.7, stare 1.5) | 32.3 | |
+| moves to dodge a minute (good) | 14.2 | **26.3** | 25.9 | 40 |
+| warnings, s | 0.80-1.40: gore 0.90, charge 0.80, the wood 1.40 | **0.55-0.57**: gore 0.55, charge 0.57 (the wood 1.17) | the same | 0.5-0.6 |
+| good: hits taken a minute | 3.6 | **6.3** (the Brawler 16.3; the other five 4.3) | 6.3 | 5.0 |
+| good: flasks, falls | 0, 0 | **0.5, 1.3** (all the Brawler's; the other five none) | 0.5, 1.2 (the Brawler's) | 1, 1 in 10 at most |
+| good: fight, s | 54 | **75** | 69 | 40 (his life up a quarter, his word) |
+| careless: falls, flasks, fight | 0, 0, 49 s | **1.5, 3.0, 60 s** | 3.2, 3.0, 59 s | 2-3 falls |
+| basic blow (the gore) | 10% | **22%** | 19% | 20% |
+| heaviest blow | 11% (the wood) | **30% (the charge)** | 33% (the charge) | 35% |
+| worst move or chain, top of roll | 18% | **52% (the gore then the charge)** | 52% | 80% at most |
+| worst one harder blow, top of roll | none harder | **49%** | 48% | 60% at most |
+| his life | 5796 | **7245** | 7245 | |
+
+Within a fifth of every target but three: **moves to dodge** (26.3, a third under; ×1.85 of today), **the good player's hits**
+(6.3; the Brawler's lock again, 16.3 of it: the other five 4.3, under the target) and **the fight** (75 s: his life up a quarter
+at his word, where his profile asks it down). The careless player falls 1.5 times with rolled words, 3.2 with his own (twin's
+echo): his band, two or three.
+
+### What was favoured, and why
+
+- **His shrinking circle kept**, his words: the closes come at the same shares of his life, the wall and the fence as they were;
+  only their warning a little shorter (1.40 to 1.17 s), still the longest of his.
+- **His life up a quarter, his words, over his profile.** Part h's QUICK asks his life down (a 40 s fight); his playtest asks it
+  up (“maybe 25%”). His word wins: ×1.25. A good fight is 75 s (54 today).
+- **His blows up, all of them alike (×2.6).** “I don't think he did any damage to me”: his gore took 10% of a hero today, his
+  heaviest 11%; a good player was struck 3.6 times a minute and drank nothing, a careless one never fell. Tuned, his gore takes
+  22% (more than a floor 9 hero's Barrier: it gets through), his charge about a third; a careless player falls one to three
+  times, a good one drinks about one flask in two fights. The cap (three fifths) and the breath hold as for every boss.
+- **The warnings at the band, the pace from what is between his blows.** His gore is warned 0.55 s (the band, 0.5 to 0.6), his
+  charge 0.57. At 0.50 (try C) the good player's hits went to 7.7 a minute. His pace comes from everything else: he gores again
+  at once while the hero stands in reach, from as far as the sweep goes, bounds 1.4 times as quick, stares half as often and is
+  off again at once; and **the charge comes on a gore**: ready every 2.5 s, from 2 tiles, it is begun as a gore ends with the
+  hero knocked back (today the charge was almost never begun: 0.1 a minute, for he bounds at the hero and is seldom 3.2 tiles off).
+- **Moves to dodge: 26 of 40, as far as his pictures go.** His gore is 2.0 s of pictures at today's clock (1.2 s at 1.65), his
+  charge 2.8 (2.0), his bellow 2.6, the wood's close 3.0 (and three closes a fight are his rule); he begins 32 moves a minute and
+  is in a move most of the fight. A faster gore would cut its warning under the band. As with the Headsman (part j), the
+  warnings were kept.
+
+### The tries (his switch on; one fight a hero a player; read ±1 on falls)
+
+| Try | What changed | Moves to dodge | Good: hits, flasks | Careless: falls | Basic, heaviest | Worst one blow |
+|---|---|---|---|---|---|---|
+| A | life 1.25, hit 1.8, charge ×1.15; gore 1.6, after 0.1; charge 1.4, cooldown 4, from 3.0; bounds ×1.25; stares every 9 | 21.9 | 6.7, 0.5 | 0.7 | 14%, 28% | 46% |
+| B | + hit 2.3, charge ×1.07, from 2.0, the charge chained on the gore; stares every 10 | 19.8 | 5.5, 0.7 | 1.5 | 18%, 35% | 58% |
+| C | + hit 2.4; gore 1.8 (0.50 s); charge every 3; bounds ×1.35; stares every 12; bellow 1.4, every 22 | 25.5 | 7.7, 0.5 | 1.2 | 17%, 33% | 60% |
+| D | + hit 2.5, charge ×1.0, every 2.5; gore after 0, from 2.9; bounds ×1.4; the wood 1.2; standFor 0.1 | 26.8 | 7.9 (the other five 6.3), 0.7 | 2.5 | 20%, 35% | 59% |
+| E | D + gore 1.65 (0.55 s) | 26.8 | 6.9 (the other five 4.9), 0.5 | 1.5 | 18%, 36% | 42% |
+| **The table** | E + hit 2.6, charge ×0.95, written into `boss_fear.gd`; both sides | **26.3** | **6.3 (4.3), 0.5** | **1.5** | **22%, 30%** | **49%** |
+| His file's words | the table, his switch on, twin and volatile | 25.9 | 6.3, 0.5 | 3.2 | 19%, 33% | 48% |
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=stag`, `WS_PROFILE_FILEWORDS=1`, `WS_PROFILE_FILM=24`, xvfb): the good Warrior
+  against him, his file's words both sides, 24 s his switch off and then on; 15 frames a second, 1266 by 584 (the frames' own;
+  585 cannot be cut into a phone film's halves). Off: he gores 4 times in 24 s, none lands; on: he gores, charges on the gore,
+  bellows, the wood closes; three blows land (the gore 25% and 21%, the charge 39%), the Barrier broken by one gore.
+- **His yes** to the film, and his switch goes on (`LIVE["stag"] = true`); then his life into the floor 9 file and `BOSS_LIFE`
+  (×1.25), as part h says.
+- For Build: the Brawler's combo (part i): struck 16 times a minute by a quick boss, he falls where the other five do not.
+
+## l. The Drowned Eye, tuned
+
+**HIS WORDS**, of his playtest: “blew through the swamp boss with only using the big golem shot” (before his obelisks were mended
+to light); of his tentacles, 8 Nov 22:32: “The tentacles hit too often.” And of every boss: “Bosses don’t really attack fast
+enough to get through barrier.  By the time they attack again it’s filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=eye`, `--fear=`; branch build/tune-bosses-2) to his GIANT targets
+(part h, floor 10): his blows up, his warnings longer, his pace held. **His own switch, `LIVE["eye"]` in
+`godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: his
+slams and gazes come slower).
+
+**New for the fight run (Build):** it reads his fight as a player does (`colossus_fight.gd`, every frame): his tentacles' slams
+(the line laid toward the hero), the water slams (the waves over the whole stone, a hero on the far half of a meeting pair spared,
+and the crash in the middle), the shovel's hooks and the snap, the gaze, the bile and its pools, the eye's slam and the siege's
+bolts. The player goes for the nearest tentacle his blows reach, his body in phase 3; his obelisks are not lit (as in the practice
+room: a player here cannot set their stones). His levers (`colossus.gd`, `colossus_fight.gd`): `slamRate` (his tentacles' slams),
+`eyeRate` (his eye's slam), `gazeRate` (his gazes): each the clock and the pictures of its move; and each of his blows by its own
+name for its own `hit` (slam, wave, crash, scrape, snap, gaze, eye, bile).
+
+### The final numbers (`boss_fear.gd`, "eye")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (5520 a bar; three bars and his body) | **×1 (held)** | his fight is long already: see below |
+| hit (his blows) | ×1 | **×2** | his slam 23% of a hero (12% today), the waves 17%, a gaze 22%, the eye's slam 32% |
+| snap: hit | ×1 | **×0.8** (×1.6 in all) | the heaviest: 37% (32% today), 56% at the top of its roll, under the cap |
+| slamRate (his tentacles' slams) | 1 | **0.75** | warned 1.24 s (0.93) |
+| eyeRate (his eye's slam) | 1 | **0.75** | warned 1.24 s (0.93) |
+| gazeRate (his gazes) | 1 | **0.75** | warned 1.20 s (0.90) |
+| the water slams, the shovel, the bile, the siege's bolts; his tentacles' pace | | as today | warned 1.1 s and longer already; his “too often” |
+
+### The final table: today, tuned, target
+
+The fight run (the floor 10 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 4 Dec 2026; a fight held to 400 s at most). His words rolled anew for each fight's visit (BOSS_WORDS_EACH_VISIT).
+**Five heroes: the Warlock is left out**, for his bolts never reach the tentacles in the fight run (below).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 19.0 (slam 12.0, rain 2.6, wave 1.6, gaze 1.4, bile 0.9, shovel 0.8, eye slam 0.5: the six heroes') | **17.4** (slam 7.3, rain 3.9, wave 1.7, gaze 1.7, bile 1.0, shovel 0.9, eye slam 0.8) | |
+| moves to dodge a minute (good) | 22.5 | **20.3** | 22 (held) |
+| warnings, s | slam 0.93, gaze 0.90, eye slam 0.93, hook 1.09, rain 1.10; bile 1.63, wave 2.41, crash 2.59 | **slam 1.24, gaze 1.20, eye slam 1.24, hook 1.20, rain 1.10**; bile 1.63, wave 2.54 | 1.1-1.4 |
+| good: hits taken a minute | 2.0 | **1.6** | 1.3 |
+| good: flasks, falls | 0, 0 | **0.4, 0** (the Brawler's two) | 1, 1 in 10 at most |
+| good: fight, s | 298 (the Ranger not won in 400) | **289** | 95 |
+| careless: falls, flasks, fight | 1.4, 4.0, 214 s (the Ranger not won in 300) | **2.6, 5.0, 209 s** | 2-3 falls |
+| basic blow (the slam) | 12% | **23%** | 35% |
+| heaviest blow | 32% (the snap) | **37% (the snap)** | 50% |
+| worst move or chain, top of roll | 45% | **56% (the snap)** | 80% at most |
+| worst one harder blow, top of roll | none harder | **56% (the snap)** | 60% at most |
+| his life | 5520 | **5520** | |
+
+Within a fifth of the targets: his pace (held), his warnings, the good player's hits and the careless player's falls. Short: his
+**basic blow** (23% of 35%) and his **heaviest** (37% of 50%), traded for the careless band (try A). Far off: **the fight** (below).
+
+### What was favoured, and why
+
+- **His fight is long already: his life held.** Part h's “63 s today” was counted by hand from his head (one bar); the fight run
+  reads his fight as it is: two tentacles (half a bar each), then three (a third each), then his body, each phase a bar of its own.
+  The test heroes take 160 to 390 s at it today (the Warrior and the Mage three minutes; the Ranger and the Tinkerer six). His
+  GIANT's 95 s would want his life cut to a third, where his playtest says he went through him too easily: not cut. For Design:
+  his target again, by the fight run's count (or his phases' bars made shorter).
+- **His blows ×2, not ×2.7.** At ×2.7 (try A) the careless player fell 13 times a fight (the Warlock 47 in 400 s, the Ranger 17,
+  the Tinkerer 12): in a fight of three to six minutes, struck nine to sixteen times a minute, he cannot last. At ×2 he falls 2.6
+  times (0 to 9), the band; his slam takes 23% of a hero (the floor 10 Warrior's whole Barrier, 128 of his 569: it gets through), his
+  snap 37%. The good player is struck 1.6 times a minute and drinks a flask in two or three fights.
+- **His warnings into the band, his pace held.** His slams, his eye's slam and his gazes at three quarters of their clocks: each
+  warned 1.2 s (0.9 today), the GIANT's band, so a crushing blow is seen coming; his tentacles' pace as it is (his “The tentacles
+  hit too often.”): a slam a little less often, for each is longer (7 a minute against 12; 20 moves to dodge a minute, of 22).
+
+### The tries (his switch on; one fight a hero a player)
+
+| Try | What changed | Good: hits, flasks | Careless: falls | Basic, heaviest | Worst one blow |
+|---|---|---|---|---|---|
+| A | hit 2.7, crash ×0.85, snap ×0.55; slams, eye, gazes ×0.75; six heroes | 1.4, 0.5 | 13.3 (the Warlock 47) | 29%, 37% (the eye's slam) | 56% |
+| **B, the table** | hit 2.0, snap ×0.8; slams, eye, gazes ×0.75; five heroes | **1.6, 0.4** | **2.6** | **23%, 37%** | **56%** |
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=eye`, `WS_PROFILE_FILEWORDS=1`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=6`
+  (new: the film begins that far into the fight), xvfb): the good Warrior against him, his file's words both sides (frost, twin,
+  swift), 30 s of his first phase his switch off and then on; 15 frames a second, 1266 by 584. Off: ten slams, each warned 0.93
+  s; on: nine, each 1.24 s, his slam lines out longer before they fall. None lands either side: the good Warrior steps out of
+  each (his blows' weight is in the table, not the film).
+- **His yes** to the film, and his switch goes on (`LIVE["eye"] = true`).
+- **For Build: the Warlock and the tentacles.** In the fight run his hellbolts never reach the Drowned Eye's tentacles (a hero's
+  shots end where he cannot stand: over the water), today or tuned: not won in 400 s by either player. The Ranger's arrows reach
+  them from the stone's edge. To be looked at in the game.
+- His own check (`--only=obelisks`, `WS_FEAR_ON=eye`, xvfb): 20 of 20, his switch on (his phases, the obelisks lit and set, the siege broken, the way home).
+
+## m. The Ossuary Amalgamation, tuned
+
+**HIS WORDS**, 31 Oct 2026, of it: “Let’s make the change plus add the action to all his moves cause he is not intimidating at
+all”. And of every boss: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s
+filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=amalgam`, `--fear=`; branch build/tune-bosses-2) to its GIANT targets
+(part h, floor 4): its blows up, its warnings into the band, its big moves sooner again, its life a little up. **Its own switch,
+`LIVE["amalgam"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes
+(PICTURES FIRST: its moves play slower).
+
+**New for it (Build, in the same branch):** its levers (`amalgam.gd`), each move's `rate` (its clock and its pictures; the fan's
+and devour's marks on the floor as long as the clock takes, and the rain's skulls and the floor's arms laid on that clock),
+`after`, `cooldown` and `hit` (each blow named for its move), and `armsRate` (the floor's arms come up later after its slam, the
+slam as it is). The fight run reads it (`check_boss_profile.gd`): the fan's dozen arm lines (as `fan_strikes` reads them), devour's
+cone and its maw, the rain's skulls and the floor's arms from their marks.
+
+### The final numbers (`boss_fear.gd`, "amalgam")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (3361 with its file's words) | **×1.07** | a little up, as part h says |
+| hit (its blows) | ×1 | **×2.3** | its fan 32% of a hero (14% today) |
+| devour: hit | ×1 | **×0.67** (×1.54 in all) | devour 38% (25% today), 57% at the top of its roll: under the cap |
+| fan: rate | 1 | **0.75** | warned 1.29 s (0.97) |
+| devour: rate, cooldown | 1, 12 s | **0.65, 9 s** | its cone marked 1.18 s before it rakes (0.77) |
+| floorArms: rate, cooldown; armsRate | 1, 9 s; 1 | **0.75, 7 s; 0.6** | the first arms 1.23 s after the slam (0.62) |
+| rain: cooldown | 10 s | **8 s** | its skulls' shadows 2.0 s, as today |
+| its crawl, its bone beasts, the rain's and the floor's blows | | as today | (the rain's skulls and the floor's arms are marks, as today's) |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 4 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 5 Dec 2026; a fight held to 150 s at most). Its words rolled anew for each fight's visit (BOSS_WORDS_EACH_VISIT).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 18.6 (fan 4.0, floorArms 3.9, rain 3.7, burst 3.6, devour 3.4) | **14.6** (floorArms 3.8, rain 3.5, devour 3.5, burst 2.7, fan 0.9) | |
+| moves to dodge a minute (good) | 12.4 | **8.8** | 14 |
+| warnings, s | fan 0.97, floorArms 0.62, devour 0.77 (rain 2.13) | **fan 1.29, floorArms 1.23, devour 1.18** (rain 2.03) | 1.1-1.4 |
+| good: hits taken a minute | 3.1 | **1.2** | 1.2 |
+| good: flasks, falls | 0.2, 0 | **0.3, 0** | 0-1, 1 in 10 at most |
+| good: fight, s | 70 | **77** (five; the Warlock not won in 150 s once) | 75 |
+| careless: falls, flasks, fight | 0, 1.3, 64 s | **0.2, 2.5, 80 s** | 1-2 falls |
+| basic blow (the fan) | 14% | **32%** | 32% |
+| heaviest blow | 25% (devour) | **38% (devour)** | 45% |
+| worst move or chain, top of roll | 37% | **57% (devour)** | 80% at most |
+| worst one harder blow, top of roll | none harder | **57% (devour)** | 60% at most |
+| its life | 3361 | **3596** | |
+
+On its targets: its warnings, the good player's hits, its fan, its fight. Short: **moves to dodge** (8.8 of 14: each of its moves
+is longer now, and it is in a move most of the fight), **the careless player's falls** (0.2 of 1 to 2: struck three times a
+minute, he drinks) and **devour** (38% of 45%: at the top of its roll it would pass the cap).
+
+### What was favoured, and why
+
+- **Its warnings into the band, over its pace.** Today it warns 0.6 to 1.0 s, under the GIANT's band (part h read 1.36 from its
+  head); each of its big moves now comes slower (its fan at three quarters of its clock, devour at 0.65, the floor's slam at three
+  quarters and its arms later after it), so a crushing blow is seen coming: 1.2 to 1.3 s. Its rain, its arms and devour come round
+  sooner (every 8, 7 and 9 s), but each takes longer: 15 moves a minute (19 today), 9 to dodge (12).
+- **Its blows ×2.3, devour held under the cap.** “not intimidating at all”: its fan took 14% of a hero today, devour 25%; a good
+  player was struck three times a minute and never fell. Tuned, its fan takes 32% (more than a floor 4 Warrior's Barrier, 83 of
+  305), devour 38%; a good player is struck once a minute and drinks a flask in three fights. At ×2.8 with devour ×0.8 (try A)
+  its fan took 40% and devour 53%, 82% at the top of its roll (past the cap).
+- **Its life a little up (×1.07)**: a good fight 77 s (70 today), the GIANT's 75.
+
+### The tries (its switch on; one fight a hero a player)
+
+| Try | What changed | Moves to dodge | Good: hits, flasks | Careless: falls | Basic, heaviest | Worst one blow |
+|---|---|---|---|---|---|---|
+| A | life 1.12, hit 2.8, devour ×0.8; fan, devour, floor ×0.75 | 10.1 | 2.8, 1.7 | 0.8 | 40%, 53% | 82% (rule 3 broken) |
+| **B, the table** | life 1.07, hit 2.3, devour ×0.67; fan ×0.75, devour ×0.65, floor ×0.75 and its arms ×0.6; rain, floor, devour every 8, 7, 9 s | **8.8** | **1.2, 0.3** | **0.2** | **32%, 38%** | **57%** |
+
+(Try B's first full run stood still at its fourteenth fight, the good Brawler's, the boss never moving and the next fight never
+ending; run again a player at a time, as in the table, every fight played.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=amalgam`, `WS_PROFILE_FILEWORDS=1`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=2`,
+  xvfb): the good Warrior against it, its file's words both sides (lightning, poison), 30 s its switch off and then on; 15 frames
+  a second, 1266 by 584. Off: ten moves, warned 0.62 to 0.97 s (the rain 2.4), two fans land (11% each); on: nine, warned 1.18 to
+  1.29 s, its fan's lines out longer before they land; one fan lands (22%).
+- **His yes** to the film, and its switch goes on (`LIVE["amalgam"] = true`).
+- It has no check of its own beside the fight run.
 
 ---
 

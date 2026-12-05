@@ -42,6 +42,10 @@ const Iso := preload("res://scripts/iso.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const Chained := preload("res://scripts/chained.gd")
 const Headsman := preload("res://scripts/headsman.gd")
+const Stag := preload("res://scripts/act1/stag.gd")
+const Colossus := preload("res://scripts/act1/colossus.gd")
+const CF := preload("res://scripts/act1/colossus_fight.gd")
+const Amalgam := preload("res://scripts/amalgam.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -89,6 +93,9 @@ var h
 var dir := ""
 var kind := "chained"
 var out: Array = []
+## (the Drowned Eye's: his fight's threats read so far, by key, each its danger; his moves counted, by key)
+var _eye_seen := {}
+var _eye_moves := {}
 
 
 func _put(s: String) -> void:
@@ -168,7 +175,13 @@ func run(main, hero, d: String) -> void:
 	if OS.has_environment("WS_PROFILE_REACT"):
 		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
 	var was_fear: bool = Fear.BOSS_FEAR
+	var was_live: bool = Fear.live(kind)
 	var was_hard: bool = HeroS.BOSS_HIT_HARDER
+	# (WS_PROFILE_FILEWORDS=1: the boss with his file's words, not rolled anew for the visit: main.gd visit_roll off; else each fight's
+	# visit rolls his words by its own seed, so the heroes' fights meet a few rolled word sets)
+	var was_roll: bool = M.visit_roll
+	if OS.get_environment("WS_PROFILE_FILEWORDS") == "1":
+		M.visit_roll = false
 	HeroS.BOSS_HIT_HARDER = false
 	var res := {}
 	var over := Fear.overrides()
@@ -177,6 +190,7 @@ func run(main, hero, d: String) -> void:
 		"the FEAR table as it stands" if over.is_empty() else "the run's own numbers: %s" % str(over)])
 	for side in sides:
 		Fear.BOSS_FEAR = side == "on"
+		Fear.set_live(kind, side == "on")
 		res[side] = {}
 		for player in players:
 			res[side][player] = []
@@ -185,7 +199,9 @@ func run(main, hero, d: String) -> void:
 				var rec: Dictionary = await _fight(cls, f, player, cap)
 				res[side][player].append(rec)
 	Fear.BOSS_FEAR = was_fear
+	Fear.set_live(kind, was_live)
 	HeroS.BOSS_HIT_HARDER = was_hard
+	M.visit_roll = was_roll
 	_table(res, sides, players)
 	_put("")
 	_put("it took %.1f minutes" % ((Time.get_ticks_msec() - t_start) / 60000.0))
@@ -218,11 +234,26 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
 	h.world = M._free_near(boss.world + boss.face * 6.0)
+	var was_practice: bool = M.practice
+	if kind == "eye":
+		# (THE DROWNED EYE: his fight begins as the hero steps onto his stone; the cult's obelisks of his phase 3 not lit (the practice
+		# room's and the endless levels' way: no ward, the siege's bolts throughout), for a player here cannot set their stones)
+		M.practice = true
+		_eye_seen = {}
+		_eye_moves = {}
+		h.world = CF.stone_to_world(Colossus.stone_of(boss), 8.5, 6.5)
+		boss.wake_up()
 	h._place()
 	var good := player == "good"
 	var whole: float = h.max_barrier + h.max_life
 	var melee: bool = cls in ["warrior", "brawler"]
 	var reach := 1.5 if melee else 4.5
+	# (THE DROWNED EYE: his tentacles stand where they are and never come to him: a hero whose first move is short (the Warlock's
+	# rake, 2.6) stands within its own reach of them, not 4.5 off)
+	if kind == "eye" and h.kit != null:
+		reach = minf(reach, float(h.kit._def(0).get("range", reach)) - 0.3)
+	if OS.has_environment("WS_PROFILE_TRACE"):
+		print("BOSSPROFILE trace the %s's reach %.2f (his first move's range %s)" % [cls, reach, str(h.kit._def(0).get("range")) if h.kit != null else "-"])
 	var perils = boss.mgr.perils
 	# (the touch stick, untouched, would hold him still every frame: this player's hands are the check's)
 	var touch_was: bool = M._touch.on if M._touch != null else false
@@ -252,8 +283,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var mark_t := -1.0
 	var frame := 0
 	var film_i := 0
-	while (t < cap and not boss.dead) if film_dir == "" else t < film_for:
-		if film_dir != "":
+	# (WS_PROFILE_FILM_FROM: the film begins this many seconds into the fight, the fight played unfilmed till then; 0)
+	var film_from := float(OS.get_environment("WS_PROFILE_FILM_FROM")) if film_dir != "" and OS.has_environment("WS_PROFILE_FILM_FROM") else 0.0
+	while (t < cap and not boss.dead) if film_dir == "" else t < film_for + film_from:
+		if film_dir != "" and t >= film_from:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
 			film_i += 1
@@ -263,8 +296,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		frame += 1
 		var act_now = _act(boss)
 		if OS.has_environment("WS_PROFILE_TRACE") and int(t / 5.0) != int((t - dt) / 5.0):
-			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s" % [t, player,
-				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act])
+			var tg0: Dictionary = _target(boss)
+			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s; the target %.1f tiles off (r %.1f, real %s), the hero at %s" % [t, player,
+				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act,
+				h.world.distance_to(Vector2(tg0["at"])), float(tg0["r"]), str(tg0["real"]), str(h.world)])
 		# (his moves, begun and chained)
 		if act_now != null and not is_same(act_now, prev_act):
 			begun += 1
@@ -278,6 +313,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				groups.append(group)
 			act_now["_pn"] = 0
 			_act_danger(boss, act_now, t, dangers, warned)
+		if kind == "eye":
+			# (the Drowned Eye's moves are his fight's, not acts: read from it every frame, each counted as it begins)
+			var nb: Array = _eye_dangers(boss, t, dangers, warned)
+			begun += nb.size()
+			begun_ids.append_array(nb)
 		# (his blows that landed since the last frame)
 		for lb in h.blow_log:
 			if lb.get("dodged", false) or lb.get("blocked", false):
@@ -295,6 +335,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			else:
 				landed_acts.append({})
 			var mv := _id_of(boss, on_act)
+			if kind == "eye":
+				# (his fight's own name for what struck: colossus.gd _handle keeps it)
+				mv = str(boss.h2.a1.get("lastBy", ""))
+				idx = 1
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
@@ -327,14 +371,18 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			if p.has("_pf"):
 				continue
 			p["_pf"] = true
-			if p.get("src") == boss:
+			# (the Ossuary Amalgamation's skulls and floor arms carry its blow, not itself: read as its own)
+			if p.get("src") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
 				_mark_danger(boss, p, t, dangers, warned)
 				if str(p["kind"]) == "warn":
 					mark_t = t
 		dangers = dangers.filter(func(x): return t < float(x["until"]) and (x.get("act") == null or is_same(x["act"], _act(boss))))
 		# (the player's hands)
-		var to: Vector2 = boss.world - h.world
+		# (what he goes for: the boss; the Drowned Eye's nearest tentacle his blows reach, or his body in phase 3)
+		var tg: Dictionary = _target(boss)
+		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
+		var tr: float = float(tg["r"])
 		var esc := _escape(boss, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
@@ -375,7 +423,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 		if dl > 0.01:
 			h._turn(to.normalized())
-		var go := dl > reach + float(boss.r)
+		var go := dl > reach + tr
 		var held_off := false
 		if good:
 			# (never back into what is still to strike: not a step nearer, nor a swing that would carry him into it)
@@ -389,7 +437,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		else:
 			h.auto_dir = Vector2.ZERO
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
-		var swing: bool = not good or (dl <= reach + float(boss.r) + 0.3 and not (held_off and melee))
+		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
 		h.auto_whirl = swing
 	h.auto_dir = Vector2.ZERO
@@ -397,6 +445,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	h.auto_whirl = false
 	h.auto_lunge = Vector2.INF
 	h.practice = false
+	M.practice = was_practice
 	h.blow_log = null
 	if M._touch != null:
 		M._touch.on = touch_was
@@ -404,10 +453,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var rec := {"cls": cls, "player": player, "won": boss.dead, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": boss.max_life,
-		"basic": _basic_id(boss)}
-	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows)" % [
+		"basic": "slam" if kind == "eye" else _basic_id(boss)}
+	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows); his words: %s" % [
 		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if boss.dead else "NOT WON", t, boss.max_life, falls, flasks, evades,
-		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size()])
+		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size(), ", ".join(boss.words.map(func(w): return str(w)))])
 	return rec
 
 
@@ -468,6 +517,33 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 			_:
 				# (the dashes strike nothing; the vault from its mark)
 				return
+	elif kind == "amalgam":
+		# (THE OSSUARY AMALGAMATION, turned no more once a move is begun: its fan's dozen arm lines, marked at 0.1 s and landing at
+		# its blow; devour's cone, marked at 0.5 s, raking him to its maw from 1.27 s and biting there; the rain's skulls and the
+		# floor's arms read from their marks as they are laid; its bursting strikes nothing)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		match id:
+			"fan":
+				d = {"shape": "fn", "fn": _am_fan.bind(at, f, hand), "show": float(Amalgam.FAN["mark"]) / rate,
+					"len": (float(a["hit"]) - float(Amalgam.FAN["mark"])) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+			"devour":
+				var D: Dictionary = Amalgam.DEVOUR
+				d = {"shape": "fn", "fn": _am_devour.bind(at, f, hand), "show": float(D["warn"]) / rate,
+					"len": (float(D["rake"]) - float(D["warn"])) / rate, "until": t + (float(D["bite"]) + 0.05) / rate}
+			_:
+				return
+	elif kind == "stag":
+		# (THE HOLLOW STAG: his gore the sweep before him, 150 degrees across, to 3.0 tiles, from his start to its blow; his charge
+		# from its lane, the wood closing from its new edge; his stare's knock and his bellow strike nothing)
+		match id:
+			"stag:gore":
+				var half := deg_to_rad(float(Stag.GORE9["arc"]) / 2.0)
+				d = {"shape": "sector", "at": boss.world, "face": boss.face, "hand": 1, "r": float(Stag.GORE9["reach"]) + PAD, "b0": -half - 0.15, "b1": half + 0.15,
+					"len": float(Stag.GORE9["hit"]) / rate, "until": t + (float(Stag.GORE9["hit"]) + 0.05) / rate}
+			_:
+				return
 	else:
 		if float(a.get("near", 0.0)) > 0.0:
 			return
@@ -503,15 +579,69 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 		"co_reach":
 			var dur := float(p.get("dur", 0.5))
 			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["r"]) + PAD + 0.4, "follow": true, "len": dur, "until": t + 60.0, "act": _act(boss), "label": "whirl chains"}
+		"am_drop":
+			# (a skull of its rain: where it lands, from its shadow)
+			var left := -float(p["t"])
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "rain"}
+		"am_arm":
+			# (a hole of arms of the dead: where they burst up)
+			var left := float(p["hit"]) + float(p["n"]["up"]) - float(p["t"])
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "floorArms"}
+		"a1":
+			var ac = _act(boss)
+			var rate: float = float(ac.get("rate", 1.0)) if ac != null else 1.0
+			match str(p.get("a1", "")):
+				"stag:lane":
+					# (the Hollow Stag's charge: its lane shown from its aim, as long as his run and his antlers past it; it strikes from
+					# his burst to his crash)
+					var C: Dictionary = Stag.CHARGE9
+					d = {"shape": "lane", "at": Vector2(p["x"], p["y"]), "face": Vector2(p["fx"], p["fy"]), "hand": 1, "f0": -0.6, "f1": float(p["d"]) + Stag.ANTLERS + 0.6 + PAD,
+						"l0": -float(C["half"]) - PAD, "l1": float(C["half"]) + PAD, "len": (float(C["strike"][0]) - float(C["aim"])) / rate,
+						"until": t + (float(C["crash"]) + 0.05) / rate, "label": "charge lane", "show": float(C["aim"]) / rate}
+				"stag:edge":
+					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
+					var st: Array = Stag.CLOSE["stages"]
+					var k: float = st[mini(st.size() - 1, int(boss.h2.a1.get("stage", 0)) + 1)]
+					d = {"shape": "outside", "c": Vector2(p["x"], p["y"]), "k": k, "len": float(Stag.CLOSE["hit"]) / rate,
+						"until": t + (float(Stag.CLOSE["hit"]) + 0.1) / rate, "label": "wood closing"}
+				_:
+					return
 		_:
 			return
 	_born(boss, d, t, dangers, warned)
 
 
+## (the Ossuary Amalgamation's fan, as amalgam.gd fan_strikes reads it, the player's margin on it)
+static func _am_fan(p: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var r := Amalgam.Kit.from_figure(at, f, hand, p)
+	for line in Amalgam.fan_lines():
+		var along: float = r.x * cos(line[0]) + r.y * sin(line[0])
+		var across: float = -r.x * sin(line[0]) + r.y * cos(line[0])
+		if along >= float(Amalgam.FAN["near"]) - PAD and along <= float(line[1]) + 0.2 + PAD and absf(across) <= float(Amalgam.FAN["r"]) + PAD:
+			return true
+	return false
+
+
+## (its devour: in its cone, or by its maw, with the player's margin)
+static func _am_devour(p: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var D: Dictionary = Amalgam.DEVOUR
+	var r := Amalgam.Kit.from_figure(at, f, hand, p)
+	if r.distance_to(Vector2(float(D["maw"]), 0.0)) <= float(D["r"]) + PAD:
+		return true
+	if r.x < float(D["near"]) - PAD or r.x > float(D["reach"]) + float(D["end"]) + PAD:
+		return false
+	var k := clampf((r.x - float(D["near"])) / (float(D["reach"]) - float(D["near"])), 0.0, 1.0)
+	var half: float = lerpf(float(D["narrow"]), float(D["wide"]), k)
+	if r.x > float(D["reach"]):
+		half = float(D["wide"]) * (1.0 - (r.x - float(D["reach"])) / float(D["end"]))
+	return absf(r.y) <= maxf(0.0, half) + PAD
+
+
 ## A warning shows: kept, and counted if he stands in what it will strike.
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
-	d["born"] = t
-	d["strike"] = t + float(d["len"])
+	# (a mark that shows a moment after it is laid: `show` seconds on)
+	d["born"] = t + float(d.get("show", 0.0))
+	d["strike"] = float(d["born"]) + float(d["len"])
 	if not d.has("act"):
 		d["act"] = null
 	if _inside(boss, d, h.world):
@@ -523,6 +653,11 @@ func _inside(boss, d: Dictionary, p: Vector2) -> bool:
 	if d["shape"] == "circle":
 		var c: Vector2 = boss.world if d.get("follow", false) else d["c"]
 		return p.distance_to(c) <= float(d["r"])
+	if d["shape"] == "fn":
+		return bool(d["fn"].call(p))
+	if d["shape"] == "outside":
+		var c: Vector2 = d["c"]
+		return not Stag.inside_clearing(p.x, p.y, c.x, c.y, float(d["k"]), PAD)
 	if d["shape"] == "circles":
 		for c in d["cs"]:
 			if p.distance_to(c) <= float(d["r"]):
@@ -585,6 +720,173 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 	pick["left"] = float(best["strike"]) - t
 	return pick
 
+
+
+# --- THE DROWNED EYE (floor 10): his fight read as a player reads it (colossus_fight.gd) ---
+
+## What the player goes for: {at, r, real}. The boss; for the Drowned Eye the nearest of his tentacles his blows reach now, or his
+## body in phase 3 where it is reached; none (between his phases): the stone's back edge, his middle, and no swing.
+func _target(boss) -> Dictionary:
+	if kind != "eye":
+		return {"at": boss.world, "r": float(boss.r), "real": true}
+	var f = boss.h2.a1.get("fight")
+	var S: Vector2 = Colossus.stone_of(boss)
+	if f != null and f.ph == 3 and f.mode == "fight" and boss.h2.reachable(boss):
+		return {"at": boss.world, "r": float(boss.r), "real": true}
+	var best = null
+	for t in boss.h2.a1.get("arms", {}).values():
+		if t == null or not is_instance_valid(t) or t.dead or not t.h2.reachable(t):
+			continue
+		if best == null or h.world.distance_to(t.world) < h.world.distance_to(best.world):
+			best = t
+	if best != null:
+		return {"at": best.world, "r": float(best.r), "real": true}
+	return {"at": CF.stone_to_world(S, 8.5, 2.5), "r": 0.0, "real": false}
+
+
+## His fight's threats this frame, each a danger kept by its key (born as first read; its strike, as it moves, read again every
+## frame); the moves begun this frame, by name.
+func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
+	var f = boss.h2.a1.get("fight")
+	var begun: Array = []
+	if f == null or f.mode == "idle":
+		return begun
+	var S: Vector2 = Colossus.stone_of(boss)
+	var st := func(p: Vector2) -> Vector2: return CF.world_to_stone(S, p.x, p.y)
+	var hs: Vector2 = st.call(h.world)
+	var R: float = CF.HERO_R + 0.1
+	var W: float = CF.STONE["w"]
+	var live := {}
+	var sr: float = float(f.get("slam_rate"))
+	var er: float = float(f.get("eye_rate"))
+	var gr: float = float(f.get("gaze_rate"))
+	var put := func(key: String, label: String, left: float, fn: Callable, move := "") -> void:
+		live[key] = true
+		if move != "" and not _eye_moves.has(move):
+			_eye_moves[move] = true
+			begun.append(label)
+		var d = _eye_seen.get(key)
+		if d == null:
+			d = {"shape": "fn", "fn": fn, "len": maxf(0.0, left), "until": t + 0.15, "label": label}
+			_eye_seen[key] = d
+			_born(boss, d, t, dangers, warned)
+		else:
+			d["fn"] = fn
+			d["strike"] = t + maxf(0.0, left)
+			d["until"] = t + 0.15
+			if not dangers.any(func(x): return is_same(x, d)):
+				dangers.append(d)
+	# (his tentacles' slams: the line laid toward him, struck at its hit)
+	for a in f.arms:
+		if a.state == "slam" and a.line != null and not a.landed:
+			var ln: Dictionary = a.line
+			var k := "slam%d@%.2f" % [a.id, f.time - a.t / sr]
+			put.call(k, "slam", (CF.SLAM["hit"] - a.t) / sr, func(p): return CF.off_line(st.call(p), ln) < CF.SLAM["width"] / 2.0 + R, k)
+	# (the water slams: a wave over the whole stone, from its end; both at once, each to the middle, and the crash there)
+	var tw := func(from: String, v: float) -> float:
+		return ((hs.x - R if from == "l" else W - hs.x - R) + CF.WAVE["off"] + CF.WAVE["slant"] * clampf(v, 0.0, CF.STONE["d"])) / CF.WAVE["speed"]
+	var short := func(from: String, meets: bool) -> bool:
+		return meets and ((from == "l" and hs.x - R > W / 2.0) or (from == "r" and hs.x + R < W / 2.0))
+	var crash_left := INF
+	for a in f.arms:
+		if a.state == "smash" and not a.landed:
+			var from := "l" if a.side == "l" else "r"
+			var mk := "water@%.1f" % (f.time - a.t)
+			if not short.call(from, a.pair):
+				put.call("wave_" + from, "wave", CF.SMASH["hit"] - a.t + tw.call(from, hs.y), func(_p): return true, mk)
+			elif not _eye_moves.has(mk):
+				_eye_moves[mk] = true
+				begun.append("wave")
+			if a.pair:
+				crash_left = minf(crash_left, CF.SMASH["hit"] - a.t + (W / 2.0 + CF.WAVE["off"]) / CF.WAVE["speed"] + CF.CRASH["hit"])
+	for w in f.waves:
+		if w.passed:
+			continue
+		if not short.call(w.from, w.meets):
+			put.call("wave_" + w.from, "wave", tw.call(w.from, hs.y) - w.t, func(_p): return true)
+		if w.meets:
+			crash_left = minf(crash_left, (W / 2.0 + CF.WAVE["off"]) / CF.WAVE["speed"] - w.t + CF.CRASH["hit"])
+	if not f.crash.is_empty() and not f.crash["hit"]:
+		crash_left = CF.CRASH["hit"] - float(f.crash["t"])
+	if crash_left < INF:
+		put.call("crash", "crash", crash_left, func(p): return st.call(p).distance_to(Vector2(W / 2.0, CF.CRASH["v"])) < CF.CRASH["r"] + R)
+	# (the shovel: four hooks scraping along the stone toward his maw, one edge's band each; too near his maw, the snap)
+	var SH = f.shovel
+	if SH != null:
+		var sk := "shovel@%.1f" % (f.time - SH.t)
+		if not _eye_moves.has(sk):
+			_eye_moves[sk] = true
+			begun.append("shovel")
+		var hooks: Array = CF.SHOVEL["hooks"]
+		for i in hooks.size():
+			var hk: Dictionary = hooks[i]
+			if SH.hooks[i]["passed"] or SH.t < float(hk["at"]) or SH.t >= float(hk["at"]) + CF.HOOK["scrape"][1]:
+				continue
+			var edge: String = hk["edge"]
+			var end: String = SH.end
+			var at: float = hk["at"]
+			var now: float = SH.t
+			var gone := func(sp: Vector2) -> bool:
+				var fr: float = CF.hook_front(end, now - at)
+				if fr == INF:
+					return false
+				return fr + CF.HOOK["thick"] < sp.x - R if end == "l" else fr - CF.HOOK["thick"] > sp.x + R
+			var left := 3.0
+			var tau := 0.0
+			while tau < 3.0:
+				var fr: float = CF.hook_front(end, now + tau - at)
+				if fr != INF and ((hs.x + R >= fr and hs.x - R <= fr + CF.HOOK["thick"]) if end == "l" else (hs.x - R <= fr and hs.x + R >= fr - CF.HOOK["thick"])):
+					left = tau
+					break
+				tau += 1.0 / 30.0
+			put.call("hook%d@%.1f" % [i, f.time - SH.t], "hook", left, func(p):
+				var sp: Vector2 = st.call(p)
+				return CF.hook_covers(edge, sp.y) and not gone.call(sp))
+		if SH.t >= CF.SHOVEL["gape"][0] and SH.t < CF.SNAP["last"]:
+			var end2: String = SH.end
+			var left2: float = CF.SNAP["shut"] - SH.snap if SH.snapping and not SH.snapped else 0.6
+			put.call("maw@%.1f" % (f.time - SH.t), "snap", left2, func(p): return CF.in_snap(end2, st.call(p)))
+	# (his body's own: the gaze swept from where it is aimed, the bile where the hero stood; phase 3's eye: the gaze and the slam)
+	for B in [f.body2, f.eye]:
+		if B == null:
+			continue
+		var bk := "%s@%.1f" % [B.kind, f.time - B.t / (gr if B.kind == "gaze" else (er if B.kind == "slam" else 1.0))]
+		if B.kind == "gaze":
+			if B.landed or B.t >= CF.GAZE["warn"] + CF.GAZE["sweep"]:
+				continue
+			var o: Vector2 = B.at
+			var lo: float = minf(B.a0, B.a1)
+			var hi: float = maxf(B.a0, B.a1)
+			put.call(bk, "gaze", (CF.GAZE["warn"] - B.t) / gr, func(p):
+				var sp: Vector2 = st.call(p)
+				var far: float = maxf(0.5, sp.distance_to(o))
+				var sl: float = atan((CF.GAZE["width"] / 2.0 + R) / far) / CF.D
+				var deg: float = atan2(sp.x - o.x, sp.y - o.y) / CF.D
+				return deg >= lo - sl and deg <= hi + sl, bk)
+		elif B.kind == "bile":
+			if B.landed:
+				continue
+			var o2: Vector2 = B.at
+			put.call(bk, "bile", CF.BODY2["bile"]["land"] - B.t, func(p): return st.call(p).distance_to(o2) < CF.BODY2["bile"]["splash"] + R, bk)
+		elif B.kind == "slam":
+			if B.landed:
+				continue
+			var o3: Vector2 = B.at
+			put.call(bk, "eye slam", (CF.EYE_SLAM["hit"] - B.t) / er, func(p): return st.call(p).distance_to(o3) < CF.EYE_SLAM["r"] + R, bk)
+	for q in f.pools:
+		var qa := Vector2(q.u, q.v)
+		var qt: float = q.t
+		put.call("pool%.1f,%.1f" % [q.u, q.v], "pool", 0.5, func(p): return st.call(p).distance_to(qa) < CF.pool_r(qt) + R)
+	for r in f.rains:
+		if r.t >= CF.RAIN["warn"]:
+			continue
+		var ra := Vector2(r.u, r.v)
+		put.call("rain%.1f,%.1f@%.1f" % [r.u, r.v, f.time - r.t], "rain", CF.RAIN["warn"] - r.t, func(p): return st.call(p).distance_to(ra) < CF.RAIN["r"] + R,
+			"rain@%.1f" % (f.time - r.t))
+	for k in _eye_seen.keys():
+		if not live.has(k):
+			_eye_seen.erase(k)
+	return begun
 
 # --- THE TABLE ---
 
@@ -734,9 +1036,15 @@ func film(main, hero, d: String) -> void:
 	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
 	var was: bool = Fear.BOSS_FEAR
+	var was_live: bool = Fear.live(kind)
+	# (WS_PROFILE_FILEWORDS=1: his file's words both sides, so that the two films meet the same boss)
+	var was_roll: bool = M.visit_roll
+	if OS.get_environment("WS_PROFILE_FILEWORDS") == "1":
+		M.visit_roll = false
 	HeroS.BOSS_HIT_HARDER = false
 	for side in ["off", "on"]:
 		Fear.BOSS_FEAR = side == "on"
+		Fear.set_live(kind, side == "on")
 		# (WS_PROFILE_FILM_SEED: the film's own seed, the same for both sides; 4242)
 		seed(int(OS.get_environment("WS_PROFILE_FILM_SEED")) if OS.has_environment("WS_PROFILE_FILM_SEED") else 4242)
 		var fd := "%s/frames_%s" % [dir, side]
@@ -774,3 +1082,5 @@ func film(main, hero, d: String) -> void:
 		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed (%s); his moves %s; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(),
 			", ".join(rec.get("blows", []).map(func(x): return "%s #%d %.0f%%" % [x["mv"], x["idx"], float(x["share"]) * 100.0])), str(rec.get("begun_ids", [])), str(rec.get("warned", []))])
 	Fear.BOSS_FEAR = was
+	Fear.set_live(kind, was_live)
+	M.visit_roll = was_roll

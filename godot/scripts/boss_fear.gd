@@ -31,10 +31,21 @@
 ## move, when the hero is nearer than its `near` (his own bound aside, the dash's picture, made side-on to the hero: 1.5 tiles a
 ## bound, so the tiles are taken in whole bounds; unset, none: today); HIS ENTRY below is Design's tune (part j) and Build's
 ## bounds; `--fear=headsman.<lever>=` tries his numbers for a run. The other bosses are wired one by one, each with a table here
-## and his script reading it as chained.gd does.
+## and his script reading it as chained.gd does. EVERY ACT1 BOSS (act1.gd, 4 Dec 2026: the Hollow Stag and the others of his kind of
+## script) reads his moves' rate, after, cooldown, first, near, far, chain and hit, and his walk's pace, by the move's id without his
+## kind ("stag:gore" is "gore"). THE HOLLOW STAG (stag.gd): his bounds' pace, stareEvery, standFor. THE DROWNED EYE (colossus.gd,
+## colossus_fight.gd): slamRate, eyeRate, gazeRate, and each of his blows by its name (slam, wave, crash, scrape, snap, gaze, eye,
+## bile). THE OSSUARY AMALGAMATION (amalgam.gd): each move's rate, after, cooldown and hit, and armsRate (the floor's arms after
+## its slam). A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
 static var BOSS_FEAR := true
+## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
+## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
+## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye and the
+## Ossuary Amalgamation: on, at his yes to their films (4 Dec 2026: “All three (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a
+## run, `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
+static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true}
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -75,6 +86,43 @@ const TABLE := {
 		"wheel": {"rate": 1.35, "after": 0.1, "cooldown": 2.5, "first": 1.5, "chain": ""},
 		"vault": {"rate": 1.2, "after": 0.15, "cooldown": 3.5, "first": 0.5, "chain": "", "near": 3.5, "hit": 0.88, "backstep": 3.0},
 	},
+	# THE HOLLOW STAG (floor 9, QUICK): TUNED by Design to his profile and his playtest (docs/gameplay/bosses_and_barrier.md part
+	# k). HIS OWN SWITCH ON (LIVE above) at his yes to the film (4 Dec 2026). Wired through act1.gd (every act1 boss's acts: rate, after,
+	# cooldown, first, near, far, chain, hit; his walk's "pace") and his own (stag.gd): "pace" his bounds as quick (each as long),
+	# "stareEvery" the bounds between his stares (6, and 0 to 2 more, today), "standFor" how long he stands after a move before he
+	# is off again (0.25 s today). His life x1.25 (his words: “Could be slightly more, maybe 25%”); his blows x2.6 (his gore 19%
+	# of a hero, from 11%: “I don't think he did any damage to me”), the charge x0.95 on top (about 35%, his heaviest); the gore
+	# x1.65 (warned 0.55 s, from 0.90), at once again if the hero is still in reach, and from 2.9 tiles (its sweep's 3.0); the
+	# charge x1.4 (its lane 0.57 s before it), every 2.5 s, from 2 tiles, chained on a gore; his bounds x1.4; his bellow x1.4,
+	# every 22 s; the wood's close x1.2 (warned 1.17 s, from 1.40). His shrinking circle as it is.
+	"stag": {
+		"life": 1.25, "hit": 2.6, "pace": 1.4, "stareEvery": 12, "standFor": 0.1,
+		"gore": {"rate": 1.65, "after": 0.0, "far": 2.9, "chain": "charge"},
+		"charge": {"rate": 1.4, "cooldown": 2.5, "near": 2.0, "hit": 0.95},
+		"bellow": {"rate": 1.4, "cooldown": 22.0},
+		"close": {"rate": 1.2},
+	},
+	# THE DROWNED EYE (floor 10, a GIANT): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# l) and to his playtest (“blew through the swamp boss with only using the big golem shot”): his blows x2 (his slam 23% of a
+	# hero, from 12%), his snap x1.6 in all (of its x2, 0.8: the heaviest, at the band's top); his tentacles' slams, his eye's slam
+	# and his gazes slower to come (x0.75: warned 1.24 s and 1.20 s, from 0.93 and 0.90), so each is seen and dodged; their pace
+	# held (his “The tentacles hit too often.”); his life as it is (his three bars make a long fight already: part l).
+	"eye": {
+		"life": 1.0, "hit": 2.0, "slamRate": 0.75, "eyeRate": 0.75, "gazeRate": 0.75,
+		"snap": {"hit": 0.8},
+	},
+	# THE OSSUARY AMALGAMATION (floor 4, a GIANT): TUNED by Build in the fight run to its profile (part m) and his “he is not
+	# intimidating at all”: its blows x2.3 (its fan 32% of a hero, from 14%), devour x1.54 in all (0.67 of it: under the cap at the
+	# top of its roll); its fan, devour and the floor's slam slower to come (x0.75, x0.65, x0.75) and the floor's arms later after
+	# the slam (armsRate 0.6), so each is warned 1.2 to 1.3 s (0.6 to 1.0 today); its rain, its floor's arms and devour sooner
+	# again (every 8, 7 and 9 s, from 10, 9 and 12); its life a little up (x1.07).
+	"amalgam": {
+		"life": 1.07, "hit": 2.3, "armsRate": 0.6,
+		"fan": {"rate": 0.75},
+		"rain": {"cooldown": 8.0},
+		"floorArms": {"rate": 0.75, "cooldown": 7.0},
+		"devour": {"rate": 0.65, "cooldown": 9.0, "hit": 0.67},
+	},
 }
 
 static var _table := {}
@@ -86,6 +134,20 @@ static func _static_init() -> void:
 		BOSS_FEAR = true
 	elif OS.get_environment("WS_BOSS_FEAR") == "0":
 		BOSS_FEAR = false
+	for k in OS.get_environment("WS_FEAR_ON").replace(",", " ").split(" ", false):
+		LIVE[k] = true
+	for k in OS.get_environment("WS_FEAR_OFF").replace(",", " ").split(" ", false):
+		LIVE[k] = false
+
+
+## His own switch (LIVE), whatever BOSS_FEAR says.
+static func live(kind: String) -> bool:
+	return bool(LIVE.get(kind, false))
+
+
+## His own switch turned, for a run or a check.
+static func set_live(kind: String, on: bool) -> void:
+	LIVE[kind] = on
 
 
 static func on() -> bool:
@@ -143,12 +205,12 @@ static func set_run(over: Dictionary) -> void:
 
 ## Whether a kind is in the table (and the switch on).
 static func has(kind: String) -> bool:
-	return BOSS_FEAR and table().has(kind)
+	return BOSS_FEAR and live(kind) and table().has(kind)
 
 
 ## A number of a kind's, the switch on and the kind in the table; else `dflt` (today's).
 static func val(kind: String, key: String, dflt):
-	if not BOSS_FEAR:
+	if not BOSS_FEAR or not live(kind):
 		return dflt
 	var d: Dictionary = table().get(kind, {})
 	return d.get(key, dflt)
@@ -156,7 +218,7 @@ static func val(kind: String, key: String, dflt):
 
 ## A number of one of a kind's moves, the switch on; else `dflt` (today's).
 static func move(kind: String, id: String, key: String, dflt):
-	if not BOSS_FEAR:
+	if not BOSS_FEAR or not live(kind):
 		return dflt
 	var d = table().get(kind, {}).get(id)
 	if not (d is Dictionary):

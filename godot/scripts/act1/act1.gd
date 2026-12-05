@@ -174,7 +174,7 @@ func step(m, dt: float, hero) -> void:
 	if cds.size() != A.size():
 		cds = []
 		for a in A:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+			cds.append(float(fear_a(m, a, "first")) * randf_range(0.7, 1.2))
 	for k in cds.size():
 		cds[k] -= dt * rage
 	if act != null:
@@ -200,7 +200,7 @@ func step(m, dt: float, hero) -> void:
 		return
 	# CARRIED OVER THE FLOOR AT ITS PACE, from the first moment of setting off to the last of stopping
 	# (THE HIGH CITY, FLOOR 16: and in the Swan Gardens' nettles, act3/garden.gd)
-	var sp: float = m.speed * m.slow() * rage * m.nettle_k
+	var sp: float = m.speed * m.slow() * rage * m.nettle_k * float(Fear.val(str(m.kind), "pace", 1.0))
 	var v := Vector2.ZERO
 	if dist > 0.01:
 		v = to / dist if dist < 2.5 and los else m.mgr.flow_dir(m.world)
@@ -235,7 +235,7 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 		var a: Dictionary = A[i]
 		if a.get("forced", false) or cds[i] > 0.0:
 			continue
-		if dist < float(a["near"]) or dist > float(a["far"]):
+		if dist < float(fear_a(m, a, "near")) or dist > float(fear_a(m, a, "far")):
 			continue
 		if not can(m, a, dist, los) or not los:
 			continue
@@ -259,6 +259,10 @@ func start_act(m, A: Array, i: int, hero) -> void:
 		m.mgr.voice(ACT_SOUND[a["id"]], 0.3, linear_to_db(0.9))
 	elif ATK.has(m.kind):
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))
+	# (BY HIS PROFILE: his move's clock, and its pictures, run `rate` times as fast; his start may set a rate of its own over it)
+	var fr := float(fear_a(m, a, "rate"))
+	if fr != 1.0:
+		act["rate"] = fr
 	start(m, a, hero)
 	# (THE BOSSES CALL OUT THEIR BIG MOVES: bosses.ts startAct, bossCall; the Unfinished's and the Cantor's scripts keep their own)
 	if not get_script().get_script_constant_map().has("CALLS"):
@@ -274,7 +278,10 @@ func _step_act(m, A: Array, dt: float, hero) -> void:
 	var t1: float = act["t"]
 	m._anim_t = act_clock(a, t1)
 	var was = act
+	# (BY HIS PROFILE: which move's blow it is, for its own blow multiplier, `<kind>.<move>.hit`: hero.gd _boss_own)
+	m.fear_move = fear_id(a)
 	acting(m, a, t0, t1, dt, hero)
+	m.fear_move = ""
 	# (the act itself may have ended it)
 	if m.dead or act == null or not is_same(act, was):
 		return
@@ -300,11 +307,54 @@ func _end(m, a: Dictionary, hero) -> void:
 	m.state = "chase"
 	act = null
 	_to("stand")
-	m._cd = float(a["after"]) * swift * randf_range(0.9, 1.15)
-	if float(a["cooldown"]) > 0.0:
-		cds[i] = float(a["cooldown"]) * swift
+	m._cd = float(fear_a(m, a, "after")) * swift * randf_range(0.9, 1.15)
+	if float(fear_a(m, a, "cooldown")) > 0.0:
+		cds[i] = float(fear_a(m, a, "cooldown")) * swift
 	m._set_list("idle", true)
 	end(m, a, hero)
+	# (BY HIS PROFILE: a move chained on at once as this one ends, `chain`, if it is ready, the hero in its reach and his sight)
+	var ch := str(fear_a(m, a, "chain"))
+	if ch == "" or m.dead or act != null or not hero.alive:
+		return
+	var A := acts()
+	for j in A.size():
+		if fear_id(A[j]) != ch or cds[j] > 0.0:
+			continue
+		var dist: float = hero.world.distance_to(m.world)
+		if dist < float(fear_a(m, A[j], "near")) or dist > float(fear_a(m, A[j], "far")) or not m.mgr.sees(m.world, hero.world):
+			return
+		if can(m, A[j], dist, true):
+			start_act(m, A, j, hero)
+		return
+
+
+# --- BY HIS PROFILE (boss_fear.gd; docs/gameplay/bosses_and_barrier.md part h): a boss kind's levers, read from his FEAR entry
+# while BOSS_FEAR and his own switch are on (Fear.has), else his act's own. Each move is named in his entry by its id without his
+# kind's prefix ("stag:gore" is "gore"): `--fear=stag.gore.rate=1.5`. ---
+
+const Fear := preload("res://scripts/boss_fear.gd")
+
+
+## A move's name in his FEAR entry: its id without his kind's prefix.
+static func fear_id(a: Dictionary) -> String:
+	var id := str(a["id"])
+	var c := id.find(":")
+	return id.substr(c + 1) if c >= 0 else id
+
+
+## A number of move `a`'s ("rate", "after", "cooldown", "first", "near", "far", "chain"): his entry's, his switch on; else its own.
+func fear_a(m, a: Dictionary, key: String):
+	var dflt = a.get(key, 1.0 if key == "rate" else ("" if key == "chain" else 0.0))
+	if not Fear.has(str(m.kind)):
+		return dflt
+	return Fear.move(str(m.kind), fear_id(a), key, dflt)
+
+
+## A number of his own (his entry's, his switch on), else `dflt`.
+static func fear_k(m, key: String, dflt):
+	if not Fear.has(str(m.kind)):
+		return dflt
+	return Fear.val(str(m.kind), key, dflt)
 
 
 ## render/figure.ts gaitFrame, for one making no act: struck, it reels as its picture has it, from the blow; else its setting
