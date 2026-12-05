@@ -2652,10 +2652,10 @@ func _gb_worn(it: Dictionary) -> Dictionary:
 		var ps: Array = []
 		if loot.gear["mainhand"] != null:
 			ps.append(loot.gear["mainhand"])
-		if int(it.get("hands", 1)) == 2 and loot.gear["offhand"] != null:
+		if loot.gear["offhand"] != null and not loot._fits_offhand(it, loot.gear["offhand"]):
 			ps.append(loot.gear["offhand"])
 		return {"pieces": ps, "slot": "mainhand"}
-	if slot == "offhand" and loot._two_handed():
+	if slot == "offhand" and not loot._fits_offhand(loot.gear["mainhand"], it):
 		return {"pieces": [], "slot": "offhand", "note": "Your weapon takes both hands."}
 	var g = loot.gear.get(slot)
 	return {"pieces": [] if g == null else [g], "slot": slot}
