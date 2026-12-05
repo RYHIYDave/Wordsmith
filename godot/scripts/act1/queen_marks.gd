@@ -53,13 +53,18 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 			_dark(P, p)
 			var t: float = p["t"]
 			# (`c`: when the next dive may come)
-			if t >= float(p["c"]) and t <= float(E["hit"]) + float(E["dark"]) - float(E["warn"]) and hero.alive and hero._act != "lunge" and not QR.in_pool(QR.pools_of(p), hero.world):
-				p["c"] = t + float(E["every"])
+			# (BY HER PROFILE, boss_fear.gd "queen": her flock's dives every `vdiveEvery` s, each line marked `vdiveWarn` s first; and each
+			# a blow of her move "eclipse", for its own blow multiplier)
+			var alive_src: bool = src != null and is_instance_valid(src)
+			var warn := float(A1.fear_k(src, "vdiveWarn", E["warn"])) if alive_src else float(E["warn"])
+			if t >= float(p["c"]) and t <= float(E["hit"]) + float(E["dark"]) - warn and hero.alive and hero._act != "lunge" and not QR.in_pool(QR.pools_of(p), hero.world):
+				p["c"] = t + (float(A1.fear_k(src, "vdiveEvery", E["every"])) if alive_src else float(E["every"]))
 				# (from out of the dark, `from` tiles off, to where he stands now)
 				var ang := randf_range(0.0, TAU)
 				var h: Vector2 = hero.world
-				P.list.append({"kind": "a1", "a1": "queen:vdive", "x": h.x, "y": h.y, "fx": 1.0, "fy": 0.0, "t": -float(E["warn"]), "hit": 0.0, "dur": 0.6, "dmg": p["dmg"],
-					"done": 0, "a": 0.0, "b": h.x + cos(ang) * float(E["from"]), "c": h.y + sin(ang) * float(E["from"]), "d": 0.0, "hand": 1, "src": src, "by": p.get("by", {}), "fig": p.get("fig")})
+				P.list.append({"kind": "a1", "a1": "queen:vdive", "x": h.x, "y": h.y, "fx": 1.0, "fy": 0.0, "t": -warn, "hit": 0.0, "dur": 0.6, "dmg": p["dmg"],
+					"done": 0, "a": 0.0, "b": h.x + cos(ang) * float(E["from"]), "c": h.y + sin(ang) * float(E["from"]), "d": 0.0, "hand": 1, "src": src, "by": p.get("by", {}), "fig": p.get("fig"),
+					"fear_move": "eclipse"})
 		"queen:vdive":
 			if int(p["done"]) == 0 and float(p["t"]) >= 0.0:
 				p["done"] = 1

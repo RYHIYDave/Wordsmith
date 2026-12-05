@@ -118,14 +118,15 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if cds.size() != ACTS.size():
 		cds = []
 		for a in ACTS:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+			cds.append(float(fear_a(m, a, "first")) * randf_range(0.7, 1.2))
 	for k in cds.size():
 		cds[k] -= dt
 	m.state = "chase"
 	# OFF HER SPOT: she hops back onto it (her round ends as she stands: she stops as it comes round, there)
 	var off: float = m.world.distance_to(_spot())
 	if off > 0.0 or mode == "walk":
-		var sp: float = m.speed
+		# (BY HIS PROFILE: her hops `pace` times as quick, each as long: boss_fear.gd "queen")
+		var sp: float = m.speed * float(fear_k(m, "pace", 1.0))
 		if mode != "walk":
 			_to("walk")
 		if off > 0.01:
@@ -137,6 +138,19 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			if m.world.distance_to(_spot()) > off - step * 0.5 and step > 1e-4:
 				a1["hx"] = m.world.x
 				a1["hy"] = m.world.y
+			# (JOSTLED BACK, frame after frame, by a hero standing on her spot: no nearer to it for half a second, her spot is
+			# where she is. Before this she hopped on the spot for good, never acting again, and at the last of her life never
+			# flew home, so she could not be killed: found by the profile run, 5 Dec 2026, today and tuned alike)
+			if off >= float(a1.get("lastOff", INF)) - 0.005:
+				a1["stall"] = float(a1.get("stall", 0.0)) + dt
+			else:
+				a1["stall"] = 0.0
+			a1["lastOff"] = off
+			if float(a1["stall"]) >= 0.5:
+				a1["hx"] = m.world.x
+				a1["hy"] = m.world.y
+				a1["stall"] = 0.0
+				a1["lastOff"] = INF
 		var before := gt
 		gt += dt * sp / float(GAIT["pace"])
 		if m.world.distance_to(_spot()) <= 0.05 and floori(gt / float(GAIT["cycle"])) > floori(before / float(GAIT["cycle"])):
@@ -146,9 +160,10 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if not home_for_good():
 		if m.life <= last_of(m):
 			return false
-		a1["roamT"] = float(a1.get("roamT", ROAM["every"][0])) - dt
+		a1["roamT"] = float(a1.get("roamT", float(ROAM["every"][0]) * float(fear_k(m, "roamEvery", 1.0)))) - dt
 		if float(a1["roamT"]) <= 0.0:
-			a1["roamT"] = randf_range(ROAM["every"][0], ROAM["every"][1])
+			# (BY HIS PROFILE: how long she stands before she hops off, `roamEvery` times today's)
+			a1["roamT"] = randf_range(ROAM["every"][0], ROAM["every"][1]) * float(fear_k(m, "roamEvery", 1.0))
 			var to = _roam_spot(m, hero)
 			if to != null:
 				a1["hx"] = to.x
@@ -176,7 +191,7 @@ func _any_ready(m, dist: float, hero) -> bool:
 		return false
 	for i in ACTS.size():
 		var a: Dictionary = ACTS[i]
-		if not a.get("forced", false) and cds[i] <= 0.0 and dist >= float(a["near"]) and dist <= float(a["far"]) and can(m, a, dist, true):
+		if not a.get("forced", false) and cds[i] <= 0.0 and dist >= float(fear_a(m, a, "near")) and dist <= float(fear_a(m, a, "far")) and can(m, a, dist, true):
 			return true
 	return false
 
@@ -211,11 +226,11 @@ func start(m, a: Dictionary, _hero) -> void:
 		peril(m, "queen:marks", m.world, {"dur": 1e9, "act": act})
 
 
-func end(_m, a: Dictionary, _hero) -> void:
+func end(m, a: Dictionary, _hero) -> void:
 	# (QUEEN_ROAM: a move made, she is soon off to another spot; home, she stays)
 	if a["id"] == "queen:home":
 		a1["home"] = 1
-	elif not home_for_good() and randf() < float(ROAM["after"]):
+	elif not home_for_good() and randf() < float(fear_k(m, "roamAfter", ROAM["after"])):
 		a1["roamT"] = minf(float(a1.get("roamT", 0.3)), 0.3)
 
 
