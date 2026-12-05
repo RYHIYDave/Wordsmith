@@ -7,9 +7,10 @@
 ##                          as today, the Hollow Stag's gore 4 times and its Twin echo as today, the Scraper's Leech healing what the
 ##                          blow would have taken today, the Fleshmancer's poison as today's, a mark landing after its boss died as
 ##                          today, the Troll Chieftain's smash 4.5 times, the Drowned Eye's snap 2.5 times and his bile pool as
-##                          today (the Stag's and the Eye's own FEAR switches off for these: boss_fear.gd LIVE); (2b) their own
-##                          switches on, as they are (his yes, 4 Dec 2026): the Stag's gore and the Eye's snap by their FEAR
-##                          entries, BOSS_HIT_HARDER on or off alike; (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
+##                          today (the Stag's, the Eye's and the Fleshmancer's own FEAR switches off for these: boss_fear.gd
+##                          LIVE); (2b) their own switches on, as they are (his yes, 4 Dec 2026; the Fleshmancer's, 5 Dec 2026):
+##                          the Stag's gore, the Eye's snap and the Fleshmancer's shard by their FEAR entries, BOSS_HIT_HARDER
+##                          on or off alike; (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
 ##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
 ##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
 ##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
@@ -184,12 +185,16 @@ func run(main, hero, d: String) -> void:
 		cultist.dmg_min = mid
 		cultist.dmg_max = mid
 		_ratio("a Cultist's blow on the same floor", 1.0, func() -> void: cultist.harm_hero(h, mid))
+	# (the Fleshmancer's own switch, boss_fear.gd LIVE, ON at his yes (5 Dec 2026: “Both (Recommended)”): off here and for his
+	# poison below, so that BOSS_HIT_HARDER is what is read; his FEAR entry read below, (2b))
+	var flesh_was := FearS.live("fleshmancer")
+	FearS.set_live("fleshmancer", false)
 	var flesh = _stand("fleshmancer")
 	_ratio("the Fleshmancer's fire stream, a tick of it (perils.gd fm_fire)", 1.0, func() -> void: mark.call(flesh, mid * 0.3, true))
 	_ratio("the Fleshmancer's shard, a mark that strikes once", 7.5, func() -> void: mark.call(flesh, mid))
 	# (the Hollow Stag's and the Drowned Eye's own switches, boss_fear.gd LIVE, ON at his yes (4 Dec 2026): off here, so that
 	# BOSS_HIT_HARDER is what is read; their FEAR entries read below, (2b))
-	var live_was := {"stag": FearS.live("stag"), "eye": FearS.live("eye")}
+	var live_was := {"stag": FearS.live("stag"), "eye": FearS.live("eye"), "fleshmancer": flesh_was}
 	FearS.set_live("stag", false)
 	FearS.set_live("eye", false)
 	var stag = _stand("stag", ["twin"])
@@ -252,6 +257,9 @@ func run(main, hero, d: String) -> void:
 		["stag", "the Hollow Stag's gore", float(FearS.TABLE["stag"]["hit"]), func() -> void: stag.harm_hero(h, mid)],
 		["eye", "the Drowned Eye's snap", float(FearS.TABLE["eye"]["hit"]) * float(FearS.TABLE["eye"]["snap"].get("hit", 1.0)),
 			func() -> void: ai._handle(eye, Vector2.ZERO, hurt_ev.call("snap", 1.0))],
+		# (his shard as the game marks it: his own blow, named for its move, perils.gd `fear_move`)
+		["fleshmancer", "the Fleshmancer's shard", float(FearS.TABLE["fleshmancer"]["hit"]) * float(FearS.TABLE["fleshmancer"]["shards"].get("hit", 1.0)),
+			func() -> void: P._hurt({"src": flesh, "by": flesh.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "shards"}, mid, Vector2.INF, "", false)],
 	]
 	for fl in fear_lines:
 		FearS.set_live(fl[0], false)
