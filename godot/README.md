@@ -3100,6 +3100,20 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   changes for them. His entry, part o of docs/gameplay/bosses_and_barrier.md. The profile run reads him: his swing all round him
   from its wind-up to its end, his fan of bolts by its lanes (in flight `quiet`: dodged, not counted again), his lockdown's bars.
   CHECKS: `--only=bossprofile --boss=warden` (headless, a few minutes a side); `--only=bossprofilefilm --boss=warden` (xvfb).
+- THE CARRION QUEEN AND THE CANTOR TUNED (build/tune-bosses-4, 5 Dec 2026; their switches OFF, `LIVE["queen"]`, `LIVE["cantor"]`):
+  parts p and q of docs/gameplay/bosses_and_barrier.md. Both of the act1 kind (`act1.gd` reads each move's levers and `pace`).
+  THE QUEEN's own (`act1/queen.gd`): `pace` (her hops), `roamEvery` (how long she stands before a hop, times today's 2 to 3.5 s),
+  `roamAfter` (the chance of a hop after a move); `act1/queen_marks.gd`: `vdiveWarn`, `vdiveEvery` (her flock's dives in her
+  Eclipse, each a blow of her move "eclipse"). A FIX, TODAY TOO (queen.gd, her hop onto her spot): a hero standing on her spot
+  jostled her back every frame, so she hopped on the spot for good, never acted again, and at the last of her life never flew
+  home, so she could not be killed; now, no nearer to it for half a second, her spot is where she is. THE CANTOR's own
+  (`act1/cantor.gd`, `cantor_marks.gd`): `copyRate` (his copies' own clock and pictures once they begin his last move:
+  `copy_t`); his rocks blows of his move "rockfall", his copies' (their rocks too: `rock(..., fm)`) of "copies", each its own
+  blow multiplier (his copies' ×0.5 of his ×2: as today, part b rule 8). A peril carrying `fear_move` names its blow's move
+  (perils.gd `_hurt`). The profile run reads them (`check_boss_profile.gd`: her rake, gust and dive, her flock's dives; his
+  strike and its echo, his shout out and back, his rocks, his copies as they begin), wakes both as the fight begins, and ends a
+  film as the boss falls (the Queen's, filmed on past her fall, never began its next side). CHECKS: `--only=bossprofile
+  --boss=queen` / `--boss=cantor` (headless, 4 to 8 minutes a side); `--only=bossprofilefilm --boss=queen` / `cantor` (xvfb).
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 

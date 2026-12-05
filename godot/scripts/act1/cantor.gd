@@ -143,12 +143,16 @@ func end(m, a: Dictionary, _hero) -> void:
 	# HIS COPIES, torn away to either side where his picture put them, each a beat behind him still
 	var which := int(a1.get("last", 0))
 	var dmg: float = m._roll() * float(a["dmg"])
+	# (BY HIS PROFILE: his copies' own clock, and their pictures, run `copyRate` times as fast once they begin his last move)
+	var cr := float(fear_k(m, "copyRate", 1.0))
 	for j in 2:
 		var o := on_picture(m.face, 0.0, (1.0 if j == 0 else -1.0) * float(COPIES["side"]))
 		# (how far into his move it is as he ends it, and so how much of its end it has still to play)
 		var from: float = float(COPIES["long"]) - float(COPIES["delay"][j])
 		var tail: float = float(COPIES["long"]) - from
-		peril(m, "cantor:copy", m.world + o, {"a": which, "b": from, "c": j, "d": tail, "dmg": dmg, "dur": tail + float(ECHO_MOVES[which]["long"]) + float(COPIES["fade"]), "hit": 1e9, "hand": hand_of(true, m.face)})
+		# (BY HIS PROFILE: each blow of a copy is of his move "copies", for its own blow multiplier: boss_fear.gd "cantor")
+		peril(m, "cantor:copy", m.world + o, {"a": which, "b": from, "c": j, "d": tail, "dmg": dmg, "dur": tail + float(ECHO_MOVES[which]["long"]) / cr + float(COPIES["fade"]), "hit": 1e9, "hand": hand_of(true, m.face),
+			"fear_move": "copies", "cr": cr})
 
 
 ## His last note: his copies ring out and fade; his own rocks still to fall round him fall no more.
@@ -169,6 +173,13 @@ func shown(m) -> Dictionary:
 		return {}
 	var n: int = m.art.count(0, "walk")
 	return {"list": "walk", "i": floori(maxf(0.0, gt) * m.art.fps("walk") + 1e-6) % maxi(1, n)} if n > 0 else {}
+
+
+## How far into his last move a copy is (less than 0: still playing its end of his copies move), on its own clock (`cr`: run so
+## many times as fast by his profile; 1 today).
+static func copy_t(p: Dictionary) -> float:
+	var T: float = float(p["t"]) - float(p["d"])
+	return T * float(p.get("cr", 1.0)) if T > 0.0 else T
 
 
 ## His copies on the floor.
@@ -285,16 +296,18 @@ static func sing(mgr, hero, which: int, s: Dictionary, t0: float, t1: float, see
 
 ## rock: A ROCK that lands `hit` seconds from now at `at`: `a` 0, one his picture paints; 1, one drawn with floor 8's rockfall's
 ## pictures. `by` the blow it carries ({el, words, half}); `src` whose it is.
-static func rock(P, src, by: Dictionary, at: Vector2, hit: float, dmg: float, a: int, size := 0.0) -> void:
+static func rock(P, src, by: Dictionary, at: Vector2, hit: float, dmg: float, a: int, size := 0.0, fm := "rockfall") -> void:
+	# (BY HIS PROFILE: each rock a blow of his move `fm`, for its own blow multiplier: boss_fear.gd "cantor"; "rockfall" his own,
+	# "copies" his copies')
 	P.list.append({"kind": "a1", "a1": "cantor:rock", "x": at.x, "y": at.y, "fx": 0.0, "fy": 1.0, "t": 0.0, "hit": hit, "dur": hit + 1.3,
-		"dmg": dmg, "done": 0, "a": a, "b": size, "c": 0.0, "d": 0.0, "hand": 1, "src": src, "by": by})
+		"dmg": dmg, "done": 0, "a": a, "b": size, "c": 0.0, "d": 0.0, "hand": 1, "src": src, "by": by, "fear_move": fm})
 
 
 ## rocksRound: the six rocks round one who sings, where his picture lays them (`own`: his, which his picture paints; else a copy's).
 static func rocks_round(P, src, by: Dictionary, s: Dictionary, dmg: float, own: bool) -> void:
 	for q in ROCKFALL["rocks"]:
 		var o := on_picture(s["f"], float(q[1]), float(q[2]))
-		rock(P, src, by, s["at"] + o, float(q[0]) - float(ROCKFALL["sing"]), dmg, 0 if own else 1, float(q[3]))
+		rock(P, src, by, s["at"] + o, float(q[0]) - float(ROCKFALL["sing"]), dmg, 0 if own else 1, float(q[3]), "rockfall" if own else "copies")
 
 
 ## rocksOver: his voice shakes rocks loose over the hero: the first on his tile, the others on open tiles a tile or two off it.

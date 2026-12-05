@@ -1799,6 +1799,206 @@ the band (he shoots them only at a hero 3.4 tiles off or more; the run saw none 
 - Then the rest of the first act by floor (part h's order): the Carrion Queen (floor 7, QUICK), the Cantor, the Troll Chieftain and
   the Mist Wolf.
 
+## p. The Carrion Queen, tuned
+
+**THE WORDS**: he has none of his own on the Carrion Queen's fight. Of every boss: “Bosses don’t really attack fast enough to get
+through barrier.  By the time they attack again it’s filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=queen`, `--fear=`; branch build/tune-bosses-4) to her QUICK targets
+(part h, floor 7). Today the fight run finds her slow for a quick boss: 16 moves to dodge a minute (her 40), warnings of a second
+and more (her dive 1.6 s; the band 0.5-0.6), a good player struck about once a minute and a careless one never falling. Most of her
+time goes in standing and hopping about her eyrie between moves. So her hops come sooner and quicker, her waits go, her moves
+almost twice as quick, her blows three and a half times as hard. **Her own switch, `LIVE["queen"]` in `godot/scripts/boss_fear.gd`,
+is OFF**: nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: she moves and hops quicker).
+
+**New for her (Build, in the same branch):** she is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`,
+`near`, `far`, `chain`, `hit`), and her own levers are wired in `act1/queen.gd`: `pace` (her hops as quick, each as long),
+`roamEvery` (how long she stands before she hops to another spot, times today's 2 to 3.5 s), `roamAfter` (the chance of a hop after
+a move; 0.5 today, kept); and in `act1/queen_marks.gd`: `vdiveWarn` and `vdiveEvery`, her flock's dives in her Eclipse (each line
+marked 0.7 s first, one every 1.4 s, today), each a blow of her move "eclipse". **A fix, today too** (`queen.gd`, her hop onto her
+spot): a hero standing on the spot she hops to jostled her back every frame, so she hopped on the spot for good, never acted again,
+and at the last of her life never flew home, so she could not be killed (found by the fight run: a fight of 107 s with her switch
+off, and two more with it on). Now, no nearer to her spot for half a second, her spot is where she is. **For the fight run** her
+rake, gust and dive are read by where they strike, her flock's dives by their lines; and she is woken as the fight begins (the run
+sets the hero down out of her sight; in some fights she slept throughout).
+
+### The final numbers (`boss_fear.gd`, "queen")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (2142) | **×1.4 (2999)** | a good fight 41 s (31 today) |
+| hit (her blows) | ×1 | **×3.4** | her rake 19% of a hero (8% today) |
+| rake: rate, after | 1, 0.35 s | **1.85, 0** | warned 0.58 s (1.07); 14.8 a minute (4.0) |
+| gust: rate, after, cooldown | 1, 0.4 s, 8 s | **1.85, 0, 2 s** | warned 0.58 s (1.07); 6.6 a minute (2.1) |
+| dive: rate, after, cooldown, first, hit | 1, 0.5 s, 7 s, 4 s, ×1 | **2.3, 0, 2 s, 2 s, ×0.65 (×2.2 in all)** | warned 0.70 s (1.60); 6.5 a minute (1.8); 21% of a hero |
+| home (her flight home at the last of her life): hit | ×1 | **×0.7 (×2.4 in all)** | 35% of a hero, her heaviest (15% today) |
+| call, eclipse: rate | 1 | **1.5** | |
+| pace (her hops) | 1 | **2.5** | |
+| roamEvery | 1 (2 to 3.5 s) | **0.2 (0.4 to 0.7 s)** | off to another spot at once when nothing is in reach |
+| vdiveWarn, vdiveEvery (her flock's dives in her Eclipse) | 0.7 s, 1.4 s | **0.55 s, 1.2 s** | warned 0.52 s (0.67) |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 7 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 5 Dec 2026, after the fix; both sides in one run, each fight its own data folder's).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 13.9 (rake 4.0, call 2.2, gust 2.1, home 1.9, dive 1.8, eclipse 1.8) | **33.8** (rake 14.8, gust 6.6, dive 6.5, call 2.9, eclipse 1.7, home 1.4) | |
+| moves to dodge a minute (good) | 15.8 | **34.1** | 40 |
+| warnings, s | rake 1.07, gust 1.07, dive 1.60, her flock's dives 0.67 | **rake 0.58, gust 0.58, dive 0.70, her flock's dives 0.52** | 0.5-0.6 |
+| good: hits taken a minute | 1.2 | **6.8** | 5.0 |
+| good: flasks, falls | 0, 0 | **0, 0** | 1, 1 in 10 at most |
+| good: fight, s | 31 | **41** | 40 |
+| careless: falls, flasks, fight | 0, 0, 32 s | **1.3, 2.5, 42 s** | 2-3 falls |
+| basic blow (the rake) | 8% | **19%** | 20% |
+| heaviest blow (her flight home) | 15% | **35%** | 35% |
+| worst move or chain, top of roll | 19% (her flight home, the Ranger) | **53% (her flight home, the Mage)** | 80% at most |
+| worst one harder blow | none harder | **53% (her flight home)** | 60% at most |
+| her life | 2142 | **2999** | |
+
+Within a fifth of the targets: her moves to dodge (34.1 of 40), her blows, her fight. Her dive's warning 0.70 s, a little over the
+band (×2.3: quicker still and its blow broke rule 3, below). Over: **the good player's hits** (6.8 of 5): her rake comes so often
+that a hero in reach meets it; each is a fifth of him and his Barrier mends between. Under: **the careless player's falls** (1.3 of
+2-3) and **the good player's flasks** (none): her heaviest blows are held under rule 3's 60% (below).
+
+### What was favoured, and why
+
+- **Her hops sooner and quicker** (`roamEvery` ×0.2, `pace` ×2.5): today most of her fight is standing and hopping between moves;
+  now she is off at once when nothing is in reach, and back in reach sooner.
+- **Her waits gone, her moves quicker** (rake and gust ×1.85, dive ×2.3; each warned 0.58 to 0.70 s, from 1.07 to 1.60), her
+  gust and dive every 2 s (8 and 7 today), her call and Eclipse ×1.5.
+- **Her blows ×3.4**, her dive and her flight home under it (×0.65 and ×0.7): at the top of their roll they would pass the 60% of
+  one harder blow (try E: 67%).
+- **Her life ×1.4**: a good fight 41 s (31 today; her 40), as part h said (life a little up).
+
+### The tries (her switch on; one fight a hero a player)
+
+| Try | What changed | Moves to dodge | Good: hits | Careless: falls | Basic, heaviest | Worst move or chain, one harder blow |
+|---|---|---|---|---|---|---|
+| A | life 1.25, hit 2.5, roamEvery 3 | 25 | 1.3 | 0.3 | 13%, | |
+| B | hit 3.0, pace 2, roamEvery 0.5 | 24 | | | , 41% | **69% (broken)** |
+| C | roamEvery 0.2, cooldowns 2.5, home's ×0.85 | | | | | two fights she never ended: the fix above |
+| D | C, after the fix | 32.2 | 3.5 | 0.3 | 18%, 30% | 57% |
+| E | hit 3.4, dive ×2.3 and its blow ×0.75, home's ×0.75 | 30.5 | 5.0 | 1.0 | 18%, 35% | , **67% (broken)** |
+| **F, the table** | life 1.4, pace 2.5, gust and dive every 2 s, dive's ×0.65, home's ×0.7, call and Eclipse ×1.5 | **34.1** | **6.8** | **1.3** | **19%, 35%** | **53%, 53%** |
+
+(A blank: not read in that try. The runs are noisy, ±2 moves a minute and ±0.5 hits.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=queen`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
+  `WS_PROFILE_FILEWORDS=1`, xvfb): the good Warrior against her, 30 s her switch off and then on (a film now ends as she falls:
+  filmed on past her fall, the first film never began its second side); 15 frames a second, 1266 by 584. Off: six moves in 25 s,
+  her rake warned 1.07 s, her dive 1.60, her flock's dives 0.67; none of her blows lands, and she falls at 24.6 s. On: seventeen
+  moves in 31 s, her rake and gust warned 0.58 s, her dive 0.70, her flock's dives 0.52; one of her blows lands (her gust, 18% of
+  the Warrior), his Barrier is down to nothing in her Eclipse's dark, and her life goes from 2999 to 30.
+- **His yes** to the film, and her switch goes on (`LIVE["queen"] = true`).
+- Then the Cantor (part q).
+
+## q. The Cantor, tuned
+
+**THE WORDS**: he has none of his own on the Cantor's fight. Of every boss: “Bosses don’t really attack fast enough to get through
+barrier.  By the time they attack again it’s filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=cantor`, `--fear=`; branch build/tune-bosses-4) to his CASTER targets
+(part h, floor 8). Today the fight run finds him slow and soft: 20 moves to dodge a minute (his 34), every warning a full second
+(the band 0.7-0.9), a good player struck once a minute, by a twelfth of himself, and a careless one never falls. So his waits go,
+his moves come quicker and oftener, his blows double, his rockfall's rocks harder still. **His own switch, `LIVE["cantor"]` in
+`godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: his
+moves and his copies play quicker).
+
+**New for him (Build, in the same branch):** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`,
+`chain`, `hit`; his walk's `pace`), and his own levers are wired in `act1/cantor.gd` and `cantor_marks.gd`: `copyRate`, his copies'
+own clock and pictures once they begin his last move; his rocks are blows of his move "rockfall"; his copies' blows, and the rocks
+of a copy's rockfall, of his move "copies", each with its own blow multiplier. **His copies land as today** (part b, rule 8): their
+move's blow ×0.5 of his ×2. **For the fight run** his strike is read by its lane and the circle of its echo, his shout by its cone
+out and back, his rocks by where each lands (his own, and floor 8's rockfall's), his copies as they begin his last move, on their
+own clock; and he is woken as the fight begins (the run sets the hero down out of his sight).
+
+### The final numbers (`boss_fear.gd`, "cantor")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (5016) | **×1.1 (5518)** | a good fight 52 s (50 today) |
+| hit (his blows) | ×1 | **×2** | his strike 13% of a hero (8% today) |
+| strike: rate, after, chain | 1, 0.5 s, none | **1.4, 0, the shout** | warned 0.71 s (1.00); his shout begun at once after it |
+| shout: rate, after, cooldown | 1, 0.6 s, 8 s | **1.4, 0.1 s, 2.5 s** | warned 0.71 s (1.00); 8.2 a minute (4.0) |
+| copies: rate, after, cooldown, first, hit | 1, 0.5 s, 13 s, 6 s, ×1 | **1.3, 0.1 s, 3.5 s, 3 s, ×0.5** | 7.9 a minute (3.2); their blows as today |
+| copyRate (his copies' own clock) | 1 | **1.25** | their warnings 0.79 s (0.99) |
+| rockfall: rate, after, cooldown, first, hit | 1, 0.7 s, 14 s, 8 s, ×1 | **1.2, 0.1 s, 4.5 s, 4 s, ×1.4 (×2.8 in all)** | 7.3 a minute (3.3); its first rock 19% of a hero (9%) |
+| pace (his walk) | 1 | **1.6** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 8 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 5 Dec 2026; each side a run of its own, each its own data folder; today from the first run of both sides, tuned from the
+last, his switch on only).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 19.3 (strike 8.9, shout 4.0, copies 3.2, rockfall 3.3) | **29.7** (strike 6.5, shout 8.2, copies 7.9, rockfall 7.3) | |
+| moves to dodge a minute (good) | 20.4 | **25.7** | 34 |
+| warnings, s | strike 1.00, shout 1.00, rocks 0.63, copies 0.99 | **strike 0.71, shout 0.71, rocks 0.67, copies 0.79** | 0.7-0.9 |
+| good: hits taken a minute | 1.1 | **3.4** | 5.0 |
+| good: flasks, falls | 0, 0 | **0, 0** | 1, 1 in 10 at most |
+| good: fight, s | 50 | **52** | 55 |
+| careless: falls, flasks, fight | 0, 0, 46 s | **1.8, 2.3, 50 s** | 2-3 falls |
+| basic blow (the strike) | 8% | **13%** | 11% |
+| heaviest blow (the rockfall's first rock) | 9% | **19%** | 25% |
+| worst move or chain, top of roll | 30% (the strike, the Warlock) | **74% (the strike and then the shout, the Warlock)** | 80% at most |
+| worst one harder blow | none harder | **43% (the rockfall's first rock)** | 60% at most |
+| his life | 5016 | **5518** | |
+
+Within a fifth of the targets: his warnings, his fight, his blows (the strike a little over, 13 of 11). Under: **his moves to
+dodge** (25.7 of 34: four moves begun every 8 s; his strike walks up to the hero first) and **the good player's hits** (3.4 of 5)
+and **flasks** (none): his heaviest blow is held under its target by rule 3 (below). The careless player falls 1.8 times (2-3).
+
+### What was favoured, and why
+
+- **Quicker, not harder, first.** His waits all but gone (0 to 0.1 s after a move, from 0.5 to 0.7), his strike and shout ×1.4 and
+  his copies' clock ×1.25 (every warning into the band or at its foot), his shout, copies and rockfall three times as often or
+  more.
+- **His strike begins his shout**, so his echo of the one meets the other: his procession.
+- **His copies as today** (part b, rule 8): with them at his ×2, their blows set his breath going (2.5 s of today's blows after a
+  harder one) and held his own blows down; at today's, his own land harder more often, so his rockfall's rocks came down from ×1.8
+  to ×1.4 to keep rule 3.
+- **His rockfall his heaviest** (×2.8 in all: its first rock 19% of a hero), held there by rule 3: at ×1.8 its first rock at the
+  top of its roll took 84% of a hero, past the 60% for one harder blow.
+- **His life ×1.1**: a good fight 52 s (part h said a little less life; the fight run finds his fight 50 s today, not 65).
+
+### The tries (his switch on; one fight a hero a player)
+
+| Try | What changed | Moves to dodge | Good: hits | Careless: falls | Basic, heaviest | Worst move or chain, one harder blow |
+|---|---|---|---|---|---|---|
+| A | hit 1.4, strike and shout ×1.15, rockfall's ×2.5 | 24.4 | 1.1 | | | |
+| B | life 1.1, hit 1.5, rates 1.3 | 27.3 | 1.8 | 0.3 | , 18% | |
+| C | hit 1.7, rates 1.4, copyRate 1.25, rockfall's ×2.4 | 28.1 | 2.6 | 0.8 | , 15% | |
+| D | hit 1.9, his strike chained to his shout, rockfall's ×3.2 | | 3.4 | 1.2 | , 32% | , **84% (broken)** |
+| E | copies ×1.3, rockfall ×1.2, rockfall's ×2.3 | 27.0 | 3.4 | 1.3 | 11%, 28% | 56%, 50% |
+| F | hit 2.1, rockfall's ×2.1 | | | | , 35% | , **70% (broken)** |
+| G | hit 2, rockfall's ×1.8 (his copies at his ×2) | 26.2 | 3.4 | 1.2 | 13%, 22% | 52%, 44% |
+| H | G, his copies as today | 26.3 | 3.5 | 1.3 | 15%, 31% | **95%, 84% (broken)** |
+| I | H, hit 2.3 | 26.9 | 2.7 | 2.5 | 14%, 35% | **102%, 84% (broken)** |
+| J | H, hit 1.8, rockfall's ×1.3 | 26.2 | 2.9 | 1.2 | 15%, 16% | 66%, 43% |
+| K | H, rockfall's ×1.2 | 27.5 | 2.9 | 0.8 | 13%, 17% | 64%, 45% |
+| **L, the table** | H, rockfall's ×1.4 | **25.7** | **3.4** | **1.8** | **13%, 19%** | **74%, 43%** |
+
+(A blank: not read in that try. The runs are noisy, ±2 moves a minute and ±0.5 hits; the run counts a copy's blow landing in one
+of his moves as that move's.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=cantor`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
+  `WS_PROFILE_FILEWORDS=1`, xvfb): the good Warrior against him, 30 s his switch off and then on; 15 frames a second, 1266 by 584.
+  The film's Cantor is floor 8's second (Power, Twin). Off: ten moves, his strike and shout warned 1.0 s, his rocks 0.67; one blow
+  lands (his shout, 11% of the Warrior), and his life goes from 6521 to 2984. On: sixteen moves (his copies three times and his
+  rockfall four, from once and twice), his strike and shout warned 0.71 s, his rocks 0.52 to 0.67; two blows land (his shout, 7% and
+  22%), the Warrior's Barrier down to nothing near the end, and his life goes from 7173 to 3129.
+- **His yes** to the film, and his switch goes on (`LIVE["cantor"] = true`).
+- Then the side bosses of floor 9 (part h's order): the Troll Chieftain and the Mist Wolf. The fight run has no floor for them yet
+  (`FLOOR_OF`, `check_boss_profile.gd`): to be set up first.
+
 ---
 
 ## The choice for him

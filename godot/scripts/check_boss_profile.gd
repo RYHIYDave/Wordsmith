@@ -48,6 +48,8 @@ const CF := preload("res://scripts/act1/colossus_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const FM := preload("res://scripts/fleshmancer.gd")
 const MM := preload("res://scripts/monster_moves.gd")
+const QN := preload("res://scripts/act1/queen.gd")
+const CN := preload("res://scripts/act1/cantor.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -254,6 +256,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		_eye_moves = {}
 		h.world = CF.stone_to_world(Colossus.stone_of(boss), 8.5, 6.5)
 		boss.wake_up()
+	if kind == "queen" or kind == "cantor":
+		# (THE CARRION QUEEN AND THE CANTOR: woken as the fight begins. The run sets the hero down 6 tiles before her perch; there,
+		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
+		# own place, not the game's, where she is woken as he comes up onto her eyrie)
+		boss.wake_up()
 	h._place()
 	var good := player == "good"
 	var whole: float = h.max_barrier + h.max_life
@@ -296,7 +303,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var film_i := 0
 	# (WS_PROFILE_FILM_FROM: the film begins this many seconds into the fight, the fight played unfilmed till then; 0)
 	var film_from := float(OS.get_environment("WS_PROFILE_FILM_FROM")) if film_dir != "" and OS.has_environment("WS_PROFILE_FILM_FROM") else 0.0
-	while (t < cap and not boss.dead) if film_dir == "" else t < film_for + film_from:
+	# (a film ends as he falls, too: the Carrion Queen's, 5 Dec 2026, filmed on past her fall, never began its next side)
+	while (t < cap and not boss.dead) if film_dir == "" else (t < film_for + film_from and not boss.dead):
 		if film_dir != "" and t >= film_from:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
@@ -311,6 +319,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s; the target %.1f tiles off (r %.1f, real %s), the hero at %s" % [t, player,
 				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act,
 				h.world.distance_to(Vector2(tg0["at"])), float(tg0["r"]), str(tg0["real"]), str(h.world)])
+			if kind == "queen":
+				print("BOSSPROFILE trace   the Queen: at %s, her spot (%.2f, %.2f), mode %s, wait %.2f, cds %s, roamT %.2f, sees him %s, home %s" % [str(boss.world),
+					float(boss.h2.a1.get("hx", 0.0)), float(boss.h2.a1.get("hy", 0.0)), boss.h2.mode, float(boss._cd), str(boss.h2.cds),
+					float(boss.h2.a1.get("roamT", -1.0)), str(boss.mgr.sees(boss.world, h.world)), str(boss.h2.a1.get("home", 0))])
 		# (his moves, begun and chained)
 		if act_now != null and not is_same(act_now, prev_act):
 			begun += 1
@@ -389,6 +401,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 					mark_t = t
 		if kind == "warden":
 			_warden_bolts(boss, t, dangers, warned)
+		if kind == "cantor":
+			_cantor_copies(boss, t, dangers, warned)
 		if kind == "fleshmancer":
 			# (the Fleshmancer's second fan of shards, read as it is drawn up: its aim is taken then, in the first one's gaps)
 			for p in perils.list:
@@ -566,6 +580,36 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	elif kind == "fleshmancer":
 		# (THE FLESHMANCER: all he does is read from what he sends out, as it is laid: _mark_danger)
 		return
+	elif kind == "cantor":
+		# (THE CANTOR, turned no more once a move is begun: his staff strike the lane to where his bell comes down and, a beat later,
+		# its echo round that spot, read as one from his start; his shout the wave out before him and back, from his start; his
+		# copies and his rockfall strike nothing themselves: their rocks and the copies' moves are read as they come, _mark_danger
+		# and _cantor_copies)
+		var s := CN.singer(boss.world, boss.face, int(act["hand"]))
+		match id:
+			"cantor:strike":
+				d = {"shape": "fn", "fn": _cn_strike.bind(s), "len": 1.0 / rate, "until": t + (1.0 + float(CN.STRIKE["echo"]) + 0.05) / rate}
+			"cantor:shout":
+				d = {"shape": "fn", "fn": _cn_shout.bind(s), "len": 1.0 / rate, "until": t + (float(CN.SHOUT["back"]) + float(CN.SHOUT["out"]) + 0.05) / rate}
+			_:
+				return
+	elif kind == "queen":
+		# (THE CARRION QUEEN, turned no more once a move is begun (act1.gd start_act), each read from her start to its blow: her rake
+		# the wedge before her (0.2 to 3.4 tiles, widening); her gust the cone before her to 7 tiles; her dive the ring 4 tiles
+		# before her and her line to it. Her call and her Eclipse strike nothing themselves (her flock's dives in its dark are read
+		# from their lines: _mark_danger); her flight home at the last of her life is not read)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hit := float(a["hit"])
+		match id:
+			"queen:rake":
+				d = {"shape": "fn", "fn": _qn_rake.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"queen:gust":
+				d = {"shape": "fn", "fn": _qn_gust.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"queen:dive":
+				d = {"shape": "fn", "fn": _qn_dive.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -670,6 +714,21 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					d = {"shape": "lane", "at": Vector2(p["x"], p["y"]), "face": Vector2(p["fx"], p["fy"]), "hand": 1, "f0": -0.6, "f1": float(p["d"]) + Stag.ANTLERS + 0.6 + PAD,
 						"l0": -float(C["half"]) - PAD, "l1": float(C["half"]) + PAD, "len": (float(C["strike"][0]) - float(C["aim"])) / rate,
 						"until": t + (float(C["crash"]) + 0.05) / rate, "label": "charge lane", "show": float(C["aim"]) / rate}
+				"cantor:rock":
+					# (THE CANTOR's rocks coming down: round where one of his picture's lands; on its tile, one of floor 8's rockfall's)
+					var left := float(p["hit"]) - float(p["t"])
+					var c := Vector2(p["x"], p["y"])
+					var rr: float = (float(CN.ROCKFALL["heroR"]) if int(p["a"]) == 1 else float(CN.ROCKFALL["r"])) + PAD * 0.5
+					if int(p["a"]) == 1:
+						d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return absf(q.x - c.x) <= rr and absf(q.y - c.y) <= rr, "len": left, "until": t + left + 0.1, "label": "rock"}
+					else:
+						d = {"shape": "circle", "c": c, "r": rr, "len": left, "until": t + left + 0.1, "label": "rock"}
+				"queen:vdive":
+					# (THE CARRION QUEEN's flock diving at him in her Eclipse's dark: its line marked from out of the dark to where he
+					# stood, struck as it comes)
+					var left := -float(p["t"])
+					d = {"shape": "fn", "fn": _qn_vdive.bind(Vector2(p["x"], p["y"]), Vector2(p["b"], p["c"])), "len": left, "until": t + left + 0.1,
+						"label": "flock dive"}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -776,6 +835,80 @@ func _warden_bolts(boss, t: float, dangers: Array, warned: Array) -> void:
 		var to_h: float = maxf(0.0, (h.world - from).dot(dir))
 		_born(boss, {"shape": "lane", "at": from, "face": dir, "hand": 1, "f0": -0.3, "f1": reach + 0.3, "l0": -0.5 - PAD, "l1": 0.5 + PAD,
 			"len": to_h / sp, "until": t + reach / sp + 0.05, "label": "bolt", "quiet": true}, t, dangers, warned)
+
+
+## (the Carrion Queen's rake, gust and dive, as queen.gd rake_strikes, gust_strikes and dive_strikes read them, the player's margin on
+## each)
+static func _qn_rake(q: Vector2, at: Vector2, f: Vector2) -> bool:
+	var r: Vector2 = Chained.from_figure(at, f, 1, q)
+	return r.x >= float(QN.RAKE["from"]) - PAD and r.x <= float(QN.RAKE["to"]) + PAD and absf(r.y) <= QN.rake_half(maxf(0.0, r.x)) + PAD
+
+
+static func _qn_gust(q: Vector2, at: Vector2, f: Vector2) -> bool:
+	var r: Vector2 = Chained.from_figure(at, f, 1, q)
+	return r.x > -0.3 - PAD and r.x <= float(QN.GUST["far"]) + PAD and absf(r.y) <= float(QN.GUST["wide"]) + float(QN.GUST["spread"]) * maxf(0.0, r.x) + PAD
+
+
+static func _qn_dive(q: Vector2, at: Vector2, f: Vector2) -> bool:
+	var D: Dictionary = QN.DIVE
+	var r: Vector2 = Chained.from_figure(at, f, 1, q)
+	return Vector2(r.x - float(D["at"]), r.y).length() <= float(D["r"]) + PAD or (r.x >= float(D["line"]) - PAD and r.x <= float(D["at"]) and absf(r.y) <= float(D["half"]) + PAD)
+
+
+## (the Cantor's staff strike (one who sings `s`: him or a copy): from just behind him to past where the bell comes down, within its
+## half to either side of that line; and its echo round that spot; the player's margin on each)
+static func _cn_strike(q: Vector2, s: Dictionary) -> bool:
+	var r: Vector2 = Chained.from_figure(s["at"], s["f"], int(s["hand"]), q)
+	var S: Dictionary = CN.STRIKE
+	if r.x > -0.2 - PAD and r.x <= float(S["spot"][0]) + float(S["beyond"]) + PAD and absf(r.y - float(S["spot"][1])) <= float(S["half"]) + PAD:
+		return true
+	return q.distance_to(CN.strike_spot(s)) <= float(S["echoR"]) + PAD
+
+
+## (his shout: the wave's reach before him, going out and coming back, as wide as it goes)
+static func _cn_shout(q: Vector2, s: Dictionary) -> bool:
+	var S: Dictionary = CN.SHOUT
+	var c := CN.shout_from(s)
+	var r: Vector2 = Chained.from_figure(c, s["f"], int(s["hand"]), q)
+	var d := r.length()
+	if d > float(S["reach"]) + float(S["r0Back"]) + float(S["thick"]) + PAD or d < float(S["r0"]) - float(S["thick"]) - PAD:
+		return false
+	return absf(atan2(r.y, r.x)) <= float(S["half"]) + PAD / maxf(1.0, d)
+
+
+## (his copies, read as each turns to the hero and begins his last move: its strike or its shout, on its own clock (its rockfall's
+## rocks are read as they are laid))
+func _cantor_copies(boss, t: float, dangers: Array, warned: Array) -> void:
+	for p in boss.mgr.perils.list:
+		if str(p["kind"]) != "a1" or str(p["a1"]) != "cantor:copy" or p.get("src") != boss or p.has("_pf2"):
+			continue
+		if not (int(p["done"]) & CN.BEGUN) or (int(p["done"]) & CN.FADING):
+			continue
+		p["_pf2"] = true
+		var which := int(p["a"])
+		if which == 2:
+			continue
+		var s := CN.singer(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]))
+		var T: float = CN.copy_t(p)
+		var cr: float = float(p.get("cr", 1.0))
+		var d := {}
+		if which == 0:
+			d = {"shape": "fn", "fn": _cn_strike.bind(s), "len": maxf(0.0, 1.0 - T) / cr, "until": t + (1.0 + float(CN.STRIKE["echo"]) + 0.05 - T) / cr, "label": "copy strike"}
+		else:
+			d = {"shape": "fn", "fn": _cn_shout.bind(s), "len": maxf(0.0, 1.0 - T) / cr, "until": t + (float(CN.SHOUT["back"]) + float(CN.SHOUT["out"]) + 0.05 - T) / cr, "label": "copy shout"}
+		_born(boss, d, t, dangers, warned)
+
+
+## (a dive of her flock in her Eclipse's dark: within its reach of where it strikes, or along the last of its line)
+static func _qn_vdive(q: Vector2, to: Vector2, from: Vector2) -> bool:
+	var E: Dictionary = QN.ECLIPSE
+	if q.distance_to(to) <= float(E["hitR"]) + PAD:
+		return true
+	var L := maxf(1e-9, to.distance_to(from))
+	var u := (to - from) / L
+	var rel := q - from
+	var along := rel.dot(u)
+	return along >= L - float(E["tail"]) - PAD and along <= L + PAD and absf(rel.cross(u)) <= float(E["half"]) + PAD
 
 
 ## (his rings `group` of hands: within a hand's reach of one, with the player's margin)

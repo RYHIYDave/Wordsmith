@@ -39,6 +39,9 @@
 ## its slam). THE FLESHMANCER (fleshmancer.gd, perils.gd): each move's rate, after, cooldown, first and hit, blinkEvery and crowd.
 ## THE WARDEN (monster.gd, a boss of the old kind, monster_moves.gd; monsters.gd his bolts): each move's rate, after, cooldown,
 ## first and hit (swing, bolts, lockdown, summon).
+## THE CARRION QUEEN (act1.gd; queen.gd her own: pace, roamEvery, roamAfter; queen_marks.gd: vdiveWarn, vdiveEvery, her flock's
+## dives in her Eclipse her move "eclipse"). THE CANTOR (act1.gd; cantor.gd, cantor_marks.gd: copyRate; his rocks his move
+## "rockfall", his copies' blows his move "copies").
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -47,9 +50,10 @@ static var BOSS_FEAR := true
 ## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
 ## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye and the
 ## Ossuary Amalgamation: on, at his yes to their films (4 Dec 2026: “All three (Recommended)”). The Fleshmancer and the Warden:
-## on, at his yes to their films (5 Dec 2026: “Both (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...`
+## on, at his yes to their films (5 Dec 2026: “Both (Recommended)”). The Carrion Queen and the Cantor: on, at his yes to their
+## films (5 Dec 2026: “Both (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...`
 ## off; a check or the profile run turns one with `set_live`.)
-static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true}
+static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true}
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -159,6 +163,42 @@ const TABLE := {
 		"bolts": {"after": 2.0, "cooldown": 3.5},
 		"lockdown": {"rate": 1.2, "after": 2.0, "cooldown": 8.0, "hit": 1.2},
 		"summon": {"first": 16.0, "cooldown": 28.0},
+	},
+	# THE CARRION QUEEN (floor 7, QUICK): TUNED by Build in the fight run to her profile (docs/gameplay/bosses_and_barrier.md part p).
+	# HER OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first,
+	# near, far, chain, hit) and her own (queen.gd, queen_marks.gd): "pace" her hops as quick (each as long), "roamEvery" how long
+	# she stands before she hops to another spot (times today's 2 to 3.5 s), "roamAfter" the chance of a hop after a move (0.5
+	# today), "vdiveWarn" and "vdiveEvery" her flock's dives in her Eclipse (each line marked 0.7 s first, every 1.4 s today; each
+	# a blow of her move "eclipse"). Her waits gone (0.35 to 0.5 s after a move today); her rake and her gust x1.85 (warned 0.58 s,
+	# from 1.07), the gust every 2 s (8); her dive x2.3 (warned 0.70 s, from 1.60), every 2 s (7), her call and her Eclipse x1.5;
+	# she hops off at once when nothing is in reach (0.4 to 0.7 s), her hops x2.5; her flock dives every 1.2 s, warned 0.55 s; her
+	# blows x3.4 (her rake 19% of a hero, from 8%), her dive and her flight home under it (x0.65 and x0.7: her flight home a third,
+	# her heaviest, under the cap at the top of their roll); her life x1.4 (a good fight 41 s, from 31).
+	"queen": {
+		"life": 1.4, "hit": 3.4, "pace": 2.5, "roamEvery": 0.2, "roamAfter": 0.5, "vdiveWarn": 0.55, "vdiveEvery": 1.2,
+		"rake": {"rate": 1.85, "after": 0.0},
+		"gust": {"rate": 1.85, "after": 0.0, "cooldown": 2.0},
+		"dive": {"rate": 2.3, "after": 0.0, "cooldown": 2.0, "first": 2.0, "hit": 0.65},
+		"home": {"hit": 0.7},
+		"call": {"rate": 1.5},
+		"eclipse": {"rate": 1.5},
+	},
+	# THE CANTOR (floor 8, a CASTER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part q)
+	# and his outline (part h: everything he does echoes a beat later). HIS OWN SWITCH OFF (LIVE above) till his
+	# yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first, chain, hit; his walk's "pace") and his own
+	# (cantor.gd, cantor_marks.gd): "copyRate", his copies' clock and pictures once they begin his last move; his rocks are blows
+	# of his move "rockfall" and his copies' (their rocks too) of "copies" (each its own blow multiplier: his copies' x0.5 of his
+	# x2, so they land as today: part b, rule 8, keeps his copies as today). His waits all but gone (0.5 to 0.7 s after
+	# a move today: 0 to 0.1); his strike and his shout x1.4 (warned 0.71 s, from 1.0), the shout every 2.5 s (8) and begun at
+	# once on a strike; his copies x1.3, every 3.5 s (13), their own clock x1.25 (warned 0.79 s, from 0.99); his rockfall x1.2,
+	# every 4.5 s (14); his walk x1.6; his blows x2 (his strike 13% of a hero, from 8%), his rockfall's rocks x1.4 on top (the
+	# first of them his heaviest, a fifth); his life x1.1 (a good fight 52 s, from 50).
+	"cantor": {
+		"life": 1.1, "hit": 2.0, "pace": 1.6, "copyRate": 1.25,
+		"strike": {"rate": 1.4, "after": 0.0, "chain": "shout"},
+		"shout": {"rate": 1.4, "after": 0.1, "cooldown": 2.5},
+		"copies": {"rate": 1.3, "after": 0.1, "cooldown": 3.5, "first": 3.0, "hit": 0.5},
+		"rockfall": {"rate": 1.2, "after": 0.1, "cooldown": 4.5, "first": 4.0, "hit": 1.4},
 	},
 }
 
