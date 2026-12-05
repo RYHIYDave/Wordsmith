@@ -10,7 +10,7 @@
 // the prison town is left behind. Floor 10's way on brings him in through its city gate (`CAMP.arrive`); its way on to floor 11
 // is the barricaded street off to the right (the art chat's proposal, its look still to come: `CAMP.onward`).
 
-import { campPlace } from '../art/hub2_camp';
+import { CITY_TOWN_CLEAR, CLEAR_ONWARD, campPlace } from '../art/hub2_camp';
 // (the camp as laid with its way out to floor 11 open, `campPlace(false, true)`: its cart barricade hauled aside, the art chat's
 // mockup/act2-hub at ae89b00, with his yes in the art chat by 11:06, 23 Oct, “Yes, send to main (Recommended)”)
 import type { TownKind } from '../art/hub2_camp';
@@ -26,6 +26,11 @@ import type { Floor } from './types';
 export const CAMP_DRESS = 110;
 /** Where he comes in from floor 10 (in through the city gate, at its mouth, as the art chat's film has it); where its way on to floor 11 takes him (a few tiles into the barricaded street, past the cart). */
 export const CAMP = { arrive: { x: 13.6, y: 22.5 }, onward: { x: 40.5, y: 26.5 } } as const;
+
+/** Where its way on into the city is (CITY_TOWN_CLEAR on: art/hub2_camp.ts CLEAR_ONWARD, out of the narrow street to the yard by its mouth). */
+export function campOnward(): { x: number; y: number } {
+  return CITY_TOWN_CLEAR.on ? { x: CLEAR_ONWARD.x, y: CLEAR_ONWARD.y } : { x: CAMP.onward.x, y: CAMP.onward.y };
+}
 
 /** The camp's pieces that move, at the art's frames a second (`Laid.anim`). */
 export const CAMP_ANIM: ReadonlyMap<string, number> = new Map(campPlace(false, true).dress.filter((l) => l.anim && !l.on).map((l) => [l.name, l.anim as number]));
@@ -113,7 +118,7 @@ export function makeCamp(seed: number, tradesOpen: boolean): Level {
     areas: [],
     lanes: [],
     holds: [],
-    exit: { ...CAMP.onward },
+    exit: { ...campOnward() },
     arrive: { ...CAMP.arrive },
     zones,
     squares: pl.squares,
@@ -177,7 +182,7 @@ export function makeCamp(seed: number, tradesOpen: boolean): Level {
     way: way ? { ...way, awake: false, warpAt: null } : null,
     gate: -1,
     shaft: null,
-    onward: { x: CAMP.onward.x, y: CAMP.onward.y, awake: true, warpAt: null },
+    onward: { ...campOnward(), awake: true, warpAt: null },
   };
   return level;
 }

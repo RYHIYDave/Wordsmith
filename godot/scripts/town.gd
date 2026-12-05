@@ -179,7 +179,8 @@ const FM_NEAR := 4.0
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else CAMP_DIR if camp else DIR) + "/layout.json"))
+	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
+	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
 	if LEXICON_IN_STASH:
 		# (THE PRISON TOWN: the tile it stood on, in the very middle of the hall, is floor to walk again: nothing is drawn there, and

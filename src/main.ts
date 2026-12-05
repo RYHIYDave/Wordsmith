@@ -104,6 +104,7 @@ import { sheetCuts, sheetWhere, spriteCovers } from './engine/px';
 import type { Sprite } from './engine/px';
 import { EVEN_PIXELS, RES, createScreen } from './engine/screen';
 import { ACT2_WALLS } from './render/act2_walls';
+import { CITY_TOWN_CLEAR } from './art/hub2_camp';
 import { ARC_CHAIN, ARRIVAL_LINES, BODIES, BOSS_INTRO, CLASSES, COMBO, FIRST_LEVELS, FLOOR_CARD_FIRST, FLOOR_NAMES, HAND_IN, LEVEL_SELECT, MONSTER_ATTACKS, NEW_MONSTERS, NEW_WEAPONS, OWN_MOVES, PACK_LOOK, SKILLS, SLOT_OPENS, TUNE, useFirstLevels } from './game/defs';
 import type { Limit } from './game/defs';
 import { ALTAR_GOES } from './game/act1_holds';
@@ -3314,6 +3315,8 @@ function start(carried: unknown, hot: HotHook | undefined): void {
     },
     /** (ACT 2: the walls toward the eye standing whole, seen through round whoever is behind them: render/act2_walls.ts; on at his word) Its switch, for the pictures and playtests: set it before coming onto a floor. */
     act2Walls: ACT2_WALLS,
+    /** (THE CITY TOWN CLEARED, art/hub2_camp.ts CITY_TOWN_CLEAR, off until his yes) For the Godot version's recording of it: set it before coming into the camp. */
+    cityTownClear: CITY_TOWN_CLEAR,
     /** (THE PRISON'S STORIES, game/stories.ts: floors 1 to 4's rooms of the way laid as their stories; off until his yes) Its switch, for the pictures and playtests: set it before coming onto a floor. */
     stories: STORIES,
     /** (FLOOR 5'S STORY: its pieces' switch, art/lair_story.ts LAIR_STORY, off until his yes) For the pictures and playtests: set it before coming onto floor 5. */
