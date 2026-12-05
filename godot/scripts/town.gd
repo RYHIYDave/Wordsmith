@@ -167,6 +167,9 @@ var rim_node = null
 ## (CAGE_RISES: whether the cage has come up yet, set before the town is laid; and what stands on the shaft's tile, town_cage.gd)
 var cage_up := true
 var cage = null
+## (THE CITY TOWN'S MOMENTS, the gatehouse's: the camp's gate in its layers, city_gate.gd; null with its switch off)
+const CityGate := preload("res://scripts/city_gate.gd")
+var city_gate = null
 ## (THE TOWN'S STAIRS BLOCKED: this town laid with them blocked, as its look shows them: their top step shut, no walk down; the
 ## line by them said this visit)
 var stairs_blocked := false
@@ -220,6 +223,8 @@ func _ready() -> void:
 	if camp or rim:
 		_sounds()
 		_lay_gate()
+		if camp:
+			_lay_city_gate()
 		if rim:
 			_rim_ready()
 		return
@@ -265,6 +270,22 @@ func _ready() -> void:
 	_lay_gate()
 	_block_stairs()
 	_show()
+
+
+## THE CITY TOWN'S MOMENTS, the gatehouse's (city_gate.gd, its switch CITY_MOMENTS_GATE): the camp's gate as the story has it
+## now, before he comes in (its moments, as he does: city_gate.gd arrive): the portcullis raised until it has dropped behind him,
+## down after; the Order's banner until it has been seen to come down, the city's after.
+func _lay_city_gate() -> void:
+	if not CityGate.on() or main == null or main.look == null or not main.look.has_meta("city_gate_item"):
+		return
+	city_gate = CityGate.new()
+	city_gate.look = main.look
+	city_gate.main = main
+	city_gate.hero = hero
+	city_gate.sfx = sfx
+	city_gate.port = "shut" if loot.gate_dropped else "raised"
+	city_gate.banner = "city" if loot.banner == "down" else "order"
+	add_child(city_gate)
 
 
 ## THE TOWN'S STAIRS BLOCKED: laid with them shown blocked (town_stairs.gd `blocked`, set by main.gd as the town is laid, by its

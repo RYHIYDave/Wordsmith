@@ -261,6 +261,10 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "block": -1 - int(p[6])}
 			else:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": _sheets[int(p[6])]}
+		# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: the camp's gate laid in layers, its own picture
+		# of it swapped for their base)
+		if place.begins_with("camp") and preload("res://scripts/city_gate.gd").on():
+			preload("res://scripts/city_gate.gd").lay(self)
 		_ready2()
 		return
 	_sheet = load(DIR + place + ".png")
@@ -2414,6 +2418,11 @@ const WIN_FAINT := 0.15
 const WIN_OPEN := 0.2
 var _wb: Array = []
 static var _win_shader: Shader = null
+## (A SECOND WINDOW, on something rather than round him: city_gate.gd's, over the camp's gate while its moments play and while
+## he is near it, so the houses' bits in front of it never hide it: clear through at its middle, none of them left. Empty,
+## none. "mid" and "r" picture pixels, "d" the depth of what it opens onto: only the bits in front of that open; "on" whether
+## it is wanted open now.)
+var spot_window := {}
 
 
 static func win_shader() -> Shader:
@@ -2425,6 +2434,10 @@ uniform vec2 mid = vec2(0.0);
 uniform vec2 r = vec2(112.0, 116.0);
 uniform float open = 0.0;
 uniform float faint = 0.15;
+uniform vec2 mid2 = vec2(0.0);
+uniform float faint2 = 0.0;
+uniform vec2 r2 = vec2(1.0, 1.0);
+uniform float open2 = 0.0;
 varying vec2 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
@@ -2433,7 +2446,10 @@ void fragment() {
 	float q = length((world - mid) / r);
 	float k = (1.0 - faint) * open;
 	float cut = q < 0.55 ? k : (q < 1.0 ? k * (1.0 - (q - 0.55) / 0.45) : 0.0);
-	COLOR.a *= 1.0 - cut;
+	float q2 = length((world - mid2) / r2);
+	float k2 = (1.0 - faint2) * open2;
+	float cut2 = q2 < 0.55 ? k2 : (q2 < 1.0 ? k2 * (1.0 - (q2 - 0.55) / 0.45) : 0.0);
+	COLOR.a *= 1.0 - max(cut, cut2);
 }
 """
 	return _win_shader
@@ -2446,15 +2462,23 @@ func _wall_windows(dt: float) -> void:
 	var mid := feet - Vector2(0, WIN_UP)
 	var win := Rect2(mid - Vector2(WIN_RX, WIN_RY), Vector2(WIN_RX, WIN_RY) * 2.0)
 	var hd: float = _hero.world.x + _hero.world.y
+	var sw := spot_window
+	var spot := Rect2()
+	if not sw.is_empty():
+		spot = Rect2(sw["mid"] - sw["r"], sw["r"] * 2.0)
 	for e in _wb:
 		var behind: bool = hd < float(e["d"]) - 0.5 and win.intersects(e["box"])
 		var a: float = e["a"]
 		var to := minf(1.0, a + dt / WIN_OPEN) if behind else maxf(0.0, a - dt / WIN_OPEN)
 		e["a"] = to
+		var over: bool = not sw.is_empty() and bool(sw["on"]) and float(e["d"]) > float(sw["d"]) and spot.intersects(e["box"])
+		var a2: float = e.get("a2", 0.0)
+		var to2 := minf(1.0, a2 + dt / WIN_OPEN) if over else maxf(0.0, a2 - dt / WIN_OPEN)
+		e["a2"] = to2
 		var n: Sprite2D = e["node"]
 		if not is_instance_valid(n):
 			continue
-		if to <= 0.0:
+		if to <= 0.0 and to2 <= 0.0:
 			if n.material != null:
 				n.material = null
 			continue
@@ -2469,6 +2493,10 @@ func _wall_windows(dt: float) -> void:
 		if behind:
 			m.set_shader_parameter("mid", mid)
 		m.set_shader_parameter("open", to)
+		if not sw.is_empty():
+			m.set_shader_parameter("mid2", sw["mid"])
+			m.set_shader_parameter("r2", sw["r"])
+		m.set_shader_parameter("open2", to2)
 
 
 ## How many of the walls' bits are open round him now (THE WALLS STANDING WHOLE).
