@@ -43,6 +43,9 @@ const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH: its three figures, their lists the breach's own (assets/breach/lists.json): the lesser
+## fleshmancer, the tide's dead, the Ossuary Golem he raises out of the heap: diggers_breach.gd lay_floor)
+const BREACH_FIGURES := ["breachfm", "breachdead", "breachgolem"]
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (a monster whose figure's pictures are held only near him is drawn from them within this many tiles of him: past what he can see
 ## of it, a tall one on a phone held upright among them (its screen reaches about 25 tiles from him at its corners); monsters.gd
@@ -420,6 +423,8 @@ var h2 = null
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
+var sleep_list := ""
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -495,11 +500,12 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		h2.begun(self)
 
 
-## Called up out of the ground (the Warden's dead): `secs` till it is out.
-func rise(secs: float) -> void:
+## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
+## the tide's "out" through the breach: diggers_breach.gd).
+func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
-	_set_list("crawl")
+	_set_list(list, true)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -743,7 +749,7 @@ func step(dt: float, hero) -> void:
 		elif bare and art.has("walkBare"):
 			_set_list("walkBare" if moved else "standBare")
 		else:
-			_set_list("walk" if moved else "idle")
+			_set_list("walk" if moved else (sleep_list if state == "sleep" and sleep_list != "" else "idle"))
 	_place()
 	_show()
 	queue_redraw()

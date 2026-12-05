@@ -42,7 +42,8 @@ import { levels2 } from './levels2';
 import { YARD_N, layYard, yardOn } from './yard';
 import { GROUNDS_HALL, groundsHere } from './grounds_way';
 import { ROW, cellRowHere, fillRow, type CellFill, type CellRowFloor, type RowPart } from './cell_row_way';
-import { LONGER, PRISON, longerPrison } from './longer_floors';
+import { LONGER, OSSUARY, PRISON, longerOssuary, longerPrison } from './longer_floors';
+import { breachGround } from './diggers_breach_way';
 import { ARENA } from './furnace_arena';
 import type { Floor, MonsterKind, PackSpot, PropKind, PropSpot, Room, RoomKind } from './types';
 
@@ -209,9 +210,14 @@ let sidesNow: number[] | null = null;
  */
 let prisonLonger = false;
 let reserved: Rect[] = [];
-/** The map's largest span, either way, for the floor being planned (SPAN_MAX; PRISON.span on a longer Prison floor). */
+/**
+ * FLOOR 4 LONGER, WITH THE DIGGERS' BREACH (game/longer_floors.ts OSSUARY, behind LONGER.floors[4], off): the floor being planned is
+ * it (set by `planLevel`); the breach's ground is kept clear as the Stoker's arena's is (`reserved`: growBreach).
+ */
+let ossuaryLonger = false;
+/** The map's largest span, either way, for the floor being planned (SPAN_MAX; PRISON.span on a longer Prison floor, OSSUARY.span on floor 4 longer). */
 function spanMax(): number {
-  return prisonLonger ? PRISON.span : SPAN_MAX;
+  return prisonLonger ? PRISON.span : ossuaryLonger ? OSSUARY.span : SPAN_MAX;
 }
 /** True if `r` comes within `pad` tiles of the ground kept clear. */
 function nearReserved(r: Rect, pad: number): boolean {
@@ -232,6 +238,8 @@ const CORRIDOR_PACKS_MAX = 4;
 export function pathRoomCount(depth: number): number {
   const n = Math.min(PATH_MAX, PATH_MIN + ((Math.max(1, depth) - 1) >> 1));
   // (FLOORS 3 AND 5 LONGER: its plain rooms more, and floor 5's temple's rooms more: game/longer_floors.ts PRISON)
+  // (FLOOR 4 LONGER: its plain rooms more: game/longer_floors.ts OSSUARY)
+  if (longerOssuary(depth)) return n + OSSUARY.path;
   return longerPrison(depth) ? n + (PRISON.path[depth] ?? 0) + (depth === 5 ? PRISON.temple.rooms : 0) : n;
 }
 
@@ -245,6 +253,8 @@ export function monsterBudget(depth: number): number {
   if (FIRST_LEVELS.on && depth <= 1) return FIRST_DUNGEON.budget;
   const n = Math.min(230, 120 + 8 * (Math.max(1, depth) - 1));
   // (FLOORS 3 AND 5 LONGER: half as much again: game/longer_floors.ts PRISON)
+  // (FLOOR 4 LONGER: game/longer_floors.ts OSSUARY)
+  if (longerOssuary(depth)) return Math.round(n * OSSUARY.budget);
   return longerPrison(depth) ? Math.round(n * PRISON.budget) : n;
 }
 
@@ -782,6 +792,14 @@ interface Plan {
   row?: RowPlan;
   /** (FLOORS 3 AND 5 LONGER, floor 3) THE STOKER'S WAY: its last room (the arena's hallway comes out of it) and the way out of it. */
   stoker?: StokerWay;
+  /** (FLOOR 4 LONGER) THE DIGGERS' BREACH: its host room, and the ground of its drift's first leg (kept clear: it moves as the plan settles). */
+  breach?: BreachPlan;
+}
+
+/** (FLOOR 4 LONGER) THE DIGGERS' BREACH as planned: the host room (a room of the main way), and its drift's ground among `reserved`. */
+interface BreachPlan {
+  host: number;
+  drift: Rect;
 }
 
 /** THE CELL ROW as planned: its rooms by id, its cells (hall A's four, then hall B's), the ways from courtyard 1 and to courtyard 5 (by their place among the corridors). */
@@ -954,6 +972,51 @@ function growStokerWay(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathL
  * room and corridor; where none can be, a second room on from the first and a way from that. `skip(i, j)`: a span not to be
  * gone round (the gate's). True if one was laid. (Tried again, with rooms of other sizes, where one is not laid at first.)
  */
+/**
+ * (FLOOR 4 LONGER) THE DIGGERS' BREACH'S GROUND (game/diggers_breach_way.ts breachGround), kept clear: in the north wall of a room of the
+ * main way between OSSUARY.breach.from and .to of the way along it (never the boss's hall or the room before it), its middle three
+ * tiles or more from the wall's ends, nearest the wall's middle first, where its drift, pass-by and gallery find nothing near them, and
+ * the map stays within its span. Null if no room of the main way has room for it.
+ */
+function growBreach(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: number): BreachPlan | null {
+  const hosts: number[] = [];
+  const last = pathLen - 1;
+  for (let i = Math.max(2, Math.ceil(OSSUARY.breach.from * last)); i <= Math.min(pathLen - 3, Math.floor(OSSUARY.breach.to * last)); i++) hosts.push(i);
+  const span = spanMax() - 2 * EDGE;
+  for (const host of rng.shuffle(hosts)) {
+    const r = rooms[host];
+    if (r.w < 9) continue;
+    const xs: number[] = [];
+    for (let x = r.x0 + 2; x <= r.x1 - 4; x++) xs.push(x);
+    const mid = r.x0 + ((r.w - 3) >> 1);
+    xs.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    for (const bx of xs) {
+      const ground = breachGround(bx, r.y0);
+      let ok = true;
+      for (const g of ground) {
+        if (rooms.some((o) => (o === r ? g !== ground[0] && gapBetween(g, o) < 2 : gapBetween(g, o) < 3))) ok = false;
+        else if (corridors.some((c) => c.legs.some((leg) => near(leg, g, 3)))) ok = false;
+        if (!ok) break;
+      }
+      if (!ok) continue;
+      let bx0 = Infinity;
+      let by0 = Infinity;
+      let bx1 = -Infinity;
+      let by1 = -Infinity;
+      for (const q of [...rooms, ...reserved, ...ground]) {
+        bx0 = Math.min(bx0, q.x0);
+        by0 = Math.min(by0, q.y0);
+        bx1 = Math.max(bx1, q.x1);
+        by1 = Math.max(by1, q.y1);
+      }
+      if (bx1 - bx0 + 1 > span || by1 - by0 + 1 > span) continue;
+      reserved.push(...ground);
+      return { host: r.id, drift: ground[0] };
+    }
+  }
+  return null;
+}
+
 function growLoop(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: number, used: Set<number>, skip: (i: number, j: number) => boolean): boolean {
   const starts: number[] = [];
   for (let i = 1; i <= pathLen - 4; i++) starts.push(i);
@@ -1165,6 +1228,8 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   rowNow = groundsNow && cellRowHere(depth);
   // (FLOORS 3 AND 5 LONGER: game/longer_floors.ts PRISON; off, not a die more is thrown)
   prisonLonger = longerPrison(depth) && kindHere !== 'open';
+  // (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH: game/longer_floors.ts OSSUARY; off, not a die more is thrown)
+  ossuaryLonger = longerOssuary(depth) && kindHere !== 'open';
   reserved = [];
   const pathLen = pathRoomCount(depth);
   // (FLOORS 3 AND 5 LONGER, floor 5: the main way's rooms as they are today, the temple's rooms more coming after the door; the
@@ -1200,11 +1265,19 @@ function planLevel(rng: RNG, depth: number): Plan | null {
     if (!way) return null;
     stoker = way;
   }
+  // (FLOOR 4 LONGER: THE DIGGERS' BREACH'S GROUND, before the side branches, so that it has its room)
+  let breach: BreachPlan | undefined;
+  if (ossuaryLonger) {
+    const b = growBreach(rng, rooms, corridors, pathLen);
+    if (!b) return null;
+    breach = b;
+  }
 
   // The side branches: one in each stretch of the path, never from the start room or the boss hall.
   // The first branch always ends in a vault, so the first side path a player tries pays off and a
   // guardian is never met in the opening rooms; of the rest, at least one ends in a guardian's lair.
-  const want = branchCount(depth) + (kindHere === 'combo' ? COMBO.branches : 0);
+  // (FLOOR 4 LONGER: its side branches more, so that more of it is off the way: game/longer_floors.ts OSSUARY)
+  const want = branchCount(depth) + (kindHere === 'combo' ? COMBO.branches : 0) + (ossuaryLonger ? OSSUARY.branches : 0);
   const later: Role[] = ['lair'];
   while (later.length < want - 1) later.push(rng.chance(0.5) ? 'vault' : 'lair');
   const rewards: Role[] = ['vault', ...rng.shuffle(later)];
@@ -1249,6 +1322,8 @@ function planLevel(rng: RNG, depth: number): Plan | null {
     for (const k of rng.shuffle(ks)) {
       const joint = corridors.find(c => (c.a === k - 1 && c.b === k) || (c.a === k && c.b === k - 1));
       if (!joint || joint.across || joint.pair || joint.breach) continue;
+      // (FLOOR 4 LONGER: never the breach's room)
+      if (breach && k === breach.host) continue;
       if (grow(rng, rooms, corridors, rooms[k - 1], size, 'nook', -1, -1) < 0) continue;
       gated = k;
       nook = rooms.length - 1;
@@ -1267,7 +1342,7 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   // (FLOORS 3 AND 5 LONGER, floor 5: what hangs off the temple is the temple's, as game/lair_way.ts partsOf has it: in the order
   // they were grown, each branch's room from the room it was grown off)
   if (templeMore > 0) for (const c of corridors) if (rooms[c.a].temple && rooms[c.b].path < 0) rooms[c.b].temple = true;
-  return { rooms, corridors, pathLen, gated, nook, loops, ...(stoker ? { stoker } : {}) };
+  return { rooms, corridors, pathLen, gated, nook, loops, ...(stoker ? { stoker } : {}), ...(breach ? { breach } : {}) };
 }
 
 /**
@@ -1738,6 +1813,8 @@ interface Layout {
   row?: RowPlan;
   /** (FLOORS 3 AND 5 LONGER, floor 3) The Stoker's way (the plan's). */
   stoker?: StokerWay;
+  /** (FLOOR 4 LONGER) The diggers' breach (the plan's). */
+  breach?: BreachPlan;
 }
 
 /** Slide the plan so it sits in the middle of the smallest square map that holds it. Returns the map's side. */
@@ -1797,7 +1874,7 @@ function tryLayout(rng: RNG, depth: number): Layout | null {
   for (let i = 0; i < open.length; i++) open[i] = tiles[i] === T_FLOOR ? 1 : 0;
   const field = flowField(open, size, size, centreX(rooms[0]), centreY(rooms[0]));
   for (const r of rooms) if (field[centreY(r) * size + centreX(r)] === UNREACHABLE) return null;
-  return { size, rooms, corridors, pathLen, tiles, corr, clips, gated, nook, locks: -1, row: plan.row, ...(plan.stoker ? { stoker: plan.stoker } : {}) };
+  return { size, rooms, corridors, pathLen, tiles, corr, clips, gated, nook, locks: -1, row: plan.row, ...(plan.stoker ? { stoker: plan.stoker } : {}), ...(plan.breach ? { breach: plan.breach } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1844,7 +1921,8 @@ function assignKinds(rng: RNG, depth: number, lay: Layout): RoomKind[] {
   if (MIX.on && MIX.locks && DOORS.on && depth >= MIX_FROM) {
     const before = lay.gated >= 0 ? lay.rooms[lay.gated].path - 1 : -9;
     // (FLOOR 2 AS THE PRISON'S GROUNDS: nor a courtyard: its ways are gatehouses, game/grounds_way.ts)
-    const fit = chosen.filter(r => r.id !== lay.gated && r.path !== before && !r.court && !lay.corridors.some(c => (c.a === r.id || c.b === r.id) && (c.across !== undefined || c.pair === true || c.breach === true)));
+    // (FLOOR 4 LONGER: nor the diggers' breach's room)
+    const fit = chosen.filter(r => r.id !== lay.gated && r.id !== lay.breach?.host && r.path !== before && !r.court && !lay.corridors.some(c => (c.a === r.id || c.b === r.id) && (c.across !== undefined || c.pair === true || c.breach === true)));
     if (fit.length > 0) lay.locks = rng.pick(fit).id;
   }
   return kinds;
@@ -2311,7 +2389,8 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
   }
 
   // (FLOORS 3 AND 5 LONGER: no pack bigger, once grown with the levels, than the floor's biggest today: game/longer_floors.ts LONGER.most)
-  const most = longerPrison(depth) ? LONGER.most[depth] : undefined;
+  // (FLOOR 4 LONGER: as floor 4's biggest today: game/longer_floors.ts OSSUARY.most)
+  const most = longerPrison(depth) ? LONGER.most[depth] : longerOssuary(depth) ? OSSUARY.most : undefined;
   return drafts.map(d => ({
     x: (d.tile % size) + 0.5,
     y: Math.floor(d.tile / size) + 0.5,
@@ -2704,6 +2783,9 @@ export function generateFloor(depth: number, seed: number): Floor {
   };
   if (cut) floor.cut = cut;
   if (lay.stoker) floor.stokerWay = { ...lay.stoker };
+  // (FLOOR 4 LONGER: where the diggers' breach's ground was kept clear: its host, its first tile in the host's north wall; carved by
+  // game/level.ts makeDungeon: game/diggers_breach_way.ts carveBreach)
+  if (lay.breach) floor.breachAt = { host: lay.breach.host, x: lay.breach.drift.x0 + 1, y: lay.breach.drift.y1 + 1 };
   if (lay.gated >= 0 && leverTile >= 0) floor.levers = [{ x: leverTile % size, y: Math.floor(leverTile / size), room: lay.gated }];
   // (THE HEADSMAN'S YARD: the boss's hall squared, what stood in it taken away and the yard's own set down: game/yard.ts)
   if (yardHere) layYard(floor, boss.id);

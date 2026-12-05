@@ -1839,7 +1839,9 @@ export class Game {
       }
       if (MONSTER_PACKS.on && p.kind) {
         const from = this.monsters.length;
-        this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow, p.most);
+        this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow, p.most, p.breach === 'watch');
+        // (FLOOR 4 LONGER, THE DIGGERS' BREACH: its watch, and the lesser fleshmancer's pack: game/diggers_breach_way.ts)
+        if (p.breach) for (let i = from; i < this.monsters.length; i++) this.monsters[i].breach = p.breach;
         if (royalFloor(this.depth) && p.tier !== 'champion' && royals.next() < ROYAL_TUNE.touched) {
           const r = royals.weighted(ROYALS, (k) => ROYAL_TUNE.weight[k]);
           for (let i = from; i < this.monsters.length; i++) this.monsters[i].royal = r;
@@ -1926,7 +1928,7 @@ export class Game {
    * (`grow`: a pack 4.6 big is 5 three times in five, 4 twice). (FLOORS 7, 8 AND 10 LONGER: no more than `most`, the pack's
    * PackSpot.most, where it has one: game/longer_floors.ts.)
    */
-  private fillPack(kind: MonsterKind, x: number, y: number, size: number, tier: 'normal' | 'elite' | 'champion', pi: number, rng: RNG, lot: RNG, tiers: RNG, grow: RNG | null = null, most?: number): void {
+  private fillPack(kind: MonsterKind, x: number, y: number, size: number, tier: 'normal' | 'elite' | 'champion', pi: number, rng: RNG, lot: RNG, tiers: RNG, grow: RNG | null = null, most?: number, unled = false): void {
     const f = this.level.floor;
     const twinned = foeWordsOf(this.dungeonWords).includes('twin');
     const twin = twinned ? Math.round(size * GATE_TWIN_PACKS) : size;
@@ -1943,7 +1945,10 @@ export class Game {
       spots.forEach((s, i) => this.spawn(guard, s.x, s.y, pi, 2, false, rng, i === 0 ? lot : null));
       return;
     }
-    const rarity = packRarity(tier === 'elite', this.depth, tiers.next(), kind);
+    const rolled = packRarity(tier === 'elite', this.depth, tiers.next(), kind);
+    // (`unled`: never a yellow pack, its leader no other monster than its own: the diggers' breach's watch, four dagger cultists, a blue
+    // pack where the floor's dice would have led it: game/diggers_breach_way.ts)
+    const rarity = unled && rolled === 'yellow' ? 'blue' : rolled;
     if (rarity === 'plain') {
       for (const s of spots) this.spawn(kind, s.x, s.y, pi, 0, false, rng, lot);
       return;

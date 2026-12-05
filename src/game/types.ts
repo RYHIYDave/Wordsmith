@@ -502,6 +502,8 @@ export interface Room {
    */
   stoker?: boolean;
   temple?: boolean;
+  /** (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH, game/diggers_breach_way.ts; absent where it is off) Which part of the breach it is. */
+  breach?: 'passby' | 'gallery';
   /**
    * (THE TRAPS, game/traps.ts) A SEALED DOOR stands in its way in, a rune of this word on it: it
    * opens only to a hit from an attack that carries the word (`DoorSpot.word`).
@@ -549,6 +551,11 @@ export interface PackSpot {
    * dead in irons, shades, the keepers (cultists) or the turnkey and his warders; `cell`, its cell's place in Floor.cellRow.cells.
    */
   row?: { what: 'irons' | 'shades' | 'keepers' | 'turnkey'; cell?: number };
+  /**
+   * (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH, game/diggers_breach_way.ts) One of the breach's two packs, laid there, not by the
+   * budget's dice: `watch`, its watch at the pass-by; `fm`, the lesser fleshmancer and his daggers at the heap.
+   */
+  breach?: 'watch' | 'fm';
 }
 
 /**
@@ -674,6 +681,13 @@ export interface Floor {
   levers?: LeverSpot[];
   /** (FLOORS 3 AND 5 LONGER, floor 3: game/longer_floors.ts PRISON) THE STOKER'S WAY: its last room and the way its arena lies from it. */
   stokerWay?: { end: number; dx: number; dy: number };
+  /**
+   * (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH, game/longer_floors.ts OSSUARY) Where the map-maker kept its ground clear: the room of the
+   * main way whose north wall it breaks, and the breach's first tile (x) in that wall (its row, y); and once it is carved
+   * (game/diggers_breach_way.ts carveBreach), the breach as the Godot game takes it.
+   */
+  breachAt?: { host: number; x: number; y: number };
+  breach?: import('./diggers_breach_way').BreachFloor;
   /** (THE TRAPS) The spike floors and dart walls of the level; absent where there are none (game/traps.ts). */
   hazards?: HazardSpot[];
   /** (THE FIRST FIVE FLOORS) The bone heaps of the Fleshmancer's hall, where he raises his dead (game/bosses.ts); absent where there are none. */

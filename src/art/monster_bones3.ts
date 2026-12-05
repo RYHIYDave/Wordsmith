@@ -1506,7 +1506,8 @@ function crawl3(): Motion {
     ],
   };
 }
-const CRAWL3: SkMove = { name: 'The skeleton crawls out of the ground', motion: crawl3(), rest: SKELETON3_REST };
+/** (Exported for floor 4's diggers' breach: art/diggers_breach_figs.ts, the tide's dead up out of the heap.) */
+export const CRAWL3: SkMove = { name: 'The skeleton crawls out of the ground', motion: crawl3(), rest: SKELETON3_REST };
 /** How far down it starts, in picture pixels: all of it, its clawing hand and all, below the floor. */
 const CRAWL3_TALL = 50;
 

@@ -6,7 +6,7 @@
 ##   2  the files: every floor<N>v3 with `payHeld`: its `old` its `from` floor's pay, its `new` its own (the boss left out of both), and
 ##      new × factor is old × 1.15 to within 1.
 ##   3  off: floor 7 laid as today (floor7v2), every monster paying its file's pay.
-##   4  laid, each longer floor (2, 3, 5, 7, 8, 10: FLOORS): every laid monster but the boss pays its file's pay × the factor, the boss his file's; a
+##   4  laid, each longer floor (2, 3, 4, 5, 7, 8, 10: FLOORS; `--payfloors=4`, only those named): every laid monster but the boss pays its file's pay × the factor, the boss his file's; a
 ##      stronghold wave's monster its holds.json pay; an endless level of the floor, no factor.
 ## (every floor now on in main.gd LONGER: "today's floor" laid with main.gd `longer_off`, that floor's switch off for the run; and a
 ## floor's monsters as laid set against them as the visit dealt them (main.gd visit_mdata: A FLOOR'S PACKS LAID ANEW EACH VISIT and
@@ -20,8 +20,11 @@ extends RefCounted
 
 const Loot := preload("res://scripts/loot.gd")
 const Main := preload("res://scripts/main.gd")
-## (the longer floors: 7, 8 and 10, the remade floors made longer, their `from` floor<N>v2; 2, 3 and 5, the Prison's, from floor<N>)
-const FLOORS := [2, 3, 5, 7, 8, 10]
+## (the longer floors: 7, 8 and 10, the remade floors made longer, their `from` floor<N>v2; 2, 3, 4 and 5, the Prison's and the Ossuary,
+## from floor<N>)
+const FLOORS := [2, 3, 4, 5, 7, 8, 10]
+## (those checked laid, part 4: all of them, or `--payfloors=4` (or any of them, comma separated): only what changed)
+var floors: Array = FLOORS
 
 var M
 var h
@@ -103,6 +106,8 @@ func run(main, hero, _dir: String) -> void:
 	L = M.loot
 	h.unhurt = true
 	L.taught = true
+	if M._arg("payfloors") != "":
+		floors = Array(M._arg("payfloors").split(",")).map(func(x): return int(x))
 	L.ring_lit = true
 	M.dungeon_words = []
 	var had_longer: Array = Main.longer_arg.duplicate()
@@ -129,7 +134,7 @@ func run(main, hero, _dir: String) -> void:
 
 	# 2: THE FILES
 	var factors := {}
-	for fl in FLOORS:
+	for fl in floors:
 		var dir := "res://assets/floor%dv3" % fl
 		if not FileAccess.file_exists(dir + "/monsters.json"):
 			_line(false, "floor %d: no %s" % [fl, dir])
@@ -160,8 +165,8 @@ func run(main, hero, _dir: String) -> void:
 		"off: floor 7 laid from %s, %d monsters each paying its file's pay%s" % [f7, int(r3["all"]), "" if (r3["wrong"] as Array).is_empty() else ": " + ", ".join((r3["wrong"] as Array).slice(0, 4))])
 
 	# 4: LAID, EACH LONGER FLOOR
-	Main.longer_arg = FLOORS.duplicate()
-	for fl in FLOORS:
+	Main.longer_arg = floors.duplicate()
+	for fl in floors:
 		var place := "floor%d" % fl
 		M.in_endless = false
 		await _go(place)
@@ -242,7 +247,7 @@ func run(main, hero, _dir: String) -> void:
 	Main.longer_off = []
 
 	# 6: WITH XP_BY_LEVEL, on floor 8 longer
-	Main.longer_arg = FLOORS.duplicate()
+	Main.longer_arg = floors.duplicate()
 	Loot.xp_by_level_arg = 1
 	await _go("floor8")
 	var one = null
@@ -290,7 +295,7 @@ func run(main, hero, _dir: String) -> void:
 ## From level 1, each of floors 1 to 10 paid once as laid, its kills through the band rule and the curve (XP_BY_LEVEL on): the level
 ## coming into each of floors 2 to 11. `longer`: the longer floors on (their monsters at their held pay).
 func _model(longer: bool) -> Array:
-	Main.longer_arg = FLOORS.duplicate() if longer else []
+	Main.longer_arg = floors.duplicate() if longer else []
 	Main.longer_off = [] if longer else Main.LONGER.keys()
 	Loot.pay_held_arg = 1 if longer else 0
 	var lv := 1
