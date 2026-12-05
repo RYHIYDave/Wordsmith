@@ -46,6 +46,8 @@ const Stag := preload("res://scripts/act1/stag.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const CF := preload("res://scripts/act1/colossus_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
+const FM := preload("res://scripts/fleshmancer.gd")
+const MM := preload("res://scripts/monster_moves.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -136,7 +138,8 @@ func _plain() -> void:
 static func _acts(boss) -> Array:
 	var ai = boss.get("h2")
 	if ai == null:
-		return []
+		# (a boss of the old kind, the Warden: his moves, monster_moves.gd)
+		return boss.get("_moves") if boss.get("_moves") is Array else []
 	if ai.has_method("acts"):
 		return ai.acts()
 	return ai.get("ACTS") if ai.get("ACTS") is Array else []
@@ -145,6 +148,14 @@ static func _acts(boss) -> Array:
 static func _act(boss):
 	var ai = boss.get("h2")
 	if ai == null:
+		# (a boss of the old kind, the Warden: the move he winds up and recovers from, one act from its wind-up to its end; he is
+		# out of it a frame at least before the next: monster.gd)
+		if int(boss.get("_move")) >= 0 and str(boss.state) in ["windup", "recover"]:
+			if not boss.has_meta("prof_act"):
+				boss.set_meta("prof_act", {"i": int(boss.get("_move")), "rate": float(boss.get("_mrate")), "hand": 1, "left": float(boss.get("_t"))})
+			return boss.get_meta("prof_act")
+		if boss.has_meta("prof_act"):
+			boss.remove_meta("prof_act")
 		return null
 	var a = ai.get("act")
 	return a if a is Dictionary else null
@@ -372,10 +383,18 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			p["_pf"] = true
 			# (the Ossuary Amalgamation's skulls and floor arms carry its blow, not itself: read as its own)
-			if p.get("src") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
+			if p.get("src") == boss or p.get("of") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
 				_mark_danger(boss, p, t, dangers, warned)
 				if str(p["kind"]) == "warn":
 					mark_t = t
+		if kind == "warden":
+			_warden_bolts(boss, t, dangers, warned)
+		if kind == "fleshmancer":
+			# (the Fleshmancer's second fan of shards, read as it is drawn up: its aim is taken then, in the first one's gaps)
+			for p in perils.list:
+				if str(p["kind"]) == "fm_shards" and p.get("of") == boss and not is_nan(float(p["aim2"])) and not p.has("_pf2"):
+					p["_pf2"] = true
+					_fm_fan(boss, p, 1, t, dangers, warned)
 		dangers = dangers.filter(func(x): return t < float(x["until"]) and (x.get("act") == null or is_same(x["act"], _act(boss))))
 		# (the player's hands)
 		# (what he goes for: the boss; the Drowned Eye's nearest tentacle his blows reach, or his body in phase 3)
@@ -544,6 +563,25 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"len": float(Stag.GORE9["hit"]) / rate, "until": t + (float(Stag.GORE9["hit"]) + 0.05) / rate}
 			_:
 				return
+	elif kind == "fleshmancer":
+		# (THE FLESHMANCER: all he does is read from what he sends out, as it is laid: _mark_danger)
+		return
+	elif kind == "warden":
+		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
+		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
+		# flight: _warden_bolts); his lockdown's bars from their rows (_mark_danger "bars"); his calling of the dead strikes nothing)
+		var left: float = float(act.get("left", 0.5))
+		match id:
+			"swing":
+				d = {"shape": "circle", "c": boss.world, "r": float(boss._far()) + 0.45 + 0.3 + PAD, "follow": true, "len": left,
+					"until": t + left + 0.05, "act": act}
+			"bolts":
+				var base: float = atan2(h.world.y - boss.world.y, h.world.x - boss.world.x)
+				var sp: float = float(boss.def["projSpeed"])
+				d = {"shape": "fn", "fn": _bolt_fan.bind(boss.world, base), "len": left + boss.world.distance_to(h.world) / sp,
+					"until": t + left + 0.05, "act": act}
+			_:
+				return
 	else:
 		if float(a.get("near", 0.0)) > 0.0:
 			return
@@ -587,6 +625,40 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			# (a hole of arms of the dead: where they burst up)
 			var left := float(p["hit"]) + float(p["n"]["up"]) - float(p["t"])
 			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "floorArms"}
+		"bars":
+			# (THE WARDEN'S LOCKDOWN: rows of bars both ways across his hall, struck as they crash, a hero within a band of a row)
+			var left: float = -float(p["t"])
+			d = {"shape": "fn", "fn": _on_bars.bind(p), "len": left, "until": t + left + 0.1, "label": "lockdown"}
+		"fm_shards":
+			# (THE FLESHMANCER'S first fan of shards, aimed as he begins; the second is read as it is drawn up)
+			_fm_fan(boss, p, 0, t, dangers, warned)
+			return
+		"fm_rings":
+			# (his rings of hands: the first, third and fifth burst up at his first slam, the others at his second: two warnings,
+			# from the cracks lit as he begins; each a hand's reach round every hand of its rings)
+			var r: float = float(p.get("fm_rate", 1.0))
+			var tp: float = float(p["t"])
+			var at := Vector2(p["x"], p["y"])
+			for group in [[0, 2, 4], [1, 3]]:
+				var strike: float = (FM.ring_burst(group[group.size() - 1]) - tp) / r
+				var show: float = maxf(0.0, (float(FM.RINGS["lit"]) - tp) / r)
+				_born(boss, {"shape": "fn", "fn": _fm_ring.bind(at, float(p["aim"]), group), "show": show, "len": strike - show,
+					"until": t + strike + float(FM.FM2["handUp"]) / r + 0.05, "label": "rings"}, t, dangers, warned)
+			return
+		"fm_fire":
+			# (his fire, whipped round him a turn and more out to 7 tiles: everywhere it reaches, from his start to the stream's end)
+			var r: float = float(p.get("fm_rate", 1.0))
+			var tp: float = float(p["t"])
+			var F: Dictionary = FM.FIRE
+			d = {"shape": "ring", "c": Vector2(p["x"], p["y"]), "r0": float(F["land"]) - 0.2 - PAD, "r1": float(F["reach"]) + 0.3 + PAD,
+				"len": (FM.FIRE_HIT - tp) / r, "until": t + (FM.FIRE_STOP - tp) / r + 0.05, "label": "fire"}
+		"fm_rise":
+			# (where he will rise, marked a second before he erupts)
+			var r: float = float(p.get("fm_rate", 1.0))
+			var strike: float = -float(p["t"]) / r
+			var show: float = maxf(0.0, strike - float(FM.RISE_MARK["warn"]) / r)
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(FM.RISE_MARK["r"]) + PAD, "show": show, "len": strike - show,
+				"until": t + strike + 0.1, "label": "rise"}
 		"a1":
 			var ac = _act(boss)
 			var rate: float = float(ac.get("rate", 1.0)) if ac != null else 1.0
@@ -637,6 +709,88 @@ static func _am_devour(p: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
 	return absf(r.y) <= maxf(0.0, half) + PAD
 
 
+## (the Fleshmancer's fan `fan` of shards: each shard's lane from where it hangs out to where it bursts, as wide as a shard and
+## the player's margin; shown from its drawing up to its flight)
+func _fm_fan(boss, p: Dictionary, fan: int, t: float, dangers: Array, warned: Array) -> void:
+	var r: float = float(p.get("fm_rate", 1.0))
+	var tp: float = float(p["t"])
+	var aim: float = float(p["aim"]) if fan == 0 else float(p["aim2"])
+	var show: float = maxf(0.0, (float(FM.SHARD_DRAW[fan][0]) - tp) / r)
+	var hit: float = (float(FM.SHARD_HITS[fan]) - tp) / r
+	var fly: float = (float(FM.SHARDS["reach"]) - float(FM.SHARDS["hang_r"])) / float(FM.SHARDS["speed"]) / r
+	_born(boss, {"shape": "fn", "fn": _fm_lanes.bind(Vector2(p["x"], p["y"]), aim, fan), "show": show, "len": hit - show,
+		"until": t + hit + fly + 0.05, "label": "shards"}, t, dangers, warned)
+
+
+static func _fm_lanes(q: Vector2, at: Vector2, aim: float, fan: int) -> bool:
+	var n: int = FM.SHARDS["fan"][fan]
+	var rel := q - at
+	for j in n:
+		var a: float = aim + (j - (n - 1) / 2.0) * float(FM.SHARDS["apart"]) * PI / 180.0
+		var u := Vector2(cos(a), sin(a))
+		var along := rel.dot(u)
+		if along < float(FM.SHARDS["hang_r"]) - 0.4 or along > float(FM.SHARDS["reach"]) + 0.3:
+			continue
+		if absf(rel.cross(u)) <= float(FM.SHARDS["r"]) + PAD:
+			return true
+	return false
+
+
+## (on a row of the Warden's bars, perils.gd _on_a_row, with the margin)
+static func _on_bars(q: Vector2, p: Dictionary) -> bool:
+	var band: float = float(MM.LOCKDOWN["band"]) + PAD
+	for ry in p["rx"]:
+		if absf(q.y - float(ry)) <= band:
+			return true
+	for rx in p["ry"]:
+		if absf(q.x - float(rx)) <= band:
+			return true
+	return false
+
+
+## (the Warden's fan of bolts, aimed at `base` from `at`: within a bolt's reach of one of its seven lanes, the margin on it)
+static func _bolt_fan(q: Vector2, at: Vector2, base: float) -> bool:
+	var rel := q - at
+	var n: int = MM.BOLTS["n"]
+	for k in range(-(n / 2), n / 2 + 1):
+		var a: float = base + k * float(MM.BOLTS["apart"])
+		var u := Vector2(cos(a), sin(a))
+		var along := rel.dot(u)
+		if along < 0.0 or along > float(MM.BOLTS["range"]):
+			continue
+		if absf(rel.cross(u)) <= 0.2 + 0.3 + PAD:
+			return true
+	return false
+
+
+## (the Warden's bolts in flight, each a lane from where it is to its end, read once as it is loosed; struck as it comes to him)
+func _warden_bolts(boss, t: float, dangers: Array, warned: Array) -> void:
+	for a in boss.mgr._arrows:
+		if a.get("src") != boss or a.has("_pf"):
+			continue
+		a["_pf"] = true
+		var dir: Vector2 = a["dir"]
+		var from: Vector2 = a["pos"]
+		var reach: float = float(a["left"])
+		var sp: float = float(a["speed"])
+		var to_h: float = maxf(0.0, (h.world - from).dot(dir))
+		_born(boss, {"shape": "lane", "at": from, "face": dir, "hand": 1, "f0": -0.3, "f1": reach + 0.3, "l0": -0.5 - PAD, "l1": 0.5 + PAD,
+			"len": to_h / sp, "until": t + reach / sp + 0.05, "label": "bolt", "quiet": true}, t, dangers, warned)
+
+
+## (his rings `group` of hands: within a hand's reach of one, with the player's margin)
+static func _fm_ring(q: Vector2, at: Vector2, aim: float, group: Array) -> bool:
+	var rel := q - at
+	for i in group:
+		var rr: float = FM.RINGS["radii"][i]
+		if absf(rel.length() - rr) > float(FM.RINGS["r"]) + PAD:
+			continue
+		for a in FM.ring_hands(i)["hands"]:
+			if rel.distance_to(Vector2(cos(aim + a), sin(aim + a)) * rr) <= float(FM.RINGS["r"]) + PAD:
+				return true
+	return false
+
+
 ## A warning shows: kept, and counted if he stands in what it will strike.
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
 	# (a mark that shows a moment after it is laid: `show` seconds on)
@@ -644,7 +798,8 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 	d["strike"] = float(d["born"]) + float(d["len"])
 	if not d.has("act"):
 		d["act"] = null
-	if _inside(boss, d, h.world):
+	# (a quiet one, the Warden's bolts in their flight, is dodged but not counted: his fan was counted as he wound it up)
+	if _inside(boss, d, h.world) and not d.get("quiet", false):
 		warned.append([d["label"], float(d["len"])])
 	dangers.append(d)
 
@@ -655,6 +810,9 @@ func _inside(boss, d: Dictionary, p: Vector2) -> bool:
 		return p.distance_to(c) <= float(d["r"])
 	if d["shape"] == "fn":
 		return bool(d["fn"].call(p))
+	if d["shape"] == "ring":
+		var dd: float = p.distance_to(d["c"])
+		return dd >= float(d["r0"]) and dd <= float(d["r1"])
 	if d["shape"] == "outside":
 		var c: Vector2 = d["c"]
 		return not Stag.inside_clearing(p.x, p.y, c.x, c.y, float(d["k"]), PAD)
