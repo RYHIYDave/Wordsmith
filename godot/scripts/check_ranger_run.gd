@@ -2,8 +2,11 @@
 ## told the ranger runs like he has to shit”. On floor 1, its monsters taken away, in the most open place of it, he runs each of
 ## his eight ways on the screen (and back again, to where he began), a picture every frame; beside each picture's name, where he
 ## stands on it (for a close crop of him). `--rangerrun=1` puts hero.gd RANGER_RUN_REDRAW on for the run, `=0` off, unset as it is.
-##   RANGERRUN <frame> <x> <y> <side> <list> <frame of the list>   a line a picture (x, y: his feet on the picture, its own pixels)
+##   RANGERRUN <frame> <x> <y> <side> [<list>, <frame of it>] <walked, thousandths of a tile> <where> <way>   a line a picture
+##   (x, y: his feet on the picture, its own pixels)
 extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
@@ -17,6 +20,14 @@ func _open_spot(r: int) -> Vector2:
 	var best := Vector2(map.start)
 	var best_n := -1
 	var bosses: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.boss)
+	# (what of the floor's look stands up off it, a torch, a pillar, a wall: where each stands)
+	var standing: Array = []
+	if M.look != null:
+		# (its lights, but the daylight let in from above: a torch's, a brazier's; on the picture, in its pixels)
+		for l in M.look.data.get("lights", []):
+			if str(l.get("type", "")) != "hole":
+				standing.append(Iso.to_world(Vector2(float(l["x"]), float(l["y"]))))
+	print("RANGERRUN %d lights of the floor's look kept away from" % standing.size())
 	for ty in range(r, map.h - r, 2):
 		for tx in range(r, map.w - r, 2):
 			if not map.walkable(tx, ty):
@@ -32,6 +43,22 @@ func _open_spot(r: int) -> Vector2:
 				for dx in range(-r, r + 1):
 					if map.walkable(tx + dx, ty + dy):
 						n += 1
+			# (and clear along each of his eight ways on the screen, as far as he runs, so that he never runs into a wall; nothing of
+			# the floor's standing near enough to stand in front of him)
+			var at := Vector2(tx + 0.5, ty + 0.5)
+			for pr in map.props:
+				if at.distance_to(Vector2(float(pr["x"]), float(pr["y"]))) < 6.0:
+					n -= 40
+			for st in standing:
+				if at.distance_to(st) < 4.0:
+					n -= 30
+			for k in 8:
+				var w: Vector2 = Iso.screen_dir_to_world(Vector2.RIGHT.rotated(k * PI / 4.0)).normalized()
+				for step in range(1, 14):
+					var p := at + w * (step * 0.5)
+					if not map.walkable(floori(p.x), floori(p.y)) or not map.walkable(floori(p.x + 0.35), floori(p.y + 0.35)) or not map.walkable(floori(p.x - 0.35), floori(p.y - 0.35)):
+						n -= 100
+						break
 			if n > best_n:
 				best_n = n
 				best = Vector2(tx + 0.5, ty + 0.5)
@@ -77,9 +104,14 @@ func run(main, hero, d: String) -> void:
 		if is_instance_valid(o) and not o.boss:
 			M._monsters.list.erase(o)
 			o.queue_free()
-	h.world = _open_spot(4)
+	h.world = _open_spot(6)
+	# (`--spot=x,y`: where he runs from, given)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--spot="):
+			var xy: PackedStringArray = a.split("=", true, 1)[1].split(",")
+			h.world = Vector2(float(xy[0]), float(xy[1]))
 	h._place()
-	await M._wait(1.0)
+	await M._wait(4.0)
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and o.boss:
 			o.state = "sleep"
@@ -87,8 +119,8 @@ func run(main, hero, d: String) -> void:
 	# (the eight ways on the screen: across, toward and away from the eye, and the four between; each out and back)
 	var ways := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1).normalized(), Vector2(-1, 1).normalized()]
 	for w in ways:
-		await _run(w, 1.3)
-		await _run(-w, 1.3)
+		await _run(w, 1.1)
+		await _run(-w, 1.1)
 		for k in 6:
 			await M.get_tree().process_frame
 	print("RANGERRUN done, %d pictures" % shot)
