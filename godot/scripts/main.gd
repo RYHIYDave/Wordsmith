@@ -4780,6 +4780,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_crafting_every_mod.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (A QUIVER WITH A BOW, 5 Dec 2026: check_quiver.gd)
+	if _arg("only") == "quiver":
+		await preload("res://scripts/check_quiver.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE NEW CLASSES' OWN WEAPONS IN THE DROPS, his “Yes obviously”, 4 Dec 2026: check_class_weapons.gd)
 	if _arg("only") == "classweapons":
 		await preload("res://scripts/check_class_weapons.gd").new().run(self, hero, dir)

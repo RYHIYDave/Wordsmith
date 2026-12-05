@@ -1730,7 +1730,7 @@ func _take_item(it: Dictionary) -> bool:
 
 func _empty_slot_for(it: Dictionary) -> String:
 	for s in slots_for(it):
-		if gear[s] == null and not (s == "offhand" and _two_handed()):
+		if gear[s] == null and not (s == "offhand" and not _fits_offhand(gear["mainhand"], it)):
 			return s
 	return ""
 
@@ -1747,6 +1747,14 @@ func _two_handed() -> bool:
 	return gear["mainhand"] != null and int(gear["mainhand"]["hands"]) == 2
 
 
+## Whether an off-hand piece can be worn with that main-hand weapon: a two-handed weapon takes both hands, save a bow, which
+## takes a quiver (items.ts: "two-handed, but a quiver still fits"; canPair: a quiver with a bow).
+func _fits_offhand(main, off) -> bool:
+	if main == null or off == null or int(main.get("hands", 1)) != 2:
+		return true
+	return str(main.get("kind", "")) == "Bow" and str(off.get("kind", "")) == "Quiver"
+
+
 ## Wear a piece from the bag (game.ts equipFromBag): what was worn there goes into the bag in its place; a two-handed
 ## weapon sends the off-hand to the bag too. (GEAR'S BUTTONS: a ring put on in place of the one `into` names, "ring1" or "ring2",
 ## his left or right, as its tab chose.)
@@ -1760,14 +1768,14 @@ func equip_from_bag(i: int, into := "") -> void:
 			break
 	if into != "" and slots.has(into):
 		slot = into
-	if slot == "offhand" and _two_handed():
+	if slot == "offhand" and not _fits_offhand(gear["mainhand"], it):
 		say("Your weapon takes both hands", MSG_BAD)
 		return
 	bag.remove_at(i)
 	if gear[slot] != null:
 		bag.append(gear[slot])
 	gear[slot] = it
-	if slot == "mainhand" and int(it["hands"]) == 2 and gear["offhand"] != null:
+	if slot == "mainhand" and gear["offhand"] != null and not _fits_offhand(it, gear["offhand"]):
 		bag.append(gear["offhand"])
 		gear["offhand"] = null
 	derive()
