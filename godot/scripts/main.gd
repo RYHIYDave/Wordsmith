@@ -875,6 +875,17 @@ static var lookout_art_arg := false
 ## pictures (check_city_town.gd, --only=citytown).
 const CITY_TOWN_CLEAR := false
 static var city_town_clear_arg := false
+## THE CITY TOWN'S MOMENTS: THE WORDS FLY HOME AND THE HILL STAIR UNCHAINED (moments 7 and 8 of docs/gameplay/city_town_moments.md;
+## his words, 3 Dec 2026: “I'd like to get some ideas for the city town and, like the prison town, have moments that interact with
+## the town to move the story and the levels around.  Like the stairs crumbling, the cage coming up, the gate opening, all that
+## stuff.  We don't have it for the city town.”; his pick of the note's four, 4 Dec 2026: “Our 4 picks (Recommended)”). In the back
+## row of the camp's houses, between the mystic's caravan and the armourer's forge, an archway with a stair climbing away up the hill,
+## the Order's black chains and pink seal across it until the Censor falls: city_stair.gd (moment 8). The first time home after
+## floor 15, the city's words fly home over the camp, swirl round the wordsmith's ring and break the seal: words_home.gd (moment 7).
+## From then on the stair takes him up to floor 16. PICTURES FIRST: OFF until his yes; off, the camp as it was. `--citystair=1` for
+## the checks and pictures (check_city_stair.gd, --only=citystair).
+const CITY_MOMENTS_STAIR := false
+static var city_moments_stair_arg := false
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
 var pay_held_given := {}
@@ -920,6 +931,11 @@ static func look_of(where: String) -> String:
 ## The folder of a place's files.
 static func dir_of(where: String) -> String:
 	return TOWN_DIR if where == "town" else "res://assets/" + files_of(where)
+
+
+## (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR or `--citystair=1`) Whether the camp has its hill stair and its words flying home.
+static func city_stair_on() -> bool:
+	return CITY_MOMENTS_STAIR or city_moments_stair_arg
 
 
 ## A place that is his town: the prison town, or the camp inside Vellum's gate (game/camp.ts).
@@ -1115,6 +1131,7 @@ func _ready() -> void:
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
 	city_town_clear_arg = _arg("citytownclear") == "1"
+	city_moments_stair_arg = _arg("citystair") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1306,7 +1323,7 @@ func _ready() -> void:
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -1942,6 +1959,8 @@ func _build(where: String, arrive: String) -> void:
 	# own check (--only=townstairs), which sets it for itself)
 	if _arg("only") != "townstairs":
 		TownStairs.blocked = where == "town" and town_stairs_blocked()
+	# (THE CITY TOWN'S MOMENTS: the camp's look read with its hill stair's stretch of front made ready for it: city_stair.gd lay)
+	preload("res://scripts/city_stair.gd").laid = where == "camp" and city_stair_on()
 	if looked:
 		look = Look.new()
 		look.place = look_of(where)
@@ -4778,6 +4797,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: check_vendors.gd)
 	if _arg("only") == "vendors":
 		await preload("res://scripts/check_vendors.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR: the hill stair and the words flying home: check_city_stair.gd)
+	if _arg("only") == "citystair":
+		await load("res://scripts/check_city_stair.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)

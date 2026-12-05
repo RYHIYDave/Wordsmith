@@ -80,6 +80,8 @@ const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0
 ## the stone); and, the stairs blocked, a line once each visit as he comes within STAIRS_TOLD tiles of the well's edge. His pick,
 ## 29 Nov 2026: “Yes: a line and a name (Recommended)”.
 const TownStairs := preload("res://scripts/town_stairs.gd")
+const CityStair := preload("res://scripts/city_stair.gd")
+const WordsHome := preload("res://scripts/words_home.gd")
 const WAY_NAME := "WAYPOINT"
 const WAY_LIFT := 30.0
 const STAIRS_TOLD := 1.5
@@ -222,6 +224,9 @@ func _ready() -> void:
 		_lay_gate()
 		if rim:
 			_rim_ready()
+		# (THE CITY TOWN'S MOMENTS, main.gd CITY_MOMENTS_STAIR: the hill stair, and the words flying home the first time after floor 15)
+		if camp and main != null and main.city_stair_on():
+			_city_moments()
 		return
 	for p in data["props"]:
 		var kind: String = p["kind"]
@@ -265,6 +270,27 @@ func _ready() -> void:
 	_lay_gate()
 	_block_stairs()
 	_show()
+
+
+## THE CITY TOWN'S MOMENTS (main.gd CITY_MOMENTS_STAIR): the hill stair in the back row, chained or open (city_stair.gd, moment 8);
+## and, the first time home after the Censor fell, the words flying home (words_home.gd, moment 7), begun as the curtain goes up.
+var city_stair = null
+var words_home = null
+func _city_moments() -> void:
+	city_stair = CityStair.new()
+	city_stair.main = main
+	city_stair.hero = hero
+	city_stair.loot = loot
+	city_stair.stands = stands
+	add_child(city_stair)
+	if WordsHome.due(main):
+		words_home = WordsHome.new()
+		words_home.main = main
+		words_home.hero = hero
+		words_home.town = self
+		words_home.stair = city_stair
+		add_child(words_home)
+		words_home.play(main.CURTAIN + 0.35)
 
 
 ## THE TOWN'S STAIRS BLOCKED: laid with them shown blocked (town_stairs.gd `blocked`, set by main.gd as the town is laid, by its

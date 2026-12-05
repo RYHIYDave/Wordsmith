@@ -219,6 +219,9 @@ func _hang_bell(rung: bool) -> void:
 			for tx in range(floori(ar.x) - 4, floori(ar.x) + 5):
 				if tx < 1 or ty < 1 or tx >= M.w - 1 or ty >= M.h - 1 or M.walk[ty * M.w + tx] != 1:
 					continue
+				# (THE CITY TOWN'S HILL STAIR, main.gd CITY_MOMENTS_STAIR: not in the lane two tiles wide up to it, x 28 and 29)
+				if main.city_stair_on() and (tx == 28 or tx == 29) and ty <= 18:
+					continue
 				var d := Vector2(tx + 0.5, ty + 0.5).distance_to(ar)
 				if d < 2.0 or d > 3.2:
 					continue
@@ -243,6 +246,14 @@ func _hang_bell(rung: bool) -> void:
 		bell["rung"] = _clock
 		main.fx.event({"t": "bells", "what": "ring", "x": bell["at"].x, "y": bell["at"].y, "k": 0, "n": 0})
 		main.sfx.play("bell_ring", linear_to_db(0.9))
+
+
+## (THE WORDS FLY HOME, words_home.gd: the camp's bell rings by itself as they swirl round the wordsmith's ring) Rung, if it is hung.
+func ring_by_itself() -> bool:
+	if bell.is_empty():
+		return false
+	_hang_bell(true)
+	return true
 
 
 func _show_bell() -> void:

@@ -64,6 +64,8 @@ static func run_of(main) -> Dictionary:
 		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
 		"cageUp": loot.cage_up,
+		# (THE CITY TOWN'S MOMENTS: the words flown home over the camp; the hill stair unchained)
+		"wordsHome": loot.words_home, "hillStair": loot.hill_stair,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
 		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
 		"meldTaught": loot.meld_taught,
@@ -292,6 +294,8 @@ static func restore_run(main, s: Dictionary) -> void:
 	# (a game saved before the night came in, and already up from floor 5: the morning come)
 	loot.morning = s.get("morning", false) == true or main.way_depth >= 6 or loot.cleared >= 5
 	loot.cage_up = cage_up_of(s, loot.morning)
+	loot.words_home = s.get("wordsHome", false) == true
+	loot.hill_stair = s.get("hillStair", false) == true
 	loot.quest_given = s.get("asked", false) == true
 	loot.ring_lit = s.get("ring", false) == true
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""

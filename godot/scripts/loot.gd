@@ -361,6 +361,11 @@ var morning := false
 ## (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town_cage_ride.gd: he has ridden the cage up from floor 5, so it stands in the
 ## town from then on; saved with the run, `cageUp`. Kept whether town.gd CAGE_RISES is on or off)
 var cage_up := false
+## (THE CITY TOWN'S MOMENTS, main.gd CITY_MOMENTS_STAIR: the city's words have flown home over the camp, the first time home after
+## the Censor fell (words_home.gd, moment 7); and the hill stair's seal is broken, its chains fallen, so it takes him up to floor 16
+## (city_stair.gd, moment 8). Saved with the run, `wordsHome` and `hillStair`; kept with the switch off too)
+var words_home := false
+var hill_stair := false
 ## (game.ts cleared, how many floors' ways on he has taken: here the deepest floor he has come into, less one)
 var cleared := 0
 ## THE ARMOURER'S QUEST, where he stands in it (quests15.ts FurnaceStep; game.ts hero.furnace): "" not asked, "asked", "gear"
