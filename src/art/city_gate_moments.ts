@@ -12,8 +12,8 @@
 // jamb across behind the arch's mouth and drops home in its brackets. From then on it stands down and barred.
 // MOMENT 3, THE ORDER'S BANNER COMES DOWN: until the Crier (floor 11) is beaten the gatehouse flies the Silent Order's black
 // banner, the city's arms inked over, a shard of the dome glowing pink in the right tower (floor 11's own gate, art/floor11.ts
-// cityGate); after, the city's slate-blue banner with its cream book, the arms scrubbed, no shard and no pink light (the camp's
-// gate, `held`). The first time he is home after, the change is seen happen: the shard's light gutters and dies, the dead glass
+// cityGate); after, the city's own banner, bright blue with its cream book (made bold, to read on a phone), the arms scrubbed,
+// no shard and no pink light. The first time he is home after, the change is seen happen: the shard's light gutters and dies, the dead glass
 // slides out of the tower and breaks at its foot; the black banner's ties are cut, it swings from one corner, drops fluttering
 // and folds up on the ground; the city's own is let down from its rod, and the ink is gone from the arms.
 // Pink glows only on the enemy's side: the shard's light is the Order's, and it goes out. Nothing here glows cyan.
@@ -38,14 +38,14 @@ export const BASE: CityGateLook = { port: null, order: null, city: null, ink: 0,
 
 /** THE BANNERS' STILLS (the gate's banner, arms and shard): before the Crier falls, and after. Nothing of the portcullis. */
 export const BANNER_ORDER: CityGateLook = { port: null, order: 0, city: null, ink: 1, shard: 'lit' };
-export const BANNER_CITY: CityGateLook = { port: null, order: null, city: 1, ink: 0, shard: null };
+export const BANNER_CITY: CityGateLook = { port: null, order: null, city: 1, ink: 0, shard: null, bold: true };
 
 /** THE PORTCULLIS'S STILLS: raised (his first coming in, until it drops), and down and barred (from then on). */
 export const PORT_RAISED: CityGateLook = { port: PORT_UP, bar: 0, order: null, city: null, ink: 0, shard: null };
 export const PORT_SHUT: CityGateLook = { port: 0, bar: 1, order: null, city: null, ink: 0, shard: null, paint: (S) => grit(S, Infinity) };
 
 /** Dust of the city's stone, and the mortar shaken out of the arch. */
-const DUST: Ramp = ['#2c2732', '#443d48', '#5d545e', '#786c70', '#93857e'];
+const DUST: Ramp = ['#4a4250', '#625868', '#7e7380', '#9a8e94', '#b6a89e'];
 
 /** A 4 by 4 ordered dither: whether the pixel (x, y) is kept for something `frac` there (0 none, 1 all). */
 function kept(x: number, y: number, frac: number): boolean {
@@ -71,18 +71,20 @@ function thin(S: Scene, frac: number): (wl: V3) => boolean {
 // MOMENT 1: THE GATE DROPS BEHIND HIM
 
 /** Its beats, frames at 30 a second from the moment it lets go: the judder, the drop, the landing, the bounce, the bar. */
-export const DROP = { fps: 30, frames: 54, falls: 6, lands: 11, bounce: 16, barFrom: 24, barHome: 36 };
+export const DROP = { fps: 30, frames: 72, falls: 6, lands: 15, bounce: 19, barFrom: 42, barHome: 54 };
 
 /** How high the portcullis's foot stands at frame `f` of the drop. */
 export function dropHeight(f: number): number {
   const D = DROP;
   if (f < D.falls) return PORT_UP + [0, 1.2, -0.6, 0.8, -0.3, 0.4][f];
+  // (a clear drop: it falls the whole of its height, gathering speed, over a third of a second; then a hard stop, the least of
+  // a rebound and it is still)
   if (f < D.lands) {
     const x = (f - D.falls + 1) / (D.lands - D.falls + 1);
     return PORT_UP * (1 - x * x);
   }
-  if (f < D.bounce) return 7 * Math.sin((Math.PI * (f - D.lands)) / (D.bounce - D.lands));
-  return [0, 1.4, 0, 0.5, 0][Math.min(4, f - D.bounce)];
+  if (f < D.bounce) return 2.5 * Math.sin((Math.PI * (f - D.lands)) / (D.bounce - D.lands));
+  return [0, 0.6, 0, 0.2, 0][Math.min(4, f - D.bounce)];
 }
 
 /** How far the bar is run across at frame `f`: out of the left jamb, fast, slowing, home with a knock. */
@@ -98,7 +100,7 @@ export function barAt(f: number): number {
 export const DROP_JOLTS: [number, string, number][] = [
   [0, 'the chain lets go', 0.2],
   [DROP.lands, 'the portcullis lands', 1.0],
-  [DROP.bounce, 'its bounce lands', 0.4],
+  [DROP.bounce, 'its bounce lands', 0.25],
   [DROP.barHome, 'the bar drops home', 0.5],
 ];
 
@@ -125,16 +127,19 @@ function grit(S: Scene, age: number): void {
 
 /** THE DUST burst out along the ground as the spikes strike: each puff from the portcullis's foot, out through the arch toward
  * the camp (most) or back the way he came, rising a little, growing, slowing, thinning out. */
-const PUFFS = Array.from({ length: 52 }, (_, i) => {
+// (enough of it, and pale enough, to be seen on a phone: out through the arch and spreading wide along the wall's foot either
+// side of it, beyond the towers' feet)
+const PUFFS = Array.from({ length: 84 }, (_, i) => {
   const out = hash(i, 1, 953) < 0.75 ? 1 : -1;
+  const wide = hash(i, 10, 953) < 0.45;
   return {
-    x: (hash(i, 2, 953) - 0.5) * 34,
+    x: (hash(i, 2, 953) - 0.5) * 36,
     y: -8 + out * 1.5,
-    vy: out * (1.8 + hash(i, 3, 953) * 3.4),
-    vx: (hash(i, 4, 953) - 0.5) * 2.6,
-    vz: 0.2 + hash(i, 5, 953) * 0.8,
-    r: 2 + hash(i, 6, 953) * 2.6,
-    life: 26 + hash(i, 7, 953) * 24,
+    vy: out * (wide ? 0.8 + hash(i, 3, 953) * 1.6 : 2.4 + hash(i, 3, 953) * 4.2),
+    vx: (hash(i, 4, 953) - 0.5) * (wide ? 11 : 3.2),
+    vz: 0.2 + hash(i, 5, 953) * 0.9,
+    r: 2.6 + hash(i, 6, 953) * 3.4,
+    life: 26 + hash(i, 7, 953) * 22,
     late: Math.floor(hash(i, 8, 953) * 4),
     tone: hash(i, 9, 953) < 0.5 ? 0.2 : -0.1,
   };
@@ -218,8 +223,8 @@ export const FALL_JOLTS: [number, string, number][] = [
 
 /** The shard's dust as it breaks on the stones at the right tower's foot. */
 const SHARD_PUFFS = Array.from({ length: 10 }, (_, i) => ({
-  x: 73 + (hash(i, 1, 967) - 0.5) * 10,
-  y: 16 + (hash(i, 2, 967) - 0.5) * 8,
+  x: 24 + (hash(i, 1, 967) - 0.5) * 10,
+  y: 38 + (hash(i, 2, 967) - 0.5) * 8,
   vy: (hash(i, 3, 967) - 0.3) * 1.4,
   vx: (hash(i, 4, 967) - 0.5) * 1.6,
   vz: 0.2 + hash(i, 5, 967) * 0.3,
@@ -240,6 +245,7 @@ export function fallLook(f: number): CityGateLook {
     shard,
     order: f < F.orderFrom ? 0 : span(F.orderFrom, F.orderDown),
     city: f < F.cityFrom ? null : 1 - (1 - cityX) ** 2,
+    bold: true,
     ink: 1 - cityX,
     paint: f >= F.shardDown ? (S) => dust(S, f - F.shardDown, SHARD_PUFFS, 100) : undefined,
   };

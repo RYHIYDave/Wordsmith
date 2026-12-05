@@ -741,12 +741,35 @@ export interface CityGateLook {
   /** THE SHARD in the right tower: 'lit' (as not held: the cult's pink glass, its light), 'dull' (its light gone out, the
    * glass dead grey), a number 0..1 its fall out of the tower to lying broken at its foot; null none (as held). */
   shard?: 'lit' | 'dull' | number | null;
+  /** THE CITY'S BANNER MADE BOLD (the camp's moment's payoff, to read on a phone): as long as the Order's it replaces, a bright
+   * blue field edged in cream, its open book as big as the Order's mask, a cream fringe at its foot; unset, as held paints it. */
+  bold?: boolean;
   /** What more is painted into it before it is finished (a film's dust, in its depth among the gate's own stone). */
   paint?: (S: Scene) => void;
 }
 
 /** A shard of the dome with its light gone out: the glass dead, grey-violet, no pink left in it. */
 const SHARD_DEAD: Ramp = ['#19161d', '#25202b', '#352e3b', '#4a424f', '#625a66'];
+
+/** The city's banner made bold: its field a bright blue (plain cloth, no glow), its book and edging a light cream. */
+const BOLD_BLUE: Ramp = ['#162a66', '#203a8c', '#2c4cae', '#3c62c8', '#5078da'];
+const BOLD_CREAM: Ramp = ['#8e826a', '#b8a884', '#d6c8a2', '#e8dcb8', '#f4ead0'];
+
+/** The bold city banner's cloth (u across, v down, 0..1): the edging, the book over the middle, the fringe at its foot. */
+function boldCityCloth(u: number, v: number): string | null {
+  if (v > 0.95) return hash(Math.floor(u * 14), 3, 761) < 0.75 ? BOLD_CREAM[v > 0.98 ? 2 : 3] : null;
+  if (u < 0.1 || u > 0.9 || v < 0.05 || v > 0.91) return BOLD_CREAM[u < 0.5 ? 4 : 3];
+  // the open book (as big as the Order's mask: about 0.64 of its width and 0.3 of its length), its spine dark, its pages plain
+  const bx = (u - 0.5) / 0.33;
+  const by = (v - 0.34) / 0.15;
+  if (Math.abs(bx) < 1 && Math.abs(by) < 1 && by > -1 + Math.abs(bx) * 0.32) {
+    if (Math.abs(bx) < 0.12) return BOLD_BLUE[0];
+    return BOLD_CREAM[bx < 0 ? 4 : 3];
+  }
+  // a cream bar under the book, as on the city's arms
+  if (Math.abs(v - 0.66) < 0.025 && u > 0.22 && u < 0.78) return BOLD_CREAM[3];
+  return hash(Math.floor(u * 9), 1, 763) < 0.12 ? BOLD_BLUE[2] : BOLD_BLUE[u < 0.5 ? 4 : 3];
+}
 
 /**
  * A CLOTH as a grid of `nu` by `nv` small pieces, each point of it where `at(u, v)` puts it (u across from its left edge,
@@ -778,9 +801,20 @@ function clothGrid(S: Scene, at: (u: number, v: number) => V3, cloth: (u: number
   }
 }
 
+/** The ground's height at (x, y) of the gate's frame before it: the flung left leaf's oak where it lies (cityGate: its middle
+ * (-24, 28), turned 0.35, 10 by 30 half, 4.4 high), else the stones. */
+function leafUnder(x: number, y: number): number {
+  const dx = x + 24;
+  const dy = y - 28;
+  const a = dx * Math.cos(0.35) + dy * Math.sin(0.35);
+  const l = -dx * Math.sin(0.35) + dy * Math.cos(0.35);
+  return Math.abs(a) < 10.5 && Math.abs(l) < 30.5 ? 4.9 : 0.6;
+}
+
 /**
  * THE ORDER'S BANNER TORN DOWN, `t` of the way (0 hanging, 1 lying): its left tie cut first, it swings down hanging from its
- * right corner (to 0.3); then that one, and it falls, fluttering out from the tower, and folds up on the ground at its foot.
+ * right corner (to 0.3); then that one, and it falls, fluttering, and slumps forward over the flung leaf before the arch,
+ * in the open.
  */
 function orderFallen(S: Scene, t: number, cloth: (u: number, v: number) => string | null): void {
   const a = Math.min(1, t / 0.3);
@@ -796,17 +830,20 @@ function orderFallen(S: Scene, t: number, cloth: (u: number, v: number) => strin
     let z = 136 + rx * s + rz * c;
     let y = 13.2 + 3 * Math.sin(v * 7 - a * 9) * v * a;
     if (b > 0) {
-      x -= 8 * b * v;
-      y += 20 * b + 6 * Math.sin(v * 6 + b * 12 + u * 2) * (1 - b);
+      x += 5 * b * b - 8 * b * v;
+      y += 2 * b + 6 * Math.sin(v * 6 + b * 12 + u * 2) * (1 - b);
       z -= 150 * b * b * (1 + 0.12 * Math.sin(u * 3 + v * 2));
-      // on the ground it folds: what would go on down is pushed out along it, in rucks
-      const floor = 0.6 + 2.4 * Math.abs(Math.sin(v * 8.3 + u * 4.1)) * Math.min(1, b * 2);
+      // on the ground it folds: what would go on down is pushed out along it, in rucks; it slumps forward over the flung leaf
+      // (its oak lit, so the black cloth is seen lying on it), the rest of it on the stones past the leaf's end
+      const ruck = 2.4 * Math.abs(Math.sin(v * 8.3 + u * 4.1)) * Math.min(1, b * 2);
+      const floor = leafUnder(x, y) + ruck;
       if (z < floor) {
         const o = floor - z;
-        const oo = 45 * (1 - Math.exp(-o / 40));
-        z = floor;
-        y += oo * 0.75;
-        x += -oo * 0.2 + 4 * Math.sin(u * 5 + v * 3) * Math.min(1, oo / 10);
+        // (laid out flat, nearly its whole length, so it is seen lying there: its mask up)
+        const oo = 0.85 * o;
+        y += oo * 0.6;
+        x += oo * 0.3 + 4 * Math.sin(u * 5 + v * 3) * Math.min(1, oo / 10);
+        z = leafUnder(x, y) + ruck;
       }
     }
     return [x, y, z];
@@ -823,18 +860,18 @@ function cityUnrolled(S: Scene, c: number, cloth: (u: number, v: number) => stri
 }
 
 /** THE SHARD, its light gone out, falling out of the right tower, `s` of the way: drawn out of its hole, it drops, tipping, and
- * breaks in two on the ground at the tower's foot. */
+ * breaks in two on the ground out in front of the tower. */
 function shardFallen(S: Scene, s: number): void {
   const N: V3 = [Math.cos(1.0), Math.sin(1.0), 0];
   const b0: V3 = [57 + 21 * N[0], -9 + 21 * N[1], 88];
   const out = 7 * Math.min(1, s / 0.25);
   const f = Math.max(0, (s - 0.25) / 0.75);
   if (f < 1) {
-    const base: V3 = [b0[0] + N[0] * out, b0[1] + N[1] * out, 88 - 84 * f * f];
+    const base: V3 = [b0[0] + N[0] * out - 42 * f, b0[1] + N[1] * out + 25 * f, 88 - 84 * f * f];
     shardBlade(S, base, [0.3 + 0.3 * f, 0.5 + 0.15 * f, 0.8 - 1.3 * f], [0.86, -0.5, 0], 34, 8, 50, SHARD_DEAD);
     return;
   }
-  const g: V3 = [b0[0] + N[0] * 9, b0[1] + N[1] * 9, 1.2];
+  const g: V3 = [26, 34, 1.2];
   shardBlade(S, g, [0.6, 0.78, 0.06], [0.78, -0.6, 0.1], 20, 7, 50, SHARD_DEAD);
   shardBlade(S, [g[0] - 7, g[1] + 11, 1.0], [-0.25, 0.95, 0.08], [0.95, 0.25, 0.15], 13, 5, 52, SHARD_DEAD);
 }
@@ -1009,8 +1046,9 @@ export function cityGate(k: number, held = false, o: CityGateLook = {}): Sprite 
     return fr(u * 4) < 0.16 ? BLACK[1] : BLACK[u < 0.5 ? 3 : 2];
   };
   const hung: [V3, V3, V3, V3] = [[-64, 13.2, 136], [-50, 13.2, 136], [-50, 13.2, 64], [-64, 13.2, 64]];
-  if (cityAt === 1) S.quad(hung, cityCloth, 41);
-  else if (cityAt !== null) cityUnrolled(S, cityAt, cityCloth);
+  const cityIs = o.bold ? boldCityCloth : cityCloth;
+  if (cityAt === 1) S.quad(hung, cityIs, 41);
+  else if (cityAt !== null) cityUnrolled(S, cityAt, cityIs);
   if (orderAt === 0) S.quad(hung, orderCloth, 41);
   else if (orderAt !== null) orderFallen(S, orderAt, orderCloth);
   // A SHARD OF THE DOME driven into the right tower (held: pulled out)

@@ -73,8 +73,10 @@ func _frame() -> void:
 	img.save_png("%s/film_%s/f_%04d.png" % [dir, _film, _fn])
 
 
+## (`--film=1` films both; `--film=drop` or `--film=fall` that one alone, each best on its own run, its line alone on screen)
 func _film_on(name: String) -> void:
-	if M._arg("film") != "1" or dir == "":
+	var f: String = M._arg("film")
+	if dir == "" or not (f == "1" or f == name):
 		return
 	_film = name
 	_fn = 0
@@ -92,6 +94,21 @@ func _gate_pic() -> String:
 			if k.begins_with("cg_") or (lk._pics.has(k) and (lk._pics[k]["rect"] as Rect2).size == Vector2(290, 380)):
 				return k
 	return ""
+
+
+## While a moment plays: the most the view is drawn in, whether the buttons are gone and the bars across, the most of the houses'
+## bits in front of the gate seen through (look.gd spot_window).
+func _seen_framed(g, framed: Array) -> void:
+	framed[0] = maxf(float(framed[0]), h._cam.zoom.x)
+	if not M._hud.visible:
+		framed[1] = true
+	if g._bars != null and (g._bar_rects[0] as ColorRect).visible and (g._bar_rects[0] as ColorRect).size.y > 40.0:
+		framed[2] = true
+	var n := 0
+	for e in M.look._wb:
+		if float(e.get("a2", 0.0)) > 0.9:
+			n += 1
+	framed[3] = maxi(int(framed[3]), n)
 
 
 func _shot(name: String) -> void:
@@ -133,9 +150,11 @@ func run(main, hero, d: String) -> void:
 	var t := 0.0
 	var saw_drop := false
 	var kicked := false
+	var framed := [0.0, false, false, 0]
 	while t < 8.0 and g.film != "":
 		await _secs(1.0 / 30.0)
 		t += 1.0 / 30.0
+		_seen_framed(g, framed)
 		if g.film == "drop":
 			if not saw_drop:
 				saw_drop = true
@@ -145,13 +164,18 @@ func run(main, hero, d: String) -> void:
 			if g.frame == int(J["drop"]["beats"]["lands"]) + 1 and dir != "" and not FileAccess.file_exists(dir + "/cg_1_landing.png"):
 				await _shot("cg_1_landing")
 	await _secs(0.5)
-	_film = ""
 	var told: Array = g.told.filter(func(j): return j[0] == "drop").map(func(j): return [j[1], j[2]])
 	var want: Array = (J["drop"]["jolts"] as Array).map(func(j): return [int(j[0]), str(j[1])])
 	_line(told == want and kicked, "the drop played: its jolts in order %s, the screen kicked as it lands (%s)" % [told.map(func(j): return "%d %s" % j), kicked])
 	_line(g.film == "" and g.port == "shut" and g._port.region_rect == _rect(J, int(J["port"]["shut"])) and h.scene_pace == 0.0 and g.said.has(CityGate.DROP_LINE),
 		"after: the portcullis down and barred (%s), he his own again (pace %.1f), facing back at it (%s); the line: '%s'" % [g.port, h.scene_pace, h.face, " / ".join(g.said)])
 	await _shot("cg_1_after_shut")
+	# (the film's frame let go as it ends: his view, his buttons back)
+	await _secs(2.0)
+	_film = ""
+	_line(framed[0] >= 1.25 and framed[1] and framed[2] and int(framed[3]) >= 4 and h._cam.zoom == Vector2.ONE and h.lean == Vector2.ZERO and M._hud.visible,
+		"framed as a film while it played: the view drawn in on the gate (zoom %.2f), the buttons gone (%s) and the bars across (%s), the houses' bits in front of the gate seen through (%d); after, all let go (zoom %.2f, lean %s, buttons %s)"
+		% [framed[0], framed[1], framed[2], framed[3], h._cam.zoom.x, h.lean, M._hud.visible])
 	# (the gate's tiles shut: walked at it, he stops short of it)
 	var gx := floori(CityGate.GATE_AT.x)
 	var gy := floori(CityGate.GATE_AT.y)
@@ -173,6 +197,8 @@ func run(main, hero, d: String) -> void:
 	M.loot.banner = "due"
 	M.loot.cleared = 11
 	M.way_depth = 12
+	# (another visit: moment 1's line long gone from the top of the screen)
+	M.loot.msgs.clear()
 	_film_on("fall")
 	await M.go_to("camp", "way")
 	g = M.town.city_gate
@@ -182,15 +208,16 @@ func run(main, hero, d: String) -> void:
 	await _shot("cg_3_before_order")
 	t = 0.0
 	var began := -1.0
+	framed = [0.0, false, false, 0]
 	while t < 8.0 and (g.fall_due or g.film != ""):
 		await _secs(1.0 / 30.0)
 		t += 1.0 / 30.0
 		if began < 0.0 and g.film == "fall":
 			began = t
+		_seen_framed(g, framed)
 		if g.film == "fall" and g.frame == int(J["fall"]["beats"]["orderFrom"]) + 14 and dir != "" and not FileAccess.file_exists(dir + "/cg_3_falling.png"):
 			await _shot("cg_3_falling")
 	await _secs(0.5)
-	_film = ""
 	told = g.told.filter(func(j): return j[0] == "fall").map(func(j): return [j[1], j[2]])
 	want = (J["fall"]["jolts"] as Array).map(func(j): return [int(j[0]), str(j[1])])
 	# (counted from the curtain lifted; its clock from the camp laid under it)
@@ -201,6 +228,11 @@ func run(main, hero, d: String) -> void:
 	_line(g.film == "" and g.banner == "city" and not g._glow.visible and g._banner.region_rect == _rect(J, int(J["fall"]["frames"][-1])) and h.scene_pace == 0.0,
 		"after: the city's banner (%s), the shard's light out (%s), what fell lying there this visit (the film's last picture); his hands his own throughout (pace %.1f)" % [g.banner, g._glow.visible, h.scene_pace])
 	await _shot("cg_3_after_fallen")
+	await _secs(2.0)
+	_film = ""
+	_line(framed[0] >= 1.1 and framed[1] and framed[2] and int(framed[3]) >= 4 and h._cam.zoom == Vector2.ONE and h.lean == Vector2.ZERO and M._hud.visible,
+		"the fall framed as a film too: drawn in (zoom %.2f), the buttons gone (%s), the bars across (%s), the houses' bits in front of the gate seen through (%d); after, all let go (zoom %.2f, lean %s, buttons %s)"
+		% [framed[0], framed[1], framed[2], framed[3], h._cam.zoom.x, h.lean, M._hud.visible])
 	back = JSON.parse_string(JSON.stringify(Save.run_of(M)))
 	_line(back is Dictionary and back.get("banner") == "down" and back.get("gateDropped") == true, "the save keeps it: banner '%s', gateDropped %s" % [back.get("banner"), back.get("gateDropped")])
 	await M.go_to("camp", "way")

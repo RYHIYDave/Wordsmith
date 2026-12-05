@@ -37,7 +37,7 @@ const HH := 16.0
 const GATE_AT := Vector2(11.4, 22.5)
 ## (MOMENT 1: where he is set down in the arch's mouth, and how far in he walks before it drops; his pace walking in)
 const WALK_FROM := 12.35
-const WALK_TO := 15.8
+const WALK_TO := 15.0
 const WALK_PACE := 0.55
 ## (the portcullis's own sound has its slam this far in; the screen's kick as it lands; the landing's hold)
 const SLAM_LEAD := 0.5
@@ -46,14 +46,23 @@ const FREEZE := 0.1
 ## (MOMENT 3: seen within this many tiles of the gate, and not before he has been home this long)
 const FALL_SEEN := 9.0
 const FALL_AFTER := 1.0
-## (THE EYE ON IT: while a moment plays the view leans (hero.gd `lean`, the eyrie's) so that what moves stands at a set place on
-## the screen, clear of the line at the top: LEAN_AT, from the gate's anchor, is what it looks at; LEAN_SCREEN, from the view's
-## middle, where that stands, in the view's pixels; at most LEAN_MOST, eased in and back out. The walk in is framed already under the
-## curtain; the fall from his coming home)
-const LEAN_AT := {"walk": Vector2(0, -75), "drop": Vector2(0, -75), "fall": Vector2(-10, -75)}
-const LEAN_SCREEN := {"walk": Vector2(-200, -40), "drop": Vector2(-200, -40), "fall": Vector2(-120, -30)}
-const LEAN_MOST := 400.0
-const LEAN_EASE := 2.5
+## (THE EYE ON IT, as a film: while a moment plays the buttons go, black bars come across the top and the bottom of the screen
+## (the eyrie's film's, act1/quest610.gd), and the view leans (hero.gd `lean`) and draws in (its camera's zoom) so that the gate's
+## foot stands at `at` of the screen (a share of its size: near its middle, a little left of it and low, the gate's towers
+## clear of the top bar, him in sight to its right); eased in and back out, and set at once while the curtain is drawn)
+const FRAME := {
+	"walk": {"zoom": 1.3, "at": Vector2(0.45, 0.74)},
+	"drop": {"zoom": 1.3, "at": Vector2(0.45, 0.74)},
+	"fall": {"zoom": 1.15, "at": Vector2(0.42, 0.67)},
+}
+const FRAME_EASE := 2.5
+const BARS := 0.11
+## (THE GATE KEPT IN SIGHT: the houses' bits in front of it seen through, the walls' own oval window (look.gd spot_window), over
+## its arch and the ground before it, while a moment plays and whenever he is this near it; its middle above the gate's foot, its
+## size, picture pixels)
+const SPOT_UP := 70.0
+const SPOT_R := Vector2(250, 190)
+const SPOT_NEAR := 7.0
 const DROP_LINE := "The gate falls shut behind you. The camp is yours now."
 const FALL_LINE := "The Order's banner is down. Vellum flies its own colours."
 const LINE_COLOR := Color("#f0e8ff")
@@ -87,7 +96,13 @@ var _wait := 0.0
 var _hold := 0.0
 var _told := -1
 var _glow_a := 1.0
-var _leaning := false
+var _k := 0.0
+var _fr := {}
+var _framing := false
+var _snap := 0.0
+var _hud_was := [true, true]
+var _bars: CanvasLayer
+var _bar_rects: Array = []
 
 
 static func on() -> bool:
@@ -201,7 +216,7 @@ func play_drop(h, wait := 0.0) -> void:
 
 
 func _process(dt: float) -> void:
-	_lean(dt)
+	_frame(dt)
 	match film:
 		"walk":
 			_walk(dt)
@@ -214,27 +229,96 @@ func _process(dt: float) -> void:
 					_begin("fall")
 
 
-## The view leant toward the film playing, and back to him after (only while it is ours to lean).
-func _lean(dt: float) -> void:
+## What is to be framed now: the film playing, or the banner's fall waiting to be seen as he comes home; "" nothing.
+func _framed() -> String:
+	if FRAME.has(film):
+		return film
+	if film == "" and fall_due and hero.alive and hero.world.distance_to(GATE_AT) <= FALL_SEEN:
+		return "fall"
+	return ""
+
+
+## The film's frame on the screen: the view drawn in on the gate, the buttons gone and the bars across; the houses in front of the
+## gate seen through. All of it let go as it eases back.
+func _frame(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero):
 		return
-	var to := Vector2.ZERO
-	var on := film
-	if on == "" and fall_due and hero.alive and hero.world.distance_to(GATE_AT) <= FALL_SEEN:
-		on = "fall"
-	if LEAN_AT.has(on):
-		to = ((_at + LEAN_AT[on]) - hero.position - LEAN_SCREEN[on]).limit_length(LEAN_MOST)
-		_leaning = true
-	if not _leaning:
-		return
-	# (under the curtain it is framed at once: nothing seen to swing)
-	if on == "walk" and _wait > 0.0:
-		hero.lean = to
+	var on := _framed()
+	if on != "":
+		_fr = FRAME[on]
+	var want := 1.0 if on != "" else 0.0
+	if want > 0.0 and _snap > 0.0:
+		_k = 1.0
 	else:
-		hero.lean = hero.lean.lerp(to, 1.0 - exp(-dt * LEAN_EASE))
-	if to == Vector2.ZERO and hero.lean.length() < 0.5:
+		_k = lerpf(_k, want, 1.0 - exp(-dt * FRAME_EASE))
+		if want == 0.0 and _k < 0.01:
+			_k = 0.0
+	_snap = maxf(0.0, _snap - dt)
+	if look != null and is_instance_valid(look):
+		var near: bool = on != "" or _k > 0.0 or hero.world.distance_to(GATE_AT) <= SPOT_NEAR
+		look.spot_window = {"mid": _at - Vector2(10, SPOT_UP), "r": SPOT_R, "d": _d, "on": near}
+	if _k <= 0.0:
+		_unframe()
+		return
+	var cam: Camera2D = hero._cam
+	if cam == null:
+		return
+	if not _framing:
+		_framing = true
+		_hud_was = [main._hud.visible if main != null and main._hud != null else true, main._mini.visible if main != null and main._mini != null else true]
+	var V: Vector2 = get_viewport().get_visible_rect().size
+	var z := lerpf(1.0, float(_fr["zoom"]), _k)
+	cam.zoom = Vector2(z, z)
+	# (the camera's middle for the gate's foot to stand at its place: (foot - middle) * zoom + half the screen = the place)
+	var mid: Vector2 = _at - (V * (_fr["at"] as Vector2) - V / 2.0) / z
+	hero.lean = (mid - hero.position - Vector2(0, -24)) * _k
+	if main != null:
+		var showing := want == 0.0
+		if main._hud != null:
+			main._hud.visible = showing and bool(_hud_was[0])
+		if main._mini != null:
+			main._mini.visible = showing and bool(_hud_was[1])
+	_bars_at(roundf(V.y * BARS * _k), V)
+
+
+func _bars_at(h: float, V: Vector2) -> void:
+	if _bars == null:
+		_bars = CanvasLayer.new()
+		_bars.layer = 20
+		add_child(_bars)
+		for i in 2:
+			var r := ColorRect.new()
+			r.color = Color.BLACK
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_bars.add_child(r)
+			_bar_rects.append(r)
+	for i in 2:
+		var r: ColorRect = _bar_rects[i]
+		r.visible = h > 0.0
+		r.position = Vector2(0, 0 if i == 0 else V.y - h)
+		r.size = Vector2(V.x, h)
+
+
+## The film's frame let go: his view as it was, the buttons back, no bars.
+func _unframe() -> void:
+	if not _framing:
+		return
+	_framing = false
+	if hero != null and is_instance_valid(hero):
 		hero.lean = Vector2.ZERO
-		_leaning = false
+		if hero._cam != null:
+			hero._cam.zoom = Vector2.ONE
+	if main != null:
+		if main._hud != null:
+			main._hud.visible = bool(_hud_was[0])
+		if main._mini != null:
+			main._mini.visible = bool(_hud_was[1])
+	if _bars != null:
+		_bars_at(0.0, Vector2.ZERO)
+
+
+func _exit_tree() -> void:
+	_unframe()
 
 
 func _walk(dt: float) -> void:
@@ -370,6 +454,7 @@ static func arrive(m, how: String) -> void:
 	g.main = m
 	g.sfx = m.sfx
 	g.hero = m.hero
+	g._snap = m.CURTAIN
 	if first:
 		g.play_drop(m.hero, m.CURTAIN)
 	elif g.port != "shut":
