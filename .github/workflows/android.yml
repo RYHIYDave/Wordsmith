@@ -1,9 +1,10 @@
 # THE ANDROID APP, for Google Play, built on one of GitHub's Linux machines (the Godot copy, godot/). His word, 25 Nov 2026, asked
 # what to start next: “How about the app for google play store?”. Godot 4.7.2 builds the Play bundle (.aab) with Gradle
 # (godot/export_presets.cfg, "Android": arm64, target Android 16, API 36, as Google Play asks of new apps; the game's data in an
-# install-time asset pack, so the bundle's base stays under Play's 200 MB). Signed for now with a key made here and thrown away:
-# this run only shows the bundle builds and how big it is. The upload key Play will know the app by comes once he has his
-# Google Play developer account.
+# install-time asset pack, so the bundle's base stays under Play's 200 MB). Signed with his upload key, the repository's secret
+# PLAY_UPLOAD_KEY (his Google Play developer account ready, 5 Dec 2026: "okay i think its good to go"); the signed bundle is kept
+# as the run's artifact, for him to upload to Play Console. Without the secret, a key made here and thrown away (a build check
+# only). Each build's version code is the run's number.
 # Runs when this file or .github/android_build.txt changes on the branch, or by hand.
 name: Android build
 
@@ -88,11 +89,49 @@ jobs:
           mkdir -p aar && cd aar && unzip -q -o ../godot/addons/$NAME/bin/release/*.aar classes.jar && unzip -q -o classes.jar -d cls && cd ..
           grep -rhoa '"\?[a-z]\+_[a-z_]\+"\?' aar/cls | tr -d '"' | grep -E 'price|product|purchase|acknowledg|response|offer|token|state|order' | sort -u | head -80
 
-      - name: A key for this run only
+      - name: The game's upload key (his, from the repository's secret PLAY_UPLOAD_KEY), else a key for this run only
+        env:
+          PLAY_UPLOAD_KEY: ${{ secrets.PLAY_UPLOAD_KEY }}
         run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/run.keystore" -alias wordsmith -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass runonly -keypass runonly -dname "CN=Wordsmith test build" > /dev/null 2>&1
+          # PLAY_UPLOAD_KEY: line 1 the key's password, line 2 the PKCS12 keystore in base64 (alias wordsmith). Google Play
+          # knows the game by this key (Play App Signing holds the app's own signing key). Never printed.
+          if [ -n "$PLAY_UPLOAD_KEY" ]; then
+            printf '%s\n' "$PLAY_UPLOAD_KEY" | tr -d '\r' | sed '/^[[:space:]]*$/d' > "$RUNNER_TEMP/key.txt"
+            PASS=$(head -1 "$RUNNER_TEMP/key.txt" | tr -d '[:space:]')
+            echo "::add-mask::$PASS"
+            sed -n '2,$p' "$RUNNER_TEMP/key.txt" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/run.keystore"
+            rm "$RUNNER_TEMP/key.txt"
+            echo "KEY_PASS=$PASS" >> "$GITHUB_ENV"
+            echo "SIGNED_FOR_PLAY=yes" >> "$GITHUB_ENV"
+            keytool -list -keystore "$RUNNER_TEMP/run.keystore" -storepass "$PASS" | grep -E "PrivateKeyEntry" | sed 's/,.*//'
+            echo "THE UPLOAD KEY: his (PLAY_UPLOAD_KEY)"
+          else
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/run.keystore" -alias wordsmith -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass runonly -keypass runonly -dname "CN=Wordsmith test build" > /dev/null 2>&1
+            echo "KEY_PASS=runonly" >> "$GITHUB_ENV"
+            echo "SIGNED_FOR_PLAY=no" >> "$GITHUB_ENV"
+            echo "THE UPLOAD KEY: none set, a key for this run only (not for Google Play)"
+          fi
           ls -la "$RUNNER_TEMP/run.keystore"
+
+      - name: Each build its own number (Google Play takes each version code once)
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          p = "godot/export_presets.cfg"
+          s = open(p).read()
+          n = os.environ["GITHUB_RUN_NUMBER"]
+          # only the Android preset's options (version/code and version/name)
+          i = s.index('name="Android"')
+          j = s.find("\n[preset.", s.find("\n[preset.", i) + 1)
+          j = len(s) if j < 0 else j
+          part = s[i:j]
+          part = re.sub(r"^version/code=.*$", "version/code=" + n, part, flags=re.M)
+          part = re.sub(r'^version/name=.*$', 'version/name="1.0.' + n + '"', part, flags=re.M)
+          open(p, "w").write(s[:i] + part + s[j:])
+          print("Android version code", n, "name 1.0." + n)
+          EOF
+          grep -nE '^(name|version/code|version/name)=' godot/export_presets.cfg
 
       - name: The game's data brought in
         run: |
@@ -109,9 +148,9 @@ jobs:
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/run.keystore
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: wordsmith
-          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: runonly
         run: |
           mkdir -p build
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEY_PASS"
           set +e
           ./godot-bin --headless --path godot --install-android-build-template --export-release "Android" "$PWD/build/Wordsmith.aab" > export.log 2>&1
           code=$?
@@ -138,3 +177,12 @@ jobs:
               print("%-28s %8.1f MB packed  %8.1f MB unpacked" % (k, parts[k] / 1e6, raw[k] / 1e6))
           EOF
           df -h /
+
+      - name: The file for him to upload to Google Play
+        if: env.SIGNED_FOR_PLAY == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wordsmith-for-Google-Play-${{ github.run_number }}
+          path: build/Wordsmith.aab
+          compression-level: 0
+          retention-days: 30
