@@ -2402,8 +2402,9 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var own := _boss_own(src)
 	var hard := own if _harder_on(src) else 1.0
 	var bo := _boss_blow(src)
-	# (THE BREATH: 2.5 s after a harder blow of his, as today)
-	var bm = _blow_src(src) if hard != 1.0 else null
+	# (THE BREATH: 2.5 s after a harder blow of his, as today. A gentler boss's, made softer than today (the Warden's: his "hit" under 1),
+	# has no breath: every blow of his as soft)
+	var bm = _blow_src(src) if hard > 1.0 else null
 	if bm != null and _clock < float(bm.get("hard_until")):
 		hard = 1.0
 	var was_off := harder_off

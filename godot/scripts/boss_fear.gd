@@ -37,6 +37,8 @@
 ## colossus_fight.gd): slamRate, eyeRate, gazeRate, and each of his blows by its name (slam, wave, crash, scrape, snap, gaze, eye,
 ## bile). THE OSSUARY AMALGAMATION (amalgam.gd): each move's rate, after, cooldown and hit, and armsRate (the floor's arms after
 ## its slam). THE FLESHMANCER (fleshmancer.gd, perils.gd): each move's rate, after, cooldown, first and hit, blinkEvery and crowd.
+## THE WARDEN (monster.gd, a boss of the old kind, monster_moves.gd; monsters.gd his bolts): each move's rate, after, cooldown,
+## first and hit (swing, bolts, lockdown, summon).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -44,7 +46,7 @@ static var BOSS_FEAR := true
 ## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
 ## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
 ## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye, the
-## Ossuary Amalgamation and the Fleshmancer: OFF,
+## Ossuary Amalgamation, the Fleshmancer and the Warden: OFF,
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false}
@@ -142,13 +144,21 @@ const TABLE := {
 		"raise": {"after": 0.2},
 		"rise": {"hit": 0.8},
 	},
-	# THE WARDEN (floor 1, GENTLE): BEING TUNED (part o).
+	# THE WARDEN (floor 1, GENTLE): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part o) and
+	# the rulebook's “The first dungeon is gentle”: the fight run finds him harder than a first boss today (his swing 20% of a floor
+	# 1 hero whole, a good player drinking two flasks and a careless one falling one or two times in a fight of a minute), so he is
+	# made gentler, quicker to read and shorter. Wired in monster.gd (a boss of the old kind: each move's rate, after, cooldown,
+	# first, hit; `_mrate`) and monsters.gd (his bolts named for their move). His blows x0.45 (his swing 9% of a hero, from 20%;
+	# with no breath, hero.gd: every blow of his as soft), his lockdown x1.2 on top (15%, from 27%); his swing x0.75 (warned 0.93
+	# s, from 0.70: into the band) and a little more often (1.3 s after it, from 1.5); his lockdown x1.2 (warned 1.0 s, from 1.2);
+	# his bolts as often as today; his dead later and less often (first after 16 s, every 28; 9 and 18 today); his life x0.36 (a
+	# good fight 26 s, from 66).
 	"warden": {
-		"life": 1.0, "hit": 1.1,
-		"swing": {"rate": 0.85, "after": 0.8},
-		"bolts": {"after": 1.2, "cooldown": 2.5},
-		"lockdown": {"rate": 1.2, "after": 1.3, "cooldown": 6.0, "hit": 1.35},
-		"summon": {"after": 1.0},
+		"life": 0.36, "hit": 0.45,
+		"swing": {"rate": 0.75, "after": 1.3},
+		"bolts": {"after": 2.0, "cooldown": 3.5},
+		"lockdown": {"rate": 1.2, "after": 2.0, "cooldown": 8.0, "hit": 1.2},
+		"summon": {"first": 16.0, "cooldown": 28.0},
 	},
 }
 

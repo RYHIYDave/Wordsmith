@@ -3091,6 +3091,15 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   (`check_boss_profile.gd`): each fan of shards' lanes, the rings' hands (two warnings), the fire's reach all round him, where he
   rises. CHECKS: `--only=bossprofile --boss=fleshmancer` (headless, about 10 minutes a side); `--only=bossprofilefilm
   --boss=fleshmancer` (xvfb).
+- THE WARDEN TUNED (build/tune-bosses-3, 5 Dec 2026; his switch OFF, `LIVE["warden"]`): MADE GENTLER than today (the fight run
+  finds him more than “gentle” against the floor 1 heroes). A boss of the old kind (`monster_moves.gd`), so his levers are in
+  `monster.gd`: each move's `rate` (`_mrate`: its wind-up, its recovery and his pictures, the lockdown's bars' wait), `after`,
+  `cooldown`, `first`, `hit` (`_fear_mv`, by the move's id); each blow named for its move as it lands (`fear_move`, round
+  `_land_move`), his bolts in flight too (`monsters.gd`). THE BREATH (hero.gd `hurt_by`) now follows only a blow made harder
+  (`hard > 1.0`): a boss whose blows are made softer (his "hit" ×0.45) has none; every other tuned boss's are harder, so nothing
+  changes for them. His entry, part o of docs/gameplay/bosses_and_barrier.md. The profile run reads him: his swing all round him
+  from its wind-up to its end, his fan of bolts by its lanes (in flight `quiet`: dodged, not counted again), his lockdown's bars.
+  CHECKS: `--only=bossprofile --boss=warden` (headless, a few minutes a side); `--only=bossprofilefilm --boss=warden` (xvfb).
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
