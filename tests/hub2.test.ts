@@ -47,8 +47,9 @@ const CYANS = new Set([...CYAN].map((c) => c.toLowerCase()));
 
 // (TOLD, BY THE MAIN CHAT, 22 Oct 2026: the camp comes into the game behind EXITS, game/ways.ts, off: made only by game/camp.ts,
 // asked for only while EXITS is on (Game.campTown); drawn by render.ts and render/act1_pieces.ts, its art chosen in main.ts.
-// Those four are the only game files that import the hub's.)
-const HUB_USERS = ['game/camp.ts', 'main.ts', 'render/act1_pieces.ts', 'render/render.ts'];
+// Those four are the only game files that import the hub's; and, with THE CITY TOWN CLEARED (build/clear-the-city-town,
+// 4 Dec 2026), render/act2_walls.ts, for its switch CITY_TOWN_CLEAR alone: the camp's houses toward the eye stood whole.)
+const HUB_USERS = ['game/camp.ts', 'main.ts', 'render/act1_pieces.ts', 'render/act2_walls.ts', 'render/render.ts'];
 test('1. the switch is off, and nothing of the game imports the hub\'s files but the camp\'s own, behind EXITS', () => {
   assert.equal(HUB2.on, false, 'HUB2 is off');
   const users: string[] = [];
