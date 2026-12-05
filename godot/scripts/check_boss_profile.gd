@@ -21,6 +21,9 @@
 ##       to its blow; his flurry's three cuts each a circle where it falls, read as one, from its start to its first cut and on to
 ##       its last; his blade wheel a lane before him from where it starts to where it stops; the vault from its mark
 ##       (`vault_mark`, as wide as the slam); his dashes strike nothing.
+##       Floor 9's side bosses (`--boss=warchief`, `--boss=mistwolf`: picked by kind, the hero set down by him in his lair, he
+##       woken): each move read in the frame it is squared to, as their scripts strike (_wc_smash, _wc_slam, _f9_lane, _mw_bite,
+##       _mw_claw, _mw_cloud; the war cry's ring round him).
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
