@@ -103,6 +103,22 @@ const RADIUS := 0.3
 const IDLE_FPS := 30.0
 const RUN_FPS := 30.0
 const CLIP_FPS := 30.0
+## THE RANGER'S RUN REDRAWN. His words, 5 Dec 2026: “I'm being told the ranger runs like he has to shit”. OFF until his yes to the
+## films of it (PICTURES FIRST); `--rangerrun=1` sets it on, `=0` off (the films: check_ranger_run.gd, `--only=rangerrun`).
+const RANGER_RUN_REDRAW := false
+
+
+static func ranger_run_redraw() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--rangerrun="):
+			return a.split("=", true, 1)[1] == "1"
+	return RANGER_RUN_REDRAW
+
+
+## The bake's group of a class's own pictures: the Ranger's with his run redrawn (`ranger-run2`, tools/bake_ranger_run2.mjs: every
+## list of his on the new run) while RANGER_RUN_REDRAW is on; else the class's own.
+static func art_group(c: String) -> String:
+	return "ranger-run2" if c == "ranger" and ranger_run_redraw() else c
 ## (wuFacing: k = round(angle / 45 degrees), 0 down and to the right on the screen, then round)
 const FACING := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
 const STEP_EVERY := 0.25
@@ -3482,7 +3498,7 @@ func arms() -> String:
 ## group of its own, kept whatever book he wears).
 func _lay_arts(s: Dictionary) -> void:
 	var dir := "res://assets/heroes"
-	var group := cls
+	var group := art_group(cls)
 	var places := {"dungeon": "dungeon", "town": "town", "blaze": "blaze"}
 	if not s.is_empty():
 		group = s["group"]

@@ -1773,7 +1773,8 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.cls = c
 	# (in his town, the camp and the rim, his weapon on his back: render.ts, the heroes' art `town: game.level.town`; the bake's
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
-	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}
+	# (THE RANGER'S RUN REDRAWN: his own group with the new run while hero.gd RANGER_RUN_REDRAW is on)
+	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.art_group(c)), "town": BakedHero.new(HERO_DIR, Hero.art_group(c), "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
 		hero.arts["blaze"] = BakedHero.new(HERO_DIR, c, "blaze")
@@ -4118,6 +4119,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
 	if _arg("only") == "furnacesteps":
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--rangerrun=1]; his words of 5 Dec 2026)
+	if _arg("only") == "rangerrun":
+		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
