@@ -3041,7 +3041,7 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   the Mage, the Warrior, and the flurry alone. Nothing else touched; BOSS_FEAR ON (the Chained One and, on this branch, the
   Headsman), BOSS_HIT_HARDER OFF.
 
-## Each boss his own switch; the act1 bosses wired; the Hollow Stag and the Drowned Eye tuned (the Design-and-Build lane, 4 Dec 2026; his switch OFF)
+## Each boss his own switch; the act1 bosses wired; the Hollow Stag, the Drowned Eye and the Ossuary Amalgamation tuned (the Design-and-Build lane, 4 Dec 2026; his switch OFF)
 
 - EACH BOSS HIS OWN SWITCH (`boss_fear.gd LIVE`): a kind acts by his FEAR entry only while BOSS_FEAR and his own switch are on
   (`Fear.has`, `val`, `move`); the Chained One and the Headsman on (as they were), the Hollow Stag and the Drowned Eye OFF.
@@ -3073,9 +3073,14 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   `--only=bossprofile --boss=eye` (headless; his fights three to six minutes: an hour a side for the twelve; `WS_PROFILE_CLS`
   without the Warlock, whose hellbolts never reach his tentacles in the fight run: part l, for Build); `--only=bossprofilefilm
   --boss=eye` (xvfb); `--only=obelisks` with `WS_FEAR_ON=eye` (xvfb: headless it stands at its first line).
-- THE OSSUARY AMALGAMATION's blows named for his entry (`amalgam.gd _blow`: `m.fear_move` its move's id, for `amalgam.<move>.hit`);
-  the profile run reads him (`check_boss_profile.gd`: his fan's dozen arm lines, devour's cone and maw, the rain's skulls and the
-  floor's arms from their marks).
+- THE OSSUARY AMALGAMATION TUNED (its switch OFF, `LIVE["amalgam"]`): its levers (`amalgam.gd`), each move's `rate` (its clock,
+  its pictures, its marks on the floor, the rain's skulls and the floor's arms laid on that clock), `after`, `cooldown`, `hit`
+  (`_blow` names the move: `m.fear_move`), and `armsRate` (the floor's arms after its slam); its entry, part m of
+  docs/gameplay/bosses_and_barrier.md: life x1.07, blows x2.3, devour x0.67 of it, the fan x0.75, devour x0.65, the floor x0.75
+  and its arms x0.6, the rain, the floor and devour every 8, 7 and 9 s. The profile run reads it (`check_boss_profile.gd`: its
+  fan's dozen arm lines, devour's cone and maw, the rain's skulls and the floor's arms from their marks). CHECKS:
+  `--only=bossprofile --boss=amalgam` (headless, about 25 minutes both sides; once it stood still at its fourteenth fight: a
+  player at a time, `WS_PROFILE_PLAYERS`, is surer); `--only=bossprofilefilm --boss=amalgam` (xvfb).
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 

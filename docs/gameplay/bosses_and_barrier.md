@@ -60,6 +60,7 @@ stands.
 | The Headsman, tuned (part j) | Tuned in the fight run to his QUICK targets: a good player dodges 28 moves a minute (18 today), every warning 0.55 to 0.60 s; struck 7.7 times a minute (the Brawler 16.6, the other five about 5), one flask, his fight 34 s (83 today); a careless one falls 1.8 times (3.8); his lunge 27% of a hero, his vault about 44%. Life ×0.32 (641), blows ×1.2, walk ×1.6; his flurry and vault only on a hero far enough off for them to reach, and they seldom are in a close fight (for Art or Build). His entry acts at once (`BOSS_FEAR` on): on its branch only; a film for his yes next. |
 | The Hollow Stag, tuned (part k) | Tuned in the fight run to his QUICK targets and his playtest (“Could be slightly more, maybe 25%.  I don't think he did any damage to me.”): his circle as it is; life ×1.25 (7245), blows ×2.6 (his gore 22% of a hero, from 10%), the charge on a gore; a good player dodges 26 moves a minute (14 today), warnings 0.55 to 0.57 s; struck 6.3 times a minute (the Brawler 16.3, the other five 4.3); a careless one falls 1.5 times (none today), 3.2 with his file's words. His own switch (`LIVE`) OFF; a film for his yes. |
 | The Drowned Eye, tuned (part l) | Tuned in the fight run to his GIANT targets and his playtest (“blew through the swamp boss with only using the big golem shot”): blows ×2 (his slam 23% of a hero, from 12%; the snap 37%), his slams, his eye's slam and his gazes warned 1.2 s (0.9), his tentacles' pace held (his “The tentacles hit too often.”); a good player struck 1.6 times a minute, a careless one falls 2.6 times (1.4 today). His life held: the fight run reads his three bars as a fight of three to six minutes for the test heroes (part h counted one); for Design. The Warlock's bolts do not reach his tentacles in the fight run (for Build). His own switch (`LIVE`) OFF; a film for his yes. |
+| The Ossuary Amalgamation, tuned (part m) | Tuned in the fight run to its GIANT targets and his “he is not intimidating at all”: blows ×2.3 (its fan 32% of a hero, from 14%; devour 38%), its fan, devour and the floor's arms warned 1.2 to 1.3 s (0.6 to 1.0), its big moves sooner again, life ×1.07 (3596); a good player struck 1.2 times a minute (3.1 today), his fight 77 s; a careless one falls 0.2 times (none today). Its own switch (`LIVE`) OFF; a film for his yes. |
 | Faster and relentless (part g) | His “fear problem”: the Chained One (floor 3) as the sample, behind `BOSS_FEAR`, off. Twice the moves to dodge (one every 1.5 to 2 s), his moves a third faster, his hook chained on when the hero steps away, pressing, warned less; his blows weighed again with the pace (×3 → ×1.25). A careless player takes never more than twice today's harm; a good one is struck by one warned move in five (today almost none). His life (2025, a fight as long as the Headsman's was) is his choice. A film of him for his yes before the rest. |
 
 ---
@@ -1516,6 +1517,91 @@ Within a fifth of the targets: his pace (held), his warnings, the good player's 
   shots end where he cannot stand: over the water), today or tuned: not won in 400 s by either player. The Ranger's arrows reach
   them from the stone's edge. To be looked at in the game.
 - His own check (`--only=obelisks`, `WS_FEAR_ON=eye`, xvfb): 20 of 20, his switch on (his phases, the obelisks lit and set, the siege broken, the way home).
+
+## m. The Ossuary Amalgamation, tuned
+
+**HIS WORDS**, 31 Oct 2026, of it: “Let’s make the change plus add the action to all his moves cause he is not intimidating at
+all”. And of every boss: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s
+filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=amalgam`, `--fear=`; branch build/tune-bosses-2) to its GIANT targets
+(part h, floor 4): its blows up, its warnings into the band, its big moves sooner again, its life a little up. **Its own switch,
+`LIVE["amalgam"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes
+(PICTURES FIRST: its moves play slower).
+
+**New for it (Build, in the same branch):** its levers (`amalgam.gd`), each move's `rate` (its clock and its pictures; the fan's
+and devour's marks on the floor as long as the clock takes, and the rain's skulls and the floor's arms laid on that clock),
+`after`, `cooldown` and `hit` (each blow named for its move), and `armsRate` (the floor's arms come up later after its slam, the
+slam as it is). The fight run reads it (`check_boss_profile.gd`): the fan's dozen arm lines (as `fan_strikes` reads them), devour's
+cone and its maw, the rain's skulls and the floor's arms from their marks.
+
+### The final numbers (`boss_fear.gd`, "amalgam")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (3361 with its file's words) | **×1.07** | a little up, as part h says |
+| hit (its blows) | ×1 | **×2.3** | its fan 32% of a hero (14% today) |
+| devour: hit | ×1 | **×0.67** (×1.54 in all) | devour 38% (25% today), 57% at the top of its roll: under the cap |
+| fan: rate | 1 | **0.75** | warned 1.29 s (0.97) |
+| devour: rate, cooldown | 1, 12 s | **0.65, 9 s** | its cone marked 1.18 s before it rakes (0.77) |
+| floorArms: rate, cooldown; armsRate | 1, 9 s; 1 | **0.75, 7 s; 0.6** | the first arms 1.23 s after the slam (0.62) |
+| rain: cooldown | 10 s | **8 s** | its skulls' shadows 2.0 s, as today |
+| its crawl, its bone beasts, the rain's and the floor's blows | | as today | (the rain's skulls and the floor's arms are marks, as today's) |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 4 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 5 Dec 2026; a fight held to 150 s at most). Its words rolled anew for each fight's visit (BOSS_WORDS_EACH_VISIT).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 18.6 (fan 4.0, floorArms 3.9, rain 3.7, burst 3.6, devour 3.4) | **14.6** (floorArms 3.8, rain 3.5, devour 3.5, burst 2.7, fan 0.9) | |
+| moves to dodge a minute (good) | 12.4 | **8.8** | 14 |
+| warnings, s | fan 0.97, floorArms 0.62, devour 0.77 (rain 2.13) | **fan 1.29, floorArms 1.23, devour 1.18** (rain 2.03) | 1.1-1.4 |
+| good: hits taken a minute | 3.1 | **1.2** | 1.2 |
+| good: flasks, falls | 0.2, 0 | **0.3, 0** | 0-1, 1 in 10 at most |
+| good: fight, s | 70 | **77** (five; the Warlock not won in 150 s once) | 75 |
+| careless: falls, flasks, fight | 0, 1.3, 64 s | **0.2, 2.5, 80 s** | 1-2 falls |
+| basic blow (the fan) | 14% | **32%** | 32% |
+| heaviest blow | 25% (devour) | **38% (devour)** | 45% |
+| worst move or chain, top of roll | 37% | **57% (devour)** | 80% at most |
+| worst one harder blow, top of roll | none harder | **57% (devour)** | 60% at most |
+| its life | 3361 | **3596** | |
+
+On its targets: its warnings, the good player's hits, its fan, its fight. Short: **moves to dodge** (8.8 of 14: each of its moves
+is longer now, and it is in a move most of the fight), **the careless player's falls** (0.2 of 1 to 2: struck three times a
+minute, he drinks) and **devour** (38% of 45%: at the top of its roll it would pass the cap).
+
+### What was favoured, and why
+
+- **Its warnings into the band, over its pace.** Today it warns 0.6 to 1.0 s, under the GIANT's band (part h read 1.36 from its
+  head); each of its big moves now comes slower (its fan at three quarters of its clock, devour at 0.65, the floor's slam at three
+  quarters and its arms later after it), so a crushing blow is seen coming: 1.2 to 1.3 s. Its rain, its arms and devour come round
+  sooner (every 8, 7 and 9 s), but each takes longer: 15 moves a minute (19 today), 9 to dodge (12).
+- **Its blows ×2.3, devour held under the cap.** “not intimidating at all”: its fan took 14% of a hero today, devour 25%; a good
+  player was struck three times a minute and never fell. Tuned, its fan takes 32% (more than a floor 4 Warrior's Barrier, 83 of
+  305), devour 38%; a good player is struck once a minute and drinks a flask in three fights. At ×2.8 with devour ×0.8 (try A)
+  its fan took 40% and devour 53%, 82% at the top of its roll (past the cap).
+- **Its life a little up (×1.07)**: a good fight 77 s (70 today), the GIANT's 75.
+
+### The tries (its switch on; one fight a hero a player)
+
+| Try | What changed | Moves to dodge | Good: hits, flasks | Careless: falls | Basic, heaviest | Worst one blow |
+|---|---|---|---|---|---|---|
+| A | life 1.12, hit 2.8, devour ×0.8; fan, devour, floor ×0.75 | 10.1 | 2.8, 1.7 | 0.8 | 40%, 53% | 82% (rule 3 broken) |
+| **B, the table** | life 1.07, hit 2.3, devour ×0.67; fan ×0.75, devour ×0.65, floor ×0.75 and its arms ×0.6; rain, floor, devour every 8, 7, 9 s | **8.8** | **1.2, 0.3** | **0.2** | **32%, 38%** | **57%** |
+
+(Try B's first full run stood still at its fourteenth fight, the good Brawler's, the boss never moving and the next fight never
+ending; run again a player at a time, as in the table, every fight played.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=amalgam`, `WS_PROFILE_FILEWORDS=1`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=2`,
+  xvfb): the good Warrior against it, its file's words both sides (lightning, poison), 30 s its switch off and then on; 15 frames
+  a second, 1266 by 584. Off: ten moves, warned 0.62 to 0.97 s (the rain 2.4), two fans land (11% each); on: nine, warned 1.18 to
+  1.29 s, its fan's lines out longer before they land; one fan lands (22%).
+- **His yes** to the film, and its switch goes on (`LIVE["amalgam"] = true`).
+- It has no check of its own beside the fight run.
 
 ---
 

@@ -35,7 +35,8 @@
 ## script) reads his moves' rate, after, cooldown, first, near, far, chain and hit, and his walk's pace, by the move's id without his
 ## kind ("stag:gore" is "gore"). THE HOLLOW STAG (stag.gd): his bounds' pace, stareEvery, standFor. THE DROWNED EYE (colossus.gd,
 ## colossus_fight.gd): slamRate, eyeRate, gazeRate, and each of his blows by its name (slam, wave, crash, scrape, snap, gaze, eye,
-## bile). A boss acts by his entry only while his own switch (LIVE) is on.
+## bile). THE OSSUARY AMALGAMATION (amalgam.gd): each move's rate, after, cooldown and hit, and armsRate (the floor's arms after
+## its slam). A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
 static var BOSS_FEAR := true
@@ -44,7 +45,7 @@ static var BOSS_FEAR := true
 ## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag and the Drowned Eye: OFF,
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
-static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false}
+static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false}
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -109,6 +110,18 @@ const TABLE := {
 	"eye": {
 		"life": 1.0, "hit": 2.0, "slamRate": 0.75, "eyeRate": 0.75, "gazeRate": 0.75,
 		"snap": {"hit": 0.8},
+	},
+	# THE OSSUARY AMALGAMATION (floor 4, a GIANT): TUNED by Build in the fight run to its profile (part m) and his “he is not
+	# intimidating at all”: its blows x2.3 (its fan 32% of a hero, from 14%), devour x1.54 in all (0.67 of it: under the cap at the
+	# top of its roll); its fan, devour and the floor's slam slower to come (x0.75, x0.65, x0.75) and the floor's arms later after
+	# the slam (armsRate 0.6), so each is warned 1.2 to 1.3 s (0.6 to 1.0 today); its rain, its floor's arms and devour sooner
+	# again (every 8, 7 and 9 s, from 10, 9 and 12); its life a little up (x1.07).
+	"amalgam": {
+		"life": 1.07, "hit": 2.3, "armsRate": 0.6,
+		"fan": {"rate": 0.75},
+		"rain": {"cooldown": 8.0},
+		"floorArms": {"rate": 0.75, "cooldown": 7.0},
+		"devour": {"rate": 0.65, "cooldown": 9.0, "hit": 0.67},
 	},
 }
 

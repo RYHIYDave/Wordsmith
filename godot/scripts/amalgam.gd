@@ -27,6 +27,10 @@
 extends RefCounted
 
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+## BY ITS PROFILE (boss_fear.gd, "amalgam"; docs/gameplay/bosses_and_barrier.md part m): each move's `rate` (its clock and its
+## pictures, and the rain's skulls and the floor's arms laid on that clock) and `hit` (its own blow multiplier), while its switch
+## is on; else every number its own, as today.
+const Fear := preload("res://scripts/boss_fear.gd")
 
 ## (bosses.ts GAITS.amalgam: the pace its crawl is painted for and its loop, setting off, stopping; how near the hero it stops, and
 ## how much further off he must be before it sets off again)
@@ -184,7 +188,7 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face)}
+	act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "devour":
@@ -197,7 +201,7 @@ func _start(m, i: int, hero) -> void:
 func _step_act(m, dt: float, hero) -> void:
 	var a: Dictionary = ACTS[act["i"]]
 	var t0: float = act["t"]
-	act["t"] = minf(a["long"], t0 + dt)
+	act["t"] = minf(a["long"], t0 + dt * float(act.get("rate", 1.0)))
 	var t1: float = act["t"]
 	# (its pictures go by the act's own clock)
 	m._anim_t = t1
@@ -219,7 +223,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				for line in fan_lines():
 					var way := Vector2(cos(line[0]), sin(line[0]))
 					segs.append([way * FAN["near"], way * line[1]])
-				perils.am_lines(m, hand, segs, a["hit"] - FAN["mark"], FAN["grow"], true)
+				# (marked as long as its clock takes to its blow: its rate, as its pictures)
+				var rt: float = float(act.get("rate", 1.0))
+				perils.am_lines(m, hand, segs, (a["hit"] - FAN["mark"]) / rt, FAN["grow"] / rt, true)
 			if not at.call(a["hit"]):
 				return
 			# (its dozen arms land across the floor: a hero on an arm's line is struck, and not dragged)
@@ -242,7 +248,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			for d in rain_drops():
 				var p: Vector2 = m.world + d["at"]
 				if Kit.free_at(m.mgr, p.x, p.y, RAIN["edge"]):
-					perils.am_drop(p.x, p.y, d["land"], dmg, m.world + d["from"], d["seed"], RAIN, form, m)
+					perils.am_drop(p.x, p.y, float(d["land"]) / float(act.get("rate", 1.0)), dmg, m.world + d["from"], d["seed"], RAIN, form, m)
 		"floorArms":
 			if not at.call(a["hit"]):
 				return
@@ -273,7 +279,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 					spots.append(p)
 			for k in spots.size():
 				var hit: float = ARMS["first"] + (ARMS["last"] - ARMS["first"]) * k / maxf(1.0, ARMS["n"] - 1.0)
-				perils.am_arm(spots[k].x, spots[k].y, hit, dmg, ARMS, m)
+				# (`armsRate`, its own: the arms come up later, or sooner, after the slam, the slam as it is)
+				var ar: float = float(Fear.val("amalgam", "armsRate", 1.0)) if Fear.has("amalgam") else 1.0
+				perils.am_arm(spots[k].x, spots[k].y, hit / (float(act.get("rate", 1.0)) * ar), dmg, ARMS, m)
 		"devour":
 			var maw := Kit.beside(m.world, m.face, hand, DEVOUR["maw"], 0.0)
 			# (its cone marked on the floor from its warning to its rake)
@@ -283,7 +291,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				var segs := []
 				for j in pts.size():
 					segs.append([pts[j], pts[(j + 1) % pts.size()]])
-				perils.am_lines(m, hand, segs, DEVOUR["rake"] - DEVOUR["warn"], 0.0, false)
+				perils.am_lines(m, hand, segs, (DEVOUR["rake"] - DEVOUR["warn"]) / float(act.get("rate", 1.0)), 0.0, false)
 			if t1 > DEVOUR["rake"] and t0 < DEVOUR["bite"]:
 				# (raked in: what is in its cone is dragged to its maw, a bone beast of its own too, 0.3 round; not one still bursting
 				# out; one that is out of the cone again is let go)
@@ -343,12 +351,19 @@ func _end(m, a: Dictionary) -> void:
 	m.state = "chase"
 	act = null
 	_to("stand")
-	m._cd = float(a["after"]) * randf_range(0.9, 1.15)
+	m._cd = float(_fear(a, "after")) * randf_range(0.9, 1.15)
 	if a["cooldown"] > 0.0:
-		cds[i] = a["cooldown"]
+		cds[i] = float(_fear(a, "cooldown"))
 	if a["id"] == "burst":
 		phase += 1
 	m._set_list("idle", true)
+
+
+## (its move's number `key`, by its profile while its switch is on, else its own)
+static func _fear(a: Dictionary, key: String):
+	if not Fear.has("amalgam"):
+		return a[key]
+	return Fear.move("amalgam", str(a["id"]), key, a[key])
 
 
 ## As it falls (bosses.ts died): its bone beasts fall apart with it. (Its mites crumble by themselves, within a second: Mite.)
