@@ -1992,8 +1992,8 @@ of his moves as that move's.)
 - **The film** (`--only=bossprofilefilm --boss=cantor`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
   `WS_PROFILE_FILEWORDS=1`, xvfb): the good Warrior against him, 30 s his switch off and then on; 15 frames a second, 1266 by 584.
   The film's Cantor is floor 8's second (Power, Twin). Off: ten moves, his strike and shout warned 1.0 s, his rocks 0.67; one blow
-  lands (his shout, 11% of the Warrior), and his life goes from 6521 to 2984. On: sixteen moves (his copies and his rockfall four
-  times each, from once and twice), his strike and shout warned 0.71 s, his rocks 0.52 to 0.67; two blows land (his shout, 7% and
+  lands (his shout, 11% of the Warrior), and his life goes from 6521 to 2984. On: sixteen moves (his copies three times and his
+  rockfall four, from once and twice), his strike and shout warned 0.71 s, his rocks 0.52 to 0.67; two blows land (his shout, 7% and
   22%), the Warrior's Barrier down to nothing near the end, and his life goes from 7173 to 3129.
 - **His yes** to the film, and his switch goes on (`LIVE["cantor"] = true`).
 - Then the side bosses of floor 9 (part h's order): the Troll Chieftain and the Mist Wolf. The fight run has no floor for them yet
