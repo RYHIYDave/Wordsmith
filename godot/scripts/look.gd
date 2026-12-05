@@ -261,6 +261,10 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "block": -1 - int(p[6])}
 			else:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": _sheets[int(p[6])]}
+		# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: the camp's gate laid in layers, its own picture
+		# of it swapped for their base)
+		if place.begins_with("camp") and preload("res://scripts/city_gate.gd").on():
+			preload("res://scripts/city_gate.gd").lay(self)
 		_ready2()
 		return
 	_sheet = load(DIR + place + ".png")

@@ -1115,6 +1115,8 @@ func _ready() -> void:
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
 	city_town_clear_arg = _arg("citytownclear") == "1"
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
+	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -2805,6 +2807,10 @@ func go_to(where: String, arrive: String) -> void:
 	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: into town by the cage; the first time, its film: town_cage_ride.gd)
 	if where == "town" and arrive == "cage":
 		preload("res://scripts/town_cage_ride.gd").arrive(self)
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's: into the camp; the first time from floor 10 the gate drops behind him, the Crier
+	# beaten the Order's banner comes down: city_gate.gd)
+	if where == "camp":
+		preload("res://scripts/city_gate.gd").arrive(self, arrive)
 	var back := create_tween()
 	back.tween_property(_curtain, "color:a", 0.0, CURTAIN)
 	await back.finished
@@ -4783,6 +4789,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
 	if _arg("only") == "citytown":
 		await preload("res://scripts/check_city_town.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: check_city_gate.gd)
+	if _arg("only") == "citygate":
+		await preload("res://scripts/check_city_gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CAMP INSIDE VELLUM'S GATE, his town from floor 10 on: check_camp.gd)

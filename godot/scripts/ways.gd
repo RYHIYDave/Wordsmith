@@ -201,6 +201,9 @@ func _open() -> void:
 ## only by the town's). Not on an endless level, nor in the practice room.
 func _next_is_his() -> void:
 	var n: int = map.depth
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's: the Crier beaten, the Order's banner over the camp's gate to come down: city_gate.gd)
+	if n == 11 and not main.in_endless and not main.practice and main.loot.banner == "":
+		main.loot.banner = "due"
 	if (n == 10 or n == 15) and not main.in_endless and not main.practice and main.has_floor(n + 1):
 		main.way_depth = maxi(main.way_depth, n + 1)
 

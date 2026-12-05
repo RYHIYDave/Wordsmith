@@ -690,7 +690,7 @@ const SHARD: Ramp = ['#2a0c22', '#4a1236', '#7a1a4e', '#b4306a', '#e86a98'];
  * A SHARD OF THE DOME, a blade of its pink glass: two faces meeting in a ridge down its middle, its end broken
  * in a jag; its foot at `base`, running `L` along `D`, `W` either way along `A`.
  */
-function shardBlade(S: Scene, base: V3, D0: V3, A0: V3, L: number, W: number, id: number): void {
+function shardBlade(S: Scene, base: V3, D0: V3, A0: V3, L: number, W: number, id: number, R: Ramp = SHARD): void {
   const nz = (v: V3): V3 => {
     const l = Math.hypot(v[0], v[1], v[2]);
     return [v[0] / l, v[1] / l, v[2] / l];
@@ -710,13 +710,133 @@ function shardBlade(S: Scene, base: V3, D0: V3, A0: V3, L: number, W: number, id
       const o1 = side * 2 * (1 - Math.abs(u1) / W);
       S.quad([P(u0, 0, o0), P(u1, 0, o1), P(u1, top(u1), o1 * 0.2), P(u0, top(u0), o0 * 0.2)], (u, v) => {
         const uu = u0 + (u1 - u0) * u;
-        if (side < 0) return SHARD[1];
-        if (Math.abs(Math.sin(uu * 1.6 + v * 6.1)) < 0.08) return SHARD[4];
-        if (W - Math.abs(uu) < 1 || v > 0.94) return SHARD[4];
-        return uu < 0 ? SHARD[3] : SHARD[2];
+        if (side < 0) return R[1];
+        if (Math.abs(Math.sin(uu * 1.6 + v * 6.1)) < 0.08) return R[4];
+        if (W - Math.abs(uu) < 1 || v > 0.94) return R[4];
+        return uu < 0 ? R[3] : R[2];
       }, id);
     }
   }
+}
+
+/**
+ * (THE CITY TOWN'S MOMENTS, the gatehouse's: the camp's city gate as it changes, src/art/city_gate_moments.ts.) What of the
+ * gate is told otherwise than `held` tells it; each left unset is as `held` says, so a gate asked for with none of them is the
+ * gate as it was, to the pixel.
+ */
+export interface CityGateLook {
+  /** THE PORTCULLIS: whole and mended, its bars straight, lifted `port` units off the floor (0 down, its spikes in the ground;
+   * 62 up in the wall over the arch, its foot showing under the arch's crown); null none at all; unset, jammed half up, its
+   * bars bent and two snapped, as the Gate Ward's. */
+  port?: number | null;
+  /** THE BAR across behind the arch's mouth, in front of the portcullis: how far it has slid out of the left jamb (0 none of
+   * it seen, 1 home in the brackets on both jambs); unset, no bar and no brackets. */
+  bar?: number;
+  /** THE ORDER'S BANNER: its fall, 0 hanging (as not held) to 1 lying crumpled at the foot of the tower; null none. */
+  order?: number | null;
+  /** THE CITY'S BANNER: how far it is let down, 0 rolled up under its rod to 1 hanging (as held); null none. */
+  city?: number | null;
+  /** THE INK slapped over the city's arms: how much of it is left, 0 (scrubbed off, as held) to 1 (as not held). */
+  ink?: number;
+  /** THE SHARD in the right tower: 'lit' (as not held: the cult's pink glass, its light), 'dull' (its light gone out, the
+   * glass dead grey), a number 0..1 its fall out of the tower to lying broken at its foot; null none (as held). */
+  shard?: 'lit' | 'dull' | number | null;
+  /** What more is painted into it before it is finished (a film's dust, in its depth among the gate's own stone). */
+  paint?: (S: Scene) => void;
+}
+
+/** A shard of the dome with its light gone out: the glass dead, grey-violet, no pink left in it. */
+const SHARD_DEAD: Ramp = ['#19161d', '#25202b', '#352e3b', '#4a424f', '#625a66'];
+
+/**
+ * A CLOTH as a grid of `nu` by `nv` small pieces, each point of it where `at(u, v)` puts it (u across from its left edge,
+ * v down from its top, 0..1); `cloth(u, v)` its colour as it hangs flat (null: no cloth there); a piece turned further from
+ * the light than the cloth hanging flat is, a shade or two darker.
+ */
+function clothGrid(S: Scene, at: (u: number, v: number) => V3, cloth: (u: number, v: number) => string | null, nu: number, nv: number, id: number): void {
+  const step = (n: V3): number => Number(toneAt(n, ['0', '1', '2', '3', '4']));
+  const flat = step(facing(S, [0, 1, 0]));
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nu; i++) {
+      const p00 = at(i / nu, j / nv);
+      const p10 = at((i + 1) / nu, j / nv);
+      const p11 = at((i + 1) / nu, (j + 1) / nv);
+      const p01 = at(i / nu, (j + 1) / nv);
+      const a: V3 = [p11[0] - p00[0], p11[1] - p00[1], p11[2] - p00[2]];
+      const b: V3 = [p01[0] - p10[0], p01[1] - p10[1], p01[2] - p10[2]];
+      let n: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      n = [n[0] / l, n[1] / l, n[2] / l];
+      let nw = facing(S, n);
+      if (nw[0] + nw[1] + nw[2] * 0.8 < 0) nw = [-nw[0], -nw[1], -nw[2]];
+      const dim = Math.max(0, flat - step(nw)) * 0.17;
+      S.quad([p00, p10, p11, p01], (uu, vv) => {
+        const c = cloth((i + uu) / nu, (j + vv) / nv);
+        return c && dim > 0 ? mix(c, '#06051a', dim) : c;
+      }, id);
+    }
+  }
+}
+
+/**
+ * THE ORDER'S BANNER TORN DOWN, `t` of the way (0 hanging, 1 lying): its left tie cut first, it swings down hanging from its
+ * right corner (to 0.3); then that one, and it falls, fluttering out from the tower, and folds up on the ground at its foot.
+ */
+function orderFallen(S: Scene, t: number, cloth: (u: number, v: number) => string | null): void {
+  const a = Math.min(1, t / 0.3);
+  const b = Math.max(0, Math.min(1, (t - 0.3) / 0.7));
+  const th = 0.3 * (1 - (1 - a) ** 3) + 0.22 * Math.sin(a * Math.PI);
+  const at = (u: number, v: number): V3 => {
+    // hung from its right corner (-50, 136): turned down about it
+    const rx = -14 * (1 - u);
+    const rz = -72 * v;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    let x = -50 + rx * c - rz * s;
+    let z = 136 + rx * s + rz * c;
+    let y = 13.2 + 3 * Math.sin(v * 7 - a * 9) * v * a;
+    if (b > 0) {
+      x -= 8 * b * v;
+      y += 20 * b + 6 * Math.sin(v * 6 + b * 12 + u * 2) * (1 - b);
+      z -= 150 * b * b * (1 + 0.12 * Math.sin(u * 3 + v * 2));
+      // on the ground it folds: what would go on down is pushed out along it, in rucks
+      const floor = 0.6 + 2.4 * Math.abs(Math.sin(v * 8.3 + u * 4.1)) * Math.min(1, b * 2);
+      if (z < floor) {
+        const o = floor - z;
+        const oo = 45 * (1 - Math.exp(-o / 40));
+        z = floor;
+        y += oo * 0.75;
+        x += -oo * 0.2 + 4 * Math.sin(u * 5 + v * 3) * Math.min(1, oo / 10);
+      }
+    }
+    return [x, y, z];
+  };
+  clothGrid(S, at, cloth, 7, 16, 42);
+}
+
+/** THE CITY'S BANNER LET DOWN, `c` of the way: unrolled from under its rod, the roll of what is still rolled at its foot. */
+function cityUnrolled(S: Scene, c: number, cloth: (u: number, v: number) => string | null): void {
+  const L = 72 * Math.min(Math.max(0, c), 0.9);
+  if (L > 0.5) S.quad([[-64, 13.2, 136], [-50, 13.2, 136], [-50, 13.2, 136 - L], [-64, 13.2, 136 - L]], (u, v) => cloth(u, (v * L) / 72), 41);
+  const r = 1.2 + 2.2 * (1 - c);
+  S.rod([-64.6, 13.2 + r * 0.5, 135.5 - L], [-49.4, 13.2 + r * 0.5, 135.5 - L], r, r, SLATEBLUE, 43);
+}
+
+/** THE SHARD, its light gone out, falling out of the right tower, `s` of the way: drawn out of its hole, it drops, tipping, and
+ * breaks in two on the ground at the tower's foot. */
+function shardFallen(S: Scene, s: number): void {
+  const N: V3 = [Math.cos(1.0), Math.sin(1.0), 0];
+  const b0: V3 = [57 + 21 * N[0], -9 + 21 * N[1], 88];
+  const out = 7 * Math.min(1, s / 0.25);
+  const f = Math.max(0, (s - 0.25) / 0.75);
+  if (f < 1) {
+    const base: V3 = [b0[0] + N[0] * out, b0[1] + N[1] * out, 88 - 84 * f * f];
+    shardBlade(S, base, [0.3 + 0.3 * f, 0.5 + 0.15 * f, 0.8 - 1.3 * f], [0.86, -0.5, 0], 34, 8, 50, SHARD_DEAD);
+    return;
+  }
+  const g: V3 = [b0[0] + N[0] * 9, b0[1] + N[1] * 9, 1.2];
+  shardBlade(S, g, [0.6, 0.78, 0.06], [0.78, -0.6, 0.1], 20, 7, 50, SHARD_DEAD);
+  shardBlade(S, [g[0] - 7, g[1] + 11, 1.0], [-0.25, 0.95, 0.08], [0.95, 0.25, 0.15], 13, 5, 52, SHARD_DEAD);
 }
 
 /**
@@ -733,8 +853,13 @@ function shardBlade(S: Scene, base: V3, D0: V3, A0: V3, L: number, W: number, id
  * Order's banner torn down and the city's own hung in its place, the ink scrubbed off the city's arms, the dome's shard
  * pulled out of the tower. Not set, it is the Gate Ward's, as it was.)
  */
-export function cityGate(k: number, held = false): Sprite {
+export function cityGate(k: number, held = false, o: CityGateLook = {}): Sprite {
   const S = turned(scene(290, 380, 145, 296), k, 1.4);
+  // (THE CITY TOWN'S MOMENTS: what of it is told otherwise than by `held`; unset, as `held` says)
+  const inkLeft = o.ink ?? (held ? 0 : 1);
+  const orderAt = o.order !== undefined ? o.order : held ? null : 0;
+  const cityAt = o.city !== undefined ? o.city : held ? 1 : null;
+  const shardIs = o.shard !== undefined ? o.shard : held ? null : 'lit';
   const WALL = 112;
   const FRONT = facing(S, [0, 1, 0]);
   const inArch = (x: number, z: number): boolean => Math.abs(x) < 18 && (z < 58 || Math.hypot(x, z - 58) < 18);
@@ -759,7 +884,7 @@ export function cityGate(k: number, held = false): Sprite {
     const sx = x / 9;
     const sz = (z - 96) / 11;
     if (Math.abs(sx) < 1 && sz < 1 && (sz > -0.2 || Math.hypot(sx, (sz + 0.2) * 1.25) < 1)) {
-      if (!held && (Math.abs(sz - sx * 0.35 + 0.1) < 0.3 || (fr(x * 0.45) < 0.3 && sz < -0.1 && sz > -0.95 && Math.abs(sz - sx * 0.35) < 0.95))) return BLACK[fr(x * 0.4) < 0.5 ? 1 : 2];
+      if (inkLeft > 0 && (Math.abs(sz - sx * 0.35 + 0.1) < 0.3 || (fr(x * 0.45) < 0.3 && sz < -0.1 && sz > -0.95 && Math.abs(sz - sx * 0.35) < 0.95)) && (inkLeft >= 1 || hash(Math.floor(x * 1.25), Math.floor(z * 1.25), 731) < inkLeft)) return BLACK[fr(x * 0.4) < 0.5 ? 1 : 2];
       if (Math.abs(sx) > 0.84 || sz > 0.86) return toneAt(FRONT, STONE, 0.45);
       if (Math.abs(sx - sz * 0.8) < 0.13 || (Math.abs(sx + sz * 0.8) < 0.11 && sz > -0.55)) return toneAt(FRONT, STONE, -0.35);
       return toneAt(FRONT, STONE, 0.3);
@@ -778,18 +903,42 @@ export function cityGate(k: number, held = false): Sprite {
   }
   // THE PORTCULLIS, jammed half up: its bars bent and two snapped short, its spikes, one bar torn down and out
   const archTop = (x: number): number => 58 + Math.sqrt(Math.max(0, 324 - x * x));
-  for (let x = -15; x <= 15; x += 5) {
-    const snapped = x === -5 || x === 5;
-    const bot = snapped ? 50 : 38;
-    S.rod([x, -8, bot], [x, -8, archTop(x) - 1], 1.1, 1.1, IRON, 20);
-    if (!snapped) S.rod([x, -8, bot], [x, -8, bot - 5], 1.1, 0.25, IRON, 20);
+  if (o.port === undefined) {
+    for (let x = -15; x <= 15; x += 5) {
+      const snapped = x === -5 || x === 5;
+      const bot = snapped ? 50 : 38;
+      S.rod([x, -8, bot], [x, -8, archTop(x) - 1], 1.1, 1.1, IRON, 20);
+      if (!snapped) S.rod([x, -8, bot], [x, -8, bot - 5], 1.1, 0.25, IRON, 20);
+    }
+    for (const z of [44, 56, 68]) {
+      const half = z < 58 ? 17 : Math.sqrt(324 - (z - 58) ** 2) - 1;
+      S.rod([-half, -8, z], [half, -8, z], 0.9, 0.9, IRON, 21);
+    }
+    S.rod([10, -8, 40], [13, -3, 30], 1, 1, IRON, 22);
+    S.rod([13, -3, 30], [11, 3, 21], 1, 0.3, IRON, 22);
+  } else if (o.port !== null) {
+    // (THE CITY TOWN'S MOMENTS: the camp's portcullis, mended: whole, its bars straight, `port` units off the floor; its top
+    // into the wall over the arch, no higher than the wall's own top)
+    const L = o.port;
+    const top = Math.min(L + 80, WALL - 4);
+    for (let x = -15; x <= 15; x += 5) {
+      if (top > L) S.rod([x, -8, L], [x, -8, top], 1.1, 1.1, IRON, 20);
+      S.rod([x, -8, L], [x, -8, L - 5], 1.1, 0.25, IRON, 20);
+    }
+    for (let z = L + 6; z < top; z += 14) S.rod([-17, -8, z], [17, -8, z], 0.9, 0.9, IRON, 21);
   }
-  for (const z of [44, 56, 68]) {
-    const half = z < 58 ? 17 : Math.sqrt(324 - (z - 58) ** 2) - 1;
-    S.rod([-half, -8, z], [half, -8, z], 0.9, 0.9, IRON, 21);
+  // (THE CITY TOWN'S MOMENTS: THE BAR run across behind the arch's mouth, in front of the portcullis: an oak beam bound in iron,
+  // slid out of the left jamb into the iron brackets on both, `bar` of the way home)
+  if (o.bar !== undefined) {
+    for (const sx of [-1, 1]) S.box([sx * 16.6, -3, 23], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [1.4, 3.4, 4.4], (_f, _u, _v, n) => toneAt(n, IRON, 0), 27);
+    const cx = -40 + 40 * Math.max(0, Math.min(1, o.bar));
+    S.box([cx, -3, 24.5], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [20.5, 2.4, 3], (f, u, v, n) => {
+      const along = f === 4 || f === 5 ? u : f === 2 || f === 3 ? v : -1;
+      if (along >= 0 && (Math.abs(along - 0.12) < 0.03 || Math.abs(along - 0.88) < 0.03)) return toneAt(n, IRON, 0.05);
+      if (along >= 0 && fr(along * 5 + v * 0.3) < 0.06) return toneAt(n, OAK, -0.5);
+      return toneAt(n, OAK, f === 4 ? 0.15 : 0);
+    }, 28);
   }
-  S.rod([10, -8, 40], [13, -3, 30], 1, 1, IRON, 22);
-  S.rod([13, -3, 30], [11, 3, 21], 1, 0.3, IRON, 22);
   // THE LEFT LEAF, torn off and flung flat before the gate: oak boards, two iron bands, its end split
   {
     const t = 0.35;
@@ -844,32 +993,40 @@ export function cityGate(k: number, held = false): Sprite {
   // THE ORDER'S BANNER down the left tower: black, the blank mask, its foot cut in tongues (held: the city's own in its
   // place, slate blue, an open book worked on it in cream, its foot cut square)
   S.rod([-66, 13, 137], [-48, 13, 137], 0.8, 0.8, OAK, 40);
-  S.quad([[-64, 13.2, 136], [-50, 13.2, 136], [-50, 13.2, 64], [-64, 13.2, 64]], (u, v) => {
-    if (held) {
-      if (v > 0.9) return null;
-      const bx = (u - 0.5) / 0.34;
-      const by = (v - 0.36) / 0.12;
-      const book = Math.abs(by) < 1 && Math.abs(bx) < 1 && Math.abs(bx) > 0.08 && by > -1 + Math.abs(bx) * 0.3;
-      if (book) return Math.abs(by - 0.2) < 0.25 && fr(bx * 3) < 0.4 ? CREAM[2] : CREAM[4];
-      return fr(u * 4) < 0.16 ? SLATEBLUE[1] : SLATEBLUE[u < 0.5 ? 3 : 2];
-    }
+  const cityCloth = (u: number, v: number): string | null => {
+    if (v > 0.9) return null;
+    const bx = (u - 0.5) / 0.34;
+    const by = (v - 0.36) / 0.12;
+    const book = Math.abs(by) < 1 && Math.abs(bx) < 1 && Math.abs(bx) > 0.08 && by > -1 + Math.abs(bx) * 0.3;
+    if (book) return Math.abs(by - 0.2) < 0.25 && fr(bx * 3) < 0.4 ? CREAM[2] : CREAM[4];
+    return fr(u * 4) < 0.16 ? SLATEBLUE[1] : SLATEBLUE[u < 0.5 ? 3 : 2];
+  };
+  const orderCloth = (u: number, v: number): string | null => {
     if (v > 0.88 && v > 0.88 + Math.abs(fr(u * 3) - 0.5) * 0.24) return null;
     const mx = (u - 0.5) / 0.32;
     const my = (v - 0.3) / 0.15;
     if (mx * mx + my * my < 1) return Math.abs(Math.abs(mx) - 0.42) < 0.2 && Math.abs(my + 0.15) < 0.22 ? BLACK[0] : MASK[my < -0.35 ? 4 : 3];
     return fr(u * 4) < 0.16 ? BLACK[1] : BLACK[u < 0.5 ? 3 : 2];
-  }, 41);
+  };
+  const hung: [V3, V3, V3, V3] = [[-64, 13.2, 136], [-50, 13.2, 136], [-50, 13.2, 64], [-64, 13.2, 64]];
+  if (cityAt === 1) S.quad(hung, cityCloth, 41);
+  else if (cityAt !== null) cityUnrolled(S, cityAt, cityCloth);
+  if (orderAt === 0) S.quad(hung, orderCloth, 41);
+  else if (orderAt !== null) orderFallen(S, orderAt, orderCloth);
   // A SHARD OF THE DOME driven into the right tower (held: pulled out)
-  if (!held) {
+  if (shardIs === 'lit' || shardIs === 'dull') {
     // out of the tower's face toward the street, tipped up, stuck in deep
     const base: V3 = [57 + 21 * Math.cos(1.0), -9 + 21 * Math.sin(1.0), 88];
-    shardBlade(S, base, [0.3, 0.5, 0.8], [0.86, -0.5, 0], 34, 8, 50);
+    shardBlade(S, base, [0.3, 0.5, 0.8], [0.86, -0.5, 0], 34, 8, 50, shardIs === 'dull' ? SHARD_DEAD : SHARD);
+  } else if (shardIs !== null) {
+    shardFallen(S, shardIs);
   }
   // stones knocked from the battlements, at the foot of the right tower
   for (const [x, y, s, t] of [[36, 16, 4, 0.3], [45, 25, 3.2, 1.1], [29, 27, 2.6, 0.7]] as const) {
     S.box([x, y, s], [[Math.cos(t), Math.sin(t), 0], [-Math.sin(t), Math.cos(t), 0], [0, 0, 1]], [s * 1.5, s, s], (_f, _u, _v, n) => toneAt(n, STONE, 0.05), 51);
   }
-  return done(S, 145, 296, held ? [] : [{ at: [76, 20, 100], r: 26, color: SHARD[3], a: 0.4 }]);
+  if (o.paint) o.paint(S);
+  return done(S, 145, 296, shardIs === 'lit' ? [{ at: [76, 20, 100], r: 26, color: SHARD[3], a: 0.4 }] : []);
 }
 
 /**
