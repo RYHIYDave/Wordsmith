@@ -55,7 +55,7 @@ static var BOSS_FEAR := true
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false, "queen": false, "cantor": false,
-	"warchief": false, "mistwolf": false}
+	"warchief": false, "mistwolf": false, "crier": false, "ratking": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -246,6 +246,14 @@ const TABLE := {
 		"lunge": {"rate": 1.38, "after": 0.05, "cooldown": 2.0, "hit": 1.6},
 		"cloud": {"rate": 1.85, "after": 0.05, "cooldown": 3.0, "hit": 0.5},
 		"howl": {"rate": 1.5, "after": 0.05},
+	},
+	# THE CRIER (floor 11, a SWARM-CALLER): being tuned (part u).
+	"crier": {
+		"life": 1.0, "hit": 1.0,
+	},
+	# THE RAT KING (floor 12, a BRUISER): being tuned (part v).
+	"ratking": {
+		"life": 1.0, "hit": 1.0,
 	},
 }
 
