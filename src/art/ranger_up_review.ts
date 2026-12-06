@@ -273,8 +273,19 @@ export function ruBowEnough(b: { wood: number; string: number }): boolean {
  * a gait to pass a check; report it with the numbers and leave the motion alone). With his feet back at the game's width, one
  * frame of his setting off from his guard, seen from behind, shows one pixel less of the bow than the run's 7: the bow passing
  * behind his back on its way from his guard to where he carries it (6 of its wood, 1 of its string). Held to what it shows. */
+/* HIS RUN REDRAWN (ranger_up_moves.ts RANGER_RUN_REDRAW, on at his yes to its film, 5 Dec 2026: “Yes, put it in (Recommended)”),
+ * REPORTED, NOT MENDED by the same rule: his arms swinging, his bow hand going back with his free arm forward, five frames of it
+ * show less of the bow, seen from behind him or from his right, than the old run did (the old run's least, carried: 7 from behind,
+ * 8 from his right, 6 away from the eye): one frame of the run itself (11, from behind: 6 of its wood, 1 of its string and arrow),
+ * the first frame of one of his stops (from behind: 6 and 0), and three of his setting off, the bow swinging from his guard to his
+ * side (3, from his right: 3 of its wood, 19 of its string and arrow, seen side-on; 4, away: 5 and 0; 4, from his right: 5 and 2).
+ * Each held to what it shows. */
 export const RU_BOW_SHORT: ReadonlyArray<{ name: string; frame: number; side: WuSide; wood: number }> = [
-  { name: 'The ranger runs (brought up): setting off', frame: 4, side: 'away', wood: 6 },
+  { name: 'The ranger runs (brought up): setting off', frame: 4, side: 'away', wood: 5 },
+  { name: 'The ranger runs (brought up): setting off', frame: 4, side: 'side', wood: 5 },
+  { name: 'The ranger runs (brought up): setting off', frame: 3, side: 'side', wood: 3 },
+  { name: 'The ranger runs (brought up)', frame: 11, side: 'back', wood: 6 },
+  { name: 'The ranger, standing (brought up): coming to a stand 4', frame: 1, side: 'back', wood: 6 },
 ];
 export function ruBowFaults(key: string | undefined, name: string, frame: number, f: RuFrame, side: WuSide): string[] {
   const what = ruBowHeld(key, name, frame, side);
@@ -292,9 +303,15 @@ export function ruBowFaults(key: string | undefined, name: string, frame: number
 export function ruRunning(key: string | undefined, name: string): boolean {
   return key === 'rrun' || key === 'rtownrun' || /: coming to a stand|: setting off|backing away|going across/.test(name);
 }
+/** REPORTED, NOT MENDED (the rule above): HIS RUN REDRAWN (his yes of 5 Dec 2026), one moment of one of his stops in a fight, his
+ * left thigh 51.0 degrees from hanging straight down as his foot comes through (the old run's most, 49.0): held to no more. */
+export const RU_THIGH_SHORT: ReadonlyArray<{ name: string; frame: number; leg: 'L' | 'R'; deg: number }> = [
+  { name: 'The ranger, standing (brought up): coming to a stand 7', frame: 9, leg: 'L', deg: 51.0 },
+];
 export function ruThighFaults(key: string | undefined, name: string, frame: number, s: Skeleton, side: WuSide): string[] {
   if (!ruRunning(key, name)) return [];
   return wuThighs(s)
     .filter((t) => t.swinging && t.deg > WU_THIGH_MOST)
+    .filter((t) => !RU_THIGH_SHORT.some((x) => x.name === name && x.frame === frame && x.leg === t.leg && t.deg <= x.deg + 0.05))
     .map((t) => `${name} ${frame} ${side}: his ${t.leg === 'L' ? 'left' : 'right'} thigh ${t.deg.toFixed(1)} degrees from straight down`);
 }

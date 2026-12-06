@@ -34,7 +34,7 @@ import * as nodePath from 'node:path';
 import { RANGER_UP, RU_BROWN, RU_SKIN } from '../src/art/ranger_up';
 import { paintRuMove as paintRu, ruPosed, ruSmeared, ruStartOf, ruStops } from '../src/art/ranger_up_art';
 import { RU_BATTLE, RU_BATTLE_SEEN, RU_BODY, RU_GAME_KNEEL, RU_SHIN_RATIO, RU_TOWN, RU_TOWN_SEEN, RU_MOVES, RU_RUN3, ruRunWays, RU_SHOT3, RU_SHOT_HELD, RU_SHOT_HIT, RU_SHOT_LONG, RU_STAND3, RU_TOWN3, RU_TOWN_RUN3, RU_VOLLEY3, RU_VOLLEY_HELD, RU_VOLLEY_HIT, RU_VOLLEY_LONG } from '../src/art/ranger_up_moves';
-import { RU_BOW_LEAST, RU_BOW_LEGS_MOST, RU_BOW_SHORT, RU_REPORTED, RU_BOW_WOOD_ALONE, RU_FRONT_ONLY, RU_STANDING, rangerReview, ruBowFaults, ruBowHeld, ruBowLegsMost, ruBowSeen, ruRunning, ruThighFaults } from '../src/art/ranger_up_review';
+import { RU_BOW_LEAST, RU_BOW_LEGS_MOST, RU_BOW_SHORT, RU_REPORTED, RU_BOW_WOOD_ALONE, RU_FRONT_ONLY, RU_STANDING, rangerReview, ruBowFaults, ruBowHeld, ruBowLegsMost, ruBowSeen, ruRunning, ruThighFaults, RU_THIGH_SHORT } from '../src/art/ranger_up_review';
 import { WU_RIM, WU_SIDES } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
 import { wuThighs } from '../src/art/warrior_up_review';
@@ -384,8 +384,9 @@ test('6. no prancing: in every frame of his runs, their other ways, his stops an
   assert.ok(n > 300, `${n} moments`);
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
   // (the most, 49.0 degrees, in his stops in a fight: his thigh a little shorter now, his knee joint raised, it is 2.3 more than
-  // on the game's bones; under the check's 50)
-  assert.ok(most <= 49.5, `the most a swinging thigh comes up: ${most.toFixed(1)}`);
+  // on the game's bones; under the check's 50. HIS RUN REDRAWN, his yes of 5 Dec 2026: one moment of a stop at 51.0, reported and
+  // held to no more, RU_THIGH_SHORT)
+  assert.ok(most <= Math.max(49.5, ...RU_THIGH_SHORT.map((x) => x.deg + 0.05)), `the most a swinging thigh comes up: ${most.toFixed(1)}`);
   // (the game's run, as it was, came up past 60)
   let was = 0;
   const g = MOVES3.rrun;

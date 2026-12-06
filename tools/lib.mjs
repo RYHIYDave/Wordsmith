@@ -17,6 +17,9 @@ export function load(name) {
 }
 
 /** Bundle a TypeScript entry file into one browser script (IIFE). */
+/** THE RANGER'S RUN REDRAWN (art/ranger_up_moves.ts RANGER_RUN_REDRAW): on in every build since his yes of 5 Dec 2026; the old
+ * run bundled only with WS_RANGER_RUN2=0, to look back at. */
+const RUN2 = process.env.WS_RANGER_RUN2 === '0' ? { __RANGER_RUN2__: 'false' } : {};
 /**
  * WHAT THE GAME'S BUILDS SWITCH ON AS IT IS BUNDLED (switches read as its files load, so they cannot be put on as it starts): the
  * three new characters, the Brawler, the Warlock and the Tinkerer (game/brawler.ts, warlock.ts, tinkerer.ts), and the ranger's
@@ -27,7 +30,7 @@ export function load(name) {
  */
 // THE BRAWLER IN AGAIN, made again as the Veteran (game/veteran.ts VETERAN): shown him in play, his words, 3 Nov 2026, by 12:06
 // (Eastern): “Yes, he’s still the brawler tho.  Veteran was just the look I picked”.
-export const RELEASE_DEFINES = { __WARLOCK__: 'true', __TINKERER__: 'true', __COMPANIONS__: 'true', __BRAWLER__: 'true' };
+export const RELEASE_DEFINES = { __WARLOCK__: 'true', __TINKERER__: 'true', __COMPANIONS__: 'true', __BRAWLER__: 'true', ...RUN2 };
 
 export async function bundle(entry, { minify = false, define = {} } = {}) {
   const esbuild = load('esbuild');

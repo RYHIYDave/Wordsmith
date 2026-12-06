@@ -103,6 +103,11 @@ const RADIUS := 0.3
 const IDLE_FPS := 30.0
 const RUN_FPS := 30.0
 const CLIP_FPS := 30.0
+## THE RANGER'S RUN REDRAWN. His words, 5 Dec 2026: “I'm being told the ranger runs like he has to shit”. ON at his yes to its film,
+## 5 Dec 2026: “Yes, put it in (Recommended)”. The new run is baked into every group of his (`ranger`, each `ranger-<bow>`, his
+## class card in `cards`: art/ranger_up_moves.ts RANGER_RUN_REDRAW, on), so nothing here chooses it: this says only that it is in.
+## (The films: check_ranger_run.gd, `--only=rangerrun --cls=ranger`.)
+const RANGER_RUN_REDRAW := true
 ## (wuFacing: k = round(angle / 45 degrees), 0 down and to the right on the screen, then round)
 const FACING := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
 const STEP_EVERY := 0.25

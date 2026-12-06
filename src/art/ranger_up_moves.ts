@@ -277,12 +277,87 @@ export function ruRun(upper: Move3, rest: Bones, f: RuFeet = RU_RUN_FEET): Motio
   return { keys, loop: 0 };
 }
 const STRIDE = GRIP_SPEED * RUN_PERIOD;
-export const RU_RUN3: Move3 = { ...MOVES3.rrun, name: 'The ranger runs (brought up)', build: B, rest: RU_BATTLE, motion: ruRun(MOVES3.rrun, RU_BATTLE), stride: STRIDE };
-export const RU_TOWN_RUN3: Move3 = { ...MOVES3.rtownrun, name: 'The ranger runs in town (brought up)', build: B, rest: RU_TOWN, motion: ruRun(MOVES3.rtownrun, RU_TOWN), stride: STRIDE };
+
+// ---------------------------------------------------------------------------------------------
+// HIS RUN REDRAWN (his words, 5 Dec 2026: “I'm being told the ranger runs like he has to shit”). What made it read so, seen in
+// the game's own pictures of it: he ran folded over (his body tipped 22 degrees and bent 13 more at the waist, 35 in all), his
+// rump pushed out behind with his cloak over it; his free hand hanging straight down by his backside (it swung low by his hip,
+// measured on the figure, so that bent over it hung behind him); his bow held out level before his chest and hardly moving; and
+// each foot on the floor for over a third of the turn, swept from well before him to well behind, so that his legs were always
+// bent under him and both feet were down together, never off the floor: a squat carried along. Nothing in the timing: his
+// pictures go by how far he has gone, the feet grip.
+// THE NEW RUN (RANGER_RUN_REDRAW, ON since his yes of 5 Dec 2026 to its film: “Yes, put it in (Recommended)”): the same turn (25 sixtieths of a second, 1.92 tiles, so his setting off, his
+// coming to a stand and his shots on the move keep their places), the same body, clothes and bow; only how he runs: upright,
+// leaning into it from the ankles (13 degrees, his back nearly straight), his hips carried higher and rising off each step;
+// each foot down for little over a quarter of the turn, so that he is off the floor between steps, light; the foot coming down
+// before him and leaving it behind him off a straightened leg, its heel flicked up behind and coming through a little clear of
+// the floor (the knee still never a high-step); his feet a little apart; his free arm bent and swinging fore and aft against
+// his legs as a runner's does, his bow hand going with it, the bow where it was in his hand.
+declare const __RANGER_RUN2__: boolean | undefined;
+/** HIS RUN REDRAWN: ON, his yes of 5 Dec 2026 to its film (“Yes, put it in (Recommended)”): his run in every group of his that is
+ * baked (his own, each unique bow's, his class card). WS_RANGER_RUN2=0 (tools/lib.mjs) bundles the old run, to look back at. */
+export const RANGER_RUN_REDRAW = { on: typeof __RANGER_RUN2__ === 'undefined' || __RANGER_RUN2__ !== false };
+/** How the redrawn run goes: its feet (ruRun's), how far he leans and is bent, where he looks, how wide his feet are set and how
+ * far his arms swing (his free arm, his bow arm). */
+export interface RuStride {
+  feet: RuFeet;
+  lean: number;
+  hunch: number;
+  look: number;
+  width: number;
+  arm: number;
+  bowArm: number;
+}
+export const RU_STRIDE: RuStride = {
+  feet: { stance: 0.3, reach: 9.5, flat: [0.05, 0.5], off: 48, rise: 1.8, tuck: 5, tuckAt: 0.24, level: 0.52, clear: 2.2, land: -7, lowAt: 0.5, sink: 0.2, bob: 1.5, knee: 2 },
+  lean: 13,
+  hunch: 3,
+  look: 2,
+  width: 1.8,
+  arm: 1,
+  bowArm: 1,
+};
+/** The redrawn run: ruRun's feet by `s.feet`, then his body upright and his arms swinging (see above). */
+export function ruRun2(upper: Move3, rest: Bones, s: RuStride = RU_STRIDE): Motion {
+  const base = ruRun(upper, rest, s.feet);
+  const n = base.keys.length - 1;
+  return {
+    ...base,
+    keys: base.keys.map((k, i) => {
+      const ph = i / n;
+      // (+1 as his left foot comes down, at the start of the turn: his right arm furthest forward then, his left back)
+      const swing = Math.cos(ph * Math.PI * 2);
+      const p = k.pose;
+      // (IN TOWN, his bow slung on his back: his body and arms as his town run had them, upright, his arms already swinging at his
+      // sides; only his feet the new run's)
+      if ((p.stow ?? 0) >= 0.5) return { ...k, pose: { ...p, lfy: -s.width, rfy: s.width } };
+      const fwd = (1 + swing) / 2;
+      const back = (1 - swing) / 2;
+      return {
+        ...k,
+        pose: {
+          ...p,
+          // (his free arm bent, a runner's: forward and up, back and down by his hip, by his side and not across his belly)
+          rhIn: 0, rhx: -7 * s.arm + 15 * s.arm * fwd, rhy: -2.5, rhz: -15 + 9 * fwd, re: 0,
+          // (his bow hand swinging the other way, low by his hip, the arm nearly straight: the bow lying in it as it did, along his way)
+          lhx: -4 * s.bowArm + 9 * s.bowArm * back, lhz: -17.5 + 2.5 * back,
+          pitch: s.lean,
+          bend: s.hunch + 1.2 * Math.cos(ph * Math.PI * 4),
+          faceUp: s.look,
+          lfy: -s.width,
+          rfy: s.width,
+        },
+      };
+    }),
+  };
+}
+
+export const RU_RUN3: Move3 = { ...MOVES3.rrun, name: 'The ranger runs (brought up)', build: B, rest: RU_BATTLE, motion: RANGER_RUN_REDRAW.on ? ruRun2(MOVES3.rrun, RU_BATTLE) : ruRun(MOVES3.rrun, RU_BATTLE), stride: STRIDE };
+export const RU_TOWN_RUN3: Move3 = { ...MOVES3.rtownrun, name: 'The ranger runs in town (brought up)', build: B, rest: RU_TOWN, motion: RANGER_RUN_REDRAW.on ? ruRun2(MOVES3.rtownrun, RU_TOWN) : ruRun(MOVES3.rtownrun, RU_TOWN), stride: STRIDE };
 
 /** HIS RUN THE OTHER THREE WAYS (backing away from his mark, going across it: moves3.ts runWaysOf), on his run with its heel
  * kept low as it recovers (backing away, the heel tucked up behind him would be in front of him, and his knee with it). */
-export const RU_RUN_WAYS: Move3 = { ...RU_RUN3, name: 'The ranger runs (brought up)', motion: ruRun(MOVES3.rrun, RU_BATTLE, { ...RU_RUN_FEET, tuck: 0.5, clear: 0.8, reach: 6.5 }) };
+export const RU_RUN_WAYS: Move3 = { ...RU_RUN3, name: 'The ranger runs (brought up)', motion: RANGER_RUN_REDRAW.on ? ruRun2(MOVES3.rrun, RU_BATTLE, { ...RU_STRIDE, feet: { ...RU_STRIDE.feet, tuck: 0.5, clear: 1.2, reach: 6.5 } }) : ruRun(MOVES3.rrun, RU_BATTLE, { ...RU_RUN_FEET, tuck: 0.5, clear: 0.8, reach: 6.5 }) };
 /**
  * HIS RUN THE OTHER THREE WAYS, as the game asks for them (to his left, backing away, to his right: moves3.ts WALKS): going
  * across, moves3.ts runWaysOf on his run with its heel kept low; BACKING AWAY, his run played backward (each foot reaching back

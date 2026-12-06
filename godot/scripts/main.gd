@@ -4190,6 +4190,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)
+	if _arg("only") == "rangerrun":
+		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
 	if _arg("only") == "questtalk":
 		await preload("res://scripts/check_questtalk.gd").new().run(self, hero, dir)
