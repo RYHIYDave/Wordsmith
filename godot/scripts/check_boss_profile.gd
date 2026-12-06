@@ -27,6 +27,12 @@
 ##       The Physician (floor 14): his rap the line before him and the star where his ferrule cracks the boards, from its marks
 ##       to its blow; his draw the lunge's lane, from its marks; his operation the field locked where the hero stood, from its
 ##       lock to the strike; his diagnosis and his rounds strike nothing (_ph_rap, _ph_draw; "physician:op").
+##       The Censor (floor 15): his slash the arc before him (2.55 tiles, from 40 degrees to his right to 35 to his left), from his
+##       start to its blow; Strike-Through the brush's line and the line of ink it runs out to the first wall, from its aim to its
+##       thrust and on while the line runs; his Redaction's bars and the page's lines from their marks to their slam; his Hush
+##       strikes nothing (_ce_slash, _ce_bars). HIS INK (the cross of bars where the hero is heading every 1.8 s, the line across
+##       the room every third time) is dodged but counted apart, "his ink to dodge a minute": it is his floor's, not a move of his;
+##       its blows that land are his and counted (each blow of a mark named for its move, hero.gd blow_log `fm`).
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -63,6 +69,7 @@ const RK := preload("res://scripts/act2/ratking.gd")
 const SR := preload("res://scripts/act2/scraper.gd")
 const QL := preload("res://scripts/act2/quill.gd")
 const PH := preload("res://scripts/act2/physician.gd")
+const CE := preload("res://scripts/act2/censor.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -131,6 +138,8 @@ var _boss = null
 var _partner = null
 var _tg_pick = null
 var _res2 := {}
+## (the Censor's ink, dodged but counted apart from his moves: each [what, warning] the good player stood in, this fight)
+var _aside: Array = []
 
 
 func _put(s: String) -> void:
@@ -372,6 +381,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var landed_acts: Array = []
 	var dangers: Array = []
 	var warned: Array = []
+	_aside = []
 	var last_evade := -100.0
 	var dodging := 0.0
 	var out_of = null
@@ -485,7 +495,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if paired else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
@@ -643,7 +653,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
-		"basic": "slam" if kind == "eye" else b_basic}
+		"basic": "slam" if kind == "eye" else b_basic, "aside": _aside.duplicate(), "aside_n": _aside.size() / mins}
 	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows); his words: %s" % [
 		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if won else "NOT WON", t, b_life, falls, flasks, evades,
 		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size(), b_words])
@@ -915,6 +925,32 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"until": t + (PH.DRAW9_HIT + 0.05) / rate}
 			_:
 				return
+	elif kind == "censor":
+		# (THE CENSOR, turned no more once a move is begun (act1.gd start_act; the second Strike-Through of a row turned by his
+		# start, before this reads it): his slash the arc before him, from his start to its blow (no mark: his wind-up); Strike-
+		# Through the brush's line and the line of ink run out from its point to the first wall, from its aim (`warn`) to its
+		# thrust and on while the line runs (16 tiles a second). His Redaction is read from its bars as they are marked
+		# (_mark_danger); his Hush strikes nothing)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		var e: float = CE.HERO_R * 0.5 + PAD
+		match id:
+			"censor:slash":
+				var hit := float(a["hit"])
+				d = {"shape": "fn", "fn": _ce_slash.bind(at, f, hand), "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"censor:strike":
+				var S: Dictionary = CE.STRIKE
+				var o: Vector2 = CE.strike_from(boss, hand)
+				var far := float(act.get("a", S["point"].x))
+				var show: float = float(S["warn"][0]) / rate
+				var hit: float = float(S["hit"]) / rate
+				var sh: float = boss.h2.size_of(boss, "strike", "half", float(S["half"]))
+				d = {"shape": "lane", "at": o, "face": f, "hand": hand, "f0": 0.3 - PAD, "f1": far + PAD, "l0": -sh - e,
+					"l1": sh + e, "show": show, "len": hit - show,
+					"until": t + hit + maxf(0.0, far - float(S["point"].x)) / float(S["speed"]) + 0.1}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -1081,6 +1117,24 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					var left: float = float(p["hit"]) - float(p["t"])
 					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p.get("fr", PH.FIELD["r"])) + PAD, "len": left, "until": t + left + 0.1,
 						"label": "physician:operate"}
+				"censor:bars":
+					# (THE CENSOR's bars, marked out and slamming `-t` later: his Redaction's on his move's clock (the page's lines after
+					# its first, `r`, his switch on), his ink's on their own; whoever is under one as it slams. His ink is counted apart;
+					# the page's lines after its first, each slamming 0.3 s after the one before, named apart: "censor:page")
+					if int(p.get("lasting", 0)) == 1 or int(p["done"]) != 0:
+						return
+					var ink: bool = int(p.get("c", 0)) == 1
+					var k: float = 1.0 if ink else rate
+					var left: float = maxf(0.0, -float(p["t"]) / k)
+					d = {"shape": "fn", "fn": _ce_bars.bind(p["bars"]), "len": left, "until": t + left + 0.1,
+						"label": "censor:ink" if ink else ("censor:page" if int(p.get("d", 0)) == 1 else "censor:redact"), "aside": ink}
+				"censor:margin":
+					# (his ink's line run across the room from its wall: marked out, then its head racing along it)
+					var left: float = maxf(0.0, -float(p["t"]))
+					var far := float(p["a"])
+					d = {"shape": "lane", "at": Vector2(p["x"], p["y"]), "face": Vector2(p["fx"], p["fy"]), "hand": 1, "f0": -PAD, "f1": far + PAD,
+						"l0": -float(CE.STRIKE["half"]) - CE.HERO_R * 0.5 - PAD, "l1": float(CE.STRIKE["half"]) + CE.HERO_R * 0.5 + PAD,
+						"len": left, "until": t + left + far / float(CE.STRIKE["speed"]) + 0.1, "label": "censor:margin", "aside": true}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1366,6 +1420,27 @@ static func _ph_draw(q: Vector2, at: Vector2, f: Vector2, hand: int, to: float, 
 	return r.x >= -0.2 - PAD and r.x <= to + PAD and absf(r.y) <= half + PAD
 
 
+## (THE CENSOR's slash, as censor.gd strikes it: before him to its reach, from his right to his left, the player's margin on it)
+static func _ce_slash(q: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var r: Vector2 = Chained.from_figure(at, f, hand, q)
+	var S: Dictionary = CE.SLASH
+	if r.x <= 0.2 - PAD or r.length() > float(S["reach"]) + CE.HERO_R * 0.5 + PAD:
+		return false
+	var b := rad_to_deg(atan2(r.y, r.x))
+	return b >= float(S["from"]) - 10.0 and b <= float(S["to"]) + 10.0
+
+
+## (his bars, as censor.gd under_bar strikes them, the player's margin on each)
+static func _ce_bars(q: Vector2, bars: Array) -> bool:
+	for b in bars:
+		var u: float = q.x - float(b["x"]) if int(b["along"]) == 0 else q.y - float(b["y"])
+		var v: float = q.y - float(b["y"]) if int(b["along"]) == 0 else q.x - float(b["x"])
+		var hw: float = float(b["wide"]) / 2.0 + 0.05 if b.has("fw") else minf(float(CE.REDACT["half"]), float(b["wide"]) / 2.0 + 0.05)
+		if absf(u) <= float(b["long"]) / 2.0 + 0.05 + PAD and absf(v) <= hw + PAD:
+			return true
+	return false
+
+
 static func _rk_roll(q: Vector2, at: Vector2, f: Vector2, run: float) -> bool:
 	var r: Vector2 = Chained.from_figure(at, f, 1, q)
 	var R: Dictionary = RK.ROLL9
@@ -1459,7 +1534,11 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 		d["act"] = null
 	# (a quiet one, the Warden's bolts in their flight, is dodged but not counted: his fan was counted as he wound it up)
 	if _inside(boss, d, h.world) and not d.get("quiet", false):
-		warned.append([d["label"], float(d["len"])])
+		# (the Censor's ink: counted apart from his moves)
+		if d.get("aside", false):
+			_aside.append([d["label"], float(d["len"])])
+		else:
+			warned.append([d["label"], float(d["len"])])
 	dangers.append(d)
 
 
@@ -1755,6 +1834,13 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	var basic_id: String = all[0]["basic"]
 	o["moves begun a minute"] = "%.1f" % _mean(_of(res, side, "good", "begun") + _of(res, side, "careless", "begun"))
 	o["moves to dodge a minute (good)"] = "%.1f" % _mean(_of(res, side, "good", "dodge_n"))
+	if kind == "censor":
+		# (the Censor's ink, his floor's: dodged, counted apart; its warnings)
+		var ia: Array = []
+		for w in _of(res, side, "good", "aside"):
+			for x in w:
+				ia.append(x[1])
+		o["  his ink to dodge a minute (good), apart"] = "%.1f (warned %.2f s)" % [_mean(_of(res, side, "good", "aside_n")), _mean(ia)]
 	# (each warning's length, by what it was, as the good player met them)
 	var by := {}
 	for w in _of(res, side, "good", "warned"):

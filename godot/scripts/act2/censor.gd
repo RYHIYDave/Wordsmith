@@ -22,6 +22,11 @@
 ##     hero the better, at 1.2 tiles a second.
 ##   AS HE DIES what of his is still to come does not; his ink dries away; the book of stolen words bursts, its words flying home
 ##     (censor:book).
+##   BY HIS PROFILE (boss_fear.gd "censor", docs/gameplay/bosses_and_barrier.md part z; HIS OWN SWITCH, LIVE, while it is off all is
+##     as above): each move's rate, after, cooldown, first, near, far, chain and hit (act1.gd); his walk's pace, and his walk off to
+##     clean floor by it; his Redaction's and his Hush's cooldowns his entry's as written, where it names them. The marks of his
+##     moves keep his move's clock: Strike-Through's aim lives till its thrust, the page's lines slam one after another on it. Each
+##     mark's blow is his move's (`fear_move`): Strike-Through's line "strike", the page's lines "redact", his ink "ink".
 extends "res://scripts/act1/act1.gd"
 
 const GAIT := {"pace": 0.8, "cycle": 1.0 / 8.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.0, "slack": 0.6, "trueBack": true}
@@ -56,6 +61,8 @@ static var pool := {}
 
 var _mask := PackedByteArray()
 var _laying = null
+## (him, for his profile's numbers where his monster is not handed on)
+var _me = null
 
 
 func gait() -> Dictionary:
@@ -106,7 +113,11 @@ func hush_reach(m, at: Vector2) -> float:
 
 # --- the bars and the lines (censor.ts redactBars, barThrough, pageLines, strikeFrom, strikeLine) ---
 
-static func _bar(x: float, y: float, along: int, long: float) -> Dictionary:
+## (`wide`: BY HIS PROFILE, his Redaction's bars as wide as his entry's "redact.wide", his switch on, marked "fw": struck across all of
+## it; else today's)
+static func _bar(x: float, y: float, along: int, long: float, wide := -1.0) -> Dictionary:
+	if wide > 0.0 and wide != float(REDACT["wide"]):
+		return {"x": x, "y": y, "along": along, "long": long, "wide": wide, "fw": 1}
 	return {"x": x, "y": y, "along": along, "long": long, "wide": REDACT["wide"]}
 
 
@@ -114,11 +125,12 @@ static func _bar(x: float, y: float, along: int, long: float) -> Dictionary:
 static func under_bar(b: Dictionary, x: float, y: float, half: float = REDACT["half"]) -> bool:
 	var u: float = x - float(b["x"]) if int(b["along"]) == 0 else y - float(b["y"])
 	var v: float = y - float(b["y"]) if int(b["along"]) == 0 else x - float(b["x"])
-	return absf(u) <= float(b["long"]) / 2.0 + 0.05 and absf(v) <= minf(half, float(b["wide"]) / 2.0 + 0.05)
+	var hw: float = float(b["wide"]) / 2.0 + 0.05 if b.has("fw") else minf(half, float(b["wide"]) / 2.0 + 0.05)
+	return absf(u) <= float(b["long"]) / 2.0 + 0.05 and absf(v) <= hw
 
 
 ## redactBars: `n` bars side by side round (cx, cy), `apart` middle to middle, each up to `bar` long, trimmed back to the floor.
-static func redact_bars(map, cx: float, cy: float, along: int, n: int = REDACT["n"]) -> Array:
+static func redact_bars(map, cx: float, cy: float, along: int, n: int = REDACT["n"], wide := -1.0) -> Array:
 	var floor_at := func(x: float, y: float) -> bool: return map.tile(floori(x), floori(y)) == map.FLOOR
 	var out: Array = []
 	var ux := 1.0 if along == 0 else 0.0
@@ -147,7 +159,7 @@ static func redact_bars(map, cx: float, cy: float, along: int, n: int = REDACT["
 		if long < 1.5:
 			continue
 		var mid := (hi - lo) / 2.0
-		out.append(_bar(mx + ux * mid, my + uy * mid, along, long))
+		out.append(_bar(mx + ux * mid, my + uy * mid, along, long, wide))
 	return out
 
 
@@ -322,7 +334,9 @@ func lay(m, p: Dictionary) -> void:
 			k["n"] = int(k["n"]) + 1
 		on[i] += 1
 	k["on"] = on
-	k["dmg"] = m._roll() * float(FILL["dmg"])
+	# (BY HIS PROFILE, his switch on: how hard his ink on the floor hurts whoever stands on it, `inkHurt` times today's; else as
+	# today)
+	k["dmg"] = m._roll() * float(FILL["dmg"]) * float(fear_k(m, "inkHurt", 1.0))
 	# (his share: of his ground's floor, `least` at his full life to `most` at his end)
 	var mask := _ground(m)
 	var room := 0
@@ -371,12 +385,17 @@ func _bars_to_come(m, page := false) -> bool:
 
 
 ## Bars of ink marked out now and slamming down by themselves `wait` seconds after their warning (`c`: 1 his ink, 2 the page's).
-func _ink_bars(m, bars: Array, dmg: float, c: int, wait := 0.0) -> void:
+## (`r`: BY HIS PROFILE, the page's, laid on his Redaction's clock run `r` times as fast (censor_marks.gd steps it so till it
+## slams); 1, its own seconds: as today. Each its move's blow, `fear_move`: the page's "redact", his ink's "ink")
+func _ink_bars(m, bars: Array, dmg: float, c: int, wait := 0.0, r := 1.0) -> void:
 	if bars.is_empty():
 		return
 	var b: Dictionary = bars[0]
-	peril(m, "censor:bars", Vector2(b["x"], b["y"]), {"t": -float(REDACT["warn"]) - wait, "hit": 0.0, "dur": REDACT["lie"], "dmg": m._roll() * dmg,
-		"a": b["along"], "c": c, "d": 1, "bars": bars})
+	var more := {"t": -float(REDACT["warn"]) - wait, "hit": 0.0, "dur": REDACT["lie"], "dmg": m._roll() * dmg,
+		"a": b["along"], "c": c, "d": 1, "bars": bars, "fear_move": "redact" if c == 2 else "ink"}
+	if r != 1.0:
+		more["r"] = r
+	peril(m, "censor:bars", Vector2(b["x"], b["y"]), more)
 
 
 ## A LINE OF INK RUN ACROSS THE ROOM through (x, y) from the wall behind it, along a way of eight (the one it runs furthest along):
@@ -412,7 +431,7 @@ func _margin_line(m, at: Vector2) -> void:
 		return
 	var u: Vector2 = best["u"]
 	peril(m, "censor:margin", best["o"], {"t": -float(INKF["warn"]), "hit": 0.0, "dur": STRIKE["lie"], "dmg": m._roll() * float(INKF["lineDmg"]),
-		"a": best["reach"], "b": 0.0, "fx": u.x, "fy": u.y, "hand": 1})
+		"a": best["reach"], "b": 0.0, "fx": u.x, "fy": u.y, "hand": 1, "fear_move": "ink"})
 
 
 ## HIS INK, all the while: a cross of bars where the hero is heading, every third time a line across the room through him.
@@ -478,16 +497,19 @@ func _clean_spot(m) -> Vector2:
 ## HE WALKS OFF TO CLEAN FLOOR, standing in his ink or his big move over: straight there, his walk's frames as far apart on the floor
 ## as they are painted for. True while he goes (the step is all he does: his cooldowns run on).
 func _walk_off(m, dt: float) -> bool:
+	_me = m
 	if m.state == "act":
 		return false
 	var map = m.mgr.map
 	a1["ww"] = float(a1.get("ww", 0.0)) - dt
 	if int(a1.get("wk", 0)) == 0:
-		var want: bool = int(a1.get("wo", 0)) == 1 or (float(a1["ww"]) <= 0.0 and _ink_around(map, m.world.x, m.world.y) >= int(WALK["crowd"]))
+		# (BY HIS PROFILE, his switch on: how many of the nine tiles round him inked before he walks off, `walkCrowd`; his wait
+		# before he may again, `walkAgain`; else as today)
+		var want: bool = int(a1.get("wo", 0)) == 1 or (float(a1["ww"]) <= 0.0 and _ink_around(map, m.world.x, m.world.y) >= int(fear_k(m, "walkCrowd", WALK["crowd"])))
 		if not want or float(a1["ww"]) > 0.0:
 			return false
 		a1["wo"] = 0
-		a1["ww"] = WALK["again"]
+		a1["ww"] = fear_k(m, "walkAgain", WALK["again"])
 		var to := _clean_spot(m)
 		if to == Vector2.INF:
 			return false
@@ -497,7 +519,8 @@ func _walk_off(m, dt: float) -> bool:
 	a1["wt"] = float(a1["wt"]) + dt
 	if n < 0.12 or float(a1["wt"]) > float(WALK["most"]):
 		return _stop_walk()
-	var sp: float = float(WALK["speed"]) * m.slow()
+	# (BY HIS PROFILE, his switch on: his walk's pace, `pace`, his walk off too; else as today)
+	var sp: float = float(WALK["speed"]) * m.slow() * float(fear_k(m, "pace", 1.0))
 	m.face = d / n
 	var step := minf(n, sp * dt)
 	var x0: Vector2 = m.world
@@ -517,7 +540,7 @@ func _walk_off(m, dt: float) -> bool:
 
 func _stop_walk() -> bool:
 	a1["wk"] = 0
-	a1["ww"] = WALK["again"]
+	a1["ww"] = fear_k(_me, "walkAgain", WALK["again"]) if _me != null else WALK["again"]
 	_to("stand")
 	return false
 
@@ -573,7 +596,14 @@ func start(m, a: Dictionary, _hero) -> void:
 			# (the line he will draw: from his brush's line, the way he faces now, to the first wall)
 			act["a"] = strike_reach(m, act["hand"])
 			# (its aim marked through its warning: act2/censor_marks.gd)
-			peril(m, "censor:aim", strike_from(m, act["hand"]), {"dur": STRIKE["hit"], "a": act["a"]})
+			# (BY HIS PROFILE, his move quicker or slower, `rate`: the aim lives till its thrust on his move's clock; his switch off, as
+			# today)
+			var aim := {"dur": float(STRIKE["hit"]) / _rate(), "a": act["a"]}
+			# (BY HIS PROFILE: its line marked as wide as it strikes, "strike.half"; else as today)
+			var sh := size_of(m, "strike", "half", float(STRIKE["half"]))
+			if sh != float(STRIKE["half"]):
+				aim["w"] = sh
+			peril(m, "censor:aim", strike_from(m, act["hand"]), aim)
 			sound(m, "swing", 0.3)
 		"censor:redact":
 			a1["rp"] = (int(a1.get("rp", 0)) + 1) % 2
@@ -604,10 +634,16 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			# THE THRUST: the brush itself strikes whoever is along it; then the line runs out from its point
 			var o := strike_from(m, act["hand"])
 			var r := from_figure(o, m.face, act["hand"], hero.world)
-			var hit: bool = r.x > 0.3 and r.x <= float(STRIKE["point"].x) + 0.15 and absf(r.y) <= float(STRIKE["half"]) + HERO_R * 0.5 and open_to(hero)
+			# (BY HIS PROFILE, his switch on: as wide either side as his entry's "strike.half", the brush and its line; else today's)
+			var sh := size_of(m, "strike", "half", float(STRIKE["half"]))
+			var hit: bool = r.x > 0.3 and r.x <= float(STRIKE["point"].x) + 0.15 and absf(r.y) <= sh + HERO_R * 0.5 and open_to(hero)
 			if hit:
 				blow(m, hero, a["dmg"])
-			peril(m, "censor:line", o, {"dur": STRIKE["lie"], "dmg": m._roll() * float(a["dmg"]), "a": act["a"], "b": STRIKE["point"].x, "done": 1 if hit else 0})
+			var more := {"dur": STRIKE["lie"], "dmg": m._roll() * float(a["dmg"]), "a": act["a"], "b": STRIKE["point"].x, "done": 1 if hit else 0,
+				"fear_move": "strike"}
+			if sh != float(STRIKE["half"]):
+				more["w"] = sh
+			peril(m, "censor:line", o, more)
 			hero.kick(3.0)
 			sound(m, "swing", 1.0)
 		"censor:redact":
@@ -628,13 +664,16 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 							_laying = peril(m, "censor:bars", Vector2(line[0]["x"], line[0]["y"]), {"t": -float(REDACT["warn"]), "hit": 0.0, "dur": REDACT["lie"],
 								"a": along, "c": 2, "bars": line})
 						else:
-							_ink_bars(m, line, a["dmg"], 2, k * float(PAGE["apart"]))
+							# (BY HIS PROFILE: one after another on his move's clock, `_rate`; his switch off, 1: as today)
+							_ink_bars(m, line, a["dmg"], 2, k * float(PAGE["apart"]), _rate())
 				else:
 					var bars: Array
+					# (BY HIS PROFILE, his switch on: his bars as wide as his entry's "redact.wide"; else today's)
+					var bw := size_of(m, "redact", "wide", float(REDACT["wide"]))
 					if int(act.get("b", 0)) == 1:
-						bars = redact_bars(m.mgr.map, cx, cy, 0) + redact_bars(m.mgr.map, cx, cy, 1)
+						bars = redact_bars(m.mgr.map, cx, cy, 0, REDACT["n"], bw) + redact_bars(m.mgr.map, cx, cy, 1, REDACT["n"], bw)
 					else:
-						bars = redact_bars(m.mgr.map, cx, cy, along)
+						bars = redact_bars(m.mgr.map, cx, cy, along, REDACT["n"], bw)
 					_laying = peril(m, "censor:bars", hero.world, {"t": -float(REDACT["warn"]), "hit": 0.0, "dur": REDACT["lie"], "a": along, "bars": bars})
 			var p = _laying
 			if p == null or int(p["done"]) != 0:
@@ -669,15 +708,35 @@ func end(m, a: Dictionary, _hero) -> void:
 			m._cd = 0.0
 			return
 	# (he moves: his big move over, he walks off to clean floor)
-	if a["id"] in ["censor:strike", "censor:redact", "censor:hush"]:
+	# (BY HIS PROFILE, his switch on: `walkAfter` 0, he walks off after a big move only if his ink crowds him; else as today)
+	if a["id"] in ["censor:strike", "censor:redact", "censor:hush"] and float(fear_k(m, "walkAfter", 1.0)) > 0.0:
 		a1["wo"] = 1
 		a1["ww"] = 0.0
 	# (his rests, and his cooldowns)
 	m._cd *= REST
-	if a["id"] == "censor:redact":
+	# (BY HIS PROFILE, his switch on and his entry naming the cooldown: his entry's as written; else as today)
+	if a["id"] == "censor:redact" and not _named(m, "redact", "cooldown"):
 		cds[I_REDACT] *= REDACT_CD / float(a["cooldown"])
-	elif a["id"] == "censor:hush":
+	elif a["id"] == "censor:hush" and not _named(m, "hush", "cooldown"):
 		cds[I_HUSH] *= HUSH_CD / float(a["cooldown"])
+
+
+## (BY HIS PROFILE: his move's clock, `rate`, act1.gd start_act; 1 with his switch off)
+func _rate() -> float:
+	return float(act.get("rate", 1.0)) if act != null else 1.0
+
+
+## (BY HIS PROFILE, his switch on: what a move of his covers, `<move>.<key>` in his entry ("strike.half", "redact.wide"); else
+## `dflt`, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))
+
+
+## (BY HIS PROFILE: whether his entry names a number of a move of his, his switch on)
+static func _named(m, move: String, key: String) -> bool:
+	return Fear.has(str(m.kind)) and Fear.move(str(m.kind), move, key, null) != null
 
 
 func died(m) -> void:
