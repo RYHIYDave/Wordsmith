@@ -268,9 +268,22 @@ const TABLE := {
 		"shout": {"rate": 1.75, "cooldown": 5.5, "hit": 1.3},
 		"proclaim": {"rate": 2.2, "hit": 1.3},
 	},
-	# THE RAT KING (floor 12, a BRUISER): being tuned (part v).
+	# THE RAT KING (floor 12, a BRUISER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# v). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first,
+	# near, far, chain, hit; his walk's "pace") and his own (ratking.gd: "wordLock", when his stolen word's line locks on his move's
+	# clock, 1.0 s today; what he lays as a move plays on his move's clock; his word's blow his move "words"). His waits all but gone
+	# (0.4 to 0.6 s after a move today: 0.05); his bite x1.5 (its wedge 0.64 s before it snaps, from 0.97); his stolen word x1.4,
+	# its line locked at 0.85 (0.61 s before it reaches the hero, from 0.49: the band), every 1 s (6); his roll x2 (its lane 0.65 s,
+	# from 1.30), every 2.5 s (9), from 2.2 tiles (3); his unknotting x1.6 (0.67 s, from 1.07), every 3 s (13), a bite begun at once
+	# as he knots again on the hero's far side; his walk x2.5; his blows x2.85 (his bite a fifth of a hero, from 8%), his roll x1.15
+	# on top (his heaviest, near a third: under the cap at the top of its roll on the smallest hero); his swarm's bites and his
+	# cistern's sluices as today (part b, rule 8); his life as it is (a good fight about 65 s).
 	"ratking": {
-		"life": 1.0, "hit": 1.0,
+		"life": 1.0, "hit": 2.85, "pace": 2.5, "wordLock": 0.85,
+		"bite": {"rate": 1.5, "after": 0.05},
+		"words": {"rate": 1.4, "after": 0.05, "cooldown": 1.0},
+		"roll": {"rate": 2.0, "after": 0.05, "cooldown": 2.5, "first": 3.0, "near": 2.2, "hit": 1.15},
+		"unknot": {"rate": 1.6, "after": 0.05, "cooldown": 3.0, "chain": "bite"},
 	},
 }
 
