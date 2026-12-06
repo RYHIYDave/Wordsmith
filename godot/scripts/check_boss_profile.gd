@@ -650,10 +650,13 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	return rec
 
 
-## The boss of this fight: the floor's boss; a side boss (SIDE), the first of his kind on the floor.
+## The boss of this fight: the floor's boss; a side boss (SIDE), the first of his kind on the floor; floor 13's pair (PAIR), the
+## one of the two named (the floor's boss is the Scraper: `--boss=quill` films the Quill).
 func _boss_of():
 	if not kind in SIDE:
-		return M._d_boss()
+		var fb = M._d_boss()
+		if fb == null or str(fb.kind) == kind or not PAIR.has(kind):
+			return fb
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and str(m.kind) == kind:
 			return m
