@@ -66,10 +66,11 @@ static var BOSS_FEAR := true
 ## films (5 Dec 2026: “Both (Recommended)”). The Troll Chieftain (his blows covering more ground, part t) and the Mist Wolf: on,
 ## at his yes to their films (5 Dec 2026: “Yes, put him in (Recommended)”, each). The Crier and the Rat King: on, at his yes to
 ## their films (6 Dec 2026: “Both (Recommended)”). The Scraper and the Quill: on, at his yes to their films (6 Dec 2026:
-## “Both (Recommended)”). The Physician: OFF, tuned (parts y and y2) and waiting for his yes to the film. (`WS_FEAR_ON=stag,eye` on for a run,
+## “Both (Recommended)”). The Physician (his blows covering more ground, part y2): on, at his yes to his film (6 Dec 2026: “Yes, put him in
+## (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
-	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": false}
+	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
