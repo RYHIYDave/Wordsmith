@@ -155,7 +155,7 @@ static func draw(P, p: Dictionary) -> void:
 			var end: Vector2 = o[0] + o[1] * a
 			var pic := _keep(p, "fl", floori(t * 20.0), func():
 				var px = _box([Vector2.ZERO, end - o[0]], 72.0, 0.0)
-				RP.word_line(px, o[0], end, t)
+				RP.word_line(px, o[0], end, t, src.h2.word_lock(src))
 				return px.cut())
 			_put(P, pic, o[0])
 		"ratking:roll9":

@@ -43,7 +43,10 @@
 ## dives in her Eclipse her move "eclipse"). THE CANTOR (act1.gd; cantor.gd, cantor_marks.gd: copyRate; his rocks his move
 ## "rockfall", his copies' blows his move "copies"). FLOOR 9'S SIDE BOSSES, THE TROLL CHIEFTAIN AND THE MIST WOLF (act1.gd;
 ## f9_boss.gd: the Chieftain's rage on his move's own rate, the squaring up at the walk's pace; elites in the files, their life laid
-## by SIDE below).
+## by SIDE below). THE CRIER (act1.gd; crier.gd, crier_marks.gd: "tollBurst", how long after a toll is marked it bursts (0.6 s
+## today); his shout's and his decree's marks keep his move's clock until their blow; each mark's blow his move's: "toll", "shout",
+## "proclaim"; his crowd, the Hushed, as today). THE RAT KING (act1.gd; ratking.gd: his stolen word's blow his move "words"; his
+## swarm's bites and his cistern's sluices as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -54,10 +57,11 @@ static var BOSS_FEAR := true
 ## Ossuary Amalgamation: on, at his yes to their films (4 Dec 2026: “All three (Recommended)”). The Fleshmancer and the Warden:
 ## on, at his yes to their films (5 Dec 2026: “Both (Recommended)”). The Carrion Queen and the Cantor: on, at his yes to their
 ## films (5 Dec 2026: “Both (Recommended)”). The Troll Chieftain (his blows covering more ground, part t) and the Mist Wolf: on,
-## at his yes to their films (5 Dec 2026: “Yes, put him in (Recommended)”, each). (`WS_FEAR_ON=stag,eye` on for a run,
+## at his yes to their films (5 Dec 2026: “Yes, put him in (Recommended)”, each). The Crier and the Rat King: on, at his yes to
+## their films (6 Dec 2026: “Both (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
-	"warchief": true, "mistwolf": true}
+	"warchief": true, "mistwolf": true, "crier": true, "ratking": true}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -248,6 +252,41 @@ const TABLE := {
 		"lunge": {"rate": 1.38, "after": 0.05, "cooldown": 2.0, "hit": 1.6},
 		"cloud": {"rate": 1.85, "after": 0.05, "cooldown": 3.0, "hit": 0.5},
 		"howl": {"rate": 1.5, "after": 0.05},
+	},
+	# THE CRIER (floor 11, a SWARM-CALLER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# u). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first,
+	# near, far, chain, hit) and his own (crier.gd, crier_marks.gd): "tollBurst", how long after a toll is marked where the hero
+	# stands it bursts (0.6 s today); his shout's and his decree's marks on his move's clock until their blow; each mark's blow his
+	# move's ("toll", "shout", "proclaim"). His pace held (part h: as many moves as today, and a few more). His toll bursts a
+	# beat later (0.7 s: the band's foot; at 0.6 a hero who reacts cannot walk out of it, at 0.75 a good player walks out of every
+	# one); his shout x1.75 (its walls shown 0.75 s before the first front reaches the hero, from 1.31), every 5.5 s (8); his decree
+	# x2.2 (its lane 0.79 s before its roll, from 1.55); his blows x1.9, his toll x0.84 on top (x1.6 in all: his first toll 13% of
+	# a hero, from 8%; its five blows, the four after the first as today by the breath, held under four fifths), his shout and his
+	# decree x1.3 on top (x2.47: his shout's first front 13%, his decree's roll a quarter, his heaviest); his crowd, the Hushed,
+	# as today (part b, rule 8); his life x1.05 (a good fight about 60 s).
+	"crier": {
+		"life": 1.05, "hit": 1.9, "tollBurst": 0.7,
+		"toll": {"hit": 0.84},
+		"shout": {"rate": 1.75, "cooldown": 5.5, "hit": 1.3},
+		"proclaim": {"rate": 2.2, "hit": 1.3},
+	},
+	# THE RAT KING (floor 12, a BRUISER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# v). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first,
+	# near, far, chain, hit; his walk's "pace") and his own (ratking.gd: "wordLock", when his stolen word's line locks on his move's
+	# clock, 1.0 s today; what he lays as a move plays on his move's clock; his word's blow his move "words"). His waits all but gone
+	# (0.4 to 0.6 s after a move today: 0.05); his bite x1.5 (its wedge 0.64 s before it snaps, from 0.97); his stolen word x1.4,
+	# its line locked at 0.85 (0.64 s before it reaches the hero, from 0.50: the band), every 1 s (6); his roll x2 (its lane 0.65 s,
+	# from 1.30), every 2.5 s (9), from 2.2 tiles (3); his unknotting x1.6 (0.67 s, from 1.07), every 3 s (13), a bite begun at once
+	# as he knots again on the hero's far side; his walk x2.5; his blows x2.85 (his bite a fifth of a hero, from 10%), his roll
+	# x0.88 on them (x2.51 in all: his heaviest, 27% of a hero; at x2.85 alone it took 66% of the Brawler at the top of its roll,
+	# past the cap's three fifths; now 53% at worst); his swarm's bites and his cistern's sluices as today (part b, rule 8); his
+	# life as it is (a good fight 60 s but for the Brawler, who walks out of all and never evades).
+	"ratking": {
+		"life": 1.0, "hit": 2.85, "pace": 2.5, "wordLock": 0.85,
+		"bite": {"rate": 1.5, "after": 0.05},
+		"words": {"rate": 1.4, "after": 0.05, "cooldown": 1.0},
+		"roll": {"rate": 2.0, "after": 0.05, "cooldown": 2.5, "first": 3.0, "near": 2.2, "hit": 0.88},
+		"unknot": {"rate": 1.6, "after": 0.05, "cooldown": 3.0, "chain": "bite"},
 	},
 }
 

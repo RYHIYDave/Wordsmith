@@ -235,6 +235,11 @@ static func flight_of(m, at: Vector2, f: Vector2) -> float:
 	return d
 
 
+## When his word's line is locked on his move's clock: BY HIS PROFILE, "wordLock" (WORDS9.lock today, 1.0 s).
+func word_lock(m) -> float:
+	return float(fear_k(m, "wordLock", WORDS9["lock"]))
+
+
 ## wordFrom: where his word flies from now, and its way: toward his aim (act x, y).
 func word_from(m) -> Array:
 	var o := beside(m.world, m.face, act["hand"], WORDS["from"], 0.0)
@@ -294,6 +299,19 @@ func knot_spot(m, hero) -> Vector2:
 	return w0
 
 
+## BY HIS PROFILE (boss_fear.gd "ratking"): what he lays as a move plays (the bite's wedge, his word's line, his roll's lane, the
+## ring and the swarm of his unknotting) keeps his move's clock (`rate`), so that each is drawn and strikes as his pictures do; his
+## word in flight and his cistern's sluices on their own. His switch off, or his move at today's clock: as today.
+const ON_HIS_CLOCK := ["ratking:wedge", "ratking:aim", "ratking:roll9", "ratking:ring", "ratking:swarm"]
+
+
+func peril(m, name: String, p: Vector2, more := {}) -> Dictionary:
+	var q := super.peril(m, name, p, more)
+	if act != null and float(act.get("rate", 1.0)) != 1.0 and ON_HIS_CLOCK.has(name):
+		q["fm_rate"] = float(act["rate"])
+	return q
+
+
 func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 	if a["id"] != "ratking:roll":
 		return true
@@ -340,7 +358,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			hero.kick(2.0)
 			sound(m, "hit", 0.6)
 		"ratking:words":
-			if t0 < float(WORDS9["lock"]):
+			if t0 < word_lock(m):
 				act["x"] = hero.world.x
 				act["y"] = hero.world.y
 			var o: Array = word_from(m)
@@ -353,7 +371,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			by["el"] = harm["el"]
 			by["words"] = harm["words"]
 			peril(m, "ratking:word", o[0], {"fx": o[1].x, "fy": o[1].y, "a": act["a"], "b": a1["word"], "c": 0.0, "d": 1, "hit": 1e9, "dur": 1e9,
-				"dmg": m._roll() * float(a["dmg"]), "el": harm["el"], "by": by})
+				"dmg": m._roll() * float(a["dmg"]), "el": harm["el"], "by": by, "fear_move": "words"})
 			sound(m, "fire", 0.7)
 			hero.kick(1.0)
 		"ratking:roll":

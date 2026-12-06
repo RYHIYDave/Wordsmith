@@ -286,9 +286,24 @@ func run(main, hero, d: String) -> void:
 	if foe != null:
 		var z := {"x": h.world.x, "y": h.world.y, "dmg": mid * 0.3, "element": "phys", "words": [], "half": {}, "src": boss}
 		_ratio("a melded word's ground of the Unfinished's (foe_words.gd _hurt_from)", 1.0, func() -> void: foe._hurt_from(z))
+	# (the Rat King's own switch, boss_fear.gd LIVE, ON at his yes (6 Dec 2026: “Both (Recommended)”): off here, so that
+	# BOSS_HIT_HARDER is what is read; then his own blow by his FEAR entry, BOSS_HIT_HARDER on or off alike, as (2b))
+	live_was["ratking"] = FearS.live("ratking")
+	FearS.set_live("ratking", false)
 	var rk = _stand("ratking")
-	_ratio("the Rat King's own blow (a mark of his that strikes once)", 5.5, func() -> void: mark.call(rk, mid))
+	var rk_blow := func() -> void: mark.call(rk, mid)
+	_ratio("the Rat King's own blow (a mark of his that strikes once)", 5.5, rk_blow)
 	_ratio("the Rat King's flood, again and again (act2/rk_marks.gd, a tick)", 1.0, func() -> void: mark.call(rk, mid * 0.5, true))
+	var rk_base := _one(false, rk_blow)
+	FearS.set_live("ratking", bool(live_was["ratking"]))
+	var rk_off := _one(false, rk_blow)
+	var rk_on := _one(true, rk_blow)
+	var rk_k: float = float(FearS.TABLE["ratking"]["hit"])
+	var rk_want: float = minf(float(rk_base["took"]) * rk_k, maxf(float(rk_base["took"]), HeroS.BOSS_HIT_CAP * (h.max_barrier + h.max_life)))
+	_line(FearS.live("ratking") and absf(float(rk_off["hard"]) - rk_k) < 0.001 and absf(float(rk_on["hard"]) - rk_k) < 0.001
+		and absf(float(rk_off["took"]) - rk_want) <= rk_k * 0.5 + 0.51 and absf(float(rk_on["took"]) - float(rk_off["took"])) <= 0.51,
+		"his own switch on (%s): the Rat King's own blow by his FEAR entry, x%.2f asked: BOSS_HIT_HARDER off %d (x%.2f), on %d (x%.2f); today %d" %
+		[FearS.live("ratking"), rk_k, rk_off["took"], rk_off["hard"], rk_on["took"], rk_on["hard"], rk_base["took"]])
 
 	# (3) HIS BARRIER AS TODAY: after a boss's blow, 3 s and then half of it a second (Quickglass, 1.5 s)
 	for qg in [false, true]:

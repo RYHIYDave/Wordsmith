@@ -231,17 +231,26 @@ func start(m, a: Dictionary, hero) -> void:
 		act["hand"] = hand_of(true, m.face)
 		var w := walls_here(m, m.world, m.face, act["hand"])
 		var T := echo_times(w)
-		peril(m, "crier:shout9", m.world, {"hit": SHOUT_HIT, "dur": SHOUT_HIT + maxf(float(T["far"][1]), maxf(float(T["left"][1]), float(T["right"][1]))) + float(WALLS["dark"]),
-			"dmg": m._roll() * float(a["dmg"]), "a": w["far"], "b": w["back"], "c": w["left"], "d": w["right"], "hand": act["hand"]})
+		_rated(peril(m, "crier:shout9", m.world, {"hit": SHOUT_HIT, "dur": SHOUT_HIT + maxf(float(T["far"][1]), maxf(float(T["left"][1]), float(T["right"][1]))) + float(WALLS["dark"]),
+			"dmg": m._roll() * float(a["dmg"]), "a": w["far"], "b": w["back"], "c": w["left"], "d": w["right"], "hand": act["hand"], "fear_move": "shout"}))
 	elif a["id"] == "crier:proclaim":
 		# (down a lane at him, to the wall)
 		var to := minf(float(DECREE["to"]), open_run(m, m.world, m.face))
-		peril(m, "crier:decree", m.world, {"hit": PROCLAIM_HIT, "dur": PROCLAIM_HIT + float(DECREE["gone"]), "dmg": m._roll() * float(a["dmg"]), "d": maxf(float(DECREE["from"]) + 1.0, to), "b": 0.0})
+		_rated(peril(m, "crier:decree", m.world, {"hit": PROCLAIM_HIT, "dur": PROCLAIM_HIT + float(DECREE["gone"]), "dmg": m._roll() * float(a["dmg"]), "d": maxf(float(DECREE["from"]) + 1.0, to), "b": 0.0,
+			"fear_move": "proclaim"}))
 	elif a["id"] == "crier:crowd":
 		var want := _want(m)
 		var pools: Array = spots_for(m, hero, ceili(float(want) / float(CALL["each"]))) if want > 0 else []
 		peril(m, "crier:call9", m.world, {"hit": CROWD_HIT, "dur": CROWD_HIT + comes_out(maxi(0, pools.size() - 1), int(CALL["each"]) - 1) + float(CALL["out"]) + float(CALL["sink"]) + 0.2,
 			"a": want, "pools": pools, "out_n": 0, "pack": m.pack_id})
+
+
+## BY HIS PROFILE (boss_fear.gd "crier"): his shout's and his decree's marks keep his move's clock (`rate`) until their blow, so that
+## what he lays strikes as his pictures do (crier_marks.gd); after it, the wave, its echoes and the burning as today. His switch off,
+## or his move at today's clock: nothing laid, all as today.
+func _rated(p: Dictionary) -> void:
+	if act != null and float(act.get("rate", 1.0)) != 1.0:
+		p["cr_rate"] = float(act["rate"])
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
@@ -250,7 +259,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if not crossed(t0, t1, T):
 				continue
 			# (a toll: marked where he stands now, bursting a beat later)
-			peril(m, "crier:toll", hero.world, {"hit": TOLL["burst"], "dur": float(TOLL["burst"]) + 0.5, "dmg": m._roll() * float(a["dmg"])})
+			# (BY HIS PROFILE: how long after it is marked it bursts, "tollBurst"; 0.6 s today)
+			var burst := float(fear_k(m, "tollBurst", TOLL["burst"]))
+			peril(m, "crier:toll", hero.world, {"hit": burst, "dur": burst + 0.5, "dmg": m._roll() * float(a["dmg"]), "fear_move": "toll"})
 			sound(m, "echo", 0.5)
 		return
 	if not crossed(t0, t1, float(a["hit"])):
