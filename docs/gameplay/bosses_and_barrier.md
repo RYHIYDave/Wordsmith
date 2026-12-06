@@ -2349,6 +2349,123 @@ Areas: smash ring, crack long × half (his own lengths); rush half, tiles; war c
 - **His yes** to the films (and his word on the size of the ring: the smallest that presses a good player is about this), and his
   switch goes on (`LIVE["warchief"] = true`); his life (×3.7) into the floor 9 file then.
 
+## u. The Crier, tuned
+
+**HIS WORDS**: he has none of his own on the Crier's fight. Of every boss: “Bosses don’t really attack fast enough to get through
+barrier.  By the time they attack again it’s filled back up.” And of balancing each: “Then balance him.  Take damage speed and
+life into account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”.
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=crier`, `--fear=`; branch build/tune-bosses-7, from
+build/tune-bosses-6) to his SWARM-CALLER targets (part h, floor 11; the swarm-caller's first, so his film goes to him before the
+Physician's tune). His square, his moves, their areas and his crowd are as they are; only his numbers move. Today the fight run
+finds his pace already at his profile's (27 moves to dodge a minute, his 28, held: each toll counts, five a bell) and a good
+player struck often (4.2 a minute) but lightly: his tolls burst 0.6 s after they mark where the hero stands, too soon for a hero
+who reacts to walk out of them, and each takes a twelfth of a hero; his shout and his decree are warned 1.3 and 1.55 s (the band
+0.7-0.8), his decree a tenth of a hero, his fight 54 s (60). So his toll bursts a beat later and harder, his shout and his decree
+come quicker and harder, his shout oftener, and his life a little up. **His own switch, `LIVE["crier"]` in
+`godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes (PICTURES FIRST: his
+shout and his decree play quicker).
+
+**New for him (Build, in the same branch):** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`,
+`near`, `far`, `chain`, `hit`; his walk's `pace`), and his own are wired in `act2/crier.gd` and `crier_marks.gd`: `tollBurst`, how
+long after a toll is marked it bursts (its mark's film played to burst with it); his shout's and his decree's marks, laid as the
+move begins, keep his move's clock until their blow (today they ran on their own, so a quicker move would have struck later than
+his pictures; after the blow, the wave, its echoes and the burning letters as today); each mark's blow is his move's (`toll`,
+`shout`, `proclaim`), for each its own blow multiplier. **His crowd as today** (part b, rule 8): the Hushed, three a call, four
+below half his life, every 16 s; the burning letters his decree leaves as today. **For the fight run** (it read every move of his
+as a ring of its reach round him, his toll 9 tiles for the whole of its 4.2 s): each toll is read from its mark where the hero
+stood (1.6 tiles round, bursting); his shout from its walls, everywhere a front of it will pass over but the one spot behind him,
+striking as the first front reaches the hero; his decree from its lane, struck as the roll passes and burning till it is out. His
+crowd strikes nothing itself.
+
+### The final numbers (`boss_fear.gd`, "crier")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (6900) | **×1.05 (7245)** | a good fight 70 s (54 today; 56 but for the Brawler, below) |
+| hit (his blows) | ×1 | **×1.9** | |
+| tollBurst (a toll's burst after its mark) | 0.6 s | **0.7 s** | the band's foot; a good player can just walk out |
+| toll: hit | ×1 | **×0.84 (×1.6 in all)** | his first toll 12% of a hero (9% today); the four after it as today by the breath |
+| shout: rate, cooldown, hit | 1, 8 s, ×1 | **1.75, 5.5 s, ×1.3 (×2.47 in all)** | warned 0.74 s (1.28); 4.6 a minute (3.6); its first front 14% (5%) |
+| proclaim: rate, hit | 1, ×1 | **2.2, ×1.3 (×2.47 in all)** | warned 0.79 s (1.55); its roll 25% of a hero (10%), his heaviest |
+| crowd | | **as today** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 11 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 6 Dec 2026; both sides one run, today first; all 24 fights won).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 13.7 (toll 4.9, shout 3.6, crowd 2.8, decree 2.4) | **15.5** (toll 6.1, shout 4.6, crowd 2.8, decree 1.9) | |
+| moves to dodge a minute (good) | 26.6 | **32.5** | 28 (held) |
+| warnings, s | toll 0.60, shout 1.28, decree 1.55 | **toll 0.70, shout 0.74, decree 0.79** | 0.7-0.8 |
+| good: hits taken a minute | 4.2 | **3.8** | 3.7 |
+| good: flasks, falls | 0.3, 0 | **0, 0** | 1-2, 1 in 10 at most |
+| good: fight, s | 54 | **70** | 60 |
+| careless: falls, flasks, fight | 0.2, 2.2, 41 s | **0.8, 3.0, 39 s** | 3 falls |
+| basic blow (the toll's first) | 9% | **12%** | 13% |
+| heaviest blow (the decree's roll) | 10% | **25%** | 26% |
+| worst move or chain, top of roll | 54% (the toll's five, the Brawler) | **54% (the toll's five, the Tinkerer)** | 80% at most |
+| worst one harder blow | none harder | **45% (the decree's roll)** | 60% at most |
+| his life | 6900 | **7245** | |
+
+Met, or within a fifth: his moves to dodge (more than his held 28: his shout oftener), his warnings, the good player's hits, his
+fight (70 s: the good Brawler, who walks out of what he reads and never evades, took 138 s against a Crier of 9419 with Vast; the
+others 30 to 76 s), his toll and his decree. **Not met: the careless player's falls** (0.8 of 3) **and the good player's flasks**
+(none). A careless player is struck 10 to 13 times a minute and drinks his three flasks, but his fight is short (39 s: he strikes
+all the time), and the Crier's blows are where his profile puts them (a swarm-caller's are light: an eighth, a quarter with his
+heaviest); his toll, five blows in 2.1 s, is held by rule 3 (below). More would fell him, but only past his targets.
+
+**A finding for him, from the numbers (the Troll Chieftain's lesson):** his toll is his fight. Today it bursts 0.6 s after it
+marks where the hero stands, and a hero who reacts in a quarter of a second cannot walk out of 1.6 tiles in what is left: so
+today a good player is struck by his tolls as often as a careless one (4.2 a minute), each lightly. In the band (0.7 s) a good
+player can just walk out of each, and at 0.75 s (try A) he walks out of every one, and is struck only by the shout. So the
+toll's 0.7 s is where it is kept: at its foot, where reacting at once is still needed. What lands on a good player now is half
+the tolls and the shout's first front, each harder.
+
+### What was favoured, and why
+
+- **His toll a beat later, not sooner.** Part h foresaw "the tolls' bursts sooner" (its model read the toll from the bell
+  raised); the fight run reads each from its mark, 0.6 s today, under the band. 0.7 s puts it at the band's foot (above).
+- **His toll's five blows held by rule 3.** Each toll is a blow; the careless player who stands still takes all five in 2.1 s. The
+  breath (2.5 s after a harder blow, his blows as today) keeps the four after the first as today. Today the five take up to 71% of
+  the smallest hero at the top of their roll (the Mage, in a run of three heroes); with the first at his ×1.9 they would pass four
+  fifths. So the toll ×0.84 on his ×1.9 (×1.6 in all): at most 74% (try B, the Mage), 54% in the table's run.
+- **His shout oftener and quicker, and harder.** His shout's fronts pass over all his square but the one spot behind him: a hero
+  is struck by its first front unless he reaches that spot, or evades through it. Every 5.5 s (8 today), its walls shown 0.74 s
+  before its first front reaches the hero (1.28 today; its clock ×1.75): his relentless move, a seventh of a hero each time.
+- **His decree his heaviest** (×2.47 in all: a quarter of a hero), its lane 0.79 s before its roll (×2.2: his fling and its
+  warning quicker; its burning letters after as today). At the top of its roll 45% of the smallest hero, under rule 3's 60%.
+- **His crowd as today** (part b, rule 8): the Hushed, their call and their number unchanged.
+- **His life ×1.05**: a good fight about 60 s but for the Brawler (part h's 60; the good player dodges more now, so the fight is
+  longer than his life alone says).
+
+### The tries (his switch on; one fight a hero a player; A and B three heroes, the Warrior, the Mage and the Tinkerer; the table six)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic, heaviest | Worst move or chain, one harder blow |
+|---|---|---|---|---|---|---|
+| A | life 1.2, hit 1.5, toll bursting 0.75 s, shout ×1.75 and ×1.3, decree ×2.2 | 31.3 | 2.4, 64 s | 0.7 | 10%, 15% | 54%, 19% |
+| B | life 1.15, hit 1.9, toll ×0.84 bursting 0.7 s, shout every 5.5 s, decree ×1.3 | 32.4 | 4.0, 68 s | 1.0 | 13%, 24% | 74%, 45% |
+| **The table** | B, life 1.05 (six heroes) | **32.5** | **3.8, 70 s** | **0.8** | **12%, 25%** | **54%, 45%** |
+
+(The runs are noisy, ±2 moves a minute and ±1 hit: one fight a hero.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=crier`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
+  `WS_PROFILE_FILEWORDS=1`, xvfb, opengl3; 15 frames a second, 1266 by 584): the good Warrior against him, 30 s his switch off and
+  then on: `crier_switch_off.mp4`, `crier_switch_on.mp4`, `crier_off_beside_on.mp4` (left today, right tuned), `contact_off.png`
+  and `contact_on.png`. The film's Crier is floor 11's (Vast, Lasting). Off: seven moves (his toll twice, his shout twice, his crowd
+  twice, his decree), each toll bursting 0.6 s after its mark, his shout warned 1.27 s, his decree 1.55; six blows land on the
+  Warrior (five tolls, 8 to 9% each, and his shout's front, 5%), and his life goes from 6900 to 3518. On: seven moves (his toll
+  three times, his shout twice, his crowd, his decree), each toll 0.7 s, his shout 0.72 and 0.76 s, his decree 0.79 s; the Warrior
+  walks out of the tolls and is struck twice (a toll, 12%, and his shout's front, 15%: his Barrier down to 45 of 134), and his
+  life goes from 7245 to 5091: the Warrior spends more of it out of reach, out of the shout's fronts and off the decree's lane.
+- **His yes** to the film, and his switch goes on (`LIVE["crier"] = true`); his life (×1.05) into the floor 11 file then. He is
+  the swarm-caller's first (part h): his film is the one the Physician's tune follows.
+- Then the Rat King (part v).
+
 ## The choice for him
 
 **Part h's (1 Dec 2026, latest).** Two, as pop-ups, our pick first:
