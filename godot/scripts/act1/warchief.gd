@@ -265,8 +265,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# before him, from where he set off to his body's front, as its warning is drawn: none beside him or behind)
 			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free:
 				var swept := near_line(h, x0, m.world)
-				var half := rush_half(m.r)
-				var hit := swept <= m.r + HERO_R
+				var half: float = rush_half(m.r)
+				var hit: bool = swept <= m.r + HERO_R
 				if not hit and half > m.r and swept <= half + HERO_R:
 					var o := Vector2(p["x"], p["y"])
 					var along := Stoker.in_frame(int(p["a"]), o, h).x
