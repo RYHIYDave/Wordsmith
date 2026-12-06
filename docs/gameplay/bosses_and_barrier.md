@@ -1999,6 +1999,210 @@ of his moves as that move's.)
 - Then the side bosses of floor 9 (part h's order): the Troll Chieftain and the Mist Wolf. The fight run has no floor for them yet
   (`FLOOR_OF`, `check_boss_profile.gd`): to be set up first.
 
+## r. The Troll Chieftain, tuned
+
+**HIS WORDS**, of his playtest of floor 9: “Level 9 is absolutely the best level.  It's really big, the mini-bosses and their areas
+are awesome.” Of every boss: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s
+filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=warchief`, `--fear=`; branch build/tune-bosses-5) to his GIANT targets
+(part h, floor 9: a side boss, his fight half a giant's). His camp, his moves and their areas are as they are (his “their areas are
+awesome”); only his numbers move. Today the fight run finds his pace and warnings near a giant's already (14 moves to dodge a
+minute, his 16; warnings 0.97 to 1.32 s) but his blows a quarter of a giant's (8% of a hero; every blow of his one roll, x1: his
+acts' own `dmg`, x1.4 for the smash and x1.6 for the rush, were never read, in the game as in this port) and his fight a quarter
+too (13 s, his 50). So his blows and his life go up most, his slam, war cry and rush come a little slower, and he waits less
+between them. **His own switch, `LIVE["warchief"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until
+he has seen the film and said yes (PICTURES FIRST: his slam, his war cry and his rush play slower, and he rushes more).
+
+**New for him (Build, in the same branch):** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`,
+`near`, `far`, `chain`, `hit`; his walk's `pace`), on `f9_boss.gd`, where two small things are mended so that his numbers hold
+(both as today, his switch off): his rage's x1.3 now lays on his move's own rate (it set the rate to 1.3 over it), and his squaring
+up walks at his `pace`. He is an elite in the floor's file, not a boss: his life multiplier is laid by his kind (`boss_fear.gd
+SIDE`, `monster.gd setup`). **For the fight run** (it fought only a floor's own boss: floor 9's is the Hollow Stag) a side boss is
+picked by his kind, the hero set down by him in his camp, and he is woken; each of his moves is read in the frame it is squared to,
+as `warchief.gd` strikes: the ring where his club lands and the line under it, his slam's crack along its lane, the lane he rushes
+down, his war cry's ring round him.
+
+### The final numbers (`boss_fear.gd`, "warchief")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (1596) | **×4.1 (6544)** | a good fight 51 s (13 today) |
+| hit (his blows) | ×1 | **×4.8** | his smash 36% of a hero (8% today) |
+| smash: after | 0.8 s | **0.4 s** | warned 1.32 s (in his rage 1.02), as today |
+| slam: rate, after, cooldown, hit | 1, 0.9 s, 7 s, ×1 | **0.75, 0.4 s, 5 s, ×1.15 (×5.5 in all)** | warned 1.30 s (0.98); 35% of a hero |
+| rush: rate, after, cooldown, near, hit | 1, 1.0 s, 9 s, 2.6 tiles, ×1 | **0.85, 0.4 s, 5 s, 1.6 tiles, ×1.12 (×5.4 in all)** | warned 1.16 s (1.15: its lane now held longer, his rage's 1.04); 4.4 a minute (2.4); his heaviest, 41% |
+| warcry: rate, after, hit | 1, 0.6 s, ×1 | **0.85, 0.4 s, ×0.5 (×2.4 in all)** | warned 1.14 s (0.97); his roar 19% of a hero; his rage as today |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 9 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+xvfb; 5 Dec 2026; each side a run of its own, each its own data folder).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 15.0 (smash 5.7, slam 4.1, war cry 2.9, rush 2.4) | **16.3** (smash 4.8, slam 4.8, rush 4.4, war cry 2.5) | |
+| moves to dodge a minute (good) | 13.9 | **13.4** | 16 |
+| warnings, s | smash 1.32, slam 0.98, war cry 0.97, rush 1.15 | **smash 1.22, slam 1.30, war cry 1.14, rush 1.16** | 1.1-1.4 |
+| good: hits taken a minute | 0 | **0** | 1.3 |
+| good: flasks, falls | 0, 0 | **0, 0** | 1, 1 in 10 at most |
+| good: fight, s | 13 | **51** | 50 |
+| careless: falls, flasks, fight | 0, 0, 12 s | **0, 1.3, 66 s** (49 s but for one fight, below) | 2-3 falls |
+| basic blow (the smash) | 8% | **36%** | 35% |
+| heaviest blow (the rush) | 8% | **41%** | 50% |
+| worst move or chain, top of roll | 9% (the rush, the Mage) | **57% (the rush, the Ranger)** | 80% at most |
+| worst one harder blow | none harder | **57% (the rush)** | 60% at most |
+| his life | 1596 | **6544** | |
+
+Within a fifth of the targets: his moves to dodge (13.4 of 16), his warnings, his fight, his smash, his rush (41 of 50). **Not met,
+and not to be met by his numbers: the good player's hits** (none, as today) **and so his flasks**, and **the careless player's
+falls** (none: struck 3 to 11 times a minute, a third of himself each, he drinks). A giant's warning is long (1.1 to 1.4 s, his
+band), and his areas are small beside it: a ring 1.3 tiles round where his club lands, a crack a tile wide, a lane as wide as he is,
+a ring of 3 tiles round him. The run's good player (0.25 s to react, out at 4.6 tiles a second) is out of each before it lands, and nothing chained on (a move begun as he steps out is warned as long again) can change that. Part h foresaw it: for a
+giant, "his areas, as big as his body (a crushing blow must be hard to step clear of in its long warning, or a good player is never
+struck)". His areas are his fight's shape, which he likes (“the mini-bosses and their areas are awesome”), so they are kept, and it
+is his to say whether they grow.
+
+**One fight not won** (the careless Warlock, 150 s, struck 17 times and never falling): the others won in 33 to 65 s; the same hero
+won in 53 s in try D. Run again alone, below ("The careless Warlock").
+
+### What was favoured, and why
+
+- **His blows first** (×4.8; his heaviest, the rush, ×1.12 on top). A giant's blow takes a third of a hero: his smash 36%, his
+  slam 35% (×1.15), his rush 41%. His rush at ×1.28 (try D) took 65% of the floor 9 Ranger at the top of its roll, past rule 3's
+  60% for one harder blow: held at ×1.12 (57%), so his heaviest is 41%, not 50%. His war cry's roar ×0.5 on top (19%): a shove,
+  and his rage after it as today.
+- **His warnings into the band**: his slam ×0.75 (1.30 s, from 0.98), his war cry and his rush ×0.85 (1.14 and 1.16 s); his smash
+  as it is (1.32). In his rage (x1.3) each is a little under (1.0 to 1.05 s), as his rule has it.
+- **His rush more often**: from 1.6 tiles, not 2.6 (today he stands nearer than that to a hero in reach of his club, and rushed 2.4
+  times a minute), every 5 s (9): 4.4 a minute. His slam every 5 s (7) and his waits 0.4 s (0.6 to 1.0), so his slower moves keep
+  his pace: 16 moves a minute (15 today).
+- **His life ×4.1**: a good fight 51 s (13 today), his target (a giant's 95 s, halved for a side boss).
+
+### The tries (his switch on; one fight a hero a player; A to C three heroes, the Warrior, the Mage and the Tinkerer; D and E six)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic, heaviest | Worst move or chain, one harder blow |
+|---|---|---|---|---|---|---|
+| A | life 3.8, hit 4.4; slam ×0.85, every 6 s, ×1.15; war cry ×0.85, ×0.5; rush every 7 s, ×1.4 | 15.8 | 0, 43 s | 0 | 32%, 49% | 57%, 57% |
+| B | life 4.3, hit 4.8; slam ×0.8; rush every 6 s, from 1.6 tiles, ×1.28 | 13.9 | 0, 51 s | 0 | 34%, 42% | 57%, 57% |
+| C | slam ×0.75, every 5 s; rush ×0.85, every 5 s | 12.6 | 0, 51 s | 0.3 | 34%, 47% | 57%, 57% |
+| D | C, his waits 0.4 s (six heroes) | 13.3 | 0.2, 54 s | 0.3 | 35%, 49% | **65%, 65% (broken)** |
+| **E, the table** | D, life 4.1, rush ×1.12 | **13.4** | **0, 51 s** | **0** | **36%, 41%** | **57%, 57%** |
+
+(The runs are noisy, ±2 moves a minute: one fight a hero.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=warchief`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
+  `WS_PROFILE_FILEWORDS=1`, xvfb): the good Warrior against him, 30 s his switch off and then on (off, until he falls); 15 frames a
+  second, 1266 by 584. Off: three moves in 9 s (smash, slam, war cry), warned 1.32, 1.02 and 0.97 s; none lands, and he falls at
+  10 s. On: nine moves in 30 s (his smash four times, his slam three, his war cry and his rage, a rush), warned 1.32 to 1.36 s, in
+  his rage 1.0 to 1.05; the Warrior steps out of every one, none lands, and his life goes from 6544 to under 2500. What a good
+  player meets in him is as above: a giant whose every blow is seen and stepped from.
+- **His yes** to the film (and his word on his areas), and his switch goes on (`LIVE["warchief"] = true`); his life (×4.1) into
+  the floor 9 file then.
+- Then the Mist Wolf (part s).
+
+## s. The Mist Wolf, tuned
+
+**HIS WORDS**, of his playtest of floor 9: “Level 9 is absolutely the best level.  It's really big, the mini-bosses and their areas
+are awesome.” Of every boss: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s
+filled back up.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=mistwolf`, `--fear=`; branch build/tune-bosses-5) to its QUICK
+targets (part h, floor 9: a side boss, its fight half a quick boss's). Its glade, its moves and their areas are as they are (his
+“their areas are awesome”); only its numbers move. Today the fight run finds it slow and soft for a quick one: 18 moves to dodge
+a minute (its 40), warnings of 0.66 to 0.95 s (the band 0.5-0.6), its bite 6% of a hero, a good player struck less than once a
+minute and a careless one never falling, in a fight of 12 s. So its waits go, every move comes quicker and oftener, its cloud on
+its claw, its blows four times as hard. **Its own switch, `LIVE["mistwolf"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing
+here is in the game until he has seen the film and said yes (PICTURES FIRST: it moves quicker).
+
+**New for it (Build, in the same branch):** it is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`,
+`near`, `far`, `chain`, `hit`; its walk's `pace`), on `f9_boss.gd`, whose squaring up (its walk to stand square to the hero before a
+move) now goes at its `pace` too (as today, its switch off). It is an elite in the floor's file, not a boss: its life multiplier is
+laid by its kind (`boss_fear.gd SIDE`, `monster.gd setup`). **For the fight run** (it fought only a floor's own boss) a side boss
+is picked by its kind, the hero set down by it in its glade, and it is woken; each of its moves is read in the frame it is squared
+to, as `mistwolf.gd` strikes: its bite's ring and the line under its jaws, its claw's arc, the lane its lunge goes through, the
+round of its cloud's claws. Its howl strikes nothing; the wolves it calls are its own, as today (part b, rule 8).
+
+### The final numbers (`boss_fear.gd`, "mistwolf")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (1344) | **×1.5 (2016)** | a good fight 20 s (12 today) |
+| hit (its blows) | ×1 | **×4** | its bite 17% of a hero (6% today) |
+| bite: rate, after | 1, 0.5 s | **1.3, 0.05 s** | warned 0.51 s (0.66) |
+| claw: rate, after, cooldown, chain | 1, 0.6 s, 4.5 s, none | **1.33, 0.05 s, 1.5 s, the cloud** | warned 0.51 s (0.68); its cloud begun at once after it |
+| lunge: rate, after, cooldown, hit | 1, 0.7 s, 6 s, ×1 | **1.38, 0.05 s, 2 s, ×1.6 (×6.4 in all)** | warned 0.51 s (0.70); its heaviest, 29% of a hero |
+| cloud: rate, after, cooldown, hit | 1, 0.8 s, 13 s, ×1 | **1.85, 0.05 s, 3 s, ×0.5 (×2 in all)** | warned 0.51 s (0.95); four claws, the first 11% |
+| howl: rate, after | 1, 0.8 s | **1.5, 0.05 s** | its wolves called sooner in it; as many as today |
+| pace (its walk, its squaring up) | 1 (2.4 tiles a second) | **1.3** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 9 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+xvfb; 5 Dec 2026; each side a run of its own, each its own data folder).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 21.1 (claw 5.4, bite 5.0, lunge 4.6, howl 2.9, cloud 2.9) | **33.1** (lunge 9.0, bite 7.5, cloud 7.0, claw 6.3, howl 3.0) | |
+| moves to dodge a minute (good) | 17.8 | **27.7** | 40 |
+| warnings, s | bite 0.66, claw 0.68, lunge 0.70, cloud 0.95 | **bite 0.51, claw 0.51, lunge 0.51, cloud 0.51** | 0.5-0.6 |
+| good: hits taken a minute | 0.7 | **4.2** | 5.0 |
+| good: flasks, falls | 0, 0 | **0, 0** | 1, 1 in 10 at most |
+| good: fight, s | 12 | **20** | 20 |
+| careless: falls, flasks, fight | 0, 0, 12 s | **0.3, 2.7, 20 s** | 2-3 falls |
+| basic blow (the bite) | 6% | **17%** | 20% |
+| heaviest blow (the lunge) | 7% | **29%** | 35% |
+| worst move or chain, top of roll | 24% (the cloud, the Mage) | **69% (the claw and then the cloud, the Brawler)** | 80% at most |
+| worst one harder blow | none harder | **59% (the lunge)** | 60% at most |
+| its life | 1344 | **2016** | |
+
+Within a fifth of the targets: its warnings, its fight, the good player's hits (4.2 of 5), its bite (17 of 20) and its lunge (29 of
+35). Under: **its moves to dodge** (27.7 of 40: it begins 33 a minute, in a move most of the fight, and squares up to the hero
+before each), **the careless player's falls** (0.3 of 2-3: struck 18 to 32 times a minute, he drinks his three flasks) and **the
+good player's flasks** (none). Its heaviest blows are held by rule 3 (below).
+
+### What was favoured, and why
+
+- **Quicker first, at the band's foot.** Every move warned 0.51 s (0.66 to 0.95 today), its waits gone (0.05 s after a move, from
+  0.5 to 0.8), its claw, lunge and cloud three to four times as often. At 0.55 s (tries A and B) the good player stepped out of
+  every one of its moves: its rings and lanes are small, and he was never struck.
+- **Its cloud on its claw.** A hero who steps out of its claw's arc is still in its cloud, which comes at once: the good player
+  must use his evade, and when it is spent he is struck (4.2 a minute). This is where it is feared: never a moment to stand still.
+- **No longer chains.** A claw on its bite as well (try F), or its bite on its lunge (tries C to E), made chains of three and four
+  moves that passed four fifths of a hero at the top of their roll (88%, try D; a ring of four, try B, 172%).
+- **Its blows ×4, its lunge its heaviest** (×1.6 on top): at the top of its roll 59% of the smallest hero, held there by rule 3's
+  60% (×1.8, try E: its mean 40%, over its target). Its cloud's four claws ×0.5 on top: the 2.5 s breath after a harder blow keeps
+  its last three as today's.
+- **Its life ×1.5**: a good fight 20 s (12 today), its target.
+
+### The tries (its switch on; one fight a hero a player; A to E three heroes, the Warrior, the Mage and the Tinkerer; F and G six)
+
+| Try | What changed | Moves to dodge | Good: hits | Careless: falls | Basic, heaviest | Worst move or chain, one harder blow |
+|---|---|---|---|---|---|---|
+| A | life 1.4, hit 3.3, waits 0.05, rates 1.2 to 1.7, its claw on its bite, lunge ×1.5, cloud ×0.6, pace 1.3 | 23.6 | 0.8 | 0 | 15%, 23% | 40%, 40% |
+| B | life 1.5, hit 4.2, rates 1.25; bite, claw, lunge chained round; lunge ×1.8; howl 1.5 | 33.9 | 0 | 0 | 23%, 23% | **172% (broken)**, 59% |
+| C | hit 3.8, rates to 0.51 s, lunge ×1.6; lunge, bite, claw chained | 32.0 | 0 | 0.3 | 20%, 28% | 73%, 49% |
+| D | C, its cloud on its claw, the cloud every 3 s | 28.6 | 6.1 | 0.7 | 21%, 28% | **88% (broken)**, 49% |
+| E | D, no bite on the lunge; lunge ×1.8, cloud ×0.5 | 27.7 | 6.7 | 1.0 | 15%, 40% | 62%, 55% |
+| F | hit 4, lunge ×1.6, the cloud every 3.5 s; bite, claw, cloud chained (six heroes) | 28.2 | 2.6 | 0.5 | 20%, 26% | 79%, 59% |
+| **G, the table** | F, the cloud every 3 s, no claw on the bite | **27.7** | **4.2** | **0.3** | **17%, 29%** | **69%, 59%** |
+
+(The runs are noisy, ±2 moves a minute and ±1 hit: one fight a hero.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=mistwolf`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
+  `WS_PROFILE_FILEWORDS=1`, xvfb): the good Warrior against it, its switch off and then on, each until it falls (under 30 s); 15
+  frames a second, 1266 by 584; the film's line now set below the game's word toast, which covered it. Off: four moves in 9 s (its
+  bite, claw, cloud, howl), warned 0.66 to 0.95 s; none lands, and it falls at 10 s. On: eleven moves in 17 s (bite, claw, lunge,
+  cloud, its howl), each warned 0.51 s; its cloud catches him twice (its first claw, 14%; then all four, 14%, 7%, 7% and 7%), the
+  Warrior's Barrier down to nothing, and it falls at 18 s.
+- **His yes** to the film, and its switch goes on (`LIVE["mistwolf"] = true`); its life (×1.5) into the floor 9 file then.
+- Then the Drowned Eye is tuned already (part l): the first act is done. Next in part h's order, the second act: the Crier (the
+  swarm-caller's pattern).
+
 ---
 
 ## The choice for him

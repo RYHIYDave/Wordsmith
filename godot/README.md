@@ -3114,6 +3114,17 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   strike and its echo, his shout out and back, his rocks, his copies as they begin), wakes both as the fight begins, and ends a
   film as the boss falls (the Queen's, filmed on past her fall, never began its next side). CHECKS: `--only=bossprofile
   --boss=queen` / `--boss=cantor` (headless, 4 to 8 minutes a side); `--only=bossprofilefilm --boss=queen` / `cantor` (xvfb).
+- FLOOR 9'S SIDE BOSSES TUNED, THE TROLL CHIEFTAIN AND THE MIST WOLF (build/tune-bosses-5, 6 Dec 2026; their switches OFF,
+  `LIVE["warchief"]`, `LIVE["mistwolf"]`): parts r and s of docs/gameplay/bosses_and_barrier.md. Both of the act1 kind on
+  `f9_boss.gd` (`act1.gd` reads each move's levers and `pace`). Elites in the floor's file, not bosses: their life multiplier is
+  laid by kind (`boss_fear.gd SIDE`, `monster.gd setup`). In `f9_boss.gd`, both as today with the switch off: the Chieftain's rage
+  (x1.3) now lays on his move's own rate (it set the rate to 1.3 over it), and the squaring up walks at the kind's `pace`. The
+  profile run fights a side boss by kind (`check_boss_profile.gd _boss_of`, `SIDE`: the floor's own boss is the Stag): the hero set
+  down by him in his lair, he woken, each move read in the frame it is squared to (the smash's ring and the line under the club,
+  the slam's crack, the rush's and the lunge's lanes, the war cry's ring; the bite's ring and jaws, the claw's arc, the cloud). The
+  film's line now sits below the game's word toast (`FILM_TOP`), which covered it. CHECKS: `--only=bossprofile --boss=warchief` /
+  `--boss=mistwolf` (xvfb, 15 to 60 minutes a side: floor 9 is loaded for every fight); `--only=bossprofilefilm --boss=warchief`
+  / `mistwolf`.
 
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
