@@ -15,6 +15,10 @@
 ##   princess:vow     her ring of silence round her, going with her (the art's vowPainted): his words dark while he stands in it.
 ##   princess:fall    as she falls: her swans flying off over the wall, and her one whisper over her.
 ## Nothing cyan: the enemy's pink and red, the Hush's grey, swan white.
+## BY HER PROFILE (boss_fear.gd "princess", part aa; her own switch on, else all as above): her lash's wedge drawn as far and as
+## wide as it strikes, her steed's ring as wide; her snare bursting on her move's clock (`r`), its ring closing from where her entry
+## marks it (`ld`); the Eleven's lines as wide as they strike (`eh`), each edge dotted in her pink and gold, a flight laid behind
+## coming on her move's clock (`r`).
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -161,8 +165,15 @@ static func _snare(P, p: Dictionary, dt: float) -> void:
 		p["held"] = false
 		return
 	var b0: float = SNARE_FX["burst"][0]
+	# (BY HER PROFILE, her move quicker or slower, `r`: from her blow to its burst on her move's clock; the perils' step adds the real
+	# step after. Without `r`: its own seconds, as today)
+	var k := 1.0
+	if p.has("r") and int(p["done"]) != 0 and t < float(SNARE_FX["burst"][1]):
+		k = float(p["r"])
+		t += dt * (k - 1.0)
+		p["t"] = t
 	# THE BURST: whoever is inside its ring is struck by its thorns, and held in
-	if t - dt < b0 and t >= b0 and float(p["broken"]) < 0.0:
+	if t - dt * k < b0 and t >= b0 and float(p["broken"]) < 0.0:
 		if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(PR.SNARE["r"]):
 			p["held"] = true
 			if A1.open_to(hero):
@@ -196,13 +207,17 @@ static func _hold_in(hero, p: Dictionary) -> void:
 
 
 static func _eleven(P, p: Dictionary, dt: float) -> void:
+	# (BY HER PROFILE, her move quicker or slower, `r`: a flight laid behind comes on her move's clock till its swans set off; the
+	# perils' step adds the real step after. Without `r`: its own seconds, as today)
+	if p.has("r") and float(p["t"]) < 0.0:
+		p["t"] = float(p["t"]) + dt * (float(p["r"]) - 1.0)
 	var t: float = p["t"]
 	if t < 0.0 or int(p["done"]) & 2 != 0:
 		return
 	var hero = P.hero
 	if not hero.alive:
 		return
-	var sp: float = PR.ELEVEN["speed"]
+	var sp: float = float(p.get("es", PR.ELEVEN["speed"]))
 	# (where the hero is from the lines: along them, and across)
 	var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
 	var uh: float = d.x * float(p["fx"]) + d.y * float(p["fy"])
@@ -215,7 +230,8 @@ static func _eleven(P, p: Dictionary, dt: float) -> void:
 		if a > float(l["u1"]):
 			l["done"] = true
 			continue
-		if absf(vh - float(l["v"])) > float(PR.ELEVEN["half"]) or uh < float(l["u0"]) - 0.3 or uh > float(l["u1"]) + 0.3:
+		# (`eh`: BY HER PROFILE, as wide either side as her entry's; else today's)
+		if absf(vh - float(l["v"])) > float(p.get("eh", PR.ELEVEN["half"])) or uh < float(l["u0"]) - 0.3 or uh > float(l["u1"]) + 0.3:
 			continue
 		if uh < a - 0.35 or uh > b + 0.35 or not A1.open_to(hero):
 			continue
@@ -307,7 +323,7 @@ static func stands(P, p: Dictionary) -> void:
 			for k in lines.size():
 				var l: Dictionary = lines[k]
 				var key := "fx_dive%d" % k
-				var at := PR.swan_at(l, t)
+				var at := PR.swan_at(l, t, float(p.get("es", PR.ELEVEN["speed"])))
 				if is_nan(at):
 					var s = p.get(key)
 					if s != null and is_instance_valid(s):
@@ -335,18 +351,19 @@ static func draw(P, p: Dictionary) -> void:
 			if id == "princess:lash":
 				var hit: float = PR.LASH["hit"]
 				if T >= 0.25 and T < hit:
-					_lash_wedge(P, src, _c01((T - 0.25) / (float(PR.LASH["warn"][1]) - 0.25)))
+					_lash_wedge(P, src, _c01((T - 0.25) / (float(PR.LASH["warn"][1]) - 0.25)), src.h2.size_of(src, "lash", "reach", float(PR.LASH["reach"])),
+						src.h2.size_of(src, "lash", "wide", -1.0))
 			elif id == "princess:leap":
 				# (where its forehooves will come down: round her arena from the start of the leap; at the hero from its spring)
 				var R := PR.RIDE
 				var from: float = float(R["spring"]) if int(src.h2.act.get("a", 0)) == 1 else 0.0
 				if T >= from and T < float(R["hit"]):
 					var f := PR.hoof_at(src.face, Vector2(src.h2.act["x"], src.h2.act["y"]))
-					P._sweep_ring(f.x, f.y, float(R["r"]), _c01((T - from) / (float(R["hit"]) - from)), P._clock)
+					P._sweep_ring(f.x, f.y, src.h2.size_of(src, "leap", "r", float(R["r"])), _c01((T - from) / (float(R["hit"]) - from)), P._clock)
 		"princess:snare":
 			# (marked where it will burst, from the end of her warning to the heave)
 			if t < 0.0:
-				var lead: float = float(PR.SNARE["hit"]) - float(PR.SNARE["warn"][1])
+				var lead: float = float(p.get("ld", float(PR.SNARE["hit"]) - float(PR.SNARE["warn"][1])))
 				P._sweep_ring(float(p["x"]), float(p["y"]), float(PR.SNARE["r"]), _c01(1.0 + t / lead), P._clock)
 		"princess:vow":
 			var i := vow_frame(t)
@@ -354,19 +371,23 @@ static func draw(P, p: Dictionary) -> void:
 				P._film_pic(P, "pr_vow", "floor", i, Iso.to_screen(p["x"], p["y"]), false)
 		"princess:eleven":
 			_feathers(P, p)
+			if p.has("eh"):
+				_edges(P, p)
 
 
 ## THE LASH'S WEDGE through its warning (`k`: how far through): its two edges and its far arc, dotted in the enemy's pink,
 ## brightening; the edge the vine comes from (her right) the brightest.
-static func _lash_wedge(c: CanvasItem, m, k: float) -> void:
+## (`reach`, `wide`: BY HER PROFILE, as far and as wide (degrees either side) as it strikes; `wide` less than 0, today's)
+static func _lash_wedge(c: CanvasItem, m, k: float, reach: float = PR.LASH["reach"], wide := -1.0) -> void:
 	var hand: int = m.h2.act["hand"] if m.h2.act != null else 1
-	var reach: float = PR.LASH["reach"]
+	var b_from: float = float(PR.LASH["from"]) if wide < 0.0 else -wide
+	var b_to: float = float(PR.LASH["to"]) if wide < 0.0 else wide
 	var dot := func(fwd: float, left: float, col: Color, a: float) -> void:
 		var w := A1.beside(m.world, m.face, hand, fwd, left)
 		var q := GP.at(w.x, w.y)
 		GP.dot(c, q.x, q.y, col, 1, 1, a)
 	var run := fmod(float(c._clock) * 1.4, 1.0)
-	for e in [[float(PR.LASH["from"]), true], [float(PR.LASH["to"]), false]]:
+	for e in [[b_from, true], [b_to, false]]:
 		var b := deg_to_rad(e[0])
 		var hot: bool = e[1]
 		var d := 0.6
@@ -374,8 +395,8 @@ static func _lash_wedge(c: CanvasItem, m, k: float) -> void:
 			var lead := fposmod(d / reach - run, 1.0)
 			dot.call(cos(b) * d, sin(b) * d, FLAME[3] if hot else FLAME[2], minf(1.0, (0.45 if hot else 0.25) + 0.55 * k + (0.3 if lead > 0.9 else 0.0)))
 			d += 0.2
-	var deg: float = PR.LASH["from"]
-	while deg <= float(PR.LASH["to"]) + 1e-6:
+	var deg: float = b_from
+	while deg <= b_to + 1e-6:
 		var b := deg_to_rad(deg)
 		dot.call(cos(b) * reach, sin(b) * reach, FLAME[2], minf(1.0, 0.3 + 0.6 * k))
 		if roundi(deg / 1.5) % 2 == 0:
@@ -416,7 +437,7 @@ static func _feathers(c: CanvasItem, p: Dictionary) -> void:
 	var o := Vector2(p["x"], p["y"])
 	var fade := 1.0 - _c01((t - (float(p["dur"]) - 0.6)) / 0.6)
 	for l in p["lines"]:
-		var at := PR.swan_at(l, t)
+		var at := PR.swan_at(l, t, float(p.get("es", PR.ELEVEN["speed"])))
 		var swept := 0.0 if t < float(l["go"]) else (1.0 if is_nan(at) else (at - float(l["u0"])) / (float(l["u1"]) - float(l["u0"])))
 		var v: float = l["v"]
 		for f in feather_line(Vector2(float(l["u0"]) * TILE3, v * TILE3), Vector2(float(l["u1"]) * TILE3, v * TILE3), tw, warn, swept):
@@ -426,6 +447,36 @@ static func _feathers(c: CanvasItem, p: Dictionary) -> void:
 			var w := o + u * fu + Vector2(-u.y, u.x) * fv
 			var s := GP.at(w.x, w.y)
 			GP.fill(c, GP.rnd(s.x), GP.rnd(s.y - q.z / 2.0), f[2], 1, f[1], fade)
+
+
+## (BY HER PROFILE, her lines wider, `eh`) EACH LINE'S EDGES dotted in her pink and gold, as wide as it strikes: brightening through
+## the warning as the feathers fall, ahead of its swan as it passes, gone behind it.
+static func _edges(c: CanvasItem, p: Dictionary) -> void:
+	var t: float = p["t"]
+	var warn: float = p["a"]
+	var k := _c01((t + warn) / maxf(0.05, warn))
+	var u := Vector2(p["fx"], p["fy"])
+	var v := Vector2(-u.y, u.x)
+	var o := Vector2(p["x"], p["y"])
+	var eh: float = p["eh"]
+	var run := fmod(float(c._clock) * 1.4, 1.0)
+	for l in p["lines"]:
+		if l["done"]:
+			continue
+		var at := PR.swan_at(l, t, float(p.get("es", PR.ELEVEN["speed"])))
+		var u0: float = float(l["u0"]) if is_nan(at) else at
+		if t >= float(l["go"]) and is_nan(at):
+			continue
+		var u1: float = l["u1"]
+		for sd in [-1.0, 1.0]:
+			var hot: bool = sd > 0.0
+			var d := u0
+			while d <= u1:
+				var lead := fposmod((d - float(l["u0"])) / maxf(1.0, u1 - float(l["u0"])) - run, 1.0)
+				var w: Vector2 = o + u * d + v * (float(l["v"]) + sd * eh)
+				var q := GP.at(w.x, w.y)
+				GP.dot(c, q.x, q.y, FLAME[3] if hot else FLAME[2], 1, 1, minf(1.0, (0.35 if hot else 0.25) + 0.55 * k + (0.3 if lead > 0.9 else 0.0)))
+				d += 0.25
 
 
 # --- over what stands ---

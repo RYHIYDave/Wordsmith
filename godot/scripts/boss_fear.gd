@@ -57,7 +57,11 @@
 ## walk off to clean floor at his walk's pace, "walkAfter" (0: not after every big move, only when his ink crowds him), "walkCrowd",
 ## "walkAgain"; his Redaction's and his Hush's cooldowns his entry's as written; Strike-Through's aim and the page's lines on his
 ## move's clock; each mark's blow his move's, "strike", "redact", "ink"; what his moves cover, "strike.half" and "redact.wide",
-## each warning drawn at that size, censor_marks.gd; his ink, the floor it fills and his Hush as today).
+## each warning drawn at that size, censor_marks.gd; his ink, the floor it fills and his Hush as today). THE PRINCESS (act1.gd; princess.gd:
+## her own readiness and first waits by her entry; her glide's "pace" and her "hover" between darts; what her moves cover,
+## "lash.reach", "lash.wide" (degrees either side), "eleven.half", "leap.r", each warning drawn at that size, pr_marks.gd; her snare
+## ringed at "snare.mark" of her move's clock; her snare's burst and the Eleven's second flight on her move's clock; each mark's blow
+## her move's, "snare", "eleven"; her swans circling, her Vow's ring of silence and her steed's laps as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -72,10 +76,12 @@ static var BOSS_FEAR := true
 ## their films (6 Dec 2026: “Both (Recommended)”). The Scraper and the Quill: on, at his yes to their films (6 Dec 2026:
 ## “Both (Recommended)”). The Physician (his blows covering more ground, part y2): on, at his yes to his film (6 Dec 2026: “Yes, put him in
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
-## “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): OFF, tuned and waiting for
+## his yes to the film. (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
-	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true}
+	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
+	"princess": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -370,6 +376,25 @@ const TABLE := {
 		"strike": {"rate": 0.9, "after": 0.05, "cooldown": 3.5, "first": 2.0, "hit": 1.8, "half": 1.3},
 		"redact": {"rate": 0.85, "after": 0.05, "cooldown": 5.0, "first": 3.0, "wide": 1.5},
 		"hush": {"after": 0.05, "cooldown": 25.0},
+	},
+	# THE PRINCESS (floor 16, QUICK): TUNED by Build in the fight run to her profile (docs/gameplay/bosses_and_barrier.md part aa;
+	# her blows covering more ground, the Troll Chieftain's way, part t). HER OWN SWITCH OFF (LIVE above) till his yes to the film.
+	# Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit) and princess.gd (her readiness and first
+	# waits by her entry; her glide's "pace" and her "hover" between darts; what her moves cover, each warning drawn at that size,
+	# pr_marks.gd; her snare ringed at "snare.mark"; her snare's burst and the Eleven's second flight on her move's clock). Her lash
+	# at once again after (0.05 s, from 0.9; its wedge 0.55 s before it strikes, as today); her snare every 5 s (10), first 3 s in
+	# (5), ringed at 0.42 of her move (0.72: its ring 0.51 s before it bursts, from 0.21), x2.0 on her blows; the Eleven twice as
+	# quick (its feathers 0.56 s before the swan through him, from 1.00), its swans x1.5 as fast, every 6 s (13), its lines 0.55
+	# tiles either side (0.45), x1.4 on her blows; her Vow x1.7 (0.59 s, from 1.00), every 8 s (17), x1.6 on her blows (her
+	# heaviest); her steed's forehooves 1.7 tiles round (1.6), x0.9 on her blows (its fifteen leaps and their pace as today); her
+	# glide x1.3 and her hover between darts halved; her blows x2.5, her lash x0.92 on them (her basic); her life x1.3.
+	"princess": {
+		"life": 1.3, "hit": 2.5, "pace": 1.3, "hover": 0.5,
+		"lash": {"after": 0.05, "hit": 0.92},
+		"snare": {"after": 0.05, "cooldown": 5.0, "first": 3.0, "mark": 0.42, "hit": 2.0},
+		"eleven": {"rate": 2.0, "after": 0.05, "cooldown": 6.0, "first": 4.0, "hit": 1.4, "speed": 1.5, "half": 0.55},
+		"vow": {"rate": 1.7, "after": 0.05, "cooldown": 8.0, "first": 6.0, "hit": 1.6},
+		"leap": {"hit": 0.9, "r": 1.7},
 	},
 }
 
