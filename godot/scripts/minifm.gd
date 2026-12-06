@@ -14,6 +14,15 @@
 ##       dead crawls up from 1.1 s, the second 0.16 s after it, each 1.4 s coming up (as the Warden's dead come); the body
 ##       is gone from where it lay.
 ##   When he falls, the dead of his pack fall with him.
+## AT THE DIGGERS' BREACH (floor 4 laid longer, main.gd LONGER 4; diggers_breach.gd lay_floor; docs/gameplay/cell_row_and_diggers_breach.md
+## 2d), the lesser fleshmancer at the heap has, besides these:
+##   HIS LEASH: he keeps within 4 tiles of the heap's foot; between his acts, the hero out of his sight, he turns back to it, at work.
+##   HIS RAISING FROM THE HEAP (every 9 s, while no golem of his stands): his claws thrown at the heap, his fire poured down onto it,
+##     and ONE OSSUARY GOLEM hauled up out of its foot (his words, 4 Dec 2026: “Isn't there a bigger ossuary golem type guy we can
+##     put there?  Two skeletons isn't really substantial”): the breach's (diggers_breach.gd heap_raise).
+##   THE SLIDE (the hero within 6 tiles of the heap's foot, at most once every 11 s): arms flung up and held 0.9 s, the fan marked
+##     from the heap's foot (100 degrees, 5 tiles); the strike: 0.9 of his blow to the hero in it, thrown back 1.2 tiles, the scree
+##     left 4 s, 30% slower to cross (diggers_breach.gd slide_wind, slide_strike).
 extends RefCounted
 
 const FM := preload("res://scripts/fleshmancer.gd")
@@ -25,6 +34,11 @@ const GAIT := {"pace": 1.0, "cycle": 1.0, "setOff": 0.4, "halt": 0.5, "stopAt": 
 const ACTS := [
 	{"id": "minifire", "clip": "attack", "long": 68.0 / 30.0, "hit": 26.0 / 30.0, "dmg": 0.4, "cooldown": 0.0, "first": 0.0, "after": 1.6, "near": 0.0, "far": 3.2},
 	{"id": "miniRaise", "clip": "raise", "long": 2.2, "hit": 1.1, "dmg": 0.0, "cooldown": 9.0, "first": 1.5, "after": 0.8, "near": 0.0, "far": 12.0},
+]
+## (THE DIGGERS' BREACH: his two acts more, the raising first when both are ready; his clips' lengths, the breach's figure's: heapRaise 67 frames, slide 43, at 30 a second)
+const BREACH_ACTS := [
+	{"id": "slide", "clip": "slide", "long": 43.0 / 30.0, "hit": 0.96, "dmg": 0.9, "cooldown": 11.0, "first": 2.5, "after": 1.0, "near": 0.0, "far": 99.0},
+	{"id": "heapRaise", "clip": "heapRaise", "long": 67.0 / 30.0, "hit": 0.8, "dmg": 0.0, "cooldown": 9.0, "first": 1.5, "after": 0.8, "near": 0.0, "far": 14.0},
 ]
 ## (MINIFM.raise: out of as many as `n` bodies within `reach` of him, the second `apart` after the first; never more than
 ## `most` of his standing; a body is his from `fresh` seconds after it fell; his fire on it `glow` before the dead comes up)
@@ -39,13 +53,20 @@ var cds: Array = []
 var act = null
 ## The dead he has called that have not yet begun to come up: {at, in}.
 var _coming: Array = []
+## (THE DIGGERS' BREACH he works at, on floor 4 laid longer: diggers_breach.gd; null elsewhere)
+var breach = null
+
+
+## His acts: the game's two, and at the breach its two more.
+func _acts() -> Array:
+	return ACTS + BREACH_ACTS if breach != null else ACTS
 
 
 ## A step of him, awake (monster.gd step hands him here).
 func step(m, dt: float, hero) -> void:
 	_come_up(m, dt, hero)
 	if cds.is_empty():
-		for a in ACTS:
+		for a in _acts():
 			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
 	# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 	m._cd -= dt * m.rage()
@@ -66,11 +87,17 @@ func step(m, dt: float, hero) -> void:
 	var want := _pick(m, dist, los) if m._cd <= 0.0 and hero.alive else -1
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
 	var go: bool = hero.alive and want < 0 and (dist > GAIT["stopAt"] + GAIT["slack"] or (not los and dist > 1.2))
+	# (AT THE BREACH: on his leash; the hero out of his sight, he turns back to the heap, at work)
+	if breach != null and go and not breach.leashed(m.world, m.world + (to / maxf(dist, 0.01)) * 0.5):
+		go = false
 	if not moving:
 		m._set_list("idle")
 		gt += dt
 		if dist > 0.01:
 			m.face = to / dist
+		if breach != null and not los and want < 0:
+			m.face = breach.to_heap(m.world)
+			m._set_list("atHeap")
 		if want >= 0:
 			_start(m, want, hero)
 		elif go:
@@ -83,6 +110,9 @@ func step(m, dt: float, hero) -> void:
 	if mode != "halt" and v != Vector2.ZERO:
 		m.face = v
 	var step: Vector2 = m.face * sp * dt
+	if breach != null and not breach.leashed(m.world, m.world + step):
+		step = Vector2.ZERO
+		v = Vector2.ZERO
 	var rr := minf(m.r, 0.42)
 	if m.mgr.clear(m.world.x + step.x, m.world.y, rr):
 		m.world.x += step.x
@@ -115,12 +145,22 @@ func _to(next: String) -> void:
 
 ## pickAct: the bigger ready act he is in reach of; -1, none (he comes on, or waits).
 func _pick(m, dist: float, los: bool) -> int:
-	for i in range(ACTS.size() - 1, -1, -1):
-		var a: Dictionary = ACTS[i]
+	var acts := _acts()
+	for i in range(acts.size() - 1, -1, -1):
+		var a: Dictionary = acts[i]
 		if cds[i] > 0.0:
 			continue
 		if dist < a["near"] or dist > a["far"]:
 			continue
+		if a["id"] == "heapRaise":
+			# (one golem of his at a time, and he at the heap)
+			if not breach.may_raise(m):
+				continue
+			return i
+		if a["id"] == "slide":
+			if not los or not breach.may_slide(m):
+				continue
+			return i
 		if a["id"] == "miniRaise":
 			# (never more than four of his dead, and only where a body lies for one to come up out of; it needs no sight of the hero)
 			if _called(m) > RAISE["most"] - 1 or _bodies(m).is_empty():
@@ -133,20 +173,23 @@ func _pick(m, dist: float, los: bool) -> int:
 
 ## startAct: turned to the hero, and from here on turned no more until it is over.
 func _start(m, i: int, hero) -> void:
-	var a: Dictionary = ACTS[i]
+	var a: Dictionary = _acts()[i]
 	var to: Vector2 = hero.world - m.world
 	if to.length() > 0.01:
 		m.face = to.normalized()
+	# (the heap's acts made turned to the heap)
+	if a["id"] in ["heapRaise", "slide"]:
+		m.face = breach.to_heap(m.world)
 	m.state = "act"
 	act = {"i": i, "t": 0.0, "hand": FM.hand_of(m.face)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
-	if a["id"] == "miniRaise":
+	if a["id"] == "miniRaise" or a["id"] == "heapRaise":
 		m.mgr.sfx.play("boss_roar", -8.0)
 
 
 func _step_act(m, dt: float, hero) -> void:
-	var a: Dictionary = ACTS[act["i"]]
+	var a: Dictionary = _acts()[act["i"]]
 	var t0: float = act["t"]
 	act["t"] = minf(a["long"], t0 + dt)
 	var t1: float = act["t"]
@@ -178,6 +221,15 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 				m.mgr.perils.fm_glow(body.world, k * RAISE["apart"], RAISE["glow"])
 				# (the body is gone from where it lay)
 				FM.gone(body)
+		"heapRaise":
+			# (his claws thrown at the heap: his fire poured on it, the golem hauled up out of its foot: the breach's)
+			if at.call(1e-4):
+				breach.heap_raise(m)
+		"slide":
+			if at.call(1e-4):
+				breach.slide_wind(m)
+			if at.call(a["hit"]):
+				breach.slide_strike(m, m._roll() * a["dmg"])
 
 
 ## endAct: he stands as his pictures leave him, and waits his moment.

@@ -245,6 +245,19 @@
       };
       return this;
     };
+    // (THE WALLS STANDING WHOLE, render/act2_walls.ts: each bit the renderer stands, known by its picture, so that what stands of
+    // it is written down as a wall bit, `wb`, seen through round him by an oval window as the game does it: look.gd)
+    if (R.outdoor && !R.outdoor.__wbWrapped) {
+      const wallBits = R.outdoor.wallBits;
+      REC.wallImgs = REC.wallImgs || new Set();
+      R.outdoor.wallBits = function (cam, W, H, each) {
+        return wallBits.call(this, cam, W, H, (b, x, y, key) => {
+          REC.wallImgs.add(b.img);
+          each(b, x, y, key);
+        });
+      };
+      R.outdoor.__wbWrapped = true;
+    }
     const ownLight = Object.prototype.hasOwnProperty.call(R, 'light');
     const light = R.light;
     R.light = function (...a) {
@@ -625,7 +638,8 @@
         // (the stand's own picture, laid by its anchor: kept by its anchor, so that a run of pictures of it holds its place)
         const own = REC.srcs[q.src] === sp.img && !q.sub && Math.abs(q.x - (s.x - sp.ax)) < 1e-6 && Math.abs(q.y - (s.y - sp.ay)) < 1e-6 && q.nat;
         const a = wall ? 1 : Math.abs(q.a - SENT) < 1e-9 ? 1 : q.a;
-        out.stands.push({ src: q.src, sub: q.sub, own, ax: own ? sp.ax : 0, ay: own ? sp.ay : 0, x: (own ? s.x : q.x) - cam.ox, y: (own ? s.y : q.y) - cam.oy, w: q.w, h: q.h, nat: q.nat, a, add: q.add, d: s.d, q: s.q, wall });
+        const wb = !!(REC.wallImgs && sp && REC.wallImgs.has(sp.img));
+        out.stands.push({ src: q.src, sub: q.sub, own, ax: own ? sp.ax : 0, ay: own ? sp.ay : 0, x: (own ? s.x : q.x) - cam.ox, y: (own ? s.y : q.y) - cam.oy, w: q.w, h: q.h, nat: q.nat, a, add: q.add, d: s.d, q: s.q, wall, wb });
       }
     }
     // the dark and its holes
@@ -742,8 +756,8 @@
     prev = -1;
     for (const q of fr.stands) {
       const stretched = !q.nat;
-      const slot = `S|${q.add ? 1 : 0}|${r3(q.x)}|${r3(q.y)}|${r3(q.d)}|${stretched ? `${r3(q.w)}x${r3(q.h)}` : ''}|${r3(q.a)}|${q.wall ? 1 : 0}`;
-      see(slot, q, q.own, { kind: 's', x: q.x, y: q.y, w: stretched ? q.w : 0, h: stretched ? q.h : 0, a: q.a, add: q.add, d: q.d, q: q.q, wall: q.wall });
+      const slot = `S|${q.add ? 1 : 0}|${r3(q.x)}|${r3(q.y)}|${r3(q.d)}|${stretched ? `${r3(q.w)}x${r3(q.h)}` : ''}|${r3(q.a)}|${q.wall ? 1 : 0}${q.wb ? '|wb' : ''}`;
+      see(slot, q, q.own, { kind: 's', x: q.x, y: q.y, w: stretched ? q.w : 0, h: stretched ? q.h : 0, a: q.a, add: q.add, d: q.d, q: q.q, wall: q.wall, wb: q.wb });
     }
     return { k, things: A.things.length, keys: A.keys.length };
   };
@@ -824,7 +838,7 @@
     const S = A.things.filter((T) => T.kind === 's').sort((a, b) => a.d - b.d || a.q - b.q).map((T, pos) => {
       T.pos = pos;
       const r = itemOf(T);
-      return { f: r.frames, fps: r.fps, x: r3(T.x), y: r3(T.y), d: Math.round(T.d * 1e5) / 1e5, a: r3(T.a), w: r3(T.w), h: r3(T.h), add: T.add ? 1 : 0, wall: T.wall ? T.wall.map(r3) : null, whole: r.whole };
+      return { f: r.frames, fps: r.fps, x: r3(T.x), y: r3(T.y), d: Math.round(T.d * 1e5) / 1e5, a: r3(T.a), w: r3(T.w), h: r3(T.h), add: T.add ? 1 : 0, wall: T.wall ? T.wall.map(r3) : null, whole: r.whole, ...(T.wb ? { wb: 1 } : {}) };
     });
     // the lights: the same ones every frame (by their place in the list), each with how far its size swings
     const flick = (lists, size) => {

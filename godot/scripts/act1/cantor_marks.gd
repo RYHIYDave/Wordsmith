@@ -61,7 +61,7 @@ static func _copy_step(P, p: Dictionary, dt: float) -> void:
 	var hero = P.hero
 	if int(p["done"]) & CN.FADING:
 		return
-	var T1: float = float(p["t"]) - float(p["d"])
+	var T1: float = CN.copy_t(p)
 	if T1 < 0.0:
 		return
 	var which := int(p["a"])
@@ -76,7 +76,7 @@ static func _copy_step(P, p: Dictionary, dt: float) -> void:
 			p["fy"] = to.normalized().y
 		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]))
 		P.sfx.play("echo", linear_to_db(0.4))
-	var T0 := maxf(0.0, T1 - dt)
+	var T0 := maxf(0.0, T1 - dt * float(p.get("cr", 1.0)))
 	if T0 >= float(move["long"]):
 		# (its move made: it rings out)
 		p["done"] = int(p["done"]) | CN.FADING
@@ -108,7 +108,7 @@ static func stands(P, p: Dictionary) -> void:
 		if s != null and is_instance_valid(s):
 			s.visible = false
 		return
-	var T: float = float(p["t"]) - float(p["d"])
+	var T: float = CN.copy_t(p)
 	var move: Dictionary = CN.ECHO_MOVES[int(p["a"])]
 	var list: String = "echoCopies" if T < 0.0 else str(move["clip"])
 	if not fig.has(list):
@@ -156,7 +156,7 @@ static func draw(P, p: Dictionary) -> void:
 				_ball_shadow(P, at, clampf(1.0 + T / 0.8, 0.0, 1.0))
 		"cantor:copy":
 			var s := CN.singer(at, Vector2(p["fx"], p["fy"]), int(p["hand"]))
-			var T: float = t - float(p["d"])
+			var T: float = CN.copy_t(p)
 			# (ringing out as it goes)
 			var fade: float = float(p["dur"]) - float(CN.COPIES["fade"])
 			if t >= fade:

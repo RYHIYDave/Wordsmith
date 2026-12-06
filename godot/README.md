@@ -3041,6 +3041,80 @@ flurry and his vault seldom or never landed (their cuts and slam fall 3.4 to 6.1
   the Mage, the Warrior, and the flurry alone. Nothing else touched; BOSS_FEAR ON (the Chained One and, on this branch, the
   Headsman), BOSS_HIT_HARDER OFF.
 
+## Each boss his own switch; the act1 bosses wired; the Hollow Stag, the Drowned Eye and the Ossuary Amalgamation tuned (the Design-and-Build lane, 4 Dec 2026; his switch OFF)
+
+- EACH BOSS HIS OWN SWITCH (`boss_fear.gd LIVE`): a kind acts by his FEAR entry only while BOSS_FEAR and his own switch are on
+  (`Fear.has`, `val`, `move`); the Chained One and the Headsman on (as they were), the Hollow Stag and the Drowned Eye OFF.
+  `WS_FEAR_ON=stag,eye` / `WS_FEAR_OFF=...` for a run; `Fear.set_live(kind, on)` for a check. The profile run and its film turn
+  the fought boss's switch with the side (off: today; on: his entry).
+- EVERY ACT1 BOSS WIRED (`act1.gd`): each move's `rate` (its clock and pictures; a script's own rate set in `start` wins),
+  `after`, `cooldown`, `first`, `near`, `far`, `chain` (begun at once as it ends, ready, the hero in reach and sight) and `hit`
+  (`m.fear_move` while it acts), and the walk's `pace`, read from his entry by the move's id without his kind ("stag:gore" is
+  `stag.gore`). Off, or no entry: every number his act's own, as before.
+- THE HOLLOW STAG (`act1/stag.gd`): `pace` (his bounds as quick, each as long), `stareEvery` (6), `standFor` (0.25 s); his
+  landing checks read his gore's `far` and his charge's `near`/`far`; his charge's lane is drawn by the charge's own clock (a
+  rate). His entry: Design's tune, part k of docs/gameplay/bosses_and_barrier.md (life x1.25, blows x2.6, gore x1.65, the charge
+  on a gore, every 2.5 s).
+- THE DROWNED EYE (`act1/colossus.gd`, `colossus_fight.gd`): `slamRate`, `eyeRate`, `gazeRate` (his tentacles' slams, his eye's
+  slam, his gazes: their clocks and pictures), each of his blows named for its own `hit` (`a1.lastBy`, `fear_move`).
+- THE PROFILE RUN (`check_boss_profile.gd`) reads the Stag (his gore's sweep, his charge's lane, the wood's new edge) and the
+  Drowned Eye (his fight's threats read every frame from `colossus_fight.gd`: slams, waves and the crash, the shovel's hooks and
+  the snap, the gaze, the bile and its pools, the eye's slam, the siege's bolts; the player goes for the nearest tentacle his blows
+  reach, his body in phase 3; the obelisks not lit, as in practice: `M.practice` on for his fights). Each fight line names the
+  boss's words. `WS_PROFILE_FILEWORDS=1`: his file's words, not rolled for the visit (the run and the film).
+- CHECKS: `--only=bossprofile --boss=stag` (headless, 11 minutes, 24 fights won: part k's table); with `WS_PROFILE_FILEWORDS=1`;
+  `--only=bossprofilefilm --boss=stag` (xvfb). `--only=bossfearlife`: 12 of 14 right; lines 2 and 10 (the Chained One's and the
+  Headsman's story life) read 1580 and 493 for 1215 and 641: the boss's words now rolled each visit (BOSS_WORDS_EACH_VISIT, Vast
+  and the like) change his life after the multiplier; not of this branch (its levers lines all right).
+- THE DROWNED EYE TUNED (his switch OFF): his entry (`boss_fear.gd`, "eye"), Build's tune, part l of
+  docs/gameplay/bosses_and_barrier.md: blows x2, the snap x0.8 of it, `slamRate`, `eyeRate`, `gazeRate` 0.75 (warned 1.24 and
+  1.20 s), his life held. The profile run for him: a hero whose first move is shorter than 4.5 tiles stands within it of a
+  tentacle (none of the six today); `WS_PROFILE_FILM_FROM` (seconds): the film begins that far into the fight. CHECKS:
+  `--only=bossprofile --boss=eye` (headless; his fights three to six minutes: an hour a side for the twelve; `WS_PROFILE_CLS`
+  without the Warlock, whose hellbolts never reach his tentacles in the fight run: part l, for Build); `--only=bossprofilefilm
+  --boss=eye` (xvfb); `--only=obelisks` with `WS_FEAR_ON=eye` (xvfb: headless it stands at its first line).
+- THE OSSUARY AMALGAMATION TUNED (its switch OFF, `LIVE["amalgam"]`): its levers (`amalgam.gd`), each move's `rate` (its clock,
+  its pictures, its marks on the floor, the rain's skulls and the floor's arms laid on that clock), `after`, `cooldown`, `hit`
+  (`_blow` names the move: `m.fear_move`), and `armsRate` (the floor's arms after its slam); its entry, part m of
+  docs/gameplay/bosses_and_barrier.md: life x1.07, blows x2.3, devour x0.67 of it, the fan x0.75, devour x0.65, the floor x0.75
+  and its arms x0.6, the rain, the floor and devour every 8, 7 and 9 s. The profile run reads it (`check_boss_profile.gd`: its
+  fan's dozen arm lines, devour's cone and maw, the rain's skulls and the floor's arms from their marks). CHECKS:
+  `--only=bossprofile --boss=amalgam` (headless, about 25 minutes both sides; once it stood still at its fourteenth fight: a
+  player at a time, `WS_PROFILE_PLAYERS`, is surer); `--only=bossprofilefilm --boss=amalgam` (xvfb).
+- THE FLESHMANCER TUNED (build/tune-bosses-3, 5 Dec 2026; his switch ON at his yes to the film, 5 Dec 2026, `LIVE["fleshmancer"]`): his levers (`fleshmancer.gd`),
+  each move's `rate` (its clock and his pictures, and what it sends out on that clock: `perils.gd` runs a mark tagged `fm_rate`
+  that much faster), `after`, `cooldown`, `first`, `hit`; and `blinkEvery`, `crowd` (his teleport's clocks). While his switch is
+  on his shards, rings, fire and rising are his own blows (`src`, named for their move: `fear_move`, perils.gd `_hurt`), so his
+  blow multiplier, the cap and the breath meet them; off, they carry no source, as today. FOR THE CHECKS ONLY: each of them is
+  marked his (`of`, `roll_k`), and a blow of a boss's mark is weighed as his (hero.gd `peril_by`: blow_log `bo`), his switch off
+  or on; nothing in the game reads it. His entry, part n of docs/gameplay/bosses_and_barrier.md. The profile run reads him
+  (`check_boss_profile.gd`): each fan of shards' lanes, the rings' hands (two warnings), the fire's reach all round him, where he
+  rises. CHECKS: `--only=bossprofile --boss=fleshmancer` (headless, about 10 minutes a side); `--only=bossprofilefilm
+  --boss=fleshmancer` (xvfb).
+- THE WARDEN TUNED (build/tune-bosses-3, 5 Dec 2026; his switch ON at his yes to the film, 5 Dec 2026, `LIVE["warden"]`): MADE GENTLER than today (the fight run
+  finds him more than “gentle” against the floor 1 heroes). A boss of the old kind (`monster_moves.gd`), so his levers are in
+  `monster.gd`: each move's `rate` (`_mrate`: its wind-up, its recovery and his pictures, the lockdown's bars' wait), `after`,
+  `cooldown`, `first`, `hit` (`_fear_mv`, by the move's id); each blow named for its move as it lands (`fear_move`, round
+  `_land_move`), his bolts in flight too (`monsters.gd`). THE BREATH (hero.gd `hurt_by`) now follows only a blow made harder
+  (`hard > 1.0`): a boss whose blows are made softer (his "hit" ×0.45) has none; every other tuned boss's are harder, so nothing
+  changes for them. His entry, part o of docs/gameplay/bosses_and_barrier.md. The profile run reads him: his swing all round him
+  from its wind-up to its end, his fan of bolts by its lanes (in flight `quiet`: dodged, not counted again), his lockdown's bars.
+  CHECKS: `--only=bossprofile --boss=warden` (headless, a few minutes a side); `--only=bossprofilefilm --boss=warden` (xvfb).
+- THE CARRION QUEEN AND THE CANTOR TUNED (build/tune-bosses-4, 5 Dec 2026; their switches OFF, `LIVE["queen"]`, `LIVE["cantor"]`):
+  parts p and q of docs/gameplay/bosses_and_barrier.md. Both of the act1 kind (`act1.gd` reads each move's levers and `pace`).
+  THE QUEEN's own (`act1/queen.gd`): `pace` (her hops), `roamEvery` (how long she stands before a hop, times today's 2 to 3.5 s),
+  `roamAfter` (the chance of a hop after a move); `act1/queen_marks.gd`: `vdiveWarn`, `vdiveEvery` (her flock's dives in her
+  Eclipse, each a blow of her move "eclipse"). A FIX, TODAY TOO (queen.gd, her hop onto her spot): a hero standing on her spot
+  jostled her back every frame, so she hopped on the spot for good, never acted again, and at the last of her life never flew
+  home, so she could not be killed; now, no nearer to it for half a second, her spot is where she is. THE CANTOR's own
+  (`act1/cantor.gd`, `cantor_marks.gd`): `copyRate` (his copies' own clock and pictures once they begin his last move:
+  `copy_t`); his rocks blows of his move "rockfall", his copies' (their rocks too: `rock(..., fm)`) of "copies", each its own
+  blow multiplier (his copies' ×0.5 of his ×2: as today, part b rule 8). A peril carrying `fear_move` names its blow's move
+  (perils.gd `_hurt`). The profile run reads them (`check_boss_profile.gd`: her rake, gust and dive, her flock's dives; his
+  strike and its echo, his shout out and back, his rocks, his copies as they begin), wakes both as the fight begins, and ends a
+  film as the boss falls (the Queen's, filmed on past her fall, never began its next side). CHECKS: `--only=bossprofile
+  --boss=queen` / `--boss=cantor` (headless, 4 to 8 minutes a side); `--only=bossprofilefilm --boss=queen` / `cantor` (xvfb).
+
 ## The rune bag and the melding stone (a cloud chat, 24 Nov 2026)
 
 His words, the evening of 23 Nov 2026 (Eastern): “I have a UI issue.  I'm getting to the point where I have too many word runes
@@ -4428,3 +4502,136 @@ the Stoker put under a third of his life so that his furnace bursts), `gates` (t
 locks, the temple door with the keybearers' own keys, the furnace with the Stoker's own gear; and whether the boss's hall
 can be walked to before and after), `waypoint`, `heights`, `traps`,
 `map` (the small map, the large one and the pause panel, by the keys and the pointer too).
+
+## Floor 4's diggers' breach: its place, the tide's dead, the lesser fleshmancer's new clips (the Art lane, 4 Dec 2026; BREACH_LOOK OFF until his yes to the films)
+
+Card 8 of the plan, `docs/gameplay/cell_row_and_diggers_breach.md`, parts 2c to 2f, "What Art must draw": the sixteen pieces of
+part 2f, in floor 4's colours (look A's chapel, `art/chapel.ts`, where it is the chapel; the mine's brown rock, look B's break-in,
+where it is the miners'), drawn here and laid in a test room for the films. Nothing of it is in floor 4 as the game lays it: where
+the breach goes in the floor, the tide and the heap as the game's own rules (who comes out, how often, his life, the pay), are the
+main chat's, from the plan.
+- THE PLACE (`src/art/diggers_breach.ts`, baked by `tools/godot_bake_breach.ts` to `assets/breach/place-0.png`, `place-1.png` and
+  `place.json`, 1340 pictures): 1. THE BREACH, along x and along y: three tiles of the chapel's wall broken open in a jagged arch,
+  the dressed stone cracked back from it, the mine's rock in the break, two props and a cap beam, a miner's lantern on the near prop
+  (four frames); dark, and lit (the pulse: the rock inside and the timbers' and rubble's edges pink burning to gold, laid over the
+  dark one, up in 0.3 s, down over a second, with a glow on the chapel's floor before it); the puff of bone dust rolling out as it
+  goes dark (18 frames, 0.6 s); rubble either side of the way, never on it. 2. THE DRIFT'S WALLS: raw rock in three kinds, drill-holes
+  in rows, a lantern on its hook (four frames) with its soot, an empty hook and its soot. 3. THE TIMBER SET every three tiles: two
+  posts and a cap across the drift; one split and sagging; grit running from the cap as he passes (four frames); one fallen across
+  the pass-by's corner. 4. THE RAILS: along x and y, the bend at the pass-by, the end-stops. 5. THE PASS-BY: the rack of picks,
+  shovels and a sledge, sacks, a water barrel, a dropped helmet, a pick. 6. THE GALLERY'S FLOOR: raked earth, spilled ore, and the
+  bone dust thickening to white at the heap's foot (one field round the heap, `heapDustTiles`, so that it has no tile's edge).
+  7. THE CUT: five tiles of the far wall, the charnel's niches broken open in section, long bones end-on, skulls in rows, bones
+  pouring out. 8. THE HEAP (3 by 2): three sizes, its shake (six frames), his fire running over it as he raises (six), still.
+  9. THE SLIDE'S MARK: the fan (100 degrees, 5 tiles) drawn on the floor, edge and arc bright from the first frame, its inside
+  filling over 0.9 s; the heap's face cracking pink to gold (six frames). 10. THE SLIDE: the wave of bones over the fan in three
+  frames, skulls rolling past its edge and stopping (twelve), dust, the screen's kick and a tenth of a second's stop; THE SCREE over
+  the fan, plain, fading over its last second. 11. THE SHAFT AND WINDLASS (eight frames: the rope swaying, the drum a quarter turn;
+  a stone now and then). 12. THE CART on the rails' end, heaped with bones. 13. THE STRONGBOX: shut, opening, open. 14. THE TALLY:
+  strokes in fives, never letters.
+- 15. THE TIDE'S DEAD, `breachdead`, and 16. THE LESSER FLESHMANCER, `breachfm` (`src/art/diggers_breach_figs.ts`, baked by
+  `tools/godot_bake_breach_figs.ts` to `assets/monsters/breachdead*` and `breachfm*`, their lists' speeds in `assets/breach/
+  lists.json`): the dead, the floor's skeleton with a skin of white bone dust, shedding it as it goes (idle 12, walk 8, its blow 22,
+  its death 21, the crawl 29) and two moves of its own: out of the breach 31 (head down, a hand braced on the prop, two staggering
+  steps, a stumble caught, its skull coming up), up out of the heap's side 29 (the bones it comes up through sliding off it). Him:
+  the mini fleshmancer, his hem grey with bone dust, and three new clips: AT THE HEAP 30 (3 s round: kneading his fire, a drop let
+  fall twice, and the heap answering with a slip of bones), THE RAISING FROM THE HEAP 67 (2.2 s: claws thrown at it, his fire
+  poured down onto it, the shriek, borne up), THE SLIDE 43 (1.4 s: arms flung up and wide and held shaking to 0.9 s, the warning;
+  dragged down in two frames with after-images of his fire; bent and spent; straightening).
+- THE SWITCH: `scripts/diggers_breach.gd BREACH_LOOK`, OFF: floor 4 is laid as it is today; nothing of the breach is made but in
+  its check.
+- THE CHECK, `--only=breach --shots=<dir>` (`check_breach.gd`; `--part=` any of `stills,walk,fm,fall,close`): the place laid as a
+  test room in empty rock of floor 4's map (at 108, 22): the chapel's host room, the breach, the drift, the pass-by, the drift on,
+  the gallery with the cut, the heap and the shaft; floor 4's own look hidden. Its pictures each on its sheet; a still of every
+  piece; `walk`, the walk from the host room through the breach (its pulse, one of the tide stumbling out), down the drift past the
+  pass-by into the gallery, him raising from the heap and sliding it at the hero; `fm_phone`, `fm_phone_third`, him at the heap at
+  the game's camera, the raising and the slide, at speed and at a third; `fall_gallery`, `fall_breach`, his fall (the heap stilled,
+  the strongbox opening) and the breach going dark with its puff. `close` (`check_breach_close.gd`, a camera of its own, never the
+  game's): the stills close, captioned; `close_fm_1x`, `_third` (every clip of his from the front and the back beside the Brawler);
+  `close_heap_*` (at the heap, the raising, the dead clawing up out of it); `close_slide_*` (the fan marked, the strike, the Brawler
+  in it knocked back, the scree); `close_dead_*` (every clip of the dead); `close_breach` (dark, the pulse, the tide out, going dark).
+WHAT THE FILMS SHOWED, AND WAS MENDED (the Art lane, 4 Dec 2026): (1) the gallery's bone dust was laid tile by tile from a noise
+that did not repeat with the tile, so its tiles met in seams and a lattice (`art/diggers_breach.ts fbmT`, a noise that repeats every
+four tiles at any scale; the dust round the heap one field, `heapDustTiles`, thinning out to ore and earth within six tiles); (2) the
+slide's wave was a flat pale sheet with a drawn arc for its edge (`slideWave`: now a tumbling mass of bones, its front ragged and
+breaking unevenly, dust thrown up off it, its first frame already six tenths of the fan); (3) between the mark going and the wave
+coming there was a frame of neither (`diggers_breach.gd _strike` shows the wave in the strike's own frame); (4) in the stills and the
+close films the figures stood behind the Brawler or behind a cart and the drift's timbers (placed apart on the gallery's floor);
+(5) the walk film ran on idle for twenty seconds after the slide (600 frames now).
+THE OSSUARY GOLEM OUT OF THE HEAP (the Art lane, 4 Dec 2026; his words: “Isn't there a bigger ossuary golem type guy we can put
+there?  Two skeletons isn't really substantial”; “In the original game we had a larger skeletal bone giant.  If that is gone, then
+yeah we want him to summon something bigger out of the bones”):
+- 17. THE GOLEM, `breachgolem` (`src/art/breach_golem.ts`, baked by `tools/godot_bake_breach_figs.ts golem`): the game's Ossuary
+  Golem as floor 5 has it (`art/action_f4_fx.ts makeHurlGolemArt`, at its pace, 1.3 tiles a second, the same size), white with the
+  heap's bone dust and shedding it as it goes, with all its lists (idle, walk, its swing, its death, reel, its hurl, its slam, the
+  skeleton it hurls) and one new clip, UP OUT OF THE HEAP 61 (2.0 s): a mound of the heap's bones heaving at the heap's foot, his
+  fire licking over it; the golem's hand clawing out of it first, then its skull and shoulders, bowed over the mound; the heap's
+  bones flying in onto it, each flaring in his fire as it binds, his fire running up over the binding bones pink to gold; hauled up
+  in two heaves, bones sliding off it; standing, rearing back, shaking itself so that the bone dust flies off it in a cloud.
+- In his raising (`diggers_breach.gd raise_from_heap`) he now calls ONE golem up out of the heap's foot (0.8 s in, when his fire
+  pours; its hand out at his shriek), the heap a step smaller 0.72 s into its rise; standing (2.8 s after he began) it comes for
+  the hero and stops a tile and a half off, with the game's golem's life (100) and moves: `golem_swing` (its club) and
+  `golem_throw` (its hurl: the game's golem hurls a whole skeleton, his pick of 31 Oct, not a skull: the skeleton flies on a low
+  arc and bursts in the breach's bone dust where it lands, the screen kicked). The tide's small dead still stumble out of the
+  breach. All behind `BREACH_LOOK`, off.
+- THE CHECK: `--part=golem` (the rise's clip, from the front and the back; his raising filmed at the game's camera, `golem_phone`,
+  `golem_phone_third`: the rise played through, standing 2.6 to 3.1 s after he began; ONE golem and none of the small dead; it
+  stood at the heap's foot inside the heap; its life, moves and pace; the heap a step smaller; it came for the Brawler);
+  `--part=close_golem` (`check_breach_close.gd`: the rise close beside the Brawler, `close_golem_1x`, `_third`; stills
+  `close_stills/close_golem_01` to `09`, the mound, the hand, the skull and shoulders, the bones binding, hauled up, standing,
+  shaking off the dust, coming for him; its swing and its hurl in the gallery, `close_golem_moves_1x`, `_third`, stills `10` to `16`).
+WHAT THE FILMS SHOWED, AND WAS MENDED: (1) its club arm jumped up overhead as the rise ended (its hands now held as at rest all
+through); (2) from the front its shoulder came out of the mound before its hand (it reaches up upright first now, then bows); (3)
+his fire on it was a flat stripe (its front ragged now, column by column); (4) he stood over the golem as it rose (it comes up a
+tile further along the heap's foot now); (5) the mound was a flat slab with straight edges and bricks of bone (its foot round on the
+floor now, its top broken by bones, the bones of every length); (6) the Brawler stood in front of the golem in the films, hiding it
+(placed to its left now, so that it comes to his side); the close shot cut the golem's head under its caption (lowered); (7) the
+hurled skeleton's burst rolled off to one side, at the breach's size (both ways now, at half size), and it landed behind him, out of
+sight (beside him now), and off the foot of the screen (the shot moved in).
+The three purple rings over the Brawler in the films are his own combo globes, the game's.
+
+## Floor 4 longer, with the diggers' breach laid in it (the Build agent, 4 Dec 2026; branch build/ossuary-longer; LONGER 4 OFF until his yes)
+
+The plan: `docs/gameplay/floors_1_to_10.md` card 8, “Bigger as card 7 (rooms, budget, span)”, his pick “13–15 minutes
+(Recommended)”; the diggers' breach a place of its own on the floor (`docs/gameplay/cell_row_and_diggers_breach.md`), with the Art
+lane's breach and its golem (art/breach-golem, db5a4706, the section above: nothing redrawn). His words, 4 Dec 2026: “Isn't there a
+bigger ossuary golem type guy we can put there?  Two skeletons isn't really substantial”.
+- THE SWITCH: main.gd `LONGER` 4, false (`--longer=4` for a run), and `src/game/longer_floors.ts` `LONGER.floors[4]`, false.
+  Off, floor 4 is exactly as main has it (`assets/floor4`, its look `looks/floor4*`; the floor4 export made again with the switch
+  off is the same, file for file). On, floor 4 is laid from `assets/floor4v3/` and its look `looks/floor4v3*` (`files_of`), the
+  breach laid on it (`diggers_breach.gd look_on`: BREACH_LOOK or LONGER 4; BREACH_LOOK stays false), and PAY_HELD with it.
+- THE FLOOR (`longer_floors.ts` OSSUARY, `dungeon.ts` growBreach, `src/game/diggers_breach_way.ts` carveBreach and clearBreach;
+  exported with `WS_LONGER=4 WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 4`): the main way six rooms longer (17 rooms to the
+  boss's hall, today 11), the budget 1.6 times, the span 220, one side way more, packs at most 12. Today: 23 rooms, 31 packs, 197
+  monsters, 4 chests, pay 3,044; longer: 29 rooms, 47 packs, 287 monsters, 5 chests (the strongbox one of them), pay 5,127, held by
+  0.683 (min(1, 1.15 x 3,044 / 5,127)). By the plan's model, 9.5 minutes today, about 13.5 longer. The boss (the Amalgamation, his
+  file as today's) and the lever gates as today.
+- THE BREACH ON THE FLOOR: carved into the north wall of room 11 of the main way (`layout.json` `breach`: `o` the host room's corner
+  as the test room has it, the pass-by and the gallery two side rooms of the floor's, the mouth, the watch's pack, his pack, the
+  strongbox), its shape the test room's tile for tile; what the floor's look stands on its tiles hidden (`look.gd hide_tiles`), its
+  own pictures drawn as each tile is seen, its lights cut in the floor's dark (`look.spot`). THE WATCH: four dagger cultists at the
+  pass-by (`game.ts fillPack` unled: never a minifm at their head). THE LESSER FLESHMANCER: the game's minifm, drawn as `breachfm`,
+  his four daggers with him, at the heap; by his rules at the breach (`minifm.gd` `breach`): leashed to the gallery; at the heap
+  while the hero is out of his sight; HIS RAISING (`heapRaise`): one Ossuary Golem (the game's golem, drawn as `breachgolem`, his
+  pack's, worth nothing) up out of the heap's foot by its own clip, while none of his stands; THE SLIDE (`slide`): the fan marked,
+  0.9 of his blow to the hero in it, thrown back 1.2 tiles away from the heap, the scree 30% slower to cross.
+- THE TIDE (`diggers_breach.gd _step_tide`): from the mouth first in the hero's sight, or he within 24 tiles of it by the floor's
+  ways: every 8 s the breach pulses and one skeleton (drawn as `breachdead`, worth nothing) stumbles out of it a second later and
+  comes down the main way for him; never more than 3 standing; paused while he is more than 40 tiles from it or in the boss's hall.
+- HIS FALL: everything he raised falls, the heap stills and the breach goes dark, and the miners' strongbox (a chest of the
+  floor's, held shut till then) opens: a vault's chest's gear and gold.
+- THE SHUFFLE (`shuffle_visit.gd`): the breach's rooms are set (`SET_FLAGS` "breach"), no pack dealt into them or out of them.
+- `--only=breachfloor --longer=4 --shots=<dir>` (`check_breach_floor.gd`): the switches; the files; the breach laid, its look
+  hidden under it, its ground reached and its solids not walked on; the watch and his pack; the strongbox held; then the walk at a
+  phone's size, filmed (15 a second, `<dir>/film`): the host room, the tide out of the mouth, into the breach, down the drift, the
+  gallery, the golem risen, the slide and its knock, his fall, the strongbox open, the tide never more than 3, none stuck.
+  `--only=longer --longer=4` (`check_longer.gd`, floor 4's lines: the breach laid, its side rooms off the main way reached on foot,
+  the watch and his pack, the strongbox, the main way longer). `--only=payheld --payfloors=4` (`check_pay_held.gd`, floor 4 among
+  FLOORS; `--payfloors` names the floors its parts 2 and 4 check).
+- CHECKS (4 to 5 Dec 2026, each alone under `--fixed-fps 30 --phone=1266x585 --touch=1`, xvfb, opengl3; the whole suite not run, as
+  asked): `breachfloor --longer=4` 23 checks, all OK; `longer --longer=4` 15 checks, 13 OK, the two wrong the boss's words and life
+  rolled anew on each visit (`BOSS_WORDS_EACH_VISIT`, on since these lines were written; his file as today's, the same in
+  floor4 and floor4v3); `payheld --payfloors=4` 8 checks, floor 4's payHeld OK (old 3,044, new 5,127, 0.6828), the model OK, five
+  wrong as they are on floor 3 too, unchanged by this work (PAY_HELD on now, and the packs and words made anew each visit:
+  `NEW_EACH_VISIT`); `breach` (the test room) 68 checks, one wrong, in what this work leaves as art/breach-golem has it (the heap 2 steps smaller after the
+  golem's raising and the slide, the check wanting 1). `tsc --noEmit` clean. Not one SCRIPT ERROR.

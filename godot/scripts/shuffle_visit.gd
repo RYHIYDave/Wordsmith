@@ -12,7 +12,7 @@
 ##   road, apart from the others, away from where he comes in; and no pack is bigger than before. The floor's totals stay the same.
 ##   KEPT EXACTLY WHERE THEY ARE: the bosses and every monster of no pack (the keybearers, the Stoker, the Chained One, the Warchief,
 ##   the Mist Wolf...), the strongholds' guards (packs past the map's own), and every pack of a room that is not a plain or elite
-##   room (the start, guardians and lairs, treasure vaults, the boss's) or that the map marks as a set room (`temple`, `stoker`,
+##   room (the start, guardians and lairs, treasure vaults, the boss's) or that the map marks as a set room (`temple`, `stoker`, `breach`,
 ##   `row`, `gated`, `nook`, `locks`), or that a set piece names (the keybearers' ground and the way's room before it, a lever's room,
 ##   a gate's, the furnace's and the Stoker's arena, a lookout's, any room a boss or one of no pack stands in); and a pack with one of the cell row's own in it or a patient in a bed (floor 14).
 ##   CHESTS stay where they stand (their pictures are the floor's look, and a chest is a chest wherever it is): what is in one is
@@ -52,8 +52,8 @@ extends RefCounted
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
 
-## (rooms the map marks as set rooms: dungeon.ts, longer_floors.ts, cell_row)
-const SET_FLAGS := ["temple", "stoker", "row", "gated", "nook", "locks"]
+## (rooms the map marks as set rooms: dungeon.ts, longer_floors.ts, cell_row; floor 4 longer's breach, its pass-by and gallery: diggers_breach_way.ts)
+const SET_FLAGS := ["temple", "stoker", "row", "gated", "nook", "locks", "breach"]
 ## (the rooms whose packs may be dealt out)
 const KINDS := ["normal", "elite"]
 ## (no monster within this of a lookout: longer_floors.ts LONGER.quiet)
@@ -97,7 +97,7 @@ static func group_of(pid: int, ms: Array, map: FloorMap, set_rooms: Dictionary, 
 		return ""
 	for f in SET_FLAGS:
 		var v = r.get(f)
-		if v != null and v != false:
+		if v != null and not (v is bool and v == false):
 			return ""
 	return "%s/%s" % [r["kind"], roles.get(rid, "")]
 

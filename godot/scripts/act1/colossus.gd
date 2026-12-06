@@ -182,6 +182,10 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if not a1.has("fight"):
 		a1["fight"] = F.new()
 	var f = a1["fight"]
+	# (BY HIS PROFILE, boss_fear.gd "eye", his switch on: his slams, his eye's slam and his gazes so many times as fast; else 1, today)
+	f.slam_rate = float(fear_k(m, "slamRate", 1.0))
+	f.eye_rate = float(fear_k(m, "eyeRate", 1.0))
+	f.gaze_rate = float(fear_k(m, "gazeRate", 1.0))
 	var p := F.world_to_stone(S, hero.world.x, hero.world.y)
 	# (the crash's surge slows him where it runs: colossus_fight.gd pace_at, CRASH.slow)
 	hero.surge_k = f.pace_at(p)
@@ -298,7 +302,11 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 				# (BOSSES HIT HARDER, hero.gd: his bile pool and the siege's bolts, as today; the rest are his and harder)
 				var was_off: bool = hero.harder_off
 				hero.harder_off = hero.harder_off or str(e["by"]) in ["pool", "rain"]
+				# (BY HIS PROFILE: which of his moves struck, for its own blow multiplier, `eye.<by>.hit`: hero.gd _boss_own; and for the checks)
+				m.fear_move = str(e["by"])
+				a1["lastBy"] = str(e["by"])
 				blow(m, hero, float(e["mult"]))
+				m.fear_move = ""
 				hero.harder_off = was_off
 				if (float(e["du"]) != 0.0 or float(e["dv"]) != 0.0) and hero.life > 0.0:
 					var o := F.stone_to_world(S, 0.0, 0.0)

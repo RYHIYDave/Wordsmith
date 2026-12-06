@@ -28,6 +28,13 @@
 ##   most every 20. When he falls, the dead he raised fall with him.
 extends RefCounted
 
+## BY HIS PROFILE (boss_fear.gd, "fleshmancer"; docs/gameplay/bosses_and_barrier.md part n), while his switch is on: each move's
+## `rate` (its clock, his pictures and what it sends out, all of it played so many times as fast: every warning shorter by it),
+## `after`, `cooldown`, `first` and `hit` (its own blow multiplier: his shards, rings and rising strike as his own, monster.gd
+## `fear_move`); and his own, `blinkEvery` (seconds of his fight before he goes anyway; 12) and `crowd` (how long the hero may
+## stand by him before he goes; 1.5). Off, every number his own, as today.
+const Fear := preload("res://scripts/boss_fear.gd")
+
 ## (GAITS.fleshmancer: the pace his glide is painted for and its loop; setting off, stopping; how near the hero he comes, and
 ## how much further off the hero must be before he sets off again. He goes at 1.6 tiles a second, BOSS_PACE: his own speed.)
 const GAIT := {"pace": 1.0, "cycle": 1.0, "setOff": 0.5, "halt": 0.6, "stopAt": 3.6, "slack": 1.6}
@@ -158,7 +165,7 @@ func step(m, dt: float, hero) -> void:
 func _step(m, dt: float, hero) -> void:
 	if cds.is_empty():
 		for a in ACTS:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+			cds.append(float(_fear(a, "first")) * randf_range(0.7, 1.2))
 	# (hurt, he casts again sooner; FRENZIED, on him, hurrying him the more he is hurt, and Withering slowing him: bosses.ts step,
 	# `hurry = rage * (hurt ? FLESHMANCER.hurry : 1)`, his wait run down by rage and wither and by what the hurry adds to rage)
 	var rage: float = m.frenzy()
@@ -241,9 +248,9 @@ func _forced(m, dt: float, hero) -> int:
 	var close: bool = hero.world.distance_to(m.world) < BLINK["near"]
 	_crowd = _crowd + dt if close else 0.0
 	_blink_in -= dt
-	if _crowd >= BLINK["crowd"] or _blink_in <= 0.0:
+	if _crowd >= float(Fear.val("fleshmancer", "crowd", BLINK["crowd"])) or _blink_in <= 0.0:
 		_crowd = 0.0
-		_blink_in = BLINK["every"]
+		_blink_in = float(Fear.val("fleshmancer", "blinkEvery", BLINK["every"]))
 		return BLINK_ACT
 	return -1
 
@@ -274,6 +281,8 @@ func _start(m, i: int, hero) -> void:
 		m.face = to.normalized()
 	m.state = "act"
 	act = {"i": i, "t": 0.0, "hand": hand_of(m.face)}
+	if Fear.has("fleshmancer"):
+		act["rate"] = float(Fear.move("fleshmancer", str(a["id"]), "rate", 1.0))
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "raise":
@@ -292,8 +301,11 @@ func _start(m, i: int, hero) -> void:
 func _step_act(m, dt: float, hero) -> void:
 	var a: Dictionary = ACTS[act["i"]]
 	var t0: float = act["t"]
-	act["t"] = minf(a["long"], t0 + dt)
+	act["t"] = minf(a["long"], t0 + dt * float(act.get("rate", 1.0)))
 	var t1: float = act["t"]
+	# (by his profile: his pictures go by the act's own clock)
+	if act.has("rate"):
+		m._anim_t = t1
 	_acting(m, a, t0, t1, hero)
 	if t1 >= a["long"]:
 		_end(m, a)
@@ -310,6 +322,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if begun:
 				var aim: Vector2 = hero.world - m.world
 				perils.fm_shards(m.world, atan2(aim.y, aim.x), m._roll() * a["dmg"], m)
+				_tag(m, perils.list.back(), "shards")
 			for T in SHARD_HITS:
 				if at.call(T):
 					m.mgr.sfx.play("fire", -3.0)
@@ -317,6 +330,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		"rings":
 			if begun:
 				perils.fm_rings(m.world, atan2(m.face.y, m.face.x), m._roll() * a["dmg"], m)
+				_tag(m, perils.list.back(), "rings")
 			for k in RING_HITS.size():
 				if at.call(RING_HITS[k]):
 					hero.kick(5.0 if k == 0 else 4.0)
@@ -324,6 +338,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		"fire":
 			if begun:
 				perils.fm_fire(m.world, m.face, act["hand"], m._roll() * a["dmg"], false, m)
+				_tag(m, perils.list.back(), "fire")
 			if at.call(a["hit"]):
 				m.mgr.sfx.play("fire")
 				hero.kick(3.0)
@@ -355,6 +370,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 				if d.length() > 0.0:
 					m.face = d.normalized()
 			perils.fm_rise(m.world, FM2["pause"] + FM2["up"], m._roll() * FM2["riseDmg"], m)
+			_tag(m, perils.list.back(), "rise", 1.0)
 
 
 ## endAct: he stands as his pictures leave him, and waits his moment; gone, he comes back at once.
@@ -363,13 +379,36 @@ func _end(m, a: Dictionary) -> void:
 	m.state = "chase"
 	act = null
 	_to("stand")
-	m._cd = float(a["after"]) * randf_range(0.9, 1.15)
+	m._cd = float(_fear(a, "after")) * randf_range(0.9, 1.15)
 	if a["cooldown"] > 0.0:
-		cds[i] = a["cooldown"]
+		cds[i] = float(_fear(a, "cooldown"))
 	if a["id"] == "blink":
 		_rise_next = true
 		m._cd = 0.0
 	m._set_list("idle", true)
+
+
+## (his move's number `key`, by his profile while his switch is on, else his own)
+static func _fear(a: Dictionary, key: String):
+	if not Fear.has("fleshmancer"):
+		return a[key]
+	return Fear.move("fleshmancer", str(a["id"]), key, a[key])
+
+
+## What he sent out, marked as his (`of`, and how much harder it would be at the top of its roll: `roll_k`), for the checks that
+## weigh his blows (perils.gd _hurt, hero.gd `peril_by`; nothing in the game reads them). By his profile, while his switch is on:
+## his own blow (`src`: his blow multiplier, the cap and the breath, hero.gd `_boss_own`), named for its move (`fear_move`), and
+## its clock run as fast as his act's (`fm_rate`: perils.gd _process).
+func _tag(m, p: Dictionary, id: String, rate := -1.0) -> void:
+	p["of"] = m
+	p["roll_k"] = float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0
+	if not Fear.has("fleshmancer"):
+		return
+	p["src"] = m
+	p["fear_move"] = id
+	var r: float = rate if rate > 0.0 else (float(act.get("rate", 1.0)) if act != null else 1.0)
+	if r != 1.0:
+		p["fm_rate"] = r
 
 
 ## (blinkNowhere) Is he nowhere, between his two pits? (The game has one step between his going's end and his coming back's

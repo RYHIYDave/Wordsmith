@@ -31,10 +31,29 @@
 ## move, when the hero is nearer than its `near` (his own bound aside, the dash's picture, made side-on to the hero: 1.5 tiles a
 ## bound, so the tiles are taken in whole bounds; unset, none: today); HIS ENTRY below is Design's tune (part j) and Build's
 ## bounds; `--fear=headsman.<lever>=` tries his numbers for a run. The other bosses are wired one by one, each with a table here
-## and his script reading it as chained.gd does.
+## and his script reading it as chained.gd does. EVERY ACT1 BOSS (act1.gd, 4 Dec 2026: the Hollow Stag and the others of his kind of
+## script) reads his moves' rate, after, cooldown, first, near, far, chain and hit, and his walk's pace, by the move's id without his
+## kind ("stag:gore" is "gore"). THE HOLLOW STAG (stag.gd): his bounds' pace, stareEvery, standFor. THE DROWNED EYE (colossus.gd,
+## colossus_fight.gd): slamRate, eyeRate, gazeRate, and each of his blows by its name (slam, wave, crash, scrape, snap, gaze, eye,
+## bile). THE OSSUARY AMALGAMATION (amalgam.gd): each move's rate, after, cooldown and hit, and armsRate (the floor's arms after
+## its slam). THE FLESHMANCER (fleshmancer.gd, perils.gd): each move's rate, after, cooldown, first and hit, blinkEvery and crowd.
+## THE WARDEN (monster.gd, a boss of the old kind, monster_moves.gd; monsters.gd his bolts): each move's rate, after, cooldown,
+## first and hit (swing, bolts, lockdown, summon).
+## THE CARRION QUEEN (act1.gd; queen.gd her own: pace, roamEvery, roamAfter; queen_marks.gd: vdiveWarn, vdiveEvery, her flock's
+## dives in her Eclipse her move "eclipse"). THE CANTOR (act1.gd; cantor.gd, cantor_marks.gd: copyRate; his rocks his move
+## "rockfall", his copies' blows his move "copies").
+## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
 static var BOSS_FEAR := true
+## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
+## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
+## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye and the
+## Ossuary Amalgamation: on, at his yes to their films (4 Dec 2026: “All three (Recommended)”). The Fleshmancer and the Warden:
+## on, at his yes to their films (5 Dec 2026: “Both (Recommended)”). The Carrion Queen and the Cantor: on, at his yes to their
+## films (5 Dec 2026: “Both (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...`
+## off; a check or the profile run turns one with `set_live`.)
+static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true}
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -75,6 +94,112 @@ const TABLE := {
 		"wheel": {"rate": 1.35, "after": 0.1, "cooldown": 2.5, "first": 1.5, "chain": ""},
 		"vault": {"rate": 1.2, "after": 0.15, "cooldown": 3.5, "first": 0.5, "chain": "", "near": 3.5, "hit": 0.88, "backstep": 3.0},
 	},
+	# THE HOLLOW STAG (floor 9, QUICK): TUNED by Design to his profile and his playtest (docs/gameplay/bosses_and_barrier.md part
+	# k). HIS OWN SWITCH ON (LIVE above) at his yes to the film (4 Dec 2026). Wired through act1.gd (every act1 boss's acts: rate, after,
+	# cooldown, first, near, far, chain, hit; his walk's "pace") and his own (stag.gd): "pace" his bounds as quick (each as long),
+	# "stareEvery" the bounds between his stares (6, and 0 to 2 more, today), "standFor" how long he stands after a move before he
+	# is off again (0.25 s today). His life x1.25 (his words: “Could be slightly more, maybe 25%”); his blows x2.6 (his gore 19%
+	# of a hero, from 11%: “I don't think he did any damage to me”), the charge x0.95 on top (about 35%, his heaviest); the gore
+	# x1.65 (warned 0.55 s, from 0.90), at once again if the hero is still in reach, and from 2.9 tiles (its sweep's 3.0); the
+	# charge x1.4 (its lane 0.57 s before it), every 2.5 s, from 2 tiles, chained on a gore; his bounds x1.4; his bellow x1.4,
+	# every 22 s; the wood's close x1.2 (warned 1.17 s, from 1.40). His shrinking circle as it is.
+	"stag": {
+		"life": 1.25, "hit": 2.6, "pace": 1.4, "stareEvery": 12, "standFor": 0.1,
+		"gore": {"rate": 1.65, "after": 0.0, "far": 2.9, "chain": "charge"},
+		"charge": {"rate": 1.4, "cooldown": 2.5, "near": 2.0, "hit": 0.95},
+		"bellow": {"rate": 1.4, "cooldown": 22.0},
+		"close": {"rate": 1.2},
+	},
+	# THE DROWNED EYE (floor 10, a GIANT): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# l) and to his playtest (“blew through the swamp boss with only using the big golem shot”): his blows x2 (his slam 23% of a
+	# hero, from 12%), his snap x1.6 in all (of its x2, 0.8: the heaviest, at the band's top); his tentacles' slams, his eye's slam
+	# and his gazes slower to come (x0.75: warned 1.24 s and 1.20 s, from 0.93 and 0.90), so each is seen and dodged; their pace
+	# held (his “The tentacles hit too often.”); his life as it is (his three bars make a long fight already: part l).
+	"eye": {
+		"life": 1.0, "hit": 2.0, "slamRate": 0.75, "eyeRate": 0.75, "gazeRate": 0.75,
+		"snap": {"hit": 0.8},
+	},
+	# THE OSSUARY AMALGAMATION (floor 4, a GIANT): TUNED by Build in the fight run to its profile (part m) and his “he is not
+	# intimidating at all”: its blows x2.3 (its fan 32% of a hero, from 14%), devour x1.54 in all (0.67 of it: under the cap at the
+	# top of its roll); its fan, devour and the floor's slam slower to come (x0.75, x0.65, x0.75) and the floor's arms later after
+	# the slam (armsRate 0.6), so each is warned 1.2 to 1.3 s (0.6 to 1.0 today); its rain, its floor's arms and devour sooner
+	# again (every 8, 7 and 9 s, from 10, 9 and 12); its life a little up (x1.07).
+	"amalgam": {
+		"life": 1.07, "hit": 2.3, "armsRate": 0.6,
+		"fan": {"rate": 0.75},
+		"rain": {"cooldown": 8.0},
+		"floorArms": {"rate": 0.75, "cooldown": 7.0},
+		"devour": {"rate": 0.65, "cooldown": 9.0, "hit": 0.67},
+	},
+	# THE FLESHMANCER (floor 5, a CASTER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# n) and his outline (“spells fill the room and must be dodged”). HIS OWN SWITCH ON (LIVE above), at his yes to the film.
+	# Wired in fleshmancer.gd (each move's rate, after, cooldown, first, hit; blinkEvery, crowd) and perils.gd (what he sends out
+	# on his act's clock, `fm_rate`; his marks his own blow, `src`, named for their move). His waits all but gone (0.9 to 1.0 s
+	# after a move today: 0.15 to 0.2); his rings x2 (warned 0.86 s, from 1.71), every 5 s (9); his fire x1.25 (0.85 s, from
+	# 1.07), every 6 s (15); his shards at today's clock (0.68 s: the band's foot); his teleport counted on a shorter clock
+	# (blinkEvery 0.8 s between his moves, crowd 1 s), so that he still goes now and then (1.4 a minute, 2.6 today) though he rests so little; his
+	# blows x2, his shards x1.3 on top (9% of a hero, from 5%), his rings x1.15 (a quarter at most), his rising x0.8;
+	# his fire as today (ground that burns again and again); his life x0.32 (a good fight 44 s, from 122).
+	"fleshmancer": {
+		"life": 0.32, "hit": 2.0, "blinkEvery": 0.8, "crowd": 1.0,
+		"shards": {"after": 0.15, "hit": 1.3},
+		"rings": {"rate": 2.0, "after": 0.15, "cooldown": 5.0, "hit": 1.15},
+		"fire": {"rate": 1.25, "after": 0.2, "cooldown": 6.0},
+		"raise": {"after": 0.2},
+		"rise": {"hit": 0.8},
+	},
+	# THE WARDEN (floor 1, GENTLE): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part o) and
+	# the rulebook's “The first dungeon is gentle”: the fight run finds him harder than a first boss today (his swing 20% of a floor
+	# 1 hero whole, a good player drinking two flasks and a careless one falling one or two times in a fight of a minute), so he is
+	# made gentler, quicker to read and shorter. Wired in monster.gd (a boss of the old kind: each move's rate, after, cooldown,
+	# first, hit; `_mrate`) and monsters.gd (his bolts named for their move). His blows x0.45 (his swing 9% of a hero, from 20%;
+	# with no breath, hero.gd: every blow of his as soft), his lockdown x1.2 on top (15%, from 27%); his swing x0.75 (warned 0.93
+	# s, from 0.70: into the band) and a little more often (1.3 s after it, from 1.5); his lockdown x1.2 (warned 1.0 s, from 1.2);
+	# his bolts as often as today; his dead later and less often (first after 16 s, every 28; 9 and 18 today); his life x0.36 (a
+	# good fight 26 s, from 66).
+	"warden": {
+		"life": 0.36, "hit": 0.45,
+		"swing": {"rate": 0.75, "after": 1.3},
+		"bolts": {"after": 2.0, "cooldown": 3.5},
+		"lockdown": {"rate": 1.2, "after": 2.0, "cooldown": 8.0, "hit": 1.2},
+		"summon": {"first": 16.0, "cooldown": 28.0},
+	},
+	# THE CARRION QUEEN (floor 7, QUICK): TUNED by Build in the fight run to her profile (docs/gameplay/bosses_and_barrier.md part p).
+	# HER OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first,
+	# near, far, chain, hit) and her own (queen.gd, queen_marks.gd): "pace" her hops as quick (each as long), "roamEvery" how long
+	# she stands before she hops to another spot (times today's 2 to 3.5 s), "roamAfter" the chance of a hop after a move (0.5
+	# today), "vdiveWarn" and "vdiveEvery" her flock's dives in her Eclipse (each line marked 0.7 s first, every 1.4 s today; each
+	# a blow of her move "eclipse"). Her waits gone (0.35 to 0.5 s after a move today); her rake and her gust x1.85 (warned 0.58 s,
+	# from 1.07), the gust every 2 s (8); her dive x2.3 (warned 0.70 s, from 1.60), every 2 s (7), her call and her Eclipse x1.5;
+	# she hops off at once when nothing is in reach (0.4 to 0.7 s), her hops x2.5; her flock dives every 1.2 s, warned 0.55 s; her
+	# blows x3.4 (her rake 19% of a hero, from 8%), her dive and her flight home under it (x0.65 and x0.7: her flight home a third,
+	# her heaviest, under the cap at the top of their roll); her life x1.4 (a good fight 41 s, from 31).
+	"queen": {
+		"life": 1.4, "hit": 3.4, "pace": 2.5, "roamEvery": 0.2, "roamAfter": 0.5, "vdiveWarn": 0.55, "vdiveEvery": 1.2,
+		"rake": {"rate": 1.85, "after": 0.0},
+		"gust": {"rate": 1.85, "after": 0.0, "cooldown": 2.0},
+		"dive": {"rate": 2.3, "after": 0.0, "cooldown": 2.0, "first": 2.0, "hit": 0.65},
+		"home": {"hit": 0.7},
+		"call": {"rate": 1.5},
+		"eclipse": {"rate": 1.5},
+	},
+	# THE CANTOR (floor 8, a CASTER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part q)
+	# and his outline (part h: everything he does echoes a beat later). HIS OWN SWITCH OFF (LIVE above) till his
+	# yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first, chain, hit; his walk's "pace") and his own
+	# (cantor.gd, cantor_marks.gd): "copyRate", his copies' clock and pictures once they begin his last move; his rocks are blows
+	# of his move "rockfall" and his copies' (their rocks too) of "copies" (each its own blow multiplier: his copies' x0.5 of his
+	# x2, so they land as today: part b, rule 8, keeps his copies as today). His waits all but gone (0.5 to 0.7 s after
+	# a move today: 0 to 0.1); his strike and his shout x1.4 (warned 0.71 s, from 1.0), the shout every 2.5 s (8) and begun at
+	# once on a strike; his copies x1.3, every 3.5 s (13), their own clock x1.25 (warned 0.79 s, from 0.99); his rockfall x1.2,
+	# every 4.5 s (14); his walk x1.6; his blows x2 (his strike 13% of a hero, from 8%), his rockfall's rocks x1.4 on top (the
+	# first of them his heaviest, a fifth); his life x1.1 (a good fight 52 s, from 50).
+	"cantor": {
+		"life": 1.1, "hit": 2.0, "pace": 1.6, "copyRate": 1.25,
+		"strike": {"rate": 1.4, "after": 0.0, "chain": "shout"},
+		"shout": {"rate": 1.4, "after": 0.1, "cooldown": 2.5},
+		"copies": {"rate": 1.3, "after": 0.1, "cooldown": 3.5, "first": 3.0, "hit": 0.5},
+		"rockfall": {"rate": 1.2, "after": 0.1, "cooldown": 4.5, "first": 4.0, "hit": 1.4},
+	},
 }
 
 static var _table := {}
@@ -86,6 +211,20 @@ static func _static_init() -> void:
 		BOSS_FEAR = true
 	elif OS.get_environment("WS_BOSS_FEAR") == "0":
 		BOSS_FEAR = false
+	for k in OS.get_environment("WS_FEAR_ON").replace(",", " ").split(" ", false):
+		LIVE[k] = true
+	for k in OS.get_environment("WS_FEAR_OFF").replace(",", " ").split(" ", false):
+		LIVE[k] = false
+
+
+## His own switch (LIVE), whatever BOSS_FEAR says.
+static func live(kind: String) -> bool:
+	return bool(LIVE.get(kind, false))
+
+
+## His own switch turned, for a run or a check.
+static func set_live(kind: String, on: bool) -> void:
+	LIVE[kind] = on
 
 
 static func on() -> bool:
@@ -143,12 +282,12 @@ static func set_run(over: Dictionary) -> void:
 
 ## Whether a kind is in the table (and the switch on).
 static func has(kind: String) -> bool:
-	return BOSS_FEAR and table().has(kind)
+	return BOSS_FEAR and live(kind) and table().has(kind)
 
 
 ## A number of a kind's, the switch on and the kind in the table; else `dflt` (today's).
 static func val(kind: String, key: String, dflt):
-	if not BOSS_FEAR:
+	if not BOSS_FEAR or not live(kind):
 		return dflt
 	var d: Dictionary = table().get(kind, {})
 	return d.get(key, dflt)
@@ -156,7 +295,7 @@ static func val(kind: String, key: String, dflt):
 
 ## A number of one of a kind's moves, the switch on; else `dflt` (today's).
 static func move(kind: String, id: String, key: String, dflt):
-	if not BOSS_FEAR:
+	if not BOSS_FEAR or not live(kind):
 		return dflt
 	var d = table().get(kind, {}).get(id)
 	if not (d is Dictionary):

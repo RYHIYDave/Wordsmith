@@ -64,6 +64,10 @@ static func run_of(main) -> Dictionary:
 		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
 		"cageUp": loot.cage_up,
+		# (THE CITY TOWN'S MOMENTS, the gatehouse's: the gate dropped behind him; the Order's banner: city_gate.gd)
+		"gateDropped": loot.gate_dropped, "banner": loot.banner,
+		# (THE CITY TOWN'S MOMENTS: the words flown home over the camp; the hill stair unchained)
+		"wordsHome": loot.words_home, "hillStair": loot.hill_stair,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
 		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
 		"meldTaught": loot.meld_taught,
@@ -292,6 +296,13 @@ static func restore_run(main, s: Dictionary) -> void:
 	# (a game saved before the night came in, and already up from floor 5: the morning come)
 	loot.morning = s.get("morning", false) == true or main.way_depth >= 6 or loot.cleared >= 5
 	loot.cage_up = cage_up_of(s, loot.morning)
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd. A save from before them has no such lines: read by what it holds, so
+	# that no film is ever seen late: the gate dropped if he has been past floor 10 (the camp his town, `way` 11 or more), the
+	# banner down if he has been past the Crier (into floor 12: `cleared` 11 or more, or `way` 12))
+	loot.gate_dropped = s["gateDropped"] if s.get("gateDropped") is bool else main.way_depth >= 11
+	loot.banner = str(s["banner"]) if s.get("banner") is String and str(s["banner"]) in ["", "due", "down"] else ("down" if loot.cleared >= 11 or main.way_depth >= 12 else "")
+	loot.words_home = s.get("wordsHome", false) == true
+	loot.hill_stair = s.get("hillStair", false) == true
 	loot.quest_given = s.get("asked", false) == true
 	loot.ring_lit = s.get("ring", false) == true
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""

@@ -64,6 +64,8 @@ test('in the game only through its own (ACT 2, THE HUSH: render/act1_pieces.ts);
     return out.join('/');
   };
   own.add('art/low_stacks.ts'); // the stacks' rows one block high (mockup/low-stacks): Act 2's quiet colours
+  own.add('art/city_gate_moments.ts'); // the city town's moments at the gatehouse: floor 11's city gate told otherwise (tools/godot_city_gate.ts)
+  own.add('art/hill_stair.ts'); // the city town's hill stair (moments 7 and 8): Act 2's kit and quiet colours (tools/godot_hill_stair.ts)
   // (floor 16, the Swan Gardens (mockup/swan-gardens), its ground and its pieces, built in Act 2's kit and quiet colours: art/swangardens.ts, art/floor16.ts, skipped above)
   // (the High City's own 25 for floors 16 to 20 (mockup/high-city-set), built in Act 2's kit: art/high_city_set.ts, skipped above)
   for (const f of fs.readdirSync('src', { recursive: true }).map((x) => x.replace(/\\/g, '/'))) {

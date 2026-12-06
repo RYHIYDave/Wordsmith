@@ -361,6 +361,16 @@ var morning := false
 ## (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town_cage_ride.gd: he has ridden the cage up from floor 5, so it stands in the
 ## town from then on; saved with the run, `cageUp`. Kept whether town.gd CAGE_RISES is on or off)
 var cage_up := false
+## (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd: the camp's portcullis has dropped behind him, his first time in from
+## floor 10 (`gateDropped`); the Order's banner over its gate: "" up, "due" the Crier beaten, "down" seen come down (`banner`).
+## Kept whether its switch is on or off)
+var gate_dropped := false
+var banner := ""
+## (THE CITY TOWN'S MOMENTS, main.gd CITY_MOMENTS_STAIR: the city's words have flown home over the camp, the first time home after
+## the Censor fell (words_home.gd, moment 7); and the hill stair's seal is broken, its chains fallen, so it takes him up to floor 16
+## (city_stair.gd, moment 8). Saved with the run, `wordsHome` and `hillStair`; kept with the switch off too)
+var words_home := false
+var hill_stair := false
 ## (game.ts cleared, how many floors' ways on he has taken: here the deepest floor he has come into, less one)
 var cleared := 0
 ## THE ARMOURER'S QUEST, where he stands in it (quests15.ts FurnaceStep; game.ts hero.furnace): "" not asked, "asked", "gear"
@@ -1730,7 +1740,7 @@ func _take_item(it: Dictionary) -> bool:
 
 func _empty_slot_for(it: Dictionary) -> String:
 	for s in slots_for(it):
-		if gear[s] == null and not (s == "offhand" and _two_handed()):
+		if gear[s] == null and not (s == "offhand" and not _fits_offhand(gear["mainhand"], it)):
 			return s
 	return ""
 
@@ -1747,6 +1757,14 @@ func _two_handed() -> bool:
 	return gear["mainhand"] != null and int(gear["mainhand"]["hands"]) == 2
 
 
+## Whether an off-hand piece can be worn with that main-hand weapon: a two-handed weapon takes both hands, save a bow, which
+## takes a quiver (items.ts: "two-handed, but a quiver still fits"; canPair: a quiver with a bow).
+func _fits_offhand(main, off) -> bool:
+	if main == null or off == null or int(main.get("hands", 1)) != 2:
+		return true
+	return str(main.get("kind", "")) == "Bow" and str(off.get("kind", "")) == "Quiver"
+
+
 ## Wear a piece from the bag (game.ts equipFromBag): what was worn there goes into the bag in its place; a two-handed
 ## weapon sends the off-hand to the bag too. (GEAR'S BUTTONS: a ring put on in place of the one `into` names, "ring1" or "ring2",
 ## his left or right, as its tab chose.)
@@ -1760,14 +1778,14 @@ func equip_from_bag(i: int, into := "") -> void:
 			break
 	if into != "" and slots.has(into):
 		slot = into
-	if slot == "offhand" and _two_handed():
+	if slot == "offhand" and not _fits_offhand(gear["mainhand"], it):
 		say("Your weapon takes both hands", MSG_BAD)
 		return
 	bag.remove_at(i)
 	if gear[slot] != null:
 		bag.append(gear[slot])
 	gear[slot] = it
-	if slot == "mainhand" and int(it["hands"]) == 2 and gear["offhand"] != null:
+	if slot == "mainhand" and gear["offhand"] != null and not _fits_offhand(it, gear["offhand"]):
 		bag.append(gear["offhand"])
 		gear["offhand"] = null
 	derive()

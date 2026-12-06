@@ -1545,3 +1545,11 @@ export function forgetChapel(): void {
   made = null;
   STRETCH_AHEAD.clear();
 }
+/** The chapel's own paints, measures and painters, lent to floor 4's diggers' breach (art/diggers_breach.ts) so that its host room, its breach and its gallery's cut are of the same stone and the same rock. */
+export const CHAPEL_KIT = {
+  TW, TH, HALF, STONE, FLAGS, SLAB, BONE, WALL_BONE, IRON, WOOD, ROCK, EARTH, DUST, WAX, SEAM, BEYOND, FIRE, CANDLE_GOLD,
+  clampK, mixC, shaded, noise, noiseP, fbm, fbm4, tileOf, pixelsOf, skullPx, knucklePx, flamePx, floorAt, litTone, rockSolid, boxSolid, noLone,
+  chapelAt, wallTile, fadeTop, stretchOf, restretch, finishStretch, worldOf, wallOf, holeE, breakBase, breakFace, breakInPicture,
+  rubbleTile, earthTile, dustTile, chipsTile, candlesOnFloor, rockSpill: (alongX: boolean): Sprite => finish(rockSpillStages(alongX)),
+  droppedPick, STRETCH,
+};

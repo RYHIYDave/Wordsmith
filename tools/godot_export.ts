@@ -144,9 +144,11 @@ writeFileSync(`${OUT}/layout.json`, JSON.stringify({
   start: { x: game.hero.x, y: game.hero.y, fx: game.hero.fx, fy: game.hero.fy }, boss: L.boss,
   // (THE MIX, game/dungeon.ts: the room whose way in a lever's gate bars (`gated`), the nook its lever stands in, the room that
   // locks: only where the map-maker marked one)
-  rooms: L.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, path: r.path, ...(r.gated ? { gated: true } : {}), ...(r.nook ? { nook: true } : {}), ...(r.locks ? { locks: true } : {}), ...(r.stoker ? { stoker: true } : {}), ...(r.temple ? { temple: true } : {}), ...(r.row ? { row: r.row } : {}) })),
+  rooms: L.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, path: r.path, ...(r.gated ? { gated: true } : {}), ...(r.nook ? { nook: true } : {}), ...(r.locks ? { locks: true } : {}), ...(r.stoker ? { stoker: true } : {}), ...(r.temple ? { temple: true } : {}), ...(r.row ? { row: r.row } : {}), ...(r.breach ? { breach: r.breach } : {}) })),
   // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: the row, its rooms, cells, door and gate; godot/scripts/cell_row.gd)
   ...(L.cellRow ? { cellRow: structuredClone(L.cellRow) } : {}),
+  // (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH, game/diggers_breach_way.ts: its corner, rooms, mouth, packs and strongbox; godot/scripts/diggers_breach.gd)
+  ...(L.breach ? { breach: structuredClone(L.breach) } : {}),
   // (the chests, barrels and urns: each by its place in the level's props (the looks' `props` go by it), where it stands, its
   // tile (solid: out of the walk grid until it is broken), and whether it is in a treasure vault; and THE MIX's levers, and
   // floor 3's forge crank, a lever by kind, named 'crank')
@@ -223,7 +225,8 @@ const monsters = game.monsters.map((m, i) => {
   kinds.add(m.kind);
   // (`a1`: what its kind's rules keep about it as it comes into the world: floor 14's patients lying in their beds)
   // (THE CELL ROW: the dead in irons and the turnkey in the art lane's own figures, painted from all eight sides: monster.gd CELL_ROW_FIGURES)
-  const figure = m.row === 'irons' ? 'irons8' : m.row === 'turnkey' ? 'turnkey8' : bakeName(figureOf(m));
+  // (FLOOR 4 LONGER, THE DIGGERS' BREACH: the lesser fleshmancer at the heap in the art lane's own figure, his hem grey with its dust: breachfm)
+  const figure = m.row === 'irons' ? 'irons8' : m.row === 'turnkey' ? 'turnkey8' : m.breach === 'fm' && m.kind === 'minifm' ? 'breachfm' : bakeName(figureOf(m));
   return { ...plain(m), figure, words: [...m.words], half: [...(m.half ?? [])], carries: [...lit.monsters[i].carries], a1: m.a1 ? plain(m.a1) : null };
 });
 // (ACT 2, THE BELLS, floors 11 to 15 (game/bells.ts, Game's "ACT 2: THE BELLS"; godot/scripts/act2/bells.gd): the plan (the
@@ -269,6 +272,12 @@ if (level.bells) {
   const p = (k: number) => (k >= 0 ? { i: k, tx: level.props[k].tx, ty: level.props[k].ty, name: level.props[k].name } : null);
   bells = { plan: structuredClone(level.bells.plan), limit: level.bells.limit, props: level.bells.props.map(p), muffled: p(level.bells.muffled), tune: { ...BELLS_TUNE }, still: BELL_STILL, tough, own, rise };
   console.log(`the Bells: ${n} bells, the Hush ${level.bells.first} tiles; the tough ones ${tough.map((g) => g.map((m) => `${m.name} (${m.maxLife})`).join(' + ')).join(', ')}; it raises ${own.map((o) => `${o.kind} ${o.weight}`).join(', ')}`);
+}
+// (FLOOR 4 LONGER, THE DIGGERS' BREACH: what the lesser fleshmancer raises out of the heap, the Ossuary Golem, and the tide's dead out of
+// the breach, skeletons: their kinds' numbers, though none of either is laid)
+if (L.breach) {
+  kinds.add('golem');
+  kinds.add('skeleton');
 }
 const defs: Record<string, Record<string, number | string | boolean>> = {};
 for (const k of kinds) defs[k] = plain(MONSTERS[k as keyof typeof MONSTERS]);

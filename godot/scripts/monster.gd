@@ -43,6 +43,9 @@ const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH: its three figures, their lists the breach's own (assets/breach/lists.json): the lesser
+## fleshmancer, the tide's dead, the Ossuary Golem he raises out of the heap: diggers_breach.gd lay_floor)
+const BREACH_FIGURES := ["breachfm", "breachdead", "breachgolem"]
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (a monster whose figure's pictures are held only near him is drawn from them within this many tiles of him: past what he can see
 ## of it, a tall one on a phone held upright among them (its screen reaches about 25 tiles from him at its corners); monsters.gd
@@ -388,6 +391,10 @@ var _word_told := -9.0
 var _moves: Array = []
 var _move_cd: Array = []
 var _move := -1
+## (A BOSS OF THE OLD KIND BY HIS PROFILE, boss_fear.gd: the Warden's. The move he is making run `_mrate` times as fast, its
+## wind-up, its recovery, its pictures and what it marks on the floor; each move's `rate`, `after`, `cooldown`, `first` and `hit`
+## read by its id while his switch is on: _fear_mv. Off, 1 and every number its own.)
+var _mrate := 1.0
 var _charge := {}
 var _aim := {}
 ## (the green troll's rampage and the dagger cultist's frenzy: where it began, the way he faced, how far he has been carried
@@ -420,6 +427,8 @@ var h2 = null
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
+var sleep_list := ""
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -495,11 +504,12 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		h2.begun(self)
 
 
-## Called up out of the ground (the Warden's dead): `secs` till it is out.
-func rise(secs: float) -> void:
+## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
+## the tide's "out" through the breach: diggers_breach.gd).
+func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
-	_set_list("crawl")
+	_set_list(list, true)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -702,6 +712,9 @@ func step(dt: float, hero) -> void:
 				_hold_aim(hero)
 			if doing == "rampage" or doing == "frenzy":
 				_carried(hero)
+			# (by his profile: his pictures as quick as his move's clock)
+			if _mrate != 1.0:
+				_anim_t += dt * (_mrate - 1.0)
 			if _t <= 0.0:
 				_land(hero, dist, reach)
 		"charge":
@@ -717,6 +730,8 @@ func step(dt: float, hero) -> void:
 				_raised_t = 0.0
 		"recover":
 			_t -= dt
+			if _mrate != 1.0:
+				_anim_t += dt * (_mrate - 1.0)
 			var rid: String = _moves[_move]["id"] if _move >= 0 and _move < _moves.size() else ""
 			if rid == "frenzy" and not _carry.is_empty():
 				_carried(hero)
@@ -743,7 +758,7 @@ func step(dt: float, hero) -> void:
 		elif bare and art.has("walkBare"):
 			_set_list("walkBare" if moved else "standBare")
 		else:
-			_set_list("walk" if moved else "idle")
+			_set_list("walk" if moved else (sleep_list if state == "sleep" and sleep_list != "" else "idle"))
 	_place()
 	_show()
 	queue_redraw()
@@ -751,12 +766,20 @@ func step(dt: float, hero) -> void:
 
 # --- the moves ---
 
+## (a number of one of its moves, by his profile while a boss's switch is on: boss_fear.gd move; else its own, a rate of 1)
+func _fear_mv(mv: Dictionary, key: String):
+	var dflt = mv.get(key, 1.0)
+	if not boss or not BossFear.has(kind):
+		return dflt
+	return BossFear.move(kind, str(mv["id"]), key, dflt)
+
+
 ## pickMove: the biggest of its moves that is ready and in reach; -1 for none (it comes on).
 func _pick(dist: float, sees: bool) -> int:
 	if _move_cd.size() != _moves.size():
 		_move_cd = []
 		for mv in _moves:
-			_move_cd.append(mv["first"] * randf_range(0.5, 1.5))
+			_move_cd.append(float(_fear_mv(mv, "first")) * randf_range(0.5, 1.5))
 	var reach := float(def["range"]) if def["ranged"] else _reach() + HERO_R
 	for i in range(_moves.size() - 1, -1, -1):
 		var mv: Dictionary = _moves[i]
@@ -787,8 +810,10 @@ func _start(i: int, hero, dist: float) -> void:
 	var mv: Dictionary = _moves[i]
 	_move = i
 	state = "windup"
+	# (a boss of the old kind by his profile: the move's clock, `rate`; 1 off)
+	_mrate = float(_fear_mv(mv, "rate"))
 	# (THE 52 DESIGNED MELDS: Haymaker, its blows with less warning)
-	_t = mv["windup"] * (float(Melds52T.tune("haymaker")["windup"]) if word_share("haymaker") > 0.0 else 1.0)
+	_t = mv["windup"] * (float(Melds52T.tune("haymaker")["windup"]) if word_share("haymaker") > 0.0 else 1.0) / _mrate
 	_turn_to(hero.world - world, dist)
 	_set_list(MM.picture_of(art.name, mv["id"]), true)
 	mgr.used[mv["id"]] = mgr.used.get(mv["id"], 0) + 1
@@ -814,7 +839,10 @@ func _start(i: int, hero, dist: float) -> void:
 		"summon":
 			mgr.sfx.play("boss_roar")
 		"lockdown":
-			mgr.perils.bars(self, world.x, world.y, _roll() * mv["dmg"], mv["windup"])
+			mgr.perils.bars(self, world.x, world.y, _roll() * mv["dmg"], mv["windup"] / _mrate)
+			# (by his profile: the bars' blow named for its move, for its own blow multiplier: perils.gd _hurt)
+			if boss and BossFear.has(kind):
+				mgr.perils.list.back()["fear_move"] = "lockdown"
 			mgr.sfx.play("boss_roar", -6.0)
 		"pierce":
 			_aim = mgr.perils.aim(self, world, _aim_end(face), mv["windup"])
@@ -832,6 +860,7 @@ func _land(hero, dist: float, reach: float) -> void:
 		# (its one blow, or its one shot)
 		state = "recover"
 		_t = RECOVER
+		_mrate = 1.0
 		_cd = float(def["cooldown"]) * swift * randf_range(0.9, 1.2)
 		if def["ranged"]:
 			# (TWIN, on it: two shots fanned apart, the second its share: game.ts monsterAttack)
@@ -850,10 +879,24 @@ func _land(hero, dist: float, reach: float) -> void:
 		return
 	var mv: Dictionary = _moves[_move]
 	state = "recover"
-	_t = mv["recover"]
-	_cd = mv["after"] * swift * randf_range(0.9, 1.2)
+	_t = mv["recover"] / _mrate
+	_cd = float(_fear_mv(mv, "after")) * swift * randf_range(0.9, 1.2)
 	if mv["cooldown"] > 0.0:
-		_move_cd[_move] = mv["cooldown"] * swift
+		_move_cd[_move] = float(_fear_mv(mv, "cooldown")) * swift
+	# (by his profile: which move strikes, for its own blow multiplier, hero.gd _boss_own; and his shots named for it: monsters.gd)
+	var fear_on: bool = boss and BossFear.has(kind)
+	if fear_on:
+		fear_move = str(mv["id"])
+	var shots_were: int = mgr._arrows.size() if fear_on else 0
+	_land_move(mv, hero, dist)
+	if fear_on:
+		fear_move = ""
+		for k in range(shots_were, mgr._arrows.size()):
+			mgr._arrows[k]["fear_move"] = str(mv["id"])
+
+
+## (landMove's own part: what the move does as it lands)
+func _land_move(mv: Dictionary, hero, dist: float) -> void:
 	match mv["id"]:
 		"swing":
 			# (VAST, on it: a move's swing reaches further too, as its one blow does: TO_LOOK_AT 27, his go-ahead of 22 Nov 2026)

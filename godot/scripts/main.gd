@@ -37,6 +37,8 @@ const Temple := preload("res://scripts/temple.gd")
 const KeyGate := preload("res://scripts/key_gate.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: cell_row.gd lay_floor)
 const CellRow := preload("res://scripts/cell_row.gd")
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH: diggers_breach.gd lay_floor)
+const DiggersBreach := preload("res://scripts/diggers_breach.gd")
 const Furnace := preload("res://scripts/furnace.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
@@ -744,6 +746,8 @@ var stone: Stone
 var temple: Temple
 ## (FLOOR 2 LONGER, THE CELL ROW, on floor 2 laid longer with it: cell_row.gd; null elsewhere)
 var cell_row = null
+## (FLOOR 4 LONGER, THE DIGGERS' BREACH, on floor 4 laid longer with it: diggers_breach.gd; null elsewhere)
+var breach = null
 ## (floor 5's two keybearers at the temple door, with KEY_HOLDERS_AT_GATE on: key_gate.gd; null elsewhere)
 var key_gate = null
 ## (floor 3's furnace, its crank and the fire in the Chained One's way: furnace.gd; null elsewhere)
@@ -851,7 +855,15 @@ static var levels2_arg := false
 ## the Fleshmancer's lair, THE CULT'S TEMPLE beyond the chained door five rooms longer, with three side ways, its packs the cult's
 ## own (dagger cultists and cultists), the way up to the door and the keybearers at the gate as today (their spots: layout.json
 ## `keyGate`, key_gate.gd). Each its own switch, off until his yes; `--longer=3,5` for the checks and pictures.
-const LONGER := {2: true, 3: true, 5: true, 7: true, 8: true, 10: true}
+## FLOOR 4 LONGER, WITH THE DIGGERS' BREACH (the same document, card 8: “Bigger as card 7 (rooms, budget, span)”, and the diggers'
+## breach a place of its own; his picks “13–15 minutes (Recommended)”, and, 4 Dec 2026, of what the lesser fleshmancer raises: “Isn't
+## there a bigger ossuary golem type guy we can put there?  Two skeletons isn't really substantial”): the Ossuary's main way six rooms
+## longer, its monster budget 1.6 times, one side way more; in the north wall of a room of its main way, the chapel's wall broken
+## into the miners' drift, the pass-by and its watch, and the gallery where the lesser fleshmancer raises an Ossuary Golem out of the
+## heap of bones and slides it, the tide of the dead coming out of the breach onto the main way until he falls, the miners' strongbox
+## opening as he does (diggers_breach.gd lay_floor, minifm.gd `breach`; its look the art lane's, not yet seen by him). The boss and
+## the lever gates as today. Its own switch, on at his yes to its pictures (4 Dec 2026: “Yes, put it in (Recommended)”); `--longer=4`.
+const LONGER := {2: true, 3: true, 4: true, 5: true, 7: true, 8: true, 10: true}
 static var longer_arg := []
 ## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
 static var longer_off := []
@@ -863,6 +875,34 @@ static var longer_off := []
 ## that are the same as floor7v3's are that look's own). PICTURES FIRST: off until his yes. `--lookouts=1` for the checks and pictures.
 const LOOKOUT_ART := true
 static var lookout_art_arg := false
+## THE CITY TOWN CLEARED (his words, 3 Dec 2026, by 21:15: “Also it's kind of hard to get around in the city town.  Just a lot of
+## stuff in the way and you can't get between the guy on the log and the mystic's shop”; by 21:17: “And there's issues with the
+## ceiling and walls which I think got fixed in floor 11 that didn't get fixed in the town.  And the second waypoint is super
+## awkward.”): the camp inside Vellum's gate laid and recorded with the web game's CITY_TOWN_CLEAR on (art/hub2_camp.ts): its
+## houses toward the eye standing whole, roofs and all, seen through round him, as floor 11's (render/act2_walls.ts), not cut
+## down with their roofs lying flat on the ground; what stood in his way moved, lanes two tiles wide at least to every service,
+## the stash, the waypoint and the ways out; the way on into the city (drawn as a waypoint) out of the narrow street behind the
+## carts. Its files assets/campclear/layout.json (tools/godot_camp_clear.ts) and assets/looks/campclear* (tools/godot_record.mjs
+## camp --suffix clear). ON at his yes to its pictures (4 Dec 2026: “Yes, put it in (Recommended)”); off, the camp as it was.
+## `--citytownclear=1` for the checks and pictures (check_city_town.gd, --only=citytown).
+const CITY_TOWN_CLEAR := true
+static var city_town_clear_arg := false
+## (the checks' own: the camp laid as it was in a run whatever CITY_TOWN_CLEAR says, to set it beside the cleared one)
+static var city_town_clear_off := false
+## THE CITY TOWN'S MOMENTS: THE WORDS FLY HOME AND THE HILL STAIR UNCHAINED (moments 7 and 8 of docs/gameplay/city_town_moments.md;
+## his words, 3 Dec 2026: “I'd like to get some ideas for the city town and, like the prison town, have moments that interact with
+## the town to move the story and the levels around.  Like the stairs crumbling, the cage coming up, the gate opening, all that
+## stuff.  We don't have it for the city town.”; his pick of the note's four, 4 Dec 2026: “Our 4 picks (Recommended)”). In the back
+## row of the camp's houses, between the mystic's caravan and the armourer's forge, an archway with a stair climbing away up the hill,
+## the Order's black chains and pink seal across it until the Censor falls: city_stair.gd (moment 8). The first time home after
+## floor 15, the city's words fly home over the camp, swirl round the wordsmith's ring and break the seal: words_home.gd (moment 7).
+## From then on the stair takes him up to floor 16. PICTURES FIRST: ON at his yes to the pictures (5 Dec 2026: “Yes, that's it
+## (Recommended)”); off, the camp as it was. `--citystair=1` for the checks and pictures while it was off (check_city_stair.gd,
+## --only=citystair).
+const CITY_MOMENTS_STAIR := true
+static var city_moments_stair_arg := false
+## (the checks' own: the camp laid without its hill stair in a run whatever CITY_MOMENTS_STAIR says, to set it beside the stair)
+static var city_moments_stair_off := false
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
 var pay_held_given := {}
@@ -886,6 +926,8 @@ static func any_longer() -> bool:
 ## The name a place's files go by: "floor7v3" for a longer floor while its switch is on, "floor7v2" for a remade floor while LEVELS2
 ## is on, else the place's own.
 static func files_of(where: String) -> String:
+	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
+		return "campclear"
 	if where.begins_with("floor") and longer_on(int(where.substr(5))) and FileAccess.file_exists("res://assets/%sv3/layout.json" % where):
 		return where + "v3"
 	if (bool(LEVELS2["on"]) or levels2_arg) and where.begins_with("floor") and (LEVELS2["floors"] as Array).has(int(where.substr(5))):
@@ -906,6 +948,11 @@ static func look_of(where: String) -> String:
 ## The folder of a place's files.
 static func dir_of(where: String) -> String:
 	return TOWN_DIR if where == "town" else "res://assets/" + files_of(where)
+
+
+## (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR or `--citystair=1`) Whether the camp has its hill stair and its words flying home.
+static func city_stair_on() -> bool:
+	return not city_moments_stair_off and (CITY_MOMENTS_STAIR or city_moments_stair_arg)
 
 
 ## A place that is his town: the prison town, or the camp inside Vellum's gate (game/camp.ts).
@@ -1100,6 +1147,10 @@ func _ready() -> void:
 	Loot.pay_held_arg = int(_arg("payheld")) if _arg("payheld") != "" else -1
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
+	city_town_clear_arg = _arg("citytownclear") == "1"
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
+	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
+	city_moments_stair_arg = _arg("citystair") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1290,8 +1341,11 @@ func _ready() -> void:
 	var first := _arg("place")
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
+	# (floor 4's diggers' breach, its test room laid in floor 4's rock: check_breach.gd)
+	if first == "" and _arg("only") == "breach":
+		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -1928,6 +1982,8 @@ func _build(where: String, arrive: String) -> void:
 	# own check (--only=townstairs), which sets it for itself)
 	if _arg("only") != "townstairs":
 		TownStairs.blocked = where == "town" and town_stairs_blocked()
+	# (THE CITY TOWN'S MOMENTS: the camp's look read with its hill stair's stretch of front made ready for it: city_stair.gd lay)
+	preload("res://scripts/city_stair.gd").laid = where == "camp" and city_stair_on()
 	if looked:
 		look = Look.new()
 		look.place = look_of(where)
@@ -2183,6 +2239,16 @@ func _build(where: String, arrive: String) -> void:
 			cell_row.name = "CellRow"
 			_place.add_child(cell_row)
 			cell_row.lay_floor(self, lj["cellRow"])
+	# (FLOOR 4 LONGER, THE DIGGERS' BREACH: on floor 4 laid longer with it, the breach laid on the floor, the lesser fleshmancer at his
+	# heap, the tide, the strongbox: diggers_breach.gd lay_floor)
+	breach = null
+	if where == "floor4" and files_of(where) != where and DiggersBreach.look_on(self):
+		var bj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		if bj is Dictionary and bj.get("breach") is Dictionary:
+			breach = DiggersBreach.new()
+			breach.name = "DiggersBreach"
+			_place.add_child(breach)
+			breach.lay_floor(self, bj["breach"])
 	# (floor 5: the temple's door, barred by two chains until both keys are brought: temple.gd)
 	temple = null
 	if map.temple != null:
@@ -2791,6 +2857,10 @@ func go_to(where: String, arrive: String) -> void:
 	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: into town by the cage; the first time, its film: town_cage_ride.gd)
 	if where == "town" and arrive == "cage":
 		preload("res://scripts/town_cage_ride.gd").arrive(self)
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's: into the camp; the first time from floor 10 the gate drops behind him, the Crier
+	# beaten the Order's banner comes down: city_gate.gd)
+	if where == "camp":
+		preload("res://scripts/city_gate.gd").arrive(self, arrive)
 	var back := create_tween()
 	back.tween_property(_curtain, "color:a", 0.0, CURTAIN)
 	await back.finished
@@ -4628,6 +4698,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
+	if _arg("only") == "breachfloor":
+		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
 	if _arg("only") == "longer":
 		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
@@ -4771,6 +4846,21 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_vendors.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR: the hill stair and the words flying home: check_city_stair.gd)
+	if _arg("only") == "citystair":
+		await load("res://scripts/check_city_stair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
+	if _arg("only") == "citytown":
+		await preload("res://scripts/check_city_town.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: check_city_gate.gd)
+	if _arg("only") == "citygate":
+		await preload("res://scripts/check_city_gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CAMP INSIDE VELLUM'S GATE, his town from floor 10 on: check_camp.gd)
 	if _arg("only") == "camp":
 		await preload("res://scripts/check_camp.gd").new().run(self, hero, dir)
@@ -4784,6 +4874,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (CRAFTING EVERY MOD, his “Yes, build it as listed (Recommended)”, 3 Dec 2026: check_crafting_every_mod.gd)
 	if _arg("only") == "craftmods":
 		await preload("res://scripts/check_crafting_every_mod.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A QUIVER WITH A BOW, 5 Dec 2026: check_quiver.gd)
+	if _arg("only") == "quiver":
+		await preload("res://scripts/check_quiver.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE NEW CLASSES' OWN WEAPONS IN THE DROPS, his “Yes obviously”, 4 Dec 2026: check_class_weapons.gd)
@@ -4942,6 +5037,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "stairs":
 		await _stair_shots(hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "breach":
+		# (floor 4's diggers' breach, its pieces and figures in a test room: scripts/diggers_breach.gd, behind BREACH_LOOK, off)
+		await preload("res://scripts/check_breach.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "cellrow":

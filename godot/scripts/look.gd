@@ -224,8 +224,11 @@ func _ready() -> void:
 		_shift_all()
 	# (THE LEXICON IN THE STASH, town.gd LEXICON_IN_STASH: the town's, the camp's and the Rim's Lexicon, its book on its stand, its
 	# glow and its light, not drawn)
-	if place in ["town", "camp", "rim"] and preload("res://scripts/town.gd").LEXICON_IN_STASH:
+	if place in ["town", "camp", "campclear", "rim"] and preload("res://scripts/town.gd").LEXICON_IN_STASH:
 		_lexicon_out()
+	# (THE CITY TOWN'S HILL STAIR, main.gd CITY_MOMENTS_STAIR: the wall lantern on the archway's stretch of front not drawn)
+	if place in ["camp", "campclear"] and preload("res://scripts/city_stair.gd").laid:
+		preload("res://scripts/city_stair.gd").lay(self)
 	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES, on: the look's shaft head and the shadow under it not
 	# drawn; what stands on that tile is town_cage.gd's, the hatch before the ride and the cage after it)
 	if place == "town" and preload("res://scripts/town.gd").CAGE_RISES:
@@ -261,6 +264,10 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "block": -1 - int(p[6])}
 			else:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": _sheets[int(p[6])]}
+		# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: the camp's gate laid in layers, its own picture
+		# of it swapped for their base)
+		if place.begins_with("camp") and preload("res://scripts/city_gate.gd").on():
+			preload("res://scripts/city_gate.gd").lay(self)
 		_ready2()
 		return
 	_sheet = load(DIR + place + ".png")
@@ -286,7 +293,7 @@ func _ready() -> void:
 		if it.get("what", "") == "the fallen wordsmith":
 			continue
 		# (WHAT IS SEEN WHEN, on a floor: the tile this stands on, by its place on the screen; what is behind everything is always drawn)
-		var tile := _tile1(it) if place != "town" and place != "camp" and layer != "back" else -1
+		var tile := _tile1(it) if place != "town" and not place.begins_with("camp") and layer != "back" else -1
 		# (NIGHT: the way out through the town's gate, night beyond it: drawn alone, to be darkened)
 		var night_beyond: bool = beyond != null and it.get("what", "") == "the way out through the gate"
 		if still.has(layer) and frames.size() == 1 and not it.has("stair") and not it.has("waypoint") and not night_beyond:
@@ -386,7 +393,7 @@ func _ready() -> void:
 			layers[layer].move_child(drawer, 1 if yh else 0)
 			if yh:
 				_yh_nodes.append(drawer)
-	if place != "town" and place != "camp":
+	if place != "town" and not place.begins_with("camp"):
 		_fogged = true
 		# (a door's leaf and a gate's bars wait on the tile they stand on too)
 		for D in _doors:
@@ -538,6 +545,27 @@ func hide_block(r: Rect2i, hidden: bool) -> void:
 	for n in _block_nodes:
 		if is_instance_valid(n):
 			n.visible = not hidden
+
+
+## FLOOR 4 LONGER, THE DIGGERS' BREACH (diggers_breach.gd lay_floor): what this look stands on these tiles (their places in the
+## level's grid, as keys) hidden for good, a wall by its own tile: the breach lays its own pictures there. How many were hidden.
+func hide_tiles(tiles: Dictionary) -> int:
+	var pairs: Array = []
+	if _format == 2:
+		for i in mini(data["items"].size(), _s_node.size()):
+			if _s_node[i] is Sprite2D:
+				pairs.append([_s_node[i], data["items"][i]])
+	else:
+		pairs = _stand1
+	var n := 0
+	for p in pairs:
+		var it: Dictionary = p[1]
+		var t := int(it["wall"][3]) if it.has("wall") and (it["wall"] as Array).size() > 3 else _tile_at1(float(it["x"]), float(it["y"]))
+		if tiles.has(t):
+			p[0].set_meta("hid", true)
+			p[0].visible = false
+			n += 1
+	return n
 
 
 ## THE CELL ROW: the place's glows (its torches' and fires', the main building's, the yard gate's mark), every one of them outside
@@ -1105,6 +1133,7 @@ func _process(dt: float) -> void:
 		_run2()
 		_step_plays(dt)
 		_see_through2()
+		_wall_windows(dt)
 		if _dark != null and _hero != null:
 			_dark.material.set_shader_parameter("hero", _hero.position)
 		return
@@ -1512,6 +1541,10 @@ func _ready2() -> void:
 		if it.has("wall"):
 			var w: Array = it["wall"]
 			stands.add_wall(s, float(w[2]), Vector2(w[0], w[1]) * 2.0, int(w[3]) if w.size() > 3 else -1)
+		# (THE WALLS STANDING WHOLE, a bit of them: seen through round him by an oval window, _wall_windows)
+		if it.has("wb"):
+			var pr: Dictionary = _pics[_first2(it["f"])]
+			_wb.append({"node": s, "d": d, "box": Rect2(s.position + s.offset, (pr["rect"] as Rect2).size), "a": 0.0})
 	_fog_begin()
 	_see_pictures()
 	if data.has("sky"):
@@ -2291,7 +2324,7 @@ var clipped := 0
 ## Whether this place's tall things go by the game's `veil` (floors 1 to 5 and the castle hall: big things, the hero alone) and not
 ## by its `seeThrough` (from floor 6 down, and the camp, whose pieces are the descent's kind: SEE_TALL, and the monsters in sight).
 func _veiled() -> bool:
-	return place != "camp" and int(data.get("depth", 0)) < 6
+	return not place.begins_with("camp") and int(data.get("depth", 0)) < 6
 
 ## A tall thing of the look (a tree, a tall rock, a big piece) put down for SEEING THROUGH: its picture `key` with its anchor
 ## at `at` (picture pixels), its depth `d`, drawn by `node` (a sprite, or a group and which of its pictures, `k`).
@@ -2373,6 +2406,109 @@ func _see_through2() -> void:
 		if not _seen_now.has(i):
 			_see_alpha(_tall[i], SEEN_THROUGH)
 	_seen_now = now
+
+
+## THE WALLS STANDING WHOLE, SEEN THROUGH ROUND HIM (render/act2_walls.ts, the web game's fix for floors 11 to 15, his word of
+## 20 Oct 2026: “I just want that wall piece to go transparent when you walk behind it.”; recorded where a look brings its bits
+## marked, `wb`: the camp with main.gd CITY_TOWN_CLEAR on): each bit he stands behind (his depth short of its own by half a tile)
+## with his window over its picture opens over a fifth of a second (OPEN_FOR) and shuts as long once he is not: a soft oval round
+## him (HERO_WINDOW, 56 by 58 game pixels, its middle 18 over his feet), the wall at its middle left 0.15 as strong (WINDOW_FAINT),
+## that strength out to 55% of the way to its edge, fading to none cut at its edge (drawHoled).
+const WIN_RX := 112.0
+const WIN_RY := 116.0
+const WIN_UP := 36.0
+const WIN_FAINT := 0.15
+const WIN_OPEN := 0.2
+var _wb: Array = []
+static var _win_shader: Shader = null
+## (A SECOND WINDOW, on something rather than round him: city_gate.gd's, over the camp's gate while its moments play and while
+## he is near it, so the houses' bits in front of it never hide it: clear through at its middle, none of them left. Empty,
+## none. "mid" and "r" picture pixels, "d" the depth of what it opens onto: only the bits in front of that open; "on" whether
+## it is wanted open now.)
+var spot_window := {}
+
+
+static func win_shader() -> Shader:
+	if _win_shader == null:
+		_win_shader = Shader.new()
+		_win_shader.code = """
+shader_type canvas_item;
+uniform vec2 mid = vec2(0.0);
+uniform vec2 r = vec2(112.0, 116.0);
+uniform float open = 0.0;
+uniform float faint = 0.15;
+uniform vec2 mid2 = vec2(0.0);
+uniform float faint2 = 0.0;
+uniform vec2 r2 = vec2(1.0, 1.0);
+uniform float open2 = 0.0;
+varying vec2 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+void fragment() {
+	float q = length((world - mid) / r);
+	float k = (1.0 - faint) * open;
+	float cut = q < 0.55 ? k : (q < 1.0 ? k * (1.0 - (q - 0.55) / 0.45) : 0.0);
+	float q2 = length((world - mid2) / r2);
+	float k2 = (1.0 - faint2) * open2;
+	float cut2 = q2 < 0.55 ? k2 : (q2 < 1.0 ? k2 * (1.0 - (q2 - 0.55) / 0.45) : 0.0);
+	COLOR.a *= 1.0 - max(cut, cut2);
+}
+"""
+	return _win_shader
+
+
+func _wall_windows(dt: float) -> void:
+	if _wb.is_empty() or _hero == null or not is_instance_valid(_hero):
+		return
+	var feet: Vector2 = _hero.position
+	var mid := feet - Vector2(0, WIN_UP)
+	var win := Rect2(mid - Vector2(WIN_RX, WIN_RY), Vector2(WIN_RX, WIN_RY) * 2.0)
+	var hd: float = _hero.world.x + _hero.world.y
+	var sw := spot_window
+	var spot := Rect2()
+	if not sw.is_empty():
+		spot = Rect2(sw["mid"] - sw["r"], sw["r"] * 2.0)
+	for e in _wb:
+		var behind: bool = hd < float(e["d"]) - 0.5 and win.intersects(e["box"])
+		var a: float = e["a"]
+		var to := minf(1.0, a + dt / WIN_OPEN) if behind else maxf(0.0, a - dt / WIN_OPEN)
+		e["a"] = to
+		var over: bool = not sw.is_empty() and bool(sw["on"]) and float(e["d"]) > float(sw["d"]) and spot.intersects(e["box"])
+		var a2: float = e.get("a2", 0.0)
+		var to2 := minf(1.0, a2 + dt / WIN_OPEN) if over else maxf(0.0, a2 - dt / WIN_OPEN)
+		e["a2"] = to2
+		var n: Sprite2D = e["node"]
+		if not is_instance_valid(n):
+			continue
+		if to <= 0.0 and to2 <= 0.0:
+			if n.material != null:
+				n.material = null
+			continue
+		var m: ShaderMaterial = n.material as ShaderMaterial
+		if m == null:
+			m = ShaderMaterial.new()
+			m.shader = win_shader()
+			m.set_shader_parameter("r", Vector2(WIN_RX, WIN_RY))
+			m.set_shader_parameter("faint", WIN_FAINT)
+			n.material = m
+		# (the window stays where it was while it shuts, as the game keeps the windows it last had)
+		if behind:
+			m.set_shader_parameter("mid", mid)
+		m.set_shader_parameter("open", to)
+		if not sw.is_empty():
+			m.set_shader_parameter("mid2", sw["mid"])
+			m.set_shader_parameter("r2", sw["r"])
+		m.set_shader_parameter("open2", to2)
+
+
+## How many of the walls' bits are open round him now (THE WALLS STANDING WHOLE).
+func windows_open() -> int:
+	var k := 0
+	for e in _wb:
+		if float(e["a"]) > 0.0:
+			k += 1
+	return k
 
 
 ## The tall things in front of a body standing at `w` (tiles) whose pictures cover his middle, his head or his feet.

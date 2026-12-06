@@ -1,0 +1,125 @@
+{
+ "breachdead": {
+  "sides": 2,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 12
+   },
+   {
+    "name": "attack",
+    "fps": 30
+   },
+   {
+    "name": "die",
+    "fps": 20
+   },
+   {
+    "name": "crawl",
+    "fps": 20
+   },
+   {
+    "name": "out",
+    "fps": 30
+   },
+   {
+    "name": "heapOut",
+    "fps": 20
+   }
+  ]
+ },
+ "breachfm": {
+  "sides": 2,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 8
+   },
+   {
+    "name": "attack",
+    "fps": 30
+   },
+   {
+    "name": "die",
+    "fps": 20
+   },
+   {
+    "name": "reel",
+    "fps": 30
+   },
+   {
+    "name": "raise",
+    "fps": 30
+   },
+   {
+    "name": "setOff",
+    "fps": 30
+   },
+   {
+    "name": "halt",
+    "fps": 30
+   },
+   {
+    "name": "atHeap",
+    "fps": 10
+   },
+   {
+    "name": "heapRaise",
+    "fps": 30
+   },
+   {
+    "name": "slide",
+    "fps": 30
+   }
+  ]
+ },
+ "breachgolem": {
+  "sides": 2,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 11.555555555555555
+   },
+   {
+    "name": "attack",
+    "fps": 30
+   },
+   {
+    "name": "die",
+    "fps": 20
+   },
+   {
+    "name": "reel",
+    "fps": 30
+   },
+   {
+    "name": "throw",
+    "fps": 30
+   },
+   {
+    "name": "slam",
+    "fps": 30
+   },
+   {
+    "name": "hurled",
+    "fps": 19.200000000000003
+   },
+   {
+    "name": "heapRise",
+    "fps": 30
+   }
+  ]
+ }
+}

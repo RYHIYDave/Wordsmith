@@ -18,10 +18,16 @@
 ## opened as he opens them, the cell row's doors and the turnkey's gate among them (cell_row.gd lay_floor; its own check, `--only=
 ## cellrowfloor`); the Headsman as today's floor has him laid in the same run (his life as laid set by the boss-fear rule, boss_fear.gd,
 ## not his file's).
+## FLOOR 4 LONGER (card 8; `--longer=4`): as floors 3 and 5, against today's floor; THE DIGGERS' BREACH laid (layout.json `breach`): its
+## pass-by and gallery side rooms off a room of the main way, reached on foot; the watch's four dagger cultists at the pass-by, the
+## lesser fleshmancer (drawn as `breachfm`) at the heap with his four daggers; the miners' strongbox held shut; what he raises (the
+## golem) and the tide (the skeleton) the game's own; its main way longer than today's; pictured: the host room and its breach, the
+## gallery. (The fight there: check_breach_floor.gd.)
 ## A line a thing, OK or WRONG; then the sum, LONGER.
 extends RefCounted
 
 const Main := preload("res://scripts/main.gd")
+const FloorMap := preload("res://scripts/floor_map.gd")
 
 var M
 var h
@@ -152,8 +158,9 @@ func run(main, hero, dir: String) -> void:
 	# (floors 3 and 5: today's floor, there being no remade one)
 	if not FileAccess.file_exists(v2 + "/layout.json"):
 		v2 = "res://assets/%s" % place
-	var prison := d == 3 or d == 5
-	# (floor 2, as 3 and 5: set beside today's floor laid in this run, its doors opened as he opens them)
+	# (floors 3, 4 and 5: set beside today's floor, there being no remade one)
+	var prison := d == 3 or d == 4 or d == 5
+	# (floor 2, as 3, 4 and 5: set beside today's floor laid in this run, its doors opened as he opens them)
 	var asis := prison or d == 2
 	_line(Main.files_of(place) == place + "v3", "floor %d longer: its files %s" % [d, Main.files_of(place)])
 	var was := _sum(v2)
@@ -279,7 +286,7 @@ func run(main, hero, dir: String) -> void:
 	for o in M._monsters.list:
 		if is_instance_valid(o) and o.boss:
 			boss = o
-	var want_boss := {2: "headsman", 3: "chained", 5: "fleshmancer", 7: "queen", 8: "cantor", 10: "eye"}
+	var want_boss := {2: "headsman", 3: "chained", 4: "amalgam", 5: "fleshmancer", 7: "queen", 8: "cantor", 10: "eye"}
 	_line(boss != null and str(boss.kind) == str(want_boss.get(d, "")) and (d != 10 or (M.map.stone != null and M.map.landing != null)),
 		"its boss %s%s" % [boss.kind if boss != null else "none", (", his stone at %s, the landing at %s" % [M.map.stone, M.map.landing]) if d == 10 else ""])
 	# THE BOSS AS TODAY (the bosses “as now (they do not grow)”, docs/gameplay/floors_1_to_10.md; tools/godot_export.ts THE BOSS AS
@@ -394,6 +401,44 @@ func run(main, hero, dir: String) -> void:
 			k += 1
 		if ar != null:
 			await _shot(dir, "f%d_%d_arena" % [d, k], ar_c + Vector2(0.0, 2.0))
+			k += 1
+	elif d == 4:
+		# THE DIGGERS' BREACH
+		var B = lay.get("breach")
+		var BR = M.breach
+		_line(B is Dictionary and BR != null, "the diggers' breach laid: %s" % [B])
+		if B is Dictionary and BR != null:
+			var host: Dictionary = M.map.room(int(B["host"]))
+			var side: Array = [M.map.room(int(B["passby"])), M.map.room(int(B["gallery"]))]
+			var side_ok := true
+			for r in side:
+				side_ok = side_ok and str(r.get("kind", "")) == "normal" and int(r.get("path", 0)) == -1 and _reached(got, Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0), 1)
+			var last := 0
+			for r in lay["rooms"]:
+				last = maxi(last, int(r.get("path", 0)))
+			_line(side_ok and int(host.get("path", -1)) > 0 and int(host.get("path", -1)) < last - 1 and str(host.get("kind", "")) == "normal",
+				"its pass-by and gallery side rooms off room %d of the main way (%d of %d), reached on foot" % [int(B["host"]), int(host.get("path", -1)), last])
+			var watch := 0
+			for o in M._monsters.list:
+				if is_instance_valid(o) and o.kind == "dagger" and FloorMap.in_room(side[0], o.world):
+					watch += 1
+			var fm = BR.fm_m
+			var his := 0
+			for o in M._monsters.list:
+				if is_instance_valid(o) and fm != null and o != fm and o.pack_id == fm.pack_id:
+					his += 1
+			_line(watch == 4 and fm != null and fm.art.name == "breachfm" and fm.world.distance_to(BR.heap_foot()) <= 4.0 and his == 4,
+				"the watch at the pass-by (%d dagger cultists); the lesser fleshmancer at the heap, drawn as %s, his daggers %d" % [watch, fm.art.name if fm else "-", his])
+			_line(not BR.box_prop.is_empty() and int(BR.box_prop["state"]) == 2 and (mon["defs"] as Dictionary).has("golem") and (mon["defs"] as Dictionary).has("skeleton"),
+				"the miners' strongbox held shut till he falls; the golem and the skeleton's own (what he raises, the tide)")
+			var path_was := 0
+			for r in _json(v2 + "/layout.json")["rooms"]:
+				path_was = maxi(path_was, int(r.get("path", 0)))
+			_line(last > path_was, "its main way longer: %d rooms to the boss's hall (today %d)" % [last, path_was])
+			var mo := Vector2(float(B["mouth"][0]) + 1.5, float(B["mouth"][1]) + 4.0)
+			await _shot(dir, "f%d_%d_breach_host" % [d, k], mo)
+			k += 1
+			await _shot(dir, "f%d_%d_breach_gallery" % [d, k], Vector2(BR.o) + Vector2(-9.0, -12.5))
 			k += 1
 	elif d == 5:
 		# THE CULT'S TEMPLE BEYOND THE DOOR
