@@ -1,7 +1,8 @@
 ## THE RANGER'S RUN, FILMED (--only=rangerrun --cls=ranger; main.gd's shot mode sends it here). His words, 5 Dec 2026: “I'm being
 ## told the ranger runs like he has to shit”. On floor 1, its monsters taken away, in the most open place of it, he runs each of
 ## his eight ways on the screen (and back again, to where he began), a picture every frame; beside each picture's name, where he
-## stands on it (for a close crop of him). `--rangerrun=1` puts hero.gd RANGER_RUN_REDRAW on for the run, `=0` off, unset as it is.
+## stands on it (for a close crop of him). The new run is in every group of his (hero.gd RANGER_RUN_REDRAW, on); `--bow=<id>` films
+## him in a unique bow's pictures (`ranger-<id>`).
 ##   RANGERRUN <frame> <x> <y> <side> [<list>, <frame of it>] <walked, thousandths of a tile> <where> <way>   a line a picture
 ##   (x, y: his feet on the picture, its own pixels)
 extends RefCounted
@@ -12,6 +13,9 @@ var M
 var h
 var dir := ""
 var shot := 0
+var wrong := 0
+## (`--shoot=1`: a skeleton kept, held where it stands, to shoot at on the move)
+var target = null
 
 
 ## The tile with the most open floor round it within `r` (of every `stepn`th), on this floor.
@@ -65,13 +69,28 @@ func _open_spot(r: int) -> Vector2:
 	return best
 
 
+## A monster held where it stands, awake, doing nothing (check_heroes.gd _hold).
+static func _still(m) -> void:
+	if not is_instance_valid(m) or m.dead:
+		return
+	m.speed = 0.0
+	m.state = "recover"
+	m._t = 1e9
+	m._cd = 1e9
+	m.life = maxf(m.life, 1e6)
+
+
 func _snap() -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = M.get_viewport().get_texture().get_image()
 	var at: Vector2 = h.get_global_transform_with_canvas().origin
 	img.save_png("%s/f%04d.png" % [dir, shot])
 	var pic: Array = h.kit.picture(h._side) if h.kit != null else [h._list, -1]
-	print("RANGERRUN %04d %.1f %.1f %s %s %d %s %s" % [shot, at.x, at.y, h.BakedHero.SIDES[h._side], str(pic), h.walked * 1000.0, str(h.world), str(h.auto_dir)])
+	# (A WRONG FRAME: a picture asked for that his pictures have not (a list empty, or shorter than the frame asked))
+	var ok: bool = pic.size() >= 2 and int(pic[1]) >= 0 and int(pic[1]) < h.art.count(h._side, int(pic[0]))
+	if not ok:
+		wrong += 1
+	print("RANGERRUN %04d %.1f %.1f %s %s %d %s %s%s" % [shot, at.x, at.y, h.BakedHero.SIDES[h._side], str(pic), h.walked * 1000.0, str(h.world), str(h.auto_dir), "" if ok else " WRONG FRAME"])
 	shot += 1
 
 
@@ -100,22 +119,35 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	h.unhurt = true
 	await M._wait(1.0)
+	var shoot := OS.get_cmdline_user_args().has("--shoot=1")
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and not o.boss:
+			if shoot and target == null:
+				target = o
+				continue
 			M._monsters.list.erase(o)
 			o.queue_free()
 	h.world = _open_spot(6)
+	if target != null:
+		_still(target)
+		target.world = h.world + Vector2(40, 40)
+		target._place()
 	# (`--spot=x,y`: where he runs from, given)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--spot="):
 			var xy: PackedStringArray = a.split("=", true, 1)[1].split(",")
 			h.world = Vector2(float(xy[0]), float(xy[1]))
+		# (`--bow=<id>`: in a unique bow's pictures, its own group, `ranger-<id>` (skins.gd: rainwalker, threefold, poachers,
+		# fledgling, runnersbow, longshot))
+		if a.begins_with("--bow="):
+			var id := a.split("=", true, 1)[1]
+			h._lay_arts({"group": "ranger-" + id, "dungeon": id, "town": id + "Town"})
 	h._place()
 	await M._wait(4.0)
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and o.boss:
 			o.state = "sleep"
-	print("RANGERRUN begin %s at %s, switch %s; pace %.2f, processing %s, alive %s, tree paused %s" % [h.cls, str(h.world), "on" if h.ranger_run_redraw() else "off", h.walk_pace(), h.is_processing(), h.alive, M.get_tree().paused])
+	print("RANGERRUN begin %s at %s, pictures %s, switch %s; pace %.2f, processing %s, alive %s, tree paused %s" % [h.cls, str(h.world), h.skin if h.skin != "" else h.cls, "on" if h.RANGER_RUN_REDRAW else "off", h.walk_pace(), h.is_processing(), h.alive, M.get_tree().paused])
 	# (the eight ways on the screen: across, toward and away from the eye, and the four between; each out and back)
 	var ways := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1).normalized(), Vector2(-1, 1).normalized()]
 	for w in ways:
@@ -123,4 +155,39 @@ func run(main, hero, d: String) -> void:
 		await _run(-w, 1.1)
 		for k in 6:
 			await M.get_tree().process_frame
-	print("RANGERRUN done, %d pictures" % shot)
+	# SHOOTING ON THE MOVE, AND STOPPING (`--shoot=1`): the skeleton set a few tiles off; he shoots at it as he runs past it one way
+	# and back, then stops, still shooting, then stands; every picture's list and frame are his pictures' own (none wrong)
+	if target != null:
+		var side_w: Vector2 = Iso.screen_dir_to_world(Vector2.UP).normalized()
+		target.world = h.world + side_w * 4.0
+		target._place()
+		_still(target)
+		print("RANGERRUN shoot begin, the skeleton at %s" % str(target.world))
+		for w in [Vector2(1, 0), Vector2(-1, 0)]:
+			var t := 0.0
+			while t < 1.4:
+				_hold(w)
+				h.auto_attack = true
+				_still(target)
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				h.life = h.max_life
+				await _snap()
+			_hold(Vector2.ZERO)
+			print("RANGERRUN shoot stop")
+			t = 0.0
+			while t < 0.8:
+				h.auto_attack = true
+				_still(target)
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				await _snap()
+			h.auto_attack = false
+			t = 0.0
+			while t < 1.0:
+				_still(target)
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				await _snap()
+		print("RANGERRUN shoot done, his shots %d" % int(h.uses[0]))
+	print("RANGERRUN done, %d pictures, %d wrong frames" % [shot, wrong])

@@ -286,7 +286,7 @@ const STRIDE = GRIP_SPEED * RUN_PERIOD;
 // each foot on the floor for over a third of the turn, swept from well before him to well behind, so that his legs were always
 // bent under him and both feet were down together, never off the floor: a squat carried along. Nothing in the timing: his
 // pictures go by how far he has gone, the feet grip.
-// THE NEW RUN (behind RANGER_RUN_REDRAW, off): the same turn (25 sixtieths of a second, 1.92 tiles, so his setting off, his
+// THE NEW RUN (RANGER_RUN_REDRAW, ON since his yes of 5 Dec 2026 to its film: “Yes, put it in (Recommended)”): the same turn (25 sixtieths of a second, 1.92 tiles, so his setting off, his
 // coming to a stand and his shots on the move keep their places), the same body, clothes and bow; only how he runs: upright,
 // leaning into it from the ankles (13 degrees, his back nearly straight), his hips carried higher and rising off each step;
 // each foot down for little over a quarter of the turn, so that he is off the floor between steps, light; the foot coming down
@@ -294,9 +294,9 @@ const STRIDE = GRIP_SPEED * RUN_PERIOD;
 // the floor (the knee still never a high-step); his feet a little apart; his free arm bent and swinging fore and aft against
 // his legs as a runner's does, his bow hand going with it, the bow where it was in his hand.
 declare const __RANGER_RUN2__: boolean | undefined;
-/** HIS RUN REDRAWN: OFF until his yes to the films of it (PICTURES FIRST). The bake makes it with WS_RANGER_RUN2=1 (tools/lib.mjs),
- * as its own group, `ranger-run2` (tools/bake_ranger_run2.mjs); the game chooses it by hero.gd RANGER_RUN_REDRAW. */
-export const RANGER_RUN_REDRAW = { on: typeof __RANGER_RUN2__ !== 'undefined' && __RANGER_RUN2__ === true };
+/** HIS RUN REDRAWN: ON, his yes of 5 Dec 2026 to its film (“Yes, put it in (Recommended)”): his run in every group of his that is
+ * baked (his own, each unique bow's, his class card). WS_RANGER_RUN2=0 (tools/lib.mjs) bundles the old run, to look back at. */
+export const RANGER_RUN_REDRAW = { on: typeof __RANGER_RUN2__ === 'undefined' || __RANGER_RUN2__ !== false };
 /** How the redrawn run goes: its feet (ruRun's), how far he leans and is bent, where he looks, how wide his feet are set and how
  * far his arms swing (his free arm, his bow arm). */
 export interface RuStride {

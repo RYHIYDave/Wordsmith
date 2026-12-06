@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { bakeHeroes } from './bake_heroes.mjs';
+import { godotLayout } from './godot_layout.mjs';
 
 const groups = (process.argv[2] ?? '').split(',').filter(Boolean);
 if (!groups.length) throw new Error('which groups?');
@@ -26,6 +27,8 @@ for (const g of groups) {
     n++;
   }
   for (const s of f.sheets ?? []) if (!s.endsWith('-packs.png')) { fs.copyFileSync(path.join(r.dir, s), path.join(OUT, s)); n++; }
+  // (each hero's lists where the Godot scripts read them: tools/godot_layout.mjs)
+  const moved = godotLayout(f);
   fs.writeFileSync(path.join(OUT, `${g}.json`), JSON.stringify(f));
-  console.log(`${g}: mark ${r.mark}, ${n} sheets into ${OUT}`);
+  console.log(`${g}: mark ${r.mark}, ${n} sheets into ${OUT}${moved ? `, ${moved} of its heroes' lists laid as the Godot scripts read them` : ''}`);
 }

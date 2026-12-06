@@ -17,9 +17,9 @@ export function load(name) {
 }
 
 /** Bundle a TypeScript entry file into one browser script (IIFE). */
-/** THE RANGER'S RUN REDRAWN (art/ranger_up_moves.ts RANGER_RUN_REDRAW): bundled on only for its own bake, WS_RANGER_RUN2=1
- * (tools/bake_ranger_run2.mjs); every other build as it was. */
-const RUN2 = process.env.WS_RANGER_RUN2 === '1' ? { __RANGER_RUN2__: 'true' } : {};
+/** THE RANGER'S RUN REDRAWN (art/ranger_up_moves.ts RANGER_RUN_REDRAW): on in every build since his yes of 5 Dec 2026; the old
+ * run bundled only with WS_RANGER_RUN2=0, to look back at. */
+const RUN2 = process.env.WS_RANGER_RUN2 === '0' ? { __RANGER_RUN2__: 'false' } : {};
 /**
  * WHAT THE GAME'S BUILDS SWITCH ON AS IT IS BUNDLED (switches read as its files load, so they cannot be put on as it starts): the
  * three new characters, the Brawler, the Warlock and the Tinkerer (game/brawler.ts, warlock.ts, tinkerer.ts), and the ranger's

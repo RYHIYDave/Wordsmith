@@ -12,6 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { godotLayout } from './godot_layout.mjs';
 
 const OUT = 'godot/assets/heroes';
 const MARKS = 'godot/assets/MARKS.txt';
@@ -48,6 +49,8 @@ for (const f of files) {
       delete pk.off;
       delete pk.len;
     }
+    // (each hero's lists where the Godot scripts read them: tools/godot_layout.mjs)
+    godotLayout(d);
     writeFileSync(join(OUT, f), JSON.stringify(d));
   } else writeFileSync(join(OUT, f), fileOf(mark, f));
   made.add(f);
