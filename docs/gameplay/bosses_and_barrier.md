@@ -2590,6 +2590,207 @@ can still walk out of each; none of his areas grew.
 - **His yes** to the film, and his switch goes on (`LIVE["ratking"] = true`).
 - Next by part h (item 7): the Scraper and the Quill together, then the Physician, then the Censor.
 
+## w. The Scraper, tuned (with the Quill)
+
+**HIS WORDS**: he has none of his own on floor 13's fight. Of every boss: “Bosses don’t really attack fast enough to get through
+barrier.  By the time they attack again it’s filled back up.” And of balancing each: “Then balance him.  Take damage speed and
+life into account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”. And: “And
+look at each boss and what they should be in terms of those metrics.”
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=scraper`, `--fear=`; branch build/tune-bosses-8, after the Rat King)
+to his BRUISER targets (part h, floor 13), **together with the Quill** (part x): the two are one fight, so both were tuned in the
+same runs, each weighed by his own moves and blows. His moves, their areas, their ultimate (the strip), his Leech and the Quill's
+writing over his wounds are as they are; only his numbers move. Today the fight run finds him light: his snap, his most common
+move, a tenth of a hero and warned 0.50 s (under the band); his scour warned 1.0 s and begun 4 times a minute; a careless player
+falls under once a fight (3). So his snap a little slower to come, his scour quicker and twice as often, his rush oftener, and his
+blows near twice as hard. **His own switch, `LIVE["scraper"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the
+game until he has seen the film and said yes (PICTURES FIRST: his scour plays quicker).
+
+**New for him and the Quill (Build, in the same branch):**
+
+- **The fight run reads floor 13's pair** (`check_boss_profile.gd`, `PAIR`): one fight of the two (the rest of the floor gone),
+  won when both are down; each boss's moves, warnings and blows counted to him (`hero.gd`'s `blow_log` now names whose blow it
+  was and its move: two fields read by the checks alone, nothing in the game changes); a mark that lands after its move has ended
+  (the Quill's ink lines, their ultimate's strip) named for its move; the good player strikes the nearer of the two and keeps to
+  him till the other is two tiles nearer; both tables printed; the switch side turns both switches (`WS_PROFILE_PAIR=own`, only
+  the one named). His snap read from its ring, his scour from its fan, his rush from the lane behind him, their strip from its
+  lane, as the game strikes them. The film (`--only=bossprofilefilm --boss=scraper` or `--boss=quill`) turns only the one named.
+- **Wired:** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`, `near`, `far`, `chain`, `hit`);
+  `scraper.gd` reads his first wait per move (`first`), and the strip's blow is his move "strip", for its own multiplier.
+- **A mismatch found and mended, behind his switch:** his scour's fan and his rush's wake (`act2/pair_marks.gd`) ran on their own
+  clock, so a quicker scour would have struck before its fan had filled (the fix of part v). With his switch on and a move
+  quicker, each now keeps his move's clock; with his switch off, nothing changes (the marks as today, line for line).
+- **As today** (part b, rule 8): their ultimate's pace (the strip, struck on the Quill's swoop: warned 1.57 s, outside the band,
+  set by the swoop), the Quill's writing over his wounds (2% of his life a second), his Leech (`check_boss_hit.gd`'s line reads
+  it with his switch off, as before), the floor's adds.
+
+### The final numbers (`boss_fear.gd`, "scraper")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (5916) | **×1.05 (6212)** | a good fight of the pair 62 s (60 today) |
+| hit (his blows) | ×1 | **×1.8** | his snap 15% of a hero (10% today) |
+| snap: rate | 1 | **0.83** | its ring 0.60 s before it shuts (0.50), into the band; his wait after it as today |
+| scour: rate, after, cooldown, first, hit | 1, 0.7 s, 8 s, 4 s, ×1 | **1.5, 0.05 s, 3.5 s, 2 s, ×0.8 (×1.44 in all)** | its fan 0.67 s before the claws come across (1.00); 8.2 a minute (4.1) |
+| rush: after, cooldown | 0.6 s, 11 s | **0.1 s, 4 s** | 1.7 a minute (1.1) |
+| strip (their ultimate): hit | ×1 | **×0.75 (×1.35 in all)** | his heaviest, 29% (21%) |
+| their ultimate's pace, the Quill's writing, his Leech | | **as today** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 13 test heroes, the careless player and the good one, against the two together;
+`--fixed-fps 30 --phone=1266x585 --touch=1`, headless; 6 Dec 2026; today from the first full run's switch-off side, tuned from
+the third, the Quill tuned with him (part x); 23 of the 24 fights won: the careless Warlock's not in 150 s, below). The good
+player's fight and the careless player's falls are of the pair, one fight.
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 25.9 (snap 16.2, scour 4.1, strip 3.2, rush 1.1) | **28.3** (snap 15.9, scour 8.2, strip 2.4, rush 1.7) | |
+| moves to dodge a minute (good) | 16.0 | **19.6** | 21 (held) |
+| warnings, s | snap 0.50, scour 1.00, rush 0.70, strip 1.57 | **snap 0.60, scour 0.67, rush 0.70, strip 1.57** | 0.6-0.7 |
+| good: hits taken a minute | 1.7 | **2.6** | 2.5 |
+| good: flasks, falls | 0, 0 | **0.5, 0.2** (the Mage once) | 1-2, 1 in 10 at most |
+| good: fight of the pair, s | 60 | **62** | 65 |
+| careless: falls, flasks, fight | 0.8, 2.3, 50 s | **5.8 (3.0 but for the Warlock), 3.0, 65 s** | 3 falls |
+| basic blow (his snap) | 10% | **15%** | 19% |
+| heaviest blow (their strip) | 21% | **29%** | 37% |
+| worst move or chain, top of roll | 27% (his scour, the Warrior) | **35% (their strip, the Brawler)** | 80% at most |
+| worst one harder blow | none harder | **35% (their strip)** | 60% at most |
+| his life | 5916 | **6212** | |
+
+Met, or within a fifth: his moves to dodge (19.6 of 21), his warnings (all but their strip, which the Quill's swoop sets), the
+good player's hits and fight, the careless player's falls (3.0 a hero but for the Warlock). **Not met: his snap** (15% of 19%),
+**his heaviest** (29% of 37%) **and the good player's flasks** (0.5 of 1-2). He is not fought alone: the Quill strikes the same
+hero in the same fight (3.4 times a minute, a fifth of a hero each, part x), so the good player takes six blows a minute from
+the two, and with his blows at ×1.9 (the second run) a good player fell 1 time in 3 (0.3; his 1 in 10 at most).
+His blows were held where the pair is fair, not where he would be alone. The careless Warlock, who stands still a few tiles off
+inside every snap and scour, did not win in 150 s tuned (20 falls), nor today in the second run (16 falls; in the first it won, falling none):
+the other five careless heroes fall 0 to 7 times, 3.0 a hero.
+
+**A finding for him, from the numbers:** today his snap never lands on a good player: its ring is small (a good player is out
+of it in under half a second at any warning in the band). What lands is his scour (its fan wide) and his rush. Tuned, his scour
+comes twice as often and quicker, each 18% of a hero: in the film it takes the good Warrior's Barrier and goes on into his life.
+His warnings are in the band, so a good player can still walk out of each; none of his areas grew.
+
+### What was favoured, and why
+
+- **His snap slower to come, not quicker.** It was warned 0.50 s, under the band; at ×0.83 its ring shows 0.60 s.
+- **His scour quicker and twice as often, and his heaviest move after their strip** (every 3.5 s, 8 today; at once after it, 0.05
+  s; first 2 s in, 4 today): his bruiser's wide move, the one a good player is caught by. At ×0.8 on his blows (×1.44 in all) it
+  stays under the cap at the top of its roll (41% of the Ranger at ×1.9 and ×0.8, the second run).
+- **His rush oftener** (every 4 s, 11 today): his move when the hero is behind him.
+- **Their strip ×0.75 on his blows** (×1.35 in all): their ultimate, 29% of a hero, the worst of his at 35%; at ×1.9 and ×0.7 it
+  was a little lighter, at ×2.0 and ×0.7 (try E) 33%.
+- **His blows ×1.8, not ×1.9 or ×2.0:** the pair together (above).
+- **His life ×1.05**: the good fight of the pair 60 s today, 62 tuned (part h's 65; part h foresaw it a little down from 77 s, a
+  figure of the model's; the run finds it shorter).
+
+### The tries (both switches on; one fight a hero a player; A to D three heroes, the Warrior, the Mage and the Tinkerer; E and the full runs six)
+
+| Try | What changed | Scraper: to dodge, good hits, basic, heaviest, worst | Quill: to dodge, good hits, basic, heaviest, worst | Good fight; careless falls |
+|---|---|---|---|---|
+| A | Scraper: hit 1.9, snap ×0.8, scour ×1.5 every 4 s, rush every 5 s, waits 0.1 s, strip ×0.6; Quill: hit 2.6, stab ×1.1, lines every 4 s ×1.5, lines burst 0.35 s after laid, waits 0.1 s | 18.5, 0.0, 22%, 24%, 43% | 17.0, 1.9, 16%, 19%, 42% | 50 s; 5.3 |
+| B | both life ×1.15; Scraper: hit 1.7, snap ×0.83, scour ×1.67 every 2.5 s, first 2 s, rush every 4 s, waits 0.05; Quill: stab ×1.2, lines ×1.2 every 3 s ×1.6, burst 0.32 s | 22.7, 2.4, 15%, 24%, 38% | 15.6, **4.9**, 16%, 26%, 48% | 69 s; 4.0 |
+| C | Scraper hit 1.9; Quill stab ×1.1, burst 0.37 s | 19.9, 3.0, 15%, 29%, 37% | 13.1, 2.6, 17%, 27%, 47% | 62 s; 5.3 |
+| D | Scraper's wait after his snap 0.3 s; the Quill's after its stab 0.25 s | 21.0, 2.3, 15%, 22%, 31% | 12.8, 2.4, 16%, 24%, 47% | 78 s; 4.7 |
+| First full run | life ×1.05 both; Scraper: hit 1.8, scour ×1.5 every 3.5 s ×0.85, strip ×0.75; Quill: hit 2.6, lines every 2.5 s ×1.5 | 20.6, 2.1, 15%, 31%, 35% | 18.0, 3.0, 14%, 21%, 44% | 62 s; 2.7 |
+| E | Scraper: hit 2.0, scour ×0.8, strip ×0.7; Quill: hit 3.0, lines ×1.6 | 17.4, 1.7, 18%, 33%, 49% | 16.0, 3.4, 20%, 31%, **91% (one blow 76%)** | 60 s; 4.2 |
+| Second full run | Scraper: hit 1.9, strip ×0.7; Quill: hit 2.8, lines ×1.4 | 19.0, **3.5**, 18%, 23%, 41% | 14.1, 2.7, 16%, 23%, 50% | 73 s; 3.2 (good falls 0.3) |
+| **The table** | Scraper: hit 1.8, strip ×0.75 | **19.6, 2.6, 15%, 29%, 35%** | **14.6, 3.4, 21%, 21%, 50%** | **62 s; 5.8 (3.0 but for the Warlock)** |
+
+(The runs are noisy, ±3 moves a minute and ±1 hit: one fight a hero, and the bosses' words rolled each fight; past rule 3, or far
+past a target, in bold.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=scraper`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`, `WS_PROFILE_FILM_FROM=1`,
+  `WS_PROFILE_FILEWORDS=1`, xvfb, opengl3; 15 frames a second): the good Warrior against the two, 30 s his switch off and then on
+  (the Quill's as today in both): `scraper_switch_off.mp4`, `scraper_switch_on.mp4`, `scraper_off_beside_on.mp4` (left today,
+  right tuned), `contact_off.png` and `contact_on.png`. The film's pair is floor 13's (the Guarding Leeching Scraper, the Pulling
+  Twin Quill). Off: fifteen moves of his (his snap twelve times, his scour twice, his rush), his snap warned 0.50 s, his scour 1.0;
+  none lands on the Warrior (his life and Barrier whole throughout), and the Scraper's life goes from 5916 to about 2300. On:
+  fifteen moves (his snap seven times, his scour five times, his rush three times), his snap warned 0.60 s, his scour 0.67, his
+  rush 0.70; four land (his scour three times, 19 to 22%, his rush once, 21%): the Warrior.s Barrier worn to 5, later broken, his life down
+  to 382 of 513; the Scraper's life from 6212 to about 3260.
+- **His yes** to the film, and his switch goes on (`LIVE["scraper"] = true`); his life (×1.05) into the floor 13 file then. Best
+  with the Quill's (part x): they were tuned as one fight.
+- Then the Quill (part x).
+
+## x. The Quill, tuned (with the Scraper)
+
+**HIS WORDS**: as part w's: he has none of his own on floor 13's fight.
+
+Tuned by Build in the same runs as the Scraper (part w), to its QUICK targets (part h, floor 13). Its stab, its ink lines, its
+flights, its writing over the Scraper's wounds and its swoop are as they are; only its numbers move. Today the fight run finds it
+all but harmless to a good player: its ink lines burst 0.6 s after each is laid, 0.82 s from its stroke (over the band), and a
+good player is struck by it once in five minutes (0.2 a minute); every blow of its a fourteenth of a hero (7%). So its stab and its
+lines quicker, its lines oftener and bursting sooner, and its blows near three times as hard (its lines near four). **Its own
+switch, `LIVE["quill"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and
+said yes (PICTURES FIRST: its moves play quicker).
+
+**New for it (Build, in the same branch):** it is of the act1 kind (as the Scraper); `quill.gd` adds `lineBurst` (how long after
+an ink line is laid it bursts, 0.6 s today), each line laid on its move's clock, and each line's blow its move "lines", for its
+own multiplier. **A mismatch found and mended, behind its switch:** its ink lines were laid and burst on their own clock (as his
+scour's fan, part w); with its switch on and its move quicker, each line keeps the move's clock, its stroke and its burst drawn
+with it (`pair_marks.gd`); with its switch off, nothing changes. **The fight run** reads each ink line from its line, from the
+moment it is laid to its burst.
+
+### The final numbers (`boss_fear.gd`, "quill")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (4350) | **×1.05 (4568)** | the pair's fight, part w |
+| hit (its blows) | ×1 | **×2.8** | its stab 21% of a hero (7% today) |
+| stab: rate, after | 1, 0.5 s | **1.15, 0.25 s** | its ring 0.52 s before the nib strikes (0.60) |
+| lines: rate, after, cooldown, hit | 1, 0.6 s, 9 s, ×1 | **1.2, 0.05 s, 2.5 s, ×1.4 (×3.92 in all)** | 6.4 a minute (3.2) |
+| lineBurst (each line's burst after it is laid) | 0.6 s | **0.37 s** | each line 0.55 s from its stroke to its burst (0.82) |
+| its flights, its writing over the Scraper, its swoop | | **as today** | |
+
+### The final table: today, tuned, target
+
+The same runs as part w's (today from the first full run's switch-off side, tuned from the third).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 37.3 (stab 12.4, takeoff, flight and landing 4.1 each, lines 3.2, swoop 3.2, writing 0.9) | **44.0** (stab 14.0, lines 6.4, takeoff, flight and landing 3.6 each, swoop 2.3, writing 1.3) | |
+| moves to dodge a minute (good) | 13.6 | **14.6** | 31 (held) |
+| warnings, s | stab 0.60, lines 0.82 | **stab 0.52, lines 0.55** | 0.5-0.6 |
+| good: hits taken a minute | 0.2 | **3.4** | 3.2 |
+| good: flasks, falls; fight of the pair | 0, 0; 60 s | **0.5, 0.2; 62 s** (part w) | 1-2, 1 in 10 at most; 65 |
+| basic blow (its stab) | 7% | **21%** | 21% |
+| heaviest blow (its lines) | 7% (its stab) | **21%** (its lines and its stab alike) | 37% |
+| worst move or chain, top of roll | 14% (its stab, the Warrior) | **50% (its lines, the Ranger)** | 80% at most |
+| worst one harder blow | none harder | **50% (its lines)** | 60% at most |
+| its life | 4350 | **4568** | |
+
+Met: its warnings (both in the band), the good player's hits, its stab. **Not met: its moves to dodge** (14.6 of 31) **and its
+heaviest** (21% of 37%). Its moves to dodge are its stab and its lines; its flights (a takeoff, a flight and a landing 3.6 times
+a minute), its writing and its swoop are their ultimate's and its own, as today, and nothing to dodge. Its stab begins almost as
+one ends (0.25 s after) and its lines every 2.5 s; more would need its stab shorter than its picture (1.0 s today, 0.87 s tuned),
+or its warnings under the band (the Cantor's and the Mist Wolf's lesson, parts q and s). Its lines are held by rule 3: at ×3.0
+and ×1.6 (try E) a line took 76% of the Warrior and a chain of them 91%; at ×2.8 and ×1.4 the worst is 50%.
+
+### What was favoured, and why
+
+- **Its stab and its lines into the band**, its lines bursting sooner after each is laid (`lineBurst` 0.37: each line 0.55 s
+  from its stroke to its burst), not played slower: the band's floor, 0.5 s, was tried (try B) and the good player was struck
+  4.9 times a minute.
+- **Its lines oftener and heavier** (every 2.5 s, 9 today; ×1.4 on its blows): what lands on a good player, the quick boss's
+  heavy move; held by rule 3 (above).
+- **Its blows ×2.8**: its stab a fifth of a hero (part h's 21%).
+- **Its life ×1.05**: the pair's fight (part w).
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=quill`, as part w's): the good Warrior against the two, 30 s its switch off and
+  then on (the Scraper's as today in both): `quill_switch_off.mp4`, `quill_switch_on.mp4`, `quill_off_beside_on.mp4` (left today,
+  right tuned), `contact_off.png` and `contact_on.png`. Off: eighteen moves of its (its stab nine times, its lines twice, two
+  flights, its writing), its stab warned 0.60 s, its lines 0.82; one ink line lands (7%); its life from 4350 to about 1800. On:
+  eleven moves (its stab eight times, its lines three times), its stab warned 0.52 s, its lines 0.55; one ink line lands, 34% (the
+  Warrior's Barrier broken, his life down to 445 of 513), and the Warrior fells it before the film ends (it stays on the ground: no flight in it).
+- **His yes** to the film, and its switch goes on (`LIVE["quill"] = true`); its life (×1.05) into the floor 13 file then.
+- Next by part h (item 7): the Physician, then the Censor.
+
 ## The choice for him
 
 **Part h's (1 Dec 2026, latest).** Two, as pop-ups, our pick first:

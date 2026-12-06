@@ -57,6 +57,8 @@ const WC := preload("res://scripts/act1/warchief.gd")
 const MW := preload("res://scripts/act1/mistwolf.gd")
 const CR := preload("res://scripts/act2/crier.gd")
 const RK := preload("res://scripts/act2/ratking.gd")
+const SR := preload("res://scripts/act2/scraper.gd")
+const QL := preload("res://scripts/act2/quill.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -66,6 +68,12 @@ const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fles
 	"warchief": 9, "mistwolf": 9}
 ## (the side bosses: not the floor's boss, picked by kind)
 const SIDE := ["warchief", "mistwolf"]
+## FLOOR 13'S PAIR, the Scraper and the Quill (act2/scraper.gd, quill.gd): one fight of the two, each picked by his kind, each
+## weighed by his own (his moves begun and to dodge, his warnings, his blows on the hero: hero.gd blow_log `by`; a minute of his
+## own life in the fight), the fight's length, flasks and falls the pair's; `--boss=scraper` or `--boss=quill`, both tables
+## printed. The run's switch side turns both their switches (tuned together); WS_PROFILE_PAIR=own turns only the one named. The
+## player goes for the nearer of the two (kept on him till the other is 2 tiles nearer, or he falls).
+const PAIR := {"scraper": "quill", "quill": "scraper"}
 
 ## PART H'S TARGETS, boss by boss (its targets table): moves to dodge a minute; warnings, s; a good player's hits taken a minute;
 ## basic blow and heaviest, % of a usual hero whole; a good player's fight, s; a careless player's falls; a good player's flasks.
@@ -113,6 +121,11 @@ var _eye_seen := {}
 var _eye_moves := {}
 ## (the boss of this fight, as picked: the film's line reads his life)
 var _boss = null
+## (floor 13's pair: the other of the two in this fight, null none; the one the player goes for; each fight's record of the other,
+## by side and player, for his own table)
+var _partner = null
+var _tg_pick = null
+var _res2 := {}
 
 
 func _put(s: String) -> void:
@@ -214,21 +227,38 @@ func run(main, hero, d: String) -> void:
 	_put("THE PROFILE RUN: %s (floor %d), heroes %s, players %s, the switch %s; the good player reacts in %.2f s; %s" % [kind, f,
 		" ".join(classes), " ".join(players), " then ".join(sides), REACT,
 		"the FEAR table as it stands" if over.is_empty() else "the run's own numbers: %s" % str(over)])
+	var mate: String = PAIR.get(kind, "")
+	var mate_live: bool = Fear.live(mate) if mate != "" else false
+	var both: bool = mate != "" and OS.get_environment("WS_PROFILE_PAIR") != "own"
+	_res2 = {}
 	for side in sides:
 		Fear.BOSS_FEAR = side == "on"
 		Fear.set_live(kind, side == "on")
+		if both:
+			Fear.set_live(mate, side == "on")
 		res[side] = {}
+		_res2[side] = {}
 		for player in players:
 			res[side][player] = []
+			_res2[side][player] = []
 			for cls in classes:
 				seed(7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
 				var rec: Dictionary = await _fight(cls, f, player, cap)
 				res[side][player].append(rec)
+				_res2[side][player].append(rec.get("mate", {}))
 	Fear.BOSS_FEAR = was_fear
 	Fear.set_live(kind, was_live)
+	if mate != "":
+		Fear.set_live(mate, mate_live)
 	HeroS.BOSS_HIT_HARDER = was_hard
 	M.visit_roll = was_roll
 	_table(res, sides, players)
+	if mate != "":
+		# (the other of the pair, from the same fights: his own table)
+		var me := kind
+		kind = mate
+		_table(_res2, sides, players)
+		kind = me
 	_put("")
 	_put("it took %.1f minutes" % ((Time.get_ticks_msec() - t_start) / 60000.0))
 	var fa := FileAccess.open("%s/bossprofile_%s.txt" % [dir, kind], FileAccess.WRITE)
@@ -249,8 +279,19 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	if boss == null or str(boss.kind) != kind:
 		_put("floor %d: no %s here (%s)" % [f, kind, "none" if boss == null else str(boss.kind)])
 		return {}
+	# (FLOOR 13'S PAIR: the other of the two kept, the rest of the floor gone)
+	var mate = null
+	_partner = null
+	_tg_pick = null
+	if PAIR.has(kind):
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and str(m.kind) == PAIR[kind] and m.pack_id == boss.pack_id:
+				mate = m
+		_partner = mate
+		if mate == null:
+			_put("floor %d: no %s beside the %s (%s)" % [f, PAIR[kind], kind, ", ".join(M._monsters.list.filter(func(x): return is_instance_valid(x) and x.boss).map(func(x): return "%s pack %d dead %s" % [x.kind, x.pack_id, x.dead]))])
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m != boss:
+		if is_instance_valid(m) and m != boss and m != mate:
 			m.queue_free()
 	await M._wait(0.2)
 	_plain()
@@ -280,7 +321,18 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
 		# own place, not the game's, where she is woken as he comes up onto her eyrie)
 		boss.wake_up()
+	if mate != null:
+		# (the pair woken together as the fight begins, the hero set down before them where both see him)
+		boss.wake_up()
+		mate.wake_up()
 	h._place()
+	# (what the record keeps of each, read now: the one who falls first is gone from the floor before the fight ends)
+	var b_life: float = boss.max_life
+	var b_basic := _basic_id(boss)
+	var b_words := ", ".join(boss.words.map(func(w): return str(w)))
+	var m_life: float = mate.max_life if mate != null else 0.0
+	var m_basic := _basic_id(mate) if mate != null else ""
+	var m_words := ", ".join(mate.words.map(func(w): return str(w))) if mate != null else ""
 	var good := player == "good"
 	var whole: float = h.max_barrier + h.max_life
 	var melee: bool = cls in ["warrior", "brawler"]
@@ -322,8 +374,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var film_i := 0
 	# (WS_PROFILE_FILM_FROM: the film begins this many seconds into the fight, the fight played unfilmed till then; 0)
 	var film_from := float(OS.get_environment("WS_PROFILE_FILM_FROM")) if film_dir != "" and OS.has_environment("WS_PROFILE_FILM_FROM") else 0.0
+	# (FLOOR 13'S PAIR: the other's own record, kept as the boss's is; and how long each was alive in the fight)
+	var ms := {"prev": null, "begun": 0, "ids": [], "chained": 0, "landed": [], "blows": [], "groups": [], "group": null, "warned": [], "alive": 0.0}
+	var alive_t := 0.0
+	var paired: bool = mate != null
 	# (a film ends as he falls, too: the Carrion Queen's, 5 Dec 2026, filmed on past her fall, never began its next side)
-	while (t < cap and not boss.dead) if film_dir == "" else (t < film_for + film_from and not boss.dead):
+	while (t < cap and not _all_down(boss, mate, paired)) if film_dir == "" else (t < film_for + film_from and not _all_down(boss, mate, paired)):
 		if film_dir != "" and t >= film_from:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
@@ -332,8 +388,32 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		frame += 1
-		var act_now = _act(boss)
-		if OS.has_environment("WS_PROFILE_TRACE") and int(t / 5.0) != int((t - dt) / 5.0):
+		var b_on: bool = is_instance_valid(boss) and not boss.dead
+		var m_on: bool = paired and is_instance_valid(mate) and not mate.dead
+		# (the one of the pair still standing, for what reads the floor through a boss)
+		var lead = boss if b_on or not m_on else mate
+		if b_on:
+			alive_t += dt
+		var act_now = _act(boss) if b_on else null
+		if m_on:
+			ms["alive"] = float(ms["alive"]) + dt
+			var mact = _act(mate)
+			if mact != null and not is_same(mact, ms["prev"]):
+				ms["begun"] = int(ms["begun"]) + 1
+				ms["ids"].append(_id_of(mate, mact))
+				if ms["prev"] != null:
+					ms["chained"] = int(ms["chained"]) + 1
+					if ms["group"] != null:
+						ms["group"]["mv"].append(_id_of(mate, mact))
+				else:
+					ms["group"] = {"mv": [_id_of(mate, mact)], "took": 0.0, "top": 0.0, "fell": false}
+					ms["groups"].append(ms["group"])
+				mact["_pn"] = 0
+				_act_danger(mate, mact, t, dangers, ms["warned"])
+			ms["cur"] = mact
+		else:
+			ms["cur"] = null
+		if b_on and OS.has_environment("WS_PROFILE_TRACE") and int(t / 5.0) != int((t - dt) / 5.0):
 			var tg0: Dictionary = _target(boss)
 			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s; the target %.1f tiles off (r %.1f, real %s), the hero at %s" % [t, player,
 				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act,
@@ -367,16 +447,50 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			var took: float = float(lb.get("barrier", 0.0)) + float(lb.get("dmg", 0.0))
 			if not lb.get("bo", false):
 				continue
+			if paired and lb.get("by") != null and is_same(lb.get("by"), mate):
+				# (FLOOR 13'S PAIR: the other's blow, his own record's)
+				var mon = ms["cur"] if ms["cur"] != null else ms["prev"]
+				var mk := _pair_mark(mate, mon, lb)
+				var mi := 0
+				if mk != "":
+					mi = 1
+					ms["landed"].append({})
+				elif mon != null:
+					mon["_pn"] = int(mon.get("_pn", 0)) + 1
+					mi = mon["_pn"]
+					if not ms["landed"].any(func(x): return is_same(x, mon)):
+						ms["landed"].append(mon)
+				else:
+					ms["landed"].append({})
+				var mmv := mk if mk != "" else (_id_of(mate, mon) if is_instance_valid(mate) else "")
+				var mfell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
+				var mtop: float = took * float(lb.get("roll_k", 1.0))
+				ms["blows"].append({"t": t, "mv": mmv, "idx": mi, "share": took / whole, "top": mtop / whole, "hard": float(lb.get("hard", 1.0)), "fell": mfell})
+				if OS.has_environment("WS_PROFILE_TRACE"):
+					print("BOSSPROFILE trace %s %.2f landed (the %s) %s #%d (%.0f%%; x%.2f)" % [player, t, PAIR[kind], mmv, mi, took / whole * 100.0, float(lb.get("hard", 1.0))])
+				if ms["group"] == null:
+					ms["group"] = {"mv": [mmv], "took": 0.0, "top": 0.0, "fell": false}
+					ms["groups"].append(ms["group"])
+				ms["group"]["took"] += took / whole
+				ms["group"]["top"] += mtop / whole
+				ms["group"]["fell"] = ms["group"]["fell"] or mfell
+				pl -= float(lb.get("dmg", 0.0))
+				continue
 			var on_act = act_now if act_now != null else prev_act
+			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
+			var pk := _pair_mark(boss, on_act, lb) if paired else ""
 			var idx := 0
-			if on_act != null:
+			if pk != "":
+				idx = 1
+				landed_acts.append({})
+			elif on_act != null:
 				on_act["_pn"] = int(on_act.get("_pn", 0)) + 1
 				idx = on_act["_pn"]
 				if not landed_acts.any(func(x): return is_same(x, on_act)):
 					landed_acts.append(on_act)
 			else:
 				landed_acts.append({})
-			var mv := _id_of(boss, on_act)
+			var mv := pk if pk != "" else _id_of(boss, on_act)
 			if kind == "eye":
 				# (his fight's own name for what struck: colossus.gd _handle keeps it)
 				mv = str(boss.h2.a1.get("lastBy", ""))
@@ -399,6 +513,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		if act_now == null:
 			group = null
 		prev_act = act_now
+		if ms["cur"] == null:
+			ms["group"] = null
+		ms["prev"] = ms["cur"]
 		# (fallen, and up again: his life full at once from under half, no flask drunk)
 		if h.life >= h.max_life - 0.5 and pl < h.max_life * 0.5 and not drank:
 			falls += 1
@@ -413,6 +530,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			if p.has("_pf"):
 				continue
 			p["_pf"] = true
+			if m_on and is_same(p.get("src"), mate):
+				# (FLOOR 13'S PAIR: what the other lays, his own warnings)
+				_mark_danger(mate, p, t, dangers, ms["warned"])
+				continue
+			if not b_on:
+				continue
 			# (the Ossuary Amalgamation's skulls and floor arms carry its blow, not itself: read as its own)
 			if p.get("src") == boss or p.get("of") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
 				_mark_danger(boss, p, t, dangers, warned)
@@ -430,14 +553,16 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				if str(p["kind"]) == "fm_shards" and p.get("of") == boss and not is_nan(float(p["aim2"])) and not p.has("_pf2"):
 					p["_pf2"] = true
 					_fm_fan(boss, p, 1, t, dangers, warned)
-		dangers = dangers.filter(func(x): return t < float(x["until"]) and (x.get("act") == null or is_same(x["act"], _act(boss))))
+		# (a danger kept while its move is: the move of the boss whose it is, `b`; his gone, it is gone)
+		dangers = dangers.filter(func(x): return t < float(x["until"]) and (x.get("act") == null or (is_instance_valid(x.get("b", boss)) and not x.get("b", boss).dead and is_same(x["act"], _act(x.get("b", boss))))))
 		# (the player's hands)
-		# (what he goes for: the boss; the Drowned Eye's nearest tentacle his blows reach, or his body in phase 3)
-		var tg: Dictionary = _target(boss)
+		# (what he goes for: the boss; the Drowned Eye's nearest tentacle his blows reach, or his body in phase 3; floor 13's pair the
+		# nearer of the two)
+		var tg: Dictionary = _target(lead)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
 		var tr: float = float(tg["r"])
-		var esc := _escape(boss, dangers, t) if good else {}
+		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
 			if cls == "brawler" and h.kit != null and not (h.kit.mv.is_empty() and h.kit.queue.is_empty() and h.kit.globes.is_empty()) and not (not h.kit.mv.is_empty() and h.kit.mv.get("id") == "dodge"):
@@ -470,7 +595,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		if out_of != null:
 			var marked: bool = melee and mark_t >= out_marks
 			if not marked and dl < 4.6:
-				var aw: Vector2 = -to.normalized() if dl > 0.01 else -boss.face
+				var aw: Vector2 = -to.normalized() if dl > 0.01 else -lead.face
 				h.auto_dir = Iso.to_screen(aw.x, aw.y).normalized()
 				h.auto_attack = false
 				h.auto_whirl = false
@@ -483,7 +608,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (never back into what is still to strike: not a step nearer, nor a swing that would carry him into it)
 			var nxt: Vector2 = h.world + to.normalized() * 0.6
 			for x in dangers:
-				if t >= float(x["born"]) + REACT and _inside(boss, x, nxt):
+				if t >= float(x["born"]) + REACT and _inside(lead, x, nxt):
 					held_off = true
 		if go and not held_off:
 			var wd := to.normalized()
@@ -504,24 +629,54 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	if M._touch != null:
 		M._touch.on = touch_was
 	var mins := maxf(t, 1.0) / 60.0
-	var rec := {"cls": cls, "player": player, "won": boss.dead, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
+	# (floor 13's pair: each a minute of his own life in the fight)
+	if paired:
+		mins = maxf(alive_t, 1.0) / 60.0
+	var won: bool = _all_down(boss, mate, paired)
+	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
-		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": boss.max_life,
-		"basic": "slam" if kind == "eye" else _basic_id(boss)}
+		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
+		"basic": "slam" if kind == "eye" else b_basic}
 	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows); his words: %s" % [
-		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if boss.dead else "NOT WON", t, boss.max_life, falls, flasks, evades,
-		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size(), ", ".join(boss.words.map(func(w): return str(w)))])
+		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if won else "NOT WON", t, b_life, falls, flasks, evades,
+		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size(), b_words])
+	if paired:
+		var mm := maxf(float(ms["alive"]), 1.0) / 60.0
+		rec["mate"] = {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
+			"begun": int(ms["begun"]) / mm, "begun_ids": ms["ids"], "chained": ms["chained"], "warned": ms["warned"], "dodge_n": ms["warned"].size() / mm,
+			"hits": ms["landed"].size() / mm, "blows": ms["blows"], "groups": ms["groups"], "whole": whole, "life": m_life, "basic": m_basic}
+		_put("        the %s beside him: alive %3.0f s of it (his life %d), he %3.0f s; moves begun %4.1f a minute, to dodge %4.1f; landed %4.1f moves a minute (%d blows); his words: %s" % [
+			PAIR[kind], float(ms["alive"]), m_life, alive_t, rec["mate"]["begun"], rec["mate"]["dodge_n"], rec["mate"]["hits"], ms["blows"].size(), m_words])
 	return rec
 
 
-## The boss of this fight: the floor's boss; a side boss (SIDE), the first of his kind on the floor.
+## The boss of this fight: the floor's boss; a side boss (SIDE), the first of his kind on the floor; floor 13's pair (PAIR), the
+## one of the two named (the floor's boss is the Scraper: `--boss=quill` films the Quill).
 func _boss_of():
 	if not kind in SIDE:
-		return M._d_boss()
+		var fb = M._d_boss()
+		if fb == null or str(fb.kind) == kind or not PAIR.has(kind):
+			return fb
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and str(m.kind) == kind:
 			return m
 	return null
+
+
+## Whether the fight is over: he is down (fallen, or gone from the floor), and floor 13's other of the pair with him.
+static func _all_down(boss, mate, paired: bool) -> bool:
+	var b_down: bool = not is_instance_valid(boss) or boss.dead
+	return b_down and (not paired or not is_instance_valid(mate) or mate.dead)
+
+
+## (FLOOR 13'S PAIR) A blow of a mark of his that lands after its move (the Quill's ink lines, their ultimate's strip): its move's
+## id, by the name the mark carries (hero.gd blow_log `fm`); "" if it is the move he is making, or carries none.
+static func _pair_mark(b, on_act, lb: Dictionary) -> String:
+	var fm := str(lb.get("fm", ""))
+	if fm == "" or not is_instance_valid(b):
+		return ""
+	var id := "%s:%s" % [b.kind, fm]
+	return "" if on_act != null and _id_of(b, on_act) == id else id
 
 
 ## His first move that is not brought by the rules: his basic blow's.
@@ -544,6 +699,41 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	var id := str(a["id"])
 	var rate := float(act.get("rate", 1.0))
 	var d := {}
+	if PAIR.has(str(boss.kind)):
+		# (FLOOR 13'S PAIR, each turned no more once a move is begun (act1.gd start_act), each read from his start to its blow as
+		# act2/scraper.gd and quill.gd strike. The Scraper's snap the ring where its claw shuts (3.4 tiles before it, 0.3 to its
+		# right); its scour the fan before it (4 tiles, 82 degrees either side), struck as a claw comes across from its edge to its
+		# middle; its rush the lane behind it (7.4 tiles back, 1.3 either side), struck as it shoots back; their ultimate's strip,
+		# from its start, the box it scrapes (3 to 9 tiles before it, 0.85 either side), struck as the burst runs back along it
+		# once the Quill has written it to its end. The Quill's stab the ring before it (2.4 tiles); its ink lines read as each is
+		# laid (_mark_danger); its flights, landing, writing and swoop strike nothing)
+		var e := SR.HERO_R * 0.5 + PAD
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		match id:
+			"scraper:snap":
+				d = {"shape": "circle", "c": SR.ahead(at, f, SR.SNAP_AT.x, SR.SNAP_AT.y), "r": SR.SNAP_R + e, "len": SR.SNAP_HIT / rate,
+					"until": t + (SR.SNAP_HIT + 0.05) / rate}
+			"scraper:scour":
+				var half := deg_to_rad(SR.SCOUR_HALF)
+				d = {"shape": "sector", "at": at, "face": f, "hand": 1, "r": SR.SCOUR_REACH + e, "b0": -half - 0.1, "b1": half + 0.1,
+					"len": float(SR.SCOUR["sweep"][0]) / rate, "until": t + (float(SR.SCOUR["sweep"][1]) + 0.05) / rate}
+			"scraper:rush":
+				d = {"shape": "lane", "at": at, "face": -f, "hand": 1, "f0": -e, "f1": SR.RUSH_LANE + e, "l0": -SR.RUSH_HALF - e, "l1": SR.RUSH_HALF + e,
+					"len": float(SR.RUSH["go"]) / rate, "until": t + (float(SR.RUSH["stop"]) + 0.05) / rate}
+			"scraper:strip":
+				# (the Quill waits at its far end: it swoops as the strip is `start` in, writes it to its end, and it bursts after)
+				var pre: float = float(SR.COMBO["start"]) / rate + float(QL.SWOOP["stop"]) / QL.COMBO_RATE + SR.STRIP_BURST_AFTER / float(SR.COMBO["rate"])
+				var run: float = (SR.STRIP_BURST_RUN + SR.STRIP_BURST_FOR) / float(SR.COMBO["rate"])
+				d = {"shape": "lane", "at": at, "face": f, "hand": 1, "f0": SR.STRIP_FROM - e, "f1": SR.STRIP_FROM + SR.STRIP_TILES + e,
+					"l0": -SR.STRIP_HALF - e, "l1": SR.STRIP_HALF + e, "len": pre, "until": t + pre + run + 0.05}
+			"quill:stab":
+				d = {"shape": "circle", "c": at + f * QL.STAB_AT, "r": QL.STAB_R + e, "len": QL.STAB_HIT / rate, "until": t + (QL.STAB_HIT + 0.05) / rate}
+			_:
+				return
+		d["label"] = id
+		_born(boss, d, t, dangers, warned)
+		return
 	if kind == "chained":
 		match id:
 			"lash":
@@ -851,6 +1041,12 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					# ledges, not counted)
 					var left: float = float(RK.SLUICES["burst"]) - float(p["t"])
 					d = {"shape": "fn", "fn": _rk_sluice.bind(p), "len": maxf(0.0, left), "until": t + maxf(0.0, left) + float(RK.FLOOD["runs"]), "label": "sluice", "quiet": true}
+				"quill:line":
+					# (FLOOR 13: one of the Quill's ink lines, laid across the floor before it as its stroke is made (5.2 long, a little
+					# slanted), bursting `burst` after it is laid (its stroke and 0.6 s today): each its own warning, as each toll is)
+					var left: float = float(p.get("burst", QL.LINE_STROKE + QL.LINE_BURST_AFTER)) - float(p["t"])
+					d = {"shape": "fn", "fn": _ql_line.bind(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["c"])), "len": left,
+						"until": t + left + QL.LINE_BURST_FOR + 0.05, "label": "quill:lines"}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1109,6 +1305,19 @@ static func _cr_first_front(p: Dictionary, q: Vector2) -> float:
 
 ## (THE RAT KING's roll: its lane from behind where he curls to where it stops, as wide as the ball; and the ring where he bursts
 ## open; the player's margin on each)
+## (the Quill's ink line `i`, as quill.gd on_line reads it, the player's margin on it)
+static func _ql_line(q: Vector2, at: Vector2, u: Vector2, i: int) -> bool:
+	var d := q - at
+	var fwd := d.x * u.x + d.y * u.y
+	var s := d.x * u.y - d.y * u.x
+	var half := QL.LINE_LONG / 2.0
+	var e := QL.HERO_R * 0.5 + PAD
+	if absf(s) > half + e:
+		return false
+	var mid: float = float(QL.LINES_AT[i]) + (0.25 * (i - 1) * clampf(s, -half, half)) / half
+	return absf(fwd - mid) <= QL.LINE_HALF + e
+
+
 static func _rk_roll(q: Vector2, at: Vector2, f: Vector2, run: float) -> bool:
 	var r: Vector2 = Chained.from_figure(at, f, 1, q)
 	var R: Dictionary = RK.ROLL9
@@ -1194,6 +1403,9 @@ static func _fm_ring(q: Vector2, at: Vector2, aim: float, group: Array) -> bool:
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
 	# (a mark that shows a moment after it is laid: `show` seconds on)
 	d["born"] = t + float(d.get("show", 0.0))
+	# (whose it is: floor 13's pair each his own)
+	if not d.has("b"):
+		d["b"] = boss
 	d["strike"] = float(d["born"]) + float(d["len"])
 	if not d.has("act"):
 		d["act"] = null
@@ -1205,7 +1417,9 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 
 func _inside(boss, d: Dictionary, p: Vector2) -> bool:
 	if d["shape"] == "circle":
-		var c: Vector2 = boss.world if d.get("follow", false) else d["c"]
+		if d.get("follow", false) and not is_instance_valid(d.get("b", boss)):
+			return false
+		var c: Vector2 = d.get("b", boss).world if d.get("follow", false) else d["c"]
 		return p.distance_to(c) <= float(d["r"])
 	if d["shape"] == "fn":
 		return bool(d["fn"].call(p))
@@ -1284,6 +1498,18 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 ## What the player goes for: {at, r, real}. The boss; for the Drowned Eye the nearest of his tentacles his blows reach now, or his
 ## body in phase 3 where it is reached; none (between his phases): the stone's back edge, his middle, and no swing.
 func _target(boss) -> Dictionary:
+	if PAIR.has(kind):
+		# (FLOOR 13'S PAIR: the nearer of the two standing; kept on him till the other is 2 tiles nearer, or he falls)
+		var stand: Array = [_boss, _partner].filter(func(x): return x != null and is_instance_valid(x) and not x.dead)
+		if stand.is_empty():
+			return {"at": boss.world, "r": float(boss.r), "real": false}
+		var near = stand[0]
+		for x in stand:
+			if h.world.distance_to(x.world) < h.world.distance_to(near.world):
+				near = x
+		if not is_instance_valid(_tg_pick) or not stand.has(_tg_pick) or h.world.distance_to(near.world) < h.world.distance_to(_tg_pick.world) - 2.0:
+			_tg_pick = near
+		return {"at": _tg_pick.world, "r": float(_tg_pick.r), "real": true}
 	if kind != "eye":
 		return {"at": boss.world, "r": float(boss.r), "real": true}
 	var f = boss.h2.a1.get("fight")
@@ -1635,6 +1861,11 @@ func film(main, hero, d: String) -> void:
 			var b = _boss
 			now.text = "The %s: life %d / %d,  Barrier %d / %d%s" % [cls.capitalize(), int(ceilf(h.life)), int(h.max_life), int(ceilf(h.barrier)), int(h.max_barrier),
 				("\nThe boss: life %d / %d" % [int(ceilf(b.life)), int(b.max_life)]) if b != null and is_instance_valid(b) else ""]
+			# (floor 13's pair: each by name)
+			var p2 = _partner
+			if PAIR.has(kind) and b != null and is_instance_valid(b) and p2 != null and is_instance_valid(p2):
+				now.text = "The %s: life %d / %d,  Barrier %d / %d\nThe %s: life %d / %d,  the %s: life %d / %d" % [cls.capitalize(), int(ceilf(h.life)), int(h.max_life),
+					int(ceilf(h.barrier)), int(h.max_barrier), kind.capitalize(), int(ceilf(b.life)), int(b.max_life), PAIR[kind].capitalize(), int(ceilf(p2.life)), int(p2.max_life)]
 		M.get_tree().process_frame.connect(tell)
 		M.add_child(layer)
 		# (WS_PROFILE_FILM_PLAYER: "careless" films the careless player instead; "good")

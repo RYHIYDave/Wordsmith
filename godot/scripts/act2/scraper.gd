@@ -216,7 +216,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if cds.size() != ACTS.size():
 		cds = []
 		for a in ACTS:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+			cds.append(float(fear_a(m, a, "first")) * randf_range(0.7, 1.2))
 	var q = partner_of(m)
 	a1["combo"] = float(a1["combo"]) - dt
 	a1["heal"] = float(a1["heal"]) - dt
@@ -341,7 +341,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "slam", 0.7)
 		"scraper:scour":
 			if crossed(t0, t1, float(SCOUR["slam"])):
-				peril(m, "scraper:scour", m.world, {"dur": SCOUR_FOR})
+				peril(m, "scraper:scour", m.world, _on_clock({"dur": SCOUR_FOR}))
 				hero.kick(4.0)
 				sound(m, "slam", 0.9)
 			if t1 < float(SCOUR["sweep"][0]) or int(act["a"]) != 0:
@@ -364,7 +364,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sound(m, "swing", 1.0)
 			var from := Vector2(act["x"], act["y"])
 			if crossed(t0, t1, float(RUSH["go"])):
-				peril(m, "scraper:rush", from, {"dur": RUSH_WAKE_FOR + 0.5, "a": RUSH_TILES})
+				peril(m, "scraper:rush", from, _on_clock({"dur": RUSH_WAKE_FOR + 0.5, "a": RUSH_TILES}))
 			if t1 <= float(RUSH["go"]) or t0 >= float(RUSH["stop"]):
 				return
 			# CARRIED BACK down its lane, as its picture shoots back
@@ -386,9 +386,19 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			# THE STRIP, scraped bare before it: it lies for the Quill to write, and bursts after it
 			a1["plan"] = 0
-			peril(m, "scraper:strip", Vector2(act["x"], act["y"]), {"dur": 30.0, "dmg": m._roll() * float(a["dmg"]), "a": 0.0, "b": 0.0, "c": 0.0, "d": 0, "hit": 0, "done": 0})
+			peril(m, "scraper:strip", Vector2(act["x"], act["y"]), {"dur": 30.0, "dmg": m._roll() * float(a["dmg"]), "a": 0.0, "b": 0.0, "c": 0.0, "d": 0, "hit": 0, "done": 0, "fear_move": "strip"})
 			hero.kick(5.0)
 			sound(m, "slam", 1.0)
+
+
+## (BY HIS PROFILE, his switch on (boss_fear.gd "scraper") and his move quicker or slower: the mark he lays as he strikes drawn on
+## his move's clock, `r` (pair_marks.gd: the claws' sweep across the scour's fan, the lane ploughed as he shoots back), for today
+## they were drawn on their own and his blows by his move's: a quicker move struck ahead of its picture. His switch off: as today)
+func _on_clock(more: Dictionary) -> Dictionary:
+	var r := float(act.get("rate", 1.0)) if act != null else 1.0
+	if r != 1.0:
+		more["r"] = r
+	return more
 
 
 func end(_m, a: Dictionary, _hero) -> void:

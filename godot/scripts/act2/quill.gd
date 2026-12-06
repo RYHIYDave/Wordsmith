@@ -220,7 +220,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			for i in 3:
 				if not crossed(t0, t1, float(STROKES[i][0])):
 					continue
-				peril(m, "quill:line", m.world, {"c": i, "dur": LINE_STROKE + LINE_BURST_AFTER + LINE_STAIN_FOR, "dmg": m._roll() * float(a["dmg"])})
+				var more := {"c": i, "dur": LINE_STROKE + LINE_BURST_AFTER + LINE_STAIN_FOR, "dmg": m._roll() * float(a["dmg"]), "fear_move": "lines"}
+				# (BY HIS PROFILE, his switch on (boss_fear.gd "quill"): the line laid on his move's clock, as his stroke is (`lr`, its
+				# rate: today it was laid in 0.22 s whatever the stroke's pace), and bursting "lineBurst" after it is laid (0.6 s today):
+				# `burst`, from its stroke's start; pair_marks.gd steps and draws it so. His switch off: as today)
+				var lr := float(act.get("rate", 1.0))
+				var lb := float(fear_k(m, "lineBurst", LINE_BURST_AFTER))
+				if lr != 1.0 or lb != LINE_BURST_AFTER:
+					more["lr"] = lr
+					more["lb"] = lb
+					more["burst"] = LINE_STROKE / lr + lb
+					more["dur"] = LINE_STROKE / lr + lb + LINE_STAIN_FOR
+				peril(m, "quill:line", m.world, more)
 				sound(m, "swing", 0.5)
 		"quill:fly":
 			# FLYING, straight to where it is sent; there, it lands. Sent to write over the Scraper, where it is going follows the
@@ -316,7 +327,7 @@ func died(m) -> void:
 	for p in m.mgr.perils.list:
 		if p.get("kind") != "a1" or p.get("src") != m or p.get("a1") != "quill:line":
 			continue
-		if float(p["t"]) < LINE_STROKE + LINE_BURST_AFTER:
+		if float(p["t"]) < float(p.get("burst", LINE_STROKE + LINE_BURST_AFTER)):
 			p["done"] = 2
 	var s = _partner(m)
 	if s != null:
