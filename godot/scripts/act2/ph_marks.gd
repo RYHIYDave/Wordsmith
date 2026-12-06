@@ -98,6 +98,12 @@ static func stands(_P, _p: Dictionary) -> void:
 	pass
 
 
+## (BY HIS PROFILE, his switch on and his operation quicker or slower (physician.gd _operate, `r`): where in his operation its
+## mark `p` is, on his move's clock; without `r`, its own seconds: as today)
+static func _op_t(p: Dictionary) -> float:
+	return float(p["t"]) * float(p.get("r", 1.0))
+
+
 # --- the art's `at` ---
 
 ## (the painters' frame: one at `_O` facing `_F`, drawn with `_H` (picAtFacing); or the floor itself, world points (picAt))
@@ -205,7 +211,7 @@ static func draw(P, p: Dictionary) -> void:
 				_mark(P, h.x, h.y, float(src.h2.a1.get("dFill", 0.0)), int(src.h2.a1.get("dLit", 0)) == 1, floorf(float(p["t"]) * 15.0) / 15.0)
 		"physician:op":
 			_world()
-			_field(P, float(p["x"]), float(p["y"]), float(p["t"]), int(p["c"]))
+			_field(P, float(p["x"]), float(p["y"]), _op_t(p), int(p["c"]))
 
 
 ## paintRap.
@@ -589,7 +595,7 @@ static func spots(P, p: Dictionary) -> void:
 				P.look.spot(Vector2(s.x, s.y - up), 22.0, 0.7)
 		"physician:op":
 			# (the spotlight, lit hard through the dark)
-			var d := PH.op_dark(float(p["t"]))
+			var d := PH.op_dark(_op_t(p))
 			if d > 0.0:
 				P.look.spot(P._px(Vector2(p["x"], p["y"])), float(PH.FIELD["r"]) * 16.0 * sqrt(2.0) * 1.3, d)
 
@@ -675,7 +681,7 @@ static func _outline(c: CanvasItem, m: Vector2, rx: float, ry: float, col: Color
 ## strike's burst where they meet; the light burnt down through the lens; the dial over the hero, full and white, while the field
 ## is marked.
 static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
-	var t: float = p["t"]
+	var t: float = _op_t(p)
 	var dark := PH.op_dark(t)
 	var src = p.get("src")
 	var him: bool = src != null and is_instance_valid(src) and not src.dead
@@ -884,7 +890,7 @@ static func _dark(P, p: Dictionary) -> void:
 	var FR: float = PH.FIELD["r"]
 	d.middle = mid
 	var mat: ShaderMaterial = d.material
-	mat.set_shader_parameter("dark", PH.op_dark(float(p["t"])))
+	mat.set_shader_parameter("dark", PH.op_dark(_op_t(p)))
 	mat.set_shader_parameter("mid", mid)
 	mat.set_shader_parameter("r1", FR * 16.0 * sqrt(2.0) * 2.0)
 	mat.set_shader_parameter("r2", (FR + 0.08) * 16.0 * sqrt(2.0) * 2.0)

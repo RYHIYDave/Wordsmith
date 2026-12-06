@@ -24,6 +24,9 @@
 ##       Floor 9's side bosses (`--boss=warchief`, `--boss=mistwolf`: picked by kind, the hero set down by him in his lair, he
 ##       woken): each move read in the frame it is squared to, as their scripts strike (_wc_smash, _wc_slam, _f9_lane, _mw_bite,
 ##       _mw_claw, _mw_cloud; the war cry's ring round him).
+##       The Physician (floor 14): his rap the line before him and the star where his ferrule cracks the boards, from its marks
+##       to its blow; his draw the lunge's lane, from its marks; his operation the field locked where the hero stood, from its
+##       lock to the strike; his diagnosis and his rounds strike nothing (_ph_rap, _ph_draw; "physician:op").
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -59,6 +62,7 @@ const CR := preload("res://scripts/act2/crier.gd")
 const RK := preload("res://scripts/act2/ratking.gd")
 const SR := preload("res://scripts/act2/scraper.gd")
 const QL := preload("res://scripts/act2/quill.gd")
+const PH := preload("res://scripts/act2/physician.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -887,6 +891,26 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 				d = {"shape": "circle", "c": at, "r": float(RK.UNKNOT9["ring"]) + RK.HERO_R * 0.5 + PAD, "len": hit / rate, "until": t + (hit + 0.05) / rate}
 			_:
 				return
+	elif kind == "physician":
+		# (THE PHYSICIAN, turned no more once a move is begun (act1.gd start_act): his rap the line before him and the star where
+		# his ferrule cracks the boards (physician.gd rap_strikes), read from its marks (shown as the cane is held up, act2/
+		# ph_marks.gd) to its blow; his draw the lunge's lane (draw_strikes), from its marks to the lunge. His operation is read
+		# from its field as it is locked (_mark_danger); his diagnosis and his rounds strike nothing (his rounds' rings hush; the
+		# patients he raises are his crowd, as today))
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		match id:
+			"physician:rap":
+				var show: float = (float(PH.RAP9_HOLD[0]) - 0.15) / rate
+				d = {"shape": "fn", "fn": _ph_rap.bind(at, f, hand), "show": show, "len": PH.RAP9_HIT / rate - show,
+					"until": t + (PH.RAP9_HIT + 0.05) / rate}
+			"physician:draw":
+				var show: float = (float(PH.DRAW9_HOLD[0]) - 0.2) / rate
+				d = {"shape": "fn", "fn": _ph_draw.bind(at, f, hand), "show": show, "len": PH.DRAW9_HIT / rate - show,
+					"until": t + (PH.DRAW9_HIT + 0.05) / rate}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -1047,6 +1071,12 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					var left: float = float(p.get("burst", QL.LINE_STROKE + QL.LINE_BURST_AFTER)) - float(p["t"])
 					d = {"shape": "fn", "fn": _ql_line.bind(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["c"])), "len": left,
 						"until": t + left + QL.LINE_BURST_FOR + 0.05, "label": "quill:lines"}
+				"physician:op":
+					# (THE PHYSICIAN's operation: its field locked where the hero stood as his mark filled, struck `hit` later by his
+					# instruments closing in, whoever is within it)
+					var left: float = float(p["hit"]) - float(p["t"])
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(PH.FIELD["r"]) + PAD, "len": left, "until": t + left + 0.1,
+						"label": "physician:operate"}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1316,6 +1346,20 @@ static func _ql_line(q: Vector2, at: Vector2, u: Vector2, i: int) -> bool:
 		return false
 	var mid: float = float(QL.LINES_AT[i]) + (0.25 * (i - 1) * clampf(s, -half, half)) / half
 	return absf(fwd - mid) <= QL.LINE_HALF + e
+
+
+## (THE PHYSICIAN's rap and draw, as physician.gd strikes them (rap_strikes, draw_strikes), the player's margin on each)
+static func _ph_rap(q: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var r: Vector2 = Chained.from_figure(at, f, hand, q)
+	var R: Dictionary = PH.RAP
+	if Vector2(r.x - float(R["ahead"]), r.y - float(R["left"])).length() <= float(R["r"]) + PAD:
+		return true
+	return r.x >= -0.2 - PAD and r.x <= float(R["ahead"]) and absf(r.y - float(R["left"])) <= float(R["half"]) + PAD
+
+
+static func _ph_draw(q: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+	var r: Vector2 = Chained.from_figure(at, f, hand, q)
+	return r.x >= -0.2 - PAD and r.x <= float(PH.LUNGE["to"]) + PAD and absf(r.y) <= float(PH.LUNGE["half"]) + PAD
 
 
 static func _rk_roll(q: Vector2, at: Vector2, f: Vector2, run: float) -> bool:

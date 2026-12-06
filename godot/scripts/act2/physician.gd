@@ -358,8 +358,8 @@ func _make_rounds(m, hero) -> void:
 		if o.state == "sleep":
 			o.state = "chase"
 			o._cd = randf_range(0.4, 0.9)
-		# (one with each rap in turn)
-		o.h2.call_up(float(ROUNDS9_HITS[i % 3]) - float(ROUNDS9_HITS[0]) + 0.15 * o.own_seed)
+		# (one with each rap in turn: his raps on his move's clock, `_rate`)
+		o.h2.call_up((float(ROUNDS9_HITS[i % 3]) - float(ROUNDS9_HITS[0])) / _rate() + 0.15 * o.own_seed)
 		if int(o.h2.a1.get("bed", 0)) == 0 and hero.world.distance_to(o.world) > 0.01:
 			o.face = (hero.world - o.world).normalized()
 
@@ -390,16 +390,24 @@ func start(m, a: Dictionary, hero) -> void:
 	match str(a["id"]):
 		"physician:rounds":
 			m.mgr.loot.say("%s makes his rounds" % m.title, FOE)
-	# (the marks of what he is making: act2/ph_marks.gd, its clock this act's)
+	# (the marks of what he is making: act2/ph_marks.gd, its clock this act's. BY HIS PROFILE, his switch on (boss_fear.gd
+	# "physician") and his move quicker or slower (`r`, act1.gd start_act): each mark's life, in his move's seconds, made real ones,
+	# for today it was laid in real seconds while it is drawn on his move's clock; his switch off, `r` is 1: as today)
 	var long: float = a["long"]
+	var r := _rate()
 	if a["id"] == "physician:rap":
-		peril(m, "physician:rapmark", m.world, {"dur": minf(long, RAP9_HIT + float(RAP["lie"]))})
+		peril(m, "physician:rapmark", m.world, {"dur": minf(long, RAP9_HIT + float(RAP["lie"])) / r})
 	elif a["id"] == "physician:draw":
-		peril(m, "physician:drawmark", m.world, {"dur": minf(long, DRAW9_HIT + float(LUNGE["needle"]) + 0.1)})
+		peril(m, "physician:drawmark", m.world, {"dur": minf(long, DRAW9_HIT + float(LUNGE["needle"]) + 0.1) / r})
 	elif a["id"] == "physician:rounds":
-		peril(m, "physician:roundsmark", m.world, {"dur": minf(long, float(ROUNDS9_HITS[2]) + float(RINGS["out"]))})
+		peril(m, "physician:roundsmark", m.world, {"dur": minf(long, float(ROUNDS9_HITS[2]) + float(RINGS["out"])) / r})
 	elif a["id"] == "physician:diagnose":
 		peril(m, "physician:look", m.world, {"dur": 1e9})
+
+
+## (BY HIS PROFILE: his move's clock, `rate`, act1.gd start_act; 1 with his switch off)
+func _rate() -> float:
+	return float(act.get("rate", 1.0)) if act != null else 1.0
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
@@ -475,14 +483,27 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 
 ## THE MARK FULL: he operates, from the frame of his look he is at; the field locked where the hero stands.
 func _operate(m, hero) -> void:
-	cds[I_DIAG] = float(ACTS[I_DIAG]["cooldown"])
+	# (his look's wait before he may look again: BY HIS PROFILE, his entry's "diagnose.cooldown", his switch on; else as today)
+	cds[I_DIAG] = float(fear_a(m, ACTS[I_DIAG], "cooldown"))
 	var hand: int = act["hand"]
 	act = {"i": I_OP, "t": 0.0, "hand": hand, "x": hero.world.x, "y": hero.world.y, "b": 0}
 	m._set_list("operate", true)
 	m._anim_t = 0.0
 	a1["dOn"] = 0
-	peril(m, "physician:op", hero.world, {"hit": OP_HIT, "dur": OP_HIT + float(FIELD["lie"]), "dmg": m._roll() * float(ACTS[I_OP]["dmg"]),
-		"a": m.id, "c": floori(m.own_seed * 97.0)})
+	# (its blow his move "operate"'s, for its own blow multiplier: boss_fear.gd, his switch on)
+	var more := {"hit": OP_HIT, "dur": OP_HIT + float(FIELD["lie"]), "dmg": m._roll() * float(ACTS[I_OP]["dmg"]),
+		"a": m.id, "c": floori(m.own_seed * 97.0), "fear_move": "operate"}
+	# (BY HIS PROFILE, his switch on (boss_fear.gd "physician") and his operation quicker or slower, `operate.rate`: it is begun
+	# here, not by act1.gd start_act, so its clock is set here; and its field, his instruments and the theatre's dark keep his
+	# move's clock (`r`: struck at its blow, `hit`, real seconds; drawn on his move's clock, ph_marks.gd), for today they ran on
+	# their own and his move on its. His switch off: as today)
+	var r := float(fear_a(m, ACTS[I_OP], "rate"))
+	if r != 1.0:
+		act["rate"] = r
+		more["r"] = r
+		more["hit"] = OP_HIT / r
+		more["dur"] = (OP_HIT + float(FIELD["lie"])) / r
+	peril(m, "physician:op", hero.world, more)
 	m.mgr.voice("boss_roar", 0.5, linear_to_db(0.6))
 
 
