@@ -2789,7 +2789,147 @@ and ×1.6 (try E) a line took 76% of the Warrior and a chain of them 91%; at ×2
   eleven moves (its stab eight times, its lines three times), its stab warned 0.52 s, its lines 0.55; one ink line lands, 34% (the
   Warrior's Barrier broken, his life down to 445 of 513), and the Warrior fells it before the film ends (it stays on the ground: no flight in it).
 - **His yes** to the film, and its switch goes on (`LIVE["quill"] = true`); its life (×1.05) into the floor 13 file then.
-- Next by part h (item 7): the Physician, then the Censor.
+- Next by part h (item 7): the Physician (part y), then the Censor.
+
+## y. The Physician, tuned
+
+**HIS WORDS**: he has none of his own on the Physician's fight. Of every boss: “Bosses don’t really attack fast enough to get
+through barrier.  By the time they attack again it’s filled back up.” And of balancing each: “Then balance him.  Take damage
+speed and life into account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”.
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=physician`, `--fear=`; branch build/tune-bosses-9, from
+release/6-dec) to his SWARM-CALLER targets (part h, floor 14; the Crier's pattern, part u). His theatre, his moves, their areas,
+his diagnosis's light and his rounds (the patients they raise) are as they are; only his numbers move. Today the fight run finds
+him slow to act and light: 13 moves to dodge a minute (his 25); his rap, his most common move, warned 0.68 s from its marks (the
+band 0.7-0.8), his draw 0.93, his operation 1.40; his diagnosis almost never begun (0.5 a minute: he looks only at a hero 1.6
+tiles off or more, and a hero in his reach is nearer), so his operation, his heaviest, all but never comes; every blow of his a
+tenth of a hero; a good player struck once in two and a half minutes, a careless one never felled. So his rap a hair slower,
+into the band; his draw, his diagnosis and his operation quicker and oftener; his walk twice as fast; his blows half again as
+hard; his life up by two fifths. **His own switch, `LIVE["physician"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here
+is in the game until he has seen the film and said yes (PICTURES FIRST: his draw and his operation play quicker).
+
+**New for him (Build, in the same branch):**
+
+- **Wired:** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`, `near`, `far`, `chain`,
+  `hit`; his walk's `pace`). His operation is begun by his look as its mark fills, not by `start_act`: its clock (`operate.rate`)
+  is set there (`physician.gd _operate`), and its blow is his move "operate", for its own multiplier. His look's wait, set as he
+  operates, was his move's own 11 s whatever his entry said: it is now his entry's (`diagnose.cooldown`), his switch on.
+- **A mismatch found and mended, behind his switch:** his operation's field, his instruments and the theatre's dark ran on their
+  own clock (`ph_marks.gd`), and his move on its: a quicker operation would have struck before its field had closed. With his
+  switch on and his operation quicker, they keep his move's clock (`_op_t`). The marks of his rap, his draw and his rounds are
+  drawn on his move's clock already, but each lived its length in real seconds: each now lives it on his move's clock, and his
+  rounds' patients rise with each of his raps on it. With his switch off, nothing changes (every rate 1, every number as today,
+  line for line).
+- **The fight run reads him** (`check_boss_profile.gd`; it read every move of his as a ring of its reach round him): his rap from
+  its marks (the line before him and the star where his ferrule cracks the boards, as `rap_strikes`; shown as the cane is held
+  up) to its blow; his draw from its lane's marks to the lunge; his operation from its field, locked where the hero stood, to the
+  strike. His diagnosis and his rounds strike nothing (his rounds' rings hush; the patients are his crowd).
+- **As today** (part b, rule 8): his rounds (every 18 s, their rings of the Hush, the patients they raise), his diagnosis's light
+  (the mark fills in 1.4 s of his lens's light, drains in 1.6 hid from it: his operation's long warning, as part h asked), the
+  word his draw takes and gives back.
+
+### The final numbers (`boss_fear.gd`, "physician")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (8556) | **×1.4 (11978)** | a good fight 59 s (43 today) |
+| hit (his blows) | ×1 | **×1.5** | his rap 12-13% of a hero (10% today) |
+| pace (his walk) | ×1 (a tile a second) | **×2** | he keeps up with a hero who walks out of his moves |
+| rap: rate, after | 1, 0.5 s | **0.96, 0.05 s** | its marks 0.71 s before the cane comes down (0.68), into the band |
+| draw: rate, after, cooldown, first | 1, 0.6 s, 9 s, 3 s | **1.25, 0.05 s, 2.5 s, 1.5 s** | its lane 0.75 s before the lunge (0.93); 5.8 a minute (3.7) |
+| diagnose: near, after, cooldown, first | 1.6 tiles, 0.6 s, 11 s, 5 s | **0, 0.05 s, 9 s, 3 s** | he looks at a hero at his side too; 5.1 a minute (0.5) |
+| operate: rate, after, hit | 1, 1.0 s, ×1 | **2, 0.05 s, ×0.9 (×1.35 in all)** | its field 0.70 s before his instruments close in (1.40); 26%, his heaviest |
+| his rounds and the patients, his look's light, the word he draws | | **as today** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 14 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 6 Dec 2026; both sides one run, today first; all 24 fights won).
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 16.5 (rap 9.6, draw 3.7, rounds 2.4, diagnosis 0.5, operation 0.5) | **22.1** (draw 5.8, diagnosis 5.1, operation 4.9, rap 4.1, rounds 2.2) | |
+| moves to dodge a minute (good) | 13.0 | **15.0** | 25 |
+| warnings, s | rap 0.68, draw 0.93, operation 1.40 | **rap 0.71, draw 0.75, operation 0.70** | 0.7-0.8 |
+| good: hits taken a minute | 0.4 | **0.5** | 3.7 |
+| good: flasks, falls | 0, 0 | **0, 0** | 1-2, 1 in 10 at most |
+| good: fight, s | 43 | **59** | 60 |
+| careless: falls, flasks, fight | 0, 0, 37 s | **0, 0.3, 52 s** | 3 falls |
+| basic blow (his rap) | 10% | **12%** | 13% |
+| heaviest blow (his operation) | 10% (his rap; his operation landed once, 20%) | **26%** | 26% |
+| worst move or chain, top of roll | 21% (his diagnosis and operation, the Warlock) | **42% (his diagnosis and operation, the Brawler)** | 80% at most |
+| worst one harder blow | none harder | **42% (his operation)** | 60% at most |
+| his life | 8556 | **11978** | |
+
+Met, or within a fifth: his warnings (all three in the band), his rap, his heaviest, the good player's fight, rule 3. **Not met:
+his moves to dodge** (15.0 of 25), **the good player's hits** (0.5 of 3.7) **and flasks** (none), **the careless player's falls**
+(none of 3).
+
+- **His moves to dodge.** He is acting all the time now: his rap 2.3 s from its start to its end, his draw 2.7 s, his look and
+  his operation 4 s together (one move to dodge), his rounds 4 s (none), and the next begun 0.05 s after. More would need his
+  moves shorter than their pictures, his warnings under the band, or his rounds and his look fewer (the Rat King's lesson, part
+  v): his rounds are his crowd, as today; fewer looks would bring back the rap, but his operation, his heaviest, with them.
+- **The good player's hits.** His areas are small (the rap's line and its star, 1.5 tiles round; the draw's lane, 0.65 either
+  side) and his warnings are in the band, so a good player who reacts in a quarter of a second walks out of each; his operation's
+  field (2.5 tiles round where the hero stood) is the one he cannot walk out of in time, and he evades out of it (once in 4 s).
+  What lands is his operation on a player who does not evade (the good Brawler, whose jump crouches first: 3.1 a minute) or whose
+  evade is spent. None of his areas grew (rule: no area larger unless it is the only way); a good player struck 3.7 times a
+  minute would need them larger, or his warnings under the band.
+- **The careless player's falls.** A careless player is struck 5 to 15 times a minute, a tenth to a quarter of him each, and his
+  fight is short (52 s: he strikes all the time); his Barrier is back between most blows, and after a harder blow the breath
+  (2.5 s, his blows as today) keeps the next as today. A swarm-caller's blows are light by his profile (an eighth, a quarter with
+  his heaviest), as the Crier's (part u: 0.8 falls of 3). More would fell him, but only past his targets.
+
+**A finding for him, from the numbers:** today his operation, his heavy move, all but never comes: his look waits for a hero 1.6
+tiles off or more, and a hero fighting him stands nearer. Tuned, he looks at a hero at his side too, about every 12 s, and his
+operation comes twice as quick once his mark is full (its field 0.70 s before his instruments close in): it takes a quarter of a
+hero who stays in it. In the film the good Warrior walks and evades out of everything: what a good player now meets is a rap, a
+draw or an operation every 4 s or so, each in the band.
+
+### What was favoured, and why
+
+- **His rap a hair slower, not quicker.** It was warned 0.68 s from its marks, just under the band; at ×0.96, 0.71 s.
+- **His draw and his operation quicker, into the band** (×1.25: 0.75 s; ×2: 0.70 s), each at once after the move before (0.05 s);
+  his draw every 2.5 s (9 today).
+- **His look at any distance, every 9 s from his operation** (11 today, and only at 1.6 tiles or more): his operation, his
+  heaviest, comes about five times a minute (half a time today). Every 6 s was tried (try E): more looks,
+  fewer raps, his moves to dodge no more, and more of his blows in the breath.
+- **His walk ×2**: today a tile a second, and a hero who walks out of his rap is out of his reach till he stalks back. ×2.5 was
+  tried (tries B and D): no more to dodge.
+- **His blows ×1.5, his operation ×0.9 on them** (×1.35 in all: 26% of a hero, part h's): ×1.3 and ×1.4 left his rap at 11-12%
+  (the breath keeps many of his blows as today); at ×1.35 the worst is 42%, under rule 3.
+- **His rounds and his crowd as today** (part b, rule 8).
+- **His life ×1.4**: a good fight 59 s (part h's 60). Part h foresaw it longer from what is dodged (53 s in its model to 60); the
+  run finds it 43 s today and 40 at ×1 tuned (try A: the good player walks out of his moves and strikes on), so his life carries
+  it.
+
+### The tries (his switch on; one fight a hero a player; six heroes)
+
+| Try | What changed | Moves to dodge | Good: hits, fight | Careless: falls | Basic, heaviest | Worst move or chain, one harder blow |
+|---|---|---|---|---|---|---|
+| A | life 1.0, hit 1.3, walk ×2, rap ×0.96 waits 0.05 s, draw ×1.25 every 4 s, look from 0 tiles every 7 s, operation ×1.8 | 14.0 | 0.0, 40 s | 0.0 | 12%, 30% | 47%, 47% |
+| B | life 1.4, hit 1.4, walk ×2.5, draw every 3 s, look every 5 s, operation ×2.0 ×0.8 | 14.3 | 0.5, 59 s | 0.2 | 14%, 23% | 35%, 35% |
+| C | hit 1.3, walk ×2, look every 8 s, operation ×1.0 | 15.5 | 0.5, 61 s | 0.0 | 12%, 26% | 40%, 40% |
+| D | walk ×2.5, draw every 2.5 s, look every 11 s | 15.4 | 0.7, 56 s | 0.0 | 11%, 27% | 41%, 41% |
+| E | (his look's wait now his entry's: in B to D it was 11 s from each operation) hit 1.4, walk ×2, look every 6 s, operation ×0.95 | 15.2 | 0.5, 59 s | 0.0 | 11%, 21% | 30%, 30% |
+| F | hit 1.5, look every 9 s, operation ×0.9 | 15.2 | 0.6, 59 s | 0.0 | 13%, 27% | 43%, 43% |
+| **The table** | F | **15.0** | **0.5, 59 s** | **0.0** | **12%, 26%** | **42%, 42%** |
+
+(The runs are noisy, ±1 move a minute and ±1 point a blow: one fight a hero, and his words rolled each fight.)
+
+### The film, and what comes next
+
+- **The film** (`--only=bossprofilefilm --boss=physician`, `WS_PROFILE_CLS=warrior`, `WS_PROFILE_FILM=30`,
+  `WS_PROFILE_FILM_FROM=1`, `WS_PROFILE_FILEWORDS=1`, xvfb, opengl3; 15 frames a second, 1266 by 584): the good Warrior against
+  him, 30 s his switch off and then on: `physician_switch_off.mp4`, `physician_switch_on.mp4`, `physician_off_beside_on.mp4`
+  (left today, right tuned), `contact_off.png` and `contact_on.png`. The film's Physician is floor 14's (Volatile, Stilling).
+  Off: eight moves (his rap five times, his draw twice, his rounds), his rap warned 0.68 s, his draw 0.93; none lands (the
+  Warrior's life and Barrier whole throughout), and he falls at 30 s. On: eleven moves (his draw four times, his rap twice, his
+  look and his operation twice each, his rounds), his rap warned 0.71 s, his draw 0.75, his operation 0.70: twice the theatre
+  goes dark, his mark full over the Warrior, the field marked round him in pink and gold and his instruments flung out round it;
+  the Warrior walks and evades out of both and of the rest, none landing; his life from 11978 to about 3800.
+- **His yes** to the film, and his switch goes on (`LIVE["physician"] = true`); his life (×1.4) into the floor 14 file then.
+- Next by part h (item 7): the Censor.
 
 ## The choice for him
 
