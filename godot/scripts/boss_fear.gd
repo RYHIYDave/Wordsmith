@@ -52,7 +52,8 @@
 ## Quill's writing over the Scraper's wounds and their ultimate's pace as today). THE PHYSICIAN (act1.gd; physician.gd: his
 ## operation's rate set as it is begun ("operate.rate"), its field, his instruments and the theatre's dark on his move's clock,
 ## its blow his move "operate"; his look's wait after his operation his entry's "diagnose.cooldown"; the marks of his rap, his
-## draw and his rounds living on his move's clock; his rounds and the patients they raise as today).
+## draw and his rounds living on his move's clock; what each move covers, "rap.r", "draw.to", "draw.half", "operate.r", each
+## warning drawn at that size (part y2); his rounds and the patients they raise as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -65,7 +66,7 @@ static var BOSS_FEAR := true
 ## films (5 Dec 2026: “Both (Recommended)”). The Troll Chieftain (his blows covering more ground, part t) and the Mist Wolf: on,
 ## at his yes to their films (5 Dec 2026: “Yes, put him in (Recommended)”, each). The Crier and the Rat King: on, at his yes to
 ## their films (6 Dec 2026: “Both (Recommended)”). The Scraper and the Quill: on, at his yes to their films (6 Dec 2026:
-## “Both (Recommended)”). The Physician: OFF, tuned (part y) and waiting for his yes to the film. (`WS_FEAR_ON=stag,eye` on for a run,
+## “Both (Recommended)”). The Physician: OFF, tuned (parts y and y2) and waiting for his yes to the film. (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": false}
@@ -324,22 +325,24 @@ const TABLE := {
 		"lines": {"rate": 1.2, "after": 0.05, "cooldown": 2.5, "hit": 1.4},
 	},
 	# THE PHYSICIAN (floor 14, a SWARM-CALLER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md
-	# part y). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown,
-	# first, near, far, chain, hit; his walk's pace) and physician.gd (his operation's rate set as it is begun, its field, his
-	# instruments and the dark on his move's clock; its blow his move "operate"; his look's wait, set as he operates, his entry's
-	# "diagnose.cooldown"; each mark of his rap, his draw and his rounds living on his move's clock). His rap a little slower
-	# (x0.96: its marks 0.71 s before the cane comes down, from 0.68: into the band), at once again after (0.05 s, from 0.5);
-	# his draw x1.25 (its lane 0.75 s before the lunge, from 0.93), every 2.5 s (9), first 1.5 s in (3), 0.05 s after (0.6); his
-	# diagnosis from any distance (near 0, from 1.6: a hero at his side is looked at too), every 9 s from his operation (11), first
-	# 3 s in (5), 0.05 s after (0.6): the mark still fills in 1.4 s of light, his operation's long warning; his operation x2 (its
-	# field 0.70 s before his instruments close in, from 1.40), 0.05 s after (1.0); his walk x2 (two tiles a second: he keeps up
-	# with a hero who walks out of his moves); his blows x1.5 (his rap 13% of a hero, from 10%), his operation x0.9 on them (x1.35
-	# in all: 27%, his heaviest); his rounds and the patients they raise as today; his life x1.4 (a good fight about 60 s).
+	# parts y and y2: his blows cover more ground, the Troll Chieftain's way, part t). HIS OWN SWITCH OFF (LIVE above) till his yes
+	# to the film. Wired through act1.gd (each move's rate, after, cooldown, first, near, far, chain, hit; his walk's pace) and
+	# physician.gd (his operation's rate set as it is begun, its field, his instruments and the dark on his move's clock; its blow
+	# his move "operate"; his look's wait, set as he operates, his entry's "diagnose.cooldown"; each mark of his rap, his draw and
+	# his rounds living on his move's clock; and what each move covers, size_of: "rap.r", "draw.to", "draw.half", "operate.r",
+	# each warning drawn at that size, ph_marks.gd). His rap a little slower (x0.96: its marks 0.71 s before the cane comes down,
+	# from 0.68: into the band), at once again after (0.05 s, from 0.5), its star of cracks 2.6 tiles round where the ferrule
+	# strikes (1.5: it takes in its line); his draw x1.25 (its lane 0.75 s before the lunge, from 0.93), every 2.5 s (9), first
+	# 1.5 s in (3), 0.05 s after (0.6), its lane 4.5 tiles long (3.6) and 1.2 either side (0.65); his diagnosis from any distance
+	# (near 0, from 1.6), every 22 s from his operation (11), first 3 s in (5), 0.05 s after (0.6): the mark still fills in 1.4 s
+	# of light, his operation's long warning; his operation x2 (its field, as today 2.5 tiles round, 0.70 s before his instruments
+	# close in, from 1.40), 0.05 s after (1.0); his walk x2; his blows x1.6 (his rap 14% of a hero, from 10%), his operation x0.9
+	# on them (x1.44 in all: 28%, his heaviest); his rounds and the patients they raise as today; his life x1.35.
 	"physician": {
-		"life": 1.4, "hit": 1.5, "pace": 2.0,
-		"rap": {"rate": 0.96, "after": 0.05},
-		"draw": {"rate": 1.25, "after": 0.05, "cooldown": 2.5, "first": 1.5},
-		"diagnose": {"after": 0.05, "cooldown": 9.0, "first": 3.0, "near": 0.0},
+		"life": 1.35, "hit": 1.6, "pace": 2.0,
+		"rap": {"rate": 0.96, "after": 0.05, "r": 2.6},
+		"draw": {"rate": 1.25, "after": 0.05, "cooldown": 2.5, "first": 1.5, "to": 4.5, "half": 1.2},
+		"diagnose": {"after": 0.05, "cooldown": 22.0, "first": 3.0, "near": 0.0},
 		"operate": {"rate": 2.0, "after": 0.05, "hit": 0.9},
 	},
 }

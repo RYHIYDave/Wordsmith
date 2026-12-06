@@ -93,16 +93,26 @@ func spawned(m) -> void:
 
 # --- the art's own ---
 
-## rapStrikes: whether a hero `fwd` tiles before him and `left` to his left is struck by the rap.
-static func rap_strikes(fwd: float, left: float) -> bool:
-	if Vector2(fwd - float(RAP["ahead"]), left - float(RAP["left"])).length() <= float(RAP["r"]):
+## rapStrikes: whether a hero `fwd` tiles before him and `left` to his left is struck by the rap (`r`: the star's reach round where
+## the ferrule strikes, today's unless his profile sets it, part y2).
+static func rap_strikes(fwd: float, left: float, r := -1.0) -> bool:
+	if Vector2(fwd - float(RAP["ahead"]), left - float(RAP["left"])).length() <= (float(RAP["r"]) if r < 0.0 else r):
 		return true
 	return fwd >= -0.2 and fwd <= float(RAP["ahead"]) and absf(left - float(RAP["left"])) <= float(RAP["half"])
 
 
-## drawStrikes: whether he is in the lunge's lane.
-static func draw_strikes(fwd: float, left: float) -> bool:
-	return fwd >= -0.2 and fwd <= float(LUNGE["to"]) and absf(left) <= float(LUNGE["half"])
+## drawStrikes: whether he is in the lunge's lane (`to`, `half`: its length and its half width, today's unless his profile sets
+## them, part y2).
+static func draw_strikes(fwd: float, left: float, to := -1.0, half := -1.0) -> bool:
+	return fwd >= -0.2 and fwd <= (float(LUNGE["to"]) if to < 0.0 else to) and absf(left) <= (float(LUNGE["half"]) if half < 0.0 else half)
+
+
+## (BY HIS PROFILE, part y2, his switch on: what each move of his covers, `<move>.<key>` in his entry, "rap.r" the star's reach,
+## "draw.to" and "draw.half" the lunge's lane, "operate.r" the field's; his switch off, or unset, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))
 
 
 ## inCone: whether a floor point is in the beam's cone (from `L`, its middle the way `aim`) and within its reach.
@@ -417,14 +427,14 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			# (brought down hard far before him: in its line, or in the star of cracks round where the ferrule strikes)
 			var r := rel(m, hero)
-			if rap_strikes(r.x, r.y) and open_to(hero):
+			if rap_strikes(r.x, r.y, size_of(m, "rap", "r", float(RAP["r"]))) and open_to(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(3.0)
 			sound(m, "slam", 0.6)
 		"physician:draw":
 			if crossed(t0, t1, DRAW9_HIT):
 				var r := rel(m, hero)
-				if draw_strikes(r.x, r.y) and open_to(hero):
+				if draw_strikes(r.x, r.y, size_of(m, "draw", "to", float(LUNGE["to"])), size_of(m, "draw", "half", float(LUNGE["half"]))) and open_to(hero):
 					blow(m, hero, float(a["dmg"]))
 					if held_word() == "":
 						_draw_out(m, hero)
@@ -497,6 +507,10 @@ func _operate(m, hero) -> void:
 	# here, not by act1.gd start_act, so its clock is set here; and its field, his instruments and the theatre's dark keep his
 	# move's clock (`r`: struck at its blow, `hit`, real seconds; drawn on his move's clock, ph_marks.gd), for today they ran on
 	# their own and his move on its. His switch off: as today)
+	# (BY HIS PROFILE, part y2: the field's reach, `fr`, his entry's "operate.r", his switch on; drawn and struck so, ph_marks.gd)
+	var fr := size_of(m, "operate", "r", float(FIELD["r"]))
+	if fr != float(FIELD["r"]):
+		more["fr"] = fr
 	var r := float(fear_a(m, ACTS[I_OP], "rate"))
 	if r != 1.0:
 		act["rate"] = r

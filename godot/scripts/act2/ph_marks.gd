@@ -87,7 +87,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				# THE ONE HUGE STRIKE: his instruments close in on the field from all round
 				p["done"] = 1
 				var hero = P.hero
-				if hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(PH.FIELD["r"]) and A1.open_to(hero):
+				if hero.world.distance_to(Vector2(p["x"], p["y"])) <= _fr(p) and A1.open_to(hero):
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 				hero.kick(8.0)
 				P.sfx.play("slam", 0.0)
@@ -102,6 +102,12 @@ static func stands(_P, _p: Dictionary) -> void:
 ## mark `p` is, on his move's clock; without `r`, its own seconds: as today)
 static func _op_t(p: Dictionary) -> float:
 	return float(p["t"]) * float(p.get("r", 1.0))
+
+
+## (BY HIS PROFILE, part y2, his switch on: his operation's field as wide as it strikes (`fr`, physician.gd _operate); without it,
+## today's)
+static func _fr(p: Dictionary) -> float:
+	return float(p.get("fr", PH.FIELD["r"]))
 
 
 # --- the art's `at` ---
@@ -194,11 +200,11 @@ static func draw(P, p: Dictionary) -> void:
 		"physician:rapmark":
 			if _acting(src, "physician:rap"):
 				_facing(src, src.h2.act["hand"])
-				_rap(P, float(src.h2.act["t"]))
+				_rap(P, float(src.h2.act["t"]), src.h2.size_of(src, "rap", "r", float(PH.RAP["r"])))
 		"physician:drawmark":
 			if _acting(src, "physician:draw"):
 				_facing(src, src.h2.act["hand"])
-				_draw_lane(P, float(src.h2.act["t"]))
+				_draw_lane(P, float(src.h2.act["t"]), src.h2.size_of(src, "draw", "to", float(PH.LUNGE["to"])), src.h2.size_of(src, "draw", "half", float(PH.LUNGE["half"])))
 		"physician:roundsmark":
 			if _acting(src, "physician:rounds"):
 				_facing(src, src.h2.act["hand"])
@@ -211,12 +217,15 @@ static func draw(P, p: Dictionary) -> void:
 				_mark(P, h.x, h.y, float(src.h2.a1.get("dFill", 0.0)), int(src.h2.a1.get("dLit", 0)) == 1, floorf(float(p["t"]) * 15.0) / 15.0)
 		"physician:op":
 			_world()
-			_field(P, float(p["x"]), float(p["y"]), _op_t(p), int(p["c"]))
+			_field(P, float(p["x"]), float(p["y"]), _op_t(p), int(p["c"]), _fr(p))
 
 
 ## paintRap.
-static func _rap(c: CanvasItem, m: float) -> void:
+## (`star`: the star's reach as it strikes, his profile's, part y2: its warning ring laid at that size; what the blow throws up
+## after it lands, the art's own, as today)
+static func _rap(c: CanvasItem, m: float, star := -1.0) -> void:
 	var R: Dictionary = PH.RAP
+	var RR: float = float(R["r"]) if star < 0.0 else star
 	var S := _sp(R["ahead"], R["left"])
 	var hold0: float = PH.RAP9_HOLD[0]
 	var hit := PH.RAP9_HIT
@@ -225,7 +234,7 @@ static func _rap(c: CanvasItem, m: float) -> void:
 		var run := _run(m - hold0, hit - hold0)
 		var hot := m > hit - 0.2
 		_dashes(c, _sp(0.3, R["left"]), S, k, run, hot)
-		_ring(c, S.x, S.y, float(R["r"]) * (0.4 + 0.6 * k), k, run, hot)
+		_ring(c, S.x, S.y, RR * (0.4 + 0.6 * k), k, run, hot)
 		_ring(c, S.x, S.y, 0.35, k, -run, true)
 	var s := m - hit
 	if s < 0.0 or s > float(R["lie"]):
@@ -271,18 +280,20 @@ static func _rap(c: CanvasItem, m: float) -> void:
 
 
 ## paintDraw.
-static func _draw_lane(c: CanvasItem, m: float) -> void:
+## (`lane_to`, `lane_half`: the lane as it strikes, his profile's, part y2: its warning laid at that size; the needle the art's own)
+static func _draw_lane(c: CanvasItem, m: float, lane_to := -1.0, lane_half := -1.0) -> void:
 	var U: Dictionary = PH.LUNGE
 	var to: float = U["to"]
-	var half: float = U["half"]
+	var half: float = U["half"] if lane_half < 0.0 else lane_half
 	var E := _sp(to, 0.0)
+	var mark_to: float = to if lane_to < 0.0 else lane_to
 	var hold0: float = PH.DRAW9_HOLD[0]
 	var hit := PH.DRAW9_HIT
 	if m >= hold0 - 0.2 and m < hit:
 		var k := _c01((m - hold0 + 0.2) / 0.25)
 		var run := _run(m - hold0, hit - hold0)
 		var hot := m > hit - 0.2
-		var L := to * (0.3 + 0.7 * k)
+		var L := mark_to * (0.3 + 0.7 * k)
 		for side in [-1.0, 1.0]:
 			_dashes(c, _sp(0.4, side * half), _sp(L, side * half), k, run, hot)
 		_dashes(c, _sp(L, -half), _sp(L, half), k, run, true)
@@ -426,9 +437,9 @@ static func _dial_over(P, c: CanvasItem, fill: float, lit: bool) -> void:
 
 
 ## The field's cuts: a cross of two long cuts, turned a little (as a surgeon marks them), each from and to (tiles from its middle).
-static func _cuts(seed: int) -> Array:
+static func _cuts(seed: int, fr := -1.0) -> Array:
 	var a0 := 0.35 + 0.2 * GP.hash(seed, 1, 7941)
-	var r: float = float(PH.FIELD["r"]) * 0.95
+	var r: float = (float(PH.FIELD["r"]) if fr < 0.0 else fr) * 0.95
 	var out: Array = []
 	for k in 2:
 		var a := a0 + k * PI / 2.0
@@ -437,9 +448,9 @@ static func _cuts(seed: int) -> Array:
 
 
 ## paintField: marked and beating through the wind-up; burnt in at the strike; the scorch after.
-static func _field(c: CanvasItem, x: float, y: float, t: float, seed: int) -> void:
-	var FR: float = PH.FIELD["r"]
-	var cuts := _cuts(seed)
+static func _field(c: CanvasItem, x: float, y: float, t: float, seed: int, fr := -1.0) -> void:
+	var FR: float = PH.FIELD["r"] if fr < 0.0 else fr
+	var cuts := _cuts(seed, fr)
 	if t < float(PH.OP_STRIKE[0]) + 1.0 / 30.0:
 		# MARKED: the ring and the cross dashed, beating ever faster, hot as the strike comes
 		var k := _c01(t / 0.3)
@@ -597,7 +608,7 @@ static func spots(P, p: Dictionary) -> void:
 			# (the spotlight, lit hard through the dark)
 			var d := PH.op_dark(_op_t(p))
 			if d > 0.0:
-				P.look.spot(P._px(Vector2(p["x"], p["y"])), float(PH.FIELD["r"]) * 16.0 * sqrt(2.0) * 1.3, d)
+				P.look.spot(P._px(Vector2(p["x"], p["y"])), _fr(p) * 16.0 * sqrt(2.0) * 1.3, d)
 
 
 # --- over the dark ---
@@ -688,7 +699,7 @@ static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
 	var hand: int = (src.h2.act["hand"] if (him and src.h2.act != null) else int(p.get("hand", 1)))
 	var lens := _lens_on_screen(src, hand, "operate", minf(t, PH.OP_LONG)) if him else Vector2.INF
 	var mid := Iso.to_screen(float(p["x"]), float(p["y"]))
-	var FR: float = PH.FIELD["r"]
+	var FR: float = _fr(p)
 	var A := FR * 16.0 * sqrt(2.0) * 2.0
 	var B := FR * 8.0 * sqrt(2.0) * 2.0
 	if dark >= 0.5:
@@ -708,7 +719,7 @@ static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
 	# HIS INSTRUMENTS
 	var coat := (Iso.to_screen(src.world.x, src.world.y) if him else mid) - Vector2(0, 58)
 	var coat_floor: Vector2 = src.world if him else Vector2(p["x"], p["y"])
-	var tools := _tools(float(p["x"]), float(p["y"]), t, coat, coat_floor)
+	var tools := _tools(float(p["x"]), float(p["y"]), t, coat, coat_floor, FR)
 	for i in tools.size():
 		var tl: Dictionary = tools[i]
 		if tl["smear"] != null:
@@ -758,14 +769,14 @@ static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
 
 ## toolsAt: where each of his instruments is `t` seconds into his operation, round the spotlight at (x, y) (picture pixels: the
 ## art's own), the way its point faces, its glint along it (or none, -99), its smear (from, to) or null.
-static func _tools(x: float, y: float, t: float, coat: Vector2, coat_floor: Vector2) -> Array:
+static func _tools(x: float, y: float, t: float, coat: Vector2, coat_floor: Vector2, field := -1.0) -> Array:
 	var out: Array = []
 	var fly0: float = OP["fly"][0]
 	var fly1: float = OP["fly"][1]
 	if t < fly0 or t >= float(OP["home"]):
 		return out
 	_world()
-	var R0: float = float(PH.FIELD["r"]) + float(OP["out"])
+	var R0: float = (float(PH.FIELD["r"]) if field < 0.0 else field) + float(OP["out"])
 	var high: float = OP["high"]
 	var mid := _at(x, y, high)
 	var fr := floori(t * 30.0 + 1e-6)
@@ -887,7 +898,7 @@ static func _dark(P, p: Dictionary) -> void:
 		P.add_child(d)
 		p["fx_air"] = d
 	var mid := Iso.to_screen(float(p["x"]), float(p["y"]))
-	var FR: float = PH.FIELD["r"]
+	var FR: float = _fr(p)
 	d.middle = mid
 	var mat: ShaderMaterial = d.material
 	mat.set_shader_parameter("dark", PH.op_dark(_op_t(p)))

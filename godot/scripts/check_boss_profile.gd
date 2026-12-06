@@ -111,7 +111,8 @@ const TARGETS := {
 ## (the good player's reaction, real seconds; his pace; his evade, one every so many seconds at most)
 var REACT := 0.25
 const PACE := 4.6
-const EVADE_EVERY := 4.0
+## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
+var EVADE_EVERY := 4.0
 ## (how much wider than its own a danger is read: half the hero's body)
 const PAD := 0.3
 
@@ -217,6 +218,8 @@ func run(main, hero, d: String) -> void:
 	var cap := float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else 150.0
 	if OS.has_environment("WS_PROFILE_REACT"):
 		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
+	if OS.has_environment("WS_PROFILE_EVADE"):
+		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was_fear: bool = Fear.BOSS_FEAR
 	var was_live: bool = Fear.live(kind)
 	var was_hard: bool = HeroS.BOSS_HIT_HARDER
@@ -578,7 +581,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (how long till he is out: walking, and first the end of a swing he is in)
 			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
 			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
-			if need > float(esc["left"]) - 0.03 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
+			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
 				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				last_evade = t
 				evades += 1
@@ -903,11 +906,12 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		match id:
 			"physician:rap":
 				var show: float = (float(PH.RAP9_HOLD[0]) - 0.15) / rate
-				d = {"shape": "fn", "fn": _ph_rap.bind(at, f, hand), "show": show, "len": PH.RAP9_HIT / rate - show,
+				d = {"shape": "fn", "fn": _ph_rap.bind(at, f, hand, boss.h2.size_of(boss, "rap", "r", float(PH.RAP["r"]))), "show": show, "len": PH.RAP9_HIT / rate - show,
 					"until": t + (PH.RAP9_HIT + 0.05) / rate}
 			"physician:draw":
 				var show: float = (float(PH.DRAW9_HOLD[0]) - 0.2) / rate
-				d = {"shape": "fn", "fn": _ph_draw.bind(at, f, hand), "show": show, "len": PH.DRAW9_HIT / rate - show,
+				d = {"shape": "fn", "fn": _ph_draw.bind(at, f, hand, boss.h2.size_of(boss, "draw", "to", float(PH.LUNGE["to"])),
+					boss.h2.size_of(boss, "draw", "half", float(PH.LUNGE["half"]))), "show": show, "len": PH.DRAW9_HIT / rate - show,
 					"until": t + (PH.DRAW9_HIT + 0.05) / rate}
 			_:
 				return
@@ -1075,7 +1079,7 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					# (THE PHYSICIAN's operation: its field locked where the hero stood as his mark filled, struck `hit` later by his
 					# instruments closing in, whoever is within it)
 					var left: float = float(p["hit"]) - float(p["t"])
-					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(PH.FIELD["r"]) + PAD, "len": left, "until": t + left + 0.1,
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p.get("fr", PH.FIELD["r"])) + PAD, "len": left, "until": t + left + 0.1,
 						"label": "physician:operate"}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
@@ -1349,17 +1353,17 @@ static func _ql_line(q: Vector2, at: Vector2, u: Vector2, i: int) -> bool:
 
 
 ## (THE PHYSICIAN's rap and draw, as physician.gd strikes them (rap_strikes, draw_strikes), the player's margin on each)
-static func _ph_rap(q: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+static func _ph_rap(q: Vector2, at: Vector2, f: Vector2, hand: int, reach: float) -> bool:
 	var r: Vector2 = Chained.from_figure(at, f, hand, q)
 	var R: Dictionary = PH.RAP
-	if Vector2(r.x - float(R["ahead"]), r.y - float(R["left"])).length() <= float(R["r"]) + PAD:
+	if Vector2(r.x - float(R["ahead"]), r.y - float(R["left"])).length() <= reach + PAD:
 		return true
 	return r.x >= -0.2 - PAD and r.x <= float(R["ahead"]) and absf(r.y - float(R["left"])) <= float(R["half"]) + PAD
 
 
-static func _ph_draw(q: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
+static func _ph_draw(q: Vector2, at: Vector2, f: Vector2, hand: int, to: float, half: float) -> bool:
 	var r: Vector2 = Chained.from_figure(at, f, hand, q)
-	return r.x >= -0.2 - PAD and r.x <= float(PH.LUNGE["to"]) + PAD and absf(r.y) <= float(PH.LUNGE["half"]) + PAD
+	return r.x >= -0.2 - PAD and r.x <= to + PAD and absf(r.y) <= half + PAD
 
 
 static func _rk_roll(q: Vector2, at: Vector2, f: Vector2, run: float) -> bool:
@@ -1866,6 +1870,8 @@ func film(main, hero, d: String) -> void:
 	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
 	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
+	if OS.has_environment("WS_PROFILE_EVADE"):
+		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was: bool = Fear.BOSS_FEAR
 	var was_live: bool = Fear.live(kind)
 	# (WS_PROFILE_FILEWORDS=1: his file's words both sides, so that the two films meet the same boss)
