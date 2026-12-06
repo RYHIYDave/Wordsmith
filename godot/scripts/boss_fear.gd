@@ -53,7 +53,11 @@
 ## operation's rate set as it is begun ("operate.rate"), its field, his instruments and the theatre's dark on his move's clock,
 ## its blow his move "operate"; his look's wait after his operation his entry's "diagnose.cooldown"; the marks of his rap, his
 ## draw and his rounds living on his move's clock; what each move covers, "rap.r", "draw.to", "draw.half", "operate.r", each
-## warning drawn at that size (part y2); his rounds and the patients they raise as today).
+## warning drawn at that size (part y2); his rounds and the patients they raise as today). THE CENSOR (act1.gd; censor.gd: his
+## walk off to clean floor at his walk's pace, "walkAfter" (0: not after every big move, only when his ink crowds him), "walkCrowd",
+## "walkAgain"; his Redaction's and his Hush's cooldowns his entry's as written; Strike-Through's aim and the page's lines on his
+## move's clock; each mark's blow his move's, "strike", "redact", "ink"; what his moves cover, "strike.half" and "redact.wide",
+## each warning drawn at that size, censor_marks.gd; his ink, the floor it fills and his Hush as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -67,10 +71,11 @@ static var BOSS_FEAR := true
 ## at his yes to their films (5 Dec 2026: “Yes, put him in (Recommended)”, each). The Crier and the Rat King: on, at his yes to
 ## their films (6 Dec 2026: “Both (Recommended)”). The Scraper and the Quill: on, at his yes to their films (6 Dec 2026:
 ## “Both (Recommended)”). The Physician (his blows covering more ground, part y2): on, at his yes to his film (6 Dec 2026: “Yes, put him in
-## (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
+## “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
-	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true}
+	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -345,6 +350,26 @@ const TABLE := {
 		"draw": {"rate": 1.25, "after": 0.05, "cooldown": 2.5, "first": 1.5, "to": 4.5, "half": 1.2},
 		"diagnose": {"after": 0.05, "cooldown": 22.0, "first": 3.0, "near": 0.0},
 		"operate": {"rate": 2.0, "after": 0.05, "hit": 0.9},
+	},
+	# THE CENSOR (floor 15, a CASTER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part z; his
+	# blows covering more ground, the Troll Chieftain's way, part t). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired
+	# through act1.gd (each move's rate, after, cooldown, first, near, far, chain, hit; his walk's pace) and censor.gd (his walk off
+	# to clean floor at his pace; "walkAfter" 0: he walks off only when his ink crowds him, not after every big move; his Redaction's
+	# and his Hush's cooldowns as written here; Strike-Through's aim and the page's lines on his move's clock; each mark's blow his
+	# move's; "strike.half" and "redact.wide", each warning drawn at that size, censor_marks.gd; "inkHurt", how hard his ink on the
+	# floor hurts whoever stands on it). His slash a little quicker (x1.1: 0.73 s from his start to its blow, from 0.80), at once
+	# again after (0.05 s, from 0.5), x1.2 on his blows; Strike-Through a little slower (x0.9: its aim 0.71 s before the thrust, from
+	# 0.64: into the band), every 3.5 s (7), first 2 s in (3), 0.05 s after (0.6), its brush and its line 1.3 tiles either side (0.4),
+	# x1.8 on his blows (his heaviest); his Redaction a little slower (x0.85: its bars 0.71 s before they slam, from 0.60), every 5 s
+	# (9), first 3 s in (5), 0.05 s after (0.6), its bars 1.5 tiles wide (1); his Hush every 25 s (15), 0.05 s after; his walk x1.5;
+	# his ink's bars and lines x1.2, the ink on the floor hurting x0.6; his life x0.9.
+	"censor": {
+		"life": 0.9, "hit": 1.0, "pace": 1.5, "walkAfter": 0.0, "inkHurt": 0.6,
+		"ink": {"hit": 1.2},
+		"slash": {"rate": 1.1, "after": 0.05, "hit": 1.2},
+		"strike": {"rate": 0.9, "after": 0.05, "cooldown": 3.5, "first": 2.0, "hit": 1.8, "half": 1.3},
+		"redact": {"rate": 0.85, "after": 0.05, "cooldown": 5.0, "first": 3.0, "wide": 1.5},
+		"hush": {"after": 0.05, "cooldown": 25.0},
 	},
 }
 

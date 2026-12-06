@@ -80,7 +80,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				var head0 := minf(a, b + SPEED * maxf(0.0, t - dt))
 				var head1 := minf(a, b + SPEED * t)
 				var r := A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), hero.world)
-				if r.x >= head0 - 0.3 and r.x <= head1 + 0.15 and r.x >= b - 0.2 and absf(r.y) <= float(CE.STRIKE["half"]) + A1.HERO_R * 0.5 and A1.open_to(hero):
+				# (`w`: BY HIS PROFILE, as wide as his Strike-Through strikes, his switch on; else today's)
+				if r.x >= head0 - 0.3 and r.x <= head1 + 0.15 and r.x >= b - 0.2 and absf(r.y) <= float(p.get("w", CE.STRIKE["half"])) + A1.HERO_R * 0.5 and A1.open_to(hero):
 					var was: float = hero.life
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 					if hero.life < was:
@@ -88,7 +89,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				if head1 >= a:
 					p["done"] = 1
 		"censor:bars":
-			_bars(P, p, src)
+			_bars(P, p, src, dt)
 		"censor:hush":
 			# THE SILENCE: as its ring passes the hero, wherever he stands in the room, his words go dark
 			if int(p["done"]) == 0:
@@ -109,7 +110,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 
 ## The bars: his ink's and the page's lines slam down by themselves as their warning ends; laid to stay, whoever stands on them hurt
 ## every half second (once for all of it: the oldest's step does it); drying away, gone once dried; lying wet, slowing.
-static func _bars(P, p: Dictionary, src) -> void:
+static func _bars(P, p: Dictionary, src, dt := 0.0) -> void:
+	# (BY HIS PROFILE, his switch on and his Redaction quicker or slower: the page's lines, `r`, keep his move's clock till they slam
+	# (censor.gd _ink_bars), for they were laid on it; the perils' step adds the real step after. Without `r`: as today)
+	if p.has("r") and float(p["t"]) < 0.0 and int(p["done"]) == 0:
+		p["t"] = float(p["t"]) + dt * (float(p["r"]) - 1.0)
 	var t: float = p["t"]
 	var hero = P.hero
 	var map = P.hero.monsters.map if P.hero.monsters != null else null
@@ -160,6 +165,11 @@ static func draw(P, p: Dictionary) -> void:
 				var k := (float(src.h2.act["t"]) - float(W[0])) / (float(CE.STRIKE["hit"]) - float(W[0]))
 				if k > 0.0 and k < 1.0:
 					_aim(P, float(p["x"]), float(p["y"]), src.face.x, src.face.y, float(p["a"]), k)
+					# (BY HIS PROFILE, his switch on and his line wider, `w`: its edges marked too, as wide as it strikes)
+					if p.has("w"):
+						var fl := Vector2(src.face.y, -src.face.x) * float(p["w"])
+						for sd in [-1.0, 1.0]:
+							_aim(P, float(p["x"]) + fl.x * sd, float(p["y"]) + fl.y * sd, src.face.x, src.face.y, float(p["a"]), k)
 		"censor:slash":
 			_slash(P, p, t)
 		"censor:bars":
