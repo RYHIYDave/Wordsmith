@@ -40,6 +40,12 @@ const HEAVY := 2.0
 static var HEAVY_MODE := "add"
 ## (his presses waiting their turn, at most: no combo locks now)
 const WAITING := 2
+## TAPS ON A PHONE (his words, 6 Dec 2026: “What is up with the brawler?  Tapping doesnt fill up his combo globes and his punching
+## doesn't really follow the three taps to fill up one globe and do a punch”): a tap is a press for one frame, and one made while
+## WAITING were waiting was thrown away, so quick taps were lost; and the count toward a globe ran apart from his jab, cross, hook,
+## so a globe could come with a jab. Now every press is kept in order till it can go in, this many at most waiting (two globes'
+## worth); his string of three and the count go together, the hook lighting the globe as it lands (heroes/brawler.gd _punch2).
+const TAPS := 6
 ## (the frames each flying move is drawn with till the art chat's come)
 const ART := {"hammerfist": "uppercut", "flyknee": "knee"}
 const FLYING := ["hammerfist", "flyknee"]

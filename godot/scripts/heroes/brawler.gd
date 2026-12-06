@@ -55,9 +55,15 @@ const HERO_R := 0.3
 
 ## (THE VETERAN'S TREE: Fire Starter, landed from his dodge jump: his next tap or hold comes out in fire)
 var fire_ready := false
-## (THE BRAWLER REMADE: the punches thrown toward the next punch globe; the punches in a row of this combo, for Knockdown)
+## (THE BRAWLER REMADE: the punches pressed so far in his string of three, jab, cross, hook: the next one's place in it is one more;
+## the third lights a punch globe as it lands, and the next press begins the string again. The count goes with the string: both
+## begin again together, after the combo's gap, a swipe, R)
 var taps_in := 0
-var _punches := 0
+## (THE BRAWLER REMADE, TAPS ON A PHONE: his presses, "tap" or "hold", made while his moves waiting their turn were full, each kept
+## here in order to go in as soon as there is room, TAPS at most with those waiting (his words, 6 Dec 2026: “Tapping doesnt fill up
+## his combo globes and his punching doesn't really follow the three taps to fill up one globe and do a punch”: a phone's tap is a
+## press for one frame, and one made while two moves were waiting was thrown away))
+var _waiting: Array = []
 
 
 ## THE VETERAN'S TREE (game/talents.ts VETERAN_TREE; game.ts, his moves; veteran.ts VET_TALENTS): `id` his, and its numbers.
@@ -205,24 +211,36 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 		fire_ready = false
 		_tap = false
 		_hold = false
+		_waiting = []
+		taps_in = 0
 		_swipe = {}
 		_fire_was = fire
 		_cast_was = cast
 		_sfx("click", 0.5)
+	# (THE BRAWLER REMADE: every press kept, in order, till it can go in: none thrown away while he is busy; one held down, another
+	# as each is played, as before)
+	if B2.on:
+		var room: bool = _waiting.size() + queue.size() < B2.TAPS
+		if fire and (not _fire_was or (_waiting.is_empty() and queue.is_empty())) and room:
+			_waiting.append("tap")
+		room = _waiting.size() + queue.size() < B2.TAPS
+		if cast and (not _cast_was or (_waiting.is_empty() and queue.is_empty())) and room:
+			_waiting.append("hold")
 	# (a press goes in as it is made; one made while the combo is locked waits, while it is still held, for the combo's end)
-	if fire and not _fire_was:
-		_tap = true
-	elif fire and not _tap and queue.is_empty() and (B2.on or not _full()):
-		_tap = true
-	if not fire:
-		_tap = false
+	else:
+		if fire and not _fire_was:
+			_tap = true
+		elif fire and not _tap and queue.is_empty() and not _full():
+			_tap = true
+		if not fire:
+			_tap = false
+		if cast and not _cast_was:
+			_hold = true
+		elif cast and not _hold and queue.is_empty() and not _full():
+			_hold = true
+		if not cast:
+			_hold = false
 	_fire_was = fire
-	if cast and not _cast_was:
-		_hold = true
-	elif cast and not _hold and queue.is_empty() and (B2.on or not _full()):
-		_hold = true
-	if not cast:
-		_hold = false
 	_cast_was = cast
 	if evade != Vector2.INF:
 		_swipe = {"x": evade.x, "y": evade.y, "t": float(TUNE["swipeWaits"])}
@@ -237,21 +255,23 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 			_tap = false
 		if _hold and _press("hold"):
 			_hold = false
+		while not _waiting.is_empty() and _press(_waiting[0]):
+			_waiting.pop_front()
 	if mv.is_empty() and not queue.is_empty() and not hooked:
 		_start()
 	if not mv.is_empty():
 		_play(dt, way)
 		return true
-	# (THE BRAWLER REMADE: the combo's string of moves over after the gap, as before; the globes lit kept till KEEP has gone by)
+	# (THE BRAWLER REMADE: the combo's string of moves over after the gap, as before, and the count toward the next punch globe with
+	# it; the globes lit kept till KEEP has gone by)
 	if B2.on:
-		if queue.is_empty():
+		if queue.is_empty() and _waiting.is_empty():
 			idle += dt
 			if idle >= float(TUNE["gap"]):
 				done = []
-				_punches = 0
+				taps_in = 0
 			if idle >= B2.KEEP:
 				globes = []
-				taps_in = 0
 		return false
 	# (not while presses wait their turn, as while a monster holds him: the globes went out with two still to come, and three taps more
 	# played five; the bug hunt's fifth round)
@@ -404,6 +424,9 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 			done.append(mv["id"])
 		mv = {}
 		queue = []
+		# (the presses made before it broken off with the rest, and his string of punches begun again after it, its count with it)
+		_waiting = []
+		taps_in = 0
 		idle = 0.0
 		if globes.is_empty():
 			queue.append({"id": "dodge", "globe": -1, "tx": at.x, "ty": at.y})
@@ -430,17 +453,30 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 	if kind == "tap" and _b3("vflurry"):
 		var seq: Array = before.duplicate()
 		for k in int(B3.FLURRY["n"]):
-			var fq := {"id": move_for(kind, seq), "globe": -1, "flurry": true}
+			var fq := _punch2(seq)
+			fq["flurry"] = true
 			seq.append(fq["id"])
 			fq.merge(_aim_of(kind))
 			queue.append(fq)
 		idle = 0.0
 		return true
-	var q := {"id": move_for(kind, before), "globe": -1}
+	var q := _punch2(before) if kind == "tap" else {"id": move_for(kind, before), "globe": -1}
 	q.merge(_aim_of(kind))
 	queue.append(q)
 	idle = 0.0
 	return true
+
+
+## THE BRAWLER REMADE: the punch a tap makes, by its place in his string of three (`k`, 1 to NEED): the jab, the cross, the hook,
+## and the hook lights a punch globe as it lands; straight after a kick, the spinning elbow in its place, as before. The string and
+## its count go together: the third pressed, the next tap begins them both again with the jab (it was a cross: the count toward a
+## globe ran on its own, so a globe could come with a jab or a cross, and three taps make none).
+func _punch2(before: Array) -> Dictionary:
+	var k := taps_in + 1
+	taps_in = k % B2.NEED
+	var last = before.back() if not before.is_empty() else null
+	var id: String = "elbow" if last != null and is_kick(last) else ["jab", "cross", "hook"][clampi(k - 1, 0, 2)]
+	return {"id": id, "globe": -1, "k": k}
 
 
 ## (game.ts vetAimOf) What a press aims at: the point, and the enemy there if there is one.
@@ -519,13 +555,10 @@ func _start() -> void:
 			mv["leap"] = clampf(at.distance_to(h.world) - float(R[id]["carry"][0]) - 0.8, 0.0, B2.LEAP)
 			mv["set"] = int(q.get("set", 1))
 		elif is_punch(id):
-			_punches += 1
-			mv["nth"] = _punches
-			taps_in += 1
-			if taps_in >= (1 if _has("vquickhands") else B2.NEED):
-				taps_in = 0
-				if globes.size() < most():
-					globes.append("punch")
+			# (its place in the string: the third, Knockdown's, and the one that lights a punch globe as it lands (Quick Hands: each))
+			var k := int(q.get("k", 0))
+			mv["nth"] = k
+			mv["light"] = k >= B2.NEED or _has("vquickhands")
 		elif globes.size() < most():
 			globes.append("kick")
 	if id != "dodge":
@@ -675,6 +708,12 @@ func _play(dt: float, way: Vector2) -> void:
 	if m["air"] != null and (h.move_safe() if id == "dodge" else _has("vhangtime")) and f >= float(m["air"][0]) and f <= float(m["air"][1]):
 		h._invuln = maxf(h._invuln, 0.06)
 	if S != null and f >= float(S["at"]):
+		# (THE BRAWLER REMADE: the third punch of his string lights its punch globe as its blow lands (Quick Hands: every punch), so
+		# the globe comes with the hook he sees thrown, not ahead of his fists nor behind them)
+		if mv.get("light", false):
+			mv["light"] = false
+			if globes.size() < most():
+				globes.append("punch")
 		_strike(m)
 		# (THE BRAWLER'S BUILDS: Fire Stance, a flying blow leaves the floor burning where he comes down)
 		if B2.FLYING.has(id) and not mv.get("burned", false) and stance() == "fire":
@@ -1176,7 +1215,7 @@ func readiness() -> Dictionary:
 
 func _clear_own() -> void:
 	taps_in = 0
-	_punches = 0
+	_waiting = []
 	globes = []
 	queue = []
 	mv = {}

@@ -162,8 +162,9 @@ func run(main, hero, d: String) -> void:
 	await _run(4.0, func():
 		if not K.mv.is_empty() and (seen.is_empty() or seen.back() != K.mv["id"]):
 			seen.append(K.mv["id"])
-			if int(o["lit_at"]) < 0 and K.globes == ["punch"]:
-				o["lit_at"] = seen.size()
+		# (lit as the hook lands, in its middle, not as it begins: looked for each frame)
+		if int(o["lit_at"]) < 0 and K.globes == ["punch"]:
+			o["lit_at"] = seen.size()
 		return _played() and seen.size() >= 3)
 	var lit_at: int = o["lit_at"]
 	_line(seen == ["jab", "cross", "hook"] and K.globes == ["punch"] and lit_at == 3 and A.life < a0,
@@ -304,5 +305,160 @@ func run(main, hero, d: String) -> void:
 	await _press("swipe", A.world)
 	await _run(3.0, func(): return _played())
 	_line(pack[1].life < b0, "Thunder Knee: the flying knee's lightning on to the one beside (%.0f to %.0f)" % [b0, pack[1].life])
+	await _phone_taps()
 	B2.on = false
 	print("BRAWLER2: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+## TAPS AS A PHONE MAKES THEM (his words, 6 Dec 2026: “Tapping doesnt fill up his combo globes and his punching doesn't really follow
+## the three taps to fill up one globe and do a punch”): real touches on the screen, put down and lifted (touch.gd makes each a press
+## of "attack" for one frame), on the right of it away from him and the HUD, the aim AUTO AIM; a tap every 0.12 s, 0.25 s and 0.5 s.
+## Three taps: a jab, a cross and a hook, and one punch globe, lit with the hook; six: the string twice, two globes, each with its
+## hook; two, a pause past the combo's gap, then three: the string begun again and the count with it, one globe, with the hook; none
+## lost (as many punches as taps). Quick Hands: three taps, three globes; Flurry: two taps, the string twice, two globes.
+var _finger := Vector2.ZERO
+
+
+func _touch(down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = _finger
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+## A screen point for the finger: on the right, on no button, no monster and not on him.
+func _pick_finger() -> bool:
+	var T = M._touch
+	if T == null:
+		return false
+	var vs: Vector2 = M.get_viewport().get_visible_rect().size
+	for p in [Vector2(0.82, 0.30), Vector2(0.75, 0.22), Vector2(0.88, 0.45), Vector2(0.70, 0.40), Vector2(0.80, 0.60)]:
+		var at: Vector2 = vs * p
+		var g: Vector2 = at / 2.0
+		if not T._is_ui(g) and T._monster_at(g) == null and not T._self_touch(h, g):
+			_finger = at
+			return true
+	return false
+
+
+func _still() -> bool:
+	var w = K.get("_waiting")
+	return K.mv.is_empty() and K.queue.is_empty() and (w == null or (w as Array).is_empty())
+
+
+## `n` taps, one every `every` seconds of the game's time (each kept down 2 frames, as a quick thumb), then played out. What he
+## did: {moves: each move begun, lit: for each globe lit [the moves begun by then, the move it came with, whether its blow had
+## landed], presses: the presses of "attack" the game saw, globes}. `pause_after`: that many taps, then a wait of `pause` once all
+## is played out, then the rest.
+func _tap_run(n: int, every: float, pause_after := -1, pause := 0.0) -> Dictionary:
+	var out := {"moves": [], "lit": [], "presses": 0, "globes": []}
+	var t := 0.0
+	var next_at := 0.0
+	var made := 0
+	var up_in := -1
+	var plays: int = K._plays
+	var lit0: int = K.globes.size()
+	var was := false
+	var waited := 0.0
+	var left := 12.0 + n * maxf(every, 1.0) + pause
+	while left > 0.0:
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		left -= dt
+		h.life = h.max_life
+		h.mana = h.max_mana
+		_keep()
+		var pressed: bool = Input.is_action_pressed("attack")
+		if pressed and not was:
+			out["presses"] = int(out["presses"]) + 1
+		was = pressed
+		if K._plays != plays and not K.mv.is_empty():
+			plays = K._plays
+			(out["moves"] as Array).append(K.mv["id"])
+		while K.globes.size() > lit0:
+			lit0 += 1
+			var landed := false
+			if not K.mv.is_empty():
+				var S = K.R[K.mv["id"]]["strike"]
+				landed = S != null and float(K.mv["f"]) >= float(S["at"])
+			(out["lit"] as Array).append([(out["moves"] as Array).size(), K.mv.get("id", "-"), landed])
+		lit0 = mini(lit0, K.globes.size())
+		if up_in >= 0:
+			up_in -= 1
+			if up_in < 0:
+				_touch(false)
+		if pause_after >= 0 and made == pause_after:
+			if _still():
+				waited += dt
+			if waited >= pause:
+				pause_after = -1
+				next_at = t
+		elif made < n and t >= next_at and up_in < 0:
+			_touch(true)
+			up_in = 1
+			made += 1
+			next_at += every
+		if made >= n and up_in < 0 and _still():
+			break
+	out["globes"] = K.globes.duplicate()
+	return out
+
+
+func _phone_taps() -> void:
+	var T = M._touch
+	if T == null:
+		_line(false, "phone taps: no touch")
+		return
+	var mode0: String = T.mode
+	T.mode = "auto"
+	T.on = true
+	h.talents = []
+	_reset(1.6)
+	await _run(0.3)
+	if not _pick_finger():
+		_line(false, "phone taps: no clear place on the screen for a finger")
+		T.mode = mode0
+		return
+	var one := ["jab", "cross", "hook"]
+	for every in [0.12, 0.25, 0.5]:
+		# THREE TAPS
+		_reset(1.6)
+		await _run(0.3)
+		var r: Dictionary = await _tap_run(3, every)
+		var lit: Array = r["lit"]
+		_line(r["moves"] == one and r["globes"] == ["punch"] and lit.size() == 1 and lit[0][1] == "hook" and r["presses"] == 3,
+			"phone, a tap every %.2f s, three taps (%d presses seen): %s; globes %s, lit with %s" % [every, r["presses"], r["moves"], r["globes"], lit])
+		# SIX TAPS
+		_reset(1.6)
+		await _run(0.3)
+		r = await _tap_run(6, every)
+		lit = r["lit"]
+		_line(r["moves"] == one + one and r["globes"] == ["punch", "punch"] and lit.size() == 2 and lit[0][1] == "hook" and lit[1][1] == "hook" and r["presses"] == 6,
+			"phone, a tap every %.2f s, six taps (%d presses seen): %s; globes %s, lit with %s" % [every, r["presses"], r["moves"], r["globes"], lit])
+	# TWO, A PAUSE, THREE: the string and the count begun again
+	_reset(1.6)
+	await _run(0.3)
+	var r2: Dictionary = await _tap_run(5, 0.25, 2, 1.0)
+	var lit2: Array = r2["lit"]
+	_line(r2["moves"] == ["jab", "cross"] + one and r2["globes"] == ["punch"] and lit2.size() == 1 and lit2[0][1] == "hook" and int(lit2[0][0]) == 5,
+		"phone, two taps, a pause of 1 s, three more: %s; globes %s, lit with %s" % [r2["moves"], r2["globes"], lit2])
+	# QUICK HANDS: every punch a globe
+	h.talents = ["vstiffjab", "vquickhands"]
+	_reset(1.6)
+	await _run(0.3)
+	var r3: Dictionary = await _tap_run(3, 0.25)
+	_line(r3["moves"] == one and r3["globes"] == ["punch", "punch", "punch"] and (r3["lit"] as Array).size() == 3,
+		"phone, Quick Hands, three taps: %s; globes %s, lit with %s" % [r3["moves"], r3["globes"], r3["lit"]])
+	# FLURRY: a tap the whole string
+	var B3 := preload("res://scripts/heroes/brawler3.gd")
+	if B3.on:
+		h.talents = ["vstiffjab", "vflurry"]
+		_reset(1.6)
+		await _run(0.3)
+		var r4: Dictionary = await _tap_run(2, 0.12)
+		_line(r4["moves"] == one + one and r4["globes"] == ["punch", "punch"] and (r4["lit"] as Array).size() == 2,
+			"phone, Flurry, two quick taps: %s; globes %s, lit with %s" % [r4["moves"], r4["globes"], r4["lit"]])
+	h.talents = []
+	T.mode = mode0
