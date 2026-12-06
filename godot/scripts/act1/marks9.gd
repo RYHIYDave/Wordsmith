@@ -243,20 +243,20 @@ static func _warn_ring(P, p: Dictionary, cf: float, cl: float, r: float, t: floa
 		for i in n:
 			var a := TAU * i / n
 			poly.append(_wpt(p, cf + cos(a) * r, cl + sin(a) * r))
-		P.draw_colored_polygon(poly, Color(FLAME[1], 0.2))
+		P.draw_colored_polygon(poly, Color(FLAME[1], 0.24))
 	for i in n:
 		if (i + floori(t * 10.0)) % 3 == 2:
 			continue
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		P.draw_line(_wpt(p, cf + cos(a0) * r, cl + sin(a0) * r), _wpt(p, cf + cos(a1) * r, cl + sin(a1) * r), FLAME[2], 2.0)
+		P.draw_line(_wpt(p, cf + cos(a0) * r, cl + sin(a0) * r), _wpt(p, cf + cos(a1) * r, cl + sin(a1) * r), FLAME[2], 3.0)
 
 
 ## (art/f9_bosses_paint.ts warnLane: its two sides dashed, running on, its far end whole, the enemy's pink; `fill`, the faint pink
 ## inside it)
 static func _warn_lane(P, p: Dictionary, f0: float, f1: float, l: float, half: float, t: float, fill: bool) -> void:
 	if fill:
-		P.draw_colored_polygon(PackedVector2Array([_wpt(p, f0, l - half), _wpt(p, f1, l - half), _wpt(p, f1, l + half), _wpt(p, f0, l + half)]), Color(FLAME[1], 0.2))
+		P.draw_colored_polygon(PackedVector2Array([_wpt(p, f0, l - half), _wpt(p, f1, l - half), _wpt(p, f1, l + half), _wpt(p, f0, l + half)]), Color(FLAME[1], 0.24))
 	var dash := 5.0
 	for sd in [-1.0, 1.0]:
 		var ff := f0
@@ -264,9 +264,9 @@ static func _warn_lane(P, p: Dictionary, f0: float, f1: float, l: float, half: f
 			var nf := minf(f1, ff + 1.0)
 			var k := (ff - f0) / dash
 			if posmod(floori(k - t * 8.0), 2) == 0:
-				P.draw_line(_wpt(p, ff, l + sd * half), _wpt(p, nf, l + sd * half), FLAME[2], 2.0)
+				P.draw_line(_wpt(p, ff, l + sd * half), _wpt(p, nf, l + sd * half), FLAME[2], 3.0)
 			ff = nf
-	P.draw_line(_wpt(p, f1, l - half), _wpt(p, f1, l + half), FLAME[2], 2.0)
+	P.draw_line(_wpt(p, f1, l - half), _wpt(p, f1, l + half), FLAME[2], 3.0)
 
 
 ## Whether a side boss's move is still to be seen (render/act1_fx/f9_bosses.ts layerOf).
