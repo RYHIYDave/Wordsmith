@@ -54,6 +54,41 @@ const CRACK := {"back": 8.0, "long": 132.0, "runs": 0.3, "half": 13.0}
 const ROAR_RING := 70.0
 const UNDER := 30.0
 const UNDER_HALF := 0.6
+
+## HIS BLOWS COVER MORE GROUND (his pick, 5 Dec 2026, of how the Troll Chieftain should become a threat: “Blows cover more ground
+## (Recommended)”; docs/gameplay/bosses_and_barrier.md part t): each move's area by his profile (boss_fear.gd "warchief", read only
+## while BOSS_FEAR and his own switch, LIVE["warchief"], are on; off, each as today). Each keeps its shape: the smash's ring where
+## the club lands ("smash.ring", his own lengths; 34 today) and the line under the club ("smash.underHalf", tiles; 0.6); the slam's
+## crack ("slam.crackLong", "slam.crackHalf", his own lengths; 132 and 13); the lane he rushes down ("rush.half", tiles each side of
+## its middle; today his body's, 1.1); his war cry's ring round him ("warcry.ring", his own lengths; 70). Their warnings on the
+## ground grow with them (marks9.gd `chief_warn`: what is drawn is what strikes), and the profile run reads them the same way.
+## (Fear: act1.gd's boss_fear.gd)
+
+
+## The smash's ring where the club lands (his own lengths).
+static func smash_ring() -> float:
+	return float(Fear.move("warchief", "smash", "ring", SMASH_RING))
+
+
+## Half the width of the line under the club as it comes down (tiles).
+static func smash_under() -> float:
+	return float(Fear.move("warchief", "smash", "underHalf", UNDER_HALF))
+
+
+## The slam's crack: back, long, runs, half (his own lengths; runs seconds).
+static func crack() -> Dictionary:
+	return {"back": CRACK["back"], "long": float(Fear.move("warchief", "slam", "crackLong", CRACK["long"])), "runs": CRACK["runs"],
+		"half": float(Fear.move("warchief", "slam", "crackHalf", CRACK["half"]))}
+
+
+## Half the width of the lane he rushes down (tiles; `body` his body's: today's).
+static func rush_half(body: float) -> float:
+	return float(Fear.move("warchief", "rush", "half", body))
+
+
+## His war cry's ring round him (his own lengths).
+static func roar_ring() -> float:
+	return float(Fear.move("warchief", "warcry", "ring", ROAR_RING))
 ## (CHIEF_ACTS: each move's length and blow its pictures', CHIEF_MOVES; how far each reaches, his marks' own lengths)
 const ACTS := [
 	{"id": "warchief:smash", "clip": "attack", "long": 2.9, "hit": 1.32, "dmg": 1.4, "cooldown": 0.0, "first": 0.6, "after": 0.8, "near": 0.0, "far": 5.224030421075327},
@@ -198,23 +233,24 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				# (on its ring where the club lands; and under the club as it comes down, between him and there)
 				var c := spot(p, CK, LANDS["smash"][0], LANDS["smash"][1])
 				var n := spot(p, CK, UNDER, LANDS["smash"][1])
-				if h.distance_to(c) <= tiles(SMASH_RING, CK) + HERO_R or near_line(h, n, c) <= UNDER_HALF + HERO_R:
+				if h.distance_to(c) <= tiles(smash_ring(), CK) + HERO_R or near_line(h, n, c) <= smash_under() + HERO_R:
 					_strike(m, hero, p, 1, 1.0, KNOCK["smash"], c)
 		"slam":
 			# (the crack running out along the lane: struck as it reaches him)
 			if t1 >= float(a["hit"]) and (int(p["d"]) & 1) == 0 and free:
 				var cf: float = LANDS["slam"][0]
 				var cl: float = LANDS["slam"][1]
-				var front := cf - float(CRACK["back"]) + minf(1.0, (t1 - float(a["hit"])) / float(CRACK["runs"])) * float(CRACK["long"])
+				var K := crack()
+				var front := cf - float(K["back"]) + minf(1.0, (t1 - float(a["hit"])) / float(K["runs"])) * float(K["long"])
 				var r := Stoker.in_frame(int(p["a"]), Vector2(p["x"], p["y"]), h)
 				var f := r.x * TILE3 / CK
 				var l := r.y * TILE3 / CK
-				if f >= cf - float(CRACK["back"]) - 8.0 and f <= front + 6.0 and absf(l - cl) <= float(CRACK["half"]) + HERO_R * TILE3 / CK and t1 - float(a["hit"]) < float(CRACK["runs"]) + 0.15:
+				if f >= cf - float(K["back"]) - 8.0 and f <= front + 6.0 and absf(l - cl) <= float(K["half"]) + HERO_R * TILE3 / CK and t1 - float(a["hit"]) < float(K["runs"]) + 0.15:
 					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], spot(p, CK, f, cl))
 		"warcry":
 			if crossed(t0, t1, a["hit"]):
 				# (the roar: those near him struck and thrown; the rage on him)
-				if free and h.distance_to(m.world) <= tiles(ROAR_RING, CK) + HERO_R:
+				if free and h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R:
 					_strike(m, hero, p, 1, 1.0, KNOCK["roar"], m.world)
 				a1["rage"] = RAGE["lasts"]
 				peril(m, "warchief:rage", m.world, {"dur": 1e9})
@@ -226,7 +262,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, 1.15):
 				sound(m, "swing", 0.7)
 			# (whoever he runs into, as he runs: struck and thrown)
-			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free and near_line(h, x0, m.world) <= m.r + HERO_R:
+			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free and near_line(h, x0, m.world) <= rush_half(m.r) + HERO_R:
 				_strike(m, hero, p, 1, 1.0, KNOCK["rush"], m.world - m.face)
 	a1["px"] = m.world.x
 	a1["py"] = m.world.y

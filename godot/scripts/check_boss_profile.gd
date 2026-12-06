@@ -625,9 +625,9 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 			"warchief:slam":
 				d = {"shape": "fn", "fn": _wc_slam.bind(o, k), "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + float(WC.CRACK["runs"]) + 0.2) / rate}
 			"warchief:rush":
-				d = {"shape": "fn", "fn": _f9_lane.bind(o, k, WC.tiles(178.0, WC.CK) + r, r), "len": 1.15 / rate, "until": t + 1.55 / rate}
+				d = {"shape": "fn", "fn": _f9_lane.bind(o, k, WC.tiles(178.0, WC.CK) + r, r, WC.rush_half(r)), "len": 1.15 / rate, "until": t + 1.55 / rate}
 			"warchief:warcry":
-				d = {"shape": "circle", "c": boss.world, "r": WC.tiles(WC.ROAR_RING, WC.CK) + WC.HERO_R + PAD, "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+				d = {"shape": "circle", "c": boss.world, "r": WC.tiles(WC.roar_ring(), WC.CK) + WC.HERO_R + PAD, "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
 			"mistwolf:bite":
 				d = {"shape": "fn", "fn": _mw_bite.bind(o, k), "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
 			"mistwolf:claw":
@@ -907,7 +907,7 @@ static func _wc_smash(q: Vector2, o: Vector2, k: int) -> bool:
 	var p := {"a": k, "x": o.x, "y": o.y}
 	var c: Vector2 = WC.spot(p, WC.CK, WC.LANDS["smash"][0], WC.LANDS["smash"][1])
 	var n: Vector2 = WC.spot(p, WC.CK, WC.UNDER, WC.LANDS["smash"][1])
-	return q.distance_to(c) <= WC.tiles(WC.SMASH_RING, WC.CK) + WC.HERO_R + PAD or WC.near_line(q, n, c) <= WC.UNDER_HALF + WC.HERO_R + PAD
+	return q.distance_to(c) <= WC.tiles(WC.smash_ring(), WC.CK) + WC.HERO_R + PAD or WC.near_line(q, n, c) <= WC.smash_under() + WC.HERO_R + PAD
 
 
 ## (his slam's crack, along the lane before him from behind where it lands to its far end)
@@ -916,13 +916,15 @@ static func _wc_slam(q: Vector2, o: Vector2, k: int) -> bool:
 	var cf: float = WC.LANDS["slam"][0]
 	var cl: float = WC.LANDS["slam"][1]
 	var pad: float = (WC.HERO_R + PAD) * WC.TILE3 / WC.CK
-	return r.x >= cf - float(WC.CRACK["back"]) - 8.0 - pad and r.x <= cf - float(WC.CRACK["back"]) + float(WC.CRACK["long"]) + 6.0 + pad and absf(r.y - cl) <= float(WC.CRACK["half"]) + pad
+	var K: Dictionary = WC.crack()
+	return r.x >= cf - float(K["back"]) - 8.0 - pad and r.x <= cf - float(K["back"]) + float(K["long"]) + 6.0 + pad and absf(r.y - cl) <= float(K["half"]) + pad
 
 
-## (a lane he or it runs down, `long` tiles before the spot, as wide as its body: the Chieftain's rush, the Wolf's lunge)
-static func _f9_lane(q: Vector2, o: Vector2, k: int, long: float, body: float) -> bool:
+## (a lane he or it runs down, `long` tiles before the spot, as wide as its body: the Chieftain's rush, the Wolf's lunge; `half`,
+## half its width if not its body's: the Chieftain's by his profile, WC.rush_half)
+static func _f9_lane(q: Vector2, o: Vector2, k: int, long: float, body: float, half := -1.0) -> bool:
 	var r: Vector2 = _f9_at(q, o, k)
-	return r.x >= -body - PAD and r.x <= long + PAD and absf(r.y) <= body + WC.HERO_R + PAD
+	return r.x >= -body - PAD and r.x <= long + PAD and absf(r.y) <= (body if half < 0.0 else half) + WC.HERO_R + PAD
 
 
 ## (the Wolf's bite: its ring before it, or under its jaws on the way there)

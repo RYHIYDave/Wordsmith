@@ -24,6 +24,8 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const DE := preload("res://scripts/act1/deer.gd")
 const DR := preload("res://scripts/act1/drowned.gd")
 const F9 := preload("res://scripts/act1/f9_boss.gd")
+const WC := preload("res://scripts/act1/warchief.gd")
+const Fear := preload("res://scripts/boss_fear.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 
 ## (art/act1_figs/drowned.ts SLICK_FPS, SLICK_MARK)
@@ -174,8 +176,97 @@ static func draw(P, p: Dictionary) -> void:
 			P._film_pic(P, "dr_rime", "floor", _pic(P, "dr_rime", "floor", floori(t * 30.0)), Iso.to_screen(at.x, at.y))
 	elif _boss(p) != "":
 		var name := _film9(p)
+		# (the Troll Chieftain by his profile, his switch on: his warnings as big as what his blows now strike, drawn here in the
+		# film's place while they show)
+		if _boss(p) == "warchief" and chief_warn(P, p):
+			return
 		if _live9(p) and P.has_film(name):
 			P._film_floor(name, t, at, bool(int(p["a"]) % 2 == 1))
+
+
+## THE TROLL CHIEFTAIN'S WARNINGS AS BIG AS HIS BLOWS (part t; his pick, 5 Dec 2026: “Blows cover more ground (Recommended)”):
+## while BOSS_FEAR and his own switch are on, from when his film lays its warning to his blow, each warning laid on the ground at
+## the size of what that blow now strikes (warchief.gd smash_ring, crack, rush_half, roar_ring), in the film's own way
+## (art/f9_bosses_fx.ts warnBig, laneBig; art/f9_bosses_paint.ts warnRing, warnLane: dashed, the enemy's pink, pulsing, a faint pink
+## inside); his war cry's ring, which the film never marked, so too. True: drawn (the film's floor not drawn then). Off: false,
+## and nothing drawn: today's film.
+static func chief_warn(P, p: Dictionary) -> bool:
+	if not Fear.has("warchief") or not _live9(p):
+		return false
+	var t: float = p["t"]
+	var mv := _move(p)
+	# (when each warning shows, and its blow: the film's, the act's own clock)
+	var span: Dictionary = {"smash": [0.4, float(p["hit"])], "slam": [0.35, float(p["hit"])], "rush": [0.3, 1.15], "warcry": [0.3, float(p["hit"])]}
+	if not span.has(mv) or t <= float(span[mv][0]) or t >= float(span[mv][1]):
+		return false
+	match mv:
+		"smash":
+			var r := WC.smash_ring()
+			var cf: float = WC.LANDS["smash"][0]
+			var cl: float = WC.LANDS["smash"][1]
+			_warn_ring(P, p, cf, cl, r, t, true)
+			_warn_ring(P, p, cf, cl, r - 3.0, t + 0.05, false)
+			if floori(t * 8.0) % 2 == 0:
+				_warn_ring(P, p, cf, cl, r * 0.55, t, false)
+		"slam":
+			var K := WC.crack()
+			var cf: float = WC.LANDS["slam"][0]
+			var cl: float = WC.LANDS["slam"][1]
+			var f0: float = cf - float(K["back"])
+			var half := float(K["half"]) + 6.0
+			_warn_lane(P, p, f0, f0 + float(K["long"]), cl, half, t, true)
+			_warn_lane(P, p, f0, f0 + float(K["long"]), cl, half - 2.5, t + 0.05, false)
+		"rush":
+			# (his lane as wide as it strikes; as long as the film lays it)
+			var half := WC.rush_half(1.1) * WC.TILE3 / WC.CK
+			var to := 168.0 + 20.0
+			_warn_lane(P, p, 10.0, to, 0.0, half, t, true)
+			_warn_lane(P, p, 10.0, to, 0.0, half - 2.5, t + 0.05, false)
+		"warcry":
+			var r := WC.roar_ring()
+			_warn_ring(P, p, 0.0, 0.0, r, t, true)
+			_warn_ring(P, p, 0.0, 0.0, r - 3.0, t + 0.05, false)
+	return true
+
+
+## (a point of his own lengths, forward and to his left of where the move began, on the canvas)
+static func _wpt(p: Dictionary, f: float, l: float) -> Vector2:
+	var w: Vector2 = WC.spot(p, WC.CK, f, l)
+	return Iso.to_screen(w.x, w.y)
+
+
+## (art/f9_bosses_paint.ts warnRing: its ring dashed in the enemy's pink, pulsing; `fill`, the faint pink inside it)
+static func _warn_ring(P, p: Dictionary, cf: float, cl: float, r: float, t: float, fill: bool) -> void:
+	var n := 48
+	if fill:
+		var poly := PackedVector2Array()
+		for i in n:
+			var a := TAU * i / n
+			poly.append(_wpt(p, cf + cos(a) * r, cl + sin(a) * r))
+		P.draw_colored_polygon(poly, Color(FLAME[1], 0.2))
+	for i in n:
+		if (i + floori(t * 10.0)) % 3 == 2:
+			continue
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		P.draw_line(_wpt(p, cf + cos(a0) * r, cl + sin(a0) * r), _wpt(p, cf + cos(a1) * r, cl + sin(a1) * r), FLAME[2], 2.0)
+
+
+## (art/f9_bosses_paint.ts warnLane: its two sides dashed, running on, its far end whole, the enemy's pink; `fill`, the faint pink
+## inside it)
+static func _warn_lane(P, p: Dictionary, f0: float, f1: float, l: float, half: float, t: float, fill: bool) -> void:
+	if fill:
+		P.draw_colored_polygon(PackedVector2Array([_wpt(p, f0, l - half), _wpt(p, f1, l - half), _wpt(p, f1, l + half), _wpt(p, f0, l + half)]), Color(FLAME[1], 0.2))
+	var dash := 5.0
+	for sd in [-1.0, 1.0]:
+		var ff := f0
+		while ff < f1:
+			var nf := minf(f1, ff + 1.0)
+			var k := (ff - f0) / dash
+			if posmod(floori(k - t * 8.0), 2) == 0:
+				P.draw_line(_wpt(p, ff, l + sd * half), _wpt(p, nf, l + sd * half), FLAME[2], 2.0)
+			ff = nf
+	P.draw_line(_wpt(p, f1, l - half), _wpt(p, f1, l + half), FLAME[2], 2.0)
 
 
 ## Whether a side boss's move is still to be seen (render/act1_fx/f9_bosses.ts layerOf).
