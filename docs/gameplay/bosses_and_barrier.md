@@ -2928,7 +2928,129 @@ draw or an operation every 4 s or so, each in the band.
   look and his operation twice each, his rounds), his rap warned 0.71 s, his draw 0.75, his operation 0.70: twice the theatre
   goes dark, his mark full over the Warrior, the field marked round him in pink and gold and his instruments flung out round it;
   the Warrior walks and evades out of both and of the rest, none landing; his life from 11978 to about 3800.
-- **His yes** to the film, and his switch goes on (`LIVE["physician"] = true`); his life (×1.4) into the floor 14 file then.
+- **His yes** to the film, and his switch goes on (`LIVE["physician"] = true`). (Taken further in part y2: his blows cover more
+  ground; his numbers now part y2's.)
+
+## y2. The Physician: his blows cover more ground
+
+**HIS WORDS.** None of his own on the Physician. Of the Troll Chieftain, whom a good player dodged every time, 5 Dec 2026, his
+pick: “Blows cover more ground (Recommended)” (part t). Part y left the Physician the same way: a good player struck 0.5 times a
+minute (of 3.7), a careless one never felled; so the main chat asked for his the Troll's way (6 Dec 2026): his rap's and his
+draw's areas larger, his warnings in the band and drawn at their real size, so that a good player who does not evade is struck
+about 3.7 times a minute.
+
+Built and tuned by Build on branch build/tune-bosses-9, over part y. **His own switch, `LIVE["physician"]` in
+`godot/scripts/boss_fear.gd`, is still OFF**: with it off every area, every warning and every number is as today (each area lever
+returns today's size; the film with his switch off is as before, move for move). PICTURES FIRST: his warnings on the ground are
+bigger; the film below is for his yes.
+
+### What was built (his switch on only)
+
+- **Each move's area is a lever of his profile** (`boss_fear.gd` "physician"; read by `physician.gd size_of`): the star where his
+  ferrule cracks the boards (`rap.r`), the lane of his lunge, its length and each side of its middle (`draw.to`, `draw.half`), his
+  operation's field (`operate.r`, set as his operation is begun and carried on its mark). Each keeps its shape: `rap_strikes`
+  and `draw_strikes` take the size, the field's strike, its picture and its dark take it from the mark.
+- **His warnings are drawn at their real size** (`ph_marks.gd`): the rap's warning ring is laid at the star's reach, the draw's
+  lane marks at the lane's length and width, the field, its instruments and its spotlight at the field's reach. What each blow
+  throws up after it lands (the star of cracks, the needle) is the art's, as today. Every mark in his pink and gold.
+- **What is drawn is what strikes**: the fight run reads each blow from the same sizes (`check_boss_profile.gd` `_ph_rap`,
+  `_ph_draw`, the field's ring from its mark).
+- **A good player who never evades** (`WS_PROFILE_EVADE=0`; the run's good player otherwise evades at most once in 4 s): he walks
+  out of all, as the good Brawler does, to measure what lands on one who does not evade.
+
+### His areas: today (and part y), tuned
+
+| Move | Today and part y | **Tuned** | |
+|---|---|---|---|
+| The rap: the star where the ferrule strikes | 1.5 tiles round | **2.6 tiles round**: it takes in its line before him | a star still, its ring before it |
+| The draw: the lane of his lunge | 3.6 tiles long, 0.65 each side | **4.5 long, 1.2 each side** | a lane still, before him |
+| The operation: the field | 2.5 tiles round where the hero stood | **as today** | larger was not needed (below) |
+
+### The final numbers (`boss_fear.gd`, "physician")
+
+| Lever | Today | Part y | **Tuned (y2)** | What it does |
+|---|---|---|---|---|
+| life | ×1 (8556) | ×1.4 | **×1.35 (11551)** | a good fight 56 s |
+| hit (his blows) | ×1 | ×1.5 | **×1.6** | his rap 14% of a hero (10% today) |
+| pace (his walk) | ×1 | ×2 | **×2** | |
+| rap: rate, after, r | 1, 0.5 s, 1.5 | 0.96, 0.05 s, 1.5 | **0.96, 0.05 s, 2.6** | warned 0.71 s (0.68) |
+| draw: rate, after, cooldown, first, to, half | 1, 0.6 s, 9 s, 3 s, 3.6, 0.65 | 1.25, 0.05 s, 2.5 s, 1.5 s, as today | **1.25, 0.05 s, 2.5 s, 1.5 s, 4.5, 1.2** | warned 0.75 s (0.93) |
+| diagnose: near, after, cooldown, first | 1.6, 0.6 s, 11 s, 5 s | 0, 0.05 s, 9 s, 3 s | **0, 0.05 s, 22 s, 3 s** | his look every 22 s from his operation: fewer looks, more raps and draws |
+| operate: rate, after, hit | 1, 1.0 s, ×1 | 2, 0.05 s, ×0.9 | **2, 0.05 s, ×0.9 (×1.44 in all)** | warned 0.70 s (1.40); 28%, his heaviest |
+| his rounds and the patients, his look's light, the word he draws | | as today | **as today** | |
+
+### The final table: today, part y, tuned, target
+
+The fight run (the six floor 14 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 6 Dec 2026; both sides one run, today first; all 24 fights won). The good player who never evades: the same, his
+switch on, six fights.
+
+| | Today (switch off) | Part y | **Tuned (y2)** | Target (part h) |
+|---|---|---|---|---|
+| moves begun a minute | 16.9 | 22.1 | **20.9** (rap 6.9, draw 6.6, diagnosis 2.7, operation 2.7, rounds 2.0) | |
+| moves to dodge a minute (good) | 13.4 | 15.0 | **16.2** | 25 |
+| warnings, s | rap 0.68, draw 0.93, operation 1.40 | rap 0.71, draw 0.75, operation 0.70 | **rap 0.71, draw 0.75, operation 0.70** | 0.7-0.8 |
+| good: hits taken a minute | 0.4 | 0.5 | **2.3** (Brawler 9.2, Warrior 4.3, the others 0) | 3.7 |
+| good, never evading: hits a minute | | | **4.8** (Warlock 9.6, Brawler 5.9, Warrior 5.1, Tinkerer 4.4, Ranger 3.6, Mage 0) | 3.7 |
+| good: flasks, falls | 0, 0 | 0, 0 | **0, 0** | 1-2, 1 in 10 at most |
+| good: fight, s | 43 | 59 | **56** (never evading: 57) | 60 |
+| careless: falls, flasks, fight | 0, 0, 38 s | 0, 0.3, 52 s | **0, 0.2, 51 s** | 3 falls |
+| basic blow (his rap) | 10% | 12% | **14%** (draw 12%) | 13% |
+| heaviest blow (his operation) | 10% (his rap) | 26% | **28%** | 26% |
+| worst move or chain, top of roll | 15% (his rap, the Brawler) | 42% | **45% (his diagnosis and operation, the Brawler)** | 80% at most |
+| worst one harder blow | none harder | 42% | **45% (his operation)** | 60% at most |
+| his life | 8556 | 11978 | **11551** | |
+
+Met, or within a fifth: his warnings (all three in the band, drawn at their real size), his rap, his heaviest, the good player's
+fight, rule 3, and **the good player's hits when he does not evade (4.8 a minute, of 3.7)**. With his evade, 2.3: the run's good
+player evades once in 4 s, and an evade takes him out of anything. **Not met: the careless player's falls** (none of 3), **his
+moves to dodge** (16.2 of 25), **the good player's flasks** (none).
+
+- **The careless player's falls.** Tried as far as rule 3 lets (try g3: his blows ×2.4, his rap ×1.35 on them, his draw ×1.5: his
+  rap 28% of a hero, twice part h's, his operation 36%, the worst chain 57%): 0.3 falls a fight. A careless player is struck 9 to
+  14 times a minute, but after a harder blow the breath (2.5 s, his blows as today) keeps the next as today, the Barrier is back
+  between most blows, and his fight is short (51 s: he strikes all the time). A swarm-caller's blows are light by his profile; the
+  Crier met the same (part u, 0.8 falls of 3). More would need his blows past part h's and rule 3.
+- **His moves to dodge.** He acts all the time (each move 0.05 s after the one before); 16.2 of 25 as in part y: more would need
+  his moves shorter than their pictures, or his rounds and his look fewer.
+- **His operation's field as today.** Not made larger: his rap and his draw carry the good player's hits, and the field
+  is already the one area he cannot walk out of in time.
+
+### What was favoured, and why
+
+- **His rap's star 2.6 tiles round**: at 2.3 and 2.4 (tries h1, h2) it struck a good player who never evades 5 to 6 times a minute,
+  but one who evades once a minute; at 3.0 (g1 to g3) more, and the careless no nearer falling. 2.6 takes in its line before him:
+  a step back or aside no longer clears it, and in 0.71 s a good player walks out only from its edge.
+- **His draw's lane 4.5 long and 1.2 each side** (1.0 and 1.1 tried, h2 and h1; 1.8 in g1 to g3: wider than his reach is long).
+- **His look every 22 s from his operation** (9 in part y; 13 and 16 tried): fewer looks give his rap and his draw, which now land,
+  the time; his operation still comes 2.7 times a minute.
+- **His blows ×1.6** (×1.8 to ×2.4 tried: his rap 15% to 28%, the careless still not felled, the worst chain to 57%), **his
+  operation ×0.9 on them**: his rap 14%, his operation 28%, the worst 45%.
+- **His life ×1.35** (×1.1 to ×1.3 tried): a good fight 56 s, the good player struck now and so striking a little less.
+
+### The tries (his switch on; one fight a hero a player; six heroes; "ne", the good player never evading)
+
+| Try | What changed (from part y) | Good: hits a minute (ne) | Careless: falls | Basic, heaviest | Worst |
+|---|---|---|---|---|---|
+| g1 | life 1.1, hit 1.8, operation ×0.75, rap 3.0, draw 4.5 × 1.8 | 2.0 | 0 | 15%, 25% | |
+| g2 | life 1.3, hit 2.4 | 1.9 (7.8) | 0 | 19%, 34% | 56% |
+| g3 | rap ×1.35 and draw ×1.5 on his blows | 1.7 | 0.3 | 28%, 36% | 57% |
+| h1 | hit 2.0, operation ×0.85, rap 2.4, draw 1.1 each side, look every 13 s | (5.1) | | | |
+| h2 | hit 1.6, operation ×0.9, rap 2.3, draw 1.0 each side, look every 16 s | 1.0 (6.2) | | | |
+| h3 | life 1.2, rap 2.6, draw 1.2 each side, look every 22 s | 2.5 (7.6) | 0 | | |
+| **The table** | h3, life 1.35 | **2.3 (4.8)** | **0** | **14%, 28%** | **45%** |
+
+(The runs are noisy: one fight a hero, his words rolled each fight. In every try his operation's field as today.)
+
+### The film, and what comes next
+
+- **The film** (as part y: the good Warrior against him, 30 s his switch off and then on; `physician_switch_off.mp4`,
+  `physician_switch_on.mp4`, `physician_off_beside_on.mp4`, `contact_off.png`, `contact_on.png`). Off: as before, move for move
+  (his rap five times, his draw twice, his rounds; none lands; he falls at 30 s). On: ten moves (his draw four times, his rap
+  three, his rounds, his look and his operation once); his rap's warning ring drawn 2.6 tiles round in pink, his draw's lane 1.2
+  either side; **the Warrior is struck twice**: his rap at about 4.6 s (17% of him, his Barrier 166 to 48) and his draw at about
+  29 s (13%), his life untouched, the Barrier refilling between.
+- **His yes** to the film, and his switch goes on (`LIVE["physician"] = true`); his life (×1.35) into the floor 14 file then.
 - Next by part h (item 7): the Censor.
 
 ## The choice for him
