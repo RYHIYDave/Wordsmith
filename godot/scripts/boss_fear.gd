@@ -46,7 +46,10 @@
 ## by SIDE below). THE CRIER (act1.gd; crier.gd, crier_marks.gd: "tollBurst", how long after a toll is marked it bursts (0.6 s
 ## today); his shout's and his decree's marks keep his move's clock until their blow; each mark's blow his move's: "toll", "shout",
 ## "proclaim"; his crowd, the Hushed, as today). THE RAT KING (act1.gd; ratking.gd: his stolen word's blow his move "words"; his
-## swarm's bites and his cistern's sluices as today).
+## swarm's bites and his cistern's sluices as today). FLOOR 13'S PAIR, THE SCRAPER AND THE QUILL (act1.gd; scraper.gd: his scour's
+## and his rush's marks on his move's clock, their ultimate's strip a blow of his move "strip"; quill.gd: "lineBurst", how long
+## after an ink line is laid it bursts (0.6 s today), each line laid on his move's clock and a blow of his move "lines"; the
+## Quill's writing over the Scraper's wounds and their ultimate's pace as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -54,8 +57,8 @@ static var BOSS_FEAR := true
 ## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
 ## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
 ## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye, the
-## Ossuary Amalgamation, the Fleshmancer, the Warden, the Carrion Queen, the Cantor, the Troll Chieftain, the Mist Wolf, the Crier
-## and the Rat King: OFF,
+## Ossuary Amalgamation, the Fleshmancer, the Warden, the Carrion Queen, the Cantor, the Troll Chieftain, the Mist Wolf, the Crier,
+## the Rat King, the Scraper and the Quill: OFF,
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false, "queen": false, "cantor": false,
@@ -263,7 +266,7 @@ const TABLE := {
 	# decree x1.3 on top (x2.47: his shout's first front 13%, his decree's roll a quarter, his heaviest); his crowd, the Hushed,
 	# as today (part b, rule 8); his life x1.05 (a good fight about 60 s).
 	"crier": {
-		"life": 1.05, "hit": 1.9, "tollBurst": 0.7,
+		"life": 1.05, "hit": 1.8, "tollBurst": 0.7,
 		"toll": {"hit": 0.84},
 		"shout": {"rate": 1.75, "cooldown": 5.5, "hit": 1.3},
 		"proclaim": {"rate": 2.2, "hit": 1.3},
@@ -285,6 +288,34 @@ const TABLE := {
 		"words": {"rate": 1.4, "after": 0.05, "cooldown": 1.0},
 		"roll": {"rate": 2.0, "after": 0.05, "cooldown": 2.5, "first": 3.0, "near": 2.2, "hit": 0.88},
 		"unknot": {"rate": 1.6, "after": 0.05, "cooldown": 3.0, "chain": "bite"},
+	},
+	# THE SCRAPER (floor 13, a BRUISER, fought with the Quill): TUNED by Build in the fight run to his profile (docs/gameplay/
+	# bosses_and_barrier.md part w). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's
+	# rate, after, cooldown, first, near, far, chain, hit) and scraper.gd (his scour's and his rush's marks on his move's clock;
+	# their ultimate's strip a blow of his move "strip"). His snap a little slower to come (x0.83: its ring 0.60 s before it shuts,
+	# from 0.50: into the band), his wait after it as today; his scour x1.5 (its fan 0.67 s before the claws come across, from
+	# 1.0), every 3.5 s (8), at once again after (0.05 s, from 0.7), first 2 s in (4); his rush every 4 s (11), 0.1 s after (0.6);
+	# his blows x1.8 (his snap 15% of a hero, from 10%), his scour x0.8 on them (x1.44 in all: held under the cap at the top of its
+	# roll), their strip x0.75 (x1.35); their ultimate's pace, the Quill's writing over him and his Leech as today; his life x1.05.
+	"scraper": {
+		"life": 1.05, "hit": 1.8,
+		"snap": {"rate": 0.83},
+		"scour": {"rate": 1.5, "after": 0.05, "cooldown": 3.5, "first": 2.0, "hit": 0.8},
+		"rush": {"after": 0.1, "cooldown": 4.0},
+		"strip": {"hit": 0.75},
+	},
+	# THE QUILL (floor 13, QUICK, fought with the Scraper): TUNED by Build in the fight run to its profile (docs/gameplay/
+	# bosses_and_barrier.md part x). ITS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's
+	# rate, after, cooldown, first, near, far, chain, hit) and quill.gd ("lineBurst": how long after an ink line is laid it bursts,
+	# 0.6 s today; each line laid on its move's clock, a blow of its move "lines"). Its stab x1.15 (its ring 0.52 s before the nib
+	# strikes, from 0.60), 0.25 s after (0.5); its ink lines x1.2, bursting 0.37 s after each is laid (each line 0.55 s from its
+	# stroke to its burst, from 0.82), every 2.5 s (9), at once again after (0.05, from 0.6); its blows x2.8 (its stab a fifth of a
+	# hero, from 8%), its lines x1.4 on them (x3.9 in all: its heaviest); its flights, its writing over the Scraper's wounds and
+	# its swoop as today; its life x1.05.
+	"quill": {
+		"life": 1.05, "hit": 2.8, "lineBurst": 0.37,
+		"stab": {"rate": 1.15, "after": 0.25},
+		"lines": {"rate": 1.2, "after": 0.05, "cooldown": 2.5, "hit": 1.4},
 	},
 }
 
