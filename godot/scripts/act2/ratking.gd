@@ -235,6 +235,11 @@ static func flight_of(m, at: Vector2, f: Vector2) -> float:
 	return d
 
 
+## When his word's line is locked on his move's clock: BY HIS PROFILE, "wordLock" (WORDS9.lock today, 1.0 s).
+func word_lock(m) -> float:
+	return float(fear_k(m, "wordLock", WORDS9["lock"]))
+
+
 ## wordFrom: where his word flies from now, and its way: toward his aim (act x, y).
 func word_from(m) -> Array:
 	var o := beside(m.world, m.face, act["hand"], WORDS["from"], 0.0)
@@ -353,7 +358,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			hero.kick(2.0)
 			sound(m, "hit", 0.6)
 		"ratking:words":
-			if t0 < float(WORDS9["lock"]):
+			if t0 < word_lock(m):
 				act["x"] = hero.world.x
 				act["y"] = hero.world.y
 			var o: Array = word_from(m)

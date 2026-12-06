@@ -1153,7 +1153,7 @@ static func _rk_sluice(q: Vector2, p: Dictionary) -> bool:
 ## it reaches where the hero stands)
 func _ratking_words(boss, t: float, dangers: Array, warned: Array) -> void:
 	var ac = _act(boss)
-	if ac == null or _id_of(boss, ac) != "ratking:words" or ac.has("_pw") or float(ac["t"]) < float(RK.WORDS9["lock"]):
+	if ac == null or _id_of(boss, ac) != "ratking:words" or ac.has("_pw") or float(ac["t"]) < float(boss.h2.word_lock(boss)):
 		return
 	ac["_pw"] = true
 	var rate := float(ac.get("rate", 1.0))

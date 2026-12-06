@@ -118,8 +118,8 @@ static func wedge(px, m: float, B: Vector2, aim: float) -> void:
 
 
 ## paintWordLine: THE WORD'S LINE on the floor from `a` along to `b`, `m` seconds into the move: following him (dashed), then
-## LOCKED (solid, bright, its end ringed where it bursts).
-static func word_line(px, a: Vector2, b: Vector2, m: float) -> void:
+## LOCKED (solid, bright, its end ringed where it bursts); `lock`, when (WORDS9.lock today; his profile's, ratking.gd word_lock).
+static func word_line(px, a: Vector2, b: Vector2, m: float, lock := -1.0) -> void:
 	var W: Dictionary = RK.WORDS9
 	if m < float(W["aim"]) or m >= float(W["hit"]):
 		return
@@ -128,7 +128,7 @@ static func word_line(px, a: Vector2, b: Vector2, m: float) -> void:
 		len = 1.0
 	var f := (b - a) / len
 	var k := _sm((m - float(W["aim"])) / 0.25)
-	var locked := m >= float(W["lock"])
+	var locked := m >= (float(W["lock"]) if lock < 0.0 else lock)
 	var on := _beat(m, W["aim"], W["hit"])
 	var run := fmod(m * 4.0, 1.0)
 	var d := 0.3
