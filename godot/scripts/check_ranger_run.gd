@@ -155,6 +155,12 @@ func run(main, hero, d: String) -> void:
 		await _run(-w, 1.1)
 		for k in 6:
 			await M.get_tree().process_frame
+	# COMING TO A STAND: a run across, let go, and a second of him standing (his stop out of the run, then his stand)
+	await _run(Vector2(1, 0), 0.8)
+	print("RANGERRUN stop")
+	for k in 30:
+		await M.get_tree().process_frame
+		await _snap()
 	# SHOOTING ON THE MOVE, AND STOPPING (`--shoot=1`): the skeleton set a few tiles off; he shoots at it as he runs past it one way
 	# and back, then stops, still shooting, then stands; every picture's list and frame are his pictures' own (none wrong)
 	if target != null:
