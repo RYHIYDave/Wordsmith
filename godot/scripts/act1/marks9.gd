@@ -217,11 +217,11 @@ static func chief_warn(P, p: Dictionary) -> bool:
 			_warn_lane(P, p, f0, f0 + float(K["long"]), cl, half, t, true)
 			_warn_lane(P, p, f0, f0 + float(K["long"]), cl, half - 2.5, t + 0.05, false)
 		"rush":
-			# (his lane as wide as it strikes; as long as the film lays it)
+			# (his lane as wide as it strikes, from where he sets off to his body's front where his run ends)
 			var half := WC.rush_half(1.1) * WC.TILE3 / WC.CK
-			var to := 168.0 + 20.0
-			_warn_lane(P, p, 10.0, to, 0.0, half, t, true)
-			_warn_lane(P, p, 10.0, to, 0.0, half - 2.5, t + 0.05, false)
+			var to := 173.0 + 1.1 * WC.TILE3 / WC.CK
+			_warn_lane(P, p, 0.0, to, 0.0, half, t, true)
+			_warn_lane(P, p, 0.0, to, 0.0, half - 2.5, t + 0.05, false)
 		"warcry":
 			var r := WC.roar_ring()
 			_warn_ring(P, p, 0.0, 0.0, r, t, true)

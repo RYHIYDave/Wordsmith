@@ -218,13 +218,14 @@ const TABLE := {
 	# (Recommended)”; build/tune-bosses-6): with part r's areas a good player stepped out of every blow (he walks 4.6 tiles a second
 	# and evades once in 4 s; a giant's warning gives him 4.4 tiles of walking), so each area grows, its shape kept (warchief.gd
 	# smash_ring, smash_under, crack, rush_half, roar_ring; its warning drawn as big, marks9.gd chief_warn): the ring where his club
-	# lands 4.0 tiles round (1.3), the line under the club 2.0 each side (0.6); the crack 7.7 tiles long (5.1) and 1.9 each side of
-	# its middle (0.5); the lane he rushes down 2.8 each side (his body's, 1.1); his war cry's ring 5.4 tiles round him (2.7). So a
+	# lands 4.0 tiles round (1.3; it takes in the line under the club, as it is); the crack 7.7 tiles long (5.1) and 1.9 each side
+	# of its middle (0.5); the lane he rushes down 2.8 each side (his body's, 1.1), before where he sets off; his war cry's ring 5.4
+	# tiles round him (2.7). So a
 	# blow stood in the middle of is left only by his evade, and two such blows within 4 s land: his waits 0.1 s (0.4), his war cry
 	# every 12 s (18). His blows as part r's; his life x3.4 (x4.1), a good fight 52 s.
 	"warchief": {
 		"life": 3.4, "hit": 4.8,
-		"smash": {"after": 0.1, "ring": 105.0, "underHalf": 2.0},
+		"smash": {"after": 0.1, "ring": 105.0},
 		"slam": {"rate": 0.75, "after": 0.1, "cooldown": 5.0, "hit": 1.15, "crackLong": 200.0, "crackHalf": 50.0},
 		"rush": {"rate": 0.85, "after": 0.1, "cooldown": 5.0, "near": 1.6, "hit": 1.12, "half": 2.8},
 		"warcry": {"rate": 0.85, "after": 0.1, "cooldown": 12.0, "hit": 0.5, "ring": 140.0},

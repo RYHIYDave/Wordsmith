@@ -924,7 +924,10 @@ static func _wc_slam(q: Vector2, o: Vector2, k: int) -> bool:
 ## half its width if not its body's: the Chieftain's by his profile, WC.rush_half)
 static func _f9_lane(q: Vector2, o: Vector2, k: int, long: float, body: float, half := -1.0) -> bool:
 	var r: Vector2 = _f9_at(q, o, k)
-	return r.x >= -body - PAD and r.x <= long + PAD and absf(r.y) <= (body if half < 0.0 else half) + WC.HERO_R + PAD
+	if r.x >= -body - PAD and r.x <= long + PAD and absf(r.y) <= body + WC.HERO_R + PAD:
+		return true
+	# (wider than his body: only before where he set off, as warchief.gd strikes)
+	return half > body and r.x >= -PAD and r.x <= long + PAD and absf(r.y) <= half + WC.HERO_R + PAD
 
 
 ## (the Wolf's bite: its ring before it, or under its jaws on the way there)

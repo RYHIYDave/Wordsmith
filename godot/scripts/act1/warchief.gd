@@ -261,9 +261,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				hero.kick(1.0)
 			if crossed(t0, t1, 1.15):
 				sound(m, "swing", 0.7)
-			# (whoever he runs into, as he runs: struck and thrown)
-			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free and near_line(h, x0, m.world) <= rush_half(m.r) + HERO_R:
-				_strike(m, hero, p, 1, 1.0, KNOCK["rush"], m.world - m.face)
+			# (whoever he runs into, as he runs: struck and thrown; by his profile, his lane wider than his body: whoever is in it
+			# before him, from where he set off to his body's front, as its warning is drawn: none beside him or behind)
+			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free:
+				var swept := near_line(h, x0, m.world)
+				var half := rush_half(m.r)
+				var hit := swept <= m.r + HERO_R
+				if not hit and half > m.r and swept <= half + HERO_R:
+					var o := Vector2(p["x"], p["y"])
+					var along := Stoker.in_frame(int(p["a"]), o, h).x
+					hit = along >= 0.0 and along <= Stoker.in_frame(int(p["a"]), o, m.world).x + m.r + HERO_R
+				if hit:
+					_strike(m, hero, p, 1, 1.0, KNOCK["rush"], m.world - m.face)
 	a1["px"] = m.world.x
 	a1["py"] = m.world.y
 
