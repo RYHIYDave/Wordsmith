@@ -109,7 +109,7 @@ static func _strip(P, p: Dictionary) -> void:
 static func _line_step(P, p: Dictionary) -> void:
 	if int(p["done"]) != 0:
 		return
-	var since := float(p["t"]) - QL.LINE_STROKE - QL.LINE_BURST_AFTER
+	var since := float(p["t"]) - float(p.get("burst", QL.LINE_STROKE + QL.LINE_BURST_AFTER))
 	if since < 0.0 or since > QL.LINE_BURST_FOR:
 		return
 	var hero = P.hero
@@ -121,6 +121,27 @@ static func _line_step(P, p: Dictionary) -> void:
 
 static func stands(_P, _p: Dictionary) -> void:
 	pass
+
+
+## (BY HIS PROFILE, the Quill's switch on: where in its painted life an ink line `t` real seconds after its stroke began is, laid
+## on his move's clock (`lr`) and bursting `lb` after it is laid (quill.gd); without them, `t` itself: as today)
+static func _line_t(p: Dictionary, t: float) -> float:
+	if not p.has("lb"):
+		return t
+	var lay: float = QL.LINE_STROKE / float(p["lr"])
+	var lb: float = float(p["lb"])
+	if t < lay:
+		return t * float(p["lr"])
+	if t < lay + lb:
+		return QL.LINE_STROKE + (t - lay) * QL.LINE_BURST_AFTER / maxf(lb, 1e-6)
+	return QL.LINE_STROKE + QL.LINE_BURST_AFTER + (t - lay - lb)
+
+
+## (BY HIS PROFILE, the Scraper's switch on: his scour's and his rush's marks drawn on his move's clock where his move strikes by
+## it (`r`, the move's rate, scraper.gd): the claws' sweep across the fan, the lane ploughed as he shoots back; without it, as
+## today)
+static func _mr(p: Dictionary) -> float:
+	return float(p.get("r", 1.0))
 
 
 ## (through: how far through a warning from `from` to its blow `to`, `t` seconds in)
@@ -153,10 +174,10 @@ static func draw(P, p: Dictionary) -> void:
 		"scraper:snap":
 			_snap(P, x, y, f, t)
 		"scraper:scour":
-			_scour(P, x, y, f, t)
+			_scour(P, x, y, f, t, _mr(p))
 		"scraper:rush":
 			var run: float = float(SR.RUSH["stop"]) - float(SR.RUSH["go"])
-			_rush_wake(P, x, y, f, t, SR.RUSH_TILES * _sm(minf(t, run) / run))
+			_rush_wake(P, x, y, f, t, SR.RUSH_TILES * _sm(minf(t * _mr(p), run) / run))
 		"scraper:strip":
 			var rate: float = SR.COMBO["rate"]
 			if int(p["done"]) == 1:
@@ -177,9 +198,10 @@ static func draw(P, p: Dictionary) -> void:
 			_stab(P, x, y, f, QL.STAB_AT, t)
 		"quill:line":
 			# (its Quill felled before it burst: it dries where it lies, and does not burst)
-			if int(p["done"]) == 2 and t > QL.LINE_STROKE + QL.LINE_BURST_AFTER:
+			var lt := _line_t(p, t)
+			if int(p["done"]) == 2 and lt > QL.LINE_STROKE + QL.LINE_BURST_AFTER:
 				return
-			_ink_line(P, x, y, f, int(p["c"]), t)
+			_ink_line(P, x, y, f, int(p["c"]), lt)
 
 
 ## Over what stands: the Quill's fresh writing over the Scraper's back.
@@ -338,11 +360,13 @@ static func _scour_warn(c: CanvasItem, x: float, y: float, d: Vector2, k: float)
 	_dash(c, x, y, F, fan, k, 0.5 + 0.5 * k)
 
 
-static func _scour(c: CanvasItem, x: float, y: float, d: Vector2, t: float) -> void:
+static func _scour(c: CanvasItem, x: float, y: float, d: Vector2, t: float, rate := 1.0) -> void:
 	if t < 0.0 or t > SR.SCOUR_FOR:
 		return
 	var F := _frame(d)
-	var swept := _sm(t / SWEEP)
+	# (its claws' sweep on his move's clock, `rate`: its fading as today)
+	var ts := t * rate
+	var swept := _sm(ts / SWEEP)
 	var fade := 1.0 - _sm((t - SR.SCOUR_FOR * 0.45) / (SR.SCOUR_FOR * 0.55))
 	var h := deg_to_rad(SR.SCOUR_HALF)
 	for side in [1.0, -1.0]:
@@ -361,12 +385,12 @@ static func _scour(c: CanvasItem, x: float, y: float, d: Vector2, t: float) -> v
 				var q := _on(x, y, F, cos(a) * r, sin(a) * r)
 				GP.dot(c, q.x, q.y, GOUGE if k % 2 != 0 else INK[1], 2, 1, 0.85 * fade)
 				i += 1
-		if t < SWEEP + 0.2:
+		if ts < SWEEP + 0.2:
 			var a: float = side * (h - h * swept)
 			for i in 16:
 				var r := SR.SCOUR_REACH * (0.55 + 0.45 * GP.hash(i, 1, 6201 + int(side)))
 				var a2: float = a - side * 0.12 * GP.hash(i, 2, 6201)
-				var up := 30.0 * GP.hash(i, 3, 6201) * (1.0 - _sm((t - SWEEP) / 0.2))
+				var up := 30.0 * GP.hash(i, 3, 6201) * (1.0 - _sm((ts - SWEEP) / 0.2))
 				var q := _on(x, y, F, cos(a2) * r, sin(a2) * r)
 				GP.dot(c, q.x, q.y - up, RAW[3] if i % 3 != 0 else INK[0], 2, 2)
 
