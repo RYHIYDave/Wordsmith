@@ -7,7 +7,10 @@
 ##                          as today, the Hollow Stag's gore 4 times and its Twin echo as today, the Scraper's Leech healing what the
 ##                          blow would have taken today, the Fleshmancer's poison as today's, a mark landing after its boss died as
 ##                          today, the Troll Chieftain's smash 4.5 times, the Drowned Eye's snap 2.5 times and his bile pool as
-##                          today; (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
+##                          today (the Scraper's own FEAR switch off for his: boss_fear.gd LIVE); (2b) the Scraper's and the
+##                          Quill's own switches on for a line each (OFF in boss_fear.gd, waiting for his yes): the Scraper's snap
+##                          and the Quill's ink line by their FEAR entries, BOSS_HIT_HARDER on or off alike, each switch put back
+##                          as it stood; (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
 ##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
 ##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
 ##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
@@ -30,6 +33,7 @@ const Save := preload("res://scripts/save.gd")
 const Iso := preload("res://scripts/iso.gd")
 const F9 := preload("res://scripts/act1/f9_boss.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
+const FearS := preload("res://scripts/boss_fear.gd")
 
 var M
 var h
@@ -210,6 +214,10 @@ func run(main, hero, d: String) -> void:
 		lb = h.last_blow
 		_line(first == (4.0 if k else 1.0) and not lb.is_empty() and float(lb.get("hard", 0.0)) == 1.0,
 			"the switch %s: a mark of the Stag's x%.1f, its Twin echo (perils.gd _twin_step) %s, x%.1f" % ["on" if k else "off", first, "came" if not lb.is_empty() else "did not come", float(lb.get("hard", 0.0))])
+	# (the Scraper's own switch, boss_fear.gd LIVE, OFF till his yes (part w): off here whatever it stands at, so that
+	# BOSS_HIT_HARDER is what is read; his FEAR entry read below, (2b))
+	var live_was := {"scraper": FearS.live("scraper"), "quill": FearS.live("quill")}
+	FearS.set_live("scraper", false)
 	var scraper = _stand("scraper", ["leech"])
 	var leech := func() -> void:
 		scraper.life = 5000.0
@@ -244,6 +252,31 @@ func run(main, hero, d: String) -> void:
 	var rk = _stand("ratking")
 	_ratio("the Rat King's own blow (a mark of his that strikes once)", 5.5, func() -> void: mark.call(rk, mid))
 	_ratio("the Rat King's flood, again and again (act2/rk_marks.gd, a tick)", 1.0, func() -> void: mark.call(rk, mid * 0.5, true))
+	# (2b) THE SCRAPER'S AND THE QUILL'S OWN SWITCHES ON (boss_fear.gd LIVE, parts w and x; OFF there till his yes): turned on
+	# for a line each, then put back as they stood. The Scraper's snap and the Quill's ink line (a mark of its move "lines",
+	# perils.gd `fear_move`) strike by their FEAR entries (his "hit", times the move's own), BOSS_HIT_HARDER on or off alike,
+	# against the blow with his switch off and BOSS_HIT_HARDER off (today's)
+	var scr = _stand("scraper")
+	var ql = _stand("quill")
+	var fear_lines := [
+		["scraper", "the Scraper's snap", float(FearS.TABLE["scraper"]["hit"]), func() -> void: scr.harm_hero(h, mid)],
+		["quill", "the Quill's ink line", float(FearS.TABLE["quill"]["hit"]) * float(FearS.TABLE["quill"]["lines"].get("hit", 1.0)),
+			func() -> void: P._hurt({"src": ql, "by": ql.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "lines"}, mid, Vector2.INF, "", false)],
+	]
+	for fl in fear_lines:
+		FearS.set_live(fl[0], false)
+		var base := _one(false, fl[3])
+		FearS.set_live(fl[0], true)
+		var f_off := _one(false, fl[3])
+		var f_on := _one(true, fl[3])
+		var on_now: bool = FearS.live(fl[0])
+		FearS.set_live(fl[0], bool(live_was[fl[0]]))
+		var k: float = fl[2]
+		var f_want: float = minf(float(base["took"]) * k, maxf(float(base["took"]), HeroS.BOSS_HIT_CAP * (h.max_barrier + h.max_life)))
+		_line(on_now and absf(float(f_off["hard"]) - k) < 0.001 and absf(float(f_on["hard"]) - k) < 0.001
+			and absf(float(f_off["took"]) - f_want) <= k * 0.5 + 0.51 and absf(float(f_on["took"]) - float(f_off["took"])) <= 0.51,
+			"his own switch on (it stands %s): %s by his FEAR entry, x%.2f asked: BOSS_HIT_HARDER off %d (x%.2f), on %d (x%.2f); today %d" %
+			["on" if live_was[fl[0]] else "off", fl[1], k, f_off["took"], f_off["hard"], f_on["took"], f_on["hard"], base["took"]])
 
 	# (3) HIS BARRIER AS TODAY: after a boss's blow, 3 s and then half of it a second (Quickglass, 1.5 s)
 	for qg in [false, true]:
@@ -319,6 +352,8 @@ func run(main, hero, d: String) -> void:
 		if is_instance_valid(m):
 			m.queue_free()
 	HeroS.BOSS_HIT_HARDER = was
+	for kd in live_was:
+		FearS.set_live(kd, bool(live_was[kd]))
 	print("BOSSHIT: %d checks, %d wrong %s" % [n, bad.size(), bad])
 
 
