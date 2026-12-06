@@ -3053,6 +3053,155 @@ moves to dodge** (16.2 of 25), **the good player's flasks** (none).
 - **His yes** to the film, and his switch goes on (`LIVE["physician"] = true`); his life (×1.35) into the floor 14 file then.
 - Next by part h (item 7): the Censor.
 
+## z. The Censor, tuned (his blows covering more ground)
+
+**HIS WORDS.** None of his own on the Censor's fight but his ink: “I'd like the ink to fill the floor as you fight and you take
+damage if you stand on the ink spots” (censor.gd, its head). Of every boss: “Then balance him.  Take damage speed and life into
+account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”. And his standing pick
+for a boss whose blows a good player simply walks out of, 5 Dec 2026, the Troll Chieftain: “Blows cover more ground
+(Recommended)” (part t; done again for the Physician, part y2): today a good player is struck by the Censor half a time a minute.
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=censor`, `--fear=`; branch build/tune-bosses-10, from release/6-dec
+de4d9b94) to his CASTER targets (part h, floor 15). His room, his ink (the cross of bars where the hero is heading every 1.8 s,
+the line across the room every third time, the floor it fills from 8% to 32% of his room), his Hush and the page struck out are as
+they are; his numbers move, and two of his areas. Today the fight run finds him slow to act: 11 moves begun a minute, 8.5 to dodge
+(his 36); after every big move he walks off to clean floor (3 to 6.5 tiles at 1.2 tiles a second), and his ink crowding him
+sends him off again; his slash, his basic, almost never comes (0.8 a minute: Strike-Through is readier); his Strike-Through warned
+0.64 s and his Redaction's bars 0.60 s (the band 0.7-0.9); a good player struck half a time a minute. **His own switch,
+`LIVE["censor"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the film and said yes
+(PICTURES FIRST: Strike-Through's line and the Redaction's bars are drawn wider, his moves come quicker).
+
+**New for him (Build, in the same branch):**
+
+- **Wired:** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`, `near`, `far`, `chain`, `hit`;
+  his walk's `pace`). His own (`censor.gd`): his walk off to clean floor at his walk's pace; `walkAfter` (0: he walks off only
+  when his ink crowds him, not after every big move), `walkCrowd`, `walkAgain`; his Redaction's and his Hush's cooldowns his
+  entry's as written (today each is scaled again as it ends, 10 to 9 s and 18 to 15 s); `inkHurt`, how hard his ink on the floor
+  hurts whoever stands on it. Each mark's blow is his move's (`fear_move`): Strike-Through's line "strike", the page's lines
+  "redact", his ink's bars and lines "ink".
+- **Marks on his move's clock, behind his switch:** Strike-Through's aim lived 0.9 real seconds whatever his move's clock: a slower
+  Strike-Through would have lost its aim before the thrust; it now lives till the thrust on his move's clock. The page's lines after
+  its first slammed one after another on their own clock while its first kept his move's: they now keep his move's clock
+  (`censor_marks.gd`, `r`). His Redaction's own bars keep his move's clock already. What his blows leave after they land (the
+  slash's stroke, Strike-Through's racing line, the Hush's ring) is the art's own, as today. His ink is not a move: as today.
+- **His blows cover more ground** (the standing pick): Strike-Through's brush and its line 1.3 tiles either side of its middle
+  (0.4 today), `strike.half`; his Redaction's bars 1.5 tiles wide (1 today), `redact.wide`. **Each warning is drawn at its real
+  size**: Strike-Through's aim marks its two edges as well as its middle; the bars' marks and slabs are drawn at their width (the
+  page's lines and his ink's bars as today). Every mark in his pink and gold.
+- **The fight run reads him** (`check_boss_profile.gd`; it read every move of his as a ring of its reach round him, 11 tiles for
+  Strike-Through): his slash the arc before him from his start to its blow (no mark: his wind-up); Strike-Through the brush's lane
+  and its line to the wall, from its aim to its thrust; his Redaction's bars and the page's lines from their marks to their slam;
+  his Hush strikes nothing. **His ink is dodged but counted apart** ("his ink to dodge a minute"): it is his floor's, not a move
+  of his, about 30 a minute; its blows that land are his and counted (a blow of a mark named for its move, hero.gd `fm`).
+- **With his switch off** every number, every area and every mark is as today, line for line (each lever returns today's).
+
+### His areas: today, tuned
+
+| Move | Today | **Tuned** | |
+|---|---|---|---|
+| Strike-Through: the brush and its line of ink | 0.4 tiles either side (0.55 with the hero's body) | **1.3 either side** | its aim marked at its two edges and its middle |
+| Redaction: each bar (five, or both ways) | 1 tile wide, a tile's gap between | **1.5 wide**: half a tile's gap | marked and slammed at that width |
+| The slash, the page's lines, his ink | | **as today** | the slash has no mark on the ground; not made larger |
+
+### The final numbers (`boss_fear.gd`, "censor")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | ×1 (11880) | **×0.9 (10692)** | a good fight 56 s |
+| pace (his walk, and his walk off) | 0.8 tiles a second (his walk off 1.2) | **×1.5** | |
+| walkAfter | he walks off after every big move | **0**: only when his ink crowds him | the gaps between his moves |
+| slash: rate, after, hit | 1, 0.5 s, ×1 | **1.1, 0.05 s, ×1.2** | 0.73 s from his start to its blow (0.80); 10% of a hero |
+| strike: rate, after, cooldown, first, hit, half | 1, 0.6 s, 7 s, 3 s, ×1, 0.4 | **0.9, 0.05 s, 3.5 s, 2 s, ×1.8, 1.3** | its aim 0.71 s before the thrust (0.64); 24%, his heaviest |
+| redact: rate, after, cooldown, first, wide | 1, 0.6 s, 9 s (10 scaled), 5 s, 1 | **0.85, 0.05 s, 5 s, 3 s, 1.5** | its bars 0.72 s before they slam (0.60); 13% |
+| hush: after, cooldown | 0.6 s, 15 s (18 scaled) | **0.05 s, 25 s** | fewer of the moves that strike nothing |
+| ink: hit; inkHurt | ×1; ×1 | **×1.2; ×0.6** | his ink's bars and lines as hard as his slash; the floor's ink lighter, his blows carrying the fight |
+| his ink's cadence, the floor it fills, his Hush's ring, the page | | **as today** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 15 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 6 Dec 2026; both sides one run, today first; all 24 fights won). The good player who never evades (`WS_PROFILE_EVADE=0`):
+the same, his switch on, six fights.
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 11.4 (strike 4.8, redact 3.4, hush 2.8, slash 0.8) | **19.6** (strike 10.2, redact 5.7, hush 2.2, slash 1.8) | |
+| moves to dodge a minute (good) | 8.5 | **17.6** | 36 |
+| his ink to dodge a minute (good), apart | 33.5 (warned 0.65 s) | **23.6** (0.65 s) | |
+| warnings, s | slash 0.80, strike 0.64, redact 0.60 (the page's later lines 1.90) | **slash 0.73, strike 0.71, redact 0.72** (the page's 2.16) | 0.7-0.9 |
+| good: hits taken a minute | 0.5 | **4.7** | 5.2 |
+| good, never evading: hits a minute | | **7.1** (Warrior 11.9, Brawler 8.4, Mage 6.9, Tinkerer 5.6, Ranger 4.9, Warlock 4.7) | 5.2 |
+| good: flasks, falls | 2.0, 1.3 | **1.7, 0.8** | 1-2, 1 in 10 at most |
+| good: fight, s | 80 | **56** (never evading: 60) | 60 |
+| careless: falls, flasks, fight | 3.5, 3.0, 54 s | **2.5, 3.0, 44 s** | 3 falls |
+| basic blow (his slash) | 11% | **10%** (never evading 13%) | 12% |
+| heaviest blow (Strike-Through) | 15% | **24%** | 26% |
+| worst move or chain, top of roll | 52% (Strike-Through, the Warlock; fell) | **74% (Strike-Through, the Ranger; fell)** | 80% at most |
+| worst one harder blow | none harder | **46% (Strike-Through)** (never evading 56%) | 60% at most |
+| his life | 11880 | **10692** | |
+
+Met, or within a fifth: his warnings (all three in the band), the good player's hits (4.7 of 5.2; 7.1 when he does not evade),
+his basic and his heaviest, the good player's flasks, the good player's fight, the careless player's falls (2.5 of 3), rule 3.
+**Not met: his moves to dodge** (17.6 of 36), **the good player's falls** (0.8; today 1.3).
+
+- **His moves to dodge.** His moves are long (his slash 1.6 s, Strike-Through 2.4 s and twice in a row, his Redaction 3.1 s, his
+  Hush 2.6 s) and each now follows the one before at once (0.05 s); at most about 25 a minute fit, all of them warned. More would
+  need his moves shorter than their pictures, or his warnings under the band. His ink, which he lays all the while, adds about 24
+  a minute to dodge, counted apart.
+- **The good player's falls.** They are not his blows: the run's good player dodges every bar and line, but stands on the ink
+  laid on the floor (it hurts every half second, a quarter of his blow), as no move warns of it; with his poison and his burning
+  words that is what fells him, today more than tuned (1.3 today, 0.8 tuned: the floor's ink ×0.6). A run's player who kept off
+  his ink (tried: he stepped off it while out of his reach) met ink under his feet every 1.8 s, aimed where he heads, and could not
+  close in: fights ran past 150 s. So his ink is weighed by his `inkHurt`, not by the player.
+- **The careless player's falls** are mostly his ink (its bars and the floor's), as today: 2.5 of 3.
+
+**A finding for him, from the numbers:** today the Censor spends much of his fight walking off to clean floor (after every big
+move, and whenever his ink crowds him), and his slash all but never comes; his ink, not his moves, is what a player meets most
+(about 30 times a minute). Tuned, he walks off only when his ink crowds him, so his moves come about twice as often, and
+Strike-Through's line and his Redaction's bars are wide enough that a good player who reacts in a quarter of a second must evade
+or be struck.
+
+### What was favoured, and why
+
+- **His walk off only when his ink crowds him** (`walkAfter` 0): the walks after every big move were most of his gaps (tries A
+  and B: 13 moves begun a minute with them, 20 without).
+- **Strike-Through's line 1.3 either side, his bars 1.5 wide** (Strike-Through 1.0 tried, C and D): a step aside no longer clears
+  the line, and the bars' gaps are half a tile, so a good player must walk out of the whole set or evade.
+- **Strike-Through ×1.8 on his blows** (×1.5 to ×2.0 tried): his heaviest 24%; at ×2.0 the worst one blow, at the top of its roll,
+  on a player who does not evade passed three fifths (61%, try G).
+- **His slash ×1.2**, his basic at 10-13%; **his ink ×1.2 on its bars and lines, the floor's ink ×0.6**: the good player was felled
+  by the floor's ink at ×1 (1.5 falls, try D), the careless player still near 3 falls.
+- **His Hush every 25 s**: it strikes nothing, and its time is given to the moves that do.
+- **His life ×0.9**: a good fight 56 s (66 at ×0.95, try F).
+
+### The tries (his switch on; one fight a hero a player; six heroes, B the Warrior, the Mage and the Ranger good)
+
+| Try | What changed | Moves to dodge | Good: hits, falls, fight | Careless: falls | Basic, heaviest | Worst, one harder |
+|---|---|---|---|---|---|---|
+| A | walk ×1.5, every move at once again after, strike ×0.85 every 3.5 s, redact ×0.8 every 5 s | 9.7 | 0.3, 0.7, 76 s | 2.5 | 11%, 14% | 42%, none |
+| B | no walk off after his big moves (`walkAfter` 0) | 16.2 | 0.3, -, 66 s | | | |
+| C | slash ×1.1, strike ×0.9 every 2.5 s ×1.6, 1.0 either side; redact ×0.85 every 4 s, 1.5 wide; Hush every 25 s | 18.3 | 3.3, 1.5, 62 s | 3.2 | 7%, 22% | 71%, 56% |
+| D | strike every 3.5 s ×1.5, redact every 5 s | 18.3 | 2.8, 1.5, 72 s | 2.0 | 8%, 18% | 53%, 43% |
+| E | life 0.85, the floor's ink ×0.5, slash ×1.5, strike ×1.8 and 1.3 either side | 17.8 | 4.8, 0.5, 54 s | 2.2 | 15%, 24% | 74%, 45% |
+| F | life 0.95, the floor's ink ×0.6, his ink ×1.2, slash ×1.2 | 17.9 | 3.6, 0.3, 66 s | 3.2 | 11%, 22% | 60%, 45% |
+| G | life 0.9, strike ×2.0 | 17.8 | 4.2, 1.0, 65 s | 2.7 | 11%, 27% | 59%, 54% (never evading 61%) |
+| **The table** | G, strike ×1.8 | **17.6** | **4.7, 0.8, 56 s** | **2.5** | **10%, 24%** | **74%, 46%** |
+
+(The runs are noisy: one fight a hero, his words rolled each fight; a Ranger or a Warlock felled many times by poison and the
+floor's ink moves a column by a fall.)
+
+### The film, and what comes next
+
+- **The film** (as part y2: the good Warrior against him, 30 s his switch off and then on; `censor_switch_off.mp4`,
+  `censor_switch_on.mp4`, `censor_off_beside_on.mp4`, `contact_off.png`, `contact_on.png`). Off: five moves (his slash, his
+  hush, his redaction, his strike twice); none lands. On: nine moves (his strike four times, his redaction three, his slash and
+  his hush once); warnings slash 0.73 s, redaction 0.71 s, strike 0.71 s, the page's lines 1.76 and 2.12 s; his redaction's bars
+  drawn 1.5 tiles wide in pink, his strike's aim with its edges drawn 1.3 either side; **the Warrior is struck twice**, both by
+  the Redaction (17% and 20% of him), and drinks one flask.
+
+- **His yes** to the film, and his switch goes on (`LIVE["censor"] = true`); his life (×0.9) into the floor 15 file then.
+- Next by part h (item 8): the third act, the Princess first.
+
 ## The choice for him
 
 **Part h's (1 Dec 2026, latest).** Two, as pop-ups, our pick first:
