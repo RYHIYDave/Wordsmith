@@ -353,7 +353,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			by["el"] = harm["el"]
 			by["words"] = harm["words"]
 			peril(m, "ratking:word", o[0], {"fx": o[1].x, "fy": o[1].y, "a": act["a"], "b": a1["word"], "c": 0.0, "d": 1, "hit": 1e9, "dur": 1e9,
-				"dmg": m._roll() * float(a["dmg"]), "el": harm["el"], "by": by})
+				"dmg": m._roll() * float(a["dmg"]), "el": harm["el"], "by": by, "fear_move": "words"})
 			sound(m, "fire", 0.7)
 			hero.kick(1.0)
 		"ratking:roll":

@@ -55,6 +55,8 @@ const QN := preload("res://scripts/act1/queen.gd")
 const CN := preload("res://scripts/act1/cantor.gd")
 const WC := preload("res://scripts/act1/warchief.gd")
 const MW := preload("res://scripts/act1/mistwolf.gd")
+const CR := preload("res://scripts/act2/crier.gd")
+const RK := preload("res://scripts/act2/ratking.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -420,6 +422,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			_warden_bolts(boss, t, dangers, warned)
 		if kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
+		if kind == "ratking":
+			_ratking_words(boss, t, dangers, warned)
 		if kind == "fleshmancer":
 			# (the Fleshmancer's second fan of shards, read as it is drawn up: its aim is taken then, in the first one's gaps)
 			for p in perils.list:
@@ -669,6 +673,30 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 				d = {"shape": "fn", "fn": _qn_dive.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
 			_:
 				return
+	elif kind == "crier":
+		# (THE CRIER: all he does is read from what he lays, as it is laid (_mark_danger): each toll's mark, the shout's walls and
+		# fronts, the decree's lane; his crowd strikes nothing itself (the Hushed are his adds, as today))
+		return
+	elif kind == "ratking":
+		# (THE RAT KING, turned no more once a move is begun: his bite the wedge before him (130 degrees, 0.6 to 3.4 tiles), marked from
+		# his start to its snap; his roll the lane he runs down from where he curls (as wide as the ball, to where it stops) and the
+		# ring where he bursts open, from its lane's mark to the ball's setting off; his unknotting the ring round him, from his start to
+		# its burst. His stolen word is read as its line is locked, his swarm as it streams (_ratking_words, _mark_danger))
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hit := float(a["hit"])
+		match id:
+			"ratking:bite":
+				var half := deg_to_rad(float(RK.BITE9["arc"]) / 2.0)
+				d = {"shape": "sector", "at": at, "face": f, "hand": 1, "r": float(RK.BITE9["reach"]) + RK.HERO_R * 0.5 + PAD, "b0": -half - 0.1, "b1": half + 0.1,
+					"len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"ratking:roll":
+				var run: float = minf(float(boss.h2.a1.get("run", RK.roll9_along(RK.ROLL9["stop"]))), RK.roll9_along(RK.ROLL9["stop"]))
+				d = {"shape": "fn", "fn": _rk_roll.bind(at, f, run), "len": float(RK.ROLL9["strike"][0]) / rate, "until": t + (float(RK.ROLL9["stop"]) + 0.05) / rate}
+			"ratking:unknot":
+				d = {"shape": "circle", "c": at, "r": float(RK.UNKNOT9["ring"]) + RK.HERO_R * 0.5 + PAD, "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -788,6 +816,41 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					var left := -float(p["t"])
 					d = {"shape": "fn", "fn": _qn_vdive.bind(Vector2(p["x"], p["y"]), Vector2(p["b"], p["c"])), "len": left, "until": t + left + 0.1,
 						"label": "flock dive"}
+				"crier:toll":
+					# (THE CRIER's toll: marked where the hero stands as it is rung, bursting `hit` later round it)
+					var left := float(p["hit"]) - float(p["t"])
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(CR.TOLL["r"]) + CR.HERO_R * 0.5 + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "toll"}
+				"crier:shout9":
+					# (his shout off the walls: everywhere in his square a front will pass over, all but the one spot behind him; its walls
+					# shown as he lifts his trumpet; it strikes as the first front reaches where the hero stands)
+					var cr := float(p.get("cr_rate", 1.0))
+					var pre: float = maxf(0.0, (CR.SHOUT_HIT - float(p["t"])) / cr)
+					var show: float = maxf(0.0, (float(CR.SHOUT_HOLD[0]) - 0.2 - float(p["t"])) / cr)
+					var first: float = _cr_first_front(p, h.world)
+					var W: Dictionary = {"far": float(p["a"]), "left": float(p["c"]), "right": float(p["d"])}
+					var T := CR.echo_times(W)
+					var done: float = maxf(float(T["far"][1]), maxf(float(T["left"][1]), float(T["right"][1])))
+					d = {"shape": "fn", "fn": _cr_shout.bind(p), "show": show, "len": pre + first - show, "until": t + pre + done + 0.1, "label": "shout"}
+				"crier:decree":
+					# (his decree: its lane marked as he holds it high; struck as the roll passes, then the floor burning till it is out)
+					var cr := float(p.get("cr_rate", 1.0))
+					var pre: float = maxf(0.0, (CR.PROCLAIM_HIT - float(p["t"])) / cr)
+					var D: Dictionary = CR.DECREE
+					d = {"shape": "lane", "at": Vector2(p["x"], p["y"]), "face": Vector2(p["fx"], p["fy"]), "hand": 1, "f0": float(D["from"]) - 0.35 - PAD,
+						"f1": float(p["d"]) + 0.2 + PAD, "l0": -float(D["half"]) - 0.15 - PAD, "l1": float(D["half"]) + 0.15 + PAD,
+						"len": pre + float(D["lands"]) + 0.05, "until": t + pre + float(D["out"]), "label": "decree"}
+				"ratking:swarm":
+					# (THE RAT KING's swarm, streaming from where he came apart to where he knots again past the hero: it bites as it
+					# runs over him (not his own blow: ground that hurts again and again), dodged, not counted)
+					var ac2 = _act(boss)
+					var rr: float = float(ac2.get("rate", 1.0)) if ac2 != null else 1.0
+					d = {"shape": "fn", "fn": _rk_swarm.bind(Vector2(p["x"], p["y"]), Vector2(p["a"], p["b"])), "len": float(RK.SWARM9["late"]) / rr,
+						"until": t + float(RK.SWARM9["for"]) / rr + 0.05, "label": "swarm", "quiet": true}
+				"ratking:sluice":
+					# (his cistern's sluices: an arena's hazard, not his move; its lanes marked, the flood down every one: dodged to the dry
+					# ledges, not counted)
+					var left: float = float(RK.SLUICES["burst"]) - float(p["t"])
+					d = {"shape": "fn", "fn": _rk_sluice.bind(p), "len": maxf(0.0, left), "until": t + maxf(0.0, left) + float(RK.FLOOD["runs"]), "label": "sluice", "quiet": true}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1016,6 +1079,90 @@ func _cantor_copies(boss, t: float, dangers: Array, warned: Array) -> void:
 		else:
 			d = {"shape": "fn", "fn": _cn_shout.bind(s), "len": maxf(0.0, 1.0 - T) / cr, "until": t + (float(CN.SHOUT["back"]) + float(CN.SHOUT["out"]) + 0.05 - T) / cr, "label": "copy shout"}
 		_born(boss, d, t, dangers, warned)
+
+
+## (THE CRIER's shout, as crier_marks.gd strikes: every front passes over his square but the one spot behind him; `q` struck by one
+## of them, with the player's margin)
+static func _cr_shout(q: Vector2, p: Dictionary) -> bool:
+	var W: Dictionary = CR.WALLS
+	var r: Vector2 = Chained.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), q)
+	var B := float(W["band"]) + CR.HERO_R * 0.5 + PAD
+	return not (r.x < -(float(W["behind"]) + B) and absf(r.y) < float(W["side"]) - B)
+
+
+## (when, after his shout, the first of its fronts passes over `q`; its last echo's end if none does)
+static func _cr_first_front(p: Dictionary, q: Vector2) -> float:
+	var w := {"far": float(p["a"]), "back": float(p["b"]), "left": float(p["c"]), "right": float(p["d"])}
+	var r: Vector2 = Chained.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), q)
+	var T := CR.echo_times(w)
+	var done: float = maxf(float(T["far"][1]), maxf(float(T["left"][1]), float(T["right"][1])))
+	var B := float(CR.WALLS["band"]) + CR.HERO_R * 0.5
+	var s := 0.0
+	while s < done:
+		var F := CR.fronts_at(s, w)
+		if (F["wave"] != null and r.x > 0.0 and absf(r.length() - float(F["wave"])) <= B) or (F["far"] != null and absf(r.x - float(F["far"])) <= B) \
+				or (F["left"] != null and r.y > 0.0 and absf(r.y - float(F["left"])) <= B) or (F["right"] != null and r.y < 0.0 and absf(-r.y - float(F["right"])) <= B):
+			return s
+		s += 1.0 / 60.0
+	return done
+
+
+## (THE RAT KING's roll: its lane from behind where he curls to where it stops, as wide as the ball; and the ring where he bursts
+## open; the player's margin on each)
+static func _rk_roll(q: Vector2, at: Vector2, f: Vector2, run: float) -> bool:
+	var r: Vector2 = Chained.from_figure(at, f, 1, q)
+	var R: Dictionary = RK.ROLL9
+	if r.x >= -float(R["back"]) - 0.6 - PAD and r.x <= run + 0.6 + PAD and absf(r.y) <= float(R["half"]) + RK.HERO_R * 0.5 + PAD:
+		return true
+	return q.distance_to(at + f * run) <= float(R["endR"]) + RK.HERO_R * 0.5 + PAD
+
+
+## (his stolen word: its line from where it flies to where it ends, as wide as it bursts on whoever it meets, and the ring where it
+## ends)
+static func _rk_word(q: Vector2, o: Vector2, f: Vector2, a: float) -> bool:
+	var W: Dictionary = RK.WORDS9
+	var rel := q - o
+	var along := clampf(rel.dot(f), 0.0, a)
+	if (o + f * along).distance_to(q) <= float(W["r"]) + PAD:
+		return true
+	return q.distance_to(o + f * a) <= float(W["burst"]) + PAD
+
+
+## (his swarm's stream, from where he came apart to where he knots again, twice as wide as the hero, the player's margin)
+static func _rk_swarm(q: Vector2, s0: Vector2, s1: Vector2) -> bool:
+	var L := maxf(0.05, s0.distance_to(s1))
+	var u := (s1 - s0) / L
+	var rel := q - s0
+	var along := rel.dot(u)
+	return along >= -0.3 and along <= L + 0.3 and absf(rel.cross(u)) <= float(RK.SWARM9["half"]) + RK.HERO_R * 0.5 + PAD
+
+
+## (his cistern's flooding lanes, their whole length)
+static func _rk_sluice(q: Vector2, p: Dictionary) -> bool:
+	var C := RK.cistern_of_peril(p)
+	var c := RK.in_cistern(C, q.x, q.y)
+	if c.x < -float(C["half"]) - PAD or c.x > float(C["half"]) + PAD:
+		return false
+	for l in RK.lanes_for(C["across"]):
+		if absf(c.y - float(l["y"])) < float(l["half"]) + PAD:
+			return true
+	return false
+
+
+## (his stolen word, read as its line is locked (WORDS9.lock): spat down it at its blow, flying at 14 tiles a second; it strikes as
+## it reaches where the hero stands)
+func _ratking_words(boss, t: float, dangers: Array, warned: Array) -> void:
+	var ac = _act(boss)
+	if ac == null or _id_of(boss, ac) != "ratking:words" or ac.has("_pw") or float(ac["t"]) < float(RK.WORDS9["lock"]):
+		return
+	ac["_pw"] = true
+	var rate := float(ac.get("rate", 1.0))
+	var o: Array = boss.h2.word_from(boss)
+	var a: float = float(ac.get("a", RK.WORDS9["reach"]))
+	var pre: float = maxf(0.0, (float(RK.WORDS9["hit"]) - float(ac["t"])) / rate)
+	var fly: float = clampf((h.world - Vector2(o[0])).dot(Vector2(o[1])), 0.0, a) / float(RK.WORDS9["speed"])
+	_born(boss, {"shape": "fn", "fn": _rk_word.bind(Vector2(o[0]), Vector2(o[1]), a), "len": pre + fly, "until": t + pre + a / float(RK.WORDS9["speed"]) + 0.1,
+		"label": "ratking:words"}, t, dangers, warned)
 
 
 ## (a dive of her flock in her Eclipse's dark: within its reach of where it strikes, or along the last of its line)

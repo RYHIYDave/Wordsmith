@@ -32,6 +32,10 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var n := str(p["a1"])
 	var src = p.get("src")
 	var free: bool = A1.open_to(hero)
+	# (BY HIS PROFILE: his shout and his decree on his move's clock until their blow, `cr_rate`: crier.gd _rated)
+	if p.has("cr_rate") and t < float(p["hit"]):
+		t = minf(float(p["hit"]), t + dt * (float(p["cr_rate"]) - 1.0))
+		p["t"] = t
 	# (each but the toll gone if he is stopped before its blow)
 	if t < float(p["hit"]) and n != "crier:toll":
 		if src == null or not is_instance_valid(src) or src.dead or src.state != "act" or src.h2 == null or src.h2.act == null \
@@ -133,7 +137,11 @@ static func draw(P, p: Dictionary) -> void:
 	match str(p["a1"]):
 		"crier:toll":
 			if P.has_film("cr_toll"):
-				P._film_floor("cr_toll", t, at)
+				# (its film bursts where the toll bursts: BY HIS PROFILE, "tollBurst", its count played so much slower or quicker; today
+				# the same)
+				var b0: float = CR.TOLL["burst"]
+				var b: float = p["hit"]
+				P._film_floor("cr_toll", t * b0 / b if t < b else t - b + b0, at)
 		"crier:shout9":
 			CP.draw_shout(P, p, t)
 		"crier:decree":
