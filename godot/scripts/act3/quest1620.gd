@@ -40,10 +40,13 @@ const WAIT := 0.4
 ## defeat the king”. While the broken bird lies untaken before the throne and the King has fallen (bird_spot): its name over it,
 ## as the key's and the spring's (loot.gd _Tag, quest_look.gd); the quest's rune bobbing over its name, as over a chained foe
 ## (act1/quest610.gd _Marks); its mark on the small and large maps (minimap.gd); and as the King falls, once a visit, a banner at
-## the top, the title big (guide.gd bird_t, as the chained foe's). PICTURES FIRST: OFF until his yes to the pictures.
+## the top, the title big (guide.gd bird_t, as the chained foe's). PICTURES FIRST: ON at his yes to the pictures (6 Dec 2026, by
+## 09:14 his clock: “Yes, put it in (Recommended)”).
 ## `--only=songbirdsigns` proves it (check_songbird_signs.gd).
-const SONGBIRD_SIGNS := false
+const SONGBIRD_SIGNS := true
 static var signs_now := false
+## (a check's own: off whatever the switch, to see it off)
+static var signs_off := false
 ## (how long its banner stays up, seconds, as the chained foe's; how high its name hangs over the floor, game pixels: render.ts 22
 ## over the bird's foot to the name's middle)
 const BIRD_BANNER := 7.0
@@ -51,7 +54,7 @@ const BIRD_UP := 20.0
 
 
 static func songbird_signs() -> bool:
-	return SONGBIRD_SIGNS or signs_now
+	return (SONGBIRD_SIGNS or signs_now) and not signs_off
 
 var main  # main.gd
 var Q := {}

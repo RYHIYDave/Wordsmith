@@ -130,7 +130,7 @@ func run(main, hero, out: String) -> void:
 	M.way_depth = maxi(int(M.way_depth), 19)
 	Q.court = ""
 	Q.captain_jar = ""
-	_line(not Quest.SONGBIRD_SIGNS, "its switch (SONGBIRD_SIGNS) is off in the game until his yes; on for this check")
+	_line(Quest.SONGBIRD_SIGNS, "its switch (SONGBIRD_SIGNS) is on in the game, at his yes (6 Dec 2026); turned off by the check for its last line")
 	Quest.signs_now = true
 	# THE SWITCH ON
 	await _keep()
@@ -170,6 +170,7 @@ func run(main, hero, out: String) -> void:
 	await _snap("sb_05_taken")
 	# THE SWITCH OFF
 	Quest.signs_now = false
+	Quest.signs_off = true
 	await _keep()
 	king = _king()
 	await _fell(king)
@@ -183,4 +184,5 @@ func run(main, hero, out: String) -> void:
 	s = _shown()
 	_line(Q.bird_spot() != null and not seen_any, "switch off, the King fallen, the bird untaken: no name %s, no rune %s, no map mark %d, no banner '%s'" % s)
 	await _snap("sb_06_switch_off")
+	Quest.signs_off = false
 	print("SONGBIRD DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
