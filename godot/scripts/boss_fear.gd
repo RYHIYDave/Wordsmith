@@ -43,7 +43,10 @@
 ## dives in her Eclipse her move "eclipse"). THE CANTOR (act1.gd; cantor.gd, cantor_marks.gd: copyRate; his rocks his move
 ## "rockfall", his copies' blows his move "copies"). FLOOR 9'S SIDE BOSSES, THE TROLL CHIEFTAIN AND THE MIST WOLF (act1.gd;
 ## f9_boss.gd: the Chieftain's rage on his move's own rate, the squaring up at the walk's pace; elites in the files, their life laid
-## by SIDE below).
+## by SIDE below). THE CRIER (act1.gd; crier.gd, crier_marks.gd: "tollBurst", how long after a toll is marked it bursts (0.6 s
+## today); his shout's and his decree's marks keep his move's clock until their blow; each mark's blow his move's: "toll", "shout",
+## "proclaim"; his crowd, the Hushed, as today). THE RAT KING (act1.gd; ratking.gd: his stolen word's blow his move "words"; his
+## swarm's bites and his cistern's sluices as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -51,7 +54,8 @@ static var BOSS_FEAR := true
 ## EACH BOSS'S OWN SWITCH (4 Dec 2026, build/tune-bosses-2): `LIVE[kind]`, so that each boss tuned can go live on his yes alone.
 ## His entry acts only while BOSS_FEAR is on AND his own switch is on; a kind whose switch is off (or not named here) is as today,
 ## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye, the
-## Ossuary Amalgamation, the Fleshmancer, the Warden, the Carrion Queen, the Cantor, the Troll Chieftain and the Mist Wolf: OFF,
+## Ossuary Amalgamation, the Fleshmancer, the Warden, the Carrion Queen, the Cantor, the Troll Chieftain, the Mist Wolf, the Crier
+## and the Rat King: OFF,
 ## tuned and waiting for his yes to their films. (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...` off; a check or the
 ## profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": false, "eye": false, "amalgam": false, "fleshmancer": false, "warden": false, "queen": false, "cantor": false,
@@ -247,9 +251,22 @@ const TABLE := {
 		"cloud": {"rate": 1.85, "after": 0.05, "cooldown": 3.0, "hit": 0.5},
 		"howl": {"rate": 1.5, "after": 0.05},
 	},
-	# THE CRIER (floor 11, a SWARM-CALLER): being tuned (part u).
+	# THE CRIER (floor 11, a SWARM-CALLER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
+	# u). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first,
+	# near, far, chain, hit) and his own (crier.gd, crier_marks.gd): "tollBurst", how long after a toll is marked where the hero
+	# stands it bursts (0.6 s today); his shout's and his decree's marks on his move's clock until their blow; each mark's blow his
+	# move's ("toll", "shout", "proclaim"). His pace held (part h: as many moves as today, and a few more). His toll bursts a
+	# beat later (0.7 s: the band's foot; at 0.6 a hero who reacts cannot walk out of it, at 0.75 a good player walks out of every
+	# one); his shout x1.75 (its walls shown 0.75 s before the first front reaches the hero, from 1.31), every 5.5 s (8); his decree
+	# x2.2 (its lane 0.79 s before its roll, from 1.55); his blows x1.9, his toll x0.84 on top (x1.6 in all: his first toll 13% of
+	# a hero, from 8%; its five blows, the four after the first as today by the breath, held under four fifths), his shout and his
+	# decree x1.3 on top (x2.47: his shout's first front 13%, his decree's roll a quarter, his heaviest); his crowd, the Hushed,
+	# as today (part b, rule 8); his life x1.05 (a good fight about 60 s).
 	"crier": {
-		"life": 1.0, "hit": 1.0,
+		"life": 1.05, "hit": 1.9, "tollBurst": 0.7,
+		"toll": {"hit": 0.84},
+		"shout": {"rate": 1.75, "cooldown": 5.5, "hit": 1.3},
+		"proclaim": {"rate": 2.2, "hit": 1.3},
 	},
 	# THE RAT KING (floor 12, a BRUISER): being tuned (part v).
 	"ratking": {
