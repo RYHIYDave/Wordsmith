@@ -10,7 +10,9 @@
 ##                          today (the Stag's, the Eye's, the Fleshmancer's and the Scraper's own FEAR switches off for these: boss_fear.gd
 ##                          LIVE); (2b) their own switches on, as they are (his yes, 4 Dec 2026; the Fleshmancer's, 5 Dec 2026):
 ##                          the Stag's gore, the Eye's snap and the Fleshmancer's shard by their FEAR entries, BOSS_HIT_HARDER
-##                          on or off alike (and so the Scraper's snap and the Quill's ink line, on at his yes, 6 Dec 2026); (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
+##                          on or off alike (and so the Scraper's snap and the Quill's ink line, on at his yes, 6 Dec 2026; and
+##                          the Physician's operation, his own switch OFF till his yes (part y), turned on for the line and put
+##                          back); (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
 ##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
 ##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
 ##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
@@ -315,10 +317,16 @@ func run(main, hero, d: String) -> void:
 	# against the blow with his switch off and BOSS_HIT_HARDER off (today's)
 	var scr = _stand("scraper")
 	var ql = _stand("quill")
+	# (THE PHYSICIAN'S OWN SWITCH, boss_fear.gd LIVE, part y: OFF till his yes to the film; turned on for his line and put back as
+	# it stood: his operation (a mark of his move "operate", perils.gd `fear_move`) by his FEAR entry)
+	live_was["physician"] = FearS.live("physician")
+	var phy = _stand("physician")
 	var fear_lines2 := [
 		["scraper", "the Scraper's snap", float(FearS.TABLE["scraper"]["hit"]), func() -> void: scr.harm_hero(h, mid)],
 		["quill", "the Quill's ink line", float(FearS.TABLE["quill"]["hit"]) * float(FearS.TABLE["quill"]["lines"].get("hit", 1.0)),
 			func() -> void: P._hurt({"src": ql, "by": ql.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "lines"}, mid, Vector2.INF, "", false)],
+		["physician", "the Physician's operation", float(FearS.TABLE["physician"]["hit"]) * float(FearS.TABLE["physician"].get("operate", {}).get("hit", 1.0)),
+			func() -> void: P._hurt({"src": phy, "by": phy.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "operate"}, mid, Vector2.INF, "", false)],
 	]
 	for fl in fear_lines2:
 		FearS.set_live(fl[0], false)
