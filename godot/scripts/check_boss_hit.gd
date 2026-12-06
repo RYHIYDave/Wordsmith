@@ -239,6 +239,12 @@ func run(main, hero, d: String) -> void:
 	var gone = _stand("unfinished")
 	gone.dead = true
 	_ratio("a mark of the Unfinished's landing after it died", 1.0, func() -> void: mark.call(gone, mid))
+	# (the Troll Chieftain's and the Mist Wolf's own switches, boss_fear.gd LIVE, ON at his yes (5 Dec 2026: “Yes, put him in
+	# (Recommended)”, each): off here, so that BOSS_HIT_HARDER is what is read; their FEAR entries read below, (2b))
+	live_was["warchief"] = FearS.live("warchief")
+	live_was["mistwolf"] = FearS.live("mistwolf")
+	FearS.set_live("warchief", false)
+	FearS.set_live("mistwolf", false)
 	var troll = _stand("warchief")
 	_ratio("the Troll Chieftain's smash (f9_boss.gd strike_hero)", 4.5, func() -> void: F9.strike_hero(troll, h, {"dmg": mid, "by": troll.blow()}, 1.0, troll.world))
 	var mist = _stand("mistwolf")
@@ -260,6 +266,9 @@ func run(main, hero, d: String) -> void:
 		# (his shard as the game marks it: his own blow, named for its move, perils.gd `fear_move`)
 		["fleshmancer", "the Fleshmancer's shard", float(FearS.TABLE["fleshmancer"]["hit"]) * float(FearS.TABLE["fleshmancer"]["shards"].get("hit", 1.0)),
 			func() -> void: P._hurt({"src": flesh, "by": flesh.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "shards"}, mid, Vector2.INF, "", false)],
+		["warchief", "the Troll Chieftain's smash", float(FearS.TABLE["warchief"]["hit"]),
+			func() -> void: F9.strike_hero(troll, h, {"dmg": mid, "by": troll.blow()}, 1.0, troll.world)],
+		["mistwolf", "the Mist Wolf's bite", float(FearS.TABLE["mistwolf"]["hit"]), func() -> void: mist.harm_hero(h, mid)],
 	]
 	for fl in fear_lines:
 		FearS.set_live(fl[0], false)
