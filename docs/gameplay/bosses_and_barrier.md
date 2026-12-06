@@ -2064,7 +2064,11 @@ struck)". His areas are his fight's shape, which he likes (“the mini-bosses an
 is his to say whether they grow.
 
 **One fight not won** (the careless Warlock, 150 s, struck 17 times and never falling): the others won in 33 to 65 s; the same hero
-won in 53 s in try D. Run again alone, below ("The careless Warlock").
+won in 53 s in try D, and the good Warlock in 58 s. Played again with the run's trace (stopped at 110 s, the Chieftain at 2179): his blows took about 130 of
+the Chieftain's life a second from 5 s to 25 s, then, after a rush knocked him back, about 13 a second from 30 s on, the Warlock standing
+still 3.1 tiles off and the Chieftain in reach of him (his first move reaches 9 tiles; the careless player never moves while the
+boss is in his reach). Why his blows fell to a tenth was not found (not chased: it is the fight run's player, not the boss's
+numbers). For Build, if it matters for the next bosses: the careless Warlock in the troll's camp after 25 s.
 
 ### What was favoured, and why
 
