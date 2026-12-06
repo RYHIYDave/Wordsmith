@@ -294,6 +294,19 @@ func knot_spot(m, hero) -> Vector2:
 	return w0
 
 
+## BY HIS PROFILE (boss_fear.gd "ratking"): what he lays as a move plays (the bite's wedge, his word's line, his roll's lane, the
+## ring and the swarm of his unknotting) keeps his move's clock (`rate`), so that each is drawn and strikes as his pictures do; his
+## word in flight and his cistern's sluices on their own. His switch off, or his move at today's clock: as today.
+const ON_HIS_CLOCK := ["ratking:wedge", "ratking:aim", "ratking:roll9", "ratking:ring", "ratking:swarm"]
+
+
+func peril(m, name: String, p: Vector2, more := {}) -> Dictionary:
+	var q := super.peril(m, name, p, more)
+	if act != null and float(act.get("rate", 1.0)) != 1.0 and ON_HIS_CLOCK.has(name):
+		q["fm_rate"] = float(act["rate"])
+	return q
+
+
 func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 	if a["id"] != "ratking:roll":
 		return true
