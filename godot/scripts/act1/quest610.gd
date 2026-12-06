@@ -1271,6 +1271,12 @@ class _Marks extends Node2D:
 					var head: float = m._head() + m._lift / 2.0
 					var stack := 15.0 + 13.0 + 11.0 + 6.0 if not m.carries.is_empty() else 30.0
 					at.append(m.position / 2.0 - Vector2(0, head + stack))
+		# (THE SONGBIRD MADE PLAIN: over the broken bird's name before the throne, the King fallen: act3/quest1620.gd)
+		var q16 = main.get("quest1620")
+		if not main.is_home(main.place) and q16 != null:
+			var bm = q16.bird_mark()
+			if bm != null:
+				at.append(bm)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 		for p in at:
 			_rune(p.round(), q._clock)
