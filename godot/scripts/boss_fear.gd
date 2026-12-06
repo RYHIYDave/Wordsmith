@@ -41,7 +41,9 @@
 ## first and hit (swing, bolts, lockdown, summon).
 ## THE CARRION QUEEN (act1.gd; queen.gd her own: pace, roamEvery, roamAfter; queen_marks.gd: vdiveWarn, vdiveEvery, her flock's
 ## dives in her Eclipse her move "eclipse"). THE CANTOR (act1.gd; cantor.gd, cantor_marks.gd: copyRate; his rocks his move
-## "rockfall", his copies' blows his move "copies").
+## "rockfall", his copies' blows his move "copies"). FLOOR 9'S SIDE BOSSES, THE TROLL CHIEFTAIN AND THE MIST WOLF (act1.gd;
+## f9_boss.gd: the Chieftain's rage on his move's own rate, the squaring up at the walk's pace; elites in the files, their life laid
+## by SIDE below).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -51,9 +53,14 @@ static var BOSS_FEAR := true
 ## his entry in TABLE or not. The Chained One and the Headsman: on (live, at his yes). The Hollow Stag, the Drowned Eye and the
 ## Ossuary Amalgamation: on, at his yes to their films (4 Dec 2026: “All three (Recommended)”). The Fleshmancer and the Warden:
 ## on, at his yes to their films (5 Dec 2026: “Both (Recommended)”). The Carrion Queen and the Cantor: on, at his yes to their
-## films (5 Dec 2026: “Both (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run, `WS_FEAR_OFF=...`
-## off; a check or the profile run turns one with `set_live`.)
-static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true}
+## films (5 Dec 2026: “Both (Recommended)”). The Troll Chieftain (his blows covering more ground, part t) and the Mist Wolf: on,
+## at his yes to their films (5 Dec 2026: “Yes, put him in (Recommended)”, each). (`WS_FEAR_ON=stag,eye` on for a run,
+## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
+static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
+	"warchief": true, "mistwolf": true}
+## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
+## for their kinds by name: monster.gd setup)
+const SIDE := ["warchief", "mistwolf"]
 
 const TABLE := {
 	# THE CHAINED ONE (floor 3, a BRUISER): TUNED by Design to his profile (docs/gameplay/bosses_and_barrier.md part i; part g's
@@ -199,6 +206,48 @@ const TABLE := {
 		"shout": {"rate": 1.4, "after": 0.1, "cooldown": 2.5},
 		"copies": {"rate": 1.3, "after": 0.1, "cooldown": 3.5, "first": 3.0, "hit": 0.5},
 		"rockfall": {"rate": 1.2, "after": 0.1, "cooldown": 4.5, "first": 4.0, "hit": 1.4},
+	},
+	# THE TROLL CHIEFTAIN (floor 9's side boss, a GIANT, his fight half a giant's): TUNED by Build in the fight run to his profile
+	# (docs/gameplay/bosses_and_barrier.md part r). HIS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd
+	# (each move's rate, after, cooldown, first, near, far, chain, hit; his walk's "pace") and f9_boss.gd (his rage's x1.3 on his
+	# move's own rate; his squaring up at his pace). His camp, his moves and their areas as they are (his playtest of floor 9:
+	# “the mini-bosses and their areas are awesome”). Today one roll for every blow of his, x1 (his acts' `dmg` never read): his
+	# blows x4.8 (his smash a third of a hero, from 8%), his rush x1.28 on top (his heaviest, about half), his slam x1.15, his war
+	# cry's roar x0.5; his slam, war cry and rush a little slower to come (x0.75, x0.85, x0.85: warned 1.15 to 1.3 s, from 0.97 to
+	# 1.15), his waits shorter (0.4 s, from 0.6 to 1.0), his slam and rush every 5 s (7 and 9), his rush from 1.6 tiles (2.6: today
+	# he was almost always too near to rush); his life x4.3 (a good fight 50 s, from 13).
+	# HIS BLOWS COVER MORE GROUND (part t; his pick, 5 Dec 2026, of how he should become a threat: “Blows cover more ground
+	# (Recommended)”; build/tune-bosses-6): with part r's areas a good player stepped out of every blow (he walks 4.6 tiles a second
+	# and evades once in 4 s; a giant's warning gives him 4.4 tiles of walking), so each area grows, its shape kept (warchief.gd
+	# smash_ring, smash_under, crack, rush_half, roar_ring; its warning drawn as big, marks9.gd chief_warn): the ring where his club
+	# lands 4.0 tiles round (1.3; it takes in the line under the club, as it is); the crack 7.7 tiles long (5.1) and 1.9 each side
+	# of its middle (0.5); the lane he rushes down 3.2 each side (his body's, 1.1), before where he sets off; his war cry's ring 5.4
+	# tiles round him (2.7). So a blow stood in the middle of is left only by his evade, and two such blows within 4 s land: his
+	# smash x1.1 (warned 1.2 s, from 1.32), his waits 0.1 s (0.4), his war cry every 12 s (18). His blows as part r's; his life
+	# x3.7 (x4.1), a good fight 49 s.
+	"warchief": {
+		"life": 3.7, "hit": 4.8,
+		"smash": {"rate": 1.1, "after": 0.1, "ring": 105.0},
+		"slam": {"rate": 0.75, "after": 0.1, "cooldown": 5.0, "hit": 1.15, "crackLong": 200.0, "crackHalf": 50.0},
+		"rush": {"rate": 0.85, "after": 0.1, "cooldown": 5.0, "near": 1.6, "hit": 1.12, "half": 3.2},
+		"warcry": {"rate": 0.85, "after": 0.1, "cooldown": 12.0, "hit": 0.5, "ring": 140.0},
+	},
+	# THE MIST WOLF (floor 9's side boss, QUICK, its fight half a quick boss's): TUNED by Build in the fight run to its profile
+	# (docs/gameplay/bosses_and_barrier.md part s). ITS OWN SWITCH OFF (LIVE above) till his yes to the film. Wired through act1.gd
+	# (each move's rate, after, cooldown, first, near, far, chain, hit; its walk's "pace", and its squaring up's: f9_boss.gd). Its
+	# glade, its moves and their areas as they are. Its waits gone (0.5 to 0.8 s after a move today: 0.05); its bite x1.3, its claw
+	# x1.33, its lunge x1.38, its cloud x1.85 (each warned 0.51 s, from 0.66 to 0.95); its cloud begun at once on a claw (so a hero
+	# stepped out of its claw is still in its cloud; a claw on a bite as well passed four fifths with the cloud); its claw every 1.5 s
+	# (4.5), its lunge every 2 (6), its cloud every 3 (13); its howl x1.5, its wolves as today; its walk x1.3; its blows x4 (its bite
+	# a sixth to a fifth of a hero, from 6%), its lunge x1.6 on top (its heaviest, near a third: under the cap at the top of its
+	# roll), its cloud's claws x0.5 (four of them); its life x1.5 (a good fight 20 s, from 12).
+	"mistwolf": {
+		"life": 1.5, "hit": 4.0, "pace": 1.3,
+		"bite": {"rate": 1.3, "after": 0.05},
+		"claw": {"rate": 1.33, "after": 0.05, "cooldown": 1.5, "chain": "cloud"},
+		"lunge": {"rate": 1.38, "after": 0.05, "cooldown": 2.0, "hit": 1.6},
+		"cloud": {"rate": 1.85, "after": 0.05, "cooldown": 3.0, "hit": 0.5},
+		"howl": {"rate": 1.5, "after": 0.05},
 	},
 }
 

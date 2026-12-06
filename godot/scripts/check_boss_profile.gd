@@ -21,6 +21,9 @@
 ##       to its blow; his flurry's three cuts each a circle where it falls, read as one, from its start to its first cut and on to
 ##       its last; his blade wheel a lane before him from where it starts to where it stops; the vault from its mark
 ##       (`vault_mark`, as wide as the slam); his dashes strike nothing.
+##       Floor 9's side bosses (`--boss=warchief`, `--boss=mistwolf`: picked by kind, the hero set down by him in his lair, he
+##       woken): each move read in the frame it is squared to, as their scripts strike (_wc_smash, _wc_slam, _f9_lane, _mw_bite,
+##       _mw_claw, _mw_cloud; the war cry's ring round him).
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -50,11 +53,17 @@ const FM := preload("res://scripts/fleshmancer.gd")
 const MM := preload("res://scripts/monster_moves.gd")
 const QN := preload("res://scripts/act1/queen.gd")
 const CN := preload("res://scripts/act1/cantor.gd")
+const WC := preload("res://scripts/act1/warchief.gd")
+const MW := preload("res://scripts/act1/mistwolf.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
 	"cantor": 8, "stag": 9, "eye": 10, "crier": 11, "ratking": 12, "scraper": 13, "quill": 13, "physician": 14, "censor": 15,
-	"princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}
+	"princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20,
+	# (floor 9's side bosses, elites in the files, each fought in his own lair: picked by his kind, _boss_of)
+	"warchief": 9, "mistwolf": 9}
+## (the side bosses: not the floor's boss, picked by kind)
+const SIDE := ["warchief", "mistwolf"]
 
 ## PART H'S TARGETS, boss by boss (its targets table): moves to dodge a minute; warnings, s; a good player's hits taken a minute;
 ## basic blow and heaviest, % of a usual hero whole; a good player's fight, s; a careless player's falls; a good player's flasks.
@@ -100,6 +109,8 @@ var out: Array = []
 ## (the Drowned Eye's: his fight's threats read so far, by key, each its danger; his moves counted, by key)
 var _eye_seen := {}
 var _eye_moves := {}
+## (the boss of this fight, as picked: the film's line reads his life)
+var _boss = null
 
 
 func _put(s: String) -> void:
@@ -231,7 +242,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	await _trial(cls, f)
 	if M.sight != null:
 		M.sight.see_all()
-	var boss = M._d_boss()
+	var boss = _boss_of()
+	_boss = boss
 	if boss == null or str(boss.kind) != kind:
 		_put("floor %d: no %s here (%s)" % [f, kind, "none" if boss == null else str(boss.kind)])
 		return {}
@@ -256,7 +268,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		_eye_moves = {}
 		h.world = CF.stone_to_world(Colossus.stone_of(boss), 8.5, 6.5)
 		boss.wake_up()
-	if kind == "queen" or kind == "cantor":
+	if kind in SIDE:
+		# (A SIDE BOSS (floor 9's Troll Chieftain, the Mist Wolf): set down by him in his lair, where he sees him, and woken)
+		h.world = M._free_near(boss.world + boss.face * 5.0)
+		if not boss.mgr.sees(boss.world, h.world):
+			h.world = M._free_near(boss.world + Vector2(1.0, 1.0).normalized() * 3.5)
+	if kind == "queen" or kind == "cantor" or kind in SIDE:
 		# (THE CARRION QUEEN AND THE CANTOR: woken as the fight begins. The run sets the hero down 6 tiles before her perch; there,
 		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
 		# own place, not the game's, where she is woken as he comes up onto her eyrie)
@@ -493,6 +510,16 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	return rec
 
 
+## The boss of this fight: the floor's boss; a side boss (SIDE), the first of his kind on the floor.
+func _boss_of():
+	if not kind in SIDE:
+		return M._d_boss()
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and str(m.kind) == kind:
+			return m
+	return null
+
+
 ## His first move that is not brought by the rules: his basic blow's.
 static func _basic_id(boss) -> String:
 	for a in _acts(boss):
@@ -580,6 +607,38 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	elif kind == "fleshmancer":
 		# (THE FLESHMANCER: all he does is read from what he sends out, as it is laid: _mark_danger)
 		return
+	elif kind in SIDE:
+		# (FLOOR 9'S SIDE BOSSES, squared to one of four ways as a move begins (f9_boss.gd begin) and every blow reckoned from where
+		# he stood then, in that frame: each read from his start to its blow as warchief.gd and mistwolf.gd strike. The Chieftain's
+		# smash the ring where his club lands and the line under it; his slam the crack's lane; his rush the lane he runs; his war cry
+		# the ring round him. The Wolf's bite its ring and the line under its jaws; its claw's arc (three rakes); its lunge the lane
+		# it goes through; its cloud the round of its claws. The howl strikes nothing (its wolves are its own))
+		var p: Dictionary = boss.h2.act_peril()
+		if p.is_empty():
+			return
+		var o := Vector2(p["x"], p["y"])
+		var k := int(p["a"])
+		var r := float(boss.r)
+		match id:
+			"warchief:smash":
+				d = {"shape": "fn", "fn": _wc_smash.bind(o, k), "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+			"warchief:slam":
+				d = {"shape": "fn", "fn": _wc_slam.bind(o, k), "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + float(WC.CRACK["runs"]) + 0.2) / rate}
+			"warchief:rush":
+				d = {"shape": "fn", "fn": _f9_lane.bind(o, k, WC.tiles(178.0, WC.CK) + r, r, WC.rush_half(r)), "len": 1.15 / rate, "until": t + 1.55 / rate}
+			"warchief:warcry":
+				d = {"shape": "circle", "c": boss.world, "r": WC.tiles(WC.roar_ring(), WC.CK) + WC.HERO_R + PAD, "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+			"mistwolf:bite":
+				d = {"shape": "fn", "fn": _mw_bite.bind(o, k), "len": float(a["hit"]) / rate, "until": t + (float(a["hit"]) + 0.05) / rate}
+			"mistwolf:claw":
+				d = {"shape": "fn", "fn": _mw_claw.bind(o, k), "len": float(MW.RAKES[0]) / rate, "until": t + (float(MW.RAKES[2]) + 0.05) / rate}
+			"mistwolf:lunge":
+				d = {"shape": "fn", "fn": _f9_lane.bind(o, k, MW.tiles(200.0, MW.WK) + r, r), "len": 0.7 / rate, "until": t + 0.95 / rate}
+			"mistwolf:cloud":
+				var hurts: Array = MW.CLOUD["hurts"]
+				d = {"shape": "fn", "fn": _mw_cloud.bind(o, k), "len": float(hurts[0]) / rate, "until": t + (float(hurts[hurts.size() - 1]) + 0.05) / rate}
+			_:
+				return
 	elif kind == "cantor":
 		# (THE CANTOR, turned no more once a move is begun: his staff strike the lane to where his bell comes down and, a beat later,
 		# its echo round that spot, read as one from his start; his shout the wave out before him and back, from his start; his
@@ -835,6 +894,66 @@ func _warden_bolts(boss, t: float, dangers: Array, warned: Array) -> void:
 		var to_h: float = maxf(0.0, (h.world - from).dot(dir))
 		_born(boss, {"shape": "lane", "at": from, "face": dir, "hand": 1, "f0": -0.3, "f1": reach + 0.3, "l0": -0.5 - PAD, "l1": 0.5 + PAD,
 			"len": to_h / sp, "until": t + reach / sp + 0.05, "label": "bolt", "quiet": true}, t, dangers, warned)
+
+
+## (FLOOR 9'S SIDE BOSSES, as warchief.gd and mistwolf.gd strike, the player's margin on each: where `q` is in the frame `k` of the
+## spot `o` he stood on as the move began, tiles)
+static func _f9_at(q: Vector2, o: Vector2, k: int) -> Vector2:
+	return WC.Stoker.in_frame(k, o, q)
+
+
+## (the Chieftain's smash: the ring where his club lands, or the line under it as it comes down)
+static func _wc_smash(q: Vector2, o: Vector2, k: int) -> bool:
+	var p := {"a": k, "x": o.x, "y": o.y}
+	var c: Vector2 = WC.spot(p, WC.CK, WC.LANDS["smash"][0], WC.LANDS["smash"][1])
+	var n: Vector2 = WC.spot(p, WC.CK, WC.UNDER, WC.LANDS["smash"][1])
+	return q.distance_to(c) <= WC.tiles(WC.smash_ring(), WC.CK) + WC.HERO_R + PAD or WC.near_line(q, n, c) <= WC.smash_under() + WC.HERO_R + PAD
+
+
+## (his slam's crack, along the lane before him from behind where it lands to its far end)
+static func _wc_slam(q: Vector2, o: Vector2, k: int) -> bool:
+	var r: Vector2 = _f9_at(q, o, k) * WC.TILE3 / WC.CK
+	var cf: float = WC.LANDS["slam"][0]
+	var cl: float = WC.LANDS["slam"][1]
+	var pad: float = (WC.HERO_R + PAD) * WC.TILE3 / WC.CK
+	var K: Dictionary = WC.crack()
+	return r.x >= cf - float(K["back"]) - 8.0 - pad and r.x <= cf - float(K["back"]) + float(K["long"]) + 6.0 + pad and absf(r.y - cl) <= float(K["half"]) + pad
+
+
+## (a lane he or it runs down, `long` tiles before the spot, as wide as its body: the Chieftain's rush, the Wolf's lunge; `half`,
+## half its width if not its body's: the Chieftain's by his profile, WC.rush_half)
+static func _f9_lane(q: Vector2, o: Vector2, k: int, long: float, body: float, half := -1.0) -> bool:
+	var r: Vector2 = _f9_at(q, o, k)
+	if r.x >= -body - PAD and r.x <= long + PAD and absf(r.y) <= body + WC.HERO_R + PAD:
+		return true
+	# (wider than his body: only before where he set off, as warchief.gd strikes)
+	return half > body and r.x >= -PAD and r.x <= long + PAD and absf(r.y) <= half + WC.HERO_R + PAD
+
+
+## (the Wolf's bite: its ring before it, or under its jaws on the way there)
+static func _mw_bite(q: Vector2, o: Vector2, k: int) -> bool:
+	var r: Vector2 = _f9_at(q, o, k) * MW.TILE3 / MW.WK
+	var bf: float = MW.BITE_RING["f"]
+	var br: float = MW.BITE_RING["r"]
+	var rr: float = (MW.HERO_R + PAD) * MW.TILE3 / MW.WK
+	return Vector2(r.x - bf, r.y).length() <= br + rr + 10.0 or (r.x > 10.0 - rr and r.x < bf and absf(r.y) <= br + rr)
+
+
+## (its claw's arc before it)
+static func _mw_claw(q: Vector2, o: Vector2, k: int) -> bool:
+	var r: Vector2 = _f9_at(q, o, k) * MW.TILE3 / MW.WK
+	var rr: float = (MW.HERO_R + PAD) * MW.TILE3 / MW.WK
+	var C: Dictionary = MW.CLAW
+	var d := Vector2(r.x - float(C["f"]), r.y).length()
+	var ang := atan2(r.y, r.x - float(C["f"]))
+	return d >= float(C["r0"]) - rr - 8.0 and d <= float(C["r1"]) + rr and ang >= float(C["a0"]) - 0.3 and ang <= float(C["a1"]) + 0.3
+
+
+## (its cloud: the round of its claws)
+static func _mw_cloud(q: Vector2, o: Vector2, k: int) -> bool:
+	var r: Vector2 = _f9_at(q, o, k) * MW.TILE3 / MW.WK
+	var rr: float = (MW.HERO_R + PAD) * MW.TILE3 / MW.WK
+	return Vector2(r.x - float(MW.CLOUD["f"]), r.y).length() <= float(MW.CLOUD["r"]) * 0.85 + rr
 
 
 ## (the Carrion Queen's rake, gust and dive, as queen.gd rake_strikes, gust_strikes and dive_strikes read them, the player's margin on
@@ -1319,6 +1438,10 @@ func _table(res: Dictionary, sides: PackedStringArray, players: PackedStringArra
 
 # --- THE FILM ---
 
+## (the film's line, from the top: below the game's own word toast, "You hold a word", which covered it at 64)
+const FILM_TOP := 104
+
+
 func film(main, hero, d: String) -> void:
 	M = main
 	h = hero
@@ -1348,26 +1471,27 @@ func film(main, hero, d: String) -> void:
 			else ("TODAY (BOSS_FEAR off)  -  %s, the good player (%s)" % [kind, cls] if side == "off" else "BOSS_FEAR on: the FEAR table  -  %s, the good player (%s)" % [kind, cls])
 		var lab := Label.new()
 		lab.text = said.replace("|", "\n")
-		lab.position = Vector2(16, 64)
+		lab.position = Vector2(16, FILM_TOP)
 		lab.add_theme_font_size_override("font_size", 26)
 		lab.add_theme_color_override("font_color", Color(1, 1, 1))
 		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		lab.add_theme_constant_override("outline_size", 6)
 		layer.add_child(lab)
 		var now := Label.new()
-		now.position = Vector2(16, 64 + 36 * (said.count("|") + 1) + 6)
+		now.position = Vector2(16, FILM_TOP + 36 * (said.count("|") + 1) + 6)
 		now.add_theme_font_size_override("font_size", 24)
 		now.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
 		now.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		now.add_theme_constant_override("outline_size", 6)
 		layer.add_child(now)
 		var tell := func() -> void:
-			var b = M._d_boss()
+			var b = _boss
 			now.text = "The %s: life %d / %d,  Barrier %d / %d%s" % [cls.capitalize(), int(ceilf(h.life)), int(h.max_life), int(ceilf(h.barrier)), int(h.max_barrier),
 				("\nThe boss: life %d / %d" % [int(ceilf(b.life)), int(b.max_life)]) if b != null and is_instance_valid(b) else ""]
 		M.get_tree().process_frame.connect(tell)
 		M.add_child(layer)
-		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], "good", secs, fd, secs)
+		# (WS_PROFILE_FILM_PLAYER: "careless" films the careless player instead; "good")
+		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], OS.get_environment("WS_PROFILE_FILM_PLAYER") if OS.get_environment("WS_PROFILE_FILM_PLAYER") == "careless" else "good", secs, fd, secs)
 		M.get_tree().process_frame.disconnect(tell)
 		layer.queue_free()
 		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed (%s); his moves %s; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(),
