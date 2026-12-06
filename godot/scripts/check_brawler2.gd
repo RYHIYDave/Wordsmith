@@ -9,6 +9,7 @@ extends RefCounted
 
 const Talents := preload("res://scripts/talents.gd")
 const B2 := preload("res://scripts/heroes/brawler2.gd")
+const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
@@ -437,6 +438,13 @@ func _phone_taps() -> void:
 		lit = r["lit"]
 		_line(r["moves"] == one + one and r["globes"] == ["punch", "punch"] and lit.size() == 2 and lit[0][1] == "hook" and lit[1][1] == "hook" and r["presses"] == 6,
 			"phone, a tap every %.2f s, six taps (%d presses seen): %s; globes %s, lit with %s" % [every, r["presses"], r["moves"], r["globes"], lit])
+	# NINE TAPS: his own words, 6 Dec 2026: “A globe takes three taps to fill with a green dot for a punch.  So a three punch combo
+	# that fills all the globes would be a total of 9 taps”
+	_reset(1.6)
+	await _run(0.3)
+	var r9: Dictionary = await _tap_run(9, 0.25)
+	_line(r9["moves"] == one + one + one and r9["globes"] == ["punch", "punch", "punch"] and (r9["lit"] as Array).size() == 3 and r9["presses"] == 9,
+		"phone, nine taps a tap every 0.25 s (%d presses seen): %s; globes %s (all three), lit with %s" % [r9["presses"], r9["moves"], r9["globes"], r9["lit"]])
 	# TWO, A PAUSE, THREE: the string and the count begun again
 	_reset(1.6)
 	await _run(0.3)
@@ -460,5 +468,29 @@ func _phone_taps() -> void:
 		var r4: Dictionary = await _tap_run(2, 0.12)
 		_line(r4["moves"] == one + one and r4["globes"] == ["punch", "punch"] and (r4["lit"] as Array).size() == 2,
 			"phone, Flurry, two quick taps: %s; globes %s, lit with %s" % [r4["moves"], r4["globes"], r4["lit"]])
+	# R, OR A TAP ON HIM: the globes lit KEPT (his pick, 6 Dec 2026: “Keep the globes (Recommended)”); the punch being thrown and
+	# those waiting let go; and a tap on him with only globes lit no cancel (touch.gd _self_touch), a punch
+	h.talents = []
+	_reset(1.6)
+	await _run(0.3)
+	K.globes = ["punch", "kick"]
+	await _press("tap")
+	await _press("tap")
+	var playing: bool = not K.mv.is_empty()
+	h.auto_change = true
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	_line(playing and K.mv.is_empty() and K.queue.is_empty() and K.globes == ["punch", "kick"],
+		"R (a tap on him) with a punch being thrown: it is cut short, none waiting (%d), the globes lit kept: %s" % [K.queue.size(), K.globes])
+	await _run(1.0)
+	var cam = M.get_viewport().get_camera_2d()
+	var tl: Vector2 = cam.get_screen_center_position() - M.get_viewport().get_visible_rect().size / 2.0 if cam != null else Vector2.ZERO
+	var me: Vector2 = Iso.to_screen(h.world.x, h.world.y) / 2.0 - tl / 2.0 + Vector2(0.0, -20.0)
+	var idle_self: bool = T._self_touch(h, me)
+	K.queue.append({"id": "jab", "globe": -1})
+	var busy_self: bool = T._self_touch(h, me)
+	K.queue = []
+	_line(K.mv.is_empty() and not idle_self and busy_self and K.globes == ["punch", "kick"],
+		"a tap on him with only his globes lit: no cancel (%s), a punch; with punches to come: a cancel (%s)" % [idle_self, busy_self])
 	h.talents = []
 	T.mode = mode0

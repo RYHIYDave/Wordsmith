@@ -204,9 +204,13 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 		queue = []
 		# (his jump goes on as it was going, its globe with it: all emptied, a press in its crouch wrote to a globe no longer there, a
 		# script error; the bug hunt's fifth round, 25 Nov 2026)
-		globes = ["jump"] if jump_on and not B2.on else []
-		if jump_on:
-			mv["globe"] = 0
+		# (THE BRAWLER REMADE: the globes lit are KEPT, till he spends them or KEEP goes by: his pick, 6 Dec 2026, asked whether a tap
+		# on him should stop wiping them (“Up close in a fight, a tap can easily land on him by accident”): “Keep the globes
+		# (Recommended)”. Only the punches waiting their turn are let go.)
+		if not B2.on:
+			globes = ["jump"] if jump_on else []
+			if jump_on:
+				mv["globe"] = 0
 		done = []
 		fire_ready = false
 		_tap = false

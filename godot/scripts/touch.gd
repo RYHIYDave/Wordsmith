@@ -381,7 +381,9 @@ func _self_touch(h, p: Vector2, body := false) -> bool:
 		"mage":
 			return on_him and kit.has_method("aura_kind") and kit.aura_kind() != ""
 		"brawler":
-			var going: bool = not kit.globes.is_empty() or not kit.mv.is_empty() or not kit.queue.is_empty()
+			# (THE BRAWLER REMADE: his lit globes kept by R (his pick, 6 Dec 2026: “Keep the globes (Recommended)”), so they are no
+			# combo going: a tap on him with only globes lit is a punch, not a cancel that does nothing)
+			var going: bool = (not kit.globes.is_empty() and not load("res://scripts/heroes/brawler2.gd").on) or not kit.mv.is_empty() or not kit.queue.is_empty()
 			var on_globes: bool = absf(at.x - s.x) <= 22.0 and at.y >= s.y - 72.0 and at.y <= s.y - 40.0
 			return going and (on_him or on_globes)
 	return false
