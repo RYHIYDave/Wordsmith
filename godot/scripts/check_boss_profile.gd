@@ -1490,7 +1490,8 @@ func film(main, hero, d: String) -> void:
 				("\nThe boss: life %d / %d" % [int(ceilf(b.life)), int(b.max_life)]) if b != null and is_instance_valid(b) else ""]
 		M.get_tree().process_frame.connect(tell)
 		M.add_child(layer)
-		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], "good", secs, fd, secs)
+		# (WS_PROFILE_FILM_PLAYER: "careless" films the careless player instead; "good")
+		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], OS.get_environment("WS_PROFILE_FILM_PLAYER") if OS.get_environment("WS_PROFILE_FILM_PLAYER") == "careless" else "good", secs, fd, secs)
 		M.get_tree().process_frame.disconnect(tell)
 		layer.queue_free()
 		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed (%s); his moves %s; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(),
