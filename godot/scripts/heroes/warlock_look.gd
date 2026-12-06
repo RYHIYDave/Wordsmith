@@ -11,11 +11,15 @@
 ##   damning                  under each it strikes: the floor cracking open in a star, a hole torn in it, a jet of its fire
 ##   roar                     the demon formed: a ring thrown out over the floor
 ##   change                   embers whirling up round him
+##   (SHADOW_STEP_LOOK, off)  the smoke step on him: his shape crumbling to smoke where he stood, a cyan edge eating through it;
+##                            he streaks through as a knot of his smoke, trailing it; gathered again where he lands, forming from
+##                            his feet up; the demon's heavier, in its own black-indigo (below: THE SMOKE STEP'S OWN LOOK)
 ## On the floor (under the figures) the rivers, the eruptions, the rings; in the air (over them, `air`) the rest. Each lights the
 ## dark as the game's do (render.ts spot: his bolt).
 extends Node2D
 
 const L := preload("res://scripts/fx_looks.gd")
+const Warlock := preload("res://scripts/heroes/warlock.gd")
 const Iso := preload("res://scripts/iso.gd")
 
 var kit
@@ -76,6 +80,7 @@ func _ready() -> void:
 	air.look = self
 	air.z_index = 40
 	add_child(air)
+	_step_nodes()
 
 
 func on_event(e: Dictionary, _fx) -> void:
@@ -89,6 +94,8 @@ func on_event(e: Dictionary, _fx) -> void:
 			throws.append({"x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "r": e["r"], "fly": e["fly"], "t": 0.0})
 		"smoke":
 			rivers.append({"x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "t": 0.0, "demon": e.get("demon", false)})
+			if Warlock.step_look():
+				_step_begins(e)
 		"damning":
 			for a in e["at"]:
 				erupts.append({"x": a["x"], "y": a["y"], "t": 0.0})
@@ -133,6 +140,7 @@ func _process(dt: float) -> void:
 		if float(w["t"]) >= float(w["far"]) / float(w["speed"]) + WAVE_AFTER:
 			waves.remove_at(i)
 	_place_bound()
+	_step_goes(dt)
 	queue_redraw()
 	air.queue_redraw()
 
@@ -140,6 +148,7 @@ func _process(dt: float) -> void:
 func _exit_tree() -> void:
 	if _bound_node != null and is_instance_valid(_bound_node):
 		_bound_node.queue_free()
+	_step_clear()
 
 
 ## THE BOUND DEMON (render.ts drawBound): the demon's own pictures, standing among the figures a hair nearer than one on its spot,
@@ -358,3 +367,442 @@ func draw_air(c: CanvasItem) -> void:
 func lights(spot: Callable, fx) -> void:
 	for p in kit.shots:
 		spot.call(fx.gx(p["x"], p["y"]), fx.gy(p["x"], p["y"]) - 10.0, 26.0, 0.8)
+	_step_lights(spot, fx)
+
+
+# =====================================================================================================================
+# THE SMOKE STEP'S OWN LOOK (heroes/warlock.gd SHADOW_STEP_LOOK, off till his yes; his words, 6 Dec 2026: “The shadow step has no
+# look for the demon or the warlock”). As the game has it he slides along in his run, the river on the floor behind him and nothing
+# on him. With it:
+#   WHERE HE LEAVES   his shape stays standing a breath, gone dark as his smoke, and crumbles away top first in lumps a game pixel
+#                     or two across, a cyan edge eating through it, cyan motes flying off; a burst of his smoke billowing out of it,
+#                     rimmed in cyan (not where Phantom Step leaves his shadow standing: it stands there instead)
+#   ON THE WAY        he goes as smoke: a knot of it rolling along where he is, what is left of his shape in flecks in it, trailing
+#                     puffs and streaks behind (speed lines, dark and cyan); his smoke gathering where he will land
+#   WHERE HE LANDS    he forms again out of it from his feet up, the cyan edge rising through him, whole the moment the step ends;
+#                     the smoke thrown out low along the floor, a cyan ring
+# All of it in the step's own time (0.28 s; the demon's 0.3), the last of the smoke thinning a breath after. The demon's is heavier
+# and bigger, twice the smoke, in its own black-indigo, the friend's cyan edge kept, the screen kicked as it goes. Pixel art as the
+# rest: his smoke's own puffs (the river's), lumps and motes on the game's grain; nothing glows but the friend's cyan.
+
+## His shape going to smoke and coming back (his own picture, its frame's region in `region`): `amount` 0 whole, 1 gone; `dark` how far
+## he has gone to his smoke's colour. Lumps of two game pixels and grains of one; the top goes first and comes back last.
+const DISSOLVE := """
+shader_type canvas_item;
+uniform float amount = 0.0;
+uniform float dark = 0.0;
+uniform vec4 smoke_col : source_color = vec4(0.157, 0.133, 0.18, 1.0);
+uniform vec4 edge_col : source_color = vec4(0.133, 0.816, 0.878, 1.0);
+uniform vec4 hot_col : source_color = vec4(0.722, 1.0, 0.973, 1.0);
+uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float seed = 0.0;
+const float EDGE = 0.06;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 17.13) * 43758.5453); }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec2 loc = UV / TEXTURE_PIXEL_SIZE - region.xy;
+	vec2 g = floor(loc / 2.0);
+	float yk = clamp(loc.y / max(region.w, 1.0), 0.0, 1.0);
+	float n = hash(floor(g / 4.0)) * 0.3 + hash(floor(g / 2.0) + 7.0) * 0.16 + hash(g + 31.0) * 0.08 + yk * 0.46;
+	float a = amount * (1.0 + EDGE);
+	if (n < a - EDGE) {
+		c.a = 0.0;
+	} else if (n < a) {
+		c.rgb = n < a - EDGE * 0.45 ? hot_col.rgb : edge_col.rgb;
+	} else {
+		c.rgb = mix(c.rgb, smoke_col.rgb + c.rgb * 0.3, dark);
+	}
+	COLOR = c;
+}
+"""
+## (the rim node's: each puff's shape solid in one colour, however thin the smoke inside it)
+const RIM_FLAT := """
+shader_type canvas_item;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
+void fragment() {
+	COLOR = vec4(tint.rgb, tint.a * step(0.04, texture(TEXTURE, UV).a));
+}
+"""
+## (his smoke's colour on his shape; the demon's black-indigo, its puffs tinted to it)
+const STEP_SMOKE := Color("#28222e")
+const STEP_SMOKE_DEMON := Color("#15152c")
+const DEMON_TINT := Color(0.62, 0.66, 1.05)
+## (the dark under his puffs, and under the demon's)
+const STEP_FILL := Color("#141018")
+const STEP_FILL_DEMON := Color("#07070f")
+## (how big he is, game pixels: half as wide, as tall; the demon's)
+const STEP_BODY := {"w": 11.0, "h": 34.0}
+const STEP_BODY_DEMON := {"w": 26.0, "h": 80.0}
+## (how long his shape stands crumbling where he left)
+const GHOST_SECS := 0.34
+const GHOST_SECS_DEMON := 0.42
+
+var _steps: Array = []
+var _puffs: Array = []
+var _motes: Array = []
+var _streaks: Array = []
+var _ghosts: Array = []
+var _mover: Sprite2D = null
+var _step_rim: Node2D
+var _step_air: Node2D
+var _dissolve: Shader
+var _seed := 0
+
+
+class _StepRim extends Node2D:
+	var look
+
+	func _draw() -> void:
+		look.draw_step(self, true)
+
+
+class _StepAir extends Node2D:
+	var look
+
+	func _draw() -> void:
+		look.draw_step(self, false)
+
+
+## (his shape on the way: it follows his picture after he has been moved and drawn, frame by frame)
+class _Mover extends Sprite2D:
+	var look
+
+	func _process(_dt: float) -> void:
+		look._mover_follows(self)
+
+
+func _step_nodes() -> void:
+	_dissolve = Shader.new()
+	_dissolve.code = DISSOLVE
+	_step_rim = _StepRim.new()
+	_step_rim.look = self
+	_step_rim.z_index = 39
+	var flat := ShaderMaterial.new()
+	flat.shader = Shader.new()
+	flat.shader.code = RIM_FLAT
+	_step_rim.material = flat
+	add_child(_step_rim)
+	_step_air = _StepAir.new()
+	_step_air.look = self
+	_step_air.z_index = 41
+	add_child(_step_air)
+
+
+## (for its check: how much of it there is now)
+func step_seen() -> Dictionary:
+	var g := 0
+	for gh in _ghosts:
+		if is_instance_valid(gh["node"]):
+			g += 1
+	return {"ghosts": g, "puffs": _puffs.size(), "steps": _steps.size(), "mover": _mover != null and is_instance_valid(_mover)}
+
+
+func _rand() -> float:
+	_seed += 1
+	return _hash(float(_seed) * 1.37 + 0.5)
+
+
+func _dissolver(demon: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _dissolve
+	m.set_shader_parameter("smoke_col", STEP_SMOKE_DEMON if demon else STEP_SMOKE)
+	m.set_shader_parameter("edge_col", HELL[1] if HELL.size() > 1 else Color("#22d0e0"))
+	m.set_shader_parameter("hot_col", HELL[2] if HELL.size() > 2 else Color("#b8fff8"))
+	m.set_shader_parameter("seed", _rand() * 40.0)
+	return m
+
+
+## His picture as it is now onto `sp`, and its frame's region into its shader.
+func _copy_picture(sp: Sprite2D, src: Sprite2D) -> void:
+	sp.texture = src.texture
+	sp.centered = src.centered
+	sp.offset = src.offset
+	sp.scale = src.scale
+	sp.position = src.position
+	var reg := Rect2(0, 0, 1, 1)
+	if src.texture is AtlasTexture:
+		reg = (src.texture as AtlasTexture).region
+	elif src.texture != null:
+		reg = Rect2(Vector2.ZERO, src.texture.get_size())
+	(sp.material as ShaderMaterial).set_shader_parameter("region", Vector4(reg.position.x, reg.position.y, reg.size.x, reg.size.y))
+
+
+func _step_begins(e: Dictionary) -> void:
+	var demon: bool = e.get("demon", false)
+	var echo: bool = e.get("echo", false)
+	var dur: float = float(Warlock.W["step"]["demonSecs"] if demon else Warlock.W["step"]["secs"])
+	_steps.append({"x0": float(e["x0"]), "y0": float(e["y0"]), "x1": float(e["x1"]), "y1": float(e["y1"]), "demon": demon, "echo": echo,
+		"t": 0.0, "dur": dur, "gathered": false, "landed": false})
+	if echo or kit == null:
+		return
+	var h = kit.h
+	if h == null or not is_instance_valid(h) or h._sprite == null:
+		return
+	# his shape left standing where he stood, crumbling (where Phantom Step leaves his shadow, the shadow stands there instead)
+	if not h.has("phantomstep"):
+		var holder = h.get_parent()
+		if holder != null:
+			var node := Node2D.new()
+			node.position = h.position
+			var sp := Sprite2D.new()
+			sp.material = _dissolver(demon)
+			_copy_picture(sp, h._sprite)
+			node.add_child(sp)
+			holder.add_child(node)
+			_ghosts.append({"node": node, "sp": sp, "t": 0.0, "life": GHOST_SECS_DEMON if demon else GHOST_SECS, "demon": demon,
+				"x": float(e["x0"]), "y": float(e["y0"])})
+	_burst(float(e["x0"]), float(e["y0"]), demon, "out")
+	if demon:
+		h.kick(2.0)
+	if _mover == null or not is_instance_valid(_mover):
+		_mover = _Mover.new()
+		_mover.look = self
+		_mover.process_priority = 1000
+		_mover.material = _dissolver(demon)
+		h.add_child(_mover)
+	else:
+		(_mover.material as ShaderMaterial).set_shader_parameter("smoke_col", STEP_SMOKE_DEMON if demon else STEP_SMOKE)
+	_mover_follows(_mover)
+
+
+## His shape on the way (after he is moved and his picture chosen): his own picture hidden, this in its place, gone to smoke but for
+## flecks, forming again from the feet up over the step's second half; gone, and his picture whole, the moment the step ends.
+func _mover_follows(sp: Sprite2D) -> void:
+	var h = kit.h if kit != null else null
+	var going: bool = h != null and is_instance_valid(h) and not kit.move.is_empty() and str(kit.move.get("kind", "")) == "smoke" and Warlock.step_look()
+	if not going:
+		if h != null and is_instance_valid(h) and h.alive and h._sprite != null:
+			h._sprite.modulate.a = 1.0
+		if _mover == sp:
+			_mover = null
+		sp.queue_free()
+		return
+	var k: float = clampf(float(kit.move["t"]) / maxf(0.001, float(kit.move["dur"])), 0.0, 1.0)
+	h._sprite.modulate.a = 0.0
+	_copy_picture(sp, h._sprite)
+	var m := sp.material as ShaderMaterial
+	m.set_shader_parameter("amount", 0.8 * (1.0 - smoothstep(0.45, 0.97, k)))
+	m.set_shader_parameter("dark", 1.0 - smoothstep(0.7, 1.0, k))
+
+
+## Smoke thrown: "out" billowing out of his shape where he leaves, "land" low along the floor where he lands, "gather" drawing in to
+## where he will land; cyan motes with it.
+func _burst(x: float, y: float, demon: bool, kind: String) -> void:
+	var B: Dictionary = STEP_BODY_DEMON if demon else STEP_BODY
+	var big := 1.7 if demon else 1.0
+	var n := 0
+	match kind:
+		"out":
+			n = 20 if demon else 12
+			for i in n:
+				var a := _rand() * TAU
+				var r := _rand()
+				_puffs.append({"x": x, "y": y, "ox": cos(a) * float(B["w"]) * r, "oy": -float(B["h"]) * (0.1 + 0.85 * _rand()),
+					"vx": cos(a) * (18.0 + 24.0 * _rand()) * big, "vy": -(10.0 + 22.0 * _rand()) * big, "t": 0.0,
+					"life": (0.34 + 0.16 * _rand()) * (1.15 if demon else 1.0), "i": _seed, "demon": demon, "rim": 0.9})
+			for i in (18 if demon else 12):
+				_mote(x, y, B, demon, 40.0 * big)
+		"land":
+			n = 16 if demon else 10
+			for i in n:
+				var a := float(i) / n * TAU + _rand() * 0.4
+				_puffs.append({"x": x, "y": y, "ox": cos(a) * 4.0 * big, "oy": sin(a) * 2.0 * big - 2.0,
+					"vx": cos(a) * (46.0 + 14.0 * _rand()) * big, "vy": sin(a) * (23.0 + 7.0 * _rand()) * big - 6.0, "t": 0.0,
+					"life": (0.3 + 0.12 * _rand()) * (1.15 if demon else 1.0), "i": _seed, "demon": demon, "rim": 0.75, "drag": 4.0})
+			for i in (14 if demon else 8):
+				_mote(x, y, B, demon, 34.0 * big)
+			rings.append({"x": x, "y": y, "r": 2.2 if demon else 1.1, "t": 0.0})
+		"gather":
+			n = 14 if demon else 9
+			for i in n:
+				var a := float(i) / n * TAU + _rand() * 0.5
+				var r := float(B["w"]) * (1.6 + 0.8 * _rand())
+				_puffs.append({"x": x, "y": y, "sx": cos(a) * r, "sy": sin(a) * r * 0.5 - float(B["h"]) * (0.15 + 0.6 * _rand()),
+					"ox": 0.0, "oy": 0.0, "t": 0.0, "life": 0.0, "i": _seed, "demon": demon, "rim": 0.7, "in": true})
+
+
+func _mote(x: float, y: float, B: Dictionary, demon: bool, speed: float) -> void:
+	var a := _rand() * TAU
+	_motes.append({"x": x, "y": y, "ox": cos(a) * float(B["w"]) * _rand(), "oy": -float(B["h"]) * _rand(),
+		"vx": cos(a) * speed * (0.4 + _rand()), "vy": -speed * (0.3 + 0.9 * _rand()), "t": 0.0, "life": 0.22 + 0.18 * _rand(),
+		"hot": _rand() < 0.35, "demon": demon})
+
+
+func _step_goes(dt: float) -> void:
+	for i in range(_steps.size() - 1, -1, -1):
+		var st: Dictionary = _steps[i]
+		st["t"] = float(st["t"]) + dt
+		var k: float = float(st["t"]) / float(st["dur"])
+		var demon: bool = st["demon"]
+		var B: Dictionary = STEP_BODY_DEMON if demon else STEP_BODY
+		if k < 1.0:
+			# on the way: a trail of his smoke where he is, and streaks
+			var x: float = lerpf(st["x0"], st["x1"], k)
+			var y: float = lerpf(st["y0"], st["y1"], k)
+			var dx := _gx(st["x1"], st["y1"]) - _gx(st["x0"], st["y0"])
+			var dy := _gy(st["x1"], st["y1"]) - _gy(st["x0"], st["y0"])
+			var len := maxf(1.0, Vector2(dx, dy).length())
+			for j in (4 if demon else 3):
+				_puffs.append({"x": x, "y": y, "ox": (_rand() - 0.5) * float(B["w"]) * 1.2, "oy": -float(B["h"]) * (0.05 + 0.8 * _rand()),
+					"vx": -dx / len * 10.0, "vy": -dy / len * 10.0 - 12.0, "t": 0.0, "life": 0.3 + 0.15 * _rand(), "i": _seed,
+					"demon": demon, "rim": 0.0})
+			if not st["echo"]:
+				for j in (3 if demon else 2):
+					_streaks.append({"x": x, "y": y, "ox": (_rand() - 0.5) * float(B["w"]), "oy": -float(B["h"]) * (0.1 + 0.75 * _rand()),
+						"dx": -dx / len, "dy": -dy / len, "len": (12.0 + 16.0 * _rand()) * (1.5 if demon else 1.0), "t": 0.0, "life": 0.16,
+						"cyan": _rand() < 0.5})
+			if not st["echo"] and not st["gathered"] and k >= 0.4:
+				st["gathered"] = true
+				var left := (1.0 - k) * float(st["dur"]) + 0.04
+				var n0 := _puffs.size()
+				_burst(st["x1"], st["y1"], demon, "gather")
+				for p in range(n0, _puffs.size()):
+					_puffs[p]["life"] = left
+		elif not st["landed"]:
+			st["landed"] = true
+			if not st["echo"]:
+				_burst(st["x1"], st["y1"], demon, "land")
+		if st["landed"]:
+			_steps.remove_at(i)
+	for list in [_puffs, _motes, _streaks]:
+		for i in range(list.size() - 1, -1, -1):
+			var p: Dictionary = list[i]
+			p["t"] = float(p["t"]) + dt
+			if float(p["t"]) >= float(p["life"]):
+				list.remove_at(i)
+				continue
+			if p.has("vx"):
+				var drag: float = float(p.get("drag", 2.0))
+				p["ox"] = float(p["ox"]) + float(p["vx"]) * dt
+				p["oy"] = float(p["oy"]) + float(p["vy"]) * dt
+				p["vx"] = float(p["vx"]) * maxf(0.0, 1.0 - drag * dt)
+				p["vy"] = float(p["vy"]) * maxf(0.0, 1.0 - drag * dt)
+	# his shape where he left, crumbling; motes flying off what is going
+	for i in range(_ghosts.size() - 1, -1, -1):
+		var g: Dictionary = _ghosts[i]
+		g["t"] = float(g["t"]) + dt
+		var node = g["node"]
+		if float(g["t"]) >= float(g["life"]) or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			_ghosts.remove_at(i)
+			continue
+		var k: float = float(g["t"]) / float(g["life"])
+		var m := (g["sp"] as Sprite2D).material as ShaderMaterial
+		m.set_shader_parameter("amount", 0.06 + 0.94 * pow(k, 0.8))
+		m.set_shader_parameter("dark", minf(1.0, float(g["t"]) / 0.07))
+		var B: Dictionary = STEP_BODY_DEMON if g["demon"] else STEP_BODY
+		if _rand() < 0.5:
+			_motes.append({"x": g["x"], "y": g["y"], "ox": (_rand() - 0.5) * float(B["w"]) * 1.6, "oy": -float(B["h"]) * (1.0 - k) * (0.6 + 0.4 * _rand()),
+				"vx": (_rand() - 0.5) * 30.0, "vy": -20.0 - 30.0 * _rand(), "t": 0.0, "life": 0.22 + 0.15 * _rand(), "hot": _rand() < 0.4, "demon": g["demon"]})
+	if _step_rim != null:
+		_step_rim.queue_redraw()
+		_step_air.queue_redraw()
+
+
+## A puff of his smoke at picture pixels (px, py) of its anchor: `col` its colour (white for itself; a flat one on the rim node).
+func _puff_at(c: CanvasItem, key: String, px: float, py: float, col: Color) -> void:
+	var p = _pics.get(key)
+	if p == null:
+		return
+	c.draw_texture_rect_region(_sheet, Rect2(px - float(p[4]), py - float(p[5]), p[2], p[3]), Rect2(p[0], p[1], p[2], p[3]), col)
+
+
+## The smoke step's smoke (`rim`: its cyan edge, the puffs' shapes flat a game pixel out each way, under them), its motes and streaks.
+func draw_step(c: CanvasItem, rim: bool) -> void:
+	var cy: Color = HELL[1] if HELL.size() > 1 else Color("#22d0e0")
+	var hot: Color = HELL[2] if HELL.size() > 2 else Color("#b8fff8")
+	var all: Array = []
+	for p in _puffs:
+		var k: float = float(p["t"]) / maxf(0.001, float(p["life"]))
+		var ox: float = p["ox"]
+		var oy: float = p["oy"]
+		var a := 1.0 - k * k
+		if p.get("in", false):
+			var e := 1.0 - pow(1.0 - k, 2.0)
+			ox = float(p["sx"]) * (1.0 - e)
+			oy = float(p["sy"]) * (1.0 - e) + (-12.0 if p["demon"] else -6.0) * e
+			a = minf(1.0, float(p["t"]) / 0.06)
+		all.append([p, _gx(p["x"], p["y"]) + ox, _gy(p["x"], p["y"]) + oy, a, k])
+	# (the knot of smoke he is, rolling where he is on the way)
+	for st in _steps:
+		if st["echo"] or st["landed"]:
+			continue
+		var k: float = clampf(float(st["t"]) / float(st["dur"]), 0.0, 1.0)
+		var x: float = lerpf(st["x0"], st["x1"], k)
+		var y: float = lerpf(st["y0"], st["y1"], k)
+		var B: Dictionary = STEP_BODY_DEMON if st["demon"] else STEP_BODY
+		var n := 7 if st["demon"] else 5
+		for j in n:
+			var a := float(j) / n * TAU + float(st["t"]) * 9.0
+			var fake := {"i": j * 2 + floori(float(st["t"]) * 20.0), "demon": st["demon"], "rim": 0.85, "t": 0.0}
+			all.append([fake, _gx(x, y) + cos(a) * float(B["w"]) * 0.7, _gy(x, y) - float(B["h"]) * (0.25 + 0.5 * float(j) / n) + sin(a) * 3.0, 1.0 - 0.6 * smoothstep(0.6, 1.0, k), 0.0])
+	# (on the rim node: every puff's shape a game pixel out each way in cyan, then every puff's shape filled dark over that, so what
+	# is left of the cyan is a crisp edge round the smoke, not showing through it)
+	for ps in ([0, 1] if rim else [2]):
+		for q in all:
+			var p: Dictionary = q[0]
+			var key := "puff:%d" % (posmod(int(p["i"]) + floori(float(p["t"]) * 10.0), 6))
+			var px := roundf(float(q[1])) * 2.0
+			var py := roundf(float(q[2])) * 2.0
+			var a: float = q[3]
+			if ps == 0:
+				# (the edge goes well before the smoke does: stacked round many puffs, a faint edge would tint it all cyan)
+				var ra: float = float(p["rim"]) * a * a * a * pow(1.0 - float(q[4]), 2.0)
+				if ra <= 0.02:
+					continue
+				for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
+					_puff_at(c, key, px + o.x, py + o.y, Color(cy, ra))
+			elif ps == 1:
+				_puff_at(c, key, px, py, Color(STEP_FILL_DEMON if p["demon"] else STEP_FILL, minf(1.0, a * 1.6)))
+			else:
+				var t: Color = DEMON_TINT if p["demon"] else Color.WHITE
+				_puff_at(c, key, px, py, Color(t.r, t.g, t.b, a))
+	if rim:
+		return
+	for s in _streaks:
+		var k: float = float(s["t"]) / float(s["life"])
+		var x0 := _gx(s["x"], s["y"]) + float(s["ox"])
+		var y0 := _gy(s["x"], s["y"]) + float(s["oy"])
+		var col: Color = cy if s["cyan"] else (SMOKE[1] if SMOKE.size() > 1 else Color("#28222e"))
+		var len: float = float(s["len"]) * (1.0 - k * 0.5)
+		for j in int(len):
+			c.draw_rect(Rect2(roundf(x0 + float(s["dx"]) * j) * 2.0, roundf(y0 + float(s["dy"]) * j) * 2.0, 2, 2), Color(col, (1.0 - k) * (1.0 - float(j) / len)))
+	for m in _motes:
+		var k: float = float(m["t"]) / float(m["life"])
+		var x := roundf(_gx(m["x"], m["y"]) + float(m["ox"]))
+		var y := roundf(_gy(m["x"], m["y"]) + float(m["oy"]))
+		c.draw_rect(Rect2(x * 2.0, y * 2.0, 2, 2), Color(hot if m["hot"] else cy, 1.0 - k))
+
+
+## The light of it in the dark: his shape crumbling, the knot of him on the way.
+func _step_lights(spot: Callable, fx) -> void:
+	for g in _ghosts:
+		var k: float = float(g["t"]) / float(g["life"])
+		spot.call(fx.gx(g["x"], g["y"]), fx.gy(g["x"], g["y"]) - (30.0 if g["demon"] else 16.0), 34.0 if g["demon"] else 22.0, 0.6 * (1.0 - k))
+	for st in _steps:
+		if st["echo"]:
+			continue
+		var k: float = clampf(float(st["t"]) / float(st["dur"]), 0.0, 1.0)
+		var x: float = lerpf(st["x0"], st["x1"], k)
+		var y: float = lerpf(st["y0"], st["y1"], k)
+		spot.call(fx.gx(x, y), fx.gy(x, y) - (30.0 if st["demon"] else 14.0), 30.0 if st["demon"] else 20.0, 0.5)
+
+
+func _step_clear() -> void:
+	for g in _ghosts:
+		if is_instance_valid(g["node"]):
+			g["node"].queue_free()
+	_ghosts.clear()
+	if _mover != null and is_instance_valid(_mover):
+		_mover.queue_free()
+	_mover = null
+	if kit != null and kit.h != null and is_instance_valid(kit.h) and kit.h.alive and kit.h._sprite != null:
+		kit.h._sprite.modulate.a = 1.0
+	_steps.clear()
+	_puffs.clear()
+	_motes.clear()
+	_streaks.clear()

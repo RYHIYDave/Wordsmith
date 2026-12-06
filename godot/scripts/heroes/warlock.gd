@@ -75,6 +75,20 @@ const D2 := {
 }
 
 
+## THE SMOKE STEP'S OWN LOOK (his words, 6 Dec 2026: “The shadow step has no look for the demon or the warlock”). As the game has it,
+## he slides along in his run, the river of smoke on the floor behind him and nothing on him. With this: his shape, left standing
+## where he stood, crumbles away into his dark smoke, a cyan edge eating through it; he streaks through as a knot of that smoke,
+## leaving it trailing; and he forms again out of it where he lands, from his feet up, the cyan edge rising through him, whole the
+## moment the step ends. The demon's heavier and bigger, in its own black-indigo, its friend's cyan edge kept (warlock_look.gd).
+## Off till he has seen it and said yes (PICTURES FIRST); `--shadowstep=1` turns it on for a run (its check, its film:
+## check_smoke_step.gd).
+static var SHADOW_STEP_LOOK := false
+
+
+static func step_look() -> bool:
+	return SHADOW_STEP_LOOK or OS.get_cmdline_user_args().has("--shadowstep=1")
+
+
 static func demon2() -> bool:
 	return DEMON2 or OS.get_cmdline_user_args().has("--demon2=1")
 

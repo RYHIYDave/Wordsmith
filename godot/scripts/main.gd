@@ -4587,6 +4587,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_curse.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SMOKE STEP'S OWN LOOK, heroes/warlock.gd SHADOW_STEP_LOOK, off: its check and its film for him)
+	if _arg("only") == "smokestep":
+		await preload("res://scripts/check_smoke_step.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "smokestepfilm":
+		await preload("res://scripts/check_smoke_step.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "dmg":
 		await preload("res://scripts/check_dmg.gd").new().run(self, hero, dir)
 		get_tree().quit()
