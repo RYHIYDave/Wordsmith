@@ -571,7 +571,7 @@ for (let lv = 1; lv <= 25; lv++) {
     text: {
       birdAsk: T.birdAsk, birdAskPrompt: T.birdAskPrompt, partGotKey: k(T.partGot('key', N)), partGotSpring: k(T.partGot('spring', N)), partGotBody: k(T.partGot('body', N)),
       birdGivePrompt: T.birdGivePrompt, birdMended: T.birdMended('{w}', false), birdMendedTower: T.birdMended('{w}', true), towerShut: T.towerShut,
-      songPrompt: T.songPrompt, sang: T.sang, keyLabel: T.keyLabel, springLabel: T.springLabel, birdLabel: T.birdLabel, captainLabel: T.captainLabel,
+      songPrompt: T.songPrompt, sang: T.sang, keyLabel: T.keyLabel, springLabel: T.springLabel, birdLabel: T.birdLabel, birdBannerTitle: T.birdBannerTitle, birdBanner: T.birdBanner, captainLabel: T.captainLabel,
       courtAsk: T.courtAsk, courtAskPrompt: T.courtAskPrompt, courtGivePrompt: T.courtGivePrompt, courtGiven: T.courtGiven, captainJarLabel: T.captainJarLabel,
       captainJarGot: T.captainJarGot, captainSilent: T.captainSilent, captainPrompt: T.captainPrompt, captainGivePrompt: T.captainGivePrompt,
       captainSpeaks: T.captainSpeaks, captainAgain: T.captainAgain,

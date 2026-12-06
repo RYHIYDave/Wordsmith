@@ -1994,6 +1994,9 @@ func _build(where: String, arrive: String) -> void:
 		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
+		# (THE SONGBIRD MADE PLAIN: `--songbirdsigns=1` for its pictures and the other checks with it on: act3/quest1620.gd)
+		if _arg("songbirdsigns") == "1":
+			preload("res://scripts/act3/quest1620.gd").signs_now = true
 		look.back_layer = back
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
@@ -4962,6 +4965,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE ROYAL CARDS AND THE QUEST LINE OF FLOORS 16 TO 20: check_quest1620.gd)
 	if _arg("only") == "quests1620":
 		await preload("res://scripts/check_quest1620.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SONGBIRD MADE PLAIN, its switch on for the check: check_songbird_signs.gd)
+	if _arg("only") == "songbirdsigns":
+		await preload("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SKILL TREES: --only=talents: check_talents.gd)

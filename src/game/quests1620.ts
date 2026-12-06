@@ -83,6 +83,9 @@ export const QUEST1620_TEXT = {
   keyLabel: 'Songbird\'s key',
   springLabel: 'Songbird\'s spring',
   birdLabel: 'The songbird',
+  // (THE SONGBIRD MADE PLAIN, the app game: act3/quest1620.gd SONGBIRD_SIGNS; the banner as the King falls, the bird not yet taken)
+  birdBannerTitle: 'THE SONGBIRD',
+  birdBanner: "Pick up the King's broken songbird before the throne.",
   captainLabel: 'Knight-Captain',
   courtAsk: 'The stranger: "Royal cards, eh? Bring me one of each. Princess, Prince, Queen and King. A whole court is worth more than any hand."',
   courtAskPrompt: 'Stranger',

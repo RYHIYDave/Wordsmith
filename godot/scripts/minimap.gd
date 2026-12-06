@@ -38,8 +38,9 @@ const ICONS := {
 	"rare": ["#.#.#", "#####", "#####", ".....", "....."],
 	"prize": ["..#..", ".###.", "#####", ".###.", "..#.."],
 	"chained": ["##...", "#.##.", "##.##", ".##.#", "...##"],
+	"bird": [".##..", "###..", ".####", "..###", "..#.."],
 }
-const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier", "chained": "chained foe"}
+const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier", "chained": "chained foe", "bird": "songbird"}
 
 ## (hud.ts minimap: how far round him the small map looks, in tiles; its height)
 const R := 36
@@ -394,6 +395,12 @@ func _marks() -> Array:
 			if _seen_at(gx, gy):
 				var won: bool = n < H.st.size() and bool(H.st[n]["won"])
 				out.append([gx, gy, P["st6"] if won else P["bl4"], 2, 4, false, "hold"])
+	# (THE SONGBIRD MADE PLAIN: the broken bird before the throne, the King fallen, once seen, in the quest's cyan: act3/quest1620.gd)
+	var q16 = main.get("quest1620")
+	if not town and q16 != null and q16.songbird_signs() and q16.bird_spot() != null:
+		var b: Vector2 = q16.bird_spot()
+		if _seen_at(floori(b.x), floori(b.y)):
+			out.append([floori(b.x), floori(b.y), P["tl5"], 3, 4, false, "bird"])
 	if main._monsters != null:
 		for m in main._monsters.list:
 			if not is_instance_valid(m) or m.dead or not m.seen:

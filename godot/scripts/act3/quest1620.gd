@@ -35,6 +35,23 @@ const PULL := 3.2
 const TAKE := 0.75
 const FLY := 9.0
 const WAIT := 0.4
+## THE SONGBIRD MADE PLAIN. His words, 6 Dec 2026: “I've beaten level 19 and only have two of the songbird pieces.  What do I do”,
+## and then “The song bird needs its name over it, a quest marker over it, and a quest banner telling you to pick it up after you
+## defeat the king”. While the broken bird lies untaken before the throne and the King has fallen (bird_spot): its name over it,
+## as the key's and the spring's (loot.gd _Tag, quest_look.gd); the quest's rune bobbing over its name, as over a chained foe
+## (act1/quest610.gd _Marks); its mark on the small and large maps (minimap.gd); and as the King falls, once a visit, a banner at
+## the top, the title big (guide.gd bird_t, as the chained foe's). PICTURES FIRST: OFF until his yes to the pictures.
+## `--only=songbirdsigns` proves it (check_songbird_signs.gd).
+const SONGBIRD_SIGNS := false
+static var signs_now := false
+## (how long its banner stays up, seconds, as the chained foe's; how high its name hangs over the floor, game pixels: render.ts 22
+## over the bird's foot to the name's middle)
+const BIRD_BANNER := 7.0
+const BIRD_UP := 20.0
+
+
+static func songbird_signs() -> bool:
+	return SONGBIRD_SIGNS or signs_now
 
 var main  # main.gd
 var Q := {}
@@ -54,6 +71,9 @@ var captain = null
 var _captain_node: Node2D
 var sung_in := 0
 var _things: Array = []
+## (THE SONGBIRD MADE PLAIN: its name as it lies, and whether its banner has been raised on this visit)
+var _bird_node: Node2D
+var _bird_told := false
 var _prompt := ["", ""]
 
 
@@ -81,6 +101,12 @@ func enter(where: String) -> void:
 	if _captain_node != null and is_instance_valid(_captain_node):
 		_captain_node.queue_free()
 	_captain_node = null
+	if _bird_node != null and is_instance_valid(_bird_node):
+		_bird_node.queue_free()
+	_bird_node = null
+	_bird_told = false
+	if main.guide != null:
+		main.guide.bird_t = 0.0
 	sung_in = 0
 	if not on() or main.is_home(where) or main.map == null:
 		return
@@ -389,6 +415,7 @@ func _process(dt: float) -> void:
 		if main.look != null and main.look.data.get("variants", {}).has("bird"):
 			main.look.show_variant("bird", 1.0)
 		_part_taken(int(Q["bits"]["body"]), "body")
+	_bird_signs()
 	# (the captain's jar in the sewers, walked up to: it is his)
 	if _jar != null and h.alive and h.world.distance_to(Vector2(float(_jar["x"]), float(_jar["y"]))) <= float(Q["song"]["reach"]):
 		var k := _jar_variant(_jar)
@@ -410,6 +437,46 @@ func _process(dt: float) -> void:
 		_prompt = ["E: " + _t("songPrompt"), "song"]
 		if Input.is_action_just_pressed("interact") and h.alive and not main._inv.visible:
 			sing()
+
+
+# --- THE SONGBIRD MADE PLAIN (SONGBIRD_SIGNS) ---
+
+## Its name over it while it lies for him to take, the King fallen; the banner, once a visit, as it first does. Else none of it.
+func _bird_signs() -> void:
+	var at = bird_spot() if songbird_signs() else null
+	if at == null:
+		if _bird_node != null and is_instance_valid(_bird_node):
+			_bird_node.queue_free()
+		_bird_node = null
+		return
+	if _bird_node == null or not is_instance_valid(_bird_node):
+		_bird_node = Node2D.new()
+		_bird_node.position = Iso.to_screen(at.x, at.y)
+		main.hero.get_parent().add_child(_bird_node)
+		var label := Loot._Tag.new()
+		label.text = _t("birdLabel")
+		label.color = PIECE
+		label.up = BIRD_UP
+		label.z_index = 60
+		_bird_node.add_child(label)
+		# (as the key and the spring: its name in the quests' green, its light and its shaft: quest_look.gd)
+		QuestLook.mark(_bird_node, label, main.look)
+	if not _bird_told and main.guide != null:
+		_bird_told = true
+		main.guide.bird_t = BIRD_BANNER
+
+
+## (the checks) Whether its name is shown now.
+func bird_named() -> bool:
+	return _bird_node != null and is_instance_valid(_bird_node) and _bird_node.is_inside_tree()
+
+
+## Where the quest's rune bobs over it (game pixels of the place, at the rune's foot), or null: act1/quest610.gd _Marks.
+func bird_mark():
+	if not songbird_signs():
+		return null
+	var at = bird_spot()
+	return Iso.to_screen(at.x, at.y) / 2.0 - Vector2(0, BIRD_UP + 4.0) if at != null else null
 
 
 # --- the songbird in the Moth's fight (game.ts songReady, sing) ---

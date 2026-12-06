@@ -54,6 +54,8 @@ var _frame := -1
 var met := false
 ## (THE CHAINED FOE MADE PLAIN: how long the banner of the first chained foe he meets has yet to be seen: chained_rare.gd)
 var chained_t := 0.0
+## (THE SONGBIRD MADE PLAIN: how long the banner to take the King's broken songbird has yet to be seen: act3/quest1620.gd)
+var bird_t := 0.0
 var low := false
 var quick := false
 var slow := false
@@ -246,6 +248,13 @@ func banner(seen := true) -> Dictionary:
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
 		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take his word."}
+	# (THE SONGBIRD MADE PLAIN: the King fallen, the bird before his throne not yet taken; the title big, as the chained foe's;
+	# gone once it is taken: act3/quest1620.gd)
+	var q16 = main.get("quest1620")
+	if bird_t > 0.0 and q16 != null and q16.bird_spot() != null:
+		if seen and not main.get_tree().paused:
+			bird_t -= dt
+		return {"caption": "", "text": q16._t("birdBannerTitle"), "sub": q16._t("birdBanner")}
 	var b := _lesson()
 	if not b.is_empty():
 		return b
