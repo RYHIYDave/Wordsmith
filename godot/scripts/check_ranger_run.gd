@@ -1,8 +1,8 @@
 ## THE RANGER'S RUN, FILMED (--only=rangerrun --cls=ranger; main.gd's shot mode sends it here). His words, 5 Dec 2026: “I'm being
 ## told the ranger runs like he has to shit”. On floor 1, its monsters taken away, in the most open place of it, he runs each of
 ## his eight ways on the screen (and back again, to where he began), a picture every frame; beside each picture's name, where he
-## stands on it (for a close crop of him). The new run is in every group of his (hero.gd RANGER_RUN_REDRAW, on); `--bow=<id>` films
-## him in a unique bow's pictures (`ranger-<id>`).
+## stands on it (for a close crop of him). The new run is in every group of his (hero.gd RANGER_RUN_REDRAW, on); `--bow=<unique>` films
+## him with that unique bow in his hand, in its pictures (`ranger-<skin>`).
 ##   RANGERRUN <frame> <x> <y> <side> [<list>, <frame of it>] <walked, thousandths of a tile> <where> <way>   a line a picture
 ##   (x, y: his feet on the picture, its own pixels)
 extends RefCounted
@@ -137,16 +137,20 @@ func run(main, hero, d: String) -> void:
 		if a.begins_with("--spot="):
 			var xy: PackedStringArray = a.split("=", true, 1)[1].split(",")
 			h.world = Vector2(float(xy[0]), float(xy[1]))
-		# (`--bow=<id>`: in a unique bow's pictures, its own group, `ranger-<id>` (skins.gd: rainwalker, threefold, poachers,
-		# fledgling, runnersbow, longshot))
-		if a.begins_with("--bow="):
-			var id := a.split("=", true, 1)[1]
-			h._lay_arts({"group": "ranger-" + id, "dungeon": id, "town": id + "Town"})
 	h._place()
 	await M._wait(4.0)
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and o.boss:
 			o.state = "sleep"
+	# (`--bow=<unique>`: the unique bow in his hand, drawn as itself (main.gd dresses him in what he holds, each frame: hero.gd dress),
+	# its pictures its own group, `ranger-<skin>` (skins.gd OF_UNIQUE: rainwalker, fan, poachersbow, fledgling, runnersbow, longshot))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--bow="):
+			var g: Dictionary = (M.loot.gear["mainhand"] as Dictionary).duplicate()
+			g["rarity"] = 3
+			g["unique"] = a.split("=", true, 1)[1]
+			M.loot.gear["mainhand"] = g
+	await M._wait(0.2)
 	print("RANGERRUN begin %s at %s, pictures %s, switch %s; pace %.2f, processing %s, alive %s, tree paused %s" % [h.cls, str(h.world), h.skin if h.skin != "" else h.cls, "on" if h.RANGER_RUN_REDRAW else "off", h.walk_pace(), h.is_processing(), h.alive, M.get_tree().paused])
 	# (the eight ways on the screen: across, toward and away from the eye, and the four between; each out and back)
 	var ways := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1).normalized(), Vector2(-1, 1).normalized()]
