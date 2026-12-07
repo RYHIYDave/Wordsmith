@@ -57,6 +57,23 @@ const MOST_LIGHTS := 48
 const SEAL_RISE := 72.0
 ## The irons shown at twice the measure they are painted to (_draw_air)
 const IRONS_SHOW := 2.0
+## FLOOR 2'S BLACK HOLES MENDED (his words, 6 Dec 2026: “There are still black holes in floor 2”), ON at his yes to its pictures
+## (7 Dec 2026: “Yes, put it in (Recommended)”).
+## Inside the row on the floor its ground ended in the plain dark on every side toward the eye (the row stands only its far walls, and
+## beyond its walls the dark is whole), and through its two ways out (the west door, his gate) the courtyards were black. With it on:
+## its walls toward the eye stand too (the halls', the rooms', the ways out's near sides), seen through round him as every wall of the
+## floor is (stands.gd), so that its ground ends at a wall, not at the black; and through each way out the ground beyond is seen,
+## going into the dark over APRON tiles (what stands there with it, a monster on it not hidden). `--rowmend=1` for its pictures.
+const ROW_MEND := true
+const APRON := 5
+var mend := false
+## (ROW_MEND) the walls toward the eye: tile -> [its face along x, its face along y]; the ground through the ways out: tile -> how
+## many tiles out; the walls at that ground's back, in the row's block, whose look stays drawn while he is inside: tile -> true
+var front := {}
+var apron := {}
+var apron_walls := {}
+## (the walls the row stands of itself, _lay_walls)
+var _row_walls := {}
 
 var M
 var hero
@@ -340,6 +357,7 @@ func _lay_walls() -> void:
 	for k in floor_at:
 		if _door_at(k):
 			seen[k] = true
+	_row_walls = seen
 	for k in seen:
 		var x_face: bool = floor_at.has(Vector2i(k.x, k.y + 1)) and not (_door_at(k) and _y_door(k))
 		var y_face: bool = floor_at.has(Vector2i(k.x + 1, k.y)) and not (_door_at(k) and not _y_door(k))
@@ -971,8 +989,8 @@ func _lay_dark() -> void:
 		for m in [sm, gm]:
 			m.set_shader_parameter("sealed", 1.0)
 			m.set_shader_parameter("foot", ft)
-			m.set_shader_parameter("lo", Vector2(rect.position - Vector2i(2, 2)))
-			m.set_shader_parameter("size", Vector2(rect.size + Vector2i(4, 4)))
+			m.set_shader_parameter("lo", Vector2(_seal_lo()))
+			m.set_shader_parameter("size", Vector2(_seal_size()))
 			m.set_shader_parameter("rise", SEAL_RISE)
 	M._place.add_child(glow)
 	air = Node2D.new()
@@ -984,15 +1002,147 @@ func _lay_dark() -> void:
 ## (on the floor) The row's own ground and the tiles its walls stand on, a texel a tile from two tiles before its block's corner:
 ## what the dark leaves the row's own (ROW_SEAL).
 func _foot_tex() -> ImageTexture:
-	var lo: Vector2i = rect.position - Vector2i(2, 2)
-	var sz: Vector2i = rect.size + Vector2i(4, 4)
+	var lo: Vector2i = _seal_lo()
+	var sz: Vector2i = _seal_size()
 	var img := Image.create(sz.x, sz.y, false, Image.FORMAT_L8)
 	for k in floor_at:
 		for n in [k, Vector2i(k.x, k.y - 1), Vector2i(k.x - 1, k.y), Vector2i(k.x - 1, k.y - 1)]:
 			var q: Vector2i = n - lo
 			if q.x >= 0 and q.y >= 0 and q.x < sz.x and q.y < sz.y:
 				img.set_pixel(q.x, q.y, Color(1, 1, 1))
+	# (ROW_MEND: its walls toward the eye the row's too; the ground through its ways out less and less, out to APRON tiles, with the
+	# walls at its back)
+	if mend:
+		# (a wall toward the eye whole, to the edges of its faces: the tiles its faces hang over, down the screen from it, more than
+		# half the row's, so that the dark's map, read smoothly between tiles, does not eat into them)
+		for k in front:
+			for n in [Vector2i(k.x, k.y + 1), Vector2i(k.x + 1, k.y), Vector2i(k.x + 1, k.y + 1), Vector2i(k.x - 1, k.y), Vector2i(k.x, k.y - 1)]:
+				var q: Vector2i = n - lo
+				if q.x >= 0 and q.y >= 0 and q.x < sz.x and q.y < sz.y and img.get_pixel(q.x, q.y).r < 0.6:
+					img.set_pixel(q.x, q.y, Color(0.6, 0.6, 0.6))
+		for k in front:
+			var q: Vector2i = k - lo
+			if q.x >= 0 and q.y >= 0 and q.x < sz.x and q.y < sz.y:
+				img.set_pixel(q.x, q.y, Color(1, 1, 1))
+		for k in apron:
+			var v := _apron_v(int(apron[k]))
+			for n in [k, Vector2i(k.x, k.y - 1), Vector2i(k.x - 1, k.y), Vector2i(k.x - 1, k.y - 1)]:
+				var q: Vector2i = n - lo
+				if q.x < 0 or q.y < 0 or q.x >= sz.x or q.y >= sz.y:
+					continue
+				if n != k and map.tile(n.x, n.y) != FloorMap.WALL:
+					continue
+				if img.get_pixel(q.x, q.y).r < v:
+					img.set_pixel(q.x, q.y, Color(v, v, v))
+	_foot_img = img
 	return ImageTexture.create_from_image(img)
+
+
+var _foot_img: Image = null
+
+
+## (for the check of floor 2's holes) How much of a point of the place (picture px) the dark leaves the row's, on the floor while he is
+## inside: ROW_SEAL's of_row, worked out here as the shader does it (its map read smoothly between tiles); 1 where it is not sealed.
+func seal_at(p: Vector2) -> float:
+	if not on_floor or _foot_img == null:
+		return 1.0
+	var k := 0.0
+	for i in 13:
+		k = maxf(k, _in_block(p + Vector2(0, SEAL_RISE * float(i) / 12.0)))
+	return k
+
+
+func _in_block(p: Vector2) -> float:
+	var sz := Vector2(_seal_size())
+	var uv := (Iso.to_world(p) - Vector2(_seal_lo())) / sz
+	if uv.x < 0.0 or uv.y < 0.0 or uv.x > 1.0 or uv.y > 1.0:
+		return 0.0
+	var f := uv * sz - Vector2(0.5, 0.5)
+	var i0 := Vector2i(floori(f.x), floori(f.y))
+	var a := f - Vector2(i0)
+	var w := _foot_img.get_width()
+	var h := _foot_img.get_height()
+	var at := func(x: int, y: int) -> float:
+		return _foot_img.get_pixel(clampi(x, 0, w - 1), clampi(y, 0, h - 1)).r
+	var v: float = lerpf(lerpf(at.call(i0.x, i0.y), at.call(i0.x + 1, i0.y), a.x), lerpf(at.call(i0.x, i0.y + 1), at.call(i0.x + 1, i0.y + 1), a.x), a.y)
+	return smoothstep(0.15, 0.6, v)
+
+
+## (the dark's map of what is the row's: from two tiles before its block's corner, and with ROW_MEND as far again round it as the
+## ground through its ways out reaches)
+func _seal_lo() -> Vector2i:
+	return rect.position - Vector2i(2 + (APRON if mend else 0), 2)
+
+
+func _seal_size() -> Vector2i:
+	return rect.size + Vector2i(4 + (2 * APRON if mend else 0), 4 + (APRON + 1 if mend else 0))
+
+
+## (ROW_MEND) How much of the ground `d` tiles out through a way out is the row's (the dark's map: its smoothstep of 0.15 to 0.6
+## makes it whole at the door, none past APRON)
+static func _apron_v(d: int) -> float:
+	var f := clampf(1.0 - float(d) / float(APRON), 0.0, 1.0)
+	return 0.15 + 0.45 * f
+
+
+## (ROW_MEND) The row's walls toward the eye: each wall tile round its ground (but up the screen from it, its far walls) that the row
+## does not already stand (its far walls, its doorways) nor his gatehouse, with its faces turned to the eye where no wall stands
+## before them (down the screen along y, along x): the near sides and their corners; and the ground through its ways out, every
+## floor tile out of the row's own next to it and on from there, APRON tiles out, with the walls at its back in the row's block.
+func _find_mend() -> void:
+	for k in floor_at:
+		for n in [Vector2i(k.x, k.y + 1), Vector2i(k.x + 1, k.y), Vector2i(k.x + 1, k.y + 1), Vector2i(k.x + 1, k.y - 1),
+				Vector2i(k.x - 1, k.y + 1)]:
+			if front.has(n) or _row_walls.has(n) or floor_at.has(n) or map.tile(n.x, n.y) != FloorMap.WALL:
+				continue
+			if n.y == gate_wall_y and n.x >= gate_x - 1 and n.x <= gate_x + 3:
+				continue
+			var f := [map.tile(n.x, n.y + 1) != FloorMap.WALL, map.tile(n.x + 1, n.y) != FloorMap.WALL]
+			if f[0] or f[1]:
+				front[n] = f
+	var q: Array = []
+	for k in floor_at:
+		for n in [Vector2i(k.x + 1, k.y), Vector2i(k.x - 1, k.y), Vector2i(k.x, k.y + 1), Vector2i(k.x, k.y - 1)]:
+			if not floor_at.has(n) and not apron.has(n) and map.tile(n.x, n.y) == FloorMap.FLOOR:
+				apron[n] = 0
+				q.append(n)
+	var head := 0
+	while head < q.size():
+		var c: Vector2i = q[head]
+		head += 1
+		var d: int = apron[c] + 1
+		if d > APRON:
+			continue
+		for n in [Vector2i(c.x + 1, c.y), Vector2i(c.x - 1, c.y), Vector2i(c.x, c.y + 1), Vector2i(c.x, c.y - 1)]:
+			if not floor_at.has(n) and not apron.has(n) and map.tile(n.x, n.y) == FloorMap.FLOOR:
+				apron[n] = d
+				q.append(n)
+	for k in apron:
+		for n in [Vector2i(k.x, k.y - 1), Vector2i(k.x - 1, k.y), Vector2i(k.x - 1, k.y - 1)]:
+			if rect.has_point(n) and not front.has(n) and not _row_walls.has(n) and map.tile(n.x, n.y) == FloorMap.WALL:
+				apron_walls[n] = true
+
+
+## (ROW_MEND) The walls toward the eye stood, the bare stone of the row's own walls, each face turned to the eye, and seen through round
+## him as the floor's walls are (stands.gd add_wall).
+func _lay_front() -> void:
+	var st = M.look.stands if M.look != null else null
+	for k in front:
+		var top := scr(k.x, k.y)
+		var d := float(k.x + k.y + 1)
+		for i in 2:
+			if not front[k][i]:
+				continue
+			var s := stand(data["walls"]["bare"]["x" if i == 0 else "y"][0], top, d)
+			if st != null and st.has_method("add_wall"):
+				st.add_wall(s, d, top)
+
+
+## (for the check of floor 2's holes, check_floor2_holes.gd) Whether, while he is inside, the row is to be drawn over tile `k`: its
+## ground, its walls toward the eye, the ground through its ways out next to them (a tile out). (Its far walls stand of themselves; over
+## their tops, and beyond its walls, its dark is whole by its rule.)
+func claims(k: Vector2i) -> bool:
+	return floor_at.has(k) or front.has(k) or int(apron.get(k, APRON)) <= 1
 
 
 func _step_dark() -> void:
@@ -1222,8 +1372,13 @@ func lay_floor(main, cr: Dictionary) -> void:
 	M._place.add_child(floor_node)
 	if M.look != null:
 		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
+	mend = ROW_MEND or M._arg("rowmend") == "1"
 	_lay_floors_floor()
 	_lay_walls()
+	# (found with the switch off too: what the row is drawn over, for the check of floor 2's holes, `claims`)
+	_find_mend()
+	if mend:
+		_lay_front()
 	_lay_doors_floor()
 	_lay_pieces_floor()
 	_lay_gate()
@@ -1457,7 +1612,7 @@ func _step_floor(dt: float) -> void:
 			# (and while he is inside, what is outside its block, under the dark beyond its walls: its name and its bar not
 			# floating in the black)
 			var hide: bool = (m.held_in and not m.get_meta("row_out", false)) or (not inside and rect.has_point(mk) and mk.y <= inner_y) \
-					or (inside and not rect.has_point(mk))
+					or (inside and not rect.has_point(mk) and not (mend and int(apron.get(mk, APRON)) < APRON - 1))
 			if m.get_meta("row_hidden", false) != hide:
 				m.set_meta("row_hidden", hide)
 				# (gone at once, not at sight's next look)
@@ -1483,7 +1638,7 @@ func _set_inside(v: bool) -> void:
 		if n != null:
 			n.visible = v
 	if M.look != null and M.look.has_method("hide_block"):
-		M.look.hide_block(rect, v)
+		M.look.hide_block(rect, v, apron_walls if mend else {})
 	# (the courtyards' torches' glows, and every other glow of the place outside the row's walls, hidden while he is inside: look.gd)
 	if M.look != null and M.look.has_method("hide_glows"):
 		M.look.hide_glows(v)
