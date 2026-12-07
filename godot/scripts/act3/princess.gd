@@ -22,6 +22,13 @@
 ##     brought below 1: struck down to it, the steed fades first and she falls after.
 ##   HER PHASES, by her life (2/3, 1/3): her lash twice in a row from the second; her snare, Eleven and Vow sooner; more swans.
 ##   HER DEATH: her snare withers, her ring thins, her swans fly off over the wall, and she whispers her one line, “Stop the dancing.”
+##   BY HER PROFILE (boss_fear.gd "princess", docs/gameplay/bosses_and_barrier.md part aa; HER OWN SWITCH, LIVE, while it is off all
+##     is as above): each move's rate, after, cooldown, first, near, far and hit (act1.gd; her own readiness and her first waits by
+##     them too); her glide's pace, `pace`, and her hover between darts, `hover` (times today's). What her moves cover, each warning
+##     drawn at that size: her lash's reach and its sweep either side ("lash.reach", "lash.wide", degrees), the Eleven's lines'
+##     width either side ("eleven.half"; its swans "eleven.speed" times as fast), where her steed's forehooves strike ("leap.r"). Her snare ringed at "snare.mark" of her
+##     move's clock (0.72 today). The marks of her moves keep her move's clock: her snare bursts on it after her hands come down,
+##     the Eleven's second flight comes on it. Each mark's blow is her move's (`fear_move`): "snare", "eleven".
 extends "res://scripts/act3/hc.gd"
 
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -238,7 +245,8 @@ func _glide(m, dt: float, hero) -> bool:
 	a1["gt"] = float(a1["gt"]) + dt
 	if d < 0.1 or float(a1["gt"]) > float(FIGHT["most"]):
 		return _stop_glide(m, dt, hero)
-	var sp: float = PACE * m.slow()
+	# (BY HER PROFILE, her switch on: her glide `pace` times today's)
+	var sp: float = PACE * m.slow() * float(fear_k(m, "pace", 1.0))
 	m.face = (g - m.world) / d
 	var step := minf(d, sp * dt)
 	var x0: Vector2 = m.world
@@ -249,13 +257,14 @@ func _glide(m, dt: float, hero) -> bool:
 		return _stop_glide(m, dt, hero)
 	if mode != "walk":
 		_to("walk")
-	gt += moved / PACE
+	gt += moved / (PACE * float(fear_k(m, "pace", 1.0)))
 	return true
 
 
 func _stop_glide(m, dt: float, hero) -> bool:
 	a1["gk"] = 0
-	a1["hv"] = randf_range(FIGHT["hover"][0], FIGHT["hover"][1])
+	# (BY HER PROFILE, her switch on: her hover `hover` times today's)
+	a1["hv"] = randf_range(FIGHT["hover"][0], FIGHT["hover"][1]) * float(fear_k(m, "hover", 1.0))
 	return _hover(m, dt, hero)
 
 
@@ -271,7 +280,8 @@ func _ready_act(m, dist: float, hero) -> int:
 	var los: bool = dist < 16.0 and m.mgr.sees(m.world, hero.world)
 	for i in range(ACTS.size() - 1, -1, -1):
 		var a: Dictionary = ACTS[i]
-		if a.get("forced", false) or cds[i] > 0.0 or dist < float(a["near"]) or dist > float(a["far"]) or not los:
+		# (BY HER PROFILE, her switch on: its near and far her entry's; else its own)
+		if a.get("forced", false) or cds[i] > 0.0 or dist < float(fear_a(m, a, "near")) or dist > float(fear_a(m, a, "far")) or not los:
 			continue
 		if not can(m, a, dist, los):
 			continue
@@ -282,16 +292,19 @@ func _ready_act(m, dist: float, hero) -> int:
 # --- the lash, the Eleven, the steed ---
 
 ## inLash: whether a point is in the lash's wedge from her as it strikes: before her within its reach, 45 degrees to either side.
-static func in_lash(at: Vector2, f: Vector2, hand: int, p: Vector2, size := HERO_R * 0.5) -> bool:
+## (`reach`, `wide`: BY HER PROFILE, her switch on, how far it reaches and how far it sweeps either side, degrees; less than 0, today's)
+static func in_lash(at: Vector2, f: Vector2, hand: int, p: Vector2, size := HERO_R * 0.5, reach := -1.0, wide := -1.0) -> bool:
 	var r := from_figure(at, f, hand, p)
 	var d := r.length()
-	if d > float(LASH["reach"]) + size:
+	if d > (float(LASH["reach"]) if reach < 0.0 else reach) + size:
 		return false
 	if d <= 0.7:
 		return r.x > -0.3
 	var bearing := rad_to_deg(atan2(r.y, r.x))
 	var slack := rad_to_deg(atan2(size, d))
-	return bearing >= float(LASH["from"]) - slack and bearing <= float(LASH["to"]) + slack
+	var b0: float = float(LASH["from"]) if wide < 0.0 else -wide
+	var b1: float = float(LASH["to"]) if wide < 0.0 else wide
+	return bearing >= b0 - slack and bearing <= b1 + slack
 
 
 ## elevenLines: the Eleven's lines through `o`, along `u` (from her side), `shift` across: each as far along as the floor goes to
@@ -336,10 +349,11 @@ static func eleven_lines(map, o: Vector2, u: Vector2, shift := 0.0) -> Array:
 
 
 ## swanAt: where the Eleven's swan of line `l` is along it at the mark's clock `t` (NAN: not yet set off, or gone).
-static func swan_at(l: Dictionary, t: float) -> float:
+## (`sp`: BY HER PROFILE, her swans' speed, tiles a second, the mark's `es`; else today's)
+static func swan_at(l: Dictionary, t: float, sp: float = ELEVEN["speed"]) -> float:
 	if t < float(l["go"]):
 		return NAN
-	var u := float(l["u0"]) + float(ELEVEN["speed"]) * (t - float(l["go"]))
+	var u := float(l["u0"]) + sp * (t - float(l["go"]))
 	return NAN if u > float(l["u1"]) else u
 
 
@@ -415,7 +429,7 @@ func _forced_idx(m) -> int:
 		return RIDE_I
 	if int(a1.get("lq", 0)) == 1:
 		var h = m.mgr.hero
-		if m.world.distance_to(h.world) <= float(ACTS[0]["far"]) and m.mgr.sees(m.world, h.world):
+		if m.world.distance_to(h.world) <= float(fear_a(m, ACTS[0], "far")) and m.mgr.sees(m.world, h.world):
 			return LASH_I
 		a1["lq"] = 0
 		a1["ln"] = 0
@@ -450,7 +464,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if cds.size() != ACTS.size():
 		cds = []
 		for a in ACTS:
-			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
+			# (BY HER PROFILE, her switch on: her first waits her entry's; else her own)
+			cds.append(float(fear_a(m, a, "first")) * randf_range(0.7, 1.2))
 	# STRUCK DOWN ON HER STEED: it fades first (and she falls after: `end`)
 	if riding() and m.life <= 1.0 and int(a1.get("fall", 0)) == 0:
 		a1["fall"] = 1
@@ -543,14 +558,25 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if not crossed(t0, t1, LASH["hit"]):
 				return
 			# THE WHIP: the quarter turn round her front, its whole length
-			if in_lash(m.world, m.face, act["hand"], hero.world) and open_to(hero):
+			# (BY HER PROFILE, her switch on: as far and as wide as her entry's "lash.reach" and "lash.wide"; else today's)
+			if in_lash(m.world, m.face, act["hand"], hero.world, HERO_R * 0.5, size_of(m, "lash", "reach", -1.0), size_of(m, "lash", "wide", -1.0)) and open_to(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(2.0)
 		"princess:snare":
 			# (as her held hands' warning ends: where the hero stands is where it will burst)
-			if crossed(t0, t1, SNARE["warn"][1]):
-				var p := peril(m, "princess:snare", hero.world, {"t": -(float(a["hit"]) - float(SNARE["warn"][1])), "hit": SNARE["burst"][0], "dur": SNARE["sink"][1],
-					"dmg": m._roll() * float(a["dmg"]), "life": SNARE["life"], "struck": -1.0, "broken": -1.0, "held": false, "wither": -1.0})
+			# (BY HER PROFILE, her switch on: ringed at her entry's "snare.mark" of her move's clock; else as her hands' warning ends)
+			var sm := size_of(m, "snare", "mark", float(SNARE["warn"][1]))
+			if crossed(t0, t1, sm):
+				var more := {"t": -(float(a["hit"]) - sm), "hit": SNARE["burst"][0], "dur": SNARE["sink"][1],
+					"dmg": m._roll() * float(a["dmg"]), "life": SNARE["life"], "struck": -1.0, "broken": -1.0, "held": false, "wither": -1.0, "fear_move": "snare"}
+				# (BY HER PROFILE: her move quicker or slower, `r`: it bursts on her move's clock after her hands come down,
+				# act3/pr_marks.gd; her switch off, its own seconds, as today)
+				if _rate() != 1.0:
+					more["r"] = _rate()
+				# (its ring drawn closing from then to her blow: `ld`, her move's seconds; unset, today's)
+				if sm != float(SNARE["warn"][1]):
+					more["ld"] = float(a["hit"]) - sm
+				var p := peril(m, "princess:snare", hero.world, more)
 				a1["lay"] = [p]
 			if crossed(t0, t1, a["hit"]):
 				for p in a1.get("lay", []):
@@ -598,7 +624,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			# ITS FOREHOOVES COME DOWN, the fog bursting round them
 			var f := hoof_at(m.face, m.world)
-			if hero.world.distance_to(f) <= float(RIDE["r"]) + HERO_R * 0.5 and open_to(hero):
+			# (BY HER PROFILE, her switch on: as wide as her entry's "leap.r"; else today's)
+			if hero.world.distance_to(f) <= size_of(m, "leap", "r", float(RIDE["r"])) + HERO_R * 0.5 and open_to(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(3.0)
 			sound(m, "slam", 0.55)
@@ -609,12 +636,24 @@ func _lay_eleven(m, a: Dictionary, hero, u: Vector2, shift: float, late: float) 
 	var lines := eleven_lines(m.mgr.map, hero.world, u, shift)
 	if lines.is_empty():
 		return {}
+	# (BY HER PROFILE, her switch on: her swans `eleven.speed` times as fast; else today's)
+	var es: float = float(ELEVEN["speed"]) * size_of(m, "eleven", "speed", 1.0)
 	var end := 0.0
 	for l in lines:
-		end = maxf(end, float(l["go"]) + (float(l["u1"]) - float(l["u0"])) / float(ELEVEN["speed"]))
+		end = maxf(end, float(l["go"]) + (float(l["u1"]) - float(l["u0"])) / es)
 	var warn: float = float(a["hit"]) - float(ELEVEN["warn"][0])
-	var p := peril(m, "princess:eleven", hero.world, {"fx": u.x, "fy": u.y, "t": -warn - late, "hit": 0.0, "dur": end + 0.6, "dmg": m._roll() * float(a["dmg"]),
-		"a": warn + late, "lines": lines})
+	var more := {"fx": u.x, "fy": u.y, "t": -warn - late, "hit": 0.0, "dur": end + 0.6, "dmg": m._roll() * float(a["dmg"]),
+		"a": warn + late, "lines": lines, "fear_move": "eleven"}
+	# (BY HER PROFILE, her switch on: her lines as wide either side as her entry's "eleven.half", `eh`; and a flight laid behind,
+	# her move quicker or slower, `r`, comes on her move's clock, act3/pr_marks.gd; her switch off, as today)
+	var eh := size_of(m, "eleven", "half", float(ELEVEN["half"]))
+	if eh != float(ELEVEN["half"]):
+		more["eh"] = eh
+	if es != float(ELEVEN["speed"]):
+		more["es"] = es
+	if late > 0.0 and _rate() != 1.0:
+		more["r"] = _rate()
+	var p := peril(m, "princess:eleven", hero.world, more)
 	return p
 
 
@@ -700,3 +739,16 @@ func died(m) -> void:
 	a1.erase("lay")
 	# HER SWANS FLY OFF OVER THE WALL, AND SHE WHISPERS AS SHE FALLS
 	peril(m, "princess:fall", m.world, {"hit": 0.0, "dur": float(DIES["long"]) + 0.6, "a": swans(), "done": 0})
+
+
+## (BY HER PROFILE: her move's clock, `rate`, act1.gd start_act; 1 with her switch off)
+func _rate() -> float:
+	return float(act.get("rate", 1.0)) if act != null else 1.0
+
+
+## (BY HER PROFILE, her switch on: what a move of hers covers, `<move>.<key>` in her entry ("lash.reach", "lash.wide",
+## "eleven.half", "leap.r", "snare.mark"); else `dflt`, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))

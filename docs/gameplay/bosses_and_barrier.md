@@ -3202,6 +3202,157 @@ floor's ink moves a column by a fall.)
 - **His yes** to the film, and his switch goes on (`LIVE["censor"] = true`); his life (×0.9) into the floor 15 file then.
 - Next by part h (item 8): the third act, the Princess first.
 
+## aa. The Princess, tuned (her blows covering more ground)
+
+**HIS WORDS.** Of her ultimate, the spectral steed (princess.gd, its head): “It’s her ultimate ability so it can slot into
+whatever that might have been.  I want it to last a while and you have to really dodge around a bit to not get hit.” Of every
+boss: “Then balance him.  Take damage speed and life into account and balance him.  It’s not a giant blanket “triple their
+damage” “halve their life”.  Balance it”. And his standing pick for a boss whose blows a good player simply walks out of, 5 Dec
+2026, the Troll Chieftain: “Blows cover more ground (Recommended)” (part t; done again for the Physician, part y2, and the
+Censor, part z): today a good player walks out of the Eleven's lines and her steed's leaps all but every time.
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=princess`, `--fear=`; branch build/tune-bosses-11, from release/6-dec
+924da69a) to her QUICK targets (part h, floor 16). Her arena, her gait (gliding and darting round the hero), her swans circling,
+her phases and her steed (its fifteen leaps, eight round her arena and seven at the hero, and their pace) are as they are; her
+numbers move, and two of her areas. Today the fight run finds her quick on her feet but slow to strike outside her steed: of 41
+moves begun a minute, 28 are her steed's leaps (she rides twice in a fight of about 40 s: at two thirds of her life and at one
+third, 18 s each), her lash 4.6 a minute (she waits 0.9 s after each), her snare, the Eleven and her Vow once a minute or less;
+her blows 10% of a hero; her snare ringed only 0.21 s before it bursts, the Eleven and her Vow warned a whole second (the band
+0.5-0.6); a good player struck 3 to 4 times a minute, by her lash and her snare, almost never by the Eleven or her leaps. **Her
+own switch, `LIVE["princess"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the
+film and said yes (PICTURES FIRST: the Eleven's lines are drawn wider, their edges dotted; her moves come quicker).
+
+**New for her (Build, in the same branch):**
+
+- **Wired:** she is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`, `near`, `far`, `hit`). Her own
+  (`princess.gd`): her own readiness and her first waits read her entry too (they read her moves' own numbers today); her glide's
+  `pace` and her `hover` between darts (times today's).
+- **Marks on her move's clock, behind her switch:** her snare's burst came a tenth of a second after her hands come down on its
+  own clock, and the Eleven's second flight (her third phase) ran wholly on its own: both now keep her move's clock
+  (`pr_marks.gd`, `r`). Her lash's wedge and her steed's rings are read from her move each frame already. What her blows do after
+  they land (the swans' dive along their lines, the cage holding, her ring of silence) is the art's own, as today.
+- **Her warnings into the band:** her snare ringed at 0.42 of her move's clock, as her hands are first held up (`snare.mark`;
+  0.72 today, as her hands' warning ends); the Eleven's swans x1.5 as fast (`eleven.speed`).
+- **Her blows cover more ground** (the standing pick): the Eleven's lines 0.55 tiles either side of their middle (0.45 today),
+  `eleven.half`; her steed's forehooves 1.7 tiles round (1.6), `leap.r`. **Each warning is drawn at its real size**: each line
+  of the Eleven has its two edges dotted in her pink and gold beside its feathers; her steed's ring is drawn at its width. Her
+  lash (`lash.reach`, `lash.wide`) can be made larger the same way; it was not needed. Every mark in her pink and gold.
+- **The fight run reads her** (`check_boss_profile.gd`; it read every move of hers as a ring of its reach round her, 12 tiles
+  for her snare, 14 for the Eleven): her lash the wedge before her, from its wedge on the floor to its blow; her snare the ring
+  where it bursts, from its ring; the Eleven's lines from their feathers to the swan through him passing; her Vow the ring round
+  her, from her start (no mark: her wind-up); her steed's leaps the ring where its forehooves come down. A new line: which of her
+  moves land on the good player, a minute.
+- **With her switch off** every number, every area and every mark is as today, line for line (each lever returns today's).
+
+### Her areas: today, tuned
+
+| Move | Today | **Tuned** | |
+|---|---|---|---|
+| The Eleven: each of its eleven lines (1.5 tiles apart) | 0.45 tiles either side | **0.55 either side**: gaps of 0.4 between | its edges dotted in pink and gold |
+| Her steed's leap: where its forehooves come down | 1.6 tiles round | **1.7 round** | its ring drawn at that width |
+| Her lash, her snare, her Vow | | **as today** | her snare's cage and her Vow's ring are the art's pictures, at their size |
+
+### The final numbers (`boss_fear.gd`, "princess")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | x1 (6720) | **x1.3 (8736)** | a good fight 44 s |
+| hit (her blows) | x1 | **x2.5** | |
+| pace (her glide), hover | 4 tiles a second, 0.08-0.3 s | **x1.3, x0.5** | the gaps between her moves |
+| lash: after, hit | 0.9 s, x1 | **0.05 s, x0.92** | its wedge 0.55 s before it strikes (as today); 19% of a hero, her basic |
+| snare: after, cooldown, first, mark, hit | 0.6 s, 10 s, 5 s, 0.72, x1 | **0.05 s, 5 s, 3 s, 0.42, x2.0** | its ring 0.51 s before it bursts (0.21); 12% (it holds you in) |
+| eleven: rate, after, cooldown, first, hit, speed, half | 1, 0.6 s, 13 s, 8 s, x1, 24 tiles a second, 0.45 | **2.0, 0.05 s, 6 s, 4 s, x1.4, x1.5, 0.55** | its feathers 0.59 s before the swan through him (1.00); 17% |
+| vow: rate, after, cooldown, first, hit | 1, 0.6 s, 17 s, 11 s, x1 | **1.7, 0.05 s, 8 s, 6 s, x1.6** | 0.59 s from her start to its burst (1.00); 19%, her heaviest |
+| leap: hit, r | x1, 1.6 | **x0.9, 1.7** | 17%; its ring 0.60 s (as today) |
+| her steed (its laps, its leaps' pace, when it comes), her swans, her phases, the cage's hold | | **as today** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 16 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 6 Dec 2026; both sides one run, today first; all 24 fights won). The good player who never evades (`WS_PROFILE_EVADE=0`):
+the same, her switch on, six fights.
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 41.3 (leap 28.7, lash 4.7, snare 1.5, eleven 0.9, vow 0.7) | **45.8** (leap 29.0, lash 6.0, eleven 2.4, snare 2.3, vow 1.6) | |
+| moves to dodge a minute (good) | 19.6 | **23.8** | 44 |
+| warnings, s | lash 0.55, snare 0.21, leap 0.60, eleven 0.95, vow 1.00 | **lash 0.55, snare 0.51, leap 0.60, eleven 0.59, vow 0.59** | 0.5-0.6 |
+| good: hits taken a minute | 3.9 (lash 1.6, leap 1.3, snare 1.1) | **5.6** (lash 2.1, snare 1.4, leap 1.4, vow 0.5, eleven 0.5) | 5.5 |
+| good, never evading: hits a minute | | **8.8** (Tinkerer 12.8, Ranger 12.2, Warlock 8.3, Brawler 8.0, Warrior 7.2, Mage 4.1) | 5.5 |
+| good: flasks, falls | 0, 0 | **0, 0** (never evading: 1.5, 0.2) | 2, 1 in 10 at most |
+| good: fight, s | 38 | **44** (never evading: 48) | 50 |
+| careless: falls, flasks, fight | 0, 0.3, 37 s | **0.7, 2.0, 44 s** | 3-4 falls |
+| basic blow (her lash) | 10% | **19%** (never evading 21%) | 22% |
+| heaviest blow | 10% (her lash) | **19% (her Vow; 27% in a run before, the breath taking the rest)** | 38% |
+| worst move or chain, top of roll | 17% (her lash) | **56% (her Vow, the Warrior)** | 80% at most |
+| worst one harder blow | none harder | **56% (her Vow)** (never evading 58%, her lash) | 60% at most |
+| her life | 6720 | **8736** | |
+
+Met, or within a fifth: her warnings (all five in the band), the good player's hits (5.6 of 5.5; 8.8 when he does not evade),
+her basic, the good player's fight, the good player's falls, rule 3. **Not met: her moves to dodge** (23.8 of 44), **her
+heaviest blow** (19% of 38%), **the good player's flasks** (none of 2), **the careless player's falls** (0.7 of 3-4).
+
+- **Her moves to dodge.** Her steed is most of her fight (two rides of 18 s in a fight of 44): its eight leaps round her arena
+  come nowhere near a player, and its seven at him are one a second. Outside her steed she now strikes all the time (each move
+  0.05 s after the one before). More would need her steed shorter or quicker (his words for it: “I want it to last a while”), or
+  her moves shorter than their pictures.
+- **Her heaviest blow and the careless player's falls.** Her Vow is x4 of today (about three tenths of a hero at the middle of its roll), but at the
+  top of its roll it reaches 56%, near the cap of three fifths (rule 3a): no harder. And the breath (2.5 s after a harder blow,
+  her blows as today) takes most of her blows that follow one another, as her lash's rows and her steed's leaps do: the mean of
+  her Vow as it lands is a fifth of a hero. A careless player drinks two flasks and is struck 16 to 26 times a minute, but the
+  breath and his Barrier filling again between keep him up: 0.7 falls. More would need her blows past rule 3.
+- **The good player's flasks.** Struck 5.6 times a minute, by blows of a fifth, his Barrier filling between: he drinks none (when
+  he does not evade, 1.5).
+
+**A finding for him, from the numbers:** today the Princess's fight is mostly her steed (28 of her 41 moves a minute are its
+leaps), and outside it she waits almost a second after every lash; the Eleven and her Vow come once a minute and warn a whole
+second. Tuned, she lashes again at once, her snare, the Eleven and her Vow come two to three times as often and each is warned
+about half a second; the Eleven's lines are a little wider, so a good player who steps aside is not always clear; her steed is
+as he asked for it.
+
+### What was favoured, and why
+
+- **Her snare ringed at 0.42 of her move**, as her hands are first held up: today it is ringed where the hero stands only 0.21 s
+  before it bursts, a warning no one can walk out of; now 0.51 s.
+- **The Eleven twice as quick and its swans x1.5 as fast**: its feathers lie 0.47 s of her move and its swans take half a second
+  to reach him; together 0.59 s.
+- **The Eleven's lines 0.55 either side** (0.6 and 0.65 tried, B and C: 3.7 of the good player's hits a minute at 0.65, the gaps
+  0.2 wide); **her steed's ring 1.7** (2.4, 2.0, 1.9, 1.8 tried: at 2.4 her leaps struck a good player 5.7 times a minute, at 1.8
+  2.1).
+- **Her blows x2.5, her lash x0.92 on them**: her lash at the top of its roll on a Warrior who does not evade (shocked by her
+  Lightning) reached 62% at x1; her Vow x1.6 (x2.2 tried, A: 67% at the top of its roll); her steed x0.9 (64% at x2.6, C); the
+  Eleven x1.4 (59% at x1.5 and her blows x2.6, G); her snare x2.0, for it holds you in.
+- **Her life x1.3** (x1.2 to x1.4 tried): a good fight 44 to 57 s by the run; 44 in the table's.
+
+### The tries (her switch on; one fight a hero a player; six heroes)
+
+| Try | What changed | Good: hits a minute | Careless: falls | Basic, heaviest | Worst, one harder |
+|---|---|---|---|---|---|
+| A | life 1.2, blows x2.2; lash at once again; snare every 5 s, ringed at 0.42; the Eleven x2, swans x1.5, every 6 s, x1.5; Vow x1.7, every 8 s, x2.2; glide x1.3, hover x0.5 | 4.5 | 0.8 | 20%, 25% | 67%, 67% |
+| B | blows x2.4, Vow x1.7, the Eleven 0.6 either side, leap 2.4 round | 9.2 | 0.2 | 21%, 22% | 57%, 57% |
+| C | blows x2.6, Vow x1.55, the Eleven 0.65, leap 2.0 | 12.7 | 1.2 | 20%, 24% | 64%, 64% |
+| D | blows x2.5, leap x0.9, the Eleven 0.55, leap 1.9 | 8.2 | 0.7 | 24%, 24% | 51%, 51% |
+| E | life 1.35, blows x2.4, Vow x1.65, leap 1.8 | 5.5 | 0.8 | 20%, 23% | 55%, 55% |
+| F | life 1.4, blows x2.5, Vow x1.6, snare x2.0 | 7.3 | 0.7 | 21%, 23% | 56%, 56% |
+| G | blows x2.6, Vow x1.55, leap x0.85 | 6.4 | 0.7 | 24%, 24% | 59%, 59% |
+| H | F, the Eleven x1.4, lash x0.92 | 7.9 (never evading 10.9) | 0.3 | 19%, 19% | 46%, 46% (58%) |
+| **The table** | H, life 1.3, leap 1.7 | **5.6 (8.8)** | **0.7** | **19%, 19%** | **56%, 56% (58%)** |
+
+(The runs are noisy: one fight a hero, her words rolled each fight; a hero rolled her Power, her life a third higher, moves a
+column.)
+
+### The film, and what comes next
+
+- **The film** (as part z: the good Warrior against her, 30 s her switch off and then on; `princess_switch_off.mp4`,
+  `princess_switch_on.mp4`, `princess_off_beside_on.mp4`, `contact_off.png`, `contact_on.png`). Off: she falls at 22 s; her
+  lash three times, then her steed (nine leaps); one lash lands (10% of him). On: 23 moves in 31 s (her lash four times, the
+  Eleven twice, her snare twice, her Vow, then her steed); warnings lash 0.55 s, the Eleven 0.56 and 0.59 s, her snare 0.51 s,
+  her Vow 0.59 s, her leaps 0.60 s; the Eleven's lines with their edges dotted in pink and gold; **the Warrior is struck five
+  times**: her lash twice (26% and 12% of him), her snare (24%), her steed's leaps twice (20% and 9%), his life down to about
+  half (319 of 585) at the lowest, his Barrier broken and filling again between.
+- **His yes** to the film, and her switch goes on (`LIVE["princess"] = true`); her life (x1.3) into the floor 16 file then.
+- Next by part h (item 8): the Prince.
+
 ## The choice for him
 
 **Part h's (1 Dec 2026, latest).** Two, as pop-ups, our pick first:

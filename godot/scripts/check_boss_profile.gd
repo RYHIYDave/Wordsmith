@@ -33,6 +33,11 @@
 ##       strikes nothing (_ce_slash, _ce_bars). HIS INK (the cross of bars where the hero is heading every 1.8 s, the line across
 ##       the room every third time) is dodged but counted apart, "his ink to dodge a minute": it is his floor's, not a move of his;
 ##       its blows that land are his and counted (each blow of a mark named for its move, hero.gd blow_log `fm`).
+##       The Princess (floor 16): her lash the wedge before her (princess.gd in_lash, its reach and sweep her profile's), from its
+##       wedge marked on the floor (a quarter of a second into it) to its blow; her snare the ring where it will burst, from its
+##       ring to its burst; the Eleven's lines from their feathers to the swan of the line through him passing; her Vow the ring
+##       round her, from her start to its burst (no mark: her wind-up); her steed's leaps the ring where its forehooves come down,
+##       from its ring (round her arena from the leap's start; at him from its spring) to their landing (_pr_eleven).
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -70,6 +75,7 @@ const SR := preload("res://scripts/act2/scraper.gd")
 const QL := preload("res://scripts/act2/quill.gd")
 const PH := preload("res://scripts/act2/physician.gd")
 const CE := preload("res://scripts/act2/censor.gd")
+const PR := preload("res://scripts/act3/princess.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -495,7 +501,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor") else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
@@ -951,6 +957,35 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"until": t + hit + maxf(0.0, far - float(S["point"].x)) / float(S["speed"]) + 0.1}
 			_:
 				return
+	elif kind == "princess":
+		# (THE PRINCESS, turned no more once a move is begun (act1.gd start_act): her lash the wedge before her as princess.gd in_lash
+		# strikes it, from its wedge on the floor (act3/pr_marks.gd, 0.25 s of her move's clock) to its blow; her Vow the ring round
+		# her (she stands as she makes it), from her start to its burst (no mark: her wind-up); her steed's leaps the ring where its
+		# forehooves come down, read from the act each frame (the leap at him takes where he stands as it springs), from its ring to
+		# their landing. Her snare and the Eleven are read from their marks (_mark_danger); her steed forming and fading strikes nothing)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		var e: float = PR.HERO_R * 0.5 + PAD
+		match id:
+			"princess:lash":
+				var hit := float(PR.LASH["hit"])
+				var show: float = 0.25 / rate
+				var reach: float = boss.h2.size_of(boss, "lash", "reach", -1.0)
+				var wide: float = boss.h2.size_of(boss, "lash", "wide", -1.0)
+				d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return PR.in_lash(at, f, hand, q, e, reach, wide), "show": show, "len": hit / rate - show,
+					"until": t + (hit + 0.05) / rate}
+			"princess:vow":
+				var hit := float(PR.VOW["hit"])
+				d = {"shape": "circle", "c": at, "r": float(PR.VOW["r"]) + PAD, "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"princess:leap":
+				var R: Dictionary = PR.RIDE
+				var from: float = (float(R["spring"]) if int(act.get("a", 0)) == 1 else 0.0) / rate
+				var rr: float = boss.h2.size_of(boss, "leap", "r", float(R["r"])) + e
+				d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(PR.hoof_at(boss.face, Vector2(act["x"], act["y"]))) <= rr,
+					"show": from, "len": float(R["hit"]) / rate - from, "until": t + (float(R["hit"]) + 0.05) / rate, "act": act}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -1135,6 +1170,26 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					d = {"shape": "lane", "at": Vector2(p["x"], p["y"]), "face": Vector2(p["fx"], p["fy"]), "hand": 1, "f0": -PAD, "f1": far + PAD,
 						"l0": -float(CE.STRIKE["half"]) - CE.HERO_R * 0.5 - PAD, "l1": float(CE.STRIKE["half"]) + CE.HERO_R * 0.5 + PAD,
 						"len": left, "until": t + left + far / float(CE.STRIKE["speed"]) + 0.1, "label": "censor:margin", "aside": true}
+				"princess:snare":
+					# (THE PRINCESS's snare: ringed where it will burst, on her move's clock to her blow, then its burst a tenth of a second
+					# after (on her move's clock, `r`, her switch on); whoever is in the ring as it bursts)
+					var left: float = -float(p["t"]) / rate + float(PR.SNARE["burst"][0]) / float(p.get("r", 1.0))
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(PR.SNARE["r"]) + PAD, "len": left, "until": t + left + 0.1,
+						"label": "princess:snare"}
+				"princess:eleven":
+					# (THE ELEVEN's lines, from their feathers to the swan of the line through him passing: the first flight on her
+					# move's clock to her blow, a flight laid behind on its own (on her move's clock, `r`, her switch on); then the swan
+					# from the line's start to where he stood, 24 tiles a second)
+					var lay: Array = boss.h2.a1.get("lay", [])
+					var first: bool = ac != null and not lay.is_empty() and is_same(lay[0], p)
+					var k: float = rate if first else float(p.get("r", 1.0))
+					var mid = null
+					for l in p["lines"]:
+						if mid == null or absf(float(l["v"])) < absf(float(mid["v"])):
+							mid = l
+					var fly: float = (float(mid["go"]) + maxf(0.0, -float(mid["u0"])) / float(p.get("es", PR.ELEVEN["speed"]))) if mid != null else 0.0
+					var left: float = -float(p["t"]) / k + fly
+					d = {"shape": "fn", "fn": _pr_eleven.bind(p), "len": left, "until": t + left + 0.8, "label": "princess:eleven"}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1418,6 +1473,19 @@ static func _ph_rap(q: Vector2, at: Vector2, f: Vector2, hand: int, reach: float
 static func _ph_draw(q: Vector2, at: Vector2, f: Vector2, hand: int, to: float, half: float) -> bool:
 	var r: Vector2 = Chained.from_figure(at, f, hand, q)
 	return r.x >= -0.2 - PAD and r.x <= to + PAD and absf(r.y) <= half + PAD
+
+
+## (THE PRINCESS's Eleven, as act3/pr_marks.gd strikes it: on a line, as wide as it strikes (`eh`, her profile's), along it; a
+## tenth of a tile's margin across: the lines lie 1.5 apart)
+static func _pr_eleven(q: Vector2, p: Dictionary) -> bool:
+	var d := q - Vector2(p["x"], p["y"])
+	var uh: float = d.x * float(p["fx"]) + d.y * float(p["fy"])
+	var vh: float = d.x * -float(p["fy"]) + d.y * float(p["fx"])
+	var half: float = float(p.get("eh", PR.ELEVEN["half"])) + 0.1
+	for l in p["lines"]:
+		if absf(vh - float(l["v"])) <= half and uh >= float(l["u0"]) - 0.3 and uh <= float(l["u1"]) + 0.3:
+			return true
+	return false
 
 
 ## (THE CENSOR's slash, as censor.gd strikes it: before him to its reach, from his right to his left, the player's margin on it)
@@ -1819,6 +1887,17 @@ func _of(res: Dictionary, side: String, player: String, key: String) -> Array:
 	return L
 
 
+## (the records of one side and player, each fight's)
+func _of_recs(res: Dictionary, side: String, player: String) -> Array:
+	var L: Array = []
+	if not res.has(side) or not res[side].has(player):
+		return L
+	for r in res[side][player]:
+		if not r.is_empty():
+			L.append(r)
+	return L
+
+
 ## The measures of one side: {name: value text}.
 func _side(res: Dictionary, side: String) -> Dictionary:
 	var o := {}
@@ -1900,6 +1979,18 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	for k in g:
 		ls.append("%s %.0f%% x%d" % [k, _mean(g[k]) * 100.0, g[k].size()])
 	o["  each blow landed, mean, times"] = ", ".join(ls) if not ls.is_empty() else "-"
+	# (the good player's alone: which of his moves land on one who dodges, times a minute)
+	var gm := {}
+	var gs := 0.0
+	for r in _of_recs(res, side, "good"):
+		gs += float(r["t"])
+		for b in r["blows"]:
+			if int(b["idx"]) <= 1:
+				gm[b["mv"]] = int(gm.get(b["mv"], 0)) + 1
+	var gl: Array = []
+	for k in gm:
+		gl.append("%s %.1f" % [k, gm[k] / maxf(gs, 1.0) * 60.0])
+	o["  good: each move landed, a minute"] = ", ".join(gl) if not gl.is_empty() else "-"
 	o["basic blow, % of a hero"] = "%.0f%%" % (basic * 100.0)
 	o["heaviest blow, %"] = "%.0f%% (%s)" % [heavy * 100.0, heavy_k]
 	var worst := 0.0
