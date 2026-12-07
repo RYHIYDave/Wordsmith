@@ -4188,6 +4188,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (NO BAR OVER THE DEAD, his words of 7 Dec 2026: check_dead_bars.gd)
+	if _arg("only") == "deadbars":
+		await load("res://scripts/check_dead_bars.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
 	if _arg("only") == "furnacesteps":
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)

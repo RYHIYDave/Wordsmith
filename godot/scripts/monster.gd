@@ -560,7 +560,8 @@ func step(dt: float, hero) -> void:
 	if dead:
 		_dead_for += dt
 		_anim_t += dt
-		if _said_t > 0.0:
+		# (a boss's bar over him, still drawn from before he fell (one put down by other rules than its own death): wiped)
+		if _said_t > 0.0 or _bar_drawn:
 			_said_t = maxf(0.0, _said_t - dt)
 			queue_redraw()
 		if _dead_for > BODY_LIES - BODY_FADES:
@@ -2550,6 +2551,10 @@ func cut_lights(dark) -> void:
 			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1)
 
 
+## (whether its last drawing put a boss's bar over him: what is on the screen until he is drawn again; step, check_dead_bars.gd)
+var _bar_drawn := false
+
+
 ## Its life over its head for a while after it is struck (game.ts barT).
 func _draw() -> void:
 	var top := _sprite.offset.y * _sprite.scale.y - 10.0 - _lift
@@ -2564,11 +2569,13 @@ func _draw() -> void:
 			PF.draw(self, "Not yet", 0, top / 2.0 - 4 - rise, Color(SAY_GOLD, clampf(_not_yet / 0.3, 0.0, 1.0)), {"align": "center", "shadow": Color(SAY_INK, clampf(_not_yet / 0.3, 0.0, 1.0))})
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
+	_bar_drawn = false
 	if _bar <= 0.0 or dead or not boss:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))
 	draw_rect(Rect2(-w / 2, top, w * clampf(life / max_life, 0.0, 1.0), 4), Color(0.86, 0.18, 0.28))
+	_bar_drawn = true
 
 
 # --- over its head (render.ts drawBars) ---
@@ -2684,21 +2691,32 @@ func _draw_over(c: CanvasItem) -> void:
 
 
 ## What is over its head, drawn over the dark (the game draws its bars, names and runes after its lighting: render.ts), and
-## drawn again each frame while there is something to show, and once as it goes.
+## drawn again each frame while there is something to show, and while anything of it is still on the screen.
+## NO BAR OVER THE DEAD (his words, 7 Dec 2026: “Some health bars are persisting after the enemy is dead”): what it last drew is
+## what is on the screen, and it is drawn again until that is nothing. It was drawn again only while it had something to show by its
+## own last look, or had at that look just stopped having it; but Godot draws it again of itself when it comes back into sight
+## (sight.gd sets it visible after its look of the frame), so one that came into sight and was struck down in the next frame, by a
+## blow landed before its look (the hero's node goes before the monsters'), was drawn with its bar or its name and then never
+## again: the bar, or a blue pack's name, stayed over its body the 30 s it lay (check_dead_bars.gd, --only=deadbars).
 class _Over extends Node2D:
 	var m
-	var _was := false
+	## (whether its last drawing put anything over its head: what is on the screen until it is drawn again; the checks read it too,
+	## check_dead_bars.gd)
+	var drawn := false
 
 	func _ready() -> void:
 		z_index = 60
 
 	func _process(_dt: float) -> void:
 		var now: bool = m._shows_over()
-		if now or _was:
+		if now or drawn:
 			queue_redraw()
-		_was = now
+			# (hidden, it is wiped and not drawn: nothing of it is left to clear)
+			if not now and not is_visible_in_tree():
+				drawn = false
 
 	func _draw() -> void:
+		drawn = m._shows_over()
 		m._draw_over(self)
 
 
