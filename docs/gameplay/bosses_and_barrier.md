@@ -3353,6 +3353,171 @@ column.)
 - **His yes** to the film, and her switch goes on (`LIVE["princess"] = true`); her life (x1.3) into the floor 16 file then.
 - Next by part h (item 8): the Prince.
 
+## ab. The Prince, tuned (his blows covering more ground)
+
+**HIS WORDS.** Of the Prince (prince.gd, its head): his picks “Yes, this brief (Recommended)”, “Yes, that's the Prince
+(Recommended)”, and of his step and darts “Keep it as it is”. Of every boss: “Then balance him.  Take damage speed and life into
+account and balance him.  It’s not a giant blanket “triple their damage” “halve their life”.  Balance it”. And his standing pick
+for a boss whose blows a good player simply walks out of, 5 Dec 2026, the Troll Chieftain: “Blows cover more ground
+(Recommended)” (part t; done again for the Physician, part y2, the Censor, part z, and the Princess, part aa): today a good
+player steps out of his thrust and his masks' ways all but every time.
+
+Tuned by Build in the fight run (`--only=bossprofile --boss=prince`, `--fear=`; branch build/tune-bosses-12, from
+build/tune-bosses-11 ef58b5eb) to his QUICK targets (part h, floor 17). His room, his step and his darts (how he darts, how far,
+how fast: as he picked, “Keep it as it is”; only how often between his blows, part h's own lever for him), his phases, the
+dance's eight partners and their waltz, and Midnight (the great clock's twelve rings, their pace and their gaps) are as they are;
+his numbers move, and two of his areas. Today the fight run finds him all darts: of 39 moves begun a minute, 21.5 are darts
+between his blows; his thrust 2.4 a minute (he waits 0.3 s after each), his masks 3.8, his dance 4.5, Midnight 2.8; his blows 7
+to 13% of a hero; his masks warned 1.09 s, the dance's partners snapping 1.73 s after they rise (the band 0.5-0.6). **And a
+finding: Midnight's rings strike on for about a fifth of a second past where they are drawn** (each ring is drawn out to 20
+tiles and fades, but the run's traces find it striking at 20.5 to 21.6), unseen: a good player who has stepped clear of a
+ring's end is struck by it. Midnight is most of the good player's hits today: 12.4 to 16.5 a minute in three runs, 13.6 to
+14.0 of them its rings.
+**His own switch, `LIVE["prince"]` in `godot/scripts/boss_fear.gd`, is OFF**: nothing here is in the game until he has seen the
+film and said yes (PICTURES FIRST: his thrust's line and his masks' ways are drawn wider and at their whole length; his moves
+come quicker).
+
+**New for him (Build, in the same branch):**
+
+- **Wired:** he is of the act1 kind (`act1.gd`: each move's `rate`, `after`, `cooldown`, `first`, `near`, `far`, `hit`). His own
+  (`prince.gd`): `dartEvery` (times today's time between darts); `size_of`, what his moves cover (below); `midnight.wander`
+  (how far each ring's gap wanders from the last; times today's: tried, no difference found, so left as today).
+- **Marks on his move's clock, behind his switch:** his masks' flight, the dance's partners (their rise, their waltz in, their
+  snap) and Midnight's rings ran on their own clocks once flung (`marks17.gd`): now each keeps his move's (`r`), so a quicker
+  dance snaps quicker, as drawn. With his switch off they run as today.
+- **Midnight's rings strike no further than they are drawn** (behind his switch, `rc`): a ring past its drawn reach of 20 tiles
+  strikes no one. Today's game is as it is with his switch off (and strikes on past it).
+- **His warnings into the band:** his masks x1.9 (0.57 s), the dance x2.9 (its partners snap 0.60 s after they rise), his
+  thrust x1.15 (0.54 s). Midnight's warning is a ring seen rolling at him from the clock (about 2 s): it is not a mark before
+  a blow but the blow itself coming, so it stands outside the band, as the Censor's page lines did (part z).
+- **His blows cover more ground** (the standing pick): his thrust's line 5.4 tiles long (4.6 today) and 1.4 either side (0.75),
+  `thrust.reach`, `thrust.half`, from 5.2 tiles off (4.3) so that it reaches; each mask 0.7 tiles either side of its way (0.6),
+  `masks.r`. **Each warning is drawn at its real size**: his thrust's line at its length and width; his masks' five ways each
+  drawn their whole flight, 12 tiles, at their real width (today a short thin line, 0.5 to 7.2 tiles, 0.3 either side). The
+  dance's ring (`dance.caught`) and Midnight's gap (`midnight.gap`) can be made larger the same way; it was not needed. Every
+  mark in his pink and gold.
+- **The fight run reads him** (`check_boss_profile.gd`; it read his moves as rings of full reach round him): his thrust the
+  line before him, from its mark to the lunge; his masks their five ways, from their marks to each mask passing; the dance the
+  ring round where the hero stood, from its partners rising to their snap; Midnight each ring as it rolls (a ring is crossed
+  only through its gap; the rings still to come seen as they roll, each the time it truly has left to reach him). What his
+  marks strike is told as his move's blow (`fear_move`), and each mark's roll as it was rolled (rule 3c, for the checks only).
+- **His songbird key** (floor 17's quest, `quest1620.gd`) drops as today, on his fall (`--only=quests1620`: 22 of 22).
+- **With his switch off** every number, every area, every mark and every clock is as today, line for line (each lever returns
+  today's).
+
+### His areas: today, tuned
+
+| Move | Today | **Tuned** | |
+|---|---|---|---|
+| His thrust: the line before him | 4.6 tiles long, 0.75 either side; from 4.3 tiles off | **5.4 long, 1.4 either side; from 5.2 off** | drawn at that length and width |
+| His masks: each of five, along its way | 0.6 tiles either side | **0.7 either side** | each way drawn its whole flight (12 tiles) at that width |
+| The dance (2.5 tiles round), Midnight (rings with a gap of 2.4) | | **as today** | Midnight's rings striking only as far as they are drawn |
+
+### The final numbers (`boss_fear.gd`, "prince")
+
+| Lever | Today | **Tuned** | What it does |
+|---|---|---|---|
+| life | x1 (7326) | **x0.7 (5128)** | a good fight 63 s in the table's run (25 to 116 by hero) |
+| hit (his blows) | x1 | **x2.0** | |
+| dartEvery | every 1.3, 1.0, 0.75 s by his phase | **x2 apart** | 16 darts a minute (21.5): more time for his blows |
+| thrust: rate, after, far, reach, half, hit | 1, 0.3 s, 4.3, 4.6, 0.75, x1 | **1.15, 0.05 s, 5.2, 5.4, 1.4, x1.2** | its line 0.54 s before the lunge (0.62); 20% of a hero, his basic |
+| masks: rate, after, cooldown, first, r, hit | 1, 0.3 s, 6 s, 2 s, 0.6, x1 | **1.9, 0.05 s, 4 s, 2 s, 0.7, x0.8** | their ways 0.57 s before they fly (1.09); 14% a mask |
+| dance: rate, after, cooldown, hit | 1, 0.3 s, 10 s, x1 | **2.9, 0.05 s, 6 s, x0.85** | its partners snap 0.60 s after they rise (1.73); 24%, his heaviest |
+| waltz (away, after the dance): rate | 1 | **1.5** | |
+| midnight: after, hit | 0.3 s, x1 | **0.05 s, x1.0** | its rings, their pace and gaps as today; striking only as far as drawn; 10% a ring |
+| his step, his darts' flight, his phases, the dance's partners, Midnight's clock | | **as today** | |
+
+### The final table: today, tuned, target
+
+The fight run (the six floor 17 test heroes, the careless player and the good one; `--fixed-fps 30 --phone=1266x585 --touch=1`,
+headless; 7 Dec 2026; both sides one run, today first; all fights won but one: today, the good Tinkerer, 150 s). The good
+player who never evades (`WS_PROFILE_EVADE=0`): the same, his switch on, six fights.
+
+| | Today (switch off) | **Tuned** | Target (part h) |
+|---|---|---|---|
+| moves begun a minute | 39.4 (dart 21.5, dance 4.5, waltz 4.2, masks 3.8, midnight 2.8, thrust 2.4) | **45.8** (dart 15.9, dance 8.4, waltz 8.2, masks 6.6, thrust 4.8, midnight 3.1) | |
+| moves to dodge a minute (good) | 38.3 | **51.7** | 44 |
+| warnings, s | thrust 0.62, masks 1.09, dance 1.73, midnight 1.96 | **thrust 0.54, masks 0.57, dance 0.60**, midnight 2.36 | 0.5-0.6 |
+| good: hits taken a minute | 15.5 (midnight 14.0, masks 0.9, dance 0.6) | **6.6** (dance 2.9, masks 2.1, midnight 1.3, thrust 0.5) | 5.5 |
+| good, never evading: hits a minute | | **13.3** (Brawler 28.8, Mage 14.8, Ranger 9.9, Warrior 9.7, Warlock 8.8, Tinkerer 8.1) | 5.5 |
+| good: flasks, falls | 1.2, 0.8 | **1.0, 0** (never evading: 1.0, 0.2) | 2, 1 in 10 at most |
+| good: fight, s | 71 | **63** (never evading: 54) | 50 |
+| careless: falls, flasks, fight | 0, 1.8, 47 s | **1.5, 2.0, 37 s** | 3-4 falls |
+| basic blow (his thrust) | 10% | **20%** (never evading 25%) | 22% |
+| heaviest blow | 13% (the dance) | **24% (the dance)** | 38% |
+| worst move or chain, top of roll | 50% (his masks, the Brawler) | **51% (his thrust, the Ranger)** | 80% at most |
+| worst one harder blow | none harder | **51% (his thrust)** (never evading 45%) | 60% at most |
+| his life | 7326 | **5128** | |
+
+Met, or within a fifth: his warnings (his three marks in the band; Midnight's apart, above), the good player's hits (6.6 of
+5.5), his basic, rule 3, the good player's falls, his moves to dodge (51.7 of 44: more, his blows now coming one on another).
+**Not met: the good player's fight** (63 s of 50), **his heaviest blow** (24% of 38%), **the good player's flasks** (1.0 of 2),
+**the careless player's falls** (1.5 of 3-4).
+
+- **The good player's hits are the noisiest number.** The same entry, run three times (the table runs: the dance x0.95, x0.9,
+  x0.85 on his blows, which moves no hit), gave 12.4, 11.4 and 6.6 a minute; a hero whose words still or freeze him (Frost,
+  Stilling) stands beside him and is struck more (the Warrior with Frost 22.6, the Brawler with Stilling 26.5 in one run; the
+  others 3.6 to 7.4). Today is as noisy (16.5, 12.4, 15.5) and is almost all Midnight's rings past their reach.
+- **The good player's fight.** His life is x0.7 (5128) and the table's run still finds 63 s: the good Ranger and Tinkerer took
+  116 and 83 s (the others 25 to 68). x0.7 was kept: the careless player's fights are already 13 to 29 s for five heroes of six.
+- **His heaviest blow and the careless player's falls.** The dance is x1.7 of today (a quarter of a hero as it lands), but at
+  the top of its roll it reached 61 to 62% in two runs at x0.9 and x0.95, past the cap of three fifths (rule 3a): no harder.
+  And the breath (2.5 s after a harder blow, his blows as today) takes most of his blows that follow one another. A careless
+  player drinks two flasks and is struck often, but the breath and his Barrier filling between keep him up: 1.5 falls (the
+  careless Tinkerer, 118 s, fell 8 times; the others once or not at all). More would need his blows past rule 3.
+- **The good player's flasks.** Struck 6.6 times a minute, by blows of a fifth, his Barrier filling between: he drinks one.
+
+**A finding for him, from the numbers:** today the Prince's fight is mostly his darts (21.5 of his 39 moves a minute), and what
+strikes a good player is Midnight's rings striking on past where they are drawn, unseen. Tuned, his rings strike only as far as
+they are drawn; he darts half as often and strikes at once after each blow; his thrust reaches further and wider, his masks fly
+on ways drawn their whole length, the dance's partners snap in 0.6 s; a good player is struck by the dance, his masks, his
+thrust and Midnight's rings each, not by one alone.
+
+### What was favoured, and why
+
+- **Midnight's rings striking only as far as they are drawn**: today most of the good player's hits are Midnight's rings,
+  struck past where they are drawn. Tried with its gap wandering less (`wander` 0.3, 0.1, 0.03, 0.5): no difference in the run; left as today.
+- **His darts x2 apart**: part h's own lever for him (“his darts between blows fewer”); how he darts is as he picked it.
+- **His thrust 5.4 long and 1.4 either side** (1.1 tried, A): today a good player steps out of a line 0.75 wide at once; at
+  1.4 he must step a little further; from 5.2 off, so that a thrust begun at the far end reaches him.
+- **His masks 0.7 either side** (0.9 and 0.8 tried, A to E: at 0.9, within about 6 tiles of him, their five ways, a fan 72
+  degrees wide, overlap); x1.9, their ways 0.57 s.
+- **The dance x2.9, its ring as today** (3.2, 3.0 and 2.8 round tried, A to G; back to today's 2.5 from H, its partners now
+  snapping in 0.6 s); **x0.85 on his blows** (x1.2 to x0.9 tried: at x0.9 and x0.95 its top of roll reached 61 to 62%, over three
+  fifths).
+- **His blows x2.0** (x2.2 tried, G: his waltz chain at the top of its roll on the Warlock 97%, the dance 78%: rule 3 broken).
+- **His life x0.7** (x1.3, x1.0, x0.8 tried, A to D: at x1.0 a good fight 42 to 83 s, at x0.8 66 s).
+
+### The tries (his switch on; one fight a hero a player; six heroes)
+
+| Try | What changed | Good: hits a minute | Careless: falls | Basic, heaviest | Worst, one harder |
+|---|---|---|---|---|---|
+| A | life 1.3, blows x2.0, darts x2 apart; thrust x1.15, at once again, 5.4 x 1.1; masks x1.6, every 4 s, 0.9; dance x2.9, every 6 s, 3.2 round, x1.2; Midnight x2.0, wander 0.3, x0.8 | 27 | | | |
+| B | life 1.0, thrust 1.4 either side, x1.2, from 5.2; Midnight's pace as today, wander 0.1; waltz x1.5 | 27.7 | 2.5 | 23%, 27% | 77%, 77% |
+| C, C2 | B, wander 0.03 (the same entry twice) | 16.3, 24.1 | 0, 0 | 25%, 52%; 13%, 36% | 64%, 64%; 87%, 63% |
+| D | **Midnight's rings striking only as far as drawn**; life 0.8, masks x1.9 x0.8, dance x0.9, Midnight x0.8, wander as today | 11.2 | 1.3 | 21%, 23% | 59%, 46% |
+| E | life 0.7, masks 0.8, dance 3.0 round x1.05, Midnight x1.0, wander 0.5 | 12.5 | 1.8 | 23%, 27% | 71%, 64% |
+| F | masks 0.7, dance 2.8 round x0.95, wander as today | 10.2 | 1.7 | 18%, 25% | 60%, 44% |
+| G | blows x2.2, dance x1.0 | 8.7 | 2.0 | 25%, 29% | 97%, 78% |
+| H | blows x2.0, dance as today round, x0.95 | 7.0 | 0.8 | 21%, 25% | 57%, 57% |
+| table, table2 | H; then the dance x0.9 | 12.4, 11.4 | 1.2, 1.3 | 24%, 27%; 24%, 25% | 61%, 61%; 62%, 62% |
+| **The table** | the dance x0.85 | **6.6 (13.3)** | **1.5** | **20%, 24%** | **51%, 51% (45%)** |
+
+(The runs are noisy: one fight a hero, his words rolled each fight; C and C2 the same entry.)
+
+### The film, and what comes next
+
+- **The film** (as part aa: the good Warrior against him, 30 s his switch off and then on; `prince_switch_off.mp4`,
+  `prince_switch_on.mp4`, `prince_off_beside_on.mp4`, `contact_off.png`, `contact_on.png`). Off: 17 moves in 31 s (his thrust
+  four times, the dance twice, his masks, Midnight, and darts between); his warnings thrust 0.62 s, masks 1.26 s, the dance
+  1.73 s; **the Warrior is struck five times, each by a Midnight ring** (9% of him each), his life down to 249 of 585 at the lowest seen. On: 22
+  moves in 31 s (his thrust three times, his masks three times, the dance four times, Midnight, darts between); warnings thrust
+  0.54 s, masks 0.45 to 0.69 s, the dance 0.60 s; his thrust's line and his masks' ways drawn at their size in pink and gold;
+  **the Warrior is struck four times**: his thrust twice (23% and 12% of him) and two Midnight rings (15% each), his life down
+  to about three quarters (417 of 585) at the lowest seen, his Barrier broken and filling again between.
+- **His yes** to the film, and his switch goes on (`LIVE["prince"] = true`); his life (x0.7) into the floor 17 file then.
+- Next by part h (item 8): the Queen.
+
 ## The choice for him
 
 **Part h's (1 Dec 2026, latest).** Two, as pop-ups, our pick first:
