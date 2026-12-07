@@ -2326,7 +2326,7 @@ var clipped := 0
 
 ## Whether this place's tall things go by the game's `veil` (floors 1 to 5 and the castle hall: big things, the hero alone) and not
 ## by its `seeThrough` (from floor 6 down, and the camp, whose pieces are the descent's kind: SEE_TALL, and the monsters in sight).
-## With SEE_ONE on, no place is veiled: every floor goes by `seeThrough`.
+## (With SEE_ONE on, no place is veiled: every tall thing SEE_TALL high and more is put down, and opened by its window.)
 func _veiled() -> bool:
 	if see_one:
 		return false
@@ -2334,15 +2334,174 @@ func _veiled() -> bool:
 
 
 ## SEEN THROUGH THE SAME WAY ON EVERY FLOOR (his words, 6 Dec 2026: “And the walls go transparent differently in different levels”),
-## OFF until his yes to its films: every floor, the castle hall among them, goes by the game's `seeThrough` (_see_through2: anything
-## SEE_TALL high and more in front of the hero, or of a monster in sight, whose picture covers his middle, his head or his feet), not
-## floors 1 to 5 by `veil` (only a big thing, the hero alone); and what is seen through eases to SEEN_THROUGH and back over SEE_SECS,
-## as the walls fade round him (stands.gd SECS), not at once. `--seeone=1` for its films.
+## OFF until his yes to its films. Today three rules: on floors 1 to 5 the walls fade in a wide band round him (stands.gd, faint 0.2),
+## their big pieces drawn at 0.38 whole while he is behind them (`veil`); from floor 6 down, and in the camp, their walls are pictures
+## of a piece (a cliff, a house, a stretch of wall) drawn at 0.38 whole, at once, while one covers him or a monster in sight
+## (`seeThrough`); in the camp's houses a window round him (THE WALLS STANDING WHOLE, the web game's fix for its city, his word of
+## 20 Oct 2026: “I just want that wall piece to go transparent when you walk behind it.”). With SEE_ONE on, one way on every floor,
+## the last: whatever stands in front of him (a wall, a cliff, a house, a tree, a big piece: the walls stands.gd fades and every
+## tall thing SEE_TALL high and more) opens round him in that soft window (WIN_RX by WIN_RY, faint WIN_FAINT at its middle, over
+## WIN_OPEN), and round the nearest monster in sight that is behind something, a smaller one; so that what is seen through is
+## always the same size and shape, a wall's bit or a whole house alike. `--seeone=1` for its films.
 const SEE_ONE := false
 var see_one := SEE_ONE
-const SEE_SECS := 0.2
-## (SEE_ONE: how strong each tall thing being eased is now, by its place in _tall; those not here are whole)
-var _see_now := {}
+## (SEE_ONE) what may stand between the eye and him: {node, d, box, a, a2}, one for each node; by cells of ONE_CELL picture px; those
+## open now
+const ONE_CELL := 256.0
+## (the monster's window, picture px, as the web game's for a man: 22 + 26 r game px across, 1.3 times as high)
+const FOE_RX := 62.0
+const FOE_RY := 80.0
+var _ow: Array = []
+var _ow_cells := {}
+var _ow_open := {}
+var _ow_made := false
+
+
+## (SEE_ONE) Everything that may stand between the eye and him put down once: every tall thing (a group of them as one) and every wall
+## stands.gd fades (whose fading is then put by); one that already has a shader of its own (cut off behind raised ground) kept as it is.
+func _one_make() -> void:
+	_ow_made = true
+	var seen := {}
+	var add := func(n, d: float, box: Rect2) -> void:
+		if not (n is CanvasItem) or not is_instance_valid(n) or (n as CanvasItem).material != null:
+			return
+		var id: int = n.get_instance_id()
+		if seen.has(id):
+			var e: Dictionary = _ow[seen[id]]
+			e["box"] = (e["box"] as Rect2).merge(box)
+			return
+		seen[id] = _ow.size()
+		_ow.append({"node": n, "d": d, "box": box, "a": 0.0, "a2": 0.0})
+	for e in _tall:
+		add.call(e["node"], float(e["d"]), e["box"])
+	if stands != null and is_instance_valid(stands):
+		stands.fade = false
+		for i in stands._walls.size():
+			var w: Sprite2D = stands._walls[i]
+			if not is_instance_valid(w):
+				continue
+			w.modulate.a = 1.0
+			var r := w.get_rect()
+			add.call(w, float(stands._depths[i]), Rect2(w.position + r.position, r.size))
+	for i in _ow.size():
+		var box: Rect2 = _ow[i]["box"]
+		for cy in range(floori(box.position.y / ONE_CELL), floori(box.end.y / ONE_CELL) + 1):
+			for cx in range(floori(box.position.x / ONE_CELL), floori(box.end.x / ONE_CELL) + 1):
+				var c := Vector2i(cx, cy)
+				if not _ow_cells.has(c):
+					_ow_cells[c] = PackedInt32Array()
+				_ow_cells[c].append(i)
+
+
+## (SEE_ONE) The entries whose boxes may meet `r`.
+func _one_near(r: Rect2) -> Dictionary:
+	var out := {}
+	for cy in range(floori(r.position.y / ONE_CELL), floori(r.end.y / ONE_CELL) + 1):
+		for cx in range(floori(r.position.x / ONE_CELL), floori(r.end.x / ONE_CELL) + 1):
+			for i in _ow_cells.get(Vector2i(cx, cy), PackedInt32Array()):
+				out[i] = true
+	return out
+
+
+## (SEE_ONE) Each frame: his window, and the nearest monster's in sight that is behind something, opened over WIN_OPEN in whatever
+## stands in front of them and meets it, shut as long once not.
+func _one_window(dt: float) -> void:
+	if not _ow_made:
+		_one_make()
+	if _hero == null or not is_instance_valid(_hero):
+		return
+	var mid: Vector2 = _hero.position - Vector2(0, WIN_UP)
+	var win := Rect2(mid - Vector2(WIN_RX, WIN_RY), Vector2(WIN_RX, WIN_RY) * 2.0)
+	var hd: float = _hero.world.x + _hero.world.y
+	var want := _one_near(win)
+	# (the nearest monster in sight, near him on the screen, with something in front of it)
+	var fmid := Vector2.INF
+	var fd := 0.0
+	var fwin := Rect2()
+	if foes != null and is_instance_valid(foes):
+		var best := INF
+		for m in foes.list:
+			if not is_instance_valid(m) or m.dead or not m.seen or not m.visible:
+				continue
+			var fp: Vector2 = m.position
+			var dd: float = fp.distance_to(_hero.position)
+			if dd > 900.0 or dd >= best:
+				continue
+			var c: Vector2 = fp - Vector2(0, FOE_RY * 0.45)
+			var r := Rect2(c - Vector2(FOE_RX, FOE_RY), Vector2(FOE_RX, FOE_RY) * 2.0)
+			var md: float = m.world.x + m.world.y
+			for i in _one_near(r):
+				if md < float(_ow[i]["d"]) - 0.5 and r.intersects(_ow[i]["box"]):
+					best = dd
+					fmid = c
+					fd = md
+					fwin = r
+					break
+	if fmid != Vector2.INF:
+		for i in _one_near(fwin):
+			want[i] = true
+	for i in _ow_open:
+		want[i] = true
+	var step := dt / WIN_OPEN
+	for i in want:
+		var e: Dictionary = _ow[i]
+		var n = e["node"]
+		if not is_instance_valid(n):
+			_ow_open.erase(i)
+			continue
+		var d: float = e["d"]
+		var box: Rect2 = e["box"]
+		var behind: bool = hd < d - 0.5 and win.intersects(box)
+		var behind2: bool = fmid != Vector2.INF and fd < d - 0.5 and fwin.intersects(box)
+		var a: float = e["a"]
+		var a2: float = e["a2"]
+		e["a"] = minf(1.0, a + step) if behind else maxf(0.0, a - step)
+		e["a2"] = minf(1.0, a2 + step) if behind2 else maxf(0.0, a2 - step)
+		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0:
+			if n.material != null:
+				n.material = null
+			_ow_open.erase(i)
+			continue
+		_ow_open[i] = true
+		var m: ShaderMaterial = n.material as ShaderMaterial
+		if m == null:
+			m = ShaderMaterial.new()
+			m.shader = win_shader()
+			m.set_shader_parameter("r", Vector2(WIN_RX, WIN_RY))
+			m.set_shader_parameter("faint", WIN_FAINT)
+			m.set_shader_parameter("r2", Vector2(FOE_RX, FOE_RY))
+			m.set_shader_parameter("faint2", WIN_FAINT)
+			n.material = m
+		# (a window stays where it was while it shuts)
+		if behind:
+			m.set_shader_parameter("mid", mid)
+		if behind2:
+			m.set_shader_parameter("mid2", fmid)
+		m.set_shader_parameter("open", e["a"])
+		m.set_shader_parameter("open2", e["a2"])
+
+
+## (SEE_ONE, for the checks) How many things are open round him now.
+func one_open() -> int:
+	var k := 0
+	for i in _ow_open:
+		if float(_ow[i]["a"]) > 0.0:
+			k += 1
+	return k
+
+
+## (SEE_ONE, for the checks) How many things stand in front of a body at `w` (tiles), over his middle.
+func one_in_front(w: Vector2) -> int:
+	if not _ow_made:
+		_one_make()
+	var mid := Vector2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0) - Vector2(0, WIN_UP)
+	var win := Rect2(mid - Vector2(WIN_RX, WIN_RY) * 0.5, Vector2(WIN_RX, WIN_RY))
+	var k := 0
+	for i in _one_near(win):
+		if w.x + w.y < float(_ow[i]["d"]) - 0.5 and win.intersects(_ow[i]["box"]):
+			k += 1
+	return k
+
 
 ## A tall thing of the look (a tree, a tall rock, a big piece) put down for SEEING THROUGH: its picture `key` with its anchor
 ## at `at` (picture pixels), its depth `d`, drawn by `node` (a sprite, or a group and which of its pictures, `k`).
@@ -2397,6 +2556,9 @@ func _see_pictures() -> void:
 ## the hero, or of a monster in sight, whose picture covers his middle, his head or his feet (3, 14 and 28 game pixels up from
 ## them) is drawn at SEEN_THROUGH; at once, as the game does it, frame by frame.
 func _see_through2(dt := 0.0) -> void:
+	if see_one:
+		_one_window(dt)
+		return
 	if _tall.is_empty():
 		return
 	var who: Array = []
@@ -2417,33 +2579,12 @@ func _see_through2(dt := 0.0) -> void:
 	for w in who:
 		for i in covering(w):
 			now[i] = true
-	if see_one:
-		_ease_see(now, dt)
-		return
 	for i in _seen_now:
 		if not now.has(i):
 			_see_alpha(_tall[i], 1.0)
 	for i in now:
 		if not _seen_now.has(i):
 			_see_alpha(_tall[i], SEEN_THROUGH)
-	_seen_now = now
-
-
-## (SEE_ONE) Each tall thing seen through now eased toward SEEN_THROUGH, each that was and is not eased back to whole, over SEE_SECS.
-func _ease_see(now: Dictionary, dt: float) -> void:
-	var step := dt * (1.0 - SEEN_THROUGH) / SEE_SECS
-	for i in now:
-		if not _see_now.has(i):
-			_see_now[i] = 1.0
-	for i in _see_now.keys():
-		var a: float = _see_now[i]
-		var to := move_toward(a, SEEN_THROUGH if now.has(i) else 1.0, step)
-		if to != a:
-			_see_alpha(_tall[i], to)
-		if to >= 1.0 and not now.has(i):
-			_see_now.erase(i)
-		else:
-			_see_now[i] = to
 	_seen_now = now
 
 

@@ -4646,3 +4646,31 @@ bigger ossuary golem type guy we can put there?  Two skeletons isn't really subs
   wrong as they are on floor 3 too, unchanged by this work (PAY_HELD on now, and the packs and words made anew each visit:
   `NEW_EACH_VISIT`); `breach` (the test room) 68 checks, one wrong, in what this work leaves as art/breach-golem has it (the heap 2 steps smaller after the
   golem's raising and the slide, the check wanting 1). `tsc --noEmit` clean. Not one SCRIPT ERROR.
+
+## Floor 2's black holes, and one way to see through on every floor (the Build agent, 6 to 7 Dec 2026; branch build/floor2-holes-and-see-through; ROW_MEND and SEE_ONE OFF)
+
+His words, 6 Dec 2026: “There are still black holes in floor 2” and “And the walls go transparent differently in different levels”.
+
+- THE HOLES, FOUND: `--only=floor2holes` (`check_floor2_holes.gd`) walks the whole of floor 2 (LONGER 2, the cell row) at a phone's
+  size, 330 stops on a grid of 5 tiles, each drawn twice: over the game's black and over magenta (what shows magenta is bare: nothing
+  drawn there), and inside the cell row the row's dark (`cell_row.gd seal_at`, the shader's own sum) told from black by mistake. A
+  hole is black or bare where a floor tile (at its ground) or a wall tile (up to 56 px up its face) is, 16 by 16 px and more. Every
+  hole was in the cell row: its near sides (the halls, the guard room, the turnkey's room, each cell's near wall) and the courtyard
+  beyond its west door and beyond his gate. Outside the row, none. WHY: the row stands only its far walls (`_lay_walls`), and its
+  dark (ROW_SEAL, 825ca919) is whole beyond them, so the near walls the look would stand there, and the ground through its ways out,
+  are dark. Today 50 of 330 stops with a hole, 349 holes.
+- THE MEND, `cell_row.gd ROW_MEND` (OFF; `--rowmend=1` for a look): the row's near walls stand (the floor's own wall art, faded by
+  `stands.gd` as every wall is), and an apron of APRON (5) tiles through its ways out shows the ground beyond, fading into the dark;
+  its back walls stay (`look.hide_block` keep), and monsters on the apron stay seen. With it: 0 holes of 330 stops.
+- ONE WAY TO SEE THROUGH, `look.gd SEE_ONE` (OFF; `--seeone=1` for a look): today floors 1 to 5 and the castle hall fade whole wall
+  faces in a band (`stands.gd`, the veil), and floor 6 down and the camp snap whole cliffs and houses to 0.38 (seeThrough). With
+  SEE_ONE every floor does what the camp's walls do (his 20 Oct 2026 words, “I just want that wall piece to go transparent when you
+  walk behind it.”): every wall and every tall thing in front of him gets one soft window round him (`win_shader`, the camp's oval),
+  eased open and shut, and a second, smaller one round the nearest monster seen behind something. No band, no whole picture gone.
+  On recorded floors (6 down) a window is still clipped to the edge of the piece of picture it is cut in.
+- `--only=seeone --floor=N [--seeone=1] [--route=ax,ay,bx,by] --shots=<dir>` (`check_see_one.gd`): with the switch on it finds a
+  stretch of 9 tiles that most things stand in front of, prints it, walks it there and back and films it (15 a second,
+  `<dir>/f<N>_one`); with `--route` and no switch, the same walk today (`<dir>/f<N>_today`).
+- CHECKS (6 to 7 Dec 2026, each alone, xvfb, opengl3, `--fixed-fps 30 --phone=1266x585 --touch=1`; the whole suite not run, as
+  asked): `floor2holes` today 349 holes at 50 of 330 stops (WRONG, as found), `--rowmend=1` 0 holes (OK); `seeone` on floors 2, 4, 7
+  and 12, today and with the switch on, filmed. Not one SCRIPT ERROR.
