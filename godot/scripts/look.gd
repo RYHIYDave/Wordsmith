@@ -534,13 +534,16 @@ func _add_tops() -> void:
 var _block_nodes: Array = []
 
 
-func hide_block(r: Rect2i, hidden: bool) -> void:
+## (`keep`: tiles of the block whose look stays drawn all the same: cell_row.gd ROW_MEND's walls at the back of the ground seen through
+## its ways out)
+func hide_block(r: Rect2i, hidden: bool, keep := {}) -> void:
 	if _block_nodes.is_empty():
 		for e in _stand1:
 			var it: Dictionary = e[1]
 			var wx := (float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0
 			var wy := (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0
-			if r.has_point(Vector2i(floori(wx + 0.01), floori(wy + 0.01))):
+			var t := Vector2i(floori(wx + 0.01), floori(wy + 0.01))
+			if r.has_point(t) and not keep.has(t):
 				_block_nodes.append(e[0])
 	for n in _block_nodes:
 		if is_instance_valid(n):
@@ -1132,7 +1135,7 @@ func _process(dt: float) -> void:
 		_stream_blocks(dt)
 		_run2()
 		_step_plays(dt)
-		_see_through2()
+		_see_through2(dt)
 		_wall_windows(dt)
 		if _dark != null and _hero != null:
 			_dark.material.set_shader_parameter("hero", _hero.position)
@@ -1165,7 +1168,7 @@ func _process(dt: float) -> void:
 		_step_zone(_hero.world)
 		if _zone["yard"] and not _see.is_empty():
 			_see_through(_hero.world)
-	_see_through2()
+	_see_through2(dt)
 
 
 func draw_still(c: CanvasItem, items: Array, fog := PackedByteArray()) -> void:
@@ -2323,8 +2326,23 @@ var clipped := 0
 
 ## Whether this place's tall things go by the game's `veil` (floors 1 to 5 and the castle hall: big things, the hero alone) and not
 ## by its `seeThrough` (from floor 6 down, and the camp, whose pieces are the descent's kind: SEE_TALL, and the monsters in sight).
+## With SEE_ONE on, no place is veiled: every floor goes by `seeThrough`.
 func _veiled() -> bool:
+	if see_one:
+		return false
 	return not place.begins_with("camp") and int(data.get("depth", 0)) < 6
+
+
+## SEEN THROUGH THE SAME WAY ON EVERY FLOOR (his words, 6 Dec 2026: “And the walls go transparent differently in different levels”),
+## OFF until his yes to its films: every floor, the castle hall among them, goes by the game's `seeThrough` (_see_through2: anything
+## SEE_TALL high and more in front of the hero, or of a monster in sight, whose picture covers his middle, his head or his feet), not
+## floors 1 to 5 by `veil` (only a big thing, the hero alone); and what is seen through eases to SEEN_THROUGH and back over SEE_SECS,
+## as the walls fade round him (stands.gd SECS), not at once. `--seeone=1` for its films.
+const SEE_ONE := false
+var see_one := SEE_ONE
+const SEE_SECS := 0.2
+## (SEE_ONE: how strong each tall thing being eased is now, by its place in _tall; those not here are whole)
+var _see_now := {}
 
 ## A tall thing of the look (a tree, a tall rock, a big piece) put down for SEEING THROUGH: its picture `key` with its anchor
 ## at `at` (picture pixels), its depth `d`, drawn by `node` (a sprite, or a group and which of its pictures, `k`).
@@ -2378,7 +2396,7 @@ func _see_pictures() -> void:
 ## WHAT IS SEEN THROUGH NOW (render.ts seeThrough, on the descent's open ground; veil on any floor): a tall thing in front of
 ## the hero, or of a monster in sight, whose picture covers his middle, his head or his feet (3, 14 and 28 game pixels up from
 ## them) is drawn at SEEN_THROUGH; at once, as the game does it, frame by frame.
-func _see_through2() -> void:
+func _see_through2(dt := 0.0) -> void:
 	if _tall.is_empty():
 		return
 	var who: Array = []
@@ -2399,12 +2417,33 @@ func _see_through2() -> void:
 	for w in who:
 		for i in covering(w):
 			now[i] = true
+	if see_one:
+		_ease_see(now, dt)
+		return
 	for i in _seen_now:
 		if not now.has(i):
 			_see_alpha(_tall[i], 1.0)
 	for i in now:
 		if not _seen_now.has(i):
 			_see_alpha(_tall[i], SEEN_THROUGH)
+	_seen_now = now
+
+
+## (SEE_ONE) Each tall thing seen through now eased toward SEEN_THROUGH, each that was and is not eased back to whole, over SEE_SECS.
+func _ease_see(now: Dictionary, dt: float) -> void:
+	var step := dt * (1.0 - SEEN_THROUGH) / SEE_SECS
+	for i in now:
+		if not _see_now.has(i):
+			_see_now[i] = 1.0
+	for i in _see_now.keys():
+		var a: float = _see_now[i]
+		var to := move_toward(a, SEEN_THROUGH if now.has(i) else 1.0, step)
+		if to != a:
+			_see_alpha(_tall[i], to)
+		if to >= 1.0 and not now.has(i):
+			_see_now.erase(i)
+		else:
+			_see_now[i] = to
 	_seen_now = now
 
 

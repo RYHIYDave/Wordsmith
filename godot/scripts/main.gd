@@ -1991,6 +1991,8 @@ func _build(where: String, arrive: String) -> void:
 		look.f2_keep = look.F2_KEEP or _arg("f2keep") == "1"
 		look.wall_tops = look.WALL_TOPS or _arg("walltops") == "1"
 		look.mend = look.MEND or _arg("mend") == "1"
+		# (seen through the same way on every floor, look.gd SEE_ONE; `--seeone=1` for its films)
+		look.see_one = look.SEE_ONE or _arg("seeone") == "1"
 		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
@@ -4698,6 +4700,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 2 LONGER WITH THE CELL ROW, on the floor itself: check_cell_row_floor.gd, with --longer=2)
 	if _arg("only") == "cellrowfloor":
 		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 2'S BLACK HOLES, the whole floor walked and every stop looked at for the bare black where ground should be:
+	# check_floor2_holes.gd)
+	if _arg("only") == "floor2holes":
+		await load("res://scripts/check_floor2_holes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
+	if _arg("only") == "seeone":
+		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
