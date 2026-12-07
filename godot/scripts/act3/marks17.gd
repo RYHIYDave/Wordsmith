@@ -11,6 +11,10 @@
 ##                  the hero still within 2.5 tiles caught.
 ##   prince:chime   Midnight's rings rolling out from the clock: a dark crimson band (the Black Room's red, never pink) with a crest
 ##                  of gilt light, its gap left open; one rolling over him outside its gap strikes him, once.
+## BY HIS PROFILE (boss_fear.gd "prince", part ab; his own switch on, else all as above): his masks flying, the dance's partners
+## closing and snapping and Midnight's chimes rolling out on his move's clock (`r`); a mask striking as wide as his entry's (`mr`),
+## the dance catching as wide (`dc`), its closing circle drawn at that size in the enemy's pink and gold; Midnight's gaps as wide as
+## his entry's (`gp`, act3/prince.gd chime_gap), and striking no further than they are drawn (`rc`).
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -81,6 +85,12 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var name := str(p["a1"])
 	if name.ends_with(":warn"):
 		return M16.step(P, p, dt)
+	# (BY HIS PROFILE, his move quicker or slower, `r`: what he sent out runs on his move's clock, the perils' own step having added
+	# the real step already. Without `r`: its own seconds, as today)
+	var rk := 1.0
+	if p.has("r") and name.begins_with("prince:"):
+		rk = float(p["r"])
+		p["t"] = float(p["t"]) + dt * (rk - 1.0)
 	var t: float = p["t"]
 	var src = p.get("src")
 	var hero = P.hero
@@ -102,22 +112,23 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 		"prince:mask":
 			if int(p["done"]) == 0 and t <= float(PC.MASKS["flight"]):
 				var w := mask_where(P, p, t)
-				var w0 := mask_where(P, p, maxf(0.0, t - dt))
-				if hero.alive and seg_dist(hero.world, w0[0], w[0]) <= float(PC.MASKS["hit_r"]) and A1.open_to(hero):
+				var w0 := mask_where(P, p, maxf(0.0, t - dt * rk))
+				if hero.alive and seg_dist(hero.world, w0[0], w[0]) <= float(p.get("mr", PC.MASKS["hit_r"])) and A1.open_to(hero):
 					p["done"] = 1
 					P._hurt(p, p["dmg"], w[0])
 		"prince:dance":
 			if int(p["done"]) == 0 and t >= float(PC.DANCE["snap"]):
 				p["done"] = 1
-				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(PC.DANCE["caught"]) and A1.open_to(hero):
+				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(p.get("dc", PC.DANCE["caught"])) and A1.open_to(hero):
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 		"prince:chime":
 			var u: float = t - float(p["d"])
 			if u >= 0.0:
 				# (each chime the clock's bell sounds as its ring sets off)
-				if u - dt < 0.0 and int(p["a"]) > 0:
+				if u - dt * rk < 0.0 and int(p["a"]) > 0:
 					P.sfx.play("echo", linear_to_db(0.6))
-				if int(p["done"]) == 0 and hero.alive:
+				# (`rc`, BY HIS PROFILE: no further than it is drawn, its reach)
+				if int(p["done"]) == 0 and hero.alive and not (p.has("rc") and float(PC.CHIME["speed"][int(p["b"])]) * u > float(PC.CHIME["reach"])):
 					var r: float = float(PC.CHIME["speed"][int(p["b"])]) * u
 					var d: float = hero.world.distance_to(Vector2(p["x"], p["y"]))
 					if absf(d - r) <= float(PC.CHIME["band"]) / 2.0 + float(PC.CHIME["hit"]) and not PC.chime_gap(p, hero.world, r) and A1.open_to(hero):
@@ -198,7 +209,7 @@ static func draw(P, p: Dictionary) -> void:
 			if t < float(PC.DANCE["snap"]):
 				var k := GW.warn_k(t, PC.DANCE["close"], PC.DANCE["snap"])
 				if k >= 0.0:
-					GW.fan(P, Vector2(p["x"], p["y"]), Vector2(1, 0), 1, -PI, PI, PC.DANCE["caught"], k, P._clock)
+					GW.fan(P, Vector2(p["x"], p["y"]), Vector2(1, 0), 1, -PI, PI, float(p.get("dc", PC.DANCE["caught"])), k, P._clock)
 		"prince:chime":
 			_chime(P, p)
 

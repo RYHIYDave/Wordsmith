@@ -16,6 +16,15 @@
 ##   HIS PHASES at two thirds and a third of his life: his waits shorter (x0.8, x0.65), his darts quicker.
 ##   HIS DEATH: the art's own; what of his was still to come does not come; the chimes still rolling stop.
 ## What he sends out: act3/marks17.gd (prince:mask, prince:dance, prince:chime).
+##   BY HIS PROFILE (boss_fear.gd "prince", docs/gameplay/bosses_and_barrier.md part ab; HIS OWN SWITCH, LIVE, while it is off all is
+##     as above): each move's rate, after, cooldown, first, near, far and hit (act1.gd); his walk's `pace`; his darts between his
+##     blows `dartEvery` times as far apart (times today's). What his moves cover, each warning drawn at that size: the thrust's
+##     line ("thrust.reach", "thrust.half" either side), a mask's reach either side of its way ("masks.r"), the dance's ring where
+##     its partners snap shut ("dance.caught"), Midnight's gap ("midnight.gap", tiles across; and how far it swings from chime to
+##     chime, "midnight.wander", times today's). The marks of his moves keep his move's
+##     clock: his masks' flight, the dance's partners closing and snapping, Midnight's twelve chimes rolling out (`r`, marks17.gd).
+##     Midnight's rings strike no further than they are drawn, their reach (today a fifth of a second past it, unseen: `rc`).
+##     Each mark's blow is his move's (`fear_move`): "masks", "dance", "midnight".
 extends "res://scripts/act3/hc.gd"
 
 const THRUST := {"warn": [0.45, 0.7666666666666667], "hit": 0.8666666666666667, "reach": 4.6, "half": 0.75}
@@ -132,7 +141,8 @@ func start(m, a: Dictionary, hero) -> void:
 	var id := str(a["id"])
 	match id:
 		"prince:dart":
-			k["dart_cd"] = float(DART["every"][phase_of(m)]) * randf_range(0.85, 1.25)
+			# (BY HIS PROFILE, his switch on: his darts `dartEvery` times as far apart; else today's)
+			k["dart_cd"] = float(DART["every"][phase_of(m)]) * randf_range(0.85, 1.25) * float(fear_k(m, "dartEvery", 1.0))
 		"prince:waltz":
 			k["waltz"] = 0
 			# (away round the room: round the ring's middle, the way he faces turned a quarter)
@@ -141,11 +151,20 @@ func start(m, a: Dictionary, hero) -> void:
 			k["wy"] = m.face.x * s
 			k["cx"] = s
 		"prince:thrust":
-			warn(m, id, float(THRUST["warn"][0]) - 0.2, THRUST["hit"], [[0.0, THRUST["reach"], -float(THRUST["half"]), THRUST["half"]]], [])
+			# (BY HIS PROFILE, his switch on: its line as long and as wide as his entry's "thrust.reach", "thrust.half"; else today's)
+			var tr := size_of(m, "thrust", "reach", float(THRUST["reach"]))
+			var th := size_of(m, "thrust", "half", float(THRUST["half"]))
+			warn(m, id, float(THRUST["warn"][0]) - 0.2, THRUST["hit"], [[0.0, tr, -th, th]], [])
 		"prince:masks":
 			var strips: Array = []
+			# (BY HIS PROFILE, his switch on, a mask striking wider, "masks.r": each way drawn as wide as it strikes, the whole of its
+			# flight; else today's)
+			var mr := size_of(m, "masks", "r", float(MASKS["hit_r"]))
 			for w in m.mgr.perils._fx["tables"].get("pc_ways", []):
-				strips.append([0.5, float(MASKS["reach"]) * 0.6, -0.3, 0.3, w[0], w[1]])
+				if mr != float(MASKS["hit_r"]):
+					strips.append([0.0, float(MASKS["reach"]), -mr, mr, w[0], w[1]])
+				else:
+					strips.append([0.5, float(MASKS["reach"]) * 0.6, -0.3, 0.3, w[0], w[1]])
 			warn(m, id, float(MASKS["warn"][0]) - 0.2, MASKS["hit"], strips, [])
 		"prince:dance":
 			warn(m, id, float(DANCE["warn"][0]) - 0.2, DANCE["hit"], [], [[-PI, PI, DANCE["r0"]]], true, {"kmul": 0.6})
@@ -182,18 +201,39 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sound(m, "swing", 0.5)
 			if crossed(t0, t1, a["hit"]):
 				var r := rel(m, hero)
-				if r.x >= -0.3 and r.x <= float(THRUST["reach"]) and absf(r.y) <= float(THRUST["half"]) and open_to(hero):
+				# (BY HIS PROFILE, his switch on: as long and as wide as his entry's; else today's)
+				if r.x >= -0.3 and r.x <= size_of(m, "thrust", "reach", float(THRUST["reach"])) and absf(r.y) <= size_of(m, "thrust", "half", float(THRUST["half"])) and open_to(hero):
 					blow(m, hero, float(a["dmg"]))
 		"prince:masks":
 			if not crossed(t0, t1, a["hit"]):
 				return
 			sound(m, "whirl", 0.5)
 			var dmg: float = m._roll() * float(a["dmg"])
+			# (BY HIS PROFILE, his switch on: his masks fly on his move's clock, `r`, and strike as wide as his entry's "masks.r", `mr`;
+			# else as today)
+			var mm := {"a": 0, "dur": float(MASKS["flight"]) + float(MASKS["burst"]), "hit": 0.0, "dmg": dmg, "fear_move": "masks", "of": m, "roll_k": _roll_k(m)}
+			if _rate() != 1.0:
+				mm["r"] = _rate()
+			var mr := size_of(m, "masks", "r", float(MASKS["hit_r"]))
+			if mr != float(MASKS["hit_r"]):
+				mm["mr"] = mr
 			for i in int(MASKS["n"]):
-				peril(m, "prince:mask", m.world, {"a": i, "dur": float(MASKS["flight"]) + float(MASKS["burst"]), "hit": 0.0, "dmg": dmg})
+				var q: Dictionary = mm.duplicate()
+				q["a"] = i
+				peril(m, "prince:mask", m.world, q)
 		"prince:dance":
 			if crossed(t0, t1, a["hit"]):
-				peril(m, "prince:dance", hero.world, {"dur": DANCE["long"], "hit": DANCE["snap"], "dmg": m._roll() * float(a["dmg"])})
+				# (BY HIS PROFILE, his switch on: its partners close and snap on his move's clock, `r`; the ring they catch as wide as
+				# his entry's "dance.caught", `dc`; else as today)
+				var dm := {"dur": DANCE["long"], "hit": DANCE["snap"], "dmg": m._roll() * float(a["dmg"]), "fear_move": "dance"}
+				dm["of"] = m
+				dm["roll_k"] = _roll_k(m)
+				if _rate() != 1.0:
+					dm["r"] = _rate()
+				var dc := size_of(m, "dance", "caught", float(DANCE["caught"]))
+				if dc != float(DANCE["caught"]):
+					dm["dc"] = dc
+				peril(m, "prince:dance", hero.world, dm)
 		"prince:midnight":
 			if not crossed(t0, t1, a["hit"]):
 				return
@@ -203,10 +243,24 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var ph := phase_of(m)
 			var dmg: float = m._roll() * float(a["dmg"])
 			var gap0 := randf_range(0.0, TAU)
+			# (BY HIS PROFILE, his switch on: the twelve chimes roll out on his move's clock, `r`; each gap as wide as his entry's
+			# "midnight.gap", `gp`; else as today)
+			var gp := size_of(m, "midnight", "gap", float(CHIME["gap"]))
+			# (and its gap swinging from side to side, wider each chime, `midnight.wander` times as far; else today's)
+			var wn := size_of(m, "midnight", "wander", 1.0)
 			for i in int(CHIME["rings"]):
 				var delay: float = i * float(CHIME["every"][ph])
-				peril(m, "prince:chime", cp, {"a": i, "b": ph, "c": gap0 + i * randf_range(0.5, 1.1) * (1.0 if i % 2 == 1 else -1.0), "d": delay,
-					"dur": delay + float(CHIME["reach"]) / float(CHIME["speed"][ph]) + 0.2, "dmg": dmg, "hit": delay})
+				var cm := {"a": i, "b": ph, "c": gap0 + i * randf_range(0.5, 1.1) * (1.0 if i % 2 == 1 else -1.0) * wn, "d": delay,
+					"dur": delay + float(CHIME["reach"]) / float(CHIME["speed"][ph]) + 0.2, "dmg": dmg, "hit": delay, "fear_move": "midnight", "of": m, "roll_k": _roll_k(m)}
+				if _rate() != 1.0:
+					cm["r"] = _rate()
+				if gp != float(CHIME["gap"]):
+					cm["gp"] = gp
+				# (BY HIS PROFILE, his switch on: a ring strikes only as far as it is drawn, its reach, `rc`; today it strikes on a
+				# fifth of a second past it, unseen)
+				if Fear.has(str(m.kind)):
+					cm["rc"] = 1
+				peril(m, "prince:chime", cp, cm)
 			if masque != null:
 				masque.strike(true)
 			sound(m, "echo", 1.0)
@@ -230,6 +284,26 @@ static func chime_gap(p: Dictionary, at: Vector2, r: float) -> bool:
 	if r < 0.5:
 		return false
 	var a := atan2(at.y - float(p["y"]), at.x - float(p["x"]))
-	var half: float = float(CHIME["gap"]) / 2.0 / r
+	# (`gp`: BY HIS PROFILE, his switch on, the gap as wide as his entry's; else today's)
+	var half: float = float(p.get("gp", CHIME["gap"])) / 2.0 / r
 	var d := absf(fposmod(a - float(p["c"]) + PI, TAU) - PI)
 	return d < half
+
+
+## (BY HIS PROFILE: his move's clock, `rate`, act1.gd start_act; 1 with his switch off)
+func _rate() -> float:
+	return float(act.get("rate", 1.0)) if act != null else 1.0
+
+
+## (BY HIS PROFILE, his switch on: what a move of his covers, `<move>.<key>` in his entry ("thrust.reach", "thrust.half", "masks.r",
+## "dance.caught", "midnight.gap"); else `dflt`, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))
+
+
+## (for the checks that weigh his blows at the top of their roll, rule 3c: how much harder a mark of his, rolled as it is sent out,
+## would have been at the top of its roll; hero.gd blow_log, perils.gd `of`. Nothing in the fight reads it)
+static func _roll_k(m) -> float:
+	return float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0
