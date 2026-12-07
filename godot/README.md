@@ -4674,3 +4674,35 @@ His words, 6 Dec 2026: “There are still black holes in floor 2” and “And t
 - CHECKS (6 to 7 Dec 2026, each alone, xvfb, opengl3, `--fixed-fps 30 --phone=1266x585 --touch=1`; the whole suite not run, as
   asked): `floor2holes` today 349 holes at 50 of 330 stops (WRONG, as found), `--rowmend=1` 0 holes (OK); `seeone` on floors 2, 4, 7
   and 12, today and with the switch on, filmed. Not one SCRIPT ERROR.
+
+## One soft window, and one way for the front walls, on every floor (the Build agent, 7 Dec 2026; branch build/see-one-soft; SEE_ONE OFF)
+
+His words, 6 Dec 2026: “And the walls go transparent differently in different levels”; and 7 Dec 2026: “I also need the walls
+looked at for early levels vs later levels.  The front wall is mostly gone in the first 5 levels but all the later city levels
+have that front wall.  So we need to come up with a solution that is the same across all the indoor levels”.
+
+- WHY THE FRONT WALL WAS “MOSTLY GONE” ON FLOORS 1 TO 5: their front walls are drawn (lower walls, by their art), but stands.gd
+  fades every wall between the eye and him to 0.2 across a wide band (192 px either side), so near him they are gone; from floor 6
+  down they stand whole and only a picture piece that covers him goes to 0.38.
+- ONE WAY, `look.gd SEE_ONE` (OFF; `--seeone=1` for a look): on every floor the front walls stand as their art draws them, and one
+  soft round window opens round him in everything of the place drawn in front of him (after him among the figures): ONE_RX 250 px
+  either side of his feet, ONE_UP 140 over them and ONE_DOWN 240 below (over him and over the ground before him, where the band
+  faded the near walls), faint ONE_FAINT 0.15 over its inner half, soft (smoothstep) to its edge; and a smaller one (62 by 80)
+  round the nearest monster in sight that is behind something, opened and shut over ONE_SECS 0.2. The band is put by.
+- THE SQUARE, MENDED: from floor 6 down a wall is drawn in narrow slices (floor 12: 33 and 63 px wide, many under SEE_TALL high),
+  and the first SEE_ONE cut only the tall ones, each with its own window, so the window stopped at a slice's edge. Now every thing
+  of the place in front of him that meets the window is cut, each by the same window (its middle and size the same for all, its
+  shader asking where on the screen each pixel is), so it is one oval across all of them. A thing coming into it is cut at once
+  (the oval's soft edge eases it in); one that comes to stand behind him or in front of him (crossing his depth) eases over 0.2 s.
+- WHAT IS NOT CUT: what stands behind him; a back wall to him (stands.gd's BACK_STAND); and a small thing that is not solid (under
+  SEE_TALL high and under ONE_SOLID 0.8 of its picture solid: a brazier, candles, a jar stay whole, as today; a wall's slice, solid,
+  is cut; and what is part of a wall or hangs on it is cut with it, however small: a door, a door's post or lintel, a torch, on
+  floors 1 and 2 the look's `strip` and `wallpiece`, `wallish`). A piece cut off behind raised ground (HideClip) keeps that cut
+  inside the window's shader.
+- THE BLOCK ON FLOOR 4, MENDED: the near wall in front of him on floor 4 stood whole under the first SEE_ONE (its window ended above
+  it, and the band is as wide as 224 px either side); the window now reaches 250 px either side and 240 below his feet, so the
+  near wall before him opens about as the band opened it.
+- What still shows a straight edge inside the window is the place's own: from floor 6 down a wall's dark top is drawn in the ground
+  (never in front of him, never cut), and a wall corner that stands behind him stays whole.
+- FILMS (`--only=seeone --floor=N [--seeone=1] --route=...`, the walks of the first SEE_ONE; floors 14, 15 and 19 found with the
+  switch on): floors 2, 4, 7, 12, 14, 15 and 19, today and with SEE_ONE, side by side, and a contact sheet. Not one SCRIPT ERROR.
