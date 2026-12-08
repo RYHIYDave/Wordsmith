@@ -4784,6 +4784,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_chieftain.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE QUARRY'S FOREMAN, his own fight: check_foreman.gd)
+	if _arg("only") == "foreman":
+		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chieftainfilm":
 		await preload("res://scripts/check_chieftain.gd").new().film(self, hero, dir)
 		get_tree().quit()

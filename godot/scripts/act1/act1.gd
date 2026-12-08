@@ -30,7 +30,7 @@ const HEAVY_KNOCK := 0.6
 const POISON_TIME := 4.0
 ## (sound_families.ts ATK: its attack's sound by its family, heard as each act begins, no oftener than every 0.25 s: game.ts
 ## atkSound, enemyRec)
-const ATK := {"qgolem": "atkStone", "rubbling": "atkStone", "firepot": "atkFirepot", "chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting",
+const ATK := {"qgolem": "atkStone", "rubbling": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot", "chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting",
 	# (floors 9 and 10's, and floor 9's two side bosses: act1/wolf.gd, deer.gd, leech.gd, spawn.gd, drowned.gd, warchief.gd, mistwolf.gd)
 	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (floor 9's boss; a boss's heard at 0.9; the Cantor has none)

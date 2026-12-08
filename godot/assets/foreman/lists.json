@@ -1,0 +1,139 @@
+{
+ "foreman": {
+  "sides": 8,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 16
+   },
+   {
+    "name": "die",
+    "fps": 30
+   },
+   {
+    "name": "reel",
+    "fps": 30
+   },
+   {
+    "name": "reelHard",
+    "fps": 30
+   },
+   {
+    "name": "setOff",
+    "fps": 30
+   },
+   {
+    "name": "halt",
+    "fps": 30
+   },
+   {
+    "name": "idle2",
+    "fps": 10
+   },
+   {
+    "name": "walk2",
+    "fps": 16
+   },
+   {
+    "name": "reel2",
+    "fps": 30
+   },
+   {
+    "name": "reelHard2",
+    "fps": 30
+   },
+   {
+    "name": "setOff2",
+    "fps": 30
+   },
+   {
+    "name": "halt2",
+    "fps": 30
+   },
+   {
+    "name": "point",
+    "fps": 30
+   },
+   {
+    "name": "point2",
+    "fps": 30
+   },
+   {
+    "name": "prise",
+    "fps": 30
+   },
+   {
+    "name": "prise2",
+    "fps": 30
+   },
+   {
+    "name": "plug",
+    "fps": 30
+   },
+   {
+    "name": "plug2",
+    "fps": 30
+   },
+   {
+    "name": "rough",
+    "fps": 30
+   },
+   {
+    "name": "count",
+    "fps": 30
+   },
+   {
+    "name": "work",
+    "fps": 10
+   },
+   {
+    "name": "wake",
+    "fps": 30
+   },
+   {
+    "name": "slabRise",
+    "fps": 30
+   },
+   {
+    "name": "slabFlip",
+    "fps": 30
+   },
+   {
+    "name": "slabLand",
+    "fps": 30
+   },
+   {
+    "name": "slabLie",
+    "fps": 30
+   },
+   {
+    "name": "slabCrack",
+    "fps": 30
+   },
+   {
+    "name": "blockHeave",
+    "fps": 30
+   },
+   {
+    "name": "blockSit",
+    "fps": 30
+   },
+   {
+    "name": "blockSink",
+    "fps": 30
+   },
+   {
+    "name": "wedgeFly",
+    "fps": 30
+   },
+   {
+    "name": "wedge",
+    "fps": 30
+   }
+  ]
+ }
+}
