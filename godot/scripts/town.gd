@@ -147,6 +147,11 @@ var told_barred := false
 var gate_want := 0.0
 var gate_open := 0.0
 var _gate := {}
+## THE GATE'S BREATH: once its bars are off, a moment before the mystic's next ask shows (quest610.gd mystic_due). His words,
+## 7 Dec 2026: “I just want to make sure that the gate opening has a quick second to breath before the player gets hit with a new
+## quest”. How long it has left (s).
+const HUSH_SECS := 4.0
+var hush := 0.0
 ## (the gate's strips: the portcullis's and the bars', each a picture of the game's own, by its place along the plane; where
 ## each stands, tools/godot_fx.ts `tables.tg`; the unbarring's last frame played, for its jolts)
 var _port := {}
@@ -906,12 +911,20 @@ func _gate_walk(up: bool) -> void:
 		main.map.walk[int(i)] = 1 if up else 0
 
 
+## The gate still unbarring (waiting for him to come in sight of it, or its film playing), or its breath after: the mystic's asks
+## held (HUSH_SECS).
+func gate_settling() -> bool:
+	return unbar != null or hush > 0.0
+
+
 ## game.ts updateWays, the gate of the way, in town.
 func _step_gate(dt: float) -> void:
 	if _gate.is_empty():
 		return
 	var mid := Vector2(_gate["middle"]["x"], _gate["middle"]["y"])
 	var far := mid.distance_to(hero.world)
+	if hush > 0.0:
+		hush = maxf(0.0, hush - dt)
 	# (its bars struck off the first time he comes in sight of it after the Meldstone is brought, the gate shut while they come down)
 	if unbar != null:
 		if unbar < 0.0 and far < UNBAR_SEEN:
@@ -922,6 +935,7 @@ func _step_gate(dt: float) -> void:
 			if unbar >= UNBAR_SECS:
 				unbar = null
 				barred = false
+				hush = HUSH_SECS
 	# (barred, it does not rise; once, as he comes near, a line says so)
 	if barred:
 		if not told_barred and far < GATE_RISE_AT - 2.0:

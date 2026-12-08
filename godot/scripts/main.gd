@@ -8810,6 +8810,9 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = Vector2(float(sh["x"]) + 0.5, float(sh["y"]) + 0.5)
 	await _w_until(func(): return place == "town" and not _going, 3.0)
 	await _wait(1.2)
+	# (the cage's ride up played out first, town_cage.gd: the hero held in it till then)
+	await _w_until(func(): return town.cage == null or town.cage.state != "rising", 12.0)
+	await _wait(0.3)
 	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Level 5 cleared") != "",
 		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Level 5 cleared"), way_depth])
 	# --- the Meldstone given ---
@@ -8827,6 +8830,9 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)
 	await _w_until(func(): return town._kept.size() == 2 and town._kept[0].visible, 4.0)
 	await _d_step(dir, "wordsmith_keeps_it", town._kept.size() == 2 and town._kept[0].visible, "the Meldstone kept over his slab, going round the column of light")
+	# (THE GATE'S BREATH, town.gd HUSH_SECS: the mystic's ask held while the gate waits to be unbarred)
+	var q6m = quest610
+	await _d_step(dir, "mystic_held_gate_barred", q6m == null or q6m.mystic_due() == "", "the gate not yet unbarred: the mystic has no ask yet (%s)" % ("" if q6m == null else q6m.mystic_due()))
 	# --- the gate unbarred, rising, through it ---
 	h.world = gm + Vector2(0, 4.5)
 	h.face = Vector2(0, -1)
@@ -8841,6 +8847,12 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	await _d_step(dir, "gate_rising", not town.barred and town.gate_want == 1.0 and town.gate_open > 0.2 and town.gate_open < 1.0, "unbarred, it rises as he comes (up %.2f), what is left of the bars at its foot" % town.gate_open)
 	await _wait(0.9)
 	await _d_step(dir, "gate_up", town.gate_open == 1.0 and map.walkable(int(g["tiles"][1]) % map.w, int(g["tiles"][1]) / map.w), "the gate up, its doorway open")
+	# (and a breath after its bars are off, then her ask: his words, 7 Dec 2026: “I just want to make sure that the gate opening has a
+	# quick second to breath before the player gets hit with a new quest”)
+	var held_after: bool = q6m == null or (town.hush > 0.0 and q6m.mystic_due() == "")
+	await _w_until(func(): return town.hush == 0.0, town.HUSH_SECS + 1.0)
+	await _wait(0.2)
+	await _d_step(dir, "mystic_after_breath", q6m == null or (held_after and q6m.mystic_due() != ""), "held %.1f s after the bars came off (held then: %s), then her ask: '%s'" % [town.HUSH_SECS, held_after, "" if q6m == null else q6m.mystic_due()])
 	h.world = gm
 	await _w_until(func(): return place == "floor6" and not _going, 3.0)
 	# --- floors 6 to 10 ---
