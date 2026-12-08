@@ -86,6 +86,14 @@ export interface FmPose {
   twist: number;
   /** His body leant over to his left, degrees. */
   roll: number;
+  /**
+   * HIS HIPS' OWN TURN (degrees: pitched forward, turned to his left, dropped to his left): where a pose does not say, a share of his
+   * body's (his hips go a part of the way, his waist and chest the rest: hips and shoulders are never one plank). His walk turns them
+   * against his shoulders; a blow turns them first.
+   */
+  hipLean?: number;
+  hipTwist?: number;
+  hipRoll?: number;
   /** His head thrown back, degrees; turned to his left, degrees. */
   headUp: number;
   headTurn: number;
@@ -162,14 +170,20 @@ export const FM_STAND: FmPose = {
   split: 0,
 };
 
-/** His body's pivot (his pelvis), where his chest's lean and twist turn about; his neck, where his head turns. */
+/** His body's pivot (his pelvis), where his hips turn about; his waist, where his chest turns on them; his neck, where his head turns. */
 export const PIV: V3 = [0, 0, 58];
+const WAIST: V3 = [0, 0, 69];
 const NECK: V3 = [1, 0, 99];
-/** His upper arm and forearm, his thigh and shin. */
+/** His upper arm and forearm (to the middle of his fist), his thigh and shin (a little longer than his hip's height over his ankle as
+ * he stands: his knees never locked, his weight in them). */
 export const ARM_UP = 25;
 export const ARM_FORE = 24;
-const THIGH = 27;
-const SHIN = 26;
+const THIGH = 27.6;
+const SHIN = 26.2;
+/** How far a fist is from his wrist, along his forearm. */
+const HAND = 5;
+/** (the share of his body's lean, twist and roll his hips take where a pose does not say) */
+const HIP_SHARE = { lean: 0.35, twist: 0.4, roll: 0.35 } as const;
 
 /** A joint between two ends `a` and `b` of limbs `la` and `lb` long, bent toward `hint`. */
 export function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
@@ -185,27 +199,64 @@ export function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
   return add(add(a, mul(dir, x)), mul(perp, h));
 }
 
-/** His body's turn at a pose: a point of his trunk as he stands, where it is now (his lean, roll and twist about his pelvis, and `hip`). */
-export function trunkOf(Q: Pick<FmPose, 'lean' | 'twist' | 'roll' | 'hip'>): (q: V3) => V3 {
-  const cl = Math.cos(Q.lean * D);
-  const sl = Math.sin(Q.lean * D);
-  const cr = Math.cos(Q.roll * D);
-  const sr = Math.sin(Q.roll * D);
-  const ct = Math.cos(Q.twist * D);
-  const st = Math.sin(Q.twist * D);
-  return (q0: V3): V3 => {
-    const q = sub(q0, PIV);
-    // (pitched forward about his left; leant over about his forward; turned about up)
+/** A turn: pitched forward `lean` about his left, leant over `roll` about his forward, turned `twist` about up (degrees). */
+function rotor(lean: number, roll: number, twist: number): (q: V3) => V3 {
+  const cl = Math.cos(lean * D);
+  const sl = Math.sin(lean * D);
+  const cr = Math.cos(roll * D);
+  const sr = Math.sin(roll * D);
+  const ct = Math.cos(twist * D);
+  const st = Math.sin(twist * D);
+  return (q: V3): V3 => {
     const f1 = q[0] * cl + q[2] * sl;
     const u1 = -q[0] * sl + q[2] * cl;
     const l2 = q[1] * cr - u1 * sr;
     const u2 = q[1] * sr + u1 * cr;
-    return add(add([f1 * ct - l2 * st, f1 * st + l2 * ct, u2], PIV), Q.hip);
+    return [f1 * ct - l2 * st, f1 * st + l2 * ct, u2];
   };
 }
-/** Where his shoulder is at a pose (`s` 1 his left, -1 his right). */
+type Seg = (q: V3) => V3;
+/** HIS BODY IN THREE: his hips (turned about his pelvis), his waist (half his chest's own turn on them) and his chest (turned about his
+ * waist on his hips): each a point of him as he stands, where it is now. */
+export function segsOf(Q: Pick<FmPose, 'lean' | 'twist' | 'roll' | 'hip' | 'hipLean' | 'hipTwist' | 'hipRoll'>): { hips: Seg; waist: Seg; chest: Seg } {
+  const pl = Q.hipLean ?? Q.lean * HIP_SHARE.lean;
+  const pt = Q.hipTwist ?? Q.twist * HIP_SHARE.twist;
+  const pr = Q.hipRoll ?? Q.roll * HIP_SHARE.roll;
+  const rp = rotor(pl, pr, pt);
+  const rc = rotor(Q.lean - pl, Q.roll - pr, Q.twist - pt);
+  const rw = rotor((Q.lean - pl) * 0.5, (Q.roll - pr) * 0.5, (Q.twist - pt) * 0.5);
+  const hips: Seg = (q) => add(add(rp(sub(q, PIV)), PIV), Q.hip);
+  return { hips, waist: (q) => hips(add(rw(sub(q, WAIST)), WAIST)), chest: (q) => hips(add(rc(sub(q, WAIST)), WAIST)) };
+}
+/** His chest's turn at a pose: a point of his chest as he stands, where it is now. */
+export function trunkOf(Q: Pick<FmPose, 'lean' | 'twist' | 'roll' | 'hip' | 'hipLean' | 'hipTwist' | 'hipRoll'>): Seg {
+  return segsOf(Q).chest;
+}
+/** A turn's own axes (where his forward, left and up have gone), and a point of the world back in the part's own lengths. */
+function axesOf(seg: Seg): { o: V3; f: V3; l: V3; u: V3; back: (p: V3) => V3; way: (v: V3) => V3 } {
+  const o = seg([0, 0, 0]);
+  const f = sub(seg([1, 0, 0]), o);
+  const l = sub(seg([0, 1, 0]), o);
+  const u = sub(seg([0, 0, 1]), o);
+  return { o, f, l, u, back: (p) => {
+    const q = sub(p, o);
+    return [dot3(q, f), dot3(q, l), dot3(q, u)];
+  }, way: (v) => add(add(mul(f, v[0]), mul(l, v[1])), mul(u, v[2])) };
+}
+/**
+ * Where his shoulder is at a pose (`s` 1 his left, -1 his right): on his chest, and his shoulder girdle going after his fist (it rides
+ * up as he raises his arm, forward as he reaches, back as he draws it back, in across him as he reaches across).
+ */
 export function shoulderOf(Q: FmPose, s: number): V3 {
-  return trunkOf(Q)([0, s * 21, 91 + Q.breath * 1.2]);
+  const C = axesOf(trunkOf(Q));
+  const rest: V3 = [0, s * 21, 91 + Q.breath * 1.2];
+  const fist = add(s > 0 ? Q.handL : Q.handR, Q.hip);
+  const d = norm(sub(C.back(fist), rest), [0, 0, -1]);
+  const up = Math.max(0, d[2] + 0.15);
+  const fwd = d[0];
+  const across = Math.max(0, -s * d[1]);
+  const off: V3 = [fwd * 2.6 + across * 1.5, -s * (up * 1.6 + across * 2.2), up * up * 4.2 - Math.max(0, -d[2] - 0.7) * 1.2];
+  return trunkOf(Q)(add(rest, off));
 }
 /** His fist held within his arm's reach of his shoulder (never an arm stretched). */
 export function inReach(Q: FmPose, s: number, at: V3): V3 {
@@ -215,6 +266,66 @@ export function inReach(Q: FmPose, s: number, at: V3): V3 {
   const L = len3(d);
   const most = ARM_UP + ARM_FORE - 1.5;
   return L <= most ? at : add(sh, mul(d, most / L));
+}
+
+/**
+ * WHICH WAY HIS ELBOW GOES, as a man's does (his chest's own lengths; `d` the way from his shoulder to his fist, `s` his side): by his
+ * arm hanging, back; reaching forward, down and out; raised over his head, forward and out; out to his side, back and down; across
+ * him, out; reached behind him, up and out. Between those, the ways between: an arm never bent backward, never through his body.
+ */
+const ELBOW_WAYS: readonly (readonly [V3, V3])[] = [
+  [[0, 0, -1], [-0.85, 0.45, 0]],
+  [[1, 0, 0], [-0.1, 0.5, -0.86]],
+  [[0, 0, 1], [0.72, 0.62, 0]],
+  [[0, 1, 0], [-0.62, 0, -0.78]],
+  [[0, -1, 0], [0.3, 0.72, -0.6]],
+  [[-1, 0, 0], [-0.1, 0.72, 0.68]],
+];
+function elbowWay(d: V3, s: number): V3 {
+  // (the way out his side is his left for his left arm, his right for his right: worked out as for his left)
+  const m: V3 = [d[0], d[1] * s, d[2]];
+  let w: V3 = [0, 0, 0];
+  for (const [a, p] of ELBOW_WAYS) {
+    const k = Math.max(0, dot3(m, a));
+    w = add(w, mul(p, k * k));
+  }
+  return [w[0], w[1] * s, w[2]];
+}
+
+/** HIS JOINTS AT A POSE, where they are (his own lengths): each arm's shoulder, elbow, wrist and fist; each leg's hip, knee and ankle. */
+export interface FmJoints {
+  arm: Record<1 | -1, { top: V3; elbow: V3; wrist: V3; fist: V3; asked: V3 }>;
+  leg: Record<1 | -1, { hip: V3; knee: V3; ankle: V3 }>;
+}
+export function jointsOf(Q: FmPose): FmJoints {
+  const segs = segsOf(Q);
+  const C = axesOf(segs.chest);
+  const arm = {} as FmJoints['arm'];
+  for (const s of [1, -1] as const) {
+    const top = shoulderOf(Q, s);
+    const asked = add(s > 0 ? Q.handL : Q.handR, Q.hip);
+    const fist = add(inReach(Q, s, s > 0 ? Q.handL : Q.handR), Q.hip);
+    const own = s > 0 ? Q.elbowL : Q.elbowR;
+    let way = own ? C.way(own) : C.way(elbowWay(norm(sub(C.back(fist), C.back(top)), [0, 0, -1]), s));
+    let elbow = bend(top, fist, ARM_UP, ARM_FORE, way);
+    // (never through his body: an elbow come inside his chest is turned out of it)
+    for (let k = 0; k < 4; k++) {
+      const e = C.back(elbow);
+      if (s * e[1] > 15 || e[2] < 52 || e[2] > 100 || e[0] > 14 || e[0] < -12) break;
+      way = add(norm(way), C.way([0, s * 0.7, 0]));
+      elbow = bend(top, fist, ARM_UP, ARM_FORE, way);
+    }
+    const wrist = add(fist, mul(norm(sub(elbow, fist)), HAND));
+    arm[s] = { top, elbow, wrist, fist, asked };
+  }
+  const leg = {} as FmJoints['leg'];
+  for (const s of [1, -1] as const) {
+    const hip = segs.hips([0, s * 9.5, 57]);
+    const ankle = s > 0 ? Q.footL : Q.footR;
+    const hint = (s > 0 ? Q.kneeL : Q.kneeR) ?? [1, s * 0.12, 0];
+    leg[s] = { hip, knee: bend(hip, ankle, THIGH, SHIN, hint), ankle };
+  }
+  return { arm, leg };
 }
 /** The mallet's head's middle, and the butt of the chisel, at a pose (the fists as reached). */
 export function malletHead(Q: FmPose): V3 {
@@ -294,7 +405,17 @@ export function sculptForeman(view: PaintView, pose: Partial<FmPose> = {}, yaw =
         // (the courses fallen: each down toward the floor, the higher the further out, a little turned)
         const drop = cr * Math.max(0, u0 - k * 8) * 0.95;
         const out = add(mul(L, s * cr * (3 + k * 6 + hash(k, s, 3) * 4)), mul(F, cr * (hash(k, s, 7) - 0.5) * 16));
-        graft(sc, h, R, add(add(by, out), [0, 0, -drop]));
+        const moved = add(add(by, out), [0, 0, -drop]);
+        const n0 = sc.prims.length;
+        graft(sc, h, R, moved);
+        // (each piece knows where it was on him, so that his chalk and his skull stay painted where they were cut on him)
+        const back = (v: V3): V3 => {
+          const q = sub(v, moved);
+          const along = dot3(q, F);
+          const side = dot3(q, L);
+          return add(add(mul(F, along), mul(L, side * Math.cos(a) + q[2] * Math.sin(a))), [0, 0, -side * Math.sin(a) + q[2] * Math.cos(a)]);
+        };
+        for (let i = n0; i < sc.prims.length; i++) (sc.prims[i] as unknown as { inv: (v: V3) => V3 }).inv = back;
       });
     }
     if (Q.dropped) mallet(sc, Q, yaw);
@@ -313,7 +434,9 @@ export function sculptForeman(view: PaintView, pose: Partial<FmPose> = {}, yaw =
 function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly { n: V3; o: number }[] = []): void {
   const { F, L, P, X } = frameOf(yaw + (Q.turn ?? 0));
   const b = Q.breath * 1.2;
-  const T = trunkOf(Q);
+  const segs = segsOf(Q);
+  const T = segs.chest;
+  const J = jointsOf(Q);
   // (his head thrown back and turned about his neck)
   const ch = Math.cos(-Q.headUp * D);
   const sh = Math.sin(-Q.headUp * D);
@@ -328,7 +451,8 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   const W = (q: V3): V3 => P(q[0], q[1], q[2]);
   const TP = (f: number, l: number, u: number): V3 => W(T([f, l, u]));
   const HP = (f: number, l: number, u: number): V3 => W(H([f, l, u]));
-  const PP = (f: number, l: number, u: number): V3 => W(add([f, l, u], Q.hip));
+  const PP = (f: number, l: number, u: number): V3 => W(segs.hips([f, l, u]));
+  const MP = (f: number, l: number, u: number): V3 => W(segs.waist([f, l, u]));
   const rotOf = (r: (q: V3) => V3): ((v: V3) => V3) => {
     const o = r([0, 0, 0]);
     return (v: V3): V3 => sub(r(v), o);
@@ -339,15 +463,21 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   };
   const TX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(T, rf, rl, ru);
   const HX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(H, rf, rl, ru);
-  // (a point of him as painted, back where it is on him as he stands, so that his marks stay on him as he moves)
+  const PX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(segs.hips, rf, rl, ru);
+  const MX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(segs.waist, rf, rl, ru);
+  // (a point of him as painted, back where it is on him as he stands, so that his marks stay on him as he moves: by the part of him it
+  // is on; and a piece of him fallen away as he dies, back where it was on him first)
   const Rt = rotOf(T);
-  const tF = Rt([1, 0, 0]);
   const tL = Rt([0, 1, 0]);
-  const tU = Rt([0, 0, 1]);
   const loc = (p: V3): V3 => [dot3(p, F), dot3(p, L), p[2]];
-  const onBody = (p: V3): V3 => {
-    const q = sub(sub(loc(p), Q.hip), PIV);
-    return add([dot3(q, tF), dot3(q, tL), dot3(q, tU)], PIV);
+  const SEGS = { chest: axesOf(T), waist: axesOf(segs.waist), hips: axesOf(segs.hips) };
+  const unfall = (h: Hit, p: V3): V3 => {
+    const inv = (h.prim as unknown as { inv?: (v: V3) => V3 }).inv;
+    return inv ? inv(p) : p;
+  };
+  const onBody = (h: Hit): V3 => {
+    const seg = (h.prim as unknown as { seg?: 'waist' | 'hips' }).seg ?? 'chest';
+    return SEGS[seg].back(loc(unfall(h, h.p)));
   };
   // (his middle line, where he splits: cut each half of him by it, in his trunk's own frame)
   const midN = W(tL);
@@ -358,7 +488,7 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   const more = (m: Record<string, unknown> = {}): Record<string, unknown> => ({ ...m, cuts });
   const anchor = (h: Hit): V3 => {
     const pr = h.prim as unknown as { c?: V3; a?: V3 };
-    return sub(h.p, pr.c ?? pr.a ?? [0, 0, 0]);
+    return sub(unfall(h, h.p), unfall(h, pr.c ?? pr.a ?? [0, 0, 0]));
   };
   const heat = Q.heat;
   const fire = (k: number): string => EYE[Math.max(0, Math.min(4, Math.round(k)))];
@@ -368,7 +498,7 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     ramp: SLATE,
     paint: (h) => {
       const tag = h.prim.tag ?? '';
-      const [f, l, u] = tag.startsWith('head') ? onBody(h.p) : onBody(h.p);
+      const [f, l, u] = onBody(h);
       // THE SKULL, cut deep into his chest and burning (brighter in his second phase)
       if (tag === 'chest' && f > 6) {
         const x = Math.round((l + 5.2) / 1.25 - 0.08);
@@ -441,7 +571,7 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     ramp: SLATE,
     meld: true,
     paint: (h) => {
-      const [, l] = onBody(h.p);
+      const [, l] = onBody(h);
       // (cut in straight grooves)
       return Math.floor((l + 20) * 0.9) % 2 === 0 ? shadeOf(SLATE, h.tone - 1) : null;
     },
@@ -470,12 +600,8 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   // HIS LEGS: long, real knees and calves, big feet set wide; each foot a dressed block, toes cut square
   for (const s of [1, -1]) {
     const piece = s > 0 ? 'legL' : 'legR';
-    const hipJ: V3 = T([0, s * 9.5, 57]);
-    const ankle0 = s > 0 ? Q.footL : Q.footR;
+    const { hip: hipJ, knee, ankle } = J.leg[s as 1 | -1];
     const toe = s > 0 ? Q.toeL : Q.toeR;
-    const ankle = ankle0;
-    const hint = (s > 0 ? Q.kneeL : Q.kneeR) ?? [1, s * 0.12, 0];
-    const knee = bend(hipJ, ankle, THIGH, SHIN, hint);
     sc.cone(stone, piece, W(hipJ), W(knee), 10, 7.4, 2.2, more({ tag: 'thigh' }));
     sc.cone(stone, piece, W(knee), W(ankle), 6.8, 5, 2.0, more({ tag: 'shin' }));
     // (his calf's swell behind the shin, his knee's cap)
@@ -495,34 +621,37 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     sc.box(stone, piece, W(add(mid, add(mul(fwd, 9), mul(upF, -0.6)))), [mul(W(fwd), 3), mul(L, 5.6), mul(W(upF), 2.6)], 1.0, 0.8, more({ tag: 'foot' }));
   }
   // HIS PELVIS AND WAIST: narrow
-  sc.box(stone, 'body', PP(0, 0, 58), X(8.5, 12, 6.5), 4, 2.4, more({ tag: 'belly' }));
-  sc.ell(stone, 'body', TP(1, 0, 66), TX(8.5, 11, 7), 2.6, more({ tag: 'belly' }));
+  sc.box(stone, 'body', PP(0, 0, 58), PX(8.5, 12, 6.5), 4, 2.4, more({ tag: 'belly', seg: 'hips' }));
+  sc.ell(stone, 'body', MP(1, 0, 66), MX(8.5, 11, 7), 2.6, more({ tag: 'belly', seg: 'waist' }));
   // HIS CHEST: deep, a V to broad square shoulders; his pectorals cut square; his back broad
   sc.box(stone, 'body', TP(1.5, 0, 82 + b), TX(10.5, 17, 10), 5, 3.0, more({ tag: 'chest' }));
   sc.ell(stone, 'body', TP(-3, 0, 84 + b), TX(8.5, 18, 10), 3.0, more({ tag: 'back' }));
   for (const s of [1, -1]) sc.box(stone, 'body', TP(7.5, s * 8.5, 85 + b), TX(4.5, 8, 5.5), 2.6, 2.0, more({ tag: 'chest' }));
   // (his belly's dressed courses)
-  sc.box(stone, 'body', TP(5, 0, 72 + b * 0.4), TX(6, 10.5, 5), 3, 2.2, more({ tag: 'belly' }));
+  sc.box(stone, 'body', MP(5, 0, 72 + b * 0.4), MX(6, 10.5, 5), 3, 2.2, more({ tag: 'belly', seg: 'waist' }));
   // HIS SHOULDERS, square blocks with their edges rounded off; his arms
   for (const s of [1, -1]) {
     const piece = s > 0 ? 'armL' : 'armR';
-    sc.box(stone, piece, TP(0, s * 20, 91 + b), TX(7.5, 7.5, 6.5), 3.4, 2.6, more({ tag: 'armUp' }));
-    sc.ell(stone, piece, TP(0, s * 26.2, 90 + b), TX(0.9, 0.5, 0.9), 0.1, more({ tag: 'joint' }));
-    const top = shoulderOf(Q, s);
-    const hand0 = s > 0 ? Q.handL : Q.handR;
-    const fist = add(inReach(Q, s, hand0), Q.hip);
+    const { top, elbow, wrist, fist } = J.arm[s as 1 | -1];
     const tool = s > 0 ? norm(Q.chisel) : norm(Q.mallet);
-    // (the wrist a little back from the fist, along the forearm)
-    const back = norm(sub(top, fist));
-    const wrist = add(fist, mul(back, 5));
-    const own: V3 = s > 0 ? [-0.7, 0.5, -0.8] : [-1, -0.2, -0.3];
-    const hint = (s > 0 ? Q.elbowL : Q.elbowR) ?? own;
-    const elbow = bend(top, wrist, ARM_UP, ARM_FORE - 5, Rt(hint));
+    // (his shoulder's block rides with his shoulder: up as he raises his arm, forward as he reaches)
+    const girdle = W(mul(sub(top, T([0, s * 21, 91 + b])), 0.85));
+    sc.box(stone, piece, add(TP(0, s * 20, 91 + b), girdle), TX(7.5, 7.5, 6.5), 3.4, 2.6, more({ tag: 'armUp' }));
+    sc.ell(stone, piece, add(TP(0, s * 26.2, 90 + b), girdle), TX(0.9, 0.5, 0.9), 0.1, more({ tag: 'joint' }));
+    // (the forearm runs straight on into the fist: the wrist a hand back from it, along the forearm)
+    const back = norm(sub(elbow, fist));
+    const upper = norm(sub(elbow, top));
     sc.cone(stone, piece, W(top), W(elbow), 6.6, 5.4, 2.2, more({ tag: 'armUp' }));
-    // (his biceps' swell)
-    sc.ell(stone, piece, W(add(mul(top, 0.55), mul(elbow, 0.45))), X(5.4, 5.4, 6), 1.8, more({ tag: 'armUp' }));
+    // (his biceps' swell on the inside of the bend, bunched the more it is bent)
+    const fold = (1 + dot3(upper, back)) / 2;
+    const inside = norm(sub(mul(back, -1), mul(upper, -dot3(back, upper))), [0, 0, 1]);
+    sc.ell(stone, piece, W(add(add(mul(top, 0.55), mul(elbow, 0.45)), mul(inside, 0.6 + fold * 2))), X(5.4, 5.4, 6), 1.8, more({ tag: 'armUp' }));
+    // (the forearm thick by the elbow, tapering to the wrist; the elbow's point out behind the bend)
     sc.cone(stone, piece, W(elbow), W(wrist), 6.2, 4.6, 2.0, more({ tag: 'fore' }));
-    sc.ell(stone, piece, W(add(elbow, mul(norm(sub(elbow, add(mul(top, 0.5), mul(wrist, 0.5)))), 2.6))), X(1, 1, 1), 0.1, more({ tag: 'joint' }));
+    sc.ell(stone, piece, W(add(elbow, mul(back, -5))), X(4.6, 4.6, 4.6), 1.6, more({ tag: 'fore' }));
+    const point = norm(add(upper, back), mul(inside, -1));
+    sc.ell(stone, piece, W(add(elbow, mul(point, 2.2 + fold * 1.2))), X(3, 3, 3), 1.2, more({ tag: 'armUp' }));
+    sc.ell(stone, piece, W(add(elbow, mul(point, 5 + fold * 1.2))), X(1, 1, 1), 0.1, more({ tag: 'joint' }));
     // HIS FIST: the back of the hand outside, the knuckles a ridge, the fingers round what it holds, the thumb across them
     const out = norm(cross(tool, back.some((v) => Math.abs(v) > 0.01) ? back : [0, 0, 1]));
     const fw = norm(cross(out, tool));
@@ -542,9 +671,11 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
       for (let k = 0; k < Q.wedges; k++) {
         const a = (k - (Q.wedges - 1) / 2) * 0.55;
         const way = norm(add(add(mul(fw, Math.cos(a)), mul(out, Math.sin(a))), mul(tool, -0.3)));
-        const at = add(fist, mul(way, 4));
-        sc.cone(iron, 'wedges', W(at), W(add(at, mul(way, 7))), 1.6, 0.6, 0.2, more());
-        sc.ell(ironGlow, 'wedges', W(add(at, mul(way, -0.6))), X(1.5, 1.5, 1.5), 0.2, more());
+        // (as big as the ones he throws are seen: art/foreman_sculpt WEDGE_K)
+        const at = add(fist, mul(way, 5));
+        sc.cone(iron, 'wedges', W(at), W(add(at, mul(way, 15))), 3.2, 1.0, 0.2, more());
+        for (const f of [1, -1]) sc.cone(iron, 'wedges', W(add(at, mul(out, f * 2.6))), W(add(add(at, mul(way, 12.5)), mul(out, f * 1.6))), 1.4, 1.0, 0.2, more());
+        sc.ell(ironGlow, 'wedges', W(add(at, mul(way, -0.4))), X(2.9, 2.9, 2.9), 0.2, more());
       }
     }
   }
@@ -594,23 +725,28 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   // HIS APRON: carved in his stone from his belly to his knees, a pocket on it bristling with the iron heads of wedges
   const sw = Q.swing;
   const thighF = Math.max(0, (Q.footL[0] + Q.footR[0]) * 0.1);
-  sc.box(apron, 'apron', TP(10.2, 0, 66.5), TX(1.4, 11, 6), 1.0, 0.6, more({ tag: 'bib' }));
+  sc.box(apron, 'apron', MP(10.2, 0, 66.5), MX(1.4, 11, 6), 1.0, 0.6, more({ tag: 'bib' }));
   {
-    const top: V3 = add(T([10, 0, 60]), [0, 0, 0]);
-    const hang = norm([sw[0] * 0.45 - 0.15 + thighF * 0.04, sw[1] * 0.4, -1]);
-    const fwdA = norm(cross([0, 1, 0], hang));
+    // (it hangs from his hips, turned as they turn)
+    const top: V3 = segs.hips([10, 0, 60]);
+    const hl0 = sub(segs.hips([0, 1, 0]), segs.hips([0, 0, 0]));
+    const hl = norm([hl0[0], hl0[1], 0], [0, 1, 0]);
+    const hf: V3 = [hl[1], -hl[0], 0];
+    const A = (v: V3): V3 => add(add(mul(hf, v[0]), mul(hl, v[1])), [0, 0, v[2]]);
+    const hang = norm(A([Math.tanh(sw[0] * 0.18) * 0.75 - 0.15 + thighF * 0.04, Math.tanh(sw[1] * 0.18) * 0.7, -1]));
+    const fwdA = norm(cross(hl, hang));
     const c = add(top, mul(hang, 12));
-    sc.box(apron, 'apron', W(c), [mul(W(fwdA), 1.4), mul(L, 13), mul(W(hang), 12.5)], 1.0, 0.6, more({ tag: 'skirt' }));
+    sc.box(apron, 'apron', W(c), [mul(W(fwdA), 1.4), mul(W(hl), 13), mul(W(hang), 12.5)], 1.0, 0.6, more({ tag: 'skirt' }));
     // (its hem chipped)
-    for (const k of [-10, -4, 3, 9]) sc.ell(apron, 'apron', W(add(add(c, mul(hang, 12.5)), [0, k, 0])), X(2.6, 1.6, 1.6), 0.4, more({ carve: true }));
+    for (const k of [-10, -4, 3, 9]) sc.ell(apron, 'apron', W(add(add(c, mul(hang, 12.5)), mul(hl, k))), X(2.6, 1.6, 1.6), 0.4, more({ carve: true }));
     // (the pocket, and the wedges' heads out of it)
-    const pk = add(add(c, mul(hang, -2)), add(mul(fwdA, 1.8), [0, 5.5, 0]));
-    sc.box(apron, 'pocket', W(pk), [mul(W(fwdA), 1.1), mul(L, 4.6), mul(W(hang), 4.2)], 0.6, 0.3, more());
+    const pk = add(add(c, mul(hang, -2)), add(mul(fwdA, 1.8), mul(hl, 5.5)));
+    sc.box(apron, 'pocket', W(pk), [mul(W(fwdA), 1.1), mul(W(hl), 4.6), mul(W(hang), 4.2)], 0.6, 0.3, more());
     if (Q.wedges === 0) {
       for (const k of [-2.6, 0, 2.6]) {
-        const w0 = add(add(pk, mul(hang, -4.2)), [0.6, k, 0]);
-        sc.cone(iron, 'wedgeHeads', W(w0), W(add(w0, [0.4, k * 0.12, 3.2])), 1.1, 0.8, 0.2, more());
-        sc.ell(ironGlow, 'wedgeHeads', W(add(w0, [0.6, k * 0.15, 3.4])), X(0.9, 0.9, 0.9), 0.1, more());
+        const w0 = add(add(pk, mul(hang, -4.2)), A([0.6, k, 0]));
+        sc.cone(iron, 'wedgeHeads', W(w0), W(add(w0, A([0.4, k * 0.12, 3.2]))), 1.1, 0.8, 0.2, more());
+        sc.ell(ironGlow, 'wedgeHeads', W(add(w0, A([0.6, k * 0.15, 3.4]))), X(0.9, 0.9, 0.9), 0.1, more());
       }
     }
   }

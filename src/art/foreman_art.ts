@@ -418,8 +418,26 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
   }
   // HIS SECOND PHASE'S FIRE: embers rising off the skull on his chest and the heat in his joints
   if (second && move !== 'die') {
+    // (plenty of them, and big enough to be seen on a phone: off the skull on his chest, and off both his shoulders; the biggest of them
+    // two pixels, a spark of gold at the heart of each, pink as it cools)
+    const tt = t + (L.name.length % 3);
     const ch = at3(pr, [pose.hip[0] + 10, pose.hip[1], 80 + pose.hip[2]]);
-    embers(out, ch[0], ch[1], 26, 60, t + (L.name.length % 3), 8, 7891);
+    embers(out, ch[0], ch[1], 30, 70, tt, 18, 7891);
+    for (const s of [1, -1]) {
+      const sh = at3(pr, [pose.hip[0], pose.hip[1] + s * 20, 92 + pose.hip[2]]);
+      embers(out, sh[0], sh[1], 14, 46, tt * 1.1 + s, 6, 7893 + s);
+    }
+    for (let i = 0; i < 7; i++) {
+      const ph = (tt * (0.5 + hash(i, 1, 7895) * 0.5) + hash(i, 2, 7895)) % 1;
+      const ex = Math.round(ch[0] + (hash(i, 3, 7895) - 0.5) * 34 + Math.sin(tt * 3 + i) * 4);
+      const ey = Math.round(ch[1] - ph * 80);
+      const c = ph < 0.35 ? FLAME[4] : ph < 0.7 ? FLAME[3] : FLAME[2];
+      put(out, ex, ey, c);
+      put(out, ex + 1, ey, c);
+      put(out, ex, ey + 1, FLAME[2]);
+      put(out, ex + 1, ey + 1, ph < 0.5 ? FLAME[3] : FLAME[1]);
+    }
+    lights.push({ x: ch[0] - PAD, y: ch[1] - PAD - 10, r: 34, color: '#ff8a50', a: 0.22 });
   }
   // (the chisel's point glinting: a little light of the enemy's fire)
   if (move !== 'die' || t < 1.2) {
