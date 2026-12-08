@@ -2410,7 +2410,7 @@ var _ow_th: Array = []
 ## darkened, a lit line along the top of each face). Painted in code into the floor's own picture sheet once, as the look is laid
 ## out: nothing more drawn, nothing more each frame. (Floor 2's own high walls, battlements and all, are whole already: only its
 ## low faces are made full.) What he must see that lies behind a wall has a small window of its own (below: THING_*).
-const FULL_WALLS := false
+const FULL_WALLS := true
 var full_walls := FULL_WALLS
 ## (FULL_WALLS: how much of a face's top fades out, picture px: WALL_LOOK's fade, 12 game px; and how dark a block's top is, of
 ## its stone, and how much lighter the line along the top of a face)
