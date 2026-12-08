@@ -2829,6 +2829,9 @@ func _process(dt: float) -> void:
 	# (THE FIRST WORD TRIED: the move it is on used, the armourer's task comes: loot.gd word_tried)
 	if not loot.word_tried and hero != null and int(hero.uses[clampi(guide.at, 0, 2)]) > loot.word_uses_from:
 		loot.word_tried = true
+		loot.armourer_hush = loot.HUSH_SECS
+	if loot.armourer_hush > 0.0:
+		loot.armourer_hush = maxf(0.0, loot.armourer_hush - dt)
 	# (floor 2: the vignette goes by where he is, under the open sky or indoors: look.gd zones)
 	if look != null and look.vignette_now >= 0.0:
 		_veil.material.set_shader_parameter("deep", look.vignette_now)
@@ -3495,6 +3498,10 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	Input.action_release(try_act)
 	await _wait(1.2)
+	# (THE WORD'S BREATH, loot.gd HUSH_SECS: the word tried, a moment before his task shows)
+	var held_word: bool = loot.word_tried and loot.armourer_hush > 0.0 and loot.armourer_due() == "" and guide.banner().get("text", "") != "Speak to the ARMOURER."
+	_wu(held_word, "the word tried: the armourer's task held a moment (%.1f s left; he has '%s')" % [loot.armourer_hush, loot.armourer_due()])
+	await _wait(loot.HUSH_SECS)
 	var line: Dictionary = guide.banner()
 	await _snap(dir + "/w17_speak_to_the_armourer.png")
 	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and loot.armourer_due() == "furnace", "the ring lit and his first word set: the line at the top says '%s' / '%s' (the armourer has: %s)" % [line.get("text", ""), line.get("sub", ""), loot.armourer_due()])

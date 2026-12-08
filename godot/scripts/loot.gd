@@ -413,6 +413,10 @@ var taught := false
 ## armourer has no task till it is. Not kept in the save: a hero come back to has tried it.
 var word_tried := true
 var word_uses_from := 0
+## THE WORD'S BREATH: a moment after the first word is tried before the armourer's task shows (as the gate's, town.gd
+## HUSH_SECS). His words, 7 Dec 2026: “Same thing with the armorer quest after turning the stone into the altar”. Left (s).
+const HUSH_SECS := 4.0
+var armourer_hush := 0.0
 ## ABILITIES: COOLDOWNS or MANA (main.ts meta.limit, flipLimit; the start screen's options and the pause panel): what limits his
 ## moves that wait, the device's own choice, kept with the Lexicon
 var limit := "cooldown"
@@ -2629,7 +2633,7 @@ func armourer_due() -> String:
 		return ""
 	if furnace == "out":
 		return "reward"
-	if furnace == "" and furnace_burns() and word_tried:
+	if furnace == "" and furnace_burns() and word_tried and armourer_hush <= 0.0:
 		return "furnace"
 	return ""
 
