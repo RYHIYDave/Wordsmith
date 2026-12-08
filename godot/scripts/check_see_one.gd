@@ -5,6 +5,10 @@
 ## them, look.gd one_in_front), the nearest to where he comes in among those; there and back. Filmed at 15 frames a second,
 ## <dir>/f<N>_<today or one>/f*.png, for ffmpeg. The way is found with SEE_ONE on and printed, SEEONE route=...; `--route` walks that
 ## same way (the film of today). The monsters put by; he is not harmed.
+## WITH FULL WALLS (`--fullwalls=1`, look.gd FULL_WALLS, its films: <dir>/f<N>_full/): one monster kept, waiting where it stands, set
+## down behind a wall that stands in front of it (in sight of the way's middle, within FOE_NEAR of it, off the way), printed as
+## foe=x,y; `--foe=x,y` sets it there (the film of today); and a word dropped behind a wall out of his reach, thing=x,y
+## (`--thing=x,y`). And what the look made full: FULLWALLS floor N: pictures made full, in how long.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -17,6 +21,13 @@ var h
 var _k := 0
 var _fdir := ""
 var _fi := 0
+## (how far from the way's middle the monster behind a wall is looked for, tiles; how far off the way at least)
+const FOE_NEAR := 7.0
+const FOE_OFF := 1.5
+## (the word dropped behind a wall: out of his reach as he walks the way, loot.gd PULL and a little; within THING_NEAR of its middle)
+const THING_OFF := 3.8
+const THING_NEAR := 10.0
+var _foe = null
 
 
 func run(main, hero, dir: String) -> void:
@@ -50,8 +61,36 @@ func run(main, hero, dir: String) -> void:
 	else:
 		print("SEEONE floor %d: the way is found with --seeone=1; give it with --route" % n)
 		return
-	var tag := "one" if L.see_one else "today"
+	var tag := "full" if L.full_walls else ("one" if L.see_one else "today")
 	print("SEEONE floor %d (%s) route=%.1f,%.1f,%.1f,%.1f" % [n, tag, a.x, a.y, b.x, b.y])
+	if L.full_walls:
+		print("FULLWALLS floor %d: %d pictures made full in %.1f ms" % [n, L.full_made, L.full_usec / 1000.0])
+	# (the monster behind a wall, with the full walls' films and the film of today that goes with them)
+	if L.full_walls or M._arg("foe") != "":
+		var f := Vector2.INF
+		if M._arg("foe") != "":
+			var q: PackedStringArray = M._arg("foe").split(",")
+			f = Vector2(float(q[0]), float(q[1]))
+		else:
+			f = _foe_spot(L, a, b)
+		if f == Vector2.INF:
+			print("SEEONE floor %d: no monster's place behind a wall found" % n)
+		else:
+			_foe = _keep_one(f)
+			print("SEEONE floor %d (%s) foe=%.1f,%.1f%s" % [n, tag, f.x, f.y, "" if _foe != null else " (no monster to set there)"])
+		# (and a word dropped behind a wall, as one falls from a monster: what he must see, seen through its own small window)
+		var g := Vector2.INF
+		if M._arg("thing") != "":
+			var q: PackedStringArray = M._arg("thing").split(",")
+			g = Vector2(float(q[0]), float(q[1]))
+		else:
+			g = _foe_spot(L, a, b, f, THING_OFF, THING_NEAR)
+		if g != Vector2.INF:
+			for k in M.loot.pics:
+				if str(k).begins_with("word:"):
+					M.loot._word(g, str(k).substr(5), true)
+					break
+			print("SEEONE floor %d (%s) thing=%.1f,%.1f" % [n, tag, g.x, g.y])
 	# (his way: from a, on to b and back to a, the camera settled first; the floor's title gone)
 	h.world = a
 	h.position = Iso.to_screen(a.x, a.y)
@@ -60,6 +99,8 @@ func run(main, hero, dir: String) -> void:
 	_fdir = "%s/f%d_%s" % [dir, n, tag]
 	DirAccess.make_dir_recursive_absolute(_fdir)
 	var most := 0
+	var foe_most := 0.0
+	var th_most := 0
 	await _roll(0.5)
 	for to in [b, a]:
 		var tt := 0.0
@@ -69,10 +110,13 @@ func run(main, hero, dir: String) -> void:
 			await _roll(1.0 / 30.0)
 			tt += 1.0 / 30.0
 			most = maxi(most, L.one_open() if L.see_one else L.seen_through())
+			foe_most = maxf(foe_most, L._ow_open2)
+			th_most = maxi(th_most, L._ow_th.size())
 		_steer(Vector2.ZERO)
 		await _roll(0.4)
-	print("SEEONE floor %d (%s): %d frames, at most %d things seen through at once%s" % [n, tag, _fi, most,
-		" (and the walls by stands.gd's band)" if not L.see_one else ""])
+	print("SEEONE floor %d (%s): %d frames, at most %d things seen through at once%s%s" % [n, tag, _fi, most,
+		" (and the walls by stands.gd's band)" if not L.see_one else "",
+		(", the monster's window open at most %.2f, at most %d dropped things seen through" % [foe_most, th_most]) if _foe != null and L.see_one else ""])
 
 
 ## A row of 2 HALF + 1 tiles he may walk along the screen's width (world (1, -1)), within NEAR of where he comes in: the one with the
@@ -107,6 +151,41 @@ func _route(L) -> Array:
 	return best
 
 
+## (FULL_WALLS' films) A place for a monster behind a wall: open ground he can stand on, something of the place in front of it (look.gd
+## one_in_front, a wall), in sight of the way's middle, within FOE_NEAR of it and FOE_OFF off the way; the nearest to the way's middle.
+func _foe_spot(L, a: Vector2, b: Vector2, skip := Vector2.INF, off := FOE_OFF, near := FOE_NEAR) -> Vector2:
+	var map = M.map
+	var mid := (a + b) * 0.5
+	var best := Vector2.INF
+	var bd := INF
+	for y in range(int(mid.y - near), int(mid.y + near) + 1):
+		for x in range(int(mid.x - near), int(mid.x + near) + 1):
+			var w := Vector2(x + 0.5, y + 0.5)
+			var d := w.distance_to(mid)
+			if d > near or not map.walkable(x, y) or d >= bd or (skip != Vector2.INF and w.distance_to(skip) < 2.0):
+				continue
+			# (off the way: its distance from the line a-b)
+			var t := clampf((w - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+			if w.distance_to(a + (b - a) * t) < off:
+				continue
+			if L.one_in_front(w, true) == 0 or not M._monsters.sees(mid, w):
+				continue
+			best = w
+			bd = d
+	return best
+
+
+## (FULL_WALLS' films) One of the floor's monsters kept, set down at `w`, waiting there (it stands and looks at him); null if none.
+func _keep_one(w: Vector2):
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.held_in and not m.boss:
+			m.world = w
+			m.waits = true
+			m.state = "sleep"
+			return m
+	return null
+
+
 func _steer(s: Vector2) -> void:
 	var T = M._touch
 	if T != null and T.on:
@@ -118,7 +197,7 @@ func _steer(s: Vector2) -> void:
 
 func _away() -> void:
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.held_in:
+		if is_instance_valid(m) and not m.held_in and m != _foe:
 			m.world = Vector2(-500, -500)
 			m.state = "sleep"
 

@@ -266,6 +266,9 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": _sheets[int(p[6])]}
 		# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: the camp's gate laid in layers, its own picture
 		# of it swapped for their base)
+		# (FULL_WALLS: the faces of floors 3 to 5 made full in their sheets)
+		if _full_floor() > 0:
+			_full_sheets2()
 		if place.begins_with("camp") and preload("res://scripts/city_gate.gd").on():
 			preload("res://scripts/city_gate.gd").lay(self)
 		_ready2()
@@ -276,6 +279,9 @@ func _ready() -> void:
 	for k in pics:
 		var p: Array = pics[k]
 		_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}
+	# (FULL_WALLS: the faces of floors 1 and 2 made full in their sheet)
+	if _full_floor() > 0:
+		_full_sheet1()
 	if f2_keep and is_floor2():
 		_make_keep()
 	if wall_tops and FileAccess.file_exists(DIR + place + "_tops.json"):
@@ -2381,6 +2387,212 @@ var _ow_open2 := 0.0
 var _ow_mid2 := Vector2.ZERO
 var _ow_y2 := 0.0
 var _ow_w2 := Vector2.ZERO
+## (SEE_ONE) WHAT HE MUST SEE THAT LIES BEHIND A WALL: what lies dropped on the ground (loot.gd's drops: a word, an item, gold, a key,
+## a stone) and a chest not yet opened (the map's props), the nearest THING_MOST of them near him that something of the place stands in front of, each a small window of its own
+## (THING_RX by THING_RY, its middle THING_UP over where it lies), so that a full wall never hides it (FULL_WALLS). `loot`: main.gd's.
+var loot = null
+const THING_MOST := 4
+const THING_RX := 56.0
+const THING_RY := 52.0
+const THING_UP := 18.0
+var _ow_th: Array = []
+
+
+## FULL WALLS ON FLOORS 1 TO 5, AS THE CITY'S (his words, 7 Dec 2026: “I also need the walls looked at for early levels vs later
+## levels.  The front wall is mostly gone in the first 5 levels but all the later city levels have that front wall.  So we need to
+## come up with a solution that is the same across all the indoor levels”; shown films, his pick, 7 Dec 2026, 18:42 ET: “Full walls
+## everywhere (Recommended)”), OFF until his yes to its films; `--fullwalls=1` for them. It brings SEE_ONE with it (main.gd): one soft
+## window round him, and a smaller one round the nearest monster behind a wall, on every floor.
+## On floors 1 to 5 a wall was its faces alone, the top FULL_FADE px of each fading out: the floor behind a wall toward the eye
+## showed through the top of it, so that it read as a low wall, and the window, reaching ONE_DOWN below his feet, took the rest. With
+## it on they stand as the city's do: every face solid to its full height (its fading top laid over the face's own stone from
+## FULL_FADE below it, so that what is carved there stays), and every wall block a dark top at that height (the floor's own stone,
+## darkened, a lit line along the top of each face). Painted in code into the floor's own picture sheet once, as the look is laid
+## out: nothing more drawn, nothing more each frame. (Floor 2's own high walls, battlements and all, are whole already: only its
+## low faces are made full.) What he must see that lies behind a wall has a small window of its own (below: THING_*).
+const FULL_WALLS := false
+var full_walls := FULL_WALLS
+## (FULL_WALLS: how much of a face's top fades out, picture px: WALL_LOOK's fade, 12 game px; and how dark a block's top is, of
+## its stone, and how much lighter the line along the top of a face)
+const FULL_FADE := 24
+const FULL_DARK := 0.62
+const FULL_LIT := 0.12
+## (FULL_WALLS) what each face picture is, by its key: "l" a face turned to screen-left, "r" to screen-right, "x" the flat wall
+## across a cut corner; how many pictures were made full, and how long that took (for the checks)
+var _fw_kind := {}
+var full_made := 0
+var full_usec := 0
+static var _fw_masks := {}
+
+
+## (FULL_WALLS) The floor this look is of, where its walls are made full (1 to 5); else 0.
+func _full_floor() -> int:
+	if not full_walls or not place.begins_with("floor"):
+		return 0
+	var n := 0
+	var i := 5
+	while i < place.length() and place[i] >= "0" and place[i] <= "9":
+		n = n * 10 + int(place[i])
+		i += 1
+	return n if n >= 1 and n <= 5 else 0
+
+
+## (FULL_WALLS) Where a face's stone begins at the top, column x of its picture (64 by 112, its tile's top corner at (32, 80)): a
+## face turned to screen-left fills x < 32, one turned to screen-right x >= 32. Its block's top is the tile's diamond FULL height
+## up: from 32 - that row down to it.
+static func _full_r0(x: int) -> int:
+	return 16 + (x / 2 if x < 32 else (64 - x) / 2)
+
+
+## (FULL_WALLS) What kind of face a picture is ("l", "r", "x"), by where its fading top begins; "" if it is not one with a fading top.
+static func _full_kind(q: Image) -> String:
+	var part := func(x: int, y: int) -> bool:
+		var a := q.get_pixel(x, y).a
+		return a > 0.0 and a < 0.98
+	var none := func(x: int, y: int) -> bool:
+		return q.get_pixel(x, y).a <= 0.0
+	var solid := func(x: int, y: int) -> bool:
+		return q.get_pixel(x, y).a >= 0.98
+	if part.call(4, 16) and part.call(60, 16) and none.call(32, 15) and solid.call(32, 60):
+		return "x"
+	if part.call(4, 18) and none.call(4, 17) and solid.call(28, 60) and none.call(60, 60):
+		return "l"
+	if part.call(60, 18) and none.call(60, 17) and solid.call(36, 60) and none.call(4, 60):
+		return "r"
+	return ""
+
+
+## (FULL_WALLS) The fading top of each kind of face: where the face's own stone from FULL_FADE below is laid under it.
+static func _full_masks() -> Dictionary:
+	if _fw_masks.is_empty():
+		for k in ["l", "r", "x"]:
+			var m := Image.create(64, 112, false, Image.FORMAT_RGBA8)
+			for x in 64:
+				if (k == "l" and x >= 32) or (k == "r" and x < 32):
+					continue
+				m.fill_rect(Rect2i(x, 16 if k == "x" else _full_r0(x), 1, FULL_FADE), Color(1, 1, 1, 1))
+			_fw_masks[k] = m
+	return _fw_masks
+
+
+## (FULL_WALLS) The tops of the blocks, for each kind of face, in the colour of the stone of face picture `q` (of kind `kind`): the
+## tile's diamond at the face's full height (for the flat wall across a corner, a band along its top), its stone darkened
+## and a little grained, and a lit line along the top of the face itself.
+static func _full_caps(q: Image, kind: String) -> Dictionary:
+	var sum := Color(0, 0, 0, 0)
+	var n := 0
+	var x0 := 40 if kind == "r" else 8
+	for x in range(x0, x0 + 17, 4):
+		for y in range(56, 97, 8):
+			var c := q.get_pixel(x, y)
+			if c.a > 0.9:
+				sum += c
+				n += 1
+	var stone := Color(sum.r / n, sum.g / n, sum.b / n) if n > 0 else Color(0.3, 0.3, 0.33)
+	var body := stone.darkened(FULL_DARK)
+	var lit := stone.lightened(FULL_LIT)
+	var out := {}
+	for k in ["l", "r", "x"]:
+		var cap := Image.create(64, 112, false, Image.FORMAT_RGBA8)
+		for x in 64:
+			var r0 := _full_r0(x)
+			# (the flat wall across a corner: a band along its top, as wide as it, that runs on into the next one's)
+			var top := 0 if k == "x" else 32 - r0
+			var foot := 16 if k == "x" else r0
+			for y in range(top, foot):
+				var grain := float((x * 73 + y * 151 + (x * y) % 7) % 23) / 23.0
+				cap.set_pixel(x, y, body.lightened(0.06 * grain))
+			var own: bool = k == "x" or (k == "l" and x < 32) or (k == "r" and x >= 32)
+			if own and foot - 1 >= top:
+				cap.set_pixel(x, foot - 1, lit)
+				if foot - 2 >= top:
+					cap.set_pixel(x, foot - 2, body.lerp(lit, 0.45))
+		out[k] = cap
+	return out
+
+
+## (FULL_WALLS) Sheet `tex` with its face pictures `pics` (key -> Rect2i) made full: their fading tops laid over their own stone, and
+## their blocks' tops; a new picture of the sheet, or `tex` itself if none of them is a face with a fading top.
+func _full_sheet(tex: Texture2D, pics: Dictionary) -> Texture2D:
+	var t0 := Time.get_ticks_usec()
+	var img: Image = tex.get_image()
+	if img == null:
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	var masks := _full_masks()
+	var caps := {}
+	var made := {}
+	var all := Rect2i(0, 0, 64, 112)
+	for key in pics:
+		var r: Rect2i = pics[key]
+		if r.size != Vector2i(64, 112) or r.end.x > img.get_width() or r.end.y > img.get_height():
+			continue
+		if made.has(r):
+			_fw_kind[key] = made[r]
+			continue
+		var q := img.get_region(r)
+		var kind := _full_kind(q)
+		if kind == "":
+			continue
+		if caps.is_empty():
+			caps = _full_caps(q, kind)
+		var lo := Image.create(64, 112, false, Image.FORMAT_RGBA8)
+		lo.blit_rect(q, Rect2i(0, FULL_FADE, 64, 112 - FULL_FADE), Vector2i.ZERO)
+		lo.blend_rect(q, all, Vector2i.ZERO)
+		q.blit_rect_mask(lo, masks[kind], all, Vector2i.ZERO)
+		q.blend_rect(caps[kind], all, Vector2i.ZERO)
+		img.blit_rect(q, all, r.position)
+		made[r] = kind
+		_fw_kind[key] = kind
+	if made.is_empty():
+		full_usec += Time.get_ticks_usec() - t0
+		return tex
+	full_made += made.size()
+	var out := ImageTexture.create_from_image(img)
+	full_usec += Time.get_ticks_usec() - t0
+	return out
+
+
+## (FULL_WALLS, a look of the first kind) Its sheet's wall faces made full, before anything is laid out with it.
+func _full_sheet1() -> void:
+	var pics := {}
+	for it in data["items"]:
+		if str(it.get("kind", "")) != "wall":
+			continue
+		for k in it.get("frames", []):
+			if _pics.has(k) and not _pics[k].has("sheet"):
+				pics[k] = Rect2i(_pics[k]["rect"])
+	_sheet = _full_sheet(_sheet, pics)
+
+
+## (FULL_WALLS, a recorded look) Each sheet's wall faces made full, before anything is laid out with it.
+func _full_sheets2() -> void:
+	var by := {}
+	for it in data["items"]:
+		if not it.has("wall"):
+			continue
+		for k in it["f"]:
+			var p: Dictionary = _pics.get(str(k), {})
+			if p.is_empty() or not p.has("sheet"):
+				continue
+			if not by.has(p["sheet"]):
+				by[p["sheet"]] = {}
+			by[p["sheet"]][str(k)] = Rect2i(p["rect"])
+	for t in by:
+		var nt := _full_sheet(t, by[t])
+		if nt == t:
+			continue
+		for i in _sheets.size():
+			if _sheets[i] == t:
+				_sheets[i] = nt
+		if _sheet == t:
+			_sheet = nt
+		for k in _pics:
+			if _pics[k].get("sheet") == t:
+				_pics[k]["sheet"] = nt
 
 
 ## (SEE_ONE) The window's shader: the camp's oval, soft from half its size to its edge, and cut off behind raised ground as
@@ -2399,6 +2611,8 @@ uniform float faint = 0.15;
 uniform vec2 mid2 = vec2(0.0);
 uniform vec2 r2 = vec2(1.0, 1.0);
 uniform float open2 = 0.0;
+uniform vec4 th[4];
+uniform vec2 r3 = vec2(1.0, 1.0);
 uniform int n = 0;
 uniform vec2 pts[48];
 varying vec2 world;
@@ -2429,6 +2643,9 @@ void fragment() {
 	vec2 o = world - mid;
 	float cut = open * (1.0 - smoothstep(0.5, 1.0, length(o / vec2(r.x, o.y > 0.0 ? down : r.y))));
 	float cut2 = open2 * (1.0 - smoothstep(0.5, 1.0, length((world - mid2) / r2)));
+	for (int k = 0; k < 4; k++) {
+		cut2 = max(cut2, th[k].z * (1.0 - smoothstep(0.5, 1.0, length((world - th[k].xy) / r3))));
+	}
 	COLOR.a *= 1.0 - (1.0 - faint) * max(cut, cut2);
 }
 """
@@ -2605,10 +2822,50 @@ func _one_window(dt: float) -> void:
 					break
 	_ow_open2 = move_toward(_ow_open2, 1.0 if found else 0.0, dt / ONE_SECS)
 	var fwin := Rect2(_ow_mid2 - fr, fr * 2.0)
+	# (what lies dropped near him with something of the place in front of it: its own small window, [middle, where it lies (its y
+	# among the figures), its place (tiles), its window's box])
+	var tr := Vector2(THING_RX, THING_RY)
+	_ow_th = []
+	var by: Array = []
+	if loot != null and is_instance_valid(loot):
+		for d in loot._drops:
+			var dn = d.get("node")
+			if dn == null or not is_instance_valid(dn) or not dn.is_visible_in_tree() or not (d.get("at") is Vector2):
+				continue
+			by.append(d["at"])
+	if stands.map != null:
+		for p in stands.map.props:
+			if str(p.get("kind", "")) == "chest" and int(p.get("state", 1)) == 0:
+				by.append(Vector2(float(p["x"]), float(p["y"])))
+	if not by.is_empty():
+		var near_by: Array = []
+		for at: Vector2 in by:
+			var fp := Vector2((at.x - at.y) * 32.0, (at.x + at.y) * 16.0)
+			var dd := fp.distance_to(hp)
+			if dd < 900.0:
+				near_by.append([dd, fp, at])
+		by = near_by
+		by.sort_custom(func(p, q): return p[0] < q[0])
+		for b in by:
+			if _ow_th.size() >= THING_MOST:
+				break
+			var fp: Vector2 = b[1]
+			var c := fp - Vector2(0, THING_UP)
+			var r := Rect2(c - tr * 0.5, tr)
+			var near := {}
+			_one_near(r, near)
+			for id in near:
+				var e: Dictionary = _ow[id]
+				var n = e["node"]
+				if is_instance_valid(n) and n.visible and n.position.y > fp.y and not _one_back(int(e["wall"]), b[2]) and _one_box(n).intersects(r):
+					_ow_th.append([c, fp.y, b[2], Rect2(c - tr, tr * 2.0)])
+					break
 	var want := {}
 	_one_near(win, want)
 	if _ow_open2 > 0.0:
 		_one_near(fwin, want)
+	for t in _ow_th:
+		_one_near(t[3], want)
 	for id in _ow_loose:
 		want[id] = true
 	for id in _ow_on:
@@ -2631,7 +2888,16 @@ func _one_window(dt: float) -> void:
 		var was: bool = _ow_on.has(id)
 		e["a"] = (move_toward(float(e["a"]), f1, step) if was else f1) if in1 else 0.0
 		e["a2"] = (move_toward(float(e["a2"]), f2, step) if was else f2) if in2 else 0.0
-		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0:
+		# (what lies dropped behind it: open at once, the oval's soft edge easing it)
+		var th: Array = []
+		for t in _ow_th:
+			if n.visible and box.intersects(t[3]) and n.position.y > float(t[1]) and not _one_back(int(e["wall"]), t[2]):
+				var g: Vector2 = to_g * (t[0] as Vector2)
+				th.append(Vector4(g.x, g.y, 1.0, 0.0))
+		while th.size() < THING_MOST:
+			th.append(Vector4.ZERO)
+		var a3 := 0.0 if (th[0] as Vector4).z <= 0.0 else 1.0
+		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0 and a3 <= 0.0:
 			if was:
 				n.material = e["clip"]
 				_ow_on.erase(id)
@@ -2644,6 +2910,7 @@ func _one_window(dt: float) -> void:
 			m.set_shader_parameter("down", ONE_DOWN)
 			m.set_shader_parameter("faint", ONE_FAINT)
 			m.set_shader_parameter("r2", fr)
+			m.set_shader_parameter("r3", tr)
 			var clip = e["clip"]
 			if clip is ShaderMaterial:
 				m.set_shader_parameter("n", clip.get_shader_parameter("n"))
@@ -2654,6 +2921,7 @@ func _one_window(dt: float) -> void:
 		m.set_shader_parameter("mid2", to_g * _ow_mid2)
 		m.set_shader_parameter("open", e["a"])
 		m.set_shader_parameter("open2", float(e["a2"]) * _ow_open2)
+		m.set_shader_parameter("th", th)
 
 
 ## (SEE_ONE, for the checks) How many things are cut round him now.
@@ -2665,8 +2933,8 @@ func one_open() -> int:
 	return k
 
 
-## (SEE_ONE, for the checks) How many things of the place stand in front of a body at `w` (tiles), over his middle.
-func one_in_front(w: Vector2) -> int:
+## (SEE_ONE, for the checks) How many things of the place stand in front of a body at `w` (tiles), over his middle (`walls`: walls only).
+func one_in_front(w: Vector2, walls := false) -> int:
 	if not _ow_made:
 		_one_scan()
 	var feet := Vector2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0)
@@ -2677,7 +2945,8 @@ func one_in_front(w: Vector2) -> int:
 	for id in near:
 		var e: Dictionary = _ow[id]
 		var n = e["node"]
-		if is_instance_valid(n) and n.visible and n.position.y > feet.y and not _one_back(int(e["wall"]), w) and _one_box(n).intersects(r):
+		if is_instance_valid(n) and n.visible and n.position.y > feet.y and not _one_back(int(e["wall"]), w) and _one_box(n).intersects(r) \
+				and (not walls or int(e["wall"]) >= 0):
 			k += 1
 	return k
 

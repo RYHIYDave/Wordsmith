@@ -1993,6 +1993,10 @@ func _build(where: String, arrive: String) -> void:
 		look.mend = look.MEND or _arg("mend") == "1"
 		# (seen through the same way on every floor, look.gd SEE_ONE; `--seeone=1` for its films)
 		look.see_one = look.SEE_ONE or _arg("seeone") == "1"
+		# (full walls on floors 1 to 5 as the city's, look.gd FULL_WALLS; `--fullwalls=1` for its films: it brings SEE_ONE with it)
+		look.full_walls = look.FULL_WALLS or _arg("fullwalls") == "1"
+		if look.full_walls:
+			look.see_one = true
 		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
@@ -2434,6 +2438,8 @@ func _build(where: String, arrive: String) -> void:
 		# (who may be behind a tall thing of the look, and seen through it: look.gd _see_through2)
 		if looked:
 			look.foes = monsters
+			# (and what lies dropped behind a wall, seen through it: look.gd SEE_ONE's small windows)
+			look.loot = loot
 		# (and who may be behind a wall, and see it through: stands.gd)
 		stands.foes = monsters
 		sight.all = _arg("seeall") != "" or not (looked and look._fogged)
