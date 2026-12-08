@@ -4706,3 +4706,25 @@ have that front wall.  So we need to come up with a solution that is the same ac
   (never in front of him, never cut), and a wall corner that stands behind him stays whole.
 - FILMS (`--only=seeone --floor=N [--seeone=1] --route=...`, the walks of the first SEE_ONE; floors 14, 15 and 19 found with the
   switch on): floors 2, 4, 7, 12, 14, 15 and 19, today and with SEE_ONE, side by side, and a contact sheet. Not one SCRIPT ERROR.
+
+## Full walls on floors 1 to 5, as the city's (the Build agent, 7 to 8 Dec 2026; branch build/full-walls; FULL_WALLS OFF)
+
+His words, 7 Dec 2026: “I also need the walls looked at for early levels vs later levels.  The front wall is mostly gone in the
+first 5 levels but all the later city levels have that front wall.  So we need to come up with a solution that is the same across
+all the indoor levels”; shown films, his pick, 7 Dec 2026, 18:42 ET: “Full walls everywhere (Recommended)”.
+
+- WHAT WAS DIFFERENT: on floors 1 to 5 a wall is its faces alone, as high as the city's, but the top 24 px of each face fades out
+  and no wall has a top: a wall toward the eye shows the floor behind it through its top and reads as a low wall (and today the band
+  fades it besides). The city's walls stand solid to their full height, a dark top over each.
+- `look.gd FULL_WALLS` (OFF; `--fullwalls=1` for a look; it brings SEE_ONE with it, main.gd): on floors 1 to 5 every wall face is
+  made solid to its full height (its fading top laid over its own stone from 24 px below, so what is carved there stays) and every
+  wall block gets a dark top at that height (the floor's own stone darkened, grained a little, a lit line along the top of each face;
+  the flat walls across cut corners a band along their top). Painted in code into the floor's own picture sheet once, as the look
+  is laid out (25 to 50 ms on this machine; nothing more drawn, nothing more each frame). Floor 2's high walls, battlements and all,
+  are whole already; only its few low faces change. ROW_MEND's cell row is untouched.
+- WHAT HE MUST SEE BEHIND A WALL: SEE_ONE's window round him and round the nearest monster behind a wall stay as they are; and what
+  lies dropped (a word, an item, gold, a stone) and an unopened chest get a small window of their own (look.gd THING_*, the four
+  nearest within 900 px of him), so that a full wall never hides them.
+- CHECK, its films (`--only=seeone --floor=N --fullwalls=1`, then `--route=... --foe=... --thing=...` for today): one monster kept
+  waiting behind a wall and a heap of gold dropped behind one out of his reach; prints FULLWALLS floor N (pictures made full, how
+  long) and how far the monster's window and the things' windows opened.

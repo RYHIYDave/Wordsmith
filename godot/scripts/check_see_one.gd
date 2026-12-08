@@ -7,7 +7,7 @@
 ## same way (the film of today). The monsters put by; he is not harmed.
 ## WITH FULL WALLS (`--fullwalls=1`, look.gd FULL_WALLS, its films: <dir>/f<N>_full/): one monster kept, waiting where it stands, set
 ## down behind a wall that stands in front of it (in sight of the way's middle, within FOE_NEAR of it, off the way), printed as
-## foe=x,y; `--foe=x,y` sets it there (the film of today); and a word dropped behind a wall out of his reach, thing=x,y
+## foe=x,y; `--foe=x,y` sets it there (the film of today); and gold dropped behind a wall out of his reach, thing=x,y
 ## (`--thing=x,y`). And what the look made full: FULLWALLS floor N: pictures made full, in how long.
 extends RefCounted
 
@@ -24,7 +24,7 @@ var _fi := 0
 ## (how far from the way's middle the monster behind a wall is looked for, tiles; how far off the way at least)
 const FOE_NEAR := 7.0
 const FOE_OFF := 1.5
-## (the word dropped behind a wall: out of his reach as he walks the way, loot.gd PULL and a little; within THING_NEAR of its middle)
+## (the gold dropped behind a wall: out of his reach as he walks the way, loot.gd PULL and a little; within THING_NEAR of its middle)
 const THING_OFF := 3.8
 const THING_NEAR := 10.0
 var _foe = null
@@ -73,23 +73,26 @@ func run(main, hero, dir: String) -> void:
 			f = Vector2(float(q[0]), float(q[1]))
 		else:
 			f = _foe_spot(L, a, b)
+			# (the city's walls are its ground's pieces, not stands.gd's walls: there, behind any tall thing of the place)
+			if f == Vector2.INF:
+				f = _foe_spot(L, a, b, Vector2.INF, FOE_OFF, FOE_NEAR, false)
 		if f == Vector2.INF:
 			print("SEEONE floor %d: no monster's place behind a wall found" % n)
 		else:
 			_foe = _keep_one(f)
 			print("SEEONE floor %d (%s) foe=%.1f,%.1f%s" % [n, tag, f.x, f.y, "" if _foe != null else " (no monster to set there)"])
-		# (and a word dropped behind a wall, as one falls from a monster: what he must see, seen through its own small window)
+		# (and gold dropped behind a wall, as it falls from a monster: what he must see, seen through its own small window)
 		var g := Vector2.INF
 		if M._arg("thing") != "":
 			var q: PackedStringArray = M._arg("thing").split(",")
 			g = Vector2(float(q[0]), float(q[1]))
 		else:
 			g = _foe_spot(L, a, b, f, THING_OFF, THING_NEAR)
+			if g == Vector2.INF:
+				g = _foe_spot(L, a, b, f, THING_OFF, THING_NEAR, false)
 		if g != Vector2.INF:
-			for k in M.loot.pics:
-				if str(k).begins_with("word:"):
-					M.loot._word(g, str(k).substr(5), true)
-					break
+			# (a heap of gold: a word would bring the guide's lesson over the films)
+			M.loot._drop("gold", g, "gold:2", {"amount": 40})
 			print("SEEONE floor %d (%s) thing=%.1f,%.1f" % [n, tag, g.x, g.y])
 	# (his way: from a, on to b and back to a, the camera settled first; the floor's title gone)
 	h.world = a
@@ -153,7 +156,7 @@ func _route(L) -> Array:
 
 ## (FULL_WALLS' films) A place for a monster behind a wall: open ground he can stand on, something of the place in front of it (look.gd
 ## one_in_front, a wall), in sight of the way's middle, within FOE_NEAR of it and FOE_OFF off the way; the nearest to the way's middle.
-func _foe_spot(L, a: Vector2, b: Vector2, skip := Vector2.INF, off := FOE_OFF, near := FOE_NEAR) -> Vector2:
+func _foe_spot(L, a: Vector2, b: Vector2, skip := Vector2.INF, off := FOE_OFF, near := FOE_NEAR, walls := true) -> Vector2:
 	var map = M.map
 	var mid := (a + b) * 0.5
 	var best := Vector2.INF
@@ -168,7 +171,7 @@ func _foe_spot(L, a: Vector2, b: Vector2, skip := Vector2.INF, off := FOE_OFF, n
 			var t := clampf((w - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 			if w.distance_to(a + (b - a) * t) < off:
 				continue
-			if L.one_in_front(w, true) == 0 or not M._monsters.sees(mid, w):
+			if L.one_in_front(w, walls) == 0 or not M._monsters.sees(mid, w):
 				continue
 			best = w
 			bd = d
