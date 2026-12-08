@@ -1004,3 +1004,140 @@ export function fmCarry(move: FmMove, t: number): number {
 
 /** (for his pictures: where his tools are at a pose) */
 export { chiselPoint, chiselButt, malletHead, inReach, BUTT, cross };
+
+// =================================================================================================
+// THE TWO-HANDED BLOW (his pick, 8 Dec 2026, of his stone arms: “Stone arms, one swing first”; his words of the arms before it, “His
+// arm doesn't bend correctly and he's stiff as a board” and “No his arm mechanics are all messed up”). A SLEDGEHAMMER BLOW as a man
+// strikes one, straight down in front of him: BOTH HANDS ON THE HAFT the whole way (his left at its end, his right up it), never
+// sliding; the mallet going only up and over and down along the line he faces, never round his side. (a) READY, the mallet held low
+// across him; (b) THE WIND-UP, both arms raising it straight up in front of him and back over his head, elbows bent and pointing forward
+// and up, his body arched back, his weight going onto his back foot; (c) THE TOP, the mallet's head hung behind his head, held there
+// trembling (the warning); (d) THE STRIKE, lightning quick: his arms thrown out, his body bending forward, the mallet coming straight
+// down, his weight onto his front foot, his knees giving; (e) THE IMPACT, its head into the floor before him, his arms near straight,
+// his back bent, held a tenth of a second (Movement 7); (f) THE RECOVERY, the mallet lifted out and his body back up, settling into
+// ready. His feet stay where they stand (FEET GRIP THE FLOOR).
+
+/** Where along the haft his right fist grips, from its end (his left is at its end). */
+export const SMASH_GRIP = 18;
+/** His stance for it: his left foot forward, his right back. */
+export const SMASH_FEET: { footL: V3; footR: V3 } = { footL: [8, 12, 5], footR: [-11, -12, 5] };
+/** A moment of the blow: the haft's way (`theta` degrees up from straight before him, over the top and back past 90; `yaw` degrees to
+ * his left), where his left fist holds its end (`butt`, his own lengths over the floor point under him), his body, which way his elbows
+ * point (his chest's own lengths: forward, to his left, up; his right's the same to his right). */
+interface SmashKey {
+  t: number;
+  e: Ease;
+  theta: number;
+  yaw: number;
+  butt: V3;
+  hip: V3;
+  lean: number;
+  hipLean: number;
+  twist: number;
+  headUp: number;
+  elbow: V3;
+}
+const SK = (t: number, e: Ease, theta: number, yaw: number, butt: V3, hip: V3, lean: number, hipLean: number, twist: number, headUp: number, elbow: V3): SmashKey => ({ t, e, theta, yaw, butt, hip, lean, hipLean, twist, headUp, elbow });
+/** The blow's keys. */
+const SMASH_KEYS: readonly SmashKey[] = [
+  // (a) ready: low across him, its head down by his right knee
+  SK(0.0, 'io', -55, -15, [17, 4, 74], [0, 0, -3], 6, 3, 0, -6, [-0.55, 0.75, -0.35]),
+  SK(0.15, 'io', -55, -15, [17, 4, 74], [0, 0, -3], 6, 3, 0, -6, [-0.55, 0.75, -0.35]),
+  // (lifted up before him, its head coming up over his hands)
+  SK(0.38, 'io', 45, -4, [18, 3, 89], [-2, -1, -2], -2, 0, 0, -2, [-0.25, 0.6, -0.75]),
+  // (his fists going up past his face, his elbows out and down under them)
+  SK(0.54, 'io', 80, 0, [14, 2, 98], [-4, -2, -1.5], -7, -2, 0, -6, [0.1, 0.85, -0.5]),
+  // (b) the wind-up: up over his head and going back, his elbows come forward and up, his body arching back, his weight going back
+  SK(0.7, 'io', 125, 0, [3, 2, 112], [-5, -2, -2], -10, -3, 0, -10, [0.25, 0.55, 0.8]),
+  // (c) the top: its head hung behind his head; held, trembling
+  SK(0.9, 'out', 203, 0, [-7, 2, 122], [-6, -2, -2.5], -13, -5, 0, -15, [-0.5, 0.4, 0.77]),
+  SK(1.12, 'io', 205, 0, [-8, 2, 122], [-6, -2, -3], -14, -5, 0, -16, [-0.5, 0.4, 0.77]),
+  // (d) the strike: thrown over and down, lightning quick
+  SK(1.19, 'in', 25, 0, [28, 2, 97], [3, 0, -6], 12, 4, 0, 2, [0.15, 0.85, 0.15]),
+  // (e) the impact: its head into the floor before him
+  SK(1.25, 'out', -48, 0, [26, 1, 48], [8, 1, -12.5], 45, 14, 0, 20, [-0.3, 0.9, -0.25]),
+  SK(1.38, 'io', -48, 0, [26, 1, 48], [8, 1, -12.5], 46, 14, 0, 20, [-0.3, 0.9, -0.25]),
+  // (f) the recovery: lifted out of the floor, his body coming back up
+  SK(1.85, 'io', -36, -10, [22, 3, 63], [3, 0, -7], 18, 7, 0, 0, [-0.45, 0.8, -0.35]),
+  SK(2.3, 'io', -55, -15, [17, 4, 74], [0, 0, -3], 6, 3, 0, -6, [-0.55, 0.75, -0.35]),
+];
+/** How long the blow is; its six key moments, for its pictures. */
+export const SMASH_LONG = 2.3;
+export const SMASH_MOMENTS: readonly { name: string; t: number }[] = [
+  { name: 'Ready', t: 0.0 },
+  { name: 'Wind-up', t: 0.7 },
+  { name: 'Top', t: 1.0 },
+  { name: 'Strike', t: 1.19 },
+  { name: 'Impact', t: 1.3 },
+  { name: 'Recover', t: 1.85 },
+];
+/** The haft's way at a moment of the blow. */
+function haftWay(theta: number, yaw: number): V3 {
+  const th = theta * D;
+  const y = yaw * D;
+  return [Math.cos(th) * Math.cos(y), Math.cos(th) * Math.sin(y), Math.sin(th)];
+}
+/** The blow's own reckoning at `t`: each of its numbers eased from key to key. */
+function smashAt(t: number): SmashKey {
+  const K = SMASH_KEYS;
+  if (t <= K[0].t) return K[0];
+  for (let i = 1; i < K.length; i++) {
+    if (t <= K[i].t) {
+      const a = K[i - 1];
+      const b = K[i];
+      const k = eased(b.e, (t - a.t) / Math.max(1e-6, b.t - a.t));
+      return {
+        t,
+        e: b.e,
+        theta: lerp(a.theta, b.theta, k),
+        yaw: lerp(a.yaw, b.yaw, k),
+        butt: lerp3(a.butt, b.butt, k),
+        hip: lerp3(a.hip, b.hip, k),
+        lean: lerp(a.lean, b.lean, k),
+        hipLean: lerp(a.hipLean, b.hipLean, k),
+        twist: lerp(a.twist, b.twist, k),
+        headUp: lerp(a.headUp, b.headUp, k),
+        elbow: slerp(a.elbow, b.elbow, k),
+      };
+    }
+  }
+  return K[K.length - 1];
+}
+/** HIM IN THE BLOW, `t` seconds in (round and round, for its pictures). */
+export function fmSmash(t0: number): FmPose {
+  const t = ((t0 % SMASH_LONG) + SMASH_LONG) % SMASH_LONG;
+  const k = smashAt(t);
+  const dir = haftWay(k.theta, k.yaw);
+  // (the striking face: square to the haft, along the way the head goes down)
+  const face = norm(cross(dir, [Math.sin(k.yaw * D), -Math.cos(k.yaw * D), 0]));
+  // (held at the top, trembling with the strain: a pixel's jitter, a frame at a time)
+  const held = t > 0.94 && t < 1.12;
+  const fr = Math.round(t * FM_FPS);
+  const j = (n: number): number => (held ? (hash(fr, n, 4411) - 0.5) * 1.4 : 0);
+  const butt = add(k.butt, [j(1), j(2) * 0.4, j(3)]);
+  const hip = add(k.hip, [0, 0, j(4) * 0.4]);
+  // (what hangs off him left behind by his going)
+  const was = smashAt(Math.max(0, t - 1 / 15));
+  const v = sub(k.hip, was.hip);
+  const dl = k.lean - was.lean;
+  return {
+    ...FM_STAND,
+    ...SMASH_FEET,
+    breath: 0.5 + 0.5 * Math.sin(t * 2.6),
+    hip,
+    lean: k.lean,
+    hipLean: k.hipLean,
+    twist: k.twist,
+    roll: j(5) * 0.5,
+    headUp: k.headUp,
+    headTurn: 0,
+    handR: sub(add(butt, mul(dir, SMASH_GRIP)), hip),
+    mallet: dir,
+    face,
+    grip: SMASH_GRIP,
+    twoHand: 0,
+    elbowL: k.elbow,
+    elbowR: [k.elbow[0], -k.elbow[1], k.elbow[2]],
+    swing: [Math.max(-12, Math.min(12, -v[0] * 0.6 - dl * 0.3)), 0, Math.max(-4, Math.min(6, -v[2] * 0.5))],
+  };
+}
