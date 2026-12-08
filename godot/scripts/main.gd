@@ -869,7 +869,7 @@ static var levels2_arg := false
 ## yard as today, THE CARVERS' FLOOR off the second bend (the half-cut golems in its walls, the foreman at its back on the cutting bed,
 ## his strongbox behind him: act1/quarry_carvers.gd), a lookout before the boss's cut; the Unfinished, his terrace and fight as today.
 ## Its pay held (loot.gd PAY_HELD). The switch the design calls LEVELS3. PICTURES FIRST: off until his yes; `--longer=6`.
-const LONGER := {2: true, 3: true, 4: true, 5: true, 6: false, 7: true, 8: true, 10: true}
+const LONGER := {2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 10: true}
 static var longer_arg := []
 ## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
 static var longer_off := []
