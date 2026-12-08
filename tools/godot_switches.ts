@@ -27,7 +27,8 @@ export function gameSwitches(): void {
     const ns = process.env.WS_LONGER.split(',').map(Number);
     for (const n of ns) LONGER.floors[n] = true;
     // (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH: WS_LONGER=4, not a remade floor either)
-    if (ns.some((n) => n !== 3 && n !== 4 && n !== 5)) LEVELS2.on = true;
+    // (FLOOR 6 LONGER, THE BIGGER QUARRY: WS_LONGER=6, not a remade floor either)
+    if (ns.some((n) => n !== 3 && n !== 4 && n !== 5 && n !== 6)) LEVELS2.on = true;
   }
   // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: WS_CELL_ROW=1, floor 2 laid bigger with its row)
   if (typeof process !== 'undefined' && process.env.WS_CELL_ROW === '1') CELL_ROW.on = true;

@@ -351,7 +351,10 @@ console.log(`layout: seed ${seed}, ${L.w}x${L.h}, ${count(1)} floor / ${count(2)
 // out of their mouths into his square first (game/act1_rules/crier.ts spotsFor). Written beside the layout, only for a floor that
 // has one. ---
 if (level.land) {
-  const areas = level.land.areas.map((a) => ({ role: a.role, room: a.room, blob: { ...a.blob } }));
+  const areas = level.land.areas.map((a) => ({ role: a.role, room: a.room, blob: { ...a.blob }, ...(a.stretch !== undefined ? { stretch: a.stretch } : {}) }));
+  // (FLOOR 6 LONGER, THE BIGGER QUARRY: its own places' rooms, the carvers' floor, the lookout and the spoil pit: act1/quarry_carvers.gd)
+  const Q6 = level.land.quarry;
+  const quarry = Q6 ? { carvers: level.land.areas[Q6.carvers].room, lookout: level.land.areas[Q6.lookout].room, spoil: level.land.areas[Q6.spoil].room } : null;
   const lanes = level.land.lanes.map((l) => ({ w: l.w, pts: l.pts.map(([x, y]) => [x, y]) }));
   // (THE HIGH CITY, FLOOR 16: the Swan Gardens' beds gone over to nettles, each [x0, y0, x1, y1] (x1, y1 not in it): godot/scripts/act3/garden.gd)
   const garden = level.land.garden ? { nettles: level.land.garden.nettles.map((r) => [...r]) } : null;
@@ -370,6 +373,6 @@ if (level.land) {
   // trapdoor's tile, where he stands coming up), where the two grounds part: act3/tower.gd)
   const T20 = level.land.tower;
   const tower = T20 ? { split: T20.split, stair: { x: T20.stair.x, y: T20.stair.y, back: { ...T20.stair.back } }, top: { cx: T20.top.cx, cy: T20.top.cy, r: T20.top.r, trap: { ...T20.top.trap }, arrive: { ...T20.top.arrive } } } : null;
-  writeFileSync(`${OUT}/land.json`, JSON.stringify({ kind: level.land.kind, areas, lanes, ...(garden ? { garden } : {}), ...(masque ? { masque } : {}), ...(gallery ? { gallery } : {}), ...(keep ? { keep } : {}), ...(tower ? { tower } : {}) }, null, 1));
+  writeFileSync(`${OUT}/land.json`, JSON.stringify({ kind: level.land.kind, areas, lanes, ...(garden ? { garden } : {}), ...(masque ? { masque } : {}), ...(gallery ? { gallery } : {}), ...(keep ? { keep } : {}), ...(tower ? { tower } : {}), ...(quarry ? { quarry } : {}) }, null, 1));
   console.log(`land: ${level.land.kind}, ${areas.length} areas (${areas.map((a) => a.role).join(', ')}), ${lanes.length} lanes`);
 }

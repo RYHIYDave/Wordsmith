@@ -43,6 +43,7 @@ import type { CompanionGroup, CompanionKind, PetPicks } from './companions';
 import type { HazardInst } from './traps';
 import { LANE_HELP, STAIR_HELP, STEP_E, STEP_N, STEP_S, STEP_W, mayOverlap } from './height';
 import { UNREACHABLE, flowDir, flowField, lineOfSight, scatter } from './nav';
+import { QUARRY } from './longer_floors';
 import { IRONS_PACE, TURNKEY_NAME, cellRowHere, spreadRow } from './cell_row_way';
 import { armorReduction, derive } from './stats';
 import { BOSSES5, BossRules, H2_GAIT, HEADSMAN2_FIGHT, blinkedAway, bossKind, bossPace, gaitOf } from './bosses';
@@ -1837,9 +1838,14 @@ export class Game {
         this.rowPack(p, pi, rng, lot, tiers);
         return;
       }
+      // (FLOOR 6 LONGER, THE BIGGER QUARRY: the carvers' floor's own, by its table: game/longer_floors.ts QUARRY)
+      if (p.carvers) {
+        this.carversPack(p, pi, rng, lot);
+        return;
+      }
       if (MONSTER_PACKS.on && p.kind) {
         const from = this.monsters.length;
-        this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow, p.most, p.breach === 'watch');
+        this.fillPack(p.kind, p.x, p.y, p.size, p.tier, pi, rng, lot, tiers, grow, p.most, p.breach === 'watch' || !!p.unled);
         // (FLOOR 4 LONGER, THE DIGGERS' BREACH: its watch, and the lesser fleshmancer's pack: game/diggers_breach_way.ts)
         if (p.breach) for (let i = from; i < this.monsters.length; i++) this.monsters[i].breach = p.breach;
         if (royalFloor(this.depth) && p.tier !== 'champion' && royals.next() < ROYAL_TUNE.touched) {
@@ -1968,6 +1974,52 @@ export class Game {
    * the guard room's table, blue one time in four by the floor's dice, never yellow; and the turnkey's yellow pack, he its leader (the
    * skeleton champion, his name Story's: TURNKEY_NAME until then) with the floor's word for a leader, his four warders with it at half.
    */
+  /**
+   * (FLOOR 6 LONGER, THE BIGGER QUARRY: game/longer_floors.ts QUARRY) THE CARVERS' FLOOR'S OWN, as its table lays them, not grown with
+   * the levels nor by the dice (docs/gameplay/quarry_bigger.md part 4, quarry_foreman.md parts 3 and 5): the half-cut golems, each a
+   * quarry golem at QUARRY.halfcut's share of its life and pay (the loose at its share of its pace, the held still: the Godot game
+   * holds them in the wall till they are torn free); THE FOREMAN, a champion of QUARRY.foreman's kind (the art lane's hook), no words
+   * on him and one carried, always; and the rubblings at the bed's foot. Each tagged `carvers` with what it is.
+   */
+  private carversPack(p: PackSpot, pi: number, rng: RNG, lot: RNG): void {
+    const f = this.level.floor;
+    const what = p.carvers!;
+    if (what === 'foreman') {
+      const F = QUARRY.foreman;
+      const [fx, fy] = p.at?.[0] ?? [p.x, p.y];
+      const m = this.spawn(F.kind, fx, fy, pi, 2, false, rng, null);
+      m.name = F.name;
+      m.words = [];
+      m.half = undefined;
+      m.shield = 0;
+      m.life = m.maxLife = Math.round(m.maxLife * F.life);
+      m.xp = Math.round(m.xp * F.xp);
+      m.speed = MONSTERS[F.kind].speed;
+      m.carries = this.wordsFall() ? [lot.pick(wordsAt(this.power))] : [];
+      m.carvers = 'foreman';
+      // (and the rubblings at the bed's foot, lying as chips of his cutting: of his pack)
+      const [bx, by] = p.at?.[1] ?? [p.x, p.y];
+      for (const s of scatter(this.level.walk, f.w, f.h, bx, by, QUARRY.bed.n, rng)) {
+        const r = this.spawn(QUARRY.bed.kind, s.x, s.y, pi, 0, false, rng, lot);
+        r.carvers = 'bed';
+      }
+      return;
+    }
+    // (each half-cut golem where its spot is, at the foot of the pit's wall)
+    const spots = (p.at ?? [[p.x, p.y]]).map(([x, y]) => ({ x, y }));
+    for (const s of spots) {
+      const m = this.spawn(p.kind!, s.x, s.y, pi, 0, false, rng, lot);
+      if (what !== 'bed') {
+        const H = QUARRY.halfcut;
+        m.life = m.maxLife = Math.max(1, Math.round(m.maxLife * H.life));
+        m.shield = Math.round(m.shield * H.life);
+        m.xp = Math.round(m.xp * H.xp);
+        m.speed = what === 'held' ? 0 : m.speed * H.pace;
+      }
+      m.carvers = what;
+    }
+  }
+
   private rowPack(p: PackSpot, pi: number, rng: RNG, lot: RNG, tiers: RNG): void {
     const f = this.level.floor;
     const R = p.row!;

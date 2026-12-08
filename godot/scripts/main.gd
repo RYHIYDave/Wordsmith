@@ -863,7 +863,13 @@ static var levels2_arg := false
 ## heap of bones and slides it, the tide of the dead coming out of the breach onto the main way until he falls, the miners' strongbox
 ## opening as he does (diggers_breach.gd lay_floor, minifm.gd `breach`; its look the art lane's, not yet seen by him). The boss and
 ## the lever gates as today. Its own switch, on at his yes to its pictures (4 Dec 2026: “Yes, put it in (Recommended)”); `--longer=4`.
-const LONGER := {2: true, 3: true, 4: true, 5: true, 7: true, 8: true, 10: true}
+## FLOOR 6 LONGER, THE BIGGER QUARRY (docs/gameplay/quarry_bigger.md; his words, 30 Nov 2026: “The quarry is way too small of a
+## level.  You aren’t in it long enough.”; 7 Dec 2026: “Quarry back on (Recommended)”): the Unfinished Cut laid as three long reaches
+## of the quarry joined by two bends, an S (src/game/act1_layout.ts planWinding), the spoil pit off the first reach, the stronghold's
+## yard as today, THE CARVERS' FLOOR off the second bend (the half-cut golems in its walls, the foreman at its back on the cutting bed,
+## his strongbox behind him: act1/quarry_carvers.gd), a lookout before the boss's cut; the Unfinished, his terrace and fight as today.
+## Its pay held (loot.gd PAY_HELD). The switch the design calls LEVELS3. PICTURES FIRST: off until his yes; `--longer=6`.
+const LONGER := {2: true, 3: true, 4: true, 5: true, 6: false, 7: true, 8: true, 10: true}
 static var longer_arg := []
 ## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
 static var longer_off := []
@@ -4748,6 +4754,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
 	if _arg("only") == "longer":
 		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 6 LONGER, THE BIGGER QUARRY: check_quarry_big.gd, with --longer=6 [--film=1])
+	if _arg("only") == "quarrybig":
+		await load("res://scripts/check_quarry_big.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK, its pictures and film: check_lookouts.gd, with --longer=7 --lookouts=1)

@@ -210,7 +210,10 @@ export const FIRST5_FIGURES: readonly MonsterFigure[] = ['headsman', 'chained', 
 export const HEAVY_FIGURES: readonly MonsterFigure[] = ['headsman', 'chained', 'chained1', 'chained2', 'amalgam', 'fleshmancer', ...[...ACT1_KINDS, ...ACT2_KINDS, ...HIGH_KINDS, ...FINAL_KINDS].filter((k) => act1Fig(k)?.heavy), ...(act1Looks() as MonsterFigure[]).filter((f) => act1Fig(f)?.heavy)];
 
 /** The figure a monster is shown as. (In the rules a guardian is a brute, and more; the Chained One is one monster, as free as he is: `form`.) */
-export function figureOf(m: { kind: MonsterKind; champion: boolean; form?: number }): MonsterFigure {
+export function figureOf(m: { kind: MonsterKind; champion: boolean; form?: number; carvers?: string }): MonsterFigure {
+  // (FLOOR 6 LONGER, THE BIGGER QUARRY: the foreman is a champion of his own kind, drawn as it is, not as a lair's guardian, until the
+  // art lane's own pictures of him are in: game/longer_floors.ts QUARRY.foreman)
+  if (m.carvers === 'foreman') return m.kind as MonsterFigure;
   if (m.kind === 'chained') return m.form === 1 ? 'chained1' : m.form && m.form >= 2 ? 'chained2' : 'chained';
   // (ACT 2, THE HUSH: one of a kind's other looks, by its form: floor 13's gleaner, the Palimpsest more torn)
   const look = m.form ? act1Look(m.kind, m.form) : null;

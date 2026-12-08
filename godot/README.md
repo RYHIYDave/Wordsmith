@@ -4728,3 +4728,50 @@ all the indoor levels”; shown films, his pick, 7 Dec 2026, 18:42 ET: “Full w
 - CHECK, its films (`--only=seeone --floor=N --fullwalls=1`, then `--route=... --foe=... --thing=...` for today): one monster kept
   waiting behind a wall and a heap of gold dropped behind one out of his reach; prints FULLWALLS floor N (pictures made full, how
   long) and how far the monster's window and the things' windows opened.
+
+## Floor 6 longer, the bigger quarry (the Build agent, 8 Dec 2026; branch build/quarry-bigger; LONGER 6 OFF until his yes to the pictures)
+
+The plan: `docs/gameplay/quarry_bigger.md` (and the foreman's own, `docs/gameplay/quarry_foreman.md`). His words, 30 Nov 2026: “The
+quarry is way too small of a level.  You aren’t in it long enough.”; 7 Dec 2026: “Quarry back on (Recommended)”; his picks “13–15
+minutes (Recommended)”, “Keep levels on track (Recommended)”; of the foreman's mallet, 7 Dec 2026: “Just loot”.
+- THE SWITCH: main.gd `LONGER[6]` (false; `--longer=6` for a run), and `src/game/longer_floors.ts LONGER.floors[6]` (false) for the
+  map-maker. The design calls it LEVELS3; LONGER, made after the design was written, is the same switch for every longer floor, so it
+  is used here. Off, floor 6 is exactly today's (its files made again with it off come out the same). On, floor 6 is laid from
+  `assets/floor6v3/` and its look `looks/floor6v3*` (the stronghold's hall `looks/floor6v3_hold0*`).
+- THE FLOOR (`longer_floors.ts QUARRY`, `act1_layout.ts planWinding`, `quarryPacks`, `carversOf`; `act1_dress.ts dressCarvers`): the
+  Unfinished Cut laid as THREE REACHES joined by TWO BENDS, an S, the boss's terrace beyond the third reach through a cut; the
+  waypoint where he comes in; the SPOIL PIT off the first reach (its chests, a pack); THE STRONGHOLD's yard as today (one, its five
+  waves); THE CARVERS' FLOOR off the second bend; A LOOKOUT before the boss's cut (no monster within 12 tiles, a chest); the 35 packs
+  of the design's table along the reaches (`QUARRY.packs`), the drill-hole traps (6) and the scenes. Seed 1, in all the design's
+  windows: ground 4,558 tiles (today 2,162), the straight way 169 steps (today 90), the walk to clear 1,001, 40 packs, 244 monsters,
+  12 named, 4 chests, about 14.0 minutes by the plan's model (`WS_LONGER=6 npx tsx tools/quarry_measure.ts 1 1`).
+- THE CARVERS' FLOOR (`act1/quarry_carvers.gd`; the map-maker's `game.ts carversPack`): a pit off the second bend, dressed as where
+  the cult cuts its golems (ladders, ropes and buckets against its faces, the great hand half carved, scaffolding, blocks marked to
+  split, stacked and cut blocks, splitting tools and chippings). Eight HALF-CUT GOLEMS at its walls' foot, every other one HELD in
+  the rock (no pace, never sets off, gives way to nothing: `act1.gd`, `monsters.gd _part`) and the rest LOOSE (0.8 of a golem's
+  pace); both 0.6 of a golem's life and pay and no boulder (`qgolem.gd can`). At the back THE FOREMAN, the pack's champion, named
+  The Foreman, life about 1,266, carrying a word always; the eight rubblings of the cutting bed at his feet; his strongbox behind him.
+  THE PIT RINGS as he falls below half his life (and as he falls): every held one tears free. THE MASTER MASON'S MALLET: the first
+  time he falls for this hero, a plain piece of loot where he fell (“Just loot”): a rare of floor 6's own warriors' pieces made a
+  maul and named for the mallet (`quarry_carvers.gd mallet_piece`), once for each hero (`loot.gd mallet_taken`, saved as
+  `malletTaken`). (A Warrior finds it as his own weapon's kind, by the game's own rule, `loot.gd for_him`; it keeps its name.)
+- THE HOOKS FOR THE LANES STILL AT WORK, both in `act1/quarry_carvers.gd`, applied as the floor's file is laid (`monsters.gd
+  load_floor`, `QuarryCarvers.dress`): `FOREMAN` {kind, figure}: the art lane's foreman (branch art/quarry-foreman) drops in by
+  naming his kind (its rules in monster.gd ACT1, its def in the file's `defs`) and his baked figure; until then the quarry golem's
+  figure stands in. On the map-maker's side his record is `QUARRY.foreman` (kind, name, life, pay). `TERRACE_BOSS` {kind, figure}:
+  THE ONE PLACE THAT NAMES WHO STANDS ON THE TERRACE; "" keeps what the file lays, the Unfinished as today (the exporter's “boss as
+  today”, his fight untouched). His spot: `floor6v3/layout.json boss` and `floor6v3/boss.json perch`. A new boss for the quarry
+  goes there by naming his kind and figure.
+- THE PAY HELD (loot.gd PAY_HELD, part f): floor6v3's `payHeld` {from floor6, old 3,961, new 7,508}: factor 0.607; the floor's
+  monsters as laid pay 4,555, 15% more than today's; the boss his own. With every longer floor on, the model brings him into floor 7
+  at level 12 (its band 11 to 12; 11 with them off).
+- HOW IT IS MADE: `WS_LONGER=6 WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 6`, `tools/godot_holds.ts 1` (with `WS_FLOORS=6`),
+  `tools/godot_boss_ground.ts 1 6`; the look by `node tools/godot_record.mjs 6 [--hold 0] --suffix v3 --page <page>`, the page built
+  (`tools/build_to.mjs`) with `LONGER.floors[6]` true in the sources for the build alone. `land.json` now carries `quarry` (the
+  carvers', lookout's and spoil pit's rooms) and each area's `stretch` (0 to 4: reach 1, bend 1, reach 2, bend 2, reach 3).
+- THE CHECKS: `--only=quarrybig --longer=6 [--film=1]` (`check_quarry_big.gd`: today's floor and the bigger one in numbers, every
+  monster on ground and reached, every pack, chest, area, the gate, the waypoint and the boss's ground reached; the walk from the
+  waypoint to the boss; the pay held; the boss as today's on his perch; the carvers' floor, its held ones standing, no boulder, the
+  pit ringing, the mallet once and saved; the lookout's quiet; the stronghold opened, entered, its first wave come; pictures; with
+  `--film=1` a walk through it, frames in `<dir>/film`); `--only=payheld` (floor 6 among its floors); `--only=floor2holes --floor=6
+  --longer=6` (the black-holes walk, now for any floor).
