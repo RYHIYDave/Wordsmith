@@ -428,6 +428,11 @@ func _into_ground(boss) -> bool:
 
 ## His gate down behind the hero, the boss says his line, and his name comes up across the screen.
 func _intro(boss) -> void:
+	# (FLOOR 6'S UNFINISHED MADE AGAIN, his switch on: he tears himself out of the wall, his own opening, in place of the wait and the
+	# line; his roar and his name as he rises: act1/unfinished.gd cine_intro)
+	if boss.h2 != null and boss.h2.has_method("cine_intro") and boss.h2.cine_intro(boss):
+		intro_t = 0.0
+		return
 	intro_t = INTRO
 	var lines: Array = LINES.get(boss.kind, [])
 	if not lines.is_empty():

@@ -145,7 +145,7 @@ let zbuf = new Float32Array(0);
 let idbuf = new Int16Array(0);
 
 const VIEWS: Record<string, { rows: M3; back: M3; eye: V3 }> = {};
-function viewOf(view: PaintView): { rows: M3; back: M3; eye: V3 } {
+export function viewOf(view: PaintView): { rows: M3; back: M3; eye: V3 } {
   const have = VIEWS[view];
   if (have) return have;
   const ex = project([1, 0, 0], view);

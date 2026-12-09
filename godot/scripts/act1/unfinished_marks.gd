@@ -32,6 +32,72 @@ const BLOCK_FLY_Z := 44.0
 const CRASH_FOR := 1.4
 ## (art/palette.ts P.black)
 const BLACK := Color("#07050a")
+## MADE AGAIN (act1/unfinished.gd UF2; his word, 8 Dec 2026: “Redo means redo, not reuse”): what he throws, sends rolling and lays on
+## the floor, his own pictures on a sheet of his own (tools/godot_bake_unfinished2_fx.py: assets/fx/uf2fx.png, uf2fx.json): his block,
+## a slab of the cliff's stone, tumbling, lying, cracked through; his boulder, rough-cut, rolling; the terrace cracked under his foot and
+## his fist, its fire cooling; the crash where his rocks come down. And his own warnings in place of the game's rings and lines: the
+## stomp's cracks racing out, glowing, where it will land; his fist's shadow growing where it will fall; dust and pebbles running down
+## a boulder's lane before it.
+const FX2 := "res://assets/fx/uf2fx"
+## (his boulder's round, his own lengths: 22; how far it rolls an eighth of a turn, tiles)
+const ROUND2 := 2.0 * PI * 22.0 / TILE3
+static var _fx2 = null
+static var _tex2: Texture2D = null
+
+
+static func fx2() -> Dictionary:
+	if _fx2 == null:
+		_fx2 = JSON.parse_string(FileAccess.get_file_as_string(FX2 + ".json")) if FileAccess.file_exists(FX2 + ".json") else {"pics": {}}
+		_tex2 = load(FX2 + ".png") if ResourceLoader.exists(FX2 + ".png") else null
+	return _fx2
+
+
+## One of his own pictures drawn on the floor, its floor point at `at` (tiles), tinted `tint`.
+static func _pic2(P, name: String, at: Vector2, tint := Color(1, 1, 1, 1)) -> void:
+	var q = fx2()["pics"].get(name)
+	if q == null or _tex2 == null or tint.a <= 0.0:
+		return
+	var o := Iso.to_screen(at.x, at.y)
+	P.draw_texture_rect_region(_tex2, Rect2(o + Vector2(q[4], q[5]), Vector2(q[2], q[3])), Rect2(q[0], q[1], q[2], q[3]), tint)
+
+
+## One of his own pictures standing among the figures for a mark (kept under `key`, gone with it): as perils.gd _film_set sets one.
+static func _stand2(P, p: Dictionary, key: String, name: String, at: Vector2, depth: float, flip := false, high := 0.0) -> void:
+	var q = fx2()["pics"].get(name)
+	if q == null or _tex2 == null or P.stands == null:
+		_hide(p, key)
+		return
+	var s = p.get(key)
+	if s == null or not is_instance_valid(s):
+		s = P._film_sprite()
+		p[key] = s
+	var scr := Iso.to_screen(at.x, at.y)
+	s.visible = true
+	s.texture = _tex2
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.flip_h = flip
+	s.position = Vector2(scr.x, depth * 16.0)
+	s.offset = Vector2(-(float(q[4]) + float(q[2])) if flip else float(q[4]), float(q[5]) + scr.y - depth * 16.0 - 2.0 * high)
+
+
+## A shadow on the floor, his own (made again): dithered on the game's grain, `k` 0 faint and small to 1 dark and `wide` (half, game
+## pixels) as wide as it gets.
+static func _shadow2(P, at: Vector2, k: float, wide: float) -> void:
+	var o := (Iso.to_screen(at.x, at.y) / 2.0).round() * 2.0
+	var rx := (3.0 + (wide - 3.0) * k) * 2.0
+	var ry := rx / 2.0
+	var dark := 0.2 + 0.6 * k
+	var y := -ry
+	while y <= ry:
+		var x := -rx
+		while x <= rx:
+			var d := Vector2(x / rx, y / ry).length()
+			if d <= 1.0:
+				var b := (int(x / 2.0) & 3) * 4 + (int(y / 2.0) & 3)
+				if float((b * 7) % 16) / 16.0 < dark * (1.2 - d):
+					P.draw_rect(Rect2(o + Vector2(x, y), Vector2(2, 2)), Color(BLACK, 0.55))
+			x += 2.0
+		y += 2.0
 
 
 static func step(P, p: Dictionary, dt: float) -> bool:
@@ -47,8 +113,14 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
 			if UFR.move_of(a) != "stomp" or float(src.h2.act["t"]) >= float(a["hit"]):
 				return false
+		"unfinished:fist":
+			if src == null or not is_instance_valid(src) or src.dead or src.state != "act" or src.h2.act == null:
+				return false
+			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
+			if UFR.move_of(a) != "slam" or float(src.h2.act["t"]) >= float(a["hit"]):
+				return false
 		"unfinished:block":
-			var H: Dictionary = UFR.UF["hurl"]
+			var H: Dictionary = UFR.uf()["hurl"]
 			if int(p["done"]) == 0 and t >= float(p["hit"]):
 				# (it lands: what is under it is struck, and thrown off)
 				p["done"] = 1
@@ -86,7 +158,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			if int(p["d"]) != 0 and float(p["dur"]) - t <= float(H["crumble"]):
 				gone(P, p)
 		"unfinished:lane":
-			var S: Dictionary = UFR.UF["slide"]
+			var S: Dictionary = UFR.uf()["slide"]
 			# (the boulder comes down off the cliff, then rolls: harming the hero once if it meets him; breaking where the floor ends,
 			# on a wall or on a hurled block)
 			if t >= float(p["hit"]) + float(S["drop"]) and int(p["done"]) != 2:
@@ -99,7 +171,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					var d := was + roll * s / steps
 					var q := Vector2(p["a"], p["b"]) + f * d
 					var ahead := q + f * float(S["r"]) * 0.5
-					var blocked: bool = d >= float(p["c"]) or not map.walkable(floori(ahead.x), floori(ahead.y)) or _on_block(P, q, float(S["r"]) + float(UFR.UF["hurl"]["half"]))
+					var blocked: bool = d >= float(p["c"]) or not map.walkable(floori(ahead.x), floori(ahead.y)) or _on_block(P, q, float(S["r"]) + float(UFR.uf()["hurl"]["half"]))
 					p["x"] = q.x
 					p["y"] = q.y
 					p["d"] = d
@@ -151,6 +223,9 @@ static func gone(P, p: Dictionary) -> void:
 
 static func stands(P, p: Dictionary) -> void:
 	var t: float = p["t"]
+	if UFR.UF2:
+		_stands2(P, p, t)
+		return
 	match str(p["a1"]):
 		"unfinished:block":
 			if not P.has_film("uf_block"):
@@ -161,13 +236,13 @@ static func stands(P, p: Dictionary) -> void:
 					_hide(p, "fx_stand")
 					return
 				var k := A1.clamp01((t - float(p["c"])) / maxf(0.01, float(p["hit"]) - float(p["c"])))
-				var from := Vector3(float(p["a"]) * TILE3, float(p["b"]) * TILE3, float(UFR.UF["hurl"]["from"][2]) * TILE3)
+				var from := Vector3(float(p["a"]) * TILE3, float(p["b"]) * TILE3, float(UFR.uf()["hurl"]["from"][2]) * TILE3)
 				var to := Vector3(float(p["x"]) * TILE3, float(p["y"]) * TILE3, BLOCK_Z)
 				var q := from.lerp(to, k)
 				q.z += 70.0 * sin(PI * k)
 				var w := Vector2(q.x, q.y) / TILE3
 				P._film_one(p, "fx_stand", P._still("uf_block", "stand", floori((t - float(p["c"])) * 12.0) % 4), w, w.x + w.y, false, (q.z - BLOCK_FLY_Z) / 2.0)
-			elif float(p["dur"]) - t > float(UFR.UF["hurl"]["crumble"]) * 0.5:
+			elif float(p["dur"]) - t > float(UFR.uf()["hurl"]["crumble"]) * 0.5:
 				# (lying where it fell: cover)
 				P._film_one(p, "fx_stand", P._still("uf_block", "stand", 4), Vector2(p["x"], p["y"]), float(p["x"]) + float(p["y"]))
 			else:
@@ -178,9 +253,39 @@ static func stands(P, p: Dictionary) -> void:
 				return
 			# (the boulder dropping off the cliff's foot, then rolling down its lane: painted rolling along the floor's y; along its x,
 			# turned over)
-			var u := A1.clamp01((t - float(p["hit"])) / float(UFR.UF["slide"]["drop"]))
+			var u := A1.clamp01((t - float(p["hit"])) / float(UFR.uf()["slide"]["drop"]))
 			var i := floori(float(p["d"]) / ROUND * 8.0) % 8
 			P._film_one(p, "fx_stand", P._still("uf_boulder", "stand", i), Vector2(p["x"], p["y"]), float(p["x"]) + float(p["y"]), float(p["fx"]) > 0.5, DROP_HIGH * (1.0 - u) * (1.0 - u))
+
+
+## (MADE AGAIN) His block tumbling through the air and lying, then cracked through as it crumbles; his boulder dropping in and rolling.
+static func _stands2(P, p: Dictionary, t: float) -> void:
+	var H: Dictionary = UFR.uf()["hurl"]
+	match str(p["a1"]):
+		"unfinished:block":
+			if int(p["done"]) == 0:
+				if t < float(p["c"]):
+					_hide(p, "fx_stand")
+					return
+				var k := A1.clamp01((t - float(p["c"])) / maxf(0.01, float(p["hit"]) - float(p["c"])))
+				var from := Vector3(float(p["a"]) * TILE3, float(p["b"]) * TILE3, float(H["from"][2]) * TILE3)
+				var to := Vector3(float(p["x"]) * TILE3, float(p["y"]) * TILE3, BLOCK_Z)
+				var q := from.lerp(to, k)
+				q.z += 80.0 * sin(PI * k)
+				var w := Vector2(q.x, q.y) / TILE3
+				_stand2(P, p, "fx_stand", "block_fly%d" % (floori((t - float(p["c"])) * 14.0) % 8), w, w.x + w.y, false, (q.z - BLOCK_FLY_Z) / 2.0)
+			else:
+				var left: float = float(p["dur"]) - t
+				_stand2(P, p, "fx_stand", "block_split" if left <= float(H["crumble"]) * 1.6 else "block_lie", Vector2(p["x"], p["y"]), float(p["x"]) + float(p["y"]))
+				if left <= float(H["crumble"]) * 0.4:
+					_hide(p, "fx_stand")
+		"unfinished:lane":
+			if t < float(p["hit"]) or int(p["done"]) == 2:
+				_hide(p, "fx_stand")
+				return
+			var u := A1.clamp01((t - float(p["hit"])) / float(UFR.uf()["slide"]["drop"]))
+			var i := floori(float(p["d"]) / ROUND2 * 8.0) % 8
+			_stand2(P, p, "fx_stand", "boulder%d" % i, Vector2(p["x"], p["y"]), float(p["x"]) + float(p["y"]), float(p["fx"]) > 0.5, DROP_HIGH * (1.0 - u) * (1.0 - u))
 
 
 static func _hide(p: Dictionary, key: String) -> void:
@@ -195,16 +300,28 @@ static func draw(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	var src = p.get("src")
+	if UFR.UF2:
+		_draw2(P, p, t, at, src)
+		return
 	match str(p["a1"]):
 		"unfinished:stomp":
 			# THE STOMP'S WARNING: a ring round where its foot will come down, as far as it strikes, brightening as it holds its knee up
 			if src == null or not is_instance_valid(src) or src.h2.act == null:
 				return
 			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
-			var S: Dictionary = UFR.UF["stomp"]
+			var S: Dictionary = UFR.uf()["stomp"]
 			var T: float = src.h2.act["t"]
 			var o := A1.beside(src.world, src.face, src.h2.act["hand"], S["at"][0], S["at"][1])
 			P._sweep_ring(o.x, o.y, S["r"], A1.clamp01((T - float(S["warnFrom"])) / (float(a["hit"]) - float(S["warnFrom"]) - 0.05)), P._clock)
+		"unfinished:fist":
+			# (MADE AGAIN: where his fist will come down, a ring brightening as it is wound up over his head)
+			if src == null or not is_instance_valid(src) or src.h2.act == null:
+				return
+			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
+			var S: Dictionary = UFR.uf()["slam"]
+			var T: float = src.h2.act["t"]
+			var o := A1.beside(src.world, src.face, src.h2.act["hand"], S["fist"][0], S["fist"][1])
+			P._sweep_ring(o.x, o.y, S["r"], A1.clamp01((T - float(S.get("warnFrom", 0.4))) / (float(a["hit"]) - float(S.get("warnFrom", 0.4)) - 0.05)), P._clock)
 		"unfinished:cracks":
 			# (the terrace cracked out from under its foot, growing, then lying; fading at the last)
 			if P.has_film("uf_cracks"):
@@ -217,8 +334,8 @@ static func draw(P, p: Dictionary) -> void:
 				_shadow(P, at, 1.0 - k, 1.0, SHADOW_WIDE)
 			elif t - float(p["hit"]) < CRASH_FOR:
 				_crash(P, at, t - float(p["hit"]))
-			if int(p["done"]) != 0 and float(p["dur"]) - t <= float(UFR.UF["hurl"]["crumble"]):
-				_crash(P, at, 0.3 + float(UFR.UF["hurl"]["crumble"]) - (float(p["dur"]) - t))
+			if int(p["done"]) != 0 and float(p["dur"]) - t <= float(UFR.uf()["hurl"]["crumble"]):
+				_crash(P, at, 0.3 + float(UFR.uf()["hurl"]["crumble"]) - (float(p["dur"]) - t))
 		"unfinished:lane":
 			# (the lane marked on the floor, the way the boulder will roll, till it has gone by; then where it broke)
 			if int(p["done"]) != 2:
@@ -226,6 +343,85 @@ static func draw(P, p: Dictionary) -> void:
 				P._aim_line(s, s + Vector2(p["fx"], p["fy"]) * float(p["c"]), A1.clamp01(t / 0.35), P._clock)
 			else:
 				_crash(P, at, 0.2 + (t - float(p["hit"])))
+
+
+## (MADE AGAIN) His warnings and what he leaves on the floor.
+static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
+	var U: Dictionary = UFR.uf()
+	match str(p["a1"]):
+		"unfinished:stomp", "unfinished:fist":
+			# HIS WARNINGS: where his foot will come down, the cracks racing out from it, glowing pink, brighter as his knee rises; where
+			# his fist will fall, its shadow growing darker and wider, and the small cracks under it waking
+			if src == null or not is_instance_valid(src) or src.h2.act == null:
+				return
+			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
+			var T: float = src.h2.act["t"]
+			var stomp: bool = p["a1"] == "unfinished:stomp"
+			var S: Dictionary = U["stomp"] if stomp else U["slam"]
+			var pt: Array = S["at"] if stomp else S["fist"]
+			var o := A1.beside(src.world, src.face, src.h2.act["hand"], pt[0], pt[1])
+			var from := float(S.get("warnFrom", 0.4))
+			var k := A1.clamp01((T - from) / (float(a["hit"]) - from - 0.05))
+			if k <= 0.0:
+				return
+			var pulse := 0.85 + 0.15 * sin(P._clock * 18.0)
+			if not stomp:
+				_shadow2(P, o, k, float(S["r"]) * 16.0)
+			_pic2(P, ("warn_%d" if stomp else "warn_s_%d") % mini(3, floori(k * 4.5)), o, Color(1, 1, 1, (0.35 + 0.55 * k) * pulse))
+		"unfinished:cracks":
+			# THE TERRACE CRACKED under his foot or his fist: opening, its fire cooling, lying; fading at the last (1.5 s)
+			var big: bool = not p.get("small", false)
+			var n := mini(3, floori(t / 0.06)) if t < 0.24 else mini(7, 4 + floori((t - 0.24) / 0.5))
+			_pic2(P, ("cracks_%d" if big else "cracks_s_%d") % n, at, Color(1, 1, 1, A1.clamp01((float(p["dur"]) - t) / 1.5)))
+		"unfinished:block":
+			if int(p["done"]) == 0:
+				# (where it will come down: its shadow, faint as it is held up, darker and wider as it falls)
+				var c: float = p["c"]
+				var k := 0.12 * A1.clamp01(t / 0.3) if t < c else 0.12 + 0.88 * A1.clamp01((t - c) / maxf(0.01, float(p["hit"]) - c))
+				_shadow2(P, at, k, SHADOW_WIDE)
+			elif t - float(p["hit"]) < CRASH_FOR:
+				_crash2(P, at, t - float(p["hit"]))
+		"unfinished:lane":
+			# THE BOULDER'S LANE, before it: dust and pebbles running down it from the cliff's foot, more of the lane stirring as it comes
+			if int(p["done"]) != 2:
+				var s := Vector2(p["a"], p["b"])
+				var f := Vector2(p["fx"], p["fy"])
+				var long: float = p["c"]
+				var come := A1.clamp01(t / maxf(0.2, float(p["hit"])))
+				var gone: float = float(p["d"]) if t >= float(p["hit"]) else -1.0
+				var n := floori(long / 0.55)
+				for j in n:
+					var d0 := float(j) * 0.55
+					if d0 > long * (0.15 + 0.85 * come) or d0 < gone:
+						continue
+					var h0 := fmod(float(j) * 0.618, 1.0)
+					var d := d0 + fmod(t * 2.6 + h0, 0.55)
+					var w := s + f * d + Vector2(-f.y, f.x) * (h0 - 0.5) * 0.5
+					var sc := Iso.to_screen(w.x, w.y)
+					var hop := absf(sin((t * 7.0 + h0 * 6.0))) * 6.0
+					var c := ((sc / 2.0).round() * 2.0)
+					# (a puff of the cliff's dust, low)
+					var pr := 3.0 + 3.0 * h0 + 2.0 * come
+					var yy := -pr
+					while yy <= pr:
+						var xx := -pr * 1.6
+						while xx <= pr * 1.6:
+							if Vector2(xx / 1.6, yy).length() <= pr and (int(xx / 2.0 + yy / 2.0) & 1) == 0:
+								P.draw_rect(Rect2(c + Vector2(xx, yy - 2.0), Vector2(2, 2)), Color("#bcb4c4", 0.55 * (0.4 + 0.6 * come)))
+							xx += 2.0
+						yy += 2.0
+					# (a pebble hopping down it)
+					P.draw_rect(Rect2(c + Vector2(0, -4.0 - hop), Vector2(4, 4)), Color("#4a4356"))
+					P.draw_rect(Rect2(c + Vector2(0, -4.0 - hop), Vector2(2, 2)), Color("#a39bae"))
+			else:
+				_crash2(P, at, 0.2 + (t - float(p["hit"])))
+
+
+## (MADE AGAIN) Where his block comes down, or a boulder breaks: his crash, `t` seconds after.
+static func _crash2(P, at: Vector2, t: float) -> void:
+	if t < 0.0 or t >= CRASH_FOR:
+		return
+	_pic2(P, "crash_%d" % mini(20, floori(t * 15.0)), at)
 
 
 static func air(_P, _c: CanvasItem, _p: Dictionary) -> void:

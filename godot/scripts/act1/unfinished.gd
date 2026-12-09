@@ -34,8 +34,37 @@ extends "res://scripts/act1/act1.gd"
 
 const BG := preload("res://scripts/act1/boss_ground.gd")
 
+## MADE AGAIN (8 Dec 2026, his words: “I need the quarry boss redone.  He looks really bad and his attacks aren't very scary.  I do
+## like him throwing the big blocks, and then rolling the boulders down and you have to use the blocks to shield yourself from the
+## boulders.”, “I want him to be in the wall as you walk up and tears himself out to start the fight.  And I want it to be cool and
+## cinematic”; docs/mockups/unfinished_redo/README.md has every word). Behind `UF2`, OFF until his yes to its films (`--uf2=1` for a
+## run). With it on: his pictures are `unfinished2` (art/unfinished2_sculpt.ts, art/unfinished2_moves.ts; tools/unfinished2_bake.sh);
+## HE SLEEPS IN THE WALL until the hero comes into his ground, and TEARS HIMSELF OUT TO BEGIN THE FIGHT (his own opening, in place of
+## the boss's wait and line: doors.gd `_intro`): the camera drawn over to him, the hero held, the screen kicked at each break; his
+## roar and his name as he rises (unfinished_cine.gd); untouchable till he is out; out, he stands a tile and a half from the wall,
+## and two slabs of the cliff he broke lie as cover. Free from the first, he makes none of his wall's moves; his four moves are his
+## old four made a giant's (UF_2, ACTS_2): every one wound up big and struck in a flash, each landing for crushing harm; his
+## boulders come in more lanes, so that the blocks he throws are where to stand.
+static var UF2 := false
+const REDRAWN := "unfinished2"
+const CINE := preload("res://scripts/act1/unfinished_cine.gd")
+
+
+## The figure he is drawn from, the switch as it is (monsters.gd load_floor).
+static func figure_of(figure: String) -> String:
+	return REDRAWN if UF2 and figure == "unfinished" else figure
+
+
+## His numbers, the switch as it is.
+static func uf() -> Dictionary:
+	return UF_2 if UF2 else UF
+
+
+
 ## (UF_GAIT)
 const GAIT := {"pace": 0.9, "cycle": 3.0, "setOff": 1.0, "halt": 1.0, "stopAt": 2.0, "slack": 0.8, "trueBack": false}
+## (MADE AGAIN: his own gait, on his walk's pictures: 0.9 tiles a second, his walk 3 s round; he stands a little further off)
+const GAIT_2 := {"pace": 0.9, "cycle": 3.0, "setOff": 1.0, "halt": 1.0, "stopAt": 2.3, "slack": 1.0, "trueBack": false}
 ## (UF: its numbers, the pictures' own where they are; tiles before it and to its left)
 const UF := {
 	"freeAt": 0.85, "turn": 0.7,
@@ -45,6 +74,30 @@ const UF := {
 	"slide": {"hits": [1.6, 2.16], "laid": [0.9, 1.6], "apart": 3.0, "waves": [[0, -2, 2], [-1, 1, -3, 3]], "speed": 4.6, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 2.6},
 	"tear": {"r": 2.6},
 }
+## (MADE AGAIN, `UF2`: his numbers on his new pictures' beats, art/unfinished2_moves.ts: the fist down 1.94 tiles before him and
+## 1.22 to his right at 1.30; the stomp's foot 1.12 before him, 1.02 to his right, at 1.30, its ring wider; the block let go of
+## from over his head, 1.94 before him and 5.0 up, at 2.0; the boulders in denser lanes and quicker; tearing out of the wall: at
+## 3.86 he crashes down onto his fist, 1.5 tiles out from the wall, what is within 2.8 of it thrown back (no harm: the hero is held
+## while he tears out), his pictures 5.7 s; two slabs of the cliff thrown out as cover, 2.4 tiles before him and 2.2 to either side)
+const UF_2 := {
+	"freeAt": 0.0, "turn": 0.0,
+	"slam": {"fist": [1.94, -1.22], "skid": [2.24, -1.26], "r": 1.35, "warnFrom": 0.45},
+	"stomp": {"at": [1.12, -1.02], "r": 3.3, "warnFrom": 0.5, "cracks": 7.0},
+	"hurl": {"tear": 0.95, "aim": 1.55, "from": [1.94, 0.0, 5.0], "least": 2.5, "most": 10.0, "wide": 0.8, "r": 1.1, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
+	"slide": {"hits": [1.85, 2.5], "laid": [1.1, 1.85], "apart": 2.6, "waves": [[0, -2, 2, -4, 4], [-1, 1, -3, 3, -5, 5]], "speed": 5.0, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 2.4},
+	"tear": {"r": 2.8, "step": 1.5, "lands": 3.86, "beats": [0.5, 0.85, 1.15, 1.45, 1.85, 2.42, 3.0, 3.22, 3.62, 3.86, 4.85], "kicks": [2, 2, 3, 3, 6, 7, 6, 9, 6, 12, 8], "slabs": [[2.4, -2.2], [2.4, 2.2]]},
+}
+## (his acts made again: a giant's, slow to come and crushing where they land; his opening, which his rules bring as the hero comes into
+## his ground; no moves of the wall's)
+## (HIS OWN TIMES, his word, 8 Dec 2026: “Redo means redo, not reuse”: art/unfinished2_moves.ts SLAM_WARP and the rest: each wind-up
+## longer than the old boss's, each blow as quick, the weight after it held longer; his waits his own)
+const ACTS_2 := [
+	{"id": "unfinished:slam", "clip": "attack", "long": 2.75, "hit": 1.5, "dmg": 3.4, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.0, "far": 3.0},
+	{"id": "unfinished:hurl", "clip": "hurl", "long": 3.55, "hit": 2.25, "dmg": 3.0, "cooldown": 7.5, "first": 1.6, "after": 0.7, "near": 2.8, "far": 10.5},
+	{"id": "unfinished:stomp", "clip": "stomp", "long": 2.85, "hit": 1.5, "dmg": 4.6, "cooldown": 8.0, "first": 4.0, "after": 1.0, "near": 0.0, "far": 3.6},
+	{"id": "unfinished:rockslide", "clip": "rockslide", "long": 3.85, "hit": 1.85, "dmg": 2.2, "cooldown": 12.0, "first": 7.0, "after": 0.9, "near": 0.0, "far": 14.0},
+	{"id": "unfinished:tear", "clip": "tearFree", "long": 5.7, "hit": 3.86, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true},
+]
 ## (UF_ACTS: free, and the same in the wall; tearing free, which the rules bring)
 const ACTS := [
 	{"id": "unfinished:slam", "clip": "attack", "long": 2.5, "hit": 1.2, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.7, "near": 0.0, "far": 2.9},
@@ -74,11 +127,11 @@ var _last_call := -1000.0
 
 
 func gait() -> Dictionary:
-	return GAIT
+	return GAIT_2 if UF2 else GAIT
 
 
 func acts() -> Array:
-	return ACTS
+	return ACTS_2 if UF2 else ACTS
 
 
 ## Is it still one with the wall? (Monster.form 0)
@@ -115,7 +168,7 @@ func _turn_to_hero(m, hero) -> void:
 	if in_wall():
 		var base := atan2(float(a1["bfy"]), float(a1["bfx"]))
 		var off := wrapf(ang - base, -PI, PI)
-		ang = base + clampf(off, -float(UF["turn"]), float(UF["turn"]))
+		ang = base + clampf(off, -float(uf()["turn"]), float(uf()["turn"]))
 	m.face = Vector2(cos(ang), sin(ang))
 
 
@@ -124,15 +177,42 @@ func can(_m, a: Dictionary, _dist: float, _los: bool) -> bool:
 
 
 func forced(m) -> int:
+	# (made again: he tears himself out as the hero comes into his ground, his opening: cine_intro)
+	if UF2:
+		return ACTS_2.size() - 1 if in_wall() and a1.get("called", false) else -1
 	if in_wall() and m.life < m.max_life * float(UF["freeAt"]):
 		return ACTS.size() - 1
 	return -1
+
+
+## (MADE AGAIN: doors.gd `_intro`) The hero has come into his ground: he tears himself out of the wall, his opening in place of the
+## boss's wait and line. True if it is his (the switch on, and he is still in the wall).
+func cine_intro(m) -> bool:
+	if not UF2 or not in_wall() or m.dead:
+		return false
+	a1["called"] = true
+	return true
+
+
+## (MADE AGAIN) Held still where the wall holds him, facing as he was carved, while he sleeps: not turned to the hero (monster.gd's
+## wait), so that his picture in the wall is never turned or flipped.
+func held_still(_m) -> bool:
+	return UF2 and in_wall()
+
+
+## (MADE AGAIN) Nothing reaches him in the wall, nor as he tears out of it.
+func reachable(_m) -> bool:
+	if not UF2:
+		return true
+	return not in_wall()
 
 
 ## Would its rules have it make an act now (as BossRules.pickAct would choose one)?
 func _any_ready(m, dist: float, hero) -> bool:
 	if forced(m) >= 0:
 		return true
+	if UF2:
+		return false
 	if m._cd > 0.0 or cds.size() != ACTS.size() or not hero.alive:
 		return false
 	var los: bool = dist < 16.0 and m.mgr.sees(m.world, hero.world)
@@ -158,6 +238,13 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	# (never set off: the wall holds it)
 	if mode != "stand":
 		mode = "stand"
+	# (made again: asleep in the wall he does nothing, faces as he was carved, till the hero comes into his ground)
+	if UF2:
+		m.face = Vector2(float(a1["bfx"]), float(a1["bfy"]))
+		if forced(m) >= 0:
+			return false
+		m.state = "chase"
+		return true
 	if cds.size() != ACTS.size():
 		cds = []
 		for a in ACTS:
@@ -178,7 +265,12 @@ func start(m, a: Dictionary, hero) -> void:
 		_turn_to_hero(m, hero)
 		act["hand"] = hand_of(GAIT["trueBack"], m.face)
 	var mv := move_of(a)
-	if mv == "tear":
+	if mv == "tear" and UF2:
+		# (his opening: facing as he was carved; the camera drawn over to him, the hero held, his roars, his name: unfinished_cine.gd)
+		m.face = Vector2(float(a1["bfx"]), float(a1["bfy"]))
+		act["hand"] = hand_of(GAIT["trueBack"], m.face)
+		CINE.begin(m, hero, float(a["long"]))
+	elif mv == "tear":
 		sound(m, "boss_roar", 1.0)
 		if m.mgr.loot != null:
 			m.mgr.loot.say("%s tears itself free of the wall" % m.title, FOE)
@@ -191,8 +283,13 @@ func start(m, a: Dictionary, hero) -> void:
 	elif mv == "stomp":
 		# (its ring of warning on the floor, while its knee is up: unfinished_marks.gd)
 		peril(m, "unfinished:stomp", m.world, {"dur": 1e9})
+	elif mv == "slam" and UF2:
+		# (made again: where his fist will come down, marked while it is wound up: unfinished_marks.gd)
+		peril(m, "unfinished:fist", m.world, {"dur": 1e9})
 	# (THE BOSSES CALL OUT THEIR BIG MOVES: the line over it)
-	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
+	if mv == "tear" and UF2:
+		pass
+	elif CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock
 		m.call_line(CALLS[a["id"]], SAY_FOR)
 
@@ -204,7 +301,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if not crossed(t0, t1, a["hit"]):
 				return
 			# (its fist comes down and skids on: what is within reach of where it goes is struck)
-			var S: Dictionary = UF["slam"]
+			var S: Dictionary = uf()["slam"]
 			var r := rel(m, hero)
 			var f := Vector2(S["fist"][0], S["fist"][1])
 			var s := Vector2(S["skid"][0], S["skid"][1])
@@ -212,12 +309,16 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if r.distance_to(f + (s - f) * k) <= float(S["r"]) + HERO_R * 0.5:
 				blow(m, hero, a["dmg"])
 				knock(hero, beside(m.world, m.face, act["hand"], f.x, f.y), 0.7)
+			if UF2:
+				# (made again: the terrace cracked where his fist came down; the screen kicked harder)
+				peril(m, "unfinished:cracks", beside(m.world, m.face, act["hand"], f.x, f.y), {"dur": 5.0, "small": true})
+				hero.kick(6.0)
 			hero.kick(4.0)
 			sound(m, "slam", 0.8)
 		"stomp":
 			if not crossed(t0, t1, a["hit"]):
 				return
-			var S: Dictionary = UF["stomp"]
+			var S: Dictionary = uf()["stomp"]
 			var c := beside(m.world, m.face, act["hand"], S["at"][0], S["at"][1])
 			if h.distance_to(c) <= float(S["r"]) + HERO_R * 0.5:
 				blow(m, hero, a["dmg"])
@@ -226,7 +327,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			hero.kick(7.0)
 			sound(m, "slam", 1.0)
 		"hurl":
-			var H: Dictionary = UF["hurl"]
+			var H: Dictionary = uf()["hurl"]
 			if crossed(t0, t1, H["tear"]):
 				# (the block torn up out of the floor before it)
 				hero.kick(2.0)
@@ -240,7 +341,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]):
 				sound(m, "swing", 1.0)
 		"rockslide":
-			var S: Dictionary = UF["slide"]
+			var S: Dictionary = uf()["slide"]
 			var way := Vector2(0, 1) if int(act["a"]) == 1 else Vector2(1, 0)
 			for w in 2:
 				var T: float = S["laid"][w]
@@ -251,20 +352,26 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					hero.kick(6.0)
 					sound(m, "slam", 1.0)
 		"tear":
+			if UF2:
+				_tearing(m, a, t0, t1, hero)
+				return
 			if not crossed(t0, t1, a["hit"]):
 				return
 			# (it rips free with a lunge: the wall's stone breaks away behind it, and what is before it is thrown back)
 			var r := rel(m, hero)
-			if r.length() <= float(UF["tear"]["r"]) and r.x > -0.5:
+			if r.length() <= float(uf()["tear"]["r"]) and r.x > -0.5:
 				blow(m, hero, a["dmg"])
 				knock(hero, m.world, 1.0)
-			m._tell({"t": "burst", "x": m.world.x, "y": m.world.y, "r": UF["tear"]["r"], "el": "phys", "style": "shock"})
+			m._tell({"t": "burst", "x": m.world.x, "y": m.world.y, "r": uf()["tear"]["r"], "el": "phys", "style": "shock"})
 			hero.kick(8.0)
 			sound(m, "explode", 0.9)
 
 
-func end(_m, a: Dictionary, _hero) -> void:
+func end(m, a: Dictionary, hero) -> void:
 	if move_of(a) != "tear":
+		return
+	if UF2:
+		_torn_out(m, hero)
 		return
 	# (free: and its moves cooling as they were in the wall)
 	a1["form"] = 1
@@ -277,20 +384,72 @@ func end(_m, a: Dictionary, _hero) -> void:
 				cds[j] = cds[i]
 
 
+## (MADE AGAIN) TEARING OUT OF THE WALL, moment by moment: the hero held where he stands; the screen kicked at each of its beats,
+## the stone heard breaking; his roars (the first his line, the second his name across the screen); as he crashes down out of it,
+## what is within reach of where he lands thrown back (held, the hero takes no harm of it).
+func _tearing(m, a: Dictionary, t0: float, t1: float, hero) -> void:
+	var T: Dictionary = UF_2["tear"]
+	hero.held = maxf(hero.held, 0.25)
+	var beats: Array = T["beats"]
+	for k in beats.size():
+		if crossed(t0, t1, float(beats[k])):
+			hero.kick(float(T["kicks"][k]))
+			if k >= 5:
+				sound(m, "slam", 0.6 + 0.04 * float(T["kicks"][k]))
+	if crossed(t0, t1, 0.5):
+		sound(m, "boss_roar", 0.5)
+	if crossed(t0, t1, 1.85):
+		sound(m, "boss_roar", 1.0)
+		var lines: Array = preload("res://scripts/doors.gd").LINES.get("unfinished", [])
+		if not lines.is_empty():
+			m.call_line(lines.pick_random(), 1.9)
+	if crossed(t0, t1, float(T["lands"])):
+		var at: Vector2 = m.world + m.face * float(T["step"])
+		if hero.world.distance_to(at) <= float(T["r"]):
+			knock(hero, at, 1.0)
+		m._tell({"t": "burst", "x": at.x, "y": at.y, "r": T["r"], "el": "phys", "style": "shock"})
+		sound(m, "explode", 0.9)
+	if crossed(t0, t1, 4.85):
+		sound(m, "boss_roar", 1.0)
+		CINE.name_card(m, 3.0)
+	var _a := a
+
+
+## (MADE AGAIN) Out of the wall: standing a tile and a half out from where he slept (his last picture there, his first here); two
+## slabs of the cliff he broke lying as cover; free; his first move a moment off.
+func _torn_out(m, hero) -> void:
+	var T: Dictionary = UF_2["tear"]
+	var f: Vector2 = m.face
+	m.world += f * float(T["step"])
+	a1["form"] = 1
+	a1.erase("called")
+	var side := Vector2(-f.y, f.x)
+	for s in T["slabs"]:
+		var to: Vector2 = m.world + f * (float(s[0]) - float(T["step"])) + side * float(s[1])
+		if not _walk_at(m, to):
+			continue
+		peril(m, "unfinished:block", to, {"t": 0.0, "hit": 0.02, "dur": 0.02 + float(UF_2["hurl"]["lies"]), "dmg": 0.0, "a": to.x, "b": to.y, "c": 0.0, "d": 0})
+	cds = []
+	for x in ACTS_2:
+		cds.append(maxf(1.2, float(x["first"])) * randf_range(0.8, 1.1))
+	m._cd = 1.0
+	CINE.finish(m, hero)
+
+
 ## (died) What it threw and sent rolling is done with: its blocks crumble, its boulders break, what was coming does not come.
 func died(m) -> void:
 	for p in m.mgr.perils.list:
 		if p["kind"] != "a1" or p.get("src") != m or not str(p["a1"]).begins_with("unfinished:"):
 			continue
 		if p["a1"] == "unfinished:block":
-			p["dur"] = minf(float(p["dur"]), float(p["t"]) + float(UF["hurl"]["crumble"])) if int(p["done"]) != 0 else float(p["t"])
+			p["dur"] = minf(float(p["dur"]), float(p["t"]) + float(uf()["hurl"]["crumble"])) if int(p["done"]) != 0 else float(p["t"])
 		elif p["a1"] == "unfinished:lane":
 			if float(p["t"]) < float(p["hit"]):
 				p["dur"] = p["t"]
 			elif int(p["done"]) != 2:
 				p["done"] = 2
 				p["hit"] = p["t"]
-				p["dur"] = float(p["t"]) + float(UF["slide"]["burst"])
+				p["dur"] = float(p["t"]) + float(uf()["slide"]["burst"])
 
 
 ## (render/act1_fx/unfinished.ts sprite) STILL ONE WITH THE WALL: its stand there, and struck there (its moves there are its acts'
@@ -298,6 +457,10 @@ func died(m) -> void:
 func shown(m) -> Dictionary:
 	if not in_wall() or m.state == "act" or m.dead:
 		return {}
+	# (made again: asleep in the wall, breathing faintly, the fire in him embers)
+	if UF2 and m.art.has(FUSED["stand"]):
+		var k: int = m.art.count(0, FUSED["stand"])
+		return {"list": FUSED["stand"], "i": floori(m._anim_t * m.art.fps(FUSED["stand"])) % k}
 	if not m.art.has(FUSED["stand"]):
 		return {}
 	if m.frozen_t > 0.0:
@@ -318,7 +481,7 @@ static func block_fly(d: float) -> float:
 ## aimOf: where the block it holds will come down: where the hero stands, as near and far as it can throw, as far round as it
 ## turns, on the floor.
 func _aim_of(m, hero) -> Vector2:
-	var H: Dictionary = UF["hurl"]
+	var H: Dictionary = uf()["hurl"]
 	var d: Vector2 = hero.world - m.world
 	var face := atan2(m.face.y, m.face.x)
 	var ang := face + clampf(wrapf(atan2(d.y, d.x) - face, -PI, PI), -float(H["wide"]), float(H["wide"]))
@@ -335,7 +498,7 @@ static func _walk_at(m, p: Vector2) -> bool:
 
 ## layLanes: THE ROCKSLIDE'S LANES of one wave, laid along `way` on the floor, each its boulder coming down `at` seconds from now.
 func _lay_lanes(m, hero, wave: int, way: Vector2, at: float, dmg: float) -> void:
-	var S: Dictionary = UF["slide"]
+	var S: Dictionary = uf()["slide"]
 	var e := Vector2(-way.y, way.x)
 	for k in S["waves"][wave]:
 		var p: Vector2 = hero.world + e * (float(k) * float(S["apart"]))

@@ -1123,6 +1123,9 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
+	if _arg("uf2") == "1":
+		preload("res://scripts/act1/unfinished.gd").UF2 = true
 	# (ON A COMPUTER THE WINDOW FITS THE SCREEN: opened maximized, its title bar and the taskbar given their room; the game fitted to
 	# it as to any window (fit_screen). His words, 27 Nov 2026, the game opened 1920 by 1080 on his computer: “k it runs but the
 	# aspect ratio is off”, asked how: “Cut off”. Not in the checks' runs, nor a phone's.)
@@ -1993,6 +1996,9 @@ func _build(where: String, arrive: String) -> void:
 		look.mend = look.MEND or _arg("mend") == "1"
 		# (seen through the same way on every floor, look.gd SEE_ONE; `--seeone=1` for its films)
 		look.see_one = look.SEE_ONE or _arg("seeone") == "1"
+		# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films)
+		if _arg("uf2") == "1":
+			preload("res://scripts/act1/unfinished.gd").UF2 = true
 		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
@@ -8007,6 +8013,10 @@ func _way_shots(h: Hero, dir: String) -> void:
 ## and twice more as it goes on; then he is struck dead and pictured fallen. Says which moves were made, and how often.
 func _boss_shots(h: Hero, dir: String) -> void:
 	var n := int(_arg("floor")) if _arg("floor") != "" else 3
+	# (FLOOR 6'S UNFINISHED MADE AGAIN, its switch on: his opening and his moves as a film, _uf2_film)
+	if n == 6 and preload("res://scripts/act1/unfinished.gd").UF2:
+		await _uf2_film(h, dir)
+		return
 	# (floors 6 and 7's bosses: a check of their own, each of their moves and phases made in turn: _boss67_shots)
 	if n == 6 or n == 7:
 		await _boss67_shots(h, dir, n)
@@ -9259,6 +9269,82 @@ func _b67_act(boss: Monster, id: String, away: float, times: Array, after := 0.6
 func _b67_snap(name: String) -> void:
 	_b67["k"] = int(_b67.get("k", 0)) + 1
 	await _snap(_b67["tag"] + "%02d_%s.png" % [_b67["k"], name])
+
+
+## FLOOR 6'S UNFINISHED MADE AGAIN (act1/unfinished.gd UF2; `--only=boss --floor=6 --uf2=1`, and Godot's own film of it with
+## `--write-movie <file.avi> --fixed-fps 30`): the hero, not to be harmed, walks up toward him asleep in the wall; he tears himself
+## out (the camera drawn over, the bars, the hero held, his roars, his name); then each of his moves made in turn, the hero set where
+## it reaches him: the fist slam, the hurled block, the stomp, the rockslide (the hero behind a block it threw), his walk after him;
+## then struck dead. Pictured at its moments; one line, UF2FILM, says what was seen.
+func _uf2_film(h: Hero, dir: String) -> void:
+	go_to("floor6", "down")
+	await _wait(1.5)
+	if sight != null:
+		sight.see_all()
+	var boss := _d_boss()
+	if boss == null:
+		print("UF2FILM: floor 6 has no boss")
+		return
+	_b67 = {"tag": dir + "/uf2_", "hits": {}, "done": {}, "missed": [], "k": 0}
+	for o in _monsters.list:
+		if is_instance_valid(o) and o != boss:
+			o.queue_free()
+	h.unhurt = true
+	var AI = boss.h2
+	var perch := boss.world
+	var base: Vector2 = boss.face
+	var asleep_list: bool = AI.in_wall()
+	# HE WALKS UP: the boss asleep in the wall
+	h.world = _free_near(perch + base * 19.0)
+	h.face = -base
+	await _b67_run(boss, 1.2)
+	await _b67_snap("asleep_far")
+	var began := func() -> bool: return AI.act != null and str(AI.acts()[AI.act["i"]]["id"]) == "unfinished:tear"
+	h.auto_dir = -base
+	await _b67_run(boss, 8.0, began)
+	h.auto_dir = Vector2.ZERO
+	var tore: bool = began.call()
+	# HE TEARS HIMSELF OUT
+	var held := false
+	for T in [0.6, 1.9, 2.5, 3.1, 3.9, 4.9, 5.6]:
+		await _b67_run(boss, 7.0, func() -> bool: return not began.call() or float(AI.act["t"]) >= T)
+		held = held or h.held > 0.0
+		await _b67_snap("tear_%.1f" % T)
+	await _b67_run(boss, 3.0, func() -> bool: return not AI.in_wall())
+	var out: bool = not AI.in_wall()
+	var stepped: float = boss.world.distance_to(perch)
+	var slabs := 0
+	for p in _monsters.perils.list:
+		if p["kind"] == "a1" and p["a1"] == "unfinished:block":
+			slabs += 1
+	await _b67_run(boss, 1.5)
+	await _b67_snap("out")
+	# HIS MOVES, each in turn
+	var made := []
+	for q in [["unfinished:slam", 2.3, [0.7, 1.3, 1.52, 1.8]], ["unfinished:hurl", 6.0, [1.0, 1.7, 2.35, 2.9]], ["unfinished:stomp", 2.2, [1.0, 1.52, 1.8]], ["unfinished:rockslide", 7.0, [1.5, 1.9, 2.55, 3.0]]]:
+		if await _b67_act(boss, q[0], q[1], q[2], 1.0):
+			made.append(q[0])
+	# HIS WALK AFTER HIM
+	for k in AI.cds.size():
+		AI.cds[k] = 99.0
+	h.world = _free_near(boss.world + base * 8.0)
+	await _b67_run(boss, 3.5)
+	await _b67_snap("walks")
+	# FALLEN
+	boss.hurt(boss.life * 10.0 + 1e6)
+	var since := 0.0
+	for T in [0.6, 1.6, 3.2, 4.8]:
+		await _b67_run(boss, T - since)
+		since = T
+		await _b67_snap("fallen_%.1f" % T)
+	print("UF2FILM figure %s; asleep in the wall %s; tore out %s, held %s, out %s, %.2f tiles from the wall, %d slabs; moves %s (missed %s); struck %s; dead %s" % [
+		boss.art.name, asleep_list, tore, held, out, stepped, slabs, made, _b67["missed"], _b67["hits"], boss.dead])
+	# (what each of his blows comes to before a hero's armour: his roll's middle times its own)
+	var mid: float = (boss.dmg_min + boss.dmg_max) / 2.0
+	var each := {}
+	for x in AI.acts():
+		each[str(x["id"]).trim_prefix("unfinished:")] = roundi(mid * float(x["dmg"]))
+	print("UF2FILM his roll %.1f to %.1f (middle %.1f), his life %d; each blow, before armour: %s" % [boss.dmg_min, boss.dmg_max, mid, roundi(boss.max_life), each])
 
 
 func _boss67_shots(h: Hero, dir: String, n: int) -> void:

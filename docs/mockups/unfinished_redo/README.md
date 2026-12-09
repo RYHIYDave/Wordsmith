@@ -1,0 +1,78 @@
+# Floor 6's boss, the Unfinished, made again
+
+Branch `art/quarry-boss`. Both queue cards: `redraw-the-stone-quarry-boss-he-looks-bad` (art) and
+`make-the-stone-quarry-boss-able-to-actually-kill` (design). Behind `UF2` (godot/scripts/act1/unfinished.gd), OFF until his yes
+to the films; `--uf2=1` turns it on for a run.
+
+## His words
+
+- 8 Dec 2026: “I need the quarry boss redone.  He looks really bad and his attacks aren't very scary.  I do like him throwing the big blocks, and then rolling the boulders down and you have to use the blocks to shield yourself from the boulders.”
+- “Also following the rules in the art ruleset”
+- “And animations being over the top, then reigned back if they are too crazy”
+- Asked which lane this chat takes: “It doesn't matter just do both it's not a big deal”
+- His look, asked: “Same idea, done right (Recommended)”. His fight, asked: “I want him to be in the wall as you walk up and tears himself out to start the fight.  And I want it to be cool and cinematic”
+- The first look (`look_1_big.png`): “Eh try again”
+- Two takes (`look_2_takes.png`: split down the middle, or a carved king rising out of the raw block): “Anywhere the rough rock is on his body I want to be in the wall before he breaks out” (read as take B, his raw rock the wall's)
+- The first opening (`tear_1.mp4`): “Bigger, more over the top, and less stiff”
+- The second (`tear_2.mp4`): “I don’t like the different colors of stone”
+- One stone, two takes (`stone_2_takes.png`): “I don’t like that the rocks are kinda lumpy and don’t match the wall behind him.”
+- The third (`tear_3.mp4`, the wall square and coursed like the cliff): asked what to change, “The wall he sleeps in, Im being told the blocks are too square.  And they don’t need grass on top”
+- The fourth (`quarry_boss_opening_4.mp4`): “Maybe slightly less jagged?  More of a pile, with small crumbles at the bottom like chunks have been cut off already”
+- The fifth (`quarry_boss_opening_5.mp4`, the wall a pile, the scree at its foot), asked whether to build it into the game: “Yes, build it (Recommended)”
+- His moves (`quarry_boss_moves_1.mp4`): “The two handed slam is really bad.  Use the hammerfist from the brawler as a reference”
+- The rockslide as a double hammerfist (`quarry_boss_hammerfist_1.mp4`): “Why don’t his go behind his head?  Are they not allowed to?  The swing is an arc, not a straight up and down motion.”
+- The second (`quarry_boss_hammerfist_2.mp4`): “Okay, but it starts either behind his body or inside his body?  Breaks the clipping rule.  Start in front, hands arc back behind his head, then arc forward to the ground.”
+- The third (`quarry_boss_hammerfist_3.mp4`): “Yes, put it in (Recommended)”
+- The first film in the game (`quarry_boss_in_game_1.mp4`), asked to switch him on: “Are these animations exactly the same as the previous boss you’re supposed to be redoing from the ground up?”, and then “Redo means redo, not reuse”. Read as: nothing kept from the old boss. The block, the boulders, the cracks and the crashes drawn new in his stone; his own warnings in place of the game's rings and lines; his moves timed new for a giant (`quarry_boss_in_game_2.mp4`).
+
+## What is made
+
+- **His body** (`src/art/unfinished2_sculpt.ts`): sculpted as the newest figures are (dev/sculpt.ts). A crowned, bearded king carved
+  in the quarry's own stone (head, chest and right arm finished and polished, its cut lines, the bracer), rising out of the raw block
+  that is still his belly, his legs and his left arm (hewn in clean planes, the drill's marks on them; a hoist rope snapped and hanging
+  from his rock wrist; iron wedges in his rock shoulder), the cult's shrieking skull burning where the carving stops and cracks of
+  its fire running through the raw rock. One stone: the cliff's lavender-grey by his perch (`UF2_STYLE.stone`, `cliff`).
+- **The wall he sleeps in**: the cliff's own face (its colours, its courses' ledges, the drill's marks hanging from them), in slabs
+  piled about him, softer cut, wider at the foot, with a scree of offcuts and crumbs about it; drawn on a sculpture of its own, without
+  his edge of light, and laid with him nearest-first.
+- **His moves** (`src/art/unfinished2_moves.ts`): asleep in the wall; tearing out (5.7 s: the fire waking, three heaves, his roar, his
+  rock arm whipped out, his right leg wrenched up and stamped down, his left torn out, crashing down onto his fist, risen, his roar);
+  standing, walking (grinding, every step sinking), the fist slam (the fist over and behind his head, held, down in a flash), the stomp,
+  the hurled block (torn up out of the terrace, over his head, flung), the rockslide (both fists high, down twice), struck, fallen (the
+  fire flaring and guttering, stiff, toppling like a felled statue, shattering along the floor).
+- **What flies off him** (`tools/unfinished2_fx.py`): dust off the broken rock, rings of it where he comes down, chips off the
+  terrace, sparks of the cult's fire off his mark as he roars: pixel art on the game's grain, painted into his own pictures.
+- **In the game** (`godot/scripts/act1/unfinished.gd`, `unfinished_cine.gd`, `unfinished_marks.gd`; `doors.gd`, `monsters.gd`,
+  `monster.gd`, `main.gd`): his pictures `unfinished2` (`tools/unfinished2_bake.sh`, `tools/godot_bake_unfinished2.py`); asleep in
+  the wall, facing as he was carved, until the hero comes into his ground; then his tearing out is his opening (in place of the boss's
+  wait and line): the camera drawn over to him and closed in, black bars, the hero held, the screen kicked at each break, his roars,
+  his line, his name as he rises; untouchable till he is out; out a tile and a half from the wall, two slabs of the cliff thrown out as
+  cover. His four moves made a giant's (`ACTS_2`, `UF_2`): the fist slam marked where it will land as it is wound up; the stomp's
+  warning; the hurled block; the boulders in denser lanes and quicker, so the blocks are where to stand.
+- **Made again, nothing of the old boss's** (after “Redo means redo, not reuse”): his own times (`unfinished2_moves.ts` SLAM_WARP and
+  the rest: every wind-up longer, every blow as fast, the weight after it held; `ACTS_2` on them: slam 2.75 s, its blow at 1.5; stomp
+  2.85 s at 1.5; hurl 3.55 s, the block torn up at 0.95, flung at 2.25; rockslide 3.85 s, its blows at 1.85 and 2.5); his own gait
+  (`GAIT_2`, on his walk's pictures). What he throws and lays on the floor on a sheet of his own (`godot/assets/fx/uf2fx.png`,
+  `tools/unfinished2_fx_pics.ts` and `tools/godot_bake_unfinished2_fx.py`): his block, a slab of the cliff tumbling, lying, cracked
+  through; his boulder, rough-cut in planes, rolling; the terrace cracked under his foot and his fist, the fire in the cracks cooling;
+  the crash of dust and chips where his rocks come down. His own warnings: the stomp's cracks glowing pink in the floor before it
+  splits; his fist's shadow darkening and widening where it will fall, small cracks glowing under it; the block's shadow under where
+  it will land; dust and pebbles running down a boulder's lane before it comes. Behind `UF2`; the old boss untouched when it is off.
+
+## Pictures
+
+- `pictures/look_1_big.png`, `look_1_game.png`: the first look.
+- `pictures/look_2_takes.png`: the two takes.
+- `pictures/tear_1.mp4` … `quarry_boss_opening_4.mp4`: his opening, each try.
+- `pictures/stone_2_takes.png`: one stone, two takes.
+- `pictures/quarry_boss_in_game_1.mp4`, `quarry_boss_in_game_2.mp4`: in the game (`--only=boss --floor=6 --uf2=1`), before and after “Redo means redo, not reuse”.
+- `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
+
+## Tools
+
+- `tsx tools/unfinished2_look.ts <dir>`: him standing, front and back, and the Brawler.
+- `tsx tools/unfinished2_film.ts <list> <dir> [front|rear]`: a list's pictures, with where his mark and eye are (`meta_*.json`).
+- `python3 tools/unfinished2_fx.py <dir> [front|rear]`: what flies off him, painted in.
+- `python3 tools/unfinished2_film.py <out.mp4> <spec>`: a film of them on the quarry.
+- `tsx tools/unfinished2_fx_pics.ts <dir>`: his block and his boulder; `python3 tools/godot_bake_unfinished2_fx.py <dir> godot/assets/fx`: them, his cracks, his warnings and his crash on one sheet.
+- `sh tools/unfinished2_bake.sh`: all of it baked into the game.

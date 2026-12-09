@@ -14,6 +14,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
+const Unfinished := preload("res://scripts/act1/unfinished.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -196,7 +197,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 					if not info.has(k):
 						info[k] = bl[k]
 		# (the Troll Chieftain redrawn, behind its switch: act1/warchief.gd CHIEFTAIN_REDRAW; his lists his own figure's)
-		var drawn: String = Warchief.figure_of(figure)
+		var drawn: String = Unfinished.figure_of(Warchief.figure_of(figure))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			info[drawn] = info[figure]
 		if not _figures.has(figure):

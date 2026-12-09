@@ -4175,5 +4175,58 @@
     "fps": 30
    }
   ]
+ },
+ "unfinished2": {
+  "sides": 2,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 8
+   },
+   {
+    "name": "attack",
+    "fps": 30
+   },
+   {
+    "name": "die",
+    "fps": 20
+   },
+   {
+    "name": "reel",
+    "fps": 30
+   },
+   {
+    "name": "setOff",
+    "fps": 30
+   },
+   {
+    "name": "halt",
+    "fps": 30
+   },
+   {
+    "name": "stomp",
+    "fps": 30
+   },
+   {
+    "name": "hurl",
+    "fps": 30
+   },
+   {
+    "name": "rockslide",
+    "fps": 30
+   },
+   {
+    "name": "fusedStand",
+    "fps": 10
+   },
+   {
+    "name": "tearFree",
+    "fps": 30
+   }
+  ]
  }
 }

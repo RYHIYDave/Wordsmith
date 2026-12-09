@@ -620,7 +620,9 @@ func step(dt: float, hero) -> void:
 	# (BOSS_INTRO: until his gate has fallen and his line is said, the boss stands and looks at the hero)
 	if waits:
 		var d0: float = hero.world.distance_to(world)
-		if state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world)):
+		# (one held where it stands, its own rules say, is not turned to him: floor 6's Unfinished asleep in the wall, made again)
+		var still: bool = h2 != null and h2.has_method("held_still") and h2.held_still(self)
+		if not still and (state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world))):
 			_turn_to(hero.world - world, d0)
 		_set_list("idle")
 		_place()
