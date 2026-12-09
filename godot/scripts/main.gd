@@ -4795,6 +4795,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_chieftain.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)
+	if _arg("only") == "centipede":
+		await preload("res://scripts/check_centipede.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chieftainfilm":
 		await preload("res://scripts/check_chieftain.gd").new().film(self, hero, dir)
 		get_tree().quit()

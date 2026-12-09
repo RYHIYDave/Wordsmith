@@ -3,9 +3,8 @@
 //   node node_modules/tsx/dist/cli.mjs tools/godot_bake_centipede.ts [folder]
 // Its FOUR SIDES each truly turned, never mirrored (art/centipede.ts CP_SIDES; the art rulebook's Monsters 9): numbered as the game
 // picks them for a figure baked from four (scripts/baked_figure.gd frame: 0 toward the camera facing right, 1 away facing right,
-// 2 toward facing left, 3 away facing left). Its lists the crawler's, in the crawler's order (CP_LISTS): those not yet made have none,
-// and the game keeps showing what it was showing (monster.gd _set_list). Drawn in the game only behind its switch
-// (scripts/act1/crawler.gd CENTIPEDE, off).
+// 2 toward facing left, 3 away facing left). Its lists the crawler's, in the crawler's order (CP_LISTS), every one made.
+// Drawn in the game only behind its switch (scripts/act1/crawler.gd CENTIPEDE, off).
 import fs from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';

@@ -203,7 +203,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		# crawler redrawn as a giant centipede, behind its own: act1/crawler.gd CENTIPEDE)
 		var drawn: String = Crawler.figure_of(Warchief.figure_of(figure))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
-			info[drawn] = info[figure]
+			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
+			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else info[figure]
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 # THE CENTIPEDE'S PICTURES FOR THE OWNER (art/centipede.ts), from the frames tools/centipede_peek.ts paints:
 #   python3 tools/centipede_pictures.py <frames dir> <out dir>
-# look.png (beside the hero and the old crawler at game size, and all four sides close in), stand.mp4, strike.mp4, poses.png.
-# The old crawler is taken from the game's own baked figure (godot/assets/monsters/crawler.json).
+#   python3 tools/centipede_pictures.py <frames dir> <out dir> [look stand strike poses walk reel death leap]
+# look.png (beside the hero and the old crawler at game size, and all four sides close in), stand.mp4, strike.mp4, poses.png,
+# walk.mp4, reel.mp4, death.mp4, leap.mp4: its frames painted with `meta`, `knight` and every list `all` (tools/centipede_peek.ts).
+# Each film from its four sides, on the floor's tiles, carried over them as the game carries it (its walk, its skitter back), the
+# hero where the game has him. The old crawler is taken from the game's own baked figure (godot/assets/monsters/crawler.json).
 import json, os, subprocess, sys, shutil
 from PIL import Image, ImageDraw, ImageFont
 
@@ -20,7 +23,8 @@ def font(n, b=False):
     try: return ImageFont.truetype(BOLD if b else FONT, n)
     except Exception: return ImageFont.load_default()
 SIDE_NAME = ['toward the camera, right', 'away, right', 'toward the camera, left', 'away, left']
-STAND_N, ATTACK_N = 16, 28
+META = json.load(open(os.path.join(FR, 'meta.json')))
+STAND_N, ATTACK_N = META['lists']['stand']['frames'], META['lists']['attack']['frames']
 
 def rgba(name):
     c = Image.open(os.path.join(FR, name + '.png')).convert('RGB')
@@ -115,78 +119,96 @@ def look():
         text(d, (cx + 8, cy + ch + 6), SIDE_NAME[v], 15, DIM)
     o.save(os.path.join(OUT, 'look.png'))
 
-# ---------------------------------------------------------------- the hero where the fangs close (frame 11, the bite)
-def hero_spot(side):
-    im = cp('attack', side, 12).convert('RGB')
-    a = Image.open(os.path.join(FR, 'cp-attack-%d-12.a.png' % side)).convert('L')
-    sx = sy = n = 0
-    px, pa = im.load(), a.load()
-    for yy in range(im.height):
-        for xx in range(im.width):
-            r, g, b = px[xx, yy]
-            if pa[xx, yy] > 128 and r > 235 and g > 190:
-                sx += xx; sy += yy; n += 1
-    fx, fy = sx / n, sy / n + 3.5  # the flash is at the shin, 3.5 above the floor
-    # his feet a little past it, the way the strike goes
-    return AX + (fx - AX) * 42 / 38, AY + (fy - AY) * 42 / 38
-
+# ---------------------------------------------------------------- the floor, the hero, and where the game carries it
+TILE = 32 / (2 / 3) ** 0.5 / 1.65  # a tile, in its own lengths (art/centipede.ts TILE_PX / SCALE)
+SIDES4 = (0, 1, 2, 3)
 HERO_VIEW = {0: ('back', True), 1: ('front', True), 2: ('back', False), 3: ('front', False)}
 
-def scene(which, side, i, box, hero=True):
-    c = Image.new('RGBA', (CAN['w'] + 80, CAN['h'] + 80), FLOOR + (255,))
-    ox, oy = 40, 40
-    hx, hy = HERO[side]
-    kn, kax, kay = knight(*HERO_VIEW[side])
-    behind = side in (1, 3)
-    if hero and behind: lay(c, kn, kax, kay, hx + ox, hy + oy)
-    c.alpha_composite(cp(which, side, i), (ox, oy))
-    if hero and not behind: lay(c, kn, kax, kay, hx + ox, hy + oy)
-    return c.crop(box)
+def fwd(side):
+    return META['sides'][side]['fwd']
 
-def scene_box(side):
-    b = union_box(['cp-attack-%d-%d' % (side, i) for i in range(ATTACK_N)] + ['cp-stand-%d-%d' % (side, i) for i in range(STAND_N)])
-    hx, hy = HERO[side]
-    b = (min(b[0], hx - 30), min(b[1], hy - 66), max(b[2], hx + 30), max(b[3], hy + 10))
-    return (b[0] + 40, b[1] + 40, b[2] + 40, b[3] + 40)
+def hero_spot(side):
+    # (his feet a little past the target, his shin's front where its fangs close: 42 picture pixels before it, the target 38)
+    f = META['sides'][side]['foot']
+    fx, fy = fwd(side)
+    k = 4 / 1.65
+    return f[0] + fx * k, f[1] + fy * k
 
-def strike_label(i):
-    t = i / 30
-    if t < 0.1: return 'READY: head down, fangs part'
-    if t < 0.2: return 'REAR: the front half rears up high'
-    if t < 0.29: return 'HOLD: up, trembling (the warning)'
-    if t < 0.36: return 'STRIKE: drops onto you, lightning fast'
-    if t < 0.4: return 'IMPACT: the fangs close on your shin'
-    if t < 0.53: return 'HOLD-ON: grips and shakes'
-    return 'RECOVER: lets go, back down low, skitters back'
+HERO = {v: hero_spot(v) for v in SIDES4}
 
-def encode(dirn, name, fps):
-    out = os.path.join(OUT, name)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', os.path.join(dirn, 'f%05d.png'),
-                    '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-crf', '26', '-preset', 'slow',
-                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out], check=True)
-    shutil.rmtree(dirn)
-    print(name, os.path.getsize(out) // 1024, 'KB')
+def floor_cell(w, h, ox, oy):
+    # the floor's tiles, fixed to the rock (`ox`, `oy` where its floor point is on the cell): a tile is 32 by 16 on the screen
+    c = Image.new('RGBA', (w, h), FLOOR + (255,))
+    d = ImageDraw.Draw(c)
+    line = (68, 62, 76, 255)
+    for k in range(-30, 31):
+        for (px, py), (dx, dy) in ((((32 * k), (-16 * k)), (32, 16)), (((32 * k), (16 * k)), (32, -16))):
+            x0, y0 = ox + px, oy + py
+            d.line([(x0 - dx * 30, y0 - dy * 30), (x0 + dx * 30, y0 + dy * 30)], fill=line, width=1)
+    return c
 
-def film(frames, name, fps):
-    dirn = os.path.join(OUT, '_' + name)
-    os.makedirs(dirn, exist_ok=True)
-    for n, f in enumerate(frames):
-        f.convert('RGB').save(os.path.join(dirn, 'f%05d.png' % n))
-    encode(dirn, name, fps)
+# (from its bite till it lets go it is drawn over the hero it bites: act1/crawler.gd BITE_OVER)
+BITE_OVER = {'attack': (0.36, 0.56), 'leap': (0.7, 0.84)}
 
-def side_by_side(cells, top, bottom=None, names=None):
+def shot(which, side, i, off=(0, 0), hero=None, alpha=1.0):
+    """One frame on its floor, its floor point carried `off` (picture pixels) over the rock; the hero at `hero` (or not)."""
+    W, H = CAN['w'] + 160, CAN['h'] + 120
+    ox, oy = 80, 60
+    c = floor_cell(W, H, ox + AX, oy + AY)
+    im = cp(which, side, i)
+    if alpha < 1:
+        a = im.getchannel('A').point(lambda p: int(p * alpha))
+        im.putalpha(a)
+    x, y = ox + off[0], oy + off[1]
+    if hero is not None:
+        kn, kax, kay = knight(*HERO_VIEW[side])
+        hx, hy = hero
+        # (whoever is nearer the eye, lower on the screen, drawn over: the game's own order; it over him while it bites him)
+        w = BITE_OVER.get(which)
+        if hy + oy > AY + y and not (w and w[0] <= i / 30 + 1e-6 < w[1]):
+            c.alpha_composite(im, (int(round(x)), int(round(y))))
+            lay(c, kn, kax, kay, hx + ox, hy + oy)
+        else:
+            lay(c, kn, kax, kay, hx + ox, hy + oy)
+            c.alpha_composite(im, (int(round(x)), int(round(y))))
+    else:
+        c.alpha_composite(im, (int(round(x)), int(round(y))))
+    return c
+
+def box_of(items, pad=10):
+    """The box round every frame given (which, side, i, off) and the hero where given, on the cell `shot` lays."""
+    b = None
+    for (which, side, i, off, hero) in items:
+        bb = Image.open(os.path.join(FR, 'cp-%s-%d-%d.a.png' % (which, side, i))).convert('L').getbbox()
+        if bb is None:
+            continue
+        bb = (bb[0] + 80 + off[0], bb[1] + 60 + off[1], bb[2] + 80 + off[0], bb[3] + 60 + off[1])
+        if hero is not None:
+            hx, hy = hero
+            bb = (min(bb[0], hx + 80 - 22), min(bb[1], hy + 60 - 62), max(bb[2], hx + 80 + 22), max(bb[3], hy + 60 + 6))
+        b = bb if b is None else (min(b[0], bb[0]), min(b[1], bb[1]), max(b[2], bb[2]), max(b[3], bb[3]))
+    return (int(b[0] - pad), int(b[1] - pad), int(b[2] + pad), int(b[3] + pad))
+
+def grid4(cells, top, bottom=None):
     cw = max(c.width for c in cells); ch = max(c.height for c in cells)
-    W = cw * len(cells) + 12 * (len(cells) - 1) + 40
-    H = ch + 100
+    W = cw * 2 + 12 + 40
+    H = ch * 2 + 34 * 2 + 48 + (40 if bottom else 10)
     o = Image.new('RGB', (W, H), (18, 16, 24))
     d = ImageDraw.Draw(o)
-    text(d, (20, 14), top, 20, b=True)
-    for j, c in enumerate(cells):
-        x = 20 + j * (cw + 12)
-        o.paste(c.convert('RGB'), (x, 48))
-        if names: text(d, (x + 6, 52), names[j], 14, DIM)
-    if bottom: text(d, (20, 48 + ch + 12), bottom, 20, (255, 214, 150), b=True)
+    text(d, (20, 12), top, 20, b=True)
+    for v, c in enumerate(cells):
+        x = 20 + (v % 2) * (cw + 12)
+        y = 44 + (v // 2) * (ch + 34)
+        o.paste(c.convert('RGB'), (x, y))
+        text(d, (x + 4, y + ch + 6), SIDE_NAME[v], 14, DIM)
+    if bottom:
+        text(d, (20, H - 34), bottom, 19, (255, 214, 150), b=True)
     return o
+
+def back_off(side, lengths):
+    # its floor point carried back `lengths` of its own (the rock carried forward under it as much)
+    fx, fy = fwd(side)
+    return (-fx * lengths, -fy * lengths)
 
 # ---------------------------------------------------------------- stand.mp4
 def stand():
@@ -203,34 +225,171 @@ def stand():
             frames.append(side_by_side(cells, 'Standing: never still (4x, game speed)', names=[SIDE_NAME[v] for v in sides]))
     film(frames, 'stand.mp4', 10)
 
-# ---------------------------------------------------------------- strike.mp4 and poses.png
-STRIKE_SIDES = (0, 1)
-def strike():
-    boxes = {v: scene_box(v) for v in STRIKE_SIDES}
-    def cells(which, i):
-        return [up(scene(which, v, i, boxes[v]), 3) for v in STRIKE_SIDES]
-    frames = []
-    names = [SIDE_NAME[v] for v in STRIKE_SIDES]
-    def idle(n, start, title):
-        for j in range(n):  # the stand at 10 a second, shown at 30
-            f = side_by_side(cells('stand', (start + j // 3) % STAND_N), title, names=names)
-            frames.append(f)
-    for rep in range(2):
-        idle(15, 0, 'The fang strike at game speed (3x)')
-        for i in range(ATTACK_N):
-            frames.append(side_by_side(cells('attack', i), 'The fang strike at game speed (3x)', names=names))
-    idle(15, 0, 'The fang strike at game speed (3x)')
-    for i in range(ATTACK_N):
-        f = side_by_side(cells('attack', i), 'The same strike at half speed', strike_label(i), names=names)
-        frames += [f, f]
-    idle(20, 0, 'The same strike at half speed')
-    film(frames, 'strike.mp4', 30)
+def side_by_side(cells, top, bottom=None, names=None):
+    cw = max(c.width for c in cells); ch = max(c.height for c in cells)
+    W = cw * len(cells) + 12 * (len(cells) - 1) + 40
+    H = ch + 100
+    o = Image.new('RGB', (W, H), (18, 16, 24))
+    d = ImageDraw.Draw(o)
+    text(d, (20, 14), top, 20, b=True)
+    for j, c in enumerate(cells):
+        x = 20 + j * (cw + 12)
+        o.paste(c.convert('RGB'), (x, 48))
+        if names: text(d, (x + 6, 52), names[j], 14, DIM)
+    if bottom: text(d, (20, 48 + ch + 12), bottom, 20, (255, 214, 150), b=True)
+    return o
 
-POSE_FRAMES = [('Ready', 2), ('Rear', 5), ('Hold', 7), ('Strike', 10), ('Impact', 11), ('Hold-on', 14), ('Recover', 20)]
+def encode(dirn, name, fps):
+    out = os.path.join(OUT, name)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', os.path.join(dirn, 'f%05d.png'),
+                    '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-crf', '26', '-preset', 'slow',
+                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out], check=True)
+    shutil.rmtree(dirn)
+    print(name, os.path.getsize(out) // 1024, 'KB')
+
+def film(frames, name, fps):
+    dirn = os.path.join(OUT, '_' + name)
+    os.makedirs(dirn, exist_ok=True)
+    for n, f in enumerate(frames):
+        f.convert('RGB').save(os.path.join(dirn, 'f%05d.png' % n))
+    encode(dirn, name, fps)
+
+def film4(name, plan, top_of, k=2):
+    """A film of the four sides at 30 a second: `plan` a list of (which, i, off_of(side), hero_of(side) or None, label, alpha)."""
+    boxes = {v: box_of([(w, v, i, off(v), hero(v) if hero else None) for (w, i, off, hero, _, _) in plan]) for v in SIDES4}
+    frames = []
+    for n, (w, i, off, hero, label, alpha) in enumerate(plan):
+        cells = [up(shot(w, v, i, off(v), hero(v) if hero else None, alpha).crop(boxes[v]), k) for v in SIDES4]
+        frames.append(grid4(cells, top_of(n), label))
+    film(frames, name, 30)
+
+STILL = lambda v: (0, 0)
+
+def held(which, i, n, label=None, top=None, off=STILL, hero=None, alpha=1.0):
+    return [(which, i, off, hero, label, alpha)] * n
+
+def stand_for(n, label=None, off=STILL, hero=None, start=0):
+    # (the stand at 10 a second, shown at 30)
+    return [('stand', (start + j // 3) % STAND_N, off, hero, label, 1.0) for j in range(n)]
+
+# ---------------------------------------------------------------- walk.mp4
+def walk():
+    fps = META['lists']['walk']['fps']
+    n = META['lists']['walk']['frames']
+    secs = 2.0
+    plan = []
+    for speed, label in ((1.0, None), (0.5, 'Half speed: each foot grips the tile it is on until it lifts')):
+        steps = int(round(secs * 30 / speed))
+        for j in range(steps):
+            t = j / 30 * speed
+            i = int(t * fps + 1e-9) % n
+            # (the game carries it on as it walks, 1.4 tiles a second; its picture changes 16 times a second)
+            plan.append(('walk', i, (lambda tt: (lambda v: back_off(v, -1.4 * TILE * tt)))(t), None, label, 1.0))
+        plan += held('walk', 0, 15, label, off=(lambda v: back_off(v, -1.4 * TILE * secs)))
+    film4('walk.mp4', plan, lambda n: 'Its walk at the game\'s pace, 1.4 tiles a second (2x), from its four sides')
+
+# ---------------------------------------------------------------- reel.mp4
+def reel():
+    n = META['lists']['reel']['frames']
+    plan = []
+    for rep in range(3):
+        plan += stand_for(15)
+        plan += [('reel', i, STILL, None, None, 1.0) for i in range(n)]
+    plan += stand_for(12)
+    lab = 'Half speed: its plates bunch, its head jerks back, its antennae flick'
+    for i in range(n):
+        plan += [('reel', i, STILL, None, lab, 1.0)] * 2
+    plan += stand_for(20, lab)
+    film4('reel.mp4', plan, lambda k: 'Struck: its reel (2x, game speed, then half)')
+
+# ---------------------------------------------------------------- death.mp4
+def death():
+    n = META['lists']['die']['frames']
+    plan = stand_for(15)
+    for i in range(n):
+        lab = 'It rolls onto its side and curls' if i < 12 else ('Its legs curl in' if i < 24 else 'Still; its eyes go out, its plates crack')
+        plan.append(('die', i, STILL, None, lab, 1.0))
+    plan += held('die', n - 1, 30, 'It lies there (30 s in the game)')
+    for j in range(45):
+        plan.append(('die', n - 1, STILL, None, 'Then fades, as every monster does (1.5 s)', 1 - (j + 1) / 45))
+    plan += held('die', n - 1, 15, 'Then fades, as every monster does (1.5 s)', alpha=0.0)
+    film4('death.mp4', plan, lambda k: 'Its death (2x, game speed)')
+
+# ---------------------------------------------------------------- leap.mp4
+LEAP_DRAG = (0.82, 1.3, 1.6)  # act1/crawler.gd LEAP: the hero dragged back 1.6 tiles from 0.82 s to 1.3 s
+
+def leap_hero(t):
+    a, b, tiles = LEAP_DRAG
+    k = min(1.0, max(0.0, (t - a) / (b - a)))
+    def at(v):
+        hx, hy = HERO[v]
+        dx, dy = back_off(v, tiles * TILE * k)
+        return (hx + dx, hy + dy)
+    return at
+
+def leap_label(t):
+    if t < 0.12: return 'GATHER: low, drawn in'
+    if t < 0.35: return 'REAR: its front half up into a tower, as tall as the hero'
+    if t < 0.5: return 'TOWER: swaying, tipping toward him'
+    if t < 0.72: return 'DROP: it falls on him like a tree'
+    if t < 0.82: return 'GRAB: its fangs shut on him as it lands'
+    return 'HAUL: it hauls him back 1.6 tiles with it (as the game drags him), and comes to its stand'
+
+def leap_off(i):
+    g = META['ground']['leap'][i]
+    return lambda v: back_off(v, g)
+
+def leap():
+    n = META['lists']['leap']['frames']
+    end = META['ground']['leap'][n - 1]
+    there = lambda v: back_off(v, end)
+    plan = []
+    for rep in range(2):
+        plan += stand_for(15, hero=lambda v: HERO[v])
+        plan += [('leap', i, leap_off(i), leap_hero(i / 30), None, 1.0) for i in range(n)]
+        plan += held('leap', n - 1, 10, off=there, hero=leap_hero(9))
+    plan += stand_for(12, hero=lambda v: HERO[v])
+    for i in range(n):
+        plan += [('leap', i, leap_off(i), leap_hero(i / 30), leap_label(i / 30), 1.0)] * 2
+    plan += held('leap', n - 1, 20, leap_label(2), off=there, hero=leap_hero(9))
+    film4('leap.mp4', plan, lambda k: 'Its leap, from its four sides (2x, game speed, then half)')
+
+# ---------------------------------------------------------------- strike.mp4 and poses.png
+def strike_label(i):
+    t = i / 30
+    if t < 0.07: return 'READY: head down, fangs part'
+    if t < 0.2: return 'REAR: the front third rears up high'
+    if t < 0.29: return 'HOLD: up, trembling (the warning)'
+    if t < 0.36: return 'STRIKE: down onto you, lightning fast'
+    if t < 0.4: return 'BITE: the fangs close on your shin'
+    if t < 0.53: return 'HOLD-ON: grips and shakes'
+    return 'RECOVER: lets go and skitters back half its length'
+
+def strike_off(i):
+    g = META['ground']['attack'][i]
+    return lambda v: back_off(v, g)
+
+def strike():
+    hero = lambda v: HERO[v]
+    plan = []
+    end = META['ground']['attack'][ATTACK_N - 1]
+    there = lambda v: back_off(v, end)
+    for rep in range(2):
+        plan += stand_for(15, hero=hero)
+        plan += [('attack', i, strike_off(i), hero, None, 1.0) for i in range(ATTACK_N)]
+        plan += stand_for(12, off=there, hero=hero)
+    plan += stand_for(12, hero=hero)
+    for i in range(ATTACK_N):
+        plan += [('attack', i, strike_off(i), hero, strike_label(i), 1.0)] * 2
+    plan += stand_for(20, strike_label(ATTACK_N), off=there, hero=hero)
+    film4('strike.mp4', plan, lambda k: 'The fang strike, from its four sides (2x, game speed, then half)')
+
+POSE_FRAMES = [('Ready', 2), ('Rear', 5), ('Hold', 7), ('Strike', 10), ('Bite', 11), ('Hold-on', 14), ('Skitter back', 24), ('Stand', 36)]
 def poses():
-    boxes = {v: scene_box(v) for v in STRIKE_SIDES}
-    k = 3
-    rows = [[up(scene('attack', v, i, boxes[v]), k) for (_, i) in POSE_FRAMES] for v in STRIKE_SIDES]
+    hero = lambda v: HERO[v]
+    boxes = {v: box_of([('attack', v, i, strike_off(i)(v), hero(v)) for i in range(ATTACK_N)]) for v in SIDES4}
+    k = 2
+    rows = [[up(shot('attack', v, i, strike_off(i)(v), hero(v)).crop(boxes[v]), k) for (_, i) in POSE_FRAMES] for v in SIDES4]
     cw = max(c.width for r in rows for c in r)
     cols = 4
     nrow = (len(POSE_FRAMES) + cols - 1) // cols
@@ -238,9 +397,9 @@ def poses():
     H = 60 + sum(nrow * (r[0].height + 34) + 40 for r in rows)
     o = Image.new('RGB', (W, H), (18, 16, 24))
     d = ImageDraw.Draw(o)
-    text(d, (20, 14), 'The fang strike, its key poses (3x), from two sides', 22, b=True)
+    text(d, (20, 14), 'The fang strike, its key poses (2x), from its four sides', 22, b=True)
     y = 56
-    for r, v in enumerate(STRIKE_SIDES):
+    for r, v in enumerate(SIDES4):
         text(d, (20, y), 'Seen ' + SIDE_NAME[v], 17, DIM)
         y += 28
         ch = rows[r][0].height
@@ -252,7 +411,25 @@ def poses():
         y += nrow * (ch + 34) + 12
     o.save(os.path.join(OUT, 'poses.png'))
 
-HERO = {v: hero_spot(v) for v in STRIKE_SIDES}
-what = sys.argv[3:] or ['look', 'stand', 'strike', 'poses']
+# ---------------------------------------------------------------- bites.png: its head beside his legs, from the sides toward the eye
+def bites():
+    hero = lambda v: HERO[v]
+    k = 4
+    cells = []
+    for v in (0, 2):
+        box = box_of([('attack', v, i, strike_off(i)(v), hero(v)) for i in (11, 13, 15)], 8)
+        cells.append([up(shot('attack', v, i, strike_off(i)(v), hero(v)).crop(box), k) for i in (11, 13, 15)])
+    cw, ch = cells[0][0].size
+    o = Image.new('RGB', (cw * 3 + 2 * 10 + 40, (ch + 34) * 2 + 60), (18, 16, 24))
+    d = ImageDraw.Draw(o)
+    text(d, (20, 14), 'The bite and its hold-on from the sides toward the eye (4x): its head beside his legs', 20, b=True)
+    for r, v in enumerate((0, 2)):
+        for j, i in enumerate((11, 13, 15)):
+            x, y = 20 + j * (cw + 10), 50 + r * (ch + 34)
+            o.paste(cells[r][j].convert('RGB'), (x, y))
+            text(d, (x + 4, y + ch + 4), '%s, %.2f s' % (SIDE_NAME[v], i / 30), 14, DIM)
+    o.save(os.path.join(OUT, 'bites.png'))
+
+what = sys.argv[3:] or ['look', 'stand', 'strike', 'poses', 'walk', 'reel', 'death', 'leap']
 for w in what:
     globals()[w]()
