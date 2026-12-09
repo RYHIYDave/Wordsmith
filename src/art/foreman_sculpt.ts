@@ -64,7 +64,7 @@ const CHALK_DIM = '#8f8c86';
 const EYE: Ramp = ['#7a1030', '#c0206a', '#ff3a78', '#ffb070', '#fff0c0'];
 
 /** The great mallet: from the end of its haft (his grip) to the middle of its head; its head's half length and its faces' round. */
-export const HAFT = 50;
+export const HAFT = 34;
 export const HEAD_HALF = 10.5;
 export const HEAD_R = 8.2;
 /** The chisel: how far its point juts from his fist, and its butt out of the back. */
@@ -107,11 +107,6 @@ export interface FmPose {
   grip: number;
   /** His left fist (it goes with `hip`), and which way the chisel points from it. */
   handL: V3;
-  /**
-   * BOTH HANDS ON THE HAFT (his two-handed blow): where along the haft his left fist grips, from its end, as `grip` says his right's.
-   * Given, his left fist is there on the haft (`handL` and `chisel` not used) and his chisel is stowed through his apron's band.
-   */
-  twoHand?: number;
   chisel: V3;
   /** Where his ankles are (`u` the foot off the floor); his toes' way down (a foot rocked onto its toes, kneeling: 0 to 1). */
   footL: V3;
@@ -123,6 +118,13 @@ export interface FmPose {
   kneeR?: V3;
   elbowL?: V3;
   elbowR?: V3;
+  /**
+   * AN ARM SET WHOLE BY ITS MOVE (his left, his right): where its elbow and its wrist are (from his pelvis, as his fists are), worked
+   * out from his hand: the tool held fast in his fist, his hand turned only at his wrist, his forearm, his upper arm from his shoulder,
+   * each its own length. Not given, his elbow is found from his fist and his wrist lies on his forearm's line.
+   */
+  armL?: { elbow: V3; wrist: V3 };
+  armR?: { elbow: V3; wrist: V3 };
   /** How far what hangs off him (his apron's hem, his tally stones) is left behind by his going (LOOSE THINGS FOLLOW). */
   swing: V3;
   /** The string of tally stones still on his collar. */
@@ -185,8 +187,21 @@ export const ARM_UP = 25;
 export const ARM_FORE = 24;
 const THIGH = 27.6;
 const SHIN = 26.2;
-/** How far a fist is from his wrist, along his forearm. */
-const HAND = 7;
+/** How far the middle of his fist (where the haft runs through it) is from his wrist, along his hand; his forearm, elbow to wrist. */
+export const HAND = 7;
+export const FORE_W = ARM_FORE - HAND;
+/**
+ * HOW A TOOL SITS IN HIS FIST (a real fist round a haft): the haft runs across his palm along the crease of his closed fingers, so with
+ * his wrist straight it leans this far from his hand's own line toward his knuckles (degrees, the thumb's end of it forward): the
+ * mallet's head and the chisel's butt come out of the thumb's side of his fist, the haft's end and the chisel's point out of the little
+ * finger's side.
+ */
+export const GRIP_ANGLE = 70;
+/** HOW FAR HIS WRIST BENDS, in the line a hammer swings in (the dart-thrower's line: cocked back toward the thumb and up, snapped
+ * forward toward the little finger and down), degrees; and how far across it (a little). */
+export const WRIST_COCK = 40;
+export const WRIST_SNAP = 50;
+export const WRIST_SIDE = 15;
 /** (the share of his body's lean, twist and roll his hips take where a pose does not say) */
 const HIP_SHARE = { lean: 0.35, twist: 0.4, roll: 0.35 } as const;
 
@@ -257,11 +272,6 @@ export function shoulderOf(Q: FmPose, s: number): V3 {
 }
 /** How far out from his middle the balls of his shoulders are set. */
 export const SHOULDER_OUT = 22.5;
-/** His left fist's place asked (from his pelvis): on the haft, where `twoHand` says, when he holds the mallet in both hands. */
-export function handLOf(Q: FmPose): V3 {
-  if (Q.twoHand === undefined) return Q.handL;
-  return add(inReach(Q, -1, Q.handR), mul(norm(Q.mallet), Q.twoHand - Q.grip));
-}
 /** His fist held within his arm's reach of his shoulder (never an arm stretched). */
 export function inReach(Q: FmPose, s: number, at: V3): V3 {
   // (his fists are given from his pelvis's own place: his shoulder taken from it the same way)
@@ -307,7 +317,13 @@ export function jointsOf(Q: FmPose): FmJoints {
   const arm = {} as FmJoints['arm'];
   for (const s of [1, -1] as const) {
     const top = shoulderOf(Q, s);
-    const want = s > 0 ? handLOf(Q) : Q.handR;
+    const set = s > 0 ? Q.armL : Q.armR;
+    if (set) {
+      const hand = add(s > 0 ? Q.handL : Q.handR, Q.hip);
+      arm[s] = { top, elbow: add(set.elbow, Q.hip), wrist: add(set.wrist, Q.hip), fist: hand, asked: hand };
+      continue;
+    }
+    const want = s > 0 ? Q.handL : Q.handR;
     const asked = add(want, Q.hip);
     const fist = add(inReach(Q, s, want), Q.hip);
     const own = s > 0 ? Q.elbowL : Q.elbowR;
@@ -635,15 +651,25 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   // (his belly's dressed courses)
   sc.box(stone, 'body', MP(5, 0, 72 + b * 0.4), MX(6, 10.5, 5), 3, 2.2, more({ tag: 'belly', seg: 'waist' }));
   // HIS ARMS, STONE (his pick, 8 Dec 2026, “Stone arms, one swing first”): a thick dressed block of an upper arm, a thick block of a
-  // forearm and a big blocky fist, each rigid (never bent, stretched or shrunk), turning on ROUND STONE BALLS set between them, at his
-  // shoulder, his elbow and his wrist; the ball of his shoulder set in the corner of his chest, going with it.
-  const two = Q.twoHand !== undefined;
+  // forearm, each rigid (never bent, stretched or shrunk), turning on ROUND STONE BALLS set between them, at his shoulder, his elbow
+  // and his wrist; the ball of his shoulder set in the corner of his chest, going with it.
   const C3 = axesOf(T);
   const ball = sc.mat({ ramp: SLATE, paint: (h) => (h.tone >= 3 && anchor(h)[2] < -1 ? shadeOf(SLATE, h.tone - 1) : null) });
+  // (his hands' own stone: a dark groove cut between each finger and the next, the light caught on the row of his knuckles)
+  const handStone = sc.mat({
+    ramp: SLATE,
+    paint: (h) => {
+      const hf = (h.prim as unknown as { hf?: { o: V3; y: V3; w: number } }).hf;
+      if (hf && Math.abs(dot3(sub(h.p, hf.o), hf.y)) > hf.w - 0.5) return shadeOf(SLATE, Math.min(h.tone - 1, 1));
+      if (h.prim.tag === 'knuckle' && h.tone >= 3) return SLATE[4];
+      return null;
+    },
+  });
   for (const s of [1, -1]) {
     const sd = s > 0 ? 'L' : 'R';
     const { top, elbow, wrist, fist } = J.arm[s as 1 | -1];
-    const tool = s > 0 && !two ? norm(Q.chisel) : norm(Q.mallet);
+    // (the way his tool runs through his fist: the mallet's haft toward its head; the chisel toward its point)
+    const tool = s > 0 ? norm(Q.chisel) : norm(Q.mallet);
     // (the corner of his chest the ball of his shoulder sits in)
     sc.box(stone, 'body', TP(-0.5, s * 15.5, 91 + b), TX(7.5, 6.5, 6.2), 3.0, 2.4, more({ tag: 'chest' }));
     /** A limb's block from `a` to `c`, `ga` short of `a` and `gc` short of `c` (the balls between), `w` by `d` thick. */
@@ -662,48 +688,67 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     // (the balls: his shoulder's, his elbow's, his wrist's; a drill hole in the shoulder's outer side)
     sc.ell(ball, 'ball' + sd, W(top), X(5.9, 5.9, 5.9), 0.2, more({ tag: 'ball' }));
     sc.ell(ball, 'ball' + sd, W(elbow), X(4.8, 4.8, 4.8), 0.2, more({ tag: 'ball' }));
-    sc.ell(ball, 'ball' + sd, W(wrist), X(3.5, 3.5, 3.5), 0.2, more({ tag: 'ball' }));
+    sc.ell(ball, 'ball' + sd, W(wrist), X(3.0, 3.0, 3.0), 0.2, more({ tag: 'ball' }));
     sc.ell(stone, 'ball' + sd, W(add(top, mul(C3.l, s * 5.7))), X(1.1, 1.1, 1.1), 0.1, more({ tag: 'joint' }));
     // (the upper arm the thickest block; the forearm a little less, a heavy cuff at its wrist)
     limb('arm' + sd, top, elbow, 4.2, 3.8, 5.5, 5.2, 'armUp');
     limb('fore' + sd, elbow, wrist, 3.6, 2.4, 4.8, 4.6, 'fore');
-    limb('cuff' + sd, elbow, wrist, ARM_FORE - HAND - 7.5, 1.6, 5.4, 5.2, 'fore');
-    // HIS FIST: a big block round what it holds, the knuckles a row of squared lumps on its far side
-    const back = norm(sub(elbow, fist));
-    let kn = sub(mul(back, -1), mul(tool, dot3(mul(back, -1), tool)));
-    kn = len3(kn) < 0.2 ? norm(cross(tool, C3.l)) : norm(kn);
-    const out = norm(cross(tool, kn));
-    const fw = kn;
-    sc.box(stone, 'fist' + sd, W(add(fist, mul(kn, 0.8))), [mul(W(tool), 4.9), mul(W(out), 4.5), mul(W(kn), 4.5)], 2.0, 0.3, more({ tag: 'fist' }));
-    for (let k = 0; k < 4; k++) {
-      const c = add(add(fist, mul(tool, -3.3 + k * 2.2)), mul(kn, 4.9));
-      sc.box(stone, 'fist' + sd, W(c), [mul(W(tool), 1.05), mul(W(out), 3.2), mul(W(kn), 1.3)], 0.6, 0.5, more({ tag: 'fist' }));
-    }
-    if (s > 0 && !two) {
-      // THE CHISEL, set into his fist like a bolt: an iron bar tapering to its point, its butt out of the back
+    limb('cuff' + sd, elbow, wrist, FORE_W - 7.5, 1.6, 5.4, 5.2, 'fore');
+    // HIS HAND, CLOSED ROUND WHAT IT HOLDS (his words, 9 Dec 2026, “You're just giving his a circle as a hand and pivoting the mallet as
+    // opposed to a hand and a wrist”): the haft runs through his fist across his palm, the back of his hand and the row of his knuckles
+    // behind it, his four fingers curled round in front of it, each its own, his thumb wrapped over them; the haft comes out of both
+    // ends of his fist. Laid out across the haft (`ax`, from his wrist's side), along it (`hy`, toward his thumb) and the way his palm
+    // faces (`qz`); `rs` the haft's round.
+    const hy = s > 0 ? mul(tool, -1) : tool;
+    const rs = s > 0 ? 2.2 : 2.1;
+    const dW = sub(fist, wrist);
+    const ah = norm(dW, norm(sub(fist, elbow)));
+    let ax = sub(dW, mul(hy, dot3(dW, hy)));
+    ax = len3(ax) < 0.6 ? norm(cross(hy, C3.l), C3.f) : norm(ax);
+    const qz = s > 0 ? norm(cross(ax, hy)) : norm(cross(hy, ax));
+    const at = (x: number, y: number, z: number): V3 => add(add(add(fist, mul(ax, x)), mul(hy, y)), mul(qz, z));
+    const wy = norm(sub(hy, mul(ah, dot3(hy, ah))), hy);
+    // (the back of his hand: a block from his wrist to his knuckles, behind the haft; the pad of his palm before it)
+    sc.box(handStone, 'hand' + sd, W(add(add(add(wrist, mul(ah, 3.6)), mul(qz, -2.4)), mul(wy, 1.0))), [mul(W(ah), 4.0), mul(W(wy), 4.6), mul(W(qz), 2.3)], 1.6, 0.6, more({ tag: 'hand' }));
+    sc.box(handStone, 'hand' + sd, W(at(-3.4, 0.2, 0.4)), [mul(W(ax), 2.6), mul(W(hy), 4.1), mul(W(qz), 1.5)], 1.2, 0.8, more({ tag: 'hand' }));
+    // (his knuckles: a row of square lumps along the haft, at the back of his fist)
+    const ROWS = [-3.45, -1.15, 1.15, 3.45];
+    for (const y of ROWS) sc.box(handStone, 'hand' + sd, W(at(1.1, y, -(rs + 1.5))), [mul(W(ax), 1.3), mul(W(hy), 1.0), mul(W(qz), 1.2)], 0.5, 0.4, more({ tag: 'knuckle' }));
+    // (his fingers, each curled round the haft from his knuckle over its far side to his palm: three joints, the little finger the least)
+    ROWS.forEach((y, k) => {
+      const rf = k === 0 ? 1.0 : 1.18;
+      const R = rs + rf + 0.15;
+      const tipA = k === 0 ? 125 : 140;
+      const p = [-72, 4, 84, tipA].map((a) => at(R * Math.cos(a * D), y, R * Math.sin(a * D)));
+      const hf = { hf: { o: W(at(0, y, 0)), y: W(hy), w: rf } };
+      sc.cone(handStone, 'finger' + sd + k, W(p[0]), W(p[1]), rf, rf, 0.3, more({ tag: 'finger', ...hf }));
+      sc.cone(handStone, 'finger' + sd + k, W(p[1]), W(p[2]), rf, rf * 0.95, 0.3, more({ tag: 'finger', ...hf }));
+      sc.cone(handStone, 'finger' + sd + k, W(p[2]), W(p[3]), rf * 0.95, rf * 0.85, 0.3, more({ tag: 'finger', ...hf }));
+    });
+    // (his thumb: from the root of it at his palm's thumb side, wrapped round the haft over his first two fingers)
+    sc.ell(handStone, 'thumb' + sd, W(at(-4.0, 3.4, 0.4)), [mul(W(ax), 2.6), mul(W(hy), 1.9), mul(W(qz), 2.2)], 0.8, more({ tag: 'hand' }));
+    const t0 = at(-3.2, 4.3, 1.8);
+    const t1 = at(-0.6, 3.6, rs + 2.4);
+    const t2 = at(1.9, 1.7, rs + 2.6);
+    sc.cone(handStone, 'thumb' + sd, W(t0), W(t1), 1.45, 1.35, 0.4, more({ tag: 'thumb' }));
+    sc.cone(handStone, 'thumb' + sd, W(t1), W(t2), 1.35, 1.1, 0.3, more({ tag: 'thumb' }));
+    if (s > 0) {
+      // THE CHISEL, held fast in his fist: its iron butt out of the thumb's end of it, its bar out of the other, tapering to its point
       const tip = add(fist, mul(tool, CHISEL));
-      sc.cone(iron, 'chisel', W(add(fist, mul(tool, -BUTT - 3))), W(add(fist, mul(tool, -2))), 2.4, 2.1, 0.3, more({ tag: 'butt' }));
-      sc.cone(iron, 'chisel', W(add(fist, mul(tool, 4))), W(add(fist, mul(tool, CHISEL - 6))), 2.0, 1.7, 0.4, more());
+      sc.cone(iron, 'chisel', W(add(fist, mul(tool, -BUTT - 3))), W(add(fist, mul(tool, -4.2))), 2.5, 2.3, 0.3, more({ tag: 'butt' }));
+      sc.cone(iron, 'chisel', W(add(fist, mul(tool, -4.2))), W(add(fist, mul(tool, CHISEL - 6))), 2.0, 1.7, 0.4, more());
       sc.cone(ironGlow, 'chisel', W(add(fist, mul(tool, CHISEL - 6.5))), W(tip), 1.8, 0.35, 0.3, more());
       // (a fistful of wedges, plug and feathers, bristling from it)
       for (let k = 0; k < Q.wedges; k++) {
         const a = (k - (Q.wedges - 1) / 2) * 0.55;
-        const way = norm(add(add(mul(fw, Math.cos(a)), mul(out, Math.sin(a))), mul(tool, -0.3)));
+        const way = norm(add(add(mul(ax, Math.cos(a)), mul(qz, Math.sin(a))), mul(tool, -0.3)));
         // (as big as the ones he throws are seen: art/foreman_sculpt WEDGE_K)
-        const at = add(fist, mul(way, 5));
-        sc.cone(iron, 'wedges', W(at), W(add(at, mul(way, 15))), 3.2, 1.0, 0.2, more());
-        for (const f of [1, -1]) sc.cone(iron, 'wedges', W(add(at, mul(out, f * 2.6))), W(add(add(at, mul(way, 12.5)), mul(out, f * 1.6))), 1.4, 1.0, 0.2, more());
-        sc.ell(ironGlow, 'wedges', W(add(at, mul(way, -0.4))), X(2.9, 2.9, 2.9), 0.2, more());
+        const w0 = add(fist, mul(way, 5));
+        sc.cone(iron, 'wedges', W(w0), W(add(w0, mul(way, 15))), 3.2, 1.0, 0.2, more());
+        for (const f of [1, -1]) sc.cone(iron, 'wedges', W(add(w0, mul(qz, f * 2.6))), W(add(add(w0, mul(way, 12.5)), mul(qz, f * 1.6))), 1.4, 1.0, 0.2, more());
+        sc.ell(ironGlow, 'wedges', W(add(w0, mul(way, -0.4))), X(2.9, 2.9, 2.9), 0.2, more());
       }
     }
-  }
-  if (two) {
-    // (THE CHISEL STOWED, both his hands on the haft: thrust point down through his apron's band at his left hip)
-    const a0 = segs.hips([7, 14.5, 70]);
-    const way = norm(sub(segs.hips([10, 16, 40]), a0));
-    sc.cone(iron, 'chisel', W(sub(a0, mul(way, BUTT + 2))), W(a0), 2.4, 2.1, 0.3, more({ tag: 'butt' }));
-    sc.cone(iron, 'chisel', W(a0), W(add(a0, mul(way, CHISEL - 4))), 2.0, 1.7, 0.4, more());
-    sc.cone(ironGlow, 'chisel', W(add(a0, mul(way, CHISEL - 4.5))), W(add(a0, mul(way, CHISEL + 2))), 1.8, 0.35, 0.3, more());
   }
   // HIS NECK and HEAD: square-jawed; a short beard cut in straight grooves; a flat mason's cap; a calm, blank face
   sc.cone(stone, 'body', TP(0.5, 0, 92 + b), HP(1.5, 0, 101), 6.6, 5.6, 2.2, more({ tag: 'neck' }));
