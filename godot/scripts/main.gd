@@ -4565,6 +4565,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_gear_buttons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (LEVEL UP ON THE GEAR PAGE, a look behind its switch: inventory.gd LEVELUP_GEAR; its checks and pictures, check_levelup_gear.gd)
+	if _arg("only") == "levelupgear":
+		await preload("res://scripts/check_levelup_gear.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A HAND NOT FREE, a look behind its switch: inventory.gd TWOHAND_NOTE; its checks and pictures, check_twohand_note.gd)
+	if _arg("only") == "twohandnote":
+		await preload("res://scripts/check_twohand_note.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, FOUGHT TOGETHER: key_gate.gd; check_key_gate.gd)
 	if _arg("only") == "keygate":
 		await preload("res://scripts/check_key_gate.gd").new().run(self, hero, dir)

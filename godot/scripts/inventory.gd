@@ -240,6 +240,10 @@ func _process(dt: float) -> void:
 			_flash = {}
 	if not _result.is_empty():
 		_result["t"] += dt
+	if not _lv_tick.is_empty():
+		_lv_tick["t"] += dt
+		if _lv_tick["t"] > LV_TICK:
+			_lv_tick = {}
 	queue_redraw()
 
 
@@ -260,8 +264,12 @@ func toggle() -> void:
 	_drag = {}
 	_hover = {}
 	_coached = false
-	var on: String = loot.offered
-	loot.offered = ""
+	_lv_tick = {}
+	# (LEVEL UP ON THE GEAR PAGE: while a point waits, it opens on GEAR, where it is placed; a word just come by keeps its offer)
+	var lv: bool = LEVELUP_GEAR and visible and loot.points > 0 and not loot.first_word_waits()
+	var on: String = "" if lv else loot.offered
+	if not lv:
+		loot.offered = ""
 	if visible:
 		_page = "attacks" if on != "" or loot.first_word_waits() else "gear"
 		if on != "" and int(loot.words.get(on, 0)) > 0 and not loot.first_word_waits():
@@ -539,8 +547,67 @@ func _pick_label() -> String:
 		return "SELL FOR %d" % loot.sell_value(_picked["item"])
 	if svc == "stash":
 		return "STASH"
+	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for)
+	if _pick_blocked():
+		return "NEEDS A FREE HAND"
 	# (GEAR'S BUTTONS: what was WEAR says EQUIP, his word)
 	return "EQUIP" if GEAR_BUTTONS_LOOK else "WEAR"
+
+
+## A HAND NOT FREE (his words: “There's no indicator that tells a player they can't equip an off hand while using a two-handed
+## weapon”): a LOOK behind a switch that is off till he has seen its pictures (PICTURES FIRST; check_twohand_note.gd,
+## `--only=twohandnote`). An off-hand his weapon leaves no hand for (loot.gd _fits_offhand: a weapon for both hands takes both, a bow
+## still takes a quiver) says so on its card, in red, at the top: “Can't wear: your staff takes both hands”; its EQUIP is grey and
+## reads NEEDS A FREE HAND, and a press on it only says why; in the bag it is dimmed, a small red no-sign in its corner. A weapon for
+## both hands says on its card what becomes of the off-hand he wears: “Takes both hands: your shield goes to your bag” (as
+## equip_from_bag does). Off: none of it, and the refusal only after EQUIP, as before (“Your weapon takes both hands”).
+static var TWOHAND_NOTE := false
+
+
+## A weapon's or an off-hand's kind as said in a sentence (“staff”, “shield”), and whether it is said as many (“wraps”).
+static func _kind_said(it: Dictionary) -> Array:
+	var k := str(it.get("kind", "")).to_lower()
+	if k == "":
+		k = "weapon" if str(it.get("slot", "")) == "mainhand" else "off-hand"
+	return [k, k.ends_with("s")]
+
+
+## Why piece `it` cannot go on with the weapon he wears, in plain words, or "" (A HAND NOT FREE).
+func _hand_problem(it) -> String:
+	if not TWOHAND_NOTE or not (it is Dictionary) or str(it.get("slot", "")) != "offhand":
+		return ""
+	var m = loot.gear["mainhand"]
+	if loot._fits_offhand(m, it):
+		return ""
+	var ks := _kind_said(m)
+	return "Can't wear: your %s %s both hands" % [ks[0], "take" if ks[1] else "takes"]
+
+
+## What a weapon for both hands, put on, does to the off-hand he wears, in plain words, or "" (A HAND NOT FREE).
+func _hand_swap(it) -> String:
+	if not TWOHAND_NOTE or not (it is Dictionary) or str(it.get("slot", "")) != "mainhand" or shop != "":
+		return ""
+	var off = loot.gear["offhand"]
+	if off == null or is_same(loot.gear["mainhand"], it) or loot._fits_offhand(it, off):
+		return ""
+	var ks := _kind_said(off)
+	return "Takes both hands: your %s %s to your bag" % [ks[0], "go" if ks[1] else "goes"]
+
+
+## Whether the piece picked is one of the bag's that his weapon leaves no hand for (its button greyed: NEEDS A FREE HAND).
+func _pick_blocked() -> bool:
+	return not _picked.is_empty() and _picked["action"] == "bag" and shop == "" and svc != "stash" and _hand_problem(_picked["item"]) != ""
+
+
+## (A HAND NOT FREE) A small red no-sign, seven game pixels across, on a dark ground, its top-left at `at`.
+const NO_SIGN := ["..###..", ".#...#.", "#...#.#", "#..#..#", "#.#...#", ".#...#.", "..###.."]
+func _no_sign(at: Vector2) -> void:
+	draw_rect(Rect2(at.x + K, at.y, 7.0 * K, 9.0 * K), INK)
+	draw_rect(Rect2(at.x, at.y + K, 9.0 * K, 7.0 * K), INK)
+	for yy in NO_SIGN.size():
+		for xx in NO_SIGN[yy].length():
+			if NO_SIGN[yy][xx] == "#":
+				draw_rect(Rect2(at.x + (xx + 1) * K, at.y + (yy + 1) * K, K, K), BAD)
 
 
 ## The word set in a slot as it stands now (a slot laid out a moment ago may have been filled or emptied since), or null.
@@ -651,6 +718,9 @@ func _press(action: String, arg) -> void:
 			elif svc == "stash":
 				# (THE STASH: a piece of the bag put away: game.ts stashItem)
 				_say(loot.stash_item(int(arg)))
+			elif action == "bag" and _hand_problem(loot.piece(arg)) != "":
+				# (A HAND NOT FREE: not put on, and why, in the panel's own line)
+				_say(_hand_problem(loot.piece(arg)))
 			else:
 				loot.equip_from_bag(arg, _gb_into)
 		"collar":
@@ -696,6 +766,10 @@ func _press(action: String, arg) -> void:
 		"pick_do":
 			# (the piece picked with a finger: what its button says, done)
 			if not _picked.is_empty():
+				# (A HAND NOT FREE: NEEDS A FREE HAND does nothing but say why; the card stays)
+				if _pick_blocked():
+					_say(_hand_problem(_picked["item"]))
+					return
 				var pk := _picked
 				_picked = {}
 				# (GEAR'S BUTTONS: a ring's EQUIP puts it in place of the ring its tab chose)
@@ -708,7 +782,11 @@ func _press(action: String, arg) -> void:
 				_press(_shelf_pick[0], _shelf_pick[1])
 				_shelf_pick = []
 		"attr":
+			# (LEVEL UP ON THE GEAR PAGE: his numbers as they were and as they are, for them to count up a moment)
+			var was: Dictionary = _lv_read() if LEVELUP_GEAR else {}
 			loot.choose_attr(arg)
+			if LEVELUP_GEAR:
+				_lv_tick = {"t": 0.0, "a": arg, "before": was, "after": _lv_read()}
 		"front", "behind":
 			var g: Array = hero.loadout.slots(0, action)
 			if g.is_empty():
@@ -1416,15 +1494,19 @@ func _draw_gear() -> void:
 		_hits.append([r, "worn", slot, it])
 	# beside him: his numbers at a glance (what changes when a piece is put on: ui/inventory.ts drawGlance)
 	var gx := M + DOLL_W * K + 8.0 * K
-	# (a level gained: +5 to place, as the game's level-up asks (game.ts chooseAttr): a row of its own at the foot of his numbers)
-	var ask := 16.0 * K if loot.points > 0 else 0.0
+	# (a level gained: +5 to place, as the game's level-up asks (game.ts chooseAttr): a row of its own at the foot of his numbers;
+	# LEVEL UP ON THE GEAR PAGE, in place of his numbers: LEVELUP_GEAR)
+	var ask := 16.0 * K if loot.points > 0 and not LEVELUP_GEAR else 0.0
 	# (THE PACK COLLAR's companions to pick from: rows of their own at the foot of his numbers, over the level-up's)
 	var pets := _collar_kinds()
 	var pet_h := 7.0 * K + ceilf(pets.size() / 2.0) * 14.0 * K if not pets.is_empty() else 0.0
-	_draw_glance(Rect2(gx, _page_y + K, W - M - gx, _page_h - K - ask - pet_h))
+	if LEVELUP_GEAR and loot.points > 0 and _lv_tick.is_empty():
+		_draw_levelup(Rect2(gx, _page_y + K, W - M - gx, _page_h - K - ask - pet_h))
+	else:
+		_draw_glance(Rect2(gx, _page_y + K, W - M - gx, _page_h - K - ask - pet_h))
 	if not pets.is_empty():
 		_draw_collar_row(pets, Rect2(gx, _page_y + _page_h - ask - pet_h, W - M - gx, pet_h))
-	if loot.points > 0:
+	if loot.points > 0 and not LEVELUP_GEAR:
 		var bw := floorf((W - M - gx - 4.0 * K) / (3.0 * K)) * K
 		var bx := gx
 		for a in ["str", "dex", "int"]:
@@ -1491,9 +1573,9 @@ func _icon_at(key: String, r: Rect2, alpha := 1.0) -> void:
 
 
 ## (ui/inventory.ts statRow) A name in the small letters, its number at the right in the normal ones, white.
-func _stat_row(label: String, value: String, x: float, y: float, w: float, c := DIM) -> void:
+func _stat_row(label: String, value: String, x: float, y: float, w: float, c := DIM, vc := Color.WHITE) -> void:
 	_top(Vector2(x, y + 2.0 * K), label, SMALL, c)
-	_top(Vector2(x + w - _width(value, NORMAL), y), value, NORMAL, Color.WHITE)
+	_top(Vector2(x + w - _width(value, NORMAL), y), value, NORMAL, vc)
 
 
 ## (ui/inventory.ts drawGlance) Beside the hero on the GEAR page: the numbers that a piece of gear changes, at a glance, as many as
@@ -1502,13 +1584,14 @@ func _draw_glance(r: Rect2) -> void:
 	if r.size.x < 60.0 * K:
 		return
 	var s: Dictionary = hero.stats
+	# (each row's number as LEVEL UP ON THE GEAR PAGE reads it, _lv_read: for it to count up a moment after a point is placed)
 	var rows := [
-		["LIFE", "%d" % roundi(hero.max_life)],
+		["LIFE", "%d" % roundi(hero.max_life), "life"],
 		["ARMOUR", "%d" % roundi(s.get("armor", 0.0))],
-	] + ([["BARRIER", "%d" % roundi(hero.max_barrier)], ["DODGE", "%d%%" % roundi(hero.dodge_chance() * 100.0)]] if loot.DEFENCE_LAYERS else []) + [
+	] + ([["BARRIER", "%d" % roundi(hero.max_barrier), "barrier"], ["DODGE", "%d%%" % roundi(hero.dodge_chance() * 100.0), "dodge"]] if loot.DEFENCE_LAYERS else []) + [
 		["DAMAGE", "%d-%d" % [roundi(s["dmg_min"]), roundi(s["dmg_max"])]],
-		["A SECOND", "%.2f" % s["aps"]],
-		["CRITICAL", "%.1f%%" % s["crit_chance"]],
+		["A SECOND", "%.2f" % s["aps"], "speed"],
+		["CRITICAL", "%.1f%%" % s["crit_chance"], "crit"],
 		["FIRE", "%d%%" % roundi(s.get("res_fire", 0.0))],
 		["FROST", "%d%%" % roundi(s.get("res_frost", 0.0))],
 		["LIGHTNING", "%d%%" % roundi(s.get("res_light", 0.0))],
@@ -1519,8 +1602,230 @@ func _draw_glance(r: Rect2) -> void:
 	for row in rows:
 		if y + 8.0 * K > r.end.y:
 			break
+		var k: String = row[2] if row.size() > 2 else ""
+		if not _lv_tick.is_empty() and k != "" and _lv_tick["before"].has(k) and _lv_tick["after"].has(k):
+			# (LEVEL UP ON THE GEAR PAGE: a number the point changed counts up to its new value, in cyan, what it gained beside it)
+			var b := float(_lv_tick["before"][k])
+			var f := float(_lv_tick["after"][k])
+			if absf(f - b) > 0.0001:
+				var fine := _lv_fmt(k, b) == _lv_fmt(k, f)
+				var e := 1.0 - pow(1.0 - clampf(float(_lv_tick["t"]) / LV_COUNT, 0.0, 1.0), 2.0)
+				var shown := _lv_fmt(k, lerpf(b, f, e), fine)
+				_stat_row(row[0], shown, r.position.x, y, r.size.x, PICK, PICK)
+				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), "+" + _lv_fmt(k, f - b, fine), PICK, true)
+				y += pitch
+				continue
 		_stat_row(row[0], row[1], r.position.x, y, r.size.x)
 		y += pitch
+
+
+# --- LEVEL UP ON THE GEAR PAGE (LEVELUP_GEAR, a look behind its switch) ---
+
+## LEVEL UP ON THE GEAR PAGE (his words, of the GEAR page at level 2: “The level up buttons are too hidden and not intuitive upon level
+## up.  They also don't convey what anyone is getting leveling up one vs another”; his pick of three: “Clearer in the Gear tab”): a
+## LOOK behind a switch that is off till he has seen its pictures (PICTURES FIRST; check_levelup_gear.gd, `--only=levelupgear`). While
+## a point waits, the GEAR page leads with it: in place of his numbers, LEVEL UP: CHOOSE ONE, and a big button for each attribute,
+## saying in plain words what it gives and the very change it makes to his numbers (loot.gd attr_preview: the sums choose_attr and
+## derive make themselves, nothing guessed), and saying so where it changes nothing yet (Intelligence's barrier with no barrier on
+## his gear, Dexterity's dodge with no dodge). A press places it: his numbers come back for a moment, those it changed counting up in
+## cyan, what they gained beside them; with a point still to place, the choice again after. On the HUD, the INVENTORY button glows
+## cyan with the count of points, and opens on GEAR (hud.gd); LEVEL UP over the plates opens on GEAR as ever. Off: the three small
+## +5 buttons at the foot of his numbers, as before.
+static var LEVELUP_GEAR := false
+## (how long his numbers stand after a point is placed, and how long they take to count up, seconds)
+const LV_TICK := 1.8
+const LV_COUNT := 0.8
+## (what a point is placed in: what was, and is now, while his numbers count up {t, a, before, after}; the last reckoning of what each
+## attribute would change {key, by})
+var _lv_tick := {}
+var _lv_cache := {"key": "", "by": {}}
+## (the numbers an attribute may change, in the order they are told; what each is called, and what more of it is, in plain words)
+## (`dmgk`: how much his first attack's hit is made more, told as a share where the hit's numbers, rounded, do not yet show it)
+const LV_KEYS := ["life", "barrier", "dodge", "speed", "crit", "hit", "dmgk", "cdr", "mana"]
+const LV_NAME := {"life": "LIFE", "barrier": "BARRIER", "dodge": "DODGE", "speed": "SPEED", "crit": "CRITICAL", "hit": "HIT",
+	"dmgk": "HITS", "cdr": "COOLDOWNS", "mana": "MANA"}
+const LV_SAYS := {"life": "more life", "barrier": "more barrier", "dodge": "more dodge", "speed": "faster attacks",
+	"crit": "more crits", "hit": "harder hits", "dmgk": "harder hits", "cdr": "quicker cooldowns", "mana": "more mana"}
+
+
+## His numbers that an attribute may change, as the pages show them: his life, barrier and dodge chance (%), his attacks a second,
+## his critical chance (%), a hit of his first attack [lowest, highest] (hit_range), and his cooldowns' recovery (%), or with mana
+## his mana.
+func _lv_read() -> Dictionary:
+	var s: Dictionary = hero.stats
+	var d := {"life": float(hero.max_life)}
+	if loot.DEFENCE_LAYERS:
+		d["barrier"] = float(hero.max_barrier)
+		d["dodge"] = hero.dodge_chance() * 100.0
+	d["speed"] = float(s["aps"])
+	d["crit"] = float(s["crit_chance"])
+	d["hit"] = hit_range(0)
+	d["dmgk"] = float(hero.loadout.r(0).get("dmg_mult", 1.0))
+	if hero.loadout.limit == "mana":
+		d["mana"] = float(hero.max_mana)
+	else:
+		d["cdr"] = float(s.get("cdr", 0.0)) * 100.0
+	return d
+
+
+## A number as the pages show it; `fine`, a place finer, where the change is too small to show otherwise.
+func _lv_fmt(k: String, v, fine := false) -> String:
+	if k == "hit":
+		return "%d-%d" % [int(v[0]), int(v[1])]
+	var x := float(v)
+	if k == "dmgk":
+		return "%.4f" % x
+	match k:
+		"speed":
+			return ("%.3f" % x) if fine else ("%.2f" % x)
+		"crit":
+			return ("%.2f%%" % x) if fine else ("%.1f%%" % x)
+		"dodge":
+			return ("%.1f%%" % x) if fine else ("%d%%" % roundi(x))
+		"cdr":
+			return ("-%.1f%%" % x) if fine else ("-%d%%" % roundi(x))
+	return ("%.1f" % x) if fine else ("%d" % roundi(x))
+
+
+## What +5 to each attribute would change, by the game's own sums (loot.gd attr_preview), reckoned again only when his numbers, his
+## attributes or his gear have changed: {attribute: [[key, before, after, fine]]}.
+func _lv_changes() -> Dictionary:
+	var now := _lv_read()
+	var key := str([now, loot.attrs, loot.gear.hash(), loot.level, hero.talents])
+	if key == _lv_cache["key"]:
+		return _lv_cache["by"]
+	var by := {}
+	for a in ["str", "dex", "int"]:
+		var p: Array = loot.attr_preview(a, _lv_read)
+		var out: Array = []
+		for k in LV_KEYS:
+			if not p[0].has(k) or not p[1].has(k):
+				continue
+			var b = p[0][k]
+			var f = p[1][k]
+			if k == "hit":
+				if b != f:
+					out.append([k, b, f, false])
+			elif k == "dmgk":
+				# (only where the hit's numbers do not show it already)
+				if absf(float(f) - float(b)) > 0.0001 and not out.any(func(c): return c[0] == "hit"):
+					out.append([k, b, f, false])
+			elif absf(float(f) - float(b)) > 0.0001:
+				out.append([k, b, f, _lv_fmt(k, b) == _lv_fmt(k, f)])
+		by[a] = out
+	_lv_cache = {"key": key, "by": by}
+	return by
+
+
+## A button's lines under the attribute's name: what it gives in plain words, its numbers before and after, and what it does not do
+## yet, and why. [["text", line, colour] or ["nums", [[key, before, after, fine]]]]
+func _lv_lines(a: String, ch: Array, w: float) -> Array:
+	var lines: Array = []
+	var keys: Array = ch.map(func(c): return c[0])
+	if not ch.is_empty():
+		var says: Array = keys.map(func(k): return LV_SAYS[k])
+		var line: String = ", ".join(says)
+		for part in _wrap(line.substr(0, 1).to_upper() + line.substr(1), w, SMALL):
+			lines.append(["text", part, TEXT])
+		var row: Array = []
+		var rw := 0.0
+		for c in ch:
+			var cw := _lv_item_w(c)
+			if not row.is_empty() and rw + 6.0 * K + cw > w:
+				lines.append(["nums", row])
+				row = []
+				rw = 0.0
+			rw += (6.0 * K if not row.is_empty() else 0.0) + cw
+			row.append(c)
+		if not row.is_empty():
+			lines.append(["nums", row])
+	var note := ""
+	if a == "dex" and loot.DEFENCE_LAYERS and not keys.has("dodge"):
+		note = "No dodge yet: needs dodge on your gear" if float(hero.stats.get("dodge", 0.0)) <= 0.0 else "No more dodge from it right now"
+	elif a == "int" and loot.DEFENCE_LAYERS and not keys.has("barrier"):
+		note = "No barrier yet: needs barrier on your gear"
+	elif ch.is_empty():
+		note = "Changes nothing you can see right now"
+	if note != "":
+		for part in _wrap(note, w, SMALL):
+			lines.append(["text", part, DIM])
+	return lines
+
+
+## One number's change, LABEL before > after, how wide.
+func _lv_item_w(c: Array) -> float:
+	if c[0] == "dmgk":
+		return _width(LV_NAME[c[0]], SMALL) + 3.0 * K + _width(_lv_more(c), SMALL)
+	return _width(LV_NAME[c[0]], SMALL) + 3.0 * K + _width(_lv_fmt(c[0], c[1], c[3]), SMALL) + 9.0 * K + _width(_lv_fmt(c[0], c[2], c[3]), SMALL)
+
+
+## How much harder his hits come (`dmgk`), as a share: "+5% HARDER" (to a tenth where less than one in a hundred).
+func _lv_more(c: Array) -> String:
+	var pct := (float(c[2]) / maxf(0.0001, float(c[1])) - 1.0) * 100.0
+	return ("+%.1f%% HARDER" % pct) if absf(pct) < 1.0 else ("+%d%% HARDER" % roundi(pct))
+
+
+## THE CHOICE, in place of his numbers (`r`): LEVEL UP: CHOOSE ONE on a cyan band, how many points wait, and a button for each
+## attribute: +5 and its name in its colour, what it gives, his numbers before and after (the after in cyan, a small arrow between).
+func _draw_levelup(r: Rect2) -> void:
+	var x := r.position.x
+	var w := r.size.x
+	var head := Rect2(x, r.position.y, w, 12.0 * K)
+	_gbox(head, PICK_BG, PICK_LO.lerp(PICK, 0.5 + 0.5 * sin(_t * 4.0)))
+	_top(Vector2(x + 4.0 * K, head.position.y + 3.0 * K), "LEVEL UP: CHOOSE ONE", NORMAL, PICK)
+	var left := "%d POINT%s" % [loot.points, "" if loot.points == 1 else "S"]
+	_small(Vector2(head.end.x - 4.0 * K, head.position.y + 4.0 * K), left, TEXT, true)
+	var by := _lv_changes()
+	var inner := w - 6.0 * K
+	var blocks: Array = []
+	var total := 0.0
+	for a in ["str", "dex", "int"]:
+		var lines := _lv_lines(a, by[a], inner)
+		blocks.append([a, lines])
+		total += 13.0 * K + lines.size() * 7.0 * K
+	# (the buttons share what room there is, each as tall as its lines want, the air between them what is left over, at most 3)
+	var y := head.end.y + 2.0 * K
+	var gap := clampf(floorf((r.end.y - y - total) / (3.0 * K)) * K, 0.0, 3.0 * K)
+	var pitch := 7.0 * K if y + total + 2.0 * gap <= r.end.y else 6.0 * K
+	for b in blocks:
+		var a: String = b[0]
+		var lines: Array = b[1]
+		var br := Rect2(x, y, w, 13.0 * K + lines.size() * pitch)
+		var lit: bool = br.has_point(_mouse)
+		_gbox(br, HOT if lit else BG2, PICK if lit else EDGE_HI)
+		_top(Vector2(x + 3.0 * K, y + 3.0 * K), "+5 " + ATTR_NAME[a], NORMAL, ATTR_COLOR[a])
+		var ly := y + 13.0 * K
+		for l in lines:
+			if l[0] == "text":
+				_top(Vector2(x + 3.0 * K, ly), l[1], SMALL, l[2])
+			else:
+				var ix := x + 3.0 * K
+				for c in l[1]:
+					ix = _lv_item(c, ix, ly) + 6.0 * K
+			ly += pitch
+		_hits.append([br, "attr", a, null])
+		y = br.end.y + gap
+
+
+## One number's change at (x, y): its name, small and dim, what it is, a small cyan arrow, what it would be, in cyan. Returns where it
+## ends.
+func _lv_item(c: Array, x: float, y: float) -> float:
+	var name: String = LV_NAME[c[0]]
+	_top(Vector2(x, y), name, SMALL, DIM)
+	x += _width(name, SMALL) + 3.0 * K
+	if c[0] == "dmgk":
+		var more := _lv_more(c)
+		_top(Vector2(x, y), more, SMALL, PICK)
+		return x + _width(more, SMALL)
+	var was := _lv_fmt(c[0], c[1], c[3])
+	_top(Vector2(x, y), was, SMALL, TEXT)
+	x += _width(was, SMALL) + 3.0 * K
+	for i in 3:
+		draw_rect(Rect2(x + i * K, y + i * K, K, (5 - 2 * i) * K), PICK)
+	x += 6.0 * K
+	var now := _lv_fmt(c[0], c[2], c[3])
+	_top(Vector2(x, y), now, SMALL, PICK)
+	return x + _width(now, SMALL)
 
 
 ## (ui/inventory.ts drawStats) THE STATS PAGE: the attributes and the level across the top (how far to the next level as a bar
@@ -1663,6 +1968,10 @@ func _draw_bag(_blink: bool, first: bool) -> void:
 		if it != null:
 			_icon_at(it["icon"], r, 0.3 if first else 1.0)
 			_pips(it, r)
+			# (A HAND NOT FREE: an off-hand his weapon leaves no hand for, dimmed, a small red no-sign in its corner)
+			if _hand_problem(it) != "":
+				draw_rect(Rect2(r.position + Vector2(K, K), r.size - Vector2(2.0 * K, 2.0 * K)), Color(PANEL, 0.55))
+				_no_sign(Vector2(r.end.x - 10.0 * K, r.position.y + K))
 			_hits.append([r, "bag", c["where"], it])
 	# beside the bag: what he has, and who he is
 	var ix := M + BAG_COLS * PITCH - 2.0 * K + 8.0 * K
@@ -2163,6 +2472,13 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 		kind = "%s weapon" % ("Light" if int(it.get("hands", 2)) == 1 or kind == "Bow" else "Heavy")
 	var base: String = str(it.get("base", it["name"]))
 	rows.append(["%s %s%s" % [RARITY_NAMES[int(it["rarity"])], kind, (" - " + base) if base != str(it["name"]) else ""], DIM, true])
+	# (A HAND NOT FREE: at the top, an off-hand his weapon leaves no hand for, in red; a weapon for both hands, what becomes of his)
+	var hand := _hand_problem(it)
+	if hand != "":
+		rows.append([hand, BAD, false])
+	var swap := _hand_swap(it)
+	if swap != "":
+		rows.append([swap, TEXT, true])
 	var implicit: Array = loot.lines_of(it, "implicit").duplicate()
 	if slot == "mainhand" and not implicit.is_empty() and str(implicit[0]).begins_with("Adds ") and str(implicit[0]).ends_with(" Damage"):
 		var lohi: String = str(implicit[0]).trim_prefix("Adds ").trim_suffix(" Damage")
@@ -2606,7 +2922,12 @@ func _gb_picked(it: Dictionary, r: Rect2) -> void:
 	for row in rows:
 		for b in row:
 			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - bw, y, w if int(b[3]) < 0 else bw, GB_H)
-			_gbutton(br, b[0], b[2], br.has_point(_to_screen(_mouse)))
+			if b[1] == "pick_do" and _pick_blocked():
+				# (A HAND NOT FREE: grey, NEEDS A FREE HAND; a press says why)
+				_gbox(br, SLOT, FAINT)
+				_mid(br, b[0], NORMAL, FAINT)
+			else:
+				_gbutton(br, b[0], b[2], br.has_point(_to_screen(_mouse)))
 			_gb_hit(br, b[1])
 		y += GB_H + 3.0 * K
 

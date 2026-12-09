@@ -2010,6 +2010,23 @@ func choose_attr(a: String) -> void:
 	derive()
 
 
+## LEVEL UP ON THE GEAR PAGE (inventory.gd LEVELUP_GEAR): what +5 to attribute `a` would make of his numbers, by the very sums that
+## placing it makes (choose_attr: +5, derive), read by `read` before and after: [before, after]. Nothing of him is left changed: the
+## +5 taken back, his numbers made again, his life, barrier and mana as they were.
+func attr_preview(a: String, read: Callable) -> Array:
+	var keep := [hero.life, hero.barrier, hero.mana]
+	var before = read.call()
+	attrs[a] += 5.0
+	derive()
+	var after = read.call()
+	attrs[a] -= 5.0
+	derive()
+	hero.life = keep[0]
+	hero.barrier = keep[1]
+	hero.mana = keep[2]
+	return [before, after]
+
+
 # --- the fallen wordsmith and the first word ---
 
 func _search_body() -> void:
