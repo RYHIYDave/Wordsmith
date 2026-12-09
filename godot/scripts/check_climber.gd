@@ -23,9 +23,8 @@ const WAYS := [Vector2(1, 0), Vector2(R2, R2), Vector2(0, 1), Vector2(-R2, R2), 
 const ROUND := [1, 2, 3, 4, 5, 6, 7, 0]
 const WAY_SAY := ["toward you, to the right", "toward you", "toward you, to the left", "to the left", "away, to the left", "away from you", "away, to the right", "to the right"]
 const SCREEN := Vector2(1266, 585)
-## (how high floor 2's walls stand over their tiles, picture pixels: their pictures stand 63 over a tile's top corner,
-## check_floor2_holes.gd)
-const TOP := 63.0
+## (how high floor 2's walls stand, picture pixels: their tops are drawn 148 over their tiles, assets/looks/floor2_tops.json)
+const TOP := 148.0
 ## (the colours of the enemy's warning: pink burning to gold)
 const PINK := Color("#ff4f8a")
 const GOLD := Color("#ffb070")
@@ -66,11 +65,17 @@ class Puppet extends Node2D:
 	## (how far above the floor it is, picture pixels: a wall's face, its top, in the air; and where its shadow lies)
 	var lift := 0.0
 	var ground := 0.0
+	## (coming up the far side of a wall: what of it is below the wall's top edge hidden, this far down from its node)
+	var cut := INF
 	var list := "idle"
 	var at := 0.0
 	var once := false
 	var spr := Sprite2D.new()
 	var shadow := 9.0
+	## (what its picture gives off over the place's dark, its eyes and its rune, as a monster's: monster.gd _draw_lights)
+	var glows := Node2D.new()
+	var _ls: Array = []
+	const Glow := preload("res://scripts/figure_glow.gd")
 
 	func _init(a, w: Vector2, f: Vector2) -> void:
 		art = a
@@ -78,6 +83,16 @@ class Puppet extends Node2D:
 		face = f
 		spr.centered = false
 		add_child(spr)
+		glows.z_index = 51
+		glows.material = Glow.added()
+		glows.draw.connect(_draw_glows)
+		add_child(glows)
+
+	func _draw_glows() -> void:
+		for l in _ls:
+			var r: float = float(l["r"]) * 2.0
+			var c: Vector2 = spr.position + Vector2(float(l["dx"]), float(l["dy"])) * 2.0
+			glows.draw_texture_rect(Glow.tex(), Rect2(c.x - r, c.y - r, r * 2.0, r * 2.0), false, Glow.tint(l))
 
 	func play(l: String, keep := false) -> void:
 		if list == l and keep:
@@ -103,6 +118,27 @@ class Puppet extends Node2D:
 		spr.offset = f["offset"]
 		spr.flip_h = f["flip"]
 		spr.scale = Vector2.ONE * float(f["scale"])
+		_ls = f.get("lights", [])
+		spr.visible = true
+		if cut < INF:
+			var tex0: AtlasTexture = f["tex"]
+			var top_local: float = spr.position.y + spr.offset.y * spr.scale.y
+			var reg: Rect2 = tex0.region
+			var hgt: float = clampf((cut - top_local) / spr.scale.y, 0.0, reg.size.y)
+			if hgt < 1.0:
+				spr.visible = false
+				_ls = []
+			elif hgt < reg.size.y:
+				var t2 := AtlasTexture.new()
+				t2.atlas = tex0.atlas
+				t2.region = Rect2(reg.position, Vector2(reg.size.x, floorf(hgt)))
+				spr.texture = t2
+				var keep: Array = []
+				for l in _ls:
+					if spr.position.y + float(l["dy"]) * 2.0 < cut:
+						keep.append(l)
+				_ls = keep
+		glows.queue_redraw()
 		queue_redraw()
 
 	func _draw() -> void:
@@ -196,6 +232,12 @@ func run(main, hero, d: String) -> void:
 	_line(art.sides == 8 and all, "its pictures: %d sides, every one of its %d moves from each" % [art.sides, names.size()])
 	await M.go_to("floor2", "start")
 	await M._wait(5.0)
+	# (the floor's own monsters out of the way: the films are the climber's)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m):
+			m.visible = false
+			m.queue_free()
+	M._monsters.list.clear()
 	wall = _find_wall()
 	_line(wall.x >= 0, "a courtyard's wall on floor 2 to climb: at %s" % [wall])
 	if wall.x < 0:
@@ -207,8 +249,8 @@ func run(main, hero, d: String) -> void:
 	if want.call("drop"):
 		await _drop(1.0, "climber_drop", 0.0, 99.0)
 	if want.call("drop_third"):
-		await _drop(1.0 / 3.0, "climber_drop_third", 6.6, 8.9)
-		await _drop(1.0 / 3.0, "climber_lunge_third", 9.2, 11.2)
+		await _drop(1.0 / 3.0, "climber_drop_third", 5.9, 8.1)
+		await _drop(1.0 / 3.0, "climber_lunge_third", 8.85, 10.6)
 	if want.call("turning"):
 		await _turning()
 	if want.call("clips"):
@@ -219,37 +261,65 @@ func run(main, hero, d: String) -> void:
 	print("CLIMBER: %d of %d as they should be%s" % [n - bad.size(), n, "" if bad.is_empty() else "; not: " + str(bad)])
 
 
-## A wall of a courtyard near where he comes in: a straight run of wall along y, its face toward the screen's lower right, open floor
-## before it for nine tiles and three tiles either way.
+## A wall of a courtyard near where he comes in, whose top is a wall-walk (its top painted: assets/looks/floor2_tops.json): a straight
+## run of it, open courtyard before it. `wall` its front tile; OUT the way into the courtyard, ALONG the way along it, DEEP how many
+## tiles thick it is, TOP_AT how high its top is drawn.
+var OUT := Vector2(1, 0)
+var ALONG := Vector2(0, 1)
+var DEEP := 1
+var TOP_AT := TOP
+
+
 func _find_wall() -> Vector2i:
 	var map = M.map
 	var s0: Vector2 = Vector2(map.start)
+	var tops := {}
+	var td = JSON.parse_string(FileAccess.get_file_as_string("res://assets/looks/floor2_tops.json"))
+	for k in td["pics"].keys():
+		var bits: PackedStringArray = str(k).split(" ")
+		tops[Vector2i(int(bits[1]), int(bits[2]))] = float(td["pics"][k][5])
 	var best := Vector2i(-1, -1)
 	var bd := INF
-	for ty in range(2, map.h - 6):
-		for tx in range(2, map.w - 11):
+	for ty in range(2, map.h - 8):
+		for tx in range(2, map.w - 8):
+			var t := Vector2i(tx, ty)
 			if map.tile(tx, ty) != FloorMap.WALL:
 				continue
-			var ok := true
-			for j in range(-1, 5):
-				if map.tile(tx, ty + j) != FloorMap.WALL:
-					ok = false
-					break
-			if not ok:
-				continue
-			for k in range(1, 10):
-				for j in range(-1, 5):
-					if not map.walkable(tx + k, ty + j):
-						ok = false
+			for o in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var al := Vector2i(o.y, o.x)
+				# (its top a wall-walk: painted here, or on the tile behind)
+				var hh := TOP
+				for q in [t, t - o]:
+					if tops.has(q):
+						hh = float(tops[q])
 						break
+				var ok := true
+				for j in range(0, 3):
+					var q2: Vector2i = t + al * j
+					if map.tile(q2.x, q2.y) != FloorMap.WALL:
+						ok = false
+				for k in range(1, 8):
+					for j in range(-1, 4):
+						var q: Vector2i = t + o * k + al * j
+						if not map.walkable(q.x, q.y):
+							ok = false
 				if not ok:
-					break
-			if not ok:
-				continue
-			var dd: float = Vector2(tx, ty).distance_to(s0)
-			if dd < bd:
-				bd = dd
-				best = Vector2i(tx, ty)
+					continue
+				var deep := 1
+				while deep < 4 and map.tile(t.x - o.x * deep, t.y - o.y * deep) == FloorMap.WALL:
+					deep += 1
+				# (the castle's outer wall: nothing behind it but the night)
+				var bk: Vector2i = t - o * deep
+				if map.tile(bk.x, bk.y) != FloorMap.VOID:
+					continue
+				var dd: float = Vector2(t).distance_to(s0)
+				if dd < bd:
+					bd = dd
+					best = t
+					OUT = Vector2(o)
+					ALONG = Vector2(al)
+					DEEP = deep
+					TOP_AT = hh
 	return best
 
 
@@ -344,32 +414,35 @@ func _puppet(at: Vector2, face: Vector2) -> Puppet:
 # THE DROP: up the wall, along its top, the leap, the landing, the fight; `k` the game's speed, `from`..`to` the stretch of it filmed
 
 func _drop(k: float, name: String, from: float, to: float) -> void:
-	var W := Vector2(wall)
-	var y0: float = W.y + 0.6
-	var y1: float = y0 + 2.6
-	var foot := Vector2(W.x + 1.14, y0)
-	var top_in := Vector2(W.x + 0.55, y0)
-	var edge := Vector2(W.x + 0.86, y0)
-	var edge1 := Vector2(W.x + 0.86, y1)
-	var land := Vector2(W.x + 3.6, y1)
-	var hero_at := Vector2(W.x + 8.0, y1)
+	var top_h: float = TOP_AT
+	var base := Vector2(wall) + Vector2(0.5, 0.5) + ALONG * 0.1
+	# (its far edge, where it comes up over it from outside; the courtyard's edge, where it perches)
+	var back: Vector2 = base - OUT * (float(DEEP) - 1.0) - OUT * 0.5
+	var foot: Vector2 = back - OUT * 0.22
+	var top_in: Vector2 = back + OUT * 0.35
+	var edge: Vector2 = base + OUT * 0.36
+	var edge1: Vector2 = edge + ALONG * 2.6
+	var land: Vector2 = base + OUT * 3.1 + ALONG * 2.6
+	var hero_at: Vector2 = land + OUT * 3.0 + ALONG * 0.4
+	var y0 := 0.0
+	var y1 := 2.6
 	h.world = hero_at
 	h.face = Vector2(-1, 0)
 	h.visible = true
 	var rise: float = float(T["rise"])
-	var t_climb: float = TOP / rise
+	var t_climb: float = 46.0 / rise
 	var t_over: float = t_climb + 0.56
 	var t_turn: float = t_over + 0.5
 	var t_skit0: float = t_turn + 1.6
-	var t_skit1: float = t_skit0 + (y1 - y0) / float(T["skitter"])
+	var t_skit1: float = t_skit0 + 2.6 / float(T["skitter"])
 	var t_turn2: float = t_skit1 + 0.4
 	var t_leap: float = t_turn2
 	var t_leave: float = t_leap + float(T["leave"])
-	var FALL := 0.5
+	var FALL := 0.68
 	var t_land: float = t_leave + FALL
 	var t_up: float = t_land + float(T["land_long"])
-	var run_to: Vector2 = hero_at + Vector2(-1.25, 0)
-	var t_run: float = t_up + (run_to.x - land.x) / float(T["pace"])
+	var run_to: Vector2 = hero_at - OUT * 0.95 + ALONG * 0.95
+	var t_run: float = t_up + run_to.distance_to(land) / float(T["pace"])
 	var t_lunge: float = t_run
 	var t_after: float = t_lunge + 1.2 + 0.35
 	var t_reel: float = t_after
@@ -377,13 +450,14 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 	var t_end: float = t_die + float(T["die"]) + 1.2
 	from = minf(from, t_end)
 	to = minf(to, t_end)
-	var p := _puppet(foot, Vector2(-1, 0))
+	var p := _puppet(foot, OUT)
 	p.play("climb")
+	var state := [""]
 	var mark := Mark.new()
 	mark.world = land
 	mark.visible = false
 	M.look.stands.add_child(mark)
-	mark.z_index = -1
+	mark.z_index = 0
 	var dn := Dust.new()
 	dn.meta = dust
 	dn.sheet = dust_tex
@@ -391,10 +465,22 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 	dn.visible = false
 	M.look.stands.add_child(dn)
 	dn.z_index = 2
-	var cen: Vector2 = (Vector2(W.x + 0.5, (y0 + y1) / 2.0) + hero_at) / 2.0 + Vector2(-0.6, 0.4)
-	_look(cen, 52.0, 2.0)
+	# (the camera the film's own: close on the climber, following it, easing; the hero coming into it as it runs at him)
+	var eye := [Iso.to_screen(foot.x, foot.y) - Vector2(0, 30)]
+	var zoom := [3.0]
+	var follow := func(k2: float) -> void:
+		var want_at: Vector2 = p.position + Vector2(0, -p.lift * 0.75 - 26.0)
+		if state[0] in ["turn2", "leap", "fall"]:
+			want_at = (p.position + Vector2(0, -p.lift - 30.0) + Iso.to_screen(land.x, land.y)) / 2.0 + Vector2(0, -20.0)
+		if state[0] in ["run", "lunge", "reel", "die"]:
+			want_at = (p.position + Iso.to_screen(h.world.x, h.world.y)) / 2.0 + Vector2(0, -28.0)
+		eye[0] = eye[0].lerp(want_at, k2)
+		cam.position = eye[0]
+		var zw: float = 2.3 if state[0] in ["turn2", "leap", "fall"] else 3.0
+		zoom[0] = lerpf(zoom[0], zw, k2)
+		cam.zoom = Vector2(zoom[0], zoom[0])
+		cam.make_current()
 	var frames := int(ceil((to - from) * 30.0 / k))
-	var state := [""]
 	var said := {"over": false, "leave": false, "land": false, "lunge": false, "die": false}
 	var phase := func(t: float) -> String:
 		if t < t_climb: return "climb"
@@ -423,61 +509,66 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 					p.play("climb")
 					p.at = t
 				p.world = foot
-				p.face = Vector2(-1, 0)
-				p.lift = rise * t
-				p.ground = 0.0
+				p.face = OUT
+				p.lift = top_h - 48.0 + rise * t
+				p.ground = top_h
+				p.shadow = 0.0
 				p.z_index = 1
-				title.text = "1. IT CLIMBS THE COURTYARD WALL"
-				sub.text = "hand over hand up the face, its hooks biting in"
+				p.cut = (Iso.to_screen(back.x, back.y).y - Iso.to_screen(foot.x, foot.y).y) - top_h
+				title.text = "1. IT COMES UP OVER THE WALL"
+				sub.text = "climbing the outside, hand over hand: its hooks, then its eyes, over the top"
 			"over":
 				if fresh:
 					p.play("skitter")
 				var u: float = (t - t_climb) / (t_over - t_climb)
 				p.world = foot.lerp(top_in, u)
-				p.lift = TOP
-				p.ground = TOP
-				title.text = "1. IT CLIMBS THE COURTYARD WALL"
+				p.face = OUT
+				p.cut = INF
+				p.shadow = 9.0
+				p.lift = top_h
+				p.ground = top_h
+				title.text = "1. IT COMES UP OVER THE WALL"
 				sub.text = "over onto the top"
 			"turn":
 				if fresh:
 					p.play("perch")
 				var u: float = (t - t_over) / (t_turn - t_over)
 				p.world = top_in.lerp(edge, u)
-				p.face = Vector2(-1, 0).rotated(-PI * u).normalized()
-				p.lift = TOP
-				p.ground = TOP
+				p.face = OUT
+				p.lift = top_h
+				p.ground = top_h
 				title.text = "2. PERCHED ON THE TOP"
-				sub.text = "turning round to the edge"
+				sub.text = "to the edge"
 			"perch":
 				if fresh:
 					p.play("perch")
-				p.lift = TOP
-				p.ground = TOP
+				p.lift = top_h
+				p.ground = top_h
 				p.z_index = 1
 				p.world = edge
-				p.face = Vector2(1, 0)
+				p.face = OUT
 				title.text = "2. PERCHED ON THE TOP"
 				sub.text = "on all fours at the edge, looking down into the courtyard for you"
 			"skitter":
 				if fresh:
 					p.play("skitter")
-				p.lift = TOP
-				p.ground = TOP
+				p.lift = top_h
+				p.ground = top_h
 				p.z_index = 1
 				var u: float = (t - t_skit0) / (t_skit1 - t_skit0)
 				p.world = edge.lerp(edge1, u)
-				p.face = Vector2(0, 1)
+				p.face = ALONG
 				title.text = "3. IT SKITTERS ALONG THE TOP"
 				sub.text = "quick and low, on all fours"
 			"turn2":
 				if fresh:
 					p.play("perch")
-				p.lift = TOP
-				p.ground = TOP
+				p.lift = top_h
+				p.ground = top_h
 				p.z_index = 1
 				var u: float = (t - t_skit1) / (t_turn2 - t_skit1)
 				p.world = edge1
-				p.face = Vector2(0, 1).rotated(-PI / 2.0 * u).normalized()
+				p.face = ALONG.lerp(OUT, u).normalized()
 				title.text = "4. THE PINK MARK: WHERE IT WILL LAND"
 				sub.text = "it turns to the drop"
 				mark.visible = true
@@ -486,11 +577,11 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 				if fresh:
 					p.play("leap")
 					p.at = t - t_leap
-				p.lift = TOP
-				p.ground = TOP
+				p.lift = top_h
+				p.ground = top_h
 				p.z_index = 1
 				p.world = edge1
-				p.face = Vector2(1, 0)
+				p.face = OUT
 				mark.visible = true
 				mark.k = clampf((t - t_turn2 + 0.4) / (t_land - t_turn2 + 0.4), 0.0, 1.0)
 				title.text = "4. THE PINK MARK: WHERE IT WILL LAND"
@@ -500,7 +591,7 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 				if p.list == "leap" and p.at >= float(T["leap"]):
 					p.play("fall")
 				p.world = edge1.lerp(land, u)
-				p.lift = TOP * (1.0 - u * u) + 22.0 * sin(PI * u) * (1.0 - u)
+				p.lift = top_h * (1.0 - u * u) + 14.0 * sin(PI * u) * (1.0 - u)
 				p.ground = 0.0
 				p.z_index = 2
 				mark.visible = true
@@ -525,7 +616,7 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 					p.play("walk")
 				var u: float = (t - t_up) / (t_run - t_up)
 				p.world = land.lerp(run_to, u)
-				p.face = Vector2(1, 0)
+				p.face = (run_to - land).normalized()
 				title.text = "6. IT COMES FOR YOU"
 				sub.text = "quick and low, hunched over its hooks"
 			"lunge":
@@ -533,6 +624,8 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 					p.play("attack")
 					p.at = t - t_lunge
 				p.world = run_to
+				p.face = (hero_at - run_to).normalized()
+				h.face = (run_to - hero_at).normalized()
 				var a: float = t - t_lunge
 				title.text = "7. THE HOOK LUNGE"
 				sub.text = "hooks up behind its head, glinting: the warning" if a < float(T["hit"]) - 0.08 else ("raked down through you" if a < float(T["hit"]) + 0.3 else "back into its crouch")
@@ -548,7 +641,9 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 				title.text = "9. ITS DEATH"
 				sub.text = "the robe crumples empty, the cowl last"
 		if k < 1.0:
-			sub.text += "   ·   at a third of the game's speed")
+			sub.text += "   ·   at a third of the game's speed"
+		p.show_now()
+		follow.call(1.0 if i == 0 else 0.12 * k + 0.04))
 	Engine.time_scale = 1.0
 	_line(true, "%s: %d frames, %.1f s of the game" % [name, frames, to - from])
 	p.queue_free()
@@ -560,8 +655,7 @@ func _drop(k: float, name: String, from: float, to: float) -> void:
 # TURNING ALL EIGHT WAYS, BESIDE THE HERO FOR ITS SIZE
 
 func _turning() -> void:
-	var W := Vector2(wall)
-	var c := Vector2(W.x + 5.0, W.y + 1.8)
+	var c: Vector2 = Vector2(wall) + Vector2(0.5, 0.5) + OUT * 4.5 + ALONG * 1.2
 	h.world = c + Vector2(1.1, -1.1)
 	h.face = Vector2(R2, R2)
 	h.visible = true
@@ -590,8 +684,7 @@ func _turning() -> void:
 # EVERY MOVE, FROM THE FRONT AND FROM THE SIDE
 
 func _clips(k: float, name: String, say: String) -> void:
-	var W := Vector2(wall)
-	var c := Vector2(W.x + 5.0, W.y + 1.8)
+	var c: Vector2 = Vector2(wall) + Vector2(0.5, 0.5) + OUT * 4.5 + ALONG * 1.2
 	h.visible = false
 	h.world = c + Vector2(3.0, 3.0)
 	var s := 1.0

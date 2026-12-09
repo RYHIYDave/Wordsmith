@@ -748,7 +748,7 @@ function climbLand(): Motion {
  * second from the moment it strikes the ground (LANDING.hit); its middle on the canvas's floor point (CLIMB_CANVAS).
  */
 export const LAND_DUST = { frames: 14, fps: 24 } as const;
-const DUST: Ramp = ['#2e2c3c', '#3c3a4c', '#5a5868', '#7a7888', '#9a98a6'];
+const DUST: Ramp = ['#4a4858', '#6a6878', '#8e8c9c', '#b0aebc', '#d0cfd8'];
 export function landingDust(frame: number): { px: import('../engine/px').Px } {
   const st = stage('front', CLIMB_CANVAS.ax, CLIMB_CANVAS.ay, CLIMB_CANVAS);
   const k = clamp01(frame / (LAND_DUST.frames - 1));
