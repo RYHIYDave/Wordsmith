@@ -1210,7 +1210,9 @@ function momentNames(out: Map<Sprite, string>, films: MomentFilm[]): Map<Sprite,
 }
 
 function tombPlace(): Place {
-  const game = new Game('warrior', 1);
+  // (WS_SEED: the game's seed the floor is laid by, as tools/godot_export.ts takes it; 1 as ever. THE PRISON'S FLOORS OPENED UP,
+  // floor1v4, is laid by its own: WS_LEVELS2=1 WS_OPEN_ROOMS=1 WS_OUT_SUFFIX=v4 WS_SEED=13)
+  const game = new Game('warrior', Number(process.env.WS_SEED ?? 1) >>> 0);
   game.depth = 1;
   (game as unknown as { enterDungeon(by?: string): void }).enterDungeon('gate');
   const L = game.level;

@@ -42,6 +42,8 @@ const PLACES := {
 		"moon": Color(0.45, 0.6, 1.0, 0.6), "beyond": Color(0.18, 0.22, 0.45), "grade": Color(0.5, 0.6, 0.95)},
 	"floor1v2": {"dark": 0.88, "rgb": [6, 9, 22], "vignette": 0.74, "holes": 0.25, "beams": 1.0, "glow": "#b4ccff", "glow_k": 1.5,
 		"moon": Color(1.1, 1.4, 2.0, 1.0), "grade": Color(0.42, 0.52, 0.92)},
+	"floor1v4": {"dark": 0.88, "rgb": [6, 9, 22], "vignette": 0.74, "holes": 0.25, "beams": 1.0, "glow": "#b4ccff", "glow_k": 1.5,
+		"moon": Color(1.1, 1.4, 2.0, 1.0), "grade": Color(0.42, 0.52, 0.92)},
 	"floor1": {"dark": 0.88, "rgb": [6, 9, 22], "vignette": 0.74, "holes": 0.25, "beams": 1.0, "glow": "#b4ccff", "glow_k": 1.5,
 		"moon": Color(1.1, 1.4, 2.0, 1.0), "grade": Color(0.42, 0.52, 0.92)},
 }

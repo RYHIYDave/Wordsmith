@@ -873,6 +873,29 @@ const LONGER := {2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 
 static var longer_arg := []
 ## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
 static var longer_off := []
+## THE PRISON'S FLOORS OPENED UP: FEWER HALLWAYS, BIGGER ROOMS (his words, 9 Dec 2026: “I want less hallways and bigger rooms for
+## these indoor levels.  The wall problem is still bothering me.  Give the player more room and less constriction.  Less time spent
+## close to the front wall, more time in the "open".”). The walled floors 1, 3, 4 and 5 laid again by the game's own map-maker with
+## its OPEN_ROOMS on (src/game/open_rooms.ts): rooms about three times the size (a side 17 to 27 tiles, from 7 to 14), fewer of them
+## along the way so the walk to the stairs is about today's; most rooms next door to the last and BREACHED, the rock between knocked
+## out along most of the side they share, the rest a short hallway (4 or 5 tiles, three wide) away; a great room's pillars in two
+## rows down its length. The same fights (the budget, the packs, the bosses as today), the same pieces (the lever's gate, the room
+## that locks, the side crypt, the Stoker's way and arena, the diggers' breach, the temple's door and its keybearers, the boss's
+## halls). Floor 2, the prison's grounds, is laid as it is (its courtyards already open ground under the sky). PICTURES FIRST: off
+## until his yes. On, each floor's files and its look are assets/floor<N>v4/ and assets/looks/floor<N>v4*, laid by tools/
+## godot_export.ts, godot_record.mjs and (floor 1) godot_looks.ts with WS_OPEN_ROOMS=1. `--openrooms=1` for the checks and pictures
+## (check_open_rooms.gd, `--only=openrooms`).
+const OPEN_ROOMS := false
+static var open_rooms_arg := false
+## (its floors)
+const OPEN_ROOMS_FLOORS := [1, 3, 4, 5]
+
+
+## Whether floor `n` is laid opened up: its switch, or `--openrooms=1`; and its files there.
+static func open_rooms_on(n: int) -> bool:
+	return (OPEN_ROOMS or open_rooms_arg) and OPEN_ROOMS_FLOORS.has(n) and FileAccess.file_exists("res://assets/floor%dv4/layout.json" % n)
+
+
 ## THE LEDGE ROAD'S LOOKOUTS' LOOK (the art lane's: src/game/longer_floors.ts LOOKOUT_ART, src/art/lookouts.ts; his pick of 13 Oct
 ## 2026 for the Ledge Road, “Mostly one way, views at turns (Recommended)”). With floor 7 longer, each of its three lookouts dressed
 ## as a place to stop: a rail of bleached timber along its lip, a cairn, a viewing stone, its own pieces (a wind-bent pine; a cold
@@ -929,11 +952,13 @@ static func any_longer() -> bool:
 	return false
 
 
-## The name a place's files go by: "floor7v3" for a longer floor while its switch is on, "floor7v2" for a remade floor while LEVELS2
-## is on, else the place's own.
+## The name a place's files go by: "floor3v4" for a Prison floor opened up while OPEN_ROOMS is on, "floor7v3" for a longer floor
+## while its switch is on, "floor7v2" for a remade floor while LEVELS2 is on, else the place's own.
 static func files_of(where: String) -> String:
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
+	if where.begins_with("floor") and where.substr(5).is_valid_int() and open_rooms_on(int(where.substr(5))):
+		return where + "v4"
 	if where.begins_with("floor") and longer_on(int(where.substr(5))) and FileAccess.file_exists("res://assets/%sv3/layout.json" % where):
 		return where + "v3"
 	if (bool(LEVELS2["on"]) or levels2_arg) and where.begins_with("floor") and (LEVELS2["floors"] as Array).has(int(where.substr(5))):
@@ -1007,6 +1032,20 @@ func _open_floor_near(at: Vector2) -> Vector2:
 		if bd < INF:
 			return best
 	return at
+
+
+## Floor 1's gate up to the town as he comes down the stairs: the opened floor's own (assets/floor1v4/gate.json) while floor 1 is
+## laid opened up (OPEN_ROOMS), else today's (town/floor1_gate.json, tools/godot_town.ts).
+func _floor1_gate() -> Dictionary:
+	var own := dir_of("floor1") + "/gate.json"
+	var path := own if FileAccess.file_exists(own) else TOWN_DIR + "/floor1_gate.json"
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+## (how far the gate's stairwell stands from today's, in the look's pixels: its daylight put out with the stairs caved in)
+func _gate_shift() -> Vector2:
+	var up := Vector2(float(_gate["up"]["x"]), float(_gate["up"]["y"]))
+	return (Iso.to_screen(up.x, up.y) - Iso.to_screen(22.0, 130.625)) * 0.5
 
 
 ## Where he may be set down by floor 1's fallen stairs: the nearest place where his whole body fits clear of the rocks and from
@@ -1150,6 +1189,8 @@ func _ready() -> void:
 	longer_arg = []
 	for n in _arg("longer").split(",", false):
 		longer_arg.append(int(n))
+	# (THE PRISON'S FLOORS OPENED UP: `--openrooms=1`, floors 1, 3, 4 and 5 laid with bigger rooms and fewer hallways for a run)
+	open_rooms_arg = _arg("openrooms") == "1"
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
 	if _arg("foreman") == "1":
 		load("res://scripts/act1/foreman.gd").FOREMAN = true
@@ -1910,6 +1951,9 @@ func _build(where: String, arrive: String) -> void:
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
 	place = where
+	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
+	if where == "floor1":
+		_gate = _floor1_gate()
 	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: no visit's number while he is anywhere but a floor; the saved one good only for the first
 	# place laid after the game is brought back)
 	visit_place = ""
@@ -2024,7 +2068,7 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (THE STAIRS CAVED IN: floor 1's stairwell's daylight out, its light and the pool of it on the floor: cave_in.gd)
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
-			look.lights_out = [Vector2(-1758.4, 1234.8), Vector2(-1758.0, 1241.0)]
+			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
 
 	hero.map = map
@@ -2633,7 +2677,7 @@ func _cave_in(flats: Node2D, stands: Node2D, film: bool) -> void:
 	cave.film = film
 	# (the roof gives way as the floor's name goes: hud.gd floor_card, 3.4 s)
 	cave.delay = CURTAIN + 2.0
-	cave.position = Iso.to_screen(22.0, 132.375)
+	cave.position = Iso.to_screen(float(_gate["up"]["x"]), float(_gate["up"]["y"]) + 1.75)
 	flats.add_child(cave)
 	_place.add_child(cave.dust_layer())
 	# (the doorway, and the floor the mound lies on, shut to him)
@@ -4768,6 +4812,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRISON'S FLOORS OPENED UP: check_open_rooms.gd, with --openrooms=1 [--film=1])
+	if _arg("only") == "openrooms":
+		await load("res://scripts/check_open_rooms.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)

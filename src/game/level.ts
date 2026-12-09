@@ -25,7 +25,8 @@ import { layTomb, tombHere } from './tomb_way';
 import { CASTLE_HALL } from '../art/castle_hall';
 import { layCastle } from './castle_way';
 import { beforePrisonDoor, channelOpen, placeChannels, placePrisonDoor, prisonChannelsHere, prisonDoorHere } from './prison_way';
-import { EXITS, FIRST5, TOWN_SHAFT, TOWN_STAIR, TOWN_WAY, WAYS, beforeGate, openGate, placeCave, placeFirstGate, placeShaft, placeWay, shaftTiles, stairSpots, stairTiles, townGate } from './ways';
+import { openRooms } from './open_rooms';
+import { EXITS, FIRST5, TOWN_SHAFT, TOWN_STAIR, TOWN_WAY, WAYS, beforeGate, openGate, placeCave, placeFirstGate, placeInBackWall, placeShaft, placeWay, shaftTiles, stairSpots, stairTiles, townGate } from './ways';
 import { yardBlocks } from './yard';
 
 /**
@@ -861,7 +862,9 @@ export function makeDungeon(depth: number, seed: number, opts: { furnace?: boole
   // THE WAYS (ways.ts, behind WAYS): no portal. The first floor's gate, cut in a back wall of its
   // first room and standing open, the way back to town; the stairwell down in the boss's hall, shut
   // until the boss dies; on every floor but the first, the waypoint beside where the hero comes in.
-  const gate = depth === 1 ? placeFirstGate(floor) : null;
+  // (THE PRISON'S FLOORS OPENED UP, open_rooms.ts: the first floor's gate in its first room's left-hand wall, along y, as today's
+  // stands, where the Godot game's stairwell up and the stairs' cave-in are drawn for it; its back wall only where that will not do)
+  const gate = depth === 1 ? (openRooms(1) ? placeInBackWall(floor, floor.rooms[0], (alongX) => alongX) ?? placeFirstGate(floor) : placeFirstGate(floor)) : null;
   if (gate) {
     openGate(floor, gate);
     (floor.doors ??= []).push(gate);
