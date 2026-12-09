@@ -560,7 +560,7 @@ func _pick_label() -> String:
 ## does nothing but say the same line; in the bag it is dimmed, a small red no-sign in its corner. Every weapon for both hands has it
 ## in its kind's line: “Magic Staff - Two-Handed” (TWO_HANDED_KIND). Off: none of it, and the refusal only after EQUIP, as before
 ## (“Your weapon takes both hands”).
-static var TWOHAND_NOTE := false
+static var TWOHAND_NOTE := true
 const HAND_LINE := "Cannot equip with a two-handed weapon"
 
 
@@ -1618,7 +1618,7 @@ func _draw_glance(r: Rect2) -> void:
 ## cyan, what they gained beside them; with a point still to place, the choice again after. On the HUD, the INVENTORY button glows
 ## cyan with the count of points, and opens on GEAR (hud.gd); LEVEL UP over the plates opens on GEAR as ever. Off: the three small
 ## +5 buttons at the foot of his numbers, as before.
-static var LEVELUP_GEAR := false
+static var LEVELUP_GEAR := true
 ## (how long his numbers stand after a point is placed, and how long they take to count up, seconds)
 const LV_TICK := 1.8
 const LV_COUNT := 0.8
