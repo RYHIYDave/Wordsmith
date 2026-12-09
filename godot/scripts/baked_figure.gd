@@ -5,7 +5,9 @@
 ## The lists' names and paces (idle, walk, attack, heavy, die, reel, then its own moves) come from lists.json
 ## (tools/godot_monster_lists.ts, from the game's own art/bestiary.ts framesOf).
 ## Seen from two sides, the front (0) and the back (1), MIRRORED for the other two (render/figure.ts: `left` when
-## fx - fy < 0, `away` when fx + fy < -0.2); a figure painted from eight sides is numbered as the heroes are.
+## fx - fy < 0, `away` when fx + fy < -0.2); a figure painted from eight sides is numbered as the heroes are; one painted truly
+## from FOUR (the art rulebook's Monsters 9: floor 7's giant centipede) has the other two of its own, never mirrored: 2 the front
+## facing left, 3 the back facing left.
 ## A FIGURE TOO BIG TO HOLD WHOLE (the Moth, floor 20's boss: render/monsters_bake_list.ts TOO_BIG; baked for Godot a move at a time
 ## by tools/godot_bake_moth.mjs) has `groups` in its file, the sheets each side's list lies on: only the sheets of what it is
 ## playing are taken in (`want` reads a move's ahead, off the game's thread), and those not shown for KEEP_MS are let go of.
@@ -128,6 +130,10 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 	if eight and sides == 8:
 		# (one painted truly from each of the eight, never mirrored: the endless boss, art/act1_figs/wsboss.ts)
 		side = eight_side(fx, fy)
+		left = false
+	elif sides == 4:
+		# (one painted truly from four sides, never mirrored: those facing left its own pictures, art/centipede.ts CP_SIDES)
+		side += 2 if left else 0
 		left = false
 	var n := count(side, list)
 	if n == 0:

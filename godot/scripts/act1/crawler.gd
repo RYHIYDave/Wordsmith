@@ -16,6 +16,22 @@
 ##     leap's picture, let down 18 game pixels under the floor's edge until it springs, from 0.35 s to 0.72 s), and fights.
 extends "res://scripts/act1/act1.gd"
 
+## REDRAWN AS A GIANT CENTIPEDE (his pick, 9 Dec 2026: “A long, low body of armoured purple segments with dozens of legs
+## rippling along the rock”; art/centipede.ts, baked by tools/godot_bake_centipede.ts into assets/monsters/centipede.*): its look,
+## its stand and its fang strike (list `attack`, its fangs closing at 0.38 s as the swipe's blow lands), painted truly from four
+## sides (baked_figure.gd frame: a figure baked from four, never mirrored). OFF (pictures first): drawn exactly as it has been. Its
+## walk, death, reel and leap are not made yet: with it on, it shows its stand for them (monster.gd _set_list). Nothing of its
+## rules changes with it.
+static var CENTIPEDE := false
+## (the figure it is drawn from with the switch on)
+const DRAWN := "centipede"
+
+
+## The figure it is drawn from, the switch as it is (monsters.gd load_floor).
+static func figure_of(figure: String) -> String:
+	return DRAWN if CENTIPEDE and figure == "crawler" else figure
+
+
 ## (RULES.gait)
 const GAIT := {"pace": 1.4, "cycle": 0.5, "setOff": 0.0, "halt": 0.0, "stopAt": 1.1, "slack": 0.4, "trueBack": true}
 ## (CRAWLER)
