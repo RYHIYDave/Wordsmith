@@ -40,6 +40,8 @@ const CellRow := preload("res://scripts/cell_row.gd")
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: diggers_breach.gd lay_floor)
 const DiggersBreach := preload("res://scripts/diggers_breach.gd")
 const Furnace := preload("res://scripts/furnace.gd")
+## (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: climbers.gd lays them)
+const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
@@ -1351,7 +1353,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -2168,6 +2170,9 @@ func _build(where: String, arrive: String) -> void:
 		if pay_held_given.has(where) and not mdata.has("payHeld"):
 			mdata["payHeld"] = pay_held_given[where]
 		var held: float = 1.0 if in_endless or where == "final" else loot.held_factor(mdata)
+		# (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: on its courtyards' outer walls, laid after its packs: climbers.gd)
+		if where == "floor2" and wall_climbers_on():
+			Climbers.lay(mdata, map, "res://assets/looks/%s_tops.json" % files_of(where))
 		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		_chained_mdata = mdata
 		floor_mdata = mdata
@@ -2994,6 +2999,20 @@ func furnace_steps_on() -> bool:
 	if _arg("furnacesteps") != "":
 		return _arg("furnacesteps") == "1"
 	return FURNACE_STEPS
+
+
+## FLOOR 2'S WALL CLIMBERS (the Build lane's card draw-a-wall-climbing-cultist-for-floor-2; his words, 8 Dec 2026: “K make it and put it
+## in the game”, “Put it in level 2”, and “Go ahead and build them”): cultists that come up the outside of the castle's outer wall into
+## its courtyards as he comes in, along its top, and down with a hard landing (climbers.gd lays them, climber.gd fights them). OFF until
+## his yes to the game's own pictures of them (PICTURES FIRST); `--climbers=1` sets it on (the pictures: check_climbers.gd,
+## `--only=climbers`).
+const WALL_CLIMBERS := false
+
+
+func wall_climbers_on() -> bool:
+	if _arg("climbers") != "":
+		return _arg("climbers") == "1"
+	return WALL_CLIMBERS
 
 
 ## FLOOR 5'S TWO KEYBEARERS AT THE TEMPLE DOOR, FOUGHT TOGETHER (key_gate.gd; docs/gameplay/key_holders_together.md part d,
@@ -5105,6 +5124,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "climber":
 		# (floor 2's wall climber, Art's films of it on one of the courtyards' walls, for his yes: check_climber.gd; not in the game yet)
 		await preload("res://scripts/check_climber.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "climbers":
+		# (floor 2's wall climbers in the game, behind WALL_CLIMBERS (set on for it): check_climbers.gd)
+		await preload("res://scripts/check_climbers.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "cellrow":

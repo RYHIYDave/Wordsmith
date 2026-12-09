@@ -116,6 +116,9 @@ static func ready_up() -> void:
 	for k in w["MATTER"]:
 		var m: Dictionary = w["MATTER"][k]
 		MATTER[k] = {"bits": ramp_of(m["bits"]), "sparks": bool(m["sparks"]), "blood": bool(m["blood"]), "dust": bool(m["dust"])}
+	# (FLOOR 2'S WALL CLIMBERS: scraps of their crimson robe off them, and a little blood, as off the other cultists: art/wall_cultist.ts
+	# ROBE; climber.gd)
+	MATTER["climber8"] = {"bits": PackedColorArray([Color("#7e2434"), Color("#4e1222")]), "sparks": false, "blood": true, "dust": false}
 	var w3: Dictionary = raw["words3"]
 	HEAVY = ramp_of(w3["HEAVY"])
 	DUST = ramp_of(w3["DUST"])
