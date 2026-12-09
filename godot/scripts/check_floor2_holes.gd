@@ -10,6 +10,7 @@
 ## walls toward the eye, the ground just out of its ways out) is a hole. A line a stop that has any, with where; then the sum,
 ## F2HOLES OK or WRONG. `--keep=1` keeps every stop's picture, not only those with a hole; `--only_stops=a,b` only those; `--rowmend=1`
 ## with the mend (cell_row.gd ROW_MEND). Pictures: <dir>/holes_<i>.png (each with a hole), <dir>/stops.json (each stop, its holes).
+## `--floor=N`: another floor walked the same way (floor 6 longer, the bigger quarry: `--floor=6 --longer=6`).
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -47,11 +48,12 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
-	if M.place != "floor2":
-		M.go_to("floor2", "down")
+	var fl: String = "floor" + (M._arg("floor") if M._arg("floor") != "" else "2")
+	if M.place != fl:
+		M.go_to(fl, "down")
 		await M._wait(0.3)
 		var t := 0.0
-		while (M.place != "floor2" or M._going) and t < 20.0:
+		while (M.place != fl or M._going) and t < 20.0:
 			await M._wait(0.2)
 			t += 0.2
 	await M._wait(1.5)
@@ -61,7 +63,7 @@ func run(main, hero, d: String) -> void:
 	if M._arg("only_stops") != "":
 		for s in M._arg("only_stops").split(","):
 			only.append(int(s))
-	print("F2HOLES floor 2 (%s), %dx%d, %d stops, the cell row %s" % [M.look.place if M.look != null else "-", map.w, map.h, stops.size(),
+	print("F2HOLES %s (%s), %dx%d, %d stops, the cell row %s" % [fl, M.look.place if M.look != null else "-", map.w, map.h, stops.size(),
 		"laid" if M.cell_row != null else "not laid"])
 	h.unhurt = true
 	_away()

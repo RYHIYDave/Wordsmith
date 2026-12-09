@@ -4674,3 +4674,104 @@ His words, 6 Dec 2026: “There are still black holes in floor 2” and “And t
 - CHECKS (6 to 7 Dec 2026, each alone, xvfb, opengl3, `--fixed-fps 30 --phone=1266x585 --touch=1`; the whole suite not run, as
   asked): `floor2holes` today 349 holes at 50 of 330 stops (WRONG, as found), `--rowmend=1` 0 holes (OK); `seeone` on floors 2, 4, 7
   and 12, today and with the switch on, filmed. Not one SCRIPT ERROR.
+
+## One soft window, and one way for the front walls, on every floor (the Build agent, 7 Dec 2026; branch build/see-one-soft; SEE_ONE OFF)
+
+His words, 6 Dec 2026: “And the walls go transparent differently in different levels”; and 7 Dec 2026: “I also need the walls
+looked at for early levels vs later levels.  The front wall is mostly gone in the first 5 levels but all the later city levels
+have that front wall.  So we need to come up with a solution that is the same across all the indoor levels”.
+
+- WHY THE FRONT WALL WAS “MOSTLY GONE” ON FLOORS 1 TO 5: their front walls are drawn (lower walls, by their art), but stands.gd
+  fades every wall between the eye and him to 0.2 across a wide band (192 px either side), so near him they are gone; from floor 6
+  down they stand whole and only a picture piece that covers him goes to 0.38.
+- ONE WAY, `look.gd SEE_ONE` (OFF; `--seeone=1` for a look): on every floor the front walls stand as their art draws them, and one
+  soft round window opens round him in everything of the place drawn in front of him (after him among the figures): ONE_RX 250 px
+  either side of his feet, ONE_UP 140 over them and ONE_DOWN 240 below (over him and over the ground before him, where the band
+  faded the near walls), faint ONE_FAINT 0.15 over its inner half, soft (smoothstep) to its edge; and a smaller one (62 by 80)
+  round the nearest monster in sight that is behind something, opened and shut over ONE_SECS 0.2. The band is put by.
+- THE SQUARE, MENDED: from floor 6 down a wall is drawn in narrow slices (floor 12: 33 and 63 px wide, many under SEE_TALL high),
+  and the first SEE_ONE cut only the tall ones, each with its own window, so the window stopped at a slice's edge. Now every thing
+  of the place in front of him that meets the window is cut, each by the same window (its middle and size the same for all, its
+  shader asking where on the screen each pixel is), so it is one oval across all of them. A thing coming into it is cut at once
+  (the oval's soft edge eases it in); one that comes to stand behind him or in front of him (crossing his depth) eases over 0.2 s.
+- WHAT IS NOT CUT: what stands behind him; a back wall to him (stands.gd's BACK_STAND); and a small thing that is not solid (under
+  SEE_TALL high and under ONE_SOLID 0.8 of its picture solid: a brazier, candles, a jar stay whole, as today; a wall's slice, solid,
+  is cut; and what is part of a wall or hangs on it is cut with it, however small: a door, a door's post or lintel, a torch, on
+  floors 1 and 2 the look's `strip` and `wallpiece`, `wallish`). A piece cut off behind raised ground (HideClip) keeps that cut
+  inside the window's shader.
+- THE BLOCK ON FLOOR 4, MENDED: the near wall in front of him on floor 4 stood whole under the first SEE_ONE (its window ended above
+  it, and the band is as wide as 224 px either side); the window now reaches 250 px either side and 240 below his feet, so the
+  near wall before him opens about as the band opened it.
+- What still shows a straight edge inside the window is the place's own: from floor 6 down a wall's dark top is drawn in the ground
+  (never in front of him, never cut), and a wall corner that stands behind him stays whole.
+- FILMS (`--only=seeone --floor=N [--seeone=1] --route=...`, the walks of the first SEE_ONE; floors 14, 15 and 19 found with the
+  switch on): floors 2, 4, 7, 12, 14, 15 and 19, today and with SEE_ONE, side by side, and a contact sheet. Not one SCRIPT ERROR.
+
+## Full walls on floors 1 to 5, as the city's (the Build agent, 7 to 8 Dec 2026; branch build/full-walls; FULL_WALLS OFF)
+
+His words, 7 Dec 2026: “I also need the walls looked at for early levels vs later levels.  The front wall is mostly gone in the
+first 5 levels but all the later city levels have that front wall.  So we need to come up with a solution that is the same across
+all the indoor levels”; shown films, his pick, 7 Dec 2026, 18:42 ET: “Full walls everywhere (Recommended)”.
+
+- WHAT WAS DIFFERENT: on floors 1 to 5 a wall is its faces alone, as high as the city's, but the top 24 px of each face fades out
+  and no wall has a top: a wall toward the eye shows the floor behind it through its top and reads as a low wall (and today the band
+  fades it besides). The city's walls stand solid to their full height, a dark top over each.
+- `look.gd FULL_WALLS` (OFF; `--fullwalls=1` for a look; it brings SEE_ONE with it, main.gd): on floors 1 to 5 every wall face is
+  made solid to its full height (its fading top laid over its own stone from 24 px below, so what is carved there stays) and every
+  wall block gets a dark top at that height (the floor's own stone darkened, grained a little, a lit line along the top of each face;
+  the flat walls across cut corners a band along their top). Painted in code into the floor's own picture sheet once, as the look
+  is laid out (25 to 50 ms on this machine; nothing more drawn, nothing more each frame). Floor 2's high walls, battlements and all,
+  are whole already; only its few low faces change. ROW_MEND's cell row is untouched.
+- WHAT HE MUST SEE BEHIND A WALL: SEE_ONE's window round him and round the nearest monster behind a wall stay as they are; and what
+  lies dropped (a word, an item, gold, a stone) and an unopened chest get a small window of their own (look.gd THING_*, the four
+  nearest within 900 px of him), so that a full wall never hides them.
+- CHECK, its films (`--only=seeone --floor=N --fullwalls=1`, then `--route=... --foe=... --thing=...` for today): one monster kept
+  waiting behind a wall and a heap of gold dropped behind one out of his reach; prints FULLWALLS floor N (pictures made full, how
+  long) and how far the monster's window and the things' windows opened.
+
+## Floor 6 longer, the bigger quarry (the Build agent, 8 Dec 2026; branch build/quarry-bigger; LONGER 6 OFF until his yes to the pictures)
+
+The plan: `docs/gameplay/quarry_bigger.md` (and the foreman's own, `docs/gameplay/quarry_foreman.md`). His words, 30 Nov 2026: “The
+quarry is way too small of a level.  You aren’t in it long enough.”; 7 Dec 2026: “Quarry back on (Recommended)”; his picks “13–15
+minutes (Recommended)”, “Keep levels on track (Recommended)”; of the foreman's mallet, 7 Dec 2026: “Just loot”.
+- THE SWITCH: main.gd `LONGER[6]` (false; `--longer=6` for a run), and `src/game/longer_floors.ts LONGER.floors[6]` (false) for the
+  map-maker. The design calls it LEVELS3; LONGER, made after the design was written, is the same switch for every longer floor, so it
+  is used here. Off, floor 6 is exactly today's (its files made again with it off come out the same). On, floor 6 is laid from
+  `assets/floor6v3/` and its look `looks/floor6v3*` (the stronghold's hall `looks/floor6v3_hold0*`).
+- THE FLOOR (`longer_floors.ts QUARRY`, `act1_layout.ts planWinding`, `quarryPacks`, `carversOf`; `act1_dress.ts dressCarvers`): the
+  Unfinished Cut laid as THREE REACHES joined by TWO BENDS, an S, the boss's terrace beyond the third reach through a cut; the
+  waypoint where he comes in; the SPOIL PIT off the first reach (its chests, a pack); THE STRONGHOLD's yard as today (one, its five
+  waves); THE CARVERS' FLOOR off the second bend; A LOOKOUT before the boss's cut (no monster within 12 tiles, a chest); the 35 packs
+  of the design's table along the reaches (`QUARRY.packs`), the drill-hole traps (6) and the scenes. Seed 1, in all the design's
+  windows: ground 4,558 tiles (today 2,162), the straight way 169 steps (today 90), the walk to clear 1,001, 40 packs, 244 monsters,
+  12 named, 4 chests, about 14.0 minutes by the plan's model (`WS_LONGER=6 npx tsx tools/quarry_measure.ts 1 1`).
+- THE CARVERS' FLOOR (`act1/quarry_carvers.gd`; the map-maker's `game.ts carversPack`): a pit off the second bend, dressed as where
+  the cult cuts its golems (ladders, ropes and buckets against its faces, the great hand half carved, scaffolding, blocks marked to
+  split, stacked and cut blocks, splitting tools and chippings). Eight HALF-CUT GOLEMS at its walls' foot, every other one HELD in
+  the rock (no pace, never sets off, gives way to nothing: `act1.gd`, `monsters.gd _part`) and the rest LOOSE (0.8 of a golem's
+  pace); both 0.6 of a golem's life and pay and no boulder (`qgolem.gd can`). At the back THE FOREMAN, the pack's champion, named
+  The Foreman, life about 1,266, carrying a word always; the eight rubblings of the cutting bed at his feet; his strongbox behind him.
+  THE PIT RINGS as he falls below half his life (and as he falls): every held one tears free. THE MASTER MASON'S MALLET: the first
+  time he falls for this hero, a plain piece of loot where he fell (“Just loot”): a rare of floor 6's own warriors' pieces made a
+  maul and named for the mallet (`quarry_carvers.gd mallet_piece`), once for each hero (`loot.gd mallet_taken`, saved as
+  `malletTaken`). (A Warrior finds it as his own weapon's kind, by the game's own rule, `loot.gd for_him`; it keeps its name.)
+- THE HOOKS FOR THE LANES STILL AT WORK, both in `act1/quarry_carvers.gd`, applied as the floor's file is laid (`monsters.gd
+  load_floor`, `QuarryCarvers.dress`): `FOREMAN` {kind, figure}: the art lane's foreman (branch art/quarry-foreman) drops in by
+  naming his kind (its rules in monster.gd ACT1, its def in the file's `defs`) and his baked figure; until then the quarry golem's
+  figure stands in. On the map-maker's side his record is `QUARRY.foreman` (kind, name, life, pay). `TERRACE_BOSS` {kind, figure}:
+  THE ONE PLACE THAT NAMES WHO STANDS ON THE TERRACE; "" keeps what the file lays, the Unfinished as today (the exporter's “boss as
+  today”, his fight untouched). His spot: `floor6v3/layout.json boss` and `floor6v3/boss.json perch`. A new boss for the quarry
+  goes there by naming his kind and figure.
+- THE PAY HELD (loot.gd PAY_HELD, part f): floor6v3's `payHeld` {from floor6, old 3,961, new 7,508}: factor 0.607; the floor's
+  monsters as laid pay 4,555, 15% more than today's; the boss his own. With every longer floor on, the model brings him into floor 7
+  at level 12 (its band 11 to 12; 11 with them off).
+- HOW IT IS MADE: `WS_LONGER=6 WS_OUT_SUFFIX=v3 npx tsx tools/godot_export.ts 1 6`, `tools/godot_holds.ts 1` (with `WS_FLOORS=6`),
+  `tools/godot_boss_ground.ts 1 6`; the look by `node tools/godot_record.mjs 6 [--hold 0] --suffix v3 --page <page>`, the page built
+  (`tools/build_to.mjs`) with `LONGER.floors[6]` true in the sources for the build alone. `land.json` now carries `quarry` (the
+  carvers', lookout's and spoil pit's rooms) and each area's `stretch` (0 to 4: reach 1, bend 1, reach 2, bend 2, reach 3).
+- THE CHECKS: `--only=quarrybig --longer=6 [--film=1]` (`check_quarry_big.gd`: today's floor and the bigger one in numbers, every
+  monster on ground and reached, every pack, chest, area, the gate, the waypoint and the boss's ground reached; the walk from the
+  waypoint to the boss; the pay held; the boss as today's on his perch; the carvers' floor, its held ones standing, no boulder, the
+  pit ringing, the mallet once and saved; the lookout's quiet; the stronghold opened, entered, its first wave come; pictures; with
+  `--film=1` a walk through it, frames in `<dir>/film`); `--only=payheld` (floor 6 among its floors); `--only=floor2holes --floor=6
+  --longer=6` (the black-holes walk, now for any floor).

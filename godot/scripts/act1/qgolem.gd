@@ -46,6 +46,38 @@ func acts() -> Array:
 	return ACTS
 
 
+# --- THE CARVERS' FLOOR (floor 6 longer: act1/quarry_carvers.gd) ---
+
+const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
+## (the foreman: the pit has rung)
+var _rung := false
+
+
+## A half-cut golem has no boulder.
+func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
+	return not (a["id"] == "qgolem:boulder" and QuarryCarvers.half_cut(m))
+
+
+## THE PIT RINGS: the foreman below half his life, every held one tears free.
+func tick(m, _dt: float, _dist: float, hero) -> bool:
+	if m.carvers == "foreman" and not _rung and m.life < m.max_life * QuarryCarvers.TEAR_AT:
+		_ring(m, hero)
+	return false
+
+
+func died(m) -> void:
+	if m.carvers == "foreman" and not _rung:
+		_ring(m, m.mgr.hero)
+
+
+func _ring(m, hero) -> void:
+	_rung = true
+	if QuarryCarvers.tear_free(m.mgr):
+		sound(m, "slam", 1.0)
+		if hero != null and is_instance_valid(hero):
+			hero.kick(6.0)
+
+
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var h: Vector2 = hero.world
 	if a["id"] == "qgolem:hammer":

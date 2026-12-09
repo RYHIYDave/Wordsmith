@@ -21,8 +21,8 @@ extends RefCounted
 const Loot := preload("res://scripts/loot.gd")
 const Main := preload("res://scripts/main.gd")
 ## (the longer floors: 7, 8 and 10, the remade floors made longer, their `from` floor<N>v2; 2, 3, 4 and 5, the Prison's and the Ossuary,
-## from floor<N>)
-const FLOORS := [2, 3, 4, 5, 7, 8, 10]
+## from floor<N>; 6, the bigger quarry, from floor6)
+const FLOORS := [2, 3, 4, 5, 6, 7, 8, 10]
 ## (those checked laid, part 4: all of them, or `--payfloors=4` (or any of them, comma separated): only what changed)
 var floors: Array = FLOORS
 

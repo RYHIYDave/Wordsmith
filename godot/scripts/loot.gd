@@ -53,6 +53,7 @@ const Melds52 := preload("res://scripts/melds52.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Perils := preload("res://scripts/perils.gd")
 
 const DIR := "res://assets/loot"
@@ -404,6 +405,9 @@ var told_carrier := false
 var chained_beaten: Array = []
 ## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
 var chained_told := false
+## (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet has fallen for this hero, the first time the foreman fell: it falls
+## once for each hero; kept in his save as `malletTaken`: act1/quarry_carvers.gd)
+var mallet_taken := false
 ## A NEW PLAYER'S FIRST WORD HAS BEEN SET IN AN ATTACK (game.ts guide.set, endGuide): the lesson of the first word is over.
 ## Until then a word he holds is pressed on him (guide.gd), and goes on an attack and nowhere else.
 var taught := false
@@ -413,6 +417,10 @@ var taught := false
 ## armourer has no task till it is. Not kept in the save: a hero come back to has tried it.
 var word_tried := true
 var word_uses_from := 0
+## THE WORD'S BREATH: a moment after the first word is tried before the armourer's task shows (as the gate's, town.gd
+## HUSH_SECS). His words, 7 Dec 2026: “Same thing with the armorer quest after turning the stone into the altar”. Left (s).
+const HUSH_SECS := 4.0
+var armourer_hush := 0.0
 ## ABILITIES: COOLDOWNS or MANA (main.ts meta.limit, flipLimit; the start screen's options and the pause panel): what limits his
 ## moves that wait, the device's own choice, kept with the Lexicon
 var limit := "cooldown"
@@ -857,6 +865,9 @@ func on_kill(m) -> void:
 		if randf() < float(_tune["dropOrb"]):
 			_orb(at)
 		return
+	# (FLOOR 6 LONGER, THE CARVERS' FLOOR: the first time the foreman falls for this hero, the master mason's mallet: quarry_carvers.gd)
+	if str(m.get("carvers")) == "foreman" and not mallet_taken:
+		_mallet(at)
 	# (FLOOR 13'S DOUBLE BOSS: the first of the pair to fall leaves part of a boss's hoard, the last the whole of it; the other
 	# fights on alone: game.ts kill)
 	var other = _partner_of(m) if m.boss else null
@@ -928,6 +939,17 @@ func on_kill(m) -> void:
 		# (an ordinary monster holds a word very rarely: TUNE.dropWord, the likelier the deeper)
 		if randf() < float(_tune["dropWord"]) * bonus * _growth() and words_fall():
 			_word(at, _found())
+
+
+## THE MASTER MASON'S MALLET (act1/quarry_carvers.gd), where the foreman fell: a plain piece of loot, once for each hero.
+func _mallet(at: Vector2) -> void:
+	var it = QuarryCarvers.mallet_piece(self)
+	if it == null:
+		return
+	mallet_taken = true
+	_drop("gear", _scatter(at), it["icon"], {"item": it})
+	say("The foreman lets fall the master mason's mallet", RARITY_COLOR[2])
+	sfx.play("rare", linear_to_db(0.9))
 
 
 ## A barrel or an urn broken (game.ts breakProps): maybe gold (1 to 5), a life orb, a piece of gear.
@@ -2629,7 +2651,7 @@ func armourer_due() -> String:
 		return ""
 	if furnace == "out":
 		return "reward"
-	if furnace == "" and furnace_burns() and word_tried:
+	if furnace == "" and furnace_burns() and word_tried and armourer_hush <= 0.0:
 		return "furnace"
 	return ""
 

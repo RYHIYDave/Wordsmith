@@ -39,7 +39,7 @@ import { COLOSSUS, onStoneOrJetty, stoneToWorld, worldToStone } from './colossus
 import type { StoneAt } from './colossus_fight';
 import { act1Def } from './act1';
 import { levels2 } from './levels2';
-import { LONGER, longer } from './longer_floors';
+import { LONGER, QUARRY, longer, longerQuarry } from './longer_floors';
 import { act1Pack } from './act1_mobs';
 import { packGrowth } from './defs';
 import { CRAWLER } from './act1_rules/crawler';
@@ -214,7 +214,7 @@ export interface Land extends Act2Land {
   stone?: StoneAt;
   landing?: { x: number; y: number };
   /** The open areas (for the dressing and the packs): each its blob and its room. */
-  areas: { blob: Blob; room: number; role: AreaRole }[];
+  areas: { blob: Blob; room: number; role: AreaRole; stretch?: number }[];
   /** The ways between them. */
   lanes: Lane[];
   /** The strongholds. */
@@ -225,6 +225,8 @@ export interface Land extends Act2Land {
   arrive: { x: number; y: number };
   /** (LONGER, floor 7: game/longer_floors.ts) THE LEDGE ROAD'S LOOKOUTS, by their place in `areas` (the art lane's hook: LOOKOUT_ART). */
   lookouts?: number[];
+  /** (FLOOR 6 LONGER, THE BIGGER QUARRY: game/longer_floors.ts QUARRY) Its side places, by their place in `areas`: the carvers' floor, the lookout, the spoil pit. */
+  quarry?: { carvers: number; lookout: number; spoil: number };
 }
 
 export type AreaRole = 'start' | 'path' | 'boss' | 'side' | 'lair' | 'yard';
@@ -322,6 +324,8 @@ export interface Area {
   r: number;
   /** (ECHO CANYON) Come to across the screen, where the canyon turns across (LONGER's second hollow is grown off one). */
   across?: boolean;
+  /** (THE BIGGER QUARRY, planWinding) Which stretch of the way it is: 0 the Upper Reach, 1 the First Bend, 2 the Great Pit, 3 the Second Bend, 4 the Deep Reach. */
+  stretch?: number;
 }
 export interface Plan {
   areas: Area[];
@@ -342,6 +346,9 @@ export interface Plan {
   lookouts?: number[];
   /** (LONGER, floor 8) THE SECOND HOLLOW's area, by its place in `areas`. */
   hollow?: number;
+  /** (FLOOR 6 LONGER, THE BIGGER QUARRY, planWinding) Its ways out (world angles): off the Upper Reach's outer side, the Deep Reach's outer side, and straight on past the Great Pit's far end; and its side places once grown (Land.quarry). */
+  winding?: { out1: number; out3: number; back: number };
+  quarry?: { carvers: number; lookout: number; spoil: number };
 }
 
 export const radiusOf = (b: Blob): number => Math.max(b.rx, b.ry) * (1 + b.wob);
@@ -481,6 +488,129 @@ export function planMassive(rng: RNG, o: MassiveOpts): Plan {
     old += (Math.PI * z.rx * z.ry) / 16;
   }
   return { areas, lanes, way, holds: [], packShare: sum > 0 ? Math.min(1, cover / sum) : 1, areaShare: cells.length ? cover / old / cells.length : 1, along: alongs };
+}
+
+/**
+ * (FLOOR 6 LONGER, THE BIGGER QUARRY: game/longer_floors.ts QUARRY; docs/gameplay/quarry_bigger.md part 2) ONE MASSIVE GROUND,
+ * WINDING: the quarry's one great pit made long and turned back on itself twice. Three REACHES of open ground, each laid as
+ * planMassive lays its one (shapes overlapping on a jittered grid across a rounded oblong), each turned back along the last and set
+ * across from it by a SPUR of uncut rock; at each reach's far end a BEND, shapes laid across the gap between the two, so the ground
+ * swings broadly round the spur's end (an S: both bends to the same side, by the dice). Where he comes in at the first reach's near
+ * end; the boss's terrace beyond the last reach's far end, through THE UNFINISHED CUT (the floor's one narrow way). Its areas in the
+ * order they lie along the way, each with its stretch (Area.stretch).
+ */
+export function planWinding(rng: RNG, heading: number, size: (rng: RNG, role: AreaRole) => { rx: number; ry: number; wob: number }): Plan {
+  const Q = QUARRY;
+  const areas: Area[] = [];
+  const lanes: Lane[] = [];
+  const way: [number, number][] = [];
+  const cos = Math.cos(heading);
+  const sin = Math.sin(heading);
+  // (the bends turn to one side or the other: `v` across toward it)
+  const side = rng.chance(0.5) ? 1 : -1;
+  const at = (u: number, v: number): [number, number] => [u * cos - v * side * sin, u * sin + v * side * cos];
+  const angOf = (du: number, dv: number): number => {
+    const [x, y] = at(du, dv);
+    return Math.atan2(y, x);
+  };
+  const s0 = size(rng, 'start');
+  const b0: Blob = { x: 0, y: 0, rx: s0.rx, ry: s0.ry, rot: rng.range(0, Math.PI), wob: s0.wob, seed: rng.int(0, 9999) };
+  areas.push({ blob: b0, role: 'start', path: 0, parent: -1, r: radiusOf(b0), stretch: 0 });
+  way.push([0, 0]);
+  const u0 = radiusOf(b0) * 0.6;
+  const [[L1, W1], [L2, W2], [L3, W3]] = Q.reaches;
+  // (each reach's axis across, where it starts along, which way it runs)
+  const V = [0, W1 / 2 + Q.apart + W2 / 2, W1 / 2 + Q.apart + W2 + Q.apart + W3 / 2];
+  const U = [u0, u0 + L1, u0 + L1 - L2];
+  const dir = [1, -1, 1];
+  const L = [L1, L2, L3];
+  const Wd = [W1, W2, W3];
+  const cells: { k: number; t: number; stretch: number; b: Blob }[] = [];
+  const cell = (u: number, v: number): Blob => {
+    const r = rng.range(Q.cell[0], Q.cell[1]);
+    const [x, y] = at(u, v);
+    return { x, y, rx: r, ry: r * rng.range(0.8, 1), rot: rng.range(0, Math.PI), wob: Q.wob, seed: rng.int(0, 9999) };
+  };
+  let order = 0;
+  for (let k = 0; k < 3; k++) {
+    // THE REACH: a rounded oblong L along by W across, as planMassive's ground
+    const mid = L[k] / 2;
+    const half = L[k] / 2;
+    const list: { t: number; b: Blob }[] = [];
+    for (let t = 0; t <= L[k] + 0.01; t += Q.step) {
+      for (let v = -Wd[k] / 2; v <= Wd[k] / 2 + 0.01; v += Q.step) {
+        const jt = t + rng.range(-0.3, 0.3) * Q.step;
+        const jv = v + rng.range(-0.3, 0.3) * Q.step;
+        const e = Math.pow(Math.abs(jt - mid) / (half + Q.step * 0.3), 4) + Math.pow(Math.abs(jv) / (Wd[k] / 2 + Q.step * 0.3), 4);
+        if (e > 1) continue;
+        list.push({ t: jt, b: cell(U[k] + dir[k] * jt, V[k] + jv) });
+      }
+    }
+    list.sort((p, q) => p.t - q.t);
+    for (const c of list) cells.push({ k: order++, t: c.t, stretch: k * 2, b: c.b });
+    for (let t = 0; t <= L[k]; t += Q.step) way.push(at(U[k] + dir[k] * t, V[k]));
+    // THE BEND at its far end (none past the last): shapes across the gap to the next reach, `bend` tiles along its end
+    if (k < 2) {
+      const uEnd = U[k] + dir[k] * L[k];
+      for (let v = V[k] + Wd[k] / 2; v <= V[k + 1] - Wd[k + 1] / 2 + 0.01; v += Q.step) {
+        for (let t = 0; t <= Q.bend + 0.01; t += Q.step) {
+          const ju = uEnd - dir[k] * (t + rng.range(-0.2, 0.2) * Q.step);
+          const jv = v + rng.range(-0.25, 0.25) * Q.step;
+          cells.push({ k: order++, t: 0, stretch: k * 2 + 1, b: cell(ju, jv) });
+        }
+      }
+      way.push(at(uEnd - dir[k] * Q.bend * 0.5, (V[k] + V[k + 1]) / 2));
+    }
+  }
+  let sum = 0;
+  cells.forEach((c, i) => {
+    areas.push({ blob: c.b, role: 'path', path: i + 1, parent: i, r: radiusOf(c.b), stretch: c.stretch });
+    sum += Math.PI * c.b.rx * c.b.ry;
+  });
+  // (the ground they cover together, counted on a coarse grid over their box)
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const c of cells) {
+    const r = radiusOf(c.b);
+    x0 = Math.min(x0, c.b.x - r);
+    y0 = Math.min(y0, c.b.y - r);
+    x1 = Math.max(x1, c.b.x + r);
+    y1 = Math.max(y1, c.b.y + r);
+  }
+  let cover = 0;
+  for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) {
+    if (cells.some((c) => Math.abs(c.b.x - x) < c.b.rx * 1.6 && Math.abs(c.b.y - y) < c.b.rx * 1.6 && blobDist(c.b, x, y) < 1)) cover++;
+  }
+  // THE BOSS'S TERRACE beyond the last reach's far end, through THE UNFINISHED CUT
+  const sb = Q.boss;
+  const rB = Math.max(sb.rx, sb.ry);
+  const uEnd3 = U[2] + L3;
+  const uB = uEnd3 + rB + rng.range(Q.cutLong[0], Q.cutLong[1]) + Q.cell[0] * 0.5;
+  const vB = V[2] + rng.range(-0.15, 0.15) * W3;
+  const [bx, by] = at(uB, vB);
+  const bb: Blob = { x: bx, y: by, rx: sb.rx, ry: sb.ry, rot: rng.range(0, Math.PI), wob: sb.wob, seed: rng.int(0, 9999) };
+  areas.push({ blob: bb, role: 'boss', path: cells.length + 1, parent: cells.length, r: radiusOf(bb), stretch: 4 });
+  lanes.push(wander(rng, ...at(uEnd3 - Q.cell[0] * 0.5, (V[2] + vB) / 2), ...at(uB - rB * 0.6, vB), Q.cutW, 0.6));
+  way.push([bx, by]);
+  // (an old open area's size, as the quarry's own sizes have it: its things that were so many to an area, so many to a shape)
+  const sr = new RNG(0x0a4ea);
+  let old = 0;
+  for (let k = 0; k < 16; k++) {
+    const z = size(sr, 'path');
+    old += (Math.PI * z.rx * z.ry) / 16;
+  }
+  return {
+    areas,
+    lanes,
+    way,
+    holds: [],
+    packShare: sum > 0 ? Math.min(1, cover / sum) : 1,
+    areaShare: cells.length ? cover / old / cells.length : 1,
+    along: [],
+    winding: { out1: angOf(0, -1), out3: angOf(0, 1), back: angOf(-1, 0) },
+  };
 }
 
 /**
@@ -989,17 +1119,25 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
   const rng = new RNG(seed ^ 0x51ed270b);
   // (ACT 2: a floor of the Hush laid by this map-maker is laid as the Quarry's open areas, its own ground painted over them, and has no stronghold: its event is the Bells)
   const pk: Act1LandKind = isAct2Land(kind) ? 'quarry' : kind;
-  const plan = planFor(pk, rng, depth);
+  // (FLOOR 6 LONGER, THE BIGGER QUARRY: one massive ground, winding: game/longer_floors.ts QUARRY. Floor 6's own alone, never a
+  // floor of the Hush laid as the quarry)
+  const big = kind === 'quarry' && longerQuarry(depth);
+  const plan = big ? planWinding(rng, rng.pick([LEFT, RIGHT, UP, DOWN]) + rng.range(-0.4, 0.4), sizer('quarry')) : planFor(pk, rng, depth);
   if (!plan) return null;
   const size = sizer(pk);
   // SIDE AREAS: the strongholds (always one, never more than two: one in three floors two), a reward, a lair
   let holds = isAct2Land(kind) ? 0 : rng.chance(0.34) ? 2 : 1;
   // (LONGER: as many as its remade floor has: game/longer_floors.ts)
   if (longer(depth) && LONGER.holds[depth]) holds = LONGER.holds[depth];
+  // (THE BIGGER QUARRY: one, always, off the ground near the First Bend: quarry_bigger.md part 2)
+  if (big) holds = 1;
   const yards: number[] = [];
   for (let n = 0; n < holds; n++) {
     // (a yard whose gate's wall looks down the screen to the left: the yard lies off its host toward lesser y, so the gate is at its far side)
-    const yard = growSide(rng, plan, 'yard', { rx: COURT.half + 1.4, ry: COURT.deep + 1.2, wob: 0.08 }, kind === 'fen' ? 2 : 2.8, 3, (a) => -Math.sin(a) * 1.2 - Math.cos(a) * 0.3);
+    const upScreen = (a: number): number => -Math.sin(a) * 1.2 - Math.cos(a) * 0.3;
+    let yard = big ? growSide(rng, plan, 'yard', { rx: COURT.half + 1.4, ry: COURT.deep + 1.2, wob: 0.08 }, 2.8, 3, upScreen, (a) => a.stretch === 1) : -1;
+    if (big && yard < 0) yard = growSide(rng, plan, 'yard', { rx: COURT.half + 1.4, ry: COURT.deep + 1.2, wob: 0.08 }, 2.8, 3, upScreen, (a) => a.stretch !== undefined && a.stretch <= 2);
+    if (!big) yard = growSide(rng, plan, 'yard', { rx: COURT.half + 1.4, ry: COURT.deep + 1.2, wob: 0.08 }, kind === 'fen' ? 2 : 2.8, 3, upScreen);
     if (yard < 0) {
       if (n === 0) return null;
       break;
@@ -1009,8 +1147,20 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
   // (LEVELS2, floor 7: the Ledge Road a side ledge too, the vultures' nest with its chests, out from the trail itself as its
   // outcrops are: game/levels2.ts)
   const ledge2 = kind === 'ledge' && levels2(depth);
-  const extra = kind === 'ledge' ? 0 : 1;
+  const extra = kind === 'ledge' || big ? 0 : 1;
   for (let n = 0; n < extra; n++) growSide(rng, plan, 'side', size(rng, 'path'), kind === 'fen' ? 2 : 2.8, 3);
+  // (THE BIGGER QUARRY: its side places, quarry_bigger.md part 2: the spoil pit off the Upper Reach's outer side (today's treasure
+  // area, its chests); THE CARVERS' FLOOR straight on where the Second Bend turns, off the Great Pit's far end; the lookout off the
+  // Deep Reach's outer side)
+  if (big && plan.winding) {
+    const Wn = plan.winding;
+    const toward = (g: number) => (a: number): number => Math.cos(a - g) * 2;
+    const spoil = growSide(rng, plan, 'side', size(rng, 'path'), 2.8, 3, toward(Wn.out1), (a) => a.stretch === 0 && a.path > 3);
+    const carvers = growSide(rng, plan, 'side', QUARRY.carvers, QUARRY.carversW, QUARRY.carversGap, toward(Wn.back), (a) => a.stretch === 3);
+    const lookout = growSide(rng, plan, 'side', QUARRY.lookout, 2.8, 4, toward(Wn.out3), (a) => a.stretch === 4);
+    if (spoil < 0 || carvers < 0 || lookout < 0) return null;
+    plan.quarry = { carvers, lookout, spoil };
+  }
   if (ledge2 && ledgeSide(rng, plan, 'side', { rx: 4.8, ry: 3.6, wob: 0.12 }) < 0) return null;
   // (F9_LAIRS, on at his yes of 14 Nov 2026: floor 9's lair grown to a boss's room for the troll chieftain's camp, if it fits: game/f9_lairs.ts)
   // (LEVELS2, floor 7: the Ledge Road a lair too, the lookout held by a champion's pack)
@@ -1242,7 +1392,8 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
   // (an elite area or two on the main way: a yellow pack's)
   const pathRooms = rooms.filter((r) => r.kind === 'normal' && r.path > 0);
   rng.shuffle(pathRooms);
-  for (let k = 0; k < Math.min(2, Math.floor(pathRooms.length / 3)); k++) pathRooms[k].kind = 'elite';
+  // (THE BIGGER QUARRY: its yellow packs set by its table, not by elite areas)
+  for (let k = 0; k < (big ? 0 : Math.min(2, Math.floor(pathRooms.length / 3))); k++) pathRooms[k].kind = 'elite';
   // (THE STONE: a room of its own, as a hall is)
   if (stoneAt) rooms.push({ id: rooms.length, x: Math.floor(stoneAt.cx - 12), y: Math.floor(stoneAt.cy - 12), w: 24, h: 24, kind: 'normal', path: -1 });
   const hallRoom: number[] = hallRects.map((r) => {
@@ -1312,12 +1463,13 @@ function tryAct1(kind: LandKind, depth: number, seed: number): Laid | null {
     pool: fenPool?.poolE,
     stone: stoneAt ?? undefined,
     landing: stoneAt ? { x: plan.areas.find((a) => a.role === 'boss')!.blob.x, y: plan.areas.find((a) => a.role === 'boss')!.blob.y } : undefined,
-    areas: plan.areas.map((a, i) => ({ blob: a.blob, room: areaRoom[i], role: a.role })),
+    areas: plan.areas.map((a, i) => ({ blob: a.blob, room: areaRoom[i], role: a.role, ...(a.stretch !== undefined ? { stretch: a.stretch } : {}) })),
     lanes: plan.lanes,
     holds: holdList,
     exit: exitAt,
     arrive,
     ...(plan.lookouts ? { lookouts: [...plan.lookouts] } : {}),
+    ...(plan.quarry ? { quarry: { ...plan.quarry } } : {}),
   };
   return { floor, land };
 }
@@ -1506,6 +1658,8 @@ export function farEnd(plan: Plan, tiles: Uint8Array, cut: Uint8Array, W: number
 // THE PACKS: by area, the floor's own kinds (game/act1_mobs.ts says which, and how many)
 
 function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[], depth: number, holds: readonly Hold[], kind: LandKind): PackSpot[] {
+  // (FLOOR 6 LONGER, THE BIGGER QUARRY: its packs by its own table, stretch by stretch)
+  if (plan.winding && plan.quarry) return quarryPacks(rng, f, plan, areaRoom, depth);
   const out: PackSpot[] = [];
   const W = f.w;
   const used: [number, number][] = [];
@@ -1639,6 +1793,177 @@ function placePacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[],
   return out;
 }
 
+/**
+ * (FLOOR 6 LONGER, THE BIGGER QUARRY: game/longer_floors.ts QUARRY; docs/gameplay/quarry_bigger.md parts 3 and 4) ITS PACKS BY ITS
+ * TABLE: each stretch's own (QUARRY.packs) on the ground of that stretch's shapes, spread over it (each the farthest it can be from
+ * those laid before it, of a few the dice offer), at least QUARRY.apartPacks from another, QUARRY.fromStart from where he comes in,
+ * QUARRY.bossQuiet from the boss's terrace's middle, none in his cut, none within the lookout's quiet; the spoil pit's before its
+ * chests; then THE CARVERS' FLOOR'S OWN: four half-cut golems held in its walls and four cut loose, at the walls' feet round its
+ * sides, THE FOREMAN at the back on his cutting bed, the rubblings at its foot. A pack's size as laid is its table's: set so that
+ * the level's growth brings it to that and no more (PackSpot.most).
+ */
+function quarryPacks(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[], depth: number): PackSpot[] {
+  const Q = QUARRY;
+  const out: PackSpot[] = [];
+  const W = f.w;
+  const used: [number, number][] = [];
+  const whole = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < f.h && f.tiles[y * W + x] === T_FLOOR && !(f.cut && f.cut[y * W + x] !== 0);
+  const free = (tx: number, ty: number): boolean => {
+    for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + 1; x++) if (!whole(x, y)) return false;
+    return true;
+  };
+  const bossA = plan.areas.find((a) => a.role === 'boss')!.blob;
+  const look = plan.areas[plan.quarry!.lookout].blob;
+  const sx = f.start.x;
+  const sy = f.start.y;
+  // (each tile of the main ground, by the stretch of the shape it lies deepest in)
+  const byStretch: [number, number][][] = [[], [], [], [], []];
+  const roomAt = new Map<number, number>();
+  const path = plan.areas.map((a, i) => ({ a, i })).filter((q) => q.a.role === 'path');
+  for (let ty = 1; ty < f.h - 1; ty++) for (let tx = 1; tx < W - 1; tx++) {
+    if (!free(tx, ty)) continue;
+    const x = tx + 0.5;
+    const y = ty + 0.5;
+    let best = -1;
+    let bd = 0.92;
+    for (const q of path) {
+      const b = q.a.blob;
+      if (Math.abs(b.x - x) > q.a.r || Math.abs(b.y - y) > q.a.r) continue;
+      const d = blobDist(b, x, y);
+      if (d < bd) {
+        bd = d;
+        best = q.i;
+      }
+    }
+    if (best < 0) continue;
+    if (Math.hypot(x - sx, y - sy) < Q.fromStart || Math.hypot(x - bossA.x, y - bossA.y) < Q.bossQuiet) continue;
+    if (Math.hypot(x - look.x, y - look.y) < Q.lookoutQuiet + 4) continue;
+    if (plan.lanes.some((l) => laneDist(l, x, y) < l.w / 2 + 1.5)) continue;
+    byStretch[plan.areas[best].stretch ?? 0].push([tx, ty]);
+    roomAt.set(ty * W + tx, areaRoom[best]);
+  }
+  const growth = packGrowth(depth);
+  const put = (x: number, y: number, room: number, kind: MonsterKind, n: number, yellow: boolean): void => {
+    out.push({ x: x + 0.5, y: y + 0.5, roomId: room, size: Math.max(1, Math.ceil(n / growth)), tier: yellow ? 'elite' : 'normal', kind, most: n, ...(yellow ? {} : { unled: true }) });
+    used.push([x + 0.5, y + 0.5]);
+  };
+  /** The spot, of a few the dice offer from `list`, farthest from every pack laid (and `apart` from each), or null. */
+  const pick = (list: [number, number][], apart: number): [number, number] | null => {
+    let best: [number, number] | null = null;
+    let bd = -1;
+    for (let k = 0; k < 24 && list.length; k++) {
+      const [tx, ty] = list[rng.int(0, list.length - 1)];
+      let d = Infinity;
+      for (const [ux, uy] of used) d = Math.min(d, Math.hypot(ux - tx - 0.5, uy - ty - 0.5));
+      if (d < apart) continue;
+      if (d > bd) {
+        bd = d;
+        best = [tx, ty];
+      }
+    }
+    return best;
+  };
+  // THE MAIN GROUND, stretch by stretch
+  for (const [where, kind, n, yellow] of Q.packs) {
+    if (where === 'spoil') continue;
+    let at: [number, number] | null = null;
+    for (const apart of [Q.apartPacks, Q.apartPacks - 2, 3]) if (!at) at = pick(byStretch[where], apart);
+    if (!at) continue;
+    put(at[0], at[1], roomAt.get(at[1] * W + at[0]) ?? -1, kind, n, !!yellow);
+  }
+  // THE SPOIL PIT'S, before its chests (between its middle and its way in)
+  const sp = plan.areas[plan.quarry!.spoil];
+  for (const [where, kind, n, yellow] of Q.packs) {
+    if (where !== 'spoil') continue;
+    const host = plan.areas[sp.parent].blob;
+    const ang = Math.atan2(host.y - sp.blob.y, host.x - sp.blob.x);
+    for (let k = 0; k < 40; k++) {
+      const d = rng.range(0.15, 0.5);
+      const x = Math.floor(sp.blob.x + Math.cos(ang) * sp.blob.rx * d + rng.range(-1.5, 1.5));
+      const y = Math.floor(sp.blob.y + Math.sin(ang) * sp.blob.ry * d + rng.range(-1.5, 1.5));
+      if (!free(x, y)) continue;
+      put(x, y, areaRoom[plan.quarry!.spoil], kind, n, !!yellow);
+      break;
+    }
+  }
+  // THE CARVERS' FLOOR
+  const ci = plan.quarry!.carvers;
+  const room = areaRoom[ci];
+  const cv = carversOf(plan, f);
+  const pit = plan.areas[ci].blob;
+  // (the half-cut golems at the walls' feet round its sides, never at its mouth nor by the bed: four held, four loose, by turns round it)
+  const feet: [number, number][] = [];
+  const R = Math.max(pit.rx, pit.ry) * (1 + pit.wob) + 1;
+  for (let ty = Math.floor(pit.y - R); ty <= pit.y + R; ty++) for (let tx = Math.floor(pit.x - R); tx <= pit.x + R; tx++) {
+    if (!whole(tx, ty) || blobDist(pit, tx + 0.5, ty + 0.5) > 1) continue;
+    let rock = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!whole(tx + dx, ty + dy)) rock = true;
+    if (!rock) continue;
+    // (a tile with room to stand: its own and most of what is round it floor)
+    let room8 = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (whole(tx + dx, ty + dy)) room8++;
+    if (room8 < 5) continue;
+    const along = (tx + 0.5 - pit.x) * cv.bx + (ty + 0.5 - pit.y) * cv.by;
+    if (along < -Math.min(pit.rx, pit.ry) * 0.4 || Math.hypot(tx + 0.5 - cv.foreman[0], ty + 0.5 - cv.foreman[1]) < 3.2) continue;
+    feet.push([tx, ty]);
+  }
+  const angle = (p: [number, number]): number => Math.atan2(p[1] + 0.5 - pit.y, p[0] + 0.5 - pit.x);
+  const eight: [number, number][] = [];
+  const want = Q.halfcut.held + Q.halfcut.loose;
+  while (eight.length < want && feet.length) {
+    let best: [number, number] | null = null;
+    let bd = -1;
+    for (const p of feet) {
+      let d = Infinity;
+      for (const q of eight) d = Math.min(d, Math.hypot(q[0] - p[0], q[1] - p[1]));
+      if (d === Infinity) d = Math.hypot(p[0] + 0.5 - cv.foreman[0], p[1] + 0.5 - cv.foreman[1]) * 0.01;
+      if (d > bd) {
+        bd = d;
+        best = p;
+      }
+    }
+    if (!best || (eight.length > 0 && bd < 2)) break;
+    eight.push(best);
+  }
+  eight.sort((p, q) => angle(p) - angle(q));
+  const held = eight.filter((_, k) => k % 2 === 0).map(([x, y]) => [x + 0.5, y + 0.5] as [number, number]);
+  const loose = eight.filter((_, k) => k % 2 === 1).map(([x, y]) => [x + 0.5, y + 0.5] as [number, number]);
+  if (loose.length) out.push({ x: loose[0][0], y: loose[0][1], roomId: room, size: loose.length, tier: 'normal', kind: 'qgolem', carvers: 'loose', at: loose });
+  if (held.length) out.push({ x: held[0][0], y: held[0][1], roomId: room, size: held.length, tier: 'normal', kind: 'qgolem', carvers: 'held', at: held });
+  out.push({ x: cv.foreman[0], y: cv.foreman[1], roomId: room, size: 1 + Q.bed.n, tier: 'champion', kind: Q.foreman.kind, carvers: 'foreman', at: [cv.foreman, cv.bed] });
+  return out;
+}
+
+/**
+ * (THE BIGGER QUARRY) THE CARVERS' FLOOR'S PLACES: which way its back lies (from where it is come into toward its far wall), the
+ * foreman's spot on the cutting bed at the back, the bed's foot where the rubblings lie, and his strongbox behind him (world).
+ */
+export function carversOf(plan: Plan, f: Floor): { bx: number; by: number; foreman: [number, number]; bed: [number, number]; box: [number, number] } {
+  const a = plan.areas[plan.quarry!.carvers];
+  const pit = a.blob;
+  const host = plan.areas[a.parent].blob;
+  const len = Math.hypot(pit.x - host.x, pit.y - host.y) || 1;
+  const bx = (pit.x - host.x) / len;
+  const by = (pit.y - host.y) / len;
+  const r = Math.min(pit.rx, pit.ry);
+  const W = f.w;
+  const ok = (x: number, y: number): boolean => {
+    const tx = Math.floor(x);
+    const ty = Math.floor(y);
+    for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) if (xx < 0 || yy < 0 || xx >= W || yy >= f.h || f.tiles[yy * W + xx] !== T_FLOOR || (f.cut && f.cut[yy * W + xx] !== 0)) return false;
+    return true;
+  };
+  const back = (k: number): [number, number] => {
+    for (let d = k; d > 0; d -= 0.05) {
+      const x = pit.x + bx * r * d;
+      const y = pit.y + by * r * d;
+      if (ok(x, y)) return [Math.floor(x) + 0.5, Math.floor(y) + 0.5];
+    }
+    return [Math.floor(pit.x) + 0.5, Math.floor(pit.y) + 0.5];
+  };
+  return { bx, by, foreman: back(0.45), bed: back(0.05), box: back(0.85) };
+}
+
 /** The game's own things on a floor of the descent: a treasure area's chests, and the breakables about (the floor's own pictures: game/act1_dress.ts). */
 function baseProps(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[], kind: LandKind): PropSpot[] {
   const out: PropSpot[] = [];
@@ -1659,8 +1984,14 @@ function baseProps(rng: RNG, f: Floor, plan: Plan, areaRoom: readonly number[], 
   plan.areas.forEach((a, i) => {
     const b = a.blob;
     if (a.role === 'side') {
-      // the reward: two or three chests near its middle (LONGER, floor 7: a lookout's one)
-      const n = plan.lookouts?.includes(i) ? 1 : rng.int(2, 3);
+      // the reward: two or three chests near its middle (LONGER, floor 7: a lookout's one; THE BIGGER QUARRY: its lookout's one,
+      // and the carvers' floor's strongbox behind the foreman's bed, its own dressing about it: game/act1_dress.ts)
+      if (plan.quarry?.carvers === i) {
+        const [cx, cy] = carversOf(plan, f).box;
+        put('chest', Math.floor(cx), Math.floor(cy));
+        return;
+      }
+      const n = plan.lookouts?.includes(i) || plan.quarry?.lookout === i ? 1 : rng.int(2, 3);
       for (let k = 0, t = 0; k < n && t < 40; t++) {
         const tx = Math.floor(b.x + rng.range(-2, 2));
         const ty = Math.floor(b.y + rng.range(-1.5, 1.5));

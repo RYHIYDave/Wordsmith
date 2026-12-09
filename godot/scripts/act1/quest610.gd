@@ -231,6 +231,11 @@ func mystic_due() -> String:
 	if feather == "got":
 		return "featherGive"
 	var r := roll_due()
+	if r == "rollGive":
+		return r
+	# (THE GATE'S BREATH, town.gd HUSH_SECS: no new ask while the gate is still being unbarred, nor for a moment after)
+	if main.town != null and is_instance_valid(main.town) and main.is_home(main.place) and main.town.gate_settling():
+		return ""
 	if r != "":
 		return r
 	if feather == "" and int(main.way_depth) >= 6:

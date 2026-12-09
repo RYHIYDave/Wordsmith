@@ -73,6 +73,8 @@ static func run_of(main) -> Dictionary:
 		"meldTaught": loot.meld_taught,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
+		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet fallen for him: act1/quarry_carvers.gd)
+		"malletTaken": loot.mallet_taken,
 		"dust": q.dust if q != null else 0, "feather": q.feather if q != null else "", "citySeen": q.city_seen if q != null else false,
 		"pieces": q.pieces if q != null else 0, "rollPages": q.roll_pages if q != null else 0,
 		# (THE MUSTER ROLL, act1/quest610.gd: the mystic's ask, the roll brought (game.ts save `roll`); his first stronghold taught)
@@ -317,6 +319,7 @@ static func restore_run(main, s: Dictionary) -> void:
 		loot.meld_taught = loot.meld == "open" and melded_before(loot, s)
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
 	if q != null:
 		q.dust = maxi(0, int(_num(s.get("dust"), 0)))

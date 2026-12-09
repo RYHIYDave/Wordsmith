@@ -863,7 +863,13 @@ static var levels2_arg := false
 ## heap of bones and slides it, the tide of the dead coming out of the breach onto the main way until he falls, the miners' strongbox
 ## opening as he does (diggers_breach.gd lay_floor, minifm.gd `breach`; its look the art lane's, not yet seen by him). The boss and
 ## the lever gates as today. Its own switch, on at his yes to its pictures (4 Dec 2026: “Yes, put it in (Recommended)”); `--longer=4`.
-const LONGER := {2: true, 3: true, 4: true, 5: true, 7: true, 8: true, 10: true}
+## FLOOR 6 LONGER, THE BIGGER QUARRY (docs/gameplay/quarry_bigger.md; his words, 30 Nov 2026: “The quarry is way too small of a
+## level.  You aren’t in it long enough.”; 7 Dec 2026: “Quarry back on (Recommended)”): the Unfinished Cut laid as three long reaches
+## of the quarry joined by two bends, an S (src/game/act1_layout.ts planWinding), the spoil pit off the first reach, the stronghold's
+## yard as today, THE CARVERS' FLOOR off the second bend (the half-cut golems in its walls, the foreman at its back on the cutting bed,
+## his strongbox behind him: act1/quarry_carvers.gd), a lookout before the boss's cut; the Unfinished, his terrace and fight as today.
+## Its pay held (loot.gd PAY_HELD). The switch the design calls LEVELS3. PICTURES FIRST: off until his yes; `--longer=6`.
+const LONGER := {2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 10: true}
 static var longer_arg := []
 ## (the checks' own: floors laid as today in a run whatever LONGER says, to set today's floor beside the longer one)
 static var longer_off := []
@@ -2003,6 +2009,10 @@ func _build(where: String, arrive: String) -> void:
 			preload("res://scripts/act1/unfinished.gd").UF2 = true
 		elif _arg("uf2") == "0":
 			preload("res://scripts/act1/unfinished.gd").UF2 = false
+		# (full walls on floors 1 to 5 as the city's, look.gd FULL_WALLS; `--fullwalls=1` for its films: it brings SEE_ONE with it)
+		look.full_walls = look.FULL_WALLS or _arg("fullwalls") == "1"
+		if look.full_walls:
+			look.see_one = true
 		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
@@ -2444,6 +2454,8 @@ func _build(where: String, arrive: String) -> void:
 		# (who may be behind a tall thing of the look, and seen through it: look.gd _see_through2)
 		if looked:
 			look.foes = monsters
+			# (and what lies dropped behind a wall, seen through it: look.gd SEE_ONE's small windows)
+			look.loot = loot
 		# (and who may be behind a wall, and see it through: stands.gd)
 		stands.foes = monsters
 		sight.all = _arg("seeall") != "" or not (looked and look._fogged)
@@ -2833,6 +2845,9 @@ func _process(dt: float) -> void:
 	# (THE FIRST WORD TRIED: the move it is on used, the armourer's task comes: loot.gd word_tried)
 	if not loot.word_tried and hero != null and int(hero.uses[clampi(guide.at, 0, 2)]) > loot.word_uses_from:
 		loot.word_tried = true
+		loot.armourer_hush = loot.HUSH_SECS
+	if loot.armourer_hush > 0.0:
+		loot.armourer_hush = maxf(0.0, loot.armourer_hush - dt)
 	# (floor 2: the vignette goes by where he is, under the open sky or indoors: look.gd zones)
 	if look != null and look.vignette_now >= 0.0:
 		_veil.material.set_shader_parameter("deep", look.vignette_now)
@@ -3499,6 +3514,10 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	Input.action_release(try_act)
 	await _wait(1.2)
+	# (THE WORD'S BREATH, loot.gd HUSH_SECS: the word tried, a moment before his task shows)
+	var held_word: bool = loot.word_tried and loot.armourer_hush > 0.0 and loot.armourer_due() == "" and guide.banner().get("text", "") != "Speak to the ARMOURER."
+	_wu(held_word, "the word tried: the armourer's task held a moment (%.1f s left; he has '%s')" % [loot.armourer_hush, loot.armourer_due()])
+	await _wait(loot.HUSH_SECS)
 	var line: Dictionary = guide.banner()
 	await _snap(dir + "/w17_speak_to_the_armourer.png")
 	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and loot.armourer_due() == "furnace", "the ring lit and his first word set: the line at the top says '%s' / '%s' (the armourer has: %s)" % [line.get("text", ""), line.get("sub", ""), loot.armourer_due()])
@@ -4745,6 +4764,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOORS 7, 8 AND 10 LONGER: check_longer.gd, with --longer=<N>)
 	if _arg("only") == "longer":
 		await preload("res://scripts/check_longer.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 6 LONGER, THE BIGGER QUARRY: check_quarry_big.gd, with --longer=6 [--film=1])
+	if _arg("only") == "quarrybig":
+		await load("res://scripts/check_quarry_big.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK, its pictures and film: check_lookouts.gd, with --longer=7 --lookouts=1)
@@ -8818,6 +8842,9 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = Vector2(float(sh["x"]) + 0.5, float(sh["y"]) + 0.5)
 	await _w_until(func(): return place == "town" and not _going, 3.0)
 	await _wait(1.2)
+	# (the cage's ride up played out first, town_cage.gd: the hero held in it till then)
+	await _w_until(func(): return town.cage == null or town.cage.state != "rising", 12.0)
+	await _wait(0.3)
 	await _d_step(dir, "town_up_the_cage", place == "town" and town.barred and _wu_said("Prison Level 5 cleared") != "",
 		"up the cage to town: \"%s\"; the gate still barred (way depth %d)" % [_wu_said("Prison Level 5 cleared"), way_depth])
 	# --- the Meldstone given ---
@@ -8835,6 +8862,9 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)
 	await _w_until(func(): return town._kept.size() == 2 and town._kept[0].visible, 4.0)
 	await _d_step(dir, "wordsmith_keeps_it", town._kept.size() == 2 and town._kept[0].visible, "the Meldstone kept over his slab, going round the column of light")
+	# (THE GATE'S BREATH, town.gd HUSH_SECS: the mystic's ask held while the gate waits to be unbarred)
+	var q6m = quest610
+	await _d_step(dir, "mystic_held_gate_barred", q6m == null or q6m.mystic_due() == "", "the gate not yet unbarred: the mystic has no ask yet (%s)" % ("" if q6m == null else q6m.mystic_due()))
 	# --- the gate unbarred, rising, through it ---
 	h.world = gm + Vector2(0, 4.5)
 	h.face = Vector2(0, -1)
@@ -8849,6 +8879,12 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	await _d_step(dir, "gate_rising", not town.barred and town.gate_want == 1.0 and town.gate_open > 0.2 and town.gate_open < 1.0, "unbarred, it rises as he comes (up %.2f), what is left of the bars at its foot" % town.gate_open)
 	await _wait(0.9)
 	await _d_step(dir, "gate_up", town.gate_open == 1.0 and map.walkable(int(g["tiles"][1]) % map.w, int(g["tiles"][1]) / map.w), "the gate up, its doorway open")
+	# (and a breath after its bars are off, then her ask: his words, 7 Dec 2026: “I just want to make sure that the gate opening has a
+	# quick second to breath before the player gets hit with a new quest”)
+	var held_after: bool = q6m == null or (town.hush > 0.0 and q6m.mystic_due() == "")
+	await _w_until(func(): return town.hush == 0.0, town.HUSH_SECS + 1.0)
+	await _wait(0.2)
+	await _d_step(dir, "mystic_after_breath", q6m == null or (held_after and q6m.mystic_due() != ""), "held %.1f s after the bars came off (held then: %s), then her ask: '%s'" % [town.HUSH_SECS, held_after, "" if q6m == null else q6m.mystic_due()])
 	h.world = gm
 	await _w_until(func(): return place == "floor6" and not _going, 3.0)
 	# --- floors 6 to 10 ---

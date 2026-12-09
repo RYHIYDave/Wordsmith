@@ -186,7 +186,8 @@ func step(m, dt: float, hero) -> void:
 	var want := f if f >= 0 else (_pick(m, A, dist, los) if m._cd <= 0.0 and hero.alive else -1)
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
 	# (it sets off after a hero who is further off than it likes, or out of its sight)
-	var go: bool = hero.alive and f < 0 and want < 0 and (dist > float(G["stopAt"]) + float(G["slack"]) or (not los and dist > 1.2))
+	# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall never sets off: act1/quarry_carvers.gd)
+	var go: bool = hero.alive and f < 0 and want < 0 and m.carvers != "held" and (dist > float(G["stopAt"]) + float(G["slack"]) or (not los and dist > 1.2))
 	if not moving:
 		gt += dt
 		if dist > 0.01:

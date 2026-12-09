@@ -22,7 +22,7 @@
 
 import { F8F9_FIX } from './f8f9';
 import { levels2 } from './levels2';
-import { LOOKOUT_ART } from './longer_floors';
+import { LOOKOUT_ART, QUARRY } from './longer_floors';
 import { LOOKOUT_PIECES, RAIL_SPAN, RAIL_WAYS } from '../art/lookouts';
 import { RNG } from '../engine/rng';
 import { act1Floor, cityFloor } from './act1';
@@ -542,6 +542,11 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
   if (L.ways?.way) clearRound(L.ways.way.x, L.ways.way.y, 2);
   clearRound(land.exit.x, land.exit.y, 3);
   for (const p of f.packs) clearRound(p.x, p.y, 1.5);
+  // (THE BIGGER QUARRY: the carvers' floor's own stand where its table sets each: game/act1_layout.ts quarryPacks)
+  for (const p of f.packs) for (const [x, y] of p.at ?? []) clearRound(x, y, 1.2);
+  // (THE BIGGER QUARRY, game/longer_floors.ts QUARRY: more of the floor's traps and scenes, its camp in the First Bend, the carvers'
+  // floor dressed as its own)
+  const bigQ = land.quarry;
   for (const q of land.holds) {
     for (let ty = q.gy - 1; ty < q.gy + 5; ty++) for (let tx = q.gx - 4; tx < q.gx + 4; tx++) if (tx >= 0 && ty >= 0 && tx < W && ty < H) keep[ty * W + tx] = 1;
     // (and the hall inside, but for what is laid in it below)
@@ -726,7 +731,7 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
   if (set.trap) {
     const spots = land.areas.filter((a) => a.role === 'path');
     rng.shuffle(spots);
-    for (const a of spots.slice(0, 3)) {
+    for (const a of spots.slice(0, bigQ ? QUARRY.traps : 3)) {
       const list = tilesOf(a.blob, (x, y) => blobDist(a.blob, x, y) < 0.6);
       for (const [tx, ty] of list) {
         const wide = set.trap.tiles;
@@ -742,7 +747,7 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
 
   // ---- THE CULT'S CAMP: in one of the main way's areas (not the first two), its tents, fire and crates
   // (ACT 2: no camp of the cult in the Hush: the descent's cult is not there)
-  const campArea = cityFloor(depth) ? [] : land.areas.filter((a) => a.role === 'path' && Math.hypot(a.blob.x - f.start.x, a.blob.y - f.start.y) > 18);
+  const campArea = cityFloor(depth) ? [] : land.areas.filter((a) => a.role === 'path' && Math.hypot(a.blob.x - f.start.x, a.blob.y - f.start.y) > 18 && (!bigQ || a.stretch === 1));
   const camp = campArea.length ? rng.pick(campArea) : null;
   // (DRESS_EDGES: a camp round its watchfire: the fire near the middle of one of those areas that has the room for it, its
   // tents and things in a ring round it, its crates and bedrolls just inside the ring; where none has, as before)
@@ -855,6 +860,8 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
     }
   }
   const ownDress = (role: string): boolean => lairsHere && (role === 'lair' || role === 'side');
+  // (THE BIGGER QUARRY: the carvers' floor dressed as its own, below: dressCarvers)
+  const carversArea = bigQ ? land.areas[bigQ.carvers] : null;
   // ---- (LONGER, floor 7: game/longer_floors.ts) THE LEDGE ROAD'S LOOKOUTS' OWN DRESSING (LOOKOUT_ART, off): laid last, below
   // (`dressLookouts`), so that the rest of the floor is dressed as it is with the switch off, by the same dice.
 
@@ -919,7 +926,7 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
   if (scened) {
     const set6 = ACT1_SCENE_SETS[n];
     for (const a of rng.shuffle([...land.areas])) {
-      if (a.role === 'yard' || a.role === 'start' || a.role === 'boss' || ownDress(a.role)) continue;
+      if (a.role === 'yard' || a.role === 'start' || a.role === 'boss' || ownDress(a.role) || a === carversArea) continue;
       const band = tilesOf(a.blob, (x, y) => blobDist(a.blob, x, y) > DRESS_EDGES.from && blobDist(a.blob, x, y) < DRESS_EDGES.to - 0.1);
       // (the big scenes first, while there is room; then the others in an order of the dice's; a big area takes two)
       const order = [...set6.open.filter((q) => q.most === 1), ...rng.shuffle(set6.open.filter((q) => q.most > 1))];
@@ -927,7 +934,7 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
       let laid = 0;
       for (const sc of order) {
         if (laid >= want) break;
-        if ((used.get(sc.name) ?? 0) >= sc.most) continue;
+        if ((used.get(sc.name) ?? 0) >= sc.most * (bigQ ? QUARRY.scenes : 1)) continue;
         let done = false;
         for (const [tx, ty] of band.slice(0, 60)) {
           for (let k = 0; k < 4 && !done; k++) done = layScene(sc, tx, ty, (k + rng.int(0, 3)) % 4, false);
@@ -941,7 +948,7 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
   // ---- THE OPEN AREAS: a big thing or two on the floor, its things that stand, its small things that lie about
   let bigs = 0;
   for (const a of rng.shuffle([...land.areas])) {
-    if (a.role === 'yard' || a.role === 'start' || ownDress(a.role)) continue;
+    if (a.role === 'yard' || a.role === 'start' || ownDress(a.role) || a === carversArea) continue;
     const boss = a.role === 'boss';
     // (ACT1_SCENES: a floor laid so has no things standing about at random but in the boss's ground)
     if (scened && !boss) continue;
@@ -998,7 +1005,9 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
         if (used.length >= Math.ceil(feet.length / 9)) break;
         if (used.some(([x, y]) => Math.hypot(x - tx, y - ty) < 9)) continue;
         for (const sc of faces) {
-          if (usedScene(sc.name) >= sc.most) continue;
+          if (usedScene(sc.name) >= sc.most * (bigQ ? QUARRY.scenes : 1)) continue;
+          // (THE BIGGER QUARRY: the carvers' floor's walls are its own)
+          if (carversArea && blobDist(carversArea.blob, tx + 0.5, ty + 0.5) < 1.3) continue;
           if (layScene(sc, tx, ty, 0, true)) {
             used.push([tx, ty]);
             break;
@@ -1037,6 +1046,13 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
     }
   }
 
+  // ---- (THE BIGGER QUARRY) THE CARVERS' FLOOR'S OWN DRESSING: the floor's own pieces, at its walls and edges, its middle open
+  if (carversArea) dressCarvers(rng, carversArea.blob, f.w, f.h, f.tiles, whole, free, put, keep, (k, tx, ty) => {
+    L.props.push({ kind: k, tx, ty, x: tx + 0.5, y: ty + 0.5, solid: true, state: 0, variant: rng.int(0, 2) });
+    taken[ty * W + tx] = 1;
+    L.walk[ty * W + tx] = 0;
+  });
+
   // ---- (LONGER, floor 7) THE LOOKOUTS' OWN DRESSING, in place of what the road's dressing laid in them (LOOKOUT_ART, off)
   if (LOOKOUT_ART.on && land.lookouts && land.drop) dressLookouts(L, land, props, whole, put);
 
@@ -1049,6 +1065,82 @@ export function dressAct1(L: Level, depth: number, seed: number): Act1Dress | nu
   void laneDist;
   void ((land: Land) => land);
   return out;
+}
+
+/**
+ * (FLOOR 6 LONGER, THE BIGGER QUARRY: game/longer_floors.ts QUARRY; docs/gameplay/quarry_bigger.md part 4, quarry_foreman.md part 5)
+ * THE CARVERS' FLOOR DRESSED, with the quarry's own pieces (art/floor6.ts), until the art lane's own are drawn: against its walls,
+ * scaffolding, ladders up the face and a rope and bucket let down, at the far wall's foot the great hand half carved (the next
+ * colossus begun); at its edges, blocks marked to split and split from the bed, stacked blocks, a water barrel and a basket of
+ * chippings; the splitting tools and chippings everywhere. Its middle, about 12 by 10 tiles, open for the foreman's fight: nothing
+ * that stands there.
+ */
+function dressCarvers(
+  rng: RNG,
+  pit: { x: number; y: number; rx: number; ry: number; rot: number; wob: number; seed: number },
+  W: number,
+  H: number,
+  tiles: Uint8Array,
+  whole: (x: number, y: number) => boolean,
+  free: (x: number, y: number, ring: boolean) => boolean,
+  put: (name: string, x: number, y: number, solid: boolean, variant?: number, at?: { x: number; y: number }) => PropInst,
+  keep: Uint8Array,
+  breakable: (k: 'barrel' | 'urn', tx: number, ty: number) => void,
+): void {
+  const near: [number, number][] = [];
+  const band: [number, number][] = [];
+  const mid: [number, number][] = [];
+  const R = Math.max(pit.rx, pit.ry) * (1 + pit.wob) + 1;
+  for (let ty = Math.max(1, Math.floor(pit.y - R)); ty <= Math.min(H - 2, pit.y + R); ty++) for (let tx = Math.max(1, Math.floor(pit.x - R)); tx <= Math.min(W - 2, pit.x + R); tx++) {
+    const d = blobDist(pit, tx + 0.5, ty + 0.5);
+    if (d > 1.05 || !whole(tx, ty)) continue;
+    if (d > 0.78) band.push([tx, ty]);
+    else if (d > 0.45) near.push([tx, ty]);
+    else mid.push([tx, ty]);
+  }
+  rng.shuffle(band);
+  rng.shuffle(near);
+  rng.shuffle(mid);
+  const rock = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && tiles[y * W + x] === T_WALL;
+  // (against the far faces, where rock stands behind the tile up the screen: what leans on a face)
+  let faces = 0;
+  let hand = false;
+  for (const [tx, ty] of band) {
+    if (faces >= 4) break;
+    if (!(rock(tx - 1, ty) || rock(tx, ty - 1)) || keep[ty * W + tx] || !free(tx, ty, false)) continue;
+    const name = !hand && rock(tx - 1, ty - 1) && rock(tx - 1, ty) && rock(tx, ty - 1) ? 'the great hand, half carved' : faces % 2 === 0 ? 'ladder against the face' : 'rope and bucket';
+    if (name === 'the great hand, half carved') hand = true;
+    put(name, tx, ty, false, 0, { x: tx + 0.12, y: ty + 0.12 });
+    keep[ty * W + tx] = 1;
+    faces++;
+  }
+  // (what stands, at its edges: one tile clear round each, so no way about the pit is shut)
+  const standing = ['scaffolding', 'scaffolding', 'block marked to split', 'block split from the bed', 'stacked blocks', 'block marked to split', 'cut block'];
+  let k = 0;
+  for (const [tx, ty] of [...band, ...near]) {
+    if (k >= standing.length) break;
+    if (!free(tx, ty, true)) continue;
+    put(standing[k], tx, ty, true, rng.int(0, 3));
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) keep[(ty + dy) * W + tx + dx] = 1;
+    k++;
+  }
+  // (the water barrel and the basket of chippings: the floor's two breakables)
+  let b = 0;
+  for (const [tx, ty] of near) {
+    if (b >= 2) break;
+    if (!free(tx, ty, true)) continue;
+    breakable(b === 0 ? 'barrel' : 'urn', tx, ty);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) keep[(ty + dy) * W + tx + dx] = 1;
+    b++;
+  }
+  // (and the splitting tools and chippings everywhere, walked over)
+  let lying = 0;
+  for (const [tx, ty] of [...near, ...mid, ...band]) {
+    if (lying >= 12) break;
+    if (!free(tx, ty, false)) continue;
+    put(lying % 3 === 0 ? 'splitting tools' : 'chippings', tx, ty, false, rng.int(0, 3));
+    lying++;
+  }
 }
 
 /**

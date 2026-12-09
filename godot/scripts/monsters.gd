@@ -15,6 +15,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
+const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -184,7 +185,9 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	censor = data.get("censor", {})
 	bells = data.get("bells", {})
 	_figures_dir = figures_dir
-	for m in data["monsters"]:
+	for m0 in data["monsters"]:
+		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
+		var m: Dictionary = QuarryCarvers.dress(m0, path, data["defs"])
 		var figure: String = m["figure"]
 		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
 		if not info.has(figure) and Monster.CELL_ROW_FIGURES.has(figure):
@@ -1135,7 +1138,8 @@ func _part() -> void:
 		# (nor one up in the air or under the lip, floors 6 to 8's: it neither jostles nor is jostled, nor is held off the hero)
 		if a.dead or a.state == "sleep" or a.state == "rise" or Monster.Act1.away(a):
 			continue
-		if hero != null and hero.alive:
+		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall gives way to nothing, as a boss to his small fry)
+		if hero != null and hero.alive and a.carvers != "held":
 			var h: Vector2 = a.world - hero.world
 			var hl := h.length()
 			var hneed := a.r * 0.8 + HERO_R
@@ -1153,7 +1157,9 @@ func _part() -> void:
 			if l >= need or l < 0.0001 or Monster.Act1.away(b):
 				continue
 			# (how much of the way `a` gives: none if it is a boss and the other is not, all if the other is the boss, else half)
-			var sa := 0.0 if a.boss and not b.boss else (1.0 if b.boss and not a.boss else 0.5)
+			var a_fix: bool = a.boss or a.carvers == "held"
+			var b_fix: bool = b.boss or b.carvers == "held"
+			var sa := 0.0 if a_fix and not b_fix else (1.0 if b_fix and not a_fix else 0.5)
 			var push_a := d / l * (need - l) * sa
 			var push_b := d / l * (need - l) * (1.0 - sa)
 			if sa > 0.0 and clear(a.world.x - push_a.x, a.world.y - push_a.y, minf(a.r, 0.42)):

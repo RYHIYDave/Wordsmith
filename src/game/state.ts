@@ -465,6 +465,8 @@ export interface Monster {
   row?: 'irons' | 'shade' | 'keeper' | 'turnkey' | 'warder';
   /** (FLOOR 4 LONGER, WITH THE DIGGERS' BREACH, game/diggers_breach_way.ts) One of the breach's own: its watch, or the lesser fleshmancer's pack. */
   breach?: 'watch' | 'fm';
+  /** (FLOOR 6 LONGER, THE BIGGER QUARRY, game/longer_floors.ts QUARRY) One of the carvers' floor's own: a half-cut golem cut loose or held in the wall, the foreman, a rubbling at the bed. */
+  carvers?: 'loose' | 'held' | 'foreman' | 'bed';
   state: MonsterState;
   /** Time left in the current state. */
   t: number;

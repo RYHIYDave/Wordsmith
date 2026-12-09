@@ -556,6 +556,16 @@ export interface PackSpot {
    * budget's dice: `watch`, its watch at the pass-by; `fm`, the lesser fleshmancer and his daggers at the heap.
    */
   breach?: 'watch' | 'fm';
+  /**
+   * (FLOOR 6 LONGER, THE BIGGER QUARRY, game/longer_floors.ts QUARRY) One of the carvers' floor's own, laid by its table (Game.carversPack):
+   * `loose`, half-cut golems cut loose; `held`, half-cut golems held in the wall; `foreman`, THE FOREMAN; `bed`, the rubblings at
+   * the cutting bed's foot.
+   */
+  carvers?: 'loose' | 'held' | 'foreman' | 'bed';
+  /** (THE BIGGER QUARRY, the carvers' floor) Where each of it stands (the half-cut golems in the walls; the foreman, then where the bed's rubblings lie round). */
+  at?: [number, number][];
+  /** (THE BIGGER QUARRY) Never yellow by the dice (its yellow packs are set by its table): blue by the game's own, or plain. */
+  unled?: boolean;
 }
 
 /**

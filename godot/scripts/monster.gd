@@ -429,6 +429,9 @@ var h2 = null
 var held_in := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
+## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
+## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
+var carvers := ""
 
 
 func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
@@ -464,6 +467,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	own_seed = float(m.get("seed", randf()))
 	# (what its kind's rules keep about it as the game laid it: floor 14's patients lying in their beds)
 	a1_in = m["a1"] if m.get("a1") is Dictionary else {}
+	carvers = str(m.get("carvers", "")) if m.get("carvers") != null else ""
 	# (ENDLESS MODE, game.ts spawn: on an endless level as strong as its level's depth, `power`, and 10% more for each endless level
 	# before it, `tough`: monsters.gd strength, main.gd endless_strength; an elite with two words, a guardian with three)
 	if mgr != null and not mgr.strength.is_empty():
