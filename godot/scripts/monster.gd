@@ -634,7 +634,9 @@ func step(dt: float, hero) -> void:
 	# (BOSS_INTRO: until his gate has fallen and his line is said, the boss stands and looks at the hero)
 	if waits:
 		var d0: float = hero.world.distance_to(world)
-		if state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world)):
+		# (one held where it stands, its own rules say, is not turned to him: floor 6's Unfinished asleep in the wall, made again)
+		var still: bool = h2 != null and h2.has_method("held_still") and h2.held_still(self)
+		if not still and (state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world))):
 			_turn_to(hero.world - world, d0)
 		_set_list("idle")
 		_place()
@@ -2510,7 +2512,7 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():

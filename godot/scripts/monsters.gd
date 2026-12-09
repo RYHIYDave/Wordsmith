@@ -15,6 +15,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
+const Unfinished := preload("res://scripts/act1/unfinished.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
@@ -161,9 +162,12 @@ func _fetch_lairs() -> void:
 	# (one taken in a move at a time, the Troll Chieftain redrawn: what he does facing any way, all his sides, held while he is near;
 	# his death once he is low)
 	for m in list:
-		if not is_instance_valid(m) or m.art == null or not m.art.lazy or not FETCH_AT.has(m.kind) or m.dead:
+		# (floor 6's Unfinished made again, painted from all eight sides, held the same way: act1/unfinished.gd)
+		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
 			continue
-		var area = map.area(str(FETCH_AT[m.kind]))
+		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2)):
+			continue
+		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
 		var into: bool = area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO
 		if into or m.world.distance_to(hero.world) <= FETCH_NEAR:
 			for l in ["idle", "walk", "reel"]:
@@ -210,8 +214,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 					if not info.has(k):
 						info[k] = bl[k]
 		# (the Troll Chieftain redrawn, behind its switch: act1/warchief.gd CHIEFTAIN_REDRAW; his lists his own figure's; floor 7's
-		# crawler redrawn as a giant centipede, behind its own: act1/crawler.gd CENTIPEDE)
-		var drawn: String = Crawler.figure_of(Warchief.figure_of(figure))
+		# crawler redrawn as a giant centipede, behind its own: act1/crawler.gd CENTIPEDE; floor 6's boss made again: act1/unfinished.gd UF2)
+		var drawn: String = Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure)))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else info[figure]
@@ -228,6 +232,9 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		var mon := Monster.new()
 		mon.mgr = self
 		mon.setup(m, data["defs"][m["kind"]], _figures[figure])
+		# (floor 6's Unfinished made again, behind its switch: his own pace, quicker; his word, 8 Dec 2026: “And his walk is too slow”)
+		if drawn != figure and drawn == Unfinished.REDRAWN:
+			mon.speed *= float(Unfinished.GAIT_2["pace"]) / float(Unfinished.GAIT["pace"])
 		if held != 1.0 and not mon.boss:
 			mon.xp *= held
 		stands.add_child(mon)

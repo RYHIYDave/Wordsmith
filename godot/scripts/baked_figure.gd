@@ -149,6 +149,13 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 		_trim()
 		if _cache.has(key):
 			return _cache[key]
+		# (the sheet this picture is on, taken in now if it is neither in hand nor asked for, and only then the rest of its list asked
+		# for off the game's thread: waiting on one just asked for runs the game's other work in the meantime, and a figure being
+		# made (monster.gd _ready) is not ready for that: the bug hunt's crash going down to floor 6, 9 Dec 2026, its eight-sided
+		# Unfinished's first picture)
+		var si := int(f[0])
+		if sheets[si] == null and not _asked.has(si):
+			sheets[si] = load(_paths[si])
 		want(list, side)
 	elif _cache.has(key):
 		return _cache[key]
