@@ -26,6 +26,7 @@ to the films; `--uf2=1` turns it on for a run.
 - The first film in the game (`quarry_boss_in_game_1.mp4`), asked to switch him on: “Are these animations exactly the same as the previous boss you’re supposed to be redoing from the ground up?”, and then “Redo means redo, not reuse”. Read as: nothing kept from the old boss. The block, the boulders, the cracks and the crashes drawn new in his stone; his own warnings in place of the game's rings and lines; his moves timed new for a giant (`quarry_boss_in_game_2.mp4`).
 - The second film in the game (`quarry_boss_in_game_2.mp4`), asked to switch him on: “The block throw is bad.  It’s just the hammerfist with a stone in his hand.  This isn’t that difficult.  And his walk is too slow”. Read as: a real throw (the block ripped up, swung back past his shoulder on one hand, his body twisted away, a step and a whip, let go in front, the arm following through across him), and a quicker walk, his steps and his ground both.
 - Then, the same evening: “We have new animation rules.”, and asked where, “It was just updated”: the art rulebook's Movement 10, real fists and wrists (main, 8e19098f). Checked against it before the next film: his hands made real hands, his wrists bending, his arms never stretched, the block fixed in his hand.
+- The film with the real throw (`quarry_boss_in_game_4.mp4`), asked to switch him on: “The off throwing arm bends in a very weird way”. Read as his left arm, the one that does not throw: redone so it rises off the block to point at the hero, nearly straight, its elbow under it, and is pulled in hard to his chest as he whips round, kept tucked through the follow-through (`quarry_boss_in_game_5.mp4`).
 
 ## What is made
 
@@ -82,6 +83,7 @@ to the films; `--uf2=1` turns it on for a run.
 - `pictures/stone_2_takes.png`: one stone, two takes.
 - `pictures/quarry_boss_in_game_1.mp4`, `quarry_boss_in_game_2.mp4`: in the game (`--only=boss --floor=6 --uf2=1`), before and after “Redo means redo, not reuse”.
 - `pictures/quarry_boss_in_game_4.mp4` and its stills: the real throw, the quicker walk, real hands.
+- `pictures/quarry_boss_in_game_5.mp4` and its stills: the off arm pointing, then tucked.
 - `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
 
 ## Tools

@@ -186,18 +186,19 @@ const HURL = keys([
   [0.62, { lean: 46, hip: [10, 0, -35], handR: [62, -27, 6], handL: [62, 27, 6], fistR: 0.35, fistL: 0.35 }],
   // (RIPPED UP to his chest, resting on both palms)
   [0.85, { lean: 20, hip: [6, 0, -14], handR: [58, -27, 74], handL: [58, 27, 74], headUp: -2, glow: 1.4 }, 'out'],
-  // (his left lets go and points; his right turns under the block, its weight on his palm, and swings it back)
-  [1.0, { lean: 12, twist: -14, hip: [0, -3, -10], handR: [36, -50, 110], handL: [74, 48, 104], fistL: 0.1, rollR: 0, rollL: 110, wristR: -10, glow: 1.45 }],
-  [1.15, { lean: 4, twist: -32, hip: [-4, -6, -8], handR: [-20, -96, 150], handL: [80, 50, 120], elbowR: [-0.4, -0.8, -0.45], rollR: -60, wristR: -30, headTurn: 22, glow: 1.5, footR: [-8, -42, 0] }],
+  // (his left lets go and rises to point at the hero, nearly straight, its elbow under it (his word, 8 Dec 2026: “The off throwing
+  // arm bends in a very weird way”); his right turns under the block, its weight on his palm, and swings it back)
+  [1.0, { elbowL: [-0.2, 0.6, -0.8], lean: 12, twist: -14, hip: [0, -3, -10], handR: [36, -50, 110], handL: [70, 60, 110], fistL: 0.1, rollR: 0, rollL: 110, wristR: -10, glow: 1.45 }],
+  [1.15, { elbowL: [0, 0.5, -0.85], lean: 4, twist: -32, hip: [-4, -6, -8], handR: [-20, -96, 150], handL: [118, 60, 130], elbowR: [-0.4, -0.8, -0.45], rollR: -60, wristR: -30, headTurn: 22, glow: 1.5, footR: [-8, -42, 0] }],
   // (COCKED: the block on his palm behind his shoulder, the wrist bent right back under it)
-  [1.5, { lean: -14, twist: -64, tilt: -6, hip: [-12, -8, -10], handR: [-86, -98, 188], handL: [116, 30, 134], elbowR: [-0.45, -0.75, -0.5], elbowL: [0.6, 0.6, -0.2], rollR: -45, wristR: -55, headTurn: 50, headUp: 6, footL: [30, 44, 28], fistL: 0, glow: 1.9 }, 'out'],
-  [1.8, { rollR: -45, handR: [-92, -100, 192], footL: [32, 44, 32], hip: [-13, -8, -11], wristR: -58, glow: 2.0 }],
+  [1.5, { lean: -14, twist: -64, tilt: -6, hip: [-12, -8, -10], handR: [-86, -98, 188], handL: [158, 40, 150], elbowR: [-0.45, -0.75, -0.5], elbowL: [0.1, 0.45, -0.9], rollR: -45, wristR: -55, headTurn: 50, headUp: 6, footL: [30, 44, 28], fistL: 0.15, glow: 1.9 }, 'out'],
+  [1.8, { elbowL: [0.1, 0.45, -0.9], handL: [160, 40, 152], rollR: -45, handR: [-92, -100, 192], footL: [32, 44, 32], hip: [-13, -8, -11], wristR: -58, glow: 2.0 }],
   // (THE WHIP: round beside his head, the wrist still back)
-  [1.92, { lean: 10, twist: 0, tilt: 0, hip: [10, 0, -14], handR: [22, -120, 232], handL: [40, 100, 110], footL: [62, 46, 0], headTurn: 10, headUp: 2, elbowR: [-0.1, -0.9, 0.3], elbowL: ELB_L, rollR: -60, wristR: -40, fistL: 0.7 }, 'in'],
+  [1.92, { lean: 10, twist: 0, tilt: 0, hip: [10, 0, -14], handR: [22, -120, 232], handL: [44, 78, 122], footL: [62, 46, 0], headTurn: 10, headUp: 2, elbowR: [-0.1, -0.9, 0.3], elbowL: [-0.6, 0.5, -0.6], rollR: -60, wristR: -40, fistL: 0.8 }, 'in'],
   // (LET GO at full stretch, the wrist snapping through, the hand open after it)
-  [2.0, { lean: 24, twist: 34, hip: [18, 4, -20], handR: HURL_FROM, handL: [-4, 104, 92], headTurn: -14, headUp: -2, rollR: 110, wristR: 35, fistR: 0.08, glow: 2.1 }, 'lin'],
-  [2.14, { lean: 34, twist: 50, hip: [20, 6, -24], handR: [98, 48, 80], elbowR: [0.3, -0.5, -0.8], handL: [-20, 98, 80], footR: [-4, -40, 14], headUp: -8, rollR: 90, wristR: 50, fistR: 0.3, glow: 1.8 }, 'out'],
-  [2.6, { lean: 30, twist: 44, hip: [18, 6, -21], footR: [16, -34, 0], wristR: 35, fistR: 0.5, glow: 1.4 }],
+  [2.0, { elbowL: [-0.7, 0.4, -0.6], lean: 24, twist: 34, hip: [18, 4, -20], handR: HURL_FROM, handL: [22, 86, 114], headTurn: -14, headUp: -2, rollR: 110, wristR: 35, fistR: 0.08, glow: 2.1 }, 'lin'],
+  [2.14, { elbowL: [-0.7, 0.4, -0.6], lean: 34, twist: 50, hip: [20, 6, -24], handR: [98, 48, 80], elbowR: [0.3, -0.5, -0.8], handL: [12, 92, 102], footR: [-4, -40, 14], headUp: -8, rollR: 90, wristR: 50, fistR: 0.3, glow: 1.8 }, 'out'],
+  [2.6, { elbowL: [-0.6, 0.5, -0.6], handL: [14, 94, 96], lean: 30, twist: 44, hip: [18, 6, -21], footR: [16, -34, 0], wristR: 35, fistR: 0.5, glow: 1.4 }],
   [3.3, { ...BASE }],
 ]);
 /** (THE WHIP: the palm turned from under the block to behind it as the arm comes round, pushing it out: two frames) */
