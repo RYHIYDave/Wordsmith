@@ -38,6 +38,21 @@ var _walls: Array[Sprite2D] = []
 var _depths := PackedFloat32Array()
 var _tops := PackedVector2Array()
 var _backs: Array[Vector3i] = []
+## FRONT_CORNER: which way each wall's face is turned (FACE_LEFT, FACE_RIGHT; 0 a flat wall across a cut corner, or not known;
+## SIDE_UNREAD not read from its picture yet)
+var _sides := PackedByteArray()
+const SIDE_UNREAD := 255
+
+## THE FRONT WALL'S END SEEN THROUGH WITH THE REST (his words, of Prison Level 1: “So this wall section on the front
+## wall makes it look like a secret passage or something.  People are getting confusing.  Why doesn't it turn transparent like
+## the rest?”), OFF until his yes to its pictures (`--frontcorner=1` for them). A wall was seen through round him only if its
+## depth was beyond his: the faces of a front wall beside him on the left (at his depth or short of it) stayed whole, and where
+## that wall ends at a room's corner one or two whole faces stood by the faded stretch. With it on, a face turned toward the eye
+## and away from him (he is on the room's side of it: a face turned to screen-left with him short of its tile's far row, one
+## turned to screen-right with him short of its far column) is seen through round him as the rest of that wall is; a back wall
+## to him, as always, never.
+const FRONT_CORNER := false
+static var front_corner := FRONT_CORNER
 
 
 ## A wall face drawn by the place's look: faded round the hero as the others are. `top`: its tile's top corner on the
@@ -47,6 +62,59 @@ func add_wall(s: Sprite2D, d: float, top: Vector2, tile := -1) -> void:
 	_depths.append(d)
 	_tops.append(top)
 	_backs.append(_back_of(top))
+	_sides.append(SIDE_UNREAD)
+
+
+## FRONT_CORNER: whether wall `wi`'s face is turned toward the eye and away from a body at `w` (tiles), so that it stands between
+## the eye and the room he is in: a face turned to screen-left (it looks to y + 1) with him short of its tile's far row, one turned
+## to screen-right (x + 1) with him short of its far column. False with the switch off, and for a flat wall across a cut corner
+## (its depth says it).
+func away(wi: int, w: Vector2) -> bool:
+	if not front_corner or wi < 0 or wi >= _walls.size():
+		return false
+	var side := _side(wi)
+	var bk := _backs[wi]
+	return (side == FACE_LEFT and w.y < bk.y + 1) or (side == FACE_RIGHT and w.x < bk.x + 1)
+
+
+## (FRONT_CORNER) Which way wall `wi`'s face is turned, read from its picture where it was not given (the place's look): the stone
+## a little left of its tile's top corner and a little right of it, halfway down the face; a face turned to screen-left fills
+## only the left of its picture, one turned to screen-right only the right, a flat wall across a corner both. Read for every
+## wall not read yet at once, each picture sheet looked at once and let go of.
+func _side(wi: int) -> int:
+	if _sides[wi] == SIDE_UNREAD:
+		_read_sides()
+	return _sides[wi]
+
+
+func _read_sides() -> void:
+	var imgs := {}
+	for i in _walls.size():
+		if _sides[i] != SIDE_UNREAD:
+			continue
+		var k := 0
+		var s := _walls[i]
+		if is_instance_valid(s) and s.texture != null and s.region_enabled:
+			var tex := s.texture
+			if not imgs.has(tex):
+				var img: Image = tex.get_image()
+				if img != null and img.is_compressed():
+					img.decompress()
+				imgs[tex] = img
+			var img: Image = imgs[tex]
+			if img != null:
+				var l := _alpha(s, img, _tops[i] + Vector2(-24, -10)) > 0.5
+				var r := _alpha(s, img, _tops[i] + Vector2(24, -10)) > 0.5
+				k = FACE_LEFT if l and not r else (FACE_RIGHT if r and not l else 0)
+		_sides[i] = k
+
+
+## (FRONT_CORNER) How solid sprite `s`'s picture (on sheet `img`) is under point `p` among the figures (its node unscaled, unturned).
+static func _alpha(s: Sprite2D, img: Image, p: Vector2) -> float:
+	var q := Vector2i((p - s.position - s.offset).floor() + s.region_rect.position)
+	if not Rect2i(s.region_rect).has_point(q) or q.x >= img.get_width() or q.y >= img.get_height():
+		return 0.0
+	return img.get_pixel(q.x, q.y).a
 
 
 ## BACK_STAND (render.ts wallVeil): the faces of the wall whose tile's top corner is `top` that look out over floor (walls.ts
@@ -74,9 +142,9 @@ func _ready() -> void:
 				continue
 			var which := _faces(tx, ty)
 			if which & FACE_LEFT:
-				_stand(art.face(true, map.variant_at(tx, ty)), tx, ty)
+				_stand(art.face(true, map.variant_at(tx, ty)), tx, ty, FACE_LEFT)
 			if which & FACE_RIGHT:
-				_stand(art.face(false, map.variant_at(tx, ty)), tx, ty)
+				_stand(art.face(false, map.variant_at(tx, ty)), tx, ty, FACE_RIGHT)
 
 
 ## Which faces of the wall block at (tx, ty) are drawn (walls.ts wholeFaces): the one turned to screen-left if floor lies
@@ -106,7 +174,7 @@ func _open(tx: int, ty: int) -> bool:
 	return t == FloorMap.FLOOR or t == FloorMap.PIT
 
 
-func _stand(p: Dictionary, tx: int, ty: int) -> void:
+func _stand(p: Dictionary, tx: int, ty: int, side: int) -> void:
 	var s := Sprite2D.new()
 	s.texture = art.sheet
 	s.region_enabled = true
@@ -121,15 +189,16 @@ func _stand(p: Dictionary, tx: int, ty: int) -> void:
 	_depths.append(tx + ty + 1)
 	_tops.append(top)
 	_backs.append(_back_of(top))
+	_sides.append(side)
 
 
 ## render.ts wallVeil's `want`: how much of the wall whose tile's top corner is `top` (picture px) is drawn for a figure whose feet are
 ## at `fp` (picture px), at depth `d`, standing at `w` (tiles): wholly, unless the figure is behind it (its depth short of the wall's
 ## by half a tile), not looking at it as a back wall, and near it on the screen (from 30 game pixels below its foot to 72 above
 ## its top, and within `half` either side counted from 16 beyond its middle): then faint wholly within `full` of `half`, fading
-## back to whole at `half`.
-func _want(top: Vector2, bk: Vector3i, depth: float, fp: Vector2, d: float, w: Vector2, half: float, full: float) -> float:
-	if d >= depth - 0.5:
+## back to whole at `half`. (FRONT_CORNER: or a face turned away from him, wall `wi`, as the rest of its wall.)
+func _want(top: Vector2, bk: Vector3i, depth: float, fp: Vector2, d: float, w: Vector2, half: float, full: float, wi := -1) -> float:
+	if d >= depth - 0.5 and not away(wi, w):
 		return 1.0
 	if (bk.z & FACE_LEFT and w.y >= bk.y + 1) or (bk.z & FACE_RIGHT and w.x >= bk.x + 1):
 		return 1.0
@@ -161,10 +230,10 @@ func _process(dt: float) -> void:
 	for i in _walls.size():
 		var top := _tops[i]
 		var bk := _backs[i]
-		var want := _want(top, bk, _depths[i], hp, hd, hero.world, ACROSS, 0.6)
+		var want := _want(top, bk, _depths[i], hp, hd, hero.world, ACROSS, 0.6, i)
 		if want > FAINT:
 			for f in them:
-				want = minf(want, _want(top, bk, _depths[i], f[0], f[1], f[2], FOE_ACROSS, 0.5))
+				want = minf(want, _want(top, bk, _depths[i], f[0], f[1], f[2], FOE_ACROSS, 0.5, i))
 				if want <= FAINT:
 					break
 		var s := _walls[i]

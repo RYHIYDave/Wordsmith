@@ -1976,6 +1976,8 @@ func _build(where: String, arrive: String) -> void:
 	_perils = perils
 	_kit_look()
 	var stands := Stands.new()
+	# (THE FRONT WALL'S END SEEN THROUGH WITH THE REST, stands.gd FRONT_CORNER; `--frontcorner=1` for its pictures)
+	Stands.front_corner = Stands.FRONT_CORNER or _arg("frontcorner") == "1"
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
@@ -4715,6 +4717,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (EVERY WALL OF A FLOOR, the whole of it pictured a screen at a time: check_walls.gd, --floor=<N>)
 	if _arg("only") == "walls":
 		await preload("res://scripts/check_walls.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CORNER OF A FRONT WALL SEEN THROUGH WITH THE REST: check_front_corner.gd, stands.gd FRONT_CORNER)
+	if _arg("only") == "frontcorner":
+		await load("res://scripts/check_front_corner.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SPLASH SHARP: check_splash.gd)

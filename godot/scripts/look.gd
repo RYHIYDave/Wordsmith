@@ -2883,8 +2883,9 @@ func _one_window(dt: float) -> void:
 			box = Rect2()
 		var in1: bool = n.visible and box.intersects(win)
 		var in2: bool = n.visible and _ow_open2 > 0.0 and box.intersects(fwin)
-		var f1 := 1.0 if n.position.y > hp.y and not _one_back(int(e["wall"]), hw) else 0.0
-		var f2 := 1.0 if n.position.y > _ow_y2 and not _one_back(int(e["wall"]), _ow_w2) else 0.0
+		# (in front of him: drawn after him; or, stands.gd FRONT_CORNER, a wall's face turned toward the eye and away from him)
+		var f1 := 1.0 if (n.position.y > hp.y or stands.away(int(e["wall"]), hw)) and not _one_back(int(e["wall"]), hw) else 0.0
+		var f2 := 1.0 if (n.position.y > _ow_y2 or stands.away(int(e["wall"]), _ow_w2)) and not _one_back(int(e["wall"]), _ow_w2) else 0.0
 		var was: bool = _ow_on.has(id)
 		e["a"] = (move_toward(float(e["a"]), f1, step) if was else f1) if in1 else 0.0
 		e["a2"] = (move_toward(float(e["a2"]), f2, step) if was else f2) if in2 else 0.0
