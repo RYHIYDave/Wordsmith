@@ -20,7 +20,7 @@
 extends RefCounted
 
 ## OFF until he has seen it (pictures first): `--globecombo=1` on for a run.
-static var on := false
+static var on := true
 
 ## (the punch of each globe by its place in the row: the Fourth Globe's fourth the spinning elbow, the heaviest punch he has on
 ## the ground)
