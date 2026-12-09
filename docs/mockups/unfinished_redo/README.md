@@ -1,8 +1,8 @@
 # Floor 6's boss, the Unfinished, made again
 
 Branch `art/quarry-boss`. Both queue cards: `redraw-the-stone-quarry-boss-he-looks-bad` (art) and
-`make-the-stone-quarry-boss-able-to-actually-kill` (design). Behind `UF2` (godot/scripts/act1/unfinished.gd), OFF until his yes
-to the films; `--uf2=1` turns it on for a run.
+`make-the-stone-quarry-boss-able-to-actually-kill` (design). `UF2` (godot/scripts/act1/unfinished.gd) ON at his yes, 8 Dec 2026, by 23:08: “Yes, switch him on (Recommended)”; `--uf2=0` turns
+it off for a run.
 
 ## His words
 
@@ -29,6 +29,7 @@ to the films; `--uf2=1` turns it on for a run.
 - The film with the real throw (`quarry_boss_in_game_4.mp4`), asked to switch him on: “The off throwing arm bends in a very weird way”. Read as his left arm, the one that does not throw: redone so it rises off the block to point at the hero, nearly straight, its elbow under it, and is pulled in hard to his chest as he whips round, kept tucked through the follow-through (`quarry_boss_in_game_5.mp4`).
 - The throw up close (`quarry_boss_throw_close.mp4`), asked to switch him on: “Better, the hits need more.  He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby punches into the ground with a tiny little crack AOE.  Give him so fucking oomph.  He’s unleashing his rage upon the player and the ground.  He’s hitting the mountain hard enough to cause an avalanche.  Show me how strong he is.” Read as: every blow on the ground to look like a building came down: the fist and the foot driven deep with all his weight, a crater as wide as the blow reaches with its slabs heaved up, the quake rolling out, chunks flung high, the screen kicked hard and the game held; rocks shaken off the cliffs coming down round the hero, their shadows first; the blows' reach wider.
 - The blows up close (`quarry_boss_blows_close.mp4`): “Better, I want more rocks rolling down the hill after the two handed slam.  Like full lines of them so the only place that’s safe is behind a block he’s thrown.  And the aoes are still to small”. Read as: the rockslide's two waves made whole lines, a boulder every tile across, so that only behind a block (or tight by his body) is safe, and the rockslide made only while a block lies on the floor; the slam 3.2 tiles, the stomp 5.5 (its warning from the moment his knee starts up), the hammerfist's fists 3.6, the falling rocks 1.3, the thrown block 1.4.
+- The rockslide up close (`quarry_boss_rockslide_close.mp4`): “Good”; asked whether to switch him on: “Yes, switch him on (Recommended)”. The art rulebook's new Monsters 9 that evening (“I want all mobs to have 4 real paintings for directions, and bosses to have 8”; “Rule only, as we touch them”): him being redone, painted from all eight sides before he went on the ready list.
 
 ## What is made
 
@@ -85,6 +86,12 @@ to the films; `--uf2=1` turns it on for a run.
   the game held a tenth of a second. THE AVALANCHE (`_avalanche`, `UF_2` `fall`): the slam shakes 3 rocks off the cliffs, the stomp
   5, the first where the hero stands, the rest about him, each its shadow first (0.95 s), dropping out of the sky, striking within
   0.9 tiles. The warnings at each blow's new reach (`warn_<blow>_<n>`), the hammerfist's too.
+- **All eight sides** (the art rulebook's Monsters 9): every list but his wall's painted from all eight sides, each him truly turned
+  round before the one camera (`TURN` in `tools/unfinished2_film.ts`, the game's `EIGHT_ORDER`), never mirrored; his right always his
+  right (`act["hand"]` 1). 4,843 pictures on 173 sheets, 55 MB of PNG; too many to hold at once on a phone, so taken in as he is shown
+  (`groups` in his baked file: `baked_figure.gd` lazy; `monsters.gd` asks for his standing, walking and struck pictures from every
+  side while the hero is near, `start` his move's from the side he is seen from): about 140 MB held standing, a move's 40 to 80 more,
+  where the old two sides held all 582 MB while near. His wall's two lists from the front only, as before.
 
 ## Pictures
 
@@ -98,6 +105,7 @@ to the films; `--uf2=1` turns it on for a run.
 - `pictures/quarry_boss_throw_close.mp4`: the throw up close (asked to switch him on after the off arm was redone: “Show me”): at speed, slowed three times, and from behind.
 - `pictures/quarry_boss_in_game_6.mp4`, `quarry_boss_blows_close.mp4`: his blows given their weight: the craters, the quakes, the chunks flung, the avalanche; up close, at speed and slowed.
 - `pictures/quarry_boss_in_game_7.mp4`, `quarry_boss_rockslide_close.mp4`: the rockslide's whole lines, the hero sheltered behind a block; his blows' wider reach.
+- `pictures/quarry_boss_eight_sides.png`, `quarry_boss_in_game_8.mp4`: him from all eight sides (standing, the throw cocked, the fist slam), and in the game switched on.
 - `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
 
 ## Tools

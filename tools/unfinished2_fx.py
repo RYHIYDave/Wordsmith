@@ -101,9 +101,19 @@ MOMENTS = {
 }
 
 
+# (the eight sides, as tools/unfinished2_film.ts turns him for each: degrees to his left from facing down and to the right)
+TURN = {'front': 0, 'toward': -45, 'frontL': -90, 'sideL': -135, 'backL': 180, 'away': 135, 'back': 90, 'side': 45}
+
+
+def turned(view, f, l):
+    t = math.radians(TURN.get(view, 0))
+    return f * math.cos(t) - l * math.sin(t), f * math.sin(t) + l * math.cos(t)
+
+
 def proj(view, ax, ay, f, l, u):
     if view == 'rear':
         return ax + GRID * (f - l), ay + GRID * 0.5 * (-f - l) - u
+    f, l = turned(view, f, l)
     return ax + GRID * (f + l), ay + GRID * 0.5 * (f - l) - u
 
 
@@ -174,7 +184,8 @@ def ring(P, view, ax, ay, at, r, n, ramp, k, seed):
         l = at[1] + math.sin(a) * go
         x, y = proj(view, ax, ay, f, l, 6 + 10 * k * h(seed, i, 3))
         pr = (7 + 9 * h(seed, i, 4)) * (0.6 + 0.9 * k) * (r / 100)
-        behind = (math.cos(a) - math.sin(a)) < 0 if view != 'rear' else (math.cos(a) + math.sin(a)) > 0
+        ca, sa = turned(view, math.cos(a), math.sin(a))
+        behind = (ca - sa) < 0 if view != 'rear' else (math.cos(a) + math.sin(a)) > 0
         P.blob(x, y, pr, ramp, seed + i, max(0.0, (k - 0.4) / 0.6), under=behind)
 
 

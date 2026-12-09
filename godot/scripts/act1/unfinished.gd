@@ -45,7 +45,7 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 ## and two slabs of the cliff he broke lie as cover. Free from the first, he makes none of his wall's moves; his four moves are his
 ## old four made a giant's (UF_2, ACTS_2): every one wound up big and struck in a flash, each landing for crushing harm; his
 ## boulders come in more lanes, so that the blocks he throws are where to stand.
-static var UF2 := false
+static var UF2 := true
 ## (each wave of the rockslide its own number: a boulder of it that strikes the hero is the wave's one blow on him)
 static var _wave_n := 0
 const REDRAWN := "unfinished2"
@@ -322,6 +322,12 @@ func start(m, a: Dictionary, hero) -> void:
 	elif mv == "slam" and UF2:
 		# (made again: where his fist will come down, marked while it is wound up: unfinished_marks.gd)
 		peril(m, "unfinished:fist", m.world, {"dur": 1e9})
+	# (MADE AGAIN, painted from all eight sides, never mirrored: his right is always his right; his move's sheets, from the side he is
+	# seen from, asked for as it begins: baked_figure.gd `want`)
+	if UF2 and m.art != null and m.art.sides == 8:
+		act["hand"] = 1
+		if m.art.lazy:
+			m.art.want(str(a["clip"]), m.art.eight_side(m.face.x, m.face.y))
 	# (THE BOSSES CALL OUT THEIR BIG MOVES: the line over it)
 	if mv == "tear" and UF2:
 		pass

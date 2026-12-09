@@ -160,9 +160,12 @@ func _fetch_lairs() -> void:
 	# (one taken in a move at a time, the Troll Chieftain redrawn: what he does facing any way, all his sides, held while he is near;
 	# his death once he is low)
 	for m in list:
-		if not is_instance_valid(m) or m.art == null or not m.art.lazy or not FETCH_AT.has(m.kind) or m.dead:
+		# (floor 6's Unfinished made again, painted from all eight sides, held the same way: act1/unfinished.gd)
+		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
 			continue
-		var area = map.area(str(FETCH_AT[m.kind]))
+		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2)):
+			continue
+		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
 		var into: bool = area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO
 		if into or m.world.distance_to(hero.world) <= FETCH_NEAR:
 			for l in ["idle", "walk", "reel"]:

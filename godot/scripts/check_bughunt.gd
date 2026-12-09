@@ -507,11 +507,25 @@ func run(main, hero, dir: String) -> void:
 			unf = o
 	var backs: Array = []
 	var fronts := 0
-	if unf != null:
-		for list in ["fusedStand", "fusedSlam", "fusedStomp", "fusedHurl", "fusedRockslide", "fusedReel", "tearFree"]:
+	if unf != null and unf.art.name == "unfinished2":
+		# (MADE AGAIN, act1/unfinished.gd UF2: painted from all eight sides; his wall's pictures from the front only, seen from any
+		# side as the front's: a picture found facing every eighth way round)
+		for list in ["fusedStand", "tearFree"]:
 			fronts += unf.art.count(0, list)
-			backs.append(unf.art.count(1, list))
-	_line(unf != null and fronts > 0 and backs.all(func(c): return int(c) > 0), "floor 6's Unfinished turned away: its wall pictures from behind %s (the front's where it has none; was an error each frame)" % str(backs))
+			var found := 0
+			for k in 8:
+				var an := k * PI / 4.0
+				var fr: Dictionary = unf.art.frame(cos(an), sin(an), list, 0, true)
+				if fr.has("tex") and fr["tex"] != null:
+					found += 1
+			backs.append(found)
+		_line(fronts > 0 and backs.all(func(c): return int(c) == 8), "floor 6's Unfinished made again (eight sides), turned every way: its wall pictures found %s of 8 ways (the front's where a side has none)" % str(backs))
+	else:
+		if unf != null:
+			for list in ["fusedStand", "fusedSlam", "fusedStomp", "fusedHurl", "fusedRockslide", "fusedReel", "tearFree"]:
+				fronts += unf.art.count(0, list)
+				backs.append(unf.art.count(1, list))
+		_line(unf != null and fronts > 0 and backs.all(func(c): return int(c) > 0), "floor 6's Unfinished turned away: its wall pictures from behind %s (the front's where it has none; was an error each frame)" % str(backs))
 	M.set_class("warlock", true)
 	h = M.hero
 	M.loot.level = 30

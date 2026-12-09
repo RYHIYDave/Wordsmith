@@ -17,11 +17,13 @@ SHEET = 2048
 # (art/unfinished2_moves.ts UF2_LISTS, in order: the game's list names and paces)
 LISTS = [('idle', 10), ('walk', 12), ('attack', 30), ('die', 20), ('reel', 30), ('setOff', 30), ('halt', 30), ('stomp', 30), ('hurl', 30), ('rockslide', 30), ('fusedStand', 10), ('tearFree', 30)]
 FRONT_ONLY = {'fusedStand', 'tearFree'}
-VIEWS = ['front', 'rear']
+# (REAL PAINTINGS FOR EVERY DIRECTION, his art rulebook's Monsters 9: a boss from all eight sides, each truly painted, in the order
+# the game numbers them: godot/scripts/baked_figure.gd EIGHT_ORDER)
+VIEWS = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side']
 
 frames, parts, at, sheets = [], [], [], []
 part_of = {}
-lens = [[0] * len(LISTS), [0] * (len(LISTS) - len(FRONT_ONLY))]
+lens = [[0] * len(LISTS)] + [[0] * (len(LISTS) - len(FRONT_ONLY)) for _ in VIEWS[1:]]
 cur = None  # (image, x, y, row)
 groups = {}
 
@@ -94,7 +96,7 @@ def take(img, ax, ay, meta):
 
 for v, view in enumerate(VIEWS):
     for l, (name, fps) in enumerate(LISTS):
-        if v == 1 and name in FRONT_ONLY:
+        if v > 0 and name in FRONT_ONLY:
             continue
         d = os.path.join(SRC, view, name)
         info = json.load(open(os.path.join(d, 'info.json')))
@@ -104,17 +106,24 @@ for v, view in enumerate(VIEWS):
         n = info['n']
         for i in range(n):
             img = Image.open(os.path.join(d, '%03d.png' % i)).convert('RGBA')
-            at += [v, l, i, take(img, info['ax'], info['ay'], meta.get(str(i)))]
+            fi = take(img, info['ax'], info['ay'], meta.get(str(i)))
+            at += [v, l, i, fi]
+            # (which sheets each side's list is on, for the game to take in only those it shows: baked_figure.gd `want`)
+            g = groups.setdefault('%d:%d' % (v, l), [])
+            if frames[fi][0] not in g:
+                g.append(frames[fi][0])
         lens[v][l] = n
         close()
         print(view, name, n, 'frames;', len(frames), 'in all,', len(sheets), 'sheets', flush=True)
 
-out = {'mark': 'godot', 'figure': NAME, 'sheets': sheets, 'frames': frames, 'parts': parts, 'lens': lens, 'at': at}
+# (FETCHED AS HE IS SHOWN, not all held while the hero is near: eight sides of him are too many to hold at once on a phone. Only
+# those of his sheets he is shown from are taken in, let go of a few seconds after: baked_figure.gd `lazy`, monsters.gd)
+out = {'mark': 'godot', 'figure': NAME, 'sheets': sheets, 'frames': frames, 'parts': parts, 'lens': lens, 'at': at, 'groups': groups}
 json.dump(out, open(os.path.join(DST, NAME + '.json'), 'w'), separators=(',', ':'))
 # (his lists, as the game reads them: monsters/lists.json)
 lp = os.path.join(DST, 'lists.json')
 L = json.load(open(lp))
-L[NAME] = {'sides': 2, 'lists': [{'name': n, 'fps': f} for n, f in LISTS]}
+L[NAME] = {'sides': len(VIEWS), 'lists': [{'name': n, 'fps': f} for n, f in LISTS]}
 json.dump(L, open(lp, 'w'), indent=1, ensure_ascii=False)
 size = sum(os.path.getsize(os.path.join(DST, s)) for s in sheets)
 print('baked %s: %d frames, %d sheets, %.1f MB of PNG' % (NAME, len(frames), len(sheets), size / 1048576))

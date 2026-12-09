@@ -29,7 +29,8 @@ function turned(v: V3, lean: number, twist: number, tilt: number, turn: number, 
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 let n = 0;
-for (const view of ['front', 'rear']) {
+const TURN: Record<string, number> = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 };
+for (const view of ['front', 'rear', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side']) {
   for (const L of UF2_LISTS) {
     const dir = `${root}/${view}/${L.name}`;
     if (!existsSync(dir)) continue;
@@ -37,13 +38,13 @@ for (const view of ['front', 'rear']) {
       const meta: Record<string, number[]> = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
       for (const k of Object.keys(meta)) {
         const p = L.at(Number(k));
-        const lean = p.lean ?? 0, twist = p.twist ?? 0, tilt = p.tilt ?? 0, turn = p.turn ?? 0, fall = p.fall ?? 0;
+        const lean = p.lean ?? 0, twist = p.twist ?? 0, tilt = p.tilt ?? 0, turn = (p.turn ?? 0) + (TURN[view] ?? 0), fall = p.fall ?? 0;
         const chest = turned([1, 0, 0], lean, twist, tilt, turn, fall);
         // (his face: his body's way, then his head's own turn and lift)
         const hu = (p.headUp ?? 0) * D, ht = (p.headTurn ?? 0) * D;
         const head0: V3 = [Math.cos(hu) * Math.cos(ht), Math.cos(hu) * Math.sin(ht), Math.sin(hu)];
         const face = turned(head0, lean, twist, tilt, turn, fall);
-        meta[k] = [...meta[k].slice(0, 6), Math.round(dot(chest, EYE[view]) * 1000) / 1000, Math.round(dot(face, EYE[view]) * 1000) / 1000];
+        meta[k] = [...meta[k].slice(0, 6), Math.round(dot(chest, EYE[view] ?? EYE.front) * 1000) / 1000, Math.round(dot(face, EYE[view] ?? EYE.front) * 1000) / 1000];
         n++;
       }
       writeFileSync(`${dir}/${f}`, JSON.stringify(meta));

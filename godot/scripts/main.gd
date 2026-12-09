@@ -1126,6 +1126,8 @@ func _ready() -> void:
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
+	elif _arg("uf2") == "0":
+		preload("res://scripts/act1/unfinished.gd").UF2 = false
 	# (ON A COMPUTER THE WINDOW FITS THE SCREEN: opened maximized, its title bar and the taskbar given their room; the game fitted to
 	# it as to any window (fit_screen). His words, 27 Nov 2026, the game opened 1920 by 1080 on his computer: “k it runs but the
 	# aspect ratio is off”, asked how: “Cut off”. Not in the checks' runs, nor a phone's.)
@@ -1999,6 +2001,8 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films)
 		if _arg("uf2") == "1":
 			preload("res://scripts/act1/unfinished.gd").UF2 = true
+		elif _arg("uf2") == "0":
+			preload("res://scripts/act1/unfinished.gd").UF2 = false
 		# (THE CHAINED FOE MADE PLAIN: `--chainsigns=1` for its pictures: chained_rare.gd)
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
