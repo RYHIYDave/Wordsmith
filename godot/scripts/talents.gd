@@ -381,12 +381,19 @@ static func _brawler2() -> Dictionary:
 		var room: Array = (t["room"] as Array).duplicate()
 		room[3] = maxf(float(room[3]), B3.ROOM_FOOT)
 		t["room"] = room
+	# (THE GLOBE COMBO, heroes/brawler4.gd on: his cards as the globes fill now)
+	if B4.on:
+		for x in t["talents"]:
+			if B4.TEXT.has(x["id"]):
+				x["text"] = B4.TEXT[x["id"]]
 	_b2_tree = t
 	return t
 
 
 ## THE BRAWLER'S BUILDS (heroes/brawler3.gd)
 const B3 := preload("res://scripts/heroes/brawler3.gd")
+## THE GLOBE COMBO (heroes/brawler4.gd)
+const B4 := preload("res://scripts/heroes/brawler4.gd")
 
 
 ## (THE BRAWLER REMADE) Whether the other side of his fork is taken: only one of Quick Hands and Heavy Hands.

@@ -1184,6 +1184,10 @@ func _ready() -> void:
 	if _arg("bbuilds") != "":
 		preload("res://scripts/heroes/brawler3.gd").on = _arg("bbuilds") == "1"
 		preload("res://scripts/talents.gd")._b2_tree = {}
+	# (THE GLOBE COMBO, heroes/brawler4.gd: `--globecombo=1` on for a run, his cards made again)
+	if _arg("globecombo") != "":
+		preload("res://scripts/heroes/brawler4.gd").on = _arg("globecombo") == "1"
+		preload("res://scripts/talents.gd")._b2_tree = {}
 	# (THE THREE DEFENCES, on at his yes: `--defence=0` to run without them: loot.gd DEFENCE_LAYERS)
 	if _arg("defence") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_LAYERS = false
@@ -4691,6 +4695,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BRAWLER REMADE, PLAYED: check_brawler2.gd, its switch on for the check alone)
+	# (THE GLOBE COMBO, PLAYED: --only=globecombo --globecombo=1, check_globe_combo.gd; --only=globecombofilm, its films)
+	if _arg("only") == "globecombo" or _arg("only") == "globecombofilm":
+		await preload("res://scripts/check_globe_combo.gd").new().run(self, hero, dir, _arg("only") == "globecombofilm")
+		get_tree().quit()
+		return
 	if _arg("only") == "brawler2":
 		await preload("res://scripts/check_brawler2.gd").new().run(self, hero, dir)
 		get_tree().quit()

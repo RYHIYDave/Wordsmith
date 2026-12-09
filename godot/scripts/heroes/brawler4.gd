@@ -1,0 +1,53 @@
+## THE GLOBE COMBO (his design, 9 Dec 2026: “No. Taps or holds light globes, then he punches or kicks according to that globe.  A
+## three hit combo happens only because you've filled three globes.  Let's say you want to do the basic three punch combo.  The first
+## three taps you do fill the first globe, the brawler will then jab, three more will fill the second globe and he will throw the
+## cross, the final three taps fill the third globe, and he throws the hook.  I'd like the globes to fill up 1/3, 2/3, then full for
+## each tap.  Any hold before a globe is filled will override the punch and add the kick.  A jump consumes the last filled globe and
+## either does the hammerfist or flying knee.  Does that make sense?”; after the hook, “Starts a new combo (Recommended)”; when a jump
+## uses the last filled globe, “They stay lit (Recommended)”).
+##
+## WITH IT ON (heroes/brawler.gd, on the Brawler remade, brawler2.gd): a TAP throws nothing by itself: it fills a third of the globe
+## being filled (1/3, 2/3, full). Full, he throws that globe's punch, by its place in the row: the first the jab, the second the cross,
+## the third the hook (the Fourth Globe's fourth, the spinning elbow), at what that tap aimed at. A HOLD, the globe at 0, 1/3 or 2/3,
+## fills it at once as a KICK globe and he kicks: the round kick, or the push kick straight after a round kick's globe in the row
+## (the old rule of what follows a kick, the elbow after a kick, let go: the punch is by the globe's place). Pressed while a move
+## plays, the press is kept and its globe fills; its move plays after the one playing (every press kept in order, TAPS at most
+## waiting, as the phone's taps are since 6 Dec). Every globe full: they stay lit KEEP seconds, for a jump; the next tap or hold
+## empties them all and fills the first again. Nothing pressed for KEEP: they go out; a globe part filled empties after PART. A
+## SWIPE spends his jump and the LAST globe filled (a punch globe the flying hammerfist, a kick globe the flying knee), the others
+## staying lit; a globe part filled is emptied by it; none full, the hop as before. His talents bent to fit (TEXT, CARDS).
+## OFF: he is exactly as the remake and his builds made him.
+extends RefCounted
+
+## OFF until he has seen it (pictures first): `--globecombo=1` on for a run.
+static var on := false
+
+## (the punch of each globe by its place in the row: the Fourth Globe's fourth the spinning elbow, the heaviest punch he has on
+## the ground)
+const PUNCH := ["jab", "cross", "hook", "elbow"]
+## (thirds to a punch globe)
+const THIRDS := 3
+## (how long a globe part filled waits for its next tap, nothing playing, seconds: past the combo's gap of 0.5 s, so a steady
+## tapping does not lose its thirds)
+const PART := 1.0
+## (his presses waiting their turn, at most: three globes' worth of taps)
+const TAPS := 9
+## (the tap held down: another third every this many seconds)
+const REPEAT := 0.15
+## (how many frames a kick globe takes to pour full: straight to full, no thirds)
+const KICK_POUR := 3.0
+
+## His talents' cards with it on.
+const TEXT := {
+	"vquickhands": "Every tap fills a whole globe, not a third: a punch with every tap. (Quick Hands or Heavy Hands: only one.)",
+	"vknockdown": "The hook, his third globe's punch, knocks everything it hits off its feet: down for two seconds.",
+	"vfullset": "With every globe full, a swipe spends them all: his flying blow lands three times as hard and throws them.",
+	"vflurry": "Every punch globe you fill throws 3 quick punches instead of 1, each for 60% damage.",
+	"vmomentum": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump.",
+	"vfirestarter": "Landing from a plain hop, he lights a punch globe.",
+}
+## (his unique pieces' cards with it on)
+const CARDS := {
+	"fourthglobe": "Your combos hold four globes: the fourth punch is the spinning elbow.",
+	"lastround": "Swipe with 3 globes lit: your flying blow costs no jump.",
+}

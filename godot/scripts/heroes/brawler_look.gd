@@ -19,6 +19,10 @@ var kit
 var loot
 var air: Node2D
 const B2 := preload("res://scripts/heroes/brawler2.gd")
+## (THE GLOBE COMBO, heroes/brawler4.gd: the globe being filled shown in thirds; behind its switch, as the game is, pictures first)
+const B4 := preload("res://scripts/heroes/brawler4.gd")
+## (THE GLOBE COMBO: how full the globe being filled is shown, easing to its thirds)
+var _third_shown := 0.0
 var V := {}
 var _sheet: Texture2D
 var _pics := {}
@@ -202,14 +206,21 @@ func _step(dt: float) -> void:
 				kit.h.fx.kick(2.0)
 	# THE GLOBES: each its kind and when it came in; a combo that is over drains away
 	var now: Array = kit.globes
-	if now.is_empty() and not slots.is_empty() and drain.is_empty():
+	var b4: bool = B4.on and B2.on
+	var part: int = int(kit.thirds) if b4 else 0
+	if now.is_empty() and part == 0 and not slots.is_empty() and drain.is_empty():
 		drain = {"slots": slots, "t0": _clock}
-	if not now.is_empty():
+	if not now.is_empty() or part > 0:
 		drain = {}
 	var next: Array = []
 	for i in now.size():
-		next.append(slots[i] if i < slots.size() and slots[i]["kind"] == now[i] else {"kind": now[i], "t0": _clock})
+		# (THE GLOBE COMBO: a punch globe filled from its thirds pours on from where they were, not from empty)
+		next.append(slots[i] if i < slots.size() and slots[i]["kind"] == now[i] else {"kind": now[i], "t0": _clock, "from": _third_shown if b4 and now[i] == "punch" and i == now.size() - 1 else 0.0})
 	slots = next
+	# (THE GLOBE COMBO: the globe being filled eases to its thirds; begun again, from empty)
+	if b4:
+		var want := float(part) / float(B4.THIRDS)
+		_third_shown = 0.0 if part == 0 else move_toward(_third_shown, want, dt * 4.0)
 	if not drain.is_empty() and _clock - float(drain["t0"]) > 8.0 / 30.0:
 		drain = {}
 
@@ -366,9 +377,15 @@ func _draw_globes(c: CanvasItem) -> void:
 	var h = kit.h
 	if h.in_town or not h.alive:
 		return
+	var b4: bool = B4.on and B2.on
 	var level := func(s: Dictionary) -> float:
 		if s["kind"] == "punchFire" or s["kind"] == "kickFire":
 			return 1.0
+		# (THE GLOBE COMBO: a kick globe straight to full; a punch globe on from its two thirds)
+		if b4:
+			var from: float = float(s.get("from", 0.0))
+			var pour: float = B4.KICK_POUR if s["kind"] == "kick" else float(FILL[s["kind"]])
+			return minf(1.0, from + (1.0 - from) * ((_clock - float(s["t0"])) * 30.0 + 1.0) / pour)
 		return minf(1.0, ((_clock - float(s["t0"])) * 30.0 + 1.0) / float(FILL[s["kind"]]))
 	var globe_of := func(s, drain_k: float) -> Dictionary:
 		if s == null:
@@ -388,6 +405,9 @@ func _draw_globes(c: CanvasItem) -> void:
 	else:
 		for i in kit.most():
 			row.append(globe_of.call(slots[i] if i < slots.size() else null, 1.0))
+			# (THE GLOBE COMBO: the globe being filled, a punch globe as full as its thirds)
+			if b4 and i == slots.size() and _third_shown > 0.0:
+				row[i] = {"kind": "punch", "level": _third_shown, "thirds": true}
 		locked = slots.size() >= kit.most() and row.all(func(r): return r["kind"] == "fire" or (r["kind"] != "empty" and float(r["level"]) >= 1.0))
 	var img := _paint_globes(row, locked, floori(_clock * 30.0))
 	if _globe_tex == null or _globe_tex.get_size() != Vector2(img.get_size()):

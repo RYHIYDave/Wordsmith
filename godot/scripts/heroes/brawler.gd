@@ -46,6 +46,8 @@ const KICKS := ["roundkick", "push", "spinkick", "spinkickClose", "knee", "flykn
 const B2 := preload("res://scripts/heroes/brawler2.gd")
 ## (THE BRAWLER'S BUILDS, his ask of 27 Nov 2026: heroes/brawler3.gd, its switch and its numbers; off, he is as the remake made him)
 const B3 := preload("res://scripts/heroes/brawler3.gd")
+## (THE GLOBE COMBO, his design of 9 Dec 2026: heroes/brawler4.gd, its switch and its numbers; off, he is as the builds made him)
+const B4 := preload("res://scripts/heroes/brawler4.gd")
 const Loot := preload("res://scripts/loot.gd")
 ## (the bake's lists: his moves after every other hero's, art/heroes3.ts HERO_PICKS)
 const VET_LIST0 := 58
@@ -64,6 +66,11 @@ var taps_in := 0
 ## his combo globes and his punching doesn't really follow the three taps to fill up one globe and do a punch”: a phone's tap is a
 ## press for one frame, and one made while two moves were waiting was thrown away))
 var _waiting: Array = []
+## (THE GLOBE COMBO: the thirds filled of the globe being filled, the next after those lit (0, 1, 2); the move each globe lit in
+## this row made, in order (a kick's after a round kick's globe the push kick); the tap held down, the time to its next third)
+var thirds := 0
+var row: Array = []
+var _rep := 0.0
 
 
 ## THE VETERAN'S TREE (game/talents.ts VETERAN_TREE; game.ts, his moves; veteran.ts VET_TALENTS): `id` his, and its numbers.
@@ -78,6 +85,11 @@ func _T() -> Dictionary:
 ## THE BRAWLER'S BUILDS (heroes/brawler3.gd): `id` his, with its switch on (and the remake's).
 func _b3(id: String) -> bool:
 	return B3.on and B2.on and _has(id)
+
+
+## THE GLOBE COMBO (heroes/brawler4.gd): its switch on (and the remake's).
+func _b4() -> bool:
+	return B4.on and B2.on
 
 
 ## (THE BRAWLER'S BUILDS) The element he fights in: "fire", "lightning", "poison", or "" with no stance.
@@ -224,10 +236,16 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (THE BRAWLER REMADE: every press kept, in order, till it can go in: none thrown away while he is busy; one held down, another
 	# as each is played, as before)
 	if B2.on:
-		var room: bool = _waiting.size() + queue.size() < B2.TAPS
-		if fire and (not _fire_was or (_waiting.is_empty() and queue.is_empty())) and room:
+		var room: bool = _waiting.size() + queue.size() < (B4.TAPS if _b4() else B2.TAPS)
+		# (THE GLOBE COMBO: a tap a third, so only a new press is one; the tap held down, another every REPEAT seconds)
+		if _b4():
+			_rep = _rep - dt if fire else 0.0
+			if fire and (not _fire_was or _rep <= 0.0) and room:
+				_waiting.append("tap")
+				_rep = B4.REPEAT
+		elif fire and (not _fire_was or (_waiting.is_empty() and queue.is_empty())) and room:
 			_waiting.append("tap")
-		room = _waiting.size() + queue.size() < B2.TAPS
+		room = _waiting.size() + queue.size() < (B4.TAPS if _b4() else B2.TAPS)
 		if cast and (not _cast_was or (_waiting.is_empty() and queue.is_empty())) and room:
 			_waiting.append("hold")
 	# (a press goes in as it is made; one made while the combo is locked waits, while it is still held, for the combo's end)
@@ -274,8 +292,12 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 			if idle >= float(TUNE["gap"]):
 				done = []
 				taps_in = 0
+			# (THE GLOBE COMBO: a globe part filled emptied after PART with nothing pressed)
+			if _b4() and idle >= B4.PART:
+				thirds = 0
 			if idle >= B2.KEEP:
 				globes = []
+				row = []
 		return false
 	# (not while presses wait their turn, as while a monster holds him: the globes went out with two still to come, and three taps more
 	# played five; the bug hunt's fifth round)
@@ -432,12 +454,21 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 		_waiting = []
 		taps_in = 0
 		idle = 0.0
+		# (THE GLOBE COMBO: a globe part filled emptied by the swipe)
+		if _b4():
+			thirds = 0
 		if globes.is_empty():
 			queue.append({"id": "dodge", "globe": -1, "tx": at.x, "ty": at.y})
 		else:
 			var spend := globes.size() if globes.size() >= most() and _has("vfullset") else 1
 			var g: String = globes[0]
-			globes = globes.slice(spend)
+			# (THE GLOBE COMBO: the LAST filled spent, the others staying lit: his pick, 9 Dec 2026, “They stay lit (Recommended)”)
+			if _b4():
+				g = globes.back()
+				globes = globes.slice(0, globes.size() - spend)
+				row = row.slice(0, globes.size())
+			else:
+				globes = globes.slice(spend)
 			var q := {"id": "hammerfist" if g == "punch" else "flyknee", "globe": -1, "leap": true, "set": spend, "tx": at.x, "ty": at.y, "aimed": true}
 			var best := INF
 			if h.monsters != null:
@@ -451,6 +482,9 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 			queue.append(q)
 		_start()
 		return true
+	# (THE GLOBE COMBO: a tap or a hold fills the globe being filled; full, its move)
+	if _b4():
+		return _fill(kind)
 	if queue.size() >= B2.WAITING:
 		return false
 	# (THE BRAWLER'S BUILDS: Flurry, a tap throws three quick punches, each lighter)
@@ -469,6 +503,61 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 	queue.append(q)
 	idle = 0.0
 	return true
+
+
+## THE GLOBE COMBO (heroes/brawler4.gd): a tap fills a third of the globe being filled (Quick Hands: all of it), and full, he
+## throws its punch by its place in the row (Flurry: three quick ones); a hold fills it at once as a kick globe and he kicks. Every
+## globe full, the next press empties them all and begins the first again (not while the row's moves are still to come: it waits).
+## Whether it went in.
+func _fill(kind: String) -> bool:
+	if globes.size() >= most():
+		if not queue.is_empty():
+			return false
+		globes = []
+		row = []
+		thirds = 0
+	var place := globes.size() + 1
+	idle = 0.0
+	if kind == "hold":
+		thirds = 0
+		var kid: String = "push" if not row.is_empty() and row.back() == "roundkick" else "roundkick"
+		globes.append("kick")
+		row.append(kid)
+		var kq := {"id": kid, "globe": globes.size() - 1, "b4": true}
+		kq.merge(_aim_of(kind))
+		queue.append(kq)
+		return true
+	thirds = B4.THIRDS if _has("vquickhands") else thirds + 1
+	if thirds < B4.THIRDS:
+		return true
+	thirds = 0
+	globes.append("punch")
+	var id: String = B4.PUNCH[clampi(place - 1, 0, B4.PUNCH.size() - 1)]
+	row.append(id)
+	var aim := _aim_of(kind)
+	# (THE BRAWLER'S BUILDS: Flurry, the globe's punch three quick ones, the jab, the cross and the hook, each lighter; the last of
+	# them carrying the globe's place)
+	if _b3("vflurry"):
+		var ids := ["jab", "cross", "hook"]
+		for k in ids.size():
+			var fq := {"id": ids[k], "globe": globes.size() - 1, "b4": true, "flurry": true, "k": place if k == ids.size() - 1 else 0}
+			fq.merge(aim)
+			queue.append(fq)
+		return true
+	var q := {"id": id, "globe": globes.size() - 1, "b4": true, "k": place}
+	q.merge(aim)
+	queue.append(q)
+	return true
+
+
+## THE GLOBE COMBO: a globe lit by a blow, not filled (Momentum's, Fire Starter's): put in the row, the thirds of one part filled
+## going on into the next (none, the row full).
+func _lit(kind: String) -> void:
+	globes.append(kind)
+	if _b4():
+		row.append(kind)
+		if globes.size() >= most():
+			thirds = 0
 
 
 ## THE BRAWLER REMADE: the punch a tap makes, by its place in his string of three (`k`, 1 to NEED): the jab, the cross, the hook,
@@ -558,6 +647,9 @@ func _start() -> void:
 		if q.get("leap", false):
 			mv["leap"] = clampf(at.distance_to(h.world) - float(R[id]["carry"][0]) - 0.8, 0.0, B2.LEAP)
 			mv["set"] = int(q.get("set", 1))
+		# (THE GLOBE COMBO: its globe lit as it was filled; a punch's place in the row, the third Knockdown's)
+		elif q.get("b4", false):
+			mv["nth"] = int(q.get("k", 0))
 		elif is_punch(id):
 			# (its place in the string: the third, Knockdown's, and the one that lights a punch globe as it lands (Quick Hands: each))
 			var k := int(q.get("k", 0))
@@ -733,7 +825,7 @@ func _play(dt: float, way: Vector2) -> void:
 			if not B2.on:
 				fire_ready = true
 			elif globes.size() < most():
-				globes.append("punch")
+				_lit("punch")
 		if id == "dodge":
 			_jump_lands()
 		# (the combo locked and played out: its globes go out; the Brawler remade, no combo locks: a flying blow his finish)
@@ -918,7 +1010,7 @@ func _hit(o, m: Dictionary, n: int) -> void:
 		cd[2] = maxf(0.01, cd[2] - float(T["stoke"]["secs"]))
 	# (THE BRAWLER'S BUILDS: Momentum, a flying blow that lands lights a new globe of its kind)
 	if first and B2.FLYING.has(id) and _b3("vmomentum") and globes.size() < most():
-		globes.append("punch" if id == "hammerfist" else "kick")
+		_lit("punch" if id == "hammerfist" else "kick")
 	# (Thunder Knee: his flying knee and spinning jump kicks crack with lightning, on to three more near each one they hit)
 	if id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee"):
 		_thunder(o, m)
@@ -1219,6 +1311,9 @@ func readiness() -> Dictionary:
 
 func _clear_own() -> void:
 	taps_in = 0
+	thirds = 0
+	row = []
+	_rep = 0.0
 	_waiting = []
 	globes = []
 	queue = []
