@@ -681,6 +681,9 @@ func wake(m: Monster) -> void:
 		return
 	for o in list:
 		if is_instance_valid(o) and o != m and o.pack_id == m.pack_id and o.world.distance_to(m.world) <= Monster.WAKE_PACK:
+			# (one who wakes only for the hero himself, not for his pack: the Quarry's Foreman at his work, act1/foreman.gd wakes_alone)
+			if o.h2 != null and o.h2.has_method("wakes_alone") and o.h2.wakes_alone():
+				continue
 			o.wake_up()
 
 

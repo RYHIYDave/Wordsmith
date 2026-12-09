@@ -537,7 +537,8 @@ func _film(dir: String, cm: Vector2, lm: Vector2, bossp: Vector2) -> void:
 
 
 ## THE FILM OF HIM HIMSELF (`--foreman=1 --film=foreman`): the floor laid afresh, the hero set down at the carvers' pit's mouth and
-## walked in to him; him woken at his work, and the fight, the half-cuts about it; every frame, 30 a second, 16 s (film_foreman/).
+## walked in to him; him at his work till the hero himself wakes him (in his sight within 9 tiles, or struck; his pack waking does
+## not), and the fight, the half-cuts about it; every frame, 30 a second, 18 s (film_foreman/).
 func _film_foreman(dir: String) -> void:
 	await _go("town")
 	await _go("floor6")
@@ -555,17 +556,17 @@ func _film_foreman(dir: String) -> void:
 	h.unhurt = true
 	M.loot.points = 0
 	_quiet()
-	# (out of his sight: open floor 14 to 20 steps from him on foot and 10 tiles off or more, the nearest such; walked in to him by
+	# (out of his sight: open floor 14 to 22 steps from him on foot and 11 tiles off or more, the furthest such; walked in to him by
 	# the way on foot)
 	var g0 := _dist(Vector2i(int(floor(fm.world.x)), int(floor(fm.world.y))))
 	var from: Vector2 = fm.world + fm.face * 8.0
-	var best := 1 << 20
+	var best := -1
 	for i in g0.size():
 		var st: int = g0[i]
-		if st < 14 or st > 20 or st >= best:
+		if st < 14 or st > 22 or st <= best:
 			continue
 		var w := Vector2(i % M.map.w + 0.5, i / M.map.w + 0.5)
-		if w.distance_to(fm.world) >= 10.0 and M._monsters.clear(w.x, w.y, 0.4):
+		if w.distance_to(fm.world) >= 11.0 and M._monsters.clear(w.x, w.y, 0.4):
 			best = st
 			from = w
 	var path: Array = _way(g0, from)
@@ -595,6 +596,10 @@ func _film_foreman(dir: String) -> void:
 	var k := 0
 	var t := 0.0
 	var woke := -1.0
+	var woke_d := -1.0
+	var woke_sees := false
+	# (his pack up while he still works: a carver or a rubbling awake, him kneeling on)
+	var pack_up := 0.0
 	while t < 18.0:
 		_quiet()
 		await RenderingServer.frame_post_draw
@@ -607,6 +612,10 @@ func _film_foreman(dir: String) -> void:
 			break
 		if woke < 0.0 and fm.state != "sleep":
 			woke = t
+			woke_d = fm.world.distance_to(h.world)
+			woke_sees = M._monsters.sees(fm.world, h.world)
+		if woke < 0.0 and pack_up <= 0.0 and M._monsters.list.any(func(o): return is_instance_valid(o) and o != fm and o.pack_id == fm.pack_id and not o.dead and o.state != "sleep"):
+			pack_up = t
 		var mid: Vector2 = (fm.world + h.world) * 0.5
 		cam.position = h.position + Iso.to_screen(mid.x, mid.y) - Iso.to_screen(h.world.x, h.world.y)
 		var to: Vector2 = fm.world - h.world
@@ -614,7 +623,7 @@ func _film_foreman(dir: String) -> void:
 		while mi < marks.size() and (marks[mi] - h.world).length() < 0.5:
 			mi += 1
 		var go: Vector2 = (marks[mi] - h.world) if mi < marks.size() and to.length() > 4.0 else to
-		h.auto_dir = Iso.to_screen(go.x, go.y).normalized() if to.length() > 1.8 and t > 1.0 else Vector2.ZERO
+		h.auto_dir = Iso.to_screen(go.x, go.y).normalized() if to.length() > 1.8 and t > 1.5 else Vector2.ZERO
 		if to.length() <= 2.2:
 			h._turn(to.normalized())
 		h.auto_attack = to.length() <= 2.2
@@ -625,4 +634,6 @@ func _film_foreman(dir: String) -> void:
 			c.visible = true
 	h._cam.make_current()
 	cam.queue_free()
-	_line(k > 300 and woke >= 0.0, "the film of him: %d frames; set down %.1f tiles from him (%d steps); woken %.1f s in; his moves %s" % [k, from.distance_to(fm.world) if is_instance_valid(fm) else 0.0, best, woke, M._monsters.used.keys().filter(func(x): return str(x).begins_with("foreman_"))])
+	_line(k > 300 and woke >= 1.0 and woke_d <= 9.5 and woke_sees,
+		"the film of him: %d frames; the hero set down %.1f tiles from him (%d steps on foot); him at his work till the hero himself woke him %.1f s in, %.1f tiles off, in his sight (%s); his pack up %s; his moves %s" % [k, from.distance_to(fm.world) if is_instance_valid(fm) else 0.0, best, woke, woke_d, woke_sees,
+		("%.1f s in, him working on" % pack_up) if pack_up > 0.0 else "no sooner than him", M._monsters.used.keys().filter(func(x): return str(x).begins_with("foreman_"))])

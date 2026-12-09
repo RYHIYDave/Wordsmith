@@ -173,6 +173,12 @@ static func spawn(mgr, at: Vector2, face := Vector2(1, 0), asleep := true, pack 
 	return m
 
 
+## AT HIS WORK HE HEEDS NOTHING BUT THE HERO: his pack waking (the carvers' half-cuts, the bed's rubblings) does not wake him; the
+## hero in his sight within 9 tiles, or a blow on him, does (the game's own rule, monster.gd). monsters.gd wake reads this.
+func wakes_alone() -> bool:
+	return true
+
+
 func gait() -> Dictionary:
 	return GAIT
 
