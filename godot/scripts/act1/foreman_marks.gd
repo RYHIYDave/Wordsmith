@@ -14,7 +14,9 @@
 ##     whipped over (pictures), crashing down, lying (nothing walks over it), cracking apart; the bed it was cut from, dark.
 ##   PLUG AND FEATHERS: the eight wedges flying from his hand (pictures, tumbling) and stuck in the floor, pulsing; the square between
 ##     them, its sides brightest; the ring, its sides splitting gold; the block heaving up, standing (nothing walks over it), sinking.
-##   ROUGHING OUT: each sweep's arc before him, chevrons running along it the way the mallet will go; a gold trail as it lands; its
+##   ROUGHING OUT: each sweep's wide arc round his front, chevrons running along it the way the mallet will go, the smash's circle
+##     round where the head comes down; as each strikes, the swept ground flashing gold, stone and dust thrown along it, the
+##     smash's shock ringing out to its edge (bigger at his word, 9 Dec 2026); a gold trail as it lands; its
 ##     groove.
 ##   THE LAST COUNT: the tally stones lying where they came down; THE RING marked round him; cracks spreading out through it; the
 ##     floor inside it erupting in blocks, grit and dust.
@@ -55,6 +57,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			F9.keep_time(p)
 		"fan2", "arc", "shape":
 			_keep_own(p)
+		"sweep":
+			pass
 		"shards":
 			_shards_step(P, p, dt)
 		"slab":
@@ -267,6 +271,8 @@ static func draw(P, p: Dictionary) -> void:
 			_arc_mark(P, o, f, lf, t, float(p["hit"]), int(p["arc"]), float(p["side"]))
 		"groove":
 			_groove(P, o, f, lf, float(p["c"]), t, float(p["dur"]))
+		"sweep":
+			_sweep_draw(P, p, o, f, lf, t)
 		"stones":
 			_stones(P, p, o, f, lf, t)
 		"fx:count":
@@ -281,6 +287,16 @@ static func _pt(o: Vector2, f: Vector2, lf: Vector2, fwd: float, left: float) ->
 	return Iso.to_screen(w.x, w.y)
 
 
+## Whether a shape has (all but) no ground to it, squeezed flat or to a point: the floor would not take it, so it is not drawn.
+static func _flat(poly: PackedVector2Array) -> bool:
+	if poly.size() < 3:
+		return true
+	var a := 0.0
+	for i in poly.size():
+		a += poly[i].cross(poly[(i + 1) % poly.size()])
+	return absf(a) < 2.0 or Geometry2D.triangulate_polygon(poly).is_empty()
+
+
 ## How near the blow is: 0 as the mark is laid, 1 as it lands.
 static func _k(t: float, from: float, hit: float) -> float:
 	return clampf((t - from) / maxf(0.01, hit - from), 0.0, 1.0)
@@ -291,6 +307,8 @@ static func _k(t: float, from: float, hit: float) -> float:
 static func _tele(P, poly: PackedVector2Array, k: float, t: float, heavy := 1.0, edges := true) -> void:
 	var flash := k > 0.8 and floori(t * 16.0) % 2 == 0
 	var a := minf(0.6, (0.2 + 0.26 * k) * heavy + (0.14 if flash else 0.0))
+	if _flat(poly):
+		return
 	P.draw_colored_polygon(poly, Color(PINK.lerp(GOLD, k * 0.5), a))
 	if edges:
 		# (a dark rose line under the dashes, so that they read on the quarry's pale stone)
@@ -431,8 +449,12 @@ static func _rings(P, c: Vector2, k: float, far: float) -> void:
 static func _arc_mark(P, o: Vector2, f: Vector2, lf: Vector2, t: float, hit: float, n: int, side: float) -> void:
 	var A: Dictionary = FM.ARC
 	var r0 := float(A["r0"])
-	var r1 := float(A["big"]) if n == 2 else float(A["r1"])
+	var r1 := float(A["r1"])
 	var half := deg_to_rad(float(A["half"]))
+	if n == 2:
+		if t < hit:
+			_smash_mark(P, FM.smash_at(o, f), t, hit)
+		return
 	if t < hit:
 		var k := _k(t, 0.0, hit)
 		var shown := A1.smooth(t / 0.12)
@@ -441,9 +463,12 @@ static func _arc_mark(P, o: Vector2, f: Vector2, lf: Vector2, t: float, hit: flo
 		for i in steps + 1:
 			var a := lerpf(-half, half, i / float(steps))
 			poly.append(_pt(o, f, lf, cos(a) * r1 * shown, sin(a) * r1 * shown))
-		for i in range(steps, -1, -1):
-			var a := lerpf(-half, half, i / float(steps))
-			poly.append(_pt(o, f, lf, cos(a) * r0, sin(a) * r0))
+		if r0 > 0.05:
+			for i in range(steps, -1, -1):
+				var a := lerpf(-half, half, i / float(steps))
+				poly.append(_pt(o, f, lf, cos(a) * r0, sin(a) * r0))
+		else:
+			poly.append(_pt(o, f, lf, 0.0, 0.0))
 		_tele(P, poly, k, t, 1.0 if n < 2 else 1.4)
 		# (chevrons along its middle, running the way the sweep goes: from his right round to his left, or back)
 		var col := Color(PINK.lerp(GOLD, k), 0.8 * shown)
@@ -468,6 +493,101 @@ static func _arc_mark(P, o: Vector2, f: Vector2, lf: Vector2, t: float, hit: flo
 		var q := _pt(o, f, lf, cos(a) * rr, sin(a) * rr)
 		P.draw_line(prev, q, Color(WHITE.lerp(GOLD, since / 0.3), fade), 4.0 * fade + 1.0)
 		prev = q
+
+
+## THE SMASH'S MARK: a circle round where the mallet's head will come down, filled, its edge dashed, a ring closing in on its middle
+## as it comes, pink to gold.
+static func _smash_mark(P, c: Vector2, t: float, hit: float) -> void:
+	var R := float(FM.ARC["smash"]) * A1.smooth(t / 0.12)
+	var k := _k(t, 0.0, hit)
+	var poly := PackedVector2Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		poly.append(Iso.to_screen(c.x + cos(a) * R, c.y + sin(a) * R))
+	_tele(P, poly, k, t, 1.4)
+	var rr := R * (1.0 - fmod(t * 1.4, 1.0))
+	var ring := PackedVector2Array()
+	for i in 29:
+		var a := TAU * i / 28.0
+		ring.append(Iso.to_screen(c.x + cos(a) * rr, c.y + sin(a) * rr))
+	P.draw_polyline(ring, Color(PINK.lerp(GOLD, k), 0.6), 2.0)
+
+
+## THE SWEEP AS IT STRIKES (`arc` 0 and 1, the sweeps): the whole arc it swept flashing gold and gone again (0.35 s), a band of
+## stone dust rolling round it the way the mallet went; (`arc` 2, the smash) the shock ringing out from where the head came down to
+## the circle's edge, the floor broken under it, its cracks out to the edge, cooling.
+static func _sweep_draw(P, p: Dictionary, o: Vector2, f: Vector2, lf: Vector2, t: float) -> void:
+	var A: Dictionary = FM.ARC
+	if int(p["arc"]) == 2:
+		var R := float(A["smash"])
+		var fade := clampf((float(p["dur"]) - t) / 0.6, 0.0, 1.0)
+		var heat := maxf(0.0, 1.0 - t / 0.8)
+		var pit := PackedVector2Array()
+		for i in 14:
+			var a := TAU * i / 14.0
+			var rr := 0.45 + 0.12 * _h(i, 141)
+			pit.append(Iso.to_screen(o.x + cos(a) * rr, o.y + sin(a) * rr))
+		P.draw_colored_polygon(pit, Color(BED, 0.85 * fade))
+		for i in 9:
+			var a := TAU * (i + 0.3 * _h(i, 143)) / 9.0
+			var to := R * (0.75 + 0.2 * _h(i, 145))
+			_crack(P, o + Vector2(cos(a), sin(a)) * 0.4, o + Vector2(cos(a + 0.15), sin(a + 0.15)) * to, 150 + i, GOLD.lerp(DEEP, 1.0 - heat), fade, 1.5)
+		if t < 0.4:
+			# (the shock: a gold-white ring out to the edge, and the ground inside it flashing)
+			var k := A1.smooth(t / 0.3)
+			var ring := PackedVector2Array()
+			var fill := PackedVector2Array()
+			for i in 33:
+				var a := TAU * i / 32.0
+				ring.append(Iso.to_screen(o.x + cos(a) * R * k, o.y + sin(a) * R * k))
+				if i < 32:
+					fill.append(Iso.to_screen(o.x + cos(a) * R, o.y + sin(a) * R))
+			P.draw_colored_polygon(fill, Color(GOLD, 0.3 * (1.0 - t / 0.4)))
+			P.draw_polyline(ring, Color(WHITE.lerp(GOLD, t / 0.4), 1.0 - t / 0.4), 5.0)
+		return
+	if t >= 0.35:
+		return
+	var fd := 1.0 - t / 0.35
+	var half := deg_to_rad(float(A["half"]))
+	var r1 := float(A["r1"])
+	var poly := PackedVector2Array([_pt(o, f, lf, 0.0, 0.0)])
+	for i in 21:
+		var a := lerpf(-half, half, i / 20.0)
+		poly.append(_pt(o, f, lf, cos(a) * r1, sin(a) * r1))
+	P.draw_colored_polygon(poly, Color(GOLD, 0.32 * fd))
+	var edge := poly.slice(1)
+	P.draw_polyline(edge, Color(WHITE.lerp(GOLD, t / 0.35), fd), 4.0)
+
+
+## (over what stands) The sweep's stone and dust, thrown along the arc it swept the way the mallet went; the smash's, out of where
+## it came down all round.
+static func _sweep_air(c: CanvasItem, p: Dictionary, t: float) -> void:
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	var lf := Vector2(p["lf"].x, p["lf"].y) if p["lf"] is Vector2 else Vector2(f.y, -f.x)
+	var A: Dictionary = FM.ARC
+	if int(p["arc"]) == 2:
+		var R := float(A["smash"])
+		_chips(c, o, t, 14, 900, 300.0, 2.2)
+		for i in 10:
+			var a := TAU * i / 10.0
+			var at := o + Vector2(cos(a), sin(a)) * R * 0.85
+			_chips(c, at, t - 0.12, 3, 910 + i * 3, 160.0, 0.8, Vector2(cos(a), sin(a)), 0.6)
+			_dust(c, at, t - 0.1, 2, 940 + i * 5, 0.6, 0.9, 1.3)
+		return
+	var half := deg_to_rad(float(A["half"]))
+	var r1 := float(A["r1"])
+	var side := float(p["side"])
+	for i in 9:
+		# (from his right round to his left, or back: the way the mallet went)
+		var u := i / 8.0
+		var a := lerpf(-half, half, u) * -side
+		var delay := u * 0.12
+		for rr in [r1 * 0.45, r1 * 0.85]:
+			var at: Vector2 = o + f * cos(a) * rr + lf * sin(a) * rr
+			var way := (f * -sin(a) + lf * cos(a)) * side
+			_chips(c, at, t - delay, 3, 960 + i * 7 + int(rr * 10.0), 170.0, 1.1, way, 0.7)
+			_dust(c, at, t - delay, 1, 990 + i * 3, 0.5, 0.8, 1.1)
 
 
 ## A GROOVE the mallet's head ploughed (4 s): a dark arc, glowing at first.
@@ -517,6 +637,8 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> void:
 			_ring_air(c, p, t)
 		"shape":
 			_shape_air(c, p, t)
+		"sweep":
+			_sweep_air(c, p, t)
 
 
 # --- their lights in the dark ---
@@ -666,7 +788,11 @@ static func _block(c: CanvasItem, at: Vector2, u: Vector2, n: Vector2, l: float,
 		if base[i].distance_to(top[i]) + base[j].distance_to(top[j]) < 0.6:
 			continue
 		var side := PackedVector2Array([base[i], base[j], top[j], top[i]])
+		if _flat(side):
+			continue
 		c.draw_colored_polygon(side, Color(STONE[0].darkened(0.35), al))
+	if _flat(top):
+		return
 	c.draw_colored_polygon(top, Color(STONE[1], al))
 	c.draw_polyline(PackedVector2Array([top[0], top[1], top[2], top[3], top[0]]), Color(STONE[2], al), 1.0)
 
