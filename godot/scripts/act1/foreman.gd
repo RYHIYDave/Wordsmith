@@ -30,9 +30,13 @@
 ##     x5.0 and thrown out over the nearest side; held still 0.15 s, kicked 9. The block cut stands half a tile proud 12 s (nothing
 ##     walks over it), then sinks (0.2 s); two at most. The ring is heard through the pit: RING_HOOK (a held half-cut golem torn free,
 ##     quarry_bigger.md part 7.3, where the floor has them).
-##   ROUGHING OUT (his second phase; within 3.0 tiles; every 7 s, 5.6 in it, first 1 s into it; 3.0 s): three sweeps of the mallet,
-##     each an ARC before him (170 degrees, 0.6 to 2.8 tiles; the third to 3.4) marked at 0.05, 0.72, 1.42; struck at 0.62 (x2.0,
-##     knocked toward his left), 1.32 (x2.0, toward his right), 2.10 (x3.0, a heavy step); 0.8 tiles on after each of the first two.
+##   ROUGHING OUT (his second phase; within 3.0 tiles; every 7 s, 5.6 in it, first 1 s into it; 3.0 s): a forehand and a backhand
+##     sweep of the mallet, then a two-handed smash, marked at 0.05, 0.72, 1.42 and struck at 0.62, 1.32, 2.10. Bigger at his word
+##     (9 Dec 2026: “Good but bigger aoe on the swipes from the mallet hits”): each sweep a WIDE ARC round his front, 190 degrees,
+##     from his feet out to 3.2 tiles (x2.0, knocked toward his left, then his right); the smash a CIRCLE 2.4 tiles round where the
+##     mallet's head comes down, 1.3 tiles before him (x3.0, a heavy step). Each laid where he stands as it strikes (he steps 0.8
+##     tiles on after each of the first two), and shown as it strikes: the swept ground flashing gold, stone and dust thrown along
+##     it; the smash's shock ringing out to its edge.
 ##   THE LAST COUNT (forced, once, at half his life, as soon as the move he is in has ended; 1.6 s): the tally stones torn off and
 ##     scattered (they lie 6 s), crushed; THE RING marked at 0.4, 3.5 tiles round him; the chisel struck at 1.0 (kicked 6): CRACKS
 ##     SPREAD out through the ring from 1.0 to 1.4; at 1.5 it ERUPTS: a hero inside struck x2.0 and thrown out of it (kicked 8);
@@ -87,7 +91,9 @@ const CARVE_I := 7
 ## THE MARKS' SHAPES (tiles): the slab and where it falls; the square; the arcs.
 const SLAB := {"near": 1.0, "far": 4.6, "land": 8.2, "half": 1.1, "lies": 8.0, "cracks": 0.6, "most": 2}
 const SQUARE_T := {"side": 3.0, "edge": 0.45, "land": 0.45, "throw": 0.3, "stands": 12.0, "sinks": 0.2, "most": 2}
-const ARC := {"r0": 0.6, "r1": 2.8, "big": 3.4, "half": 85.0}
+## (roughing out's areas: each sweep an arc `half` degrees either side of his front, `r0` to `r1` tiles; the smash a circle `smash`
+## tiles round the mallet's head, `at` tiles before him and `aside` to his left)
+const ARC := {"r0": 0.0, "r1": 3.2, "half": 95.0, "smash": 2.4, "at": 1.3, "aside": 0.25}
 ## WHERE HIS CHISEL'S POINT STRIKES the floor, tiles before him and to his left (his pictures': art/foreman_moves.ts, the carver's blow).
 const POINT_AT := Vector2(1.51, 0.34)
 ## (the point's drive, tiles)
@@ -358,6 +364,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, 1.1):
 				_ring(m, hero, p, free)
 		"rough":
+			# (each sweep's mark goes with him till it strikes: laid where he stands as it lands)
+			var live = p if t1 < float(SWEEPS[0][1]) else a1.get("arc")
+			if live is Dictionary and t1 < float(SWEEPS[int(live.get("arc", 0))][1]):
+				live["x"] = m.world.x
+				live["y"] = m.world.y
 			for n in SWEEPS.size():
 				var S: Array = SWEEPS[n]
 				if n > 0 and crossed(t0, t1, float(S[0])):
@@ -755,17 +766,39 @@ func _sweep_lands(m, hero, q: Dictionary, n: int, free: bool) -> void:
 	var name := "sweep3" if n == 2 else "sweep"
 	shake(m, hero, name)
 	sound(m, "hit", 0.8 if n < 2 else 1.0)
-	var o := Vector2(q["x"], q["y"])
+	q["x"] = m.world.x
+	q["y"] = m.world.y
+	var o: Vector2 = m.world
 	var f := Vector2(q["fx"], q["fy"])
-	var r := rel_of(o, f, hero.world)
-	var far := float(ARC["big"]) if n == 2 else float(ARC["r1"])
-	var d := r.length()
-	var ang := rad_to_deg(atan2(r.y, r.x))
-	if free and d >= float(ARC["r0"]) - HERO_R and d <= far + HERO_R and absf(ang) <= float(ARC["half"]) + 5.0:
+	if n == 2:
+		# (the smash: all round where the mallet's head comes down, thrown out from it)
+		var c := smash_at(o, f)
+		if free and hero.world.distance_to(c) <= float(ARC["smash"]) + HERO_R:
+			_blow(m, hero, q, name, c, c if hero.world.distance_to(c) > 0.05 else hero.world - f)
+		peril(m, "foreman:sweep", c, {"fx": f.x, "fy": f.y, "lf": _left(f), "t": 0.0, "dur": 2.5, "arc": n, "side": 1.0})
+		return
+	if free and in_sweep(o, f, hero.world, HERO_R):
 		# (knocked along the sweep: right to left is toward his left)
 		var way := _left(f) * float(q.get("side", 1.0))
 		_blow(m, hero, q, name, m.world, hero.world - way)
-	peril(m, "foreman:groove", o, {"fx": f.x, "fy": f.y, "lf": _left(f), "t": 0.0, "dur": 4.0, "c": far * 0.62})
+	peril(m, "foreman:sweep", o, {"fx": f.x, "fy": f.y, "lf": _left(f), "t": 0.0, "dur": 0.9, "arc": n, "side": float(q.get("side", 1.0))})
+	peril(m, "foreman:groove", o, {"fx": f.x, "fy": f.y, "lf": _left(f), "t": 0.0, "dur": 4.0, "c": float(ARC["r1"]) * 0.55})
+
+
+## Where the smash comes down, him at `o` facing `f`.
+static func smash_at(o: Vector2, f: Vector2) -> Vector2:
+	return o + f * float(ARC["at"]) + _left(f) * float(ARC["aside"])
+
+
+## Whether `w` (a body `r` round) is in a sweep's arc, him at `o` facing `f`.
+static func in_sweep(o: Vector2, f: Vector2, w: Vector2, r: float) -> bool:
+	var rel := rel_of(o, f, w)
+	var d := rel.length()
+	if d <= r + 0.3:
+		return true
+	# (its edge reached by the body, not only its middle: the angle widened by what the body's width takes at that distance)
+	var widen := rad_to_deg(asin(clampf(r / maxf(d, 0.01), 0.0, 1.0)))
+	return d >= float(ARC["r0"]) - r and d <= float(ARC["r1"]) + r and absf(rad_to_deg(atan2(rel.y, rel.x))) <= float(ARC["half"]) + widen
 
 
 ## Struck: rocked back a step by a hard blow; his second phase's pictures in his second phase.

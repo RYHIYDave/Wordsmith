@@ -8,6 +8,9 @@
 ##     landed where its mark said.
 ##   HIS SLAMS, hit and missed: the split's heave strikes a hero on its line and not one a tile to the side; the shards one in
 ##     their fan and not one behind him; the ring one inside it and not one outside; each marked before it strikes.
+##   ROUGHING OUT'S REACH (his “Good but bigger aoe on the swipes from the mallet hits”, 9 Dec 2026): the hero held at the edge of
+##     each swing's area as it comes (the forehand's arc to his left, the backhand's to his right, the smash's circle before him),
+##     just inside it, then just outside it: struck by all three, then by none (`film_reach_in/`, `film_reach_out/`).
 ##   HIS GOLEMS: carved one at a time, two in his second phase, never more than two standing; his carving cooling about a phase;
 ##     crumbling as he falls, worth nothing.
 ##   A GOOD PLAYER'S FIGHT (`film_fight/`): the Warrior against him from his full life, dodging each warned move 0.25 s after its
@@ -318,6 +321,8 @@ func run(main, hero, d: String) -> void:
 	_unlook()
 	# HIS SLAMS, HIT AND MISSED
 	await _slams(at)
+	# ROUGHING OUT'S REACH (bigger at his word): struck at its edge, missed just outside it; filmed
+	await _reach(at)
 	# HIS GOLEMS
 	await _golems(at)
 	# THE SLAB AND THE BLOCK HOLD THE GROUND
@@ -562,9 +567,9 @@ func _inside(d: Dictionary, w: Vector2) -> bool:
 			return maxf(absf(w.x - c.x), absf(w.y - c.y)) <= 1.5 + 0.45 + m
 		"arc":
 			var n := int(p.get("arc", 0))
-			var far := 3.4 if n == 2 else 2.8
-			var dd := r.length()
-			return dd >= 0.6 - m and dd <= far + m and absf(rad_to_deg(atan2(r.y, r.x))) <= 95.0
+			if n == 2:
+				return w.distance_to(FM.smash_at(o, f)) <= float(FM.ARC["smash"]) + m
+			return FM.in_sweep(o, f, w, m)
 	return false
 
 
@@ -756,3 +761,58 @@ func _try_keep(name: String, face: Vector2, two: bool, fwd: float, secs: float) 
 	var marked := _marked(name)
 	await M._wait(secs)
 	return marked
+
+
+## ROUGHING OUT'S REACH: one take with the hero held just inside the edge of each swing's area as it comes (`inside`), one just outside
+## it; each blow on him and when; every frame filmed.
+func _reach_take(at: Vector2, inside: bool) -> Array:
+	_clear_floor()
+	var D := Vector2(0, 1)
+	_ready_him(at, D, true)
+	h.world = at + D * 2.0
+	h._place()
+	_whole()
+	h.stats["dodge"] = 0.0
+	await M._wait(0.3)
+	_ready_him(at, D, true)
+	var d := "%s/film_reach_%s" % [dir, "in" if inside else "out"]
+	DirAccess.make_dir_recursive_absolute(d)
+	h.blow_log = []
+	fm.h2.start_act(fm, fm.h2.acts(), _act_i("rough"), h)
+	var edge := (-0.15 if inside else 0.35) + FM.HERO_R
+	# (each swing: from when, till its blow, where the hero is held: [from, hit, kind, angle])
+	var holds := [[0.45, 0.62, "sweep", 60.0], [1.2, 1.32, "sweep", -70.0], [1.95, 2.1, "smash", 0.0]]
+	var hits: Array = []
+	var k := 0
+	var t := 0.0
+	while t < 3.0:
+		_look(fm.world, 1.05)
+		await _frame("%s/f%04d.jpg" % [d, k])
+		k += 1
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		var at_t: float = float(fm.h2.act["t"]) if fm.h2.act != null else 99.0
+		for H in holds:
+			if at_t >= float(H[0]) and at_t < float(H[1]):
+				var f: Vector2 = fm.face
+				var lf := Vector2(f.y, -f.x)
+				if H[2] == "smash":
+					h.world = FM.smash_at(fm.world, f) + f * (float(FM.ARC["smash"]) + edge)
+				else:
+					var a := deg_to_rad(float(H[3]))
+					h.world = fm.world + (f * cos(a) + lf * sin(a)) * (float(FM.ARC["r1"]) + edge)
+				h._place()
+		for lb in h.blow_log:
+			if float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0)) > 0.0:
+				hits.append(snappedf(at_t, 0.01))
+		h.blow_log.clear()
+	h.blow_log = null
+	return hits
+
+
+func _reach(at: Vector2) -> void:
+	var hin := await _reach_take(at, true)
+	var hout := await _reach_take(at, false)
+	_unlook()
+	_line(hin.size() == 3 and hout.is_empty(), "roughing out's reach (sweeps %d degrees to %.1f tiles, the smash %.1f tiles round where it lands): just inside each edge struck at %s; just outside %s" % [
+		int(float(FM.ARC["half"]) * 2.0), float(FM.ARC["r1"]), float(FM.ARC["smash"]), hin, "untouched" if hout.is_empty() else "STRUCK at " + str(hout)])
