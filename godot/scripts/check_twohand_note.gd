@@ -1,9 +1,9 @@
 ## A HAND NOT FREE, ITS CHECKS AND PICTURES (`--only=twohandnote --touch=1 --cls=mage`; inventory.gd TWOHAND_NOTE, a look behind its
 ## switch that is off). His words: “There's no indicator that tells a player they can't equip an off hand while using a two-handed
 ## weapon”. With a staff on (both hands), the gear screen open: a shield's card as it is (switch OFF: EQUIP, as if it would go on) and
-## as it would be (ON: “Can't wear: your staff takes both hands” in red, NEEDS A FREE HAND grey, a press only saying why); the bag's
-## off-hands marked, none with a wand, all but the quiver with a bow; a weapon for both hands' card while a shield is on, and what it
-## does to the shield.
+## as it would be (ON, his pick “Short stock line (Recommended)”: “Cannot equip with a two-handed weapon” in red at the card's foot,
+## EQUIP grey, a press only saying the line); the bag's off-hands marked, none with a wand, all but the quiver with a bow; every
+## weapon for both hands Two-Handed in its kind's line (a magic staff's card pictured).
 extends RefCounted
 
 var M
@@ -31,6 +31,16 @@ func _base(L, name: String):
 		for lst in L._lists_at(p):
 			for it in lst:
 				if str(it.get("base", "")) == name and int(it["rarity"]) == 0:
+					return it.duplicate(true)
+	return null
+
+
+## A magic piece of the game's own, by its base's name.
+func _magic(L, name: String):
+	for p in [1, 2, 3]:
+		for lst in L._lists_at(p):
+			for it in lst:
+				if str(it.get("base", "")) == name and int(it["rarity"]) == 1:
 					return it.duplicate(true)
 	return null
 
@@ -120,8 +130,8 @@ func run(main, hero, dir: String) -> void:
 	await _pick(inv, 0)
 	await M._snap(dir + "/twohand_after.png")
 	var why: String = inv._hand_problem(buckler)
-	_line(why == "Can't wear: your staff takes both hands", "switch on: the shield's card says \"%s\"" % why)
-	_line(inv._pick_label() == "NEEDS A FREE HAND" and inv._pick_blocked(), "its button grey: %s" % inv._pick_label())
+	_line(why == "Cannot equip with a two-handed weapon", "switch on: the shield's card says \"%s\" (at its foot, in red)" % why)
+	_line(inv._pick_label() == "EQUIP" and inv._pick_blocked(), "its button: %s, greyed" % inv._pick_label())
 	await _button(inv, "pick_do")
 	_line(L.gear["offhand"] == null and L.bag.has(buckler) and is_same(L.gear["mainhand"], staff) and inv._note == why and not inv._picked.is_empty(),
 		"a press on it: nothing put on or taken off, the card stays, and it says \"%s\"" % inv._note)
@@ -149,23 +159,27 @@ func run(main, hero, dir: String) -> void:
 	m = _marked(inv, L)
 	_line(m == ["Iron Buckler", "Glass Focus"] and inv._hand_problem(quiver) == "", "with a bow: the quiver not marked, the others are %s" % [m])
 	await M._snap(dir + "/twohand_bag_bow.png")
-	# (the other way: a wand and a shield on, a greatsword's card says what becomes of the shield; EQUIP does it)
+	# (every weapon for both hands: Two-Handed in its kind's line, whatever he wears; a one-handed one as ever)
+	var kinds: Array = [inv._two_handed_kind(staff), inv._two_handed_kind(great), inv._two_handed_kind(bow), inv._two_handed_kind(wand)]
+	_line(kinds == ["Normal Staff - Two-Handed", "Normal Greatsword - Two-Handed", "Normal Bow - Two-Handed", ""], "kinds' lines: %s" % [kinds])
+	# (a magic staff's card, a wand and a shield on: MAGIC STAFF - TWO-HANDED; EQUIP puts it on, the shield into the bag, as ever)
+	var mstaff = _magic(L, "Walking Staff")
+	if mstaff == null:
+		mstaff = staff
 	L.bag.erase(buckler)
-	L.bag.append(bow)
+	L.bag.erase(staff)
+	L.bag.push_front(mstaff)
 	_wear(L, wand, buckler)
 	L.bag.erase(wand)
 	await _wait(0.3)
-	var gi: int = L.bag.find(great)
-	var swap: String = inv._hand_swap(great)
-	_line(swap == "Takes both hands: your shield goes to your bag" and inv._hand_swap(wand) == "", "a greatsword's card while a shield is on says \"%s\"" % swap)
-	await _pick(inv, gi)
+	await _pick(inv, 0)
 	await M._snap(dir + "/twohand_swap.png")
-	_line(inv._pick_label() == "EQUIP", "its button: %s, as ever" % inv._pick_label())
+	_line(inv._two_handed_kind(mstaff).ends_with("Staff - Two-Handed") and inv._pick_label() == "EQUIP" and not inv._pick_blocked(), "the staff's card: \"%s\", EQUIP as ever" % inv._two_handed_kind(mstaff))
 	await _button(inv, "pick_do")
-	_line(is_same(L.gear["mainhand"], great) and L.gear["offhand"] == null and L.bag.has(buckler), "EQUIP: the greatsword on, the shield into the bag")
-	# (a bow and a quiver on: the bow's card says nothing of the quiver)
-	_wear(L, wand, quiver)
-	_line(inv._hand_swap(bow) == "", "a bow's card while a quiver is on: no word of it (a bow takes a quiver)")
+	_line(is_same(L.gear["mainhand"], mstaff) and L.gear["offhand"] == null and L.bag.has(buckler), "EQUIP: the staff on, the shield into the bag")
+	Inv.TWOHAND_NOTE = false
+	_line(inv._two_handed_kind(staff) == "" and inv._hand_problem(buckler) == "", "switch off: kinds' lines and cards as before")
+	Inv.TWOHAND_NOTE = true
 	inv.toggle()
 	Inv.TWOHAND_NOTE = false
 	print("TWOHANDNOTE: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])

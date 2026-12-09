@@ -547,54 +547,41 @@ func _pick_label() -> String:
 		return "SELL FOR %d" % loot.sell_value(_picked["item"])
 	if svc == "stash":
 		return "STASH"
-	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for)
-	if _pick_blocked():
-		return "NEEDS A FREE HAND"
 	# (GEAR'S BUTTONS: what was WEAR says EQUIP, his word)
 	return "EQUIP" if GEAR_BUTTONS_LOOK else "WEAR"
 
 
 ## A HAND NOT FREE (his words: “There's no indicator that tells a player they can't equip an off hand while using a two-handed
 ## weapon”): a LOOK behind a switch that is off till he has seen its pictures (PICTURES FIRST; check_twohand_note.gd,
-## `--only=twohandnote`). An off-hand his weapon leaves no hand for (loot.gd _fits_offhand: a weapon for both hands takes both, a bow
-## still takes a quiver) says so on its card, in red, at the top: “Can't wear: your staff takes both hands”; its EQUIP is grey and
-## reads NEEDS A FREE HAND, and a press on it only says why; in the bag it is dimmed, a small red no-sign in its corner. A weapon for
-## both hands says on its card what becomes of the off-hand he wears: “Takes both hands: your shield goes to your bag” (as
-## equip_from_bag does). Off: none of it, and the refusal only after EQUIP, as before (“Your weapon takes both hands”).
+## `--only=twohandnote`). In the words such games use (his words to the first pictures: “I hate the red text for the shield.  It just
+## sounds like an AI wrote it that has no understanding how these types of games word things”; his pick, “Short stock line
+## (Recommended)”): an off-hand his weapon leaves no hand for (loot.gd _fits_offhand: a weapon for both hands takes both, a bow still
+## takes a quiver) has one short red line where a piece's requirements go, at the foot of its card: HAND_LINE; its EQUIP is grey and
+## does nothing but say the same line; in the bag it is dimmed, a small red no-sign in its corner. Every weapon for both hands has it
+## in its kind's line: “Magic Staff - Two-Handed” (TWO_HANDED_KIND). Off: none of it, and the refusal only after EQUIP, as before
+## (“Your weapon takes both hands”).
 static var TWOHAND_NOTE := false
+const HAND_LINE := "Cannot equip with a two-handed weapon"
 
 
-## A weapon's or an off-hand's kind as said in a sentence (“staff”, “shield”), and whether it is said as many (“wraps”).
-static func _kind_said(it: Dictionary) -> Array:
-	var k := str(it.get("kind", "")).to_lower()
-	if k == "":
-		k = "weapon" if str(it.get("slot", "")) == "mainhand" else "off-hand"
-	return [k, k.ends_with("s")]
+## A weapon's kind's line on its card, with the switch on: its rarity, its kind, and for a weapon for both hands Two-Handed in place
+## of its base's name (“Magic Staff - Two-Handed”; a bow too, which takes both hands, a quiver still fitting); "" for any other piece.
+func _two_handed_kind(it: Dictionary) -> String:
+	if not TWOHAND_NOTE or str(it.get("slot", "")) != "mainhand" or int(it.get("hands", 1)) != 2:
+		return ""
+	return "%s %s - Two-Handed" % [RARITY_NAMES[int(it["rarity"])], str(it.get("kind", "Weapon"))]
 
 
-## Why piece `it` cannot go on with the weapon he wears, in plain words, or "" (A HAND NOT FREE).
+## Why piece `it` cannot go on with the weapon he wears, the stock line, or "" (A HAND NOT FREE).
 func _hand_problem(it) -> String:
 	if not TWOHAND_NOTE or not (it is Dictionary) or str(it.get("slot", "")) != "offhand":
 		return ""
-	var m = loot.gear["mainhand"]
-	if loot._fits_offhand(m, it):
+	if loot._fits_offhand(loot.gear["mainhand"], it):
 		return ""
-	var ks := _kind_said(m)
-	return "Can't wear: your %s %s both hands" % [ks[0], "take" if ks[1] else "takes"]
+	return HAND_LINE
 
 
-## What a weapon for both hands, put on, does to the off-hand he wears, in plain words, or "" (A HAND NOT FREE).
-func _hand_swap(it) -> String:
-	if not TWOHAND_NOTE or not (it is Dictionary) or str(it.get("slot", "")) != "mainhand" or shop != "":
-		return ""
-	var off = loot.gear["offhand"]
-	if off == null or is_same(loot.gear["mainhand"], it) or loot._fits_offhand(it, off):
-		return ""
-	var ks := _kind_said(off)
-	return "Takes both hands: your %s %s to your bag" % [ks[0], "go" if ks[1] else "goes"]
-
-
-## Whether the piece picked is one of the bag's that his weapon leaves no hand for (its button greyed: NEEDS A FREE HAND).
+## Whether the piece picked is one of the bag's that his weapon leaves no hand for (its EQUIP greyed).
 func _pick_blocked() -> bool:
 	return not _picked.is_empty() and _picked["action"] == "bag" and shop == "" and svc != "stash" and _hand_problem(_picked["item"]) != ""
 
@@ -766,7 +753,7 @@ func _press(action: String, arg) -> void:
 		"pick_do":
 			# (the piece picked with a finger: what its button says, done)
 			if not _picked.is_empty():
-				# (A HAND NOT FREE: NEEDS A FREE HAND does nothing but say why; the card stays)
+				# (A HAND NOT FREE: the grey EQUIP does nothing but say the stock line; the card stays)
 				if _pick_blocked():
 					_say(_hand_problem(_picked["item"]))
 					return
@@ -2471,14 +2458,9 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 	if slot == "mainhand":
 		kind = "%s weapon" % ("Light" if int(it.get("hands", 2)) == 1 or kind == "Bow" else "Heavy")
 	var base: String = str(it.get("base", it["name"]))
-	rows.append(["%s %s%s" % [RARITY_NAMES[int(it["rarity"])], kind, (" - " + base) if base != str(it["name"]) else ""], DIM, true])
-	# (A HAND NOT FREE: at the top, an off-hand his weapon leaves no hand for, in red; a weapon for both hands, what becomes of his)
-	var hand := _hand_problem(it)
-	if hand != "":
-		rows.append([hand, BAD, false])
-	var swap := _hand_swap(it)
-	if swap != "":
-		rows.append([swap, TEXT, true])
+	# (A HAND NOT FREE: a weapon for both hands says so in its kind's line, “Magic Staff - Two-Handed”)
+	var kind_line := _two_handed_kind(it)
+	rows.append([kind_line if kind_line != "" else "%s %s%s" % [RARITY_NAMES[int(it["rarity"])], kind, (" - " + base) if base != str(it["name"]) else ""], DIM, true])
 	var implicit: Array = loot.lines_of(it, "implicit").duplicate()
 	if slot == "mainhand" and not implicit.is_empty() and str(implicit[0]).begins_with("Adds ") and str(implicit[0]).ends_with(" Damage"):
 		var lohi: String = str(implicit[0]).trim_prefix("Adds ").trim_suffix(" Damage")
@@ -2510,6 +2492,9 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 		rows.append([("Room for %d %s" % [left, "word" if left == 1 else "words"]) if left > 0 else "No room for words", DIM if left > 0 else FAINT, true])
 	if int(it.get("req", 1)) > 1:
 		rows.append(["Needs level %d" % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
+	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for, one red line where the requirements go, in the stats' letters)
+	if _hand_problem(it) != "":
+		rows.append([HAND_LINE, BAD, false])
 	if shop != "" and not fixed:
 		rows.append(["Sells for %d gold" % loot.sell_value(it), GOLD, true])
 	# (as the game's card: lines wrapped to its width, the small ones 7 apart and the normal ones 9)
@@ -2923,7 +2908,7 @@ func _gb_picked(it: Dictionary, r: Rect2) -> void:
 		for b in row:
 			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - bw, y, w if int(b[3]) < 0 else bw, GB_H)
 			if b[1] == "pick_do" and _pick_blocked():
-				# (A HAND NOT FREE: grey, NEEDS A FREE HAND; a press says why)
+				# (A HAND NOT FREE: EQUIP grey; a press only says the stock line)
 				_gbox(br, SLOT, FAINT)
 				_mid(br, b[0], NORMAL, FAINT)
 			else:
