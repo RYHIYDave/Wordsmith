@@ -31,6 +31,8 @@ Oct 8, 2026
 > **CHANGED BY THE OWNER, 8 Dec 2026: REAL FISTS AND WRISTS.** After turning down the Quarry Foreman's arms three times (“His arm doesn't bend correctly and he's stiff as a board”; “No his arm mechanics are all messed up”; “No, he’s holding the mallet like a broom at the bottom of the swing.  And doesn’t his other hand have a chisel?  You’re just giving his a circle as a hand and pivoting the mallet as opposed to a hand and a wrist and actually moving like a real arm.”), and saying yes to the redone blow, he said by 20:56: “I want real fists and wrists added to the animation ruleset.” So Movement has a new rule 10.
 >
 > **CHANGED BY THE OWNER, 8 Dec 2026: HOW AN ANIMATION IS MADE.** Of the Quarry Foreman's carver's blow, his words: “Can you explain your process and how you came up with hitting the chisel with a mallet animation.  It's so good and I want to harness whatever magic went into creating that from scratch.” Asked whether the way it was made should be the method for every animation, his pick by 22:37: “Yes, add it to the rulebook (Recommended)”. So How art is made and approved has a new rule 11.
+>
+> **CHANGED BY THE OWNER, 8 Dec 2026: REAL PAINTINGS FOR EVERY DIRECTION.** His words by 22:53: “I want all mobs to have 4 real paintings for directions, and bosses to have 8”; asked how it should happen, his pick: “Rule only, as we touch them”. So Monsters has a new rule 9.
 
 Wordsmith looks cool and fun: crisp pixel art, a dark world where every place has colours of its own, bold and stylish heroes, monsters true to what they are, and everything moving with weight. You said yes to it on 8 Oct, so every chat that makes art for the game follows it, and it changes only with your yes.
 
@@ -110,6 +112,7 @@ Monsters look natural for what they are, and how they feel depends on their size
 6. **Pink is theirs.** Eyes, runes and enemy fire glow hot pink burning to gold, and every living monster has a one-pixel pink edge. Nothing on a monster glows cyan.
 7. **Equal to the heroes.** Monsters are painted as boldly and as finely as the heroes. In your words: "we need the dungeons and mobs brought up to the level of the character models".
 8. **Built on bones.** The skeleton and the bone archer are rebuilt on the heroes' bones, so they move with the same weight the heroes do. You chose both on 8 Oct; other monsters follow one at a time, each shown to you first.
+9. **Real paintings for every direction.** Every monster is painted for real from four directions, and every boss from all eight: each one the figure turned round for real, never another direction's picture flipped (as Heroes 7 asks of the heroes). Monsters made before this rule keep their pictures until they are made or redone for another reason; then they follow it. In your words, 8 Dec: “I want all mobs to have 4 real paintings for directions, and bosses to have 8”, and, asked how: “Rule only, as we touch them”.
 
 ## Places
 
