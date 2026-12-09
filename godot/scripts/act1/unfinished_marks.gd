@@ -25,6 +25,8 @@ const TILE3 := 39.191835884530846
 const ROUND := 2.0 * PI * 24.0 / TILE3
 const DROP_HIGH := 40.0
 const SHADOW_WIDE := 23.0
+## (made again: his block's shadow as it comes down, as wide as what it strikes, game pixels, half)
+const SHADOW_WIDE_2 := 30.0
 ## (art/unfinished.ts BLOCK_H[2], BLOCK_FLY_Z: the block's middle as it lies, and the height its flying pictures are hung from,
 ## in its own lengths; art/boss_shots.ts BALL_CRASH_FOR)
 const BLOCK_Z := 23.0
@@ -207,6 +209,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						p["done"] = 1
 						P._hurt(p, p["dmg"], q)
 						A1.knock(hero, q + Vector2(-f.y, f.x) * 0.01, 1.0)
+						# (MADE AGAIN: a whole line comes down; one boulder of a wave strikes him, not two side by side)
+						if p.has("w"):
+							for o in P.list:
+								if o["kind"] == "a1" and o["a1"] == "unfinished:lane" and o.get("w") == p["w"] and int(o["done"]) == 0:
+									o["done"] = 1
 	return float(p["t"]) < float(p["dur"])
 
 
@@ -431,7 +438,7 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 				return
 			var pulse := 0.85 + 0.15 * sin(P._clock * 18.0)
 			if not stomp:
-				_shadow2(P, o, k, 22.0)
+				_shadow2(P, o, k, 30.0)
 			_pic2(P, ("warn_stomp_%d" if stomp else "warn_slam_%d") % mini(3, floori(k * 4.5)), o, Color(1, 1, 1, (0.35 + 0.55 * k) * pulse))
 		"unfinished:smash":
 			# (where his clasped fists will come down: the cracks racing out, glowing, as they are swung up over his head)
@@ -443,7 +450,7 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 			var k := A1.clamp01((T - 0.9) / (float(S["hits"][0]) - 0.95))
 			if k <= 0.0:
 				return
-			_shadow2(P, o, k, 26.0)
+			_shadow2(P, o, k, 34.0)
 			_pic2(P, "warn_fist_%d" % mini(3, floori(k * 4.5)), o, Color(1, 1, 1, (0.35 + 0.55 * k) * (0.85 + 0.15 * sin(P._clock * 18.0))))
 		"unfinished:quake":
 			# THE CRATER, burst open in a flash, its fire cooling, lying, fading at the last; THE QUAKE rolling out over the first half second
@@ -451,14 +458,14 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 			var n := mini(3, floori(t / 0.04)) if t < 0.16 else mini(7, 4 + floori((t - 0.16) / 0.6))
 			_pic2(P, "crater_%s_%d" % [sz, n], at, Color(1, 1, 1, A1.clamp01((float(p["dur"]) - t) / 1.5)))
 			if t < 0.5:
-				_pic2(P, "quake_%s_%d" % [sz, mini(9, floori(t * 20.0))], at)
+				_pic2(P, "quake_%s_%d" % [sz, mini(7, floori(t * 16.0))], at)
 		"unfinished:fall":
 			# ITS SHADOW where it will land, darker and wider as it comes; its crash as it does
 			if t < 0.0:
 				return
 			var hit: float = p["hit"]
 			if t < hit:
-				_shadow2(P, at, A1.clamp01(t / hit), 20.0)
+				_shadow2(P, at, A1.clamp01(t / hit), 28.0)
 			else:
 				_crash2(P, at, t - hit)
 		"unfinished:cracks":
@@ -471,7 +478,7 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 				# (where it will come down: its shadow, faint as it is held up, darker and wider as it falls)
 				var c: float = p["c"]
 				var k := 0.12 * A1.clamp01(t / 0.3) if t < c else 0.12 + 0.88 * A1.clamp01((t - c) / maxf(0.01, float(p["hit"]) - c))
-				_shadow2(P, at, k, SHADOW_WIDE)
+				_shadow2(P, at, k, SHADOW_WIDE_2)
 			elif t - float(p["hit"]) < CRASH_FOR:
 				_crash2(P, at, t - float(p["hit"]))
 		"unfinished:lane":
@@ -483,6 +490,7 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 				var come := A1.clamp01(t / maxf(0.2, float(p["hit"])))
 				var gone: float = float(p["d"]) if t >= float(p["hit"]) else -1.0
 				var n := floori(long / 0.55)
+				var odd := absi(int(p.get("k", 0))) % 2 == 1
 				for j in n:
 					var d0 := float(j) * 0.55
 					if d0 > long * (0.15 + 0.85 * come) or d0 < gone:
@@ -493,16 +501,17 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 					var sc := Iso.to_screen(w.x, w.y)
 					var hop := absf(sin((t * 7.0 + h0 * 6.0))) * 6.0
 					var c := ((sc / 2.0).round() * 2.0)
-					# (a puff of the cliff's dust, low)
-					var pr := 3.0 + 3.0 * h0 + 2.0 * come
-					var yy := -pr
-					while yy <= pr:
-						var xx := -pr * 1.6
-						while xx <= pr * 1.6:
-							if Vector2(xx / 1.6, yy).length() <= pr and (int(xx / 2.0 + yy / 2.0) & 1) == 0:
-								P.draw_rect(Rect2(c + Vector2(xx, yy - 2.0), Vector2(2, 2)), Color("#bcb4c4", 0.55 * (0.4 + 0.6 * come)))
-							xx += 2.0
-						yy += 2.0
+					# (a puff of the cliff's dust, low: on every other lane, every other step, so that a whole line is not too much to draw)
+					if not odd and j % 2 == 0:
+						var pr := 3.0 + 3.0 * h0 + 2.0 * come
+						var yy := -pr
+						while yy <= pr:
+							var xx := -pr * 1.6
+							while xx <= pr * 1.6:
+								if Vector2(xx / 1.6, yy).length() <= pr and (int(xx / 2.0 + yy / 2.0) & 1) == 0:
+									P.draw_rect(Rect2(c + Vector2(xx, yy - 2.0), Vector2(2, 2)), Color("#bcb4c4", 0.55 * (0.4 + 0.6 * come)))
+								xx += 2.0
+							yy += 2.0
 					# (a pebble hopping down it)
 					P.draw_rect(Rect2(c + Vector2(0, -4.0 - hop), Vector2(4, 4)), Color("#4a4356"))
 					P.draw_rect(Rect2(c + Vector2(0, -4.0 - hop), Vector2(2, 2)), Color("#a39bae"))

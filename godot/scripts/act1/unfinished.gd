@@ -46,6 +46,8 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 ## old four made a giant's (UF_2, ACTS_2): every one wound up big and struck in a flash, each landing for crushing harm; his
 ## boulders come in more lanes, so that the blocks he throws are where to stand.
 static var UF2 := false
+## (each wave of the rockslide its own number: a boulder of it that strikes the hero is the wave's one blow on him)
+static var _wave_n := 0
 const REDRAWN := "unfinished2"
 const CINE := preload("res://scripts/act1/unfinished_cine.gd")
 
@@ -82,8 +84,10 @@ const UF := {
 ## while he tears out), his pictures 5.7 s; two slabs of the cliff thrown out as cover, 2.4 tiles before him and 2.2 to either side)
 const UF_2 := {
 	"freeAt": 0.0, "turn": 0.0,
-	"slam": {"fist": [2.09, -1.28], "skid": [2.4, -1.32], "r": 2.2, "warnFrom": 0.45},
-	"stomp": {"at": [1.17, -1.02], "r": 4.2, "warnFrom": 0.5, "cracks": 7.0},
+	## (his reach, his word of 8 Dec 2026 again, “And the aoes are still to small”: the slam 3.2 tiles, the stomp 5.5, its warning from
+	## the moment his knee starts up so that it can be run from)
+	"slam": {"fist": [2.09, -1.28], "skid": [2.4, -1.32], "r": 3.2, "warnFrom": 0.45},
+	"stomp": {"at": [1.17, -1.02], "r": 5.5, "warnFrom": 0.3, "cracks": 7.0},
 	## HIS BLOWS' WEIGHT (his word, 8 Dec 2026: “He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby
 	## punches into the ground with a tiny little crack AOE.  Give him so fucking oomph.  He’s unleashing his rage upon the player and
 	## the ground.  He’s hitting the mountain hard enough to cause an avalanche.  Show me how strong he is.”): where each comes down, a
@@ -91,10 +95,14 @@ const UF_2 := {
 	## the game held a tenth of a second (the art rulebook's Movement 7); and THE AVALANCHE: rocks shaken off the quarry's cliffs coming
 	## down round the hero (`rocks`), each its shadow first (`warn` s), falling the last `drop` s from `sky` game pixels up, striking
 	## within `r` tiles; the first where he stands, the rest within `near` tiles of him.
-	"quake": {"slam": {"chunks": 7, "kick": 13.0, "rocks": 3}, "stomp": {"chunks": 10, "kick": 16.0, "rocks": 5}, "fist": {"chunks": 9, "kick": 15.0, "rocks": 0}, "lasts": 7.0, "hold": 0.1, "reach": {"slam": 2.2, "stomp": 4.2, "fist": 2.8}},
-	"fall": {"warn": 0.95, "drop": 0.42, "sky": 340.0, "r": 0.9, "dmg": 1.6, "near": 2.8, "first": 0.35, "gap": 0.24},
-	"hurl": {"tear": 0.85, "aim": 1.5, "from": [2.9, -1.1, 5.6], "least": 4.0, "most": 10.0, "wide": 0.8, "r": 1.1, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
-	"slide": {"fist": [2.35, 0.0], "fistR": 2.6, "fistDmg": 3.0, "hits": [1.85, 2.5], "laid": [1.1, 1.85], "apart": 2.6, "waves": [[0, -2, 2, -4, 4], [-1, 1, -3, 3, -5, 5]], "speed": 5.0, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 2.4},
+	"quake": {"slam": {"chunks": 7, "kick": 13.0, "rocks": 3}, "stomp": {"chunks": 10, "kick": 16.0, "rocks": 5}, "fist": {"chunks": 9, "kick": 15.0, "rocks": 0}, "lasts": 7.0, "hold": 0.1, "reach": {"slam": 3.2, "stomp": 5.5, "fist": 3.6}},
+	"fall": {"warn": 0.95, "drop": 0.42, "sky": 340.0, "r": 1.3, "dmg": 1.6, "near": 2.8, "first": 0.35, "gap": 0.24},
+	"hurl": {"tear": 0.85, "aim": 1.5, "from": [2.9, -1.1, 5.6], "least": 4.0, "most": 10.0, "wide": 0.8, "r": 1.4, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
+	## THE ROCKSLIDE'S WAVES, WHOLE LINES (his word, 8 Dec 2026: “I want more rocks rolling down the hill after the two handed slam.
+	## Like full lines of them so the only place that’s safe is behind a block he’s thrown.”): two waves, each a boulder every `apart`
+	## tile across, `lines` to either side of the hero: no gap anywhere but behind a block lying on the floor (a boulder breaks on one)
+	## and by his own body (`clear`); he makes it only while a block lies there to shelter behind. His fists strike `fistR` round.
+	"slide": {"fist": [2.35, 0.0], "fistR": 3.6, "fistDmg": 3.0, "hits": [1.85, 2.5], "laid": [1.1, 1.85], "apart": 1.0, "lines": 14, "speed": 5.0, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 1.5},
 	"tear": {"r": 2.8, "step": 1.5, "lands": 3.86, "beats": [0.5, 0.85, 1.15, 1.45, 1.85, 2.42, 3.0, 3.22, 3.62, 3.86, 4.85], "kicks": [2, 2, 3, 3, 6, 7, 6, 9, 6, 12, 8], "slabs": [[2.4, -2.2], [2.4, 2.2]]},
 }
 ## (his acts made again: a giant's, slow to come and crushing where they land; his opening, which his rules bring as the hero comes into
@@ -182,8 +190,23 @@ func _turn_to_hero(m, hero) -> void:
 	m.face = Vector2(cos(ang), sin(ang))
 
 
-func can(_m, a: Dictionary, _dist: float, _los: bool) -> bool:
-	return wall_act(a) == in_wall()
+func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
+	if wall_act(a) != in_wall():
+		return false
+	# (MADE AGAIN: the rockslide's whole lines only while a block lies on the floor to shelter behind)
+	if UF2 and move_of(a) == "rockslide":
+		return _blocks_lying(m) > 0
+	return true
+
+
+## How many of his blocks lie on the floor now, whole (not crumbling): the slabs he tore out of the cliff and those he threw.
+func _blocks_lying(m) -> int:
+	var n := 0
+	var H: Dictionary = uf()["hurl"]
+	for q in m.mgr.perils.list:
+		if q["kind"] == "a1" and q["a1"] == "unfinished:block" and int(q["done"]) != 0 and float(q["dur"]) - float(q["t"]) > float(H["crumble"]) * 2.0:
+			n += 1
+	return n
 
 
 func forced(m) -> int:
@@ -562,7 +585,14 @@ func _avalanche(m, hero, n: int) -> void:
 func _lay_lanes(m, hero, wave: int, way: Vector2, at: float, dmg: float) -> void:
 	var S: Dictionary = uf()["slide"]
 	var e := Vector2(-way.y, way.x)
-	for k in S["waves"][wave]:
+	var ks: Array = []
+	if S.has("lines"):
+		for k in range(-int(S["lines"]), int(S["lines"]) + 1):
+			ks.append(k)
+	else:
+		ks = S["waves"][wave]
+	_wave_n += 1
+	for k in ks:
 		var p: Vector2 = hero.world + e * (float(k) * float(S["apart"]))
 		# (no lane through the Unfinished itself)
 		if absf((m.world - p).dot(e)) < float(S["clear"]):
@@ -590,4 +620,4 @@ func _lay_lanes(m, hero, wave: int, way: Vector2, at: float, dmg: float) -> void
 			long += 0.25
 		if long < 3.0:
 			continue
-		peril(m, "unfinished:lane", st, {"fx": way.x, "fy": way.y, "t": 0.0, "hit": at, "dur": at + long / float(S["speed"]) + float(S["drop"]) + 1.0, "dmg": dmg, "a": st.x, "b": st.y, "c": long, "d": 0.0})
+		peril(m, "unfinished:lane", st, {"fx": way.x, "fy": way.y, "t": 0.0, "hit": at, "dur": at + long / float(S["speed"]) + float(S["drop"]) + 1.0, "dmg": dmg, "a": st.x, "b": st.y, "c": long, "d": 0.0, "w": _wave_n, "k": int(k)})

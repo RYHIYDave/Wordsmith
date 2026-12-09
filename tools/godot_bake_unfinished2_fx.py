@@ -134,7 +134,7 @@ def cracks(R, seed, grow, heat, warn=False):
 # hollow punched deep into it, its slabs heaved up in a ring round it, tipped in toward it, their broken edges standing out; cracks
 # running out as far as the blow reaches, the fire of him still in them; the terrace's rubble strewn about. Drawn on the game's grain
 # (a game pixel to two of the picture's), lit from the upper left. `k` how far it has burst open (0 to 1), `heat` the fire (1 to 0).
-SIZES = {'slam': 2.2, 'stomp': 4.2, 'fist': 2.8}
+SIZES = {'slam': 3.2, 'stomp': 5.5, 'fist': 3.6}
 SLAB = [(0xd6, 0xcf, 0xd3), (0xb8, 0xb0, 0xb6), (0x9a, 0x92, 0x9b), (0x7a, 0x72, 0x7e)]
 SIDE = (0x4e, 0x47, 0x5d)
 PIT = [(0x1c, 0x18, 0x24), (0x2a, 0x26, 0x32), (0x3a, 0x34, 0x48)]
@@ -344,8 +344,8 @@ def main():
         for g in range(4):
             C = cracks(R, sd, (g + 1) / 4, 0, True)
             ims.append(('warn_%s_%d' % (name, g), C.im, C.ox, C.oy))
-        for f in range(10):
-            C = quake(R, f / 9, sd + 5)
+        for f in range(8):
+            C = quake(R, f / 7, sd + 5)
             ims.append(('quake_%s_%d' % (name, f), C.im, C.ox, C.oy))
     # (laid on one sheet, a shelf at a time, each cut to what is drawn in it)
     SHEET = 4096

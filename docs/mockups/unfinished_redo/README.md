@@ -28,6 +28,7 @@ to the films; `--uf2=1` turns it on for a run.
 - Then, the same evening: “We have new animation rules.”, and asked where, “It was just updated”: the art rulebook's Movement 10, real fists and wrists (main, 8e19098f). Checked against it before the next film: his hands made real hands, his wrists bending, his arms never stretched, the block fixed in his hand.
 - The film with the real throw (`quarry_boss_in_game_4.mp4`), asked to switch him on: “The off throwing arm bends in a very weird way”. Read as his left arm, the one that does not throw: redone so it rises off the block to point at the hero, nearly straight, its elbow under it, and is pulled in hard to his chest as he whips round, kept tucked through the follow-through (`quarry_boss_in_game_5.mp4`).
 - The throw up close (`quarry_boss_throw_close.mp4`), asked to switch him on: “Better, the hits need more.  He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby punches into the ground with a tiny little crack AOE.  Give him so fucking oomph.  He’s unleashing his rage upon the player and the ground.  He’s hitting the mountain hard enough to cause an avalanche.  Show me how strong he is.” Read as: every blow on the ground to look like a building came down: the fist and the foot driven deep with all his weight, a crater as wide as the blow reaches with its slabs heaved up, the quake rolling out, chunks flung high, the screen kicked hard and the game held; rocks shaken off the cliffs coming down round the hero, their shadows first; the blows' reach wider.
+- The blows up close (`quarry_boss_blows_close.mp4`): “Better, I want more rocks rolling down the hill after the two handed slam.  Like full lines of them so the only place that’s safe is behind a block he’s thrown.  And the aoes are still to small”. Read as: the rockslide's two waves made whole lines, a boulder every tile across, so that only behind a block (or tight by his body) is safe, and the rockslide made only while a block lies on the floor; the slam 3.2 tiles, the stomp 5.5 (its warning from the moment his knee starts up), the hammerfist's fists 3.6, the falling rocks 1.3, the thrown block 1.4.
 
 ## What is made
 
@@ -96,6 +97,7 @@ to the films; `--uf2=1` turns it on for a run.
 - `pictures/quarry_boss_in_game_5.mp4` and its stills: the off arm pointing, then tucked.
 - `pictures/quarry_boss_throw_close.mp4`: the throw up close (asked to switch him on after the off arm was redone: “Show me”): at speed, slowed three times, and from behind.
 - `pictures/quarry_boss_in_game_6.mp4`, `quarry_boss_blows_close.mp4`: his blows given their weight: the craters, the quakes, the chunks flung, the avalanche; up close, at speed and slowed.
+- `pictures/quarry_boss_in_game_7.mp4`, `quarry_boss_rockslide_close.mp4`: the rockslide's whole lines, the hero sheltered behind a block; his blows' wider reach.
 - `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
 
 ## Tools
