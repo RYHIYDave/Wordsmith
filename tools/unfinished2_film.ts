@@ -22,8 +22,17 @@ for (let i = Number(from); i < Math.min(L.n, Number(to)); i++) {
   const pose = L.at(i);
   const d = sculptUnfinished2(view as 'front' | 'rear', pose, 45, C);
   writeFileSync(`${out}/${String(i).padStart(3, '0')}.png`, Buffer.from(encodePng(d.px.w, d.px.h, d.px.d)));
-  const m = UF2_LAST.mark ? d.st.at(UF2_LAST.mark) : [-1, -1];
-  const e = UF2_LAST.eye ? d.st.at(UF2_LAST.eye) : [-1, -1];
+  // (a light only where its point is seen: not where something nearer covers it, a block held before his chest, his own arm)
+  const seen = (p: [number, number, number] | null): number[] => {
+    if (!p) return [-1, -1];
+    const q = d.st.at(p);
+    const x = Math.round(q[0]);
+    const y = Math.round(q[1]);
+    if (x < 0 || y < 0 || x >= d.px.w || y >= d.px.h) return [-1, -1];
+    return d.z[y * d.px.w + x] > d.st.near(p) + 20 ? [-1, -1] : [q[0], q[1]];
+  };
+  const m = seen(UF2_LAST.mark);
+  const e = seen(UF2_LAST.eye);
   meta[String(i)] = [m[0], m[1], e[0], e[1], pose.glow ?? 1, pose.gone ? 1 : 0];
 }
 writeFileSync(`${out}/meta_${from}.json`, JSON.stringify(meta));

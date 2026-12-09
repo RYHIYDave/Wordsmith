@@ -15,7 +15,7 @@ DST = sys.argv[2] if len(sys.argv) > 2 else 'godot/assets/monsters'
 NAME = 'unfinished2'
 SHEET = 2048
 # (art/unfinished2_moves.ts UF2_LISTS, in order: the game's list names and paces)
-LISTS = [('idle', 10), ('walk', 8), ('attack', 30), ('die', 20), ('reel', 30), ('setOff', 30), ('halt', 30), ('stomp', 30), ('hurl', 30), ('rockslide', 30), ('fusedStand', 10), ('tearFree', 30)]
+LISTS = [('idle', 10), ('walk', 12), ('attack', 30), ('die', 20), ('reel', 30), ('setOff', 30), ('halt', 30), ('stomp', 30), ('hurl', 30), ('rockslide', 30), ('fusedStand', 10), ('tearFree', 30)]
 FRONT_ONLY = {'fusedStand', 'tearFree'}
 VIEWS = ['front', 'rear']
 
@@ -57,12 +57,15 @@ def take(img, ax, ay, meta):
     lights = []
     if meta and not meta[5]:
         g = max(0.0, min(2.5, meta[4]))
-        if g > 0.12 and meta[0] >= 0:
+        # (only as far as his mark and his eyes face the eye: tools/unfinished2_seen.ts; none glowing through his back)
+        cm = max(0.0, min(1.0, (meta[6] + 0.05) / 0.3)) if len(meta) > 6 else 1.0
+        ce = max(0.0, min(1.0, (meta[7] + 0.05) / 0.3)) if len(meta) > 7 else 1.0
+        if g > 0.12 and meta[0] >= 0 and cm > 0.05:
             mx, my = (meta[0] - x0) / 2, (meta[1] - y0) / 2
-            lights.append({'x': round(mx, 2), 'y': round(my, 2), 'r': 27, 'color': '#ff4f8a', 'a': round(min(0.6, 0.36 * g), 3)})
-            lights.append({'x': round(mx, 2), 'y': round(my, 2), 'r': 9, 'color': '#ffb070', 'a': round(min(0.5, 0.32 * g), 3)})
-        if g > 0.12 and meta[2] >= 0:
-            lights.append({'x': round((meta[2] - x0) / 2, 2), 'y': round((meta[3] - y0) / 2, 2), 'r': 6, 'color': '#ff4f8a', 'a': round(min(0.6, 0.42 * g), 3)})
+            lights.append({'x': round(mx, 2), 'y': round(my, 2), 'r': 27, 'color': '#ff4f8a', 'a': round(min(0.6, 0.36 * g) * cm, 3)})
+            lights.append({'x': round(mx, 2), 'y': round(my, 2), 'r': 9, 'color': '#ffb070', 'a': round(min(0.5, 0.32 * g) * cm, 3)})
+        if g > 0.12 and meta[2] >= 0 and ce > 0.05:
+            lights.append({'x': round((meta[2] - x0) / 2, 2), 'y': round((meta[3] - y0) / 2, 2), 'r': 6, 'color': '#ff4f8a', 'a': round(min(0.6, 0.42 * g) * ce, 3)})
     part = {'w': w // 2, 'h': h // 2, 'ax': (ax - x0) // 2, 'ay': (ay - y0) // 2, 'density': 2, 'lights': lights,
             'aura': {'x': (ax - x0) // 2, 'y': (ay - y0) // 2 - 60, 'r': 70, 'color': '#ff3a78', 'a': 0.18 if lights else 0.0}}
     key = json.dumps(part, sort_keys=True)

@@ -8,5 +8,5 @@ import { encodePng } from './png.mjs';
 const [name, i, out, style = '{}'] = process.argv.slice(2);
 Object.assign(UF2_STYLE, JSON.parse(style));
 const L = UF2_LISTS.find((l) => l.name === name)!;
-const d = sculptUnfinished2('front', L.at(Number(i)), 45, UF2_CANVAS);
+const d = sculptUnfinished2((process.env.VIEW ?? 'front') as 'front', L.at(Number(i)), 45, UF2_CANVAS);
 writeFileSync(out, Buffer.from(encodePng(d.px.w, d.px.h, d.px.d)));

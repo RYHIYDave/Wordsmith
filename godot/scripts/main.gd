@@ -9321,7 +9321,7 @@ func _uf2_film(h: Hero, dir: String) -> void:
 	await _b67_snap("out")
 	# HIS MOVES, each in turn
 	var made := []
-	for q in [["unfinished:slam", 2.3, [0.7, 1.3, 1.52, 1.8]], ["unfinished:hurl", 6.0, [1.0, 1.7, 2.35, 2.9]], ["unfinished:stomp", 2.2, [1.0, 1.52, 1.8]], ["unfinished:rockslide", 7.0, [1.5, 1.9, 2.55, 3.0]]]:
+	for q in [["unfinished:slam", 2.3, [0.7, 1.3, 1.52, 1.8]], ["unfinished:hurl", 10.0, [0.9, 1.6, 1.95, 2.1, 2.5]], ["unfinished:stomp", 2.2, [1.0, 1.52, 1.8]], ["unfinished:rockslide", 7.0, [1.5, 1.9, 2.55, 3.0]]]:
 		if await _b67_act(boss, q[0], q[1], q[2], 1.0):
 			made.append(q[0])
 	# HIS WALK AFTER HIM

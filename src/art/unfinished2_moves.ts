@@ -11,7 +11,7 @@ import type { V3 } from './skeleton';
 
 type Ease = 'io' | 'in' | 'out' | 'lin';
 type Key = [number, Partial<UfPose>, Ease?];
-type Full = UfPose & { wallFire: number; fall: number; crack: number; swing: V3; elbowR: V3; elbowL: V3 };
+type Full = UfPose & { wallFire: number; fall: number; crack: number; swing: V3; elbowR: V3; elbowL: V3; wristR: number; wristL: number; rollR: number; rollL: number };
 
 const ease = (e: Ease, k: number): number => {
   const t = Math.max(0, Math.min(1, k));
@@ -31,8 +31,8 @@ const lerpV = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] +
 export const TILE = 39.191835884530846;
 const ELB_R: V3 = [-0.45, -0.9, -0.1];
 const ELB_L: V3 = [-0.45, 0.9, -0.1];
-const BASE: Full = { ...UF_STAND, wallFire: 0, fall: 0, crack: 0, swing: [0, 0, 0], elbowR: ELB_R, elbowL: ELB_L };
-const NUMS = ['breath', 'lean', 'twist', 'tilt', 'headUp', 'headTurn', 'fistR', 'fistL', 'glow', 'wallFire', 'fall', 'crack'] as const;
+const BASE: Full = { ...UF_STAND, wallFire: 0, fall: 0, crack: 0, swing: [0, 0, 0], elbowR: ELB_R, elbowL: ELB_L, wristR: UF_STAND.wristR ?? 10, wristL: UF_STAND.wristL ?? 10, rollR: UF_STAND.rollR ?? 80, rollL: UF_STAND.rollL ?? 80 };
+const NUMS = ['breath', 'lean', 'twist', 'tilt', 'headUp', 'headTurn', 'fistR', 'fistL', 'wristR', 'wristL', 'rollR', 'rollL', 'glow', 'wallFire', 'fall', 'crack'] as const;
 const VECS = ['hip', 'handR', 'handL', 'footR', 'footL', 'swing', 'elbowR', 'elbowL'] as const;
 
 /** Keys made whole: each states only what changes from the one before. */
@@ -97,9 +97,10 @@ const idle = (i: number): Partial<UfPose> => {
 };
 
 // WALKING: grinding and heavy, a statue made to walk; every step sinks and shudders; feet planted where they land
-/** His walk's speed, his own lengths a second (0.9 tiles a second, the fight's pace). */
-export const WALK_V = 0.9 * TILE;
-const CYCLE = 3.0;
+/** His walk's speed, his own lengths a second (1.45 tiles a second, the fight's pace; his word, 8 Dec 2026, of 0.9: “And his walk is
+ * too slow”), his two steps 2 s round. */
+export const WALK_V = 1.45 * TILE;
+const CYCLE = 2.0;
 const STRIDE = WALK_V * CYCLE;
 export const walkPose = (ph: number): Full => {
   const foot = (p: number, base: V3, s: number): V3 => {
@@ -129,8 +130,8 @@ export const walkPose = (ph: number): Full => {
 };
 const walk = (i: number): Partial<UfPose> => walkPose(i / 24);
 
-const SET_OFF = keys([[0, {}], [1.0, walkPose(0)]]);
-const HALT = keys([[0, walkPose(0)], [1.0, {}]], {});
+const SET_OFF = keys([[0, {}], [0.6, walkPose(0)]]);
+const HALT = keys([[0, walkPose(0)], [0.6, {}]], {});
 
 // THE FIST SLAM, his blow (2.4 s; it lands at 1.30): the statue's fist drawn up over and behind his head, his whole body wound back
 // and held, trembling; then down in a flash into the floor before him, his weight thrown after it; held there; drawn back up.
@@ -139,12 +140,12 @@ export const SLAM_HIT = 1.3;
 export const SLAM_AT: [number, number] = [76 / TILE, -48 / TILE];
 const SLAM = keys([
   [0, {}],
-  [0.35, { lean: 12, twist: -12, hip: [0, 0, -5], handR: [-10, -92, 64], handL: [30, 92, 70], headUp: -4, glow: 1.15 }],
-  [1.1, { lean: -10, twist: -30, tilt: 6, hip: [-8, 4, -8], handR: [-34, -54, 274], handL: [48, 104, 118], headUp: 14, glow: 1.7 }, 'out'],
-  [1.22, { lean: -12, twist: -32, hip: [-9, 4, -10], handR: [-38, -52, 278], headUp: 16, glow: 1.85 }],
-  [1.3, { lean: 32, twist: 18, tilt: -4, hip: [14, -4, -16], handR: [76, -48, 20], handL: [-10, 96, 96], headUp: -14, glow: 2.0 }, 'in'],
+  [0.35, { lean: 12, twist: -12, hip: [0, 0, -5], handR: [-10, -92, 64], handL: [30, 92, 70], headUp: -4, wristR: 0, glow: 1.15 }],
+  [1.1, { lean: -10, twist: -30, tilt: 6, hip: [-8, 4, -8], handR: [-34, -54, 274], handL: [48, 104, 118], headUp: 14, wristR: -45, rollR: 95, glow: 1.7 }, 'out'],
+  [1.22, { lean: -12, twist: -32, hip: [-9, 4, -10], handR: [-38, -52, 278], headUp: 16, wristR: -50, glow: 1.85 }],
+  [1.3, { lean: 32, twist: 18, tilt: -4, hip: [14, -4, -16], handR: [76, -48, 20], handL: [-10, 96, 96], headUp: -14, wristR: 30, glow: 2.0 }, 'in'],
   [1.37, { hip: [15, -4, -21], lean: 34 }, 'out'],
-  [1.72, { lean: 28, hip: [12, -3, -14], handR: [74, -48, 22], glow: 1.4 }],
+  [1.72, { lean: 28, hip: [12, -3, -14], handR: [74, -48, 22], wristR: 18, glow: 1.4 }],
   [2.4, { ...BASE }],
 ]);
 
@@ -155,38 +156,70 @@ export const STOMP_AT: [number, number] = [44 / TILE, -40 / TILE];
 const STOMP = keys([
   [0, {}],
   [0.3, { hip: [0, 6, -6], tilt: 6, lean: 4, handR: [24, -104, 90], handL: [10, 100, 80] }],
-  [1.1, { hip: [-6, 10, 6], tilt: 10, lean: -10, headUp: 10, footR: [34, -42, 74], handR: [20, -128, 168], handL: [4, 128, 158], glow: 1.7 }, 'out'],
+  [1.1, { hip: [-6, 10, 6], tilt: 10, lean: -10, headUp: 10, footR: [34, -42, 74], handR: [20, -128, 168], handL: [4, 128, 158], wristR: -35, wristL: -35, glow: 1.7 }, 'out'],
   [1.22, { footR: [36, -42, 80], hip: [-7, 10, 8], glow: 1.85 }],
-  [1.3, { footR: [44, -40, 0], hip: [8, 0, -18], tilt: -3, lean: 18, headUp: -10, handR: [40, -100, 60], handL: [30, 104, 54], glow: 2.0 }, 'in'],
+  [1.3, { footR: [44, -40, 0], hip: [8, 0, -18], tilt: -3, lean: 18, headUp: -10, handR: [40, -100, 60], handL: [30, 104, 54], wristR: 22, wristL: 22, glow: 2.0 }, 'in'],
   [1.37, { hip: [9, 0, -22] }, 'out'],
   [1.8, { hip: [6, 0, -12], lean: 14, glow: 1.3 }],
   [2.5, { ...BASE }],
 ]);
 
-// THE HURLED BLOCK (3.2 s): down onto his hands, fingers into the terrace; a block of it torn up (0.85); hauled up over his head (to
-// 1.55); drawn back (to 1.92); flung (2.0, let go of from over his head); after it; up again.
+// THE THROW (3.3 s), a THROW and not a blow (his word, 8 Dec 2026, of the first: “The block throw is bad.  It’s just the hammerfist
+// with a stone in his hand.  This isn’t that difficult.”). Down onto his hands, fingers into the terrace; a block of it RIPPED UP
+// (0.85) to his chest; swung onto his carved right hand and back past his shoulder, his whole body twisting away from the hero, his
+// weight sunk onto his back leg, his left knee lifted and his left arm pointing at the hero, his head turned round to keep him in
+// sight: COCKED, held, trembling (1.5). Then THE WHIP: the left foot stamped down a stride ahead, the hips and shoulders wrenched
+// round, the arm flung round beside his head and out IN FRONT, the block let go at full stretch (2.0), high and forward; the arm
+// FOLLOWING THROUGH across his body to his left hip, his back foot dragged after it; held in the throw; up again.
 export const HURL_TEAR = 0.85;
 export const HURL_GO = 2.0;
 /** The block's half size, his own lengths (a tile across). */
 export const HURL_HALF = 19;
+/** Where his hand is as he lets go, his own lengths before him, to his left, up (the block's middle, just let go, is godot UF_2 hurl
+ * "from", in tiles: [2.9, -1.1, 5.6]). */
+export const HURL_FROM: V3 = [128, -26, 198];
 const HURL = keys([
   [0, {}],
-  [0.7, { lean: 42, hip: [10, 0, -30], handR: [62, -28, 16], handL: [62, 28, 16], fistR: 0, fistL: 0, headUp: -16, glow: 1.2 }],
-  [0.8, { lean: 44, hip: [10, 0, -33], handR: [62, -28, 18], handL: [62, 28, 18] }],
-  [0.95, { lean: 30, hip: [8, 0, -22], handR: [58, -28, 48], handL: [58, 28, 48], glow: 1.4 }, 'out'],
-  [1.55, { lean: -12, hip: [-6, 0, 0], handR: [6, -28, 256], handL: [6, 28, 256], headUp: 12, glow: 1.5 }],
-  [1.92, { lean: -20, hip: [-12, 0, 2], handR: [-22, -28, 252], handL: [-22, 28, 252], headUp: 16, glow: 1.9 }, 'out'],
-  [2.02, { lean: 26, hip: [12, 0, -10], handR: [72, -30, 190], handL: [72, 30, 190], headUp: -6, glow: 2.0 }, 'in'],
-  [2.4, { lean: 30, hip: [14, 0, -14], handR: [84, -44, 104], handL: [80, 44, 104], fistR: 1, fistL: 1, glow: 1.3 }, 'out'],
-  [3.2, { ...BASE }],
+  // (down onto the block cut in the terrace: both hands open, driven in at its foot, the fingers under it, the palms up)
+  [0.45, { lean: 44, hip: [10, 0, -32], handR: [62, -27, 8], handL: [62, 27, 8], fistR: 0.1, fistL: 0.1, rollR: 0, rollL: 0, wristR: 0, wristL: 0, headUp: -16, glow: 1.2 }],
+  // (the fingers curled up round its edges: gripped)
+  [0.62, { lean: 46, hip: [10, 0, -35], handR: [62, -27, 6], handL: [62, 27, 6], fistR: 0.35, fistL: 0.35 }],
+  // (RIPPED UP to his chest, resting on both palms)
+  [0.85, { lean: 20, hip: [6, 0, -14], handR: [58, -27, 74], handL: [58, 27, 74], headUp: -2, glow: 1.4 }, 'out'],
+  // (his left lets go and points; his right turns under the block, its weight on his palm, and swings it back)
+  [1.0, { lean: 12, twist: -14, hip: [0, -3, -10], handR: [36, -50, 110], handL: [74, 48, 104], fistL: 0.1, rollR: 0, rollL: 110, wristR: -10, glow: 1.45 }],
+  [1.15, { lean: 4, twist: -32, hip: [-4, -6, -8], handR: [-20, -96, 150], handL: [80, 50, 120], elbowR: [-0.4, -0.8, -0.45], rollR: -60, wristR: -30, headTurn: 22, glow: 1.5, footR: [-8, -42, 0] }],
+  // (COCKED: the block on his palm behind his shoulder, the wrist bent right back under it)
+  [1.5, { lean: -14, twist: -64, tilt: -6, hip: [-12, -8, -10], handR: [-86, -98, 188], handL: [116, 30, 134], elbowR: [-0.45, -0.75, -0.5], elbowL: [0.6, 0.6, -0.2], rollR: -45, wristR: -55, headTurn: 50, headUp: 6, footL: [30, 44, 28], fistL: 0, glow: 1.9 }, 'out'],
+  [1.8, { rollR: -45, handR: [-92, -100, 192], footL: [32, 44, 32], hip: [-13, -8, -11], wristR: -58, glow: 2.0 }],
+  // (THE WHIP: round beside his head, the wrist still back)
+  [1.92, { lean: 10, twist: 0, tilt: 0, hip: [10, 0, -14], handR: [22, -120, 232], handL: [40, 100, 110], footL: [62, 46, 0], headTurn: 10, headUp: 2, elbowR: [-0.1, -0.9, 0.3], elbowL: ELB_L, rollR: -60, wristR: -40, fistL: 0.7 }, 'in'],
+  // (LET GO at full stretch, the wrist snapping through, the hand open after it)
+  [2.0, { lean: 24, twist: 34, hip: [18, 4, -20], handR: HURL_FROM, handL: [-4, 104, 92], headTurn: -14, headUp: -2, rollR: 110, wristR: 35, fistR: 0.08, glow: 2.1 }, 'lin'],
+  [2.14, { lean: 34, twist: 50, hip: [20, 6, -24], handR: [98, 48, 80], elbowR: [0.3, -0.5, -0.8], handL: [-20, 98, 80], footR: [-4, -40, 14], headUp: -8, rollR: 90, wristR: 50, fistR: 0.3, glow: 1.8 }, 'out'],
+  [2.6, { lean: 30, twist: 44, hip: [18, 6, -21], footR: [16, -34, 0], wristR: 35, fistR: 0.5, glow: 1.4 }],
+  [3.3, { ...BASE }],
 ]);
-const hurlBlock = (t: number, p: Full): UfPose['block'] => {
-  if (t < 0.74 || t >= HURL_GO) return undefined;
-  const mid = lerpV(p.handR, p.handL, 0.5);
-  const lift = Math.max(0, Math.min(1, (t - 0.74) / 0.12));
-  // (resting in the floor till it is torn up; then between his hands, over his head, drawn back)
-  const c: V3 = t < HURL_TEAR ? [64, 0, HURL_HALF * 0.95 * lift - (1 - lift) * 6] : [mid[0] + 4, 0, mid[2] + 6];
-  return { c, half: HURL_HALF, deg: t < HURL_TEAR ? 0 : -18 * Math.max(0, Math.min(1, (t - HURL_TEAR) / 1.0)) };
+/** (THE WHIP: the palm turned from under the block to behind it as the arm comes round, pushing it out: two frames) */
+const hurlRoll = (t: number): Partial<UfPose> => {
+  if (t <= 1.92 || t >= 2.0) return {};
+  const R: [number, number][] = [[1.92, -60], [1.933, 90], [1.967, 118], [2.0, 110]];
+  for (let k = 1; k < R.length; k++) if (t <= R[k][0]) return { rollR: R[k - 1][1] + ((R[k][1] - R[k - 1][1]) * (t - R[k - 1][0])) / (R[k][0] - R[k - 1][0]) };
+  return {};
+};
+/** (cocked, trembling with the weight of it) */
+const hurlTremble = (t: number, p: Full): Partial<UfPose> => {
+  if (t < 1.5 || t > 1.84) return {};
+  const k = Math.sin(((t - 1.5) / 0.34) * Math.PI);
+  const j = (a: number): number => Math.sin(t * a) * k;
+  return { hip: addV(p.hip, [j(83) * 1.0, j(97) * 1.2, j(71) * 1.0]), handR: addV(p.handR, [j(89) * 2, j(79) * 1.6, j(101) * 2.2]), headTurn: p.headTurn + j(61) * 2 };
+};
+const hurlBlock = (t: number): UfPose['block'] => {
+  if (t < 0.48 || t >= HURL_GO) return undefined;
+  // (cut in the terrace as his hands are driven under it, prised up out of it; then FIXED IN HIS RIGHT HAND, against its palm, turning only as his wrist
+  // does: his rulebook's Movement 10, “What a hand holds is fixed in it and never slides or swings freely about it”)
+  const k = Math.max(0, Math.min(1, (t - 0.6) / 0.25));
+  return { c: [62, 0, 4], half: HURL_HALF, deg: 0, held: true, rise: k * k * (3 - 2 * k) };
 };
 
 // THE ROCKSLIDE (3.4 s; his fists come down at 1.60, the hill's second wave of boulders at 2.16): a giant's DOUBLE HAMMERFIST, on the
@@ -218,23 +251,23 @@ const SLIDE = keys([
   [0, {}],
   // (THE GATHER: sunk deep, his fists clasped low before him; his word: “Start in front, hands arc back behind his head, then arc
   // forward to the ground.”)
-  [0.3, { hip: [-4, 0, -22], lean: 20, twist: 0, headUp: 14, handR: onArc(-40)[0], handL: onArc(-40)[1], fistR: 1, fistL: 1, glow: 1.2 }],
+  [0.3, { hip: [-4, 0, -22], lean: 20, twist: 0, headUp: 14, handR: onArc(-40)[0], handL: onArc(-40)[1], fistR: 1, fistL: 1, rollR: 90, rollL: 90, wristR: 10, wristL: 10, glow: 1.2 }],
   [0.56, { hip: [-5, 0, -26], lean: 22, headUp: 16, handR: onArc(-44)[0], handL: onArc(-44)[1] }],
   // (THE BACKSWING, round the arc, up past his face and over his head to behind it, as he heaves up off his feet)
   [0.68, { hip: [-2, 0, -12], lean: 12, headUp: 14, handR: onArc(0)[0], handL: onArc(0)[1], elbowR: [0.1, -0.9, 0.2], elbowL: [0.1, 0.9, 0.2] }],
   [0.8, { hip: [2, 0, 4], lean: 2, headUp: 12, handR: onArc(48)[0], handL: onArc(48)[1], elbowR: [0.3, -0.85, 0.6], elbowL: [0.3, 0.85, 0.6], glow: 1.5, breath: 1 }],
   [0.92, { hip: [3, 0, 16], lean: -8, headUp: 14, handR: onArc(92)[0], handL: onArc(92)[1], elbowR: UP_R, elbowL: UP_L, footR: [12, -38, 8], footL: [-4, 42, 8], glow: 1.7 }],
   [1.05, { hip: [0, 0, 20], lean: -16, headUp: 18, handR: onArc(124)[0], handL: onArc(124)[1], footR: [10, -37, 13], footL: [-6, 41, 13] }],
-  [1.18, { hip: [-2, 0, 22], lean: -22, headUp: 22, handR: onArc(144)[0], handL: onArc(144)[1], footR: [8, -36, 16], footL: [-8, 40, 16], glow: 2.0 }, 'out'],
-  [1.46, { hip: [-3, 0, 23], lean: -27, headUp: 26, handR: onArc(152)[0], handL: onArc(152)[1], glow: 2.25 }],
+  [1.18, { hip: [-2, 0, 22], lean: -22, headUp: 22, handR: onArc(144)[0], handL: onArc(144)[1], footR: [8, -36, 16], footL: [-8, 40, 16], wristR: -38, wristL: -38, glow: 2.0 }, 'out'],
+  [1.46, { hip: [-3, 0, 23], lean: -27, headUp: 26, handR: onArc(152)[0], handL: onArc(152)[1], wristR: -42, wristL: -42, glow: 2.25 }],
   // (THE BLOW: round the arc in a flash, the body thrown after it, down as the fists land)
   [1.5, { hip: [4, 0, 20], lean: -12, headUp: 14, handR: onArc(96)[0], handL: onArc(96)[1], glow: 2.3 }, 'lin'],
   [1.533, { hip: [10, 0, 10], lean: 10, headUp: 0, handR: onArc(36)[0], handL: onArc(36)[1], elbowR: [0.2, -0.9, 0.4], elbowL: [0.2, 0.9, 0.4], footR: [12, -38, 8], footL: [-4, 42, 8] }, 'lin'],
-  [1.567, { hip: [15, 0, -10], lean: 30, headUp: -8, handR: onArc(-24)[0], handL: onArc(-24)[1], elbowR: DN_R, elbowL: DN_L, footR: [13, -38, 3], footL: [-3, 42, 3] }, 'lin'],
+  [1.567, { hip: [15, 0, -10], lean: 30, headUp: -8, handR: onArc(-24)[0], handL: onArc(-24)[1], elbowR: DN_R, elbowL: DN_L, footR: [13, -38, 3], footL: [-3, 42, 3], wristR: 26, wristL: 26 }, 'lin'],
   [1.6, { hip: [18, 0, -30], lean: 40, headUp: -10, handR: CL(92, 18, 1.1)[0], handL: CL(92, 18, 1.1)[1], footR: [14, -38, 0], footL: [-2, 42, 0], glow: 2.4, breath: 0 }, 'lin'],
   [1.7, { hip: [19, 0, -37], lean: 41 }, 'out'],
   [2.16, { hip: [18, 0, -33], lean: 39, glow: 1.9 }],
-  [2.3, { hip: [18, 0, -34], lean: 39, glow: 1.6 }],
+  [2.3, { hip: [18, 0, -34], lean: 39, wristR: 20, wristL: 20, glow: 1.6 }],
   [3.4, { ...BASE }],
 ]);
 /** (the hang, trembling with the strain of it) */
@@ -518,7 +551,6 @@ const warped = (warp: [number, number][], t: number): number => {
 };
 export const SLAM_WARP: [number, number][] = [[0, 0], [1.42, 1.22], [1.5, 1.3], [1.95, 1.72], [2.75, 2.4]];
 export const STOMP_WARP: [number, number][] = [[0, 0], [1.42, 1.22], [1.5, 1.3], [2.0, 1.8], [2.85, 2.5]];
-export const HURL_WARP: [number, number][] = [[0, 0], [0.95, 0.85], [1.55, 1.4], [2.15, 1.92], [2.25, 2.02], [3.55, 3.2]];
 export const SLIDE_WARP: [number, number][] = [[0, 0], [1.71, 1.46], [1.85, 1.6], [2.5, 2.16], [3.85, 3.4]];
 const fromKeys = (ks: [number, Full, Ease][], fps: number, extra?: (t: number, p: Full) => Partial<UfPose>, warp?: [number, number][]): ((i: number) => Partial<UfPose>) => (i) => {
   const t = warp ? warped(warp, i / fps) : i / fps;
@@ -529,14 +561,14 @@ const fromKeys = (ks: [number, Full, Ease][], fps: number, extra?: (t: number, p
 /** HIS LISTS, as the game plays them (godot/assets/monsters/lists.json `unfinished2`). */
 export const UF2_LISTS: UfList[] = [
   { name: 'idle', fps: 10, n: 24, at: idle },
-  { name: 'walk', fps: 8, n: 24, at: walk },
+  { name: 'walk', fps: 12, n: 24, at: walk },
   { name: 'attack', fps: 30, n: 83, at: fromKeys(SLAM, 30, undefined, SLAM_WARP) },
   { name: 'die', fps: 20, n: 100, at: die },
   { name: 'reel', fps: 30, n: 13, at: fromKeys(REEL, 30) },
-  { name: 'setOff', fps: 30, n: 30, at: fromKeys(SET_OFF, 30) },
-  { name: 'halt', fps: 30, n: 30, at: fromKeys(HALT, 30) },
+  { name: 'setOff', fps: 30, n: 18, at: fromKeys(SET_OFF, 30) },
+  { name: 'halt', fps: 30, n: 18, at: fromKeys(HALT, 30) },
   { name: 'stomp', fps: 30, n: 86, at: fromKeys(STOMP, 30, undefined, STOMP_WARP) },
-  { name: 'hurl', fps: 30, n: 107, at: fromKeys(HURL, 30, (t, p) => ({ block: hurlBlock(t, p) }), HURL_WARP) },
+  { name: 'hurl', fps: 30, n: 99, at: fromKeys(HURL, 30, (t, p) => ({ ...hurlTremble(t, p), ...hurlRoll(t), block: hurlBlock(t) })) },
   { name: 'rockslide', fps: 30, n: 116, at: fromKeys(SLIDE, 30, (t, p) => slideTremble(t, p), SLIDE_WARP) },
   { name: 'fusedStand', fps: 10, n: 24, at: dormant, frontOnly: true },
   { name: 'tearFree', fps: 30, n: 171, at: tear, frontOnly: true },

@@ -63,8 +63,9 @@ static func uf() -> Dictionary:
 
 ## (UF_GAIT)
 const GAIT := {"pace": 0.9, "cycle": 3.0, "setOff": 1.0, "halt": 1.0, "stopAt": 2.0, "slack": 0.8, "trueBack": false}
-## (MADE AGAIN: his own gait, on his walk's pictures: 0.9 tiles a second, his walk 3 s round; he stands a little further off)
-const GAIT_2 := {"pace": 0.9, "cycle": 3.0, "setOff": 1.0, "halt": 1.0, "stopAt": 2.3, "slack": 1.0, "trueBack": false}
+## (MADE AGAIN: his own gait, on his walk's pictures: 1.45 tiles a second, his walk 2 s round, setting off and halting in 0.6 s (his
+## word, 8 Dec 2026, of 0.9 tiles a second: “And his walk is too slow”); he stands a little further off)
+const GAIT_2 := {"pace": 1.45, "cycle": 2.0, "setOff": 0.6, "halt": 0.6, "stopAt": 2.3, "slack": 1.0, "trueBack": false}
 ## (UF: its numbers, the pictures' own where they are; tiles before it and to its left)
 const UF := {
 	"freeAt": 0.85, "turn": 0.7,
@@ -83,7 +84,7 @@ const UF_2 := {
 	"freeAt": 0.0, "turn": 0.0,
 	"slam": {"fist": [1.94, -1.22], "skid": [2.24, -1.26], "r": 1.35, "warnFrom": 0.45},
 	"stomp": {"at": [1.12, -1.02], "r": 3.3, "warnFrom": 0.5, "cracks": 7.0},
-	"hurl": {"tear": 0.95, "aim": 1.55, "from": [1.94, 0.0, 5.0], "least": 2.5, "most": 10.0, "wide": 0.8, "r": 1.1, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
+	"hurl": {"tear": 0.85, "aim": 1.5, "from": [2.9, -1.1, 5.6], "least": 4.0, "most": 10.0, "wide": 0.8, "r": 1.1, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
 	"slide": {"hits": [1.85, 2.5], "laid": [1.1, 1.85], "apart": 2.6, "waves": [[0, -2, 2, -4, 4], [-1, 1, -3, 3, -5, 5]], "speed": 5.0, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 2.4},
 	"tear": {"r": 2.8, "step": 1.5, "lands": 3.86, "beats": [0.5, 0.85, 1.15, 1.45, 1.85, 2.42, 3.0, 3.22, 3.62, 3.86, 4.85], "kicks": [2, 2, 3, 3, 6, 7, 6, 9, 6, 12, 8], "slabs": [[2.4, -2.2], [2.4, 2.2]]},
 }
@@ -93,7 +94,7 @@ const UF_2 := {
 ## longer than the old boss's, each blow as quick, the weight after it held longer; his waits his own)
 const ACTS_2 := [
 	{"id": "unfinished:slam", "clip": "attack", "long": 2.75, "hit": 1.5, "dmg": 3.4, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.0, "far": 3.0},
-	{"id": "unfinished:hurl", "clip": "hurl", "long": 3.55, "hit": 2.25, "dmg": 3.0, "cooldown": 7.5, "first": 1.6, "after": 0.7, "near": 2.8, "far": 10.5},
+	{"id": "unfinished:hurl", "clip": "hurl", "long": 3.3, "hit": 2.0, "dmg": 3.0, "cooldown": 7.5, "first": 1.6, "after": 0.7, "near": 3.8, "far": 10.5},
 	{"id": "unfinished:stomp", "clip": "stomp", "long": 2.85, "hit": 1.5, "dmg": 4.6, "cooldown": 8.0, "first": 4.0, "after": 1.0, "near": 0.0, "far": 3.6},
 	{"id": "unfinished:rockslide", "clip": "rockslide", "long": 3.85, "hit": 1.85, "dmg": 2.2, "cooldown": 12.0, "first": 7.0, "after": 0.9, "near": 0.0, "far": 14.0},
 	{"id": "unfinished:tear", "clip": "tearFree", "long": 5.7, "hit": 3.86, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true},

@@ -213,6 +213,9 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		var mon := Monster.new()
 		mon.mgr = self
 		mon.setup(m, data["defs"][m["kind"]], _figures[figure])
+		# (floor 6's Unfinished made again, behind its switch: his own pace, quicker; his word, 8 Dec 2026: “And his walk is too slow”)
+		if drawn != figure and drawn == Unfinished.REDRAWN:
+			mon.speed *= float(Unfinished.GAIT_2["pace"]) / float(Unfinished.GAIT["pace"])
 		if held != 1.0 and not mon.boss:
 			mon.xp *= held
 		stands.add_child(mon)

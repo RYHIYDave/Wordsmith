@@ -24,6 +24,8 @@ to the films; `--uf2=1` turns it on for a run.
 - The second (`quarry_boss_hammerfist_2.mp4`): “Okay, but it starts either behind his body or inside his body?  Breaks the clipping rule.  Start in front, hands arc back behind his head, then arc forward to the ground.”
 - The third (`quarry_boss_hammerfist_3.mp4`): “Yes, put it in (Recommended)”
 - The first film in the game (`quarry_boss_in_game_1.mp4`), asked to switch him on: “Are these animations exactly the same as the previous boss you’re supposed to be redoing from the ground up?”, and then “Redo means redo, not reuse”. Read as: nothing kept from the old boss. The block, the boulders, the cracks and the crashes drawn new in his stone; his own warnings in place of the game's rings and lines; his moves timed new for a giant (`quarry_boss_in_game_2.mp4`).
+- The second film in the game (`quarry_boss_in_game_2.mp4`), asked to switch him on: “The block throw is bad.  It’s just the hammerfist with a stone in his hand.  This isn’t that difficult.  And his walk is too slow”. Read as: a real throw (the block ripped up, swung back past his shoulder on one hand, his body twisted away, a step and a whip, let go in front, the arm following through across him), and a quicker walk, his steps and his ground both.
+- Then, the same evening: “We have new animation rules.”, and asked where, “It was just updated”: the art rulebook's Movement 10, real fists and wrists (main, 8e19098f). Checked against it before the next film: his hands made real hands, his wrists bending, his arms never stretched, the block fixed in his hand.
 
 ## What is made
 
@@ -58,6 +60,19 @@ to the films; `--uf2=1` turns it on for a run.
   the crash of dust and chips where his rocks come down. His own warnings: the stomp's cracks glowing pink in the floor before it
   splits; his fist's shadow darkening and widening where it will fall, small cracks glowing under it; the block's shadow under where
   it will land; dust and pebbles running down a boulder's lane before it comes. Behind `UF2`; the old boss untouched when it is off.
+- **The throw made a throw, the walk quicker** (after “The block throw is bad…”): `HURL` in `unfinished2_moves.ts`, 3.3 s: the
+  block prised up out of the terrace on both palms (0.85), onto his right palm, swung back past his shoulder, his body twisted away and
+  his left arm pointing, his left knee up: cocked, held, trembling (1.5 to 1.8); the left foot stamped a stride ahead, the whip, let go
+  in front at full stretch (2.0); the follow-through across his body. The game's `ACTS_2` hurl on it (3.3 s, let go at 2.0, thrown
+  from 3.8 tiles off and further, the block's flight from where it leaves his hand). His walk 1.45 tiles a second (was 0.9), his two
+  steps 2 s round, setting off and halting in 0.6 s (`GAIT_2`; `monsters.gd` scales his speed with it).
+- **Real fists and wrists** (the art rulebook's Movement 10, 8 Dec 2026): his hands are hands (`handOf` in `unfinished2_sculpt.ts`):
+  a palm, four fingers in three joints curled toward it, a thumb across their front, the knuckles standing out on a fist; the
+  statue's carved, the raw's roughed out the same way, bigger. Each hand turned about its forearm and bent at its wrist (`rollR`,
+  `wristR` and the left's), cocked back on every wind-up and snapping through on every blow. An arm is never stretched: a hand set
+  beyond reach is drawn at the end of the arm reached straight out (`tools/unfinished2_reach.ts` checks every picture: none is).
+  The block rests on his right palm, out along his fingers, fixed there, turned only as his wrist turns. The fire's light on him only
+  where his mark and his eyes face the eye (`tools/unfinished2_seen.ts`), never through his back.
 
 ## Pictures
 
@@ -66,6 +81,7 @@ to the films; `--uf2=1` turns it on for a run.
 - `pictures/tear_1.mp4` … `quarry_boss_opening_4.mp4`: his opening, each try.
 - `pictures/stone_2_takes.png`: one stone, two takes.
 - `pictures/quarry_boss_in_game_1.mp4`, `quarry_boss_in_game_2.mp4`: in the game (`--only=boss --floor=6 --uf2=1`), before and after “Redo means redo, not reuse”.
+- `pictures/quarry_boss_in_game_4.mp4` and its stills: the real throw, the quicker walk, real hands.
 - `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
 
 ## Tools
@@ -75,4 +91,6 @@ to the films; `--uf2=1` turns it on for a run.
 - `python3 tools/unfinished2_fx.py <dir> [front|rear]`: what flies off him, painted in.
 - `python3 tools/unfinished2_film.py <out.mp4> <spec>`: a film of them on the quarry.
 - `tsx tools/unfinished2_fx_pics.ts <dir>`: his block and his boulder; `python3 tools/godot_bake_unfinished2_fx.py <dir> godot/assets/fx`: them, his cracks, his warnings and his crash on one sheet.
+- `tsx tools/unfinished2_reach.ts`: every picture's hands within his arms' reach.
+- `tsx tools/unfinished2_seen.ts /tmp/uf2b`: where his mark and eyes face the eye, for the lights.
 - `sh tools/unfinished2_bake.sh`: all of it baked into the game.

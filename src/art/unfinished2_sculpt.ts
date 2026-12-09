@@ -115,6 +115,15 @@ export interface UfPose {
   /** Each hand closed to a fist (1) or open and spread (0). */
   fistR: number;
   fistL: number;
+  /**
+   * REAL WRISTS (his rulebook's Movement 10): each hand bent at its wrist, degrees, toward its palm (more than 0) or cocked back
+   * (less than 0), within what a wrist can do (-70 to 80); and turned about its forearm, degrees: 0 its palm to the inside of the
+   * elbow's bend, 90 to his middle (thumb up), 180 away from it. Standing: 10, and 80.
+   */
+  wristR?: number;
+  wristL?: number;
+  rollR?: number;
+  rollL?: number;
   /** His feet, where each is planted (a foot lifted has u above 0). */
   footR: V3;
   footL: V3;
@@ -137,8 +146,12 @@ export interface UfPose {
   asleep?: boolean;
   /** Fire running through the cracks of the wall he is in, 0 to 1. */
   wallFire?: number;
-  /** The block he holds (torn up out of the floor, to be hurled): its middle, its half size, turned about his left (degrees). */
-  block?: { c: V3; half: number; deg: number };
+  /**
+   * The block he tears up out of the floor and hurls: its middle, its half size, turned about his left (degrees), while it lies in
+   * the floor; once `held`, fixed in his right hand against its palm (REAL FISTS AND WRISTS: it turns only as his wrist does), `c`
+   * and `deg` unused.
+   */
+  block?: { c: V3; half: number; deg: number; held?: boolean; rise?: number };
 }
 
 /** A piece of rock: its middle, its half sizes, turned `deg` about `axis`; the stone it is (`wall`: the wall he is in, its cracks on fire). */
@@ -172,6 +185,10 @@ export const UF_STAND: UfPose = {
   fistL: 1,
   footR: [10, -38, 0],
   footL: [-6, 42, 0],
+  wristR: 10,
+  wristL: 10,
+  rollR: 80,
+  rollL: 80,
   glow: 1,
 };
 
@@ -218,6 +235,9 @@ const STONES: Record<string, { statue: Ramp; sheen: string; raw: Ramp; wall?: Ra
 /** How the statue's curves are cut in planes (0: smooth). */
 export const PLANE = { k: 2.4 };
 
+/** (how far out along his fingers the middle of the block he holds sits, his own lengths: it rests across his palm and fingers) */
+export const GRIP_ALONG = 14;
+
 /** A rotation about an axis (a unit), as a function on points. */
 function spinAbout(ax: V3, deg: number): (v: V3) => V3 {
   const a = deg * D;
@@ -231,7 +251,7 @@ function spinAbout(ax: V3, deg: number): (v: V3) => V3 {
 }
 
 /** Where the solids of his are, for the checks (art/unfinished2_checks.ts): the last one drawn. */
-export const UF2_LAST: { prims: Prim[]; piece: Map<Prim, string>; mark: V3 | null; eye: V3 | null } = { prims: [], piece: new Map(), mark: null, eye: null };
+export const UF2_LAST: { prims: Prim[]; piece: Map<Prim, string>; mark: V3 | null; eye: V3 | null; block?: V3; hands?: ({ d: V3; palm: V3; side: V3; wrist: V3 } | null)[] } = { prims: [], piece: new Map(), mark: null, eye: null };
 
 /** THE UNFINISHED at `pose`, seen `view`, turned `yaw`, on a canvas of `size`. */
 export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, yaw = 45, size: { w: number; h: number; ax: number; ay: number } = UF2_CANVAS): Drawn {
@@ -632,6 +652,7 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
   UF2_LAST.piece = new Map();
   UF2_LAST.mark = null;
   UF2_LAST.eye = null;
+  UF2_LAST.block = undefined;
 
   // A RAW BLOCK: a box, its edges a little rounded, turned a touch off true (hewn, not built)
   const hewn = (m: number, piece: string, c: V3, axes0: readonly [V3, V3, V3], half: V3, round: number, blend: number, tag: string, cuts?: { n: V3; o: number }[]): Box => {
@@ -644,6 +665,9 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
     return spinAbout(ax, (hash(i, 4, 51) - 0.5) * 2 * deg);
   };
 
+  /** (each hand's lines and wrist as drawn, right then left: what he holds is fixed in them) */
+  const HANDS: ({ d: V3; palm: V3; side: V3; wrist: V3 } | null)[] = [null, null];
+  UF2_LAST.hands = HANDS;
   if (!Q.gone) {
   // =========================================================================================================================
   // HIS BODY: the trunk in two halves. Its masses: the pelvis, the belly, the great chest, the hump of his back and shoulders.
@@ -764,19 +788,25 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
   }
 
   // =========================================================================================================================
-  // HIS ARMS: long, thick as pillars; the statue's carved, the raw's hewn, each to its fist
+  // HIS ARMS: long, thick as pillars; the statue's carved, the raw's hewn, each to its hand
   const shoulder = (s: number): V3 => T([2, s * (s > 0 ? 64 : 62), (s > 0 ? 172 : 169) + b * 0.6]);
   const arm = (s: number): void => {
     const hand: V3 = s > 0 ? Q.handL : Q.handR;
     const top = shoulder(s);
     const toHand = norm(sub(hand, top));
-    const wrist = sub(hand, mul(toHand, s > 0 ? 13 : 11));
+    // REAL ARMS (his rulebook's Movement 10, 8 Dec 2026): bent only at the shoulder, the elbow and the wrist, never stretched: a hand
+    // set beyond the arm's reach is drawn at the end of the arm reached straight out toward it
+    let wrist = sub(hand, mul(toHand, s > 0 ? 13 : 11));
+    const most = UPPER + FORE - 0.5;
+    if (Math.hypot(...sub(wrist, top)) > most) wrist = add(top, mul(norm(sub(wrist, top)), most));
     const hint: V3 = (s > 0 ? Q.elbowL : Q.elbowR) ?? [-0.45, s * 0.9, -0.1];
     const elbow = bend(top, wrist, UPPER, FORE, rot(hint));
     const piece = s > 0 ? 'armL' : 'armR';
     const fistK = s > 0 ? Q.fistL : Q.fistR;
     const upDir = norm(sub(elbow, top));
     const foDir = norm(sub(wrist, elbow));
+    const HF = handFrame(s, upDir, foDir, (s > 0 ? Q.rollL : Q.rollR) ?? 80, (s > 0 ? Q.wristL : Q.wristR) ?? 10);
+    HANDS[s > 0 ? 1 : 0] = { ...HF, wrist };
     if (s < 0) {
       // THE STATUE'S ARM: the shoulder's cap, the upper arm, the bicep and its back, the forearm's swell to the wrist
       keep(sc.ell(statue, piece, W(add(top, [0, 0, 2])), [mul(W(upDir), 17), mul(W(norm(cross(upDir, [0, 0, 1]))), 16.5), mul(W(norm(cross(cross(upDir, [0, 0, 1]), upDir))), 16)], 3, { tag: 'delt' }), piece);
@@ -788,7 +818,7 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
       keep(sc.cone(statue, piece, W(elbow), W(wrist), 13.5, 9.5, 4, { tag: 'fore' }), piece);
       keep(sc.ell(statue, piece, W(add(elbow, mul(foDir, 14))), [mul(W(foDir), 17), mul(W(norm(cross(foDir, [0, 0, 1]))), 13), mul(W(norm(cross(cross(foDir, [0, 0, 1]), foDir))), 12)], 2.5, { tag: 'fore' }), piece);
       keep(sc.cone(statue, piece, W(add(elbow, mul(foDir, FORE * 0.55))), W(add(elbow, mul(foDir, FORE * 0.86))), 13.6, 12.2, 0.6, { tag: 'bracer' }), piece);
-      fistStatue(piece, wrist, hand, foDir, fistK);
+      handOf(s, piece, wrist, HF, fistK, false);
     } else {
       // THE RAW ARM: hewn blocks down to a boulder of a fist; the rope snapped and hanging from its wrist
       keep(sc.ell(raw, piece, W(add(top, [-2, 4, 3])), TX(22, 21, 21, jig(11, 20)), 6, { tag: 'delt' }), piece);
@@ -800,7 +830,7 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
       const foThird = norm(cross(foSide, foDir));
       hewn(raw, piece, W(add(elbow, add(mul(upDir, 2), rot([-9, 4, 0])))), [W(jig(21, 18)(upDir)), W(jig(21, 18)(upSide)), W(jig(21, 18)(norm(cross(upSide, upDir))))], [11, 12, 12], 4, 5, 'upper');
       hewn(raw, piece, W(add(add(elbow, mul(sub(wrist, elbow), 0.5)), mul(foThird, 9))), [W(jig(31, 16)(foDir)), W(jig(31, 16)(foSide)), W(jig(31, 16)(foThird))], [15, 9, 7], 4, 5, 'fore');
-      fistRaw(piece, wrist, hand, foDir, fistK);
+      handOf(s, piece, wrist, HF, fistK, true);
       // (the rope: two turns round the wrist, its snapped end hanging and swinging)
       for (let k = 0; k < 2; k++) {
         const c = add(wrist, mul(foDir, -6 - k * 5));
@@ -824,47 +854,80 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
       }
     }
   };
-  /** The statue's fist: the hand's back, four fingers curled in their rows of knuckles, the thumb across them; or opened and spread. */
-  function fistStatue(piece: string, wrist: V3, hand: V3, dir: V3, k: number): void {
-    const side = norm(cross(dir, Math.abs(dir[2]) > 0.95 ? rot([1, 0, 0]) : [0, 0, 1]));
-    const up = norm(cross(side, dir));
-    keep(sc.box(statue, piece, W(add(wrist, mul(dir, 8))), [mul(W(dir), 9), mul(W(side), 10.5), mul(W(up), 6.5)], 4, 3.5, { tag: 'fist' }), piece);
-    for (let i = 0; i < 4; i++) {
-      const off = mul(side, (i - 1.5) * 5.2);
-      const k0 = add(add(wrist, mul(dir, 16)), off);
-      // closed: knuckle forward, curled down and back under; open: out straight, spread
-      const d1 = norm(add(mul(dir, 1 - k * 0.6), add(mul(up, -k * 0.9), mul(side, (i - 1.5) * 0.18 * (1 - k)))));
-      const k1 = add(k0, mul(d1, 8));
-      const d2 = norm(add(mul(d1, 1 - k * 0.9), add(mul(up, -k * 0.7), mul(dir, -k * 0.6))));
-      const k2 = add(k1, mul(d2, 7 - Math.abs(i - 1.5) * 0.6));
-      keep(sc.cone(statue, piece, W(k0), W(k1), 3.4, 3.0, 1.2, { tag: 'finger' }), piece);
-      keep(sc.cone(statue, piece, W(k1), W(k2), 3.0, 2.5, 1.0, { tag: 'finger' }), piece);
-    }
-    const t0 = add(add(wrist, mul(dir, 8)), mul(side, -10));
-    const t1 = add(t0, add(mul(dir, 9), add(mul(side, 4 * k), mul(up, -5 * k))));
-    keep(sc.cone(statue, piece, W(t0), W(t1), 4, 3, 1.6, { tag: 'finger' }), piece);
-    void hand;
+  /**
+   * A HAND'S LINES (his rulebook's Movement 10, “Real fists and wrists”): which way its fingers run (`d`), which way its palm faces
+   * (`palm`), and across it (`side`), from the forearm, turned about it (`roll`) and bent at the wrist (`flex`, toward the palm).
+   */
+  function handFrame(s: number, upDir: V3, foDir: V3, roll: number, flex: number): { d: V3; palm: V3; side: V3 } {
+    // (the inside of the elbow's bend, square to the forearm; the elbow is never quite straight, so it is always there)
+    let inner = sub(mul(upDir, -1), mul(foDir, dot3(mul(upDir, -1), foDir)));
+    if (Math.hypot(...inner) < 1e-3) inner = sub(rot([1, 0, 0]), mul(foDir, dot3(rot([1, 0, 0]), foDir)));
+    inner = norm(inner);
+    const hinge = norm(cross(foDir, inner));
+    const r = roll * D;
+    let palm = norm(add(mul(inner, Math.cos(r)), mul(hinge, Math.sin(r) * s)));
+    const f = Math.max(-70, Math.min(80, flex)) * D;
+    const d = norm(add(mul(foDir, Math.cos(f)), mul(palm, Math.sin(f))));
+    palm = norm(sub(mul(palm, Math.cos(f)), mul(foDir, Math.sin(f))));
+    return { d, palm, side: norm(cross(d, palm)) };
   }
-  /** The raw fist: a boulder, its knuckles only roughed out; opened, its slabs of fingers spread. */
-  function fistRaw(piece: string, wrist: V3, hand: V3, dir: V3, k: number): void {
-    const side = norm(cross(dir, Math.abs(dir[2]) > 0.95 ? rot([1, 0, 0]) : [0, 0, 1]));
-    const up = norm(cross(side, dir));
-    const r = jig(40, 14);
-    hewn(raw, piece, W(add(wrist, mul(dir, 11))), [W(r(dir)), W(r(side)), W(r(up))], [14, 15, 12], 5, 3, 'fist');
-    if (k > 0.5) {
-      // (the knuckles, three great lumps across its front)
-      for (let i = 0; i < 3; i++) {
-        const c = add(add(wrist, mul(dir, 22)), add(mul(side, (i - 1) * 8.5), mul(up, 2)));
-        hewn(raw, piece, W(c), [W(jig(41 + i, 20)(dir)), W(jig(41 + i, 20)(side)), W(jig(41 + i, 20)(up))], [6, 5, 6], 2.5, 2.5, 'fist');
-      }
-    } else {
-      for (let i = 0; i < 3; i++) {
-        const d1 = norm(add(dir, mul(side, (i - 1) * 0.3)));
-        const c = add(add(add(wrist, mul(dir, 22)), mul(side, (i - 1) * 9)), mul(d1, 8));
-        hewn(raw, piece, W(c), [W(d1), W(side), W(up)], [11, 4, 4], 2, 2, 'fist');
+  /**
+   * A HAND, never a ball (his rulebook's Movement 10, 8 Dec 2026: “You’re just giving his a circle as a hand and pivoting the mallet
+   * as opposed to a hand and a wrist and actually moving like a real arm.”): its palm, four fingers in three joints each curled toward
+   * the palm as far as `k` closes it (a fist at 1, spread at 0), the thumb across their front when closed. The statue's carved and
+   * smooth; the raw's the same hand roughed out of the block, its fingers hewn square, bigger.
+   */
+  function handOf(s: number, piece: string, wrist: V3, F: { d: V3; palm: V3; side: V3 }, k: number, rawHand: boolean): void {
+    const { d, palm, side } = F;
+    const back = mul(palm, -1);
+    const z = rawHand ? 1.4 : 1.25;
+    // (the thumb's side: away from his middle, the palm turned forward)
+    const th = mul(side, -s);
+    const r = jig(60 + s, rawHand ? 10 : 0);
+    const pc = add(wrist, mul(d, 10 * z));
+    if (rawHand) hewn(raw, piece, W(pc), [W(r(d)), W(r(side)), W(r(back))], [10 * z, 11 * z, 6.5 * z], 3, 2, 'fist');
+    else keep(sc.box(statue, piece, W(pc), [mul(W(d), 10 * z), mul(W(side), 10.5 * z), mul(W(back), 5 * z)], 3.5, 3, { tag: 'fist' }), piece);
+    const seg = (a: V3, b: V3, ra: number, rb: number, i: number): void => {
+      // (the raw hand's fingers roughed out as the carvers block in a hand: thick and square-ended; the statue's carved round)
+      keep(sc.cone(rawHand ? raw : statue, piece, W(a), W(b), ra, rb, rawHand ? 0.6 : 1.0, { tag: 'finger' }), piece);
+      void i;
+    };
+    // FOUR FINGERS, the index by the thumb to the little one; each joint bent toward the palm, the fingers spread a little when open
+    const CURL = [82, 96, 66];
+    for (let j = 0; j < 4; j++) {
+      const off = (1.5 - j) * 5.4 * z;
+      const lenK = j === 3 ? 0.8 : j === 0 ? 0.94 : j === 1 ? 1 : 0.96;
+      const spread = (j - 1.5) * -0.1 * (1 - k);
+      let at = add(add(wrist, mul(d, 19.5 * z)), mul(th, off));
+      let ang = 8 + 4 * (1 - k);
+      const lens = [8.5, 6.5, 5];
+      const rad = rawHand ? [3.3, 3.1, 2.8] : [3.1, 2.9, 2.5];
+      for (let q = 0; q < 3; q++) {
+        ang += q === 0 ? CURL[0] * k : CURL[q] * (0.12 + 0.88 * k);
+        const a = ang * D;
+        const dir = norm(add(add(mul(d, Math.cos(a)), mul(palm, Math.sin(a))), mul(th, spread)));
+        const to = add(at, mul(dir, lens[q] * z * lenK));
+        seg(at, to, rad[q] * z, rad[Math.min(2, q + 1)] * z * 0.95, j);
+        at = to;
       }
     }
-    void hand;
+    // (closed, the knuckles stand out in a row across the back of the fist)
+    if (k > 0.5) {
+      for (let j = 0; j < 4; j++) {
+        const kn = add(add(add(wrist, mul(d, 19 * z)), mul(th, (1.5 - j) * 5.4 * z)), mul(back, 3.5 * z));
+        keep(sc.ell(rawHand ? raw : statue, piece, W(kn), [mul(W(d), 3.4 * z), mul(W(side), 2.8 * z), mul(W(back), 2.8 * z)], 1.0, { tag: 'finger' }), piece);
+      }
+    }
+    // THE THUMB: out from the heel of the palm; spread when open, laid across the front of the curled fingers when closed
+    const t0 = add(add(add(wrist, mul(d, 6 * z)), mul(th, 9.5 * z)), mul(palm, 2.5 * z));
+    const o1 = norm(add(add(mul(d, 0.65), mul(th, 0.62)), mul(palm, 0.42)));
+    const c1 = norm(add(add(mul(d, 0.7), mul(palm, 0.7)), mul(th, 0.1)));
+    const o2 = norm(add(add(mul(d, 0.85), mul(th, 0.3)), mul(palm, 0.4)));
+    const c2 = norm(add(add(mul(th, -0.92), mul(palm, 0.32)), mul(d, 0.2)));
+    const t1 = add(t0, mul(norm(add(mul(o1, 1 - k), mul(c1, k))), 8.5 * z));
+    const t2 = add(t1, mul(norm(add(mul(o2, 1 - k), mul(c2, k))), 7 * z));
+    seg(t0, t1, (rawHand ? 4.2 : 4) * z, 3.4 * z, 4);
+    seg(t1, t2, 3.4 * z, 2.9 * z, 4);
   }
   arm(-1);
   arm(1);
@@ -953,9 +1016,20 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
     hewn(m, 'rubble', P(r.c[0], r.c[1], r.c[2]), ax3, r.half, Math.min(2, Math.min(...r.half) * 0.2), 0.4, 'rubble');
   }
   if (Q.block) {
-    const sp = spinAbout([0, 1, 0], Q.block.deg);
     const h0 = Q.block.half;
-    hewn(brk, 'block', P(...Q.block.c), [P(...sp([1, 0, 0])), P(...sp([0, 1, 0])), P(...sp([0, 0, 1]))], [h0, h0 * 1.05, h0 * 0.95], 2.5, 0.8, 'block');
+    const HR = HANDS[0];
+    if (Q.block.held && HR) {
+      // (REAL FISTS AND WRISTS: resting on his right palm, out along its fingers; it goes where his hand goes, turned as his wrist is;
+      // `rise` short of 1 while it is still being prised up out of the terrace from `c`)
+      const inHand = add(add(HR.wrist, mul(HR.d, 12 * 1.25 + GRIP_ALONG)), mul(HR.palm, 5 * 1.25 + h0 * 0.95));
+      const k = Q.block.rise ?? 1;
+      const c = k >= 1 ? inHand : add(mul(Q.block.c, 1 - k), mul(inHand, k));
+      hewn(brk, 'block', W(c), [W(HR.d), W(HR.side), W(HR.palm)], [h0, h0 * 1.05, h0 * 0.95], 2.5, 0.8, 'block');
+      UF2_LAST.block = c;
+    } else {
+      const sp = spinAbout([0, 1, 0], Q.block.deg);
+      hewn(brk, 'block', P(...Q.block.c), [P(...sp([1, 0, 0])), P(...sp([0, 1, 0])), P(...sp([0, 0, 1]))], [h0, h0 * 1.05, h0 * 0.95], 2.5, 0.8, 'block');
+    }
   }
 
   const body = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless || Q.asleep ? null : ENEMY_RIM);

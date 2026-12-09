@@ -18,6 +18,7 @@ for list in $WANT; do
   paint rear $list
   wait
 done
+tsx tools/unfinished2_seen.ts $OUT
 python3 tools/godot_bake_unfinished2.py $OUT godot/assets/monsters
 # (what he throws and lays on the floor, his own: made again, 8 Dec 2026)
 tsx tools/unfinished2_fx_pics.ts /tmp/uf2fx > /dev/null

@@ -58,11 +58,15 @@ MOMENTS = {
         (1.5, 'chips', [44, -40, 6], 1.2, 26),
         (1.5, 'dust', [46, -40, 10], 46, 8, 'floor'),
     ],
-    # THE HURLED BLOCK: torn up out of the terrace (0.85): chips and dust where it came from
+    # THE THROW: ripped up out of the terrace (0.85): chips and dust where it came from; cocked, the fire flaring; his left foot stamped
+    # down a stride ahead (1.92), dust off it; let go (2.0), the fire flaring
     'hurl': [
-        (0.95, 'chips', [64, 0, 8], 0.9, 22),
-        (0.95, 'dust', [64, 0, 10], 54, 10, 'floor'),
-        (2.069, 'sparks', [24, 0, 150], 0.7, 16),
+        (0.85, 'chips', [64, 0, 8], 0.9, 22),
+        (0.85, 'dust', [64, 0, 10], 54, 10, 'floor'),
+        (1.5, 'sparks', [24, 0, 150], 0.7, 16),
+        (1.92, 'ring', [62, 46, 0], 46, 9, 'floor'),
+        (1.92, 'dust', [64, 46, 10], 34, 7, 'floor'),
+        (2.0, 'sparks', [30, 0, 150], 1.0, 22),
     ],
     # THE ROCKSLIDE: his roar, the fire flaring off his mark; both fists down twice (1.60, 2.16): rings, chips, dust
     'rockslide': [
@@ -79,7 +83,7 @@ MOMENTS = {
     # HIS WALK: grit off his feet where each comes down
     'walk': [
         (0.0, 'ring', [44, -36, 0], 34, 7, 'floor'),
-        (1.5, 'ring', [34, 40, 0], 34, 7, 'floor'),
+        (1.0, 'ring', [34, 40, 0], 34, 7, 'floor'),
     ],
     # FALLEN: the fire bursting out of him as he is struck through; going over; shattering along the floor (3.05)
     'die': [
