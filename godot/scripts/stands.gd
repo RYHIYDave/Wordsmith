@@ -51,7 +51,7 @@ const SIDE_UNREAD := 255
 ## and away from him (he is on the room's side of it: a face turned to screen-left with him short of its tile's far row, one
 ## turned to screen-right with him short of its far column) is seen through round him as the rest of that wall is; a back wall
 ## to him, as always, never.
-const FRONT_CORNER := false
+const FRONT_CORNER := true
 static var front_corner := FRONT_CORNER
 
 
