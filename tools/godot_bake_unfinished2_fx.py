@@ -129,6 +129,136 @@ def cracks(R, seed, grow, heat, warn=False):
     return C
 
 
+# THE CRATER (his word, 8 Dec 2026: “He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby punches
+# into the ground with a tiny little crack AOE.  Give him so fucking oomph.”): where his fist or his foot is driven into the terrace, a
+# hollow punched deep into it, its slabs heaved up in a ring round it, tipped in toward it, their broken edges standing out; cracks
+# running out as far as the blow reaches, the fire of him still in them; the terrace's rubble strewn about. Drawn on the game's grain
+# (a game pixel to two of the picture's), lit from the upper left. `k` how far it has burst open (0 to 1), `heat` the fire (1 to 0).
+SIZES = {'slam': 2.2, 'stomp': 4.2, 'fist': 2.8}
+SLAB = [(0xd6, 0xcf, 0xd3), (0xb8, 0xb0, 0xb6), (0x9a, 0x92, 0x9b), (0x7a, 0x72, 0x7e)]
+SIDE = (0x4e, 0x47, 0x5d)
+PIT = [(0x1c, 0x18, 0x24), (0x2a, 0x26, 0x32), (0x3a, 0x34, 0x48)]
+
+
+def crater(R, seed, k, heat):
+    from PIL import ImageDraw
+    W = int(R * 2 * TILE_X * 2 + 80)
+    H = int(R * 2 * TILE_Y * 2 + 120)
+    # (half size: a game pixel each; scaled up at the end)
+    w2, h2 = W // 2, H // 2
+    ox, oy = w2 // 2, h2 // 2 + 10
+    im = Image.new('RGBA', (w2, h2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    sc = lambda x, y, up=0.0: (ox + (x - y) * TILE_X / 2, oy + (x + y) * TILE_Y / 2 - up)
+    rr = R * 0.3
+    # (the cracks first, under all: out to the blow's reach)
+    for pts in crack_paths(R, seed, 12 if R > 3 else 9):
+        m = max(2, int(len(pts) * min(1.0, 0.35 + 0.65 * k)))
+        for j in range(1, m):
+            a, b = pts[j - 1], pts[j]
+            if math.hypot(*b) < rr * 0.9:
+                continue
+            out = j / len(pts)
+            wide = 2 if out < 0.5 else 1
+            d.line([sc(*a), sc(*b)], fill=(0x22, 0x1e, 0x2a) if out < 0.8 else CRACK, width=wide)
+            if heat > 0 and out < 0.25 + 0.75 * heat and j % 2 == 0:
+                hot = heat * (1 - out * 0.5)
+                c = FIRE[4] if hot > 0.8 else FIRE[3] if hot > 0.55 else FIRE[2] if hot > 0.3 else FIRE[1]
+                x0, y0 = sc((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                d.point((x0, y0), fill=c)
+    # (the hollow: punched deep, its far wall lit, its near wall in shadow, its floor black; the fire in its bottom)
+    ring = []
+    for i in range(28):
+        an = i / 28 * math.tau
+        jr = rr * (0.9 + 0.2 * h(seed, i, 61)) * (0.4 + 0.6 * k)
+        ring.append((math.cos(an) * jr, math.sin(an) * jr))
+    d.polygon([sc(*p) for p in ring], fill=SIDE)
+    inner = [(x * 0.78, y * 0.78) for x, y in ring]
+    d.polygon([sc(x, y, -6 * k) for x, y in inner], fill=PIT[1])
+    # (the far wall of the hollow, lit: the arc toward the lower right)
+    far = [p for p in ring if p[0] + p[1] > 0]
+    for x, y in far:
+        d.line([sc(x, y), sc(x * 0.82, y * 0.82, -5 * k)], fill=SLAB[2], width=1)
+    d.polygon([sc(x * 0.5, y * 0.5, -8 * k) for x, y in inner], fill=PIT[0])
+    if heat > 0.2:
+        for i in range(10):
+            an = h(seed, i, 71) * math.tau
+            rq = rr * 0.35 * h(seed, i, 72)
+            d.point(sc(math.cos(an) * rq, math.sin(an) * rq, -8 * k), fill=FIRE[3 if heat > 0.6 else 2])
+    # (THE SLABS, heaved up in a ring round it: each a piece of the terrace, its edge toward the hollow sunk, its outer edge lifted;
+    # nearest last)
+    slabs = []
+    n = 12 if R > 3 else 9
+    for i in range(n):
+        an = (i + 0.4 * h(seed, i, 81)) / n * math.tau
+        dist = rr * (1.05 + 0.5 * h(seed, i, 82))
+        cx, cy = math.cos(an) * dist, math.sin(an) * dist
+        lw = (0.32 + 0.22 * h(seed, i, 83)) * (R / 3.0) ** 0.5
+        ld = (0.22 + 0.16 * h(seed, i, 84)) * (R / 3.0) ** 0.5
+        lift = (7 + 9 * h(seed, i, 85)) * (R / 3.0) ** 0.5 * k
+        slabs.append((cx + cy, an, cx, cy, lw, ld, lift, i))
+    slabs.sort()
+    for _, an, cx, cy, lw, ld, lift, i in slabs:
+        u = (math.cos(an), math.sin(an))
+        t = (-u[1], u[0])
+        tw = (h(seed, i, 86) - 0.5) * 0.6
+        t = (t[0] * math.cos(tw) - t[1] * math.sin(tw), t[0] * math.sin(tw) + t[1] * math.cos(tw))
+        # (its four corners: the inner edge at the floor, the outer lifted)
+        pin = [(cx - u[0] * ld + t[0] * lw, cy - u[1] * ld + t[1] * lw, -1.0), (cx - u[0] * ld - t[0] * lw, cy - u[1] * ld - t[1] * lw, -1.0)]
+        pout = [(cx + u[0] * ld - t[0] * lw, cy + u[1] * ld - t[1] * lw, lift), (cx + u[0] * ld + t[0] * lw, cy + u[1] * ld + t[1] * lw, lift)]
+        top = [sc(x, y, z) for x, y, z in pin + pout]
+        # (its outer face: the break, dark, from the lifted edge down to the floor)
+        face = [sc(*pout[0][:2], pout[0][2]), sc(*pout[1][:2], pout[1][2]), sc(*pout[1][:2], 0), sc(*pout[0][:2], 0)]
+        d.polygon(face, fill=SIDE)
+        # (its top: tipped in toward the hollow; lit as it faces the light from the upper left, along the floor's -x)
+        lit = -u[0] * 0.8 - u[1] * 0.2
+        c = SLAB[0] if lit > 0.45 else SLAB[1] if lit > -0.1 else SLAB[2] if lit > -0.6 else SLAB[3]
+        d.polygon(top, fill=c)
+        d.line([top[2], top[3]], fill=SLAB[0] if lit > -0.3 else SLAB[1], width=1)
+        d.line([top[0], top[1]], fill=SIDE, width=1)
+    # (rubble of it strewn about: bits of the terrace, lit on top)
+    for i in range(int(26 * R / 3)):
+        an = h(seed, i, 91) * math.tau
+        dist = rr * (0.9 + (R / rr - 0.9) * h(seed, i, 92) ** 1.6) * (0.5 + 0.5 * k)
+        x, y = sc(math.cos(an) * dist, math.sin(an) * dist)
+        big = 1 if h(seed, i, 93) < 0.7 else 2
+        d.rectangle([x, y, x + big, y + big - 1], fill=SLAB[2])
+        d.point((x, y), fill=SLAB[0])
+    big = im.resize((w2 * 2, h2 * 2), Image.NEAREST)
+    C = Canvas(w2 * 2, h2 * 2, ox * 2, oy * 2)
+    C.im = big
+    return C
+
+
+# THE QUAKE: the blow's shock rolling out over the terrace, a ring of the cliff's dust thrown up all round and racing out past where
+# it struck, billowing, thinning away (`k` 0 to 1 over half a second).
+def quake(R, k, seed):
+    W = int(R * 2.6 * TILE_X * 2 + 60)
+    H = int(R * 2.6 * TILE_Y * 2 + 140)
+    C = Canvas(W, H, W // 2, H // 2 + 30)
+    go = R * (0.2 + 1.05 * (1 - (1 - k) ** 2.2))
+    n = int(18 + 6 * R)
+    fade = max(0.0, (k - 0.3) / 0.7)
+    for i in range(n):
+        a = (i + h(seed, i, 1) * 0.6) / n * math.tau
+        rr = go * (0.92 + 0.14 * h(seed, i, 2))
+        x, y = scr(math.cos(a) * rr, math.sin(a) * rr)
+        pr = (6 + 9 * h(seed, i, 4)) * (0.7 + 0.9 * k) * (R / 3.0) ** 0.4
+        up = (4 + 16 * h(seed, i, 3) * (1 - k * 0.5)) * (R / 3.0) ** 0.4
+        for gy in range(int(-pr) - 2, int(pr) + 3, 2):
+            for gx in range(int(-pr * 1.3) - 2, int(pr * 1.3) + 3, 2):
+                ang = math.atan2(gy, gx / 1.3)
+                rad = pr * (0.8 + 0.2 * math.sin(ang * 3 + i))
+                if math.hypot(gx / 1.3, gy) > rad:
+                    continue
+                if fade > 0 and BAYER[int((y + gy) // 2) % 4][int((x + gx) // 2) % 4] / 16 < fade:
+                    continue
+                lit = (-gx * 0.6 - gy * 0.8) / max(1, rad)
+                t = 2 if lit > 0.25 else 1 if lit > -0.35 else 0
+                C.cell(x + gx, y + gy - up, DUST[t + (1 if lit > 0.6 else 0)])
+    return C
+
+
 def crash(k, seed):
     # THE CRASH: a ring of the cliff's dust thrown out low along the floor, chips flung up and falling back, thinning (k: 0 to 1)
     R = 1.5
@@ -202,8 +332,23 @@ def main():
     for f in range(21):
         C = crash(f / 20, 31)
         ims.append(('crash_%d' % f, C.im, C.ox, C.oy))
+    # (his blows' craters, warnings and quakes, each at the blow's own reach)
+    for name, R in SIZES.items():
+        sd = {'slam': 23, 'stomp': 17, 'fist': 29}[name]
+        for g, kk in enumerate([0.35, 0.65, 0.88, 1.0]):
+            C = crater(R, sd, kk, 1.0)
+            ims.append(('crater_%s_%d' % (name, g), C.im, C.ox, C.oy))
+        for c in range(4):
+            C = crater(R, sd, 1.0, 0.75 - c * 0.25)
+            ims.append(('crater_%s_%d' % (name, 4 + c), C.im, C.ox, C.oy))
+        for g in range(4):
+            C = cracks(R, sd, (g + 1) / 4, 0, True)
+            ims.append(('warn_%s_%d' % (name, g), C.im, C.ox, C.oy))
+        for f in range(10):
+            C = quake(R, f / 9, sd + 5)
+            ims.append(('quake_%s_%d' % (name, f), C.im, C.ox, C.oy))
     # (laid on one sheet, a shelf at a time, each cut to what is drawn in it)
-    SHEET = 2048
+    SHEET = 4096
     sheet = Image.new('RGBA', (SHEET, SHEET), (0, 0, 0, 0))
     x = y = row = wide = 0
     for name, im, ax, ay in ims:

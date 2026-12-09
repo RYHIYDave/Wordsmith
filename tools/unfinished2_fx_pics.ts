@@ -37,5 +37,13 @@ shot('block_split', [
 for (let k = 0; k < 8; k++) {
   shot(`boulder${k}`, [{ c: [0, 0, 22], half: [22, 21, 20], axis: [1, 0, 0], deg: k * 45, kind: 'raw', seed: 77, ball: true }]);
 }
+/**
+ * (his word, 8 Dec 2026: “Give him so fucking oomph.”) CHUNKS OF THE TERRACE flung up out of the crater where he strikes, tumbling (an
+ * eighth of a turn a picture): broken slabs of its pale stone, hung from 20 up (unfinished_marks.gd CHUNK_Z); and smaller bits.
+ */
+for (let k = 0; k < 8; k++) {
+  shot(`chunk${k}`, [{ c: [0, 0, 20], half: [12, 9, 6], axis: [0.4, 1, 0.3], deg: k * 45, kind: 'brk', seed: 91, yaw: 20, chamfer: [{ n: [1, 0.6, 0.5], d: 9 }, { n: [-0.6, -1, 0.4], d: 8 }] }]);
+  shot(`bit${k}`, [{ c: [0, 0, 20], half: [6, 5, 4], axis: [1, 0.3, 0.5], deg: k * 45, kind: 'brk', seed: 92, yaw: 40, chamfer: [{ n: [1, 1, 1], d: 6 }] }]);
+}
 writeFileSync(`${out}/info.json`, JSON.stringify(info));
 console.log(Object.keys(info).length, 'pictures in', out);

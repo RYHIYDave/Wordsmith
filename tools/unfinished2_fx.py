@@ -44,19 +44,23 @@ MOMENTS = {
         (4.85, 'sparks', [S + 34, 0, 146], 1.9, 72),
         (4.85, 'ring', [S, 0, 0], 112, 18, 'floor'),
     ],
-    # THE FIST SLAM: the fire flaring as it is wound up; where the fist comes down (1.30), the terrace bursting: a ring, chips, dust
+    # THE FIST SLAM: the fire flaring as it is wound up; where the fist comes down (1.5), the terrace bursting: a wide ring, a second
+    # rolling out after it, chips flung high, a cloud of dust (his word, 8 Dec 2026: “Give him so fucking oomph.”)
     'attack': [
-        (1.257, 'sparks', [30, 0, 140], 0.8, 18),
-        (1.5, 'ring', [80, -50, 0], 92, 16, 'floor'),
-        (1.5, 'dust', [82, -50, 14], 50, 9, 'floor'),
-        (1.5, 'chips', [78, -48, 10], 1.0, 22),
+        (1.257, 'sparks', [30, 0, 140], 1.0, 24),
+        (1.5, 'ring', [82, -50, 0], 124, 24, 'floor'),
+        (1.5, 'dust', [84, -50, 16], 86, 14, 'floor'),
+        (1.5, 'chips', [82, -50, 10], 1.8, 44),
+        (1.5, 'sparks', [82, -50, 20], 1.3, 30),
+        (1.6, 'ring', [82, -50, 0], 160, 12, 'floor'),
     ],
     # THE STOMP: the knee up, the fire flaring; the foot through the terrace (1.30): a wide ring, chips flung high
     'stomp': [
-        (1.257, 'sparks', [30, 0, 140], 0.8, 18),
-        (1.5, 'ring', [44, -40, 0], 118, 22, 'floor'),
-        (1.5, 'chips', [44, -40, 6], 1.2, 26),
-        (1.5, 'dust', [46, -40, 10], 46, 8, 'floor'),
+        (1.257, 'sparks', [30, 0, 140], 1.0, 24),
+        (1.5, 'ring', [46, -40, 0], 150, 28, 'floor'),
+        (1.5, 'chips', [46, -40, 6], 2.0, 48),
+        (1.5, 'dust', [48, -40, 12], 96, 16, 'floor'),
+        (1.6, 'ring', [46, -40, 0], 190, 14, 'floor'),
     ],
     # THE THROW: ripped up out of the terrace (0.85): chips and dust where it came from; cocked, the fire flaring; his left foot stamped
     # down a stride ahead (1.92), dust off it; let go (2.0), the fire flaring
@@ -73,9 +77,10 @@ MOMENTS = {
         (1.031, 'ring', [4, 0, 0], 70, 12, 'floor'),
         (1.288, 'sparks', [20, 0, 160], 1.4, 44),
         (1.72, 'arc', [5, 165, 105, 110], 152, -28),
-        (1.85, 'ring', [92, 0, 0], 160, 26, 'floor'),
-        (1.85, 'chips', [92, 0, 8], 1.6, 36),
-        (1.85, 'dust', [94, 0, 14], 70, 12, 'floor'),
+        (1.85, 'ring', [92, 0, 0], 170, 30, 'floor'),
+        (1.85, 'chips', [92, 0, 8], 2.2, 56),
+        (1.85, 'dust', [94, 0, 14], 110, 18, 'floor'),
+        (1.95, 'ring', [92, 0, 0], 205, 14, 'floor'),
         (1.873, 'sparks', [92, 0, 20], 1.2, 30),
         (2.5, 'ring', [92, 0, 0], 110, 18, 'floor'),
         (2.5, 'chips', [92, 0, 8], 1.0, 18),

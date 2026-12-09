@@ -137,30 +137,33 @@ const HALT = keys([[0, walkPose(0)], [0.6, {}]], {});
 // and held, trembling; then down in a flash into the floor before him, his weight thrown after it; held there; drawn back up.
 export const SLAM_HIT = 1.3;
 /** Where the fist comes down, tiles before him and to his left (his right is less than 0). */
-export const SLAM_AT: [number, number] = [76 / TILE, -48 / TILE];
+export const SLAM_AT: [number, number] = [82 / TILE, -50 / TILE];
 const SLAM = keys([
   [0, {}],
   [0.35, { lean: 12, twist: -12, hip: [0, 0, -5], handR: [-10, -92, 64], handL: [30, 92, 70], headUp: -4, wristR: 0, glow: 1.15 }],
-  [1.1, { lean: -10, twist: -30, tilt: 6, hip: [-8, 4, -8], handR: [-34, -54, 274], handL: [48, 104, 118], headUp: 14, wristR: -45, rollR: 95, glow: 1.7 }, 'out'],
-  [1.22, { lean: -12, twist: -32, hip: [-9, 4, -10], handR: [-38, -52, 278], headUp: 16, wristR: -50, glow: 1.85 }],
-  [1.3, { lean: 32, twist: 18, tilt: -4, hip: [14, -4, -16], handR: [76, -48, 20], handL: [-10, 96, 96], headUp: -14, wristR: 30, glow: 2.0 }, 'in'],
-  [1.37, { hip: [15, -4, -21], lean: 34 }, 'out'],
-  [1.72, { lean: 28, hip: [12, -3, -14], handR: [74, -48, 22], wristR: 18, glow: 1.4 }],
+  [1.1, { lean: -14, twist: -36, tilt: 7, hip: [-10, 4, -4], handR: [-36, -54, 274], handL: [52, 104, 124], headUp: 16, wristR: -48, rollR: 95, glow: 1.8 }, 'out'],
+  [1.22, { lean: -16, twist: -38, hip: [-11, 4, -5], handR: [-40, -52, 278], headUp: 18, wristR: -52, glow: 1.95 }],
+  // (HIS WORD, 8 Dec 2026: “He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby punches into the
+  // ground”: the fist DRIVEN INTO the terrace, all of him crashing down after it, a stamp forward under it, the other arm flung back)
+  [1.3, { lean: 44, twist: 22, tilt: -6, hip: [18, -6, -34], handR: [82, -50, -4], handL: [-22, 104, 112], footR: [30, -44, 0], headUp: -16, wristR: 30, glow: 2.3 }, 'in'],
+  [1.37, { hip: [19, -6, -40], lean: 46 }, 'out'],
+  [1.72, { lean: 40, hip: [16, -5, -32], handR: [80, -50, -2], wristR: 22, glow: 1.6 }],
   [2.4, { ...BASE }],
 ]);
 
 // THE STOMP (2.5 s; down at 1.30): his weight thrown onto his left leg, his right knee hauled up high, arms flung wide, held; then the
 // foot driven down through the terrace, all of him dropping after it.
 export const STOMP_HIT = 1.3;
-export const STOMP_AT: [number, number] = [44 / TILE, -40 / TILE];
+export const STOMP_AT: [number, number] = [46 / TILE, -40 / TILE];
 const STOMP = keys([
   [0, {}],
   [0.3, { hip: [0, 6, -6], tilt: 6, lean: 4, handR: [24, -104, 90], handL: [10, 100, 80] }],
-  [1.1, { hip: [-6, 10, 6], tilt: 10, lean: -10, headUp: 10, footR: [34, -42, 74], handR: [20, -128, 168], handL: [4, 128, 158], wristR: -35, wristL: -35, glow: 1.7 }, 'out'],
-  [1.22, { footR: [36, -42, 80], hip: [-7, 10, 8], glow: 1.85 }],
-  [1.3, { footR: [44, -40, 0], hip: [8, 0, -18], tilt: -3, lean: 18, headUp: -10, handR: [40, -100, 60], handL: [30, 104, 54], wristR: 22, wristL: 22, glow: 2.0 }, 'in'],
-  [1.37, { hip: [9, 0, -22] }, 'out'],
-  [1.8, { hip: [6, 0, -12], lean: 14, glow: 1.3 }],
+  [1.1, { hip: [-6, 10, 10], tilt: 11, lean: -12, headUp: 12, footR: [34, -42, 88], handR: [20, -132, 178], handL: [4, 132, 168], wristR: -38, wristL: -38, glow: 1.8 }, 'out'],
+  [1.22, { footR: [36, -42, 94], hip: [-7, 10, 12], glow: 1.95 }],
+  // (the foot DRIVEN THROUGH the terrace, all of him dropping onto it, both fists slammed down with it)
+  [1.3, { footR: [46, -40, -4], hip: [10, 0, -32], tilt: -4, lean: 26, headUp: -14, handR: [44, -104, 40], handL: [34, 108, 36], wristR: 25, wristL: 25, glow: 2.3 }, 'in'],
+  [1.37, { hip: [11, 0, -38] }, 'out'],
+  [1.8, { hip: [8, 0, -24], lean: 20, glow: 1.5 }],
   [2.5, { ...BASE }],
 ]);
 
