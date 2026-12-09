@@ -70,7 +70,9 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	"rshadow": preload("res://scripts/act3/marks20.gd"), "rshade": preload("res://scripts/act3/marks20.gd"),
 	"moth": preload("res://scripts/act3/moth_marks.gd"),
 	# (endless mode's final boss: act3/ws_marks.gd, drawn by act3/ws_paint.gd)
-	"wsboss": preload("res://scripts/act3/ws_marks.gd")}
+	"wsboss": preload("res://scripts/act3/ws_marks.gd"),
+	# (floor 2's wall climbers: the pink mark where one will land, its landing's dust: climber_marks.gd)
+	"climber": preload("res://scripts/climber_marks.gd")}
 
 
 static func _own(p: Dictionary):

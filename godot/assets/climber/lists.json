@@ -1,0 +1,51 @@
+{
+ "climber8": {
+  "sides": 8,
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10
+   },
+   {
+    "name": "walk",
+    "fps": 14
+   },
+   {
+    "name": "attack",
+    "fps": 30
+   },
+   {
+    "name": "die",
+    "fps": 20
+   },
+   {
+    "name": "reel",
+    "fps": 30
+   },
+   {
+    "name": "climb",
+    "fps": 20
+   },
+   {
+    "name": "perch",
+    "fps": 10
+   },
+   {
+    "name": "skitter",
+    "fps": 16
+   },
+   {
+    "name": "leap",
+    "fps": 30
+   },
+   {
+    "name": "fall",
+    "fps": 20
+   },
+   {
+    "name": "land",
+    "fps": 30
+   }
+  ]
+ }
+}

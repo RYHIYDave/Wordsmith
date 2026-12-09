@@ -44,6 +44,9 @@ func _draw() -> void:
 				continue
 			if m._sprite == null or not m._sprite.visible:
 				continue
+			# (none under one up on a wall or behind it: floor 2's wall climbers, climber.gd shadowless)
+			if m.h2 != null and m.h2.has_method("shadowless") and m.h2.shadowless(m):
+				continue
 			if m.named() or m.boss:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
