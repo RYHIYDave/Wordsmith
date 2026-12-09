@@ -1101,9 +1101,9 @@ export function headLow(fist: V3, m: V3, face: V3, grip: number): number {
 }
 /** His right arm as he stands: his upper arm's way (his chest's own lengths), his forearm's way, and the way along the floor the mallet
  * leans out from his fist. */
-const REST_UP: V3 = [0.14, -0.2, -1];
-const REST_FORE: V3 = norm([0.28, -0.1, -1]);
-const REST_OUT: V3 = norm([0.95, -0.3, 0]);
+const REST_UP: V3 = [0.25, -0.12, -1];
+const REST_FORE: V3 = norm([0.55, -0.08, -0.85]);
+const REST_OUT: V3 = norm([0.95, -0.25, 0]);
 /** His chisel-fist as he stands, and the chisel's way from it (point down). */
 const REST_CHISEL_FIST: V3 = [15, 17, 64];
 const REST_CHISEL: V3 = norm([-0.12, 0.02, -1]);
@@ -1138,6 +1138,7 @@ export function fmStill(t0: number, second = false): FmPose {
   const sw = Math.sin(w);
   const hip: V3 = [0.6 * Math.sin(w * 2), 3.2 * sw, -0.6 - br * 0.9];
   let q: FmPose = {
+    chiselLong: CARVE_CHISEL_LONG,
     ...FM_STAND,
     breath: br * (second ? 1.4 : 1),
     hip,
@@ -1177,8 +1178,8 @@ const UP: V3 = [0, 0, 1];
 /** The chisel's lean: `CARVE_TILT` from straight up, its butt leant toward `CARVE_LEAN` degrees to his left of forward. The line the
  * mallet swings in: through the chisel's butt, holding the chisel's own line (so the mallet's face comes square onto the butt) and
  * his right shoulder as it is at the impact (so his arm swings in it, as a real arm swings a hammer). */
-const CARVE_TILT = 6;
-const CARVE_LEAN = 170;
+const CARVE_TILT = 6.5;
+const CARVE_LEAN = 206.7;
 const CARVE_UPW: V3 = add(mul(UP, Math.cos(CARVE_TILT * D)), mul([Math.cos(CARVE_LEAN * D), Math.sin(CARVE_LEAN * D), 0], Math.sin(CARVE_TILT * D)));
 /** The line's way along (from his shoulder's side to the butt, square to the chisel) and its own square; worked out once. */
 let LINE: { on: V3; n: V3 } | null = null;
@@ -1196,8 +1197,11 @@ export const carveLine = (): { on: V3; upw: V3; n: V3 } => ({ ...line(), upw: CA
 const inLine = (a: number): V3 => add(mul(line().on, Math.cos(a * D)), mul(CARVE_UPW, Math.sin(a * D)));
 export const CARVE_CHISEL: V3 = mul(CARVE_UPW, -1);
 /** Where the chisel's point is set on the floor, and how far the blow drives it in. */
-export const CARVE_AT: V3 = [52, 1, 0];
+export const CARVE_AT: V3 = [61, 13.9, 0];
 export const CARVE_SINK = 3;
+/** The long point chisel he carves with (its point this far from his fist), so his fist holds it high and the blow lands clear of
+ * his body. */
+export const CARVE_CHISEL_LONG = 34;
 /** Where his left elbow goes as he holds the chisel (in his chest's frame): out to his side, so his forearm comes across to it. */
 const CHISEL_ELBOW: V3 = [-0.7, 0.5, -0.5];
 /** How long the blow is; its moments, for its pictures. */
@@ -1245,23 +1249,23 @@ const CK = (t: number, e: Ease, body: Body, footL: V3, au: number, af: number, w
 const FOOT_IN: V3 = [27, 16, 5];
 const CARVE_KEYS: readonly CarveKey[] = [
   // (b) set the chisel: his left foot stepping in, the mallet up out of the floor before him
-  CK(0.3, 'io', [[9, 2, -18], 36, 12, -18, 1, -16, -16, 8], [15, 15.5, 12], -95, -20, -10),
-  CK(0.5, 'out', [[12, 3, -28], 46, 18, -30, 4, -24, -22, 14], FOOT_IN, -85, -5, 5),
-  CK(0.62, 'io', [[12, 3, -28.5], 47, 18, -31, 4, -24, -23, 14], FOOT_IN, -84, -2, 8),
+  CK(0.3, 'io', [[8, 2, -10], 30, 14, -14, 0, -14, -8, 6], [15, 15.5, 12], -95, -20, -10),
+  CK(0.5, 'out', [[8, 3, -14], 40, 30, -30, 2, -24, -6, 12], FOOT_IN, -85, -5, 5),
+  CK(0.62, 'io', [[8, 3, -14.5], 41, 30, -31, 2, -24, -6, 12], FOOT_IN, -84, -2, 8),
   // (c) the wind-up: his elbow going up, his forearm folding up and back, his wrist cocking; his body coiling right
-  CK(0.86, 'io', [[11, 2, -27], 26, 16, -44, -8, -27, -20, 18], FOOT_IN, 25, 100, 25),
+  CK(0.86, 'io', [[6, 2, -12], 24, 24, -44, 0, -27, 0, 14], FOOT_IN, 25, 100, 25),
   // (d) the top: his elbow high, the mallet's head hung behind his shoulder; held
-  CK(1.06, 'out', [[10, 1, -26], 20, 14, -50, -10, -27, -18, 20], FOOT_IN, 68, 135, 40),
-  CK(1.3, 'io', [[10, 1, -26.5], 20, 14, -51, -10, -27, -18, 20], FOOT_IN, 69, 137, 40),
+  CK(1.06, 'out', [[5, 1, -11], 16, 20, -52, -2, -28, 4, 16], FOOT_IN, 68, 135, 40),
+  CK(1.3, 'io', [[5, 1, -11.5], 16, 20, -53, -2, -28, 4, 16], FOOT_IN, 69, 137, 40),
   // (e) the strike: his shoulder driving, his elbow opening, his wrist still cocked (it snaps last, into the impact)
-  CK(1.367, 'lin', [[14, 0.5, -27.5], 23, 18, -40, -12, -27, -18, 15], FOOT_IN, -40, 5, 40),
+  CK(1.367, 'lin', [[5, 0.5, -10.5], 26, 28, -46, 0, -29, 2, 12], FOOT_IN, -40, -40, 10),
 ];
 /** The impact's body. */
-const HIT_BODY: Body = [[20, 0, -28], 26, 26, -37, -20, -27, -18, 14];
+const HIT_BODY: Body = [[4.8, 0, -10.1], 30.6, 31.2, -44.4, 1.4, -29.1, 0, 10];
 /** And the recovery's keys, from the impact's hold. */
 const CARVE_BACK: readonly CarveKey[] = [
-  CK(1.95, 'io', [[14, 2, -27], 28, 18, -32, -8, -22, -16, 12], FOOT_IN, -80, 0, 5),
-  CK(2.0, 'io', [[12, 2, -26], 28, 16, -30, -6, -18, -15, 10], FOOT_IN, -82, -5, 0),
+  CK(1.95, 'io', [[5, 2, -11], 32, 28, -38, 0, -27, -2, 10], FOOT_IN, -80, 0, 5),
+  CK(2.0, 'io', [[5, 2, -11], 30, 26, -32, 0, -18, -2, 8], FOOT_IN, -82, -5, 0),
 ];
 
 /** Numbers eased from one key to the next. */
@@ -1287,6 +1291,7 @@ function carveBetween(a: CarveKey, b: CarveKey, k: number): CarveKey {
 function carveBody(k: CarveKey, t: number): FmPose {
   return {
     ...FM_STAND,
+    chiselLong: CARVE_CHISEL_LONG,
     breath: (0.5 + 0.5 * Math.sin(t * 2.6)) * clamp01(Math.min(t, SMASH_LONG - t) / 0.3),
     hip: k.hip,
     lean: k.lean,
@@ -1307,7 +1312,7 @@ function chiselPointAt(t: number): V3 {
 }
 /** The chisel's butt's end (where the mallet's face meets it), its point at `pt`. */
 export function carveButt(pt: V3): V3 {
-  return sub(pt, mul(CARVE_CHISEL, CHISEL + BUTT + 3 + 2.5));
+  return sub(pt, mul(CARVE_CHISEL, CARVE_CHISEL_LONG + BUTT + 3 + 2.5));
 }
 /** HIS RIGHT ARM IN THE LINE (`au`, `af` his upper arm's and forearm's angles in it, `w` his wrist's bend): his elbow set in the line
  * through the butt (his upper arm slanting into it from his shoulder), his forearm, his hand and the haft in it. */
@@ -1383,7 +1388,7 @@ function carveAt(t: number): CarveKey {
 /** His chisel-fist and the chisel's way when its point is not on the floor: held before him as he stands, then brought down onto its
  * spot point first; after the blow, pulled out along its own line and brought back before him. */
 function chiselCarried(t: number, q: FmPose): { fist: V3; c: V3 } {
-  const set = { fist: sub(CARVE_AT, mul(CARVE_CHISEL, CHISEL)), c: CARVE_CHISEL };
+  const set = { fist: sub(CARVE_AT, mul(CARVE_CHISEL, CARVE_CHISEL_LONG)), c: CARVE_CHISEL };
   const rest = { fist: add(REST_CHISEL_FIST, mul(q.hip, 0.6)), c: REST_CHISEL };
   if (t < PLANT[0]) {
     const k = smooth((t - 0.08) / (PLANT[0] - 0.08));
@@ -1420,7 +1425,7 @@ export function fmSmash(t0: number): FmPose {
   // HIS LEFT ARM: the chisel's point on the floor (driven in by the blow), his arm braced on it; or carried
   const planted = t >= PLANT[0] && t <= PLANT[1];
   const pt = chiselPointAt(t);
-  const cl = planted ? { fist: sub(pt, mul(CARVE_CHISEL, CHISEL)), c: CARVE_CHISEL } : chiselCarried(t, q);
+  const cl = planted ? { fist: sub(pt, mul(CARVE_CHISEL, CARVE_CHISEL_LONG)), c: CARVE_CHISEL } : chiselCarried(t, q);
   if (!planted) {
     // (carried, the chisel never goes further from his shoulder than his arm reaches: it waits for his body to come down to it)
     const S = shoulderOf(q, 1);

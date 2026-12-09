@@ -48,6 +48,8 @@ export const TILE3 = 39.191835884530846;
 // HIS COLOURS
 /** His stone: the quarry's dark seam, a blue-grey slate, finished smooth (the quarry's own stone is pale: art/floor6.ts STONE). */
 export const SLATE: Ramp = ['#141824', '#232a3c', '#36405a', '#506079', '#71829e'];
+/** His fists' stone: a step lighter than the rest of him. */
+export const HAND_SLATE: Ramp = ['#1a2030', '#36405a', '#55657f', '#7486a2', '#9aabc4'];
 /** His apron, carved in a darker vein of the same stone. */
 const APRON: Ramp = ['#14131c', '#22212e', '#353447', '#4c4b62', '#67667e'];
 /** Iron: his chisel, his collar, the mallet's bands, his wedges. */
@@ -94,6 +96,8 @@ export interface FmPose {
   hipLean?: number;
   hipTwist?: number;
   hipRoll?: number;
+  /** How far his chisel's point is from his fist, where a pose holds it otherwise than `CHISEL` (the carver's blow holds a long one). */
+  chiselLong?: number;
   /** His head thrown back, degrees; turned to his left, degrees. */
   headUp: number;
   headTurn: number;
@@ -359,7 +363,7 @@ export function chiselButt(Q: FmPose): V3 {
 }
 export function chiselPoint(Q: FmPose): V3 {
   const g = add(inReach(Q, 1, Q.handL), Q.hip);
-  return add(g, mul(norm(Q.chisel), CHISEL));
+  return add(g, mul(norm(Q.chisel), Q.chiselLong ?? CHISEL));
 }
 
 /** A frame for the figure: forward, to its left, up, built facing the eye's lower right turned by `yaw` degrees. */
@@ -656,12 +660,15 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
   const C3 = axesOf(T);
   const ball = sc.mat({ ramp: SLATE, paint: (h) => (h.tone >= 3 && anchor(h)[2] < -1 ? shadeOf(SLATE, h.tone - 1) : null) });
   // (his hands' own stone: a dark groove cut between each finger and the next, the light caught on the row of his knuckles)
+  // (his fists a step lighter than the rest of him, their tops lighter still, so a fist reads as a fist against his own stone; the
+  // grooves between his fingers dark)
   const handStone = sc.mat({
-    ramp: SLATE,
+    ramp: HAND_SLATE,
     paint: (h) => {
       const hf = (h.prim as unknown as { hf?: { o: V3; y: V3; w: number } }).hf;
-      if (hf && Math.abs(dot3(sub(h.p, hf.o), hf.y)) > hf.w - 0.5) return shadeOf(SLATE, Math.min(h.tone - 1, 1));
-      if (h.prim.tag === 'knuckle' && h.tone >= 3) return SLATE[4];
+      if (hf && Math.abs(dot3(sub(h.p, hf.o), hf.y)) > hf.w - 0.5) return shadeOf(HAND_SLATE, Math.min(h.tone - 1, 1));
+      if (h.prim.tag === 'knuckle' && h.tone >= 2) return HAND_SLATE[4];
+      if (h.n[2] > 0.45 && h.tone >= 2) return HAND_SLATE[4];
       return null;
     },
   });
@@ -734,10 +741,11 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     sc.cone(handStone, 'thumb' + sd, W(t1), W(t2), 1.35, 1.1, 0.3, more({ tag: 'thumb' }));
     if (s > 0) {
       // THE CHISEL, held fast in his fist: its iron butt out of the thumb's end of it, its bar out of the other, tapering to its point
-      const tip = add(fist, mul(tool, CHISEL));
+      const CL = Q.chiselLong ?? CHISEL;
+      const tip = add(fist, mul(tool, CL));
       sc.cone(iron, 'chisel', W(add(fist, mul(tool, -BUTT - 3))), W(add(fist, mul(tool, -4.2))), 2.5, 2.3, 0.3, more({ tag: 'butt' }));
-      sc.cone(iron, 'chisel', W(add(fist, mul(tool, -4.2))), W(add(fist, mul(tool, CHISEL - 6))), 2.0, 1.7, 0.4, more());
-      sc.cone(ironGlow, 'chisel', W(add(fist, mul(tool, CHISEL - 6.5))), W(tip), 1.8, 0.35, 0.3, more());
+      sc.cone(iron, 'chisel', W(add(fist, mul(tool, -4.2))), W(add(fist, mul(tool, CL - 6))), 2.0, 1.7, 0.4, more());
+      sc.cone(ironGlow, 'chisel', W(add(fist, mul(tool, CL - 6.5))), W(tip), 1.8, 0.35, 0.3, more());
       // (a fistful of wedges, plug and feathers, bristling from it)
       for (let k = 0; k < Q.wedges; k++) {
         const a = (k - (Q.wedges - 1) / 2) * 0.55;
