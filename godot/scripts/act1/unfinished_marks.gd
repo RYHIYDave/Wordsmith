@@ -41,6 +41,10 @@ const BLACK := Color("#07050a")
 const FX2 := "res://assets/fx/uf2fx"
 ## (his boulder's round, his own lengths: 22; how far it rolls an eighth of a turn, tiles)
 const ROUND2 := 2.0 * PI * 22.0 / TILE3
+## (his chunks of the terrace hung from 20 of his lengths up in their pictures: tools/unfinished2_fx_pics.ts; the fall of a flung
+## one, his lengths a second each second)
+const CHUNK_Z := 20.0
+const FLING_G := 1250.0
 static var _fx2 = null
 static var _tex2: Texture2D = null
 
@@ -62,7 +66,7 @@ static func _pic2(P, name: String, at: Vector2, tint := Color(1, 1, 1, 1)) -> vo
 
 
 ## One of his own pictures standing among the figures for a mark (kept under `key`, gone with it): as perils.gd _film_set sets one.
-static func _stand2(P, p: Dictionary, key: String, name: String, at: Vector2, depth: float, flip := false, high := 0.0) -> void:
+static func _stand2(P, p: Dictionary, key: String, name: String, at: Vector2, depth: float, flip := false, high := 0.0, alpha := 1.0) -> void:
 	var q = fx2()["pics"].get(name)
 	if q == null or _tex2 == null or P.stands == null:
 		_hide(p, key)
@@ -76,6 +80,7 @@ static func _stand2(P, p: Dictionary, key: String, name: String, at: Vector2, de
 	s.texture = _tex2
 	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	s.flip_h = flip
+	s.modulate = Color(1, 1, 1, alpha)
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = Vector2(-(float(q[4]) + float(q[2])) if flip else float(q[4]), float(q[5]) + scr.y - depth * 16.0 - 2.0 * high)
 
@@ -119,6 +124,22 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
 			if UFR.move_of(a) != "slam" or float(src.h2.act["t"]) >= float(a["hit"]):
 				return false
+		"unfinished:smash":
+			if src == null or not is_instance_valid(src) or src.dead or src.state != "act" or src.h2.act == null:
+				return false
+			var a: Dictionary = src.h2.acts()[src.h2.act["i"]]
+			if UFR.move_of(a) != "rockslide" or float(src.h2.act["t"]) >= float(UFR.uf()["slide"]["hits"][0]):
+				return false
+		"unfinished:fall":
+			# (a rock off the cliff: it strikes as it lands, once)
+			if int(p["done"]) == 0 and t >= float(p["hit"]):
+				p["done"] = 1
+				var F: Dictionary = UFR.UF_2["fall"]
+				if h.distance_to(at) <= float(F["r"]) + A1.HERO_R * 0.5 and hero.alive and A1.open_to(hero):
+					P._hurt(p, p["dmg"], at)
+					A1.knock(hero, at, 0.8)
+				hero.kick(3.0)
+				P.sfx.play("slam", linear_to_db(0.45))
 		"unfinished:block":
 			var H: Dictionary = UFR.uf()["hurl"]
 			if int(p["done"]) == 0 and t >= float(p["hit"]):
@@ -262,6 +283,50 @@ static func stands(P, p: Dictionary) -> void:
 static func _stands2(P, p: Dictionary, t: float) -> void:
 	var H: Dictionary = UFR.uf()["hurl"]
 	match str(p["a1"]):
+		"unfinished:quake":
+			# CHUNKS OF THE TERRACE flung high out of the crater, tumbling; down, a bounce, lying, gone
+			var R: float = UFR.UF_2["quake"]["reach"][p["size"]] if UFR.UF_2["quake"].has("reach") else 2.5
+			var sd: int = int(p.get("seed", 0))
+			for i in int(p["n"]):
+				var key := "fx_c%d" % i
+				var hz := fmod(sin(float(sd + i) * 12.9898) * 43758.5453, 1.0)
+				hz = absf(hz)
+				var an := (float(i) + hz * 0.8) / float(p["n"]) * TAU
+				var vz := 380.0 + 300.0 * fmod(hz * 7.31, 1.0)
+				var fly := 2.0 * vz / FLING_G
+				var far := R * (0.45 + 0.55 * fmod(hz * 3.17, 1.0))
+				var big := fmod(hz * 5.71, 1.0) < 0.55
+				var tt := t
+				var z := 0.0
+				var d := far
+				if tt < fly:
+					z = vz * tt - 0.5 * FLING_G * tt * tt
+					d = far * tt / fly
+				elif tt < fly * 1.3:
+					# (one bounce, low)
+					var b := tt - fly
+					var vb := vz * 0.22
+					z = maxf(0.0, vb * b - 0.5 * FLING_G * b * b)
+					d = far * (1.0 + 0.12 * b / (fly * 0.3))
+				else:
+					d = far * 1.12
+				if tt > fly + 2.2:
+					_hide(p, key)
+					continue
+				var w := Vector2(p["x"], p["y"]) + Vector2(cos(an), sin(an)) * d
+				var spin := floori(tt * 16.0 + float(i) * 3.0) % 8 if tt < fly * 1.3 else i % 8
+				var fade := 1.0 - A1.clamp01((tt - fly - 1.6) / 0.6)
+				_stand2(P, p, key, ("chunk%d" if big else "bit%d") % spin, w, w.x + w.y, false, z / 2.0 - CHUNK_Z * 0.3, fade)
+		"unfinished:fall":
+			# A ROCK OFF THE CLIFF: dropping out of the sky the last moment before it lands, shattering as it does
+			var F: Dictionary = UFR.UF_2["fall"]
+			var hit: float = p["hit"]
+			if t < hit - float(F["drop"]) or t >= hit:
+				_hide(p, "fx_stand")
+				return
+			var u := A1.clamp01((t - (hit - float(F["drop"]))) / float(F["drop"]))
+			var at := Vector2(p["x"], p["y"])
+			_stand2(P, p, "fx_stand", "boulder%d" % (int(p.get("seed", 0)) % 8), at, at.x + at.y, false, float(F["sky"]) * (1.0 - u * u))
 		"unfinished:block":
 			if int(p["done"]) == 0:
 				if t < float(p["c"]):
@@ -366,8 +431,36 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 				return
 			var pulse := 0.85 + 0.15 * sin(P._clock * 18.0)
 			if not stomp:
-				_shadow2(P, o, k, float(S["r"]) * 16.0)
-			_pic2(P, ("warn_%d" if stomp else "warn_s_%d") % mini(3, floori(k * 4.5)), o, Color(1, 1, 1, (0.35 + 0.55 * k) * pulse))
+				_shadow2(P, o, k, 22.0)
+			_pic2(P, ("warn_stomp_%d" if stomp else "warn_slam_%d") % mini(3, floori(k * 4.5)), o, Color(1, 1, 1, (0.35 + 0.55 * k) * pulse))
+		"unfinished:smash":
+			# (where his clasped fists will come down: the cracks racing out, glowing, as they are swung up over his head)
+			if src == null or not is_instance_valid(src) or src.h2.act == null:
+				return
+			var S: Dictionary = U["slide"]
+			var T: float = src.h2.act["t"]
+			var o := A1.beside(src.world, src.face, src.h2.act["hand"], S["fist"][0], S["fist"][1])
+			var k := A1.clamp01((T - 0.9) / (float(S["hits"][0]) - 0.95))
+			if k <= 0.0:
+				return
+			_shadow2(P, o, k, 26.0)
+			_pic2(P, "warn_fist_%d" % mini(3, floori(k * 4.5)), o, Color(1, 1, 1, (0.35 + 0.55 * k) * (0.85 + 0.15 * sin(P._clock * 18.0))))
+		"unfinished:quake":
+			# THE CRATER, burst open in a flash, its fire cooling, lying, fading at the last; THE QUAKE rolling out over the first half second
+			var sz: String = p["size"]
+			var n := mini(3, floori(t / 0.04)) if t < 0.16 else mini(7, 4 + floori((t - 0.16) / 0.6))
+			_pic2(P, "crater_%s_%d" % [sz, n], at, Color(1, 1, 1, A1.clamp01((float(p["dur"]) - t) / 1.5)))
+			if t < 0.5:
+				_pic2(P, "quake_%s_%d" % [sz, mini(9, floori(t * 20.0))], at)
+		"unfinished:fall":
+			# ITS SHADOW where it will land, darker and wider as it comes; its crash as it does
+			if t < 0.0:
+				return
+			var hit: float = p["hit"]
+			if t < hit:
+				_shadow2(P, at, A1.clamp01(t / hit), 20.0)
+			else:
+				_crash2(P, at, t - hit)
 		"unfinished:cracks":
 			# THE TERRACE CRACKED under his foot or his fist: opening, its fire cooling, lying; fading at the last (1.5 s)
 			var big: bool = not p.get("small", false)

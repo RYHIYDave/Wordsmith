@@ -82,10 +82,19 @@ const UF := {
 ## while he tears out), his pictures 5.7 s; two slabs of the cliff thrown out as cover, 2.4 tiles before him and 2.2 to either side)
 const UF_2 := {
 	"freeAt": 0.0, "turn": 0.0,
-	"slam": {"fist": [1.94, -1.22], "skid": [2.24, -1.26], "r": 1.35, "warnFrom": 0.45},
-	"stomp": {"at": [1.12, -1.02], "r": 3.3, "warnFrom": 0.5, "cracks": 7.0},
+	"slam": {"fist": [2.09, -1.28], "skid": [2.4, -1.32], "r": 2.2, "warnFrom": 0.45},
+	"stomp": {"at": [1.17, -1.02], "r": 4.2, "warnFrom": 0.5, "cracks": 7.0},
+	## HIS BLOWS' WEIGHT (his word, 8 Dec 2026: “He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby
+	## punches into the ground with a tiny little crack AOE.  Give him so fucking oomph.  He’s unleashing his rage upon the player and
+	## the ground.  He’s hitting the mountain hard enough to cause an avalanche.  Show me how strong he is.”): where each comes down, a
+	## crater as wide as it reaches, the quake rolling out, chunks of the terrace flung high (`chunks`), the screen kicked (`kick`),
+	## the game held a tenth of a second (the art rulebook's Movement 7); and THE AVALANCHE: rocks shaken off the quarry's cliffs coming
+	## down round the hero (`rocks`), each its shadow first (`warn` s), falling the last `drop` s from `sky` game pixels up, striking
+	## within `r` tiles; the first where he stands, the rest within `near` tiles of him.
+	"quake": {"slam": {"chunks": 7, "kick": 13.0, "rocks": 3}, "stomp": {"chunks": 10, "kick": 16.0, "rocks": 5}, "fist": {"chunks": 9, "kick": 15.0, "rocks": 0}, "lasts": 7.0, "hold": 0.1, "reach": {"slam": 2.2, "stomp": 4.2, "fist": 2.8}},
+	"fall": {"warn": 0.95, "drop": 0.42, "sky": 340.0, "r": 0.9, "dmg": 1.6, "near": 2.8, "first": 0.35, "gap": 0.24},
 	"hurl": {"tear": 0.85, "aim": 1.5, "from": [2.9, -1.1, 5.6], "least": 4.0, "most": 10.0, "wide": 0.8, "r": 1.1, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
-	"slide": {"hits": [1.85, 2.5], "laid": [1.1, 1.85], "apart": 2.6, "waves": [[0, -2, 2, -4, 4], [-1, 1, -3, 3, -5, 5]], "speed": 5.0, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 2.4},
+	"slide": {"fist": [2.35, 0.0], "fistR": 2.6, "fistDmg": 3.0, "hits": [1.85, 2.5], "laid": [1.1, 1.85], "apart": 2.6, "waves": [[0, -2, 2, -4, 4], [-1, 1, -3, 3, -5, 5]], "speed": 5.0, "r": 0.62, "drop": 0.25, "back": 18.0, "far": 26.0, "burst": 0.6, "clear": 2.4},
 	"tear": {"r": 2.8, "step": 1.5, "lands": 3.86, "beats": [0.5, 0.85, 1.15, 1.45, 1.85, 2.42, 3.0, 3.22, 3.62, 3.86, 4.85], "kicks": [2, 2, 3, 3, 6, 7, 6, 9, 6, 12, 8], "slabs": [[2.4, -2.2], [2.4, 2.2]]},
 }
 ## (his acts made again: a giant's, slow to come and crushing where they land; his opening, which his rules bring as the hero comes into
@@ -281,6 +290,9 @@ func start(m, a: Dictionary, hero) -> void:
 		# hero, so that they come across between it and him, not through it)
 		var u: Vector2 = hero.world - m.world
 		act["a"] = 1 if absf(u.x) > absf(u.y) else 0
+		if UF2:
+			# (made again: where his clasped fists will come down, marked while they are swung up over his head: unfinished_marks.gd)
+			peril(m, "unfinished:smash", m.world, {"dur": 1e9})
 	elif mv == "stomp":
 		# (its ring of warning on the floor, while its knee is up: unfinished_marks.gd)
 		peril(m, "unfinished:stomp", m.world, {"dur": 1e9})
@@ -311,10 +323,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				blow(m, hero, a["dmg"])
 				knock(hero, beside(m.world, m.face, act["hand"], f.x, f.y), 0.7)
 			if UF2:
-				# (made again: the terrace cracked where his fist came down; the screen kicked harder)
-				peril(m, "unfinished:cracks", beside(m.world, m.face, act["hand"], f.x, f.y), {"dur": 5.0, "small": true})
-				hero.kick(6.0)
-			hero.kick(4.0)
+				_impact(m, hero, beside(m.world, m.face, act["hand"], f.x, f.y), "slam")
+			else:
+				hero.kick(4.0)
 			sound(m, "slam", 0.8)
 		"stomp":
 			if not crossed(t0, t1, a["hit"]):
@@ -324,8 +335,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if h.distance_to(c) <= float(S["r"]) + HERO_R * 0.5:
 				blow(m, hero, a["dmg"])
 				knock(hero, c, 1.0)
-			peril(m, "unfinished:cracks", c, {"dur": S["cracks"]})
-			hero.kick(7.0)
+			if UF2:
+				_impact(m, hero, c, "stomp")
+			else:
+				peril(m, "unfinished:cracks", c, {"dur": S["cracks"]})
+				hero.kick(7.0)
 			sound(m, "slam", 1.0)
 		"hurl":
 			var H: Dictionary = uf()["hurl"]
@@ -350,7 +364,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					_lay_lanes(m, hero, w, way, float(S["hits"][w]) - T, m._roll() * float(a["dmg"]))
 			for T in S["hits"]:
 				if crossed(t0, t1, T):
-					hero.kick(6.0)
+					if UF2 and T == S["hits"][0]:
+						# (made again: his clasped fists come down on the terrace before him: what is under them struck, the crater, the quake)
+						var fp := beside(m.world, m.face, act["hand"], S["fist"][0], S["fist"][1])
+						if h.distance_to(fp) <= float(S["fistR"]) + HERO_R * 0.5:
+							blow(m, hero, S["fistDmg"])
+							knock(hero, fp, 1.0)
+						_impact(m, hero, fp, "fist")
+					else:
+						hero.kick(6.0)
 					sound(m, "slam", 1.0)
 		"tear":
 			if UF2:
@@ -495,6 +517,45 @@ func _aim_of(m, hero) -> Vector2:
 
 static func _walk_at(m, p: Vector2) -> bool:
 	return m.mgr.map.walkable(floori(p.x), floori(p.y))
+
+
+## (MADE AGAIN) One of his blows coming down at `at`: the crater, the quake, the chunks flung (unfinished_marks.gd), the screen kicked,
+## the game held; and the avalanche it shakes off the cliffs.
+func _impact(m, hero, at: Vector2, size: String) -> void:
+	var Q: Dictionary = UF_2["quake"]
+	var k: Dictionary = Q[size]
+	peril(m, "unfinished:quake", at, {"dur": Q["lasts"], "size": size, "n": k["chunks"], "seed": randi() % 1000})
+	hero.kick(float(k["kick"]))
+	if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
+		m.mgr.fx.hold_for(float(Q["hold"]))
+	sound(m, "explode", 0.7)
+	_avalanche(m, hero, int(k["rocks"]))
+
+
+## THE AVALANCHE: `n` rocks shaken off the quarry's cliffs, coming down round the hero, the first where he stands.
+func _avalanche(m, hero, n: int) -> void:
+	var F: Dictionary = UF_2["fall"]
+	var placed: Array[Vector2] = []
+	for i in n:
+		var at: Vector2 = hero.world
+		if i > 0:
+			for _try in 12:
+				var an := randf() * TAU
+				var q: Vector2 = hero.world + Vector2(cos(an), sin(an)) * randf_range(0.9, float(F["near"]))
+				if not _walk_at(m, q):
+					continue
+				var apart := true
+				for o in placed:
+					if o.distance_to(q) < 1.3:
+						apart = false
+				if apart:
+					at = q
+					break
+		if not _walk_at(m, at):
+			continue
+		placed.append(at)
+		var delay: float = float(F["first"]) + float(F["gap"]) * i
+		peril(m, "unfinished:fall", at, {"t": -delay, "hit": F["warn"], "dur": float(F["warn"]) + 1.6, "dmg": m._roll() * float(F["dmg"]), "seed": randi() % 1000})
 
 
 ## layLanes: THE ROCKSLIDE'S LANES of one wave, laid along `way` on the floor, each its boulder coming down `at` seconds from now.

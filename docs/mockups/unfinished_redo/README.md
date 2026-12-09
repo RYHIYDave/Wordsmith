@@ -27,6 +27,7 @@ to the films; `--uf2=1` turns it on for a run.
 - The second film in the game (`quarry_boss_in_game_2.mp4`), asked to switch him on: “The block throw is bad.  It’s just the hammerfist with a stone in his hand.  This isn’t that difficult.  And his walk is too slow”. Read as: a real throw (the block ripped up, swung back past his shoulder on one hand, his body twisted away, a step and a whip, let go in front, the arm following through across him), and a quicker walk, his steps and his ground both.
 - Then, the same evening: “We have new animation rules.”, and asked where, “It was just updated”: the art rulebook's Movement 10, real fists and wrists (main, 8e19098f). Checked against it before the next film: his hands made real hands, his wrists bending, his arms never stretched, the block fixed in his hand.
 - The film with the real throw (`quarry_boss_in_game_4.mp4`), asked to switch him on: “The off throwing arm bends in a very weird way”. Read as his left arm, the one that does not throw: redone so it rises off the block to point at the hero, nearly straight, its elbow under it, and is pulled in hard to his chest as he whips round, kept tucked through the follow-through (`quarry_boss_in_game_5.mp4`).
+- The throw up close (`quarry_boss_throw_close.mp4`), asked to switch him on: “Better, the hits need more.  He’s what, 30ft tall, weighs as much as a building, yet he throws these little baby punches into the ground with a tiny little crack AOE.  Give him so fucking oomph.  He’s unleashing his rage upon the player and the ground.  He’s hitting the mountain hard enough to cause an avalanche.  Show me how strong he is.” Read as: every blow on the ground to look like a building came down: the fist and the foot driven deep with all his weight, a crater as wide as the blow reaches with its slabs heaved up, the quake rolling out, chunks flung high, the screen kicked hard and the game held; rocks shaken off the cliffs coming down round the hero, their shadows first; the blows' reach wider.
 
 ## What is made
 
@@ -74,6 +75,15 @@ to the films; `--uf2=1` turns it on for a run.
   beyond reach is drawn at the end of the arm reached straight out (`tools/unfinished2_reach.ts` checks every picture: none is).
   The block rests on his right palm, out along his fingers, fixed there, turned only as his wrist turns. The fire's light on him only
   where his mark and his eyes face the eye (`tools/unfinished2_seen.ts`), never through his back.
+- **His blows given their weight** (after “Give him so fucking oomph.”): the slam's fist and the stomp's foot driven into the terrace,
+  all of him crashing down after them (`SLAM`, `STOMP`); his clasped fists in the rockslide now strike where they land too (`UF_2`
+  slide `fist`, `fistR` 2.6 tiles). The slam reaches 2.2 tiles (was 1.35), the stomp 4.2 (was 3.3). Each blow on the ground
+  (`_impact` in `unfinished.gd`): a crater as wide as it reaches, its slabs heaved up round a hollow punched deep, the cracks running
+  out with his fire cooling in them (`crater_<blow>_<n>`); the quake, a ring of the cliff's dust rolling out past it
+  (`quake_<blow>_<n>`); chunks of the terrace flung high, tumbling, bouncing, lying (`chunk`, `bit`); the screen kicked 13 to 16;
+  the game held a tenth of a second. THE AVALANCHE (`_avalanche`, `UF_2` `fall`): the slam shakes 3 rocks off the cliffs, the stomp
+  5, the first where the hero stands, the rest about him, each its shadow first (0.95 s), dropping out of the sky, striking within
+  0.9 tiles. The warnings at each blow's new reach (`warn_<blow>_<n>`), the hammerfist's too.
 
 ## Pictures
 
@@ -85,6 +95,7 @@ to the films; `--uf2=1` turns it on for a run.
 - `pictures/quarry_boss_in_game_4.mp4` and its stills: the real throw, the quicker walk, real hands.
 - `pictures/quarry_boss_in_game_5.mp4` and its stills: the off arm pointing, then tucked.
 - `pictures/quarry_boss_throw_close.mp4`: the throw up close (asked to switch him on after the off arm was redone: “Show me”): at speed, slowed three times, and from behind.
+- `pictures/quarry_boss_in_game_6.mp4`, `quarry_boss_blows_close.mp4`: his blows given their weight: the craters, the quakes, the chunks flung, the avalanche; up close, at speed and slowed.
 - `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
 
 ## Tools
