@@ -3005,8 +3005,9 @@ func furnace_steps_on() -> bool:
 ## in the game”, “Put it in level 2”, and “Go ahead and build them”): cultists that come up the outside of the castle's outer wall into
 ## its courtyards as he comes in, along its top, and down with a hard landing (climbers.gd lays them, climber.gd fights them). OFF until
 ## his yes to the game's own pictures of them (PICTURES FIRST); `--climbers=1` sets it on (the pictures: check_climbers.gd,
-## `--only=climbers`).
-const WALL_CLIMBERS := false
+## `--only=climbers`). ON at his word, 8 Dec 2026, by 23:09 (his clock), shown the game's own film and pictures of them: “Yes, switch
+## them on (Recommended)”; `--climbers=0` sets it off.
+const WALL_CLIMBERS := true
 
 
 func wall_climbers_on() -> bool:
