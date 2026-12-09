@@ -32,7 +32,7 @@ for (const [w, f, n, fps] of [
     last = P;
     const lowZ = Math.min(...m.legs.map((l) => Math.min(l.knee[2], l.ankle[2], l.toe[2])), ...m.joints.map((j) => j[2]));
     console.log(
-      `${w} ${String(i).padStart(2)} t=${t.toFixed(3)} short=${m.legs[worst].short.toFixed(2)}@${worst} knee=${f1(Math.min(...kn))}..${f1(Math.max(...kn))} thigh=${f1(Math.min(...th))}..${f1(Math.max(...th))} yawB=${f1(Math.max(...m.yawBends) * D)} pitchB=${f1(Math.max(...m.pitchBends) * D)} slid=${slid.toFixed(2)} low=${f1(lowZ)} head=${head.map(f1).join(',')} bite=${b.map(f1).join(',')} miss=${f1(miss)}`,
+      `${w} ${String(i).padStart(2)} t=${t.toFixed(3)} short=${m.legs[worst].short.toFixed(2)}@${worst} knee=${f1(Math.min(...kn))}..${f1(Math.max(...kn))} thigh=${f1(Math.min(...th))}..${f1(Math.max(...th))} bend=${f1(Math.max(...m.bends) * D)}@${m.bends.indexOf(Math.max(...m.bends))} slid=${slid.toFixed(2)} low=${f1(lowZ)} head=${head.map(f1).join(',')} bite=${b.map(f1).join(',')} miss=${f1(miss)}`,
     );
   }
 }

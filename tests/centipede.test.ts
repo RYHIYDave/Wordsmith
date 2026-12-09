@@ -15,13 +15,16 @@ import { Px } from '../src/engine/px';
 import {
   ANT,
   CENTIPEDE_ON,
+  CHEST_PX,
   CLAW,
+  CP_CANVAS,
   CP_SIDES,
   CP_STAND,
   CP_STRIKE,
   FORC,
   LIMITS,
   POSES,
+  SCALE,
   SEG_LEN,
   SHIN,
   TARGET,
@@ -78,8 +81,7 @@ test('nothing stretches: every segment and every bone its own length, every fram
 test('every joint bends only as a real one does, within its limits, every frame', () => {
   each((w, i, t) => {
     const m = measure(poseOf(w, t));
-    m.yawBends.forEach((b, k) => assert.ok(b <= LIMITS.yawBend + 1e-9, `${w} ${i}: body joint ${k} bent ${(b * D).toFixed(1)} side to side`));
-    m.pitchBends.forEach((b, k) => assert.ok(b <= LIMITS.pitchBend + 1e-9, `${w} ${i}: body joint ${k} bent ${(b * D).toFixed(1)} up and down`));
+    m.bends.forEach((b, k) => assert.ok(b <= LIMITS.bend + 1e-9, `${w} ${i}: body joint ${k} bent ${(b * D).toFixed(1)}`));
     m.legs.forEach((b, k) => {
       const a = legAngles(b);
       assert.ok(a.knee >= LIMITS.kneeMin && a.knee <= LIMITS.kneeMax, `${w} ${i}: leg ${k} knee ${(a.knee * D).toFixed(1)}`);
@@ -116,7 +118,7 @@ test('its feet grip the rock: a foot bearing weight is on the rock and does not 
 test('nothing of it below the rock, in any frame', () => {
   each((w, i, t) => {
     const { sc } = sculptCentipede(poseOf(w, t));
-    for (const p of sc.prims) assert.ok(primLow(p) >= -0.35, `${w} ${i}: ${p.piece} reaches ${primLow(p).toFixed(2)} below the rock`);
+    for (const p of sc.prims) assert.ok(primLow(p) >= -0.3 * SCALE, `${w} ${i}: ${p.piece} reaches ${primLow(p).toFixed(2)} below the rock`);
   });
 });
 
@@ -131,18 +133,19 @@ test("THE BITE: its fangs close on the target (the hero's shin) on the frame the
 });
 
 test('BIG WIND-UP, LIGHTNING STRIKE: reared and held high; down onto the target in two frames', () => {
-  // (the hold: its head up at the knight's waist (30), its fangs wide, for three frames and more)
+  // (the hold: its head up at the knight's chest, its fangs wide, for three frames and more)
+  const high = CHEST_PX / SCALE;
   let held = 0;
   for (let i = 0; i < STRIKE_N; i++) {
     const P = poseOf('attack', i / CP_STRIKE.fps);
-    if (measure(P).joints[0][2] > 26 && P.fang > 0.85) held++;
+    if (measure(P).joints[0][2] > high && P.fang > 0.85) held++;
   }
   assert.ok(held >= 3, `held high ${held} frames`);
   // (from the last frame it is held high to the bite: two frames between)
   const fr = (i: number): number => measure(poseOf('attack', i / CP_STRIKE.fps)).joints[0][2];
-  assert.ok(fr(9) > 26, 'still high at frame 9');
-  assert.ok(fr(10) < fr(9) - 5 && fr(10) > fr(11) + 5, 'frame 10 between: the strike');
-  assert.ok(fr(11) < 8, 'down on the bite at frame 11');
+  assert.ok(fr(9) > high, 'still high at frame 9');
+  assert.ok(fr(10) < fr(9) - 4 && fr(10) > fr(11) + 4, 'frame 10 between: the strike');
+  assert.ok(fr(11) < 9, 'down on the bite at frame 11');
 });
 
 test('its stand is never still, and its strike comes back to it', () => {
@@ -182,7 +185,7 @@ test('truly turned four ways, never flipped; nothing cyan; crisp; nothing cut of
         const B = pics[b];
         let same = 0;
         let all = 0;
-        const ax = 104;
+        const ax = CP_CANVAS.ax;
         for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
           const xm = 2 * ax - x;
           if (xm < 0 || xm >= B.w) continue;

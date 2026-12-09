@@ -74,14 +74,15 @@ def text(d, xy, s, n=16, fill=INK, b=False, anchor='la'):
 
 # ---------------------------------------------------------------- look.png
 def look():
-    k = 3
+    k = 2
     # 1) at game size (each picture pixel shown k times, as on a big phone): the hero, the old crawler, the centipede
     kn, kax, kay = knight('front', False)
     oc, oax, oay = old_crawler(0, False)
-    row = Image.new('RGBA', (300, 96), FLOOR + (255,))
-    lay(row, kn, kax, kay, 40, 80)
-    lay(row, oc, oax, oay, 120, 80)
-    lay(row, cp('stand', 0, 0), AX, AY, 226, 80)
+    row = Image.new('RGBA', (400, 100), FLOOR + (255,))
+    lay(row, kn, kax, kay, 40, 84)
+    lay(row, oc, oax, oay, 125, 84)
+    lay(row, cp('stand', 0, 0), AX, AY, 340, 84)
+    small = row
     row = up(row, k)
     # 2) close in, all four sides, each truly turned
     box = union_box(['cp-stand-%d-%d' % (v, i) for v in range(4) for i in range(STAND_N)])
@@ -89,20 +90,23 @@ def look():
     for v in range(4):
         c = Image.new('RGBA', (CAN['w'], CAN['h']), FLOOR + (255,))
         c.alpha_composite(cp('stand', v, 0))
-        cells.append(up(c.crop(box), 4))
+        cells.append(up(c.crop(box), 3))
     cw, ch = cells[0].size
-    W = max(row.width, cw * 2 + 12) + 40
+    W = max(row.width + 24 + small.width, cw * 2 + 12) + 40
     H = 60 + row.height + 70 + (ch + 34) * 2 + 20
     o = Image.new('RGB', (W, H), (18, 16, 24))
     d = ImageDraw.Draw(o)
     text(d, (20, 16), 'The giant centipede (floor 7), beside the hero and the old crawler', 22, b=True)
     y = 56
     o.paste(row.convert('RGB'), (20, y))
+    # (and as small as a phone shows it, one picture pixel to a screen pixel)
+    o.paste(small.convert('RGB'), (20 + row.width + 24, y + row.height - small.height))
+    text(d, (20 + row.width + 24, y + row.height + 6), 'the same, phone size', 15, DIM)
     text(d, (20 + 40 * k, y + row.height + 6), 'hero', 15, DIM, anchor='ma')
-    text(d, (20 + 120 * k, y + row.height + 6), 'old crawler', 15, DIM, anchor='ma')
-    text(d, (20 + 226 * k, y + row.height + 6), 'new: giant centipede', 15, INK, b=True, anchor='ma')
+    text(d, (20 + 125 * k, y + row.height + 6), 'old crawler', 15, DIM, anchor='ma')
+    text(d, (20 + 290 * k, y + row.height + 6), 'new: giant centipede (2x)', 15, INK, b=True, anchor='ma')
     y += row.height + 34
-    text(d, (20, y), 'Close in (4x), painted truly from each of the four sides the game shows (none is another flipped):', 17)
+    text(d, (20, y), 'Close in (3x), painted truly from each of the four sides the game shows (none is another flipped):', 17)
     y += 30
     for v in range(4):
         cx = 20 + (v % 2) * (cw + 12)
@@ -136,10 +140,7 @@ def scene(which, side, i, box, hero=True):
     behind = side in (1, 3)
     if hero and behind: lay(c, kn, kax, kay, hx + ox, hy + oy)
     c.alpha_composite(cp(which, side, i), (ox, oy))
-    if hero and not behind:
-        # (in front of it, the hero would hide the strike: drawn see-through, as a ghost)
-        g = kn.copy(); g.putalpha(g.getchannel('A').point(lambda a: a * 38 // 100))
-        lay(c, g, kax, kay, hx + ox, hy + oy)
+    if hero and not behind: lay(c, kn, kax, kay, hx + ox, hy + oy)
     return c.crop(box)
 
 def scene_box(side):

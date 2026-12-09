@@ -25,9 +25,11 @@
 // paintings for directions, and bosses to have 8”): it is sculpted turned round for real to face each of the game's four ways,
 // never one of them flipped.
 //
-// ITS NUMBERS: 17 trunk segments, a head; 16 pairs of walking legs and the trailing pair, 34 legs; 66 lengths from the tip of its
-// head to its last plate (the knight stands 58), 80 with its trailing legs; its back 5 lengths off the rock, its legs' knees 7;
-// reared, its head comes up 30, to the knight's waist.
+// ITS NUMBERS: 17 trunk segments, a head; 16 pairs of walking legs and the trailing pair, 34 legs; drawn SCALE (1.65) picture
+// pixels to a length: 125 picture pixels along it from the tip of its head to its last plate, twice the knight's 58 (as sent back
+// before he saw it, 9 Dec 2026: 1.8 to 2 times the hero's height); its domed back 10 off the rock; reared, its head comes up 44, to
+// the knight's chest. It lies in a full S; its head a crimson shield, wider than any plate, with big garnet fangs and long
+// crimson antennae always moving; its tail a pair of thin trailing legs held back and still.
 
 import type { Light, Px, Sprite } from '../engine/px';
 import type { Ramp } from './kit';
@@ -75,42 +77,45 @@ const hh = (a: number, b: number): number => {
 
 /** Its plates: deep violet, lit to a bright violet on their front edges and rims. */
 export const PLATE: Ramp = ['#160b2c', '#2c1656', '#4a278c', '#7440c8', '#a874f6'];
-/** Its head shield: a redder, darker violet, so the head reads apart from the trunk. */
-export const HEADC: Ramp = ['#24103c', '#3e1a66', '#62309a', '#8e4cd0', '#bc80f4'];
-/** Its belly plates (the sternites): a dusky lavender, paler than its back (seen as it rears). */
-export const BELLY: Ramp = ['#4a3c62', '#66568a', '#8474a6', '#a494c2', '#c4b8dc'];
+/** Its head shield: a dark crimson (the giant redheaded centipede's), so its head reads at a glance apart from its violet trunk. */
+export const HEADC: Ramp = ['#1c0810', '#3a0e1e', '#64182c', '#922636', '#c24848'];
+/** Its belly plates (the sternites): a pale lavender, paler than its back (seen as it rears: a pale column facing its prey). */
+export const BELLY: Ramp = ['#4a3268', '#6a4c92', '#8c6cbc', '#ae90dc', '#d0baf4'];
 /** The soft skin between its plates and down its sides (the pleura): darker still. */
 export const SKIN: Ramp = ['#0a0716', '#160f2c', '#251a44', '#34265c', '#453470'];
 /** Its legs: a blue-violet (the blue-legged kinds), pale toward the foot. */
 export const LEGC: Ramp = ['#0c0b1e', '#18173a', '#282a62', '#3c4290', '#5a62bc'];
 /** Bone: its feet's claws, its fangs' tips. */
 export const BONE: Ramp = ['#4b4253', '#6f6579', '#a69bb0', '#d2c8d6', '#f1eaf3'];
-/** Its fangs: near black, a little violet. */
-export const FANG: Ramp = ['#120814', '#2a1226', '#4a2040', '#70345e', '#9a4c80'];
+/** Its fangs: a dark garnet, the head's own (they are its first legs, grown into its jaws), to bone at their points. */
+export const FANG: Ramp = ['#14060c', '#2e0c18', '#521628', '#7c2438', '#a63c4c'];
 /** The after-images of its strike and the speed lines (the body's own violet, pale: not a glow). */
 const SMEAR = '#c4a8ff';
 
 // ---------------------------------------------------------------------------------------------
-// ITS BODY, its own lengths: x forward, y to its left, z up, its floor point under it at 0 (a length is a picture pixel).
+// ITS BODY, its own lengths: x forward, y to its left, z up, its floor point under it at 0 (a length is SCALE picture pixels).
+
+/** How big it is drawn: picture pixels to one of its lengths (its body, head to last plate, 125 picture pixels along it: about twice the knight's 58). */
+export const SCALE = 1.65;
 
 /** Trunk segments (each with a pair of legs; the last pair the trailing ones). */
 export const SEGS = 17;
 /** The head's length; a trunk segment's. */
-export const HEAD_LONG = 5.5;
+export const HEAD_LONG = 7.5;
 export const SEG_LONG = 4.0;
 /** How long each segment is, the head first. */
 export const SEG_LEN: readonly number[] = [HEAD_LONG, ...Array.from({ length: SEGS }, () => SEG_LONG)];
-/** Each one's half width: the head 4.0; the trunk swelling to 4.8 at its middle and narrowing to its tail. */
-export const HALF_W: readonly number[] = [4.7, ...Array.from({ length: SEGS }, (_, i) => {
+/** Each one's half width: the head shield widest of all, 7.8; the trunk swelling from 5.0 behind it to 6.3 at its middle and narrowing to its tail. */
+export const HALF_W: readonly number[] = [7.8, ...Array.from({ length: SEGS }, (_, i) => {
   const k = i + 1;
-  return k < 7 ? 4.3 + (1.3 * (k - 1)) / 6 : k <= 12 ? 5.6 : 5.6 - ((k - 12) * 1.3) / 5;
+  return k < 7 ? 5.0 + (1.3 * (k - 1)) / 6 : k <= 12 ? 6.3 : 6.3 - ((k - 12) * 1.5) / 5;
 })];
 /** Its middle's height over the rock as it lies, and its plates' half thickness. */
-export const BODY_Z = 3.3;
-const HALF_T = 1.45;
+export const BODY_Z = 3.8;
+const HALF_T = 2.0;
 /** The joint it is anchored at (between segments 8 and 9): where it lies at rest, forward of its floor point. */
 export const ANCHOR = 9;
-const ANCHOR_X = -4.5;
+const ANCHOR_X = -16;
 
 /** A walking leg's bones: the thigh (coxa to femur), the shin (tibia), the claw (tarsus, its pale foot). */
 export const THIGH = 4.9;
@@ -120,18 +125,18 @@ const CLAW_OUT = 0.9;
 const CLAW_UP = 2.3;
 export const CLAW = Math.hypot(CLAW_OUT, CLAW_UP);
 /** The trailing legs' bones (longer: as long again as a walking leg, held straight back). */
-export const TRAIL: readonly number[] = [6.0, 6.4, 4.2];
+export const TRAIL: readonly number[] = [5.0, 5.2, 3.6];
 /** A forcipule's bones: its base to its elbow; the fang, in two (its curve). */
-export const FORC: readonly number[] = [3.4, 2.8, 2.6];
+export const FORC: readonly number[] = [5.4, 4.6, 4.4];
 /** An antenna's links. */
-export const ANT: readonly number[] = [3.0, 2.8, 2.5];
+export const ANT: readonly number[] = [4.6, 4.2, 3.8];
 
 /** A walking leg's foot at rest on the rock: how far out from its body's middle line, and how far forward of its hip (the front legs reach forward, the back ones back). */
 const FOOT_OUT = 8.8;
 const footFwd = (k: number): number => lerp(2.2, -1.6, (k - 1) / (SEGS - 2));
 
-/** The joints' limits (measured every frame by tests/centipede.test.ts): a body joint's bend from side to side and up and down; a knee's inner angle; a thigh's rise over the level. */
-export const LIMITS = { yawBend: 30 * D, pitchBend: 40 * D, kneeMin: 45 * D, kneeMax: 172 * D, thighMin: -42 * D, thighMax: 75 * D };
+/** The joints' limits (measured every frame by tests/centipede.test.ts): a body joint's bend (the angle between one segment and the next); a knee's inner angle; a thigh's rise over the level. */
+export const LIMITS = { bend: 40 * D, kneeMin: 45 * D, kneeMax: 172 * D, thighMin: -65 * D, thighMax: 90 * D };
 
 // ---------------------------------------------------------------------------------------------
 // ITS TIMES (seconds), the game's own (act1/crawler.gd ACTS "crawler:swipe": 0.9 s, its blow at 0.38 s, its hiss at 0.26 s).
@@ -143,7 +148,10 @@ export const CP_STRIKE = { long: 0.9, hit: 0.38, fps: 30 } as const;
 /** THE STRIKE'S KEY POSES, each a moment (seconds): ready (low, head down), rear (up and back), hold (the warning, trembling), the strike (two frames), the bite (on the target), hold-on (grip and shake), recover (back down, skittering back). */
 export const POSES = { ready: 0.07, rear: 0.2, hold: 0.29, strike: 0.36, bite: 0.36, holdOn: 0.53, recover: 0.9 } as const;
 /** THE TARGET: the hero's shin, at his ankle, in front of it (its own lengths): where its fangs close at the bite. The hero stands 1.1 tiles off (43 lengths: act1/crawler.gd GAIT stopAt), his ankle's front 5 lengths nearer. */
-export const TARGET: V3 = [38, 0, 3.5];
+export const TARGET_PX: V3 = [38, 0, 3.5];
+export const TARGET: V3 = [TARGET_PX[0] / SCALE, 0, TARGET_PX[2] / SCALE];
+/** The knight's chest (picture pixels up): its reared head comes up to it. */
+export const CHEST_PX = 38;
 
 // ---------------------------------------------------------------------------------------------
 // ITS SIDES (his Monsters 9): turned round for real, never flipped. The game's four, as Godot numbers a four-sided figure
@@ -157,8 +165,8 @@ export const CP_SIDES: readonly { name: string; turn: number }[] = [
   { name: 'backL', turn: 180 },
 ];
 
-/** The canvas it is painted on, and its floor point on it (room to rear up 32 and reach 40 forward, from any side). */
-export const CP_CANVAS = { w: 208, h: 156, ax: 104, ay: 100 } as const;
+/** The canvas it is painted on, and its floor point on it (room to rear up to the knight's chest and reach 40 forward, its tail 130 behind, from any side). */
+export const CP_CANVAS = { w: 300, h: 216, ax: 150, ay: 132 } as const;
 
 // ---------------------------------------------------------------------------------------------
 // ITS POSE
@@ -218,7 +226,7 @@ export function hipOf(fr: SegFrame[], i: number): V3 {
   const k = 1 + (i >> 1);
   const s = i % 2 === 0 ? 1 : -1;
   const f = fr[k];
-  return add(add(f.c, mul(f.L, s * HALF_W[k] * 0.9)), mul(f.U, -0.55));
+  return add(add(f.c, mul(f.L, s * HALF_W[k] * 0.88)), mul(f.U, -0.9));
 }
 
 /** A walking leg's bones from its hip to its claw's point: hip, knee, ankle, point (each its own length: the knee found between them). */
@@ -261,9 +269,9 @@ export function trailOf(fr: SegFrame[], s: number, sway: number): V3[] {
   const out: V3[] = [hip];
   let p = hip;
   const ways: [number, number, number][] = [
-    [-0.82, 0.55, -0.06],
-    [-0.94, 0.3, 0.02],
-    [-0.9, 0.16, -0.16],
+    [-0.88, 0.42, -0.08],
+    [-0.97, 0.2, -0.04],
+    [-0.97, 0.12, -0.08],
   ];
   ways.forEach(([b, l, u], n) => {
     // (b is backward, along -F; the sway swings each bone out or in, the far ones more)
@@ -280,7 +288,7 @@ export function trailOf(fr: SegFrame[], s: number, sway: number): V3[] {
 /** A forcipule (`s` 1 its left): its base under the head's back, its elbow, the fang's bend, its point. */
 export function fangOf(fr: SegFrame[], J: V3[], P: CpPose, s: number): V3[] {
   const f = fr[0];
-  const base = add(add(add(J[1], mul(f.F, 1.3)), mul(f.L, s * 2.0)), mul(f.U, -1.0));
+  const base = add(add(add(J[1], mul(f.F, 3.0)), mul(f.L, s * 3.8)), mul(f.U, -0.4));
   // (opened by swinging out about its base; the fang folds in across the front: closed they cross under the head)
   const al = lerp(lerp(26, 9, P.thrust), 82, P.fang) * D;
   const be = lerp(lerp(62, 50, P.thrust), -8, P.fang) * D;
@@ -302,7 +310,7 @@ export function biteOf(P: CpPose): V3 {
 export function antOf(fr: SegFrame[], J: V3[], P: CpPose, s: number): V3[] {
   const f = fr[0];
   const n = s > 0 ? 0 : 1;
-  const base = add(add(add(J[0], mul(f.F, -0.6)), mul(f.L, s * 1.7)), mul(f.U, 0.45));
+  const base = add(add(add(J[0], mul(f.F, -0.9)), mul(f.L, s * 3.0)), mul(f.U, 0.6));
   const out: V3[] = [base];
   let p = base;
   for (let j = 0; j < 3; j++) {
@@ -323,8 +331,9 @@ export function antOf(fr: SegFrame[], J: V3[], P: CpPose, s: number): V3[] {
 /** Where its body lies at rest: the S, and how it sways at `ph` (0 to 1 round its stand). */
 function restYaw(k: number, ph: number): number {
   const sway = Math.sin(2 * Math.PI * ph);
-  // (a gentle S, head and tail on the line it faces: 11 degrees at its widest; swaying a little with the round)
-  return (11 * Math.sin((Math.PI * (k - 1.5)) / 8.5) + 2.5 * sway * Math.sin((Math.PI * k) / 17)) * D * (k === 0 ? 0.4 : 1);
+  // (a full S, head and tail on the line it faces: 32 degrees at its widest, its line flowing through every segment; swaying a
+  // little with the round)
+  return (32 * Math.sin((Math.PI * (k - 1.5)) / 8.5) + 3 * sway * Math.sin((Math.PI * k) / 17)) * D * (k === 0 ? 0.4 : 1);
 }
 
 /** The body's headings at rest (no lift), round its stand at `ph`. */
@@ -351,19 +360,30 @@ export function restFeet(): V3[] {
   return REST_FEET;
 }
 
+/** How far to its side its anchor lies, so that its head is on the line it faces (its S swings its middle out to one side). */
+let ANCHOR_Y: number | null = null;
+function anchorY(): number {
+  if (ANCHOR_Y !== null) return ANCHOR_Y;
+  const { yaw, pitch } = restBody(0);
+  let y = 0;
+  for (let k = ANCHOR - 1; k >= 0; k--) y += headingOf(yaw[k], pitch[k])[1] * SEG_LEN[k];
+  ANCHOR_Y = -y;
+  return ANCHOR_Y;
+}
+
 function basePose(ph: number): CpPose {
   const { yaw, pitch } = restBody(ph);
   return {
-    at: [ANCHOR_X, 0, BODY_Z],
+    at: [ANCHOR_X, anchorY(), BODY_Z],
     yaw,
     pitch,
     feet: [],
     planted: [],
     trail: 0,
-    fang: 0.08,
+    fang: 0.4,
     thrust: 0,
-    antSpread: [0.5, 0.5],
-    antLift: [0.25, 0.25],
+    antSpread: [0.45, 0.45],
+    antLift: [0.45, 0.45],
     antCurl: 0.12,
     eyes: 1,
   };
@@ -396,10 +416,11 @@ export function standPose(t: number): CpPose {
   P.pitch[2] = lift * 0.2;
   P.yaw[0] += 6 * D * Math.sin(2 * Math.PI * (ph + 0.3));
   // its antennae sweep, each its own way; its fangs flex
-  P.antSpread = [0.45 + 0.35 * Math.sin(2 * Math.PI * (2 * ph)), 0.45 + 0.35 * Math.sin(2 * Math.PI * (2 * ph + 0.37))];
-  P.antLift = [0.2 + 0.25 * test + 0.08 * Math.sin(2 * Math.PI * 3 * ph), 0.2 + 0.25 * test + 0.08 * Math.sin(2 * Math.PI * (3 * ph + 0.5))];
-  P.fang = 0.08 + 0.14 * Math.max(0, Math.sin(2 * Math.PI * (4 * ph)));
-  P.trail = 0.1 * Math.sin(2 * Math.PI * ph + 1.0);
+  // (its antennae always moving, each its own way: its trailing legs, the tail, held still)
+  P.antSpread = [0.45 + 0.45 * Math.sin(2 * Math.PI * (2 * ph)), 0.45 + 0.45 * Math.sin(2 * Math.PI * (2 * ph + 0.37))];
+  P.antLift = [0.45 + 0.25 * test + 0.15 * Math.sin(2 * Math.PI * 3 * ph), 0.45 + 0.25 * test + 0.15 * Math.sin(2 * Math.PI * (3 * ph + 0.5))];
+  P.fang = 0.4 + 0.2 * Math.max(0, Math.sin(2 * Math.PI * (4 * ph)));
+  P.trail = 0.02 * Math.sin(2 * Math.PI * ph + 1.0);
   P.eyes = 1 + 0.1 * Math.sin(2 * Math.PI * 3 * ph);
   return P;
 }
@@ -408,8 +429,9 @@ export function standPose(t: number): CpPose {
 // THE FANG STRIKE: a giant centipede's strike at its prey. Its key poses (POSES), each made right on its own first, then the motion
 // between them:
 //   READY (0 to 0.07 s): it drops its head to the rock and draws its front in, low, fangs parting.
-//   REAR (to 0.20 s): its front third (head and eight segments) lifts off the rock and curls up and back like a cobra, its head 30
-//     up (the knight's waist), its front legs lifted and spread, its fangs flung wide; its body drawn back 3 on its gripping legs.
+//   REAR (to 0.20 s): its front third (head and eight segments) lifts off the rock into a tall column leaning out to its right
+//     like a cobra's, its head curled over at the top, 44 picture pixels up (the knight's chest); its pale belly and its lifted
+//     legs face its prey; its fangs flung wide; its body drawn back on its gripping legs.
 //   HOLD (to 0.29 s): trembling at the top: the warning (Monsters 4).
 //   STRIKE (two frames, 0.30 and 0.33 s): its front whips down and forward, its body thrown 6 forward on its gripping legs; smeared,
 //     after-images (Movement 9).
@@ -420,9 +442,9 @@ export function standPose(t: number): CpPose {
 // The rest of it anchors: its back two thirds lie on the rock, every leg there gripping where it stood.
 
 /** Its front, reared: the tip of each segment, head first (degrees up). Curled up and back (past straight up in its middle), its head bent forward again over the top, looking at its prey. */
-const REAR_PITCH = [5, 40, 75, 100, 105, 95, 78, 52, 28];
+const REAR_PITCH = [-8, 24, 56, 82, 92, 86, 66, 38, 14];
 /** Its front, reared, bent in an S from side to side as it rises (degrees to its left, head first): a cobra's neck, seen from any side. */
-const REAR_TWIST = [-6, -10, -6, 2, 9, 12, 10, 5, 2];
+const REAR_TWIST = [10, 14, 6, -4, -16, -30, -36, -28, -12];
 /** Its front, struck down on the bite: its head tipped down onto the target, its neck arched over it (`biteBody` lifts the arch till its fangs are at the target's height). */
 const BITE_BASE = [-40, -24, -10, -3, 0, 1, 1, 1, 0];
 const BITE_ARCH = [0, 2, 4, 6, 7, 6, 5, 3, 1];
@@ -436,7 +458,7 @@ const SKIT_STEP = 0.12;
 const SKITTER_BACK = -1.8;
 
 /** The front legs (pairs 0 to 5, on segments 1 to 6): they lift as it rears; at the bite they come down round the target. */
-const FRONT_PAIRS = 7;
+const FRONT_PAIRS = 8;
 
 function bodyAt(pitches: readonly number[], shift: V3, ph = 0): CpPose {
   const P = basePose(ph);
@@ -444,9 +466,10 @@ function bodyAt(pitches: readonly number[], shift: V3, ph = 0): CpPose {
   P.at = add(P.at, shift);
   return P;
 }
-/** Its front straightened on the line to the target (`k` 0 its S, 1 straight): a strike goes straight. */
+/** Its front straightened on the line from its anchor to the target (`k` 0 its S, 1 straight): a strike goes straight. */
 function straightenFront(P: CpPose, k: number): void {
-  for (let j = 0; j <= ANCHOR; j++) P.yaw[j] = lerp(P.yaw[j], P.yaw[j] * (j / (ANCHOR + 1)) * 0.3, k);
+  const aim = Math.atan2(TARGET[1] - anchorY(), TARGET[0] - ANCHOR_X);
+  for (let j = 0; j <= ANCHOR; j++) P.yaw[j] = lerp(P.yaw[j], aim + (P.yaw[j] - aim) * (j / (ANCHOR + 1)) * 0.3, k);
 }
 
 /**
@@ -482,7 +505,10 @@ function liftedFoot(fr: SegFrame[], i: number, reach: number): V3 {
   const s = i % 2 === 0 ? 1 : -1;
   const f = fr[k];
   const hip = hipOf(fr, i);
-  return add(add(add(hip, mul(f.L, s * (7.2 + 0.8 * reach))), mul(f.F, 1.6 + 1.0 * reach)), mul(f.U, -0.6));
+  // (out from its belly toward its prey and a little to the side: reared, its belly and its legs face the one it will strike)
+  const p = add(add(add(hip, mul(f.L, s * (4.6 + 0.6 * reach))), mul(f.F, 0.8 + 0.4 * reach)), mul(f.U, -(3.4 + 1.2 * reach)));
+  // (held off the rock: those of its lowest reared segments, whose bellies face down, held up)
+  return [p[0], p[1], Math.max(1.2, p[2])];
 }
 
 /** Where the front legs come down at the bite: round the target, gripping, from the bite's own body. */
@@ -539,23 +565,23 @@ export function strikePose(t: number): CpPose {
   let shift: V3;
   let straight = 0;
   let twist = 0;
-  let fang = 0.08;
+  let fang = 0.4;
   let thrust = 0;
   let eyes = 1;
   let lift = 0; // the front legs lifted (0 on the rock where they stood, 1 in the air)
   let down = 0; // the front legs come down at the bite's spots (0 not, 1 there)
   let reach = 0;
-  let antSpread: [number, number] = [0.5, 0.5];
-  let antLift: [number, number] = [0.25, 0.25];
+  let antSpread: [number, number] = [0.45, 0.45];
+  let antLift: [number, number] = [0.45, 0.45];
   const T = POSES;
   if (t < T.ready) {
     // READY: head down to the rock, low; fangs parting
     const k = sm(t / T.ready);
     pitches = blendBody([0, 0, 0, 0, 0, 0, 0, 0, 0], READY_PITCH, k);
     shift = [-0.8 * k, 0, 0];
-    fang = lerp(0.08, 0.3, k);
-    antSpread = [lerp(0.5, 0.25, k), lerp(0.5, 0.25, k)];
-    antLift = [lerp(0.25, 0.05, k), lerp(0.25, 0.05, k)];
+    fang = lerp(0.4, 0.55, k);
+    antSpread = [lerp(0.45, 0.25, k), lerp(0.45, 0.25, k)];
+    antLift = [lerp(0.45, 0.05, k), lerp(0.45, 0.05, k)];
     eyes = lerp(1, 1.3, k);
   } else if (t < T.rear) {
     // REAR: up and back like a cobra, overshooting a little and settling (the wind-up gathers); front legs up and spread; fangs wide
@@ -565,7 +591,7 @@ export function strikePose(t: number): CpPose {
     shift = [lerp(-0.8, DRAW_BACK, sm(u)), 0, 0];
     straight = sm(u);
     twist = k;
-    fang = lerp(0.3, 1, sm(u * 1.3));
+    fang = lerp(0.55, 1, sm(u * 1.3));
     lift = sm(u * 1.4);
     reach = sm(u);
     antSpread = [lerp(0.25, 0.95, sm(u)), lerp(0.25, 0.95, sm(u))];
@@ -598,7 +624,7 @@ export function strikePose(t: number): CpPose {
     down = k;
     reach = 1;
     antSpread = [lerp(0.95, 0.3, k), lerp(0.95, 0.3, k)];
-    antLift = [lerp(0.75, -0.1, k), lerp(0.75, -0.1, k)];
+    antLift = [lerp(0.75, 0.85, k), lerp(0.75, 0.85, k)];
     eyes = 1.6;
   } else if (t < T.holdOn) {
     // THE BITE, AND HOLD-ON: shut on the target; it grips and shakes its prey (its fangs stay on him: the shake is in its body behind them)
@@ -613,7 +639,7 @@ export function strikePose(t: number): CpPose {
     thrust = 1;
     down = 1;
     antSpread = [0.3 + 0.25 * shake, 0.3 - 0.25 * shake];
-    antLift = [-0.1, -0.1];
+    antLift = [0.85, 0.85];
     eyes = 1.6;
   } else {
     // RECOVER: it lets go, its head comes up a little and back, and it skitters back to its stand (every leg stepping in a wave)
@@ -625,15 +651,22 @@ export function strikePose(t: number): CpPose {
     const back = SKITTER_BACK * Math.sin(Math.PI * cl01((u - 0.3) / 0.7));
     shift = [lerp(BS[0], 0, k) + back, lerp(BS[1], 0, k), 0];
     straight = 1 - k;
-    fang = lerp(0.6, 0.08, sm(u * 1.4)) * sm(u * 6);
+    fang = lerp(0.6, 0.4, sm(u * 1.4)) * sm(u * 6);
     thrust = 1 - sm(u * 3);
     down = 1;
-    antSpread = [lerp(0.3, 0.5, k), lerp(0.3, 0.5, k)];
-    antLift = [lerp(-0.1, 0.25, k), lerp(-0.1, 0.25, k)];
+    antSpread = [lerp(0.3, 0.45, k), lerp(0.3, 0.45, k)];
+    antLift = [lerp(0.85, 0.45, k), lerp(0.85, 0.45, k)];
     eyes = lerp(1.6, 1, k);
   }
   const P = bodyAt(pitches, shift);
   straightenFront(P, straight);
+  if (t >= T.holdOn) {
+    // (recovering, it comes back to its stand's first frame exactly: its head lifted testing the air as it is there)
+    const k = sm((t - T.holdOn) / (T.recover - T.holdOn) / 0.8);
+    const S0 = standPose(0);
+    for (let j = 0; j < 3; j++) P.pitch[j] += k * S0.pitch[j];
+    P.yaw[0] += k * (S0.yaw[0] - restYaw(0, 0));
+  }
   for (let j = 0; j < REAR_TWIST.length; j++) P.yaw[j] += twist * REAR_TWIST[j] * D;
   P.fang = fang;
   P.thrust = thrust;
@@ -641,7 +674,7 @@ export function strikePose(t: number): CpPose {
   P.antLift = antLift;
   P.antCurl = 0.12 + 0.1 * (antLift[0] > 0.5 ? 1 : 0);
   P.eyes = eyes;
-  P.trail = 0.12 * Math.sin(t * 9) + 0.25 * Math.sin(Math.PI * cl01((t - T.hold) / 0.3)) * (t > T.hold ? 1 : 0);
+  P.trail = 0.02 * Math.sin(t * 9) + 0.1 * Math.sin(Math.PI * cl01((t - T.hold) / 0.3)) * (t > T.hold ? 1 : 0);
   // THE FEET
   const J = jointsOf(P);
   const fr = framesOf(P, J);
@@ -653,14 +686,15 @@ export function strikePose(t: number): CpPose {
     return v * v * (1.6 - 0.6 * v);
   };
   // (left and right in turn, so that one side grips while the other steps)
-  const lunge = (pair: number, side: number): number => cl01((t - 0.287 - side * 0.04 - ((15 - pair) / 9) * 0.006) / 0.04);
+  // (its left runs with its body; its right grips till it has landed, then follows: so one side always bears it)
+  const lunge = (pair: number, side: number): number => (side === 0 ? strikeK(t - ((15 - pair) / 9) * 0.004) : cl01((t - 0.334 - ((15 - pair) / 9) * 0.004) / 0.04));
   // (the skitter back: every leg takes three quick steps back to its own spot, keeping up with its body, a wave from the tail to the
   // head, left and right a little apart; between its steps a foot grips where it came down)
   const bodyBack = (v: number): number => sm(v / 0.8);
   const skitter = (pair: number, side: number): { k: number; up: number } => {
     // (its front legs let go and step first, its head pulling back; then the wave runs up from its tail)
     // (left and right in turn, half a step apart, so that one side grips while the other steps)
-    const lag = (pair < FRONT_PAIRS ? (pair / FRONT_PAIRS) * 0.05 : ((15 - pair) / 9) * 0.08) + side * 0.13;
+    const lag = (pair < FRONT_PAIRS ? (pair / FRONT_PAIRS) * 0.05 : ((15 - pair) / 9) * 0.08) + side * 0.16;
     let done = 0;
     for (let j = 0; j < 3; j++) {
       const s0 = 0.04 + j * 0.26 + lag;
@@ -691,7 +725,7 @@ export function strikePose(t: number): CpPose {
         if (down > 0) return lerpV(air, bite[i], t < T.strike ? down * cl01(1 - (hip[2] - 3) / 5) : 1) as V3;
         if (lift <= 0) return r;
         const p = lerpV(carried, air, lift);
-        return [p[0], p[1], Math.max(0, p[2])] as V3;
+        return [p[0], p[1], Math.max(0.8 * lift, p[2])] as V3;
       }
       return skitStep(bite[i], r, skitter(pair, side), 3.0);
     }
@@ -714,8 +748,7 @@ export function poseOf(which: string, t: number): CpPose {
 
 export interface Measured {
   segLens: number[];
-  yawBends: number[];
-  pitchBends: number[];
+  bends: number[];
   legs: LegBones[];
   trails: V3[][];
   fangs: V3[][];
@@ -726,18 +759,15 @@ export function measure(P: CpPose): Measured {
   const J = jointsOf(P);
   const fr = framesOf(P, J);
   const segLens = SEG_LEN.map((_, k) => len(sub(J[k], J[k + 1])));
-  const yawBends: number[] = [];
-  const pitchBends: number[] = [];
+  const bends: number[] = [];
   for (let k = 0; k < SEGS; k++) {
-    let dy = P.yaw[k] - P.yaw[k + 1];
-    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    yawBends.push(Math.abs(dy));
-    pitchBends.push(Math.abs(P.pitch[k] - P.pitch[k + 1]));
+    const a = headingOf(P.yaw[k], P.pitch[k]);
+    const b = headingOf(P.yaw[k + 1], P.pitch[k + 1]);
+    bends.push(Math.acos(Math.max(-1, Math.min(1, dot(a, b)))));
   }
   return {
     segLens,
-    yawBends,
-    pitchBends,
+    bends,
     legs: P.feet.map((toe, i) => legOf(fr, i, toe)),
     trails: [trailOf(fr, 1, P.trail), trailOf(fr, -1, P.trail)],
     fangs: [fangOf(fr, J, P, 1), fangOf(fr, J, P, -1)],
@@ -763,17 +793,21 @@ function plateSkin(fr: SegFrame[], ramp: Ramp, least = 0): (h: Hit) => string | 
     if (!tag.startsWith('p')) return null;
     const k = Number(tag.slice(1));
     const f = fr[k];
-    const v = sub(h.p, f.c);
+    // (the point in its own lengths: the sculpture is drawn SCALE times as big)
+    const v = sub(mul(h.p, 1 / SCALE), f.c);
     const u = dot(v, f.F) / (SEG_LEN[k] * 0.5);
     const w = dot(v, f.L) / HALF_W[k];
     // (`least`: the belly, pale even turned from the light, so that reared toward the camera it is not a dark lump)
     let t = Math.max(h.tone, least);
     // (its back edge: the dark seam where it lies over the next; just in front of it, its front edge, lit; its sides' rims bright)
-    if (k > 0 && u < -0.84) t = Math.min(t, 1);
-    else if (k > 0 && u > 0.5 && t >= 2) t += 1;
-    else if (Math.abs(w) > 0.86 && t >= 2) t += 1;
-    // the head shield: a groove either side of its middle, and its front edge lit
-    if (k === 0 && Math.abs(Math.abs(w) - 0.42) < 0.07) t -= 1;
+    if (k > 0 && u < -0.78) t = Math.min(t, 1);
+    else if (k > 0 && u > 0.55 && t >= 2) t += 1;
+    else if (k > 0 && Math.abs(w) > 0.9 && t >= 2) t += 1;
+    // (two grooves down each plate, either side of its crown: armour, not a worm's rings)
+    else if (k > 0 && Math.abs(Math.abs(w) - 0.34) < 0.06 && t >= 3) t -= 1;
+    // the head shield: two grooves down it, either side of its middle, and its front rim lit
+    if (k === 0 && Math.abs(Math.abs(w) - 0.36) < 0.06 && u < 0.7) t -= 1;
+    if (k === 0 && u > 0.8 && t >= 2) t += 1;
     return ramp[Math.max(0, Math.min(4, t))];
   };
 }
@@ -785,90 +819,110 @@ function legSkin(h: Hit): string | null {
   return null;
 }
 
-/** THE SCULPTURE of it at pose `P`, `spin` degrees turned to its left. */
+/** The sculpture drawn SCALE times as big as its lengths: every solid and every mark of it so grown. */
+function grown(sc: Sculpt): void {
+  const S = SCALE;
+  const g = (p: V3): V3 => mul(p, S);
+  const prims = sc.prims.map((p) => {
+    if (p.k === 'cone') return { ...p, a: g(p.a), b: g(p.b), ra: p.ra * S, rb: p.rb * S, blend: p.blend * S };
+    if (p.k === 'tri') return { ...p, a: g(p.a), b: g(p.b), c: g(p.c), thick: p.thick * S, blend: p.blend * S };
+    if (p.k === 'box') return { ...p, c: g(p.c), axes: [g(p.axes[0]), g(p.axes[1]), g(p.axes[2])] as const, round: p.round * S, blend: p.blend * S };
+    return { ...p, c: g(p.c), axes: [g(p.axes[0]), g(p.axes[1]), g(p.axes[2])] as const, blend: p.blend * S };
+  });
+  sc.prims.splice(0, sc.prims.length, ...prims);
+  for (const m of sc.marks) m.p = g(m.p);
+}
+
+/** THE SCULPTURE of it at pose `P`, `spin` degrees turned to its left (SCALE times its lengths). */
 export function sculptCentipede(P: CpPose, spin = 0): { sc: Sculpt; eyes: V3[] } {
   const sc = new Sculpt();
   const J = jointsOf(P);
   const fr = framesOf(P, J);
   const mSkin = sc.mat({ ramp: SKIN, crease: 0.4 });
-  const mPlate = sc.mat({ ramp: PLATE, paint: plateSkin(fr, PLATE), crease: 0.25 });
-  const mHead = sc.mat({ ramp: HEADC, paint: plateSkin(fr, HEADC), crease: 0.25 });
+  const mPlate = sc.mat({ ramp: PLATE, paint: plateSkin(fr, PLATE), crease: 0.3 });
+  const mHead = sc.mat({ ramp: HEADC, paint: plateSkin(fr, HEADC), crease: 0.3 });
   const mLeg = sc.mat({ ramp: LEGC, paint: legSkin, crease: 0.2 });
   const mBone = sc.mat({ ramp: BONE, crease: 0.15 });
   const mFang = sc.mat({ ramp: FANG, crease: 0.15 });
   const mBelly = sc.mat({ ramp: BELLY, paint: plateSkin(fr, BELLY, 2), crease: 0.3 });
-  // THE SOFT SKIN UNDER ITS PLATES: one rod down its length, through every segment's middle (it bends where the plates part)
-  // (low and narrow: under the plates, seen only where they part and along its sides above its legs)
+  // THE SOFT SKIN UNDER ITS PLATES: one rod down its length, through every segment's middle (it bends where the plates part),
+  // seen where they part and down its sides above its legs
   for (let k = 1; k <= SEGS; k++) {
-    sc.cone(mSkin, 'core', add(fr[k].c, mul(fr[k].U, -0.3)), add(fr[k - 1].c, mul(fr[k - 1].U, -0.3)), 1.0, 1.0, 0.8);
+    sc.cone(mSkin, 'core', add(fr[k].c, mul(fr[k].U, -0.7)), add(fr[k - 1].c, mul(fr[k - 1].U, -0.7)), 1.6, 1.6, 0.8);
   }
-  // THE PLATES: each a low, wide slab, rounded at its corners, its back edge lifted over the next one's front
-  for (let k = 0; k <= SEGS; k++) {
+  // THE PLATES: each a domed slab, round in its cross-section (its top lit, its sides turning down into shade), a low crown down its
+  // middle, its back edge lifted over the next one's front
+  for (let k = 1; k <= SEGS; k++) {
     const f = fr[k];
-    const hl = SEG_LEN[k] * 0.5 + (k === 0 ? 0.2 : 0.45);
+    const hl = SEG_LEN[k] * 0.5 + 0.5;
     const hw = HALF_W[k];
-    const tilt = k === 0 ? 0 : 0.1;
-    // (tipped so its back edge stands over the next plate)
+    const tilt = 0.12;
     const Fp = norm(add(f.F, mul(f.U, -tilt)));
     const Up = norm(add(f.U, mul(f.F, tilt)));
-    const c = add(add(f.c, mul(f.U, 0.15)), mul(f.F, k === 0 ? 0 : 0.2));
-    if (k === 0) {
-      // the head shield: flat and wide, its front rounded, narrowing a little to its back
-      sc.box(mHead, 'head', c, [mul(Fp, hl), mul(f.L, hw), mul(Up, HALF_T * 0.95)], 1.4, 0, { tag: 'p0' });
-      sc.ell(mHead, 'head', add(c, mul(Fp, hl * 0.45)), [mul(Fp, hl * 0.62), mul(f.L, hw * 0.92), mul(Up, HALF_T * 0.9)], 0.8, { tag: 'p0' });
-    } else {
-      sc.box(mPlate, `plate${k}`, c, [mul(Fp, hl), mul(f.L, hw), mul(Up, HALF_T)], 1.25, 0, { tag: `p${k}` });
-    }
+    const c = add(add(f.c, mul(f.U, 0.2)), mul(f.F, 0.2));
+    sc.box(mPlate, `plate${k}`, c, [mul(Fp, hl), mul(f.L, hw), mul(Up, HALF_T)], HALF_T * 0.85, 0, { tag: `p${k}` });
+    sc.ell(mPlate, `plate${k}`, add(c, mul(Up, HALF_T * 0.45)), [mul(Fp, hl * 0.92), mul(f.L, hw * 0.78), mul(Up, HALF_T * 0.85)], 0.5, { tag: `p${k}` });
+  }
+  // THE HEAD SHIELD: wider than any plate, flat and round-fronted like a spade, crimson, its back tucked under the first plate
+  {
+    const f = fr[0];
+    const hl = SEG_LEN[0] * 0.5 + 0.3;
+    const hw = HALF_W[0];
+    const c = add(add(f.c, mul(f.U, 0.1)), mul(f.F, 0.1));
+    sc.box(mHead, 'head', add(c, mul(f.F, -hl * 0.25)), [mul(f.F, hl * 0.75), mul(f.L, hw * 0.92), mul(f.U, HALF_T * 0.8)], HALF_T * 0.7, 0, { tag: 'p0' });
+    sc.ell(mHead, 'head', add(c, mul(f.F, hl * 0.15)), [mul(f.F, hl * 0.95), mul(f.L, hw), mul(f.U, HALF_T * 0.9)], 0.8, { tag: 'p0' });
   }
   // THE BELLY PLATES: under each trunk segment, narrower than its back plate (seen as it rears)
   for (let k = 1; k <= SEGS; k++) {
     const f = fr[k];
-    sc.box(mBelly, `belly${k}`, add(f.c, mul(f.U, -1.3)), [mul(f.F, SEG_LEN[k] * 0.44), mul(f.L, HALF_W[k] * 0.86), mul(f.U, 0.55)], 0.45, 0, { tag: `p${k}` });
+    sc.box(mBelly, `belly${k}`, add(f.c, mul(f.U, -1.5)), [mul(f.F, SEG_LEN[k] * 0.5), mul(f.L, HALF_W[k] * 0.9), mul(f.U, 0.7)], 0.55, 0, { tag: `p${k}` });
   }
   // (the last plate's end: a short, blunt tail piece)
   const ft = fr[SEGS];
-  sc.ell(mPlate, `plate${SEGS}`, sub(J[SEGS + 1], mul(ft.F, 0.4)), [mul(ft.F, 1.4), mul(ft.L, HALF_W[SEGS] * 0.7), mul(ft.U, HALF_T * 0.8)], 0.4, { tag: `p${SEGS}` });
+  sc.ell(mPlate, `plate${SEGS}`, sub(J[SEGS + 1], mul(ft.F, 0.3)), [mul(ft.F, 1.6), mul(ft.L, HALF_W[SEGS] * 0.7), mul(ft.U, HALF_T * 0.8)], 0.4, { tag: `p${SEGS}` });
   // THE WALKING LEGS: thigh and shin blue-violet, the claw bone
   P.feet.forEach((toe, i) => {
     const b = legOf(fr, i, toe);
     const piece = `leg${i}`;
-    sc.cone(mLeg, piece, b.hip, b.knee, 0.8, 0.66, 0.5, { tag: 'thigh' });
-    sc.cone(mLeg, piece, b.knee, b.ankle, 0.66, 0.5, 0.4, { tag: 'shin' });
+    sc.cone(mLeg, piece, b.hip, b.knee, 0.85, 0.7, 0.5, { tag: 'thigh' });
+    sc.cone(mLeg, piece, b.knee, b.ankle, 0.7, 0.5, 0.4, { tag: 'shin' });
     sc.cone(mBone, piece, b.ankle, b.toe, 0.5, 0.28, 0.3);
   });
-  // THE TRAILING LEGS
+  // THE TRAILING LEGS (its tail): thin, held straight back, still
   for (const s of [1, -1]) {
     const q = trailOf(fr, s, P.trail);
     const piece = `trail${s}`;
-    sc.cone(mLeg, piece, q[0], q[1], 1.0, 0.85, 0.6);
-    sc.cone(mLeg, piece, q[1], q[2], 0.85, 0.7, 0.5);
-    sc.cone(mBone, piece, q[2], q[3], 0.62, 0.32, 0.3);
+    sc.cone(mLeg, piece, q[0], q[1], 0.62, 0.5, 0.5);
+    sc.cone(mLeg, piece, q[1], q[2], 0.5, 0.38, 0.4);
+    sc.cone(mLeg, piece, q[2], q[3], 0.38, 0.22, 0.3);
   }
-  // THE FANGS: dark, thick at the base, pale at their points
+  // THE FANGS: big, dark, thick at the base, curving to pale points, seen before its head
   for (const s of [1, -1]) {
     const q = fangOf(fr, J, P, s);
     const piece = `fang${s}`;
-    sc.cone(mFang, piece, q[0], q[1], 1.35, 1.1, 0.6);
-    sc.cone(mFang, piece, q[1], q[2], 1.1, 0.8, 0.5);
-    sc.cone(mBone, piece, q[2], q[3], 0.75, 0.25, 0.3);
+    sc.cone(mFang, piece, q[0], q[1], 1.6, 1.3, 0.6);
+    sc.cone(mFang, piece, q[1], q[2], 1.3, 0.85, 0.5);
+    sc.cone(mBone, piece, q[2], q[3], 0.85, 0.25, 0.3);
   }
-  // THE ANTENNAE: short and thick, darker toward their tips
+  // THE ANTENNAE: the head's own crimson, thick at the root, held up and forward, always moving
   for (const s of [1, -1]) {
     const q = antOf(fr, J, P, s);
     const piece = `ant${s}`;
-    sc.cone(mLeg, piece, q[0], q[1], 0.85, 0.72, 0.5);
-    sc.cone(mLeg, piece, q[1], q[2], 0.72, 0.6, 0.4);
-    sc.cone(mLeg, piece, q[2], q[3], 0.6, 0.4, 0.3);
+    sc.cone(mHead, piece, q[0], q[1], 0.9, 0.75, 0.5);
+    sc.cone(mHead, piece, q[1], q[2], 0.75, 0.6, 0.4);
+    sc.cone(mHead, piece, q[2], q[3], 0.6, 0.42, 0.3);
   }
-  // ITS EYES: a little cluster each side behind its antennae, the enemy's fire
+  // ITS EYES: a cluster each side behind its antennae, the enemy's fire, burning bright
   const f0 = fr[0];
-  const eyes: V3[] = [1, -1].map((s) => add(add(add(J[0], mul(f0.F, -1.7)), mul(f0.L, s * 3.0)), mul(f0.U, HALF_T * 0.9)));
+  const eyes: V3[] = [1, -1].map((s) => add(add(add(J[0], mul(f0.F, -2.2)), mul(f0.L, s * 4.4)), mul(f0.U, HALF_T * 0.8)));
   if (P.eyes > 0.3) {
     for (const e of eyes) {
-      sc.mark(e, FLAME[2], 2, 2, 0, 0, 1.4);
-      sc.mark(e, FLAME[3], 1, 1, 0, 0, 1.4);
+      sc.mark(e, FLAME[2], 3, 2, 0, 0, 2.4);
+      sc.mark(e, FLAME[3], 2, 1, 0, 0, 2.4);
+      sc.mark(e, FLAME[4], 1, 1, 0, 0, 2.4);
     }
   }
+  grown(sc);
   sc.spin = spin;
   return { sc, eyes };
 }
@@ -883,14 +937,14 @@ export function spunAt(p: V3, spin: number): V3 {
 }
 
 /** Its pool of light while it lives (the enemy's pink, faint). */
-export const CP_AURA = { x: CP_CANVAS.ax, y: CP_CANVAS.ay - 4, r: 36, color: '#ff3a78', a: 0.08 };
+export const CP_AURA = { x: CP_CANVAS.ax, y: CP_CANVAS.ay - 6, r: 50, color: '#ff3a78', a: 0.08 };
 
 /** The bare body at a pose: its picture, and where its eyes are on it. */
 export function bodyPainted(P: CpPose, spin: number): { px: Px; lights: Light[]; at: (p: V3) => [number, number] } {
   const { sc, eyes } = sculptCentipede(P, spin);
   const d = draw(sc, 'front', CP_CANVAS.ax, CP_CANVAS.ay, CP_CANVAS, undefined, ENEMY_RIM);
   const at = (p: V3): [number, number] => {
-    const q = d.st.at(spunAt(p, spin));
+    const q = d.st.at(spunAt(mul(p, SCALE), spin));
     return [q[0], q[1]];
   };
   const lights: Light[] = P.eyes > 0.3 ? eyes.map((e) => ({ ...xy(at(e)), r: 4 + 3 * Math.min(1.6, P.eyes), color: FLAME[2], a: Math.min(0.6, 0.2 + 0.25 * P.eyes) })) : [];
