@@ -181,7 +181,12 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	censor = data.get("censor", {})
 	bells = data.get("bells", {})
 	_figures_dir = figures_dir
+	# (FLOOR 6 LONGER: the Foreman himself, laid apart once the rest are: act1/quarry_carvers.gd his_own, lay_foreman)
+	var foremen: Array = []
 	for m0 in data["monsters"]:
+		if QuarryCarvers.his_own(m0, path):
+			foremen.append(m0)
+			continue
 		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
 		var m: Dictionary = QuarryCarvers.dress(m0, path, data["defs"])
 		var figure: String = m["figure"]
@@ -219,6 +224,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			mon.xp *= held
 		stands.add_child(mon)
 		list.append(mon)
+	for m0 in foremen:
+		QuarryCarvers.lay_foreman(self, m0, (data["monsters"] as Array).filter(func(b): return str(b.get("carvers", "")) == "bed"), held)
 	_flow.resize(map.w * map.h)
 
 

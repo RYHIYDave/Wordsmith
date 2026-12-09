@@ -12,11 +12,14 @@
 ## the quarry's terrace): FOREMAN and TERRACE_BOSS, below.
 extends RefCounted
 
-## THE FOREMAN'S HOOK. Until the art lane's foreman is in, he is a quarry golem laid as the carvers' champion (the file's kind
-## "qgolem", its figure "qgolem", his name "The Foreman"; on the map-maker's side, QUARRY.foreman in src/game/longer_floors.ts).
-## Set "kind" to his own kind (its rules in monster.gd ACT1, its def among the floor's monsters.json `defs`) and "figure" to his
-## baked figure, and every foreman the file lays is made so. "" keeps what the file has.
-const FOREMAN := {"kind": "", "figure": ""}
+## THE FOREMAN'S HOOK. The file lays a quarry golem as the carvers' champion (its kind "qgolem", its figure "qgolem", his name
+## "The Foreman"; on the map-maker's side, QUARRY.foreman in src/game/longer_floors.ts). Set "kind" to his own kind (its rules in
+## monster.gd ACT1, its def among the floor's monsters.json `defs`) and "figure" to his baked figure, and every foreman the file lays
+## is made so; "" keeps what the file has. "foreman" for both is THE QUARRY'S FOREMAN HIMSELF, the art lane's (act1/foreman.gd, his
+## own figure, kind and fight): laid by foreman.gd `spawn` where the file has him, kneeling at his work facing the cutting bed, his
+## life, blows and moves his own, the file's runes still his; and only while foreman.gd's switch FOREMAN is on. Off, the stand-in
+## stands as the file has him, as before.
+const FOREMAN := {"kind": "foreman", "figure": "foreman"}
 
 ## THE BOSS ON THE TERRACE: the one place that names who stands at the top of the bigger quarry. His spot: floor6v3/layout.json
 ## `boss` (where he stands) and floor6v3/boss.json `perch` (his terrace's edge, act1/unfinished.gd); the file lays the Unfinished
@@ -36,9 +39,11 @@ const MALLET := {"name": "The Master Mason's Mallet", "arms": "warhammer", "icon
 
 
 ## A monster's record as the floor's file has it, made as the hooks above say: the foreman's kind and figure, the terrace's boss's.
-## `path` the file's, `defs` its kinds.
+## `path` the file's, `defs` its kinds. (The Foreman himself is laid apart: his_own, lay_foreman.)
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
 	if not path.contains(FLOOR):
+		return m
+	if str(m.get("carvers", "")) == "foreman" and str(FOREMAN["kind"]) == "foreman":
 		return m
 	var hook: Dictionary = FOREMAN if str(m.get("carvers", "")) == "foreman" else (TERRACE_BOSS if m.get("boss") == true else {})
 	if hook.is_empty() or (str(hook["kind"]) == "" and str(hook["figure"]) == ""):
@@ -49,6 +54,51 @@ static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
 	if str(hook["figure"]) != "":
 		out["figure"] = str(hook["figure"])
 	return out
+
+
+## THE FOREMAN HIMSELF (the hook "foreman", foreman.gd's switch on): the file's record of him (`m`, of the file at `path`) is not
+## laid as the file has it; lay_foreman lays him.
+static func his_own(m: Dictionary, path: String) -> bool:
+	return path.contains(FLOOR) and str(m.get("carvers", "")) == "foreman" and str(FOREMAN["kind"]) == "foreman" and _fm().FOREMAN
+
+
+## (act1/foreman.gd, loaded as needed: it is a monster's rules, and they read this file)
+static func _fm():
+	return load("res://scripts/act1/foreman.gd")
+
+
+## HIM LAID where the file has him (`m` his record), kneeling at his work, facing the middle of the cutting bed (`bed`: the
+## rubblings' records); his pack, his runes, his place among the carvers, his number and his pay the file's (`held`: the floor's pay
+## held, monsters.gd load_floor). The pit's ring his: as he rings it (plug and feathers, the last count, his fall) the held ones tear
+## free, through `ring` alone.
+static func lay_foreman(mgr, m: Dictionary, bed: Array, held := 1.0) -> Variant:
+	var FM = _fm()
+	var at := Vector2(float(m["x"]), float(m["y"]))
+	var face := Vector2(float(m.get("fx", 1.0)), float(m.get("fy", 0.0)))
+	if not bed.is_empty():
+		var c := Vector2.ZERO
+		for b in bed:
+			c += Vector2(float(b["x"]), float(b["y"]))
+		c /= float(bed.size())
+		if c.distance_to(at) > 0.3:
+			face = (c - at).normalized()
+	FM.RING_HOOK = ring
+	var f = FM.spawn(mgr, at, face, true, int(m.get("packId", 900)), {"carvers": "foreman", "carries": m.get("carries", []).duplicate()})
+	if f != null:
+		f.id = int(m.get("id", f.id))
+		f.xp = float(m.get("xp", f.xp)) * held
+	return f
+
+
+## THE PIT RINGS as the Foreman himself rings it (foreman.gd RING_HOOK: `why` "plug", "count" or "fall"): every held one torn
+## free, the pit heard and felt.
+static func ring(m, _why: String) -> void:
+	if m == null or not is_instance_valid(m) or not tear_free(m.mgr):
+		return
+	m.mgr.sfx.play("slam", linear_to_db(1.0))
+	var hero = m.mgr.hero
+	if hero != null and is_instance_valid(hero):
+		hero.kick(6.0)
 
 
 ## THE PIT RINGS: every held half-cut still in the wall tears free, a loose one at its pace. True if any did.

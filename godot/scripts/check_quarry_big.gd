@@ -174,6 +174,11 @@ func _go(place: String) -> void:
 	await M._wait(3.0)
 
 
+## (THE QUARRY'S FOREMAN HIMSELF on the carvers' floor: `--foreman=1`, act1/foreman.gd's switch on for the run; off, the stand-in)
+func _own() -> bool:
+	return bool(load("res://scripts/act1/foreman.gd").FOREMAN)
+
+
 func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
@@ -326,8 +331,11 @@ func run(main, hero, dir: String) -> void:
 		if m["kind"] == "qgolem" and m.get("carvers") == null and not bool(m.get("elite", false)) and not bool(m.get("champion", false)) and plain == 0.0:
 			plain = float(m["maxLife"])
 	var lk: float = foreman.max_life / plain if foreman != null and plain > 0.0 else 0.0
-	_line(foreman != null and foreman.champion and foreman.title == "The Foreman" and foreman.kind == "qgolem" and foreman.art.name == "qgolem" and absf(foreman.max_life - 1265.0) < 127.0 and not foreman.carries.is_empty() and QuarryCarvers.FOREMAN["kind"] == "",
-		"the foreman: a champion, '%s', kind %s drawn as %s (the stand-in; the hook quarry_carvers.gd FOREMAN %s), life %d (x%.1f a plain golem's %d), carries %s" % [foreman.title if foreman else "-", foreman.kind if foreman else "-", foreman.art.name if foreman else "-", QuarryCarvers.FOREMAN, foreman.max_life if foreman else 0, lk, plain, foreman.carries if foreman else []])
+	var own := _own()
+	var fkind := "foreman" if own else "qgolem"
+	_line(foreman != null and foreman.champion and foreman.title == "The Foreman" and foreman.kind == fkind and foreman.art.name == fkind and absf(foreman.max_life - 1265.0) < 127.0 and not foreman.carries.is_empty() and (not own or (foreman.state == "sleep" and foreman.sleep_list == "work")),
+		"the foreman: a champion, '%s', kind %s drawn as %s (%s; the hook quarry_carvers.gd FOREMAN %s, foreman.gd's switch %s), life %d (x%.1f a plain golem's %d), carries %s%s" % [foreman.title if foreman else "-", foreman.kind if foreman else "-", foreman.art.name if foreman else "-", "HIMSELF" if own else "the stand-in", QuarryCarvers.FOREMAN, "on" if own else "off", foreman.max_life if foreman else 0, lk, plain, foreman.carries if foreman else [],
+		("; kneeling at his work (%s, %s), facing %s" % [foreman.state, foreman.sleep_list, foreman.face.snapped(Vector2(0.01, 0.01))]) if own and foreman != null else ""])
 	var lm := _mid(lookout) if not lookout.is_empty() else Vector2.ZERO
 	var near := 99.0
 	for m in mon["monsters"]:
@@ -361,12 +369,14 @@ func run(main, hero, dir: String) -> void:
 	await _shot(dir, "q6_%02d_busiest" % k, now["crowd_at"] + Vector2(3.0, 3.0))
 	k += 1
 	# THE CARVERS AT WORK: a held one never sets off; no half-cut bowls a boulder
-	var A: Array = foreman.h2.acts() if foreman != null and foreman.h2 != null else []
+	# (the golems' own boulder: the stand-in's, or, him himself, a loose one's acts)
+	var A: Array = (loose[0].h2.acts() if not loose.is_empty() and loose[0].h2 != null else []) if own else (foreman.h2.acts() if foreman != null and foreman.h2 != null else [])
 	var boulder: Dictionary = A[1] if A.size() > 1 else {}
 	var no_boulder := true
 	for o in held + loose:
 		no_boulder = no_boulder and o.h2 != null and not o.h2.can(o, boulder, 5.0, true)
-	var f_boulder: bool = foreman != null and foreman.h2.can(foreman, boulder, 5.0, true)
+	# (him himself: no boulder, his own moves)
+	var f_boulder: bool = foreman != null and (foreman.h2.acts().size() >= 8 if own else foreman.h2.can(foreman, boulder, 5.0, true))
 	var h0: Vector2 = held[0].world if not held.is_empty() else Vector2.ZERO
 	var held_at: Array = held.map(func(o): return o.world)
 	if not held.is_empty():
@@ -388,9 +398,19 @@ func run(main, hero, dir: String) -> void:
 		foreman.life = foreman.max_life * 0.45
 		await M._wait(0.6)
 		var still := 0
-		for o in M._monsters.list:
-			if is_instance_valid(o) and o.carvers == "held":
-				still += 1
+		# (him himself: woken, the move he is in ended, the last count rings it: up to 8 s)
+		var waited := 0.0
+		while true:
+			still = 0
+			for o in M._monsters.list:
+				if is_instance_valid(o) and o.carvers == "held":
+					still += 1
+			if still == 0 or not own or waited >= 8.0:
+				break
+			await M._wait(0.25)
+			waited += 0.25
+		if own:
+			print("QUARRYBIG (him himself: the pit rang %.2f s after he fell below half; his moves %s)" % [0.6 + waited, M._monsters.used.keys().filter(func(k): return str(k).begins_with("foreman_"))])
 		rung = still == 0
 		_line(rung and held.all(func(o): return o.carvers == "loose" and absf(o.speed - golem_pace * 0.8) < 0.01), "the foreman below half his life (%d of %d): the pit rang, every held one torn free (%d still held; torn free at pace %.2f)" % [foreman.life, foreman.max_life, still, held[0].speed if not held.is_empty() else 0.0])
 	# THE MALLET, ONCE
@@ -447,6 +467,8 @@ func run(main, hero, dir: String) -> void:
 	M._mini.show_panel("")
 	if M._arg("film") == "1":
 		await _film(dir, cm, lm, bossp)
+	if M._arg("film") == "foreman":
+		await _film_foreman(dir)
 	print("QUARRYBIG: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: %s" % [bad]])
 
 
@@ -512,3 +534,95 @@ func _film(dir: String, cm: Vector2, lm: Vector2, bossp: Vector2) -> void:
 	h.scene_pace = 0.0
 	M._monsters.process_mode = Node.PROCESS_MODE_INHERIT
 	_line(mi >= marks.size() and f > 0 and skipped <= 6 and h.world.distance_to(legs[legs.size() - 1]) < 3.5, "the film: %d frames, %d steps walked, %.0f s, %d marks let go, he ends at %.1f,%.1f" % [f, way.size(), t, skipped, h.world.x, h.world.y])
+
+
+## THE FILM OF HIM HIMSELF (`--foreman=1 --film=foreman`): the floor laid afresh, the hero set down at the carvers' pit's mouth and
+## walked in to him; him woken at his work, and the fight, the half-cuts about it; every frame, 30 a second, 16 s (film_foreman/).
+func _film_foreman(dir: String) -> void:
+	await _go("town")
+	await _go("floor6")
+	var fm = null
+	for o in M._monsters.list:
+		if is_instance_valid(o) and o.carvers == "foreman":
+			fm = o
+	_line(fm != null and fm.kind == "foreman", "the film of him: laid afresh on the carvers' floor (%s)" % [fm.kind if fm != null else "none"])
+	if fm == null:
+		return
+	var d := dir + "/film_foreman"
+	DirAccess.make_dir_recursive_absolute(d)
+	if M.sight != null:
+		M.sight.see_all()
+	h.unhurt = true
+	M.loot.points = 0
+	_quiet()
+	# (out of his sight: open floor 14 to 20 steps from him on foot and 10 tiles off or more, the nearest such; walked in to him by
+	# the way on foot)
+	var g0 := _dist(Vector2i(int(floor(fm.world.x)), int(floor(fm.world.y))))
+	var from: Vector2 = fm.world + fm.face * 8.0
+	var best := 1 << 20
+	for i in g0.size():
+		var st: int = g0[i]
+		if st < 14 or st > 20 or st >= best:
+			continue
+		var w := Vector2(i % M.map.w + 0.5, i / M.map.w + 0.5)
+		if w.distance_to(fm.world) >= 10.0 and M._monsters.clear(w.x, w.y, 0.4):
+			best = st
+			from = w
+	var path: Array = _way(g0, from)
+	path.reverse()
+	var marks: Array = []
+	for i in range(0, path.size(), 2):
+		marks.append(path[i])
+	var mi := 0
+	h.world = M._free_near(from)
+	h._place()
+	fm.state = "sleep"
+	fm.h2.a1["woke"] = false
+	fm.h2.act = null
+	fm._set_list("work", true)
+	# (the film's own camera, nearer than the game's, between him and the hero; the screen's overlays put away)
+	var cam := Camera2D.new()
+	h.get_parent().add_child(cam)
+	var hidden: Array = []
+	for c in M.get_children():
+		if c is CanvasLayer and c.visible:
+			c.visible = false
+			hidden.append(c)
+	cam.offset = h._cam.offset
+	cam.zoom = h._cam.zoom * 1.25
+	cam.make_current()
+	await M._wait(0.3)
+	var k := 0
+	var t := 0.0
+	var woke := -1.0
+	while t < 18.0:
+		_quiet()
+		await RenderingServer.frame_post_draw
+		if t > 0.05:
+			M.get_viewport().get_texture().get_image().save_jpg("%s/f%04d.jpg" % [d, k], 0.9)
+			k += 1
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if not is_instance_valid(fm) or fm.dead:
+			break
+		if woke < 0.0 and fm.state != "sleep":
+			woke = t
+		var mid: Vector2 = (fm.world + h.world) * 0.5
+		cam.position = h.position + Iso.to_screen(mid.x, mid.y) - Iso.to_screen(h.world.x, h.world.y)
+		var to: Vector2 = fm.world - h.world
+		# (he walks in, by the way on foot, after a second of the Foreman at his work)
+		while mi < marks.size() and (marks[mi] - h.world).length() < 0.5:
+			mi += 1
+		var go: Vector2 = (marks[mi] - h.world) if mi < marks.size() and to.length() > 4.0 else to
+		h.auto_dir = Iso.to_screen(go.x, go.y).normalized() if to.length() > 1.8 and t > 1.0 else Vector2.ZERO
+		if to.length() <= 2.2:
+			h._turn(to.normalized())
+		h.auto_attack = to.length() <= 2.2
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	for c in hidden:
+		if is_instance_valid(c):
+			c.visible = true
+	h._cam.make_current()
+	cam.queue_free()
+	_line(k > 300 and woke >= 0.0, "the film of him: %d frames; set down %.1f tiles from him (%d steps); woken %.1f s in; his moves %s" % [k, from.distance_to(fm.world) if is_instance_valid(fm) else 0.0, best, woke, M._monsters.used.keys().filter(func(x): return str(x).begins_with("foreman_"))])

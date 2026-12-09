@@ -1150,6 +1150,9 @@ func _ready() -> void:
 	longer_arg = []
 	for n in _arg("longer").split(",", false):
 		longer_arg.append(int(n))
+	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
+	if _arg("foreman") == "1":
+		load("res://scripts/act1/foreman.gd").FOREMAN = true
 	Loot.pay_held_arg = int(_arg("payheld")) if _arg("payheld") != "" else -1
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"

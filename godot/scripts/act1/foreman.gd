@@ -143,8 +143,9 @@ static func moves_file() -> Dictionary:
 
 
 ## HIM LAID ON A FLOOR (the carvers' floor calls this as it is made): at `at`, facing `face`, kneeling at his work (`asleep`) or awake.
-## Nothing, the switch off. His kind, his lists and his figure given to the floor's monsters as they first need him.
-static func spawn(mgr, at: Vector2, face := Vector2(1, 0), asleep := true, pack := 900) -> Variant:
+## Nothing, the switch off. His kind, his lists and his figure given to the floor's monsters as they first need him. `more`: what the
+## floor's file gives him over his own (the carvers' floor: his place among the carvers, his runes).
+static func spawn(mgr, at: Vector2, face := Vector2(1, 0), asleep := true, pack := 900, more := {}) -> Variant:
 	if not FOREMAN or mgr == null:
 		return null
 	if not mgr._defs.has("foreman"):
@@ -161,6 +162,7 @@ static func spawn(mgr, at: Vector2, face := Vector2(1, 0), asleep := true, pack 
 		"frozenT": 0, "freezeImmune": 0, "poisonT": 0, "poisonDps": 0, "poisonN": 0, "stunT": 0, "staggerT": 0, "staggerCd": 0,
 		"markT": 0, "shockT": 0, "shield": 0, "lastSkill": -1, "seen": false, "barT": 0, "phase": 0, "atk": 0, "dead": false,
 		"xp": CHAMPION["xp"], "seed": randf(), "figure": FIGURE, "words": [], "half": [], "carries": []}
+	d.merge(more, true)
 	var m = mgr.call_up_as(d, at, pack, face)
 	if m == null:
 		return null
