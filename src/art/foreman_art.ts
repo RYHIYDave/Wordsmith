@@ -175,9 +175,36 @@ const STRIKES_ON_BUTT: Partial<Record<FmMove, readonly (readonly [number, number
   point2: [[0.667, 1], [1.334, 1]],
   plug: [[1.1, 1.4]],
   count: [[0.95, 1.2]],
-  work: [[0.2, 0.35], [1.0, 0.35]],
+  work: [[1.72, 0.6]],
   prise: [[0.15, 0.45]],
 };
+/** The moments his chisel is driven into the floor (the blow's crack and chips round its point), by move. */
+const INTO_FLOOR: Partial<Record<FmMove, readonly number[]>> = { point: [0.667], point2: [0.667, 1.334], plug: [1.1], count: [0.95], work: [1.72] };
+/** (the floor split, dark, its edge lit) */
+const CRACK = '#221c1e';
+const CRACK_LIT = '#786858';
+
+/** THE CRACK: the floor split out from the chisel's point `o` (his own lengths), `s` seconds after the blow: grown in 0.06 s, held,
+ * gone by 0.35 s (its ends first). */
+function crack(px: Px, pr: (f: number, l: number, u: number) => [number, number], o: V3, s: number, seed: number): void {
+  if (s < 0 || s >= 0.35) return;
+  const g = Math.min(1, s / 0.06) * (s > 0.25 ? 1 - (s - 0.25) / 0.1 : 1);
+  for (let r = 0; r < 5; r++) {
+    let a = hash(r, 1, seed) * Math.PI * 2;
+    let f = o[0];
+    let l = o[1];
+    const reach = (14 + 12 * hash(r, 2, seed)) * g;
+    for (let d = 0; d < reach; d += 2) {
+      a += (hash(r, d, seed + 1) - 0.5) * 0.8;
+      const p0 = pr(f, l, 0);
+      f += Math.cos(a) * 2;
+      l += Math.sin(a) * 2;
+      const p1 = pr(f, l, 0);
+      line(px, p0, p1, CRACK);
+      line(px, [p0[0], p0[1] + 1], [p1[0], p1[1] + 1], CRACK_LIT);
+    }
+  }
+}
 /** Where the drive's speed lines run (the point's). */
 const DRIVES: Partial<Record<FmMove, readonly number[]>> = { point: [0.6], point2: [0.6, 1.27] };
 /** Where each sweep's head skims the floor, and its curtain of chips (roughing out). */
@@ -273,8 +300,12 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
       ghost(out, g, FLAME, k, 7720 + back, PAD, PAD);
     }
   }
+  // (the floor cracked where his chisel is driven in: under him, the chisel's point over it)
+  for (const w of INTO_FLOOR[move as FmMove] ?? []) if (t >= w && t < w + 0.35) crack(out, pr, then(w, chiselPoint(poseAt(w))), t - w, 7701 + Math.round(w * 10));
   lay(out, body(pose, turn), PAD, PAD);
   // OVER HIM
+  // (chips off the floor round the chisel's point at each blow)
+  for (const w of INTO_FLOOR[move as FmMove] ?? []) if (t >= w && t < w + 0.6 && move !== 'work') flingChips(out, pr, then(w, chiselPoint(poseAt(w))), [1, 0], t - w, 6, 7711 + Math.round(w * 10), GRIT, 70, 40);
   // (the mallet's smear, along the path its head truly took through the strike)
   if (strike && move && move !== 'prise') {
     const [a, b] = strike;
@@ -330,7 +361,7 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
   }
   // (the chisel wrenched out of the floor: a puff of grit)
   if (move === 'point' || move === 'point2') {
-    for (const w of move === 'point' ? [0.9] : [0.9, 1.56]) {
+    for (const w of move === 'point' ? [0.86] : [0.78, 1.52]) {
       const k = (t - w) / 0.3;
       if (k < 0 || k >= 1) continue;
       const tip = at3(pr, then(w, chiselPoint(poseAt(w))));
@@ -341,7 +372,7 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
   // (the prise's tap: chips off the slab's edge)
   if (move === 'prise' && t > 0.15 && t < 0.5) flingChips(out, pr, then(0.15, chiselPoint(poseAt(0.15))), [-1, 0], t - 0.15, 10, 7781, GRIT, 100, 50);
   // (at work: chips off the giant's toe at each tap)
-  if (move === 'work') for (const w of [0.2, 1.0]) if (t >= w && t < w + 0.5) flingChips(out, pr, chiselPoint(poseAt(w)), [-1, 0.3], t - w, 7, 7785 + w * 10, CHALKY, 80, 50);
+  if (move === 'work') for (const w of [1.72]) if (t >= w && t < w + 0.5) flingChips(out, pr, chiselPoint(poseAt(w)), [-1, 0.3], t - w, 7, 7785 + w * 10, CHALKY, 80, 50);
   // (roughing out: each sweep's curtain of chips off the floor where the head skimmed it; the third's burst where it buries itself)
   if (move === 'rough') {
     SWEEPS.forEach(([a, b], n) => {

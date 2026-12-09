@@ -70,7 +70,7 @@ export const HAFT = 34;
 export const HEAD_HALF = 10.5;
 export const HEAD_R = 8.2;
 /** The chisel: how far its point juts from his fist, and its butt out of the back. */
-export const CHISEL = 24;
+export const CHISEL = 34;
 export const BUTT = 5;
 
 /**
@@ -308,6 +308,18 @@ function elbowWay(d: V3, s: number): V3 {
     w = add(w, mul(p, k * k));
   }
   return [w[0], w[1] * s, w[2]];
+}
+
+/** Which way an elbow goes for a fist at `fist` (his own lengths), as a man's does: the pose's own way if it says, else as above. */
+export function elbowHint(Q: FmPose, s: 1 | -1, fist: V3): V3 {
+  const C = axesOf(segsOf(Q).chest);
+  const own = s > 0 ? Q.elbowL : Q.elbowR;
+  if (own) return C.way(own);
+  return C.way(elbowWay(norm(sub(C.back(fist), C.back(shoulderOf(Q, s))), [0, 0, -1]), s));
+}
+/** A point of the world in his chest's own lengths (forward, to his left, up, from his waist's turn as he stands). */
+export function inChestAt(Q: FmPose, p: V3): V3 {
+  return axesOf(segsOf(Q).chest).back(p);
 }
 
 /** HIS JOINTS AT A POSE, where they are (his own lengths): each arm's shoulder, elbow, wrist and fist; each leg's hip, knee and ankle. */
