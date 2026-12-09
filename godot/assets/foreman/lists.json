@@ -87,6 +87,14 @@
     "fps": 30
    },
    {
+    "name": "carve",
+    "fps": 30
+   },
+   {
+    "name": "carve2",
+    "fps": 30
+   },
+   {
     "name": "work",
     "fps": 15
    },

@@ -16,7 +16,7 @@ import { Px } from '../engine/px';
 import { FLAME } from './mkit';
 import { project } from './skeleton';
 import type { V3 } from './skeleton';
-import { FM_CANVAS, PIECE_CANVAS, WEDGE_CANVAS, SLAB, BLOCK, TALLY, frameOf, sculptBlock, sculptForeman, sculptSlab, sculptWedge, chiselButt, chiselPoint, malletHead } from './foreman_sculpt';
+import { FM_CANVAS, PIECE_CANVAS, WEDGE_CANVAS, SLAB, BLOCK, TALLY, frameOf, sculptBlock, sculptForeman, sculptSlab, sculptWedge, chiselButt, chiselPoint, jointsOf, malletHead } from './foreman_sculpt';
 import type { FmPose } from './foreman_sculpt';
 import { FM_CLIPS, FM_FPS, FM_IDLE_FPS, FM_WALK_FPS, FM_WORK_FPS, fmCarry, fmHalt, fmInPlay, fmSetOff, fmStill, fmWalk } from './foreman_moves';
 import type { FmMove } from './foreman_moves';
@@ -75,6 +75,10 @@ function prOf(turn: number, ax: number, ay: number): (f: number, l: number, u: n
     return [ax + p[0], ay + p[1]];
   };
 }
+const norm3 = (v: V3): V3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
 const at3 = (pr: (f: number, l: number, u: number) => [number, number], v: V3): [number, number] => pr(v[0], v[1], v[2]);
 
 /** A figure laid on a picture, its (0, 0) at (ox, oy). */
@@ -137,6 +141,8 @@ export const FM_LISTS: readonly FmList[] = [
   mv('plug2', 'plug', true),
   mv('rough', 'rough', true),
   mv('count', 'count'),
+  mv('carve', 'carve'),
+  mv('carve2', 'carve', true),
   mv('work', 'work'),
   mv('wake', 'wake'),
   // THE FLOOR'S PIECES HE CUTS (laid by the game: foreman_marks.gd), from in front and from behind (turned over for the other two)
@@ -175,11 +181,12 @@ const STRIKES_ON_BUTT: Partial<Record<FmMove, readonly (readonly [number, number
   point2: [[0.667, 1], [1.334, 1]],
   plug: [[1.1, 1.4]],
   count: [[0.95, 1.2]],
+  carve: [[0.8, 1.3]],
   work: [[1.72, 0.6]],
   prise: [[0.15, 0.45]],
 };
 /** The moments his chisel is driven into the floor (the blow's crack and chips round its point), by move. */
-const INTO_FLOOR: Partial<Record<FmMove, readonly number[]>> = { point: [0.667], point2: [0.667, 1.334], plug: [1.1], count: [0.95], work: [1.72] };
+const INTO_FLOOR: Partial<Record<FmMove, readonly number[]>> = { point: [0.667], point2: [0.667, 1.334], plug: [1.1], count: [0.95], carve: [0.8], work: [1.72] };
 /** (the floor split, dark, its edge lit) */
 const CRACK = '#221c1e';
 const CRACK_LIT = '#786858';
@@ -208,7 +215,7 @@ function crack(px: Px, pr: (f: number, l: number, u: number) => [number, number]
 /** Where the drive's speed lines run (the point's). */
 const DRIVES: Partial<Record<FmMove, readonly number[]>> = { point: [0.6], point2: [0.6, 1.27] };
 /** Where each sweep's head skims the floor, and its curtain of chips (roughing out). */
-const SWEEPS: readonly (readonly [number, number])[] = [[0.56, 0.62], [1.26, 1.32], [2.04, 2.1]];
+const SWEEPS: readonly (readonly [number, number])[] = [[0.6, 0.62], [1.3, 1.32], [2.08, 2.1]];
 
 /** CHIPS flung from a point of his ground: `n` of them, `t` seconds after, up and out along `way` (his own lengths), falling back. */
 function flingChips(px: Px, pr: (f: number, l: number, u: number) => [number, number], o: V3, way: [number, number], t: number, n: number, seed: number, ramp: readonly string[], up = 90, out = 60): void {
@@ -278,11 +285,14 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
   /** A point of a pose at another moment of the move, where it is from his floor point now. */
   const then = (s: number, v: V3): V3 => [v[0] + (move ? fmCarry(move, s) : 0) - carry, v[1], v[2]];
   // UNDER HIM: his after-images through each strike (the frames before this one, left where he was)
-  const strike = clip?.strikes?.find(([a, b]) => t >= a && t <= b + 0.1);
+  // (how long the streak and the after-images of a strike stay, fading: longer at work, whose frames are half as many a second, so
+  // that its one blow's streak is seen on four of them)
+  const linger = move === 'work' ? 0.27 : 0.1;
+  const strike = clip?.strikes?.find(([a, b]) => t >= a && t <= b + linger);
   if (strike && move) {
     const [a, b] = strike;
     const n = move === 'point' || move === 'point2' ? 4 : 3;
-    const fade = t > b ? 1 - (t - b) / 0.1 : 1;
+    const fade = t > b ? 1 - (t - b) / linger : 1;
     for (let k = n; k >= 1; k--) {
       const q = Math.max(a - 0.06, Math.min(t, b) - (k * (b - a + 0.03)) / n);
       const j = Math.max(0, Math.min(i - 1, Math.round(q * L.fps)));
@@ -290,14 +300,6 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
       const g = kept(`${L.name}:${turn}:${j}`, () => body(poseAt(j / L.fps), turn));
       const o = pr(fmCarry(move, j / L.fps) - carry, 0, 0);
       ghost(out, g, FLAME, (1 - k / (n + 1)) * fade, 7700 + k, Math.round(PAD + o[0] - ax), Math.round(PAD + o[1] - ay));
-    }
-  }
-  // (roughing out's big one: all of him going round, the frames before left behind, fading)
-  if (move === 'rough' && t > 1.47 && t < 1.88) {
-    for (const [back, k] of [[3, 0.35], [2, 0.5], [1, 0.7]] as const) {
-      const j = i - back;
-      const g = kept(`${L.name}:${turn}:${j}`, () => body(poseAt(j / L.fps), turn));
-      ghost(out, g, FLAME, k, 7720 + back, PAD, PAD);
     }
   }
   // (the floor cracked where his chisel is driven in: under him, the chisel's point over it)
@@ -321,23 +323,24 @@ export function fmPainted(L: FmList, i: number, turn: number): { px: Px; lights:
       outer.push(at3(pr, then(s, [h[0] + (dir[0] / len) * 7, h[1] + (dir[1] / len) * 7, h[2] + (dir[2] / len) * 7])));
       inner.push(at3(pr, then(s, [h[0] - (dir[0] / len) * 16, h[1] - (dir[1] / len) * 16, h[2] - (dir[2] / len) * 16])));
     }
-    if (end > a + 0.005) smear(out, outer, 20, FLAME, t > b ? Math.max(0, 1 - (t - b) / 0.1) : 1, inner);
+    if (end > a + 0.005) smear(out, outer, 20, FLAME, t > b ? Math.max(0, 1 - (t - b) / linger) : 1, inner);
   }
-  // (roughing out's big one: its smear a whole ring round him)
-  if (move === 'rough' && t > 1.47 && t < 1.88) {
+  // (plug and feathers' throw: the whip of his left fist through the release (0.30), a pale streak along the path it truly took,
+  // fading out over the follow-through)
+  if (move === 'plug' && t > 0.24 && t < 0.4) {
+    const end = Math.min(t, 0.33);
     const outer: number[][] = [];
     const inner: number[][] = [];
-    for (let k = 0; k <= 12; k++) {
-      const s = Math.max(1.42, t - 0.16) + (Math.min(0.16, t - 1.42) * k) / 12;
+    for (let k = 0; k <= 10; k++) {
+      const s = 0.23 + ((end - 0.23) * k) / 10;
       const q = poseAt(s);
-      const h = malletHead(q);
-      const a = ((q.turn ?? 0) * Math.PI) / 180;
-      // (the head where his turn has put it: his own ground turned)
-      const turned = (v: V3): V3 => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
-      outer.push(at3(pr, turned([h[0] * 1.08, h[1] * 1.08, h[2]])));
-      inner.push(at3(pr, turned([h[0] * 0.75, h[1] * 0.75, h[2] + 6])));
+      const f = jointsOf(q).arm[1].fist as V3;
+      const w = jointsOf(q).arm[1].wrist as V3;
+      const d = norm3([f[0] - w[0], f[1] - w[1], f[2] - w[2]]);
+      outer.push(at3(pr, [f[0] + d[0] * 7, f[1] + d[1] * 7, f[2] + d[2] * 7]));
+      inner.push(at3(pr, [f[0] - d[0] * 6, f[1] - d[1] * 6, f[2] - d[2] * 6]));
     }
-    smear(out, outer, 20, FLAME, 0.9, inner);
+    smear(out, outer, 14, ['#5f5868', '#8a8290', '#c4bcc4', '#e8dfd1'], t > 0.33 ? Math.max(0, 1 - (t - 0.33) / 0.07) : 1, inner);
   }
   // (sparks bursting off the chisel's butt where the mallet strikes it; its flash)
   for (const [when, big] of STRIKES_ON_BUTT[move as FmMove] ?? []) {

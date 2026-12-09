@@ -2,12 +2,17 @@
 ## docs/gameplay/quarry_foreman.md). On floor 6, in its widest open ground, the rest of the floor put out of the way, the level
 ## select's floor-6 Warrior beside him, at the phone's size:
 ##   THE SWITCH: off, `spawn` lays none; on, he is laid kneeling at his work, drawn from his own eight sides, taken in a move at a time.
-##   HIS FILMS: woken and rising (`wake`); each of his moves made at the hero standing where it lands: the point, prise the slab,
-##     plug and feathers, the last count, the point twice, roughing out; every frame the game shows, 30 a second
-##     (`film_<move>/fNNNN.jpg`), and whether each blow landed where its mark said.
+##   HIS FILMS: woken and rising (`wake`); each of his moves made at the hero standing where it lands, the camera close in: the
+##     point (the floor split), prise the slab, plug and feathers, the last count (the ring erupting), the point twice (the shards),
+##     roughing out, carving a golem; every frame the game shows, 30 a second (`film_<move>/fNNNN.jpg`), and whether each blow
+##     landed where its mark said.
+##   HIS SLAMS, hit and missed: the split's heave strikes a hero on its line and not one a tile to the side; the shards one in
+##     their fan and not one behind him; the ring one inside it and not one outside; each marked before it strikes.
+##   HIS GOLEMS: carved one at a time, two in his second phase, never more than two standing; his carving cooling about a phase;
+##     crumbling as he falls, worth nothing.
 ##   A GOOD PLAYER'S FIGHT (`film_fight/`): the Warrior against him from his full life, dodging each warned move 0.25 s after its
 ##     mark shows (out of it the shortest way, at his pace; his evade if he cannot walk out in time) and otherwise at him with his
-##     blows: how long it takes him (the paper: about 30 s), his falls and flasks, the moves he made, his second phase reached;
+##     blows: how long it takes him (his own word: kept short, about 10 to 15 s), his falls and flasks, the moves he made, his second phase reached;
 ##     every frame of him with its picture, every move squared to one of his four ways.
 ##   AN IDLE HERO: standing before him doing nothing, killed.
 ## Lines FOREMAN.
@@ -17,6 +22,7 @@ const Save := preload("res://scripts/save.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const FM := preload("res://scripts/act1/foreman.gd")
+const F9 := preload("res://scripts/act1/f9_boss.gd")
 const Talents := preload("res://scripts/talents.gd")
 
 var M
@@ -46,7 +52,7 @@ func _frame(path: String) -> void:
 
 
 ## The films' camera on the floor point `w`, as near as the game's own; the screen's overlays put away (check_cell_row_close.gd).
-func _look(w: Vector2) -> void:
+func _look(w: Vector2, near := 1.0) -> void:
 	if cam == null:
 		cam = Camera2D.new()
 		# (beside the hero's own, in the same world, so as near as his)
@@ -57,7 +63,7 @@ func _look(w: Vector2) -> void:
 				hidden.append(c)
 	cam.position = h.position + Iso.to_screen(w.x, w.y) - Iso.to_screen(h.world.x, h.world.y)
 	cam.offset = h._cam.offset
-	cam.zoom = h._cam.zoom
+	cam.zoom = h._cam.zoom * near
 	cam.make_current()
 
 
@@ -217,7 +223,7 @@ func _film_move(name: String, at: Vector2, face: Vector2, fwd: float, left: floa
 	_ready_him(at, face, two)
 	var d := "%s/film_%s" % [dir, name]
 	DirAccess.make_dir_recursive_absolute(d)
-	_look((at + h.world) * 0.5)
+	_look((at + h.world) * 0.5, 1.4)
 	var A: Array = fm.h2.acts()
 	var i := _act_i(name)
 	fm.h2.start_act(fm, A, i, h)
@@ -297,9 +303,10 @@ func run(main, hero, d: String) -> void:
 	h.auto_dir = Vector2.ZERO
 	_line(woke_at >= 0 and fm.h2.a1.get("woke", false), "woken as the hero came near (frame %d), rising through his wake" % woke_at)
 	# EACH MOVE (from the way down and to the left, his moves' best side, and one from up and to the right)
-	var films := [["point", Vector2(0, 1), 2.2, 0.0, false, 2.2, 1], ["prise", Vector2(0, 1), 6.0, 0.3, false, 2.8, 1],
-		["plug", Vector2(0, 1), 4.0, 0.4, false, 3.2, 1], ["count", Vector2(0, 1), 3.0, 0.0, false, 2.4, 0],
-		["point2", Vector2(1, 0), 2.2, 0.0, true, 2.8, 2], ["rough", Vector2(0, 1), 1.8, 0.0, true, 3.8, 1]]
+	var films := [["point", Vector2(0, 1), 4.0, 0.0, false, 3.2, 1], ["prise", Vector2(0, 1), 6.0, 0.3, false, 2.8, 1],
+		["plug", Vector2(0, 1), 4.0, 0.4, false, 3.2, 1], ["count", Vector2(0, 1), 2.6, 0.0, false, 2.6, 1],
+		["point2", Vector2(1, 0), 3.5, 0.34, true, 2.8, 1], ["rough", Vector2(0, 1), 1.8, 0.0, true, 3.8, 1],
+		["carve", Vector2(0, 1), 4.5, 0.0, false, 3.2, 0]]
 	for F in films:
 		var r := await _film_move(F[0], at, F[1], F[2], F[3], F[4], F[5])
 		var landed: Array = r["blows"].filter(func(b): return float(b["dmg"]) > 0.0)
@@ -309,6 +316,10 @@ func run(main, hero, d: String) -> void:
 		if F[0] == "count":
 			_line(fm.h2.second() and absf(fm.speed - FM.PACE2) < 0.01, "the last count: his second phase begun (his pace %.2f)" % fm.speed)
 	_unlook()
+	# HIS SLAMS, HIT AND MISSED
+	await _slams(at)
+	# HIS GOLEMS
+	await _golems(at)
 	# THE SLAB AND THE BLOCK HOLD THE GROUND
 	_clear_floor()
 	_ready_him(at, Vector2(0, 1), false)
@@ -326,7 +337,7 @@ func run(main, hero, d: String) -> void:
 	# A GOOD PLAYER'S FIGHT
 	h.unhurt = false
 	var gf := await _fight("good", 90.0, true)
-	_line(gf["won"] and float(gf["t"]) >= 20.0 and float(gf["t"]) <= 45.0, "a good player (the floor-6 Warrior) beats him: %s in %.1f s (the paper: about 30 s); falls %d, flasks %d, evades %d, his blows landed %d" % [
+	_line(gf["won"] and float(gf["t"]) >= 9.0 and float(gf["t"]) <= 16.0, "a good player (the floor-6 Warrior) beats him: %s in %.1f s (his word: short, about 10 to 15 s); falls %d, flasks %d, evades %d, his blows landed %d" % [
 		"won" if gf["won"] else "NOT won", gf["t"], gf["falls"], gf["flasks"], gf["evades"], gf["landed"]])
 	_line(gf["moves"].has("foreman:count") and gf["moves"].has("foreman:plug") and (gf["moves"].has("foreman:rough") or gf["moves"].has("foreman:point2")),
 		"in the fight his moves: %s" % str(gf["moves"]))
@@ -412,6 +423,10 @@ func _fight(player: String, cap: float, film: bool, cls := "warrior") -> Diction
 		for lb in h.blow_log:
 			if float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0)) > 0.0:
 				landed += 1
+				if player == "idle":
+					var by = lb.get("by")
+					print("FOREMAN (idle: at %.1f s struck %d by %s %s; his life %d of %d)" % [t, float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0)),
+						str(by.get("title")) if by != null and is_instance_valid(by) else "-", str(lb.get("fm", "")), h.life, h.max_life])
 		h.blow_log.clear()
 		if not h.alive:
 			fell = true
@@ -483,14 +498,18 @@ func _dangers(t: float, seen: Dictionary) -> Array:
 		var strike := -1.0
 		var kind := ""
 		match name.substr(8):
-			"fx:point", "fx:point2":
-				if pt < 0.667:
-					strike = 0.667
-					kind = "wedge"
-			"wedge2":
-				if pt < float(p["hit"]):
-					strike = float(p["hit"])
-					kind = "wedge"
+			"fx:point":
+				if p.has("heave") and pt < float(p["heave"]):
+					strike = float(p["heave"])
+					kind = "line"
+			"fx:point2", "fan2":
+				if p.has("ways") and pt < float(p["hit"]) + 0.25:
+					strike = float(p["hit"]) + 0.25
+					kind = "fan"
+			"fx:count":
+				if pt < float(FM.ERUPT["at"]):
+					strike = float(FM.ERUPT["at"])
+					kind = "ring"
 			"fx:prise":
 				if pt < 0.8:
 					strike = 0.8
@@ -511,7 +530,7 @@ func _dangers(t: float, seen: Dictionary) -> Array:
 			continue
 		if not seen.has(str(name, p["x"], p["y"], p.get("t0", 0.0))):
 			seen[str(name, p["x"], p["y"], p.get("t0", 0.0))] = t
-		out.append({"kind": kind, "o": Vector2(p["x"], p["y"]), "f": Vector2(p["fx"], p["fy"]), "strike": t + (strike - pt),
+		out.append({"kind": kind, "o": Vector2(p["x"], p["y"]), "f": Vector2(p.get("fx", 1.0), p.get("fy", 0.0)), "strike": t + (strike - pt),
 			"born": seen[str(name, p["x"], p["y"], p.get("t0", 0.0))], "p": p})
 	return out
 
@@ -524,9 +543,18 @@ func _inside(d: Dictionary, w: Vector2) -> bool:
 	var r := FM.rel_of(o, f, w)
 	var m := 0.45
 	match str(d["kind"]):
-		"wedge":
-			var k := clampf((r.x - 0.4) / 3.0, 0.0, 1.0)
-			return r.x >= 0.4 - m and r.x <= 3.4 + m and absf(r.y) <= lerpf(0.15, 0.55, k) + m
+		"line":
+			var a := Vector2(p["l0x"], p["l0y"])
+			var b := Vector2(p["l1x"], p["l1y"])
+			return F9.near_line(w, a, b) <= float(FM.SPLIT["half"]) + m
+		"fan":
+			var c := Vector2(p["ox"], p["oy"])
+			var dw := w - c
+			var ways: Array = p["ways"]
+			var mid: Vector2 = ways[ways.size() / 2]
+			return dw.length() <= float(FM.SHARDS["far"]) + m and (dw.length() < 0.9 or absf(rad_to_deg(dw.angle_to(mid))) <= float(FM.SHARDS["fan"]) * 0.5 + 8.0)
+		"ring":
+			return w.distance_to(o) <= float(FM.ERUPT["r"]) + m
 		"slab":
 			return r.x >= 1.0 - m and r.x <= 8.2 + m and absf(r.y) <= 1.1 + m
 		"square":
@@ -581,3 +609,150 @@ func _escape(dangers: Array, t: float) -> Dictionary:
 		pick = {"way": off.normalized() if off.length() > 0.05 else -fm.face, "dist": 1.0}
 	pick["left"] = float(best["strike"]) - t
 	return pick
+
+
+## ONE SLAM TRIED: him at `at` facing `face`, the hero `fwd` tiles before him and `left` to his left; the move `name` begun; at
+## `shift_at` the hero stepped by `shift` (tiles before him, to his left), standing otherwise; till `secs`. What was marked as it began
+## (`marked`), and each blow on the hero from `after` to `upto`: its time.
+func _try(name: String, face: Vector2, two: bool, fwd: float, left: float, shift: Vector2, shift_at: float, secs: float, after: float, upto := 99.0) -> Dictionary:
+	_clear_floor()
+	_ready_him(at_of(), face, two)
+	var lf := Vector2(face.y, -face.x)
+	h.world = at_of() + face * fwd + lf * left
+	h._place()
+	_whole()
+	h.stats["dodge"] = 0.0
+	await M._wait(0.3)
+	_ready_him(at_of(), face, two)
+	h.blow_log = []
+	fm.h2.start_act(fm, fm.h2.acts(), _act_i(name), h)
+	var marked := _marked(name)
+	var hits: Array = []
+	var t := 0.0
+	var moved := false
+	while t < secs:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if not moved and t >= shift_at:
+			moved = true
+			h.world += face * shift.x + lf * shift.y
+			h._place()
+		for lb in h.blow_log:
+			if t >= after and t <= upto and float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0)) > 0.0:
+				hits.append(snappedf(t, 0.01))
+		h.blow_log.clear()
+	h.blow_log = null
+	return {"marked": marked, "hits": hits}
+
+
+var _at := Vector2.ZERO
+
+
+func at_of() -> Vector2:
+	return _at
+
+
+## What his mark of move `name` shows the moment it begins: the split's line, the shards' fan, the ring, the golems' shapes.
+func _marked(name: String) -> String:
+	var shapes := 0
+	var out := ""
+	for p in M._monsters.perils.list:
+		var nm := str(p.get("a1", ""))
+		match nm:
+			"foreman:fx:point":
+				if name == "point" and p.has("heave"):
+					out = "the line, %.1f tiles, heaving at %.2f s" % [Vector2(p["l0x"], p["l0y"]).distance_to(Vector2(p["l1x"], p["l1y"])), p["heave"]]
+			"foreman:fx:point2":
+				if name == "point2" and p.has("ways"):
+					out = "the fan, %d lanes" % p["ways"].size()
+			"foreman:fx:count":
+				if name == "count":
+					out = "the ring, erupting at %.2f s" % float(FM.ERUPT["at"])
+			"foreman:shape":
+				shapes += 1
+	if name == "carve" and shapes > 0:
+		out = "%d shape%s" % [shapes, "" if shapes == 1 else "s"]
+	return out
+
+
+## HIS SLAMS: each hits a hero where it marked and misses one out of it; each marked before it strikes.
+func _slams(at: Vector2) -> void:
+	_at = at
+	var D := Vector2(0, 1)
+	var on := await _try("point", D, false, 4.0, 0.0, Vector2.ZERO, 99.0, 3.2, 0.9)
+	var off := await _try("point", D, false, 4.0, 0.0, Vector2(0.0, -1.0), 0.3, 3.2, 0.9)
+	_line(on["marked"] != "" and on["hits"].size() >= 1 and off["hits"].is_empty(),
+		"the split: marked as it began (%s); the heave struck the hero on its line at %s, the hero a tile to the side %s" % [on["marked"], on["hits"],
+		"untouched" if off["hits"].is_empty() else "STRUCK at " + str(off["hits"])])
+	on = await _try("point2", D, true, 3.5, 0.34, Vector2.ZERO, 99.0, 2.6, 0.6)
+	# (behind him as each fan is marked: the first, from 0.3; the second (turned to where the hero is at 0.72), from 0.9)
+	off = await _try("point2", D, true, 3.5, 0.34, Vector2(-5.0, -0.34), 0.3, 1.1, 0.6, 1.1)
+	var off2 := await _try("point2", D, true, 3.5, 0.34, Vector2(-5.0, -0.34), 0.9, 2.6, 1.2)
+	_line(on["marked"] != "" and on["hits"].size() >= 1 and on["hits"].size() <= 2 and off["hits"].is_empty() and off2["hits"].is_empty(),
+		"the shards: marked as it began (%s); struck the hero in the fan %d time(s) at %s; the hero who stepped behind him as the first fan was marked %s, as the second %s" % [
+		on["marked"], on["hits"].size(), on["hits"], "untouched" if off["hits"].is_empty() else "STRUCK at " + str(off["hits"]),
+		"untouched" if off2["hits"].is_empty() else "STRUCK at " + str(off2["hits"])])
+	on = await _try("count", D, false, 2.6, 0.0, Vector2.ZERO, 99.0, 2.4, 1.4)
+	off = await _try("count", D, false, 4.6, 0.0, Vector2.ZERO, 99.0, 2.4, 1.4)
+	_line(on["marked"] != "" and on["hits"].size() >= 1 and off["hits"].is_empty(),
+		"the ring: marked as it began (%s); erupting, it struck the hero inside it at %s, the hero outside it %s" % [on["marked"], on["hits"],
+		"untouched" if off["hits"].is_empty() else "STRUCK at " + str(off["hits"])])
+
+
+## HIS GOLEMS: one carved, then two at once in his second phase, never a third; his carving cooled; they crumble as he falls.
+func _golems(at: Vector2) -> void:
+	_at = at
+	var D := Vector2(0, 1)
+	var one := await _try("carve", D, false, 5.0, 0.0, Vector2.ZERO, 99.0, 2.8, 0.0)
+	var g1: Array = fm.h2.carved()
+	var cd := float(fm.h2.cds[FM.CARVE_I])
+	_line(one["marked"] != "" and g1.size() == 1 and g1.all(func(g): return float(g.xp) == 0.0),
+		"a golem carved: marked as it began (%s); %d standing after, worth %s experience" % [one["marked"], g1.size(), str(g1.map(func(g): return g.xp))])
+	_line(cd >= 9.0,
+		"his carving cooled after it: %.1f s before he carves again" % cd)
+	# (his second phase: two at once)
+	for g in g1:
+		g.queue_free()
+	M._monsters.list = M._monsters.list.filter(func(m): return is_instance_valid(m) and not g1.has(m))
+	M._monsters.perils.clear()
+	await M._wait(0.2)
+	_ready_him(at, D, true)
+	var two := await _try_keep("carve", D, true, 5.0, 2.8)
+	var g2: Array = fm.h2.carved()
+	_line(g2.size() == 2, "in his second phase: two carved at once (%d standing; marked %s)" % [g2.size(), two])
+	var A: Array = fm.h2.acts()
+	var can_more: bool = fm.h2.can(fm, A[FM.CARVE_I], 5.0, true)
+	var three := await _try_keep("carve", D, true, 5.0, 2.8)
+	var g3: Array = fm.h2.carved()
+	_line(not can_more and g3.size() == 2, "never more than two: with two standing he %s; made to carve anyway, %d standing after" % [
+		"does not carve" if not can_more else "WOULD CARVE", g3.size()])
+	# (he falls: they crumble)
+	var before: float = M.loot.xp
+	fm.life = 0.0
+	fm._die()
+	await M._wait(0.5)
+	var after: float = M.loot.xp
+	_line(g3.all(func(g): return not is_instance_valid(g) or g.dead), "as he falls his golems crumble: %d of %d fallen%s" % [
+		g3.filter(func(g): return not is_instance_valid(g) or g.dead).size(), g3.size(), ""])
+	print("FOREMAN (the hero's experience before his fall %.0f, after %.0f: his own, nothing for his golems)" % [before, after])
+	_lay(at, D, false)
+	h.blow_log = null
+
+
+## Move `name` begun again with what stands left standing (his golems kept): what it marked.
+func _try_keep(name: String, face: Vector2, two: bool, fwd: float, secs: float) -> String:
+	fm.world = _at
+	fm.face = face
+	h.world = _at + face * fwd
+	h._place()
+	_whole()
+	fm.state = "chase"
+	fm.h2.act = null
+	fm.h2._to("stand")
+	fm.h2.a1["two"] = two
+	fm.h2.a1["counted"] = two
+	fm._place()
+	fm.h2.start_act(fm, fm.h2.acts(), _act_i(name), h)
+	var marked := _marked(name)
+	await M._wait(secs)
+	return marked

@@ -151,6 +151,11 @@ export interface FmPose {
   rimless?: boolean;
   /** All of him turned about the floor point under him, degrees to his left (roughing out's big one). */
   turn?: number;
+  /** BOTH HANDS ON THE HAFT (roughing out's last blow), 0 to 1: his left fist taken from where the pose puts it to the haft's end below
+   * his right, his right slid up the haft to make room. */
+  twoHand?: number;
+  /** His chisel tucked in his apron's band, out of his left fist (roughing out's last blow). */
+  tucked?: boolean;
 }
 
 /** HIM STANDING: the mallet's head on the floor by his right foot, his hand on its haft's end; the chisel-fist before him. */
@@ -368,6 +373,16 @@ export function jointsOf(Q: FmPose): FmJoints {
 export function malletHead(Q: FmPose): V3 {
   const g = add(inReach(Q, -1, Q.handR), Q.hip);
   return add(g, mul(norm(Q.mallet), HAFT - Q.grip));
+}
+/** HIS CHISEL TUCKED IN HIS APRON'S BAND: the top of its butt, and the way it points (down, a little out to his right). */
+export function tuckOf(Q: FmPose): { butt: V3; way: V3 } {
+  const segs = segsOf(Q);
+  const top: V3 = segs.hips([10, 0, 60]);
+  const hl0 = sub(segs.hips([0, 1, 0]), segs.hips([0, 0, 0]));
+  const hl = norm([hl0[0], hl0[1], 0], [0, 1, 0]);
+  const hf: V3 = [hl[1], -hl[0], 0];
+  const A = (v: V3): V3 => add(add(mul(hf, v[0]), mul(hl, v[1])), [0, 0, v[2]]);
+  return { butt: add(top, A([2.6, -2.5, 9])), way: norm(A([-0.02, -0.07, -1])) };
 }
 export function chiselButt(Q: FmPose): V3 {
   const g = add(inReach(Q, 1, Q.handL), Q.hip);
@@ -751,7 +766,7 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     const t2 = at(1.9, 1.7, rs + 2.6);
     sc.cone(handStone, 'thumb' + sd, W(t0), W(t1), 1.45, 1.35, 0.4, more({ tag: 'thumb' }));
     sc.cone(handStone, 'thumb' + sd, W(t1), W(t2), 1.35, 1.1, 0.3, more({ tag: 'thumb' }));
-    if (s > 0) {
+    if (s > 0 && !Q.tucked) {
       // THE CHISEL, held fast in his fist: its iron butt out of the thumb's end of it, its bar out of the other, tapering to its point
       const CL = Q.chiselLong ?? CHISEL;
       const tip = add(fist, mul(tool, CL));
@@ -830,6 +845,15 @@ function body(sc: Sculpt, Q: FmPose, yaw: number, half: number, extra: readonly 
     sc.box(apron, 'apron', W(c), [mul(W(fwdA), 1.4), mul(W(hl), 13), mul(W(hang), 12.5)], 1.0, 0.6, more({ tag: 'skirt' }));
     // (its hem chipped)
     for (const k of [-10, -4, 3, 9]) sc.ell(apron, 'apron', W(add(add(c, mul(hang, 12.5)), mul(hl, k))), X(2.6, 1.6, 1.6), 0.4, more({ carve: true }));
+    // (HIS CHISEL TUCKED IN ITS BAND, point down, its iron butt standing up out of it before his belly: roughing out's last blow)
+    if (Q.tucked) {
+      const { butt: b0, way } = tuckOf(Q);
+      const b1 = add(b0, mul(way, BUTT + 3 - 4.2));
+      const p1 = add(b0, mul(way, BUTT + 3 + CHISEL - 8));
+      sc.cone(iron, 'chisel', W(b0), W(b1), 2.5, 2.3, 0.3, more({ tag: 'butt' }));
+      sc.cone(iron, 'chisel', W(b1), W(p1), 2.0, 1.6, 0.4, more());
+      sc.box(apron, 'apron', W(add(top, A([2.4, -3.1, 1.2]))), [mul(W(hf), 1.0), mul(W(hl), 3.2), mul(W([0, 0, 1]), 1.3)], 0.5, 0.3, more({ tag: 'bib' }));
+    }
     // (the pocket, and the wedges' heads out of it)
     const pk = add(add(c, mul(hang, -2)), add(mul(fwdA, 1.8), mul(hl, 5.5)));
     sc.box(apron, 'pocket', W(pk), [mul(W(fwdA), 1.1), mul(W(hl), 4.6), mul(W(hang), 4.2)], 0.6, 0.3, more());

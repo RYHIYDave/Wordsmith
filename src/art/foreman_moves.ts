@@ -9,7 +9,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { ARM_UP, BUTT, CHISEL, FM_STAND, FORE_W, GRIP_ANGLE, HAFT, HAND, HEAD_HALF, HEAD_R, TILE3, WRIST_COCK, WRIST_SIDE, WRIST_SNAP, bend, chiselButt, chiselPoint, elbowHint, inChestAt, inReach, malletHead, shoulderOf, trunkOf } from './foreman_sculpt';
+import { ARM_UP, BUTT, CHISEL, FM_STAND, FORE_W, GRIP_ANGLE, HAFT, HAND, HEAD_HALF, HEAD_R, TILE3, WRIST_COCK, WRIST_SIDE, WRIST_SNAP, bend, chiselButt, chiselPoint, elbowHint, tuckOf, inChestAt, inReach, malletHead, shoulderOf, trunkOf } from './foreman_sculpt';
 import type { FmPose } from './foreman_sculpt';
 
 /** Frames a second of his moves (the game's CLIP_FPS), of his stand, of his walk, of his work at the bed. */
@@ -65,7 +65,7 @@ const OWN_WAY: Record<string, V3> = { kneeL: [1, 0.12, 0], kneeR: [1, -0.12, 0],
 const DIRS = ['mallet', 'face', 'chisel', 'kneeL', 'kneeR', 'elbowL', 'elbowR'] as const;
 const POS = ['hip', 'handR', 'handL', 'footL', 'footR', 'swing'] as const;
 const HIP_ANGLES = [['hipLean', 'lean', 0.35], ['hipTwist', 'twist', 0.4], ['hipRoll', 'roll', 0.35]] as const;
-const NUMS = ['breath', 'lean', 'twist', 'roll', 'headUp', 'headTurn', 'grip', 'toeL', 'toeR', 'heat', 'eyes', 'smear', 'split', 'turn', 'crumble'] as const;
+const NUMS = ['breath', 'lean', 'twist', 'roll', 'headUp', 'headTurn', 'grip', 'toeL', 'toeR', 'heat', 'eyes', 'smear', 'split', 'turn', 'crumble', 'twoHand'] as const;
 
 /** The pose between two whole poses. */
 export function between(a: FmPose, b: FmPose, k: number): FmPose {
@@ -100,6 +100,7 @@ export function between(a: FmPose, b: FmPose, k: number): FmPose {
     Q[n] = slerp((A[n] ?? OWN_WAY[n]) as V3, (B[n] ?? OWN_WAY[n]) as V3, k);
   }
   q.tally = k >= 1 ? b.tally : a.tally;
+  q.tucked = k >= 1 ? b.tucked : a.tucked;
   // (an arm set whole by a move holds only at that move's own pose: between two poses, his elbow is found from his fist)
   q.armL = k <= 0 ? a.armL : k >= 1 ? b.armL : undefined;
   q.armR = k <= 0 ? a.armR : k >= 1 ? b.armR : undefined;
@@ -563,15 +564,20 @@ export const PLUG: FmClip = {
   fps: FM_FPS,
   keys: [
     { t: 0, p: { ...S, breath: 0.4 } },
-    // (his chisel-fist into his apron's pocket)
-    BK(0.12, [[0, 0, -2], 10, 6, 4, 2, 0, -4, 0], { handL: [16, 8, 50], chisel: norm([0.35, 0.1, -0.93]) }),
-    // (and up out of it bristling with iron wedges, drawn back across him)
-    BK(0.2, [[0, 0, -3], 6, 4, -18, -6, 0, 2, 14], { wedges: 4, handL: [12, -4, 72], chisel: norm([0.3, -0.85, -0.4]), footL: [6, 14, 5] }),
-    BK(0.25, [[0, 0, -4], 6, 4, -30, -10, -4, 2, 24], { handL: [5, -13, 76], footL: [9, 14, 5], footR: [-4, -14, 5], swing: [0, 3, 0] }, 'out'),
-    // THE THROW: a sidearm fling, the wedges spinning out
-    BK(0.275, [[0, 0, -4], 6, 4, 2, 0, 0, 0, 4], { handL: [36, 16, 74], chisel: norm([0.6, 0.75, -0.2]) }, 'lin'),
-    BK(0.3, [[0, 0, -4], 6, 4, 26, 8, 4, 0, -10], { wedges: 0, handL: [24, 40, 72], chisel: norm([0.1, 0.95, -0.25]), swing: [0, -6, 2] }, 'lin'),
-    BK(0.45, [[1, 0, -8], 12, 8, 4, 0, 0, 0, 0], { handL: [24, 18, 62], chisel: norm([0.2, 0.05, -0.98]), swing: [0, 0, 0] }, 'out'),
+    // (his chisel-fist straight into his apron's pocket)
+    BK(0.07, [[0, 0, -2], 10, 6, 4, 2, 0, -4, 0], { handL: [16, 8, 50], chisel: norm([0.35, 0.1, -0.93]) }),
+    // (and up out of it bristling with iron wedges)
+    BK(0.13, [[0, 0, -3], 8, 5, -8, -3, 0, 2, 6], { wedges: 4, handL: [16, 2, 66], chisel: norm([0.4, -0.5, -0.75]) }),
+    // THE WIND-UP: the fist drawn right back across him to his right shoulder, his chest turned away with it, his weight on his back
+    // foot, his wrist cocked back (the chisel and the wedges trailing behind his fist); his eyes on the hero
+    BK(0.23, [[-2, 0, -5], 4, 3, -38, -14, -5, 3, 30], { handL: [0, -16, 78], chisel: norm([-0.55, -0.6, -0.55]), footL: [10, 14, 7], footR: [-5, -14, 5], swing: [0, 3, 0] }, 'out'),
+    // THE WHIP: his chest unwinding first, his fist dragged after it, his wrist still back ...
+    BK(0.275, [[1, 0, -5], 8, 5, -6, 2, 0, 1, 10], { handL: [30, 4, 76], chisel: norm([-0.2, -0.95, -0.25]), footL: [16, 14, 5] }, 'in'),
+    // ... and snapped through at the release (0.30): the wedges spinning out of his opening fist
+    BK(0.3, [[2, 0, -6], 10, 6, 16, 6, 3, 0, -4], { wedges: 0, handL: [40, 22, 74], chisel: norm([0.7, 0.6, -0.4]), swing: [0, -4, 2] }, 'lin'),
+    // THE FOLLOW-THROUGH: his arm flung on across to his left, his chest after it, his weight onto his front foot
+    BK(0.38, [[3, 0, -7], 14, 9, 30, 10, 5, 0, -12], { handL: [26, 42, 66], chisel: norm([0.15, 0.85, -0.5]), swing: [0, -6, 2] }, 'out'),
+    BK(0.5, [[2, 0, -8], 12, 8, 6, 1, 0, 0, -2], { handL: [24, 18, 62], chisel: norm([0.2, 0.05, -0.98]), swing: [0, 0, 0] }),
     // (down into his braced stance, the chisel's point to the floor before him; the mallet wound up over his shoulder, his chest coiled: HELD)
     BK(0.62, lungeBody(0.4), { ...LUNGE, swing: [0, 0, -3] }),
     BK(0.8, lungeBody(1), { ...LUNGE, breath: 1, swing: [0, 0, 0] }, 'out'),
@@ -592,58 +598,72 @@ export const PLUG: FmClip = {
 };
 
 // --- ROUGHING OUT (91 frames, 3.0 s) ---
+// SWUNG AS A HEAVY BLUNT WEAPON IS SWUNG (his words, 9 Dec 2026: “The mallet three hit combo is not. ... Can you make it look like how
+// someone would actually swing a blunt weapon?”): each blow from the ground up, his weight from his back foot to his front, his hips
+// turning first, his shoulders after them, his arm last; the elbow bent and the wrist cocked as he winds up, the head hung back behind
+// his hands; at the strike his elbow opens and his wrist lets go late, so that the head comes round fastest and lowest just as it hits;
+// and after it, the weight of it carrying him round, until he braces and stops it. The first a forehand sweep, one-handed; the second,
+// back the other way off the first's momentum, a backhand; the third, both hands on the haft (the chisel tucked in his apron's band), a
+// great smash down from over his right shoulder into the floor before him.
 
-/** His body wound up for a sweep: twisted far round to one side (`side` 1 his right, -1 his left), his hips a part of the way, sat down
- * into his knees, his back straight, his head turned back to the hero over his shoulder. */
-const sweepBody = (o: number, side: number, feet: { L: V3; R: V3 }): Partial<FmPose> => ({
-  hip: [o - 2, 0, -12],
-  lean: 22,
-  hipLean: 20,
-  twist: -70 * side,
-  hipTwist: -30 * side,
-  roll: -7 * side,
-  headTurn: 46 * side,
-  headUp: 4,
-  footL: feet.L,
-  footR: feet.R,
-  toeL: side < 0 ? 0.35 : 0,
-  toeR: side > 0 ? 0 : 0.35,
-  breath: 1,
-});
-/** Wound up for a sweep: the mallet's head low behind him on that side, his right arm let hang back with it (wound to his right) or
- * brought across him (to his left); the chisel-fist up before him. */
-const sweepCoil = (o: number, side: number, feet: { L: V3; R: V3 }, more = 0): Partial<FmPose> => {
-  const b = { ...sweepBody(o, side, feet), twist: (-70 - more) * side };
-  return {
-    ...b,
-    handR: side > 0 ? fromShoulder(b, -1, [-14, 10, -36]) : fromShoulder(b, -1, [18, -14, -34]),
-    mallet: norm([-0.5, -0.55 * side, -0.67]),
-    face: norm([0.3, 1 * side, 0]),
-    handL: fromShoulder(b, 1, [26, 4, -14]),
-    chisel: chestWay(b, [0.4, 0.1, -0.9]),
-  };
+/** A moment of a swing: his body (Body), the mallet's head at `head` (his own lengths), its haft `dir` from his fist, its face going
+ * `go` (the way the head travels). */
+const SWG = (t: number, b: Body, head: V3, dir: V3, go: V3, more: Partial<FmPose> = {}, e: Ease = 'io'): Key => {
+  const d = norm(dir);
+  const g = norm(go);
+  const f = norm(sub(g, mul(d, dot3(g, d))), [0, 0, 1]);
+  const base: Partial<FmPose> = { hip: b[0], lean: b[1], hipLean: b[2], twist: b[3], hipTwist: b[4], roll: b[5], headUp: b[6], headTurn: b[7], ...more };
+  return { t, e, p: headAt(base, head, f, d) };
 };
-/** The mallet out before him at the middle of a sweep, its head skimming the floor; his hips already round, his chest coming after. */
-const sweepMid = (o: number, side: number): Partial<FmPose> =>
-  headAt({ hip: [o + 3, 0, -13], lean: 26, hipLean: 22, twist: -8 * side, hipTwist: 14 * side, roll: 0, headTurn: 4 * side, headUp: 4, handL: [22, 24, 62], chisel: norm([0.3, 0.2, -0.93]) }, [o + 52, -4 * side, 9], [0, side, 0], [0.8, 0.12 * side, -0.6]);
-/** Swept through, to the other side, the head still skimming; the weight of it pulling his chest on round past his hips. */
-const sweepEnd = (o: number, side: number): Partial<FmPose> => ({
-  ...headAt({ hip: [o + 4, 0, -12], lean: 24, hipLean: 20, twist: 58 * side, hipTwist: 26 * side, roll: 7 * side, headTurn: -32 * side, headUp: 4, handL: [10, 28 * side + (side > 0 ? 0 : 12), 66], chisel: norm([0.2, 0.3 * side, -0.93]) }, [o + 36, 44 * side, 11], [-0.5, side, 0], [0.3, 0.8 * side, -0.5]),
-  swing: [0, 8 * side, 2],
-});
+/** His body at `b` (Body), as a pose has it. */
+const bodyOf = (b: Body): Partial<FmPose> => ({ hip: b[0], lean: b[1], hipLean: b[2], twist: b[3], hipTwist: b[4], roll: b[5] });
+/** His chisel-fist set from his shoulder as he is at `b` (forward, out, up of his chest), the chisel point-down before him. */
+const freeL = (b: Body, v: V3, way: V3 = [0.25, 0.05, -0.97]): Partial<FmPose> => ({ handL: fromShoulder(bodyOf(b), 1, v), chisel: chestWay(bodyOf(b), way) });
+/** His chisel-fist at his apron's band, the chisel's butt where it is tucked (`b` his body). */
+const atBand = (b: Body): Partial<FmPose> => {
+  const base: FmPose = { ...FM_STAND, ...bodyOf(b) };
+  const { butt, way } = tuckOf(base);
+  return { handL: sub(add(butt, mul(way, BUTT + 3)), base.hip), chisel: way };
+};
+/** A body with its twist changed. */
+const twisted = (b: Body, tw: number): Body => [b[0], b[1], b[2], tw, b[4], b[5], b[6], b[7]];
 
 const R0 = { L: [12, 16, 5] as V3, R: [-10, -17, 5] as V3 };
 const R1 = { L: [12, 16, 5] as V3, R: [STEP_ON + 10, -15, 5] as V3 };
 const R2 = { L: [2 * STEP_ON + 8, 16, 5] as V3, R: [2 * STEP_ON - 8, -16, 5] as V3 };
+const O1 = STEP_ON;
 const O2 = 2 * STEP_ON;
-
-/** The big one's wind-up: the mallet at the end of his arm, all of him going round with it, leant out against it. */
-const spinOut = (turn: number): Partial<FmPose> => {
-  const b: Partial<FmPose> = { turn, twist: -18, hipTwist: -4, lean: 12, hipLean: 10, roll: 8, headTurn: 8, headUp: 2, hip: [O2 - 2, 0, -10], footL: [O2 + 8, 14, 5], footR: [O2 - 8, -14, 5], swing: [0, -8, 4] };
-  return { ...b, handR: fromShoulder(b, -1, [26, 14, -14]), mallet: norm([0.72, -0.62, -0.1]), face: norm([0.6, 0.8, 0]), handL: [22, 14, 66], chisel: norm([0.25, 0.05, -0.97]) };
+// (the bodies: pelvis, lean, hips' lean, twist, hips' twist, roll, head back, head turned)
+const B1 = {
+  wind: [[-5, -3, -10], 11, 9, -58, -26, -5, 3, 40] as Body,
+  top: [[-7, -4, -12], 12, 10, -70, -32, -6, 4, 48] as Body,
+  hips: [[-1, -1, -13], 16, 13, -52, -6, -6, 3, 40] as Body,
+  chest: [[3, 0, -14], 22, 18, -20, 14, -3, 2, 16] as Body,
+  hit: [[6, 2, -15], 26, 21, 10, 28, 2, 2, -6] as Body,
+  through: [[O1 * 0.55, 2, -14], 22, 18, 48, 32, 5, 2, -30] as Body,
+  brace: [[O1 - 1, 2, -13], 16, 13, 64, 34, 7, 3, -42] as Body,
 };
-const bury = (lean: number, z: number, head: number): Partial<FmPose> =>
-  headAt({ hip: [O2 + 6, 0, z], lean, hipLean: lean * 0.85, twist: 50, hipTwist: 26, roll: 6, headTurn: -24, headUp: head, turn: -360, handL: [12, 32, 60], chisel: norm([0.2, 0.35, -0.92]) }, [O2 + 58, 50, 4], norm([-0.4, 1, 0]), norm([0.4, 0.55, -0.73]), 0);
+const B2 = {
+  wind: [[O1 - 3, 2, -10], 11, 9, 70, 34, 6, 3, -50] as Body,
+  top: [[O1 - 4, 2, -11], 12, 10, 74, 36, 6, 4, -54] as Body,
+  hips: [[O1 + 2, -1, -13], 16, 13, 56, 8, 4, 3, -44] as Body,
+  chest: [[O1 + 4, -2, -14], 22, 18, 22, -12, 1, 2, -18] as Body,
+  hit: [[O1 + 6, -2, -15], 26, 21, -8, -26, -2, 2, 6] as Body,
+  through: [[O1 + STEP_ON * 0.5, -1, -13], 20, 16, -44, -28, -4, 2, 30] as Body,
+  up: [[O2, 0, -11], 14, 11, -52, -24, -5, 3, 38] as Body,
+};
+const B3 = {
+  tuck: [[O2 - 2, -1, -9], 9, 7, -40, -18, -4, 3, 30] as Body,
+  lift: [[O2 - 3, -2, -9], 6, 5, -36, -18, -5, 5, 30] as Body,
+  top: [[O2 - 4, -2, -10], 4, 4, -50, -26, -8, 6, 40] as Body,
+  coil: [[O2 - 5, -2, -11], 4, 4, -56, -28, -8, 6, 44] as Body,
+  hips: [[O2 + 1, 0, -13], 12, 10, -42, 0, -6, 4, 34] as Body,
+  chest: [[O2 + 4, 1, -16], 24, 20, -6, 18, 0, 2, 8] as Body,
+  hit: [[O2 + 6, 2, -20], 38, 30, 4, 16, 10, 0, -4] as Body,
+  sunk: [[O2 + 6, 2, -21], 40, 32, 4, 16, 10, -1, -4] as Body,
+  held: [[O2 + 6, 2, -19], 36, 29, 4, 15, 9, 1, -4] as Body,
+  heave: [[O2 + 2, 1, -10], 14, 10, 12, 8, 2, 2, -6] as Body,
+};
 
 export const ROUGH: FmClip = {
   long: 3.0,
@@ -651,49 +671,63 @@ export const ROUGH: FmClip = {
   fps: FM_FPS,
   keys: [
     { t: 0, p: { ...S, breath: 0.4 } },
-    BK(0.06, [[0, 0, -4], 8, 5, 6, 2, 0, 0, 0], {}),
-    // (twisted far round to his right, the mallet's head low behind him: HELD)
-    { t: 0.4, p: sweepCoil(0, 1, R0), e: 'out' },
-    { t: 0.56, p: { ...sweepCoil(0, 1, R0, 4), hip: [-3, 0, -13] } },
-    // FIRST SWEEP, right to left, the head skimming the floor
-    { t: 0.59, p: sweepMid(0, 1), e: 'lin' },
-    { t: 0.62, p: sweepEnd(0, 1), e: 'lin' },
-    // (carried by the swing, a step on)
-    { t: 0.72, p: { hip: [STEP_ON, 0, -11], footR: [STEP_ON + 10, -15, 5], toeR: 0, twist: 62, hipTwist: 22, lean: 18, hipLean: 16, swing: [-6, 4, 0] } },
-    // (the swing's weight carried up over his left shoulder and back down behind him, his body unwinding: HELD at the far side)
-    {
-      t: 0.92,
-      p: (() => {
-        const b: Partial<FmPose> = { hip: [STEP_ON + 2, 0, -6], lean: 9, hipLean: 8, twist: 44, hipTwist: 14, roll: 4, headTurn: -24, headUp: 2, footL: R1.L, footR: R1.R, toeL: 0.2 };
-        return { ...b, handR: fromShoulder(b, -1, [4, -20, 18]), mallet: norm([-0.45, 0.45, 0.77]), face: norm([0.3, -1, 0]), handL: [18, 24, 66], chisel: norm([0.3, 0.3, -0.9]) };
-      })(),
-    },
-    { t: 1.1, p: sweepCoil(STEP_ON, -1, R1) },
-    { t: 1.26, p: { ...sweepCoil(STEP_ON, -1, R1, 4), hip: [STEP_ON - 3, 0, -13] } },
-    // SECOND SWEEP, left to right
-    { t: 1.29, p: sweepMid(STEP_ON, -1), e: 'lin' },
-    { t: 1.32, p: sweepEnd(STEP_ON, -1), e: 'lin' },
-    // (a step on again, the swing's weight turning him back round to his right)
-    { t: 1.42, p: { hip: [O2, 0, -11], footL: R2.L, footR: R2.R, toeL: 0, toeR: 0, twist: -50, hipTwist: -20, swing: [-6, -4, 0] } },
-    // THE BIG ONE: the mallet swung right round behind him, all of him turning with it, back to face you
-    { t: 1.56, p: spinOut(-110) },
-    { t: 1.7, p: spinOut(-250), e: 'lin' },
-    { t: 1.8, p: { ...spinOut(-345), twist: -50, hipTwist: -18, handR: fromShoulder({ ...spinOut(-345), twist: -50, hipTwist: -18 }, -1, [-10, 12, -34]), mallet: norm([-0.3, -0.75, -0.6]) }, e: 'lin' },
-    { t: 1.88, p: { ...sweepCoil(O2, 1, R2, 4), turn: -360 }, e: 'out' },
-    { t: 2.04, p: { ...sweepCoil(O2, 1, R2, 7), hip: [O2 - 3, 0, -14], turn: -360 } },
-    // THIRD SWEEP, right to left, the biggest; the head buried in the floor at the end of its arc, his whole weight down behind it
-    { t: 2.07, p: { ...sweepMid(O2, 1), turn: -360 }, e: 'lin' },
-    { t: 2.1, p: { ...bury(32, -18, 2), swing: [4, 10, 3] }, e: 'lin' },
-    { t: 2.17, p: { ...bury(35, -20, 0), swing: [1, 4, 1] }, e: 'out' },
-    { t: 2.38, p: { ...bury(31, -17, 2), swing: [0, 0, 0] } },
-    // (he heaves the head out of the floor, and straightens)
-    { t: 2.55, p: { ...headAt({ hip: [O2 + 1, 0, -9], lean: 12, hipLean: 8, twist: 22, hipTwist: 8, roll: 0, headTurn: -8, headUp: 2, turn: -360, handL: [18, 22, 64], chisel: norm([0.1, 0.1, -0.99]) }, [O2 + 38, 10, 34], norm([0, 0, 1]), norm([0.75, 0.2, -0.6]), 0) } },
-    { t: 2.75, p: { hip: [O2, 0, -3], twist: 4, hipTwist: undefined, hipLean: undefined, lean: 5, roll: 0, ...HANDS, handR: add(S.handR, [4, 0, 6]), footL: [O2 + 2, 13, 5], footR: [O2 - 1, -13, 9], toeR: 0.1, headUp: 1 } },
-    { t: 3.0, p: { ...S, turn: -360, hip: [O2, 0, -0.6], footL: [O2 + 2, 13, 5], footR: [O2 - 1, -13, 5], breath: 0.6 } },
+    BK(0.08, [[0, 0, -4], 8, 5, 6, 2, 0, 0, 0], {}),
+    // THE FIRST, A FOREHAND: his weight back onto his right foot, his hips turned away, his chest further; the mallet up behind his
+    // right shoulder, his elbow bent, his wrist cocked, its head hung back; his chisel-fist out before him (HELD)
+    SWG(0.3, B1.wind, [-26, -48, 96], [-0.4, -0.42, 0.81], [0.5, 0.3, -0.8], { ...freeL(B1.wind, [28, -8, -20]), footL: R0.L, footR: R0.R, toeL: 0.15, breath: 1 }, 'out'),
+    SWG(0.42, B1.top, [-38, -46, 106], [-0.48, -0.3, 0.82], [0.5, 0.3, -0.8], { ...freeL(B1.top, [30, -10, -18]), toeL: 0.25 }),
+    SWG(0.5, twisted(B1.top, -73), [-42, -44, 103], [-0.52, -0.26, 0.81], [0.5, 0.3, -0.8], { ...freeL(B1.top, [30, -10, -18]) }),
+    // (his hips go first, his weight coming forward onto his left foot; his chest still back, the head still hung behind his fist)
+    SWG(0.545, B1.hips, [-20, -50, 84], [-0.55, -0.36, 0.75], [0.55, 0.1, -0.8], { ...freeL(B1.hips, [24, -4, -24]), toeL: 0 }, 'in'),
+    // (then his shoulders; his arm comes through, his elbow opening; still his wrist holds the head back)
+    SWG(0.585, B1.chest, [4, -56, 52], [-0.45, -0.85, 0.25], [0.6, 0.6, -0.5], { ...freeL(B1.chest, [18, 2, -28]), toeR: 0.2 }, 'lin'),
+    // THE STRIKE: his wrist let go last, the head whipped round past his fist, at its lowest and its fastest, skimming the floor before him
+    SWG(0.62, B1.hit, [60, -6, 18], [0.7, 0.05, -0.72], [0, 1, 0.05], { ...freeL(B1.hit, [10, 8, -30]), toeR: 0.45 }, 'lin'),
+    // (its weight carries him on round, his right foot coming through and down a step on)
+    SWG(0.68, B1.through, [O1 * 0.5 + 36, 50, 38], [0.15, 0.95, 0.27], [-0.6, 0.6, 0.4], { ...freeL(B1.through, [2, 16, -28]), footR: [O1 * 0.6, -16, 12], toeR: 0.3 }, 'out'),
+    // (and he braces, and stops it: the mallet wrapped round him, behind his left hip, his knees bent under the weight)
+    SWG(0.8, B1.brace, [O1 - 18, 38, 54], [-0.7, 0.45, -0.1], [-0.7, -0.2, 0.3], { ...freeL(B1.brace, [6, 14, -30]), footR: R1.R, toeR: 0, swing: [-6, 4, 0] }, 'out'),
+    // THE SECOND, A BACKHAND, back the way it came: the swing's weight let carry the head up behind his left shoulder, his elbow bent
+    // high across his chest, his wrist cocked (HELD)
+    SWG(1.0, B2.wind, [O1 - 15, 32, 108], [-0.45, 0.35, 0.82], [0.5, -0.3, -0.8], { ...freeL(B2.wind, [20, -6, -30]), toeL: 0.2, swing: [0, 0, 0] }),
+    SWG(1.16, B2.top, [O1 - 19, 30, 106], [-0.5, 0.32, 0.8], [0.5, -0.3, -0.8], { ...freeL(B2.top, [20, -6, -30]), toeL: 0.25 }),
+    // (his hips first, round to his right, his weight onto his right foot; the head hung back)
+    SWG(1.21, B2.hips, [O1 - 6, 29, 90], [-0.5, 0.3, 0.81], [0.55, -0.1, -0.8], { ...freeL(B2.hips, [14, 4, -30]), toeL: 0.1 }, 'in'),
+    // (his shoulders; his elbow leading out before him, the head still behind his fist)
+    SWG(1.27, B2.chest, [O1 + 14, 40, 53], [-0.4, 0.88, 0.25], [0.6, -0.6, -0.5], { ...freeL(B2.chest, [2, 12, -30]), toeL: 0.3 }, 'lin'),
+    // THE STRIKE: his arm straight, the back of his hand to it, his wrist let go last; the head lowest and fastest
+    SWG(1.32, B2.hit, [O1 + 56, 0, 18], [0.7, -0.05, -0.72], [0, -1, 0.05], { ...freeL(B2.hit, [-8, 14, -30]), toeL: 0.5 }, 'lin'),
+    // (carried on out to his right, his left foot coming up through a step on)
+    SWG(1.38, B2.through, [O1 + STEP_ON * 0.5 + 36, -52, 46], [0.2, -0.9, 0.4], [-0.5, -0.5, 0.7], { ...freeL(B2.through, [-4, 14, -30]), footL: [O1 + STEP_ON * 0.6, 16, 12], toeL: 0.3 }, 'out'),
+    // THE THIRD: the swing's weight carried on up over his right shoulder; his chisel tucked in his apron's band
+    SWG(1.46, B2.up, [O2 - 4, -48, 100], [-0.3, -0.4, 0.87], [-0.4, 0, 0.9], { ...freeL(B2.up, [16, -4, -30]), footL: R2.L, footR: R2.R, toeL: 0, toeR: 0 }),
+    // (the mallet held up behind his right shoulder, as his left hand puts the chisel in his apron's band)
+    SWG(1.53, B3.tuck, [O2 - 18, -36, 112], [-0.55, -0.2, 0.81], [-0.6, 0, 0.8], { ...atBand(B3.tuck) }),
+    SWG(1.58, B3.tuck, [O2 - 19, -35, 111], [-0.56, -0.2, 0.8], [-0.6, 0, 0.8], { ...atBand(B3.tuck), tucked: true }),
+    // (his left hand up before his chest to the haft, the head let tip back behind his shoulder)
+    SWG(1.67, B3.lift, [O2 - 24, -36, 104], [-0.7, -0.3, 0.45], [0.3, 0, 1], { ...freeL(B3.lift, [24, -16, -10]), twoHand: 0.5 }),
+    // (BOTH HANDS ON THE HAFT, his left on its end, his right slid up it; up over his right shoulder, his elbows bent, his wrists
+    // cocked, the head hung down behind his back; his weight back on his right foot (HELD))
+    SWG(1.78, B3.top, [O2 - 24, -20, 84], [-0.7, -0.25, -0.45], [0.2, 0, 1], { ...atBand(B3.top), twoHand: 1, toeL: 0.2 }),
+    SWG(1.95, B3.coil, [O2 - 24, -24, 80], [-0.65, -0.3, -0.55], [0.2, 0, 1], { ...atBand(B3.coil), twoHand: 1, toeL: 0.3 }),
+    // (his hips first, his weight coming forward; his hands up and on, the head swung up behind them)
+    SWG(2.0, B3.hips, [O2 - 8, -18, 114], [-0.55, -0.25, 0.8], [0.6, 0, 0.6], { twoHand: 1, toeL: 0 }, 'in'),
+    // (his shoulders; his hands coming down before him, his elbows opening, the head still up over them)
+    SWG(2.05, B3.chest, [O2 + 28, -8, 104], [0.08, -0.1, 0.99], [0.95, 0.1, -0.3], { twoHand: 1, toeR: 0.2 }, 'lin'),
+    // THE STRIKE: down into the floor before him, his wrists let go last, his whole weight down behind it, his back foot's heel up
+    SWG(2.1, B3.hit, [O2 + 50, 8, 13], [0.74, 0.2, -0.64], [0.4, 0.1, -0.9], { twoHand: 1, toeR: 0.5, swing: [4, 4, 3] }, 'lin'),
+    SWG(2.17, B3.sunk, [O2 + 50, 8, 13.4], [0.74, 0.2, -0.64], [0.4, 0.1, -0.9], { twoHand: 1, swing: [1, 2, 1] }, 'out'),
+    SWG(2.38, B3.held, [O2 + 50, 8, 13], [0.75, 0.2, -0.63], [0.4, 0.1, -0.9], { twoHand: 1, swing: [0, 0, 0] }),
+    // (he heaves the head out of the floor, and straightens; his left hand back to his chisel, and out of the band)
+    SWG(2.55, B3.heave, [O2 + 42, 6, 34], [0.7, 0.15, -0.7], [0, 0, 1], { twoHand: 1, toeR: 0.1 }),
+    SWG(2.66, B3.heave, [O2 + 34, -4, 30], [0.8, -0.05, -0.6], [0, 0, 1], { ...atBand(B3.heave), twoHand: 0, toeR: 0 }),
+    SWG(2.7, B3.heave, [O2 + 34, -6, 28], [0.82, -0.1, -0.56], [0, 0, 1], { ...atBand(B3.heave), tucked: false }),
+    { t: 2.85, p: { hip: [O2, 0, -3], twist: 4, hipTwist: undefined, hipLean: undefined, lean: 5, roll: 0, ...HANDS, handR: add(S.handR, [4, 0, 6]), footL: [O2 + 2, 13, 5], footR: [O2 - 1, -13, 9], toeR: 0.1, headUp: 1, headTurn: -4 } },
+    { t: 3.0, p: { ...S, hip: [O2, 0, -0.6], footL: [O2 + 2, 13, 5], footR: [O2 - 1, -13, 5], breath: 0.6 } },
   ],
   carry: (t) => (t < 0.62 ? 0 : t < 0.72 ? STEP_ON * eased('io', (t - 0.62) / 0.1) : t < 1.32 ? STEP_ON : t < 1.42 ? STEP_ON * (1 + eased('io', (t - 1.32) / 0.1)) : O2),
-  holds: [[0.4, 0.56], [1.1, 1.26], [1.88, 2.04]],
-  strikes: [[0.56, 0.62], [1.26, 1.32], [2.04, 2.1]],
+  holds: [[0.42, 0.5], [1.0, 1.16], [1.78, 1.95]],
+  strikes: [[0.5, 0.62], [1.16, 1.32], [1.95, 2.1]],
 };
 
 // --- THE LAST COUNT (48 frames, 1.6 s) ---
@@ -706,13 +740,14 @@ export const COUNT: FmClip = {
   keys: [
     { t: 0, p: { ...S, breath: 0.6 } },
     // (the string of tally stones taken in his chisel-fist)
-    BK(0.13, [[0, 0, -1], 6, 4, 4, 2, 0, -10, 0], { handL: [13, 5, 88], chisel: norm([0.2, 0.55, 0.81]) }),
+    // (the chisel turned down in his fist, its point back along his forearm, out of the way: held so through the count)
+    BK(0.13, [[0, 0, -1], 6, 4, 4, 2, 0, -10, 0], { handL: [13, 5, 88], chisel: norm([-0.35, 0.1, -0.93]) }),
     // (and torn off: the stones scattering)
     BK(0.2, [[0, 0, -1], 5, 3, 12, 4, 0, -4, 0], { tally: false, handL: [22, 18, 82], swing: [0, 6, 4] }, 'in'),
-    BK(0.28, [[0, 0, -2], 5, 3, 16, 6, 3, 2, -10], { handL: [30, 30, 72], chisel: norm([0.5, 0.75, 0.4]) }, 'out'),
+    BK(0.28, [[0, 0, -2], 5, 3, 16, 6, 3, 2, -10], { handL: [30, 30, 72], chisel: norm([-0.1, 0.25, -0.96]) }, 'out'),
     // (crushed in his fist, held up before his face)
-    BK(0.4, [[0, 0, -3], 6, 4, 6, 2, 0, 0, -4], { handL: [26, 12, 78], chisel: norm([0.75, 0.25, 0.6]), breath: 1, swing: [0, 0, 0] }),
-    BK(0.6, [[0, 0, -3], 7, 4, 6, 2, 0, -2, -4], { handL: [25, 11, 76] }),
+    BK(0.4, [[0, 0, -3], 6, 4, 6, 2, 0, 0, -4], { handL: [26, 12, 78], chisel: norm([-0.3, 0.1, -0.95]), breath: 1, swing: [0, 0, 0] }),
+    BK(0.6, [[0, 0, -3], 7, 4, 6, 2, 0, -2, -4], { handL: [24, 8, 76] }),
     // (down into his braced stance: chisel to the floor, the mallet up and down on it: THE RING)
     BK(0.72, lungeBody(0.5), { ...LUNGE, swing: [0, 0, -3] }),
     BK(0.84, lungeBody(1), { ...LUNGE }, 'out'),
@@ -721,6 +756,8 @@ export const COUNT: FmClip = {
     BK(0.95, lungeBody(0), { ...LUNGE }, 'lin'),
     BK(1.01, lungeBody(-0.15, [1, 0, -1]), { ...LUNGE }, 'out'),
     BK(1.12, lungeBody(-0.05), { ...LUNGE }),
+    // (the chisel-fist drawn back out to his left as he rises, its elbow kept out)
+    BK(1.24, [[2.4, 0, -10], 19.7, 18.4, -23.5, 0.8, -14.6, 4.9, 4.9], { handL: [24, 12, 66], chisel: norm([-0.1, 0.1, -1]) }),
     // (he rises into his second phase: the skull burning brighter, his eyes gone gold, his chalk smeared; his head coming up first)
     BK(1.36, [[0, 0, -10], 8, 5, -3, 0, 0, 10, 0], { footR: [-8, -13, 9], toeR: 0.3, kneeR: undefined, footL: [6, 14, 5], ...HANDS, heat: 0.8, smear: 1, breath: 1 }),
     { t: 1.5, p: { ...S, ...PHASE2(0), hip: [0, 0, 0.2], lean: 1, headUp: 4, heat: 1, breath: 1 } },
@@ -729,6 +766,39 @@ export const COUNT: FmClip = {
   holds: [[0.4, 0.6], [0.84, 0.92]],
   strikes: [[0.92, 0.95]],
   blows: [COUNT_BLOW],
+};
+
+// --- CARVING A GOLEM (45 frames, 1.5 s) ---
+// (his words, 9 Dec 2026: “Like have him chisel golems out of the ground.”) The carver's blow struck once into the floor before him
+// (0.8 s); the floor splits from the chisel's point out to a man's shape cut in it a couple of tiles off, and a rough half-cut golem
+// heaves itself up out of it (the game: foreman.gd, foreman_marks.gd). In his second phase the one blow splits out two.
+
+const CARVE_BLOW = FLOOR_BLOW(0.8, BLOW_ARM(0.43, 0.59, 0.69, 0.77, 0.785, 1.05, 1.13), [0.61, 1.0]);
+export const CARVE: FmClip = {
+  long: 1.5,
+  frames: 45,
+  fps: FM_FPS,
+  keys: [
+    { t: 0, p: { ...S, breath: 0.6 } },
+    // (he looks to where it will stand, and steps in, his chisel-fist coming up before him)
+    BK(0.3, [[0, 0, -3], 7, 4, 6, 2, 0, -2, -4], { handL: [26, 12, 72], chisel: norm([0.35, 0.1, -0.93]), breath: 1 }),
+    // (down into his braced stance: the chisel's point set on the floor, the mallet up and down on it)
+    BK(0.57, lungeBody(0.5), { ...LUNGE, handL: [34, 18, 60], swing: [0, 0, -3] }),
+    BK(0.69, lungeBody(1), { ...LUNGE }, 'out'),
+    BK(0.77, lungeBody(1.1, [-1, 0, -1]), { ...LUNGE }),
+    BK(0.785, lungeBody(0.3), { ...LUNGE }, 'lin'),
+    BK(0.8, lungeBody(0), { ...LUNGE }, 'lin'),
+    BK(0.86, lungeBody(-0.15, [1, 0, -1]), { ...LUNGE }, 'out'),
+    // (held down over it a moment as the floor splits away from it)
+    BK(1.0, lungeBody(-0.05), { ...LUNGE }),
+    BK(1.12, [[2.4, 0, -10], 19.7, 18.4, -23.5, 0.8, -14.6, 4.9, 4.9], { handL: [24, 12, 66], chisel: norm([-0.1, 0.1, -1]) }),
+    // (and up, watching it rise)
+    BK(1.3, [[0, 0, -8], 8, 5, -3, 0, 0, 6, 8], { footR: [-8, -13, 9], toeR: 0.3, kneeR: undefined, footL: [6, 14, 5], ...HANDS, breath: 1 }),
+    { t: 1.5, p: { ...S, breath: 0.8 } },
+  ],
+  holds: [[0.69, 0.77]],
+  strikes: [[0.77, 0.8]],
+  blows: [CARVE_BLOW],
 };
 
 // --- AT WORK, AND WAKING ---
@@ -841,7 +911,7 @@ export const DIE: FmClip = {
 };
 
 /** The clips by name (foreman.gd's lists; the game's own: idle, walk, die, reel). */
-export const FM_CLIPS = { point: POINT, point2: POINT2, prise: PRISE, plug: PLUG, rough: ROUGH, count: COUNT, work: WORK, wake: WAKE, reel: REEL, reelHard: REEL_HARD, die: DIE } as const;
+export const FM_CLIPS = { point: POINT, point2: POINT2, prise: PRISE, plug: PLUG, rough: ROUGH, count: COUNT, carve: CARVE, work: WORK, wake: WAKE, reel: REEL, reelHard: REEL_HARD, die: DIE } as const;
 export type FmMove = keyof typeof FM_CLIPS;
 const FM_CLIP_LIST: readonly FmClip[] = Object.values(FM_CLIPS);
 
@@ -1170,6 +1240,27 @@ function armFast(q: FmPose, s: 1 | -1, fist0: V3, hy0: V3, want: number): { a: A
   }
   return { a, hy };
 }
+/** (both hands on the haft: how far his right slides up it from where he holds it in one hand) */
+const TWO_UP = 10;
+/** AN ARM TO A FIST HELD EXACTLY WHERE IT IS on a haft (`hy` toward his thumb): his elbow swung about as armFast swings it, nothing moved. */
+function armOn(q: FmPose, s: 1 | -1, fist: V3, hy: V3): ArmAt {
+  const S = shoulderOf(q, s);
+  const hint = elbowHint(q, s, fist);
+  const ax = norm(sub(fist, S));
+  let bc = Infinity;
+  let a: ArmAt = { elbow: S, wrist: S, fist };
+  for (const sw of [0, -20, 20, -40, 40, -60, 60, -80, 80]) {
+    const g = gripSearch(q, s, fist, hy, turnAbout(hint, ax, sw), 0);
+    const e = inChestAt(q, g.arm.elbow);
+    const inside = !(s * e[1] > 15 || e[2] < 52 || e[2] > 100 || e[0] > 14 || e[0] < -12);
+    const c = g.cost + (sw / 25) ** 2 * 40 + (inside ? 5000 : 0);
+    if (c < bc) {
+      bc = c;
+      a = g.arm;
+    }
+  }
+  return a;
+}
 /**
  * HIS ARMS MADE REAL ON A POSE (his words, 9 Dec 2026, above): each tool held fast in its fist (the mallet always at CARVE_GRIP along
  * its haft, its head where the pose puts it), each hand turned only at its wrist, each arm its own lengths from its shoulder. A pose
@@ -1177,13 +1268,30 @@ function armFast(q: FmPose, s: 1 | -1, fist0: V3, hy0: V3, want: number): { a: A
  */
 export function heldFast(q0: FmPose): FmPose {
   let q: FmPose = { ...q0, chiselLong: CHISEL };
+  // (BOTH HANDS ON THE HAFT: his right slid up it TWO_UP, his left on its end below)
+  const tw = q.dropped ? 0 : Math.max(0, Math.min(1, q.twoHand ?? 0));
   if (!q.armR && !q.dropped) {
     const m = norm(q.mallet);
+    const g = CARVE_GRIP + TWO_UP * tw;
     const head = add(add(q.hip, q.handR), mul(m, HAFT - q.grip));
-    const fist = sub(head, mul(m, HAFT - CARVE_GRIP));
+    const fist = sub(head, mul(m, HAFT - g));
     const r = armFast(q, -1, fist, m, 0);
     const fw = faceOf(norm(sub(r.a.wrist, r.a.elbow)), r.hy);
-    q = withArm({ ...q, mallet: r.hy, face: dot3(fw, q.face) < 0 ? mul(fw, -1) : fw, grip: CARVE_GRIP }, -1, r.a);
+    q = withArm({ ...q, mallet: r.hy, face: dot3(fw, q.face) < 0 ? mul(fw, -1) : fw, grip: g }, -1, r.a);
+  }
+  if (!q.armL && tw > 0) {
+    const m = norm(q.mallet);
+    const on = sub(add(q.hip, q.handR), mul(m, TWO_UP));
+    const own = add(q.hip, q.handL);
+    const hy = slerp(mul(norm(q.chisel), -1), m, tw);
+    const fist = lerp3(own, on, tw);
+    if (tw >= 0.999) {
+      // (on the haft: his fist held exactly there, his elbow and his hand's turn found for it)
+      const a = armOn(q, 1, fist, m);
+      return withArm({ ...q, chisel: mul(m, -1) }, 1, a);
+    }
+    const r = armFast(q, 1, fist, hy, 0);
+    return withArm({ ...q, chisel: mul(r.hy, -1) }, 1, r.a);
   }
   if (!q.armL) {
     const c = norm(q.chisel);

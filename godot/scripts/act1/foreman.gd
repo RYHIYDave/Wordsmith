@@ -8,10 +8,18 @@
 ## covered here a little at a time.
 ##   HIS WALK: 1.8 tiles a second (2.25 in his second phase), setting off and stopping in 0.2 s; as near as 1.6 tiles, off again
 ##     beyond 1.9; the floor shaking a little at each footfall near him.
-##   THE POINT (his basic blow; within 3.4 tiles; 1.35 s): the WEDGE marked at 0.05, 0.4 to 3.4 tiles before him, 0.3 wide at his end
-##     to 1.1 at its far end; held from 0.40; at 0.667 he is driven 1.2 tiles along it and a hero in it is struck x2.55, knocked 0.8 of
-##     a heavy step along it; held still 0.06 s, kicked 3; a gouge where the point stops (2 s). Then 0.5 s before his next.
-##   THE POINT TWICE (his second phase): the first as above; at 0.72 turned square to the hero again, a second wedge; struck at 1.334.
+##   THE POINT (his basic blow; within 3.4 tiles; 1.35 s): SPLIT THE FLOOR. His words, 9 Dec 2026: “I want his chisel attacks when he
+##     slams the ground to do something other than just a tiny little cone hitbox”, and “All of those things. have one of these things
+##     happen for each of his moves.” THE LINE marked at 0.05 from where the chisel's point will strike (1.51 tiles before him once he
+##     is driven, 0.34 to his left) toward where the hero stood, 8 tiles or to a wall, 1.2 wide; held from 0.40; at 0.667 he is driven
+##     1.2 tiles on and the chisel struck: a crack races down the line, 16 tiles a second; 0.35 s after it reaches its end THE FLOOR
+##     HEAVES all along it: a hero within 0.6 of its middle struck x2.5 and knocked 1.2 of a heavy step sideways off it; held still
+##     0.1 s, kicked 7. The heaved stone lies broken 1.6 s. Then 0.5 s before his next.
+##   THE POINT TWICE (his second phase): SHARDS FLY. Each of its two blows (0.667; and at 0.72 turned square to the hero again, struck
+##     at 1.334) bursts the floor at the chisel's point into SEVEN SHARDS fanned 110 degrees about the way he faces, out to 6 tiles at
+##     9 tiles a second (walls stop them), each its lane marked from the move's start (the second's from 0.72): a hero struck by one
+##     of a volley at most, x1.2, knocked 0.4 of a step along it (one standing on the point itself takes one); between the lanes, out
+##     where they spread, he slips through.
 ##   PRISE THE SLAB (1.5 to 8 tiles; every 6 s, first 2 s; 1.9 s): the slab marked at 0.05, 2.2 wide from 1.0 to 4.6 tiles before him,
 ##     where it falls hatched from 4.6 to 8.2; it rises 0.25 to 0.75 and whips over; at 0.80 a hero under where it lands is crushed
 ##     x4.0, one still on it flung x2.0, each knocked a heavy step out to the nearer side; held still 0.12 s, kicked 7. It lies 8 s
@@ -25,9 +33,17 @@
 ##   ROUGHING OUT (his second phase; within 3.0 tiles; every 7 s, 5.6 in it, first 1 s into it; 3.0 s): three sweeps of the mallet,
 ##     each an ARC before him (170 degrees, 0.6 to 2.8 tiles; the third to 3.4) marked at 0.05, 0.72, 1.42; struck at 0.62 (x2.0,
 ##     knocked toward his left), 1.32 (x2.0, toward his right), 2.10 (x3.0, a heavy step); 0.8 tiles on after each of the first two.
-##   THE LAST COUNT (forced, once, at half his life, as soon as the move he is in has ended; 1.6 s; nothing of it strikes): the tally
-##     stones torn off and scattered (they lie 6 s), crushed, the ring (kicked 6): then HIS SECOND PHASE: his walk 2.25, his waits
-##     halved, his cooldowns a fifth shorter, the point twice, roughing out; his eyes gold, the skull on his chest burning brighter.
+##   THE LAST COUNT (forced, once, at half his life, as soon as the move he is in has ended; 1.6 s): the tally stones torn off and
+##     scattered (they lie 6 s), crushed; THE RING marked at 0.4, 3.5 tiles round him; the chisel struck at 1.0 (kicked 6): CRACKS
+##     SPREAD out through the ring from 1.0 to 1.4; at 1.5 it ERUPTS: a hero inside struck x2.0 and thrown out of it (kicked 8);
+##     then HIS SECOND PHASE (from 1.3): his walk 2.25, his waits halved, his cooldowns a fifth shorter, the point twice, roughing
+##     out; his eyes gold, the skull on his chest burning brighter.
+##   CARVING A GOLEM (his words, 9 Dec 2026: “Like have him chisel golems out of the ground.”; anywhere within 9 tiles; every 14 s,
+##     first 2.5 s, ready again 2 s into his second phase: about once a phase; 1.5 s): the carver's blow struck into the floor at
+##     0.8; A MAN'S SHAPE marked on the floor from 0.05, 2.2 tiles from him beside the hero's way; at the blow it cracks open and a
+##     rough HALF-CUT GOLEM heaves itself up out of it (0.15 s, then 0.9 s rising; nothing reaches it till it is out): a quarry
+##     golem's figure at half its life and its blow (life 63, 12.6 to 18.9), no boulder, at 0.8 of its pace; no experience, no loot.
+##     Two at most of his stand at once; in his second phase one blow splits out two. As he falls they crumble.
 ##   ASLEEP he works at the bed (`work`); woken (the game's own waking: in his sight within 9 tiles, or struck) he stops mid-stroke,
 ##     rises and points his chisel at the hero (`wake`, 1.2 s), and the fight begins.
 ## BEHIND ITS SWITCH, FOREMAN, OFF (pictures first: nothing of him is in the game until the owner has seen him and said yes): off, no
@@ -63,14 +79,32 @@ const ACTS := [
 	{"id": "foreman:plug", "clip": "plug", "long": 2.2, "hit": 1.1, "dmg": 5.0, "cooldown": 10.0, "first": 4.0, "after": 0.3, "near": 0.0, "far": 9.0},
 	{"id": "foreman:count", "clip": "count", "long": 1.6, "hit": 1.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 99.0, "forced": true},
 	{"id": "foreman:wake", "clip": "wake", "long": 1.2, "hit": 1.2, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 99.0, "forced": true},
+	{"id": "foreman:carve", "clip": "carve", "long": 1.5, "hit": 0.8, "dmg": 0.0, "cooldown": 14.0, "first": 2.5, "after": 0.3, "near": 0.0, "far": 9.0},
 ]
 const COUNT := 5
 const WAKE := 6
-## THE MARKS' SHAPES (tiles): the point's wedge; the slab and where it falls; the square; the arcs.
-const WEDGE := {"near": 0.4, "far": 3.4, "w0": 0.3, "w1": 1.1}
+const CARVE_I := 7
+## THE MARKS' SHAPES (tiles): the slab and where it falls; the square; the arcs.
 const SLAB := {"near": 1.0, "far": 4.6, "land": 8.2, "half": 1.1, "lies": 8.0, "cracks": 0.6, "most": 2}
 const SQUARE_T := {"side": 3.0, "edge": 0.45, "land": 0.45, "throw": 0.3, "stands": 12.0, "sinks": 0.2, "most": 2}
 const ARC := {"r0": 0.6, "r1": 2.8, "big": 3.4, "half": 85.0}
+## WHERE HIS CHISEL'S POINT STRIKES the floor, tiles before him and to his left (his pictures': art/foreman_moves.ts, the carver's blow).
+const POINT_AT := Vector2(1.51, 0.34)
+## (the point's drive, tiles)
+const DRIVE := 1.2
+## THE FLOOR SPLIT (the point): its line `long` tiles at most (walls stop it), the crack running down it at `pace` tiles a second from
+## the blow; `heave` s after it reaches its end the floor heaves: a hero within `half` of its middle struck. The broken stone `lies`.
+const SPLIT := {"long": 8.0, "pace": 16.0, "heave": 0.35, "half": 0.6, "lies": 1.6, "hit": 0.667}
+## SHARDS (the point twice): `n` a volley, fanned `fan` degrees, out to `far` tiles at `pace`, each `r` round; one standing within
+## `near` of the point itself takes one as it bursts.
+const SHARDS := {"n": 7, "fan": 110.0, "far": 6.0, "pace": 9.0, "r": 0.12, "near": 0.7}
+## THE LAST COUNT'S RING: marked at `mark`, its cracks spreading from `web` to `wide`, erupting at `at`, `r` tiles round him.
+const ERUPT := {"mark": 0.4, "web": 1.0, "wide": 1.4, "at": 1.5, "r": 3.5}
+## CARVING A GOLEM: struck at `hit`; each shape `at` tiles from him, `side` to the side of the hero's way; risen `rise` s after a short
+## `open`; `most` of his standing at once; a half-cut golem's life and blow (a floor-6 quarry golem's, 46 x 2.75 and 12 to 18 x 2.1,
+## halved: quarry_bigger.md part 4), its pace `pace` of a golem's, its round.
+const CARVE := {"hit": 0.8, "at": 2.2, "side": 1.1, "open": 0.15, "rise": 0.9, "most": 2, "life": 63.25, "dmgMin": 12.6, "dmgMax": 18.9,
+	"pace": 0.8, "r": 0.6}
 ## (each blow: when, how heavy, how far knocked (of a heavy step), held still, kicked)
 const BLOWS := {
 	"point": {"mult": 2.55, "knock": 0.8, "hold": 0.06, "kick": 3.0},
@@ -80,6 +114,10 @@ const BLOWS := {
 	"inside": {"mult": 5.0, "knock": 2.6, "hold": 0.15, "kick": 9.0},
 	"sweep": {"mult": 2.0, "knock": 0.8, "hold": 0.05, "kick": 2.0},
 	"sweep3": {"mult": 3.0, "knock": 1.0, "hold": 0.1, "kick": 5.0},
+	"heave": {"mult": 2.5, "knock": 1.2, "hold": 0.1, "kick": 7.0},
+	"shard": {"mult": 1.2, "knock": 0.4, "hold": 0.03, "kick": 2.0},
+	"erupt": {"mult": 2.0, "knock": 2.0, "hold": 0.12, "kick": 8.0},
+	"carve": {"mult": 0.0, "knock": 0.0, "hold": 0.06, "kick": 5.0},
 }
 ## (roughing out: its marks, its blows; the third reaches further)
 const SWEEPS := [[0.05, 0.62, 1.0], [0.72, 1.32, -1.0], [1.42, 2.1, 1.0]]
@@ -91,7 +129,7 @@ const HARD := 0.035
 const NEAR := 14.0
 
 ## THE PIT RINGS (plug and feathers, the last count): what the floor does as it rings, if it has a part for it (the carvers' floor:
-## a held half-cut golem torn free). Called with him and "plug" or "count".
+## a held half-cut golem torn free). Called with him and "plug", "count" or "fall" (as he falls).
 static var RING_HOOK := Callable()
 
 ## (his moves' carry tables, 120 to a second, and where the stones lie: assets/foreman/foreman_moves.json)
@@ -144,7 +182,7 @@ func acts() -> Array:
 ## (keep: `base` his pace; `two` his second phase; `woke` the wake played; `counted` the last count made; `life` his life a moment
 ## ago, `hard` the last blow on him a hard one; `step` how far through his walk's half round)
 func spawned(m) -> void:
-	a1 = {"base": m.speed, "two": false, "woke": false, "counted": false, "life": m.life, "hard": false, "step": 0.0}
+	a1 = {"base": m.speed, "two": false, "woke": false, "counted": false, "life": m.life, "hard": false, "step": 0.0, "carved": []}
 	moves_file()
 
 
@@ -167,7 +205,19 @@ func can(_m, a: Dictionary, _dist: float, _los: bool) -> bool:
 			return not second()
 		"foreman:point2", "foreman:rough":
 			return second()
+		"foreman:carve":
+			return carved().size() < int(CARVE["most"])
 	return true
+
+
+## His carved golems still standing (or rising).
+func carved() -> Array:
+	var out: Array = []
+	for g in a1.get("carved", []):
+		if g != null and is_instance_valid(g) and not g.dead:
+			out.append(g)
+	a1["carved"] = out
+	return out
 
 
 ## (his second phase: his waits halved, his cooldowns a fifth shorter)
@@ -182,7 +232,7 @@ func start(m, a: Dictionary, hero) -> void:
 	begin(m, a, hero, "foreman:fx:")
 	var clip := str(a["clip"])
 	# (his second phase's look on the moves of both: the stones gone, his fire up)
-	if second() and (clip == "prise" or clip == "plug"):
+	if second() and (clip == "prise" or clip == "plug" or clip == "carve"):
 		clip += "2"
 		m._set_list(clip, true)
 	if m.art != null and m.art.lazy:
@@ -199,6 +249,16 @@ func start(m, a: Dictionary, hero) -> void:
 			p["arc"] = 0
 			p["side"] = 1.0
 			p["t0"] = 0.0
+		"point":
+			# (the line laid as the point is marked: from where his chisel will strike, toward where the hero stands)
+			# (his drive stopped short by a hero standing close in before him)
+			var room: float = (hero.world - m.world).dot(m.face) - float(m.r) - HERO_R
+			_line_laid(m, p, Vector2(act["x"], act["y"]), m.world + m.face * clampf(room, 0.0, DRIVE))
+		"point2":
+			_fan_laid(m, p, m.world + m.face * DRIVE, float(SPLIT["hit"]))
+		"carve":
+			var n := mini(2 if second() else 1, int(CARVE["most"]) - carved().size())
+			_shapes_laid(m, hero, maxi(1, n))
 
 
 ## His true left, facing `f` (his pictures truly turned, never mirrored).
@@ -261,14 +321,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, 0.4):
 				sound(m, "swing", 0.5)
 			if crossed(t0, t1, 0.667):
-				_point_lands(m, hero, p, free)
+				if move == "point":
+					_split_struck(m, hero, p)
+				else:
+					_shards_struck(m, hero, p, free)
 			if move == "point2":
 				if crossed(t0, t1, 0.72):
-					# (turned square to where the hero is now: the second wedge)
+					# (turned square to where the hero is now: the second fan)
 					var k := Stoker.nearest_frame(hero.world - m.world)
 					m.face = Stoker.FRAMES[k]["f"]
-					var q := peril(m, "foreman:wedge2", m.world, {"fx": m.face.x, "fy": m.face.y, "lf": _left(m.face), "t": 0.0, "t0": 0.72,
+					var q := peril(m, "foreman:fan2", m.world, {"fx": m.face.x, "fy": m.face.y, "lf": _left(m.face), "t": 0.0, "t0": 0.72,
 						"dur": float(a["long"]) - 0.72 + AFTER, "hit": 1.334 - 0.72, "dmg": p["dmg"], "a": k, "d": 0, "act": act})
+					_fan_laid(m, q, m.world + m.face * DRIVE, 1.334 - 0.72)
 					a1["p2"] = q
 					if m.art != null and m.art.lazy:
 						m.art.want("point2", m.art.eight_side(m.face.x, m.face.y))
@@ -277,7 +341,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if crossed(t0, t1, 1.334):
 					var q2 = a1.get("p2")
 					if q2 is Dictionary:
-						_point_lands(m, hero, q2, open_to(hero))
+						_shards_struck(m, hero, q2, open_to(hero))
 		"prise":
 			if crossed(t0, t1, 0.15):
 				sound(m, "hit", 0.35)
@@ -318,6 +382,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					RING_HOOK.call(m, "count")
 			if crossed(t0, t1, 1.3) and not second():
 				_second(m)
+			if crossed(t0, t1, float(ERUPT["at"])):
+				_erupt(m, hero, p, open_to(hero))
+		"carve":
+			if crossed(t0, t1, 0.5):
+				sound(m, "swing", 0.5)
+			if crossed(t0, t1, float(CARVE["hit"])):
+				_carve(m, hero, p)
 		"wake":
 			if crossed(t0, t1, 0.7):
 				sound(m, "hit", 0.3)
@@ -342,6 +413,20 @@ func _second(m) -> void:
 	m.speed = PACE2
 	if cds.size() > 3:
 		cds[3] = float(ACTS[3]["first"])
+	# (a golem carved again early in it: about once a phase)
+	if cds.size() > CARVE_I:
+		cds[CARVE_I] = minf(float(cds[CARVE_I]), 2.0)
+
+
+## As he falls, his carved golems crumble (no experience, no loot); and the pit rings a last time (RING_HOOK: on the carvers' floor,
+## every held half-cut still in the wall torn free, as the stand-in's fall did).
+func died(m) -> void:
+	for g in carved():
+		g.xp = 0.0
+		g._die()
+	a1["carved"] = []
+	if RING_HOOK.is_valid():
+		RING_HOOK.call(m, "fall")
 
 
 ## A blow of his lands on the hero (`name` its line of BLOWS): struck from `from`, knocked from `away` that far.
@@ -364,19 +449,191 @@ static func shake(m, hero, name: String) -> void:
 		m.mgr.fx.hold(float(B["hold"]))
 
 
-## THE POINT LANDS: a hero in the wedge struck and knocked along it; a gouge where the point stops.
-func _point_lands(m, hero, p: Dictionary, free: bool) -> void:
-	var o := Vector2(p["x"], p["y"])
-	var f := Vector2(p["fx"], p["fy"])
-	var r := rel_of(o, f, hero.world)
-	var k := clampf((r.x - float(WEDGE["near"])) / (float(WEDGE["far"]) - float(WEDGE["near"])), 0.0, 1.0)
-	var half := lerpf(float(WEDGE["w0"]), float(WEDGE["w1"]), k) * 0.5
+## Where his chisel's point strikes the floor, his body at `at` facing `f`.
+static func point_at(at: Vector2, f: Vector2) -> Vector2:
+	return at + f * POINT_AT.x + _left(f) * POINT_AT.y
+
+
+## How far from `a` along `way` the open floor runs (to `most` tiles; a wall stops it).
+static func open_run(m, a: Vector2, way: Vector2, most: float) -> float:
+	var s := 0.0
+	while s < most:
+		if not is_open(m, a + way * (s + 0.1)):
+			break
+		s += 0.1
+	return s
+
+
+## THE SPLIT'S LINE laid as the point is marked (`body` where he will be as it strikes): from where his chisel will strike toward
+## `aim` (where the hero stood), on to 8 tiles or a wall; when its crack will reach its end, and when the floor will heave.
+func _line_laid(m, p: Dictionary, aim: Vector2, body: Vector2) -> void:
+	var a := point_at(body, m.face)
+	var way: Vector2 = aim - a
+	way = way.normalized() if way.length() > 0.3 else m.face
+	# (never back past him: a hero beside the point is struck along the way he faces)
+	if way.dot(m.face) < 0.3:
+		way = m.face
+	var L := maxf(0.6, open_run(m, a, way, float(SPLIT["long"])))
+	var b := a + way * L
+	# (and back from the chisel's point toward him, to just before his feet: a hero standing close in is on it too)
+	p["back"] = clampf((a - body).dot(way) - 0.7, 0.0, 1.2)
+	p["l0x"] = a.x
+	p["l0y"] = a.y
+	p["l1x"] = b.x
+	p["l1y"] = b.y
+	p["reach"] = float(SPLIT["hit"]) + L / float(SPLIT["pace"])
+	p["heave"] = float(p["reach"]) + float(SPLIT["heave"])
+	p["dur"] = maxf(float(p["dur"]), float(p["heave"]) + float(SPLIT["lies"]))
+
+
+## The point strikes: the chisel driven in, the crack set running (the floor heaves on the mark's own clock: foreman_marks.gd).
+func _split_struck(m, hero, p: Dictionary) -> void:
 	sound(m, "hit", 0.9)
 	shake(m, hero, "point")
-	if free and r.x >= float(WEDGE["near"]) - HERO_R and r.x <= float(WEDGE["far"]) + HERO_R and absf(r.y) <= half + HERO_R:
-		_blow(m, hero, p, "point", hero.world - f, hero.world - f)
-	var stop := o + f * (float(WEDGE["far"]) - 0.25)
-	peril(m, "foreman:gouge", stop, {"fx": f.x, "fy": f.y, "lf": _left(f), "t": 0.0, "dur": 2.0})
+
+
+## THE FLOOR HEAVES all along the split (its mark `p`, its maker `m`): a hero within its half width struck and knocked off it sideways.
+static func heave(m, hero, p: Dictionary) -> void:
+	if m == null or not is_instance_valid(m) or hero == null or not is_instance_valid(hero):
+		return
+	var b := Vector2(p["l1x"], p["l1y"])
+	var a := Vector2(p["l0x"], p["l0y"])
+	# (split back toward him as well, to just before his feet)
+	a += (a - b).normalized() * float(p.get("back", 0.0))
+	sound(m, "slam", 1.0)
+	shake(m, hero, "heave")
+	if not open_to(hero) or near_line(hero.world, a, b) > float(SPLIT["half"]) + HERO_R * 0.5:
+		return
+	var d := b - a
+	var n := Vector2(-d.y, d.x).normalized()
+	var side := 1.0 if (hero.world - a).dot(n) >= 0.0 else -1.0
+	var B: Dictionary = BLOWS["heave"]
+	p["d"] = int(p.get("d", 0)) | 1
+	strike_hero(m, hero, p, float(B["mult"]), hero.world - n * side)
+	knock(hero, hero.world - n * side, float(B["knock"]))
+
+
+## A FAN OF SHARDS laid (its mark `p`; `body` where he will be as it strikes, `hit` when on the mark's clock): its lanes from where the
+## chisel will strike, each to 6 tiles or a wall.
+func _fan_laid(m, p: Dictionary, body: Vector2, hit: float) -> void:
+	var o := point_at(body, m.face)
+	var n := int(SHARDS["n"])
+	var ways: Array = []
+	var ends: Array = []
+	for i in n:
+		var ang := deg_to_rad(float(SHARDS["fan"]) * (float(i) / (n - 1) - 0.5))
+		var w: Vector2 = m.face.rotated(ang)
+		ways.append(w)
+		ends.append(open_run(m, o, w, float(SHARDS["far"])))
+	p["ox"] = o.x
+	p["oy"] = o.y
+	p["ways"] = ways
+	p["ends"] = ends
+	p["hit"] = hit
+
+
+## The point (twice) strikes: the floor bursts at the chisel's point, the shards loosed (they fly on their own mark: foreman_marks.gd).
+func _shards_struck(m, hero, q: Dictionary, free: bool) -> void:
+	sound(m, "hit", 0.9)
+	shake(m, hero, "point")
+	if not q.has("ways"):
+		return
+	var o := Vector2(q["ox"], q["oy"])
+	var s := peril(m, "foreman:shards", o, {"t": 0.0, "dur": float(SHARDS["far"]) / float(SHARDS["pace"]) + 0.5, "dmg": q["dmg"], "ways": q["ways"],
+		"ends": q["ends"], "gone": [], "struck": false, "act": null})
+	# (one standing on the point itself takes one as it bursts)
+	if free and hero.world.distance_to(o) <= float(SHARDS["near"]):
+		shard_strikes(m, hero, s, (hero.world - o).normalized() if hero.world.distance_to(o) > 0.05 else m.face)
+
+
+## A SHARD STRIKES the hero (the volley's one): x1.2, knocked a little along its way.
+static func shard_strikes(m, hero, s: Dictionary, way: Vector2) -> void:
+	if s.get("struck", false) or m == null or not is_instance_valid(m):
+		return
+	s["struck"] = true
+	s["d"] = int(s.get("d", 0)) | 1
+	var B: Dictionary = BLOWS["shard"]
+	strike_hero(m, hero, s, float(B["mult"]), hero.world - way)
+	knock(hero, hero.world - way, float(B["knock"]))
+	shake(m, hero, "shard")
+
+
+## THE RING ERUPTS (the last count): a hero inside struck and thrown out of it.
+func _erupt(m, hero, p: Dictionary, free: bool) -> void:
+	sound(m, "slam", 1.0)
+	shake(m, hero, "erupt")
+	var c := Vector2(p["x"], p["y"])
+	var d: Vector2 = hero.world - c
+	var R := float(ERUPT["r"])
+	if free and d.length() <= R + HERO_R * 0.5:
+		var need := (R + HERO_R + 0.15 - d.length()) / HEAVY_KNOCK
+		_blow(m, hero, p, "erupt", c, c if d.length() > 0.05 else hero.world - m.face, clampf(need, float(BLOWS["erupt"]["knock"]), 4.0))
+
+
+## THE SHAPES LAID where his golems will rise (`n` of them): 2.2 tiles from him, to the side of the hero's way (the second the other
+## side), on open floor; each its own mark, gone with his move if it is cut off before the blow.
+func _shapes_laid(m, hero, n: int) -> void:
+	var f: Vector2 = m.face
+	var lf := _left(f)
+	var spots: Array = []
+	for side in ([1.0, -1.0] if n > 1 else [1.0 if randf() < 0.5 else -1.0]):
+		var best = null
+		for off in [Vector2(float(CARVE["at"]), float(CARVE["side"]) * side), Vector2(float(CARVE["at"]) * 0.8, float(CARVE["side"]) * 1.8 * side),
+				Vector2(float(CARVE["at"]), -float(CARVE["side"]) * side), Vector2(1.6, 0.0), Vector2(-1.6, float(CARVE["side"]) * side)]:
+			var w: Vector2 = m.world + f * off.x + lf * off.y
+			if is_open(m, w) and m.mgr.clear(w.x, w.y, float(CARVE["r"])) and w.distance_to(hero.world) > 0.9 and spots.all(func(s): return s.distance_to(w) > 1.3):
+				best = w
+				break
+		if best != null:
+			spots.append(best)
+	var p := act_peril()
+	p["spots"] = spots
+	for w in spots:
+		var to: Vector2 = hero.world - w
+		var face := to.normalized() if to.length() > 0.05 else -f
+		peril(m, "foreman:shape", w, {"fx": face.x, "fy": face.y, "lf": _left(face), "t": 0.0, "t0": 0.0, "hit": float(CARVE["hit"]),
+			"dur": float(CARVE["hit"]) + float(CARVE["open"]) + float(CARVE["rise"]) + 1.2, "act": act})
+
+
+## THE GOLEMS CARVED: at each shape, a half-cut golem heaves itself up out of the floor.
+func _carve(m, hero, p: Dictionary) -> void:
+	sound(m, "slam", 0.9)
+	shake(m, hero, "carve")
+	for w in p.get("spots", []):
+		if carved().size() >= int(CARVE["most"]):
+			break
+		var g = carve_one(m, w, hero)
+		if g != null:
+			a1["carved"].append(g)
+
+
+## A HALF-CUT GOLEM made at `at`, rising (a floor-6 quarry golem's figure; null if the floor has none).
+static func carve_one(m, at: Vector2, hero) -> Variant:
+	var mgr = m.mgr
+	if not mgr._defs.has("qgolem"):
+		return null
+	var to: Vector2 = hero.world - at
+	var L := float(CARVE["life"])
+	var sp := float(mgr._defs["qgolem"].get("speed", 1.0)) * float(CARVE["pace"])
+	# (no "xp": a thing called up, no loot of its own)
+	var d := {"kind": "qgolem", "name": "Half-Cut Golem", "r": float(CARVE["r"]), "life": L, "maxLife": L, "dmgMin": float(CARVE["dmgMin"]),
+		"dmgMax": float(CARVE["dmgMax"]), "speed": sp, "elite": false, "champion": false, "boss": false, "state": "chase", "t": 0, "cd": 0,
+		"anim": "idle", "animT": 0.0, "flash": 0, "burnT": 0, "burnDps": 0, "chillT": 0, "chill": 0, "frozenT": 0, "freezeImmune": 0, "poisonT": 0,
+		"poisonDps": 0, "poisonN": 0, "stunT": 0, "staggerT": 0, "staggerCd": 0, "markT": 0, "shockT": 0, "shield": 0, "lastSkill": -1,
+		"seen": true, "barT": 0, "phase": 0, "atk": 0, "dead": false, "seed": randf(), "figure": "qgolem", "words": [], "half": [], "carries": []}
+	var g = mgr.call_up_as(d, at, m.pack_id, to.normalized() if to.length() > 0.05 else m.face)
+	if g == null:
+		return null
+	g.xp = 0.0
+	g.speed = sp
+	# (a half-cut, loose: no boulder; on the carvers' floor its own way, quarry_carvers.gd half_cut; elsewhere its boulder never ready)
+	if "carvers" in g:
+		g.carvers = "loose"
+	if g.h2 != null and "cds" in g.h2:
+		var A: Array = g.h2.acts()
+		g.h2.cds = A.map(func(a): return 1e9 if str(a["id"]).ends_with("boulder") else 0.6)
+	g.arrive(float(CARVE["open"]), float(CARVE["rise"]))
+	return g
 
 
 ## THE SLAB LANDS: crushed under it, flung off it; it lies where it fell, a piece of the floor nobody walks over.
