@@ -58,7 +58,7 @@ extends "res://scripts/act1/f9_boss.gd"
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 
 ## THE SWITCH. Off: he is in no floor.
-static var FOREMAN := false
+static var FOREMAN := true
 ## (his pictures, his lists, how far each move carries him)
 const DIR := "res://assets/foreman"
 const FIGURE := "foreman"
