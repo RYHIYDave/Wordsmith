@@ -27,6 +27,8 @@ extends Control
 
 const PF := preload("res://scripts/pixel_font.gd")
 const Words := preload("res://scripts/words.gd")
+## (LEVEL UP ON THE GEAR PAGE: its switch, inventory.gd LEVELUP_GEAR)
+const Inv := preload("res://scripts/inventory.gd")
 const DIR := "res://assets/hud/"
 
 var main  # main.gd
@@ -47,6 +49,8 @@ var T := {}  # ui/ui.ts THEME, as colours
 var P := {}  # art/palette.ts P
 var _t := 0.0
 var _banner_key := ""
+## (LEVEL UP ON THE GEAR PAGE: the count on the INVENTORY button's badge as last drawn, 0 for none)
+var lv_badge := 0
 var _banner_at := -9.0
 ## (where the two attacks' plates, the Lunge's button and the INVENTORY button were last drawn, in game pixels: a press on
 ## one of them; and, in shot mode, where the pointer is taken to be, null for the mouse itself)
@@ -692,9 +696,31 @@ func _draw() -> void:
 		_text("LV %d" % (loot.level if loot != null else 1), stat_x, gold_y + 11, T["text"], {"font": "small", "shadow": ink})
 	var inv_label := "INVENTORY (Y)" if _pad() else ("INVENTORY" if _touching() else "INVENTORY (I)")
 	var iw := _width(inv_label, "normal" if _touching() else "small") + (14.0 if _touching() else 10.0)
+	# (LEVEL UP ON THE GEAR PAGE, inventory.gd LEVELUP_GEAR: while a point waits, a cyan glow breathing round the button, and in its
+	# corner a small cyan badge with how many; a press opens the gear screen on GEAR, where it is placed)
+	var lv_points: int = loot.points if loot != null and Inv.LEVELUP_GEAR else 0
+	lv_badge = lv_points
+	if lv_points > 0:
+		var g := 0.5 + 0.5 * sin(_t * 4.0)
+		for k in [3, 2, 1]:
+			var a: float = (0.22 + 0.3 * g) * (4 - k) / 3.0
+			_box(lx - k, btn_y - k, iw + 2 * k, btn_h + 2 * k, Color(T["accent"], a), Color(T["accent"], a))
 	_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
 	_inv_button = Rect2(lx, btn_y, iw, btn_h)
-	lx += iw + 3
+	if lv_points > 0:
+		# (its rim cyan, breathing with the glow)
+		var rim := Color(T["accent"], 0.7 + 0.3 * sin(_t * 4.0))
+		_rect(lx + 1.0, btn_y, iw - 2.0, 0.5, rim)
+		_rect(lx + 1.0, btn_y + btn_h - 0.5, iw - 2.0, 0.5, rim)
+		_rect(lx, btn_y + 1.0, 0.5, btn_h - 2.0, rim)
+		_rect(lx + iw - 0.5, btn_y + 1.0, 0.5, btn_h - 2.0, rim)
+		var badge := "%d" % lv_points
+		var bw := maxf(9.0, _width(badge, "small") + 5.0)
+		var bx := lx + iw - floorf(bw / 2.0) - 1.0
+		var by := btn_y - 4.0
+		_box(bx, by, bw, 9.0, T["accent"], P["white"])
+		_text(badge, bx + floorf(bw / 2.0), by + 2.0, ink, {"align": "center", "font": "small"})
+	lx += iw + 3 + (floorf(maxf(9.0, _width("%d" % lv_points, "small") + 5.0) / 2.0) if lv_points > 0 else 0.0)
 	if spare > 0:
 		# (spare words waiting for a place: the rune of the first of them, and how many he holds in all)
 		var held: String = loot.first_spare()
