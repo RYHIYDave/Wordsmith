@@ -260,7 +260,7 @@ function runeAt(a: number, b: number): number {
  * down the wall, its feet against it); `four`: on all fours on a wall's top; `air`: in the air (its cloth streams up).
  */
 type Hold = 'ground' | 'wall' | 'four' | 'air';
-const HOLD_OF: Readonly<Record<string, Hold>> = {};
+const HOLD_OF: Record<string, Hold> = {};
 
 /** THE CLIMBER: its foot-wraps and wrapped shins, its breeches, its robe hitched up and bound, its tails, its sleeves, its wrapped forearms and its hooks, the blade at its hip, the cult's rune on its chest, its cowl. */
 function climberBits(st: Stage, m: Moment): Bit[] {
