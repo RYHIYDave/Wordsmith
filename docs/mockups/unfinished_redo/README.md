@@ -84,6 +84,7 @@ to the films; `--uf2=1` turns it on for a run.
 - `pictures/quarry_boss_in_game_1.mp4`, `quarry_boss_in_game_2.mp4`: in the game (`--only=boss --floor=6 --uf2=1`), before and after “Redo means redo, not reuse”.
 - `pictures/quarry_boss_in_game_4.mp4` and its stills: the real throw, the quicker walk, real hands.
 - `pictures/quarry_boss_in_game_5.mp4` and its stills: the off arm pointing, then tucked.
+- `pictures/quarry_boss_throw_close.mp4`: the throw up close (asked to switch him on after the off arm was redone: “Show me”): at speed, slowed three times, and from behind.
 - `quarry_perch_bg.png`: floor 6 by his perch, the monsters put away (`--only=walls --floor=6 --at=17.08,32.42 --dark=1`), the films' ground.
 
 ## Tools
