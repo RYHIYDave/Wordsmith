@@ -1,0 +1,29 @@
+THE PROFILE RUN: unfinished (floor 6), heroes warrior mage, players careless good, the switch off; the good player reacts in 0.25 s; the FEAR table as it stands
+  OFF   careless warrior  won in  50 s (his life 4320); falls 3, flasks 3, evades 0; moves begun 14.3 a minute (0 chained on), to dodge 26.3 a minute; landed 23.9 moves a minute (21 blows); his words: guarding, poison
+  OFF   careless mage     won in  41 s (his life 4320); falls 4, flasks 2, evades 0; moves begun 13.2 a minute (0 chained on), to dodge 23.5 a minute; landed 17.6 moves a minute (14 blows); his words: twin, frost
+  OFF   good     warrior  won in  92 s (his life 5616); falls 0, flasks 0, evades 10; moves begun 14.3 a minute (0 chained on), to dodge 33.2 a minute; landed  3.3 moves a minute (5 blows); his words: fleeting, power
+  OFF   good     mage     won in  51 s (his life 4320); falls 0, flasks 0, evades 3; moves begun 11.7 a minute (0 chained on), to dodge 17.5 a minute; landed  3.5 moves a minute (3 blows); his words: volatile, frenzied
+
+=== unfinished (giant), floor 6: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   13.4                     -                        
+moves to dodge a minute (good)         25.4                     -                        16
+warnings, s                            0.95-1.85                -                        1.1-1.4
+  each warning, s                      unfinished:slam 1.50, rock 0.95, unfinished:stomp 1.50, unfinished:rockslide 1.85, boulder lane 0.97, block 1.06 -                        
+good: hits taken a minute              3.4                      -                        1.3
+good: flasks                           0.0                      -                        1-1
+good: falls                            0.0                      -                        1 in 10 at most
+good: fight, s                         72                       -                        95
+careless: falls                        3.5                      -                        2-3
+careless: flasks                       2.5                      -                        
+careless: fight, s                     46                       -                        
+  each move begun, a minute            unfinished:tear 1.0, unfinished:slam 5.6, unfinished:stomp 4.3, unfinished:rockslide 2.3, unfinished:hurl 0.3 -                        
+  each blow landed, mean, times         #0 10% x18, unfinished:stomp #1 35% x7, unfinished:slam #1 33% x9, unfinished:stomp #2 7% x2, unfinished:rockslide #1 32% x6, unfinished:rockslide #2 24% x1 -                        
+  good: each move landed, a minute      1.3, unfinished:rockslide 1.3, unfinished:slam 0.8 -                        
+basic blow, % of a hero                33%                      -                        35%
+heaviest blow, %                       35% (unfinished:stomp #1) -                        50%
+worst move or chain, top of roll       65% (unfinished:stomp, mage) -                        80% at most
+worst one harder blow, top of roll     none harder              -                        60% at most
+his life                               4320                     -                        
+
+it took 4.3 minutes

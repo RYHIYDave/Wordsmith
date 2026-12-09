@@ -92,6 +92,15 @@ it off for a run.
   (`groups` in his baked file: `baked_figure.gd` lazy; `monsters.gd` asks for his standing, walking and struck pictures from every
   side while the hero is near, `start` his move's from the side he is seen from): about 140 MB held standing, a move's 40 to 80 more,
   where the old two sides held all 582 MB while near. His wall's two lists from the front only, as before.
+- **His harm, measured** (the design card: “make the stone quarry boss able to actually kill”; his profile “giant” in
+  `check_boss_profile.gd`: his basic blow 35% of a whole hero, his heaviest 50%, no move with what it brings down past 80% at the top
+  of his roll, the gameplay rulebook's rule 3): the slam 2.9, the stomp 4.6, his fists in the rockslide 3.0, a boulder 2.2, the thrown
+  block 3.0, a rock off the cliffs 0.7. The profile check taught his new marks (his slam's, stomp's and fists' rounds, the block, the
+  rocks, the boulder lanes as far as the first block across them), and run against the Warrior and the Mage of floor 6, today's game
+  (`WS_PROFILE_CLS="warrior mage" WS_PROFILE_SIDES=off --only=bossprofile --boss=unfinished`): his basic blow 33%, his heaviest 35%,
+  his worst move with what it brings down 65% at the top of his roll; the careless player falls 3.5 times a fight, the good one none,
+  hit 3.4 times a minute; the good fight 72 s (`bossprofile_unfinished.txt`). Before the measure his stomp with its rocks reached
+  103% of a hero at the top of his roll: the slam brought from 3.4 down, the rocks from 1.6.
 
 ## Pictures
 

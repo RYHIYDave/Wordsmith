@@ -96,7 +96,7 @@ const UF_2 := {
 	## down round the hero (`rocks`), each its shadow first (`warn` s), falling the last `drop` s from `sky` game pixels up, striking
 	## within `r` tiles; the first where he stands, the rest within `near` tiles of him.
 	"quake": {"slam": {"chunks": 7, "kick": 13.0, "rocks": 3}, "stomp": {"chunks": 10, "kick": 16.0, "rocks": 5}, "fist": {"chunks": 9, "kick": 15.0, "rocks": 0}, "lasts": 7.0, "hold": 0.1, "reach": {"slam": 3.2, "stomp": 5.5, "fist": 3.6}},
-	"fall": {"warn": 0.95, "drop": 0.42, "sky": 340.0, "r": 1.3, "dmg": 1.6, "near": 2.8, "first": 0.35, "gap": 0.24},
+	"fall": {"warn": 0.95, "drop": 0.42, "sky": 340.0, "r": 1.3, "dmg": 0.7, "near": 2.8, "first": 0.35, "gap": 0.24},
 	"hurl": {"tear": 0.85, "aim": 1.5, "from": [2.9, -1.1, 5.6], "least": 4.0, "most": 10.0, "wide": 0.8, "r": 1.4, "lies": 30.0, "blocks": 5, "crumble": 0.6, "half": 0.62},
 	## THE ROCKSLIDE'S WAVES, WHOLE LINES (his word, 8 Dec 2026: “I want more rocks rolling down the hill after the two handed slam.
 	## Like full lines of them so the only place that’s safe is behind a block he’s thrown.”): two waves, each a boulder every `apart`
@@ -107,10 +107,13 @@ const UF_2 := {
 }
 ## (his acts made again: a giant's, slow to come and crushing where they land; his opening, which his rules bring as the hero comes into
 ## his ground; no moves of the wall's)
+## (HIS BLOWS' WEIGHT on a hero, his profile's (check_boss_profile.gd PROFILE "giant": his fist slam his basic blow, 35% of a whole
+## hero; his stomp his heaviest, 50%; no move with what it shakes down past four fifths at the top of his roll, the gameplay
+## rulebook's rule 3): the slam 2.9, the stomp 4.6, a rock off the cliffs 0.7, measured by `--only=bossprofile --boss=unfinished`)
 ## (HIS OWN TIMES, his word, 8 Dec 2026: “Redo means redo, not reuse”: art/unfinished2_moves.ts SLAM_WARP and the rest: each wind-up
 ## longer than the old boss's, each blow as quick, the weight after it held longer; his waits his own)
 const ACTS_2 := [
-	{"id": "unfinished:slam", "clip": "attack", "long": 2.75, "hit": 1.5, "dmg": 3.4, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.0, "far": 3.0},
+	{"id": "unfinished:slam", "clip": "attack", "long": 2.75, "hit": 1.5, "dmg": 2.9, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.0, "far": 3.0},
 	{"id": "unfinished:hurl", "clip": "hurl", "long": 3.3, "hit": 2.0, "dmg": 3.0, "cooldown": 7.5, "first": 1.6, "after": 0.7, "near": 3.8, "far": 10.5},
 	{"id": "unfinished:stomp", "clip": "stomp", "long": 2.85, "hit": 1.5, "dmg": 4.6, "cooldown": 8.0, "first": 4.0, "after": 1.0, "near": 0.0, "far": 3.6},
 	{"id": "unfinished:rockslide", "clip": "rockslide", "long": 3.85, "hit": 1.85, "dmg": 2.2, "cooldown": 12.0, "first": 7.0, "after": 0.9, "near": 0.0, "far": 14.0},

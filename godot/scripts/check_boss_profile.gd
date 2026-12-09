@@ -76,6 +76,7 @@ const QL := preload("res://scripts/act2/quill.gd")
 const PH := preload("res://scripts/act2/physician.gd")
 const CE := preload("res://scripts/act2/censor.gd")
 const PR := preload("res://scripts/act3/princess.gd")
+const UFR := preload("res://scripts/act1/unfinished.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -1002,6 +1003,30 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"until": t + left + 0.05, "act": act}
 			_:
 				return
+	elif kind == "unfinished" and UFR.UF2:
+		# (FLOOR 6'S UNFINISHED MADE AGAIN: his fist slam the round where his fist comes down, his stomp the round round where his foot
+		# does, his rockslide's fists where they come down, each as far as it reaches, read from his start to its blow; his throw's
+		# block, his boulders and the rocks off the cliffs read as each is laid (_mark_danger))
+		var U: Dictionary = UFR.UF_2
+		var e := 0.15 + PAD
+		var hand := int(act.get("hand", 1))
+		var pt := Vector2.ZERO
+		var r := 0.0
+		var hit := float(a["hit"])
+		match id:
+			"unfinished:slam":
+				pt = Vector2(U["slam"]["fist"][0], U["slam"]["fist"][1])
+				r = float(U["slam"]["r"])
+			"unfinished:stomp":
+				pt = Vector2(U["stomp"]["at"][0], U["stomp"]["at"][1])
+				r = float(U["stomp"]["r"])
+			"unfinished:rockslide":
+				pt = Vector2(U["slide"]["fist"][0], U["slide"]["fist"][1])
+				r = float(U["slide"]["fistR"])
+				hit = float(U["slide"]["hits"][0])
+			_:
+				return
+		d = {"shape": "circle", "c": Chained.beside(boss.world, boss.face, hand, pt.x, pt.y), "r": r + e, "len": hit / rate, "until": t + (hit + 0.05) / rate}
 	else:
 		if float(a.get("near", 0.0)) > 0.0:
 			return
@@ -1083,6 +1108,40 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			var ac = _act(boss)
 			var rate: float = float(ac.get("rate", 1.0)) if ac != null else 1.0
 			match str(p.get("a1", "")):
+				"unfinished:block":
+					# (FLOOR 6'S UNFINISHED MADE AGAIN: where his thrown block comes down, from its shadow)
+					if int(p["done"]) != 0:
+						return
+					var left := float(p["hit"]) - float(p["t"])
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(UFR.UF_2["hurl"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "block"}
+				"unfinished:fall":
+					# (a rock shaken off the cliffs: where it lands, from its shadow)
+					# (laid before it shows: its shadow from when its wait is out)
+					if int(p["done"]) != 0:
+						return
+					var wait := maxf(0.0, -float(p["t"]))
+					var left := float(p["hit"]) - maxf(0.0, float(p["t"]))
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(UFR.UF_2["fall"]["r"]) + PAD * 0.5, "show": wait, "len": left,
+						"until": t + wait + left + 0.1, "label": "rock"}
+				"unfinished:lane":
+					# (a boulder's lane down the hill, as far as it rolls: to the first block lying across it, behind which it is safe)
+					if int(p["done"]) != 0:
+						return
+					var S: Dictionary = UFR.UF_2["slide"]
+					var st := Vector2(p["a"], p["b"])
+					var way := Vector2(p["fx"], p["fy"])
+					var reach := float(p["c"])
+					var half := float(UFR.UF_2["hurl"]["half"])
+					for q in boss.mgr.perils.list:
+						if q["kind"] == "a1" and q["a1"] == "unfinished:block" and int(q["done"]) != 0:
+							var rel: Vector2 = Vector2(q["x"], q["y"]) - st
+							var along := rel.dot(way)
+							if along > 0.0 and absf(rel.dot(Vector2(-way.y, way.x))) <= float(S["r"]) + half:
+								reach = minf(reach, along - half)
+					var left := float(p["hit"]) + float(S["drop"]) - float(p["t"])
+					var w := float(S["r"]) + 0.2 + PAD * 0.5
+					d = {"shape": "lane", "at": st, "face": way, "hand": 1, "f0": -0.3, "f1": reach, "l0": -w, "l1": w, "len": maxf(0.05, left),
+						"until": t + left + reach / float(S["speed"]) + 0.2, "label": "boulder lane"}
 				"stag:lane":
 					# (the Hollow Stag's charge: its lane shown from its aim, as long as his run and his antlers past it; it strikes from
 					# his burst to his crash)
