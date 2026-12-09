@@ -43,6 +43,9 @@ const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
+## (FLOOR 2'S WALL CLIMBERS, painted truly from all eight sides: their lists their own (assets/climber/lists.json); climber.gd, behind
+## main.gd WALL_CLIMBERS, off)
+const CLIMBER_FIGURES := ["climber8"]
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: its three figures, their lists the breach's own (assets/breach/lists.json): the lesser
 ## fleshmancer, the tide's dead, the Ossuary Golem he raises out of the heap: diggers_breach.gd lay_floor)
 const BREACH_FIGURES := ["breachfm", "breachdead", "breachgolem"]
@@ -134,6 +137,9 @@ const BOSS_AI := {
 	"rshade": preload("res://scripts/act3/rshade.gd"), "moth": preload("res://scripts/act3/moth.gd"),
 	# (endless mode's final boss, at the bottom of the shaft: act3/wsboss.gd)
 	"wsboss": preload("res://scripts/act3/wsboss.gd"),
+	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
+	# WALL_CLIMBERS, off)
+	"climber": preload("res://scripts/climber.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -164,10 +170,12 @@ const VOICE := {
 	# hit, its death cry, two takes each; his pick, “Yes, two takes each (Recommended)”: assets/sound/cult_*, made by ElevenLabs,
 	# the voice Malakor, tools/godot_enemy_voice.sh)
 	"cultist": "cult", "dagger": "cult", "priest": "cult", "chanter": "cult", "firepot": "cult",
+	# (floor 2's wall climbers, of the cult: climber.gd)
+	"climber": "cult",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",
-	"dagger": "atkDagger", "cultist": "atkHex", "priest": "atkHex", "boneward": "atkShield", "shade": "atkSpirit",
+	"dagger": "atkDagger", "cultist": "atkHex", "priest": "atkHex", "boneward": "atkShield", "shade": "atkSpirit", "climber": "atkDagger",
 	"chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting", "rubbling": "atkStone", "qgolem": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot",
 	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (the city's)
@@ -682,6 +690,10 @@ func step(dt: float, hero) -> void:
 					mgr.sfx.play("rift_close", linear_to_db(0.5))
 		"sleep":
 			if sees and dist <= AGGRO:
+				mgr.wake(self)
+			# (one with rules of its own that wakes by them: floor 2's wall climbers, behind their wall, as the hero comes into their
+			# courtyard: climber.gd wakes)
+			elif h2 != null and h2.has_method("wakes") and h2.wakes(self, hero):
 				mgr.wake(self)
 		"chase":
 			if not hero.alive:
@@ -2498,7 +2510,7 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman") and art.sides == 8) or (art.sides == 8 and art.name in CELL_ROW_FIGURES))
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
@@ -2511,6 +2523,24 @@ func _show() -> void:
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
 	_sprite.self_modulate = Color.WHITE.lerp(Color(2.4, 2.4, 2.4), fk) if _flash > 0.0 else Color.WHITE
 	_sprite.region_enabled = false
+	# (FLOOR 2'S WALL CLIMBER coming up the outside of the castle's wall: what of it is still below the wall's top edge not drawn, its
+	# lights with it; `cut`, how far down from where it stands that edge is on the screen: climber.gd shown)
+	if own.has("cut"):
+		var top_local: float = _sprite.position.y + _sprite.offset.y * _sprite.scale.y
+		var whole: Vector2 = f["tex"].region.size
+		var high := clampf((float(own["cut"]) - top_local) / _sprite.scale.y, 0.0, whole.y)
+		if high < 1.0:
+			_sprite.visible = false
+		elif high < whole.y:
+			_sprite.region_enabled = true
+			_sprite.region_rect = Rect2(0, 0, whole.x, floorf(high))
+		var kept: Array = []
+		for l in f.get("lights", []):
+			if _sprite.visible and _sprite.position.y + float(l["dy"]) * 2.0 * look < float(own["cut"]):
+				kept.append(l)
+		_lit_f = f.duplicate()
+		_lit_f["lights"] = kept
+		_lights.queue_redraw()
 	# (ARRIVALS, render/arrivals.ts risingSprite: coming up out of its rift, what is still below the floor not drawn, dark as it comes,
 	# lit as it steps out: its picture's top `above` rows, let down by what is still under the floor)
 	if not _arrive.is_empty() and state == "rise":

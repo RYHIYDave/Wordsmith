@@ -39,7 +39,9 @@ const ATK := {"qgolem": "atkStone", "rubbling": "atkStone", "foreman": "atkStone
 	"rat": "atkRat", "ratking": "atkRat", "hushed": "atkClub", "watch": "atkClub", "inkling": "atkInk", "bookwarden": "atkBook",
 	# (the High City's)
 	"qguard": "atkShield", "rshadow": "atkSpirit", "reflection": "atkSpirit", "swan": "atkSwan", "moth": "atkMoth", "footman": "atkSteel",
-	"kknight": "atkSteel", "pguard": "atkSpear", "xbow": "atkCrossbow", "rshade": "rshade"}
+	"kknight": "atkSteel", "pguard": "atkSpear", "xbow": "atkCrossbow", "rshade": "rshade",
+	# (floor 2's wall climbers, the dagger cultist's: climber.gd)
+	"climber": "atkDagger"}
 ## (sound_families.ts ACT_SOUND: the silent bosses' acts, each the sound of what he does)
 const ACT_SOUND := {"crier:swing": "crier_slam", "crier:shout": "crier_shout", "crier:toll": "crier_toll",
 	"palimpsest:slam": "palimpsest_slam", "palimpsest:leaves": "palimpsest_whirl", "palimpsest:cuts": "palimpsest_whirl",

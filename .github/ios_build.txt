@@ -25,3 +25,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 2 Dec 2026: the Troll Chieftain redrawn: eight sides of his own, the club always in his right hand, carried low; at his word.
 2 Dec 2026: the second word slots open at level 20 in front and 30 behind, with a new slot's moment; the Headsman quicker and harder with a third of his life, bounding back to vault; at his yes.
 3 Dec 2026: audio options with Master, Music, Effects and Voices sliders, from the start screen and the pause panel; at his yes.
+8 Dec 2026: floor 2's wall climbers: cultists that come up over the castle's outer wall into six of its courtyards as you come in, along the top, and drop down on a pink mark with a hard landing, then fight with a hook lunge; at his yes.

@@ -196,6 +196,11 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			var rows = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cellrow/lists.json"))
 			if rows is Dictionary and rows.has(figure):
 				info[figure] = rows[figure]
+		# (FLOOR 2'S WALL CLIMBERS: their figure's lists their own: assets/climber/lists.json; climbers.gd)
+		if not info.has(figure) and Monster.CLIMBER_FIGURES.has(figure):
+			var cl = JSON.parse_string(FileAccess.get_file_as_string("res://assets/climber/lists.json"))
+			if cl is Dictionary and cl.has(figure):
+				info[figure] = cl[figure]
 		# (FLOOR 4 LONGER, THE DIGGERS' BREACH: its figures' lists are the breach's own: assets/breach/lists.json; all three of them,
 		# for what the lesser fleshmancer raises and the tide: diggers_breach.gd)
 		if not info.has(figure) and Monster.BREACH_FIGURES.has(figure):
