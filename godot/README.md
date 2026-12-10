@@ -1358,7 +1358,10 @@ augment attacks.  I want things to compound as they are added to attacks or abil
   Terrible Roar's roar half as wide again; Hunger 3 s a kill, Bloodlust 15%, Hellwave every other rake and harder, Damned
   Souls, Hex Chain and Pyre harder, Soul Debt a sixth of his pact. Its hero check 11/11 on and off; on, a rake 16 (10),
   Damning 120 (58), thrown 2.1 tiles (1.3). The film: `--only=demonfilm --cls=warlock` under `--write-movie <file>.avi
-  --fixed-fps 30`, with and without `--demon2=1` (docs/mockups/demon2/).
+  --fixed-fps 30`, with and without `--demon2=1` (docs/mockups/demon2/); it needs `--shots=<dir>`. Since 10 Dec 2026 the pack's
+  poison and chill are kept off him in the film (the game washes a poisoned hero green, fx_figures.gd _hero_tint, switch or no
+  switch, and the floor is new each run: one film met a Poison Skeleton Champion and the demon showed olive), and what DEMON2 does
+  is written to `<shots>/demonfilm.txt`: each part seen with the switch on, none with it off (`DEMONFILM switch on: 0 wrong`).
 - Floor 20's stalls, looked at (`--only=smooth` names each as it comes, how much of the frame was the game's own work): 0.17 to
   0.24 s frames, two to fourteen in a walk as the fights fall out, while the Rime Shade, the Order and the Hush in its own shape
   fight near him; the game's own work, not the drawing, and not the monsters' own steps (none over 60 ms): the effects' or the
