@@ -52,6 +52,13 @@ export const OPEN_ROOMS = {
   across: 0.04,
   /** (a combo floor's ways round, floors 1, 4 and 5) A way round by a hallway of this many tiles at the most where one can be laid. */
   loopMax: 12,
+  /**
+   * NO LONG WAY ROUND (his pick, 10 Dec 2026, of floor 1's long hallway down its west side, which went round from a side room to the
+   * main way with nothing in it: “Cut it, add a reward (Recommended)”): where a way round can only be closed by a hallway longer than
+   * `loopMax`, that hallway is not laid; its rooms stay, a wing off the main way, and a treasure room is set at the wing's end
+   * (dungeon.ts wingReward), so that every dead-end wing ends in a reward.
+   */
+  wing: true,
   /** The most packs a room holds (three today): it begins with two, and the floor's budget brings the rest, as today. */
   packs: 6,
   /**
@@ -59,8 +66,11 @@ export const OPEN_ROOMS = {
    * stand in the way into one, and one of the elite rooms, which may lock, is one.
    */
   plain: 2,
-  /** Floor 1: its monster budget times this, for the fights its long hallways had (a small one in every leg of 8 tiles or more). */
-  first: 1.35,
+  /**
+   * Floor 1: its monster budget times this, for the fights its long hallways had (a small one in every leg of 8 tiles or more). (1.35
+   * till 10 Dec 2026; 1.55 with the long way round cut, `wing`, whose hallway's fights are in its rooms now: about 100 monsters, as before)
+   */
+  first: 1.55,
   /** A room this big each way or more has pillars in rows down its length (the colonnade); `apart` tiles between two in a row. */
   colonnade: { min: 15, apart: 5, inset: 4 },
   /** The map's largest span either way (dungeon.ts SPAN_MAX 160; 220 on the longer floors). */

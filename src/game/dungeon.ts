@@ -1078,7 +1078,7 @@ function growLoop(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: n
         const legs = planCorridor(rng, rooms, corridors, from, rooms[j]);
         if (!legs) continue;
         // (THE PRISON'S FLOORS OPENED UP: a short way round first: `maxLen` tiles of hallway at the most)
-        if (legs.reduce((n, leg) => n + (leg.horiz ? leg.x1 - leg.x0 + 1 : leg.y1 - leg.y0 + 1), 0) > maxLen) continue;
+        if (hallLength({ a: from.id, b: rooms[j].id, legs }) > maxLen) continue;
         corridors.push({ a: from.id, b: rooms[j].id, legs });
         return true;
       }
@@ -1087,6 +1087,31 @@ function growLoop(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: n
     corridors.length = corridorMark;
   }
   return false;
+}
+
+/** A hallway's length: the tiles along its legs. */
+function hallLength(c: Corridor): number {
+  return c.legs.reduce((n, leg) => n + (leg.horiz ? leg.x1 - leg.x0 + 1 : leg.y1 - leg.y0 + 1), 0);
+}
+
+/**
+ * (THE PRISON'S FLOORS OPENED UP, OPEN_ROOMS.wing) A WING'S REWARD: the way round just grown lost its long closing hallway, and its
+ * rooms are a wing off the main way, a dead end: a treasure room (a vault, as a branch's is) set beside the wing's last room, else
+ * beside its first; where neither has room for it, the wing's last room is the treasure room itself. Its dice its own (from where the
+ * wing lies), so that no die of the floor's plan falls otherwise for it.
+ */
+function wingReward(wing: RoomPlan[], rooms: RoomPlan[], corridors: Corridor[], used: ReadonlySet<number>, depth: number): void {
+  const last = wing[wing.length - 1];
+  const rng = new RNG(((last.x0 * 73856093) ^ (last.y0 * 19349663) ^ (depth * 83492791) ^ 0x5bd1e995) >>> 0);
+  // (its size kept out of the floor's list of sizes taken, `used`, so that no later room's size is thrown again for it)
+  const size = freshSize(rng, 'small', new Set(used), false);
+  for (const from of [...wing].reverse()) {
+    if (grow(rng, rooms, corridors, from, size, 'vault', -1, -1) >= 0) {
+      rooms[rooms.length - 1].base = size.base;
+      return;
+    }
+  }
+  last.role = 'vault';
 }
 
 /**
@@ -1388,17 +1413,40 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   // COMBO: ITS WAYS ROUND, never round the gate (so that its lever is still wanted). Where one finds no room, the floor has one
   // fewer.
   let loops = 0;
+  const wings: { close: Corridor; rooms: RoomPlan[] }[] = [];
   if (kindHere === 'combo') {
     const want = COMBO.loops;
     const skip = (i: number, j: number): boolean => gated > i && gated <= j;
-    // (THE PRISON'S FLOORS OPENED UP: a way round by a short hallway where one can be laid, else as ever: OPEN_ROOMS.loopMax)
-    for (let n = 0; n < want * 3 && loops < want; n++) if ((openNow && growLoop(rng, rooms, corridors, pathLen, used, skip, OPEN_ROOMS.loopMax)) || growLoop(rng, rooms, corridors, pathLen, used, skip)) loops++;
+    // (THE PRISON'S FLOORS OPENED UP: a way round by a short hallway where one can be laid, else as ever: OPEN_ROOMS.loopMax. And
+    // NO LONG WAY ROUND (OPEN_ROOMS.wing): where the way round laid as ever closes by a hallway longer than loopMax, that hallway is
+    // taken out once the plan's dice are all thrown (below); its rooms stay, a wing off the main way)
+    let made = 0;
+    for (let n = 0; n < want * 3 && made < want; n++) {
+      if (openNow && growLoop(rng, rooms, corridors, pathLen, used, skip, OPEN_ROOMS.loopMax)) {
+        made++;
+        loops++;
+      } else {
+        const mark = rooms.length;
+        if (!growLoop(rng, rooms, corridors, pathLen, used, skip)) continue;
+        made++;
+        const close = corridors[corridors.length - 1];
+        if (openNow && OPEN_ROOMS.wing && hallLength(close) > OPEN_ROOMS.loopMax) wings.push({ close, rooms: rooms.slice(mark) });
+        else loops++;
+      }
+    }
   }
   // THE CRYPT: A ROW OF CELLS along the back wall of each cell block, where they fit.
   for (const host of rooms.slice(0, pathLen)) if (cryptK > 0 && host.block) addCells(rng, rooms, corridors, host);
   // (FLOORS 3 AND 5 LONGER, floor 5: what hangs off the temple is the temple's, as game/lair_way.ts partsOf has it: in the order
   // they were grown, each branch's room from the room it was grown off)
   if (templeMore > 0) for (const c of corridors) if (rooms[c.a].temple && rooms[c.b].path < 0) rooms[c.b].temple = true;
+  // (THE PRISON'S FLOORS OPENED UP, NO LONG WAY ROUND: each long way round's closing hallway taken out, its rooms a wing off the main
+  // way, a dead end, and a treasure room set at the wing's end, so that going there pays off: wingReward. Here, after every die of
+  // the plan is thrown, so that the rest of the floor is planned as it was)
+  for (const wg of wings) {
+    corridors.splice(corridors.indexOf(wg.close), 1);
+    wingReward(wg.rooms, rooms, corridors, used, depth);
+  }
   return { rooms, corridors, pathLen, gated, nook, loops, ...(stoker ? { stoker } : {}), ...(breach ? { breach } : {}) };
 }
 

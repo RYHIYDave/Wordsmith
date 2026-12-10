@@ -11,7 +11,10 @@
 ##    door and its keybearers' ground, the waypoint, the body, the stairs). NOTHING ON TOP OF ANOTHER: no two rooms overlap, no two
 ##    things on one tile, every thing on floor and none in a doorway, every monster on ground he may stand on and none in a thing.
 ##    EVERYTHING REACHED on foot from where he comes in (the doors and gates as if open): every room, chest, monster, lever, the
-##    waypoint, the boss's point and the floor's own pieces.
+##    waypoint, the boss's point and the floor's own pieces. NO LONG WAY ROUND: no hallway that goes round (its two rooms joined
+##    another way too) longer than LOOP_MAX tiles; EVERY WING PAYS: each dead end off the main way a treasure room, a guardian's lair,
+##    a room with a chest, or a piece of the floor's own (his pick, 10 Dec 2026, of floor 1's long hallway down its west side, a way
+##    round with nothing in it: “Cut it, add a reward (Recommended)”; src/game/open_rooms.ts OPEN_ROOMS.wing).
 ## 2. THE SAME OVER SEVERAL SEEDS (res://checks/openrooms_check.json, tools/open_rooms_measure.ts --write): each floor as the game
 ##    lays it for seeds 1, 100 and 200, today's and opened: the same measures (a little looser: the hallway and the front each at
 ##    most 0.62 of today's), reached, nothing on top of another, its pieces there.
@@ -27,6 +30,8 @@ const Main := preload("res://scripts/main.gd")
 const Iso := preload("res://scripts/iso.gd")
 
 const FLOORS := [1, 3, 4, 5]
+## (src/game/open_rooms.ts OPEN_ROOMS.loopMax: no way round closed by a longer hallway, in tiles)
+const LOOP_MAX := 12
 
 var M
 var h
@@ -88,8 +93,10 @@ func _from_files(dir: String) -> Dictionary:
 				for i in ways[k].get("tiles", []):
 					walk[int(i)] = 1
 	var rooms: Array = []
+	var info: Array = []
 	for r in L["rooms"]:
 		rooms.append([int(r["x"]), int(r["y"]), int(r["w"]), int(r["h"]), str(r["kind"])])
+		info.append({"path": int(r.get("path", -1)), "own": r.has("nook") or r.has("stoker") or r.has("breach")})
 	var props: Array = []
 	for p in L.get("props", []):
 		props.append([int(p["tx"]), int(p["ty"]), str(p["kind"]), 1 if bool(p.get("solid", false)) else 0])
@@ -128,7 +135,7 @@ func _from_files(dir: String) -> Dictionary:
 		"breach": L.get("breach") != null, "temple": L.get("temple") != null, "keyGate": L.get("keyGate") != null, "waypoint": L.get("waypoint") != null,
 		"body": L.get("body") != null, "stairs": (L.get("stairs", []) as Array).size() > 0, "hazards": (L.get("hazards", []) as Array).size(),
 		"ways": (ways.keys().filter(func(q): return ways[q] != null and not (ways[q] is Array and ways[q].is_empty())) if ways is Dictionary else [])}
-	return {"w": w, "h": int(L["h"]), "tiles": tiles, "walk": walk, "rooms": rooms, "start": _v(L["start"]), "boss": _v(L["boss"]),
+	return {"w": w, "h": int(L["h"]), "tiles": tiles, "walk": walk, "rooms": rooms, "info": info, "start": _v(L["start"]), "boss": _v(L["boss"]),
 		"props": props, "monsters": ms, "packs": packs.size(), "levers": levers, "spots": spots, "doorway": doorway, "pieces": pieces}
 
 
@@ -350,6 +357,162 @@ func _unreached(F: Dictionary, got: PackedInt32Array) -> Array:
 	return out
 
 
+## The four tiles beside tile `i` on the map.
+func _beside(i: int, w: int, hh: int) -> Array:
+	var x := i % w
+	var y := i / w
+	var out: Array = []
+	if x + 1 < w:
+		out.append(i + 1)
+	if x > 0:
+		out.append(i - 1)
+	if y + 1 < hh:
+		out.append(i + w)
+	if y > 0:
+		out.append(i - w)
+	return out
+
+
+## NO LONG WAY ROUND, AND EVERY WING PAYS (src/game/open_rooms.ts OPEN_ROOMS.loopMax and `wing`; his pick of 10 Dec 2026 for floor
+## 1's long hallway down its west side, “Cut it, add a reward (Recommended)”). THE HALLWAYS: each stretch of floor outside every room
+## that two rooms or more open onto, its length the fewest steps through it from one room's side to another's; THE WAYS ROUND: those
+## of them whose two rooms are joined without them too; THE DEAD ENDS: each room off the main way (not a cell nor the lever's nook)
+## with one room beside it, and whether it pays: a treasure room, a guardian's lair, a chest in it, or a piece of the floor's own (the
+## lever's nook, the Stoker's way, the diggers' breach). {halls: [[len, a, b]], rounds: [[len, a, b]], ends: [[room, kind, pays]]}.
+func _ways(F: Dictionary) -> Dictionary:
+	var w: int = F["w"]
+	var hh: int = F["h"]
+	var T: PackedByteArray = F["tiles"]
+	var R: Array = F["rooms"]
+	var info: Array = F["info"]
+	var N := w * hh
+	var rid := PackedInt32Array()
+	rid.resize(N)
+	rid.fill(-1)
+	for k in R.size():
+		var r: Array = R[k]
+		for y in range(maxi(0, r[1]), mini(hh, r[1] + r[3])):
+			for x in range(maxi(0, r[0]), mini(w, r[0] + r[2])):
+				rid[y * w + x] = k
+	var seen := PackedByteArray()
+	seen.resize(N)
+	var halls: Array = []
+	var stretches: Array = []
+	for s in N:
+		if T[s] != 1 or rid[s] >= 0 or seen[s] != 0:
+			continue
+		# (the stretch, and the tiles of it beside each room)
+		var tiles := {s: true}
+		var q := PackedInt32Array([s])
+		seen[s] = 1
+		var touch := {}
+		var qi := 0
+		while qi < q.size():
+			var i: int = q[qi]
+			qi += 1
+			for j in _beside(i, w, hh):
+				if rid[j] >= 0 and T[j] == 1:
+					if not touch.has(rid[j]):
+						touch[rid[j]] = []
+					(touch[rid[j]] as Array).append(i)
+				elif T[j] == 1 and rid[j] < 0 and seen[j] == 0:
+					seen[j] = 1
+					tiles[j] = true
+					q.append(j)
+		if touch.size() < 2:
+			continue
+		var ids: Array = touch.keys()
+		ids.sort()
+		var pairs: Array = []
+		for a in ids:
+			var dist := {}
+			var bq: Array = []
+			for i in touch[a]:
+				if not dist.has(i):
+					dist[i] = 1
+					bq.append(i)
+			var bi := 0
+			while bi < bq.size():
+				var i: int = bq[bi]
+				bi += 1
+				for j in _beside(i, w, hh):
+					if tiles.has(j) and not dist.has(j):
+						dist[j] = int(dist[i]) + 1
+						bq.append(j)
+			for b in ids:
+				if b <= a:
+					continue
+				var best := -1
+				for i in touch[b]:
+					if dist.has(i) and (best < 0 or int(dist[i]) < best):
+						best = int(dist[i])
+				if best > 0:
+					pairs.append([best, a, b])
+		halls.append_array(pairs)
+		stretches.append({"rooms": ids, "pairs": pairs})
+	# (rooms side by side, no rock between)
+	var nb := {}
+	for k in R.size():
+		nb[k] = {}
+	for i in N:
+		if rid[i] < 0 or T[i] != 1:
+			continue
+		for j in _beside(i, w, hh):
+			if rid[j] >= 0 and rid[j] != rid[i] and T[j] == 1:
+				nb[rid[i]][rid[j]] = true
+	var joined := func(a: int, b: int, but: int) -> bool:
+		var adj := {}
+		for k in R.size():
+			adj[k] = (nb[k] as Dictionary).keys()
+		for si in stretches.size():
+			if si == but:
+				continue
+			for p in stretches[si]["rooms"]:
+				for p2 in stretches[si]["rooms"]:
+					if p != p2:
+						(adj[p] as Array).append(p2)
+		var got := {a: true}
+		var gq: Array = [a]
+		var gi := 0
+		while gi < gq.size():
+			var u: int = gq[gi]
+			gi += 1
+			for v in adj[u]:
+				if not got.has(v):
+					got[v] = true
+					gq.append(v)
+		return got.has(b)
+	var rounds: Array = []
+	for si in stretches.size():
+		for pr in stretches[si]["pairs"]:
+			if joined.call(pr[1], pr[2], si):
+				rounds.append(pr)
+	for st in stretches:
+		for p in st["rooms"]:
+			for p2 in st["rooms"]:
+				if p != p2:
+					nb[p][p2] = true
+	var small := func(k: int) -> bool:
+		var r: Array = R[k]
+		return r[4] == "cell" or r[4] == "nook" or (r[2] <= 7 and r[3] <= 7)
+	var chests := {}
+	for p in F["props"]:
+		if p[2] == "chest" and rid[p[1] * w + p[0]] >= 0:
+			chests[rid[p[1] * w + p[0]]] = true
+	var ends: Array = []
+	for k in R.size():
+		if int(info[k]["path"]) >= 0 or small.call(k):
+			continue
+		var big := (nb[k] as Dictionary).keys().filter(func(o): return not small.call(o))
+		if big.size() != 1:
+			continue
+		var kind: String = R[k][4]
+		ends.append([k, kind, kind == "treasure" or kind == "guardian" or chests.has(k) or bool(info[k]["own"])])
+	halls.sort_custom(func(p, q2): return p[0] > q2[0])
+	rounds.sort_custom(func(p, q2): return p[0] > q2[0])
+	return {"halls": halls, "rounds": rounds, "ends": ends}
+
+
 func _pct(v: float) -> String:
 	return "%.1f%%" % (100.0 * v)
 
@@ -374,6 +537,24 @@ func run(main, hero, dir: String) -> void:
 			await _film(dir, f)
 		Main.open_rooms_arg = false
 		print("OPENROOMS %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else "; WRONG: %s" % [bad]])
+		return
+	# (`--part=at --floor=N --at=x,y[;x,y]`: pictures alone, floor N opened up, the hero set down at each place, the monsters still:
+	# <dir>/floor<N>_at_<x>_<y>.png; to show one place of it, as floor 1's wing's treasure room)
+	if M._arg("part") == "at":
+		Main.open_rooms_arg = true
+		var fa := int(M._arg("floor")) if M._arg("floor") != "" else 1
+		await _go("floor%d" % fa, "town")
+		for pair in M._arg("at").split(";", false):
+			var xy: PackedStringArray = str(pair).split(",")
+			var p := Vector2(float(xy[0]), float(xy[1]))
+			# (the monsters held where they stand, asleep, all the while: their keeper's steps stopped)
+			M._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+			h.world = M._free_near(p)
+			h._place()
+			await M._wait(1.2)
+			await _snap_here(dir, "floor%d_at_%s_%s" % [fa, xy[0], xy[1]])
+			M._monsters.process_mode = Node.PROCESS_MODE_INHERIT
+		Main.open_rooms_arg = false
 		return
 	# 1. TODAY'S AND OPENED, FROM THE FILES
 	for f in FLOORS:
@@ -411,6 +592,13 @@ func run(main, hero, dir: String) -> void:
 		_line(ov.is_empty(), "floor %d opened, nothing on top of another: %d rooms, %d things, %d monsters%s" % [f, (B["rooms"] as Array).size(), (B["props"] as Array).size(), mb, "" if ov.is_empty() else "; " + ", ".join(ov.slice(0, 6))])
 		var un := _unreached(B, b["got"])
 		_line(un.is_empty(), "floor %d opened, everything reached on foot from where he comes in (every room, chest, monster, lever, the boss's point, %s)%s" % [f, ", ".join((B["spots"] as Dictionary).keys()), "" if un.is_empty() else "; NOT: " + ", ".join(un.slice(0, 8))])
+		# (NO LONG WAY ROUND, AND EVERY WING PAYS: his pick, 10 Dec 2026, “Cut it, add a reward (Recommended)”)
+		var wy := _ways(B)
+		var longest: Array = wy["halls"][0] if not (wy["halls"] as Array).is_empty() else [0, -1, -1]
+		var long_round: Array = (wy["rounds"] as Array).filter(func(r): return r[0] > LOOP_MAX)
+		_line(long_round.is_empty(), "floor %d opened, no long way round: no hallway that goes round (its two rooms joined another way too) is longer than %d tiles%s; %d ways round, the longest %s; the longest hallway of all %d tiles (rooms %d to %d, on the way or to a branch)" % [f, LOOP_MAX, "" if long_round.is_empty() else " (LONG: " + ", ".join(long_round.map(func(r): return "%d tiles, rooms %d to %d" % r)) + ")", (wy["rounds"] as Array).size(), "%d tiles" % wy["rounds"][0][0] if not (wy["rounds"] as Array).is_empty() else "none", longest[0], longest[1], longest[2]])
+		var unpaid: Array = (wy["ends"] as Array).filter(func(e): return not e[2])
+		_line(unpaid.is_empty(), "floor %d opened, every dead-end wing ends in a reward: %s%s" % [f, ", ".join((wy["ends"] as Array).map(func(e): return "room %d %s" % [e[0], e[1]])), "" if unpaid.is_empty() else " (NOTHING AT THE END: " + ", ".join(unpaid.map(func(e): return "room %d %s" % [e[0], e[1]])) + ")"])
 	# 2. OVER SEVERAL SEEDS
 	var S = _json("res://checks/openrooms_check.json")
 	if S == null:
