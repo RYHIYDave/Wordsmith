@@ -123,9 +123,7 @@ func run(main, hero, d: String) -> void:
 	var p_two: String = Talents.take_problem("brawler", 50, ["vlightfeet", "vfirestarter", "vfirestance", "vswitchkick", "vlonglegs"], "vlightningstance")
 	var p_one: String = Talents.take_problem("brawler", 50, ["vswitchkick", "vlonglegs"], "vlightningstance")
 	_line(p_flurry == "" and p_two != "" and p_one == "", "Flurry straight after Stiff Jab (\"%s\"); a second stance refused (\"%s\"); the first taken freely (\"%s\")" % [p_flurry, p_two, p_one])
-	# (THE GLOBE COMBO on: Thunder Knee's card its leaping spinning kick's, heroes/brawler4.gd TEXT)
-	var tk: String = B4.TEXT["vthunderknee"] if B4.on else B3.TEXT["vthunderknee"]
-	_line(Talents.of("brawler", "vviperjab")["text"] == B3.TEXT["vviperjab"] and Talents.of("brawler", "vthunderknee")["text"] == tk,
+	_line(Talents.of("brawler", "vviperjab")["text"] == B3.TEXT["vviperjab"] and Talents.of("brawler", "vthunderknee")["text"] == B3.TEXT["vthunderknee"],
 		"Viper Jab and Thunder Knee build on their stances: \"%s\" / \"%s\"" % [Talents.of("brawler", "vviperjab")["text"], Talents.of("brawler", "vthunderknee")["text"]])
 	await _page("vflurry", ["vstiffjab"], "tree_flurry")
 	await _page("vmomentum", ["vlightfeet"], "tree_momentum")
@@ -364,8 +362,7 @@ func run(main, hero, d: String) -> void:
 	K.cd[2] = 5.0
 	K.globes = ["punch", "kick", "punch"]
 	await _press("swipe", A.world)
-	# (THE GLOBE COMBO on: the swipe's blow one of his old jump attacks, heroes/brawler4.gd JUMP)
-	var free: bool = not K.mv.is_empty() and (B2.FLYING.has(K.mv["id"]) or (B4.on and B4.JUMP.values().has(K.mv["id"]))) and K.charges[2] == 0
+	var free: bool = not K.mv.is_empty() and B2.FLYING.has(K.mv["id"]) and K.charges[2] == 0
 	await _run(3.0, func(): return _played())
 	_lay([[4.0, 0.0]])
 	await _run(0.2)
@@ -376,7 +373,7 @@ func run(main, hero, d: String) -> void:
 	var denied: bool = K.mv.is_empty() and K.globes == ["punch", "kick"]
 	await _run(1.0)
 	var card: Array = M._inv.does_of(it)
-	_line(free and denied and card == [B4.CARDS["lastround"] if B4.on else B3.LAST_ROUND], "The Last Round: three globes lit, no jump left, the swipe flew free (%s); two lit, no jump, it did not (%s); its card \"%s\"" % [free, denied, " ".join(card)])
+	_line(free and denied and card == [B3.LAST_ROUND], "The Last Round: three globes lit, no jump left, the swipe flew free (%s); two lit, no jump, it did not (%s); its card \"%s\"" % [free, denied, " ".join(card)])
 	L.gear["mainhand"] = null
 	L.derive()
 	B3.on = false

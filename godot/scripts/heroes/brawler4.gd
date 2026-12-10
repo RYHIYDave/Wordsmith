@@ -18,11 +18,8 @@
 ## plays, the press is kept and its globe fills; its move plays after the one playing (every press kept in order, TAPS at most
 ## waiting, as the phone's taps are since 6 Dec). Every globe full: they stay lit KEEP seconds, for a jump; the next tap or hold
 ## empties them all and fills the first again. Nothing pressed for KEEP: they go out; a globe part filled empties after PART. A
-## SWIPE spends his jump and the LAST globe filled, the others staying lit, in one of his OLD JUMP ATTACKS (JUMP): a punch globe the
-## JUMPING UPPERCUT, throwing up what it hits as it always did, a kick globe the LEAPING SPINNING KICK, each going as far as reaches
-## the one it is aimed at (his words, 10 Dec 2026, to the kicks film: “I’d like to put the old jump attacks into the combos.  The
-## spinning kick and the uppercut”; before, the flying hammerfist and the flying knee); a globe part filled is emptied by it; none
-## full, the hop as before. His talents bent to fit (TEXT, CARDS): what named the flying blows names his jump attacks.
+## SWIPE spends his jump and the LAST globe filled (a punch globe the flying hammerfist, a kick globe the flying knee), the others
+## staying lit; a globe part filled is emptied by it; none full, the hop as before. His talents bent to fit (TEXT, CARDS).
 ## OFF: he is exactly as the remake and his builds made him.
 extends RefCounted
 
@@ -48,28 +45,19 @@ const REPEAT := 0.15
 ## (how many frames a kick globe takes to pour full: straight to full, no thirds)
 const KICK_POUR := 3.0
 
-## (the jump attack a swipe makes, by the kind of the globe it spends: his old ones, the jumping uppercut and the leaping spinning
-## kick (spinkickClose, the one that travels))
-const JUMP := {"punch": "uppercut", "kick": "spinkickClose"}
-
 ## His talents' cards with it on.
 const TEXT := {
 	"vquickhands": "Every tap fills a whole globe, not a third: a punch with every tap. (Quick Hands or Heavy Hands: only one.)",
 	"vknockdown": "The hook, his third globe's punch, knocks everything it hits off its feet: down for two seconds.",
-	"vfullset": "With every globe full, a swipe spends them all: his jump attack lands three times as hard and throws them.",
+	"vfullset": "With every globe full, a swipe spends them all: his flying blow lands three times as hard and throws them.",
 	"vflurry": "Every punch globe you fill throws 3 quick punches instead of 1, each for 60% damage.",
-	"vmomentum": "Every jump attack that lands lights a new globe of its kind, so you can jump again: each one still costs a jump.",
+	"vmomentum": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump.",
 	"vfirestarter": "Landing from a plain hop, he lights a punch globe.",
 	"vswitchkick": "A kick straight after a punch comes out fast: half its wind-up.",
-	"vlauncher": "His jumping uppercut throws up everything in its cone; while they hang in the air, his blows on them land twice as hard.",
-	"vstoke": "Each jump attack that lands takes two seconds off his jump’s wait.",
-	"vhangtime": "In the air nothing touches him: through every hop and every jump attack, from take-off to landing.",
-	"vthunderknee": "His leaping spinning kick cracks with lightning: it jumps on to three more enemies near each one it hits, and stuns them.",
-	"vfirestance": "Your jump attacks leave the ground burning where you land for 3 seconds. (Fire, Lightning or Poison Stance: only one.)",
 	"vcannonkick": "Your push kick (your second globe's kick) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
 ## (his unique pieces' cards with it on)
 const CARDS := {
 	"fourthglobe": "Your combos hold four globes: the fourth punch is the spinning elbow, the fourth kick the jumping knee.",
-	"lastround": "Swipe with 3 globes lit: your jump attack costs no jump.",
+	"lastround": "Swipe with 3 globes lit: your flying blow costs no jump.",
 }

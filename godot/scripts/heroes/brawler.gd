@@ -92,12 +92,6 @@ func _b4() -> bool:
 	return B4.on and B2.on
 
 
-## (THE BRAWLER REMADE) A blow of the swipe, spending his jump and a globe: the flying hammerfist and knee; the globe combo on, the
-## old jump attacks in their place, the jumping uppercut and the leaping spinning kick (B4.JUMP).
-func _flying(id: String) -> bool:
-	return B2.FLYING.has(id) or (_b4() and B4.JUMP.values().has(id))
-
-
 ## (THE BRAWLER'S BUILDS) The element he fights in: "fire", "lightning", "poison", or "" with no stance.
 func stance() -> String:
 	if not (B3.on and B2.on):
@@ -476,10 +470,6 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 			else:
 				globes = globes.slice(spend)
 			var q := {"id": "hammerfist" if g == "punch" else "flyknee", "globe": -1, "leap": true, "set": spend, "tx": at.x, "ty": at.y, "aimed": true}
-			# (THE GLOBE COMBO, THE OLD JUMP ATTACKS BACK, his words of 10 Dec 2026: “I’d like to put the old jump attacks into the
-			# combos.  The spinning kick and the uppercut”: a punch globe spent the jumping uppercut, a kick globe the leaping spinning kick)
-			if _b4():
-				q["id"] = B4.JUMP["punch"] if g == "punch" else B4.JUMP["kick"]
 			var best := INF
 			if h.monsters != null:
 				for o in h.monsters.list:
@@ -834,7 +824,7 @@ func _play(dt: float, way: Vector2) -> void:
 				globes.append("punch")
 		_strike(m)
 		# (THE BRAWLER'S BUILDS: Fire Stance, a flying blow leaves the floor burning where he comes down)
-		if _flying(id) and not mv.get("burned", false) and stance() == "fire":
+		if B2.FLYING.has(id) and not mv.get("burned", false) and stance() == "fire":
 			mv["burned"] = true
 			_burn_floor(id)
 	if f >= float(m["long"]):
@@ -851,7 +841,7 @@ func _play(dt: float, way: Vector2) -> void:
 		if id == "dodge":
 			_jump_lands()
 		# (the combo locked and played out: its globes go out; the Brawler remade, no combo locks: a flying blow his finish)
-		if B2.on and _flying(id) and h.uniques != null and h.uniques.wears("winningstreak"):
+		if B2.on and B2.FLYING.has(id) and h.uniques != null and h.uniques.wears("winningstreak"):
 			h.uniques.uq["streak"] = int(h.uniques.uq.get("streak", 0)) + 1
 			h._tell({"t": "unique", "id": "winningstreak", "what": "streak", "x": h.world.x, "y": h.world.y, "mid": h.uniques.uq["streak"]})
 			h.uniques._say({"id": "winningstreak", "what": "streak"})
@@ -978,7 +968,7 @@ func _hit(o, m: Dictionary, n: int) -> void:
 		share *= float(B3.FLURRY["share"])
 	var T := _T()
 	# (THE GLOBE COMBO: a hold's spinning kick or knee a kick of the row on the ground, not a flying blow: Stoke's are those)
-	var fire: bool = (m.get("globe") == "punchFire" or m.get("globe") == "kickFire" or (B2.on and _flying(id))) and not mv.get("b4", false)
+	var fire: bool = (m.get("globe") == "punchFire" or m.get("globe") == "kickFire" or (B2.on and B2.FLYING.has(id))) and not mv.get("b4", false)
 	var kicked: bool = m["strike"]["kind"] == "kick"
 	# (THE VETERAN'S TREE: Launcher, his blows on one hanging in the air land twice as hard)
 	if _has("vlauncher"):
@@ -1032,8 +1022,8 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	if first and fire and _has("vstoke") and charges[2] < 1:
 		cd[2] = maxf(0.01, cd[2] - float(T["stoke"]["secs"]))
 	# (THE BRAWLER'S BUILDS: Momentum, a flying blow that lands lights a new globe of its kind)
-	if first and _flying(id) and _b3("vmomentum") and globes.size() < most():
-		_lit("punch" if is_punch(id) else "kick")
+	if first and B2.FLYING.has(id) and _b3("vmomentum") and globes.size() < most():
+		_lit("punch" if id == "hammerfist" else "kick")
 	# (Thunder Knee: his flying knee and spinning jump kicks crack with lightning, on to three more near each one they hit)
 	# (THE GLOBE COMBO: not a hold's spinning kick or knee on the ground, his card his flying knee's)
 	if id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee") and not mv.get("b4", false):
@@ -1170,9 +1160,7 @@ func _burn_floor(id: String) -> void:
 		return
 	var i := 0 if is_punch(id) else 1
 	var F: Dictionary = B3.FIRE
-	# (THE GLOBE COMBO's jump attacks, the uppercut and the leaping spinning kick: where he is as the blow lands, not where he set off)
-	var at: Vector2 = _origin() if B2.FLYING.has(id) else h.world
-	h.wakes.add_patch(i, "burn", at, float(F["r"]), float(F["secs"]), h.talent_hit("fire", float(F["share"]), i), "fire")
+	h.wakes.add_patch(i, "burn", _origin(), float(F["r"]), float(F["secs"]), h.talent_hit("fire", float(F["share"]), i), "fire")
 
 
 ## (Cannon Kick) The one his push kick struck sent flying from where the kick went out: each it flies into struck and knocked aside
