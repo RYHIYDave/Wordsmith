@@ -61,6 +61,7 @@ const Look := preload("res://scripts/look.gd")
 const Doors := preload("res://scripts/doors.gd")
 const Props := preload("res://scripts/props.gd")
 const Stairs := preload("res://scripts/stairs.gd")
+const BossDoor := preload("res://scripts/boss_door.gd")
 const Waypoint := preload("res://scripts/waypoint.gd")
 const Traps := preload("res://scripts/traps.gd")
 
@@ -148,6 +149,11 @@ static var trial_file := {}
 ## THE PRACTICE ROOM (game.ts forPractice, practice): a seasoned throwaway hero in the arena, packs coming on and on; nothing there
 ## can kill him, nothing drops but life orbs, nothing is saved (practice.gd)
 var practice := false
+## THE BOSS DOOR (boss_door.gd, behind BossDoor.BOSS_DOOR): the practice room's door (null none), its list while it is up (a
+## CanvasLayer, null none), and a boss's fight picked from it (boss_fight.gd, null none: there the hero can fall).
+var practice_door = null
+var door_list = null
+var boss_fight = null
 ## THE FIRST LEVELS' MOMENT: a move just opened with a level, {skill, t} (main.ts moveToast: the HUD's NEW MOVE and its plate's
 ## reveal), {} none
 var move_toast := {}
@@ -1415,6 +1421,13 @@ func _ready() -> void:
 	var tf := trial_file.duplicate()
 	trial_file = {}
 	trial = int(fresh.get("trial", tf.get("trial", 0)))
+	# (THE BOSS DOOR'S FIGHT: a test hero made for the floor after the boss's; any other game begun, the switches its fight turned
+	# put back: boss_door.gd)
+	var door_kind := str(fresh.get("bossdoor", ""))
+	if door_kind == "":
+		BossDoor.put_back()
+	else:
+		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
 	if trial == 0 and _arg("only") == "autorun" and int(_arg("trial")) > 0:
@@ -1457,6 +1470,11 @@ func _ready() -> void:
 		Save.restore_run(self, _restored)
 		first = "floor%d" % D610.first_floor()
 		arrive = "start"
+	elif door_kind != "":
+		BossDoor.lift(door_kind)
+		_restored = BossDoor.hero_run(self, str(fresh["cls"]), door_kind)
+		Save.restore_run(self, _restored)
+		first = BossDoor.place_of(door_kind)
 	elif trial >= 2:
 		_restored = trial_run(str(fresh["cls"]), trial)
 		Save.restore_run(self, _restored)
@@ -1497,6 +1515,14 @@ func _ready() -> void:
 		if not is_home(first):
 			hero.life = hero.max_life
 			loot.potions = loot.POTIONS
+	# (THE BOSS DOOR'S FIGHT: set down in the boss's hall, the rest of the floor sent away: boss_fight.gd)
+	if door_kind != "":
+		boss_fight = preload("res://scripts/boss_fight.gd").new()
+		boss_fight.main = self
+		boss_fight.hero = hero
+		boss_fight.kind = door_kind
+		_place.add_child(boss_fight)
+		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
 	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live"]
@@ -1516,7 +1542,13 @@ func _ready() -> void:
 			# (game.ts beginPractice: what he is told)
 			loot.say("Nothing here can kill you, and nothing is saved.", Color("#f0e8ff"))
 			loot.say("Practice room. Every word is yours: open the INVENTORY.", Color("#7af8f0"))
-		if trial > 0:
+			# (back from THE BOSS DOOR'S FIGHT: how it went)
+			if str(fresh.get("doorline", "")) != "":
+				var dl := str(fresh["doorline"])
+				loot.say(dl, Color("#ff6e80") if dl.begins_with("Fell") else (Color("#8af078") if dl.contains("beaten") else Color("#f0e8ff")))
+		if boss_fight != null:
+			loot.say("Boss door: %s. You can fall here. Nothing is saved." % boss_fight.name_of, Color("#7af8f0"))
+		elif trial > 0:
 			# (game.ts readyFor: what he is told)
 			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
 	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live"] and wake_note == "" and not woke:
@@ -1804,6 +1836,10 @@ func flip_limit() -> void:
 ## THE PAUSE PANEL'S THIRD BUTTON (main.ts: "End run", or for a test hero "Leave"): back to the start screen. A hero of one's own is
 ## given up (main.ts clearSave: the run gone from the save, the Lexicon and the stash kept); a test hero leaves the save as it was.
 func end_run() -> void:
+	# (THE BOSS DOOR'S FIGHT left: back in the practice room)
+	if boss_fight != null:
+		door_back("You left the fight.")
+		return
 	if saving and trial == 0 and not practice:
 		Save.write(self, null)
 	trial_file = {}
@@ -1829,6 +1865,27 @@ func _begin_again() -> void:
 		return
 	_beginning_again = true
 	get_tree().reload_current_scene.call_deferred()
+
+
+## THE BOSS DOOR (boss_door.gd): a boss picked from its list: the game begun again with the hero of the practice room's class made
+## for that boss's fight, in his hall (boss_fight.gd); never saved.
+func door_fight(kind: String) -> void:
+	if _beginning_again:
+		return
+	new_hero = {"cls": hero.cls, "bossdoor": kind}
+	door_list = null
+	get_tree().paused = false
+	_begin_again()
+
+
+## (THE BOSS DOOR'S FIGHT over: won, fallen or left) Back in the practice room, the game begun again there, told `line`.
+func door_back(line: String) -> void:
+	if _beginning_again:
+		return
+	new_hero = {"cls": hero.cls, "practice": true, "doorline": line}
+	trial_file = {}
+	get_tree().paused = false
+	_begin_again()
 
 
 ## THE CLASS CARDS over everything, the game held behind them (main.ts, mode 'title'); the hero picked begins the run where `first`
@@ -2290,6 +2347,13 @@ func _build(where: String, arrive: String) -> void:
 		pr.stands = stands
 		pr.flats = flats
 		_place.add_child(pr)
+		# (THE BOSS DOOR at the back of the arena, behind its switch: boss_door.gd)
+		practice_door = null
+		if BossDoor.on():
+			practice_door = BossDoor.new()
+			practice_door.main = self
+			practice_door.hero = hero
+			stands.add_child(practice_door)
 	# (the films of what this floor's kinds mark and throw up: fetched now, behind the game; the other floors' let go)
 	var kinds := {}
 	for m in monsters.list:
@@ -2877,7 +2941,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
-	if hero != null and not hero.alive and hero.stays_down:
+	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		_fallen(dt)
 	# (DELVE DEEPER: the record stone's ask, waiting for its second press)
 	# (THE UNIQUE WEAPON IN HIS HAND drawn as itself: hero.gd dress)
@@ -2989,6 +3053,9 @@ func _arrived() -> void:
 func prompt() -> Array:
 	if _way != null and _way.here():
 		return _way.prompt()
+	# (THE BOSS DOOR, in the practice room: boss_door.gd)
+	if practice_door != null and is_instance_valid(practice_door) and practice_door.here():
+		return practice_door.prompt()
 	# (a stronghold's altar; an obelisk in the Fen: act1/quest610.gd)
 	if quest610 != null and str(quest610.prompt()[0]) != "":
 		return quest610.prompt()
@@ -4940,6 +5007,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "practice":
 		await preload("res://scripts/check_title.gd").new().practice_check(self, hero, dir)
+		return
+	# (THE BOSS DOOR in the practice room: --only=bossdoor, the check; bossdoorfilm, its film: check_boss_door.gd)
+	if _arg("only") in ["bossdoor", "bossdoorfilm"]:
+		await preload("res://scripts/check_boss_door.gd").new().run(self, hero, dir)
 		return
 	if _arg("only") == "title":
 		await preload("res://scripts/check_title.gd").new().run(self, hero, dir)
