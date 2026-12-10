@@ -19,6 +19,15 @@
 ##   HER PHASES at two thirds and a third: another glass awake, her waits shorter (x0.8, x0.65).
 ##   HER MIRROR speaks to her through the fight, only what she wants to hear; as she dies it cracks across and tells the truth.
 ## Her hall, her poison, the ring: act3/marks18.gd (gqueen:hall, gqueen:cloud, gqueen:ring).
+##   BY HER PROFILE (boss_fear.gd "gqueen", docs/gameplay/bosses/gqueen_tuned.md; HER OWN SWITCH, LIVE, while it is off all is as
+##     above): each move's rate, after, cooldown, first, near, far and hit (act1.gd); her glide's `pace`. What her moves cover, each
+##     warning drawn at that size: the comb's reach and its half-width ("comb.reach", "comb.half", radians either side; its fan drawn
+##     from "comb.mark" of her move's clock, 0.16 today), the stab as
+##     she comes out of her glass ("out.reach", "out.half"; its fan from "out.mark", 0.18 today), Shatter's lanes ("shatter.half", tiles either side of each lane's
+##     middle); and how far behind him she comes out of her glass ("glass.behind"). Shatter's lanes lit, its pier glasses trembling
+##     and bursting and its glass flying on her move's clock (`r` on her hall's mark, marks18.gd), so a quicker Shatter is drawn as
+##     quick as it strikes; its lanes drawn as wide as they strike (`sh`). The ring of mirrors' glass, hurled as its time runs out,
+##     a blow of her move "ring" (`fear_move`; its roll kept for the checks).
 extends "res://scripts/act3/hc.gd"
 
 const TILE3 := 39.191835884530846
@@ -105,12 +114,14 @@ static func pier_glass(F: Dictionary, i: int) -> Array:
 	return [hall_at(F, q[0], q[1]), -v * float(q[2])]
 
 
-## Is `p` in one of Shatter's lanes (across the hall before each pier glass)?
-static func in_lane(F: Dictionary, p: Vector2) -> bool:
+## Is `p` in one of Shatter's lanes (across the hall before each pier glass)? `half`: each lane's half-width (BY HER PROFILE, her
+## entry's; under 0, today's).
+static func in_lane(F: Dictionary, p: Vector2, half := -1.0) -> bool:
 	var u: Vector2 = F["u"]
 	var along := (p - Vector2(F["x"], F["y"])).dot(u)
+	var hw: float = half if half >= 0.0 else float(SHATTER["half"])
 	for a in HALL_AT:
-		if absf(along - float(a)) <= float(SHATTER["half"]):
+		if absf(along - float(a)) <= hw:
 			return true
 	return false
 
@@ -231,7 +242,11 @@ func start(m, a: Dictionary, _hero) -> void:
 	match str(a["id"]):
 		"gqueen:out":
 			a1["out"] = 2
-			warn(m, "gqueen:out", float(QN_OUT["warn"][0]) - 0.2, QN_OUT["hit"], [], [[-float(GLASS["half"]), GLASS["half"], GLASS["reach"]]])
+			# (BY HER PROFILE, her switch on: the stab as wide and as far as her entry's "out.reach", "out.half", its fan drawn from
+			# "out.mark" of her move's clock; else today's)
+			var orr := size_of(m, "out", "reach", float(GLASS["reach"]))
+			var oh := size_of(m, "out", "half", float(GLASS["half"]))
+			warn(m, "gqueen:out", size_of(m, "out", "mark", float(QN_OUT["warn"][0]) - 0.2), QN_OUT["hit"], [], [[-oh, oh, orr]])
 		"gqueen:inring":
 			a1["inring"] = 2
 		"gqueen:stunned":
@@ -242,8 +257,21 @@ func start(m, a: Dictionary, _hero) -> void:
 			var P := hall_of(m)
 			if not P.is_empty():
 				P["b"] = _now(m)
+				# (BY HER PROFILE, her switch on: its lanes lit, its glasses trembling and bursting and its glass flying on her move's
+				# clock, `r`; its lanes as wide as her entry's "shatter.half", `sh`; else as today)
+				P.erase("r")
+				P.erase("sh")
+				if _rate() != 1.0:
+					P["r"] = _rate()
+				var sh := size_of(m, "shatter", "half", float(SHATTER["half"]))
+				if sh != float(SHATTER["half"]):
+					P["sh"] = sh
 		"gqueen:comb":
-			warn(m, "gqueen:comb", float(COMB["warn"][0]) - 0.2, COMB["hit"], [], [[-float(COMB["half"]), COMB["half"], COMB["reach"]]])
+			# (BY HER PROFILE, her switch on: its reach and its width her entry's "comb.reach", "comb.half", its fan drawn from
+			# "comb.mark" of her move's clock; else today's)
+			var cr := size_of(m, "comb", "reach", float(COMB["reach"]))
+			var ch := size_of(m, "comb", "half", float(COMB["half"]))
+			warn(m, "gqueen:comb", size_of(m, "comb", "mark", float(COMB["warn"][0]) - 0.2), COMB["hit"], [], [[-ch, ch, cr]])
 
 
 func end(m, a: Dictionary, hero) -> void:
@@ -262,8 +290,10 @@ func end(m, a: Dictionary, hero) -> void:
 			var h: Vector2 = hero.world
 			var hf: Vector2 = hero.face.normalized() if hero.face.length() > 0.0 else Vector2(1, 0)
 			var me: Vector2 = (m.world - h).normalized() if m.world.distance_to(h) > 0.0 else Vector2(1, 0)
+			# (BY HER PROFILE, her switch on: so far behind him as her entry's "glass.behind"; else today's)
+			var bh := size_of(m, "glass", "behind", float(GLASS["behind"]))
 			for w in [-hf, Vector2(-hf.y, hf.x), Vector2(hf.y, -hf.x), me]:
-				var q: Vector2 = h + w * float(GLASS["behind"])
+				var q: Vector2 = h + w * bh
 				if not m.mgr.map.walkable(floori(q.x), floori(q.y)):
 					continue
 				m.world = q
@@ -277,8 +307,11 @@ func end(m, a: Dictionary, hero) -> void:
 		"gqueen:ring":
 			# (the ring rises round him, her in every glass; she is in one of them)
 			var turn := randf_range(0.0, TAU)
+			# (its glass hurled as its time runs out a blow of her move "ring", `fear_move` (its own blow multiplier by her profile,
+			# her switch on); whose it is and its roll as rolled, for the checks: `of`, `roll_k`)
 			var p := peril(m, "gqueen:ring", hero.world, {"dur": float(RING["long"]) + float(RING["fly"]) + 0.8, "dmg": m._roll() * float(RING["each"]),
-				"a": randi() % int(RING["n"]), "b": 0, "c": 0, "d": 0.0, "left": [3, 3, 3, 3, 3, 3], "last": [-9.0, -9.0, -9.0, -9.0, -9.0, -9.0]})
+				"a": randi() % int(RING["n"]), "b": 0, "c": 0, "d": 0.0, "left": [3, 3, 3, 3, 3, 3], "last": [-9.0, -9.0, -9.0, -9.0, -9.0, -9.0],
+				"fear_move": "ring", "of": m, "roll_k": _roll_k(m)})
 			p["fx"] = cos(turn)
 			p["fy"] = sin(turn)
 			m.world = ring_spots(m.mgr.map, p)[int(p["a"])]
@@ -289,6 +322,7 @@ func end(m, a: Dictionary, hero) -> void:
 			a1["inring"] = 0
 			# (not found: she steps out of her glass, facing him)
 			if int(a1.get("found", 0)) == 0:
+				_onto_floor(m, hero)
 				var to: Vector2 = hero.world - m.world
 				if to.length() > 0.0:
 					m.face = to.normalized()
@@ -300,6 +334,7 @@ func found(m, at: Vector2, hero) -> void:
 	a1["found"] = 1
 	a1["stun"] = 1
 	m.world = at
+	_onto_floor(m, hero)
 	var to: Vector2 = hero.world - at
 	if to.length() > 0.0:
 		m.face = to.normalized()
@@ -316,7 +351,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sound(m, "swing", 0.6)
 			if crossed(t0, t1, a["hit"]):
 				sound(m, "shatter", 0.35)
-				if d <= float(COMB["reach"]) and absf(atan2(r.y, r.x)) <= float(COMB["half"]) and open_to(hero):
+				# (BY HER PROFILE, her switch on: as far and as wide as her entry's; else today's)
+				if d <= size_of(m, "comb", "reach", float(COMB["reach"])) and absf(atan2(r.y, r.x)) <= size_of(m, "comb", "half", float(COMB["half"])) and open_to(hero):
 					blow(m, hero, float(a["dmg"]))
 				# (her poison where its teeth struck)
 				peril(m, "gqueen:cloud", m.world + m.face * float(COMB["at"]), {"dur": CLOUD["long"], "dmg": m._roll() * float(CLOUD["bite"]), "a": 0.0})
@@ -328,7 +364,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sound(m, "shatter", 0.5)
 			if crossed(t0, t1, a["hit"]) and int(a1.get("struck", 0)) == 0:
 				a1["struck"] = 1
-				if d <= float(GLASS["reach"]) and absf(atan2(r.y, r.x)) <= float(GLASS["half"]) and open_to(hero):
+				# (BY HER PROFILE, her switch on: as far and as wide as her entry's; else today's)
+				if d <= size_of(m, "out", "reach", float(GLASS["reach"])) and absf(atan2(r.y, r.x)) <= size_of(m, "out", "half", float(GLASS["half"])) and open_to(hero):
 					blow(m, hero, float(a["dmg"]))
 		"gqueen:reflect":
 			if not crossed(t0, t1, a["hit"]):
@@ -359,7 +396,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (its glass across the hall in its lane: whoever is in one as it crosses)
 			if crossed(t0, t1, float(a["hit"]) + float(SHATTER["cross"])):
 				var F := hall_frame(m.mgr.main)
-				if not F.is_empty() and in_lane(F, hero.world) and open_to(hero):
+				# (BY HER PROFILE, her switch on: its lanes as wide as her entry's; else today's)
+				if not F.is_empty() and in_lane(F, hero.world, size_of(m, "shatter", "half", float(SHATTER["half"]))) and open_to(hero):
 					blow(m, hero, float(a["dmg"]))
 
 
@@ -376,3 +414,55 @@ func died(m) -> void:
 	say(m, TRUTH, 5.0)
 	if not P.is_empty():
 		P["c"] = 2
+
+
+## (BY HER PROFILE, her switch on: out of her glass onto open floor. A ring of mirrors raised by a wall stands some of its glasses
+## off the floor (in the hall's wall or a pier glass); she steps out of hers there today and is held in it for the rest of the fight,
+## out of his sight, never moving or striking again (the fight run, 10 Dec 2026). So she is set on the nearest floor her body fits,
+## searched in rings round her glass, from the way to where the ring rose. Her switch off: where her glass stood, as today)
+func _onto_floor(m, hero) -> void:
+	var rr := minf(m.r, 0.42)
+	if not Fear.has(str(m.kind)) or m.mgr.clear(m.world.x, m.world.y, rr, false):
+		return
+	var to: Vector2 = hero.world
+	for p in m.mgr.perils.list:
+		if str(p.get("a1", "")) == "gqueen:ring" and p.get("src") == m:
+			to = Vector2(p["x"], p["y"])
+	var a0 := atan2(to.y - m.world.y, to.x - m.world.x)
+	var d := 0.25
+	while d <= 6.0:
+		for k in 24:
+			# (from the way to where the ring rose, either side of it by turns)
+			var a := a0 + (TAU / 24.0) * ceilf(k / 2.0) * (1.0 if k % 2 == 0 else -1.0)
+			var q: Vector2 = m.world + Vector2(cos(a), sin(a)) * d
+			if m.mgr.clear(q.x, q.y, rr, false) and m.mgr.map.open_at(floori(q.x), floori(q.y)):
+				m.world = q
+				return
+		d += 0.25
+
+
+## How far into Shatter her hall is at `now` (seconds of her move's clock: `r`, BY HER PROFILE, her switch on; else real seconds,
+## as today); under 0, none begun.
+static func shatter_since(p: Dictionary, now: float) -> float:
+	if float(p.get("b", -1.0)) < 0.0:
+		return -1.0
+	return (now - float(p["b"])) * float(p.get("r", 1.0))
+
+
+## (BY HER PROFILE: her move's clock, `rate`, act1.gd start_act; 1 with her switch off)
+func _rate() -> float:
+	return float(act.get("rate", 1.0)) if act != null else 1.0
+
+
+## (BY HER PROFILE, her switch on: what a move of hers covers, `<move>.<key>` in her entry ("comb.reach", "comb.half", "comb.mark",
+## "out.reach", "out.half", "out.mark", "shatter.half", "glass.behind"); else `dflt`, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))
+
+
+## (for the checks that weigh her blows at the top of their roll, rule 3c: how much harder a mark of hers, rolled as it is laid, would
+## have been at the top of its roll; hero.gd blow_log, perils.gd `of`. Nothing in the fight reads it)
+static func _roll_k(m) -> float:
+	return float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0

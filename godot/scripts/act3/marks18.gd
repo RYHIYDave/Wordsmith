@@ -15,6 +15,9 @@
 ##   gqueen:ring     THE RING OF MIRRORS: six pier glasses round him, her in every one, each its bar of life; forming, trembling as its
 ##                   time runs out, burst; their glass flung at him if the time runs out.
 ## Nothing cyan: the enemy's pink, glass and silver.
+## BY HER PROFILE (boss_fear.gd "gqueen"; her own switch on, else all as above): Shatter's lanes lit, its glasses trembling and
+## bursting and its glass flying on her move's clock (`r` on her hall's mark: act3/gqueen.gd shatter_since), its lanes drawn as wide
+## as they strike (`sh`), in the enemy's pink and gold.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -216,7 +219,8 @@ static func _stand_hall(P, p: Dictionary) -> void:
 		return
 	var flip: bool = not F["along_x"]
 	var now: float = P._clock
-	var since: float = now - float(p["b"]) if float(p["b"]) >= 0.0 else -1.0
+	# (on her move's clock, BY HER PROFILE; else real seconds, as today)
+	var since: float = QN.shatter_since(p, now)
 	var ki := -1
 	if since >= float(KEYS[0]) and since <= SHATTER_LONG:
 		for j in KEYS.size():
@@ -352,11 +356,12 @@ static func draw(P, p: Dictionary) -> void:
 			var F := QN.hall_frame(_main(P))
 			if F.is_empty() or float(p["b"]) < 0.0:
 				return
-			var since: float = P._clock - float(p["b"])
-			# (Shatter's six lanes across the hall, lit through its warning)
+			# (on her move's clock, BY HER PROFILE; else real seconds, as today)
+			var since: float = QN.shatter_since(p, P._clock)
+			# (Shatter's six lanes across the hall, lit through its warning; as wide as they strike, `sh`, BY HER PROFILE)
 			var k := GW.warn_k(since, float(QN.SHATTER["warn"][0]) - 0.2, QN.SHATTER["hit"])
 			if k >= 0.0:
-				var half: float = QN.SHATTER["half"]
+				var half: float = float(p.get("sh", QN.SHATTER["half"]))
 				var across := 2.0 * QN.ARENA_B / QN.TILE3
 				var v: Vector2 = F["v"]
 				for a in QN.HALL_AT:
@@ -433,7 +438,7 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"gqueen:hall":
 			var F := QN.hall_frame(_main(P))
 			if not F.is_empty() and float(p["b"]) >= 0.0:
-				_shatter_glass(P, c, F, P._clock - float(p["b"]), true)
+				_shatter_glass(P, c, F, QN.shatter_since(p, P._clock), true)
 			if float(p.get("say_t", 0.0)) > 0.0:
 				_say(c, p)
 

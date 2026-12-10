@@ -65,7 +65,25 @@
 ## prince.gd: his darts between his blows "dartEvery" times as far apart; what his moves cover, "thrust.reach", "thrust.half",
 ## "masks.r", "dance.caught", "midnight.gap", each warning drawn at that size, marks17.gd; his masks' flight, the dance's partners
 ## and Midnight's chimes on his move's clock, its rings striking no further than they are drawn, its gap's swing "midnight.wander";
-## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today). THE WARPED WORDSMITH (act3/wsboss.gd,
+## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today). THE MOTH (act1.gd; moth.gd:
+## each move still begun at the top of her beat and ended there, "after" 0 her next move at once on the beat the last ended on;
+## what her moves cover, "buffet.deg", "buffet.tiles", "eyes.size", "swarm.half", "beat.wide", each warning drawn at that size,
+## moth_marks.gd and moth_paint.gd (her shadow's edge at its whole size from its warning); when the ghost wing's cone, her shadow's
+## edge and her phantoms' lanes are marked, "buffet.mark", "eyes.mark", "swarm.mark"; her phantoms and the Unwriting's ring on her
+## move's clock; each mark's blow her move's, "swarm", "beat"; her Hush, her phases, her flight to the book as today).
+## THE QUEEN (floor 18; act1.gd;
+## gqueen.gd: what her moves cover, "comb.reach", "comb.half" (radians either side), "out.reach", "out.half" (the stab as she comes
+## out of her glass), "shatter.half" (each lane's half-width), each warning drawn at that size, the comb's and the stab's fans from
+## "comb.mark" and "out.mark" of her move's clock; how far behind him she comes out of her glass, "glass.behind"; Shatter's lanes and
+## glass on her move's clock, marks18.gd; the ring of mirrors' glass a blow of her move "ring"; after the ring, set on open floor if
+## her mirror stood off it; her reflections, her poison, the ring's eleven seconds and her phases as today).
+## THE KING (act1.gd;
+## act3/gking.gd: what his moves cover, "charge.r" (how near his charge must pass), "sparks.r" (how near its line of sparks they
+## pop), "weight.r" and "weight.pace" (the ring his crown slams, how fast it follows), "curtains.r" (how near a face strikes),
+## "grab.r" (how near the Hush's arms catch), each warning drawn at that size, act3/gk_marks.gd; his Decree's knights a blow of his
+## own, made harder as his others are; each mark's blow his move's, "sparks", "decree", "weight", "curtains", "grab"; his walk, his
+## phases, the Hush's ways and the songbird as today).
+## THE WARPED WORDSMITH (act3/wsboss.gd,
 ## ws_marks.gd, ws_paint.gd; docs/gameplay/bosses/wsboss_tuned.md): each move's rate (act1.gd; the charge's three runs each times
 ## his entry's "charge.rate"); the gaps between his moves "pause" (times today's 0.45 to 0.95 s); Winded and Spent shorter by their
 ## "rate"; what his moves cover, each warning drawn at that size ("charge.half", "gore.reach", "stomp.reach", "stomp.band",
@@ -88,12 +106,17 @@ static var BOSS_FEAR := true
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
 ## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
-## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The Warped Wordsmith (the finale): OFF till his yes to his film.
+## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The Moth (floor 20, docs/gameplay/bosses/moth_tuned.md, her blows
+## covering more ground): on, at his yes to her film (9 Dec 2026: “Yes, put her in (Recommended)”). The Queen (floor 18,
+## docs/gameplay/bosses/gqueen_tuned.md, her blows covering more ground): on, at his yes to her film (9 Dec 2026: “Yes, put her
+## in (Recommended)”). The King (floor 19,
+## docs/gameplay/bosses/gking_tuned.md, his blows covering more ground): on, at his yes to his film (10 Dec 2026: “Yes, put him
+## in (Recommended)”). The Warped Wordsmith (the finale, docs/gameplay/bosses/wsboss_tuned.md): OFF till his yes to his film.
 ## (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true, "prince": true, "wsboss": false}
+	"princess": true, "prince": true, "moth": true, "gqueen": true, "gking": true, "wsboss": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -426,6 +449,64 @@ const TABLE := {
 		"dance": {"rate": 2.9, "after": 0.05, "cooldown": 6.0, "hit": 0.85},
 		"waltz": {"rate": 1.5},
 		"midnight": {"after": 0.05, "hit": 1.0},
+	},
+	# THE MOTH (floor 20, a CASTER, the campaign's last): TUNED by Build in the fight run to her profile (docs/gameplay/bosses/
+	# moth_tuned.md; her blows covering more ground, the Troll Chieftain's way). HER OWN SWITCH OFF (LIVE above) till his yes to the
+	# film. Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit) and moth.gd (what her moves cover, each
+	# warning drawn at that size; when her marks are laid; her phantoms and the Unwriting's ring on her move's clock).
+	# Today she waits a whole wingbeat (2.4 s) after each move: tuned, each move begins at once on the beat top the last ended on
+	# ("after" 0), her moves still begun and ended on her slow wingbeat. Her ghost wing x1.1, its cone marked at once (0.05 s into
+	# it, 0.25 today: 0.86 s before it strikes, 0.75 today), 160 degrees across and 10 tiles long (140 and 9), from 9.5 tiles off
+	# (8), x0.76 (13% of a hero, her basic). Her Eclipse x1.15, every 8 s (11), her shadow x1.15 its size, its edge marked at 0.25
+	# s (0.80 s), x1.1 (22 to 31%, her heaviest; 59% at the top of its roll in one run: no harder, rule 3). Her phantoms x1.25,
+	# every 9 s (13), lanes 2.4 tiles either side (2), marked at 0.45 s (0.82 s), x1.1. The Unwriting x1.1, every 2.4 s (3.2),
+	# its band 0.9 either side (0.75). Her Hush every 16 s (9). Her life x0.8.
+	"moth": {
+		"life": 0.8, "hit": 1.0,
+		"buffet": {"rate": 1.1, "after": 0.0, "mark": 0.05, "hit": 0.76, "far": 9.5, "deg": 160.0, "tiles": 10.0},
+		"dust": {"rate": 1.25, "after": 0.0, "cooldown": 16.0},
+		"swarm": {"rate": 1.25, "after": 0.0, "cooldown": 9.0, "first": 7.0, "mark": 0.45, "hit": 1.1, "half": 2.4},
+		"eyes": {"rate": 1.15, "after": 0.0, "cooldown": 8.0, "first": 5.0, "mark": 0.25, "hit": 1.1, "size": 1.15},
+		"beat": {"rate": 1.1, "cooldown": 2.4, "wide": 0.9},
+	},
+	# THE QUEEN (floor 18, a CASTER): TUNED by Build in the fight run to her profile (docs/gameplay/bosses/gqueen_tuned.md; her
+	# blows covering more ground, the Troll Chieftain's way, part t). HER OWN SWITCH OFF (LIVE above) till his yes to the film.
+	# Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit, chain) and gqueen.gd (what her moves cover,
+	# each warning drawn at that size; Shatter's lanes and glass on her move's clock, marks18.gd; after the ring of mirrors, set on
+	# open floor if her mirror stood off it). Her comb x1.1, its fan drawn from the start of her move (0.73 s before the stab, from
+	# 0.64), at once again after (0.05 s, from 0.4), from 3.4 tiles off (2.7), 3.6 tiles long (2.9) and 1.4 radians either side
+	# (0.6), x0.9 on her blows (her basic); into her glass x1.5, every 4 s (8), first 3 s in (5), out of it 2.8 tiles behind him
+	# (3.4); the stab as she comes out x0.95, its fan drawn from the start (0.70 s, from 0.49), 5.2 tiles long (1.9) and 1.5
+	# radians either side (0.8), her comb at once after it (chain); Shatter x1.85 (its lanes 0.71 s before they burst, from
+	# 1.32), every 6 s (15), first 4 s in (11), each lane 1.4 tiles either side (0.89), x1.25 on her blows (her heaviest); her
+	# reflections x1.5, every 20 s (12); the ring of mirrors begun x1.5, every 36 s (22), first 18 s in (14), its eleven seconds,
+	# its mirrors and its glass as today; her blows x1.0, her life x1.8.
+	"gqueen": {
+		"life": 1.8, "hit": 1.0,
+		"comb": {"rate": 1.1, "after": 0.05, "mark": 0.0, "far": 3.4, "reach": 3.6, "half": 1.4, "hit": 0.9},
+		"glass": {"rate": 1.5, "after": 0.05, "cooldown": 4.0, "first": 3.0, "behind": 2.8},
+		"out": {"rate": 0.95, "after": 0.05, "mark": 0.0, "reach": 5.2, "half": 1.5, "chain": "comb"},
+		"shatter": {"rate": 1.85, "after": 0.05, "cooldown": 6.0, "first": 4.0, "half": 1.4, "hit": 1.25},
+		"reflect": {"rate": 1.5, "cooldown": 20.0},
+		"ring": {"rate": 1.5, "cooldown": 36.0, "first": 18.0},
+	},
+	# THE KING (floor 19, GIANT, his pick “Slow and heavy, huge reach”): TUNED by Build in the fight run to his profile
+	# (docs/gameplay/bosses/gking_tuned.md; his blows covering more ground, the Troll Chieftain's way, part t). HIS OWN SWITCH OFF
+	# (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit) and
+	# gking.gd (what his moves cover, each warning drawn at that size, gk_marks.gd; his Decree's knights a blow of his own; his
+	# charge stopping where his body fits). His charge's lane 2.6 tiles either side of his way (1.1; drawn 0.65), his next move
+	# sooner after it (0.4 s, from 0.9), x1.1 on his blows (his basic); its line of sparks as wide as today (2.6), x0.9; his crown
+	# slamming 3.2 tiles round (1.7) and following as fast as a hero walks (4.6 tiles a second, from 3.2), every 9 s (11), x0.7
+	# (his heaviest); the Decree every 14 s (15), its knights a blow of his own, x0.65; the Curtains' faces striking 0.8 tiles off
+	# (0.6), every 10 s (13); 0.3 s after each of these (0.5); his blows x2.2, his life x1.8. His walk, his warnings, the Hush and
+	# its moves (the grab's line drawn as wide as it catches) as today.
+	"gking": {
+		"life": 1.8, "hit": 2.2,
+		"charge": {"after": 0.4, "r": 2.6, "hit": 1.1},
+		"sparks": {"hit": 0.9},
+		"weight": {"after": 0.3, "cooldown": 9.0, "r": 3.2, "pace": 4.6, "hit": 0.7},
+		"decree": {"after": 0.3, "cooldown": 14.0, "hit": 0.65},
+		"curtains": {"after": 0.3, "cooldown": 10.0, "r": 0.8},
 	},
 	# THE WARPED WORDSMITH (the finale, the bottom of the shaft, FINALE): TUNED by Build in the fight run to his profile
 	# (docs/gameplay/bosses/wsboss_tuned.md). HIS OWN SWITCH OFF (LIVE above) till his yes to the film.

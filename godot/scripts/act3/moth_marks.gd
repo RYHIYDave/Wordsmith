@@ -15,6 +15,10 @@
 ##   moth:words     HER DEATH: every word she swallowed flying home; the light she comes apart into (over the dark), its lights.
 ## Each is painted afresh every frame as the game paints it (its lights given to the dark as it is), and drawn on its layer. Her
 ## rules for what strikes him: here too (`step`).
+## BY HER PROFILE (boss_fear.gd "moth", docs/gameplay/bosses/moth_tuned.md; her own switch on, else all as above): her phantoms gliding
+## and the Unwriting's ring rolling out on her move's clock (`r`); her phantoms striking as wide as her entry's (`ph`), their lanes
+## marked at that width (`sh`) from so far into her move (`sm`); her shadow as big as her entry's (`es`), its edge in the enemy's
+## pink drawn at its whole size from its warning on (`ew`, `em`); the Unwriting's band as wide as her entry's (`bw`), drawn so.
 extends RefCounted
 
 const M16 := preload("res://scripts/act3/marks16.gd")
@@ -42,6 +46,10 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var name := str(p["a1"])
 	if name.ends_with(":warn"):
 		return M16.step(P, p, dt)
+	# (BY HER PROFILE, her move quicker or slower, `r`: what she sent out runs on her move's clock, the perils' own step having added
+	# the real step already. Without `r`: its own seconds, as today)
+	if p.has("r"):
+		p["t"] = float(p["t"]) + dt * (float(p["r"]) - 1.0)
 	var t: float = p["t"]
 	var hero = P.hero
 	if name == "moth:show":
@@ -70,13 +78,13 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					var bit := 1 << i
 					if (int(p["a"]) & bit) != 0:
 						continue
-					if MP.phantom_over(at.x, at.y, float(p["fx"]), float(p["fy"]), i, t, hero.world.x, hero.world.y):
+					if MP.phantom_over(at.x, at.y, float(p["fx"]), float(p["fy"]), i, t, hero.world.x, hero.world.y, float(p.get("ph", -1.0))):
 						p["a"] = int(p["a"]) | bit
 						P._hurt(p, float(p["dmg"]), hero.world)
 		"moth:wave":
 			# (the Unwriting's ring rolling out over the whole top: it strikes him as it passes under him, once)
 			if t <= float(_D()["waveFx"]["reach"]) + 0.1 and hero._act != "lunge":
-				if absf(hero.world.distance_to(at) - MO.wave_at(t)) <= float(MO.T("beat")["wide"]):
+				if absf(hero.world.distance_to(at) - MO.wave_at(t)) <= float(p.get("bw", MO.T("beat")["wide"])):
 					p["done"] = 1
 					P._hurt(p, float(p["dmg"]), hero.world)
 	return t < float(p["dur"])
@@ -139,7 +147,7 @@ static func spots(P, p: Dictionary) -> void:
 					"moth:eyes":
 						if at_t < float(_D()["eclipse"]["hit"]):
 							top = _clipped(P)
-							_eclipse(P, floor_pen, top, at, mx, my, ax, ay, at_t, clock, spot)
+							_eclipse(P, floor_pen, top, at, mx, my, ax, ay, at_t, clock, spot, float(p.get("es", 1.0)), float(p.get("em", -1.0)), p.has("ew"))
 					"moth:swarm":
 						var hit: float = _D()["phantoms"]["hit"]
 						if at_t < hit:
@@ -159,7 +167,7 @@ static func spots(P, p: Dictionary) -> void:
 			MP.draw_ghost_wing(floor_pen, at, x, y, p["fx"], p["fy"], t, spot)
 		"moth:eclipse":
 			top = _clipped(P)
-			_eclipse(P, floor_pen, top, at, x, y, p["fx"], p["fy"], float(_D()["eclipse"]["hit"]) + t, clock, spot)
+			_eclipse(P, floor_pen, top, at, x, y, p["fx"], p["fy"], float(_D()["eclipse"]["hit"]) + t, clock, spot, float(p.get("es", 1.0)))
 		"moth:dust", "moth:shed":
 			top = _clipped(P)
 			MP.draw_hush_ground(top, at, x, y, hush_r, t, clock, spot)
@@ -169,7 +177,7 @@ static func spots(P, p: Dictionary) -> void:
 			var W: Dictionary = _D()["waveFx"]
 			var fade := 1.0 - clampf((t - float(W["reach"])) / (float(W["long"]) - float(W["reach"])), 0.0, 1.0)
 			top = _clipped(P)
-			MP.draw_unwriting_ground(top, at, x, y, MO.wave_at(t), MO.T("beat")["wide"], fade)
+			MP.draw_unwriting_ground(top, at, x, y, MO.wave_at(t), float(p.get("bw", MO.T("beat")["wide"])), fade)
 			glow_pen = MP.Pen.new()
 			MP.draw_unwriting_pages(glow_pen, at, x, y, MO.wave_at(t), t, fade)
 		"moth:phantoms":
@@ -205,7 +213,7 @@ static func spots(P, p: Dictionary) -> void:
 
 ## (render/act1_fx/moth.ts eclipseDrawn) The moon behind her and her shadow, `t` seconds into her Eyes' move (on past the blow), she at
 ## (x, y) casting along (ax, ay): the moon up in the sky on her far side from him, kept on the screen; her shadow kept to the top.
-static func _eclipse(P, g: MP.Pen, top: MP.Pen, at: Callable, x: float, y: float, ax: float, ay: float, t: float, clock: float, spot: Callable) -> void:
+static func _eclipse(P, g: MP.Pen, top: MP.Pen, at: Callable, x: float, y: float, ax: float, ay: float, t: float, clock: float, spot: Callable, k := 1.0, wmark := -1.0, whole := false) -> void:
 	var s := _at(x, y)
 	var q := _at(x + ax * 4.0, y + ay * 4.0)
 	var d := MP._hypot(q[0] - s[0], q[1] - s[1])
@@ -219,8 +227,8 @@ static func _eclipse(P, g: MP.Pen, top: MP.Pen, at: Callable, x: float, y: float
 	var my := minf(br.y - 60.0, maxf(tl.y + 60.0, s[1] - float(_D()["rearH"]) - 40.0 - ((q[1] - s[1]) / d) * 70.0))
 	MP.draw_moon(g, mx, my, MP.moon_at(t), clock, spot)
 	var h := _at(P.hero.world.x, P.hero.world.y)
-	MP.draw_eclipse(top, at, x, y, ax, ay, t, h[0], float(h[1]) - 14.0, clock, spot, "floor")
-	MP.draw_eclipse(g, at, x, y, ax, ay, t, h[0], float(h[1]) - 14.0, clock, spot, "rising")
+	MP.draw_eclipse(top, at, x, y, ax, ay, t, h[0], float(h[1]) - 14.0, clock, spot, "floor", k, wmark, whole)
+	MP.draw_eclipse(g, at, x, y, ax, ay, t, h[0], float(h[1]) - 14.0, clock, spot, "rising", k, wmark, whole)
 
 
 ## On the floor, under the figures.
@@ -239,9 +247,9 @@ static func draw(P, p: Dictionary) -> void:
 		"moth:show":
 			var src = p.get("src")
 			if _acting(src, p) and str(p["act_id"]) == "moth:swarm" and float(src.h2.act["t"]) < float(_D()["phantoms"]["hit"]):
-				_lanes(P, src.world.x, src.world.y, p["ax"], p["ay"], src.h2.act["t"])
+				_lanes(P, src.world.x, src.world.y, p["ax"], p["ay"], src.h2.act["t"], float(p.get("sh", -1.0)), float(p.get("sm", -1.0)))
 		"moth:phantoms":
-			_lanes(P, p["x"], p["y"], p["fx"], p["fy"], float(_D()["phantoms"]["hit"]) + t)
+			_lanes(P, p["x"], p["y"], p["fx"], p["fy"], float(_D()["phantoms"]["hit"]) + t, float(p.get("ph", -1.0)))
 		"moth:shed":
 			# (the Hush she sheds over him: where it will fall)
 			if t < 0.0:
@@ -249,17 +257,19 @@ static func draw(P, p: Dictionary) -> void:
 
 
 ## (render/act1_fx/moth.ts lanesDrawn) Her phantoms' lanes marked, each until it has set off (`t`: seconds into her Swarm's move);
-## over the top only.
-static func _lanes(P, x: float, y: float, ax: float, ay: float, t: float) -> void:
+## over the top only. BY HER PROFILE (her switch on): `half` either side (her entry's "swarm.half"), marked from `mark` seconds into
+## her move (her entry's "swarm.mark"); less than nothing, today's.
+static func _lanes(P, x: float, y: float, ax: float, ay: float, t: float, half := -1.0, mark := -1.0) -> void:
 	var PH: Dictionary = _D()["phantoms"]
+	var hw: float = half if half >= 0.0 else float(PH["half"])
 	for i in int(PH["n"]):
 		var off: float = float(PH["hit"]) + i * float(PH["apart"]) + 0.12
-		var k := GW.warn_k(t, PH["warn"], off)
+		var k := GW.warn_k(t, mark if mark >= 0.0 else float(PH["warn"]), off)
 		if k < 0.0:
 			continue
 		var w := MP.phantom_way(ax, ay, i)
 		var f := Vector2(w[0], w[1])
-		GW.strip(P, Vector2(x, y), f, 1, PH["start"], _on_top(P, x, y, w[0], w[1], PH["long"]), -float(PH["half"]), PH["half"], k, P._clock)
+		GW.strip(P, Vector2(x, y), f, 1, PH["start"], _on_top(P, x, y, w[0], w[1], PH["long"]), -hw, hw, k, P._clock)
 
 
 ## (onTop) How far from (x, y) along (wx, wy) the top goes on (tiles), or `most`.
