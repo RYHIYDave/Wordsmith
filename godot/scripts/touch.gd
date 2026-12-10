@@ -35,7 +35,7 @@ const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
 ## (main.ts SPOT_SIZE: how wide either side and how tall a thing is touched, game pixels)
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
-	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30]}
+	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62]}
 const KEEP := "user://touch.cfg"
 ## AUTO AIM WITH A MOUSE (his words, 27 Nov 2026, playing on his computer: “and no options for targetting like auto aim”): the pause
 ## panel's ATTACKS switch on a computer too, two ways: WHERE YOU POINT (the mouse, as before) or AUTO AIM (each blow at the enemy the
@@ -735,6 +735,10 @@ func _spot_at(p: Vector2) -> Dictionary:
 				if not hs.st[int(q["n"])]["open"]:
 					var a := Vector2(float(q["altar"]["x"]), float(q["altar"]["y"]))
 					test.call("altar", "altar", a, a)
+	# (THE BOSS DOOR in the practice room: touched, he is walked to its threshold and it is used there, as E does: boss_door.gd)
+	var bd = main.get("practice_door")
+	if bd != null and is_instance_valid(bd):
+		test.call("bossdoor", "bossdoor", bd.AT, bd.spot())
 	# (THE CHAINED RARE, while his chains hold him: touched, he is walked to and his chains broken there: chained_rare.gd)
 	for cr in main.get("chained_rares"):
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():
