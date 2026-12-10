@@ -368,8 +368,16 @@ func run(main, hero, out: String) -> void:
 	await _floor(17, ["prince"])
 	await _boss_down("prince")
 	await _lies("f17_songbirds_key", "q16:key", "Songbird's key", "THE SONGBIRD", "songbird's key")
+	# (not told the way on is open while the key lies: the line held till it is his)
+	await _run(8.0, func(): return M.ways.state == "open")
+	_line(M.ways.state == "open" and G._way_held != "" and M._said_or_heard(M.ways.ON_OPEN) == "",
+		"f17: the way on open, the key lying: its line held ('%s' said: '%s')" % [G._way_held, M._said_or_heard(M.ways.ON_OPEN)])
 	await _way_on("f17_songbirds_key", true, "The SONGBIRD'S KEY still lies on this floor.")
+	_line(M._said_or_heard(M.ways.ON_OPEN) == "", "f17: refused, and not told the way is open ('%s')" % M._said_or_heard(M.ways.ON_OPEN))
 	await _pick("f17_songbirds_key", "q16:key", "You take the songbird's key")
+	await _run(0.3)
+	_line(G._way_held == "" and M._said_or_heard(M.ways.ON_OPEN) != "", "f17: the key his: now told '%s'" % M._said_or_heard(M.ways.ON_OPEN))
+	await _snap("f17_key_taken_way_open")
 	await _way_on("f17", false, "", "floor18")
 	if M.place == "floor18":
 		await _floor(18, ["gqueen"])

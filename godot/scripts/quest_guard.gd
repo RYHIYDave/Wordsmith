@@ -43,6 +43,8 @@ var _queue: Array = []
 var _now := ""
 var _now_p := {}
 var _show_t := 0.0
+## (the way's "open" line held while a piece lies: its kind (main.gd say_way), or "")
+var _way_held := ""
 ## (the frame the way out was last tried: one try is one refusal, however many frames he stands in it)
 var _ask_frame := -10
 ## (the checks': how many times the way out refused, the last line said, what came to him)
@@ -63,6 +65,15 @@ func enter() -> void:
 	_now = ""
 	_now_p = {}
 	_show_t = 0.0
+	_way_held = ""
+
+
+## The way's "open" line, asked to be said (main.gd say_way): held (true) while a quest piece lies here; said once none does.
+func hold_way(kind: String) -> bool:
+	if pieces().is_empty():
+		return false
+	_way_held = kind
+	return true
 
 
 # --- what lies ---
@@ -278,6 +289,11 @@ func _raise(p: Dictionary) -> void:
 
 ## Each frame: a piece first seen lying (within SIGHT, in his sight) has its banner raised (one after another).
 func _process(_dt: float) -> void:
+	if _way_held != "" and (not on() or pieces().is_empty()):
+		var k := _way_held
+		_way_held = ""
+		if main.map != null and not main.is_home(main.place):
+			main.say_way(k, true, true)
 	if not on():
 		return
 	var h = main.hero
