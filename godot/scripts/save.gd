@@ -68,6 +68,8 @@ static func run_of(main) -> Dictionary:
 		"gateDropped": loot.gate_dropped, "banner": loot.banner,
 		# (THE CITY TOWN'S MOMENTS: the words flown home over the camp; the hill stair unchained)
 		"wordsHome": loot.words_home, "hillStair": loot.hill_stair,
+		# (THE CITY TOWN'S OTHER FOUR MOMENTS: the spout, the oven, the shutters, the carts: city_more.gd)
+		"cityWater": loot.city_water, "cityOven": loot.city_oven, "cityShutters": loot.city_shutters, "cityCarts": loot.city_carts,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
 		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
 		"meldTaught": loot.meld_taught,
@@ -305,6 +307,12 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.banner = str(s["banner"]) if s.get("banner") is String and str(s["banner"]) in ["", "due", "down"] else ("down" if loot.cleared >= 11 or main.way_depth >= 12 else "")
 	loot.words_home = s.get("wordsHome", false) == true
 	loot.hill_stair = s.get("hillStair", false) == true
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS, city_more.gd: a save from before them read by what it holds, so that no film is seen late:
+	# each "on" if he has been past its floor's boss, the carts hauled open if he has been into floor 11)
+	loot.city_water = _city_flag(s, "cityWater", loot.cleared >= 12 or main.way_depth >= 13)
+	loot.city_oven = _city_flag(s, "cityOven", loot.cleared >= 13 or main.way_depth >= 14)
+	loot.city_shutters = _city_flag(s, "cityShutters", loot.cleared >= 14 or main.way_depth >= 15)
+	loot.city_carts = s["cityCarts"] if s.get("cityCarts") is bool else (loot.cleared >= 10 or main.way_depth >= 12)
 	loot.quest_given = s.get("asked", false) == true
 	loot.ring_lit = s.get("ring", false) == true
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""
@@ -423,3 +431,10 @@ static func restore_bought(main, s: Dictionary) -> void:
 			var k := int(i)
 			if k >= 0 and k < loot.word_stock.size():
 				loot.word_stock[k] = null
+
+
+## (THE CITY TOWN'S OTHER FOUR MOMENTS) One of city_more.gd's flags read back: as saved, or, from a save before them, "on" if `past`.
+static func _city_flag(s: Dictionary, key: String, past: bool) -> String:
+	if s.get(key) is String and str(s[key]) in ["", "due", "on"]:
+		return str(s[key])
+	return "on" if past else ""

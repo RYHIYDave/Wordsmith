@@ -229,6 +229,9 @@ func _ready() -> void:
 	# (THE CITY TOWN'S HILL STAIR, main.gd CITY_MOMENTS_STAIR: the wall lantern on the archway's stretch of front not drawn)
 	if place in ["camp", "campclear"] and preload("res://scripts/city_stair.gd").laid:
 		preload("res://scripts/city_stair.gd").lay(self)
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS, main.gd CITY_MOMENTS_MORE: the look's own carts hauled aside not drawn: city_more.gd's)
+	if place in ["camp", "campclear"] and preload("res://scripts/city_more.gd").laid:
+		preload("res://scripts/city_more.gd").lay(self)
 	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR, town.gd CAGE_RISES, on: the look's shaft head and the shadow under it not
 	# drawn; what stands on that tile is town_cage.gd's, the hatch before the ride and the cage after it)
 	if place == "town" and preload("res://scripts/town.gd").CAGE_RISES:

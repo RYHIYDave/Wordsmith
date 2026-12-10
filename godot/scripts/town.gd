@@ -237,6 +237,9 @@ func _ready() -> void:
 		# (THE CITY TOWN'S MOMENTS, main.gd CITY_MOMENTS_STAIR: the hill stair, and the words flying home the first time after floor 15)
 		if camp and main != null and main.city_stair_on():
 			_city_moments()
+		# (THE CITY TOWN'S OTHER FOUR MOMENTS, main.gd CITY_MOMENTS_MORE: the spout, the oven, the carts, the shutters)
+		if camp and main != null and main.city_more_on():
+			_city_more()
 		return
 	for p in data["props"]:
 		var kind: String = p["kind"]
@@ -302,6 +305,20 @@ func _lay_city_gate() -> void:
 ## and, the first time home after the Censor fell, the words flying home (words_home.gd, moment 7), begun as the curtain goes up.
 var city_stair = null
 var words_home = null
+## THE CITY TOWN'S OTHER FOUR MOMENTS (main.gd CITY_MOMENTS_MORE): the spout, the bread oven, the carts across the street off the
+## yard, the shuttered windows, as the story has them (city_more.gd); null with the switch off.
+var city_more = null
+func _city_more() -> void:
+	city_more = preload("res://scripts/city_more.gd").new()
+	city_more.main = main
+	city_more.hero = hero
+	city_more.loot = loot
+	city_more.look = main.look
+	city_more.stands = stands
+	city_more.sfx = sfx
+	add_child(city_more)
+
+
 func _city_moments() -> void:
 	city_stair = CityStair.new()
 	city_stair.main = main
@@ -1114,10 +1131,14 @@ func _camp_onward() -> void:
 	var o = data.get("onward")
 	if o == null or not hero.alive or main._going:
 		return
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS: asleep until the carts are hauled open: city_more.gd)
+	if city_more != null and not city_more.carts_open():
+		return
 	var d := Vector2(o["x"], o["y"]).distance_to(hero.world)
 	if d < 1.0 and not _told_onward:
 		_told_onward = true
 		if main.has_floor(11):
+			loot.city_carts = true
 			main.go_to("floor11", "down")
 		else:
 			loot.say("The way on into the city. (Floor 11 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))

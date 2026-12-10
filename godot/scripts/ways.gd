@@ -204,6 +204,11 @@ func _next_is_his() -> void:
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's: the Crier beaten, the Order's banner over the camp's gate to come down: city_gate.gd)
 	if n == 11 and not main.in_endless and not main.practice and main.loot.banner == "":
 		main.loot.banner = "due"
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS: the Rat King, the Palimpsest, the Physician beaten: the camp's spout, bread oven and
+	# shutters to be seen: city_more.gd)
+	var more := {12: "city_water", 13: "city_oven", 14: "city_shutters"}
+	if more.has(n) and not main.in_endless and not main.practice and str(main.loot.get(more[n])) == "":
+		main.loot.set(more[n], "due")
 	if (n == 10 or n == 15) and not main.in_endless and not main.practice and main.has_floor(n + 1):
 		main.way_depth = maxi(main.way_depth, n + 1)
 

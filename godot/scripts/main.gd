@@ -940,6 +940,20 @@ const CITY_MOMENTS_STAIR := true
 static var city_moments_stair_arg := false
 ## (the checks' own: the camp laid without its hill stair in a run whatever CITY_MOMENTS_STAIR says, to set it beside the stair)
 static var city_moments_stair_off := false
+## THE CITY TOWN'S OTHER FOUR MOMENTS (the four left of the page City Town Moments; his words, 3 Dec 2026: “I'd like to get some
+## ideas for the city town and, like the prison town, have moments that interact with the town to move the story and the levels
+## around.  Like the stairs crumbling, the cage coming up, the gate opening, all that stuff.  We don't have it for the city town.”;
+## the four live ones are the gate, the banner, the words and the hill stair): WATER IN THE CAMP (floor 12 beaten, the Rat King: a
+## stone spout on a house front coughs, spits brown and runs clear), THE BREAD OVEN LIT (floor 13 beaten, the Palimpsest: a cold
+## clay oven by the tents lit, smoke from its flue, loaves cooling), THE CARTS HAULED OPEN (the first time he walks toward the
+## way on, before floor 11: the ropes cut, the carts roll aside, the way on lights only then), THE SHUTTERS THROWN OPEN (floor 14
+## beaten, the Physician: the shuttered windows round the yard thrown open one after another, lamplight behind them):
+## city_more.gd. PICTURES FIRST: OFF until his yes to the film; off, the camp as it is. `--citymore=1` on for a run (the checks
+## and the film: check_city_more.gd, --only=citymore).
+const CITY_MOMENTS_MORE := false
+static var city_moments_more_arg := false
+## (the checks' own: the camp laid without them in a run whatever CITY_MOMENTS_MORE says, to set it beside them)
+static var city_moments_more_off := false
 ## (THE FLOOR'S PAY HELD's check: a `payHeld` given a place's records in memory as it is laid, {place: {from, old, new}}:
 ## check_pay_held.gd)
 var pay_held_given := {}
@@ -992,6 +1006,12 @@ static func dir_of(where: String) -> String:
 ## (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR or `--citystair=1`) Whether the camp has its hill stair and its words flying home.
 static func city_stair_on() -> bool:
 	return not city_moments_stair_off and (CITY_MOMENTS_STAIR or city_moments_stair_arg)
+
+
+## (THE CITY TOWN'S OTHER FOUR MOMENTS, CITY_MOMENTS_MORE or `--citymore=1`) Whether the camp has its spout, its oven, its carts
+## across the street and its shutters, and their moments.
+static func city_more_on() -> bool:
+	return not city_moments_more_off and (CITY_MOMENTS_MORE or city_moments_more_arg)
 
 
 ## A place that is his town: the prison town, or the camp inside Vellum's gate (game/camp.ts).
@@ -1214,6 +1234,8 @@ func _ready() -> void:
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
 	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
 	city_moments_stair_arg = _arg("citystair") == "1"
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS: `--citymore=1` on for a run: city_more.gd, CITY_MOMENTS_MORE)
+	city_moments_more_arg = _arg("citymore") == "1"
 	# (A HERO LEVEL FOR EVERY FLOOR: `--xpbylevel=1` the rule on for a run, `--xplevelshown=1` the floor's level on its card;
 	# loot.gd XP_BY_LEVEL, XP_BY_LEVEL_SHOWN)
 	Loot.xp_by_level_arg = int(_arg("xpbylevel")) if _arg("xpbylevel") != "" else -1
@@ -1412,7 +1434,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -2106,6 +2128,8 @@ func _build(where: String, arrive: String) -> void:
 		TownStairs.blocked = where == "town" and town_stairs_blocked()
 	# (THE CITY TOWN'S MOMENTS: the camp's look read with its hill stair's stretch of front made ready for it: city_stair.gd lay)
 	preload("res://scripts/city_stair.gd").laid = where == "camp" and city_stair_on()
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS: the look's own carts hauled aside not drawn: city_more.gd lay)
+	preload("res://scripts/city_more.gd").laid = where == "camp" and city_more_on()
 	if looked:
 		look = Look.new()
 		look.place = look_of(where)
@@ -3012,6 +3036,8 @@ func go_to(where: String, arrive: String) -> void:
 	# beaten the Order's banner comes down: city_gate.gd)
 	if where == "camp":
 		preload("res://scripts/city_gate.gd").arrive(self, arrive)
+		# (THE CITY TOWN'S OTHER FOUR MOMENTS: the spout, the oven, the shutters, as their floors' bosses fall: city_more.gd)
+		preload("res://scripts/city_more.gd").arrive(self, arrive)
 	var back := create_tween()
 	back.tween_property(_curtain, "color:a", 0.0, CURTAIN)
 	await back.finished
@@ -5092,6 +5118,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY TOWN'S MOMENTS, CITY_MOMENTS_STAIR: the hill stair and the words flying home: check_city_stair.gd)
 	if _arg("only") == "citystair":
 		await load("res://scripts/check_city_stair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY TOWN'S OTHER FOUR MOMENTS, CITY_MOMENTS_MORE: check_city_more.gd)
+	if _arg("only") == "citymore":
+		await load("res://scripts/check_city_more.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
