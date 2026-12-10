@@ -164,6 +164,10 @@ export interface AssassinLook {
   gripL: Grip;
   gripR: Grip;
   sheaths: Sheaths;
+  /** The sheaths' leather (dark leather if not given). */
+  sheathRamp?: Ramp;
+  /** His gloves' leather (dark leather if not given). */
+  gloveRamp?: Ramp;
   pose: Pose;
 }
 
@@ -260,6 +264,61 @@ export const ASSASSIN_LOOKS: AssassinLook[] = [
     cape: 'wings', capeRamp: LILAC, strips: 8, capeLen: 23,
     wrapArms: true, wrapShins: false, wrapRamp: LINEN, belt: 'belt', beltRamp: LEATHER,
     blade: 'straight', bladeLen: 9, steel: BLADE, hilt: PLUM5, gripL: 'reverse', gripR: 'reverse', sheaths: 'none', pose: 'spread',
+  },
+];
+
+// ---------------------------------------------------------------------------------------------
+// THE GRIN IN GREEN (10 Dec 2026). His answer to the ten: “I like the grin, but can he be more greenscale?” So 04 The Grin,
+// his clothes moved into greens: dark and cool, leaning to blue rather than to yellow (the poison's green is a bright one,
+// in numbers and drips; and no goblin's olive), each green a step apart from the next so the parts still read; the mask
+// stays white porcelain with its grin and cyan crescent eyes, the blades and fittings silver, nothing green glows.
+
+/** Bottle green: deep, cool forest green, the main cloth. */
+export const BOTTLE: Ramp = ['#030c0a', '#0a2119', '#11392a', '#1c5440', '#2c7558'];
+/** Black-green: near black with green in it, for what sits in shadow (trousers, boots, a hilt). */
+export const BLACKGREEN: Ramp = ['#040807', '#0a1511', '#13231c', '#1f352b', '#304c3f'];
+/** Pine: dark green, between the black-green and the moss: legs and a cape that must still show their folds on a dark floor. */
+export const PINE: Ramp = ['#060b09', '#0f1813', '#1a2820', '#2a3c31', '#3e5547'];
+/** Moss grey-green: dull and grey, a step lighter and greyer than the bottle green, to set the cape apart. */
+export const MOSSGREY: Ramp = ['#0a0f0d', '#17211c', '#27352e', '#3b4c42', '#55685b'];
+/** Sage: a dusty pale grey-green. */
+export const SAGE: Ramp = ['#121a16', '#26342d', '#40534a', '#61766a', '#8a9e8f'];
+/** Jade: a cool, stony green, a step lighter and greyer than the bottle green (dull, never bright: nothing of the friend's cyan in it). */
+export const JADE: Ramp = ['#08140f', '#143229', '#225242', '#33735c', '#4f977c'];
+/** Spruce: a dark teal-leaning green, a pine's. */
+export const SPRUCE: Ramp = ['#030d0e', '#0a2023', '#12363a', '#1d4f52', '#2d6c6c'];
+/** Ivy: a richer, darker leaf green with a little blue in it. */
+export const IVY: Ramp = ['#040e08', '#0b2214', '#143b22', '#225634', '#33744a'];
+/** Black-green leather: belts, boots and sheaths gone almost black, green in the shine. */
+export const GREENLEATHER: Ramp = ['#050807', '#0c1310', '#16211b', '#24332a', '#36493c'];
+
+const GRIN = (): AssassinLook => ASSASSIN_LOOKS.find((l) => l.id === '04') as AssassinLook;
+
+/** THE GRIN IN FOUR GREENS: A the main pick, B, C and D the others he may choose between. */
+export const GRIN_GREEN: AssassinLook[] = [
+  {
+    ...GRIN(), id: '04A', name: 'Bottle Green (our pick)',
+    line: 'Deep bottle green hood, tunic and sleeves; grey moss cape of strips and trousers; black-green boots, belt and gloves; silver trim and stilettos.',
+    hoodRamp: BOTTLE, tunic: BOTTLE, trim: SILVER, sleeves: BOTTLE, trousers: MOSSGREY, boots: GREENLEATHER,
+    capeRamp: MOSSGREY, beltRamp: GREENLEATHER, hilt: BLACKGREEN, sheathRamp: GREENLEATHER, gloveRamp: GREENLEATHER,
+  },
+  {
+    ...GRIN(), id: '04B', name: 'Moss and Sage',
+    line: 'A dusty sage hood over a moss grey tunic and sleeves; dark pine cape and trousers; black-green boots, belt and gloves; quieter, greyer; silver trim and stilettos.',
+    hoodRamp: SAGE, tunic: MOSSGREY, trim: SILVER, sleeves: MOSSGREY, trousers: PINE, boots: GREENLEATHER,
+    capeRamp: PINE, beltRamp: GREENLEATHER, hilt: BLACKGREEN, sheathRamp: GREENLEATHER, gloveRamp: GREENLEATHER,
+  },
+  {
+    ...GRIN(), id: '04C', name: 'Black-green and Jade',
+    line: 'A near black-green hood and cape of strips; a deep jade tunic and sleeves; moss grey trousers; black-green boots and gloves; silver trim and stilettos.',
+    hoodRamp: BLACKGREEN, tunic: JADE, trim: SILVER, sleeves: JADE, trousers: MOSSGREY, boots: GREENLEATHER,
+    capeRamp: BLACKGREEN, beltRamp: GREENLEATHER, hilt: BLACKGREEN, sheathRamp: GREENLEATHER, gloveRamp: GREENLEATHER,
+  },
+  {
+    ...GRIN(), id: '04D', name: 'Spruce and Ivy',
+    line: 'A dark spruce (blue-green) hood and cape; an ivy green tunic and sleeves; dark pine trousers; black-green boots, belt and gloves; silver trim and stilettos.',
+    hoodRamp: SPRUCE, tunic: IVY, trim: SILVER, sleeves: IVY, trousers: PINE, boots: GREENLEATHER,
+    capeRamp: SPRUCE, beltRamp: GREENLEATHER, hilt: BLACKGREEN, sheathRamp: GREENLEATHER, gloveRamp: GREENLEATHER,
   },
 ];
 
@@ -480,7 +539,7 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
   }
 
   // WHERE HE CARRIES MORE DAGGERS
-  const sheathM = sc.mat({ ramp: LEATHER, paint: (h) => (h.prim.tag === 'chape' ? shadeOf(SILVER, h.tone - 1) : null) });
+  const sheathM = sc.mat({ ramp: look.sheathRamp ?? LEATHER, paint: (h) => (h.prim.tag === 'chape' ? shadeOf(SILVER, h.tone - 1) : null) });
   const hiltM = sc.mat({ ramp: look.hilt });
   const guardM = sc.mat({ ramp: look.steel === BLACKSTEEL ? BLACKSTEEL : SILVER });
   /** A dagger in its sheath: the sheath from `top` along `way`, `len` long, its hilt standing out of it the other way. */
@@ -615,12 +674,13 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
   }
 
   // THE HANDS AND THE DAGGERS IN THEM
+  const gloveR = look.gloveRamp ?? LEATHER;
   const glove = sc.mat({
-    ramp: LEATHER,
+    ramp: gloveR,
     paint: (h) => {
       const far = farArm(h.prim.piece) ? 1 : 0;
-      if (h.prim.tag === 'knuckle') return shadeOf(LEATHER, h.tone + 1 - far);
-      return far ? shadeOf(LEATHER, h.tone - 1) : null;
+      if (h.prim.tag === 'knuckle') return shadeOf(gloveR, h.tone + 1 - far);
+      return far ? shadeOf(gloveR, h.tone - 1) : null;
     },
   });
   const steelM = sc.mat({

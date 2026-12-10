@@ -4,13 +4,15 @@
 // as the game has him (his stand's first picture: dev/brawler_moves.ts), from in front and behind. Each a PNG with its clear
 // background, at the pictures' own grain (two picture pixels to a game pixel), its floor point in `anchors.json`.
 //   npx tsx docs/mockups/heroes6_art/assassin/render.ts <out dir> [look ids...]
+// The Grin in four greens (GRIN_GREEN, his “can he be more greenscale?”), with 04 as it was beside them for the measure:
+//   npx tsx docs/mockups/heroes6_art/assassin/render.ts <out dir> grin
 // compose.py lays them out as the sheet.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { Px } from '../../../../src/engine/px';
 import { CANVAS3 } from '../../../../src/art/skin';
-import { ASSASSIN_LOOKS, sculptAssassin } from '../../../../src/dev/sculpt_assassin';
+import { ASSASSIN_LOOKS, GRIN_GREEN, sculptAssassin } from '../../../../src/dev/sculpt_assassin';
 import { brawlerAt, brawlerMoves, drawBrawlerOf } from '../../../../src/dev/brawler_moves';
 
 const CRC = new Uint32Array(256).map((_, n) => {
@@ -55,10 +57,12 @@ function pngA(px: Px): Uint8Array {
 }
 
 const out = process.argv[2];
-const only = process.argv.slice(3);
+const grin = process.argv[3] === 'grin';
+const LOOKS = grin ? [...GRIN_GREEN, ASSASSIN_LOOKS[3]] : ASSASSIN_LOOKS;
+const only = grin ? [] : process.argv.slice(3);
 mkdirSync(out, { recursive: true });
 const t0 = Date.now();
-for (const look of ASSASSIN_LOOKS) {
+for (const look of LOOKS) {
   if (only.length && !only.includes(look.id)) continue;
   writeFileSync(join(out, `${look.id}_front.png`), pngA(sculptAssassin('front', look).px));
   writeFileSync(join(out, `${look.id}_back.png`), pngA(sculptAssassin('front', look, undefined, 90).px));
@@ -70,5 +74,5 @@ if (!only.length || only.includes('brawler')) {
   writeFileSync(join(out, 'brawler_back.png'), pngA(drawBrawlerOf('front', at, 90).px));
 }
 writeFileSync(join(out, 'anchors.json'), JSON.stringify({ ax: CANVAS3.ax, ay: CANVAS3.ay, w: CANVAS3.w, h: CANVAS3.h }));
-writeFileSync(join(out, 'looks.json'), JSON.stringify(ASSASSIN_LOOKS.map((l) => ({ id: l.id, name: l.name, line: l.line }))));
+writeFileSync(join(out, 'looks.json'), JSON.stringify(LOOKS.map((l) => ({ id: l.id, name: l.name, line: l.line, ramps: { hood: l.hoodRamp, tunic: l.tunic, sleeves: l.sleeves, cape: l.capeRamp, trousers: l.trousers, boots: l.boots, belt: l.beltRamp, trim: l.trim ?? l.tunic } }))));
 console.log(`painted in ${Date.now() - t0} ms`);
