@@ -8,9 +8,13 @@
 ##
 ## WITH IT ON (heroes/brawler.gd, on the Brawler remade, brawler2.gd): a TAP throws nothing by itself: it fills a third of the globe
 ## being filled (1/3, 2/3, full). Full, he throws that globe's punch, by its place in the row: the first the jab, the second the cross,
-## the third the hook (the Fourth Globe's fourth, the spinning elbow), at what that tap aimed at. A HOLD, the globe at 0, 1/3 or 2/3,
-## fills it at once as a KICK globe and he kicks: the round kick, or the push kick straight after a round kick's globe in the row
-## (the old rule of what follows a kick, the elbow after a kick, let go: the punch is by the globe's place). Pressed while a move
+## the third the hook (the Fourth Globe's fourth, the spinning elbow), at what that tap aimed at; a punch globe filled straight after
+## a kick globe throws the SPINNING ELBOW in place of its punch, as before the globe combo. A HOLD, the globe at 0, 1/3 or 2/3, fills
+## it at once as a KICK globe and he kicks, by its place in the row as the punches: the first the round kick, the second the push
+## kick, the third the spinning kick (the Fourth Globe's fourth, the jumping knee), on the ground, no jump spent. (KICKS BY GLOBE,
+## ELBOW BACK, his words of 10 Dec 2026: “The brawlers kick is always the same?  What happened to all the different variations of the
+## three hit combo?”; his pick, “Kicks by globe, elbow back (Recommended)”: before it a hold was the round kick every time, the push
+## kick straight after one, and the elbow after a kick let go.) Pressed while a move
 ## plays, the press is kept and its globe fills; its move plays after the one playing (every press kept in order, TAPS at most
 ## waiting, as the phone's taps are since 6 Dec). Every globe full: they stay lit KEEP seconds, for a jump; the next tap or hold
 ## empties them all and fills the first again. Nothing pressed for KEEP: they go out; a globe part filled empties after PART. A
@@ -25,6 +29,10 @@ static var on := true
 ## (the punch of each globe by its place in the row: the Fourth Globe's fourth the spinning elbow, the heaviest punch he has on
 ## the ground)
 const PUNCH := ["jab", "cross", "hook", "elbow"]
+## (the kick of each globe by its place in the row, KICKS BY GLOBE (10 Dec 2026): the spinning kick his spin in place (its twin that
+## travels, spinkickClose, an opener: the third globe's foe is already close); the Fourth Globe's fourth the jumping knee, the heaviest
+## kick he has drawn)
+const KICK := ["roundkick", "push", "spinkick", "knee"]
 ## (thirds to a punch globe)
 const THIRDS := 3
 ## (how long a globe part filled waits for its next tap, nothing playing, seconds: past the combo's gap of 0.5 s, so a steady
@@ -45,9 +53,11 @@ const TEXT := {
 	"vflurry": "Every punch globe you fill throws 3 quick punches instead of 1, each for 60% damage.",
 	"vmomentum": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump.",
 	"vfirestarter": "Landing from a plain hop, he lights a punch globe.",
+	"vswitchkick": "A kick straight after a punch comes out fast: half its wind-up.",
+	"vcannonkick": "Your push kick (your second globe's kick) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
 ## (his unique pieces' cards with it on)
 const CARDS := {
-	"fourthglobe": "Your combos hold four globes: the fourth punch is the spinning elbow.",
+	"fourthglobe": "Your combos hold four globes: the fourth punch is the spinning elbow, the fourth kick the jumping knee.",
 	"lastround": "Swipe with 3 globes lit: your flying blow costs no jump.",
 }

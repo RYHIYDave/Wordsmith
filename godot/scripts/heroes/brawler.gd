@@ -67,7 +67,7 @@ var taps_in := 0
 ## press for one frame, and one made while two moves were waiting was thrown away))
 var _waiting: Array = []
 ## (THE GLOBE COMBO: the thirds filled of the globe being filled, the next after those lit (0, 1, 2); the move each globe lit in
-## this row made, in order (a kick's after a round kick's globe the push kick); the tap held down, the time to its next third)
+## this row made, in order; the tap held down, the time to its next third)
 var thirds := 0
 var row: Array = []
 var _rep := 0.0
@@ -506,7 +506,8 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 
 
 ## THE GLOBE COMBO (heroes/brawler4.gd): a tap fills a third of the globe being filled (Quick Hands: all of it), and full, he
-## throws its punch by its place in the row (Flurry: three quick ones); a hold fills it at once as a kick globe and he kicks. Every
+## throws its punch by its place in the row (Flurry: three quick ones; straight after a kick globe, the spinning elbow); a hold fills
+## it at once as a kick globe and he kicks, its kick by its place in the row too. Every
 ## globe full, the next press empties them all and begins the first again (not while the row's moves are still to come: it waits).
 ## Whether it went in.
 func _fill(kind: String) -> bool:
@@ -517,10 +518,14 @@ func _fill(kind: String) -> bool:
 		row = []
 		thirds = 0
 	var place := globes.size() + 1
+	# (KICKS BY GLOBE, ELBOW BACK, his pick of 10 Dec 2026: the globe before this one a kick globe)
+	var after_kick: bool = not globes.is_empty() and (globes.back() == "kick" or globes.back() == "kickFire")
 	idle = 0.0
 	if kind == "hold":
 		thirds = 0
-		var kid: String = "push" if not row.is_empty() and row.back() == "roundkick" else "roundkick"
+		# (its kick by its globe's place in the row, as the punches: the round kick, the push kick, the spinning kick (the Fourth
+		# Globe's fourth, the jumping knee))
+		var kid: String = B4.KICK[clampi(place - 1, 0, B4.KICK.size() - 1)]
 		globes.append("kick")
 		row.append(kid)
 		var kq := {"id": kid, "globe": globes.size() - 1, "b4": true}
@@ -532,11 +537,12 @@ func _fill(kind: String) -> bool:
 		return true
 	thirds = 0
 	globes.append("punch")
-	var id: String = B4.PUNCH[clampi(place - 1, 0, B4.PUNCH.size() - 1)]
+	# (its punch by its place; straight after a kick globe, the spinning elbow in its place, as before the globe combo)
+	var id: String = "elbow" if after_kick else B4.PUNCH[clampi(place - 1, 0, B4.PUNCH.size() - 1)]
 	row.append(id)
 	var aim := _aim_of(kind)
 	# (THE BRAWLER'S BUILDS: Flurry, the globe's punch three quick ones, the jab, the cross and the hook, each lighter; the last of
-	# them carrying the globe's place)
+	# them carrying the globe's place; straight after a kick globe the same three, quick, for the one slow elbow)
 	if _b3("vflurry"):
 		var ids := ["jab", "cross", "hook"]
 		for k in ids.size():
@@ -636,6 +642,10 @@ func _start() -> void:
 	var f0 := 0.0
 	if id == "roundkick" and prev != "" and is_punch(prev) and idle < float(TUNE["gap"]) and _has("vswitchkick"):
 		f0 = floorf(float(R["roundkick"]["strike"]["from"]) * float(_T()["switchKick"]["skip"]))
+	# (THE GLOBE COMBO, KICKS BY GLOBE: a hold's kick whatever its globe's (the round kick now only the first's), straight after a punch
+	# played, with half its wind-up)
+	elif q.get("b4", false) and is_kick(id) and prev != "" and is_punch(prev) and idle < float(TUNE["gap"]) and _has("vswitchkick"):
+		f0 = floorf(float(R[id]["strike"]["from"]) * float(_T()["switchKick"]["skip"]))
 	mv = {"id": id, "f": f0, "x0": h.world.x, "y0": h.world.y, "fx": f.x, "fy": f.y, "ax": a.x, "ay": a.y, "carried": Vector2.ZERO, "hit": [], "globe": q["globe"],
 		"wx": 0.0, "wy": 0.0, "props": false, "n": _plays, "tid": null}
 	# (THE BRAWLER'S BUILDS: a Flurry punch)
@@ -650,6 +660,8 @@ func _start() -> void:
 		# (THE GLOBE COMBO: its globe lit as it was filled; a punch's place in the row, the third Knockdown's)
 		elif q.get("b4", false):
 			mv["nth"] = int(q.get("k", 0))
+			# (a move of the row on the ground, a hold's spinning kick or knee among them: no flying blow, no jump spent)
+			mv["b4"] = true
 		elif is_punch(id):
 			# (its place in the string: the third, Knockdown's, and the one that lights a punch globe as it lands (Quick Hands: each))
 			var k := int(q.get("k", 0))
@@ -955,7 +967,8 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	if mv.get("flurry", false):
 		share *= float(B3.FLURRY["share"])
 	var T := _T()
-	var fire: bool = m.get("globe") == "punchFire" or m.get("globe") == "kickFire" or (B2.on and B2.FLYING.has(id))
+	# (THE GLOBE COMBO: a hold's spinning kick or knee a kick of the row on the ground, not a flying blow: Stoke's are those)
+	var fire: bool = (m.get("globe") == "punchFire" or m.get("globe") == "kickFire" or (B2.on and B2.FLYING.has(id))) and not mv.get("b4", false)
 	var kicked: bool = m["strike"]["kind"] == "kick"
 	# (THE VETERAN'S TREE: Launcher, his blows on one hanging in the air land twice as hard)
 	if _has("vlauncher"):
@@ -1012,7 +1025,8 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	if first and B2.FLYING.has(id) and _b3("vmomentum") and globes.size() < most():
 		_lit("punch" if id == "hammerfist" else "kick")
 	# (Thunder Knee: his flying knee and spinning jump kicks crack with lightning, on to three more near each one they hit)
-	if id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee"):
+	# (THE GLOBE COMBO: not a hold's spinning kick or knee on the ground, his card his flying knee's)
+	if id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee") and not mv.get("b4", false):
 		_thunder(o, m)
 	# (THE BRAWLER'S BUILDS: Lightning Stance, every kick that lands arcs on to the two nearest)
 	if kicked and first and stance() == "lightning":
