@@ -523,12 +523,12 @@ func _fill(kind: String) -> bool:
 	idle = 0.0
 	if kind == "hold":
 		thirds = 0
-		# (its kick by its globe's place in the row, as the punches: the round kick, the push kick, the spinning kick (the Fourth
-		# Globe's fourth, the jumping knee))
+		# (its kick by its globe's place in the row, as the punches: the round kick, the push kick, the leaping spinning kick (the
+		# Fourth Globe's fourth, the jumping knee); its place kept, the third Knockdown's)
 		var kid: String = B4.KICK[clampi(place - 1, 0, B4.KICK.size() - 1)]
 		globes.append("kick")
 		row.append(kid)
-		var kq := {"id": kid, "globe": globes.size() - 1, "b4": true}
+		var kq := {"id": kid, "globe": globes.size() - 1, "b4": true, "k": place}
 		kq.merge(_aim_of(kind))
 		queue.append(kq)
 		return true
@@ -537,14 +537,18 @@ func _fill(kind: String) -> bool:
 		return true
 	thirds = 0
 	globes.append("punch")
-	# (its punch by its place; straight after a kick globe, the spinning elbow in its place, as before the globe combo)
-	var id: String = "elbow" if after_kick else B4.PUNCH[clampi(place - 1, 0, B4.PUNCH.size() - 1)]
+	# (its punch by its place; straight after a kick globe, the spinning elbow in its place, as before the globe combo; but the third
+	# globe's jumping uppercut, the combo's last punch, his word of 10 Dec 2026, is thrown whatever came before it)
+	var id: String = B4.PUNCH[clampi(place - 1, 0, B4.PUNCH.size() - 1)]
+	if after_kick and id != "uppercut":
+		id = "elbow"
 	row.append(id)
 	var aim := _aim_of(kind)
 	# (THE BRAWLER'S BUILDS: Flurry, the globe's punch three quick ones, the jab, the cross and the hook, each lighter; the last of
-	# them carrying the globe's place; straight after a kick globe the same three, quick, for the one slow elbow)
+	# them carrying the globe's place; straight after a kick globe the same three, quick, for the one slow elbow; the third globe's
+	# last the jumping uppercut, the combo's last punch)
 	if _b3("vflurry"):
-		var ids := ["jab", "cross", "hook"]
+		var ids := ["jab", "cross", "uppercut" if id == "uppercut" else "hook"]
 		for k in ids.size():
 			var fq := {"id": ids[k], "globe": globes.size() - 1, "b4": true, "flurry": true, "k": place if k == ids.size() - 1 else 0}
 			fq.merge(aim)
@@ -660,7 +664,8 @@ func _start() -> void:
 		# (THE GLOBE COMBO: its globe lit as it was filled; a punch's place in the row, the third Knockdown's)
 		elif q.get("b4", false):
 			mv["nth"] = int(q.get("k", 0))
-			# (a move of the row on the ground, a hold's spinning kick or knee among them: no flying blow, no jump spent)
+			# (a move of the row, the third globe's jumping uppercut and leaping spinning kick and a hold's knee among them: no flying
+			# blow, no jump spent)
 			mv["b4"] = true
 		elif is_punch(id):
 			# (its place in the string: the third, Knockdown's, and the one that lights a punch globe as it lands (Quick Hands: each))
@@ -1092,10 +1097,13 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	# (a stun of his: his fire moves' and flying blows' alone, the biggest of his: STUNS MADE RARE, monster.gd)
 	if rc.has("stun") and not o.boss:
 		o.stun_for(float(rc["stun"]), "", true)
-	# (Knockdown: the third punch of a combo knocks it off its feet)
+	# (Knockdown: the third punch of a combo knocks it off its feet; THE GLOBE COMBO, the third globe's punch the jumping uppercut,
+	# throwing up what it hits as it always did (above): the third globe's kick, the leaping spinning kick, knocks down)
 	var third: bool = int(mv.get("nth", 0)) > 0 and int(mv.get("nth", 0)) % 3 == 0 if B2.on else int(mv["globe"]) == 2
-	if third and is_punch(id) and _has("vknockdown") and not o.boss:
-		o.stun_for(float(T["knockdown"]["down"]))
+	if third and (is_punch(id) or mv.get("b4", false)) and _has("vknockdown") and not o.boss:
+		# (the spinning kick's a knockdown as the uppercut's, down the whole two seconds: a stun as the kick's own (STUNS MADE RARE)
+		# would be no more than its own 0.6 s)
+		o.stun_for(float(T["knockdown"]["down"]), "", is_kick(id))
 
 
 ## (Wall Slam) Is the way it is driven blocked by a wall or another monster, within how far it is driven? (game.ts vetSlams)
