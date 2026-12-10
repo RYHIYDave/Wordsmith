@@ -24,8 +24,8 @@ import type { Ramp } from '../art/kit';
 import { CYAN } from '../art/kit';
 import { FRIEND_RIM } from '../art/hero3_knight';
 import { HEAD_B } from '../art/moves3';
-import { add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub, trunkOf } from '../art/skeleton';
-import type { Bones, Build, Posed, Shape, V3 } from '../art/skeleton';
+import { add, buildOf, cross, dot, elbowFor, len, lerp3, mul, norm, solve, standing, sub, trunkOf } from '../art/skeleton';
+import type { Bones, Build, Posed, Shape, Skeleton, V3 } from '../art/skeleton';
 import { Sculpt, draw, onBall, onCone } from './sculpt';
 import type { Cone, Drawn, Ell, Hit } from './sculpt';
 import { farSide, limbFrame, tailorFor } from './sculpt_classes';
@@ -120,7 +120,21 @@ export interface TemplarLook {
   chainLen: number;
   censerK: number;
   light: LightKind;
+  /**
+   * THE CHAIN MATRON'S OWN POSES (dev/heroes6, 10 Dec 2026, his word on look 10: “I like the chain matron but it’s still looks
+   * weird.  Like her pose or joints are wrong”): how she holds the censer whose chain is wound round her fist, and the light.
+   * Not given: the abbesses' own stance (abbessStance). See matronStance.
+   */
+  hold?: MatronHold;
 }
+
+/**
+ * 'hang': A, the fixed pose: the censer hanging with its weight from her fist at her side, swinging a little, the light floating
+ * over her raised open hand. 'ready': B, the chain wound short round her fist, the fist up by her shoulder, the censer hanging
+ * from it ready to swing, the light held out before her. 'shoulder': C, the censer slung over her shoulder by its chain, resting
+ * on her back, the light raised high over her head.
+ */
+export type MatronHold = 'hang' | 'ready' | 'shoulder';
 
 /** Her build within the type (Strength): every look's shape is one of these, or close to it. */
 const STRONG: Shape = { shoulders: 1.12, chest: 1.08, waist: 0.94, hips: 1.08, depth: 1.04, limbs: 1.12, pad: 1.1 };
@@ -187,8 +201,17 @@ export const TEMPLAR_LOOKS: TemplarLook[] = [
     id: 'matron', name: 'The Chain Matron', line: 'Stocky and broad, her sleeves rolled up on strong forearms, an apron of plate; a great spiked censer, its chain wound round her fist; a tower of light.',
     tall: 55, head: 1.28, shape: STOCKY, skin: SKIN_FAIR, habit: SLATE, wimple: LINEN, scapular: null, veil: BLACK_WOOL,
     cut: 'kilted', wimpleCut: 'barbe', veilCut: 'short', metal: STEEL, trim: BRASS_DULL, breast: 'cuirass', cross: 'latin', pauldrons: 2, gorget: false, vambraces: false, gauntlets: false, faulds: true,
-    sleeves: 'rolled', belt: 'leather', censer: 'spiked', censerMetal: IRON, haft: 'none', chain: IRON, chainLen: 15, censerK: 1.3, light: 'tower',
+    sleeves: 'rolled', belt: 'leather', censer: 'spiked', censerMetal: IRON, haft: 'none', chain: IRON, chainLen: 2.6, censerK: 1.3, light: 'tower',
+    hold: 'hang',
   },
+];
+
+/** THE CHAIN MATRON IN HER THREE POSES (look 10): A the fixed one, and two others for him to choose from. */
+const MATRON = TEMPLAR_LOOKS[9];
+export const MATRON_POSES: TemplarLook[] = [
+  { ...MATRON, id: 'matronA', name: 'A: The Chain Matron, her pose fixed', line: 'Weight down between her feet; the censer hangs with its weight from her fist at her side, a short drop of chain, swinging a little; the tower of light floats over her raised open hand.', hold: 'hang' },
+  { ...MATRON, id: 'matronB', name: 'B: Ready to swing', line: 'Set wide and low, the chain wound short round her fist, the fist up by her shoulder, the censer swung out from it ready to come round; the tower of light standing beside her open hand.', hold: 'ready', chainLen: 5.5 },
+  { ...MATRON, id: 'matronC', name: 'C: Slung over her shoulder', line: 'The censer resting on her back, slung over her shoulder by its chain; the tower of light raised high over her head.', hold: 'shoulder' },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -196,6 +219,7 @@ export const TEMPLAR_LOOKS: TemplarLook[] = [
 
 /** STANDING STRONG: planted wide, turned a little, chin up; the censer's haft low in her right, her left hand raised, open, the light from it. */
 export function abbessStance(B: Build, look: TemplarLook): Bones {
+  if (look.hold) return matronStance(B, look.hold);
   const t = B.tall / 57;
   const longHaft = look.haft === 'long';
   return {
@@ -208,6 +232,62 @@ export function abbessStance(B: Build, look: TemplarLook): Bones {
     // (her right low at her side, a little forward: the haft held out from her hip; a long staff planted beside her)
     rhIn: 0, rhx: longHaft ? 5.0 * t : 6.0 * t, rhy: longHaft ? -5.5 * t : -3.6 * t, rhz: longHaft ? -10.5 * t : -14.5 * t, re: longHaft ? 30 : 18,
   };
+}
+
+/**
+ * THE CHAIN MATRON'S STANCES (see TemplarLook.hold). What was wrong with her first stance (the abbesses', abbessStance, made for a
+ * censer on a haft): her right fist was pulled up to her hip with the elbow jammed back, so the bare forearm stuck straight out
+ * sideways from her waist like a peg and the chain hung from it to the floor, the censer lying on the tiles; her left hand was
+ * held at her chest on an upper arm straight out level, a stiff tube of sleeve with the light glued to its end; her feet planted
+ * so wide under the hitched habit that she read as a block on two splayed boots.
+ *
+ * So each pose here is set from where her joints should be: the hands put where the weight and the light are, and each elbow
+ * TOLD which way to point (elbowFor), down and out from the body as a real elbow lies, never left for the solver to find. Feet a
+ * little wider than her hips, the front foot turned out, knees soft under the habit, her weight sunk between them.
+ */
+export function matronStance(B: Build, hold: MatronHold): Bones {
+  const t = B.tall / 57;
+  const base: Bones = {
+    ...standing(B),
+    pz: -1.0 * t, yaw: -18, twist: 4, bend: 3, side: -2, faceTurn: -26, faceUp: 4,
+    lfx: 2.6 * t, lfy: 1.2 * t, lft: 22, lk: 18,
+    rfx: -2.2 * t, rfy: -1.2 * t, rft: -24, rk: -16,
+  };
+  let q: Bones;
+  // (each elbow's way, in the chest's own forward, left and up)
+  let elL: V3;
+  let elR: V3;
+  if (hold === 'hang') {
+    // A: the right arm hanging easy at her side, the elbow a little bent and back, the fist by her thigh and a hand's breadth
+    // out from it, the chain wound round it and the censer hanging from it with its weight; the left forearm raised, the
+    // elbow down and out by her side, the open hand up at her shoulder, palm up, the light floating over it
+    q = { ...base, side: -3,
+      rhIn: 0, rhx: 3.6 * t, rhy: -3.8 * t, rhz: -18.2 * t,
+      lhIn: 0, lhx: 8.0 * t, lhy: 6.8 * t, lhz: -1.6 * t };
+    elR = [-0.7, -0.45, -0.55];
+    elL = [0.0, 0.55, -0.85];
+  } else if (hold === 'ready') {
+    // B: set wider, sunk lower, turned more to the eye; the right upper arm out from her side, the elbow down under it, the
+    // forearm up, the fist by her shoulder with the chain wound short round it and the censer swung out from it, ready to come
+    // round; the left arm easy at her side, the open hand turned to the light that stands before it
+    q = { ...base, pz: -2.0 * t, yaw: -22, twist: -2, bend: 5, side: 2,
+      lfx: 3.8 * t, lfy: 1.8 * t, lk: 24, rfx: -3.2 * t, rfy: -2.0 * t, rk: -20,
+      rhIn: 0, rhx: 1.6 * t, rhy: -8.6 * t, rhz: 4.2 * t,
+      lhIn: 0, lhx: 3.4 * t, lhy: 7.6 * t, lhz: -13.0 * t };
+    elR = [-0.1, -0.5, -0.86];
+    elL = [-0.6, 0.4, -0.7];
+  } else {
+    // C: the censer slung over her right shoulder by its chain, resting on her back, her right fist on the chain before the
+    // shoulder, the elbow down in front of her ribs; the left hand raised high over her head, the elbow out, the light over it
+    q = { ...base, yaw: -16, twist: 2, bend: 1, side: -1, faceTurn: -20, faceUp: 12,
+      rhIn: 0, rhx: 4.6 * t, rhy: -1.4 * t, rhz: -2.8 * t,
+      lhIn: 0, lhx: 3.0 * t, lhy: 4.6 * t, lhz: 15.2 * t };
+    elR = [0.5, -0.25, -0.85];
+    elL = [0.25, 0.95, -0.15];
+  }
+  const [cf, cl, cu] = solve(B, q as Posed).chest;
+  const world = (v: V3): V3 => add(mul(cf, v[0]), add(mul(cl, v[1]), mul(cu, v[2])));
+  return { ...q, le: elbowFor(B, q as Posed, true, world(elL)), re: elbowFor(B, q as Posed, false, world(elR)) };
 }
 
 /** The canvas she is painted on: the Brawler's own (dev/sculpt_veteran.ts VET_CANVAS), her feet where his are. */
@@ -226,6 +306,9 @@ export interface TemplarFigure {
   f: V3;
   l: V3;
   u: V3;
+  /** Her bones as posed, and the look she is in. */
+  s: Skeleton;
+  look: TemplarLook;
 }
 
 
@@ -537,6 +620,8 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
           const { t: along } = onCone(h.prim as Cone, h.p, u);
           if (Math.abs(along - 0.5) < 0.06) return sh(look.trim, h.tone);
         }
+        // (the matron's pauldrons: her steel as the light gives it, not lifted to the white of a ball)
+        if (look.hold && tg === 'paul') return sh(M, Math.max(1, Math.min(3, h.tone - (far ? 1 : 0))));
         return sh(M, Math.max(1, h.tone + (far ? 0 : 1)));
       }
       if (tg === 'rim') return sh(look.trim, h.tone);
@@ -581,6 +666,26 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
   // the pauldrons: a plate over each shoulder (the far one only, or both), a lame below it
   for (const side of [1, -1]) {
     if (look.pauldrons === 0 || (look.pauldrons === 1 && side < 0)) continue;
+    if (look.hold) {
+      // THE MATRON'S PAULDRONS go WITH HER ARMS: a cap of plate over the round of each shoulder, turned as the upper arm is (one
+      // fixed level on the shoulder stood off it as a ball wherever the arm went up or out), and a lame lapped under it round
+      // the top of the arm
+      const shd = side > 0 ? s.shoulderL : s.shoulderR;
+      const el = side > 0 ? s.elbowL : s.elbowR;
+      const piece = side > 0 ? 'paulL' : 'paulR';
+      const ua = norm(sub(el, shd));
+      // (outward from the arm's line: toward her side and up, square to the arm)
+      const o0 = add(mul(l, side), mul(u, 0.7));
+      const ou = norm(sub(o0, mul(ua, dot(o0, ua))), u);
+      const ow = norm(cross(ua, ou));
+      const cap = add(shd, add(mul(ou, 0.9), mul(ua, 0.6)));
+      sc.ell(metal, piece, cap, [mul(ua, 3.3), mul(ou, 3.0), mul(ow, 3.4)], 0.5, { tag: 'paul', cuts: [{ n: mul(ou, -1) as V3, o: -dot(ou, shd) + 0.2 }] });
+      const lame = add(shd, add(mul(ou, 0.4), mul(ua, 3.4)));
+      sc.ell(metal, piece, lame, [mul(ua, 1.5), mul(ou, 3.0), mul(ow, 3.1)], 0.4, { tag: 'lame', cuts: [{ n: mul(ou, -1) as V3, o: -dot(ou, shd) + 0.6 }] });
+      // (a rolled edge along its top, toward her neck)
+      sc.cone(metal, piece, add(cap, add(mul(ou, 2.3), add(mul(ua, -1.6), mul(ow, 2.4)))), add(cap, add(mul(ou, 2.3), add(mul(ua, -1.6), mul(ow, -2.4)))), 0.45, 0.45, 0.3, { tag: 'rim' });
+      continue;
+    }
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
     const out = mul(l, side);
     const piece = side > 0 ? 'paulL' : 'paulR';
@@ -606,8 +711,10 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
     paint: (h) => {
       const tg = h.prim.tag ?? '';
       if (look.wimpleCut === 'barbe' && tg === 'bib') {
-        // pleated: fine folds running down it
-        if ((h.x + Math.floor(h.y / 3)) % 3 === 0) return sh(WP, Math.min(3, h.tone - 2));
+        // pleated: fine folds running down it (the matron's a tone lighter, starched white linen: a grey of pleats under her chin
+        // read as a beard)
+        if ((h.x + Math.floor(h.y / 3)) % 3 === 0) return sh(WP, Math.min(3, h.tone - (look.hold ? 1 : 2)));
+        if (look.hold) return sh(WP, Math.max(2, Math.min(3, h.tone)));
       }
       if (tg === 'band') return sh(WP, Math.max(2, h.tone));
       // under her head the linen sits in her own shadow: a tone down, never the brightest white (so it reads as cloth, not a beard)
@@ -691,7 +798,16 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
     }
     const backTop = at(-1.0, 0, 0.1);
     const backFoot = long ? add(ribs.c, add(mul(f, -(ribs.h[0] + 2.4)), mul(u, -ribs.h[2] * 1.1))) : add(s.neck, add(mul(f, -(ribs.h[0] * 0.7 + 2.2)), mul(u, -4.6)));
-    sc.cone(veil, 'veil', backTop, backFoot, R[1] * 0.9, long ? R[1] * 1.25 : R[1] * 1.0, 1.4, { tag: 'veilHang' });
+    if (look.hold) {
+      // (the matron's: a FLAT fall of cloth lying on her back, from the back of her head to her shoulder blades, its foot
+      // spread a little; as a round cone it stood off her back as a hump, and hid her shoulders from behind)
+      const d = norm(sub(backFoot, backTop));
+      const across = norm(sub(l, mul(d, dot(l, d))), l);
+      const n = norm(cross(across, d));
+      const mid = lerp3(backTop, backFoot, 0.5);
+      sc.box(veil, 'veil', add(mid, mul(n, 0.4)), [mul(d, len(sub(backFoot, backTop)) * 0.5), mul(across, R[1] * 1.05), mul(n, 1.1)], 0.6, 1.2, { tag: 'veilHang' });
+      sc.ell(veil, 'veil', backFoot, [mul(d, 1.2), mul(across, R[1] * 1.2), mul(n, 1.0)], 1.0, { tag: 'veilHang' });
+    } else sc.cone(veil, 'veil', backTop, backFoot, R[1] * 0.9, long ? R[1] * 1.25 : R[1] * 1.0, 1.4, { tag: 'veilHang' });
     if (look.veilCut === 'circlet') {
       const band = sc.mat({ ramp: look.trim, paint: (h) => (h.prim.tag === 'gem' ? (h.tone >= 2 ? GLOW.hot : GLOW.mid) : null) });
       const lvl = norm(sub(hu, mul(hf, 0.1)));
@@ -715,6 +831,9 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
         if (tg === 'cuff') return sh(M, h.tone - k);
         return k ? sh(M, h.tone - 1) : null;
       }
+      // (the matron's hands bare, as her forearms are, a leather wrap only round each wrist: so a hand reads as a hand, not a
+      // brown plank on the end of her arm)
+      if (look.hold) return tg === 'cuff' ? sh(LEATHER, h.tone - k) : sh(SK, Math.max(1, h.tone - k));
       // leather gloves with the fingers bare, as a working sister's
       if (tg === 'finger' || tg === 'thumb') return sh(SK, h.tone - k);
       if (tg === 'fist') {
@@ -738,12 +857,20 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
   const lEl = s.elbowL;
   const lHa = s.handL;
   const [ld] = limbFrame(lEl, lHa, l);
-  // (the palm faces out along her forward and a little to her left; the fingers point up)
-  const palmN = norm(add(mul(f, 1), add(mul(l, 0.35), mul(u, 0.1))));
-  const palmUp0 = sub(u, mul(palmN, dot(u, palmN)));
+  // (the palm faces out along her forward and a little to her left; the fingers point up. The matron's open hand, raised with the
+  // light over it, is turned palm UP, its fingers on along her forearm's line, forward and out)
+  // (B: the hand low by her side, open, its palm turned out to the light that floats beside her, the fingers down)
+  const palmUpHand = look.hold === 'hang' || look.hold === 'shoulder';
+  const palmN = palmUpHand
+    ? norm(add(mul(u, 1), mul(norm(sub(lHa, lEl)), -0.25)))
+    : look.hold === 'ready'
+      ? norm(add(mul(l, 0.9), add(mul(f, 0.35), mul(u, -0.15))))
+      : norm(add(mul(f, 1), add(mul(l, 0.35), mul(u, 0.1))));
+  const fingerWay = palmUpHand ? norm(add(mul(f, 0.75), mul(l, 0.6))) : look.hold === 'ready' ? norm(add(mul(u, -0.8), mul(f, 0.45))) : u;
+  const palmUp0 = sub(fingerWay, mul(palmN, dot(fingerWay, palmN)));
   const palmUp = norm(palmUp0, u);
   const palmSide = norm(cross(palmUp, palmN));
-  sc.cone(hands, 'armL', lerp3(lEl, lHa, 0.84), add(lHa, mul(ld, 0.25)), 1.25 * Math.sqrt(HK), 1.5 * Math.sqrt(HK), 0.3, { tag: 'cuff' });
+  sc.cone(hands, 'armL', lerp3(lEl, lHa, look.hold ? 0.86 : 0.84), add(lHa, mul(ld, look.hold ? -0.3 : 0.25)), 1.25 * Math.sqrt(HK), (look.hold ? 1.4 : 1.5) * Math.sqrt(HK), 0.3, { tag: 'cuff' });
   const palmC = add(lHa, add(mul(palmUp, 1.1 * HK), mul(palmN, 0.5)));
   sc.box(hands, 'armL', palmC, [mul(palmUp, 1.2 * HK), mul(palmSide, 1.1 * HK), mul(palmN, 0.55 * HK)], 0.45 * HK, 0.6, { tag: 'fist' });
   sc.box(hands, 'armL', add(palmC, mul(palmUp, 1.9 * HK)), [mul(palmUp, 1.0 * HK), mul(palmSide, 1.0 * HK), mul(palmN, 0.42 * HK)], 0.4 * HK, 0.5, { tag: 'finger' });
@@ -785,8 +912,7 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
     }
   };
   /** A censer whose ring hangs at `top`; `k` its size. Returns where its coals are. */
-  const censerAt = (top: V3, k: number, kind: CenserKind): V3 => {
-    const down: V3 = [0, 0, -1];
+  const censerAt = (top: V3, k: number, kind: CenserKind, down: V3 = [0, 0, -1]): V3 => {
     const c = add(top, mul(down, 4.4 * k));
     const ax1 = f;
     const ax2 = norm(cross(u, f));
@@ -901,6 +1027,44 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
     const topC = add(c2, [0, 0, -look.chainLen]);
     chainOf(add(c2, [0, 0, -0.6]), topC);
     coalsAt.push(censerAt(topC, K, look.censer));
+  } else if (look.hold) {
+    // THE MATRON'S CHAIN, wound round her fist (turns of it round her knuckles and her wrist, across the fist's own width), its
+    // free end out of the fist's foot (the little finger's side) to the censer
+    const wraps = look.hold === 'ready' ? 4 : 3;
+    for (let i = 0; i < wraps; i++) {
+      const c0 = add(fistC, mul(rd, 0.9 - i * 0.95));
+      const tilt = norm(add(rx, mul(rd, i % 2 ? 0.18 : -0.18)));
+      sc.cone(chainM, 'chain', add(c0, add(mul(tilt, -1.75 * HK), mul(ro, -0.2))), add(c0, add(mul(tilt, 1.75 * HK), mul(ro, -0.2))), 0.5, 0.5, 0.1, { tag: 'link' });
+    }
+    // (where the free end leaves the fist: below it, out of the fist's foot)
+    const foot = add(fistC, add(mul(rd, 1.5 * HK), mul(rx, 0)));
+    if (look.hold === 'hang') {
+      // A: hanging from the fist with its weight, the censer a little forward and out of plumb, swinging
+      const way = norm([f[0] * 0.12 - l[0] * 0.2, f[1] * 0.12 - l[1] * 0.2, -1]);
+      const from = add(fistC, [0, 0, -1.4 * HK]);
+      const topC = add(from, mul(way, look.chainLen));
+      chainOf(from, topC);
+      coalsAt.push(censerAt(topC, K, look.censer, way));
+    } else if (look.hold === 'ready') {
+      // B: from the foot of the raised fist a short drop of chain, the censer hanging from it, drawn back and out (ready to come
+      // round in a swing)
+      const way = norm(add(mul(f, -0.2), add(mul(l, -0.42), [0, 0, -1])));
+      const from = add(foot, [0, 0, -0.3]);
+      const topC = add(from, mul(way, look.chainLen));
+      chainOf(from, topC);
+      coalsAt.push(censerAt(topC, K, look.censer, way));
+    } else {
+      // C: the chain out of the top of her fist, up over her shoulder (over the pauldron), and down her back, the censer hanging
+      // on it against her shoulder blade
+      const shd = s.shoulderR;
+      const from = add(fistC, mul(rd, 1.3 * HK));
+      const over = add(shd, add(mul(u, 4.6), add(mul(f, 0.4), mul(l, 0.6))));
+      const behind = add(shd, add(mul(u, 2.2), add(mul(f, -(B.ribDeep + 2.6)), mul(l, 1.2))));
+      chainOf(from, over);
+      chainOf(over, behind);
+      const way = norm(add(mul(f, -0.3), [0, 0, -1]));
+      coalsAt.push(censerAt(behind, K, look.censer, way));
+    }
   } else {
     // NO HAFT: the chain wound round her fist and wrist, the censer swinging from it
     for (let i = 0; i < 3; i++) {
@@ -913,7 +1077,7 @@ export function sculptTemplar(look: TemplarLook, turn = 0, pose?: Bones): Templa
     coalsAt.push(censerAt(topC, K, look.censer));
   }
 
-  return { sc, palm, palmN, palmUp, coals: coalsAt, f, l, u };
+  return { sc, palm, palmN, palmUp, coals: coalsAt, f, l, u, s, look };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -969,9 +1133,44 @@ const LIGHTS: Record<LightKind, LightShape> = {
 export function paintTemplar(look: TemplarLook, turn = 0, phase = 0): Drawn {
   const fig = sculptTemplar(look, turn);
   const d = draw(fig.sc, 'front', TEMPLAR_CANVAS.ax, TEMPLAR_CANVAS.ay, TEMPLAR_CANVAS, undefined, FRIEND_RIM);
-  lightVeil(d, fig, LIGHTS[look.light]);
-  for (const [i, c] of fig.coals.entries()) holySmoke(d, fig, c, phase + i * 0.37);
+  lightVeil(d, fig, LIGHTS[look.light], matronLight(fig));
+  for (const [i, c] of fig.coals.entries()) holySmoke(d, fig, c, phase + i * 0.37, look.hold ? 1.5 : 0);
   return d;
+}
+
+/** Where a light is put other than its own way off the palm: its middle, the way it faces out, and how big (a share). */
+interface LightAt {
+  centre: V3;
+  out0: V3;
+  k: number;
+}
+
+/**
+ * THE MATRON'S TOWER OF LIGHT, where each of her poses has it: A floating upright over her raised open palm, a little out from it,
+ * its foot a finger's breadth clear of her fingers; B before her open hand, a little below it, a shield of light; C high over her
+ * hand raised above her head. (Smaller than the abbesses' lights where it stands over her: it is her light, not a wall.)
+ */
+function matronLight(fig: TemplarFigure): LightAt | undefined {
+  const { look, palm, f, l, u } = fig;
+  if (!look.hold) return undefined;
+  const L = LIGHTS[look.light];
+  const outWay = norm(add(mul(f, 0.8), mul(l, 0.6)));
+  if (look.hold === 'hang') {
+    const k = 0.72;
+    // (a little before her from over the palm: seen from behind, over her shoulder, it stands clear of her head beside it,
+    // where straight over the palm it rose out of her veil)
+    const fwd = norm(add(mul(f, 0.86), mul(l, -0.51)));
+    return { centre: add(palm, add(mul(u, 2.2 + L.h * 0.5 * SIZE * k), mul(fwd, 6.5))), out0: outWay, k };
+  }
+  if (look.hold === 'shoulder') {
+    const k = 0.62;
+    return { centre: add(palm, add(mul(u, 1.6 + L.h * 0.5 * SIZE * k), mul(outWay, 0.4))), out0: outWay, k };
+  }
+  // B: standing on its own beside her left hip, its foot near the floor, her open hand turned to it
+  // (full height, from below her hand to over her shoulder: seen from behind, its top stands up beside her head)
+  const k = 0.92;
+  const side = norm(add(mul(l, 1), mul(f, 0.3)));
+  return { centre: add(palm, add(mul(side, 6.0), mul(u, L.h * 0.5 * SIZE * k - 5.0))), out0: norm(add(mul(l, 0.6), mul(f, 0.8))), k };
 }
 
 /** Blend a colour over a pixel of the painting, by `a`. */
@@ -995,13 +1194,14 @@ const hexRGB = (c: string): [number, number, number] => [parseInt(c.slice(1, 3),
  * THE VEIL OF LIGHT: a curved sheet of the friend's cyan held out from her open palm, seen through (what is behind it shows,
  * tinted), its edge a crisp line of bright cyan, its tracery brighter; hidden where she is nearer the eye than it.
  */
-function lightVeil(d: Drawn, fig: TemplarFigure, L: LightShape): void {
+function lightVeil(d: Drawn, fig: TemplarFigure, L: LightShape, at?: LightAt): void {
   const { st, px, z } = d;
   const W = px.w;
   const H = px.h;
   // (its ways: out from her palm, across it, up)
   const yaw = L.yawTo ?? 0;
-  const out0 = norm(add(mul(fig.palmN, Math.cos(yaw)), mul(fig.l, -Math.sin(yaw))));
+  const out0 = at ? at.out0 : norm(add(mul(fig.palmN, Math.cos(yaw)), mul(fig.l, -Math.sin(yaw))));
+  const K = at ? at.k : 1;
   // (its face turned partway to the eye, so that its shape is seen, not its edge: the eye looks from her right-front)
   // (the eye's way, in her own measure: turned back by however far she is turned)
   const ea = (-fig.sc.spin * Math.PI) / 180;
@@ -1010,7 +1210,7 @@ function lightVeil(d: Drawn, fig: TemplarFigure, L: LightShape): void {
   const face = norm(add(mul(out0, 1 - sw), mul(toEye, sw)));
   const up = norm(sub(fig.u, mul(face, dot(fig.u, face))), fig.u);
   const across = norm(cross(up, face));
-  const centre = add(fig.palm, add(mul(out0, L.out), mul(up, L.rise * SIZE)));
+  const centre = at ? at.centre : add(fig.palm, add(mul(out0, L.out), mul(up, L.rise * SIZE)));
   const N = W * H;
   const lz = new Float32Array(N).fill(-Infinity);
   const lx = new Float32Array(N);
@@ -1022,7 +1222,7 @@ function lightVeil(d: Drawn, fig: TemplarFigure, L: LightShape): void {
       const y = (j / steps) * 2 - 1;
       if (!L.inside(x, y)) continue;
       // (bowed round her: its sides drawn back toward her)
-      const p = add(centre, add(mul(across, x * L.w * SIZE), add(mul(up, y * L.h * 0.5 * SIZE), mul(face, -L.bow * x * x))));
+      const p = add(centre, add(mul(across, x * L.w * SIZE * K), add(mul(up, y * L.h * 0.5 * SIZE * K), mul(face, -L.bow * K * x * x))));
       const q = fig.sc.at(p);
       const [sx, sy] = st.at(q);
       const X = Math.round(sx);
@@ -1061,7 +1261,7 @@ function lightVeil(d: Drawn, fig: TemplarFigure, L: LightShape): void {
 }
 
 /** THE HOLY SMOKE: two curls of cyan light rising off the censer's coals, crisp, none of it a lone pixel. */
-function holySmoke(d: Drawn, fig: TemplarFigure, coal: V3, phase: number): void {
+function holySmoke(d: Drawn, fig: TemplarFigure, coal: V3, phase: number, spread = 0): void {
   const { st, px, z } = d;
   const q = fig.sc.at(coal);
   const [cx, cy] = st.at(q);
@@ -1075,11 +1275,13 @@ function holySmoke(d: Drawn, fig: TemplarFigure, coal: V3, phase: number): void 
   };
   // (each wisp: a ribbon two pixels wide that sways as it rises, white-hot at the vent, cooling to cyan, thinning to one pixel
   // at its tip; the second shorter, leaning the other way)
-  for (const [side, len0] of [[1, 9], [-1, 6]] as const) {
+  // (one wisp only off a censer whose chain rises from its lid (`spread`): two, either side of the chain, stood up as horns)
+  for (const [side, len0] of (spread > 0 ? [[1, 9]] : [[1, 9], [-1, 6]]) as [number, number][]) {
     let lastX = Math.round(cx);
     for (let k = 0; k < len0; k++) {
       const sway = Math.sin(k * 0.62 + phase * 6.3 + (side > 0 ? 0 : 2.1)) * (0.4 + k * 0.16);
-      let x = Math.round(cx + side * 0.6 + sway + side * k * 0.12);
+      // (`spread`: the wisps start out at the lid's sides and lean away, clear of a chain that rises from its top)
+      let x = Math.round(cx + side * (0.6 + spread) + sway + side * k * 0.12);
       // (no gap in the ribbon: a step of more than one pixel across is taken one at a time)
       if (Math.abs(x - lastX) > 1) x = lastX + Math.sign(x - lastX);
       const y = cy - 1 - k;
