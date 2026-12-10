@@ -88,11 +88,11 @@ static var BOSS_FEAR := true
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
 ## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
 ## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The Moth (floor 20, docs/gameplay/bosses/moth_tuned.md, her blows
-## covering more ground): OFF till his yes to her film. (`WS_FEAR_ON=stag,eye` on for a run,
+## covering more ground): on, at his yes to her film (9 Dec 2026: “Yes, put her in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true, "prince": true, "moth": false}
+	"princess": true, "prince": true, "moth": true}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
