@@ -26,6 +26,7 @@ extends Node
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
+const JarSeen := preload("res://scripts/jar_seen.gd")
 const Censor := preload("res://scripts/act2/censor.gd")
 const Words := preload("res://scripts/words.gd")
 
@@ -52,6 +53,8 @@ var laid_out: Array = []
 ## ({what ("page", "clapper"), n, at, node, age}); the camp's bell ({at, rung})
 var pages_used := 0
 var _jar = null
+## (its name over it while it lies: jar_seen.gd)
+var _jar_name = null
 var _things: Array = []
 var bell := {}
 var _bell_pic
@@ -80,6 +83,8 @@ func _t(key: String, n := -1, w := "") -> String:
 func enter(where: String) -> void:
 	_things = []
 	_jar = null
+	JarSeen.gone(_jar_name)
+	_jar_name = null
 	bell = {}
 	_bell_pic = null
 	pages_used = 0
@@ -102,6 +107,7 @@ func enter(where: String) -> void:
 				main.look.show_variant(k, 1.0)
 	if depth == 12 and jar != "got" and jar != "given" and main.map.jar != null:
 		_jar = main.map.jar
+		_jar_name = JarSeen.name_jar(main, _jar, _t("jarLabel"))
 		if jar == "asked":
 			main.loot.say(_t("jarHere"), MSG_QUEST)
 	if (depth == 13 and wants_page(0)) or (depth == 14 and wants_page(1)):
@@ -425,6 +431,7 @@ func _jar_tick() -> void:
 		return
 	var h = main.hero
 	var at := Vector2(float(_jar["x"]), float(_jar["y"]))
+	JarSeen.light(main, _jar)
 	if not h.alive or at.distance_to(h.world) > float(Q["pages"]["jarReach"]):
 		return
 	var M = main.map
@@ -435,6 +442,8 @@ func _jar_tick() -> void:
 			if str(v.get("kind", "")) == "jar" and int(v["at"]["tx"]) == int(_jar["tx"]) and int(v["at"]["ty"]) == int(_jar["ty"]):
 				main.look.show_variant(k, 1.0)
 	_jar = null
+	JarSeen.gone(_jar_name)
+	_jar_name = null
 	jar = "got"
 	main.sfx.play("rare")
 	main.loot.say(_t("jarGot"), MSG_QUEST)

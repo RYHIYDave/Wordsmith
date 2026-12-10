@@ -9,9 +9,9 @@
 ##     the crank gear (floor 3: stoker.gd, furnace.gd); the temple door's keys (floor 5: keybearers.gd TempleKey); the Meldstone
 ##     (floor 5: loot.gd). Not the vault key of floor 2's cell row: it opens that floor's own vault and nothing after (and POWER
 ##     opens it too).
-##   1. ITS NAME over it where it lies, in the quests' green (quest_look.gd), as each had already but the two jars of floor 12,
-##      which are the floor's own pictures: their names stand over them now ("The Crier's voice", "The captain's voice").
-##   2. THE QUESTS' GREEN, its light and its shaft (quest_look.gd mark), as each had already; the jars' with their names. (The
+##   1. ITS NAME over it where it lies, in the quests' green (quest_look.gd), as each has; the two jars of floor 12 theirs since
+##      jar_seen.gd ("The Crier's voice", "The captain's voice"), with this switch off too.
+##   2. THE QUESTS' GREEN, its light and its shaft (quest_look.gd mark), as each has; the jars' with their names. (The
 ##      Meldstone keeps the friend's cyan it has always glowed in: the art rulebook's, quest_look.gd's WHY GREEN.)
 ##   3. A BANNER at the top as it is first seen lying (or drops), the title big as the songbird's is (guide.gd): the quest's name,
 ##      "Pick up the <piece>."; and on the left, the quest's line says so (guide.gd quest_log), while it lies. Not over the crank
@@ -26,8 +26,6 @@
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
-const Loot := preload("res://scripts/loot.gd")
-const QuestLook := preload("res://scripts/quest_look.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const KB := preload("res://scripts/keybearers.gd")
 
@@ -37,8 +35,6 @@ const MSG := Color("#7af8f0")
 ## (a piece is seen lying from this far, in sight, tiles: guide.gd SIGHT; its banner stays up so long, seconds, the furnace's SHOW)
 const SIGHT := 10.0
 const SHOW := 6.0
-## (how high the jars' names hang over the floor, game pixels: over the jar's picture)
-const JAR_UP := 30.0
 
 var main  # main.gd
 ## (this visit's: the pieces whose banner has been raised; those waiting to be; the one up now and how long it has yet)
@@ -49,8 +45,6 @@ var _now_p := {}
 var _show_t := 0.0
 ## (the frame the way out was last tried: one try is one refusal, however many frames he stands in it)
 var _ask_frame := -10
-## (the jars' names: id -> the node they hang from)
-var _jar_tags := {}
 ## (the checks': how many times the way out refused, the last line said, what came to him)
 var refused := 0
 var last_line := ""
@@ -69,10 +63,6 @@ func enter() -> void:
 	_now = ""
 	_now_p = {}
 	_show_t = 0.0
-	for k in _jar_tags:
-		if is_instance_valid(_jar_tags[k]):
-			_jar_tags[k].queue_free()
-	_jar_tags = {}
 
 
 # --- what lies ---
@@ -175,6 +165,8 @@ func _bring_jar(q) -> void:
 	j["x"] = main.hero.world.x
 	j["y"] = main.hero.world.y
 	q._jar = j
+	if q._jar_name != null and is_instance_valid(q._jar_name):
+		q._jar_name.position = Iso.to_screen(j["x"], j["y"])
 
 
 func _bring_bird(q) -> void:
@@ -284,16 +276,12 @@ func _raise(p: Dictionary) -> void:
 	_show_t = SHOW
 
 
-## Each frame: a piece first seen lying (within SIGHT, in his sight) has its banner raised (one after another); the jars' names.
+## Each frame: a piece first seen lying (within SIGHT, in his sight) has its banner raised (one after another).
 func _process(_dt: float) -> void:
 	if not on():
-		if not _jar_tags.is_empty():
-			enter()
 		return
 	var h = main.hero
-	var ids := {}
 	for p in pieces():
-		ids[p["id"]] = true
 		if p["carrier"] != "" or not p["lying"] or p["own_banner"] or _told.has(p["id"]) or _queue.has(p["id"]):
 			continue
 		var at: Vector2 = p["at"]
@@ -301,30 +289,6 @@ func _process(_dt: float) -> void:
 		if h.world.distance_to(at) <= SIGHT and main.sees(h.world, near):
 			_told[p["id"]] = true
 			_queue.append(p["id"])
-	_jar_names(ids)
-
-
-func _jar_names(ids: Dictionary) -> void:
-	for k in _jar_tags.keys():
-		if not ids.has(k):
-			if is_instance_valid(_jar_tags[k]):
-				_jar_tags[k].queue_free()
-			_jar_tags.erase(k)
-	for k in ["q11:jar", "q16:jar"]:
-		if not ids.has(k) or _jar_tags.has(k):
-			continue
-		var q = main.quest1115 if k == "q11:jar" else main.quest1620
-		var j: Dictionary = q._jar
-		var node := Node2D.new()
-		node.position = Iso.to_screen(float(j["x"]), float(j["y"]))
-		main.hero.get_parent().add_child(node)
-		var label := Loot._Tag.new()
-		label.text = q._t("jarLabel" if k == "q11:jar" else "captainJarLabel")
-		label.up = JAR_UP
-		label.z_index = 60
-		node.add_child(label)
-		QuestLook.mark(node, label, main.look)
-		_jar_tags[k] = node
 
 
 ## The line at the top: {caption, text, sub}, or {} (guide.gd banner). `seen`: it is on the screen, and its time runs.
