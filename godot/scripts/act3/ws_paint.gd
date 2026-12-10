@@ -28,7 +28,7 @@ const HOT := Color("#fffbe8")
 const CLEAR := "rgba(0,0,0,0)"
 const N_RING := 32
 const RUNE_K := 2.0
-const OWN_PERILS := ["slamring", "scorch", "fallring", "deathring"]
+const OWN_PERILS := ["slamring", "slamlanes", "scorch", "fallring", "deathring"]
 ## (the way he is painted from for each of the game's eight sides, as the art gives them: art/act1_figs/wsboss.ts makeWsArt; the
 ## views art/skeleton.ts project turns his own points by)
 const EIGHT_VIEW := ["front", "back", "front", "frontL", "frontL", "rearL", "rearL", "back"]
@@ -878,9 +878,22 @@ static func _ground(P, g: Cv, p: Dictionary) -> void:
 			var s := _at(x, y)
 			_ellipse(g, s.x, s.y, 14.0, 7.0, "#0a0610", 0.4)
 			# (swelling: its burst's reach marked)
-			var sw := WS.orb_swell(t)
+			var sw := WS.orb_swell(t, float(p.get("bs", -1.0)))
 			if sw > 0.0 and t < float(B["life"]):
 				_round_warn(g, x, y, float(p.get("br", B["burst"]["reach"])), sw)
+			# (BY HIS PROFILE (wsboss.gd "lightning.mark"): each zap's spot marked where it will strike, filling as it comes)
+			for z in p.get("zq", []):
+				var zk := GW.warn_k(t, float(z["from"]), float(z["at"]))
+				if zk >= 0.0 and int(z.get("done", 0)) == 0:
+					_round_warn(g, float(z["x"]), float(z["y"]), float(p.get("zr", 0.9)), zk)
+		"chase":
+			# (BY HIS PROFILE (wsboss.gd chase): its mark, filling as it comes; where it struck, scorched a moment)
+			var mk := float(p["mk"])
+			if t < mk:
+				_round_warn(g, x, y, float(p["cr"]), _c01(t / mk))
+			else:
+				var s := _at(x, y)
+				_ellipse(g, s.x, s.y, 18.0, 9.0, "#0c0608", 0.6 * (1.0 - _c01((t - mk) / 0.5)))
 		"trap":
 			# (the rune burned in the floor: growing in, pulsing, snapping white-hot; gone into its cloud)
 			if t < 0.0:
@@ -950,6 +963,53 @@ static func _act_ground(g: Cv, m) -> void:
 					_strip_warn(g, s, lf, 0.3, reach, -fr, fr, k)
 
 
+## BY HIS PROFILE (wsboss.gd "slam.lanes"): the round of `r` about (x, y), in pieces, broken where the lanes `L` go through it.
+static func _ring_gaps(x: float, y: float, r: float, L: Dictionary) -> Array:
+	var out: Array = []
+	var cur := PackedVector2Array()
+	var n := 72
+	for i in n + 1:
+		var ang := TAU * i / n
+		var q := Vector2(x + cos(ang) * r, y + sin(ang) * r)
+		if WM.in_lane(L, q):
+			if cur.size() > 1:
+				out.append(cur)
+			cur = PackedVector2Array()
+			continue
+		cur.append(_at(q.x, q.y))
+	if cur.size() > 1:
+		out.append(cur)
+	return out
+
+
+## BY HIS PROFILE (wsboss.gd "slam.lanes"): the floor between two of the lanes, out from `O`, the one at bearing `a` and the next
+## at `b`, each `gw` either side of its middle: from where their edges meet, out along each to the floor's rim (world points).
+static func _wedge(O: Vector2, a: float, b: float, gw: float) -> Array:
+	var ua := Vector2(cos(a), sin(a))
+	var ub := Vector2(cos(b), sin(b))
+	var sa := O + Vector2(-ua.y, ua.x) * gw
+	var sb := O - Vector2(-ub.y, ub.x) * gw
+	# (where the two edges meet: sa + ua s = sb + ub u)
+	var den := ua.cross(ub)
+	var X := sa
+	if absf(den) > 1e-4:
+		X = sa + ua * ((sb - sa).cross(ub) / den)
+	var PL := WS.place()
+	var C := Vector2(float(PL["cx"]), float(PL["cy"]))
+	var FL := float(PL["floor"])
+	var ea := X + ua * WS.to_edge(X.x, X.y, ua.x, ua.y, 0.0)
+	var eb := X + ub * WS.to_edge(X.x, X.y, ub.x, ub.y, 0.0)
+	var b1 := atan2(ea.y - C.y, ea.x - C.x)
+	var span := fposmod(atan2(eb.y - C.y, eb.x - C.x) - b1, TAU)
+	var pts: Array = [X, ea]
+	var steps := maxi(2, ceili(span / 0.12))
+	for i in range(1, steps):
+		var ang := b1 + span * i / steps
+		pts.append(C + Vector2(cos(ang), sin(ang)) * FL)
+	pts.append(eb)
+	return pts
+
+
 ## THE MELDS ON THE FLOOR (wsboss2.ts meldGround).
 static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 	var t: float = p["t"]
@@ -972,9 +1032,42 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 			if r > FL + 1.0:
 				return
 			var fade := 1.0 - _c01((r - 2.0) / (FL + 1.0))
+			if p.has("lanes"):
+				# (BY HIS PROFILE (wsboss.gd "slam.lanes"): broken where its lanes go through it)
+				for seg in _ring_gaps(x, y, maxf(0.1, r - 0.3), p["lanes"]):
+					_line(g, seg, "#2a0a18", 6.0, 0.35 * fade)
+				for seg in _ring_gaps(x, y, r, p["lanes"]):
+					_line(g, seg, PINK, 2.0, 0.5 + 0.5 * fade)
+				for seg in _ring_gaps(x, y, r + 0.08, p["lanes"]):
+					_line(g, seg, "#ffd0e0", 1.0, 0.8 * fade)
+				return
 			_line(g, _ring(x, y, maxf(0.1, r - 0.3)), "#2a0a18", 6.0, 0.35 * fade)
 			_line(g, _ring(x, y, r), PINK, 2.0, 0.5 + 0.5 * fade)
 			_line(g, _ring(x, y, r + 0.08), "#ffd0e0", 1.0, 0.8 * fade)
+		"slamlanes":
+			# (BY HIS PROFILE (wsboss.gd "slam.lanes"): before his slam, all the floor his ring will roll over marked, its lanes out
+			# from him left clear; the floor it has passed over let go as it goes)
+			if g.c == null:
+				return
+			var L: Dictionary = p["lanes"]
+			var mk := float(p["mk"])
+			var k := _c01(t / maxf(0.01, mk))
+			var rr := WM.slam_ring_at(t - mk) if t > mk else 0.0
+			if rr > FL * 2.0 + 1.0:
+				return
+			var shown := GW._sm(k / 0.25)
+			var O := Vector2(float(L["ox"]), float(L["oy"]))
+			var inside := func(i: int):
+				var ang := _h(i, 1, 51) * TAU
+				var r := FL * sqrt(_h(i, 2, 52))
+				var q := Vector2(CX + cos(ang) * r, CY + sin(ang) * r)
+				if q.distance_to(O) < rr - 0.6 or WM.in_lane(L, q):
+					return null
+				return q
+			GW._shade(g.c, 2400, inside, k, shown)
+			var n := int(L["n"])
+			for i in n:
+				GW._edge(g.c, _wedge(O, float(L["a0"]) + TAU * i / n, float(L["a0"]) + TAU * (i + 1) / n, float(L["gw"])), k, g.clock, shown)
 		"deathring":
 			# (his death: the burst, a ring of his light thrown out over the floor from where he was, as his runes fly)
 			var u := t / 0.7
@@ -1113,7 +1206,7 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 					var cu := u - float(TH["clapAfter"])
 					if cu > 0.0 and cu < float(TH["clapLong"]):
 						var v := cu / float(TH["clapLong"])
-						var r := 0.3 + float(TH["clap"]) * (1.0 - pow(1.0 - v, 2.0))
+						var r := 0.3 + float(p.get("tc", TH["clap"])) * (1.0 - pow(1.0 - v, 2.0))
 						var ring := _ring(sx, sy, r)
 						_line(g, ring, "#6c48c0", 5.0, 0.35 * (1.0 - v))
 						_line(g, ring, "#f0e4ff", 1.5, 0.9 * (1.0 - v))
@@ -1441,7 +1534,7 @@ static func standing(P, p: Dictionary) -> void:
 					n = _stand(P, p, n, w.x + w.y, "ice%d%d" % [int(st["v"]), int(st["big"])], i, q.x, q.y)
 			"orb":
 				if t <= float(TU["bolt"]["life"]):
-					var sw := WS.orb_swell(t)
+					var sw := WS.orb_swell(t, float(p.get("bs", -1.0)))
 					n = _stand(P, p, n, x + y + 0.4, "orb%d" % (0 if sw <= 0.0 else (1 if sw < 0.6 else 2)), floori(t * FPS) % int(_fig("ORB_N")), s.x, s.y)
 			"trap":
 				var sp := float(p["a"])
@@ -1489,6 +1582,13 @@ static func _air(P, g: Cv, p: Dictionary) -> void:
 		return
 	if _meld_id(p) != "":
 		_meld_air(g, p, name)
+		return
+	if name == "chase":
+		# (its strike: a jagged bolt of his pink down out of the air onto its mark, a few frames)
+		var ct: float = float(p["t"]) - float(p["mk"])
+		if ct >= 0.0 and ct < 0.2:
+			var s := _at(p["x"], p["y"])
+			_bolt(g, s.x + 6.0, s.y - 150.0, s.x, s.y, float(p["x"]) * 7.0, 2.0, ["#7a1058", "#ff4f8a", "#fff0f6"], 1.0 - ct / 0.2)
 		return
 	if name != "orb":
 		return

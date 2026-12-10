@@ -86,6 +86,17 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						A1.knock(hero, at, 0.8)
 		"meteor":
 			var t0 := t - dt
+			# (BY HIS PROFILE, an aimed one (wsboss.gd "flame.aimed"): put down where he stands as its mark shows)
+			var W := float(WS.A("FIRE")["warn"]) + 0.15
+			if int(p.get("aim", 0)) == 1 and t >= -W and t < 0.0:
+				p["aim"] = 2
+				var q := h
+				var C := Vector2(float(WS.place()["cx"]), float(WS.place()["cy"]))
+				if not WS.on_arena(q.x, q.y, 0.6):
+					q = C + (q - C).limit_length(float(WS.place()["floor"]) - 0.6)
+				p["x"] = q.x
+				p["y"] = q.y
+				at = q
 			if t0 < 0.0 and t >= 0.0:
 				hero.kick(2.0)
 				if not _moving(hero) and h.distance_to(at) <= float(p.get("mr", TU["flame"]["reach"])):
@@ -96,7 +107,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					p["d"] = float(p["d"]) - dt
 					if float(p["d"]) <= 0.0:
 						p["d"] = B["every"]
-						_hurt(P, p, float(B["dmg"]), at, false)
+						# (ground that lies and hurts again and again: not one of his blows, as the traps' clouds are not)
+						_hurt(P, p, float(B["dmg"]), at, false, true)
 		"ice":
 			var steps: Array = WS.D()["ice"]["steps"]
 			for s in steps:
@@ -120,15 +132,36 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var B: Dictionary = TU["bolt"]
 			if t < float(B["life"]):
 				var d := h - at
-				if d.length() > 0.4 and WS.orb_swell(t) <= 0.0:
+				if d.length() > 0.4 and WS.orb_swell(t, float(p.get("bs", -1.0))) <= 0.0:
 					var stepl := minf(d.length() - 0.4, float(B["pace"]) * dt)
 					at += d.normalized() * stepl
 					p["x"] = at.x
 					p["y"] = at.y
 				p["a"] = float(p["a"]) - dt
-				if float(p["a"]) <= 0.0 and WS.orb_swell(t) <= 0.0:
-					p["a"] = B["zap"]["every"]
-					if d.length() <= float(B["zap"]["reach"]) and not _moving(hero):
+				var zm := float(p.get("zm", 0.0))
+				if zm > 0.0:
+					# (BY HIS PROFILE, "lightning.mark": each zap's spot marked where he stood, striking `zm` on, as far round as `zr`)
+					var zq: Array = p.get("zq", [])
+					for z in zq:
+						if int(z.get("done", 0)) != 0 or t < float(z["at"]):
+							continue
+						z["done"] = 1
+						p["b"] = float(z["x"])
+						p["c"] = float(z["y"])
+						p["d"] = t
+						P.sfx.play("zap", linear_to_db(0.35))
+						if h.distance_to(Vector2(z["x"], z["y"])) <= float(p.get("zr", 0.9)):
+							var fm = p.get("fear_move")
+							p["fear_move"] = "zap"
+							_hurt(P, p, float(B["zap"]["dmg"]), Vector2(z["x"], z["y"]))
+							p["fear_move"] = fm
+					p["zq"] = zq.filter(func(z): return int(z.get("done", 0)) == 0 or t - float(z["at"]) < 0.3)
+				if float(p["a"]) <= 0.0 and WS.orb_swell(t, float(p.get("bs", -1.0))) <= 0.0:
+					p["a"] = float(p.get("ze", B["zap"]["every"]))
+					if zm > 0.0:
+						if d.length() <= float(B["zap"]["reach"]):
+							(p["zq"] as Array).append({"x": h.x, "y": h.y, "at": t + zm, "from": t})
+					elif d.length() <= float(B["zap"]["reach"]) and not _moving(hero):
 						p["b"] = h.x
 						p["c"] = h.y
 						_hurt(P, p, float(B["zap"]["dmg"]), at)
@@ -145,6 +178,14 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				if not _moving(hero) and h.distance_to(at) <= float(p.get("br", B["burst"]["reach"])):
 					_hurt(P, p, float(B["burst"]["dmg"]))
 					A1.knock(hero, at, 1.0)
+		"chase":
+			# (BY HIS PROFILE (wsboss.gd chase): a strike out of the air onto its mark, `mk` after it was laid)
+			var mk := float(p["mk"])
+			if t - dt < mk and t >= mk:
+				hero.kick(3.0)
+				P.sfx.play("zap", linear_to_db(0.8))
+				if h.distance_to(at) <= float(p["cr"]):
+					_hurt(P, p, 1.3)
 		"trap":
 			var S: Dictionary = TU["spore"]
 			var SP: Dictionary = WS.A("SPORE")
@@ -170,6 +211,19 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 ## How far the slam's ring has rolled out, `t` seconds on (tiles).
 static func slam_ring_at(t: float) -> float:
 	return 0.6 + float(WS.TU2("ring")["pace"]) * t
+
+
+## BY HIS PROFILE (wsboss.gd "slam.lanes"): whether `q` is in one of the lanes his slam's ring leaves unstruck, out from where he
+## stood (`ox`, `oy`), the first at `a0`, `n` of them evenly round, each `gw` either side of its middle.
+static func in_lane(L: Dictionary, q: Vector2) -> bool:
+	var d := q - Vector2(float(L["ox"]), float(L["oy"]))
+	var n := int(L["n"])
+	for i in n:
+		var a := float(L["a0"]) + TAU * i / n
+		var u := Vector2(cos(a), sin(a))
+		if d.dot(u) > 0.0 and absf(d.cross(u)) <= float(L["gw"]):
+			return true
+	return false
 
 
 ## A Scald's beam: where it points (radians, his own: 0 the way he aimed it), and whether it is firing; {} before or after.
@@ -243,6 +297,9 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 		"slamring":
 			if int(p["done"]) != 0:
 				return
+			# (BY HIS PROFILE (wsboss.gd "slam.lanes"): in one of its lanes it passes him by)
+			if p.has("lanes") and in_lane(p["lanes"], h):
+				return
 			if absf(h.distance_to(at) - slam_ring_at(t)) <= float(T2["ring"]["band"]):
 				p["done"] = 1
 				_hurt(P, p, float(T2["ring"]["dmg"]), at, false)
@@ -279,7 +336,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			for s in lay.get("spots", []):
 				var lock := float(s["t"])
 				var bolt := float(s["t"]) + float(s.get("r", 0.6))
-				if t >= lock and t < bolt - 0.25:
+				if t >= lock and t < bolt - float(p.get("tl", 0.25)):
 					var f := minf(1.0, dt * 1.5)
 					s["x"] = float(s["x"]) + (h.x - float(s["x"])) * f
 					s["y"] = float(s["y"]) + (h.y - float(s["y"])) * f
@@ -292,7 +349,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				var u := t - bolt - float(TH["clapAfter"])
 				if u > 0.0 and u < float(TH["clapLong"]) and (int(s.get("done", 0)) & 1) == 0:
 					var k := 1.0 - u / float(TH["clapLong"])
-					var rr := 0.3 + float(TH["clap"]) * (1.0 - k * k)
+					var rr := 0.3 + float(p.get("tc", TH["clap"])) * (1.0 - k * k)
 					if absf(h.distance_to(q) - rr) <= float(T2["thunder"]["clap"]["band"]) and not _moving(hero):
 						s["done"] = 1
 						_hurt(P, p, float(T2["thunder"]["clap"]["dmg"]), q)

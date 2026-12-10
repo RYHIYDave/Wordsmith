@@ -457,6 +457,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var paired: bool = mate != null
 	# (the Warped Wordsmith's: when a mark of each of his moves last landed)
 	var ws_land := {}
+	# (each move landing, as the player could have seen it: _seen_as)
+	var seen_n := {"fit": 0, "quick": 0, "none": 0}
 	# (a film ends as he falls, too: the Carrion Queen's, 5 Dec 2026, filmed on past her fall, never began its next side)
 	while (t < cap and not _all_down(boss, mate, paired)) if film_dir == "" else (t < film_for + film_from and not _all_down(boss, mate, paired)):
 		if film_dir != "" and t >= film_from:
@@ -534,6 +536,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		for lb in h.blow_log:
 			if lb.get("dodged", false) or lb.get("blocked", false):
 				continue
+			var n_landed0 := landed_acts.size()
 			var took: float = float(lb.get("barrier", 0.0)) + float(lb.get("dmg", 0.0))
 			if not lb.get("bo", false):
 				continue
@@ -606,6 +609,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			group["took"] += took / whole
 			group["top"] += top / whole
 			group["fell"] = group["fell"] or fell
+			if landed_acts.size() > n_landed0:
+				var sa := _seen_as(boss, dangers)
+				seen_n[sa] = int(seen_n[sa]) + 1
+				if OS.has_environment("WS_PROFILE_TRACE"):
+					print("BOSSPROFILE trace %s %.2f that one %s" % [player, t, sa])
 			pl -= float(lb.get("dmg", 0.0))
 		h.blow_log.clear()
 		if act_now == null:
@@ -738,7 +746,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
-		"basic": "slam" if kind == "eye" else ("wsboss:charge" if kind == "wsboss" else b_basic), "aside": _aside.duplicate(), "aside_n": _aside.size() / mins}
+		"basic": "slam" if kind == "eye" else ("wsboss:charge" if kind == "wsboss" else b_basic), "aside": _aside.duplicate(), "aside_n": _aside.size() / mins,
+		"hit_fit": int(seen_n["fit"]) / mins, "hit_quick": int(seen_n["quick"]) / mins, "hit_none": int(seen_n["none"]) / mins}
 	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows); his words: %s" % [
 		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if won else "NOT WON", t, b_life, falls, flasks, evades,
 		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size(), b_words])
@@ -2272,7 +2281,12 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			var warn := float(WSB.A("FIRE")["warn"]) + 0.15
 			var show := maxf(0.0, land - warn)
 			var R: float = WSB.sz(boss, "flame", "reach", float(TU["flame"]["reach"]))
-			_born(boss, {"shape": "circle", "c": c, "r": R + PAD * 0.5, "show": show, "len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
+			if int(p.get("aim", 0)) != 0:
+				# (BY HIS PROFILE, an aimed one, "flame.aimed": put down where he stands as its mark shows: read where it is)
+				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= R + PAD * 0.5, "show": show,
+					"len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
+			else:
+				_born(boss, {"shape": "circle", "c": c, "r": R + PAD * 0.5, "show": show, "len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
 			var B: Dictionary = TU["flame"]["burn"]
 			d = {"shape": "circle", "c": c, "r": float(B["r"]) + PAD * 0.5, "show": land + 0.3, "len": 30.0, "until": t + land + float(p["dur"]) - 0.6,
 				"quiet": true, "label": "burning", "left_fn": func() -> float: return 0.8}
@@ -2281,8 +2295,9 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			# burst; its zaps find him wherever he is within their reach, and are not dodged)
 			var B: Dictionary = TU["bolt"]
 			var R: float = WSB.sz(boss, "lightning", "burst", float(B["burst"]["reach"])) + PAD
-			var show := float(B["life"]) - float(B["swell"]) - tp
-			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= R, "show": show, "len": float(B["swell"]),
+			var bs := float(p.get("bs", B["swell"]))
+			var show := float(B["life"]) - bs - tp
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= R, "show": show, "len": bs,
 				"until": t + float(B["life"]) - tp + 0.1, "label": "wsboss:lightning"}
 		"trap":
 			# (Poison's traps: come near one and it snaps into a cloud: dodged, not counted)
@@ -2348,6 +2363,23 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			# nearest him catching, or the web going up)
 			d = {"shape": "fn", "fn": _ws_wild.bind(p), "len": maxf(0.05, _ws_wild_left(p)), "until": t + WSM.wild_boom() - tp + 0.1, "label": "wsboss:wildfire",
 				"left_fn": _ws_wild_left.bind(p)}
+		"chase":
+			# (BY HIS PROFILE (wsboss.gd chase): the follow-up, the round of its reach about its mark, from its mark to its strike)
+			var mk := float(p["mk"])
+			d = {"shape": "circle", "c": c, "r": float(p["cr"]) + PAD * 0.5, "len": maxf(0.02, mk - tp), "until": t + mk - tp + 0.1, "label": "wsboss:chase"}
+		"slamlanes":
+			# (BY HIS PROFILE, "slam.lanes": his slam's ring, all the floor but its lanes out from him, from the lanes marked to the
+			# ring rolling over where he stands; the floor it has passed let go)
+			var L: Dictionary = p["lanes"]
+			var L2: Dictionary = L.duplicate()
+			L2["gw"] = float(L["gw"]) - PAD * 0.5
+			var mk := float(p["mk"])
+			var O := Vector2(float(L["ox"]), float(L["oy"]))
+			var band := float(T2["ring"]["band"])
+			var pace := float(T2["ring"]["pace"])
+			d = {"shape": "fn", "fn": _ws_slam.bind(p, L2, O, mk, band),
+				"len": mk - tp + maxf(0.0, h.world.distance_to(O) - 0.6) / pace, "until": t + float(p["dur"]) - tp,
+				"label": "wsboss:slam", "left_fn": func() -> float: return maxf(0.02, mk - float(p["t"]) + maxf(0.0, h.world.distance_to(O) - 0.6) / pace)}
 		"frostbite":
 			# (FROSTBITE: the gale over the whole floor but the eye round where he stood, from the slam to the gale)
 			var FB: Dictionary = WSB.A("FROSTBITE")
@@ -2384,6 +2416,16 @@ func _ws_frame(boss, t: float, dangers: Array, warned: Array) -> void:
 				var R: float = (WSB.sz(boss, "hailstorm", "bolt", float(T2["hail"]["bolt"]["reach"])) if r == 2 else WSB.sz(boss, "hailstorm", "reach", float(T2["hail"]["reach"]))) + PAD * 0.5
 				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(s["x"], s["y"])) <= R, "len": maxf(0.02, st - tp),
 					"until": t + st - tp + 0.1, "quiet": r != 2, "label": "wsboss:hailstorm"}, t, dangers, warned)
+		elif name == "wsboss:orb":
+			# (BY HIS PROFILE, "lightning.mark": each zap's spot, marked where he stood, from its mark to its strike)
+			for z in p.get("zq", []):
+				if z.has("_pf"):
+					continue
+				z["_pf"] = true
+				var R: float = float(p.get("zr", 0.9)) + PAD * 0.5
+				var zc := Vector2(float(z["x"]), float(z["y"]))
+				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(zc) <= R, "len": maxf(0.02, float(z["at"]) - tp),
+					"until": t + float(z["at"]) - tp + 0.1, "label": "wsboss:zap"}, t, dangers, warned)
 		elif name == "wsboss:thunder":
 			for s in p.get("lay", {}).get("spots", []):
 				if s.has("_pf") or tp < float(s["t"]):
@@ -2393,6 +2435,12 @@ func _ws_frame(boss, t: float, dangers: Array, warned: Array) -> void:
 				var bt := float(s["t"]) + float(s.get("r", 0.6))
 				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(s["x"], s["y"])) <= R, "len": maxf(0.02, bt - tp),
 					"until": t + bt - tp + 0.1, "label": "wsboss:thunder"}, t, dangers, warned)
+
+
+## (BY HIS PROFILE, "slam.lanes": his slam's ring still to come over `q`, and `q` not in its lanes)
+static func _ws_slam(q: Vector2, p: Dictionary, L: Dictionary, O: Vector2, mk: float, band: float) -> bool:
+	var rr := WSM.slam_ring_at(float(p["t"]) - mk) if float(p["t"]) > mk else 0.0
+	return not WSM.in_lane(L, q) and q.distance_to(O) >= rr - band - PAD
 
 
 ## (the charge: real seconds till the boar's front, running down its lane, comes past where he stands)
@@ -2599,6 +2647,12 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 	d["strike"] = float(d["born"]) + float(d["len"])
 	if not d.has("act"):
 		d["act"] = null
+	# (whether one who saw it REACT after it showed could have walked out of it in time: straight out the shortest way, at a walk)
+	if kind == "wsboss" and _inside(boss, d, h.world):
+		var avail: float = float(d["left_fn"].call()) if d.has("left_fn") else float(d["len"])
+		d["fit"] = REACT + _out_dist(boss, d, h.world) / PACE <= avail + 0.02
+	else:
+		d["fit"] = true
 	# (a quiet one, the Warden's bolts in their flight, is dodged but not counted: his fan was counted as he wound it up)
 	if _inside(boss, d, h.world) and not d.get("quiet", false):
 		# (the Censor's ink: counted apart from his moves)
@@ -2607,6 +2661,33 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 		else:
 			warned.append([d["label"], float(d["len"])])
 	dangers.append(d)
+
+
+## How far from `p` the nearest way out of danger `d` is (sixteen ways round tried, in tenths of a tile; 7 at most).
+func _out_dist(boss, d: Dictionary, p: Vector2) -> float:
+	var best := 7.0
+	for k in 16:
+		var w := Vector2.RIGHT.rotated(TAU * k / 16.0)
+		var s := 0.0
+		while s < best:
+			s += 0.1
+			if not _inside(boss, d, p + w * s):
+				best = minf(best, s + 0.15)
+				break
+	return best
+
+
+## A landed blow, as the player could have seen it: "fit" (he stood in what marked it, and it gave him time to walk out),
+## "quick" (he stood in what marked it, but it did not), "none" (nothing marked it where he stood).
+func _seen_as(boss, dangers: Array) -> String:
+	var got := "none"
+	for d in dangers:
+		if not _inside(boss, d, h.world):
+			continue
+		if bool(d.get("fit", true)):
+			return "fit"
+		got = "quick"
+	return got
 
 
 func _inside(boss, d: Dictionary, p: Vector2) -> bool:
@@ -2944,6 +3025,9 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	o["warnings, s"] = ("%.2f-%.2f" % [lo, hi]) if not ws.is_empty() else "-"
 	o["  each warning, s"] = ", ".join(ws) if not ws.is_empty() else "-"
 	o["good: hits taken a minute"] = "%.1f" % _mean(_of(res, side, "good", "hits"))
+	if kind == "wsboss":
+		o["  of them: marked, time to walk out / marked, too quick / unmarked"] = "%.1f / %.1f / %.1f" % [_mean(_of(res, side, "good", "hit_fit")),
+			_mean(_of(res, side, "good", "hit_quick")), _mean(_of(res, side, "good", "hit_none"))]
 	o["good: flasks"] = "%.1f" % _mean(_of(res, side, "good", "flasks"))
 	o["good: falls"] = "%.1f" % _mean(_of(res, side, "good", "falls"))
 	o["good: fight, s"] = "%.0f" % _mean(_of(res, side, "good", "t"))

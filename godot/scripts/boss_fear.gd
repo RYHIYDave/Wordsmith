@@ -90,6 +90,12 @@
 ## "power.reach", "flame.reach", "frost.reach", "lightning.burst"); Power's reach marked "power.mark" before each blow (0.55 today);
 ## each mark's blow his move's (wsboss.gd _named): "stomp", "flame", "frost", "lightning", "poison", each meld by its name and his
 ## slam's ring "slam"; the boar, its death, his melds' own floors, their order and his phases as today.
+## His second pass (hard through where you stand): each run of his charge after the first turned at the hero again
+## ("charge.aim"); a strike chasing where the hero dodged to, after a charge and after his slam's ring ("chase.*": "mark", "reach",
+## "hit"); the wheel shorter ("wheel.rate"); every few meteors one that falls on the hero ("flame.aimed"); the orb's zaps each marked
+## where they strike ("lightning.mark", "zap", "every", "swell"; their blow "zap"); a meld begun while the last one's floor still
+## lies ("meld.overlap"); his slam's ring broken by lanes to stand in, marked before it rolls ("slam.lanes", "gap", "mark");
+## Thunder's ring locked sooner and its clap smaller ("thunder.lock", "thunder.clap"); Poison quicker ("poison.rate").
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -510,23 +516,29 @@ const TABLE := {
 	},
 	# THE WARPED WORDSMITH (the finale, the bottom of the shaft, FINALE): TUNED by Build in the fight run to his profile
 	# (docs/gameplay/bosses/wsboss_tuned.md). HIS OWN SWITCH OFF (LIVE above) till his yes to the film.
-	# His blows x1.4, each move then weighed: his charge his basic (30%), the gore and Avalanche his heaviest (a third of a
-	# hero), Power's three blows, a meteor's, the orb's, Thunder's strikes, Wildfire's, Blight's and the Fumes' kept under
-	# rule 3 at the top of their roll; his slam's ring (never dodged) a tenth. Gaps between his moves, Winded and Spent shorter;
-	# his charge, stomp and meteors quicker to the band; what he covers larger: a good player walks out of it today.
+	# His blows x1.4, each move then weighed, each kept under rule 3 at the top of its roll (alone and chained). Second pass,
+	# hard through where you stand: every blow of his can be walked out of (his slam's ring has four lanes to stand in, the orb's
+	# zaps are marked), and they come layered: his charge turning at the hero each run, a strike after it and after the slam
+	# aimed where the hero dodged to, meteors falling on him, melds begun while the last floor lies; the wheel, Winded and
+	# Spent shorter. Life x1.3: a good fight about 150 s.
 	"wsboss": {
-		"life": 1.4, "hit": 1.4, "pause": 0.4,
-		"charge": {"rate": 1.3, "half": 1.7, "hit": 0.85},
-		"winded": {"rate": 1.8},
+		"life": 1.3, "hit": 1.4, "pause": 0.4,
+		"charge": {"rate": 1.3, "half": 1.5, "hit": 0.8, "aim": 1.0},
+		"chase": {"charge": 1.0, "slam": 1.0, "mark": 0.6, "reach": 1.3, "hit": 0.6},
+		"wheel": {"rate": 1.5},
+		"winded": {"rate": 2.4},
 		"gore": {"reach": 4.2},
-		"stomp": {"rate": 1.4, "reach": 5.5},
-		"power": {"mark": 0.7, "reach": 1.7, "hit": 0.4},
-		"flame": {"rate": 1.3, "reach": 1.35, "hit": 0.75},
+		"stomp": {"rate": 1.4, "reach": 4.8},
+		"power": {"mark": 0.7, "reach": 1.7, "hit": 0.35},
+		"flame": {"rate": 1.6, "reach": 1.35, "hit": 0.5, "aimed": 3.0},
 		"frost": {"reach": 0.75},
-		"lightning": {"burst": 3.5, "hit": 0.5},
-		"spent": {"rate": 1.5},
-		"slam": {"hit": 1.6},
-		"thunder": {"hit": 0.7},
+		"lightning": {"rate": 1.8, "burst": 2.2, "swell": 0.8, "hit": 0.5, "mark": 0.6, "zap": 1.1, "every": 0.55},
+		"zap": {"hit": 1.2},
+		"poison": {"rate": 1.8},
+		"spent": {"rate": 3.0},
+		"meld": {"overlap": 1.0},
+		"slam": {"hit": 2.4, "lanes": 4.0, "gap": 0.9, "mark": 0.45},
+		"thunder": {"hit": 0.7, "lock": 0.6, "clap": 0.75},
 		"wildfire": {"hit": 0.6},
 		"avalanche": {"hit": 0.85},
 		"blight": {"hit": 0.7},
