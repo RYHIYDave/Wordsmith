@@ -822,7 +822,7 @@ static func _ground(P, g: Cv, p: Dictionary) -> void:
 			# (the stomp's three shock rings rolling out, each a bright edge, the floor darkened behind it)
 			var S: Dictionary = A("STOMP")
 			for j in 3:
-				var r := WS.ring_at(j, t)
+				var r := WS.ring_at(j, t, float(p.get("rr", -1.0)))
 				if r < 0.0:
 					continue
 				var fade := 1.0 - _c01((t - float(S["rings"][j])) / float(S["ringLong"]))
@@ -841,7 +841,7 @@ static func _ground(P, g: Cv, p: Dictionary) -> void:
 			if t < 0.0:
 				# (its mark, filling as it comes)
 				if t > -float(FI["warn"]) - 0.15:
-					_round_warn(g, x, y, float(TU["flame"]["reach"]), _c01(1.0 + t / float(FI["warn"])))
+					_round_warn(g, x, y, float(p.get("mr", TU["flame"]["reach"])), _c01(1.0 + t / float(FI["warn"])))
 				return
 			# (the floor scorched and burning where it fell: as far as its burning reaches)
 			var fade := 1.0 - _c01((t - (float(p["dur"]) - 0.8)) / 0.8)
@@ -880,7 +880,7 @@ static func _ground(P, g: Cv, p: Dictionary) -> void:
 			# (swelling: its burst's reach marked)
 			var sw := WS.orb_swell(t)
 			if sw > 0.0 and t < float(B["life"]):
-				_round_warn(g, x, y, float(B["burst"]["reach"]), sw)
+				_round_warn(g, x, y, float(p.get("br", B["burst"]["reach"])), sw)
 		"trap":
 			# (the rune burned in the floor: growing in, pulsing, snapping white-hot; gone into its cloud)
 			if t < 0.0:
@@ -910,28 +910,31 @@ static func _act_ground(g: Cv, m) -> void:
 			# (its lane, from where it stands to where its run ends, as wide as it strikes)
 			k = GW.warn_k(t, 0.15, float(A("CHARGE_STRIKE")[1]))
 			if k >= 0.0:
-				var half := float(TU["charge"]["half"])
+				var half := WS.sz(m, "charge", "half", float(TU["charge"]["half"]))
 				_strip_warn(g, Vector2(float(a1.get("x0", m.world.x)), float(a1.get("y0", m.world.y))), f, 0.0, float(a1.get("lane", 6.0)) + 1.0, -half, half, k)
 		"gore":
 			var G: Dictionary = A("GORE")
 			k = GW.warn_k(t, float(G["lower"]) * 0.5, float(G["hit"]))
 			if k >= 0.0:
-				GW.fan(g.c, m.world, f, 1, -float(TU["gore"]["half"]), float(TU["gore"]["half"]), float(TU["gore"]["reach"]), k, g.clock)
+				GW.fan(g.c, m.world, f, 1, -float(TU["gore"]["half"]), float(TU["gore"]["half"]), WS.sz(m, "gore", "reach", float(TU["gore"]["reach"])), k, g.clock)
 		"stomp":
 			var S: Dictionary = A("STOMP")
 			k = GW.warn_k(t, float(S["gather"]), float(S["hit"]))
 			if k >= 0.0:
-				GW.fan(g.c, m.world + f * float(TU["stomp"]["foot"]), f, 1, -PI, PI, float(TU["stomp"]["reach"]), k, g.clock)
+				GW.fan(g.c, m.world + f * float(TU["stomp"]["foot"]), f, 1, -PI, PI, WS.sz(m, "stomp", "reach", float(TU["stomp"]["reach"])), k, g.clock)
 		"power":
 			# (the hammer's shadow, darker as it comes down; before each blow its reach marked about it)
 			if t > float(A("POWER")["cast"]) + 0.2:
 				var hm: Vector2 = m.h2.hammer_at(m)
 				var s := _at(hm.x, hm.y)
 				_ellipse(g, s.x, s.y, 22.0, 11.0, "#0a0610", 0.45)
+				# (BY HIS PROFILE, his switch on: its reach marked as far as his entry's "power.reach", "power.mark" before it falls
+				# on his move's clock; else today's)
+				var pm := WS.sz(m, "power", "mark", 0.55)
 				for sl in D()["slams"]:
-					k = GW.warn_k(t, float(sl) - 0.55, float(sl))
+					k = GW.warn_k(t, float(sl) - pm, float(sl))
 					if k >= 0.0:
-						GW.fan(g.c, hm, f, 1, -PI, PI, float(TU["power"]["reach"]), k, g.clock)
+						GW.fan(g.c, hm, f, 1, -PI, PI, WS.sz(m, "power", "reach", float(TU["power"]["reach"])), k, g.clock)
 		"frost":
 			# (the five lines the ice will race out along, fanned before the place the rune strikes)
 			var F: Dictionary = A("FROST")
@@ -943,7 +946,8 @@ static func _act_ground(g: Cv, m) -> void:
 				for l in lines:
 					var ang := (float(l) / (lines - 1) - 0.5) * deg_to_rad(float(F["fan"]))
 					var lf := Vector2(f.x * cos(ang) + f.y * sin(ang), f.y * cos(ang) - f.x * sin(ang))
-					_strip_warn(g, s, lf, 0.3, reach, -float(TU["frost"]["reach"]), float(TU["frost"]["reach"]), k)
+					var fr := WS.sz(m, "frost", "reach", float(TU["frost"]["reach"]))
+					_strip_warn(g, s, lf, 0.3, reach, -fr, fr, k)
 
 
 ## THE MELDS ON THE FLOOR (wsboss2.ts meldGround).
@@ -1506,7 +1510,7 @@ static func _air(P, g: Cv, p: Dictionary) -> void:
 	var u := t - float(B["life"])
 	if u >= 0.0 and u < 0.35:
 		var k := 1.0 - u / 0.35
-		var reach := float(B["burst"]["reach"])
+		var reach := float(p.get("br", B["burst"]["reach"]))
 		for i in 9:
 			var ang := (i / 9.0) * TAU + float(p["x"])
 			var e := _at(float(p["x"]) + cos(ang) * reach * (0.4 + 0.6 * (1.0 - k)), float(p["y"]) + sin(ang) * reach * (0.4 + 0.6 * (1.0 - k)))

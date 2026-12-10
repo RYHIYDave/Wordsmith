@@ -30,7 +30,13 @@ static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := tru
 	var hero = P.hero
 	if dodge and _moving(hero):
 		return false
+	# (ground that hurts again and again is not one of his blows: not weighed as one by the checks (wsboss.gd _named, `of`))
+	var of = p.get("of") if tick else null
+	if of != null:
+		p.erase("of")
 	P._hurt(p, float(p["dmg"]) * mult, at if at != Vector2.INF else Vector2(p["x"], p["y"]), str(p.get("el", "")), tick)
+	if of != null:
+		p["of"] = of
 	return true
 
 
@@ -69,10 +75,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				var bit := 1 << j
 				if (int(p["done"]) & bit) != 0 or _moving(hero):
 					continue
-				var r := WS.ring_at(j, t)
+				# (`rr`, `rb`: BY HIS PROFILE, as far and as wide as his entry's (wsboss.gd); else today's)
+				var r := WS.ring_at(j, t, float(p.get("rr", -1.0)))
 				if r < 0.0:
 					continue
-				if absf(h.distance_to(at) - r) <= float(TU["stomp"]["band"]):
+				if absf(h.distance_to(at) - r) <= float(p.get("rb", TU["stomp"]["band"])):
 					p["done"] = int(p["done"]) | bit
 					_hurt(P, p, float(TU["stomp"]["dmg"][j]))
 					if j == 0:
@@ -81,7 +88,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var t0 := t - dt
 			if t0 < 0.0 and t >= 0.0:
 				hero.kick(2.0)
-				if not _moving(hero) and h.distance_to(at) <= float(TU["flame"]["reach"]):
+				if not _moving(hero) and h.distance_to(at) <= float(p.get("mr", TU["flame"]["reach"])):
 					_hurt(P, p, float(TU["flame"]["dmg"]))
 			if t >= 0.3 and t <= float(p["dur"]) - 0.6:
 				var B: Dictionary = TU["flame"]["burn"]
@@ -97,7 +104,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				if u < 0.0 or u > 0.12 or int(p["done"]) != 0 or _moving(hero):
 					continue
 				var w := WS.art_at(at.x, at.y, float(p["fx"]), float(p["fy"]), float(s["a"]), float(s["b"]))
-				if h.distance_to(w) <= float(TU["frost"]["reach"]) + 0.25:
+				if h.distance_to(w) <= float(p.get("ir", TU["frost"]["reach"])) + 0.25:
 					p["done"] = 1
 					_hurt(P, p, float(TU["frost"]["dmg"]), w)
 			if t <= float(p["dur"]) - 0.5:
@@ -135,7 +142,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["done"] = 1
 				P.sfx.play("zap")
 				hero.kick(6.0)
-				if not _moving(hero) and h.distance_to(at) <= float(B["burst"]["reach"]):
+				if not _moving(hero) and h.distance_to(at) <= float(p.get("br", B["burst"]["reach"])):
 					_hurt(P, p, float(B["burst"]["dmg"]))
 					A1.knock(hero, at, 1.0)
 		"trap":

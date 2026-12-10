@@ -65,7 +65,13 @@
 ## prince.gd: his darts between his blows "dartEvery" times as far apart; what his moves cover, "thrust.reach", "thrust.half",
 ## "masks.r", "dance.caught", "midnight.gap", each warning drawn at that size, marks17.gd; his masks' flight, the dance's partners
 ## and Midnight's chimes on his move's clock, its rings striking no further than they are drawn, its gap's swing "midnight.wander";
-## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today).
+## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today). THE WARPED WORDSMITH (act3/wsboss.gd,
+## ws_marks.gd, ws_paint.gd; docs/gameplay/bosses/wsboss_tuned.md): each move's rate (act1.gd; the charge's three runs each times
+## his entry's "charge.rate"); the gaps between his moves "pause" (times today's 0.45 to 0.95 s); Winded and Spent shorter by their
+## "rate"; what his moves cover, each warning drawn at that size ("charge.half", "gore.reach", "stomp.reach", "stomp.band",
+## "power.reach", "flame.reach", "frost.reach", "lightning.burst"); Power's reach marked "power.mark" before each blow (0.55 today);
+## each mark's blow his move's (wsboss.gd _named): "stomp", "flame", "frost", "lightning", "poison", each meld by its name and his
+## slam's ring "slam"; the boar, its death, his melds' own floors, their order and his phases as today.
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -82,11 +88,12 @@ static var BOSS_FEAR := true
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
 ## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
-## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The Warped Wordsmith (the finale): OFF till his yes to his film.
+## (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true, "prince": true}
+	"princess": true, "prince": true, "wsboss": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -419,6 +426,11 @@ const TABLE := {
 		"dance": {"rate": 2.9, "after": 0.05, "cooldown": 6.0, "hit": 0.85},
 		"waltz": {"rate": 1.5},
 		"midnight": {"after": 0.05, "hit": 1.0},
+	},
+	# THE WARPED WORDSMITH (the finale, the bottom of the shaft, FINALE): TUNED by Build in the fight run to his profile
+	# (docs/gameplay/bosses/wsboss_tuned.md). HIS OWN SWITCH OFF (LIVE above) till his yes to the film.
+	"wsboss": {
+		"life": 1.0, "hit": 1.0,
 	},
 }
 
