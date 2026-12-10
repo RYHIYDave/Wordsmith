@@ -52,14 +52,14 @@ const KICK_POUR := 3.0
 ## His talents' cards with it on.
 const TEXT := {
 	"vquickhands": "Every tap fills a whole globe, not a third: a punch with every tap. (Quick Hands or Heavy Hands: only one.)",
-	"vknockdown": "Your third globe's kick, the leaping spinning kick, knocks everything it hits off its feet, as the jumping uppercut does: down for two seconds.",
-	"vlauncher": "His flying hammerfist throws up everything round where he lands, as his jumping uppercut (the third globe's punch) throws up what it hits; while they hang in the air, his blows on them land twice as hard.",
-	"vhangtime": "In the air nothing touches him: through every hop, every flying blow and every leap of his combo (the uppercut, the spinning kick, the knee), from take-off to landing.",
-	"vfullset": "With every globe full, a swipe spends them all: his flying blow lands three times as hard and throws them.",
+	"vknockdown": "The 3rd globe's kick, Leaping Spinning Kick, knocks enemies down: stunned for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
+	"vlauncher": "Flying Hammerfist launches the enemies around where you land, as Jumping Uppercut launches the enemies it hits. Hits on launched enemies deal 100% more damage.",
+	"vhangtime": "You cannot be hurt in the air, through every jump, every flying blow and every leap of your combo: Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
+	"vfullset": "With every globe full, SWIPE spends them all: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
 	"vflurry": "Every punch globe you fill throws 3 quick punches instead of 1, each for 60% damage: the third globe's last the jumping uppercut.",
 	"vmomentum": "Every flying blow that lands lights a new globe of its kind, so you can fly again: each one still costs a jump.",
-	"vfirestarter": "Landing from a plain hop, he lights a punch globe.",
-	"vswitchkick": "A kick straight after a punch comes out fast: half its wind-up.",
+	"vfirestarter": "Landing from a dodging jump lights a green globe.",
+	"vswitchkick": "HOLD right after a punch is a Switch Kick: the kick has a 50% shorter wind-up.",
 	"vcannonkick": "Your push kick (your second globe's kick) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
 ## (his unique pieces' cards with it on)

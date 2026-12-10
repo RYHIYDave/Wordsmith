@@ -52,7 +52,7 @@ const CURSE_REACH := 9.0
 const CURSE_RAD := 3.5
 ## (its flight: a ball of his hellfire arcing from his claw to the spot, then the ring of where it lands, and the chains)
 const CURSE_FLY := 0.25
-const CURSE_CARD := "Throw chains of smoke where you aim: every enemy near where they land is cursed. The cursed smoulder, and when one dies every burn on it spreads to those near it."
+const CURSE_CARD := "Throw chains of smoke up to 9 tiles. Every enemy within 3.5 tiles of where they land is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, its burns spread to enemies nearby."
 const D2 := {
 	"rake": {"range": 2.6, "arcCos": -0.15, "dmg": 1.7},
 	"damning": {"cooldown": 4.5, "pay": 1.5, "throw": 2.4, "stun": 0.6},
@@ -66,11 +66,14 @@ const D2 := {
 	"tree": {"hunger": {"secs": 3}, "bloodlust": {"each": 0.15}, "hellwave": {"every": 2, "share": 1.2}, "souls": {"share": 1.5},
 		"hexChain": {"share": 1.0}, "pyre": {"share": 1.0}, "soulDebt": {"share": 0.16}},
 	"texts": {
-		"hunger": "Every kill the demon makes puts three seconds back on its pact.",
-		"bloodlust": "Every kill makes the demon’s rakes quicker, up to twice as quick, until it burns out.",
-		"hellwave": "Every other rake throws a wave of hellfire on ahead, through everything in its way.",
-		"soulDebt": "Every cursed enemy that dies fills a sixth of his pact.",
-		"souldebt": "Every cursed enemy that dies fills a sixth of his pact.",
+		"hunger": "In Demon Form, each kill adds 3 seconds to Demon Form.",
+		"bloodlust": "In Demon Form, each kill gives Claw Rake 15% increased attack speed, up to 100%, until Demon Form ends.",
+		"hellwave": "Every 2nd Claw Rake sends a wave of hellfire 5 tiles ahead, through all enemies, for 120% damage.",
+		"damnedsouls": "In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 150% of Claw Rake's damage, and Curses and Burns that enemy.",
+		"hexchain": "A Hellfire Bolt that hits a Cursed enemy leaps to the next Cursed enemy within 4 tiles, up to 3 times, for 100% damage each, and Burns each.",
+		"pyre": "On death, Cursed enemies explode within 1.6 tiles for 100% damage.",
+		"soulDebt": "Each Cursed enemy that dies fills 16% of your Pact.",
+		"souldebt": "Each Cursed enemy that dies fills 16% of your Pact.",
 	},
 }
 
@@ -145,10 +148,10 @@ static func _demon2_data() -> void:
 	S["rake"]["arc"] = true
 	S["rake"]["arcCos"] = R["arcCos"]
 	S["rake"]["dmg"] = R["dmg"]
-	S["rake"]["desc"] = "Sweep both claws through everything before you. What they tear is cursed and burns in your hellfire."
+	S["rake"]["desc"] = "Sweep both claws through every enemy in a wide arc up to 2.6 tiles in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage as fire damage per second for 4 seconds."
 	S["damning"]["cooldown"] = D2["damning"]["cooldown"]
-	S["damning"]["desc"] = "Tear up the floor: the ground erupts under every enemy near you, throwing and stunning it; the cursed and burning pay every burn at once, and half as much again."
-	S["demonstep"]["desc"] = "Smash through them as smoke: what you pass through is raked, cursed and knocked aside, and you land in a blast that stuns and leaves the ground burning."
+	S["damning"]["desc"] = "Every enemy within 6 tiles takes 80% damage, is knocked back 2.4 tiles and Staggered. Every burn on a Cursed or Burning enemy deals 150% of its remaining damage at once."
+	S["demonstep"]["desc"] = "Tear along the floor as smoke up to 6 tiles. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4 tiles for 100% damage, stun enemies for 0.5 seconds and leave Burning Ground for 3 seconds."
 	# (his tree's numbers: what leads to the demon and what it does, harder and sooner)
 	var WT: Dictionary = Talents.D["warlockTalents"]
 	for k in D2["tree"]:
@@ -158,9 +161,9 @@ static func _demon2_data() -> void:
 		if D2["texts"].has(t["id"]):
 			t["text"] = D2["texts"][t["id"]]
 		if t["id"] == "bounddemon":
-			t["text"] = "When the demon burns out it tears free of him and fights at his side, roaring, for eight seconds more."
+			t["text"] = "When Demon Form ends, the demon tears free and fights beside you for 8 more seconds."
 		elif t["id"] == "terribleroar":
-			t["text"] = "The change’s roar reaches half as far again, curses everything it throws back, and they run from him for two seconds."
+			t["text"] = "Demon Form's roar is 50% wider, Curses every enemy it hits, and makes them flee for 2 seconds. Bosses do not flee."
 
 
 ## (the look the hero's pictures are taken from: render.ts, the demon's while he is it, his arm blazing while his pact is full)

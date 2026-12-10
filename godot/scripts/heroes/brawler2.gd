@@ -60,14 +60,14 @@ const FORK := {
 
 ## His talents bent to fit (their cards).
 const TEXT := {
-	"vknockdown": "Every third punch in a row knocks everything it hits off its feet: down for two seconds.",
-	"vlauncher": "His flying hammerfist throws up everything round where he lands; while they hang in the air, his blows on them land twice as hard.",
-	"vlightfeet": "His jump comes back a third sooner: more flying blows.",
-	"vfirestarter": "Landing from a plain hop, he lights a punch globe.",
-	"vstoke": "Each flying blow that lands takes two seconds off his jump’s wait.",
-	"vhangtime": "In the air nothing touches him: through every jump and every flying blow, from take-off to landing.",
-	"vfullset": "With all his globes lit, a swipe spends them all: his flying blow lands three times as hard and throws them.",
-	"vthunderknee": "His flying knee cracks with lightning: it jumps on to three more enemies near each one it hits, and stuns them.",
+	"vknockdown": "Every 3rd punch in a row applies Stagger. Does not affect Bosses.",
+	"vlauncher": "Flying Hammerfist launches the enemies around where you land. Hits on launched enemies deal 100% more damage.",
+	"vlightfeet": "Your jump's cooldown is 33% shorter.",
+	"vfirestarter": "Landing from a dodging jump lights a green globe.",
+	"vstoke": "Each flying blow that lands reduces your jump's cooldown by 2 seconds.",
+	"vhangtime": "You cannot be hurt in the air, through every jump and every flying blow.",
+	"vfullset": "With every globe lit, SWIPE spends them all: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage, and Staggers them.",
 }
 
 

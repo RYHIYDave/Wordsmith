@@ -1394,14 +1394,33 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 		var bw := _width(label, 10) + 14.0
 		_button(Rect2(x + w - bw, end - bh, bw, bh), label, "change", which, PICK)
 		end -= bh + 2.0
-	# (a sentence is written whole or not at all: one that stops half way reads as a fault)
+	# (a sentence is written whole or not at all: one that stops half way reads as a fault; a text longer than the room left, as many
+	# of its sentences as fit, each whole: with a long name over it, a move's text of four lines was left out altogether)
 	for row in rows:
 		var parts := _wrap(row[0], w, SMALL)
+		var cut := false
 		if y + parts.size() * 6.0 * K > end:
-			break
+			parts = _sentences_in(str(row[0]), w, end - y)
+			cut = true
 		for p in parts:
 			_top(Vector2(x, y), p, SMALL, row[1])
 			y += 6.0 * K
+		if cut:
+			break
+
+
+## (the ATTACKS page's foot) The lines of as many of `s`'s first sentences as fit in `room` (screen pixels) at `w` wide, each
+## sentence whole; none, when not even the first fits.
+func _sentences_in(s: String, w: float, room: float) -> Array:
+	var best: Array = []
+	var k := s.find(". ")
+	while k >= 0:
+		var parts := _wrap(s.substr(0, k + 1), w, SMALL)
+		if parts.size() * 6.0 * K > room:
+			break
+		best = parts
+		k = s.find(". ", k + 2)
+	return best
 
 
 ## The coach's line while a new player's first word waits for its place, or has just been given one (ui/guide.ts

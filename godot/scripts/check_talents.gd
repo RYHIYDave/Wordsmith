@@ -1015,7 +1015,7 @@ func _tinkerer() -> void:
 	await _snap("tinkerer_tesla_beam")
 	g["act"] = "stand"
 	var card: String = Talents.of("tinkerer", "gunarm")["text"]
-	_line(kit.arm_of() == "tesla" and zapped and beamed and h.loadout.grows[1] == "int" and Talents.of("tinkerer", "gunarm")["pick"] == null and card.contains("tesla coil"),
+	_line(kit.arm_of() == "tesla" and zapped and beamed and h.loadout.grows[1] == "int" and Talents.of("tinkerer", "gunarm")["pick"] == null and card.to_lower().contains("tesla coil"),
 		"Gun Arm: its cannon swapped for the tesla coil (%s): its zap struck the one 3 tiles off (%.0f to %.0f), its beam struck it (%.0f to %.0f); her tap and hold grows with %s; its card: \"%s\"" % [kit.arm_of(), zl0, bl0, bl0, z1.life, h.loadout.grows[1], card])
 	# THE CONTRAPTION (her tap, in her Vial Toss's place), its pick BOMBS: thrown down, it sets up and lobs her little bombs at the
 	# one before it; a fourth thrown puts the oldest out of action; its pick ENERGY: bolts of energy
