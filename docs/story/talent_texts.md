@@ -4,6 +4,17 @@ The Story chat's record for the queue card `rewrite-the-talent-texts-in-the-new-
 `story/rewrite-the-talent-texts-in-the-new-style`). His words, 10 Dec 2026: "I need the talent points rewritten in the new
 style". NOTHING HERE IS IN THE GAME YET.
 
+ALL SET BY HIM, 10 Dec 2026: the style, on the Battle Axe five, "Good, that's the style (Recommended)"; then every group,
+"All good (Recommended)" (Warrior in two, Ranger in two, Mage in two, Warlock, Tinkerer, Brawler). The Brawler's staggers,
+asked whether the text should say what the game does: "Say Stagger, as the game does (Recommended)".
+
+FOR BUILD: put each "New text" into the game by id. The texts live in godot/assets/talents.json (trees.*.talents[].text) and
+where code puts its own over them: talents.gd DEFENCE (Evasive, Counter Shot, Ice Shell, Warding Warp, Soul Ward, Hellhide,
+Bodyguard, Smoke Screen) and DEFENCE_WORDS (Thick Skin, Bulwark, Shieldwall, Guard Up); heroes/tinkerer_builds.gd TEXT and
+NODES (Tesla Fence, Coin Toss; CONTRAPTION_ONE is now in Contraption's own text, so drop the add-on); the Brawler's
+remade texts (talents.gd: B2.TEXT, B2.FORK, B3.TEXT, B4.TEXT); the Warlock's builds (Embrace, Devour, Soul Link). The
+"(not in the game yet)" marks are this file's, not the text's.
+
 The style is his, from the words and melds (`word_wording.md`): short sentences, one thing each; numbers shown; the game's
 own terms (increased, more, attack speed, action speed, "X% of attack damage", On hit, On kill, critical hit); "you" is the
 hero; never "it"; the named statuses (Burn, Chill, Freeze, Shock, Poison, Stagger, Barrier) only named; what differs on
