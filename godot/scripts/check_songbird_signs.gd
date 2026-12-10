@@ -168,7 +168,11 @@ func run(main, hero, out: String) -> void:
 	_line(Q._bird_at == null and Q.bird_parts == 7 and M._said_or_heard("You take the songbird (3 of 3)") != "", "walked up to: it is his (parts %d): '%s'" % [Q.bird_parts, M._said_or_heard("You take the songbird")])
 	_line(_none(s), "taken: no name %s, no rune %s, no map mark %d, no banner '%s'" % s)
 	await _snap("sb_05_taken")
-	# THE SWITCH OFF
+	# THE SWITCH OFF (the quest guard, quest_guard.gd, kept off for this step: it names and marks every quest piece lying,
+	# the songbird with them, whatever SONGBIRD_SIGNS; it is checked in check_quest_guard.gd)
+	var qg = preload("res://scripts/quest_guard.gd")
+	var qg_was: bool = qg.QUEST_PIECE_GUARD
+	qg.QUEST_PIECE_GUARD = false
 	Quest.signs_now = false
 	Quest.signs_off = true
 	await _keep()
@@ -185,4 +189,5 @@ func run(main, hero, out: String) -> void:
 	_line(Q.bird_spot() != null and not seen_any, "switch off, the King fallen, the bird untaken: no name %s, no rune %s, no map mark %d, no banner '%s'" % s)
 	await _snap("sb_06_switch_off")
 	Quest.signs_off = false
+	qg.QUEST_PIECE_GUARD = qg_was
 	print("SONGBIRD DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
