@@ -1,8 +1,9 @@
 ## THE GLOBE COMBO, PLAYED (heroes/brawler4.gd, on for the check: `--only=globecombo --globecombo=1 --shots=<dir>`). On floor 2 with
 ## three skeletons held before him: nine taps, a jab, a cross and a hook, each thrown only on its globe's third tap, the globe shown
 ## 1/3, 2/3, full; tap, tap, hold, a kick on the hold, its globe a kick globe; the row full and played, kept, the next tap empties it
-## and begins the first again; a swipe after punch, punch and kick globes the flying knee (the last), the two punch globes kept; a
-## second the hammerfist; a globe part filled emptied by a swipe; none full, the hop; quick taps on the screen (a press of one frame
+## and begins the first again; a swipe after punch, punch and kick globes the leaping spinning kick (the last), the two punch globes
+## kept; a second the jumping uppercut, throwing up what it hits; two punch globes, a swipe the uppercut; two kick globes, the
+## spinning kick; a globe part filled emptied by a swipe; none full, the hop; quick taps on the screen (a press of one frame
 ## each) never lost; and each talent and unique that touches his globes as it works with it on. `--only=globecombofilm --film=combo`
 ## or `--film=kick`: the films for him (best with `--write-movie`), the presses named on the screen.
 extends RefCounted
@@ -294,7 +295,7 @@ func _checks() -> void:
 	var first: String = K.mv.get("id", "-")
 	var left1: Array = K.globes.duplicate()
 	await _run(0.3)
-	await _snap("swipe1_flying_knee")
+	await _snap("swipe1_spinning_kick")
 	await _run(3.0, func(): return _played())
 	_put(A, h.world + way * 4.0)
 	K.charges[2] = 1
@@ -304,10 +305,11 @@ func _checks() -> void:
 	var second: String = K.mv.get("id", "-")
 	var left2: Array = K.globes.duplicate()
 	await _run(0.3)
-	await _snap("swipe2_hammerfist")
+	await _snap("swipe2_uppercut")
 	await _run(3.0, func(): return _played())
-	_line(row_moves == ["jab", "cross", "spinkick"] and row0 == ["punch", "punch", "kick"] and first == "flyknee" and left1 == ["punch", "punch"] and second == "hammerfist" and left2 == ["punch"],
-		"punch, punch, kick globes (%s, %s): a swipe the flying knee (%s), left lit %s; a second the hammerfist (%s), left lit %s" % [row0, row_moves, first, left1, second, left2])
+	_line(row_moves == ["jab", "cross", "spinkick"] and row0 == ["punch", "punch", "kick"] and first == "spinkickClose" and left1 == ["punch", "punch"] and second == "uppercut" and left2 == ["punch"],
+		"punch, punch, kick globes (%s, %s): a swipe the leaping spinning kick (%s), left lit %s; a second the jumping uppercut (%s), left lit %s" % [row0, row_moves, first, left1, second, left2])
+	await _jump_attacks()
 	# (a globe part filled at the swipe: emptied; the next globe filled after the swipe the one freed: its place's punch)
 	_reset(4.5)
 	await _run(0.3)
@@ -334,6 +336,54 @@ func _checks() -> void:
 	_line(hop and K.globes.is_empty(), "a swipe with no globe full: the hop (%s), no globe (%s)" % [hop, K.globes])
 	await _phone_taps()
 	await _talents()
+
+
+# =====================================================================================================================
+# THE OLD JUMP ATTACKS BACK (his words of 10 Dec 2026: “I’d like to put the old jump attacks into the combos.  The spinning kick and
+# the uppercut”): a swipe spending a punch globe the jumping uppercut, a kick globe the leaping spinning kick
+
+## `seq` pressed, played out, then a swipe at A `far` tiles off: [the move it made, A struck, A thrown up, globes left, jump left].
+func _swipe_after(seq: Array, far: float) -> Array:
+	var A = pack[0]
+	_reset(1.6)
+	await _run(0.3)
+	for what in seq:
+		await _press(what)
+		if what == "hold" or K.thirds == 0:
+			await _run(4.0, func(): return _played())
+	await _run(4.0, func(): return _played())
+	_put(A, h.world + way * far)
+	A.stagger_cd = 0.0
+	await _run(0.2)
+	var a0: float = A.life
+	await _press("swipe", A.world)
+	var o := {"id": K.mv.get("id", "-"), "up": false}
+	await _run(3.0, func():
+		for u in K.up:
+			if u["m"] == A:
+				o["up"] = true
+		return _played())
+	return [o["id"], A.life < a0, o["up"], K.globes.duplicate(), int(K.charges[2]), float(K.cd[2])]
+
+
+func _jump_attacks() -> void:
+	var T3 := ["tap", "tap", "tap"]
+	var r: Array = await _swipe_after(T3 + T3, 2.5)
+	await _snap("swipe_two_punch_uppercut")
+	_line(r[0] == "uppercut" and r[1] and r[2] and r[3] == ["punch"] and r[4] == 0,
+		"two punch globes, a swipe: the %s, struck (%s), thrown up (%s), one globe left %s, his jump spent (%d left)" % r.slice(0, 5))
+	r = await _swipe_after(["hold", "hold"], 3.5)
+	_line(r[0] == "spinkickClose" and r[1] and r[3] == ["kick"] and r[4] == 0,
+		"two kick globes, a swipe: the %s (the leaping spinning kick), struck (%s), one globe left %s, his jump spent (%d left)" % [r[0], r[1], r[3], r[4]])
+	# (Stoke: a jump attack that lands takes two seconds off his jump's wait; Thunder Knee: the leaping spinning kick cracks with it)
+	h.talents = []
+	var plain: Array = await _swipe_after(["tap", "tap", "tap"], 2.5)
+	h.talents = ["vstoke"]
+	r = await _swipe_after(["tap", "tap", "tap"], 2.5)
+	h.talents = []
+	var gain: float = float(plain[5]) - float(r[5])
+	_line(r[0] == "uppercut" and r[1] and absf(gain - 2.0) < 0.5,
+		"Stoke: the uppercut lands (%s), his jump's wait %.1f s against %.1f s without it" % [r[1], float(r[5]), float(plain[5])])
 
 
 # =====================================================================================================================
@@ -384,16 +434,24 @@ func _kicks_by_globe() -> void:
 
 
 ## KICKS BY GLOBE, ELBOW BACK, the film for him (`--only=globecombofilm --film=kicks --frames=1`): four combos on the three, each
-## named on the screen as it is pressed, each globe's move named as it begins.
-func _film_kicks() -> void:
+## named on the screen as it is pressed, each globe's move named as it begins. `--film=jumps`: the old jump attacks back, a swipe
+## after two punch globes, after two kick globes, and a combo of the kicks film.
+func _film_kicks(jumps := false) -> void:
 	var names := {"jab": "JAB", "cross": "CROSS", "hook": "HOOK", "elbow": "SPINNING ELBOW", "roundkick": "ROUND KICK",
-		"push": "PUSH KICK", "spinkick": "SPINNING KICK", "knee": "KNEE"}
+		"push": "PUSH KICK", "spinkick": "SPINNING KICK", "knee": "KNEE", "uppercut": "JUMPING UPPERCUT",
+		"spinkickClose": "LEAPING SPINNING KICK", "dodge": "HOP"}
 	var combos := [
 		["HOLD, HOLD, HOLD", ["hold", "hold", "hold"]],
 		["TAP x3, HOLD, TAP x3", ["tap", "tap", "tap", "hold", "tap", "tap", "tap"]],
 		["HOLD, TAP x3, HOLD", ["hold", "tap", "tap", "tap", "hold"]],
 		["TAP x9", ["tap", "tap", "tap", "tap", "tap", "tap", "tap", "tap", "tap"]],
 	]
+	if jumps:
+		combos = [
+			["TAP x6, SWIPE", ["tap", "tap", "tap", "tap", "tap", "tap", "swipe"]],
+			["HOLD, HOLD, SWIPE", ["hold", "hold", "swipe"]],
+			["TAP x3, HOLD, TAP x3", ["tap", "tap", "tap", "hold", "tap", "tap", "tap"]],
+		]
 	var left := Vector2(way.y, -way.x)
 	var seen := {"n": 0, "names": []}
 	var name_new := func(head: String) -> void:
@@ -404,8 +462,8 @@ func _film_kicks() -> void:
 	# (the words bigger, on two lines: what is pressed, then each globe's move as it begins)
 	var vs: Vector2 = M.get_viewport().get_visible_rect().size
 	_cap.add_theme_font_size_override("font_size", 17)
-	_cap.size = Vector2(900, 60)
-	_cap.position = Vector2(vs.x / 2.0 - 450.0, vs.y / 2.0 - 175.0)
+	_cap.size = Vector2(1200, 60)
+	_cap.position = Vector2(vs.x / 2.0 - 600.0, vs.y / 2.0 - 175.0)
 	for c in combos:
 		# (the three set out before him again where he stands, as a fight goes on)
 		_put(pack[0], h.world + way * 1.5)
@@ -415,14 +473,24 @@ func _film_kicks() -> void:
 		seen["names"] = []
 		var head: String = c[0]
 		_cap.text = head
+		K.charges[2] = 1
+		K.cd[2] = 0.0
+		# (each combo from no globes lit, as after KEEP: a globe the last swipe left lit would take the first place)
+		K.globes = []
+		K.row = []
+		K.thirds = 0
 		await _run(0.9)
 		for what in c[1]:
-			await _press(what)
+			# (the swipe at the one before him, set a little off so the leap shows)
+			if what == "swipe":
+				_put(pack[0], h.world + way * 2.6)
+				await _run(0.3)
+			await _press(what, pack[0].world if what == "swipe" else Vector2.INF)
 			await _run(0.22 if what == "tap" else 0.3, func():
 				name_new.call(head)
 				return false)
 			# (each globe's move let play out near its end before the next globe is pressed, as he would)
-			if what == "hold" or K.thirds == 0:
+			if what == "hold" or (what == "tap" and K.thirds == 0):
 				await _run(3.0, func():
 					name_new.call(head)
 					return K.mv.is_empty() or float(K.mv["f"]) >= float(K.R[K.mv["id"]]["long"]) - 8.0)
@@ -646,7 +714,7 @@ func _talents() -> void:
 	await _press("swipe", A.world)
 	var fs := [K.mv.get("id", "-"), int(K.mv.get("set", 0)), K.globes.duplicate()]
 	await _run(3.0, func(): return _played())
-	_line(full == ["punch", "kick", "punch"] and fs[0] == "hammerfist" and fs[1] == 3 and (fs[2] as Array).is_empty(),
+	_line(full == ["punch", "kick", "punch"] and fs[0] == "uppercut" and fs[1] == 3 and (fs[2] as Array).is_empty(),
 		"The Full Set: globes %s, a swipe spends them all (%d) in the last's flying blow, the %s; left %s" % [full, fs[1], fs[0], fs[2]])
 	# --- MOMENTUM: a flying blow that lands lights a new globe of its kind ---
 	h.talents = ["vlightfeet", "vmomentum"]
@@ -665,7 +733,7 @@ func _talents() -> void:
 	await _run(3.0, func(): return _played())
 	var back: Array = K.globes.duplicate()
 	_line(B3.on and spent == ["punch"] and back == ["punch", "kick"] and A.life < m0,
-		"Momentum: punch and kick globes, the swipe spends the kick (%s), the flying knee lands (%.0f to %.0f) and lights a kick globe again (%s)" % [spent, m0, A.life, back])
+		"Momentum: punch and kick globes, the swipe spends the kick (%s), the leaping spinning kick lands (%.0f to %.0f) and lights a kick globe again (%s)" % [spent, m0, A.life, back])
 	# --- FIRE STARTER: landing from a plain hop lights a punch globe; the next three taps the second globe's punch ---
 	h.talents = ["vlightfeet", "vfirestarter"]
 	_reset(4.5)
@@ -703,7 +771,7 @@ func _talents() -> void:
 	await _press("swipe", A.world)
 	var denied: bool = K.mv.is_empty() and K.globes == ["punch", "punch"]
 	var card: Array = M._inv.does_of(it)
-	_line(free[0] == "flyknee" and free[1] == 0 and free[2] == ["punch", "punch"] and denied and card == [B4.CARDS["lastround"]],
+	_line(free[0] == "spinkickClose" and free[1] == 0 and free[2] == ["punch", "punch"] and denied and card == [B4.CARDS["lastround"]],
 		"The Last Round: three lit and no jump, the swipe flies free with the last (%s, globes left %s); two lit, no jump, it does not (%s); its card \"%s\"" % [free[0], free[2], denied, " ".join(card)])
 	# --- THE FOURTH GLOBE: four globes, the fourth punch the spinning elbow; full, the next tap begins again ---
 	it = L.unique_piece("fourthglobe")
@@ -800,8 +868,8 @@ func _film(which: String) -> void:
 		DirAccess.make_dir_recursive_absolute(dir + "/frames")
 		RenderingServer.frame_post_draw.connect(_grab)
 	await _run(0.6)
-	if which == "kicks":
-		await _film_kicks()
+	if which == "kicks" or which == "jumps":
+		await _film_kicks(which == "jumps")
 	elif which == "kick":
 		_cap.text = "TAP, TAP, HOLD: the hold kicks"
 		await _press("tap")
@@ -822,7 +890,7 @@ func _film(which: String) -> void:
 		await _run(0.6)
 		_put(A, h.world + way * 4.0)
 		await _run(0.3)
-		_cap.text = "SWIPE: spends the LAST globe (a kick: the flying knee)"
+		_cap.text = "SWIPE: spends the LAST globe (a kick: the leaping spinning kick)"
 		await _press("swipe", A.world)
 		await _run(2.2, func(): return _played())
 		await _run(0.8)
@@ -830,7 +898,7 @@ func _film(which: String) -> void:
 		K.cd[2] = 0.0
 		_put(A, home + way * 0.5)
 		await _run(0.3)
-		_cap.text = "SWIPE again: the next one back (a punch: the hammerfist)"
+		_cap.text = "SWIPE again: the next one back (a punch: the jumping uppercut)"
 		await _press("swipe", A.world)
 		await _run(2.2, func(): return _played())
 		await _run(1.2)
