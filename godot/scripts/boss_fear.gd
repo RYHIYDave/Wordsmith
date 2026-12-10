@@ -429,8 +429,27 @@ const TABLE := {
 	},
 	# THE WARPED WORDSMITH (the finale, the bottom of the shaft, FINALE): TUNED by Build in the fight run to his profile
 	# (docs/gameplay/bosses/wsboss_tuned.md). HIS OWN SWITCH OFF (LIVE above) till his yes to the film.
+	# His blows x1.4, each move then weighed: his charge his basic (30%), the gore and Avalanche his heaviest (a third of a
+	# hero), Power's three blows, a meteor's, the orb's, Thunder's strikes, Wildfire's, Blight's and the Fumes' kept under
+	# rule 3 at the top of their roll; his slam's ring (never dodged) a tenth. Gaps between his moves, Winded and Spent shorter;
+	# his charge, stomp and meteors quicker to the band; what he covers larger: a good player walks out of it today.
 	"wsboss": {
-		"life": 1.0, "hit": 1.0,
+		"life": 1.4, "hit": 1.4, "pause": 0.4,
+		"charge": {"rate": 1.3, "half": 1.7, "hit": 0.85},
+		"winded": {"rate": 1.8},
+		"gore": {"reach": 4.2},
+		"stomp": {"rate": 1.4, "reach": 5.5},
+		"power": {"mark": 0.7, "reach": 1.7, "hit": 0.4},
+		"flame": {"rate": 1.3, "reach": 1.35, "hit": 0.75},
+		"frost": {"reach": 0.75},
+		"lightning": {"burst": 3.5, "hit": 0.5},
+		"spent": {"rate": 1.5},
+		"slam": {"hit": 1.6},
+		"thunder": {"hit": 0.7},
+		"wildfire": {"hit": 0.6},
+		"avalanche": {"hit": 0.85},
+		"blight": {"hit": 0.7},
+		"fumes": {"hit": 0.8},
 	},
 }
 
