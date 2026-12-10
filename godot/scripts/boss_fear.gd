@@ -65,7 +65,12 @@
 ## prince.gd: his darts between his blows "dartEvery" times as far apart; what his moves cover, "thrust.reach", "thrust.half",
 ## "masks.r", "dance.caught", "midnight.gap", each warning drawn at that size, marks17.gd; his masks' flight, the dance's partners
 ## and Midnight's chimes on his move's clock, its rings striking no further than they are drawn, its gap's swing "midnight.wander";
-## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today).
+## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today). THE MOTH (act1.gd; moth.gd:
+## each move still begun at the top of her beat and ended there, "after" 0 her next move at once on the beat the last ended on;
+## what her moves cover, "buffet.deg", "buffet.tiles", "eyes.size", "swarm.half", "beat.wide", each warning drawn at that size,
+## moth_marks.gd and moth_paint.gd (her shadow's edge at its whole size from its warning); when the ghost wing's cone, her shadow's
+## edge and her phantoms' lanes are marked, "buffet.mark", "eyes.mark", "swarm.mark"; her phantoms and the Unwriting's ring on her
+## move's clock; each mark's blow her move's, "swarm", "beat"; her Hush, her phases, her flight to the book as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -82,11 +87,12 @@ static var BOSS_FEAR := true
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
 ## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
-## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The Moth (floor 20, docs/gameplay/bosses/moth_tuned.md, her blows
+## covering more ground): OFF till his yes to her film. (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true, "prince": true}
+	"princess": true, "prince": true, "moth": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -419,6 +425,25 @@ const TABLE := {
 		"dance": {"rate": 2.9, "after": 0.05, "cooldown": 6.0, "hit": 0.85},
 		"waltz": {"rate": 1.5},
 		"midnight": {"after": 0.05, "hit": 1.0},
+	},
+	# THE MOTH (floor 20, a CASTER, the campaign's last): TUNED by Build in the fight run to her profile (docs/gameplay/bosses/
+	# moth_tuned.md; her blows covering more ground, the Troll Chieftain's way). HER OWN SWITCH OFF (LIVE above) till his yes to the
+	# film. Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit) and moth.gd (what her moves cover, each
+	# warning drawn at that size; when her marks are laid; her phantoms and the Unwriting's ring on her move's clock).
+	# Today she waits a whole wingbeat (2.4 s) after each move: tuned, each move begins at once on the beat top the last ended on
+	# ("after" 0), her moves still begun and ended on her slow wingbeat. Her ghost wing x1.1, its cone marked at once (0.05 s into
+	# it, 0.25 today: 0.86 s before it strikes, 0.75 today), 160 degrees across and 10 tiles long (140 and 9), from 9.5 tiles off
+	# (8), x0.76 (13% of a hero, her basic). Her Eclipse x1.15, every 8 s (11), her shadow x1.15 its size, its edge marked at 0.25
+	# s (0.80 s), x1.1 (22 to 31%, her heaviest; 59% at the top of its roll in one run: no harder, rule 3). Her phantoms x1.25,
+	# every 9 s (13), lanes 2.4 tiles either side (2), marked at 0.45 s (0.82 s), x1.1. The Unwriting x1.1, every 2.4 s (3.2),
+	# its band 0.9 either side (0.75). Her Hush every 16 s (9). Her life x0.8.
+	"moth": {
+		"life": 0.8, "hit": 1.0,
+		"buffet": {"rate": 1.1, "after": 0.0, "mark": 0.05, "hit": 0.76, "far": 9.5, "deg": 160.0, "tiles": 10.0},
+		"dust": {"rate": 1.25, "after": 0.0, "cooldown": 16.0},
+		"swarm": {"rate": 1.25, "after": 0.0, "cooldown": 9.0, "first": 7.0, "mark": 0.45, "hit": 1.1, "half": 2.4},
+		"eyes": {"rate": 1.15, "after": 0.0, "cooldown": 8.0, "first": 5.0, "mark": 0.25, "hit": 1.1, "size": 1.15},
+		"beat": {"rate": 1.1, "cooldown": 2.4, "wide": 0.9},
 	},
 }
 
