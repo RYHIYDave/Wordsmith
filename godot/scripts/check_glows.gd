@@ -3393,12 +3393,19 @@ func smooth(main, hero, dir: String) -> void:
 ## THE DEMON MADE TERRIBLE, ON FILM (heroes/warlock.gd DEMON2; for his yes): the Warlock on floor 2 before a pack, his pact full: he
 ## changes, the demon roars out; it rakes, Damning, its Smoke Step through them, rakes again. The same fight with the switch off and
 ## with it on (`--demon2=1`); run under `--write-movie <file>.avi --fixed-fps 30` with `--cls=warlock`, for a film at an even pace.
+## WHAT THE PACK'S BLOWS LEAVE ON HIM IS KEPT OFF HIM (10 Dec 2026): the game washes a poisoned hero green and a chilled one blue
+## (fx_figures.gd _hero_tint, switch or no switch), and the floor is new each run, so one film met a Poison Skeleton Champion and
+## showed the demon olive all over where the other did not. Both films now show him in his own colours, whatever the pack.
+## What DEMON2 does is written down as it happens (demonfilm.txt in the shots folder): with the switch on, each of its parts
+## must be seen; with it off, none of them.
 func demonfilm(main, hero, dir: String) -> void:
 	M = main
 	h = hero
 	h.unhurt = true
 	var K = h.kit
-	await M._wait(1.0)
+	var on: bool = K.demon2()
+	var seen := {}
+	await _demon_watch(1.0, [], seen, "start")
 	# the pack: the eight nearest, made to last the film, set in an arc before him
 	var pack: Array = []
 	for o in M._monsters.list:
@@ -3422,36 +3429,105 @@ func demonfilm(main, hero, dir: String) -> void:
 		M._monsters.wake(m)
 	lay.call()
 	K.pact = 30.0
-	await M._wait(0.8)
+	await _demon_watch(0.8, pack, seen, "before")
 	h.auto_change = true
-	await M._wait(3.2)
+	await _demon_watch(3.2, pack, seen, "change")
 	lay.call()
-	await M._wait(0.3)
+	await _demon_watch(0.3, pack, seen, "change")
 	for t in 10:
 		h.auto_attack = true
-		await M._wait(0.25)
+		await _demon_watch(0.25, pack, seen, "rake")
 	h.auto_attack = false
-	await M._wait(0.4)
+	await _demon_watch(0.4, pack, seen, "rake")
 	for m in pack:
 		if is_instance_valid(m) and not m.dead and m.curse_t <= 0.0:
 			m.curse_t = 3.0
 			m.curse_dps = 8.0
 	h.auto_whirl = true
-	await M._wait(1.6)
+	await _demon_watch(1.6, pack, seen, "damning")
 	lay.call()
-	await M._wait(0.3)
+	await _demon_watch(0.3, pack, seen, "damning")
 	h.auto_lunge = h.world + way * 4.5
-	await M._wait(1.6)
+	await _demon_watch(1.6, pack, seen, "step")
 	h.face = -way
 	way = -way
 	lay.call()
 	for t in 8:
 		h.auto_attack = true
-		await M._wait(0.25)
+		await _demon_watch(0.25, pack, seen, "rake2")
 	h.auto_attack = false
-	await M._wait(1.0)
+	await _demon_watch(1.0, pack, seen, "end")
 	h.unhurt = false
-	print("DEMONFILM done, switch %s" % ("on" if K.demon2() else "off"))
+	var S: Dictionary = Words.data()["skills"]
+	var lines: Array = []
+	var wrong := [0]
+	var say := func(what: String, got: bool) -> void:
+		var ok: bool = got == on
+		if not ok:
+			wrong[0] += 1
+		lines.append("%s %s: %s" % ["ok   " if ok else "WRONG", what, "seen" if got else "not seen"])
+	lines.append("the pack: %s" % ", ".join(pack.map(func(m): return str(m.title) if is_instance_valid(m) else "?")))
+	say.call("the change's roar stuns what is near (%d of the pack)" % int(seen.get("change:stun", 0)), int(seen.get("change:stun", 0)) > 0)
+	say.call("the rakes set the pack burning in his hellfire (%d at once)" % int(seen.get("rake:hell", 0)), int(seen.get("rake:hell", 0)) > 0)
+	# (the rakes' own stop of a breath gives way to the game's, fx.gd hold, when that already holds the world: seen either way)
+	lines.append("the world held a breath as the rakes land (the rake's own stop, or the game's): %s" % ("seen" if bool(seen.get("rake:stop", false)) or bool(seen.get("rake2:stop", false)) else "not seen"))
+	say.call("DREAD slows the pack near the demon", bool(seen.get("rake:dread", false)))
+	say.call("Damning holds them a moment (stunned %d, staggered %d)" % [int(seen.get("damning:stun", 0)), int(seen.get("damning:stagger", 0))], int(seen.get("damning:stun", 0)) + int(seen.get("damning:stagger", 0)) > 0)
+	say.call("the Smoke Step lands stunning (%d)" % int(seen.get("step:stun", 0)), int(seen.get("step:stun", 0)) > 0)
+	say.call("the Smoke Step leaves the ground burning", bool(seen.get("step:patch", false)))
+	say.call("the demon takes less (%.2f of a blow)" % float(seen.get("guard", 1.0)), float(seen.get("guard", 1.0)) < 1.0)
+	say.call("the cards: Claw Rake %.1f tiles in an arc, Damning every %.1f s" % [float(S["rake"]["range"]), float(S["damning"]["cooldown"])], bool(S["rake"].get("arc", false)) and absf(float(S["damning"]["cooldown"]) - 4.5) < 0.01)
+	lines.append("his own colours: the pack's poison or chill kept off him on %d frames (%s)" % [int(seen.get("kept_off", 0)), ", ".join(seen.get("kept_what", {}).keys())])
+	lines.append("DEMONFILM switch %s: %d wrong" % ["on" if on else "off", wrong[0]])
+	var f := FileAccess.open(dir + "/demonfilm.txt", FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(lines) + "\n")
+		f.close()
+	for l in lines:
+		print(l)
+	print("DEMONFILM done, switch %s" % ("on" if on else "off"))
+
+
+## (demonfilm) `secs` of the film, frame by frame: what DEMON2 does to the pack in this part of it, kept in `seen` under `part`; and
+## the pack's poison and chill kept off him, so that the film shows him in his own colours.
+func _demon_watch(secs: float, pack: Array, seen: Dictionary, part: String) -> void:
+	var K = h.kit
+	var t := 0.0
+	while t < secs:
+		# (after the frame's steps, before it is drawn: a blow that poisoned him this frame is taken off, and its wash with it)
+		await RenderingServer.frame_pre_draw
+		t += M.get_process_delta_time()
+		if h.poison_t > 0.0 or h.chill_t > 0.0 or h.frozen_t > 0.0:
+			seen["kept_off"] = int(seen.get("kept_off", 0)) + 1
+			var what: Dictionary = seen.get("kept_what", {})
+			for k in ["poison_t", "chill_t", "frozen_t"]:
+				if float(h.get(k)) > 0.0:
+					what[k.trim_suffix("_t")] = true
+					h.set(k, 0.0)
+			seen["kept_what"] = what
+			var over = h.get_node_or_null("StateTint")
+			if over != null:
+				over.visible = false
+		if K.form == "demon":
+			seen["guard"] = minf(float(seen.get("guard", 1.0)), K.demon_guard())
+		var stun := 0
+		var stag := 0
+		var hell := 0
+		for m in pack:
+			if not is_instance_valid(m) or m.dead:
+				continue
+			stun += 1 if m.stun_t > 0.0 else 0
+			stag += 1 if m.stagger_t > 0.0 else 0
+			hell += 1 if m.hell_t > 0.0 else 0
+			if K.dread_pace(m) < 1.0:
+				seen[part + ":dread"] = true
+		seen[part + ":stun"] = maxi(int(seen.get(part + ":stun", 0)), stun)
+		seen[part + ":stagger"] = maxi(int(seen.get(part + ":stagger", 0)), stag)
+		seen[part + ":hell"] = maxi(int(seen.get(part + ":hell", 0)), hell)
+		if K.get("_stopped") == true or Engine.time_scale < 1.0:
+			seen[part + ":stop"] = true
+		if h.wakes != null and is_instance_valid(h.wakes) and h.wakes.patch_at("burn", h.world) != null:
+			seen[part + ":patch"] = true
 
 
 ## THE WARRIOR'S WHIRL AND HIS WHIRLWIND (his word of 22 Nov 2026; hero.gd _begin_whirl1, _land_whirl1, arm; talents.gd gswhirlwind):
