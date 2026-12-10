@@ -38,6 +38,11 @@
 ##       ring to its burst; the Eleven's lines from their feathers to the swan of the line through him passing; her Vow the ring
 ##       round her, from her start to its burst (no mark: her wind-up); her steed's leaps the ring where its forehooves come down,
 ##       from its ring (round her arena from the leap's start; at him from its spring) to their landing (_pr_eleven).
+##       The Prince (floor 17): his thrust the line before him (as prince.gd strikes it, its reach and width his profile's), from its
+##       line marked on the floor to its lunge; his masks the five ways of their fan, a mask's reach either side, from their ways
+##       marked to the mask of his way passing him; the dance the ring where its partners snap shut round where he stood, from
+##       their rising to the snap; Midnight each of its twelve rings, from its setting off from the clock to its rolling over him,
+##       outside its gap (each a warning, as each toll is: _pc_masks, _pc_chime); his darts and his waltz strike nothing.
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -77,6 +82,7 @@ const PH := preload("res://scripts/act2/physician.gd")
 const CE := preload("res://scripts/act2/censor.gd")
 const PR := preload("res://scripts/act3/princess.gd")
 const UFR := preload("res://scripts/act1/unfinished.gd")
+const PC := preload("res://scripts/act3/prince.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -502,7 +508,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess") else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
@@ -632,7 +638,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (never back into what is still to strike: not a step nearer, nor a swing that would carry him into it)
 			var nxt: Vector2 = h.world + to.normalized() * 0.6
 			for x in dangers:
-				if t >= float(x["born"]) + REACT and _inside(lead, x, nxt):
+				if t >= float(x.get("seen", x["born"])) + REACT and _inside(lead, x, nxt):
 					held_off = true
 		if go and not held_off:
 			var wd := to.normalized()
@@ -987,6 +993,34 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"show": from, "len": float(R["hit"]) / rate - from, "until": t + (float(R["hit"]) + 0.05) / rate, "act": act}
 			_:
 				return
+	elif kind == "prince":
+		# (THE PRINCE, turned no more once a move is begun (act1.gd start_act): his thrust the line before him as prince.gd strikes
+		# it (no body's width on it), from its line on the floor (act3/marks16.gd, 0.25 s of his move's clock) to its lunge; his masks
+		# the five ways of their fan from where he stands (fx.json pc_ways), each a mask's reach either side out to 12 tiles, from
+		# their ways on the floor to the mask of his way passing him (15 tiles a second, on his move's clock). The dance and Midnight
+		# are read from their marks (_mark_danger); his darts and his waltz strike nothing)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		match id:
+			"prince:thrust":
+				var hit := float(PC.THRUST["hit"])
+				var show: float = (float(PC.THRUST["warn"][0]) - 0.2) / rate
+				var reach: float = boss.h2.size_of(boss, "thrust", "reach", float(PC.THRUST["reach"]))
+				var half: float = boss.h2.size_of(boss, "thrust", "half", float(PC.THRUST["half"]))
+				d = {"shape": "lane", "at": at, "face": f, "hand": hand, "f0": -0.3 - PAD, "f1": reach + PAD, "l0": -half - PAD, "l1": half + PAD,
+					"show": show, "len": hit / rate - show, "until": t + (hit + 0.05) / rate}
+			"prince:masks":
+				var hit := float(PC.MASKS["hit"])
+				var show: float = (float(PC.MASKS["warn"][0]) - 0.2) / rate
+				var mr: float = boss.h2.size_of(boss, "masks", "r", float(PC.MASKS["hit_r"])) + PAD
+				var ways: Array = boss.mgr.perils._fx["tables"].get("pc_ways", [])
+				var sp: float = float(PC.MASKS["reach"]) / float(PC.MASKS["flight"])
+				var fly: float = minf(h.world.distance_to(at), float(PC.MASKS["reach"])) / (sp * rate)
+				d = {"shape": "fn", "fn": _pc_masks.bind(at, f, ways, mr), "show": show, "len": hit / rate - show + fly,
+					"until": t + (hit + float(PC.MASKS["flight"])) / rate + 0.1}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -1249,6 +1283,24 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					var fly: float = (float(mid["go"]) + maxf(0.0, -float(mid["u0"])) / float(p.get("es", PR.ELEVEN["speed"]))) if mid != null else 0.0
 					var left: float = -float(p["t"]) / k + fly
 					d = {"shape": "fn", "fn": _pr_eleven.bind(p), "len": left, "until": t + left + 0.8, "label": "princess:eleven"}
+				"prince:dance":
+					# (THE PRINCE's dance: its partners risen round where the hero stood, closing and snapping shut `snap` later (on his
+					# move's clock, `r`, his switch on); whoever is still within the ring they catch)
+					var k: float = float(p.get("r", 1.0))
+					var left: float = maxf(0.0, (float(PC.DANCE["snap"]) - float(p["t"])) / k)
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p.get("dc", PC.DANCE["caught"])) + PAD, "len": left,
+						"until": t + left + 0.1, "label": "prince:dance"}
+				"prince:chime":
+					# (MIDNIGHT: one of its twelve rings, from its setting off from the clock (`d`, on his move's clock, `r`, his switch on)
+					# to its rolling over where the hero stands, outside its gap; each a warning of its own, as each toll is)
+					var k: float = float(p.get("r", 1.0))
+					var sp: float = float(PC.CHIME["speed"][int(p["b"])]) * k
+					var show: float = maxf(0.0, (float(p["d"]) - float(p["t"])) / k)
+					var reach0: float = maxf(0.0, h.world.distance_to(Vector2(p["x"], p["y"])) - float(PC.CHIME["band"]) / 2.0 - float(PC.CHIME["hit"]))
+					# (the rings still to come are known from the clock's first stroke, `seen`: he does not step back out of the gap into
+					# them; how long till this one reaches him, read as he stands, `left_fn`)
+					d = {"shape": "fn", "fn": _pc_chime.bind(p), "show": show, "len": reach0 / sp, "until": t + show + float(PC.CHIME["reach"]) / sp + 0.1,
+						"label": "prince:midnight", "seen": t, "left_fn": _pc_left.bind(p, k)}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1547,6 +1599,47 @@ static func _pr_eleven(q: Vector2, p: Dictionary) -> bool:
 	return false
 
 
+## (THE PRINCE's masks, as act3/marks17.gd strikes them: a mask along each way of the fan from where he stood, out to 12 tiles,
+## within `rr` of it (its reach and the player's margin))
+static func _pc_masks(q: Vector2, at: Vector2, f: Vector2, ways: Array, rr: float) -> bool:
+	for w in ways:
+		var dw := Vector2(f.x * float(w[0]) + f.y * float(w[1]), f.y * float(w[0]) - f.x * float(w[1]))
+		var along := clampf((q - at).dot(dw), 0.0, float(PC.MASKS["reach"]))
+		if q.distance_to(at + dw * along) <= rr:
+			return true
+	return false
+
+
+## (THE PRINCE's Midnight, one ring, as act3/marks17.gd strikes it: once it has rolled past the hero (its front, its band and its
+## blow's reach behind it, the player's margin), or struck him, nothing; else everywhere within its reach outside its gap (prince.gd
+## chime_gap, the margin off its edges): ahead of it, its gap where it will be; behind its front, its gap where he would cross it
+## (a ring is not walked through: only its gap, or his evade, takes him past it))
+func _pc_chime(q: Vector2, p: Dictionary) -> bool:
+	if int(p["done"]) != 0:
+		return false
+	var c := Vector2(p["x"], p["y"])
+	var dd := q.distance_to(c)
+	var back: float = float(PC.CHIME["band"]) / 2.0 + float(PC.CHIME["hit"]) + PAD
+	var r: float = maxf(0.0, float(PC.CHIME["speed"][int(p["b"])]) * (float(p["t"]) - float(p["d"])))
+	# (as far as it strikes: its reach, his switch on (`rc`); today a fifth of a second past it, unseen)
+	var sp: float = float(PC.CHIME["speed"][int(p["b"])])
+	var most: float = float(PC.CHIME["reach"]) if p.has("rc") else sp * (float(p["dur"]) - float(p["d"]))
+	if h.world.distance_to(c) < r - back or dd > most + back:
+		return false
+	var rr := maxf(maxf(dd, r - back), 0.5)
+	var a := atan2(q.y - c.y, q.x - c.x)
+	var half: float = float(p.get("gp", PC.CHIME["gap"])) / 2.0 / rr - PAD / rr
+	return absf(fposmod(a - float(p["c"]) + PI, TAU) - PI) >= half
+
+
+## (THE PRINCE's Midnight, one ring: how long, real seconds, till it rolls over the hero where he stands now (`k`, his move's clock))
+func _pc_left(p: Dictionary, k: float) -> float:
+	var sp: float = float(PC.CHIME["speed"][int(p["b"])])
+	var r: float = maxf(0.0, sp * (float(p["t"]) - float(p["d"])))
+	var to: float = h.world.distance_to(Vector2(p["x"], p["y"])) - float(PC.CHIME["band"]) / 2.0 - float(PC.CHIME["hit"]) - r
+	return (maxf(0.0, float(p["d"]) - float(p["t"])) + to / sp) / k
+
+
 ## (THE CENSOR's slash, as censor.gd strikes it: before him to its reach, from his right to his left, the player's margin on it)
 static func _ce_slash(q: Vector2, at: Vector2, f: Vector2, hand: int) -> bool:
 	var r: Vector2 = Chained.from_figure(at, f, hand, q)
@@ -1713,7 +1806,7 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 			best = d
 	if best == null:
 		return {}
-	var others: Array = dangers.filter(func(x): return not is_same(x, best) and t >= float(x["born"]) + REACT)
+	var others: Array = dangers.filter(func(x): return not is_same(x, best) and t >= float(x.get("seen", x["born"])) + REACT)
 	var pick := {}
 	var fallback := {}
 	for k in 16:
@@ -1742,7 +1835,7 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 	if pick.is_empty():
 		var off: Vector2 = h.world - boss.world
 		pick = {"way": off.normalized() if off.length() > 0.05 else -boss.face, "dist": 1.0}
-	pick["left"] = float(best["strike"]) - t
+	pick["left"] = float(best["left_fn"].call()) if best.has("left_fn") else float(best["strike"]) - t
 	return pick
 
 

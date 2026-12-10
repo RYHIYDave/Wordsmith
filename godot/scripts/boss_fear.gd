@@ -61,7 +61,11 @@
 ## her own readiness and first waits by her entry; her glide's "pace" and her "hover" between darts; what her moves cover,
 ## "lash.reach", "lash.wide" (degrees either side), "eleven.half", "leap.r", each warning drawn at that size, pr_marks.gd; her snare
 ## ringed at "snare.mark" of her move's clock; her snare's burst and the Eleven's second flight on her move's clock; each mark's blow
-## her move's, "snare", "eleven"; her swans circling, her Vow's ring of silence and her steed's laps as today).
+## her move's, "snare", "eleven"; her swans circling, her Vow's ring of silence and her steed's laps as today). THE PRINCE (act1.gd;
+## prince.gd: his darts between his blows "dartEvery" times as far apart; what his moves cover, "thrust.reach", "thrust.half",
+## "masks.r", "dance.caught", "midnight.gap", each warning drawn at that size, marks17.gd; his masks' flight, the dance's partners
+## and Midnight's chimes on his move's clock, its rings striking no further than they are drawn, its gap's swing "midnight.wander";
+## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -77,11 +81,12 @@ static var BOSS_FEAR := true
 ## “Both (Recommended)”). The Physician (his blows covering more ground, part y2): on, at his yes to his film (6 Dec 2026: “Yes, put him in
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
-## (7 Dec 2026: “Yes, put her in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
+## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true}
+	"princess": true, "prince": true}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -395,6 +400,25 @@ const TABLE := {
 		"eleven": {"rate": 2.0, "after": 0.05, "cooldown": 6.0, "first": 4.0, "hit": 1.4, "speed": 1.5, "half": 0.55},
 		"vow": {"rate": 1.7, "after": 0.05, "cooldown": 8.0, "first": 6.0, "hit": 1.6},
 		"leap": {"hit": 0.9, "r": 1.7},
+	},
+	# THE PRINCE (floor 17, QUICK): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part ab;
+	# his blows covering more ground, the Troll Chieftain's way, part t). HIS OWN SWITCH OFF (LIVE above) till his yes to the film.
+	# Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit) and prince.gd (his darts' "dartEvery"; what
+	# his moves cover, each warning drawn at that size; his masks, the dance's partners and Midnight's chimes on his move's clock;
+	# Midnight's rings striking no further than they are drawn). His darts between his blows half as often (x2 apart); his thrust
+	# x1.15 (its line 0.54 s before the lunge, from 0.62), at once again after (0.05 s, from 0.3), from 5.2 tiles off (4.3), its
+	# line 5.4 tiles long (4.6) and 1.4 either side (0.75), x1.2 on his blows (his basic); his masks x1.9 (0.57 s, from 1.09),
+	# every 4 s (6), a mask's reach 0.7 either side of its way (0.6), x0.8 on his blows; the dance x2.9 (its partners snapping 0.60
+	# s after they rise, from 1.73), every 6 s (10), x0.85 on his blows (his heaviest); his waltz away after it x1.5; Midnight as
+	# today but its rings striking only as far as they are drawn, and his next move at once after it (0.05 s, from 0.3), x1.0 on
+	# his blows; his blows x2.0, his life x0.7.
+	"prince": {
+		"life": 0.7, "hit": 2.0, "dartEvery": 2.0,
+		"thrust": {"rate": 1.15, "after": 0.05, "far": 5.2, "reach": 5.4, "half": 1.4, "hit": 1.2},
+		"masks": {"rate": 1.9, "after": 0.05, "cooldown": 4.0, "first": 2.0, "r": 0.7, "hit": 0.8},
+		"dance": {"rate": 2.9, "after": 0.05, "cooldown": 6.0, "hit": 0.85},
+		"waltz": {"rate": 1.5},
+		"midnight": {"after": 0.05, "hit": 1.0},
 	},
 }
 
