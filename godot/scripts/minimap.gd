@@ -18,6 +18,7 @@ const PF := preload("res://scripts/pixel_font.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
 
 ## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
 ## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
@@ -39,8 +40,10 @@ const ICONS := {
 	"prize": ["..#..", ".###.", "#####", ".###.", "..#.."],
 	"chained": ["##...", "#.##.", "##.##", ".##.#", "...##"],
 	"bird": [".##..", "###..", ".####", "..###", "..#.."],
+	# (QUEST PIECES NOT LEFT BEHIND: a quest piece lying, or still carried: quest_guard.gd)
+	"quest": [".###.", ".###.", "..#..", ".....", "..#.."],
 }
-const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier", "chained": "chained foe", "bird": "songbird"}
+const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier", "chained": "chained foe", "bird": "songbird", "quest": "quest piece"}
 
 ## (hud.ts minimap: how far round him the small map looks, in tiles; its height)
 const R := 36
@@ -423,6 +426,13 @@ func _marks() -> Array:
 				out.append([tx, ty, P["fr4"], 2, 3, false])
 			elif m.state != "sleep":
 				out.append([tx, ty, P["bl3"], 1, 0, false])
+	# (QUEST PIECES NOT LEFT BEHIND: each quest piece lying on the floor, seen or not, and one a foe still carries, in the quest items'
+	# green, over whatever else is there: quest_guard.gd)
+	var qg = main.get("quest_guard")
+	if not town and qg != null and qg.on():
+		for p in qg.pieces():
+			if not p["own_mark"]:
+				out.append([floori(p["at"].x), floori(p["at"].y), QuestLook.GREEN, 3, 4, false, "quest"])
 	return out
 
 

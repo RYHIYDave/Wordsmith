@@ -224,6 +224,10 @@ func quest_log() -> Array:
 			out.append(_logged("courtWhole") if q16.court_due() == "courtGive" else _logged("court"))
 		if str(q16.captain_jar) == "got":
 			out.append(_logged("captain"))
+	# (QUEST PIECES NOT LEFT BEHIND: a quest piece lying here, its quest's line says to pick it up: quest_guard.gd)
+	var qg = main.get("quest_guard")
+	if qg != null:
+		out = qg.log_lines(out)
 	return out
 
 
@@ -255,6 +259,13 @@ func banner(seen := true) -> Dictionary:
 		if seen and not main.get_tree().paused:
 			bird_t -= dt
 		return {"caption": "", "text": q16._t("birdBannerTitle"), "sub": q16._t("birdBanner")}
+	# (QUEST PIECES NOT LEFT BEHIND: a quest piece first seen lying, or the way out refused while it lies, the title big, as the
+	# songbird's: quest_guard.gd)
+	var qg = main.get("quest_guard")
+	if qg != null:
+		var gb: Dictionary = qg.banner(seen and not main.get_tree().paused, dt)
+		if not gb.is_empty():
+			return gb
 	var b := _lesson()
 	if not b.is_empty():
 		return b

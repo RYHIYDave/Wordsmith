@@ -808,6 +808,8 @@ var visit_lay := {}
 var visit_mdata := {}
 ## (FLOORS 16 TO 20 BESIDES THEIR FIGHTS: the clockwork songbird, the whole court, the captain's voice: act3/quest1620.gd)
 var quest1620
+## (QUEST PIECES NOT LEFT BEHIND: no way out of a floor while a quest piece lies on it: quest_guard.gd, QUEST_PIECE_GUARD)
+var quest_guard
 ## (ACT 2, THE BELLS, the city floors' event: act2/bells.gd)
 var bells
 ## (THE HIGH CITY, FLOOR 16: the Swan Gardens' nettle beds and her vine in the yew: act3/garden.gd)
@@ -1311,6 +1313,9 @@ func _ready() -> void:
 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK, off: `--questlook=1` turns it on for a run)
 	if _arg("questlook") != "":
 		preload("res://scripts/quest_look.gd").QUEST_ITEM_LOOK = _arg("questlook") == "1"
+	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, off: `--questguard=1` turns it on for a run)
+	if _arg("questguard") != "":
+		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -1402,6 +1407,9 @@ func _ready() -> void:
 	quest1620 = preload("res://scripts/act3/quest1620.gd").new()
 	quest1620.main = self
 	add_child(quest1620)
+	quest_guard = preload("res://scripts/quest_guard.gd").new()
+	quest_guard.main = self
+	add_child(quest_guard)
 	# (ENDLESS_KEY: the tablet's shards, dropped by the endless levels' bosses of floors 5, 10, 15 and 20: shards.gd)
 	shards = preload("res://scripts/shards.gd").new()
 	shards.main = self
@@ -2681,6 +2689,8 @@ func _build(where: String, arrive: String) -> void:
 	# (after the city's: floor 12's second jar is these quests')
 	if quest1620 != null:
 		quest1620.enter(where if story_here() else "town")
+	if quest_guard != null:
+		quest_guard.enter()
 	if shards != null:
 		shards.enter()
 	if bells != null:
@@ -5242,6 +5252,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE ROYAL CARDS AND THE QUEST LINE OF FLOORS 16 TO 20: check_quest1620.gd)
 	if _arg("only") == "quests1620":
 		await preload("res://scripts/check_quest1620.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
+	if _arg("only") == "questguard":
+		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SONGBIRD MADE PLAIN, its switch on for the check: check_songbird_signs.gd)
