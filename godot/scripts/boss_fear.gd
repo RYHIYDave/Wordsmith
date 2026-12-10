@@ -65,7 +65,12 @@
 ## prince.gd: his darts between his blows "dartEvery" times as far apart; what his moves cover, "thrust.reach", "thrust.half",
 ## "masks.r", "dance.caught", "midnight.gap", each warning drawn at that size, marks17.gd; his masks' flight, the dance's partners
 ## and Midnight's chimes on his move's clock, its rings striking no further than they are drawn, its gap's swing "midnight.wander";
-## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today).
+## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today). THE KING (act1.gd;
+## act3/gking.gd: what his moves cover, "charge.r" (how near his charge must pass), "sparks.r" (how near its line of sparks they
+## pop), "weight.r" and "weight.pace" (the ring his crown slams, how fast it follows), "curtains.r" (how near a face strikes),
+## "grab.r" (how near the Hush's arms catch), each warning drawn at that size, act3/gk_marks.gd; his Decree's knights a blow of his
+## own, made harder as his others are; each mark's blow his move's, "sparks", "decree", "weight", "curtains", "grab"; his walk, his
+## phases, the Hush's ways and the songbird as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -82,11 +87,12 @@ static var BOSS_FEAR := true
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
 ## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
-## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The King (floor 19, his blows covering more ground): OFF, tuned
+## and waiting for his yes to the film. (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true, "prince": true}
+	"princess": true, "prince": true, "gking": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -419,6 +425,24 @@ const TABLE := {
 		"dance": {"rate": 2.9, "after": 0.05, "cooldown": 6.0, "hit": 0.85},
 		"waltz": {"rate": 1.5},
 		"midnight": {"after": 0.05, "hit": 1.0},
+	},
+	# THE KING (floor 19, GIANT, his pick “Slow and heavy, huge reach”): TUNED by Build in the fight run to his profile
+	# (docs/gameplay/bosses/gking_tuned.md; his blows covering more ground, the Troll Chieftain's way, part t). HIS OWN SWITCH OFF
+	# (LIVE above) till his yes to the film. Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit) and
+	# gking.gd (what his moves cover, each warning drawn at that size, gk_marks.gd; his Decree's knights a blow of his own; his
+	# charge stopping where his body fits). His charge's lane 2.6 tiles either side of his way (1.1; drawn 0.65), his next move
+	# sooner after it (0.4 s, from 0.9), x1.1 on his blows (his basic); its line of sparks as wide as today (2.6), x0.9; his crown
+	# slamming 3.2 tiles round (1.7) and following as fast as a hero walks (4.6 tiles a second, from 3.2), every 9 s (11), x0.7
+	# (his heaviest); the Decree every 14 s (15), its knights a blow of his own, x0.65; the Curtains' faces striking 0.8 tiles off
+	# (0.6), every 10 s (13); 0.3 s after each of these (0.5); his blows x2.2, his life x1.8. His walk, his warnings, the Hush and
+	# its moves (the grab's line drawn as wide as it catches) as today.
+	"gking": {
+		"life": 1.8, "hit": 2.2,
+		"charge": {"after": 0.4, "r": 2.6, "hit": 1.1},
+		"sparks": {"hit": 0.9},
+		"weight": {"after": 0.3, "cooldown": 9.0, "r": 3.2, "pace": 4.6, "hit": 0.7},
+		"decree": {"after": 0.3, "cooldown": 14.0, "hit": 0.65},
+		"curtains": {"after": 0.3, "cooldown": 10.0, "r": 0.8},
 	},
 }
 

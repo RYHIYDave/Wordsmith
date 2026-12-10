@@ -15,7 +15,8 @@
 ##                          back; and the Censor's Strike-Through line, his own switch OFF till his yes (part z), turned on for
 ##                          the line and put back; and the Princess's Eleven, her own switch OFF till his yes (part aa), turned
 ##                          on for the line and put back; and the Prince's dance, his own switch OFF till his yes (part ab),
-##                          turned on for the line and put back); (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
+##                          turned on for the line and put back; and the King's crown's weight, his own switch OFF till his yes
+##                          (docs/gameplay/bosses/gking_tuned.md), turned on for the line and put back); (3) on, after a boss's blow her Barrier waits 3 s and fills half of itself a second (Quickglass
 ##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
 ##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
 ##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
@@ -336,6 +337,10 @@ func run(main, hero, d: String) -> void:
 	# stood: his dance's partners snapping shut (a mark of his move "dance", perils.gd `fear_move`) by his FEAR entry)
 	live_was["prince"] = FearS.live("prince")
 	var prc = _stand("prince")
+	# (THE KING'S OWN SWITCH, boss_fear.gd LIVE, docs/gameplay/bosses/gking_tuned.md: OFF till his yes to the film; turned on for his
+	# line and put back as it stood: his crown slamming down (a mark of his move "weight", perils.gd `fear_move`) by his FEAR entry)
+	live_was["gking"] = FearS.live("gking")
+	var gk = _stand("gking")
 	var fear_lines2 := [
 		["scraper", "the Scraper's snap", float(FearS.TABLE["scraper"]["hit"]), func() -> void: scr.harm_hero(h, mid)],
 		["quill", "the Quill's ink line", float(FearS.TABLE["quill"]["hit"]) * float(FearS.TABLE["quill"]["lines"].get("hit", 1.0)),
@@ -348,6 +353,8 @@ func run(main, hero, d: String) -> void:
 			func() -> void: P._hurt({"src": prs, "by": prs.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "eleven"}, mid, Vector2.INF, "", false)],
 		["prince", "the Prince's dance", float(FearS.TABLE["prince"]["hit"]) * float(FearS.TABLE["prince"].get("dance", {}).get("hit", 1.0)),
 			func() -> void: P._hurt({"src": prc, "by": prc.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "dance"}, mid, Vector2.INF, "", false)],
+		["gking", "the King's crown's weight", float(FearS.TABLE["gking"]["hit"]) * float(FearS.TABLE["gking"].get("weight", {}).get("hit", 1.0)),
+			func() -> void: P._hurt({"src": gk, "by": gk.blow(), "x": h.world.x + 0.5, "y": h.world.y, "fear_move": "weight"}, mid, Vector2.INF, "", false)],
 	]
 	for fl in fear_lines2:
 		FearS.set_live(fl[0], false)
