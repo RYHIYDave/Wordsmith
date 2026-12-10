@@ -43,6 +43,13 @@
 ##       marked to the mask of his way passing him; the dance the ring where its partners snap shut round where he stood, from
 ##       their rising to the snap; Midnight each of its twelve rings, from its setting off from the clock to its rolling over him,
 ##       outside its gap (each a warning, as each toll is: _pc_masks, _pc_chime); his darts and his waltz strike nothing.
+##       The Moth (floor 20): her ghost wing the cone before her (moth.gd in_gust, its width and length her profile's), from its cone
+##       marked on the floor to its blow; her Eclipse her shadow cast at him (moth_paint.gd in_eclipse, its size her profile's), from
+##       its edge's warning to its blow; her phantoms their three lanes, from their marks to the phantom of the lane he stands in
+##       passing him; on the book, the Unwriting's ring rolling out over the whole top, from her rearing to its passing under him
+##       (dodged by his evade through it). Her Hush (the dust she lays before her, and sheds over him) is dodged from its mark and
+##       counted apart, "her Hush to keep out of a minute": ground that bites again and again, not her blow (_mo_gust, _mo_eclipse,
+##       _mo_lanes, _mo_wave). Each blow of her phantoms and her ring is her move's (hero.gd blow_log `fm`).
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -83,6 +90,8 @@ const CE := preload("res://scripts/act2/censor.gd")
 const PR := preload("res://scripts/act3/princess.gd")
 const UFR := preload("res://scripts/act1/unfinished.gd")
 const PC := preload("res://scripts/act3/prince.gd")
+const MO := preload("res://scripts/act3/moth.gd")
+const MOP := preload("res://scripts/act3/moth_paint.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -448,6 +457,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			print("BOSSPROFILE trace %.0f s: %s, he %.1f tiles off, his state %s, his act %s, his life %d; the hero's life %d, Barrier %d, alive %s, act %s; the target %.1f tiles off (r %.1f, real %s), the hero at %s" % [t, player,
 				h.world.distance_to(boss.world), boss.state, _id_of(boss, act_now), boss.life, h.life, h.barrier, h.alive, h._act,
 				h.world.distance_to(Vector2(tg0["at"])), float(tg0["r"]), str(tg0["real"]), str(h.world)])
+			if kind == "moth":
+				print("BOSSPROFILE trace   the Moth: at %s, her beat %.2f, perched %s, to land %s, wait %.2f, cds %s, sees him %s" % [str(boss.world),
+					float(boss.h2.a1.get("beat", 0.0)), str(boss.h2.perched()), str(boss.h2.a1.get("toLand", 0)), float(boss._cd), str(boss.h2.cds),
+					str(boss.mgr.sees(boss.world, h.world))])
 			if kind == "queen":
 				print("BOSSPROFILE trace   the Queen: at %s, her spot (%.2f, %.2f), mode %s, wait %.2f, cds %s, roamT %.2f, sees him %s, home %s" % [str(boss.world),
 					float(boss.h2.a1.get("hx", 0.0)), float(boss.h2.a1.get("hy", 0.0)), boss.h2.mode, float(boss._cd), str(boss.h2.cds),
@@ -464,6 +477,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				group = {"mv": [_id_of(boss, act_now)], "took": 0.0, "top": 0.0, "fell": false}
 				groups.append(group)
 			act_now["_pn"] = 0
+			if OS.has_environment("WS_PROFILE_TRACE"):
+				print("BOSSPROFILE trace %.2f begins %s, the hero %.1f tiles off" % [t, _id_of(boss, act_now), h.world.distance_to(boss.world)])
 			_act_danger(boss, act_now, t, dangers, warned)
 		if kind == "eye":
 			# (the Drowned Eye's moves are his fight's, not acts: read from it every frame, each counted as it begins)
@@ -508,7 +523,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince") else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince" or kind == "moth") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
@@ -1021,6 +1036,54 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"until": t + (hit + float(PC.MASKS["flight"])) / rate + 0.1}
 			_:
 				return
+	elif kind == "moth":
+		# (THE MOTH, turned to her picture's way as a move is begun (moth.gd start), and no more: her ghost wing the cone before her
+		# as moth.gd in_gust strikes it (its width and length her profile's), from its cone on the floor (act3/marks16.gd, 0.25 s
+		# of her move's clock) to its blow; her Eclipse her shadow cast at him (moth_paint.gd in_eclipse, its size her profile's),
+		# from its edge's warning (0.3 s of her move's clock, her entry's "eyes.mark") to its blow; her phantoms their three lanes
+		# (their width her profile's), from their marks (0.3 s, "swarm.mark") to the phantom of the lane he stands in passing him
+		# (on her move's clock, her switch on); on the book, the Unwriting's ring rolling out over the whole top, from her rearing
+		# (its mark) to the ring passing under him (not walked out of: his evade through it). HER HUSH, the dust she lays before
+		# her (and sheds over him, _mark_danger), is dodged from its mark and counted apart: ground that bites again and again,
+		# not her blow. Her flight to the book and her coming down on it strike nothing)
+		var at: Vector2 = boss.world
+		var A1: Dictionary = boss.h2.a1
+		var wf := Vector2(float(A1.get("wx", boss.face.x)), float(A1.get("wy", boss.face.y)))
+		var aim := Vector2(float(A1.get("ax", wf.x)), float(A1.get("ay", wf.y)))
+		var mv: Dictionary = MO.D()["moves"]
+		var hit := float(a["hit"])
+		match id:
+			"moth:buffet":
+				var C: Dictionary = MO.D()["cone"]
+				var deg: float = boss.h2.size_of(boss, "buffet", "deg", float(C["deg"]))
+				var tiles: float = boss.h2.size_of(boss, "buffet", "tiles", float(C["tiles"]))
+				var show: float = boss.h2.size_of(boss, "buffet", "mark", float(mv["buffet"]["warn"][0]) - 0.2) / rate
+				d = {"shape": "fn", "fn": _mo_gust.bind(at, wf, deg, tiles), "show": show, "len": hit / rate - show, "until": t + (hit + 0.05) / rate}
+			"moth:eyes":
+				var es: float = boss.h2.size_of(boss, "eyes", "size", 1.0)
+				var show: float = boss.h2.size_of(boss, "eyes", "mark", float(MO.D()["eclipse"]["warn"])) / rate
+				d = {"shape": "fn", "fn": _mo_eclipse.bind(at, aim, es), "show": show, "len": hit / rate - show, "until": t + (hit + 0.05) / rate}
+			"moth:swarm":
+				var PH: Dictionary = MO.D()["phantoms"]
+				var half: float = boss.h2.size_of(boss, "swarm", "half", float(PH["half"]))
+				var show: float = boss.h2.size_of(boss, "swarm", "mark", float(PH["warn"])) / rate
+				var tl: float = _mo_lane_left(at, aim, half, h.world)
+				var end: float = float(PH["hit"]) + float(PH["apart"]) * (int(PH["n"]) - 1) + float(PH["long"]) / float(PH["speed"])
+				d = {"shape": "fn", "fn": _mo_lanes.bind(at, aim, half), "show": show, "len": (hit + maxf(0.0, tl)) / rate - show,
+					"until": t + end / rate + 0.1}
+			"moth:dust":
+				var show: float = (float(mv["dust"]["warn"][0]) - 0.2) / rate
+				var L: float = float(MO.D()["cloudLong"]) - float(MO.D()["cloudFx"]["fade"]) * 0.5
+				d = {"shape": "circle", "c": MO.cloud_at(at, wf), "r": float(MO.D()["cloud"]["tiles"]) / 2.0 + PAD, "show": show,
+					"len": hit / rate - show + 1.4, "until": t + hit / rate + L, "aside": true}
+			"moth:beat":
+				var show: float = (float(mv["beat"]["warn"][0]) - 0.2) / rate
+				var bw: float = boss.h2.size_of(boss, "beat", "wide", float(MO.T("beat")["wide"]))
+				var reach: float = maxf(0.0, h.world.distance_to(at) - bw)
+				d = {"shape": "fn", "fn": _mo_wave.bind(boss, act, bw), "show": show, "len": (hit + _mo_ring_t(reach)) / rate - show,
+					"until": t + (hit + float(MO.D()["waveFx"]["reach"]) + 0.1) / rate, "act": act, "left_fn": _mo_wave_left.bind(boss, act, bw)}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -1301,6 +1364,13 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					# them; how long till this one reaches him, read as he stands, `left_fn`)
 					d = {"shape": "fn", "fn": _pc_chime.bind(p), "show": show, "len": reach0 / sp, "until": t + show + float(PC.CHIME["reach"]) / sp + 0.1,
 						"label": "prince:midnight", "seen": t, "left_fn": _pc_left.bind(p, k)}
+				"moth:shed":
+					# (THE MOTH's Hush shed over him (from her second phase): marked round where he stood a second before it falls,
+					# its haze biting 1.4 s after it falls, till it fades: dodged, counted apart, as the Hush she lays before her)
+					var left: float = -float(p["t"]) + 1.4
+					var L: float = float(MO.D()["cloudLong"]) - float(MO.D()["cloudFx"]["fade"]) * 0.5
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(MO.D()["cloud"]["tiles"]) / 2.0 + PAD, "len": left,
+						"until": t - float(p["t"]) + L, "label": "moth:shed", "aside": true}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1638,6 +1708,97 @@ func _pc_left(p: Dictionary, k: float) -> float:
 	var r: float = maxf(0.0, sp * (float(p["t"]) - float(p["d"])))
 	var to: float = h.world.distance_to(Vector2(p["x"], p["y"])) - float(PC.CHIME["band"]) / 2.0 - float(PC.CHIME["hit"]) - r
 	return (maxf(0.0, float(p["d"]) - float(p["t"])) + to / sp) / k
+
+
+## (THE MOTH's ghost wing, as moth.gd in_gust strikes it: the cone before her, `deg` across and `tiles` long, the player's margin on
+## it)
+static func _mo_gust(q: Vector2, at: Vector2, f: Vector2, deg: float, tiles: float) -> bool:
+	var d := q.distance_to(at)
+	if d > tiles + PAD:
+		return false
+	if d < 1.2 + PAD:
+		return true
+	var a := acos(clampf((q - at).dot(f) / d, -1.0, 1.0))
+	return a <= deg_to_rad(deg / 2.0) + PAD / d
+
+
+## (THE MOTH's Eclipse, as moth_paint.gd in_eclipse strikes it: her shadow at `k` times its whole size, cast from `at` along `aim`;
+## the player's margin round it: the point, or one a margin off it any of eight ways, in it)
+static func _mo_eclipse(q: Vector2, at: Vector2, aim: Vector2, k: float) -> bool:
+	if MOP.in_eclipse(at.x, at.y, aim.x, aim.y, q.x, q.y, k):
+		return true
+	for i in 8:
+		var o := Vector2.RIGHT.rotated(TAU * i / 8.0) * PAD
+		if MOP.in_eclipse(at.x, at.y, aim.x, aim.y, q.x + o.x, q.y + o.y, k):
+			return true
+	return false
+
+
+## (THE MOTH's phantoms, as moth_paint.gd phantom_over strikes: within `half` (and the margin) of any of their three lanes, from
+## where they set off to their end)
+static func _mo_lanes(q: Vector2, at: Vector2, aim: Vector2, half: float) -> bool:
+	var PH: Dictionary = MO.D()["phantoms"]
+	for i in int(PH["n"]):
+		var w := MOP.phantom_way(aim.x, aim.y, i)
+		var d := q - at
+		var along := d.x * float(w[0]) + d.y * float(w[1])
+		var across := -d.x * float(w[1]) + d.y * float(w[0])
+		if along >= float(PH["start"]) - float(PH["reach"]) - PAD and along <= float(PH["long"]) + float(PH["reach"]) + PAD and absf(across) <= half + PAD:
+			return true
+	return false
+
+
+## (THE MOTH's phantoms: how long after her Swarm's burst, of her move's clock, the first phantom whose lane `q` is in reaches it; less
+## than nothing, none)
+static func _mo_lane_left(at: Vector2, aim: Vector2, half: float, q: Vector2) -> float:
+	var PH: Dictionary = MO.D()["phantoms"]
+	var best := -1.0
+	for i in int(PH["n"]):
+		var w := MOP.phantom_way(aim.x, aim.y, i)
+		var d := q - at
+		var along := d.x * float(w[0]) + d.y * float(w[1])
+		var across := -d.x * float(w[1]) + d.y * float(w[0])
+		if absf(across) > half + PAD or along < float(PH["start"]) - float(PH["reach"]) - PAD or along > float(PH["long"]) + float(PH["reach"]) + PAD:
+			continue
+		var at_t: float = i * float(PH["apart"]) + maxf(0.0, along - float(PH["reach"]) - float(PH["start"])) / float(PH["speed"])
+		if best < 0.0 or at_t < best:
+			best = at_t
+	return best
+
+
+## (THE MOTH's Unwriting: how long, of her move's clock, from her beat coming down till the ring has rolled out `r` tiles from her
+## (moth.gd wave_at); past its reach, all its roll)
+static func _mo_ring_t(r: float) -> float:
+	var reach: float = MO.D()["waveFx"]["reach"]
+	var R: float = MO.D()["ring"]["tiles"]
+	if r <= 1.6:
+		return 0.0
+	if r >= R:
+		return reach
+	return reach * (1.0 - pow(1.0 - (r - 1.6) / (R - 1.6), 1.0 / 3.0))
+
+
+## (THE MOTH's Unwriting, as act3/moth_marks.gd strikes it: once the ring has rolled past him (its band and the margin), nothing;
+## else everywhere it will still roll over, to its reach and its band)
+static func _mo_wave(q: Vector2, boss, act, bw: float) -> bool:
+	if not is_instance_valid(boss) or boss.h2 == null or not is_same(boss.h2.act, act):
+		return false
+	var T: float = act["t"]
+	var hit: float = MO.D()["moves"]["beat"]["hit"]
+	var R: float = 1.6 if T < hit else MO.wave_at(T - hit)
+	var d := q.distance_to(boss.world)
+	return d >= R - bw - PAD and d <= float(MO.D()["ring"]["tiles"]) + bw + PAD
+
+
+## (THE MOTH's Unwriting: how long, real seconds, till the ring rolls over the hero where he stands now)
+func _mo_wave_left(boss, act, bw: float) -> float:
+	if not is_instance_valid(boss) or boss.h2 == null or not is_same(boss.h2.act, act):
+		return 0.0
+	var T: float = act["t"]
+	var hit: float = MO.D()["moves"]["beat"]["hit"]
+	var rate := float(act.get("rate", 1.0))
+	var tr := _mo_ring_t(maxf(0.0, h.world.distance_to(boss.world) - bw))
+	return maxf(0.0, hit + tr - T) / rate
 
 
 ## (THE CENSOR's slash, as censor.gd strikes it: before him to its reach, from his right to his left, the player's margin on it)
@@ -2072,6 +2233,13 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 			for x in w:
 				ia.append(x[1])
 		o["  his ink to dodge a minute (good), apart"] = "%.1f (warned %.2f s)" % [_mean(_of(res, side, "good", "aside_n")), _mean(ia)]
+	if kind == "moth":
+		# (the Moth's Hush, laid before her and shed over him: ground that bites again and again, not her blow; dodged, counted apart)
+		var ha: Array = []
+		for w in _of(res, side, "good", "aside"):
+			for x in w:
+				ha.append(x[1])
+		o["  her Hush to keep out of a minute (good), apart"] = "%.1f (marked %.2f s before it bites)" % [_mean(_of(res, side, "good", "aside_n")), _mean(ha)]
 	# (each warning's length, by what it was, as the good player met them)
 	var by := {}
 	for w in _of(res, side, "good", "warned"):

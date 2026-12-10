@@ -389,11 +389,33 @@ static func in_eclipse_at(u: float, v: float) -> bool:
 	return false
 
 
-## Whether (hx, hy) is in her shadow, cast from (x, y) toward (ax, ay) (a unit way), at the blow.
-static func in_eclipse(x: float, y: float, ax: float, ay: float, hx: float, hy: float) -> bool:
+static var _sized := {}
+
+
+## Whether a point (u, v) is in her shadow at `k` times its whole size (BY HER PROFILE, her entry's "eyes.size"; 1, today's).
+static func in_eclipse_sized(u: float, v: float, k: float) -> bool:
+	if k == 1.0:
+		return in_eclipse_at(u, v)
+	if not _sized.has(k):
+		_sized[k] = eclipse_shape(k)
+	var S: Dictionary = _sized[k]
+	for w in S["wings"]:
+		if in_flat(w, u, v) >= 0.0:
+			return true
+	for b in S["body"]:
+		var p: float = (u - float(b["u"])) / float(b["ru"])
+		var q: float = (v - float(b["v"])) / float(b["rv"])
+		if p * p + q * q <= 1.0:
+			return true
+	return false
+
+
+## Whether (hx, hy) is in her shadow, cast from (x, y) toward (ax, ay) (a unit way), at the blow (`k` times its whole size: BY HER
+## PROFILE, her entry's "eyes.size"; 1, today's).
+static func in_eclipse(x: float, y: float, ax: float, ay: float, hx: float, hy: float, k := 1.0) -> bool:
 	var dx := hx - x
 	var dy := hy - y
-	return in_eclipse_at(dx * ax + dy * ay, -dx * ay + dy * ax)
+	return in_eclipse_sized(dx * ax + dy * ay, -dx * ay + dy * ax, k)
 
 
 ## A point of the shadow's own (u, v) on the floor, cast from (x, y) toward (ax, ay).
@@ -415,8 +437,9 @@ static func phantom_along(i: int, t: float) -> float:
 	return -1.0 if go < 0.0 else float(P["start"]) + go * float(P["speed"])
 
 
-## Whether phantom `i`, `t` seconds after the burst, from (x, y) aimed at (ax, ay), is over (hx, hy).
-static func phantom_over(x: float, y: float, ax: float, ay: float, i: int, t: float, hx: float, hy: float) -> bool:
+## Whether phantom `i`, `t` seconds after the burst, from (x, y) aimed at (ax, ay), is over (hx, hy) (within `half` either side of its
+## lane: BY HER PROFILE, her entry's "swarm.half"; else today's).
+static func phantom_over(x: float, y: float, ax: float, ay: float, i: int, t: float, hx: float, hy: float, half := -1.0) -> bool:
 	var P: Dictionary = data()["phantoms"]
 	var s := phantom_along(i, t)
 	if s < float(P["start"]) or s > float(P["long"]):
@@ -426,7 +449,7 @@ static func phantom_over(x: float, y: float, ax: float, ay: float, i: int, t: fl
 	var dy := hy - y
 	var along := dx * float(w[0]) + dy * float(w[1])
 	var across := -dx * float(w[1]) + dy * float(w[0])
-	return absf(along - s) <= float(P["reach"]) and absf(across) <= float(P["half"])
+	return absf(along - s) <= float(P["reach"]) and absf(across) <= (half if half >= 0.0 else float(P["half"]))
 
 
 ## artToWorld (game/act1_rules/moth.ts): a point of the art's (its own lengths: forward, to its left, up) on the floor, from (x, y)
@@ -724,13 +747,16 @@ static func warn_dots(g: Pen, pts: Array, k: float, t: float) -> void:
 
 ## HER SHADOW, cast from (x, y) along (ax, ay), `t` seconds into her Eyes' move (on after the blow too), (hx, hy) on the screen where
 ## he is (her eyes in it follow him), `clock` the screen's; `part` "floor" (the shadow, its edge, its eyes), "rising" (the darkness
-## rising out of it) or "all".
-static func draw_eclipse(g: Pen, at: Callable, x: float, y: float, ax: float, ay: float, t: float, hx: float, hy: float, clock: float, spot = null, part := "all") -> void:
+## rising out of it) or "all". BY HER PROFILE (her switch on, act3/moth.gd): `ksize` times its whole size (her entry's "eyes.size"), its
+## warning from `wmark` seconds in (her entry's "eyes.mark"), and `whole`: its warning drawn on the edge of its whole size as it
+## strikes, from its warning on, while it grows to it (today, on its edge as it grows).
+static func draw_eclipse(g: Pen, at: Callable, x: float, y: float, ax: float, ay: float, t: float, hx: float, hy: float, clock: float, spot = null, part := "all", ksize := 1.0, wmark := -1.0, whole := false) -> void:
 	var E: Dictionary = data()["eclipse"]
 	var after := t - float(E["hit"])
 	if t < float(E["grow"][0]) or after > float(E["after"]):
 		return
-	var s := eclipse_size(t)
+	var s := eclipse_size(t) * ksize
+	var warn_at: float = wmark if wmark >= 0.0 else float(E["warn"])
 	var lay := lay_of(at, x, y, ax, ay, 0.0)
 	var shapes := shadow_shapes(lay, s)
 	# (darkening as it grows; black as it strikes; gone up out of it after)
@@ -747,8 +773,9 @@ static func draw_eclipse(g: Pen, at: Callable, x: float, y: float, ax: float, ay
 	if on_floor and after < 0.0:
 		var edge := shadow_edge(S, lay)
 		rim(g, edge, _c("ghost", 4), 0.25, 1.0, 0.5, 9)
-		if t >= float(E["warn"]):
-			warn_dots(g, edge, _c01((t - float(E["warn"])) / (float(E["hit"]) - float(E["warn"]))), clock)
+		if t >= warn_at:
+			# (BY HER PROFILE, `whole`: on the edge of all it will strike, at its whole size, from its warning on)
+			warn_dots(g, shadow_edge(eclipse_shape(ksize), lay) if whole else edge, _c01((t - warn_at) / (float(E["hit"]) - warn_at)), clock)
 	# (darkness rising out of it as it waits: thin wisps; as it strikes, a whole wall of them, then motes going up)
 	var rims: Array = []
 	for w in S["wings"]:

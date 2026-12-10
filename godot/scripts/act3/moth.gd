@@ -30,6 +30,15 @@
 ##     stunned 3 s.
 ## What her blows leave and send: act3/moth_marks.gd, drawn by act3/moth_paint.gd; her numbers: assets/act3/moth.json
 ## (tools/godot_moth.ts); her pictures, taken in a move at a time (baked_figure.gd).
+##   BY HER PROFILE (boss_fear.gd "moth", docs/gameplay/bosses/moth_tuned.md; HER OWN SWITCH, LIVE, while it is off all is as above):
+##     each move's rate, after, cooldown, first, near, far and hit (act1.gd); her drift's `pace`. Each move still begins at the top
+##     of a beat and ends there: with no wait after a move ("after" 0) the next begins at once, at the top of the beat the last one
+##     ended on, and not a whole beat later. What her moves cover, each warning drawn at that size: the ghost wing's cone
+##     ("buffet.deg", degrees across, "buffet.tiles"), her shadow ("eyes.size", times its whole size today; its edge in the enemy's
+##     pink drawn at its whole size from its warning on, as it grows to it), her phantoms' lanes ("swarm.half", tiles either side
+##     of a lane), the Unwriting's band ("beat.wide", either side of the ring). When the ghost wing's cone, her shadow's edge and her
+##     phantoms' lanes are first marked, seconds of her move's clock ("buffet.mark", 0.25 today; "eyes.mark", "swarm.mark", 0.3). Her phantoms and the Unwriting's ring
+##     keep her move's clock (`r`, act3/moth_marks.gd). Each mark's blow is her move's (`fear_move`): "swarm", "beat".
 extends "res://scripts/act3/hc.gd"
 
 const MP := preload("res://scripts/act3/moth_paint.gd")
@@ -105,15 +114,20 @@ static func book_of(map) -> Dictionary:
 	return {"book": book, "at": at, "f": f}
 
 
-## Whether (h) is under the gust of a ghost wing from `at` along `f`.
-static func in_gust(at: Vector2, f: Vector2, h: Vector2) -> bool:
+## Whether (h) is under the gust of a ghost wing from `at` along `f` (`deg` across and `tiles` long: BY HER PROFILE, her switch on,
+## her entry's "buffet.deg" and "buffet.tiles"; else today's, the cone's).
+static func in_gust(at: Vector2, f: Vector2, h: Vector2, deg := -1.0, tiles := -1.0) -> bool:
 	var C: Dictionary = D()["cone"]
+	if deg < 0.0:
+		deg = float(C["deg"])
+	if tiles < 0.0:
+		tiles = float(C["tiles"])
 	var d := h.distance_to(at)
-	if d > float(C["tiles"]):
+	if d > tiles:
 		return false
 	if d < 1.2:
 		return true
-	return (h - at).dot(f) / d >= cos(((float(C["deg"]) / 2.0) * PI) / 180.0)
+	return (h - at).dot(f) / d >= cos(((deg / 2.0) * PI) / 180.0)
 
 
 ## The middle of her Hush's cloud, from `at` along `f`.
@@ -172,6 +186,11 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 	if perched() and not B.is_empty():
 		m.world = B["at"]
 		m.face = B["f"]
+	# (BY HER PROFILE, her switch on: down on the book she never sets off after him. Today, once he stands more than 5.4 tiles off
+	# (her gait's stopAt and slack) she sets off, cannot move (her drift is nothing there), and is held in her walk for good: she
+	# makes no move again, wherever he goes, and the fight is his for the hitting. The fight run found it)
+	if perched() and Fear.has(str(m.kind)) and (mode == "setOff" or mode == "walk" or mode == "halt"):
+		_to("stand")
 	# (the Hush she sheds over him, now and then, from her second phase)
 	var every: float = T("shed")["every"][ph]
 	if every > 0.0 and int(a1.get("toLand", 0)) == 0 and _id() != "moth:land":
@@ -253,9 +272,11 @@ func start(m, a: Dictionary, hero) -> void:
 	var mv: Dictionary = D()["moves"]
 	match id:
 		"moth:buffet":
+			# (BY HER PROFILE, her switch on: the cone as wide and as long as her entry's "buffet.deg", "buffet.tiles"; else today's)
 			var C: Dictionary = D()["cone"]
-			var b := (float(C["deg"]) / 2.0) * PI / 180.0
-			warn(m, id, float(mv["buffet"]["warn"][0]) - 0.2, a["hit"], [], [[-b, b, C["tiles"]]])
+			var b := (size_of(m, "buffet", "deg", float(C["deg"])) / 2.0) * PI / 180.0
+			# (and marked from so far into her move, her entry's "buffet.mark"; else today's)
+			warn(m, id, size_of(m, "buffet", "mark", float(mv["buffet"]["warn"][0]) - 0.2), a["hit"], [], [[-b, b, size_of(m, "buffet", "tiles", float(C["tiles"]))]])
 		"moth:dust":
 			warn(m, id, float(mv["dust"]["warn"][0]) - 0.2, a["hit"], [], [[-PI, PI, float(D()["cloud"]["tiles"]) / 2.0, D()["cloud"]["ahead"]]])
 		"moth:beat":
@@ -263,7 +284,16 @@ func start(m, a: Dictionary, hero) -> void:
 	if id == "moth:eyes" or id == "moth:swarm" or id == "moth:beat":
 		# (what her wind-up shows besides: the moon and her shadow; her phantoms' lanes and her copies shimmering off her; the
 		# chapter's pages tearing loose: act3/moth_marks.gd)
-		peril(m, "moth:show", m.world, {"dur": 1e9, "act": act, "act_id": id, "ax": a1.get("ax", w.x), "ay": a1.get("ay", w.y)})
+		var sh := {"dur": 1e9, "act": act, "act_id": id, "ax": a1.get("ax", w.x), "ay": a1.get("ay", w.y)}
+		# (BY HER PROFILE, her switch on: her shadow's edge drawn at its whole size from its warning (`ew`), that size (`es`), from
+		# so far into her move (`em`); her phantoms' lanes as wide as her entry's (`sh`), marked from so far in (`sm`); else today's)
+		if Fear.has(str(m.kind)):
+			sh["ew"] = 1
+			sh["es"] = size_of(m, "eyes", "size", 1.0)
+			sh["em"] = size_of(m, "eyes", "mark", float(D()["eclipse"]["warn"]))
+			sh["sh"] = size_of(m, "swarm", "half", float(D()["phantoms"]["half"]))
+			sh["sm"] = size_of(m, "swarm", "mark", float(D()["phantoms"]["warn"]))
+		peril(m, "moth:show", m.world, sh)
 
 
 func end(m, a: Dictionary, hero) -> void:
@@ -285,7 +315,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "gust", 0.9)
 			hero.kick(3.0)
 			peril(m, "moth:gust", m.world, {"fx": wf.x, "fy": wf.y, "dur": D()["gustFx"]["long"], "hit": 0.0})
-			if open_to(hero) and in_gust(m.world, wf, hero.world):
+			# (BY HER PROFILE, her switch on: as wide and as long as her entry's; else today's)
+			var C: Dictionary = D()["cone"]
+			if open_to(hero) and in_gust(m.world, wf, hero.world, size_of(m, "buffet", "deg", float(C["deg"])), size_of(m, "buffet", "tiles", float(C["tiles"]))):
 				blow(m, hero, a["dmg"])
 				# (thrown back by the wind, so far as the floor lets him)
 				var d: Vector2 = hero.world - m.world
@@ -310,15 +342,29 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var ay: float = a1.get("ay", wf.y)
 			sound(m, "gust", 0.7)
 			hero.kick(4.0)
-			peril(m, "moth:eclipse", m.world, {"fx": ax, "fy": ay, "dur": D()["eclipse"]["after"], "hit": 0.0})
-			if open_to(hero) and MP.in_eclipse(m.world.x, m.world.y, ax, ay, hero.world.x, hero.world.y):
+			# (BY HER PROFILE, her switch on: her shadow as big as her entry's "eyes.size", `es`; else today's)
+			var es := size_of(m, "eyes", "size", 1.0)
+			var ec := {"fx": ax, "fy": ay, "dur": D()["eclipse"]["after"], "hit": 0.0}
+			if es != 1.0:
+				ec["es"] = es
+			peril(m, "moth:eclipse", m.world, ec)
+			if open_to(hero) and MP.in_eclipse(m.world.x, m.world.y, ax, ay, hero.world.x, hero.world.y, es):
 				blow(m, hero, a["dmg"])
 		"moth:swarm":
 			if not crossed(t0, t1, hit):
 				return
 			# PHANTOMS: three of her, each down its lane, one after another (their mark strikes)
 			sound(m, "whirl", 0.8)
-			peril(m, "moth:phantoms", m.world, {"fx": a1.get("ax", wf.x), "fy": a1.get("ay", wf.y), "dur": D()["phantomsLong"], "hit": 0.0, "dmg": m._roll() * float(D()["phantoms"]["dmg"]), "a": 0})
+			# (BY HER PROFILE, her switch on: they glide on her move's clock, `r`, down lanes as wide as her entry's "swarm.half", `ph`;
+			# else as today. Their blow her move's, "swarm")
+			var pm := {"fx": a1.get("ax", wf.x), "fy": a1.get("ay", wf.y), "dur": D()["phantomsLong"], "hit": 0.0, "dmg": m._roll() * float(D()["phantoms"]["dmg"]), "a": 0,
+				"fear_move": "swarm", "of": m, "roll_k": _roll_k(m)}
+			if _rate() != 1.0:
+				pm["r"] = _rate()
+			var ph := size_of(m, "swarm", "half", float(D()["phantoms"]["half"]))
+			if ph != float(D()["phantoms"]["half"]):
+				pm["ph"] = ph
+			peril(m, "moth:phantoms", m.world, pm)
 		"moth:land":
 			if crossed(t0, t1, D()["land"]["touch"]):
 				sound(m, "slam", 0.6)
@@ -328,7 +374,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			sound(m, "gust", 1.0)
 			hero.kick(6.0)
-			peril(m, "moth:wave", m.world, {"dur": D()["waveFx"]["long"], "hit": 0.0, "dmg": m._roll() * float(a["dmg"])})
+			# (BY HER PROFILE, her switch on: the ring rolls out on her move's clock, `r`, its band as wide as her entry's "beat.wide",
+			# `bw`; else as today. Its blow her move's, "beat")
+			var wm := {"dur": D()["waveFx"]["long"], "hit": 0.0, "dmg": m._roll() * float(a["dmg"]), "fear_move": "beat", "of": m, "roll_k": _roll_k(m)}
+			if _rate() != 1.0:
+				wm["r"] = _rate()
+			var bw := size_of(m, "beat", "wide", float(T("beat")["wide"]))
+			if bw != float(T("beat")["wide"]):
+				wm["bw"] = bw
+			peril(m, "moth:wave", m.world, wm)
 
 
 func died(m) -> void:
@@ -365,3 +419,24 @@ func shown(m) -> Dictionary:
 ## The phase she is in, for the song's once a phase.
 func phase_now(m) -> int:
 	return phase_of(m)
+
+
+# --- BY HER PROFILE (boss_fear.gd "moth"; docs/gameplay/bosses/moth_tuned.md) ---
+
+## (her move's clock, `rate`, act1.gd start_act; 1 with her switch off)
+func _rate() -> float:
+	return float(act.get("rate", 1.0)) if act != null else 1.0
+
+
+## (BY HER PROFILE, her switch on: what a move of hers covers, `<move>.<key>` in her entry ("buffet.deg", "buffet.tiles", "eyes.size",
+## "swarm.half", "beat.wide"; and "buffet.mark", "eyes.mark", "swarm.mark"); else `dflt`, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))
+
+
+## (for the checks that weigh her blows at the top of their roll, rule 3c: how much harder a mark of hers, rolled as it is sent out,
+## would have been at the top of its roll; hero.gd blow_log, perils.gd `of`. Nothing in the fight reads it)
+static func _roll_k(m) -> float:
+	return float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0
