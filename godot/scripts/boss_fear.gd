@@ -65,7 +65,12 @@
 ## prince.gd: his darts between his blows "dartEvery" times as far apart; what his moves cover, "thrust.reach", "thrust.half",
 ## "masks.r", "dance.caught", "midnight.gap", each warning drawn at that size, marks17.gd; his masks' flight, the dance's partners
 ## and Midnight's chimes on his move's clock, its rings striking no further than they are drawn, its gap's swing "midnight.wander";
-## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today).
+## each mark's blow his move's, "masks", "dance", "midnight"; his phases and the great clock as today). THE QUEEN (floor 18; act1.gd;
+## gqueen.gd: what her moves cover, "comb.reach", "comb.half" (radians either side), "out.reach", "out.half" (the stab as she comes
+## out of her glass), "shatter.half" (each lane's half-width), each warning drawn at that size, the comb's and the stab's fans from
+## "comb.mark" and "out.mark" of her move's clock; how far behind him she comes out of her glass, "glass.behind"; Shatter's lanes and
+## glass on her move's clock, marks18.gd; the ring of mirrors' glass a blow of her move "ring"; after the ring, set on open floor if
+## her mirror stood off it; her reflections, her poison, the ring's eleven seconds and her phases as today).
 ## A boss acts by his entry only while his own switch (LIVE) is on.
 extends RefCounted
 
@@ -82,11 +87,12 @@ static var BOSS_FEAR := true
 ## (Recommended)”). The Censor (his blows covering more ground, part z): on, at his yes to his film (6 Dec 2026:
 ## “Yes, put him in (Recommended)”). The Princess (floor 16, part aa, her blows covering more ground): on, at his yes to her film
 ## (7 Dec 2026: “Yes, put her in (Recommended)”). The Prince (floor 17, part ab, his blows covering more ground): on, at his yes
-## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). (`WS_FEAR_ON=stag,eye` on for a run,
+## to his film (9 Dec 2026: “Yes, put him in (Recommended)”). The Queen (floor 18, docs/gameplay/bosses/gqueen_tuned.md, her blows
+## covering more ground): OFF, tuned and waiting for his yes to the film. (`WS_FEAR_ON=stag,eye` on for a run,
 ## `WS_FEAR_OFF=...` off; a check or the profile run turns one with `set_live`.)
 static var LIVE := {"chained": true, "headsman": true, "stag": true, "eye": true, "amalgam": true, "fleshmancer": true, "warden": true, "queen": true, "cantor": true,
 	"warchief": true, "mistwolf": true, "crier": true, "ratking": true, "scraper": true, "quill": true, "physician": true, "censor": true,
-	"princess": true, "prince": true}
+	"princess": true, "prince": true, "gqueen": false}
 ## (floor 9's side bosses, the Troll Chieftain and the Mist Wolf: elites in the files, not bosses, so their life multiplier is laid
 ## for their kinds by name: monster.gd setup)
 const SIDE := ["warchief", "mistwolf"]
@@ -419,6 +425,27 @@ const TABLE := {
 		"dance": {"rate": 2.9, "after": 0.05, "cooldown": 6.0, "hit": 0.85},
 		"waltz": {"rate": 1.5},
 		"midnight": {"after": 0.05, "hit": 1.0},
+	},
+	# THE QUEEN (floor 18, a CASTER): TUNED by Build in the fight run to her profile (docs/gameplay/bosses/gqueen_tuned.md; her
+	# blows covering more ground, the Troll Chieftain's way, part t). HER OWN SWITCH OFF (LIVE above) till his yes to the film.
+	# Wired through act1.gd (each move's rate, after, cooldown, first, near, far, hit, chain) and gqueen.gd (what her moves cover,
+	# each warning drawn at that size; Shatter's lanes and glass on her move's clock, marks18.gd; after the ring of mirrors, set on
+	# open floor if her mirror stood off it). Her comb x1.1, its fan drawn from the start of her move (0.73 s before the stab, from
+	# 0.64), at once again after (0.05 s, from 0.4), from 3.4 tiles off (2.7), 3.6 tiles long (2.9) and 1.4 radians either side
+	# (0.6), x0.9 on her blows (her basic); into her glass x1.5, every 4 s (8), first 3 s in (5), out of it 2.8 tiles behind him
+	# (3.4); the stab as she comes out x0.95, its fan drawn from the start (0.70 s, from 0.49), 5.2 tiles long (1.9) and 1.5
+	# radians either side (0.8), her comb at once after it (chain); Shatter x1.85 (its lanes 0.71 s before they burst, from
+	# 1.32), every 6 s (15), first 4 s in (11), each lane 1.4 tiles either side (0.89), x1.25 on her blows (her heaviest); her
+	# reflections x1.5, every 20 s (12); the ring of mirrors begun x1.5, every 36 s (22), first 18 s in (14), its eleven seconds,
+	# its mirrors and its glass as today; her blows x1.0, her life x1.8.
+	"gqueen": {
+		"life": 1.8, "hit": 1.0,
+		"comb": {"rate": 1.1, "after": 0.05, "mark": 0.0, "far": 3.4, "reach": 3.6, "half": 1.4, "hit": 0.9},
+		"glass": {"rate": 1.5, "after": 0.05, "cooldown": 4.0, "first": 3.0, "behind": 2.8},
+		"out": {"rate": 0.95, "after": 0.05, "mark": 0.0, "reach": 5.2, "half": 1.5, "chain": "comb"},
+		"shatter": {"rate": 1.85, "after": 0.05, "cooldown": 6.0, "first": 4.0, "half": 1.4, "hit": 1.25},
+		"reflect": {"rate": 1.5, "cooldown": 20.0},
+		"ring": {"rate": 1.5, "cooldown": 36.0, "first": 18.0},
 	},
 }
 

@@ -43,6 +43,13 @@
 ##       marked to the mask of his way passing him; the dance the ring where its partners snap shut round where he stood, from
 ##       their rising to the snap; Midnight each of its twelve rings, from its setting off from the clock to its rolling over him,
 ##       outside its gap (each a warning, as each toll is: _pc_masks, _pc_chime); his darts and his waltz strike nothing.
+##       The Queen (floor 18): her comb the fan before her (as gqueen.gd strikes it, its reach and width her profile's), from its
+##       fan marked on the floor to the stab; out of her glass behind him, the stab's fan before her, from its mark to the stab;
+##       Shatter's six lanes across her hall, from their lighting to the glass flying across them; her poison where the comb struck,
+##       ground that bites again and again, stepped out of but not counted (as the Rat King's swarm); the ring of mirrors' glass,
+##       hurled at him wherever he stands if he has not found her in 11 s: not walked out of (only his evade, or finding her), so
+##       not counted, read the moment before it flies. Her glass, her reflections (her hall's adds, as today) and her stun strike
+##       nothing. The ring's glass a blow of her move "ring" (_pair_mark).
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -83,6 +90,7 @@ const CE := preload("res://scripts/act2/censor.gd")
 const PR := preload("res://scripts/act3/princess.gd")
 const UFR := preload("res://scripts/act1/unfinished.gd")
 const PC := preload("res://scripts/act3/prince.gd")
+const GQ := preload("res://scripts/act3/gqueen.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -452,6 +460,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				print("BOSSPROFILE trace   the Queen: at %s, her spot (%.2f, %.2f), mode %s, wait %.2f, cds %s, roamT %.2f, sees him %s, home %s" % [str(boss.world),
 					float(boss.h2.a1.get("hx", 0.0)), float(boss.h2.a1.get("hy", 0.0)), boss.h2.mode, float(boss._cd), str(boss.h2.cds),
 					float(boss.h2.a1.get("roamT", -1.0)), str(boss.mgr.sees(boss.world, h.world)), str(boss.h2.a1.get("home", 0))])
+			if kind == "gqueen":
+				print("BOSSPROFILE trace   the Queen: at %s, mode %s, wait %.2f, cds %s, sees him %s, a1 %s, flow %s, clear %s" % [str(boss.world), boss.h2.mode, float(boss._cd),
+					str(boss.h2.cds), str(boss.mgr.sees(boss.world, h.world)), str(boss.h2.a1), str(boss.mgr.flow_dir(boss.world)), str(boss.mgr.clear(boss.world.x, boss.world.y, minf(boss.r, 0.42), false))])
 		# (his moves, begun and chained)
 		if act_now != null and not is_same(act_now, prev_act):
 			begun += 1
@@ -464,6 +475,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				group = {"mv": [_id_of(boss, act_now)], "took": 0.0, "top": 0.0, "fell": false}
 				groups.append(group)
 			act_now["_pn"] = 0
+			if OS.has_environment("WS_PROFILE_TRACE"):
+				var gqf: Dictionary = GQ.hall_frame(M) if kind == "gqueen" else {}
+				print("BOSSPROFILE trace %.2f begun %s, he %.1f tiles off%s" % [t, _id_of(boss, act_now), h.world.distance_to(boss.world),
+					(", he %.1f along her hall" % (h.world - Vector2(gqf["x"], gqf["y"])).dot(gqf["u"])) if not gqf.is_empty() else ""])
 			_act_danger(boss, act_now, t, dangers, warned)
 		if kind == "eye":
 			# (the Drowned Eye's moves are his fight's, not acts: read from it every frame, each counted as it begins)
@@ -508,7 +523,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince") else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince" or kind == "gqueen") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
@@ -1021,6 +1036,41 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"until": t + (hit + float(PC.MASKS["flight"])) / rate + 0.1}
 			_:
 				return
+	elif kind == "gqueen":
+		# (THE QUEEN, turned no more once a move is begun (act1.gd start_act); she walks not in it (the comb's stab carries her on
+		# only as it ends) but is shoved about by a hero pressed against her, so each fan is read round where she is: her comb the
+		# fan before her as gqueen.gd strikes it, from its fan on the floor (act3/marks16.gd, 0.16 s of her move's clock, or her
+		# profile's "comb.mark") to the stab; out of her glass (turned to him) the stab's fan, from its mark (0.18 s, or "out.mark") to
+		# the stab; Shatter's lanes across her hall (gqueen.gd in_lane, as wide as her profile's), from their lighting (0.3 s) to the
+		# glass flying across them. Her glass, her reflections, the ring rising and her stun strike nothing; the ring's glass is read
+		# from its mark (_mark_danger))
+		var f: Vector2 = boss.face
+		match id:
+			"gqueen:comb":
+				var hit := float(GQ.COMB["hit"])
+				var show: float = boss.h2.size_of(boss, "comb", "mark", float(GQ.COMB["warn"][0]) - 0.2) / rate
+				var reach: float = boss.h2.size_of(boss, "comb", "reach", float(GQ.COMB["reach"]))
+				var half: float = boss.h2.size_of(boss, "comb", "half", float(GQ.COMB["half"]))
+				d = {"shape": "fn", "fn": _gq_fan.bind(boss, f, reach + PAD, half + 0.1), "show": show, "len": hit / rate - show,
+					"until": t + (hit + 0.05) / rate}
+			"gqueen:out":
+				var hit := float(GQ.QN_OUT["hit"])
+				var show: float = boss.h2.size_of(boss, "out", "mark", float(GQ.QN_OUT["warn"][0]) - 0.2) / rate
+				var reach: float = boss.h2.size_of(boss, "out", "reach", float(GQ.GLASS["reach"]))
+				var half: float = boss.h2.size_of(boss, "out", "half", float(GQ.GLASS["half"]))
+				d = {"shape": "fn", "fn": _gq_fan.bind(boss, f, reach + PAD, half + 0.1), "show": show, "len": hit / rate - show,
+					"until": t + (hit + 0.05) / rate}
+			"gqueen:shatter":
+				var F := GQ.hall_frame(M)
+				if F.is_empty():
+					return
+				var sh: float = boss.h2.size_of(boss, "shatter", "half", float(GQ.SHATTER["half"])) + PAD
+				var show: float = (float(GQ.SHATTER["warn"][0]) - 0.2) / rate
+				var strike: float = (float(GQ.SHATTER["hit"]) + float(GQ.SHATTER["cross"])) / rate
+				d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return GQ.in_lane(F, q, sh), "show": show, "len": strike - show,
+					"until": t + strike + 0.05}
+			_:
+				return
 	elif kind == "warden":
 		# (THE WARDEN, of the old kind: his swing strikes all round him as far as it reaches (monster.gd _blow), from his wind-up to
 		# its end; his bolts a fan of seven aimed at the hero, read from his wind-up at where the hero is (and each bolt in its
@@ -1301,6 +1351,18 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					# them; how long till this one reaches him, read as he stands, `left_fn`)
 					d = {"shape": "fn", "fn": _pc_chime.bind(p), "show": show, "len": reach0 / sp, "until": t + show + float(PC.CHIME["reach"]) / sp + 0.1,
 						"label": "prince:midnight", "seen": t, "left_fn": _pc_left.bind(p, k)}
+				"gqueen:cloud":
+					# (THE QUEEN's poison where her comb struck: ground that bites whoever stands in it every half second while it lasts;
+					# stepped out of, not counted (not a blow of hers: poison apart))
+					var left: float = maxf(0.05, float(p["dur"]) - float(p["t"]))
+					d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(GQ.CLOUD["r"]) + PAD * 0.5, "len": left, "until": t + left,
+						"label": "gqueen:cloud", "quiet": true}
+				"gqueen:ring":
+					# (THE RING OF MIRRORS: if he has not found her as its time runs out, every mirror still whole hurls its glass at him
+					# wherever he stands: no way out but his evade as it flies (or finding her first), read the moment before; not counted)
+					var fly: float = float(GQ.RING["long"]) - float(p["t"])
+					d = {"shape": "fn", "fn": func(_q: Vector2) -> bool: return int(p["c"]) == 0, "show": maxf(0.0, fly - 0.4), "len": minf(0.4, fly),
+						"until": t + fly + 0.1, "label": "gqueen:ring", "quiet": true}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1597,6 +1659,20 @@ static func _pr_eleven(q: Vector2, p: Dictionary) -> bool:
 		if absf(vh - float(l["v"])) <= half and uh >= float(l["u0"]) - 0.3 and uh <= float(l["u1"]) + 0.3:
 			return true
 	return false
+
+
+## (THE QUEEN's comb, or her stab out of her glass, as gqueen.gd strikes it: before her (the way she faced as it began) within `rr`,
+## no more than `half` radians either side, round where she stands now; at her feet, whatever way)
+static func _gq_fan(q: Vector2, boss, f: Vector2, rr: float, half: float) -> bool:
+	if not is_instance_valid(boss):
+		return false
+	var r: Vector2 = q - boss.world
+	var d := r.length()
+	if d > rr:
+		return false
+	if d <= 0.6:
+		return true
+	return absf(f.angle_to(r)) <= half
 
 
 ## (THE PRINCE's masks, as act3/marks17.gd strikes them: a mask along each way of the fan from where he stood, out to 12 tiles,
