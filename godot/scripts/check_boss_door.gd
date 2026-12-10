@@ -67,7 +67,12 @@ func _tap(p: Vector2) -> void:
 	e.position = p * 2.0
 	e.pressed = true
 	M.get_viewport().push_input(e, true)
-	await _frames(3)
+	var tree: SceneTree = M.get_tree()
+	for i in 3:
+		await tree.process_frame
+		# (a tap that began the game again: this game is gone, and the check goes on in the new one)
+		if not is_instance_valid(M) or not M.is_inside_tree() or M._beginning_again:
+			return
 	var u := InputEventScreenTouch.new()
 	u.index = 0
 	u.position = p * 2.0
@@ -297,11 +302,13 @@ func _film_for(secs: float) -> void:
 
 func _film_room() -> void:
 	frame = 0
-	await _film_for(1.5)
+	await _film_for(2.5)
 	# (tapped: he walks to the door, and its list opens)
 	await _tap(M._touch.to_view(Door.AT) + Vector2(0, -30))
 	await _until(func(): return M.door_list != null, 10.0)
-	await _film_for(2.0)
+	if _list() != null:
+		_list().pointer = Vector2(-50, -50)
+	await _film_for(3.0)
 	var L = _list()
 	var b: Dictionary = _button(L, "wsboss")
 	var c: Vector2 = (b["r"] as Rect2).get_center()
@@ -315,7 +322,23 @@ func _film_room() -> void:
 
 
 func _film_fight() -> void:
-	await _film_for(11.0)
+	await _film_for(4.0)
+	# (and he fights back: a thumb's taps on the right of the screen, each a blow at the one the aim help is locked onto)
+	var V: Vector2 = M._touch.view_size()
+	for k in 18:
+		var e := InputEventScreenTouch.new()
+		e.index = 1
+		e.position = Vector2(V.x * 0.78, V.y * 0.55) * 2.0
+		e.pressed = true
+		M.get_viewport().push_input(e, true)
+		await _film_for(0.1)
+		var u := InputEventScreenTouch.new()
+		u.index = 1
+		u.position = e.position
+		u.pressed = false
+		M.get_viewport().push_input(u, true)
+		await _film_for(0.4)
+	await _film_for(0.0)
 	var out := []
 	var code := OS.execute("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "30", "-i", dir + "/film/%04d.jpg", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart", dir + "/door_film.mp4"], out, true)
 	print("BOSSDOOR film: %d frames, ffmpeg %d %s" % [frame, code, out])

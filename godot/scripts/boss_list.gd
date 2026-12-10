@@ -119,7 +119,10 @@ func layout() -> Dictionary:
 	var y := top + 6.0
 	var title_y := y
 	y += 10.0
-	var lines := PF.wrap("Fight any boss with a strong hero of your class. You can fall here. Win or fall, you come back here. Nothing is saved.", x1 - x0 - 16.0, "small")
+	var pitch := "Fight any boss with a strong hero of your class. You can fall here. Win or fall, you come back here. Nothing is saved."
+	if Door.all().any(func(b): return Door.waiting_tuned(str(b[0]))):
+		pitch += " TUNED: his newest tuning, not in the game yet."
+	var lines := PF.wrap(pitch, x1 - x0 - 16.0, "small")
 	var lines_y := y
 	y += 7.0 * lines.size() + 4.0
 	var per := 0
@@ -228,7 +231,7 @@ func _draw() -> void:
 		for ln in lines:
 			_text(ln, floorf(r.position.x + r.size.x / 2.0), ty, white, {"align": "center", "font": font})
 			ty += lh
-		var subc: Color = (T["accent"] if b["tuned"] else T["dim"]) if not b["finale"] else (T["accent"] if b["tuned"] else Color(P["white"], 0.8))
+		var subc: Color = (T["accent"] if b["tuned"] else T["dim"]) if not b["finale"] else Color(P["white"], 0.85)
 		_text(sub, floorf(r.position.x + r.size.x / 2.0), ty + 1.0, subc, {"align": "center", "font": "small"})
 	var bk: Rect2 = L["back"]
 	var hb := bk.has_point(mouse)
