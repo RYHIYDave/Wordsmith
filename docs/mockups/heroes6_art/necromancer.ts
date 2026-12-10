@@ -6,13 +6,13 @@
 //
 //   <outdir>/NN_front.png, NN_back.png   each look (transparent where she is not)
 //   <outdir>/brawler_front.png           the sculpted Brawler, the same canvas
-//   <outdir>/looks.json                  each look's number, name and line
+//   <outdir>/looks.json                  each look's number, name and line, and where the middle of her face is
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { Px } from '../../../src/engine/px';
-import { QUEEN_LOOKS, sculptQueen } from '../../../src/dev/sculpt_necromancer';
+import { QUEEN_LOOKS, queenFaceAt, sculptQueen } from '../../../src/dev/sculpt_necromancer';
 import { sculptBrawler } from '../../../src/dev/sculpt_classes';
 
 /** A picture as a PNG with its alpha (where nothing is, clear). */
@@ -60,5 +60,5 @@ for (const look of QUEEN_LOOKS) {
   }
 }
 writeFileSync(join(out, 'brawler_front.png'), png(sculptBrawler('front').px));
-writeFileSync(join(out, 'looks.json'), JSON.stringify(QUEEN_LOOKS.map((l) => ({ id: l.id, name: l.name, line: l.line })), null, 1));
+writeFileSync(join(out, 'looks.json'), JSON.stringify(QUEEN_LOOKS.map((l) => ({ id: l.id, name: l.name, line: l.line, face: queenFaceAt(l).map((v) => Math.round(v)) })), null, 1));
 console.log('painted in', Date.now() - t0, 'ms');

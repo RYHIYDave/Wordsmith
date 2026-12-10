@@ -19,7 +19,7 @@ import type { Ramp } from '../art/kit';
 import { CYAN } from '../art/kit';
 import { FRIEND_RIM } from '../art/hero3_knight';
 import { HEAD_B } from '../art/moves3';
-import { CANVAS3 } from '../art/skin';
+import { CANVAS3, viewOf } from '../art/skin';
 import type { GameView, PaintView } from '../art/skin';
 import { add, buildOf, cross, lerp3, mul, norm, solve, standing, sub } from '../art/skeleton';
 import type { Bones, Build, Posed, Shape, V3 } from '../art/skeleton';
@@ -35,6 +35,32 @@ import { fireFoot, handFire } from './sculpt_warlock';
 
 /** Her skin: cold, pale, a little lilac in its shadow (the dead's queen; no warmth in it). */
 export const SKIN_COLD: Ramp = ['#262238', '#4c4664', '#8884a2', '#bebcd4', '#eae8f4'];
+
+/**
+ * HER FACE'S SKIN (his question of the ten looks, 10 Dec 2026: “Why doesn’t she have a face?”): the face is painted in three
+ * tones of its own and a fourth for the light's catch (the ridge of her nose, her cheekbone), never white all over, so the
+ * dark of her eyes, brows and lips stands out on it. Three skins to pick from: pale (ivory, cool), deathly (grey-lilac),
+ * ashen (grey, a little green in its shadow). A living woman's, not a skull's.
+ */
+export const FACE_PALE: Ramp = ['#3a304a', '#7c7092', '#b2a8c2', '#dcd4e4', '#f6f0f6'];
+export const FACE_DEATHLY: Ramp = ['#302a44', '#686284', '#9c96b4', '#c8c4da', '#eceaf4'];
+export const FACE_ASHEN: Ramp = ['#2c3036', '#646a70', '#9a9ea2', '#c6c8c8', '#eaeae6'];
+
+/**
+ * HOW HER FACE IS DRAWN, look by look: `skin` (above); `eyes`, cyan-lit (a soul's light in them, the friend's) or dark-lidded
+ * (black lids and lashes, the eye dark under them); `lips`, their colour (the upper lip; the lower a tone lighter);
+ * `paint`, what is painted on her face (never over her eyes or mouth): `none`; `tear`, a black tear run down from her left
+ * eye; `mask`, a band of black across her eyes as a raven's (her eyes lit inside it); `lids`, her lids painted plum up to
+ * her brows; `chin`, a line of bone-white down her lips to her chin; `ash`, streaks of ash down her cheeks.
+ */
+export interface QueenFace {
+  skin: Ramp;
+  eyes: 'cyan' | 'dark';
+  lips: string;
+  paint: 'none' | 'tear' | 'mask' | 'lids' | 'chin' | 'ash';
+  /** Her brows' colour (dark whatever her hair: they must read on the pale of her face). */
+  brow: string;
+}
 /** Bone: a cool ivory, never gold. */
 export const BONE_Q: Ramp = ['#2a2632', '#58525e', '#9a9488', '#d2ccbc', '#f4f0e4'];
 /** The scythe's blade: pale steel gone the colour of bone. */
@@ -105,7 +131,14 @@ export interface QueenLook {
   haft: HaftKind;
   /** Her skin, if not the cold pale of the rest. */
   skinRamp?: Ramp;
+  /** Her face (QueenFace, above). */
+  face: QueenFace;
 }
+
+const PLUM_LIPS = '#4a2648';
+const F = (skin: Ramp, eyes: QueenFace['eyes'], lips: string, paint: QueenFace['paint'] = 'none', brow = '#241c30'): { face: QueenFace } => ({
+  face: { skin, eyes, lips, paint, brow },
+});
 
 const T = (tall: number, shoulders: number, waist: number, hips: number, legs = 1.06): Pick<QueenLook, 'tall' | 'shape'> => ({
   tall: tall + 2,
@@ -117,61 +150,61 @@ export const QUEEN_LOOKS: QueenLook[] = [
     id: '01', name: 'Bone-Crown Queen',
     line: 'As he picked her: the black-teal gown, a corset of ribs, seven long bones fanned for a crown, her ash hair long; a crescent scythe.',
     ...T(60, 0.9, 0.76, 1.02), gown: GOWN_TEAL, trim: BONE_Q, panel: null, hair: ASH_HAIR, hairKind: 'long', crown: 'fan', ribs: 4,
-    shoulders: 'clavicle', collar: 'none', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 6.5, train: 0, cape: false, belt: 'cord', blade: 'crescent', haft: 'knuckle',
+    shoulders: 'clavicle', collar: 'none', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 6.5, train: 0, cape: false, belt: 'cord', blade: 'crescent', haft: 'knuckle', ...F(FACE_PALE, 'cyan', PLUM_LIPS),
   },
   {
     id: '02', name: 'Widow Queen',
     line: 'In mourning: a narrow slate gown with a train, a black veil from a slender crown over her head to her knees; a slender blade.',
     ...T(61, 0.86, 0.74, 1.0, 1.08), gown: GOWN_SLATE, trim: GOWN_BLACK, panel: null, hair: BLACK_HAIR, hairKind: 'veil', crown: 'slender', ribs: 3,
-    shoulders: 'none', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'column', flare: 3.5, train: 7, cape: false, belt: 'cord', blade: 'slender', haft: 'plain',
+    shoulders: 'none', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'column', flare: 3.5, train: 7, cape: false, belt: 'cord', blade: 'slender', haft: 'plain', ...F(FACE_PALE, 'cyan', '#46203e', 'tear'),
   },
   {
     id: '03', name: 'Ossuary Regent',
     line: 'A mantle of vertebrae over her shoulders, a crown of branching antler-bones, a haft of spine; a long straight blade.',
     ...T(60, 0.94, 0.78, 1.02), gown: GOWN_DEEP, trim: BONE_Q, panel: TEAL_LINE, hair: ASH_HAIR, hairKind: 'sleek', crown: 'antler', ribs: 4,
-    shoulders: 'vertebrae', collar: 'none', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 6.5, train: 0, cape: false, belt: 'cord', blade: 'long', haft: 'spine',
+    shoulders: 'vertebrae', collar: 'none', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 6.5, train: 0, cape: false, belt: 'cord', blade: 'long', haft: 'spine', ...F(FACE_ASHEN, 'cyan', '#36283a'),
   },
   {
     id: '04', name: 'Frost Sovereign',
     line: 'A wide bell of frost-teal, a short cape on her shoulders, a silver braid, a ring of finger-bones for a crown; a broad blade.',
     ...T(59, 0.88, 0.76, 1.04), gown: GOWN_FROST, trim: BONE_Q, panel: null, hair: SILVER_HAIR, hairKind: 'braid', crown: 'finger', ribs: 4,
-    shoulders: 'capelet', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'bell', flare: 9.5, train: 0, cape: false, belt: 'cord', blade: 'broad', haft: 'wrapped',
+    shoulders: 'capelet', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'bell', flare: 9.5, train: 0, cape: false, belt: 'cord', blade: 'broad', haft: 'wrapped', ...F(FACE_PALE, 'cyan', '#5a5272', 'none', '#3a4458'),
   },
   {
     id: '05', name: 'Shadow-Plum Queen',
     line: 'Deep indigo, a skull at her belt, a crown of bones arched into a cage over a cyan soul; a toothed blade.',
     ...T(60, 0.9, 0.74, 1.02), gown: GOWN_INDIGO, trim: BONE_Q, panel: null, hair: BLACK_HAIR, hairKind: 'long', crown: 'cage', ribs: 4,
-    shoulders: 'clavicle', collar: 'none', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 6.5, train: 0, cape: false, belt: 'skull', blade: 'jagged', haft: 'knuckle',
+    shoulders: 'clavicle', collar: 'none', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 6.5, train: 0, cape: false, belt: 'skull', blade: 'jagged', haft: 'knuckle', ...F(FACE_PALE, 'dark', PLUM_LIPS, 'lids'),
   },
   {
     id: '06', name: 'Raven Queen',
     line: 'Black, a collar of dark feathers round her shoulders, a crown of tall straight spikes; a skull at the root of her blade.',
     ...T(61, 0.88, 0.75, 1.0, 1.08), gown: GOWN_BLACK, trim: TEAL_LINE, panel: null, hair: BLACK_HAIR, hairKind: 'sleek', crown: 'spikes', ribs: 4,
-    shoulders: 'feathers', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'mermaid', flare: 6.0, train: 0, cape: false, belt: 'cord', blade: 'skull', haft: 'plain',
+    shoulders: 'feathers', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'mermaid', flare: 6.0, train: 0, cape: false, belt: 'cord', blade: 'skull', haft: 'plain', ...F(FACE_DEATHLY, 'cyan', '#1a1622', 'mask'),
   },
   {
     id: '07', name: 'Ash-Shroud Queen',
     line: 'A shroud of grey ash torn at the hem, wild white hair under a crown of crooked thorn-bones; a blade bent like the new moon.',
     ...T(60, 0.88, 0.78, 1.04), gown: GOWN_ASH, trim: GRAVE, panel: null, hair: WHITE_HAIR, hairKind: 'loose', crown: 'thorn', ribs: 3,
-    shoulders: 'none', collar: 'none', sleeves: 'bell', hem: 'tatter', cut: 'flare', flare: 7.0, train: 0, cape: false, belt: 'cord', blade: 'moon', haft: 'knuckle',
+    shoulders: 'none', collar: 'none', sleeves: 'bell', hem: 'tatter', cut: 'flare', flare: 7.0, train: 0, cape: false, belt: 'cord', blade: 'moon', haft: 'knuckle', ...F(FACE_ASHEN, 'cyan', '#3a3038', 'ash', '#3a3840'),
   },
   {
     id: '08', name: 'Horned Countess',
     line: 'Bare shoulders over a corset of ribs, long black gloves, two great horns curled up from her crown; a long thin blade.',
     ...T(59, 0.88, 0.72, 1.04), gown: GOWN_TEAL, trim: GOWN_BLACK, panel: null, hair: ASH_HAIR, hairKind: 'long', crown: 'horns', ribs: 5,
-    shoulders: 'bare', collar: 'none', sleeves: 'gloves', hem: 'plain', cut: 'mermaid', flare: 6.0, train: 0, cape: false, belt: 'cord', blade: 'thin', haft: 'plain',
+    shoulders: 'bare', collar: 'none', sleeves: 'gloves', hem: 'plain', cut: 'mermaid', flare: 6.0, train: 0, cape: false, belt: 'cord', blade: 'thin', haft: 'plain', ...F(FACE_PALE, 'dark', '#5a1e3c'),
   },
   {
     id: '09', name: 'Gravecloth Abbess',
     line: 'Bound in grave-linen over the gown, her hair up, a halo of bones behind her head, small skulls at her hip; a hooked blade.',
     ...T(60, 0.9, 0.78, 1.04), gown: GOWN_DEEP, trim: GRAVE, panel: GRAVE, hair: ASH_HAIR, hairKind: 'bun', crown: 'halo', ribs: 3,
-    shoulders: 'none', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'column', flare: 6.5, train: 0, cape: false, belt: 'chain', blade: 'hook', haft: 'wrapped',
+    shoulders: 'none', collar: 'none', sleeves: 'tight', hem: 'plain', cut: 'column', flare: 6.5, train: 0, cape: false, belt: 'chain', blade: 'hook', haft: 'wrapped', ...F(FACE_ASHEN, 'dark', '#4e3e4c', 'chin'),
   },
   {
     id: '10', name: 'Barrow Empress',
     line: 'The tallest crown, a standing collar of bone, a long cape and a train; a war-scythe of two blades, one under the other.',
     ...T(62, 0.92, 0.76, 1.02, 1.08), gown: GOWN_TEAL, trim: BONE_Q, panel: TEAL_LINE, hair: SILVER_HAIR, hairKind: 'long', crown: 'tall', ribs: 4,
-    shoulders: 'clavicle', collar: 'bone', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 7.0, train: 8, cape: true, belt: 'skull', blade: 'double', haft: 'knuckle',
+    shoulders: 'clavicle', collar: 'bone', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 7.0, train: 8, cape: true, belt: 'skull', blade: 'double', haft: 'knuckle', ...F(FACE_DEATHLY, 'cyan', PLUM_LIPS),
   },
 ];
 
@@ -180,19 +213,29 @@ export const QUEEN_LOOKS: QueenLook[] = [
 
 /** How big her hands are: as the Tinkerer's, a fist over half her head across. */
 export const QUEEN_HAND = 1.42;
+/**
+ * How big her head is, times the heroes' (art/moves3.ts HEAD_B, the rulebook's “a third bigger than life, so faces and helms
+ * read”): 1.18, as the Tinkerer's 1.16 and a little over (she is taller), so her face reads beside the Brawler's at the
+ * game's size (it was 1.1, and her face under her hair and crown was a smear: his “Why doesn’t she have a face?”, 10 Dec 2026).
+ */
+export const QUEEN_HEAD = 1.18;
 /** The soul in her palm: its size (art: dev/sculpt_warlock.ts handFire). */
 export const QUEEN_SOUL = { size: 2.0, t: 0.3 };
 
 export function queenBody(look: QueenLook): Build {
-  return buildOf(look.tall, HEAD_B * 1.1, look.shape);
+  return buildOf(look.tall, HEAD_B * QUEEN_HEAD, look.shape);
 }
 
-/** TALL AND STILL: her weight on her right foot, turned a little to us, her chin up; the scythe planted at her right, her left palm open before her. */
+/**
+ * TALL AND STILL: her weight on her right foot, turned a little to us, her chin up; the scythe planted at her right, her left
+ * palm open before her. Her face turned to us as far as the Brawler's is (faceTurn -32: it was -20, and her far eye lay on
+ * the edge of her face) and her chin a little higher (faceUp 10: the camera, looking down, sees her face, not the top of her head).
+ */
 export function queenStance(B: Build): Bones {
   const t = B.tall / 60;
   return {
     ...standing(B),
-    yaw: -14, twist: 8, bend: -2, side: -2, faceTurn: -20, faceUp: 6, faceTilt: -4,
+    yaw: -14, twist: 8, bend: -2, side: -2, faceTurn: -32, faceUp: 10, faceTilt: -2,
     lfx: 1.8 * t, lfy: 1.0 * t, lft: 14, rfx: -1.4 * t, rfy: -0.6 * t, rft: -10,
     rhIn: 2, rhx: 3.0 * t, rhy: -15.0 * t, rhz: 41.0 * t, re: 0,
     lhIn: 0, lhx: 7.0 * t, lhy: 3.0 * t, lhz: -10.5 * t, le: 26,
@@ -202,6 +245,99 @@ export function queenStance(B: Build): Bones {
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const flat = (v: V3): V3 => norm([v[0], v[1], 0]);
 const Z: V3 = [0, 0, 1];
+
+// ---------------------------------------------------------------------------------------------
+// HER FACE
+
+/** Where a point of her falls on her picture (CANVAS3, her floor point at its anchor), as `draw` puts it. */
+export function seenAt(view: PaintView, p: V3): readonly [number, number] {
+  const { rows } = viewOf(view);
+  return [CANVAS3.ax + dot(rows[0], p), CANVAS3.ay + dot(rows[1], p)];
+}
+
+/** Where the middle of her face falls on her picture, standing (to lay her face out close up). */
+export function queenFaceAt(look: QueenLook, view: GameView = 'front'): readonly [number, number] {
+  const B = queenBody(look);
+  const s = solve(B, queenStance(B) as Posed);
+  const [hf, , hu] = s.face;
+  return seenAt(view, add(s.head, add(mul(hf, B.headR[0] * 0.9), mul(hu, B.headR[2] * -0.2))));
+}
+
+/** A colour `k` of the way to white (k < 0: toward black). */
+function tint(c: string, k: number): string {
+  const n = parseInt(c.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)));
+  return '#' + ch.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * HER FACE, DRAWN (his question, 10 Dec 2026: “Why doesn’t she have a face?”): at this size a face is a few pixels, so it is
+ * drawn as the Brawler's is (dev/sculpt_classes.ts brawlerFace), marks put on where their point is seen: each eye a dark
+ * lid over it and the eye under it (lit cyan, or dark), its brow over it, level and cold, its inner end a little low; the
+ * shadow beside her nose and under it; her lips, the upper dark, the lower a tone lighter; and what is painted on her face.
+ * `hat` a point on her head: forward, to her left, up, in her head's own measure.
+ */
+function queenFace(sc: Sculpt, fc: QueenFace, hat: (fw: number, lf: number, up: number) => V3, seen: (p: V3) => readonly [number, number]): void {
+  const FS = fc.skin;
+  const LID = '#120a1a';
+  const lit = fc.eyes === 'cyan';
+  // HER EYES, as a pair: the one on the picture's left and the one on its right, each two pixels across (its inner pixel
+  // where its point falls, its outer one out from it), set on one row and two pixels apart (the bridge of her nose between
+  // them), so a turn of her head never leaves one a pixel higher than the other or the pair run together
+  const eyes = [1, -1].map((side) => {
+    const p = hat(0.86, side * 0.36, 0.02);
+    const [x, y] = seen(p);
+    return { p, x: Math.floor(x), y: Math.floor(y) };
+  }).sort((a, b) => a.x - b.x);
+  const row = Math.floor((eyes[0].y + eyes[1].y) / 2 + 0.5);
+  const inner = [eyes[0].x, Math.max(eyes[0].x + 3, Math.min(eyes[0].x + 4, eyes[1].x))];
+  const at = (e: number, c: string, dx: number, dy: number, wd = 1, ht = 1): void => {
+    // (a mark `dx`, `dy` pixels from eye `e`'s inner pixel on the eyes' row)
+    sc.mark(eyes[e].p, c, wd, ht, inner[e] - eyes[e].x + dx, row - eyes[e].y + dy, 1.6);
+  };
+  if (fc.paint === 'mask') {
+    // a band of black across her eyes from temple to temple, as a raven's (her eyes lit inside it)
+    at(0, '#0c0a14', -3, -1, inner[1] - inner[0] + 7, 2);
+  }
+  for (const e of [0, 1]) {
+    // (`o` the way out from her nose: left on the picture's left eye, right on its right)
+    const o = e === 0 ? -1 : 1;
+    const out = e === 0 ? -1 : 0;
+    if (fc.paint === 'lids') {
+      // her lids painted plum up to her brows
+      at(e, '#5a2a5e', out, -2, 2);
+      at(e, '#5a2a5e', 2 * o, -2);
+    }
+    // the lid over it, dark, its lash flicked out past its outer corner
+    at(e, LID, out, -1, 2);
+    at(e, LID, 2 * o, -1);
+    // the eye: lit, a soul's cyan with its bright heart toward her nose; or dark under a heavy lid, the white of it outward
+    if (lit) {
+      at(e, CYAN[2], o, 0);
+      at(e, CYAN[3], 0, 0);
+    } else {
+      at(e, '#2a1a34', 0, 0);
+      at(e, FS[4], o, 0);
+    }
+    // the brow over it, arched: level over the eye, its tail down past its outer corner; a row of skin between them
+    at(e, fc.brow, out, -3, 2);
+    at(e, fc.brow, 2 * o, -2);
+  }
+  // the shadow beside her nose, away from the light, and under its tip
+  sc.mark(hat(0.95, 0.14, -0.16), FS[1]);
+  sc.mark(hat(0.97, 0.02, -0.3), FS[1]);
+  // her lips: the upper dark, the lower a tone lighter and a little narrower
+  const mouth = hat(0.95, 0.02, -0.48);
+  sc.mark(mouth, fc.lips, 3, 1, -1, 0);
+  sc.mark(mouth, tint(fc.lips, 0.3), 2, 1, -1, 1);
+  // what is painted on her face
+  if (fc.paint === 'tear') at(0, '#0c0a14', -1, 1, 1, 3);
+  if (fc.paint === 'chin') sc.mark(mouth, '#ece6d6', 1, 2, 0, 2);
+  if (fc.paint === 'ash') {
+    at(0, FS[1], -1, 2, 1, 2);
+    at(1, FS[1], 1, 2, 1, 2);
+  }
+}
 
 // ---------------------------------------------------------------------------------------------
 // HER
@@ -221,17 +357,32 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   const farArm = (piece: string): boolean => (piece.endsWith('L') ? farSide(w, s.elbowL) : piece.endsWith('R') ? farSide(w, s.elbowR) : false);
   const H = QUEEN_HAND;
 
-  // HER SKIN: cold and pale; the face a tone lighter where it turns to the light
+  // HER SKIN: cold and pale. HER FACE (his “Why doesn’t she have a face?”, 10 Dec 2026) painted in its own three tones, lit
+  // from the upper left: her brow and the cheek toward the light light, the far cheek and under her cheekbones in shadow,
+  // under her jaw darkest; the light's catch on the ridge of her nose and her near cheekbone
+  const FS = look.face.skin;
   const skin = sc.mat({
-    ramp: look.skinRamp ?? SKIN_COLD,
+    ramp: look.skinRamp ?? FS,
     paint: (h) => {
       if (h.prim.piece === 'head' && h.prim.tag !== 'neck') {
         const [a, b, c] = onHead(w, h.p);
-        // (the hollow under her cheekbone)
-        if (a > 0.45 && Math.abs(b) > 0.42 && c < -0.18 && c > -0.5) return shadeOf(SKIN_COLD, h.tone - 1);
-        if (a > 0.25) return shadeOf(SKIN_COLD, h.tone + 1);
+        if (a < 0.15) return shadeOf(FS, Math.min(2, h.tone));
+        let k = Math.max(1, Math.min(3, h.tone));
+        // (her left, away from the light: in shadow)
+        if (b > 0.6) k = Math.min(k, 1);
+        else if (b > 0.34) k = Math.min(k, 2);
+        // (her brow and her near cheek, to the light)
+        else if (c > 0.18 || (b < -0.2 && c > -0.45)) k = Math.max(k, 3);
+        else k = Math.max(k, 2);
+        // (the hollow under each cheekbone, and under her jaw)
+        if (Math.abs(b) > 0.42 && c < -0.22 && c > -0.6) k -= 1;
+        if (c < -0.74) k = 1;
+        // (the light's catch: the ridge of her nose, her near cheekbone)
+        if (a > 0.9 && Math.abs(b) < 0.12 && c < 0.12 && c > -0.26) k = 4;
+        if (b < -0.34 && b > -0.62 && c > -0.22 && c < -0.06) k = 4;
+        return shadeOf(FS, Math.max(1, k));
       }
-      return farArm(h.prim.piece) ? shadeOf(SKIN_COLD, h.tone - 1) : null;
+      return farArm(h.prim.piece) ? shadeOf(FS, h.tone - 1) : null;
     },
   });
   womanBody(sc, w, skin);
@@ -239,13 +390,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   const [hf, hl, hu] = s.face;
   const R = B.headR;
   const hat = (fw2: number, lf: number, up: number): V3 => add(s.head, add(mul(hf, R[0] * fw2), add(mul(hl, R[1] * lf), mul(hu, R[2] * up))));
-  // HER FACE: cyan eyes in dark sockets, thin dark brows level and cold, dark lips
-  for (const side of [1, -1]) {
-    sc.mark(hat(0.86, side * 0.36, 0.04), '#1a1430', 2, 1, side > 0 ? 0 : -1, 0);
-    sc.mark(hat(0.86, side * 0.36, 0.04), CYAN[3]);
-    sc.mark(hat(0.9, side * 0.42, 0.3), shadeOf(look.hair, 0), 2, 1, side > 0 ? 0 : -1, 0);
-  }
-  sc.mark(hat(0.94, 0, -0.44), '#3a2a48', 2, 1, -1, 0);
+  queenFace(sc, look.face, hat, (p) => seenAt(pv, sc.at(p)));
 
   const t = tailorFor(sc, w, 0.86);
   const bone = sc.mat({ ramp: BONE_Q, paint: (h) => (h.prim.tag === 'socket' ? '#1a1424' : null) });
@@ -557,14 +702,18 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
     },
   });
   {
+    // (her hairline drawn back off her brow, so her face is seen whole from above as the camera sees her (his “Why doesn’t
+    // she have a face?”): the cap of it cut back at her brow; and the back of her head under it all hair, down to her nape)
     const capCut = (() => {
-      const n = norm(add(mul(hf, 1), mul(hu, -0.5)));
-      return [{ n, o: dot(n, hat(0.36, 0, 0.3)) }];
+      const n = norm(add(mul(hf, 1), mul(hu, -0.7)));
+      return [{ n, o: dot(n, hat(0.2, 0, 0.45)) }];
     })();
-    sc.ell(hair, 'head', hat(-0.12, 0, 0.14), [mul(hf, R[0] * 0.95), mul(hl, R[1] * 0.97), mul(hu, R[2] * 0.88)], 0.6, { tag: 'cap', cuts: capCut });
-    // parted in the middle, swept down over her temples to behind her ears
+    const capAxes = [mul(hf, R[0] * 0.95), mul(hl, R[1] * 0.97), mul(hu, R[2] * 0.88)] as const;
+    sc.ell(hair, 'head', hat(-0.12, 0, 0.14), capAxes, 0.6, { tag: 'cap', cuts: capCut });
+    sc.ell(hair, 'head', hat(-0.12, 0, 0.14), capAxes, 0.6, { tag: 'cap', cuts: [{ n: hf, o: dot(hf, hat(-0.02, 0, 0)) }] });
+    // parted in the middle, swept back from her brow over her temples to behind her ears (off her face: they hid her brows)
     for (const side of [1, -1]) {
-      sc.cone(hair, 'head', hat(0.42, side * 0.3, 0.62), hat(0.2, side * 0.86, -0.05), 1.1, 1.0, 0.6, { tag: 'sweep' });
+      sc.cone(hair, 'head', hat(0.3, side * 0.28, 0.8), hat(-0.02, side * 0.9, 0.02), 1.0, 0.9, 0.6, { tag: 'sweep' });
     }
     const back = (k: number, out = 0): V3 => {
       // a point down her back: k 0 the back of her head to 1 her waist
@@ -669,23 +818,24 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
       const vb: V3 = add(add(t.pel.c, mul(fw, -(rTop + 1.2))), [0, 0, -13]);
       const vcut = { n: fw, o: dot(fw, s.neck) - 0.6 };
       sc.cone(veil, 'veil', va, vb, R[1] * 1.05, B.shoulderHalf * 1.05, 1.0, { tag: 'drape', cuts: [vcut] });
-      // (over her head and falling to her shoulders all round, open before her face)
+      // (over her head and falling to her shoulders all round, open before her whole face, brow to chin)
       const crownP = hat(-0.15, 0, 0.55);
       const shoulders = add(s.neck, add(mul(u, -2.6), mul(f, -1.0)));
       sc.cone(veil, 'veil', crownP, shoulders, R[1] * 1.2, B.shoulderHalf * 0.95, 1.2, { tag: 'veilhood' });
-      sc.ell(veil, 'veil', hat(0.95, 0, -0.1), [mul(hf, R[0] * 0.75), mul(hl, R[1] * 0.78), mul(hu, R[2] * 0.95)], 0.6, { carve: true });
+      sc.ell(veil, 'veil', hat(0.98, 0, 0.0), [mul(hf, R[0] * 0.82), mul(hl, R[1] * 0.88), mul(hu, R[2] * 1.02)], 0.6, { carve: true });
     }
   }
 
   // THE CROWN OF BONES
   {
-    // (on her veil, if she wears one: up and out over it)
+    // (worn high on her head, over her hair and off her brow, so her face is seen whole under it; on her veil, if she wears
+    // one: up and out over it)
     const veiled = look.hairKind === 'veil';
-    const ringUp = veiled ? 0.72 : 0.52;
-    const ringOut = veiled ? 1.12 : 1.0;
+    const ringUp = veiled ? 0.72 : 0.88;
+    const ringOut = veiled ? 1.12 : 0.6;
     const ringAt = (a: number, out = 1.0): V3 => hat(Math.cos(a) * 0.9 * out * ringOut - 0.1, Math.sin(a) * 0.95 * out * ringOut, ringUp);
     const radial = (a: number): V3 => norm(add(mul(hf, Math.cos(a)), mul(hl, Math.sin(a))));
-    // the band: beads of bone round her brow
+    // the band: beads of bone round her head
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2;
       sc.ell(bone, 'crown', ringAt(a), [mul(hf, 0.75), mul(hl, 0.75), mul(hu, 0.6)], 0.4, { tag: 'band' });

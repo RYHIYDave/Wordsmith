@@ -1,7 +1,7 @@
 """The sheet of the ten looks of the Bone-Crown Queen, and each look on its own.
 
     npx -y tsx docs/mockups/heroes6_art/necromancer.ts <raw>
-    python3 docs/mockups/heroes6_art/necromancer_sheet.py <raw> <sheet.png> <singles dir>
+    python3 docs/mockups/heroes6_art/necromancer_sheet.py <raw> <sheet.png> <singles dir> [<faces.png>]
 
 Each look: its number, name and a line; her from the front (down and to the right, as the heroes face) and from behind,
 enlarged three times (nearest neighbour); and at the game's own size (a picture pixel to a pixel, as floor 1's tiles are)
@@ -136,8 +136,52 @@ def cell(raw, look, braw):
     return c
 
 
+# (each face close up: a square this many picture pixels across round the middle of her face, a little more above it than
+# under, for her brow and crown's band; the Brawler's the same size round his)
+FACE_W, FACE_H = 26, 26
+BRAWLER_FACE = (84, 78)
+FACE_BIG = 6
+
+
+def face_crop(cx, cy):
+    x0, y0 = cx - FACE_W // 2, cy - FACE_H // 2 - 2
+    return (x0, y0, x0 + FACE_W, y0 + FACE_H)
+
+
+def faces(raw, looks, path):
+    """Her ten faces close up (x6, nearest neighbour), each under its number and name; and the sculpted Brawler's beside them,
+    the measure (his rulebook's Heroes: "Heads are about a third bigger than life, so faces and helms read")."""
+    tiles = []
+    for lk in looks:
+        im = Image.open(os.path.join(raw, lk["id"] + "_front.png")).convert("RGBA").crop(face_crop(*lk["face"]))
+        tiles.append((lk["id"], lk["name"], im))
+    tiles.append(("", "the Brawler (the measure)", Image.open(os.path.join(raw, "brawler_front.png")).convert("RGBA").crop(face_crop(*BRAWLER_FACE))))
+    tw = FACE_W * FACE_BIG
+    th = FACE_H * FACE_BIG
+    pad, lab, head = 18, 30, 64
+    cols = 6
+    rows = (len(tiles) + cols - 1) // cols
+    S = Image.new("RGBA", (pad + cols * (tw + pad), head + rows * (th + lab + pad) + pad), BG)
+    d = ImageDraw.Draw(S)
+    d.text((pad, 12), "The Necromancer's ten faces, close up (x6)", font=ImageFont.truetype(FONT_B, 24), fill=INK)
+    d.text((pad, 42), "Lit from the upper left in three tones of her skin; her eyes lit cyan or dark-lidded; her brows, nose, lips. The Brawler last, to measure by.", font=ImageFont.truetype(FONT, 14), fill=DIM)
+    for i, (num, name, im) in enumerate(tiles):
+        r, k = divmod(i, cols)
+        x = pad + k * (tw + pad)
+        y = head + r * (th + lab + pad)
+        bg = Image.new("RGBA", im.size, PANEL)
+        bg.alpha_composite(im)
+        S.alpha_composite(bg.resize((tw, th), Image.NEAREST), (x, y))
+        if num:
+            d.text((x, y + th + 4), num, font=ImageFont.truetype(FONT_B, 18), fill=CYAN)
+        d.text((x + (30 if num else 0), y + th + 7), name, font=ImageFont.truetype(FONT, 13), fill=INK)
+    S.convert("RGB").save(path)
+    print(path, S.size)
+
+
 def main():
     raw, sheet_path, singles = sys.argv[1], sys.argv[2], sys.argv[3]
+    faces_path = sys.argv[4] if len(sys.argv) > 4 else None
     os.makedirs(singles, exist_ok=True)
     looks = json.load(open(os.path.join(raw, "looks.json")))
     braw = brawler_frame()
@@ -152,12 +196,14 @@ def main():
     S = Image.new("RGBA", (cols * cw + (cols + 1) * pad, head + rows * chh + (rows + 1) * pad), BG)
     d = ImageDraw.Draw(S)
     d.text((pad, 14), "The Necromancer: ten looks of the Bone-Crown Queen, sculpted to the game's standard", font=ImageFont.truetype(FONT_B, 26), fill=INK)
-    d.text((pad, 46), "Each facing down and to the right as the heroes do, enlarged three times and from behind; and at the game's own size beside the Brawler.", font=ImageFont.truetype(FONT, 15), fill=DIM)
+    d.text((pad, 46), "Each facing down and to the right as the heroes do, enlarged three times and from behind; and at the game's own size beside the Brawler. Her face drawn: eyes, brows, nose, lips.", font=ImageFont.truetype(FONT, 15), fill=DIM)
     for i, c in enumerate(cells):
         r, k = divmod(i, cols)
         S.alpha_composite(c, (pad + k * (cw + pad), head + pad + r * (chh + pad)))
     S.convert("RGB").save(sheet_path)
     print(sheet_path, S.size)
+    if faces_path:
+        faces(raw, looks, faces_path)
 
 
 if __name__ == "__main__":
