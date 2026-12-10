@@ -3053,9 +3053,10 @@ func quest_talk_on() -> bool:
 ## told each step on the floor: Defeat the Stoker as he is come near, Grab the crank gear (its name on it where it lies), Use the
 ## crank, then the way clear. His words, 29 Nov 2026, 09:08: “i need a banner to pop up as you approach the Stoker and update the
 ## quest to Defeat the Stoker.  then i need the crank properly labeled on the ground and the quest updated to grab the crank.  then
-## updated to use the crank to shut down the furnace, then updated to continue now that the way is unblocked”. OFF until his yes to
-## pictures of it (PICTURES FIRST); `--furnacesteps=1` sets it on (the pictures: check_furnace_steps.gd, `--only=furnacesteps`).
-const FURNACE_STEPS := false
+## updated to use the crank to shut down the furnace, then updated to continue now that the way is unblocked”. ON at his yes to its
+## pictures (10 Dec 2026: “Yes, switch it on (Recommended)”); `--furnacesteps=0` sets it off for a run (the pictures:
+## check_furnace_steps.gd, `--only=furnacesteps`).
+const FURNACE_STEPS := true
 
 
 func furnace_steps_on() -> bool:
