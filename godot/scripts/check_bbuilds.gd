@@ -8,6 +8,7 @@
 extends "res://scripts/check_brawler2.gd"
 
 const B3 := preload("res://scripts/heroes/brawler3.gd")
+const B4 := preload("res://scripts/heroes/brawler4.gd")
 
 
 func _line(ok: bool, s: String) -> void:
@@ -114,7 +115,9 @@ func run(main, hero, d: String) -> void:
 		var joined := true
 		for f in N["from"]:
 			joined = joined and (Talents.of("brawler", f)["joined"] as Array).has(id)
-		_line(not t.is_empty() and t["text"] == N["text"] and joined and Talents.ported("brawler", id),
+		# (THE GLOBE COMBO on: the card it gives, heroes/brawler4.gd TEXT)
+		var want: String = B4.TEXT[id] if B4.on and B4.TEXT.has(id) else N["text"]
+		_line(not t.is_empty() and t["text"] == want and joined and Talents.ported("brawler", id),
 			"%s in his tree, off %s, joined to it: \"%s\"" % [N["name"], " or ".join(N["from"]), t.get("text", "")])
 	var p_flurry: String = Talents.take_problem("brawler", 50, ["vstiffjab"], "vflurry")
 	var p_two: String = Talents.take_problem("brawler", 50, ["vlightfeet", "vfirestarter", "vfirestance", "vswitchkick", "vlonglegs"], "vlightningstance")
