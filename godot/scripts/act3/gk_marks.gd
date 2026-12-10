@@ -11,6 +11,11 @@
 ##                 line its arms will shoot along, and its arms shooting out and dragging him.
 ##   gking:bird    THE CLOCKWORK SONGBIRD as he dies: winding itself up, then singing (gk_bird_*).
 ## Nothing cyan: the enemy's pink, the Hush's grey and fog, steel and stone, the bird's gold and silver.
+## BY HIS PROFILE (boss_fear.gd "gking", docs/gameplay/bosses/gking_tuned.md; his own switch on, else all as above): the line of
+## sparks popping as near as his entry's (`lr`), its reach drawn round the line as it is held, in the enemy's pink and gold; his
+## crown following as fast (`wp`) and slamming as wide (`wr`), its ring drawn at that size under the art's own; a face of the
+## Curtains striking as near (`fr`); the Decree's knights a blow of his own (`hard`: made harder as his others are); the line the
+## Hush's arms will shoot along drawn as wide as they catch (`gr`).
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -76,7 +81,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					P.sfx.play("fire", linear_to_db(0.6))
 				if off >= float(KG.CHARGE["pop"][0]) and off <= float(KG.CHARGE["pop"][1]):
 					var L := KG.sparks_line(p)
-					if KG.off_line(L[0], L[1], hero.world) <= float(KG.CHARGE["line"]) and hero._act != "lunge":
+					if KG.off_line(L[0], L[1], hero.world) <= float(p.get("lr", KG.CHARGE["line"])) and hero._act != "lunge":
 						p["c"] = 1.0
 						P._hurt(p, float(p["dmg"]), hero.world)
 		"gking:weight":
@@ -95,8 +100,9 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					if absf(r.x - float(k["x"])) > float(KG.DECREE["fwd"]) or absf(r.y - float(k["y"])) > float(KG.DECREE["side"]):
 						continue
 					p["c"] = t
-					# (his knights marching through him, once a second while he stays among them: BOSSES HIT HARDER, as today)
-					P._hurt(p, float(p["dmg"]), hero.world, "", true)
+					# (his knights marching through him, once a second while he stays among them: BOSSES HIT HARDER, as today; BY HIS
+					# PROFILE, his switch on, `hard`: a blow of his own, made harder as his others are)
+					P._hurt(p, float(p["dmg"]), hero.world, "", not p.has("hard"))
 					break
 		"gking:faces":
 			# (a face passes through him: struck, no oftener than the gap, no more than four a cast)
@@ -105,7 +111,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					if float(f["k"]) > 0.95:
 						continue
 					var w: Vector2 = f["w"]
-					if w.distance_to(hero.world) > float(KG.FACES["hit"]):
+					if w.distance_to(hero.world) > float(p.get("fr", KG.FACES["hit"])):
 						continue
 					p["c"] = t
 					p["d"] = int(p["d"]) + 1
@@ -127,7 +133,7 @@ static func _weight_step(P, p: Dictionary, dt: float) -> void:
 		p["y"] = float(p["b"]) + (h.y - float(p["b"])) * e
 	elif t < float(W["hold"]):
 		var to := h - Vector2(p["x"], p["y"])
-		var go := minf(to.length(), float(KG.WEIGHT["pace"]) * dt)
+		var go := minf(to.length(), float(p.get("wp", KG.WEIGHT["pace"])) * dt)
 		if to.length() > 1e-6:
 			p["x"] = float(p["x"]) + to.x / to.length() * go
 			p["y"] = float(p["y"]) + to.y / to.length() * go
@@ -144,7 +150,7 @@ static func _weight_step(P, p: Dictionary, dt: float) -> void:
 		P.sfx.play("explode", linear_to_db(0.8))
 		P.hero.kick(6.0)
 		var at := Vector2(p["x"], p["y"])
-		if h.distance_to(at) <= float(KG.WEIGHT["r"]) and P.hero._act != "lunge":
+		if h.distance_to(at) <= float(p.get("wr", KG.WEIGHT["r"])) and P.hero._act != "lunge":
 			P._hurt(p, float(p["dmg"]), at)
 
 
@@ -158,10 +164,25 @@ static func draw(P, p: Dictionary) -> void:
 	match name:
 		"gking:sparks":
 			_sparks(P, p)
+			if p.has("lr") and float(p["d"]) > 0.0 and float(p["c"]) == 0.0:
+				# (BY HIS PROFILE, his switch on: how near the line its pops strike, drawn round it from his stop to its pops)
+				var k := GW.warn_k(p["t"], p["d"], float(p["d"]) + float(KG.CHARGE["burst"]) + float(KG.CHARGE["pop"][0]))
+				if k >= 0.0:
+					var L := KG.sparks_line(p)
+					var u: Vector2 = L[1] - L[0]
+					var n: float = u.length()
+					var f := u / n if n > 1e-6 else Vector2(p["fx"], p["fy"])
+					var lr := float(p["lr"])
+					GW.strip(P, L[0], f, 1, -lr, n + lr, -lr, lr, k, P._clock)
 		"gking:weight":
 			var film := "gk_weight_floor_" + _view(p)
 			if float(p["t"]) < float(KG.WEIGHT_FX["long"]) and P.has_film(film):
 				P._film_floor(film, p["t"], Vector2(p["x"], p["y"]), _flip(p))
+			if p.has("wr") and int(p["done"]) == 0:
+				# (BY HIS PROFILE, his switch on: the ring it slams drawn at its size round it, from its flight out over him to its drop)
+				var k := GW.warn_k(p["t"], 0.0, float(KG.WEIGHT_FX["drop"][1]))
+				if k >= 0.0:
+					GW.fan(P, Vector2(p["x"], p["y"]), Vector2(1, 0), 1, -PI, PI, float(p["wr"]), k, P._clock)
 		"gking:fog":
 			_fog(P, p)
 		"gking:hush":
@@ -170,7 +191,9 @@ static func draw(P, p: Dictionary) -> void:
 				var k := GW.warn_k(p["d"], 0.0, KG.GRAB["warn"])
 				if k >= 0.0:
 					var a := float(p["a"])
-					GW.strip(P, Vector2(p["x"], p["y"]), Vector2(cos(a), sin(a)), 1, 0.3, KG.GRAB["reach"], -0.45, 0.45, k, P._clock)
+					# (`gr`, BY HIS PROFILE, his switch on: as wide as its arms catch; else today's)
+					var gw := float(p.get("gr", 0.45))
+					GW.strip(P, Vector2(p["x"], p["y"]), Vector2(cos(a), sin(a)), 1, 0.3, KG.GRAB["reach"], -gw, gw, k, P._clock)
 
 
 ## Where a point of the art's lengths (forward, to the left, up from where he set off) is from its floor point, picture pixels,

@@ -57,6 +57,14 @@
 ##       hurled at him wherever he stands if he has not found her in 11 s: not walked out of (only his evade, or finding her), so
 ##       not counted, read the moment before it flies. Her glass, her reflections (her hall's adds, as today) and her stun strike
 ##       nothing. The ring's glass a blow of her move "ring" (_pair_mark).
+##       The King (floor 19): his charge the lane he runs, as near his way as gking.gd strikes it (his profile's), from its lane
+##       marked to his reaching where the hero stands; its line of sparks the band round the line his blade cuts (behind him, along
+##       his lane), from his setting off to its pops; the Decree each of its three lines of knights, from its rising to its reaching
+##       where the hero stands, but in its two gaps; the crown's weight the ring round where it is, from its sending (it flies out
+##       over him and follows him) to its slam; the Curtains each of the three streams of faces from its hanging through where the
+##       hero stood, from his hand flung to the first face reaching him; the Hush's grab (his last phase) the line its arms shoot
+##       along, from its rearing back to their reaching him (_kg_sparks, _kg_decree, _kg_faces, _kg_hush). His walk, the Hush's
+##       shield and its fog strike nothing.
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -100,6 +108,7 @@ const PC := preload("res://scripts/act3/prince.gd")
 const MO := preload("res://scripts/act3/moth.gd")
 const MOP := preload("res://scripts/act3/moth_paint.gd")
 const GQ := preload("res://scripts/act3/gqueen.gd")
+const KG := preload("res://scripts/act3/gking.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
@@ -536,7 +545,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince" or kind == "moth" or kind == "gqueen") else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince" or kind == "moth" or kind == "gqueen" or kind == "gking") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
@@ -605,6 +614,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
+		if kind == "gking" and b_on:
+			_kg_hush(boss, t, dangers, warned)
 		if kind == "fleshmancer":
 			# (the Fleshmancer's second fan of shards, read as it is drawn up: its aim is taken then, in the first one's gaps)
 			for p in perils.list:
@@ -1128,6 +1139,24 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 				var strike: float = (float(GQ.SHATTER["hit"]) + float(GQ.SHATTER["cross"])) / rate
 				d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return GQ.in_lane(F, q, sh), "show": show, "len": strike - show,
 					"until": t + strike + 0.05}
+	elif kind == "gking":
+		# (THE KING, turned no more once a move is begun (act1.gd start_act; his charge straight at the hero, gking.gd start): his
+		# charge the lane he runs (`a`, to the first wall), as near his way as gking.gd strikes it ("charge.r", his switch on), from
+		# its lane marked at his start to his reaching where the hero stands (12 tiles a second, on his move's clock). Its line of
+		# sparks, the Decree, the crown's weight and the Curtains are read from their marks (_mark_danger); the Hush from its own
+		# (_kg_hush); his climb strikes nothing)
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var hand := int(act["hand"])
+		match id:
+			"gking:charge":
+				var C: Dictionary = KG.CHARGE
+				var cr: float = boss.h2.size_of(boss, "charge", "r", float(C["hit"])) + PAD
+				var lane: float = maxf(0.5, float(act.get("a", C["most"])))
+				var rel: Vector2 = Chained.from_figure(at, f, hand, h.world)
+				var reach: float = float(C["warn"]) + clampf(rel.x, 0.0, lane) / float(C["pace"])
+				d = {"shape": "lane", "at": at, "face": f, "hand": hand, "f0": -cr, "f1": lane + cr, "l0": -cr, "l1": cr, "len": reach / rate,
+					"until": t + (float(C["warn"]) + float(C["run"]) + 0.05) / rate, "act": act}
 			_:
 				return
 	elif kind == "warden":
@@ -1429,6 +1458,56 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 					var fly: float = float(GQ.RING["long"]) - float(p["t"])
 					d = {"shape": "fn", "fn": func(_q: Vector2) -> bool: return int(p["c"]) == 0, "show": maxf(0.0, fly - 0.4), "len": minf(0.4, fly),
 						"until": t + fly + 0.1, "label": "gqueen:ring", "quiet": true}
+				"gking:sparks":
+					# (THE KING's line of sparks, laid as he sets off on his charge: the band round the line his blade cuts behind him
+					# along his lane (to where he stops; while he runs, the lane's end), as near as its pops strike ("sparks.r", `lr`,
+					# his switch on); from his setting off to its pops, his run, the burst and their flight)
+					var C: Dictionary = KG.CHARGE
+					var lane: float = float(ac.get("a", C["most"])) if ac != null and _id_of(boss, ac) == "gking:charge" else float(C["most"])
+					var run: float = minf(float(C["run"]), lane / float(C["pace"])) / rate
+					var left: float = run + float(C["burst"]) + float(C["pop"][0])
+					var st := Vector2(p["x"], p["y"])
+					var end: Vector2 = st + Vector2(p["fx"], p["fy"]) * lane
+					d = {"shape": "fn", "fn": _kg_sparks.bind(p, end, float(p.get("lr", C["line"])) + PAD), "len": left,
+						"until": t + run + float(C["burst"]) + float(C["pop"][1]) + 0.1, "label": "gking:sparks"}
+				"gking:decree":
+					# (THE DECREE: each of its three lines of knights its own warning (as each toll is), from its rising at the wall behind
+					# him to its reaching where the hero stands; a knight's body before and beside him (gking.gd DECREE) but in its line's
+					# two gaps; past him, or once it has passed, nothing)
+					var c := Vector2(p["x"], p["y"])
+					var f := Vector2(p["fx"], p["fy"])
+					var hand := int(p["hand"])
+					var DF: Dictionary = KG.DECREE_FX
+					var rel: Vector2 = Chained.from_figure(c, f, hand, h.world)
+					for l in int(DF["lines"]):
+						var off: float = l * float(DF["apart"]) / float(DF["pace"])
+						var show: float = maxf(0.0, off - float(p["t"]))
+						var reach: float = maxf(0.0, rel.x - float(KG.DECREE["fwd"]) - PAD - float(p["a"])) / float(DF["pace"]) + float(DF["rise"]) * 0.5
+						var strike: float = maxf(show + 0.05, off + reach - float(p["t"]))
+						_born(boss, {"shape": "fn", "fn": _kg_decree.bind(p, l), "show": show, "len": strike - show,
+							"until": t + float(p["dur"]) - float(p["t"]), "label": "gking:decree"}, t, dangers, warned)
+					return
+				"gking:weight":
+					# (THE CROWN'S WEIGHT: the ring round where it is (flying out over him from his head, then following him at its pace,
+					# "weight.pace", his switch on), as wide as it slams ("weight.r", `wr`), from its sending to its slam)
+					var left: float = float(KG.WEIGHT_FX["drop"][1]) - float(p["t"])
+					d = {"shape": "fn", "fn": _kg_weight.bind(p, float(p.get("wr", KG.WEIGHT["r"])) + PAD), "len": left, "until": t + left + 0.1,
+						"label": "gking:weight"}
+				"gking:faces":
+					# (THE CURTAINS: three streams of faces from the hangings behind him through where the hero stood (11 tiles a second,
+					# for 1.5 s, on past him), each face striking as near as `fr` (his switch on); from his hand flung to the first face
+					# reaching where the hero stands)
+					var c := Vector2(p["x"], p["y"])
+					var rel: Vector2 = Chained.from_figure(c, Vector2(p["fx"], p["fy"]), int(p["hand"]), h.world)
+					var first := 99.0
+					for s in _kg_streams(p):
+						var along: float = (rel - Vector2(s[0])).dot(Vector2(s[1]))
+						if along >= 0.0 and along <= float(s[2]):
+							first = minf(first, along / float(KG.CURTAINS_FX["pace"]))
+					if first > 90.0:
+						first = 1.0
+					d = {"shape": "fn", "fn": _kg_faces.bind(p, float(p.get("fr", KG.FACES["hit"])) + 0.15 + PAD), "len": first,
+						"until": t + float(p["dur"]) - float(p["t"]), "label": "gking:curtains"}
 				"stag:edge":
 					# (the wood closing: everything outside its new edge, and its band, struck as it bursts up)
 					var st: Array = Stag.CLOSE["stages"]
@@ -1871,6 +1950,110 @@ func _mo_wave_left(boss, act, bw: float) -> float:
 	var rate := float(act.get("rate", 1.0))
 	var tr := _mo_ring_t(maxf(0.0, h.world.distance_to(boss.world) - bw))
 	return maxf(0.0, hit + tr - T) / rate
+
+
+## (THE KING's line of sparks, as act3/gk_marks.gd strikes it: within `rr` (its reach and the player's margin) of the line from
+## behind where he set off to behind where he stopped (while he runs, the lane's end `end`); once it has struck, nothing)
+static func _kg_sparks(q: Vector2, p: Dictionary, end: Vector2, rr: float) -> bool:
+	if float(p["c"]) != 0.0:
+		return false
+	var f := Vector2(p["fx"], p["fy"])
+	var tail: float = KG.CHARGE["tail"]
+	var to: Vector2 = Vector2(p["a"], p["b"]) if float(p["d"]) > 0.0 else end
+	return KG.off_line(Vector2(p["x"], p["y"]) - f * tail, to - f * tail, q) <= rr
+
+
+## (THE KING's Decree, line `l`, as act3/gk_marks.gd strikes it: a knight's body (DECREE fwd before and behind, side either side,
+## the player's margin on it) anywhere along the line but its gaps, where the line will march over `q` (from where it is now to where
+## it fades); once it has passed `q`, nothing)
+static func _kg_decree(q: Vector2, p: Dictionary, l: int) -> bool:
+	var DF: Dictionary = KG.DECREE_FX
+	var r: Vector2 = Chained.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), q)
+	var fwd: float = float(KG.DECREE["fwd"]) + PAD
+	var side: float = float(KG.DECREE["side"]) + PAD
+	var tt: float = float(p["t"]) - l * float(DF["apart"]) / float(DF["pace"])
+	var x: float = float(p["a"]) + float(DF["pace"]) * maxf(0.0, tt - float(DF["rise"]) * 0.5)
+	if r.x < x - fwd or r.x > float(p["b"]) + fwd:
+		return false
+	var half: float = DF["half"]
+	if absf(r.y) > half + side:
+		return false
+	var gaps: Array = KG.DECREE_GAPS[l % KG.DECREE_GAPS.size()]
+	var every: float = DF["every"]
+	var y := -half
+	while y <= half + 1e-6:
+		var gap := false
+		for g in gaps:
+			if absf(y - float(g)) < every * 0.9:
+				gap = true
+		if not gap and absf(r.y - y) <= side:
+			return true
+		y += every
+	return false
+
+
+## (THE KING's crown: within `rr` of where it is (flying out over him from his head, it is over him); once it has slammed, nothing)
+func _kg_weight(q: Vector2, p: Dictionary, rr: float) -> bool:
+	if int(p["done"]) != 0:
+		return false
+	var c: Vector2 = h.world if float(p["t"]) < float(KG.WEIGHT_FX["fly"]) else Vector2(p["x"], p["y"])
+	return q.distance_to(c) <= rr
+
+
+## (THE KING's Curtains: its three streams, in his own lengths' tiles (forward, to his left, as where he stood): [from the hanging,
+## the way, how far its faces fly])
+static func _kg_streams(p: Dictionary) -> Array:
+	var out: Array = []
+	var b := Vector2(p["a"], p["b"])
+	for fr in KG.CURTAINS_FX["from"]:
+		var a := Vector2(float(fr[0]), float(fr[1]))
+		var u: Vector2 = b - a
+		var n: float = u.length()
+		if n < 1e-6:
+			continue
+		out.append([a, u / n, float(KG.CURTAINS_FX["reach"]) + n * 0.6])
+	return out
+
+
+## (THE KING's Curtains, as act3/gk_marks.gd strikes it: within `rr` (a face's reach, its weave and the player's margin) of a stream,
+## from its hanging as far as its faces fly, while its faces are still to come where `q` is (they let go for `long` s); four struck,
+## nothing)
+static func _kg_faces(q: Vector2, p: Dictionary, rr: float) -> bool:
+	if int(p["d"]) >= int(KG.FACES["most"]):
+		return false
+	var r: Vector2 = Chained.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), q)
+	var pace: float = KG.CURTAINS_FX["pace"]
+	for s in _kg_streams(p):
+		var along: float = (r - Vector2(s[0])).dot(Vector2(s[1]))
+		if along < 0.0 or along > float(s[2]):
+			continue
+		if float(p["t"]) > along / pace + float(KG.CURTAINS_FX["long"]) + 0.1:
+			continue
+		if r.distance_to(Vector2(s[0]) + Vector2(s[1]) * along) <= rr:
+			return true
+	return false
+
+
+## (THE KING's last phase: the Hush at his side; each grab of its read as it rears back: the line its arms will shoot along (8
+## tiles), as near as they catch ("grab.r", his switch on), from its rearing back to their reaching where the hero stands)
+func _kg_hush(boss, t: float, dangers: Array, warned: Array) -> void:
+	for p in boss.mgr.perils.list:
+		if str(p.get("a1", "")) != "gking:hush" or p.get("src") != boss:
+			continue
+		if int(p["b"]) != KG.GRABS or float(p["c"]) != 0.0:
+			p["_pg"] = false
+			continue
+		if p.get("_pg", false):
+			continue
+		p["_pg"] = true
+		var G: Dictionary = KG.GRAB
+		var at := Vector2(p["x"], p["y"])
+		var way := Vector2(cos(float(p["a"])), sin(float(p["a"])))
+		var rr: float = boss.h2.size_of(boss, "grab", "r", float(G["catch"])) + PAD
+		var along: float = clampf((h.world - at).dot(way), 0.0, float(G["reach"]))
+		var left: float = float(G["warn"]) - float(p["d"]) + along / float(G["pace"])
+		_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return int(p["done"]) == 0 and int(p["b"]) == KG.GRABS and KG.off_line(at, at + way * float(G["reach"]), q) <= rr,
+			"len": maxf(0.05, left), "until": t + float(G["warn"]) + float(G["reach"]) / float(G["pace"]) + 0.1, "label": "gking:grab"}, t, dangers, warned)
 
 
 ## (THE CENSOR's slash, as censor.gd strikes it: before him to its reach, from his right to his left, the player's margin on it)

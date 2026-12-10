@@ -25,6 +25,14 @@
 ##     His waits are shorter each phase (x0.85, x0.7).
 ##   HIS DEATH: the Hush unwinds into nothing; the clockwork songbird before his throne winds itself up and sings.
 ## What his blows leave and send, and the Hush and the bird: act3/gk_marks.gd.
+##   BY HIS PROFILE (boss_fear.gd "gking", docs/gameplay/bosses/gking_tuned.md; HIS OWN SWITCH, LIVE, while it is off all is as
+##     above): each move's rate, after, cooldown, first, near, far and hit (act1.gd); his walk's `pace`. What his moves cover, each
+##     warning drawn at that size in the enemy's pink and gold: how near his charge must pass to strike ("charge.r", its lane drawn
+##     as wide and as long as it strikes), how near its line of sparks they pop ("sparks.r"), the ring his crown slams ("weight.r")
+##     and how fast it follows ("weight.pace"), how near a face of the Curtains strikes ("curtains.r"), how near the Hush's arms
+##     catch ("grab.r", their line drawn as wide). His Decree's knights a blow of his own, made harder as his others are (today
+##     ground that hurts again, as it was). Each mark's blow is his move's (`fear_move`): "sparks", "decree", "weight",
+##     "curtains", "grab".
 extends "res://scripts/act3/hc.gd"
 
 const TILE3 := 39.191835884530846
@@ -125,8 +133,10 @@ static func open_for(m, at: Vector2, f: Vector2, most: float) -> float:
 	return minf(most, d)
 
 
-## stepOver: from `p` toward `to` by at most `step` over open floor: [where it got to, whether a wall stopped it].
-static func step_over(m, p: Vector2, to: Vector2, step: float) -> Array:
+## stepOver: from `p` toward `to` by at most `step` over open floor: [where it got to, whether a wall stopped it]. `body` (BY HIS
+## PROFILE, his switch on, his charge): over floor his body fits on (monsters.gd clear), not only the point under his middle (as
+## today: run up to a wall, his body in it, he could walk no more; found by the fight run, docs/gameplay/bosses/gking_tuned.md).
+static func step_over(m, p: Vector2, to: Vector2, step: float, body := 0.0) -> Array:
 	var d := p.distance_to(to)
 	if d < 1e-6 or step <= 0.0:
 		return [p, false]
@@ -136,7 +146,7 @@ static func step_over(m, p: Vector2, to: Vector2, step: float) -> Array:
 	var c := p
 	for i in range(1, n + 1):
 		var q := p + u * (go * i / n)
-		if not is_open(m, q):
+		if not is_open(m, q) or (body > 0.0 and not m.mgr.clear(q.x, q.y, body)):
 			return [c, true]
 		c = q
 	return [c, false]
@@ -290,7 +300,12 @@ func start(m, a: Dictionary, _hero) -> void:
 		a1["struck"] = 0
 		a1["stopped"] = 0
 		sound(m, "slam", 0.25)
-		warn(m, "gking:charge", 0.0, CHARGE["warn"], [[0.4, maxf(0.6, float(act["a"])), -0.65, 0.65]], [])
+		if Fear.has(str(m.kind)):
+			# (BY HIS PROFILE, his switch on: the lane drawn as wide and as long as he strikes, "charge.r" round his way; else today's)
+			var cr := size_of(m, "charge", "r", float(CHARGE["hit"]))
+			warn(m, "gking:charge", 0.0, CHARGE["warn"], [[0.0, maxf(0.6, float(act["a"])) + cr, -cr, cr]], [])
+		else:
+			warn(m, "gking:charge", 0.0, CHARGE["warn"], [[0.4, maxf(0.6, float(act["a"])), -0.65, 0.65]], [])
 	elif id == "gking:decree":
 		sound(m, "slam", 0.25)
 
@@ -301,7 +316,11 @@ func end(m, a: Dictionary, _hero) -> void:
 		# (his last phase: the King alone, the Hush standing at his side)
 		m.form = 1
 		m.mgr.look_to(m, "gking_1")
-		peril(m, "gking:hush", hush_spot(m), {"dur": 1e9, "b": STAND, "hfig": m.mgr.figure_of("gking_2")})
+		var hq := {"dur": 1e9, "b": STAND, "hfig": m.mgr.figure_of("gking_2")}
+		if Fear.has(str(m.kind)):
+			# (BY HIS PROFILE, his switch on: the line its arms will shoot along drawn as wide as they catch, "grab.r", `gr`; else today's)
+			hq["gr"] = size_of(m, "grab", "r", float(GRAB["catch"]))
+		peril(m, "gking:hush", hush_spot(m), hq)
 		a1["hNext"] = 2.0
 		return
 	if id == "gking:charge":
@@ -367,12 +386,19 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if crossed(t0, t1, r0):
 			# (he sets off: the line of sparks begins under him)
 			sound(m, "swing", 0.9)
-			peril(m, "gking:sparks", m.world, {"dur": 99.0, "a": m.world.x, "b": m.world.y, "c": 0.0, "d": 0.0, "dmg": m._roll() * float(CHARGE["sparks"])})
+			# (its blow named for its own lever, "sparks"; BY HIS PROFILE, his switch on, its pops striking as near the line as his
+			# entry's "sparks.r", `lr`, drawn at that size; else today's)
+			var sq := {"dur": 99.0, "a": m.world.x, "b": m.world.y, "c": 0.0, "d": 0.0, "dmg": m._roll() * float(CHARGE["sparks"]), "fear_move": "sparks", "of": m, "roll_k": _roll_k(m)}
+			var lr := size_of(m, "sparks", "r", float(CHARGE["line"]))
+			if Fear.has(str(m.kind)):
+				sq["lr"] = lr
+			peril(m, "gking:sparks", m.world, sq)
 		if t1 > r0 and t0 < r1 and float(act["b"]) < float(act["a"]):
 			# (running: as far as his lane, at his pace; whoever he runs into is struck, once)
 			var step := minf(float(act["a"]) - float(act["b"]), float(CHARGE["pace"]) * (minf(t1, r1) - maxf(t0, r0)))
 			var was: Vector2 = m.world
-			var q := step_over(m, m.world, m.world + m.face * step, step)
+			# (BY HIS PROFILE, his switch on: only where his body fits, his walk's own body (act1.gd slide); else today's)
+			var q := step_over(m, m.world, m.world + m.face * step, step, minf(m.r, 0.42) if Fear.has(str(m.kind)) else 0.0)
 			act["b"] = float(act["b"]) + (float(act["a"]) if q[1] else was.distance_to(q[0]))
 			m.world = q[0]
 			var sp := _sparks_running(m)
@@ -380,7 +406,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sp["a"] = m.world.x
 				sp["b"] = m.world.y
 			# (checked along the way he came this step: he is fast)
-			if int(a1.get("struck", 0)) == 0 and off_line(was, m.world, hero.world) <= float(CHARGE["hit"]) and open_to(hero):
+			# (BY HIS PROFILE, his switch on: as near as his entry's "charge.r"; else today's)
+			if int(a1.get("struck", 0)) == 0 and off_line(was, m.world, hero.world) <= size_of(m, "charge", "r", float(CHARGE["hit"])) and open_to(hero):
 				a1["struck"] = 1
 				blow(m, hero, float(a["dmg"]))
 		if int(a1.get("stopped", 0)) == 0 and (crossed(t0, t1, r1) or (t1 > r0 and float(act["b"]) >= float(act["a"]))):
@@ -398,14 +425,28 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		# (laid to the hall: they rise at the wall behind him and fade at the wall before him)
 		var from := -maxf(2.0, open_for(m, m.world, -m.face, -float(DECREE_FX["from"])) - 0.5)
 		var to := maxf(3.0, open_for(m, m.world, m.face, DECREE_FX["to"]) - 0.5)
-		peril(m, "gking:decree", m.world, {"a": from, "b": to, "c": -9.0, "dmg": m._roll() * float(a["dmg"]), "dur": decree_long(from, to)})
+		# (its blow named for its move; BY HIS PROFILE, his switch on, a blow of his own made harder as his others are, `hard`; else
+		# ground that hurts again, as today)
+		var dq := {"a": from, "b": to, "c": -9.0, "dmg": m._roll() * float(a["dmg"]), "dur": decree_long(from, to), "fear_move": "decree", "of": m, "roll_k": _roll_k(m)}
+		if Fear.has(str(m.kind)):
+			dq["hard"] = 1
+		peril(m, "gking:decree", m.world, dq)
 		return
 	if id == "gking:weight":
 		if not crossed(t0, t1, a["hit"]):
 			return
 		# (his crown goes up, and hangs over the hero: from his head, where he stood, out over him)
 		sound(m, "echo", 0.6)
-		peril(m, "gking:weight", m.world, {"dur": WEIGHT_FX["long"], "a": m.world.x, "b": m.world.y, "c": 0.0, "d": 0.0, "dmg": m._roll() * float(a["dmg"])})
+		# (BY HIS PROFILE, his switch on: its ring as wide as his entry's "weight.r", `wr`, drawn at that size; following him as fast as
+		# "weight.pace", `wp`; else today's)
+		var wq := {"dur": WEIGHT_FX["long"], "a": m.world.x, "b": m.world.y, "c": 0.0, "d": 0.0, "dmg": m._roll() * float(a["dmg"]), "fear_move": "weight", "of": m, "roll_k": _roll_k(m)}
+		var wr := size_of(m, "weight", "r", float(WEIGHT["r"]))
+		if Fear.has(str(m.kind)):
+			wq["wr"] = wr
+		var wp := size_of(m, "weight", "pace", float(WEIGHT["pace"]))
+		if Fear.has(str(m.kind)):
+			wq["wp"] = wp
+		peril(m, "gking:weight", m.world, wq)
 		return
 	if id == "gking:curtains":
 		if not crossed(t0, t1, a["hit"]):
@@ -413,7 +454,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		sound(m, "echo", 0.7)
 		# (at where the hero stands as the hand is flung: in his own lengths, before him and to his left)
 		var r := from_figure(m.world, m.face, act["hand"], hero.world)
-		peril(m, "gking:faces", m.world, {"dur": FACES_LONG, "a": r.x, "b": r.y, "c": -9.0, "d": 0.0, "dmg": m._roll() * float(a["dmg"])})
+		# (BY HIS PROFILE, his switch on: a face striking as near as his entry's "curtains.r", `fr`; else today's)
+		var fq := {"dur": FACES_LONG, "a": r.x, "b": r.y, "c": -9.0, "d": 0.0, "dmg": m._roll() * float(a["dmg"]), "fear_move": "curtains", "of": m, "roll_k": _roll_k(m)}
+		var fr := size_of(m, "curtains", "r", float(FACES["hit"]))
+		if Fear.has(str(m.kind)):
+			fq["fr"] = fr
+		peril(m, "gking:faces", m.world, fq)
 		return
 	if id == "gking:climb" and crossed(t0, t1, 0.4):
 		sound(m, "echo", 0.5)
@@ -474,11 +520,15 @@ func _hush_step(m, p: Dictionary, dt: float, hero) -> void:
 		if int(p["done"]) == 0:
 			var out := arms_out(now)
 			var at := Vector2(p["x"], p["y"])
-			if now >= float(GRAB["warn"]) and off_line(at, at + way * out, hero.world) <= float(GRAB["catch"]) and hero._act != "lunge" and hero.alive:
+			# (BY HIS PROFILE, his switch on: as near as his entry's "grab.r"; else today's)
+			if now >= float(GRAB["warn"]) and off_line(at, at + way * out, hero.world) <= size_of(m, "grab", "r", float(GRAB["catch"])) and hero._act != "lunge" and hero.alive:
 				# (caught: held, and dragged back to stand before him)
 				p["done"] = 1
 				a1["caughtAt"] = now
+				# (its blow named for its move, "grab": his entry's own multiplier for it, his switch on; the checks name it so)
+				m.fear_move = "grab"
 				blow(m, hero, GRAB["dmg"])
+				m.fear_move = ""
 				sound(m, "hit", 0.6)
 			elif out >= float(GRAB["reach"]) and now >= float(GRAB["warn"]) + float(GRAB["reach"]) / float(GRAB["pace"]) + float(GRAB["back"]):
 				_hush_done(p, "cdGrab", GRAB["cd"])
@@ -524,3 +574,17 @@ func _hush_done(p: Dictionary, cd: String, wait: float) -> void:
 	p["done"] = 0
 	a1[cd] = wait
 	a1["hNext"] = HUSH["breath"]
+
+
+## (BY HIS PROFILE, his switch on: what a move of his covers, `<move>.<key>` in his entry ("charge.r", "sparks.r", "weight.r",
+## "weight.pace", "curtains.r", "grab.r"); else `dflt`, today's)
+func size_of(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))
+
+
+## (for the checks that weigh his blows at the top of their roll, rule 3c: how much harder a mark of his, rolled as it is sent out,
+## would have been at the top of its roll; hero.gd blow_log, perils.gd `of`. Nothing in the fight reads it)
+static func _roll_k(m) -> float:
+	return float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0
