@@ -372,6 +372,14 @@ var banner := ""
 ## (city_stair.gd, moment 8). Saved with the run, `wordsHome` and `hillStair`; kept with the switch off too)
 var words_home := false
 var hill_stair := false
+## (THE CITY TOWN'S OTHER FOUR MOMENTS, city_more.gd, main.gd CITY_MOMENTS_MORE: the camp's spout, bread oven and shuttered windows:
+## "" as they were, "due" floor 12's, 13's, 14's boss beaten (ways.gd), "on" seen running, lit, thrown open (`cityWater`,
+## `cityOven`, `cityShutters`); the carts across the street off the yard hauled open, the way on lit (`cityCarts`). Kept whether
+## its switch is on or off)
+var city_water := ""
+var city_oven := ""
+var city_shutters := ""
+var city_carts := false
 ## (game.ts cleared, how many floors' ways on he has taken: here the deepest floor he has come into, less one)
 var cleared := 0
 ## THE ARMOURER'S QUEST, where he stands in it (quests15.ts FurnaceStep; game.ts hero.furnace): "" not asked, "asked", "gear"
