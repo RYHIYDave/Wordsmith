@@ -948,9 +948,9 @@ static var city_moments_stair_off := false
 ## clay oven by the tents lit, smoke from its flue, loaves cooling), THE CARTS HAULED OPEN (the first time he walks toward the
 ## way on, before floor 11: the ropes cut, the carts roll aside, the way on lights only then), THE SHUTTERS THROWN OPEN (floor 14
 ## beaten, the Physician: the shuttered windows round the yard thrown open one after another, lamplight behind them):
-## city_more.gd. PICTURES FIRST: OFF until his yes to the film; off, the camp as it is. `--citymore=1` on for a run (the checks
-## and the film: check_city_more.gd, --only=citymore).
-const CITY_MOMENTS_MORE := false
+## city_more.gd. ON at his yes to the film (10 Dec 2026: “Yes, put them in (Recommended)”); off, the camp as it was.
+## `--citymore=1` on for a run (the checks and the film: check_city_more.gd, --only=citymore).
+const CITY_MOMENTS_MORE := true
 static var city_moments_more_arg := false
 ## (the checks' own: the camp laid without them in a run whatever CITY_MOMENTS_MORE says, to set it beside them)
 static var city_moments_more_off := false

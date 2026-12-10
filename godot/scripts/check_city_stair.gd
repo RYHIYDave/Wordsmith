@@ -65,6 +65,9 @@ func _into_camp(way: int, on: bool, arrive := "start") -> void:
 
 func run(main, hero, d: String) -> void:
 	M = main
+	# (the hill stair checked on its own: the city town's other four moments (CITY_MOMENTS_MORE) would play as he comes home
+	# from floors 12 to 14 and hold his hands through the walk here; they are checked in check_city_more.gd)
+	M.city_moments_more_off = true
 	h = hero
 	dir = d
 	ct = load("res://scripts/check_city_town.gd").new()

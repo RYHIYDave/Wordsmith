@@ -2,7 +2,7 @@
 ## `--citymore=1` would have it). His words, 3 Dec 2026: “I'd like to get some ideas for the city town and, like the prison town,
 ## have moments that interact with the town to move the story and the levels around.  Like the stairs crumbling, the cage coming
 ## up, the gate opening, all that stuff.  We don't have it for the city town.” A line a step (OK or WRONG), and the sum, CITYMORE:
-##   THE SWITCH: CITY_MOMENTS_MORE off (pictures first).
+##   THE SWITCH: CITY_MOMENTS_MORE on, at his yes to the film (10 Dec 2026).
 ##   OFF: the camp as it was (the look's own carts aside up the street, the way on lit, nothing of city_more.gd); the flags kept
 ##   (a boss beaten with it off: seen, no film late).
 ##   ON, BEFORE FLOOR 11: the carts lashed across the street's mouth (their tiles shut), the look's own not drawn, the way on asleep
@@ -90,7 +90,7 @@ func run(main, hero, d: String) -> void:
 		await _survey()
 		return
 	# --- THE SWITCH: off until his yes to the pictures
-	_line(not M.CITY_MOMENTS_MORE, "the switch CITY_MOMENTS_MORE is off (pictures first); `--citymore=1` turns it on for a run")
+	_line(M.CITY_MOMENTS_MORE, "the switch CITY_MOMENTS_MORE is on, at his yes to the film (10 Dec 2026)")
 	# --- OFF
 	await _into_camp(13, 12, false, {"city_water": "due", "city_oven": "", "city_shutters": "", "city_carts": false})
 	_line(M.place == "camp" and M.town.city_more == null and _look_carts() == 1 and M.loot.city_water == "on" and M.loot.city_carts,
