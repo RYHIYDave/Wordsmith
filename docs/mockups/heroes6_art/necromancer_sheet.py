@@ -2,6 +2,7 @@
 
     npx -y tsx docs/mockups/heroes6_art/necromancer.ts <raw>
     python3 docs/mockups/heroes6_art/necromancer_sheet.py <raw> <sheet.png> <singles dir> [<faces.png>]
+    python3 docs/mockups/heroes6_art/necromancer_sheet.py --pick <raw> <pick.png> <singles dir>   (his pick alone: `pick`)
 
 Each look: its number, name and a line; her from the front (down and to the right, as the heroes face) and from behind,
 enlarged three times (nearest neighbour); and at the game's own size (a picture pixel to a pixel, as floor 1's tiles are)
@@ -78,10 +79,11 @@ def shadow(p, x, y, rx, ry):
     p.alpha_composite(s)
 
 
-def game_view(fig, braw):
-    """Her at the game's own size on floor 1, the Brawler beside her (to her left on the screen, a tile's half away)."""
-    w, h = 132, 96
-    cx, cy = 52, 76
+def game_view(fig, braw, h=96):
+    """Her at the game's own size on floor 1, the Brawler beside her (to her left on the screen, a tile's half away); `h`
+    taller to show what she wears high over her head."""
+    w = 132
+    cx, cy = 52, h - 20
     p = floor_panel(w, h, cx, cy)
     bim, ban = braw
     bx, by = cx + 40, cy - 10
@@ -179,7 +181,72 @@ def faces(raw, looks, path):
     print(path, S.size)
 
 
+def pick_sheet(raw, path, singles):
+    """His pick alone (the look `pick`, painted by necromancer.ts with the id `pick`): her from the front and from behind
+    enlarged four times; at the game's own size on floor 1's tiles beside the Brawler, doubled and as it is; her face close
+    up (x6) beside the Brawler's. Each part also saved alone in the singles dir."""
+    os.makedirs(singles, exist_ok=True)
+    looks = {lk["id"]: lk for lk in json.load(open(os.path.join(raw, "looks.json")))}
+    lk = looks["pick"]
+    braw = brawler_frame()
+    fr = Image.open(os.path.join(raw, "pick_front.png")).convert("RGBA")
+    bk = Image.open(os.path.join(raw, "pick_back.png")).convert("RGBA")
+    B4 = 4
+    cw, ch = CROP[2] - CROP[0], CROP[3] - CROP[1]
+    views = []
+    for im, label, name in ((fr, "front", "front_x4"), (bk, "behind", "back_x4")):
+        v = Image.new("RGBA", (cw * B4, ch * B4), PANEL)
+        v.alpha_composite(im.crop(CROP).resize((cw * B4, ch * B4), Image.NEAREST))
+        v.save(os.path.join(singles, name + ".png"))
+        views.append((v, label))
+    # (taller than the ten looks' panel: her halo stands over her head)
+    gv = game_view(fr, braw, 112)
+    gv.save(os.path.join(singles, "game_x1.png"))
+    gv2 = gv.resize((gv.width * 2, gv.height * 2), Image.NEAREST)
+    gv2.save(os.path.join(singles, "game_x2.png"))
+    fw, fh = FACE_W * FACE_BIG, FACE_H * FACE_BIG
+    face_tiles = [("her face", fr.crop(face_crop(*lk["face"])))]
+    # (the sculpted Brawler's head, its middle: his face sits low in the square round BRAWLER_FACE)
+    face_tiles.append(("the Brawler's (the measure)", Image.open(os.path.join(raw, "brawler_front.png")).convert("RGBA").crop(face_crop(86, 83))))
+    for i, (lab, im) in enumerate(face_tiles):
+        bg = Image.new("RGBA", im.size, PANEL)
+        bg.alpha_composite(im)
+        face_tiles[i] = (lab, bg.resize((fw, fh), Image.NEAREST))
+    face_tiles[0][1].save(os.path.join(singles, "face_x6.png"))
+
+    pad, head = 24, 96
+    W = pad + cw * B4 * 2 + pad + max(gv2.width, fw * 2 + pad + 60) + pad
+    H = head + max(ch * B4 + 30, gv2.height + 30 + gv.height + 24 + fh + 30) + pad
+    S = Image.new("RGBA", (W, H), BG)
+    d = ImageDraw.Draw(S)
+    d.text((pad, 14), "The Necromancer: his pick, \u201c6 with 9\u2019s head dress\u201d", font=ImageFont.truetype(FONT_B, 26), fill=INK)
+    f = ImageFont.truetype(FONT, 15)
+    for i, ln in enumerate(wrap(d, lk["line"], f, W - 2 * pad)[:2]):
+        d.text((pad, 50 + i * 20), ln, font=f, fill=DIM)
+    x = pad
+    for v, label in views:
+        S.alpha_composite(v, (x, head))
+        d.text((x + 6, head + 4), label + " (x4)", font=ImageFont.truetype(FONT, 14), fill=DIM)
+        x += v.width
+    x += pad
+    y = head
+    S.alpha_composite(gv2, (x, y))
+    d.text((x, y + gv2.height + 4), "game size, floor 1, the Brawler beside (x2)", font=ImageFont.truetype(FONT, 13), fill=DIM)
+    y += gv2.height + 30
+    S.alpha_composite(gv, (x, y))
+    d.text((x + gv.width + 10, y + 6), "as in the game (x1)", font=ImageFont.truetype(FONT, 13), fill=DIM)
+    y += gv.height + 24
+    for k, (lab, t) in enumerate(face_tiles):
+        S.alpha_composite(t, (x + k * (fw + pad), y))
+        d.text((x + k * (fw + pad), y + fh + 6), lab + " (x6)", font=ImageFont.truetype(FONT, 13), fill=INK if k == 0 else DIM)
+    S.convert("RGB").save(path)
+    print(path, S.size)
+
+
 def main():
+    if sys.argv[1] == "--pick":
+        pick_sheet(sys.argv[2], sys.argv[3], sys.argv[4])
+        return
     raw, sheet_path, singles = sys.argv[1], sys.argv[2], sys.argv[3]
     faces_path = sys.argv[4] if len(sys.argv) > 4 else None
     os.makedirs(singles, exist_ok=True)

@@ -60,6 +60,11 @@ export interface QueenFace {
   paint: 'none' | 'tear' | 'mask' | 'lids' | 'chin' | 'ash';
   /** Her brows' colour (dark whatever her hair: they must read on the pale of her face). */
   brow: string;
+  /**
+   * Her chin's skin kept under her mouth (his pick: her black lips, two rows, sat on the dark edge of her jaw, and at the
+   * game's size her mouth ran into it and her face seemed to end there): her lips one dark row, lit skin under it.
+   */
+  chin?: boolean;
 }
 /** Bone: a cool ivory, never gold. */
 export const BONE_Q: Ramp = ['#2a2632', '#58525e', '#9a9488', '#d2ccbc', '#f4f0e4'];
@@ -95,7 +100,7 @@ const BLACK_HAIR: Ramp = ['#08080e', '#14141e', '#24243a', '#383854', '#525276']
 // ---------------------------------------------------------------------------------------------
 // HER TEN LOOKS
 
-export type CrownKind = 'fan' | 'slender' | 'antler' | 'finger' | 'cage' | 'spikes' | 'thorn' | 'horns' | 'halo' | 'tall';
+export type CrownKind = 'fan' | 'slender' | 'antler' | 'finger' | 'cage' | 'spikes' | 'thorn' | 'horns' | 'halo' | 'nimbus' | 'tall';
 export type BladeKind = 'crescent' | 'slender' | 'long' | 'broad' | 'jagged' | 'skull' | 'moon' | 'thin' | 'hook' | 'double';
 export type HaftKind = 'knuckle' | 'spine' | 'wrapped' | 'plain';
 export type HairKind = 'long' | 'veil' | 'braid' | 'loose' | 'bun' | 'sleek';
@@ -207,6 +212,22 @@ export const QUEEN_LOOKS: QueenLook[] = [
     shoulders: 'clavicle', collar: 'bone', sleeves: 'bell', hem: 'plain', cut: 'flare', flare: 7.0, train: 8, cape: true, belt: 'skull', blade: 'double', haft: 'knuckle', ...F(FACE_DEATHLY, 'cyan', PLUM_LIPS),
   },
 ];
+
+/**
+ * HIS PICK OF THE TEN, 10 Dec 2026: “6 with 9’s head dress”. Look 06, the Raven Queen, as drawn (the black gown, the collar
+ * of dark feathers round her shoulders, cyan eyes in a black mask band, black lips, a skull at the root of her scythe blade),
+ * wearing look 09's headdress, the Gravecloth Abbess's (her hair up in a knot, a halo of bones behind her head), in place of
+ * 06's crown of tall straight spikes. Her hair stays 06's black.
+ */
+export const QUEEN_PICK: QueenLook = {
+  ...QUEEN_LOOKS[5],
+  id: 'pick',
+  name: 'Raven Queen, haloed',
+  line: 'Look 06, the Raven Queen (black gown, feather collar, cyan eyes in a black mask, a skull at the root of her blade), wearing 09’s headdress: her hair up, a halo of bones behind her head.',
+  hairKind: 'bun',
+  crown: 'nimbus',
+  face: { ...QUEEN_LOOKS[5].face, chin: true },
+};
 
 // ---------------------------------------------------------------------------------------------
 // HOW SHE STANDS
@@ -329,7 +350,7 @@ function queenFace(sc: Sculpt, fc: QueenFace, hat: (fw: number, lf: number, up: 
   // her lips: the upper dark, the lower a tone lighter and a little narrower
   const mouth = hat(0.95, 0.02, -0.48);
   sc.mark(mouth, fc.lips, 3, 1, -1, 0);
-  sc.mark(mouth, tint(fc.lips, 0.3), 2, 1, -1, 1);
+  sc.mark(mouth, fc.chin ? FS[2] : tint(fc.lips, 0.3), fc.chin ? 3 : 2, 1, -1, 1);
   // what is painted on her face
   if (fc.paint === 'tear') at(0, '#0c0a14', -1, 1, 1, 3);
   if (fc.paint === 'chin') sc.mark(mouth, '#ece6d6', 1, 2, 0, 2);
@@ -956,6 +977,30 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
         boneRod(add(c, mul(dir, r0)), add(c, mul(dir, r0 + L)), 0.4, i % 2 === 0 ? 0.5 : 0);
       }
       gem(add(ringAt(0, 1.05), mul(hu, 0.2)), 0.8);
+    } else if (look.crown === 'nimbus') {
+      // 09'S HALO OF BONES, DRAWN TO READ ON HER (his pick, “6 with 9’s head dress”): fewer, stouter bones radiating behind
+      // her head, none below her brow (09's lowest lay beside her eyes), tied by a ring of bone through their middles so it
+      // reads as a halo, not as spikes; its soul at its top, not on her brow (over her mask it read as a third eye)
+      const c = hat(-1.05, 0, 0.35);
+      const ux = norm(add(mul(hu, 1), mul(hf, -0.25)));
+      const N = 7;
+      const arc = Math.PI * 0.45;
+      const dirAt = (a: number): V3 => norm(add(mul(ux, Math.cos(a)), mul(hl, Math.sin(a))));
+      const r0 = R[2] * 0.95;
+      const rRing = r0 + 3.6;
+      for (let i = 0; i < N; i++) {
+        const a = -arc + (i / (N - 1)) * arc * 2;
+        const dir = dirAt(a);
+        const L = i % 2 === 1 ? 5.4 : 3.6;
+        boneRod(add(c, mul(dir, r0)), add(c, mul(dir, r0 + L)), 0.72, i % 2 === 1 ? 0.8 : 0);
+      }
+      const M = 14;
+      for (let i = 0; i < M; i++) {
+        const a0 = -arc + (i / M) * arc * 2;
+        const a1 = -arc + ((i + 1) / M) * arc * 2;
+        sc.cone(bone, 'crown', add(c, mul(dirAt(a0), rRing)), add(c, mul(dirAt(a1), rRing)), 0.62, 0.62, 0.3, { tag: 'spike' });
+      }
+      gem(add(c, mul(dirAt(0), rRing + 1.6)), 1.0);
     } else {
       // the tallest: seven long bones, a cross-bar of bone across their middles, a soul at the top of each of the three middle ones
       const tips = fan(7, 1.35, 13.0, 0.55, 0.55, 0.62);

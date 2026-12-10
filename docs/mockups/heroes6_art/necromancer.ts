@@ -3,6 +3,7 @@
 // point at (84, 132); and the sculpted Brawler beside, to measure her by. The sheet is laid out by sheet.py.
 //
 //   npx -y tsx docs/mockups/heroes6_art/necromancer.ts <outdir> [ids...]
+//   (the id `pick` paints his pick, QUEEN_PICK: 06 with 09's headdress)
 //
 //   <outdir>/NN_front.png, NN_back.png   each look (transparent where she is not)
 //   <outdir>/brawler_front.png           the sculpted Brawler, the same canvas
@@ -12,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { Px } from '../../../src/engine/px';
-import { QUEEN_LOOKS, queenFaceAt, sculptQueen } from '../../../src/dev/sculpt_necromancer';
+import { QUEEN_LOOKS, QUEEN_PICK, queenFaceAt, sculptQueen } from '../../../src/dev/sculpt_necromancer';
 import { sculptBrawler } from '../../../src/dev/sculpt_classes';
 
 /** A picture as a PNG with its alpha (where nothing is, clear). */
@@ -52,7 +53,8 @@ const out = process.argv[2];
 const only = process.argv.slice(3);
 mkdirSync(out, { recursive: true });
 const t0 = Date.now();
-for (const look of QUEEN_LOOKS) {
+const looks = only.includes('pick') ? [...QUEEN_LOOKS, QUEEN_PICK] : QUEEN_LOOKS;
+for (const look of looks) {
   if (only.length && !only.includes(look.id)) continue;
   for (const view of ['front', 'back'] as const) {
     const d = sculptQueen(look, view);
@@ -60,5 +62,5 @@ for (const look of QUEEN_LOOKS) {
   }
 }
 writeFileSync(join(out, 'brawler_front.png'), png(sculptBrawler('front').px));
-writeFileSync(join(out, 'looks.json'), JSON.stringify(QUEEN_LOOKS.map((l) => ({ id: l.id, name: l.name, line: l.line, face: queenFaceAt(l).map((v) => Math.round(v)) })), null, 1));
+writeFileSync(join(out, 'looks.json'), JSON.stringify(looks.filter((l) => !only.length || only.includes(l.id)).map((l) => ({ id: l.id, name: l.name, line: l.line, face: queenFaceAt(l).map((v) => Math.round(v)) })), null, 1));
 console.log('painted in', Date.now() - t0, 'ms');
