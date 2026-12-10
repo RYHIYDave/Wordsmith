@@ -140,15 +140,18 @@ def main():
         c = cell(lk, fr, bk, brawler, box, tiles, period)
         c.convert("RGB").save(os.path.join(out, kind, "%s.png" % lk["id"]))
         cells.append(c)
-    cols = 2
+    cols = 2 if len(cells) > 1 else 1
     rows = (len(cells) + cols - 1) // cols
     cw, ch = cells[0].size
     head = 70
-    sheet = Image.new("RGB", (cols * cw + (cols + 1) * 12, head + rows * ch + (rows + 1) * 12), BG)
+    sub = "Sculpted on the heroes' bones as the Brawler is; each standing as he will in the game, facing down and to the right."
+    # (one look alone: the sheet one cell wide, and as wide as its title and its line need)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    need = int(max(probe.textlength(title, font=ImageFont.truetype(FONT_B, 30)), probe.textlength(sub, font=ImageFont.truetype(FONT, 16)))) + 32
+    sheet = Image.new("RGB", (max(cols * cw + (cols + 1) * 12, need), head + rows * ch + (rows + 1) * 12), BG)
     d = ImageDraw.Draw(sheet)
     d.text((16, 14), title, font=ImageFont.truetype(FONT_B, 30), fill=(240, 236, 226))
-    d.text((16, 48), "Sculpted on the heroes' bones as the Brawler is; each standing as he will in the game, facing down and to the right.",
-           font=ImageFont.truetype(FONT, 16), fill=(170, 166, 184))
+    d.text((16, 48), sub, font=ImageFont.truetype(FONT, 16), fill=(170, 166, 184))
     for i, c in enumerate(cells):
         sheet.paste(c.convert("RGB"), (12 + (i % cols) * (cw + 12), head + 12 + (i // cols) * (ch + 12)))
     sheet.save(os.path.join(out, name + ".png"))

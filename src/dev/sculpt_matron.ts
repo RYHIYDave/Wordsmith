@@ -1,0 +1,673 @@
+// THE CHAIN MATRON, REBUILT (heroes6, 10 Dec 2026). A MOCK-UP: STILL PICTURES FOR THE OWNER; NOTHING OF THE GAME IMPORTS IT.
+//
+// The Templar's look 10 (dev/sculpt_templar.ts), his pick. His words on her, 10 Dec 2026: “I like the chain matron but it’s
+// still looks weird.  Like her pose or joints are wrong”; and of the first fix (sculpt_templar.ts matronStance, pose A):
+// “That’s not fixed”.
+//
+// So she is not patched again but REBUILT, from a pose already known to read well: THE BRAWLER'S STANCE (dev/sculpt_veteran.ts
+// STANCE_BONES: turned a quarter to the eye, yaw -24, the chest twisted a little on the hips, the face turned to the eye) and his
+// BODY'S MAKE (the same file, sculptVeteran: the trapezius sloping from the neck to the shoulder, a deltoid capping each
+// shoulder, a biceps and a triceps on the upper arm, a forearm thick at the elbow and drawn in to the wrist, a fist of a block,
+// its fingers rolled under, its knuckles, its thumb). On it a woman's body: a stocky matron, broad but not a man's V, a bust,
+// her hips wider than her waist; and her stance eased from his fighter's crouch to standing with her WEIGHT ON ONE LEG
+// (contrapposto: her right hip up over her right foot, the shoulders tipped the other way, the free knee bent and turned out).
+// Her habit hangs FROM HER HIPS AND KNEES (each leg of it a piece of its own, so the forward knee is drawn over the other leg),
+// her apron of plate is shaped on her body as the Brawler's vest is on his (each solid of her trunk again, a little bigger),
+// her neck is seen under the wimple, her hands are hands: the right a fist round the chain, the left open, palm up, its
+// fingers. The light is a soft flame over the open palm, not a box.
+//
+// What glows on her is the friend's cyan only: the cross on her breast, the coals in her censer and the holy smoke off them,
+// the flame over her hand. Brass on her is dull, never a gold glow.
+
+import type { Ramp } from '../art/kit';
+import { FRIEND_RIM } from '../art/hero3_knight';
+import { HEAD_B } from '../art/moves3';
+import { add, buildOf, cross, dot, elbowFor, len, lerp3, mul, norm, solve, standing, sub, trunkOf } from '../art/skeleton';
+import type { Bones, Build, Posed, Skeleton, V3 } from '../art/skeleton';
+import { Sculpt, draw, onBall } from './sculpt';
+import type { Drawn, Ell, Hit, Prim } from './sculpt';
+import { limbFrame, tailorFor } from './sculpt_classes';
+import type { Who } from './sculpt_classes';
+
+// ---------------------------------------------------------------------------------------------
+// Her colours (look 10's own: dev/sculpt_templar.ts TEMPLAR_LOOKS[9])
+
+const SKIN: Ramp = ['#42203a', '#7a4658', '#bc7c7c', '#e8b09c', '#ffdcc4'];
+const SLATE: Ramp = ['#0c1020', '#182032', '#28344e', '#40506e', '#5e6e90'];
+const BLACK_WOOL: Ramp = ['#0e0c18', '#1c1828', '#2e283e', '#463e58', '#625878'];
+const LINEN: Ramp = ['#46444e', '#7a7884', '#b6b4bc', '#e4e2e6', '#fdfdfd'];
+const STEEL: Ramp = ['#182030', '#2e3c56', '#566a8a', '#90a6c2', '#d6e6f6'];
+const IRON: Ramp = ['#121018', '#24202e', '#3c3848', '#5a5468', '#827a92'];
+const BRASS_DULL: Ramp = ['#24180e', '#443016', '#6c5228', '#94763c', '#b49858'];
+const LEATHER: Ramp = ['#140a0a', '#2a1814', '#462a1e', '#664030', '#865a40'];
+const ROPE: Ramp = ['#3a2e22', '#64523a', '#94805a', '#c0aa7c', '#ddc89a'];
+const GLOW = { deep: '#0c6a80', mid: '#22d0e0', hot: '#b8fff8', white: '#ffffff' };
+const CYAN_R: Ramp = ['#0c6a80', '#149cb0', '#22d0e0', '#7ef0f4', '#b8fff8'];
+
+const sh = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, k))];
+
+// ---------------------------------------------------------------------------------------------
+// Her body and her stance
+
+/** HER BUILD: stocky and broad (a Strength hero), but a woman's: shoulders square, not a man's V; a bust; hips wider than her waist. */
+const BASE_BUILD: Build = buildOf(55, HEAD_B * 1.28, { shoulders: 0.9, chest: 1.04, waist: 0.92, hips: 1.16, legs: 0.97, depth: 1.08, limbs: 1.1, arms: 1.0, pad: 1.1 });
+/** (her neck a little longer and her shoulders set lower than the table's, so they slope down from it: a neck is seen) */
+export const MATRON_BUILD: Build = { ...BASE_BUILD, neck: BASE_BUILD.neck * 1.4, shoulderDrop: 2.3 };
+
+/**
+ * HER STANCE, FROM THE BRAWLER'S (dev/sculpt_veteran.ts STANCE_BONES: yaw -24, twist 6, faceTurn -32, faceUp 4: turned a
+ * quarter to the eye, the chest twisted a little more than the hips, the face to the eye), his fighter's crouch on his toes
+ * eased to a woman standing her ground: flat on her feet, knees soft, her WEIGHT ON HER RIGHT LEG (contrapposto: the pelvis
+ * over the right foot and tipped up on that side, `roll`; the shoulders tipped the other way, `side`, so the right shoulder
+ * is the lower; the left leg free, forward, its knee bent and turned out).
+ *
+ * Her right arm (the near one) hangs easy from a sloping shoulder, the elbow a little bent and back, the fist by her thigh a
+ * hand's breadth out from it, the chain wound round it and the censer hanging from it on a short drop, its weight just off
+ * the floor. Her left upper arm hangs down her side, the elbow bent by her waist, the forearm brought forward, the open hand
+ * before her at the height of her breast, palm up, the light over it.
+ */
+export function matronIdle(B: Build = MATRON_BUILD): Bones {
+  const t = B.tall / 55;
+  const q: Bones = {
+    ...standing(B),
+    // (the Brawler's own turn and twist, and his head)
+    yaw: -24, twist: 7, bend: 3, faceTurn: -30, faceUp: 4, faceTilt: 4,
+    // (contrapposto)
+    pz: -1.0 * t, py: -1.1 * t, roll: -7, side: 11,
+    // (her feet: the right under her weight, the left forward and turned out, its knee bent)
+    rfx: -1.6 * t, rfy: -0.4 * t, rft: -18, rk: -10,
+    lfx: 4.4 * t, lfy: 1.8 * t, lft: 30, lk: 30, lfp: 12, lfz: 0.5 * t,
+    // (her hands)
+    rhIn: 0, rhx: 2.6 * t, rhy: -2.8 * t, rhz: -18.2 * t,
+    lhIn: 0, lhx: 7.6 * t, lhy: 7.4 * t, lhz: -5.2 * t,
+  };
+  // EACH ELBOW TOLD WHICH WAY IT POINTS (in the chest's own forward, left and up): the right back and out a little, as a
+  // hanging arm's is; the left down and back by her side, under the shoulder
+  const [cf, cl, cu] = solve(B, q as Posed).chest;
+  const world = (v: V3): V3 => add(mul(cf, v[0]), add(mul(cl, v[1]), mul(cu, v[2])));
+  return { ...q, re: elbowFor(B, q as Posed, false, world([-0.35, -0.2, -0.92])), le: elbowFor(B, q as Posed, true, world([0.05, 0.4, -0.95])) };
+}
+
+/** The canvas she is painted on: the Brawler's own (dev/sculpt_veteran.ts VET_CANVAS), her feet where his are. */
+export const MATRON_CANVAS = { w: 220, h: 196, ax: 110, ay: 160 };
+
+/** The eye of the game's camera, as the figure is built (before it is truly turned): dev/sculpt_veteran.ts eyeFor. */
+function eyeFor(turn: number): V3 {
+  const e: V3 = norm([0.612, -0.612, 0.5]);
+  const a = (-turn * Math.PI) / 180;
+  return [e[0] * Math.cos(a) - e[1] * Math.sin(a), e[0] * Math.sin(a) + e[1] * Math.cos(a), e[2]];
+}
+
+type Cut = { n: V3; o: number };
+const keepBelow = (n: V3, through: V3): Cut => ({ n, o: dot(n, through) });
+
+export interface MatronFigure {
+  sc: Sculpt;
+  s: Skeleton;
+  /** Her open palm (the light's foot), and the censer's coals. */
+  palm: V3;
+  coals: V3;
+  f: V3;
+  l: V3;
+  u: V3;
+}
+
+/** THE CHAIN MATRON, sculpted; `turn`: truly turned, degrees to her left (90 from behind). */
+export function sculptMatron(turn = 0, pose?: Bones): MatronFigure {
+  const B = MATRON_BUILD;
+  const q = (pose ?? matronIdle(B)) as Posed;
+  const s = solve(B, q);
+  const sc = new Sculpt();
+  sc.spin = turn;
+  const [f, l, u] = s.upper;
+  const [ribs, belly, pel] = trunkOf(B, s);
+  const [rf, rl, ru] = ribs.r;
+  const eye = eyeFor(turn);
+  const far = (pt: V3): boolean => dot(sub(pt, s.pelvis), eye) < -2.2;
+  const farPiece = (piece: string): boolean =>
+    piece === 'armL' ? far(s.elbowL) : piece === 'armR' ? far(s.elbowR) : piece === 'legL' ? far(s.kneeL) : piece === 'legR' ? far(s.kneeR) : false;
+  const [hf, hl, hu] = s.face;
+  const R = B.headR;
+  const at = (fw: number, lf: number, up: number): V3 => add(s.head, add(mul(hf, R[0] * fw), add(mul(hl, R[1] * lf), mul(hu, R[2] * up))));
+  const onHead = (pt: V3): V3 => {
+    const v = sub(pt, s.head);
+    return [dot(v, hf) / R[0], dot(v, hl) / R[1], dot(v, hu) / R[2]];
+  };
+  const onChest = (pt: V3): V3 => {
+    const v = sub(pt, ribs.c);
+    return [dot(v, rl), dot(v, ru), dot(v, rf)];
+  };
+
+  // ---- SKIN ----
+  const skin = sc.mat({
+    ramp: SKIN,
+    paint: (h) => {
+      const tg = h.prim.tag ?? '';
+      const dk = farPiece(h.prim.piece) ? 1 : 0;
+      if (h.prim.piece === 'head' && tg !== 'neck') {
+        const [fw, lf] = onHead(h.p);
+        // (her face, turned from the light, lifted a tone so it reads, as the heroes' faces are)
+        if (fw > 0.3) return sh(SKIN, Math.max(2, h.tone + 1) - (Math.abs(lf) > 0.62 ? 1 : 0));
+        return null;
+      }
+      // (the forearm's muscle caught by the light: a lit ridge along its top)
+      return dk ? sh(SKIN, h.tone - 1) : null;
+    },
+  });
+
+  // HER TRUNK, each part of it its own shape melted a little into the next (the Brawler's make, a woman's measure). It is
+  // dressed over (habit, plate), and is laid down for that: the clothes are these same solids again, a little bigger.
+  const trunk: Prim[] = [];
+  const T0 = sc.prims.length;
+  sc.ell(skin, 'torso', ribs.c, [mul(rf, ribs.h[0] * 0.94), mul(rl, ribs.h[1] * 0.94), mul(ru, ribs.h[2] * 1.0)], 2.2, { tag: 'ribs' });
+  // (the top of the ribs, under the collarbones: not so wide as a man's)
+  sc.ell(skin, 'torso', add(ribs.c, mul(ru, ribs.h[2] * 0.4)), [mul(rf, ribs.h[0] * 0.84), mul(rl, ribs.h[1] * 1.0), mul(ru, ribs.h[2] * 0.52)], 2.2, { tag: 'ribs' });
+  sc.ell(skin, 'torso', add(belly.c, mul(belly.r[0], 0.3)), [mul(belly.r[0], belly.h[0] * 1.0), mul(belly.r[1], belly.h[1] * 0.96), mul(belly.r[2], belly.h[2] * 1.05)], 2.4, { tag: 'belly' });
+  // (her bust: full, low on the ribs)
+  for (const side of [1, -1]) {
+    const bc = add(ribs.c, add(mul(rf, ribs.h[0] * 0.58), add(mul(rl, side * ribs.h[1] * 0.4), mul(ru, -ribs.h[2] * 0.02))));
+    sc.ell(skin, 'torso', bc, [mul(rf, 2.5), mul(rl, 2.9), mul(ru, 2.7)], 1.8, { tag: 'bust' });
+  }
+  // (the hips: broader than the waist, the seat round behind)
+  sc.ell(skin, 'hips', add(pel.c, mul(pel.r[2], -0.4)), [mul(pel.r[0], pel.h[0] * 1.02), mul(pel.r[1], pel.h[1] * 1.08), mul(pel.r[2], pel.h[2] * 1.0)], 2.4, { tag: 'pelvis' });
+  trunk.push(...sc.prims.slice(T0));
+  // THE SLOPE FROM HER NECK TO EACH SHOULDER (the trapezius): the shoulders sit BELOW the neck's root and run down to it
+  const yoke = sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.6), mul(f, -0.6))), [mul(f, ribs.h[0] * 0.68), mul(l, B.shoulderHalf * 0.78), mul(u, 2.5)], 2.2, { tag: 'yoke' });
+  trunk.push(yoke);
+  const traps: Prim[] = [];
+  for (const side of [1, -1]) {
+    const shd = side > 0 ? s.shoulderL : s.shoulderR;
+    traps.push(sc.cone(skin, 'torso', add(s.neck, add(mul(u, 0.2), mul(f, -0.7))), add(shd, add(mul(u, 0.7), mul(f, -0.4))), 1.9, 1.4, 1.8, { tag: 'trap' }));
+  }
+  // HER NECK: a woman's, strong; seen between the wimple's chin and her collar
+  sc.cone(skin, 'head', add(s.neck, mul(u, -1.4)), s.skull, 2.15, 1.9, 1.4, { tag: 'neck' });
+
+  // HER ARMS (the Brawler's make): a deltoid capping the shoulder, the upper arm with its biceps and triceps, the forearm thick
+  // at the elbow and drawn in to the wrist, its muscle swelling below the elbow
+  const armSolids: { side: 'L' | 'R'; delt: Prim; upper: Prim; bi: Prim; tri: Prim }[] = [];
+  for (const side of ['L', 'R'] as const) {
+    const shd = side === 'L' ? s.shoulderL : s.shoulderR;
+    const el = side === 'L' ? s.elbowL : s.elbowR;
+    const ha = side === 'L' ? s.handL : s.handR;
+    const piece = `arm${side}`;
+    const out = mul(l, side === 'L' ? 1 : -1);
+    const ud = norm(sub(el, shd));
+    const uo = norm(sub(out, mul(ud, dot(out, ud))), f);
+    const ufr0 = norm(sub(f, mul(ud, dot(f, ud))), u);
+    const ufr = norm(sub(ufr0, mul(uo, dot(ufr0, uo))), norm(cross(ud, uo)));
+    const dOut = norm(sub(uo, mul(f, dot(uo, f))), out);
+    const dUp0 = norm(cross(f, dOut), u);
+    const dUp = dot(dUp0, u) < 0 ? mul(dUp0, -1) : dUp0;
+    const delt = sc.ell(skin, piece, add(shd, add(mul(u, -0.7), mul(uo, 0.8))), [mul(f, 2.6), mul(dOut, 2.3), mul(dUp, 2.5)], 1.3, { tag: 'delt' });
+    const upper = sc.cone(skin, piece, shd, el, 2.3, 1.85, 1.4, { tag: 'upper' });
+    const bi = sc.ell(skin, piece, add(lerp3(shd, el, 0.55), mul(ufr, 0.9)), [mul(ud, 3.0), mul(uo, 2.0), mul(ufr, 1.9)], 1.0, { tag: 'bicep' });
+    const tri = sc.ell(skin, piece, add(lerp3(shd, el, 0.42), mul(ufr, -0.8)), [mul(ud, 3.3), mul(uo, 1.9), mul(ufr, 1.8)], 1.0, { tag: 'tricep' });
+    armSolids.push({ side, delt, upper, bi, tri });
+    const wrist = lerp3(el, ha, 0.8);
+    sc.cone(skin, piece, add(el, mul(ud, -0.4)), wrist, 2.2, 1.4, 1.2, { tag: 'fore' });
+    const fd = norm(sub(ha, el));
+    const fo = norm(sub(out, mul(fd, dot(out, fd))), f);
+    sc.ell(skin, piece, add(lerp3(el, ha, 0.27), mul(fo, 0.5)), [mul(fd, 2.8), mul(fo, 2.1), mul(norm(cross(fd, fo)), 1.95)], 1.0, { tag: 'foreBulge' });
+  }
+
+  // HER HEAD: a strong face, a firm jaw (not a man's block), high cheekbones, a straight nose
+  sc.ell(skin, 'head', at(-0.08, 0, 0.04), [mul(hf, R[0] * 0.88), mul(hl, R[1] * 0.9), mul(hu, R[2] * 0.82)], 1.2, { tag: 'skull' });
+  sc.ell(skin, 'head', at(0.28, 0, -0.42), [mul(hf, R[0] * 0.62), mul(hl, R[1] * 0.64), mul(hu, R[2] * 0.44)], 1.4, { tag: 'jaw' });
+  for (const side of [1, -1]) sc.ell(skin, 'head', at(0.62, side * 0.48, -0.06), [mul(hf, 0.9), mul(hl, 1.0), mul(hu, 0.8)], 0.8, { tag: 'cheek' });
+  sc.ell(skin, 'head', at(0.68, 0, 0.24), [mul(hf, R[0] * 0.3), mul(hl, R[1] * 0.74), mul(hu, R[2] * 0.16)], 0.8, { tag: 'brow' });
+  sc.cone(skin, 'head', at(0.86, 0, 0.1), at(1.0, 0, -0.16), 0.5, 0.62, 0.6, { tag: 'nose' });
+  // (her eyes dark, one pixel each; her brows a line of brown over them: at this size a socket and a brow drawn dark ran
+  // together into a black bar across her face)
+  for (const side of [1, -1]) {
+    sc.mark(at(0.87, side * 0.35, 0.05), '#140a18');
+    sc.mark(at(0.9, side * 0.4, 0.28), '#5a3a3a', 1, 1, 0, 0, 0.6);
+  }
+  // (her mouth: set firm, a touch of colour in it)
+  sc.mark(at(0.96, 0, -0.5), '#8a4652', 2, 1, -1);
+
+  // ---- THE HABIT: slate wool, on her shoulders and arms (its sleeves rolled up over the elbow), and from her hips down over
+  // her legs in folds ----
+  const HB = SLATE;
+  const habitPaint = (h: Hit): string | null => {
+      const tg = h.prim.tag ?? '';
+      const dk = farPiece(h.prim.piece) ? 1 : 0;
+      if (tg === 'hem' || tg === 'roll') return sh(HB, h.tone - 1 + (tg === 'roll' && h.tone >= 3 ? 1 : 0) - dk);
+      if (tg === 'between') return sh(HB, Math.min(1, h.tone));
+      // (wool: a darker thread here and there)
+      if ((h.x * 3 + h.y * 5) % 23 === 0) return sh(HB, h.tone - 1);
+      if (dk) return sh(HB, h.tone);
+      // (slate wool reads as black on the dungeon floor in its own tones: lifted one, as the heroes' dark cloth is, its
+      // creases left dark so the folds and the knee read)
+      return sh(HB, h.tone >= 1 ? h.tone + 1 : h.tone);
+  };
+  const habit = sc.mat({ ramp: HB, paint: habitPaint });
+  // (her sleeves the same cloth, but a stuff of their own: so each arm is inked off from her body where it hangs beside it,
+  // and the seam at her shoulder is drawn, as a sleeve is sewn on)
+  const sleeveM = sc.mat({ ramp: HB, paint: habitPaint });
+  const PAD = 0.7;
+  const padded = (pr: Prim, mat: number, pad: number, cuts: Cut[], tag: string, piece?: string): void => {
+    if (pr.k === 'ell') {
+      const ax = pr.axes.map((a) => mul(a, (len(a) + pad) / Math.max(1e-6, len(a)))) as unknown as readonly [V3, V3, V3];
+      sc.ell(mat, piece ?? pr.piece, pr.c, ax, Math.max(1.4, pr.blend), { cuts, tag });
+    } else if (pr.k === 'cone') {
+      sc.cone(mat, piece ?? pr.piece, pr.a, pr.b, pr.ra + pad, pr.rb + pad, Math.max(1.4, pr.blend), { cuts, tag });
+    }
+  };
+  // over her trunk and the slope of her shoulders
+  // (its neckline close round the root of her neck, under the wimple: the neck itself is never cloth)
+  const habitNeck = keepBelow(u, add(s.neck, mul(u, -0.8)));
+  for (const pr of trunk) padded(pr, habit, PAD, [habitNeck], 'habit');
+  for (const pr of traps) padded(pr, habit, 0.4, [habitNeck], 'habit');
+  // the sleeves: over the deltoid and the upper arm, rolled up in a thick roll just above the elbow, her forearm bare
+  for (const a of armSolids) {
+    const el = a.side === 'L' ? s.elbowL : s.elbowR;
+    const shd = a.side === 'L' ? s.shoulderL : s.shoulderR;
+    const ud = norm(sub(el, shd));
+    const piece = `arm${a.side}`;
+    const sleeveCut = [keepBelow(ud, add(el, mul(ud, -1.2)))];
+    for (const pr of [a.delt, a.upper, a.bi, a.tri]) padded(pr, sleeveM, 0.3, pr === a.delt ? [] : sleeveCut, 'sleeve', piece);
+    // (the roll: a fat ring of the cloth round the arm, a little above the elbow)
+    const rc = add(el, mul(ud, -1.6));
+    const [, o1, o2] = limbFrame(shd, el, mul(l, a.side === 'L' ? 1 : -1));
+    sc.ell(sleeveM, piece, rc, [mul(ud, 1.0), mul(o1, 2.75), mul(o2, 2.75)], 0.5, { tag: 'roll' });
+  }
+  // THE SKIRT: from her hips over each leg (each its own piece, so the forward knee is drawn over the other leg), wide at the
+  // seat, falling from the knee to the hem in folds; between her legs the cloth hangs back in a valley; hitched up to show
+  // her boots from mid-shin
+  const hemZ = 6.2;
+  const hemCut: Cut = { n: [0, 0, -1], o: -hemZ };
+  const [lH, lK] = B.legR;
+  sc.ell(habit, 'hips', add(pel.c, mul(pel.r[2], -0.6)), [mul(pel.r[0], pel.h[0] + 1.2), mul(pel.r[1], pel.h[1] * 1.08 + 0.9), mul(pel.r[2], pel.h[2] + 1.0)], 2.0, { tag: 'seat' });
+  const legInfo: { side: 'L' | 'R'; knee: V3; hemC: V3; kneeFront: V3 }[] = [];
+  for (const side of ['L', 'R'] as const) {
+    const hip = side === 'L' ? s.hipL : s.hipR;
+    const knee = side === 'L' ? s.kneeL : s.kneeR;
+    const ankle = side === 'L' ? s.ankleL : s.ankleR;
+    const piece = `leg${side}`;
+    const sideW = side === 'L' ? 1 : -1;
+    // (the thigh in cloth, broad at the hip)
+    sc.cone(habit, piece, add(hip, add(mul(s.hips[2], 1.0), mul(s.hips[1], sideW * 0.6))), knee, lH + 0.9, lK + 1.1, 1.6, { tag: 'thigh', cuts: [hemCut] });
+    // (from the knee the cloth falls to the hem, plumb, wider as it goes; its foot over the ankle and a little behind it)
+    const shinD = norm(sub(ankle, knee));
+    const hemAt = add(knee, mul(shinD, (knee[2] - hemZ) / Math.max(0.3, -shinD[2])));
+    const hemC: V3 = [hemAt[0] * 0.6 + knee[0] * 0.4 - 0.3, hemAt[1] * 0.75 + knee[1] * 0.25, hemZ - 1.0];
+    sc.cone(habit, piece, knee, hemC, lK + 1.1, lK + 2.5, 1.4, { tag: 'shin', cuts: [hemCut] });
+    const [, kf] = limbFrame(knee, hemC, f);
+    legInfo.push({ side, knee, hemC, kneeFront: add(knee, mul(kf, lK + 1.3)) });
+  }
+  // (behind and between the legs: the back of the skirt hanging from the seat to the hem, so from behind she is in a skirt,
+  // not two trouser legs; its front a valley of shadow between her knees)
+  {
+    const mid = lerp3(legInfo[0].hemC, legInfo[1].hemC, 0.5);
+    const back = add(pel.c, mul(s.hips[0], -pel.h[0] * 0.55));
+    sc.cone(habit, 'skirtBack', back, add(mid, mul(s.hips[0], -1.6)), pel.h[1] * 0.75, lK + 2.6, 2.0, { tag: 'skirt', cuts: [hemCut] });
+    const crotch = add(pel.c, add(mul(s.hips[2], -pel.h[2] * 0.8), mul(s.hips[0], 0.3)));
+    sc.cone(habit, 'skirtBack', crotch, add(mid, mul(s.hips[0], 0.2)), 2.0, 3.2, 1.4, { tag: 'between', cuts: [hemCut] });
+  }
+  // FOLDS: from the forward knee down to the hem, two ridges of the cloth; and one down the weight leg from the hip
+  for (const li of legInfo) {
+    const piece = `leg${li.side}`;
+    const [, o1, o2] = limbFrame(li.knee, li.hemC, f);
+    for (const k of li.side === 'L' ? [-0.7, 0.9] : [0.8]) {
+      const a = add(li.knee, add(mul(o1, (lK + 0.9) * 0.9), mul(o2, k * 1.4)));
+      const b = add(li.hemC, add(mul(o1, (lK + 2.6) * 0.92), mul(o2, k * 2.3)));
+      sc.cone(habit, piece, a, b, 0.45, 0.85, 1.0, { tag: 'fold', cuts: [hemCut] });
+    }
+  }
+  // a hem, turned up, round each leg's foot of the skirt
+  for (const li of legInfo) {
+    sc.cone(habit, `leg${li.side}`, add(li.hemC, [0, 0, 0.2]), add(li.hemC, [0, 0, 1.3]), lK + 2.8, lK + 2.7, 0.6, { tag: 'hem', cuts: [hemCut] });
+  }
+
+  // ---- BOOTS: stout leather to mid-shin, laced ----
+  const tl = tailorFor(sc, { s, B, view: 'front', spin: turn } as Who, 1.0);
+  tl.boots(tl.bootMat(LEATHER, ROPE), true, ROPE);
+
+  // ---- THE APRON OF PLATE: a breastplate shaped on her body (each solid of her trunk again, bigger: her bust, her waist),
+  // its neckline low enough that the slope of her shoulders shows above it in the habit's cloth; tassets hanging over the
+  // front of her thighs from its foot ----
+  const M = STEEL;
+  const metal = sc.mat({
+    ramp: M,
+    paint: (h) => {
+      const tg = h.prim.tag ?? '';
+      const dk = far(h.p) ? 1 : 0;
+      if (tg === 'plate') {
+        const [a, b, c] = onChest(h.p);
+        // THE CROSS on her breast, the friend's cyan
+        if (c > ribs.h[0] * 0.35) {
+          const by = b + ribs.h[2] * 0.25;
+          const ax = Math.abs(a);
+          if (ax < 0.55 && by > -5.0 && by < 3.0) return ax < 0.3 && by > -3.6 && by < 2.2 ? GLOW.hot : GLOW.mid;
+          if (Math.abs(by - 0.9) < 0.55 && ax < 2.7) return Math.abs(by - 0.9) < 0.3 && ax < 1.7 ? GLOW.hot : GLOW.mid;
+        }
+        // (steel on her front lifted a tone, as a face is: she faces from the light, and the steel must still shine)
+        if (c > 0 && !dk) return sh(M, Math.max(2, h.tone + 1));
+      }
+      if (tg === 'tasset') {
+        // (each lame's foot a dark line where it laps over the next; its face the steel as the light has it)
+        const pr = h.prim as { a: V3; b: V3 };
+        const ax = sub(pr.b, pr.a);
+        const k = dot(sub(h.p, pr.a), ax) / dot(ax, ax);
+        if (k > 0.8) return sh(M, h.tone - 1 - dk);
+        return sh(M, Math.max(1, h.tone + (h.tone >= 2 ? 1 : 0) - dk));
+      }
+      if (tg === 'rim') return sh(BRASS_DULL, h.tone - dk);
+      return dk ? sh(M, h.tone - 1) : null;
+    },
+  });
+  {
+    const neckCut = keepBelow(u, add(s.neck, mul(u, -3.6)));
+    const waistCut = keepBelow(mul(belly.r[2], -1), add(belly.c, mul(belly.r[2], -belly.h[2] * 0.62)));
+    // (the arms' holes: the plate kept in from the shoulders)
+    const armCuts = [1, -1].map((side) => keepBelow(mul(l, side), add(s.neck, mul(l, side * B.shoulderHalf * 0.62))));
+    const cuts = [neckCut, waistCut, ...armCuts];
+    for (const pr of trunk) if (pr.piece === 'torso') padded(pr, metal, 1.35, cuts, 'plate');
+    // (its rolled edge round the neck, dull brass)
+    const rimC = add(s.neck, mul(u, -3.9));
+    sc.cone(metal, 'torso', add(rimC, add(mul(l, 3.6), mul(f, 1.2))), add(rimC, add(mul(f, ribs.h[0] * 0.75 + 1.6), mul(u, -0.4))), 0.5, 0.5, 0.5, { tag: 'rim' });
+    sc.cone(metal, 'torso', add(rimC, add(mul(l, -3.6), mul(f, 1.2))), add(rimC, add(mul(f, ribs.h[0] * 0.75 + 1.6), mul(u, -0.4))), 0.5, 0.5, 0.5, { tag: 'rim' });
+  }
+  // THE BELT: leather at her waist, over the plate's foot
+  const beltM = sc.mat({ ramp: LEATHER, paint: (h) => (h.prim.tag === 'buckle' ? sh(BRASS_DULL, h.tone) : far(h.p) ? sh(LEATHER, h.tone - 1) : null) });
+  {
+    const bc = add(belly.c, mul(belly.r[2], -belly.h[2] * 0.62));
+    sc.ell(beltM, 'hips', add(bc, mul(belly.r[0], 0.3)), [mul(belly.r[0], belly.h[0] + 2.0), mul(belly.r[1], belly.h[1] * 0.96 + 1.9), mul(belly.r[2], 0.9)], 0.3, { tag: 'belt' });
+    sc.box(beltM, 'hips', add(bc, mul(belly.r[0], belly.h[0] + 2.2)), [mul(belly.r[0], 0.5), mul(belly.r[1], 1.0), mul(belly.r[2], 0.9)], 0.3, 0.2, { tag: 'buckle' });
+  }
+  // TASSETS: a plate over the front of each thigh, from the belt, in two lames lapped one over the next: each a shell of the
+  // thigh's own round (so it curves over it and goes with the leg), only its front half
+  for (const side of ['L', 'R'] as const) {
+    const hip = side === 'L' ? s.hipL : s.hipR;
+    const knee = side === 'L' ? s.kneeL : s.kneeR;
+    const td = norm(sub(knee, hip));
+    const [, tf] = limbFrame(hip, knee, f);
+    const top = add(hip, add(mul(s.hips[2], 1.0), mul(s.hips[1], (side === 'L' ? 1 : -1) * 0.6)));
+    const r0 = lH + 0.9 + 0.5;
+    for (let i = 0; i < 2; i++) {
+      const k0 = -0.06 + i * 0.22;
+      const k1 = k0 + 0.27;
+      const a0 = lerp3(top, knee, k0);
+      const a1 = lerp3(top, knee, k1);
+      const cuts = [keepBelow(mul(tf, -1), add(lerp3(a0, a1, 0.5), mul(tf, r0 * 0.42))), keepBelow(mul(td, -1), a0), keepBelow(td, a1)];
+      sc.cone(metal, `leg${side}`, lerp3(top, knee, k0 - 0.1), lerp3(top, knee, k1 + 0.1), r0 + 0.35 - i * 0.25, r0 + 0.25 - i * 0.25, 0.2, { tag: 'tasset', cuts });
+    }
+  }
+
+  // ---- THE WIMPLE: white linen round her face, under her chin and close round her throat (her neck seen in it), a small
+  // collar on the top of her breastplate; not pleated, and grey in her own shadow under her chin (never a beard) ----
+  const wimple = sc.mat({
+    ramp: LINEN,
+    paint: (h) => {
+      const tg = h.prim.tag ?? '';
+      if (tg === 'band') return sh(LINEN, Math.max(2, h.tone));
+      if (tg === 'chin' || tg === 'throat' || tg === 'collar') return sh(LINEN, Math.max(1, Math.min(3, h.tone)));
+      return null;
+    },
+  });
+  sc.ell(wimple, 'head', at(-0.08, 0, 0.04), [mul(hf, R[0] * 0.94 + 0.35), mul(hl, R[1] * 0.96 + 0.4), mul(hu, R[2] * 0.88 + 0.4)], 1.0, { tag: 'coif' });
+  sc.ell(wimple, 'head', at(-0.1, 0, -0.78), [mul(hf, R[0] * 0.6 + 0.2), mul(hl, R[1] * 0.82 + 0.3), mul(hu, R[2] * 0.34 + 0.3)], 1.2, { tag: 'chin' });
+  sc.ell(wimple, 'head', at(1.16, 0, -0.1), [mul(hf, R[0] * 0.7), mul(hl, R[1] * 0.72), mul(hu, R[2] * 0.72)], 0.4, { carve: true });
+  sc.cone(wimple, 'head', at(0.66, 0.66, 0.52), at(0.66, -0.66, 0.52), 0.65, 0.65, 0.5, { tag: 'band' });
+  // (round her throat, close: narrower than her head, so a neck is seen between her head and her shoulders)
+  sc.cone(wimple, 'head', at(-0.15, 0, -0.9), add(s.neck, mul(u, -1.9)), 2.45, 2.85, 1.0, { tag: 'throat' });
+  // (and round the back of her neck, under the veil: no bare nape between the coif and the habit)
+  sc.cone(wimple, 'head', at(-0.55, 0, -0.45), add(s.neck, add(mul(u, -1.2), mul(f, -0.6))), 2.4, 2.6, 1.0, { tag: 'throat' });
+  // (the collar: a short round of linen on the plate's neck, not over her shoulders)
+  sc.ell(wimple, 'torso', add(s.neck, add(mul(u, -2.2), mul(f, 0.5))), [mul(f, ribs.h[0] * 0.62 + 0.8), mul(l, B.shoulderHalf * 0.44), mul(u, 1.6)], 0.8, { tag: 'collar', cuts: [keepBelow(mul(u, -1), add(s.neck, mul(u, -3.6)))] });
+
+  // ---- THE VEIL: black wool over her crown, back from the brow band, falling flat behind her head to her shoulder blades ----
+  const veil = sc.mat({
+    ramp: BLACK_WOOL,
+    paint: (h) => {
+      if (h.prim.tag === 'veilHang') {
+        const v = sub(h.p, s.head);
+        if (Math.floor((dot(v, hl) + 20) * 0.8) % 3 === 0) return sh(BLACK_WOOL, h.tone);
+      }
+      // (lifted a tone, as her habit is, so its folds read on the dark)
+      return sh(BLACK_WOOL, h.tone >= 1 ? h.tone + 1 : h.tone);
+    },
+  });
+  sc.ell(veil, 'veil', at(-0.1, 0, 0.1), [mul(hf, R[0] * 1.0 + 0.6), mul(hl, R[1] * 1.02 + 0.6), mul(hu, R[2] * 0.94 + 0.6)], 0.8, { tag: 'veilTop', cuts: [{ n: hf, o: dot(hf, at(0.12, 0, 0)) }] });
+  {
+    const top = at(-0.95, 0, 0.05);
+    const foot = add(s.neck, add(mul(f, -(ribs.h[0] * 0.8 + 1.3)), mul(u, -3.6)));
+    const d = norm(sub(foot, top));
+    const across = norm(sub(l, mul(d, dot(l, d))), l);
+    const n = norm(cross(across, d));
+    sc.box(veil, 'veil', lerp3(top, foot, 0.5), [mul(d, len(sub(foot, top)) * 0.5), mul(across, R[1] * 0.98), mul(n, 0.9)], 0.6, 1.4, { tag: 'veilHang' });
+    // (its sides past her ears)
+    for (const side of [1, -1]) sc.cone(veil, 'veil', at(-0.35, side * 0.96, 0.15), at(-0.75, side * 0.98, -0.75), 0.75, 0.9, 1.0, { tag: 'veilHang' });
+  }
+
+  // ---- HER HANDS: bare, a leather wrap round each wrist ----
+  const handM = sc.mat({
+    ramp: SKIN,
+    paint: (h) => {
+      const tg = h.prim.tag ?? '';
+      const dk = farPiece(h.prim.piece) ? 1 : 0;
+      if (tg === 'knuckle' && h.tone >= 3) return sh(SKIN, 4);
+      // (the open palm and the fingers over it lit from the flame above: their tops a pale cyan-white)
+      if (h.prim.piece === 'armL' && (tg === 'palm' || tg === 'finger' || tg === 'thumb') && h.n[2] > 0.6 && h.tone >= 3) return '#d4f2ec';
+      return dk ? sh(SKIN, h.tone - 1) : null;
+    },
+  });
+  const wrapM = sc.mat({ ramp: LEATHER, paint: (h) => (farPiece(h.prim.piece) ? sh(LEATHER, h.tone - 1) : null) });
+  // THE RIGHT FIST, round the chain (the Brawler's fist, a woman's size): the palm toward her thigh, the knuckles forward
+  const F = 1.0;
+  const rEl = s.elbowR;
+  const rHa = s.handR;
+  const rd = norm(sub(rHa, rEl));
+  const rinw = norm(sub(l, mul(rd, dot(l, rd))), u);
+  const rtop = norm(cross(rd, rinw));
+  sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * F)), 1.5, 1.9 * F, 0.9, { tag: 'wrist' });
+  sc.cone(wrapM, 'armR', lerp3(rEl, rHa, 0.86), add(rHa, mul(rd, 0.2)), 1.75, 1.85, 0.2, { tag: 'wrap' });
+  sc.box(handM, 'armR', add(rHa, mul(rd, 1.5 * F)), [mul(rd, 1.9 * F), mul(rtop, 2.2 * F), mul(rinw, 1.75 * F)], 1.1 * F, 1.0, { tag: 'fist' });
+  sc.cone(handM, 'armR', add(rHa, add(mul(rd, 2.6 * F), add(mul(rinw, 0.6 * F), mul(rtop, 1.6 * F)))), add(rHa, add(mul(rd, 2.6 * F), add(mul(rinw, 0.6 * F), mul(rtop, -1.7 * F)))), 1.1 * F, 1.0 * F, 0.6, { tag: 'fingers' });
+  for (let i = 0; i < 4; i++) {
+    const k = 1.6 - i * 1.1;
+    sc.ell(handM, 'armR', add(rHa, add(mul(rd, 3.1 * F), add(mul(rinw, -0.5 * F), mul(rtop, k * F)))), [mul(rd, 0.6 * F), mul(rtop, 0.6 * F), mul(rinw, 0.75 * F)], 0.4, { tag: 'knuckle' });
+  }
+  sc.cone(handM, 'armR', add(rHa, add(mul(rd, 0.9 * F), add(mul(rtop, 2.0 * F), mul(rinw, 0.5 * F)))), add(rHa, add(mul(rd, 2.6 * F), add(mul(rtop, 1.3 * F), mul(rinw, 1.5 * F)))), 0.85 * F, 0.75 * F, 0.5, { tag: 'thumb' });
+  const fistC = add(rHa, mul(rd, 1.5 * F));
+
+  // THE LEFT HAND, open, palm up before her breast: the palm, four fingers a little curled, the thumb out to the side
+  const lEl = s.elbowL;
+  const lHa = s.handL;
+  const ld0 = norm(sub(lHa, lEl));
+  // (the hand along the forearm's line, laid level: palm up)
+  const ld = norm([ld0[0], ld0[1], ld0[2] * 0.3]);
+  const lacross = norm(cross([0, 0, 1], ld));
+  const lup: V3 = norm(cross(ld, lacross));
+  sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(ld, 0.3)), 1.5, 1.55, 0.8, { tag: 'wrist' });
+  sc.cone(wrapM, 'armL', lerp3(lEl, lHa, 0.86), add(lHa, mul(ld0, 0.1)), 1.75, 1.8, 0.2, { tag: 'wrap' });
+  const palmC = add(lHa, add(mul(ld, 1.6), mul(lup, -0.1)));
+  sc.box(handM, 'armL', palmC, [mul(ld, 1.6), mul(lacross, 1.55), mul(lup, 0.6)], 0.5, 0.6, { tag: 'palm' });
+  for (let i = 0; i < 4; i++) {
+    const a = -1.1 + i * 0.72;
+    const root = add(palmC, add(mul(ld, 1.4), mul(lacross, a)));
+    const lenF = i === 0 || i === 3 ? 1.6 : 2.0;
+    const tip = add(root, add(mul(norm(add(ld, mul(lacross, a * 0.12))), lenF), mul(lup, 0.7)));
+    sc.cone(handM, 'armL', root, tip, 0.5, 0.42, 0.3, { tag: 'finger' });
+  }
+  // (the thumb: from the heel of the palm, out to the side away from her and up)
+  const thumbSide = dot(lacross, l) > 0 ? lacross : mul(lacross, -1);
+  sc.cone(handM, 'armL', add(palmC, add(mul(ld, -0.6), mul(thumbSide, 1.2))), add(palmC, add(mul(ld, 0.9), add(mul(thumbSide, 2.4), mul(lup, 0.8)))), 0.6, 0.48, 0.4, { tag: 'thumb' });
+  const palm = add(palmC, mul(lup, 0.9));
+
+  // ---- THE CHAIN AND THE CENSER ----
+  const chainM = sc.mat({ ramp: IRON, paint: (h) => (h.tone >= 3 ? sh(IRON, 4) : null) });
+  /** A chain of links from `a` to `b`, each link turned across the one before it. */
+  const chainOf = (a: V3, b: V3, k = 1): void => {
+    const d = sub(b, a);
+    const L = len(d);
+    const n = Math.max(2, Math.round(L / (1.2 * k)));
+    const dn = norm(d);
+    const s1 = norm(cross(dn, Math.abs(dn[2]) > 0.9 ? f : u));
+    const s2 = norm(cross(dn, s1));
+    for (let i = 0; i < n; i++) {
+      const c = lerp3(a, b, (i + 0.5) / n);
+      const side = i % 2 === 0 ? s1 : s2;
+      sc.ell(chainM, 'chain', c, [mul(dn, 0.8 * k), mul(side, 0.6 * k), mul(norm(cross(dn, side)), 0.3 * k)], 0, { tag: 'link' });
+    }
+  };
+  // (wound twice round her fist, across her fingers)
+  for (const k of [2.0, 0.9]) {
+    const c0 = add(rHa, add(mul(rd, k * F), mul(rinw, -0.2)));
+    sc.cone(chainM, 'chain', add(c0, add(mul(rtop, -2.0 * F), mul(rinw, -1.9 * F))), add(c0, add(mul(rtop, 2.0 * F), mul(rinw, -1.9 * F))), 0.48, 0.48, 0.1, { tag: 'link' });
+  }
+  // (its free end out of the foot of her fist, straight down with the censer's weight)
+  const from = add(fistC, add(mul(rd, 2.2 * F), mul(rtop, -1.0)));
+  const K = 1.2;
+  const censerC: V3 = [from[0] + 0.2, from[1] - 0.2, 6.6];
+  const ringAt = add(censerC, [0, 0, 3.6 * K]);
+  chainOf(from, ringAt);
+  // THE CENSER: an iron ball, a band round it, a domed lid pierced in rings where the coals show cyan, a ring on top; four
+  // spikes round it and one beneath (a great spiked censer, his pick)
+  const CM = IRON;
+  const censer = sc.mat({
+    ramp: CM,
+    paint: (h) => {
+      const tg = h.prim.tag ?? '';
+      if (tg === 'body') {
+        const b = onBall(h.prim as Ell, h.p);
+        const ang = Math.atan2(b[1], b[0]);
+        if (b[2] > 0.15 && b[2] < 0.7 && Math.abs(Math.sin(ang * 3)) < 0.32) return h.tone >= 2 ? GLOW.hot : GLOW.mid;
+      }
+      if (tg === 'band') return sh(IRON, h.tone);
+      if (tg === 'spike') return sh(STEEL, Math.max(1, h.tone));
+      return sh(CM, Math.max(1, h.tone + 1));
+    },
+  });
+  const cx = f;
+  const cy = norm(cross(u, f));
+  sc.ell(censer, 'censer', censerC, [mul(cx, 2.7 * K), mul(cy, 2.7 * K), [0, 0, 2.5 * K]], 0.4, { tag: 'body' });
+  sc.cone(censer, 'censer', add(censerC, [0, 0, -0.2]), add(censerC, [0, 0, 0.35]), 2.95 * K, 2.95 * K, 0.2, { tag: 'band' });
+  sc.cone(censer, 'censer', add(censerC, [0, 0, 2.2 * K]), add(censerC, [0, 0, 3.0 * K]), 0.75 * K, 0.4 * K, 0.3, { tag: 'finial' });
+  sc.ell(chainM, 'chain', ringAt, [mul(cx, 0.9), mul(cy, 0.3), [0, 0, 0.9]], 0, { tag: 'ring' });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const dir = add(mul(cx, Math.cos(a)), mul(cy, Math.sin(a)));
+    sc.cone(censer, 'censer', add(censerC, mul(dir, 2.4 * K)), add(censerC, mul(dir, 4.4 * K)), 0.8 * K, 0.08, 0.2, { tag: 'spike' });
+  }
+  sc.cone(censer, 'censer', add(censerC, [0, 0, -2.2 * K]), add(censerC, [0, 0, -4.0 * K]), 0.7 * K, 0.08, 0.2, { tag: 'spike' });
+  const coals = add(censerC, [0, 0, 2.6 * K]);
+
+  return { sc, s, palm, coals, f, l, u };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The light over her palm, and the holy smoke
+
+const hexRGB = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+function blendAt(d: Drawn, x: number, y: number, c: [number, number, number], a: number): void {
+  const px = d.px;
+  const i = (y * px.w + x) * 4;
+  if (px.d[i + 3] === 0) {
+    px.d[i] = c[0];
+    px.d[i + 1] = c[1];
+    px.d[i + 2] = c[2];
+    px.d[i + 3] = Math.round(255 * a);
+    return;
+  }
+  px.d[i] = Math.round(px.d[i] * (1 - a) + c[0] * a);
+  px.d[i + 1] = Math.round(px.d[i + 1] * (1 - a) + c[1] * a);
+  px.d[i + 2] = Math.round(px.d[i + 2] * (1 - a) + c[2] * a);
+}
+
+/**
+ * THE FLAME OVER HER PALM: a soft column of the friend's cyan standing on her open hand, a white-hot heart at its foot, its
+ * edge crisp, its tip licking up and over; three sparks over it. Seen through, as light is (what is behind it shows, tinted).
+ */
+function palmFlame(d: Drawn, fig: MatronFigure, phase: number): void {
+  const { st, px, z } = d;
+  const q = fig.sc.at(fig.palm);
+  const [cx0, cy0] = st.at(q);
+  // (hidden where she stands nearer the eye than it: from behind, her shoulder and head are before it)
+  const nearF = st.near(q) + 1.5;
+  const H = 14;
+  const W = 3.6;
+  const inside = (x: number, y: number): number => {
+    // (y: 0 at the palm, H at the tip. A teardrop: a round bulb low over the palm, drawn up into a tongue that sways as it
+    // rises and leans over at its tip)
+    if (y < 0 || y > H) return -1;
+    const t = y / H;
+    const mid = Math.sin(t * 2.4 + phase * 6.3) * t * t * 1.3;
+    const bulb = W + 0.4;
+    if (y <= bulb) return W - Math.hypot((x - mid) * 0.95, y - bulb);
+    const half = W * Math.pow((H - y) / (H - bulb), 0.7);
+    return half - Math.abs(x - mid);
+  };
+  const W2 = px.w;
+  const H2 = px.h;
+  const ox = Math.round(cx0);
+  const oy = Math.round(cy0) - 1;
+  const isIn = (X: number, Y: number): boolean => inside(X - ox, oy - Y) > 0;
+  const deep = hexRGB(GLOW.deep);
+  const mid = hexRGB(GLOW.mid);
+  const hot = hexRGB(GLOW.hot);
+  const white = hexRGB(GLOW.white);
+  let shown = 0;
+  for (let Y = oy - H - 2; Y <= oy + 1; Y++) {
+    for (let X = ox - 9; X <= ox + 9; X++) {
+      if (X < 0 || Y < 0 || X >= W2 || Y >= H2) continue;
+      if (!isIn(X, Y)) continue;
+      if (z[Y * W2 + X] > nearF) continue;
+      shown++;
+      const y = oy - Y;
+      const x = X - ox;
+      const e = inside(x, y);
+      const edge = !isIn(X - 1, Y) || !isIn(X + 1, Y) || !isIn(X, Y - 1) || !isIn(X, Y + 1);
+      const bare = px.d[(Y * W2 + X) * 4 + 3] === 0;
+      // (its heart white-hot in the bulb, a hot core up the tongue, its body the friend's cyan, seen through; its edge crisp)
+      if (edge) blendAt(d, X, Y, y < H * 0.4 ? hot : mid, 1);
+      else if (e > 2.4 && y < W + 1.5) blendAt(d, X, Y, white, 1);
+      else if (e > 1.4 && y < H * 0.62) blendAt(d, X, Y, hot, 0.8);
+      else blendAt(d, X, Y, bare ? deep : mid, bare ? 0.8 : 0.5);
+      void mid;
+    }
+  }
+  // (sparks above it, rising; none where the flame itself is hidden behind her)
+  if (shown < 12) return;
+  for (const [sx, sy, c] of [[1, H + 2, GLOW.hot], [-2, H - 2, GLOW.mid], [3, H + 5, GLOW.mid]] as [number, number, string][]) {
+    const X = ox + sx;
+    const Y = oy - sy;
+    if (X >= 0 && Y >= 0 && X < W2 && Y < H2 && z[Y * W2 + X] <= nearF) blendAt(d, X, Y, hexRGB(c), 1);
+  }
+}
+
+/** THE HOLY SMOKE: one curl of cyan light off the censer's coals, crisp, rising beside its ring and chain. */
+function holySmoke(d: Drawn, fig: MatronFigure, phase: number): void {
+  const { st, px, z } = d;
+  const q = fig.sc.at(fig.coals);
+  const [cx, cy] = st.at(q);
+  const near = st.near(q) + 2;
+  const put = (x: number, y: number, c: string): void => {
+    const X = Math.round(x);
+    const Y = Math.round(y);
+    if (X < 0 || Y < 0 || X >= px.w || Y >= px.h) return;
+    if (z[Y * px.w + X] > near) return;
+    blendAt(d, X, Y, hexRGB(c), 1);
+  };
+  const len0 = 8;
+  let lastX = Math.round(cx - 2);
+  for (let k = 0; k < len0; k++) {
+    const sway = Math.sin(k * 0.62 + phase * 6.3) * (0.4 + k * 0.16);
+    let x = Math.round(cx - 2.2 + sway - k * 0.15);
+    if (Math.abs(x - lastX) > 1) x = lastX + Math.sign(x - lastX);
+    const y = cy - 1 - k;
+    put(x, y, k < 2 ? GLOW.white : k < len0 * 0.55 ? GLOW.hot : GLOW.mid);
+    if (k < len0 - 2) put(x - 1, y, k < len0 * 0.4 ? GLOW.hot : GLOW.mid);
+    lastX = x;
+  }
+}
+
+/** THE CHAIN MATRON PAINTED: her sculpture drawn with the friend's cyan edge, then the flame over her palm and the holy smoke. */
+export function paintMatron(turn = 0, phase = 0.3, pose?: Bones): Drawn & { fig: MatronFigure } {
+  const fig = sculptMatron(turn, pose);
+  const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
+  palmFlame(d, fig, phase);
+  holySmoke(d, fig, phase);
+  void CYAN_R;
+  return { ...d, fig };
+}
