@@ -29,7 +29,7 @@ var _link_t := 0.0
 ## THE DEMON MADE TERRIBLE (his words of 22 Nov 2026: “The warlock's demon form is one of the weaker character identities in terms of
 ## performance, impact, and fun.  Love his look, but something about his attacks don't give off massive threatening menacing demon.
 ## That and the skill tree need work.”). His look kept, every picture of it; what it does and how it lands made far heavier. Behind
-## this switch, off till he has seen it and said yes (PICTURES FIRST); `--demon2=1` turns it on for a run (the checks, the film).
+## this switch, ON at his yes to its film (10 Dec 2026: “Yes, switch it on (Recommended)”); `--demon2=0` turns it off for a run.
 ##   CLAW RAKE: a sweep of both claws through everything in a wide arc before it (2.6 tiles), harder (1.7 of a hit, from 1.3); what it
 ##     tears is cursed AND set burning in his hellfire; each rake that lands shakes the screen and stops the world a breath (HIT_STOP).
 ##   DAMNING (4.5 s, from 6): the ground erupts under EVERY enemy near it, not only the cursed and burning; those cursed or burning pay
@@ -40,7 +40,7 @@ var _link_t := 0.0
 ##     twice as hard. Its sounds and the rakes' a little deeper.
 ##   HIS TREE: BOUND DEMON no longer keeps him a man: when the demon burns out it tears free of him and fights at his side, roaring,
 ##     for BOUND_SECS more; TERRIBLE ROAR's roar half as wide again.
-const DEMON2 := false
+const DEMON2 := true
 ## HIS CURSE THROWN (his words, 22 Nov 2026: “Oh, the curse attack for the warlock.  I need it to be a ranged ability.  I think
 ## now it's just an aoe around him? / That should make cursing everything much easier and thus make his burns last forever
 ## easier as well”): his Curse thrown where he aims, CURSE_REACH tiles at most (as near there as he can see), a streak of smoke
@@ -90,7 +90,10 @@ static func step_look() -> bool:
 
 
 static func demon2() -> bool:
-	return DEMON2 or OS.get_cmdline_user_args().has("--demon2=1")
+	var a := OS.get_cmdline_user_args()
+	if a.has("--demon2=0"):
+		return false
+	return DEMON2 or a.has("--demon2=1")
 
 
 ## (the bug hunt's fourth round: no R: CHANGE or TAP HIM over his full pact in a town, where he does not change; on at his yes, 25 Nov 2026, "3. Marker clear (Recommended)")
