@@ -69,38 +69,38 @@ static var DEFENCE_TALENTS := true
 const DEFENCE := {
 	"ranger": [
 		{"id": "evasive", "name": "Evasive", "path": "wind", "from": "windrunner", "at": [1.55, 1.25],
-			"text": "After a roll: at least 50% dodge chance for 2 seconds."},
+			"text": "After a roll, at least 50% dodge chance for 2 seconds."},
 		{"id": "countershot", "name": "Counter Shot", "path": "wind", "from": "evasive", "at": [2.3, 1.25],
-			"text": "Dodge a hit: your next arrow is a 100% critical hit and knocks the enemy back."},
+			"text": "After you dodge a hit, your next arrow is a critical hit and knocks the enemy back 1.4 tiles."},
 	],
 	"mage": [
 		{"id": "iceshell", "name": "Ice Shell", "path": "frost", "from": "frostwarp", "at": [3.6, 4.75],
-			"text": "+20% of your life as barrier. When your barrier breaks, nearby enemies are frozen for 2 seconds."},
+			"text": "Gain a Barrier of 20% of your maximum life. When your Barrier breaks, enemies within 2.2 tiles are Frozen for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses."},
 		{"id": "wardingwarp", "name": "Warding Warp", "path": "frost", "from": "iceshell", "at": [2.85, 4.75],
-			"text": "Each Warp restores 25% of your barrier."},
+			"text": "Warp restores 25% of your Barrier."},
 	],
 	"warlock": [
 		{"id": "soulward", "name": "Soul Ward", "path": "pact", "from": "souldebt", "at": [4.0, 1.45],
-			"text": "Each cursed enemy that dies restores 10% of your barrier, overcharging it up to 150%."},
+			"text": "Each Cursed enemy that dies restores 10% of your Barrier, up to 150% of your Barrier."},
 		{"id": "hellhide", "name": "Hellhide", "path": "demon", "from": "feast", "at": [2.6, 0.1],
-			"text": "In demon form: +100% armour and immune to knockback."},
+			"text": "In Demon Form, 100% more armour, and you cannot be knocked back."},
 	],
 	"tinkerer": [
 		{"id": "bodyguard", "name": "Bodyguard", "path": "golem", "from": "overdrive", "at": [1.15, 0.6],
-			"text": "While your Golem is close to you, it takes 50% of the damage meant for you."},
+			"text": "While your Golem is within 3 tiles, the Golem takes 50% of the damage you would take."},
 		{"id": "smokescreen", "name": "Smoke Screen", "path": "works", "from": "growthserum", "at": [1.15, -0.6],
-			"text": "Blast Jump leaves a smoke cloud for 3 seconds. While inside the smoke cloud: at least 50% dodge chance."},
+			"text": "Blast Jump leaves a smoke cloud for 3 seconds. Inside the smoke cloud, at least 50% dodge chance."},
 	],
 }
 ## (the Warrior's and the Brawler's defence, on the three defences: their cards' words)
 const DEFENCE_WORDS := {
 	"warrior": {
-		"thickskin": "Below 50% life: +100% armour.",
-		"bulwark": "+20% armour for each enemy near you, up to +100%.",
-		"shieldwall": "When your barrier breaks, it explodes: nearby enemies are knocked back and stunned for 1 second.",
+		"thickskin": "Below 50% life, 100% more armour.",
+		"bulwark": "20% increased armour for each enemy within 1.2 tiles, up to 100%.",
+		"shieldwall": "When your Barrier breaks, enemies within 2.4 tiles are knocked back 1.6 tiles and stunned for 1 second. 50% reduced duration on Elites. Does not affect Bosses.",
 	},
 	"brawler": {
-		"vguardup": "Fists up between punches: 50% less damage from the front. Dodge a hit: your next punch deals +100% damage.",
+		"vguardup": "Between punches, take 50% less damage from the front. After you dodge a hit, your next punch deals 100% more damage.",
 	},
 }
 ## (their numbers)
@@ -143,8 +143,6 @@ static func _tbuilds() -> void:
 	var by := {}
 	for t in tree["talents"]:
 		by[t["id"]] = t
-	if by.has("contraptions"):
-		by["contraptions"]["text"] = str(by["contraptions"]["text"]) + TB.CONTRAPTION_ONE
 	for id in TB.NODES:
 		var N: Dictionary = TB.NODES[id]
 		if by.has(id):
@@ -304,21 +302,22 @@ static func _godot_tune() -> void:
 const OWN_WORDS := {
 	# (WHAT IS A CLASS'S OWN IN ITS TREE, words.gd POISON_TREE: the Ranger's Venom, his poison eight doses deep)
 	"ranger": {
-		"venom": "Your poison adds up eight doses deep, not four; and a poisoned enemy that dies bursts in a cloud that poisons those near it.",
+		"venom": "Poison stacks up to 8 times. On death, Poisoned enemies release a cloud within 1.6 tiles for 3 seconds. Enemies within the cloud are Poisoned.",
 	},
 	# (Hearth: burning's own hers alone, words.gd BURN_HEARTH; in place of her mana back the faster, which this port has not)
 	"mage": {
-		"fuel": "Standing in fire you made, nothing burns you; and a burning enemy takes double damage from your fire.",
+		"fuel": "You are not Burned while standing in your own Burning Ground. Burning enemies take 100% more damage from your fire hits.",
 	},
 	"tinkerer": {
 		# (his words, 29 Nov 2026: “the description for gun arm is awful.  change it to "Her Golem's cannon becomes a tesla coil, zapping
 		# the nearest enemy.  HOLD to charge a beam."”)
 		# (the hold named as the attack bar and the ATTACKS page name it with a finger, HOLD (hud.gd, inventory.gd): his “put whatever
 		# we use in there”)
-		"gunarm": "Her Golem's cannon becomes a tesla coil, zapping the nearest enemy. HOLD to charge a beam.",
-		"lightningrod": "For three seconds after its big shot, every enemy near the Golem goes after it instead of her.",
-		"shrapnel": "The Golem's shots burst where they land, striking everything near.",
-		"prospector": "Every big shot of the Golem's digs up a handful of gold where it lands.",
+		# (in the Story chat's new style since 10 Dec 2026, his words above kept in it: docs/story/talent_texts.md)
+		"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy. HOLD to charge a beam.",
+		"lightningrod": "After the Golem's big shot, enemies within 4 tiles of the Golem attack the Golem instead of you for 3 seconds.",
+		"shrapnel": "The Golem's shots explode within 1.4 tiles for 60% damage.",
+		"prospector": "The Golem's big shot digs up 4 piles of gold where the shot lands.",
 	},
 }
 

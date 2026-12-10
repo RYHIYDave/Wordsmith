@@ -62,8 +62,8 @@ const ROOM_FOOT := 4.75
 
 ## The two talents that build on a stance, their cards.
 const TEXT := {
-	"vviperjab": "Your jab poisons what it hits. With Poison Stance: a poisoned enemy you knock into another spreads its poison to it.",
-	"vthunderknee": "Your flying knee cracks with lightning: it arcs to 3 more nearby enemies and stuns them. With Lightning Stance: an enemy your lightning kills arcs it on to the next one.",
+	"vviperjab": "Jab deals 60% of attack damage as poison damage over 4 seconds. With Poison Stance, a Poisoned enemy you knock into another enemy passes 50% of its Poison to that enemy.",
+	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage, and Staggers them. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
 }
 
 ## THE LAST ROUND's card now.

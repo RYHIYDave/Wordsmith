@@ -27,11 +27,11 @@ const LINK := {"share": 0.25, "far": 8.0, "show": 0.4}
 ## The new stones (talents.gd _wbuilds): what each hangs from, its card.
 const NODES := {
 	"embrace": {"name": "Embrace", "path": "pact", "from": ["lastrites"], "big": true,
-		"text": "As the demon, every kill fills the pact back to full: the demon lasts as long as you keep killing."},
+		"text": "In Demon Form, each kill fills your Pact to full."},
 	"devour": {"name": "Devour", "path": "demon", "from": ["bloodlust"], "big": true,
-		"text": "As the demon, your rake devours an enemy below 20% life: it dies at once, you heal 5% of your life and the pact gets 2 seconds back. A boss takes triple damage instead."},
+		"text": "In Demon Form, Claw Rake kills enemies below 20% life at once, heals you for 5% of your maximum life and adds 2 seconds to Demon Form. Bosses take 200% more damage instead."},
 	"soullink": {"name": "Soul Link", "path": "man", "from": ["withering"], "big": true,
-		"text": "Cursed enemies are linked: 25% of the damage you deal to one is dealt to every other cursed enemy."},
+		"text": "25% of the damage you deal to a Cursed enemy is dealt to every other Cursed enemy."},
 }
 
 ## HIS TREE AS A CLAW: where each stone is (the tree's own units), the room round it, and the faint pictures behind it.

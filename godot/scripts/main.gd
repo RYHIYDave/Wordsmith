@@ -5269,6 +5269,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_talents.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE STORY CHAT'S MOVE AND TALENT TEXTS: --only=textsin: check_texts_in.gd)
+	if _arg("only") == "textsin":
+		await load("res://scripts/check_texts_in.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CLASS CARDS: --only=cards: check_cards.gd)
 	if _arg("only") == "cards":
 		await preload("res://scripts/check_cards.gd").new().run(self, hero, dir)
