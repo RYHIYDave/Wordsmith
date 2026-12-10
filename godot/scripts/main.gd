@@ -887,7 +887,7 @@ static var longer_off := []
 ## until his yes. On, each floor's files and its look are assets/floor<N>v4/ and assets/looks/floor<N>v4*, laid by tools/
 ## godot_export.ts, godot_record.mjs and (floor 1) godot_looks.ts with WS_OPEN_ROOMS=1. `--openrooms=1` for the checks and pictures
 ## (check_open_rooms.gd, `--only=openrooms`).
-const OPEN_ROOMS := false
+const OPEN_ROOMS := true
 static var open_rooms_arg := false
 ## (its floors)
 const OPEN_ROOMS_FLOORS := [1, 3, 4, 5]

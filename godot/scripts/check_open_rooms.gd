@@ -365,7 +365,7 @@ func run(main, hero, dir: String) -> void:
 	h.walked = 1000.0
 	M.loot.taught = true
 	M.visit_roll = false
-	_line(not Main.OPEN_ROOMS, "its switch off as committed (main.gd OPEN_ROOMS %s); this run `--openrooms=%s`" % [Main.OPEN_ROOMS, "1" if Main.open_rooms_arg else "0"])
+	_line(Main.OPEN_ROOMS, "its switch on as committed, at his word (9 Dec 2026) (main.gd OPEN_ROOMS %s); this run `--openrooms=%s`" % [Main.OPEN_ROOMS, "1" if Main.open_rooms_arg else "0"])
 	# (`--part=film`: the film alone, floors 1 and 3 opened up)
 	if M._arg("part") == "film":
 		Main.open_rooms_arg = true
