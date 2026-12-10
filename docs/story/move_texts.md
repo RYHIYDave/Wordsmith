@@ -9,8 +9,9 @@ ALL SET BY HIM, 10 Dec 2026: every class's group, "All good (Recommended)". Styl
 
 FOR BUILD: each text is the move's `desc` (the first line of its move card, words.gd resolve); the lines the words add under it
 stay as they are. Where code puts its own desc over words.json, set it there instead: heroes/warlock.gd CURSE_CARD (Curse);
-heroes/tinkerer_builds.gd SKILL (Bomb Toss, Contraption). The demon's three (rake, damning, demonstep) also have texts in
-warlock.gd _demon2_data, used only while DEMON2 is on: leave those.
+heroes/tinkerer_builds.gd SKILL (Bomb Toss, Contraption). THE DEMON MADE HEAVIER (DEMON2) is on since his yes of 10 Dec 2026 (release/10-dec), so the demon's three (rake, damning,
+demonstep) take their texts from warlock.gd _demon2_data: set these three there. Mended to the heavier demon's numbers and set
+by him: "All good (Recommended)".
 
 
 ## Warrior
@@ -57,9 +58,9 @@ warlock.gd _demon2_data, used only while DEMON2 is on: leave those.
 | Hellfire Bolt (`hellbolt`) | Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage as fire damage per second for 4 seconds. |
 | Curse (`curse`) | Throw chains of smoke up to 9 tiles. Every enemy within 4.5 tiles of where they land is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, every burn on that enemy spreads to enemies nearby. |
 | Smoke Step (`smokestep`) | Turn to smoke and streak up to 6 tiles. You cannot be hurt. Enemies you pass through take 40% damage and are Cursed. |
-| Claw Rake (`rake`) | Rake with one claw, then the other, for 130% damage. Enemies hit are Cursed. |
-| Damning (`damning`) | Every Cursed or Burning enemy within 6 tiles takes 80% damage, and every burn on that enemy deals all its damage at once. |
-| Smoke Step (Demon Form) (`demonstep`) | Tear along the floor as smoke up to 6 tiles. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 1.6 tiles for 60% damage. |
+| Claw Rake (`rake`) | Sweep both claws through every enemy in a wide arc up to 2.6 tiles in front of you for 170% damage. Enemies hit are Cursed and take 50% of the rake's damage as fire damage per second for 4 seconds. |
+| Damning (`damning`) | Every enemy within 6 tiles takes 80% damage, is knocked back 2.4 tiles and Staggered. Every burn on a Cursed or Burning enemy deals 150% of its remaining damage at once. |
+| Smoke Step (Demon Form) (`demonstep`) | Tear along the floor as smoke up to 6 tiles. Enemies you pass through take 100% damage and are Cursed. Where you stop, burst within 2.4 tiles for 100% damage, knock enemies back 1.2 tiles and stun them for 0.5 seconds, and leave Burning Ground for 3 seconds. Burning Ground: Enemies within Burning Ground take 35% of attack damage as fire damage per second. |
 
 ## Tinkerer
 
