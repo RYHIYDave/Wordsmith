@@ -1313,7 +1313,7 @@ func _ready() -> void:
 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK, off: `--questlook=1` turns it on for a run)
 	if _arg("questlook") != "":
 		preload("res://scripts/quest_look.gd").QUEST_ITEM_LOOK = _arg("questlook") == "1"
-	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, off: `--questguard=1` turns it on for a run)
+	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
 	hero = Hero.new()

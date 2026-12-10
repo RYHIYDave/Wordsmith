@@ -21,7 +21,7 @@
 ##      SONGBIRD'S SPRING still lies on this floor."), and its banner is raised again. Its mark on both maps (minimap.gd: the
 ##      quest piece, in the green). NO TRAP: as he is refused, a piece lying where he cannot walk to comes to him (_reachable);
 ##      a death or a floor laid again lays it again, as before (each quest drops its piece while it is not his).
-## OFF until his yes to its pictures (PICTURES FIRST); `--questguard=1` sets it on for a run (the check: check_quest_guard.gd,
+## ON at his yes to its pictures (10 Dec 2026: “Yes, put it in (Recommended)”); `--questguard=0` sets it off for a run (the check: check_quest_guard.gd,
 ## `--only=questguard`). With it off nothing here is made and every way out is as it was.
 extends Node
 
@@ -31,7 +31,7 @@ const QuestLook := preload("res://scripts/quest_look.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const KB := preload("res://scripts/keybearers.gd")
 
-static var QUEST_PIECE_GUARD := false
+static var QUEST_PIECE_GUARD := true
 ## (the quests' own colour for what they say: quest1620.gd MSG_QUEST)
 const MSG := Color("#7af8f0")
 ## (a piece is seen lying from this far, in sight, tiles: guide.gd SIGHT; its banner stays up so long, seconds, the furnace's SHOW)
