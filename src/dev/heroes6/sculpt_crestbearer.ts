@@ -180,6 +180,24 @@ export const CREST_LOOKS: CrestLook[] = [
   },
 ];
 
+/**
+ * HIS PICK, 10 Dec 2026: “10 with the griffin’s shield.  Red tho, not purple”. The Champion as drawn, carrying the Griffin's
+ * round shield and its rays, in the Champion's own red; the rays bone so they stand off the red crest; the cyan mark kept.
+ */
+/** The shield's red: the Champion's own red a step deeper, so that lit it stays red and never goes to pink. */
+export const SHIELD_RED: Ramp = ['#24040c', '#4a0a16', '#861620', '#b0262a', '#cc4236'];
+export const CREST_PICK: CrestLook = {
+  ...CREST_LOOKS[9],
+  id: 'pick',
+  name: 'The Champion, with the Griffin\'s shield',
+  line: 'His pick: the Champion as drawn, carrying the round shield with its rays, in red; bone rays, a bronze rim, the cyan mark on the boss.',
+  shield: 'round',
+  shieldC: SHIELD_RED,
+  emblem: 'rays',
+  emblemC: BONE,
+  rimC: BRONZE,
+};
+
 // ---------------------------------------------------------------------------------------------
 // His stance
 

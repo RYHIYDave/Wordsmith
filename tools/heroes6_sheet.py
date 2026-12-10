@@ -1,7 +1,8 @@
 """THE HEROES6 SHEETS (10 Dec 2026): ten looks of a new hero, each numbered with its name and line, standing facing down and
 to the right, enlarged (front and back, truly turned), and at the game's own size beside the Brawler on floor 1's tiles.
 
-  python3 tools/heroes6_sheet.py <raw dir> <out dir> <sheet name> "<title>"
+  python3 tools/heroes6_sheet.py <raw dir> <out dir> <sheet name> "<title>" [<singles dir>]
+  (with <singles dir>: one look alone, as one cell, its views enlarged into <out dir>/<singles dir>/<id>_front.png, _back.png)
 
 <raw dir> holds what the hero's render script painted (tools/heroes6_render_crest.ts): looks.json, NN_front.png and
 NN_back.png for each look, brawler_front.png and brawler_back.png, each on the Brawler's own canvas (dev/sculpt_veteran.ts
@@ -105,7 +106,7 @@ def cell(look, front, back, brawler, box, tiles, period, big=4):
     ch = 96 + max(bh * big + 16, 18 + gp.height * 3 + 28 + 12)
     c = Image.new("RGBA", (cw, ch), PANEL + (255,))
     d = ImageDraw.Draw(c)
-    d.text((16, 10), look["id"], font=ImageFont.truetype(FONT_B, 40), fill=CYAN)
+    d.text((16, 10), look.get("num", look["id"]), font=ImageFont.truetype(FONT_B, 40), fill=CYAN)
     d.text((86, 12), look["name"], font=ImageFont.truetype(FONT_B, 24), fill=(240, 236, 226))
     f = ImageFont.truetype(FONT, 15)
     for i, ln in enumerate(wrap(look["line"], f, cw - 102, d)[:2]):
@@ -135,6 +136,20 @@ def main():
     brawler = load("brawler_front.png")
     pics = [(lk, load("%s_front.png" % lk["id"]), load("%s_back.png" % lk["id"])) for lk in looks]
     box = union_box([im for _, a, b in pics for im in (a, b)])
+    if len(sys.argv) > 5:
+        # ONE LOOK ALONE (his pick): its cell is the picture, and each view enlarged four times beside it, <singles>/<id>_front.png
+        # and <id>_back.png
+        singles = os.path.join(out, sys.argv[5])
+        os.makedirs(singles, exist_ok=True)
+        lk, fr, bk = pics[0]
+        cell(lk, fr, bk, brawler, box, tiles, period).convert("RGB").save(os.path.join(out, name + ".png"))
+        bw, bh = box[2] - box[0], box[3] - box[1]
+        for view, im in (("front", fr), ("back", bk)):
+            big = Image.new("RGBA", (bw * 4, bh * 4), PANEL + (255,))
+            big.alpha_composite(im.crop(box).resize((bw * 4, bh * 4), Image.NEAREST))
+            big.convert("RGB").save(os.path.join(singles, "%s_%s.png" % (lk["id"], view)))
+        print("saved", os.path.join(out, name + ".png"), "and", singles)
+        return
     cells = []
     for lk, fr, bk in pics:
         c = cell(lk, fr, bk, brawler, box, tiles, period)
