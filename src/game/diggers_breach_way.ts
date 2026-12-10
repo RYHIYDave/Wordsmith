@@ -13,6 +13,7 @@
 // game/dungeon.ts growBreach), and carves it once the floor is made (`carveBreach`), as floor 3's arena is (game/furnace_arena.ts).
 // What the floor's own things laid in it after is taken away (`clearBreach`): its pieces are the art lane's.
 import { doorTiles } from './doors';
+import { openRooms } from './open_rooms';
 import type { Level } from './state';
 import type { Floor, PackSpot, Room } from './types';
 import { T_FLOOR, T_VOID, T_WALL } from './types';
@@ -176,7 +177,12 @@ export function clearBreach(level: Level): void {
   if (!b) return;
   const W = f.w;
   const here = (x: number, y: number): boolean => inBreach(b, x, y) || (y === b.mouth[1] && x >= b.mouth[0] && x <= b.mouth[0] + 2);
-  level.props = level.props.filter((p) => !here(p.tx, p.ty));
+  // (THE PRISON'S FLOORS OPENED UP, open_rooms.ts: and the host's floor just before the breach, where the tide comes out: in a great
+  // room a brazier set against the wall there before the wall was broken stood in its way)
+  const before = (x: number, y: number): boolean => openRooms(f.depth) && y === b.mouth[1] + 1 && x >= b.mouth[0] - 1 && x <= b.mouth[0] + 3;
+  for (const p of level.props) if (before(p.tx, p.ty) && p.solid && f.tiles[p.ty * W + p.tx] === T_FLOOR) level.walk[p.ty * W + p.tx] = 1;
+  level.props = level.props.filter((p) => !here(p.tx, p.ty) && !before(p.tx, p.ty));
+  if (openRooms(f.depth) && f.props) f.props = f.props.filter((p) => !before(p.x, p.y));
   for (const [x, y] of breachTiles(b.mouth[0], b.mouth[1] + 1)) level.walk[y * W + x] = 1;
   const [ox, oy] = b.o;
   const block = (x: number, y: number): void => {

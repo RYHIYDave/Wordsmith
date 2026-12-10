@@ -45,6 +45,7 @@ import { ROW, cellRowHere, fillRow, type CellFill, type CellRowFloor, type RowPa
 import { LONGER, OSSUARY, PRISON, longerOssuary, longerPrison } from './longer_floors';
 import { breachGround } from './diggers_breach_way';
 import { ARENA } from './furnace_arena';
+import { OPEN_ROOMS, openRooms } from './open_rooms';
 import type { Floor, MonsterKind, PackSpot, PropKind, PropSpot, Room, RoomKind } from './types';
 
 // ---------------------------------------------------------------------------------------------
@@ -215,8 +216,21 @@ let reserved: Rect[] = [];
  * it (set by `planLevel`); the breach's ground is kept clear as the Stoker's arena's is (`reserved`: growBreach).
  */
 let ossuaryLonger = false;
+/**
+ * THE PRISON'S FLOORS OPENED UP (game/open_rooms.ts OPEN_ROOMS, off): the floor being planned is one of them (set by `planLevel`):
+ * its rooms bigger and fewer, its hallways fewer and shorter. Off, not a die more is thrown.
+ */
+let openNow = false;
+/** (OPEN_ROOMS) The places along the main way of its plain rooms (RoomPlan.plain), for the floor being planned. */
+let plainAt = new Set<number>();
+/** (OPEN_ROOMS) Floor 5's temple's rooms after the door, the floor laid longer: PRISON.temple.rooms, or the opened floor's. */
+function templeRooms(depth: number): number {
+  return openRooms(depth) ? OPEN_ROOMS.temple : PRISON.temple.rooms;
+}
 /** The map's largest span, either way, for the floor being planned (SPAN_MAX; PRISON.span on a longer Prison floor, OSSUARY.span on floor 4 longer). */
 function spanMax(): number {
+  // (THE PRISON'S FLOORS OPENED UP: room for their bigger rooms, game/open_rooms.ts)
+  if (openNow) return OPEN_ROOMS.span;
   return prisonLonger ? PRISON.span : ossuaryLonger ? OSSUARY.span : SPAN_MAX;
 }
 /** True if `r` comes within `pad` tiles of the ground kept clear. */
@@ -236,11 +250,12 @@ const CORRIDOR_PACKS_MAX = 4;
 
 /** Rooms on the main path, start and boss hall included. */
 export function pathRoomCount(depth: number): number {
-  const n = Math.min(PATH_MAX, PATH_MIN + ((Math.max(1, depth) - 1) >> 1));
+  // (THE PRISON'S FLOORS OPENED UP: fewer rooms, bigger, the walk about today's: game/open_rooms.ts)
+  const n = Math.min(PATH_MAX, PATH_MIN + ((Math.max(1, depth) - 1) >> 1)) + (openRooms(depth) ? (OPEN_ROOMS.path[depth] ?? 0) : 0);
   // (FLOORS 3 AND 5 LONGER: its plain rooms more, and floor 5's temple's rooms more: game/longer_floors.ts PRISON)
   // (FLOOR 4 LONGER: its plain rooms more: game/longer_floors.ts OSSUARY)
-  if (longerOssuary(depth)) return n + OSSUARY.path;
-  return longerPrison(depth) ? n + (PRISON.path[depth] ?? 0) + (depth === 5 ? PRISON.temple.rooms : 0) : n;
+  if (longerOssuary(depth)) return n + (openRooms(depth) ? OPEN_ROOMS.ossuary : OSSUARY.path);
+  return longerPrison(depth) ? n + (PRISON.path[depth] ?? 0) + (depth === 5 ? templeRooms(depth) : 0) : n;
 }
 
 /** Side branches off the main path. Each ends in a treasure vault or a guardian's lair. */
@@ -313,6 +328,11 @@ interface RoomPlan extends Rect {
   fill?: CellFill;
   /** (FLOORS 3 AND 5 LONGER) Floor 3: a room of the Stoker's way. Floor 5: a room of the cult's temple. */
   stoker?: boolean;
+  /**
+   * (THE PRISON'S FLOORS OPENED UP, game/open_rooms.ts) A room of the main way every way into and out of which is a hallway (none
+   * next door, breached or across the screen): one the lever's gate may stand in the way into, or that may lock (`plainAt`).
+   */
+  plain?: boolean;
   temple?: boolean;
 }
 
@@ -400,6 +420,21 @@ type SizeClass = 'small' | 'medium' | 'lair' | 'hall' | 'nook' | 'block';
 function rollSize(rng: RNG, cls: SizeClass, grows = true): Size {
   let long: number;
   let short: number;
+  // (THE PRISON'S FLOORS OPENED UP: every room bigger but the lever's nook; a vault a little (a small room that does not grow); a
+  // cell block's hall wider. Its packs go by its own area: game/open_rooms.ts)
+  if (openNow && cls !== 'nook') {
+    if (cls === 'block') {
+      long = rng.int(22, 27);
+      short = rng.int(OPEN_ROOMS.blockShort[0], OPEN_ROOMS.blockShort[1]);
+      return rng.chance(0.5) ? { w: long, h: short, block: true, base: long * short } : { w: short, h: long, block: true, base: long * short };
+    }
+    const [l0, l1, s0, s1] = OPEN_ROOMS.size[cls === 'small' && !grows ? 'vault' : cls];
+    // (and more open the deeper, as the Crypt opens up: OPEN_ROOMS.grow by floor; not a vault)
+    const g = grows ? (OPEN_ROOMS.grow[cryptK] ?? 0) : 0;
+    long = rng.int(l0, l1) + g;
+    short = rng.int(s0, Math.min(s1, long)) + g;
+    return rng.chance(0.5) ? { w: long, h: short, base: long * short } : { w: short, h: long, base: long * short };
+  }
   // (THE CRYPT: a cell block, long enough for a row of three or four cells along it)
   if (cls === 'block') {
     long = rng.int(22, 27);
@@ -636,7 +671,9 @@ function grow(
     // refused only where it would have been taken: so every dungeon whose boss hall was not come
     // into at a corner is the dungeon it was, and one whose hall was is tried again from there.)
     // (FLOOR 2 AS THE PRISON'S GROUNDS: none: its ways are square to the blocks)
-    if (!yardHall && !groundsNow && RELIEF.cuts && RELIEF.across && rng.chance(ACROSS_SHARE)) {
+    // (THE PRISON'S FLOORS OPENED UP: never into nor out of a plain room)
+    const plainHere = openNow && (plainAt.has(path) || from.plain === true);
+    if (!yardHall && !groundsNow && RELIEF.cuts && RELIEF.across && rng.chance(openNow ? OPEN_ROOMS.across : ACROSS_SHARE) && !plainHere) {
       const right = rng.chance(0.5);
       const g = rng.int(ACROSS_MIN, ACROSS_MAX);
       const dir = right ? 1 : -1;
@@ -682,17 +719,20 @@ function grow(
     // with it, is rolled exactly as it always was.)
     // (THE CRYPT OPENS UP: by its floor, more rooms next door, shorter corridors, fewer that bend;
     // a cell block's corridors never bend, so that none comes into its back wall)
-    const pair = pairsHere && role !== 'boss' && rng.chance(cryptK > 0 ? openBy('pair') : PAIR_SHARE);
+    // (THE PRISON'S FLOORS OPENED UP: most rooms next door, the rest a short hallway away, never a long one: game/open_rooms.ts)
+    const pair = pairsHere && role !== 'boss' && rng.chance(openNow ? OPEN_ROOMS.pair : cryptK > 0 ? openBy('pair') : PAIR_SHARE) && !plainHere;
     const gap = pair
       ? PAIR_GAP
-      : cryptK > 0
+      : openNow
+        ? rng.int(ROOM_GAP, OPEN_ROOMS.gapMax)
+        : cryptK > 0
         ? rng.chance(openBy('long'))
           ? rng.int(9, 13)
           : rng.int(ROOM_GAP, openBy('gapMax'))
         : rng.chance(LONG_CORRIDOR)
           ? rng.int(9, 13)
           : rng.int(ROOM_GAP, 8);
-    const elbow = !yardHall && !pair && !blockHere && rng.chance(cryptK > 0 ? openBy('elbow') : ELBOW_SHARE);
+    const elbow = !yardHall && !pair && !blockHere && rng.chance(openNow ? OPEN_ROOMS.elbow : cryptK > 0 ? openBy('elbow') : ELBOW_SHARE);
     let x: number;
     let y: number;
     if (SIDE_DX[side] !== 0) {
@@ -728,7 +768,9 @@ function grow(
     // (THE CRYPT OPENS UP: from its third floor, some of the rooms set down next door are joined by
     // a breach, the rock between them knocked out along all but a tile at either end of the side
     // they share; where that would come too near anything else, by the door's way after all)
-    if (pair && cryptK > 0 && openBy('breach') > 0 && !blockHere && (role === 'path' || role === 'side') && rng.chance(openBy('breach'))) {
+    // (THE PRISON'S FLOORS OPENED UP: most of them, on every one of its floors: game/open_rooms.ts)
+    const breachShare = openNow ? OPEN_ROOMS.breach : cryptK > 0 ? openBy('breach') : 0;
+    if (pair && cryptK > 0 && breachShare > 0 && !blockHere && (role === 'path' || role === 'side') && rng.chance(breachShare)) {
       const leg = legs[0];
       const wide: Leg = leg.horiz
         ? { ...leg, y0: Math.max(from.y0, cand.y0) + 1, y1: Math.min(from.y1, cand.y1) - 1 }
@@ -928,7 +970,7 @@ function growStokerWay(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathL
     let from = rooms[host];
     let heading = -1;
     let ok = true;
-    for (let k = 0; k < PRISON.stoker.rooms && ok; k++) {
+    for (let k = 0; k < (openNow ? OPEN_ROOMS.stoker : PRISON.stoker.rooms) && ok; k++) {
       const size = freshSize(rng, rng.chance(0.5) ? 'small' : 'medium', used);
       heading = grow(rng, rooms, corridors, from, size, 'side', -1, heading);
       if (heading < 0) ok = false;
@@ -1017,7 +1059,7 @@ function growBreach(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen:
   return null;
 }
 
-function growLoop(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: number, used: Set<number>, skip: (i: number, j: number) => boolean): boolean {
+function growLoop(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: number, used: Set<number>, skip: (i: number, j: number) => boolean, maxLen = Infinity): boolean {
   const starts: number[] = [];
   for (let i = 1; i <= pathLen - 4; i++) starts.push(i);
   for (const i of rng.shuffle(starts)) {
@@ -1035,6 +1077,8 @@ function growLoop(rng: RNG, rooms: RoomPlan[], corridors: Corridor[], pathLen: n
         if (j >= pathLen - 1 || skip(i, j)) continue;
         const legs = planCorridor(rng, rooms, corridors, from, rooms[j]);
         if (!legs) continue;
+        // (THE PRISON'S FLOORS OPENED UP: a short way round first: `maxLen` tiles of hallway at the most)
+        if (legs.reduce((n, leg) => n + (leg.horiz ? leg.x1 - leg.x0 + 1 : leg.y1 - leg.y0 + 1), 0) > maxLen) continue;
         corridors.push({ a: from.id, b: rooms[j].id, legs });
         return true;
       }
@@ -1217,8 +1261,11 @@ function planOpen(rng: RNG, depth: number, used: Set<number>): Plan | null {
 
 /** Steps 1a-1c: the whole level as rectangles, on a grid with no edges (coordinates may be negative). */
 function planLevel(rng: RNG, depth: number): Plan | null {
-  // (THE MIX: two rooms next door from the second dungeon on; in the first, not a die is thrown for it)
-  pairsHere = MIX.on && MIX.pairs && depth >= MIX_FROM;
+  // (THE PRISON'S FLOORS OPENED UP: game/open_rooms.ts; off, not a die more is thrown)
+  openNow = openRooms(depth) && cryptLayoutFloor(depth) > 0;
+  // (THE MIX: two rooms next door from the second dungeon on; in the first, not a die is thrown for it; THE PRISON'S FLOORS OPENED
+  // UP: on the first too, its rooms next door and breached)
+  pairsHere = (MIX.on && MIX.pairs && depth >= MIX_FROM) || openNow;
   // (THE CRYPT: its floor, while its layout is on; 0 otherwise, and not a die is thrown for it)
   cryptK = cryptLayoutFloor(depth);
   kindHere = levelKindOf(depth);
@@ -1234,9 +1281,16 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   const pathLen = pathRoomCount(depth);
   // (FLOORS 3 AND 5 LONGER, floor 5: the main way's rooms as they are today, the temple's rooms more coming after the door; the
   // floor's own branches, its gate and lever, its elite rooms laid along today's stretch of it, up to the room the door opens into)
-  const templeMore = prisonLonger && depth === 5 ? PRISON.temple.rooms : 0;
+  const templeMore = prisonLonger && depth === 5 ? templeRooms(depth) : 0;
   const pathToday = pathLen - templeMore;
   const used = new Set<number>();
+  // (THE PRISON'S FLOORS OPENED UP: its plain rooms, OPEN_ROOMS.plain of them, spread along today's stretch of the main way: so that
+  // the lever's gate and the room that locks have rooms to be in, most of the others being next door or breached)
+  plainAt = new Set<number>();
+  if (openNow && MIX.on && MIX.levers && DOORS.on && depth >= MIX_FROM) {
+    const span = pathToday - 4;
+    for (let k = 0; k < OPEN_ROOMS.plain && span > 0; k++) plainAt.add(2 + Math.floor(((k + 0.5) * span) / OPEN_ROOMS.plain));
+  }
   // (OPEN: the great hall, a map-maker of its own)
   if (kindHere === 'open') return planOpen(rng, depth, used);
   const rooms: RoomPlan[] = [];
@@ -1254,6 +1308,7 @@ function planLevel(rng: RNG, depth: number): Plan | null {
     if (heading < 0) return null;
     if (size.block) rooms[i].block = true;
     rooms[i].base = size.base;
+    if (plainAt.has(i)) rooms[i].plain = true;
   }
   // (FLOORS 3 AND 5 LONGER, floor 5: THE CULT'S TEMPLE, after the door: the room the door opens into, PRISON.temple.rooms rooms more
   // of the main way, and his hall)
@@ -1335,7 +1390,9 @@ function planLevel(rng: RNG, depth: number): Plan | null {
   let loops = 0;
   if (kindHere === 'combo') {
     const want = COMBO.loops;
-    for (let n = 0; n < want * 3 && loops < want; n++) if (growLoop(rng, rooms, corridors, pathLen, used, (i, j) => gated > i && gated <= j)) loops++;
+    const skip = (i: number, j: number): boolean => gated > i && gated <= j;
+    // (THE PRISON'S FLOORS OPENED UP: a way round by a short hallway where one can be laid, else as ever: OPEN_ROOMS.loopMax)
+    for (let n = 0; n < want * 3 && loops < want; n++) if ((openNow && growLoop(rng, rooms, corridors, pathLen, used, skip, OPEN_ROOMS.loopMax)) || growLoop(rng, rooms, corridors, pathLen, used, skip)) loops++;
   }
   // THE CRYPT: A ROW OF CELLS along the back wall of each cell block, where they fit.
   for (const host of rooms.slice(0, pathLen)) if (cryptK > 0 && host.block) addCells(rng, rooms, corridors, host);
@@ -1892,6 +1949,8 @@ function assignKinds(rng: RNG, depth: number, lay: Layout): RoomKind[] {
   const free = lay.rooms.filter(r => r.role === 'path' && r.path >= 2 && !r.temple);
   rng.shuffle(free);
   free.sort((p, q) => (p.w * p.h >= 72 ? 0 : 1) - (q.w * q.h >= 72 ? 0 : 1));
+  // (THE PRISON'S FLOORS OPENED UP: a plain room first, so that one of the elite rooms may lock)
+  if (openNow) free.sort((p, q) => (p.plain ? 0 : 1) - (q.plain ? 0 : 1));
   // (THE CELL ROW: three rooms of elites, from two)
   const want = Math.min(rowNow ? ROW.elites : eliteRoomCount(depth), Math.max(0, free.length - 1));
   const chosen: RoomPlan[] = [];
@@ -2024,6 +2083,8 @@ function tileDist2(size: number, a: number, b: number): number {
 function placePillars(st: Stage): void {
   const { rng, size } = st;
   for (const r of st.rooms) {
+    // (THE PRISON'S FLOORS OPENED UP: a great room given shape, its pillars in two rows down its length: colonnade)
+    if (openNow && colonnade(st, r)) continue;
     if (!((r.w >= 11 && r.h >= 10) || (r.w >= 10 && r.h >= 11))) continue;
     const boss = st.kinds[r.id] === 'boss';
     const insetsX = boss ? [2] : rng.shuffle(r.w >= 12 ? [3, 3, 2] : [2, 3]);
@@ -2064,6 +2125,31 @@ function placePillars(st: Stage): void {
       break;
     }
   }
+}
+
+/**
+ * (THE PRISON'S FLOORS OPENED UP, game/open_rooms.ts) A COLONNADE: in a room OPEN_ROOMS.colonnade.min tiles or more each way (not the
+ * boss's hall, nor a courtyard), two rows of pillars down its length, `inset` tiles in from its long sides, `apart` tiles between two
+ * in a row, the rows' ends as far from its short sides as the room allows: so that a great room reads as a hall, an aisle either side
+ * of its middle. Each pillar where a solid thing may stand (clear of doorways and of every slanting wall by a tile); a row that cannot
+ * stand whole is not stood. True if it stood.
+ */
+function colonnade(st: Stage, r: RoomPlan): boolean {
+  const { size } = st;
+  const C = OPEN_ROOMS.colonnade;
+  if (Math.min(r.w, r.h) < C.min || st.kinds[r.id] === 'boss' || r.court) return false;
+  const alongX = r.w >= r.h;
+  const len = alongX ? r.w : r.h;
+  const n = Math.max(2, Math.floor((len - 2 * C.inset) / C.apart) + 1);
+  const run = (n - 1) * C.apart;
+  const a0 = (alongX ? r.x0 : r.y0) + ((len - 1 - run) >> 1);
+  const rows = alongX ? [r.y0 + C.inset, r.y1 - C.inset] : [r.x0 + C.inset, r.x1 - C.inset];
+  const spots: number[] = [];
+  for (const b of rows) for (let k = 0; k < n; k++) spots.push(alongX ? b * size + a0 + k * C.apart : (a0 + k * C.apart) * size + b);
+  const fits = spots.every((i) => solidAllowed(st, i, true) && (!st.cuts || st.clear[i] >= 2) && tileDist2(size, i, st.startTile) >= 9);
+  if (!fits) return false;
+  for (const i of spots) addProp(st, 'pillar', i);
+  return true;
 }
 
 /**
@@ -2239,7 +2325,8 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
     const sorted = list.slice().sort((p, q) => tileDist2(size, q, centre) - tileDist2(size, p, centre) || p - q);
     cands.push(list);
     cornerFirst.push(sorted);
-    capacity.push(spreadPick(size, sorted, 3, PACK_SPACING).length);
+    // (THE PRISON'S FLOORS OPENED UP: a big room holds more: game/open_rooms.ts)
+    capacity.push(spreadPick(size, sorted, openNow ? OPEN_ROOMS.packs : 3, PACK_SPACING).length);
   }
 
   // Spots for small corridor packs: the middle stretch of long corridor legs.
@@ -2270,7 +2357,8 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
   // --- how many packs go where ---
   const range = packSizeRange(depth);
   // (THE CELL ROW: the grounds' budget a quarter more, the same dice; the row's own monsters by its table, on top: game.ts rowPack)
-  const goal = Math.round(monsterBudget(depth) * (rowNow ? ROW.budget : 1) * rng.range(0.93, 1.07));
+  // (THE PRISON'S FLOORS OPENED UP, floor 1: the fights its long hallways had are in its rooms now: OPEN_ROOMS.first)
+  const goal = Math.round(monsterBudget(depth) * (rowNow ? ROW.budget : 1) * (openNow && alongWay ? OPEN_ROOMS.first : 1) * rng.range(0.93, 1.07));
   const normalIn = rooms.map(() => 0); // 'normal' packs per room
   let eliteRooms = 0;
   let lairs = 0;
@@ -2282,6 +2370,8 @@ function placePacks(st: Stage, lay: Layout): PackSpot[] {
     if (kind === 'normal') {
       // (THE CRYPT OPENS UP: a room grown bigger holds the packs it would have held: more room, not more monsters)
       const area = r.base ?? r.w * r.h;
+      // (THE PRISON'S FLOORS OPENED UP: its fewer, bigger rooms begin as today's biggest, and the budget brings the rest, up to what
+      // the room holds, OPEN_ROOMS.packs: so the floor has about the packs it has today)
       normalIn[r.id] = Math.min(capacity[r.id], area < 72 ? 1 : area < 121 ? 2 : 3);
     } else if (kind === 'treasure') normalIn[r.id] = 1; // the vault's guards
     else if (kind === 'elite') {
@@ -2793,7 +2883,9 @@ export function generateFloor(depth: number, seed: number): Floor {
   // corridors, the packs and the props are what they were before there was any height.
   if (RELIEF.on && !groundsNow) layTerraces(floor, lay.corr, new RNG((mixSeed(d, seed) ^ 0x7e44ace5) >>> 0));
   // (sunken floor, with dice of its own, after the terraces: a dungeon's terraces are the ones it had before there was any)
-  if (RELIEF.on && RELIEF.sunken && !groundsNow) laySunken(floor, lay.corr, new RNG((mixSeed(d, seed) ^ 0x051d0e11) >>> 0));
+  // (THE PRISON'S FLOORS OPENED UP, floor 1: none, as today's has none: its look, the King's Tomb (render/tomb.ts), draws no sunken
+  // floor, and its bigger rooms would take some)
+  if (RELIEF.on && RELIEF.sunken && !groundsNow && !(openNow && d === 1)) laySunken(floor, lay.corr, new RNG((mixSeed(d, seed) ^ 0x051d0e11) >>> 0));
   // (THE TRAPS, traps.ts: from the second dungeon, by dice of their own. A treasure vault is sealed
   // with a word before the doors are laid, so that a sealed door stands in its way in.)
   const traps = TRAPS.on && DOORS.on && d >= TRAPS_FROM ? new RNG((mixSeed(d, seed) ^ 0x51ce7a95) >>> 0) : null;

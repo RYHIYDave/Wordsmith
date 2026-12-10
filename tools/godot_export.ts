@@ -19,7 +19,8 @@ import { makeGroundArt } from '../src/art/ground';
 import { CRYPT_FLOORS } from '../src/art/crypt';
 import { Game } from '../src/game/game';
 import { MONSTERS, floorTitle } from '../src/game/defs';
-import { doorMiddle, doorPiers, doorTiles, doorWay } from '../src/game/doors';
+import { doorFace, doorMiddle, doorPiers, doorTiles, doorWay } from '../src/game/doors';
+import { PILLAR } from '../src/art/gates';
 import { DOOR_OPENING, prisonDoorTiles } from '../src/game/prison_way';
 import { figureOf } from '../src/art/bestiary';
 import { bakeName } from '../src/render/monsters_bake_list';
@@ -41,6 +42,11 @@ const seed = Number(process.argv[2] ?? 1) >>> 0;
 const depth = Math.max(1, Number(process.argv[3] ?? 1) | 0);
 // (WS_OUT_SUFFIX: written beside the floor as it is, godot/assets/floor<N><suffix>: the remade floors, game/levels2.ts)
 const OUT = `godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}`;
+// (THE PRISON'S FLOORS OPENED UP, game/open_rooms.ts: WS_OPEN_ROOMS=1 WS_OUT_SUFFIX=v4, floors 1, 3, 4 and 5 laid with bigger rooms
+// and fewer hallways, written as floor<N>v4. Floors 3 to 5 are longer floors as their v3 are (WS_LONGER): their pay held against
+// today's floor, their boss and their own as today, as v3's. Floor 1 is its remade floor (WS_LEVELS2=1), its boss as its v2's)
+const v4 = process.env.WS_OUT_SUFFIX === 'v4';
+const longerOut = process.env.WS_OUT_SUFFIX === 'v3' || (v4 && !!process.env.WS_LONGER);
 mkdirSync(OUT, { recursive: true });
 
 // --- a PNG with its alpha (tools/px_png.ts lays pictures on a background; Godot wants them clear) ---
@@ -131,6 +137,28 @@ if (ways?.exit) {
   ways.exit.secs = DOOR_OPENING;
 }
 if (ways?.cave) ways.cave.tiles = doorTiles(L, level.ways!.cave!.spot);
+// (THE PRISON'S FLOORS OPENED UP, floor 1: its own gate up to the town as he comes down the stairs, as tools/godot_town.ts writes
+// today's floor's (town/floor1_gate.json): where he stands, its doorway's tiles, where its stairs-up picture is laid; main.gd
+// takes it in place of today's while the floor is opened up)
+if (depth === 1 && process.env.WS_OUT_SUFFIX === 'v4') {
+  const down = new Game('warrior', seed);
+  down.depth = 1;
+  (down as unknown as { enterDungeon(by?: string): void }).enterDungeon('gate');
+  const DL = down.level;
+  const gate = DL.ways && DL.ways.gate >= 0 ? DL.doors[DL.ways.gate] : null;
+  if (gate) {
+    const s = gate.spot;
+    const face = doorFace(s);
+    const wide = PILLAR / 32;
+    const [ux, uy] = s.alongX ? [s.a - wide, face] : [face, s.a - wide];
+    writeFileSync(`${OUT}/gate.json`, JSON.stringify({
+      hero: { x: down.hero.x, y: down.hero.y, fx: down.hero.fx, fy: down.hero.fy },
+      tiles: doorTiles(DL.floor, s).map((i) => [i % DL.floor.w, Math.floor(i / DL.floor.w)]),
+      alongX: s.alongX, up: { x: ux, y: uy }, pic: s.alongX ? 'stairs up x' : 'stairs up y',
+    }));
+    console.log(`floor 1's gate: ${s.alongX ? 'along x' : 'along y'} at ${s.a},${face}; he comes in at ${down.hero.x.toFixed(2)},${down.hero.y.toFixed(2)}`);
+  }
+}
 writeFileSync(`${OUT}/layout.json`, JSON.stringify({
   depth, seed, w: L.w, h: L.h, title: floorTitle(depth),
   ways: ways ?? null,
@@ -299,7 +327,7 @@ const ground = censor ? { censor: { ground: censorGround(level, censor.x, censor
 // Chained One and the Fleshmancer, and the floor's set pieces, the Stoker and the two keybearers, have the words, life and blows of
 // floor 3 and floor 5 as the game lays them with the switch off (godot/assets/floor<N>/monsters.json), whatever this seed rolled;
 // only where each stands is this floor's. As the floor 2 longer's exporter does for the Headsman)
-if (process.env.WS_OUT_SUFFIX === 'v3' && longerPrison(depth)) {
+if (longerOut && longerPrison(depth)) {
   const today = JSON.parse(readFileSync(`godot/assets/floor${depth}/monsters.json`, 'utf8')).monsters as Record<string, unknown>[];
   const fixed = (m: Record<string, unknown>): boolean => !!m.boss || ['stoker', 'keyblade', 'keyflame'].includes(String(m.kind));
   for (const m of monsters as Record<string, unknown>[]) {
@@ -311,7 +339,7 @@ if (process.env.WS_OUT_SUFFIX === 'v3' && longerPrison(depth)) {
   }
 }
 let payHeld: { from: string; old: number; new: number } | null = null;
-if (process.env.WS_OUT_SUFFIX === 'v3') {
+if (longerOut) {
   const from = process.env.WS_PAY_FROM ?? (existsSync(`godot/assets/floor${depth}v2/monsters.json`) ? `floor${depth}v2` : `floor${depth}`);
   const pay = (ms: { boss?: boolean; xp?: number }[]): number => ms.reduce((s, m) => s + (m.boss ? 0 : Number(m.xp ?? 0)), 0);
   payHeld = { from, old: pay(JSON.parse(readFileSync(`godot/assets/${from}/monsters.json`, 'utf8')).monsters), new: pay(monsters as { boss?: boolean; xp?: number }[]) };
@@ -324,7 +352,8 @@ if (process.env.WS_OUT_SUFFIX === 'v3') {
 // `from`), all of him but where he stands (`KEEP_PLACE`: his number in this file, where he is, the way he faces, and his rules'
 // own record, `a1`, which keeps the home he stands at). Made on branch build/cell-row-floor-2 for floor 2, here for every longer floor.)
 const KEEP_PLACE = new Set(['id', 'x', 'y', 'fx', 'fy', 'a1']);
-if (process.env.WS_OUT_SUFFIX === 'v3' && (process.env.WS_CELL_ROW === '1' || process.env.WS_LONGER)) {
+if ((longerOut && (process.env.WS_CELL_ROW === '1' || process.env.WS_LONGER)) || (v4 && existsSync(`godot/assets/floor${depth}v2/monsters.json`))) {
+  // (THE PRISON'S FLOORS OPENED UP: the boss as the game lays him today: floor 1's remade floor's, floor<N>v2)
   const from = process.env.WS_PAY_FROM ?? (existsSync(`godot/assets/floor${depth}v2/monsters.json`) ? `floor${depth}v2` : `floor${depth}`);
   const today = (JSON.parse(readFileSync(`godot/assets/${from}/monsters.json`, 'utf8')).monsters as Record<string, unknown>[]).find((m) => m.boss);
   const boss = (monsters as Record<string, unknown>[]).find((m) => m.boss);

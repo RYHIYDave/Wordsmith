@@ -8,6 +8,7 @@ import { ALL_OF_IT, useAllOfIt } from '../src/game/all_of_it';
 import { LEVELS2 } from '../src/game/levels2';
 import { LONGER } from '../src/game/longer_floors';
 import { CELL_ROW } from '../src/game/cell_row_way';
+import { OPEN_ROOMS } from '../src/game/open_rooms';
 import { CORNER_WALLS } from '../src/render/walls';
 // (his three new words' own colours and runes: below)
 import { GLYPH, WORD_COLOR, WORD_GLOW } from '../src/art/icons';
@@ -30,6 +31,9 @@ export function gameSwitches(): void {
     // (FLOOR 6 LONGER, THE BIGGER QUARRY: WS_LONGER=6, not a remade floor either)
     if (ns.some((n) => n !== 3 && n !== 4 && n !== 5 && n !== 6)) LEVELS2.on = true;
   }
+  // (THE PRISON'S FLOORS OPENED UP, game/open_rooms.ts: WS_OPEN_ROOMS=1, floors 1, 3, 4 and 5 laid with bigger rooms and fewer
+  // hallways; with WS_LEVELS2=1 for floor 1 and WS_LONGER=3,4,5 for the others, as the Godot game lays them)
+  if (typeof process !== 'undefined' && process.env.WS_OPEN_ROOMS === '1') OPEN_ROOMS.on = true;
   // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: WS_CELL_ROW=1, floor 2 laid bigger with its row)
   if (typeof process !== 'undefined' && process.env.WS_CELL_ROW === '1') CELL_ROW.on = true;
   // (THE WALLS ACROSS A ROOM'S CUT CORNERS in the floor's own carved stone, render/walls.ts: WS_CORNER_WALLS=1, for their pictures)
