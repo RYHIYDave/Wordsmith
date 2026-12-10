@@ -3108,10 +3108,14 @@ func prompt() -> Array:
 	return town.prompt if town != null else ["", ""]
 
 
-## What the game says of a floor's way on (game.ts `kill`, updateWays): as it opens, and once it is open.
-func say_way(kind: String, open: bool) -> void:
+## What the game says of a floor's way on (game.ts `kill`, updateWays): as it opens, and once it is open. While a quest piece
+## lies on the floor (quest_guard.gd, its switch on) the line waits till the floor is clear: he is not told the way is open
+## only to be turned back from it (`held`: the guard saying it now).
+func say_way(kind: String, open: bool, held := false) -> void:
 	var gold := Color("#ffd27a")
 	if not open:
+		return
+	if not held and quest_guard != null and quest_guard.hold_way(kind):
 		return
 	match kind:
 		"exit":

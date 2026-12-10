@@ -17,6 +17,7 @@ const Loot := preload("res://scripts/loot.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const KB := preload("res://scripts/keybearers.gd")
 const Iso := preload("res://scripts/iso.gd")
+const JarSeen := preload("res://scripts/jar_seen.gd")
 
 var M
 var h
@@ -341,12 +342,14 @@ func run(main, hero, out: String) -> void:
 
 	# FLOOR 12: THE CRIER'S VOICE, THE CAPTAIN'S VOICE (the floor's own jars)
 	await _floor(12)
+	await _jar_seen("f12_criers_voice", "q11:jar", "The Crier's voice")
 	await _lies("f12_criers_voice", "q11:jar", "The Crier's voice", "THE CRIER'S VOICE", "Crier's voice")
 	await _waypoint("f12_criers_voice", true, "The CRIER'S VOICE still lies on this floor.", "THE CRIER'S VOICE")
-	await _jar("f12_criers_voice", "q11:jar", "You take the CRIER'S VOICE")
+	await _jar("f12_criers_voice", "q11:jar", "The Crier's voice", "You take the CRIER'S VOICE")
+	await _jar_seen("f12_captains_voice", "q16:jar", "The captain's voice")
 	await _lies("f12_captains_voice", "q16:jar", "The captain's voice", "THE KNIGHT-CAPTAIN", "captain's voice")
 	await _waypoint("f12_captains_voice", true, "The CAPTAIN'S VOICE still lies on this floor.", "THE KNIGHT-CAPTAIN")
-	await _jar("f12_captains_voice", "q16:jar", "You take the KNIGHT-CAPTAIN'S VOICE")
+	await _jar("f12_captains_voice", "q16:jar", "The captain's voice", "You take the KNIGHT-CAPTAIN'S VOICE")
 	await _waypoint("f12", false)
 
 	# FLOORS 13, 14, 15: THE UNSTRUCK PAGES (the pair's, the Physician's, the stacks')
@@ -365,8 +368,16 @@ func run(main, hero, out: String) -> void:
 	await _floor(17, ["prince"])
 	await _boss_down("prince")
 	await _lies("f17_songbirds_key", "q16:key", "Songbird's key", "THE SONGBIRD", "songbird's key")
+	# (not told the way on is open while the key lies: the line held till it is his)
+	await _run(8.0, func(): return M.ways.state == "open")
+	_line(M.ways.state == "open" and G._way_held != "" and M._said_or_heard(M.ways.ON_OPEN) == "",
+		"f17: the way on open, the key lying: its line held ('%s' said: '%s')" % [G._way_held, M._said_or_heard(M.ways.ON_OPEN)])
 	await _way_on("f17_songbirds_key", true, "The SONGBIRD'S KEY still lies on this floor.")
+	_line(M._said_or_heard(M.ways.ON_OPEN) == "", "f17: refused, and not told the way is open ('%s')" % M._said_or_heard(M.ways.ON_OPEN))
 	await _pick("f17_songbirds_key", "q16:key", "You take the songbird's key")
+	await _run(0.3)
+	_line(G._way_held == "" and M._said_or_heard(M.ways.ON_OPEN) != "", "f17: the key his: now told '%s'" % M._said_or_heard(M.ways.ON_OPEN))
+	await _snap("f17_key_taken_way_open")
 	await _way_on("f17", false, "", "floor18")
 	if M.place == "floor18":
 		await _floor(18, ["gqueen"])
@@ -392,8 +403,35 @@ func run(main, hero, out: String) -> void:
 	print("QUESTGUARD: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
 
 
-## A jar walked up to: his.
-func _jar(tag: String, id: String, said: String) -> void:
+## A jar lying, seen with the switch OFF as on (jar_seen.gd, a fix for today's game): its name over it in the quests' green,
+## its shaft, and the dark lifted round it (a light of the dark's at its body).
+func _jar_seen(tag: String, id: String, label: String) -> void:
+	var p := _piece(id)
+	if p.is_empty():
+		_line(false, "%s: no jar lying" % tag)
+		return
+	var was: bool = QG.QUEST_PIECE_GUARD
+	QG.QUEST_PIECE_GUARD = false
+	h.world = M._spot_near(p["at"], 4.5, h.world)
+	h._place()
+	await _run(1.0)
+	var nm := _named(label, QuestLook.GREEN)
+	var body: Vector2 = Iso.to_screen(p["at"].x, p["at"].y) - Vector2(0, JarSeen.LIFT * 2.0)
+	var lit := false
+	var m: ShaderMaterial = M.look._dark.material if M.look != null and M.look._dark != null else null
+	if m != null:
+		var at: PackedVector2Array = m.get_shader_parameter("spot_at")
+		var rs: PackedVector2Array = m.get_shader_parameter("spot_rs")
+		for i in mini(int(m.get_shader_parameter("spot_n")), at.size()):
+			if at[i].distance_to(body) < 2.0 and rs[i].x >= JarSeen.LIGHT_R * 2.0 - 0.01 and rs[i].y >= JarSeen.LIGHT_A - 0.01:
+				lit = true
+	_line(nm[0] and nm[1] and nm[2] and lit and not _top().contains("Pick up"), "%s, the switch OFF: '%s' over it (found %s, green %s, its shaft %s), the dark lifted round it %s; no banner of the switch's ('%s')" % [tag, label, nm[0], nm[1], nm[2], lit, _top()])
+	await _snap("%s_switch_off" % tag)
+	QG.QUEST_PIECE_GUARD = was
+
+
+## A jar walked up to: his, its name gone with it.
+func _jar(tag: String, id: String, label: String, said: String) -> void:
 	var p := _piece(id)
 	if p.is_empty():
 		_line(false, "%s: no jar" % tag)
@@ -402,7 +440,7 @@ func _jar(tag: String, id: String, said: String) -> void:
 	h._place()
 	await _run(2.0, func(): return _piece(id).is_empty())
 	await _run(0.3)
-	_line(_piece(id).is_empty() and M._said_or_heard(said) != "" and not G._jar_tags.has(id), "%s: walked up to: '%s'; its name gone" % [tag, M._said_or_heard(said)])
+	_line(_piece(id).is_empty() and M._said_or_heard(said) != "" and _named(label, QuestLook.GREEN)[0] == false, "%s: walked up to: '%s'; its name gone" % [tag, M._said_or_heard(said)])
 
 
 ## The floor's boss falls where he stands (as a blow would leave him), and his piece drops (act3/quest1620.gd killed).

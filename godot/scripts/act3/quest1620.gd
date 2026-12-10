@@ -25,6 +25,7 @@ extends Node
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
+const JarSeen := preload("res://scripts/jar_seen.gd")
 const Words := preload("res://scripts/words.gd")
 const RoyalCards := preload("res://scripts/act3/royal_cards.gd")
 
@@ -69,6 +70,8 @@ var captain_jar := ""
 ## (floor 19); the knight-captain at his post and his figure; the phases of the Moth's fight the bird has sung in (Level.sungIn);
 ## what lies ({what ("key", "spring"), at, node, age})
 var _jar = null
+## (its name over it while it lies: jar_seen.gd)
+var _jar_name = null
 var _bird_at = null
 var captain = null
 var _captain_node: Node2D
@@ -99,6 +102,8 @@ func _t(key: String, k := -1, w := "") -> String:
 func enter(where: String) -> void:
 	_things = []
 	_jar = null
+	JarSeen.gone(_jar_name)
+	_jar_name = null
 	_bird_at = null
 	captain = null
 	if _captain_node != null and is_instance_valid(_captain_node):
@@ -120,6 +125,7 @@ func enter(where: String) -> void:
 		var k := _jar_variant(cj)
 		if captain_jar == "":
 			_jar = cj
+			_jar_name = JarSeen.name_jar(main, cj, _t("captainJarLabel"))
 			if k != "":
 				main.look.clear_variant(k)
 		elif k != "":
@@ -420,12 +426,16 @@ func _process(dt: float) -> void:
 		_part_taken(int(Q["bits"]["body"]), "body")
 	_bird_signs()
 	# (the captain's jar in the sewers, walked up to: it is his)
+	if _jar != null:
+		JarSeen.light(main, _jar)
 	if _jar != null and h.alive and h.world.distance_to(Vector2(float(_jar["x"]), float(_jar["y"]))) <= float(Q["song"]["reach"]):
 		var k := _jar_variant(_jar)
 		if k != "":
 			main.look.show_variant(k, 1.0)
 		main.map.walk[int(_jar["ty"]) * main.map.w + int(_jar["tx"])] = 1
 		_jar = null
+		JarSeen.gone(_jar_name)
+		_jar_name = null
 		captain_jar = "got"
 		main.sfx.play("rare")
 		main.loot.say(_t("captainJarGot"), MSG_QUEST)
