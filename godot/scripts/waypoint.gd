@@ -71,6 +71,9 @@ func target() -> int:
 func warp() -> void:
 	if _warping or not here():
 		return
+	# (QUEST PIECES NOT LEFT BEHIND: not home while a quest piece lies on the floor: quest_guard.gd)
+	if not in_town and main.get("quest_guard") != null and main.quest_guard.refuse():
+		return
 	_warping = true
 	look.play_warp(0.0)
 	sfx.play("power", linear_to_db(0.7))

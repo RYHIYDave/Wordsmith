@@ -138,6 +138,9 @@ func _process(dt: float) -> void:
 			state = "open"
 			_opened()
 	if state == "open" and hero.alive and _taken():
+		# (QUEST PIECES NOT LEFT BEHIND: not while a quest piece lies on the floor: quest_guard.gd)
+		if main.get("quest_guard") != null and main.quest_guard.refuse():
+			return
 		state = "gone"
 		_go()
 

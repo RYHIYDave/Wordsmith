@@ -1,0 +1,383 @@
+## QUEST PIECES NOT LEFT BEHIND (QUEST_PIECE_GUARD). On 6 Dec 2026 he beat floor 19 with only two of the songbird's three pieces
+## (a key or a spring missed on floor 17 or 18) and was stuck: no way leads back up to a floor once left. Asked how players should
+## get back to cleared floors, his words, 10 Dec 2026: “Make sure they don’t miss the quest item.  It needs a label, the correct
+## color, a quest banner.  Don’t let them leave the level without getting the quest piece”.
+##   WHAT IS A QUEST PIECE HERE (pieces): what a quest carries on from the floor it lies on: the ward-stone's pieces (floor 9, and
+##     one still carried by the Mist Wolf or the Troll Chieftain, its side bosses) and the muster roll's pages (floors 6 to 10:
+##     act1/quest610.gd); the Crier's voice (floor 12), the unstruck pages (13 to 15) and the bell clapper (11 to 15: act2/
+##     quest1115.gd); the captain's voice (12), the songbird's key (17), its spring (18) and the bird itself (19: act3/quest1620.gd);
+##     the crank gear (floor 3: stoker.gd, furnace.gd); the temple door's keys (floor 5: keybearers.gd TempleKey); the Meldstone
+##     (floor 5: loot.gd). Not the vault key of floor 2's cell row: it opens that floor's own vault and nothing after (and POWER
+##     opens it too).
+##   1. ITS NAME over it where it lies, in the quests' green (quest_look.gd), as each had already but the two jars of floor 12,
+##      which are the floor's own pictures: their names stand over them now ("The Crier's voice", "The captain's voice").
+##   2. THE QUESTS' GREEN, its light and its shaft (quest_look.gd mark), as each had already; the jars' with their names. (The
+##      Meldstone keeps the friend's cyan it has always glowed in: the art rulebook's, quest_look.gd's WHY GREEN.)
+##   3. A BANNER at the top as it is first seen lying (or drops), the title big as the songbird's is (guide.gd): the quest's name,
+##      "Pick up the <piece>."; and on the left, the quest's line says so (guide.gd quest_log), while it lies. Not over the crank
+##      gear's and the songbird's own (furnace.gd steps, quest1620.gd SONGBIRD_SIGNS), which say it already.
+##   4. THE WAY OUT REFUSES while one lies (or is still carried on the floor by a living foe): the way on, the stairwell, the door,
+##      the cave, the cage (ways.gd, stairs.gd) and the waypoint home (waypoint.gd) take him nowhere, a line says why ("The
+##      SONGBIRD'S SPRING still lies on this floor."), and its banner is raised again. Its mark on both maps (minimap.gd: the
+##      quest piece, in the green). NO TRAP: as he is refused, a piece lying where he cannot walk to comes to him (_reachable);
+##      a death or a floor laid again lays it again, as before (each quest drops its piece while it is not his).
+## OFF until his yes to its pictures (PICTURES FIRST); `--questguard=1` sets it on for a run (the check: check_quest_guard.gd,
+## `--only=questguard`). With it off nothing here is made and every way out is as it was.
+extends Node
+
+const Iso := preload("res://scripts/iso.gd")
+const Loot := preload("res://scripts/loot.gd")
+const QuestLook := preload("res://scripts/quest_look.gd")
+const Stoker := preload("res://scripts/stoker.gd")
+const KB := preload("res://scripts/keybearers.gd")
+
+static var QUEST_PIECE_GUARD := false
+## (the quests' own colour for what they say: quest1620.gd MSG_QUEST)
+const MSG := Color("#7af8f0")
+## (a piece is seen lying from this far, in sight, tiles: guide.gd SIGHT; its banner stays up so long, seconds, the furnace's SHOW)
+const SIGHT := 10.0
+const SHOW := 6.0
+## (how high the jars' names hang over the floor, game pixels: over the jar's picture)
+const JAR_UP := 30.0
+
+var main  # main.gd
+## (this visit's: the pieces whose banner has been raised; those waiting to be; the one up now and how long it has yet)
+var _told := {}
+var _queue: Array = []
+var _now := ""
+var _now_p := {}
+var _show_t := 0.0
+## (the frame the way out was last tried: one try is one refusal, however many frames he stands in it)
+var _ask_frame := -10
+## (the jars' names: id -> the node they hang from)
+var _jar_tags := {}
+## (the checks': how many times the way out refused, the last line said, what came to him)
+var refused := 0
+var last_line := ""
+var brought: Array = []
+
+
+func on() -> bool:
+	return QUEST_PIECE_GUARD and main != null and main.map != null and not main.is_home(main.place) and main.story_here() \
+		and main.get("practice") != true and main.hero != null
+
+
+## A place come into (main.gd _build): nothing told on it yet.
+func enter() -> void:
+	_told = {}
+	_queue = []
+	_now = ""
+	_now_p = {}
+	_show_t = 0.0
+	for k in _jar_tags:
+		if is_instance_valid(_jar_tags[k]):
+			_jar_tags[k].queue_free()
+	_jar_tags = {}
+
+
+# --- what lies ---
+
+## THE QUEST PIECES ON THIS FLOOR NOW, lying or still carried: [{id, name (as in "Pick up the <name>."), title (its quest's, as on the
+## left), at (where, tiles), take (how near he must come, tiles), carrier (the foe's name, or ""), lying (come to rest), bring (makes
+## it come to him), own_banner, own_log, own_mark}]. With the switch off, none.
+func pieces() -> Array:
+	var out: Array = []
+	if not on():
+		return out
+	var h = main.hero
+	var q6 = main.get("quest610")
+	if q6 != null:
+		for t in q6._things:
+			if (t["what"] == "piece" or t["what"] == "roll") and is_instance_valid(t["node"]):
+				var piece: bool = t["what"] == "piece"
+				out.append(_p("q6:%s:%d" % [t["what"], t["node"].get_instance_id()], "ward-stone piece" if piece else "muster roll page",
+					"THE WARD-STONE" if piece else "THE MUSTER ROLL", t["at"], q6.PULL, _bring_thing.bind(t), float(t["age"]) >= 0.0))
+		# (floor 9: a piece still carried by a foe alive on the floor: the Mist Wolf, the Troll Chieftain, a lair's guardian)
+		if main._monsters != null and int(main.map.depth) == 9:
+			for m in main._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.has_meta("piece") and q6.wants_piece(int(m.get_meta("piece"))):
+					var who := "a foe"
+					for b in q6.Q["pieces"]:
+						if str(b["kind"]) == str(m.kind):
+							who = str(b["name"])
+					var c := _p("q6:carried:%d" % int(m.get_meta("piece")), "ward-stone piece", "THE WARD-STONE", m.world, 0.0, Callable(), true)
+					c["carrier"] = who
+					out.append(c)
+	var q11 = main.get("quest1115")
+	if q11 != null:
+		for t in q11._things:
+			if is_instance_valid(t["node"]):
+				var cl: bool = t["what"] == "clapper"
+				out.append(_p("q11:%s:%d" % [t["what"], int(t["n"])], "bell clapper" if cl else "unstruck page", "THE CLAPPER" if cl else "THE UNSTRUCK PAGES",
+					t["at"], q11.PULL, _bring_thing.bind(t), true))
+		if q11._jar != null:
+			var j: Dictionary = q11._jar
+			out.append(_p("q11:jar", "Crier's voice", "THE CRIER'S VOICE", Vector2(float(j["x"]), float(j["y"])), float(q11.Q["pages"]["jarReach"]),
+				_bring_jar.bind(q11), true))
+	var q16 = main.get("quest1620")
+	if q16 != null:
+		for t in q16._things:
+			if is_instance_valid(t["node"]):
+				out.append(_p("q16:" + str(t["what"]), "songbird's " + str(t["what"]), "THE SONGBIRD", t["at"], q16.PULL, _bring_thing.bind(t), true))
+		var bird = q16.bird_spot()
+		if bird != null:
+			var b := _p("q16:bird", "songbird", "THE SONGBIRD", bird, float(q16.Q["song"]["reach"]), _bring_bird.bind(q16), true)
+			b["own_banner"] = q16.songbird_signs()
+			b["own_mark"] = q16.songbird_signs()
+			out.append(b)
+		if q16._jar != null:
+			var j: Dictionary = q16._jar
+			out.append(_p("q16:jar", "captain's voice", "THE KNIGHT-CAPTAIN", Vector2(float(j["x"]), float(j["y"])), float(q16.Q["song"]["reach"]),
+				_bring_jar.bind(q16), true))
+	if main._monsters != null:
+		var M = main._monsters
+		# (floor 3: the Stoker's crank gear; it says itself, step by step, where furnace.gd's steps are on)
+		if M.perils != null:
+			for g in M.perils.get_children():
+				if g is Stoker.Gear and not g.is_queued_for_deletion():
+					var gp := _p("gear", "crank gear", "THE FURNACE", g.at, float(Stoker.TUNE["take"]), _bring_node.bind(g), float(g.t) >= Stoker.DIES_LONG)
+					gp["own_banner"] = main.furnace_steps_on()
+					gp["own_log"] = main.furnace_steps_on()
+					out.append(gp)
+		# (floor 5: the temple door's keys, where their bearers fell; not floor 2's vault key)
+		if M.stands != null:
+			for k in M.stands.get_children():
+				if k is KB.TempleKey and k.what == "key" and not k.is_queued_for_deletion():
+					out.append(_p("key:%d" % k.get_instance_id(), "temple key", "THE TEMPLE DOOR", k.at, float(KB.KEY_DROP["take"]), _bring_key.bind(k),
+						float(k.t) >= float(KB.KEY_DROP["fall"])))
+	# (floor 5: the Meldstone, risen where the Fleshmancer went down)
+	if main.loot != null:
+		for d in main.loot._drops:
+			if d["kind"] == "stone":
+				out.append(_p("stone", "Meldstone", "THE MELDSTONE", d["at"], main.loot.PULL, _bring_drop.bind(d), float(d["age"]) >= main.loot.STONE_STANDS))
+	return out
+
+
+func _p(id: String, name: String, title: String, at: Vector2, take: float, bring: Callable, lying: bool) -> Dictionary:
+	return {"id": id, "name": name, "title": title, "at": at, "take": take, "carrier": "", "lying": lying, "bring": bring,
+		"own_banner": false, "own_log": false, "own_mark": false}
+
+
+# --- NO TRAP: what lies where he cannot walk to comes to him ---
+
+func _bring_thing(t: Dictionary) -> void:
+	t["at"] = main.hero.world
+	t["age"] = maxf(float(t["age"]), 1.0)
+	if is_instance_valid(t["node"]):
+		if t["node"].get("at") != null:
+			t["node"].at = t["at"]
+		t["node"].position = Iso.to_screen(t["at"].x, t["at"].y)
+
+
+func _bring_jar(q) -> void:
+	# (its look's picture stays where it stood and goes as it is taken: the jar's place in the look is its tile, not where it is)
+	var j: Dictionary = q._jar.duplicate()
+	j["x"] = main.hero.world.x
+	j["y"] = main.hero.world.y
+	q._jar = j
+
+
+func _bring_bird(q) -> void:
+	q._bird_at = main.hero.world
+
+
+func _bring_node(g) -> void:
+	if is_instance_valid(g):
+		g.at = main.hero.world
+		g.position = Iso.to_screen(g.at.x, g.at.y)
+
+
+func _bring_key(k) -> void:
+	if is_instance_valid(k):
+		k.at = main.hero.world
+		k.from = main.hero.world
+
+
+func _bring_drop(d: Dictionary) -> void:
+	d["at"] = main.hero.world
+
+
+## Whether he can walk to within `r` tiles of `at` from where he stands (the walk grid, four ways).
+func _reachable(at: Vector2, r: float) -> bool:
+	var map = main.map
+	var h: Vector2 = main.hero.world
+	if at.distance_to(h) <= r:
+		return true
+	var w: int = map.w
+	var sx := floori(h.x)
+	var sy := floori(h.y)
+	if sx < 0 or sy < 0 or sx >= w or sy >= map.h:
+		return false
+	var seen := PackedByteArray()
+	seen.resize(w * map.h)
+	var q := PackedInt32Array([sy * w + sx])
+	seen[sy * w + sx] = 1
+	var i := 0
+	while i < q.size():
+		var c: int = q[i]
+		i += 1
+		var x: int = c % w
+		var y: int = c / w
+		if Vector2(x + 0.5, y + 0.5).distance_to(at) <= r + 0.75:
+			return true
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = x + d.x
+			var ny: int = y + d.y
+			if nx < 0 or ny < 0 or nx >= w or ny >= map.h:
+				continue
+			var j: int = ny * w + nx
+			if seen[j] == 0 and map.walkable(nx, ny):
+				seen[j] = 1
+				q.append(j)
+	return false
+
+
+# --- the way out (ways.gd, stairs.gd, waypoint.gd) ---
+
+## Leaving this floor tried: refused (true) while a quest piece lies on it or is carried by a foe alive on it: the line that says
+## why, its banner raised again; and what lies where he cannot walk to comes to him. False: he may go.
+func refuse() -> bool:
+	if not on():
+		return false
+	var ps := pieces()
+	if ps.is_empty():
+		return false
+	var fr := Engine.get_process_frames()
+	var fresh := fr - _ask_frame > 2
+	_ask_frame = fr
+	if not fresh:
+		return true
+	refused += 1
+	# (what lies before what is carried: the line names the first)
+	var first: Dictionary = ps[0]
+	for p in ps:
+		if p["carrier"] == "":
+			first = p
+			break
+	if first["carrier"] != "":
+		last_line = "%s still carries a %s." % [_cap(str(first["carrier"])), str(first["name"]).to_upper()]
+	else:
+		last_line = "The %s still lies on this floor." % str(first["name"]).to_upper()
+	main.loot.say(last_line, MSG)
+	if main.sfx != null:
+		main.sfx.play("power", linear_to_db(0.35))
+	_raise(first)
+	for p in ps:
+		if p["carrier"] == "" and p["bring"].is_valid() and not _reachable(p["at"], float(p["take"])):
+			p["bring"].call()
+			brought.append(p["id"])
+			main.loot.say("The %s comes to you." % str(p["name"]).to_upper(), MSG)
+	return true
+
+
+static func _cap(s: String) -> String:
+	return s.substr(0, 1).to_upper() + s.substr(1)
+
+
+# --- the banner at the top (guide.gd) and the quest's line on the left (guide.gd quest_log) ---
+
+func _raise(p: Dictionary) -> void:
+	_told[p["id"]] = true
+	_queue.erase(p["id"])
+	_now = p["id"]
+	_now_p = p
+	_show_t = SHOW
+
+
+## Each frame: a piece first seen lying (within SIGHT, in his sight) has its banner raised (one after another); the jars' names.
+func _process(_dt: float) -> void:
+	if not on():
+		if not _jar_tags.is_empty():
+			enter()
+		return
+	var h = main.hero
+	var ids := {}
+	for p in pieces():
+		ids[p["id"]] = true
+		if p["carrier"] != "" or not p["lying"] or p["own_banner"] or _told.has(p["id"]) or _queue.has(p["id"]):
+			continue
+		var at: Vector2 = p["at"]
+		var near: Vector2 = at + (h.world - at).normalized() * minf(0.8, at.distance_to(h.world))
+		if h.world.distance_to(at) <= SIGHT and main.sees(h.world, near):
+			_told[p["id"]] = true
+			_queue.append(p["id"])
+	_jar_names(ids)
+
+
+func _jar_names(ids: Dictionary) -> void:
+	for k in _jar_tags.keys():
+		if not ids.has(k):
+			if is_instance_valid(_jar_tags[k]):
+				_jar_tags[k].queue_free()
+			_jar_tags.erase(k)
+	for k in ["q11:jar", "q16:jar"]:
+		if not ids.has(k) or _jar_tags.has(k):
+			continue
+		var q = main.quest1115 if k == "q11:jar" else main.quest1620
+		var j: Dictionary = q._jar
+		var node := Node2D.new()
+		node.position = Iso.to_screen(float(j["x"]), float(j["y"]))
+		main.hero.get_parent().add_child(node)
+		var label := Loot._Tag.new()
+		label.text = q._t("jarLabel" if k == "q11:jar" else "captainJarLabel")
+		label.up = JAR_UP
+		label.z_index = 60
+		node.add_child(label)
+		QuestLook.mark(node, label, main.look)
+		_jar_tags[k] = node
+
+
+## The line at the top: {caption, text, sub}, or {} (guide.gd banner). `seen`: it is on the screen, and its time runs.
+func banner(seen: bool, dt: float) -> Dictionary:
+	if not on():
+		return {}
+	var ps := pieces()
+	var here := {}
+	for p in ps:
+		here[p["id"]] = p
+	# (picked up: its banner down; the next waiting up)
+	if _now != "" and (not here.has(_now) or _show_t <= 0.0):
+		_now = ""
+	# (a piece come to lie goes up over the word that a foe still carries one)
+	if _now != "" and here[_now]["carrier"] != "" and not _queue.is_empty():
+		_now = ""
+	while _now == "" and not _queue.is_empty():
+		var id: String = _queue.pop_front()
+		if here.has(id):
+			_now = id
+			_now_p = here[id]
+			_show_t = SHOW
+	if _now == "":
+		return {}
+	# (it waits behind the floor's name across the screen, as every line at the top does)
+	if main._hud != null and not main._hud.floor_card.is_empty():
+		return {}
+	if seen:
+		_show_t -= dt
+	var p: Dictionary = here.get(_now, _now_p)
+	if p["carrier"] != "":
+		return {"caption": "", "text": p["title"], "sub": "Defeat %s and take its piece." % str(p["carrier"])}
+	return {"caption": "", "text": p["title"], "sub": "Pick up the %s." % str(p["name"])}
+
+
+## The quest's lines on the left with what lies here said: the line of its quest says to pick it up (one line a quest), or one is
+## added for it.
+func log_lines(lines: Array) -> Array:
+	if not on():
+		return lines
+	var out: Array = lines.duplicate()
+	var done := {}
+	for p in pieces():
+		if p["carrier"] != "" or p["own_log"] or done.has(p["title"]):
+			continue
+		done[p["title"]] = true
+		var line := [p["title"], "Pick up the %s." % str(p["name"])]
+		var put := false
+		for i in out.size():
+			if str(out[i][0]) == str(p["title"]):
+				out[i] = line
+				put = true
+				break
+		if not put:
+			out.append(line)
+	return out

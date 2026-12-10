@@ -61,6 +61,9 @@ func _process(dt: float) -> void:
 		t += dt
 	_play()
 	if not _down and t >= STAIR_OPENING and hero.alive and on_top_step(map.stairs[opened], hero.world):
+		# (QUEST PIECES NOT LEFT BEHIND: not while a quest piece lies on the floor: quest_guard.gd)
+		if main.get("quest_guard") != null and main.quest_guard.refuse():
+			return
 		_down = true
 		main.go_down()
 
