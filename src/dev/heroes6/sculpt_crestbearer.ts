@@ -112,6 +112,8 @@ export interface CrestLook {
   belt: Ramp;
   /** A beard, where the helm shows it. */
   beard?: Ramp;
+  /** His gladius done better (GLADII), in place of the old `blade`. */
+  glad?: Gladius;
 }
 
 const STOCKY: Shape = { shoulders: 1.3, chest: 1.3, depth: 1.12, waist: 0.98, hips: 1.02, legs: 0.92, arms: 1.0, limbs: 1.28, trunk: 1.04, pad: 1.2 };
@@ -199,6 +201,70 @@ export const CREST_PICK: CrestLook = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// His gladius, done better
+
+/**
+ * HIS GLADIUS (10 Dec 2026). His words of his pick: “Do a little better on the Gladius.  Besides that he’s good”. The short
+ * pale spike he held is made a real short sword of the Roman kind, original in its detail: a broad straight steel blade with
+ * two edges and a long point, a ridge or a groove down its middle, its steel lit from the upper left in three tones with the
+ * friend's cyan only as a thin light on its two cutting edges (never a cyan blade); a hilt of a rounded guard, a ribbed grip
+ * passing through his fist and a big round pommel, in the bronze and bone of his kit. A little longer than the old one, so it
+ * reads at the game's size, and still a short sword. He holds it as before, low at his right hip, its point up and in at his
+ * foe over his shield's edge (the grip square across his fist, as a fist holds one: his rulebook's Movement 10).
+ */
+export interface Gladius {
+  id: string;
+  name: string;
+  line: string;
+  /** The blade's outline: waisted a little with a long point; straight with a short point; a leaf, widest past its middle. */
+  shape: 'waist' | 'straight' | 'leaf';
+  /** Its length and its half-width at the guard (figure units; the old blade was 13.5 long, 1.45 at its root). */
+  len: number;
+  half: number;
+  /** Down its middle: a raised ridge (each half its own plane of steel, lit apart), or a sunken groove (the fuller). */
+  middle: 'ridge' | 'fuller';
+  guardC: Ramp;
+  gripC: Ramp;
+  pommelC: Ramp;
+  /** The fittings: the collar where the blade leaves the guard, the nut or knob at the pommel's end. */
+  fitC: Ramp;
+  /** The pommel: a big ball; a ball with a cap knob; a flattened onion. */
+  pommel: 'ball' | 'capped' | 'onion';
+}
+
+/** The gladius's steel: plain cool steel (not the old lavender), never cyan; three tones lit and a dark beside them. */
+export const GLADIUS_STEEL: Ramp = ['#14151e', '#323646', '#5e6476', '#99a0b2', '#d6dbe4'];
+/** Dark wood, for a grip. */
+const DARK_WOOD: Ramp = ['#140a08', '#2a160e', '#4a2a18', '#6c4226', '#8c5c36'];
+
+export const GLADII: Gladius[] = [
+  {
+    id: 'A', name: 'The Champion\'s gladius (our pick)',
+    line: 'A broad blade, gently waisted, running to a long point, a raised ridge down its middle; a hilt of bone: a rounded guard, a ribbed grip, a big ball pommel, with bronze fittings.',
+    shape: 'waist', len: 18, half: 2.2, middle: 'ridge', guardC: BONE, gripC: BONE, pommelC: BONE, fitC: BRONZE, pommel: 'ball',
+  },
+  {
+    id: 'B', name: 'The soldier\'s gladius',
+    line: 'Straight parallel edges and a short sharp point, a sunken groove down the blade; a bronze guard and pommel, a ribbed grip of dark wood.',
+    shape: 'straight', len: 17, half: 2.05, middle: 'fuller', guardC: BRONZE, gripC: DARK_WOOD, pommelC: BRONZE, fitC: BRONZE, pommel: 'capped',
+  },
+  {
+    id: 'C', name: 'The old leaf gladius',
+    line: 'A leaf of steel, widest past its middle, with a ridge to its point; a bronze guard on a bone plate, a ribbed bronze grip, a bone onion pommel.',
+    shape: 'leaf', len: 18.5, half: 1.75, middle: 'ridge', guardC: BRONZE, gripC: BRONZE, pommelC: BONE, fitC: BRONZE, pommel: 'onion',
+  },
+];
+
+/** His pick carrying each gladius (A, B, C). */
+export const GLADIUS_LOOKS: (CrestLook & { glad: Gladius })[] = GLADII.map((g) => ({
+  ...CREST_PICK,
+  id: g.id,
+  name: g.name,
+  line: g.line,
+  glad: g,
+}));
+
+// ---------------------------------------------------------------------------------------------
 // His stance
 
 /**
@@ -216,6 +282,12 @@ export const CREST_STANCE: Partial<Bones> = {
 
 /** Where his sword points, along the figure's forward, left and up: at his foe, a little up, ready to stab. */
 const SWORD_AIM: V3 = [1, -0.05, 0.42];
+/**
+ * Where his gladius points: up and in at his foe over the shield's edge, square across his fist. (The old aim ran it almost
+ * straight at the eye from in front, so that it showed as a short spike; this way it lies across the picture from in front
+ * and stands up beside him from behind.)
+ */
+const GLADIUS_AIM: V3 = [0.52, 0.5, 0.68];
 
 // ---------------------------------------------------------------------------------------------
 // The figure
@@ -661,76 +733,80 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   };
 
   // ---- THE SWORD ----
-  const aimW = norm(add(mul(norm([s.hips[0][0], s.hips[0][1], 0]), SWORD_AIM[0]), add(mul(norm([s.hips[1][0], s.hips[1][1], 0]), SWORD_AIM[1]), mul(UP, SWORD_AIM[2]))));
+  const AIM = look.glad ? GLADIUS_AIM : SWORD_AIM;
+  const aimW = norm(add(mul(norm([s.hips[0][0], s.hips[0][1], 0]), AIM[0]), add(mul(norm([s.hips[1][0], s.hips[1][1], 0]), AIM[1]), mul(UP, AIM[2]))));
   const RF = fist('R', aimW);
   const P = RF.top;
   const ACR = RF.d;
   const NB = RF.inw;
-  const gripC = add(RF.centre, mul(RF.inw, 0.2));
-  const guard = add(gripC, mul(P, 2.3 * F + 0.7));
-  const pommel = add(gripC, mul(P, -(2.3 * F + 0.9)));
-  const bladeLen = look.blade === 'broad' ? 13 : look.blade === 'wide' ? 12 : look.blade === 'leaf' ? 14.5 : look.blade === 'sica' ? 14 : 13.5;
-  const halfW = (a: number): number => {
-    const k = a / bladeLen;
-    if (look.blade === 'leaf') return k < 0.62 ? 1.0 + 0.7 * Math.sin((k / 0.62) * Math.PI * 0.5) : 1.7 * Math.max(0, (1 - k) / 0.38) ** 0.8;
-    if (look.blade === 'broad') return k < 0.72 ? 1.85 - k * 0.3 : 1.63 * Math.max(0, (1 - k) / 0.28);
-    if (look.blade === 'wide') return k < 0.6 ? 2.2 - k * 0.2 : 2.08 * Math.max(0, (1 - k) / 0.4) ** 0.7;
-    if (look.blade === 'sica') return k < 0.8 ? 1.35 : 1.35 * Math.max(0, (1 - k) / 0.2);
-    return k < 0.7 ? 1.45 - k * 0.35 : 1.2 * Math.max(0, (1 - k) / 0.3) ** 0.9;
-  };
-  /** The blade's centre line: straight, or for the sica bent back along its edge. */
-  const spineAt = (a: number): V3 => {
-    if (look.blade !== 'sica') return add(guard, mul(P, a));
-    const k = a / bladeLen;
-    const bend = 3.2 * k * k;
-    return add(guard, add(mul(P, a - bend * 0.25), mul(ACR, -bend)));
-  };
-  const bladeM = sc.mat({
-    ramp: STEEL,
-    crease: 0.2,
-    paint: (h) => {
-      // the friend's cyan along its edges, its flat steel lit plainly, a darker fuller down its middle
-      const v = sub(h.p, guard);
-      const a = Math.max(0, Math.min(bladeLen, dot(v, P)));
-      const c = spineAt(a);
-      const sa = dot(sub(h.p, c), ACR);
-      const acr = Math.abs(sa);
-      const hw = halfW(a);
-      if (a > bladeLen - 1.1 || (acr > hw - 0.42 && sa > 0)) return BLADE[3];
-      if (acr > hw - 0.42) return BLADE[2];
-      if (acr < 0.4 && a < bladeLen * 0.7 && look.blade !== 'sica') return sh(STEEL, h.tone - 1);
-      return sh(STEEL, Math.max(2, h.tone));
-    },
-  });
-  {
-    const N = 8;
-    for (let i = 0; i < N; i++) {
-      const a0 = (bladeLen * i) / N;
-      const a1 = (bladeLen * (i + 1)) / N;
-      const c0 = spineAt(a0);
-      const c1 = spineAt(a1);
-      const w0 = halfW(a0);
-      const w1 = Math.max(0.05, halfW(a1));
-      sc.tri(bladeM, 'sword', add(c0, mul(ACR, w0)), add(c0, mul(ACR, -w0)), add(c1, mul(ACR, w1)), 0.45, 0.2, { tag: 'blade' });
-      sc.tri(bladeM, 'sword', add(c0, mul(ACR, -w0)), add(c1, mul(ACR, -w1)), add(c1, mul(ACR, w1)), 0.45, 0.2, { tag: 'blade' });
-    }
-  }
-  const hiltM = sc.mat({ ramp: look.blade === 'sica' || look.blade === 'leaf' ? OLD_BRONZE : look.rimC });
-  const gripM = sc.mat({
-    ramp: HIDE,
-    paint: (h) => {
-      if (h.prim.k === 'cone') {
-        const { t, around } = onCone(h.prim as Cone, h.p, NB);
-        if (Math.floor(t * 8 + around / 1.4) % 2 === 0) return sh(HIDE, h.tone - 1);
+  if (look.glad) sculptGladius(sc, look.glad, add(RF.centre, mul(RF.inw, 0.2)), P, ACR, NB, eye, 2.3 * F);
+  else {
+    const gripC = add(RF.centre, mul(RF.inw, 0.2));
+    const guard = add(gripC, mul(P, 2.3 * F + 0.7));
+    const pommel = add(gripC, mul(P, -(2.3 * F + 0.9)));
+    const bladeLen = look.blade === 'broad' ? 13 : look.blade === 'wide' ? 12 : look.blade === 'leaf' ? 14.5 : look.blade === 'sica' ? 14 : 13.5;
+    const halfW = (a: number): number => {
+      const k = a / bladeLen;
+      if (look.blade === 'leaf') return k < 0.62 ? 1.0 + 0.7 * Math.sin((k / 0.62) * Math.PI * 0.5) : 1.7 * Math.max(0, (1 - k) / 0.38) ** 0.8;
+      if (look.blade === 'broad') return k < 0.72 ? 1.85 - k * 0.3 : 1.63 * Math.max(0, (1 - k) / 0.28);
+      if (look.blade === 'wide') return k < 0.6 ? 2.2 - k * 0.2 : 2.08 * Math.max(0, (1 - k) / 0.4) ** 0.7;
+      if (look.blade === 'sica') return k < 0.8 ? 1.35 : 1.35 * Math.max(0, (1 - k) / 0.2);
+      return k < 0.7 ? 1.45 - k * 0.35 : 1.2 * Math.max(0, (1 - k) / 0.3) ** 0.9;
+    };
+    /** The blade's centre line: straight, or for the sica bent back along its edge. */
+    const spineAt = (a: number): V3 => {
+      if (look.blade !== 'sica') return add(guard, mul(P, a));
+      const k = a / bladeLen;
+      const bend = 3.2 * k * k;
+      return add(guard, add(mul(P, a - bend * 0.25), mul(ACR, -bend)));
+    };
+    const bladeM = sc.mat({
+      ramp: STEEL,
+      crease: 0.2,
+      paint: (h) => {
+        // the friend's cyan along its edges, its flat steel lit plainly, a darker fuller down its middle
+        const v = sub(h.p, guard);
+        const a = Math.max(0, Math.min(bladeLen, dot(v, P)));
+        const c = spineAt(a);
+        const sa = dot(sub(h.p, c), ACR);
+        const acr = Math.abs(sa);
+        const hw = halfW(a);
+        if (a > bladeLen - 1.1 || (acr > hw - 0.42 && sa > 0)) return BLADE[3];
+        if (acr > hw - 0.42) return BLADE[2];
+        if (acr < 0.4 && a < bladeLen * 0.7 && look.blade !== 'sica') return sh(STEEL, h.tone - 1);
+        return sh(STEEL, Math.max(2, h.tone));
+      },
+    });
+    {
+      const N = 8;
+      for (let i = 0; i < N; i++) {
+        const a0 = (bladeLen * i) / N;
+        const a1 = (bladeLen * (i + 1)) / N;
+        const c0 = spineAt(a0);
+        const c1 = spineAt(a1);
+        const w0 = halfW(a0);
+        const w1 = Math.max(0.05, halfW(a1));
+        sc.tri(bladeM, 'sword', add(c0, mul(ACR, w0)), add(c0, mul(ACR, -w0)), add(c1, mul(ACR, w1)), 0.45, 0.2, { tag: 'blade' });
+        sc.tri(bladeM, 'sword', add(c0, mul(ACR, -w0)), add(c1, mul(ACR, -w1)), add(c1, mul(ACR, w1)), 0.45, 0.2, { tag: 'blade' });
       }
-      return null;
-    },
-  });
-  sc.cone(gripM, 'sword', add(guard, mul(P, -0.2)), add(pommel, mul(P, 0.6)), 0.85, 0.8, 0.2, { tag: 'grip' });
-  // the guard: a heavy oval of wood and bronze across the blade's root; the pommel, a pear of bronze with a cap
-  sc.box(hiltM, 'sword', add(guard, mul(P, 0.1)), [mul(P, 0.55), mul(ACR, 2.6), mul(NB, 1.6)], 0.5, 0.25, { tag: 'guard' });
-  sc.ell(hiltM, 'sword', add(pommel, mul(P, -0.4)), [mul(P, 1.05), mul(ACR, 1.5), mul(NB, 1.3)], 0.35, { tag: 'pommel' });
-  sc.cone(hiltM, 'sword', add(pommel, mul(P, -1.3)), add(pommel, mul(P, -1.9)), 0.6, 0.35, 0.2, { tag: 'pommel' });
+    }
+    const hiltM = sc.mat({ ramp: look.blade === 'sica' || look.blade === 'leaf' ? OLD_BRONZE : look.rimC });
+    const gripM = sc.mat({
+      ramp: HIDE,
+      paint: (h) => {
+        if (h.prim.k === 'cone') {
+          const { t, around } = onCone(h.prim as Cone, h.p, NB);
+          if (Math.floor(t * 8 + around / 1.4) % 2 === 0) return sh(HIDE, h.tone - 1);
+        }
+        return null;
+      },
+    });
+    sc.cone(gripM, 'sword', add(guard, mul(P, -0.2)), add(pommel, mul(P, 0.6)), 0.85, 0.8, 0.2, { tag: 'grip' });
+    // the guard: a heavy oval of wood and bronze across the blade's root; the pommel, a pear of bronze with a cap
+    sc.box(hiltM, 'sword', add(guard, mul(P, 0.1)), [mul(P, 0.55), mul(ACR, 2.6), mul(NB, 1.6)], 0.5, 0.25, { tag: 'guard' });
+    sc.ell(hiltM, 'sword', add(pommel, mul(P, -0.4)), [mul(P, 1.05), mul(ACR, 1.5), mul(NB, 1.3)], 0.35, { tag: 'pommel' });
+    sc.cone(hiltM, 'sword', add(pommel, mul(P, -1.3)), add(pommel, mul(P, -1.9)), 0.6, 0.35, 0.2, { tag: 'pommel' });
+  }
 
   // ---- THE SHIELD on his left forearm, its grip in his fist behind the boss ----
   const hipF = norm([s.hips[0][0], s.hips[0][1], 0]);
@@ -1059,6 +1135,168 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   void trunkPrims;
   void about;
   return { sc, s, B };
+}
+
+// ---------------------------------------------------------------------------------------------
+// His gladius, sculpted
+
+/**
+ * HIS GLADIUS DONE BETTER (GLADII): its blade, its guard, its ribbed grip and its pommel, laid into `sc` as one piece, 'sword'.
+ * The grip runs along `P` through `gripC` (the middle of his fist); the blade's edges lie along `ACR` (one toward his knuckles, as
+ * a sword is held), its flats facing `NB`; `fist`: how far his fist reaches along the grip either side of its middle; `eye`: the
+ * way to the eye in the figure's own space, for the light on the blade.
+ */
+export function sculptGladius(sc: Sculpt, g: Gladius, gripC: V3, P: V3, ACR: V3, NB: V3, eye: V3, fist: number): void {
+  const UP: V3 = [0, 0, 1];
+  const guard = add(gripC, mul(P, fist + 1.3));
+  const root = add(guard, mul(P, 0.8));
+  const pommel = add(gripC, mul(P, -(fist + 1.7 + (g.pommel === 'onion' ? 1.3 : 1.7))));
+  const L = g.len;
+  // the blade's outline: its half-width along it (a share of `half`), and where its point begins
+  const prof: [number, number][] = g.shape === 'waist' ? [[0, 1], [0.1, 0.97], [0.38, 0.82], [0.6, 0.92]]
+    : g.shape === 'straight' ? [[0, 1], [0.8, 0.97]]
+      : [[0, 0.82], [0.3, 1.05], [0.62, 1.32]];
+  const kp = prof[prof.length - 1][0];
+  const ex = g.shape === 'straight' ? 1.0 : g.shape === 'leaf' ? 0.72 : 0.88;
+  const halfW = (a: number): number => {
+    const k = Math.max(0, Math.min(1, a / L));
+    if (k >= kp) return g.half * prof[prof.length - 1][1] * Math.max(0, (1 - k) / (1 - kp)) ** ex;
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [k0, w0] = prof[i];
+      const [k1, w1] = prof[i + 1];
+      if (k <= k1) {
+        const t = (k - k0) / (k1 - k0);
+        return g.half * (w0 + (w1 - w0) * (t * t * (3 - 2 * t)));
+      }
+    }
+    return g.half;
+  };
+  // the middle: a ridge stands up off each flat (each half of the blade a plane of its own), or the flats lie nearly flat
+  // about a sunken groove
+  const rise = g.middle === 'ridge' ? 0.3 : 0.12;
+  // THE LIGHT ON IT, as the eye sees it (from the upper left and a little from the eye: dev/sculpt.ts's own), so that of the
+  // two halves of each flat, the one turned to the light is lit and the other is not: the ridge, or the groove, between them
+  const scrR = norm(cross(UP, eye));
+  const scrU = norm(sub(UP, mul(eye, dot(UP, eye))));
+  const LIT = norm(add(mul(scrR, -0.52), add(mul(scrU, 0.62), mul(eye, 0.59))));
+  const NBe = dot(NB, eye) >= 0 ? NB : mul(NB, -1);
+  const halfLight = (side: number): number => dot(norm(add(NBe, mul(ACR, side * 0.55))), LIT);
+  const litSide = halfLight(1) >= halfLight(-1) ? 1 : -1;
+  const faceLit = dot(NBe, LIT) > 0.05;
+  const bladeM = sc.mat({
+    ramp: GLADIUS_STEEL,
+    crease: 0.08,
+    paint: (h) => {
+      const v = sub(h.p, root);
+      const a = Math.max(0, Math.min(L, dot(v, P)));
+      const sa = dot(v, ACR);
+      const acr = Math.abs(sa);
+      const hw = halfW(a);
+      const onLit = sa * litSide >= 0;
+      // the friend's cyan: a thin light on the two cutting edges and the point, nowhere else (bright on the edge the light
+      // finds, dim on the other)
+      if (acr > hw - 0.36 || a > L - 0.5) return onLit || a > L - 0.5 ? BLADE[3] : BLADE[1];
+      // the steel in three tones: the lit half light, the other half its middle, the groove and what is turned away dark
+      const lo = faceLit ? 2 : 1;
+      const hi = faceLit ? 3 : 2;
+      if (g.middle === 'ridge') {
+        if (onLit && acr < 0.3 && a < L * kp && faceLit) return sh(GLADIUS_STEEL, 4);
+        return sh(GLADIUS_STEEL, onLit ? hi : lo);
+      }
+      // the fuller: a groove a third of the blade wide from the guard to where the point begins, its far lip catching the light
+      const fw = hw * 0.36;
+      if (a > 0.5 && a < L * kp * 0.95) {
+        if (acr < fw) return sh(GLADIUS_STEEL, lo - 1);
+        if (acr < fw + 0.35 && !onLit && faceLit) return sh(GLADIUS_STEEL, 4);
+      }
+      return sh(GLADIUS_STEEL, hi);
+    },
+  });
+  {
+    const N = 16;
+    for (let i = 0; i < N; i++) {
+      const a0 = (L * i) / N;
+      const a1 = (L * (i + 1)) / N;
+      const c0 = add(root, mul(P, a0));
+      const c1 = add(root, mul(P, a1));
+      const w0 = Math.max(0.05, halfW(a0));
+      const w1 = Math.max(0.05, halfW(a1));
+      const r0 = rise * Math.max(0.15, w0 / g.half);
+      const r1 = rise * Math.max(0.0, w1 / g.half);
+      for (const side of [1, -1]) {
+        for (const face of [1, -1]) {
+          const e0 = add(c0, mul(ACR, side * w0));
+          const e1 = add(c1, mul(ACR, side * w1));
+          const m0 = add(c0, mul(NB, face * r0));
+          const m1 = add(c1, mul(NB, face * r1));
+          sc.tri(bladeM, 'sword', e0, m0, e1, 0.2, 0.1, { tag: 'blade' });
+          sc.tri(bladeM, 'sword', m0, m1, e1, 0.2, 0.1, { tag: 'blade' });
+        }
+      }
+    }
+  }
+  // the guard: a heavy rounded oval across the blade's root, wider than the blade (for the leaf, on a plate of bone); a thin
+  // collar of the fittings where the blade leaves it
+  const guardM = sc.mat({ ramp: g.guardC });
+  const fitM = sc.mat({ ramp: g.fitC });
+  const widest = g.shape === 'leaf' ? g.half * 0.9 : g.half;
+  if (g.shape === 'leaf') {
+    const plateM = sc.mat({ ramp: BONE });
+    sc.ell(guardM, 'sword', add(guard, mul(P, -0.3)), [mul(P, 1.15), mul(ACR, widest + 1.3), mul(NB, 1.8)], 0.2, { tag: 'guard' });
+    sc.box(plateM, 'sword', add(root, mul(P, -0.1)), [mul(P, 0.4), mul(ACR, widest + 0.9), mul(NB, 1.2)], 0.25, 0.1, { tag: 'guardplate' });
+  } else {
+    sc.ell(guardM, 'sword', guard, [mul(P, 1.4), mul(ACR, widest + 1.3), mul(NB, 1.9)], 0.2, { tag: 'guard' });
+    sc.box(fitM, 'sword', add(root, mul(P, 0.05)), [mul(P, 0.22), mul(ACR, widest + 0.3), mul(NB, 0.8)], 0.15, 0.1, { tag: 'collar' });
+  }
+  // the grip: ribbed, a ring for each of his fingers, passing through his fist from the guard to the pommel
+  const gripM = sc.mat({
+    ramp: g.gripC,
+    paint: (h) => {
+      if (h.prim.tag === 'grip') {
+        const { t } = onCone(h.prim as Cone, h.p, NB);
+        if ((t * 4) % 1 < 0.42) return sh(g.gripC, h.tone - 2);
+      }
+      return null;
+    },
+  });
+  const g0 = add(guard, mul(P, -0.5));
+  const g1 = add(pommel, mul(P, 0.9));
+  sc.cone(gripM, 'sword', g0, g1, 0.9, 0.9, 0.2, { tag: 'grip' });
+  for (let i = 0; i < 4; i++) sc.ell(gripM, 'sword', lerp3(g0, g1, (i + 0.75) / 4), [mul(P, 0.5), mul(ACR, 1.15), mul(NB, 1.15)], 0.25, { tag: 'rib' });
+  // the pommel: a big round ball with a nut of the fittings at its end; or with a knob; or flattened to an onion with a knob
+  const pomM = sc.mat({ ramp: g.pommelC });
+  if (g.pommel === 'onion') {
+    sc.ell(pomM, 'sword', pommel, [mul(P, 1.25), mul(ACR, 2.05), mul(NB, 2.0)], 0.2, { tag: 'pommel' });
+  } else {
+    const r = g.pommel === 'ball' ? 1.85 : 1.65;
+    sc.ell(pomM, 'sword', pommel, [mul(P, r * 0.95), mul(ACR, r), mul(NB, r)], 0.2, { tag: 'pommel' });
+  }
+  const far = g.pommel === 'onion' ? 1.25 : g.pommel === 'ball' ? 1.75 : 1.57;
+  if (g.pommel === 'ball') sc.ell(fitM, 'sword', add(pommel, mul(P, -far)), [mul(P, 0.3), mul(ACR, 0.75), mul(NB, 0.75)], 0.15, { tag: 'nut' });
+  else sc.cone(fitM, 'sword', add(pommel, mul(P, -far + 0.2)), add(pommel, mul(P, -far - 0.55)), 0.62, 0.45, 0.25, { tag: 'knob' });
+}
+
+/** The canvas the gladius alone is painted on, for its close-up. */
+export const GLADIUS_CANVAS = { w: 56, h: 56, ax: 28, ay: 28 };
+
+/**
+ * THE GLADIUS ALONE, for its close-up: at his own grain (one unit of him a pixel), lit and inked as he is, its flat to the eye,
+ * its point up and to the right; the grip bare, so its ribs are seen.
+ */
+export function paintGladius(g: Gladius): Drawn {
+  const sc = new Sculpt();
+  const eye = eyeFor(0);
+  const UP: V3 = [0, 0, 1];
+  const R = norm(cross(UP, eye));
+  const U = norm(sub(UP, mul(eye, dot(UP, eye))));
+  const P = norm(add(mul(R, 0.62), mul(U, 0.78)));
+  const ACR = norm(cross(eye, P));
+  const mid = 2.3 * 1.12;
+  // (its middle at the canvas's middle)
+  const span = g.len + mid + 1.65 + mid + 1.7 + 1.9;
+  const gripC = mul(P, -(span / 2 - (mid + 1.7 + 1.9 + 1.0)));
+  sculptGladius(sc, g, gripC, P, ACR, eye, eye, mid);
+  return draw(sc, 'front', GLADIUS_CANVAS.ax, GLADIUS_CANVAS.ay, GLADIUS_CANVAS, undefined, CYAN[2]);
 }
 
 /** The canvas he is painted on (the Brawler's own, VET_CANVAS: room above for the crest). */
