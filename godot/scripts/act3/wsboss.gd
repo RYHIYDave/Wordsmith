@@ -27,6 +27,7 @@
 extends "res://scripts/act3/hc.gd"
 
 const DIR := "res://assets/act3/"
+const WSM := preload("res://scripts/act3/ws_marks.gd")
 ## (his own lines, said over him and aloud: no generic call-outs: act1.gd start_act)
 const CALLS := {}
 ## HIS WORDS' LINES, each said as its move begins so it is heard coming (his words, 13 Nov 2026: “The attack lines are too long
@@ -158,20 +159,24 @@ static func fall_landing(x: float, y: float, fx: float, fy: float) -> Vector2:
 	return art_at(x, y, fx, fy, float(L[0]), float(L[1]))
 
 
-## How far the stomp's ring `j` has rolled out `u` seconds after it struck (tiles; -1 not yet or gone).
-static func ring_at(j: int, u: float) -> float:
+## How far the stomp's ring `j` has rolled out `u` seconds after it struck (tiles; -1 not yet or gone); `reach`, how far they roll
+## (BY HIS PROFILE, "stomp.reach", laid on the rings as `rr`; else today's).
+static func ring_at(j: int, u: float, reach := -1.0) -> float:
 	var S: Dictionary = A("STOMP")
 	var s := u - float(S["rings"][j])
 	if s < 0.0 or s > float(S["ringLong"]):
 		return -1.0
 	var k := s / float(S["ringLong"])
-	return 0.6 + (float(TU("stomp")["reach"]) - 0.6) * (1.0 - (1.0 - k) * (1.0 - k))
+	var R := reach if reach > 0.0 else float(TU("stomp")["reach"])
+	return 0.6 + (R - 0.6) * (1.0 - (1.0 - k) * (1.0 - k))
 
 
 ## How swollen the orb is `u` seconds into its life (0 ... 1, before it bursts).
-static func orb_swell(u: float) -> float:
+## `sw`: BY HIS PROFILE, how long it swells (its peril's `bs`, "lightning.swell"); else today's.
+static func orb_swell(u: float, sw := -1.0) -> float:
 	var B: Dictionary = TU("bolt")
-	return clampf((u - (float(B["life"]) - float(B["swell"]))) / float(B["swell"]), 0.0, 1.0)
+	var s := sw if sw > 0.0 else float(B["swell"])
+	return clampf((u - (float(B["life"]) - s)) / s, 0.0, 1.0)
 
 
 ## The hammer's shadow: where it will come down.
@@ -262,6 +267,13 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 				p["dur"] = minf(float(p["dur"]), float(p["t"]) + 0.4)
 		start_act(m, acts(), ix("death"), hero)
 		return true
+	# (BY HIS PROFILE, "chase.slam": as his slam's ring has rolled past the hero, a strike marked where he is: the follow-up)
+	if not in_saddle() and sz(m, "chase", "slam", 0.0) > 0.0:
+		for p in m.mgr.perils.list:
+			if p.get("kind") == "a1" and str(p["a1"]) == "wsboss:slamring" and p.get("src") == m and not p.has("_ch"):
+				if WSM.slam_ring_at(float(p["t"])) >= hero.world.distance_to(Vector2(p["x"], p["y"])) + float(TU2("ring")["band"]):
+					p["_ch"] = 1
+					chase(m, hero)
 	# (mid-charge, between its runs and its wheel, it keeps the way it faces down its lane)
 	if act == null and int(a1.get("runs", 0)) > 0:
 		m.face = Vector2(float(a1.get("fx", m.face.x)), float(a1.get("fy", m.face.y)))
@@ -336,7 +348,9 @@ func _foot_beat(m) -> int:
 	if int(a1.get("spentNext", 0)) != 0:
 		a1["spentNext"] = 0
 		return ix("spent")
-	if not late and now < float(a1.get("floorUntil", 0.0)) - 1.0:
+	# (BY HIS PROFILE, his switch on, "meld.overlap": the next as soon as what comes at you is done, the last one's floor still
+	# lying, as below a quarter; else today's)
+	if not late and sz(m, "meld", "overlap", 0.0) <= 0.0 and now < float(a1.get("floorUntil", 0.0)) - 1.0:
 		return -1
 	var last := meld_of()
 	var want := int(a1.get("want", 0))
@@ -365,7 +379,10 @@ func start(m, a: Dictionary, hero) -> void:
 	var id := str(a["id"]).substr(7)
 	# (turned to him; but the wheel spins round from the way it ran, a run after a wheel goes back down its lane the way it now
 	# faces, and winded it stands where it stopped)
-	var keep := id == "wheel" or id == "winded" or id == "fall" or id == "spent" or id == "death" or (id == "charge" and int(a1.get("run", 0)) > 0)
+	# (BY HIS PROFILE, his switch on, "charge.aim": each run after the first turned at him again as it begins, where he dodged to;
+	# else today's, back down its lane)
+	var aimed := id == "charge" and int(a1.get("run", 0)) > 0 and sz(m, "charge", "aim", 0.0) > 0.0
+	var keep := id == "wheel" or id == "winded" or id == "fall" or id == "spent" or id == "death" or (id == "charge" and int(a1.get("run", 0)) > 0 and not aimed)
 	var dh: float = hero.world.distance_to(m.world)
 	if not keep and dh > 0.01:
 		m.face = (hero.world - m.world) / dh
@@ -379,7 +396,8 @@ func start(m, a: Dictionary, hero) -> void:
 	match id:
 		"charge":
 			var n := int(a1.get("run", 0))
-			act["rate"] = float(TU("charge")["rate"][mini(n, 2)])
+			# (BY HIS PROFILE, his switch on: each run's clock times his entry's "charge.rate"; else today's)
+			act["rate"] = float(TU("charge")["rate"][mini(n, 2)]) * float(fear_a(m, a, "rate"))
 			var room := to_edge(m.world.x, m.world.y, m.face.x, m.face.y, float(TU("charge")["wall"]))
 			var all := carry_all()
 			a1["scale"] = clampf(room / all, 0.15, 1.0)
@@ -416,7 +434,8 @@ func start(m, a: Dictionary, hero) -> void:
 func end(m, a: Dictionary, _hero) -> void:
 	var id := str(a["id"]).substr(7)
 	var P: Array = TU("pause")
-	a1["wait"] = randf_range(float(P[0]), float(P[1]))
+	# (BY HIS PROFILE, his switch on: the gaps between his moves his entry's "pause" times today's; else today's)
+	a1["wait"] = randf_range(float(P[0]), float(P[1])) * float(fear_k(m, "pause", 1.0))
 	match id:
 		"fall":
 			# (thrown clear, risen: on foot where he landed; the boar is ash)
@@ -435,6 +454,9 @@ func end(m, a: Dictionary, _hero) -> void:
 			m.life = 0.0
 			m._die()
 		"charge":
+			# (BY HIS PROFILE, "chase.charge": as each run ends, a strike marked where the hero is: the follow-up)
+			if sz(m, "chase", "charge", 0.0) > 0.0 and int(a1.get("fallDue", 0)) == 0 and _hero != null and _hero.alive:
+				chase(m, _hero)
 			a1["run"] = int(a1.get("run", 0)) + 1
 			a1["runs"] = maxi(0, int(a1.get("runs", 0)) - 1)
 			if int(a1["runs"]) > 0:
@@ -473,7 +495,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				hero.kick(4.0)
 			if t1 > float(CS[0]) and t1 < float(SK[1]) and int(a1.get("struck", 0)) == 0 and open_to(hero):
 				var r := rel_of(m.world.x, m.world.y, fx, fy, hero.world.x, hero.world.y)
-				if r.x > -1.4 and r.x < 1.9 and absf(r.y) < float(TU("charge")["half"]):
+				# (BY HIS PROFILE, his switch on: as wide as his entry's "charge.half"; else today's)
+				if r.x > -1.4 and r.x < 1.9 and absf(r.y) < sz(m, "charge", "half", float(TU("charge")["half"])):
 					a1["struck"] = 1
 					blow(m, hero, float(a["dmg"]))
 					var side := 1.0 if r.y >= 0.0 else -1.0
@@ -500,6 +523,16 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "wsboss:scorch", m.world, {"dur": 40.0, "b": L.x, "c": L.y})
 		"wsboss:meld":
 			var M: Dictionary = A("MELD")
+			# (BY HIS PROFILE, his switch on, "slam.lanes": his slam's ring leaves that many lanes out from him unstruck, as wide as
+			# "slam.gap" either side, laid with the hero midway between two and marked "slam.mark" before the slam; else none)
+			var ln := int(sz(m, "slam", "lanes", 0.0))
+			var mk := sz(m, "slam", "mark", 0.5)
+			if ln > 0 and at.call(maxf(0.0, float(M["slam"]) - mk)):
+				var dh: Vector2 = hero.world - m.world
+				var base := (atan2(dh.y, dh.x) if dh.length() > 0.05 else randf_range(0.0, TAU)) + PI / ln
+				var lanes := {"n": ln, "a0": base, "gw": sz(m, "slam", "gap", 1.0), "ox": m.world.x, "oy": m.world.y}
+				a1["lanes"] = lanes
+				peril(m, "wsboss:slamlanes", m.world, {"fx": fx, "fy": fy, "dur": mk + float(place()["floor"]) * 2.0 / float(TU2("ring")["pace"]), "mk": mk, "lanes": lanes})
 			if not at.call(float(M["slam"])):
 				return
 			var mi := meld_of()
@@ -534,7 +567,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			var r := rel_of(m.world.x, m.world.y, fx, fy, hero.world.x, hero.world.y)
 			var d := r.length()
-			if d <= float(TU("gore")["reach"]) and (d < 1.2 or absf(atan2(r.y, r.x)) <= float(TU("gore")["half"])):
+			# (BY HIS PROFILE, his switch on: as far as his entry's "gore.reach"; else today's)
+			if d <= sz(m, "gore", "reach", float(TU("gore")["reach"])) and (d < 1.2 or absf(atan2(r.y, r.x)) <= float(TU("gore")["half"])):
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, m.world, float(TU("gore")["throw"]))
 		"wsboss:stomp":
@@ -544,7 +578,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			hero.kick(8.0)
 			var foot: Vector2 = m.world + Vector2(fx, fy) * float(TU("stomp")["foot"])
 			var S: Dictionary = A("STOMP")
-			peril(m, "wsboss:rings", foot, {"fx": fx, "fy": fy, "dur": float(S["rings"][2]) + float(S["ringLong"]) + 0.1, "dmg": roll, "el": "phys"})
+			var rq := _named(m, "stomp", {"fx": fx, "fy": fy, "dur": float(S["rings"][2]) + float(S["ringLong"]) + 0.1, "dmg": roll, "el": "phys"})
+			# (BY HIS PROFILE, his switch on: the rings rolling as far as his entry's "stomp.reach", `rr`, and as wide, "stomp.band",
+			# `rb`; else today's)
+			_sized(m, rq, "stomp", "reach", float(TU("stomp")["reach"]), "rr")
+			_sized(m, rq, "stomp", "band", float(TU("stomp")["band"]), "rb")
+			peril(m, "wsboss:rings", foot, rq)
 		"wsboss:power":
 			var PW: Dictionary = A("POWER")
 			var slams: Array = D()["slams"]
@@ -565,7 +604,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				hero.kick(6.0)
 				var c := hammer_at(m)
 				peril(m, "wsboss:crater", c, {"dur": 1.6})
-				if open_to(hero) and hero.world.distance_to(c) <= float(TU("power")["reach"]):
+				# (BY HIS PROFILE, his switch on: as far as his entry's "power.reach"; else today's)
+				if open_to(hero) and hero.world.distance_to(c) <= sz(m, "power", "reach", float(TU("power")["reach"])):
 					m.harm_hero(hero, roll * float(a["dmg"]))
 					knock(hero, c, 1.0)
 		"wsboss:flame":
@@ -574,8 +614,19 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			sound(m, "fire", 0.9)
 			var P := place()
-			for d in A("FIRE_DROPS"):
+			# (BY HIS PROFILE, his switch on, "flame.aimed": so many of them, spread through the fall, put down where he stands as their
+			# marks show (ws_marks.gd); else none)
+			var drops: Array = A("FIRE_DROPS")
+			var aimed := int(sz(m, "flame", "aimed", 0.0))
+			var di := -1
+			for d in drops:
+				di += 1
 				var spot = null
+				if aimed > 0 and di % maxi(1, drops.size() / aimed) == 0:
+					var mq0 := _named(m, "flame", {"t": -(float(d["t"]) - float(FI["burst"])), "dur": float(TU("flame")["burn"]["long"]), "dmg": roll, "el": "fire", "a": float(randi_range(0, 3)), "aim": 1})
+					_sized(m, mq0, "flame", "reach", float(TU("flame")["reach"]), "mr")
+					peril(m, "wsboss:meteor", hero.world, mq0)
+					continue
 				for tries in 12:
 					var ang := randf_range(0.0, TAU)
 					var r := sqrt(randf()) * (float(P["floor"]) - 0.6)
@@ -585,7 +636,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 						break
 				if spot == null:
 					continue
-				peril(m, "wsboss:meteor", spot, {"t": -(float(d["t"]) - float(FI["burst"])), "dur": float(TU("flame")["burn"]["long"]), "dmg": roll, "el": "fire", "a": float(randi_range(0, 3))})
+				var mq := _named(m, "flame", {"t": -(float(d["t"]) - float(FI["burst"])), "dur": float(TU("flame")["burn"]["long"]), "dmg": roll, "el": "fire", "a": float(randi_range(0, 3))})
+				# (BY HIS PROFILE, his switch on: striking as it lands as far as his entry's "flame.reach", `mr`; else today's)
+				_sized(m, mq, "flame", "reach", float(TU("flame")["reach"]), "mr")
+				peril(m, "wsboss:meteor", spot, mq)
 		"wsboss:frost":
 			var FR: Dictionary = A("FROST")
 			if not at.call(float(FR["hit"])):
@@ -593,7 +647,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "frost", 0.9)
 			hero.kick(4.0)
 			var s: Vector2 = m.world + Vector2(fx, fy) * float(D()["ice"]["from"])
-			peril(m, "wsboss:ice", s, {"fx": fx, "fy": fy, "t": float(FR["hit"]), "dur": float(FR["hit"]) + float(TU("frost")["rime"]["long"]), "dmg": roll, "el": "frost"})
+			var iq := _named(m, "frost", {"fx": fx, "fy": fy, "t": float(FR["hit"]), "dur": float(FR["hit"]) + float(TU("frost")["rime"]["long"]), "dmg": roll, "el": "frost"})
+			# (BY HIS PROFILE, his switch on: each spike striking as far as his entry's "frost.reach", `ir`; else today's)
+			_sized(m, iq, "frost", "reach", float(TU("frost")["reach"]), "ir")
+			peril(m, "wsboss:ice", s, iq)
 		"wsboss:lightning":
 			if not at.call(float(A("BOLT")["crack"])):
 				return
@@ -601,7 +658,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			hero.kick(3.0)
 			var c: Vector2 = (m.world + hero.world) / 2.0
 			var B: Dictionary = TU("bolt")
-			peril(m, "wsboss:orb", c, {"dur": float(B["life"]) + 0.5, "dmg": roll, "el": "lightning", "a": float(B["zap"]["from"])})
+			var oq := _named(m, "lightning", {"dur": float(B["life"]) + 0.5, "dmg": roll, "el": "lightning", "a": float(B["zap"]["from"])})
+			# (BY HIS PROFILE, his switch on: its burst as far as his entry's "lightning.burst", `br`; else today's)
+			_sized(m, oq, "lightning", "burst", float(B["burst"]["reach"]), "br")
+			# (BY HIS PROFILE, his switch on, "lightning.mark": each zap's spot marked where he stands so long before it strikes, as
+			# far round as "lightning.zap", `zm`, `zr`; else today's, finding him at once)
+			_sized(m, oq, "lightning", "mark", 0.0, "zm")
+			_sized(m, oq, "lightning", "zap", 0.9, "zr")
+			# (BY HIS PROFILE, "lightning.every": a zap so often, `ze` (0.75 today))
+			_sized(m, oq, "lightning", "every", float(B["zap"]["every"]), "ze")
+			# (BY HIS PROFILE, "lightning.swell": it stops and swells so long before its burst, `bs` (0.6 today))
+			_sized(m, oq, "lightning", "swell", float(B["swell"]), "bs")
+			peril(m, "wsboss:orb", c, oq)
 		"wsboss:poison":
 			var SP: Dictionary = A("SPORE")
 			if not at.call(float(SP["burst"])):
@@ -612,7 +680,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var q := c + Vector2(float(pod["at"][0]), float(pod["at"][1])) / tile()
 				if not on_arena(q.x, q.y, 0.4):
 					continue
-				peril(m, "wsboss:trap", q, {"t": -(float(pod["land"]) - float(SP["burst"])), "dur": float(TU("spore")["lie"]), "dmg": roll, "el": "phys", "b": c.x, "c": c.y})
+				peril(m, "wsboss:trap", q, _named(m, "poison", {"t": -(float(pod["land"]) - float(SP["burst"])), "dur": float(TU("spore")["lie"]), "dmg": roll, "el": "phys", "b": c.x, "c": c.y}))
 
 
 func died(m) -> void:
@@ -711,9 +779,18 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 					if Vector2(sp[a]["x"], sp[a]["y"]).distance_to(Vector2(sp[b]["x"], sp[b]["y"])) <= float(TU2("wildfire")["link"]):
 						links.append([a, b])
 			lay["links"] = links
-	peril(m, "wsboss:" + id, m.world, {"fx": fx, "fy": fy, "dur": float(M["end"]), "dmg": roll, "el": el, "lay": lay})
+	var mq := _named(m, id, {"fx": fx, "fy": fy, "dur": float(M["end"]), "dmg": roll, "el": el, "lay": lay})
+	if id == "thunder":
+		# (BY HIS PROFILE, his switch on: each strike's ring stops following him "thunder.lock" before its bolt (0.25 today), `tl`;
+		# its clap rolls out as far as "thunder.clap" (3.2 today), `tc`)
+		_sized(m, mq, "thunder", "lock", 0.25, "tl")
+		_sized(m, mq, "thunder", "clap", float(A("THUNDER")["clap"]), "tc")
+	peril(m, "wsboss:" + id, m.world, mq)
 	# (THE SLAM'S RING, rolling out over the whole floor from him: it cannot be dodged)
-	peril(m, "wsboss:slamring", m.world, {"dur": float(P["floor"]) * 2.0 / float(TU2("ring")["pace"]), "dmg": roll})
+	var rq := _named(m, "slam", {"dur": float(P["floor"]) * 2.0 / float(TU2("ring")["pace"]), "dmg": roll})
+	if int(sz(m, "slam", "lanes", 0.0)) > 0 and a1.has("lanes"):
+		rq["lanes"] = a1["lanes"]
+	peril(m, "wsboss:slamring", m.world, rq)
 
 
 ## CONTAGION's lay: the rune splits into sparks that leap to four spots, one near him; the sickness spreading out of each, patch
@@ -784,3 +861,40 @@ func _contagion(lay: Dictionary, m, hero, C: Vector2, P: Dictionary) -> void:
 				at[kk] = at[k] + d
 				from[kk] = k
 	lay["grid"] = {"x0": x0, "y0": y0, "n": n, "size": size, "at": at, "from": from}
+
+
+## BY HIS PROFILE, his switch on: THE FOLLOW-UP, a strike out of the air marked where the hero stands, "chase.mark" seconds before it
+## falls (0.65), as far round as "chase.reach" (1.1); his blow (the hail's bolt's, x1.3 his roll), "chase.hit" its own. Laid as a
+## charge's run ends ("chase.charge") and as his slam's ring has rolled past him ("chase.slam"): wherever he dodged to.
+func chase(m, hero) -> void:
+	var mk := sz(m, "chase", "mark", 0.65)
+	var q: Vector2 = hero.world
+	if not on_arena(q.x, q.y, 0.6):
+		var C := Vector2(float(place()["cx"]), float(place()["cy"]))
+		q = C + (q - C).limit_length(float(place()["floor"]) - 0.6)
+	peril(m, "wsboss:chase", q, _named(m, "chase", {"dur": mk + 0.5, "mk": mk, "cr": sz(m, "chase", "reach", 1.1), "dmg": m._roll(), "el": "lightning"}))
+
+
+## (what he lays on the floor, named for the move whose blow it is (perils.gd `fear_move`: by his profile, his switch on, that move's
+## own blow multiplier, `wsboss.<move>.hit`), whose it is and how much harder it would have been at the top of its roll (`of`,
+## `roll_k`: for the checks that weigh his blows, hero.gd blow_log; nothing in the fight reads them). With his switch off, as today)
+static func _named(m, move: String, q: Dictionary) -> Dictionary:
+	q["fear_move"] = move
+	q["of"] = m
+	q["roll_k"] = float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0
+	return q
+
+
+## (BY HIS PROFILE, his switch on: a size of his entry's laid on what he lays, as `as`, where it is not today's; else nothing laid)
+static func _sized(m, q: Dictionary, move: String, key: String, dflt: float, as_key: String) -> void:
+	var v := sz(m, move, key, dflt)
+	if v != dflt:
+		q[as_key] = v
+
+
+## (BY HIS PROFILE, his switch on: what a move of his covers, `<move>.<key>` in his entry (as "stomp.reach"); else `dflt`, today's.
+## Read where it strikes (ws_marks.gd), where it is drawn (ws_paint.gd) and by the checks)
+static func sz(m, move: String, key: String, dflt: float) -> float:
+	if m == null or not is_instance_valid(m) or not Fear.has(str(m.kind)):
+		return dflt
+	return float(Fear.move(str(m.kind), move, key, dflt))

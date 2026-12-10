@@ -65,6 +65,17 @@
 ##       hero stood, from his hand flung to the first face reaching him; the Hush's grab (his last phase) the line its arms shoot
 ##       along, from its rearing back to their reaching him (_kg_sparks, _kg_decree, _kg_faces, _kg_hush). His walk, the Hush's
 ##       shield and its fog strike nothing.
+##       The Warped Wordsmith (`--boss=wsboss`: fought at the bottom of the shaft, main.gd go_final, by the floor 20 test heroes):
+##       each move as wsboss.gd and ws_marks.gd strike it, at his profile's sizes. In the saddle: the charge's lane (from its start to
+##       the boar coming past him), the gore's quarter before it, the stomp's three rings (the round they roll to, from its start to
+##       the first ring over him), Power's three blows each round the hammer's shadow (from its reach marked to the blow), Frost's
+##       five lines of spikes (from their lines to the spike nearest him), each meteor's round (from its mark), the orb's burst (from
+##       its swelling); on foot each meld from the slam that lays it (_ws_mark): Eruption's vents, Hailstorm's seven bolts (its rain
+##       of stones dodged, not counted), each of Thunder's seven strikes, Avalanche's floor but its strip, Contagion's sickness as it
+##       spreads, Scald's round and its beams, Blight's rot, the Fumes' clouds, Wildfire's spots, arcs and burst, Frostbite's gale but
+##       its eye (_ws_frame for the hail and the strikes). Ground that lies and hurts (the floor burning, his traps and their clouds)
+##       dodged, not counted. His slam's ring cannot be dodged and is not read. A mark of his landing again within a second (a ring
+##       of the three, an orb's zaps, the floor burning) is one move landing; his basic blow the charge.
 ##       Another boss's move of his near reach: a ring round him to its reach (its `far`), from its start to its end.
 ##   Fallen, either player is up again whole (the practice room's rule) and it is counted. Each fight at most WS_PROFILE_CAP s (150).
 ##   MEASURED (part h's measures): moves he begins a minute; moves to dodge a minute (the warnings that showed with the good player
@@ -109,11 +120,15 @@ const MO := preload("res://scripts/act3/moth.gd")
 const MOP := preload("res://scripts/act3/moth_paint.gd")
 const GQ := preload("res://scripts/act3/gqueen.gd")
 const KG := preload("res://scripts/act3/gking.gd")
+const WSB := preload("res://scripts/act3/wsboss.gd")
+const WSM := preload("res://scripts/act3/ws_marks.gd")
 
 ## Each boss's floor (the story's).
 const FLOOR_OF := {"warden": 1, "headsman": 2, "chained": 3, "amalgam": 4, "fleshmancer": 5, "unfinished": 6, "queen": 7,
 	"cantor": 8, "stag": 9, "eye": 10, "crier": 11, "ratking": 12, "scraper": 13, "quill": 13, "physician": 14, "censor": 15,
 	"princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20,
+	# (THE WARPED WORDSMITH: fought at the bottom of the shaft (main.gd go_final), by the floor 20 test heroes: _trial)
+	"wsboss": 20,
 	# (floor 9's side bosses, elites in the files, each fought in his own lair: picked by his kind, _boss_of)
 	"warchief": 9, "mistwolf": 9}
 ## (the side bosses: not the floor's boss, picked by kind)
@@ -191,8 +206,14 @@ func _trial(cls: String, f: int) -> void:
 	M.set_class(cls, true)
 	Save.restore_run(M, M.trial_run(cls, f))
 	M.loot.derive()
-	await M.go_to("floor%d" % f, "down")
-	await M._wait(1.5)
+	if kind == "wsboss":
+		# (THE WARPED WORDSMITH: at the bottom of the shaft, as the game spawns him there for the first endless level (main.gd
+		# go_final, endless_strength), against the floor 20 test heroes)
+		M.go_final()
+		await M._wait(2.0)
+	else:
+		await M.go_to("floor%d" % f, "down")
+		await M._wait(1.5)
 	M.loot.derive()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
@@ -371,7 +392,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		h.world = M._free_near(boss.world + boss.face * 5.0)
 		if not boss.mgr.sees(boss.world, h.world):
 			h.world = M._free_near(boss.world + Vector2(1.0, 1.0).normalized() * 3.5)
-	if kind == "queen" or kind == "cantor" or kind in SIDE:
+	if kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
 		# (THE CARRION QUEEN AND THE CANTOR: woken as the fight begins. The run sets the hero down 6 tiles before her perch; there,
 		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
 		# own place, not the game's, where she is woken as he comes up onto her eyrie)
@@ -434,6 +455,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var ms := {"prev": null, "begun": 0, "ids": [], "chained": 0, "landed": [], "blows": [], "groups": [], "group": null, "warned": [], "alive": 0.0}
 	var alive_t := 0.0
 	var paired: bool = mate != null
+	# (the Warped Wordsmith's: when a mark of each of his moves last landed)
+	var ws_land := {}
+	# (each move landing, as the player could have seen it: _seen_as)
+	var seen_n := {"fit": 0, "quick": 0, "none": 0}
 	# (a film ends as he falls, too: the Carrion Queen's, 5 Dec 2026, filmed on past her fall, never began its next side)
 	while (t < cap and not _all_down(boss, mate, paired)) if film_dir == "" else (t < film_for + film_from and not _all_down(boss, mate, paired)):
 		if film_dir != "" and t >= film_from:
@@ -511,6 +536,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		for lb in h.blow_log:
 			if lb.get("dodged", false) or lb.get("blocked", false):
 				continue
+			var n_landed0 := landed_acts.size()
 			var took: float = float(lb.get("barrier", 0.0)) + float(lb.get("dmg", 0.0))
 			if not lb.get("bo", false):
 				continue
@@ -545,11 +571,17 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 			var on_act = act_now if act_now != null else prev_act
 			# (floor 13's pair: a mark of his landing after its move, named for its move: hero.gd blow_log `fm`)
-			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince" or kind == "moth" or kind == "gqueen" or kind == "gking") else ""
+			var pk := _pair_mark(boss, on_act, lb) if (paired or kind == "censor" or kind == "princess" or kind == "prince" or kind == "moth" or kind == "gqueen" or kind == "gking" or kind == "wsboss") else ""
 			var idx := 0
 			if pk != "":
 				idx = 1
-				landed_acts.append({})
+				# (THE WARPED WORDSMITH: what he lays strikes again and again (a stomp's three rings, an orb's zaps, the floor burning
+				# where a meteor fell): one move landing, a blow of it within a second of the one before)
+				if kind == "wsboss" and t - float(ws_land.get(pk, -9.0)) <= 1.0:
+					idx = 2
+				else:
+					landed_acts.append({})
+				ws_land[pk] = t
 			elif on_act != null:
 				on_act["_pn"] = int(on_act.get("_pn", 0)) + 1
 				idx = on_act["_pn"]
@@ -558,6 +590,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			else:
 				landed_acts.append({})
 			var mv := pk if pk != "" else _id_of(boss, on_act)
+			if kind == "wsboss":
+				ws_land[mv] = t
 			if kind == "eye":
 				# (his fight's own name for what struck: colossus.gd _handle keeps it)
 				mv = str(boss.h2.a1.get("lastBy", ""))
@@ -575,6 +609,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			group["took"] += took / whole
 			group["top"] += top / whole
 			group["fell"] = group["fell"] or fell
+			if landed_acts.size() > n_landed0:
+				var sa := _seen_as(boss, dangers)
+				seen_n[sa] = int(seen_n[sa]) + 1
+				if OS.has_environment("WS_PROFILE_TRACE"):
+					print("BOSSPROFILE trace %s %.2f that one %s" % [player, t, sa])
 			pl -= float(lb.get("dmg", 0.0))
 		h.blow_log.clear()
 		if act_now == null:
@@ -616,6 +655,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			_ratking_words(boss, t, dangers, warned)
 		if kind == "gking" and b_on:
 			_kg_hush(boss, t, dangers, warned)
+		if kind == "wsboss" and b_on:
+			_ws_frame(boss, t, dangers, warned)
 		if kind == "fleshmancer":
 			# (the Fleshmancer's second fan of shards, read as it is drawn up: its aim is taken then, in the first one's gaps)
 			for p in perils.list:
@@ -705,7 +746,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
-		"basic": "slam" if kind == "eye" else b_basic, "aside": _aside.duplicate(), "aside_n": _aside.size() / mins}
+		"basic": "slam" if kind == "eye" else ("wsboss:charge" if kind == "wsboss" else b_basic), "aside": _aside.duplicate(), "aside_n": _aside.size() / mins,
+		"hit_fit": int(seen_n["fit"]) / mins, "hit_quick": int(seen_n["quick"]) / mins, "hit_none": int(seen_n["none"]) / mins}
 	_put("  %-5s %-8s %-8s %s in %3.0f s (his life %d); falls %d, flasks %d, evades %d; moves begun %4.1f a minute (%d chained on), to dodge %4.1f a minute; landed %4.1f moves a minute (%d blows); his words: %s" % [
 		"ON" if Fear.BOSS_FEAR else "OFF", player, cls, "won" if won else "NOT WON", t, b_life, falls, flasks, evades,
 		rec["begun"], chained_on, rec["dodge_n"], rec["hits"], blows.size(), b_words])
@@ -1175,6 +1217,62 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 					"until": t + left + 0.05, "act": act}
 			_:
 				return
+	elif kind == "wsboss":
+		# (THE WARPED WORDSMITH, turned no more once a move is begun (wsboss.gd start: a1 fx, fy, x0, y0), each read as wsboss.gd
+		# strikes it, at his profile's sizes (wsboss.gd sz): the charge's lane from where it stands as far as it runs, as wide as the
+		# boar strikes (1.4 tiles behind its middle to 1.9 before), from its start to the boar coming past him; the gore the quarter
+		# before it to its reach (and at its feet whatever way), from its start; the stomp the round of its three rings' reach and
+		# band about its forefeet, from its start to the first ring rolling over him; Power each of its three blows the hammer's
+		# reach round its shadow (chasing him till a moment before it falls), from its reach marked to its blow; Frost its five
+		# lines of spikes, from their lines marked to the spike nearest him bursting. His words' meteors, orb and traps and his
+		# melds are read from what they lay (_ws_mark, _ws_frame); the wheel, Winded, Spent, the boar's fall and his death strike
+		# nothing)
+		var a1: Dictionary = boss.h2.a1
+		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
+		var TU: Dictionary = WSB.D()["tune"]
+		match id:
+			"wsboss:charge":
+				var o := Vector2(float(a1.get("x0", boss.world.x)), float(a1.get("y0", boss.world.y)))
+				var half: float = WSB.sz(boss, "charge", "half", float(TU["charge"]["half"])) + PAD
+				var CS: Array = WSB.A("CHARGE_STRIKE")
+				var SK: Array = WSB.A("CHARGE_SKID")
+				d = {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -1.4 - PAD, "f1": float(a1.get("lane", 6.0)) + 1.9 + PAD, "l0": -half, "l1": half,
+					"len": float(CS[0]) / rate, "until": t + (float(SK[1]) + 0.05) / rate, "act": act, "left_fn": _ws_charge_left.bind(boss, act, o, f)}
+			"wsboss:gore":
+				var reach: float = WSB.sz(boss, "gore", "reach", float(TU["gore"]["reach"])) + PAD
+				var hit := float(WSB.A("GORE")["hit"])
+				d = {"shape": "fn", "fn": _ws_gore.bind(boss.world, f, reach, float(TU["gore"]["half"]) + 0.1), "len": hit / rate,
+					"until": t + (hit + 0.05) / rate, "act": act}
+			"wsboss:stomp":
+				var S: Dictionary = WSB.A("STOMP")
+				var foot: Vector2 = boss.world + f * float(TU["stomp"]["foot"])
+				var R: float = WSB.sz(boss, "stomp", "reach", float(TU["stomp"]["reach"]))
+				var band: float = WSB.sz(boss, "stomp", "band", float(TU["stomp"]["band"]))
+				var hit := float(S["hit"])
+				d = {"shape": "circle", "c": foot, "r": R + band + PAD, "len": hit / rate,
+					"until": t + hit / rate + float(S["rings"][2]) + float(S["ringLong"]) + 0.1, "left_fn": _ws_rings_left.bind(act, foot, R, band, hit, rate)}
+			"wsboss:power":
+				var R: float = WSB.sz(boss, "power", "reach", float(TU["power"]["reach"])) + PAD
+				var mk: float = WSB.sz(boss, "power", "mark", 0.55)
+				for sl in WSB.D()["slams"]:
+					var s := float(sl)
+					_born(boss, {"shape": "fn", "fn": _ws_hammer.bind(boss, R), "show": (s - mk) / rate, "len": mk / rate, "until": t + (s + 0.05) / rate,
+						"act": act, "label": id}, t, dangers, warned)
+				return
+			"wsboss:frost":
+				var F: Dictionary = WSB.A("FROST")
+				var s0: Vector2 = boss.world + f * float(WSB.D()["ice"]["from"])
+				var rr: float = WSB.sz(boss, "frost", "reach", float(TU["frost"]["reach"])) + 0.25 + PAD
+				var hit := float(F["hit"])
+				var pts: Array = []
+				var last := hit
+				for st in WSB.D()["ice"]["steps"]:
+					pts.append([WSB.art_at(s0.x, s0.y, f.x, f.y, float(st["a"]), float(st["b"])), float(st["t"])])
+					last = maxf(last, float(st["t"]))
+				d = {"shape": "fn", "fn": _ws_ice.bind(pts, rr), "show": 0.2 / rate, "len": (hit - 0.2) / rate, "until": t + hit / rate + (last - hit) + 0.15,
+					"left_fn": _ws_ice_left.bind(act, pts, rr, hit, rate)}
+			_:
+				return
 	elif kind == "unfinished" and UFR.UF2:
 		# (FLOOR 6'S UNFINISHED MADE AGAIN: his fist slam the round where his fist comes down, his stomp the round round where his foot
 		# does, his rockslide's fists where they come down, each as far as it reaches, read from his start to its blow; his throw's
@@ -1277,6 +1375,9 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(FM.RISE_MARK["r"]) + PAD, "show": show, "len": strike - show,
 				"until": t + strike + 0.1, "label": "rise"}
 		"a1":
+			if str(p.get("a1", "")).begins_with("wsboss:"):
+				_ws_mark(boss, p, t, dangers, warned)
+				return
 			var ac = _act(boss)
 			var rate: float = float(ac.get("rate", 1.0)) if ac != null else 1.0
 			match str(p.get("a1", "")):
@@ -2159,6 +2260,384 @@ static func _fm_ring(q: Vector2, at: Vector2, aim: float, group: Array) -> bool:
 
 
 ## A warning shows: kept, and counted if he stands in what it will strike.
+# --- THE WARPED WORDSMITH (the finale): what he lays, read as act3/ws_marks.gd strikes it ---
+
+## What he laid (perils.gd "a1", "wsboss:..."): his words' meteors, orb and traps; and each of his melds as its slam lays it.
+## Ground that lies and hurts while he stays in it (the floor burning where a meteor fell, a trap and its cloud) is dodged but not
+## counted (`quiet`): it is his floor's, not a move of his.
+func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	var name := str(p["a1"]).substr(7)
+	var TU: Dictionary = WSB.D()["tune"]
+	var T2: Dictionary = WSB.D()["tune2"]
+	var c := Vector2(p["x"], p["y"])
+	var tp := float(p["t"])
+	var lay: Dictionary = p.get("lay", {})
+	var d := {}
+	match name:
+		"meteor":
+			# (a meteor onto its mark: the round of its reach, from its mark showing (ws_paint.gd, its warning before it lands) to its
+			# landing; then the floor burning where it fell, as far as its burning reaches, dodged but not counted)
+			var land := -tp
+			var warn := float(WSB.A("FIRE")["warn"]) + 0.15
+			var show := maxf(0.0, land - warn)
+			var R: float = WSB.sz(boss, "flame", "reach", float(TU["flame"]["reach"]))
+			if int(p.get("aim", 0)) != 0:
+				# (BY HIS PROFILE, an aimed one, "flame.aimed": put down where he stands as its mark shows: read where it is)
+				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= R + PAD * 0.5, "show": show,
+					"len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
+			else:
+				_born(boss, {"shape": "circle", "c": c, "r": R + PAD * 0.5, "show": show, "len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
+			var B: Dictionary = TU["flame"]["burn"]
+			d = {"shape": "circle", "c": c, "r": float(B["r"]) + PAD * 0.5, "show": land + 0.3, "len": 30.0, "until": t + land + float(p["dur"]) - 0.6,
+				"quiet": true, "label": "burning", "left_fn": func() -> float: return 0.8}
+		"orb":
+			# (Lightning's orb: its burst, the round of its reach about it where it hangs swelling, from its swelling marked to its
+			# burst; its zaps find him wherever he is within their reach, and are not dodged)
+			var B: Dictionary = TU["bolt"]
+			var R: float = WSB.sz(boss, "lightning", "burst", float(B["burst"]["reach"])) + PAD
+			var bs := float(p.get("bs", B["swell"]))
+			var show := float(B["life"]) - bs - tp
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= R, "show": show, "len": bs,
+				"until": t + float(B["life"]) - tp + 0.1, "label": "wsboss:lightning"}
+		"trap":
+			# (Poison's traps: come near one and it snaps into a cloud: dodged, not counted)
+			var S: Dictionary = TU["spore"]
+			var sprout := float(WSB.A("SPORE")["sprout"])
+			d = {"shape": "fn", "fn": _ws_trap.bind(p), "show": maxf(0.0, sprout - tp), "len": 30.0, "until": t + float(p["dur"]) - tp,
+				"quiet": true, "label": "trap", "left_fn": func() -> float: return 0.6}
+		"eruption":
+			# (ERUPTION: its vents, each the round of its reach, from the first vent's mark (0.75 s before it blows, ws_paint.gd) to the
+			# vent nearest him blowing)
+			var R: float = WSB.sz(boss, "eruption", "reach", float(T2["eruption"]["reach"])) + PAD
+			var E: Dictionary = WSB.A("ERUPT")
+			var first := 99.0
+			var last := 0.0
+			for v in lay.get("spots", []):
+				first = minf(first, float(v["t"]))
+				last = maxf(last, float(v["t"]))
+			if first >= 99.0:
+				return
+			var show := maxf(0.0, first - 0.75 - tp)
+			d = {"shape": "fn", "fn": _ws_vents.bind(p, R), "show": show, "len": 0.75, "until": t + last - tp + float(E["burst"]) + float(E["hold"]) + 0.05,
+				"label": "wsboss:eruption", "left_fn": _ws_vents_left.bind(p, R)}
+		"avalanche":
+			# (AVALANCHE: the whole floor but the strip along its edge on its safe side, from the floor marked red to its front
+			# coming over him)
+			var AV: Dictionary = WSB.A("AVAL")
+			var show := maxf(0.0, float(AV["red"][0]) - tp)
+			var out := float(AV["rumble"][1])
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return not WSM.avalanche_spared(p, q.x, q.y), "show": show, "len": out - float(AV["red"][0]),
+				"until": t + out + float(AV["cross"]) + float(AV["stream"]) + float(AV["tail"]) - tp, "label": "wsboss:avalanche", "left_fn": _ws_aval_left.bind(p)}
+		"contagion":
+			# (CONTAGION: the sickness spreading patch by patch from its four sparks: where it will be within the next 0.7 s, or is)
+			d = {"shape": "fn", "fn": _ws_sick.bind(p, 0.7), "len": maxf(0.05, _ws_sick_left(p)), "until": t + float(p["dur"]) - tp,
+				"label": "wsboss:contagion", "left_fn": _ws_sick_left.bind(p)}
+		"scald":
+			# (SCALD: its round of steam about where he stood (between its inner and outer edge), from its edge marked to its flash;
+			# its two beams turning, each from its line marked as they come to it)
+			var SC: Dictionary = WSB.A("SCALD")
+			var flash := float(SC["flash"])
+			var heat := float(SC["heat"][0])
+			_born(boss, {"shape": "ring", "c": c, "r0": float(T2["scald"]["inner"]) - PAD, "r1": float(T2["scald"]["outer"]) + PAD, "show": maxf(0.0, heat - tp),
+				"len": flash - heat, "until": t + flash + float(SC["hang"]) - tp, "label": "wsboss:scald"}, t, dangers, warned)
+			var tele := float(SC["tele"][0])
+			d = {"shape": "fn", "fn": _ws_beams.bind(p), "show": maxf(0.0, tele - tp), "len": float(SC["beams"][0]) - tele, "until": t + float(SC["beams"][1]) - tp,
+				"label": "wsboss:scald beams", "left_fn": func() -> float: return 0.3}
+		"blight":
+			# (BLIGHT: wherever its rot has crept by the time the trees heave up, from the slam)
+			var heave := float(WSB.A("BLIGHT")["heave"])
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return WSM.blight_reached(p, heave, q.x, q.y), "len": heave - tp, "until": t + heave - tp + 0.1,
+				"label": "wsboss:blight"}
+		"fumes":
+			# (FUMES: its clouds, each as far as it spreads, from the slam to the cloud he stands in going up)
+			var first := 99.0
+			var last := 0.0
+			for cl in lay.get("spots", []):
+				first = minf(first, float(cl["done"]))
+				last = maxf(last, float(cl["done"]))
+			if first >= 99.0:
+				return
+			d = {"shape": "fn", "fn": _ws_fumes.bind(p), "len": first - tp, "until": t + last - tp + 0.1, "label": "wsboss:fumes", "left_fn": _ws_fumes_left.bind(p)}
+		"wildfire":
+			# (WILDFIRE: each spot as it catches and the web's burst about each, and the arcs between them, from the slam to the spot
+			# nearest him catching, or the web going up)
+			d = {"shape": "fn", "fn": _ws_wild.bind(p), "len": maxf(0.05, _ws_wild_left(p)), "until": t + WSM.wild_boom() - tp + 0.1, "label": "wsboss:wildfire",
+				"left_fn": _ws_wild_left.bind(p)}
+		"chase":
+			# (BY HIS PROFILE (wsboss.gd chase): the follow-up, the round of its reach about its mark, from its mark to its strike)
+			var mk := float(p["mk"])
+			d = {"shape": "circle", "c": c, "r": float(p["cr"]) + PAD * 0.5, "len": maxf(0.02, mk - tp), "until": t + mk - tp + 0.1, "label": "wsboss:chase"}
+		"slamlanes":
+			# (BY HIS PROFILE, "slam.lanes": his slam's ring, all the floor but its lanes out from him, from the lanes marked to the
+			# ring rolling over where he stands; the floor it has passed let go)
+			var L: Dictionary = p["lanes"]
+			var L2: Dictionary = L.duplicate()
+			L2["gw"] = float(L["gw"]) - PAD * 0.5
+			var mk := float(p["mk"])
+			var O := Vector2(float(L["ox"]), float(L["oy"]))
+			var band := float(T2["ring"]["band"])
+			var pace := float(T2["ring"]["pace"])
+			d = {"shape": "fn", "fn": _ws_slam.bind(p, L2, O, mk, band),
+				"len": mk - tp + maxf(0.0, h.world.distance_to(O) - 0.6) / pace, "until": t + float(p["dur"]) - tp,
+				"label": "wsboss:slam", "left_fn": func() -> float: return maxf(0.02, mk - float(p["t"]) + maxf(0.0, h.world.distance_to(O) - 0.6) / pace)}
+		"frostbite":
+			# (FROSTBITE: the gale over the whole floor but the eye round where he stood, from the slam to the gale)
+			var FB: Dictionary = WSB.A("FROSTBITE")
+			var E := float(T2["frostbite"]["eye"])
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(c) > E - PAD, "len": maxf(0.05, float(FB["gale"][0]) - tp),
+				"until": t + float(FB["gale"][1]) - tp, "label": "wsboss:frostbite"}
+		_:
+			return
+	_born(boss, d, t, dangers, warned)
+
+
+## His hailstorm's stones and bolts, each as its mark shows (ws_paint.gd: a stone's as it is aimed, a bolt's as it locks on); its
+## seven bolts counted, its rain of 110 stones (a third of them aimed at him, one every tenth of a second) dodged but not counted, as
+## the Censor's ink is not (a rain to keep moving through, not a move of his); and his Thunder's strikes, each from its ring locking on
+## him to its bolt, the ring following him till a moment before.
+func _ws_frame(boss, t: float, dangers: Array, warned: Array) -> void:
+	var T2: Dictionary = WSB.D()["tune2"]
+	for p in boss.mgr.perils.list:
+		if str(p["kind"]) != "a1" or p.get("src") != boss:
+			continue
+		var name := str(p["a1"])
+		var tp := float(p["t"])
+		if name == "wsboss:hailstorm":
+			var H: Dictionary = WSB.A("HAIL")
+			for s in p.get("lay", {}).get("spots", []):
+				if s.has("_pf"):
+					continue
+				var r := int(s.get("r", 0))
+				var st := float(s["t"])
+				var mk: float = st - (float(H["boltWarn"]) if r == 2 else float(H["fall"]) + float(H["warn"]))
+				if tp < mk:
+					continue
+				s["_pf"] = true
+				var R: float = (WSB.sz(boss, "hailstorm", "bolt", float(T2["hail"]["bolt"]["reach"])) if r == 2 else WSB.sz(boss, "hailstorm", "reach", float(T2["hail"]["reach"]))) + PAD * 0.5
+				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(s["x"], s["y"])) <= R, "len": maxf(0.02, st - tp),
+					"until": t + st - tp + 0.1, "quiet": r != 2, "label": "wsboss:hailstorm"}, t, dangers, warned)
+		elif name == "wsboss:orb":
+			# (BY HIS PROFILE, "lightning.mark": each zap's spot, marked where he stood, from its mark to its strike)
+			for z in p.get("zq", []):
+				if z.has("_pf"):
+					continue
+				z["_pf"] = true
+				var R: float = float(p.get("zr", 0.9)) + PAD * 0.5
+				var zc := Vector2(float(z["x"]), float(z["y"]))
+				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(zc) <= R, "len": maxf(0.02, float(z["at"]) - tp),
+					"until": t + float(z["at"]) - tp + 0.1, "label": "wsboss:zap"}, t, dangers, warned)
+		elif name == "wsboss:thunder":
+			for s in p.get("lay", {}).get("spots", []):
+				if s.has("_pf") or tp < float(s["t"]):
+					continue
+				s["_pf"] = true
+				var R: float = WSB.sz(boss, "thunder", "reach", float(T2["thunder"]["reach"])) + PAD
+				var bt := float(s["t"]) + float(s.get("r", 0.6))
+				_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(s["x"], s["y"])) <= R, "len": maxf(0.02, bt - tp),
+					"until": t + bt - tp + 0.1, "label": "wsboss:thunder"}, t, dangers, warned)
+
+
+## (BY HIS PROFILE, "slam.lanes": his slam's ring still to come over `q`, and `q` not in its lanes)
+static func _ws_slam(q: Vector2, p: Dictionary, L: Dictionary, O: Vector2, mk: float, band: float) -> bool:
+	var rr := WSM.slam_ring_at(float(p["t"]) - mk) if float(p["t"]) > mk else 0.0
+	return not WSM.in_lane(L, q) and q.distance_to(O) >= rr - band - PAD
+
+
+## (the charge: real seconds till the boar's front, running down its lane, comes past where he stands)
+func _ws_charge_left(boss, act, o: Vector2, f: Vector2) -> float:
+	if not is_instance_valid(boss) or act == null:
+		return 0.0
+	var along: float = (h.world - o).dot(f)
+	var sc := float(boss.h2.a1.get("scale", 1.0))
+	var at := float(act["t"])
+	var tau: float = maxf(at, float(WSB.A("CHARGE_STRIKE")[0]))
+	while tau < 3.0 and WSB.carried(tau, sc) + 1.9 < along:
+		tau += 1.0 / 30.0
+	return maxf(0.0, (tau - at) / float(act.get("rate", 1.0)))
+
+
+## (the gore: the quarter before it to its reach; at its feet whatever way)
+static func _ws_gore(q: Vector2, at: Vector2, f: Vector2, reach: float, half: float) -> bool:
+	var r := q - at
+	var d := r.length()
+	if d > reach:
+		return false
+	if d < 1.2 + PAD:
+		return true
+	return absf(r.angle_to(f)) <= half
+
+
+## (the stomp: real seconds till its first ring, rolling out from its forefeet, comes over where he stands)
+func _ws_rings_left(act, foot: Vector2, R: float, band: float, hit: float, rate: float) -> float:
+	var at := float(act["t"]) if act != null else hit
+	var k := clampf((h.world.distance_to(foot) - band - 0.6) / maxf(0.01, R - 0.6), 0.0, 1.0)
+	var u := float(WSB.A("STOMP")["ringLong"]) * (1.0 - sqrt(1.0 - k))
+	return maxf(0.02, (hit - at) / rate + u)
+
+
+## (Power: the round of the hammer's reach about its shadow, as it is now)
+static func _ws_hammer(q: Vector2, boss, R: float) -> bool:
+	if not is_instance_valid(boss) or boss.h2 == null:
+		return false
+	return q.distance_to(boss.h2.hammer_at(boss)) <= R
+
+
+## (Frost: within a spike's reach of any spike of its five lines)
+static func _ws_ice(q: Vector2, pts: Array, rr: float) -> bool:
+	for e in pts:
+		if q.distance_to(e[0]) <= rr:
+			return true
+	return false
+
+
+## (Frost: real seconds till the first spike within reach of where he stands bursts up)
+func _ws_ice_left(act, pts: Array, rr: float, hit: float, rate: float) -> float:
+	var at := float(act["t"]) if act != null else hit
+	var best := 9.0
+	for e in pts:
+		if h.world.distance_to(e[0]) <= rr:
+			best = minf(best, float(e[1]) - hit)
+	return maxf(0.02, (hit - at) / rate + (best if best < 9.0 else 0.3))
+
+
+## (Poison: a trap before it snaps, as near as snaps it; its cloud while it lasts)
+static func _ws_trap(q: Vector2, p: Dictionary) -> bool:
+	var S: Dictionary = WSB.D()["tune"]["spore"]
+	var tp := float(p["t"])
+	if tp < float(WSB.A("SPORE")["sprout"]):
+		return false
+	var c := Vector2(p["x"], p["y"])
+	if float(p["a"]) == 0.0:
+		return q.distance_to(c) <= float(S["near"]) + PAD
+	var u := tp - float(p["a"]) - float(S["swell"])
+	return u <= float(S["long"]) and q.distance_to(c) <= float(S["cloud"]["r"]) + PAD
+
+
+## (Eruption: within reach of a vent still to blow, or blowing)
+static func _ws_vents(q: Vector2, p: Dictionary, R: float) -> bool:
+	var E: Dictionary = WSB.A("ERUPT")
+	var tp := float(p["t"])
+	for v in p.get("lay", {}).get("spots", []):
+		if int(v.get("done", 0)) != 0 or tp > float(v["t"]) + float(E["burst"]) + float(E["hold"]):
+			continue
+		if q.distance_to(Vector2(v["x"], v["y"])) <= R:
+			return true
+	return false
+
+
+func _ws_vents_left(p: Dictionary, R: float) -> float:
+	var tp := float(p["t"])
+	var best := 9.0
+	for v in p.get("lay", {}).get("spots", []):
+		if int(v.get("done", 0)) == 0 and h.world.distance_to(Vector2(v["x"], v["y"])) <= R:
+			best = minf(best, float(v["t"]) - tp)
+	return maxf(0.02, best if best < 9.0 else 0.3)
+
+
+## (Avalanche: real seconds till its front comes over where he stands)
+func _ws_aval_left(p: Dictionary) -> float:
+	var AV: Dictionary = WSB.A("AVAL")
+	var Pl := WSB.place()
+	var along: float = (h.world.x - float(Pl["cx"])) * float(p["fx"]) + (h.world.y - float(Pl["cy"])) * float(p["fy"]) + float(Pl["floor"])
+	var out := float(AV["rumble"][1])
+	return maxf(0.02, out + clampf(along / (float(Pl["floor"]) * 2.0), 0.0, 1.0) * float(AV["cross"]) - float(p["t"]))
+
+
+## (Contagion: the sickness where (q) is, or will be within `lead` s)
+static func _ws_sick(q: Vector2, p: Dictionary, lead: float) -> bool:
+	var a := _ws_sick_at(p, q)
+	var tp := float(p["t"])
+	return tp + lead >= a and tp < a + float(WSB.A("CONTAGION")["sick"])
+
+
+static func _ws_sick_at(p: Dictionary, q: Vector2) -> float:
+	var G: Dictionary = p.get("lay", {}).get("grid", {})
+	if G.is_empty():
+		return INF
+	var i := floori((q.x - float(G["x0"])) / float(G["size"]))
+	var j := floori((q.y - float(G["y0"])) / float(G["size"]))
+	var n := int(G["n"])
+	if i < 0 or j < 0 or i >= n or j >= n:
+		return INF
+	return float(G["at"][j * n + i])
+
+
+func _ws_sick_left(p: Dictionary) -> float:
+	var a := _ws_sick_at(p, h.world)
+	return maxf(0.02, minf(9.0, a - float(p["t"])))
+
+
+## (Scald: within either beam's reach as they turn, a quarter of a second on)
+static func _ws_beams(q: Vector2, p: Dictionary) -> bool:
+	var half: float = float(WSB.D()["tune2"]["scald"]["beam"]["half"]) + PAD
+	for kind in ["fire", "frost"]:
+		for ahead in [0.0, 0.25]:
+			var B := WSM.scald_beam_at(float(p["t"]) + ahead, kind)
+			if B.is_empty():
+				continue
+			var ca := cos(float(B["ang"]))
+			var sa := sin(float(B["ang"]))
+			var bx := float(p["fx"]) * ca + float(p["fy"]) * sa
+			var by := float(p["fy"]) * ca - float(p["fx"]) * sa
+			var along := (q.x - float(p["x"])) * bx + (q.y - float(p["y"])) * by
+			var across := absf(-(q.x - float(p["x"])) * by + (q.y - float(p["y"])) * bx)
+			if along > 0.4 - PAD and across <= half:
+				return true
+	return false
+
+
+## (Fumes: within a cloud, as far as it will spread, before it goes up)
+static func _ws_fumes(q: Vector2, p: Dictionary) -> bool:
+	var tp := float(p["t"])
+	for cl in p.get("lay", {}).get("spots", []):
+		if tp < float(cl["done"]) and q.distance_to(Vector2(cl["x"], cl["y"])) <= float(cl.get("r", 1.5)) + PAD:
+			return true
+	return false
+
+
+func _ws_fumes_left(p: Dictionary) -> float:
+	var tp := float(p["t"])
+	var best := 9.0
+	for cl in p.get("lay", {}).get("spots", []):
+		if tp < float(cl["done"]) and h.world.distance_to(Vector2(cl["x"], cl["y"])) <= float(cl.get("r", 1.5)) + PAD:
+			best = minf(best, float(cl["done"]) - tp)
+	return maxf(0.02, best if best < 9.0 else 0.3)
+
+
+## (Wildfire: within a spot's reach as it catches, the web's burst about each, or an arc between two lit)
+static func _ws_wild(q: Vector2, p: Dictionary) -> bool:
+	var W: Dictionary = WSB.D()["tune2"]["wildfire"]
+	var tp := float(p["t"])
+	if tp > WSM.wild_boom():
+		return false
+	var spots: Array = p.get("lay", {}).get("spots", [])
+	for s in spots:
+		if q.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]) + PAD:
+			return true
+	for l in p.get("lay", {}).get("links", []):
+		var a: Dictionary = spots[int(l[0])]
+		var b: Dictionary = spots[int(l[1])]
+		if tp + 0.3 < maxf(float(a["t"]), float(b["t"])):
+			continue
+		var A := Vector2(a["x"], a["y"])
+		var v := Vector2(b["x"], b["y"]) - A
+		var L := maxf(0.0001, v.length())
+		var u := (q - A).dot(v) / (L * L)
+		if u >= 0.0 and u <= 1.0 and absf((-(q.x - A.x) * v.y + (q.y - A.y) * v.x) / L) <= float(W["arc"]["half"]) + PAD:
+			return true
+	return false
+
+
+func _ws_wild_left(p: Dictionary) -> float:
+	var W: Dictionary = WSB.D()["tune2"]["wildfire"]
+	var tp := float(p["t"])
+	var best: float = WSM.wild_boom() - tp
+	for s in p.get("lay", {}).get("spots", []):
+		if float(s["t"]) > tp and h.world.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]) + PAD:
+			best = minf(best, float(s["t"]) - tp)
+	return maxf(0.02, best)
+
+
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
 	# (a mark that shows a moment after it is laid: `show` seconds on)
 	d["born"] = t + float(d.get("show", 0.0))
@@ -2168,6 +2647,12 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 	d["strike"] = float(d["born"]) + float(d["len"])
 	if not d.has("act"):
 		d["act"] = null
+	# (whether one who saw it REACT after it showed could have walked out of it in time: straight out the shortest way, at a walk)
+	if kind == "wsboss" and _inside(boss, d, h.world):
+		var avail: float = float(d["left_fn"].call()) if d.has("left_fn") else float(d["len"])
+		d["fit"] = REACT + _out_dist(boss, d, h.world) / PACE <= avail + 0.02
+	else:
+		d["fit"] = true
 	# (a quiet one, the Warden's bolts in their flight, is dodged but not counted: his fan was counted as he wound it up)
 	if _inside(boss, d, h.world) and not d.get("quiet", false):
 		# (the Censor's ink: counted apart from his moves)
@@ -2176,6 +2661,33 @@ func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void
 		else:
 			warned.append([d["label"], float(d["len"])])
 	dangers.append(d)
+
+
+## How far from `p` the nearest way out of danger `d` is (sixteen ways round tried, in tenths of a tile; 7 at most).
+func _out_dist(boss, d: Dictionary, p: Vector2) -> float:
+	var best := 7.0
+	for k in 16:
+		var w := Vector2.RIGHT.rotated(TAU * k / 16.0)
+		var s := 0.0
+		while s < best:
+			s += 0.1
+			if not _inside(boss, d, p + w * s):
+				best = minf(best, s + 0.15)
+				break
+	return best
+
+
+## A landed blow, as the player could have seen it: "fit" (he stood in what marked it, and it gave him time to walk out),
+## "quick" (he stood in what marked it, but it did not), "none" (nothing marked it where he stood).
+func _seen_as(boss, dangers: Array) -> String:
+	var got := "none"
+	for d in dangers:
+		if not _inside(boss, d, h.world):
+			continue
+		if bool(d.get("fit", true)):
+			return "fit"
+		got = "quick"
+	return got
 
 
 func _inside(boss, d: Dictionary, p: Vector2) -> bool:
@@ -2513,6 +3025,9 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	o["warnings, s"] = ("%.2f-%.2f" % [lo, hi]) if not ws.is_empty() else "-"
 	o["  each warning, s"] = ", ".join(ws) if not ws.is_empty() else "-"
 	o["good: hits taken a minute"] = "%.1f" % _mean(_of(res, side, "good", "hits"))
+	if kind == "wsboss":
+		o["  of them: marked, time to walk out / marked, too quick / unmarked"] = "%.1f / %.1f / %.1f" % [_mean(_of(res, side, "good", "hit_fit")),
+			_mean(_of(res, side, "good", "hit_quick")), _mean(_of(res, side, "good", "hit_none"))]
 	o["good: flasks"] = "%.1f" % _mean(_of(res, side, "good", "flasks"))
 	o["good: falls"] = "%.1f" % _mean(_of(res, side, "good", "falls"))
 	o["good: fight, s"] = "%.0f" % _mean(_of(res, side, "good", "t"))
