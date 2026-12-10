@@ -8,6 +8,11 @@ ALL SET BY HIM, 10 Dec 2026: the style, on the Battle Axe five, "Good, that's th
 "All good (Recommended)" (Warrior in two, Ranger in two, Mage in two, Warlock, Tinkerer, Brawler). The Brawler's staggers,
 asked whether the text should say what the game does: "Say Stagger, as the game does (Recommended)".
 
+THE DEMON MADE HEAVIER (DEMON2), switched on at his yes, 10 Dec 2026 (release/10-dec 99be9f388): its own numbers for eight
+Warlock talents (warlock.gd D2 tree, and its own texts, _demon2_data, which these replace: put these over D2 "texts" and the
+Bound Demon and Terrible Roar lines there too). The first draft had the numbers from before; the eight mended, shown to him and
+set: "All good (Recommended)".
+
 FOR BUILD: put each "New text" into the game by id. The texts live in godot/assets/talents.json (trees.*.talents[].text) and
 where code puts its own over them: talents.gd DEFENCE (Evasive, Counter Shot, Ice Shell, Warding Warp, Soul Ward, Hellhide,
 Bodyguard, Smoke Screen) and DEFENCE_WORDS (Thick Skin, Bulwark, Shieldwall, Guard Up); heroes/tinkerer_builds.gd TEXT and
@@ -117,20 +122,20 @@ say what the game does: "applies Stagger".
 
 | Talent | New text | Old text |
 |---|---|---|
-| Hunger | In Demon Form, each kill adds 2 seconds to Demon Form. | Every kill the demon makes puts two seconds back on its pact. |
+| Hunger | In Demon Form, each kill adds 3 seconds to Demon Form. | Every kill the demon makes puts two seconds back on its pact. |
 | Terrible Roar | Demon Form's roar is 50% wider, Curses every enemy it hits, and makes them flee for 2 seconds. Bosses do not flee. | The change's roar curses everything it throws back, and they run from him for two seconds. |
 | Feast | In Demon Form, each kill heals you for 10% of your maximum life. | Every kill the demon makes heals him a tenth of his life. |
-| Bloodlust | In Demon Form, each kill gives Claw Rake 10% increased attack speed, up to 100%, until Demon Form ends. | Every kill makes the demon's rakes quicker, up to twice as quick, until it burns out. |
-| Hellwave | Every 3rd Claw Rake sends a wave of hellfire 5 tiles ahead, through all enemies, for 80% damage. | Every third rake throws a wave of hellfire on ahead, through everything in its way. |
-| Damned Souls | In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 100% of Claw Rake's damage, and Curses and Burns that enemy. | Every enemy the demon kills rises as a burning soul that flies into the nearest enemy, cursing it and setting it alight. |
+| Bloodlust | In Demon Form, each kill gives Claw Rake 15% increased attack speed, up to 100%, until Demon Form ends. | Every kill makes the demon's rakes quicker, up to twice as quick, until it burns out. |
+| Hellwave | Every 2nd Claw Rake sends a wave of hellfire 5 tiles ahead, through all enemies, for 120% damage. | Every third rake throws a wave of hellfire on ahead, through everything in its way. |
+| Damned Souls | In Demon Form, each kill raises a burning soul that flies at the nearest enemy within 6 tiles for 150% of Claw Rake's damage, and Curses and Burns that enemy. | Every enemy the demon kills rises as a burning soul that flies into the nearest enemy, cursing it and setting it alight. |
 | Branded | Hellfire Bolt Curses the enemies it hits. | Every Hellfire Bolt curses what it hits. |
-| Hex Chain | A Hellfire Bolt that hits a Cursed enemy leaps to the next Cursed enemy within 4 tiles, up to 3 times, for 35% damage each, and Burns each. | A bolt that hits a cursed enemy leaps on to the next cursed one near it, up to three times, burning each. |
+| Hex Chain | A Hellfire Bolt that hits a Cursed enemy leaps to the next Cursed enemy within 4 tiles, up to 3 times, for 100% damage each, and Burns each. | A bolt that hits a cursed enemy leaps on to the next cursed one near it, up to three times, burning each. |
 | Phantom Step | Smoke Step leaves a decoy where you stood for 2 seconds. Enemies within 5 tiles attack the decoy instead of you. | His Smoke Step leaves his shadow where he stood: for two seconds, the enemies go after it instead of him. |
 | Withering | Cursed enemies have 50% reduced movement and action speed. | Cursed enemies move and strike at half speed. |
-| Pyre | On death, Cursed enemies explode within 1.6 tiles for 60% damage. | A cursed enemy that dies bursts in hellfire, striking everything near it. |
-| Bound Demon | Demon Form no longer changes you: the demon tears out and fights beside you until your Pact runs out, while you keep your own moves. | The demon no longer takes him over: it tears out and fights at his side until the pact runs dry, while he fights on as a man. |
+| Pyre | On death, Cursed enemies explode within 1.6 tiles for 100% damage. | A cursed enemy that dies bursts in hellfire, striking everything near it. |
+| Bound Demon | When Demon Form ends, the demon tears free and fights beside you for 8 more seconds. | The demon no longer takes him over: it tears out and fights at his side until the pact runs dry, while he fights on as a man. |
 | Blazing Arm | While your Pact is full and you are not in Demon Form, Hellfire Bolt explodes within 1.6 tiles for 25% damage, and Curses and Burns the enemies hit. | While his pact is full and he has not changed, his arm blazes: every Hellfire Bolt bursts, cursing and burning all near it. |
-| Soul Debt | Each Cursed enemy that dies fills 10% of your Pact. | Every cursed enemy that dies fills a tenth of his pact. |
+| Soul Debt | Each Cursed enemy that dies fills 16% of your Pact. | Every cursed enemy that dies fills a tenth of his pact. |
 | Last Rites | When Demon Form ends, Damning goes off by itself around you. | As the demon burns out, Damning goes off by itself: every cursed or burning enemy near him pays all its burns at once. |
 | Soul Ward | Each Cursed enemy that dies restores 10% of your Barrier, up to 150% of your Barrier. | Each cursed enemy that dies restores 10% of your barrier, overcharging it up to 150%. |
 | Hellhide | In Demon Form, 100% more armour, and you cannot be knocked back. | In demon form: +100% armour and immune to knockback. |
