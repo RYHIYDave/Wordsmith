@@ -28,7 +28,7 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import type { PaintView } from './skin';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { Sculpt, draw, onCone } from '../dev/sculpt';
+import { Sculpt, draw, graft, onCone } from '../dev/sculpt';
 import type { Cone, Drawn, Hit } from '../dev/sculpt';
 
 const D = Math.PI / 180;
@@ -145,6 +145,11 @@ export interface BrPose {
   eyes: number;
   /** No edge of light round him (dead). */
   rimless?: boolean;
+  /** THE CLUB LET GO (his death): where the end of its haft is and which way it runs (his own lengths); not in his hand. */
+  dropped?: { end: V3; dir: V3 };
+  /** HIM TOPPLED (his death): pitched forward this many degrees about the floor under his toes (`fallAt` forward of his floor point). */
+  fall?: number;
+  fallAt?: number;
   /** All of him turned about the floor point under him, degrees to his left. */
   turn?: number;
 }
@@ -347,6 +352,10 @@ export function foreOf(Q: BrPose): V3 {
 }
 /** The club's ends at a pose: the end of its haft, the tip of its head, its way (his right fist as reached). */
 export function clubOf(Q: BrPose): { end: V3; tip: V3; dir: V3 } {
+  if (Q.dropped) {
+    const d = norm(Q.dropped.dir);
+    return { end: Q.dropped.end, tip: add(Q.dropped.end, mul(d, CLUB)), dir: d };
+  }
   const dir = norm(Q.club);
   const g = add(inReach(Q, -1, Q.handR), Q.hip);
   const end = sub(g, mul(dir, Q.grip));
@@ -379,19 +388,79 @@ export function frameOf(yaw: number): { F: V3; L: V3; P: (f: number, l: number, 
 export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BR_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[] } {
   const Q: BrPose = { ...BR_STAND, ...pose };
   const sc = new Sculpt();
-  const eyes = body(sc, Q, yaw);
-  club(sc, Q, yaw);
+  const { F, L, P } = frameOf(yaw + (Q.turn ?? 0));
+  let eyes: V3[];
+  let toWorld = (p: V3): V3 => p;
+  if (Q.fall) {
+    // HIM TOPPLED: sculpted standing (nothing cut at the floor), then pitched forward about the floor under his toes, and lifted
+    // where he would go into it; the floor cuts what is pressed to it
+    const h = new Sculpt();
+    eyes = body(h, Q, yaw, true);
+    club(h, Q, yaw, true);
+    const th = Q.fall * D;
+    const turn = (v: V3): V3 => {
+      // (about his left: his up tipped toward his forward)
+      const f = dot3(v, F);
+      const l = dot3(v, L);
+      const u = v[2];
+      const f2 = f * Math.cos(th) + u * Math.sin(th);
+      const u2 = -f * Math.sin(th) + u * Math.cos(th);
+      return add(add(mul(F, f2), mul(L, l)), [0, 0, u2]);
+    };
+    const piv = P(Q.fallAt ?? 9, 0, 0);
+    const by0 = sub(piv, turn(piv));
+    // (the club let go is not his: it lies where it lies)
+    const clubN = h.prims.filter((p) => p.piece === 'club' || p.piece === 'band' || p.piece === 'spike').length;
+    const bodyN = h.prims.length - (Q.dropped ? clubN : 0);
+    let low = Infinity;
+    h.prims.forEach((p, i) => {
+      if (i >= bodyN) return;
+      const r = p.k === 'cone' ? Math.min(turn(p.a)[2] - p.ra, turn(p.b)[2] - p.rb) : p.k === 'tri' ? Math.min(turn(p.a)[2], turn(p.b)[2], turn(p.c)[2]) : turn(p.c)[2] - Math.max(len3(p.axes[0]), len3(p.axes[1]), len3(p.axes[2])) * 0.8;
+      low = Math.min(low, r + by0[2]);
+    });
+    const by: V3 = [by0[0], by0[1], by0[2] + Math.max(0, -low - 1.2)];
+    const bodyOnly = new Sculpt();
+    const clubOnly = new Sculpt();
+    bodyOnly.mats.push(...h.mats);
+    clubOnly.mats.push(...h.mats);
+    h.prims.forEach((p, i) => (i < bodyN ? bodyOnly : clubOnly).prims.push(p));
+    const n0 = sc.prims.length;
+    graft(sc, bodyOnly, turn, by);
+    const n1 = sc.prims.length;
+    // (the club's materials laid in again, its prims pointing at them)
+    graft(sc, clubOnly, (v) => v, [0, 0, 0]);
+    const inv = (q: V3): V3 => {
+      const v = sub(q, by);
+      const f = dot3(v, F);
+      const l = dot3(v, L);
+      const u = v[2];
+      return add(add(mul(F, f * Math.cos(th) - u * Math.sin(th)), mul(L, l)), [0, 0, f * Math.sin(th) + u * Math.cos(th)]);
+    };
+    for (let i = n0; i < sc.prims.length; i++) {
+      const p = sc.prims[i] as unknown as { cuts?: { n: V3; o: number }[]; inv?: (v: V3) => V3 };
+      p.cuts = [...(p.cuts ?? []), { n: [0, 0, -1], o: 0 }];
+      if (i < n1) p.inv = inv;
+    }
+    toWorld = (p: V3): V3 => add(turn(P(p[0], p[1], p[2])), by);
+    eyes = eyes.map((e) => {
+      const w = toWorld(e);
+      return [dot3(w, F), dot3(w, L), w[2]];
+    });
+  } else {
+    eyes = body(sc, Q, yaw);
+    club(sc, Q, yaw);
+  }
   const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
-  const { P } = frameOf(yaw + (Q.turn ?? 0));
   const at = (p: V3): [number, number] => {
     const q = d.st.at(P(p[0], p[1], p[2]));
     return [q[0], q[1]];
   };
+  void toWorld;
   return { ...d, at, eyes };
 }
 
 /** HIS BODY sculpted into `sc` at pose `Q` (all but the club); the middles of his eyes (his own lengths), for their light. */
-function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
+function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
   const { L, P, X } = frameOf(yaw + (Q.turn ?? 0));
   const b = Q.breath;
   const segs = segsOf(Q);
@@ -439,16 +508,21 @@ function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
   const Fw = frameOf(yaw + (Q.turn ?? 0));
   const loc = (p: V3): V3 => [dot3(p, Fw.F), dot3(p, Fw.L), p[2]];
   const SEGS = { chest: axesOf(T), waist: axesOf(segs.waist), hips: axesOf(segs.hips) };
+  // (a point of him as painted back where it was on him before he toppled, if he has)
+  const unfall = (h: Hit, p: V3): V3 => {
+    const inv = (h.prim as unknown as { inv?: (v: V3) => V3 }).inv;
+    return inv ? inv(p) : p;
+  };
   const onBody = (h: Hit): V3 => {
     const seg = (h.prim as unknown as { seg?: 'waist' | 'hips' }).seg ?? 'chest';
-    return SEGS[seg].back(loc(h.p));
+    return SEGS[seg].back(loc(unfall(h, h.p)));
   };
   const anchor = (h: Hit): V3 => {
     const pr = h.prim as unknown as { c?: V3; a?: V3 };
-    return sub(h.p, pr.c ?? pr.a ?? [0, 0, 0]);
+    return sub(unfall(h, h.p), unfall(h, pr.c ?? pr.a ?? [0, 0, 0]));
   };
-  // (nothing of him under the floor: a knee or a toe pressed to it is cut off at it)
-  const more = (m: Record<string, unknown> = {}): Record<string, unknown> => ({ ...m, cuts: [{ n: [0, 0, -1] as V3, o: 0 }] });
+  // (nothing of him under the floor: a knee or a toe pressed to it is cut off at it; toppled, the floor cuts him where he lies)
+  const more = (m: Record<string, unknown> = {}): Record<string, unknown> => (noFloor ? { ...m } : { ...m, cuts: [{ n: [0, 0, -1] as V3, o: 0 }] });
 
   // HIS HIDE: mottled darker over his back and shoulders, paler on his belly; the strap across his chest; old scars
   const STRAP_A: readonly [number, number] = [15, 52];
@@ -590,7 +664,10 @@ function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
       const top = segs.hips([side * (8.2 * round + 1.2) + 1.0, across, 25]);
       const thigh = Math.max(0, side * (Q.footL[0] + Q.footR[0]) * 0.05);
       const own = (hash(k, side, 5) - 0.5) * 0.25;
-      const hang = norm(A([Math.tanh(sw[0] * 0.15) * 0.8 + side * (0.26 + thigh) + own, Math.tanh(sw[1] * 0.15) * 0.7 + across * 0.03, -1]));
+      const th = (Q.fall ?? 0) * D;
+      // (toppled, they hang to the floor as he lies: the way down, before he was pitched over)
+      const hang0 = norm(A([Math.tanh(sw[0] * 0.15) * 0.8 + side * (0.26 + thigh) + own, Math.tanh(sw[1] * 0.15) * 0.7 + across * 0.03, -1]));
+      const hang = th > 0 ? norm(add(mul(hang0, Math.cos(th)), mul([Math.sin(th), 0, -Math.cos(th)], 1 - Math.cos(th) + 0.4 * Math.sin(th)))) : hang0;
       const out = norm(A([side * round, (1 - round) * Math.sign(across || 1), 0]));
       const acr = norm(cross(hang, out));
       const c = add(top, mul(hang, long / 2));
@@ -627,7 +704,7 @@ function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
     // (leather bound round his wrist)
     sc.cone(leather, 'wrap' + sd, W(add(wrist, mul(fa, -3.4))), W(add(wrist, mul(fa, 0.2))), 3.5, 3.3, 0.3, more());
     // HIS HAND
-    const holds = s < 0 || Q.twoHand >= 0.5;
+    const holds = (s < 0 && !Q.dropped) || (s > 0 && Q.twoHand >= 0.5 && !Q.dropped);
     if (holds) {
       // CLOSED ROUND THE HAFT (Movement 10, real fists and wrists): the haft across his palm along the crease of his closed fingers,
       // the back of his hand and the row of his knuckles behind it, his four fingers curled round in front of it, his thumb over them
@@ -731,11 +808,12 @@ function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
 
 /** THE CLUB in his right fist: a knotted limb, its haft bound where he holds it, its head thick, studded with iron spikes and bound in
  *  an iron band. */
-function club(sc: Sculpt, Q: BrPose, yaw: number): void {
+function club(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): void {
   const { P } = frameOf(yaw + (Q.turn ?? 0));
   const W = (q: V3): V3 => P(q[0], q[1], q[2]);
   const { end, dir } = clubOf(Q);
-  const fl = { cuts: [{ n: [0, 0, -1] as V3, o: 0 }] };
+  // (let go, it lies where it lies, cut by the floor; toppled with him in his hand, the floor's cut is laid on after)
+  const fl = noFloor && !Q.dropped ? {} : { cuts: [{ n: [0, 0, -1] as V3, o: 0 }] };
   const wood = sc.mat({
     ramp: WOOD,
     paint: (h) => {

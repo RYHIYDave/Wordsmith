@@ -31,6 +31,8 @@ for (const name of Object.keys(BR_CLIPS)) {
   });
   test(`brute2 ${name}: the club held as a fist holds a haft, his wrists cocking and snapping no further than a real wrist`, () => {
     for (const { i, q } of frames(name)) {
+      // (his hand empty, the club let go as he dies)
+      if (q.dropped) continue;
       const A = gripOf(foreOf(q), q.club).A - GRIP_ANGLE;
       assert.ok(A >= -WRIST_SNAP - 1 && A <= WRIST_COCK + 1, `${name} ${i}: his right wrist at ${A.toFixed(0)}`);
       if (q.twoHand >= 0.5) {
@@ -43,6 +45,10 @@ for (const name of Object.keys(BR_CLIPS)) {
   test(`brute2 ${name}: the club never turned in his fist on its own (the back of his hand turns no more than 60 degrees a frame)`, () => {
     let prev: V3 | null = null;
     for (const { i, q } of frames(name)) {
+      if (q.dropped) {
+        prev = null;
+        continue;
+      }
       const J = jointsOf(q).arm[-1];
       const cl = norm(q.club);
       const fa = norm(sub(J.fist, J.elbow));
@@ -65,9 +71,11 @@ for (const name of Object.keys(BR_CLIPS)) {
         for (const k of ['footL', 'footR'] as const) {
           const a = prev[k];
           const b = q[k];
-          if (a[2] <= 4.05 && b[2] <= 4.05 && prev.toeL !== undefined) {
+          const c = BR_CLIPS[name];
+          // (but where he skids, pulling up from his rush)
+          const skid = (c.skids ?? []).some(([s0, s1]) => i / c.fps >= s0 && (i - 1) / c.fps <= s1);
+          if (a[2] <= 4.05 && b[2] <= 4.05 && !skid) {
             // (on the floor both frames, the ground the game carries him over taken off already: it must not have moved)
-            const c = BR_CLIPS[name];
             const by = c.carry ? c.carry(i / c.fps) - c.carry((i - 1) / c.fps) : 0;
             const moved = Math.hypot(b[0] - a[0] + by, b[1] - a[1]);
             assert.ok(moved < 0.6, `${name} ${i}: ${k} slid ${moved.toFixed(2)}`);

@@ -23,7 +23,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { BR_STAND, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, foreOf, gripOf, trunkOf } from './brute2_sculpt';
+import { BR_STAND, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -70,7 +70,7 @@ const OWN_WAY: Record<string, V3> = { kneeL: [1, 0.45, 0], kneeR: [1, -0.45, 0],
 const DIRS = ['club', 'palm', 'kneeL', 'kneeR', 'elbowL', 'elbowR'] as const;
 const POS = ['hip', 'handR', 'handL', 'footL', 'footR', 'swing'] as const;
 const HIP_ANGLES = [['hipLean', 'lean', 0.3], ['hipTwist', 'twist', 0.4], ['hipRoll', 'roll', 0.35]] as const;
-const NUMS = ['breath', 'lean', 'twist', 'roll', 'headUp', 'headTurn', 'jaw', 'grip', 'twoHand', 'fist', 'toeL', 'toeR', 'eyes', 'turn'] as const;
+const NUMS = ['breath', 'lean', 'twist', 'roll', 'headUp', 'headTurn', 'jaw', 'grip', 'twoHand', 'fist', 'toeL', 'toeR', 'eyes', 'turn', 'fall', 'fallAt'] as const;
 
 /** The pose between two whole poses: his fists round in arcs about his shoulders (as an arm swings), his club's way turned. */
 export function between(a: BrPose, b: BrPose, k: number): BrPose {
@@ -101,9 +101,20 @@ export function between(a: BrPose, b: BrPose, k: number): BrPose {
     Q[n] = slerp((A[n] ?? OWN_WAY[n]) as V3, (B[n] ?? OWN_WAY[n]) as V3, k);
   }
   q.rimless = k >= 1 ? b.rimless : a.rimless;
+  if (a.dropped || b.dropped) {
+    // (the club let go: falling from where it was in his hand to where it lies)
+    const from = a.dropped ?? { end: clubOfPose(a).end, dir: clubOfPose(a).dir };
+    const to = b.dropped ?? from;
+    q.dropped = { end: lerp3(from.end, to.end, k), dir: slerp(from.dir, to.dir, k) };
+    return q;
+  }
   q.club = clubBetween(a, b, q, k);
   return q;
 }
+const clubOfPose = (q: BrPose): { end: V3; dir: V3 } => {
+  const c = clubOf(q);
+  return { end: c.end, dir: c.dir };
+};
 
 /** A way `v` turned `deg` degrees about the unit way `u`. */
 function turned(v: V3, u: V3, rad: number): V3 {
@@ -152,6 +163,10 @@ export interface BrClip {
   holds?: readonly (readonly [number, number])[];
   strikes?: readonly (readonly [number, number])[];
   carry?: (t: number) => number;
+  /** A clip worked out a moment at a time (his walk, his run), not keyed: its pose `t` seconds in, about his floor point. */
+  fn?: (t: number) => BrPose;
+  /** Moments where his feet may slide on the floor (his skid as his rush pulls up). */
+  skids?: readonly (readonly [number, number])[];
 }
 function whole(keys: readonly Key[], from: BrPose = BR_STAND): { t: number; q: BrPose; e: Ease }[] {
   let q = from;
@@ -220,6 +235,7 @@ function swungBy(c: BrClip, t: number, q: BrPose): BrPose {
 
 /** A clip's pose `t` seconds in, as drawn: keyed, trembling where it holds, its loose things swung, drawn back over his floor point. */
 export function poseAt(c: BrClip, t: number): BrPose {
+  if (c.fn) return c.fn(t);
   const q = swungBy(c, t, trembled(c, keyed(c, t), t));
   return shifted(q, c.carry ? c.carry(t) : 0);
 }
@@ -330,4 +346,165 @@ export function clubHeadAt(c: BrClip, t: number): V3 {
   return clubHead(poseAt(c, t));
 }
 
-export const BR_CLIPS: Record<string, BrClip> = { idle: BR_IDLE, attack: BR_RAMPAGE };
+// =================================================================================================
+// HIS WALK (the game's `walk`: 12 frames at 20 a second, round and round). THE REAL ACTION: a heavy man walking with a load on his
+// shoulder, his weight thrown from foot to foot: each foot set down flat and loaded (his hips dropping onto it, his body rolled over
+// it), his free arm swinging against his stride, his shoulders turned against his hips, his head held level and forward, looking for
+// something to hit. THE HARD LIMITS: each foot planted is carried back under him at exactly the pace the game walks him (defs.ts
+// speed 2.2 tiles a second), so it stays where it was set on the floor; the club held on his shoulder, his fist before it.
+
+const WALK_V = 2.2 * TILE3;
+const WALK_T = 0.6;
+const STEP = (WALK_V * WALK_T) / 2;
+/** A foot through its round (`p` 0 to 1: on the floor the first half, carried back under him; lifted and brought through the second). */
+function footRound(p: number, l: number, high: number, reach: number, stance: number): { at: V3; toe: number } {
+  const q = ((p % 1) + 1) % 1;
+  if (q < stance) {
+    const k = q / stance;
+    return { at: [reach / 2 - reach * k + 1, l, 4], toe: k > 0.8 ? (k - 0.8) * 2 : 0 };
+  }
+  const k = (q - stance) / (1 - stance);
+  const e = smooth(k);
+  return { at: [-reach / 2 + reach * e + 1 - Math.sin(Math.PI * k) * reach * 0.12, l, 4 + Math.pow(Math.sin(Math.PI * k), 0.8) * high], toe: k < 0.25 ? 0.4 * (1 - k / 0.25) : 0 };
+}
+function walkPose(t: number): BrPose {
+  const ph = (((t / WALK_T) % 1) + 1) % 1;
+  const R = footRound(ph, -11.5, 7, STEP, 0.5);
+  const Lf = footRound(ph + 0.5, 12, 7, STEP, 0.5);
+  const right = ph < 0.5;
+  const k2 = (ph % 0.5) / 0.5;
+  const c2 = Math.cos(2 * Math.PI * ph);
+  const sideways = (right ? -1 : 1) * Math.sin(Math.PI * k2);
+  return {
+    ...BR_STAND,
+    breath: 0.5 + 0.5 * Math.sin(2 * Math.PI * ph * 2),
+    hip: [2, sideways * 2.2, -1.6 * Math.cos(2 * Math.PI * k2) - 0.8],
+    lean: 20,
+    roll: sideways * 5,
+    twist: -4 * c2,
+    hipTwist: 9 * c2,
+    headUp: 15 + 2 * Math.cos(4 * Math.PI * ph),
+    headTurn: 3 * c2,
+    footR: R.at,
+    footL: Lf.at,
+    toeR: R.toe,
+    toeL: Lf.toe,
+    handR: [BR_STAND.handR[0] + 1, BR_STAND.handR[1], BR_STAND.handR[2] + 0.8 * Math.cos(4 * Math.PI * ph)],
+    handL: [9 + 9 * c2, 18 - 1.5 * c2, -5 + 4 * Math.abs(c2)],
+    fist: 0.4,
+    swing: [-5 - 1.5 * Math.cos(4 * Math.PI * ph), -sideways * 2, 0],
+  };
+}
+export const BR_WALK: BrClip = { long: WALK_T, frames: 12, fps: 20, loop: true, keys: [{ t: 0, p: {} }], fn: walkPose, carry: (t) => WALK_V * t };
+
+// =================================================================================================
+// HIS BULL RUSH. THE REAL ACTION: a bull pawing the ground before it charges (its head down, a forefoot scraping back), then a
+// rugby forward's charge with the shoulder down, the club still on his shoulder, his free arm pumping; then a sprinter pulling up
+// hard, his feet thrust out before him, skidding, his body thrown back over them. THE TIMES are the game's (monster_moves.gd
+// bruteRampage "charge": its wind-up 1.0 s; his run 11 tiles a second, round every six frames; his stop 1.0 s, carrying him 1.2 tiles
+// on, most of it in the first 0.4 s: RUSH, rush_stop_travel).
+
+const BULL: Partial<BrPose> = { lean: 40, headUp: 32, jaw: 0.7, hip: [2, 0, -6] };
+export const BR_CHARGE_WIND: BrClip = {
+  long: 1.0,
+  frames: 31,
+  fps: 30,
+  holds: [[0.82, 1.0]],
+  keys: [
+    { t: 0, p: {} },
+    // (down, his head lowered, his left arm before him)
+    { t: 0.2, p: { lean: 32, headUp: 30, jaw: 0.5, hip: [1, 0, -5], handL: [16, 15, 8], fist: 0.9 } },
+    // (his right foot scraping back: lifted, set back, lifted again)
+    { t: 0.32, p: { footR: [-6, -11.5, 9], toeR: 0.5 } },
+    { t: 0.42, e: 'in', p: { footR: [-13, -11.5, 4], toeR: 0.3 } },
+    { t: 0.55, p: { footR: [-6, -11.5, 8], toeR: 0.5, hip: [1.5, 0, -6] } },
+    { t: 0.66, e: 'in', p: { footR: [-14, -11.5, 4], toeR: 0.4 } },
+    // (a roar, his head up and back)
+    { t: 0.8, p: { headUp: 40, jaw: 1, lean: 30, hip: [0, 0, -5] } },
+    // (set to go: his shoulder down, held)
+    { t: 0.9, p: { ...BULL, handL: [12, 16, 14] } },
+    { t: 1.0, p: { ...BULL, hip: [2.5, 0, -6.5], toeR: 0.8 } },
+  ],
+};
+const RUN_V = 11 * TILE3;
+const RUN_T = 0.2;
+function runPose(t: number): BrPose {
+  const ph = (((t / RUN_T) % 1) + 1) % 1;
+  const reach = RUN_V * RUN_T * 0.17;
+  const R = footRound(ph, -10.5, 13, reach, 0.17);
+  const Lf = footRound(ph + 0.5, 11, 13, reach, 0.17);
+  const c = Math.cos(2 * Math.PI * ph);
+  const fly = Math.abs(Math.sin(2 * Math.PI * ph));
+  return {
+    ...BR_STAND,
+    ...BULL,
+    hip: [4, 0, -3 + fly * 4],
+    lean: 42,
+    twist: -6 * c,
+    hipTwist: 10 * c,
+    headUp: 34,
+    jaw: 0.8,
+    footR: R.at,
+    footL: Lf.at,
+    toeR: R.toe + 0.3,
+    toeL: Lf.toe + 0.3,
+    kneeL: [1, 0.3, 0.1],
+    kneeR: [1, -0.3, 0.1],
+    handR: [BR_STAND.handR[0] + 2, BR_STAND.handR[1], BR_STAND.handR[2] - 1],
+    handL: [12 + 14 * c, 17, 10 + 8 * Math.abs(c)],
+    fist: 1,
+    swing: [-12, 0, fly * 2],
+  };
+}
+export const BR_CHARGE: BrClip = { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: runPose, carry: (t) => RUN_V * t };
+const STOP_FAR = 1.2 * TILE3;
+const stopCarry = (t: number): number => STOP_FAR * (1 - Math.pow(1 - Math.min(1, t / 0.4), (11 * 0.4) / 1.2));
+export const BR_CHARGE_STOP: BrClip = {
+  long: 1.0,
+  frames: 31,
+  fps: 30,
+  carry: stopCarry,
+  skids: [[0, 0.42]],
+  keys: [
+    // (his feet thrust out before him, skidding, his body thrown back over them)
+    { t: 0, p: { ...BULL, footL: [10, 12, 4], footR: [2, -11, 4], toeL: 0, toeR: 0 } },
+    { t: 0.12, e: 'out', p: { lean: -6, hip: [stopCarry(0.12) - 4, 0, -8], headUp: 16, jaw: 0.9, footL: [stopCarry(0.12) + 12, 12, 4], footR: [stopCarry(0.12) + 2, -11, 4], handL: [14, 20, 18], fist: 0.3, kneeL: [1, 0.45, 0], kneeR: [1, -0.45, 0] } },
+    { t: 0.42, e: 'out', p: { lean: -2, hip: [STOP_FAR - 6, 0, -7], footL: [STOP_FAR + 12, 12, 4], footR: [STOP_FAR + 2, -11, 4] } },
+    // (pulled up: his weight come over his feet, a step to stand square, a snort)
+    { t: 0.62, p: { lean: 22, hip: [STOP_FAR + 3, 0, -2], headUp: 18, jaw: 0.4, handL: [10, 19, -2] } },
+    { t: 0.76, p: { footR: [STOP_FAR + 1, -11.5, 9], toeR: 0.3 } },
+    { t: 0.86, p: { footR: [STOP_FAR - 3, -11.5, 4], toeR: 0, footL: [STOP_FAR + 12, 12, 4] } },
+    { t: 0.93, p: { footL: [STOP_FAR + 7, 12, 9], toeL: 0.3 } },
+    { t: 1.0, p: { lean: 18, hip: [STOP_FAR, 0, 0], headUp: 14, jaw: 0, handL: BR_STAND.handL, fist: BR_STAND.fist, footL: [STOP_FAR + 2, 12, 4], toeL: 0 } },
+  ],
+};
+
+// =================================================================================================
+// HIS DEATH (the game's `die`: 22 frames at 20 a second, held on its last). Big things die heavy (Hits 5), and never on his knees
+// (his words, 12 Nov 2026: “Remember we’re trying to stay away from “falling to their knees””). THE REAL ACTION: a felled tree, or a
+// big man knocked out on his feet: struck, he rocks back, the club slides off his shoulder and falls behind him; his knees give a
+// little, not to the floor; he sways forward and goes over stiff, face down, the whole of him at once, bouncing once on his gut; the
+// fire goes out of his eyes.
+
+export const BR_DIE: BrClip = {
+  long: 21 / 20,
+  frames: 22,
+  fps: 20,
+  keys: [
+    { t: 0, p: {} },
+    // (struck: rocked back, a bellow, his free hand to his chest)
+    { t: 0.12, p: { lean: 4, headUp: 34, jaw: 1, hip: [-2, 0, -0.5], handL: [12, 9, 38], fist: 0.6, handR: [13, -17, 53] } },
+    // (the club let go, sliding back off his shoulder)
+    { t: 0.2, p: { dropped: { end: [26, -18, 50], dir: norm([-0.93, -0.12, -0.2]) }, handR: [8, -20, 30], lean: 8, headUp: 20, jaw: 0.6 } },
+    { t: 0.42, e: 'in', p: { dropped: { end: [-2, -23, 2.6], dir: norm([-0.9, -0.42, 0.02]) }, hip: [0, 0, -4], lean: 18, headUp: 2, jaw: 0.3, handL: [10, 18, 4], handR: [4, -20, 2], eyes: 0.8 } },
+    // (sways forward and goes over, stiff, face down: the whole of him at once, about his toes)
+    { t: 0.5, p: { fall: 4, fallAt: 10, lean: 16 } },
+    { t: 0.8, e: 'in', p: { fall: 84, lean: 10, headUp: 20, handL: [16, 20, 10], handR: [12, -20, 10], eyes: 0.4 } },
+    // (bounced once on his gut, settled)
+    { t: 0.88, e: 'out', p: { fall: 78 } },
+    { t: 0.96, e: 'in', p: { fall: 85, eyes: 0.1 } },
+    { t: 21 / 20, p: { fall: 85, eyes: 0, rimless: true } },
+  ],
+};
+
+export const BR_CLIPS: Record<string, BrClip> = { idle: BR_IDLE, walk: BR_WALK, attack: BR_RAMPAGE, die: BR_DIE, chargeWind: BR_CHARGE_WIND, charge: BR_CHARGE, chargeStop: BR_CHARGE_STOP };

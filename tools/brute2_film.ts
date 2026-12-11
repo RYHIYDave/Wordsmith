@@ -87,13 +87,27 @@ const addList = (name: string, secs?: number): void => {
   for (let k = 0; k < n; k++) {
     const t = k / 30;
     const i = c.loop ? Math.floor(t * c.fps) % c.frames : Math.min(c.frames - 1, Math.round(t * c.fps));
-    run.push([name, i, ground + carryOf(name, i / c.fps)]);
+    run.push([name, i, ground + carryOf(name, c.loop ? t : i / c.fps)]);
   }
-  ground += carryOf(name, c.frames / c.fps);
+  ground += carryOf(name, long);
 };
-addList('idle', 1.5);
-for (const l of lists) if (l !== 'idle') addList(l);
-addList('idle', 1.0);
+if (lists[0] === 'all') {
+  // (all of him: standing, walking up, his rampage, his rush and his stop, and his death)
+  addList('idle', 1.2);
+  addList('walk', 1.8);
+  addList('idle', 0.8);
+  addList('attack');
+  addList('idle', 0.8);
+  addList('chargeWind');
+  addList('charge', 0.6);
+  addList('chargeStop');
+  addList('idle', 0.8);
+  addList('die', 2.1);
+} else {
+  addList('idle', 1.5);
+  for (const l of lists) if (l !== 'idle') addList(l);
+  addList('idle', 1.0);
+}
 
 const cache = new Map<string, Px>();
 const frameOf = (name: string, i: number, v: number): Px => {
@@ -126,19 +140,22 @@ run.forEach(([name, i, g], n) => {
   }
   fs.writeFileSync(path.join(frames, `four_${String(n).padStart(4, '0')}.png`), encodePng(grid.w, grid.h, Buffer.from(grid.d.buffer)));
   fs.writeFileSync(path.join(frames, `front_${String(n).padStart(4, '0')}.png`), encodePng(big.w, big.h, Buffer.from(big.d.buffer)));
-  // (close up, from each side: the eye going with him, the floor going by under him)
+  // (close up, from each side: the eye going with him, the floor going by under him; and the four of them together)
+  const four = new Px(KW * 2, KH * 2);
   for (let v = 0; v < 4; v++) {
     const [wx, wy] = ways[v];
     const close = floor(KW, KH, Math.round(wx * g), Math.round(wy * g));
     lay(close, frameOf(name, i, v), Math.round(KW / 2 - BR_CANVAS.ax + 10), Math.round(KH * 0.74 - BR_CANVAS.ay));
     fs.writeFileSync(path.join(frames, `close${v}_${String(n).padStart(4, '0')}.png`), encodePng(close.w, close.h, Buffer.from(close.d.buffer)));
+    lay(four, close, (v % 2) * KW, Math.floor(v / 2) * KH);
   }
+  fs.writeFileSync(path.join(frames, `follow4_${String(n).padStart(4, '0')}.png`), encodePng(four.w, four.h, Buffer.from(four.d.buffer)));
 });
 console.log(`${run.length} frames, ${cache.size} pictures painted, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-for (const [name, w, k] of [['four', CW * 2, SCALE], ['front', CW, SCALE], ['close0', KW, 4], ['close1', KW, 4], ['close2', KW, 4], ['close3', KW, 4]] as const) {
+for (const [name, w, k] of [['four', CW * 2, SCALE], ['front', CW, SCALE], ['follow4', KW * 2, 2], ['close0', KW, 4], ['close1', KW, 4], ['close2', KW, 4], ['close3', KW, 4]] as const) {
   const vf = `scale=${w * k}:-1:flags=neighbor`;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(frames, `${name}_%04d.png`), '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', path.join(dir, `brute2_${name}.mp4`)]);
-  if (name !== 'four') execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(frames, `${name}_%04d.png`), '-vf', `${vf},split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none`, path.join(dir, `brute2_${name}.gif`)]);
+  if (name !== 'four' && name !== 'follow4') execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(frames, `${name}_%04d.png`), '-vf', `${vf},split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none`, path.join(dir, `brute2_${name}.gif`)]);
 }
 console.log('films in', dir);
 void W;

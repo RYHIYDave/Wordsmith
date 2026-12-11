@@ -26,10 +26,7 @@ export const BR_SIDES: readonly { name: string; turn: number }[] = [
 ];
 
 /** His lists as the game has the brute's (godot/assets/monsters/lists.json "brute"), those made so far. */
-export const BR_LISTS: readonly { name: string; fps: number; frames: number }[] = [
-  { name: 'idle', fps: BR_CLIPS.idle.fps, frames: BR_CLIPS.idle.frames },
-  { name: 'attack', fps: BR_CLIPS.attack.fps, frames: BR_CLIPS.attack.frames },
-];
+export const BR_LISTS: readonly { name: string; fps: number; frames: number }[] = ['idle', 'walk', 'attack', 'die', 'chargeWind', 'charge', 'chargeStop'].map((name) => ({ name, fps: BR_CLIPS[name].fps, frames: BR_CLIPS[name].frames }));
 
 /** His pool of light: the enemy's pink, dim, about his chest. */
 export const BR_AURA: Light = { x: BR_CANVAS.ax, y: BR_CANVAS.ay - 40, r: 52, color: '#ff3a78', a: 0.13 };
@@ -115,6 +112,16 @@ export function brPainted(which: string, i: number, v: number): { px: Px; lights
     const fr = Q.footR;
     dust(out, pr, (fl[0] + fr[0]) / 2, (fl[1] + fr[1]) / 2, after / 0.5, 53, 6, 16);
     if (after < 0.25) lights.push({ ...xy(p), r: 40, color: '#ffb070', a: 0.45 * (1 - after / 0.25) });
+  }
+  // HIS OTHER MOVES' DUST: his foot scraping the floor before his rush, his feet skidding as he pulls up, the floor shaken as he falls
+  // and the club let go hitting it
+  if (which === 'chargeWind') for (const at of [0.42, 0.66]) dust(out, pr, Q.footR[0] - 4, Q.footR[1], (t - at) / 0.4, 61 + at * 100, 5, 12);
+  if (which === 'chargeStop' && t < 0.55) {
+    for (const f of [Q.footL, Q.footR]) dust(out, pr, f[0] + 4, f[1], 0.25 + t / 0.75, 67 + Math.round(f[1]), 6, 14);
+  }
+  if (which === 'die') {
+    dust(out, pr, -12, -30, (t - 0.42) / 0.5, 71, 5, 12);
+    dust(out, pr, (Q.fallAt ?? 10) + 26, 0, (t - 0.78) / 0.27, 73, 12, 36);
   }
   return { px: out, lights };
 }
