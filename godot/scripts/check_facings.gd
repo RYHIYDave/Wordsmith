@@ -74,6 +74,11 @@ func run(M, _hero, dir: String) -> void:
 		info["centipede"] = preload("res://scripts/act1/crawler.gd").lists_of(info["crawler"])
 	var on: bool = Facings.FACINGS
 	var name: String = M._arg("figure") if M._arg("figure") != "" else "skeleton"
+	# (a figure whose lists are its place's own, as monsters.gd takes them: the diggers' breach's, assets/breach/lists.json)
+	if not info.has(name):
+		var bl = JSON.parse_string(FileAccess.get_file_as_string("res://assets/breach/lists.json"))
+		if bl is Dictionary and bl.has(name):
+			info[name] = bl[name]
 	print("FACINGS the switch %s (--facings=%s); the figure of four sides: %s" % ["ON" if on else "OFF", M._arg("facings"), name])
 	var none := [false, false, false, false, false, false, false, false]
 	# A FIGURE OF FOUR SIDES
