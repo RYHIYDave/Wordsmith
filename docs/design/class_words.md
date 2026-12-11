@@ -120,6 +120,14 @@ save are exactly as before (the check's `--classwords=0` run says so, line by li
 - With the switch on and off: `paid`, `iosshop`, `firstmeld`, `runebag`, and the checks of the word lists: `rarerunes`,
   `doorrunes`, `visitwords`.
 
+### Results (11 Dec 2026, head of build/class-words)
+
+- `classwords`, switch on: 32 checks, all OK. Switch off: 3 checks, all OK.
+- `paid` 5 of 5 and `iosshop` 31 of 31, switch on and off. `firstmeld` 89 checks, 0 wrong, on and off. `runebag` 23 ok, 0 wrong;
+  `rarerunes` 12, 0 wrong; `doorrunes` 11, 0 wrong: on, off, and on with all three heroes owned.
+- `visitwords`: 14 of 43 WRONG (3, 4, 7, 10, 11, 12, 14, 17, 18, 19, 38, 39, 40, 42), the same lines on, off and owned, and the
+  same on the code before this work (31313d68): not this change's. They are of monsters made anew against the floors' files.
+
 ## Not done, or left open
 
 - Smoking and Charging are not listed in the Lexicon's pages (the words' `ids`): they are owners' alone, and a page with them
