@@ -413,7 +413,8 @@ var meld_taught := false
 ## game shows how a word is burned onto gear: the inventory opened (guide.gd its banner, hud.gd its button lit), a word pressed, a
 ## piece pressed, what it could become pointed out, BURN IT pointed at, and it ends there, pressed or not. SKIP at every step. Shown
 ## once a save (`burn_tut`, saved "burnTut"). OFF until his yes to the pictures (pictures first); `--burntut=1` (or 0) for a run.
-static var BURN_TUT := false
+## ON at his yes to the pictures, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--burntut=0` turns it off for a run.
+static var BURN_TUT := true
 ## ("" not begun; "due" the plain weapon given and the lesson waiting; "done" shown through, skipped or ended)
 var burn_tut := ""
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
