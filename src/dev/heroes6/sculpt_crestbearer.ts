@@ -307,10 +307,45 @@ export interface CrestFigure {
   sc: Sculpt;
   s: Skeleton;
   B: Build;
+  /** Where his shield and his gladius are (figure units, before he is turned), for a film's checks: nothing passes through. */
+  geo: CrestGeo;
 }
+/** His shield (its middle, its face's way out SN, across SA to his left, up SV, its half-width) and his sword's blade (root, along P, its edges along ACR, its flats along NB). */
+export interface CrestGeo {
+  shieldC: V3;
+  SN: V3;
+  SA: V3;
+  SV: V3;
+  Wh: number;
+  Hh: number;
+  root: V3;
+  P: V3;
+  ACR: V3;
+  NB: V3;
+  len: number;
+  half: number;
+}
+/**
+ * WHAT A FILM OF HIM MOVES OVER AND ABOVE HIS BONES (heroes6 idle, 11 Dec 2026; none of it given, he is as his stills): `wrist`, the
+ * sword hand turned over about the forearm (degrees: the fist and the grip in it turn together, as a real wrist turns); `swing`,
+ * how the loincloth's flaps are blown from hanging (the way his hips have moved, lagged: loose things follow), figure axes;
+ * `sway`, how the crest's horsehair is thrown (the same, for the tips of the crest).
+ */
+export interface CrestMore {
+  wrist?: number;
+  swing?: V3;
+  sway?: V3;
+}
+/** A turned about the unit axis k by `deg` degrees. */
+const turnAbout = (v: V3, k: V3, deg: number): V3 => {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  return add(add(mul(v, c), mul(cross(k, v), sn)), mul(k, dot(k, v) * (1 - c)));
+};
 
 /** THE CRESTBEARER, sculpted in one of his looks; `turn`: truly turned, degrees to his left (90: from behind). */
-export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bones> = CREST_STANCE): CrestFigure {
+export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bones> = CREST_STANCE, more: CrestMore = {}): CrestFigure {
   const B = buildOf(look.tall, look.head, look.shape);
   const q: Posed = { ...standing(B), ...bones } as Posed;
   const s = solve(B, q);
@@ -504,7 +539,7 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
       const fwd = mul(hipF, sgn);
       const top = add(beltC, mul(fwd, (sgn > 0 ? belly.h[0] : pel.h[0]) + 1.1));
       const drop = B.thigh * (sgn > 0 ? 0.5 : 0.42);
-      const hang = norm(add(mul(UP, -1), mul(fwd, 0.18)));
+      const hang = norm(add(add(mul(UP, -1), mul(fwd, 0.18)), more.swing ?? [0, 0, 0]));
       sc.box(clothM, 'hips', add(top, mul(hang, drop * 0.5)), [mul(norm(cross(acrossP, hang)), 0.45), mul(acrossP, B.pelvisHalf * 0.55), mul(hang, drop * 0.5)], 0.35, 0.5, { tag: 'flap' });
     }
   }
@@ -734,11 +769,13 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
 
   // ---- THE SWORD ----
   const AIM = look.glad ? GLADIUS_AIM : SWORD_AIM;
-  const aimW = norm(add(mul(norm([s.hips[0][0], s.hips[0][1], 0]), AIM[0]), add(mul(norm([s.hips[1][0], s.hips[1][1], 0]), AIM[1]), mul(UP, AIM[2]))));
+  const aim0 = norm(add(mul(norm([s.hips[0][0], s.hips[0][1], 0]), AIM[0]), add(mul(norm([s.hips[1][0], s.hips[1][1], 0]), AIM[1]), mul(UP, AIM[2]))));
+  const aimW = more.wrist ? turnAbout(aim0, norm(sub(s.handR, s.elbowR)), more.wrist) : aim0;
   const RF = fist('R', aimW);
   const P = RF.top;
   const ACR = RF.d;
   const NB = RF.inw;
+  const swordRoot = add(add(RF.centre, mul(RF.inw, 0.2)), mul(P, 2.3 * F + 1.3 + 0.8));
   if (look.glad) sculptGladius(sc, look.glad, add(RF.centre, mul(RF.inw, 0.2)), P, ACR, NB, eye, 2.3 * F);
   else {
     const gripC = add(RF.centre, mul(RF.inw, 0.2));
@@ -1060,9 +1097,11 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
     for (let i = 0; i < n; i++) {
       const k = i / (n - 1);
       const phi = from + (to - from) * k;
-      const dir = norm(add(mul(A, Math.cos(phi)), mul(hu, Math.sin(phi))));
+      const dir0 = norm(add(mul(A, Math.cos(phi)), mul(hu, Math.sin(phi))));
+      // (the horsehair thrown as his head moves: the longer the tuft, the more)
+      const dir = more.sway ? norm(add(dir0, mul(more.sway, Lof(k) / 10))) : dir0;
       const tan = norm(cross(Th, dir));
-      const base = onBowl(dot(dir, hf), dot(dir, hl), dot(dir, hu), -0.4);
+      const base = onBowl(dot(dir0, hf), dot(dir0, hl), dot(dir0, hu), -0.4);
       const L = Lof(k);
       const width = Math.max(1.5, (Math.abs(to - from) / (n - 1)) * (len(sub(base, helmCtr)) + L * 0.5) * 0.85);
       sc.box(crestM, 'crest', add(base, mul(dir, L * 0.5)), [mul(dir, L * 0.5), mul(tan, width * 0.5 + 0.4), mul(Th, thick)], Math.min(thick, width * 0.5) * 0.9, 0.8, { tag: second(k) ? 'tuft2' : 'tuft' });
@@ -1134,7 +1173,8 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
 
   void trunkPrims;
   void about;
-  return { sc, s, B };
+  const g = look.glad;
+  return { sc, s, B, geo: { shieldC, SN, SA, SV, Wh, Hh, root: swordRoot, P, ACR, NB, len: g ? g.len : 13.5, half: g ? g.half : 1.45 } };
 }
 
 // ---------------------------------------------------------------------------------------------
