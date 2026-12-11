@@ -4,7 +4,9 @@ Each laying (godot/assets/newfloor/layouts.json: today's first) drawn from its l
 the game shows it (the floor's x to the lower right, its y to the lower left): the ground he may walk on, the walls, where he comes
 in (green), the boss's hall (red ring), the chests (gold), the waypoint (cyan), the levers (orange), the fallen wordsmith (white),
 the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...); floor 4's miners'
-strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet).
+strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet); on the open
+floors (land.json, holds.json) the stronghold's gate (purple) and its altar, floor 9's troll chieftain and mist wolf (pink), their camp
+and glade outlined.
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
@@ -24,7 +26,9 @@ SET = {"gated": (255, 150, 40), "nook": (255, 150, 40), "locks": (190, 110, 255)
 SET_NAMES = {"gated": "the lever's gate", "locks": "room that locks", "stoker": "the Stoker's way", "row": "the cell row", "temple": "the temple",
              "breach": "the diggers' breach"}
 TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Headsman's Yard", "floor3v4": "Floor 3, the Chained One's Pit",
-          "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair"}
+          "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair", "floor9": "Floor 9, the Pinewood"}
+HOLD = (170, 90, 255)
+NAMED = {"warchief": "troll chieftain", "mistwolf": "mist wolf"}
 KEYB = (255, 90, 160)
 HEAP = (235, 225, 190)
 SHAFT = (150, 110, 255)
@@ -92,6 +96,26 @@ def draw(name):
     shaft = (L.get("ways") or {}).get("shaft")
     if shaft:
         dot(shaft["x"] + 0.5, shaft["y"] + 0.5, SHAFT, 7)
+    # (the open floors: the side bosses' lairs outlined, the side bosses, the strongholds' gates and altars)
+    here = os.path.join(ROOT, name)
+    if os.path.exists(os.path.join(here, "land.json")):
+        areas = json.load(open(os.path.join(here, "land.json"))).get("areas", [])
+        for role in ("lair", "side"):
+            ks = [a for a in areas if a["role"] == role]
+            if ks:
+                b = ks[-1]["blob"]
+                import math
+                pts = [P(b["x"] + math.cos(t / 24 * 6.2832) * b["rx"] * math.cos(b["rot"]) - math.sin(t / 24 * 6.2832) * b["ry"] * math.sin(b["rot"]),
+                         b["y"] + math.cos(t / 24 * 6.2832) * b["rx"] * math.sin(b["rot"]) + math.sin(t / 24 * 6.2832) * b["ry"] * math.cos(b["rot"])) for t in range(24)]
+                d.polygon(pts, outline=KEYB + (255,), width=2)
+    if os.path.exists(os.path.join(here, "monsters.json")):
+        for m in json.load(open(os.path.join(here, "monsters.json")))["monsters"]:
+            if m["kind"] in NAMED:
+                dot(m["x"], m["y"], KEYB, 7)
+    if os.path.exists(os.path.join(here, "holds.json")):
+        for q in json.load(open(os.path.join(here, "holds.json")))["holds"]:
+            cx, cy = P(q["gx"], q["gy"] + 0.5)
+            d.rectangle([cx - 7, cy - 7, cx + 7, cy + 7], fill=HOLD + (255,), outline=(0, 0, 0, 255), width=2)
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
     dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
@@ -129,6 +153,10 @@ def main():
         key.append(("bone heaps", HEAP))
     if (LL.get("ways") or {}).get("shaft"):
         key.append(("cage up the shaft", SHAFT))
+    if os.path.exists(os.path.join(ROOT, names[-1], "holds.json")):
+        key.append(("the stronghold's gate", HOLD))
+    if os.path.exists(os.path.join(ROOT, names[-1], "land.json")) and base == "floor9":
+        key.append(("troll chieftain, mist wolf (and their camp, glade)", KEYB))
     key += [("(outline) " + SET_NAMES[f], SET[f]) for f in SET_NAMES if f in flags]
     x = 16
     for t, col in key:
