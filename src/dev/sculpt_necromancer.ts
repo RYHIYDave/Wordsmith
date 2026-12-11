@@ -20,7 +20,7 @@ import { CYAN } from '../art/kit';
 import { FRIEND_RIM } from '../art/hero3_knight';
 import { HEAD_B } from '../art/moves3';
 import { CANVAS3, viewOf } from '../art/skin';
-import type { GameView, PaintView } from '../art/skin';
+import type { GameView, PaintView, Stage } from '../art/skin';
 import { add, buildOf, cross, lerp3, mul, norm, solve, standing, sub } from '../art/skeleton';
 import type { Bones, Build, Posed, Shape, V3 } from '../art/skeleton';
 import { Sculpt, draw, onBall, onCone } from './sculpt';
@@ -28,7 +28,7 @@ import type { Box, Cone, Drawn, Ell } from './sculpt';
 import { farSide, onHead, shadeOf, tailorFor } from './sculpt_classes';
 import type { Who } from './sculpt_classes';
 import { womanBody, womanHead } from './sculpt_tinkerer';
-import { fireFoot, handFire } from './sculpt_warlock';
+import { HELL, fireAt, fireFoot, handFire } from './sculpt_warlock';
 
 // ---------------------------------------------------------------------------------------------
 // HER COLOURS
@@ -138,6 +138,12 @@ export interface QueenLook {
   skinRamp?: Ramp;
   /** Her face (QueenFace, above). */
   face: QueenFace;
+  /**
+   * HER OWN FRAME (his word to every hero chat, 11 Dec 2026: “The stances, walks, and even bulk and wireframes need to be
+   * unique to each character”): the lengths of her bones and the bulk round them, each times what the heroes' table gives
+   * for her height and shape (art/skeleton.ts buildOf). None: the table's.
+   */
+  frame?: Partial<Record<'neck' | 'shoulderDrop' | 'upperArm' | 'foreArm' | 'thigh' | 'shank' | 'chest' | 'waist' | 'ribs' | 'ribDeep' | 'waistHalf' | 'waistDeep' | 'pelvisDeep' | 'armR' | 'legR', number>>;
 }
 
 const PLUM_LIPS = '#4a2648';
@@ -227,6 +233,13 @@ export const QUEEN_PICK: QueenLook = {
   hairKind: 'bun',
   crown: 'nimbus',
   face: { ...QUEEN_LOOKS[5].face, chin: true },
+  // HER OWN BODY, under the gown he picked: the tallest of the heroes (63, the Brawler 57), and the slightest. A long neck held
+  // high, her shoulders narrow and falling away from it, a corseted waist, shallow through the hips; long arms and long hands,
+  // thin limbs; her legs long, her hips set high under the gown. Not the Brawler's mass, nor the Tinkerer's quick little frame.
+  frame: {
+    neck: 1.22, shoulderDrop: 1.7, upperArm: 1.05, foreArm: 1.08, thigh: 1.04, shank: 1.04,
+    waistHalf: 0.9, waistDeep: 0.88, pelvisDeep: 0.9, armR: 0.86, legR: 0.88,
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -244,7 +257,14 @@ export const QUEEN_HEAD = 1.18;
 export const QUEEN_SOUL = { size: 2.0, t: 0.3 };
 
 export function queenBody(look: QueenLook): Build {
-  return buildOf(look.tall, HEAD_B * QUEEN_HEAD, look.shape);
+  const B = buildOf(look.tall, HEAD_B * QUEEN_HEAD, look.shape);
+  if (!look.frame) return B;
+  const out: Record<string, unknown> = { ...B };
+  for (const [k, m] of Object.entries(look.frame)) {
+    const v = out[k];
+    out[k] = Array.isArray(v) ? v.map((x: number) => x * (m as number)) : (v as number) * (m as number);
+  }
+  return out as unknown as Build;
 }
 
 /**
@@ -363,9 +383,115 @@ function queenFace(sc: Sculpt, fc: QueenFace, hat: (fw: number, lf: number, up: 
 // ---------------------------------------------------------------------------------------------
 // HER
 
-export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
+/**
+ * THE SOUL IN HER PALM, IN A LOOP (her idle): the cyan fire of the Warlock's claws (dev/sculpt_warlock.ts handFire), its
+ * flicker run so that the loop's last picture runs into its first: at moment `phase` (0 to 1) of a loop `long` seconds, the
+ * fire as it is at that moment, faded across the loop into the fire as it was a loop before (at the loop's end that is the
+ * fire at its start); its embers flung up a whole number of times a loop.
+ */
+export function soulFire(st: Stage, at: V3, size: number, phase: number, long: number, lean = 0): void {
+  const [cx, cy] = st.at(at);
+  const H = Math.round(size * 3.3);
+  const W = size * 1.5;
+  const t = phase * long;
+  const px = new Map<number, number>();
+  const key = (x: number, y: number): number => (y + 512) * 1024 + (x + 512);
+  const put = (x: number, y: number, k: number): void => {
+    const q = key(x, y);
+    if ((px.get(q) ?? -1) < k) px.set(q, k);
+  };
+  const reach = Math.ceil(W * 1.6 + Math.abs(lean) * H * 1.3);
+  for (let yy = -Math.round(H * 1.25); yy <= Math.ceil(fireFoot(size)); yy++) {
+    for (let x = -reach; x <= reach; x++) {
+      const a = fireAt(x, yy, size, t, lean);
+      const b = fireAt(x, yy, size, t - long, lean);
+      const v = (1 - phase) * (a < 0 ? -1.5 : a) + phase * (b < 0 ? -1.5 : b);
+      if (v >= -0.5) put(x, yy, Math.max(0, Math.min(3, Math.round(v))));
+    }
+  }
+  for (let e = 0; e < 5; e++) {
+    const turns = Math.max(1, Math.round(long * (0.9 + e * 0.13)));
+    const ph = (phase * turns + e * 0.37) % 1;
+    if (ph > 0.82) continue;
+    const ex = Math.round(Math.sin(e * 12.7) * W * 0.9 + Math.sin(ph * 7 + e) * 2.2 + lean * H * (0.4 + ph));
+    const ey = Math.round(-H * (0.45 + ph * 1.0));
+    const k = ph < 0.4 ? 3 : 2;
+    put(ex, ey, k);
+    put(ex, ey - 1, k);
+  }
+  const has = (x: number, y: number): boolean => px.has(key(x, y));
+  for (const [q, k] of px) {
+    const x = (q % 1024) - 512;
+    const y = Math.floor(q / 1024) - 512;
+    if (!has(x - 1, y) && !has(x + 1, y) && !has(x, y - 1) && !has(x, y + 1)) continue;
+    st.over.set(Math.round(cx + x), Math.round(cy + y), HELL[k]);
+  }
+}
+
+/**
+ * WHAT HER IDLE SETS AS SHE IS DRAWN (dev/necromancer_idle.ts), over and above her pose; none of it, she stands as drawn.
+ * `haftFoot`: where her scythe's foot stands on the floor (the haft pivots there as her fist rises and falls with her breath,
+ * its foot never sliding); `halo`: the moment (0 to 1) of her halo's drift; `palmRoll`: her open hand turned about its length,
+ * degrees (its thumb side up); `hem`: the moment (0 to 1) of the stir running round her gown's hem; `soul`: the moment (0 to 1)
+ * of the soul's flicker in her palm, and the loop's length in seconds (so its last picture runs into its first).
+ */
+export interface QueenIdle {
+  haftFoot?: V3;
+  halo?: number;
+  palmRoll?: number;
+  hem?: number;
+  soul?: { phase: number; long: number; size?: number; lean?: number };
+  /** How far her halo's bones float out and back (picture units; 0.9 if not given), and how far they trail behind her head. */
+  haloAmp?: number;
+  haloTrail?: number;
+  /** How far the stir round her hem swings its folds (1 as at rest). */
+  hemAmp?: number;
+  /** How far her skirt stands off her knees, more than as drawn (picture units), as she goes. */
+  skirtLoose?: number;
+  /** Her gown's hem carried back behind her (picture units along her front and her left) and lifted off the floor. */
+  hemTrail?: readonly [number, number];
+  hemLift?: number;
+  /** Her scythe carried, not planted: the way its haft leans (its head's way: along her front, to her left, up), fixed in her fist as drawn standing. */
+  haftLean?: readonly [number, number, number];
+  /** Her scythe turned in her fist about its haft, degrees (its blade swung round from her right-and-back toward her front). */
+  bladeTurn?: number;
+  /** Where along her blade the light runs (0 at its root, 1 at its point; none if not given). */
+  glint?: number;
+  /** Her blade drawn longer and broader than as standing (1 as drawn). */
+  bladeGrow?: number;
+}
+
+/** Her right fist round the haft, for the haft leaning along `g`: the fist's middle and its frame. */
+function fistOn(s: { elbowR: V3; handR: V3 }, g: V3): { fistC: V3; d0: V3; dR: V3; oR: V3 } {
+  const d0 = norm(sub(s.handR, s.elbowR));
+  const dR = norm(sub(d0, mul(g, dot(d0, g))));
+  const oR = norm(cross(g, dR));
+  return { fistC: add(s.handR, mul(dR, 1.25 * QUEEN_HAND)), d0, dR, oR };
+}
+/** The way her haft leans as drawn: upright, a little out and forward. */
+function haftLean(s: { hips: readonly [V3, V3, V3] }): V3 {
+  return norm(add(Z, add(mul(flat(s.hips[0]), 0.04), mul(flat(s.hips[1]), 0.12))));
+}
+/** Where her scythe's foot stands on the floor, as she is drawn standing (the idle keeps it there). */
+export function queenHaftFoot(look: QueenLook): V3 {
   const B = queenBody(look);
-  const q = queenStance(B) as Posed;
+  const s = solve(B, queenStance(B) as Posed);
+  const g = haftLean(s);
+  const { fistC } = fistOn(s, g);
+  return add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
+}
+/** Her haft's length under her fist and over it, as she is drawn standing: in her moves it is one stick, fixed in her fist. */
+function haftRest(look: QueenLook): { below: number; above: number } {
+  const B = queenBody(look);
+  const s = solve(B, queenStance(B) as Posed);
+  const g = haftLean(s);
+  const { fistC } = fistOn(s, g);
+  return { below: fistC[2] / g[2] - 0.4, above: (B.tall * 1.15 - fistC[2]) / g[2] };
+}
+
+export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Posed, idle: QueenIdle = {}): Drawn {
+  const B = queenBody(look);
+  const q = pose ?? (queenStance(B) as Posed);
   const s = solve(B, q);
   // (from behind as the game paints the heroes from behind)
   const pv: PaintView = view;
@@ -451,7 +577,8 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   }
   const mid = lerp3(s.ankleL, s.ankleR, 0.5);
   const top = add(t.pel.c, mul(s.hips[2], 1.0));
-  const foot: V3 = [mid[0] - fw[0] * 0.6, mid[1] - fw[1] * 0.6, 1.2];
+  const trail = idle.hemTrail ?? [0, 0];
+  const foot: V3 = [mid[0] - fw[0] * (0.6 - trail[0]) + lw[0] * trail[1], mid[1] - fw[1] * (0.6 - trail[0]) + lw[1] * trail[1], 1.2 + (idle.hemLift ?? 0)];
   const rTop = B.pelvisHalf + 1.0;
   const rBot = B.stance + look.flare;
   const floorCut = [{ n: [0, 0, -1] as V3, o: 0 }];
@@ -462,7 +589,8 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   if (look.cut === 'mermaid') {
     // close round her hips and thighs to her knees, then flaring out
     const knee = add(lerp3(top, foot, 0.55), mul(fw, 0.4));
-    const rK = rTop + 0.2;
+    // (going, the cloth stands off her knees, full of the air she goes through)
+    const rK = rTop + 0.2 + (idle.skirtLoose ?? 0);
     sc.cone(gown, 'skirt', top, knee, rTop, rK, 1.6, { tag: 'skirt', cuts: floorCut });
     sc.cone(gown, 'skirt', knee, foot, rK, rBot, 1.8, { tag: 'skirt', cuts: floorCut });
     foldTop = add(knee, mul(Z, -1.5));
@@ -476,10 +604,12 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
     sc.cone(gown, 'skirt', top, foot, rTop, rBot, 1.6, { tag: 'skirt', cuts: floorCut });
   }
   const folds = [-2.5, -1.6, -0.9, -0.35, 0.3, 0.95, 1.7, 2.6, 3.14];
-  for (const a of folds) {
-    const a2 = a * 1.08;
-    sc.cone(gown, 'skirt', ring(foldTop, foldR - 0.6, a), ring(add(foot, [0, 0, -0.4]), rBot - 0.5, a2), 0.5, 1.7, 1.4, { tag: 'fold', cuts: floorCut });
-  }
+  folds.forEach((a, i) => {
+    // (her idle: a stir running round the hem, each fold's foot swung a little along it and out, one after the next)
+    const st = idle.hem === undefined ? 0 : (idle.hemAmp ?? 1) * Math.sin(Math.PI * 2 * (idle.hem - i / folds.length));
+    const a2 = a * 1.08 + 0.07 * st;
+    sc.cone(gown, 'skirt', ring(foldTop, foldR - 0.6, a), ring(add(foot, [0, 0, -0.4]), rBot - 0.5 + 0.35 * st, a2), 0.5, 1.7, 1.4, { tag: 'fold', cuts: floorCut });
+  });
   if (look.hem === 'tatter') {
     // (torn at the hem: notches bitten out of it, each its own depth)
     for (let i = 0; i < 16; i++) {
@@ -633,13 +763,18 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   }
 
   // HER RIGHT FIST ROUND THE HAFT: the haft upright, leaning a little out and forward; her fingers round it, the thumb over
-  const g = norm(add(Z, add(mul(fw, 0.04), mul(lw, 0.12))));
+  // (in her idle the haft pivots on its foot, planted where it stands as drawn: it leans to wherever her fist is)
+  let g = haftLean(s);
+  if (idle.haftFoot) {
+    const foot0 = idle.haftFoot;
+    for (let i = 0; i < 3; i++) g = norm(sub(fistOn(s, g).fistC, foot0));
+  } else if (idle.haftLean) {
+    const [a, b, c] = idle.haftLean;
+    g = norm(add(mul(fw, a), add(mul(lw, b), mul(Z, c))));
+  }
   const elR = s.elbowR;
   const haR = s.handR;
-  const d0 = norm(sub(haR, elR));
-  const dR = norm(sub(d0, mul(g, dot(d0, g))));
-  const oR = norm(cross(g, dR));
-  const fistC = add(haR, mul(dR, 1.25 * H));
+  const { fistC, d0, dR, oR } = fistOn(s, g);
   sc.cone(handM, 'armR', lerp3(elR, haR, 0.86), add(haR, mul(d0, 0.25)), 1.25 * Math.sqrt(H), 1.5 * Math.sqrt(H), 0.3, { tag: 'wrist' });
   sc.box(handM, 'armR', fistC, [mul(dR, 1.4 * H), mul(oR, 1.15 * H), mul(g, 1.5 * H)], 0.8 * H, 0.5, { tag: 'fist' });
   // (the thumb wrapped over the top of the fingers, toward us)
@@ -652,7 +787,11 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   const elL = s.elbowL;
   const haL = s.handL;
   const dL = norm(sub(haL, elL));
-  const pu = norm(sub(Z, mul(dL, dL[2])));
+  const pu0 = norm(sub(Z, mul(dL, dL[2])));
+  const across0 = norm(cross(dL, pu0));
+  // (her idle: the hand turned about its length, the soul turned with it)
+  const roll = ((idle.palmRoll ?? 0) * Math.PI) / 180;
+  const pu = norm(add(mul(pu0, Math.cos(roll)), mul(across0, Math.sin(roll))));
   const across = norm(cross(dL, pu));
   const palmC = add(haL, mul(dL, 1.0 * H));
   sc.cone(handM, 'armL', lerp3(elL, haL, 0.86), add(haL, mul(dL, 0.2)), 1.2 * Math.sqrt(H), 1.45 * Math.sqrt(H), 0.3, { tag: 'wrist' });
@@ -666,7 +805,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
     sc.cone(handM, 'armL', midF, tip, 0.3 * H, 0.24 * H, 0.3, { tag: 'finger' });
   }
   sc.cone(handM, 'armL', add(palmC, add(mul(across, -1.0 * H), mul(dL, -0.3 * H))), add(palmC, add(mul(across, -1.75 * H), add(mul(dL, 0.7 * H), mul(pu, 0.7 * H)))), 0.42 * H, 0.3 * H, 0.3, { tag: 'thumb' });
-  const soulSeat = add(palmC, mul(pu, fireFoot(QUEEN_SOUL.size) * 0.7 + 0.6 * H));
+  const soulSeat = add(palmC, mul(pu, fireFoot(idle.soul?.size ?? QUEEN_SOUL.size) * 0.7 + 0.6 * H));
 
   // THE BELT
   if (look.belt === 'wraps') {
@@ -981,26 +1120,35 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
       // 09'S HALO OF BONES, DRAWN TO READ ON HER (his pick, “6 with 9’s head dress”): fewer, stouter bones radiating behind
       // her head, none below her brow (09's lowest lay beside her eyes), tied by a ring of bone through their middles so it
       // reads as a halo, not as spikes; its soul at its top, not on her brow (over her mask it read as a third eye)
-      const c = hat(-1.05, 0, 0.35);
+      const c = add(hat(-1.05, 0, 0.35), mul(hf, -(idle.haloTrail ?? 0)));
       const ux = norm(add(mul(hu, 1), mul(hf, -0.25)));
       const N = 7;
       const arc = Math.PI * 0.45;
-      const dirAt = (a: number): V3 => norm(add(mul(ux, Math.cos(a)), mul(hl, Math.sin(a))));
+      const CUP = 0.6;
+      // (cupped round the back of her head, its two ends come forward a little, so that from behind and to her side, as the
+      // game shows her going away, it is still a crescent of bone and not a stick seen edge on)
+      const dirAt = (a: number): V3 => norm(add(mul(ux, Math.cos(a)), add(mul(hl, Math.sin(a)), mul(hf, CUP * (1 - Math.cos(a))))));
       const r0 = R[2] * 0.95;
       const rRing = r0 + 3.6;
+      // (her idle, her habit: the halo's bones drifting, unbound by anything, each floating out from her head and back in turn,
+      // a wave of it running round the halo from her left to her right; the ring of bone rocking a little the other way)
+      const ph = idle.halo;
+      const drift = (i: number): number => (ph === undefined ? 0 : Math.sin(Math.PI * 2 * (ph - i / N)));
+      const rock = ph === undefined ? 0 : -0.05 * Math.sin(Math.PI * 2 * ph);
       for (let i = 0; i < N; i++) {
-        const a = -arc + (i / (N - 1)) * arc * 2;
+        const a = -arc + (i / (N - 1)) * arc * 2 + 0.03 * drift(i + 1.5);
         const dir = dirAt(a);
         const L = i % 2 === 1 ? 5.4 : 3.6;
-        boneRod(add(c, mul(dir, r0)), add(c, mul(dir, r0 + L)), 0.72, i % 2 === 1 ? 0.8 : 0);
+        const out = (idle.haloAmp ?? 0.9) * drift(i);
+        boneRod(add(c, mul(dir, r0 + out)), add(c, mul(dir, r0 + L + out)), 0.72, i % 2 === 1 ? 0.8 : 0);
       }
       const M = 14;
       for (let i = 0; i < M; i++) {
-        const a0 = -arc + (i / M) * arc * 2;
-        const a1 = -arc + ((i + 1) / M) * arc * 2;
+        const a0 = -arc + (i / M) * arc * 2 + rock;
+        const a1 = -arc + ((i + 1) / M) * arc * 2 + rock;
         sc.cone(bone, 'crown', add(c, mul(dirAt(a0), rRing)), add(c, mul(dirAt(a1), rRing)), 0.62, 0.62, 0.3, { tag: 'spike' });
       }
-      gem(add(c, mul(dirAt(0), rRing + 1.6)), 1.0);
+      gem(add(c, mul(dirAt(rock), rRing + 1.6 + 0.5 * drift((N - 1) / 2))), 1.0);
     } else {
       // the tallest: seven long bones, a cross-bar of bone across their middles, a soul at the top of each of the three middle ones
       const tips = fan(7, 1.35, 13.0, 0.55, 0.55, 0.62);
@@ -1016,8 +1164,10 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
 
   // THE SCYTHE: its haft of bone through her fist, planted at her foot; its blade from the top, out to her right and back,
   // curving down, its inner edge burning cyan
-  const haftLow = add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
-  const haftTop = add(fistC, mul(g, (B.tall * 1.15 - fistC[2]) / g[2]));
+  // (moving, the haft is one stick fixed in her fist, as long under it and over it as when she stands)
+  const moved = idle.haftFoot || idle.haftLean ? haftRest(look) : null;
+  const haftLow = moved ? add(fistC, mul(g, -moved.below)) : add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
+  const haftTop = moved ? add(fistC, mul(g, moved.above)) : add(fistC, mul(g, (B.tall * 1.15 - fistC[2]) / g[2]));
   const haftLen = Math.hypot(...sub(haftTop, haftLow));
   const haftM = sc.mat({
     ramp: BONE_Q,
@@ -1056,6 +1206,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   sc.ell(bone, 'haft', add(haftTop, mul(g, 0.4)), [mul(fw, 1.0), mul(lw, 1.0), mul(g, 1.0)], 0.3, { tag: 'cap' });
   sc.ell(soul, 'haft', add(haftTop, add(mul(g, -2.4), mul(norm(add(fw, mul(lw, -0.4))), 1.15))), [mul(fw, 0.55), mul(lw, 0.55), mul(g, 0.6)], 0.1, { tag: 'gem' });
 
+  const bladeSegs: V3[][] = [];
   const bladeM = sc.mat({
     ramp: BLADE_Q,
     paint: (h) => {
@@ -1063,6 +1214,20 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
         const b = onBall(h.prim as Box, h.p);
         // the cutting edge, its inner edge, burning the friend's cyan
         if (b[1] < -0.55) return h.tone >= 3 ? CYAN[3] : CYAN[2];
+        // the light running along it (idle.glint): its flat flashing pale, a band across it
+        if (idle.glint !== undefined && bladeSegs.length) {
+          const segs = bladeSegs[0];
+          let best = 0;
+          let bd = Infinity;
+          segs.forEach((c, i) => {
+            const d = Math.hypot(...sub(h.p, c));
+            if (d < bd) { bd = d; best = i; }
+          });
+          const k = (best + 0.5) / segs.length;
+          const off = Math.abs(k - idle.glint);
+          if (off < 0.07) return BLADE_Q[4];
+          if (off < 0.15) return h.tone >= 2 ? BLADE_Q[4] : BLADE_Q[3];
+        }
         // a groove along it under its back
         if (Math.abs(b[1] - 0.25) < 0.13) return shadeOf(BLADE_Q, h.tone - 1);
       }
@@ -1071,8 +1236,12 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
     },
   });
   /** One blade from the head of the haft: out along `out`, `L` long, `W` broad at its root, bent down by `bow` and hooked by `hook`. */
-  const bladeOf = (root: V3, out: V3, L: number, W: number, bow: number, rise: number, hook: number, teeth = 0): void => {
+  const bladeOf = (root: V3, out: V3, L0: number, W0: number, bow: number, rise: number, hook: number, teeth = 0): void => {
     const N = 9;
+    const L = L0 * (idle.bladeGrow ?? 1);
+    const W = W0 * (idle.bladeGrow ?? 1);
+    const segs: V3[] = [];
+    bladeSegs.push(segs);
     const spine = (k: number): V3 => {
       // (out, rising a little, then curving down; `hook` turns its point back in toward the haft)
       return add(root, add(mul(out, L * k * (1 - hook * 0.35 * k * k)), mul(Z, L * (rise * k - bow * k * k))));
@@ -1088,6 +1257,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
       const km = (k0 + k1) / 2;
       const wid = W * Math.pow(1 - km, 0.75) + 0.35;
       const c = add(lerp3(p0, p1, 0.5), mul(wd, -wid * 0.5));
+      segs.push(c);
       sc.box(bladeM, 'blade', c, [mul(a, Math.hypot(...sub(p1, p0)) * 0.5 + 0.35), mul(wd, wid * 0.5 + 0.2), mul(nbb, 0.32)], 0.25, 0.4, { tag: 'blade' });
       if (teeth && i >= 1 && i < N - 2 && i % 2 === 1) {
         const e = add(c, mul(wd, -wid * 0.5));
@@ -1095,7 +1265,11 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
       }
     }
   };
-  const outR = norm(add(mul(lw, -0.82), mul(fw, -0.5)));
+  const outR0 = norm(add(mul(lw, -0.82), mul(fw, -0.5)));
+  const tr = ((idle.bladeTurn ?? 0) * Math.PI) / 180;
+  /** A way about the upright, turned with her scythe in her fist. */
+  const turnB = (v: V3): V3 => add(mul(v, Math.cos(tr)), mul(cross(Z, v), Math.sin(tr)));
+  const outR = norm(turnB(outR0));
   const root = add(haftTop, mul(g, -2.4));
   const bl = look.blade;
   if (bl === 'crescent') bladeOf(root, outR, 20, 3.6, 0.55, 0.22, 0.0);
@@ -1107,7 +1281,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
     bladeOf(root, outR, 21, 3.4, 0.5, 0.2, 0.0);
     // a skull at its root, its eyes cyan
     const sk = add(root, add(mul(outR, 1.2), mul(Z, 0.8)));
-    const sf = norm(add(fw, mul(lw, -0.2)));
+    const sf = norm(turnB(add(fw, mul(lw, -0.2))));
     sc.ell(bone, 'skull', sk, [mul(sf, 1.6), mul(norm(cross(Z, sf)), 1.6), mul(Z, 1.75)], 0.3, { tag: 'skull' });
     sc.ell(bone, 'skull', add(sk, add(mul(Z, -1.5), mul(sf, 0.4))), [mul(sf, 1.0), mul(norm(cross(Z, sf)), 1.05), mul(Z, 0.7)], 0.3, { tag: 'jaw' });
     for (const sd of [1, -1]) sc.mark(add(sk, add(mul(sf, 1.6), add(mul(norm(cross(Z, sf)), sd * 0.65), mul(Z, -0.1)))), CYAN[2]);
@@ -1130,6 +1304,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0): Drawn {
   return draw(sc, pv, CANVAS3.ax, CANVAS3.ay, CANVAS3, (st) => {
     const seat = sc.at(soulSeat);
     soulNear = st.near(seat) + 1.6;
-    handFire(st, seat, QUEEN_SOUL.size, QUEEN_SOUL.t, 0);
+    if (idle.soul) soulFire(st, seat, idle.soul.size ?? QUEEN_SOUL.size, idle.soul.phase, idle.soul.long, idle.soul.lean ?? 0);
+    else handFire(st, seat, QUEEN_SOUL.size, QUEEN_SOUL.t, 0);
   }, FRIEND_RIM, () => soulNear);
 }
