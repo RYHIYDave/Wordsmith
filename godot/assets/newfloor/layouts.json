@@ -277,7 +277,19 @@
     "ground": 4009,
     "monsters": 342,
     "chests": 2,
-    "secs": 350
+    "secs": 350,
+    "same": {
+     "*/ground.json": "floor9",
+     "*/ground.png": "floor9",
+     "looks/*_g_-6_2.png": "floor9",
+     "looks/*_g_2_6.png": "floor9",
+     "looks/*_g_4_6.png": "floor9",
+     "looks/*_g_5_5.png": "floor9",
+     "looks/*_g_5_8.png": "floor9",
+     "looks/*_g_6_8.png": "floor9",
+     "looks/*_g_7_6.png": "floor9",
+     "looks/*_g_7_7.png": "floor9"
+    }
    },
    {
     "name": "floor9_n2",
@@ -287,7 +299,11 @@
     "ground": 4174,
     "monsters": 333,
     "chests": 2,
-    "secs": 334
+    "secs": 334,
+    "same": {
+     "*/ground.json": "floor9",
+     "*/ground.png": "floor9"
+    }
    },
    {
     "name": "floor9_n3",
@@ -297,7 +313,13 @@
     "ground": 4030,
     "monsters": 332,
     "chests": 3,
-    "secs": 282
+    "secs": 282,
+    "same": {
+     "*/ground.json": "floor9",
+     "*/ground.png": "floor9",
+     "looks/*_g_-1_6.png": "floor9_n1",
+     "looks/*_g_-4_1.png": "floor9_n2"
+    }
    }
   ]
  }
