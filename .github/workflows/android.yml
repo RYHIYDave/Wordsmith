@@ -5,6 +5,10 @@
 # PLAY_UPLOAD_KEY (his Google Play developer account ready, 5 Dec 2026: "okay i think its good to go"); the signed bundle is kept
 # as the run's artifact, for him to upload to Play Console. Without the secret, a key made here and thrown away (a build check
 # only). Each build's version code is the run's number.
+# THE AD REVIVE (godot/scripts/ad_revive.gd, admob_ads.gd): Google AdMob, through Poing Studios' godot-admob-plugin v5.1.0 (MIT),
+# its release's files pinned by their sha256. ONLY WITH THE `admob` SWITCH, started by hand: off (as on every push), the app is
+# built as before, with no ads library in it (the ads library adds Google's Advertising ID permission, which Play Console asks
+# to be declared first: docs/publishing/ADMOB.md). The game's own switch, AD_REVIVE, stays off in either.
 # Runs when this file or .github/android_build.txt changes on the branch, or by hand.
 name: Android build
 
@@ -13,6 +17,11 @@ on:
     branches: [claude/sharp-lamport-ey7q0l]
     paths: ['.github/workflows/android.yml', '.github/android_build.txt']
   workflow_dispatch:
+    inputs:
+      admob:
+        description: 'Build Google AdMob into the app (the ad revive; Google test ads only)'
+        type: boolean
+        default: false
 
 jobs:
   android:
@@ -89,6 +98,46 @@ jobs:
           mkdir -p aar && cd aar && unzip -q -o ../godot/addons/$NAME/bin/release/*.aar classes.jar && unzip -q -o classes.jar -d cls && cd ..
           grep -rhoa '"\?[a-z]\+_[a-z_]\+"\?' aar/cls | tr -d '"' | grep -E 'price|product|purchase|acknowledg|response|offer|token|state|order' | sort -u | head -80
 
+      - name: Google's AdMob plugin (the ad revive, godot/scripts/admob_ads.gd; only with the admob switch)
+        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        run: |
+          set -e
+          # (Poing Studios' godot-admob-plugin, release v5.1.0 (its commit 615974e9f66921a54e3c71c33db0856bdbf19d13): the editor
+          # plugin, addons/admob, and its Android side built by its makers for Godot 4.7.2; each file checked against its sha256)
+          V=v5.1.0
+          BASE=https://github.com/poingstudios/godot-admob-plugin/releases/download/$V
+          curl -sSLf -o admob.zip "$BASE/poing-godot-admob-$V.zip"
+          curl -sSLf -o admob-android.zip "$BASE/android-template-v4.7.2.zip"
+          echo "8c53ff52719edf6a81cc7d32a9cdaad2d9e11693c85faca25008a1c19355726f  admob.zip" | sha256sum -c -
+          echo "f7fdf644d50c0e231d8f02ae044057e489d0bcafcf50e908a4858477e7ee05ee  admob-android.zip" | sha256sum -c -
+          mkdir -p admob godot/addons
+          unzip -q admob.zip -d admob
+          cp -r admob/poing-godot-admob/addons/admob godot/addons/admob
+          mkdir -p godot/addons/admob/android/bin godot/addons/admob/ios/bin
+          unzip -q admob-android.zip -d godot/addons/admob/android/bin
+          # (no iPhone side here: marked as there, so that the editor does not fetch it unpinned as it starts)
+          printf 'const VERSION := "5.1.0"\n' > godot/addons/admob/ios/bin/package.gd
+          cat godot/addons/admob/plugin.cfg godot/addons/admob/android/bin/package.gd
+          ls godot/addons/admob/android/bin/ads/libs
+          # (switched on beside Google Play's billing plugin; Google's own TEST app id until launch: his own is made in AdMob,
+          # docs/publishing/ADMOB.md, and goes here then)
+          python3 - <<'PY'
+          import re
+          p = 'godot/project.godot'
+          s = open(p).read()
+          cfg = '"res://addons/admob/plugin.cfg"'
+          m = re.search(r'^enabled=PackedStringArray\((.*)\)$', s, flags=re.M)
+          if m:
+              items = [x for x in m.group(1).split(', ') if x]
+              items.append(cfg)
+              s = s[:m.start()] + 'enabled=PackedStringArray(%s)' % ', '.join(items) + s[m.end():]
+          else:
+              s += '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' % cfg
+          s += '\n[admob]\n\ngeneral/android/app_id="ca-app-pub-3940256099942544~3347511713"\n'
+          open(p, 'w').write(s)
+          PY
+          tail -12 godot/project.godot
+
       - name: The game's upload key (his, from the repository's secret PLAY_UPLOAD_KEY), else a key for this run only
         env:
           PLAY_UPLOAD_KEY: ${{ secrets.PLAY_UPLOAD_KEY }}
@@ -144,6 +193,12 @@ jobs:
           ./godot-bin --headless --path godot --script res://scripts/ci_play_shop.gd 2>&1 | grep -E "PLAY_SHOP|ERROR|Error" | head -20
           ./godot-bin --headless --path godot --script res://scripts/ci_play_shop.gd > /dev/null 2>&1
 
+      - name: The game's side of the ads loads (scripts/admob_ads.gd, with the AdMob plugin there)
+        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        run: |
+          ./godot-bin --headless --path godot --script res://scripts/ci_admob.gd 2>&1 | grep -E "ADMOB|ERROR|Error" | head -20
+          ./godot-bin --headless --path godot --script res://scripts/ci_admob.gd > /dev/null 2>&1
+
       - name: The Play bundle
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/run.keystore
@@ -160,6 +215,17 @@ jobs:
           grep -nE "compileSdk|targetSdk|minSdk|versions" godot/android/build/config.gradle | head -20 || true
           ls -la build
           exit $code
+
+      - name: AdMob in the bundle (with the admob switch)
+        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        run: |
+          # (the plugin's own side and Google's ads library among the app's code, and Google's test app id in its manifest)
+          rm -rf aab && mkdir aab && cd aab && unzip -q ../build/Wordsmith.aab 'base/dex/*' 'base/manifest/*'
+          A=$(cat base/dex/*.dex | strings | grep -c "poingstudios" || true)
+          G=$(cat base/dex/*.dex | strings | grep -c "libraries/ads/mobile/sdk" || true)
+          I=$(grep -ac "com.google.android.gms.ads.APPLICATION_ID" base/manifest/AndroidManifest.xml || true)
+          echo "the plugin's code: $A; Google's ads library: $G; the app id in the manifest: $I"
+          test "$A" -gt 0 && test "$G" -gt 0 && test "$I" -gt 0
 
       - name: How big, and what is in it
         run: |

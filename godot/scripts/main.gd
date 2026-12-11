@@ -737,6 +737,8 @@ var _companions = null
 var _foe = null
 ## (the small map top right, the large one and the pause panel: minimap.gd)
 var _mini
+## (THE AD REVIVE, ad_revive.gd: made only with its switch on; else null)
+var _revive = null
 var _veil: ColorRect
 var _curtain: ColorRect
 var _going := false
@@ -1367,6 +1369,12 @@ func _ready() -> void:
 	mini.hud = hud
 	layer.add_child(mini)
 	_mini = mini
+	# (THE AD REVIVE, off till his yes to its pictures: ad_revive.gd AD_REVIVE; `--adrevive=1` on for a run. Off, nothing of it made)
+	if preload("res://scripts/ad_revive.gd").switched(self):
+		_revive = preload("res://scripts/ad_revive.gd").new()
+		_revive.main = self
+		_revive.hud = hud
+		layer.add_child(_revive)
 	# (TOUCH, for a phone: the stick, the thumb's taps, holds and swipes; touches on the screen's own things as presses)
 	if _touch == null:
 		_touch = preload("res://scripts/touch.gd").new()
@@ -1828,7 +1836,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv]:
+	for c in [_hud, _mini, _inv, _revive]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -2976,7 +2984,9 @@ func _input(event: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
-		_fallen(dt)
+		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
+		if _revive == null or not _revive.holds(dt):
+			_fallen(dt)
 	# (DELVE DEEPER: the record stone's ask, waiting for its second press)
 	# (THE UNIQUE WEAPON IN HIS HAND drawn as itself: hero.gd dress)
 	if hero != null and loot != null and not hero.arts.is_empty():
@@ -4995,6 +5005,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE HEROES FOR SALE: check_paid.gd, the cards with the shop's stand-in)
 	if _arg("only") == "paid":
 		await preload("res://scripts/check_paid.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE AD REVIVE: check_adrevive.gd, the ad a stand-in; with --adrevive=1 (or 0, the switch off) --ad=fake --shop=fake)
+	if _arg("only") == "adrevive":
+		await preload("res://scripts/check_adrevive.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE IPHONE SHOP: check_iosshop.gd, Apple's side a stand-in; with --shop=fake --iosshop=1 for the cards' picture)
@@ -9978,6 +9993,20 @@ func _fallen(dt: float) -> void:
 	var press := _fell_for > 0.4 and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("interact") or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE))
 	if _fell_for >= FALL_SEEN or press:
 		_mini.show_panel("death")
+
+
+## THE AD REVIVE (ad_revive.gd): as its question comes up, the save as this fall will leave it (as _fallen writes it: a Normal hero
+## as he will wake, a Hardcore hero gone, counted among the fallen), so that closing the game on the question, or while the ad plays,
+## is the fall and not a way round it. Got back up, the run is saved again as it stands (save_now).
+func revive_hold_save() -> void:
+	if not saving:
+		return
+	var w := will_wake()
+	if not w:
+		deaths += 1
+	Save.write(self, wake_save() if w else null)
+	if not w:
+		deaths -= 1
 
 
 ## What the screen says (ui/panels.ts drawDeath): its title, its rows, its line of what it cost or what is kept, its button.

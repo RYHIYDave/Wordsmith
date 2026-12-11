@@ -10,6 +10,11 @@
 # THE IPHONE SHOP (godot/scripts/apple_shop.gd): Apple's purchase system, StoreKit 2, through the plugin "Godot iOS plugin for
 # In-App purchase" (hrk4649/godot_ios_plugin_iap, MIT), built here at a pinned commit against Godot 4.7.2's own source (a pinned
 # commit too) and put into the app; the game uses it only with shop.gd's IOS_SHOP on.
+# THE AD REVIVE (godot/scripts/ad_revive.gd, admob_ads.gd): Google AdMob on the iPhone, through Poing Studios' godot-admob-plugin
+# v5.1.0 (MIT), its release's files pinned by their sha256; Google's ads library and its consent tool (UMP) brought in by Xcode
+# from Google's own Swift packages at the versions the plugin names (Google Mobile Ads 13.9.0, UMP 3.1.0); Apple's "Allow
+# tracking?" line (NSUserTrackingUsageDescription) in the app's Info.plist, for UMP to ask. ONLY WITH THE `admob` SWITCH, started
+# by hand: off (as on every push), the app is built as before. The game's own switch, AD_REVIVE, stays off in either.
 # Runs when this file or .github/ios_build.txt changes on the branch, or by hand.
 name: iPhone build
 
@@ -23,6 +28,10 @@ on:
         description: 'Send the build to TestFlight (only ever a build of main)'
         type: boolean
         default: true
+      admob:
+        description: 'Build Google AdMob into the app (the ad revive; Google test ads only)'
+        type: boolean
+        default: false
 
 jobs:
   ios:
@@ -128,6 +137,55 @@ jobs:
           PY
           grep -nE "app_store_team_id|application/version|additional_plist" godot/export_presets.cfg | sed -E 's/team_id="[A-Z0-9]+"/team_id="(set)"/'
 
+      - name: Google's AdMob plugin (the ad revive, godot/scripts/admob_ads.gd; only with the admob switch)
+        if: github.event_name == 'workflow_dispatch' && inputs.admob
+        run: |
+          set -e
+          # (Poing Studios' godot-admob-plugin, release v5.1.0 (its commit 615974e9f66921a54e3c71c33db0856bdbf19d13): the editor
+          # plugin, addons/admob, and its iPhone side built by its makers for Godot 4.7.2; each file checked against its sha256)
+          V=v5.1.0
+          BASE=https://github.com/poingstudios/godot-admob-plugin/releases/download/$V
+          curl -sSLf -o admob.zip "$BASE/poing-godot-admob-$V.zip"
+          curl -sSLf -o admob-ios.zip "$BASE/ios-template-v4.7.2.zip"
+          echo "8c53ff52719edf6a81cc7d32a9cdaad2d9e11693c85faca25008a1c19355726f  admob.zip" | shasum -a 256 -c -
+          echo "6e7f1c807761f9c0ad45d335ac4c74acd4bba7a31f9e1c7cd16a5220010cce71  admob-ios.zip" | shasum -a 256 -c -
+          mkdir -p admob godot/addons
+          unzip -q admob.zip -d admob
+          cp -R admob/poing-godot-admob/addons/admob godot/addons/admob
+          mkdir -p godot/addons/admob/ios/bin godot/addons/admob/android/bin
+          unzip -q admob-ios.zip -d godot/addons/admob/ios/bin
+          # (no Android side here: marked as there, so that the editor does not fetch it unpinned as it starts)
+          printf 'const VERSION := "5.1.0"\n' > godot/addons/admob/android/bin/package.gd
+          cat godot/addons/admob/plugin.cfg godot/addons/admob/ios/bin/package.gd
+          ls godot/addons/admob/ios/bin/ads/libs
+          # (switched on; Google's own TEST app id until launch (his own is made in AdMob, docs/publishing/ADMOB.md, and goes here
+          # then); and the line Apple's tracking question shows, added to the app's Info.plist after what is there)
+          python3 - <<'PY'
+          import re
+          p = 'godot/project.godot'
+          s = open(p).read()
+          cfg = '"res://addons/admob/plugin.cfg"'
+          m = re.search(r'^enabled=PackedStringArray\((.*)\)$', s, flags=re.M)
+          if m:
+              items = [x for x in m.group(1).split(', ') if x]
+              items.append(cfg)
+              s = s[:m.start()] + 'enabled=PackedStringArray(%s)' % ', '.join(items) + s[m.end():]
+          else:
+              s += '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' % cfg
+          s += '\n[admob]\n\ngeneral/ios/app_id="ca-app-pub-3940256099942544~1458002511"\n'
+          open(p, 'w').write(s)
+          p = 'godot/export_presets.cfg'
+          s = open(p).read()
+          att = ('<key>NSUserTrackingUsageDescription</key><string>Your answer lets the ads you choose to watch in Wordsmith be '
+                 'picked for you. The game plays the same either way.</string>')
+          m = re.search(r'^application/additional_plist_content="(.*)"$', s, flags=re.M)
+          assert m, 'no additional_plist_content'
+          s = s[:m.start()] + 'application/additional_plist_content="%s%s"' % (m.group(1), att) + s[m.end():]
+          open(p, 'w').write(s)
+          PY
+          tail -8 godot/project.godot
+          grep -n "additional_plist" godot/export_presets.cfg
+
       - name: The Xcode project
         run: |
           G=./Godot.app/Contents/MacOS/Godot
@@ -142,6 +200,19 @@ jobs:
           grep -c "ios-in-app-purchase" build/ios/Wordsmith.xcodeproj/project.pbxproj
           grep -q "ios-in-app-purchase" build/ios/Wordsmith.xcodeproj/project.pbxproj
           $G --headless --path godot --check-only --script res://scripts/apple_shop.gd 2>&1 | grep -E "ERROR|Error" && exit 1 || echo "apple_shop.gd: reads"
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.admob }}" = "true" ]; then
+            # (AdMob: the game's side of it loads with the plugin there; Google's packages and the plugin in the Xcode project)
+            $G --headless --path godot --script res://scripts/ci_admob.gd 2>&1 | grep -E "ADMOB|ERROR|Error" | head -20
+            $G --headless --path godot --script res://scripts/ci_admob.gd > /dev/null 2>&1
+            grep -E "ERROR|AdMob" export.log | head -20 || true
+            ls build/ios
+            grep -c "poing-godot-admob" build/ios/Wordsmith.xcodeproj/project.pbxproj
+            grep -lr --include='*.swift' --include='*.pbxproj' "swift-package-manager-google-mobile-ads" build/ios | head -5
+            PL=$(find build/ios -maxdepth 2 -name '*Info.plist' | head -1)
+            echo "Info.plist: $PL"
+            grep -c "GADApplicationIdentifier" "$PL"
+            grep -c "NSUserTrackingUsageDescription" "$PL"
+          fi
 
       - name: The app archived (built for the iPhone, not yet signed)
         env:
@@ -162,6 +233,15 @@ jobs:
           N=$(strings "$APP/$(basename "$APP" .app)" | grep -c "IOSInAppPurchase" || true)
           echo "IOSInAppPurchase in the app: $N"
           test "$N" -gt 0
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.admob }}" = "true" ]; then
+            # (AdMob linked into the app: the plugin's side, Google's ads library and its consent tool)
+            P=$(strings "$APP/$(basename "$APP" .app)" | grep -c "PoingGodotAdMob" || true)
+            A=$(strings "$APP/$(basename "$APP" .app)" | grep -c "GADMobileAds" || true)
+            U=$(strings "$APP/$(basename "$APP" .app)" | grep -c "UMPConsentInformation" || true)
+            echo "PoingGodotAdMob: $P, GADMobileAds: $A, UMPConsentInformation: $U"
+            ls "$APP/Frameworks" 2>/dev/null || true
+            test "$P" -gt 0
+          fi
 
       - name: Signed by his team and sent to TestFlight (main only)
         if: env.HAS_KEY == 'yes' && env.SEND == 'yes' && github.ref == 'refs/heads/main'
