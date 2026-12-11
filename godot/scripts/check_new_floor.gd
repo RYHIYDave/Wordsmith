@@ -1,12 +1,14 @@
 ## A FLOOR LAID NEW ON EACH VISIT: ITS CHECK AND PICTURES (`--only=newfloor --shots=<dir>`; new_floor.gd, main.gd NEW_FLOOR; the plan:
-## docs/design/floor_each_visit.md). Floors 1 to 5, each laid from its several layings (assets/newfloor/layouts.json).
+## docs/design/floor_each_visit.md). Floors 1 to 5 and 8, each laid from its several layings (assets/newfloor/layouts.json).
 ## 1. THE SWITCH OFF (`--newfloor=0`; committed ON at his yes, 11 Dec 2026): each floor come onto twice is today's, its files and its
-##    look today's (floor1v4, floor2v3, floor3v4, floor4v4, floor5v4), its tiles those of today's files, and no number drawn for its laying.
+##    look today's (floor1v4, floor2v3, floor3v4, floor4v4, floor5v4, floor8v3), its tiles those of today's files, and no number drawn for its laying.
 ## 2. THE LAYINGS, from their files: at least four of each floor (today's and three), each with its files and its look, each a floor
 ##    of its own (no two the same tiles); and each with the floor's own pieces as today's has them (its set rooms, its kinds of doors
 ##    and gates, its levers, the boss's hall and gate, the furnace and the Stoker's arena, the cell row, the waypoint, the fallen
 ##    wordsmith, the stairwell's places, floor 1's gate up to the town; floor 4's diggers' breach and its two rooms, the room that
-##    locks; floor 5's temple, the keys its door needs, the keybearers' ground, the bone heaps).
+##    locks; floor 5's temple, the keys its door needs, the keybearers' ground, the bone heaps; floor 8 (open ground): its land,
+##    its strongholds (holds.json, as many as today's, each hall's look), the Cantor's ground (boss.json: his kind, his hall's
+##    size as today's)).
 ## 3. THE SWITCH ON, IN THE GAME: each floor come onto VISITS times from town. Each visit: one of its layings, never the one before;
 ##    its files and look that laying's; the hero set down on ground he may stand on; THE FIXED PIECES THERE (the boss of today's kind,
 ##    the Stoker and the furnace on floor 3, the cell row's turnkey on floor 2, the fallen wordsmith on floor 1) AND REACHED on foot
@@ -14,7 +16,9 @@
 ##    fallen wordsmith, the Stoker's crank, floor 1's gate up to the town, floor 3's door out the back; floor 4: the diggers' breach
 ##    laid (its mouth, its pass-by and gallery, the lesser fleshmancer at his heap, the miners' strongbox), the room that locks, the
 ##    lever's gated room, the cave out of the boss's hall; floor 5: the temple's chained door and its rooms, the two keybearers on
-##    their ground before it, the Fleshmancer's bone heaps, the cage up the shaft, the room that locks; NO CHEST OUT OF REACH; no
+##    their ground before it, the Fleshmancer's bone heaps, the cage up the shaft, the room that locks; floor 8: the second hollow,
+##    the Cantor in his ground, each stronghold's gate's foot, altar, guards' places and yard, and through its gate its hall from
+##    where he comes in to where its fight stands, the waypoint; laid in under LAID_MS (open floors); NO CHEST OUT OF REACH; no
 ##    monster out of reach. Over the visits at least three layings. How long laying the floor took (the place laid and he set in it).
 ## 4. A FLOOR STAYS THE SAME WHILE HE IS ON IT (each floor): a while on it, the same laying; the save keeps its name with the visit's
 ##    number, and a game brought back onto that floor lays it again, its tiles that laying's.
@@ -26,8 +30,10 @@ const Main := preload("res://scripts/main.gd")
 const NewFloor := preload("res://scripts/new_floor.gd")
 const Save := preload("res://scripts/save.gd")
 
-const FLOORS := [1, 2, 3, 4, 5]
-const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "floor5v4"}
+const FLOORS := [1, 2, 3, 4, 5, 8]
+const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "floor5v4", 8: "floor8v3"}
+## (an open floor, 6 to 10, laid in at most this, ms: the place laid and he set in it)
+const LAID_MS := 1500
 const VISITS := 6
 const LEAST := 4
 
@@ -84,6 +90,22 @@ func _pieces(L: Dictionary) -> Dictionary:
 		"breachRooms": _breach_rooms(L), "locks": (L["rooms"] as Array).filter(func(r): return bool(r.get("locks", false))).size(),
 		"templeNeed": int((L["temple"] as Dictionary).get("need", 0)) if L.get("temple") is Dictionary else 0, "keyGate": L.get("keyGate") != null,
 		"heaps": (L["heaps"] as Array).size() if L.get("heaps") is Array else 0}
+
+
+## An open floor's own pieces from its files: its land's kind and areas (not the way's own), its strongholds, its boss's ground
+## (his kind and his hall's size: the Cantor's hall as today's on floor 8).
+func _outdoor(nm: String) -> Dictionary:
+	var land: Dictionary = _json("res://assets/%s/land.json" % nm) if FileAccess.file_exists("res://assets/%s/land.json" % nm) else {}
+	var roles := {}
+	for a in land.get("areas", []):
+		if str(a["role"]) != "path":
+			roles[str(a["role"])] = int(roles.get(str(a["role"]), 0)) + 1
+	var out := {"land": str(land.get("kind", "")), "roles": roles, "holds": (_json("res://assets/%s/holds.json" % nm)["holds"] as Array).size()}
+	if FileAccess.file_exists("res://assets/%s/boss.json" % nm):
+		var bj: Dictionary = _json("res://assets/%s/boss.json" % nm)
+		var a: Dictionary = bj.get("area", {})
+		out["bossGround"] = "%s, %sx%s" % [bj.get("kind"), a.get("rx"), a.get("ry")]
+	return out
 
 
 func _breach_rooms(L: Dictionary) -> Array:
@@ -208,6 +230,14 @@ func run(main, hero, dir: String) -> void:
 			if f == 2:
 				for s in ["_keep.json", "_cover.json", "_gate.json", "_tops.json", "_rock.json", "_cliff.json"]:
 					need.append("res://assets/looks/%s%s" % [nm, s])
+			# (the open floors: the files today's has (its strongholds, its land, its boss's ground) and each stronghold's hall's look)
+			if f >= 6:
+				for s in ["holds.json", "land.json", "boss.json"]:
+					if FileAccess.file_exists("res://assets/%s/%s" % [TODAY[f], s]):
+						need.append("res://assets/%s/%s" % [nm, s])
+				var hq := (_json("res://assets/%s/holds.json" % TODAY[f])["holds"] as Array).size()
+				for q in hq:
+					need.append_array(["res://assets/looks/%s_hold%d.json" % [nm, q], "res://assets/looks/%s_hold%d.png" % [nm, q]])
 			var missing := need.filter(func(p): return not FileAccess.file_exists(p))
 			var L: Dictionary = _json("res://assets/%s/layout.json" % nm) if missing.is_empty() or FileAccess.file_exists(need[0]) else {}
 			var P := _pieces(L) if not L.is_empty() else {}
@@ -215,6 +245,12 @@ func run(main, hero, dir: String) -> void:
 			for k in P0:
 				if not P.has(k) or str(P[k]) != str(P0[k]):
 					diff.append("%s %s (today %s)" % [k, str(P.get(k)), str(P0[k])])
+			if f >= 6 and missing.is_empty():
+				for k in _outdoor(TODAY[f]):
+					var o0 = _outdoor(TODAY[f])[k]
+					var o1 = _outdoor(nm)[k]
+					if str(o0) != str(o1):
+						diff.append("%s %s (today %s)" % [k, str(o1), str(o0)])
 			var hs := _hash(L.get("tiles", []))
 			var twin: String = hashes.get(hs, "")
 			hashes[hs] = nm
@@ -436,6 +472,42 @@ func run(main, hero, dir: String) -> void:
 						fixed.append("the cage up the shaft")
 				else:
 					problems.append("no shaft")
+			if f == 8:
+				var land: Dictionary = _json("res://assets/%s/land.json" % nm)
+				var areas: Array = land.get("areas", [])
+				var hollow := -1
+				for i in areas.size():
+					if str(areas[i]["role"]) == "lair":
+						hollow = i
+				if hollow < 0 or not _near(got, w, hh, _v(areas[hollow]["blob"]), 2):
+					problems.append("the second hollow missing or out of reach")
+				else:
+					fixed.append("the second hollow")
+				var bj: Dictionary = _json("res://assets/%s/boss.json" % nm)
+				if str(bj.get("kind", "")) != boss_kind or bosses.size() != 1 or bosses[0].world.distance_to(_v(bj["area"])) > float(bj["area"]["rx"]) + 2.0:
+					problems.append("the boss's ground: %s, he at %s" % [bj.get("kind"), bosses[0].world if bosses.size() == 1 else "?"])
+				else:
+					fixed.append("the %s in his ground (%sx%s)" % [boss_kind, bj["area"]["rx"], bj["area"]["ry"]])
+				var HQ: Dictionary = _json("res://assets/%s/holds.json" % nm)
+				for q in HQ["holds"]:
+					var qn := int(q["n"])
+					var spots := {"gate's foot": Vector2(float(q["gx"]) + 0.5, float(q["gy"]) + 0.5), "altar": _v(q["altar"])}
+					for gi in (q["guards"] as Array).size():
+						spots["guard %d's place" % gi] = _v(q["guards"][gi])
+					if int(q.get("yard", -1)) >= 0 and int(q["yard"]) < areas.size():
+						spots["yard"] = _v(areas[int(q["yard"])]["blob"])
+					for sk in spots:
+						if not _near(got, w, hh, spots[sk], 2):
+							problems.append("stronghold %d's %s out of reach" % [qn, sk])
+					# (through its gate: its hall, from where he comes in to where its fight stands)
+					var hall_walk: PackedByteArray = M.map.walk.duplicate()
+					var hall := _dist(hall_walk, w, hh, Vector2i(int(floor(float(q["entry"]["x"]))), int(floor(float(q["entry"]["y"])))))
+					if not _near(hall, w, hh, _v(q["fight"]), 1):
+						problems.append("stronghold %d's hall: its fight out of reach from where he comes in" % qn)
+					else:
+						fixed.append("stronghold %d (its gate's foot, altar, guards, yard, and its hall through its gate)" % qn)
+				if ms > LAID_MS:
+					problems.append("laid in %d ms (at most %d)" % [ms, LAID_MS])
 			# (no chest out of reach; no monster)
 			var chests := 0
 			for p in L.get("props", []):
