@@ -957,8 +957,24 @@ export type View = 'side' | 'front' | 'back';
 export const GRID = Math.sqrt(2 / 3);
 
 /** Where a point of the figure is seen: across and down the picture from the figure's place on the floor, and how near the eye it is. */
-export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL'): readonly [number, number, number] {
+/**
+ * THE FOUR SIDES BETWEEN (a monster or boss painted from all EIGHT, art/mob_sides.ts; the owner's words, 8 Dec 2026: “I want all
+ * mobs to have 4 real paintings for directions, and bosses to have 8”): the figure turned on the floor so many degrees from
+ * `front` (as art/sides_more.ts MORE_TURN turns a hero) and seen as `front` is: `toward` faces straight down the screen,
+ * `sideL` left along it, `away` straight up it, `sideR` right along it. Never another side in a mirror: what is in his right
+ * hand stays in his right.
+ */
+export type TurnView = 'toward' | 'sideL' | 'away' | 'sideR';
+export const TURN_OF: Readonly<Record<TurnView, number>> = { toward: -45, sideL: -135, away: 135, sideR: 45 };
+
+export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL' | TurnView): readonly [number, number, number] {
   if (view === 'side') return [p[0], -p[2], -p[1]];
+  if (view === 'toward' || view === 'sideL' || view === 'away' || view === 'sideR') {
+    const r = (TURN_OF[view] * Math.PI) / 180;
+    const c = Math.cos(r);
+    const n = Math.sin(r);
+    return project([p[0] * c - p[1] * n, p[0] * n + p[1] * c, p[2]], 'front');
+  }
   // (THE GAME'S OTHER TWO FACINGS, TURNED ROUND, NOT FLIPPED (the owner's words, 12 Nov 2026, of the endless boss: “I see his staff
   // swapping hands.  It’s gonna have to get unmirrored at some point”): the figure turned on the floor to face down and to the left
   // (`frontL`), or up and to the left (`rearL`), and seen so, not its other facing in a mirror: what is in his right hand stays in

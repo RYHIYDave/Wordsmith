@@ -27,12 +27,12 @@ import { Px, rgba } from '../engine/px';
 import { INK, RIM_ALPHA, edge, hash } from './kit';
 import type { Ramp, V } from './kit';
 import { add, cross, dot, lerp3, mul, norm, project, sub } from './skeleton';
-import type { Build, Skeleton, Solid, V3 } from './skeleton';
+import type { Build, Skeleton, Solid, TurnView, V3 } from './skeleton';
 
 /** One of the game's two views of a figure (the other two are these in a mirror). */
 export type GameView = 'front' | 'back';
 /** A view a figure is painted in: one of the game's two, or `rear`, its back as the camera truly sees it (skeleton.ts `project`), for a figure whose back pictures are painted so (`Mob.trueBack`); or `frontL` and `rearL`, the game's other two facings turned round, not flipped (skeleton.ts `project`), for one whose mirror would put what he holds in his other hand. */
-export type PaintView = GameView | 'rear' | 'frontL' | 'rearL';
+export type PaintView = GameView | 'rear' | 'frontL' | 'rearL' | TurnView;
 
 /**
  * The canvas a hero on bones is painted on, and where on it the floor under them is. It is

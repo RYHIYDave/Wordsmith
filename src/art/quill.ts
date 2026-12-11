@@ -20,7 +20,7 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import { paintBits } from './new_mobs3';
 import type { Bit, Put } from './new_mobs3';
 import { stage } from './skin';
-import type { GameView, Skin, Stage } from './skin';
+import type { GameView, PaintView, Skin, Stage } from './skin';
 import type { V3 } from './skeleton';
 import { INK, STEEL, WHITE, inkSkin, leafSkin } from './pair_skins';
 import { KN, KV, shake, shreds, sm } from './scraper';
@@ -809,7 +809,7 @@ function quillBits(P: QlPose, put: Put): void {
 }
 
 /** One frame of the Quill: `which` (stand, for now), `t` seconds in, from in front or behind. */
-export function quillPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function quillPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   const st = stage(view, QL_CANVAS.ax, QL_CANVAS.ay, QL_CANVAS);
   const P = poseOf(which, t);
   const bits: Bit[] = [];
@@ -831,7 +831,7 @@ function laid(px: Px, st: Stage, p: V3, col: string, size: number): void {
   const yi = Math.round(y - size / 2);
   for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) if (xi + dx >= 0 && yi + dy >= 0 && xi + dx < px.w && yi + dy < px.h) px.set(xi + dx, yi + dy, col);
 }
-export function quillFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function quillFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(quillPainted(which, t, view), which === 'dying' ? null : QL_AURA, QL_CANVAS.ax, QL_CANVAS.ay);
 }
 export function quillSolids(which: string, t: number): Bit[] {
@@ -862,7 +862,12 @@ export function quillLong(which: string): number {
 }
 /** THE QUILL, as the game holds a monster's pictures: its stand and wade; its nib stab the attack; ink lines, taking off, flying (a loop), landing, writing (a loop) and its half of the Palimpsest (`swoop`) its moves; struck; its death. */
 export function makeQuillArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  return { front: quillSet('front'), back: quillSet('back') };
+}
+/** Its pictures from one side (art/mob_sides.ts: `front` and `back` the game's two as ever; the others truly turned). */
+export function quillSet(view: PaintView): AnimSet {
+  {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => quillFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -892,5 +897,6 @@ export function makeQuillArt(): ActorArt {
       },
     };
   };
-  return { front: set('front'), back: set('back') };
+  return set(view);
+  }
 }

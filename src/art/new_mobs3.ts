@@ -62,7 +62,7 @@ import { SKELETON3_BODY } from './monster_bones3';
 import { CANVAS3, band, ball, cloth, eyesToward, laidAlong, mid, rod, stage, thread, toneOf, wornOn } from './skin';
 import type { ClothLook, GameView, PaintView, Ring, Sheet, Skin, Stage } from './skin';
 import { GRID, about, add, aimFor, bonesAt, buildOf, cross, dot, elbowFor, heading, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
-import type { Bones, Build, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import type { Bones, Build, Key3, Motion, Posed, Skeleton, TurnView, V3 } from './skeleton';
 import { ENEMIES8 } from './enemies8';
 
 /** THE SWITCH, OFF. Nothing of the game reads this file; a chat that puts these monsters in, on the owner's yes, does it behind this. */
@@ -657,14 +657,17 @@ function moveOf(mob: Mob, which: MobAct | string): MobMove {
 }
 
 /** ONE FRAME of a monster's move, seen from in front or from behind, with its pink edge (or `rim`). */
+/** A side a monster is painted from: the game's two (`back` as the game has always had it), the two more of a monster painted from FOUR (`frontL`, `rearL`, each truly turned), and the four between of one painted from EIGHT (art/mob_sides.ts). */
+export type SideView = GameView | 'frontL' | 'rearL' | TurnView;
 /** The view a monster's pictures for one of the game's two are painted in (`trueBack`). */
 export function paintViewOf(mob: Mob, view: GameView): GameView | 'rear' {
   return view === 'back' && mob.trueBack ? 'rear' : view;
 }
-export function paintMob(mob: Mob, which: MobAct | string, t: number, view: GameView | 'frontL' | 'rearL', rim: string | null = ENEMY_RIM): Painted {
+export function paintMob(mob: Mob, which: MobAct | string, t: number, view: SideView, rim: string | null = ENEMY_RIM): Painted {
   const can = canvasOf(mob);
-  // (`frontL` and `rearL`: the game's other two facings turned round, not flipped (skeleton.ts `project`))
-  const st = stage(view === 'frontL' || view === 'rearL' ? view : paintViewOf(mob, view), can.ax, can.ay, can);
+  // (`frontL` and `rearL`: the game's other two facings turned round, not flipped (skeleton.ts `project`); and the four between,
+  // for a figure painted from eight sides (art/mob_sides.ts))
+  const st = stage(view === 'front' || view === 'back' ? paintViewOf(mob, view) : view, can.ax, can.ay, can);
   const mv = moveOf(mob, which);
   const m = momentOf(mob, mv, t, which === 'attack' ? mob.hit : mv.blurAt);
   const bits = mob.bits(st, m);
@@ -861,9 +864,9 @@ function bitsThen(mob: Mob, st: Stage, t: number, side = ''): Bit[] {
 }
 
 /** A MONSTER OF BONES `k` OF THE WAY THROUGH ITS DEATH: the bones give way, then each piece lets go and falls to lie on the floor. */
-function fallApart(mob: Mob, k: number, view: GameView): Painted {
+function fallApart(mob: Mob, k: number, view: SideView): Painted {
   const can = canvasOf(mob);
-  return fallApartOn(mob, k, stage(paintViewOf(mob, view), can.ax, can.ay, can), '');
+  return fallApartOn(mob, k, stage(view === 'front' || view === 'back' ? paintViewOf(mob, view) : view, can.ax, can.ay, can), '');
 }
 /**
  * THE SAME, ON A STAGE GIVEN (a figure painted from eight sides, its stage turned for the side: art/cell_row_figs.ts), `side` naming
@@ -3849,8 +3852,9 @@ export function makeMarksmanArt3(pace = MARKSMAN.pace): ActorArt {
 export const NEW_MOBS_LIST: ReadonlyArray<Mob> = [SHADE, BONEWARD, GOLEM];
 
 /** A monster `k` of the way through its death (0: as the blow fell; 1: what is left). */
-export function deathOfMob(mob: Mob, k: number, view: GameView): Painted {
-  return mob.id === 'shade' ? shadeDeath(k, view) : fallApart(mob, k, view);
+export function deathOfMob(mob: Mob, k: number, view: SideView): Painted {
+  if (mob.id === 'shade') return shadeDeath(k, view === 'front' || view === 'back' ? view : view === 'rearL' || view === 'away' || view === 'sideL' ? 'back' : 'front');
+  return fallApart(mob, k, view);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3866,13 +3870,13 @@ export function walkFpsAt(mob: Mob, pace: number): number {
 }
 
 /** A frame as the game holds it: cut down to the figure, with its lights and its pool of light. */
-function frameOf3(mob: Mob, which: MobAct | string, t: number, view: GameView | 'frontL' | 'rearL'): Sprite {
+function frameOf3(mob: Mob, which: MobAct | string, t: number, view: SideView): Sprite {
   const can = canvasOf(mob);
   return toSprite(paintMob(mob, which, t, view), mob.aura, can.ax, can.ay);
 }
 
 /** A monster on the bones as the game holds a monster's pictures, one facing: its stand, its walk, its attack and its other moves, struck, its death. */
-export function mobSet(mob: Mob, view: GameView | 'frontL' | 'rearL', pace: number): AnimSet {
+export function mobSet(mob: Mob, view: SideView, pace: number): AnimSet {
   const idle = lazyFrames(mob.idleFrames, (i) => frameOf3(mob, 'stand', i / mob.idleFps, view));
   const walk = lazyFrames(mob.walkFrames, (i) => frameOf3(mob, 'walk', i / mob.walkFps, view));
   const keys = mob.attack.motion.keys;
@@ -3883,7 +3887,7 @@ export function mobSet(mob: Mob, view: GameView | 'frontL' | 'rearL', pace: numb
   const dieN = Math.round(mob.dieTime * DEATH_FPS) + 1;
   // (a dying thing has no pool of light behind it, and no edge of light round it)
   const can = canvasOf(mob);
-  const die: Clip = { frames: lazyFrames(dieN, (i) => toSprite(deathOfMob(mob, i / (dieN - 1), view === 'frontL' ? 'front' : view === 'rearL' ? 'back' : view), null, can.ax, can.ay)), fps: DEATH_FPS };
+  const die: Clip = { frames: lazyFrames(dieN, (i) => toSprite(deathOfMob(mob, i / (dieN - 1), view), null, can.ax, can.ay)), fps: DEATH_FPS };
   const rn = Math.round(mob.reelTime * CLIP_FPS3) + 1;
   const reel: Clip = { frames: lazyFrames(rn, (i) => frameOf3(mob, 'reel', i / CLIP_FPS3, view)), fps: CLIP_FPS3 };
   const clips: NonNullable<AnimSet['clips']> = { attack, die, reel };
