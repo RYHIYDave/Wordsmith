@@ -37,6 +37,7 @@ const SIGHT := 9.0
 const PRESS := ["LEFT CLICK", "HOLD RIGHT CLICK", "SPACE"]
 ## (ui/guide.ts pressName, with a finger)
 const TOUCH_PRESS := ["TAP", "TAP + HOLD", "SWIPE"]
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 var main  # main.gd
 var use_t := 0.0
@@ -597,11 +598,13 @@ func press_name(i: int) -> String:
 	if i == 1:
 		var skills: Array = main._hud._skills() if main._hud != null else []
 		channel = skills.size() > 1 and str(skills[1].get("key", "")).begins_with("HOLD")
+	# (SWIPE+HOLD, switched on: the swipe move is a swipe that rests, A or Space held; swipe_hold.gd)
+	var sh: bool = i == 2 and SwipeHold.on
 	if _pad():
-		return ["RT", "HOLD LT" if channel else "LT", "A"][i]
+		return "HOLD A" if sh else ["RT", "HOLD LT" if channel else "LT", "A"][i]
 	if _touch():
-		return TOUCH_PRESS[i]
-	return ["LEFT CLICK", "HOLD RIGHT CLICK" if channel else "RIGHT CLICK", "SPACE"][i]
+		return "SWIPE + HOLD" if sh else TOUCH_PRESS[i]
+	return "HOLD SPACE" if sh else ["LEFT CLICK", "HOLD RIGHT CLICK" if channel else "RIGHT CLICK", "SPACE"][i]
 
 
 ## (ui/guide.ts 'move') The first prompt: how to walk.

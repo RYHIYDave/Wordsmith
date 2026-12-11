@@ -568,55 +568,61 @@ func film(main, hero, d: String) -> void:
 	T.on = true
 	T.set_mode("auto")
 	h.unhurt = true
-	# --- THE ROLL: the Warrior at level 1, three skeletons coming; he rolls out, across, back ---
-	M.set_class("warrior", true)
-	h.first_levels = true
-	_level(1)
-	_open_ground()
-	await _run(0.5)
-	var pack := _pack_near(h.world, 3, 3.5)
-	DirAccess.make_dir_recursive_absolute(dir + "/roll")
-	_film_n = 0
-	var plan := {12: Vector2(0, 1), 62: Vector2(1, -0.3), 112: Vector2(-1, -0.6)}
-	for f in 150:
-		if plan.has(f):
-			h.roll.cd = 0.0
-			h.auto_roll = h.world + (plan[f] as Vector2).normalized() * 3.0
-		await _grab("roll")
-	for m in pack:
-		m.world = Vector2(-50, -50)
-		m.state = "sleep"
-	# --- THE RANGER'S ROLL, in his own roll's pictures (a few frames) ---
-	M.set_class("ranger", true)
-	h.first_levels = true
-	_level(1)
-	_open_ground()
-	await _run(0.5)
-	h.auto_roll = h.world + Vector2(1, 0.4).normalized() * 3.0
-	await _run(0.12)
-	await M._snap(dir + "/roll_ranger.png")
-	await _run(0.6)
-	# --- EACH CLASS'S SWIPE+HOLD MOVE, at level 10, two skeletons ahead ---
-	for c in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]:
-		M.set_class(c, true)
+	# (--filmpart=turned: only the turned rolls and the trees; --filmclass=<class>: only that class's)
+	var part: String = M._arg("filmpart")
+	var only_c: String = M._arg("filmclass")
+	if part == "":
+		# --- THE ROLL: the Warrior at level 1, a skeleton coming; he rolls aside, past it, back ---
+		M.set_class("warrior", true)
 		h.first_levels = true
-		_level(10)
+		_level(1)
 		_open_ground()
-		await _run(0.4)
-		_clear_waits()
-		var two := _pack_near(h.world + Vector2(3.5, 0), 2, 0.8)
-		await _run(0.2)
-		h.auto_lunge = h.world + Vector2(1, 0) * 4.0
-		await _run(0.12)
-		await M._snap("%s/sh_%s_a.png" % [dir, c])
-		await _run(0.3)
-		await M._snap("%s/sh_%s_b.png" % [dir, c])
-		await _run(0.6)
-		for m in two:
+		await _run(0.5)
+		var pack := _pack_near(h.world + Vector2(3.5, -0.5), 1, 0.3)
+		DirAccess.make_dir_recursive_absolute(dir + "/roll")
+		_film_n = 0
+		var plan := {15: Vector2(0, 1), 65: Vector2(1, -0.4), 115: Vector2(-1, 0.2)}
+		for f in 150:
+			if plan.has(f):
+				h.roll.cd = 0.0
+				h.auto_roll = h.world + (plan[f] as Vector2).normalized() * 3.0
+			await _grab("roll")
+		for m in pack:
 			m.world = Vector2(-50, -50)
 			m.state = "sleep"
+		# --- THE RANGER'S ROLL, in his own roll's pictures (a few frames) ---
+		M.set_class("ranger", true)
+		h.first_levels = true
+		_level(1)
+		_open_ground()
+		await _run(0.5)
+		h.auto_roll = h.world + Vector2(1, 0.4).normalized() * 3.0
+		await _run(0.12)
+		await M._snap(dir + "/roll_ranger.png")
+		await _run(0.6)
+		# --- EACH CLASS'S SWIPE+HOLD MOVE, at level 10, two skeletons ahead ---
+		for c in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]:
+			M.set_class(c, true)
+			h.first_levels = true
+			_level(10)
+			_open_ground()
+			await _run(0.4)
+			_clear_waits()
+			var two := _pack_near(h.world + Vector2(3.5, 0), 2, 0.8)
+			await _run(0.2)
+			h.auto_lunge = h.world + Vector2(1, 0) * 4.0
+			await _run(0.12)
+			await M._snap("%s/sh_%s_a.png" % [dir, c])
+			await _run(0.3)
+			await M._snap("%s/sh_%s_b.png" % [dir, c])
+			await _run(0.6)
+			for m in two:
+				m.world = Vector2(-50, -50)
+				m.state = "sleep"
 	# --- THE TURNED ROLLS: each class with its stone, a skeleton in the way ---
 	for c in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]:
+		if only_c != "" and c != only_c:
+			continue
 		var td: Dictionary = Talents.ROLL_TWIGS[c]
 		M.set_class(c, true)
 		h.first_levels = true

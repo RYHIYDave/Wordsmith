@@ -38,6 +38,7 @@ const TURNED := {
 ## (the after-images: one every GHOST_EVERY s, each fading over GHOST_LIFE)
 const GHOST_EVERY := 0.045
 const GHOST_LIFE := 0.22
+const PUFF_LIFE := 0.3
 const CYAN := Color("#7af8f0")
 
 var h
@@ -55,6 +56,8 @@ var last_to := Vector2.ZERO
 ## (what is drawn with him: after-images {world, tex, off, scale, age, flip}; rings {world, age}; bombs {world, t, fuse})
 var ghosts: Array = []
 var rings: Array = []
+## (dust kicked up where the roll leaves the ground and where he comes up: {world, age}, a few motes spreading low and fading)
+var puffs: Array = []
 var bombs: Array = []
 var _ghost_in := 0.0
 var fx: Node2D
@@ -329,6 +332,9 @@ func _age(dt: float) -> void:
 	for r in rings:
 		r["age"] = float(r["age"]) + dt
 	rings = rings.filter(func(r): return float(r["age"]) < 0.35)
+	for p in puffs:
+		p["age"] = float(p["age"]) + dt
+	puffs = puffs.filter(func(p): return float(p["age"]) < PUFF_LIFE)
 	for b in bombs:
 		b["t"] = float(b["t"]) + dt
 		if float(b["t"]) >= float(b["fuse"]) and not b.has("gone"):
@@ -347,7 +353,7 @@ func _keep_ghost() -> void:
 
 
 func _dust(at: Vector2) -> void:
-	h._tell({"t": "burst", "x": at.x, "y": at.y, "r": 0.5, "el": "phys", "style": "land", "words": [], "n": 0, "echo": false})
+	puffs.append({"world": at, "age": 0.0})
 
 
 ## [list, frame, squash x, squash y, alpha] he is seen in while he rolls (hero.gd _show), or [] for his own.
@@ -401,6 +407,16 @@ class _Fx extends Node2D:
 			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
 			draw_arc(Vector2.ZERO, 22.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# (the dust: eight motes of the floor's own grey-brown, spreading low round the spot and fading)
+		for p in r.puffs:
+			var k: float = float(p["age"]) / PUFF_LIFE
+			var at: Vector2 = Iso.to_screen(p["world"].x, p["world"].y) - here
+			for i in 8:
+				var ang := TAU * float(i) / 8.0 + 0.4
+				var d := 6.0 + 16.0 * k
+				var q := at + Vector2(cos(ang) * d, sin(ang) * d * 0.5 - 3.0 * k * (1.0 + float(i % 3)))
+				var sz := 3.0 - 1.5 * k
+				draw_rect(Rect2(q - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), Color(0.62, 0.58, 0.52, 0.7 * (1.0 - k)))
 		for q in r.rings:
 			var k: float = float(q["age"]) / 0.35
 			var at: Vector2 = Iso.to_screen(q["world"].x, q["world"].y) - here
