@@ -336,38 +336,46 @@ look sheet.
 ## 11. Floor 10: three layings made, each with its own wide walkways
 
 Branch `build/floor10-layings` (from `build/floor-tools-outdoor`, with `build/floor10-walkways` merged in: THE FEN'S WALKWAYS
-REMADE, on). The owner's words for floors 6 to 10, 11 Dec 2026: “Yes, shrink, then 3 each (Recommended)”.
+REMADE, on; then `build/floor-each-visit-3`, the packing, merged in). The owner's words for floors 6 to 10, 11 Dec 2026: “Yes,
+shrink, then 3 each (Recommended)”.
 
-Made with `WS_CHROME=/opt/pw-browsers/chromium node tools/godot_new_floors.mjs 10 --seeds 1901,1001,1601`. The seeds were screened
-far apart (101, 401, 701, ... 2201: all eight fit, each a map of its own); the three kept are the nearest to today's shape (701 laid a
-583 by 95 strip). **Each laying has its own walkways**: `tools/godot_f10_walkways.ts` now takes a laying (`WS_OUT_NAME`, its seed) and
-the floor 10 tool runs it after the boss's ground, writing `assets/<name>/walkways.json` and `walkways/w<NN>.png`. Today's walkways
-made again by it come out byte for byte the same. The game lays a laying's walkways from its own folder (f10_walkways.gd `lay(map,
-dir)`, `dress`), with no change to the game's code.
+Made with `WS_CHROME=/opt/pw-browsers/chromium node tools/godot_new_floors.mjs 10 --seeds 1901,1001,1601`, then `--seeds 1301`.
+The seeds were screened far apart (101, 401, 701, ... 2201: all eight fit, each a map of its own); those kept are the nearest to
+today's shape (701 laid a 583 by 95 strip). Seed 1001 was made and taken out again: on one of its walkways (23), at a sharp bend,
+the painted deck's far edge fell up to 0.8 tiles short of the ground (planks fanned out round the bend, leaving water-looking
+notches he can walk on); seed 1301 was made in its place (`floor10v3_n4`; there is no `_n2`).
 
-| Laying | Seed | Map | Ground | Monsters | Chests | Walkways | Files (walkways) | Look and halls | Made in |
+**Each laying has its own walkways**: `tools/godot_f10_walkways.ts` now takes a laying (`WS_OUT_NAME`, its seed) and the floor 10
+tool runs it after the boss's ground, writing `assets/<name>/walkways.json` and `walkways/w<NN>.png`. Today's walkways made again by
+it come out byte for byte the same. The game lays a laying's walkways from its own folder (f10_walkways.gd `lay(map, dir)`,
+`dress`), reading them through packed.gd.
+
+| Laying | Seed | Map | Ground | Monsters | Chests | Walkways | Made in | Unpacked | Packed |
 |---|---|---|---|---|---|---|---|---|---|
 | `floor10v3` (today's) | 1 | 512 by 214 | 2,426 | 228 | 5 | 33 | | | |
-| `floor10v3_n1` | 1901 | 468 by 274 | 2,544 | 232 | 5 | 33 | 3.0 MB (0.54) | 23.7 MB | 516 s |
-| `floor10v3_n2` | 1001 | 474 by 278 | 2,494 | 220 | 5 | 33 | 3.1 MB (0.55) | 23.5 MB | 353 s |
-| `floor10v3_n3` | 1601 | 458 by 298 | 2,464 | 217 | 4 | 33 | 3.1 MB (0.54) | 23.6 MB | 283 s |
+| `floor10v3_n1` | 1901 | 468 by 274 | 2,544 | 232 | 5 | 33 | 516 s | 26.4 MB | 6.6 MB |
+| `floor10v3_n3` | 1601 | 458 by 298 | 2,464 | 217 | 4 | 33 | 283 s | 26.5 MB | 6.3 MB |
+| `floor10v3_n4` | 1301 | 486 by 288 | 2,468 | 220 | 5 | 33 | 347 s | 26.7 MB | 6.2 MB |
 
-The three add **about 80 MB** (`du`: 78 MB), unshrunk: the shrink (`build/floor-each-visit-3`) had not landed when they were made.
+(Sizes in the repository with their `.import` files; packing alone, without them: 79.6 MB to 18.4 MB.) **The three add 19.1 MB
+packed (80.4 MB unpacked).** The packer (`tools/new_floor_pack.py`) now also packs a laying's own folder one level down (floor
+10's `walkways/`).
 
-**The check, `--only=newfloor`, now floors 1 to 5 and 10** (`--nffloors=10`: 16 of 16 OK, 11 Dec 2026). Floor 10's own: with the
-switch off, today's; four layings, each with its files, look, strongholds' halls' looks, boss's ground and walkways (every picture);
-six visits, each a laying other than the last, laid in 0.87 to 0.96 s; the map as laid (its layout's tiles with its walkways' ground
-and water made over: `_laid`); he on ground; reached on foot: the waypoint, the landing, the sunken shrine (the side area grown last),
-each stronghold's gate, altar and guards' places and, through its hall, its fight; from where the landing sets him down on the
-jetty: the stone's middle, far corners, the jetty's end and the way on; the Colossus by his stone (in the water, so not asked on
-foot); every chest and every other monster; its own 33 walkways laid and drawn; the save keeps the laying and a game brought back
-lays it again.
+**The check, `--only=newfloor`, now floors 1 to 5 and 10** (`--nffloors=10`: 16 of 16 OK, 11 Dec 2026, after packing). Floor 10's
+own: with the switch off, today's; four layings, each with its files, look, strongholds' halls' looks, boss's ground and walkways
+(every picture), each packed; six visits, each a laying other than the last, laid in 0.90 to 1.00 s; the map as laid (its layout's
+tiles with its walkways' ground and water made over: `_laid`); he on ground; reached on foot: the waypoint, the landing, the
+sunken shrine (the side area grown last), each stronghold's gate, altar and guards' places and, through its hall, its fight; from
+where the landing sets him down on the jetty: the stone's middle, far corners, the jetty's end and the way on; the Colossus by his
+stone (in the water, so not asked on foot); every chest and every other monster; its own 33 walkways laid and drawn; the save keeps
+the laying and a game brought back lays it again.
 
 **`--only=f10walk` takes a laying** (`--f10laying=floor10v3_n1`). Each laying's 33 walkways: every run by the hero (stick and path,
-both ways) and by monsters of three sizes goes across, each at least 3.98 tiles wide. Three or so per laying are marked WRONG for one
-thing only: at one point the painted deck's far edge lies 0.26 to 0.28 tiles from the ground's edge (the check allows 0.25), where a
-plank's end is a little short (the painter's own variation of each plank's length). Seen in the pictures it does not show.
+both ways) and by monsters of three sizes goes across, each at least 3.98 tiles wide. A few are marked WRONG for one thing only, a
+point where the painted deck's edge lies 0.26 to 0.28 tiles from the ground's edge (the check allows 0.25): `_n1` 37 of 40
+(walkways 07, 26, 29, the deck drawn short by a plank's end), `_n3` 39 of 40 and `_n4` 39 of 40 (one each, the deck drawn a little
+wider than its ground). Seen in the pictures they do not show.
 
 **The pictures**: `docs/mockups/newfloor/floor10/floor10_four_layings.png` (the four from above, with the walkways, the stone and
 jetty, the landing, the strongholds' gates and the shrine marked: `tools/new_floor_sheet.py floor10v3`) and `floor10_new_ingame.png`
-(`floor10v3_n2` in the game).
+(`floor10v3_n1`, packed, in the game).
