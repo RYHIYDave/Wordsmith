@@ -277,7 +277,14 @@
     "ground": 3102,
     "monsters": 215,
     "chests": 4,
-    "secs": 290
+    "secs": 290,
+    "same": {
+     "*/ground.json": "floor8v3",
+     "*/ground.png": "floor8v3",
+     "looks/*_g_-3_4.png": "floor8v3",
+     "looks/*_g_-3_8.png": "floor8v3",
+     "looks/*_g_1_12.png": "floor8v3"
+    }
    },
    {
     "name": "floor8v3_n2",
@@ -287,7 +294,23 @@
     "ground": 2990,
     "monsters": 205,
     "chests": 3,
-    "secs": 298
+    "secs": 298,
+    "same": {
+     "*/ground.json": "floor8v3",
+     "*/ground.png": "floor8v3",
+     "looks/*_g_-1_5.png": "floor8v3_n1",
+     "looks/*_g_-3_3.png": "floor8v3_n1",
+     "looks/*_g_-3_4.png": "floor8v3",
+     "looks/*_g_-4_1.png": "floor8v3_n1",
+     "looks/*_g_-4_2.png": "floor8v3_n1",
+     "looks/*_g_0_5.png": "floor8v3_n1",
+     "looks/*_g_0_6.png": "floor8v3_n1",
+     "looks/*_g_11_12.png": "floor8v3_n1",
+     "looks/*_g_11_13.png": "floor8v3_n1",
+     "looks/*_g_2_3.png": "floor8v3",
+     "looks/*_g_3_2.png": "floor8v3_n1",
+     "looks/*_g_3_3.png": "floor8v3_n1"
+    }
    },
    {
     "name": "floor8v3_n3",
@@ -297,7 +320,27 @@
     "ground": 3017,
     "monsters": 199,
     "chests": 3,
-    "secs": 198
+    "secs": 198,
+    "same": {
+     "*/ground.json": "floor8v3",
+     "*/ground.png": "floor8v3",
+     "looks/*_g_-3_3.png": "floor8v3_n1",
+     "looks/*_g_-3_4.png": "floor8v3",
+     "looks/*_g_-3_7.png": "floor8v3",
+     "looks/*_g_-4_10.png": "floor8v3",
+     "looks/*_g_0_3.png": "floor8v3_n2",
+     "looks/*_g_1_12.png": "floor8v3",
+     "looks/*_g_1_13.png": "floor8v3_n1",
+     "looks/*_g_1_14.png": "floor8v3_n1",
+     "looks/*_g_1_15.png": "floor8v3_n1",
+     "looks/*_g_1_3.png": "floor8v3_n2",
+     "looks/*_g_1_4.png": "floor8v3_n1",
+     "looks/*_g_1_6.png": "floor8v3",
+     "looks/*_g_1_8.png": "floor8v3",
+     "looks/*_g_2_1.png": "floor8v3_n1",
+     "looks/*_g_3_0.png": "floor8v3_n1",
+     "looks/*_g_7_12.png": "floor8v3_n2"
+    }
    }
   ]
  }
