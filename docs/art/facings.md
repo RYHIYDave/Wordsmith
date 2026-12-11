@@ -12,6 +12,11 @@ the four facings and bosses to 8”. Branch `build/monster-facings-engine` holds
 - **8 sides**: the heroes' order, `front, back, toward, frontL, sideL, backL, away, side` (src/art/sides.ts EIGHT_ORDER). The game
   uses `eight_side()` for any figure of eight, with no caller having to ask.
 - Sides 0 and 1 stay today's pictures unless he says otherwise: with the switch off the game shows exactly those, mirrored.
+- **The true back** (agreed with the dispatcher, 11 Dec 2026, build/facings-all): side 1 stays today's back, so that with the switch
+  off nothing changes. Where today's back is a mirror (the figure seen from behind turned over, its weapon in its other hand), the
+  Godot bake adds ONE MORE SIDE after its own 4 or 8: the figure truly turned to face up the screen and to the right (`rear`). The
+  figure's file names it (`"trueBack": <its index>`); `lens` has one entry more, but `sides` in lists.json stays 4 or 8. With
+  FACINGS on, the game draws it wherever it would draw side 1 (godot/scripts/baked_figure.gd `true_back`); with it off, never.
 - Turned means turned: what is in its right hand stays in its right hand, the light still falls from the upper left.
 
 ## The switch
@@ -61,6 +66,17 @@ the figure turned round, painted. They are lazy (`lazyFrames`), so nothing is pa
 - **Anything else** (a figure painted frame by frame): it needs its own painting from the other side; follow the nearest of the
   above.
 
+### Its true back
+
+Nothing to do for most figures: `tools/godot_bake_figures.mjs` makes it for every declared figure (src/dev/bake_monsters_page.ts).
+It takes the art's own `trueBack` AnimSet if it has one, or else repaints the figure's front with every front stage turned to `rear`
+(art/facings_turn.ts turnedSet, skin.ts STAGE_TURN). It keeps the extra side only where it differs from today's back, and prints
+which of these applied: `its true back made`, `its back already true` (a Mob flagged `trueBack`, or the same both ways round), or
+`NO TRUE BACK: not turned`. Give the figure its own `trueBack` when its painter keeps anything per view by the view's name (an eye
+direction cached for `front`, a choice made on `view === 'front'`), because the repaint would reuse the front's. The deer, hound, rat,
+stag and Rat King have their own (art/facings_f0912_kit.ts fourOf, eightOf). A 2D kit-rig figure (the skeleton, archer, cultist,
+priest) has its back already true-handed; that is why flip(swap(back)) gives its backL. `WS_TRUE_BACK=0` bakes without it.
+
 ## 3. Bake and unpack into the game
 
 From the repository's root (node_modules linked from another worktree if there is none; playwright's browser found with
@@ -87,5 +103,7 @@ another worktree; a fresh import takes 40 minutes).
   `xvfb-run -a godot --path godot --rendering-driver opengl3 -- --only=facings --figure=<name> --facings=1 --shots=<dir>` and again
   with `--facings=0`. Every line `OK`, `FACINGS DONE ... all as wanted`; `<dir>/facings_1.png` shows it facing the eight ways.
   A boss's figure of eight is checked the same way (the heroes' order with it on, front and back mirrored with it off).
+- With the switch on, the check wants the true back in place of side 1 and every list as long as the front's.
+- Compare the new bake with the old one: `python3 tools/facings_same01.py <old dir> godot/assets/monsters <name> [all]`.
 - Commit the figure's json, its sheets, the one line of lists.json, the one line of monster_sides.ts and its art. No stray `.uid`
   files, no package-lock.json.
