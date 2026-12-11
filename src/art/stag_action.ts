@@ -31,7 +31,7 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import { TILE3, paintBits } from './new_mobs3';
 import type { Bit, Put } from './new_mobs3';
 import { stage } from './skin';
-import type { GameView } from './skin';
+import type { PaintView } from './skin';
 import type { V3 } from './skeleton';
 import {
   ANTLER, BONE, CLOD, FOG, K0, MOSS, PIVOT, ROOT, SPLINTER, STAG_AURA, STAG_FEET, STAND0, along, antlerTip, bump, burst, cl01, easeIn, easeOut, eyeOf, fog,
@@ -39,6 +39,8 @@ import {
 } from './hollow_stag';
 import type { Key, StagPose } from './hollow_stag';
 import { FR, TAU, f, smearAlong } from './action_f6_fx';
+import { eightPairs } from './facings_f0912_kit';
+import type { EightSides } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF. With it on, the bestiary's Hollow Stag is `makeStagActionArt()`, and the rules are the main chat's (the README). */
 export const STAG_ACTION = { on: false };
@@ -703,7 +705,7 @@ function smear9(st: ReturnType<typeof stage>, put: Put, which: Move9, t: number)
 /** His canvas for these: room for his lunge, his antlers reared high, his smear, and what his crash and his landings throw. */
 export const STAG9_CANVAS = { w: 520, h: 440, ax: 250, ay: 336 } as const;
 /** One frame of one of his new moves, from in front or behind. */
-export function stag9Painted(which: Move9, t: number, view: GameView = 'front'): Painted {
+export function stag9Painted(which: Move9, t: number, view: PaintView = 'front'): Painted {
   eyeOf(view);
   const P = pose9(which, t);
   const C = STAG9_CANVAS;
@@ -723,7 +725,7 @@ export function stag9Painted(which: Move9, t: number, view: GameView = 'front'):
   for (const [pt, col, size] of P.chips) laid(px, st, pt, col, size);
   return { px, lights };
 }
-const frame9 = (which: Move9, t: number, view: GameView): Sprite => toSprite(stag9Painted(which, t, view), STAG_AURA, STAG9_CANVAS.ax, STAG9_CANVAS.ay);
+const frame9 = (which: Move9, t: number, view: PaintView): Sprite => toSprite(stag9Painted(which, t, view), STAG_AURA, STAG9_CANVAS.ax, STAG9_CANVAS.ay);
 /** His moves' lengths (his walk: once round). */
 export const LONG9: Record<Move9, number> = { attack: GORE9.long, charge: CHARGE9.long, close: CLOSE.long, walk: STOT9.period, stare: STARE.long };
 
@@ -734,7 +736,8 @@ export const LONG9: Record<Move9, number> = { attack: GORE9.long, charge: CHARGE
  */
 export function makeStagActionArt(): ActorArt {
   const art = makeStagArt();
-  for (const [set, view] of [[art.front, 'front'], [art.back, 'back']] as const) {
+  // (from all eight sides, each truly turned: art/facings_f0912_kit.ts)
+  for (const [set, view] of eightPairs(art as EightSides)) {
     const clip = (which: Move9, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(LONG9[which] * 30) + 1, (i) => frame9(which, i / 30, view)), fps: 30 };
       if (hit !== undefined) c.hit = hit;

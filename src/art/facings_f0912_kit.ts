@@ -45,3 +45,10 @@ export function eightOf(set: (view: PaintView) => AnimSet): EightSides {
 export function mobEight(mob: Mob, pace: number): EightSides {
   return eightOf((v) => mobSet(mob, v as MobView, pace));
 }
+
+/** The keys a boss's eight are held under, in the game's order (art/sides.ts EIGHT_ORDER). */
+export const EIGHT_KEYS = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
+/** Each of a boss's eight sides with the view it is painted in (for a maker that dresses each side after making it). */
+export function eightPairs(art: EightSides): [AnimSet, PaintView][] {
+  return EIGHT_KEYS.map((k, i) => [art[k], EIGHT_VIEWS[i]]);
+}

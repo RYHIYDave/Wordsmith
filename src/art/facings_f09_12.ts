@@ -1,6 +1,7 @@
 // FLOORS 9 TO 12'S FIGURES, FOR THE PICTURES OF THEIR SIDES (tools/facings_f09_12_sheet.ts): how to paint each from any side, and
 // when it is mid-attack. Not used by the game.
 
+import { Px as PxC } from '../engine/px';
 import type { Px } from '../engine/px';
 import { paintMob } from './new_mobs3';
 import type { Mob, MobView } from './new_mobs3';
@@ -16,6 +17,11 @@ import { deerPainted } from './twisted_deer';
 import { GORE_HIT, brambleDeerPainted } from './action_f9_pinewood';
 import { HOUND_POUNCE, houndPainted } from './hounds';
 import { RAT_BITE, ratPainted } from './rats';
+import { stagPainted } from './hollow_stag';
+import { GORE9_HIT, stag9Painted } from './stag_action';
+import { wolfMovePainted } from './f9_bosses_art';
+import { sculptWolf9 } from './f9_bosses_sculpt';
+import { WOLF_MOVES } from './f9_bosses_moves';
 
 export interface SheetFig {
   views: readonly PaintView[];
@@ -24,6 +30,13 @@ export interface SheetFig {
   /** The rows: [move, seconds]; absent, standing and mid-attack. */
   rows?: [string, number][];
   paint(which: string, t: number, view: PaintView): Px;
+}
+
+/** A picture with `pad` of room all round (to sit as a move's padded pictures do). */
+function padded(px: Px, pad: number): Px {
+  const out = new PxC(px.w + pad * 2, px.h + pad * 2);
+  for (let y = 0; y < px.h; y++) out.d.set(px.d.subarray(y * px.w * 4, (y + 1) * px.w * 4), ((y + pad) * out.w + pad) * 4);
+  return out;
 }
 
 const mobFig = (mob: Mob, attack: Mob = mob): SheetFig => ({
@@ -43,6 +56,11 @@ export const F0912: Record<string, SheetFig> = {
   drowned: mobFig(DROWNED, FROST_DROWNED),
   deer: { views: FOUR_VIEWS, mid: GORE_HIT, paint: (w, t, v) => (w === 'attack' ? brambleDeerPainted('attack', t, v) : deerPainted(w, t, v)).px },
   hound: { views: FOUR_VIEWS, mid: HOUND_POUNCE.hit, paint: (w, t, v) => houndPainted(w, t, v).px },
+  stag: { views: EIGHT_VIEWS, mid: GORE9_HIT, paint: (w, t, v) => (w === 'attack' ? stag9Painted('attack', t, v) : stagPainted(w, t, v)).px },
+  mistwolf: {
+    views: EIGHT_VIEWS.map((v) => (v === 'back' ? 'rear' : v)),
+    mid: WOLF_MOVES.bite.beats[0].at,
+    paint: (w, t, v) => (w === 'attack' ? wolfMovePainted(v, 'bite', Math.round(t * 30)).px : padded(sculptWolf9(v, {}, 45).px, 210)),
+  },
   rat: { views: FOUR_VIEWS, mid: RAT_BITE.hit, paint: (w, t, v) => ratPainted(w, t, v).px },
 };
-void EIGHT_VIEWS;
