@@ -10,7 +10,8 @@ Read as: each time he comes onto a floor, its rooms, halls and walls are another
 name, its look, its fights, its boss and its story pieces. The rulebook already says so of a dungeon: “one long level of rooms, laid
 fresh each time, ending in its boss’s hall” (`docs/gameplay/RULEBOOK.md`, Inside a dungeon).
 
-Branch `build/floor-each-visit`. Behind a switch that is OFF (`main.gd NEW_FLOOR`, `--newfloor=1` for a run): pictures first.
+Branch `build/floor-each-visit`, then `build/floor-each-visit-2` (floors 4 and 5). The switch (`main.gd NEW_FLOOR`) is ON at his yes to
+the maps of floors 1 to 3, 11 Dec 2026: “Yes, on; keep going (Recommended)”; `--newfloor=0` turns it off for a run.
 
 ---
 
@@ -112,10 +113,10 @@ the tools that already make the floors. The cost is disk, and it is the thing to
   kept once and shared. Neither is done here.
 - More layings can be added to any floor at any time by running the tool again; the game picks up whatever the list holds.
 
-## 6. What is built (switch OFF)
+## 6. What is built
 
 - `godot/scripts/new_floor.gd`: the list, the pick (never the last laying while there is another), the name of a laying's files.
-- `godot/scripts/main.gd`: `NEW_FLOOR` (a static var, false), `--newfloor=1` or `=0`; `files_of` gives the laying's name while it is on;
+- `godot/scripts/main.gd`: `NEW_FLOOR` (a static var, on since 11 Dec 2026), `--newfloor=1` or `=0`; `files_of` gives the laying's name while it is on;
   `_build` picks the laying as he comes onto a floor, before the floor's files are read, and deals the packs by the same number.
 - `godot/scripts/save.gd`: the laying's name kept with the visit; brought back, the same laying.
 - `godot/scripts/night.gd`, `look.gd`: a laying's look takes the night and floor 2's own as today's floor does.
@@ -123,7 +124,7 @@ the tools that already make the floors. The cost is disk, and it is the thing to
   `<today's name>_n<k>`; writes the list. `tools/godot_export.ts`, `godot_looks.ts` take `WS_OUT_NAME`; `godot_record.mjs` takes
   `--name`, the map-maker's switches (`WS_OPEN_ROOMS`, `WS_LONGER`, `WS_LEVELS2`, `WS_CELL_ROW`) and a browser of the machine's own
   (`WS_CHROME`). The web game's debug handle has the map-maker's switches (`src/main.ts dbg.mapSwitches`) for the recorder.
-- Floors 1, 2 and 3: three new layings each (part 7).
+- Floors 1, 2 and 3: three new layings each (part 7); floors 4 and 5: three each (part 7b).
 - `godot/scripts/check_new_floor.gd`, `--only=newfloor`: the switch off is today exactly; each laying's files and pieces; the switch on,
   each floor come onto six times: another laying each time, the fixed pieces there and reached, no chest out of reach, the save.
 - `tools/new_floor_sheet.py`: the sheet of a floor's layings side by side, for him.
@@ -171,10 +172,53 @@ floor 3 0.5 to 1.0 s; the same as today's floor takes.
 (each floor's four layings side by side, from above: where he comes in, the boss, the chests, the set rooms), and
 `floor1_new.png`, `floor2_new.png`, `floor3_new.png` (a new laying of each floor in the game).
 
-## 8. What is left for the other floors
+## 7b. Floors 4 and 5: the layings made, and the check
 
-- **Floors 4 and 5** (opened up and longer, recorded in a browser as floor 3): add their entries to `godot_new_floors.mjs` (the same
-  two steps as floor 3, `WS_LONGER=3,4,5`); the screen holds the diggers' breach, the room that locks, the temple and its keys.
+Made 11 Dec 2026 with `node tools/godot_new_floors.mjs 4 --seeds 105,106,107` and `... 5 --seeds 359,536,585`, each by the floor's own
+two steps as floor 3's: `godot_export.ts` and the look recorded from the game in a browser (`godot_record.mjs`, `WS_OPEN_ROOMS=1
+WS_LONGER=3,4,5`). The diggers' breach is laid on floor 4 by the Godot game itself from the layout's `breach` (diggers_breach.gd
+lay_floor), the keybearers on floor 5 from its `keyGate` (key_gate.gd), as on today's floors.
+
+| Floor | Laying | Seed | Map | Ground | Monsters | Chests | On disk | Made in |
+|---|---|---|---|---|---|---|---|---|
+| 4, the Ossuary | `floor4v4` (today's) | 2101 | 234 by 234 | 11,253 | 280 | 6 | | |
+| | `floor4v4_n1` | 105 | 232 by 232 | 10,506 | 295 | 7 | 3.3 MB | 365 s |
+| | `floor4v4_n2` | 106 | 239 by 239 | 10,218 | 273 | 5 | 3.2 MB | 317 s |
+| | `floor4v4_n3` | 107 | 228 by 228 | 9,945 | 281 | 8 | 3.1 MB | 242 s |
+| 5, the Fleshmancer's Lair | `floor5v4` (today's) | 1201 | 214 by 214 | 10,955 | 284 | 8 | | |
+| | `floor5v4_n1` | 359 | 234 by 234 | 9,070 | 268 | 10 | 2.9 MB | 180 s |
+| | `floor5v4_n2` | 536 | 236 by 236 | 9,957 | 290 | 10 | 3.0 MB | 212 s |
+| | `floor5v4_n3` | 585 | 199 by 199 | 10,309 | 297 | 12 | 2.7 MB | 153 s |
+
+The six new layings add **18.1 MB** to the game (floor 4 9.6 MB, floor 5 8.5 MB; their `.import` files a few KB more). With floors 1
+to 3's 45 MB, the fifteen new layings of the Prison come to about 63 MB.
+
+**The screen** (`tools/new_floor_screen.ts`) now holds floors 4 and 5's own pieces too: the breach's two rooms (its pass-by and gallery),
+its mouth in its host's wall and the miners' strongbox; the rooms that lock; the keys the temple's door needs, the keybearers' ground
+before it (`keyGate`), the bone heaps, the shaft's cage, the cave out of floor 4's boss's hall; every set room (the one that locks,
+the lever's gated room, the breach's, the temple's) reached. Floor 4 is easy (13 of the first 20 seeds fit). Floor 5 is picky: the
+map-maker lays a floor 5 again from the next seed until its temple's door has the keybearers' ground (`level.ts`), so neighbouring seeds
+lay the same map (the tool now keeps only maps of their own); of about 33 maps of their own in some 420 seeds, 4 fit, most of the others
+with a word-door that today's floor has not, or no room that locks.
+
+**The check, `--only=newfloor`, now floors 1 to 5: 76 of 76 OK** (11 Dec 2026, on `build/floor-each-visit-2`; part 7 has floors 1 to
+3's proofs, the same here); floors 4 and 5 added:
+- with the switch off, each come onto twice is today's exactly;
+- four layings each, today's first; each with its files, its look, the floor's pieces as today's (above) and tiles of its own;
+- with it on, six visits each: never the same laying twice running; he stands on ground; reached on foot from where he comes in: the
+  boss and his point, the waypoint, the lever, the room that locks and the lever's gated room; on floor 4 the diggers' breach laid (its
+  pass-by and gallery, its mouth, the lesser fleshmancer at his heap, the miners' strongbox) and the cave out; on floor 5 the temple's
+  chained door (2 keys) and every room of the temple, the two keybearers on their ground before it, the two bone heaps, the cage up
+  the shaft; every chest; every monster;
+- the save keeps the laying on every floor (floors 1 to 5 now, not floor 1 alone), and a game brought back onto it is laid the same,
+  its tiles that laying's.
+
+How long the game took to lay a made laying (this machine, busy): floor 4 1.1 to 1.4 s, floor 5 0.6 to 0.8 s.
+
+**The pictures**: `newfloor/floor4_four_layings.png`, `floor5_four_layings.png` (with floor 4's strongbox and floor 5's keybearers,
+heaps and shaft marked), and `floor4_new.png`, `floor5_new.png` (a new laying of each in the game).
+
+## 8. What is left for the other floors
 - **Floors 6 to 10** (the open ground): their tools are more (`godot_holds.ts` and `godot_boss_ground.ts` take only
   `WS_OUT_SUFFIX`, not a name of their own yet; the strongholds' halls are recorded each with `--hold`; floor 7's lookouts' look; floor
   9's lairs; floor 10's stone and jetty); the screen must hold their special places (part 1). Disk is the real question here: 10 to

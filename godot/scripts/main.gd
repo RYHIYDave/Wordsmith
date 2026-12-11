@@ -810,6 +810,7 @@ var visit_seed := -1
 ## it, and kept with the visit in the save. PICTURES FIRST: off until his yes. Off, every floor is laid from today's files, as today.
 ## `--newfloor=1` (or `=0`) for a run.
 ## ON for floors 1 to 3 at his yes to the maps, 11 Dec 2026: “Yes, on; keep going (Recommended)”; `--newfloor=0` turns it off for a run.
+## Floors 4 and 5's layings in the list too (the same day, “keep going”): with it on, they are laid one of four as floors 1 to 3 are.
 static var NEW_FLOOR := true
 ## (the visit's number drawn as he came onto the floor, before its files were read: the packs are dealt by the same: -1, none)
 var _visit_early := -1

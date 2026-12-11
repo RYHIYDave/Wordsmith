@@ -6,7 +6,7 @@
 //   node tools/godot_new_floors.mjs <floor> [--count 3] [--from 101] [--seeds 102,103] [--screen]
 //     --count: how many layings besides today's; --from: the first seed tried; --seeds: these seeds, screened all the same;
 //     --screen: only say which seeds would do.
-//   Floors 1, 2 and 3 (their tools below); then `godot --headless --path godot --import` for the new pictures.
+//   Floors 1 to 5 (their tools below); then `godot --headless --path godot --import` for the new pictures.
 // (floor 3's look is recorded in a browser: dist/godot_rec.html, node tools/build_to.mjs dist/godot_rec.html; WS_CHROME a browser
 // of the machine's own where Playwright's is not there; WS_PAINT_WAIT on a busy machine)
 import fs from 'node:fs';
@@ -58,6 +58,24 @@ const FLOORS = {
       ['node', ['tools/godot_record.mjs', '3', '--seed', String(seed), '--name', name], {}],
     ],
   },
+  // (floor 4, THE OSSUARY opened up and longer, with the diggers' breach: main.gd OPEN_ROOMS, LONGER 4; its look recorded in a browser
+  // as floor 3's; the breach itself laid on the floor by the Godot game from the layout's `breach`: diggers_breach.gd lay_floor)
+  4: {
+    base: 'floor4v4', today: 2101, env: { WS_OPEN_ROOMS: '1', WS_LONGER: '3,4,5', WS_OUT_SUFFIX: 'v4' },
+    steps: (name, seed) => [
+      tsx('tools/godot_export.ts', [String(seed), '4'], { WS_OUT_NAME: name }),
+      ['node', ['tools/godot_record.mjs', '4', '--seed', String(seed), '--name', name], {}],
+    ],
+  },
+  // (floor 5, THE FLESHMANCER'S LAIR opened up and longer, the cult's temple beyond its chained door: main.gd OPEN_ROOMS, LONGER 5; its
+  // look recorded in a browser as floor 3's)
+  5: {
+    base: 'floor5v4', today: 1201, env: { WS_OPEN_ROOMS: '1', WS_LONGER: '3,4,5', WS_OUT_SUFFIX: 'v4' },
+    steps: (name, seed) => [
+      tsx('tools/godot_export.ts', [String(seed), '5'], { WS_OUT_NAME: name }),
+      ['node', ['tools/godot_record.mjs', '5', '--seed', String(seed), '--name', name], {}],
+    ],
+  },
 };
 const F = FLOORS[floor];
 if (!F) { console.error(`floor ${floor}: no tools for it yet (floors ${Object.keys(FLOORS).join(', ')})`); process.exit(1); }
@@ -67,17 +85,19 @@ const run = ([cmd, argv, env]) => execFileSync(cmd, argv, { cwd: ROOT, env: { ..
 // THE SEEDS: screened, a batch at a time, until there are enough
 const chosen = [];
 const tried = [];
+// (some seeds lay the very same map as another: the map-maker's own number made from the seed; each laying a map of its own)
+const twin = (r) => chosen.some((c) => c.hash === r.hash);
 const screen = (list) => run(tsx('tools/new_floor_screen.ts', [String(floor), F.base, list.join(',')], {})).trim().split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
 if (given) {
   for (const r of screen(given.split(',').map(Number))) {
     tried.push(r);
-    if (r.ok) chosen.push(r);
+    if (r.ok && !twin(r)) chosen.push(r);
   }
 } else {
   for (let s = from; chosen.length < count && s < from + 400; s += 20) {
     for (const r of screen(Array.from({ length: 20 }, (_, i) => s + i))) {
       tried.push(r);
-      if (r.ok && chosen.length < count) chosen.push(r);
+      if (r.ok && chosen.length < count && !twin(r)) chosen.push(r);
     }
   }
 }

@@ -115,5 +115,83 @@
     "secs": 989
    }
   ]
+ },
+ "floor4v4": {
+  "floor": 4,
+  "layings": [
+   {
+    "name": "floor4v4",
+    "seed": 2101
+   },
+   {
+    "name": "floor4v4_n1",
+    "seed": 105,
+    "w": 232,
+    "h": 232,
+    "ground": 10506,
+    "monsters": 295,
+    "chests": 7,
+    "secs": 365
+   },
+   {
+    "name": "floor4v4_n2",
+    "seed": 106,
+    "w": 239,
+    "h": 239,
+    "ground": 10218,
+    "monsters": 273,
+    "chests": 5,
+    "secs": 317
+   },
+   {
+    "name": "floor4v4_n3",
+    "seed": 107,
+    "w": 228,
+    "h": 228,
+    "ground": 9945,
+    "monsters": 281,
+    "chests": 8,
+    "secs": 242
+   }
+  ]
+ },
+ "floor5v4": {
+  "floor": 5,
+  "layings": [
+   {
+    "name": "floor5v4",
+    "seed": 1201
+   },
+   {
+    "name": "floor5v4_n1",
+    "seed": 359,
+    "w": 234,
+    "h": 234,
+    "ground": 9070,
+    "monsters": 268,
+    "chests": 10,
+    "secs": 180
+   },
+   {
+    "name": "floor5v4_n2",
+    "seed": 536,
+    "w": 236,
+    "h": 236,
+    "ground": 9957,
+    "monsters": 290,
+    "chests": 10,
+    "secs": 212
+   },
+   {
+    "name": "floor5v4_n3",
+    "seed": 585,
+    "w": 199,
+    "h": 199,
+    "ground": 10309,
+    "monsters": 297,
+    "chests": 12,
+    "secs": 153
+   }
+  ]
  }
 }

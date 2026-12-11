@@ -9,6 +9,11 @@
 //     today's less one;
 //   EVERYTHING REACHED from where he comes in, every door and gate as if open: every chest, every lever, the boss's point, the
 //     waypoint, the fallen wordsmith, the stairwell's places.
+//   FLOOR 4, THE OSSUARY: the diggers' breach (its pass-by and gallery, its mouth in the host's wall, the miners' strongbox), the room
+//     that locks, the lever's gate, the cave out of the boss's hall; each there and reached.
+//   FLOOR 5, THE FLESHMANCER'S LAIR: the temple's chained door and the keys it needs, the two keybearers' ground before it (their
+//     spots, layout.json `keyGate`), the cult's temple's rooms, the Fleshmancer's bone heaps, the cage up the shaft, the room that
+//     locks; each there and reached.
 //   A floor of its own: not today's tiles.
 //   npx tsx tools/new_floor_screen.ts <floor> <base> <seeds, e.g. 1,2,3>    (one line of JSON a seed)
 import { readFileSync } from 'node:fs';
@@ -17,6 +22,7 @@ import { paintWithoutCanvas } from '../tests/helpers';
 import { Game } from '../src/game/game';
 import { doorTiles, doorWay } from '../src/game/doors';
 import { prisonDoorTiles } from '../src/game/prison_way';
+import { keyGateSpots } from '../src/game/temple_door';
 
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
 paintWithoutCanvas();
@@ -42,6 +48,10 @@ function pieces(L: Record<string, any>): Sig {
     flags: Object.keys(flags).sort(), kinds, bossgates: doors.bossgate ?? 0, levers: (L.levers ?? []).length, boss: !!L.boss,
     furnace: !!L.furnace, arena: !!L.arena, temple: !!L.temple, body: !!L.body, waypoint: !!L.waypoint, stairs: (L.stairs ?? []).length > 0,
     cellRow: !!L.cellRow, breach: !!L.breach, ways,
+    // (floors 4 and 5: the breach's two rooms, the rooms that lock, the keys the temple's door needs, the keybearers' ground, the heaps)
+    breachRooms: L.rooms.filter((r: { breach?: string }) => r.breach).map((r: { breach: string }) => r.breach).sort(),
+    locks: L.rooms.filter((r: { locks?: boolean }) => r.locks).length, templeNeed: L.temple?.need ?? 0, keyGate: !!L.keyGate,
+    heaps: (L.heaps ?? []).length,
   };
 }
 
@@ -68,6 +78,7 @@ for (const seed of seeds) {
     rooms: F.rooms.map((r) => ({ ...(r as object) })), doors: level.doors.map((d) => ({ kind: d.spot.kind, way: doorWay(F, d.spot) })),
     levers: (F.levers ?? []).map((l) => ({ ...l })), boss: F.boss, furnace: level.furnace ?? null, arena: level.arena ?? null, temple: level.temple ?? null,
     body: level.body ?? null, waypoint: level.ways?.way ?? null, stairs: level.ways?.stairs ?? [], cellRow: F.cellRow ?? null, breach: F.breach ?? null, ways,
+    keyGate: today.keyGate && level.temple ? keyGateSpots(level) : null, heaps: F.heaps ?? null,
   } as Record<string, any>;
   const sig = pieces(L);
   const why: string[] = [];
@@ -108,8 +119,32 @@ for (const seed of seeds) {
   if (L.waypoint && !near(L.waypoint.x, L.waypoint.y, 2)) why.push('the waypoint out of reach');
   if (L.body && !near(L.body.x, L.body.y, 2)) why.push('the fallen wordsmith out of reach');
   for (const s of L.stairs) if (!near(s.x + 0.5, s.y + 0.5, 2)) why.push(`a stairwell's place out of reach at ${s.x},${s.y}`);
+  // (the set pieces' rooms: some tile of each reached)
+  const roomReached = (r: { x: number; y: number; w: number; h: number }): boolean => {
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (got[y * w + x] >= 0) return true;
+    return false;
+  };
+  for (const r of F.rooms) {
+    const set = r.locks ? 'the room that locks' : r.gated ? "the lever's gated room" : r.breach ? `the breach's ${r.breach}` : r.temple ? 'a room of the temple' : r.nook ? "the lever's nook" : r.stoker ? "a room of the Stoker's way" : '';
+    if (set && !roomReached(r)) why.push(`${set} out of reach (room ${r.id})`);
+  }
+  // (floor 4: the breach's mouth in its host's wall and the miners' strongbox; the cave out of the boss's hall)
+  if (L.breach) {
+    if (!near(L.breach.mouth[0] + 1.5, L.breach.mouth[1] + 0.5, 1)) why.push("the breach's mouth out of reach");
+    if (!near(L.breach.box[0] + 0.5, L.breach.box[1] + 0.5, 1)) why.push("the miners' strongbox out of reach");
+  }
+  if (ways?.cave && !(ways.cave.tiles as number[]).some((i) => got[i] >= 0)) why.push('the cave out of reach');
+  // (floor 5: the temple's door, the keybearers' spots before it, the heaps, the shaft's cage)
+  if (L.temple) {
+    const door = level.doors.find((d) => d.spot.kind === 'templedoor');
+    if (!door || !doorWay(F, door.spot).some((i) => got[i] >= 0)) why.push("the temple's door out of reach");
+  }
+  if (L.keyGate) for (const k of ['knife', 'flame', 'mid'] as const) if (!near(L.keyGate[k].x, L.keyGate[k].y, 1)) why.push(`the keybearers' ${k} spot out of reach`);
+  if (today.keyGate && !L.keyGate) why.push("no keybearers' ground before the temple's door");
+  for (const q of L.heaps ?? []) if (!near(q.x, q.y, 2)) why.push(`a bone heap out of reach at ${q.x},${q.y}`);
+  if (ways?.shaft && !near(ways.shaft.x + 0.5, ways.shaft.y + 0.5, 2)) why.push("the shaft's cage out of reach");
   let hash = 0;
   for (const t of F.tiles) hash = (Math.imul(hash, 31) + t) | 0;
   if (hash === todayHash) why.push("today's floor itself");
-  console.log(JSON.stringify({ seed, ok: why.length === 0, why, w, h: F.h, ground, monsters, chests: chests.length, rooms: F.rooms.length }));
+  console.log(JSON.stringify({ seed, ok: why.length === 0, why, hash, w, h: F.h, ground, monsters, chests: chests.length, rooms: F.rooms.length }));
 }

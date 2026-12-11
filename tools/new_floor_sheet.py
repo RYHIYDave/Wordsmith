@@ -3,7 +3,8 @@
 Each laying (godot/assets/newfloor/layouts.json: today's first) drawn from its layout.json as the map of the whole floor, turned as
 the game shows it (the floor's x to the lower right, its y to the lower left): the ground he may walk on, the walls, where he comes
 in (green), the boss's hall (red ring), the chests (gold), the waypoint (cyan), the levers (orange), the fallen wordsmith (white),
-the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...).
+the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...); floor 4's miners'
+strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet).
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
@@ -22,7 +23,11 @@ SET = {"gated": (255, 150, 40), "nook": (255, 150, 40), "locks": (190, 110, 255)
        "temple": (220, 90, 200), "breach": (90, 200, 200)}
 SET_NAMES = {"gated": "the lever's gate", "locks": "room that locks", "stoker": "the Stoker's way", "row": "the cell row", "temple": "the temple",
              "breach": "the diggers' breach"}
-TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Headsman's Yard", "floor3v4": "Floor 3, the Chained One's Pit"}
+TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Headsman's Yard", "floor3v4": "Floor 3, the Chained One's Pit",
+          "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair"}
+KEYB = (255, 90, 160)
+HEAP = (235, 225, 190)
+SHAFT = (150, 110, 255)
 
 
 def font(size):
@@ -77,6 +82,16 @@ def draw(name):
         dot(L["waypoint"]["x"], L["waypoint"]["y"], (60, 230, 240), 7)
     if L.get("body"):
         dot(L["body"]["x"], L["body"]["y"], (255, 255, 255), 6)
+    if L.get("breach"):
+        dot(L["breach"]["box"][0] + 0.5, L["breach"]["box"][1] + 0.5, KEYB, 6)
+    if L.get("keyGate"):
+        for k in ("knife", "flame"):
+            dot(L["keyGate"][k]["x"], L["keyGate"][k]["y"], KEYB, 6)
+    for q in L.get("heaps") or []:
+        dot(q["x"], q["y"], HEAP, 6)
+    shaft = (L.get("ways") or {}).get("shaft")
+    if shaft:
+        dot(shaft["x"] + 0.5, shaft["y"] + 0.5, SHAFT, 7)
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
     dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
@@ -103,8 +118,17 @@ def main():
            ("lever", (255, 150, 40)), ("fallen wordsmith", (255, 255, 255)), ("door or gate", (150, 90, 40))]
     flags = set()
     for nm in names:
-        for r in json.load(open(os.path.join(ROOT, nm, "layout.json")))["rooms"]:
+        LL = json.load(open(os.path.join(ROOT, nm, "layout.json")))
+        for r in LL["rooms"]:
             flags.update(f for f in SET_NAMES if r.get(f))
+    if LL.get("breach"):
+        key.append(("miners' strongbox", KEYB))
+    if LL.get("keyGate"):
+        key.append(("the keybearers", KEYB))
+    if LL.get("heaps"):
+        key.append(("bone heaps", HEAP))
+    if (LL.get("ways") or {}).get("shaft"):
+        key.append(("cage up the shaft", SHAFT))
     key += [("(outline) " + SET_NAMES[f], SET[f]) for f in SET_NAMES if f in flags]
     x = 16
     for t, col in key:
