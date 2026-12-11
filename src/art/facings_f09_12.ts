@@ -12,6 +12,10 @@ import { SCRIBE8 } from './scribes_moves';
 import { DREDGER } from './dredgers_moves';
 import { DROWNED } from './drowned';
 import { FROST_DROWNED } from './action_f9_fen';
+import { deerPainted } from './twisted_deer';
+import { GORE_HIT, brambleDeerPainted } from './action_f9_pinewood';
+import { HOUND_POUNCE, houndPainted } from './hounds';
+import { RAT_BITE, ratPainted } from './rats';
 
 export interface SheetFig {
   views: readonly PaintView[];
@@ -37,5 +41,8 @@ export const F0912: Record<string, SheetFig> = {
   scribe: mobFig(SCRIBE8),
   dredger: mobFig(DREDGER),
   drowned: mobFig(DROWNED, FROST_DROWNED),
+  deer: { views: FOUR_VIEWS, mid: GORE_HIT, paint: (w, t, v) => (w === 'attack' ? brambleDeerPainted('attack', t, v) : deerPainted(w, t, v)).px },
+  hound: { views: FOUR_VIEWS, mid: HOUND_POUNCE.hit, paint: (w, t, v) => houndPainted(w, t, v).px },
+  rat: { views: FOUR_VIEWS, mid: RAT_BITE.hit, paint: (w, t, v) => ratPainted(w, t, v).px },
 };
 void EIGHT_VIEWS;

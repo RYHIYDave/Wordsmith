@@ -25,10 +25,11 @@ import { TILE3, paintBits } from './new_mobs3';
 import type { ActorArt, AnimSet, Clip } from './actor_types';
 import type { Bit, Put } from './new_mobs3';
 import { stage } from './skin';
-import type { GameView } from './skin';
+import type { PaintView } from './skin';
 import type { V3 } from './skeleton';
 import { FOOT_REST, RK_FREED as FREED, RK_VOICE as VOICE, frameOf, headOf, ratBits, scurryFoot } from './rat_king';
 import type { RatPose } from './rat_king';
+import { fourOf } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF: nothing of the game reads this file. */
 export const RATS_ON = { on: false };
@@ -252,7 +253,7 @@ export function ratLong(which: string): number {
 // ---------------------------------------------------------------------------------------------
 // ITS PAINTER
 
-function bitsOf(which: string, t: number, view: GameView): { K: Pose; bits: Bit[] } {
+function bitsOf(which: string, t: number, view: PaintView): { K: Pose; bits: Bit[] } {
   const K = poseOf(which, t);
   const bits: Bit[] = [];
   const put: Put = (part, piece, shape) => bits.push({ part, piece, shape });
@@ -260,14 +261,14 @@ function bitsOf(which: string, t: number, view: GameView): { K: Pose; bits: Bit[
   for (const [p, c, size] of K.grains) put('voices', 'voice', { k: 'mote', p, c, size });
   return { K, bits };
 }
-export function ratPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function ratPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   const { K, bits } = bitsOf(which, t, view);
   const st = stage(view, RAT_CANVAS.ax, RAT_CANVAS.ay, RAT_CANVAS);
   const lights = paintBits(st, bits, K.P.c);
   const px: Px = st.whole(K.alive ? ENEMY_RIM : null);
   return { px, lights };
 }
-export function ratFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function ratFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(ratPainted(which, t, view), which === 'dying' ? null : RAT_AURA, RAT_CANVAS.ax, RAT_CANVAS.ay);
 }
 export function ratPose(which: string, t: number): RatPose {
@@ -276,13 +277,13 @@ export function ratPose(which: string, t: number): RatPose {
 export function ratGrains(which: string, t: number): [V3, string, number][] {
   return poseOf(which, t).grains;
 }
-export function ratSolids(which: string, t: number, view: GameView = 'front'): Bit[] {
+export function ratSolids(which: string, t: number, view: PaintView = 'front'): Bit[] {
   return bitsOf(which, t, view).bits;
 }
 
 /** THE KING'S RATS, as the game holds a monster's pictures. */
 export function makeRatArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => ratFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -299,5 +300,6 @@ export function makeRatArt(): ActorArt {
       clips: { attack, die: clip('dying', RAT_DIE.long, RAT_DIE.fps), reel: clip('reel', RAT_REEL.long, RAT_REEL.fps), moves: { look: clip('look', RAT_LOOK.long, RAT_LOOK.fps) } },
     };
   };
-  return { front: set('front'), back: set('back') };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return fourOf(set);
 }
