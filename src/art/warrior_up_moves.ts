@@ -536,6 +536,17 @@ function drawMended(): Motion {
 export const WU_DRAW3: Move3 = { ...KNIGHT_DRAW3, name: 'The knight draws his sword', rest: WU_TOWN_REST, motion: drawMended() };
 export const WU_LOOK3: Move3 = { ...KNIGHT_LOOKS3, name: 'The knight looks about him', rest: WU_TOWN_REST };
 
+/**
+ * HIS FEET IN TOWN (art/warrior_up.ts SABATONS; the owner, 11 Dec 2026: “Yes, use it; fix his town feet (Recommended)”): in
+ * town, and only there, he stands and looks about him on broad sabatons, each toe turned out 12 degrees more than before (his
+ * left 24, his right -32), so that from in front of him each foot shows its length on the floor and his legs do not end in two
+ * points. Nothing else of the stance is changed: his body, arms, knees and where his feet stand are the town stance's.
+ */
+export const WU_TOWN_TOE_OUT = 12;
+export const WU_TOWN_SHOD_REST: Bones = { ...WU_TOWN_REST, lft: WU_TOWN_REST.lft + WU_TOWN_TOE_OUT, rft: WU_TOWN_REST.rft - WU_TOWN_TOE_OUT };
+export const WU_TOWN_SHOD3: Move3 = { ...WU_TOWN3, name: 'The knight in town (the game\'s), on his sabatons', rest: WU_TOWN_SHOD_REST };
+export const WU_LOOK_SHOD3: Move3 = { ...WU_LOOK3, name: 'The knight looks about him, on his sabatons', rest: WU_TOWN_SHOD_REST };
+
 /** The game's step on each swing of Strike, in his own lengths, by `t` seconds (TUNE.swingStep over TUNE.swingStepTime). */
 export function swingCarried(t: number): number {
   return TUNE.swingStep * UNITS_PER_TILE * Math.min(1, Math.max(0, t / TUNE.swingStepTime));

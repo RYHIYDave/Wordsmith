@@ -250,8 +250,10 @@ test('2. with it on, the game holds him in the same lists as the game\'s knight 
     const t = art.of('warrior', lookOfPlace('town')).front;
     const k = art.of('warrior', lookOfPlace('card')).front;
     assert.equal(d.clips?.attack?.frames, t.clips?.attack?.frames, 'one attack list');
-    assert.equal(t.idle, k.idle, 'one town standing list');
-    assert.equal(t.clips?.ready?.frames, k.clips?.ready?.frames, 'one ready list');
+    // (HIS TOWN FEET, art/warrior_up.ts SABATONS: in town his standing, running, looking about him and drawing his sword are on
+    // broad sabatons, lists of their own; on his card they are as they were, and his card's are one list with the other's)
+    assert.ok(t.idle !== k.idle, 'town standing a list of its own');
+    assert.ok(t.clips?.ready?.frames !== k.clips?.ready?.frames, 'town ready a list of its own');
   } finally {
     WARRIOR_UP.on = false;
   }

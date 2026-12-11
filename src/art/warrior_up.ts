@@ -176,7 +176,18 @@ export interface WuAround {
   held?: { lay(sc: Sculpt): void; extras?(st: Stage, lights: Light[]): void };
   /** (THE WARRIOR'S UNIQUE GREAT SWORDS, art/sword_skins.ts) The great sword in his hand: absent, his own (PLAIN_SWORD), as ever. */
   sword?: SwordSkin;
+  /** HIS TOWN FEET (SABATONS): broad steel shoes with rounded toes in place of the pointed ones. Absent, his shoes as ever. */
+  sabatons?: boolean;
 }
+
+/**
+ * HIS FEET IN TOWN (the owner, 11 Dec 2026, asked whether to mend the Warrior's town look, whose legs ended in two points: “Yes,
+ * use it; fix his town feet (Recommended)”). His pointed shoe is narrower than the foot of his greave (2.2 at the heel against
+ * 3.0) and runs to a point: seen from a side his foot is turned toward, it hides behind the greave and only its point shows below,
+ * so the leg reads as drawn to a point, with no foot. In town his shoes are broad sabatons: as broad as the greave's foot at the
+ * heel, lames over the instep, a rounded toe cap. Sculpt units (his canvas's).
+ */
+export const SABATONS = { heel: 3.0, toe: 2.5, heelUp: 2.0, toeUp: 1.5, lame: 3.0, lameUp: 2.7, lameH: 2.0, capOut: 0.6, capUp: 1.3, capLong: 2.4, capWide: 2.9, capH: 1.5 } as const;
 
 /**
  * A SKIN OF HIS GREAT SWORD (THE WARRIOR'S UNIQUE GREAT SWORDS, art/sword_skins.ts): painted as his own is, flat on its own sheet
@@ -288,6 +299,16 @@ export function paintWarriorUp(s: Skeleton, q: Posed, side: WuSide, B: Build, ar
     const fd = norm(sub(toe, heel));
     const fu = norm(cross(cross(fd, [0, 0, 1]), fd), [0, 0, 1]);
     const up = dot(fu, [0, 0, 1]) < 0 ? mul(fu, -1) : fu;
+    if (around.sabatons) {
+      // (IN TOWN, broad sabatons: the shoe as broad as the greave's foot and its toe a rounded cap, so that a foot turned toward
+      // the eye still reads as a foot and not as the leg drawn to a point; SABATONS below)
+      const fs = norm(cross(up, fd));
+      const S = SABATONS;
+      sc.cone(steel, `foot${side}`, add(heel, mul(up, S.heelUp)), add(toe, mul(up, S.toeUp)), S.heel, S.toe, 0.8, { tag: 'shoe', cuts: [FLOOR] });
+      sc.ell(steel, `foot${side}`, add(lerp3(heel, toe, 0.38), mul(up, S.lameUp)), [mul(fd, B.ball * 0.55), mul(fs, S.lame), mul(up, S.lameH)], 0.9, { tag: 'lame', cuts: [FLOOR] });
+      sc.ell(steel, `foot${side}`, add(toe, add(mul(fd, S.capOut), mul(up, S.capUp))), [mul(fd, S.capLong), mul(fs, S.capWide), mul(up, S.capH)], 0.6, { tag: 'shoe', cuts: [FLOOR] });
+      continue;
+    }
     sc.cone(steel, `foot${side}`, add(heel, mul(up, 1.8)), add(toe, mul(up, 1.25)), 2.2, 1.35, 0.8, { tag: 'shoe', cuts: [FLOOR] });
     sc.ell(steel, `foot${side}`, add(lerp3(heel, toe, 0.38), mul(up, 2.5)), [mul(fd, B.ball * 0.55), mul(norm(cross(up, fd)), 2.2), mul(up, 1.8)], 0.9, { tag: 'lame', cuts: [FLOOR] });
     sc.cone(steel, `foot${side}`, add(toe, mul(up, 1.1)), add(toe, add(mul(fd, 2.4), mul(up, 0.7))), 1.1, 0.35, 0.6, { tag: 'shoe', cuts: [FLOOR] });
