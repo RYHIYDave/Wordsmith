@@ -4,12 +4,12 @@
 ## mirrored); its moves (art/qgolem2_moves.ts) on the game's own moments: its hammer landing at 29/30 s, its boulder torn up at 0.42 s
 ## and bowled at 1.6 s from 1.1 tiles out (act1/qgolem.gd ACTS, BOULDER), its boulder rolling down its lane its own list (`rolling`,
 ## act1/marks.gd). Baked by tools/godot_bake_qgolem2.ts into assets/monsters/qgolem4.* and its lists' names and paces into
-## assets/monsters/qgolem4_lists.json. OFF (pictures first) until he has seen it and said yes: every quarry golem drawn as it has been.
-## On, every golem of figure "qgolem" (the half-cut golems of the carvers' floor among them) is drawn as it is redrawn; nothing of what it
+## assets/monsters/qgolem4_lists.json. ON at his word: shown its films and its pictures in the game, 11 Dec 2026, asked whether it
+## should go into his build, “Yes, put it in (Recommended)”; off, every quarry golem drawn as it had been. On, every golem of figure "qgolem" (the half-cut golems of the carvers' floor among them) is drawn as it is redrawn; nothing of what it
 ## does changes. Drawn so only once it has every list the old golem has (`ready`).
 extends RefCounted
 
-static var QG_REDRAW := false
+static var QG_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "qgolem4"
