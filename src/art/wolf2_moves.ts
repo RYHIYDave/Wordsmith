@@ -181,7 +181,7 @@ export const WF_REEL: WfClip = {
       { t: 0.06, p: { ahead: -6, pitch: 8, neck: 14, headTurn: -26, ears: 1, eyes: 1.3, gape: 0.4, snarl: 1 }, e: easeOut },
       { t: 0.5, p: { ...WF_IDLE.fn(0) } },
     ], t, WF_IDLE.fn(0)),
-  torn: (t: number) => 0.5 * Math.max(0, 1 - Math.abs(t - 0.08) / 0.25),
+  torn: (t: number) => 0.22 * Math.max(0, 1 - Math.abs(t - 0.08) / 0.25),
   bursts: [[0.04, 'struck']],
 };
 
