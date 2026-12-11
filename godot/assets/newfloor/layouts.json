@@ -193,5 +193,24 @@
     "secs": 153
    }
   ]
+ },
+ "floor10v3": {
+  "floor": 10,
+  "layings": [
+   {
+    "name": "floor10v3",
+    "seed": 1
+   },
+   {
+    "name": "floor10v3_n1",
+    "seed": 1901,
+    "w": 468,
+    "h": 274,
+    "ground": 2544,
+    "monsters": 231,
+    "chests": 5,
+    "secs": 516
+   }
+  ]
  }
 }

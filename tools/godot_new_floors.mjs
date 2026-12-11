@@ -92,10 +92,11 @@ const FLOORS = {
   // (on in the game); the Hollow Stag, the troll chieftain and the mist wolf as today's)
   9: outdoor(9, 'floor9', {}),
   // (floor 10, THE SUNKEN FEN laid longer: main.gd LONGER 10; the Colossus's stone, its jetty and landing, the sunken shrine)
-  10: outdoor(10, 'floor10v3', { WS_LONGER: '10', WS_OUT_SUFFIX: 'v3' }),
+  // (and THE FEN'S WALKWAYS REMADE, each laying its own: tools/godot_f10_walkways.ts, act1/f10_walkways.gd)
+  10: outdoor(10, 'floor10v3', { WS_LONGER: '10', WS_OUT_SUFFIX: 'v3' }, {}, (name, seed) => [tsx('tools/godot_f10_walkways.ts', [String(seed)], { WS_OUT_NAME: name })]),
 };
 /** An open floor's laying: export, strongholds, the boss's ground, the look, each stronghold's hall. `lookEnv`: the look's own switches. */
-function outdoor(n, base, env, lookEnv = {}) {
+function outdoor(n, base, env, lookEnv = {}, more = () => []) {
   const today = path.join(ROOT, 'godot/assets', base);
   const holds = JSON.parse(fs.readFileSync(path.join(today, 'holds.json'), 'utf8')).holds.length;
   const boss = fs.existsSync(path.join(today, 'boss.json'));
@@ -105,6 +106,7 @@ function outdoor(n, base, env, lookEnv = {}) {
       tsx('tools/godot_export.ts', [String(seed), String(n)], { WS_OUT_NAME: name }),
       tsx('tools/godot_holds.ts', [String(seed)], { WS_OUT_NAME: name }),
       ...(boss ? [tsx('tools/godot_boss_ground.ts', [String(seed), String(n)], { WS_OUT_NAME: name })] : []),
+      ...more(name, seed),
       ['node', ['tools/godot_record.mjs', String(n), '--seed', String(seed), '--name', name], lookEnv],
       ...Array.from({ length: holds }, (_, k) => ['node', ['tools/godot_record.mjs', String(n), '--seed', String(seed), '--name', name, '--hold', String(k)], {}]),
     ],
