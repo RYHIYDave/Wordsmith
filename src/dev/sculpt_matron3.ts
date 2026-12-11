@@ -112,16 +112,16 @@ export function matronPose(take: MatronTake = 'A', B: Build = MATRON_BODY): Bone
   let elL: V3;
   if (take === 'A') {
     hands = { rhIn: 0, rhx: 3.4 * t, rhy: -4.0 * t, rhz: -16.4 * t, lhIn: 0, lhx: 7.0 * t, lhy: 6.4 * t, lhz: -5.0 * t };
-    elR = [-0.35, -0.25, -0.9];
+    elR = [-0.1, -0.6, -0.8];
     elL = [-0.1, 0.45, -0.9];
   } else if (take === 'B') {
-    hands = { rhIn: 0, rhx: 3.4 * t, rhy: -4.0 * t, rhz: -16.4 * t, lhIn: 0, lhx: 3.0 * t, lhy: 5.0 * t, lhz: 13.0 * t };
-    elR = [-0.35, -0.25, -0.9];
-    elL = [0.1, 0.9, -0.2];
+    hands = { rhIn: 0, rhx: 3.4 * t, rhy: -4.0 * t, rhz: -16.4 * t, lhIn: 0, lhx: 1.0 * t, lhy: 8.0 * t, lhz: 12.0 * t };
+    elR = [-0.1, -0.6, -0.8];
+    elL = [-0.1, 1.0, -0.1];
   } else {
-    hands = { rhIn: 0, rhx: 8.4 * t, rhy: -0.4 * t, rhz: -9.6 * t, lhIn: 0, lhx: 3.0 * t, lhy: 5.0 * t, lhz: -13.0 * t };
+    hands = { rhIn: 0, rhx: 8.4 * t, rhy: -0.4 * t, rhz: -9.6 * t, lhIn: 0, lhx: 2.8 * t, lhy: 5.2 * t, lhz: -14.2 * t };
     elR = [-0.2, -0.35, -0.92];
-    elL = [-0.45, 0.4, -0.8];
+    elL = [0.15, 0.3, -0.95];
   }
   const q: Bones = { ...standing(B), ...legs, ...hands };
   const [cf, cl, cu] = solve(B, q as Posed).chest;
@@ -472,12 +472,19 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
   });
   sc.ell(veil, 'veil', at(-0.1, 0, 0.1), [mul(hf, R[0] * 1.0 + 0.6), mul(hl, R[1] * 1.02 + 0.6), mul(hu, R[2] * 0.94 + 0.6)], 0.8, { tag: 'veilTop', cuts: [{ n: hf, o: dot(hf, at(0.12, 0, 0)) }] });
   {
-    const top = at(-0.95, 0, 0.05);
-    const foot = add(s.neck, add(mul(f, -(ribs.h[0] * 0.8 + 1.3)), mul(u, -3.6)));
-    const d = norm(sub(foot, top));
-    const across = norm(sub(l, mul(d, dot(l, d))), l);
-    const n = norm(cross(across, d));
-    sc.box(veil, 'veil', lerp3(top, foot, 0.5), [mul(d, len(sub(foot, top)) * 0.5), mul(across, R[1] * 0.98), mul(n, 0.9)], 0.6, 1.4, { tag: 'veilHang' });
+    // (it falls from the back of her head down the MIDDLE of her back, narrower than her shoulders so their line shows either
+    // side of it, close against her back, to below her shoulder blades: three soft folds, the middle one longest)
+    const nape = at(-0.9, 0, -0.15);
+    const blade = add(s.neck, add(mul(f, -(ribs.h[0] * 0.8 + 1.4)), mul(u, -3.4)));
+    const low = add(ribs.c, add(mul(rf, -(ribs.h[0] + PAD + 0.9)), mul(ru, -ribs.h[2] * 0.55)));
+    for (const k of [-1, 0, 1]) {
+      const o0 = mul(rl, k * 1.2);
+      const o1 = mul(rl, k * 1.7);
+      const o2 = add(mul(rl, k * 2.1), mul(ru, Math.abs(k) * 1.6));
+      const r = k === 0 ? 1.35 : 1.15;
+      sc.cone(veil, 'veil', add(nape, o0), add(blade, o1), r * 0.95, r, 1.0, { tag: 'veilFold' });
+      sc.cone(veil, 'veil', add(blade, o1), add(low, o2), r, r * 0.8, 1.0, { tag: 'veilFold' });
+    }
     // (its sides past her ears)
     for (const side of [1, -1]) sc.cone(veil, 'veil', at(-0.35, side * 0.96, 0.15), at(-0.75, side * 0.98, -0.75), 0.75, 0.9, 1.0, { tag: 'veilHang' });
   }
@@ -669,6 +676,17 @@ function palmFlame(d: Drawn, fig: MatronFigure, phase: number): void {
   const mid = hexRGB(GLOW.mid);
   const hot = hexRGB(GLOW.hot);
   const white = hexRGB(GLOW.white);
+  // (a flame mostly hidden behind her is not drawn at all: its tip peeping over her hood would read as a glow on her head)
+  let seen = 0;
+  let all = 0;
+  for (let Y = oy - H - 2; Y <= oy + 1; Y++) {
+    for (let X = ox - 9; X <= ox + 9; X++) {
+      if (X < 0 || Y < 0 || X >= px.w || Y >= px.h || !isIn(X, Y)) continue;
+      all++;
+      if (z[Y * px.w + X] <= nearF) seen++;
+    }
+  }
+  if (seen < all * 0.4) return;
   let shown = 0;
   for (let Y = oy - H - 2; Y <= oy + 1; Y++) {
     for (let X = ox - 9; X <= ox + 9; X++) {
