@@ -144,7 +144,7 @@ def main():
     rows = (len(cells) + cols - 1) // cols
     cw, ch = cells[0].size
     head = 70
-    sub = "Sculpted on the heroes' bones as the Brawler is; each standing as he will in the game, facing down and to the right."
+    sub = sys.argv[5] if len(sys.argv) > 5 else "Sculpted on the heroes' bones as the Brawler is; each standing as he will in the game, facing down and to the right."
     # (one look alone: the sheet one cell wide, and as wide as its title and its line need)
     probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     need = int(max(probe.textlength(title, font=ImageFont.truetype(FONT_B, 30)), probe.textlength(sub, font=ImageFont.truetype(FONT, 16)))) + 32
