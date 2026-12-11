@@ -1,7 +1,8 @@
 ## THE MONSTERS' TRUE FACINGS, CHECKED (--only=facings, with --facings=1 and with --facings=0; facings.gd FACINGS, off;
 ## baked_figure.gd side_of; docs/art/facings.md). As the game takes a monster's figure in (baked_figure.gd), for each of the eight
 ## ways it can face on the floor:
-##   A FIGURE OF FOUR SIDES (`--figure=<name>`, the skeleton by default; one of four sides baked for the facings work): the switch
+##   A FIGURE OF FOUR SIDES (`--figure=<name>`, the skeleton by default; one of four sides baked for the facings work; one of eight,
+##     a boss's, checked as the reflection is): the switch
 ##     on, the side of its own it is drawn from (0 front, 1 back, 2 the front facing left, 3 the back facing left), never mirrored,
 ##     its picture that side's own; the switch off, drawn exactly as before: its front (0) or back (1), mirrored facing left.
 ##   ONE OF EIGHT (the reflection, floor 18's): on, the heroes' order (eight_side), never mirrored, without its caller asking; off,
@@ -74,7 +75,17 @@ func run(M, _hero, dir: String) -> void:
 	# plumbing alone, before any other is baked)
 	if name in BakedFigure.TRUE_ALREADY:
 		f.name = name + "-as-any"
-	_line(f.sides == 4, "%s: baked from %d sides (four wanted)" % [name, f.sides])
+	_line(f.sides == 4 or f.sides == 8, "%s: baked from %d sides (four or eight wanted)" % [name, f.sides])
+	if f.sides == 8:
+		# (a boss's figure of eight: as the reflection's, below)
+		var r8f: Array = _ways(f, "idle", EIGHT_ON if on else TWO, none if on else TWO_FLIP)
+		_line(r8f[0], "%s (eight sides), the eight ways: %s; wanted %s" % [name, r8f[1], "0 2 3 4 5 6 1 7, none mirrored" if on else "0 0 0m 0m 1m 1 1 0, as before"])
+		var lists8 := true
+		for l in info[name]["lists"]:
+			for v in 8:
+				if f.count(v, str(l["name"])) != f.count(0, str(l["name"])):
+					lists8 = false
+		_line(lists8, "%s: every list as long from each of its eight sides" % name)
 	if f.sides == 4:
 		var r: Array = _ways(f, "idle", FOUR_ON if on else TWO, none if on else TWO_FLIP)
 		_line(r[0], "%s, the eight ways (side, m mirrored): %s; wanted %s" % [name, r[1], ("0 0 2 2 3 1 1 0, none mirrored" if on else "0 0 0m 0m 1m 1 1 0, as before")])

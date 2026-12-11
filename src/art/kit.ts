@@ -150,6 +150,13 @@ let depth = 0;
  * Paint a shape, then shade it by how near each pixel is to the shape's lit (upper-left) edge and
  * to its shaded (lower-right) edge. `paint` draws the shape on the layer it is given, in any colour.
  */
+/**
+ * THE LIGHT FROM THE UPPER RIGHT, for a figure painted to be turned over afterwards (THE MONSTERS' TRUE FACINGS: art/turned.ts
+ * paintTurned): what is painted facing right with it on, and then turned over, faces left lit from the upper left as every other
+ * picture is. Only while such a figure is painted.
+ */
+export const MIRROR_LIGHT = { on: false };
+
 export function lit(dst: Px, ramp: Ramp, hi: Reach, lo: Reach, paint: (l: Px) => void): void {
   const size = dst.w * 8192 + dst.h;
   let scratch = scratches.get(size);
@@ -167,10 +174,12 @@ export function lit(dst: Px, ramp: Ramp, hi: Reach, lo: Reach, paint: (l: Px) =>
   const h = l.h;
   const d = l.d;
   const has = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  // (the light from the upper left; or, to be turned over afterwards, from the upper right: MIRROR_LIGHT)
+  const sx = MIRROR_LIGHT.on ? -1 : 1;
   const reach = (x: number, y: number, step: number, max: number): number => {
     for (let k = 1; k <= max; k++) {
-      if (!has(x + step * k, y + step * k)) return k;
-      if (!has(x + step * k, y + step * (k - 1)) && !has(x + step * (k - 1), y + step * k)) return k;
+      if (!has(x + sx * step * k, y + step * k)) return k;
+      if (!has(x + sx * step * k, y + step * (k - 1)) && !has(x + sx * step * (k - 1), y + step * k)) return k;
     }
     return max + 1;
   };

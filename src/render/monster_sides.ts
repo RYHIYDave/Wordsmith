@@ -18,7 +18,7 @@ import type { ActorArt, AnimSet } from '../art/actor_types';
 
 export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   // (the proof of the plumbing: the skeleton, art/monster_bones.ts makeSkeletonArt, its frontL and backL painted turned)
-  // skeleton: 4,
+  skeleton: 4,
   // --- floors' workers: your lines below, one a figure ---
   // (floors 1 to 4, the Crypt, and the practice room: art/mob_turned.ts turns each on the bones)
   shade: 4,
