@@ -1,11 +1,11 @@
 ## THE CAVE BAT REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”; his words, 11 Dec 2026: “Find the 10
 ## dumbest looking enemies and upgrade them using our new art ruleset”): a real bat's body and wings sculpted (art/bat2_sculpt.ts), its
 ## wings its hands, painted truly from four sides; its bite on the game's moment (its wind-up 0.22 s). Baked by tools/godot_bake_bat2.ts
-## into assets/monsters/bat4.* and its lists' names and paces into assets/monsters/bat4_lists.json. OFF (pictures first) until he has
-## seen it and said yes. Drawn so only once it has every list the old bat has (`ready`).
+## into assets/monsters/bat4.* and its lists' names and paces into assets/monsters/bat4_lists.json. ON at his word: shown its films,
+## 11 Dec 2026, asked whether it should go into his build, “Yes, put it in (Recommended)”. Drawn so only once it has every list the old bat has (`ready`).
 extends RefCounted
 
-static var BAT_REDRAW := false
+static var BAT_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "bat4"
