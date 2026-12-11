@@ -35,12 +35,19 @@ SHAFT = (150, 110, 255)
 
 
 
-def _layout(name):
-    """A laying's layout: as it is, or zipped (tools/new_floor_pack.py)."""
-    p = os.path.join(ROOT, name, "layout.json")
+def _data(name, file):
+    """A laying's data file: as it is, or zipped (tools/new_floor_pack.py); None where it has none."""
+    p = os.path.join(ROOT, name, file)
     if os.path.exists(p):
         return json.load(open(p))
-    return json.loads(gzip.decompress(open(p + ".gz", "rb").read()))
+    if os.path.exists(p + ".gz"):
+        return json.loads(gzip.decompress(open(p + ".gz", "rb").read()))
+    return None
+
+
+def _layout(name):
+    """A laying's layout: as it is, or zipped (tools/new_floor_pack.py)."""
+    return _data(name, "layout.json")
 
 def font(size):
     for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
@@ -56,7 +63,7 @@ def draw(name):
     walk = L["walk"] or L["tiles"]
     shown = [(i % w, i // w) for i in range(w * h) if walk[i] or L["tiles"][i] == 2]
     # (an open floor's rock fills its whole box: only the ground and the rock beside it, R tiles each way, shown)
-    if os.path.exists(os.path.join(ROOT, name, "land.json")):
+    if _data(name, "land.json") is not None:
         R = 3
         near = bytearray(w * h)
         for i in range(w * h):
@@ -120,9 +127,9 @@ def draw(name):
             I = q["inside"]
             d.polygon(diamond(I["x"], I["y"], I["x"] + I["w"], I["y"] + I["h"]), outline=HOLD + (255,), width=3)
             dot(q["gx"] + 0.5, q["gy"] + 0.5, HOLD, 7)
-    land = os.path.join(ROOT, name, "land.json")
-    if os.path.exists(land) and L.get("depth") == 8:
-        lairs = [a for a in json.load(open(land))["areas"] if a["role"] == "lair"]
+    land = _data(name, "land.json")
+    if land is not None and L.get("depth") == 8:
+        lairs = [a for a in land["areas"] if a["role"] == "lair"]
         if lairs:
             dot(lairs[-1]["blob"]["x"], lairs[-1]["blob"]["y"], HOLLOW, 7)
     if L.get("boss"):
