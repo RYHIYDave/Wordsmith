@@ -34,3 +34,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 11 Dec 2026: the Brute redrawn to the new art rules: a real sculpted troll from four true sides, his club carried over his shoulder in a real fist and swung without any impossible wrist turn, his rampage, bull rush and fall all made again; at his yes.
 11 Dec 2026: the Brute's pack leader (floors 3 and 4) redrawn from the same troll: bigger, a bone-antler crown and a war banner, his two-handed overhead blow; at his yes.
 11 Dec 2026: the Quarry Golem redrawn to the new art rules: rough-hewn sandstone held together by a burning rune, real stone fists, four true sides; its hammer, walk, boulder roll and its death breaking apart into its stones all made again; at his yes.
+11 Dec 2026: the Cave Bat redrawn to the new art rules: a real bat's body, its wings its hands (arm, three long fingers, the skin between), four true sides; its hover, flight, bite and its fall all made again; at his yes.
