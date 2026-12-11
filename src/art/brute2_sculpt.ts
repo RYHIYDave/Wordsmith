@@ -1,0 +1,747 @@
+// THE BRUTE REDRAWN, SCULPTED (his card “Upgrade the ten dumbest-looking enemies to the new art rules”, the first of them; his
+// words, 11 Dec 2026, by 09:31: “Find the 10 dumbest looking enemies and upgrade them using our new art ruleset”). A mock-up behind
+// its switch, OFF (Godot: monster.gd BRUTE_REDRAW): the game's brute is as it was until his yes. Nothing of the game imports this
+// file but its bake (tools/godot_bake_brute2.ts) and its check (tests/brute2.test.ts).
+//
+// WHAT WAS WRONG WITH HIM (art/monster_brute.ts): a body of balls and sticks, each ringed in ink (his rule of 24 Oct, “make sure
+// the characters don’t just look like circles and squares slapped together”), a ball for a fist round a club that pivots in it
+// (his rule of 8 Dec, real fists and wrists), seen from two sides and flipped for the other two (his rule of 8 Dec, four real
+// paintings for a monster).
+//
+// THE BRUTE, as his brief has stood since October (the rulebook's Monsters 3: “Big ones are menacing. Brutes, guardians, the
+// Warden: slow, looming, a wind-up you dread”; the game's own name for him, the troll): a mountain troll of the prison's deep
+// cells, the cult's muscle. Bigger than the hero and three times as heavy: a great hunched back and a hump of muscle over his
+// shoulders, his small head thrust forward and low under it, a barrel of a chest and a gut that hangs over his belt, long arms
+// (his fists hang by his knees), short bowed legs on wide flat feet with three clawed toes. SLATE-BLUE HIDE (his colour of old),
+// mottled darker over his back, paler on his belly; a heavy brow, a flat nose, an underbite with two yellowed tusks up out of it,
+// small pointed ears laid back; his eyes the enemy's fire. A ragged hide round his loins on a rope belt, a leather strap across
+// his chest, leather bound round his wrists. His CLUB a knotted tree-limb, its head studded with iron spikes and bound in an iron
+// band, its haft wrapped where he holds it: held in his right fist as a club is held (his palm behind the haft, his four fingers
+// round it, his thumb over them, the haft out of both ends of his fist), carried low by his side as he stands and walks (his
+// words of 5 Oct 2026: “I feel like guardians and brutes should be dragging their clubs behind them. Or at least carrying them
+// by their side”). Sculpted as the game's newest figures are (dev/sculpt.ts: solids melted into each other, each pixel's ray, lit
+// and inked as the style asks), on no other figure's bones; his rig is his own lengths, the Foreman's way of building one.
+
+import type { Ramp } from './kit';
+import { INK } from './kit';
+import { ENEMY_RIM, FLAME } from './mkit';
+import type { PaintView } from './skin';
+import { add, cross, mul, norm, sub } from './skeleton';
+import type { V3 } from './skeleton';
+import { Sculpt, draw, onCone } from '../dev/sculpt';
+import type { Cone, Drawn, Hit } from '../dev/sculpt';
+
+const D = Math.PI / 180;
+const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len3 = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
+const shadeOf = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, Math.round(k)))];
+const hash = (a: number, b: number, s: number): number => {
+  const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** His canvas: room for the club raised over his head as he leaps, and swung wide round him. */
+export const BR_CANVAS = { w: 280, h: 250, ax: 140, ay: 190 } as const;
+/** Lengths to a tile (art/foreman_sculpt.ts TILE3: a figure's own lengths, the picture's pixels, to a tile). */
+export const TILE3 = 39.191835884530846;
+
+// HIS COLOURS (Colour 5, neon on dark: his slate blue against the dungeon's deep blues; nothing of him glows but his eyes)
+/** His hide: slate blue, as he has always been. */
+export const HIDE_SKIN: Ramp = ['#161b38', '#28325c', '#3f4f86', '#5f76b0', '#89a2d6'];
+/** His belly and the insides of his arms: a paler, greyer blue. */
+const BELLY: Ramp = ['#1c2140', '#323c66', '#4e5d8e', '#7487b4', '#9db0d8'];
+/** The darker mottling over his back and shoulders. */
+const MOTTLE: Ramp = ['#12152c', '#1f2748', '#323f6c', '#4b5e92', '#6d84b8'];
+/** His tusks, his claws: old yellowed bone. */
+const TUSK: Ramp = ['#4a3a3a', '#7a6458', '#b09c7e', '#d8c8a2', '#f2e6c4'];
+/** The hide round his loins: plum-brown, worn (the old brute's PLUM). */
+const LOIN: Ramp = ['#1c120e', '#30201a', '#4a3426', '#664a36', '#86644a'];
+/** Its fur trim, and his rope belt. */
+const FUR: Ramp = ['#1c1820', '#34303c', '#524c5c', '#746c7e', '#9a92a4'];
+/** Leather: the strap across his chest, the bindings at his wrists and on the club's haft. */
+const LEATHER: Ramp = ['#1a1210', '#2e201c', '#46322a', '#62483a', '#7e604c'];
+/** The club's wood: a dark knotted limb. */
+const WOOD: Ramp = ['#1e1410', '#3a2820', '#5a4030', '#7a5a42', '#9a7a58'];
+/** Iron: the club's spikes and its band. */
+const IRON: Ramp = ['#141226', '#2a2650', '#46427c', '#7470b0', '#b6b2e6'];
+/** His eyes: the enemy's fire, pink burning to gold. */
+const EYE: Ramp = FLAME;
+/** The inside of his mouth. */
+const MAW = '#3a0a1c';
+
+// =================================================================================================
+// HIS LENGTHS (the picture's pixels; the knight stands 58)
+
+/** His body's pivot (his pelvis), where his hips turn; his waist, where his chest turns on them; his neck, where his head turns. */
+export const PIV: V3 = [0, 0, 24];
+const WAIST: V3 = [0, 0, 31];
+const NECK: V3 = [5, 0, 49];
+/** Where the balls of his shoulders are set in his chest, as he stands (his own lengths: back, out, up). */
+const SHOULDER: V3 = [-1.5, 17.5, 48.5];
+/** His upper arm, his forearm to the middle of his fist (long: his fists hang by his knees), his hand. */
+export const ARM_UP = 17;
+export const ARM_FORE = 16;
+export const HAND = 5.5;
+/** His thigh and shin (short: his knees always bent, his weight low). */
+export const THIGH = 12.5;
+export const SHIN = 12;
+/** His hips' joints, out from his middle. */
+const HIP_OUT = 8.5;
+
+/** THE CLUB: from the end of its haft to the tip of its head; where his right fist holds it as he carries it; the head's start. */
+export const CLUB = 46;
+export const GRIP0 = 7;
+const HEAD_FROM = 26;
+/** How far apart his fists are on the haft when he takes it in both hands. */
+export const APART = 8;
+
+// =================================================================================================
+// HOW HE STANDS AT A MOMENT
+
+/** His pose: his own lengths, `f` forward, `l` to his left, `u` up, from the floor under him. */
+export interface BrPose {
+  /** His chest's rise, 0 to 1. */
+  breath: number;
+  /** Where his pelvis has gone from where it stands (a crouch down, a lunge forward, a leap up). */
+  hip: V3;
+  /** His body pitched forward from the hips, turned to his left, leant over to his left (degrees). */
+  lean: number;
+  twist: number;
+  roll: number;
+  /** His hips' own turn, where a pose says (else a share of his body's). */
+  hipLean?: number;
+  hipTwist?: number;
+  hipRoll?: number;
+  /** His head thrown back, turned to his left (degrees); his jaw dropped, 0 to 1 (a roar). */
+  headUp: number;
+  headTurn: number;
+  jaw: number;
+  /** His fists, from his pelvis's own place (they go with `hip`): his right round the club, his left free. */
+  handR: V3;
+  handL: V3;
+  /** Which way the club runs from his right fist to its head. */
+  club: V3;
+  /** Which way his right palm faces, round the haft (the club's own roll: square to it). */
+  palm: V3;
+  /** Where along the club his right fist is, from the end of its haft. */
+  grip: number;
+  /** HIS LEFT FIST ON THE HAFT TOO, 0 to 1: taken from where the pose puts it to the haft, APART below his right. */
+  twoHand: number;
+  /** His left hand: 0 a loose half-closed hand, 1 a fist. */
+  fist: number;
+  /** His ankles (`u` a foot off the floor); his toes' way down (a foot rocked onto its toes, 0 to 1). */
+  footL: V3;
+  footR: V3;
+  toeL: number;
+  toeR: number;
+  /** Which way each knee and elbow bends, if not his own way. */
+  kneeL?: V3;
+  kneeR?: V3;
+  elbowL?: V3;
+  elbowR?: V3;
+  /** How far what hangs off him (the hide round his loins) is left behind by his going (LOOSE THINGS FOLLOW). */
+  swing: V3;
+  /** His eyes lit, 0 to 1 (they go out as he dies). */
+  eyes: number;
+  /** No edge of light round him (dead). */
+  rimless?: boolean;
+  /** All of him turned about the floor point under him, degrees to his left. */
+  turn?: number;
+}
+
+/** HIM STANDING: hunched, his knees bent, his weight low; the club hanging from his right fist by his leg, its head on the floor
+ *  behind his heel; his left arm hanging, its hand by his knee. */
+export const BR_STAND: BrPose = {
+  breath: 0,
+  hip: [0, 0, 0],
+  lean: 18,
+  twist: 0,
+  roll: 0,
+  headUp: 14,
+  headTurn: 0,
+  jaw: 0,
+  handR: [2, -21, -10],
+  handL: [8, 19, -7],
+  club: norm([-0.85, -0.35, -0.3]),
+  palm: norm([0, 1, 0]),
+  grip: GRIP0,
+  twoHand: 0,
+  fist: 0.35,
+  footL: [2, 12, 4],
+  footR: [-3, -11.5, 4],
+  toeL: 0,
+  toeR: 0,
+  swing: [0, 0, 0],
+  eyes: 1,
+};
+
+/** A joint between two ends `a` and `b` of limbs `la` and `lb` long, bent toward `hint`. */
+export function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
+  const ab = sub(b, a);
+  let d = len3(ab);
+  const dir = mul(ab, 1 / (d || 1));
+  d = Math.max(Math.abs(la - lb) + 0.5, Math.min(d, la + lb - 0.5));
+  const x = (la * la - lb * lb + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, la * la - x * x));
+  const along = dot3(hint, dir);
+  const perp = norm(sub(hint, mul(dir, along)));
+  return add(add(a, mul(dir, x)), mul(perp, h));
+}
+
+/** A turn: pitched forward `lean` about his left, leant over `roll` about his forward, turned `twist` about up (degrees). */
+function rotor(lean: number, roll: number, twist: number): (q: V3) => V3 {
+  const cl = Math.cos(lean * D);
+  const sl = Math.sin(lean * D);
+  const cr = Math.cos(roll * D);
+  const sr = Math.sin(roll * D);
+  const ct = Math.cos(twist * D);
+  const st = Math.sin(twist * D);
+  return (q: V3): V3 => {
+    const f1 = q[0] * cl + q[2] * sl;
+    const u1 = -q[0] * sl + q[2] * cl;
+    const l2 = q[1] * cr - u1 * sr;
+    const u2 = q[1] * sr + u1 * cr;
+    return [f1 * ct - l2 * st, f1 * st + l2 * ct, u2];
+  };
+}
+type Seg = (q: V3) => V3;
+const HIP_SHARE = { lean: 0.3, twist: 0.4, roll: 0.35 } as const;
+type Trunk = Pick<BrPose, 'lean' | 'twist' | 'roll' | 'hip' | 'hipLean' | 'hipTwist' | 'hipRoll'>;
+/** HIS BODY IN THREE: his hips (turned about his pelvis), his waist (half his chest's own turn) and his chest (turned about his waist
+ *  on his hips): each a point of him as he stands, where it is now. */
+export function segsOf(Q: Trunk): { hips: Seg; waist: Seg; chest: Seg } {
+  const pl = Q.hipLean ?? Q.lean * HIP_SHARE.lean;
+  const pt = Q.hipTwist ?? Q.twist * HIP_SHARE.twist;
+  const pr = Q.hipRoll ?? Q.roll * HIP_SHARE.roll;
+  const rp = rotor(pl, pr, pt);
+  const rc = rotor(Q.lean - pl, Q.roll - pr, Q.twist - pt);
+  const rw = rotor((Q.lean - pl) * 0.5, (Q.roll - pr) * 0.5, (Q.twist - pt) * 0.5);
+  const hips: Seg = (q) => add(add(rp(sub(q, PIV)), PIV), Q.hip);
+  return { hips, waist: (q) => hips(add(rw(sub(q, WAIST)), WAIST)), chest: (q) => hips(add(rc(sub(q, WAIST)), WAIST)) };
+}
+export function trunkOf(Q: Trunk): Seg {
+  return segsOf(Q).chest;
+}
+function axesOf(seg: Seg): { o: V3; f: V3; l: V3; u: V3; back: (p: V3) => V3; way: (v: V3) => V3 } {
+  const o = seg([0, 0, 0]);
+  const f = sub(seg([1, 0, 0]), o);
+  const l = sub(seg([0, 1, 0]), o);
+  const u = sub(seg([0, 0, 1]), o);
+  return { o, f, l, u, back: (p) => {
+    const q = sub(p, o);
+    return [dot3(q, f), dot3(q, l), dot3(q, u)];
+  }, way: (v) => add(add(mul(f, v[0]), mul(l, v[1])), mul(u, v[2])) };
+}
+/** The ball of his shoulder at a pose (`s` 1 his left, -1 his right), set in his chest and going with it. */
+export function shoulderOf(Q: BrPose, s: number): V3 {
+  return trunkOf(Q)([SHOULDER[0], s * SHOULDER[1], SHOULDER[2] + Q.breath * 0.8]);
+}
+/** His fist held within his arm's reach of his shoulder (never an arm stretched). */
+export function inReach(Q: BrPose, s: number, at: V3): V3 {
+  const sh = sub(shoulderOf(Q, s), Q.hip);
+  const d = sub(at, sh);
+  const L = len3(d);
+  const most = ARM_UP + ARM_FORE - 1.2;
+  return L <= most ? at : add(sh, mul(d, most / L));
+}
+/** Which way an elbow goes, as a man's does (his chest's own lengths; `d` the way from his shoulder to his fist). */
+const ELBOW_WAYS: readonly (readonly [V3, V3])[] = [
+  [[0, 0, -1], [-0.7, 0.6, 0]],
+  [[1, 0, 0], [-0.1, 0.55, -0.83]],
+  [[0, 0, 1], [0.7, 0.65, 0]],
+  [[0, 1, 0], [-0.62, 0, -0.78]],
+  [[0, -1, 0], [0.3, 0.72, -0.6]],
+  [[-1, 0, 0], [-0.1, 0.72, 0.68]],
+];
+function elbowWay(d: V3, s: number): V3 {
+  const m: V3 = [d[0], d[1] * s, d[2]];
+  let w: V3 = [0, 0, 0];
+  for (const [a, p] of ELBOW_WAYS) {
+    const k = Math.max(0, dot3(m, a));
+    w = add(w, mul(p, k * k));
+  }
+  return [w[0], w[1] * s, w[2]];
+}
+
+/** His left fist where it is: where the pose puts it, or (both hands) on the haft below his right. */
+export function leftFist(Q: BrPose): V3 {
+  if (Q.twoHand <= 0) return Q.handL;
+  const r = inReach(Q, -1, Q.handR);
+  const onHaft = sub(r, mul(norm(Q.club), APART));
+  const k = Math.min(1, Q.twoHand);
+  return [Q.handL[0] + (onHaft[0] - Q.handL[0]) * k, Q.handL[1] + (onHaft[1] - Q.handL[1]) * k, Q.handL[2] + (onHaft[2] - Q.handL[2]) * k];
+}
+
+/** HIS JOINTS AT A POSE (his own lengths): each arm's shoulder, elbow, wrist and fist; each leg's hip, knee and ankle. */
+export interface BrJoints {
+  arm: Record<1 | -1, { top: V3; elbow: V3; wrist: V3; fist: V3 }>;
+  leg: Record<1 | -1, { hip: V3; knee: V3; ankle: V3 }>;
+}
+export function jointsOf(Q: BrPose): BrJoints {
+  const segs = segsOf(Q);
+  const C = axesOf(segs.chest);
+  const arm = {} as BrJoints['arm'];
+  for (const s of [1, -1] as const) {
+    const top = shoulderOf(Q, s);
+    const want = s > 0 ? leftFist(Q) : Q.handR;
+    const fist = add(inReach(Q, s, want), Q.hip);
+    const own = s > 0 ? Q.elbowL : Q.elbowR;
+    let way = own ? C.way(own) : C.way(elbowWay(norm(sub(C.back(fist), C.back(top)), [0, 0, -1]), s));
+    let elbow = bend(top, fist, ARM_UP, ARM_FORE, way);
+    // (never through his body: an elbow come inside his chest is turned out of it)
+    for (let k = 0; k < 4; k++) {
+      const e = C.back(elbow);
+      if (s * e[1] > 13 || e[2] < 22 || e[2] > 56 || e[0] > 13 || e[0] < -12) break;
+      way = add(norm(way), C.way([0, s * 0.7, 0]));
+      elbow = bend(top, fist, ARM_UP, ARM_FORE, way);
+    }
+    const wrist = add(fist, mul(norm(sub(elbow, fist)), HAND));
+    arm[s] = { top, elbow, wrist, fist };
+  }
+  const leg = {} as BrJoints['leg'];
+  for (const s of [1, -1] as const) {
+    const hip = segs.hips([0, s * HIP_OUT, 22.5]);
+    const ankle = s > 0 ? Q.footL : Q.footR;
+    // (his knees bowed out, a troll's)
+    const hint = (s > 0 ? Q.kneeL : Q.kneeR) ?? [1, s * 0.45, 0];
+    leg[s] = { hip, knee: bend(hip, ankle, THIGH, SHIN, hint), ankle };
+  }
+  return { arm, leg };
+}
+
+/** The club's ends at a pose: the end of its haft, the tip of its head, its way (his right fist as reached). */
+export function clubOf(Q: BrPose): { end: V3; tip: V3; dir: V3 } {
+  const dir = norm(Q.club);
+  const g = add(inReach(Q, -1, Q.handR), Q.hip);
+  const end = sub(g, mul(dir, Q.grip));
+  return { end, tip: add(end, mul(dir, CLUB)), dir };
+}
+/** The middle of the club's head (where it strikes). */
+export function clubHead(Q: BrPose): V3 {
+  const { end, dir } = clubOf(Q);
+  return add(end, mul(dir, (HEAD_FROM + CLUB) / 2 + 2));
+}
+
+/** A frame for the figure: forward, to its left, up, built facing the eye's lower right turned by `yaw` degrees. */
+export function frameOf(yaw: number): { F: V3; L: V3; P: (f: number, l: number, u: number) => V3; X: (rf: number, rl: number, ru: number) => readonly [V3, V3, V3] } {
+  const F0 = norm([1, -1, 0]);
+  const L0 = norm([1, 1, 0]);
+  const a = yaw * D;
+  const F = add(mul(F0, Math.cos(a)), mul(L0, Math.sin(a)));
+  const L = add(mul(F0, -Math.sin(a)), mul(L0, Math.cos(a)));
+  const U: V3 = [0, 0, 1];
+  const P = (f: number, l: number, u: number): V3 => add(add(mul(F, f), mul(L, l)), mul(U, u));
+  const X = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => [mul(F, rf), mul(L, rl), mul(U, ru)];
+  return { F, L, P, X };
+}
+
+// =================================================================================================
+// HIM, SCULPTED
+
+/** THE BRUTE at `pose`, turned `yaw` degrees to his left of facing the eye's lower right; on his canvas. Also where a point of him
+ *  falls on the picture (`at`), for what is drawn beside him. */
+export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BR_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[] } {
+  const Q: BrPose = { ...BR_STAND, ...pose };
+  const sc = new Sculpt();
+  const eyes = body(sc, Q, yaw);
+  club(sc, Q, yaw);
+  const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
+  const { P } = frameOf(yaw + (Q.turn ?? 0));
+  const at = (p: V3): [number, number] => {
+    const q = d.st.at(P(p[0], p[1], p[2]));
+    return [q[0], q[1]];
+  };
+  return { ...d, at, eyes };
+}
+
+/** HIS BODY sculpted into `sc` at pose `Q` (all but the club); the middles of his eyes (his own lengths), for their light. */
+function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
+  const { L, P, X } = frameOf(yaw + (Q.turn ?? 0));
+  const b = Q.breath;
+  const segs = segsOf(Q);
+  const T = segs.chest;
+  const J = jointsOf(Q);
+  // (his head thrown back and turned about his neck)
+  const ch = Math.cos(-Q.headUp * D);
+  const sh = Math.sin(-Q.headUp * D);
+  const cht = Math.cos(Q.headTurn * D);
+  const sht = Math.sin(Q.headTurn * D);
+  const headRot = (q: V3): V3 => {
+    const f1 = q[0] * ch + q[2] * sh;
+    const u1 = -q[0] * sh + q[2] * ch;
+    return [f1 * cht - q[1] * sht, f1 * sht + q[1] * cht, u1];
+  };
+  const H = (q: V3): V3 => T(add(headRot(sub(q, NECK)), NECK));
+  // (his jaw dropped about its hinge below his ears)
+  const JAW_HINGE: V3 = [9.5, 0, 48.5];
+  const ja = Q.jaw * 26 * D;
+  const jawRot = (q: V3): V3 => {
+    const v = sub(q, JAW_HINGE);
+    return add([v[0] * Math.cos(ja) + v[2] * Math.sin(ja), v[1], -v[0] * Math.sin(ja) + v[2] * Math.cos(ja)], JAW_HINGE);
+  };
+  const HJ = (q: V3): V3 => H(jawRot(q));
+  const W = (q: V3): V3 => P(q[0], q[1], q[2]);
+  const TP = (f: number, l: number, u: number): V3 => W(T([f, l, u]));
+  const HP = (f: number, l: number, u: number): V3 => W(H([f, l, u]));
+  const JP = (f: number, l: number, u: number): V3 => W(HJ([f, l, u]));
+  const PP = (f: number, l: number, u: number): V3 => W(segs.hips([f, l, u]));
+  const MP = (f: number, l: number, u: number): V3 => W(segs.waist([f, l, u]));
+  const rotOf = (r: (q: V3) => V3): ((v: V3) => V3) => {
+    const o = r([0, 0, 0]);
+    return (v: V3): V3 => sub(r(v), o);
+  };
+  const axes = (r: (q: V3) => V3, rf: number, rl: number, ru: number): readonly [V3, V3, V3] => {
+    const R = rotOf(r);
+    return [W(R([rf, 0, 0])), W(R([0, rl, 0])), W(R([0, 0, ru]))];
+  };
+  const TX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(T, rf, rl, ru);
+  const HX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(H, rf, rl, ru);
+  const JX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(HJ, rf, rl, ru);
+  const PX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(segs.hips, rf, rl, ru);
+  const MX = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => axes(segs.waist, rf, rl, ru);
+  // (a point of him as painted, back where it is on his chest as he stands: so that his strap and his mottling stay on him)
+  const Fw = frameOf(yaw + (Q.turn ?? 0));
+  const loc = (p: V3): V3 => [dot3(p, Fw.F), dot3(p, Fw.L), p[2]];
+  const SEGS = { chest: axesOf(T), waist: axesOf(segs.waist), hips: axesOf(segs.hips) };
+  const onBody = (h: Hit): V3 => {
+    const seg = (h.prim as unknown as { seg?: 'waist' | 'hips' }).seg ?? 'chest';
+    return SEGS[seg].back(loc(h.p));
+  };
+  const anchor = (h: Hit): V3 => {
+    const pr = h.prim as unknown as { c?: V3; a?: V3 };
+    return sub(h.p, pr.c ?? pr.a ?? [0, 0, 0]);
+  };
+  // (nothing of him under the floor: a knee or a toe pressed to it is cut off at it)
+  const more = (m: Record<string, unknown> = {}): Record<string, unknown> => ({ ...m, cuts: [{ n: [0, 0, -1] as V3, o: 0 }] });
+
+  // HIS HIDE: mottled darker over his back and shoulders, paler on his belly; the strap across his chest; old scars
+  const STRAP_A: readonly [number, number] = [15, 52];
+  const STRAP_N = norm([0, 26, -27]);
+  const skin = sc.mat({
+    ramp: HIDE_SKIN,
+    paint: (h) => {
+      const tag = h.prim.tag ?? '';
+      const [f, l, u] = onBody(h);
+      // THE STRAP: from over his left shoulder, across his chest and back, to his right hip
+      if (tag === 'chest' || tag === 'belly' || tag === 'back' || tag === 'hump' || tag === 'pec') {
+        const k = (l - STRAP_A[0]) * STRAP_N[1] + (u - STRAP_A[1]) * STRAP_N[2];
+        if (Math.abs(k) < 1.9) {
+          // (a stud of iron where it crosses his breastbone and his spine)
+          if (Math.abs(l) < 1.6 && Math.abs(k) < 1.1) return shadeOf(IRON, h.tone);
+          return Math.abs(k) > 1.45 ? shadeOf(LEATHER, h.tone - 1) : shadeOf(LEATHER, h.tone);
+        }
+      }
+      // (old scars across his chest and his left arm: a pale seam)
+      if (tag === 'pec' && f > 3) {
+        const sk = Math.abs((u - 45) + (l - 4) * 0.55);
+        if (sk < 0.5 && l > -2 && l < 9) return shadeOf(BELLY, h.tone + 1);
+      }
+      // (his belly, the insides of his arms: paler)
+      if (tag === 'belly' && f > 2) {
+        const n = hash(Math.floor(l / 2), Math.floor(u / 2), 5);
+        return shadeOf(BELLY, h.tone - (n < 0.08 ? 1 : 0));
+      }
+      // (the mottling over his back and his shoulders: a few broad blots of a darker blue, by where they are on him)
+      if ((tag === 'hump' || tag === 'back') && h.tone >= 1) {
+        const n = hash(Math.floor((f + 40) / 5), Math.floor((l + 40) / 5) + Math.floor((u + 40) / 5) * 13, 7);
+        if (n < 0.2) return shadeOf(MOTTLE, h.tone);
+      }
+      // (a darker knuckle-line, a crease, where the light is on his hands)
+      if (tag === 'knuckle' && h.tone >= 2) return HIDE_SKIN[4];
+      return null;
+    },
+  });
+  const tusk = sc.mat({ ramp: TUSK });
+  const claw = sc.mat({ ramp: TUSK, shade: 0.12 });
+  const eye = sc.mat({
+    ramp: EYE,
+    paint: (h) => {
+      if (Q.eyes <= 0.02) return shadeOf(HIDE_SKIN, 0);
+      const k = (h.tone >= 2 ? 2.6 : 1.6) - (1 - Q.eyes) * 3;
+      return k < 0.6 ? INK : shadeOf(EYE, k);
+    },
+  });
+  const maw = sc.mat({ ramp: [MAW, MAW, '#5a1430', '#5a1430', '#7a2040'] });
+  const loin = sc.mat({
+    ramp: LOIN,
+    paint: (h) => {
+      const m = anchor(h);
+      // (scuffed and stitched: a seam down it, darker blots)
+      if (Math.abs(m[1] + 2) < 0.45 && h.tone >= 2) return shadeOf(LOIN, h.tone - 1);
+      return hash(Math.floor(m[1] / 2.5), Math.floor(m[2] / 2.5), 31) < 0.14 ? shadeOf(LOIN, h.tone - 1) : null;
+    },
+  });
+  const fur = sc.mat({ ramp: FUR, paint: (h) => (hash(Math.floor(h.x), Math.floor(h.y / 2), 17) < 0.3 ? shadeOf(FUR, h.tone - 1) : null) });
+  const leather = sc.mat({
+    ramp: LEATHER,
+    paint: (h) => {
+      const m = anchor(h);
+      // (bound round and round: a dark line between each turn)
+      return ((m[0] * 0.6 + m[1] * 0.6 + m[2] * 1.3) % 2.2 + 2.2) % 2.2 < 0.5 ? shadeOf(LEATHER, h.tone - 1) : null;
+    },
+  });
+
+  // HIS LEGS: short, thick, bowed; real knees and calves; wide flat feet, three clawed toes each
+  for (const s of [1, -1] as const) {
+    const piece = s > 0 ? 'legL' : 'legR';
+    const { hip: hipJ, knee, ankle } = J.leg[s];
+    const toe = s > 0 ? Q.toeL : Q.toeR;
+    sc.cone(skin, piece, W(hipJ), W(knee), 7.6, 6.2, 2.4, more({ tag: 'thigh' }));
+    sc.cone(skin, piece, W(knee), W(ankle), 6.0, 4.4, 2.2, more({ tag: 'shin' }));
+    const sd = norm(sub(ankle, knee));
+    const kf = norm(sub(knee, add(mul(hipJ, 0.5), mul(ankle, 0.5))), [1, 0, 0]);
+    // (his calf's swell behind the shin; his knee's cap)
+    sc.ell(skin, piece, W(add(add(knee, mul(sd, 5)), mul(kf, -2.6))), X(5.4, 5.6, 5.6), 2.0, more({ tag: 'shin' }));
+    sc.ell(skin, piece, W(add(knee, mul(kf, 3.2))), X(3.4, 3.8, 3.4), 1.4, more({ tag: 'shin' }));
+    // (his foot: a broad flat block from the heel forward, splayed a little out, rocked onto its toes as it pushes off)
+    const pitch = toe * 50 * D;
+    const out = s * 0.22;
+    const fx = norm([Math.cos(pitch), out, -Math.sin(pitch)]);
+    const fu: V3 = norm([Math.sin(pitch), 0, Math.cos(pitch)]);
+    const fl = norm(cross(fu, fx));
+    const heel = add(ankle, [-2.6, 0, -2.6]);
+    const mid = add(heel, add(mul(fx, 6), mul(fu, 0.6)));
+    sc.box(skin, piece, W(mid), [mul(W(fx), 7), mul(W(fl), 4.8), mul(W(fu), 2.6)], 2.2, 1.6, more({ tag: 'foot' }));
+    sc.ell(skin, piece, W(add(heel, mul(fu, 1.2))), [mul(W(fx), 3.4), mul(W(fl), 3.8), mul(W(fu), 3)], 1.2, more({ tag: 'foot' }));
+    // (three toes, each a thick stub with a yellowed claw)
+    for (const k of [-1, 0, 1]) {
+      const root = add(add(mid, mul(fx, 5.4)), mul(fl, k * 3));
+      const tip = add(add(root, mul(fx, 4 - Math.abs(k) * 0.8)), mul(fu, -0.8));
+      sc.cone(skin, piece, W(root), W(tip), 2.0, 1.6, 1.0, more({ tag: 'foot' }));
+      sc.cone(claw, 'claw' + piece, W(add(tip, mul(fx, 0.4))), W(add(add(tip, mul(fx, 2.4)), mul(fu, -1.0))), 1.15, 0.35, 0.2, more());
+    }
+  }
+
+  // HIS PELVIS AND GUT: a gut that hangs over his belt
+  sc.box(skin, 'body', PP(0, 0, 24), PX(7.5, 10.5, 6), 4, 2.4, more({ tag: 'belly', seg: 'hips' }));
+  sc.ell(skin, 'body', MP(4.5, 0, 31 + b * 0.4), MX(10.5, 13, 10), 3.0, more({ tag: 'belly', seg: 'waist' }));
+  // (its lower swell, sagging forward over the belt)
+  sc.ell(skin, 'body', MP(7, 0, 27.5 + b * 0.3), MX(6.5, 10, 5.5), 2.4, more({ tag: 'belly', seg: 'waist' }));
+  // HIS CHEST: a barrel; his back broad; the hump of muscle over his shoulders, his neck sunk in it
+  sc.ell(skin, 'body', TP(1.5, 0, 42 + b * 0.8), TX(10.5, 15.5, 10), 3.2, more({ tag: 'chest' }));
+  sc.ell(skin, 'body', TP(-4.5, 0, 41 + b * 0.6), TX(8, 15, 11.5), 3.0, more({ tag: 'back' }));
+  for (const s of [1, -1]) sc.ell(skin, 'body', TP(7.5, s * 7, 44.5 + b), TX(4, 7.6, 5.4), 2.4, more({ tag: 'pec' }));
+  // (the hump over his shoulders, his neck sunk in it; the slopes of it down to the balls of his shoulders; the wings of his back)
+  sc.ell(skin, 'body', TP(-5, 0, 50 + b), TX(7.5, 11, 6.5), 3.4, more({ tag: 'hump' }));
+  for (const s of [1, -1]) sc.cone(skin, 'body', TP(-2, s * 3.5, 53 + b), TP(-1.5, s * 15.5, 49.5 + b), 5.4, 4.6, 2.8, more({ tag: 'hump' }));
+  for (const s of [1, -1]) sc.ell(skin, 'body', TP(-3.5, s * 11.5, 40 + b * 0.6), TX(6, 5, 9), 2.6, more({ tag: 'back' }));
+  // (a few warts over his hump and his back)
+  for (const [f, l, u] of [[-8, 6, 53], [-10, -4, 49], [-7, -10, 52], [-11, 2, 44]] as const) sc.ell(skin, 'body', TP(f, l, u + b), TX(1.1, 1.1, 1.1), 0.5, more({ tag: 'hump' }));
+  // (the rope belt under his gut, its knot at his left hip)
+  for (let i = 0; i < 16; i++) {
+    const a0 = (i / 16) * Math.PI * 2;
+    const a1 = ((i + 1) / 16) * Math.PI * 2;
+    const ring = (a: number): V3 => [Math.cos(a) * 9.6 + 1.2, Math.sin(a) * 11.6, 25.5 + (Math.cos(a) > 0 ? -1.2 * Math.cos(a) : 0)];
+    sc.cone(fur, 'belt', W(segs.hips(ring(a0))), W(segs.hips(ring(a1))), 1.25, 1.25, 0.4, more({ seg: 'hips' }));
+  }
+  sc.ell(fur, 'belt', PP(4.5, 9.5, 24.5), PX(1.8, 1.6, 1.6), 0.4, more({ seg: 'hips' }));
+  sc.cone(fur, 'belt', PP(5, 9.8, 23.5), PP(6, 10.6, 18), 0.9, 0.7, 0.3, more({ seg: 'hips' }));
+  // THE HIDE ROUND HIS LOINS: a flap before and one behind, hanging from the belt and swinging as he goes, their hems ragged
+  {
+    const sw = Q.swing;
+    const hl0 = sub(segs.hips([0, 1, 0]), segs.hips([0, 0, 0]));
+    const hl = norm([hl0[0], hl0[1], 0], [0, 1, 0]);
+    const hf: V3 = [hl[1], -hl[0], 0];
+    const A = (v: V3): V3 => add(add(mul(hf, v[0]), mul(hl, v[1])), [0, 0, v[2]]);
+    // (each flap a hide cut in tongues of different lengths, each hanging from the belt round his hips, each swung a little its own way)
+    const FLAPS: readonly (readonly [number, number, number, number])[] = [
+      // [before (1) or behind (-1), across him, how long, how wide]
+      [1, -7.0, 10, 2.6], [1, -2.6, 15.5, 3.4], [1, 2.4, 13, 3.0], [1, 7.2, 8.5, 2.4],
+      [-1, -9.0, 9, 2.6], [-1, -4.4, 13, 3.0], [-1, 0.6, 15, 3.4], [-1, 5.8, 11.5, 3.0], [-1, 9.6, 8, 2.2],
+    ];
+    FLAPS.forEach(([side, across, long, wide], k) => {
+      const round = Math.sqrt(Math.max(0, 1 - (across / 12.5) ** 2));
+      const top = segs.hips([side * (8.2 * round + 1.2) + 1.0, across, 25]);
+      const thigh = Math.max(0, side * (Q.footL[0] + Q.footR[0]) * 0.05);
+      const own = (hash(k, side, 5) - 0.5) * 0.25;
+      const hang = norm(A([Math.tanh(sw[0] * 0.15) * 0.8 + side * (0.26 + thigh) + own, Math.tanh(sw[1] * 0.15) * 0.7 + across * 0.03, -1]));
+      const out = norm(A([side * round, (1 - round) * Math.sign(across || 1), 0]));
+      const acr = norm(cross(hang, out));
+      const c = add(top, mul(hang, long / 2));
+      sc.box(loin, 'loin' + (k % 2), W(c), [mul(W(out), 0.75), mul(W(acr), wide / 2), mul(W(hang), long / 2)], 0.7, 0.3, more());
+      // (its tip torn to a point)
+      sc.ell(loin, 'loin', W(add(add(c, mul(hang, long / 2 + 0.5)), mul(acr, (hash(k, 2, 9) - 0.5) * wide * 0.6))), [mul(W(out), 1.4), mul(W(acr), 1.3), mul(W(hang), 2.2)], 0.3, more({ carve: true }));
+    });
+    // (the fur trim along the belt over both)
+    for (const l of [-9, -6, -3, 0, 3, 6, 9]) sc.ell(fur, 'belt', PP(9.4 - Math.abs(l) * 0.12, l, 24.6 + hash(l, 1, 3) * 0.8), PX(1.6, 1.9, 1.7), 0.6, more({ seg: 'hips' }));
+  }
+
+  // HIS ARMS: long and thick; the swell of his shoulder, his upper arm, a forearm as thick as his calf, bound at the wrist
+  const C3 = axesOf(T);
+  for (const s of [1, -1] as const) {
+    const sd = s > 0 ? 'L' : 'R';
+    const { top, elbow, wrist, fist } = J.arm[s];
+    // (the swell of his shoulder over the ball of it, in the corner of his chest, going with it)
+    const ua = norm(sub(elbow, top));
+    const across = (v: V3): readonly [V3, V3] => {
+      const a = norm(cross(v, Math.abs(v[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]));
+      return [a, norm(cross(v, a))];
+    };
+    const [ua1, ua2] = across(ua);
+    // (the swell of his shoulder, long down his arm from the ball of it, going with his arm)
+    sc.ell(skin, 'arm' + sd, W(add(add(top, mul(ua, 2.4)), C3.way([0, s * 0.8, 0.8]))), [mul(W(ua), 7.2), mul(W(ua1), 5.8), mul(W(ua2), 5.8)], 2.6, more({ tag: 'delt' }));
+    sc.cone(skin, 'arm' + sd, W(top), W(elbow), 5.4, 4.2, 2.2, more({ tag: 'armUp' }));
+    // (the bulge of his upper arm)
+    sc.ell(skin, 'arm' + sd, W(add(top, mul(ua, ARM_UP * 0.58))), [mul(W(ua), 5.2), mul(W(ua1), 4.6), mul(W(ua2), 4.6)], 2.0, more({ tag: 'armUp' }));
+    // (the forearm: thick under the elbow, narrowing to the wrist)
+    const fa = norm(sub(wrist, elbow));
+    const [fa1, fa2] = across(fa);
+    sc.cone(skin, 'fore' + sd, W(elbow), W(wrist), 4.2, 3.1, 1.6, more({ tag: 'fore' }));
+    sc.ell(skin, 'fore' + sd, W(add(elbow, mul(fa, 4.2))), [mul(W(fa), 5.6), mul(W(fa1), 4.8), mul(W(fa2), 4.5)], 1.6, more({ tag: 'fore' }));
+    // (leather bound round his wrist)
+    sc.cone(leather, 'wrap' + sd, W(add(wrist, mul(fa, -3.4))), W(add(wrist, mul(fa, 0.2))), 3.5, 3.3, 0.3, more());
+    // HIS HAND
+    const holds = s < 0 || Q.twoHand >= 0.5;
+    if (holds) {
+      // CLOSED ROUND THE HAFT (Movement 10, real fists and wrists): the haft across his palm along the crease of his closed fingers,
+      // the back of his hand and the row of his knuckles behind it, his four fingers curled round in front of it, his thumb over them
+      const tool = norm(Q.club);
+      const hy = s > 0 ? mul(tool, -1) : tool;
+      const rs = 2.6;
+      const dW = sub(fist, wrist);
+      const ah = norm(dW, norm(sub(fist, elbow)));
+      let ax = sub(dW, mul(hy, dot3(dW, hy)));
+      ax = len3(ax) < 0.6 ? norm(cross(hy, C3.l), C3.f) : norm(ax);
+      const qz = s > 0 ? norm(cross(ax, hy)) : norm(cross(hy, ax));
+      const at = (x: number, y: number, z: number): V3 => add(add(add(fist, mul(ax, x)), mul(hy, y)), mul(qz, z));
+      const wy = norm(sub(hy, mul(ah, dot3(hy, ah))), hy);
+      sc.box(skin, 'hand' + sd, W(add(add(add(wrist, mul(ah, 3.2)), mul(qz, -2.6)), mul(wy, 1.0))), [mul(W(ah), 3.8), mul(W(wy), 5.2), mul(W(qz), 2.5)], 1.8, 0.8, more({ tag: 'hand' }));
+      sc.box(skin, 'hand' + sd, W(at(-3.6, 0.3, 0.5)), [mul(W(ax), 2.8), mul(W(hy), 4.6), mul(W(qz), 1.7)], 1.4, 0.9, more({ tag: 'hand' }));
+      const ROWS = [-3.9, -1.3, 1.3, 3.9];
+      for (const y of ROWS) sc.ell(skin, 'hand' + sd, W(at(1.2, y, -(rs + 1.7))), [mul(W(ax), 1.5), mul(W(hy), 1.25), mul(W(qz), 1.35)], 0.5, more({ tag: 'knuckle' }));
+      ROWS.forEach((y, k) => {
+        const rf = k === 0 ? 1.15 : 1.35;
+        const R = rs + rf + 0.1;
+        const p = [-72, 4, 84, k === 0 ? 125 : 140].map((a) => at(R * Math.cos(a * D), y, R * Math.sin(a * D)));
+        sc.cone(skin, 'finger' + sd + k, W(p[0]), W(p[1]), rf, rf, 0.3, more({ tag: 'hand' }));
+        sc.cone(skin, 'finger' + sd + k, W(p[1]), W(p[2]), rf, rf * 0.95, 0.3, more({ tag: 'hand' }));
+        sc.cone(skin, 'finger' + sd + k, W(p[2]), W(p[3]), rf * 0.95, rf * 0.85, 0.3, more({ tag: 'hand' }));
+      });
+      sc.ell(skin, 'thumb' + sd, W(at(-4.2, 3.8, 0.5)), [mul(W(ax), 2.8), mul(W(hy), 2.1), mul(W(qz), 2.4)], 0.8, more({ tag: 'hand' }));
+      const t0 = at(-3.4, 4.8, 2.0);
+      const t1 = at(-0.6, 4.0, rs + 2.6);
+      const t2 = at(2.0, 1.9, rs + 2.8);
+      sc.cone(skin, 'thumb' + sd, W(t0), W(t1), 1.6, 1.5, 0.4, more({ tag: 'hand' }));
+      sc.cone(skin, 'thumb' + sd, W(t1), W(t2), 1.5, 1.2, 0.3, more({ tag: 'hand' }));
+    } else {
+      // HIS FREE HAND, loose and heavy: the back of his hand on from his wrist, four thick fingers curled under (`fist` how far),
+      // his thumb across; yellowed nails at their ends
+      const ah = norm(sub(fist, wrist), [0, 0, -1]);
+      // (his palm turned in toward his thigh as it hangs, toward the hero as it reaches)
+      let side = sub(C3.l, mul(ah, dot3(C3.l, ah)));
+      if (len3(side) < 0.3) side = sub(C3.f, mul(ah, dot3(C3.f, ah)));
+      side = norm(side);
+      const palmIn = mul(side, -s);
+      const across = norm(cross(ah, palmIn));
+      const knuck = add(wrist, mul(ah, 6.2));
+      sc.box(skin, 'hand' + sd, W(add(wrist, mul(ah, 3.4))), [mul(W(ah), 3.6), mul(W(across), 4.6), mul(W(palmIn), 2.2)], 1.8, 0.8, more({ tag: 'hand' }));
+      const curl = 0.35 + Q.fist * 0.6;
+      [-3.4, -1.15, 1.15, 3.4].forEach((y, k) => {
+        const rf = k === 3 ? 1.15 : 1.35;
+        const base = add(knuck, mul(across, y));
+        const a1 = (25 + curl * 55) * D;
+        const a2 = (40 + curl * 70) * D;
+        const seg1 = norm(add(mul(ah, Math.cos(a1)), mul(palmIn, Math.sin(a1))));
+        const p1 = add(base, mul(seg1, 3.6));
+        const seg2 = norm(add(mul(ah, Math.cos(a1 + a2)), mul(palmIn, Math.sin(a1 + a2))));
+        const p2 = add(p1, mul(seg2, 3.0));
+        sc.cone(skin, 'finger' + sd + k, W(base), W(p1), rf, rf * 0.95, 0.4, more({ tag: 'hand' }));
+        sc.cone(skin, 'finger' + sd + k, W(p1), W(p2), rf * 0.95, rf * 0.8, 0.3, more({ tag: 'hand' }));
+        sc.cone(claw, 'nail' + sd + k, W(p2), W(add(p2, mul(seg2, 1.2))), rf * 0.7, 0.3, 0.2, more());
+      });
+      const tb = add(add(wrist, mul(ah, 2.4)), mul(across, s * 0 + 4.2));
+      const tt = add(add(tb, mul(ah, 3.6)), mul(palmIn, 2.6 + Q.fist * 1.2));
+      sc.cone(skin, 'thumb' + sd, W(add(tb, mul(palmIn, 0.8))), W(tt), 1.7, 1.3, 0.6, more({ tag: 'hand' }));
+    }
+  }
+
+  // HIS NECK AND HEAD: thrust forward and low under his hump; a heavy brow, a flat nose, an underbite and two tusks, small ears laid back
+  sc.cone(skin, 'body', TP(1, 0, 48 + b), HP(9.5, 0, 51), 6.6, 5.6, 2.8, more({ tag: 'hump' }));
+  // (his skull, low and broad, long from his brow back)
+  sc.ell(skin, 'head', HP(11.5, 0, 53.6), HX(6.4, 6.0, 5.2), 2.0, more({ tag: 'head' }));
+  // (his brow: a heavy ledge over his eyes, a furrow down its middle)
+  sc.box(skin, 'head', HP(16.6, 0, 55.4), HX(2.0, 6.0, 1.6), 1.5, 1.4, more({ tag: 'brow' }));
+  sc.ell(skin, 'head', HP(18.2, 0, 56.2), HX(1.0, 0.6, 1.4), 0.3, more({ carve: true }));
+  // (his cheekbones)
+  for (const s of [1, -1]) sc.ell(skin, 'head', HP(15.6, s * 4.3, 52.2), HX(3.0, 2.4, 2.1), 1.2, more({ tag: 'head' }));
+  // (his nose: flat and broad, its nostrils flared)
+  sc.ell(skin, 'head', HP(18.4, 0, 52.2), HX(2.4, 2.7, 2.0), 1.0, more({ tag: 'head' }));
+  for (const s of [1, -1]) sc.ell(maw, 'nostril', HP(20.0, s * 1.2, 51.4), HX(0.6, 0.6, 0.5), 0.1, more());
+  // (his upper lip and the dark of his mouth)
+  sc.box(skin, 'head', HP(16.6, 0, 49.9), HX(2.6, 4.6, 1.3), 1.0, 1.0, more({ tag: 'head' }));
+  sc.ell(maw, 'maw', HP(15.4, 0, 48.6 - Q.jaw * 1.4), HX(2.8, 3.8, 0.8 + Q.jaw * 2.6), 0.2, more());
+  // (his jaw: jutting forward past his lip, wider than his skull; dropped as he roars)
+  sc.box(skin, 'jaw', JP(15.4, 0, 46.4), JX(4.4, 6.4, 2.8), 2.2, 1.2, more({ tag: 'head' }));
+  sc.ell(skin, 'jaw', JP(13.8, 0, 45.2), JX(4.0, 5.6, 2.6), 1.6, more({ tag: 'head' }));
+  // (two tusks up out of his jaw, past his lip, yellowed; a row of small teeth between)
+  for (const s of [1, -1]) sc.cone(tusk, 'tusk', JP(18.0, s * 4.1, 47.8), JP(19.4, s * 4.9, 53.2), 1.4, 0.4, 0.2, more());
+  if (Q.jaw > 0.25) for (const l of [-1.8, 0, 1.8]) sc.cone(tusk, 'teeth', JP(17.8, l, 48.4), JP(18.0, l, 49.6), 0.6, 0.3, 0.1, more());
+  // (his ears: small, pointed, laid back along his skull)
+  for (const s of [1, -1]) {
+    sc.cone(skin, 'ear', HP(11, s * 5.6, 54.2), HP(6.2, s * 9.6, 57), 1.8, 0.4, 0.6, more({ tag: 'head' }));
+  }
+  // (his eyes: deep under his brow, burning)
+  const eyePts: V3[] = [];
+  for (const s of [1, -1]) {
+    const e: V3 = [17.0, s * 3.0, 53.4];
+    sc.ell(eye, 'eye', HP(e[0], e[1], e[2]), HX(1.0, 1.3, 0.9), 0.1, more());
+    eyePts.push(H(e));
+    if (Q.eyes > 0.3) sc.mark(HP(e[0] + 0.8, e[1], e[2]), Q.eyes > 0.7 ? EYE[3] : EYE[2], 1, 1, 0, 0, 2.5);
+  }
+  void L;
+  void cross;
+  return eyePts;
+}
+
+/** THE CLUB in his right fist: a knotted limb, its haft bound where he holds it, its head thick, studded with iron spikes and bound in
+ *  an iron band. */
+function club(sc: Sculpt, Q: BrPose, yaw: number): void {
+  const { P } = frameOf(yaw + (Q.turn ?? 0));
+  const W = (q: V3): V3 => P(q[0], q[1], q[2]);
+  const { end, dir } = clubOf(Q);
+  const fl = { cuts: [{ n: [0, 0, -1] as V3, o: 0 }] };
+  const wood = sc.mat({
+    ramp: WOOD,
+    paint: (h) => {
+      if (h.prim.k !== 'cone') return null;
+      const { t, around } = onCone(h.prim as Cone, h.p, [0, 0, 1]);
+      // (its grain along it, twisting; its knots darker)
+      const g = ((around * 3.2 + t * 9) % 2 + 2) % 2;
+      return g < 0.45 ? shadeOf(WOOD, h.tone - 1) : null;
+    },
+  });
+  const iron = sc.mat({ ramp: IRON });
+  const wrap = sc.mat({
+    ramp: LEATHER,
+    paint: (h) => {
+      if (h.prim.k !== 'cone') return null;
+      const { t } = onCone(h.prim as Cone, h.p, [0, 0, 1]);
+      return (t * 9) % 1 < 0.28 ? shadeOf(LEATHER, h.tone - 1) : null;
+    },
+  });
+  // (a side square to it, for its knots and spikes)
+  const s1 = norm(cross(dir, Math.abs(dir[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]));
+  const s2 = norm(cross(dir, s1));
+  const at = (k: number, a: number, r: number): V3 => add(add(end, mul(dir, k)), add(mul(s1, Math.cos(a) * r), mul(s2, Math.sin(a) * r)));
+  // (the haft: the butt's knob, the bound grip, the limb swelling to its head)
+  sc.ell(wood, 'club', W(add(end, mul(dir, 0.6))), [W(mul(dir, 2.0)), W(mul(s1, 3.0)), W(mul(s2, 3.0))], 0.4, fl);
+  sc.cone(wrap, 'club', W(add(end, mul(dir, 1.2))), W(add(end, mul(dir, GRIP0 + 7))), 2.5, 2.6, 0.3, fl);
+  sc.cone(wood, 'club', W(add(end, mul(dir, GRIP0 + 6))), W(add(end, mul(dir, HEAD_FROM))), 2.6, 4.2, 0.8, fl);
+  sc.cone(wood, 'club', W(add(end, mul(dir, HEAD_FROM - 1))), W(add(end, mul(dir, CLUB - 5))), 5.0, 7.4, 1.6, fl);
+  sc.ell(wood, 'club', W(add(end, mul(dir, CLUB - 4.6))), [W(mul(dir, 4.6)), W(mul(s1, 7.4)), W(mul(s2, 7.4))], 1.4, fl);
+  // (its knots: lumps where branches were)
+  for (const [k, a, r] of [[19, 0.4, 2.6], [31, 2.6, 4.6], [37, 4.6, 5.4], [24, 4.0, 3.4]] as const) sc.ell(wood, 'club', W(at(k, a, r)), [W(mul(dir, 2.0)), W(mul(s1, 1.8)), W(mul(s2, 1.8))], 1.0, fl);
+  // (the iron band round its neck, and its spikes driven in, out all round its head)
+  sc.cone(iron, 'band', W(add(end, mul(dir, HEAD_FROM + 1))), W(add(end, mul(dir, HEAD_FROM + 3.4))), 5.5, 5.8, 0.2, fl);
+  const SPIKES: readonly (readonly [number, number])[] = [[32, 0.3], [32, 2.4], [32, 4.5], [37, 1.35], [37, 3.45], [37, 5.55], [42, 0.3], [42, 2.4], [42, 4.5]];
+  for (const [k, a] of SPIKES) {
+    const r = k < 35 ? 6.0 : 7.2;
+    const root = at(k, a, r - 1.2);
+    const out = norm(sub(at(k, a, r + 1), at(k, a, 0)));
+    sc.cone(iron, 'spike', W(root), W(add(root, add(mul(out, 4.4), mul(dir, 0.6)))), 1.25, 0.25, 0.2, fl);
+  }
+  // (a spike driven through its end)
+  sc.cone(iron, 'spike', W(add(end, mul(dir, CLUB - 1.2))), W(add(end, mul(dir, CLUB + 3.4))), 1.3, 0.3, 0.2, fl);
+}
+
+export { EYE as BR_EYE };
