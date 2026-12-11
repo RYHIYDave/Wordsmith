@@ -28,7 +28,7 @@ import { onBack } from './carried';
 import { paintWarriorUp } from './warrior_up';
 import type { SwordSkin, WuFrame, WuSide } from './warrior_up';
 import { WU_SIDES } from './warrior_up';
-import { WU_DRAW3, WU_FALL3, WU_LOOK3, WU_LOOK_SHOD3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_TOWN_SHOD3, WU_WHIRL3 } from './warrior_up_moves';
+import { WU_DRAW3, WU_DRAW_SHOD3, WU_FALL3, WU_LOOK3, WU_LOOK_SHOD3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_TOWN_SHOD3, WU_WHIRL3 } from './warrior_up_moves';
 
 const FPS = 30;
 /** The game's own rates (art/heroes3.ts IDLE_FPS3, RUN_FPS3, GESTURE_FPS3), for the lists that move as the game's do. */
@@ -146,12 +146,12 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
     if (!l) shared.set(k, (l = make()));
     return l;
   };
-  // (HIS TOWN FEET, art/warrior_up.ts SABATONS: in town, and only there, what he does as the town has him (standing, running,
-  // looking about him, drawing his sword) is painted on broad sabatons, and he stands and looks about him with his toes turned out
-  // a little more (warrior_up_moves.ts WU_TOWN_SHOD3); what is the same in every place, his blows and the rest, as ever. Lists of
-  // their own, so that his class card, as in town but not in it, is as it was)
+  // (HIS TOWN FEET, art/warrior_up.ts SABATONS: in town and on his class card, what he does as the town has him (standing,
+  // running, looking about him, drawing his sword) is painted on broad sabatons, and he stands, looks about him and draws with his
+  // toes turned out a little more (warrior_up_moves.ts WU_TOWN_SHOD3); what is the same in every place, his blows and the rest, as
+  // ever: lists of their own)
   const at = (m: Move3, t: number, shoes = false): Sprite => wuSprite(m, t, view, sword, shoes);
-  const shod = place === 'town';
+  const shod = place !== 'dungeon';
   const round = (m: Move3, fps: number, shoes = false): Sprite[] =>
     list(`round:${m.name}:${fps}${shoes ? ':sabatons' : ''}`, () => {
       const { end, from } = spanOf(m);
@@ -208,8 +208,9 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
   if (view === 'front' && town) {
     const look = shod ? WU_LOOK_SHOD3 : WU_LOOK3;
     clips.idleA = clip(look, WU_GAME_FPS.gesture, 0, spanOf(look).end, shod);
-    const end = spanOf(WU_DRAW3).end;
-    clips.ready = clip(WU_DRAW3, FPS, 0, Math.min(end, Math.max(READY_LEAST, (WU_DRAW3.ready ?? end) + READY_HELD)), shod);
+    const draw = shod ? WU_DRAW_SHOD3 : WU_DRAW3;
+    const end = spanOf(draw).end;
+    clips.ready = clip(draw, FPS, 0, Math.min(end, Math.max(READY_LEAST, (draw.ready ?? end) + READY_HELD)), shod);
   }
   return set;
 }
