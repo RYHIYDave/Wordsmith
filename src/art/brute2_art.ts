@@ -98,6 +98,20 @@ export function brPainted(which: string, i: number, v: number, chief = false): {
     }
     if (t <= b + 1e-6 && t - from > 0.01) smear(out, head, 3, MIST, 1, mid);
   }
+  // HIS OTHER MOVES' DUST, under him (the helper's review, 11 Dec 2026: dust drawn over his legs turned him to a blob): his foot
+  // scraping the floor before his rush, his feet skidding as he pulls up, the floor shaken as he falls and the club let go hitting it
+  if (which === 'chargeWind') for (const at of [0.42, 0.66]) dust(out, pr, Q.footR[0] - 4, Q.footR[1], (t - at) / 0.4, 61 + at * 100, 5, 12);
+  if (which === 'chargeStop' && t < 0.55) {
+    for (const f of [Q.footL, Q.footR]) dust(out, pr, f[0] + 4, f[1], 0.25 + t / 0.75, 67 + Math.round(f[1]), 6, 14);
+  }
+  if (which === 'die') {
+    dust(out, pr, -12, -30, (t - 0.42) / 0.5, 71, 5, 12);
+    dust(out, pr, (Q.fallAt ?? 10) + 26, 0, (t - 0.78) / 0.27, 73, 12, 36);
+  }
+  if (at3 && t >= T3 - 1e-6) {
+    const life = Math.min(0.72, c.long - T3 - 0.02);
+    dust(out, pr, (Q.footL[0] + Q.footR[0]) / 2, (Q.footL[1] + Q.footR[1]) / 2, (t - T3) / Math.min(0.5, life), 53, 6, 16);
+  }
   over(out, d.px);
   // OFF HIS STRIKES: speed lines off the club's head, the way it goes
   for (const [a, b] of c.strikes ?? []) {
@@ -115,20 +129,7 @@ export function brPainted(which: string, i: number, v: number, chief = false): {
     const life = Math.min(0.72, c.long - T3 - 0.02);
     dust(out, pr, at3[0], at3[1], after / life, 31, 12, 34);
     chips(out, pr, at3[0], at3[1], after * Math.max(1, 0.9 / life), 47, 16);
-    const fl = Q.footL;
-    const fr = Q.footR;
-    dust(out, pr, (fl[0] + fr[0]) / 2, (fl[1] + fr[1]) / 2, after / Math.min(0.5, life), 53, 6, 16);
     if (after < 0.25) lights.push({ ...xy(p), r: 40, color: '#ffb070', a: 0.45 * (1 - after / 0.25) });
-  }
-  // HIS OTHER MOVES' DUST: his foot scraping the floor before his rush, his feet skidding as he pulls up, the floor shaken as he falls
-  // and the club let go hitting it
-  if (which === 'chargeWind') for (const at of [0.42, 0.66]) dust(out, pr, Q.footR[0] - 4, Q.footR[1], (t - at) / 0.4, 61 + at * 100, 5, 12);
-  if (which === 'chargeStop' && t < 0.55) {
-    for (const f of [Q.footL, Q.footR]) dust(out, pr, f[0] + 4, f[1], 0.25 + t / 0.75, 67 + Math.round(f[1]), 6, 14);
-  }
-  if (which === 'die') {
-    dust(out, pr, -12, -30, (t - 0.42) / 0.5, 71, 5, 12);
-    dust(out, pr, (Q.fallAt ?? 10) + 26, 0, (t - 0.78) / 0.27, 73, 12, 36);
   }
   return { px: out, lights };
 }

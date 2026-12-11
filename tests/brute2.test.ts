@@ -4,7 +4,7 @@
 // It doesn’t work”), his feet never sliding on the floor; his four sides each truly painted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, foreOf, gripOf, jointsOf, trunkOf } from '../src/art/brute2_sculpt';
+import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, clubInto, foreOf, gripOf, jointsOf, trunkOf } from '../src/art/brute2_sculpt';
 import type { BrPose } from '../src/art/brute2_sculpt';
 import { BR_CLIPS, CH_CLIPS, poseAt } from '../src/art/brute2_moves';
 import type { BrClip } from '../src/art/brute2_moves';
@@ -66,6 +66,16 @@ for (const name of Object.keys(CLIPS)) {
         assert.ok(a <= 60, `${name} ${i}: the back of his hand turned ${a.toFixed(0)} in a frame`);
       }
       prev = loc;
+    }
+  });
+  test(`brute2 ${name}: the club never through his body or his head (but in a strike's flash, its two smeared frames)`, () => {
+    const c = CLIPS[name];
+    for (const { i, q } of frames(name)) {
+      const t = i / c.fps;
+      if ((c.strikes ?? []).some(([a, b]) => t >= a - 1e-6 && t <= b + 0.034)) continue;
+      const d = clubInto(q);
+      // (its haft's skin grazing him, no more: 3.5 of the haft's own 2.6 round)
+      assert.ok(d <= 3.5, `${name} ${i}: the club ${d.toFixed(1)} into him`);
     }
   });
   test(`brute2 ${name}: his feet grip the floor (a foot on it does not slide)`, () => {

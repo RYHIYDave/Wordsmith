@@ -28,7 +28,7 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import type { PaintView } from './skin';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { Sculpt, draw, graft, onCone } from '../dev/sculpt';
+import { Sculpt, draw, graft, onCone, primDist as primDistOf } from '../dev/sculpt';
 import type { Cone, Drawn, Hit } from '../dev/sculpt';
 
 const D = Math.PI / 180;
@@ -173,9 +173,9 @@ export const BR_STAND: BrPose = {
   headUp: 14,
   headTurn: 0,
   jaw: 0,
-  handR: [15, -16, 51],
+  handR: [18, -19, 53],
   handL: [8, 19, -7],
-  club: norm([-0.93, -0.12, 0.04]),
+  club: norm([-0.93, -0.1, 0.2]),
   palm: norm([0, 1, 0]),
   grip: GRIP0,
   twoHand: 0,
@@ -962,3 +962,37 @@ export function wristOf(Q: BrPose): { dev: number; roll: number } {
   const roll = Math.atan2(dot3(cp, m), dot3(cp, n)) / D;
   return { dev, roll };
 }
+
+/**
+ * THE CLUB THROUGH HIM, MEASURED (for the checks, tests/brute2.test.ts; the helper's review of 11 Dec 2026 found the haft through his
+ * head as he raised it): how far into his body (his trunk, his head, his legs; not the hand round the haft, nor the arm it is on) the
+ * club's haft or head goes at a pose, at its deepest (lengths; 0 or less: clear of him). The club let go is not measured.
+ */
+export function clubInto(Q: BrPose): number {
+  if (Q.dropped) return 0;
+  const sc = new Sculpt();
+  body(sc, Q, 45);
+  const own = (piece: string): boolean => /^(hand|finger|thumb|wrap|fore|arm|nail)/.test(piece);
+  const solids = sc.prims.filter((p) => !own(p.piece) && !p.carve && p.piece !== 'loin0' && p.piece !== 'loin1' && p.piece !== 'belt');
+  const { end, dir } = clubOf(Q);
+  const { P } = frameOf(45 + (Q.turn ?? 0));
+  const fists = [add(inReach(Q, -1, Q.handR), Q.hip), ...(Q.twoHand >= 0.5 ? [add(leftFist(Q), Q.hip)] : [])];
+  let worst = -Infinity;
+  for (let k = 0; k <= CLUB; k += 1.5) {
+    const at = add(end, mul(dir, k));
+    // (where a fist holds it, the fist's own)
+    if (fists.some((f) => len3(sub(f, at)) < 5.5)) continue;
+    const r = k < HEAD_FROM ? 2.6 : 5 + (k - HEAD_FROM) * 0.12;
+    const w = P(at[0], at[1], at[2]);
+    for (const p of solids) {
+      const d = r - primDistOf(p, w);
+      if (d > worst) {
+        worst = d;
+        CLUB_INTO.at = `${p.piece}/${p.tag ?? ''} at ${k.toFixed(0)} along`;
+      }
+    }
+  }
+  return worst;
+}
+/** (for looking into it: what the club went deepest into, last measured) */
+export const CLUB_INTO = { at: '' };

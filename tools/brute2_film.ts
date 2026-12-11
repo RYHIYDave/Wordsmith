@@ -10,7 +10,10 @@ import { execFileSync } from 'node:child_process';
 import { Px } from '../src/engine/px';
 import { BR_CANVAS, sculptBrute } from '../src/art/brute2_sculpt';
 import { BR_SIDES, brPainted } from '../src/art/brute2_art';
-import { BR_CLIPS } from '../src/art/brute2_moves';
+import { BR_CLIPS, CH_CLIPS } from '../src/art/brute2_moves';
+// (CHIEF=1: the brutes' leader)
+const CHIEF = process.env.CHIEF === '1';
+const CLIPS = CHIEF ? CH_CLIPS : BR_CLIPS;
 import { encodePng } from './png.mjs';
 
 const dir = path.resolve(process.argv[2] ?? 'shots/brute2');
@@ -27,7 +30,7 @@ const LINE = [34, 37, 56];
 
 /** Where a length forward of him lands on the picture, from each side (from the sculpt's own camera). */
 const fwdOf = (v: number): [number, number] => {
-  const d = sculptBrute('front', {}, 45 + BR_SIDES[v].turn);
+  const d = sculptBrute('front', { chief: CHIEF }, 45 + BR_SIDES[v].turn);
   const a = d.at([0, 0, 0]);
   const b = d.at([10, 0, 0]);
   return [(b[0] - a[0]) / 10, (b[1] - a[1]) / 10];
@@ -78,10 +81,10 @@ function lay(dst: Px, src: Px, ox: number, oy: number): void {
 /** The film's run: [list, frame, ground carried (lengths)], 30 a second. */
 const run: [string, number, number][] = [];
 const lists = (process.argv[3] ?? 'idle,attack').split(',');
-const carryOf = (name: string, t: number): number => BR_CLIPS[name].carry?.(t) ?? 0;
+const carryOf = (name: string, t: number): number => CLIPS[name].carry?.(t) ?? 0;
 let ground = 0;
 const addList = (name: string, secs?: number): void => {
-  const c = BR_CLIPS[name];
+  const c = CLIPS[name];
   const long = secs ?? c.frames / c.fps;
   const n = Math.round(long * 30);
   for (let k = 0; k < n; k++) {
@@ -91,7 +94,14 @@ const addList = (name: string, secs?: number): void => {
   }
   ground += carryOf(name, long);
 };
-if (lists[0] === 'all') {
+if (lists[0] === 'all' && CHIEF) {
+  addList('idle', 1.2);
+  addList('walk', 1.6);
+  addList('idle', 0.8);
+  addList('attack');
+  addList('idle', 0.8);
+  addList('die', 2.1);
+} else if (lists[0] === 'all') {
   // (all of him: standing, walking up, his rampage, his rush and his stop, and his death)
   addList('idle', 1.2);
   addList('walk', 1.8);
@@ -114,7 +124,7 @@ const frameOf = (name: string, i: number, v: number): Px => {
   const k = `${name}:${i}:${v}`;
   let p = cache.get(k);
   if (!p) {
-    p = brPainted(name, i, v).px;
+    p = brPainted(name, i, v, CHIEF).px;
     cache.set(k, p);
   }
   return p;

@@ -5021,6 +5021,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
+	if _arg("only") == "brute2":
+		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)
 	if _arg("only") == "centipede":
 		await preload("res://scripts/check_centipede.gd").new().run(self, hero, dir)

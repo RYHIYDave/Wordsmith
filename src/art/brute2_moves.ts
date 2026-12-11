@@ -23,7 +23,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { BR_STAND, CHIEF_K, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
+import { BR_STAND, CHIEF_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -238,8 +238,15 @@ function swungBy(c: BrClip, t: number, q: BrPose): BrPose {
 }
 
 /** A clip's pose `t` seconds in, as drawn: keyed, trembling where it holds, its loose things swung, drawn back over his floor point. */
+/** The club still held as his wrist can hold it, his fist where a pose has put it. */
+function held(q: BrPose): BrPose {
+  if (q.dropped) return q;
+  const f = foreOf(q);
+  const g = gripOf(f, q.club);
+  return { ...q, club: clubFrom(f, g.p, reachA(g.A)) };
+}
 export function poseAt(c: BrClip, t: number): BrPose {
-  if (c.fn) return c.chief ? { ...c.fn(t), chief: true } : c.fn(t);
+  if (c.fn) return held(c.chief ? { ...c.fn(t), chief: true } : c.fn(t));
   const q = swungBy(c, t, trembled(c, keyed(c, t), t));
   const out = shifted(q, c.carry ? c.carry(t) : 0);
   return c.chief ? { ...out, chief: true } : out;
@@ -305,44 +312,46 @@ export const BR_RAMPAGE: BrClip = {
     // LIFT: the club up off his shoulder and drawn back; his left foot lifted to step in
     { t: 0.16, p: { twist: -22, lean: 13, handR: [6, -19, 50], club: norm([-0.8, 0.12, 0.58]), headUp: 16, footL: [5, 12.5, 9], jaw: 0.3 } },
     // WIND-UP: cocked behind his right shoulder, his body turned away, his left foot stepped in, his left hand out before him; held
-    { t: 0.42, p: { twist: -50, hipTwist: -22, lean: 8, roll: -5, hip: [-1, 1, -3], handR: [-7, -17, 44], club: norm([-0.54, 0.437, 0.719]), handL: [17, 13, 32], fist: 0.8, headTurn: 24, headUp: 18, jaw: 0.5, footL: LFOOT_IN } },
-    { t: 0.53, p: { twist: -55, hipTwist: -25, roll: -6, handR: [-8, -16, 45], hip: [-1.4, 1, -3.6] } },
+    { t: 0.42, p: { twist: -50, hipTwist: -22, lean: 8, roll: -5, hip: [-1, 1, -3], handR: [-6, -22, 48], club: norm([-0.54, 0.437, 0.719]), handL: [17, 13, 32], fist: 0.8, headTurn: 24, headUp: 18, jaw: 0.5, footL: LFOOT_IN } },
+    { t: 0.53, p: { twist: -55, hipTwist: -25, roll: -6, handR: [-7, -21, 49], hip: [-1.4, 1, -3.6] } },
     // STRIKE: two frames, flat across his front, the club's head at the hero's ribs as it crosses
     { t: T1, e: 'lin', p: { twist: 36, hipTwist: 20, lean: 22, roll: 3, hip: [3, 0, -4.5], handR: [18, -12, 32], club: norm([0.636, 0.758, 0.139]), handL: [-2, 21, 28], headTurn: -8, jaw: 1, fist: 0.9 } },
     // FOLLOW-THROUGH: round to his left, his weight carried over his left foot
-    { t: 0.72, e: 'out', p: { twist: 62, hipTwist: 30, lean: 26, roll: 6, hip: [4.5, 1.5, -5], handR: [7, 20, 26], club: norm([-0.204, 0.96, -0.191]), headTurn: -14, jaw: 0.6 } },
+    { t: 0.72, e: 'out', p: { twist: 62, hipTwist: 30, lean: 26, roll: 6, hip: [4.5, 1.5, -5], handR: [16, 16, 28], club: norm([0.0, 0.921, -0.391]), headTurn: -14, jaw: 0.6 } },
     // STEP: his right foot brought through, past his left
-    { t: 0.81, p: { footR: [8, -11, 11], toeR: 0.4, hip: [10, 0.5, -1.5], twist: 55, lean: 22, club: norm([-0.103, 0.976, -0.191]) } },
-    { t: 0.92, p: { footR: [C1 - 2, -11, 4], toeR: 0, hip: [C1, 0, -3], twist: 48, club: norm([-0.052, 0.989, -0.139]) } },
+    { t: 0.81, p: { footR: [8, -11, 11], toeR: 0.4, hip: [10, 0.5, -1.5], twist: 55, lean: 22, club: norm([0.254, 0.948, -0.191]) } },
+    { t: 0.92, p: { footR: [C1 - 2, -11, 4], toeR: 0, hip: [C1, 0, -3], twist: 48, club: norm([0.208, 0.978, -0.035]) } },
     // BACKHAND WIND-UP: the club cocked high behind his left shoulder, his right fist across him; held
-    { t: 1.0, p: { twist: 58, hipTwist: 24, lean: 9, roll: 5, hip: [C1 - 1, -1, -3.5], handR: [-3, 15, 45], club: norm([0.224, 0.837, 0.5]), handL: [13, -8, 30], headTurn: -24, headUp: 18, jaw: 0.5 } },
-    { t: 1.1, p: { twist: 62, hipTwist: 26, roll: 6, handR: [-4, 15, 46], hip: [C1 - 1.4, -1, -4] } },
+    { t: 1.0, p: { twist: 58, hipTwist: 24, lean: 9, roll: 5, hip: [C1 - 1, -1, -3.5], handR: [23, 6, 46], club: norm([0.224, 0.837, 0.5]), handL: [13, -8, 30], headTurn: -24, headUp: 18, jaw: 0.5 } },
+    { t: 1.1, p: { twist: 62, hipTwist: 26, roll: 6, handR: [22, 7, 47], hip: [C1 - 1.4, -1, -4] } },
     // STRIKE: back the other way across his front
     { t: T2, e: 'lin', p: { twist: -36, hipTwist: -20, lean: 22, roll: -3, hip: [C1 + 3, 0, -4.5], handR: [20, 2, 30], club: norm([0.853, -0.492, 0.174]), handL: [-1, 20, 28], headTurn: 8, jaw: 1 } },
     // FOLLOW-THROUGH: round to his right
     { t: 1.27, e: 'out', p: { twist: -60, hipTwist: -28, lean: 24, hip: [C1 + 4, -1, -5], handR: [5, -22, 25], club: norm([-0.32, -0.92, -0.2]), headTurn: 14, jaw: 0.6 } },
+    // (the club swung up out of the follow-through at his right side, its end kept out from him)
+    { t: 1.32, p: { handR: [23, -22, 46], club: norm([0.35, -0.3, 0.88]), twist: -40, lean: 16 } },
     // STEP AND RAISE: his left foot stepped through as both his hands go to the haft and the club comes up over his head
-    { t: 1.38, p: { footL: [LFOOT_IN[0] + 13, 12.5, 11], toeL: 0.4, hip: [(C1 + C2) / 2, 0, -1], twist: -20, lean: 10, handR: [6, -6, 56], club: norm([0.291, 0.031, 0.956]), twoHand: 0.5, handL: [10, 2, 46], headTurn: 4, jaw: 0.4 } },
+    { t: 1.41, p: { footL: [LFOOT_IN[0] + 13, 12.5, 11], toeL: 0.4, hip: [(C1 + C2) / 2, 0, -1], twist: -20, lean: 10, handR: [21, -8, 60], club: norm([0.74, 0.198, 0.643]), twoHand: 0.5, grip: 11.5, handL: [10, 2, 46], headTurn: 4, jaw: 0.4 } },
     // (his head thrown back in a roar, the club held high over his head, cocked back)
-    { t: 1.52, p: { footL: [C2 + 4, 12.5, 4], toeL: 0, hip: [C2, 0, -2], twist: 0, lean: -10, handR: [-1, -1, 68], club: norm([-0.55, 0.05, 0.83]), twoHand: 1, headTurn: 0, headUp: 34, jaw: 1, fist: 1 } },
+    { t: 1.52, p: { footL: [C2 + 4, 12.5, 4], toeL: 0, hip: [C2, 0, -2], twist: 0, lean: -10, handR: [2, -1, 76], club: norm([-0.4, 0.05, 0.92]), twoHand: 1, headTurn: 0, headUp: 34, jaw: 1, fist: 1 } },
     { t: 1.66, p: { lean: -13, headUp: 38, hip: [C2, 0, -1.5], footR: [C2 - 9, -11.5, 9], toeR: 0.3 } },
     // (his right foot brought up under him, ready to spring)
     { t: 1.8, p: { footR: [C2 - 3, -11.5, 4], toeR: 0, hip: [C2 + 0.5, 0, -5], lean: 4, headUp: 30 } },
     // GATHER: crouched for the leap, held, trembling
-    { t: 1.93, p: { hip: [C2 + 1, 0, -9.5], lean: 14, headUp: 22, jaw: 0.7, handR: [-4, -1, 64], club: norm([-0.72, 0.05, 0.69]) } },
+    { t: 1.93, p: { hip: [C2 + 1, 0, -9.5], lean: 14, headUp: 22, jaw: 0.7, handR: [-2, -1, 74], club: norm([-0.55, 0.05, 0.83]) } },
     { t: 2.06, p: { hip: [C2 + 1.5, 0, -10], lean: 16, toeL: 0.3, toeR: 0.3 } },
     // LEAP: off his toes, his legs tucked under him
-    { t: 2.15, p: { hip: [C2 + 14, 0, 12], footL: [C2 + 16, 12, 15], footR: [C2 + 12, -11, 14], toeL: 0.8, toeR: 0.8, lean: 0, headUp: 22, handR: [-2, -1, 70], club: norm([-0.45, 0.02, 0.89]), kneeL: [1, 0.3, 0.2], kneeR: [1, -0.3, 0.2] } },
+    { t: 2.15, p: { hip: [C2 + 14, 0, 12], footL: [C2 + 16, 12, 15], footR: [C2 + 12, -11, 14], toeL: 0.8, toeR: 0.8, lean: 0, headUp: 22, handR: [2, -1, 78], club: norm([-0.3, 0.02, 0.95]), kneeL: [1, 0.3, 0.2], kneeR: [1, -0.3, 0.2] } },
     // TOP: the club brought forward over his head; his legs reaching for the floor
-    { t: 2.29, p: { hip: [C2 + 30, 0, 9], footL: [C2 + 33, 12, 9], footR: [C2 + 29, -11, 9], toeL: 0.2, toeR: 0.2, lean: 12, headUp: 16, handR: [12, -1, 66], club: norm([0.62, 0, 0.78]) } },
+    { t: 2.29, p: { hip: [C2 + 30, 0, 9], footL: [C2 + 33, 12, 9], footR: [C2 + 29, -11, 9], toeL: 0.2, toeR: 0.2, lean: 12, headUp: 16, handR: [16, -1, 72], club: norm([0.62, 0, 0.78]) } },
     // SLAM: two frames, landing; the club's head driven into the floor a tile and a quarter before him
     { t: T3, e: 'lin', p: { hip: [C3, 0, -10], footL: [C3 + 2, 12, 4], footR: [C3 - 3, -11.5, 4], toeL: 0, toeR: 0, lean: 42, headUp: 0, jaw: 1, handR: [32, -1, 20], club: norm([0.84, 0, -0.55]), kneeL: [1, 0.45, 0], kneeR: [1, -0.45, 0] } },
     // IMPACT: held, his weight settling into it
     { t: 2.5, e: 'out', p: { hip: [C3, 0, -11.5], lean: 44, headUp: 4, handR: [31, -1, 18.5] } },
     // HEAVE: the club wrenched out of the floor, swung round to his right side
-    { t: 2.72, p: { hip: [C3, 0, -5], lean: 24, headUp: 10, jaw: 0.4, handR: [21, -6, 36], club: norm([0.94, -0.05, 0.34]), twoHand: 0.6, handL: [16, 8, 30] } },
+    { t: 2.72, p: { hip: [C3, 0, -5], lean: 24, headUp: 10, jaw: 0.4, handR: [30, -6, 38], club: norm([0.94, -0.05, 0.34]), twoHand: 0.6, handL: [16, 8, 30] } },
     // RECOVER: the club swung up over him and laid back over his shoulder
-    { t: 2.92, p: { hip: [C3, 0, -1], lean: 18, twoHand: 0, handR: [12, -15, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
+    { t: 2.92, p: { hip: [C3, 0, -1], lean: 18, twoHand: 0, grip: GRIP0, handR: [13, -20, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
     { t: 93 / 30, p: { hip: [C3, 0, 0], lean: 18, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, jaw: 0, fist: BR_STAND.fist } },
   ],
 };
@@ -536,19 +545,19 @@ export const CH_ATTACK: BrClip = {
   keys: [
     { t: 0, p: {} },
     // (lifted off his shoulder in both hands)
-    { t: 0.2, p: { twist: -10, lean: 10, handR: [8, -10, 56], club: norm([0.291, 0.031, 0.956]), twoHand: 0.6, handL: [10, 2, 48], headUp: 18, jaw: 0.3 } },
+    { t: 0.2, p: { twist: -10, lean: 10, handR: [13, -10, 62], club: norm([0.291, 0.031, 0.956]), twoHand: 0.6, grip: 11.5, handL: [10, 2, 48], headUp: 18, jaw: 0.3 } },
     // (up over his head and cocked back, his head thrown back in a roar; held)
-    { t: 0.42, p: { twist: 0, lean: -10, hip: [0, 0, -2], handR: [-1, -1, 68], club: norm([-0.55, 0.05, 0.83]), twoHand: 1, headUp: 34, jaw: 1, fist: 1 } },
+    { t: 0.42, p: { twist: 0, lean: -10, hip: [0, 0, -2], handR: [2, -1, 76], club: norm([-0.4, 0.05, 0.92]), twoHand: 1, headUp: 34, jaw: 1, fist: 1 } },
     { t: 0.62, p: { lean: -13, headUp: 38, hip: [0, 0, -3] } },
-    { t: 0.86, p: { lean: -8, headUp: 26, jaw: 0.8, hip: [0, 0, -4], handR: [-3, -1, 66], club: norm([-0.68, 0.05, 0.73]) } },
+    { t: 0.86, p: { lean: -8, headUp: 26, jaw: 0.8, hip: [0, 0, -4], handR: [-2, -1, 74], club: norm([-0.55, 0.05, 0.83]) } },
     // (brought over his head)
-    { t: 0.96, p: { lean: 12, headUp: 16, handR: [12, -1, 66], club: norm([0.62, 0, 0.78]) } },
+    { t: 0.96, p: { lean: 12, headUp: 16, handR: [16, -1, 72], club: norm([0.62, 0, 0.78]) } },
     // SLAM: two frames: the club's head driven into the floor before him, his weight down into his knees
     { t: CH_SLAM, e: 'lin', p: { hip: [3, 0, -9], lean: 40, headUp: 2, jaw: 1, handR: [30, -1, 20], club: norm([0.84, 0, -0.55]) } },
     { t: 1.1, e: 'out', p: { hip: [3, 0, -10], lean: 42, handR: [29.5, -1, 19] } },
     // (heaved out, swung up and back onto his shoulder)
-    { t: 1.19, p: { hip: [2, 0, -4], lean: 24, headUp: 10, jaw: 0.4, handR: [21, -6, 36], club: norm([0.94, -0.05, 0.34]), twoHand: 0.6, handL: [16, 8, 30] } },
-    { t: 1.29, p: { hip: [1, 0, -1], lean: 18, twoHand: 0, handR: [12, -15, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
+    { t: 1.19, p: { hip: [2, 0, -4], lean: 24, headUp: 10, jaw: 0.4, handR: [30, -6, 38], club: norm([0.94, -0.05, 0.34]), twoHand: 0.6, handL: [16, 8, 30] } },
+    { t: 1.29, p: { hip: [1, 0, -1], lean: 18, twoHand: 0, grip: GRIP0, handR: [13, -20, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
     { t: 42 / 30, p: { hip: [0, 0, 0], lean: 18, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0 } },
   ],
 };
