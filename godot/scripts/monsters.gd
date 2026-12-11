@@ -766,13 +766,14 @@ func may_step(tx: int, ty: int, dx: int, dy: int) -> bool:
 	return map.step.is_empty() or map.may_overlap(tx, ty, tx + dx, ty + dy)
 
 
-## Whether `a` sees `b`: every tile on the line between them is open ground (not a shut door: game/doors.ts).
+## Whether `a` sees `b`: every tile on the line between them is open ground (not a shut door: game/doors.ts); with SHOTS OVER THE
+## GAPS on (floor_map.gd SHOOT_OVER), open water and the drop are seen over, both ways.
 func sees(a: Vector2, b: Vector2) -> bool:
 	var d := b - a
 	var n := int(ceil(d.length() * 4.0))
 	for i in range(1, n):
 		var p := a + d * (float(i) / n)
-		if not map.open_at(floori(p.x), floori(p.y)):
+		if not map.sight_at(floori(p.x), floori(p.y)):
 			return false
 	return true
 
@@ -1110,7 +1111,10 @@ func _fly(dt: float) -> void:
 			a["left"] = 0.0
 		FoeHigh.fly(self, a, p0, p)
 		var walls: bool = a.get("walls", false) and p.x >= 0.0 and p.y >= 0.0 and p.x < map.w and p.y < map.h
-		var gone: bool = a["left"] <= 0.0 or (not map.open_at(floori(p.x), floori(p.y)) and not walls)
+		# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, an arrow, a bolt or a great arrow flies on over open water and the
+		# drop, as his own do; a spear comes down at the water's edge, as before)
+		var flown: bool = map.open_at(floori(p.x), floori(p.y)) if a.has("spear") else map.sight_at(floori(p.x), floori(p.y))
+		var gone: bool = a["left"] <= 0.0 or (not flown and not walls)
 		if not gone and not a["hit"] and hero.alive and p.distance_to(hero.world) <= a["r"] + HERO_R:
 			# (with its monster's words, from a second back along its flight: game.ts updateProjectiles, hurtHero's (ox, oy))
 			var by: Dictionary = a["by"]

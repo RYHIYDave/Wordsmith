@@ -15,6 +15,7 @@ var splashing := false
 var striking := {}
 
 const Iso := preload("res://scripts/iso.gd")
+const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
 const Melds := preload("res://scripts/melds.gd")
 ## (THE SKILL TREES: talents.gd, its numbers for every class's tree)
@@ -581,6 +582,38 @@ func _open(p: Vector2) -> bool:
 	return h.map != null and h.map.open_at(floori(p.x), floori(p.y))
 
 
+## SHOTS OVER THE GAPS (floor_map.gd SHOOT_OVER): a move along the ground from `from` the way `way` that stopped at `end`, short of
+## its `reach`: if what stopped it is a gap (open water, the drop: something flying goes over it) and beyond it, within the reach and
+## in his sight, there is ground he may stand on, he goes over it and on along that ground as far as the reach and the ground allow;
+## else it stops where it stopped, at the gap's edge. Never ends in a gap. With the switch off, `end` as it was.
+func across(from: Vector2, end: Vector2, way: Vector2, reach: float, stp: float) -> Vector2:
+	if not FloorMap.SHOOT_OVER or h.map == null or way.length() < 0.001:
+		return end
+	var u := way.normalized()
+	var go := from.distance_to(end)
+	var p := end
+	var over := false
+	var land := Vector2.INF
+	while go + stp <= reach + 1e-6:
+		var n := p + u * stp
+		if h._clear(n.x, n.y):
+			# (what stopped it was no gap: as it was)
+			if not over:
+				return end
+			# (the far side, where he comes down: in his sight, or not at all)
+			if land == Vector2.INF and h.monsters != null and not h.monsters.sees(from, n):
+				return end
+			land = n
+		elif land != Vector2.INF or not h.map.flies(n.x, n.y, h.RADIUS):
+			# (on the far side, the ground ends; over the gap, a real wall, a shut door, a solid thing)
+			break
+		else:
+			over = true
+		p = n
+		go += stp
+	return end if land == Vector2.INF else land
+
+
 ## (game.ts reachPoint) As near `to` as he can see, no further than `reach`.
 func _reach_point(to: Vector2, reach: float, origin := Vector2.INF) -> Vector2:
 	# (`origin`: from where else he made it, an echo where the move was made: warlock.gd's Curse)
@@ -613,12 +646,13 @@ func _step_shots(dt: float) -> void:
 			var stp := minf(0.25, travel)
 			travel -= stp
 			var n := Vector2(float(p["x"]) + v.x / sp * stp, float(p["y"]) + v.y / sp * stp)
-			if not h._clear(n.x, n.y):
+			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, over open water and the drop as over floor: hero.gd shot_clear)
+			if not h.shot_clear(n.x, n.y):
 				# (THE RANGER'S TREE REMADE: Ricochet, his arrow bounces off the wall once, and flies on)
 				if p.get("look", "") == "arrow" and not p.get("bounced", false) and h.has("piercing"):
 					p["bounced"] = true
-					var bx: bool = not h._clear(n.x, float(p["y"]))
-					var by: bool = not h._clear(float(p["x"]), n.y)
+					var bx: bool = not h.shot_clear(n.x, float(p["y"]))
+					var by: bool = not h.shot_clear(float(p["x"]), n.y)
 					var corner: bool = not bx and not by
 					if bx or corner:
 						p["vx"] = -float(p["vx"])

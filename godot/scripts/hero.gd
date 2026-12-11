@@ -3096,6 +3096,12 @@ func _clear(x: float, y: float) -> bool:
 	return map.fits(x, y, RADIUS)
 
 
+## Whether what he sends flying may be at (x, y): where a body may stand (_clear), and with SHOTS OVER THE GAPS on (floor_map.gd
+## SHOOT_OVER) over open water and the drop too.
+func shot_clear(x: float, y: float) -> bool:
+	return map.flies(x, y, RADIUS) if FloorMap.SHOOT_OVER else map.fits(x, y, RADIUS)
+
+
 ## Where he is on the screen; on raised or sunken ground and on stairs he is drawn as high as the ground is there, and the
 ## picture follows him up (render.ts heroLift; floor_map.gd lift_at).
 var _relief_of = null
