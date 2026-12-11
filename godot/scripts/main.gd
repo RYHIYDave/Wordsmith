@@ -5352,6 +5352,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_climber.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "miss":
+		# (a blow he dodges: MISS over the enemy's head, not DODGE over his: check_miss.gd)
+		await preload("res://scripts/check_miss.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "climbers":
 		# (floor 2's wall climbers in the game, behind WALL_CLIMBERS (set on for it): check_climbers.gd)
 		await preload("res://scripts/check_climbers.gd").new().run(self, hero, dir)
