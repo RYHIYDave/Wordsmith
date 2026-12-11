@@ -160,6 +160,24 @@ function eyeFor(turn: number): V3 {
 type Cut = { n: V3; o: number };
 const keepBelow = (n: V3, through: V3): Cut => ({ n, o: dot(n, through) });
 
+/**
+ * WHAT MOVES OVER HER BONES in her films (dev/matron_moves.ts): the censer's chain, the way it hangs from her fist (a unit way,
+ * found by swinging it as a real weight on a chain); her skirt's hem and her veil's foot, where they lag behind her; the ward
+ * of light turned (degrees) and pulsing (0 to 1), and its flare (0 to 1, her prayer); the holy smoke's way back through the
+ * air, the newest first (each point where the coals were, risen since).
+ */
+export interface MatronMore {
+  chain?: V3;
+  hem?: V3;
+  veil?: V3;
+  wardTurn?: number;
+  wardPulse?: number;
+  flare?: number;
+  smoke?: V3[];
+  /** How far her skirt's two halves are drawn together into one bell as her legs go wide (0 to 1). */
+  bell?: number;
+}
+
 export interface MatronFigure {
   sc: Sculpt;
   take: MatronTake;
@@ -169,13 +187,14 @@ export interface MatronFigure {
   coals: V3;
   /** The ward of light (WA, WB): its middle, the way its face looks out, its up, and its half width and half height. */
   ward?: { c: V3; n: V3; up: V3; hw: number; hh: number };
+  more?: MatronMore;
   f: V3;
   l: V3;
   u: V3;
 }
 
 /** THE CHAIN MATRON, sculpted in one of her takes; `turn`: truly turned, degrees to her left (90 from behind). */
-export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): MatronFigure {
+export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, more?: MatronMore): MatronFigure {
   const B = MATRON_BODY;
   const q = (pose ?? matronPose(take, B)) as Posed;
   const s = solve(B, q);
@@ -341,6 +360,9 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
   const [lH, lK] = B.legR;
   sc.ell(habit, 'hips', add(pel.c, mul(pel.r[2], -0.6)), [mul(pel.r[0], pel.h[0] + 1.2), mul(pel.r[1], pel.h[1] * 1.08 + 0.9), mul(pel.r[2], pel.h[2] + 1.0)], 2.0, { tag: 'seat' });
   const legInfo: { side: 'L' | 'R'; knee: V3; hemC: V3; kneeFront: V3 }[] = [];
+  // (where the hem's middle would hang: under her hips, between her feet)
+  const hemMid: V3 = [(s.ankleL[0] + s.ankleR[0]) * 0.5 * 0.5 + s.pelvis[0] * 0.5, (s.ankleL[1] + s.ankleR[1]) * 0.5 * 0.5 + s.pelvis[1] * 0.5, hemZ - 1.0];
+  const bell = more?.bell ?? 0;
   for (const side of ['L', 'R'] as const) {
     const hip = side === 'L' ? s.hipL : s.hipR;
     const knee = side === 'L' ? s.kneeL : s.kneeR;
@@ -352,7 +374,9 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
     // (from the knee the cloth falls to the hem, plumb, wider as it goes; its foot over the ankle and a little behind it)
     const shinD = norm(sub(ankle, knee));
     const hemAt = add(knee, mul(shinD, (knee[2] - hemZ) / Math.max(0.3, -shinD[2])));
-    const hemC: V3 = [hemAt[0] * 0.6 + knee[0] * 0.4 - 0.3, hemAt[1] * 0.75 + knee[1] * 0.25, hemZ - 1.0];
+    const hl0 = more?.hem ?? [0, 0, 0];
+    const hemC0: V3 = [hemAt[0] * 0.6 + knee[0] * 0.4 - 0.3 + hl0[0], hemAt[1] * 0.75 + knee[1] * 0.25 + hl0[1], hemZ - 1.0];
+    const hemC: V3 = [hemC0[0] + (hemMid[0] + hl0[0] - hemC0[0]) * bell * 0.55, hemC0[1] + (hemMid[1] + hl0[1] - hemC0[1]) * bell * 0.3, hemZ - 1.0];
     sc.cone(habit, piece, knee, hemC, lK + 1.1, lK + 2.5, 1.4, { tag: 'shin', cuts: [hemCut] });
     const [, kf] = limbFrame(knee, hemC, f);
     legInfo.push({ side, knee, hemC, kneeFront: add(knee, mul(kf, lK + 1.3)) });
@@ -496,7 +520,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
     // side of it, close against her back, to below her shoulder blades: three soft folds, the middle one longest)
     const nape = at(-0.9, 0, -0.15);
     const blade = add(s.neck, add(mul(f, -(ribs.h[0] * 0.8 + 1.4)), mul(u, -3.4)));
-    const low = add(ribs.c, add(mul(rf, -(ribs.h[0] + PAD + 0.9)), mul(ru, -ribs.h[2] * 0.55)));
+    const low = add(add(ribs.c, add(mul(rf, -(ribs.h[0] + PAD + 0.9)), mul(ru, -ribs.h[2] * 0.55))), more?.veil ?? [0, 0, 0]);
     for (const k of [-1, 0, 1]) {
       const o0 = mul(rl, k * 1.2);
       const o1 = mul(rl, k * 1.7);
@@ -651,9 +675,16 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
   const from = add(gripC, mul(rtop, -2.3 * F));
   const K = isWard(take) ? 1.4 : 1.15;
   // (A and B: the censer hangs from her fist at her side, its weight just off the floor; C: held up before her on a short drop)
-  const censerC: V3 = isWard(take) ? [from[0], from[1], from[2] - 6.6 - 3.6 * K] : take === 'C' ? [from[0], from[1], from[2] - 5.0 - 3.6 * K] : [from[0], from[1], 2.9 * K + 4.0 * K * 0.5 + 0.9];
-  const ringAt = add(censerC, [0, 0, 3.6 * K]);
-  chainOf(add(from, [0, 0, -0.4]), ringAt);
+  let censerC: V3 = isWard(take) ? [from[0], from[1], from[2] - 6.6 - 3.6 * K] : take === 'C' ? [from[0], from[1], from[2] - 5.0 - 3.6 * K] : [from[0], from[1], 2.9 * K + 4.0 * K * 0.5 + 0.9];
+  // (in her films the chain hangs the way its swing has it: the censer's middle as far from the fist, along that way)
+  const cdn: V3 = more?.chain ? norm(more.chain) : [0, 0, -1];
+  if (more?.chain) {
+    const Lc = from[2] - censerC[2];
+    censerC = add(from, mul(cdn, Lc));
+  }
+  const cup: V3 = mul(cdn, -1);
+  const ringAt = add(censerC, mul(cup, 3.6 * K));
+  chainOf(add(from, mul(cdn, 0.4)), ringAt);
   // THE CENSER: an iron ball, a band round it, a domed lid pierced in rings where the coals show cyan, a ring on top; four
   // spikes round it and one beneath (a great spiked censer, his pick)
   const CM = IRON;
@@ -671,21 +702,30 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
       return sh(CM, Math.max(1, h.tone + 1));
     },
   });
-  const cx = f;
-  const cy = norm(cross(u, f));
-  sc.ell(censer, 'censer', censerC, [mul(cx, 2.7 * K), mul(cy, 2.7 * K), [0, 0, 2.5 * K]], 0.4, { tag: 'body' });
-  sc.cone(censer, 'censer', add(censerC, [0, 0, -0.2]), add(censerC, [0, 0, 0.35]), 2.95 * K, 2.95 * K, 0.2, { tag: 'band' });
-  sc.cone(censer, 'censer', add(censerC, [0, 0, 2.2 * K]), add(censerC, [0, 0, 3.0 * K]), 0.75 * K, 0.4 * K, 0.3, { tag: 'finial' });
-  sc.ell(chainM, 'chain', ringAt, [mul(cx, 0.9), mul(cy, 0.3), [0, 0, 0.9]], 0, { tag: 'ring' });
+  const cx = norm(sub(f, mul(cup, dot(f, cup))), f);
+  const cy = norm(cross(cup, cx));
+  sc.ell(censer, 'censer', censerC, [mul(cx, 2.7 * K), mul(cy, 2.7 * K), mul(cup, 2.5 * K)], 0.4, { tag: 'body' });
+  sc.cone(censer, 'censer', add(censerC, mul(cup, -0.2)), add(censerC, mul(cup, 0.35)), 2.95 * K, 2.95 * K, 0.2, { tag: 'band' });
+  sc.cone(censer, 'censer', add(censerC, mul(cup, 2.2 * K)), add(censerC, mul(cup, 3.0 * K)), 0.75 * K, 0.4 * K, 0.3, { tag: 'finial' });
+  sc.ell(chainM, 'chain', ringAt, [mul(cx, 0.9), mul(cy, 0.3), mul(cup, 0.9)], 0, { tag: 'ring' });
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     const dir = add(mul(cx, Math.cos(a)), mul(cy, Math.sin(a)));
     sc.cone(censer, 'censer', add(censerC, mul(dir, 2.4 * K)), add(censerC, mul(dir, 4.4 * K)), 0.8 * K, 0.08, 0.2, { tag: 'spike' });
   }
-  sc.cone(censer, 'censer', add(censerC, [0, 0, -2.2 * K]), add(censerC, [0, 0, -4.0 * K]), 0.7 * K, 0.08, 0.2, { tag: 'spike' });
-  const coals = add(censerC, [0, 0, 2.6 * K]);
+  sc.cone(censer, 'censer', add(censerC, mul(cup, -2.2 * K)), add(censerC, mul(cup, -4.0 * K)), 0.7 * K, 0.08, 0.2, { tag: 'spike' });
+  const coals = add(censerC, mul(cup, 2.6 * K));
 
-  return { sc, take, s, palm, coals, f, l, u, ward };
+  // (the ward turned a little in her palm, and swelling with its pulse)
+  if (ward && more) {
+    const a = ((more.wardTurn ?? 0) * Math.PI) / 180;
+    const n0 = ward.n;
+    const side = norm(cross(ward.up, n0));
+    const n = norm(add(mul(n0, Math.cos(a)), mul(side, Math.sin(a))));
+    const k = 1 + 0.05 * (more.wardPulse ?? 0) + 0.08 * (more.flare ?? 0);
+    ward = { ...ward, n, hw: ward.hw * k, hh: ward.hh * k };
+  }
+  return { sc, take, s, palm, coals, f, l, u, ward, more };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -799,6 +839,8 @@ function wardOfLight(d: Drawn, fig: MatronFigure): void {
   const W = px.w;
   const H = px.h;
   const across = norm(cross(w.up, w.n));
+  // (how bright its field burns: its pulse, and its flare as she prays)
+  const glowK = Math.max(0, Math.min(1, 0.35 * (fig.more?.wardPulse ?? 0) + (fig.more?.flare ?? 0)));
   // (its outline in its own measure, x and y from -1 to 1: a straight side, the top shouldered in to a spire, the foot drawn
   // in to a blunt point)
   const inside = (x: number, y: number): boolean => {
@@ -855,8 +897,8 @@ function wardOfLight(d: Drawn, fig: MatronFigure): void {
       if (edge) blendAt(d, X, Y, hot, 1);
       else if (frame) blendAt(d, X, Y, mid, 0.95);
       else if (cross_) blendAt(d, X, Y, hot, 0.85);
-      else if (bare) blendAt(d, X, Y, deep, 0.6);
-      else blendAt(d, X, Y, mid, 0.3);
+      else if (bare) blendAt(d, X, Y, glowK > 0.5 ? mid : deep, Math.min(0.95, 0.6 + 0.25 * glowK));
+      else blendAt(d, X, Y, mid, 0.3 + 0.25 * glowK);
     }
   }
 }
@@ -887,13 +929,50 @@ function holySmoke(d: Drawn, fig: MatronFigure, phase: number): void {
   }
 }
 
+/**
+ * THE HOLY SMOKE LEFT IN THE AIR (her films): a ribbon of cyan light through where the coals have been, risen since and left
+ * behind as she goes; white-hot at the coals, cooling to the friend's cyan, two pixels wide and thinning to one; hidden where
+ * she stands before it.
+ */
+function smokeTrail(d: Drawn, fig: MatronFigure, pts: V3[]): void {
+  const { st, px, z } = d;
+  const scr = pts.map((p) => {
+    const q = fig.sc.at(p);
+    const [x, y] = st.at(q);
+    return { x, y, n: st.near(q) };
+  });
+  const n = scr.length;
+  const put = (x: number, y: number, near: number, c: string): void => {
+    const X = Math.round(x);
+    const Y = Math.round(y);
+    if (X < 0 || Y < 0 || X >= px.w || Y >= px.h) return;
+    if (z[Y * px.w + X] > near + 2) return;
+    blendAt(d, X, Y, hexRGB(c), 1);
+  };
+  for (let i = 0; i < n - 1; i++) {
+    const a = scr[i];
+    const b = scr[i + 1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+    for (let k = 0; k < steps; k++) {
+      const t = (i + k / steps) / (n - 1);
+      const x = a.x + ((b.x - a.x) * k) / steps;
+      const y = a.y + ((b.y - a.y) * k) / steps;
+      const near = a.n + ((b.n - a.n) * k) / steps;
+      const c = t < 0.12 ? GLOW.white : t < 0.5 ? GLOW.hot : GLOW.mid;
+      put(x, y, near, c);
+      if (t < 0.55) put(x - 1, y, near, t < 0.3 ? GLOW.hot : GLOW.mid);
+    }
+  }
+}
+
 /** THE CHAIN MATRON PAINTED: her sculpture drawn with the friend's cyan edge, then the flame over her palm and the holy smoke. */
-export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones): Drawn & { fig: MatronFigure } {
-  const fig = sculptMatron(take, turn, pose);
+export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure } {
+  const fig = sculptMatron(take, turn, pose, more);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
   if (fig.ward) wardOfLight(d, fig);
   else palmFlame(d, fig, phase);
-  holySmoke(d, fig, phase);
+  if (more?.smoke && more.smoke.length > 1) smokeTrail(d, fig, more.smoke);
+  else holySmoke(d, fig, phase);
   void CYAN_R;
   return { ...d, fig };
 }
