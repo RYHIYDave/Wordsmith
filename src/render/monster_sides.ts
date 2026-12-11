@@ -22,6 +22,8 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   // --- floors' workers: your lines below, one a figure ---
   // (floors 1 to 4, the Crypt, and the practice room: art/mob_turned.ts turns each on the bones; the archer as the skeleton is)
   archer: 4,
+  cultist: 4,
+  priest: 4,
   shade: 4,
   boneward: 4,
   champion: 4,
