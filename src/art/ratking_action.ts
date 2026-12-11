@@ -32,13 +32,15 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import { TILE3, paintBits } from './new_mobs3';
 import type { Bit, Put } from './new_mobs3';
 import { stage } from './skin';
-import type { GameView } from './skin';
+import type { PaintView } from './skin';
 import type { V3 } from './skeleton';
 import { FR, f, smearAlong } from './action_f6_fx';
 import {
   BALL_R, BALL_Z, FUR, KNOT, KNOT_R, RATS, RK_AURA, RK_VOICE, ballPose, crownBits, eyeOf, headOf, knotBits, makeRatKingArt, mixRat, placed, ratBits, running, seepOf, standPose,
 } from './rat_king';
 import type { KingPose, RatPose, RatRest } from './rat_king';
+import { eightPairs } from './facings_f0912_kit';
+import type { EightSides } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF. With it on, the bestiary's Rat King is `makeRatKingActionArt()`, and the rules are the main chat's (the README). */
 export const RATKING_ACTION = { on: false };
@@ -507,7 +509,7 @@ function smear9(st: ReturnType<typeof stage>, put: Put, which: Move9, t: number)
 /** His canvas for these: room for the leap of the front three, the heap reared high, his smear, and the ring of rats bursting out. */
 export const RK9_CANVAS = { w: 700, h: 520, ax: 350, ay: 340 } as const;
 /** His pose as solids (the game's own painter's pieces). */
-export function solids9(which: Move9, t: number, view: GameView = 'front'): { K: KingPose; bits: Bit[] } {
+export function solids9(which: Move9, t: number, view: PaintView = 'front'): { K: KingPose; bits: Bit[] } {
   eyeOf(view);
   const K = pose9(which, t);
   const bits: Bit[] = [];
@@ -537,7 +539,7 @@ export function solids9(which: Move9, t: number, view: GameView = 'front'): { K:
   return { K, bits };
 }
 /** One frame of one of his new moves, from in front or behind. */
-export function king9Painted(which: Move9, t: number, view: GameView = 'front'): Painted {
+export function king9Painted(which: Move9, t: number, view: PaintView = 'front'): Painted {
   const C = RK9_CANVAS;
   const st = stage(view, C.ax, C.ay, C);
   const { K, bits } = solids9(which, t, view);
@@ -546,7 +548,7 @@ export function king9Painted(which: Move9, t: number, view: GameView = 'front'):
   const lights = paintBits(st, bits, KNOT);
   return { px: st.whole(K.alive ? ENEMY_RIM : null), lights };
 }
-const frame9 = (which: Move9, t: number, view: GameView): Sprite => toSprite(king9Painted(which, t, view), RK_AURA, RK9_CANVAS.ax, RK9_CANVAS.ay);
+const frame9 = (which: Move9, t: number, view: PaintView): Sprite => toSprite(king9Painted(which, t, view), RK_AURA, RK9_CANVAS.ax, RK9_CANVAS.ay);
 
 /**
  * THE RAT KING AS THE GAME WOULD HOLD HIM WITH RATKING_ACTION ON: his stand, his scuttle, struck, knotting again and his death the
@@ -555,7 +557,8 @@ const frame9 = (which: Move9, t: number, view: GameView): Sprite => toSprite(kin
  */
 export function makeRatKingActionArt(): ActorArt {
   const art = makeRatKingArt();
-  for (const [set, view] of [[art.front, 'front'], [art.back, 'back']] as const) {
+  // (from all eight sides, each truly turned: art/facings_f0912_kit.ts)
+  for (const [set, view] of eightPairs(art as EightSides)) {
     const clip = (which: Move9, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(LONG9[which] * 30) + 1, (i) => frame9(which, i / 30, view)), fps: 30 };
       if (hit !== undefined) c.hit = hit;

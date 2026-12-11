@@ -38,6 +38,7 @@ import { TILE3, mobSet, posedOfMob, skeletonAt } from './new_mobs3';
 import type { Bit, Mob, MobCanvas, MobMove, Moment, Ropes } from './new_mobs3';
 import { add, cross, dot, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import { mobEight } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF. With it on, the game's Crier is `makeCrierActionArt` (the bestiary's to choose), his rules as the README says. */
 export const CRIER_ACTION = { on: false };
@@ -741,7 +742,8 @@ export const CR_ACT_SHAPE: BossShape = {
 /** HIM AS THE GAME WOULD HOLD HIM WITH CRIER_ACTION ON. */
 export function makeCrierActionArt(pace = CRIER_MOB.pace): ActorArt {
   const mob = crierActionMob();
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  // (a boss: from all eight sides, each truly turned: art/facings_f0912_kit.ts)
+  return mobEight(mob, pace);
 }
 /** Where the bell is (his own lengths), and its tiles before him and to his left, `t` seconds into one of these moves. */
 export function bellAt(move: ActMove, t: number): V3 {

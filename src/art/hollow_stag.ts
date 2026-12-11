@@ -36,8 +36,9 @@ import { TILE3, paintBits } from './new_mobs3';
 import type { Bit, Put } from './new_mobs3';
 import type { Skin } from './skin';
 import { stage } from './skin';
-import type { GameView, Sheet, Stage } from './skin';
+import type { PaintView, Sheet, Stage } from './skin';
 import type { V3 } from './skeleton';
+import { eightOf } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF: nothing of the game reads this file. */
 export const STAG_ON = { on: false };
@@ -809,7 +810,7 @@ function heldAt(which: string, t: number): number {
   const h = held[which];
   return h && t >= h[0] && t < h[0] + h[1] ? h[0] : t;
 }
-export function poseOf(which: string, t: number, view: GameView = 'front'): StagPose {
+export function poseOf(which: string, t: number, view: PaintView = 'front'): StagPose {
   const P = basePose(which, t);
   const before = basePose(which, heldAt(which, t) - 0.1);
   P.drag = sub(worldOf(P, [0, 0, 40]), worldOf(before, [0, 0, 40]));
@@ -1040,11 +1041,14 @@ function strand(put: Put, part: string, piece: string, a: V3, long: number, r0: 
   }
 }
 
-/** Which of its sides faces whoever looks: its right (-1) from in front, its left (1) from behind. */
-export const sideSeen = (view: GameView): number => (view === 'front' ? -1 : 1);
-const VIEWS = new Map<GameView, { eye: V3; at: (p: V3) => readonly [number, number] }>();
+/**
+ * Which of its sides faces whoever looks: its right (-1) from in front, its left (1) from behind; from a side truly turned (art
+ * Monsters 9: frontL, rearL, a boss's four between), the flank toward the eye (straight on, its right).
+ */
+export const sideSeen = (view: PaintView): number => (view === 'front' ? -1 : view === 'back' ? 1 : eyeOf(view)[1] > 1e-6 ? 1 : -1);
+const VIEWS = new Map<PaintView, { eye: V3; at: (p: V3) => readonly [number, number] }>();
 /** The way to the eye of whoever looks, and where a point is on its canvas (worked out before a frame is begun: making a stage begins one). */
-export function viewOf(view: GameView): { eye: V3; at: (p: V3) => readonly [number, number] } {
+export function viewOf(view: PaintView): { eye: V3; at: (p: V3) => readonly [number, number] } {
   let v = VIEWS.get(view);
   if (!v) {
     const st = stage(view, STAG_CANVAS.ax, STAG_CANVAS.ay, { w: 2, h: 2 });
@@ -1052,12 +1056,12 @@ export function viewOf(view: GameView): { eye: V3; at: (p: V3) => readonly [numb
   }
   return v;
 }
-export const eyeOf = (view: GameView): V3 => viewOf(view).eye;
+export const eyeOf = (view: PaintView): V3 => viewOf(view).eye;
 /** A ball's outline on the canvas is a circle this many times its radius (the game's camera is a true one, scaled). */
 const SEEN_R = 2 / Math.sqrt(3);
 
 /** THE STAG AS SOLIDS: its body (shoulders, haunch, its hollow and its ribs, its spine), its eye in its nest of roots, its neck and mane, its head and antlers, its four legs, its tail, its hanging tatters and roots. */
-export function stagBits(P: StagPose, put: Put, view: GameView): void {
+export function stagBits(P: StagPose, put: Put, view: PaintView): void {
   const W = (p: V3): V3 => worldOf(P, p);
   const axes = (a: V3, b: V3, c: V3): [V3, V3, V3] => [turned(P, a), turned(P, b), turned(P, c)];
   const seen = sideSeen(view);
@@ -1377,7 +1381,7 @@ export function stagBits(P: StagPose, put: Put, view: GameView): void {
 }
 
 /** One frame of the Stag: `which` (stand), `t` seconds in, from in front or behind. */
-export function stagPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function stagPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   eyeOf(view);
   const P = poseOf(which, t, view);
   const st0 = stage(view, STAG_CANVAS.ax, STAG_CANVAS.ay, STAG_CANVAS);
@@ -1436,11 +1440,11 @@ export function stagLid(which: string, t: number): number {
   return poseOf(which, t).lid;
 }
 /** The same frame as the game holds a figure (its pool of light behind it while it lives). */
-export function stagFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function stagFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(stagPainted(which, t, view), which === 'dying' ? null : STAG_AURA, STAG_CANVAS.ax, STAG_CANVAS.ay);
 }
 /** Every solid of one moment of it, as the tests read them (as seen from `view`: its eye is on the side you see). */
-export function stagSolids(which: string, t: number, view: GameView = 'front'): Bit[] {
+export function stagSolids(which: string, t: number, view: PaintView = 'front'): Bit[] {
   eyeOf(view);
   const bits: Bit[] = [];
   stagBits(poseOf(which, t, view), (part, piece, shape) => {
@@ -1474,7 +1478,7 @@ export function stagRootTime(d: number): number {
  * behind; `seed` makes each its own. A hump of the root belongs to the stretch its middle is in, so that the stretches
  * laid end to end are one root.
  */
-export function rootSnakePainted(t: number, view: GameView = 'front', along = 0, seed = 0): Painted {
+export function rootSnakePainted(t: number, view: PaintView = 'front', along = 0, seed = 0): Painted {
   const R = ROOT_SNAKE;
   const T = TILE3;
   const v = R.speed * T;
@@ -1573,7 +1577,7 @@ export function rootSnakePainted(t: number, view: GameView = 'front', along = 0,
 
 /** THE STAG, as the game holds a monster's pictures: its stand, its walk, its antler gore (`attack`), its charge, its roots and its bellow (`clips.moves`), struck, and its death. */
 export function makeStagArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => stagFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -1595,5 +1599,6 @@ export function makeStagArt(): ActorArt {
       },
     };
   };
-  return { front: set('front'), back: set('back') };
+  // (a boss: from all eight sides, each truly turned: art/facings_f0912_kit.ts)
+  return eightOf(set);
 }

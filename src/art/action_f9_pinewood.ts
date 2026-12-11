@@ -31,7 +31,7 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import { TILE3, paintBits } from './new_mobs3';
 import type { Bit, Put } from './new_mobs3';
 import { stage } from './skin';
-import type { GameView } from './skin';
+import type { GameView, PaintView } from './skin';
 import type { V3 } from './skeleton';
 import {
   BARK, CLOD, DEER_AURA, DEER_CANVAS, DEER_FEET, K0 as DK0, MOSS, PIVOT as D_PIVOT, POINT, ROOT, THORN, along as dAlong, burst,
@@ -45,6 +45,7 @@ import {
 } from './fog_wolves';
 import type { Key as WKey, WolfPose } from './fog_wolves';
 import { FR, TAU, clamp01, f, smearAlong, smooth } from './action_f6_fx';
+import type { FourArt } from './facings_f0912_kit';
 
 /** THE SWITCHES, OFF. With one on, the bestiary's figure is made by the maker below. */
 export const DEER_BRAMBLE = { on: false };
@@ -441,7 +442,7 @@ function deerSmear(st: ReturnType<typeof stage>, put: Put, which: 'attack' | 'ch
   smearAlong(st, put, lines, thin, [BARK[2], THORN[1], THORN[3], '#fff0d8'], FLAME[2]);
 }
 /** One frame of the deer's new moves, from in front or behind: `attack` (the gore by Movement 9), `charge`. */
-export function brambleDeerPainted(which: 'attack' | 'charge', t: number, view: GameView = 'front'): Painted {
+export function brambleDeerPainted(which: 'attack' | 'charge', t: number, view: PaintView = 'front'): Painted {
   dEye(view);
   const P = which === 'attack' ? gore9Pose(t) : chargePose(t);
   const st = stage(view, DEER_CANVAS.ax, DEER_CANVAS.ay, DEER_CANVAS);
@@ -460,11 +461,13 @@ export function brambleDeerPainted(which: 'attack' | 'charge', t: number, view: 
   for (const [pt, col, size] of P.chips) dLaid(px, st, pt, col, size);
   return { px, lights };
 }
-const deerFrame9 = (which: 'attack' | 'charge', t: number, view: GameView): Sprite => toSprite(brambleDeerPainted(which, t, view), DEER_AURA, DEER_CANVAS.ax, DEER_CANVAS.ay);
+const deerFrame9 = (which: 'attack' | 'charge', t: number, view: PaintView): Sprite => toSprite(brambleDeerPainted(which, t, view), DEER_AURA, DEER_CANVAS.ax, DEER_CANVAS.ay);
 /** As the game holds a monster: the game's own deer (stand, limp, struck, death: its own pictures), its gore by Movement 9 as its `attack`, the bramble charge as `moves.charge` (in place of `stomp`). */
 export function makeBrambleDeerArt(): ActorArt {
   const art = makeDeerArt();
-  for (const [set, view] of [[art.front, 'front'], [art.back, 'back']] as const) {
+  // (its four sides, each truly turned: art/facings_f0912_kit.ts)
+  const four = art as FourArt;
+  for (const [set, view] of [[four.front, 'front'], [four.back, 'back'], [four.frontL, 'frontL'], [four.backL, 'rearL']] as const) {
     const clip = (which: 'attack' | 'charge', long: number, hit: number): Clip => ({ frames: lazyFrames(Math.round(long * 30) + 1, (i) => deerFrame9(which, i / 30, view)), fps: 30, hit });
     const attack = clip('attack', GORE9.long, GORE_HIT);
     set.attack = lazyFrames(3, (i) => attack.frames[[12, 19, 24][i]]);
@@ -511,7 +514,7 @@ export const CLUMP_CANVAS = { w: 120, h: 110, ax: 60, ay: 74 } as const;
  * barbed all along, their points black; earth thrown up as it bursts; its edge the enemy's pink while it stands; withering, its
  * stems sinking and blackening. A rim of torn earth at its foot ('floor').
  */
-export function hedgeClumpPainted(d: number, t: number, view: GameView = 'front', layer: 'floor' | 'air' = 'air'): { px: Px; lights: Light[] } {
+export function hedgeClumpPainted(d: number, t: number, view: PaintView = 'front', layer: 'floor' | 'air' = 'air'): { px: Px; lights: Light[] } {
   const C = CLUMP_CANVAS;
   const s = t - hedgeUp(d);
   const left = HEDGE_GONE - t;

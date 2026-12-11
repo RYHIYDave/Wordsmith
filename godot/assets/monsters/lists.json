@@ -1047,7 +1047,7 @@
   ]
  },
  "deer": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1101,7 +1101,7 @@
   ]
  },
  "drowned": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1371,7 +1371,7 @@
   ]
  },
  "stag": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1548,7 +1548,7 @@
   ]
  },
  "mistwolf": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1589,7 +1589,7 @@
   ]
  },
  "hushed": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1614,7 +1614,7 @@
   ]
  },
  "watch": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1643,7 +1643,7 @@
   ]
  },
  "scribe": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1668,7 +1668,7 @@
   ]
  },
  "hound": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1693,7 +1693,7 @@
   ]
  },
  "rat": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1722,7 +1722,7 @@
   ]
  },
  "dredger": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1929,7 +1929,7 @@
   ]
  },
  "crier": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1974,7 +1974,7 @@
   ]
  },
  "ratking": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2879,7 +2879,7 @@
   ]
  },
  "hushed_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2904,7 +2904,7 @@
   ]
  },
  "hushed_2": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2929,7 +2929,7 @@
   ]
  },
  "watch_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
