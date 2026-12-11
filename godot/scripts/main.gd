@@ -4864,6 +4864,13 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# --only=shapewords, and the film for him, --only=shapewordsfilm, on the words check's pack: check_shape_words_dump.gd,
 	# check_shape_words.gd, film_shape_words.gd)
 	if _arg("only") in ["shapewordsdump", "shapewords", "shapewordsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE WORDS THE PAID HEROES UNLOCK: the films for him, Smoking's and Charging's on the words check's pack, Hexing's on floor 1:
+	# film_class_words.gd)
+	if _arg("only") == "classwordsfilm" and _arg("part") == "hex":
+		await preload("res://scripts/film_class_words.gd").new().run_hex(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE TEN MELDS TO HIS NEW DESCRIPTIONS, words.gd ERUPTION_SWAP ... FRONTS_LEAVE_NOTHING: the game written out, --only=tenmeldsdump,
 	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
 	# check_ten_melds.gd, film_ten_melds.gd)
@@ -5426,6 +5433,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WORDS THE PAID HEROES UNLOCK: check_class_words.gd; with --paid=1 --shop=fake --classwords=1, or 0 for the switch off)
+	if _arg("only") == "classwords":
+		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
@@ -6005,6 +6017,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "shapewordsfilm":
 		await load("res://scripts/film_shape_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "classwordsfilm":
+		await load("res://scripts/film_class_words.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "tenmeldsdump":
 		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)

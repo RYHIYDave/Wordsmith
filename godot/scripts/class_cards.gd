@@ -146,7 +146,10 @@ func _class_word(ci: CanvasItem, cls: String, line: String, tx: float, y: float,
 	var lw := _width(line, font)
 	var pic: Array = H["pics"].get("word:" + w, [])
 	var iw := 12.0 if not pic.is_empty() else 0.0
-	var x0 := tx - floorf((lw + iw + (2.0 if iw > 0.0 else 0.0)) / 2.0)
+	var whole := lw + iw + (2.0 if iw > 0.0 else 0.0)
+	var x0 := tx - floorf(whole / 2.0)
+	# (kept inside the card: a long line moved left, over the hero's side of it)
+	x0 = minf(x0, tx + floorf(tw / 2.0) + 1.0 - whole)
 	var yy := minf(y, floor_y - 13.0)
 	if not pic.is_empty():
 		ci.draw_texture_rect_region(_hud, Rect2(x0, yy - 3.0, 12.0, 12.0), Rect2(pic[0], pic[1], pic[2], pic[3]))

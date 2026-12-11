@@ -54,17 +54,17 @@
   "charging": "frenzied"
  },
  "color": {
-  "smoking": "#7c9a94",
+  "smoking": "#98b8b0",
   "charging": "#c86a3c"
  },
  "ramp": {
   "smoking": [
    "#12181a",
-   "#26322f",
-   "#46585a",
-   "#7c9a94",
-   "#c6d8d2",
-   "#f2fbf8"
+   "#2a3634",
+   "#4e6260",
+   "#98b8b0",
+   "#d4e4de",
+   "#f4fcfa"
   ],
   "charging": [
    "#1c0e08",

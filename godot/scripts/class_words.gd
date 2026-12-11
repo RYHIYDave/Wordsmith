@@ -233,7 +233,7 @@ static func settle(main) -> Array:
 		main.class_words_given[c] = true
 		main.loot.gain_word(w, false)
 		var nm := str(Words.word(w)["name"]).to_upper()
-		main.loot.say("The %s's word is yours: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), nm], Color(T()["color"].get(w, "#7af8f0")) if T()["color"].has(w) else Color("#7af8f0"))
+		main.loot.say("The %s's word is yours: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), nm], main.loot.word_color(w))
 		given.append(w)
 	return given
 
@@ -249,8 +249,11 @@ static func card_line(cls: String) -> String:
 ## The colour of a word, for the cards.
 static func color_of(w: String) -> Color:
 	if T()["color"].has(w):
-		return Color(str(T()["color"][w]))
-	return Color("#b8b4c8") if w == "hexing" else Color("#7af8f0")
+		# (its lettering a step lighter than its stone, to read on the card's blue)
+		return Color(str(T()["color"][w])).lightened(0.3)
+	# (a word of the game's own: its colour as the game has it, items.json)
+	var C = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/items.json"))["words"]["color"]
+	return Color(str(C.get(w, "#7af8f0")))
 
 
 # --- a move's numbers (words.gd resolve: `has` and `grows_by` its own) ---

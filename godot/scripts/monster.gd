@@ -670,8 +670,10 @@ func step(dt: float, hero) -> void:
 	# (WORDMELDING: Scald behind's steam hides him standing in it: nothing sees him to attack, game.ts `los`; a sleeper wakes as ever)
 	var los: bool = sees and not mgr.hero_hidden()
 	# (SMOKING, his: smoked, it has lost him beyond a little way; he in a Smoke Cloud and it outside, it cannot target him: class_words.gd)
+	var lost := false
 	if los and hero.get("_cw") != null and hero._cw.hidden_from(self):
 		los = false
+		lost = true
 	if cw_again > 0.0:
 		cw_again = maxf(0.0, cw_again - dt)
 	var reach := _reach()
@@ -708,6 +710,9 @@ func step(dt: float, hero) -> void:
 				mgr.wake(self)
 		"chase":
 			if not hero.alive:
+				pass
+			# (SMOKING, his: it has lost him: it holds where it is, looking, till it sees him again: class_words.gd)
+			elif lost:
 				pass
 			# (CHARGING, on it: it lunges at him before its blow: class_words.gd)
 			elif (not cw_lunge.is_empty() or word_share("charging") > 0.0) and ClassWords.monster_lunge(self, dt, dist, reach, los):
