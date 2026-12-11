@@ -366,6 +366,31 @@ if ((longerOut && (process.env.WS_CELL_ROW === '1' || process.env.WS_LONGER)) ||
     console.log(`the boss as today (${from}): ${String(boss.name)}, life ${String(boss.life)} (this seed rolled ${was})`);
   } else if (today || boss) throw new Error(`the boss as today: ${from} has ${String(today?.kind)}, this floor ${String(boss?.kind)}`);
 }
+// (A FLOOR LAID NEW ON EACH VISIT, THE OPEN FLOORS 6 TO 10: a laying (WS_OUT_NAME, floor9_n1, ...) keeps the boss and the floor's own
+// named ones as today's laying has them (godot/assets/<today's name>/monsters.json: the name less its _n<k>), all of each but where he
+// stands (KEEP_PLACE), whatever this seed rolled: the boss; floor 6's Foreman (`carvers` foreman); floor 9's two side bosses, the
+// troll chieftain and the mist wolf (game/quests610.ts PIECE_BOSSES). Floor 9 is no longer floor, so the boss-as-today above does
+// not take it; the others' bosses come out the same either way)
+const OWN_NAMED = (m: Record<string, unknown>): string | null => (m.boss ? 'boss' : m.carvers === 'foreman' ? 'foreman' : m.kind === 'warchief' || m.kind === 'mistwolf' ? String(m.kind) : null);
+if (process.env.WS_OUT_NAME && depth >= 6 && depth <= 10) {
+  const base = process.env.WS_OUT_NAME.replace(/_n\d+$/, '');
+  const todays = JSON.parse(readFileSync(`godot/assets/${base}/monsters.json`, 'utf8')).monsters as Record<string, unknown>[];
+  const mine = monsters as Record<string, unknown>[];
+  const want = todays.filter((t) => OWN_NAMED(t)).map((t) => `${OWN_NAMED(t)}:${String(t.kind)}`).sort();
+  const got = mine.filter((m) => OWN_NAMED(m)).map((m) => `${OWN_NAMED(m)}:${String(m.kind)}`).sort();
+  // (and the pack he heads in this laying: the Foreman leads the carvers' pack, whose number is this laying's)
+  const KEEP_OWN = new Set([...KEEP_PLACE, 'packId']);
+  if (JSON.stringify(want) !== JSON.stringify(got)) throw new Error(`the named ones as today: ${base} has ${want.join(', ')}, this laying ${got.join(', ')}`);
+  for (const m of mine) {
+    const role = OWN_NAMED(m);
+    if (!role) continue;
+    const t = todays.find((o) => OWN_NAMED(o) === role && o.kind === m.kind)!;
+    const was = `${String(m.name)}, life ${String(m.life)}`;
+    for (const k of Object.keys(t)) if (!KEEP_OWN.has(k)) m[k] = structuredClone(t[k]);
+    for (const k of Object.keys(m)) if (!(k in t) && !KEEP_OWN.has(k)) delete m[k];
+    console.log(`as today (${base}): ${role}, ${String(m.name)}, life ${String(m.life)} (this seed rolled ${was})`);
+  }
+}
 writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: plain(game.hero), monsters, defs, ...(beds.length ? { beds } : {}), ...ground, ...(bells ? { bells } : {}), ...(payHeld ? { payHeld } : {}) }, null, 1));
 const tally: Record<string, number> = {};
 for (const m of monsters) tally[`${m.kind}/${m.figure}`] = (tally[`${m.kind}/${m.figure}`] ?? 0) + 1;
