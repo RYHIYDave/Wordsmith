@@ -1,6 +1,7 @@
 # Wordsmith: the publishing and money plan
 
-Written 11 Dec 2026, on the branch `plan/publishing`. Nothing in the game was changed for it.
+Written 11 Dec 2026, on the branch `plan/publishing`, with his answers written in. Nothing in the game was changed for it.
+His step-by-step guide to the closed test: `docs/publishing/CLOSED_TEST.md`.
 
 His words, 10 Dec 2026: “Okay.  Once we get the looks down, we need to look at publishing.  I need to start monetizing this to
 see how much I can continue to put into this game.”
@@ -9,22 +10,39 @@ So: the plan is written now. Nothing goes public until the six new heroes' looks
 
 ## 1. In one line
 
-Free to download; heroes, skins and a "no ads" pass for sale; ads only when the player chooses to watch one for a small
-reward; Android first, iPhone right after; and start Google's 14-day closed test now, so that launch day is not held up by it.
+Free to download; every paid hero $0.99, skins $0.99 after launch, a $2.99 "no ads" pass; ads only when the player chooses
+to watch one, for a revive on the spot; Android first, iPhone right after; and Google's 14-day closed test started now, so
+that launch day is not held up by it.
+
+## His answers (10 Dec 2026)
+
+Asked by pop-up, the questions of section 6. The rest of this plan follows them.
+
+| Question | His answer | What it means |
+| --- | --- | --- |
+| Money never makes a hero stronger, ads included? | "Yes, never power (Recommended)" | No words, gear, levels or talent points for money or ads. No loot boxes, no timers. |
+| Price of the heroes | “The price for each needs to be the same.  So make a decision, $.99 or $1.99” | **$0.99 for every paid hero**: the three on sale now and the six new ones alike (decided for him, below). |
+| What watching an ad gives | "A revive on the spot" | The hero gets back up where he fell. Once per floor. Never in Hardcore or endless mode. |
+| The "no ads" pass | "$2.99 (Recommended)" | Bought once. |
+| Skins | "Yes, $0.99, after launch (Recommended)" | Sold from after launch, $0.99 each. |
+| The closed test | "Yes, start it now (Recommended)" | Started now, with the game as it is (no ads in it yet): `docs/publishing/CLOSED_TEST.md`. |
+
+**Why $0.99, not $1.99:** it is the price already live for the Warlock, the Tinkerer and the Brawler; it is an impulse-buy price
+for a new game nobody knows yet; and the ads bring a second income. A bundle of every hero can still come later.
 
 ## 2. What we sell
 
 **The principle: money never makes a hero stronger.** His gameplay rulebook already says so (rule 5, "Fair to everyone":
 "money never buys power, a random draw, or a way past waiting"). The plan keeps it: we sell choice and looks, never power.
-No loot boxes, no energy timers. (Question 1 asks him to confirm it holds for ads too.)
+No loot boxes, no energy timers. His answer: "Yes, never power (Recommended)", ads included.
 
 | What | Price | Notes |
 | --- | --- | --- |
 | The Warlock, the Tinkerer, the Brawler | $0.99 each (as now) | Bought once, kept on every save. Live in the Android build today. |
-| The six new heroes (Necromancer, Assassin, Cannoneer, Gladiator, Templar, Spellslinger) | $1.99 each suggested | Each is a new way to play, built new. Question 2. |
-| Every hero at once | set when the six are done | A bundle, cheaper than buying one by one. |
-| Skins (a new outfit over a hero's same bones) | $0.99 each suggested | The art rulebook builds every hero for skins (Heroes rule 4); whether to sell them is still open there. Question 5. |
-| "No ads" pass | $2.99 suggested, once | Question 4. |
+| The six new heroes (Necromancer, Assassin, Cannoneer, Gladiator, Templar, Spellslinger) | $0.99 each | The same price as the first three, at his word: every hero the same. |
+| Every hero at once | later, maybe | A bundle, cheaper than buying one by one. |
+| Skins (a new outfit over a hero's same bones) | $0.99 each, after launch | His pick. The art rulebook builds every hero for skins (Heroes rule 4); its open line "Skins: whether to sell them, and when" is now answered. |
+| "No ads" pass | $2.99, once | His pick. |
 | More stash and Lexicon space | later | Already in his rulebook's shop. Never needed to play well. |
 
 The Warrior, the Ranger and the Mage stay free, so the whole game can be played without paying.
@@ -39,16 +57,19 @@ Why:
   2019 Tapjoy survey of US players, 76% preferred opt-in rewarded ads to 24% for forced ones.
 - It fits his game: a floor is a 10 to 15 minute sitting. A forced ad breaks it; a chosen one does not.
 
-**Where a rewarded ad fits fairly** (from his gameplay rulebook):
-- **After a Normal-mode death:** today the hero wakes in town and loses "what was found in that dungeon, and a quarter of the
-  gold carried in". One ad: keep them. Once per floor. (Recommended, question 3.)
-- **Double the gold from a boss**, once per floor.
-- **Never in Hardcore or endless mode.** There a death loses the hero by his own rule; an ad that undoes it would empty the
+**What an ad gives: a revive on the spot** (his pick, "A revive on the spot"):
+- **In Normal mode, when the hero dies:** "Watch an ad to get back up?" Yes: the hero gets back up where he fell, and the fight
+  goes on. No: as today, he wakes in town and loses "what was found in that dungeon, and a quarter of the gold carried in"
+  (his gameplay rulebook).
+- **Once per floor.**
+- **Never in Hardcore or endless mode.** There a death loses the hero by his own rule; an ad that undid it would empty the
   stakes he chose.
-- **Never words, gear, levels or talent points.** Those are power.
+- **Never words, gear, levels or talent points.** Those are power ("Yes, never power (Recommended)").
+- To settle when it is built, with pictures: how much life he gets back with, and whether the monsters around him are pushed
+  back a moment.
 
-**The "no ads" pass:** since no ad is ever forced, "no ads" means: the player gets the same rewards without watching. It is
-small and fair if the rewards stay small. Apple and Google both require it to be sold through their own shops.
+**The "no ads" pass, $2.99:** since no ad is ever forced, "no ads" means: the player gets the revive without watching (still
+once per floor, still never in Hardcore or endless). Apple and Google both require it to be sold through their own shops.
 
 **The ad company:** Google AdMob, the usual choice. A Godot 4 plugin exists that works with our Godot: Poing Studios'
 "godot-admob-plugin", v5.1.0 (13 Sep 2026), tested through Godot 4.7.2, for Android and iPhone, with rewarded ads and Google's
@@ -64,8 +85,8 @@ Transparency). Players can say no; the game still works.
 **Children:** if a store's "target audience" includes children, both stores add strict rules for ads. Recommended: set the
 target audience to 13 and over (the game is a monster-fighting RPG).
 
-Any of this changes his gameplay rulebook (it says nothing of ads yet), so it goes in only with his yes, and pictures first for
-the "watch an ad" buttons.
+This changes his gameplay rulebook (it says nothing of ads yet, and a Normal death there always ends in town): the revive is
+written into it with his answer, and pictures of the "watch an ad" button come first, as always.
 
 ## 4. What's left before a public launch
 
@@ -73,23 +94,25 @@ the "watch an ad" buttons.
 
 ### Android (Google Play) first
 
-1. **Him:** answer the five questions below.
-2. **Him:** find at least 12 testers ("Friends have them", 25 Nov). Google requires a new personal account (made after 13 Nov
-   2023) to run a closed test with **at least 12 testers, opted in for 14 days in a row**, before it may apply to go public.
-   This is not public, so it can start now, with the game as it is, and the 14 days run while the looks are finished.
-3. **Him:** in Play Console, the closed test: add the testers' emails, upload the bundle (.aab) the Android build makes.
+1. **Him:** answer the five questions. DONE, 10 Dec 2026 (His answers, above).
+2. **Him: the closed test, NOW** ("Yes, start it now (Recommended)"), step by step in `docs/publishing/CLOSED_TEST.md`, with
+   every form's answers drafted. Google requires a new personal account (made after 13 Nov 2023) to run a closed test with
+   **at least 12 testers, opted in for 14 days in a row**, before it may apply to go public. It is not public, so it starts
+   with the game as it is (no ads yet), and the 14 days run while the looks are finished. His testers: "Friends have them"
+   (25 Nov). The bundle: the Android build's run 11. The privacy policy: a page he makes in Google Sites.
+3. **Claude:** a link to the privacy policy inside the game too (Google asks for one on the store page and in the app).
 4. **Him:** Play Console's money side: the payments profile (where Google pays him), and tax details.
 5. **Him:** make the products in Play Console, if not done: `hero_warlock`, `hero_tinkerer`, `hero_brawler` ($0.99, one-time,
-   the names the game already asks for); later the six new heroes, the bundle, skins, and `no_ads`.
-6. **Claude:** add AdMob (the plugin above): rewarded ads, the consent message, Google's test ads only until launch, behind a
+   the names the game already asks for); later the six new heroes ($0.99 each), skins ($0.99 each), and `no_ads` ($2.99).
+6. **Claude:** add AdMob (the plugin above): the revive ad, the consent message, Google's test ads only until launch, behind a
    switch that stays off until his yes. Add the "no ads" pass to the shop.
 7. **Him:** make a free AdMob account, add the app, and make the ad units and the consent message (Claude writes each click
    out). AdMob's own payment and tax details (it pays monthly once at least $100 is owed).
-8. **Claude:** write the privacy policy (what the game and AdMob collect) and put it on the game's web address; draft every
-   answer for Play Console's forms.
-9. **Him:** fill Play Console's "App content" forms with Claude's drafts: the privacy policy link, "contains ads: yes", the
-   Data safety form (what is collected, AdMob's data included), the content rating questionnaire, target audience (13 and
-   over). Store listing: Claude makes the text and the pictures, he approves and pastes them in.
+8. **Claude:** when the ads go in, the privacy policy's AdMob part (already written, marked "added when ads go in") and new
+   drafts for the forms that change.
+9. **Him:** then update Play Console's "App content" forms with Claude's drafts: the privacy policy page (paste the AdMob
+   part in), "contains ads: yes", the Data safety form (AdMob's data added), the Advertising ID question. Store listing:
+   Claude makes the pictures for the public launch, he approves and pastes them in.
 10. **Claude:** each fix testers find, a new bundle; he uploads it.
 11. **Him:** after the 14 days, apply for production access in Play Console (Google asks a few questions about the test).
 12. **Him:** once the looks are done and he says yes, release to production. Google reviews it, then it is public.
@@ -121,7 +144,7 @@ The Windows app stays his own copy for now; selling it (on Steam, say) is a late
 - **Google Play:** changed 30 June 2026 in the US, UK and Europe: a 10% service fee on a developer's first $1 million a year,
   plus a 5% billing fee when Google takes the payment (as ours does). So about 15% for us. Other countries: not checked.
 - **Apple:** 15% in the Small Business Program (under $1 million a year, once enrolled); higher without it.
-- So a $0.99 hero brings about $0.84 before his own taxes; a $1.99 hero about $1.69. The price a player sees and the taxes
+- So a $0.99 hero or skin brings about $0.84 before his own taxes; the $2.99 "no ads" pass about $2.54. The price a player sees and the taxes
   differ by country.
 
 **What ads bring:** ad companies' own reports give rewarded videos in the US roughly $8 to $20 per 1,000 views (Playwire's
@@ -138,15 +161,18 @@ one ad would be roughly $8 to $20 a day.
 The first month or two after launch will give real numbers; that is the answer to "how much I can continue to put into this
 game".
 
-## 6. Questions for him (each a pop-up; our pick first)
+## 6. Questions for him: all answered
 
-1. **Money never makes a hero stronger, ads included?** Recommended: "Yes, never power for money or ads". (Others: "Allow
-   small boosts".)
-2. **Price of each of the six new heroes?** Recommended: "$1.99 each". (Others: "$0.99, like the first three"; "$2.99".)
-3. **What does watching an ad give?** Recommended: "Keep your finds and gold after a Normal death, and double a boss's gold,
-   once a floor". (Others: "Only the gold"; "A revive on the spot".)
-4. **Price of the "no ads" pass?** Recommended: "$2.99". (Others: "$1.99"; "$4.99"; "No such pass".)
-5. **Sell skins?** Recommended: "Yes, $0.99 each, from after launch". (Others: "Yes, at launch"; "Not yet".)
+Asked by pop-up, our pick first; his answers are in "His answers (10 Dec 2026)" at the top.
+
+1. Money never makes a hero stronger, ads included? Recommended: "Yes, never power". His pick: the same.
+2. Price of each of the six new heroes? Recommended: "$1.99 each". His answer: every hero the same price, $0.99 or $1.99,
+   our decision: $0.99.
+3. What does watching an ad give? Recommended: keep the finds and gold after a Normal death, and double a boss's gold. His
+   pick: "A revive on the spot".
+4. Price of the "no ads" pass? Recommended: "$2.99". His pick: the same.
+5. Sell skins? Recommended: "Yes, $0.99, after launch". His pick: the same.
+6. (Asked as well) Start the closed test now? Recommended: "Yes, start it now". His pick: the same.
 
 ## What could not be checked
 
