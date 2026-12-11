@@ -103,6 +103,23 @@ Google needs a web address for the game's privacy policy. A free Google Sites pa
     to Closed testing** instead.)
 16. Google now reviews it. Google does not promise how long this takes. Play Console shows the status.
 
+## F2. Make the three heroes for sale (after the upload in part F)
+
+Google lets you make products only once a game file that sells things is uploaded, so do this after step 11 of part F.
+
+1. In Play Console, on the left: **Monetize with Play**, then **Products**, then **One-time products** (older screens:
+   **In-app products**).
+2. Click **Create one-time product** (or **Create product**). Make these three. **The product IDs must be typed exactly**: the
+   game asks Google for them by these names.
+
+| Product ID | Name | Description | Price |
+| --- | --- | --- | --- |
+| `hero_warlock` | The Warlock | Unlock the Warlock for good, on every save. | $0.99 |
+| `hero_tinkerer` | The Tinkerer | Unlock the Tinkerer for good, on every save. | $0.99 |
+| `hero_brawler` | The Brawler | Unlock the Brawler for good, on every save. | $0.99 |
+
+3. For each: set the price in US dollars (Google fills in the other countries), save, and click **Activate**.
+
 ## G. Invite the testers (after Google approves)
 
 1. Once the release shows as available, go back to **Closed testing**, then **Manage track**, then **Testers**.
