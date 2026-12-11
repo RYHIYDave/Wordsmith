@@ -62,13 +62,23 @@ const sh = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, k))];
 // ---------------------------------------------------------------------------------------------
 // His build
 
-/** Floor to crown, standing straight. */
-export const BRUTE_TALL = 57;
+/** Floor to crown, standing straight (the frame's: his short neck and sloped shoulders bring his crown down a little more). */
+export const BRUTE_TALL = 56;
 /**
  * A HARBOUR BRUTE: a dock-hand's bulk, broad and deep through the chest and shoulders, a thick waist with a little belly over
  * his belt, short heavy legs, long heavy arms (a docker's, made for hauling), limbs thick with muscle; the head big enough to read.
+ *
+ * A BODY OF HIS OWN (the owner's order to every hero, 11 Dec 2026: “The stances, walks, and even bulk and wireframes need to be
+ * unique to each character”; his rulebook's Heroes 1, “A body each”). Not the Brawler's (the Veteran: tall, a V of a man, a
+ * narrow waist, up on his toes): the Brute is a BARREL, built low. Shorter (56), short thick legs (0.86), long hauling arms
+ * (1.16) that hang his fists low, a bull neck (0.72 of a man's) with the head sunk into heavy sloped shoulders (their drop
+ * 2.2 times a man's), a deep chest (1.26 deep) running into a thick waist and a belly (waist 1.24, hips 1.14) and a wide-set
+ * stance (1.12): HIS WEIGHT SITS LOW, in his belly and hips, over flat feet. The head kept as big on the screen as before.
  */
-export const BRUTE_BUILD: Build = buildOf(BRUTE_TALL, 1.66, { shoulders: 1.36, chest: 1.36, depth: 1.18, waist: 1.08, hips: 1.04, legs: 0.9, arms: 1.12, limbs: 1.34, trunk: 1.04, pad: 1.1 });
+export const BRUTE_BUILD: Build = (() => {
+  const b = buildOf(BRUTE_TALL, 1.69, { shoulders: 1.3, chest: 1.34, depth: 1.26, waist: 1.24, hips: 1.14, legs: 0.86, arms: 1.16, limbs: 1.36, trunk: 1.04, pad: 1.1 });
+  return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.12 };
+})();
 /** His hands, how big. */
 const F = 1.15;
 
@@ -103,22 +113,22 @@ export interface GunAt {
   P: V3;
   V: V3;
 }
-const gunPt = (g: GunAt, s: number, up = 0, left = 0): V3 => add(g.c, add(mul(g.P, s), add(mul(g.V, up), mul(norm(cross(g.V, g.P)), left))));
+export const gunPt = (g: GunAt, s: number, up = 0, left = 0): V3 => add(g.c, add(mul(g.P, s), add(mul(g.V, up), mul(norm(cross(g.V, g.P)), left))));
 /** The middle of the spade grip, and the way it runs (from its foot up to the gun). */
-const spadeOf = (g: GunAt): { a: V3; b: V3; mid: V3; dir: V3 } => {
+export const spadeOf = (g: GunAt): { a: V3; b: V3; mid: V3; dir: V3 } => {
   const a = gunPt(g, GUN.gripTop[0], GUN.gripTop[1]);
   const b = gunPt(g, GUN.gripBot[0], GUN.gripBot[1]);
   return { a, b, mid: lerp3(a, b, 0.55), dir: norm(sub(a, b)) };
 };
 /** The bar of the carrying loop. */
-const loopOf = (g: GunAt): { a: V3; b: V3; mid: V3 } => {
+export const loopOf = (g: GunAt): { a: V3; b: V3; mid: V3 } => {
   const top = GUN.breechR - 0.2 + GUN.loopUp;
   const a = gunPt(g, GUN.loopS0 + 0.8, top);
   const b = gunPt(g, GUN.loopS1 - 0.8, top - 0.25);
   return { a, b, mid: lerp3(a, b, 0.5) };
 };
 /** The gun's radius at `s` along it. */
-const gunR = (s: number): number => (s < 0.9 ? GUN.baseR : s < GUN.trunS ? GUN.breechR - (s - 0.9) * 0.04 : s < GUN.swellS ? GUN.chaseR0 + ((GUN.chaseR1 - GUN.chaseR0) * (s - GUN.trunS)) / (GUN.swellS - GUN.trunS) : GUN.muzzleR);
+export const gunR = (s: number): number => (s < 0.9 ? GUN.baseR : s < GUN.trunS ? GUN.breechR - (s - 0.9) * 0.04 : s < GUN.swellS ? GUN.chaseR0 + ((GUN.chaseR1 - GUN.chaseR0) * (s - GUN.trunS)) / (GUN.swellS - GUN.trunS) : GUN.muzzleR);
 
 // ---------------------------------------------------------------------------------------------
 // His holds
@@ -168,8 +178,11 @@ export const CANNON_HOLDS: CannonHold[] = [
   {
     id: 'C', name: 'C: carried low',
     line: 'Carried low before his thighs in both fists, the right on the spade grip, the left on the loop; arms long, back leaning, knees bent.',
-    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 4.6, rhy: 1.6, rhz: -19.4, re: 0 },
-    bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, -0.18, -0.32],
+    // (HIS LEFT FIST TRULY ON THE LOOP, its elbow soft, 11 Dec 2026: measured, the hold as first drawn left his left arm locked
+    // straight and four lengths short of the loop. His right fist a little in toward his middle and the gun pointed more
+    // straight ahead and a little less down bring the loop to his left hand; the gun as low before his thighs as it was.)
+    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.0, rhy: 4.5, rhz: -19.4, re: 0 },
+    bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, -0.05, -0.25],
   },
 ];
 
@@ -593,19 +606,21 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     const ankle = side === 'L' ? s.ankleL : s.ankleR;
     const piece = `leg${side}`;
     const [, lK, lA] = B.legR;
-    const fd = norm(sub(ball, heel));
-    const fh = norm([fd[0], fd[1], 0], fd);
+    // (THE BOOT GOES WITH THE FOOT: along it from heel to ball, and up from its sole, however the foot is tipped or lifted, so
+    // a foot in the air as he walks, or rolled up onto its ball, is drawn so; a foot flat on the floor is as it always was)
+    const fh = norm(sub(ball, heel), [1, 0, 0]);
     const fs = norm(cross([0, 0, 1], fh), [0, 1, 0]);
+    const fu = norm(cross(fh, fs), [0, 0, 1]);
     const half = len(sub(ball, heel)) * 0.5 + 0.6;
-    const c: V3 = [...lerp3(heel, ball, 0.52).slice(0, 2), 1.35] as unknown as V3;
+    const c: V3 = add(lerp3(heel, ball, 0.52), mul(fu, 1.35));
     const sd = legs[side].d;
     const topCut = keepBelow(mul(sd, -1), add(bootTop[side], mul(sd, -0.3)));
     sc.cone(bootM, piece, add(bootTop[side], mul(sd, -3)), ankle, lK * 1.0 + 1.25, lA + 1.35, 1.0, { tag: 'shaft', cuts: [topCut] });
     // (its rolled top: a ring cut flat both ends)
     sc.cone(bootM, piece, add(bootTop[side], mul(sd, -5)), add(bootTop[side], mul(sd, 6)), lK * 1.0 + 1.75, lK * 1.0 + 1.65, 0.3, { tag: 'bootTop', cuts: [topCut, keepBelow(sd, add(bootTop[side], mul(sd, 1.0)))] });
-    sc.box(bootM, piece, add(c, mul(fh, 0.3)), [mul(fh, half + 0.4), mul(fs, 2.05), [0, 0, 1.4]], 1.0, 1.4, { tag: 'foot', cuts: [FLOOR_CUT] });
+    sc.box(bootM, piece, add(c, mul(fh, 0.3)), [mul(fh, half + 0.4), mul(fs, 2.05), mul(fu, 1.4)], 1.0, 1.4, { tag: 'foot', cuts: [FLOOR_CUT] });
     sc.cone(bootM, piece, ankle, add(c, mul(fh, -half * 0.4)), lA + 1.3, 2.0, 1.2, { tag: 'foot', cuts: [FLOOR_CUT] });
-    sc.box(bootM, piece, add(c, [0, 0, -1.05]), [mul(fh, half + 0.6), mul(fs, 2.2), [0, 0, 0.35]], 0.3, 0.2, { tag: 'sole', cuts: [FLOOR_CUT] });
+    sc.box(bootM, piece, add(c, mul(fu, -1.05)), [mul(fh, half + 0.6), mul(fs, 2.2), mul(fu, 0.35)], 0.3, 0.2, { tag: 'sole', cuts: [FLOOR_CUT] });
   }
 
   // ---- THE CANNON ----
