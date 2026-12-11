@@ -3064,6 +3064,9 @@ func _slide(step: Vector2) -> void:
 	var was := world
 	# (game.ts slide: along walls and slanting walls; a ledge is as solid as a wall, stairs are entered at their ends)
 	world = map.slide(world, RADIUS, step)
+	# (THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd: a step a walkway's edge cut short taken on along the walkway)
+	if map.walkways != null:
+		world = map.walkways.guide(was, world, step, RADIUS)
 	_into_door(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)
 	if world == was and map.rounder.is_valid():

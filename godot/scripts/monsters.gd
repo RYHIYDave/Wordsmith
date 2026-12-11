@@ -881,9 +881,10 @@ func flow_dir(at: Vector2, field = null) -> Vector2:
 	return to.normalized() if to.length() > 1e-6 else Vector2.ZERO
 
 
-## Ground the flow goes over: the walk grid, less a shut door.
+## Ground the flow goes over: the walk grid, less a shut door (and, on the Fen's walkways remade, less their tiles near their
+## edges: floor_map.gd `nav`, act1/f10_walkways.gd).
 func _pass(i: int) -> bool:
-	return map.walk[i] != 0 and map.shut[i] == 0
+	return map.walk[i] != 0 and map.shut[i] == 0 and (map.nav.is_empty() or map.nav[i] != 0)
 
 
 ## Something loosed at the hero from monster `from`, the way `dir` on the floor: an arrow (0.2 round), one of the Warden's

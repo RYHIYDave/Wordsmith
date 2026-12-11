@@ -13,6 +13,7 @@
 extends Node2D
 
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
+const F10Walk := preload("res://scripts/act1/f10_walkways.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 ## (THE DOOR WORDS: Chains, Siege, Toll and Crown burned into the Rim's door, more of their encounters on that level)
 const DoorWords := preload("res://scripts/door_words.gd")
@@ -1253,6 +1254,8 @@ func _ready() -> void:
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
 	city_town_clear_arg = _arg("citytownclear") == "1"
+	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
+	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
 	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
 	city_moments_stair_arg = _arg("citystair") == "1"
@@ -2105,6 +2108,9 @@ func _build(where: String, arrive: String) -> void:
 	var gates: int = AltarRooms.gates_for(self, where)
 	if gates > 0:
 		map.grow_south(AltarRooms.band_rows(gates, map.w))
+	# (THE FEN'S WALKWAYS REMADE, floor 10, its switch on: their ground laid before anything sizes itself by the floor:
+	# act1/f10_walkways.gd)
+	F10Walk.lay(map, dir)
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
 	var ground := GroundArt.new(dir if FileAccess.file_exists(dir + "/ground.json") else TOWN_DIR)
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
@@ -2199,6 +2205,8 @@ func _build(where: String, arrive: String) -> void:
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
+		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
+		F10Walk.dress(self, look, look_flats, dir)
 
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -5175,6 +5183,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY TOWN'S OTHER FOUR MOMENTS, CITY_MOMENTS_MORE: check_city_more.gd)
 	if _arg("only") == "citymore":
 		await load("res://scripts/check_city_more.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
+	if _arg("only") == "f10walk":
+		await load("res://scripts/check_f10walk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
