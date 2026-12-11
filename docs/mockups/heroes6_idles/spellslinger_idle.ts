@@ -1,0 +1,1717 @@
+// THE SPELLSLINGER STANDING AND WALKING (25-05, the Dusk-Blue Duelist): his idle and his walk at thirty frames a second.
+// A MOCK-UP; NOTHING OF THE GAME IMPORTS THIS.
+//
+// His order for the new heroes: “First I want 10 rough sketches of each class.  I'll pick one for each, then they get their
+// idle stance in 30fps.  Then we'll start designing moves and traits”. His pick of the Spellslinger: 25-05. And of every
+// hero now: “I need you to have all the agents read the art rulesets.  The stances, walks, and even bulk and wireframes need
+// to be unique to each character”.
+//
+// HIS BODY, HIS OWN (not the Brawler's): an old gunslinger, tall, rangy and gaunt; long legs, long arms for the draw, narrow
+// sloping shoulders, a flat thin chest, a pinched waist, thin limbs, the top of his back curled with age (SS_SHAPE).
+// HIS WEIGHT hangs back on his rear leg, the hip cocked out over it, the shoulders tipped the other way, loose.
+// HOW HE MOVES: slow and loose, then snake-quick. A drawl in the body, hands that snap: a lazy breath, a long saunter on his
+// heels with his hips rolling wide and his coat swinging; the whirl of a wand over in a flash.
+//
+// His look is the sketch's, kept: the drawing pieces are copied here from docs/mockups/heroes6_sketches/spellslinger25.ts (so
+// neither file leans on the other), with two changes that only move them: the runes round each muzzle wheel (ANIM.orbit),
+// and the duster's tails are laid over the legs that push into them (legPush). Sculpted (src/dev/sculpt.ts) on the heroes'
+// bones (src/art/skeleton.ts), as the Brawler is, a frame at a time.
+//
+//   npx esbuild docs/mockups/heroes6_idles/spellslinger_idle.ts --bundle --platform=node --format=esm --outfile=<tmp>.mjs
+//   node <tmp>.mjs <outdir>
+//   python3 docs/mockups/heroes6_idles/spellslinger_idle.py <outdir> <idles dir>
+
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import type { Ramp } from '../../../src/art/kit';
+import { CYAN } from '../../../src/art/kit';
+import { FRIEND_RIM } from '../../../src/art/hero3_knight';
+import { HEAD_B } from '../../../src/art/moves3';
+import { CANVAS3 } from '../../../src/art/skin';
+import { add, buildOf, cross, lerp3, mul, norm, solve, standing, sub } from '../../../src/art/skeleton';
+import type { Bones, Build, Posed, Shape, V3 } from '../../../src/art/skeleton';
+import { Sculpt, draw, onBall, onCone } from '../../../src/dev/sculpt';
+import type { Cone, Drawn, Ell, Hit } from '../../../src/dev/sculpt';
+import { faceAt, faceMarks, farSide, limbFrame, manBody, manHead, onHead, sculptBrawler, shadeOf, tailorFor } from '../../../src/dev/sculpt_classes';
+import type { Who } from '../../../src/dev/sculpt_classes';
+import { womanBody, womanHead } from '../../../src/dev/sculpt_tinkerer';
+import { RUN_ROUND, brawlerAt, brawlerMoves, drawBrawlerOf } from '../../../src/dev/brawler_moves';
+
+// ---------------------------------------------------------------------------------------------
+// Colours
+
+const hex = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const toHex = (v: number[]): string => '#' + v.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+const mixC = (a: string, b: string, k: number): string => {
+  const A = hex(a);
+  const B = hex(b);
+  return toHex(A.map((x, i) => x + (B[i] - x) * k));
+};
+/** Five tones from one middle colour: the darks fall toward the style's deep indigo, the lights toward a warm white. */
+function rampOf(mid: string, lift = 1): Ramp {
+  return [mixC(mid, '#0e0c24', 0.78), mixC(mid, '#0e0c24', 0.48), mid, mixC(mid, '#fff2dc', 0.3 * lift), mixC(mid, '#fff2dc', 0.56 * lift)];
+}
+
+/** Skins. */
+const SKIN_M: Ramp = ['#3a1c34', '#6e3a50', '#b06a6a', '#e09a84', '#ffd2b0'];
+const SKIN_FAIR: Ramp = ['#42203a', '#7a4658', '#bc7c7c', '#e8b09c', '#ffdcc4'];
+const SKIN_TAN: Ramp = ['#341828', '#5e3040', '#985a4e', '#c88466', '#eab08a'];
+const SKIN_BROWN: Ramp = ['#24101e', '#44202a', '#6e3a34', '#9a5a44', '#c08060'];
+const SKIN_DEEP: Ramp = ['#1a0c18', '#321620', '#522a2a', '#7a4234', '#a0624a'];
+const SKIN_RUDDY: Ramp = ['#3e1a2c', '#723444', '#b45e5a', '#e08a74', '#ffbc9c'];
+
+/** Metal, wood, glass. */
+const BRASS: Ramp = ['#3a2410', '#5e4018', '#94702a', '#c89c48', '#e8c878'];
+const SILVER: Ramp = ['#24243a', '#46465e', '#7a7c94', '#b4b6c8', '#e6e8f0'];
+const IRON: Ramp = ['#14141e', '#262632', '#40404e', '#646474', '#8c8c9c'];
+const WOOD: Ramp = ['#1a0c08', '#341a10', '#5a3018', '#84502a', '#aa7440'];
+const WOOD_L: Ramp = ['#2a160c', '#4e2c16', '#7e5028', '#ae7a44', '#d4a464'];
+const EBONY: Ramp = ['#0a080e', '#16121c', '#262030', '#3c3448', '#585068'];
+const IVORY: Ramp = ['#3a3428', '#6a604c', '#a89c80', '#dcd2b4', '#f8f0dc'];
+const LEATHER: Ramp = ['#1e1018', '#3a2026', '#64382e', '#94583c', '#b8784e'];
+const LEATHER_D: Ramp = ['#0e080e', '#1e1218', '#36222a', '#56383c', '#7a5450'];
+const LEATHER_R: Ramp = ['#200c0e', '#401a16', '#6e3420', '#a0562e', '#c87a42'];
+
+const CRYSTAL: Ramp = CYAN;
+
+// ---------------------------------------------------------------------------------------------
+// The figure being drawn
+
+interface Ctx {
+  w: Who;
+  sc: Sculpt;
+  B: Build;
+  t: ReturnType<typeof tailorFor>;
+  /** The chest's forward, left and up. */
+  f: V3;
+  l: V3;
+  u: V3;
+  /** Where on the head (its own forward, left, up, each a share of its half-lengths). */
+  hat: (fw: number, lf: number, up: number) => V3;
+  hf: V3;
+  hl: V3;
+  hu: V3;
+  R: V3;
+  /** The crystals' middles: where their glows are drawn. */
+  glows: V3[];
+  farArm: (piece: string) => boolean;
+  /** Materials made once. */
+  m: Record<string, number>;
+  mat: (ramp: Ramp, paint?: (h: Hit) => string | null, more?: { meld?: boolean; crease?: number }) => number;
+}
+
+/** The side the figure is drawn from (main draws each from the front, then the back). */
+let VIEW: 'front' | 'back' = 'front';
+
+const DOWN: V3 = [0, 0, -1];
+const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** A material that is a step darker on the far arm and leg, as the heroes' far limbs are. */
+function farMat(c: Ctx, ramp: Ramp, paint?: (h: Hit) => string | null, more: { meld?: boolean; crease?: number } = {}): number {
+  return c.sc.mat({
+    ramp,
+    ...more,
+    paint: (h) => {
+      const own = paint ? paint(h) : null;
+      if (own) return own;
+      const pc = h.prim.piece;
+      const far = c.farArm(pc) || (pc === 'legL' && farSide(c.w, c.w.s.kneeL)) ? 1 : 0;
+      return far ? shadeOf(ramp, h.tone - 1) : null;
+    },
+  });
+}
+
+/** A figure: its bones posed, its body of flesh and its face. */
+function begin(o: {
+  woman?: boolean;
+  tall: number;
+  head: number;
+  shape: Shape;
+  bulk?: number;
+  skin: Ramp;
+  pose: (B: Build) => Partial<Bones>;
+  eyes?: string;
+  brow?: string;
+  view?: 'front' | 'back';
+  /** Marks on the face itself (a scar, lit tattoo lines, stubble), asked of each point of the head by where on it it is. */
+  face?: (on: V3, h: Hit) => string | null;
+}): Ctx {
+  const B = buildOf(o.tall, HEAD_B * o.head, o.shape);
+  const q = { ...standing(B), ...o.pose(B) } as Posed;
+  const s = solve(B, q);
+  // FROM BEHIND, TRULY: the figure in front turned round +90 degrees, as the Brawler is (src/art/brawler_art.ts TURN; the
+  // art rulebook's Heroes 7), never a picture of another side
+  const back = (o.view ?? VIEW) === 'back';
+  const w: Who = { s, B, view: 'front', spin: back ? 90 : 0 };
+  const sc = new Sculpt();
+  sc.spin = w.spin ?? 0;
+  const [hf, hl, hu] = s.face;
+  const R = B.headR;
+  const hat = (fw: number, lf: number, up: number): V3 => add(s.head, add(mul(hf, R[0] * fw), add(mul(hl, R[1] * lf), mul(hu, R[2] * up))));
+  const farArm = (piece: string): boolean => (piece.endsWith('L') && piece.startsWith('arm') ? farSide(w, s.elbowL) : piece.endsWith('R') && piece.startsWith('arm') ? farSide(w, s.elbowR) : false);
+  const c: Ctx = {
+    w, sc, B, t: null as unknown as Ctx['t'], f: s.chest[0], l: s.chest[1], u: s.chest[2], hat, hf, hl, hu, R, glows: [], farArm, m: {},
+    mat: (ramp, paint, more) => farMat(c, ramp, paint, more),
+  };
+  // THE SKIN: the face a step lighter than the light gives it (it must read), the brow in the shadow of a hat's brim
+  const skin = sc.mat({
+    ramp: o.skin,
+    paint: (h) => {
+      if (h.prim.piece === 'head' && h.prim.tag !== 'neck') {
+        if (o.face) {
+          const mk = o.face(onHead(w, h.p), h);
+          if (mk) return mk;
+        }
+        const fc = o.woman ? null : faceAt(w, h);
+        if (fc) return fc;
+        const [ff, , fu] = onHead(w, h.p);
+        if (fu > 0.22) return shadeOf(o.skin, h.tone - 1);
+        if (ff > 0.42 && fu < 0.3) return shadeOf(o.skin, h.tone + 1);
+      }
+      return farArm(h.prim.piece) ? shadeOf(o.skin, h.tone - 1) : null;
+    },
+  });
+  c.m.skin = skin;
+  if (o.woman) {
+    womanBody(sc, w, skin);
+    womanHead(sc, w, skin);
+  } else {
+    manBody(sc, w, skin, o.bulk ?? 1);
+    manHead(sc, w, skin);
+  }
+  faceMarks(sc, w, { eyes: o.eyes ?? '#140a18', brow: o.brow, wide: 0.36, up: 0.1 });
+  c.t = tailorFor(sc, w, o.bulk ?? 1);
+  return c;
+}
+
+function finish(c: Ctx): { d: Drawn; glows: [number, number][] } {
+  const d = draw(c.sc, c.w.view, CANVAS3.ax, CANVAS3.ay, CANVAS3, undefined, FRIEND_RIM);
+  return { d, glows: c.glows.map((p) => { const a = d.st.at(c.sc.at(p)); return [a[0], a[1]] as [number, number]; }) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hands and wands
+
+interface Hand {
+  /** The fist's middle, the way the forearm runs into it, and the way across it. */
+  c: V3;
+  d: V3;
+  o: V3;
+  x: V3;
+}
+
+/** A hand closed round a grip (or open, flat, fanning a hammer): knuckles, a thumb over the fingers; a cuff of `cuff` at the wrist. */
+function hand(c: Ctx, side: 'L' | 'R', skinM: number, open = false, cuff: number | null = null, K = 1.35): Hand {
+  const { s } = c.w;
+  const el = side === 'L' ? s.elbowL : s.elbowR;
+  const ha = side === 'L' ? s.handL : s.handR;
+  const piece = `arm${side}`;
+  const [d, o] = limbFrame(el, ha, side === 'L' ? c.l : mul(c.l, -1));
+  const x = norm(cross(d, o));
+  if (cuff !== null) c.sc.cone(cuff, piece, lerp3(el, ha, 0.7), lerp3(el, ha, 0.95), 1.45 * K, 1.55 * K, 0.3, { tag: 'cuff' });
+  if (open) {
+    c.sc.box(skinM, piece, add(ha, mul(d, 1.0 * K)), [mul(d, 1.3 * K), mul(o, 0.55 * K), mul(x, 1.2 * K)], 0.45 * K, 0.6, { tag: 'palm' });
+    c.sc.ell(skinM, piece, add(ha, add(mul(d, 0.9 * K), mul(x, -1.3 * K))), [mul(d, 0.9 * K), mul(o, 0.5 * K), mul(x, 0.45 * K)], 0.3, { tag: 'thumb' });
+    return { c: add(ha, mul(d, 1.0 * K)), d, o, x };
+  }
+  const cc = add(ha, mul(d, 0.9 * K));
+  c.sc.box(skinM, piece, cc, [mul(d, 1.3 * K), mul(o, 1.05 * K), mul(x, 1.35 * K)], 0.75 * K, 0.6, { tag: 'fist' });
+  c.sc.ell(skinM, piece, add(cc, add(mul(x, -1.2 * K), mul(o, 0.75 * K))), [mul(d, 0.85 * K), mul(o, 0.5 * K), mul(x, 0.5 * K)], 0.3, { tag: 'thumb' });
+  return { c: cc, d, o, x };
+}
+
+interface WandLook {
+  barrel: Ramp;
+  grip: Ramp;
+  ring: Ramp;
+  /** How long the barrel is, past the cylinder. */
+  len: number;
+  /** Thicker (a staff-wand), or slim. */
+  k?: number;
+  /** Its magic: a glow down the top of the barrel, bands of runes round it, carved bone, or a barrel of crystal. */
+  magic?: 'glow' | 'bands' | 'bone' | 'crystal';
+  /** Runes wheeling round the muzzle, this many. */
+  orbit?: number;
+  /** The barrel carved as a run of vertebrae, or grown as a horn that curls up to its crystal. */
+  carve?: 'vertebra' | 'horn';
+  /** The grip's butt: a little skull of bone, or a knuckle of bone. */
+  pommel?: 'skull' | 'knuckle';
+  /** The grip wound with a cyan thread. */
+  wound?: boolean;
+}
+const WAND: WandLook = { barrel: EBONY, grip: WOOD_L, ring: BRASS, len: 7 };
+
+/**
+ * A WAND BUILT AS A SIX-SHOOTER, in a fist: its grip runs back and down out of the bottom of the fist, a brass cylinder sits
+ * ahead of the knuckles with the hammer cocked behind them, a barrel runs on along `aim`, and a cyan crystal is set in its muzzle.
+ */
+function wandIn(c: Ctx, hd: Hand, aim: V3, look: WandLook = WAND, piece = 'wand'): V3 {
+  const a = norm(aim);
+  const k = look.k ?? 1;
+  // (down, as seen square to the barrel; if the barrel points up or down, the back of the hand)
+  let dn = sub(DOWN, mul(a, dot3(DOWN, a)));
+  if (Math.hypot(...dn) < 0.3) dn = mul(hd.o, -1);
+  dn = norm(dn);
+  const grip = norm(add(mul(dn, 1), mul(a, -0.45)));
+  const g = c.sc.mat({
+    ramp: look.grip,
+    paint: (h) => {
+      if (h.prim.tag !== 'grip') return null;
+      if (look.wound && Math.floor(onCone(h.prim as Cone, h.p, c.u).t * 6) % 2 === 0) return CYAN[2];
+      return (h.x + h.y) % 3 === 0 ? shadeOf(look.grip, h.tone - 1) : null;
+    },
+  });
+  const ring = c.sc.mat({ ramp: look.ring });
+  const bar = c.sc.mat({
+    ramp: look.barrel,
+    paint: (h) => {
+      if (h.prim.tag !== 'barrel') return null;
+      const { t, around } = onCone(h.prim as Cone, h.p, c.u);
+      if (look.magic === 'glow' && Math.abs(around) < 0.8) return CYAN[t > 0.55 ? 4 : 3];
+      if (look.magic === 'bands' && Math.floor(t * 7) % 2 === 0) return CYAN[around > 0 ? 3 : 2];
+      if (look.magic === 'bone') {
+        if (Math.floor(t * 9) % 3 === 0) return shadeOf(look.barrel, h.tone - 2);
+        if (Math.abs(around) < 0.55 && t > 0.25) return CYAN[3];
+      }
+      if (look.magic === 'crystal') return t > 0.5 ? CYAN[Math.min(4, h.tone + 1)] : null;
+      if (!look.magic && t > 0.82) return shadeOf(look.ring, h.tone);
+      return null;
+    },
+  });
+  const cry = c.sc.mat({ ramp: CRYSTAL });
+  const at = hd.c;
+  c.sc.cone(g, piece, add(at, mul(grip, -0.6)), add(at, mul(grip, 3.6 * k)), 0.85 * k, 0.95 * k, 0.4, { tag: 'grip' });
+  if (look.pommel === 'skull' || look.pommel === 'knuckle') {
+    // a little skull of bone for the butt, its face turned back along the grip; or a knob of bone like a knuckle
+    const bone = c.sc.mat({ ramp: IVORY });
+    const sk = add(at, mul(grip, 4.2 * k));
+    const r0 = look.pommel === 'skull' ? 1.35 : 1.1;
+    c.sc.ell(bone, piece, sk, [mul(grip, r0 * 0.95 * k), mul(hd.x, r0 * k), mul(cross(grip, hd.x), r0 * k)], 0.2, { tag: 'pommel' });
+    if (look.pommel === 'skull') {
+      const back = norm(add(mul(a, -1), mul(grip, 0.6)));
+      for (const sd of [1, -1]) c.sc.mark(add(sk, add(mul(back, r0 * 0.85), add(mul(hd.x, sd * 0.45), mul(grip, -0.2)))), '#1a1420', 1, 1, 0, 0, 0.9);
+    }
+  } else {
+    c.sc.ell(ring, piece, add(at, mul(grip, 3.9 * k)), [mul(grip, 0.5 * k), mul(hd.x, 1.0 * k), mul(cross(grip, hd.x), 1.0 * k)], 0.1, { tag: 'butt' });
+  }
+  const cylC = add(at, add(mul(a, 2.3 * k), mul(dn, -0.3)));
+  c.sc.cone(ring, piece, add(cylC, mul(a, -0.9 * k)), add(cylC, mul(a, 0.9 * k)), 1.2 * k, 1.2 * k, 0.2, { tag: 'cylinder' });
+  c.sc.cone(ring, piece, add(at, add(mul(a, -0.8), mul(dn, -1.4 * k))), add(at, add(mul(a, -1.8), mul(dn, -2.2 * k))), 0.45, 0.35, 0.2, { tag: 'hammer' });
+  const b0 = add(cylC, mul(a, 0.9 * k));
+  let b1 = add(b0, mul(a, look.len));
+  let tipDir = a;
+  if (look.carve === 'vertebra') {
+    // a run of vertebrae strung on a cyan-lit core: each a round body with a spine-knob standing up off it
+    const vm = c.sc.mat({ ramp: look.barrel, paint: (h) => (h.prim.tag === 'vknob' ? shadeOf(look.barrel, h.tone + 1) : null) });
+    const core = c.sc.mat({ ramp: CRYSTAL });
+    c.sc.cone(core, piece, b0, b1, 0.38 * k, 0.32 * k, 0.1, { tag: 'core' });
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const p = lerp3(b0, b1, (i + 0.5) / n);
+      const r = (0.95 - i * 0.07) * k;
+      c.sc.ell(vm, piece, p, [mul(a, (look.len / n) * 0.36), mul(hd.x, r), mul(norm(cross(a, hd.x)), r)], 0.15, { tag: 'vert' });
+      c.sc.ell(vm, piece, add(p, mul(dn, -r * 0.95)), [mul(a, 0.35), mul(hd.x, 0.3), mul(dn, 0.55)], 0.15, { tag: 'vknob' });
+    }
+  } else if (look.carve === 'horn') {
+    // a horn, ridged, curling up off the line of the barrel toward its tip, thinning as it goes
+    const hm = c.sc.mat({
+      ramp: look.barrel,
+      paint: (h) => {
+        const along = dot3(sub(h.p, b0), a);
+        if (Math.floor(along * 1.25) % 2 === 0) return shadeOf(look.barrel, h.tone - 1);
+        return along > look.len * 0.55 ? shadeOf(look.barrel, h.tone + 1) : null;
+      },
+    });
+    const n = 4;
+    let prev = b0;
+    let pd = a;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const p = add(b0, add(mul(a, look.len * t), mul(dn, -1.9 * t * t)));
+      c.sc.cone(hm, piece, prev, p, (0.95 - (i - 1) * 0.16) * k, (0.95 - i * 0.16) * k, 0.3, { tag: 'horn' });
+      pd = norm(sub(p, prev));
+      prev = p;
+    }
+    b1 = prev;
+    tipDir = pd;
+    // runes cut down the horn's top, lit
+    const rm = c.sc.mat({ ramp: CRYSTAL });
+    for (let i = 1; i < 4; i++) c.sc.ell(rm, piece, add(add(b0, add(mul(a, look.len * i * 0.24), mul(dn, -1.9 * (i * 0.24) ** 2))), mul(dn, -0.75 * k)), [mul(a, 0.4), mul(hd.x, 0.3), mul(dn, 0.2)], 0.0, { tag: 'hrune' });
+  } else {
+    c.sc.cone(bar, piece, b0, b1, 0.7 * k, 0.6 * k, 0.3, { tag: 'barrel' });
+  }
+  const tip = add(b1, mul(tipDir, 1.1 * k));
+  c.sc.ell(cry, piece, tip, [mul(tipDir, 1.4 * k), mul(hd.x, 0.95 * k), mul(norm(cross(tipDir, hd.x)), 0.95 * k)], 0.1, { tag: 'crystal' });
+  c.glows.push(add(tip, mul(tipDir, 0.6)));
+  if (look.magic === 'crystal') c.glows.push(lerp3(b0, b1, 0.6));
+  if (look.orbit) {
+    // runes wheeling round the muzzle: a ring of sparks about the barrel's line, just behind the crystal
+    const s1 = norm(cross(tipDir, Math.abs(dot3(tipDir, c.u)) > 0.8 ? c.f : c.u));
+    const s2 = norm(cross(tipDir, s1));
+    const rr = 2.9 * Math.max(1, k * 0.85);
+    const om = c.sc.mat({ ramp: CRYSTAL });
+    for (let i = 0; i < look.orbit; i++) {
+      const an = (i / look.orbit) * Math.PI * 2 + 0.3 + ANIM.orbit;
+      const p = add(tip, add(mul(s1, Math.cos(an) * rr), add(mul(s2, Math.sin(an) * rr), mul(tipDir, -0.6 + (i % 2) * 0.5))));
+      c.sc.ell(om, `${piece}orbit`, p, [mul(tipDir, 0.45), mul(s1, 0.55), mul(s2, 0.55)], 0.0, { tag: 'rune' });
+    }
+  }
+  return tip;
+}
+
+/** A holster hung at a hip (+1 his left, -1 his right), down the outside of the thigh; a wand's grip standing out of it, if `full`. */
+function holster(c: Ctx, side: number, ramp: Ramp, full: boolean, look: WandLook = WAND, rune = false): void {
+  const { s } = c.w;
+  const { belly } = c.t;
+  const hip = side > 0 ? s.hipL : s.hipR;
+  const knee = side > 0 ? s.kneeL : s.kneeR;
+  const out = mul(c.l, side);
+  const top = add(add(belly.c, mul(belly.r[2], -belly.h[2] * 0.75)), add(mul(out, belly.h[1] + 1.4), mul(c.f, 0.4)));
+  const bot = add(lerp3(hip, knee, 0.62), add(mul(out, c.B.legR[0] + 1.2), mul(c.f, 0.5)));
+  const dir = norm(sub(bot, top));
+  const across = norm(cross(dir, out));
+  const hm = c.sc.mat({
+    ramp,
+    paint: (h) => {
+      const b = onBall(h.prim as Ell, h.p);
+      if (rune && Math.abs(b[0]) < 0.35 && Math.abs(b[1]) < 0.3 && b[2] > 0.3) return CYAN[3];
+      if (Math.abs(b[1]) > 0.78) return shadeOf(ramp, h.tone - 1);
+      return null;
+    },
+  });
+  const mid = lerp3(top, bot, 0.5);
+  c.sc.box(hm, `holster${side > 0 ? 'L' : 'R'}`, mid, [mul(dir, Math.hypot(...sub(bot, top)) * 0.5), mul(across, 1.35), mul(out, 0.9)], 0.5, 0.3, { tag: 'holster' });
+  if (full) {
+    const g = c.sc.mat({ ramp: look.grip });
+    const ring = c.sc.mat({ ramp: look.ring });
+    const gTop = add(top, add(mul(c.u, 3.0), mul(c.f, -1.2)));
+    c.sc.cone(g, `holster${side > 0 ? 'L' : 'R'}`, add(top, mul(c.u, -0.4)), gTop, 0.85, 0.95, 0.3, { tag: 'grip' });
+    c.sc.ell(ring, `holster${side > 0 ? 'L' : 'R'}`, add(gTop, mul(c.u, 0.4)), [mul(c.u, 0.5), mul(c.f, 1.0), mul(c.l, 1.0)], 0.1, { tag: 'butt' });
+  }
+}
+
+/** A gun belt slung low over the hips, a brass buckle, and round it loops of crystal rounds (or brass). */
+function gunBelt(c: Ctx, ramp: Ramp, loops: Ramp | null, buckle: Ramp = BRASS, down = 0.8, out = 1.3): V3 {
+  const bm = c.sc.mat({ ramp });
+  const bc = c.t.waistBand(bm, 1.0, out, down);
+  const { belly } = c.t;
+  const bk = c.sc.mat({ ramp: buckle });
+  c.sc.box(bk, 'hips', add(bc, mul(c.f, belly.h[0] + out + 0.2)), [mul(c.f, 0.35), mul(c.l, 1.1), mul(c.u, 0.9)], 0.2, 0.05, { tag: 'buckle' });
+  if (loops) {
+    const lm = c.sc.mat({ ramp: loops });
+    for (let i = 0; i < 8; i++) {
+      const ang = 0.5 + i * 0.32;
+      for (const sg of [1, -1]) {
+        if (sg < 0 && i > 3) continue;
+        const dir = norm(add(mul(c.f, Math.cos(ang)), mul(c.l, sg * Math.sin(ang))));
+        const p = add(bc, add(mul(dir, belly.h[0] * 0.4 + belly.h[1] * 0.6 + out + 0.35), mul(c.u, 0.4)));
+        c.sc.cone(lm, 'hips', add(p, mul(c.u, -0.5)), add(p, mul(c.u, 0.7)), 0.42, 0.32, 0.05, { tag: 'round' });
+      }
+    }
+  }
+  return bc;
+}
+
+/** A bandana knotted round the neck, its point hanging on the chest; or pulled up over the nose (with a rune on it). */
+function bandana(c: Ctx, ramp: Ramp, overFace = false, rune = false): void {
+  const { s } = c.w;
+  const bm = c.sc.mat({
+    ramp,
+    paint: (h) => {
+      if (rune && h.prim.tag === 'mask') {
+        const [ff, lf, fu] = onHead(c.w, h.p);
+        if (ff > 0.6 && Math.abs(lf) < 0.22 && fu > -0.62 && fu < -0.2) return Math.abs(lf) < 0.08 || Math.abs(fu + 0.41) < 0.07 ? CYAN[3] : null;
+      }
+      return (h.x * 2 + h.y) % 7 === 0 ? shadeOf(ramp, h.tone - 1) : null;
+    },
+  });
+  c.sc.cone(bm, 'torso', add(s.neck, mul(c.u, -1.0)), add(s.neck, mul(c.u, 0.9)), 3.1, 2.5, 0.5, { tag: 'scarf' });
+  if (overFace) {
+    c.sc.ell(bm, 'head', c.hat(0.42, 0, -0.42), [mul(c.hf, c.R[0] * 0.75), mul(c.hl, c.R[1] * 1.03), mul(c.hu, c.R[2] * 0.42)], 0.4, { tag: 'mask' });
+    c.sc.tri(bm, 'head', c.hat(0.95, 0.75, -0.3), c.hat(0.95, -0.75, -0.3), c.hat(1.05, 0.05, -1.15), 0.35, 0.3, { tag: 'mask' });
+  } else {
+    // (its point laid down the top of the chest, over the shirt and the vest)
+    const { ribs } = c.t;
+    const tip = c.t.front(-0.1, ribs.h[2] * 0.1, 1.9);
+    c.sc.tri(bm, 'torso', c.t.front(1.5, ribs.h[2] * 0.85, 0.6), c.t.front(-1.5, ribs.h[2] * 0.85, 0.6), tip, 0.5, 0.3, { tag: 'point' });
+  }
+}
+
+/** A spur at each heel: a shank out of the boot's heel and a rowel of points on it (dull iron, or silver; or sparking cyan). */
+function spurs(c: Ctx, ramp: Ramp, spark = false): void {
+  const { s } = c.w;
+  const sm = c.sc.mat({
+    ramp,
+    paint: (h) => {
+      if (h.prim.tag !== 'rowel') return null;
+      const b = onBall(h.prim as Ell, h.p);
+      const ang = Math.atan2(b[2], b[0]);
+      if (Math.floor(((ang + Math.PI) * 6) / Math.PI) % 2 === 0) return spark ? CYAN[3] : shadeOf(ramp, h.tone + 1);
+      return spark ? CYAN[2] : null;
+    },
+  });
+  for (const side of ['L', 'R'] as const) {
+    const heel = side === 'L' ? s.heelL : s.heelR;
+    const toe = side === 'L' ? s.toeL : s.toeR;
+    const back = norm(sub(heel, toe));
+    const p = add(heel, add(mul(back, 1.0), [0, 0, 1.3]));
+    c.sc.cone(sm, `leg${side}`, add(heel, [0, 0, 1.2]), p, 0.3, 0.3, 0.1, { tag: 'shank' });
+    const across = norm(cross(back, [0, 0, 1]));
+    c.sc.ell(sm, `leg${side}`, add(p, mul(back, 0.7)), [mul(back, 1.1), mul(across, 0.25), [0, 0, 1.1]], 0.05, { tag: 'rowel' });
+    if (spark) c.glows.push(add(p, mul(back, 0.9)));
+  }
+}
+
+/** Legs: trousers (or bare), tall cowboy boots with a stitched shaft. */
+function legsAndBoots(c: Ctx, trousers: Ramp, boots: Ramp, high = true, loose = 0.8, stitch: Ramp | null = null): void {
+  c.t.legsIn(c.mat(trousers), high ? 1.55 : 1.85, loose);
+  const bm = c.sc.mat({
+    ramp: boots,
+    paint: (h) => {
+      if (h.prim.tag === 'sole') return shadeOf(boots, h.tone - 2);
+      if (stitch && h.prim.tag === 'top') {
+        const { t, around } = onCone(h.prim as Cone, h.p, c.f);
+        if (Math.abs(around) < 1.0 && Math.abs(t - 0.35 - Math.abs(around) * 0.25) < 0.07) return shadeOf(stitch, h.tone);
+      }
+      return null;
+    },
+  });
+  c.t.boots(bm, high, null);
+}
+
+/** Chaps of leather over the legs, a fringe down their outer seams. */
+function chaps(c: Ctx, ramp: Ramp, fringe = true, conchos: Ramp | null = null): void {
+  const { s, B } = c.w;
+  const cm = c.sc.mat({
+    ramp,
+    paint: (h) => {
+      if (h.prim.tag !== 'chap') return null;
+      const side = h.prim.piece.endsWith('L') ? 1 : -1;
+      const { t, around } = onCone(h.prim as Cone, h.p, mul(c.l, side));
+      if (fringe && Math.abs(around) < 0.55) return (h.y % 2 === 0) ? shadeOf(ramp, h.tone + 1) : shadeOf(ramp, h.tone - 1);
+      if (conchos && Math.abs(around) < 0.9 && Math.abs(around) > 0.55 && Math.floor(t * 5) !== Math.floor(t * 5 + 0.12)) return shadeOf(conchos, h.tone + 1);
+      return null;
+    },
+  });
+  for (const side of ['L', 'R'] as const) {
+    const hip = side === 'L' ? s.hipL : s.hipR;
+    const knee = side === 'L' ? s.kneeL : s.kneeR;
+    const ankle = side === 'L' ? s.ankleL : s.ankleR;
+    const [lH, lK, lA] = B.legR;
+    const top = add(hip, mul(s.hips[2], 0.8));
+    c.sc.cone(cm, `leg${side}`, top, knee, lH * 1.05 + 1.2, lK + 1.3, 0.8, { tag: 'chap' });
+    c.sc.cone(cm, `leg${side}`, knee, lerp3(knee, ankle, 0.62), lK + 1.3, lA + 1.45, 0.6, { tag: 'chap' });
+  }
+}
+
+/** A coat's tails hung round the hips (open at the front by `gap`): `len` long, flared `flare` at the foot. */
+function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n = 12, sway: V3 = [0, 0, 0], from = 0.5): void {
+  const { s, B } = c.w;
+  const { belly } = c.t;
+  const fw0 = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]);
+  const sd0 = norm([s.hips[1][0], s.hips[1][1], 0], [0, 1, 0]);
+  const beltC = add(belly.c, mul(belly.r[2], -belly.h[2] * from));
+  const rx = B.pelvisDeep + 1.1;
+  const ry = B.pelvisHalf + 1.0;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.PI / n;
+    const near = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    if (near < gap) continue;
+    const dir = norm(add(mul(fw0, Math.cos(a) * rx), mul(sd0, Math.sin(a) * ry)));
+    const top = add(beltC, add(mul(fw0, Math.cos(a) * rx), mul(sd0, Math.sin(a) * ry)));
+    let foot = add(top, add(mul(DOWN, len), add(mul(dir, flare), mul(sway, Math.max(0, -Math.cos(a)) + 0.4))));
+    foot = add(foot, mul(dir, legPush(c, beltC, top, foot, dir)));
+    const tg = norm(cross([0, 0, 1], dir));
+    const along = norm(sub(foot, top));
+    const nn = norm(cross(along, tg));
+    c.sc.box(mat, i % 2 ? 'skirt' : 'skirt2', lerp3(top, foot, 0.5), [mul(along, Math.hypot(...sub(foot, top)) * 0.5), mul(tg, 2.3), mul(nn, 0.45)], 0.3, 0.8, { tag: 'panel' });
+  }
+}
+
+/** A coat or a shirt over the trunk, sleeves to the wrist (or rolled), open down the front by `open` (0: closed). */
+function upperWear(c: Ctx, mat: number, pad: number, sleeves: 'full' | 'rolled' | 'none', open: number, k = 1, cut: number | null = null): void {
+  const { s } = c.w;
+  const cuts = cut === null ? [] : [{ n: DOWN, o: -cut }];
+  c.t.overTrunk(mat, pad, cuts, 'coat', sleeves !== 'none');
+  if (open > 0) {
+    const vAt = c.t.front(0, -c.t.ribs.h[2] * 0.75, 0);
+    c.sc.box(mat, 'torso', add(vAt, add(mul(c.u, open * Math.SQRT2), mul(c.f, 1.5))), [mul(c.f, 4.6), mul(norm(add(c.u, c.l)), open), mul(norm(sub(c.u, c.l)), open)], 0.2, 0.4, { carve: true });
+  }
+  for (const side of ['L', 'R'] as const) {
+    if (sleeves === 'none') break;
+    const sh = side === 'L' ? s.shoulderL : s.shoulderR;
+    const el = side === 'L' ? s.elbowL : s.elbowR;
+    const ha = side === 'L' ? s.handL : s.handR;
+    const piece = `arm${side}`;
+    const [, o0] = limbFrame(sh, el, mul(c.l, side === 'L' ? 1 : -1));
+    c.sc.ell(mat, piece, add(sh, add(mul(c.u, -0.5), mul(o0, 0.8))), [mul(c.f, 2.6 * k + pad * 0.6), mul(o0, 2.4 * k + pad * 0.6), mul(c.u, 2.4 * k + pad * 0.6)], 1.6, { tag: 'sleeve' });
+    c.sc.cone(mat, piece, sh, el, 2.5 * k + pad * 0.35, 2.1 * k + pad * 0.4, 1.2, { tag: 'sleeve' });
+    if (sleeves === 'rolled') {
+      c.sc.cone(mat, piece, add(el, mul(norm(sub(el, sh)), -0.4)), add(el, mul(norm(sub(el, sh)), 0.6)), 2.2 * k + 0.75, 2.15 * k + 0.75, 0.3, { tag: 'roll' });
+    } else {
+      c.sc.cone(mat, piece, el, lerp3(el, ha, 0.72), 2.2 * k + pad * 0.4, 1.75 * k + pad * 0.5, 1.0, { tag: 'sleeve' });
+      c.sc.cone(mat, piece, lerp3(el, ha, 0.62), lerp3(el, ha, 0.76), 1.9 * k + pad * 0.7, 2.0 * k + pad * 0.8, 0.3, { tag: 'cuffs' });
+    }
+  }
+}
+
+/** Short hair under a hat: at the back and sides of the skull, over the ears. */
+function hairShort(c: Ctx, ramp: Ramp, long = 0): void {
+  const hm = c.sc.mat({ ramp, meld: true, paint: (h) => ((h.x + Math.floor(h.y / 2)) % 3 === 0 ? shadeOf(ramp, h.tone - 1) : null) });
+  c.sc.ell(hm, 'hair', c.hat(-0.25, 0, 0.12), [mul(c.hf, c.R[0] * 0.8), mul(c.hl, c.R[1] * 1.04), mul(c.hu, c.R[2] * 0.72)], 0.4, { tag: 'hair', cuts: [{ n: c.hf, o: dot3(c.hf, c.hat(0.25, 0, 0)) }] });
+  if (long > 0) c.sc.ell(hm, 'hair', c.hat(-0.55, 0, -0.5 - long * 0.3), [mul(c.hf, c.R[0] * 0.5), mul(c.hl, c.R[1] * 0.95), mul(c.hu, c.R[2] * (0.45 + long * 0.35))], 0.6, { tag: 'hair' });
+}
+
+// ---------------------------------------------------------------------------------------------
+// More pieces
+
+/** A long beard from the jaw down onto the chest (it grows out of the jaw: melded, not inked), and a moustache. */
+function beard(c: Ctx, ramp: Ramp, len: number, moustache = true): void {
+  const bm = c.sc.mat({ ramp, meld: true, paint: (h) => ((h.x + Math.floor(h.y / 3)) % 3 === 0 ? shadeOf(ramp, h.tone - 1) : shadeOf(ramp, h.tone + 1)) });
+  c.sc.ell(bm, 'head', c.hat(0.42, 0, -0.62), [mul(c.hf, c.R[0] * 0.62), mul(c.hl, c.R[1] * 0.86), mul(c.hu, c.R[2] * 0.42)], 0.6, { tag: 'beard' });
+  if (len > 0) {
+    const chin = c.hat(0.7, 0, -0.85);
+    const foot = add(chin, add(mul(c.hf, 1.4), add(mul(c.hu, -len), mul(c.hl, 0.2))));
+    c.sc.cone(bm, 'head', chin, foot, c.R[1] * 0.78, 0.7, 0.8, { tag: 'beard' });
+  }
+  if (moustache) for (const sd of [1, -1]) c.sc.ell(bm, 'head', c.hat(0.9, sd * 0.3, -0.36), [mul(c.hf, 0.6), mul(c.hl, 1.3), mul(c.hu, 0.55)], 0.3, { tag: 'tash' });
+}
+
+/** A handlebar moustache: its two sides swept out and curled up. */
+function handlebar(c: Ctx, ramp: Ramp): void {
+  const bm = c.sc.mat({ ramp, meld: true });
+  for (const sd of [1, -1]) {
+    c.sc.cone(bm, 'head', c.hat(0.98, sd * 0.08, -0.34), c.hat(0.86, sd * 0.62, -0.42), 0.6, 0.55, 0.3, { tag: 'tash' });
+    c.sc.cone(bm, 'head', c.hat(0.86, sd * 0.62, -0.42), c.hat(0.72, sd * 0.92, -0.18), 0.55, 0.3, 0.3, { tag: 'tash' });
+  }
+}
+
+/** Long hair: down the back from under a hat; `braid` a braid over one shoulder instead; `bun` a knot at the nape. */
+function hairLong(c: Ctx, ramp: Ramp, kind: 'braid' | 'long' | 'bun' | 'tail'): void {
+  const { s } = c.w;
+  const hm = c.sc.mat({ ramp, meld: true, paint: (h) => (h.prim.tag === 'braid' && Math.floor(onCone(h.prim as Cone, h.p, c.u).t * 9) % 2 === 0 ? shadeOf(ramp, h.tone - 1) : (h.x + Math.floor(h.y / 3)) % 4 === 0 ? shadeOf(ramp, h.tone - 1) : null) });
+  c.sc.ell(hm, 'hair', c.hat(-0.2, 0, 0.18), [mul(c.hf, c.R[0] * 0.86), mul(c.hl, c.R[1] * 1.06), mul(c.hu, c.R[2] * 0.78)], 0.4, { tag: 'hair', cuts: [{ n: c.hf, o: dot3(c.hf, c.hat(0.42, 0, 0)) }] });
+  // (a fringe swept to the side under the brim)
+  c.sc.ell(hm, 'hair', c.hat(0.62, 0.35, 0.32), [mul(c.hf, 0.9), mul(c.hl, c.R[1] * 0.55), mul(c.hu, 0.9)], 0.5, { tag: 'hair' });
+  if (kind === 'long') {
+    c.sc.ell(hm, 'hair', c.hat(-0.62, 0, -0.9), [mul(c.hf, c.R[0] * 0.5), mul(c.hl, c.R[1] * 1.08), mul(c.hu, c.R[2] * 1.2)], 0.8, { tag: 'hair' });
+    c.sc.cone(hm, 'hair', c.hat(-0.7, 0, -1.4), add(s.neck, add(mul(c.f, -3.4), mul(c.u, -7.5))), c.R[1] * 0.95, 2.2, 0.8, { tag: 'hair' });
+  } else if (kind === 'tail') {
+    c.sc.cone(hm, 'hair', c.hat(-0.85, 0, -0.2), add(s.neck, add(mul(c.f, -3.6), mul(c.u, -5.0))), 1.5, 1.0, 0.6, { tag: 'braid' });
+  } else if (kind === 'bun') {
+    c.sc.ell(hm, 'hair', c.hat(-0.9, 0, -0.45), [mul(c.hf, 1.5), mul(c.hl, 1.8), mul(c.hu, 1.6)], 0.4, { tag: 'hair' });
+  } else {
+    // the braid, from behind the near ear, over the near shoulder and down the chest
+    const a0 = c.hat(-0.3, -0.85, -0.5);
+    const a1 = add(s.shoulderR, add(mul(c.f, 1.6), add(mul(c.u, 1.6), mul(c.l, 1.6))));
+    const a2 = add(c.t.ribs.c, add(mul(c.f, c.t.ribs.h[0] + 1.5), add(mul(c.l, -c.t.ribs.h[1] * 0.55), mul(c.u, -1.5))));
+    c.sc.cone(hm, 'hair', a0, a1, 1.4, 1.25, 0.4, { tag: 'braid' });
+    c.sc.cone(hm, 'hair', a1, a2, 1.25, 0.9, 0.4, { tag: 'braid' });
+    const tie = c.sc.mat({ ramp: CRYSTAL });
+    c.sc.ell(tie, 'hair', a2, [mul(c.f, 0.6), mul(c.l, 0.9), mul(c.u, 0.6)], 0.1, { tag: 'tie' });
+  }
+}
+
+/** A skirt from the waist: a bell to `len` below the belt, `flare` wide at its hem (a dress, a robe, a riding skirt). */
+function skirt(c: Ctx, mat: number, len: number, flare: number, from = 0.5, back = 0): void {
+  const { belly, pel } = c.t;
+  const top = add(belly.c, mul(belly.r[2], -belly.h[2] * from));
+  const foot = add(top, add(mul(DOWN, len), mul(c.f, -back)));
+  c.sc.cone(mat, 'skirt', top, foot, Math.max(pel.h[0], pel.h[1]) * 0.95 + 0.6, flare, 0.8, { tag: 'skirt' });
+}
+
+/** A crystal of the friend's cyan, set where it is wanted (a badge, a cameo, a bottle), `r` round. */
+function gem(c: Ctx, at: V3, r: number, piece = 'torso', glow = true): void {
+  const g = c.sc.mat({ ramp: CRYSTAL });
+  c.sc.ell(g, piece, at, [mul(c.f, r * 0.8), mul(c.l, r), mul(c.u, r)], 0.05, { tag: 'gem' });
+  if (glow) c.glows.push(at);
+}
+
+/** A staff-wand as long as a rifle: a wooden shaft bound in brass, a crystal at its head; laid from `a` to `b`. */
+function staffWand(c: Ctx, a: V3, b: V3, piece: string, wood: Ramp = WOOD, r = 0.85): void {
+  const wm = c.sc.mat({ ramp: wood });
+  const br = c.sc.mat({ ramp: BRASS });
+  const d = norm(sub(b, a));
+  c.sc.cone(wm, piece, a, b, r, r * 0.85, 0.2, { tag: 'shaft' });
+  for (const k of [0.12, 0.5, 0.88]) {
+    const p = lerp3(a, b, k);
+    c.sc.cone(br, piece, add(p, mul(d, -0.45)), add(p, mul(d, 0.45)), r + 0.35, r + 0.35, 0.05, { tag: 'band' });
+  }
+  const cry = c.sc.mat({ ramp: CRYSTAL });
+  const side = norm(cross(d, [0, 0, 1]));
+  const tip = add(b, mul(d, 1.6));
+  c.sc.cone(br, piece, add(b, mul(d, -0.5)), add(b, mul(d, 0.5)), r + 0.3, r + 0.55, 0.1, { tag: 'cup' });
+  c.sc.ell(cry, piece, tip, [mul(d, 2.3), mul(side, 1.35), mul(norm(cross(d, side)), 1.35)], 0.05, { tag: 'crystal' });
+  c.glows.push(add(tip, mul(d, 0.5)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hats (round 3: a tall soft crown, a brim pinned up like a cavalryman's, a band of stars and moons, crystals grown through)
+
+interface HatLook {
+  ramp: Ramp;
+  band?: Ramp;
+  /** The brim's half-width (shares of the head's width) and depth, and how far its sides curl up (negative: droop). */
+  brim: number;
+  brimDeep?: number;
+  curl: number;
+  /** The crown: how tall (shares of the head's half-height), and its kind. */
+  crown: number;
+  kind: 'cattleman' | 'flat' | 'point' | 'round' | 'soft';
+  /** Stars of cyan thread round the brim. */
+  stars?: boolean;
+  /** Tipped back (degrees about the head's left), or forward. */
+  tilt?: number;
+  /** How high on the head the brim sits (a share of its half-height). */
+  at?: number;
+  /** One side of the brim pinned up flat against the crown (+1 his left, -1 his right), a crystal for its pin. */
+  pin?: number;
+  /** Stars and moons of cyan worked into the band, lit. */
+  bandMarks?: boolean;
+  /** Crystals grown up through the crown, this many. */
+  crystals?: number;
+}
+
+/**
+ * A COWBOY'S HAT: a brim round the head at the brow, its sides curled up (or one pinned up flat), a crown on it (creased,
+ * flat, round, a bent point, or tall and soft as a wizard's), a band round its foot; crystals grown through it, if asked.
+ */
+function cowHat(c: Ctx, h: HatLook): void {
+  const { hf, hl, hu, R } = c;
+  const tilt = ((h.tilt ?? 16) * Math.PI) / 180;
+  const uf = norm(add(mul(hu, Math.cos(tilt)), mul(hf, -Math.sin(tilt))));
+  const ff = norm(add(mul(hf, Math.cos(tilt)), mul(hu, Math.sin(tilt))));
+  const base = c.hat(-0.1, 0, h.at ?? 0.56);
+  const P = (fw: number, lf: number, up: number): V3 => add(base, add(mul(ff, R[0] * fw), add(mul(hl, R[1] * lf), mul(uf, up))));
+  const ramp = h.ramp;
+  const stars = h.stars;
+  const hm = c.sc.mat({
+    ramp,
+    paint: (hh) => {
+      const tg = hh.prim.tag;
+      if (tg === 'brim' || tg === 'curl') {
+        const b = onBall(hh.prim as Ell, hh.p);
+        if (b[2] < -0.2) return shadeOf(ramp, Math.min(hh.tone, 2) - 1);
+        if (Math.hypot(b[0], b[1]) > 0.9) return shadeOf(ramp, hh.tone - 1);
+        if (stars && b[2] > 0.2) {
+          const ang = Math.atan2(b[1], b[0]);
+          const r = Math.hypot(b[0], b[1]);
+          if (r > 0.5 && r < 0.86 && Math.abs(((ang * 7) / Math.PI) % 2) < 0.34) return CYAN[3];
+        }
+      }
+      if (stars && tg === 'crown' && (hh.x * 3 + hh.y * 5) % 17 === 0) return CYAN[3];
+      return null;
+    },
+  });
+  const brimD = h.brimDeep ?? h.brim * 0.62;
+  c.sc.ell(hm, 'hat', P(0, 0, 0), [mul(ff, R[0] * brimD), mul(hl, R[1] * h.brim * 0.8), mul(uf, 0.4)], 0.2, { tag: 'brim' });
+  for (const sd of [1, -1]) {
+    const pinned = h.pin === sd;
+    const ang = pinned ? Math.atan(4.5) : Math.atan(h.curl * 0.9);
+    const lean = norm(add(mul(hl, sd * Math.cos(ang)), mul(uf, Math.sin(ang))));
+    const upw = norm(cross(ff, lean));
+    const upw2 = dot3(upw, uf) < 0 ? mul(upw, -1) : upw;
+    const off = R[1] * h.brim * 0.72;
+    const at = add(P(0, sd * h.brim * (pinned ? 0.5 : 0.62), 0), mul(lean, off * (pinned ? 0.5 : 0.32)));
+    c.sc.ell(hm, 'hat', at, [mul(ff, R[0] * brimD * (pinned ? 0.7 : 0.78)), mul(lean, off * (pinned ? 0.55 : 0.42)), mul(upw2, 0.38)], 0.35, { tag: 'curl' });
+    if (pinned) {
+      // the pin: a crystal set in a silver boss, high on the pinned brim's face
+      const pinAt = add(at, add(mul(ff, R[0] * brimD * 0.55), mul(lean, off * 0.15)));
+      c.sc.ell(c.sc.mat({ ramp: SILVER }), 'hatpin', pinAt, [mul(ff, 0.6), mul(lean, 1.1), mul(upw2, 1.1)], 0.05, { tag: 'boss' });
+      c.sc.ell(c.sc.mat({ ramp: CRYSTAL }), 'hatpin', add(pinAt, mul(ff, 0.45)), [mul(ff, 0.5), mul(lean, 0.75), mul(upw2, 0.75)], 0.05, { tag: 'gem' });
+      c.glows.push(add(pinAt, mul(ff, 0.6)));
+    }
+  }
+  const ch = R[2] * h.crown;
+  if (h.kind === 'point') {
+    const foot = P(0, 0, 0.3);
+    const knee = P(-0.15, 0.1, ch * 0.62);
+    const tip = P(-0.5, 1.7, ch * 0.6);
+    c.sc.cone(hm, 'hat', foot, knee, R[1] * 0.98, R[1] * 0.5, 0.6, { tag: 'crown' });
+    c.sc.cone(hm, 'hat', knee, tip, R[1] * 0.5, 0.3, 0.7, { tag: 'crown' });
+  } else if (h.kind === 'soft') {
+    // tall and soft, a wizard's crown on a cowboy's brim: wide at its foot, its top rounded and let lean back
+    const foot = P(0, 0, 0.3);
+    const mid = P(-0.08, 0, ch * 0.55);
+    const top = P(-0.3, 0.12, ch * 0.92);
+    c.sc.cone(hm, 'hat', foot, mid, R[1] * 0.96, R[1] * 0.74, 0.8, { tag: 'crown' });
+    c.sc.cone(hm, 'hat', mid, top, R[1] * 0.74, R[1] * 0.55, 0.8, { tag: 'crown' });
+    c.sc.ell(hm, 'hat', top, [mul(ff, R[0] * 0.55), mul(hl, R[1] * 0.58), mul(uf, R[1] * 0.5)], 0.8, { tag: 'crown' });
+  } else if (h.kind === 'flat') {
+    c.sc.box(hm, 'hat', P(0, 0, ch * 0.5), [mul(ff, R[0] * 0.82), mul(hl, R[1] * 0.9), mul(uf, ch * 0.5)], 0.2, 0.25, { tag: 'crown' });
+  } else if (h.kind === 'round') {
+    c.sc.ell(hm, 'hat', P(0, 0, ch * 0.25), [mul(ff, R[0] * 0.9), mul(hl, R[1] * 0.95), mul(uf, ch * 0.75)], 0.5, { tag: 'crown' });
+  } else {
+    c.sc.box(hm, 'hat', P(-0.02, 0, ch * 0.45), [mul(ff, R[0] * 0.8), mul(hl, R[1] * 0.86), mul(uf, ch * 0.5)], 1.0, 0.3, { tag: 'crown' });
+    c.sc.box(hm, 'hat', P(-0.05, 0, ch * 0.98), [mul(ff, R[0] * 0.7), mul(hl, 0.45), mul(uf, 0.6)], 0.3, 0.6, { tag: 'crease', carve: true });
+    for (const sd of [1, -1]) c.sc.ell(hm, 'hat', P(0.75, sd * 0.72, ch * 0.72), [mul(ff, 1.1), mul(hl, 0.7), mul(uf, 1.2)], 0.6, { tag: 'pinch', carve: true });
+  }
+  if (h.band) {
+    const bandRamp = h.band;
+    const marks = h.bandMarks;
+    const bm = c.sc.mat({ ramp: bandRamp, paint: (hh) => (marks && hh.x % 3 === 0 ? CYAN[hh.x % 2 === 0 ? 4 : 3] : null) });
+    const k = h.kind === 'point' ? 1.02 : h.kind === 'soft' ? 1.0 : 0.9;
+    c.sc.ell(bm, 'hat', P(-0.02, 0, 0.55), [mul(ff, R[0] * k + 0.25), mul(hl, R[1] * (h.kind === 'point' || h.kind === 'soft' ? 1.0 : 0.95) + 0.25), mul(uf, 0.6)], 0.1, { tag: 'band' });
+  }
+  if (h.crystals) {
+    // crystals grown up through the crown, splaying out from its sides
+    const cm = c.sc.mat({ ramp: CRYSTAL });
+    const n = h.crystals;
+    for (let i = 0; i < n; i++) {
+      const ang = n === 1 ? 0 : -1.25 + (i * 2.5) / (n - 1);
+      const out = add(mul(ff, Math.cos(ang)), mul(hl, Math.sin(ang)));
+      const b0 = P(Math.cos(ang) * 0.6, Math.sin(ang) * 0.7, ch * 0.45);
+      const len = i % 2 === 0 ? 3.4 : 2.4;
+      const tip = add(b0, add(mul(uf, len), mul(out, len * 0.45)));
+      c.sc.cone(cm, `hatgem${i}`, b0, tip, 0.85, 0.12, 0.1, { tag: 'crystal' });
+      if (i % 2 === 0) c.glows.push(lerp3(b0, tip, 0.7));
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The magic, made to read at a glance
+
+/** Little runes, three pixels by four, set about a surface in cells of the picture (lit cyan where a material asks for them). */
+const GLYPHS = [
+  ['010', '111', '010', '010'],
+  ['100', '110', '101', '100'],
+  ['110', '011', '010', '110'],
+  ['101', '010', '101', '010'],
+  ['010', '101', '111', '101'],
+  ['110', '101', '110', '100'],
+  ['011', '100', '010', '001'],
+];
+function runeAt(x: number, y: number, dens: number, seed = 0): boolean {
+  const cx = Math.floor(x / 5);
+  const cy = Math.floor(y / 6);
+  const hsh = (Math.imul(cx + 101, 73856093) ^ Math.imul(cy + 37, 19349663) ^ Math.imul(seed + 7, 83492791)) >>> 0;
+  if ((hsh % 1000) / 1000 >= dens) return false;
+  const g = GLYPHS[(hsh >>> 11) % GLYPHS.length];
+  const gx = x - cx * 5 - 1;
+  const gy = y - cy * 6 - 1;
+  if (gx < 0 || gx > 2 || gy < 0 || gy > 3) return false;
+  return g[gy][gx] === '1';
+}
+
+/** A paint that lights runes of cyan on the solids tagged `tags`, and a line of cyan along a panel's hem. */
+function sigils(tags: string[], dens: number, seed = 0, hem = true): (h: Hit) => string | null {
+  return (h) => {
+    const tg = h.prim.tag ?? '';
+    if (!tags.includes(tg)) return null;
+    if (hem && tg === 'panel') {
+      const b = onBall(h.prim as Ell, h.p);
+      if (b[0] > 0.84) return CYAN[h.x % 2 === 0 ? 4 : 3];
+    }
+    return runeAt(h.x, h.y, dens, seed) ? CYAN[h.tone >= 2 ? 4 : 3] : null;
+  };
+}
+
+/** Paints tried in turn: the first that answers. */
+function both(...fs: ((h: Hit) => string | null)[]): (h: Hit) => string | null {
+  return (h) => {
+    for (const f of fs) {
+      const r = f(h);
+      if (r) return r;
+    }
+    return null;
+  };
+}
+
+/** A SPELL CIRCLE on the floor under the boots: two rings of cyan light, runes between them, crossed by a star. */
+function spellCircle(c: Ctx, r = 11): void {
+  const { s } = c.w;
+  const cm = c.sc.mat({ ramp: CRYSTAL });
+  const o: V3 = [(s.ankleL[0] + s.ankleR[0]) / 2, (s.ankleL[1] + s.ankleR[1]) / 2, 0.06];
+  const Z: V3 = [0, 0, 1];
+  const ring = (rr: number, seg: number, every: number, w: number): void => {
+    const n = Math.round((2 * Math.PI * rr) / seg);
+    for (let i = 0; i < n; i++) {
+      if (i % every !== 0) continue;
+      const a = (i / n) * Math.PI * 2;
+      const rad: V3 = [Math.cos(a), Math.sin(a), 0];
+      const tg: V3 = [-Math.sin(a), Math.cos(a), 0];
+      c.sc.ell(cm, 'circle', add(o, mul(rad, rr)), [mul(tg, seg * 0.62), mul(rad, w), mul(Z, 0.06)], 0.0, { tag: 'ring' });
+    }
+  };
+  ring(r, 1.5, 1, 0.32);
+  ring(r * 0.74, 1.4, 2, 0.26);
+  // the runes between the rings, and a six-pointed star's points out to the outer ring
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.26;
+    const rad: V3 = [Math.cos(a), Math.sin(a), 0];
+    const tg: V3 = [-Math.sin(a), Math.cos(a), 0];
+    c.sc.ell(cm, 'circle', add(o, mul(rad, r * 0.87)), [mul(rad, 0.75), mul(tg, i % 3 === 0 ? 0.7 : 0.28), mul(Z, 0.06)], 0.0, { tag: 'rune' });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const b = ((i + 2) / 6) * Math.PI * 2;
+    const p = add(o, [Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74, 0]);
+    const q = add(o, [Math.cos(b) * r * 0.74, Math.sin(b) * r * 0.74, 0]);
+    const d = norm(sub(q, p));
+    const side = norm(cross(Z, d));
+    c.sc.ell(cm, 'circle', lerp3(p, q, 0.5), [mul(d, Math.hypot(...sub(q, p)) * 0.5), mul(side, 0.2), mul(Z, 0.05)], 0.0, { tag: 'star' });
+  }
+  for (const a of [0.4, 2.5, 4.6]) c.glows.push(add(o, [Math.cos(a) * r, Math.sin(a) * r, 0]));
+}
+
+/** A disc of spell-light hung in the air, face to the onlooker: a ring of sparks, a crystal at its heart, four ticks. */
+function sigilDisc(c: Ctx, at: V3, r = 3.0, n = 11): void {
+  const cm = c.sc.mat({ ramp: CRYSTAL });
+  const a1 = norm(add(c.l, mul(c.f, -0.25)));
+  const a2: V3 = [0, 0, 1];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    c.sc.ell(cm, 'disc', add(at, add(mul(a1, Math.cos(a) * r), mul(a2, Math.sin(a) * r))), [mul(a1, 0.55), mul(a2, 0.55), mul(c.f, 0.3)], 0.0, { tag: 'spark' });
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const d = add(mul(a1, Math.cos(a)), mul(a2, Math.sin(a)));
+    c.sc.ell(cm, 'disc', add(at, mul(d, r * 0.55)), [mul(d, 0.5), mul(norm(cross(d, c.f)), 0.2), mul(c.f, 0.2)], 0.0, { tag: 'tick' });
+  }
+  c.sc.ell(cm, 'disc', at, [mul(a1, 0.7), mul(a2, 0.7), mul(c.f, 0.5)], 0.0, { tag: 'heart' });
+  c.glows.push(at);
+}
+
+/** A page (or a card) hung in the air: `w` by `h`, its face `face`, cyan lines of writing on it, or a cyan rune in its middle. */
+function floater(c: Ctx, at: V3, face: V3, up: V3, w: number, h: number, ramp: Ramp, piece: string, kind: 'page' | 'card'): void {
+  const side = norm(cross(up, face));
+  const pm = c.sc.mat({
+    ramp,
+    paint: (hh) => {
+      const b = onBall(hh.prim as Ell, hh.p);
+      if (Math.abs(b[0]) > 0.86 || Math.abs(b[1]) > 0.88) return kind === 'card' ? shadeOf(ramp, hh.tone - 2) : null;
+      if (kind === 'page') return Math.abs(b[0]) < 0.7 && Math.abs(b[1]) < 0.75 && hh.y % 2 === 0 ? CYAN[hh.x % 3 === 0 ? 4 : 2] : null;
+      // (a rune of light filling the card's face: a ring with a cross through it)
+      const rr = Math.hypot(b[0] * 1.3, b[1]);
+      return (rr > 0.38 && rr < 0.62) || (rr < 0.62 && (Math.abs(b[0]) < 0.12 || Math.abs(b[1]) < 0.1)) ? '#f4ffff' : null;
+    },
+  });
+  c.sc.box(pm, piece, at, [mul(side, w), mul(norm(cross(face, side)), h), mul(face, 0.18)], 0.08, 0.0, { tag: kind });
+}
+
+/** A short mantle over the shoulders (to `len` below the neck), its hem trimmed with a line of cyan light if `trim`. */
+function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open = 2.6, stars = false): void {
+  const { s } = c.w;
+  const { ribs } = c.t;
+  // (it hangs from round the base of the neck, over the shoulders and the upper arms, flaring to its hem)
+  const top = add(ribs.c, add(mul(c.u, dot3(sub(s.neck, ribs.c), c.u) - 1.0), mul(c.f, -0.3)));
+  const foot = add(top, mul(c.u, -len));
+  const hemZ = foot[2];
+  const mm = c.mat(ramp, both(
+    (h) => (trim && h.p[2] < hemZ + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null),
+    runes > 0 ? (h) => (runeAt(h.x, h.y, runes, 3) ? CYAN[3] : null) : () => null,
+    stars ? (h) => ((h.x * 7 + h.y * 11) % 23 === 0 ? CYAN[4] : (h.x * 5 + h.y * 3) % 19 === 0 ? CYAN[2] : null) : () => null,
+    (h) => ((h.x + Math.floor(h.y / 2)) % 6 === 0 ? shadeOf(ramp, h.tone - 1) : null),
+  ));
+  c.sc.cone(mm, 'mantle', top, foot, c.B.shoulderHalf * 0.7 + 1.4, c.B.shoulderHalf + 3.4, 1.0, { tag: 'mantle', cuts: [{ n: DOWN, o: -(hemZ + 0.3) }] });
+  if (open > 0) {
+    // open down the front from the clasp, so it reads as a mantle and not a coat
+    const vAt = add(top, add(mul(c.u, -len * 0.75), mul(c.f, ribs.h[0] + 2.0)));
+    c.sc.box(mm, 'mantle', vAt, [mul(c.f, 3.5), mul(norm(add(c.u, mul(c.l, 0.5))), len * 0.7), mul(norm(sub(c.l, mul(c.u, 0.5))), open)], 0.3, 0.4, { carve: true });
+  }
+  gem(c, add(top, add(mul(c.f, ribs.h[0] * 0.8 + 1.4), mul(c.u, -1.2))), 0.8, 'clasp');
+}
+
+type AmuletShape = 'round' | 'diamond' | 'crescent' | 'eye' | 'drop' | 'tri' | 'star';
+
+/**
+ * An amulet on a chain round the neck: a setting of `metal`, a big crystal; shaped as a round stone, a diamond on its point,
+ * a crescent moon cradling a stone, an eye, a tear-drop hung point down, a triangle, or a star of four points.
+ */
+function amulet(c: Ctx, r = 1.1, shape: AmuletShape = 'round', metal: Ramp = SILVER, out = 1.2, down = 0.35): void {
+  const at = c.t.front(0, c.t.ribs.h[2] * down, out);
+  const ch = c.sc.mat({ ramp: metal });
+  const top = add(at, mul(c.u, shape === 'drop' ? r * 1.5 : r * 1.2));
+  for (const sd of [1, -1]) c.sc.cone(ch, 'amulet', add(c.w.s.neck, add(mul(c.l, sd * 2.2), mul(c.f, 1.0))), top, 0.22, 0.22, 0.05, { tag: 'chain' });
+  const cry = c.sc.mat({ ramp: CRYSTAL });
+  const fwd = mul(c.f, 0.4);
+  const diag1 = norm(add(c.l, c.u));
+  const diag2 = norm(sub(c.l, c.u));
+  if (shape === 'round') {
+    c.sc.ell(ch, 'amulet', at, [mul(c.f, 0.5), mul(c.l, r * 1.25), mul(c.u, r * 1.3)], 0.05, { tag: 'setting' });
+    gem(c, add(at, fwd), r * 0.85, 'amulet');
+  } else if (shape === 'diamond') {
+    c.sc.box(ch, 'amulet', at, [mul(c.f, 0.4), mul(diag1, r * 1.05), mul(diag2, r * 1.05)], 0.1, 0.05, { tag: 'setting' });
+    c.sc.box(cry, 'amulet', add(at, fwd), [mul(c.f, 0.4), mul(diag1, r * 0.7), mul(diag2, r * 0.7)], 0.1, 0.05, { tag: 'gem' });
+    c.glows.push(add(at, fwd));
+  } else if (shape === 'crescent') {
+    // a silver crescent, horns up, a round stone in its hollow
+    c.sc.ell(ch, 'amulet', at, [mul(c.f, 0.45), mul(c.l, r * 1.5), mul(c.u, r * 1.4)], 0.05, { tag: 'setting' });
+    c.sc.ell(ch, 'amulet', add(at, mul(c.u, r * 0.75)), [mul(c.f, 2.0), mul(c.l, r * 1.05), mul(c.u, r * 1.05)], 0.05, { carve: true });
+    gem(c, add(at, add(fwd, mul(c.u, r * 0.6))), r * 0.62, 'amulet2');
+  } else if (shape === 'eye') {
+    // an eye: a long almond of silver, a round iris of crystal, a dark pupil
+    c.sc.ell(ch, 'amulet', at, [mul(c.f, 0.45), mul(c.l, r * 1.9), mul(c.u, r * 0.95)], 0.05, { tag: 'setting' });
+    gem(c, add(at, fwd), r * 0.72, 'amulet');
+    c.sc.mark(add(at, mul(c.f, 1.0)), '#0e1a2a');
+  } else if (shape === 'drop') {
+    // a tear-drop, point down, under a silver cap
+    c.sc.cone(cry, 'amulet', add(at, add(fwd, mul(c.u, r * 0.35))), add(at, add(fwd, mul(c.u, -r * 1.7))), r * 0.95, 0.15, 0.1, { tag: 'gem' });
+    c.sc.ell(ch, 'amulet', add(at, mul(c.u, r * 0.75)), [mul(c.f, 0.6), mul(c.l, r * 0.95), mul(c.u, r * 0.5)], 0.05, { tag: 'cap' });
+    c.glows.push(add(at, fwd));
+  } else if (shape === 'tri') {
+    const A = add(at, mul(c.u, -r * 1.5));
+    const L = add(at, add(mul(c.l, r * 1.5), mul(c.u, r * 1.05)));
+    const Rr = add(at, add(mul(c.l, -r * 1.5), mul(c.u, r * 1.05)));
+    c.sc.tri(ch, 'amulet', A, L, Rr, 0.35, 0.05, { tag: 'setting' });
+    gem(c, add(at, add(fwd, mul(c.u, r * 0.15))), r * 0.6, 'amulet2');
+  } else {
+    // a star of four long points, a stone at its heart
+    for (const d of [c.u, c.l]) c.sc.box(ch, 'amulet', at, [mul(c.f, 0.35), mul(d, r * 1.8), mul(norm(cross(c.f, d)), r * 0.38)], 0.1, 0.05, { tag: 'setting' });
+    for (const d of [diag1, diag2]) c.sc.box(ch, 'amulet', at, [mul(c.f, 0.3), mul(d, r * 1.05), mul(norm(cross(c.f, d)), r * 0.3)], 0.1, 0.05, { tag: 'setting' });
+    gem(c, add(at, fwd), r * 0.7, 'amulet2');
+  }
+}
+
+/** A spellbook on a chain from the belt: hung at the hip, or floated open beside him (its pages lit) if `open`. */
+function chainedBook(c: Ctx, side: number, open: boolean, cover: Ramp, from: V3 | null = null): void {
+  const { belly } = c.t;
+  const out = mul(c.l, side);
+  const a = from ?? add(belly.c, add(mul(out, belly.h[1] * 0.8 + 1.2), add(mul(c.f, belly.h[0] * 0.6 + 1.0), mul(c.u, -belly.h[2] * 0.6))));
+  const SA: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
+  const ST: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0];
+  const at = open ? add(a, add(mul(SA, side * 9.0), add(mul(ST, 2.0), [0, 0, 3.5]))) : add(a, add(mul(out, 0.8), add(mul(c.u, -6.5), mul(c.f, 0.8))));
+  const ch = c.sc.mat({ ramp: SILVER });
+  const n = 7;
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    const p = add(lerp3(a, at, k), [0, 0, -Math.sin(k * Math.PI) * (open ? 2.2 : 0.8)]);
+    c.sc.ell(ch, 'chain', p, [mul(c.f, 0.38), mul(c.l, 0.38), mul(c.u, 0.38)], 0.0, { tag: 'link' });
+  }
+  const cm = c.sc.mat({ ramp: cover, paint: (h) => (h.prim.tag === 'cover' && runeAt(h.x, h.y, 0.9, 9) ? CYAN[3] : null) });
+  if (!open) {
+    const nrm = norm(add(mul(c.f, 0.75), mul(out, 0.65)));
+    const wid = norm(cross(c.u, nrm));
+    c.sc.box(cm, 'book', at, [mul(nrm, 0.9), mul(c.u, 2.6), mul(wid, 2.0)], 0.35, 0.1, { tag: 'cover' });
+    c.glows.push(add(at, mul(nrm, 1.0)));
+    return;
+  }
+  // open, face up toward the onlooker: two leaves in a shallow V, lit pages, a spark of light rising off them
+  // (as the onlooker sees it: its spine up the picture, its pages turned to him)
+  const face = norm(add(ST, [0, 0, 0.7]));
+  const across = SA;
+  for (const sd of [1, -1]) {
+    const leaf = add(at, mul(across, sd * 2.8));
+    const tiltF = norm(add(face, mul(across, -sd * 0.25)));
+    c.sc.box(cm, `leaf${sd > 0 ? 'L' : 'R'}`, add(leaf, mul(tiltF, -0.3)), [mul(across, 2.8), mul(norm(cross(tiltF, across)), 3.5), mul(tiltF, 0.2)], 0.1, 0.0, { tag: 'board' });
+    floater(c, leaf, tiltF, norm(cross(across, tiltF)), 2.6, 3.3, IVORY, `page${sd > 0 ? 'L' : 'R'}`, 'page');
+  }
+  const sp = c.sc.mat({ ramp: CRYSTAL });
+  for (let i = 0; i < 3; i++) c.sc.ell(sp, 'spark', add(at, add(mul(face, 1.6 + i * 1.5), mul(across, (i - 1) * 0.6))), [mul(c.f, 0.4 - i * 0.08), mul(c.l, 0.4 - i * 0.08), mul(c.u, 0.4 - i * 0.08)], 0.0, { tag: 'spark' });
+  c.glows.push(add(at, mul(face, 1.4)));
+}
+
+/** A stole hung from the neck down the front, its two ends worked with runes of cyan light. */
+function stole(c: Ctx, ramp: Ramp, len: number): void {
+  const sm = c.sc.mat({ ramp, paint: (h) => (runeAt(h.x, h.y, 0.75, 5) ? CYAN[4] : h.p[2] < c.w.s.neck[2] - len + 1.0 ? CYAN[3] : null) });
+  for (const sd of [1, -1]) {
+    const a = add(c.w.s.neck, add(mul(c.l, sd * 2.0), add(mul(c.f, 1.6), mul(c.u, 0.2))));
+    const b = c.t.front(sd * 0.62, c.t.ribs.h[2] * 0.2, 1.9);
+    const e = add(b, add(mul(c.u, -(len - 6)), mul(c.f, 0.4)));
+    const d1 = norm(sub(b, a));
+    c.sc.box(sm, `stole${sd > 0 ? 'L' : 'R'}`, lerp3(a, b, 0.5), [mul(d1, Math.hypot(...sub(b, a)) * 0.5), mul(c.l, 1.1), mul(c.f, 0.25)], 0.1, 0.3, { tag: 'stole' });
+    c.sc.box(sm, `stole${sd > 0 ? 'L' : 'R'}`, lerp3(b, e, 0.5), [mul(c.u, Math.hypot(...sub(e, b)) * 0.5), mul(c.l, 1.25), mul(c.f, 0.25)], 0.1, 0.3, { tag: 'stole' });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Wands that look magical first, still held as six-shooters
+
+const CRYSTAL_W: WandLook = { barrel: CRYSTAL, grip: SILVER, ring: SILVER, len: 7, magic: 'crystal', orbit: 6 };
+const BONE_W: WandLook = { barrel: IVORY, grip: EBONY, ring: SILVER, len: 7, magic: 'bone', orbit: 5 };
+const RUNEWOOD_W: WandLook = { barrel: WOOD_L, grip: WOOD, ring: BRASS, len: 7, magic: 'bands', orbit: 5 };
+const GLOW_W: WandLook = { barrel: EBONY, grip: IVORY, ring: SILVER, len: 7, magic: 'glow', orbit: 4 };
+
+type Made = { d: Drawn; glows: [number, number][] };
+
+// ---------------------------------------------------------------------------------------------
+// The face of an old hexslinger, and what grows on it
+
+/**
+ * A patch over one eye (+1 his left, -1 his right), a rune lit on it, its strap running up across the brow to under the hat.
+ * Drawn as pixels on the face, as the eyes are (a solid of its own is inked and lit, and at this size reads as a monocle).
+ */
+function eyePatch(c: Ctx, side: number): void {
+  const eye = c.hat(0.92, side * 0.36, 0.1);
+  c.sc.mark(eye, '#120c12', 2, 2, side > 0 ? 0 : -1, -1);
+  // the strap: from the patch back across the cheekbone to the ear on the same side, and up across the brow
+  for (let i = 1; i <= 4; i++) c.sc.mark(c.hat(0.9 - i * 0.14, side * (0.42 + i * 0.13), 0.12 + i * 0.03), '#120c12');
+  for (let i = 1; i <= 2; i++) c.sc.mark(c.hat(0.92, side * (0.36 - i * 0.22), 0.14 + i * 0.12), '#120c12');
+  c.sc.mark(eye, CYAN[2]);
+}
+
+/** A long drooping moustache, its two ends hanging down past the chin. */
+function droopTash(c: Ctx, ramp: Ramp): void {
+  const bm = c.sc.mat({ ramp, meld: true });
+  for (const sd of [1, -1]) {
+    c.sc.cone(bm, 'head', c.hat(0.98, sd * 0.06, -0.33), c.hat(0.9, sd * 0.5, -0.46), 0.6, 0.55, 0.3, { tag: 'tash' });
+    c.sc.cone(bm, 'head', c.hat(0.9, sd * 0.5, -0.46), c.hat(0.8, sd * 0.56, -1.2), 0.55, 0.28, 0.3, { tag: 'tash' });
+  }
+}
+
+/** A short pointed beard on the chin (a goatee). */
+function goatee(c: Ctx, ramp: Ramp, len = 2.2): void {
+  const bm = c.sc.mat({ ramp, meld: true, paint: (h) => ((h.x + h.y) % 3 === 0 ? shadeOf(ramp, h.tone - 1) : null) });
+  const chin = c.hat(0.72, 0, -0.78);
+  c.sc.cone(bm, 'head', chin, add(chin, add(mul(c.hf, 0.8), mul(c.hu, -len))), 1.3, 0.35, 0.5, { tag: 'beard' });
+}
+
+/** Marks on the face, asked of each point by where it is on the head. */
+type FaceMark = (on: V3, h: Hit) => string | null;
+/** White stubble on the jaw and the chin: a speckle of the hair's colour. */
+const stubble = (ramp: Ramp): FaceMark => ([ff, , fu], h) => (ff > 0.25 && fu < -0.32 && h.prim.tag !== 'nose' && (h.x + h.y) % 2 === 0 ? shadeOf(ramp, h.tone - 1) : null);
+/** An old scar, pale, from the brow down across one eye to the cheek (+1 his left, -1 his right). */
+const scar = (side: number): FaceMark => ([ff, lf, fu]) => {
+  if (ff < 0.4) return null;
+  const x = lf * side;
+  // (the line from (0.16, 0.5) to (0.6, -0.45), across the head and up it)
+  const L = Math.hypot(0.44, 0.95);
+  const d = Math.abs((x - 0.16) * 0.95 + (fu - 0.5) * 0.44) / L;
+  const along = ((x - 0.16) * 0.44 - (fu - 0.5) * 0.95) / L;
+  return d < 0.06 && along > 0 && along < 1.05 ? '#f0c8c0' : null;
+};
+/** Tattoo lines, faintly lit: down from under each eye to the jaw, and one down the chin. */
+const tattoo: FaceMark = ([ff, lf, fu]) => {
+  if (ff < 0.45) return null;
+  if (Math.abs(Math.abs(lf) - 0.38) < 0.07 && fu < -0.04 && fu > -0.62) return CYAN[3];
+  if (Math.abs(lf) < 0.06 && fu < -0.62) return CYAN[3];
+  return null;
+};
+const allMarks = (...ms: (FaceMark | undefined)[]): FaceMark => (on, h) => {
+  for (const m of ms) {
+    const r = m ? m(on, h) : null;
+    if (r) return r;
+  }
+  return null;
+};
+
+// ---------------------------------------------------------------------------------------------
+// The bone wands, carved four ways
+
+const BONE_RINGS: WandLook = { barrel: IVORY, grip: EBONY, ring: SILVER, len: 7, magic: 'bone', orbit: 5 };
+const BONE_SKULL: WandLook = { barrel: IVORY, grip: EBONY, ring: SILVER, len: 7, magic: 'bone', orbit: 5, pommel: 'skull' };
+const BONE_SPINE: WandLook = { barrel: IVORY, grip: WOOD, ring: SILVER, len: 7, orbit: 6, carve: 'vertebra', pommel: 'knuckle' };
+const HORN: Ramp = ['#2a1e18', '#4e3a2a', '#8a7454', '#c8b48c', '#efe2c0'];
+const BONE_HORN: WandLook = { barrel: HORN, grip: LEATHER_D, ring: BRASS, len: 7, orbit: 5, carve: 'horn', wound: true };
+const BONE_SPINE_SKULL: WandLook = { ...BONE_SPINE, pommel: 'skull' };
+
+// ---------------------------------------------------------------------------------------------
+// THE HEXSLINGER, one figure with its choices
+
+// ---------------------------------------------------------------------------------------------
+// WHAT MOVES BETWEEN ONE FRAME AND THE NEXT, besides the bones
+
+/** The runes' turn round each muzzle (radians), set for the frame being drawn. */
+const ANIM = { orbit: 0 };
+/** Lights of the moment (sparks, a trail, a flash): where, how wide and how strong their halo is. */
+let FXG: [V3, number, number][] = [];
+
+/**
+ * THE DUSTER'S TAILS LIE OVER HIS LEGS: how far a panel hung from `top` toward `foot` (outward along `dir`) must be pushed
+ * further out at its foot so that no leg passes through it, the leg's own thickness and a little cloth between.
+ */
+function legPush(c: Ctx, beltC: V3, top: V3, foot: V3, dir: V3): number {
+  const { s, B } = c.w;
+  const tg = norm(cross([0, 0, 1], dir));
+  const legs: [V3, V3, number, number][] = [
+    [s.hipL, s.kneeL, B.legR[0] + 0.7, B.legR[1] + 0.7], [s.kneeL, s.ankleL, B.legR[1] + 0.7, B.legR[2] + 1.3],
+    [s.hipR, s.kneeR, B.legR[0] + 0.7, B.legR[1] + 0.7], [s.kneeR, s.ankleR, B.legR[1] + 0.7, B.legR[2] + 1.3],
+  ];
+  const H = top[2] - foot[2];
+  let push = 0;
+  for (const [a, b, ra, rb] of legs) {
+    for (let i = 0; i <= 6; i++) {
+      const k = i / 6;
+      const q = lerp3(a, b, k);
+      const r = ra + (rb - ra) * k;
+      const sh = (top[2] - q[2]) / H;
+      if (sh < 0.12 || sh > 1.05) continue;
+      const p = lerp3(top, foot, Math.min(1, sh));
+      const lat = Math.abs(dot3(sub(q, beltC), tg) - dot3(sub(p, beltC), tg));
+      if (lat > 2.3 + r * 0.8) continue;
+      const qd = dot3(sub(q, beltC), dir);
+      if (qd <= 0) continue;
+      const need = qd + r * Math.sqrt(Math.max(0, 1 - (lat / (2.3 + r)) ** 2)) + 0.3 - dot3(sub(p, beltC), dir);
+      if (need > 0) push = Math.max(push, need / Math.min(1, sh));
+    }
+  }
+  return Math.min(push, 14);
+}
+
+// ---------------------------------------------------------------------------------------------
+// HIS BODY OF HIS OWN
+
+const SS_TALL = 59;
+const SS_HEAD = 1.06;
+/** Rangy and gaunt: long in the leg and the arm, narrow and sloping in the shoulder, flat and thin in the chest, pinched at the waist. */
+const SS_SHAPE: Shape = { shoulders: 0.9, chest: 0.8, waist: 0.72, hips: 0.8, depth: 0.86, legs: 1.1, arms: 1.08, trunk: 0.94, limbs: 0.8 };
+const SS_BULK = 0.76;
+/** The top of his back curled with age (degrees). */
+const SS_HUNCH = 8;
+const SS_B: Build = buildOf(SS_TALL, HEAD_B * SS_HEAD, SS_SHAPE);
+const T = SS_TALL / 57;
+
+/** Seconds a frame. */
+const FR = 1 / 30;
+
+const WHITE = rampOf('#d8d4cc');
+
+/** 25-05 as picked: his clothes, his face, his amulet, his wands. */
+const LOOK = {
+  skin: SKIN_FAIR, duster: '#4a5e94', cape: '#cbc2a8', shirt: '#2a2830', trousers: '#2a2a36', boots: '#1e1a20',
+  hat: { ramp: rampOf('#1e1a22'), band: rampOf('#a0a4b4'), brim: 2.3, curl: 0.4, crown: 1.3, kind: 'cattleman', pin: -1, tilt: 12 } as HatLook,
+  hair: WHITE, face: scar(-1), amuletR: 2.0, wand: BONE_RINGS, capeRunes: 0.3,
+};
+
+/** A direction given in the chest's own forward, left and up. */
+type Dir = readonly [number, number, number];
+const inChest = (c: { f: V3; l: V3; u: V3 }, d: Dir): V3 => norm(add(mul(c.f, d[0]), add(mul(c.l, d[1]), mul(c.u, d[2]))));
+const fromChest = (c: { f: V3; l: V3; u: V3 }, v: V3): V3 => [dot3(v, c.f), dot3(v, c.l), dot3(v, c.u)];
+const ang = (a: V3, b: V3): number => (Math.acos(Math.max(-1, Math.min(1, dot3(norm(a), norm(b))))) * 180) / Math.PI;
+/** Turn `from` toward `to` by the share k (on the great circle between them). */
+function slerp(a: V3, b: V3, k: number): V3 {
+  const A = norm(a);
+  const Bv = norm(b);
+  const th = Math.acos(Math.max(-1, Math.min(1, dot3(A, Bv))));
+  if (th < 1e-4) return Bv;
+  const s0 = Math.sin((1 - k) * th) / Math.sin(th);
+  const s1 = Math.sin(k * th) / Math.sin(th);
+  return norm(add(mul(A, s0), mul(Bv, s1)));
+}
+/** A real wrist: the wand turns off the line of the forearm by `cap` degrees at most, however it is asked to point. */
+function wristCap(d: V3, want: V3, cap: number): V3 {
+  const a = ang(d, want);
+  return a <= cap ? norm(want) : slerp(d, want, cap / a);
+}
+
+const ease = (u: number): number => {
+  const x = Math.max(0, Math.min(1, u));
+  return x * x * (3 - 2 * x);
+};
+/** 0 before a, rising to 1 by b. */
+const rise = (t: number, a: number, b: number): number => ease((t - a) / (b - a));
+/** A seeded scatter, -1 to 1. */
+const rnd = (i: number, j = 0): number => {
+  const h = (Math.imul(i + 17, 73856093) ^ Math.imul(j + 3, 19349663)) >>> 0;
+  return ((h % 20001) / 10000) - 1;
+};
+
+/** A frame of his: the bones, how each wand points (given the chest's frame and the forearm's line), his coat's sway, and the lights of the moment. */
+interface Moment {
+  pose: Partial<Bones>;
+  aimL: (c: Ctx, d: V3) => V3;
+  aimR: (c: Ctx, d: V3) => V3;
+  sway: V3;
+  orbit: number;
+  /** How far the near wand may turn off its forearm this frame (degrees). */
+  capR?: number;
+  /** Lights of the moment, drawn once the figure is (with the hands and the wands' tips). */
+  fx?: (c: Ctx, at: { hl: Hand; hr: Hand; tipL: V3; tipR: V3 }) => void;
+}
+
+/** How far each wand turns off its forearm in a frame (degrees): measured, every frame. */
+const WRISTS: number[][] = [];
+/** What passes through what in a frame, measured (CLIPS): each a name and how deep (figure units). */
+const CLIPS: [string, number][][] = [];
+
+/**
+ * NOTHING PASSES THROUGH HIM, MEASURED: the wands (each from its fist to its tip) against his trunk in its coat and his legs
+ * in their trousers and the coat's tails; his forearms against his trunk and against each other (crossed, they lie one on
+ * the other). The trunk is an oval of his ribs' width and depth and his coat; a limb a round of its own and its sleeve.
+ */
+function clipsOf(c: Ctx, wands: [V3, V3][]): [string, number][] {
+  const { s, B } = c.w;
+  const out: [string, number][] = [];
+  const [f, l, u] = s.chest;
+  const rf = B.ribDeep + 2.4;
+  const rl = B.ribHalf + 2.4;
+  const inTrunk = (p: V3): number => {
+    const a = s.pelvis;
+    const b = s.neck;
+    const ab = sub(b, a);
+    const k = dot3(sub(p, a), ab) / dot3(ab, ab);
+    if (k < 0 || k > 1) return 0;
+    const q = sub(p, lerp3(a, b, k));
+    const e = Math.hypot(dot3(q, f) / rf, dot3(q, l) / rl);
+    return e < 1 ? (1 - e) * Math.min(rf, rl) : 0;
+  };
+  const segDist = (p: V3, a: V3, b: V3): number => {
+    const ab = sub(b, a);
+    const k = Math.max(0, Math.min(1, dot3(sub(p, a), ab) / dot3(ab, ab)));
+    return Math.hypot(...sub(p, lerp3(a, b, k)));
+  };
+  const legs: [string, V3, V3, number][] = [
+    ['thighL', s.hipL, s.kneeL, B.legR[0] + 0.8], ['shinL', s.kneeL, s.ankleL, B.legR[2] + 1.0],
+    ['thighR', s.hipR, s.kneeR, B.legR[0] + 0.8], ['shinR', s.kneeR, s.ankleR, B.legR[2] + 1.0],
+  ];
+  wands.forEach(([h, tip], i) => {
+    let worst = 0;
+    let what = '';
+    for (let j = 2; j <= 10; j++) {
+      const p = lerp3(h, tip, j / 10);
+      const d = inTrunk(p);
+      if (d > worst) [worst, what] = [d, 'trunk'];
+      for (const [n, a, b, r] of legs) {
+        const dd = r + 0.5 - segDist(p, a, b);
+        if (dd > worst) [worst, what] = [dd, n];
+      }
+      // his head, and his hat's brim (a disc round it at the brow)
+      const q = sub(p, s.head);
+      const eh = Math.hypot(dot3(q, c.hf) / c.R[0], dot3(q, c.hl) / c.R[1], dot3(q, c.hu) / c.R[2]);
+      if (eh < 1.05 && (1.05 - eh) * c.R[1] > worst) [worst, what] = [(1.05 - eh) * c.R[1], 'head'];
+      const qb = sub(p, c.hat(-0.1, 0, 0.56));
+      const eb = Math.hypot(dot3(qb, c.hf) / (c.R[0] * 1.43), dot3(qb, c.hl) / (c.R[1] * 1.84));
+      if (eb < 1 && Math.abs(dot3(qb, c.hu)) < 1.0 && (1 - eb) * c.R[1] > worst) [worst, what] = [(1 - eb) * c.R[1], 'brim'];
+    }
+    if (worst > 0.05) out.push([`wand${i ? 'R' : 'L'}-${what}`, +worst.toFixed(2)]);
+  });
+  for (const [n, el, ha] of [['L', s.elbowL, s.handL], ['R', s.elbowR, s.handR]] as const) {
+    let worst = 0;
+    for (let j = 1; j <= 8; j++) worst = Math.max(worst, inTrunk(lerp3(el, ha, j / 8)) - (B.armR[1] + 1.6));
+    if (worst > 0.05) out.push([`forearm${n}-trunk`, +worst.toFixed(2)]);
+  }
+  // the forearms against each other: their lines no nearer than both their thicknesses in their sleeves
+  let near = Infinity;
+  for (let j = 0; j <= 10; j++) near = Math.min(near, segDist(lerp3(s.elbowL, s.handL, j / 10), s.elbowR, s.handR));
+  const want = 2 * (B.armR[1] + 0.9);
+  if (near < want - 0.05) out.push(['forearms', +(want - near).toFixed(2)]);
+  return out;
+}
+
+/** HIM, at one moment. */
+function duelist(m: Moment): Made {
+  ANIM.orbit = m.orbit;
+  FXG = [];
+  const c = begin({
+    tall: SS_TALL, head: SS_HEAD, shape: SS_SHAPE, bulk: SS_BULK,
+    skin: LOOK.skin, brow: LOOK.hair[3], face: LOOK.face,
+    pose: () => m.pose,
+  });
+  const DUSTER = rampOf(LOOK.duster);
+  upperWear(c, c.mat(rampOf(LOOK.shirt)), 0.4, 'none', 0, 0.85);
+  legsAndBoots(c, rampOf(LOOK.trousers), rampOf(LOOK.boots), true, 0.7);
+  spurs(c, SILVER, true);
+  gunBelt(c, LEATHER_D, null, SILVER, 0.85, 1.4);
+  holster(c, 1, LEATHER_D, false, LOOK.wand, true);
+  holster(c, -1, LEATHER_D, false, LOOK.wand, true);
+  const duster = c.mat(DUSTER, both(sigils(['panel', 'coat'], 0.5, 8), (h) => ((h.x + Math.floor(h.y / 2)) % 7 === 0 ? shadeOf(DUSTER, h.tone - 1) : null)));
+  upperWear(c, duster, 1.0, 'full', 5.2, 0.85);
+  tails(c, duster, 24 * (SS_TALL / 57), 4.6, 0.6, 12, m.sway);
+  mantle(c, rampOf(LOOK.cape), 7.5, true, LOOK.capeRunes);
+  amulet(c, LOOK.amuletR, 'crescent', SILVER, 3.6, 0.2);
+  const skin = c.m.skin;
+  const hl = hand(c, 'L', skin);
+  gem(c, add(hl.c, mul(hl.x, -1.0)), 0.45, 'armL', false);
+  const aimL = wristCap(hl.d, m.aimL(c, hl.d), 62);
+  const tipL = wandIn(c, hl, aimL, LOOK.wand);
+  const hr = hand(c, 'R', skin);
+  gem(c, add(hr.c, mul(hr.x, -1.0)), 0.45, 'armR', false);
+  const aimR = wristCap(hr.d, m.aimR(c, hr.d), m.capR ?? 62);
+  const tipR = wandIn(c, hr, aimR, LOOK.wand, 'wand2');
+  WRISTS.push([ang(hl.d, aimL), ang(hr.d, aimR)]);
+  CLIPS.push(clipsOf(c, [[hl.c, tipL], [hr.c, tipR]]));
+  hairShort(c, LOOK.hair, 0.6);
+  droopTash(c, LOOK.hair);
+  cowHat(c, LOOK.hat);
+  if (m.fx) m.fx(c, { hl, hr, tipL, tipR });
+  const out = finish(c);
+  FXG = FXG.map(([p, r, a]) => [c.sc.at(p), r, a]);
+  return { d: out.d, glows: out.glows };
+}
+
+/** A spark of cyan (a solid of its own, lit as the rest are), and its halo. */
+function spark(c: Ctx, at: V3, r: number, halo = 2.5, strong = 0.4): void {
+  const m = c.m.spark ?? (c.m.spark = c.sc.mat({ ramp: CRYSTAL, paint: (h) => CYAN[Math.min(4, h.tone + 1)] }));
+  c.sc.ell(m, 'fx', at, [[r, 0, 0], [0, r, 0], [0, 0, r]], 0.0, { tag: 'spark' });
+  if (halo > 0) FXG.push([at, halo, strong]);
+}
+/** A crackle of lightning from `a` to `b`: a jagged run of sparks. */
+function bolt(c: Ctx, a: V3, b: V3, seed: number, n = 5, jag = 0.9): void {
+  const d = sub(b, a);
+  const side = norm(cross(d, [0.3, 0.2, 1]));
+  const up = norm(cross(d, side));
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    const j = i === 0 || i === n ? 0 : jag;
+    spark(c, add(lerp3(a, b, k), add(mul(side, rnd(seed, i) * j), mul(up, rnd(seed + 9, i) * j))), 0.32, i === n ? 2.2 : 0, 0.35);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// STANDING: THE DUELIST'S READY STANCE (25-05's crossed arms, wands up past his shoulders), 2.6 s round
+
+const IDLE_LONG = 2.6;
+/** His stance: his weight hung back on his right leg, that hip cocked out, his shoulders tipped the other way; arms crossed. */
+const STAND: Partial<Bones> = {
+  yaw: -16, twist: 4, faceTurn: -22, faceUp: 6 + SS_HUNCH * 0.4, hunch: SS_HUNCH,
+  px: -0.5 * T, py: -1.2 * T, pz: -0.5 * T, roll: -4, side: 4,
+  lfx: 3.8 * T, lfy: 3.6 * T, lft: 20, lk: 18, rfx: -2.6 * T, rfy: -3.0 * T, rft: -16, rk: -10,
+  // (the near forearm laid over the far one, a forearm's thickness before it: they cross, they do not pass through)
+  lhIn: 0, lhx: 6.2 * T, lhy: -10.6 * T, lhz: -4.2 * T, le: 14,
+  rhIn: 0, rhx: 12.8 * T, rhy: 6.2 * T, rhz: -2.6 * T, re: 14,
+};
+/** The wands as 25-05 holds them: each muzzle up past the other shoulder, beside his hat. */
+const CROSS_L: Dir = [0.15, -0.8, 1];
+const CROSS_R: Dir = [0.15, 0.8, 1];
+
+/**
+ * THE WAND WHIRLED (his habit, half gunslinger and half mage): the near wand is drawn out of the cross to his side and
+ * whirled twice round in a ring, as a gunslinger spins his pistol, then snapped up by his hat, muzzle to the sky; he tips
+ * his head to it as a gunslinger blows the smoke off his barrel, and the smoke off it is the spell's cyan, curling up; then
+ * it is laid back in the cross. HIS FIST NEVER LETS GO OF IT (Movement 10): the ring is made by his arm
+ * stirring a circle (shoulder and elbow) and his wrist circling with it, the wand never more than 45 degrees off the line of
+ * his forearm; the lightning-quick part is the whirl itself, its muzzle smeared in an arc of light behind it.
+ */
+const SPIN_AXIS: Dir = [0.69, -0.69, -0.21];
+const SPIN = { a: 0.86, b: 1.06, c: 1.54, d: 1.64, e: 1.92, f: 2.24 };
+const SPIN_TURNS = 2;
+function spinFrame(): { A: V3; e1: V3; e2: V3 } {
+  const A = norm(SPIN_AXIS as unknown as V3);
+  const e1 = norm(sub([0, 0, 1], mul(A, A[2])));
+  const e2 = norm(cross(e1, A));
+  return { A, e1, e2 };
+}
+/** The near hand's place (from its shoulder, in the chest's frame) and the wand's way, at a turn `phi` of the whirl. */
+function spinAt(phi: number): { h: V3; aim: V3; re: number } {
+  const { A, e1, e2 } = spinFrame();
+  const U = SS_B.upperArm;
+  const F = SS_B.foreArm;
+  const round = (k: number): V3 => add(mul(A, Math.cos((k * Math.PI) / 180)), mul(add(mul(e1, Math.cos(phi)), mul(e2, Math.sin(phi))), Math.sin((k * Math.PI) / 180)));
+  // the elbow down at his side, a little forward and out; the forearm stirring a small cone round the axis, the wrist
+  // circling 45 degrees further: the hand draws a small ring, the wand a wide one
+  const elbow = mul(norm([0.3, -0.36, -0.88]), U);
+  const fore = round(26);
+  return { h: add(elbow, mul(fore, F * 0.98)), aim: round(71), re: 8 };
+}
+/** The wand snapped up by his hat: his fist at his jaw's height, out past the brim, the muzzle to the sky. */
+const POINT_H: V3 = [6.0 * T, -6.5 * T, 7.0 * T];
+const POINT_AIM: Dir = [0.22, -0.2, 1];
+const POINT_RE = 75;
+
+/** Where the near elbow is (from its shoulder, in the chest's frame) for a pose. */
+function elbowOf(q: Partial<Bones>): V3 {
+  const s = solve(SS_B, { ...standing(SS_B), ...q } as Posed);
+  const fr = { f: s.chest[0], l: s.chest[1], u: s.chest[2] };
+  return fromChest(fr, sub(s.elbowR, s.shoulderR));
+}
+/** The swing of the near elbow (`re`) that puts it nearest `want`, for a pose whose hand is where it is. */
+function elbowToward(q: Partial<Bones>, want: V3): number {
+  let best = 0;
+  let bd = Infinity;
+  for (let re = -90; re <= 180; re += 3) {
+    const e = elbowOf({ ...q, re });
+    const d = Math.hypot(...sub(e, want));
+    if (d < bd) [bd, best] = [d, re];
+  }
+  return best;
+}
+const ELBOW_UP = elbowOf({ ...STAND, rhx: POINT_H[0], rhy: POINT_H[1], rhz: POINT_H[2], re: POINT_RE });
+const ELBOW_CROSS = elbowOf(STAND);
+
+/** The breath: in (1) and out (-1), twice a round. */
+const breath = (t: number): number => Math.sin((2 * Math.PI * 2 * t) / IDLE_LONG);
+
+function idleAt(t: number): Moment {
+  const b = breath(t);
+  const pose: Partial<Bones> = { ...STAND };
+  // HE BREATHES: his chest lifts and his shoulders rise on the breath in, sink on the breath out; his arms go with his chest
+  pose.bend = -1.4 * b;
+  pose.shrug = 0.05 + 0.05 * b;
+  pose.pz = (STAND.pz as number) + 0.22 * T * b;
+  pose.faceUp = (STAND.faceUp as number) + 0.9 * b;
+  // HIS EYES on whoever faces him: a slow look along the street and back, before the whirl
+  pose.faceTurn = -22 + 10 * (rise(t, 0.12, 0.42) - rise(t, 0.58, 0.86));
+  pose.faceTilt = 3 * (rise(t, 0.12, 0.42) - rise(t, 0.58, 0.86));
+  // ... and tipped to the muzzle held up by his hat, as a gunslinger blows the smoke off his barrel
+  const blow = rise(t, SPIN.c + 0.04, SPIN.d + 0.1) - rise(t, SPIN.e - 0.06, SPIN.f - 0.04);
+  pose.faceTurn -= 12 * blow;
+  pose.faceTilt += 7 * blow;
+  pose.faceUp = (pose.faceUp as number) + 4 * blow;
+  // HIS WEIGHT: it settles a little deeper on his back leg as the wand is drawn, his chest opening to his right
+  const draw = rise(t, SPIN.a - 0.1, SPIN.b) - rise(t, SPIN.e, SPIN.f + 0.2);
+  pose.twist = (STAND.twist as number) - 7 * draw;
+  pose.py = (STAND.py as number) - 0.4 * T * draw;
+  pose.side = (STAND.side as number) + 2 * draw;
+  // THE NEAR HAND (his right): out of the cross, the whirl, the point, back into the cross
+  const crossH: V3 = [STAND.rhx as number, STAND.rhy as number, STAND.rhz as number];
+  let h: V3 = crossH;
+  let re = STAND.re as number;
+  let aimR: (c: Ctx, d: V3) => V3 = (c) => inChest(c, CROSS_R);
+  const s0 = spinAt(0);
+  let spinPhi: number | null = null;
+  let capR = 62;
+  if (t >= SPIN.a && t < SPIN.b) {
+    // out of the cross to his side: the hand goes forward round the far forearm, not through it
+    const u = ease((t - SPIN.a) / (SPIN.b - SPIN.a));
+    const bump = Math.sqrt(Math.max(0, Math.sin(Math.PI * u)));
+    h = add(lerp3(crossH, s0.h, u), [3.6 * T * bump, 0, 1.2 * T * bump]);
+    re = re + (s0.re - re) * u;
+    const ac = (c: Ctx): V3 => slerp(inChest(c, CROSS_R), inChest(c, s0.aim as unknown as Dir), u);
+    aimR = ac;
+  } else if (t >= SPIN.b && t < SPIN.c) {
+    // THE WHIRL: quick from the first frame (a flick), quickest in the middle, caught at the end
+    const u = (t - SPIN.b) / (SPIN.c - SPIN.b);
+    const k = 0.5 * u + 0.5 * ease(u);
+    spinPhi = -2 * Math.PI * SPIN_TURNS * k;
+    const sp = spinAt(spinPhi);
+    h = sp.h;
+    re = sp.re;
+    aimR = (c) => inChest(c, sp.aim as unknown as Dir);
+    capR = 45;
+  } else if (t >= SPIN.c && t < SPIN.e) {
+    // snapped up by his hat, and held: the spell's smoke curling up off the muzzle
+    const u = ease((t - SPIN.c) / (SPIN.d - SPIN.c));
+    h = lerp3(s0.h, POINT_H, u);
+    re = s0.re + (POINT_RE - s0.re) * u;
+    // (it is stopped hard: the muzzle carries a little past, out, and settles)
+    const kick = Math.max(0, Math.sin(Math.PI * Math.min(1, (t - SPIN.d) / 0.16))) * (t > SPIN.d ? 1 : 0);
+    aimR = (c) => slerp(inChest(c, s0.aim as unknown as Dir), add(inChest(c, POINT_AIM), mul(c.l, -0.25 * kick)), u);
+  } else if (t >= SPIN.e && t < SPIN.f) {
+    // and laid back in the cross, round the far forearm
+    const u = ease((t - SPIN.e) / (SPIN.f - SPIN.e));
+    // (it comes in to lie on the far forearm from in front, as a forearm is laid on another)
+    // (a curve: down and out before him first, then in across the front of the far forearm onto it)
+    const ctl: V3 = [17 * T, -3 * T, 1 * T];
+    h = add(add(mul(POINT_H, (1 - u) * (1 - u)), mul(ctl, 2 * u * (1 - u))), mul(crossH, u * u));
+    // (the elbow kept on his own side all the way, going straight from where it was to where it lies in the cross: it is
+    // never swung in across his chest under the far forearm)
+    re = elbowToward({ ...pose, rhx: h[0], rhy: h[1], rhz: h[2] }, lerp3(ELBOW_UP, ELBOW_CROSS, u));
+    aimR = (c) => slerp(add(inChest(c, POINT_AIM), [0, 0, 0]), inChest(c, CROSS_R), u);
+  }
+  pose.rhx = h[0];
+  pose.rhy = h[1];
+  pose.rhz = h[2];
+  pose.re = re;
+  // THE FAR HAND keeps its wand up in the cross; as the near one whirls, its fingers crackle with cyan
+  const aimL = (c: Ctx): V3 => inChest(c, CROSS_L);
+  // HIS COAT'S TAIL LIFTS: a breath of the spell's wind off the whirl, under the back of the duster, settling as it ends
+  const gust = rise(t, SPIN.b, SPIN.c + 0.06) * (1 - rise(t, SPIN.e - 0.06, IDLE_LONG - 0.08));
+  const flut = Math.sin(t * 2 * Math.PI * 3.1) * 0.6 * gust;
+  const sway: V3 = [(-4.2 - flut) * gust * T, (2.6 + flut) * gust * T, (6.4 + 1.4 * flut) * gust * T];
+  // the runes round each muzzle wheel steadily, a fifth of a turn a breath; faster as he whirls
+  const orbit = ((2 * Math.PI) / 5) * 2 * (t / IDLE_LONG) + 2 * Math.PI * 1 * rise(t, SPIN.b, SPIN.c);
+  return {
+    pose, aimL, aimR, sway, orbit, capR,
+    fx: (c, at) => {
+      // the arc of light behind the whirling muzzle: where its tip was over the last frame and a half
+      if (spinPhi !== null) {
+        for (let j = 1; j <= 12; j++) {
+          const tt = t - j * FR * 0.1;
+          if (tt < SPIN.b) break;
+          const u = Math.min(1, (tt - SPIN.b) / (SPIN.c - SPIN.b));
+          const ph = -2 * Math.PI * SPIN_TURNS * (0.5 * u + 0.5 * ease(u));
+          const sp = spinAt(ph);
+          const sh = solve(c.B, { ...standing(c.B), ...pose, rhx: sp.h[0], rhy: sp.h[1], rhz: sp.h[2], re: sp.re } as Posed);
+          const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2] };
+          const d = norm(sub(sh.handR, sh.elbowR));
+          const aim = wristCap(d, inChest(fr, sp.aim as unknown as Dir), 45);
+          const tip = add(add(sh.handR, mul(d, 0.9 * 1.35)), mul(aim, 11.3));
+          spark(c, tip, Math.max(0.34, 0.8 - j * 0.04), j % 3 === 1 ? 2.6 : 0, 0.32);
+        }
+      }
+      // THE CATCH: a flash at the muzzle as it is stopped by his hat, a crackle jumping up off it
+      if (t >= SPIN.c + FR && t < SPIN.d + 2 * FR) {
+        const k = (t - SPIN.c - FR) / (SPIN.d + FR - SPIN.c - FR);
+        spark(c, add(at.tipR, [0, 0, 0.8]), 1.0 - 0.4 * k, 7, 0.6);
+        bolt(c, add(at.tipR, [0, 0, 1]), add(at.tipR, [1.4 * rnd(5, Math.round(k * 4)), 1.4 * rnd(6, Math.round(k * 4)), 6]), 61 + Math.round(k * 5), 4, 0.9);
+      }
+      // THE SPELL'S SMOKE OFF THE MUZZLE: wisps of cyan born at its tip while it is held up, each curling up and thinning
+      // out over half a second; they stay where they were left as the wand goes back to the cross
+      if (t >= SPIN.d - FR && t < SPIN.f + 0.3) {
+        const up = solve(c.B, { ...standing(c.B), ...pose, rhx: POINT_H[0], rhy: POINT_H[1], rhz: POINT_H[2], re: POINT_RE } as Posed);
+        const fr = { f: up.chest[0], l: up.chest[1], u: up.chest[2] };
+        const d = norm(sub(up.handR, up.elbowR));
+        const aim = wristCap(d, inChest(fr, POINT_AIM), 62);
+        const tip0 = add(add(up.handR, mul(d, 0.9 * 1.35)), mul(aim, 12.0));
+        const f = Math.round(t / FR);
+        for (let b = Math.round((SPIN.d - FR) / FR); b <= Math.min(f, Math.round(SPIN.e / FR)); b++) {
+          const age = (f - b) * FR;
+          const life = 0.5;
+          if (age > life * 0.82) continue;
+          const k = age / life;
+          for (let i = 0; i < 2; i++) {
+            if (rnd(b, 300 + i) < -0.3) continue;
+            const sw = rnd(b, 310 + i) * 2.4;
+            const p = add(tip0, [sw * k + Math.sin(age * 9 + b) * 0.9 * k, sw * 0.6 * k + Math.cos(age * 7 + b) * 0.9 * k, 0.6 + 9 * k - 2.5 * k * k]);
+            spark(c, p, 0.62 - 0.36 * k, i === 0 && k < 0.5 ? 2.2 : 0, 0.28);
+          }
+        }
+      }
+      // THE FAR HAND'S FINGERS CRACKLE: little bolts jumping off the knuckles, sparks spat up off them, as the near wand whirls
+      const crack = rise(t, SPIN.b - 0.04, SPIN.b + 0.1) * (1 - rise(t, SPIN.e, SPIN.e + 0.16));
+      if (crack > 0.05) {
+        const f = Math.round(t / FR);
+        const kn = add(at.hl.c, add(mul(at.hl.d, 1.2), mul(at.hl.o, 0.6)));
+        for (let i = 0; i < 2; i++) {
+          if (rnd(f, i + 40) < -0.2) continue;
+          const to = add(kn, add(mul(at.hl.d, 1.6 + 1.6 * Math.abs(rnd(f, i))), add(mul(at.hl.o, 1.4 * rnd(f, i + 5)), mul(c.u, 1.0 + 2.2 * Math.abs(rnd(f, i + 7))))));
+          bolt(c, kn, to, f * 7 + i, 4, 0.7);
+        }
+        // sparks spat up off the fingers, each living four frames
+        for (let j = 0; j < 4; j++) {
+          const born = f - j;
+          if (rnd(born, 90) < -0.1) continue;
+          const age = j / 4;
+          const v: V3 = [rnd(born, 91) * 1.5, rnd(born, 92) * 1.5, 2.6 + rnd(born, 93)];
+          spark(c, add(kn, add(mul(v, 0.4 + 1.6 * age), [0, 0, -1.0 * age * age])), 0.42 - 0.08 * j, j === 0 ? 2.2 : 0, 0.3);
+        }
+      }
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// WALKING: THE LONG SAUNTER TO THE DUEL, 1.2 s a round (two steps)
+
+const WALK_ROUND = 1.2;
+/** A step, heel to heel (figure units): long, for a long-legged man in no hurry. */
+const STEP = 22;
+/** How far forward he goes a second, his own measure: the floor under a planted foot goes back as fast (Movement 8). */
+const WALK_CARRY = (2 * STEP) / WALK_ROUND;
+/** A foot is on the floor this share of the round. */
+const ON = 0.62;
+
+/** A foot at `q` of its round from its heel striking: where its ankle is (forward, up) and how it is tipped (toes down +). */
+function walkFoot(q0: number): { x: number; z: number; p: number } {
+  const q = ((q0 % 1) + 1) % 1;
+  const S = 2 * STEP;
+  const A = (S * ON) / 2;
+  const heel = SS_B.heel;
+  const ball = SS_B.ball;
+  if (q < ON) {
+    // planted: it goes back under him as fast as he goes forward; it lands on its heel, toes up, and rolls flat, then
+    // peels up off its heel onto its ball at the end
+    const x = A - S * q;
+    let p = 0;
+    let z = 0;
+    if (q < 0.1) {
+      p = -16 * (1 - ease(q / 0.1));
+      z = heel * 0.3 * Math.sin((-p * Math.PI) / 180);
+    } else if (q > ON - 0.2) {
+      p = 34 * ease((q - (ON - 0.2)) / 0.2);
+      // (the heel lifts round the ball, which stays where it is: the ankle rises and comes forward over it)
+      z = ball * 0.62 * Math.sin((p * Math.PI) / 180);
+      return { x: x + ball * 0.62 * (1 - Math.cos((p * Math.PI) / 180)), z, p };
+    }
+    return { x, z, p };
+  }
+  // in the air: off its toe, the heel flicked up, carried through low and reached out ahead to land on its heel
+  const v = (q - ON) / (1 - ON);
+  const go = ease(v);
+  const x = -A + 2 * A * go;
+  const lift = Math.sin(Math.PI * Math.pow(v, 0.8));
+  const p = v < 0.3 ? 34 + 12 * (v / 0.3) : v < 0.8 ? 46 - 62 * ((v - 0.3) / 0.5) : -16;
+  const z = 2.4 * T * lift + ball * 0.62 * Math.sin((34 * Math.PI) / 180) * (1 - ease(v / 0.35)) + (v > 0.8 ? heel * 0.3 * Math.sin((16 * Math.PI) / 180) : 0);
+  return { x: x + (v < 0.2 ? ball * 0.62 * (1 - Math.cos((34 * Math.PI) / 180)) * (1 - v / 0.2) : 0), z, p };
+}
+
+function walkAt(t: number): Moment {
+  const ph = t / WALK_ROUND;
+  const W = 2 * Math.PI * ph;
+  const l = walkFoot(ph);
+  const r = walkFoot(ph + 0.5);
+  // (his left planted from 0 to ON, its middle at ON/2; his right half a round after)
+  const mid = ON / 2;
+  const sway = Math.cos(W - 2 * Math.PI * mid);
+  const U = SS_B.upperArm;
+  const F = SS_B.foreArm;
+  const hang = (U + F) * 0.86;
+  // his arms swing a little, a beat behind his legs (loose things follow), his hands hovering out by his guns
+  const swing = Math.cos(W - 0.45);
+  const pose: Partial<Bones> = {
+    // HIS HIPS ROLL WIDE: down at each heel's strike, up over the planted foot; over it to its side, the free side dropped
+    px: 0.4 * T, py: 1.1 * T * sway, pz: -1.3 * T + 0.75 * T * Math.cos(2 * W - 4 * Math.PI * mid),
+    yaw: -8 * Math.cos(W), pitch: 3, roll: 5.5 * sway,
+    // his chest swings against his hips and leans over the other way; the old curl of his back
+    twist: 12 * Math.cos(W), bend: 4 + 1.2 * Math.cos(2 * W - 4 * Math.PI * mid + 0.6), side: -3.5 * sway, hunch: SS_HUNCH, shrug: 0.04,
+    faceTurn: -4 * Math.cos(W), faceUp: 5 - 1.2 * Math.cos(2 * W - 4 * Math.PI * mid), faceTilt: 1.5 * sway,
+    // A LONG SAUNTER, BOW-LEGGED: his feet turned out, his knees out over them
+    lfx: l.x, lfy: 2.1 * T, lfz: l.z, lfp: l.p, lft: 14, lk: 16,
+    rfx: r.x, rfy: -2.1 * T, rfz: r.z, rfp: r.p, rft: -14, rk: -16,
+    lhIn: 1, lhx: 1.4 * T - 3.0 * T * swing, lhy: 3.2 * T, lhz: -hang + 0.6 * T * Math.max(0, -swing), le: 14,
+    rhIn: 1, rhx: 1.4 * T + 3.0 * T * swing, rhy: -3.2 * T, rhz: -hang + 0.6 * T * Math.max(0, swing), re: 14,
+  };
+  // the wands held low and ready, their muzzles to the floor before him
+  const down = (side: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.62), add(mul(c.l, 0.12 * side), mul(c.u, -0.78))));
+  // HIS COAT SWINGS: blown back off him as he goes, its tails swung by his hips a beat behind, kicked by his legs (legPush)
+  const back = 2.0;
+  const sw: V3 = [-back * T - 1.0 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.6 * T * Math.cos(W - 2 * Math.PI * mid - 1.1), 0.9 * T + 0.5 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
+  return {
+    pose, aimL: down(1), aimR: down(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * ph,
+    fx: (c) => {
+      // HIS SPURS STRIKE CYAN SPARKS at each heel's strike, kicked up and back off the rowel
+      const { s } = c.w;
+      for (const [side, q0] of [['L', ph], ['R', ph + 0.5]] as const) {
+        const q = ((q0 % 1) + 1) % 1;
+        if (q > 0.16) continue;
+        const heel = side === 'L' ? s.heelL : s.heelR;
+        const toe = side === 'L' ? s.toeL : s.toeR;
+        const bk = norm(sub(heel, toe));
+        const at = add(heel, add(mul(bk, 1.9), [0, 0, 1.3]));
+        const age = q / 0.16;
+        for (let i = 0; i < 5; i++) {
+          const across = norm(cross(bk, [0, 0, 1]));
+          const v = add(mul(bk, 2.2 + rnd(i, side === 'L' ? 1 : 2)), add(mul(across, 2.4 * rnd(i, 3)), [0, 0, 2.4 + 1.2 * rnd(i, 4)]));
+          spark(c, add(at, add(mul(v, 0.25 + 1.4 * age), [0, 0, -2.6 * age * age])), 0.42 - 0.18 * age, i === 0 && age < 0.5 ? 2.6 : 0, 0.35);
+        }
+      }
+    },
+  };
+}
+void WALK_CARRY;
+
+// ---------------------------------------------------------------------------------------------
+// THE FRAMES
+
+function main(): void {
+  const out = process.argv[2];
+  const what = (process.argv[3] ?? 'idle,walk,brawler').split(',');
+  mkdirSync(out, { recursive: true });
+  const meta: Record<string, unknown> = { w: CANVAS3.w, h: CANVAS3.h, ax: CANVAS3.ax, ay: CANVAS3.ay, fps: 30 };
+  const glowOf = (d: Drawn, g: [number, number][]): number[][] => [
+    ...g.map(([x, y]) => [x, y, 4.5, 0.55]),
+    ...FXG.filter((q) => q[1] > 0).map(([p, r, a]) => { const s = d.st.at(p); return [s[0], s[1], r, a]; }),
+  ];
+  const film = (name: string, n: number, at: (t: number) => Moment): void => {
+    const frames: unknown[] = [];
+    for (let i = 0; i < n; i++) {
+      const t = i * FR;
+      const row: Record<string, unknown> = {};
+      for (const view of ['front', 'back'] as const) {
+        VIEW = view;
+        WRISTS.length = 0;
+        const f = duelist(at(t));
+        writeFileSync(`${out}/${name}_${view}_${i}.raw`, Buffer.from(f.d.px.d.buffer));
+        row[view] = glowOf(f.d, f.glows);
+        row[`wrist_${view}`] = WRISTS[0];
+        if (view === 'front') row.clips = CLIPS[CLIPS.length - 1];
+        CLIPS.length = 0;
+      }
+      frames.push(row);
+      if (i % 10 === 0) console.log(name, i, '/', n);
+    }
+    meta[name] = { n, frames };
+  };
+  if (what.includes('idle')) film('idle', Math.round(IDLE_LONG / FR), idleAt);
+  if (what.includes('walk')) film('walk', Math.round(WALK_ROUND / FR), walkAt);
+  if (what.includes('rest')) film('rest', 1, idleAt);
+  // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
+  if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
+  if (what.includes('brawler')) {
+    // the Brawler as the game shows him: standing at ten frames a second, running at sixty (src/art/brawler_art.ts)
+    const [stand, run] = brawlerMoves();
+    const nIdle = Math.round(stand.long * 10);
+    for (let i = 0; i < nIdle; i++) writeFileSync(`${out}/brawler_idle_${i}.raw`, Buffer.from(drawBrawlerOf('front', brawlerAt(stand, i / 10), 0).px.d.buffer));
+    const nRun = Math.round(RUN_ROUND * 60);
+    for (let i = 0; i < nRun; i += 2) writeFileSync(`${out}/brawler_run_${i}.raw`, Buffer.from(drawBrawlerOf('front', brawlerAt(run, i / 60), 0).px.d.buffer));
+    meta.brawler = { idle: nIdle, idleFps: 10, run: nRun, runFps: 60 };
+  }
+  writeFileSync(`${out}/meta_${what.join('_')}.json`, JSON.stringify(meta));
+}
+main();
+void SKIN_M; void SKIN_TAN; void SKIN_BROWN; void SKIN_DEEP; void SKIN_RUDDY; void bandana; void chaps; void staffWand; void IRON; void WOOD_L;
+void LEATHER; void LEATHER_R; void CRYSTAL_W; void RUNEWOOD_W; void GLOW_W; void BONE_W; void chainedBook; void stole; void floater; void sigilDisc;
+void skirt; void sigils; void allMarks; void stubble; void scar; void tattoo; void BONE_SKULL; void BONE_SPINE; void BONE_HORN; void BONE_SPINE_SKULL;
+void womanBody; void womanHead; void faceAt; void handlebar; void beard; void goatee; void eyePatch; void hairLong; void spellCircle; void sculptBrawler;
+void WAND;
