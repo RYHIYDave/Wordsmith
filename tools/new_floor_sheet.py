@@ -47,6 +47,10 @@ def draw(name):
     w, h = L["w"], L["h"]
     walk = L["walk"] or L["tiles"]
     shown = [(i % w, i // w) for i in range(w * h) if walk[i] or L["tiles"][i] == 2]
+    # (the open floors: the land is all wall but where he may walk; only the wall at the ground's edge shown, the map fitted to it)
+    if os.path.exists(os.path.join(ROOT, name, "land.json")):
+        near = lambda x, y: any(0 <= x + dx < w and 0 <= y + dy < h and walk[(y + dy) * w + x + dx] for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        shown = [(x, y) for x, y in shown if walk[y * w + x] or near(x, y)]
     iso = lambda x, y: (x - y, (x + y) / 2.0)
     xs = [iso(x, y)[0] for x, y in shown] + [iso(x + 1, y)[0] for x, y in shown] + [iso(x, y + 1)[0] for x, y in shown]
     ys = [iso(x, y)[1] for x, y in shown] + [iso(x + 1, y + 1)[1] for x, y in shown]
@@ -119,6 +123,13 @@ def draw(name):
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
     dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
+    if L.get("waypoint"):
+        dot(L["waypoint"]["x"] + 1.5, L["waypoint"]["y"] - 1.5, (60, 230, 240), 6)
+    # (the chests on top, so that a side boss's mark beside one does not hide it)
+    for p in L.get("props", []):
+        if p["kind"] == "chest":
+            cx, cy = P(p["tx"] + 0.5, p["ty"] + 0.5)
+            d.rectangle([cx - 5, cy - 5, cx + 5, cy + 5], fill=(255, 200, 40, 255), outline=(0, 0, 0, 255), width=2)
     return im, L
 
 
