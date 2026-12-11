@@ -4778,3 +4778,34 @@ minutes (Recommended)”, “Keep levels on track (Recommended)”; of the forem
   pit ringing, the mallet once and saved; the lookout's quiet; the stronghold opened, entered, its first wave come; pictures; with
   `--film=1` a walk through it, frames in `<dir>/film`); `--only=payheld` (floor 6 among its floors); `--only=floor2holes --floor=6
   --longer=6` (the black-holes walk, now for any floor).
+
+## The first burn, taught at the armourer (build/burn-it-tutorial, 11 Dec 2026; SWITCH OFF till his yes to the pictures)
+
+His words, 10 Dec 2026, 22:17: “I’d like one of the earlier quests, maybe the armorer’s first quest with the stoker, to give a
+crafting tutorial.  I don’t want to force the player to burn the word they get for completing the task, but I do want the game to
+show the player that you can burn a word onto an item.  So maybe give the player a white version of their main weapon along with
+the word.  Go into the inventory, select a word, select a piece of gear, point out the crafting possibilities, show the burn it
+button, then the tutorial ends, not forcing them to actually press the button if they don’t want to.”
+- THE SWITCH: `loot.gd` BURN_TUT, OFF (pictures first). `--burntut=1` (or `0`) for a run. Off, the armourer's reward is as before.
+- THE REWARD (`loot.gd armourer_hand_in`, `burn_tut_give`): his word as ever, and a plain (white) weapon of his own kind
+  (`burn_tut_piece`: a white main-hand piece of `own_kind()` from what the game rolls at floor 3 or where he is, if deeper; the
+  Warrior's made his axe or hammer by `for_him`; his starting weapon if none). Into the bag (full: laid at his feet), “You receive
+  a plain ...” in the feed. The piece is marked `tutor` (kept with it in the save) so the lesson can find it again.
+- THE STEPS (`burn_tut.gd`, read from what the gear screen shows, as the first meld's are):
+  1. In town, the screen closed, once the armourer has said “Take this plain weapon too. A word can be burned onto gear: let me
+     show you.” (`town.gd _first_burn`, after his reward's words have had their time): the banner WORDSMITHING / “Burn a word onto
+     gear” / how to open the inventory (`guide.gd _burn_banner`), the INVENTORY button's edge pulsing and the guide's arrow under it
+     pointing up (`hud.gd`, guide point 4), SKIP under the banner.
+  2. The gear screen: “PRESS SWIFT IN YOUR WORDS.” (his word; on another page first, “PRESS GEAR AT THE TOP.”), its tile pointed at.
+  3. “NOW PRESS YOUR PLAIN IRON GREATSWORD.”, the plain weapon in the bag pointed at.
+  4. The game's own question (BURN IT, CANCEL): “IT COULD BECOME ONE OF THESE. WHICH ONE, AND HOW STRONG, IS ROLLED.”, the card's
+     “It could become” lines marked by a pulsing bar at their left and pointed at; NEXT.
+  5. “PRESS BURN IT TO BURN THE WORD ON, OR KEEP THE WORD FOR LATER.”, the arrow at BURN IT (its own pink kept); GOT IT.
+  Steps 2 to 5 are in a box at the top of the game's half (STEP N OF 5), with SKIP. Everything pointing is the guide's own cyan.
+- IT ENDS at step 5 whatever he does there: GOT IT, BURN IT, CANCEL, or the screen closed. BURN IT is never pressed for him. SKIP at
+  any step ends it. Closed before step 5, it waits: the banner again in town, the steps again from wherever the screen is.
+  With no spare word that will burn onto anything, its line says so and GOT IT ends it.
+- ONCE A SAVE: `loot.gd burn_tut` ("" / "due" / "done"), saved as `burnTut`. Never for a test hero, the practice room or an endless
+  level.
+- THE CHECK: `--only=burntut` (`scripts/check_burn_tut.gd`), with `--fixed-fps 30 --phone=1266x585 --touch=1 --shots=<dir>`; it
+  puts the switch on for itself and back. `--burnfilm=1` instead films the Warrior's walk through it (`<dir>/burn_tut.mp4`).

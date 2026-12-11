@@ -13,7 +13,8 @@
 ##   MOVE   till 3 tiles walked
 ## The first word's prompts are a new player's lesson: once a word has been set in a move they are over (game.ts endGuide;
 ## loot.gd `taught`), and a word come by after that is only announced (hud.gd WORD FOUND).
-## `point`: what the prompt points at on the screen, an attack's plate (0, 1), the Lunge's button (2) or the flask (3); -1 nothing.
+## `point`: what the prompt points at on the screen, an attack's plate (0, 1), the Lunge's button (2), the flask (3) or the INVENTORY
+## button (4: THE FIRST BURN); -1 nothing.
 ## `gesture`: with a finger, the gesture the prompt asks for, drawn as a ghost where it should be made (main.ts hudIn.gesture;
 ## touch.gd draws it): {kind: stick|tap|hold|flick, at (game pixels on the screen, a tap's or a hold's), dir (the stick's)}.
 ##
@@ -269,6 +270,11 @@ func banner(seen := true) -> Dictionary:
 	var b := _lesson()
 	if not b.is_empty():
 		return b
+	# (THE FIRST BURN, loot.gd BURN_TUT: the armourer's plain weapon given, in town with the screen closed: open the inventory; its
+	# button lit (hud.gd, point 4), SKIP under the banner)
+	var bt := _burn_banner()
+	if not bt.is_empty():
+		return bt
 	# (FLOOR 3'S FURNACE STEP BY STEP, main.gd furnace_steps_on: each step of it told at the top as it changes; while he is on
 	# them, the furnace's own steps say what to do, not "Return to the ARMOURER": furnace.gd)
 	var f = main.get("furnace")
@@ -303,6 +309,31 @@ func banner(seen := true) -> Dictionary:
 	if main.is_home(main.place):
 		return {"caption": "QUEST", "text": "Speak to the %s." % who.to_upper(), "sub": ""}
 	return {"caption": "QUEST", "text": "%s the %s." % ["Return to" if _speak["back"] else "Speak to", who.to_upper()], "sub": where}
+
+
+## THE FIRST BURN (loot.gd BURN_TUT; burn_tut.gd its steps on the gear screen): its first step, the screen closed, in town and out of
+## a fight, once the armourer has said his line on it (town.gd bt_waiting): open the inventory. `skip`: hud.gd puts SKIP under it.
+const BURN_TEXT := "Burn a word onto gear"
+
+
+func _burn_banner() -> Dictionary:
+	var loot = main.loot
+	if loot == null or not loot.burn_tut_due() or not main.is_home(main.place) or main._in_fight():
+		return {}
+	if main._inv != null and main._inv.visible:
+		return {}
+	var tw = main.get("town")
+	if tw != null and is_instance_valid(tw) and tw.bt_waiting():
+		return {}
+	point = 4
+	var how := "Press Y to open your INVENTORY." if _pad() else ("Tap INVENTORY at the top left." if _touch() else "Press I to open your INVENTORY.")
+	return {"caption": "WORDSMITHING", "text": BURN_TEXT, "sub": how, "skip": "burn"}
+
+
+## SKIP under the banner pressed (hud.gd): the lesson it belongs to is over.
+func skip(what: String) -> void:
+	if what == "burn" and main.loot != null:
+		main.loot.burn_tut_end()
 
 
 ## The first dungeon's own prompts. (None for a test hero: the game's forTrial makes its Game without a guide.)
@@ -641,6 +672,17 @@ static func point_arrow_left(ci: CanvasItem, x: float, y: float, t: float) -> vo
 		for i in rows.size():
 			var k: float = i + 1 + bob
 			ci.draw_rect(Rect2(x + k - 1.0 + pass_[0], y + rows[i][0] + pass_[1], 1, rows[i][1] - rows[i][0] + 1), pass_[2])
+
+
+## (THE FIRST BURN, burn_tut.gd: from the game's side of the gear screen at what a card says and at its BURN IT) The same arrow on
+## its side, its point at (x, y) and pointing right, bobbing to and fro.
+static func point_arrow_right(ci: CanvasItem, x: float, y: float, t: float) -> void:
+	var bob := roundf(absf(sin(t * 5.0)) * 3.0)
+	var rows := [[0, 0], [-1, 1], [-2, 2], [-3, 3], [-1, 1], [-1, 1], [-1, 1]]
+	for pass_ in [[1.0, 1.0, POINT_INK], [0.0, 0.0, POINT_C]]:
+		for i in rows.size():
+			var k: float = i + 1 + bob
+			ci.draw_rect(Rect2(x - k + pass_[0], y + rows[i][0] + pass_[1], 1, rows[i][1] - rows[i][0] + 1), pass_[2])
 
 
 ## (hud.gd, the flask's: its edge lit as it pulses, three times a second) A box's edge, game pixels.

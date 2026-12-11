@@ -46,6 +46,12 @@ const RuneBag := preload("res://scripts/rune_bag.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
 ## (THE FIRST MELD: the guide's pointer, drawn as it is on the flask)
 const Guide := preload("res://scripts/guide.gd")
+## THE FIRST BURN, TAUGHT AT THE ARMOURER (loot.gd BURN_TUT): its steps on this screen and their pointer (burn_tut.gd); where the card
+## shows what a word could become on a piece, and the card itself, as last drawn (_draw_reading), for its pointer
+const BurnTut := preload("res://scripts/burn_tut.gd")
+var _bt  # burn_tut.gd
+var _bt_could := Rect2()
+var _bt_card := Rect2()
 ## (his yes to the mock-up, 23 Nov 2026: “Build both in the game (Recommended)”)
 const RUNE_BAG := {"on": true}
 var _rb  # rune_bag.gd
@@ -212,6 +218,7 @@ func _ready() -> void:
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
 	_ms = MeldStone.new(self)
+	_bt = BurnTut.new(self)
 	visible = false
 	if not InputMap.has_action("inventory"):
 		InputMap.add_action("inventory")
@@ -282,6 +289,9 @@ func toggle() -> void:
 		wsmith = ""
 		svc = ""
 		_fm_closed()
+		# (THE FIRST BURN: closed at BURN IT, it is over; before it, it waits)
+		if _bt != null:
+			_bt.closed()
 		# (THE CLICK THAT CLOSED IT IS NO BLOW: his “pressing DONE in the inventory screen also inputs an attack when it closes”,
 		# 28 Nov 2026; DONE, a shop's or a service's close, as CONTINUE on the start screen: main.gd _drop_held_clicks)
 		if main != null:
@@ -733,6 +743,9 @@ func _press(action: String, arg) -> void:
 				_burned()
 		"no":
 			_pending = {}
+		"bt_next", "bt_skip", "bt_end", "bt_box":
+			# (THE FIRST BURN: its box's buttons, burn_tut.gd)
+			_bt.press(action)
 		"buy":
 			loot.buy(shop, arg)
 		"buyback":
@@ -1155,6 +1168,8 @@ func _skill(i: int) -> Dictionary:
 func _draw() -> void:
 	_hits = []
 	_card_buttons = []
+	_bt_could = Rect2()
+	_bt_card = Rect2()
 	_lay()
 	var W := _hw()
 	var blink := sin(_t * 7.0) > 0.0
@@ -1285,6 +1300,8 @@ func _draw() -> void:
 	# the card of the piece pointed at
 	elif not _hover.is_empty() and _hover["item"] != null and _word == "" and _pending.is_empty() and not _fingers():
 		_card(_hover["item"], _to_screen(_hover["at"]))
+	# (THE FIRST BURN: its step's pointer and its box, over everything: burn_tut.gd)
+	_bt.draw(_bt.now())
 
 
 # --- the ATTACKS page ---
@@ -2294,12 +2311,17 @@ func _draw_reading(blink: bool, first: bool) -> void:
 		# (over a vendor's half the card lies on lettering, not on the game: a dark margin round it keeps the two apart)
 		draw_rect(Rect2(cx - 3.0 * K, cy - 3.0 * K, card_w + 6.0 * K, ch + 6.0 * K), Color(INK, 0.72))
 	_gbox(Rect2(cx, cy, card_w, ch), INK, EDGE)
+	_bt_card = Rect2(cx, cy, card_w, ch)
 	var y := cy + 5.0 * K
 	for r in rows:
 		if r.has("parts"):
 			_draw_name(r["parts"], cx + 5.0 * K, y, r["px"])
 		elif r.has("t"):
 			_top(Vector2(cx + 5.0 * K + float(r.get("x", 0.0)), y), r["t"], r["px"], r["c"])
+		# (THE FIRST BURN: where what it could become is written, for its pointer)
+		if r.get("could", false):
+			var rr := Rect2(cx + 5.0 * K, y, inner, _row_h(r))
+			_bt_could = rr if not _bt_could.has_area() else _bt_could.merge(rr)
 		y += _row_h(r)
 	var bx := cx + 5.0 * K
 	var bw := minf(78.0 * K, floorf((inner - 3.0 * K * (buttons.size() - 1)) / maxf(1.0, buttons.size())))
@@ -2414,7 +2436,11 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	var could: Array = []
 	for o in opts:
 		could.append(o["rangeMana"] if loot.limit == "mana" and o.has("rangeMana") else o["range"])
+	var n0 := rows.size()
 	_lines(rows, "It could become:  %s" % "   or   ".join(could), Color.WHITE, SMALL, inner)
+	# (THE FIRST BURN points at these lines: burn_tut.gd)
+	for i in range(n0, rows.size()):
+		rows[i]["could"] = true
 	if asking:
 		_lines(rows, "Which one, and how strong, is rolled. The word is used up." if opts.size() > 1 else "How strong is rolled. The word is used up.", DIM, SMALL, inner)
 	else:

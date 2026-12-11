@@ -186,6 +186,11 @@ var told_stairs := false
 var fm_say_at := -1.0
 var fm_told := false
 const FM_NEAR := 4.0
+## THE FIRST BURN (loot.gd BURN_TUT): when the armourer's line on it is due (his reward's words first, their time out), and whether
+## he has said it; the banner to open the inventory waits for it (bt_waiting). Said once, at the hand-in.
+var bt_say_at := -1.0
+var bt_told := false
+const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burned onto gear: let me show you.\""
 
 
 func _ready() -> void:
@@ -428,6 +433,7 @@ func _process(dt: float) -> void:
 	if not _kept.is_empty():
 		_show_given(dt)
 	_first_meld()
+	_first_burn()
 	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
 	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
@@ -457,6 +463,21 @@ func _first_meld() -> void:
 	fm_say_at = -1.0
 	fm_told = true
 	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
+
+
+## THE FIRST BURN (loot.gd BURN_TUT): the armourer's line on it, once his reward's words have had their time.
+func _first_burn() -> void:
+	if bt_told or bt_say_at < 0.0 or _t < bt_say_at or not hero.alive or main._inv.visible:
+		return
+	bt_told = true
+	bt_say_at = -1.0
+	if loot.burn_tut_due():
+		main.giver_says("armourer", BT_SAY, loot.MSG_QUEST)
+
+
+## (THE FIRST BURN) His line on it is still to come: the banner waits for it.
+func bt_waiting() -> bool:
+	return bt_say_at >= 0.0 and not bt_told
 
 
 ## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
@@ -833,6 +854,9 @@ func _do(what: String) -> void:
 		"task":
 			# (game.ts armourerHandIn: he asks the hero to put out floor 3's furnace; or, the furnace out, gives his word, HEAVY)
 			loot.armourer_hand_in()
+			# (THE FIRST BURN: his line on it once his reward's words have had their time: _first_burn)
+			if loot.burn_tut_due() and not bt_told:
+				bt_say_at = _t + float(main._speech.talk_line.get("long", 3.0)) + 0.2 if main._speech != null else _t + 3.0
 		"meldask":
 			loot.ask_meld()
 		"wordsmith":
