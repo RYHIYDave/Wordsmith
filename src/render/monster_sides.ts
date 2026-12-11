@@ -31,6 +31,10 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   hound: 4,
   rat: 4,
   dredger: 4,
+  stag: 8,
+  mistwolf: 8,
+  crier: 8,
+  ratking: 8,
   // --- floors' workers: your lines below, one a figure ---
 };
 

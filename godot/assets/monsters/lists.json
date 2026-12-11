@@ -1371,7 +1371,7 @@
   ]
  },
  "stag": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1548,7 +1548,7 @@
   ]
  },
  "mistwolf": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1929,7 +1929,7 @@
   ]
  },
  "crier": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1974,7 +1974,7 @@
   ]
  },
  "ratking": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
