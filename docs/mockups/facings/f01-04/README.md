@@ -34,14 +34,20 @@ have `<figure>_turn.mp4`: 1920 x 1080, turning through all eight while standing,
 | minifm (the lesser fleshmancer) | floor 4 | 8 | done |
 | breachfm (the lesser fleshmancer at the breach) | floor 4 | 8 | baked by tools/godot_bake_breach_figs.ts fm |
 | irons8, turnkey8 | floor 2 | 8 | already eight (cell row) |
-| skeleton, archer, cultist, priest (high priest), warden | floors 1 to 3 | 2 | NOT DONE: see below |
+| archer | floor 1 | 4 | done: drawn in 2D, its rig's swap (art/turned.ts paintTurned), as the skeleton's |
+| cultist, priest (high priest) | floors 2 and 3 | 4 | done: drawn in 2D, their rig's SWAP (art/monster_cultist.ts) through paintTurned |
+| skeleton | floor 1 | 4 | done on the engine branch (the worked example) |
+| warden | floor 1 boss | 2 | NOT DONE: see below |
 | guardian | floor 1 | 2 | NOT DONE: the brute's rig, being redrawn by another chat |
 
 ## Not done, and why
 
-The skeleton, the bone archer, the cultist, the high priest and the Warden are painted flat, in two dimensions (art/mkit.ts
-`monsterArt`, art/kit.ts rigs): each side's picture is drawn by hand, the weapon placed on a fixed side of the screen, and the light
-drawn into stamped parts (the skulls, the pelvis, the hoods). There is no sculpture to turn, and a mirror is what the rule forbids. Each
-needs its rig taught the figure's other side (the weapon arm on the far side of the body, the stamps drawn again lit from the left),
-move by move: a redraw, not a turn. (The skeleton and the archer have sculpted versions on the bones, art/monster_bones3.ts behind
-SKELETON3 and ARCHER3, off; they would turn as these do, but they do not look as today's do from the front.)
+The Warden, floor 1's boss, is painted flat in two dimensions (art/monster_warden.ts, a kit rig). A 2D rig can be turned to face
+left (its weapon swapped to the other arm, painted lit from the upper right, then turned over: what the archer and the cultists
+have here), but not to the four other sides a boss needs (straight down the screen, straight up it, and the two profiles): those are
+new drawings of him, not a turn. Left at two for the art lane to draw from those sides, or to sculpt him on the bones.
+
+The guardian (floor 1's red brute) is the brute's own rig, which another chat is redrawing now: left to it.
+
+The front and back the game has of every figure here are unchanged: for the baked ones, every frame of sides 0 and 1 compared with
+the bake before, none differs.
