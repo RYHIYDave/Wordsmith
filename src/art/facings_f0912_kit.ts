@@ -20,9 +20,10 @@ export type EightSides = ActorArt & { toward: AnimSet; frontL: AnimSet; sideL: A
 export const FOUR_VIEWS: readonly PaintView[] = ['front', 'back', 'frontL', 'rearL'];
 /**
  * The views a boss's eight are painted in, in the game's order (EIGHT_ORDER: front, back, toward, frontL, sideL, backL, away,
- * side): its back truly turned (`rear`, what is in its right hand on its right), as the heroes' is.
+ * side): its back as the game has it today (docs/art/facings.md: sides 0 and 1 stay today's pictures, so that with the switch off
+ * nothing changes), the other six truly turned.
  */
-export const EIGHT_VIEWS: readonly PaintView[] = ['front', 'rear', 'toward', 'frontL', 'sideL', 'rearL', 'away', 'sideR'];
+export const EIGHT_VIEWS: readonly PaintView[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'rearL', 'away', 'sideR'];
 
 /** Of a monster on the bones (art/new_mobs3.ts Mob), its four sides. */
 export function mobFour(mob: Mob, pace: number): FourArt {
