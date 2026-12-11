@@ -42,6 +42,7 @@ import type { Skin } from './skin';
 import { stage } from './skin';
 import type { PaintView } from './skin';
 import type { V3 } from './skeleton';
+import { eightOf } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF: nothing of the game reads this file. */
 export const RAT_KING_ON = { on: false };
@@ -977,7 +978,8 @@ export function makeRatKingArt(): ActorArt {
       },
     };
   };
-  return { front: set('front'), back: set('back') };
+  // (a boss: from all eight sides, each truly turned: art/facings_f0912_kit.ts)
+  return eightOf(set);
 }
 
 export { VOICE as RK_VOICE, FREED as RK_FREED };

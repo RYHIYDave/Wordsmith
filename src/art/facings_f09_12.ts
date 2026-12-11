@@ -22,6 +22,9 @@ import { GORE9_HIT, stag9Painted } from './stag_action';
 import { wolfMovePainted } from './f9_bosses_art';
 import { sculptWolf9 } from './f9_bosses_sculpt';
 import { WOLF_MOVES } from './f9_bosses_moves';
+import { crierActionMob } from './crier_action';
+import { ratKingPainted } from './rat_king';
+import { BITE9_HIT, king9Painted } from './ratking_action';
 
 export interface SheetFig {
   views: readonly PaintView[];
@@ -62,5 +65,7 @@ export const F0912: Record<string, SheetFig> = {
     mid: WOLF_MOVES.bite.beats[0].at,
     paint: (w, t, v) => (w === 'attack' ? wolfMovePainted(v, 'bite', Math.round(t * 30)).px : padded(sculptWolf9(v, {}, 45).px, 210)),
   },
+  crier: { ...mobFig(crierActionMob()), views: EIGHT_VIEWS },
+  ratking: { views: EIGHT_VIEWS, mid: BITE9_HIT, paint: (w, t, v) => (w === 'attack' ? king9Painted('attack', t, v) : ratKingPainted(w, t, v)).px },
   rat: { views: FOUR_VIEWS, mid: RAT_BITE.hit, paint: (w, t, v) => ratPainted(w, t, v).px },
 };
