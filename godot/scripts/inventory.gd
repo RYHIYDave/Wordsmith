@@ -41,6 +41,7 @@ extends Control
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
+const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: which of a move's numbers grow with which attribute)
@@ -2475,12 +2476,12 @@ static func does_of(it: Dictionary) -> Array:
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)
 	if TINKERER_B.on and TINKERER_B.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_B.DOES[str(it["unique"])]
-	return (it.get("does", []) as Array).map(func(l): return REWORDED.get(l, l))
-
-
-## Lines said plainer, on every piece, those already found and kept too. His words, 28 Nov 2026, of the Warden's Keys: “the
-## warden's keys unique line about the chests is vague.  piece of what?  just say "chests drops more loot"”.
-const REWORDED := {"Every chest holds one more piece.": "Chests drop more loot."}
+	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE, the Story chat's, set by him: unique_texts.gd, each number the piece's own; on
+	# every piece, those already found and kept too. The Warden's Keys' "Chests drop more loot." is his, 28 Nov 2026: “just say
+	# "chests drops more loot"”.)
+	if UNIQUE_TEXTS.has(str(it.get("unique", ""))):
+		return UNIQUE_TEXTS.lines(it)
+	return it.get("does", [])
 
 
 func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = null) -> float:

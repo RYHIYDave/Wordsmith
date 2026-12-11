@@ -542,6 +542,8 @@ func _ready() -> void:
 	_depths = data.get("split", {}).get("depths", [])
 	_full_rares = data.get("fullRares", {})
 	_uniques = data.get("uniques", {})
+	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE: unique_texts.gd reads the tune its numbers come from)
+	preload("res://scripts/unique_texts.gd").D = _uniques
 	_value = data.get("value", {})
 	shops = data["shops"]
 	_vendors = data.get("vendors", {})

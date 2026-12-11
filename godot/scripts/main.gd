@@ -5278,6 +5278,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_talents.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE, the Story chat's: --only=uniquetexts: check_unique_texts.gd)
+	if _arg("only") == "uniquetexts":
+		await load("res://scripts/check_unique_texts.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE STORY CHAT'S MOVE AND TALENT TEXTS: --only=textsin: check_texts_in.gd)
 	if _arg("only") == "textsin":
 		await load("res://scripts/check_texts_in.gd").new().run(self, hero, dir)

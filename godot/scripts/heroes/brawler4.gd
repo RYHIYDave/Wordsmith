@@ -62,8 +62,8 @@ const TEXT := {
 	"vswitchkick": "HOLD right after a punch is a Switch Kick: the kick has a 50% shorter wind-up.",
 	"vcannonkick": "Your push kick (your second globe's kick) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
-## (his unique pieces' cards with it on)
+## (his unique pieces' cards with it on: the Story chat's texts, set by him, docs/story/unique_texts.md; unique_texts.gd)
 const CARDS := {
-	"fourthglobe": "Your combos hold four globes: the fourth punch is the spinning elbow, the fourth kick the jumping knee.",
-	"lastround": "Swipe with 3 globes lit: your flying blow costs no jump.",
+	"fourthglobe": "Combos hold 4 globes: the 4th punch is the Spinning Elbow, the 4th kick the Jumping Knee.",
+	"lastround": "SWIPE with 3 globes lit: your flying blow spends no jump.",
 }
