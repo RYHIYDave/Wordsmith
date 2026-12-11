@@ -2695,7 +2695,7 @@
   ]
  },
  "princess": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
