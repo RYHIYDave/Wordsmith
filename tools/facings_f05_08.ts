@@ -212,11 +212,12 @@ if (what === 'sheet') {
     for (let f = 0; f < len; f++) shots.push(c.frames[Math.min(c.frames.length - 1, Math.floor((f / 30) * c.fps * (n / len)))]);
   }
   fs.mkdirSync(out, { recursive: true });
-  // the same scale and floor point for every frame: the biggest of them fits
+  // the same scale and floor point for every frame
   let up = 0;
   let down = 0;
   let side = 0;
-  for (const s of shots) {
+  // (sized to it standing: an attack's reach may run off the edges)
+  for (const s of shots.slice(0, 120)) {
     const D = dens(s);
     up = Math.max(up, s.ay * D);
     down = Math.max(down, pic(s).h - s.ay * D);
@@ -224,7 +225,7 @@ if (what === 'sheet') {
   }
   const W = 1920;
   const H = 1080;
-  const k = Math.max(1, Math.floor(Math.min((H * 0.9) / (up + down), (W * 0.9) / (2 * side))));
+  const k = Math.max(1, Math.floor(Math.min((H * 0.62) / (up + down), (W * 0.5) / (2 * side))));
   const fx = Math.round(W / 2);
   const fy = Math.round((H - (up + down) * k) / 2 + up * k);
   shots.forEach((s, i) => {
