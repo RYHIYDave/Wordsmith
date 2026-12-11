@@ -9,8 +9,8 @@
 // the light is laid as the eye sees it (skin.ts LX, LY, LZ), so it still falls from the upper left on every side.
 //
 // Its FRONT is not touched, to the pixel: the game's own pictures. Of a figure painted from four sides, its BACK is today's too;
-// the two more are `frontL` (facing down and to the left) and `backL` (up and to the left). Of a boss painted from eight, all but
-// the front are the figure turned (art/sides.ts EIGHT_ORDER, art/sides_more.ts MORE_TURN).
+// the two more are `frontL` (facing down and to the left) and `backL` (up and to the left). Of a boss painted from eight, its front and
+// back are today's and the six others the figure turned (art/sides.ts EIGHT_ORDER, art/sides_more.ts MORE_TURN).
 
 import type { ActorArt, AnimSet, Clip } from './actor_types';
 import { lazyFrames } from './kit';
@@ -87,8 +87,8 @@ export function turnedSet(front: AnimSet, view: PaintView): AnimSet {
 
 /**
  * A figure's art with its turned sides: `make` is how the game makes it (called once for the game's own two sides, and again,
- * fresh, for each turned side). Four: its own front and back, `frontL` and `backL` added. Eight: its own front, the seven others
- * turned (art/sides.ts EightArt, its sides in EIGHT_ORDER).
+ * fresh, for each turned side). Four: its own front and back, `frontL` and `backL` added. Eight: its own front and back, the six
+ * others turned (art/sides.ts EightArt, its sides in EIGHT_ORDER).
  */
 export function turnedArt(make: () => ActorArt, count: 4 | 8): ActorArt {
   const art = make();
@@ -99,7 +99,9 @@ export function turnedArt(make: () => ActorArt, count: 4 | 8): ActorArt {
     return { ...art, ...more } as ActorArt;
   }
   const eight: Record<string, AnimSet> = {};
-  for (const [name, view] of Object.entries(EIGHT_VIEW)) eight[name] = name === 'front' ? art.front : side(view);
+  // (its front and back today's pictures, to the pixel (docs/art/facings.md): a figure painted truly from behind, `trueBack`, has
+  // today's back the very view `rear`; one seen from behind over its left shoulder keeps that, as the game shows it now)
+  for (const [name, view] of Object.entries(EIGHT_VIEW)) eight[name] = name === 'front' ? art.front : name === 'back' ? art.back : side(view);
   return { ...art, ...eight } as ActorArt;
 }
 
