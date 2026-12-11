@@ -13,6 +13,10 @@
 //     game/defs.ts LOOT2; game/quests610.ts QUEST610_TEXT, EYRIE_SCENE, EYRIE_LINES, PIECE_BOSSES, HUNT_LINE, PILLARS, MUSTER_TEXT;
 //     game/quest_marks.ts; render/quest_mark.ts the marker's rune; game/arrivals.ts ARRIVALS; art/meld_drops.ts runedust's heaps).
 //   npx tsx tools/godot_holds.ts [seed]
+//   (WS_OUT_SUFFIX v3: beside the floor as it is, godot/assets/floor<N>v3; WS_FLOORS: only these floors. WS_OUT_NAME floor7v3_n1: A
+//   FLOOR LAID NEW ON EACH VISIT, one of a floor's other layings (godot/scripts/new_floor.gd; tools/godot_new_floors.mjs): only the
+//   floor its name is of, written to godot/assets/<name>/holds.json and held to the layout there; the words and numbers,
+//   act1/quest610.json, are no laying's own and are not written)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { paintWithoutCanvas } from '../tests/helpers';
 import { gameSwitches } from './godot_switches';
@@ -31,10 +35,15 @@ import { COLOSSUS, EYE3, stoneToWorld } from '../src/game/colossus_fight';
 import { MELD_DUST_COLOR } from '../src/game/melds';
 import { DUST_FPS, SPILL_SECS, WHIRL_SECS } from '../src/art/meld_drops';
 
-declare const process: { argv: string[] };
+declare const process: { argv: string[]; env: Record<string, string | undefined> };
 paintWithoutCanvas();
 gameSwitches();
 const seed = Number(process.argv[2] ?? 1) >>> 0;
+const NAMED = process.env.WS_OUT_NAME ?? '';
+const namedDepth = NAMED ? Number((/^floor(\d+)/.exec(NAMED) ?? [0, 0])[1]) : 0;
+if (NAMED && !(namedDepth >= 6 && namedDepth <= 10)) throw new Error(`WS_OUT_NAME ${NAMED}: not a laying of floors 6 to 10`);
+/** The folder floor `depth`'s files go in: the laying's (WS_OUT_NAME), else the floor's with WS_OUT_SUFFIX. */
+const dirOf = (depth: number): string => (NAMED ? `godot/assets/${NAMED}` : `godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ''}`);
 
 const plain = (o: object): Record<string, number | string | boolean> => {
   const out: Record<string, number | string | boolean> = {};
@@ -46,6 +55,7 @@ type Any = Record<string, any>;
 for (let depth = 6; depth <= 10; depth++) {
   // (WS_FLOORS: only these floors, as "7,8": the remade floors, game/levels2.ts)
   if (process.env.WS_FLOORS && !process.env.WS_FLOORS.split(',').includes(String(depth))) continue;
+  if (NAMED && depth !== namedDepth) continue;
   // (a hero whose wordsmith's ring is lit, as every hero is by now: the monsters carry words, as the export's `lit` game has them)
   const game = new Game('warrior', seed);
   game.depth = depth;
@@ -55,12 +65,12 @@ for (let depth = 6; depth <= 10; depth++) {
   const L = game.level;
   const land = L.land!;
   // (is this the level the Godot side has laid out? its tiles held to godot/assets/floor<N>/layout.json)
-  const lay = JSON.parse(readFileSync(`godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}/layout.json`, 'utf8'));
+  const lay = JSON.parse(readFileSync(`${dirOf(depth)}/layout.json`, 'utf8'));
   let hash = 0;
   let mine = 0;
   for (const t of lay.tiles) hash = (Math.imul(hash, 31) + t) | 0;
   for (const t of L.floor.tiles) mine = (Math.imul(mine, 31) + t) | 0;
-  if (hash !== mine) throw new Error(`floor ${depth}: not the level in godot/assets/floor${depth}/layout.json`);
+  if (hash !== mine) throw new Error(`floor ${depth}: not the level in ${dirOf(depth)}/layout.json`);
   const kinds = new Set<string>();
   const holds = land.holds.map((q) => {
     // (THE WAVES: each as the game's holdWave spawns it for this stronghold, with nothing yet on its altar and the wave's own
@@ -111,15 +121,15 @@ for (let depth = 6; depth <= 10; depth++) {
   }
   // FLOOR 10: THE CULT'S OBELISKS (the Swamp Colossus's stone: EYE3.pillars, as the fight lights them)
   if (depth === 10 && land.stone) out.pillars = EYE3.pillars.map(([u, v]) => stoneToWorld(land.stone!, u, v));
-  mkdirSync(`godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}`, { recursive: true });
-  writeFileSync(`godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}/holds.json`, JSON.stringify(out, null, 0));
-  console.log(`floor ${depth}: ${holds.length} stronghold${holds.length === 1 ? '' : 's'} (${holds.map((h) => `gate ${h.gx},${h.gy}, hall ${h.inside.x},${h.inside.y} ${h.inside.w}x${h.inside.h}; waves ${h.waves.map((w) => w.monsters.length).join('/')}`).join('; ')}); kinds ${[...kinds].join(', ')}${out.eyrie ? `; the eyrie's edge ${out.eyrie.to.x},${out.eyrie.to.y} (side ${out.eyrie.side})` : ''}${out.pillars ? `; obelisks ${out.pillars.map((p: Any) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}` : ''}`);
+  mkdirSync(dirOf(depth), { recursive: true });
+  writeFileSync(`${dirOf(depth)}/holds.json`, JSON.stringify(out, null, 0));
+  console.log(`${NAMED || `floor ${depth}`}: ${holds.length} stronghold${holds.length === 1 ? '' : 's'} (${holds.map((h) => `gate ${h.gx},${h.gy}, hall ${h.inside.x},${h.inside.y} ${h.inside.w}x${h.inside.h}; waves ${h.waves.map((w) => w.monsters.length).join('/')}`).join('; ')}); kinds ${[...kinds].join(', ')}${out.eyrie ? `; the eyrie's edge ${out.eyrie.to.x},${out.eyrie.to.y} (side ${out.eyrie.side})` : ''}${out.pillars ? `; obelisks ${out.pillars.map((p: Any) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}` : ''}`);
 }
 
-// THE WORDS AND NUMBERS
+// THE WORDS AND NUMBERS (not for a laying: they are the game's, not a floor's)
 const T = QUEST610_TEXT;
 mkdirSync('godot/assets/act1', { recursive: true });
-writeFileSync('godot/assets/act1/quest610.json', JSON.stringify({
+if (!NAMED) writeFileSync('godot/assets/act1/quest610.json', JSON.stringify({
   switches: { quests610: QUESTS610.on, f9Lairs: F9_LAIRS.on, colossus: COLOSSUS.on, pillars: PILLARS.on, holdWaves: HOLD_WAVES.on, altarGoes: ALTAR_GOES.on, hallway: HOLD_HALLWAY.on, questMarks: QUEST_MARKS.on, speakNew: SPEAK_NEW.on, speakReturn: SPEAK_RETURN.on, muster: MUSTER.on, arrivals: ARRIVALS.on },
   hold: { tune: HOLD_TUNE, waves: HOLD_WAVES, make: WAVE_MAKE, loot2: { on: LOOT2.on, hold: LOOT2.hold, dust: LOOT2.dust, gold: LOOT2.gold }, hallway: HOLD_HALLWAY },
   arrivals: ARRIVALS,
@@ -140,4 +150,4 @@ writeFileSync('godot/assets/act1/quest610.json', JSON.stringify({
   marks: { secs: QUEST_MARKS.secs, where: SPEAK_WHERE, back: SPEAK_BACK, rune: RUNE_FINE, colors: RUNE_COLORS, hot: RUNE_HOT, flash: RUNE_FLASH, mark: RUNE_MARK },
   dust: { color: MELD_DUST_COLOR, fps: DUST_FPS, spill: SPILL_SECS, whirl: WHIRL_SECS },
 }, null, 1));
-console.log('act1/quest610.json: the words and numbers');
+if (!NAMED) console.log('act1/quest610.json: the words and numbers');

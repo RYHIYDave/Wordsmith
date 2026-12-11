@@ -63,8 +63,9 @@ const hold = opt('hold', null) === null ? null : Number(opt('hold', '0'));
 const suffix = opt('suffix', '');
 // (--name floor3v4_n1: A FLOOR LAID NEW ON EACH VISIT, godot/scripts/new_floor.gd: another laying of a floor, written under a name of its
 // own; its layout held against godot/assets/<name>/layout.json. tools/godot_new_floors.mjs)
+// (with --hold n, the stronghold's hall of that laying: <name>_hold<n>, as holds.gd asks for it)
 const named = opt('name', null);
-const name = named ? named : depth === 0 ? 'town' : depth === -1 ? `camp${suffix}` : depth === -2 ? 'practice' : depth === -3 ? 'rim' : depth === -4 ? 'final' : hold !== null ? `floor${depth}${suffix}_hold${hold}` : `floor${depth}${suffix}`;
+const name = named ? (hold !== null ? `${named}_hold${hold}` : named) : depth === 0 ? 'town' : depth === -1 ? `camp${suffix}` : depth === -2 ? 'practice' : depth === -3 ? 'rim' : depth === -4 ? 'final' : hold !== null ? `floor${depth}${suffix}_hold${hold}` : `floor${depth}${suffix}`;
 const seed = Number(opt('seed', '1'));
 const N = Number(opt('samples', '120'));
 const pageFile = path.resolve(ROOT, opt('page', 'dist/godot_rec.html'));
@@ -106,11 +107,18 @@ await settled();
 if (depth === -1 && suffix === 'clear') await page.evaluate(() => { window.__dbg.cityTownClear.on = true; });
 // (the map-maker's switches the Godot game lays its floors with, as tools/godot_switches.ts puts them on for the export: WS_OPEN_ROOMS=1,
 // WS_LONGER=3,4,5, WS_LEVELS2=1, WS_CELL_ROW=1; the page's own, src/main.ts dbg.mapSwitches)
-const mapSw = { open: process.env.WS_OPEN_ROOMS === '1', levels2: process.env.WS_LEVELS2 === '1', cellRow: process.env.WS_CELL_ROW === '1', longer: (process.env.WS_LONGER ?? '').split(',').filter(Boolean).map(Number) };
-if (mapSw.open || mapSw.levels2 || mapSw.cellRow || mapSw.longer.length) {
+// (WS_LOOKOUT_ART=1: THE LEDGE ROAD'S LOOKOUTS DRESSED, game/longer_floors.ts LOOKOUT_ART, as the Godot game shows floor 7 laid longer
+// (main.gd LOOKOUT_ART): its lookouts' own dressing and each one's view of the town below in the sky, <name>_skyview<k>.png and
+// <name>_skymist<k>.png. A laying of floor 7 is recorded so, under its own name: tools/godot_new_floors.mjs)
+const mapSw = { open: process.env.WS_OPEN_ROOMS === '1', levels2: process.env.WS_LEVELS2 === '1', cellRow: process.env.WS_CELL_ROW === '1', longer: (process.env.WS_LONGER ?? '').split(',').filter(Boolean).map(Number), lookoutArt: process.env.WS_LOOKOUT_ART === '1' };
+if (mapSw.open || mapSw.levels2 || mapSw.cellRow || mapSw.longer.length || mapSw.lookoutArt) {
   const ok = await page.evaluate((m) => {
     const S = window.__dbg.mapSwitches;
     if (!S) return false;
+    if (m.lookoutArt) {
+      if (!window.__dbg.lookoutArt) return false;
+      window.__dbg.lookoutArt.on = true;
+    }
     if (m.open) S.openRooms.on = true;
     if (m.levels2) S.levels2.on = true;
     if (m.cellRow) S.cellRow.on = true;
@@ -142,7 +150,8 @@ console.log(`${name}: ${where.w}x${where.h}, ${ready.props} props, ${ready.doors
 
 // (is this the level the Godot side has laid out? tools/godot_export.ts, the same seed: its tiles, doors and props held to it)
 {
-  const layoutFile = path.resolve(ROOT, `godot/assets/${depth <= 0 || named ? name : `floor${depth}${suffix}`}/layout.json`);
+  const layName = named ? named : depth <= 0 ? name : `floor${depth}${suffix}`;
+  const layoutFile = path.resolve(ROOT, `godot/assets/${layName}/layout.json`);
   if (fs.existsSync(layoutFile)) {
     const lay = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
     let hash = 0;
@@ -151,8 +160,8 @@ console.log(`${name}: ${where.w}x${where.h}, ${ready.props} props, ${ready.doors
     // (the camp's layout lists every piece of it, the floors' only their chests, barrels, urns and levers: held to its tiles alone)
     const props = depth === -1 || depth <= -3 ? ready.sig.props : (lay.props ?? []).map((p) => `${p.i}:${p.kind}:${p.tx}:${p.ty}`);
     const same = hash === ready.sig.tiles && JSON.stringify(doors) === JSON.stringify(ready.sig.doors) && JSON.stringify(props) === JSON.stringify(ready.sig.props);
-    console.log(same ? '  the same level as godot/assets/' + name + '/layout.json (tiles, doors, chests, barrels, urns and levers)' : `  !! NOT the level in godot/assets/${name}/layout.json: tiles ${hash === ready.sig.tiles ? 'the same' : 'differ'}, doors ${JSON.stringify(doors) === JSON.stringify(ready.sig.doors) ? 'the same' : 'differ'}, props ${JSON.stringify(props) === JSON.stringify(ready.sig.props) ? 'the same' : `differ (${props.length} against ${ready.sig.props.length})`}`);
-  } else console.log(`  (no godot/assets/${name}/layout.json to hold it against)`);
+    console.log(same ? '  the same level as godot/assets/' + layName + '/layout.json (tiles, doors, chests, barrels, urns and levers)' : `  !! NOT the level in godot/assets/${layName}/layout.json: tiles ${hash === ready.sig.tiles ? 'the same' : 'differ'}, doors ${JSON.stringify(doors) === JSON.stringify(ready.sig.doors) ? 'the same' : 'differ'}, props ${JSON.stringify(props) === JSON.stringify(ready.sig.props) ? 'the same' : `differ (${props.length} against ${ready.sig.props.length})`}`);
+  } else console.log(`  (no godot/assets/${layName}/layout.json to hold it against)`);
 }
 // (under the open sky, floors 6 and down: where a view from where he can stand reaches; the open ground's pieces no view
 // reaches are not painted, and what else is out of every view is let go of once the frames are taken: tools/godot_rec/page.js
@@ -231,7 +240,7 @@ if (Object.keys(sum.odd).length) console.log('  not brought over: ' + Object.ent
 let variants = {};
 let waypoint = null;
 if (!args.includes('--still') && hold === null) {
-  const layoutFile = path.resolve(ROOT, `godot/assets/${depth <= 0 ? name : `floor${depth}`}/layout.json`);
+  const layoutFile = path.resolve(ROOT, `godot/assets/${depth <= 0 ? name : named ?? `floor${depth}`}/layout.json`);
   const layout = fs.existsSync(layoutFile) ? JSON.parse(fs.readFileSync(layoutFile, 'utf8')) : null;
   // (the lengths of the films, as the game has them: game/ways.ts; game/temple_door.ts TEMPLE_TIMES; game/quests15.ts CRANK_TIMES)
   // (and the descent's way on, floors 6 to 10: game/ways.ts ONWARD secs)

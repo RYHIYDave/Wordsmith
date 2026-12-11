@@ -218,15 +218,131 @@ How long the game took to lay a made laying (this machine, busy): floor 4 1.1 to
 **The pictures**: `newfloor/floor4_four_layings.png`, `floor5_four_layings.png` (with floor 4's strongbox and floor 5's keybearers,
 heaps and shaft marked), and `floor4_new.png`, `floor5_new.png` (a new laying of each in the game).
 
+## 7c. Floor 9: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor9-layings` with `node tools/godot_new_floors.mjs 9 --seeds 601,1101,1701` (part 9's tools: the export,
+the stronghold, the look and the stronghold's hall recorded in a browser). Seeds screened widely first (101 to 2001, every 100th): 13
+of 20 fit; the others had two strongholds and two yards (today's one), no troll chieftain, or too few monsters. The three taken are maps
+of their own (different sizes and tiles).
+
+| Floor | Laying | Seed | Map | Ground | Monsters | Chests | On disk | Made in |
+|---|---|---|---|---|---|---|---|---|
+| 9, the Pinewood | `floor9` (today's) | 1 | 187 by 142 | | 347 | 3 | 27 MB | |
+| | `floor9_n1` | 601 | 190 by 137 | 4,009 | 342 | 2 | 27.1 MB | 350 s |
+| | `floor9_n2` | 1101 | 189 by 153 | 4,174 | 333 | 2 | 28.9 MB | 334 s |
+| | `floor9_n3` | 1701 | 199 by 114 | 4,030 | 332 | 3 | 26.1 MB | 282 s |
+
+The three came to **82 MB** unshrunk (the look's ground blocks most of it). **Packed** (part 10, `python3 tools/new_floor_pack.py floor9`,
+after `build/floor-each-visit-3` was merged in): 81.8 MB to **21.8 MB** (`floor9_n1` 27.0 to 7.0 MB, 10 files the same as another's;
+`floor9_n2` 28.8 to 7.9 MB, 2; `floor9_n3` 26.0 to 6.9 MB, 4), measured as the packing tool measures, before the `.webp.import` files.
+Packed, the check is again 16 of 16 OK, each laying's line "packed", and every laying met in the game (`floor9_n1`, the one with
+the most files kept once, laid in 0.80 s); the in-game picture of `floor9_n2` the same ground, stream, bridges and pines as before
+packing.
+
+**The check, `--only=newfloor --nffloors=9`: 16 of 16 OK** (11 Dec 2026). Floor 9 is now in the check (`check_new_floor.gd` FLOORS):
+- with the switch off, come onto twice, today's exactly;
+- four layings, today's first, each with its files, its land, its stronghold and the stronghold hall's look, the floor's pieces as
+  today's, tiles of its own;
+- with it on, six visits: never the same laying twice running, all four met; he stands on ground; reached on foot from where he comes
+  in: the Hollow Stag, the waypoint, the chieftain's camp with the troll chieftain in it, the mist wolf's glade with the mist wolf in
+  it, the stronghold's gate's foot, altar, guards' places and yard, and through its gate its hall from where he comes in to its fight;
+  every chest; every monster;
+- the save keeps the laying, and a game brought back onto it is laid the same.
+
+How long the game took to lay a laying (this machine): 0.66 to 0.98 s.
+
+**The pictures**: `docs/mockups/newfloor/floor9/floor9_four_layings.png` (the stronghold's gate, the side bosses with their camp and
+glade marked; `tools/new_floor_sheet.py` now fits an open floor to its ground) and `floor9_new.png` (`floor9_n2` in the game).
+
 ## 8. What is left for the other floors
-- **Floors 6 to 10** (the open ground): their tools are more (`godot_holds.ts` and `godot_boss_ground.ts` take only
-  `WS_OUT_SUFFIX`, not a name of their own yet; the strongholds' halls are recorded each with `--hold`; floor 7's lookouts' look; floor
-  9's lairs; floor 10's stone and jetty); the screen must hold their special places (part 1). Disk is the real question here: 10 to
-  26 MB a laying.
+- **Floors 6 to 10** (the open ground): the tools are ready (part 9); their layings are to be made. Disk is the real question here:
+  10 to 26 MB a laying.
 - **Floors 11 to 20** (the city, the High City): the same, with their quest pieces (the jars, the captain, the songbird) in the screen.
 - **The endless levels** are floors laid again: with the switch on they take a laying too (nothing more to do).
-- **Making the looks smaller** before many layings go in (part 5).
+- **Making the looks smaller** before many layings go in: done, part 10.
 - **His yes**: pictures first. The sheets and shots are in the scratchpad's `newfloor/`.
+
+## 9. Floors 6 to 10: how an open floor's laying is made
+
+Branch `build/floor-tools-outdoor` (from `build/floor-each-visit-2`): the tools only; no laying is made or listed there.
+
+**One command a floor**, as for floors 1 to 5: `WS_CHROME=/usr/bin/google-chrome node tools/godot_new_floors.mjs <6 to 10> --seeds a,b,c`
+(or `--count 3 --from 101`; `--screen` only says which seeds fit), the page built first (`node tools/build_to.mjs
+dist/godot_rec.html`), then `godot --headless --path godot --import`. Each laying `<today's>_n<k>` is made by:
+
+| Step | Tool | What it writes |
+|---|---|---|
+| its files | `godot_export.ts <seed> <N>` with `WS_OUT_NAME` | `assets/<name>/layout.json`, `monsters.json`, `ground.*`, `land.json` |
+| its strongholds | `godot_holds.ts <seed>` with `WS_OUT_NAME` (only that floor; `act1/quest610.json` left alone) | `holds.json` (floor 7's eyrie's edge, floor 10's obelisks with it) |
+| its boss's ground | `godot_boss_ground.ts <seed> <N>` with `WS_OUT_NAME`, where today's floor has a `boss.json` (not floor 9) | `boss.json` |
+| its look | `godot_record.mjs <N> --seed <seed> --name <name>` | `looks/<name>*`, the ground in blocks `<name>_g_*`; floor 7's sky |
+| each stronghold's hall | `godot_record.mjs <N> --seed <seed> --name <name> --hold <n>`, one for each of today's strongholds | `looks/<name>_hold<n>*` |
+
+- **The switches** each floor is laid with, as today's (the tool gives them): 6 `WS_LONGER=6`, 7 `WS_LONGER=7`, 8 `WS_LONGER=8`, 10
+  `WS_LONGER=10` (each with `WS_OUT_SUFFIX=v3`; 7, 8 and 10 bring the remade floors with them); 9 none. Today's: `floor6v3`,
+  `floor7v3`, `floor8v3`, `floor9`, `floor10v3`.
+- **Floor 7's lookouts**: its look is recorded with THE LOOKOUTS DRESSED (`WS_LOOKOUT_ART=1`: the recorder puts the page's
+  `dbg.lookoutArt` on), under the laying's own name, with each lookout's view of the town below (`<name>_skyview<k>.png`,
+  `<name>_skymist<k>.png`) and the sky (`<name>_sky.png`, `_skytown.png`). The game shows today's floor 7 dressed
+  (`floor7v3_lookouts`, main.gd `look_of`); a laying has only that look, dressed, so `look_of` gives its own name and it is right.
+- **Floor 9's lairs** (the chieftain's camp, the mist wolf's glade) are the map-maker's own with `F9_LAIRS` on (as it is in the
+  game): laid, dressed and recorded with the rest.
+- **Floor 10's stone and jetty**: the stone's middle and the landing in `layout.json` (`stone`, `landing`), the obelisks in
+  `holds.json`, the Colossus's ground in `boss.json`: all by the steps above.
+- **The same files as today's floor**: what today's has not is left out (`land.json` on floors 7 and 10, as before); what it has and
+  the laying has not stops the tool.
+- **The bosses and named ones as today's** (`godot_export.ts`, for any `WS_OUT_NAME` on floors 6 to 10): the boss, floor 6's
+  Foreman, floor 9's troll chieftain and mist wolf keep every bit of today's record (words, life, blows, pay) but where each
+  stands, his number, his pack and his rules' own `a1`. (Floor 9 is no longer floor: before this, its layings rolled a boss of
+  their own.)
+- **The screen** (`tools/new_floor_screen.ts`) lays today's floor again by its seed first, held to its tiles (the switches as it was
+  made with), and asks of each seed, beside parts 2 and 7b: the same kind of ground, as many start, boss, side, lair and yard areas
+  (the way's own as its size wants), as many strongholds and lookouts, the same named ones; and each reached on foot from where he
+  comes in: **6** the carvers' floor with the Foreman in it, the spoil pit, the quarry's lookout; **7** the three lookouts; **8** the
+  second hollow (the lair grown last); **9** the chieftain's camp with the troll chieftain in it, the mist wolf's glade with the mist
+  wolf in it; **10** the landing, then from where he is set down on the jetty the stone's middle and far corners and the jetty's end,
+  the Colossus by his stone, the way on, and the sunken shrine (the side area grown last); **every stronghold** its gate's foot, its
+  altar, its guards' places, its yard, and through its gate its hall from where he comes in to where its fight stands. Today's
+  seed passes everything on every floor but "today's floor itself". Seeds 101 to 105: floor 6 all five fit, each a map of its
+  own; floor 7 all fit but 101 to 103 lay one map (as floor 5's, neighbouring seeds often lay the same map: the tool keeps one of
+  each, so screen widely, `--count 3` takes 20 at a time); floor 8 all five one map; floor 9 101 to 103 fit, 104 and 105 have two
+  strongholds (today's one); floor 10 all five fit.
+
+- **Proved on one laying** (11 Dec 2026, not kept: the layings are made on `build/floor-each-visit-3`): `godot_new_floors.mjs 6 --seeds
+  101` made `floor6v3_n1` in 296 s (its files 0.8 MB, its look and its stronghold's hall 9.9 MB), the boss and the Foreman as
+  today's; the look "the same level" as its layout. In the game (`--newfloor=1`) the second visit to floor 6 laid it: its files, look
+  and tiles the laying's, he on ground, its land with the quarry's places, its boss's ground, its hall's look, the Unfinished (life
+  4,320) and the Foreman there; pictures at the start, the carvers' floor and the spoil pit, in the quarry's own look.
+
+## 9b. Floor 8: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor8-layings` with `WS_CHROME=/usr/bin/google-chrome node tools/godot_new_floors.mjs 8 --seeds 1000,1300,1400`
+(seeds screened 100 apart, 200 to 1500: 12 of 14 fit, each a map of its own; 800 and 1500 too many monsters). The three nearest
+today's size were kept. Their looks are NOT yet made smaller (the shrink, `build/floor-each-visit-3`, had not landed).
+
+| Laying | Seed | Map | Ground | Monsters | Chests | The Cantor's hall (rx by ry, cells inside) | On disk | Made in |
+|---|---|---|---|---|---|---|---|---|
+| `floor8v3` (today's) | 1 | 329 by 259 | | 201 | 3 | 8 by 7, 443 | | |
+| `floor8v3_n1` | 1000 | 313 by 263 | 3,102 | 215 | 4 | 8 by 7, 444 | 12.5 MB | 290 s |
+| `floor8v3_n2` | 1300 | 338 by 210 | 2,990 | 205 | 3 | 8 by 7, 448 | 12.7 MB | 298 s |
+| `floor8v3_n3` | 1400 | 311 by 272 | 3,017 | 199 | 3 | 8 by 7, 477 | 12.5 MB | 198 s |
+
+The three added **37.7 MB** as made; packed (part 10, `python3 tools/new_floor_pack.py floor8v3`, merged from
+`build/floor-each-visit-3`) they are **8.3 MB** (n1 2.90, n2 2.75, n3 2.64 MB; 5, 14 and 18 files the same as another laying's kept
+once). Each keeps today's Cantor (his record, by the export) and his hall
+as today's: the same kind and size of ground (`boss.json`), so the choir (boss_shapes.gd CANTOR) sets its four chanters on its rim as
+on today's.
+
+**The check, `--only=newfloor`, now floors 1 to 5 and 8** (`--nffloors=8` for floor 8 alone: **16 of 16 OK** as made; packed, **20 of 20 OK**, each new laying's line
+"packed", 10 visits to lay all four, 462 to 636 ms). Floor 8 adds: each
+laying's strongholds file, land, boss's ground and its stronghold's hall look; its land's kind and areas, its strongholds' number and
+the Cantor's ground (kind, size) as today's; in the game, the Cantor in his ground, the second hollow, the stronghold's gate's foot,
+altar, guards' places and yard, and through its gate its hall from where he comes in to where its fight stands, every chest and
+monster, and laid in under 1.5 s (456 to 526 ms here). The visits now go on (up to 16) till every laying has been laid and looked at.
+
+**The pictures**: `docs/mockups/newfloor/floor8/floor8_four_layings.png` (the sheet now shows an open floor's ground and the rock beside
+it, not its whole box; the stronghold's gate and hall, the second hollow marked) and `floor8_new.png` (`floor8v3_n2` in the game, in
+the canyon's own repainted look).
 
 ## 10. The layings packed small
 
@@ -282,3 +398,84 @@ look sheet.
   differ from each other (80 of 100 the same between the two): a monster that came in after the others were hidden, loot from a
   chest he stood by; two of the 9 are of today's floor 3, which packing does not touch. Floors, walls and everything of the look
   the same.
+
+## 11. Floors 6 and 7: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor-each-visit-3` with the tools of part 9 (`node tools/godot_new_floors.mjs 6 --count 3 --from 101`,
+the same for 7), each packed by the tool as it finished (part 10). Floors 8, 9 and 10 are being made by other workers from this branch.
+
+| Floor | Laying | Seed | Map | Ground | Monsters | Chests | On disk, packed (before) | Made in |
+|---|---|---|---|---|---|---|---|---|
+| 6, the Quarry | `floor6v3` (today's) | 1 | 223 by 134 | | | | | |
+| | `floor6v3_n1` | 101 | 220 by 143 | 4,673 | 244 | 4 | 2.6 MB (10.9) | 191 s |
+| | `floor6v3_n2` | 102 | 192 by 156 | 4,594 | 244 | 5 | 2.5 MB (10.5) | 215 s |
+| | `floor6v3_n3` | 103 | 183 by 163 | 4,471 | 244 | 4 | 2.2 MB (10.4) | 180 s |
+| 7, the Ledge Road | `floor7v3` (today's) | 1 | 419 by 245 | | | | | |
+| | `floor7v3_n1` | 101 | 330 by 361 | 3,056 | 290 | 6 | 5.5 MB (19.9) | 370 s |
+| | `floor7v3_n2` | 104 | 423 by 245 | 2,899 | 245 | 6 | 4.9 MB (19.0) | 333 s |
+| | `floor7v3_n3` | 105 | 442 by 235 | 2,851 | 269 | 6 | 5.1 MB (19.2) | 427 s |
+
+The six add **23.2 MB** to the repository with their `.import` files (packed: 22.4 MB of files where they were 90.0 MB; the table
+leaves out the `.import` files) and **25.1 MB** to the app (data as stored, pictures as Godot's textures of them). On floor 6 every seed from 101 to
+120 fit; on floor 7 seeds 101 to 103 lay one map, so 101, 104 and 105.
+
+**The check, `--only=newfloor`, now every floor with layings in the list** (11 Dec 2026, floors 1 to 7: **106 of 106 OK**; floors 6 and 7 alone 31 of 31). For the open floors,
+beside what parts 7 and 7b say of every floor:
+- each laying's files and look, and every picture its look names (its sheets, its ground's blocks, floor 7's sky and the lookouts'
+  views), each stronghold's hall's look; each laying packed;
+- its pieces as today's: as many strongholds, its land of today's kind (floor 6's quarry with its carvers' floor, spoil pit and
+  lookout), its boss's ground, floor 7's sky with three lookouts' views;
+- in the game, six visits each: the boss (the Unfinished, the Queen) there and reached, the waypoint, each stronghold's gate and
+  altar reached and its hall's look there, the boss's ground laid; floor 6's carvers' floor with the Foreman in it, the spoil pit and
+  the quarry's lookout reached; floor 7's sky and its three lookouts' views; every chest and monster reached; the save keeps the
+  laying. How long the game took to lay one: floor 6 0.44 to 0.50 s, floor 7 0.38 to 0.50 s.
+
+**The pictures**: `newfloor/floor6_four_layings.png`, `floor7_four_layings.png` (the strongholds' gates and altars and the quarry's
+places marked), and `floor6_new.png`, `floor7_new.png` (a new laying of each in the game).
+
+## 12. Floor 10: three layings made, each with its own wide walkways
+
+Branch `build/floor10-layings` (from `build/floor-tools-outdoor`, with `build/floor10-walkways` merged in: THE FEN'S WALKWAYS
+REMADE, on; then `build/floor-each-visit-3`, the packing, merged in). The owner's words for floors 6 to 10, 11 Dec 2026: “Yes,
+shrink, then 3 each (Recommended)”.
+
+Made with `WS_CHROME=/opt/pw-browsers/chromium node tools/godot_new_floors.mjs 10 --seeds 1901,1001,1601`, then `--seeds 1301`.
+The seeds were screened far apart (101, 401, 701, ... 2201: all eight fit, each a map of its own); those kept are the nearest to
+today's shape (701 laid a 583 by 95 strip). Seed 1001 was made and taken out again: on one of its walkways (23), at a sharp bend,
+the painted deck's far edge fell up to 0.8 tiles short of the ground (planks fanned out round the bend, leaving water-looking
+notches he can walk on); seed 1301 was made in its place (`floor10v3_n4`; there is no `_n2`).
+
+**Each laying has its own walkways**: `tools/godot_f10_walkways.ts` now takes a laying (`WS_OUT_NAME`, its seed) and the floor 10
+tool runs it after the boss's ground, writing `assets/<name>/walkways.json` and `walkways/w<NN>.png`. Today's walkways made again by
+it come out byte for byte the same. The game lays a laying's walkways from its own folder (f10_walkways.gd `lay(map, dir)`,
+`dress`), reading them through packed.gd.
+
+| Laying | Seed | Map | Ground | Monsters | Chests | Walkways | Made in | Unpacked | Packed |
+|---|---|---|---|---|---|---|---|---|---|
+| `floor10v3` (today's) | 1 | 512 by 214 | 2,426 | 228 | 5 | 33 | | | |
+| `floor10v3_n1` | 1901 | 468 by 274 | 2,544 | 232 | 5 | 33 | 516 s | 26.4 MB | 6.6 MB |
+| `floor10v3_n3` | 1601 | 458 by 298 | 2,464 | 217 | 4 | 33 | 283 s | 26.5 MB | 6.3 MB |
+| `floor10v3_n4` | 1301 | 486 by 288 | 2,468 | 220 | 5 | 33 | 347 s | 26.7 MB | 6.2 MB |
+
+(Sizes in the repository with their `.import` files; packing alone, without them: 79.6 MB to 18.4 MB.) **The three add 19.1 MB
+packed (80.4 MB unpacked).** The packer (`tools/new_floor_pack.py`) now also packs a laying's own folder one level down (floor
+10's `walkways/`).
+
+**The check, `--only=newfloor`, now floors 1 to 5 and 10** (`--nffloors=10`: 16 of 16 OK, 11 Dec 2026, after packing). Floor 10's
+own: with the switch off, today's; four layings, each with its files, look, strongholds' halls' looks, boss's ground and walkways
+(every picture), each packed; six visits, each a laying other than the last, laid in 0.90 to 1.00 s; the map as laid (its layout's
+tiles with its walkways' ground and water made over: `_laid`); he on ground; reached on foot: the waypoint, the landing, the
+sunken shrine (the side area grown last), each stronghold's gate, altar and guards' places and, through its hall, its fight; from
+where the landing sets him down on the jetty: the stone's middle, far corners, the jetty's end and the way on; the Colossus by his
+stone (in the water, so not asked on foot); every chest and every other monster; its own 33 walkways laid and drawn; the save keeps
+the laying and a game brought back lays it again.
+
+**`--only=f10walk` takes a laying** (`--f10laying=floor10v3_n1`). Each laying's 33 walkways: every run by the hero (stick and path,
+both ways) and by monsters of three sizes goes across, each at least 3.98 tiles wide. A few are marked WRONG for one thing only, a
+point where the painted deck's edge lies 0.26 to 0.28 tiles from the ground's edge (the check allows 0.25): `_n1` 37 of 40
+(walkways 07, 26, 29, the deck drawn short by a plank's end), `_n3` 39 of 40 and `_n4` 39 of 40 (one each, the deck drawn a little
+wider than its ground). Seen in the pictures they do not show.
+
+**The pictures**: `docs/mockups/newfloor/floor10/floor10_four_layings.png` (the four from above, with the walkways, the stone and
+jetty, the landing, the strongholds' gates and the shrine marked: `tools/new_floor_sheet.py floor10v3`) and `floor10_new_ingame.png`
+(`floor10v3_n1`, packed, in the game).

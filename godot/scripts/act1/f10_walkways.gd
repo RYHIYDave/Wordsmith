@@ -22,6 +22,8 @@ extends Node2D
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Iso := preload("res://scripts/iso.gd")
+## (a laying's files packed small, A FLOOR LAID NEW ON EACH VISIT: read as they were)
+const Packed := preload("res://scripts/packed.gd")
 
 ## THE SWITCH (pictures first: off until his yes)
 const F10_WALKWAYS := true
@@ -40,7 +42,7 @@ static func file_of(dir: String) -> String:
 
 ## Whether a floor laid from `dir` has its walkways remade: the switch, floor 10, and the file there.
 static func wanted(map: FloorMap, dir: String) -> bool:
-	return on() and map != null and map.depth == 10 and FileAccess.file_exists(file_of(dir))
+	return on() and map != null and map.depth == 10 and Packed.has(file_of(dir))
 
 
 ## THE WALKWAYS' GROUND, kept on the floor (map.walkways): what the fence, the flow and his step go by.
@@ -183,7 +185,7 @@ class Ways extends RefCounted:
 static func lay(map: FloorMap, dir: String):
 	if not wanted(map, dir):
 		return null
-	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file_of(dir)))
+	var D: Dictionary = JSON.parse_string(Packed.text(file_of(dir)))
 	var W := Ways.new()
 	W.map = map
 	W.data = D
@@ -300,7 +302,7 @@ func _lay_pictures(dir: String) -> void:
 	sh.code = FOG_SHADER
 	for w in ways.data["walks"]:
 		var s := Sprite2D.new()
-		s.texture = load(dir + "/" + str(w["png"]))
+		s.texture = Packed.pic(dir + "/" + str(w["png"]))
 		s.centered = false
 		s.position = Vector2(float(w["at"][0]), float(w["at"][1]))
 		var m := ShaderMaterial.new()

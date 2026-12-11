@@ -23,6 +23,7 @@ extends RefCounted
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Iso := preload("res://scripts/iso.gd")
+const NewFloor := preload("res://scripts/new_floor.gd")
 
 var M
 var h
@@ -56,6 +57,16 @@ func run(main, hero, d: String) -> void:
 	await _go(10)
 	_off_same()
 	var wide := _find(["FPGPF"], 7.0, 10.5)
+	# (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd: a laying of the Fen may have no open water 7 to 10.5 tiles across with ground
+	# room enough on both sides (floor10v3_n1, _n4); then the Fen as today's is laid and its places looked for there)
+	if wide.is_empty() and NewFloor.on and M.files_of("floor10") != "floor10v3":
+		print("SHOOTOVER (no open water on %s: today's Fen laid instead)" % M.files_of("floor10"))
+		var lay: bool = NewFloor.on
+		NewFloor.on = false
+		await M.go_to("floor10", "down")
+		await _go(10)
+		NewFloor.on = lay
+		wide = _find(["FPGPF"], 7.0, 10.5)
 	var narrow := _find(["FPF"], 2.0, 3.3, 1.5)
 	var wall := _find(["FWF"], 4.0, 8.0)
 	# (THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, on: its lanes 4 tiles wide leave no pit 2 to 3 tiles across between its

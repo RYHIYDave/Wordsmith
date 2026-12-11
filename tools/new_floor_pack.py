@@ -33,6 +33,12 @@ def files_of(nm):
     d = os.path.join(ROOT, nm)
     if os.path.isdir(d):
         for f in sorted(os.listdir(d)):
+            # (a folder of its own, floor 10's walkways/: its files one level down, "*/walkways/w00.png")
+            if os.path.isdir(os.path.join(d, f)):
+                for g in sorted(os.listdir(os.path.join(d, f))):
+                    if os.path.isfile(os.path.join(d, f, g)):
+                        out["*/" + f + "/" + g] = os.path.join(d, f, g)
+                continue
             out["*/" + f] = os.path.join(d, f)
     looks = os.path.join(ROOT, "looks")
     for f in sorted(os.listdir(looks)):
