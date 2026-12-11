@@ -1296,6 +1296,9 @@ func _ready() -> void:
 		preload("res://scripts/fx_cloud.gd").ON = _arg("clouds2") == "1"
 	if _arg("defart") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_ART = false
+	# (THE FIRST BURN, TAUGHT AT THE ARMOURER: `--burntut=1` on for a run, `=0` off: loot.gd BURN_TUT, off till his yes to the pictures)
+	if _arg("burntut") != "":
+		Loot.BURN_TUT = _arg("burntut") == "1"
 	# (HIS CURSE THROWN, on at his yes to its pictures: `--curse=round` to run without it: heroes/warlock.gd CURSE_RANGED)
 	if _arg("curse") == "round":
 		preload("res://scripts/heroes/warlock.gd").CURSE_RANGED = false
@@ -1453,7 +1456,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -5235,6 +5238,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# MUSTER_QUEST, ALTAR_FIXES; check_muster_quest.gd)
 	if _arg("only") == "musterquest":
 		await load("res://scripts/check_muster_quest.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
+	if _arg("only") == "burntut":
+		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)

@@ -73,6 +73,8 @@ static func run_of(main) -> Dictionary:
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
 		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
 		"meldTaught": loot.meld_taught,
+		# (THE FIRST BURN, taught at the armourer's hand-in: "due" while it waits, "done" once seen or skipped: loot.gd BURN_TUT)
+		"burnTut": loot.burn_tut,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet fallen for him: act1/quarry_carvers.gd)
@@ -325,6 +327,8 @@ static func restore_run(main, s: Dictionary) -> void:
 		loot.meld_taught = s["meldTaught"] == true
 	else:
 		loot.meld_taught = loot.meld == "open" and melded_before(loot, s)
+	# (THE FIRST BURN, loot.gd BURN_TUT: a save from before it has not been shown it, and is not: its hand-in is behind it or not)
+	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true

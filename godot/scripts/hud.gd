@@ -83,6 +83,9 @@ var _over: Control
 var _wipe_job := {}
 var _flourishes: Array = []
 var _inv_button := Rect2()
+## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
+var _skip_button := Rect2()
+var _skip_what := ""
 ## (the flask's slot, game pixels: pressed, it drinks)
 var _flask := Rect2()
 ## (THE SKILL TREES: NEW TALENT, while a point waits to be spent: hud.ts; pressed, the gear screen on TALENTS)
@@ -179,6 +182,8 @@ func claims(p: Vector2) -> bool:
 	p -= position / 2.0
 	if _inv_button.has_point(p) or _talent_button.has_point(p) or _flask.has_point(p) or _level_button.has_point(p) or _use_button.has_point(p):
 		return true
+	if _skip_button.has_point(p):
+		return true
 	if main != null and not main._in_fight():
 		for r in _plates:
 			if r.has_point(p):
@@ -206,6 +211,12 @@ func _input(e: InputEvent) -> void:
 	if main == null or hero == null or not hero.alive or get_tree().paused or main._inv == null:
 		return
 	var p: Vector2 = _here(e.position)
+	# (SKIP under the banner: its lesson over, guide.gd skip)
+	if _skip_button.has_point(p):
+		main.guide.skip(_skip_what)
+		_skip_button = Rect2()
+		get_viewport().set_input_as_handled()
+		return
 	if _inv_button.has_point(p):
 		main._inv.toggle()
 		get_viewport().set_input_as_handled()
@@ -447,6 +458,21 @@ func _arrow(x: float, y: float, c: Color) -> void:
 		for i in rows.size():
 			var k: float = i + 1 + bob
 			_rect(x + rows[i][0] + pass_[0], y - k + pass_[1], rows[i][1] - rows[i][0] + 1, 1, pass_[2])
+
+
+## The same arrow pointing up at (x, y) from under it (guide.gd point_arrow `up`).
+## A dark ring all round it first, and a size bigger than the down arrow, so that it reads over the log's lines under the button.
+func _arrow_up(x: float, y: float, c: Color) -> void:
+	var bob := roundf(absf(sin(_t * 5.0)) * 3.0)
+	var rows := [[0, 0], [-1, 1], [-2, 2], [-3, 3], [-4, 4], [-1, 1], [-1, 1], [-1, 1], [-1, 1]]
+	var passes := []
+	for d in [[-1.0, 0.0], [1.0, 0.0], [0.0, -1.0], [0.0, 1.0], [1.0, 1.0]]:
+		passes.append([d[0], d[1], P["ink"]])
+	passes.append([0.0, 0.0, c])
+	for pass_ in passes:
+		for i in rows.size():
+			var k: float = i + 1 + bob
+			_rect(x + rows[i][0] + pass_[0], y + k - 1 + pass_[1], rows[i][1] - rows[i][0] + 1, 1, pass_[2])
 
 
 ## hud.ts tickBox: a small box, ticked or empty.
@@ -728,6 +754,15 @@ func _draw() -> void:
 			_box(lx - k, btn_y - k, iw + 2 * k, btn_h + 2 * k, Color(T["accent"], a), Color(T["accent"], a))
 	_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
 	_inv_button = Rect2(lx, btn_y, iw, btn_h)
+	# (THE FIRST BURN, guide.gd point 4: the prompt pointing at the INVENTORY button, as at the flask: its edge lit as it pulses, and
+	# the guide's arrow under it pointing up at it, there being no room over it)
+	if main != null and int(main.guide.point) == 4:
+		if pulse:
+			_rect(lx, btn_y, iw, 1, T["accent"])
+			_rect(lx, btn_y + btn_h - 1, iw, 1, T["accent"])
+			_rect(lx, btn_y, 1, btn_h, T["accent"])
+			_rect(lx + iw - 1, btn_y, 1, btn_h, T["accent"])
+		_arrow_up(lx + floorf(iw / 2.0), btn_y + btn_h + 1, T["accent"])
 	if lv_points > 0:
 		# (its rim cyan, breathing with the glow)
 		var rim := Color(T["accent"], 0.7 + 0.3 * sin(_t * 4.0))
@@ -819,6 +854,7 @@ func _draw() -> void:
 	# Curse's hidden by it, the bug hunt's third round found)
 	var card_up := not floor_card.is_empty()
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not get_tree().paused and not card_up
+	_skip_button = Rect2()
 	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up else {}
 	if card_up and main != null:
 		main.guide.gesture = {}
@@ -1557,6 +1593,14 @@ func _banner(b: Dictionary, W: float) -> void:
 			_text(r[2], cx, y + (1.0 if r[5] == "sub0" else 0.0), T["text"], {"align": "center", "font": r[4], "shadow": P["ink"]})
 		y += r[0]
 	_notice_end = by + bh
+	# (SKIP: its lesson may be skipped, guide.gd skip; a small plain button under the banner's right end, as wide as a finger wants)
+	if str(b.get("skip", "")) != "":
+		var sh := 14.0 if _touching() else 11.0
+		var sw := maxf(_width("SKIP", "small") + 14.0, 40.0 if _touching() else 0.0)
+		_skip_button = Rect2(bx + bw - sw, by + bh + 2.0, sw, sh)
+		_skip_what = str(b["skip"])
+		_button(_skip_button.position.x, _skip_button.position.y, sw, sh, "SKIP", true, false, _skip_button.has_point(_here(get_viewport().get_mouse_position())))
+		_notice_end = _skip_button.end.y
 
 
 ## (hud.ts drawBanner, its lines: QUESTS610's hunt, ui/guide.ts huntBanner) A line for each thing to do: to do, a tick box, what
