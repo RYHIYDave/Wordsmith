@@ -18,7 +18,7 @@ import type { ActorArt, AnimSet } from '../art/actor_types';
 
 export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   // (the proof of the plumbing: the skeleton, art/monster_bones.ts makeSkeletonArt, its frontL and backL painted turned)
-  // skeleton: 4,
+  skeleton: 4,
   // --- floors' workers: your lines below, one a figure ---
   // --- floors 17 to 20 and the endless floors (art/facings_f17.ts; docs/mockups/facings/f17-20/) ---
   // (floor 17, the Masque: the footmen; the twelve dancers, six rooms' ladies and gentlemen; the Silent Order, its armed (19) and
