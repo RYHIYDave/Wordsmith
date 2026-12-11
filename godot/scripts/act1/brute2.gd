@@ -14,8 +14,9 @@ extends RefCounted
 static var BRUTE_REDRAW := true
 ## THE BRUTES' PACK LEADER (figure "chieftain", the brutes' leader on floors 3 and 4; not floor 9's Troll Chieftain, act1/warchief.gd),
 ## redrawn from the same troll, bigger, crowned in antlered bone, a war banner on his back (art/brute2_moves.ts CH_CLIPS; baked by
-## CHIEF=1 tools/godot_bake_brute2.ts into assets/monsters/chief4.*). OFF (pictures first) until he has seen him and said yes.
-static var LEADER_REDRAW := false
+## CHIEF=1 tools/godot_bake_brute2.ts into assets/monsters/chief4.*). ON at his word: shown his films, 11 Dec 2026, asked whether
+## he should go into his build, “Yes, put him in (Recommended)”.
+static var LEADER_REDRAW := true
 ## (for a check only: drawn so though he has not every list yet; what he lacks is shown as his stand)
 static var PARTIAL_OK := false
 ## (the figure he is drawn from with the switch on)
