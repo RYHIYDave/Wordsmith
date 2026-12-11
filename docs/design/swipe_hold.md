@@ -155,3 +155,14 @@ and a row is added:
 - `godot/scripts/heroes/kit.gd` `roll_busy`, `roll_breaks` (the Brawler's own in `brawler.gd`).
 - `godot/scripts/talents.gd` `ROLL_TWIGS`; `godot/scripts/hud.gd` the button's words.
 - The check: `godot/scripts/check_swipehold.gd`, `--only=swipehold`; its pictures, `--only=swipeholdfilm`.
+- HIS TRY SWITCH (his pick, 11 Dec 2026: "Yes, add a try switch (Recommended)"): a row in the pause panel, `TRY: SWIPE+HOLD  OFF`
+  or `ON` (`minimap.gd`), over the ATTACKS row, with a finger, a mouse or a controller. Tapped, it turns at once (`main.gd`
+  `flip_swipehold`): the gesture, A and Space, the roll, the stones in the trees, the HUD's and the guide's words, the pause panel's
+  table (ROLL swipe, EVADE swipe + hold) and the fight guide's thumb (a flick, then kept down, the hold's ring filling round it:
+  `touch.gd` `_ghost` "flickhold"). Kept with the device in `user://touch.cfg` beside the ATTACKS switch; OFF as it comes;
+  `--swipehold=0/1` over it; a check run (`--shots`) is not held to what is kept.
+- A STONE TAKEN, THE SWITCH TURNED OFF: it sleeps (`talents.gd` `asleep`): kept in his list, out of the tree, doing nothing, its
+  point not counted and free to spend meanwhile, nothing hanging on it. On again it is back if a point is still free for it (`clean`
+  takes it last), else it goes and the point stays where he put it. No point is ever lost.
+- Its check: `--only=swipetry --phone=1266x585 --touch=1`; pictures `try_pause_off.png`, `try_pause_on.png`,
+  `try_guide_thumb_a/b/c.png`.

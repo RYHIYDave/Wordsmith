@@ -15,9 +15,41 @@
 ##     Shoulder Roll.
 ## OFF until he has tried it on his phone and seen its pictures (pictures first): `--swipehold=1` on for a run, `=0` off. Off, nothing
 ## changes: a swipe, A and Space are the swipe move as they were.
+## HIS TRY SWITCH (his pick, 11 Dec 2026: “Yes, add a try switch (Recommended)”): a row in the pause panel, TRY: SWIPE+HOLD OFF or
+## ON (minimap.gd), so that he can try it on his phone. Tapped, it turns at once (main.gd flip_swipehold) and is kept with the device,
+## as the ATTACKS switch is (touch.gd KEEP), so that it is as he left it when the app starts again (main.gd). OFF as it comes.
+## `--swipehold=0/1` is over it for a run; and the checks are not held to a choice kept on this machine (main.gd).
 extends RefCounted
 
 static var on := false
+
+const KEEP := "user://touch.cfg"
+
+
+## The try switch as kept with the device, false if never set.
+static func kept() -> bool:
+	var cf := ConfigFile.new()
+	return cf.load(KEEP) == OK and cf.get_value("try", "swipehold", false) == true
+
+
+## The try switch kept with the device, beside what else is kept there.
+static func keep(v: bool) -> void:
+	var cf := ConfigFile.new()
+	cf.load(KEEP)
+	cf.set_value("try", "swipehold", v)
+	cf.save(KEEP)
+
+
+## The switch as the game starts (main.gd): `--swipehold=0/1` if given; else as kept with the device, but never for a check run (one
+## with `--shots`), which is not held to a choice kept on this machine.
+static func at_start(arg: String, check_run: bool) -> bool:
+	if arg != "":
+		return arg == "1"
+	return not check_run and kept()
+
+
+static func label() -> String:
+	return "TRY: SWIPE+HOLD  ON" if on else "TRY: SWIPE+HOLD  OFF"
 
 ## THE THRESHOLDS, in game pixels (two screen pixels each, touch.gd) and milliseconds or seconds.
 ## (touch.gd's own, kept: a tap is lifted within 300 ms having moved under 10; a hold is kept down 250 ms having moved under 18)

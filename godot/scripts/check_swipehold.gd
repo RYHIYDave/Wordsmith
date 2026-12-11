@@ -14,6 +14,8 @@ const RollT := preload("res://scripts/roll.gd")
 const Iso := preload("res://scripts/iso.gd")
 
 var T  # touch.gd
+## (the word each line is printed under: SWIPEHOLD, or SWIPETRY for the try switch's check)
+var tag := "SWIPEHOLD"
 ## (the kinds the touch layer asked for in a gesture, in order, no repeats)
 var seen: Array = []
 
@@ -22,7 +24,7 @@ func _line(ok: bool, what: String) -> void:
 	n += 1
 	if not ok:
 		bad.append(n)
-	print("SWIPEHOLD %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
+	print("%s %02d %s: %s" % [tag, n, "OK" if ok else "WRONG", what])
 
 
 func _switch(on: bool) -> void:
@@ -661,3 +663,288 @@ func film(main, hero, d: String) -> void:
 		await _run(0.2)
 		_take(Talents.starting(c))
 	print("SWIPEHOLD FILM DONE")
+
+
+# =====================================================================================================================
+# HIS TRY SWITCH (--only=swipetry --shots=<dir>, best with --phone=1266x585 --touch=1): the row TRY: SWIPE+HOLD in the pause panel
+# (minimap.gd, main.gd flip_swipehold, swipe_hold.gd kept). A line a step (SWIPETRY nn OK or WRONG):
+#   AS IT COMES: off, nothing kept; `--swipehold` over what is kept; a check run not held to what is kept.
+#   THE ROW: in the pause panel, reading OFF; pressed with a finger, ON, and all the switch rules follows at once (the gesture, the
+#     trees' stones, the HUD's and the guide's words, the guide's thumb); pressed again, OFF, and they follow back.
+#   KEPT: pressed on, kept with the device beside the ATTACKS switch; the game started again, on; pressed off, kept off.
+#   A STONE TAKEN, THE SWITCH TURNED OFF: it sleeps (kept, out of the count, nothing hangs on it), through a save and a reload; on
+#     again it is back; its point spent elsewhere meanwhile, on again it goes and no point is lost.
+#   OFF, THE GAME AS BEFORE: the switch-off steps of --only=swipehold, after the row turned it off.
+# Pictures: try_pause_off.png, try_pause_on.png (the panel); try_guide_thumb_a/b/c.png (the fight guide's swipe+hold thumb).
+
+## The pause panel's row, pressed as a finger (or with no finger, the mouse) presses it: its hit, or an empty Rect2 if none.
+func _press_row(what: String) -> Rect2:
+	var r := Rect2()
+	for hh in M._mini._hits:
+		if hh[1] == what:
+			r = hh[0]
+	if r.size.x <= 0.0:
+		return r
+	var at: Vector2 = M.get_viewport().get_final_transform() * ((r.get_center() + M._mini.position / 2.0) * 2.0)
+	for down in [true, false]:
+		if T.on:
+			var e := InputEventScreenTouch.new()
+			e.index = 3
+			e.pressed = down
+			e.position = at
+			Input.parse_input_event(e)
+		else:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			e.position = at
+			e.global_position = at
+			Input.parse_input_event(e)
+		await M._wait(0.05)
+	await M._wait(0.15)
+	return r
+
+
+## (for the pictures: no pointer resting on a button, as on a phone)
+func _pointer_away() -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = Vector2(2, 2)
+	e.global_position = Vector2(2, 2)
+	Input.parse_input_event(e)
+	M.get_viewport().warp_mouse(Vector2(2, 2))
+
+
+func _pause_open() -> void:
+	M._mini.show_panel("pause")
+	await M._wait(0.2)
+
+
+func _pause_shut() -> void:
+	M._mini.show_panel("")
+	await M._wait(0.2)
+
+
+## A swipe, and a swipe kept down: what the touches asked for, with two thumbs, AUTO AIM.
+func _swipes() -> Array:
+	T.on = true
+	T.set_mode("auto")
+	_clear_waits()
+	var sw := await _gesture(_swipe(40, 100), 140)
+	_clear_waits()
+	var kept := await _gesture(_swipe(40, 100), 600)
+	_clear_waits()
+	return [sw, kept]
+
+
+func try_switch(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	T = M._touch
+	tag = "SWIPETRY"
+	var finger: bool = T.on
+	var was_kept := SH.kept()
+	var cf0 := ConfigFile.new()
+	cf0.load(SH.KEEP)
+	var aim0: String = str(cf0.get_value("touch", "aim", "auto"))
+	SH.keep(false)
+	Input.use_accumulated_input = false
+	M.go_to("floor1", "start")
+	await M._wait(1.4)
+	if M.sight != null:
+		M.sight.see_all()
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.world = Vector2(-50, -50)
+			m.state = "sleep"
+	M._hud.floor_card = {}
+	M.set_class("warrior", true)
+	h.first_levels = true
+	_level(5)
+	# (his talents a list he could have, as a save is read: the checks' free Whirlwind is not one, and the switch turned reads them so)
+	_take(Talents.clean("warrior", M.loot.talent_level(), h.talents))
+	_open_ground()
+	await _run(0.3)
+	T.fake_now = 100000
+
+	# AS IT COMES
+	_line(not SH.on and not SH.at_start("", false) and SH.at_start("1", true) and not SH.at_start("0", true) and h.roll == null,
+		"AS IT COMES: off (this run started off, with no --swipehold); nothing kept, a start reads off; --swipehold=1 on and =0 off over it; no roll made")
+
+	# THE ROW, OFF
+	await _pause_open()
+	var hit := Rect2()
+	for hh in M._mini._hits:
+		if hh[1] == "swipehold":
+			hit = hh[0]
+	var clear := true
+	for hh in M._mini._hits:
+		if hh[1] != "swipehold" and (hh[0] as Rect2).intersects(hit):
+			clear = false
+	var aim_row := ""
+	for hh in M._mini._hits:
+		if hh[1] in ["aim", "maim"]:
+			aim_row = hh[1]
+	_line(M._mini.open == "pause" and hit.size.x > 100.0 and clear and SH.label() == "TRY: SWIPE+HOLD  OFF",
+		"THE ROW: in the pause panel, %s by %s at %s, over no other button, beside the %s row: %s" % [hit.size.x, hit.size.y, hit.position, aim_row, SH.label()])
+	_pointer_away()
+	await M._wait(0.1)
+	await M._snap(dir + "/try_pause_off.png")
+
+	# PRESSED: ON, everything with it
+	var pressed := await _press_row("swipehold")
+	var stones := true
+	for c in Talents.ROLL_TWIGS:
+		stones = stones and not Talents.of(c, Talents.ROLL_TWIGS[c]["id"]).is_empty()
+	var key_now: String = M.guide.press_name(2)
+	var table_on: Array = M._mini._swipehold_help(M._mini.HELP_TOUCH if finger else M._mini.HELP).map(func(r): return "%s %s" % r)
+	_line(table_on.has("ROLL swipe" if finger else "ROLL Space") and table_on.has("EVADE swipe + hold" if finger else "EVADE hold Space") and pressed.size.x > 0.0 and SH.on and SH.label() == "TRY: SWIPE+HOLD  ON" and M._mini.open == "pause" and stones and SH.kept()
+		and key_now == ("SWIPE + HOLD" if finger else "HOLD SPACE") and M.guide._flick() == "flickhold",
+		"PRESSED with a %s: %s, the panel still up, its table %s; a stone in every tree %s; the guide's words for the swipe move '%s', its thumb '%s'; kept %s" % ["finger" if finger else "mouse", SH.label(), str(table_on), str(stones), key_now, M.guide._flick(), str(SH.kept())])
+	_pointer_away()
+	await M._wait(0.1)
+	await M._snap(dir + "/try_pause_on.png")
+	await _pause_shut()
+	var on_sw := await _swipes()
+	var rolled: bool = h.roll != null and h.roll.rolls > 0
+	_line(on_sw[0] == ["roll"] and on_sw[1] == ["swipehold"] and rolled,
+		"ON AT ONCE: a swipe the roll %s (he rolled %s), a swipe kept down the swipe+hold %s" % [str(on_sw[0]), str(rolled), str(on_sw[1])])
+	T.on = finger
+
+	# KEPT: the game started again
+	var cf := ConfigFile.new()
+	cf.load(SH.KEEP)
+	SH.on = false
+	var restarted := SH.at_start("", false)
+	SH.on = true
+	_line(restarted and cf.get_value("try", "swipehold", false) == true and str(cf.get_value("touch", "aim", "")) == T.mode and SH.at_start("0", false) == false and SH.at_start("", true) == false,
+		"KEPT: on in %s beside the ATTACKS switch (%s, as it was); the game started again, on %s; --swipehold=0 still over it; a check run not held to it" % [SH.KEEP, str(cf.get_value("touch", "aim", "")), str(restarted)])
+
+	# PRESSED AGAIN: OFF, everything back
+	await _pause_open()
+	await _press_row("swipehold")
+	var no_stones := true
+	for c in Talents.ROLL_TWIGS:
+		no_stones = no_stones and Talents.of(c, Talents.ROLL_TWIGS[c]["id"]).is_empty()
+	key_now = M.guide.press_name(2)
+	var table_off: Array = M._mini._swipehold_help(M._mini.HELP_TOUCH)
+	SH.on = true
+	var restarted_off := SH.at_start("", false)
+	SH.on = false
+	_line(table_off == M._mini.HELP_TOUCH and not SH.on and SH.label() == "TRY: SWIPE+HOLD  OFF" and not SH.kept() and not restarted_off and no_stones and key_now == ("SWIPE" if finger else "SPACE") and M.guide._flick() == "flick",
+		"PRESSED AGAIN: %s, the table as it was; no stone in any tree %s; the guide's words '%s', its thumb '%s'; kept off, the game started again off %s" % [SH.label(), str(no_stones), key_now, M.guide._flick(), str(not restarted_off)])
+	await _pause_shut()
+	var off_sw := await _swipes()
+	_line(off_sw[0] == ["evade"] and off_sw[1] == ["slow"] and (h.roll == null or not h.roll.active()),
+		"OFF AT ONCE: a swipe the swipe move %s, a swipe kept down the slow attack, as before %s; no roll" % [str(off_sw[0]), str(off_sw[1])])
+	T.on = finger
+
+	# A STONE TAKEN, THE SWITCH TURNED OFF
+	M.set_swipehold(true)
+	_level(15)
+	var lv: int = M.loot.talent_level()
+	var start: Array = Talents.starting("warrior")
+	# (a list he could have: made safe as a save is read; the checks' free Whirlwind is not one)
+	_take(Talents.clean("warrior", lv, start + ["thickskin", "rollthrust"]))
+	var took: bool = h.talents.has("thickskin") and h.talents.has("rollthrust")
+	var spent_on := Talents.spent("warrior", h.talents)
+	M.set_swipehold(false)
+	var spent_off := Talents.spent("warrior", h.talents)
+	var undo_ok := Talents.unlearn_problem("warrior", h.talents, "thickskin")
+	var saved = JSON.parse_string(JSON.stringify(preload("res://scripts/save.gd").run_of(M)))
+	var reread: Array = Talents.clean("warrior", lv, saved.get("talents"))
+	var asleep_ok: bool = took and h.talents.has("rollthrust") and spent_off == spent_on - 1 and undo_ok == "" and Talents.of("warrior", "rollthrust").is_empty() and reread.has("rollthrust")
+	M.set_swipehold(true)
+	var back: bool = h.talents.has("rollthrust") and Talents.spent("warrior", h.talents) == spent_on
+	_line(asleep_ok and back,
+		"A STONE TAKEN, THE SWITCH OFF: Running Thrust kept, asleep (%s), out of the count (%d points spent, %d off), Thick Skin free to undo ('%s'), kept through a save and a reload %s; on again it is back %s" % [str(h.talents.has("rollthrust")), spent_on, spent_off, undo_ok, str(reread.has("rollthrust")), str(back)])
+	# (its point spent elsewhere while it sleeps, every point spent: on again it goes, the rest kept, no point lost)
+	M.set_swipehold(false)
+	var tree: Array = Talents.tree("warrior")["talents"]
+	var more := true
+	while more:
+		more = false
+		for t in tree:
+			if Talents.take_problem("warrior", lv, h.talents, t["id"]) == "":
+				h.talents.append(t["id"])
+				more = true
+				break
+	h.talents_changed()
+	var full_off: bool = Talents.spent("warrior", h.talents) == Talents.points(lv)
+	var others: Array = h.talents.filter(func(x): return x != "rollthrust")
+	M.set_swipehold(true)
+	var others_kept := true
+	for x in others:
+		others_kept = others_kept and h.talents.has(x)
+	_line(full_off and not h.talents.has("rollthrust") and others_kept and Talents.spent("warrior", h.talents) == Talents.points(lv),
+		"ITS POINT SPENT ELSEWHERE while it slept (all %d spent %s): on again Running Thrust goes %s, the rest kept %s, %d of %d points spent: none lost" % [Talents.points(lv), str(full_off), str(not h.talents.has("rollthrust")), str(others_kept), Talents.spent("warrior", h.talents), Talents.points(lv)])
+	_take(start)
+
+	# THE GUIDE'S THUMB, SWIPE+HOLD ON: the fight lesson's swipe line
+	await _guide_thumb()
+
+	# OFF, THE GAME AS BEFORE: the row pressed off, then the switch-off steps of --only=swipehold
+	_level(5)
+	await _pause_open()
+	if SH.on:
+		await _press_row("swipehold")
+	await _pause_shut()
+	_line(not SH.on and not SH.kept(), "OFF by the row again, kept off: the game as before, below")
+	await _off()
+	T.on = finger
+	SH.keep(was_kept)
+	if T.MODES.has(aim0):
+		T.set_mode(aim0)
+	print("SWIPETRY DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
+
+
+## The fight lesson, its tap and hold done, its swipe line next: the swipe move's thumb, a flick then kept down (switch on), pictured
+## through its turn; and the switch off, the plain flick, as before.
+func _guide_thumb() -> void:
+	var G = M.guide
+	var L = M.loot
+	var keep_t: bool = T.on
+	T.on = true
+	M.set_swipehold(true)
+	L.taught = false
+	h.practice = false
+	_level(10)
+	h.unhurt = true
+	var foe = _foe_at(M._free_near(h.world + Vector2(2.0, 0.0)))
+	if foe != null:
+		foe.speed = 0.0
+		foe.max_life = 100000.0
+		foe.life = 100000.0
+	G.met = true
+	G.quick = true
+	G.slow = true
+	G.evade = false
+	h.uses = [1, 1, 0]
+	h.walked = 5.0
+	await M._wait(0.4)
+	G.banner()
+	var kind_on: String = G.gesture.get("kind", "")
+	var how_on := ""
+	var b: Dictionary = G.banner()
+	for l in b.get("lines", []):
+		if l["id"] == "evade":
+			how_on = l["how"]
+	# (its turn of 1.67 s drawn at three moments: the flick going; the thumb kept down, the ring filling; the ring full)
+	for shot in [["a", 0.13], ["b", 0.58], ["c", 1.17]]:
+		T.ghost_clock = shot[1]
+		await M._wait(0.1)
+		await M._snap(dir + "/try_guide_thumb_%s.png" % shot[0])
+	T.ghost_clock = -1.0
+	M.set_swipehold(false)
+	await M._wait(0.1)
+	G.banner()
+	var kind_off: String = G.gesture.get("kind", "")
+	_line(kind_on == "flickhold" and how_on == "SWIPE + HOLD" and kind_off == "flick",
+		"THE GUIDE'S THUMB: the fight lesson's swipe line '%s', its thumb '%s' (a flick, then kept down); the switch off, '%s' as before" % [how_on, kind_on, kind_off])
+	if foe != null and is_instance_valid(foe):
+		foe.world = Vector2(-50, -50)
+		foe.state = "sleep"
+	h.uses = [0, 0, 0]
+	L.taught = true
+	h.unhurt = false
+	T.on = keep_t

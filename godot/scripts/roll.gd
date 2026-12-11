@@ -80,6 +80,20 @@ func turned() -> String:
 	return ""
 
 
+## (HIS TRY SWITCH turned, main.gd set_swipehold) All of it gone at once: no roll going, nothing of its look left, its wait over.
+func stop() -> void:
+	mv = {}
+	want = {}
+	cd = 0.0
+	ghosts = []
+	rings = []
+	puffs = []
+	bombs = []
+	_ghost_in = 0.0
+	if fx != null:
+		fx.queue_redraw()
+
+
 ## Ready (0 to 1), for the HUD.
 func readiness() -> float:
 	return 1.0 - cd / maxf(0.01, full)

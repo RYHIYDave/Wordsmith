@@ -234,6 +234,13 @@ const ROLL_TWIGS := {
 }
 
 
+## (HIS TRY SWITCH turned off with a stone taken, main.gd set_swipehold): the stone SLEEPS: kept in his list, not in the tree, doing
+## nothing (the roll it turns is gone with the switch), its point not counted, free to spend meanwhile; on again it is back if a point
+## is free for it (clean, which takes it last), else it goes. No point is ever lost.
+static func asleep(cls: String, id: String) -> bool:
+	return not SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id
+
+
 static func _rolls() -> void:
 	if not SwipeHold.on:
 		return
@@ -502,7 +509,7 @@ static func is_weapon(cls: String, id: String) -> bool:
 
 ## The points spent: his weapon none of them (a pre-point, not a talent).
 static func spent(cls: String, taken: Array) -> int:
-	return taken.filter(func(x): return not is_weapon(cls, str(x))).size()
+	return taken.filter(func(x): return not is_weapon(cls, str(x)) and not asleep(cls, str(x))).size()
 
 
 ## Whether `cls`'s tree has its weapons picked apart from it (the Warrior's, WARRIOR_TREE2 on).
@@ -616,7 +623,8 @@ static func unlearn_problem(cls: String, taken: Array, id: String) -> String:
 		return "Not taken"
 	if is_weapon(cls, id):
 		return "Take another to swap"
-	var rest := taken.filter(func(x): return x != id)
+	# (a stone asleep, the try switch off, hangs on nothing while it sleeps: asleep)
+	var rest := taken.filter(func(x): return x != id and not asleep(cls, str(x)))
 	var reach := []
 	for n in rest.size() + 1:
 		for x in rest:
@@ -651,14 +659,19 @@ static func clean(cls: String, level: int, list) -> Array:
 	# (pass after pass, as undoing one allows (unlearn_problem: the rest reachable in any order): one pass in the saved order
 	# dropped a talent whose way in came later in the list, and an undo in town then lost most of his tree on reload; the bug
 	# hunt's fourth round, 25 Nov 2026)
+	# (THE ROLL'S STONE, swipe+hold's, taken last: with the try switch on it is his only if a point is free for it once the rest are
+	# his; off, it sleeps, kept as it was: asleep)
+	var stone: String = ROLL_TWIGS[cls]["id"] if ROLL_TWIGS.has(cls) else ""
 	for n in list.size() + 1:
 		var more := false
 		for id in list:
-			if id is String and not out.has(id) and take_problem(cls, level, out, id) == "":
+			if id is String and id != stone and not out.has(id) and take_problem(cls, level, out, id) == "":
 				out.append(id)
 				more = true
 		if not more:
 			break
+	if stone != "" and list.has(stone) and (asleep(cls, stone) or take_problem(cls, level, out, stone) == ""):
+		out.append(stone)
 	return out
 
 
