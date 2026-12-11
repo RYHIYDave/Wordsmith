@@ -25,6 +25,7 @@ extends RefCounted
 const Main := preload("res://scripts/main.gd")
 const NewFloor := preload("res://scripts/new_floor.gd")
 const Save := preload("res://scripts/save.gd")
+const Packed := preload("res://scripts/packed.gd")
 
 const FLOORS := [1, 2, 3, 4, 5]
 const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "floor5v4"}
@@ -45,7 +46,7 @@ func _line(ok: bool, what: String) -> void:
 
 
 func _json(path: String):
-	return JSON.parse_string(FileAccess.get_file_as_string(path))
+	return JSON.parse_string(Packed.text(path))
 
 
 func _hash(list) -> int:
@@ -176,6 +177,12 @@ func run(main, hero, dir: String) -> void:
 	if M._arg("nffloors") != "":
 		floors = Array(M._arg("nffloors").split(",")).map(func(x): return int(x))
 
+	# (--nfsame=<dir>: only the pictures for the packing's pixel compare, tools/new_floor_pack.py: each laying of the floors asked
+	# laid, and pictured from the same few places after the same frames, the monsters held still)
+	if M._arg("nfsame") != "":
+		await _same_shots(floors, M._arg("nfsame"))
+		return
+
 	# 1. THE SWITCH OFF
 	NewFloor.on = false
 	for f in floors:
@@ -208,8 +215,8 @@ func run(main, hero, dir: String) -> void:
 			if f == 2:
 				for s in ["_keep.json", "_cover.json", "_gate.json", "_tops.json", "_rock.json", "_cliff.json"]:
 					need.append("res://assets/looks/%s%s" % [nm, s])
-			var missing := need.filter(func(p): return not FileAccess.file_exists(p))
-			var L: Dictionary = _json("res://assets/%s/layout.json" % nm) if missing.is_empty() or FileAccess.file_exists(need[0]) else {}
+			var missing := need.filter(func(p): return not Packed.has(p))
+			var L: Dictionary = _json("res://assets/%s/layout.json" % nm) if missing.is_empty() or Packed.has(need[0]) else {}
 			var P := _pieces(L) if not L.is_empty() else {}
 			var diff := []
 			for k in P0:
@@ -218,9 +225,12 @@ func run(main, hero, dir: String) -> void:
 			var hs := _hash(L.get("tiles", []))
 			var twin: String = hashes.get(hs, "")
 			hashes[hs] = nm
-			_line(missing.is_empty() and diff.is_empty() and twin == "", "floor %d, %s (seed %s, %dx%d): its files and look%s; the floor's own pieces as today's%s; a floor of its own%s" % [f, nm,
+			# (packed small, tools/new_floor_pack.py: no plain layout nor .png look of its own left; today's as it was)
+			var packed: bool = nm == TODAY[f] or not (FileAccess.file_exists(need[0]) or FileAccess.file_exists("res://assets/looks/%s.png" % nm))
+			_line(missing.is_empty() and diff.is_empty() and twin == "" and packed, "floor %d, %s (seed %s, %dx%d): its files and look%s; the floor's own pieces as today's%s; a floor of its own%s; %s" % [f, nm,
 				str(L.get("seed", "?")), int(L.get("w", 0)), int(L.get("h", 0)), "" if missing.is_empty() else " MISSING %s" % [missing],
-				"" if diff.is_empty() else ": NOT: %s" % "; ".join(diff), "" if twin == "" else ": NOT, the same tiles as %s" % twin])
+				"" if diff.is_empty() else ": NOT: %s" % "; ".join(diff), "" if twin == "" else ": NOT, the same tiles as %s" % twin,
+				"as it was" if nm == TODAY[f] else ("packed" if packed else "NOT packed")])
 
 	# 3. THE SWITCH ON, IN THE GAME
 	NewFloor.on = true
@@ -546,3 +556,55 @@ func _shot(dir: String, name: String) -> void:
 	await M._snap("%s/%s.png" % [dir, name])
 	print("NEWFLOOR picture %s/%s.png (%s) at %.1f,%.1f" % [dir, name, NewFloor.pick.get(M.place, ""), h.world.x, h.world.y])
 	M._monsters.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## THE PACKING'S PIXEL COMPARE (`--nfsame=<dir>`): every laying of each floor (today's too) laid by its own visit kept, the hero set
+## down at its way in and at four rooms along its list, a picture at each after the same frames: <dir>/<laying>_<k>.png. The same
+## pictures before and after packing are the floor looking the same.
+func _same_shots(floors: Array, dir: String) -> void:
+	NewFloor.on = true
+	for f in floors:
+		var where := "floor%d" % f
+		for nm in NewFloor.layings(TODAY[f]):
+			if M.place != "town":
+				M.go_to("town", "start")
+				await M._wait(1.5)
+			M.visit_keep = {"place": where, "seed": 4242, "layout": nm}
+			NewFloor.last.erase(where)
+			while M._going:
+				await M._wait(0.1)
+			M._build(where, "start")
+			M._arrived()
+			# (only the place: the monsters held still and not drawn, nor the screen's own pieces, so that nothing but its look is
+			# pictured)
+			M._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+			for o in M._monsters.list:
+				if is_instance_valid(o) and o is CanvasItem:
+					o.visible = false
+			M._hud.visible = false
+			if M._mini != null:
+				M._mini.visible = false
+			await M._wait(1.0)
+			var ok: bool = NewFloor.pick.get(where, "") == nm
+			var spots: Array = [h.world]
+			var rooms: Array = M.map.rooms
+			for k in 4:
+				var r: Dictionary = rooms[int((k + 0.5) * rooms.size() / 4.0)]
+				spots.append(M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)))
+			for k in spots.size():
+				h.world = spots[k]
+				h._place()
+				await M._wait(0.6)
+				if M._inv != null and M._inv.visible:
+					M._inv.toggle()
+				M._hud.card = {}
+				M._hud.floor_card = {}
+				M.guide._speak = {}
+				await M._wait(0.1)
+				await M._snap("%s/%s_%d.png" % [dir, nm, k])
+			M._monsters.process_mode = Node.PROCESS_MODE_INHERIT
+			M._hud.visible = true
+			if M._mini != null:
+				M._mini.visible = true
+			print("NFSAME %s %s laid %s" % [nm, "OK" if ok else "WRONG", NewFloor.pick.get(where, "")])
+	NewFloor.on = false
