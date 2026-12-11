@@ -220,7 +220,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		var drawn: String = Brute2.figure_of(Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure))))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
-			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (Brute2.lists_of() if drawn == Brute2.DRAWN else info[figure])
+			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (Brute2.lists_of(drawn) if Brute2.is_drawn(drawn) else info[figure])
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
@@ -1042,7 +1042,7 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
 		var drawn: String = Brute2.figure_of(figure)
 		if drawn != figure and not _info.has(drawn):
-			_info[drawn] = Brute2.lists_of()
+			_info[drawn] = Brute2.lists_of(drawn)
 		_figures[figure] = BakedFigure.new(_figures_dir, drawn, _info)
 	var m := Monster.new()
 	m.mgr = self

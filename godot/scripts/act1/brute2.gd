@@ -12,48 +12,57 @@
 extends RefCounted
 
 static var BRUTE_REDRAW := true
+## THE BRUTES' PACK LEADER (figure "chieftain", the brutes' leader on floors 3 and 4; not floor 9's Troll Chieftain, act1/warchief.gd),
+## redrawn from the same troll, bigger, crowned in antlered bone, a war banner on his back (art/brute2_moves.ts CH_CLIPS; baked by
+## CHIEF=1 tools/godot_bake_brute2.ts into assets/monsters/chief4.*). OFF (pictures first) until he has seen him and said yes.
+static var LEADER_REDRAW := false
 ## (for a check only: drawn so though he has not every list yet; what he lacks is shown as his stand)
 static var PARTIAL_OK := false
 ## (the figure he is drawn from with the switch on)
 const DRAWN := "brute4"
-const LISTS_PATH := "res://assets/monsters/brute4_lists.json"
-## (the old brute's lists: godot/assets/monsters/lists.json "brute")
+const LEADER := "chief4"
+## (the old figures' lists: godot/assets/monsters/lists.json "brute" and "chieftain")
 const NEEDS := ["idle", "walk", "attack", "die", "chargeWind", "charge", "chargeStop"]
+const LEADER_NEEDS := ["idle", "walk", "attack", "die", "swing"]
 
-static var _lists = null
-
-
-## His lists as baked (brute4_lists.json): {sides, lists: [{name, fps}]}; null if he has not been baked.
-static func lists_of() -> Variant:
-	if _lists == null and FileAccess.file_exists(LISTS_PATH):
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS_PATH))
-	return _lists
+static var _lists := {}
 
 
-## Whether he has every list the old brute has.
-static func ready() -> bool:
-	var d = lists_of()
-	if not (d is Dictionary) or not FileAccess.file_exists("res://assets/monsters/%s.json" % DRAWN):
+## Whether a figure is one of these redrawn (monsters.gd: its lists read from here).
+static func is_drawn(drawn: String) -> bool:
+	return drawn == DRAWN or drawn == LEADER
+
+
+## His lists as baked (<drawn>_lists.json): {sides, lists: [{name, fps}]}; null if he has not been baked.
+static func lists_of(drawn := DRAWN) -> Variant:
+	var path := "res://assets/monsters/%s_lists.json" % drawn
+	if not _lists.has(drawn) and FileAccess.file_exists(path):
+		_lists[drawn] = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return _lists.get(drawn)
+
+
+## Whether he has every list the old figure has.
+static func ready(drawn := DRAWN) -> bool:
+	var d = lists_of(drawn)
+	if not (d is Dictionary) or not FileAccess.file_exists("res://assets/monsters/%s.json" % drawn):
 		return false
-	var have := {}
-	for l in d["lists"]:
-		have[l["name"]] = true
-	for n in NEEDS:
-		if not have.has(n):
-			return false
-	return true
+	return missing(drawn).is_empty()
 
 
-## What of the old brute's lists he has not yet (for the check).
-static func missing() -> Array:
-	var d = lists_of()
+## What of the old figure's lists he has not yet (for the check).
+static func missing(drawn := DRAWN) -> Array:
+	var d = lists_of(drawn)
 	var have := {}
 	if d is Dictionary:
 		for l in d["lists"]:
 			have[l["name"]] = true
-	return NEEDS.filter(func(n): return not have.has(n))
+	return (LEADER_NEEDS if drawn == LEADER else NEEDS).filter(func(n): return not have.has(n))
 
 
-## The figure a monster is drawn from, the switch as it is (monsters.gd load_floor).
+## The figure a monster is drawn from, the switches as they are (monsters.gd load_floor).
 static func figure_of(figure: String) -> String:
-	return DRAWN if BRUTE_REDRAW and figure == "brute" and (ready() or (PARTIAL_OK and lists_of() is Dictionary)) else figure
+	if BRUTE_REDRAW and figure == "brute" and (ready(DRAWN) or (PARTIAL_OK and lists_of(DRAWN) is Dictionary)):
+		return DRAWN
+	if LEADER_REDRAW and figure == "chieftain" and (ready(LEADER) or (PARTIAL_OK and lists_of(LEADER) is Dictionary)):
+		return LEADER
+	return figure

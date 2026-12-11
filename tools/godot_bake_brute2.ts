@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';
-import { BR_LISTS, BR_SIDES, brSprite } from '../src/art/brute2_art';
+import { BR_LISTS, BR_SIDES, CH_LISTS, brSprite } from '../src/art/brute2_art';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
@@ -18,7 +18,10 @@ import { encodePng } from './png.mjs';
 };
 
 const dir = path.resolve(process.argv[2] ?? 'godot/assets/monsters');
-const name = 'brute4';
+// (CHIEF=1: the brutes' pack leader, figure `chieftain`, redrawn from the same troll: chief4; act1/brute2.gd LEADER_REDRAW)
+const CHIEF = process.env.CHIEF === '1';
+const name = CHIEF ? 'chief4' : 'brute4';
+const LISTS = CHIEF ? CH_LISTS : BR_LISTS;
 const SHEET = 2048;
 const t0 = Date.now();
 const parts: Record<string, unknown>[] = [];
@@ -63,7 +66,7 @@ const hashOf = (d: Uint8ClampedArray, other: string): string => {
 };
 /** A frame laid on the sheet (the same picture twice laid once), its index. */
 const take = (which: string, i: number, v: number): number => {
-  const s = brSprite(which, i, v);
+  const s = brSprite(which, i, v, CHIEF);
   const img = s.img as unknown as Px;
   const { img: _img, ...rest } = s;
   const pj = JSON.stringify(rest);
@@ -94,15 +97,15 @@ const take = (which: string, i: number, v: number): number => {
 };
 fs.mkdirSync(dir, { recursive: true });
 // (the sheets of an earlier bake of him taken away first: one fewer now would be left behind, stale)
-for (const f of fs.readdirSync(dir)) if (/^brute4-\d+\.png(\.import)?$/.test(f)) fs.rmSync(path.join(dir, f));
-const lens: number[][] = BR_SIDES.map(() => BR_LISTS.map(() => 0));
+for (const f of fs.readdirSync(dir)) if (new RegExp(`^${name}-\\d+\\.png(\\.import)?$`).test(f)) fs.rmSync(path.join(dir, f));
+const lens: number[][] = BR_SIDES.map(() => LISTS.map(() => 0));
 BR_SIDES.forEach((_, v) => {
-  BR_LISTS.forEach((L, l) => {
+  LISTS.forEach((L, l) => {
     for (let i = 0; i < L.frames; i++) at.push(v, l, i, take(L.name, i, v));
     lens[v][l] = L.frames;
   });
 });
 close();
 fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ mark: 'godot', figure: name, frames, parts, lens, at, sheets }));
-fs.writeFileSync(path.join(dir, `${name}_lists.json`), JSON.stringify({ sides: BR_SIDES.length, lists: BR_LISTS.map((L) => ({ name: L.name, fps: L.fps })) }));
-console.log(`baked ${name}: ${BR_LISTS.map((L) => `${L.name} ${L.frames}`).join(', ')}; ${frames.length} frames, ${sheets.length} sheets, ${(bytes / 1024).toFixed(0)} KB of PNG, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+fs.writeFileSync(path.join(dir, `${name}_lists.json`), JSON.stringify({ sides: BR_SIDES.length, lists: LISTS.map((L) => ({ name: L.name, fps: L.fps })) }));
+console.log(`baked ${name}: ${LISTS.map((L) => `${L.name} ${L.frames}`).join(', ')}; ${frames.length} frames, ${sheets.length} sheets, ${(bytes / 1024).toFixed(0)} KB of PNG, ${((Date.now() - t0) / 1000).toFixed(1)} s`);

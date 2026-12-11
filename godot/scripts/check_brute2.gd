@@ -70,6 +70,10 @@ func run(main, hero, dir: String) -> void:
 		await _rampage(bs[0], dir)
 		_finish()
 		return
+	if M._arg("leader") == "1":
+		await _leader(dir)
+		_finish()
+		return
 	bs = await _floor3(true)
 	_line(not bs.is_empty() and bs.all(func(m): return m.art.name == Brute2.DRAWN and m.art.sides == 4), "the switch on: %d of them, drawn from the redrawn figure, painted from four sides" % bs.size())
 	var missing: Array = Brute2.missing()
@@ -154,7 +158,104 @@ func _rampage(m, dir: String) -> void:
 	_line(shown_missing == 0, "no frame of him shown without its picture (%d missing)" % shown_missing)
 
 
+## THE PACK LEADER (`--leader=1`; figure "chieftain", act1/brute2.gd LEADER_REDRAW): the switch off, drawn from the game's own
+## figure; on, from the redrawn one (chief4), four sides, every list as long on each; his one blow (the game's plain attack, its
+## wind-up defs 1.03 s) landing on his blow's frame (art/brute2_moves.ts CH_ATTACK slam, 31/30 s); no frame without its picture.
+## Pictures of him: standing, mid-swing and as it lands.
+const LEADER_HIT := 31
+const LEADER_LAST := 42
+
+
+func _chief() -> Array:
+	var out: Array = []
+	for fl in ["floor3", "floor4"]:
+		await M.go_to("town", "down")
+		await M._wait(0.5)
+		await M.go_to(fl, "down")
+		await M._wait(1.0)
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.kind == "chieftain" and not m.dead:
+				out.append(m)
+		if not out.is_empty():
+			print("  (the pack leader found on %s)" % fl)
+			return out
+	return out
+
+
+func _leader(dir: String) -> void:
+	Brute2.LEADER_REDRAW = false
+	var cs := await _chief()
+	_line(not cs.is_empty() and cs[0].art.name == "chieftain", "the switch off: the pack leader drawn from the game's own figure (%s)" % [cs[0].art.name if not cs.is_empty() else "-"])
+	Brute2.LEADER_REDRAW = true
+	Brute2.PARTIAL_OK = true
+	cs = await _chief()
+	_line(not cs.is_empty() and cs[0].art.name == Brute2.LEADER and cs[0].art.sides == 4, "the switch on: drawn from the redrawn figure (%s), painted from four sides" % [cs[0].art.name if not cs.is_empty() else "-"])
+	print("  (of the old leader's lists, not made yet: %s; ready %s)" % [Brute2.missing(Brute2.LEADER), Brute2.ready(Brute2.LEADER)])
+	if cs.is_empty() or cs[0].art.name != Brute2.LEADER:
+		return
+	var m = cs[0]
+	var art = m.art
+	var lists_ok := true
+	var said := []
+	for l in (Brute2.lists_of(Brute2.LEADER)["lists"] as Array):
+		var nm: String = l["name"]
+		for v in 4:
+			if art.count(v, nm) == 0 or art.count(v, nm) != art.count(0, nm):
+				lists_ok = false
+				said.append("%s side %d: %d frames" % [nm, v, art.count(v, nm)])
+	_line(lists_ok, "every list he has, on each of his four sides, as long%s" % ("" if lists_ok else ": " + str(said)))
+	_line(art.count(0, "attack") == LEADER_LAST + 1, "his blow %d frames (the old leader's 43)" % art.count(0, "attack"))
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != m:
+			o.visible = false
+			o.queue_free()
+	M._monsters.list.clear()
+	M._monsters.list.append(m)
+	m.max_life = 100000.0
+	m.life = 100000.0
+	var f: Vector2 = m.face.normalized() if m.face.length() > 0.01 else Vector2(1, 0)
+	h.world = M._free_near(m.world + f * 1.4)
+	h.face = -f
+	M.sight.see_all()
+	m.wake_up()
+	await M._wait(0.2)
+	await _shot("%s/chief4_stand.png" % dir)
+	var t := 0.0
+	var began := false
+	var landed := -1
+	var last := -1
+	var shown_missing := 0
+	var shot_swing := false
+	while t < 14.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if not is_instance_valid(m):
+			break
+		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1
+		if m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
+			shown_missing += 1
+		if m.state == "windup" and m._move < 0 and m._list == "attack":
+			if not began:
+				began = true
+				print("  (his blow begun %.2f s in)" % t)
+			if not shot_swing and fr >= 14:
+				shot_swing = true
+				await _shot("%s/chief4_swing.png" % dir)
+		elif began and landed < 0 and m.state != "windup":
+			landed = fr
+			await _shot("%s/chief4_hit.png" % dir)
+		if began and m._list == "attack":
+			last = maxi(last, fr)
+		if began and landed >= 0 and m._list != "attack":
+			break
+	_line(began, "he began his blow at the hero")
+	_line(landed >= LEADER_HIT - 1 and landed <= LEADER_HIT + 1, "his blow landed (the game's moment) on his blow's frame: %d (his %d; words %s)" % [landed, LEADER_HIT, m.words])
+	print("  (his blow's pictures shown to frame %d of %d before he went on)" % [last, LEADER_LAST])
+	_line(shown_missing == 0, "no frame of him shown without its picture (%d missing)" % shown_missing)
+
+
 func _finish() -> void:
+	Brute2.LEADER_REDRAW = false
 	Brute2.BRUTE_REDRAW = false
 	Brute2.PARTIAL_OK = false
 	h.unhurt = false
