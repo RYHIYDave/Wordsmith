@@ -66,5 +66,5 @@ const TEXT := {
 	"vthunderknee": "Flying Knee arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage, and Staggers them. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
 }
 
-## THE LAST ROUND's card now.
-const LAST_ROUND := "Swipe with 3 globes lit: your flying blow costs no jump."
+## THE LAST ROUND's card now (the Story chat's text, set by him: docs/story/unique_texts.md; unique_texts.gd).
+const LAST_ROUND := "SWIPE with 3 globes lit: your flying blow spends no jump."
