@@ -10,7 +10,7 @@ So: the plan is written now. Nothing goes public until the six new heroes' looks
 
 ## 1. In one line
 
-Free to download; every paid hero $0.99, skins $0.99 after launch, a $2.99 "no ads" pass; ads only when the player chooses
+Free to download; every paid hero $2.99 (raised from $0.99 on 11 Dec 2026), skins $0.99 after launch, a $2.99 "no ads" pass; ads only when the player chooses
 to watch one, for a revive on the spot; Android first, iPhone right after; and Google's 14-day closed test started now, so
 that launch day is not held up by it.
 
@@ -22,6 +22,7 @@ Asked by pop-up, the questions of section 6. The rest of this plan follows them.
 | --- | --- | --- |
 | Money never makes a hero stronger, ads included? | "Yes, never power (Recommended)" | No words, gear, levels or talent points for money or ads. No loot boxes, no timers. |
 | Price of the heroes | “The price for each needs to be the same.  So make a decision, $.99 or $1.99” | **$0.99 for every paid hero**: the three on sale now and the six new ones alike (decided for him, below). |
+| Price of the heroes, raised | “I think what I would like to do is up the price of each character to $2.99 and tack on a word that the class unlocks as well.  Hexing probably for the warlock.” (11 Dec 2026) | **$2.99 for every paid hero**, each with a word its class unlocks (the Warlock: Hexing; the others to be chosen). |
 | What watching an ad gives | "A revive on the spot" | The hero gets back up where he fell. Once per floor. In Hardcore too (his answer of 11 Dec, below); never in endless mode. |
 | The "no ads" pass | "$2.99 (Recommended)" | Bought once. |
 | Skins | "Yes, $0.99, after launch (Recommended)" | Sold from after launch, $0.99 each. |
@@ -38,8 +39,8 @@ No loot boxes, no energy timers. His answer: "Yes, never power (Recommended)", a
 
 | What | Price | Notes |
 | --- | --- | --- |
-| The Warlock, the Tinkerer, the Brawler | $0.99 each (as now) | Bought once, kept on every save. Live in the Android build today. |
-| The six new heroes (Necromancer, Assassin, Cannoneer, Gladiator, Templar, Spellslinger) | $0.99 each | The same price as the first three, at his word: every hero the same. |
+| The Warlock, the Tinkerer, the Brawler | $2.99 each (raised 11 Dec 2026; each to come with a word the class unlocks) | Bought once, kept on every save. Live in the Android build today. |
+| The six new heroes (Necromancer, Assassin, Cannoneer, Gladiator, Templar, Spellslinger) | $2.99 each | The same price as the first three, at his word: every hero the same. |
 | Every hero at once | later, maybe | A bundle, cheaper than buying one by one. |
 | Skins (a new outfit over a hero's same bones) | $0.99 each, after launch | His pick. The art rulebook builds every hero for skins (Heroes rule 4); its open line "Skins: whether to sell them, and when" is now answered. |
 | "No ads" pass | $2.99, once | His pick. |
@@ -108,8 +109,8 @@ written into it with his answer, and pictures of the "watch an ad" button come f
    (25 Nov). The bundle: the Android build's run 11. The privacy policy: a page he makes in Google Sites.
 3. **Claude:** a link to the privacy policy inside the game too (Google asks for one on the store page and in the app).
 4. **Him:** Play Console's money side: the payments profile (where Google pays him), and tax details.
-5. **Him:** make the products in Play Console, if not done: `hero_warlock`, `hero_tinkerer`, `hero_brawler` ($0.99, one-time,
-   the names the game already asks for); later the six new heroes ($0.99 each), skins ($0.99 each), and `no_ads` ($2.99).
+5. **Him:** make the products in Play Console, if not done: `hero_warlock`, `hero_tinkerer`, `hero_brawler` ($2.99, one-time,
+   the names the game already asks for); later the six new heroes ($2.99 each), skins ($0.99 each), and `no_ads` ($2.99).
 6. **Claude:** add AdMob (the plugin above): the revive ad, the consent message, Google's test ads only until launch, behind a
    switch that stays off until his yes. Add the "no ads" pass to the shop. BUILT, 11 Dec 2026, on the branch
    `build/ad-revive` (switch off; pictures for his yes).
@@ -151,7 +152,7 @@ The Windows app stays his own copy for now; selling it (on Steam, say) is a late
 - **Google Play:** changed 30 June 2026 in the US, UK and Europe: a 10% service fee on a developer's first $1 million a year,
   plus a 5% billing fee when Google takes the payment (as ours does). So about 15% for us. Other countries: not checked.
 - **Apple:** 15% in the Small Business Program (under $1 million a year, once enrolled); higher without it.
-- So a $0.99 hero or skin brings about $0.84 before his own taxes; the $2.99 "no ads" pass about $2.54. The price a player sees and the taxes
+- So a $0.99 skin brings about $0.84 before his own taxes; a $2.99 hero or the $2.99 "no ads" pass about $2.54. The price a player sees and the taxes
   differ by country.
 
 **What ads bring:** ad companies' own reports give rewarded videos in the US roughly $8 to $20 per 1,000 views (Playwire's

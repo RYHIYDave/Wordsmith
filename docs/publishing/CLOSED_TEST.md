@@ -6,7 +6,7 @@ Your pick, 10 Dec 2026: "Yes, start it now (Recommended)".
 14 days in a row.** A closed test is not public. Only the people you invite can see the game. So it can start today, with the
 game as it is. The 14 days then run while the six new heroes' looks are finished.
 
-**What goes in:** the game as it is today. No ads yet. The Warlock, the Tinkerer and the Brawler are for sale at $0.99 each.
+**What goes in:** the game as it is today. No ads yet. The Warlock, the Tinkerer and the Brawler are for sale at $2.99 each.
 
 **Before you start:**
 - **Use a computer for parts B, E and F.** Google Sites can only be edited on a computer. The game's file is big (the download
@@ -114,9 +114,9 @@ Google lets you make products only once a game file that sells things is uploade
 
 | Product ID | Name | Description | Price |
 | --- | --- | --- | --- |
-| `hero_warlock` | The Warlock | Unlock the Warlock for good, on every save. | $0.99 |
-| `hero_tinkerer` | The Tinkerer | Unlock the Tinkerer for good, on every save. | $0.99 |
-| `hero_brawler` | The Brawler | Unlock the Brawler for good, on every save. | $0.99 |
+| `hero_warlock` | The Warlock | Unlock the Warlock for good, on every save. | $2.99 |
+| `hero_tinkerer` | The Tinkerer | Unlock the Tinkerer for good, on every save. | $2.99 |
+| `hero_brawler` | The Brawler | Unlock the Brawler for good, on every save. | $2.99 |
 
 3. For each: set the price in US dollars (Google fills in the other countries), save, and click **Activate**.
 
@@ -216,7 +216,7 @@ saves stay on the phone. **When ads go in, several answers change.** Claude will
 | Simulated gambling | **No** | In town a stranger sells a surprise item for gold found in the game. No real money, no casino games. |
 | Can users talk to or meet each other | **No** | No chat, no online play. |
 | Shares the user's location | **No** | |
-| Digital purchases (in-app purchases) | **Yes** | Three heroes, $0.99 each, through Google Play. |
+| Digital purchases (in-app purchases) | **Yes** | Three heroes, $2.99 each, through Google Play. |
 | Random items bought with real money (loot boxes) | **No** | You always see what you buy. |
 | Unrestricted internet access (a web browser in the app) | **No** | |
 
@@ -266,7 +266,7 @@ saves stay on the phone. **When ads go in, several answers change.** Claude will
 
   Play Normal, where a fallen hero wakes in town, or Hardcore, where a fallen hero is gone for good, and what he leaves behind helps the next.
 
-  The Warrior, the Ranger and the Mage are free. The Warlock, the Tinkerer and the Brawler can be bought for $0.99 each, and are yours to keep. Money never buys power: no paid loot boxes, no timers, no energy.
+  The Warrior, the Ranger and the Mage are free. The Warlock, the Tinkerer and the Brawler can be bought for $2.99 each, and are yours to keep. Money never buys power: no paid loot boxes, no timers, no energy.
   ```
 
 - **App icon** (512 x 512): the file `docs/publishing/store/icon_512.png` (the game's own icon). Claude can send it to you.

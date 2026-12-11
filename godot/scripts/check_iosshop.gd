@@ -201,7 +201,7 @@ func run(main, _hero, d: String) -> void:
 			cc.chosen = c
 			await _run(0.4)
 			await M._snap("%s/review_%s.png" % [dir, c])
-		_line(cc._buy_label("warlock") == "BUY $0.99", "each hero for sale chosen, pictured for App Review: '%s'" % cc._buy_label("warlock"))
+		_line(cc._buy_label("warlock") == "BUY $2.99", "each hero for sale chosen, pictured for App Review: '%s'" % cc._buy_label("warlock"))
 		cc.chosen = ""
 		await _run(0.2)
 		# (with the switch off, the same cards have no RESTORE)

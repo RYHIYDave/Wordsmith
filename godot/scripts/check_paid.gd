@@ -41,7 +41,7 @@ func run(main, _hero, d: String) -> void:
 	cc.press_at(L["cards"][3].get_center())
 	await _run(0.5)
 	await M._snap("%s/paid_2_warlock_chosen.png" % dir)
-	_line(cc.chosen == "warlock" and cc._buy_label("warlock") == "BUY $0.99", "the Warlock chosen; CONFIRM is '%s'" % cc._buy_label("warlock"))
+	_line(cc.chosen == "warlock" and cc._buy_label("warlock") == "BUY $2.99", "the Warlock chosen; CONFIRM is '%s'" % cc._buy_label("warlock"))
 	# CONFIRM (BUY) pressed: under way, then his
 	cc.press_at(cc._layout()["confirm"].get_center())
 	await _run(0.15)

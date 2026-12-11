@@ -1,8 +1,10 @@
-## THE HEROES FOR SALE (the app's in-app purchases): the Warlock, the Tinkerer and the Brawler, each bought once for $0.99 and
+## THE HEROES FOR SALE (the app's in-app purchases): the Warlock, the Tinkerer and the Brawler, each bought once for $2.99 and
 ## kept for good, on every save. His words, 25 Nov 2026: “I want the sell the warlock, tinkerer and brawler for $0.99”; asked
 ## whether to start on them, his pick: “Yes, start them (Recommended)”.
 ##   PAID_HEROES: on at his yes to the pictures (docs/mockups/paid_heroes/), 25 Nov 2026: “Yes, that's good (Recommended)”, and
-## to the price, “$0.99 each (Recommended)”. A hero for sale and not bought is locked on the class cards (class_cards.gd): a
+## to the price, “$0.99 each (Recommended)”. RAISED TO $2.99, his words, 11 Dec 2026: “I think what I would like to do is up
+## the price of each character to $2.99 and tack on a word that the class unlocks as well.  Hexing probably for the warlock.”;
+## asked when, “$2.99 tonight, words next (Recommended)” (the word each class unlocks: next). A hero for sale and not bought is locked on the class cards (class_cards.gd): a
 ## padlock and the price on its card, and, chosen, BUY in place of CONFIRM.
 ##   WHERE THEY ARE SOLD: in the Android app, through Google Play (Google's own purchase sheet; Google takes the payment, the game
 ## never sees it). Where there is no shop to buy them from (a build with no Google Play: the computer, the checks), nothing is
@@ -43,7 +45,7 @@ const PRODUCTS := {
 const PASS := "no_ads"
 const PASS_PRICE := "$2.99"
 ## (the price shown until Google Play gives its own, in the player's money)
-const PRICE := "$0.99"
+const PRICE := "$2.99"
 const KEEP := "user://owned.cfg"
 ## (where what is owned is kept: KEEP; a check's own shop keeps it elsewhere)
 var keep := KEEP
@@ -54,7 +56,7 @@ var use_args := true
 var on := false
 ## class -> true, bought
 var owned := {}
-## class -> the price as Google Play shows it to this player ("$0.99", "0,99 €")
+## class -> the price as Google Play shows it to this player ("$2.99", "2,99 €")
 var prices := {}
 ## (the class whose purchase is under way, or "")
 var busy := ""
