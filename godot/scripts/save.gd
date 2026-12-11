@@ -144,6 +144,10 @@ static func run_of(main) -> Dictionary:
 	# a game brought back onto that floor lays it as before: main.gd visit_keep)
 	if str(main.visit_place) != "" and int(main.visit_seed) >= 0:
 		run["visit"] = {"place": main.visit_place, "seed": main.visit_seed}
+		# (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd: the laying of the floor this visit is, so that it is laid as before)
+		var nf = preload("res://scripts/new_floor.gd")
+		if nf.on and nf.pick.has(main.visit_place):
+			run["visit"]["layout"] = str(nf.pick[main.visit_place])
 	# (FLOOR 14: a word the Physician holds is written into the save where it would go back to, as if beaten out of him: game.ts
 	# save, inTheSave; the game itself goes on as it is)
 	load("res://scripts/act2/physician.gd").in_the_save(run)
@@ -285,7 +289,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	main.endless = maxi(0, int(_num(s.get("endless"), 0)))
 	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: the visit he was on, good for the first place laid now: main.gd _visit_seed_for)
 	var vk = s.get("visit")
-	main.visit_keep = {"place": str(vk.get("place", "")), "seed": int(_num(vk.get("seed"), -1))} if vk is Dictionary else {}
+	main.visit_keep = {"place": str(vk.get("place", "")), "seed": int(_num(vk.get("seed"), -1)), "layout": str(vk.get("layout", ""))} if vk is Dictionary else {}
 	main.delve = maxi(1, int(_num(s.get("delve"), 1)))
 	var ef := int(_num(s.get("endlessFloor"), 0))
 	main.endless_floor = (ef if ef >= 1 and ef <= main.last_built() else main.endless_floor_for(main.endless, 0)) if main.endless > 0 else 0

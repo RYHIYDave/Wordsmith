@@ -10,11 +10,13 @@ static var _got := {}
 
 ## The floor's boss's ground ({} where it has none).
 static func of(depth: int) -> Dictionary:
-	if not _got.has(depth):
+	# (kept by the floor and its laying: A FLOOR LAID NEW ON EACH VISIT gives a floor another laying's files on another visit, new_floor.gd)
+	var key := "%d %s" % [depth, str(preload("res://scripts/new_floor.gd").pick.get("floor%d" % depth, ""))]
+	if not _got.has(key):
 		var path: String = load("res://scripts/main.gd").dir_of("floor%d" % depth) + "/boss.json"
 		var g = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		_got[depth] = g if g is Dictionary else {}
-	return _got[depth]
+		_got[key] = g if g is Dictionary else {}
+	return _got[key]
 
 
 ## Whether a point is well inside the boss's area (game.ts meetOutdoorBoss: blobDist(area.blob, x, y) < 0.8).

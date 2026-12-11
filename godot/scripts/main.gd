@@ -45,6 +45,7 @@ const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
+const NewFloor := preload("res://scripts/new_floor.gd")
 ## (the checks: the Bells made on an endless level whatever its luck, by this seed; less, the level's own luck)
 var bells_seed := -1
 const Fx := preload("res://scripts/fx.gd")
@@ -804,6 +805,17 @@ const BOSS_WORDS_EACH_VISIT := true
 ## dealt where: shuffle_visit.gd lay; `visit_mdata`, the monsters as dealt)
 var visit_place := ""
 var visit_seed := -1
+## A FLOOR LAID NEW ON EACH VISIT (new_floor.gd; the queue's card "Lay a floor's map new on each visit (later)", his words, 3 Dec 2026:
+## “If the monsters and chests can be done easily that would be nice, then add the floors changing to the list for later”; the plan:
+## docs/design/floor_each_visit.md): each time he comes onto a floor, its map itself one of its several layings made as the game is
+## built (tools/godot_new_floors.mjs, assets/newfloor/layouts.json), by the visit's own number; the floor that laying while he is on
+## it, and kept with the visit in the save. PICTURES FIRST: off until his yes. Off, every floor is laid from today's files, as today.
+## `--newfloor=1` (or `=0`) for a run.
+## ON for floors 1 to 3 at his yes to the maps, 11 Dec 2026: “Yes, on; keep going (Recommended)”; `--newfloor=0` turns it off for a run.
+## Floors 4 and 5's layings in the list too (the same day, “keep going”): with it on, they are laid one of four as floors 1 to 3 are.
+static var NEW_FLOOR := true
+## (the visit's number drawn as he came onto the floor, before its files were read: the packs are dealt by the same: -1, none)
+var _visit_early := -1
 var visit_next := -1
 var visit_keep := {}
 var visit_lay := {}
@@ -981,6 +993,12 @@ static func any_longer() -> bool:
 ## The name a place's files go by: "floor3v4" for a Prison floor opened up while OPEN_ROOMS is on, "floor7v3" for a longer floor
 ## while its switch is on, "floor7v2" for a remade floor while LEVELS2 is on, else the place's own.
 static func files_of(where: String) -> String:
+	# (A FLOOR LAID NEW ON EACH VISIT: the laying picked for this visit, named after today's files: new_floor.gd)
+	return NewFloor.files(where, _files_today(where))
+
+
+## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
+static func _files_today(where: String) -> String:
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
 	if where.begins_with("floor") and where.substr(5).is_valid_int() and open_rooms_on(int(where.substr(5))):
@@ -1228,6 +1246,8 @@ func _ready() -> void:
 		longer_arg.append(int(n))
 	# (THE PRISON'S FLOORS OPENED UP: `--openrooms=1`, floors 1, 3, 4 and 5 laid with bigger rooms and fewer hallways for a run)
 	open_rooms_arg = _arg("openrooms") == "1"
+	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
+	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
 	if _arg("foreman") == "1":
 		load("res://scripts/act1/foreman.gd").FOREMAN = true
@@ -2062,9 +2082,6 @@ func _build(where: String, arrive: String) -> void:
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
 	place = where
-	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
-	if where == "floor1":
-		_gate = _floor1_gate()
 	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: no visit's number while he is anywhere but a floor; the saved one good only for the first
 	# place laid after the game is brought back)
 	visit_place = ""
@@ -2073,6 +2090,17 @@ func _build(where: String, arrive: String) -> void:
 	visit_mdata = {}
 	_visit_kept = visit_keep
 	visit_keep = {}
+	# (A FLOOR LAID NEW ON EACH VISIT: which of the floor's layings this visit is, by the visit's own number, before anything of it is
+	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
+	_visit_early = -1
+	NewFloor.pick = {}
+	if NewFloor.on and where.begins_with("floor"):
+		_visit_early = _visit_seed_for(where)
+		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
+		NewFloor.enter(where, _files_today(where), _visit_early, kept)
+	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
+	if where == "floor1":
+		_gate = _floor1_gate()
 	hero.in_town = is_home(where)
 	# (ENDLESS MODE: in town he is on no endless level; the waypoint takes him back to the one he reached)
 	if not where.begins_with("floor") and where != "final":
@@ -2306,7 +2334,7 @@ func _build(where: String, arrive: String) -> void:
 		var mdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/monsters.json"))
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
-			visit_seed = _visit_seed_for(where)
+			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
 			visit_place = where
 			# (NEW KINDS AND NEW WORDS EACH VISIT: the words found at this level, as grow_packs reckons it: an endless level's, the floor's)
 			var roll := {}
@@ -4984,6 +5012,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A FLOOR LAID NEW ON EACH VISIT: check_new_floor.gd, its switch off and on; --shots=<dir> for its pictures)
+	if _arg("only") == "newfloor":
+		await load("res://scripts/check_new_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRISON'S FLOORS OPENED UP: check_open_rooms.gd, with --openrooms=1 [--film=1])

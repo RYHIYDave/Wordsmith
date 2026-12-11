@@ -1,0 +1,548 @@
+## A FLOOR LAID NEW ON EACH VISIT: ITS CHECK AND PICTURES (`--only=newfloor --shots=<dir>`; new_floor.gd, main.gd NEW_FLOOR; the plan:
+## docs/design/floor_each_visit.md). Floors 1 to 5, each laid from its several layings (assets/newfloor/layouts.json).
+## 1. THE SWITCH OFF (`--newfloor=0`; committed ON at his yes, 11 Dec 2026): each floor come onto twice is today's, its files and its
+##    look today's (floor1v4, floor2v3, floor3v4, floor4v4, floor5v4), its tiles those of today's files, and no number drawn for its laying.
+## 2. THE LAYINGS, from their files: at least four of each floor (today's and three), each with its files and its look, each a floor
+##    of its own (no two the same tiles); and each with the floor's own pieces as today's has them (its set rooms, its kinds of doors
+##    and gates, its levers, the boss's hall and gate, the furnace and the Stoker's arena, the cell row, the waypoint, the fallen
+##    wordsmith, the stairwell's places, floor 1's gate up to the town; floor 4's diggers' breach and its two rooms, the room that
+##    locks; floor 5's temple, the keys its door needs, the keybearers' ground, the bone heaps).
+## 3. THE SWITCH ON, IN THE GAME: each floor come onto VISITS times from town. Each visit: one of its layings, never the one before;
+##    its files and look that laying's; the hero set down on ground he may stand on; THE FIXED PIECES THERE (the boss of today's kind,
+##    the Stoker and the furnace on floor 3, the cell row's turnkey on floor 2, the fallen wordsmith on floor 1) AND REACHED on foot
+##    from where he comes in, every door and gate as if open: the boss's point, the stairwell's places, the waypoint, every lever, the
+##    fallen wordsmith, the Stoker's crank, floor 1's gate up to the town, floor 3's door out the back; floor 4: the diggers' breach
+##    laid (its mouth, its pass-by and gallery, the lesser fleshmancer at his heap, the miners' strongbox), the room that locks, the
+##    lever's gated room, the cave out of the boss's hall; floor 5: the temple's chained door and its rooms, the two keybearers on
+##    their ground before it, the Fleshmancer's bone heaps, the cage up the shaft, the room that locks; NO CHEST OUT OF REACH; no
+##    monster out of reach. Over the visits at least three layings. How long laying the floor took (the place laid and he set in it).
+## 4. A FLOOR STAYS THE SAME WHILE HE IS ON IT (each floor): a while on it, the same laying; the save keeps its name with the visit's
+##    number, and a game brought back onto that floor lays it again, its tiles that laying's.
+## 5. PICTURES (with --shots): each floor on one of its new layings, from a room on the way: <dir>/floor<N>_new.png.
+## A line a thing, OK or WRONG; then the sum, NEWFLOOR.
+extends RefCounted
+
+const Main := preload("res://scripts/main.gd")
+const NewFloor := preload("res://scripts/new_floor.gd")
+const Save := preload("res://scripts/save.gd")
+
+const FLOORS := [1, 2, 3, 4, 5]
+const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "floor5v4"}
+const VISITS := 6
+const LEAST := 4
+
+var M
+var h
+var n := 0
+var bad: Array = []
+
+
+func _line(ok: bool, what: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print("NEWFLOOR %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
+
+
+func _json(path: String):
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func _hash(list) -> int:
+	var x := 0
+	for t in list:
+		x = (x * 31 + int(t)) & 0xffffffff
+	return x
+
+
+## The floor's pieces as a layout file has them.
+func _pieces(L: Dictionary) -> Dictionary:
+	var flags := {}
+	for r in L["rooms"]:
+		for f in ["gated", "nook", "locks", "stoker", "temple", "row", "breach"]:
+			if r.has(f):
+				flags[f] = true
+	var kinds := {}
+	for d in L.get("doors", []):
+		kinds[str(d["kind"])] = int(kinds.get(str(d["kind"]), 0)) + 1
+	var ks := kinds.keys()
+	ks.sort()
+	var fl := flags.keys()
+	fl.sort()
+	var ways := []
+	if L.get("ways") is Dictionary:
+		for k in L["ways"]:
+			var v = L["ways"][k]
+			if v != null and not (v is Array and v.is_empty()) and not (v is float and v < 0):
+				ways.append(k)
+	ways.sort()
+	return {"rooms": fl, "doors": ks, "bossgates": int(kinds.get("bossgate", 0)), "levers": (L.get("levers", []) as Array).size(),
+		"boss": L.get("boss") != null, "furnace": L.get("furnace") != null, "arena": L.get("arena") != null, "temple": L.get("temple") != null,
+		"body": L.get("body") != null, "waypoint": L.get("waypoint") != null, "stairs": (L.get("stairs", []) as Array).size() > 0,
+		"cellRow": L.get("cellRow") != null, "breach": L.get("breach") != null, "ways": ways,
+		# (floors 4 and 5: the breach's two rooms, the rooms that lock, the keys the temple's door needs, the keybearers' ground, the heaps)
+		"breachRooms": _breach_rooms(L), "locks": (L["rooms"] as Array).filter(func(r): return bool(r.get("locks", false))).size(),
+		"templeNeed": int((L["temple"] as Dictionary).get("need", 0)) if L.get("temple") is Dictionary else 0, "keyGate": L.get("keyGate") != null,
+		"heaps": (L["heaps"] as Array).size() if L.get("heaps") is Array else 0}
+
+
+func _breach_rooms(L: Dictionary) -> Array:
+	var out := []
+	for r in L["rooms"]:
+		if r.has("breach"):
+			out.append(str(r["breach"]))
+	out.sort()
+	return out
+
+
+## Whether some tile of room `r` is reached.
+func _room_reached(got: PackedInt32Array, w: int, r: Dictionary) -> bool:
+	for y in range(int(r["y"]), int(r["y"]) + int(r["h"])):
+		for x in range(int(r["x"]), int(r["x"]) + int(r["w"])):
+			if got[y * w + x] >= 0:
+				return true
+	return false
+
+
+## Steps on foot (4 ways round) from `from` over `walk`: -1, not reached.
+func _dist(walk: PackedByteArray, w: int, hh: int, from: Vector2i) -> PackedInt32Array:
+	var got := PackedInt32Array()
+	got.resize(w * hh)
+	got.fill(-1)
+	if from.x < 0 or from.y < 0 or from.x >= w or from.y >= hh:
+		return got
+	var q := PackedInt32Array([from.y * w + from.x])
+	got[from.y * w + from.x] = 0
+	var i := 0
+	while i < q.size():
+		var t: int = q[i]
+		i += 1
+		var x := t % w
+		if x + 1 < w and got[t + 1] < 0 and walk[t + 1] != 0:
+			got[t + 1] = got[t] + 1
+			q.append(t + 1)
+		if x > 0 and got[t - 1] < 0 and walk[t - 1] != 0:
+			got[t - 1] = got[t] + 1
+			q.append(t - 1)
+		if t + w < w * hh and got[t + w] < 0 and walk[t + w] != 0:
+			got[t + w] = got[t] + 1
+			q.append(t + w)
+		if t - w >= 0 and got[t - w] < 0 and walk[t - w] != 0:
+			got[t - w] = got[t] + 1
+			q.append(t - w)
+	return got
+
+
+func _near(got: PackedInt32Array, w: int, hh: int, p: Vector2, r := 1) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var x := int(floor(p.x)) + dx
+			var y := int(floor(p.y)) + dy
+			if x >= 0 and y >= 0 and x < w and y < hh and got[y * w + x] >= 0:
+				return true
+	return false
+
+
+func _v(o) -> Vector2:
+	return Vector2(float(o["x"]), float(o["y"]))
+
+
+## Into town, then onto floor `f` from it by its way in ("start"; floor 1 by the town's stairs too, "stairs"): how long the place took
+## to lay, in thousandths of a second.
+func _visit(f: int, arrive := "start") -> int:
+	if M.place != "town":
+		M.go_to("town", "start")
+		await M._wait(1.5)
+	while M._going:
+		await M._wait(0.1)
+	var t0 := Time.get_ticks_msec()
+	M._build("floor%d" % f, arrive)
+	M._arrived()
+	var ms := Time.get_ticks_msec() - t0
+	await M._wait(1.0)
+	return ms
+
+
+func run(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	h.walked = 1000.0
+	M.loot.taught = true
+	_line(Main.NEW_FLOOR, "its switch on as committed, at his yes to the maps, 11 Dec 2026 (main.gd NEW_FLOOR %s)" % Main.NEW_FLOOR)
+	var asked: String = M._arg("newfloor")
+	# (--nffloors=2,3 looks at those floors only, for a quick look; the check is all five)
+	var floors: Array = FLOORS.duplicate()
+	if M._arg("nffloors") != "":
+		floors = Array(M._arg("nffloors").split(",")).map(func(x): return int(x))
+
+	# 1. THE SWITCH OFF
+	NewFloor.on = false
+	for f in floors:
+		var today: Dictionary = _json("res://assets/%s/layout.json" % TODAY[f])
+		var same := true
+		var what := ""
+		for k in 2:
+			M._visit_early = -2
+			await _visit(f)
+			var files: String = Main.files_of("floor%d" % f)
+			var look: String = M.look.place if M.look != null else ""
+			var tiles_same: bool = _hash(M.map.tiles) == _hash(today["tiles"]) and M.map.w == int(today["w"])
+			same = same and files == TODAY[f] and look == TODAY[f] and tiles_same and M._visit_early == -1 and NewFloor.pick.is_empty()
+			what = "files %s, look %s, tiles %s, no laying's number drawn %s" % [files, look, "today's" if tiles_same else "OTHER", M._visit_early == -1]
+		_line(same, "switch off, floor %d come onto twice: exactly as today (%s)" % [f, what])
+
+	# 2. THE LAYINGS, FROM THEIR FILES
+	var all := {}
+	for f in floors:
+		var names: Array = NewFloor.layings(TODAY[f])
+		all[f] = names
+		_line(names.size() >= LEAST and names[0] == TODAY[f], "floor %d: %d layings, today's first: %s" % [f, names.size(), ", ".join(names)])
+		var P0 := _pieces(_json("res://assets/%s/layout.json" % TODAY[f]))
+		var hashes := {}
+		for nm in names:
+			var need := ["res://assets/%s/layout.json" % nm, "res://assets/%s/monsters.json" % nm, "res://assets/%s/ground.json" % nm,
+				"res://assets/looks/%s.json" % nm, "res://assets/looks/%s_pics.json" % nm, "res://assets/looks/%s.png" % nm]
+			if f == 1:
+				need.append_array(["res://assets/%s/gate.json" % nm, "res://assets/looks/%s_stair.png" % nm])
+			if f == 2:
+				for s in ["_keep.json", "_cover.json", "_gate.json", "_tops.json", "_rock.json", "_cliff.json"]:
+					need.append("res://assets/looks/%s%s" % [nm, s])
+			var missing := need.filter(func(p): return not FileAccess.file_exists(p))
+			var L: Dictionary = _json("res://assets/%s/layout.json" % nm) if missing.is_empty() or FileAccess.file_exists(need[0]) else {}
+			var P := _pieces(L) if not L.is_empty() else {}
+			var diff := []
+			for k in P0:
+				if not P.has(k) or str(P[k]) != str(P0[k]):
+					diff.append("%s %s (today %s)" % [k, str(P.get(k)), str(P0[k])])
+			var hs := _hash(L.get("tiles", []))
+			var twin: String = hashes.get(hs, "")
+			hashes[hs] = nm
+			_line(missing.is_empty() and diff.is_empty() and twin == "", "floor %d, %s (seed %s, %dx%d): its files and look%s; the floor's own pieces as today's%s; a floor of its own%s" % [f, nm,
+				str(L.get("seed", "?")), int(L.get("w", 0)), int(L.get("h", 0)), "" if missing.is_empty() else " MISSING %s" % [missing],
+				"" if diff.is_empty() else ": NOT: %s" % "; ".join(diff), "" if twin == "" else ": NOT, the same tiles as %s" % twin])
+
+	# 3. THE SWITCH ON, IN THE GAME
+	NewFloor.on = true
+	NewFloor.last = {}
+	var shot_of := {}
+	for f in floors:
+		var today_m: Dictionary = _json("res://assets/%s/monsters.json" % TODAY[f])
+		var boss_kind := ""
+		for m in today_m["monsters"]:
+			if bool(m.get("boss", false)):
+				boss_kind = str(m["kind"])
+		var seen := {}
+		var before := ""
+		var times: Array = []
+		for v in VISITS:
+			var ms := await _visit(f)
+			times.append(ms)
+			var where := "floor%d" % f
+			var nm: String = NewFloor.pick.get(where, "")
+			seen[nm] = int(seen.get(nm, 0)) + 1
+			var files: String = Main.files_of(where)
+			var look: String = M.look.place if M.look != null else ""
+			var L: Dictionary = _json("res://assets/%s/layout.json" % nm)
+			var w: int = M.map.w
+			var hh: int = M.map.h
+			var problems := []
+			if files != nm or look != nm or M.dir_of(where) != "res://assets/" + nm:
+				problems.append("its files %s, its look %s" % [files, look])
+			if _hash(M.map.tiles) != _hash(L["tiles"]):
+				problems.append("the map not its laying's")
+			if nm == before:
+				problems.append("the same laying as the visit before")
+			if not M.map.walkable(int(floor(h.world.x)), int(floor(h.world.y))):
+				problems.append("he is set down off the ground at %.1f,%.1f" % [h.world.x, h.world.y])
+			# (every door and gate as if open, and the ways out)
+			var walk: PackedByteArray = M.map.walk.duplicate()
+			for d in M.map.doors:
+				for i in d["way"]:
+					walk[int(i)] = 1
+			var ways = L.get("ways")
+			if ways is Dictionary:
+				for k in ["exit", "cave"]:
+					if ways.get(k) is Dictionary:
+						for i in ways[k].get("tiles", []):
+							walk[int(i)] = 1
+			# (floor 2's cell row: each cell's door, which bangs open as he comes, as if open)
+			var cr = L.get("cellRow")
+			if cr is Dictionary:
+				for c in cr.get("cells", []):
+					var cd = c.get("door")
+					if cd is Array and cd.size() >= 2:
+						walk[int(cd[1]) * w + int(cd[0])] = 1
+			var got := _dist(walk, w, hh,Vector2i(int(floor(h.world.x)), int(floor(h.world.y))))
+			var fixed := []
+			# (the fixed pieces: there, and reached)
+			var bosses: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.boss)
+			if bosses.size() != 1 or bosses[0].kind != boss_kind:
+				problems.append("the boss: %s (today's %s)" % [bosses.map(func(o): return o.kind), boss_kind])
+			else:
+				fixed.append("the %s" % boss_kind)
+				if not _near(got, w, hh, bosses[0].world, 3):
+					problems.append("the boss out of reach")
+			if not _near(got, w, hh, _v(L["boss"]), 3):
+				problems.append("the boss's point out of reach")
+			var k := 0
+			for s in L.get("stairs", []):
+				if not _near(got, w, hh, _v(s) + Vector2(0.5, 0.5), 2):
+					problems.append("the stairwell's place %d out of reach" % k)
+				k += 1
+			if k > 0:
+				fixed.append("%d stairwell places" % k)
+			if L.get("waypoint") != null:
+				fixed.append("the waypoint")
+				if not _near(got, w, hh, _v(L["waypoint"]), 2):
+					problems.append("the waypoint out of reach")
+			for lv in L.get("levers", []):
+				if not _near(got, w, hh, _v(lv) + Vector2(0.5, 0.5), 1):
+					problems.append("a lever out of reach at %s,%s" % [lv["x"], lv["y"]])
+			if not (L.get("levers", []) as Array).is_empty():
+				fixed.append("%d levers" % (L["levers"] as Array).size())
+			if f == 1:
+				if L.get("body") == null or not _near(got, w, hh, _v(L["body"]), 2):
+					problems.append("the fallen wordsmith missing or out of reach")
+				else:
+					fixed.append("the fallen wordsmith")
+				var gate: Dictionary = _json("res://assets/%s/gate.json" % nm)
+				if not _near(got, w, hh, _v(gate["hero"]), 1):
+					problems.append("the gate up to the town out of reach")
+				else:
+					fixed.append("the gate up to town")
+			if f == 2:
+				if L.get("cellRow") == null:
+					problems.append("no cell row")
+				else:
+					fixed.append("the cell row")
+				var tk_script = load("res://scripts/turnkey.gd")
+				var turnkey: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.h2 != null and o.h2.get_script() == tk_script)
+				if turnkey.size() != 1:
+					problems.append("the turnkey: %d" % turnkey.size())
+				else:
+					fixed.append("the turnkey")
+					if not _near(got, w, hh, turnkey[0].world, 2):
+						problems.append("the turnkey out of reach")
+			if f == 3:
+				var stoker: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.kind == "stoker")
+				if stoker.size() != 1 or L.get("furnace") == null or L.get("arena") == null:
+					problems.append("the Stoker %d, furnace %s, arena %s" % [stoker.size(), L.get("furnace") != null, L.get("arena") != null])
+				else:
+					fixed.append("the Stoker, his arena and the furnace")
+					if not _near(got, w, hh, stoker[0].world, 2) or not _near(got, w, hh, _v(L["arena"]["crank"]), 2):
+						problems.append("the Stoker or his crank out of reach")
+				if ways is Dictionary and ways.get("exit") is Dictionary:
+					var any := false
+					for i in ways["exit"].get("tiles", []):
+						if got[int(i)] >= 0:
+							any = true
+					if not any:
+						problems.append("the door out the back out of reach")
+					else:
+						fixed.append("the door out the back")
+			# (the set pieces' rooms, each reached: the room that locks, the lever's gated room, the breach's two, the temple's)
+			for r in L["rooms"]:
+				var set := ""
+				if bool(r.get("locks", false)):
+					set = "the room that locks"
+				elif bool(r.get("gated", false)):
+					set = "the lever's gated room"
+				elif r.has("breach"):
+					set = "the breach's %s" % r["breach"]
+				elif bool(r.get("temple", false)):
+					set = "a room of the temple"
+				if set != "" and not _room_reached(got, w, r):
+					problems.append("%s out of reach (room %d)" % [set, int(r["id"])])
+			if f == 4 or f == 5:
+				var locks := (L["rooms"] as Array).filter(func(r): return bool(r.get("locks", false))).size()
+				if locks < 1:
+					problems.append("no room that locks")
+				else:
+					fixed.append("the room that locks")
+			if f == 4:
+				var B = L.get("breach")
+				if not (B is Dictionary) or M.breach == null:
+					problems.append("the diggers' breach: in the file %s, laid %s" % [B is Dictionary, M.breach != null])
+				else:
+					fixed.append("the diggers' breach and its pass-by and gallery")
+					if not _near(got, w, hh, Vector2(float(B["mouth"][0]) + 1.5, float(B["mouth"][1]) + 0.5), 1):
+						problems.append("the breach's mouth out of reach")
+					if not _near(got, w, hh, Vector2(float(B["box"][0]) + 0.5, float(B["box"][1]) + 0.5), 1):
+						problems.append("the miners' strongbox out of reach")
+					elif (M.breach.box_prop as Dictionary).is_empty():
+						problems.append("the miners' strongbox not its chest")
+					else:
+						fixed.append("the miners' strongbox")
+					if M.breach.fm_m == null or not is_instance_valid(M.breach.fm_m):
+						problems.append("no lesser fleshmancer at the heap")
+					elif not _near(got, w, hh, M.breach.fm_m.world, 2):
+						problems.append("the lesser fleshmancer out of reach")
+					else:
+						fixed.append("the lesser fleshmancer at his heap")
+				if ways is Dictionary and ways.get("cave") is Dictionary:
+					var any := false
+					for i in ways["cave"].get("tiles", []):
+						if got[int(i)] >= 0:
+							any = true
+					if not any:
+						problems.append("the cave out of the boss's hall out of reach")
+					else:
+						fixed.append("the cave out")
+				else:
+					problems.append("no cave out of the boss's hall")
+			if f == 5:
+				if M.temple == null or L.get("temple") == null:
+					problems.append("no temple door")
+				else:
+					var td := -1
+					var any := false
+					for d in M.map.doors:
+						if str(d.get("kind", "")) == "templedoor":
+							td += 1
+							for i in d["way"]:
+								if got[int(i)] >= 0:
+									any = true
+					if td < 0 or not any:
+						problems.append("the temple's door missing or out of reach")
+					else:
+						fixed.append("the temple's chained door (%d keys)" % int(L["temple"].get("need", 0)))
+					var rooms_t := (L["rooms"] as Array).filter(func(r): return bool(r.get("temple", false))).size()
+					fixed.append("the cult's temple, %d rooms" % rooms_t)
+				var kg = L.get("keyGate")
+				if not (kg is Dictionary) or M.key_gate == null or (M.key_gate.two as Dictionary).size() != 2:
+					problems.append("the keybearers: their ground %s, at the door %s" % [kg is Dictionary, M.key_gate.two.keys() if M.key_gate != null else "none"])
+				else:
+					for k2 in ["knife", "flame", "mid"]:
+						if not _near(got, w, hh, _v(kg[k2]), 1):
+							problems.append("the keybearers' %s spot out of reach" % k2)
+					for k2 in M.key_gate.two:
+						var kb = M.key_gate.two[k2]
+						if not _near(got, w, hh, kb.world, 2) or kb.world.distance_to(M.key_gate.spot(k2)) > 1.5:
+							problems.append("the %s off his spot or out of reach at %.1f,%.1f" % [k2, kb.world.x, kb.world.y])
+					fixed.append("the two keybearers on their ground")
+				var heaps = L.get("heaps")
+				if not (heaps is Array) or (heaps as Array).is_empty():
+					problems.append("no bone heaps")
+				else:
+					for q in heaps:
+						if not _near(got, w, hh, _v(q), 2):
+							problems.append("a bone heap out of reach at %s,%s" % [q["x"], q["y"]])
+					fixed.append("%d bone heaps" % (heaps as Array).size())
+				if ways is Dictionary and ways.get("shaft") is Dictionary:
+					if not _near(got, w, hh, _v(ways["shaft"]) + Vector2(0.5, 0.5), 2):
+						problems.append("the cage up the shaft out of reach")
+					else:
+						fixed.append("the cage up the shaft")
+				else:
+					problems.append("no shaft")
+			# (no chest out of reach; no monster)
+			var chests := 0
+			for p in L.get("props", []):
+				if str(p["kind"]) == "chest":
+					chests += 1
+					if not _near(got, w, hh, Vector2(float(p["tx"]) + 0.5, float(p["ty"]) + 0.5), 1):
+						problems.append("a chest out of reach at %s,%s" % [p["tx"], p["ty"]])
+			# (floor 2's: those held in the cell row's cells till he comes (their doors bang open) and the wall climbers on the
+			# courtyards' outer walls (they come over to him) stand off the walk; each within 3 tiles of ground he reaches)
+			var away := 0
+			var come := 0
+			var away_of := {}
+			for o in M._monsters.list:
+				if not is_instance_valid(o) or o.dead:
+					continue
+				var held: bool = o.held_in or o.kind == "climber"
+				if held:
+					come += 1
+				if not _near(got, w, hh, o.world, 3 if held else 1):
+					away += 1
+					var at := "%s at %d,%d" % [o.kind, int(o.world.x), int(o.world.y)]
+					away_of[at] = int(away_of.get(at, 0)) + 1
+			if away > 0:
+				problems.append("%d monsters out of reach (%s)" % [away, ", ".join(away_of.keys().slice(0, 8))])
+			if come > 0:
+				fixed.append("%d held in cells or on the walls till he comes, each by ground he reaches" % come)
+			_line(problems.is_empty(), "switch on, floor %d visit %d: %s (%dx%d), laid in %d ms; there and reached: %s; %d chests reached, every monster reached%s" % [f, v + 1, nm, w, hh, ms,
+				", ".join(fixed), chests, "" if problems.is_empty() else ": NOT: %s" % "; ".join(problems)])
+			before = nm
+			if nm != TODAY[f] and not shot_of.has(f):
+				shot_of[f] = nm
+		_line(seen.size() >= 3, "floor %d over %d visits: %d layings (%s); laid in %s ms" % [f, VISITS, seen.size(), str(seen), str(times)])
+
+	# 4. THE SAME WHILE HE IS ON IT, AND IN THE SAVE (each floor looked at)
+	for f in floors:
+		var where := "floor%d" % f
+		await _visit(f)
+		var nm1: String = NewFloor.pick.get(where, "")
+		await M._wait(2.0)
+		var run_d: Dictionary = Save.run_of(M)
+		var vis = run_d.get("visit", {})
+		_line(nm1 != "" and NewFloor.pick.get(where, "") == nm1 and Main.files_of(where) == nm1 and vis is Dictionary and str(vis.get("layout", "")) == nm1 and str(vis.get("place", "")) == where,
+			"floor %d a while on it: still %s; the save's visit %s" % [f, Main.files_of(where), str(vis)])
+		# (a game brought back onto the floor: the save's visit kept, the floor laid again)
+		M.go_to("town", "start")
+		await M._wait(1.5)
+		M.visit_keep = {"place": where, "seed": int(vis.get("seed", -1)), "layout": str(vis.get("layout", ""))}
+		# (as the game brought back is laid: straight onto the floor, the kept visit good for that place)
+		NewFloor.last[where] = nm1
+		await _visit(f)
+		_line(NewFloor.pick.get(where, "") == nm1 and M.visit_seed == int(vis.get("seed", -1)) and _hash(M.map.tiles) == _hash(_json("res://assets/%s/layout.json" % nm1)["tiles"]),
+			"a game brought back onto floor %d: laid as before, %s, the visit's number %d" % [f, NewFloor.pick.get(where, ""), M.visit_seed])
+
+	# 5. PICTURES
+	if dir != "":
+		for f in floors:
+			if not shot_of.has(f):
+				continue
+			var tries := 0
+			while tries < 12:
+				await _visit(f)
+				if NewFloor.pick.get("floor%d" % f, "") == shot_of[f]:
+					break
+				tries += 1
+			await _shot(dir, "floor%d_new" % f)
+	NewFloor.on = asked == "1"
+	print("NEWFLOOR %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else "; WRONG: %s" % [bad]])
+
+
+## A picture from a room on the way about two fifths along, the monsters held still.
+func _shot(dir: String, name: String) -> void:
+	var walk: PackedByteArray = M.map.walk.duplicate()
+	for d in M.map.doors:
+		for i in d["way"]:
+			walk[int(i)] = 1
+	var got := _dist(walk, M.map.w, M.map.h, Vector2i(int(floor(h.world.x)), int(floor(h.world.y))))
+	var L: Dictionary = _json(M.dir_of(M.place) + "/layout.json")
+	var bp := _v(L["boss"])
+	var all := -1
+	for dy in range(-3, 4):
+		for dx in range(-3, 4):
+			var t: int = (int(bp.y) + dy) * M.map.w + int(bp.x) + dx
+			if t >= 0 and t < got.size() and got[t] >= 0 and (all < 0 or got[t] < all):
+				all = got[t]
+	var best: Vector2 = h.world
+	var bd := 1e9
+	for r in M.map.rooms:
+		if r["kind"] == "boss" or r["kind"] == "start" or int(r["w"]) < 9:
+			continue
+		var c := Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+		var t: int = int(c.y) * M.map.w + int(c.x)
+		if t < 0 or t >= got.size() or got[t] < 0:
+			continue
+		var d := absf(float(got[t]) - 0.4 * all)
+		if d < bd:
+			bd = d
+			best = c
+	h.world = M._free_near(best)
+	h._place()
+	M._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+	await M._wait(1.4)
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
+	M._hud.card = {}
+	M._hud.floor_card = {}
+	M.guide._speak = {}
+	await M._wait(0.1)
+	await M._snap("%s/%s.png" % [dir, name])
+	print("NEWFLOOR picture %s/%s.png (%s) at %.1f,%.1f" % [dir, name, NewFloor.pick.get(M.place, ""), h.world.x, h.world.y])
+	M._monsters.process_mode = Node.PROCESS_MODE_INHERIT
