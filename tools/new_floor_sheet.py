@@ -46,6 +46,16 @@ def draw(name):
     w, h = L["w"], L["h"]
     walk = L["walk"] or L["tiles"]
     shown = [(i % w, i // w) for i in range(w * h) if walk[i] or L["tiles"][i] == 2]
+    # (an open floor's rock fills its whole box: only the ground and the rock beside it, R tiles each way, shown)
+    if os.path.exists(os.path.join(ROOT, name, "land.json")):
+        R = 3
+        near = bytearray(w * h)
+        for i in range(w * h):
+            if walk[i]:
+                x, y = i % w, i // w
+                for yy in range(max(0, y - R), min(h, y + R + 1)):
+                    near[yy * w + max(0, x - R):yy * w + min(w, x + R + 1)] = b"\1" * (min(w, x + R + 1) - max(0, x - R))
+        shown = [(i % w, i // w) for i in range(w * h) if near[i]]
     iso = lambda x, y: (x - y, (x + y) / 2.0)
     xs = [iso(x, y)[0] for x, y in shown] + [iso(x + 1, y)[0] for x, y in shown] + [iso(x, y + 1)[0] for x, y in shown]
     ys = [iso(x, y)[1] for x, y in shown] + [iso(x + 1, y + 1)[1] for x, y in shown]
