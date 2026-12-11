@@ -58,7 +58,10 @@ func run(main, hero, d: String) -> void:
 	var wide := _find(["FPGPF"], 7.0, 10.5)
 	var narrow := _find(["FPF"], 2.0, 3.3, 1.5)
 	var wall := _find(["FWF"], 4.0, 8.0)
-	_line(not wide.is_empty() and not narrow.is_empty() and not wall.is_empty(), "floor 10's places: open water %s, a narrow pit %s, a real wall %s" % [_pair(wide), _pair(narrow), _pair(wall)])
+	# (THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, on: its lanes 4 tiles wide leave no pit 2 to 3 tiles across between its
+	# islands; the roll over a narrow pit is then looked for on floor 7, below)
+	var walks: bool = M.map.walkways != null
+	_line(not wide.is_empty() and (walks or not narrow.is_empty()) and not wall.is_empty(), "floor 10's places: open water %s, a narrow pit %s%s, a real wall %s" % [_pair(wide), _pair(narrow), " (the walkways remade: looked for on floor 7)" if walks and narrow.is_empty() else "", _pair(wall)])
 	if not wide.is_empty():
 		for on in [false, true]:
 			await _across_test("floor 10, island to island over open water", wide, on, on, on, on, "f10_islands")
@@ -78,6 +81,13 @@ func run(main, hero, d: String) -> void:
 	var canyon := _find(["FPF", "FPGPF"], 6.0, 10.5, 4.0)
 	var rock := _find(["FWF"], 4.0, 8.0)
 	_line(not canyon.is_empty() and not rock.is_empty(), "floor 7's places: over the drop %s, a real wall of rock %s" % [_pair(canyon), _pair(rock)])
+	# (no narrow pit on floor 10, its walkways remade: the roll over one here)
+	if narrow.is_empty():
+		var narrow7 := _find(["FPF"], 2.0, 3.3, 1.5)
+		_line(not narrow7.is_empty(), "floor 7's narrow pit, floor 10 having none: %s" % _pair(narrow7))
+		if not narrow7.is_empty():
+			for on in [false, true]:
+				await _roll_test("floor 7, the roll over a narrow pit", narrow7, on, on, "f7_roll")
 	if not canyon.is_empty():
 		# (the drop by the trail is a pit, seen over and shot over by the monsters already: his arrow alone is new)
 		for on in [false, true]:

@@ -20,6 +20,38 @@ var tag := "SWIPEHOLD"
 var seen: Array = []
 
 
+## The nearest place to him with open floor all round, 4 tiles every way, where he may stand on each of its tiles too (a barrel, a
+## stone, a cut tile: map.fits, as his roll and a thrown enemy go by): he is set there, facing down the floor's +x. (check_talents.gd's
+## asks only the tiles; with A FLOOR LAID NEW ON EACH VISIT on, main.gd NEW_FLOOR, floor 1's laying has its props in the spot it found)
+func _open_ground() -> void:
+	var best := Vector2.INF
+	var at := Vector2i(floori(h.world.x), floori(h.world.y))
+	for r in 40:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := at + Vector2i(dx, dy)
+				var clear := true
+				for y in range(-4, 5):
+					for x in range(-6, 7):
+						if not h.map.open_at(c.x + x, c.y + y) or not h._clear(c.x + x + 0.5, c.y + y + 0.5):
+							clear = false
+							break
+					if not clear:
+						break
+				if clear:
+					best = Vector2(c.x + 0.5, c.y + 0.5)
+					break
+			if best != Vector2.INF:
+				break
+		if best != Vector2.INF:
+			break
+	if best != Vector2.INF:
+		h.world = best
+	h.face = Vector2(1, 0)
+
+
 func _line(ok: bool, what: String) -> void:
 	n += 1
 	if not ok:

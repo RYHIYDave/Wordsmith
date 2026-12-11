@@ -28,6 +28,7 @@ extends RefCounted
 
 const Main := preload("res://scripts/main.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const BossFear := preload("res://scripts/boss_fear.gd")
 
 var M
 var h
@@ -305,6 +306,9 @@ func run(main, hero, dir: String) -> void:
 			b_diff.append("%s %s (today %s)" % [k, b_now.get(k), b_was.get(k)])
 	# (floors 3 and 5: his life as laid against today's floor laid in this run: the Chained One is laid with less life than his file's, today too)
 	var b_life: float = float(b_was.get("maxLife", -1))
+	# (in the game times his profile's life, as every boss's: monster.gd, boss_fear.gd BOSS_FEAR; the files do not change)
+	if boss != null and b_life > 0.0 and BossFear.has(str(boss.kind)):
+		b_life = maxf(1.0, roundf(b_life * float(BossFear.val(str(boss.kind), "life", 1.0))))
 	if asis and boss != null and today_laid.has(str(boss.kind)):
 		b_life = float(today_laid[str(boss.kind)][1])
 	if boss == null or boss.title != str(b_was.get("name")) or str(boss.words) != str(b_was.get("words")) or absf(boss.max_life - b_life) > 0.5 \
