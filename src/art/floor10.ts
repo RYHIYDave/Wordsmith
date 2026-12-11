@@ -45,7 +45,7 @@ export const DEADWOOD: Ramp = ['#24222a', '#363339', '#4a4648', '#605a58', '#787
 /** The grey-green moss hanging from them in strands. */
 export const HANGMOSS: Ramp = ['#262c22', '#363e2e', '#4a523c', '#5e6650', '#747c64'];
 /** Moss on wood and stone. */
-const MOSS: Ramp = ['#222b1b', '#2e3a22', '#3c4b2b', '#4c5e35', '#5e7040'];
+export const MOSS: Ramp = ['#222b1b', '#2e3a22', '#3c4b2b', '#4c5e35', '#5e7040'];
 /** Peat, wet: black-brown. */
 const PEAT: Ramp = ['#1c1712', '#272019', '#342a20', '#43372a', '#534634'];
 /** Sedge, reeds and cattails' blades, and the cattails' heads. */
@@ -59,12 +59,12 @@ const CAP: Ramp = ['#3e362e', '#564a3e', '#6e6250', '#867862', '#9c8e76'];
 /** The ruin's old stone: grey with a cold violet in it. */
 export const RUIN: Ramp = ['#29272e', '#3a3741', '#4e4a56', '#64606c', '#7c7884'];
 /** Slime on what has lain long in the water. */
-const SLIME: Ramp = ['#202a18', '#2c3820', '#3a4828', '#4a5a32', '#5a6a3c'];
+export const SLIME: Ramp = ['#202a18', '#2c3820', '#3a4828', '#4a5a32', '#5a6a3c'];
 /** Wet timber, gone dark. */
-const WETWOOD: Ramp = ['#221c18', '#33281f', '#46372a', '#5a4836', '#6e5a44'];
+export const WETWOOD: Ramp = ['#221c18', '#33281f', '#46372a', '#5a4836', '#6e5a44'];
 /** The water's rings round what stands in it: a line of its light, and its dark. */
-const RING = '#506252';
-const RINGDARK = '#18211a';
+export const RING = '#506252';
+export const RINGDARK = '#18211a';
 /** THE SWAMP'S SICKNESS: a dull violet. */
 export const SICKV: Ramp = ['#2a2034', '#3a2c48', '#4e3c5e', '#665078', '#7c6890'];
 /** THE EYE'S SPAWN: a pale, veined flesh, at dusk. */
@@ -72,7 +72,7 @@ const SPAWN: Ramp = ['#3e3a32', '#555043', '#6d6654', '#857c66', '#9a9078'];
 /** THE QUARRY'S STONE the cult's obelisks were cut from (floor 6's), weathered by the fen and at dusk. */
 const OBSTONE: Ramp = ['#3c3644', '#504956', '#665e68', '#7c7378', '#90867f'];
 /** The boardwalk's planks: old, grey-brown, weathered. */
-const BOARD: Ramp = ['#29231e', '#3a3129', '#4e4437', '#625746', '#756956'];
+export const BOARD: Ramp = ['#29231e', '#3a3129', '#4e4437', '#625746', '#756956'];
 /** Wicker, of the cult's cages. */
 const WICKER: Ramp = ['#3a3024', '#52432f', '#6a573c', '#82704e', '#9a8662'];
 

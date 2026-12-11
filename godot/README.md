@@ -468,6 +468,19 @@ checks with a pad of the check's own, pictured.
   (The cult's pillars of his phase 3, his ward while they burn, and the pieces set into them come with the descent's quest; with
   none standing, as the game has it where none stand, his ward is down and the bolts fall throughout phase 3.)
   `--only=boss --floor=10` goes through the whole fight and sums it up in one line, `BOSS floor 10`.
+- **Floor 10's walkways remade** (`scripts/act1/f10_walkways.gd`, OFF until he has seen the pictures: `F10_WALKWAYS`, or
+  `--f10walk=1`). His words, 11 Dec 2026, 07:02: “Fix the walkways in level 10.  Too janky and too narrow, hard to navigate.  And
+  they look bad.” Each of the Fen's 33 boardwalks (two tiles wide, planked tile by tile, their edges stepped half-tiles) made one
+  smooth walkway four tiles wide along the line the floor's maker drew it on (`tools/godot_f10_walkways.ts`: `walkways.json`, the
+  tiles it makes ground and the water round it a pit; one picture a walkway, `walkways/wNN.png`, painted whole: planks laid across
+  it a little crooked, runners under them, piles lashed with rope at its edges, its shadow on the water). Where he may stand is the
+  walkway's own curve, not its tiles (`floor_map.gd` fence); his step along an edge slides on along it (`hero.gd` _slide, `guide`);
+  the monsters' paths keep off its outer edge (`floor_map.gd` nav). The look's reeds, stumps and posts that stood where the decks
+  now lie are not drawn; every prop, trap, pack, stronghold, monster, the waypoint and the boss's stone are where the files have them,
+  but for the 14 barrels and urns that stood in a walkway's mouth where it comes onto an island: those are found broken.
+  `--only=f10walk` (`check_f10walk.gd`; `--walks=0,5`, `--phase=after`, `--film=0`): each walkway before and after, its width, him
+  run across it both ways by a thumb on the stick and by the game's pathing (his longest stop in frames), three monsters' bodies
+  across it, its collision against its picture; pictures and two films (`tools/f10walk_pictures.py` frames them on a phone).
 
 ## The town's pieces: the wordsmith's trade, the Meldstone, the camp (the cloud chat, 20 Nov 2026)
 

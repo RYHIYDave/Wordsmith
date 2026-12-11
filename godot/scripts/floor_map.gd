@@ -76,6 +76,10 @@ var land = null
 var fence = null
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
+## (floor 10, THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, its switch on: the walkways' ground, what his step along them goes
+## by (hero.gd _slide); and the tiles the monsters' flow goes over (monsters.gd _pass), all walkable ground where it is empty)
+var walkways = null
+var nav := PackedByteArray()
 ## (floor 10, THE SWAMP COLOSSUS'S STONE: its middle {cx, cy}, the world point; and the landing on the boss's ground the hero is
 ## carried across to it from {x, y}: game/act1_layout.ts. Null elsewhere.)
 var stone = null
