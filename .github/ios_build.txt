@@ -32,3 +32,4 @@ Second run: on a Mac with Xcode 26 (Godot 4.7.2's iPhone template needs it).
 11 Dec 2026: a rune slotted into an attack stays in the rune bag to be read; MISS over the enemy's head when you dodge; numbers in move texts that grow with Strength, Dexterity or Intelligence in that attribute's colour; at his yes.
 11 Dec 2026: Prison Level 1's wall carvings whole at every corner and wall end (an odd tile left over is plain stone); at his yes.
 11 Dec 2026: the Brute redrawn to the new art rules: a real sculpted troll from four true sides, his club carried over his shoulder in a real fist and swung without any impossible wrist turn, his rampage, bull rush and fall all made again; at his yes.
+11 Dec 2026: the Brute's pack leader (floors 3 and 4) redrawn from the same troll: bigger, a bone-antler crown and a war banner, his two-handed overhead blow; at his yes.
