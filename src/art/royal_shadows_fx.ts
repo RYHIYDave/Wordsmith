@@ -30,7 +30,7 @@ import type { GameView } from './skin';
 import { add, mul } from './skeleton';
 import type { V3 } from './skeleton';
 import { BLINK, EYE, EYE_LIT, FOG, ROYALS, bonesAt, fogOn, foggedBit, pointOn, shadowFrame, smaller, toneOf } from './royal_shadows';
-import type { Frame, Royal, RoyalId } from './royal_shadows';
+import type { Frame, Royal, RoyalId, ShadowView } from './royal_shadows';
 
 const FOG_RGB = FOG.map((c) => rgba(c));
 const EYE_RGB = rgba(EYE);
@@ -662,7 +662,7 @@ function squeezed(f: Frame, x: number, y: number, s: number, ghost: number | nul
   return out;
 }
 /** ONE FRAME OF THE QUEEN'S BLINK: `into` her hand mirror where she is, or `out` of it where the game puts her. */
-export function blinkFrame(phase: 'into' | 'out', t: number, view: GameView): Frame {
+export function blinkFrame(phase: 'into' | 'out', t: number, view: ShadowView): Frame {
   const r = ROYALS.queen;
   const B = BLINK;
   if (phase === 'into') {
@@ -821,7 +821,7 @@ export const DEATH = { long: 2.4, struck: 0.12, smoke: [0.12, 1.25] as const, ca
 const MARGIN = { x: 60, top: 70, bottom: 10 } as const;
 const STRUCK = new Map<string, Frame>();
 /** ONE FRAME OF ITS DEATH, `t` seconds in. */
-export function deathFrame(r: Royal, t: number, view: GameView): Frame {
+export function deathFrame(r: Royal, t: number, view: ShadowView): Frame {
   const key = `${r.id}:${view}`;
   let base = STRUCK.get(key);
   if (!base) STRUCK.set(key, (base = shadowFrame(r, 'reel', DEATH.struck, view, false)));

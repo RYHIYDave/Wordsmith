@@ -25,6 +25,8 @@ import { KING, KING_ALONE, HUSH } from '../src/art/king_moves';
 import { HUSH_SHAPE } from '../src/art/hush_shapes_moves';
 import { RIME_SHADE } from '../src/art/rime_shade_moves';
 import { MOTH } from '../src/art/moth_moves';
+import { ROYALS, shadowFrame } from '../src/art/royal_shadows';
+import type { RoyalId } from '../src/art/royal_shadows';
 
 export const FOUR: readonly WuSide[] = ['front', 'back', 'frontL', 'backL'];
 
@@ -70,7 +72,22 @@ const of = (mob: Mob, sides: readonly WuSide[], more: { move: string; t: number 
   paint: (move, t, side) => sidePx(mob, move, t, side),
 });
 
+/** A royal's shadow (floor 20, its forms 0 to 3): its own fog over its boss's frame, from four sides. */
+const shadowOf = (id: RoyalId): F17Fig => {
+  const r = ROYALS[id];
+  const view = { front: 'front', back: 'back', frontL: 'frontL', backL: 'rearL' } as const;
+  return {
+    sides: FOUR,
+    moments: atk(r.mob).map((m) => (m.move === 'attack' ? { ...m, t: r.strikes.attack[1] * (m.t / r.mob.hit) } : m)),
+    paint: (move, t, side) => shadowFrame(r, move, t, view[side as keyof typeof view]).px,
+  };
+};
+
 export const F17_FIGS: Record<string, F17Fig> = {
+  rshadow: shadowOf('princess'),
+  rshadow_1: shadowOf('prince'),
+  rshadow_2: shadowOf('queen'),
+  rshadow_3: shadowOf('king'),
   footman: of(FOOTMAN, FOUR),
   dancer: of(DANCER_THROW.on ? THROW_DANCERS.lady.violet : DANCERS.lady.violet, FOUR),
   dancer_gent: of(DANCER_THROW.on ? THROW_DANCERS.gent.blue : DANCERS.gent.blue, FOUR),
