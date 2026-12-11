@@ -330,7 +330,7 @@ func start(m, a: Dictionary, hero) -> void:
 	if UF2 and m.art != null and m.art.sides == 8:
 		act["hand"] = 1
 		if m.art.lazy:
-			m.art.want(str(a["clip"]), m.art.eight_side(m.face.x, m.face.y))
+			m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y, true)[0])
 	# (THE BOSSES CALL OUT THEIR BIG MOVES: the line over it)
 	if mv == "tear" and UF2:
 		pass

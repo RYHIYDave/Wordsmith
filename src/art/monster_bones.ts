@@ -44,9 +44,10 @@ import type { ActorArt } from './actor_types';
 import type { Key, Timeline } from './clip';
 import { fallen, quench } from './death';
 import type { Piece } from './death';
-import { BONE, INDIGO, INK, KAY, KH, KW, KX, PINK, PLUM, REST, TEAL, WALK_FRAMES, compose, dim, dir, footOf, joint, layer, limb, lit, shear, shearBy, slant, stamp } from './kit';
+import { BONE, INDIGO, INK, KAY, KH, KW, KX, MIRROR_LIGHT, PINK, PLUM, REST, TEAL, WALK_FRAMES, compose, dim, dir, footOf, joint, layer, limb, lit, shear, shearBy, slant, stamp } from './kit';
 import type { Painted, Pose, Ramp, Rig, V } from './kit';
 import { BLOOD, FLAME, IRON, RUST, SOCKET, monsterArt, strike } from './mkit';
+import { paintTurned } from './turned';
 
 // --- how the bones are built, in pixels ---------------------------------------------------------
 /** Floor to the crown of the skull, to the collar bone, to the top of the pelvis. */
@@ -278,7 +279,9 @@ function bone(p: Px, ramp: Ramp, paint: (l: Px) => void): void {
 
 /** The shade under a knob: its lower right corner. */
 function shade(p: Px, ramp: Ramp, at: V): void {
-  p.set(at[0], at[1] + 1, ramp[1]).set(at[0] + 1, at[1], ramp[1]).set(at[0], at[1], ramp[1]);
+  // (lower left, for a figure lit from the upper right to be turned over: kit.ts MIRROR_LIGHT, art/turned.ts)
+  const sx = MIRROR_LIGHT.on ? -1 : 1;
+  p.set(at[0], at[1] + 1, ramp[1]).set(at[0] + sx, at[1], ramp[1]).set(at[0], at[1], ramp[1]);
 }
 
 /**
@@ -352,7 +355,7 @@ function fistOn(p: Px, at: V): void {
  */
 function sword(p: Px, hx: number, hy: number, deg: number): void {
   const [dx, dy] = dir(deg);
-  const litSide = 0.65 * dy - 0.75 * dx > 0 ? 1 : -1;
+  const litSide = 0.65 * dy - (MIRROR_LIGHT.on ? -0.75 : 0.75) * dx > 0 ? 1 : -1;
   const tip = 4 + BLADE;
   const reach = BLADE + GRIP + 8;
   /** Notches: [how far along the blade, which edge]. */
@@ -624,7 +627,13 @@ export interface BonesSeen {
 }
 export const BONES_SEEN: { see: ((j: BonesSeen) => void) | null } = { see: null };
 
-function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) => void): Painted {
+/**
+ * `swap` (THE MONSTERS' TRUE FACINGS, the skeleton's: art/turned.ts): what it holds in its other arm, the one on screen-left, and the
+ * free arm on screen-right, each as the other was from its own shoulder; laid out so to be turned over (paintTurned), and then in the
+ * hand it is in from the side it was turned from.
+ */
+const SWAP_OUT = 5;
+function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) => void, swap = false): Painted {
   const lights: Light[] = [];
   const bowman = carry === 'bow';
   const fwd = back ? -1 : 1;
@@ -743,6 +752,21 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
     elbowL = whole(mixv(hung, bent, k));
   }
 
+  // (swapped: the weapon arm from the screen-left shoulder as it was from the right; the free arm from the right, turned outward
+  // as it was from the left)
+  if (swap) {
+    // (and carried a little out from the body on that side, as it is beside the body on its own: not hidden across the hips)
+    const by: V = [sL[0] - sR[0] - SWAP_OUT * (back ? 2 : 1), sL[1] - sR[1]];
+    hand = [hand[0] + by[0], hand[1] + by[1]];
+    elbowR = [elbowR[0] + by[0], elbowR[1] + by[1]];
+    free = [sR[0] - (free[0] - sL[0]), sR[1] + (free[1] - sL[1])];
+    elbowL = [sR[0] - (elbowL[0] - sL[0]), sR[1] + (elbowL[1] - sL[1])];
+  }
+  const sW = swap ? sL : sR;
+  const sF = swap ? sR : sL;
+  // (the weapon arm the near one: facing away, or facing us swapped)
+  const weaponNear = back !== swap;
+
   // --- paint: the far side first ---
   const FAR = dim(BONE);
   const farLayer = layer();
@@ -755,21 +779,21 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
   // a layer of its own, over whatever cloth hangs from the shoulders.
   const upperNear = layer();
   const foreNear = layer();
-  if (back) {
-    armBone(farLayer, FAR, sL, elbowL);
+  if (weaponNear) {
+    armBone(farLayer, FAR, sF, elbowL);
     armBone(farLayer, FAR, elbowL, free);
-    armBone(upperNear, BONE, sR, elbowR);
+    armBone(upperNear, BONE, sW, elbowR);
     armBone(foreNear, BONE, elbowR, hand);
   } else {
-    armBone(farLayer, FAR, sR, elbowR);
+    armBone(farLayer, FAR, sW, elbowR);
     armBone(farLayer, BONE, elbowR, hand);
     // (the archer's drawing arm comes out from under the mantle as it is raised)
-    armBone(bowman && q.act > 0.35 ? foreNear : upperNear, BONE, sL, elbowL);
+    armBone(bowman && q.act > 0.35 ? foreNear : upperNear, BONE, sF, elbowL);
     armBone(foreNear, BONE, elbowL, free);
   }
-  // the hand on screen-left: three finger bones hanging; the archer's is on the string, or open
-  const handLayer = back ? farLayer : foreNear;
-  const handRamp = back ? FAR : BONE;
+  // the free hand (on screen-left, unless swapped): three finger bones hanging; the archer's is on the string, or open
+  const handLayer = weaponNear ? farLayer : foreNear;
+  const handRamp = weaponNear ? FAR : BONE;
   // (standing, the fingers twitch now and then)
   if (!bowman || walking >= 0.5 || q.off < -0.5) fingers(handLayer, handRamp, [free[0], free[1] + (free[1] >= elbowL[1] ? 1 : 0)], free[0] - elbowL[0], free[1] - elbowL[1], resting && (beat === 9 || beat === 10) ? 1 : Math.round(-sway * walking));
   else if (holds || q.prop === 1) bone(handLayer, handRamp, (l) => knob(l, free));
@@ -946,6 +970,8 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
   // (facing away, the bow and the hand on it are beyond the body: they show through its waist)
   // (facing us, the arm nearer us is in front of the bow, whether it hangs or draws)
   if (mantle && pack) layers = back ? [weapon, foreNear, fist, farLayer, nearLegLayer, trunk, upperNear, mantle, skull, pack] : [pack, farLayer, nearLegLayer, trunk, upperNear, mantle, skull, weapon, foreNear, fist];
+  // (swapped from behind, what it holds is in its far hand: beyond the body)
+  else if (knot && swap) layers = [weapon, fist, farLayer, nearLegLayer, trunk, knot, skull, upperNear, foreNear];
   else if (knot) layers = [farLayer, nearLegLayer, trunk, knot, skull, upperNear, foreNear, weapon, fist];
   else if (q.behind) layers = [weapon, fist, farLayer, nearLegLayer, trunk, skull, upperNear, foreNear];
   else layers = [farLayer, nearLegLayer, trunk, skull, upperNear, foreNear, weapon, fist];
@@ -997,12 +1023,12 @@ function looseStreak(p: Px, nock: V, deg: number, gone: number, lights: Light[])
 // the side nearer us, bounces once and lies on its side with the light gone out of its sockets.
 // Every piece is the figure's own (art/death.ts): what lies there is what was standing there.
 
-function bonesDeath(k: number, back: boolean, carry: Carry, stood: Partial<Pose> = SWORD_LOW): Painted {
+function bonesDeath(k: number, back: boolean, carry: Carry, stood: Partial<Pose> = SWORD_LOW, swap = false): Painted {
   let got: BoneParts | null = null;
   // (as it stands in its loop: the poses its art is made with, below)
   // (a swordsman dies from the pose it stands in: `stood`, where its sword is when nothing is going on)
   const rest: Pose = { ...REST, ...(carry === 'bow' ? { aim: -45, off: -1 } : stood) };
-  bones(rest, back, carry, (parts) => (got = parts));
+  bones(rest, back, carry, (parts) => (got = parts), swap);
   const parts = got as BoneParts | null;
   if (!parts) return { px: layer(), lights: [] };
   const hip = parts.hipY;
@@ -1160,7 +1186,18 @@ export function makeSkeletonArt(low = true, was = false): ActorArt {
     ),
   };
   const held = low ? SWORD_LOW : SWORD_UP;
-  return monsterArt(paintSkeleton, { ...front, die: (k) => bonesDeath(k, false, 'sword', held), crawl: CRAWL }, { ...back, die: (k) => bonesDeath(k, true, 'sword', held), crawl: CRAWL }, was ? { rest: held } : { rest: held, walk: shamble() });
+  const opts = was ? { rest: held } : { rest: held, walk: shamble() };
+  const art = monsterArt(paintSkeleton, { ...front, die: (k) => bonesDeath(k, false, 'sword', held), crawl: CRAWL }, { ...back, die: (k) => bonesDeath(k, true, 'sword', held), crawl: CRAWL }, opts);
+  // THE MONSTERS' TRUE FACINGS (render/monster_sides.ts, declared there: skeleton 4): its front and back facing LEFT, painted turned
+  // round, not flipped (art/turned.ts paintTurned): the sword in the hand it is in from the side it is turned from, the light from
+  // the upper left. Painted only when read (and baked only when declared).
+  const turned = monsterArt(
+    (q, back) => paintTurned(() => bones(q, back, 'sword', undefined, true)),
+    { ...front, die: (k) => paintTurned(() => bonesDeath(k, false, 'sword', held, true)), crawl: CRAWL },
+    { ...back, die: (k) => paintTurned(() => bonesDeath(k, true, 'sword', held, true)), crawl: CRAWL },
+    opts,
+  );
+  return { ...art, frontL: turned.front, backL: turned.back } as ActorArt;
 }
 
 /**

@@ -100,6 +100,8 @@ export interface AxeMove {
    * and the second axe): his run's body and legs with a catch in his arms; the game's own struck, fall and town with a heavy
    * weapon in place of his sword (art/warrior_up_heavy_art.ts). */
   pose?: (t: number) => Posed;
+  /** HIS TOWN FEET (art/warrior_up.ts SABATONS): painted on broad sabatons, as he is in town and on his card. */
+  sabatons?: boolean;
   /** THE AXE APPEARING in his empty hands (a tap while the thrown axe is out): over its first `appear` frames the axe gathers
    * in his hands in the friend's cyan (`gatherIn`). */
   appear?: number;
@@ -232,7 +234,7 @@ export function paintAxe(m: AxeMove, t: number, side: WuSide, rim: string | null
     const gone = m.carried ? m.carried(t) - m.carried(w) : 0;
     return Math.abs(gone) > 1e-6 ? shifted(s, -gone) : s;
   };
-  const around: WuAround = { prev: earlier(FR), past: earlier(3 * FR), wind: windOf(m, t) };
+  const around: WuAround = { prev: earlier(FR), past: earlier(3 * FR), wind: windOf(m, t), ...(m.sabatons ? { sabatons: true } : {}) };
   let trail: Placed[] | undefined;
   let trail2: Placed[] | undefined;
   if (axeSmeared(m, t)) {

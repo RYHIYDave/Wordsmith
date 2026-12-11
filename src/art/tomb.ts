@@ -552,6 +552,11 @@ export const TOMB_BAYS: readonly TombBay[] = [
   { what: 'plain', roots: [{ x0: 30, end: -4, thick: 9, seed: 6 }] },
   { what: 'tomb', roots: [{ x0: 44, end: 46, thick: 4.5, seed: 7 }] },
 ];
+/** (PATTERNS WHOLE AT CORNERS, render/tomb.ts WHOLE_BAYS) A tile of wall left over where a stretch of it has an odd number of tiles: a
+ *  bay's first tile of bare dressed stone, its pilaster at its start and nothing carved in it, so that no pattern is cut in half
+ *  where the wall turns or ends. His words, 11 Dec 2026, 08:04: “Make sure patterns on the front walls aren’t getting cut in half on
+ *  corners”. */
+export const TOMB_LONE: TombBay = { what: 'plain', roots: [] };
 /** His hall's walls, in order along them (bays of two tiles): his banners, his cells, the king's crown, a wall tomb. */
 export const HALL_BAYS: readonly TombBay[] = [
   { what: 'banner', roots: [{ x0: 44, end: 36, thick: 5, seed: 11 }] },
@@ -1334,6 +1339,11 @@ export interface TombArt {
   faceRight: Sprite[][];
   /** The wall's face for wall tile (tx, ty), frame f, so that the pilasters fall every two tiles along it. */
   face(alongX: boolean, tx: number, ty: number, f?: number): Sprite;
+  /** (PATTERNS WHOLE AT CORNERS) A bay of TOMB_BAYS chosen for the pair of tiles whose first is `a` along the wall in row `row`: its
+   *  `second` tile, frame f. */
+  bay(alongX: boolean, a: number, row: number, second: boolean, f?: number): Sprite;
+  /** (PATTERNS WHOLE AT CORNERS) The tile left over at the end of a stretch of an odd number of tiles: TOMB_LONE, frame f. */
+  lone(alongX: boolean, f?: number): Sprite;
   hall: TombHall;
   /** THE WAY BETWEEN TWO ROOMS, along x or y: strips from u -32 to 128 (t -1 to 4), stood as a gate's arch is. */
   archway(alongX: boolean): Strip[];
@@ -1399,7 +1409,7 @@ export function tombPartsHeld(): number {
   return TOMB_AHEAD.size;
 }
 /** What the tomb makes at once as it is made, a part at a time: `part` gives each (planning, it lists them). */
-function tombPartsOf(part: Part): { left: Sprite[][]; right: Sprite[][]; hallLeft: Sprite[][]; hallRight: Sprite[][]; tiles: Piece[]; pieces: Piece[] } {
+function tombPartsOf(part: Part): { left: Sprite[][]; right: Sprite[][]; hallLeft: Sprite[][]; hallRight: Sprite[][]; loneLeft: Sprite[][]; loneRight: Sprite[][]; tiles: Piece[]; pieces: Piece[] } {
   const tile = (name: string, frames: Sprite[]): Piece => ({ name, kind: 'floor tile' as PieceKind, frames });
   const faces = (key: string, alongX: boolean, bays: readonly TombBay[], seed0: number): Sprite[][] => bays.flatMap((bay, b) => [0, 1].map((half) => {
     const s = part(`${key}:${b}:${half}`, () => wallTile(alongX, 32 * half, (J, up, sgn) => tombAt(J, up, sgn, bay, seed0 + b * 17)));
@@ -1414,6 +1424,8 @@ function tombPartsOf(part: Part): { left: Sprite[][]; right: Sprite[][]; hallLef
     right: faces('right', false, TOMB_BAYS, 307),
     hallLeft: faces('hall left', true, HALL_BAYS, 471),
     hallRight: faces('hall right', false, HALL_BAYS, 472),
+    loneLeft: faces('lone left', true, [TOMB_LONE], 313),
+    loneRight: faces('lone right', false, [TOMB_LONE], 319),
     tiles: [
       ...ROOT_TILES.map(([n, a, b], i) => tile(n, [part(`tile:${n}`, () => rootTile(a, b, i % 4))])),
       tile('a puddle', four.map((f) => part(`puddle:${f}`, () => puddleTile(f)))),
@@ -1471,6 +1483,13 @@ export function makeTombArt(): TombArt {
       const second = mod(along, BAY) === 1;
       const b = Math.floor(hash(Math.floor(along / 2), alongX ? ty : tx, alongX ? 77 : 79) * TOMB_BAYS.length);
       return (alongX ? left : right)[2 * b + (second ? 1 : 0)][mod(f, 4)];
+    },
+    bay(alongX, a, row, second, f = 0) {
+      const b = Math.floor(hash(a, row, alongX ? 77 : 79) * TOMB_BAYS.length);
+      return (alongX ? left : right)[2 * b + (second ? 1 : 0)][mod(f, 4)];
+    },
+    lone(alongX, f = 0) {
+      return (alongX ? own.loneLeft : own.loneRight)[0][mod(f, 4)];
     },
     hall: { faceLeft: own.hallLeft, faceRight: own.hallRight },
     archway(alongX) {
