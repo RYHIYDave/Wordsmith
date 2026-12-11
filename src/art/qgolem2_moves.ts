@@ -134,6 +134,10 @@ export interface QgClip {
   slam?: number;
   /** How far the game carries it over the floor at a moment (its own lengths), for its feet to stay where they were set. */
   carry?: (t: number) => number;
+  /** Its boulder let go of at this moment (the game draws it rolling after). */
+  boulderUntil?: number;
+  /** Its stones let go at this moment (its death). */
+  burstAt?: number;
 }
 export function poseAt(c: QgClip, t: number): QgPose {
   let q = c.fn ? c.fn(t) : keyed(c.keys ?? [], t);
@@ -142,6 +146,8 @@ export function poseAt(c: QgClip, t: number): QgPose {
     const k = Math.min(1, (t - a) / 0.08, (b - t) / 0.05);
     q = trembled(q, t, k);
   }
+  if (c.boulderUntil !== undefined && t > c.boulderUntil + 1e-6) q = { ...q, boulder: undefined };
+  if (c.boulderUntil !== undefined && t < 0.3) q = { ...q, boulder: undefined };
   return q;
 }
 
@@ -218,7 +224,202 @@ export const QG_HAMMER: QgClip = {
   slam: HAMMER.hit,
 };
 
+// ITS PLOD (the game's: a tile a second, its walk 1.5 s round, setting off and stopping 0.6 s each at the same pace: act1/qgolem.gd
+// GAIT). THE REAL ACTION: a gorilla's heavy upright walk, each foot set down flat and its weight dropped onto it, its body rolled over
+// the foot it stands on, its shoulders turned against its hips, its long arms swinging against its legs. Each foot planted three
+// fifths of the round (carried back under it at the pace it goes: Movement 8, never sliding), swung forward the rest, lifted high.
+/** Its pace, its own lengths a second; its walk's round. */
+export const PACE = TILE3;
+const CYCLE = 1.5;
+const STANCE = 0.6;
+/** How far a foot is carried back under it as it stands on it. */
+const STRIDE = PACE * CYCLE * STANCE;
+/** A foot at a moment of its round (`p` 0 to 1; 0 as it is set down before it): how far forward, how high, how far up on its toes. */
+function footAt(p: number): { f: number; z: number; toe: number } {
+  const q = ((p % 1) + 1) % 1;
+  if (q < STANCE) {
+    const k = q / STANCE;
+    return { f: STRIDE / 2 - STRIDE * k, z: 4, toe: k > 0.78 ? ((k - 0.78) / 0.22) * 0.45 : 0 };
+  }
+  const k = (q - STANCE) / (1 - STANCE);
+  return { f: -STRIDE / 2 + STRIDE * smooth(k), z: 4 + 11 * Math.sin(Math.PI * k), toe: 0.45 * (1 - smooth(k * 1.6)) };
+}
+export function walkPose(p: number): QgPose {
+  const a = p * Math.PI * 2;
+  const L = footAt(p);
+  const R = footAt(p + 0.5);
+  // (lowest as each foot takes its weight, highest over it)
+  const bob = -4 + 2.4 * Math.sin(a * 2 - 0.5) ** 2;
+  return {
+    ...QG_STAND,
+    lean: 18,
+    hip: [0, -Math.cos(a - 0.6) * 1.6, bob],
+    roll: -4.5 * Math.cos(a - STANCE * Math.PI),
+    twist: 7 * Math.cos(a),
+    headUp: 9 - bob * 0.5,
+    headTurn: -3 * Math.cos(a),
+    footL: [L.f, 13.5, L.z],
+    footR: [R.f, -13.5, R.z],
+    toeL: L.toe,
+    toeR: R.toe,
+    handL: [8 - 13 * Math.cos(a), 29.5, 17 + 3 * Math.max(0, -Math.cos(a))],
+    handR: [8 + 13 * Math.cos(a), -29.5, 17 + 3 * Math.max(0, Math.cos(a))],
+    breath: 0.5 + 0.5 * Math.sin(a * 2),
+    glow: 0.45,
+  };
+}
+export const QG_WALK: QgClip = {
+  long: CYCLE,
+  frames: 12,
+  fps: 8,
+  loop: true,
+  fn: (t: number) => walkPose(t / CYCLE),
+  carry: (t: number) => PACE * t,
+};
+
+/** A foot stepped from where it was set on the floor to where it is next set (the floor's own places: the ground under it then less
+ *  what it has been carried), lifted `lift` as it goes. Planted before `t0` and after `t1`. */
+function step(t: number, t0: number, t1: number, from: number, to: number, lift: number): { w: number; z: number; toe: number } {
+  if (t <= t0) return { w: from, z: 4, toe: 0 };
+  if (t >= t1) return { w: to, z: 4, toe: 0 };
+  const k = (t - t0) / (t1 - t0);
+  return { w: lerp(from, to, smooth(k)), z: 4 + lift * Math.sin(Math.PI * k), toe: 0.4 * (1 - k) };
+}
+/** Two poses mixed, its feet left as given. */
+function mixed(a: QgPose, b: QgPose, k: number): QgPose {
+  return between(a, b, k);
+}
+// SETTING OFF (0.6 s, the game carrying it at its pace from the first moment): its right foot shuffled forward, then its left swung
+// out in a full stride, landing as its walk begins; its body leant into the going
+const SET_T = 0.6;
+const W0 = walkPose(0);
+export const QG_SETOFF: QgClip = {
+  long: 19 / 30,
+  frames: 19,
+  fps: 30,
+  fn: (t0: number): QgPose => {
+    const t = Math.min(t0, SET_T);
+    const g = PACE * t;
+    const k = smooth(t / SET_T);
+    const q = mixed(QG_STAND, W0, k);
+    const r = step(t, 0.02, 0.26, QG_STAND.footR[0], PACE * SET_T + W0.footR[0], 6);
+    const l = step(t, 0.22, SET_T, QG_STAND.footL[0], PACE * SET_T + W0.footL[0], 10);
+    return { ...q, footL: [l.w - g, 13.5, l.z], footR: [r.w - g, -13.5, r.z], toeL: l.toe, toeR: r.toe, hip: add(q.hip, [0, 0, -1.5 * Math.sin(Math.PI * k)]) };
+  },
+  carry: (t: number) => PACE * Math.min(t, SET_T),
+};
+// STOPPING (0.6 s at its pace): its right foot swung up past its left and set down beside where it stops, its left brought in beside
+// it, its weight settled back
+export const QG_HALT: QgClip = {
+  long: 19 / 30,
+  frames: 19,
+  fps: 30,
+  fn: (t0: number): QgPose => {
+    const t = Math.min(t0, SET_T);
+    const g = PACE * t;
+    const k = smooth(t / SET_T);
+    const q = mixed(W0, QG_STAND, k);
+    const r = step(t, 0.05, 0.42, W0.footR[0], PACE * SET_T + QG_STAND.footR[0], 10);
+    const l = step(t, 0.38, SET_T, W0.footL[0], PACE * SET_T + QG_STAND.footL[0], 4);
+    return { ...q, footL: [l.w - g, 13.5, l.z], footR: [r.w - g, -13.5, r.z], toeL: l.toe, toeR: r.toe, hip: add(q.hip, [0, 0, -2 * Math.sin(Math.PI * k)]) };
+  },
+  carry: (t: number) => PACE * Math.min(t, SET_T),
+};
+
+// STRUCK (the game's `reel`, 10 frames): rocked back on its heels, its head thrown up, its arms flung out, its rune flickering
+export const QG_REEL: QgClip = {
+  long: 10 / 30,
+  frames: 10,
+  fps: 30,
+  keys: keysOf([
+    { t: 0, p: {} },
+    { t: 0.09, p: { lean: 1, hip: [-3.5, 0, 0.8], headUp: 22, headTurn: 6, handL: [0, 33, 24], handR: [2, -33, 22], glow: 0.95, breath: 1 }, e: 'out' },
+    { t: 10 / 30, p: { ...QG_STAND } },
+  ]),
+};
+
+// THE BOULDER ROLL (the game's `throw` list, 82 frames, 2.7 s; a boulder torn up out of the rock before it at 0.42 s, hauled up and
+// held over its head, the hero's place taken at 0.85 s, bowled at 1.6 s from 1.1 tiles out: act1/qgolem.gd ACTS, BOULDER). THE REAL
+// ACTION: a strongman lifting a stone (stooped, fingers dug under it, heaved up the body to overhead), then a two-handed overhead
+// throw (a throw-in) hurled down at the floor before it, so that the stone lands rolling. THE TARGET: the floor 1.1 tiles before it,
+// where the game's boulder starts down its lane. THE KEY POSES: ready; STOOP (its fists dug into the rock before it); TEAR (the
+// boulder wrenched up out of the floor); HAUL (up its body); OVERHEAD (held, trembling); WIND (arched back); HURL (two frames);
+// RELEASE (the boulder down on the floor rolling, its arms flung after it); FOLLOW-THROUGH; STEP BACK; RECOVER.
+export const BOULDER = { tear: 0.42, aim: 0.85, hurl: 48 / 30, from: 1.1 * TILE3, long: 82 / 30 } as const;
+const BR = 20;
+export const QG_THROW: QgClip = {
+  long: BOULDER.long,
+  frames: 82,
+  fps: 30,
+  keys: keysOf([
+    { t: 0, p: {} },
+    // STOOP: its fists dug into the rock before it
+    { t: 0.24, p: { lean: 46, hip: [4, 0, -12], handL: [30, 13, 5], handR: [30, -13, 5], palmDown: 1, headUp: 30, glow: 0.6, boulder: { c: [32, 0, -BR - 2], spin: 0, up: 0 } } },
+    { t: 0.36, p: { lean: 50, hip: [4, 0, -14], handL: [32, 19, 6], handR: [32, -19, 6], palmDown: 0.4, glow: 0.8, boulder: { c: [32, 0, -BR + 4], spin: 0, up: 0.2 } } },
+    // TEAR: wrenched up out of the floor
+    { t: BOULDER.tear, p: { lean: 38, hip: [2, 0, -11], handL: [31, 21.5, 14], handR: [31, -21.5, 14], palmDown: 0, headUp: 26, boulder: { c: [31, 0, 13], spin: -8, up: 0.7 }, breath: 1 }, e: 'out' },
+    // HAUL: up its body
+    { t: 0.62, p: { lean: 12, hip: [0, 0, -5], handL: [14, 21.5, 52], handR: [14, -21.5, 52], headUp: 22, boulder: { c: [14, 0, 52], spin: -14, up: 1 } } },
+    // OVERHEAD: held, trembling
+    { t: BOULDER.aim, p: { lean: -8, hip: [0, 0, 0], handL: [-2, 21.5, 103], handR: [-2, -21.5, 103], headUp: 20, glow: 0.9, boulder: { c: [-2, 0, 105], spin: -20, up: 1 } }, e: 'out' },
+    // (its left foot stepped in under it as it gathers)
+    { t: 1.2, p: { lean: -10, footL: [6, 14, 9], toeL: 0.3 } },
+    { t: 1.36, p: { lean: -13, footL: [14, 14, 4], toeL: 0, glow: 1 } },
+    // WIND: arched back, the boulder behind its head
+    { t: 1.5, p: { lean: -17, hip: [-2, 0, 0], handL: [-9, 21.5, 100], handR: [-9, -21.5, 100], headUp: 26, boulder: { c: [-9, 0, 102], spin: -26, up: 1 }, toeR: 0.2 } },
+    // HURL (its middle frame) and RELEASE: the boulder down on the floor 1.1 tiles before it, rolling; its arms flung after it
+    { t: 1.55, p: { lean: 14, hip: [6, 0, -4], handL: [22, 21.5, 74], handR: [22, -21.5, 74], headUp: 20, boulder: { c: [24, 0, 70], spin: 10, up: 1 } }, e: 'in' },
+    { t: BOULDER.hurl, p: { lean: 40, hip: [11, 0, -10], handL: [36, 15, 30], handR: [36, -15, 30], palmDown: 0.6, headUp: 28, boulder: { c: [BOULDER.from, 0, BR], spin: 60, up: 1 }, toeR: 0.35 }, e: 'lin' },
+    // FOLLOW-THROUGH
+    { t: 1.9, p: { lean: 36, hip: [10, 0, -10], handL: [36, 16, 22], handR: [36, -16, 22], glow: 0.6, breath: 0.4 } },
+    // STEP BACK: its weight back over its right foot, its left lifted back to where it stood
+    { t: 2.12, p: { lean: 24, hip: [5, 0, -4], handL: [20, 24, 20], handR: [20, -24, 20], palmDown: 0, footL: [8, 14, 9], toeL: 0.25, toeR: 0 } },
+    { t: 2.3, p: { lean: 18, hip: [1, 0, -1], handL: [10, 28, 18], handR: [10, -28, 18], footL: [1, 13.5, 4], toeL: 0, glow: 0.5 } },
+    { t: BOULDER.long, p: { ...QG_STAND } },
+  ]),
+  holds: [[0.88, 1.45]],
+  strikes: [[1.5, BOULDER.hurl]],
+  boulderUntil: BOULDER.hurl,
+};
+
+/** Its boulder's turn a round: the game's ROLL_ROUND (act1/qgolem.gd), how long a turn of it takes. */
+export const ROLL_ROUND = 0.45805351077209433;
+// ITS BOULDER ROLLING down its lane (the game's `rolling` list, drawn on its own over the lane: act1/marks.gd): a full turn of it
+export const QG_ROLLING: QgClip = {
+  long: ROLL_ROUND,
+  frames: 12,
+  fps: 12 / ROLL_ROUND,
+  loop: true,
+  fn: (t: number): QgPose => ({ ...QG_STAND, only: 'boulder', rimless: true, glow: 0, eyes: 0, boulder: { c: [0, 0, BR], spin: (t / ROLL_ROUND) * 360, up: 1 } }),
+};
+
+// ITS DEATH (the game's `die`, 27 frames at 20 a second): staggered back as its rune flares, sagging as it gutters, then the rune let
+// go and its stones COMING APART, flung out and down into a heap where it stood (Hits 5: deaths true to what died; a golem is its
+// stones). Its edge of the enemy's pink gone once it is rubble.
+export const QG_DIE: QgClip = {
+  long: 27 / 20,
+  frames: 27,
+  fps: 20,
+  keys: keysOf([
+    { t: 0, p: {} },
+    { t: 0.22, p: { lean: 0, hip: [-3, 0, -1], headUp: 24, handL: [2, 34, 30], handR: [2, -34, 28], glow: 1.4, breath: 1 }, e: 'out' },
+    { t: 0.42, p: { lean: 26, hip: [2, 0, -7], headUp: 4, handL: [14, 31, 12], handR: [14, -31, 12], glow: 1.6, breath: 0.2 } },
+    { t: 0.5, p: { glow: 0, eyes: 0, burst: 0 } },
+    { t: 1.12, p: { burst: 1 }, e: 'lin' },
+    { t: 1.15, p: { rimless: true } },
+    { t: 27 / 20, p: {} },
+  ]),
+  burstAt: 0.5,
+};
+
 export const QG_CLIPS: Record<string, QgClip> = {
   idle: QG_IDLE,
+  walk: QG_WALK,
   attack: QG_HAMMER,
+  die: QG_DIE,
+  reel: QG_REEL,
+  setOff: QG_SETOFF,
+  halt: QG_HALT,
+  throw: QG_THROW,
+  rolling: QG_ROLLING,
 };

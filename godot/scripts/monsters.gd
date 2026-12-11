@@ -17,6 +17,7 @@ const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
+const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
@@ -217,10 +218,11 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		# (the Troll Chieftain redrawn, behind its switch: act1/warchief.gd CHIEFTAIN_REDRAW; his lists his own figure's; floor 7's
 		# crawler redrawn as a giant centipede, behind its own: act1/crawler.gd CENTIPEDE; floor 6's boss made again: act1/unfinished.gd UF2;
 		# the brute redrawn, behind its own: act1/brute2.gd BRUTE_REDRAW, his lists as baked, brute4_lists.json)
-		var drawn: String = Brute2.figure_of(Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure))))
+		# (the quarry golem redrawn, behind its own: act1/qgolem2.gd QG_REDRAW, its lists as baked, qgolem4_lists.json)
+		var drawn: String = Qgolem2.figure_of(Brute2.figure_of(Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure)))))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
-			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (Brute2.lists_of(drawn) if Brute2.is_drawn(drawn) else info[figure])
+			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (Brute2.lists_of(drawn) if Brute2.is_drawn(drawn) else (Qgolem2.lists_of() if drawn == Qgolem2.DRAWN else info[figure]))
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
@@ -1040,9 +1042,9 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster
 	var figure: String = d["figure"]
 	if not _figures.has(figure):
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
-		var drawn: String = Brute2.figure_of(figure)
+		var drawn: String = Qgolem2.figure_of(Brute2.figure_of(figure))
 		if drawn != figure and not _info.has(drawn):
-			_info[drawn] = Brute2.lists_of(drawn)
+			_info[drawn] = Qgolem2.lists_of() if drawn == Qgolem2.DRAWN else Brute2.lists_of(drawn)
 		_figures[figure] = BakedFigure.new(_figures_dir, drawn, _info)
 	var m := Monster.new()
 	m.mgr = self

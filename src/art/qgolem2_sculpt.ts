@@ -42,14 +42,18 @@ export const QG_CANVAS = { w: 320, h: 300, ax: 160, ay: 232 } as const;
 /** Lengths to a tile (a figure's own lengths, the picture's pixels, to a tile: art/foreman_sculpt.ts TILE3). */
 export const TILE3 = 39.191835884530846;
 
-// ITS COLOURS (the quarry's own pale stone, a step brighter than the pit it stands in; its shadows cool)
-export const STONE: Ramp = ['#2c2734', '#554d5c', '#857b82', '#b4a99e', '#ddd2c2'];
+// ITS COLOURS: a deeper, rust-stained vein of the quarry's sandstone, warmer and a step darker than the pale floor of the pits it
+// walks (the game's own check, 11 Dec 2026: the quarry's pale stone for it was lost against the quarry's pale floor); its shadows cool
+export const STONE: Ramp = ['#2a2129', '#4d3e47', '#7a6560', '#a58a70', '#c9ad88'];
 /** Its fists: the same stone a touch lighter, so that a fist reads against its own body. */
-const FIST: Ramp = ['#322c38', '#5e5562', '#8f848a', '#bfb3a6', '#e8ddcc'];
+const FIST: Ramp = ['#30262e', '#56464c', '#846e66', '#b09478', '#d4b892'];
 /** The rubble packed in its joints: darker, grittier. */
-const RUBBLE: Ramp = ['#28232e', '#433b48', '#665c66', '#8c8182', '#ab9f98'];
+const RUBBLE: Ramp = ['#241c24', '#3c3038', '#5c4a4c', '#7e6860', '#9c8470'];
 /** Iron: the quarry dogs. */
 const IRON: Ramp = ['#12121a', '#262634', '#424256', '#6a6a82', '#a6a6be'];
+/** The bedrock its boulder is torn from: darker and bluer than its own stone, so the boulder reads apart from it; its split faces fresh. */
+const BEDROCK: Ramp = ['#201c28', '#3a3344', '#5c5468', '#857a8c', '#ab9fae'];
+const FRESH: Ramp = ['#4a4250', '#6e6470', '#9a8e92', '#c2b6ac', '#e0d6c8'];
 /** The rune's fire: pink at its edge burning to gold at its heart. */
 export const RUNE: Ramp = ['#7a1030', '#c0206a', '#ff3a78', '#ffb070', '#fff0c0'];
 
@@ -102,6 +106,8 @@ export interface QgPose {
   boulder?: { c: V3; spin: number; up: number };
   /** Coming apart as it dies (0 whole, 1 a heap of its stones). */
   burst?: number;
+  /** Only its boulder (rolling down its lane: the game's `rolling` list). */
+  only?: 'boulder';
   rimless?: boolean;
 }
 
@@ -302,6 +308,10 @@ export function sculptGolem(view: PaintView, pose: Partial<QgPose> = {}, yaw = 0
       }
       sc.mats.length = h.mats.length;
     });
+  } else if (Q.only === 'boulder') {
+    eyes = [];
+    rune = [0, 0, 0];
+    boulder(sc, Q, yaw, false);
   } else {
     ({ eyes, rune } = body(sc, Q, yaw, false));
     if (Q.boulder) boulder(sc, Q, yaw, false);
@@ -333,8 +343,9 @@ function flight(c: V3, n: number, k: number, F: V3, L: V3): { R: (v: V3) => V3; 
   const out = norm([c[0] - 2, c[1], 0], [Math.cos(n * 2.4), Math.sin(n * 2.4), 0]);
   const spread = 6 + hash(n, 3, 9) * 12 + c[2] * 0.12;
   const e = Math.min(1, k);
-  const f = out[0] * spread * e + 6 * e;
-  const l = out[1] * spread * e;
+  // (more forward than to its sides, so that it comes down in a heap where it stood, not in a line)
+  const f = out[0] * spread * e + 8 * e;
+  const l = out[1] * spread * 0.55 * e;
   const lift = Math.sin(Math.min(1, e * 1.6) * Math.PI * 0.5) * (3 + hash(n, 5, 2) * 4) * (1 - e);
   // (down to where it lies: its middle near the floor, its height lost as it falls)
   const rest = 4 + hash(n, 7, 3) * 5;
@@ -692,27 +703,33 @@ function boulder(sc: Sculpt, Q: QgPose, yaw: number, noFloor: boolean): void {
   // (turned about its left as it rolls forward)
   const rot = (v: V3): V3 => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)];
   const mat = sc.mat({
-    ramp: STONE,
+    ramp: BEDROCK,
     paint: (h) => {
       const v = sub(h.p, c);
       const q: V3 = [dot3(v, F), dot3(v, L), v[2]];
       // (back on the boulder as it lies unturned)
       const r: V3 = [q[0] * Math.cos(a) - q[2] * Math.sin(a), q[1], q[0] * Math.sin(a) + q[2] * Math.cos(a)];
       const k = r[0] * 0.6 + r[1] * 0.8 + r[2] * 0.4;
-      if (h.tone >= 2 && ((k % 2.8) + 2.8) % 2.8 < 0.5) return shadeOf(STONE, h.tone - 1);
-      if (hash(Math.floor(r[0] / 2), Math.floor(r[1] / 2) + Math.floor(r[2] / 2) * 7, 8) < 0.06) return shadeOf(STONE, h.tone - 1);
+      if (h.tone >= 2 && ((k % 2.8) + 2.8) % 2.8 < 0.5) return shadeOf(BEDROCK, h.tone - 1);
+      // (the split faces: flat, fresh stone, paler than the weathered rock round them)
+      if (fc.some((f) => dot3(h.n, f.n) > 0.985)) return shadeOf(FRESH, h.tone);
+      if (hash(Math.floor(r[0] / 2), Math.floor(r[1] / 2) + Math.floor(r[2] / 2) * 7, 8) < 0.06) return shadeOf(BEDROCK, h.tone - 1);
       return null;
     },
   });
   const R = BOULDER_R;
   const cuts = (extra: { n: V3; o: number }[]): { n: V3; o: number }[] => (noFloor ? extra : [...extra, { n: [0, 0, -1], o: 0 }]);
-  // (a lump: a ball flattened a little, its faces split flat in five places)
-  const faces: V3[] = [[1, 0.2, 0.3], [-0.6, 0.7, 0.2], [0.1, -0.8, 0.5], [0.3, 0.4, -0.9], [-0.5, -0.4, -0.6], [0.2, 0.1, 1]];
-  const fc = faces.map((f) => {
-    const n = norm(W0(rot(norm(f))));
-    return { n, o: dot3(c, n) + R * 0.8 };
+  // (a lump of the bedrock, never a ball: longer one way, its faces split flat where the wedges broke it out, a knob of rock on it)
+  const faces: readonly (readonly [number, number, number, number])[] = [
+    [1, 0.2, 0.3, 0.74], [-0.6, 0.7, 0.2, 0.72], [0.1, -0.8, 0.5, 0.7], [0.3, 0.4, -0.9, 0.7], [-0.5, -0.4, -0.6, 0.76],
+    [0.2, 0.1, 1, 0.72], [-0.9, -0.2, 0.4, 0.78], [0.6, -0.5, -0.3, 0.8], [0.4, 0.9, -0.1, 0.78],
+  ];
+  const fc = faces.map(([x, y, z, k]) => {
+    const n = norm(W0(rot(norm([x, y, z]))));
+    return { n, o: dot3(c, n) + R * k };
   });
-  sc.ell(mat, 'boulder', c, [W0(rot([R, 0, 0])), W0(rot([0, R * 0.92, 0])), W0(rot([0, 0, R * 0.86]))], 0.4, { tag: 'boulder', cuts: cuts(fc) });
+  sc.ell(mat, 'boulder', c, [W0(rot([R * 1.08, 0, 0])), W0(rot([0, R * 0.9, 0])), W0(rot([0, 0, R * 0.84]))], 0.4, { tag: 'boulder', cuts: cuts(fc) });
+  sc.box(mat, 'boulder', W0(add(B.c, rot([-6, 8, 9]))), [W0(rot([7, 0, 2])), W0(rot([0, 6, 0])), W0(rot([-2, 0, 5]))], 2.2, 2.0, { tag: 'boulder', cuts: cuts([]) });
   // (torn up out of the floor: the floor's own stone cut by it, lower as it is not yet out)
   void Q;
 }

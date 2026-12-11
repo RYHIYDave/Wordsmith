@@ -97,7 +97,23 @@ export function qgPainted(which: string, i: number, v: number): { px: Px; lights
     }
     if (t <= b + 1e-6 && t - from > 0.01) smear(out, head, 5, MIST, 1);
   }
+  // (under it: the floor's dust where its boulder is torn up and where it lands; the dust of its stones coming down)
+  if (which === 'throw') {
+    dust(out, pr, 31, 0, (t - 0.4) / 0.55, 61, 10, 26);
+    dust(out, pr, 44, 0, (t - 1.6) / 0.5, 63, 10, 30);
+  }
+  if (c.burstAt !== undefined) dust(out, pr, 4, 0, (t - c.burstAt - 0.25) / 0.6, 65, 16, 44);
   over(out, d.px);
+  // THE BOULDER TORN UP: rock flung up out of the floor round it
+  if (which === 'throw' && t >= 0.4 && t < 1.0) chips(out, pr, 31, 0, (t - 0.4) * 1.6, 67, 14);
+  // ITS RUNE LET GO: a flash out of its chest, chips of its stone flung
+  if (c.burstAt !== undefined && t >= c.burstAt - 1e-6) {
+    const a = t - c.burstAt;
+    const p = d.at(d.rune);
+    burst(out, p[0], p[1], a / 0.25, 22, 13);
+    chips(out, pr, 6, 0, a * 1.2, 69, 20);
+    if (a < 0.3) lights.push({ ...xy(p), r: 50, color: '#ffb070', a: 0.5 * (1 - a / 0.3) });
+  }
   for (const [a, b] of c.strikes ?? []) {
     if (t < a + 0.02 || t > b + 0.04) continue;
     const f0 = fistsOf(poseAt(c, t - 0.02));

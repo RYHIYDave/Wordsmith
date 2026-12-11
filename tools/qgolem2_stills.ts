@@ -22,10 +22,12 @@ const ch = Math.max(...cells.map((c) => c.h));
 const W = cw * cells.length * S;
 const H = ch * S;
 const d = new Uint8ClampedArray(W * H * 4);
+// (BG=rrggbb: a ground of that colour, to see it against a floor)
+const bg = process.env.BG ? [0, 2, 4].map((k) => parseInt(process.env.BG!.slice(k, k + 2), 16)) : [0x1e, 0x1c, 0x2a];
 for (let i = 0; i < W * H; i++) {
-  d[i * 4] = 0x1e;
-  d[i * 4 + 1] = 0x1c;
-  d[i * 4 + 2] = 0x2a;
+  d[i * 4] = bg[0];
+  d[i * 4 + 1] = bg[1];
+  d[i * 4 + 2] = bg[2];
   d[i * 4 + 3] = 255;
 }
 cells.forEach((c, n) => {
