@@ -272,3 +272,8 @@ dist/godot_rec.html`), then `godot --headless --path godot --import`. Each layin
   each, so screen widely, `--count 3` takes 20 at a time); floor 8 all five one map; floor 9 101 to 103 fit, 104 and 105 have two
   strongholds (today's one); floor 10 all five fit.
 
+- **Proved on one laying** (11 Dec 2026, not kept: the layings are made on `build/floor-each-visit-3`): `godot_new_floors.mjs 6 --seeds
+  101` made `floor6v3_n1` in 296 s (its files 0.8 MB, its look and its stronghold's hall 9.9 MB), the boss and the Foreman as
+  today's; the look "the same level" as its layout. In the game (`--newfloor=1`) the second visit to floor 6 laid it: its files, look
+  and tiles the laying's, he on ground, its land with the quarry's places, its boss's ground, its hall's look, the Unfinished (life
+  4,320) and the Foreman there; pictures at the start, the carvers' floor and the spoil pit, in the quarry's own look.
