@@ -147,7 +147,7 @@ func _restore_label() -> String:
 	return "WAIT..." if sh != null and sh.restoring else "RESTORE"
 
 
-## BUY and the price ("BUY $0.99").
+## BUY and the price ("BUY $2.99").
 func _buy_label(cls: String) -> String:
 	var sh = _shop()
 	if sh != null and sh.busy == cls:
