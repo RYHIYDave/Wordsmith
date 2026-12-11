@@ -5,12 +5,14 @@ the game shows it (the floor's x to the lower right, its y to the lower left): t
 in (green), the boss's hall (red ring), the chests (gold), the waypoint (cyan), the levers (orange), the fallen wordsmith (white),
 the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...); floor 4's miners'
 strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet); on the open
-floors (holds.json, land.json) each stronghold's gate (violet) and its hall outlined, and floor 8's second hollow (teal).
+floors (holds.json, land.json) each stronghold's gate (violet) and its hall outlined, floor 8's second hollow (teal), floor 9's troll
+chieftain and mist wolf (pink), their camp and glade outlined.
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
 import gzip
 import json
+import math
 import os
 import sys
 
@@ -30,6 +32,7 @@ TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Head
           "floor7v3": "Floor 7, the Ledge Road", "floor8v3": "Floor 8, Echo Canyon", "floor9": "Floor 9, the Pinewood",
           "floor10v3": "Floor 10, the Sunken Fen"}
 HOLLOW = (60, 200, 170)
+NAMED = {"warchief": "troll chieftain", "mistwolf": "mist wolf"}
 KEYB = (255, 90, 160)
 HEAP = (235, 225, 190)
 SHAFT = (150, 110, 255)
@@ -133,9 +136,28 @@ def draw(name):
         lairs = [a for a in land["areas"] if a["role"] == "lair"]
         if lairs:
             dot(lairs[-1]["blob"]["x"], lairs[-1]["blob"]["y"], HOLLOW, 7)
+    # (floor 9: the side bosses' lairs outlined, the side bosses)
+    if land and L.get("depth") == 9:
+        for role in ("lair", "side"):
+            ks = [a for a in land.get("areas", []) if a["role"] == role]
+            if ks:
+                b = ks[-1]["blob"]
+                pts = [P(b["x"] + math.cos(t / 24 * 6.2832) * b["rx"] * math.cos(b["rot"]) - math.sin(t / 24 * 6.2832) * b["ry"] * math.sin(b["rot"]),
+                         b["y"] + math.cos(t / 24 * 6.2832) * b["rx"] * math.sin(b["rot"]) + math.sin(t / 24 * 6.2832) * b["ry"] * math.cos(b["rot"])) for t in range(24)]
+                d.polygon(pts, outline=KEYB + (255,), width=2)
+        for m in (_data(name, "monsters.json") or {}).get("monsters", []):
+            if m["kind"] in NAMED:
+                dot(m["x"], m["y"], KEYB, 7)
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
     dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
+    if L.get("waypoint"):
+        dot(L["waypoint"]["x"] + 1.5, L["waypoint"]["y"] - 1.5, (60, 230, 240), 6)
+    # (the chests on top, so that a side boss's mark beside one does not hide it)
+    for p in L.get("props", []):
+        if p["kind"] == "chest":
+            cx, cy = P(p["tx"] + 0.5, p["ty"] + 0.5)
+            d.rectangle([cx - 5, cy - 5, cx + 5, cy + 5], fill=(255, 200, 40, 255), outline=(0, 0, 0, 255), width=2)
     return im, L
 
 
@@ -178,6 +200,8 @@ def main():
         key.append(("cage up the shaft", SHAFT))
     if LL.get("depth") == 8:
         key.append(("the second hollow", HOLLOW))
+    if LL.get("depth") == 9:
+        key.append(("troll chieftain, mist wolf (and their camp, glade)", KEYB))
     key += [("(outline) " + SET_NAMES[f], SET[f]) for f in SET_NAMES if f in flags]
     x = 16
     for t, col in key:

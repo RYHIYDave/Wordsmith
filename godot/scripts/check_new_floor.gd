@@ -26,6 +26,9 @@
 ##    monster out of reach. Over the visits every laying. How long laying the floor took (the place laid and he set in it).
 ## 4. A FLOOR STAYS THE SAME WHILE HE IS ON IT (each floor): a while on it, the same laying; the save keeps its name with the visit's
 ##    number, and a game brought back onto that floor lays it again, its tiles that laying's.
+## FLOOR 9, THE PINEWOOD (an open floor): each laying with its land, its stronghold and the stronghold's hall's look; in the game the
+##    troll chieftain in his camp and the mist wolf in her glade, each reached; the camp and the glade reached; the stronghold's gate's
+##    foot, altar, guards' places and yard reached, and through its gate its hall from where he comes in to where its fight stands.
 ## 5. PICTURES (with --shots): each floor on one of its new layings, from a room on the way: <dir>/floor<N>_new.png.
 ## A line a thing, OK or WRONG; then the sum, NEWFLOOR.
 extends RefCounted
@@ -175,6 +178,15 @@ func _near(got: PackedInt32Array, w: int, hh: int, p: Vector2, r := 1) -> bool:
 	return false
 
 
+## How far into a land's blob `b` point `p` is (below 1 inside; its wobble left out: act1_layout.ts blobDist).
+func _blob(b: Dictionary, p: Vector2) -> float:
+	var c := cos(float(b["rot"]))
+	var s := sin(float(b["rot"]))
+	var u := ((p.x - float(b["x"])) * c + (p.y - float(b["y"])) * s) / float(b["rx"])
+	var v := (-(p.x - float(b["x"])) * s + (p.y - float(b["y"])) * c) / float(b["ry"])
+	return sqrt(u * u + v * v)
+
+
 func _v(o) -> Vector2:
 	return Vector2(float(o["x"]), float(o["y"]))
 
@@ -203,7 +215,7 @@ func run(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	_line(Main.NEW_FLOOR, "its switch on as committed, at his yes to the maps, 11 Dec 2026 (main.gd NEW_FLOOR %s)" % Main.NEW_FLOOR)
 	var asked: String = M._arg("newfloor")
-	# (--nffloors=2,3 looks at those floors only, for a quick look; the check is all five)
+	# (--nffloors=2,3 looks at those floors only, for a quick look; the check is every floor with layings)
 	var floors: Array = FLOORS.filter(func(f): return NewFloor.list().has(TODAY[f]))
 	if M._arg("nffloors") != "":
 		floors = Array(M._arg("nffloors").split(",")).map(func(x): return int(x))
@@ -245,6 +257,12 @@ func run(main, hero, dir: String) -> void:
 				"res://assets/looks/%s.json" % nm, "res://assets/looks/%s_pics.json" % nm, "res://assets/looks/%s.png" % nm]
 			if f == 1:
 				need.append_array(["res://assets/%s/gate.json" % nm, "res://assets/looks/%s_stair.png" % nm])
+			if f == 9:
+				need.append_array(["res://assets/%s/holds.json" % nm, "res://assets/%s/land.json" % nm])
+				var hs0 = _json("res://assets/%s/holds.json" % nm) if Packed.has("res://assets/%s/holds.json" % nm) else {}
+				for q in (hs0.get("holds", []) if hs0 is Dictionary else []):
+					for s in [".json", ".png", "_pics.json"]:
+						need.append("res://assets/looks/%s_hold%d%s" % [nm, int(q["n"]), s])
 			if f == 2:
 				for s in ["_keep.json", "_cover.json", "_gate.json", "_tops.json", "_rock.json", "_cliff.json"]:
 					need.append("res://assets/looks/%s%s" % [nm, s])
@@ -338,7 +356,23 @@ func run(main, hero, dir: String) -> void:
 					var cd = c.get("door")
 					if cd is Array and cd.size() >= 2:
 						walk[int(cd[1]) * w + int(cd[0])] = 1
+			# (the open floors: each stronghold's doorway, its two tiles, open as its door is once its words are burned (holds.gd))
+			var HD = _json("res://assets/%s/holds.json" % nm) if Packed.has("res://assets/%s/holds.json" % nm) else null
+			var holds_l: Array = HD.get("holds", []) if HD is Dictionary else []
+			for q in holds_l:
+				for x in [int(q["gx"]) - 1, int(q["gx"])]:
+					walk[int(q["gy"]) * w + x] = 1
 			var got := _dist(walk, w, hh,Vector2i(int(floor(h.world.x)), int(floor(h.world.y))))
+			# (through each stronghold's gate into its hall, set down where he comes in (holds.gd); what is reached so is reached)
+			var hold_in: Array = []
+			for q in holds_l:
+				var at := _near(got, w, hh, Vector2(float(q["gx"]), float(q["gy"]) + 0.5), 1)
+				hold_in.append(at)
+				if at:
+					var g2 := _dist(walk, w, hh, Vector2i(int(floor(float(q["entry"]["x"]))), int(floor(float(q["entry"]["y"])))))
+					for i in g2.size():
+						if g2[i] >= 0 and got[i] < 0:
+							got[i] = g2[i]
 			var fixed := []
 			# (the fixed pieces: there, and reached)
 			var bosses: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.boss)
@@ -539,6 +573,48 @@ func run(main, hero, dir: String) -> void:
 						fixed.append("stronghold %d (its gate's foot, altar, guards, yard, and its hall through its gate)" % qn)
 			if f >= 6 and ms > LAID_MS:
 				problems.append("laid in %d ms (at most %d)" % [ms, LAID_MS])
+			if f == 9:
+				var land: Dictionary = _json("res://assets/%s/land.json" % nm)
+				var areas: Array = land.get("areas", [])
+				var home := {}
+				for role in [["lair", "warchief", "the chieftain's camp"], ["side", "mistwolf", "the mist wolf's glade"]]:
+					var last := -1
+					for i in areas.size():
+						if str(areas[i]["role"]) == role[0]:
+							last = i
+					if last < 0:
+						problems.append("no %s" % role[2])
+						continue
+					var b: Dictionary = areas[last]["blob"]
+					if not _near(got, w, hh, Vector2(float(b["x"]), float(b["y"])), 2):
+						problems.append("%s out of reach" % role[2])
+					var them: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.kind == role[1])
+					if them.size() != 1:
+						problems.append("the %s: %d" % [role[1], them.size()])
+					elif not _near(got, w, hh, them[0].world, 2):
+						problems.append("the %s out of reach" % role[1])
+					elif _blob(b, them[0].world) > 1.4:
+						problems.append("the %s not in %s" % [role[1], role[2]])
+					else:
+						fixed.append("%s with the %s in it" % [role[2], "troll chieftain" if role[1] == "warchief" else "mist wolf"])
+				if holds_l.is_empty():
+					problems.append("no stronghold")
+				for i in holds_l.size():
+					var q: Dictionary = holds_l[i]
+					var bad0 := problems.size()
+					if not hold_in[i]:
+						problems.append("stronghold %d's gate out of reach" % int(q["n"]))
+					if not _near(got, w, hh, _v(q["altar"]), 1):
+						problems.append("stronghold %d's altar out of reach" % int(q["n"]))
+					for g in q["guards"]:
+						if not _near(got, w, hh, _v(g), 1):
+							problems.append("stronghold %d's guards' place out of reach" % int(q["n"]))
+					if not _room_reached(got, w, L["rooms"][int(q["yard"])]):
+						problems.append("stronghold %d's yard out of reach" % int(q["n"]))
+					if not _near(got, w, hh, _v(q["entry"]), 1) or not _near(got, w, hh, _v(q["fight"]), 1):
+						problems.append("stronghold %d's hall: its fight out of reach from where he comes in" % int(q["n"]))
+					if problems.size() == bad0:
+						fixed.append("stronghold %d (its gate, altar, guards, yard; its hall to its fight)" % int(q["n"]))
 			# (no chest out of reach; no monster)
 			var chests := 0
 			for p in L.get("props", []):
