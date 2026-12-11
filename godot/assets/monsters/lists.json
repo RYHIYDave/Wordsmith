@@ -2320,7 +2320,7 @@
   ]
  },
  "footman": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2349,7 +2349,7 @@
   ]
  },
  "dancer": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2386,7 +2386,7 @@
   ]
  },
  "order": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2419,7 +2419,7 @@
   ]
  },
  "lady": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2456,7 +2456,7 @@
   ]
  },
  "qguard": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2522,7 +2522,7 @@
   ]
  },
  "kknight": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2559,7 +2559,7 @@
   ]
  },
  "xbow": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2592,7 +2592,7 @@
   ]
  },
  "hshape": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2641,7 +2641,7 @@
   ]
  },
  "rshadow": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2670,7 +2670,7 @@
   ]
  },
  "rshade": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2744,7 +2744,7 @@
   ]
  },
  "prince": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2797,7 +2797,7 @@
   ]
  },
  "gqueen": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2838,7 +2838,7 @@
   ]
  },
  "gking": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -3086,7 +3086,7 @@
   ]
  },
  "dancer_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3123,7 +3123,7 @@
   ]
  },
  "dancer_2": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3160,7 +3160,7 @@
   ]
  },
  "dancer_3": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3197,7 +3197,7 @@
   ]
  },
  "dancer_4": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3234,7 +3234,7 @@
   ]
  },
  "dancer_5": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3271,7 +3271,7 @@
   ]
  },
  "dancer_6": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3308,7 +3308,7 @@
   ]
  },
  "dancer_7": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3345,7 +3345,7 @@
   ]
  },
  "dancer_8": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3382,7 +3382,7 @@
   ]
  },
  "dancer_9": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3419,7 +3419,7 @@
   ]
  },
  "dancer_10": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3456,7 +3456,7 @@
   ]
  },
  "dancer_11": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3493,7 +3493,7 @@
   ]
  },
  "order_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3526,7 +3526,7 @@
   ]
  },
  "order_2": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3762,7 +3762,7 @@
   ]
  },
  "gking_1": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -3799,7 +3799,7 @@
   ]
  },
  "gking_2": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -3836,7 +3836,7 @@
   ]
  },
  "rshadow_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3865,7 +3865,7 @@
   ]
  },
  "rshadow_2": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3898,7 +3898,7 @@
   ]
  },
  "rshadow_3": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -4010,7 +4010,7 @@
   ]
  },
  "kknight_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -4043,7 +4043,7 @@
   ]
  },
  "moth": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
