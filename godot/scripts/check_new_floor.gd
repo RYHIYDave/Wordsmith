@@ -1,5 +1,9 @@
 ## A FLOOR LAID NEW ON EACH VISIT: ITS CHECK AND PICTURES (`--only=newfloor --shots=<dir>`; new_floor.gd, main.gd NEW_FLOOR; the plan:
-## docs/design/floor_each_visit.md). Floors 1 to 5, each laid from its several layings (assets/newfloor/layouts.json).
+## docs/design/floor_each_visit.md). Floors 1 to 10, those with layings in the list (assets/newfloor/layouts.json), each laid from them.
+## THE OPEN FLOORS (6 to 10) beside what is below: each laying's strongholds as many as today's (its holds.json; each its gate's foot
+## and its altar reached, its hall's look there), its boss's ground where today's has one, its land of today's kind; floor 6's
+## carvers' floor (the Foreman in it), spoil pit and lookout reached; floor 7's sky and its three lookouts' views. Every picture a
+## look names is there, and each laying but today's is packed small (tools/new_floor_pack.py, packed.gd).
 ## 1. THE SWITCH OFF (`--newfloor=0`; committed ON at his yes, 11 Dec 2026): each floor come onto twice is today's, its files and its
 ##    look today's (floor1v4, floor2v3, floor3v4, floor4v4, floor5v4), its tiles those of today's files, and no number drawn for its laying.
 ## 2. THE LAYINGS, from their files: at least four of each floor (today's and three), each with its files and its look, each a floor
@@ -26,9 +30,13 @@ const Main := preload("res://scripts/main.gd")
 const NewFloor := preload("res://scripts/new_floor.gd")
 const Save := preload("res://scripts/save.gd")
 const Packed := preload("res://scripts/packed.gd")
+const Look := preload("res://scripts/look.gd")
+const BossGround := preload("res://scripts/act1/boss_ground.gd")
 
-const FLOORS := [1, 2, 3, 4, 5]
-const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "floor5v4"}
+## (the floors looked at: each of these whose today's floor has layings in the list, assets/newfloor/layouts.json)
+const FLOORS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "floor5v4", 6: "floor6v3", 7: "floor7v3", 8: "floor8v3",
+	9: "floor9", 10: "floor10v3"}
 const VISITS := 6
 const LEAST := 4
 
@@ -173,7 +181,7 @@ func run(main, hero, dir: String) -> void:
 	_line(Main.NEW_FLOOR, "its switch on as committed, at his yes to the maps, 11 Dec 2026 (main.gd NEW_FLOOR %s)" % Main.NEW_FLOOR)
 	var asked: String = M._arg("newfloor")
 	# (--nffloors=2,3 looks at those floors only, for a quick look; the check is all five)
-	var floors: Array = FLOORS.duplicate()
+	var floors: Array = FLOORS.filter(func(f): return NewFloor.list().has(TODAY[f]))
 	if M._arg("nffloors") != "":
 		floors = Array(M._arg("nffloors").split(",")).map(func(x): return int(x))
 
@@ -195,7 +203,7 @@ func run(main, hero, dir: String) -> void:
 			var files: String = Main.files_of("floor%d" % f)
 			var look: String = M.look.place if M.look != null else ""
 			var tiles_same: bool = _hash(M.map.tiles) == _hash(today["tiles"]) and M.map.w == int(today["w"])
-			same = same and files == TODAY[f] and look == TODAY[f] and tiles_same and M._visit_early == -1 and NewFloor.pick.is_empty()
+			same = same and files == TODAY[f] and look == Main.look_of("floor%d" % f) and look.begins_with(TODAY[f]) and tiles_same and M._visit_early == -1 and NewFloor.pick.is_empty()
 			what = "files %s, look %s, tiles %s, no laying's number drawn %s" % [files, look, "today's" if tiles_same else "OTHER", M._visit_early == -1]
 		_line(same, "switch off, floor %d come onto twice: exactly as today (%s)" % [f, what])
 
@@ -206,6 +214,8 @@ func run(main, hero, dir: String) -> void:
 		all[f] = names
 		_line(names.size() >= LEAST and names[0] == TODAY[f], "floor %d: %d layings, today's first: %s" % [f, names.size(), ", ".join(names)])
 		var P0 := _pieces(_json("res://assets/%s/layout.json" % TODAY[f]))
+		if f >= 6:
+			P0.merge(_open_pieces(TODAY[f]))
 		var hashes := {}
 		for nm in names:
 			var need := ["res://assets/%s/layout.json" % nm, "res://assets/%s/monsters.json" % nm, "res://assets/%s/ground.json" % nm,
@@ -215,9 +225,22 @@ func run(main, hero, dir: String) -> void:
 			if f == 2:
 				for s in ["_keep.json", "_cover.json", "_gate.json", "_tops.json", "_rock.json", "_cliff.json"]:
 					need.append("res://assets/looks/%s%s" % [nm, s])
+			if f >= 6:
+				# (the open floors: the files today's has (its strongholds, its boss's ground, its land), each stronghold's hall's look)
+				for s2 in ["holds.json", "boss.json", "land.json"]:
+					if FileAccess.file_exists("res://assets/%s/%s" % [TODAY[f], s2]):
+						need.append("res://assets/%s/%s" % [nm, s2])
+				for k2 in _holds_of(TODAY[f]).size():
+					need.append_array(["res://assets/looks/%s_hold%d.json" % [nm, k2], "res://assets/looks/%s_hold%d_pics.json" % [nm, k2]])
+			need.append_array(_look_pics(nm))
+			if f >= 6:
+				for k2 in _holds_of(TODAY[f]).size():
+					need.append_array(_look_pics("%s_hold%d" % [nm, k2]))
 			var missing := need.filter(func(p): return not Packed.has(p))
 			var L: Dictionary = _json("res://assets/%s/layout.json" % nm) if missing.is_empty() or Packed.has(need[0]) else {}
 			var P := _pieces(L) if not L.is_empty() else {}
+			if f >= 6 and not L.is_empty():
+				P.merge(_open_pieces(nm))
 			var diff := []
 			for k in P0:
 				if not P.has(k) or str(P[k]) != str(P0[k]):
@@ -257,7 +280,7 @@ func run(main, hero, dir: String) -> void:
 			var w: int = M.map.w
 			var hh: int = M.map.h
 			var problems := []
-			if files != nm or look != nm or M.dir_of(where) != "res://assets/" + nm:
+			if files != nm or look != Main.look_of(where) or not look.begins_with(nm) or M.dir_of(where) != "res://assets/" + nm:
 				problems.append("its files %s, its look %s" % [files, look])
 			if _hash(M.map.tiles) != _hash(L["tiles"]):
 				problems.append("the map not its laying's")
@@ -446,6 +469,8 @@ func run(main, hero, dir: String) -> void:
 						fixed.append("the cage up the shaft")
 				else:
 					problems.append("no shaft")
+			if f >= 6:
+				_open_checks(f, nm, L, got, w, hh, fixed, problems)
 			# (no chest out of reach; no monster)
 			var chests := 0
 			for p in L.get("props", []):
@@ -608,3 +633,94 @@ func _same_shots(floors: Array, dir: String) -> void:
 				M._mini.visible = true
 			print("NFSAME %s %s laid %s" % [nm, "OK" if ok else "WRONG", NewFloor.pick.get(where, "")])
 	NewFloor.on = false
+
+
+## THE OPEN FLOORS (6 to 10): a laying's strongholds (its holds.json; [] where none).
+func _holds_of(nm: String) -> Array:
+	var H = _json("res://assets/%s/holds.json" % nm) if Packed.has("res://assets/%s/holds.json" % nm) else null
+	return H.get("holds", []) if H is Dictionary else []
+
+
+## Every picture a recorded look names (its sheets, its ground's blocks, its sky, the lookouts' views): each to be there, as it is or
+## packed.
+func _look_pics(nm: String) -> Array:
+	var out := []
+	var D = _json("res://assets/looks/%s.json" % nm) if Packed.has("res://assets/looks/%s.json" % nm) else null
+	if not (D is Dictionary) or int(D.get("format", 1)) != 2:
+		return out
+	for sh in D.get("sheets", []):
+		out.append("res://assets/looks/" + str(sh))
+	for b in (D.get("blocks", {}) as Dictionary).get("list", []):
+		out.append("res://assets/looks/" + str(b[2]))
+	var S = D.get("sky")
+	if S is Dictionary:
+		out.append("res://assets/looks/" + str(S["pic"]))
+		if S.get("town") is Dictionary:
+			out.append("res://assets/looks/" + str(S["town"]["pic"]))
+		for v in S.get("views", []):
+			out.append("res://assets/looks/" + str(v["pic"]))
+			if v.has("mist"):
+				out.append("res://assets/looks/" + str(v["mist"]))
+	return out
+
+
+## The open floor's own pieces as a laying's files have them: its strongholds, its land's kind and own places, its boss's ground, the
+## lookouts' views in its look.
+func _open_pieces(nm: String) -> Dictionary:
+	var land = _json("res://assets/%s/land.json" % nm) if Packed.has("res://assets/%s/land.json" % nm) else null
+	# (today's Ledge Road shown with its lookouts dressed, main.gd look_of: its look floor7v3_lookouts; a laying's has only that look)
+	var ln := nm + "_lookouts" if Packed.has("res://assets/looks/%s_lookouts.json" % nm) else nm
+	var look = _json("res://assets/looks/%s.json" % ln) if Packed.has("res://assets/looks/%s.json" % ln) else null
+	var sky = look.get("sky") if look is Dictionary else null
+	return {"holds": _holds_of(nm).size(), "land": str(land.get("kind", "")) if land is Dictionary else "",
+		"quarry": (land.get("quarry", {}) as Dictionary).keys() if land is Dictionary and land.get("quarry") is Dictionary else [],
+		"bossGround": Packed.has("res://assets/%s/boss.json" % nm), "sky": sky is Dictionary,
+		"views": (sky.get("views", []) as Array).size() if sky is Dictionary else 0}
+
+
+## THE OPEN FLOORS (6 to 10), in the game: the laying's strongholds laid (each its gate's foot and its altar reached, its hall's look
+## there), its boss's ground, floor 6's carvers' floor (the Foreman in it), spoil pit and lookout reached, floor 7's sky and its three
+## lookouts' views.
+func _open_checks(f: int, nm: String, L: Dictionary, got: PackedInt32Array, w: int, hh: int, fixed: Array, problems: Array) -> void:
+	var holds := _holds_of(nm)
+	var H = M.quest610.holds if M.quest610 != null else null
+	if holds.size() != _holds_of(TODAY[f]).size():
+		problems.append("%d strongholds (today's %d)" % [holds.size(), _holds_of(TODAY[f]).size()])
+	elif not holds.is_empty() and (H == null or not ("data" in H) or (H.data.get("holds", []) as Array).size() != holds.size() or str(H.data["holds"][0].get("gx")) != str(holds[0].get("gx"))):
+		problems.append("the strongholds laid are not the laying's")
+	else:
+		for q in holds:
+			if not _near(got, w, hh, Vector2(float(q["gx"]), float(q["gy"]) + 0.5), 2) and not _near(got, w, hh, Vector2(float(q["gx"]), float(q["gy"]) - 0.5), 2):
+				problems.append("stronghold %d's gate out of reach" % int(q["n"]))
+			if not _near(got, w, hh, _v(q["altar"]), 2):
+				problems.append("stronghold %d's altar out of reach" % int(q["n"]))
+			if not Look.has_look("%s_hold%d" % [nm, int(q["n"])]):
+				problems.append("stronghold %d's hall has no look" % int(q["n"]))
+		if not holds.is_empty():
+			fixed.append("%d strongholds (their gates, altars and halls' looks)" % holds.size())
+	if Packed.has("res://assets/%s/boss.json" % TODAY[f]):
+		if BossGround.of(f).is_empty():
+			problems.append("no boss's ground")
+		else:
+			fixed.append("the boss's ground")
+	var land = M.map.land
+	if f == 6:
+		var Q: Dictionary = land.get("quarry", {}) if land is Dictionary else {}
+		for k in ["carvers", "spoil", "lookout"]:
+			var a := {}
+			for x in land.get("areas", []) if land is Dictionary else []:
+				if int(x["room"]) == int(Q.get(k, -1)):
+					a = x
+			if a.is_empty() or not _near(got, w, hh, Vector2(float(a["blob"]["x"]), float(a["blob"]["y"])), 3):
+				problems.append("the quarry's %s missing or out of reach" % k)
+		var foreman: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and str(o.get("carvers")) == "foreman")
+		if foreman.size() != 1 or not _near(got, w, hh, foreman[0].world, 2):
+			problems.append("the Foreman: %d, reached %s" % [foreman.size(), foreman.size() == 1 and _near(got, w, hh, foreman[0].world, 2)])
+		else:
+			fixed.append("the carvers' floor and the Foreman in it, the spoil pit, the quarry's lookout")
+	if f == 7:
+		var sky = M.look._sky_node if M.look != null else null
+		if sky == null or (sky.views as Array).size() != 3 or (sky.view_tex as Array).any(func(t): return t == null):
+			problems.append("the sky and its three lookouts' views: %s" % ("none" if sky == null else str((sky.views as Array).size())))
+		else:
+			fixed.append("the sky and the three lookouts' views of the town")

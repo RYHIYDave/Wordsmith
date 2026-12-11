@@ -1,6 +1,8 @@
 // THE GODOT PORT: A BOSS'S GROUND OUT ON THE OPEN FLOORS (floors 6 to 10), as the game's own map-maker lays it, for what the
 // Godot side cannot read off the floor's layout (godot/assets/floor<N>/layout.json):
 //   npx tsx tools/godot_boss_ground.ts [seed] [floor]   -> godot/assets/floor<N>/boss.json
+//   (WS_OUT_SUFFIX v3: godot/assets/floor<N>v3/boss.json. WS_OUT_NAME floor7v3_n1: A FLOOR LAID NEW ON EACH VISIT, one of the floor's
+//   other layings (godot/scripts/new_floor.gd; tools/godot_new_floors.mjs): godot/assets/<name>/boss.json, held to its monsters.json)
 //   area   the boss's area (game/act1_layout.ts Blob: x, y, rx, ry, rot, wob, seed), and its ground as game.ts meetOutdoorBoss
 //          asks of it: `inside`, a grid over its room (`x0`, `y0`, `w`, `h`, `step` tiles a cell), 1 where a cell's middle is
 //          well inside it (blobDist < 0.8)
@@ -18,12 +20,16 @@ import { blobDist } from '../src/game/act1_layout';
 import { act1Rules } from '../src/game/act1_rules/index';
 import { perchOf as queenPerch } from '../src/game/act1_rules/queen';
 
-declare const process: { argv: string[]; exit: (n: number) => never };
+declare const process: { argv: string[]; env: Record<string, string | undefined>; exit: (n: number) => never };
 paintWithoutCanvas();
 gameSwitches();
 const seed = Number(process.argv[2] ?? 1) >>> 0;
 const depth = Math.max(1, Number(process.argv[3] ?? 6) | 0);
-const OUT = `godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}`;
+const OUT = process.env.WS_OUT_NAME ? `godot/assets/${process.env.WS_OUT_NAME}` : `godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}`;
+if (process.env.WS_OUT_NAME && !new RegExp(`^floor${depth}(v\\d+)?_n\\d+$`).test(process.env.WS_OUT_NAME)) {
+  console.log(`WS_OUT_NAME ${process.env.WS_OUT_NAME}: not a laying of floor ${depth}`);
+  process.exit(1);
+}
 const STEP = 0.5;
 const DROP_MARGIN = 8;
 
@@ -69,4 +75,4 @@ if (!had || had.kind !== boss.kind || Math.hypot(had.x - boss.x, had.y - boss.y)
   process.exit(1);
 }
 writeFileSync(`${OUT}/boss.json`, JSON.stringify({ kind: boss.kind, area: { ...area.blob, inside: { x0, y0, w, h, step: STEP, cells: inside } }, perch, drop }));
-console.log(`floor ${depth}: ${boss.kind}'s ground: its area at (${area.blob.x.toFixed(2)}, ${area.blob.y.toFixed(2)}), ${inside.filter((v) => v).length} of ${inside.length} cells well inside; perch ${perch ? JSON.stringify(perch) : 'none'}; drop ${drop ? `${drop.dw}x${drop.dh}` : 'none'}`);
+console.log(`${process.env.WS_OUT_NAME || `floor ${depth}`}: ${boss.kind}'s ground: its area at (${area.blob.x.toFixed(2)}, ${area.blob.y.toFixed(2)}), ${inside.filter((v) => v).length} of ${inside.length} cells well inside; perch ${perch ? JSON.stringify(perch) : 'none'}; drop ${drop ? `${drop.dw}x${drop.dh}` : 'none'}`);

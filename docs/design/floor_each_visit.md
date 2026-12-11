@@ -219,14 +219,64 @@ How long the game took to lay a made laying (this machine, busy): floor 4 1.1 to
 heaps and shaft marked), and `floor4_new.png`, `floor5_new.png` (a new laying of each in the game).
 
 ## 8. What is left for the other floors
-- **Floors 6 to 10** (the open ground): their tools are more (`godot_holds.ts` and `godot_boss_ground.ts` take only
-  `WS_OUT_SUFFIX`, not a name of their own yet; the strongholds' halls are recorded each with `--hold`; floor 7's lookouts' look; floor
-  9's lairs; floor 10's stone and jetty); the screen must hold their special places (part 1). Disk is the real question here: 10 to
-  26 MB a laying.
+- **Floors 6 to 10** (the open ground): the tools are ready (part 9); their layings are to be made. Disk is the real question here:
+  10 to 26 MB a laying.
 - **Floors 11 to 20** (the city, the High City): the same, with their quest pieces (the jars, the captain, the songbird) in the screen.
 - **The endless levels** are floors laid again: with the switch on they take a laying too (nothing more to do).
-- **Making the looks smaller** before many layings go in (part 5).
+- **Making the looks smaller** before many layings go in: done, part 10.
 - **His yes**: pictures first. The sheets and shots are in the scratchpad's `newfloor/`.
+
+## 9. Floors 6 to 10: how an open floor's laying is made
+
+Branch `build/floor-tools-outdoor` (from `build/floor-each-visit-2`): the tools only; no laying is made or listed there.
+
+**One command a floor**, as for floors 1 to 5: `WS_CHROME=/usr/bin/google-chrome node tools/godot_new_floors.mjs <6 to 10> --seeds a,b,c`
+(or `--count 3 --from 101`; `--screen` only says which seeds fit), the page built first (`node tools/build_to.mjs
+dist/godot_rec.html`), then `godot --headless --path godot --import`. Each laying `<today's>_n<k>` is made by:
+
+| Step | Tool | What it writes |
+|---|---|---|
+| its files | `godot_export.ts <seed> <N>` with `WS_OUT_NAME` | `assets/<name>/layout.json`, `monsters.json`, `ground.*`, `land.json` |
+| its strongholds | `godot_holds.ts <seed>` with `WS_OUT_NAME` (only that floor; `act1/quest610.json` left alone) | `holds.json` (floor 7's eyrie's edge, floor 10's obelisks with it) |
+| its boss's ground | `godot_boss_ground.ts <seed> <N>` with `WS_OUT_NAME`, where today's floor has a `boss.json` (not floor 9) | `boss.json` |
+| its look | `godot_record.mjs <N> --seed <seed> --name <name>` | `looks/<name>*`, the ground in blocks `<name>_g_*`; floor 7's sky |
+| each stronghold's hall | `godot_record.mjs <N> --seed <seed> --name <name> --hold <n>`, one for each of today's strongholds | `looks/<name>_hold<n>*` |
+
+- **The switches** each floor is laid with, as today's (the tool gives them): 6 `WS_LONGER=6`, 7 `WS_LONGER=7`, 8 `WS_LONGER=8`, 10
+  `WS_LONGER=10` (each with `WS_OUT_SUFFIX=v3`; 7, 8 and 10 bring the remade floors with them); 9 none. Today's: `floor6v3`,
+  `floor7v3`, `floor8v3`, `floor9`, `floor10v3`.
+- **Floor 7's lookouts**: its look is recorded with THE LOOKOUTS DRESSED (`WS_LOOKOUT_ART=1`: the recorder puts the page's
+  `dbg.lookoutArt` on), under the laying's own name, with each lookout's view of the town below (`<name>_skyview<k>.png`,
+  `<name>_skymist<k>.png`) and the sky (`<name>_sky.png`, `_skytown.png`). The game shows today's floor 7 dressed
+  (`floor7v3_lookouts`, main.gd `look_of`); a laying has only that look, dressed, so `look_of` gives its own name and it is right.
+- **Floor 9's lairs** (the chieftain's camp, the mist wolf's glade) are the map-maker's own with `F9_LAIRS` on (as it is in the
+  game): laid, dressed and recorded with the rest.
+- **Floor 10's stone and jetty**: the stone's middle and the landing in `layout.json` (`stone`, `landing`), the obelisks in
+  `holds.json`, the Colossus's ground in `boss.json`: all by the steps above.
+- **The same files as today's floor**: what today's has not is left out (`land.json` on floors 7 and 10, as before); what it has and
+  the laying has not stops the tool.
+- **The bosses and named ones as today's** (`godot_export.ts`, for any `WS_OUT_NAME` on floors 6 to 10): the boss, floor 6's
+  Foreman, floor 9's troll chieftain and mist wolf keep every bit of today's record (words, life, blows, pay) but where each
+  stands, his number, his pack and his rules' own `a1`. (Floor 9 is no longer floor: before this, its layings rolled a boss of
+  their own.)
+- **The screen** (`tools/new_floor_screen.ts`) lays today's floor again by its seed first, held to its tiles (the switches as it was
+  made with), and asks of each seed, beside parts 2 and 7b: the same kind of ground, as many start, boss, side, lair and yard areas
+  (the way's own as its size wants), as many strongholds and lookouts, the same named ones; and each reached on foot from where he
+  comes in: **6** the carvers' floor with the Foreman in it, the spoil pit, the quarry's lookout; **7** the three lookouts; **8** the
+  second hollow (the lair grown last); **9** the chieftain's camp with the troll chieftain in it, the mist wolf's glade with the mist
+  wolf in it; **10** the landing, then from where he is set down on the jetty the stone's middle and far corners and the jetty's end,
+  the Colossus by his stone, the way on, and the sunken shrine (the side area grown last); **every stronghold** its gate's foot, its
+  altar, its guards' places, its yard, and through its gate its hall from where he comes in to where its fight stands. Today's
+  seed passes everything on every floor but "today's floor itself". Seeds 101 to 105: floor 6 all five fit, each a map of its
+  own; floor 7 all fit but 101 to 103 lay one map (as floor 5's, neighbouring seeds often lay the same map: the tool keeps one of
+  each, so screen widely, `--count 3` takes 20 at a time); floor 8 all five one map; floor 9 101 to 103 fit, 104 and 105 have two
+  strongholds (today's one); floor 10 all five fit.
+
+- **Proved on one laying** (11 Dec 2026, not kept: the layings are made on `build/floor-each-visit-3`): `godot_new_floors.mjs 6 --seeds
+  101` made `floor6v3_n1` in 296 s (its files 0.8 MB, its look and its stronghold's hall 9.9 MB), the boss and the Foreman as
+  today's; the look "the same level" as its layout. In the game (`--newfloor=1`) the second visit to floor 6 laid it: its files, look
+  and tiles the laying's, he on ground, its land with the quarry's places, its boss's ground, its hall's look, the Unfinished (life
+  4,320) and the Foreman there; pictures at the start, the carvers' floor and the spoil pit, in the quarry's own look.
 
 ## 10. The layings packed small
 
@@ -282,3 +332,37 @@ look sheet.
   differ from each other (80 of 100 the same between the two): a monster that came in after the others were hidden, loot from a
   chest he stood by; two of the 9 are of today's floor 3, which packing does not touch. Floors, walls and everything of the look
   the same.
+
+## 11. Floors 6 and 7: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor-each-visit-3` with the tools of part 9 (`node tools/godot_new_floors.mjs 6 --count 3 --from 101`,
+the same for 7), each packed by the tool as it finished (part 10). Floors 8, 9 and 10 are being made by other workers from this branch.
+
+| Floor | Laying | Seed | Map | Ground | Monsters | Chests | On disk, packed (before) | Made in |
+|---|---|---|---|---|---|---|---|---|
+| 6, the Quarry | `floor6v3` (today's) | 1 | 223 by 134 | | | | | |
+| | `floor6v3_n1` | 101 | 220 by 143 | 4,673 | 244 | 4 | 2.6 MB (10.9) | 191 s |
+| | `floor6v3_n2` | 102 | 192 by 156 | 4,594 | 244 | 5 | 2.5 MB (10.5) | 215 s |
+| | `floor6v3_n3` | 103 | 183 by 163 | 4,471 | 244 | 4 | 2.2 MB (10.4) | 180 s |
+| 7, the Ledge Road | `floor7v3` (today's) | 1 | 419 by 245 | | | | | |
+| | `floor7v3_n1` | 101 | 330 by 361 | 3,056 | 290 | 6 | 5.5 MB (19.9) | 370 s |
+| | `floor7v3_n2` | 104 | 423 by 245 | 2,899 | 245 | 6 | 4.9 MB (19.0) | 333 s |
+| | `floor7v3_n3` | 105 | 442 by 235 | 2,851 | 269 | 6 | 5.1 MB (19.2) | 427 s |
+
+The six add **23.2 MB** to the repository with their `.import` files (packed: 22.4 MB of files where they were 90.0 MB; the table
+leaves out the `.import` files) and **25.1 MB** to the app (data as stored, pictures as Godot's textures of them). On floor 6 every seed from 101 to
+120 fit; on floor 7 seeds 101 to 103 lay one map, so 101, 104 and 105.
+
+**The check, `--only=newfloor`, now every floor with layings in the list** (11 Dec 2026, floors 1 to 7: **106 of 106 OK**; floors 6 and 7 alone 31 of 31). For the open floors,
+beside what parts 7 and 7b say of every floor:
+- each laying's files and look, and every picture its look names (its sheets, its ground's blocks, floor 7's sky and the lookouts'
+  views), each stronghold's hall's look; each laying packed;
+- its pieces as today's: as many strongholds, its land of today's kind (floor 6's quarry with its carvers' floor, spoil pit and
+  lookout), its boss's ground, floor 7's sky with three lookouts' views;
+- in the game, six visits each: the boss (the Unfinished, the Queen) there and reached, the waypoint, each stronghold's gate and
+  altar reached and its hall's look there, the boss's ground laid; floor 6's carvers' floor with the Foreman in it, the spoil pit and
+  the quarry's lookout reached; floor 7's sky and its three lookouts' views; every chest and monster reached; the save keeps the
+  laying. How long the game took to lay one: floor 6 0.44 to 0.50 s, floor 7 0.38 to 0.50 s.
+
+**The pictures**: `newfloor/floor6_four_layings.png`, `floor7_four_layings.png` (the strongholds' gates and altars and the quarry's
+places marked), and `floor6_new.png`, `floor7_new.png` (a new laying of each in the game).

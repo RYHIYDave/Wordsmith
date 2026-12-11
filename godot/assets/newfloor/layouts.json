@@ -261,5 +261,172 @@
     }
    }
   ]
+ },
+ "floor6v3": {
+  "floor": 6,
+  "layings": [
+   {
+    "name": "floor6v3",
+    "seed": 1
+   },
+   {
+    "name": "floor6v3_n1",
+    "seed": 101,
+    "w": 220,
+    "h": 143,
+    "ground": 4673,
+    "monsters": 244,
+    "chests": 4,
+    "secs": 191,
+    "same": {
+     "*/ground.json": "floor6v3",
+     "*/ground.png": "floor6v3",
+     "looks/*_g_-2_6.png": "floor6v3",
+     "looks/*_g_3_8.png": "floor6v3",
+     "looks/*_g_4_7.png": "floor6v3",
+     "looks/*_g_5_7.png": "floor6v3",
+     "looks/*_g_6_9.png": "floor6v3",
+     "looks/*_g_7_9.png": "floor6v3",
+     "looks/*_g_8_6.png": "floor6v3",
+     "looks/*_g_8_9.png": "floor6v3",
+     "looks/*_g_9_7.png": "floor6v3",
+     "looks/*_g_9_8.png": "floor6v3"
+    }
+   },
+   {
+    "name": "floor6v3_n2",
+    "seed": 102,
+    "w": 192,
+    "h": 156,
+    "ground": 4594,
+    "monsters": 244,
+    "chests": 5,
+    "secs": 215,
+    "same": {
+     "*/ground.json": "floor6v3",
+     "*/ground.png": "floor6v3",
+     "looks/*_g_-7_3.png": "floor6v3",
+     "looks/*_g_3_1.png": "floor6v3_n1",
+     "looks/*_g_3_8.png": "floor6v3",
+     "looks/*_g_4_4.png": "floor6v3_n1",
+     "looks/*_g_4_5.png": "floor6v3_n1",
+     "looks/*_g_4_6.png": "floor6v3_n1",
+     "looks/*_g_4_8.png": "floor6v3",
+     "looks/*_g_5_3.png": "floor6v3_n1",
+     "looks/*_g_6_8.png": "floor6v3"
+    }
+   },
+   {
+    "name": "floor6v3_n3",
+    "seed": 103,
+    "w": 183,
+    "h": 163,
+    "ground": 4471,
+    "monsters": 244,
+    "chests": 4,
+    "secs": 180,
+    "same": {
+     "*/ground.json": "floor6v3",
+     "*/ground.png": "floor6v3",
+     "looks/*_g_-1_0.png": "floor6v3_n2",
+     "looks/*_g_-1_6.png": "floor6v3_n2",
+     "looks/*_g_-2_0.png": "floor6v3_n2",
+     "looks/*_g_-3_6.png": "floor6v3",
+     "looks/*_g_-4_2.png": "floor6v3_n1",
+     "looks/*_g_-4_6.png": "floor6v3",
+     "looks/*_g_-5_6.png": "floor6v3",
+     "looks/*_g_-6_2.png": "floor6v3",
+     "looks/*_g_-7_2.png": "floor6v3",
+     "looks/*_g_-7_3.png": "floor6v3",
+     "looks/*_g_0_0.png": "floor6v3_n2",
+     "looks/*_g_3_8.png": "floor6v3",
+     "looks/*_g_4_1.png": "floor6v3_n1",
+     "looks/*_g_4_2.png": "floor6v3_n2",
+     "looks/*_g_4_4.png": "floor6v3_n1",
+     "looks/*_g_4_5.png": "floor6v3_n1",
+     "looks/*_g_4_8.png": "floor6v3",
+     "looks/*_g_5_3.png": "floor6v3_n1",
+     "looks/*_g_5_4.png": "floor6v3_n2",
+     "looks/*_g_5_5.png": "floor6v3_n2",
+     "looks/*_g_5_8.png": "floor6v3_n2",
+     "looks/*_g_6_7.png": "floor6v3"
+    }
+   }
+  ]
+ },
+ "floor7v3": {
+  "floor": 7,
+  "layings": [
+   {
+    "name": "floor7v3",
+    "seed": 1
+   },
+   {
+    "name": "floor7v3_n1",
+    "seed": 101,
+    "w": 330,
+    "h": 361,
+    "ground": 3056,
+    "monsters": 290,
+    "chests": 6,
+    "secs": 370,
+    "same": {
+     "*/ground.json": "floor7v3",
+     "*/ground.png": "floor7v3",
+     "looks/*_sky.png": "floor7v3"
+    }
+   },
+   {
+    "name": "floor7v3_n2",
+    "seed": 104,
+    "w": 423,
+    "h": 245,
+    "ground": 2899,
+    "monsters": 245,
+    "chests": 6,
+    "secs": 333,
+    "same": {
+     "*/ground.json": "floor7v3",
+     "*/ground.png": "floor7v3",
+     "looks/*_g_-10_6.png": "floor7v3",
+     "looks/*_g_-11_6.png": "floor7v3",
+     "looks/*_g_12_15.png": "floor7v3",
+     "looks/*_g_12_16.png": "floor7v3",
+     "looks/*_g_13_16.png": "floor7v3",
+     "looks/*_g_4_7.png": "floor7v3",
+     "looks/*_g_5_7.png": "floor7v3",
+     "looks/*_sky.png": "floor7v3",
+     "looks/*_skymist0.png": "floor7v3_n1",
+     "looks/*_skymist1.png": "floor7v3_n1",
+     "looks/*_skymist2.png": "floor7v3_n1",
+     "looks/*_skyview0.png": "floor7v3_n1",
+     "looks/*_skyview1.png": "floor7v3_n1",
+     "looks/*_skyview2.png": "floor7v3_n1"
+    }
+   },
+   {
+    "name": "floor7v3_n3",
+    "seed": 105,
+    "w": 442,
+    "h": 235,
+    "ground": 2851,
+    "monsters": 269,
+    "chests": 6,
+    "secs": 427,
+    "same": {
+     "*/ground.json": "floor7v3",
+     "*/ground.png": "floor7v3",
+     "looks/*_g_-4_6.png": "floor7v3",
+     "looks/*_g_-5_6.png": "floor7v3",
+     "looks/*_sky.png": "floor7v3",
+     "looks/*_skymist0.png": "floor7v3_n1",
+     "looks/*_skymist1.png": "floor7v3_n1",
+     "looks/*_skymist2.png": "floor7v3_n1",
+     "looks/*_skyview0.png": "floor7v3_n1",
+     "looks/*_skyview1.png": "floor7v3_n1",
+     "looks/*_skyview2.png": "floor7v3_n1"
+    }
+   }
+  ]
  }
 }

@@ -6,7 +6,9 @@
 //   node tools/godot_new_floors.mjs <floor> [--count 3] [--from 101] [--seeds 102,103] [--screen]
 //     --count: how many layings besides today's; --from: the first seed tried; --seeds: these seeds, screened all the same;
 //     --screen: only say which seeds would do.
-//   Floors 1 to 5 (their tools below); then `godot --headless --path godot --import` for the new pictures.
+//   Floors 1 to 10 (their tools below); the layings made are packed small at the end (tools/new_floor_pack.py); then
+//   `godot --headless --path godot --import` for the new pictures (commit their .webp.import files).
+//   (floors 6 to 10: the look and each stronghold's hall recorded in a browser, as floor 3's; a laying 10 to 26 MB)
 // (floor 3's look is recorded in a browser: dist/godot_rec.html, node tools/build_to.mjs dist/godot_rec.html; WS_CHROME a browser
 // of the machine's own where Playwright's is not there; WS_PAINT_WAIT on a busy machine)
 import fs from 'node:fs';
@@ -76,7 +78,39 @@ const FLOORS = {
       ['node', ['tools/godot_record.mjs', '5', '--seed', String(seed), '--name', name], {}],
     ],
   },
+  // THE OPEN FLOORS, 6 TO 10 (the descent): each laying's files by the export, its strongholds (holds.json, with floor 7's eyrie's edge
+  // and floor 10's obelisks), its boss's ground (boss.json, where today's has one), its look recorded from the game in a browser,
+  // and each stronghold's hall recorded on its own (looks/<name>_hold<n>); the files today's floor has and no others (land.json
+  // left out of floors 7 and 10, as today's). Their bosses and named ones as today's (tools/godot_export.ts, as today).
+  // (floor 6, THE QUARRY laid longer: main.gd LONGER 6; its carvers' floor and spoil pit, the Foreman as today's)
+  6: outdoor(6, 'floor6v3', { WS_LONGER: '6', WS_OUT_SUFFIX: 'v3' }),
+  // (floor 7, THE LEDGE ROAD laid longer: main.gd LONGER 7; its look with THE LOOKOUTS DRESSED, as the game shows it (main.gd
+  // LOOKOUT_ART, look_of: today's look floor7v3_lookouts), recorded under the laying's own name with their views of the town below)
+  7: outdoor(7, 'floor7v3', { WS_LONGER: '7', WS_OUT_SUFFIX: 'v3' }, { WS_LOOKOUT_ART: '1' }),
+  // (floor 8, ECHO CANYON laid longer: main.gd LONGER 8; its second hollow)
+  8: outdoor(8, 'floor8v3', { WS_LONGER: '8', WS_OUT_SUFFIX: 'v3' }),
+  // (floor 9, THE PINEWOOD as it is, no switch: its lairs, the chieftain's camp and the mist wolf's glade, game/f9_lairs.ts F9_LAIRS
+  // (on in the game); the Hollow Stag, the troll chieftain and the mist wolf as today's)
+  9: outdoor(9, 'floor9', {}),
+  // (floor 10, THE SUNKEN FEN laid longer: main.gd LONGER 10; the Colossus's stone, its jetty and landing, the sunken shrine)
+  10: outdoor(10, 'floor10v3', { WS_LONGER: '10', WS_OUT_SUFFIX: 'v3' }),
 };
+/** An open floor's laying: export, strongholds, the boss's ground, the look, each stronghold's hall. `lookEnv`: the look's own switches. */
+function outdoor(n, base, env, lookEnv = {}) {
+  const today = path.join(ROOT, 'godot/assets', base);
+  const holds = JSON.parse(fs.readFileSync(path.join(today, 'holds.json'), 'utf8')).holds.length;
+  const boss = fs.existsSync(path.join(today, 'boss.json'));
+  return {
+    base, today: JSON.parse(fs.readFileSync(path.join(today, 'layout.json'), 'utf8')).seed, env, outdoor: true,
+    steps: (name, seed) => [
+      tsx('tools/godot_export.ts', [String(seed), String(n)], { WS_OUT_NAME: name }),
+      tsx('tools/godot_holds.ts', [String(seed)], { WS_OUT_NAME: name }),
+      ...(boss ? [tsx('tools/godot_boss_ground.ts', [String(seed), String(n)], { WS_OUT_NAME: name })] : []),
+      ['node', ['tools/godot_record.mjs', String(n), '--seed', String(seed), '--name', name], lookEnv],
+      ...Array.from({ length: holds }, (_, k) => ['node', ['tools/godot_record.mjs', String(n), '--seed', String(seed), '--name', name, '--hold', String(k)], {}]),
+    ],
+  };
+}
 const F = FLOORS[floor];
 if (!F) { console.error(`floor ${floor}: no tools for it yet (floors ${Object.keys(FLOORS).join(', ')})`); process.exit(1); }
 
@@ -130,9 +164,20 @@ for (const r of chosen) {
   }
   // (the look's preview is for the eye, not the game: not kept; nor floor 2's cliffs' raw rock, made PNG by godot_f2_night.py)
   for (const f of [`${name}_preview.png`, `${name}_cliff_l.raw`, `${name}_cliff_r.raw`]) fs.rmSync(path.join(ROOT, 'godot/assets/looks', f), { force: true });
+  // (the open floors: the files today's floor has, no more (floors 7 and 10 have no land.json, as before), none missing)
+  if (F.outdoor) {
+    const own = (d) => fs.readdirSync(path.join(ROOT, 'godot/assets', d)).filter((f) => !f.endsWith('.import'));
+    const want = own(F.base);
+    for (const f of own(name)) if (!want.includes(f)) { fs.rmSync(path.join(ROOT, 'godot/assets', name, f), { force: true }); console.log(`  ${name}/${f}: left out, as today's floor has none`); }
+    const missing = want.filter((f) => !fs.existsSync(path.join(ROOT, 'godot/assets', name, f)));
+    if (missing.length) throw new Error(`${name}: no ${missing.join(', ')} (today's ${F.base} has them)`);
+  }
   entry.layings.push({ name, seed: r.seed, w: r.w, h: r.h, ground: r.ground, monsters: r.monsters, chests: r.chests, secs: Math.round((Date.now() - t0) / 1000) });
   write();
   console.log(`  ${name} made in ${Math.round((Date.now() - t0) / 1000)} s`);
 }
 write();
 console.log(`${F.base}: ${entry.layings.length} layings (${entry.layings.map((e) => `${e.name} seed ${e.seed}`).join(', ')})`);
+// (THE LAYINGS PACKED SMALL, tools/new_floor_pack.py: the floor's new layings' data zipped, their pictures lossless WebP, files the same
+// as another laying's kept once; read by the game as they were, godot/scripts/packed.gd; then `godot --headless --path godot --import`)
+console.log(execFileSync('python3', ['tools/new_floor_pack.py', F.base], { cwd: ROOT, encoding: 'utf8' }).trim());
