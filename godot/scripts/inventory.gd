@@ -43,6 +43,8 @@ const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
+## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: which of a move's numbers grow with which attribute)
+const AttrTint := preload("res://scripts/attr_tint.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
 ## (THE FIRST MELD: the guide's pointer, drawn as it is on the flask)
 const Guide := preload("res://scripts/guide.gd")
@@ -1381,9 +1383,14 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 	var hits := hit_range(which)
 	var el: String = "" if move["element"] == "phys" else str(move["element"]) + " "
 	var pace: String = _pace(which)[1]
-	var rows: Array = [["%s %sdamage a hit%s." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, (", " + pace) if pace != "" else ""], Color.WHITE]]
+	# (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: each number that grows with an attribute in its colour: attr_tint.gd)
+	var tt: Dictionary = AttrTint.of(hero, loot, which)
+	var head_tint: Array = [tt["hit"]] if hits[0] == hits[1] else [tt["hit"], tt["hit"]]
+	if pace != "":
+		head_tint.append(tt["pace"])
+	var rows: Array = [["%s %sdamage a hit%s." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, (", " + pace) if pace != "" else ""], Color.WHITE, head_tint]]
 	for i in move["lines"].size():
-		rows.append([move["lines"][i], DIM if i == 0 else TEXT])
+		rows.append([move["lines"][i], DIM if i == 0 else TEXT, tt["lines"][i] if i < tt["lines"].size() else []])
 	# (THE MAGE'S AND THE RANGER'S MOVES TO LEARN, game/swap_moves.ts: the move in this place changed to the next it could be, at the
 	# foot of what is read; hers, “She sets tap and hold (Recommended)”; his hold, Snipe or Rally where he has both: ui/inventory.ts)
 	var choices: Array = hero.move_choices(which)
@@ -1402,8 +1409,9 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 		if y + parts.size() * 6.0 * K > end:
 			parts = _sentences_in(str(row[0]), w, end - y)
 			cut = true
+		var nth := 0
 		for p in parts:
-			_top(Vector2(x, y), p, SMALL, row[1])
+			nth += _top_tinted(Vector2(x, y), p, SMALL, row[1], row[2] if row.size() > 2 else [], nth)
 			y += 6.0 * K
 		if cut:
 			break
@@ -2269,9 +2277,17 @@ func _draw_reading(blink: bool, first: bool) -> void:
 				rows.append({"parts": ln, "px": NORMAL})
 			# what it does on this move, numbers and all: its own line of the move's
 			var label: String = Words.word(w)["front"] if _look[1] == "front" else Words.word(w)["behind"]
-			for l in hero.loadout.r(i)["lines"].slice(1):
+			var lines_i: Array = hero.loadout.r(i)["lines"]
+			var tt: Dictionary = AttrTint.of(hero, loot, i)
+			for li in range(1, lines_i.size()):
+				var l = lines_i[li]
 				if str(l).begins_with(label + ":"):
-					_lines(rows, l, Color.WHITE, SMALL, inner)
+					# (its numbers that grow with an attribute in that attribute's colour: attr_tint.gd)
+					var tint: Array = tt["lines"][li] if li < tt["lines"].size() else []
+					var nth := 0
+					for p in _wrap(str(l), inner, SMALL):
+						rows.append({"t": p, "c": Color.WHITE, "px": SMALL, "tint": tint, "nth": nth})
+						nth += AttrTint.pieces(p, tint, nth)[1]
 			_lines(rows, "Drag it out, or right-click it, to take it back.", DIM, SMALL, inner)
 	if rows.is_empty():
 		return
@@ -2298,6 +2314,8 @@ func _draw_reading(blink: bool, first: bool) -> void:
 	for r in rows:
 		if r.has("parts"):
 			_draw_name(r["parts"], cx + 5.0 * K, y, r["px"])
+		elif r.has("tint"):
+			_top_tinted(Vector2(cx + 5.0 * K + float(r.get("x", 0.0)), y), r["t"], r["px"], r["c"], r["tint"], int(r["nth"]))
 		elif r.has("t"):
 			_top(Vector2(cx + 5.0 * K + float(r.get("x", 0.0)), y), r["t"], r["px"], r["c"])
 		y += _row_h(r)
@@ -2621,6 +2639,25 @@ func _top(at: Vector2, s: String, px: int, c: Color) -> void:
 	draw_set_transform(_xf, 0.0, Vector2(K, K))
 	PF.draw(self, s, at.x / K, at.y / K, c, {"font": f[0], "scale": int(f[1])})
 	draw_set_transform(_xf)
+
+
+## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR, attr_tint.gd) A line drawn as _top draws it, each number in it that grows with an
+## attribute in that attribute's colour (`tint`: an attribute for each number, from its `from`th on; "" its own colour). How many
+## numbers it held.
+func _top_tinted(at: Vector2, s: String, px: int, c: Color, tint: Array, from := 0) -> int:
+	var got: Array = AttrTint.pieces(s, tint, from)
+	if not tint.any(func(a): return str(a) != ""):
+		_top(at, s, px, c)
+		return int(got[1])
+	var gap: float = float(int(_font_of(px)[1])) * K
+	var x := at.x
+	for piece in got[0]:
+		var t: String = piece[0]
+		if t == "":
+			continue
+		_top(Vector2(x, at.y), t, px, ATTR_COLOR[piece[1]] if ATTR_COLOR.has(piece[1]) else c)
+		x += _width(t, px) + gap
+	return int(got[1])
 
 
 ## A small caption, from the left at `at`, or ending there.
