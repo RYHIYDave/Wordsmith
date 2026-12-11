@@ -79,6 +79,11 @@ func run(M, _hero, dir: String) -> void:
 		var bl = JSON.parse_string(FileAccess.get_file_as_string("res://assets/breach/lists.json"))
 		if bl is Dictionary and bl.has(name):
 			info[name] = bl[name]
+	# (a figure redrawn with its lists of its own, as monsters.gd takes them: act1/bat2.gd, qgolem2.gd, brute2.gd, <name>_lists.json)
+	if not info.has(name) and FileAccess.file_exists("%s/%s_lists.json" % [DIR, name]):
+		var own = JSON.parse_string(FileAccess.get_file_as_string("%s/%s_lists.json" % [DIR, name]))
+		if own is Dictionary:
+			info[name] = own
 	print("FACINGS the switch %s (--facings=%s); the figure of four sides: %s" % ["ON" if on else "OFF", M._arg("facings"), name])
 	var none := [false, false, false, false, false, false, false, false]
 	# A FIGURE OF FOUR SIDES
