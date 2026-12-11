@@ -220,6 +220,16 @@
     "monsters": 205,
     "chests": 3,
     "secs": 298
+   },
+   {
+    "name": "floor8v3_n3",
+    "seed": 1400,
+    "w": 311,
+    "h": 272,
+    "ground": 3017,
+    "monsters": 199,
+    "chests": 3,
+    "secs": 198
    }
   ]
  }
