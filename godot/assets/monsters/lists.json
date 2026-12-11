@@ -25,7 +25,7 @@
   ]
  },
  "archer": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -50,7 +50,7 @@
   ]
  },
  "cultist": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -199,7 +199,7 @@
   ]
  },
  "shade": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -224,7 +224,7 @@
   ]
  },
  "boneward": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -310,7 +310,7 @@
   ]
  },
  "champion": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -339,7 +339,7 @@
   ]
  },
  "marksman": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -368,7 +368,7 @@
   ]
  },
  "priest": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -418,7 +418,7 @@
   ]
  },
  "headsman": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -471,7 +471,7 @@
   ]
  },
  "chained": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -520,7 +520,7 @@
   ]
  },
  "chained1": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -569,7 +569,7 @@
   ]
  },
  "chained2": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -610,7 +610,7 @@
   ]
  },
  "amalgam": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -753,7 +753,7 @@
   ]
  },
  "dagger": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -778,7 +778,7 @@
   ]
  },
  "minifm": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1412,7 +1412,7 @@
   ]
  },
  "stoker": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
