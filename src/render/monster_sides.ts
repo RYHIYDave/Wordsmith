@@ -1,0 +1,68 @@
+// THE MONSTERS' TRUE FACINGS: WHICH FIGURES ARE BAKED FROM FOUR SIDES, AND WHICH FROM EIGHT (the art rulebook's Monsters 9: “I want
+// all mobs to have 4 real paintings for directions, and bosses to have 8”; docs/art/facings.md, the recipe).
+//
+// ONE LINE A FIGURE, `name: 4` or `name: 8` (its name as the bestiary has it, art/bestiary.ts MonsterFigure: 'fieldhand:1' for a
+// kind's other look). Each worker adds only its own lines, in the block of its floors, so that the merges stay trivial.
+//
+// A figure declared here must give, from its make function (art/bestiary.ts `of`), the AnimSets of its other sides, each the figure
+// TURNED ROUND FOR REAL, never a flipped picture:
+//   4: `frontL` and `backL` beside `front` and `back` (FOUR_ORDER), baked in that order: 0 front (facing down the screen and to the
+//      right), 1 back (as it is today: facing up the screen), 2 frontL (facing down the screen and to the left), 3 backL (facing up
+//      the screen and to the left). The game picks them as godot/scripts/baked_figure.gd side_of: left when fx - fy < 0, away when
+//      fx + fy < -0.2.
+//   8: the heroes' eight (art/sides.ts EIGHT_ORDER: front, back, toward, frontL, sideL, backL, away, side).
+// The bake (tools/godot_bake_figures.mjs, the release's tools/bake_monsters.mjs) then bakes every side (art/sides.ts heroSides), and
+// the game draws each truly once his switch is on (godot/scripts/facings.gd FACINGS, off till he has seen them and said yes).
+
+import type { ActorArt, AnimSet } from '../art/actor_types';
+
+export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
+  // (the proof of the plumbing: the skeleton, art/monster_bones.ts makeSkeletonArt, its frontL and backL painted turned)
+  // skeleton: 4,
+  // --- floors' workers: your lines below, one a figure ---
+};
+
+/** A figure's four sides, in the order the game numbers them (godot/scripts/baked_figure.gd side_of). */
+export const FOUR_ORDER = ['front', 'back', 'frontL', 'backL'] as const;
+export type FourSide = (typeof FOUR_ORDER)[number];
+
+/**
+ * How far each of the four is turned round from the front, degrees TO THE FIGURE'S LEFT (as art/centipede.ts CP_SIDES and
+ * art/foreman_art.ts have it), for a figure sculpted in three dimensions and painted from any angle; and the view of art/skeleton.ts
+ * `project` (and art/new_mobs3.ts paintMob, art/skin.ts PaintView) that sees it so: `rearL` is the backL.
+ * (Today's `back` view, the figure seen over its left shoulder and turned over as in a mirror, is kept as side 1, as the game has it
+ * now; a figure painted truly from behind may use `rear` for it, on his yes to its pictures.)
+ */
+export const FOUR_TURN: Readonly<Record<FourSide, { turn: number; view: 'front' | 'back' | 'frontL' | 'rearL' }>> = {
+  front: { turn: 0, view: 'front' },
+  back: { turn: 90, view: 'back' },
+  frontL: { turn: -90, view: 'frontL' },
+  backL: { turn: 180, view: 'rearL' },
+};
+
+/** A figure baked from four sides. */
+export type FourArt = ActorArt & Record<FourSide, AnimSet> & { sides: 4 };
+
+/** How many sides a figure is declared to be baked from: 2 (front and back, the game mirroring them), 4 or 8. */
+export function sidesOf(figure: string): 2 | 4 | 8 {
+  return MONSTER_SIDES[figure] ?? 2;
+}
+
+/**
+ * A figure's art as declared (art/bestiary.ts `of`, as each is made): one declared 4 marked so (`sides: 4`, which art/sides.ts
+ * heroSides reads), one declared 4 or 8 checked to have its sides. A declared figure without them stops the bake, naming what is
+ * missing, rather than be baked from two.
+ */
+export function sided<A extends ActorArt>(figure: string, art: A): A {
+  const n = sidesOf(figure);
+  const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(art, k) && !!(art as unknown as Record<string, unknown>)[k];
+  if (n === 4) {
+    const missing = FOUR_ORDER.filter((k) => !has(k));
+    if (missing.length) throw new Error(`${figure}: declared 4 sides (render/monster_sides.ts) but its art has no ${missing.join(', ')} (docs/art/facings.md)`);
+    (art as unknown as { sides: number }).sides = 4;
+  } else if (n === 8) {
+    const missing = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'].filter((k) => !has(k));
+    if (missing.length) throw new Error(`${figure}: declared 8 sides (render/monster_sides.ts) but its art has no ${missing.join(', ')} (docs/art/facings.md)`);
+  }
+  return art;
+}

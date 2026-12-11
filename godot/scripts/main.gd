@@ -1198,6 +1198,11 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	if _arg("facings") == "1":
+		preload("res://scripts/facings.gd").FACINGS = true
+	elif _arg("facings") == "0":
+		preload("res://scripts/facings.gd").FACINGS = false
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -5019,6 +5024,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE QUARRY'S FOREMAN, his own fight: check_foreman.gd)
 	if _arg("only") == "foreman":
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MONSTERS' TRUE FACINGS, four sides and eight: check_facings.gd, facings.gd FACINGS)
+	if _arg("only") == "facings":
+		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)

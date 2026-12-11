@@ -28,7 +28,15 @@ export function isEight(a: ActorArt): a is EightArt {
  */
 export const CARD_FACING = { fx: 1, fy: 0 } as const;
 
-/** A hero's sides as the game numbers them: two, or eight. */
+/**
+ * Whether a monster's art is baked from FOUR sides (render/monster_sides.ts: declared so, and marked `sides: 4` as the bestiary makes
+ * it): front, back, frontL, backL, each truly painted (the art rulebook's Monsters 9; godot/scripts/baked_figure.gd side_of).
+ */
+export function isFour(a: ActorArt): a is ActorArt & { frontL: AnimSet; backL: AnimSet } {
+  return (a as { sides?: number }).sides === 4 && !isEight(a);
+}
+
+/** A hero's (or a monster's) sides as the game numbers them: two, four (a monster's: isFour) or eight. */
 export function heroSides(a: ActorArt): AnimSet[] {
-  return isEight(a) ? EIGHT_ORDER.map((k) => a[k]) : [a.front, a.back];
+  return isEight(a) ? EIGHT_ORDER.map((k) => a[k]) : isFour(a) ? [a.front, a.back, a.frontL, a.backL] : [a.front, a.back];
 }
