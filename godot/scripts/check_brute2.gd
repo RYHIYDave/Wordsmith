@@ -126,15 +126,20 @@ func _rampage(m, dir: String) -> void:
 	var shown_missing := 0
 	var shot_swing := false
 	var rampages := 0
+	# (the longest step between the check's frames: as slow as the machine is, so many of his pictures go by unseen between two)
+	var step := 0.0
 	while t < 14.0 and rampages < 2:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+		step = maxf(step, M.get_process_delta_time())
 		if not is_instance_valid(m):
 			break
 		var rid: String = m._moves[m._move]["id"] if m._move >= 0 and m._move < m._moves.size() else ""
 		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1
-		if m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
+		# (from a quarter second after he wakes: the frame he wakes on has its picture laid on at the next drawing, as any monster's)
+		if t > 0.25 and m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
 			shown_missing += 1
+			print("  (no picture: list %s frame %d, state %s, at %.2f s)" % [m._list, fr, m.state, t])
 		if m.state == "windup" and rid == "rampage":
 			if not began:
 				began = true
@@ -154,7 +159,8 @@ func _rampage(m, dir: String) -> void:
 			break
 	_line(began, "he began his rampage at the hero")
 	_line(landed >= SLAM_FRAME - 1 and landed <= SLAM_FRAME + 1, "his slam landed (the game's moment) on his slam's frame: %d (his %d; words %s, elite %s, rate %.2f)" % [landed, SLAM_FRAME, m.words, m.elite, m._mrate])
-	_line(last >= LAST_FRAME - 1, "his rampage's pictures played to their end: frame %d of %d" % [last, LAST_FRAME])
+	var skip := maxi(1, ceili(step * 30.0))
+	_line(last >= LAST_FRAME - skip, "his rampage's pictures played to their end: frame %d of %d (the check's frames %d of his apart)" % [last, LAST_FRAME, skip])
 	_line(shown_missing == 0, "no frame of him shown without its picture (%d missing)" % shown_missing)
 
 
@@ -232,8 +238,10 @@ func _leader(dir: String) -> void:
 		if not is_instance_valid(m):
 			break
 		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1
-		if m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
+		# (from a quarter second after he wakes: the frame he wakes on has its picture laid on at the next drawing, as any monster's)
+		if t > 0.25 and m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
 			shown_missing += 1
+			print("  (no picture: list %s frame %d, state %s, at %.2f s)" % [m._list, fr, m.state, t])
 		if m.state == "windup" and m._move < 0 and m._list == "attack":
 			if not began:
 				began = true
