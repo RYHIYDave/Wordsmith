@@ -278,6 +278,36 @@ dist/godot_rec.html`), then `godot --headless --path godot --import`. Each layin
   and tiles the laying's, he on ground, its land with the quarry's places, its boss's ground, its hall's look, the Unfinished (life
   4,320) and the Foreman there; pictures at the start, the carvers' floor and the spoil pit, in the quarry's own look.
 
+## 9b. Floor 8: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor8-layings` with `WS_CHROME=/usr/bin/google-chrome node tools/godot_new_floors.mjs 8 --seeds 1000,1300,1400`
+(seeds screened 100 apart, 200 to 1500: 12 of 14 fit, each a map of its own; 800 and 1500 too many monsters). The three nearest
+today's size were kept. Their looks are NOT yet made smaller (the shrink, `build/floor-each-visit-3`, had not landed).
+
+| Laying | Seed | Map | Ground | Monsters | Chests | The Cantor's hall (rx by ry, cells inside) | On disk | Made in |
+|---|---|---|---|---|---|---|---|---|
+| `floor8v3` (today's) | 1 | 329 by 259 | | 201 | 3 | 8 by 7, 443 | | |
+| `floor8v3_n1` | 1000 | 313 by 263 | 3,102 | 215 | 4 | 8 by 7, 444 | 12.5 MB | 290 s |
+| `floor8v3_n2` | 1300 | 338 by 210 | 2,990 | 205 | 3 | 8 by 7, 448 | 12.7 MB | 298 s |
+| `floor8v3_n3` | 1400 | 311 by 272 | 3,017 | 199 | 3 | 8 by 7, 477 | 12.5 MB | 198 s |
+
+The three added **37.7 MB** as made; packed (part 10, `python3 tools/new_floor_pack.py floor8v3`, merged from
+`build/floor-each-visit-3`) they are **8.3 MB** (n1 2.90, n2 2.75, n3 2.64 MB; 5, 14 and 18 files the same as another laying's kept
+once). Each keeps today's Cantor (his record, by the export) and his hall
+as today's: the same kind and size of ground (`boss.json`), so the choir (boss_shapes.gd CANTOR) sets its four chanters on its rim as
+on today's.
+
+**The check, `--only=newfloor`, now floors 1 to 5 and 8** (`--nffloors=8` for floor 8 alone: **16 of 16 OK** as made; packed, **20 of 20 OK**, each new laying's line
+"packed", 10 visits to lay all four, 462 to 636 ms). Floor 8 adds: each
+laying's strongholds file, land, boss's ground and its stronghold's hall look; its land's kind and areas, its strongholds' number and
+the Cantor's ground (kind, size) as today's; in the game, the Cantor in his ground, the second hollow, the stronghold's gate's foot,
+altar, guards' places and yard, and through its gate its hall from where he comes in to where its fight stands, every chest and
+monster, and laid in under 1.5 s (456 to 526 ms here). The visits now go on (up to 16) till every laying has been laid and looked at.
+
+**The pictures**: `docs/mockups/newfloor/floor8/floor8_four_layings.png` (the sheet now shows an open floor's ground and the rock beside
+it, not its whole box; the stronghold's gate and hall, the second hollow marked) and `floor8_new.png` (`floor8v3_n2` in the game, in
+the canyon's own repainted look).
+
 ## 10. The layings packed small
 
 Asked 11 Dec 2026 before floors 6 to 10 (his pick: “Yes, shrink, then 3 each (Recommended)”): store what is the same across a floor's

@@ -4,7 +4,8 @@ Each laying (godot/assets/newfloor/layouts.json: today's first) drawn from its l
 the game shows it (the floor's x to the lower right, its y to the lower left): the ground he may walk on, the walls, where he comes
 in (green), the boss's hall (red ring), the chests (gold), the waypoint (cyan), the levers (orange), the fallen wordsmith (white),
 the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...); floor 4's miners'
-strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet).
+strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet); on the open
+floors (holds.json, land.json) each stronghold's gate (violet) and its hall outlined, and floor 8's second hollow (teal).
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
@@ -28,6 +29,7 @@ TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Head
           "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair", "floor6v3": "Floor 6, the Quarry",
           "floor7v3": "Floor 7, the Ledge Road", "floor8v3": "Floor 8, Echo Canyon", "floor9": "Floor 9, the Pinewood",
           "floor10v3": "Floor 10, the Sunken Fen"}
+HOLLOW = (60, 200, 170)
 KEYB = (255, 90, 160)
 HEAP = (235, 225, 190)
 SHAFT = (150, 110, 255)
@@ -36,9 +38,9 @@ QUARRY = (240, 240, 120)
 
 
 
-def _data(name, f):
-    """A laying's other data file (holds.json, land.json): as it is, or zipped; None where it has none."""
-    p = os.path.join(ROOT, name, f)
+def _data(name, file):
+    """A laying's data file: as it is, or zipped (tools/new_floor_pack.py); None where it has none."""
+    p = os.path.join(ROOT, name, file)
     if os.path.exists(p):
         return json.load(open(p))
     if os.path.exists(p + ".gz"):
@@ -48,10 +50,7 @@ def _data(name, f):
 
 def _layout(name):
     """A laying's layout: as it is, or zipped (tools/new_floor_pack.py)."""
-    p = os.path.join(ROOT, name, "layout.json")
-    if os.path.exists(p):
-        return json.load(open(p))
-    return json.loads(gzip.decompress(open(p + ".gz", "rb").read()))
+    return _data(name, "layout.json")
 
 def font(size):
     for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
@@ -117,15 +116,23 @@ def draw(name):
     shaft = (L.get("ways") or {}).get("shaft")
     if shaft:
         dot(shaft["x"] + 0.5, shaft["y"] + 0.5, SHAFT, 7)
-    # (the open floors: each stronghold's gate and altar; the quarry's own places)
+    # (the open floors: each stronghold's hall outlined, its gate and altar; the quarry's own places; floor 8's second hollow)
     for q in (_data(name, "holds.json") or {}).get("holds", []):
-        dot(q["gx"], q["gy"], HOLD, 7)
-        dot(q["altar"]["x"], q["altar"]["y"], HOLD, 4)
+        I = q.get("inside")
+        if I:
+            d.polygon(diamond(I["x"], I["y"], I["x"] + I["w"], I["y"] + I["h"]), outline=HOLD + (255,), width=3)
+        dot(q["gx"] + 0.5, q["gy"] + 0.5, HOLD, 7)
+        if q.get("altar"):
+            dot(q["altar"]["x"], q["altar"]["y"], HOLD, 4)
     land = _data(name, "land.json") or {}
     for k, room in (land.get("quarry") or {}).items():
         for a in land.get("areas", []):
             if a["room"] == room:
                 dot(a["blob"]["x"], a["blob"]["y"], QUARRY, 6)
+    if land and L.get("depth") == 8:
+        lairs = [a for a in land["areas"] if a["role"] == "lair"]
+        if lairs:
+            dot(lairs[-1]["blob"]["x"], lairs[-1]["blob"]["y"], HOLLOW, 7)
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
     dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
@@ -164,11 +171,13 @@ def main():
     if LL.get("heaps"):
         key.append(("bone heaps", HEAP))
     if (_data(names[-1], "holds.json") or {}).get("holds"):
-        key.append(("stronghold's gate (and altar)", HOLD))
+        key.append(("stronghold's gate and altar (its hall outlined)", HOLD))
     if (_data(names[-1], "land.json") or {}).get("quarry"):
         key.append(("carvers' floor, spoil pit, lookout", QUARRY))
     if (LL.get("ways") or {}).get("shaft"):
         key.append(("cage up the shaft", SHAFT))
+    if LL.get("depth") == 8:
+        key.append(("the second hollow", HOLLOW))
     key += [("(outline) " + SET_NAMES[f], SET[f]) for f in SET_NAMES if f in flags]
     x = 16
     for t, col in key:
