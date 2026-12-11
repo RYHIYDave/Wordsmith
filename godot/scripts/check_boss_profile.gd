@@ -199,6 +199,8 @@ var _res2 := {}
 var _aside: Array = []
 ## (the shapes' marks read so far this fight, by id)
 var _shape_seen := {}
+## (called as the fight is set up, if given: the shapes' films make the player one that far on, check_boss_shapes.gd _seasoned)
+var before_fight := Callable()
 
 
 func _put(s: String) -> void:
@@ -353,6 +355,8 @@ func run(main, hero, d: String) -> void:
 
 func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", film_for := 0.0) -> Dictionary:
 	await _trial(cls, f)
+	if before_fight.is_valid():
+		before_fight.call()
 	if M.sight != null:
 		M.sight.see_all()
 	var boss = _boss_of()
@@ -387,6 +391,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	if Shapes.start_life > 0.0:
 		boss.life = boss.max_life * Shapes.start_life
 	_shape_seen = {}
+	# (a film of the fight: the player made as one that far on, no lesson over the top: check_boss_shapes.gd film)
+	if before_fight.is_valid():
+		before_fight.call()
 	var was_practice: bool = M.practice
 	if kind == "eye":
 		# (THE DROWNED EYE: his fight begins as the hero steps onto his stone; the cult's obelisks of his phase 3 not lit (the practice

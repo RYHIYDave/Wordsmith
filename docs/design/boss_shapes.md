@@ -95,7 +95,8 @@ hall has one way, its gate), and the ground at the bridges' ends.
 - Each fall is marked first: cracks run over the part, glowing up from below, dust pours, the floor groans; 1.6 s later it drops
   away. Then it is a pit: what was floor gone into the dark, bones far below in the Amalgamation's own pink-gold grave-light.
 - Standing on it as it drops: you fall in and are thrown back up onto the nearest solid ground, struck once (x1.0 of its blow:
-  about 32% of a whole hero, the size of its fan, under rule 3). Its bone beasts and mites on it fall and are gone. The Amalgamation
+  about 32% of a whole hero, the size of its fan, under rule 3). Its bone beasts and mites on it fall and are gone, and so does what stood on it (the hall's candle stands and
+  the like go down with it, for good). The Amalgamation
   itself, if it is on it, drags itself up onto the nearest ground it can stand on ("We break. We mend.").
 - From then the pit is a wall to walking (the walk grid), to everyone; skulls of its rain do not land in it, nor do its floor's arms
   burst out of it.
@@ -137,11 +138,13 @@ lip lit, its near wall in shadow).
 a wave out and back, sends two sound-copies of himself to repeat his last move, brings the rocks down. A good fight is about 52 s.
 
 **The mechanic.** At half his life he calls up HIS CHOIR: four chanters (the cult's own) take their places round the rim of his
-ground, on the rocks at its edge, one at each quarter, and sing. While they sing, HIS COPIES COME TWO AT A TIME OUT OF THEIR SONG:
+ground, on the flat ground at its edge (not up on the rocks), one at each quarter, and sing. While they sing, HIS COPIES COME TWO AT A TIME OUT OF THEIR SONG:
 every few seconds two copies of him are torn out of the choir's song beside you, one to either side, and repeat his last move (his
 strike, his shout or his rockfall) as his own copies do, at you. The more voices, the oftener: two copies every 12 s divided by the
 voices still singing (four: every 3 s; three: 4 s; two: 6 s; one: 12 s).
-- A chanter of the choir does not fight; it sings. Its life is 3% of the Cantor's each (about 215; a few blows). STRUCK DOWN, IT IS
+- A chanter of the choir does not fight; it sings. Its life is 5% of the Cantor's each (about 280 to 360 as his words roll; a few blows). Decided for
+  him: first made 3% (about 165 to 215), the four were silenced in about 10 s of the first film, too soon to matter; raised to 5% so the
+  choir lasts a little longer. STRUCK DOWN, IT IS
   ONE VOICE LESS (said: "A voice of the choir falls silent: 3 left"). All four silent, the choir's copies stop; his own copies move
   is as today.
 - The choir's copies are as his own are: sound, not to be struck; each blow of theirs as his copies' (x0.6 of his roll, x0.5 on top:
@@ -162,7 +165,7 @@ fight changes from dodging to choosing" (card 9).
 |---|---|
 | when | at half his life |
 | the choir | four chanters, at the rim, a quarter round from each other |
-| each singer's life | 3% of his (about 215) |
+| each singer's life | 5% of his (about 280 to 360; decided for him, was 3%) |
 | copies | two, every 12 s / the voices still singing; each 3.0 tiles from you, one to either side |
 | a copy's blows | as his own copies' (x0.6 of his roll, x0.5): about 4% to 7% of a hero |
 

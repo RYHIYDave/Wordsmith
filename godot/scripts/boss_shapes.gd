@@ -47,7 +47,7 @@ const OSS := {"at": [0.8, 0.6, 0.4, 0.2], "warn": 1.6, "drop": 0.6, "hit": 1.0, 
 ## voices singing (the first `first` s after they rise), each `side` tiles from the hero, `spread` degrees either side of the way to
 ## him; torn out of the song over `tail` s; a chanter's spot `rim` tiles in from the edge of his ground; a copy's blows his copies'
 ## (`roll` of his roll, `hit` on top: as boss_fear.gd "cantor" copies.hit).
-const CN := {"at": 0.5, "voices": 4, "life": 0.03, "every": 12.0, "first": 2.0, "side": 3.0, "spread": 70.0, "tail": 0.4, "rim": 1.2,
+const CN := {"at": 0.5, "voices": 4, "life": 0.05, "every": 12.0, "first": 2.0, "side": 3.0, "spread": 70.0, "tail": 0.4, "rim": 1.2,
 	"roll": 0.6, "hit": 0.5, "rise": 0.8, "thread": 0.5}
 const CHANTER_DEF := {"kind": "chanter", "name": "Chanter", "life": 15, "dmgMin": 5, "dmgMax": 8, "speed": 1.0, "radius": 0.3, "range": 7,
 	"windup": 0.6333, "cooldown": 2.6, "xp": 9, "ranged": true, "projSpeed": 7, "keepMax": 5, "element": "phys", "aoe": 0}
@@ -447,6 +447,8 @@ func _os_lay(m) -> void:
 	var keep := {}
 	var c: Vector2 = m.world
 	var openings: Array = []
+	var deco := {}
+	var walls := _look_walls(m)
 	if not r.is_empty():
 		var x0 := int(r["x"])
 		var y0 := int(r["y"])
@@ -498,9 +500,21 @@ func _os_lay(m) -> void:
 		var path := _os_paths(c, openings, Rect2i(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2))
 		for y in range(y0, y1):
 			for x in range(x0, x1):
-				if not map.walkable(x, y):
-					continue
 				var i: int = y * map.w + x
+				# (floor that something of the hall's stands on, an altar of candles, a stand: it caves in with the rest, and what
+				# stood there goes down with it)
+				if not map.walkable(x, y):
+					# (floor_map.gd FLOOR, with floor all round it: not a wall of the look's on it, nor a piece of the hall built
+					# against its walls (the apse and its pillar), which stay)
+					if int(map.tiles[i]) != 1 or walls.has(i):
+						continue
+					var inner := true
+					for q in [i - 1, i + 1, i - map.w, i + map.w]:
+						if q < 0 or q >= map.tiles.size() or int(map.tiles[q]) != 1:
+							inner = false
+					if not inner:
+						continue
+					deco[i] = true
 				var p := Vector2(x + 0.5, y + 0.5)
 				if p.distance_to(c) <= float(OSS["middle"]):
 					keep[i] = true
@@ -527,8 +541,27 @@ func _os_lay(m) -> void:
 				else:
 					stage[i] = 4
 	os = {"room": r, "c": c, "stage": stage, "keep": keep, "done": 0, "cur": {}, "pits": {}, "joined": {}, "filled": false,
-		"openings": openings, "fill_t": 0.0}
+		"openings": openings, "fill_t": 0.0, "deco": deco}
 	_os_join()
+
+
+## The tiles the floor's look has a wall on (its own tile, as look.gd hide_tiles reads it): never caved in under, so no wall of it
+## is hidden with a pit.
+func _look_walls(m) -> Dictionary:
+	var out := {}
+	var look = m.mgr.main.get("look") if m.mgr.main != null else null
+	if look == null or not is_instance_valid(look):
+		return out
+	if int(look.get("_format")) == 2:
+		for it in look.data.get("items", []):
+			if it.has("wall") and (it["wall"] as Array).size() > 3 and int(it["wall"][3]) >= 0:
+				out[int(it["wall"][3])] = true
+	else:
+		for e in look.get("_stand1"):
+			var it: Dictionary = e[1]
+			if str(it.get("kind", "")) in ["wall", "wallpiece", "strip"]:
+				out[int(look._tile_at1(float(it["x"]), float(it["y"])))] = true
+	return out
 
 
 ## The tiles of the shortest ways (four ways, over walkable ground within `box`) from the middle `c` to each of `openings`.
@@ -640,6 +673,11 @@ func _os_fall(m, hero, cur: Dictionary) -> void:
 		var y: int = i / map.w
 		if randf() < 0.55:
 			fx.append({"kind": "flag", "x": x + 0.5, "y": y + 0.5, "t": 0.0, "dur": float(OSS["drop"]) + randf() * 0.25, "seed": i})
+	# (what stood on it, the hall's candle stands and the rest of its look, goes down with it, for good: look.gd hide_tiles, as
+	# floor 4's breach hides what its tiles held)
+	var look = m.mgr.main.get("look") if m.mgr.main != null else null
+	if look != null and is_instance_valid(look) and look.has_method("hide_tiles"):
+		os["hid"] = int(os.get("hid", 0)) + int(look.hide_tiles(set))
 	_os_join()
 	var joined: Dictionary = os["joined"]
 	var ok := func(i: int) -> bool: return joined.has(i)

@@ -14,6 +14,7 @@ const Save := preload("res://scripts/save.gd")
 const Shapes := preload("res://scripts/boss_shapes.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const HeroS := preload("res://scripts/hero.gd")
+const Talents := preload("res://scripts/talents.gd")
 
 var M
 var h
@@ -331,12 +332,29 @@ func _ossuary() -> void:
 		var ix := clampi(floori(o.x), int(r["x"]), int(r["x"]) + int(r["w"]) - 1)
 		var iy := clampi(floori(o.y), int(r["y"]), int(r["y"]) + int(r["h"]) - 1)
 		ways += 1 if S.os["joined"].has(iy * M.map.w + ix) else 0
-	_line(int(S.os["done"]) == 4 and cut == 0 and ways == S.os["openings"].size() and left > 0,
-		"all four fallen (at 39%% and 19%%): %d of the hall's %d tiles left (%.0f%%), every one joined to the middle (%d cut off), every way in and out joined (%d of %d)" % [left, hall, 100.0 * left / maxf(1.0, hall), cut, ways, S.os["openings"].size()])
+	# (what the hall's look stands on the pit's tiles, its candle stands and the rest, gone down with it: none still drawn there)
+	var on_pit := _look_on(S.os["pits"])
+	_line(int(S.os["done"]) == 4 and cut == 0 and ways == S.os["openings"].size() and left > 0 and on_pit == 0 and int(S.os.get("hid", 0)) > 0,
+		"all four fallen (at 39%% and 19%%): %d of the hall's %d tiles left (%.0f%%), every one joined to the middle (%d cut off), every way in and out joined (%d of %d); what stood on them gone down with them (%d of the look hidden, %d still drawn over the pit)" % [left, hall, 100.0 * left / maxf(1.0, hall), cut, ways, S.os["openings"].size(), int(S.os.get("hid", 0)), on_pit])
 	# (as it dies: its bones fill the pit, the hall walked again)
 	boss.hurt(1e9)
 	await _frames(0.5)
-	_line(boss.dead and _walk_of() == walk0 and S.os["filled"], "AS IT DIES: its bones fill the pit (%s), the walk grid as it was (%s)" % [S.os["filled"], _walk_of() == walk0])
+	# (the walk grid as it was, but where a thing of the hall stood on floor that fell: that thing gone down for good, its floor
+	# heaped with bones and walked now)
+	var r7 := Shapes.room_of(boss)
+	var now7 := _walk_of()
+	var other := 0
+	var freed := 0
+	var k7 := 0
+	for y in range(int(r7["y"]), int(r7["y"]) + int(r7["h"])):
+		for x in range(int(r7["x"]), int(r7["x"]) + int(r7["w"])):
+			if now7[k7] != walk0[k7]:
+				if S.os["deco"].has(y * M.map.w + x) and now7[k7] == 1:
+					freed += 1
+				else:
+					other += 1
+			k7 += 1
+	_line(boss.dead and other == 0 and S.os["filled"], "AS IT DIES: its bones fill the pit (%s), the walk grid as it was (%d tiles otherwise; %d where a thing of the hall went down with the floor, walked now, of %d such)" % [S.os["filled"], other, freed, S.os["deco"].size()])
 	_shot("ossuary_filled")
 
 
@@ -367,9 +385,9 @@ func _cantor() -> void:
 		for b in singers:
 			if a != b and a.world.distance_to(b.world) < 4.0:
 				apart = false
-	_line(singers.size() == 4 and apart and on_ground and singers.all(func(o): return o.max_life >= boss.max_life * 0.029),
-		"IT TRIGGERS: his life at 49%%: his choir rises, %d singers at the rim of his ground (%s), apart and on ground, each %d life (3%% of his %d)" % [
-		singers.size(), ", ".join(singers.map(func(o): return "(%.1f, %.1f)" % [o.world.x, o.world.y])), int(singers[0].max_life) if not singers.is_empty() else 0, int(boss.max_life)])
+	_line(singers.size() == 4 and apart and on_ground and singers.all(func(o): return o.max_life >= boss.max_life * float(Shapes.CN["life"]) - 1.0),
+		"IT TRIGGERS: his life at 49%%: his choir rises, %d singers at the rim of his ground (%s), apart and on ground, each %d life (%d%% of his %d)" % [
+		singers.size(), ", ".join(singers.map(func(o): return "(%.1f, %.1f)" % [o.world.x, o.world.y])), int(singers[0].max_life) if not singers.is_empty() else 0, roundi(float(Shapes.CN["life"]) * 100.0), int(boss.max_life)])
 	await _frames(float(Shapes.CN["first"]) + 0.1, func(): return not _choir_copies().is_empty())
 	await _frames(0.4)
 	_shot("cantor_choir")
@@ -420,12 +438,63 @@ func _cantor() -> void:
 	_line(risen == 4 and S.cn_singers().is_empty(), "AS HE DIES: his choir (%d) falls with him (%d left)" % [risen, S.cn_singers().size()])
 
 
+## How many of the floor's look's standing pictures on `tiles` (map places, as keys) are still drawn (look.gd hide_tiles' own way
+## of finding them).
+func _look_on(tiles: Dictionary) -> int:
+	var L = M.look
+	if L == null:
+		return 0
+	var pairs: Array = []
+	if int(L._format) == 2:
+		for i in mini(L.data["items"].size(), L._s_node.size()):
+			if L._s_node[i] is Sprite2D:
+				pairs.append([L._s_node[i], L.data["items"][i]])
+	else:
+		pairs = L._stand1
+	var n := 0
+	for p in pairs:
+		var it: Dictionary = p[1]
+		var t: int = int(it["wall"][3]) if it.has("wall") and (it["wall"] as Array).size() > 3 else L._tile_at1(float(it["x"]), float(it["y"]))
+		if tiles.has(t) and is_instance_valid(p[0]) and p[0].visible:
+			n += 1
+	return n
+
+
 ## Whether the game has said `text` (its lines of what has just happened: loot.gd say, msgs).
 func _said(text: String) -> bool:
 	for l in M.loot.msgs:
 		if str(l.get("text", "")).find(text) >= 0:
 			return true
 	return false
+
+
+## As a player that far on (check_city_stair.gd, check_foreman.gd `_seasoned`): his lessons done, his talent points spent, no spare
+## word held: no lesson over the top, no NEW TALENT, no WORDSMITHING banner.
+func _seasoned() -> void:
+	M.loot.taught = true
+	h.walked = 1000.0
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	for w in M.loot.words.keys():
+		M.loot.words[w] = 0
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
+	# (the profile run's own fight as it set it: no dodge of his gear's, whole)
+	h.stats.erase("dodge")
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
 
 
 ## A picture of the screen, at the game's size.
@@ -455,22 +524,9 @@ func film() -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 4242)
 	var fd := "%s/frames_%s" % [dir, which]
 	DirAccess.make_dir_recursive_absolute(fd)
-	var said: String = {"headsman": "THE HEADSMAN: THE BELL  -  his yard's trapdoors (switch on, not live)",
-		"ossuary": "THE OSSUARY AMALGAMATION: THE FLOOR GIVES  -  (switch on, not live)",
-		"cantor": "THE CANTOR: THE CHOIR  -  (switch on, not live)"}[which]
-	var layer := CanvasLayer.new()
-	layer.layer = 120
-	var lab := Label.new()
-	lab.text = said
-	lab.position = Vector2(16, 104)
-	lab.add_theme_font_size_override("font_size", 20)
-	lab.add_theme_color_override("font_color", Color(1, 1, 1))
-	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	lab.add_theme_constant_override("outline_size", 6)
-	layer.add_child(lab)
-	M.add_child(layer)
+	# (no caption over it, no lesson nor NEW TALENT: he sees the fight as he would play it)
+	P.before_fight = _seasoned
 	var rec: Dictionary = await P._fight("warrior", f, "good", secs, fd, secs)
-	layer.queue_free()
 	print("SHAPEFILM %s: %.1f s filmed; his blows landed %d; the shape: %s" % [which, float(rec.get("t", 0.0)), rec.get("blows", []).size(),
 		str(M._monsters.used.keys().filter(func(k): return str(k).begins_with("shape_")).map(func(k): return "%s %d" % [k, int(M._monsters.used[k])]))])
 	Shapes.start_life = 0.0
