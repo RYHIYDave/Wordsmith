@@ -35,6 +35,8 @@ const Glow := preload("res://scripts/figure_glow.gd")
 ## (NIGHT IN THE TOWN AND ON FLOOR 1: night.gd, its switch; its dark and moonlight laid over the look as it is laid out)
 const Night := preload("res://scripts/night.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
+## (a floor's other layings' files packed small: packed.gd)
+const Packed := preload("res://scripts/packed.gd")
 const HH := 16.0  # picture pixels in half a tile's height: a depth of d sorts at y = d * 16
 const DARK_GRAIN := 4.0  # game pixels to a pixel of the dark's picture
 ## FLOOR 2 UNDER ONE NIGHT SKY (his words, 27 Nov 2026: “The art is good. Look at all the black empty space. I don't like that”;
@@ -182,13 +184,13 @@ var _dying: Array = []
 
 ## Whether a place has a recorded look.
 static func has_look(where: String) -> bool:
-	return FileAccess.file_exists(DIR + where + ".json")
+	return Packed.has(DIR + where + ".json")
 
 
 ## (THE LEXICON IN THE STASH) The Lexicon's pieces taken out of this place's picture: where its station stands (its layout), the
 ## piece drawn there (`what` "lexicon", or the four-frame book at its place), the glow over it and its light.
 func _lexicon_out() -> void:
-	var lay = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % place))
+	var lay = JSON.parse_string(Packed.text("res://assets/%s/layout.json" % place))
 	var at = null
 	for s in (lay.get("stations", []) if lay is Dictionary else []):
 		if str(s["kind"]) == "lexicon":
@@ -207,7 +209,7 @@ func _lexicon_out() -> void:
 ## (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR) The shaft's head taken out of the town's picture: its two layers (`what` "the
 ## shaft") and the soft shadow laid where it stands (the layout's `shaft`, its tile's middle).
 func _cage_out() -> void:
-	var lay = JSON.parse_string(FileAccess.get_file_as_string("res://assets/town/layout.json"))
+	var lay = JSON.parse_string(Packed.text("res://assets/town/layout.json"))
 	var sh = lay.get("shaft") if lay is Dictionary else null
 	if sh == null:
 		return
@@ -216,9 +218,9 @@ func _cage_out() -> void:
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + ".json"))
+	data = JSON.parse_string(Packed.text(DIR + place + ".json"))
 	_format = int(data.get("format", 1))
-	if mend and FileAccess.file_exists(DIR + place + "_mend.json"):
+	if mend and Packed.has(DIR + place + "_mend.json"):
 		_mend()
 	if shift != Vector2i.ZERO and _format == 2:
 		_shift_all()
@@ -252,15 +254,15 @@ func _ready() -> void:
 	var beyond = Night.beyond(place)
 	_add = CanvasItemMaterial.new()
 	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	var pics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_pics.json"))
+	var pics: Dictionary = JSON.parse_string(Packed.text(DIR + place + "_pics.json"))
 	if _format == 2:
 		for name in data["sheets"]:
-			_sheets.append(load(DIR + name))
+			_sheets.append(Packed.pic(DIR + name))
 		_sheet = _sheets[0]
 		var B: Dictionary = data.get("blocks", {})
 		for b in B.get("list", []):
 			var size := float(B["size"])
-			_blocks.append({"path": DIR + str(b[2]), "rect": Rect2(float(b[0]) * size, float(b[1]) * size, size, size), "tex": null, "asked": false, "drawers": {}})
+			_blocks.append({"path": Packed.pic_path(DIR + str(b[2])), "rect": Rect2(float(b[0]) * size, float(b[1]) * size, size, size), "tex": null, "asked": false, "drawers": {}})
 		for k in pics:
 			var p: Array = pics[k]
 			if int(p[6]) < 0:
@@ -276,7 +278,7 @@ func _ready() -> void:
 			preload("res://scripts/city_gate.gd").lay(self)
 		_ready2()
 		return
-	_sheet = load(DIR + place + ".png")
+	_sheet = Packed.pic(DIR + place + ".png")
 	# (NIGHT: the glass of the windows the moon's blue, not the sun's cream: night.gd)
 	_sheet = Night.glass(place, _sheet, pics)
 	for k in pics:
@@ -287,7 +289,7 @@ func _ready() -> void:
 		_full_sheet1()
 	if f2_keep and is_floor2():
 		_make_keep()
-	if wall_tops and FileAccess.file_exists(DIR + place + "_tops.json"):
+	if wall_tops and Packed.has(DIR + place + "_tops.json"):
 		_add_tops()
 	var still := {"back": [], "floor": [], "flat": []}
 	var still_yh := {"back": [], "floor": [], "flat": []}
@@ -519,7 +521,7 @@ func _make_skies() -> void:
 ## THE WALLS MENDED: each near slanting piece drawn with the far slanting picture; the missing step faces added among the items
 ## (and, in a recorded look, each tied to its tile for the fog).
 func _mend() -> void:
-	var M: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_mend.json"))
+	var M: Dictionary = JSON.parse_string(Packed.text(DIR + place + "_mend.json"))
 	var swap: Dictionary = M.get("swap", {})
 	var key := "f" if _format == 2 else "frames"
 	for it in data["items"]:
@@ -533,8 +535,8 @@ func _mend() -> void:
 
 ## WALL TOPS: the tops' pictures put among the look's own, and their items among its walls.
 func _add_tops() -> void:
-	var W: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_tops.json"))
-	var tex: Texture2D = load(DIR + str(W["sheet"]))
+	var W: Dictionary = JSON.parse_string(Packed.text(DIR + place + "_tops.json"))
+	var tex: Texture2D = Packed.pic(DIR + str(W["sheet"]))
 	for k in W["pics"]:
 		var p: Array = W["pics"][k]
 		_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": tex}
@@ -609,10 +611,10 @@ func is_floor2() -> bool:
 
 ## F2_KEEP: the main building's pieces (floor2_keep.json: its faces and its roof), each standing among the figures at its depth.
 func _make_keep() -> void:
-	if not FileAccess.file_exists(DIR + place + "_keep.json"):
+	if not Packed.has(DIR + place + "_keep.json"):
 		return
-	_keep = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_keep.json"))
-	var tex: Texture2D = load(DIR + str(_keep["sheet"]))
+	_keep = JSON.parse_string(Packed.text(DIR + place + "_keep.json"))
+	var tex: Texture2D = Packed.pic(DIR + str(_keep["sheet"]))
 	for e in _keep["pieces"]:
 		var s := Sprite2D.new()
 		s.texture = tex
@@ -685,7 +687,7 @@ func _keep_light(at: Vector2) -> bool:
 ## picture of the place like the others, and none of the lights inside it). The dark's grain from `lo`, `w` by `h`.
 func _keep_veil(root: Node2D, alpha: PackedFloat32Array, whole: PackedFloat32Array, lo: Vector2, w: int, h: int, a: float, col: Color, mat: ShaderMaterial) -> void:
 	var C: Dictionary = _keep["cover"]
-	var img: Image = (load(DIR + str(C["file"])) as Texture2D).get_image()
+	var img: Image = (Packed.pic(DIR + str(C["file"])) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
 	var g := float(C["grain"])
@@ -725,7 +727,7 @@ func _make_night_sky() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = -10
 	var sky := _NightSky.new()
-	sky.tex = load(DIR + "floor2_nightsky.png")
+	sky.tex = Packed.pic(DIR + "floor2_nightsky.png")
 	layer.add_child(sky)
 	add_child(layer)
 	_sky_node = sky
@@ -733,13 +735,13 @@ func _make_night_sky() -> void:
 	# for sure.  If you put a cliff edge under the walls maybe it will look better”; and, 27 Nov 2026, “There's a new cliff I need
 	# for floor 2”: the crag the prison stands on, falling away under every edge toward the eye into the night's haze; and the
 	# tops of its thick walls, which the look never drew (tools/f2_rock.py: floor2_rock.json, its tiles and the underside's))
-	var R: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_rock.json"))
+	var R: Dictionary = JSON.parse_string(Packed.text(DIR + place + "_rock.json"))
 	var rock := Node2D.new()
 	rock.name = "floor2_rock"
 	var at0 := Vector2(float(R["x"]), float(R["y"]))
 	for t in R["tiles"]:
 		var s := Sprite2D.new()
-		s.texture = load(DIR + str(t[2]))
+		s.texture = Packed.pic(DIR + str(t[2]))
 		s.centered = false
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		s.position = (at0 + Vector2(float(t[0]), float(t[1])) * float(R["tile"])) * 2.0
@@ -749,7 +751,7 @@ func _make_night_sky() -> void:
 	var U: Dictionary = R["under"]
 	for t in U["tiles"]:
 		var s := Sprite2D.new()
-		s.texture = load(DIR + str(t[2]))
+		s.texture = Packed.pic(DIR + str(t[2]))
 		s.centered = false
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		s.position = (Vector2(float(U["x"]), float(U["y"])) + Vector2(float(t[0]), float(t[1])) * float(R["tile"])) * 2.0
@@ -762,8 +764,8 @@ func _make_night_sky() -> void:
 ## F2_SKY: the dark's veil laid only where the place's own pictures stand (floor2_cover.png, a pixel to every DARK_GRAIN game
 ## pixels, white where something is drawn); past them its alpha is nothing, and the night sky is seen as it is.
 func _veil_to_cover(alpha: PackedFloat32Array, lo: Vector2, w: int, h: int) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_cover.json"))
-	var tex: Texture2D = load(DIR + place + "_cover.png")
+	var info: Dictionary = JSON.parse_string(Packed.text(DIR + place + "_cover.json"))
+	var tex: Texture2D = Packed.pic(DIR + place + "_cover.png")
 	var img := tex.get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -935,16 +937,16 @@ func show_door(i: int, open: float) -> void:
 ## thrown off the cobbles both ways and rolling out low, sparks struck off the spikes: 16 frames, its first ones lighting the
 ## floor), the screen shaking a little while its first four show. Risen again, it is the plain look's (its mark dark).
 func _make_yard_gate() -> void:
-	if not is_floor2() or not FileAccess.file_exists(DIR + place + "_gate.json"):
+	if not is_floor2() or not Packed.has(DIR + place + "_gate.json"):
 		return
-	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + "_gate.json"))
+	var g: Dictionary = JSON.parse_string(Packed.text(DIR + place + "_gate.json"))
 	var door := -1
 	for j in data.get("doors", []).size():
 		if data["doors"][j]["kind"] == "bossgate":
 			door = j
 	if door < 0:
 		return
-	var tex: Texture2D = load(DIR + place + "_gate.png")
+	var tex: Texture2D = Packed.pic(DIR + place + "_gate.png")
 	var pics := {}
 	for p in g["pics"]:
 		pics[p["name"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"]), "lights": p["lights"]}
@@ -1575,15 +1577,15 @@ func _make_sky(S: Dictionary) -> void:
 	layer.layer = -10
 	var sky := _Sky.new()
 	sky.S = S
-	sky.tex = load(DIR + str(S["pic"]))
+	sky.tex = Packed.pic(DIR + str(S["pic"]))
 	if S.has("town"):
-		sky.town = load(DIR + str(S["town"]["pic"]))
+		sky.town = Packed.pic(DIR + str(S["town"]["pic"]))
 		sky.town_x = float(S["town"]["x"])
 	# (THE LEDGE ROAD'S LOOKOUTS, main.gd LOOKOUT_ART: the land and the town as each sees it, near its lip, and its drifting mist)
 	for v in S.get("views", []):
 		sky.views.append(v)
-		sky.view_tex.append(load(DIR + str(v["pic"])))
-		sky.mist_tex.append(load(DIR + str(v["mist"])) if v.has("mist") else null)
+		sky.view_tex.append(Packed.pic(DIR + str(v["pic"])))
+		sky.mist_tex.append(Packed.pic(DIR + str(v["mist"])) if v.has("mist") else null)
 	layer.add_child(sky)
 	add_child(layer)
 	_sky_node = sky
@@ -1695,7 +1697,7 @@ func _tile_at1(x: float, y: float) -> int:
 func _width1() -> int:
 	var path := "res://assets/%s/layout.json" % place
 	if not data.has("_w"):
-		data["_w"] = int(JSON.parse_string(FileAccess.get_file_as_string(path))["w"]) if FileAccess.file_exists(path) else 0
+		data["_w"] = int(JSON.parse_string(Packed.text(path))["w"]) if Packed.has(path) else 0
 	return int(data["_w"])
 
 

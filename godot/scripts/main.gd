@@ -2106,7 +2106,7 @@ func _build(where: String, arrive: String) -> void:
 	if gates > 0:
 		map.grow_south(AltarRooms.band_rows(gates, map.w))
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
-	var ground := GroundArt.new(dir if FileAccess.file_exists(dir + "/ground.json") else TOWN_DIR)
+	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR)
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
 	if is_home(where):
 		# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the Armourer's and the Mystic's shelves anew if he has gained a level since
@@ -2314,7 +2314,7 @@ func _build(where: String, arrive: String) -> void:
 				monsters.strength = {"life": 1.0, "boss": 1.0, "dmg": 1.0, "xp": 1.0, "words": []}
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
-		var mdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/monsters.json"))
+		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
 			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
@@ -2381,7 +2381,7 @@ func _build(where: String, arrive: String) -> void:
 		# (THE BOTTOM OF THE SHAFT: its arena's rules, its round, its way back up: final_arena.gd)
 		arena = null
 		if where == "final":
-			final_data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+			final_data = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
 			var R: Dictionary = final_data["round"]
 			var c := Vector2(float(R["cx"]), float(R["cy"]))
 			var reach := float(R["floor"])
@@ -2439,7 +2439,7 @@ func _build(where: String, arrive: String) -> void:
 	# the vault's key: cell_row.gd lay_floor)
 	cell_row = null
 	if where == "floor2" and files_of(where) != where and CellRow.look_on(self):
-		var lj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		var lj = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
 		if lj is Dictionary and lj.has("cellRow"):
 			cell_row = CellRow.new()
 			cell_row.name = "CellRow"
@@ -2449,7 +2449,7 @@ func _build(where: String, arrive: String) -> void:
 	# heap, the tide, the strongbox: diggers_breach.gd lay_floor)
 	breach = null
 	if where == "floor4" and files_of(where) != where and DiggersBreach.look_on(self):
-		var bj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		var bj = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
 		if bj is Dictionary and bj.get("breach") is Dictionary:
 			breach = DiggersBreach.new()
 			breach.name = "DiggersBreach"
@@ -3089,7 +3089,7 @@ func go_down() -> void:
 		next_endless()
 		return
 	var next := "floor%d" % (map.depth + 1)
-	if not FileAccess.file_exists("res://assets/" + next + "/layout.json"):
+	if not preload("res://scripts/packed.gd").has("res://assets/" + next + "/layout.json"):
 		loot.say("The stairs go down into the dark. (Floor %d is not in the Godot version yet.)" % (map.depth + 1))
 		return
 	go_to(next, "down")

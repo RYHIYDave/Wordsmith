@@ -30,8 +30,8 @@ const RADIUS := 0.3
 ## stretch's front tiles in order along it}); the tops' file `tops_file` for the walls' heights.
 static func stretches(map, tops_file := "") -> Array:
 	var tops := {}
-	if tops_file != "" and FileAccess.file_exists(tops_file):
-		var td = JSON.parse_string(FileAccess.get_file_as_string(tops_file))
+	if tops_file != "" and preload("res://scripts/packed.gd").has(tops_file):
+		var td = JSON.parse_string(preload("res://scripts/packed.gd").text(tops_file))
 		if td is Dictionary and td.get("pics") is Dictionary:
 			for k in td["pics"].keys():
 				var bits: PackedStringArray = str(k).split(" ")
