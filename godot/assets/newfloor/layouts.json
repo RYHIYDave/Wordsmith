@@ -210,6 +210,16 @@
     "monsters": 342,
     "chests": 2,
     "secs": 350
+   },
+   {
+    "name": "floor9_n2",
+    "seed": 1101,
+    "w": 189,
+    "h": 153,
+    "ground": 4174,
+    "monsters": 333,
+    "chests": 2,
+    "secs": 334
    }
   ]
  }
