@@ -2,11 +2,11 @@
 ## dumbest looking enemies and upgrade them using our new art ruleset”, and of it, “The wolf is a fog wolf so work with that in your
 ## rework”): a wolf's body sculpted and made fog to his brief of 15 Oct 2026 (art/wolf2_*.ts), painted truly from four sides; its
 ## lunge on the game's moments (act1/wolf.gd: its spring 0.567 to 0.633 s, its bite at 0.633 s). Baked by tools/godot_bake_wolf2.ts
-## into assets/monsters/wolf4.* and its lists into assets/monsters/wolf4_lists.json. OFF (pictures first) until he has seen it and
-## said yes. Drawn so only once it has every list the old wolf has (`ready`).
+## into assets/monsters/wolf4.* and its lists into assets/monsters/wolf4_lists.json. ON at his word: shown its films and a picture of
+## it in the game, 11 Dec 2026, asked whether it should go into his build, “Yes, put it in (Recommended)”. Drawn so only once it has every list the old wolf has (`ready`).
 extends RefCounted
 
-static var WOLF_REDRAW := false
+static var WOLF_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "wolf4"
