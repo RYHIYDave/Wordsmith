@@ -35,6 +35,7 @@ import { TILE3, mobSet } from './new_mobs3';
 import type { Mob, MobMove } from './new_mobs3';
 import { add, elbowFor, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import { mobFour } from './facings_f0912_kit';
 
 type P = Partial<Bones>;
 const B = HUSHED_BODY;
@@ -252,7 +253,8 @@ export const HUSHED_GOODWIFE = hushedMob('goodwife');
 export const HUSHED_BAKER = hushedMob('baker');
 export const HUSHED_ALL: readonly Mob[] = [HUSHED_PORTER, HUSHED_GOODWIFE, HUSHED_BAKER];
 export function makeHushedArt3(mob: Mob = HUSHED_PORTER, pace = mob.pace): ActorArt {
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return mobFour(mob, pace);
 }
 
 // ---------------------------------------------------------------------------------------------

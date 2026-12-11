@@ -957,8 +957,21 @@ export type View = 'side' | 'front' | 'back';
 export const GRID = Math.sqrt(2 / 3);
 
 /** Where a point of the figure is seen: across and down the picture from the figure's place on the floor, and how near the eye it is. */
-export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL'): readonly [number, number, number] {
+/**
+ * (A BOSS PAINTED FROM ALL EIGHT SIDES, art Monsters 9: the four between the game's own, each the figure truly turned before the
+ * game's camera, never a mirror (as the heroes' eight, art/warrior_up.ts WU_SPIN): `toward` straight down the screen, `sideL` side-on
+ * to the left, `away` straight up it, `sideR` side-on to the right. How far each turns him to his left, in degrees.)
+ */
+export const TURN_SPIN = { toward: -45, sideL: -135, away: 135, sideR: 45 } as const;
+export type TurnView = keyof typeof TURN_SPIN;
+export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL' | TurnView): readonly [number, number, number] {
   if (view === 'side') return [p[0], -p[2], -p[1]];
+  if (view in TURN_SPIN) {
+    const a = (TURN_SPIN[view as TurnView] * Math.PI) / 180;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    return project([p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]], 'front');
+  }
   // (THE GAME'S OTHER TWO FACINGS, TURNED ROUND, NOT FLIPPED (the owner's words, 12 Nov 2026, of the endless boss: “I see his staff
   // swapping hands.  It’s gonna have to get unmirrored at some point”): the figure turned on the floor to face down and to the left
   // (`frontL`), or up and to the left (`rearL`), and seen so, not its other facing in a mirror: what is in his right hand stays in

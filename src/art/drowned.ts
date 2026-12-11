@@ -39,6 +39,7 @@ import { wornOn } from './skin';
 import type { Ring, Skin, Stage } from './skin';
 import { add, buildOf, cross, dot, len, lerp3, mul, norm, standing, sub } from './skeleton';
 import type { Bones, Build, Key3, Motion, Skeleton, V3 } from './skeleton';
+import { mobFour } from './facings_f0912_kit';
 
 const RISE_NAME = 'The drowned rises out of the water';
 /** THE SWITCH, OFF. Nothing of the game reads this file. */
@@ -608,5 +609,6 @@ export const DROWNED: Mob = {
 void sphere;
 
 export function makeDrownedArt3(pace = DROWNED.pace): ActorArt {
-  return { front: mobSet(DROWNED, 'front', pace), back: mobSet(DROWNED, 'back', pace) };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return mobFour(DROWNED, pace);
 }

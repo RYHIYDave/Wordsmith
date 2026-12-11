@@ -34,6 +34,7 @@ import { add, lerp3, mul } from './skeleton';
 import type { Bones, Key3, Skeleton, V3 } from './skeleton';
 import { DROWNED, DROWNED_CANVAS, DROWNED_REST, makeDrownedArt3 } from './drowned';
 import { FR, TAU, blob, clamp01, f, markRing, pen, smearAlong, smooth } from './action_f6_fx';
+import type { FourArt } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF. With it on, the bestiary's Drowned is made by `makeFrostDrownedArt`. */
 export const DROWNED_RETCH = { on: false };
@@ -277,7 +278,9 @@ export const FROST_DROWNED: Mob = {
 /** As the game holds a monster: the game's own Drowned (rising, its stand, its shamble, struck, its death: its own pictures), its grab by Movement 9 with the frost as its `attack`, the bog retch as `moves.retch`. */
 export function makeFrostDrownedArt(pace = DROWNED.pace): ActorArt {
   const art = makeDrownedArt3(pace);
-  for (const [set, view] of [[art.front, 'front'], [art.back, 'back']] as const) {
+  // (its four sides, each truly turned: art/facings_f0912_kit.ts)
+  const four = art as FourArt;
+  for (const [set, view] of [[four.front, 'front'], [four.back, 'back'], [four.frontL, 'frontL'], [four.backL, 'rearL']] as const) {
     const own = mobSet(FROST_DROWNED, view, pace);
     set.attack = own.attack;
     if (set.clips && own.clips) {
