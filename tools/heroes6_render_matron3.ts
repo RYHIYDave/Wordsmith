@@ -2,7 +2,7 @@
 // Brawler's stance): “No, she absolutely should not be built on the brawler”. She has her own body and stances here
 // (dev/sculpt_matron3.ts), painted in three takes, each from in front and from behind (truly turned, +90°); the Brawler is
 // painted too, only to stand beside her at the game's own size for the measure. tools/heroes6_sheet.py lays them out.
-//   npx tsx tools/heroes6_render_matron3.ts <out dir> [--bones]
+//   npx tsx tools/heroes6_render_matron3.ts <out dir> [--bones] [--ward]
 //   python3 tools/heroes6_sheet.py <out dir> <sheet dir> templar_matron3 "<title>" "<line under it>"
 // --bones writes a second set in <out dir>/bones/ with her bones drawn over her (each joint a dot, each bone a line).
 import fs from 'node:fs';
@@ -20,20 +20,26 @@ const save = (dir: string, name: string, px: Pic): void => {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, name), encodePng(px.w, px.h, px.d));
 };
-const TAKES: { id: MatronTake; name: string; line: string }[] = [
+const TAKES: { id: string; take?: MatronTake; name: string; line: string }[] = [
   { id: 'A', name: 'At rest, the light in her palm', line: 'Her weight settled on her right leg, the censer hanging from her fist with its weight just off the floor; her left hand open before her breast, a flame of cyan light over it.' },
   { id: 'B', name: 'The light raised', line: 'As A, the censer at her side; her left arm raised, the elbow out and bent, the open hand over her head, the flame over it.' },
   { id: 'C', name: 'Ready to swing', line: 'Her right forearm up before her, the elbow at her side, the chain held short in her fist and the censer hanging before her knee; her left hand low by her hip, the flame over it.' },
 ];
+// --ward: the ward takes instead (his answers of 11 Dec 2026: the flail and the ward shield her focus)
+const WARD_TAKES: { id: string; take?: MatronTake; name: string; line: string }[] = [
+  { id: 'A', take: 'WA', name: 'The ward on her forearm', line: 'The ward of light strapped flat on her left forearm as a real shield sits, the arm bent and held across before her, the fist closed on its grip; the spiked censer swinging on its chain from her right fist; her chin up.' },
+  { id: 'B', take: 'WB', name: 'The ward from her outstretched hand', line: 'Her left arm reached out before her, the palm open and turned out, the ward of light standing out from it; the spiked censer swinging on its chain from her right fist; her chin up.' },
+];
+if (process.argv.includes('--ward')) TAKES.splice(0, TAKES.length, ...WARD_TAKES);
 const dirs = bones ? [out, path.join(out, 'bones')] : [out];
 for (const dir of dirs) {
   save(dir, 'brawler_front.png', paintVeteran(VET_STANCE, 0).px);
   save(dir, 'brawler_back.png', paintVeteran(VET_STANCE, 90).px);
-  fs.writeFileSync(path.join(dir, 'looks.json'), JSON.stringify(TAKES.map((t) => (dir === out ? t : { ...t, name: `${t.name}: her bones` })), null, 1));
+  fs.writeFileSync(path.join(dir, 'looks.json'), JSON.stringify(TAKES.map(({ take: _t, ...t }) => (dir === out ? t : { ...t, name: `${t.name}: her bones` })), null, 1));
 }
 for (const take of TAKES) {
   for (const [side, turn] of [['front', 0], ['back', 90]] as const) {
-    const d = paintMatron(take.id, turn);
+    const d = paintMatron(take.take ?? (take.id as MatronTake), turn);
     save(out, `${take.id}_${side}.png`, d.px);
     if (!bones) continue;
     // (her bones over her: white the spine, the shoulders and the hips, yellow the neck; her right arm green, her left red;

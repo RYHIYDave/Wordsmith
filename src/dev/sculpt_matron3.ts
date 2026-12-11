@@ -81,7 +81,10 @@ export const MATRON_BODY: Build = (() => {
 export const MATRON_BUILD = MATRON_BODY;
 
 /** Her three takes: A at rest, the light in her open palm; B the light raised high; C the censer held up before her, ready. */
-export type MatronTake = 'A' | 'B' | 'C';
+export type MatronTake = 'A' | 'B' | 'C' | 'WA' | 'WB';
+/** The ward takes (his answers of 11 Dec 2026: elemental melee, the flail and the ward shield the focus): WA the ward of
+ * light strapped on her left forearm as a real shield sits; WB the ward standing out from her outstretched open hand. */
+const isWard = (t: MatronTake): boolean => t === 'WA' || t === 'WB';
 
 /**
  * HER OWN STANCE: a matron standing her ground, settled and upright, turned only a little to the eye (as the heroes face, down
@@ -118,11 +121,26 @@ export function matronPose(take: MatronTake = 'A', B: Build = MATRON_BODY): Bone
     hands = { rhIn: 0, rhx: 3.4 * t, rhy: -4.0 * t, rhz: -16.4 * t, lhIn: 0, lhx: 1.0 * t, lhy: 8.0 * t, lhz: 12.0 * t };
     elR = [-0.1, -0.6, -0.8];
     elL = [-0.1, 1.0, -0.1];
+  } else if (take === 'WA') {
+    // (the flail: her right fist out at her side a little raised, the censer hanging on a long drop of chain clear of her
+    // skirt; the ward: her left upper arm down by her side, the forearm brought across before her belly, the fist closed on
+    // the ward's grip)
+    hands = { rhIn: 0, rhx: 4.0 * t, rhy: -5.4 * t, rhz: -11.6 * t, lhIn: 0, lhx: 7.4 * t, lhy: -8.6 * t, lhz: -10.4 * t };
+    elR = [-0.3, -0.5, -0.8];
+    elL = [0.55, 0.5, -0.65];
+  } else if (take === 'WB') {
+    // (the flail as in WA; her left arm reached out before her at the height of her shoulder, the elbow eased, the open hand
+    // turned up so the palm faces out, the ward standing out from it)
+    hands = { rhIn: 0, rhx: 4.0 * t, rhy: -5.4 * t, rhz: -11.6 * t, lhIn: 0, lhx: 13.6 * t, lhy: 6.4 * t, lhz: -2.2 * t };
+    elR = [-0.3, -0.5, -0.8];
+    elL = [-0.2, 0.5, -0.85];
   } else {
     hands = { rhIn: 0, rhx: 8.4 * t, rhy: -0.4 * t, rhz: -9.6 * t, lhIn: 0, lhx: 2.8 * t, lhy: 5.2 * t, lhz: -14.2 * t };
     elR = [-0.2, -0.35, -0.92];
     elL = [0.15, 0.3, -0.95];
   }
+  // (a crusader: her chin up)
+  if (isWard(take)) legs.faceUp = 9;
   const q: Bones = { ...standing(B), ...legs, ...hands };
   const [cf, cl, cu] = solve(B, q as Posed).chest;
   const world = (v: V3): V3 => add(mul(cf, v[0]), add(mul(cl, v[1]), mul(cu, v[2])));
@@ -149,6 +167,8 @@ export interface MatronFigure {
   /** Her open palm (the light's foot), and the censer's coals. */
   palm: V3;
   coals: V3;
+  /** The ward of light (WA, WB): its middle, the way its face looks out, its up, and its half width and half height. */
+  ward?: { c: V3; n: V3; up: V3; hw: number; hh: number };
   f: V3;
   l: V3;
   u: V3;
@@ -535,24 +555,73 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
   const lev: V3 = [ld0[0], ld0[1], 0];
   // (raised over her head the forearm stands up and the hand is bent back on it, its fingers out to her side; low by her hip
   // the hand is turned up from the hanging forearm, its fingers forward)
-  const ld = take === 'B' ? norm(add(mul(l, 0.8), mul(f, 0.45))) : take === 'C' ? norm(add(mul(f, 0.85), mul(l, 0.35))) : norm(lev, f);
-  const lacross = norm(cross([0, 0, 1], ld));
-  const lup: V3 = norm(cross(ld, lacross));
-  sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(ld, 0.3)), 1.4, 1.45, 0.8, { tag: 'wrist' });
-  sc.cone(wrapM, 'armL', lerp3(lEl, lHa, 0.86), add(lHa, mul(ld0, 0.1)), 1.6, 1.65, 0.2, { tag: 'wrap' });
-  const palmC = add(lHa, add(mul(ld, 1.5), mul(lup, -0.1)));
-  sc.box(handM, 'armL', palmC, [mul(ld, 1.5), mul(lacross, 1.45), mul(lup, 0.55)], 0.5, 0.6, { tag: 'palm' });
-  for (let i = 0; i < 4; i++) {
-    const a = -1.05 + i * 0.68;
-    const root = add(palmC, add(mul(ld, 1.3), mul(lacross, a)));
-    const lenF = i === 0 || i === 3 ? 1.5 : 1.9;
-    const tip = add(root, add(mul(norm(add(ld, mul(lacross, a * 0.12))), lenF), mul(lup, 0.7)));
-    sc.cone(handM, 'armL', root, tip, 0.47, 0.4, 0.3, { tag: 'finger' });
+  let palm: V3;
+  let ward: MatronFigure['ward'];
+  if (take === 'WA') {
+    // THE LEFT FIST, closed on the ward's grip, its knuckles up and out, the thumb over the fingers; the ward of light strapped
+    // flat along the forearm before it, as a real shield sits (the forearm across the back of it)
+    const fa = ld0;
+    const lout0 = norm(cross(fa, u));
+    const lout = dot(lout0, f) > 0 ? lout0 : mul(lout0, -1);
+    const ltop = norm(cross(lout, fa));
+    const G = 0.92;
+    sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(fa, 0.6 * G)), 1.4, 1.8 * G, 0.9, { tag: 'wrist' });
+    sc.cone(wrapM, 'armL', lerp3(lEl, lHa, 0.86), add(lHa, mul(fa, 0.2)), 1.6, 1.7, 0.2, { tag: 'wrap' });
+    sc.box(handM, 'armL', add(lHa, mul(fa, 1.5 * G)), [mul(fa, 1.9 * G), mul(ltop, 2.2 * G), mul(lout, 1.75 * G)], 1.1 * G, 1.0, { tag: 'fist' });
+    for (let i = 0; i < 4; i++) {
+      const k = 1.6 - i * 1.1;
+      sc.ell(handM, 'armL', add(lHa, add(mul(fa, 3.1 * G), add(mul(lout, 0.5 * G), mul(ltop, k * G)))), [mul(fa, 0.6 * G), mul(ltop, 0.6 * G), mul(lout, 0.75 * G)], 0.4, { tag: 'knuckle' });
+    }
+    sc.cone(handM, 'armL', add(lHa, add(mul(fa, 0.9 * G), add(mul(ltop, 2.0 * G), mul(lout, -0.5 * G)))), add(lHa, add(mul(fa, 2.6 * G), add(mul(ltop, 1.3 * G), mul(lout, -1.5 * G)))), 0.85 * G, 0.75 * G, 0.5, { tag: 'thumb' });
+    palm = add(lHa, mul(fa, 1.5));
+    // (the ward: upright, its face out from the forearm, its middle over the middle of the forearm and a little above it)
+    // (its middle toward the hand: the strap at the elbow near one edge, the grip in the fist near the other, so the fist is
+    // inside its outline as on a real shield)
+    const mid = lerp3(lEl, lHa, 0.68);
+    ward = { c: add(mid, add(mul(lout, 2.4), mul(u, 1.4))), n: lout, up: u, hw: 6.4, hh: 10.5 };
+  } else if (take === 'WB') {
+    // THE LEFT HAND OPEN, reached out, the wrist bent back so the palm faces out before her and the fingers stand up, a
+    // little spread, the thumb in toward her middle; the ward of light standing out from the palm
+    // (the palm turned to face before her, the wrist bent in a little from the arm's line, as a real wrist can)
+    const pn0: V3 = [ld0[0], ld0[1], 0];
+    const pn = norm(add(mul(norm(pn0, f), 0.45), mul(f, 0.75)), f);
+    const fd = norm(add(mul(u, 0.9), mul(pn, -0.15)));
+    const lac = norm(cross(fd, pn));
+    sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(ld0, 0.2)), 1.4, 1.45, 0.8, { tag: 'wrist' });
+    sc.cone(wrapM, 'armL', lerp3(lEl, lHa, 0.86), add(lHa, mul(ld0, 0.1)), 1.6, 1.65, 0.2, { tag: 'wrap' });
+    const palmC = add(lHa, add(mul(fd, 1.5), mul(pn, 0.5)));
+    sc.box(handM, 'armL', palmC, [mul(fd, 1.5), mul(lac, 1.45), mul(pn, 0.55)], 0.5, 0.6, { tag: 'palm' });
+    for (let i = 0; i < 4; i++) {
+      const a = -1.05 + i * 0.68;
+      const root = add(palmC, add(mul(fd, 1.3), mul(lac, a)));
+      const lenF = i === 0 || i === 3 ? 1.5 : 1.9;
+      const tip = add(root, add(mul(norm(add(fd, mul(lac, a * 0.18))), lenF), mul(pn, -0.3)));
+      sc.cone(handM, 'armL', root, tip, 0.47, 0.4, 0.3, { tag: 'finger' });
+    }
+    const thumbIn = dot(lac, l) < 0 ? lac : mul(lac, -1);
+    sc.cone(handM, 'armL', add(palmC, add(mul(fd, -0.6), mul(thumbIn, 1.1))), add(palmC, add(mul(fd, 0.6), add(mul(thumbIn, 2.3), mul(pn, 0.4)))), 0.56, 0.45, 0.4, { tag: 'thumb' });
+    palm = add(palmC, mul(pn, 0.9));
+    ward = { c: add(palmC, add(mul(pn, 4.2), mul(u, 0.6))), n: pn, up: u, hw: 5.6, hh: 11.5 };
+  } else {
+    const ld = take === 'B' ? norm(add(mul(l, 0.8), mul(f, 0.45))) : take === 'C' ? norm(add(mul(f, 0.85), mul(l, 0.35))) : norm(lev, f);
+    const lacross = norm(cross([0, 0, 1], ld));
+    const lup: V3 = norm(cross(ld, lacross));
+    sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(ld, 0.3)), 1.4, 1.45, 0.8, { tag: 'wrist' });
+    sc.cone(wrapM, 'armL', lerp3(lEl, lHa, 0.86), add(lHa, mul(ld0, 0.1)), 1.6, 1.65, 0.2, { tag: 'wrap' });
+    const palmC = add(lHa, add(mul(ld, 1.5), mul(lup, -0.1)));
+    sc.box(handM, 'armL', palmC, [mul(ld, 1.5), mul(lacross, 1.45), mul(lup, 0.55)], 0.5, 0.6, { tag: 'palm' });
+    for (let i = 0; i < 4; i++) {
+      const a = -1.05 + i * 0.68;
+      const root = add(palmC, add(mul(ld, 1.3), mul(lacross, a)));
+      const lenF = i === 0 || i === 3 ? 1.5 : 1.9;
+      const tip = add(root, add(mul(norm(add(ld, mul(lacross, a * 0.12))), lenF), mul(lup, 0.7)));
+      sc.cone(handM, 'armL', root, tip, 0.47, 0.4, 0.3, { tag: 'finger' });
+    }
+    // (the thumb: from the heel of the palm, out to the side away from her and up)
+    const thumbSide = dot(lacross, l) > 0 ? lacross : mul(lacross, -1);
+    sc.cone(handM, 'armL', add(palmC, add(mul(ld, -0.6), mul(thumbSide, 1.1))), add(palmC, add(mul(ld, 0.8), add(mul(thumbSide, 2.2), mul(lup, 0.8)))), 0.56, 0.45, 0.4, { tag: 'thumb' });
+    palm = add(palmC, mul(lup, 0.9));
   }
-  // (the thumb: from the heel of the palm, out to the side away from her and up)
-  const thumbSide = dot(lacross, l) > 0 ? lacross : mul(lacross, -1);
-  sc.cone(handM, 'armL', add(palmC, add(mul(ld, -0.6), mul(thumbSide, 1.1))), add(palmC, add(mul(ld, 0.8), add(mul(thumbSide, 2.2), mul(lup, 0.8)))), 0.56, 0.45, 0.4, { tag: 'thumb' });
-  const palm = add(palmC, mul(lup, 0.9));
 
   // ---- THE CHAIN AND THE CENSER ----
   const chainM = sc.mat({ ramp: STEEL, paint: (h) => (h.tone >= 3 ? sh(STEEL, 4) : h.tone <= 0 ? sh(STEEL, 1) : null) });
@@ -580,9 +649,9 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
   const tailFrom = add(gripC, mul(rtop, 2.3 * F));
   chainOf(tailFrom, add(tailFrom, add(mul(rtop, 0.8), [0, 0, -2.6])), 0.85);
   const from = add(gripC, mul(rtop, -2.3 * F));
-  const K = 1.15;
+  const K = isWard(take) ? 1.4 : 1.15;
   // (A and B: the censer hangs from her fist at her side, its weight just off the floor; C: held up before her on a short drop)
-  const censerC: V3 = take === 'C' ? [from[0], from[1], from[2] - 5.0 - 3.6 * K] : [from[0], from[1], 2.9 * K + 4.0 * K * 0.5 + 0.9];
+  const censerC: V3 = isWard(take) ? [from[0], from[1], from[2] - 6.6 - 3.6 * K] : take === 'C' ? [from[0], from[1], from[2] - 5.0 - 3.6 * K] : [from[0], from[1], 2.9 * K + 4.0 * K * 0.5 + 0.9];
   const ringAt = add(censerC, [0, 0, 3.6 * K]);
   chainOf(add(from, [0, 0, -0.4]), ringAt);
   // THE CENSER: an iron ball, a band round it, a domed lid pierced in rings where the coals show cyan, a ring on top; four
@@ -616,7 +685,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones): Ma
   sc.cone(censer, 'censer', add(censerC, [0, 0, -2.2 * K]), add(censerC, [0, 0, -4.0 * K]), 0.7 * K, 0.08, 0.2, { tag: 'spike' });
   const coals = add(censerC, [0, 0, 2.6 * K]);
 
-  return { sc, take, s, palm, coals, f, l, u };
+  return { sc, take, s, palm, coals, f, l, u, ward };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -717,6 +786,81 @@ function palmFlame(d: Drawn, fig: MatronFigure, phase: number): void {
   }
 }
 
+/**
+ * THE WARD OF LIGHT (his “ward shield”, the tower of light of look 10 made a shield): a tall pane of the friend's cyan, flat
+ * topped with a spire over it and drawn to a blunt point below, bowed a little round its middle, held truly in the world (it
+ * turns as she turns, nothing faced to the eye). A frame round it, bright at its outer edge; a cross in it, as on her
+ * breastplate; its field seen through, tinting what is behind it. Hidden where she stands nearer the eye than it.
+ */
+function wardOfLight(d: Drawn, fig: MatronFigure): void {
+  const w = fig.ward;
+  if (!w) return;
+  const { st, px, z } = d;
+  const W = px.w;
+  const H = px.h;
+  const across = norm(cross(w.up, w.n));
+  // (its outline in its own measure, x and y from -1 to 1: a straight side, the top shouldered in to a spire, the foot drawn
+  // in to a blunt point)
+  const inside = (x: number, y: number): boolean => {
+    const ax = Math.abs(x);
+    if (y > 0.62) return ax < 0.92 * (1 - (y - 0.62) / 0.38) + 0.04 && ax < 0.92;
+    if (y < -0.7) return ax < 1 - ((-0.7 - y) / 0.3) * 0.78;
+    return ax < 1;
+  };
+  const N = W * H;
+  const lz = new Float32Array(N).fill(-Infinity);
+  const lx = new Float32Array(N);
+  const ly = new Float32Array(N);
+  const steps = 180;
+  for (let i = 0; i <= steps; i++) {
+    for (let j = 0; j <= steps; j++) {
+      const x = (i / steps) * 2 - 1;
+      const y = (j / steps) * 2 - 1;
+      if (!inside(x, y)) continue;
+      // (bowed: its sides drawn back a little toward her)
+      const p = add(w.c, add(mul(across, x * w.hw), add(mul(w.up, y * w.hh), mul(w.n, -0.9 * x * x))));
+      const q = fig.sc.at(p);
+      const [sx, sy] = st.at(q);
+      const X = Math.round(sx);
+      const Y = Math.round(sy);
+      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const k = Y * W + X;
+      const zz = st.near(q);
+      if (zz > lz[k]) {
+        lz[k] = zz;
+        lx[k] = x;
+        ly[k] = y;
+      }
+    }
+  }
+  const deep = hexRGB(GLOW.deep);
+  const mid = hexRGB(GLOW.mid);
+  const hot = hexRGB(GLOW.hot);
+  const isL = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && lz[y * W + x] > -Infinity;
+  for (let Y = 0; Y < H; Y++) {
+    for (let X = 0; X < W; X++) {
+      const k = Y * W + X;
+      if (lz[k] === -Infinity) continue;
+      if (z[k] > lz[k] + 0.5) continue;
+      // (nor over her outline, the ink and the edge of light round her, where she has no depth: they stay hers)
+      if (px.d[k * 4 + 3] > 0 && !(z[k] > -1e8)) continue;
+      const edge = !isL(X - 1, Y) || !isL(X + 1, Y) || !isL(X, Y - 1) || !isL(X, Y + 1);
+      const x = lx[k];
+      const y = ly[k];
+      // (the frame: a band inside the edge, as wide as a pixel or so)
+      const frame = !inside(x / 0.8, y / 0.9);
+      // (the cross: its upright down the middle, its arm across above the middle)
+      const cross_ = (Math.abs(x) < 0.12 && y > -0.62 && y < 0.6) || (Math.abs(y - 0.22) < 0.07 && Math.abs(x) < 0.55);
+      const bare = px.d[k * 4 + 3] === 0;
+      if (edge) blendAt(d, X, Y, hot, 1);
+      else if (frame) blendAt(d, X, Y, mid, 0.95);
+      else if (cross_) blendAt(d, X, Y, hot, 0.85);
+      else if (bare) blendAt(d, X, Y, deep, 0.6);
+      else blendAt(d, X, Y, mid, 0.3);
+    }
+  }
+}
+
 /** THE HOLY SMOKE: one curl of cyan light off the censer's coals, crisp, rising beside its ring and chain. */
 function holySmoke(d: Drawn, fig: MatronFigure, phase: number): void {
   const { st, px, z } = d;
@@ -747,7 +891,8 @@ function holySmoke(d: Drawn, fig: MatronFigure, phase: number): void {
 export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones): Drawn & { fig: MatronFigure } {
   const fig = sculptMatron(take, turn, pose);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
-  palmFlame(d, fig, phase);
+  if (fig.ward) wardOfLight(d, fig);
+  else palmFlame(d, fig, phase);
   holySmoke(d, fig, phase);
   void CYAN_R;
   return { ...d, fig };
