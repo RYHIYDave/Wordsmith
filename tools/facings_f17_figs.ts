@@ -3,9 +3,11 @@
 // first two is the figure truly turned before the game's camera (art/cell_row_figs.ts paintSide: art/sides_more.ts MORE_TURN), never
 // another side's picture in a mirror.
 import type { Px } from '../src/engine/px';
-import { canvasOf, paintMob } from '../src/art/new_mobs3';
+import { canvasOf, paintMob, paintMobOn } from '../src/art/new_mobs3';
+import { stage } from '../src/art/skin';
+import { turnedStage } from '../src/art/warrior_up';
+import { MORE_TURN } from '../src/art/sides_more';
 import type { Mob } from '../src/art/new_mobs3';
-import { paintSide } from '../src/art/cell_row_figs';
 import type { WuSide } from '../src/art/warrior_up';
 import { EIGHT_ORDER } from '../src/art/sides';
 import { FOOTMAN } from '../src/art/masque_footmen_moves';
@@ -47,7 +49,8 @@ export function sidePx(mob0: Mob, which: string, t: number, side: WuSide): Px {
   if (side === 'front' || side === 'back') return paintMob(mob, which, t, side).px;
   if (side === 'frontL') return paintMob(mob, which, t, 'frontL').px;
   if (side === 'backL') return paintMob(mob, which, t, 'rearL').px;
-  return paintSide(mob, which, t, side).px;
+  const can = canvasOf(mob);
+  return paintMobOn(mob, which, t, turnedStage(stage('front', can.ax, can.ay, can), MORE_TURN[side])).px;
 }
 
 export interface F17Fig {

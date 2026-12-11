@@ -665,6 +665,14 @@ export function paintMob(mob: Mob, which: MobAct | string, t: number, view: Game
   const can = canvasOf(mob);
   // (`frontL` and `rearL`: the game's other two facings turned round, not flipped (skeleton.ts `project`))
   const st = stage(view === 'frontL' || view === 'rearL' ? view : paintViewOf(mob, view), can.ax, can.ay, can);
+  return paintMobOn(mob, which, t, st, rim);
+}
+/**
+ * THE SAME, ON A STAGE GIVEN (a side truly turned for a figure painted from more sides: art/warrior_up.ts turnedStage), with all
+ * paintMob paints: its grains, its finish, the floor swallowing what is under it.
+ */
+export function paintMobOn(mob: Mob, which: MobAct | string, t: number, st: Stage, rim: string | null = ENEMY_RIM): Painted {
+  const can = canvasOf(mob);
   const mv = moveOf(mob, which);
   const m = momentOf(mob, mv, t, which === 'attack' ? mob.hit : mv.blurAt);
   const bits = mob.bits(st, m);
