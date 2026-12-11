@@ -20,7 +20,8 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   // (the proof of the plumbing: the skeleton, art/monster_bones.ts makeSkeletonArt, its frontL and backL painted turned)
   skeleton: 4,
   // --- floors' workers: your lines below, one a figure ---
-  // (floors 1 to 4, the Crypt, and the practice room: art/mob_turned.ts turns each on the bones)
+  // (floors 1 to 4, the Crypt, and the practice room: art/mob_turned.ts turns each on the bones; the archer as the skeleton is)
+  archer: 4,
   shade: 4,
   boneward: 4,
   champion: 4,
