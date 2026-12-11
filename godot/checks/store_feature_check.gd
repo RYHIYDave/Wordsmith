@@ -14,6 +14,7 @@ const BakedHero := preload("res://scripts/baked_hero.gd")
 const Tails := preload("res://scripts/tails.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+const MageLook := preload("res://scripts/heroes/mage_look.gd")
 
 const ORDER := ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]
 
@@ -27,6 +28,9 @@ class Fig extends Node2D:
 	var fr := 0
 	var f: Dictionary = {}
 	var u := 2.0
+	var shadow := true
+	## (the game's SHADOW is 0.7; `--shadow_alpha=` to set it for the picture)
+	var shadow_alpha := 0.7
 	var aura := Node2D.new()
 	var lights := Node2D.new()
 
@@ -77,11 +81,11 @@ class Fig extends Node2D:
 		var tex: AtlasTexture = f["tex"]
 		var ax := float(p["ax"])
 		var ay := float(p["ay"])
-		# (his soft shadow under him, as every figure that stands has: art rulebook, Pixels 7)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.42))
-		for i in 6:
-			draw_circle(Vector2.ZERO, (13.0 - i * 1.6) * u * 0.6, Color(0.02, 0.02, 0.05, 0.07))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# (his soft shadow under him, the game's own: shadows.gd, the hero's 0.36 tiles round at SHADOW 0.7, its blot mage_look.gd)
+		if shadow:
+			var w := 0.36 * 22.6 * 1.5 * 2.0 * u / 2.0
+			var hh := 0.36 * 11.3 * 1.5 * 2.0 * u / 2.0
+			draw_texture_rect(MageLook.blot(), Rect2(-w, -hh, w * 2.0, hh * 2.0), false, Color(1, 1, 1, shadow_alpha))
 		tails.draw_on(self, 0.0, 0.0, false, u)
 		draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, float(p["w"]) * u, float(p["h"]) * u), tex.region)
 		tails.draw_on(self, 0.0, 0.0, true, u)
@@ -170,7 +174,7 @@ func _go() -> void:
 		back.size = Vector2(960, 540)
 		layer.add_child(back)
 		for i in ORDER.size():
-			var art := BakedHero.new("res://assets/heroes", ORDER[i], "dungeon")
+			var art := BakedHero.new("res://assets/heroes", ORDER[i], _arg("sheet_place") if _arg("sheet_place") != "" else "dungeon")
 			for s in art.sides():
 				var fg := Fig.new()
 				fg.setup(art, Tails.new(D["tails"]), s, 0, 0)
@@ -186,6 +190,8 @@ func _go() -> void:
 			var art := BakedHero.new("res://assets/heroes", q[1], q[2], q[0] if q[1] == "cards" else "")
 			var fg := Fig.new()
 			fg.setup(art, Tails.new(D["tails"]), int(q[3]), int(q[4]), int(q[5]))
+			if _arg("shadow_alpha") != "":
+				fg.shadow_alpha = float(_arg("shadow_alpha"))
 			fg.position = Vector2(float(q[6]), float(q[7]))
 			layer.add_child(fg)
 			figs.append(fg)
