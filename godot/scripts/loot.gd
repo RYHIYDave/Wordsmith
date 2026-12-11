@@ -50,6 +50,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Hero := preload("res://scripts/hero.gd")
 const Words := preload("res://scripts/words.gd")
 const Melds52 := preload("res://scripts/melds52.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -580,6 +581,9 @@ func _ready() -> void:
 	# (and the words kept beside them, Greed and the door words, melds52.json `extra`)
 	for id in Melds52.T()["order"] + Melds52.T().get("extra", {}).keys():
 		_words["color"][id] = Melds52.T()["color"][id]
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones and colours)
+	sheet = ClassWords.stones(sheet, pics["word:culling"]["rect"], func(id, r): pics["word:" + id] = {"rect": r, "anchor": anchor52})
+	ClassWords.add_loot(_words)
 	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
 	preload("res://scripts/hold_rings.gd").install(self)
 	for s in EQUIP:
@@ -752,7 +756,8 @@ func held() -> Array:
 	var out: Array = []
 	# (and after them the 52 designed melds and the 11 level 2 runes, melds52.gd)
 	# (and the words kept beside them, Greed and the door words: melds52.json `extra`)
-	for w in _words["order"] + Melds52.T()["order"] + Melds52.T().get("extra", {}).keys():
+	# (and the words the paid heroes unlock, class_words.gd, its switch on)
+	for w in _words["order"] + Melds52.T()["order"] + Melds52.T().get("extra", {}).keys() + ClassWords.order():
 		if int(words.get(w, 0)) > 0:
 			out.append(w)
 	return out
@@ -1106,6 +1111,12 @@ func burned_runes(ws = null) -> Dictionary:
 ## place now and then, so that each is (1 + BURN_MORE x its burnings) times as likely as any other: with chance
 ## BURN_MORE x S / (n + BURN_MORE x S), S all the burnings, one of the burned (each by its burnings), else `w`.
 func tilt_word(w: String, rng: RandomNumberGenerator = null) -> String:
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: for an owner, his heroes' words one more among what the level gives, from
+	# floor 1; no roll for anyone else)
+	return ClassWords.tilt(self, _tilt_word(w, rng), rng)
+
+
+func _tilt_word(w: String, rng: RandomNumberGenerator = null) -> String:
 	var B := burned_runes()
 	# (Plundering burned in drops no more often for it: DOOR_GOLD_WORDS; nor what may not drop here: THE RARE RUNES)
 	for k in DOOR_WORDS:
@@ -2186,7 +2197,8 @@ func imbue_options(w: String, it: Dictionary) -> Array:
 		return melds52_options(w, it)
 	if _imbue.is_empty():
 		_imbue = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/imbue.json"))
-	var nums: Array = _imbue["of"].get(w, {}).get("%s:%d" % [it["slot"], int(it["ilvl"])], [])
+	# (THE WORDS THE PAID HEROES UNLOCK: Smoking's gear Fleeting's, Charging's Frenzied's: class_words.gd)
+	var nums: Array = _imbue["of"].get(ClassWords.imbue_as(w), {}).get("%s:%d" % [it["slot"], int(it["ilvl"])], [])
 	var opts: Array = _imbue["opts"]
 	var out: Array = []
 	for n in nums:
@@ -3320,6 +3332,8 @@ func roll_word_stock(depth: int) -> void:
 	if st[0] == 0:
 		st[0] = 0x9e3779b9
 	var pool: Array = (_words["at"].get(str(clampi(depth, 1, 10)), [_words["first"]]) as Array).duplicate()
+	# (THE WORDS THE PAID HEROES UNLOCK: an owner's heroes' words on the shelf too, class_words.gd)
+	pool = ClassWords.stock_pool(self, pool)
 	word_stock = []
 	while word_stock.size() < int(_tune["wordStock"]) and not pool.is_empty():
 		var hi := pool.size() - 1

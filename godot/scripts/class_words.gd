@@ -1,0 +1,524 @@
+## THE WORDS THE PAID HEROES UNLOCK (docs/design/class_words.md). His words, 11 Dec 2026: “I think what I would like to do is up the
+## price of each character to $2.99 and tack on a word that the class unlocks as well.  Hexing probably for the warlock.” His picks:
+## what buying does with the word, “Give it, and drop from floor 1 (Recommended)”; the Brawler's word, “Charging”; the Tinkerer's,
+## “Smoking”. And, of a later Necromancer: “Obv the necromancer is going to use reaping so I'd like keep the current pool as strong as
+## possible”: a word already in the game stays in everyone's pool exactly as it is; owning its hero only adds the one copy and lets it
+## drop from floor 1. Only the brand-new words (Smoking, Charging) are owners' alone.
+##   THE TABLE (assets/words/class_words.json `of`): a hero -> the word it unlocks. One line each (a Necromancer -> Reaping later).
+##   BUYING (shop.gd: a purchase, a restore, or the stand-in shop's `--shop=fake`): one copy of the word into his words, once per save
+##     (the save's meta `classWords`, main.gd class_words_given); a save that already owns the hero gets it the first time it loads.
+##   FROM FLOOR 1 (loot.gd tilt_word, roll_word_stock): for a player who owns the hero, the word is one more among the words a level
+##     gives (dropped, carried by monsters, on the wordsmith's shelf), wherever it is not among them already. A non-owner's game is
+##     exactly as before: no roll is made for him that was not made before.
+##   NO SHOP (a computer build, the checks without `--shop=fake`): nothing is locked, but nothing has been BOUGHT either, so no word
+##     is given and none drops: the game is exactly as before. Only a store's purchase (or the stand-in's) unlocks a word.
+##   SMOKING (Dexterity), the Tinkerer's. In front: what it hits is Smoked 3 s: it loses sight of him beyond 2 tiles and misses 40%
+##     of its blows (a boss half as often, and it never loses him). Behind: a Smoke Cloud 4 s where the attack lands; while he
+##     stands in it, enemies outside it cannot target him. On a monster: its blows blind him, a dark vignette 1.5 s.
+##   CHARGING (Strength), the Brawler's. In front: the attack first lunges him up to 3 tiles at what he aims at (or the nearest
+##     enemy); after a lunge of 2 tiles or more it hits 25% harder. He never lunges into a pit or through a wall: the lunge goes only
+##     as far as his body may stand. Not on a dodge or a jump: those move him already. Behind: on use, Momentum 2 s, 30% faster on
+##     his feet, and his next hit Staggers (monster.gd stagger_from). On a monster: it lunges at him before its blow.
+##   MELDS: neither melds (words.gd NO_MELD): owners' words alone, a meld of one would be a word for everyone.
+##   THE SWITCH: CLASS_WORDS, OFF until his yes to the pictures (docs/mockups/class_words/); `--classwords=1` (or 0) for a run. Off,
+##     nothing here is read: the words' tables, the drops, the cards and the save are exactly as before.
+extends RefCounted
+
+const Words := preload("res://scripts/words.gd")
+const FILE := "res://assets/words/class_words.json"
+
+static var CLASS_WORDS := false
+static var _on = null
+static var _t := {}
+## (the heroes BOUGHT, class -> true, as the shop has them: sync(); none where there is no shop)
+static var bought := {}
+
+
+## The switch, as this run has it (`--classwords=1` or `0` over CLASS_WORDS).
+static func on() -> bool:
+	if _on == null:
+		_on = CLASS_WORDS
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--classwords="):
+				_on = a.split("=", true, 1)[1] == "1"
+	return bool(_on)
+
+
+static func T() -> Dictionary:
+	if _t.is_empty():
+		_t = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	return _t
+
+
+## The hero -> word table.
+static func table() -> Dictionary:
+	return T()["of"]
+
+
+## The word a hero unlocks, or "".
+static func word_of(cls: String) -> String:
+	return str(table().get(cls, "")) if on() else ""
+
+
+## One of the brand-new words (Smoking, Charging): owners' alone.
+static func is_new(w) -> bool:
+	return on() and w is String and T()["words"].has(w)
+
+
+## The new words, in order (for his pouch: loot.gd held).
+static func order() -> Array:
+	return T()["words"].keys() if on() else []
+
+
+## What the shop has bought, kept here (main.gd: as the shop starts and whenever it changes). No shop open: nothing bought.
+static func sync(shop) -> void:
+	bought = {}
+	if shop == null or not bool(shop.get("on")):
+		return
+	for c in shop.owned:
+		bought[str(c)] = true
+
+
+## The words this player owns a hero for (switch on), in the table's order.
+static func owned_words() -> Array:
+	var out: Array = []
+	if not on():
+		return out
+	for c in table():
+		if bought.has(c):
+			out.append(str(table()[c]))
+	return out
+
+
+# --- into the game's tables, the switch on ---
+
+## Into the words' tables (words.json, Words.data): each new word, its attribute, its page; and their numbers (`classWords`).
+static func add_to(D: Dictionary) -> void:
+	if not on():
+		return
+	var t := T()
+	for id in t["words"]:
+		D["words"][id] = t["words"][id]
+		D["melds"]["attr"][id] = t["words"][id]["attr"]
+		if D.has("page"):
+			D["page"][id] = t["page"][id]
+	D["classWords"] = {"smoke": t["smoke"], "charge": t["charge"]}
+
+
+## Into the HUD's tables (hud.json): each one's colour, its names on a move, what it grows with.
+static func add_hud(H: Dictionary) -> void:
+	if not on():
+		return
+	for id in T()["words"]:
+		H["word_color"][id] = T()["color"][id]
+		H["words"][id] = T()["hud"][id]
+
+
+## Into the loot's tables: each one's colour (loot.gd _words.color).
+static func add_loot(words_tab: Dictionary) -> void:
+	if not on():
+		return
+	for id in T()["words"]:
+		words_tab["color"][id] = T()["color"][id]
+
+
+## The gear a new word gives at the bench, as another word's (imbue.json `of`): Smoking as Fleeting's, Charging as Frenzied's.
+static func imbue_as(w: String) -> String:
+	return str(T()["imbueLike"].get(w, w)) if is_new(w) else w
+
+
+## THEIR STONES, painted (the game's rune stone, its face carved with the word's own glyph in its colour, `o` its glow), under the
+## sheet `tex` (two picture pixels to a game pixel; `like`, the place of a stone on it to take the stone from). `put` called with each
+## one's id and its place. Off: `tex` as it was.
+static func stones(tex: Texture2D, like: Rect2, put: Callable) -> Texture2D:
+	if not on() or tex == null:
+		return tex
+	var src: Image = tex.get_image()
+	if src.is_compressed():
+		src.decompress()
+	src.convert(Image.FORMAT_RGBA8)
+	var ids: Array = T()["words"].keys()
+	var img := Image.create(maxi(src.get_width(), 24 * ids.size()), src.get_height() + 1 + 24, false, Image.FORMAT_RGBA8)
+	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
+	var y0: int = src.get_height() + 1
+	for k in ids.size():
+		var id: String = ids[k]
+		var x0 := 24 * k
+		img.blit_rect(src, Rect2i(int(like.position.x), int(like.position.y), 24, 24), Vector2i(x0, y0))
+		var face := img.get_pixel(x0 + 2 * 2, y0 + 2 * 2)
+		var cut := img.get_pixel(x0 + 2 * 10, y0 + 2 * 5)
+		# (the face made bare: game pixels 2 to 9 each way)
+		for gy in range(2, 10):
+			for gx in range(2, 10):
+				_px(img, x0, y0, gx, gy, face)
+		var rows: Array = T()["glyph"][id]
+		var ramp: Array = T()["ramp"][id]
+		var on_g := func(gx: int, gy: int) -> bool:
+			var rx := gx - 3
+			var ry := gy - 3
+			return ry >= 0 and ry < rows.size() and rx >= 0 and rx < 7 and str(rows[ry])[rx] != "."
+		# (carved: the stone's dark above and to the left of each mark)
+		for gy in range(2, 10):
+			for gx in range(2, 10):
+				if not on_g.call(gx, gy) and (on_g.call(gx + 1, gy) or on_g.call(gx, gy + 1)):
+					_px(img, x0, y0, gx, gy, cut)
+		for ry in rows.size():
+			for rx in 7:
+				var ch := str(rows[ry])[rx]
+				if ch == "X":
+					_px(img, x0, y0, rx + 3, ry + 3, Color(str(ramp[3])))
+				elif ch == "o":
+					_px(img, x0, y0, rx + 3, ry + 3, Color(str(ramp[4])))
+		put.call(id, Rect2(float(x0), float(y0), 24.0, 24.0))
+	return ImageTexture.create_from_image(img)
+
+
+static func _px(img: Image, x0: int, y0: int, gx: int, gy: int, c: Color) -> void:
+	for dy in 2:
+		for dx in 2:
+			img.set_pixel(x0 + gx * 2 + dx, y0 + gy * 2 + dy, c)
+
+
+# --- the words a level gives, the switch on ---
+
+## (loot.gd) The words this owner may find here that the level does not give already: [] for anyone else.
+static func extra_here(loot, here: Array) -> Array:
+	var out: Array = []
+	for w in owned_words():
+		if not here.has(w):
+			out.append(w)
+	return out
+
+
+## A word about to drop here (loot.gd tilt_word): for an owner, now and then one of his heroes' words in its place, so that each is as
+## likely as any other word the level gives (one more among them). No roll for anyone else.
+static func tilt(loot, w: String, rng: RandomNumberGenerator = null) -> String:
+	if not on() or bought.is_empty():
+		return w
+	var here: Array = loot.drops_at(loot.power())
+	var add := extra_here(loot, here)
+	if add.is_empty():
+		return w
+	var n := maxi(1, here.size())
+	var roll: float = rng.randf() if rng != null else randf()
+	if roll >= float(add.size()) / float(n + add.size()):
+		return w
+	return str(add[(rng.randi() if rng != null else randi()) % add.size()])
+
+
+## (loot.gd roll_word_stock) The wordsmith's shelf's pool: for an owner, his heroes' words among it.
+static func stock_pool(loot, pool: Array) -> Array:
+	if not on() or bought.is_empty():
+		return pool
+	for w in extra_here(loot, pool):
+		pool.append(w)
+	return pool
+
+
+# --- buying: the one copy ---
+
+## THE ONE COPY (main.gd: as the game proper begins, a hero continued or a new one begun, and as a hero is bought): for each hero the
+## player owns whose word this save has not had, the word into his words, and the save told. Not for a test hero (the level select,
+## the practice room): theirs is not saved.
+static func settle(main) -> Array:
+	var given: Array = []
+	if not on() or main == null or main.loot == null:
+		return given
+	if bool(main.get("practice")) or int(main.get("trial")) > 0:
+		return given
+	for c in table():
+		if not bought.has(c) or main.class_words_given.has(c):
+			continue
+		var w := str(table()[c])
+		main.class_words_given[c] = true
+		main.loot.gain_word(w, false)
+		var nm := str(Words.word(w)["name"]).to_upper()
+		main.loot.say("The %s's word is yours: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), nm], Color(T()["color"].get(w, "#7af8f0")) if T()["color"].has(w) else Color("#7af8f0"))
+		given.append(w)
+	return given
+
+
+## The line on a paid hero's card (class_cards.gd): "+ the word Hexing"; "" for a hero with none, the switch off.
+static func card_line(cls: String) -> String:
+	var w := word_of(cls)
+	if w == "":
+		return ""
+	return "+ the word %s" % str(Words.word(w)["name"])
+
+
+## The colour of a word, for the cards.
+static func color_of(w: String) -> Color:
+	if T()["color"].has(w):
+		return Color(str(T()["color"][w]))
+	return Color("#b8b4c8") if w == "hexing" else Color("#7af8f0")
+
+
+# --- a move's numbers (words.gd resolve: `has` and `grows_by` its own) ---
+
+## Smoking's and Charging's lines and numbers on a move: r.smoke (how often what it smokes misses), r.smoke_cloud (the cloud's
+## seconds), r.charge (how much harder after a long lunge), r.momentum (how much faster).
+static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable) -> void:
+	if not on():
+		return
+	var S: Dictionary = T()["smoke"]
+	var C: Dictionary = T()["charge"]
+	if has.call(front, "smoking"):
+		r["smoke"] = minf(float(S["missMost"]), float(S["miss"]) + 0.001 * grows_by.call(front, "smoking"))
+		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
+	if has.call(front, "charging"):
+		r["charge"] = minf(float(C["moreMost"]), float(C["more"]) + 0.001 * grows_by.call(front, "charging"))
+		lines.append("Charging: lunges you up to %s tiles at the enemy first; after a lunge of %s tiles or more it hits %s harder." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
+	if has.call(behind, "smoking"):
+		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
+		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
+	if has.call(behind, "charging"):
+		r["momentum"] = minf(float(C["fasterMost"]), float(C["faster"]) + 0.001 * grows_by.call(behind, "charging"))
+		lines.append("of Momentum: each use gives Momentum for %s s: %s faster movement, and your next hit Staggers." % [_n(C["momentum"]), _p(r["momentum"])])
+
+
+static func _n(v) -> String:
+	var f := float(v)
+	return str(int(f)) if is_equal_approx(f, roundf(f)) else str(snappedf(f, 0.1))
+
+
+static func _p(k) -> String:
+	return "%d%%" % roundi(float(k) * 100.0)
+
+
+# =====================================================================================================================
+# IN HIS MOVES (hero.gd `cw`): the rules' own state, read by their looks (fx_class_words.gd)
+
+var hero
+var clock := 0.0
+## (what his Smoking has smoked: instance id -> {m, t, k (its miss)})
+var smoked := {}
+## (his Smoke Clouds: {x, y, r, t, dur})
+var clouds: Array = []
+## (MOMENTUM: its time, how much faster, and the Stagger his next hit carries)
+var momentum_t := 0.0
+var momentum_k := 0.0
+var stagger_ready := false
+## (the last lunge: {from, to, t}; and the move whose blow is the harder for it, till when)
+var lunge := {}
+var charged := {}
+## (a monster's Smoking on him: the vignette's time)
+var blind_t := 0.0
+var _blind_again := 0.0
+
+
+func _init(h) -> void:
+	hero = h
+
+
+func fresh_place() -> void:
+	smoked = {}
+	clouds = []
+	lunge = {}
+	charged = {}
+	blind_t = 0.0
+
+
+func step(dt: float) -> void:
+	clock += dt
+	for id in smoked.keys():
+		var s: Dictionary = smoked[id]
+		s["t"] = float(s["t"]) - dt
+		if s["t"] <= 0.0 or not is_instance_valid(s["m"]) or s["m"].dead:
+			smoked.erase(id)
+	for k in range(clouds.size() - 1, -1, -1):
+		clouds[k]["t"] = float(clouds[k]["t"]) + dt
+		if float(clouds[k]["t"]) >= float(clouds[k]["dur"]):
+			clouds.remove_at(k)
+	momentum_t = maxf(0.0, momentum_t - dt)
+	if momentum_t <= 0.0:
+		momentum_k = 0.0
+	blind_t = maxf(0.0, blind_t - dt)
+	_blind_again = maxf(0.0, _blind_again - dt)
+	if not lunge.is_empty():
+		lunge["t"] = float(lunge["t"]) + dt
+		if float(lunge["t"]) > 0.6:
+			lunge = {}
+
+
+## Whether anything of these words is at work now (their looks drawn only then).
+func busy() -> bool:
+	return not (smoked.is_empty() and clouds.is_empty() and lunge.is_empty()) or momentum_t > 0.0 or blind_t > 0.0
+
+
+static func S() -> Dictionary:
+	return T()["smoke"]
+
+
+static func C() -> Dictionary:
+	return T()["charge"]
+
+
+## His Momentum on his feet (hero.gd walk_pace): 1 + how much faster.
+func pace() -> float:
+	return 1.0 + momentum_k if momentum_t > 0.0 else 1.0
+
+
+## (hero.gd hit_monster) How much harder a hit of move `i` is: the move just lunged 2 tiles or more.
+func hit_k(i: int) -> float:
+	if charged.has(i) and clock <= float(charged[i]["until"]):
+		return 1.0 + float(charged[i]["k"])
+	return 1.0
+
+
+## (hero.gd hit_monster) A hit of move `i` landed on `m` (alive after it): Smoking smokes it; Momentum's Stagger is spent on it.
+func struck(m, i: int, r: Dictionary) -> void:
+	if float(r.get("smoke", 0.0)) > 0.0:
+		var k: float = float(r["smoke"]) * (float(S()["boss"]) if m.boss else 1.0)
+		var fresh: bool = not smoked.has(m.get_instance_id())
+		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k}
+		hero._tell({"t": "cwSmoke", "m": m, "x": m.world.x, "y": m.world.y, "fresh": fresh})
+	if stagger_ready:
+		stagger_ready = false
+		m.stagger_from(hero.world)
+		hero._tell({"t": "cwStagger", "x": m.world.x, "y": m.world.y})
+
+
+## (hero.gd _wake) What move `i` leaves where it lands, `rad` its reach: Smoking behind, a Smoke Cloud.
+func wake(i: int, at: Vector2, rad: float) -> void:
+	var r: Dictionary = hero.loadout.r(i)
+	if float(r.get("smoke_cloud", 0.0)) <= 0.0:
+		return
+	var R := clampf(rad, float(S()["cloudR"]), float(S()["cloudRMost"]))
+	for c in clouds:
+		if Vector2(c["x"], c["y"]).distance_to(at) < 0.6:
+			c["t"] = 0.0
+			c["dur"] = float(r["smoke_cloud"]) * float(r.get("last", 1.0))
+			return
+	clouds.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": float(r["smoke_cloud"]) * float(r.get("last", 1.0))})
+	hero._tell({"t": "cwCloud", "x": at.x, "y": at.y, "r": R})
+
+
+## (hero.gd _boons) A use of move `i`: Charging behind, Momentum.
+func used(i: int) -> void:
+	var r: Dictionary = hero.loadout.r(i)
+	if float(r.get("momentum", 0.0)) <= 0.0:
+		return
+	momentum_k = maxf(momentum_k if momentum_t > 0.0 else 0.0, float(r["momentum"]))
+	momentum_t = float(C()["momentum"]) * float(r.get("last", 1.0))
+	stagger_ready = true
+	hero._tell({"t": "cwMomentum", "x": hero.world.x, "y": hero.world.y, "secs": momentum_t})
+
+
+## (hero.gd, heroes/kit.gd, heroes/brawler.gd: as an attack of move `i` begins, aimed at `at`) Charging in front: the lunge, up to
+## CHARGE.far tiles at the enemy nearest where he aims (or the nearest to him, CHARGE.seek), stopping short of it, and only as far as
+## his body may stand on the way: never into a pit, never through a wall. Where he lunged 2 tiles or more, the blow is the harder.
+func begin(i: int, at: Vector2) -> void:
+	if i < 0 or i > 1:
+		return
+	var r: Dictionary = hero.loadout.r(i)
+	if float(r.get("charge", 0.0)) <= 0.0 or hero.monsters == null or hero.map == null:
+		return
+	var foe = _target(at)
+	if foe == null:
+		return
+	var to: Vector2 = foe.world - hero.world
+	var room: float = to.length() - float(foe.r) - float(hero.RADIUS) - 0.25
+	var want := minf(float(C()["far"]), room)
+	if want < 0.3:
+		return
+	var dir := to / to.length()
+	var from: Vector2 = hero.world
+	var went := 0.0
+	var stepk := 0.1
+	while went + stepk <= want + 1e-6:
+		var p: Vector2 = from + dir * (went + stepk)
+		if not hero._clear(p.x, p.y):
+			break
+		went += stepk
+	if went < 0.3:
+		return
+	hero.world = from + dir * went
+	hero._turn(dir)
+	lunge = {"from": from, "to": hero.world, "t": 0.0, "far": went}
+	if went >= float(C()["min"]) - 1e-6:
+		charged[i] = {"until": clock + float(C()["keep"]), "k": float(r["charge"])}
+	else:
+		charged.erase(i)
+	hero._tell({"t": "cwLunge", "x0": from.x, "y0": from.y, "x1": hero.world.x, "y1": hero.world.y, "far": went})
+	hero.sfx.play("dodge", -6.0)
+
+
+func _target(at: Vector2):
+	var best = null
+	var bd := INF
+	for o in hero.monsters.list:
+		if not is_instance_valid(o) or o.dead or o.state == "rise" or hero.monsters.shut_in(o):
+			continue
+		var d: float = o.world.distance_to(at)
+		if d < 1.5 and d < bd:
+			bd = d
+			best = o
+	if best != null:
+		return best
+	var near = hero.monsters.nearest(hero.world, float(C()["seek"]))
+	return near
+
+
+## (monster.gd: whether `m` sees him to attack) Smoked, it has lost him beyond CHARGE.sight tiles (a boss never does); he in a
+## Smoke Cloud, it outside it cannot target him.
+func hidden_from(m) -> bool:
+	if smoked.has(m.get_instance_id()) and not m.boss and m.world.distance_to(hero.world) > float(S()["sight"]):
+		return true
+	for c in clouds:
+		var mid := Vector2(c["x"], c["y"])
+		if hero.world.distance_to(mid) <= float(c["r"]) and m.world.distance_to(mid) > float(c["r"]):
+			return true
+	return false
+
+
+## (hero.gd _hurt_by) A blow of `src`, Smoked: whether it misses (its share of the time). No roll for a blow of one not smoked.
+func misses(src) -> bool:
+	if src == null or not is_instance_valid(src) or not smoked.has(src.get_instance_id()):
+		return false
+	return randf() < float(smoked[src.get_instance_id()]["k"])
+
+
+## (hero.gd: a monster's blow that struck him, `k` each word's share of it) Smoking on a monster blinds him a moment.
+func on_blow(k: Callable) -> void:
+	if not on() or k.call("smoking") <= 0.0:
+		return
+	if blind_t <= 0.0 and _blind_again <= 0.0:
+		hero._tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "Blinded", "color": "#ff8a80"})
+	blind_t = float(S()["blind"])
+	_blind_again = float(S()["blindAgain"])
+
+
+# --- a monster's Charging (monster.gd) ---
+
+## (monster.gd, chasing him) A monster with Charging, `dist` from him and seeing him, within CHARGE.monsterSeek but out of its reach,
+## lunges at him: up to CHARGE.monsterFar tiles, at CHARGE.monsterSpeed, stopping short of him and at whatever it may not stand on;
+## not again for CHARGE.monsterAgain. Whether it is lunging (its step taken here).
+static func monster_lunge(m, dt: float, dist: float, reach: float, los: bool) -> bool:
+	if not on():
+		return false
+	var L: Dictionary = m.cw_lunge
+	if not L.is_empty():
+		var left: float = float(L["left"])
+		var go := minf(left, float(C()["monsterSpeed"]) * dt)
+		var p: Vector2 = m.world + Vector2(L["dx"], L["dy"]) * go
+		if go <= 0.0 or not m.mgr.clear(p.x, p.y, minf(m.r, 0.42)):
+			m.cw_lunge = {}
+			return false
+		m.world = p
+		L["left"] = left - go
+		if float(L["left"]) <= 0.01:
+			m.cw_lunge = {}
+		return true
+	if m.cw_again > 0.0 or not los or m.word_share("charging") <= 0.0 or m.def.get("ranged", false):
+		return false
+	if dist > float(C()["monsterSeek"]) or dist <= reach + 0.6:
+		return false
+	var hero = m.mgr.hero
+	var to: Vector2 = hero.world - m.world
+	var far := minf(float(C()["monsterFar"]) * m.word_share("charging"), dist - reach * 0.8)
+	if far < 0.5:
+		return false
+	m.cw_lunge = {"dx": to.x / dist, "dy": to.y / dist, "left": far}
+	m.cw_again = float(C()["monsterAgain"])
+	m._tell({"t": "cwFoeLunge", "x0": m.world.x, "y0": m.world.y, "x1": m.world.x + to.x / dist * far, "y1": m.world.y + to.y / dist * far})
+	return true

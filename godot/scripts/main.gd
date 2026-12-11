@@ -56,6 +56,7 @@ const Town := preload("res://scripts/town.gd")
 ## THE SAVED GAME (save.gd: main.ts writeSave, readSave; game.ts save, restore)
 const Save := preload("res://scripts/save.gd")
 const Words := preload("res://scripts/words.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Guide := preload("res://scripts/guide.gd")
@@ -117,6 +118,9 @@ var loot: Loot
 var sfx: Sfx
 ## THE HEROES FOR SALE (shop.gd: the Warlock, the Tinkerer and the Brawler, bought in the app; PAID_HEROES off until his yes)
 var shop: Node
+## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the heroes whose word this save has had, class -> true (the save's meta
+## `classWords`)
+var class_words_given := {}
 var music: Music
 var guide: Guide
 var town: Town
@@ -1345,6 +1349,13 @@ func _ready() -> void:
 	add_child(sfx)
 	shop = preload("res://scripts/shop.gd").new()
 	add_child(shop)
+	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules; a hero bought in play, its word given at once)
+	ClassWords.sync(shop)
+	shop.changed.connect(func() -> void: ClassWords.sync(shop))
+	shop.bought.connect(func(_c: String) -> void:
+		ClassWords.sync(shop)
+		if _title == null and hero != null:
+			settle_class_words())
 	music = Music.new()
 	add_child(music)
 	# (THE AUDIO OPTIONS, audio_opts.gd: the sliders' levels read back from the device's settings, with its switch on; `--audio=1`
@@ -1613,6 +1624,9 @@ func _ready() -> void:
 		woke = true
 	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER: an old save's closed slot told once, as he comes in, in the word colour)
 	say_slot_note()
+	# (THE WORDS THE PAID HEROES UNLOCK: a new hero begun over a saved one, his heroes' words given now, class_words.gd)
+	if not fresh.is_empty():
+		settle_class_words()
 	# (THE START SCREEN, every time the game begins (title.gd): the game waiting behind it, a saved hero in his town, till CONTINUE
 	# or a new hero; not as a fallen hero wakes, nor as a new hero picked over a saved one begins, warping in)
 	if not fresh.is_empty():
@@ -1682,6 +1696,15 @@ func title_up(first: String) -> Node:
 	return ts
 
 
+## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
+## words, once; the save written with it.
+func settle_class_words() -> Array:
+	var got: Array = ClassWords.settle(self)
+	if not got.is_empty() and saving:
+		Save.write(self)
+	return got
+
+
 func _title_down() -> void:
 	if _title != null:
 		_title.queue_free()
@@ -1707,6 +1730,7 @@ func _drop_held_clicks() -> void:
 ## CONTINUE (main.ts continueRun): the saved hero carries on from his town, told where the gate leads.
 func _resume() -> void:
 	_title_down()
+	settle_class_words()
 	loot.say(welcome_line(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
 
 
@@ -1751,6 +1775,7 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		hero_mode = m
 		_build(first, "start")
 		_warp_in()
+		settle_class_words()
 		if saving:
 			Save.write(self)
 		return

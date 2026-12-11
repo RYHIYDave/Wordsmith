@@ -303,6 +303,9 @@ func _use_skill(i: int, at: Vector2) -> void:
 
 
 func _begin(i: int, at: Vector2, wind: float) -> void:
+	# (CHARGING in front: the lunge first, his attacks' (not his dodge's): class_words.gd)
+	if h.cw != null:
+		h.cw.begin(i, at)
 	# (his voice, now and then, as he attacks: game.ts begin, engine/audio.ts heroVoice)
 	h.sfx.voice(h.cls, "attack")
 	var def := _def(i)

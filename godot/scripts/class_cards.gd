@@ -36,6 +36,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Tails := preload("res://scripts/tails.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
+const Words := preload("res://scripts/words.gd")
 
 var main  # main.gd
 var sfx  # sfx.gd
@@ -89,6 +91,10 @@ func _ready() -> void:
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
 	_hud = load("res://assets/hud/hud.png")
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones, for their lines on the cards)
+	if ClassWords.on():
+		var cp: Array = H["pics"].get("word:culling", [0, 0, 24, 24, 12, 20])
+		_hud = ClassWords.stones(_hud, Rect2(cp[0], cp[1], 24, 24), func(id, r): H["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, 12, 20])
 	_ring = load("res://assets/title/ring.png")
 	_back = Control.new()
 	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -122,6 +128,29 @@ func _ready() -> void:
 	var sh = _shop()
 	if sh != null:
 		sh.bought.connect(_on_bought)
+
+
+## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the line on a hero for sale's card, "" for none (the switch off, no shop).
+func _word_line(cls: String) -> String:
+	var sh = _shop()
+	if sh == null or not bool(sh.get("on")) or not sh.FOR_SALE.has(cls):
+		return ""
+	return ClassWords.card_line(cls)
+
+
+## The word's line on its card, centred on `tx`, at `y` (no lower than `floor_y`): the word's stone, then the line in its colour.
+func _class_word(ci: CanvasItem, cls: String, line: String, tx: float, y: float, tw: float, floor_y: float) -> void:
+	var w := ClassWords.word_of(cls)
+	var col := ClassWords.color_of(w)
+	var font := "small"
+	var lw := _width(line, font)
+	var pic: Array = H["pics"].get("word:" + w, [])
+	var iw := 12.0 if not pic.is_empty() else 0.0
+	var x0 := tx - floorf((lw + iw + (2.0 if iw > 0.0 else 0.0)) / 2.0)
+	var yy := minf(y, floor_y - 13.0)
+	if not pic.is_empty():
+		ci.draw_texture_rect_region(_hud, Rect2(x0, yy - 3.0, 12.0, 12.0), Rect2(pic[0], pic[1], pic[2], pic[3]))
+	_text(ci, line, x0 + iw + (2.0 if iw > 0.0 else 0.0), yy, col, {"font": font, "shadow": T["ink"]})
 
 
 ## The heroes for sale (shop.gd), or null.
@@ -598,6 +627,11 @@ func _draw_front() -> void:
 		var slot := 18.0 if ch >= 135.0 else 16.0
 		var attrs_y := cy + ch - 8.0
 		var icons_y := attrs_y - 1.0 - slot
+		# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: a hero for sale's word under what it is, in the word's own
+		# colour, its rune stone beside it: "+ the word Hexing")
+		var wl := _word_line(c)
+		if wl != "":
+			_class_word(ci, c, wl, tx, y + 3.0, tw, icons_y)
 		var ix := tx - floorf((kit.size() * slot + (kit.size() - 1) * 4.0) / 2.0)
 		for sk in kit:
 			_box(ci, ix, icons_y, slot, slot, T["slot"], T["edgeHi"])
@@ -648,7 +682,10 @@ func _draw_front() -> void:
 	if chosen != "" and _locked(chosen) and note == "":
 		var nm := str(K["classes"][chosen]["name"])
 		var why: String = _shop().why
-		for part in PF.wrap(why if why != "" else "Unlock the %s. Yours to keep, on every save." % nm, W - 16.0, "small"):
+		# (THE WORDS THE PAID HEROES UNLOCK: and its word with it, class_words.gd)
+		var cwl := ClassWords.word_of(chosen)
+		var offer := "Unlock the %s. Yours to keep, on every save." % nm if cwl == "" else "Unlock the %s and the word %s. Yours to keep, on every save." % [nm, str(Words.word(cwl)["name"])]
+		for part in PF.wrap(why if why != "" else offer, W - 16.0, "small"):
 			if hy + 6.0 > mr.position.y - 2.0 and not no_mode:
 				break
 			_text(ci, part, floorf(W / 2.0), hy, T["bad"] if why != "" else T["accent"], {"align": "center", "font": "small"})
