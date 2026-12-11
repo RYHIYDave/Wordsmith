@@ -2953,6 +2953,23 @@ func _fall() -> void:
 	_end_act()
 
 
+## THE AD REVIVE (ad_revive.gd): fallen, he gets back up where he fell, his life full, nothing of what was on him as he fell
+## (burning, poison, a bleed, chill, shock, frozen, held, rooted, slowed, knocked), and nothing harms him for `secs`. His words,
+## 10 and 11 Dec 2026: "A revive on the spot", "Full life", "Pushed back, short shield (Recommended)".
+func revive(secs: float) -> void:
+	alive = true
+	life = max_life
+	_down_for = 0.0
+	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "shock_t", "held",
+			"frozen_t", "hex_t", "still_t", "root_t", "_slow_t", "_knock_t"]:
+		set(k, 0.0)
+	_invuln = maxf(_invuln, secs)
+	_sprite.modulate.a = 1.0
+	_set_list(BakedHero.IDLE)
+	_place()
+	_show()
+
+
 func heal(share: float) -> void:
 	life = minf(max_life, life + max_life * share * heal_k())
 

@@ -22,7 +22,7 @@ Asked by pop-up, the questions of section 6. The rest of this plan follows them.
 | --- | --- | --- |
 | Money never makes a hero stronger, ads included? | "Yes, never power (Recommended)" | No words, gear, levels or talent points for money or ads. No loot boxes, no timers. |
 | Price of the heroes | “The price for each needs to be the same.  So make a decision, $.99 or $1.99” | **$0.99 for every paid hero**: the three on sale now and the six new ones alike (decided for him, below). |
-| What watching an ad gives | "A revive on the spot" | The hero gets back up where he fell. Once per floor. Never in Hardcore or endless mode. |
+| What watching an ad gives | "A revive on the spot" | The hero gets back up where he fell. Once per floor. In Hardcore too (his answer of 11 Dec, below); never in endless mode. |
 | The "no ads" pass | "$2.99 (Recommended)" | Bought once. |
 | Skins | "Yes, $0.99, after launch (Recommended)" | Sold from after launch, $0.99 each. |
 | The closed test | "Yes, start it now (Recommended)" | Started now, with the game as it is (no ads in it yet): `docs/publishing/CLOSED_TEST.md`. |
@@ -57,19 +57,25 @@ Why:
   2019 Tapjoy survey of US players, 76% preferred opt-in rewarded ads to 24% for forced ones.
 - It fits his game: a floor is a 10 to 15 minute sitting. A forced ad breaks it; a chosen one does not.
 
-**What an ad gives: a revive on the spot** (his pick, "A revive on the spot"):
-- **In Normal mode, when the hero dies:** "Watch an ad to get back up?" Yes: the hero gets back up where he fell, and the fight
-  goes on. No: as today, he wakes in town and loses "what was found in that dungeon, and a quarter of the gold carried in"
-  (his gameplay rulebook).
-- **Once per floor.**
-- **Never in Hardcore or endless mode.** There a death loses the hero by his own rule; an ad that undid it would empty the
-  stakes he chose.
+**What an ad gives: a revive on the spot** (his pick, "A revive on the spot"; the rest asked by pop-up on 11 Dec 2026):
+- **When the hero dies on a floor:** "Watch an ad to get back up?" Yes, and the ad watched to its end: the hero gets back up
+  where he fell, and the fight goes on. No (or the ad closed early, or none to be had): as today, he wakes in town and loses
+  "what was found in that dungeon, and a quarter of the gold carried in" (his gameplay rulebook); in Hardcore the hero is lost.
+- **Full life** (his answer: "Full life").
+- **The monsters near him pushed back, and 2 seconds that nothing can hurt him** (his answer: "Pushed back, short shield
+  (Recommended)"): a cyan burst knocks them back; a cyan ring at his feet shows the 2 seconds running down.
+- **Once per floor** (his answer: "Once per floor (Recommended)").
+- **In Hardcore too.** Asked "On Hardcore (a death is the end of the hero), can the ad revive be used?", his answer: "Yes".
+  (This plan first said "never in Hardcore"; his answer replaces it.)
+- **Never in endless mode.** Not asked; kept as the plan had it. His to change.
 - **Never words, gear, levels or talent points.** Those are power ("Yes, never power (Recommended)").
-- To settle when it is built, with pictures: how much life he gets back with, and whether the monsters around him are pushed
-  back a moment.
+- Built on 11 Dec 2026 (branch `build/ad-revive`) behind a switch that stays off until he has seen the pictures and said yes.
+  The rulebook change is drafted, not made: `docs/publishing/REVIVE_RULE_DRAFT.md`.
 
 **The "no ads" pass, $2.99:** since no ad is ever forced, "no ads" means: the player gets the revive without watching (still
-once per floor, still never in Hardcore or endless). Apple and Google both require it to be sold through their own shops.
+once per floor, in Hardcore too, never in endless). Apple and Google both require it to be sold through their own shops: the
+product `no_ads`, one-time, in Play Console and App Store Connect (`docs/publishing/ADMOB.md`). In the game it is one row of
+the pause panel, sold only while the revive is switched on; Restore on the iPhone brings it back.
 
 **The ad company:** Google AdMob, the usual choice. A Godot 4 plugin exists that works with our Godot: Poing Studios'
 "godot-admob-plugin", v5.1.0 (13 Sep 2026), tested through Godot 4.7.2, for Android and iPhone, with rewarded ads and Google's
@@ -105,9 +111,10 @@ written into it with his answer, and pictures of the "watch an ad" button come f
 5. **Him:** make the products in Play Console, if not done: `hero_warlock`, `hero_tinkerer`, `hero_brawler` ($0.99, one-time,
    the names the game already asks for); later the six new heroes ($0.99 each), skins ($0.99 each), and `no_ads` ($2.99).
 6. **Claude:** add AdMob (the plugin above): the revive ad, the consent message, Google's test ads only until launch, behind a
-   switch that stays off until his yes. Add the "no ads" pass to the shop.
-7. **Him:** make a free AdMob account, add the app, and make the ad units and the consent message (Claude writes each click
-   out). AdMob's own payment and tax details (it pays monthly once at least $100 is owed).
+   switch that stays off until his yes. Add the "no ads" pass to the shop. BUILT, 11 Dec 2026, on the branch
+   `build/ad-revive` (switch off; pictures for his yes).
+7. **Him:** make a free AdMob account, add the app, and make the ad units and the consent message: each click is written out
+   in `docs/publishing/ADMOB.md`. AdMob's own payment and tax details (it pays monthly once at least $100 is owed).
 8. **Claude:** when the ads go in, the privacy policy's AdMob part (already written, marked "added when ads go in") and new
    drafts for the forms that change.
 9. **Him:** then update Play Console's "App content" forms with Claude's drafts: the privacy policy page (paste the AdMob

@@ -6,6 +6,8 @@
 ## and what the player owns (a hero bought on another phone, or before a reinstall, is theirs again; a refund takes it back).
 ## BUY: Google Play's own purchase sheet; bought, the purchase is acknowledged (Google refunds one left unacknowledged three days)
 ## and the hero is the player's. A purchase still pending (paid in cash at a shop, say) unlocks once it goes through.
+##   THE "NO ADS" PASS (shop.gd PASS, `no_ads`, one-time): asked about, bought and acknowledged as a hero is, with the ad revive
+## switched on only (shop.gd sold()).
 extends RefCounted
 
 var shop  # shop.gd
@@ -45,7 +47,10 @@ func _client_script():
 
 
 func _products() -> PackedStringArray:
-	return PackedStringArray(shop.FOR_SALE.map(func(c): return shop.product(c)))
+	var out := PackedStringArray(shop.FOR_SALE.map(func(c): return shop.product(c)))
+	if shop.pass_on:
+		out.append(shop.PASS)
+	return out
 
 
 func _ok(r: Dictionary) -> bool:
@@ -128,7 +133,7 @@ func _take(p: Dictionary) -> Array:
 	var ids = p.get("product_ids", p.get("products", [p.get("product_id", "")]))
 	for id in ids:
 		var c: String = shop.class_of(str(id))
-		if shop.FOR_SALE.has(c):
+		if shop.FOR_SALE.has(c) or (c == shop.PASS and shop.pass_on):
 			out.append(c)
 	return out
 
