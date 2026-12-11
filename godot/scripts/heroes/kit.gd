@@ -157,7 +157,8 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (one held goes on while it is held: the Mage's Beam, the Ranger's Snipe)
 	if not channel.is_empty():
 		_update_channel(dt)
-	if (Input.is_action_just_pressed("whirl") or h.auto_whirl) and channel.is_empty():
+	# (THREE RINGS THAT CHANGE THE HOLD: a press the ring has taken is not his own hold's: hold_rings.gd)
+	if (Input.is_action_just_pressed("whirl") or h.auto_whirl) and channel.is_empty() and not h.ring_lock:
 		h.auto_whirl = false
 		var at := _aim(float(_def(1)["range"]), str(_def(1)["kind"]), 1)
 		_use_skill(1, at)

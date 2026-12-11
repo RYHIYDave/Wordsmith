@@ -399,6 +399,11 @@ var guard_up_by := 0.0
 var auto_dir := Vector2.ZERO
 var auto_attack := false
 var auto_whirl := false
+## THREE RINGS THAT CHANGE THE HOLD (hold_rings.gd, OFF until his yes): the rings' node, made the first step he takes with the switch
+## on; and whether the hold now pressed is the ring's (his own hold does not begin under it).
+const HoldRings := preload("res://scripts/hold_rings.gd")
+var rings = null
+var ring_lock := false
 var auto_lunge := Vector2.INF
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
@@ -1852,6 +1857,18 @@ func _process(dt: float) -> void:
 	# (frozen no longer than he is held: let go, the ice is gone with it)
 	frozen_t = minf(maxf(0.0, frozen_t - dt), held)
 
+	# (THREE RINGS THAT CHANGE THE HOLD: a press of the hold, with a word in a ring he wears, is the ring's move: hold_rings.gd)
+	if HoldRings.ON:
+		if rings == null and uniques != null and uniques.loot != null:
+			rings = HoldRings.new()
+			rings.h = self
+			rings.loot = uniques.loot
+			rings.main = uniques.main
+			add_child(rings)
+		if rings != null:
+			rings.step(dt)
+	elif ring_lock:
+		ring_lock = false
 	# ANY OTHER CLASS: his moves made by his kit; true while what he does is all he does (a roll, a warp)
 	if kit != null:
 		if kit.step(dt, way, hooked):
@@ -1893,7 +1910,7 @@ func _process(dt: float) -> void:
 		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
 		auto_attack = false
-		if not move_open(1):
+		if not move_open(1) or ring_lock:
 			whirl_held = false
 		if whirl_held and _whirl_cd <= 0.0 and (_act == "" or (_act == "strike" and _landed)) and mana < mana_to_begin(1):
 			if Input.is_action_just_pressed("whirl") or auto_whirl:
@@ -3405,9 +3422,11 @@ func arrive() -> void:
 
 ## How soon each attack is ready again, 0 to 1 (the HUD).
 func readiness() -> Dictionary:
-	if kit != null:
-		return kit.readiness()
-	return {"whirl": 1.0 - _whirl_cd / maxf(0.01, _whirl_full), "lunge": 1.0 - _lunge_cd / maxf(0.01, _lunge_full)}
+	var out: Dictionary = kit.readiness() if kit != null else {"whirl": 1.0 - _whirl_cd / maxf(0.01, _whirl_full), "lunge": 1.0 - _lunge_cd / maxf(0.01, _lunge_full)}
+	# (THREE RINGS THAT CHANGE THE HOLD: the hold's readiness is the ring's while it holds a word)
+	if rings != null and rings.armed():
+		out["whirl"] = rings.ready_k()
+	return out
 
 
 ## THE SKILL TREES: his talents are changed (one taken, undone, a pick made): what hangs on them is put right (game.ts

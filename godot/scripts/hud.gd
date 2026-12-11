@@ -916,6 +916,14 @@ func _boss():
 ## writes every word out; 1 shows the words behind as their rune stones; 2 all of them (four long words do not fit).
 func _phrase(s: int, tight: int) -> Array:
 	var out: Array = []
+	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: while a ring he wears holds a word, the hold is the ring's move: the word's rune,
+	# the move's name in the friend's cyan, how many words are left)
+	if s == 1 and hero.rings != null and hero.rings.armed():
+		var it = hero.rings.worn()
+		var nm: String = str(preload("res://scripts/hold_rings.gd").move_of(it)["verb"])
+		var cnt := "x%d" % int(it["hold"]["n"])
+		return [_word_piece(str(it["hold"]["w"]), "front", true), {"kind": "name", "text": nm, "color": Color("#7af8f0"), "w": _width(nm)},
+			{"kind": "name", "text": cnt, "color": P["white"], "w": _width(cnt)}]
 	var front: Array = hero.loadout.front[s]
 	var behind: Array = hero.loadout.behind[s]
 	# (an empty socket glows while a word he holds could go into it right now: words.ts socketProblem)

@@ -567,6 +567,8 @@ func _ready() -> void:
 	# (and the words kept beside them, Greed and the door words, melds52.json `extra`)
 	for id in Melds52.T()["order"] + Melds52.T().get("extra", {}).keys():
 		_words["color"][id] = Melds52.T()["color"][id]
+	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
+	preload("res://scripts/hold_rings.gd").install(self)
 	for s in EQUIP:
 		gear[s] = null
 	gear["mainhand"] = data["starter"].duplicate(true)
@@ -905,6 +907,8 @@ func on_kill(m) -> void:
 				if it != null:
 					_drop("gear", _scatter(at), it["icon"], {"item": it})
 					sfx.play("rare", linear_to_db(0.9))
+		# (THREE RINGS THAT CHANGE THE HOLD, with its switch on: a roll of their own, one kill in five: hold_rings.gd drop)
+		preload("res://scripts/hold_rings.gd").drop(self, at)
 		_orb(at)
 		return
 	if other != null:
@@ -3078,6 +3082,8 @@ func sell(i: int) -> void:
 	if i < 0 or i >= bag.size():
 		return
 	var it: Dictionary = bag[i]
+	# (THREE RINGS THAT CHANGE THE HOLD: a ring sold gives back the words in it first: hold_rings.gd)
+	preload("res://scripts/hold_rings.gd").on_sold(self, it)
 	var n := sell_value(it)
 	bag.remove_at(i)
 	gold += n

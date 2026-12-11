@@ -1272,6 +1272,9 @@ func _ready() -> void:
 	# (THE THREE DEFENCES, on at his yes: `--defence=0` to run without them: loot.gd DEFENCE_LAYERS)
 	if _arg("defence") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_LAYERS = false
+	# (THREE RINGS THAT CHANGE THE HOLD, OFF until his yes to the pictures: `--holdrings=1` turns them on for a run: hold_rings.gd)
+	if _arg("holdrings") != "":
+		preload("res://scripts/hold_rings.gd").ON = _arg("holdrings") == "1"
 	# (THE FIFTEEN OF THE THREE DEFENCES, on at his yes: `--defuniques=0` to run without them dropping: loot.gd DEFENCE_UNIQUES)
 	if _arg("defuniques") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_UNIQUES = false
@@ -4601,6 +4604,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "defence":
 		await preload("res://scripts/check_defence.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THREE RINGS THAT CHANGE THE HOLD: --only=holdrings, check_hold_rings.gd)
+	if _arg("only") == "holdrings":
+		await preload("res://scripts/check_hold_rings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSSES HIT HARDER, hero.gd BOSS_HIT_HARDER: --only=bosshit, the rule checked; bosshitfight, the test run; bosshitfilm, the film)
