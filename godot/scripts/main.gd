@@ -1248,6 +1248,8 @@ func _ready() -> void:
 	open_rooms_arg = _arg("openrooms") == "1"
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: `--shape_cantor=0/1`, its switch off or on for a run)
+	preload("res://scripts/boss_shapes.gd").read_args(_arg)
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
 	if _arg("foreman") == "1":
 		load("res://scripts/act1/foreman.gd").FOREMAN = true
@@ -4673,6 +4675,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (BOSSES BY THEIR PROFILES, boss_fear.gd BOSS_FEAR: --only=bossprofile --boss=<kind>, the profile fight run; bossprofilefilm, the film)
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: --only=shape_cantor; check_boss_shapes.gd)
+	if _arg("only").begins_with("shape_"):
+		await preload("res://scripts/check_boss_shapes.gd").new().run(self, hero, dir, _arg("only").substr(6))
+		get_tree().quit()
+		return
 	if _arg("only") == "bossprofile":
 		await preload("res://scripts/check_boss_profile.gd").new().run(self, hero, dir)
 		get_tree().quit()
