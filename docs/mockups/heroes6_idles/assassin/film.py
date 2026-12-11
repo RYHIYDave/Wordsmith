@@ -217,12 +217,14 @@ for i in range(L):
 save_gif(game, os.path.join(OUT, "assassin_idle_game.gif"))
 
 # (eight frames, in front and behind)
-pick = [round(i * N / 8) for i in range(8)]
+# (still; the flip cocked; the blade in the air, rising, turning, coming down; crossed by his grin; the scrape and its glint;
+# back in his guard)
+pick = [0, 17, 22, 26, 29, 42, 46, 52]
 k = 3
 cw, ch = (box[2] - box[0]) * k, (box[3] - box[1]) * k
 gap = 8
 S = Image.new("RGBA", (8 * cw + 9 * gap, 64 + 2 * (ch + 22) + gap), BG)
-header(S, "The Assassin: standing ready, eight frames", "Frame number and time; facing you above, facing away below. His habit runs from about 0.7 s to 1.9 s.")
+header(S, "The Assassin: standing ready, eight frames", "Frame number and time; facing you above, facing away below. The flip, the catch, the cross and the scrape: 0.4 s to 1.8 s.")
 d = ImageDraw.Draw(S)
 for r, v in enumerate(("front", "back")):
     for c, i in enumerate(pick):

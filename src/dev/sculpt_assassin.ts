@@ -93,7 +93,30 @@ export const CAPE_SWING: { v: V3; flutter: number } = { v: [0, 0, 0], flutter: 0
  * blade way in place of the pose's own ([forward, left, up] of his upper back; null: the pose's), and each forearm rolled about
  * itself (degrees): the blade turns only as the wrist and forearm turn it (the rulebook's Movement 10), never loose in the fist.
  */
-export const BLADE_TURN: { way: [V3 | null, V3 | null]; roll: [number, number] } = { way: [null, null], roll: [0, 0] };
+export const BLADE_TURN: { way: [V3 | null, V3 | null]; roll: [number, number]; toss: [Toss | null, Toss | null]; glint: number } = {
+  way: [null, null],
+  roll: [0, 0],
+  toss: [null, null],
+  glint: 0,
+};
+/**
+ * A DAGGER FLIPPED UP OUT OF THE HAND AND CAUGHT AGAIN (his habit, dev/assassin_moves.ts): while `open` the hand is open under it
+ * and the dagger is in the air `up` above where it sits in the fist, turned end over end `spin` degrees (about the line across
+ * the back of the hand, square to the blade and the forearm); a whole turn and back in the fist, it is just as it was held.
+ */
+export interface Toss {
+  up: number;
+  spin: number;
+  open: boolean;
+}
+/** `v` turned `deg` degrees about the line `k` (of length 1). */
+const turnAbout = (v: V3, k: V3, deg: number): V3 => {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  const kv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+  return add(mul(v, c), add(mul(cross(k, v), sn), mul(k, kv * (1 - c))));
+};
 
 // ---------------------------------------------------------------------------------------------
 // The looks
@@ -723,6 +746,8 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
    * (forward). `want`, which way the blade should point: the fist is turned on the forearm to point it so, and the wrist bent
    * toward it, but no further than a wrist bends (WRIST_MOST): a held thing turns only as the wrist does.
    */
+  /** Each blade as drawn, from its guard to its point (for the glint where the two cross: BLADE_TURN.glint). */
+  const drawnBlade: Partial<Record<'L' | 'R', [V3, V3]>> = {};
   const hand = (side: 'L' | 'R', grip: Grip, want: V3): void => {
     const el = side === 'L' ? s.elbowL : s.elbowR;
     const ha = side === 'L' ? s.handL : s.handR;
@@ -749,29 +774,40 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
     const H = 1.18;
     // (the wrist, a cuff of the glove over the sleeve's end)
     sc.cone(glove, piece, lerp3(el, ha, 0.82), add(ha, mul(d, 0.25)), 1.25 * H, 1.3 * H, 0.4, { tag: 'cuff' });
-    if (grip === 'open') {
-      // (an open hand, fingers together, held flat and turned out: reaching)
+    const toss = side === 'L' ? BLADE_TURN.toss[0] : BLADE_TURN.toss[1];
+    const open = grip === 'open' || (toss !== null && toss.open);
+    if (open) {
+      // (an open hand, fingers together, held flat and turned out: reaching; or open under a dagger flipped up out of it)
       sc.box(glove, piece, add(ha, mul(d, 1.2 * H)), [mul(d, 1.3 * H), mul(g, 1.15 * H), mul(backW, 0.5 * H)], 0.45 * H, 0.5, { tag: 'palm' });
       sc.cone(glove, piece, add(ha, mul(d, 2.0 * H)), add(ha, add(mul(d, 3.8 * H), mul(backW, -0.4))), 0.75 * H, 0.55 * H, 0.4, { tag: 'finger' });
       sc.ell(glove, piece, add(ha, add(mul(d, 1.1 * H), mul(g, 1.25 * H))), [mul(d, 0.9 * H), mul(g, 0.45 * H), mul(backW, 0.45 * H)], 0.3, { tag: 'thumb' });
-      return;
+      if (grip === 'open') return;
     }
     const c = add(ha, mul(d, 1.2 * H));
-    // the fist: the palm and the curled fingers round the grip; the knuckles a ridge across the back
-    sc.box(glove, piece, c, [mul(d, 1.3 * H), mul(g, 1.15 * H), mul(backW, 1.05 * H)], 0.7 * H, 0.5, { tag: 'fist' });
-    sc.cone(glove, piece, add(c, add(mul(d, 0.95 * H), add(mul(backW, 0.45 * H), mul(g, 1.0 * H)))), add(c, add(mul(d, 0.95 * H), add(mul(backW, 0.45 * H), mul(g, -1.0 * H)))), 0.42 * H, 0.42 * H, 0.3, { tag: 'knuckle' });
-    // the thumb, over the grip at the fist's top (the forward end of the tunnel)
-    sc.ell(glove, piece, add(c, add(mul(g, 1.2 * H), add(mul(backW, -0.55 * H), mul(d, 0.2 * H)))), [mul(d, 0.85 * H), mul(g, 0.5 * H), mul(backW, 0.5 * H)], 0.3, { tag: 'thumb' });
+    if (!open) {
+      // the fist: the palm and the curled fingers round the grip; the knuckles a ridge across the back
+      sc.box(glove, piece, c, [mul(d, 1.3 * H), mul(g, 1.15 * H), mul(backW, 1.05 * H)], 0.7 * H, 0.5, { tag: 'fist' });
+      sc.cone(glove, piece, add(c, add(mul(d, 0.95 * H), add(mul(backW, 0.45 * H), mul(g, 1.0 * H)))), add(c, add(mul(d, 0.95 * H), add(mul(backW, 0.45 * H), mul(g, -1.0 * H)))), 0.42 * H, 0.42 * H, 0.3, { tag: 'knuckle' });
+      // the thumb, over the grip at the fist's top (the forward end of the tunnel)
+      sc.ell(glove, piece, add(c, add(mul(g, 1.2 * H), add(mul(backW, -0.55 * H), mul(d, 0.2 * H)))), [mul(d, 0.85 * H), mul(g, 0.5 * H), mul(backW, 0.5 * H)], 0.3, { tag: 'thumb' });
+    }
     if (grip === 'hilt') return;
-    // THE DAGGER, through the fist along `g`: the grip out of both ends of it, a guard, the blade
-    const bl = grip === 'reverse' ? mul(g, -1) : g;
-    const gripC = add(c, mul(backW, -0.15));
+    // THE DAGGER, through the fist along `g`: the grip out of both ends of it, a guard, the blade (or flipped up out of it)
+    let bl = grip === 'reverse' ? mul(g, -1) : g;
+    let gripC = add(c, mul(backW, -0.15));
+    let edgeW = d;
+    if (toss) {
+      bl = turnAbout(bl, kk, toss.spin);
+      edgeW = turnAbout(d, kk, toss.spin);
+      gripC = add(gripC, [0, 0, toss.up]);
+    }
     const guardAt = add(gripC, mul(bl, 1.45 * H + 0.4));
     const pommelAt = add(gripC, mul(bl, -(1.45 * H + 0.9)));
     sc.cone(hiltM, `dagger${side}`, pommelAt, guardAt, 0.55, 0.55, 0.1, { tag: 'grip' });
-    sc.ell(guardM, `dagger${side}`, pommelAt, [mul(bl, 0.55), mul(d, 0.65), mul(backW, 0.65)], 0.1, { tag: 'pommel' });
+    sc.ell(guardM, `dagger${side}`, pommelAt, [mul(bl, 0.55), mul(edgeW, 0.65), mul(backW, 0.65)], 0.1, { tag: 'pommel' });
     // (the blade's flat faces as the hand's back does, its edges toward the knuckles and the wrist)
-    blade(look.blade, guardAt, bl, d, backW, look.bladeLen, side);
+    blade(look.blade, guardAt, bl, edgeW, backW, look.bladeLen, side);
+    drawnBlade[side] = [guardAt, add(guardAt, mul(bl, look.bladeLen))];
   };
   /** A blade from `at` running `way`, its edges along `edge`, its flat facing `flat`; a guard across it at `at`. */
   const blade = (kind: BladeKind, at: V3, way: V3, edge: V3, flat: V3, len: number, side: 'L' | 'R'): void => {
@@ -853,6 +889,34 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
   const wr = bodyWay(BLADE_TURN.way[1], wr0);
   hand('L', look.gripL, wl);
   hand('R', look.gripR, wr);
+  if (BLADE_TURN.glint > 0 && drawnBlade.L && drawnBlade.R) {
+    // A GLINT WHERE THE TWO BLADES SCRAPE (the friend's cyan, Colour 3): a four-pointed star at the nearest points of the two
+    // blades, its arms upright and across the picture as it is seen
+    const [a0, a1] = drawnBlade.L;
+    const [b0, b1] = drawnBlade.R;
+    const u1 = sub(a1, a0);
+    const v1 = sub(b1, b0);
+    const w0 = sub(a0, b0);
+    const A = dot3(u1, u1);
+    const Bq = dot3(u1, v1);
+    const Cq = dot3(v1, v1);
+    const D = dot3(u1, w0);
+    const E = dot3(v1, w0);
+    const den = A * Cq - Bq * Bq;
+    const sa = Math.max(0, Math.min(1, den > 1e-6 ? (Bq * E - Cq * D) / den : 0));
+    const tb = Math.max(0, Math.min(1, (E + Bq * sa) / Cq));
+    const at = lerp3(add(a0, mul(u1, sa)), add(b0, mul(v1, tb)), 0.5);
+    const g = BLADE_TURN.glint;
+    const sp = (-sc.spin * Math.PI) / 180;
+    const across: V3 = [Math.cos(sp) * 0.7071 - Math.sin(sp) * 0.7071, Math.sin(sp) * 0.7071 + Math.cos(sp) * 0.7071, 0];
+    const upright: V3 = [0, 0, 1];
+    const spark = sc.mat({ ramp: CYAN, paint: (h) => (h.tone >= 2 ? CYAN[3] : CYAN[2]) });
+    // (four arms, each tapering from the heart of it to a point: the upright ones shorter, the light's own star)
+    for (const [way, long] of [[upright, 2.6], [mul(upright, -1), 2.6], [across, 3.4], [mul(across, -1), 3.4]] as [V3, number][]) {
+      sc.cone(spark, 'glint', at, add(at, mul(way, long * g)), 0.45, 0.06, 0.05, { tag: 'glint' });
+    }
+    sc.ell(spark, 'glint', at, [[0.8 * g, 0, 0], [0, 0.8 * g, 0], [0, 0, 0.8 * g]], 0.1, { tag: 'glint' });
+  }
 
   // THE HEAD: the mask, the hood (or the hood down and the hair)
   const [hf, hl, hu] = s.face;
