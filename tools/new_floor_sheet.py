@@ -6,7 +6,7 @@ in (green), the boss's hall (red ring), the chests (gold), the waypoint (cyan), 
 the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...); floor 4's miners'
 strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet); floor 10's
 walkways (wood, each laying's own: walkways.json), the Colossus's stone and its jetty (stone grey), the landing that carries him
-across to it (white), the strongholds' gates (violet) and the sunken shrine (green); the water round its ground (dark teal).
+across to it (white), the strongholds' gates (violet) and the sunken shrine (orange); the water round its ground (dark teal).
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
@@ -29,7 +29,7 @@ TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Head
           "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair", "floor10v3": "Floor 10, the Sunken Fen"}
 WOOD = (176, 128, 74)
 STONEC = (190, 190, 200)
-SHRINE = (150, 235, 80)
+SHRINE = (255, 150, 40)
 # (the Colossus's stone: game/colossus_fight.ts STONE, JETTY, stoneToWorld; its near edge toward the floor's start)
 STONE_W, STONE_D, JETTY_OUT = 17.0, 11.0, 3.6
 KEYB = (255, 90, 160)
@@ -81,6 +81,8 @@ def draw(name):
         cx, cy = P(x, y)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col + (255,), outline=(0, 0, 0, 255), width=2)
 
+    # (where he comes in drawn first: the waypoint beside it over it)
+    dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
     for p in L.get("props", []):
         if p["kind"] == "chest":
             cx, cy = P(p["tx"] + 0.5, p["ty"] + 0.5)
@@ -88,7 +90,7 @@ def draw(name):
     for v in L.get("levers", []):
         dot(v["x"] + 0.5, v["y"] + 0.5, (255, 150, 40), 5)
     if L.get("waypoint"):
-        dot(L["waypoint"]["x"], L["waypoint"]["y"], (60, 230, 240), 7)
+        dot(L["waypoint"]["x"], L["waypoint"]["y"], (60, 230, 240), 5)
     if L.get("body"):
         dot(L["body"]["x"], L["body"]["y"], (255, 255, 255), 6)
     if L.get("breach"):
@@ -128,7 +130,6 @@ def draw(name):
             dot(hd["gx"] + 0.5, hd["gy"] + 0.5, SHAFT, 7)
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
-    dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
     return im, L
 
 
