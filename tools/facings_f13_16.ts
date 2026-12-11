@@ -17,7 +17,7 @@ import { PRINCESS } from '../src/art/princess_moves';
 import { physicianActionMob } from '../src/art/physician_action';
 import { deathOfMob, paintMob } from '../src/art/new_mobs3';
 import type { Mob, SideView } from '../src/art/new_mobs3';
-import { EIGHT_VIEWS, FOUR_VIEWS } from '../src/art/mob_sides';
+import { EIGHT_VIEWS, FOUR_VIEWS, roomyMob } from '../src/art/mob_sides';
 import { scraperPainted, scraperLong } from '../src/art/scraper';
 import { quillPainted, quillLong } from '../src/art/quill';
 import { swanPainted } from '../src/art/garden_swans';
@@ -46,7 +46,8 @@ const endOf = (mob: Mob, which: string): number => {
   const k = mv?.motion.keys ?? [];
   return mv?.period ?? (k.length ? k[k.length - 1].at : 1);
 };
-function mobFig(mob: Mob, n: 4 | 8): Fig {
+function mobFig(mob0: Mob, n: 4 | 8): Fig {
+  const mob = roomyMob(mob0);
   return {
     n,
     paint: (which, t, view) => (which === 'dying' ? deathOfMob(mob, Math.min(1, t / mob.dieTime), view) : paintMob(mob, which, t, view)),

@@ -14,7 +14,7 @@
 // Its front and back are the very pictures the game has today (mobSet(mob, 'front' | 'back')), to the pixel.
 
 import type { ActorArt, AnimSet } from './actor_types';
-import { mobSet } from './new_mobs3';
+import { canvasOf, mobSet } from './new_mobs3';
 import type { Mob, SideView } from './new_mobs3';
 import { sidesOf } from '../render/monster_sides';
 
@@ -27,9 +27,21 @@ export const SIDE_NAMES = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL'
 export type SideName = (typeof SIDE_NAMES)[number];
 const FOUR_NAMES: readonly SideName[] = ['front', 'back', 'frontL', 'backL'];
 
+/**
+ * A figure turned round may reach where its own canvas, made for its front and back, does not (the Princess's vine lashed out to her
+ * left): its turned sides painted on a canvas grown by `PAD` all round, the floor point kept where it is on it, so nothing is cut off.
+ * (A frame is cut down to the figure as the game holds it, art/kit.ts toSprite: the room round it costs nothing.)
+ */
+const PAD = 200;
+export function roomyMob(mob: Mob): Mob {
+  const c = canvasOf(mob);
+  return { ...mob, aura: { ...mob.aura, x: mob.aura.x + PAD, y: mob.aura.y + PAD }, canvas: { w: c.w + PAD * 2, h: c.h + PAD * 2, ax: c.ax + PAD, ay: c.ay + PAD } };
+}
+const turnedSet = (mob: Mob, v: SideView, pace: number): AnimSet => mobSet(v === 'front' || v === 'back' ? mob : roomyMob(mob), v, pace);
+
 /** A figure's sets from `n` sides, in the game's order. */
 export function mobSides(mob: Mob, n: 4 | 8, pace = mob.pace): AnimSet[] {
-  return (n === 8 ? EIGHT_VIEWS : FOUR_VIEWS).map((v) => mobSet(mob, v, pace));
+  return (n === 8 ? EIGHT_VIEWS : FOUR_VIEWS).map((v) => turnedSet(mob, v, pace));
 }
 
 /**
@@ -68,7 +80,7 @@ export function withSidesBy<A extends ActorArt>(art: A, n: 4 | 8, setOf: (view: 
 }
 /** The same for a figure on the bones (art/new_mobs3.ts mobSet), at the pace its art was made at. */
 export function withSides<A extends ActorArt>(art: A, mob: Mob, n: 4 | 8, pace = mob.pace): A {
-  return withSidesBy(art, n, (v) => mobSet(mob, v, pace));
+  return withSidesBy(art, n, (v) => turnedSet(mob, v, pace));
 }
 /**
  * A figure's art given the sides render/monster_sides.ts declares for it (`figure`: its name as the bestiary has it, 'pguard:1' for a
@@ -80,5 +92,5 @@ export function declaredSides<A extends ActorArt>(figure: string, art: A, setOf:
 }
 /** The same for a figure on the bones. */
 export function declaredMob<A extends ActorArt>(figure: string, art: A, mob: Mob, pace = mob.pace): A {
-  return declaredSides(figure, art, (v) => mobSet(mob, v, pace));
+  return declaredSides(figure, art, (v) => turnedSet(mob, v, pace));
 }
