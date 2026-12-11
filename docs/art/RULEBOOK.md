@@ -33,6 +33,8 @@ Oct 8, 2026
 > **CHANGED BY THE OWNER, 8 Dec 2026: HOW AN ANIMATION IS MADE.** Of the Quarry Foreman's carver's blow, his words: “Can you explain your process and how you came up with hitting the chisel with a mallet animation.  It's so good and I want to harness whatever magic went into creating that from scratch.” Asked whether the way it was made should be the method for every animation, his pick by 22:37: “Yes, add it to the rulebook (Recommended)”. So How art is made and approved has a new rule 11.
 >
 > **CHANGED BY THE OWNER, 8 Dec 2026: REAL PAINTINGS FOR EVERY DIRECTION.** His words by 22:53: “I want all mobs to have 4 real paintings for directions, and bosses to have 8”; asked how it should happen, his pick: “Rule only, as we touch them”. So Monsters has a new rule 9.
+>
+> **CHANGED BY THE OWNER, 10 Dec 2026: EVERY HERO'S OWN BODY, STANCE AND WALK.** As the six new heroes were given their idles, his words by 19:30: “I need you to have all the agents read the art rulesets.  The stances, walks, and even bulk and wireframes need to be unique to each character”. Asked whether it should be a rule for every hero, his pick by 19:31: "Yes, add it (Recommended)". So Heroes rule 1 says it: each hero's skeleton, bulk, stance and walk are their own, and the Brawler is the measure of quality and size only, never a template.
 
 Wordsmith looks cool and fun: crisp pixel art, a dark world where every place has colours of its own, bold and stylish heroes, monsters true to what they are, and everything moving with weight. You said yes to it on 8 Oct, so every chat that makes art for the game follows it, and it changes only with your yes.
 
@@ -92,7 +94,7 @@ Every place has a bold palette of its own on a dark base, and the glows sit on t
 
 The heroes are stylized and cool, each with a body of their own, built bold so they read at a glance. In your words, 6 Oct: "the heroes to be very stylized and cool. Proud and daring or a roguish charm. A very powerful wizard wielding crazy magics."
 
-1. **A body each.** The soldier is broad and heavy through the shoulders and chest. The ranger is lithe and graceful. The mage is a woman. Heads are about a third bigger than life, so faces and helms read.
+1. **A body each.** The soldier is broad and heavy through the shoulders and chest. The ranger is lithe and graceful. The mage is a woman. Heads are about a third bigger than life, so faces and helms read. Every hero's skeleton (the length of each bone, the height, where the joints sit), bulk, stance and walk are their own: no hero is built on another's frame or stands or walks as another does. The Brawler is the measure of quality and of size on the screen (rule 10 of How art is made and approved), never a template. In your words, 10 Dec: “The stances, walks, and even bulk and wireframes need to be unique to each character”.
 2. **Bold shapes, few small marks.** Big readable pieces: helm, hat, cape, weapon. Fine detail only where the eye should go: a face, a blade, a gem.
 3. **One look each.** A hero's look never changes with the place or the story. Only the weapon in hand changes, and a rarer weapon looks finer. Armour and the rest may come later, "if ever".
 4. **Built for skins.** Every move is made on the hero's skeleton, apart from what they wear, so a skin is a new outfit over the same bones and moves. A skin keeps the hero known at a glance and keeps the friend's cyan.

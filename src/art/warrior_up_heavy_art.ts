@@ -21,7 +21,7 @@ import type { Bones, Posed } from './skeleton';
 import { WU_SIDES } from './warrior_up';
 import type { WuSide } from './warrior_up';
 import { WU_GAME_FPS, wuPosed } from './warrior_up_art';
-import { WU_DRAW3, WU_FALL3, WU_LOOK3, WU_LURCH3, WU_REEL3, WU_TOWN3, WU_TOWN_RUN3 } from './warrior_up_moves';
+import { WU_DRAW3, WU_DRAW_SHOD3, WU_FALL3, WU_LOOK_SHOD3, WU_LURCH3, WU_REEL3, WU_TOWN_RUN3, WU_TOWN_SHOD3 } from './warrior_up_moves';
 import { leftHandOn } from './warrior_up_weapons';
 import type { WeaponTake } from './warrior_up_weapons';
 import { AXE, AXE_RUN_CATCH, AXE_RUN_EMPTY, AXE_TWIN_RUN_CATCH, armsOn, axePosed, heavyKit, heavyRest, makeWarriorAxeArt, paintAxe } from './warrior_up_axe_moves';
@@ -85,10 +85,12 @@ export function heavyMoves(weapon: HeavyWeapon): Record<string, AxeMove> {
     reel: heavyOf(WU_REEL3, take, 'guard', 15),
     lurch: heavyOf(WU_LURCH3, take, 'guard', -15),
     fall: heavyOf(WU_FALL3, take, 'fall'),
-    town: heavyOf(WU_TOWN3, take, 'own'),
-    townRun: heavyOf(WU_TOWN_RUN3, take, 'own'),
-    look: heavyOf(WU_LOOK3, take, 'own'),
-    draw: heavyOf(WU_DRAW3, take, 'draw'),
+    // (HIS TOWN FEET, art/warrior_up.ts SABATONS: in town he stands, runs, looks about him and draws on broad sabatons, his toes
+    // turned out as with his sword: warrior_up_moves.ts WU_TOWN_SHOD3)
+    town: { ...heavyOf(WU_TOWN_SHOD3, take, 'own'), sabatons: true },
+    townRun: { ...heavyOf(WU_TOWN_RUN3, take, 'own'), sabatons: true },
+    look: { ...heavyOf(WU_LOOK_SHOD3, take, 'own'), sabatons: true },
+    draw: { ...heavyOf(WU_DRAW_SHOD3, take, 'draw'), sabatons: true },
   };
 }
 

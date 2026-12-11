@@ -28,7 +28,7 @@ import { onBack } from './carried';
 import { paintWarriorUp } from './warrior_up';
 import type { SwordSkin, WuFrame, WuSide } from './warrior_up';
 import { WU_SIDES } from './warrior_up';
-import { WU_DRAW3, WU_FALL3, WU_LOOK3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_WHIRL3 } from './warrior_up_moves';
+import { WU_DRAW3, WU_DRAW_SHOD3, WU_FALL3, WU_LOOK3, WU_LOOK_SHOD3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_TOWN_SHOD3, WU_WHIRL3 } from './warrior_up_moves';
 
 const FPS = 30;
 /** The game's own rates (art/heroes3.ts IDLE_FPS3, RUN_FPS3, GESTURE_FPS3), for the lists that move as the game's do. */
@@ -103,7 +103,7 @@ export function wuSmeared(m: Move3, t: number): boolean {
 }
 
 /** HIM AT A MOMENT OF A MOVE, painted: with the figure a frame and three frames before (cloth follows), the wind, and his smear. */
-export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | undefined = undefined, sword?: SwordSkin): WuFrame {
+export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | undefined = undefined, sword?: SwordSkin, sabatons = false): WuFrame {
   const { q, s } = wuPosed(m, t);
   const prev = wuPosed(m, before(m, t, FRAME)).s;
   const past = wuPosed(m, before(m, t, 3 * FRAME)).s;
@@ -116,7 +116,7 @@ export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | 
     for (let i = 0; i <= 10; i++) trail.push(bladeAt(m, before(m, t, (span * i) / 10)));
   }
   // (THE WARRIOR'S UNIQUE GREAT SWORDS, art/sword_skins.ts: the sword in his hand)
-  const f = paintWarriorUp(s, q, view, m.build, { prev, past, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...(sword ? { sword } : {}) }, rim === undefined ? undefined : rim);
+  const f = paintWarriorUp(s, q, view, m.build, { prev, past, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
   if (q.out > 0.01) {
     const o = lightsOut(f, q.out);
     return { ...f, ...o };
@@ -125,8 +125,8 @@ export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | 
 }
 
 /** A frame of a move as the game holds it: cut down to him, with his lights, his pool of light and where his scarf's ends are fixed. */
-export function wuSprite(m: Move3, t: number, view: WuSide, sword?: SwordSkin): Sprite {
-  const f = paintWu(m, t, view, undefined, sword);
+export function wuSprite(m: Move3, t: number, view: WuSide, sword?: SwordSkin, sabatons = false): Sprite {
+  const f = paintWu(m, t, view, undefined, sword, sabatons);
   const out = wuPosed(m, t).q.out;
   // (his pool of light where it is under every hero, by his feet: on a side that faces left, as far the other way)
   const aura = { ...AURA, x: f.ax + (f.ax === CANVAS3.ax ? AURA.x - CANVAS3.ax : CANVAS3.ax - AURA.x) };
@@ -146,17 +146,22 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
     if (!l) shared.set(k, (l = make()));
     return l;
   };
-  const at = (m: Move3, t: number): Sprite => wuSprite(m, t, view, sword);
-  const round = (m: Move3, fps: number): Sprite[] =>
-    list(`round:${m.name}:${fps}`, () => {
+  // (HIS TOWN FEET, art/warrior_up.ts SABATONS: in town and on his class card, what he does as the town has him (standing,
+  // running, looking about him, drawing his sword) is painted on broad sabatons, and he stands, looks about him and draws with his
+  // toes turned out a little more (warrior_up_moves.ts WU_TOWN_SHOD3); what is the same in every place, his blows and the rest, as
+  // ever: lists of their own)
+  const at = (m: Move3, t: number, shoes = false): Sprite => wuSprite(m, t, view, sword, shoes);
+  const shod = place !== 'dungeon';
+  const round = (m: Move3, fps: number, shoes = false): Sprite[] =>
+    list(`round:${m.name}:${fps}${shoes ? ':sabatons' : ''}`, () => {
       const { end, from } = spanOf(m);
       const t0 = from ?? 0;
       const n = Math.max(1, Math.round((end - t0) * fps));
-      return lazyFrames(n, (i) => at(m, t0 + i / fps));
+      return lazyFrames(n, (i) => at(m, t0 + i / fps, shoes));
     });
-  const clip = (m: Move3, fps: number, t0 = 0, t1 = spanOf(m).end): Clip => {
+  const clip = (m: Move3, fps: number, t0 = 0, t1 = spanOf(m).end, shoes = false): Clip => {
     const n = Math.max(1, Math.ceil((t1 - t0) * fps - 1e-6) + 1);
-    const c: Clip = { frames: list(`clip:${m.name}:${fps}:${t0}:${t1}`, () => lazyFrames(n, (i) => at(m, Math.min(t1, t0 + i / fps)))), fps };
+    const c: Clip = { frames: list(`clip:${m.name}:${fps}:${t0}:${t1}${shoes ? ':sabatons' : ''}`, () => lazyFrames(n, (i) => at(m, Math.min(t1, t0 + i / fps), shoes))), fps };
     if (m.motion.hit !== undefined && m.motion.hit >= t0 && m.motion.hit <= t1) c.hit = m.motion.hit - t0;
     if (m.motion.loop !== undefined) c.loop = m.motion.loop - t0;
     if (m.tail) c.tail = true;
@@ -172,7 +177,7 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
     return lazyFrames(3, (i) => c.frames[picks[i]]);
   };
   const town = place !== 'dungeon';
-  const stand = town ? WU_TOWN3 : WU_REAR3;
+  const stand = town ? (shod ? WU_TOWN_SHOD3 : WU_TOWN3) : WU_REAR3;
   const runM = town ? WU_TOWN_RUN3 : WU_RUN3;
   const attack = clip(WU_STRIKE3, FPS);
   const attack2 = clip(WU_SLASH3, FPS);
@@ -181,8 +186,8 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
   // stride to grip by and, as the game's knight, no stops and no setting off)
   const idleFps = town ? WU_GAME_FPS.idle : FPS;
   const set: AnimSet = {
-    idle: round(stand, idleFps),
-    walk: round(runM, WU_GAME_FPS.run),
+    idle: round(stand, idleFps, shod),
+    walk: round(runM, WU_GAME_FPS.run, shod),
     attack: three(attack),
     heavy: three(heavy),
     idleFps,
@@ -201,9 +206,11 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
   clips.reel = clip(WU_REEL3, FPS);
   clips.lurch = clip(WU_LURCH3, FPS);
   if (view === 'front' && town) {
-    clips.idleA = clip(WU_LOOK3, WU_GAME_FPS.gesture);
-    const end = spanOf(WU_DRAW3).end;
-    clips.ready = clip(WU_DRAW3, FPS, 0, Math.min(end, Math.max(READY_LEAST, (WU_DRAW3.ready ?? end) + READY_HELD)));
+    const look = shod ? WU_LOOK_SHOD3 : WU_LOOK3;
+    clips.idleA = clip(look, WU_GAME_FPS.gesture, 0, spanOf(look).end, shod);
+    const draw = shod ? WU_DRAW_SHOD3 : WU_DRAW3;
+    const end = spanOf(draw).end;
+    clips.ready = clip(draw, FPS, 0, Math.min(end, Math.max(READY_LEAST, (draw.ready ?? end) + READY_HELD)), shod);
   }
   return set;
 }

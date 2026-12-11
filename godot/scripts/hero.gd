@@ -2402,6 +2402,27 @@ func resist(el: String) -> float:
 ##     what he has and this; each element of it: FLAME burns (three tenths of it over 3 s, a minion's half of Flame half as
 ##     hard), FROST chills (three tenths, for 2 s), LIGHTNING shocks (3 s).
 ## (Left out, with the game's switches for them: see the head of this file.)
+## A BLOW HE DODGES: MISS over the head of the enemy whose blow it was, not DODGE over his. His words, 10 Dec 2026, 21:30 (the
+## queue's card show-miss-over-the-enemy-s-head-instead-of-dodge): “Change the “dodge” over the hero’s head to a “miss” over the
+## enemy’s head”. The enemy: the monster that struck (`src`), or whose mark, shot or ground it was (`blow_by`, perils.gd); one of
+## no one's (a trap's, a place's), where the blow came from (`by`).
+func _miss_over(src, by: Vector2) -> void:
+	var foe = null
+	for f in [src, blow_by]:
+		if f != null and is_instance_valid(f) and f is Node2D and f.get("world") != null and f.get("_sprite") != null:
+			foe = f
+			break
+	var cyan := Color("#7af8f0")
+	if foe != null:
+		var sp = foe._sprite
+		var head := 26.0
+		if sp != null and sp.texture != null:
+			head = -float(sp.offset.y) * float(sp.scale.y) / 2.0 + float(foe.get("_lift") if foe.get("_lift") != null else 0.0) / 2.0 + 8.0
+		fx.float_text(foe.world.x, foe.world.y, "MISS", cyan, false, maxf(18.0, head))
+	else:
+		fx.float_text(by.x, by.y, "MISS", cyan, false, 26.0)
+
+
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
 	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
 	var own := _boss_own(src)
@@ -2472,7 +2493,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	if dodge > 0.0 and randf() < dodge:
 		_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		if fx != null:
-			fx.float_text(world.x, world.y, "DODGE", Color("#7af8f0"), false, 34.0)
+			_miss_over(src, by)
 		sfx.play("swing", linear_to_db(0.35))
 		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
 		# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)

@@ -155,7 +155,9 @@ test('1. the switch is ON (his yes, 7 Nov 2026); of the game only art/heroes3.ts
   // for the sword's skin, PLAIN_SWORD and SwordSkin)
   // (and, since his new tree went on, 12 Nov 2026, the renderer and his weapons' effects: the switch, and his eight facings for the
   // way he struck, render/render.ts and render/warrior_fx.ts; neither paints him)
-  assert.equal(users.filter((f) => !/^art\/mage_up/.test(f) && f !== 'dev/preview_shaft_rim.ts').sort().join(' '), 'art/bow_skins.ts art/heroes3.ts art/ranger_up.ts art/ranger_up_art.ts art/ranger_up_review.ts art/reflections_up.ts art/sides.ts art/staff_skins.ts art/sword_skins.ts art/warlock_up_art.ts render/figure.ts render/render.ts render/warrior_fx.ts', 'what imports them');
+  // (and two figures that borrow his sculptor's turned camera and the name of his sides, painting nothing of him: floor 2's cell row,
+  // art/cell_row_figs.ts, 3 Dec 2026, turnedStage and WuSide; the Troll Chieftain redrawn, art/f9_bosses_art.ts, 2 Dec 2026, WuSide)
+  assert.equal(users.filter((f) => !/^art\/mage_up/.test(f) && f !== 'dev/preview_shaft_rim.ts').sort().join(' '), 'art/bow_skins.ts art/cell_row_figs.ts art/f9_bosses_art.ts art/heroes3.ts art/ranger_up.ts art/ranger_up_art.ts art/ranger_up_review.ts art/reflections_up.ts art/sides.ts art/staff_skins.ts art/sword_skins.ts art/warlock_up_art.ts render/figure.ts render/render.ts render/warrior_fx.ts', 'what imports them');
   for (const f of ['src/render/render.ts', 'src/render/warrior_fx.ts']) assert.ok(!/paintWarriorUp|makeWarriorUpArt/.test(fs.readFileSync(f, 'utf8')), `${f} paints nothing of him`);
   // (the figure, only for the eight facings: wuFacing, wuTailsFacing and the sides' names; the sides, only their names' type)
   const fig = fs.readFileSync('src/render/figure.ts', 'utf8');

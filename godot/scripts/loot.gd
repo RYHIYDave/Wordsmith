@@ -707,6 +707,21 @@ func derive() -> void:
 	hero.loadout.set_stats({"str": str_, "dex": dex, "int": int_, "area": hero.stats["area"], "aps": hero.stats["aps"], "cdr": cdr})
 
 
+## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR, attr_tint.gd) The numbers his moves are worked out from (loadout.gd set_stats), as
+## they would be with `bump` more of attribute `a`: with more Dexterity his attacks quicker, with more Intelligence his waits shorter
+## (to the most they can be), as derive makes them.
+func move_stats_with(a: String, bump: float) -> Dictionary:
+	var d: Dictionary = hero.loadout._d.duplicate()
+	d[a] = float(d[a]) + bump
+	if a == "dex":
+		var as_k := float(hero.stats.get("as_k", 1.0))
+		var more := (Words.eff_attr(float(d["dex"])) - Words.eff_attr(float(d["dex"]) - bump)) * float(_attr["dexSpeed"]) / 100.0
+		d["aps"] = float(d["aps"]) / maxf(0.0001, as_k) * (as_k + more)
+	if a == "int" and float(d["cdr"]) < 0.6:
+		d["cdr"] = minf(0.6, float(d["cdr"]) + bump * float(_attr["intCdr"]) / 100.0)
+	return d
+
+
 # --- his words ---
 
 ## How many words he holds, unset (ui/hud.ts `spare`).

@@ -54,6 +54,7 @@ import { ACT1 } from '../game/act1';
 import { ACT1_KINDS, ACT2_KINDS, FINAL_KINDS, HIGH_KINDS } from '../game/types';
 import { ACT1_FIGS, act1Fig, act1Look, act1Looks } from './act1_figs/index';
 import { heroSides } from './sides';
+import { sided } from '../render/monster_sides';
 
 /**
  * THE MONSTERS' ATTACKS (Version 19.8; game/defs.ts MONSTER_ATTACKS): the rules of the monsters' moves
@@ -441,6 +442,8 @@ export function makeBestiary(): Bestiary {
         : figure === 'dagger' ? makeDaggerCultistArt3(MONSTERS.dagger.speed)
         : figure === 'minifm' ? (FLESH_ACTION.on ? makeMiniActionArt() : makeMiniFleshmancerArt3())
         : makeChieftainArt();
+      // (THE MONSTERS' TRUE FACINGS: one declared to be baked from four or eight sides checked and marked so: render/monster_sides.ts)
+      art = sided(figure, art);
       made.set(figure, art);
     }
     return art;
