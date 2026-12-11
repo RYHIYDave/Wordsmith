@@ -227,3 +227,58 @@ heaps and shaft marked), and `floor4_new.png`, `floor5_new.png` (a new laying of
 - **The endless levels** are floors laid again: with the switch on they take a laying too (nothing more to do).
 - **Making the looks smaller** before many layings go in (part 5).
 - **His yes**: pictures first. The sheets and shots are in the scratchpad's `newfloor/`.
+
+## 10. The layings packed small
+
+Asked 11 Dec 2026 before floors 6 to 10 (his pick: “Yes, shrink, then 3 each (Recommended)”): store what is the same across a floor's
+layings once, pack the rest tighter, the floors to look exactly the same. On `build/floor-each-visit-3`.
+
+**What is done to a laying** (`tools/new_floor_pack.py`, every laying in `assets/newfloor/layouts.json` but today's; today's floors
+and every other place are left exactly as they were):
+- a file the same as one another laying of the floor already keeps (today's first, then the layings before it), byte for byte, or
+  pixel for pixel for a picture, is not kept again: the laying's entry in the list says under `same` whose file is read in its place
+  (`{"*/ground.png": "floor1v4", "looks/*_stair.png": "floor1v4_n1"}`);
+- its data (`layout.json`, `monsters.json`, `ground.json`, `land.json`, and every `.json` of its look) zipped beside where it was:
+  `<file>.json.gz` (`holds.json`, `boss.json` and `gate.json` are small and left plain);
+- its pictures stored as lossless WebP beside where they were: `<file>.webp`, every pixel checked the same as it is written; the
+  game imports it with the same settings as the `.png` (its `.webp.import`, made by Godot's import).
+
+**How the game reads them**: `godot/scripts/packed.gd`. Every reader of a file a laying may have asks it as it would have asked
+the file: `Packed.text(path)` for `FileAccess.get_file_as_string`, `Packed.has(path)` for `FileAccess.file_exists`, `Packed.pic(path)`
+for `load` of a picture (`Packed.pic_path` for a load on another thread). Each tries the file itself first, so anything not packed is
+read just as before; then `<file>.gz` (unzipped) or `<file>.webp`; then the file of the laying named under `same`. The readers asked
+so: look.gd (the look and all its parts, the sky, the ground blocks), stairs.gd, ground_art.gd, floor_map.gd (the layout and
+`land.json`), monsters.gd, climbers.gd, new_floor.gd, and main.gd where it reads the floor's files. The export takes the zipped files
+too (`export_presets.cfg`: `include_filter="*.json.gz"` in all three presets).
+
+**Converting a laying** (any floor, once it is made with `node tools/godot_new_floors.mjs <floor>` and its entry is in the list):
+1. `python3 tools/new_floor_pack.py <today's name, e.g. floor6v3>` (no name: every floor in the list; run again, it packs only what is
+   not packed yet, so a floor's new laying can be packed beside ones already packed);
+2. `godot --headless --path godot --import` (the `.webp` pictures imported; commit their `.webp.import`, not `.uid` files);
+3. `--only=newfloor`: each laying's line says “packed” (no plain `layout.json` nor `.png` look left), and every file it needs is found
+   (as it is or packed). The sheet tool reads zipped layouts too.
+
+**Smaller by** (floors 1 to 5, the fifteen new layings):
+
+| | Before | After |
+|---|---|---|
+| In the repository (with their `.import` files) | 63.2 MB | 15.1 MB |
+| In the app (data as stored, pictures as the textures Godot makes of them) | 52.6 MB | 21.0 MB |
+
+In the app the data goes from 32.3 MB to 3.1 MB; the pictures from 20.3 MB to 18.0 MB, only by those stored once (Godot makes its own
+texture of each picture, lossless WebP of its own, whether the file is a PNG or a WebP; a picture not the same as another's costs the
+app as much as before). Most of what is left is the stairwell's sheet on floors 1 and 2 (some 1.7 MB a laying) and each laying's own
+look sheet.
+
+**The proof that the floors look the same** (11 Dec 2026, floors 1 to 5):
+- *every picture, as the game loads it*: each of the 105 pictures packing took away, loaded now as the game loads it (its WebP, or the
+  one it is the same as), is the same texture as the PNG's was, pixel for pixel (Godot's own images of the two compared);
+- *every data file, as the game reads it*: each of the 99 `.json` files packing took away, read now through packed.gd, is the same
+  text as the file was, byte for byte;
+- *in-game pictures*: `--only=newfloor --shots=<dir> --nfsame=<dir>` (check_new_floor.gd): every laying of floors 1 to 5, today's
+  too, laid by its own kept visit, the hero set down at its way in and at four rooms along its list, a picture at each after the
+  same frames, the monsters held still and hidden, the screen's own pieces hidden: 100 pictures, taken twice before packing and
+  once after. After packing 91 of the 100 are the same as a run before to the pixel; the other 9 differ as two runs before packing
+  differ from each other (80 of 100 the same between the two): a monster that came in after the others were hidden, loot from a
+  chest he stood by; two of the 9 are of today's floor 3, which packing does not touch. Floors, walls and everything of the look
+  the same.

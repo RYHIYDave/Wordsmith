@@ -43,7 +43,7 @@ static func list() -> Dictionary:
 static func layings(base: String) -> Array:
 	var out: Array = [base]
 	for nm in list().get(base, []):
-		if nm != base and FileAccess.file_exists("res://assets/%s/layout.json" % nm):
+		if nm != base and preload("res://scripts/packed.gd").has("res://assets/%s/layout.json" % nm):
 			out.append(nm)
 	return out
 
