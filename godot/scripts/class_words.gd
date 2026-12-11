@@ -462,10 +462,13 @@ func _target(at: Vector2):
 	return near
 
 
-## (monster.gd: whether `m` sees him to attack) Smoked, it has lost him beyond CHARGE.sight tiles (a boss never does); he in a
-## Smoke Cloud, it outside it cannot target him.
+## (monster.gd: whether `m` sees him to attack) Smoked, it has lost him beyond SMOKE.sight tiles; he in a Smoke Cloud, it outside
+## it cannot target him. A boss never loses him to either.
 func hidden_from(m) -> bool:
-	if smoked.has(m.get_instance_id()) and not m.boss and m.world.distance_to(hero.world) > float(S()["sight"]):
+	# (a boss never loses him, to either: its fight is not to be stood out of)
+	if m.boss:
+		return false
+	if smoked.has(m.get_instance_id()) and m.world.distance_to(hero.world) > float(S()["sight"]):
 		return true
 	for c in clouds:
 		var mid := Vector2(c["x"], c["y"])

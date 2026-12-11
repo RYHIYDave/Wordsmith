@@ -51,7 +51,7 @@ One line a hero (`class_words.json`, `of`). A later Necromancer → Reaping is o
 | | What it does | Numbers |
 |---|---|---|
 | Front | On hit, the target is Smoked: it loses sight of the hero when he is not within 2 tiles, and misses 40% of its attacks | 3 s; 40% + 0.1% per Dexterity point, 60% at most; a boss misses half as often and never loses him |
-| Behind | Leaves a Smoke Cloud where the attack lands; while the hero stands inside, enemies outside cannot target him | 4 s + 0.01 s per Dexterity point, 6 s at most; 1.6 to 2.6 tiles across, as the attack's own reach |
+| Behind | Leaves a Smoke Cloud where the attack lands; while the hero stands inside, enemies outside cannot target him (a boss can) | 4 s + 0.01 s per Dexterity point, 6 s at most; 1.6 to 2.6 tiles across, as the attack's own reach |
 | On a monster | Its blows blind the hero: a dark vignette | 1.5 s |
 | On gear | As Fleeting: Cooldown Recovery or Dexterity | |
 
