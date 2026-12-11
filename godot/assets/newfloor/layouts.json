@@ -193,5 +193,24 @@
     "secs": 153
    }
   ]
+ },
+ "floor9": {
+  "floor": 9,
+  "layings": [
+   {
+    "name": "floor9",
+    "seed": 1
+   },
+   {
+    "name": "floor9_n1",
+    "seed": 601,
+    "w": 190,
+    "h": 137,
+    "ground": 4009,
+    "monsters": 342,
+    "chests": 2,
+    "secs": 350
+   }
+  ]
  }
 }
