@@ -46,6 +46,7 @@ import {
 import type { Key as WKey, WolfPose } from './fog_wolves';
 import { FR, TAU, clamp01, f, smearAlong, smooth } from './action_f6_fx';
 import type { FourArt } from './facings_f0912_kit';
+import type { AnimSet } from './actor_types';
 
 /** THE SWITCHES, OFF. With one on, the bestiary's figure is made by the maker below. */
 export const DEER_BRAMBLE = { on: false };
@@ -467,7 +468,9 @@ export function makeBrambleDeerArt(): ActorArt {
   const art = makeDeerArt();
   // (its four sides, each truly turned: art/facings_f0912_kit.ts)
   const four = art as FourArt;
-  for (const [set, view] of [[four.front, 'front'], [four.back, 'back'], [four.frontL, 'frontL'], [four.backL, 'rearL']] as const) {
+  const sides: [AnimSet, PaintView][] = [[four.front, 'front'], [four.back, 'back'], [four.frontL, 'frontL'], [four.backL, 'rearL']];
+  if (four.trueBack) sides.push([four.trueBack, 'rear']);
+  for (const [set, view] of sides) {
     const clip = (which: 'attack' | 'charge', long: number, hit: number): Clip => ({ frames: lazyFrames(Math.round(long * 30) + 1, (i) => deerFrame9(which, i / 30, view)), fps: 30, hit });
     const attack = clip('attack', GORE9.long, GORE_HIT);
     set.attack = lazyFrames(3, (i) => attack.frames[[12, 19, 24][i]]);

@@ -1,6 +1,6 @@
 # FLOORS 9 TO 12 (build/facings-f09-12): a figure baked again from more sides keeps its sides 0 and 1 exactly as they were
 # (docs/art/facings.md, "Check"): each frame of sides 0 and 1 in the new bake against the same frame in the old one, pixel by pixel.
-#   python3 tools/facings_same01.py <old dir> <new dir> <name>
+#   python3 tools/facings_same01.py <old dir> <new dir> <name> [all]   (`all`: every side, for a figure baked again on changed code)
 import json, sys, zlib, struct
 
 def png(path):
@@ -31,12 +31,14 @@ def png(path):
         out = o
     return w, h, bytes(out)
 
+ALL = len(sys.argv) > 4 and sys.argv[4] == 'all'
+
 def frames(d, name):
     js = json.load(open(f'{d}/{name}.json')); sheets = {}
     at = js['at']; out = {}
     for k in range(0, len(at), 4):
         side, lst, fr, idx = at[k:k+4]
-        if side > 1: continue
+        if side > 1 and not ALL: continue
         s, x, y, w, h, part = js['frames'][idx]
         if s not in sheets: sheets[s] = png(f"{d}/{js['sheets'][s]}")
         W, H, px = sheets[s]
@@ -46,5 +48,8 @@ def frames(d, name):
 old, new, name = sys.argv[1:4]
 a, b = frames(old, name), frames(new, name)
 bad = [k for k in a if a[k] != b.get(k)]
-print(f'{name}: {len(a)} frames of sides 0 and 1, {len(bad)} differ' + (f' (first {bad[:5]})' if bad else ''))
+print(f'{name}: {len(a)} frames of ' + ('every side' if ALL else 'sides 0 and 1') + f', {len(bad)} differ' + (f' (first {bad[:5]})' if bad else ''))
+# (a side the new bake has more, after the old one's: its true back, src/dev/bake_monsters_page.ts; not compared)
+top = max((k[0] for k in a), default=-1)
+b = {k: v for k, v in b.items() if k[0] <= top}
 sys.exit(1 if bad or set(a) != set(b) else 0)

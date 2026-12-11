@@ -69,7 +69,9 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	_frames = data["frames"]
 	_parts = data["parts"]
 	var lens: Array = data["lens"]
-	sides = lens.size()
+	# (its TRUE BACK, a side more after its own where its back is a mirror: drawn for side 1 with FACINGS on, side_of)
+	true_back = int(data.get("trueBack", -1))
+	sides = lens.size() - (1 if true_back >= 0 else 0)
 	for side in lens.size():
 		var per: Array = []
 		for n in lens[side]:
@@ -136,7 +138,21 @@ const TRUE_ALREADY := ["centipede"]
 ##     0 front, 1 back, 2 the front facing left (down the screen and to the left), 3 the back facing left (up it and to the left).
 ##   EIGHT (FACINGS on, or `eight` asked for by its caller): the heroes' order, eight_side, never mirrored.
 ##   FACINGS off, four or eight and not asked for: as two, from its sides 0 and 1, mirrored: the game as it was.
+## TRUE BACKS (art Monsters 9, never a mirrored picture): the side, after its own, that is its back truly turned (the figure facing up
+## the screen and to the right, its weapon in its own hand), where its side 1 is today's view from behind turned over as in a mirror
+## (tools/godot_bake_figures.mjs, src/dev/bake_monsters_page.ts). -1: none (its back is already true, or the same both ways round).
+## Drawn in place of side 1 with FACINGS on only: with it off, the game is as it was.
+var true_back := -1
+
+
 func side_of(fx: float, fy: float, eight := false) -> Array:
+	var got := _side_of(fx, fy, eight)
+	if Facings.FACINGS and true_back >= 0 and int(got[0]) == 1 and not bool(got[1]):
+		got[0] = true_back
+	return got
+
+
+func _side_of(fx: float, fy: float, eight := false) -> Array:
 	var left := fx - fy < 0.0
 	var side := 1 if fx + fy < -0.2 else 0
 	if sides == 8 and (eight or Facings.FACINGS):
@@ -231,8 +247,11 @@ func want(list: String, side := -1) -> void:
 	if not lazy or not _names.has(list):
 		return
 	var now := Time.get_ticks_msec()
-	for v in sides:
+	for v in _lists.size():
 		if side >= 0 and v != side:
+			continue
+		# (its true back only for FACINGS on, as side_of draws it)
+		if v == true_back and side < 0 and not Facings.FACINGS:
 			continue
 		for i in _groups.get("%d:%d" % [v, _names[list]], []):
 			var n := int(i)
@@ -247,8 +266,11 @@ func want(list: String, side := -1) -> void:
 func ready(list: String, side := -1) -> bool:
 	if not lazy or not _names.has(list):
 		return true
-	for v in sides:
+	for v in _lists.size():
 		if side >= 0 and v != side:
+			continue
+		# (its true back only for FACINGS on, as side_of draws it)
+		if v == true_back and side < 0 and not Facings.FACINGS:
 			continue
 		for i in _groups.get("%d:%d" % [v, _names[list]], []):
 			var n := int(i)

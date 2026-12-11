@@ -60,6 +60,13 @@ func _ways(f, list: String, want: Array, flips: Array, eight := false) -> Array:
 	return [ok, " ".join(got)]
 
 
+## The sides wanted, its TRUE BACK in place of side 1 with the switch on (baked_figure.gd true_back).
+func _tb(f, want: Array, on: bool) -> Array:
+	if not on or f.true_back < 0:
+		return want
+	return want.map(func(v): return f.true_back if int(v) == 1 else v)
+
+
 func run(M, _hero, dir: String) -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
 	# (the centipede's lists the crawler's and its climb, as monsters.gd gives them: act1/crawler.gd lists_of)
@@ -78,7 +85,7 @@ func run(M, _hero, dir: String) -> void:
 	_line(f.sides == 4 or f.sides == 8, "%s: baked from %d sides (four or eight wanted)" % [name, f.sides])
 	if f.sides == 8:
 		# (a boss's figure of eight: as the reflection's, below)
-		var r8f: Array = _ways(f, "idle", EIGHT_ON if on else TWO, none if on else TWO_FLIP)
+		var r8f: Array = _ways(f, "idle", _tb(f, EIGHT_ON, on) if on else TWO, none if on else TWO_FLIP)
 		_line(r8f[0], "%s (eight sides), the eight ways: %s; wanted %s" % [name, r8f[1], "0 2 3 4 5 6 1 7, none mirrored" if on else "0 0 0m 0m 1m 1 1 0, as before"])
 		var lists8 := true
 		for l in info[name]["lists"]:
@@ -86,8 +93,14 @@ func run(M, _hero, dir: String) -> void:
 				if f.count(v, str(l["name"])) != f.count(0, str(l["name"])):
 					lists8 = false
 		_line(lists8, "%s: every list as long from each of its eight sides" % name)
+	if f.true_back >= 0:
+		var tb_ok := true
+		for l in info[name]["lists"]:
+			if f.count(f.true_back, str(l["name"])) != f.count(0, str(l["name"])):
+				tb_ok = false
+		_line(tb_ok, "%s: its true back (side %d, drawn for side 1 with the switch on): every list as long as its front's" % [name, f.true_back])
 	if f.sides == 4:
-		var r: Array = _ways(f, "idle", FOUR_ON if on else TWO, none if on else TWO_FLIP)
+		var r: Array = _ways(f, "idle", _tb(f, FOUR_ON, on) if on else TWO, none if on else TWO_FLIP)
 		_line(r[0], "%s, the eight ways (side, m mirrored): %s; wanted %s" % [name, r[1], ("0 0 2 2 3 1 1 0, none mirrored" if on else "0 0 0m 0m 1m 1 1 0, as before")])
 		var lists_ok := true
 		for l in info[name]["lists"]:
@@ -96,7 +109,7 @@ func run(M, _hero, dir: String) -> void:
 					lists_ok = false
 		_line(lists_ok, "%s: every list as long from each of its four sides" % name)
 		if f.has("walk"):
-			r = _ways(f, "walk", FOUR_ON if on else TWO, none if on else TWO_FLIP)
+			r = _ways(f, "walk", _tb(f, FOUR_ON, on) if on else TWO, none if on else TWO_FLIP)
 			_line(r[0], "%s walking, the eight ways: %s" % [name, r[1]])
 	# ONE OF EIGHT
 	var e = BakedFigure.new(DIR, "reflection", info)

@@ -11,10 +11,13 @@ import { mobSet } from './new_mobs3';
 import type { Mob, MobView } from './new_mobs3';
 import type { PaintView } from './skin';
 
-/** A monster painted from four sides. */
-export type FourArt = ActorArt & { frontL: AnimSet; backL: AnimSet };
+/**
+ * A monster painted from four sides; `trueBack`, for Godot's bake, its back truly turned (`rear`: facing up the screen and to the
+ * right, what is in its right hand on its right), where today's back is a mirror (src/dev/bake_monsters_page.ts, build/facings-all).
+ */
+export type FourArt = ActorArt & { frontL: AnimSet; backL: AnimSet; trueBack?: AnimSet };
 /** A boss painted from all eight (the heroes' names for them, art/sides.ts EIGHT_ORDER). */
-export type EightSides = ActorArt & { toward: AnimSet; frontL: AnimSet; sideL: AnimSet; backL: AnimSet; away: AnimSet; side: AnimSet };
+export type EightSides = ActorArt & { toward: AnimSet; frontL: AnimSet; sideL: AnimSet; backL: AnimSet; away: AnimSet; side: AnimSet; trueBack?: AnimSet };
 
 /** The views a monster's four sides are painted in, in the game's order. */
 export const FOUR_VIEWS: readonly PaintView[] = ['front', 'back', 'frontL', 'rearL'];
@@ -32,13 +35,13 @@ export function mobFour(mob: Mob, pace: number): FourArt {
 
 /** A figure's four sides from a maker of one side (its own painter, given the view to paint it in). */
 export function fourOf(set: (view: PaintView) => AnimSet): FourArt {
-  return { front: set('front'), back: set('back'), frontL: set('frontL'), backL: set('rearL') };
+  return { front: set('front'), back: set('back'), frontL: set('frontL'), backL: set('rearL'), trueBack: set('rear') };
 }
 
 /** A boss's eight sides from a maker of one side. */
 export function eightOf(set: (view: PaintView) => AnimSet): EightSides {
   const [front, back, toward, frontL, sideL, backL, away, side] = EIGHT_VIEWS.map(set);
-  return { front, back, toward, frontL, sideL, backL, away, side };
+  return { front, back, toward, frontL, sideL, backL, away, side, trueBack: set('rear') };
 }
 
 /** Of a boss on the bones, its eight sides. */
@@ -50,5 +53,7 @@ export function mobEight(mob: Mob, pace: number): EightSides {
 export const EIGHT_KEYS = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 /** Each of a boss's eight sides with the view it is painted in (for a maker that dresses each side after making it). */
 export function eightPairs(art: EightSides): [AnimSet, PaintView][] {
-  return EIGHT_KEYS.map((k, i) => [art[k], EIGHT_VIEWS[i]]);
+  const out: [AnimSet, PaintView][] = EIGHT_KEYS.map((k, i) => [art[k], EIGHT_VIEWS[i]]);
+  if (art.trueBack) out.push([art.trueBack, 'rear']);
+  return out;
 }
