@@ -1,0 +1,119 @@
+{
+ "floor1v4": {
+  "floor": 1,
+  "layings": [
+   {
+    "name": "floor1v4",
+    "seed": 13
+   },
+   {
+    "name": "floor1v4_n1",
+    "seed": 102,
+    "w": 182,
+    "h": 182,
+    "ground": 7409,
+    "monsters": 100,
+    "chests": 7,
+    "secs": 154
+   },
+   {
+    "name": "floor1v4_n2",
+    "seed": 103,
+    "w": 193,
+    "h": 193,
+    "ground": 7825,
+    "monsters": 95,
+    "chests": 9,
+    "secs": 154
+   },
+   {
+    "name": "floor1v4_n3",
+    "seed": 104,
+    "w": 185,
+    "h": 185,
+    "ground": 7609,
+    "monsters": 97,
+    "chests": 7,
+    "secs": 184
+   }
+  ]
+ },
+ "floor3v4": {
+  "floor": 3,
+  "layings": [
+   {
+    "name": "floor3v4",
+    "seed": 9
+   },
+   {
+    "name": "floor3v4_n1",
+    "seed": 115,
+    "w": 177,
+    "h": 177,
+    "ground": 8781,
+    "monsters": 268,
+    "chests": 6,
+    "secs": 766
+   },
+   {
+    "name": "floor3v4_n2",
+    "seed": 132,
+    "w": 212,
+    "h": 212,
+    "ground": 8708,
+    "monsters": 281,
+    "chests": 6,
+    "secs": 656
+   },
+   {
+    "name": "floor3v4_n3",
+    "seed": 146,
+    "w": 182,
+    "h": 182,
+    "ground": 8078,
+    "monsters": 250,
+    "chests": 7,
+    "secs": 711
+   }
+  ]
+ },
+ "floor2v3": {
+  "floor": 2,
+  "layings": [
+   {
+    "name": "floor2v3",
+    "seed": 3
+   },
+   {
+    "name": "floor2v3_n1",
+    "seed": 102,
+    "w": 139,
+    "h": 139,
+    "ground": 5087,
+    "monsters": 245,
+    "chests": 2,
+    "secs": 1466
+   },
+   {
+    "name": "floor2v3_n2",
+    "seed": 103,
+    "w": 143,
+    "h": 143,
+    "ground": 4836,
+    "monsters": 217,
+    "chests": 2,
+    "secs": 1296
+   },
+   {
+    "name": "floor2v3_n3",
+    "seed": 104,
+    "w": 140,
+    "h": 140,
+    "ground": 4771,
+    "monsters": 260,
+    "chests": 2,
+    "secs": 989
+   }
+  ]
+ }
+}

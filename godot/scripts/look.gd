@@ -602,7 +602,9 @@ func hide_glows(hidden: bool) -> void:
 ## Whether this look is floor 2's: as it is (floor2), or laid longer with the cell row (floor2v3: main.gd LONGER, card 6), whose
 ## keep, cover, rock, wall tops and yard gate are its own files by the same names (tools/f2_keep.py and the rest, WS_PLACE).
 func is_floor2() -> bool:
-	return place == "floor2" or place == "floor2v3"
+	# (A FLOOR LAID NEW ON EACH VISIT: floor2v3_n1 and the other layings of it are floor 2 as it is: new_floor.gd)
+	var p := preload("res://scripts/new_floor.gd").base_of(place)
+	return p == "floor2" or p == "floor2v3"
 
 
 ## F2_KEEP: the main building's pieces (floor2_keep.json: its faces and its roof), each standing among the figures at its depth.

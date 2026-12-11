@@ -97,7 +97,8 @@ gameSwitches();
 const OUT = 'godot/assets/looks';
 /** (WS_OUT_SUFFIX: floor 1 remade, written beside it as floor1<suffix>: game/levels2.ts) The files' name of a place. */
 // (FLOOR 2 LONGER, WITH THE CELL ROW, game/cell_row_way.ts: WS_CELL_ROW=1 WS_OUT_SUFFIX=v3, floor 2 bigger, written as floor2v3)
-const fileOf = (name: string): string => (name === 'floor1' || (name === 'floor2' && process.env.WS_CELL_ROW === '1') ? name + (process.env.WS_OUT_SUFFIX ?? '') : name);
+// (WS_OUT_NAME: A FLOOR LAID NEW ON EACH VISIT, godot/scripts/new_floor.gd: one of the floor's other layings, under a name of its own)
+const fileOf = (name: string): string => (name !== 'town' && process.env.WS_OUT_NAME ? process.env.WS_OUT_NAME : name === 'floor1' || (name === 'floor2' && process.env.WS_CELL_ROW === '1') ? name + (process.env.WS_OUT_SUFFIX ?? '') : name);
 mkdirSync(OUT, { recursive: true });
 
 // ================================================================================================================================
