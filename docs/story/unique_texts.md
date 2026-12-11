@@ -2,7 +2,9 @@
 
 The Story chat's record for the queue card `rewrite-the-unique-item-texts-in-the-new-style`. His pick, 10 Dec 2026: "Unique
 item texts". Taken from release/10-dec (godot/assets/loot/items.json uniques.pieces[].does, as inventory.gd does_of shows them).
-ALL SET BY HIM, 11 Dec 2026: the four groups, each "All good (Recommended)". NOTHING HERE IS IN THE GAME YET.
+ALL SET BY HIM, 11 Dec 2026: the four groups, each "All good (Recommended)". Three put right to match what the game does, at his
+word, 11 Dec 2026: “Okay make the necessary changes to the uniques in question”: the Drowned Arm Stuns (not Stagger), the Packstrap
+gives Guarding's shield (not the Barrier), Workhardened gives more armour (a multiplier, not increased).
 
 42 uniques have no text (their power is plain stats): nothing to rewrite.
 
@@ -30,7 +32,7 @@ heroes/tinkerer_builds.gd DOES (Tarwrench, The Foreman's Wrench), heroes/brawler
 | The Headsman's Hood (`headsmanshood`) | Your TAP attack has CULLING in front. Uses no slot. | Adds CULLING in front of your tap attack. No slot used. |
 | The Fleshmancer's Brand (`fleshmancersbrand`) | On kill, an Elite rises and fights for you for 16.2 seconds. Up to 1 at a time. | An elite you kill rises and fights for you for 16.2 seconds. One at a time. |
 | The Cantor's Echo (`cantorsecho`) | Your HOLD attack has TWIN behind. Uses no slot. | Adds TWIN behind your hold attack. No slot used. |
-| The Drowned Arm (`drownedarm`) | Every 3 seconds, a tentacle slams the enemy you are fighting for 222% of attack damage and applies Stagger. | Every 3 seconds a tentacle bursts up under the enemy you are fighting and slams it for 222% of your hit, stunning it for a moment. |
+| The Drowned Arm (`drownedarm`) | Every 3 seconds, a tentacle slams the enemy you are fighting for 222% of attack damage and Stuns it. | Every 3 seconds a tentacle bursts up under the enemy you are fighting and slams it for 222% of your hit, stunning it for a moment. |
 | The Crier's Hush (`criershush`) | Monsters within 2.5 tiles have their words turned off. Does not affect Bosses. | A monster standing close to you has its words darkened: they do nothing. |
 | The King's Knot (`kingsknot`) | On killing a monster that carries a word, your TAP attack carries that word for 5.2 seconds. | Kill a monster that carries a word: your tap attack carries it too for 5.2 seconds. |
 | The Physician's Coat (`physicianscoat`) | Every 12 hits on Elites and Bosses refill 1 flask. | Flasks refill from the hits you land on elites and bosses: one for every 12. |
@@ -83,14 +85,14 @@ heroes/tinkerer_builds.gd DOES (Tarwrench, The Foreman's Wrench), heroes/brawler
 | Starbreaker (`starbreaker`) | Earthquake calls down a meteor that lands as the hammer hits and leaves Burning Ground. With Tremors, the meteor shakes 3 times. | Earthquake pulls a meteor down out of the sky: it lands as the hammer hits, and sets the floor burning. With Tremors, it shakes three times. |
 | The Kindling Rod (`kindlingrod`) | All damage is fire damage. Deals no other type of damage. | Every hit is fire. Can deal no other type of damage. |
 | The Rot Axe (`rotaxe`) | Deals no physical damage. Hits deal 129% of their damage as poison damage over 4 seconds instead. Poison stacks. | Deals no physical damage. Its hits poison for 129% of their damage instead, over 4 seconds; poison stacks. |
-| The Packstrap (`packstrap`) | Always have a Barrier of 11% of your maximum life. When broken, the Barrier returns after 3.9 seconds without taking damage. | You always have Guarding's shield: 11% of your life. Broken, it comes back after 3.9 seconds without taking damage. |
+| The Packstrap (`packstrap`) | Always have Guarding's shield, 11% of your maximum life. When broken, the shield returns after 3.9 seconds without taking damage. | You always have Guarding's shield: 11% of your life. Broken, it comes back after 3.9 seconds without taking damage. |
 | The Sure Thing (`surething`) | All hits are critical hits. | Every hit is a critical hit. |
 | The Last Word (`lastword`) | 42% increased effect of words on your TAP and HOLD attacks. | Every word on your tap and hold attacks is 42% stronger. |
 | Anvilheart (`anvilheart`) | Armour also applies to fire, frost and lightning damage, at 55% effect. | Your armour works against Flame, Frost and Lightning too, at 55% of its strength. |
 | Burr (`theburr`) | Enemies that hit you take damage equal to 34% of your armour. | An enemy that strikes you takes 34% of your armour as damage. |
 | Ballast (`ballast`) | 5% more damage for every 100 armour, up to 40%. | You hit 5% harder for every 100 armour, up to 40%. |
 | The Unbowed (`unbowed`) | No hit can take more than 31% of your maximum life. | No blow takes more than 31% of your life. |
-| Workhardened (`workhardened`) | When hit, gain 11% increased armour for 5 seconds. Stacks up to 5 times. | Each blow you take hardens you: +11% armour for 5 seconds, up to 5 times. |
+| Workhardened (`workhardened`) | When hit, gain 11% more armour for 5 seconds. Stacks up to 5 times. | Each blow you take hardens you: +11% armour for 5 seconds, up to 5 times. |
 | Quickglass (`quickglass`) | Your Barrier starts to refill 1.4 seconds after a hit, instead of 3. | Your barrier begins to fill 1.4 seconds after a hit, not 3. |
 | Decanter (`decanter`) | Drinking a flask fills your Barrier. | Drinking a flask fills your barrier. |
 | Shatterglass (`shatterglass`) | When your Barrier breaks, deal damage equal to 115% of your maximum Barrier to enemies within 2.6 tiles. | When your barrier breaks it bursts, striking everything near you for 115% of your full barrier. |
