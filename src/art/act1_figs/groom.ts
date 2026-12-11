@@ -5,14 +5,15 @@
 
 import { PALACE_HANDS_ON } from '../palace_hands';
 import { PALACE_GROOM, makePalaceArt3 } from '../palace_hands_moves';
-import { GROOM_HORSE, HORSE_CANVAS, LOOSE, MIST_CANVAS, horsePainted, makeWhistleArt, mistPainted } from '../action_f16_groom';
+import { GROOM_HORSE, HORSE_CANVAS, LOOSE, MIST_CANVAS, horsePainted, makeWhistleArt, mistPainted, WHISTLE_GROOM } from '../action_f16_groom';
 import { toSprite } from '../kit';
 import type { Sprite } from '../../engine/px';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
   // (and his whistle in place of the jab, behind GROOM_HORSE: art/action_f16_groom.ts, his pick of 31 Oct 2026)
-  make: () => (GROOM_HORSE.on ? makeWhistleArt() : makePalaceArt3(PALACE_GROOM)),
+  make: () => (GROOM_HORSE.on ? declaredMob('groom', makeWhistleArt(), WHISTLE_GROOM) : makePalaceArt3(PALACE_GROOM)),
   // (measured off their stand as tests/act2_palace_hands.test.ts measures it: the knight's height, the fork stood beside him)
   size: { top: 28, half: 9 },
   switches: [PALACE_HANDS_ON],

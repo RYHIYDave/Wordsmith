@@ -62,7 +62,7 @@ import { SKELETON3_BODY } from './monster_bones3';
 import { CANVAS3, band, ball, cloth, eyesToward, laidAlong, mid, rod, stage, thread, toneOf, wornOn } from './skin';
 import type { ClothLook, GameView, PaintView, Ring, Sheet, Skin, Stage } from './skin';
 import { GRID, about, add, aimFor, bonesAt, buildOf, cross, dot, elbowFor, heading, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
-import type { Bones, Build, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import type { Bones, Build, Key3, Motion, Posed, Skeleton, TurnView, V3 } from './skeleton';
 import { ENEMIES8 } from './enemies8';
 import { asDeclared } from './mob_turned';
 
@@ -660,6 +660,8 @@ function moveOf(mob: Mob, which: MobAct | string): MobMove {
 /** ONE FRAME of a monster's move, seen from in front or from behind, with its pink edge (or `rim`). */
 /** A view a monster can be painted in: one of the game's two, or a side truly turned (`frontL`, `rearL`, `rear`, and a boss's four between: skin.ts PaintView). */
 export type MobView = Exclude<PaintView, never>;
+/** (the same, as art/mob_sides.ts names it) */
+export type SideView = MobView;
 /** The view a monster's pictures for one of the game's two are painted in (`trueBack`). */
 export function paintViewOf(mob: Mob, view: GameView): GameView | 'rear' {
   return view === 'back' && mob.trueBack ? 'rear' : view;

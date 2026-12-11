@@ -5,11 +5,12 @@
 // (attack), struck (reel) and their death, over onto their back (die).
 
 import { CARTERS_ON } from '../carters';
-import { makeCarterArt3 } from '../carters_moves';
+import { CARTER, makeCarterArt3 } from '../carters_moves';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeCarterArt3(),
+  make: () => declaredMob('carter', makeCarterArt3(), CARTER),
   // (measured off their stand as tests/act2_carter.test.ts measures it: the crown of the broad black hat, a little over the
   // knight's head, 33 game pixels; half their width at the body, broad in the cape and the long coat, their picture reaching
   // 29 to either side with the lash trailing behind)

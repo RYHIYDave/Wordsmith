@@ -21,7 +21,7 @@ import { ENEMY_RIM, FLAME } from './mkit';
 import { paintBits } from './new_mobs3';
 import type { Bit, Put } from './new_mobs3';
 import { stage } from './skin';
-import type { GameView, Stage } from './skin';
+import type { GameView, PaintView, Stage } from './skin';
 import type { V3 } from './skeleton';
 import { INK, OLDV, PULPG, SODDEN, inkSkin, leafSkin, oldLayers, rolledSkin } from './pair_skins';
 import type { Skin } from './skin';
@@ -824,7 +824,7 @@ function posed(which: string, t: number): { P: SrPose; bits: Bit[] } {
   }
   return { P, bits };
 }
-export function scraperPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function scraperPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   const st = stage(view, SR_CANVAS.ax, SR_CANVAS.ay, SR_CANVAS);
   const { P, bits } = posed(which, t);
   const lights = paintBits(st, bits, [P.x, P.y, P.z]);
@@ -843,7 +843,7 @@ function laid(px: Px, st: Stage, p: V3, col: string, size: number): void {
   for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) if (xi + dx >= 0 && yi + dy >= 0 && xi + dx < px.w && yi + dy < px.h) px.set(xi + dx, yi + dy, col);
 }
 /** The same frame as the game holds a figure (its pool of light behind it while it lives). */
-export function scraperFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function scraperFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(scraperPainted(which, t, view), which === 'dying' ? null : SR_AURA, SR_CANVAS.ax, SR_CANVAS.ay);
 }
 /** Where its forward (its own +x, one picture unit) goes on its picture, from in front or behind: for carrying it over the floor on a dev page. */
@@ -875,7 +875,12 @@ export function scraperLong(which: string): number {
 }
 /** THE SCRAPER, as the game holds a monster's pictures: its stand and walk; its claw snap the attack; the scour, the rush and its half of the Palimpsest (`strip`) its moves; struck; its death. */
 export function makeScraperArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  return { front: scraperSet('front'), back: scraperSet('back') };
+}
+/** Its pictures from one side (art/mob_sides.ts: `front` and `back` the game's two as ever; the others truly turned). */
+export function scraperSet(view: PaintView): AnimSet {
+  {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => scraperFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -901,5 +906,6 @@ export function makeScraperArt(): ActorArt {
       },
     };
   };
-  return { front: set('front'), back: set('back') };
+  return set(view);
+  }
 }

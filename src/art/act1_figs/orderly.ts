@@ -5,14 +5,15 @@
 
 import { ORDERLIES_ON } from '../orderlies';
 import { makeOrderlyArt3 } from '../orderlies_moves';
-import { GURNEY, GURNEY_CANVAS, ORDERLY_GURNEY, gurneyPainted, makeGurneyOrderlyArt } from '../action_f11_orderly';
+import { GURNEY, GURNEY_CANVAS, GURNEY_ORDERLY, ORDERLY_GURNEY, gurneyPainted, makeGurneyOrderlyArt } from '../action_f11_orderly';
 import { toSprite } from '../kit';
 import type { Sprite } from '../../engine/px';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
   // (and the mallet by Movement 9 and the gurney charge, behind ORDERLY_GURNEY: art/action_f11_orderly.ts, his yes, 2 Nov 2026)
-  make: () => (ORDERLY_GURNEY.on ? makeGurneyOrderlyArt() : makeOrderlyArt3()),
+  make: () => (ORDERLY_GURNEY.on ? declaredMob('orderly', makeGurneyOrderlyArt(), GURNEY_ORDERLY) : makeOrderlyArt3()),
   // (measured off their stand as tests/act2_orderly.test.ts measures it: the top of the cap over the floor point, half their width at the body)
   size: { top: 32, half: 12 },
   switches: [ORDERLIES_ON],

@@ -966,6 +966,8 @@ export const GRID = Math.sqrt(2 / 3);
  */
 export const TURN_SPIN = { toward: -45, sideL: -135, away: 135, sideR: 45 } as const;
 export type TurnView = keyof typeof TURN_SPIN | `turn${number}`;
+/** (the same four by name, as art/mob_sides.ts reads them) */
+export const TURN_OF: Readonly<Record<keyof typeof TURN_SPIN, number>> = TURN_SPIN;
 
 export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL' | TurnView): readonly [number, number, number] {
   if (view === 'side') return [p[0], -p[2], -p[1]];
