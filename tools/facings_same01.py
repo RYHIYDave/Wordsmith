@@ -33,6 +33,13 @@ def png(path):
 
 ALL = len(sys.argv) > 4 and sys.argv[4] == 'all'
 
+def rounded(v):
+    # (a light's place to a millionth of a pixel: the same picture painted on another machine may differ in the last digit of it)
+    if isinstance(v, float): return round(v, 6)
+    if isinstance(v, dict): return {k: rounded(x) for k, x in v.items()}
+    if isinstance(v, list): return [rounded(x) for x in v]
+    return v
+
 def frames(d, name):
     js = json.load(open(f'{d}/{name}.json')); sheets = {}
     at = js['at']; out = {}
@@ -42,7 +49,7 @@ def frames(d, name):
         s, x, y, w, h, part = js['frames'][idx]
         if s not in sheets: sheets[s] = png(f"{d}/{js['sheets'][s]}")
         W, H, px = sheets[s]
-        out[(side, lst, fr)] = (w, h, b''.join(px[((y+r)*W+x)*4:((y+r)*W+x+w)*4] for r in range(h)), json.dumps(js['parts'][part], sort_keys=True))
+        out[(side, lst, fr)] = (w, h, b''.join(px[((y+r)*W+x)*4:((y+r)*W+x+w)*4] for r in range(h)), json.dumps(rounded(js['parts'][part]), sort_keys=True))
     return out
 
 old, new, name = sys.argv[1:4]
