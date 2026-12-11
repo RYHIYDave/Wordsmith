@@ -1,5 +1,6 @@
 // THE GODOT PORT: FLOOR 4'S DIGGERS' BREACH, ITS FIGURES (docs/gameplay/cell_row_and_diggers_breach.md, 2f 15 and 16), baked into
-// godot/assets/monsters as the other figures are, from the front and the back (the game mirrors them for the other two):
+// godot/assets/monsters as the other figures are, from the front and the back (the game mirrors them for the other two; the lesser
+// fleshmancer from as many sides as render/monster_sides.ts declares him, each truly turned):
 //   node node_modules/tsx/dist/cli.mjs tools/godot_bake_breach_figs.ts [dead|fm|all]
 //     dead  the tide's dead (art/diggers_breach_figs.ts tideDead): `breachdead.json`, `breachdead-<n>.png`; its lists: idle, walk,
 //           attack, die, crawl (up out of the floor, as the floor's raised dead), out (stumbling out of the breach), heapOut (up out of
@@ -23,6 +24,10 @@ import { encodePng } from './png.mjs';
 import { makeHurlGolemArt, HURL, HURL_FROM, HURL_HIT } from '../src/art/action_f4_fx';
 import { RISE, RISE_CANVAS, RISE_FPS, dustedGolem, riseAura, riseFrame } from '../src/art/breach_golem';
 import { toSprite } from '../src/art/kit';
+import { turnedSet } from '../src/art/mob_turned';
+import { EIGHT_ORDER } from '../src/art/sides';
+import { FOUR_ORDER, sidesOf } from '../src/render/monster_sides';
+import type { WuSide } from '../src/art/warrior_up';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
@@ -124,7 +129,7 @@ function bake(name: string, lists: Sprite[][][], names: string[], fps: number[],
   fs.mkdirSync(BR, { recursive: true });
   const lj = path.join(BR, 'lists.json');
   const all = fs.existsSync(lj) ? JSON.parse(fs.readFileSync(lj, 'utf8')) : {};
-  all[name] = { sides: 2, lists: names.map((n, i) => ({ name: n, fps: fps[i] })) };
+  all[name] = { sides: lists.length, lists: names.map((n, i) => ({ name: n, fps: fps[i] })) };
   fs.writeFileSync(lj, JSON.stringify(all, null, 1) + '\n');
   console.log(`baked ${name}: ${frames.length} frames, ${sheets.length} sheets, ${(bytes / 1048576).toFixed(1)} MB of PNG (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
@@ -136,8 +141,11 @@ if (asked === 'dead' || asked === 'all') {
 if (asked === 'fm' || asked === 'all') {
   const names: string[] = [];
   const fps: number[] = [];
-  const lists = (['front', 'back'] as const).map((view) => {
-    const set = mobSet(BREACH_FM, view, 1);
+  // (THE MONSTERS' TRUE FACINGS: from as many sides as he is declared, render/monster_sides.ts; each other side truly turned, art/mob_turned.ts)
+  const n = sidesOf('breachfm');
+  const sides: readonly WuSide[] = n === 8 ? EIGHT_ORDER : n === 4 ? (FOUR_ORDER as readonly WuSide[]) : ['front', 'back'];
+  const lists = sides.map((view) => {
+    const set = view === 'front' || view === 'back' ? mobSet(BREACH_FM, view, 1) : turnedSet(BREACH_FM, view, 1);
     const c = set.clips;
     if (!names.length) {
       names.push('idle', 'walk');

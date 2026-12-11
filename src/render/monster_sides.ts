@@ -33,6 +33,8 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   stoker: 8,
   amalgam: 8,
   minifm: 8,
+  // (the lesser fleshmancer at the diggers' breach, floor 4: baked by tools/godot_bake_breach_figs.ts fm)
+  breachfm: 8,
 };
 
 /** A figure's four sides, in the order the game numbers them (godot/scripts/baked_figure.gd side_of). */
