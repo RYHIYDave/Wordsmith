@@ -243,6 +243,33 @@ func run(main, hero, dir: String) -> void:
 	await M._wait(0.2)
 	_line(carried and h.loadout.slots(0, "front")[0] == fw, "FLAME carried sideways out of the bag (a drag: %s) and let go on Strike's slot in front: %s" % [carried, str(h.loadout.slots(0, "front"))])
 	await _snap(dir, "r10_strike_set")
+	# --- A RUNE SET ON AN ATTACK, NONE OF IT HELD, STAYS IN THE BAG TO BE READ (his words, 10 Dec 2026, 21:40: “After a rune is
+	# slotted into an attack, it should always be in the rune lexicon so you can read the description of the rune regardless of if
+	# it’s in your bag or not.”): Twin, on Strike behind, the rest of it spent
+	loot.words[tw] = 0
+	inv._word = ""
+	rb.reset()
+	await M._wait(0.3)
+	var shown := _ids(rb._sections())
+	var tat: Vector2 = rb.tile_at(tw)
+	_line(not rb.held_ids().has(tw) and shown.has(tw) and rb.only_set(tw) and tat.x >= 0.0, "TWIN set on Strike and none held: not counted held, but in the bag all the same (faded, SET) (%s)" % ("shown" if shown.has(tw) else "not shown"))
+	await _snap(dir, "r11_set_rune_in_bag")
+	if tat.x >= 0.0:
+		at = tat + Vector2(12, 12) * 2.0
+		inv._pressed(at)
+		inv._released(at)
+		await M._wait(0.3)
+	_line(rb.card == tw and inv._word == "", "TWIN pressed: its card opens to be read (%s), nothing taken in hand ('%s')" % [rb.card, inv._word])
+	await _snap(dir, "r12_set_rune_card")
+	rb.card = ""
+	if tat.x >= 0.0:
+		inv._pressed(at)
+		rb.motion(at + Vector2(-30, 2))
+		var took: bool = inv._word == tw or inv._drag.get("moving", false)
+		inv._released(at + Vector2(-30, 2))
+		await M._wait(0.2)
+		_line(not took and h.loadout.slots(0, "behind")[0] == tw, "TWIN carried sideways: not taken out (still on Strike: %s)" % str(h.loadout.slots(0, "behind")))
+	rb.card = ""
 	inv._press("lex", null)
 	inv._press("close", null)
 	await M._wait(0.3)
@@ -252,6 +279,7 @@ func run(main, hero, dir: String) -> void:
 	await M._wait(0.5)
 	await _snap(dir, "s01_stone")
 	_line(inv.wsmith == "meld" and inv._rb_on == "panel" and inv.meld_in == [null, null], "his half melding: the stone, the bag on the gear screen's half (%s)" % inv._rb_on)
+	_line(not _ids(rb._sections()).has("twin"), "beside the wordsmith, Twin (set on Strike, none held) is not in the bag: only what can be laid in the meld")
 	inv._ms_lay("fire")
 	await M._wait(0.6)
 	await _snap(dir, "s02_flame_in")
