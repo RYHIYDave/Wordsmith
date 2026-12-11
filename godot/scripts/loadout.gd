@@ -39,6 +39,11 @@ var fresh := {}
 ## the sides on which an open move lost a slot ({"front": true}), and the words that came out of them, back to his words.
 var closed := {}
 var came_back: Array = []
+## THREE RINGS THAT CHANGE THE HOLD (hold_rings.gd, OFF until his yes): for the moment of a ring's blow, move 1 is the ring's move
+## with its one word in front and behind, its numbers made bigger: {id, attr, w, boost}; null at every other moment, and always
+## with the switch off.
+var hold_ring = null
+var _hold_ring_r = null
 
 
 ## His level, and whether the ring is lit: the slots there are now. A slot that opens is empty; none is ever taken away.
@@ -176,29 +181,39 @@ func take(i: int, side: String, k: int) -> String:
 
 ## The words in front of move `i` (game.ts fronts): what the blow itself carries.
 func fronts(i: int) -> Array:
+	if i == 1 and hold_ring != null:
+		return [hold_ring["w"]]
 	return front[i].filter(func(w): return w != null)
 
 
 ## The words behind move `i`.
 func behinds(i: int) -> Array:
+	if i == 1 and hold_ring != null:
+		return [hold_ring["w"]]
 	return behind[i].filter(func(w): return w != null)
 
 
 ## WORDMELDING: the words in front of move `i` as the fight's rules and looks go by them (game.ts fronts; melds.ts withParts): each
 ## melded word and after it its two words; a ranked word as its word. (`fronts` is the words as they are set: the screens'.)
 func wfronts(i: int) -> Array:
+	if i == 1 and hold_ring != null:
+		return Words.with_parts([hold_ring["w"]])
 	r(i)
 	return Words.with_parts(eff[i]["front"] if eff[i] != null else front[i])
 
 
 ## The same of the words behind move `i`.
 func wbehinds(i: int) -> Array:
+	if i == 1 and hold_ring != null:
+		return Words.with_parts([hold_ring["w"]])
 	r(i)
 	return Words.with_parts(eff[i]["behind"] if eff[i] != null else behind[i])
 
 
 ## Whether move `i` carries word `w` on either side.
 func has(i: int, w: String) -> bool:
+	if i == 1 and hold_ring != null:
+		return hold_ring["w"] == w
 	return front[i].has(w) or behind[i].has(w)
 
 
@@ -233,6 +248,12 @@ var grows: Array = ["", "", ""]
 
 
 func r(i: int) -> Dictionary:
+	# (THREE RINGS THAT CHANGE THE HOLD: the ring's move with its word, for the moment of its blow)
+	if i == 1 and hold_ring != null:
+		if _hold_ring_r == null:
+			var hw: String = hold_ring["w"]
+			_hold_ring_r = Words.resolve(str(hold_ring["id"]), [hw], [hw], _d, str(hold_ring["attr"]), limit, {"boost": float(hold_ring["boost"])})
+		return _hold_ring_r
 	if _r[i] == null:
 		var none := func(_w): return null
 		var by: String = cls if str(grows[i]) == "" else str(grows[i])

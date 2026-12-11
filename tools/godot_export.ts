@@ -41,7 +41,9 @@ gameSwitches();
 const seed = Number(process.argv[2] ?? 1) >>> 0;
 const depth = Math.max(1, Number(process.argv[3] ?? 1) | 0);
 // (WS_OUT_SUFFIX: written beside the floor as it is, godot/assets/floor<N><suffix>: the remade floors, game/levels2.ts)
-const OUT = `godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}`;
+// (WS_OUT_NAME: A FLOOR LAID NEW ON EACH VISIT, godot/scripts/new_floor.gd: one of the floor's other layings, written under a name of
+// its own, godot/assets/<name> (floor1v4_n1, ...), the rest as WS_OUT_SUFFIX says: tools/godot_new_floors.mjs)
+const OUT = process.env.WS_OUT_NAME ? `godot/assets/${process.env.WS_OUT_NAME}` : `godot/assets/floor${depth}${process.env.WS_OUT_SUFFIX ?? ""}`;
 // (THE PRISON'S FLOORS OPENED UP, game/open_rooms.ts: WS_OPEN_ROOMS=1 WS_OUT_SUFFIX=v4, floors 1, 3, 4 and 5 laid with bigger rooms
 // and fewer hallways, written as floor<N>v4. Floors 3 to 5 are longer floors as their v3 are (WS_LONGER): their pay held against
 // today's floor, their boss and their own as today, as v3's. Floor 1 is its remade floor (WS_LEVELS2=1), its boss as its v2's)

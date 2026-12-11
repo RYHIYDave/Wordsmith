@@ -179,7 +179,7 @@ func _fetch_lairs() -> void:
 
 ## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
 func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> void:
-	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(preload("res://scripts/packed.gd").text(path))
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json"))
 	_defs = data["defs"]
 	_info = info
@@ -768,13 +768,14 @@ func may_step(tx: int, ty: int, dx: int, dy: int) -> bool:
 	return map.step.is_empty() or map.may_overlap(tx, ty, tx + dx, ty + dy)
 
 
-## Whether `a` sees `b`: every tile on the line between them is open ground (not a shut door: game/doors.ts).
+## Whether `a` sees `b`: every tile on the line between them is open ground (not a shut door: game/doors.ts); with SHOTS OVER THE
+## GAPS on (floor_map.gd SHOOT_OVER), open water and the drop are seen over, both ways.
 func sees(a: Vector2, b: Vector2) -> bool:
 	var d := b - a
 	var n := int(ceil(d.length() * 4.0))
 	for i in range(1, n):
 		var p := a + d * (float(i) / n)
-		if not map.open_at(floori(p.x), floori(p.y)):
+		if not map.sight_at(floori(p.x), floori(p.y)):
 			return false
 	return true
 
@@ -883,9 +884,10 @@ func flow_dir(at: Vector2, field = null) -> Vector2:
 	return to.normalized() if to.length() > 1e-6 else Vector2.ZERO
 
 
-## Ground the flow goes over: the walk grid, less a shut door.
+## Ground the flow goes over: the walk grid, less a shut door (and, on the Fen's walkways remade, less their tiles near their
+## edges: floor_map.gd `nav`, act1/f10_walkways.gd).
 func _pass(i: int) -> bool:
-	return map.walk[i] != 0 and map.shut[i] == 0
+	return map.walk[i] != 0 and map.shut[i] == 0 and (map.nav.is_empty() or map.nav[i] != 0)
 
 
 ## Something loosed at the hero from monster `from`, the way `dir` on the floor: an arrow (0.2 round), one of the Warden's
@@ -1116,7 +1118,10 @@ func _fly(dt: float) -> void:
 			a["left"] = 0.0
 		FoeHigh.fly(self, a, p0, p)
 		var walls: bool = a.get("walls", false) and p.x >= 0.0 and p.y >= 0.0 and p.x < map.w and p.y < map.h
-		var gone: bool = a["left"] <= 0.0 or (not map.open_at(floori(p.x), floori(p.y)) and not walls)
+		# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, an arrow, a bolt or a great arrow flies on over open water and the
+		# drop, as his own do; a spear comes down at the water's edge, as before)
+		var flown: bool = map.open_at(floori(p.x), floori(p.y)) if a.has("spear") else map.sight_at(floori(p.x), floori(p.y))
+		var gone: bool = a["left"] <= 0.0 or (not flown and not walls)
 		if not gone and not a["hit"] and hero.alive and p.distance_to(hero.world) <= a["r"] + HERO_R:
 			# (with its monster's words, from a second back along its flight: game.ts updateProjectiles, hurtHero's (ox, oy))
 			var by: Dictionary = a["by"]

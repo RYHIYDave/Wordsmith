@@ -19,6 +19,7 @@ const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 ## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
 ## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
@@ -108,6 +109,10 @@ func _process(dt: float) -> void:
 	# (the start screen, or the class cards, over everything: nothing of the game's own answers)
 	if main._title != null or main._cards != null:
 		return
+	# (THE AD REVIVE's question up, or its ad: nothing of the map's or the pause panel's answers: ad_revive.gd)
+	if main.get("_revive") != null and main._revive.up():
+		queue_redraw()
+		return
 	# (a press that closed a panel lets the game go on the frame after, so that it is not a blow as well)
 	if _resume_at >= 0 and Engine.get_process_frames() > _resume_at:
 		_resume_at = -1
@@ -188,6 +193,8 @@ func _input(e: InputEvent) -> void:
 		return
 	if main == null or main.hero == null or (inv != null and inv.visible):
 		return
+	if main.get("_revive") != null and main._revive.up():
+		return
 	var p: Vector2 = (e.position - position) / 2.0
 	if open == "pause" and audio:
 		audio_press(p)
@@ -244,6 +251,59 @@ func _press(what: String) -> void:
 				main._touch.flip_mouse_aim()
 		"turn":
 			main.flip_turn()
+		"pass":
+			var sh = main.get("shop")
+			if sh != null and sh.pass_for_sale() and sh.busy == "":
+				_click()
+				sh.buy(sh.PASS)
+		"swipehold":
+			main.flip_swipehold()
+
+
+## THE "NO ADS" PASS in the pause panel (ad_revive.gd, shop.gd PASS): with the ad revive on and a store to buy from.
+func _pass_shown() -> bool:
+	var sh = main.get("shop") if main != null else null
+	return main != null and main.get("_revive") != null and sh != null and sh.on and sh.pass_on
+
+
+## Its row: NO-ADS PASS and its price, a padlock-free plain button with the pass's mark (the friend's cyan, as the revive it
+## gives); WAIT... while it is bought; bought, YOURS, and nothing to press; the store not reached, said in it.
+func _pass_button(r: Rect2) -> void:
+	var sh = main.get("shop")
+	var x := r.position.x
+	var y := r.position.y
+	var w := r.size.x
+	var h := r.size.y
+	var label := "NO-ADS PASS: %s" % sh.price(sh.PASS)
+	var col: Color = T["accent"]
+	if sh.has_pass():
+		label = "NO-ADS PASS: YOURS"
+		col = T["dim"]
+		_box(x, y, w, h, T["bg"], T["edge"])
+	elif sh.busy == sh.PASS:
+		label = "WAIT..."
+		col = T["dim"]
+		_box(x, y, w, h, T["bg"], T["edge"])
+	else:
+		_hits.append([r, "pass"])
+		if sh.why != "" and sh.busy == "":
+			label = "STORE NOT REACHED: TRY AGAIN"
+		var hot := r.has_point((get_viewport().get_mouse_position() - position) / 2.0)
+		_box(x, y, w, h, T["hot"] if hot else T["accentBg2"], T["accent"] if hot else T["accentLo"])
+	var tw := PF.width(label, "normal")
+	var sx := x + floorf((w - tw - 14.0) / 2.0)
+	var ty := y + floorf((h - 8.0) / 2.0) + 1.0
+	# (the pass's mark: a small screen with an ad's play sign in it, struck through: the ad gone)
+	_rect(sx, ty - 1, 11, 1, col)
+	_rect(sx, ty + 6, 11, 1, col)
+	_rect(sx, ty - 1, 1, 8, col)
+	_rect(sx + 10, ty - 1, 1, 8, col)
+	for i in 5:
+		_rect(sx + 4, ty + 0.5 + i, mini(i, 4 - i) + 1, 1, col)
+	var strike: Color = T["bad"] if not sh.has_pass() else col
+	for i in 11:
+		_rect(sx + i, ty - 1 + floorf(i * 0.7), 1, 2, strike)
+	_text(label, sx + 14.0, ty, T["text"] if col == T["accent"] else col)
 
 
 # --- the game's drawing kit (ui/ui.ts), in game pixels, as hud.gd has it ---
@@ -654,6 +714,21 @@ func _large(W: float, H: float) -> void:
 	_text("tap to close" if main._touch != null and main._touch.on else "click or M to close", floorf(W / 2.0), ly - 9, T["dim"], {"align": "center", "font": "small", "shadow": ink})
 
 
+## (SWIPE+HOLD on, his try switch: swipe_hold.gd) The table's EVADE row two: the swipe, Space or A let go quickly the ROLL; the
+## swipe kept down, Space or A held, the swipe move. Off, the table as it was.
+func _swipehold_help(help: Array) -> Array:
+	if not SwipeHold.on:
+		return help
+	var out: Array = []
+	for r in help:
+		if r[0] == "EVADE":
+			out.append(["ROLL", r[1]])
+			out.append(["EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
+		else:
+			out.append(r)
+	return out
+
+
 ## panels.ts drawPause: the game held; the controls as a short table; RESUME and the sound.
 func _pause(W: float, H: float) -> void:
 	if audio:
@@ -663,7 +738,7 @@ func _pause(W: float, H: float) -> void:
 	# drawPause, `opt.aim` and `turn` with a finger only; its buttons taller and its table a phone's)
 	var touch: bool = main._touch != null and main._touch.on
 	var bh := 18.0 if touch else 13.0
-	var help: Array = HELP_PAD if main.pad_live else (HELP_TOUCH if touch else HELP)
+	var help: Array = _swipehold_help(HELP_PAD if main.pad_live else (HELP_TOUCH if touch else HELP))
 	var key_w := 0.0
 	var val_w := 0.0
 	for r in help:
@@ -674,7 +749,12 @@ func _pause(W: float, H: float) -> void:
 	# (PLAY UPRIGHT taken out at his word: main.gd UPRIGHT_ON; the aim's row alone over the three)
 	# (AUTO AIM WITH A MOUSE: on a computer the ATTACKS switch too, its own two ways: touch.gd mouse_aim)
 	var rows: int = (2 if main.UPRIGHT_ON else 1) if touch else (1 if main._touch != null and not main.pad_live else 0)
-	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * rows)
+	# (THE "NO ADS" PASS, with the ad revive on and a store to buy from: a row of its own over the rest: ad_revive.gd, shop.gd PASS)
+	var pass_row := _pass_shown()
+	if pass_row:
+		rows += 1
+	# (HIS TRY SWITCH, TRY: SWIPE+HOLD, over them all, with a finger, a mouse or a controller: swipe_hold.gd, main.gd flip_swipehold)
+	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + 1))
 	var px := floorf((W - pw) / 2.0)
 	var py := maxf(3.0, floorf((H - ph) / 2.0))
 	var bw := floorf((pw - 16) / 3.0)
@@ -695,18 +775,28 @@ func _pause(W: float, H: float) -> void:
 		_text(r[1], tx + key_w, y, T["text"], {"font": "small"})
 		y += 7
 	_hits = [[Rect2(px + 6, by, bw, bh), "resume"], [Rect2(px + 8 + bw, by, bw, bh), "sound"], [Rect2(px + 10 + bw * 2, by, bw, bh), "quit"]]
+	var top := ly
 	if touch:
 		var ay := ly - bh - 3
+		top = ay
 		_hits.append([Rect2(px + 6, ay, pw - 12, bh), "aim"])
 		_button(px + 6, ay, pw - 12, bh, main._touch.label())
 		if main.UPRIGHT_ON:
 			var ty := ay - bh - 3
+			top = ty
 			_hits.append([Rect2(px + 6, ty, pw - 12, bh), "turn"])
 			_button(px + 6, ty, pw - 12, bh, main.turn_label())
 	elif main._touch != null and not main.pad_live:
 		var ay := ly - bh - 3
+		top = ay
 		_hits.append([Rect2(px + 6, ay, pw - 12, bh), "maim"])
 		_button(px + 6, ay, pw - 12, bh, main._touch.mouse_label())
+	if pass_row:
+		_pass_button(Rect2(px + 6, top - bh - 3, pw - 12, bh))
+	# (the TRY row over them all, the pass's row too when it is shown: rows counts it)
+	var sy := ly - (bh + 3) * (rows + 1)
+	_hits.append([Rect2(px + 6, sy, pw - 12, bh), "swipehold"])
+	_button(px + 6, sy, pw - 12, bh, SwipeHold.label())
 	_button(px + 6, by, bw, bh, "Resume", false, true)
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)

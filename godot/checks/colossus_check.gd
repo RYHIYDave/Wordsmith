@@ -24,6 +24,16 @@ static func _line(name: String, ok: bool, what: String) -> void:
 	print("BOSS10 %02d %s %s: %s" % [_n, name, "ok" if ok else "WRONG", what])
 
 
+## The cult's obelisks on his stone put out, as the quest line has them put out (act1/pillars.gd), where they stand.
+static func _siege_out(M) -> void:
+	var q6 = M.get("quest610")
+	var P = q6.get("pillars") if q6 != null else null
+	if P == null or not is_instance_valid(P):
+		return
+	for p in P.pillars:
+		p["lit"] = false
+
+
 static func _boss(M):
 	for m in M._monsters.list:
 		if is_instance_valid(m) and m.boss:
@@ -225,8 +235,12 @@ static func run(M, h, dir: String) -> void:
 				seen[k] = true
 				for d in shots3[k]:
 					pending.append([t + float(d), "%s_%.1f" % [k.substr(9), d]])
-		# (his eye struck at rest, once the rest is seen)
-		if not hit_ok and seen.size() >= 3 and f.eye == null and b.h2.reachable(b):
+		# (his eye struck at rest, once the rest is seen; the siege broken first: while one of the cult's obelisks burns, his ward turns
+		# every blow, act1/colossus.gd absorbs, the quest line's pillars, act1/pillars.gd)
+		var all3: bool = want3.all(func(k): return seen.has(k))
+		if not hit_ok and all3:
+			_siege_out(M)
+		if not hit_ok and all3 and not f.shielded and f.eye == null and b.h2.reachable(b):
 			b.hurt(50.0)
 			await M._wait(0.12)
 			hit_ok = not f.struck.is_empty() and b.life < life0

@@ -13,6 +13,7 @@
 extends Node2D
 
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
+const F10Walk := preload("res://scripts/act1/f10_walkways.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 ## (THE DOOR WORDS: Chains, Siege, Toll and Crown burned into the Rim's door, more of their encounters on that level)
 const DoorWords := preload("res://scripts/door_words.gd")
@@ -45,6 +46,7 @@ const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
+const NewFloor := preload("res://scripts/new_floor.gd")
 ## (the checks: the Bells made on an endless level whatever its luck, by this seed; less, the level's own luck)
 var bells_seed := -1
 const Fx := preload("res://scripts/fx.gd")
@@ -737,6 +739,8 @@ var _companions = null
 var _foe = null
 ## (the small map top right, the large one and the pause panel: minimap.gd)
 var _mini
+## (THE AD REVIVE, ad_revive.gd: made only with its switch on; else null)
+var _revive = null
 var _veil: ColorRect
 var _curtain: ColorRect
 var _going := false
@@ -802,6 +806,17 @@ const BOSS_WORDS_EACH_VISIT := true
 ## dealt where: shuffle_visit.gd lay; `visit_mdata`, the monsters as dealt)
 var visit_place := ""
 var visit_seed := -1
+## A FLOOR LAID NEW ON EACH VISIT (new_floor.gd; the queue's card "Lay a floor's map new on each visit (later)", his words, 3 Dec 2026:
+## “If the monsters and chests can be done easily that would be nice, then add the floors changing to the list for later”; the plan:
+## docs/design/floor_each_visit.md): each time he comes onto a floor, its map itself one of its several layings made as the game is
+## built (tools/godot_new_floors.mjs, assets/newfloor/layouts.json), by the visit's own number; the floor that laying while he is on
+## it, and kept with the visit in the save. PICTURES FIRST: off until his yes. Off, every floor is laid from today's files, as today.
+## `--newfloor=1` (or `=0`) for a run.
+## ON for floors 1 to 3 at his yes to the maps, 11 Dec 2026: “Yes, on; keep going (Recommended)”; `--newfloor=0` turns it off for a run.
+## Floors 4 and 5's layings in the list too (the same day, “keep going”): with it on, they are laid one of four as floors 1 to 3 are.
+static var NEW_FLOOR := true
+## (the visit's number drawn as he came onto the floor, before its files were read: the packs are dealt by the same: -1, none)
+var _visit_early := -1
 var visit_next := -1
 var visit_keep := {}
 var visit_lay := {}
@@ -979,6 +994,12 @@ static func any_longer() -> bool:
 ## The name a place's files go by: "floor3v4" for a Prison floor opened up while OPEN_ROOMS is on, "floor7v3" for a longer floor
 ## while its switch is on, "floor7v2" for a remade floor while LEVELS2 is on, else the place's own.
 static func files_of(where: String) -> String:
+	# (A FLOOR LAID NEW ON EACH VISIT: the laying picked for this visit, named after today's files: new_floor.gd)
+	return NewFloor.files(where, _files_today(where))
+
+
+## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
+static func _files_today(where: String) -> String:
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
 	if where.begins_with("floor") and where.substr(5).is_valid_int() and open_rooms_on(int(where.substr(5))):
@@ -1231,6 +1252,10 @@ func _ready() -> void:
 		longer_arg.append(int(n))
 	# (THE PRISON'S FLOORS OPENED UP: `--openrooms=1`, floors 1, 3, 4 and 5 laid with bigger rooms and fewer hallways for a run)
 	open_rooms_arg = _arg("openrooms") == "1"
+	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
+	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: `--shape_cantor=0/1`, its switch off or on for a run)
+	preload("res://scripts/boss_shapes.gd").read_args(_arg)
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
 	if _arg("foreman") == "1":
 		load("res://scripts/act1/foreman.gd").FOREMAN = true
@@ -1238,6 +1263,8 @@ func _ready() -> void:
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
 	city_town_clear_arg = _arg("citytownclear") == "1"
+	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
+	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
 	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
 	city_moments_stair_arg = _arg("citystair") == "1"
@@ -1251,6 +1278,15 @@ func _ready() -> void:
 	Words.slots_later_arg = int(_arg("slotslater")) if _arg("slotslater") != "" else -1
 	# (the checks written for the Warrior's Whirlwind give him its talent; `--whirl1`, his one-spin Whirl as he starts: talents.gd)
 	preload("res://scripts/talents.gd").checks_whirlwind = _arg("shots") != "" and _arg("whirl1") == ""
+	# (SWIPE+HOLD AND THE PLAIN ROLL, off till he has tried it on his phone and said yes: `--swipehold=1` on for a run, `=0` off:
+	# swipe_hold.gd; the trees read again with it, its talents in them)
+	# (HIS TRY SWITCH in the pause panel, kept with the device: as he left it; the checks are not held to a choice kept on this
+	# machine by an earlier one, and `--swipehold` is over it)
+	var sh_on: bool = preload("res://scripts/swipe_hold.gd").at_start(_arg("swipehold"), _arg("shots") != "")
+	if _arg("swipehold") != "" or sh_on:
+		preload("res://scripts/swipe_hold.gd").on = sh_on
+		preload("res://scripts/talents.gd").D = {}
+		preload("res://scripts/talents.gd")._b2_tree = {}
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -1277,6 +1313,9 @@ func _ready() -> void:
 	# (THE THREE DEFENCES, on at his yes: `--defence=0` to run without them: loot.gd DEFENCE_LAYERS)
 	if _arg("defence") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_LAYERS = false
+	# (THREE RINGS THAT CHANGE THE HOLD, OFF until his yes to the pictures: `--holdrings=1` turns them on for a run: hold_rings.gd)
+	if _arg("holdrings") != "":
+		preload("res://scripts/hold_rings.gd").ON = _arg("holdrings") == "1"
 	# (THE FIFTEEN OF THE THREE DEFENCES, on at his yes: `--defuniques=0` to run without them dropping: loot.gd DEFENCE_UNIQUES)
 	if _arg("defuniques") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_UNIQUES = false
@@ -1299,6 +1338,9 @@ func _ready() -> void:
 		preload("res://scripts/fx_cloud.gd").ON = _arg("clouds2") == "1"
 	if _arg("defart") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_ART = false
+	# (THE FIRST BURN, TAUGHT AT THE ARMOURER: `--burntut=1` on for a run, `=0` off: loot.gd BURN_TUT, off till his yes to the pictures)
+	if _arg("burntut") != "":
+		Loot.BURN_TUT = _arg("burntut") == "1"
 	# (HIS CURSE THROWN, on at his yes to its pictures: `--curse=round` to run without it: heroes/warlock.gd CURSE_RANGED)
 	if _arg("curse") == "round":
 		preload("res://scripts/heroes/warlock.gd").CURSE_RANGED = false
@@ -1321,6 +1363,9 @@ func _ready() -> void:
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
+	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
+	if _arg("shootover") != "":
+		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -1372,6 +1417,12 @@ func _ready() -> void:
 	mini.hud = hud
 	layer.add_child(mini)
 	_mini = mini
+	# (THE AD REVIVE, off till his yes to its pictures: ad_revive.gd AD_REVIVE; `--adrevive=1` on for a run. Off, nothing of it made)
+	if preload("res://scripts/ad_revive.gd").switched(self):
+		_revive = preload("res://scripts/ad_revive.gd").new()
+		_revive.main = self
+		_revive.hud = hud
+		layer.add_child(_revive)
 	# (TOUCH, for a phone: the stick, the thumb's taps, holds and swipes; touches on the screen's own things as presses)
 	if _touch == null:
 		_touch = preload("res://scripts/touch.gd").new()
@@ -1447,7 +1498,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
@@ -1833,7 +1884,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv]:
+	for c in [_hud, _mini, _inv, _revive]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -1866,6 +1917,44 @@ func flip_limit() -> void:
 	loot.set_limit("cooldown" if loot.limit == "mana" else "mana")
 	save_now()
 	sfx.play("click")
+
+
+## HIS TRY SWITCH, TRY: SWIPE+HOLD in the pause panel (swipe_hold.gd; his pick, 11 Dec 2026: “Yes, add a try switch
+## (Recommended)”): turned at once and kept with the device. All the switch rules follows it as it is read: the gesture (touch.gd),
+## A and Space (pad.gd, hero.gd), the roll (roll.gd), the HUD's and the guide's words; the trees are read again, the stones in them or
+## not. A STONE TAKEN, THE SWITCH TURNED OFF: it sleeps (talents.gd asleep): kept in his list, out of the tree, doing nothing, and its
+## point free to spend meanwhile; turned on again it is back, if a point is still free for it, else it goes and the point stays where
+## he put it. No point is ever lost.
+func flip_swipehold() -> void:
+	var SH := preload("res://scripts/swipe_hold.gd")
+	set_swipehold(not SH.on)
+	SH.keep(SH.on)
+	sfx.play("click")
+
+
+func set_swipehold(v: bool) -> void:
+	var SH := preload("res://scripts/swipe_hold.gd")
+	var Tal := preload("res://scripts/talents.gd")
+	SH.on = v
+	Tal.D = {}
+	Tal._b2_tree = {}
+	Tal.ready_up()
+	if _touch != null:
+		_touch._release_all()
+		_touch._swipehold = null
+		_touch._last_flick = {}
+	if _pad != null:
+		_pad._a.reset()
+	if hero != null:
+		hero._space.reset()
+		hero.auto_roll = Vector2.INF
+		if hero.roll != null:
+			hero.roll.stop()
+		var was: Array = hero.talents.duplicate()
+		hero.talents = Tal.clean(hero.cls, loot.talent_level(), hero.talents)
+		hero.talents_changed()
+		if hero.talents != was:
+			save_now()
 
 
 ## THE PAUSE PANEL'S THIRD BUTTON (main.ts: "End run", or for a test hero "Leave"): back to the start screen. A hero of one's own is
@@ -2050,9 +2139,6 @@ func _build(where: String, arrive: String) -> void:
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
 	place = where
-	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
-	if where == "floor1":
-		_gate = _floor1_gate()
 	# (A FLOOR'S PACKS LAID ANEW EACH VISIT: no visit's number while he is anywhere but a floor; the saved one good only for the first
 	# place laid after the game is brought back)
 	visit_place = ""
@@ -2061,6 +2147,17 @@ func _build(where: String, arrive: String) -> void:
 	visit_mdata = {}
 	_visit_kept = visit_keep
 	visit_keep = {}
+	# (A FLOOR LAID NEW ON EACH VISIT: which of the floor's layings this visit is, by the visit's own number, before anything of it is
+	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
+	_visit_early = -1
+	NewFloor.pick = {}
+	if NewFloor.on and where.begins_with("floor"):
+		_visit_early = _visit_seed_for(where)
+		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
+		NewFloor.enter(where, _files_today(where), _visit_early, kept)
+	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
+	if where == "floor1":
+		_gate = _floor1_gate()
 	hero.in_town = is_home(where)
 	# (ENDLESS MODE: in town he is on no endless level; the waypoint takes him back to the one he reached)
 	if not where.begins_with("floor") and where != "final":
@@ -2082,8 +2179,11 @@ func _build(where: String, arrive: String) -> void:
 	var gates: int = AltarRooms.gates_for(self, where)
 	if gates > 0:
 		map.grow_south(AltarRooms.band_rows(gates, map.w))
+	# (THE FEN'S WALKWAYS REMADE, floor 10, its switch on: their ground laid before anything sizes itself by the floor:
+	# act1/f10_walkways.gd)
+	F10Walk.lay(map, dir)
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
-	var ground := GroundArt.new(dir if FileAccess.file_exists(dir + "/ground.json") else TOWN_DIR)
+	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR)
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
 	if is_home(where):
 		# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the Armourer's and the Mystic's shelves anew if he has gained a level since
@@ -2176,6 +2276,8 @@ func _build(where: String, arrive: String) -> void:
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
+		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
+		F10Walk.dress(self, look, look_flats, dir)
 
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -2291,10 +2393,10 @@ func _build(where: String, arrive: String) -> void:
 				monsters.strength = {"life": 1.0, "boss": 1.0, "dmg": 1.0, "xp": 1.0, "words": []}
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
-		var mdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/monsters.json"))
+		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
-			visit_seed = _visit_seed_for(where)
+			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
 			visit_place = where
 			# (NEW KINDS AND NEW WORDS EACH VISIT: the words found at this level, as grow_packs reckons it: an endless level's, the floor's)
 			var roll := {}
@@ -2358,7 +2460,7 @@ func _build(where: String, arrive: String) -> void:
 		# (THE BOTTOM OF THE SHAFT: its arena's rules, its round, its way back up: final_arena.gd)
 		arena = null
 		if where == "final":
-			final_data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+			final_data = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
 			var R: Dictionary = final_data["round"]
 			var c := Vector2(float(R["cx"]), float(R["cy"]))
 			var reach := float(R["floor"])
@@ -2416,7 +2518,7 @@ func _build(where: String, arrive: String) -> void:
 	# the vault's key: cell_row.gd lay_floor)
 	cell_row = null
 	if where == "floor2" and files_of(where) != where and CellRow.look_on(self):
-		var lj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		var lj = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
 		if lj is Dictionary and lj.has("cellRow"):
 			cell_row = CellRow.new()
 			cell_row.name = "CellRow"
@@ -2426,7 +2528,7 @@ func _build(where: String, arrive: String) -> void:
 	# heap, the tide, the strongbox: diggers_breach.gd lay_floor)
 	breach = null
 	if where == "floor4" and files_of(where) != where and DiggersBreach.look_on(self):
-		var bj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/layout.json"))
+		var bj = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
 		if bj is Dictionary and bj.get("breach") is Dictionary:
 			breach = DiggersBreach.new()
 			breach.name = "DiggersBreach"
@@ -2981,7 +3083,9 @@ func _input(event: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
-		_fallen(dt)
+		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
+		if _revive == null or not _revive.holds(dt):
+			_fallen(dt)
 	# (DELVE DEEPER: the record stone's ask, waiting for its second press)
 	# (THE UNIQUE WEAPON IN HIS HAND drawn as itself: hero.gd dress)
 	if hero != null and loot != null and not hero.arts.is_empty():
@@ -3066,7 +3170,7 @@ func go_down() -> void:
 		next_endless()
 		return
 	var next := "floor%d" % (map.depth + 1)
-	if not FileAccess.file_exists("res://assets/" + next + "/layout.json"):
+	if not preload("res://scripts/packed.gd").has("res://assets/" + next + "/layout.json"):
 		loot.say("The stairs go down into the dark. (Floor %d is not in the Godot version yet.)" % (map.depth + 1))
 		return
 	go_to(next, "down")
@@ -4608,6 +4712,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_defence.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THREE RINGS THAT CHANGE THE HOLD: --only=holdrings, check_hold_rings.gd)
+	if _arg("only") == "holdrings":
+		await preload("res://scripts/check_hold_rings.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (BOSSES HIT HARDER, hero.gd BOSS_HIT_HARDER: --only=bosshit, the rule checked; bosshitfight, the test run; bosshitfilm, the film)
 	if _arg("only") == "bosshit":
 		await preload("res://scripts/check_boss_hit.gd").new().run(self, hero, dir)
@@ -4626,6 +4735,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (BOSSES BY THEIR PROFILES, boss_fear.gd BOSS_FEAR: --only=bossprofile --boss=<kind>, the profile fight run; bossprofilefilm, the film)
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: --only=shape_cantor; check_boss_shapes.gd)
+	if _arg("only").begins_with("shape_"):
+		await preload("res://scripts/check_boss_shapes.gd").new().run(self, hero, dir, _arg("only").substr(6))
+		get_tree().quit()
+		return
 	if _arg("only") == "bossprofile":
 		await preload("res://scripts/check_boss_profile.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -4637,6 +4751,22 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
 	if _arg("only") == "bossfearlife":
 		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
+	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "swipehold":
+		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "swipeholdfilm":
+		await preload("res://scripts/check_swipehold.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HIS TRY SWITCH, TRY: SWIPE+HOLD in the pause panel: --only=swipetry, check_swipehold.gd try_switch; best with --phone=1266x585
+	# --touch=1, its pictures a phone's)
+	if _arg("only") == "swipetry":
+		await preload("res://scripts/check_swipehold.gd").new().try_switch(self, hero, dir)
 		get_tree().quit()
 		return
 	# (DEFENCE IN EVERY TREE: --only=deftal --deftal=1, check_deftal.gd)
@@ -4967,6 +5097,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (A FLOOR LAID NEW ON EACH VISIT: check_new_floor.gd, its switch off and on; --shots=<dir> for its pictures)
+	if _arg("only") == "newfloor":
+		await load("res://scripts/check_new_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE PRISON'S FLOORS OPENED UP: check_open_rooms.gd, with --openrooms=1 [--film=1])
 	if _arg("only") == "openrooms":
 		await load("res://scripts/check_open_rooms.gd").new().run(self, hero, dir)
@@ -5000,6 +5135,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE HEROES FOR SALE: check_paid.gd, the cards with the shop's stand-in)
 	if _arg("only") == "paid":
 		await preload("res://scripts/check_paid.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE AD REVIVE: check_adrevive.gd, the ad a stand-in; with --adrevive=1 (or 0, the switch off) --ad=fake --shop=fake)
+	if _arg("only") == "adrevive":
+		await preload("res://scripts/check_adrevive.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE IPHONE SHOP: check_iosshop.gd, Apple's side a stand-in; with --shop=fake --iosshop=1 for the cards' picture)
@@ -5164,6 +5304,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_city_more.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
+	if _arg("only") == "f10walk":
+		await load("res://scripts/check_f10walk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY TOWN CLEARED, CITY_TOWN_CLEAR: check_city_town.gd)
 	if _arg("only") == "citytown":
 		await preload("res://scripts/check_city_town.gd").new().run(self, hero, dir)
@@ -5239,6 +5384,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_muster_quest.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
+	if _arg("only") == "burntut":
+		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)
 	if _arg("only") == "firstmeld":
 		await preload("res://scripts/check_first_meld.gd").new().run(self, hero, dir)
@@ -5283,6 +5433,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_quest1620.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: its proof, with the switch off and on, and its pictures: check_shoot_over.gd)
+	if _arg("only") == "shootover":
+		await preload("res://scripts/check_shoot_over.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
 	if _arg("only") == "questguard":
 		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
@@ -5296,6 +5451,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SKILL TREES: --only=talents: check_talents.gd)
 	if _arg("only") == "talents":
 		await preload("res://scripts/check_talents.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE, the Story chat's: --only=uniquetexts: check_unique_texts.gd)
+	if _arg("only") == "uniquetexts":
+		await load("res://scripts/check_unique_texts.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE STORY CHAT'S MOVE AND TALENT TEXTS: --only=textsin: check_texts_in.gd)
@@ -10008,6 +10168,20 @@ func _fallen(dt: float) -> void:
 	var press := _fell_for > 0.4 and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("interact") or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE))
 	if _fell_for >= FALL_SEEN or press:
 		_mini.show_panel("death")
+
+
+## THE AD REVIVE (ad_revive.gd): as its question comes up, the save as this fall will leave it (as _fallen writes it: a Normal hero
+## as he will wake, a Hardcore hero gone, counted among the fallen), so that closing the game on the question, or while the ad plays,
+## is the fall and not a way round it. Got back up, the run is saved again as it stands (save_now).
+func revive_hold_save() -> void:
+	if not saving:
+		return
+	var w := will_wake()
+	if not w:
+		deaths += 1
+	Save.write(self, wake_save() if w else null)
+	if not w:
+		deaths -= 1
 
 
 ## What the screen says (ui/panels.ts drawDeath): its title, its rows, its line of what it cost or what is kept, its button.

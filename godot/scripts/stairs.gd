@@ -173,8 +173,8 @@ func _make_pictures() -> void:
 		_still.visible = true
 		return
 	if _film_sheet == null:
-		_film_sheet = load(DIR + look.place + "_stair.png")
-		var pics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + look.place + "_stair_pics.json"))
+		_film_sheet = preload("res://scripts/packed.gd").pic(DIR + look.place + "_stair.png")
+		var pics: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(DIR + look.place + "_stair_pics.json"))
 		for k in pics:
 			var p: Array = pics[k]
 			_film_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}

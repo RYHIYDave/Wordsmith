@@ -9,6 +9,8 @@
 ## another iPhone, or before a reinstall, is theirs again; one refunded is not).
 ## BUY: Apple's own purchase sheet; bought, the hero is the player's, then the purchase is finished. RESTORE: Apple asked to bring
 ## the account's purchases to this iPhone (its sign-in may come up), then what it owns asked again.
+##   THE "NO ADS" PASS (shop.gd PASS, `no_ads`, non-consumable): sold, bought, finished and restored as a hero is, with the ad revive
+## switched on only (shop.gd sold(), sells()); off, Apple is never asked about it.
 extends RefCounted
 
 const PLUGIN := "IOSInAppPurchase"
@@ -37,9 +39,9 @@ func start(s, k = null) -> bool:
 	return true
 
 
-## (every product sold: shop.gd PRODUCTS)
+## (every product sold: shop.gd PRODUCTS, and the "no ads" pass with the ad revive on: shop.gd sold())
 func _products() -> Array:
-	return shop.PRODUCTS.keys()
+	return shop.sold()
 
 
 func _ok(data: Dictionary) -> bool:
@@ -69,7 +71,7 @@ func _on_prices(data: Dictionary) -> void:
 	for p in data.get("products", []):
 		var id := str(p.get("id", ""))
 		var price := str(p.get("displayPrice", ""))
-		if shop.PRODUCTS.has(id) and price != "":
+		if shop.sells(id) and price != "":
 			shop.prices[shop.class_of(id)] = price
 	shop.changed.emit()
 
@@ -83,7 +85,7 @@ func _on_owned(data: Dictionary) -> void:
 		return
 	var mine: Array = []
 	for id in data.get("productIDs", []):
-		if shop.PRODUCTS.has(str(id)):
+		if shop.sells(str(id)):
 			mine.append(shop.class_of(str(id)))
 	var back: Array = shop._owned_now(mine, _restoring)
 	if _restoring:
@@ -95,7 +97,7 @@ func _on_owned(data: Dictionary) -> void:
 func _on_purchase(data: Dictionary) -> void:
 	var r := str(data.get("result", ""))
 	var id := str(data.get("productID", ""))
-	var sold: bool = shop.PRODUCTS.has(id)
+	var sold: bool = shop.sells(id)
 	var cls: String = shop.class_of(id) if sold else ""
 	if r == "success":
 		if sold:

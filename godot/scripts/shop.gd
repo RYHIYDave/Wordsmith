@@ -15,7 +15,13 @@
 ##   IOS_SHOP: OFF until his yes to the picture of the cards with RESTORE (pictures first); off, the iPhone is as before, every hero
 ## free. `--iosshop=1` (or `0`) for a run; with `--shop=fake` the stand-in shop is then the iPhone's, Apple's side played by a
 ## stand-in (fake_storekit.gd).
+##   THE "NO ADS" PASS (`no_ads`, $2.99, bought once, kept for good): with it the ad revive (ad_revive.gd) gets him back up without an
+## ad, still once per floor. His pick, 10 Dec 2026: "$2.99 (Recommended)". Sold only with the ad revive switched on (ad_revive.gd
+## AD_REVIVE, or `--adrevive=1`): off, Google Play and the App Store are never asked about it, and the shop is as before. On both
+## stores; the iPhone's RESTORE brings it back too.
 extends Node
+
+const AdRevive := preload("res://scripts/ad_revive.gd")
 
 ## (what is owned, or the prices, changed: the cards drawn again)
 signal changed
@@ -32,6 +38,10 @@ const PRODUCTS := {
 	"hero_tinkerer": "tinkerer",
 	"hero_brawler": "brawler",
 }
+## THE "NO ADS" PASS: its product id, the same in the Play Console and in App Store Connect (one-time, non-consumable), and what is
+## kept as owned when it is bought; and its price until the store gives its own.
+const PASS := "no_ads"
+const PASS_PRICE := "$2.99"
 ## (the price shown until Google Play gives its own, in the player's money)
 const PRICE := "$0.99"
 const KEEP := "user://owned.cfg"
@@ -60,6 +70,8 @@ var ios := false
 var restoring := false
 ## (the stand-in shop of the checks)
 var fake := false
+## (the "no ads" pass sold: the ad revive switched on, ad_revive.gd)
+var pass_on := false
 ## (Google Play: play_shop.gd, on Android with the billing plugin; else null)
 var play = null
 ## (the App Store: apple_shop.gd, on the iPhone with the StoreKit plugin, IOS_SHOP on; else null)
@@ -68,6 +80,8 @@ var apple = null
 
 ## The product id of a class (as set up in the Play Console, Monetize, In-app products, and in App Store Connect).
 static func product(cls: String) -> String:
+	if cls == PASS:
+		return PASS
 	for id in PRODUCTS:
 		if PRODUCTS[id] == cls:
 			return id
@@ -78,12 +92,36 @@ static func class_of(product_id: String) -> String:
 	return str(PRODUCTS.get(product_id, product_id.trim_prefix("hero_")))
 
 
+## Every product id the stores are asked about: the heroes, and the "no ads" pass with the ad revive on.
+func sold() -> Array:
+	var out: Array = PRODUCTS.keys()
+	if pass_on:
+		out.append(PASS)
+	return out
+
+
+## Whether a product id is one of ours (sold()).
+func sells(product_id: String) -> bool:
+	return PRODUCTS.has(product_id) or (pass_on and product_id == PASS)
+
+
+## Whether the "no ads" pass is the player's (sold, and bought).
+func has_pass() -> bool:
+	return pass_on and owned.has(PASS)
+
+
+## Whether the pass can be bought now: a store to buy from, sold, and not yet the player's.
+func pass_for_sale() -> bool:
+	return on and pass_on and not owned.has(PASS)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load()
 	var main = get_parent()
 	var args: bool = use_args and main != null and main.has_method("_arg")
 	var want: bool = PAID_HEROES or (args and main._arg("paid") == "1")
+	pass_on = AdRevive.switched(main if args else null)
 	ios = IOS_SHOP
 	if args and main._arg("iosshop") != "":
 		ios = main._arg("iosshop") == "1"
@@ -133,12 +171,12 @@ func locked(cls: String) -> bool:
 
 
 func price(cls: String) -> String:
-	return str(prices.get(cls, PRICE))
+	return str(prices.get(cls, PASS_PRICE if cls == PASS else PRICE))
 
 
 ## Buy a class: Google Play's purchase sheet comes up; the cards hear `bought` (or `changed`, if it was let go) when it is done.
 func buy(cls: String) -> void:
-	if not locked(cls) or busy != "":
+	if not (locked(cls) or (cls == PASS and pass_for_sale())) or busy != "":
 		return
 	busy = cls
 	why = ""
@@ -186,7 +224,7 @@ func _restored(ok: bool, back: Array) -> void:
 	elif back.is_empty():
 		said = "Restored. There was nothing more to bring back."
 	else:
-		said = "Restored: %s." % ", ".join(back.map(func(c): return "the " + c.capitalize()))
+		said = "Restored: %s." % ", ".join(back.map(func(c): return "the no-ads pass" if c == PASS else "the " + c.capitalize()))
 	changed.emit()
 
 

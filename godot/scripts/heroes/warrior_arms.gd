@@ -237,7 +237,8 @@ func _step_axes(dt: float) -> void:
 			var stp := minf(0.25, travel)
 			travel -= stp
 			var n := Vector2(float(p["x"]) + v.x / sp * stp, float(p["y"]) + v.y / sp * stp)
-			if not h._clear(n.x, n.y):
+			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, his axe flies over open water and the drop: hero.gd shot_clear)
+			if not h.shot_clear(n.x, n.y):
 				# (what he throws may meet a sealed door, and open it; his axe, meeting a wall on its way out, turns back to him; on
 				# its way back it flies over)
 				if h.doors != null:

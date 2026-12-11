@@ -406,6 +406,17 @@ const DUST_WAIT := 2.75
 ## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
 static var FIRST_MELD := true
 var meld_taught := false
+## THE FIRST BURN, TAUGHT AT THE ARMOURER (burn_tut.gd; his words, 10 Dec 2026, 22:17: “I’d like one of the earlier quests, maybe
+## the armorer’s first quest with the stoker, to give a crafting tutorial.  I don’t want to force the player to burn the word they get
+## for completing the task, but I do want the game to show the player that you can burn a word onto an item.”): the furnace's quest
+## rewarded, the armourer gives his word as ever and with it a plain (white) weapon of the hero's own kind (burn_tut_piece); then the
+## game shows how a word is burned onto gear: the inventory opened (guide.gd its banner, hud.gd its button lit), a word pressed, a
+## piece pressed, what it could become pointed out, BURN IT pointed at, and it ends there, pressed or not. SKIP at every step. Shown
+## once a save (`burn_tut`, saved "burnTut"). OFF until his yes to the pictures (pictures first); `--burntut=1` (or 0) for a run.
+## ON at his yes to the pictures, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--burntut=0` turns it off for a run.
+static var BURN_TUT := true
+## ("" not begun; "due" the plain weapon given and the lesson waiting; "done" shown through, skipped or ended)
+var burn_tut := ""
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false
 ## THE CHAINED RARE: the floors of the story whose chained rare he has beaten; there he is never chained again (chained_rare.gd).
@@ -542,6 +553,8 @@ func _ready() -> void:
 	_depths = data.get("split", {}).get("depths", [])
 	_full_rares = data.get("fullRares", {})
 	_uniques = data.get("uniques", {})
+	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE: unique_texts.gd reads the tune its numbers come from)
+	preload("res://scripts/unique_texts.gd").D = _uniques
 	_value = data.get("value", {})
 	shops = data["shops"]
 	_vendors = data.get("vendors", {})
@@ -567,6 +580,8 @@ func _ready() -> void:
 	# (and the words kept beside them, Greed and the door words, melds52.json `extra`)
 	for id in Melds52.T()["order"] + Melds52.T().get("extra", {}).keys():
 		_words["color"][id] = Melds52.T()["color"][id]
+	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
+	preload("res://scripts/hold_rings.gd").install(self)
 	for s in EQUIP:
 		gear[s] = null
 	gear["mainhand"] = data["starter"].duplicate(true)
@@ -920,6 +935,8 @@ func on_kill(m) -> void:
 				if it != null:
 					_drop("gear", _scatter(at), it["icon"], {"item": it})
 					sfx.play("rare", linear_to_db(0.9))
+		# (THREE RINGS THAT CHANGE THE HOLD, with its switch on: a roll of their own, one kill in five: hold_rings.gd drop)
+		preload("res://scripts/hold_rings.gd").drop(self, at)
 		_orb(at)
 		return
 	if other != null:
@@ -2710,8 +2727,58 @@ func armourer_hand_in() -> bool:
 		gain_word(quest_text["word"], false)
 		sfx.play("rare")
 		_giver_says("armourer", quest_text["reward"])
+		# (THE FIRST BURN: and a plain weapon of his own kind, to be shown how a word is burned onto it: burn_tut.gd)
+		if burn_tut_starts():
+			burn_tut_give()
 		return true
 	return false
+
+
+## (THE FIRST BURN) Does the lesson begin at this hand-in: the switch on, never shown to this save, and not for a test hero, in the
+## practice room or on an endless level (no story there, as the guide has it).
+func burn_tut_starts() -> bool:
+	if not BURN_TUT or burn_tut != "" or main == null:
+		return false
+	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
+
+
+## (THE FIRST BURN) Is the lesson waiting to be shown?
+func burn_tut_due() -> bool:
+	return BURN_TUT and burn_tut == "due" and main != null and int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
+
+
+## (THE FIRST BURN) Seen through, skipped, or ended at BURN IT: never shown again to this save.
+func burn_tut_end() -> void:
+	if burn_tut == "due":
+		burn_tut = "done"
+
+
+## (THE FIRST BURN) The plain weapon the armourer gives: a white piece of the hero's own kind (own_kind: the Warrior's made his axe or
+## hammer, for_him) from what the game rolls about where he stands (floor 3 at least), else the one he started with. Marked `tutor`,
+## so the lesson knows it again (kept with it in the save).
+func burn_tut_piece() -> Dictionary:
+	var by: Array = _lists_at(clampi(maxi(3, _tp()), 1, 20))
+	var kind := own_kind()
+	var of: Array = (by[0] as Array).filter(func(it): return str(it.get("slot", "")) == "mainhand" and str(it.get("kind", "")) == kind and int(it.get("affixes", 0)) == 0)
+	var it: Dictionary = (of.pick_random() as Dictionary).duplicate(true) if not of.is_empty() else (_starters.get(cls, {}) as Dictionary).duplicate(true)
+	if it.is_empty():
+		return {}
+	it = for_him(it)
+	it["tutor"] = true
+	return it
+
+
+## (THE FIRST BURN) The plain weapon given: into the bag, or, the bag full, laid at his feet; the lesson waits.
+func burn_tut_give() -> void:
+	var it := burn_tut_piece()
+	burn_tut = "due"
+	if it.is_empty():
+		return
+	if bag.size() < BAG:
+		bag.append(it)
+	elif hero != null:
+		lay_item(hero.world, it)
+	say("You receive a plain %s." % str(it["name"]).to_upper(), RARITY_COLOR[0])
 
 
 ## The crank's gear taken up where the Stoker fell (game.ts furnaceGearTaken); the crank turned with it and the furnace
@@ -3093,6 +3160,8 @@ func sell(i: int) -> void:
 	if i < 0 or i >= bag.size():
 		return
 	var it: Dictionary = bag[i]
+	# (THREE RINGS THAT CHANGE THE HOLD: a ring sold gives back the words in it first: hold_rings.gd)
+	preload("res://scripts/hold_rings.gd").on_sold(self, it)
 	var n := sell_value(it)
 	bag.remove_at(i)
 	gold += n

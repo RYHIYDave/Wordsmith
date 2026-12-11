@@ -1,7 +1,10 @@
 // Entry point: builds the art, then runs the frame loop that ties input, rules, drawing and
 // interface together.
 
-import { LOOKOUT_ART } from './game/longer_floors';
+import { LONGER, LOOKOUT_ART } from './game/longer_floors';
+import { LEVELS2 } from './game/levels2';
+import { CELL_ROW } from './game/cell_row_way';
+import { OPEN_ROOMS } from './game/open_rooms';
 import { TEMPLE_DOOR } from './art/temple_door';
 import { STORIES } from './game/stories';
 import { LAIR_STORY } from './art/lair_story';
@@ -3623,6 +3626,9 @@ function start(carried: unknown, hot: HotHook | undefined): void {
     topsCache: TOPS_CACHE,
     /** (LONGER, floor 7) THE LEDGE ROAD'S LOOKOUTS' LOOK's switch (game/longer_floors.ts), for the Godot port's recording of their views. */
     lookoutArt: LOOKOUT_ART,
+    /** (A FLOOR LAID NEW ON EACH VISIT, the Godot port: tools/godot_new_floors.mjs) the map-maker's switches the Godot game lays its floors
+     * with (game/open_rooms.ts, longer_floors.ts, levels2.ts, cell_row_way.ts), put on for the recording of another laying of a floor. */
+    mapSwitches: { openRooms: OPEN_ROOMS, longer: LONGER, levels2: LEVELS2, cellRow: CELL_ROW },
     /** THE NEXT VERSION'S LOOKS, each off until he has seen it (his pictures: tools/scenarios/looks_next.mjs). */
     looks: { BODIES, ALTAR_GOES, DRESS_EDGES, PINE_PATH, F8F9_FIX, F9_LAIRS },
     /** The level-up choice opens by itself in a quiet moment. Tests that need an uninterrupted fight switch this off. */

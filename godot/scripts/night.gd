@@ -58,6 +58,7 @@ const FX_DIR := "res://assets/fx/"
 
 ## The night of place `place` laid over its look's data (look.gd _ready): its dark, its vignette, its daylight's holes and glows.
 static func fall(place: String, data: Dictionary) -> void:
+	place = preload("res://scripts/new_floor.gd").base_of(place)
 	if not on or not PLACES.has(place):
 		return
 	# (by day, the gate solid wood all the same: no light through it)
@@ -141,16 +142,19 @@ static func glass(place: String, sheet: Texture2D, pics: Dictionary) -> Texture2
 
 ## The moon's blue multiplied over all of place `place` (but its fires) at night, or null.
 static func grade(place: String):
+	place = preload("res://scripts/new_floor.gd").base_of(place)
 	return PLACES[place].get("grade") if now() and PLACES.has(place) else null
 
 
 ## The tint for place `place`'s pictures of light (added over it), or null: as by day.
 static func moon(place: String):
+	place = preload("res://scripts/new_floor.gd").base_of(place)
 	return PLACES[place]["moon"] if now() and PLACES.has(place) else null
 
 
 ## (the town) the way out through the gate, as seen at night: its tint, or null.
 static func beyond(place: String):
+	place = preload("res://scripts/new_floor.gd").base_of(place)
 	return PLACES[place].get("beyond") if now() and PLACES.has(place) else null
 
 

@@ -76,6 +76,10 @@ var land = null
 var fence = null
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
+## (floor 10, THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, its switch on: the walkways' ground, what his step along them goes
+## by (hero.gd _slide); and the tiles the monsters' flow goes over (monsters.gd _pass), all walkable ground where it is empty)
+var walkways = null
+var nav := PackedByteArray()
 ## (floor 10, THE SWAMP COLOSSUS'S STONE: its middle {cx, cy}, the world point; and the landing on the boss's ground the hero is
 ## carried across to it from {x, y}: game/act1_layout.ts. Null elsewhere.)
 var stone = null
@@ -90,9 +94,9 @@ var captain = null
 
 func _init(path: String) -> void:
 	var land_path := path.get_base_dir() + "/land.json"
-	if FileAccess.file_exists(land_path):
-		land = JSON.parse_string(FileAccess.get_file_as_string(land_path))
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if preload("res://scripts/packed.gd").has(land_path):
+		land = JSON.parse_string(preload("res://scripts/packed.gd").text(land_path))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(path))
 	depth = int(data["depth"])
 	map_seed = int(data["seed"])
 	w = int(data["w"])
@@ -111,6 +115,9 @@ func _init(path: String) -> void:
 	if data.get("step") is Array:
 		step = _bytes(data["step"])
 	walk = _bytes(data["walk"]) if data["walk"] != null else _floor_grid()
+	# (SHOTS OVER THE GAPS: the game's own open grid, for the water it opens to sight: water_open)
+	if data.get("open") is Array:
+		water_open = _bytes(data["open"])
 	start = Vector2(data["start"]["x"], data["start"]["y"])
 	if data["start"].has("fx"):
 		start_face = Vector2(data["start"]["fx"], data["start"]["fy"])
@@ -174,6 +181,8 @@ func grow_south(rows: int) -> void:
 		stair.resize(stair.size() + n)
 	if not step.is_empty():
 		step.resize(step.size() + n)
+	if _gaps_made:
+		gap.resize(gap.size() + n)
 	h += rows
 
 
@@ -196,6 +205,186 @@ func passable(tx: int, ty: int) -> bool:
 func open_at(tx: int, ty: int) -> bool:
 	var t := tile(tx, ty)
 	return (t == FLOOR or t == PIT) and shut[ty * w + tx] == 0
+
+
+## SHOTS OVER THE GAPS (SHOOT_OVER). His words, 11 Dec 2026, 07:04: “Allow projectiles or targeted abilities to be shot over flat
+## “invisible” walls like from one island to another in level 10, or over a canyons cliff in level 7.  Allow players to swipe over
+## them as well.  And see enemies on the other side.”
+## A GAP holds back a body but is no wall: a pit (the fen's water by its islands, the Ledge Road's drop by the trail, the Undercity's
+## cistern), the open water or drop past it (a WALL tile in the grid, but painted as water or as the drop: no floor within GAP_FLOOR
+## tiles of it, a pit within GAP_PIT: game/act1_layout.ts makes a pit of the water and the drop within 3 tiles of floor, and leaves
+## the rest WALL), a river's and a race's water (a WALL tile the game's own open grid opens to sight: the Pinewood's river, the
+## Millrace's river and race: game/water.ts LEAP_WATER, on in the game), and the half tiles cut corner to corner at a gap's edge.
+## With it on:
+##   - sight goes over a gap (sight.gd, monsters.gd sees: the hero sees an enemy on the far side and may aim at it, and the monsters
+##     see him, fair both ways);
+##   - what the hero sends flying goes over a gap (heroes/kit.gd, warrior_arms.gd: hero.gd shot_clear), and so do the monsters'
+##     arrows, bolts and great arrows (monsters.gd _fly);
+##   - a swipe that leaps (the Lunge, the blinks and leaps of _reach_point) lands across a gap where he sees ground he may stand on
+##     within its reach, and otherwise short of it, on the near side; the Ranger's roll goes over a gap the same way, or stops at its
+##     edge (heroes/ranger.gd). No move ever ends with him standing in a gap.
+## A real wall (a WALL tile with floor near it, a shut door, a solid prop) holds everything as before. OFF until he has seen its
+## pictures; `--shootover=1` turns it on for a run (check_shoot_over.gd, `--only=shootover`). With it off nothing here is made and
+## nothing goes otherwise.
+## ON at his yes to the films, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--shootover=0` turns it off for a run.
+static var SHOOT_OVER := true
+const GAP_FLOOR := 3
+const GAP_PIT := 5
+## (1: a gap WALL tile, the open water or drop past the pits; 2: a half tile cut corner to corner at a gap's edge. Made the first
+## time it is asked for, with SHOOT_OVER on: _make_gaps)
+var gap := PackedByteArray()
+var _gaps_made := false
+## (whether the floor has raised or sunken ground: flies keeps the rules of height only there)
+var _ledges := false
+
+
+## Whether sight and shots pass a tile: open ground (open_at), and with SHOOT_OVER on a gap of open water or drop too.
+func sight_at(tx: int, ty: int) -> bool:
+	if open_at(tx, ty):
+		return true
+	if not SHOOT_OVER or tx < 0 or ty < 0 or tx >= w or ty >= h:
+		return false
+	if not _gaps_made:
+		_make_gaps()
+	return gap[ty * w + tx] == 1
+
+
+## Whether a tile is one a shot flies over though no body stands on it (SHOOT_OVER): a pit, a gap, a cut tile at a gap's edge.
+func over_at(tx: int, ty: int) -> bool:
+	if tx < 0 or ty < 0 or tx >= w or ty >= h:
+		return false
+	if not _gaps_made:
+		_make_gaps()
+	var i := ty * w + tx
+	return shut[i] == 0 and (tiles[i] == PIT or gap[i] != 0)
+
+
+## Whether something flying of radius `r` may be at (x, y) (SHOOT_OVER): as a body may (fits), and over the gaps too.
+func flies(x: float, y: float, r: float) -> bool:
+	if fits(x, y, r):
+		return true
+	if not SHOOT_OVER:
+		return false
+	if not _gaps_made:
+		_make_gaps()
+	if fence != null and not fence.call(x, y, r):
+		return false
+	var hx := floori(x)
+	var hy := floori(y)
+	# (the rules of height are a body's, and only a ledge's are kept: a pit's corner is flown past, and from over a gap any floor
+	# beside it is flown onto)
+	var stepped := _ledges and not over_at(hx, hy)
+	for ty in range(floori(y - r), floori(y + r) + 1):
+		for tx in range(floori(x - r), floori(x + r) + 1):
+			if tx < 0 or ty < 0 or tx >= w or ty >= h:
+				return false
+			if over_at(tx, ty):
+				continue
+			var i := ty * w + tx
+			if shut[i] == 1:
+				return false
+			var c := int(cut[i]) if i < cut.size() else 0
+			if c != 0:
+				if body_in_wall(c, tx, ty, x, y, r) or (tiles[i] != FLOOR and tx == hx and ty == hy):
+					return false
+				continue
+			if walk[i] == 0:
+				return false
+			if stepped and not may_overlap(hx, hy, tx, ty):
+				return false
+	return true
+
+
+## THE GAPS (SHOOT_OVER): the distance of every tile from the nearest floor and from the nearest pit, counted in tiles each way and
+## corner to corner (as game/act1_layout.ts nearFloor counts it); a WALL tile far enough from floor and near enough a pit is open water
+## or drop. Then a river's and a race's water (water_open); then the cut tiles beside any of them.
+func _make_gaps() -> void:
+	_gaps_made = true
+	gap.resize(w * h)
+	gap.fill(0)
+	var n := w * h
+	_ledges = false
+	for v in height:
+		if v != 0:
+			_ledges = true
+			break
+	var any_pit := false
+	for i in n:
+		if tiles[i] == PIT:
+			any_pit = true
+			break
+	if any_pit:
+		var to_floor := _chebyshev(FLOOR)
+		var to_pit := _chebyshev(PIT)
+		for i in n:
+			if tiles[i] == WALL and to_floor[i] > GAP_FLOOR and to_pit[i] <= GAP_PIT:
+				gap[i] = 1
+	for i in mini(n, water_open.size()):
+		if tiles[i] == WALL and water_open[i] == 1:
+			gap[i] = 1
+	if cut.is_empty():
+		return
+	for i in n:
+		if cut[i] == 0 or gap[i] != 0:
+			continue
+		var tx := i % w
+		var ty := i / w
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var x: int = tx + dx
+				var y: int = ty + dy
+				if x < 0 or y < 0 or x >= w or y >= h:
+					continue
+				var j := y * w + x
+				if tiles[j] == PIT or gap[j] == 1:
+					gap[i] = 2
+	return
+
+
+## (THE GAPS: the game's own open grid as the layout has it (tools/godot_export.ts `open`): what sight, shots and what flies pass
+## over. Only its WALL tiles are read, the water of a river and a race (game/water.ts markWater); empty where the layout has none)
+var water_open := PackedByteArray()
+
+
+## How far every tile is from the nearest tile of kind `kind`, each way and corner to corner, to GAP_PIT + 2 at most.
+func _chebyshev(kind: int) -> PackedInt32Array:
+	var n := w * h
+	var far := GAP_PIT + 2
+	var d := PackedInt32Array()
+	d.resize(n)
+	for i in n:
+		d[i] = 0 if tiles[i] == kind else far
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var v := d[i]
+			if v == 0:
+				continue
+			if x > 0:
+				v = mini(v, d[i - 1] + 1)
+			if y > 0:
+				v = mini(v, d[i - w] + 1)
+				if x > 0:
+					v = mini(v, d[i - w - 1] + 1)
+				if x + 1 < w:
+					v = mini(v, d[i - w + 1] + 1)
+			d[i] = v
+	for y in range(h - 1, -1, -1):
+		for x in range(w - 1, -1, -1):
+			var i := y * w + x
+			var v := d[i]
+			if v == 0:
+				continue
+			if x + 1 < w:
+				v = mini(v, d[i + 1] + 1)
+			if y + 1 < h:
+				v = mini(v, d[i + w] + 1)
+				if x + 1 < w:
+					v = mini(v, d[i + w + 1] + 1)
+				if x > 0:
+					v = mini(v, d[i + w - 1] + 1)
+			d[i] = v
+	return d
 
 
 ## Whether a tile is the stone either side of a door.

@@ -1,6 +1,7 @@
 ## WHAT THE HERO HAS SEEN (game.ts updateVision): ten times a second, 180 rays out from him to 11 tiles (TUNE.sightRadius), a
 ## step of 0.3 at a time; every tile a ray touches is in sight now and has been seen; a ray stops at a tile that is not open
-## ground (a wall, a shut door: FloorMap.open_at). What has been seen stays seen while he is on the floor.
+## ground (a wall, a shut door: FloorMap.open_at; with SHOOT_OVER on, a gap is seen over: FloorMap.sight_at). What has been seen
+## stays seen while he is on the floor.
 ##   - The place's look shows each of its things once the tile it waits on has been seen (look.gd `reveal`: the tile is the
 ##     renderer's own, read off it by tools/godot_record.mjs).
 ##   - A monster is drawn while its tile is in sight now (game.ts Monster.seen).
@@ -77,7 +78,8 @@ func _look() -> void:
 				if explored[idx] == 0:
 					explored[idx] = 1
 					fresh.append(idx)
-			if not map.open_at(tx, ty):
+			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, sight goes on over open water and the drop)
+			if not map.sight_at(tx, ty):
 				break
 			s += STEP
 	if look != null and not fresh.is_empty():

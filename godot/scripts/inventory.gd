@@ -41,6 +41,7 @@ extends Control
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
+const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: which of a move's numbers grow with which attribute)
@@ -48,6 +49,12 @@ const AttrTint := preload("res://scripts/attr_tint.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
 ## (THE FIRST MELD: the guide's pointer, drawn as it is on the flask)
 const Guide := preload("res://scripts/guide.gd")
+## THE FIRST BURN, TAUGHT AT THE ARMOURER (loot.gd BURN_TUT): its steps on this screen and their pointer (burn_tut.gd); where the card
+## shows what a word could become on a piece, and the card itself, as last drawn (_draw_reading), for its pointer
+const BurnTut := preload("res://scripts/burn_tut.gd")
+var _bt  # burn_tut.gd
+var _bt_could := Rect2()
+var _bt_card := Rect2()
 ## (his yes to the mock-up, 23 Nov 2026: “Build both in the game (Recommended)”)
 const RUNE_BAG := {"on": true}
 var _rb  # rune_bag.gd
@@ -178,6 +185,9 @@ var _tabs: Array = []
 var _done := Rect2()
 var _slots: Array = []   # {r, i, side, k, word}
 var _plates: Array = []  # a Rect2 for each move, null for one not open
+## THREE RINGS THAT CHANGE THE HOLD (hold_rings.gd, OFF until his yes): THE RING line on the ATTACKS page while he wears one: {it,
+## slot, plate, buttons: [[Rect2, action, label]]}; {} with none worn or the switch off.
+var _ring := {}
 var _nums: Array = []
 var _caps: Array = []
 var _pouch: Array = []   # {r, w, bare, stone}
@@ -214,6 +224,7 @@ func _ready() -> void:
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
 	_ms = MeldStone.new(self)
+	_bt = BurnTut.new(self)
 	visible = false
 	if not InputMap.has_action("inventory"):
 		InputMap.add_action("inventory")
@@ -284,6 +295,9 @@ func toggle() -> void:
 		wsmith = ""
 		svc = ""
 		_fm_closed()
+		# (THE FIRST BURN: closed at BURN IT, it is over; before it, it waits)
+		if _bt != null:
+			_bt.closed()
 		# (THE CLICK THAT CLOSED IT IS NO BLOW: his “pressing DONE in the inventory screen also inputs an attack when it closes”,
 		# 28 Nov 2026; DONE, a shop's or a service's close, as CONTINUE on the start screen: main.gd _drop_held_clicks)
 		if main != null:
@@ -425,6 +439,18 @@ func _pressed(at: Vector2) -> void:
 			_press("word", c["w"])
 			_drag = {"word": c["w"], "from": null, "at": at, "moving": false, "was": was}
 			return
+	# (THREE RINGS THAT CHANGE THE HOLD: THE RING's socket, its plate and its buttons)
+	if not _ring.is_empty():
+		if _ring["slot"].has_point(at):
+			_press("ring", null)
+			return
+		if _ring["plate"].has_point(at):
+			_press("ring_read", null)
+			return
+		for b in _ring["buttons"]:
+			if b[0].has_point(at):
+				_press(b[1], null)
+				return
 	for c in _slots:
 		if c["r"].has_point(at):
 			var there = _set_in(c)
@@ -634,6 +660,8 @@ func _target_at(at: Vector2) -> Dictionary:
 	for c in _slots:
 		if c["r"].grow_individual(2.0 * K, 3.0 * K, 2.0 * K, 3.0 * K).has_point(at):
 			return {"kind": "slot", "i": c["i"], "side": c["side"], "k": c["k"], "r": c["r"]}
+	if not _ring.is_empty() and (_ring["slot"] as Rect2).grow(2.0 * K).has_point(at):
+		return {"kind": "ring", "r": _ring["slot"]}
 	for c in _cells:
 		if c["item"] != null and c["r"].grow(K).has_point(at):
 			return {"kind": "piece", "where": c["where"], "r": c["r"]}
@@ -675,6 +703,8 @@ func _press(action: String, arg) -> void:
 			else:
 				_look = null
 				_say("Pick a word first, or drag it here" if loot.spare() > 0 else "No spare words")
+		"ring", "ring_read", "ring_one", "ring_all", "ring_empty":
+			_ring_press(action)
 		"plate":
 			# a move is pressed: it is the one read out (a word in hand stays in hand)
 			_focus = arg
@@ -735,6 +765,9 @@ func _press(action: String, arg) -> void:
 				_burned()
 		"no":
 			_pending = {}
+		"bt_next", "bt_skip", "bt_end", "bt_box":
+			# (THE FIRST BURN: its box's buttons, burn_tut.gd)
+			_bt.press(action)
 		"buy":
 			loot.buy(shop, arg)
 		"buyback":
@@ -977,6 +1010,9 @@ func _drop(w: String, to: Dictionary) -> void:
 		if why == "":
 			_word = ""
 		return
+	if to["kind"] == "ring":
+		_ring_load(w, 1)
+		return
 	if to["kind"] == "slot":
 		var why := place(to["i"], to["side"], to["k"], w)
 		if why != "":
@@ -991,6 +1027,132 @@ func _drop(w: String, to: Dictionary) -> void:
 		_say(bad)
 		return
 	_pending = {"word": w, "where": to["where"]}
+
+
+# --- THREE RINGS THAT CHANGE THE HOLD (hold_rings.gd): THE RING line on the ATTACKS page ---
+
+const HoldRings := preload("res://scripts/hold_rings.gd")
+
+
+## The hold ring he wears (the one the hold goes to), with the switch on; else null.
+func _hold_ring():
+	if not HoldRings.ON or hero.rings == null:
+		return null
+	return hero.rings.worn()
+
+
+## A press of THE RING's: its socket (a word in hand, one of it in; none, the ring read out), its plate, +1, ALL, EMPTY.
+func _ring_press(action: String) -> void:
+	_focus = 3
+	_look = null
+	_result = {}
+	if _ring.is_empty():
+		return
+	var it = _ring["it"]
+	var held: String = str(it["hold"]["w"])
+	match action:
+		"ring":
+			if _word != "":
+				_ring_load(_word, 1)
+		"ring_one", "ring_all":
+			var w: String = _word if _word != "" else held
+			if w == "":
+				_say("Pick a word first, or drag it here" if loot.spare() > 0 else "No spare words")
+				return
+			_ring_load(w, 1 if action == "ring_one" else 9999)
+		"ring_empty":
+			var n: int = hero.rings.empty(it)
+			_say(("%d back to your words" % n) if n > 0 else "The ring is empty")
+			hero.loadout._r = [null, null, null]
+
+
+## `n` of word `w` into the ring; the word stays in hand while he has more of it, so that each press puts in one more.
+func _ring_load(w: String, n: int) -> void:
+	var it = _ring["it"]
+	var why: String = hero.rings.load_problem(it, w)
+	if why != "":
+		_say(why)
+		return
+	_say(hero.rings.load_word(it, w, n))
+	_flash = {"skill": 1, "t": 0.0, "word": w}
+	if int(loot.words.get(w, 0)) <= 0:
+		_word = ""
+
+
+func _draw_ring(blink: bool) -> void:
+	var it = _ring["it"]
+	var hd: Dictionary = it["hold"]
+	var mv: Dictionary = HoldRings.move_of(it)
+	var r: Rect2 = _ring["slot"]
+	var ok: bool = _word != "" and hero.rings.load_problem(it, _word) == ""
+	var hot: bool = r.has_point(_mouse)
+	# (its socket: the word it holds as its rune stone, how many under it; empty, a dark notch with a plus, lit while a word in hand
+	# could go in)
+	if int(hd["n"]) > 0:
+		_tile(r, str(hd["w"]), "front", {"lit": hot or _focus == 3, "stone": true, "edge": (PICK if blink else PICK_LO) if ok else null})
+		var cnt := "x%d" % int(hd["n"])
+		draw_rect(Rect2(r.end.x - _width(cnt, SMALL) - 2.0 * K, r.end.y - 7.0 * K, _width(cnt, SMALL) + 2.0 * K, 7.0 * K), Color(INK, 0.85))
+		_small(Vector2(r.end.x - K, r.end.y - 7.0 * K), cnt, Color.WHITE, true)
+	else:
+		_gbox(r, (PICK_BG if blink else Color(0.06, 0.21, 0.33)) if ok else INK, (PICK if blink else PICK_LO) if ok else (DIM if hot else EDGE))
+		var mid := r.position + (r.size / 2.0).floor()
+		var plus: Color = PICK if ok else EDGE
+		draw_rect(Rect2(mid.x - 3.0 * K, mid.y - K / 2.0, 7.0 * K, K), plus)
+		draw_rect(Rect2(mid.x - K / 2.0, mid.y - 3.0 * K, K, 7.0 * K), plus)
+	# (its plate: the ring's picture, its move's name in the friend's cyan, RING and what it grows with)
+	var a: Rect2 = _ring["plate"]
+	_gbox(a, HOT if _focus == 3 else BOX, PICK if _focus == 3 else EDGE)
+	if loot.pics.has(str(it["icon"])):
+		_icon(str(it["icon"]), Rect2(a.position + Vector2(2.0 * K, 2.0 * K), Vector2(16.0 * K, 16.0 * K)))
+	_top(a.position + Vector2(22.0 * K, 3.0 * K), str(mv["verb"]), NORMAL, PICK)
+	var R: Dictionary = HoldRings.RINGS[str(it["unique"])]
+	_top(a.position + Vector2(22.0 * K, 12.0 * K), "RING  %s" % str(HoldRings.ATTR_NAME[R["attr"]]).to_upper(), SMALL, DIM)
+	for b in _ring["buttons"]:
+		var br: Rect2 = b[0]
+		var lit: bool = br.has_point(_mouse)
+		_gbox(br, HOT if lit else BG2, EDGE_HI if lit else EDGE)
+		_top(Vector2(br.position.x + floorf((br.size.x - _width(b[2], NORMAL)) / (2.0 * K)) * K, br.position.y + 3.0 * K), b[2], NORMAL, PRESS_HI if b[1] == "ring_empty" else TEXT)
+
+
+## THE RING read out at the foot of the page: the move's whole name with its word, a hit of it, its lines; or, empty, what it does.
+func _ring_read(x: float, y: float, w: float, end: float) -> void:
+	var it = _ring["it"]
+	var hd: Dictionary = it["hold"]
+	var mv: Dictionary = HoldRings.move_of(it)
+	var rows: Array = []
+	if int(hd["n"]) > 0:
+		var hw: String = str(hd["w"])
+		var got: Array = hero.rings.with_word(str(mv["id"]), hw, func(): return [hero.loadout.r(1).duplicate(true), hero.hit_span(1)])
+		var rr: Dictionary = got[0]
+		var hits: Array = got[1]
+		# (named as a move with a word behind it is, "RUNIC SLAM of WILDFIRE": the one word said once, though it works in front and
+		# behind both)
+		var parts: Array = [{"text": str(mv["verb"]), "color": PICK, "small": false},
+			{"text": "of", "color": DIM, "small": true}, {"text": _form(hw, "behind"), "color": loot.word_color(hw), "small": false}]
+		for ln in _name_lines(parts, w, NORMAL):
+			if y + 8.0 * K <= end:
+				_draw_name(ln, x, y, NORMAL)
+			y += 10.0 * K
+		var el: String = "" if rr["element"] == null or str(rr["element"]) == "phys" else str(rr["element"]) + " "
+		rows.append(["%s %sdamage a hit. Holds %d." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, int(hd["n"])], Color.WHITE])
+		for i in rr["lines"].size():
+			rows.append([rr["lines"][i], DIM if i == 0 else TEXT])
+	else:
+		_top(Vector2(x, y), str(mv["verb"]), NORMAL, PICK)
+		y += 10.0 * K
+		rows.append([str(mv["desc"]), DIM])
+		rows.append(["Holds no word. Until it does, your hold is your own.", TEXT])
+	for row in rows:
+		var parts := _wrap(row[0], w, SMALL)
+		var cut := false
+		if y + parts.size() * 6.0 * K > end:
+			parts = _sentences_in(str(row[0]), w, end - y)
+			cut = true
+		for p in parts:
+			_top(Vector2(x, y), p, SMALL, row[1])
+			y += 6.0 * K
+		if cut:
+			break
 
 
 # --- where things are (ui/inventory.ts, the same sums at twice the size) ---
@@ -1132,6 +1294,24 @@ func _lay() -> void:
 		if with_nums:
 			_caps.append(["A HIT", x0 + row_w + 6.0 * K, false])
 		_rows_end = _page_y + CAP + 2.0 * row_h + TH
+		# (THREE RINGS THAT CHANGE THE HOLD: THE RING, a fourth line: its socket where a word in front would be, its plate under the
+		# hold's, its buttons where the words behind would be)
+		_ring = {}
+		var rg = _hold_ring()
+		if rg != null:
+			var y4 := _page_y + CAP + 3.0 * row_h
+			# (its plate as wide as the move's name and its ring's line need, the buttons after it)
+			var rmv: Dictionary = HoldRings.move_of(rg)
+			var rline := "RING  %s" % str(HoldRings.ATTR_NAME[HoldRings.RINGS[str(rg["unique"])]["attr"]]).to_upper()
+			var pw := maxf(AW, 22.0 * K + maxf(_width(str(rmv["verb"]), NORMAL), _width(rline, SMALL)) + 4.0 * K)
+			var bx := x0 + front_w + pw + GAP
+			var bts: Array = []
+			for b in [["ring_one", "+1"], ["ring_all", "ALL"], ["ring_empty", "EMPTY"]]:
+				var bw := _width(b[1], NORMAL) + 8.0 * K
+				bts.append([Rect2(bx, y4 + 2.0 * K, bw, TH - 4.0 * K), b[0], b[1]])
+				bx += bw + 2.0 * K
+			_ring = {"it": rg, "slot": Rect2(x0 + front_w - SQ, y4, CELL, CELL), "plate": Rect2(x0 + front_w, y4, pw, TH), "buttons": bts}
+			_rows_end = y4 + TH
 	# his gear: what he wears, on the GEAR page; and, on every page, the bag
 	_cells = []
 	if _page == "gear":
@@ -1157,6 +1337,8 @@ func _skill(i: int) -> Dictionary:
 func _draw() -> void:
 	_hits = []
 	_card_buttons = []
+	_bt_could = Rect2()
+	_bt_card = Rect2()
 	_lay()
 	var W := _hw()
 	var blink := sin(_t * 7.0) > 0.0
@@ -1287,6 +1469,8 @@ func _draw() -> void:
 	# the card of the piece pointed at
 	elif not _hover.is_empty() and _hover["item"] != null and _word == "" and _pending.is_empty() and not _fingers():
 		_card(_hover["item"], _to_screen(_hover["at"]))
+	# (THE FIRST BURN: its step's pointer and its box, over everything: burn_tut.gd)
+	_bt.draw(_bt.now())
 
 
 # --- the ATTACKS page ---
@@ -1358,6 +1542,8 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 				_small(Vector2(r.position.x + floorf((r.size.x - _width("NEW", SMALL)) / (2.0 * K)) * K, r.position.y + 3.0 * K), "NEW", PICK)
 			draw_rect(Rect2(mid.x - 3.0 * K, mid.y - K / 2.0, 7.0 * K, K), plus)
 			draw_rect(Rect2(mid.x - K / 2.0, mid.y - 3.0 * K, K, 7.0 * K), plus)
+	if not _ring.is_empty():
+		_draw_ring(blink)
 	# under the three lines: the coach's line (a new player's first word); and, with nothing else being read, the move
 	# last touched read out, as much of it as there is room for
 	var x := M
@@ -1371,6 +1557,10 @@ func _draw_attacks(blink: bool, first: bool) -> void:
 			y += 9.0 * K
 		y += K
 	if first or _reading() != "":
+		return
+	# (THREE RINGS THAT CHANGE THE HOLD: THE RING pressed, the ring's move read out)
+	if _focus == 3 and not _ring.is_empty():
+		_ring_read(x, y, w, end)
 		return
 	var which := clampi(_focus, 0, 2)
 	if not Words.move_open(which, loot.level):
@@ -2310,6 +2500,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 		# (over a vendor's half the card lies on lettering, not on the game: a dark margin round it keeps the two apart)
 		draw_rect(Rect2(cx - 3.0 * K, cy - 3.0 * K, card_w + 6.0 * K, ch + 6.0 * K), Color(INK, 0.72))
 	_gbox(Rect2(cx, cy, card_w, ch), INK, EDGE)
+	_bt_card = Rect2(cx, cy, card_w, ch)
 	var y := cy + 5.0 * K
 	for r in rows:
 		if r.has("parts"):
@@ -2318,6 +2509,10 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			_top_tinted(Vector2(cx + 5.0 * K + float(r.get("x", 0.0)), y), r["t"], r["px"], r["c"], r["tint"], int(r["nth"]))
 		elif r.has("t"):
 			_top(Vector2(cx + 5.0 * K + float(r.get("x", 0.0)), y), r["t"], r["px"], r["c"])
+		# (THE FIRST BURN: where what it could become is written, for its pointer)
+		if r.get("could", false):
+			var rr := Rect2(cx + 5.0 * K, y, inner, _row_h(r))
+			_bt_could = rr if not _bt_could.has_area() else _bt_could.merge(rr)
 		y += _row_h(r)
 	var bx := cx + 5.0 * K
 	var bw := minf(78.0 * K, floorf((inner - 3.0 * K * (buttons.size() - 1)) / maxf(1.0, buttons.size())))
@@ -2432,7 +2627,11 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	var could: Array = []
 	for o in opts:
 		could.append(o["rangeMana"] if loot.limit == "mana" and o.has("rangeMana") else o["range"])
+	var n0 := rows.size()
 	_lines(rows, "It could become:  %s" % "   or   ".join(could), Color.WHITE, SMALL, inner)
+	# (THE FIRST BURN points at these lines: burn_tut.gd)
+	for i in range(n0, rows.size()):
+		rows[i]["could"] = true
 	if asking:
 		_lines(rows, "Which one, and how strong, is rolled. The word is used up." if opts.size() > 1 else "How strong is rolled. The word is used up.", DIM, SMALL, inner)
 	else:
@@ -2475,12 +2674,12 @@ static func does_of(it: Dictionary) -> Array:
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)
 	if TINKERER_B.on and TINKERER_B.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_B.DOES[str(it["unique"])]
-	return (it.get("does", []) as Array).map(func(l): return REWORDED.get(l, l))
-
-
-## Lines said plainer, on every piece, those already found and kept too. His words, 28 Nov 2026, of the Warden's Keys: “the
-## warden's keys unique line about the chests is vague.  piece of what?  just say "chests drops more loot"”.
-const REWORDED := {"Every chest holds one more piece.": "Chests drop more loot."}
+	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE, the Story chat's, set by him: unique_texts.gd, each number the piece's own; on
+	# every piece, those already found and kept too. The Warden's Keys' "Chests drop more loot." is his, 28 Nov 2026: “just say
+	# "chests drops more loot"”.)
+	if UNIQUE_TEXTS.has(str(it.get("unique", ""))):
+		return UNIQUE_TEXTS.lines(it)
+	return it.get("does", [])
 
 
 func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = null) -> float:

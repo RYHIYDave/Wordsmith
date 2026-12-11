@@ -191,7 +191,8 @@ func _beam_end(from: Vector2, way: Vector2, reach: float) -> Vector2:
 	var d := 0.2
 	while d <= reach + 1e-6:
 		var p := from + way * d
-		if not _open(p):
+		# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, the beam goes on over open water and the drop)
+		if not (h.map != null and h.map.sight_at(floori(p.x), floori(p.y))):
 			break
 		len = d
 		d += 0.2

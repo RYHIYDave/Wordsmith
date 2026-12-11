@@ -15,10 +15,13 @@ var splashing := false
 var striking := {}
 
 const Iso := preload("res://scripts/iso.gd")
+const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
 const Melds := preload("res://scripts/melds.gd")
 ## (THE SKILL TREES: talents.gd, its numbers for every class's tree)
 const Talents := preload("res://scripts/talents.gd")
+## (SWIPE+HOLD AND THE PLAIN ROLL: swipe_hold.gd, its switch; roll.gd)
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 var h  # hero.gd
 var cls := ""
@@ -143,7 +146,8 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (a dodge: whatever he was doing breaks off)
 	var dodge: Vector2 = h.auto_lunge
 	h.auto_lunge = Vector2.INF
-	if Input.is_action_just_pressed("lunge"):
+	# (SWIPE+HOLD, swipe_hold.gd, on: Space is told apart by how long it is held, hero.gd; never the move as it goes down)
+	if Input.is_action_just_pressed("lunge") and not SwipeHold.on:
 		dodge = h._pointer(way, float(_def(2)["range"]))
 	if dodge != Vector2.INF and not hooked and h.move_open(2):
 		_use_evasive(dodge, way)
@@ -157,7 +161,8 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (one held goes on while it is held: the Mage's Beam, the Ranger's Snipe)
 	if not channel.is_empty():
 		_update_channel(dt)
-	if (Input.is_action_just_pressed("whirl") or h.auto_whirl) and channel.is_empty():
+	# (THREE RINGS THAT CHANGE THE HOLD: a press the ring has taken is not his own hold's: hold_rings.gd)
+	if (Input.is_action_just_pressed("whirl") or h.auto_whirl) and channel.is_empty() and not h.ring_lock:
 		h.auto_whirl = false
 		var at := _aim(float(_def(1)["range"]), str(_def(1)["kind"]), 1)
 		_use_skill(1, at)
@@ -568,6 +573,24 @@ func _pay_evasive() -> bool:
 	return true
 
 
+## (SWIPE+HOLD, THE PLAIN ROLL: roll.gd) Whether he is in a move a roll may not break into: his own swipe move (a roll, a warp, a
+## jump) going on.
+func roll_busy() -> bool:
+	return not move.is_empty()
+
+
+## (THE PLAIN ROLL: roll.gd) What a roll breaks off, as his swipe move does (_pay_evasive): an attack being made, costing nothing, not
+## even its turn; one being held ended, its wait begun.
+func roll_breaks() -> void:
+	if not windup.is_empty() and int(windup["skill"]) == 0:
+		swing_t = 0.0
+	if not channel.is_empty():
+		_end_channel(true)
+	windup = {}
+	queued = {}
+	attack = {}
+
+
 ## (game.ts useEvasive) With no clear target, the way he goes or faces, as far as it reaches: a dodge asked for never fizzles.
 func _evasive_at(at: Vector2, way: Vector2) -> Vector2:
 	if at.distance_to(h.world) < 0.9:
@@ -579,6 +602,38 @@ func _evasive_at(at: Vector2, way: Vector2) -> Vector2:
 ## (game.ts isOpen) Whether there is open floor at `p`.
 func _open(p: Vector2) -> bool:
 	return h.map != null and h.map.open_at(floori(p.x), floori(p.y))
+
+
+## SHOTS OVER THE GAPS (floor_map.gd SHOOT_OVER): a move along the ground from `from` the way `way` that stopped at `end`, short of
+## its `reach`: if what stopped it is a gap (open water, the drop: something flying goes over it) and beyond it, within the reach and
+## in his sight, there is ground he may stand on, he goes over it and on along that ground as far as the reach and the ground allow;
+## else it stops where it stopped, at the gap's edge. Never ends in a gap. With the switch off, `end` as it was.
+func across(from: Vector2, end: Vector2, way: Vector2, reach: float, stp: float) -> Vector2:
+	if not FloorMap.SHOOT_OVER or h.map == null or way.length() < 0.001:
+		return end
+	var u := way.normalized()
+	var go := from.distance_to(end)
+	var p := end
+	var over := false
+	var land := Vector2.INF
+	while go + stp <= reach + 1e-6:
+		var n := p + u * stp
+		if h._clear(n.x, n.y):
+			# (what stopped it was no gap: as it was)
+			if not over:
+				return end
+			# (the far side, where he comes down: in his sight, or not at all)
+			if land == Vector2.INF and h.monsters != null and not h.monsters.sees(from, n):
+				return end
+			land = n
+		elif land != Vector2.INF or not h.map.flies(n.x, n.y, h.RADIUS):
+			# (on the far side, the ground ends; over the gap, a real wall, a shut door, a solid thing)
+			break
+		else:
+			over = true
+		p = n
+		go += stp
+	return end if land == Vector2.INF else land
 
 
 ## (game.ts reachPoint) As near `to` as he can see, no further than `reach`.
@@ -613,12 +668,13 @@ func _step_shots(dt: float) -> void:
 			var stp := minf(0.25, travel)
 			travel -= stp
 			var n := Vector2(float(p["x"]) + v.x / sp * stp, float(p["y"]) + v.y / sp * stp)
-			if not h._clear(n.x, n.y):
+			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, over open water and the drop as over floor: hero.gd shot_clear)
+			if not h.shot_clear(n.x, n.y):
 				# (THE RANGER'S TREE REMADE: Ricochet, his arrow bounces off the wall once, and flies on)
 				if p.get("look", "") == "arrow" and not p.get("bounced", false) and h.has("piercing"):
 					p["bounced"] = true
-					var bx: bool = not h._clear(n.x, float(p["y"]))
-					var by: bool = not h._clear(float(p["x"]), n.y)
+					var bx: bool = not h.shot_clear(n.x, float(p["y"]))
+					var by: bool = not h.shot_clear(float(p["x"]), n.y)
 					var corner: bool = not bx and not by
 					if bx or corner:
 						p["vx"] = -float(p["vx"])

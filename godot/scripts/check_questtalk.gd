@@ -107,7 +107,10 @@ func run(main, h, dir: String) -> void:
 	_line(_log_names() == ["THE MELDSTONE: Bring it to the wordsmith."], "the Meldstone carried: %s" % [_log_names()])
 
 	# --- floors 6 to 20: each later quest's short line on the left, step by step (his yes of 29 Nov to the look covers them)
+	# (his first meld made: until it is, the Meldstone's last step stays on the left too, "Find runedust. The cult drops it." or
+	# "Meld two words at the wordsmith." (loot.gd FIRST_MELD, on since his yes; check_first_meld.gd tests that line))
 	loot.meld = "open"
+	loot.meld_taught = true
 	var q6 = main.quest610
 	var q11 = main.quest1115
 	var q16 = main.quest1620

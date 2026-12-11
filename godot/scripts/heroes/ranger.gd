@@ -225,7 +225,12 @@ func _use_evasive(at: Vector2, way: Vector2) -> void:
 			break
 		end = n
 		go += 0.15
-	move = {"from": x0, "to": end, "t": 0.0, "dur": 0.24}
+	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: stopped at a gap, he rolls over it if there is ground beyond it within the
+	# roll's reach, and on along it; else he stops at its edge: kit.gd across)
+	# (a roll over a gap a little slower, as the game's dive over a pit: game.ts useEvasive, `over`)
+	var short := end
+	end = across(x0, end, dir, float(def["range"]), 0.15)
+	move = {"from": x0, "to": end, "t": 0.0, "dur": 0.24 if end == short else 0.3}
 	# (nothing reaches him while he rolls: game.ts, h.move)
 	h._act = "lunge"
 	if h.move_safe():

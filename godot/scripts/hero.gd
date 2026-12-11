@@ -399,7 +399,19 @@ var guard_up_by := 0.0
 var auto_dir := Vector2.ZERO
 var auto_attack := false
 var auto_whirl := false
+## THREE RINGS THAT CHANGE THE HOLD (hold_rings.gd, OFF until his yes): the rings' node, made the first step he takes with the switch
+## on; and whether the hold now pressed is the ring's (his own hold does not begin under it).
+const HoldRings := preload("res://scripts/hold_rings.gd")
+var rings = null
+var ring_lock := false
 var auto_lunge := Vector2.INF
+## SWIPE+HOLD AND THE PLAIN ROLL (swipe_hold.gd, its switch; roll.gd): a roll asked for, toward here (a swipe, A or Space let go
+## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Roll := preload("res://scripts/roll.gd")
+var auto_roll := Vector2.INF
+var roll = null
+var _space := SwipeHold.Press.new()
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
 ## (a check's hand on the Warlock's change: heroes/warlock.gd)
@@ -1852,6 +1864,40 @@ func _process(dt: float) -> void:
 	# (frozen no longer than he is held: let go, the ice is gone with it)
 	frozen_t = minf(maxf(0.0, frozen_t - dt), held)
 
+	# (THREE RINGS THAT CHANGE THE HOLD: a press of the hold, with a word in a ring he wears, is the ring's move: hold_rings.gd)
+	if HoldRings.ON:
+		if rings == null and uniques != null and uniques.loot != null:
+			rings = HoldRings.new()
+			rings.h = self
+			rings.loot = uniques.loot
+			rings.main = uniques.main
+			add_child(rings)
+		if rings != null:
+			rings.step(dt)
+	elif ring_lock:
+		ring_lock = false
+	# SWIPE+HOLD, ON: Space let go quickly a roll, held the swipe move (swipe_hold.gd Press); THE PLAIN ROLL, every class's, from level
+	# 1, before his moves: while he rolls it is all he does, what he has sent flying going on (roll.gd)
+	if SwipeHold.on:
+		if roll == null:
+			roll = Roll.new(self)
+			roll.make_fx()
+		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0, dt):
+			"roll":
+				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
+			"move":
+				auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+		if roll.step(dt, way, hooked):
+			if kit != null:
+				kit._tick(dt)
+			_place()
+			_show()
+			queue_redraw()
+			return
+	elif roll != null and (roll.active() or not roll.ghosts.is_empty()):
+		roll.mv = {}
+		roll.ghosts = []
+
 	# ANY OTHER CLASS: his moves made by his kit; true while what he does is all he does (a roll, a warp)
 	if kit != null:
 		if kit.step(dt, way, hooked):
@@ -1863,7 +1909,7 @@ func _process(dt: float) -> void:
 		# THE LUNGE: whatever he is doing, it breaks off (useEvasive), and he is in the air till he lands
 		var lunge_at := auto_lunge
 		auto_lunge = Vector2.INF
-		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0:
+		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0 and not SwipeHold.on:
 			lunge_at = _pointer(way, LUNGE["range"])
 		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and move_open(2):
 			if mana < mana_of(2):
@@ -1893,7 +1939,7 @@ func _process(dt: float) -> void:
 		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
 		auto_attack = false
-		if not move_open(1):
+		if not move_open(1) or ring_lock:
 			whirl_held = false
 		if whirl_held and _whirl_cd <= 0.0 and (_act == "" or (_act == "strike" and _landed)) and mana < mana_to_begin(1):
 			if Input.is_action_just_pressed("whirl") or auto_whirl:
@@ -2953,6 +2999,23 @@ func _fall() -> void:
 	_end_act()
 
 
+## THE AD REVIVE (ad_revive.gd): fallen, he gets back up where he fell, his life full, nothing of what was on him as he fell
+## (burning, poison, a bleed, chill, shock, frozen, held, rooted, slowed, knocked), and nothing harms him for `secs`. His words,
+## 10 and 11 Dec 2026: "A revive on the spot", "Full life", "Pushed back, short shield (Recommended)".
+func revive(secs: float) -> void:
+	alive = true
+	life = max_life
+	_down_for = 0.0
+	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "shock_t", "held",
+			"frozen_t", "hex_t", "still_t", "root_t", "_slow_t", "_knock_t"]:
+		set(k, 0.0)
+	_invuln = maxf(_invuln, secs)
+	_sprite.modulate.a = 1.0
+	_set_list(BakedHero.IDLE)
+	_place()
+	_show()
+
+
 func heal(share: float) -> void:
 	life = minf(max_life, life + max_life * share * heal_k())
 
@@ -3064,6 +3127,9 @@ func _slide(step: Vector2) -> void:
 	var was := world
 	# (game.ts slide: along walls and slanting walls; a ledge is as solid as a wall, stairs are entered at their ends)
 	world = map.slide(world, RADIUS, step)
+	# (THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd: a step a walkway's edge cut short taken on along the walkway)
+	if map.walkways != null:
+		world = map.walkways.guide(was, world, step, RADIUS)
 	_into_door(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)
 	if world == was and map.rounder.is_valid():
@@ -3115,6 +3181,12 @@ func _into_door(step: Vector2, was: Vector2) -> void:
 ## Every tile the body's box overlaps is one a body may stand on (game.ts free).
 func _clear(x: float, y: float) -> bool:
 	return map.fits(x, y, RADIUS)
+
+
+## Whether what he sends flying may be at (x, y): where a body may stand (_clear), and with SHOTS OVER THE GAPS on (floor_map.gd
+## SHOOT_OVER) over open water and the drop too.
+func shot_clear(x: float, y: float) -> bool:
+	return map.flies(x, y, RADIUS) if FloorMap.SHOOT_OVER else map.fits(x, y, RADIUS)
 
 
 ## Where he is on the screen; on raised or sunken ground and on stairs he is drawn as high as the ground is there, and the
@@ -3170,6 +3242,9 @@ func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
 	_flip = false
+	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
+	if roll != null and roll.active() and _show_roll(side):
+		return
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
 	if kit != null:
 		if kit.has_method("look_key") and not in_town:
@@ -3223,6 +3298,29 @@ func _show() -> void:
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
 	_with(f, side)
+
+
+## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.
+func _show_roll(side: int) -> bool:
+	if art.sides() == 2:
+		var across := face.x - face.y
+		var toward := face.x + face.y
+		side = 1 if toward < -0.2 else 0
+		_flip = across < 0.0
+	var lk: Array = roll.look(side)
+	if lk.is_empty():
+		return false
+	var shown: BakedHero = _town_moves(side, lk[0])
+	var n := shown.count(side, lk[0])
+	if n == 0:
+		return false
+	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
+	_sprite.texture = g["tex"]
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
+	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
+	_with(g, side)
+	return true
 
 
 ## IN TOWN his axe's, his hammer's or a skin's pictures have the weapon on his back and none of its moves, so a move made there
@@ -3426,9 +3524,14 @@ func arrive() -> void:
 
 ## How soon each attack is ready again, 0 to 1 (the HUD).
 func readiness() -> Dictionary:
-	if kit != null:
-		return kit.readiness()
-	return {"whirl": 1.0 - _whirl_cd / maxf(0.01, _whirl_full), "lunge": 1.0 - _lunge_cd / maxf(0.01, _lunge_full)}
+	var out: Dictionary = kit.readiness() if kit != null else {"whirl": 1.0 - _whirl_cd / maxf(0.01, _whirl_full), "lunge": 1.0 - _lunge_cd / maxf(0.01, _lunge_full)}
+	# (THREE RINGS THAT CHANGE THE HOLD: the hold's readiness is the ring's while it holds a word)
+	if rings != null and rings.armed():
+		out["whirl"] = rings.ready_k()
+	# (THE PLAIN ROLL, swipe_hold.gd on: its wait)
+	if roll != null and SwipeHold.on:
+		out["roll"] = roll.readiness()
+	return out
 
 
 ## THE SKILL TREES: his talents are changed (one taken, undone, a pick made): what hangs on them is put right (game.ts

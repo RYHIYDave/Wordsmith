@@ -98,6 +98,8 @@ const Fear := preload("res://scripts/boss_fear.gd")
 const Chained := preload("res://scripts/chained.gd")
 const Headsman := preload("res://scripts/headsman.gd")
 const Stag := preload("res://scripts/act1/stag.gd")
+## (THE CANTOR'S CHOIR, boss_shapes.gd: its films begun at a share of his life, his good player going for its singers first)
+const Shapes := preload("res://scripts/boss_shapes.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const CF := preload("res://scripts/act1/colossus_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
@@ -194,6 +196,8 @@ var _tg_pick = null
 var _res2 := {}
 ## (the Censor's ink, dodged but counted apart from his moves: each [what, warning] the good player stood in, this fight)
 var _aside: Array = []
+## (called as the fight is set up, if given: the shapes' films make the player one that far on, check_boss_shapes.gd _seasoned)
+var before_fight := Callable()
 
 
 func _put(s: String) -> void:
@@ -348,6 +352,8 @@ func run(main, hero, d: String) -> void:
 
 func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", film_for := 0.0) -> Dictionary:
 	await _trial(cls, f)
+	if before_fight.is_valid():
+		before_fight.call()
 	if M.sight != null:
 		M.sight.see_all()
 	var boss = _boss_of()
@@ -378,6 +384,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
 	h.world = M._free_near(boss.world + boss.face * 6.0)
+	# (THE CANTOR'S CHOIR'S FILMS: the fight begun with his life at this share, so the film comes to the shape soon; 0 as now)
+	if Shapes.start_life > 0.0:
+		boss.life = boss.max_life * Shapes.start_life
+	# (a film of the fight: the player made as one that far on, no lesson over the top: check_boss_shapes.gd film)
+	if before_fight.is_valid():
+		before_fight.call()
 	var was_practice: bool = M.practice
 	if kind == "eye":
 		# (THE DROWNED EYE: his fight begins as the hero steps onto his stone; the cult's obelisks of his phase 3 not lit (the practice
@@ -2773,6 +2785,10 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 ## What the player goes for: {at, r, real}. The boss; for the Drowned Eye the nearest of his tentacles his blows reach now, or his
 ## body in phase 3 where it is reached; none (between his phases): the stone's back edge, his middle, and no swing.
 func _target(boss) -> Dictionary:
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: while it sings, the good player of its film goes for its nearest singer first)
+	var ft := Shapes.film_target(boss, h)
+	if not ft.is_empty():
+		return ft
 	if PAIR.has(kind):
 		# (FLOOR 13'S PAIR: the nearer of the two standing; kept on him till the other is 2 tiles nearer, or he falls)
 		var stand: Array = [_boss, _partner].filter(func(x): return x != null and is_instance_valid(x) and not x.dead)

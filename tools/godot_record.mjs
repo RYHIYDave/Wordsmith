@@ -61,7 +61,10 @@ if (place !== 'town' && place !== 'camp' && place !== 'practice' && place !== 'r
 const hold = opt('hold', null) === null ? null : Number(opt('hold', '0'));
 // (--suffix v2: written beside the place's own, floor<N>v2: the remade floors, src/game/levels2.ts)
 const suffix = opt('suffix', '');
-const name = depth === 0 ? 'town' : depth === -1 ? `camp${suffix}` : depth === -2 ? 'practice' : depth === -3 ? 'rim' : depth === -4 ? 'final' : hold !== null ? `floor${depth}${suffix}_hold${hold}` : `floor${depth}${suffix}`;
+// (--name floor3v4_n1: A FLOOR LAID NEW ON EACH VISIT, godot/scripts/new_floor.gd: another laying of a floor, written under a name of its
+// own; its layout held against godot/assets/<name>/layout.json. tools/godot_new_floors.mjs)
+const named = opt('name', null);
+const name = named ? named : depth === 0 ? 'town' : depth === -1 ? `camp${suffix}` : depth === -2 ? 'practice' : depth === -3 ? 'rim' : depth === -4 ? 'final' : hold !== null ? `floor${depth}${suffix}_hold${hold}` : `floor${depth}${suffix}`;
 const seed = Number(opt('seed', '1'));
 const N = Number(opt('samples', '120'));
 const pageFile = path.resolve(ROOT, opt('page', 'dist/godot_rec.html'));
@@ -74,12 +77,16 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const { chromium } = load('playwright');
 // (room for the open floors' thousands of standing things: the Pinewood draws some 120,000 a frame)
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=8192'] });
+// (WS_CHROME: a browser of the machine's own, where Playwright's is not downloaded)
+const browser = await chromium.launch({ ...(process.env.WS_CHROME ? { executablePath: process.env.WS_CHROME } : {}), args: ['--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=8192'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 let errors = 0;
 page.on('console', (m) => { if (m.type() === 'error') { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
 page.on('pageerror', (e) => { errors++; console.log('[page error]', e.message); });
+// (the side painter's workers given longer to be ready than the game gives them: on a busy machine they are slow to start, and a
+// recording without them has what stands in for their films: src/render/painter.ts READY_MS)
+await page.addInitScript(() => { window.__painterReadyMs = 240000; });
 await page.goto('file://' + pageFile);
 await page.waitForFunction('window.__ready === true', null, { timeout: 30000 });
 await page.addScriptTag({ content: fs.readFileSync(path.resolve(ROOT, 'tools/godot_rec/page.js'), 'utf8') });
@@ -97,13 +104,30 @@ await page.evaluate(() => { if (window.__dbg.topsCache) window.__dbg.topsCache.o
 await settled();
 // (THE CITY TOWN CLEARED, art/hub2_camp.ts CITY_TOWN_CLEAR: `camp --suffix clear`, the camp with it on, written as campclear)
 if (depth === -1 && suffix === 'clear') await page.evaluate(() => { window.__dbg.cityTownClear.on = true; });
+// (the map-maker's switches the Godot game lays its floors with, as tools/godot_switches.ts puts them on for the export: WS_OPEN_ROOMS=1,
+// WS_LONGER=3,4,5, WS_LEVELS2=1, WS_CELL_ROW=1; the page's own, src/main.ts dbg.mapSwitches)
+const mapSw = { open: process.env.WS_OPEN_ROOMS === '1', levels2: process.env.WS_LEVELS2 === '1', cellRow: process.env.WS_CELL_ROW === '1', longer: (process.env.WS_LONGER ?? '').split(',').filter(Boolean).map(Number) };
+if (mapSw.open || mapSw.levels2 || mapSw.cellRow || mapSw.longer.length) {
+  const ok = await page.evaluate((m) => {
+    const S = window.__dbg.mapSwitches;
+    if (!S) return false;
+    if (m.open) S.openRooms.on = true;
+    if (m.levels2) S.levels2.on = true;
+    if (m.cellRow) S.cellRow.on = true;
+    for (const n of m.longer) S.longer.floors[n] = true;
+    if (m.longer.some((n) => n !== 3 && n !== 4 && n !== 5 && n !== 6)) S.levels2.on = true;
+    return true;
+  }, mapSw);
+  if (!ok) { console.error('the page has no dbg.mapSwitches: build it again (node tools/build_to.mjs dist/godot_rec.html)'); process.exit(1); }
+}
 const where = await page.evaluate(([dp, s]) => window.__rec.enter(dp, s), [depth, seed]);
 await settled();
 // (the films the side painter makes: waited for, so that the place is recorded with them and not with what stands in for them)
 const painted = async (what) => {
   let p = await page.evaluate(() => window.__rec.painter());
   const t = Date.now();
-  while (p.state === 'on' && p.made < p.asked && Date.now() - t < 60000) {
+  // (WS_PAINT_WAIT: seconds to wait for them, a minute if not given; longer on a busy machine)
+  while (p.state === 'on' && p.made < p.asked && Date.now() - t < 1000 * Number(process.env.WS_PAINT_WAIT ?? 60)) {
     await page.waitForTimeout(500);
     p = await page.evaluate(() => window.__rec.painter());
   }
@@ -118,7 +142,7 @@ console.log(`${name}: ${where.w}x${where.h}, ${ready.props} props, ${ready.doors
 
 // (is this the level the Godot side has laid out? tools/godot_export.ts, the same seed: its tiles, doors and props held to it)
 {
-  const layoutFile = path.resolve(ROOT, `godot/assets/${depth <= 0 ? name : `floor${depth}${suffix}`}/layout.json`);
+  const layoutFile = path.resolve(ROOT, `godot/assets/${depth <= 0 || named ? name : `floor${depth}${suffix}`}/layout.json`);
   if (fs.existsSync(layoutFile)) {
     const lay = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
     let hash = 0;

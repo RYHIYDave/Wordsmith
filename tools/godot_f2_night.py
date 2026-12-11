@@ -174,6 +174,11 @@ def cliffs() -> None:
     # (the cliffs' rock is the Ledge Road's own, painted by tools/godot_f2_cliff.ts as two raw pictures the width of the floor:
     # here made PNG, and the raw let go)
     import os
+    # (another laying of floor 2 made from the first (tools/godot_new_floors.mjs): its cover first, then godot_f2_cliff.ts paints its
+    # rock from the cover, then this again)
+    if not os.path.exists(LOOKS + P + '_cliff.json'):
+        print('cliffs: not painted yet (tools/godot_f2_cliff.ts, then this again)')
+        return
     info = json.load(open(LOOKS + P + '_cliff.json'))
     for side in ('l', 'r'):
         raw = LOOKS + P + '_cliff_%s.raw' % side

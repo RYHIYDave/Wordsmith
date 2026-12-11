@@ -36,10 +36,10 @@ const SKILL := {
 	"vialtoss": {"name": "Bomb Toss", "desc": "Throw a bomb up to 6.5 tiles. The bomb explodes where it lands, hitting enemies within 1.1 tiles for 75% damage.", "verb": "TOSS A BOMB"},
 	"contraption": {"desc": "Set down a mortar up to 6 tiles away that throws bombs at nearby enemies for 55% damage. Up to 3 at once."},
 }
-## Her uniques' words (inventory.gd does_of).
+## Her uniques' words (inventory.gd does_of; the Story chat's texts, set by him: docs/story/unique_texts.md, unique_texts.gd).
 const DOES := {
-	"stickywrench": ["Bombs stick to what they hit and burst a moment later, twice as wide."],
-	"foremanswrench": ["Whenever you toss a bomb, each of your Golems lobs one as well."],
+	"stickywrench": ["Bombs stick to what they hit and burst a moment later, 100% wider."],
+	"foremanswrench": ["When you toss a bomb, each of your Golems throws one too."],
 }
 ## (Tesla Fence) how far apart two Contraptions may stand to be fenced, tiles; how often it strikes; how near the line strikes; its
 ## share of a shot of theirs

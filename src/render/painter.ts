@@ -79,7 +79,8 @@ const CHUNK_MS = 40;
 /** A film that takes more room than this while it is made (megabytes: art/films.ts filmRoom) is not made on a small device. */
 const SMALL_ROOM = 100;
 /** A worker that has not said it is ready after this long never will, in thousandths of a second. */
-const READY_MS = 20000;
+// (a page's own `__painterReadyMs` in its place: the Godot port's recorder, tools/godot_record.mjs, on a busy machine)
+const READY_MS = Number((globalThis as unknown as { __painterReadyMs?: number }).__painterReadyMs ?? 20000);
 
 /**
  * A FIGURE TOO BIG TO HOLD WHOLE IS KEPT PACKED, AND UNPACKED A MOVE AT A TIME (the queue's keep-moths-pictures-from-filling-memory,

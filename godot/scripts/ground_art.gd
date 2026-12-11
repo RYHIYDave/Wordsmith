@@ -12,8 +12,8 @@ var _by_name := {}
 
 
 func _init(dir: String) -> void:
-	sheet = load(dir + "/ground.png")
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/ground.json"))
+	sheet = preload("res://scripts/packed.gd").pic(dir + "/ground.png")
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/ground.json"))
 	period = int(data["period"])
 	for s in data["sprites"]:
 		var name: String = s["name"]
