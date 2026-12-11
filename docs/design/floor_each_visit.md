@@ -232,7 +232,12 @@ of their own (different sizes and tiles).
 | | `floor9_n2` | 1101 | 189 by 153 | 4,174 | 333 | 2 | 28.9 MB | 334 s |
 | | `floor9_n3` | 1701 | 199 by 114 | 4,030 | 332 | 3 | 26.1 MB | 282 s |
 
-The three add **82 MB** unshrunk (the look's ground blocks most of it), before the looks are made smaller.
+The three came to **82 MB** unshrunk (the look's ground blocks most of it). **Packed** (part 10, `python3 tools/new_floor_pack.py floor9`,
+after `build/floor-each-visit-3` was merged in): 81.8 MB to **21.8 MB** (`floor9_n1` 27.0 to 7.0 MB, 10 files the same as another's;
+`floor9_n2` 28.8 to 7.9 MB, 2; `floor9_n3` 26.0 to 6.9 MB, 4), measured as the packing tool measures, before the `.webp.import` files.
+Packed, the check is again 16 of 16 OK, each laying's line "packed", and every laying met in the game (`floor9_n1`, the one with
+the most files kept once, laid in 0.80 s); the in-game picture of `floor9_n2` the same ground, stream, bridges and pines as before
+packing.
 
 **The check, `--only=newfloor --nffloors=9`: 16 of 16 OK** (11 Dec 2026). Floor 9 is now in the check (`check_new_floor.gd` FLOORS):
 - with the switch off, come onto twice, today's exactly;
