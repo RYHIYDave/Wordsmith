@@ -222,7 +222,8 @@ func open_at(tx: int, ty: int) -> bool:
 ## A real wall (a WALL tile with floor near it, a shut door, a solid prop) holds everything as before. OFF until he has seen its
 ## pictures; `--shootover=1` turns it on for a run (check_shoot_over.gd, `--only=shootover`). With it off nothing here is made and
 ## nothing goes otherwise.
-static var SHOOT_OVER := false
+## ON at his yes to the films, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--shootover=0` turns it off for a run.
+static var SHOOT_OVER := true
 const GAP_FLOOR := 3
 const GAP_PIT := 5
 ## (1: a gap WALL tile, the open water or drop past the pits; 2: a half tile cut corner to corner at a gap's edge. Made the first
