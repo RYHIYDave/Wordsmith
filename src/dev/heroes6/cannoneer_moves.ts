@@ -305,6 +305,8 @@ export interface Puff {
   gone: number;
   /** How bright: 0 the thin wisp (dimmer), 1 the heft's puff (its fresh smoke at its lightest). */
   glow: number;
+  /** Its own number, so its clump's lobes lie their own way (and the same way every frame of its life). */
+  seed: number;
 }
 
 /** The muzzle's middle and the way the gun points, at a frame of the stance (each frame's found once). */
@@ -320,10 +322,10 @@ function muzzleOf(f: number): { m: V3; P: V3 } {
 
 /**
  * THE SMOKE at a frame of the stance. A THIN WISP always curling up out of the bore, as from a gun that has been fired: a
- * ribbon of small puffs let go every two frames, each rising from where the muzzle was when it was let go, swaying as it
+ * ribbon of small round puffs let go every two frames, each swelling and breaking up as it rises, each rising from where the muzzle was when it was let go, swaying as it
  * goes (the sway's phase turning slowly round the loop, so the ribbon waves), thinning out and gone in 26 frames. And THE
  * PUFF THE HEFT'S SLAM KNOCKS OUT OF IT as the gun drops into his hands (frame 53): a burst of bigger puffs thrown out of the
- * bore and rolling up, gone by frame 80.
+ * bore and rolling up, gone by frame 83.
  */
 export function smokeAt(f: number): Puff[] {
   const n = IDLE_LONG;
@@ -338,12 +340,13 @@ export function smokeAt(f: number): Puff[] {
     const thrown = mul(P, push * (1 - Math.exp(-age / 3.5)));
     const up = rise * age + 0.012 * age * age;
     const sw = curl * Math.sin(age * 0.3 + phase) * Math.min(1, age / 8);
-    const p: V3 = add(m, add(thrown, [-0.06 * age + sw * 0.55, 0.05 * age + sw * 0.85, up]));
-    out.push({ p, r: r0 + (r1 - r0) * Math.sqrt(k), gone: k, glow });
+    // (swaying along his x, so the curl shows facing you and facing away alike)
+    const p: V3 = add(m, add(thrown, [-0.06 * age + sw * 1.0, 0.05 * age + sw * 0.1, up]));
+    out.push({ p, r: r0 + (r1 - r0) * Math.sqrt(k), gone: k, glow, seed: born * 7 + glow * 101 });
   };
-  for (let b = 0; b < n; b += 2) add1(b, 26, 1.1, 2.0, 0.34, 0.9, 2.3, (b / n) * TAU * 3, 0);
+  for (let b = 0; b < n; b += 2) add1(b, 26, 1.3, 2.9, 0.34, 0.9, 2.0, (b / n) * TAU * 3, 0);
   // (the heft's puff, knocked out of the bore as he slams the gun down into his hands)
-  for (let j = 0; j < 8; j++) add1(53 + j, 27 - j, 2.0 - j * 0.1, 4.8 - j * 0.3, 0.62 + j * 0.03, 4.4 - j * 0.45, 1.7, j * 1.3, 1);
+  for (let j = 0; j < 5; j++) add1(53 + j, 30 - j * 2, 2.6 - j * 0.15, 6.6 - j * 0.45, 0.55 + j * 0.04, 4.4 - j * 0.7, 1.7, j * 1.3, 1);
   return out;
 }
 

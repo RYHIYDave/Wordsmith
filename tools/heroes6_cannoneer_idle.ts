@@ -24,15 +24,59 @@ const save = (dir: string, i: number, px: { w: number; h: number; d: Uint8Clampe
 };
 const VIEWS = [['front', 0], ['back', 90]] as const;
 
-/** A 4 x 4 ordered threshold: smoke thins out pixel by pixel as it goes, never blurred (crisp pixels). */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const rgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const TONES = [rgb(CYAN[0]), rgb(CYAN[2]), rgb(CYAN[3])];
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** A number from 0 to 1 that a puff's seed always gives the same (its lobes lie their own way, frame after frame). */
+const hash = (n: number): number => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+interface Lobe { x: number; y: number; r: number }
+const inClump = (lobes: Lobe[], X: number, Y: number): boolean => lobes.some((l) => (X - l.x) ** 2 + (Y - l.y) ** 2 <= l.r * l.r);
 
 /**
- * THE SMOKE laid into a painted frame: each puff a soft-edged round of the friend's cyan in three tones, lit from the upper left
- * (its upper left side lightest, its lower right darkest), thinned out by the ordered threshold as it goes; only where nothing
- * of him is nearer the eye than it.
+ * A PUFF'S CLUMP, in canvas pixels: a round core with lobes bulging out of it (a real cloud's shape, not a disc). Fresh, the
+ * lobes sit close round the core, one rounded clump; as it goes the core shrinks away and the lobes drift apart and up, each
+ * smaller, so the clump breaks into little wisps; a lobe under a pixel is gone whole (never thinned into dots).
+ */
+function clumpOf(cx: number, cy: number, r: number, gone: number, seed: number, wisp: boolean): Lobe[] {
+  const brk = smooth(0.35, 1, gone);
+  const out: Lobe[] = [];
+  // (the thin wisp's small puffs: one round body each, swelling as it rises; late, it splits in two that part and shrink, each
+  // gone whole before it is a lone pixel)
+  if (wisp) {
+    const split = smooth(0.5, 0.92, gone);
+    const one = r * (1 - brk * 0.3) * (1 - split * 0.42);
+    if (one < 1.05) return [];
+    if (split <= 0) return [{ x: cx, y: cy, r: one }];
+    const a = hash(seed) * Math.PI;
+    const far = r * 0.6 * split;
+    return [-1, 1].map((k) => ({ x: cx + Math.cos(a) * far * k, y: cy + Math.sin(a) * far * k * 0.6 - split * r * 0.4, r: one }));
+  }
+  const core = r * 0.78 * (1 - brk * 1.15);
+  if (core >= 1.4) out.push({ x: cx, y: cy, r: core });
+  const n = r < 3.6 ? 3 : 5;
+  const turn = hash(seed) * Math.PI * 2;
+  for (let j = 0; j < n; j++) {
+    const a = turn + (j / n) * Math.PI * 2 + (hash(seed + j * 13) - 0.5) * 1.1;
+    const far = r * (0.42 + 0.12 * hash(seed + j * 5)) * (1 + brk * 1.1);
+    const lr = r * (0.5 + 0.16 * hash(seed + j * 29)) * (1 - brk * 0.72);
+    if (lr < 1.4) continue;
+    // (the screen's y runs down: a lobe drifts up, and a little the way it lies, as it breaks away)
+    out.push({ x: cx + Math.cos(a) * far, y: cy + Math.sin(a) * far * 0.85 - brk * r * 0.5, r: lr });
+  }
+  return out;
+}
+
+/**
+ * THE SMOKE laid into a painted frame: each puff a clump of round lobes in the friend's cyan, three tones lit from the upper left
+ * (each lobe's upper left lightest, its lower right darkest, the clump as a whole darker to its lower right too), its edge crisp;
+ * fresh smoke brighter than old. It thins by breaking up, never by dots in a grid. Laid in only where nothing of him is nearer.
  */
 function smokeInto(dr: Drawn, at: (p: readonly [number, number, number]) => readonly [number, number, number], puffs: Puff[]): void {
   const { px, z, st } = dr;
@@ -42,26 +86,56 @@ function smokeInto(dr: Drawn, at: (p: readonly [number, number, number]) => read
     const sp = at(pf.p);
     const [cx, cy] = st.at(sp);
     const near = st.near(sp);
-    const r = pf.r;
-    for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) {
-      for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r + 1); x++) {
+    const lobes = clumpOf(cx, cy, pf.r, pf.gone, pf.seed, pf.glow === 0);
+    if (!lobes.length) continue;
+    const x0 = Math.floor(Math.min(...lobes.map((l) => l.x - l.r)));
+    const x1 = Math.ceil(Math.max(...lobes.map((l) => l.x + l.r)));
+    const y0 = Math.floor(Math.min(...lobes.map((l) => l.y - l.r)));
+    const y1 = Math.ceil(Math.max(...lobes.map((l) => l.y + l.r)));
+    const R = Math.max(1, pf.r * 1.3);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
         if (x < 0 || y < 0 || x >= W || y >= px.h) continue;
-        const dx = x + 0.5 - cx;
-        const dy = y + 0.5 - cy;
-        const d = Math.hypot(dx, dy) / r;
-        if (d > 1) continue;
-        // (whole while fresh, its edge crisp; thinned pixel by pixel only as it goes, from its rim inward)
-        const thin = pf.gone < 0.5 ? 0 : (pf.gone - 0.5) / 0.5;
-        if (thin > 0 && (1 - thin) * Math.min(1, (1.15 - d) * 2.2) <= BAYER[(y & 3) * 4 + (x & 3)]) continue;
+        const X = x + 0.5;
+        const Y = y + 0.5;
+        // (each lobe a ball: the pixel shows the ball whose face stands nearest the eye there)
+        let top = -1;
+        let nx = 0;
+        let ny = 0;
+        let nz = 0;
+        let lr = 1;
+        for (const l of lobes) {
+          const dx = (X - l.x) / l.r;
+          const dy = (Y - l.y) / l.r;
+          const q = 1 - dx * dx - dy * dy;
+          if (q < 0) continue;
+          const h = Math.sqrt(q) * l.r;
+          if (h > top) {
+            top = h;
+            nx = dx;
+            ny = dy;
+            nz = Math.sqrt(q);
+            lr = l.r;
+          }
+        }
+        if (top < 0) continue;
         const i = y * W + x;
         if (z[i] > near + 0.6) continue;
-        // (lit from the upper left; fresh smoke brighter than old)
-        const lit = -(dx + dy) / (r * 1.414) + 0.35 * pf.glow * (1 - pf.gone) - 0.25 * pf.gone - 0.15 * (1 - pf.glow);
-        const t = lit > 0.3 ? 2 : lit > -0.35 ? 1 : 0;
-        const [R, G, B] = TONES[t];
-        px.d[i * 4] = R;
-        px.d[i * 4 + 1] = G;
-        px.d[i * 4 + 2] = B;
+        // (lit from the upper left and a little in front: the ball's own round, and the clump's as a whole a shade darker to
+        // its lower right; fresh smoke brighter than old)
+        // (a small ball takes the clump's light, so it is not split pixel by pixel into three tones; a big one its own round)
+        const own = Math.min(1, Math.max(0, (lr - 1.2) / 2.5));
+        const ball = -nx * 0.62 - ny * 0.62 + nz * 0.48;
+        const clump = 0.48 - ((X - cx) + (Y - cy)) / (R * 1.414) * 0.85;
+        const lit = ball * own + clump * (1 - own) + 0.25 * pf.glow * (1 - pf.gone) - 0.14 * pf.gone;
+        // (the darkest tone only on the clump's shaded rim, its lower right edge, never speckled inside it: smoke stays smoke
+        // on the dark floor)
+        const rim = !inClump(lobes, X + 1, Y) || !inClump(lobes, X, Y + 1);
+        const t = lit > 0.55 ? 2 : lit > -0.3 || !rim ? 1 : 0;
+        const [r, g, b] = TONES[t];
+        px.d[i * 4] = r;
+        px.d[i * 4 + 1] = g;
+        px.d[i * 4 + 2] = b;
         px.d[i * 4 + 3] = 255;
       }
     }
