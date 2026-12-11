@@ -36,8 +36,6 @@
 extends RefCounted
 
 const Fear := preload("res://scripts/boss_fear.gd")
-## THE BELL (boss_shapes.gd HEADSMAN, OFF till his yes to its film): his yard's trapdoors, stepped with him
-const Shapes := preload("res://scripts/boss_shapes.gd")
 
 const GAIT := {"pace": 1.6, "cycle": 10.0 / 15.0, "setOff": 0.34064691833451377, "halt": 0.4073135850011804, "stopAt": 2.6, "slack": 0.6}
 const ACTS := [
@@ -111,8 +109,6 @@ static func bounds_of(i: int) -> int:
 ## A step of him, awake (monster.gd step hands him here).
 func step(m, dt: float, hero) -> void:
 	_clock += dt
-	if Shapes.HEADSMAN:
-		Shapes.of(m).step(m, dt, hero)
 	if cds.is_empty():
 		for i in ACTS.size():
 			# (the bound back has no wait of its own, and draws no number: his other waits fall as they did before it was added)

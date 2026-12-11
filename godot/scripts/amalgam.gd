@@ -31,8 +31,6 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## pictures, and the rain's skulls and the floor's arms laid on that clock) and `hit` (its own blow multiplier), while its switch
 ## is on; else every number its own, as today.
 const Fear := preload("res://scripts/boss_fear.gd")
-## THE FLOOR GIVES (boss_shapes.gd OSSUARY, OFF till his yes to its film): its hall caving in, stepped with it
-const Shapes := preload("res://scripts/boss_shapes.gd")
 
 ## (bosses.ts GAITS.amalgam: the pace its crawl is painted for and its loop, setting off, stopping; how near the hero it stops, and
 ## how much further off he must be before it sets off again)
@@ -111,8 +109,6 @@ var _last_call := -1000.0
 ## A step of it, awake (monster.gd step hands it here).
 func step(m, dt: float, hero) -> void:
 	_clock += dt
-	if Shapes.OSSUARY:
-		Shapes.of(m).step(m, dt, hero)
 	if cds.is_empty():
 		for a in ACTS:
 			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
@@ -274,9 +270,6 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 					continue
 				var p := h + Vector2(cos(ang), sin(ang)) * randf_range(ARMS["near"], ARMS["far"])
 				if not m.mgr.map.open_at(floori(p.x), floori(p.y)):
-					continue
-				# (THE FLOOR GIVES: none out of the pit where the floor caved in)
-				if Shapes.OSSUARY and not m.mgr.map.walkable(floori(p.x), floori(p.y)):
 					continue
 				var apart := true
 				for q in spots:

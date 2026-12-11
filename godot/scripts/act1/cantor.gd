@@ -76,7 +76,7 @@ func gait() -> Dictionary:
 	return GAIT
 
 
-## THE CHOIR (boss_shapes.gd CANTOR, OFF till his yes to its film): stepped with him; all he does besides, as today.
+## THE CHOIR (boss_shapes.gd CANTOR, ON at his yes of 11 Dec 2026): stepped with him; all he does besides, as before.
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	if Shapes.CANTOR:
 		Shapes.of(m).step(m, dt, hero)
