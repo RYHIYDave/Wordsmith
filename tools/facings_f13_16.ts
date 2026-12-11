@@ -1,5 +1,5 @@
 // FLOORS 13 TO 16 FROM EVERY SIDE: the frames of each figure's sheet of sides (docs/mockups/facings/f13-16), painted in Node and
-// written as PNGs for tools/facings_sheet.py to lay out. Every figure as the game has it today (the enemies' moves on: game/
+// written as PNGs for tools/facings_sheet_f13.py to lay out. Every figure as the game has it today (the enemies' moves on: game/
 // enemy_moves.ts ENEMY_MOVES), each side truly turned (art/mob_sides.ts).
 //   npx tsx tools/facings_f13_16.ts <out dir> [figure,...] [--film]
 import fs from 'node:fs';

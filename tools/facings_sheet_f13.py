@@ -1,6 +1,6 @@
 # Lay out a figure's sheet of sides (src/dev/facings_f13_16.ts wrote its frames): every side standing and mid-attack, at the game's
 # size (its picture as the game holds it, two picture pixels to a game pixel, as a phone shows it) and at three times it, on the dark of a floor.
-#   python3 tools/facings_sheet.py <frames dir> <figure> <out.png>
+#   python3 tools/facings_sheet_f13.py <frames dir> <figure> <out.png>
 import json, os, sys
 from PIL import Image, ImageDraw
 
