@@ -25,18 +25,21 @@
 // pivoting on its foot as her fist rises and falls. Her feet do not move; her knees and elbows bend only their way.
 //
 // THE SCYTHE IS WHAT SHE IS KNOWN BY, so it reads big in every picture, whichever way she faces: its blade drawn a little
-// larger than standing (bladeGrow), and seen from behind she carries it turned out clear of her (BACK_TURN), where from in
-// front it sweeps across her.
+// larger than standing (bladeGrow). Seen from behind (BACK_HAND, BACK_FOOT) she holds it in close at her right side, her arm
+// bent from the shoulder, its elbow out, her fist round the haft, the whole scythe tilted out so its blade (turned, BACK_TURN)
+// stands clear of her; and her halo is turned to face the eye there (BACK_HALO_YAW), a ring of bones round her head.
 //
 // THE WALK, HER GLIDE (a loop of a second and a sixteenth, thirty-two pictures; a flier, Movement 8's exception: her feet are
 // off the floor and never land): she is borne along at a hero's speed (the game's 4.6 tiles a second), barely over the floor,
-// leaning a little into it from her hips, her chest held up and her head level; almost no bounce, only a breath of a surge twice
-// a loop; her steps hidden: her legs hanging together under the gown, toes down; her gown's hem trailing behind her and rippling;
-// her left arm reaching forward with the soul, its flame streaming back; the scythe borne upright in her right fist as she holds
-// it standing, raised off the floor, its head leaning back with her speed; the bones of her halo trailing and drifting twice
-// as fast.
+// floating, never stepping; regal, her chest and chin up, never hunched. Two surges a loop, as big as they will go (Animations 1),
+// and everything loose following a beat behind (Movement 4): she leans hard into each from her hips, her shoulders turning
+// with it; her gown streams out behind her and ripples hard, its hem swept back, a dark cyan mist shed from under it and left
+// on the floor behind her; her feather collar is blown back and settles; the bones of her halo trail and drift; her scythe,
+// carried upright in her right fist, swings back and forward with its weight; her left arm reaches forward with the soul, its
+// flame streaming back. Her steps are hidden: her legs hang together under the gown, toes down.
 
-import type { Posed } from '../art/skeleton';
+import { solve } from '../art/skeleton';
+import type { Posed, V3 } from '../art/skeleton';
 import type { GameView } from '../art/skin';
 import type { Drawn } from './sculpt';
 import { QUEEN_PICK, queenBody, queenHaftFoot, queenStance, sculptQueen } from './sculpt_necromancer';
@@ -56,8 +59,27 @@ export const BACK_TURN = 75;
 export const BLADE_GROW = 1.15;
 const loop = (t: number, long: number): number => (((t / long) % 1) + 1) % 1;
 
+/**
+ * SEEN FROM BEHIND (the game's back view: her figure turned a quarter round, seen over her right shoulder): her scythe in close
+ * at her right side, her right arm hanging from the shoulder, bent at the elbow, her fist round the haft before her right
+ * shoulder at her breast's height; the haft leaning out a little from its foot by her right foot, so its blade (turned out,
+ * BACK_TURN) stands clear of her. Measured in her own way forward and to her left (`along`), from her place on the floor.
+ */
+const BACK_HAND = { fwd: 2.5, left: -10, up: 40, re: -90 };
+const BACK_FOOT = { fwd: 0.5, left: -7.5 };
+/** Her halo turned toward her right seen from behind, so that it faces the eye there as it does from in front. */
+export const BACK_HALO_YAW = -85;
+/** A point `fwd` along her way forward and `left` to her left, `up` off the floor, as she stands. */
+function along(look: QueenLook, fwd: number, left: number, up: number): V3 {
+  const B = queenBody(look);
+  const s = solve(B, queenStance(B));
+  const f = s.hips[0];
+  const l = s.hips[1];
+  return [f[0] * fwd + l[0] * left, f[1] * fwd + l[1] * left, up];
+}
+
 /** Her at moment `t` (seconds) of her idle: her pose, and what her idle sets as she is drawn. */
-export function queenIdleAt(t: number, look: QueenLook = QUEEN_PICK): { pose: Posed; idle: QueenIdle } {
+export function queenIdleAt(t: number, look: QueenLook = QUEEN_PICK, view: GameView = 'front'): { pose: Posed; idle: QueenIdle } {
   const B = queenBody(look);
   const st = queenStance(B);
   const k = B.tall / 60;
@@ -80,16 +102,22 @@ export function queenIdleAt(t: number, look: QueenLook = QUEEN_PICK): { pose: Po
     lhx: st.lhx - 0.5 * k * breath,
     le: st.le + 6 * breath,
   };
+  if (view === 'back') {
+    // (seen from behind: her scythe in at her side, her arm bent round to it; her fist rising a little with her breath)
+    const h = along(look, BACK_HAND.fwd * k, BACK_HAND.left * k, BACK_HAND.up * k + 0.5 * k * breath);
+    Object.assign(pose, { rhIn: 2, rhx: h[0], rhy: h[1], rhz: h[2], re: BACK_HAND.re });
+  }
   return {
     pose,
     idle: {
-      haftFoot: queenHaftFoot(look),
+      haftFoot: view === 'back' ? along(look, BACK_FOOT.fwd * k, BACK_FOOT.left * k, 0) : queenHaftFoot(look),
       // (her habit: the scythe turned slowly in her fist, out and back; the light running down its blade as it comes back)
       bladeTurn: 22 * Math.sin(TAU * p),
       glint: p > 0.3 && p < 0.7 ? ((p - 0.3) / 0.4) * 1.4 - 0.2 : undefined,
       bladeGrow: BLADE_GROW,
       halo: p,
       haloAmp: 1.0,
+      haloYaw: view === 'back' ? BACK_HALO_YAW : 0,
       palmRoll: 16 * Math.sin(TAU * p),
       hem: p,
       hemAmp: 1.2,
@@ -99,47 +127,63 @@ export function queenIdleAt(t: number, look: QueenLook = QUEEN_PICK): { pose: Po
 }
 
 /** Her at moment `t` (seconds) of her glide. */
-export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK): { pose: Posed; idle: QueenIdle } {
+export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameView = 'front'): { pose: Posed; idle: QueenIdle } {
   const B = queenBody(look);
   const st = queenStance(B);
   const k = B.tall / 60;
   const p = loop(t, QUEEN_WALK_LONG);
-  // (two surges a loop: `lift` up and down with each, `lean` deepening a beat after the lift)
-  const lift = Math.sin(TAU * 2 * p);
-  const lean = Math.sin(TAU * 2 * p - 0.9);
+  // (two surges a loop: `surge` her float up and down with each, `lean` deepening a beat after it; what hangs off her lags
+  // further behind: `lag` the scythe's sway and the feathers, `late` her halo and the hem)
+  const at = (d: number): number => Math.sin(TAU * 2 * p - d);
+  const surge = at(0);
+  const lean = at(0.9);
+  const lag = at(1.7);
+  const late = at(2.4);
   const HOVER = 2.4 * k;
-  const BOB = 0.35 * k;
   const pose: Posed = {
     ...st,
-    pz: st.pz + HOVER + BOB * lift,
-    // (borne along, square to where she goes, leaning a little into it from her hips, her chest held up and her head level)
-    yaw: st.yaw + 2, twist: st.twist - 2 + 1.0 * lean,
-    pitch: 7 + 1.2 * lean, bend: -4 - 0.8 * lean, side: 0, roll: 0,
-    faceTurn: -18, faceUp: 6 - 0.4 * lean, faceTilt: -1,
-    // (her legs hanging together under the gown, toes down, trailing a little behind her hips, off the floor)
-    lfx: -3.2 * k - 0.3 * k * lean, lfy: 0.8 * k, lfz: HOVER + BOB * lift - 0.6, lfp: 34, lft: 4, lk: 0,
-    rfx: -4.2 * k - 0.3 * k * lean, rfy: -0.8 * k, rfz: HOVER + BOB * lift - 0.2, rfp: 40, rft: -4, rk: 0,
-    // (her left arm reaching forward, the soul held out before her; her right fist at her side round the haft)
-    lhIn: 0, lhx: 12.5 * k, lhy: 1.5 * k, lhz: -6.5 * k + 0.8 * k * lean, le: 18,
-    // (her right fist as it holds the haft standing, raised, so the scythe is carried upright, its foot off the floor)
-    rhIn: st.rhIn, rhx: st.rhx + 1.0 * k, rhy: st.rhy - 1.5 * k, rhz: st.rhz + 6.0 * k + 0.3 * k * lift, re: st.re,
+    pz: st.pz + HOVER + 0.8 * k * surge,
+    // (borne along, square to where she goes, leaning hard into it from her hips; her chest held up and her chin up against the
+    // lean: never hunched)
+    yaw: st.yaw + 2, twist: st.twist - 2 + 4.5 * lean,
+    pitch: 18 + 6 * lean, bend: -10 - 3.5 * lean, side: 3 * lag, roll: 0,
+    faceTurn: -16, faceUp: 14 - 3 * lean, faceTilt: -1 + 3 * lag,
+    // (her legs hanging together under the gown, toes down, trailing behind her hips, off the floor)
+    lfx: -4.2 * k - 0.5 * k * lean, lfy: 0.8 * k, lfz: HOVER + 0.8 * k * surge - 0.6, lfp: 50, lft: 4, lk: 0,
+    rfx: -5.2 * k - 0.5 * k * lean, rfy: -0.8 * k, rfz: HOVER + 0.8 * k * surge - 0.2, rfp: 54, rft: -4, rk: 0,
+    // (her left arm reaching forward, the soul held out before her, rising and falling with the surge)
+    lhIn: 0, lhx: 12.5 * k, lhy: 1.5 * k, lhz: -6.0 * k + 2.0 * k * lean, le: 18 + 8 * lag,
+    // (her right fist as it holds the haft standing, raised, so the scythe is carried upright, its foot off the floor; swaying
+    // with her, a beat behind)
+    rhIn: st.rhIn, rhx: st.rhx + 1.0 * k + 0.8 * k * lag, rhy: st.rhy - 1.5 * k, rhz: st.rhz + 6.0 * k + 0.9 * k * surge, re: st.re,
   };
+  if (view === 'back') {
+    // (seen from behind: the scythe carried in at her side, her arm bent round to it)
+    const h = along(look, (BACK_HAND.fwd + 1.0 + 0.8 * lag) * k, BACK_HAND.left * k, BACK_HAND.up * k + HOVER + 0.8 * k * surge);
+    Object.assign(pose, { rhIn: 2, rhx: h[0], rhy: h[1], rhz: h[2], re: -80 });
+  }
   return {
     pose,
     idle: {
-      // (the scythe's head leaning back over her shoulder, a little out from her; its foot off the floor before her)
-      haftLean: [-0.1 - 0.02 * lean, 0.1, 1],
+      // (the scythe's head leaning back over her shoulder with her speed, swinging back and forward with each surge, a beat
+      // behind her; seen from behind leaning out from her too, so its blade stands clear)
+      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : [-0.16 - 0.2 * lag, 0.1 + 0.08 * late, 1],
       bladeGrow: BLADE_GROW,
+      // (the bones of her halo blown back and drifting, settling after each surge)
       halo: (2 * p) % 1,
-      haloAmp: 1.4,
-      haloTrail: 1.6 + 0.3 * lean,
+      haloAmp: 1.8,
+      haloTrail: 2.6 + 2.0 * late,
+      haloYaw: view === 'back' ? BACK_HALO_YAW : 0,
+      featherLag: 2.6 + 2.2 * lag,
       palmRoll: -6,
-      hem: (3 * p) % 1,
-      hemAmp: 2.2,
-      hemTrail: [-(3.2 + 0.8 * lean) * k, 0],
-      skirtLoose: 1.0 * k,
-      hemLift: 1.3 * k + 0.25 * k * lift,
-      soul: { phase: p, long: QUEEN_WALK_LONG, size: 2.2, lean: -0.75 },
+      // (her gown: its hem swept back and rippling hard, a tongue of it streaming out behind her, the mist off it left behind)
+      hem: (4 * p) % 1,
+      hemAmp: 3.2,
+      hemTrail: [-(4.8 + 2.4 * late) * k, 0.4 * k * lag],
+      skirtLoose: 1.8 * k,
+      hemLift: 1.0 * k + 0.5 * k * surge,
+      stream: { phase: (3 * p) % 1, long: 14 * k, amp: 2.8 * k, mist: (2 * p) % 1 },
+      soul: { phase: p, long: QUEEN_WALK_LONG, size: 2.3, lean: -0.95 },
     },
   };
 }
@@ -150,8 +194,8 @@ function drawn(at: { pose: Posed; idle: QueenIdle }, view: GameView, look: Queen
   return sculptQueen(look, 'front', view === 'back' ? 90 : 0, at.pose, idle);
 }
 export function queenIdleFrame(i: number, view: GameView, look: QueenLook = QUEEN_PICK): Drawn {
-  return drawn(queenIdleAt(i / QUEEN_FPS, look), view, look);
+  return drawn(queenIdleAt(i / QUEEN_FPS, look, view), view, look);
 }
 export function queenWalkFrame(i: number, view: GameView, look: QueenLook = QUEEN_PICK): Drawn {
-  return drawn(queenWalkAt(i / QUEEN_FPS, look), view, look);
+  return drawn(queenWalkAt(i / QUEEN_FPS, look, view), view, look);
 }

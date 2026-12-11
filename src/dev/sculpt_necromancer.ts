@@ -429,6 +429,35 @@ export function soulFire(st: Stage, at: V3, size: number, phase: number, long: n
 }
 
 /**
+ * THE MIST OFF HER HEM AS SHE GLIDES: puffs of a dark cyan mist shed from under her hem and left behind her on the floor,
+ * each swelling, rising a little and thinning as it falls back, under everything (no seam round it). `phase` (0 to 1) is
+ * the moment of the puffs: a loop that runs it round a whole number of times runs into its own start.
+ */
+export function streamMist(st: Stage, at: (p: V3) => V3, from: V3, back: V3, left: V3, phase: number, long: number): void {
+  const M = 12;
+  const MIST = ['#0e2a34', '#123c48', '#1a5866', '#2a8494'];
+  for (let i = 0; i < M; i++) {
+    const u = (((phase + i / M) % 1) + 1) % 1;
+    const sway = (((i * 37) % 7) - 3) / 3;
+    const p = add(from, add(mul(back, 1.5 + (long + 6) * u), add(mul(left, sway * (0.8 + 2.4 * u)), [0, 0, 0.6 + 1.8 * u])));
+    const c = st.at(at(p));
+    const r = 1.6 + 3.2 * u;
+    const dens = 0.95 * Math.pow(1 - u, 0.8);
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+      for (let dx = -Math.ceil(r * 1.5); dx <= Math.ceil(r * 1.5); dx++) {
+        const q = Math.hypot(dx / 1.5, dy) / r;
+        if (q > 1) continue;
+        // (a stable speckle of its own, moving with the puff: a thin mist, not a cloud)
+        const hsh = (((dx * 73856093) ^ (dy * 19349663) ^ (i * 83492791)) >>> 0) % 1000 / 1000;
+        if (hsh > dens * (1 - q * q)) continue;
+        const k = Math.max(0, Math.min(3, Math.floor((1 - u) * 3.2 - q * 1.4 + 0.4)));
+        st.under.set(Math.round(c[0] + dx), Math.round(c[1] + dy), MIST[k]);
+      }
+    }
+  }
+}
+
+/**
  * WHAT HER IDLE SETS AS SHE IS DRAWN (dev/necromancer_idle.ts), over and above her pose; none of it, she stands as drawn.
  * `haftFoot`: where her scythe's foot stands on the floor (the haft pivots there as her fist rises and falls with her breath,
  * its foot never sliding); `halo`: the moment (0 to 1) of her halo's drift; `palmRoll`: her open hand turned about its length,
@@ -459,6 +488,13 @@ export interface QueenIdle {
   glint?: number;
   /** Her blade drawn longer and broader than as standing (1 as drawn). */
   bladeGrow?: number;
+  /** Her halo turned about the upright behind her head, degrees (toward her left), so that seen from behind it faces the eye. */
+  haloYaw?: number;
+  /** Her feather collar blown back as she goes (picture units at the feathers' tips). */
+  featherLag?: number;
+  /** Her gown streaming out behind her as she goes: the moment (0 to 1) of the ripple running down it, how long it is (picture
+   * units), and how hard it ripples; and the mist off her hem trailing behind (the moment of its puffs, 0 to 1). */
+  stream?: { phase: number; long: number; amp: number; mist: number };
 }
 
 /** Her right fist round the haft, for the haft leaning along `g`: the fist's middle and its frame. */
@@ -622,6 +658,28 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
     sc.ell(gown, 'skirt', add(foot, add(mul(fw, -rBot * 0.7 - look.train * 0.5), [0, 0, -0.2])), [mul(fw, look.train + 3), mul(lw, rBot * 0.8), mul(Z, 1.9)], 1.6, { tag: 'train', cuts: floorCut });
   }
 
+  // GOING: HER GOWN STREAMING OUT BEHIND HER from the back of its hem, a broad tongue of cloth lifted off the floor and
+  // narrowing, a ripple running down it from her to its end and swinging it from side to side (idle.stream)
+  const sm = idle.stream;
+  const streamBack = mul(fw, -1);
+  const streamFrom = add(foot, add(mul(streamBack, rBot * 0.5), [0, 0, 0.4]));
+  if (sm) {
+    const N = 7;
+    const across = norm(cross(Z, streamBack));
+    let prev = streamFrom;
+    for (let k = 0; k < N; k++) {
+      const a = (k + 1) / N;
+      const ph = Math.PI * 2 * (sm.phase - a * 0.85);
+      const pt = add(streamFrom, add(mul(streamBack, sm.long * a), add(mul(Z, 3.4 * a + sm.amp * a * Math.sin(ph)), mul(across, 1.3 * sm.amp * a * Math.sin(ph + 1.4)))));
+      const d = sub(pt, prev);
+      const along = norm(d);
+      const side = norm(cross(Z, along));
+      const wid = rBot * (0.8 - 0.55 * a);
+      sc.ell(gown, 'skirt', lerp3(prev, pt, 0.5), [mul(along, Math.hypot(...d) * 0.5 + 1.0), mul(side, wid), mul(norm(cross(along, side)), 0.9)], 0.6, { tag: 'stream', cuts: floorCut });
+      prev = pt;
+    }
+  }
+
   // THE CORSET OF RIBS: bone ribs round her front from her sides up to her breastbone, a breastbone down the middle
   {
     const n = look.ribs;
@@ -686,7 +744,9 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
           const radial = norm(add(mul(f, dirs[0]), mul(l, sd * dirs[1])));
           const reach = row ? 3.6 : 5.0;
           const root = add(base, add(mul(radial, (row ? 2.6 : 3.6) * (1 + 0.45 * Math.abs(dirs[1]))), mul(u, row ? 1.4 : 0)));
-          const out = norm(add(radial, mul(u, row ? -0.15 : -0.55)));
+          // (going, blown back: more at her sides and before her than behind, where they already lie back)
+          const lag = ((idle.featherLag ?? 0) / (row ? 3.6 : 5.0)) * (0.6 + 0.4 * dirs[0]);
+          const out = norm(add(add(radial, mul(u, row ? -0.15 : -0.55)), mul(f, -lag)));
           const across = norm(cross(out, u));
           sc.ell(fea, 'feathers', add(root, mul(out, reach * 0.7)), [mul(out, reach), mul(across, 1.15), mul(norm(cross(out, across)), 0.55)], 0.3, { tag: 'feather' });
         }
@@ -695,7 +755,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
     // and a fan of them standing up behind her neck
     for (let i = -3; i <= 3; i++) {
       const root = add(s.neck, add(mul(f, -2.2), add(mul(u, 0.2), mul(l, i * 1.1))));
-      const out = norm(add(mul(u, 0.85), add(mul(f, -0.5), mul(l, i * 0.32))));
+      const out = norm(add(mul(u, 0.85), add(mul(f, -0.5 - (idle.featherLag ?? 0) / 4.4), mul(l, i * 0.32))));
       sc.ell(fea, 'feathers', add(root, mul(out, 3.0)), [mul(out, 4.4 - Math.abs(i) * 0.45), mul(norm(cross(out, f)), 1.1), mul(f, 0.5)], 0.3, { tag: 'feather' });
     }
   }
@@ -1120,14 +1180,22 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
       // 09'S HALO OF BONES, DRAWN TO READ ON HER (his pick, “6 with 9’s head dress”): fewer, stouter bones radiating behind
       // her head, none below her brow (09's lowest lay beside her eyes), tied by a ring of bone through their middles so it
       // reads as a halo, not as spikes; its soul at its top, not on her brow (over her mask it read as a third eye)
-      const c = add(hat(-1.05, 0, 0.35), mul(hf, -(idle.haloTrail ?? 0)));
-      const ux = norm(add(mul(hu, 1), mul(hf, -0.25)));
+      // (turned about the upright, `haloYaw`, its frame `hfH`/`hlH`: seen from behind it faces the eye as from in front)
+      const hy = ((idle.haloYaw ?? 0) * Math.PI) / 180;
+      const yawZ = (v: V3): V3 => {
+        const par = mul(Z, v[2]);
+        return add(par, add(mul(sub(v, par), Math.cos(hy)), mul(cross(Z, v), Math.sin(hy))));
+      };
+      const hfH = yawZ(hf);
+      const hlH = yawZ(hl);
+      const c = add(s.head, add(mul(hfH, -1.05 * R[0] - (idle.haloTrail ?? 0)), mul(hu, R[2] * 0.35)));
+      const ux = norm(add(mul(hu, 1), mul(hfH, -0.25)));
       const N = 7;
       const arc = Math.PI * 0.45;
       const CUP = 0.6;
       // (cupped round the back of her head, its two ends come forward a little, so that from behind and to her side, as the
       // game shows her going away, it is still a crescent of bone and not a stick seen edge on)
-      const dirAt = (a: number): V3 => norm(add(mul(ux, Math.cos(a)), add(mul(hl, Math.sin(a)), mul(hf, CUP * (1 - Math.cos(a))))));
+      const dirAt = (a: number): V3 => norm(add(mul(ux, Math.cos(a)), add(mul(hlH, Math.sin(a)), mul(hfH, CUP * (1 - Math.cos(a))))));
       const r0 = R[2] * 0.95;
       const rRing = r0 + 3.6;
       // (her idle, her habit: the halo's bones drifting, unbound by anything, each floating out from her head and back in turn,
@@ -1306,5 +1374,6 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
     soulNear = st.near(seat) + 1.6;
     if (idle.soul) soulFire(st, seat, idle.soul.size ?? QUEEN_SOUL.size, idle.soul.phase, idle.soul.long, idle.soul.lean ?? 0);
     else handFire(st, seat, QUEEN_SOUL.size, QUEEN_SOUL.t, 0);
+    if (sm) streamMist(st, (p) => sc.at(p), streamFrom, streamBack, lw, sm.mist, sm.long);
   }, FRIEND_RIM, () => soulNear);
 }
