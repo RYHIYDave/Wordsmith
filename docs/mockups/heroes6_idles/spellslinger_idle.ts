@@ -1,16 +1,20 @@
-// THE SPELLSLINGER STANDING AND WALKING (25-05, the Dusk-Blue Duelist): his idle and his walk at thirty frames a second.
+// THE SPELLSLINGER STANDING, WALKING AND RUNNING (25-05, the Dusk-Blue Duelist) at thirty frames a second.
 // A MOCK-UP; NOTHING OF THE GAME IMPORTS THIS.
 //
 // His order for the new heroes: “First I want 10 rough sketches of each class.  I'll pick one for each, then they get their
 // idle stance in 30fps.  Then we'll start designing moves and traits”. His pick of the Spellslinger: 25-05. And of every
 // hero now: “I need you to have all the agents read the art rulesets.  The stances, walks, and even bulk and wireframes need
-// to be unique to each character”.
+// to be unique to each character”. Who this one is, his picks: “Drawling outlaw sage (Recommended)”; how he moves: “Ooooo a
+// gunslingers dance like Roland dechane” (a way of moving only: nothing of that character's look is taken); what he is
+// known by at a glance: “The twin bone wands (Recommended)”.
 //
 // HIS BODY, HIS OWN (not the Brawler's): an old gunslinger, tall, rangy and gaunt; long legs, long arms for the draw, narrow
 // sloping shoulders, a flat thin chest, a pinched waist, thin limbs, the top of his back curled with age (SS_SHAPE).
-// HIS WEIGHT hangs back on his rear leg, the hip cocked out over it, the shoulders tipped the other way, loose.
-// HOW HE MOVES: slow and loose, then snake-quick. A drawl in the body, hands that snap: a lazy breath, a long saunter on his
-// heels with his hips rolling wide and his coat swinging; the whirl of a wand over in a flash.
+// HIS WEIGHT is low and centred, his knees soft, and it never stops moving: it flows from foot to foot as a dancer's does.
+// HOW HE MOVES: a gunslinger's dance. Smooth, balanced, gliding; he goes on the balls of his feet, his hips pivoting over
+// them, and both wands are always with him and always ready; the duster flows round him a beat behind. Standing, he is a
+// dancer coiled at rest, rocking from foot to foot, the front foot pivoting on its ball; walking, he glides, toe first, his
+// feet laid near one line; running, he skims low over the floor, the wands out before him streaming cyan.
 //
 // His look is the sketch's, kept: the drawing pieces are copied here from docs/mockups/heroes6_sketches/spellslinger25.ts (so
 // neither file leans on the other), with two changes that only move them: the runes round each muzzle wheel (ANIM.orbit),
@@ -18,7 +22,7 @@
 // bones (src/art/skeleton.ts), as the Brawler is, a frame at a time.
 //
 //   npx esbuild docs/mockups/heroes6_idles/spellslinger_idle.ts --bundle --platform=node --format=esm --outfile=<tmp>.mjs
-//   node <tmp>.mjs <outdir>
+//   node <tmp>.mjs <outdir> idle,walk,run,brawler
 //   python3 docs/mockups/heroes6_idles/spellslinger_idle.py <outdir> <idles dir>
 
 
@@ -35,7 +39,7 @@ import type { Cone, Drawn, Ell, Hit } from '../../../src/dev/sculpt';
 import { faceAt, faceMarks, farSide, limbFrame, manBody, manHead, onHead, sculptBrawler, shadeOf, tailorFor } from '../../../src/dev/sculpt_classes';
 import type { Who } from '../../../src/dev/sculpt_classes';
 import { womanBody, womanHead } from '../../../src/dev/sculpt_tinkerer';
-import { RUN_ROUND, brawlerAt, brawlerMoves, drawBrawlerOf } from '../../../src/dev/brawler_moves';
+import { RUN_CARRY, RUN_ROUND, brawlerAt, brawlerMoves, drawBrawlerOf } from '../../../src/dev/brawler_moves';
 
 // ---------------------------------------------------------------------------------------------
 // Colours
@@ -513,6 +517,7 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
   const beltC = add(belly.c, mul(belly.r[2], -belly.h[2] * from));
   const rx = B.pelvisDeep + 1.1;
   const ry = B.pelvisHalf + 1.0;
+  const panels: { i: number; top: V3; foot: V3; dir: V3 }[] = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + Math.PI / n;
     const near = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
@@ -521,11 +526,17 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
     const top = add(beltC, add(mul(fw0, Math.cos(a) * rx), mul(sd0, Math.sin(a) * ry)));
     let foot = add(top, add(mul(DOWN, len), add(mul(dir, flare), mul(sway, Math.max(0, -Math.cos(a)) + 0.4))));
     foot = add(foot, mul(dir, legPush(c, beltC, top, foot, dir)));
+    panels.push({ i, top, foot, dir });
+  }
+  panels.forEach(({ i, top, foot, dir }, k) => {
     const tg = norm(cross([0, 0, 1], dir));
     const along = norm(sub(foot, top));
     const nn = norm(cross(along, tg));
-    c.sc.box(mat, i % 2 ? 'skirt' : 'skirt2', lerp3(top, foot, 0.5), [mul(along, Math.hypot(...sub(foot, top)) * 0.5), mul(tg, 2.3), mul(nn, 0.45)], 0.3, 0.8, { tag: 'panel' });
-  }
+    // (a coat blown out does not part into strips: each panel is as wide at its hem as it must be to meet its neighbours)
+    let wide = 2.3;
+    for (const o of [panels[k - 1], panels[k + 1]]) if (o && Math.abs(o.i - i) === 1) wide = Math.max(wide, Math.min(4.6, 0.62 * Math.hypot(...sub(o.foot, foot))));
+    c.sc.box(mat, i % 2 ? 'skirt' : 'skirt2', lerp3(top, foot, 0.5), [mul(along, Math.hypot(...sub(foot, top)) * 0.5), mul(tg, wide), mul(nn, 0.45)], 0.3, 0.8, { tag: 'panel' });
+  });
 }
 
 /** A coat or a shirt over the trunk, sleeves to the wrist (or rolled), open down the front by `open` (0: closed). */
@@ -1339,20 +1350,27 @@ function bolt(c: Ctx, a: V3, b: V3, seed: number, n = 5, jag = 0.9): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// STANDING: THE DUELIST'S READY STANCE (25-05's crossed arms, wands up past his shoulders), 2.6 s round
+// STANDING: THE DANCER COILED AT REST (25-05's crossed arms, wands up past his shoulders), 2.6 s round
 
 const IDLE_LONG = 2.6;
-/** His stance: his weight hung back on his right leg, that hip cocked out, his shoulders tipped the other way; arms crossed. */
+/**
+ * His stance: low on soft knees, his left foot before him, his right behind; arms crossed. (Its weight is not set here: it
+ * flows from the one foot to the other and back over the round, in idleAt.)
+ */
 const STAND: Partial<Bones> = {
   yaw: -16, twist: 4, faceTurn: -22, faceUp: 6 + SS_HUNCH * 0.4, hunch: SS_HUNCH,
-  px: -0.5 * T, py: -1.2 * T, pz: -0.5 * T, roll: -4, side: 4,
+  px: -0.5 * T, py: -1.2 * T, pz: -1.0 * T, roll: -4, side: 4,
   lfx: 3.8 * T, lfy: 3.6 * T, lft: 20, lk: 18, rfx: -2.6 * T, rfy: -3.0 * T, rft: -16, rk: -10,
   // (the near forearm laid over the far one, a forearm's thickness before it: they cross, they do not pass through)
   lhIn: 0, lhx: 6.2 * T, lhy: -10.6 * T, lhz: -4.2 * T, le: 14,
   rhIn: 0, rhx: 12.8 * T, rhy: 6.2 * T, rhz: -2.6 * T, re: 14,
 };
-/** The wands as 25-05 holds them: each muzzle up past the other shoulder, beside his hat. */
-const CROSS_L: Dir = [0.15, -0.8, 1];
+/**
+ * The wands as 25-05 holds them, crossed: the near muzzle up past his far shoulder, beside his hat; the far one up and back
+ * past his near shoulder (laid back, not toward whoever looks at him, so that it is seen its whole length and not end-on:
+ * both wands read, his mark).
+ */
+const CROSS_L: Dir = [-0.4, -0.45, 1];
 const CROSS_R: Dir = [0.15, 0.8, 1];
 
 /**
@@ -1409,6 +1427,26 @@ function elbowToward(q: Partial<Bones>, want: V3): number {
 const ELBOW_UP = elbowOf({ ...STAND, rhx: POINT_H[0], rhy: POINT_H[1], rhz: POINT_H[2], re: POINT_RE });
 const ELBOW_CROSS = elbowOf(STAND);
 
+const D2R = Math.PI / 180;
+/**
+ * A FOOT SET WHERE IT GRIPS: the ankle's place (as the bones take it: lfx, lfy, lfz) for a foot whose toe (or heel) is at
+ * `at` on the floor, tipped `p` degrees (toes down +) and turned `tn` degrees. A foot that pivots or peels does it round the
+ * point that stays on the floor, and that point does not slide (Movement 8).
+ */
+function footAt(side: 1 | -1, on: 'toe' | 'heel', at: V3, p: number, tn: number): { x: number; y: number; z: number } {
+  const v: V3 = on === 'toe' ? [SS_B.ball, 0, -SS_B.ankle] : [-SS_B.heel, 0, -SS_B.ankle];
+  const ca = Math.cos(p * D2R);
+  const sa = Math.sin(p * D2R);
+  const vy: V3 = [v[0] * ca + v[2] * sa, 0, -v[0] * sa + v[2] * ca];
+  const ank = sub(at, [vy[0] * Math.cos(tn * D2R), vy[0] * Math.sin(tn * D2R), vy[2]]);
+  return { x: ank[0], y: ank[1] - side * SS_B.stance, z: ank[2] - SS_B.ankle };
+}
+/** Where a flat foot's toe (or heel) is, for an ankle set at x, y (as the bones take them) and turned `tn`. */
+function flatAt(side: 1 | -1, on: 'toe' | 'heel', x: number, y: number, tn: number): V3 {
+  const d = on === 'toe' ? SS_B.ball : -SS_B.heel;
+  return [x + d * Math.cos(tn * D2R), side * SS_B.stance + y + d * Math.sin(tn * D2R), 0];
+}
+
 /** The breath: in (1) and out (-1), twice a round. */
 const breath = (t: number): number => Math.sin((2 * Math.PI * 2 * t) / IDLE_LONG);
 
@@ -1428,11 +1466,32 @@ function idleAt(t: number): Moment {
   pose.faceTurn -= 12 * blow;
   pose.faceTilt += 7 * blow;
   pose.faceUp = (pose.faceUp as number) + 4 * blow;
-  // HIS WEIGHT: it settles a little deeper on his back leg as the wand is drawn, his chest opening to his right
+  // HIS WEIGHT FLOWS FROM FOOT TO FOOT, a dancer's at rest: over his front foot at the round's start, rolled back over his
+  // rear one as he draws and whirls (coiled there), and forward again as the wand goes home; passing between, he sinks a
+  // little on his knees. Its hips and shoulders go with it: the hip over the foot that bears him, the chest turned to it.
+  const W = (2 * Math.PI * t) / IDLE_LONG;
+  const fw = 0.5 + 0.5 * Math.cos(W);
   const draw = rise(t, SPIN.a - 0.1, SPIN.b) - rise(t, SPIN.e, SPIN.f + 0.2);
   pose.twist = (STAND.twist as number) - 7 * draw;
-  pose.py = (STAND.py as number) - 0.4 * T * draw;
-  pose.side = (STAND.side as number) + 2 * draw;
+  pose.px = -1.5 * T + 2.3 * T * fw;
+  pose.py = -2.3 * T + 2.6 * T * fw;
+  pose.pz = (pose.pz as number) - 0.35 * T * Math.sin(W) ** 2;
+  pose.roll = -6.5 + 5 * fw;
+  pose.yaw = -19 + 5 * fw;
+  pose.side = 6.5 - 4 * fw;
+  // HIS FEET ARE LIGHT: as his weight goes back, his front foot comes up on its ball and pivots on it, its heel turned out;
+  // as it comes forward, the heel of his back foot lifts. Each turns round its ball, which stays where it is on the floor.
+  const front = footAt(1, 'toe', flatAt(1, 'toe', STAND.lfx as number, STAND.lfy as number, STAND.lft as number), 24 * (1 - fw) ** 1.4, (STAND.lft as number) + 12 * (1 - fw) ** 1.4);
+  pose.lfx = front.x;
+  pose.lfy = front.y;
+  pose.lfz = front.z;
+  pose.lfp = 24 * (1 - fw) ** 1.4;
+  pose.lft = (STAND.lft as number) + 12 * (1 - fw) ** 1.4;
+  const rear = footAt(-1, 'toe', flatAt(-1, 'toe', STAND.rfx as number, STAND.rfy as number, STAND.rft as number), 14 * fw ** 2, STAND.rft as number);
+  pose.rfx = rear.x;
+  pose.rfy = rear.y;
+  pose.rfz = rear.z;
+  pose.rfp = 14 * fw ** 2;
   // THE NEAR HAND (his right): out of the cross, the whirl, the point, back into the cross
   const crossH: V3 = [STAND.rhx as number, STAND.rhy as number, STAND.rhz as number];
   let h: V3 = crossH;
@@ -1488,7 +1547,8 @@ function idleAt(t: number): Moment {
   // HIS COAT'S TAIL LIFTS: a breath of the spell's wind off the whirl, under the back of the duster, settling as it ends
   const gust = rise(t, SPIN.b, SPIN.c + 0.06) * (1 - rise(t, SPIN.e - 0.06, IDLE_LONG - 0.08));
   const flut = Math.sin(t * 2 * Math.PI * 3.1) * 0.6 * gust;
-  const sway: V3 = [(-4.2 - flut) * gust * T, (2.6 + flut) * gust * T, (6.4 + 1.4 * flut) * gust * T];
+  // (and the duster swings after his hips as his weight flows, a beat behind them)
+  const sway: V3 = [(-4.2 - flut) * gust * T - 0.5 * T * Math.sin(W - 0.9), (2.6 + flut) * gust * T + 1.5 * T * Math.sin(W - 0.9), (6.4 + 1.4 * flut) * gust * T];
   // the runes round each muzzle wheel steadily, a fifth of a turn a breath; faster as he whirls
   const orbit = ((2 * Math.PI) / 5) * 2 * (t / IDLE_LONG) + 2 * Math.PI * 1 * rise(t, SPIN.b, SPIN.c);
   return {
@@ -1562,89 +1622,121 @@ function idleAt(t: number): Moment {
 }
 
 // ---------------------------------------------------------------------------------------------
-// WALKING: THE LONG SAUNTER TO THE DUEL, 1.2 s a round (two steps)
+// WALKING: THE GUNSLINGER'S GLIDE, 1.0 s a round (two steps)
 
-const WALK_ROUND = 1.2;
-/** A step, heel to heel (figure units): long, for a long-legged man in no hurry. */
-const STEP = 22;
+const WALK_ROUND = 1.0;
+/** A step (figure units): a dancer's, not long; he glides, he does not stride. */
+const STEP = 20;
 /** How far forward he goes a second, his own measure: the floor under a planted foot goes back as fast (Movement 8). */
 const WALK_CARRY = (2 * STEP) / WALK_ROUND;
 /** A foot is on the floor this share of the round. */
-const ON = 0.62;
+const ON = 0.6;
 
-/** A foot at `q` of its round from its heel striking: where its ankle is (forward, up) and how it is tipped (toes down +). */
-function walkFoot(q0: number): { x: number; z: number; p: number } {
+/** A foot's toe at `q0` of its round from touching down (forward, across, up) and how the foot is tipped and turned. */
+interface Step {
+  at: V3;
+  p: number;
+  tn: number;
+  down: boolean;
+}
+
+/**
+ * A GLIDING FOOT: it is set down toe first, pointed, and lowered onto its heel; it bears him flat; it peels up onto its ball
+ * and pivots on it (the heel turned out) as the other takes him; then it is carried through low, the toe pointed and skimming
+ * the floor, out round the other ankle, and reached ahead to be set down again. All the while it is down, its toe stays where
+ * it is on the floor as he goes over it.
+ */
+function glideFoot(q0: number, side: 1 | -1): Step {
   const q = ((q0 % 1) + 1) % 1;
   const S = 2 * STEP;
   const A = (S * ON) / 2;
-  const heel = SS_B.heel;
-  const ball = SS_B.ball;
+  const y = side * 1.3;
+  const tn0 = side * 6;
   if (q < ON) {
-    // planted: it goes back under him as fast as he goes forward; it lands on its heel, toes up, and rolls flat, then
-    // peels up off its heel onto its ball at the end
     const x = A - S * q;
     let p = 0;
-    let z = 0;
-    if (q < 0.1) {
-      p = -16 * (1 - ease(q / 0.1));
-      z = heel * 0.3 * Math.sin((-p * Math.PI) / 180);
-    } else if (q > ON - 0.2) {
-      p = 34 * ease((q - (ON - 0.2)) / 0.2);
-      // (the heel lifts round the ball, which stays where it is: the ankle rises and comes forward over it)
-      z = ball * 0.62 * Math.sin((p * Math.PI) / 180);
-      return { x: x + ball * 0.62 * (1 - Math.cos((p * Math.PI) / 180)), z, p };
+    let tn = tn0;
+    if (q < 0.16) p = 16 * (1 - ease(q / 0.16));
+    else if (q > ON - 0.24) {
+      const k = ease((q - (ON - 0.24)) / 0.24);
+      p = 34 * k;
+      tn = tn0 + side * 10 * k;
     }
-    return { x, z, p };
+    return { at: [x, y, 0], p, tn, down: true };
   }
-  // in the air: off its toe, the heel flicked up, carried through low and reached out ahead to land on its heel
   const v = (q - ON) / (1 - ON);
-  const go = ease(v);
-  const x = -A + 2 * A * go;
-  const lift = Math.sin(Math.PI * Math.pow(v, 0.8));
-  const p = v < 0.3 ? 34 + 12 * (v / 0.3) : v < 0.8 ? 46 - 62 * ((v - 0.3) / 0.5) : -16;
-  const z = 2.4 * T * lift + ball * 0.62 * Math.sin((34 * Math.PI) / 180) * (1 - ease(v / 0.35)) + (v > 0.8 ? heel * 0.3 * Math.sin((16 * Math.PI) / 180) : 0);
-  return { x: x + (v < 0.2 ? ball * 0.62 * (1 - Math.cos((34 * Math.PI) / 180)) * (1 - v / 0.2) : 0), z, p };
+  // (it is lifted before it goes, and comes down onto its toe from above, not skimmed in along the floor: no slide)
+  const go = ease((v - 0.08) / 0.8);
+  const x = A + S * go - S * q;
+  const lift = 1.5 * T * Math.sin(Math.PI * v);
+  const p = v < 0.25 ? 34 + 8 * (v / 0.25) : 42 - 26 * ease((v - 0.25) / 0.75);
+  const tn = tn0 + side * 10 * (1 - ease(v / 0.5));
+  return { at: [x, y + side * 1.6 * Math.sin(Math.PI * v), lift], p, tn, down: false };
+}
+
+/** The bones for a foot set as `f` says. */
+function footBones(side: 1 | -1, f: Step): Partial<Bones> {
+  const a = footAt(side, 'toe', f.at, f.p, f.tn);
+  return side === 1 ? { lfx: a.x, lfy: a.y, lfz: a.z, lfp: f.p, lft: f.tn } : { rfx: a.x, rfy: a.y, rfz: a.z, rfp: f.p, rft: f.tn };
+}
+
+/** Where a wand's tip is for a pose and the way it is asked to point (as duelist draws it: wandIn, its fist and its reach). */
+function tipOf(pose: Partial<Bones>, right: boolean, aim: (c: Ctx, d: V3) => V3): V3 {
+  const sh = solve(SS_B, { ...standing(SS_B), ...pose } as Posed);
+  const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2] } as unknown as Ctx;
+  const hand = right ? sh.handR : sh.handL;
+  const d = norm(sub(hand, right ? sh.elbowR : sh.elbowL));
+  const a = wristCap(d, aim(fr, d), 62);
+  return add(add(hand, mul(d, 0.9 * 1.35)), mul(a, 11.3));
 }
 
 function walkAt(t: number): Moment {
   const ph = t / WALK_ROUND;
   const W = 2 * Math.PI * ph;
-  const l = walkFoot(ph);
-  const r = walkFoot(ph + 0.5);
-  // (his left planted from 0 to ON, its middle at ON/2; his right half a round after)
+  // (his left foot down from 0 to ON, bearing him most at ON/2; his right half a round after)
   const mid = ON / 2;
-  const sway = Math.cos(W - 2 * Math.PI * mid);
+  const bear = Math.cos(W - 2 * Math.PI * mid);
   const U = SS_B.upperArm;
   const F = SS_B.foreArm;
   const hang = (U + F) * 0.86;
-  // his arms swing a little, a beat behind his legs (loose things follow), his hands hovering out by his guns
-  const swing = Math.cos(W - 0.45);
   const pose: Partial<Bones> = {
-    // HIS HIPS ROLL WIDE: down at each heel's strike, up over the planted foot; over it to its side, the free side dropped
-    px: 0.4 * T, py: 1.1 * T * sway, pz: -1.3 * T + 0.75 * T * Math.cos(2 * W - 4 * Math.PI * mid),
-    yaw: -8 * Math.cos(W), pitch: 3, roll: 5.5 * sway,
-    // his chest swings against his hips and leans over the other way; the old curl of his back
-    twist: 12 * Math.cos(W), bend: 4 + 1.2 * Math.cos(2 * W - 4 * Math.PI * mid + 0.6), side: -3.5 * sway, hunch: SS_HUNCH, shrug: 0.04,
-    faceTurn: -4 * Math.cos(W), faceUp: 5 - 1.2 * Math.cos(2 * W - 4 * Math.PI * mid), faceTilt: 1.5 * sway,
-    // A LONG SAUNTER, BOW-LEGGED: his feet turned out, his knees out over them
-    lfx: l.x, lfy: 2.1 * T, lfz: l.z, lfp: l.p, lft: 14, lk: 16,
-    rfx: r.x, rfy: -2.1 * T, rfz: r.z, rfp: r.p, rft: -14, rk: -16,
-    lhIn: 1, lhx: 1.4 * T - 3.0 * T * swing, lhy: 3.2 * T, lhz: -hang + 0.6 * T * Math.max(0, -swing), le: 14,
-    rhIn: 1, rhx: 1.4 * T + 3.0 * T * swing, rhy: -3.2 * T, rhz: -hang + 0.6 * T * Math.max(0, swing), re: 14,
+    // LOW AND LEVEL: his knees soft, his head carried along as if on a wire; only a breath of a rise over each foot
+    px: 0.6 * T, py: 0.9 * T * bear, pz: -2.4 * T + 0.32 * T * Math.cos(2 * W - 4 * Math.PI * mid),
+    // HIS HIPS PIVOT with his legs, the forward leg's hip turned forward; his chest turns against them, the wands held on
+    // what is before him
+    yaw: -14 * Math.cos(W), pitch: 5, roll: 4 * bear,
+    twist: 19 * Math.cos(W), bend: 3, side: -2 * bear, hunch: SS_HUNCH, shrug: 0.04,
+    faceTurn: -4 * Math.cos(W), faceUp: 5, faceTilt: 1.2 * bear,
+    lk: 10, rk: -10,
+    ...footBones(1, glideFoot(ph, 1)),
+    ...footBones(-1, glideFoot(ph + 0.5, -1)),
   };
-  // the wands held low and ready, their muzzles to the floor before him
-  const down = (side: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.62), add(mul(c.l, 0.12 * side), mul(c.u, -0.78))));
-  // HIS COAT SWINGS: blown back off him as he goes, its tails swung by his hips a beat behind, kicked by his legs (legPush)
-  const back = 2.0;
-  const sw: V3 = [-back * T - 1.0 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.6 * T * Math.cos(W - 2 * Math.PI * mid - 1.1), 0.9 * T + 0.5 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
+  // BOTH WANDS READY: his fists low and forward of his hips, out from him, the muzzles before him, sweeping with his steps
+  // (the one out as the other comes in), never still. (The near muzzle is kept a little in toward his middle, not out: out,
+  // it would point at whoever looks at him and be seen end-on, a stub; the far one goes out on its side, where it is seen
+  // its whole length.)
+  const sweep = Math.sin(W - 0.5);
+  pose.lhIn = 1;
+  pose.lhx = 5.2 * T + 1.2 * T * sweep;
+  pose.lhy = 6.4 * T;
+  pose.lhz = -hang * 0.7 + 0.5 * T * Math.cos(2 * W);
+  pose.le = 30;
+  pose.rhIn = 1;
+  pose.rhx = 5.2 * T - 1.2 * T * sweep;
+  pose.rhy = -6.4 * T;
+  pose.rhz = -hang * 0.62 + 0.5 * T * Math.cos(2 * W + 1);
+  pose.re = 30;
+  const ready = (side: number, k: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.9), add(mul(c.l, side > 0 ? 0.34 + 0.16 * k : 0.12 + 0.12 * k), mul(c.u, side > 0 ? -0.22 : -0.1))));
+  // HIS COAT FLOWS ROUND HIM: back off him as he goes, swung after his hips a beat behind, kicked out by his legs (legPush)
+  const sw: V3 = [-1.8 * T - 0.6 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.4 * T * Math.cos(W - 2 * Math.PI * mid - 1.2), 0.8 * T + 0.4 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
   return {
-    pose, aimL: down(1), aimR: down(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * ph,
+    pose, aimL: ready(1, sweep), aimR: ready(-1, -sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph,
     fx: (c) => {
-      // HIS SPURS STRIKE CYAN SPARKS at each heel's strike, kicked up and back off the rowel
+      // HIS SPURS STRIKE CYAN SPARKS as each heel is lowered onto the floor, kicked up and back off the rowel
       const { s } = c.w;
       for (const [side, q0] of [['L', ph], ['R', ph + 0.5]] as const) {
-        const q = ((q0 % 1) + 1) % 1;
-        if (q > 0.16) continue;
+        const q = ((q0 % 1) + 1) % 1 - 0.08;
+        if (q < 0 || q > 0.16) continue;
         const heel = side === 'L' ? s.heelL : s.heelR;
         const toe = side === 'L' ? s.toeL : s.toeR;
         const bk = norm(sub(heel, toe));
@@ -1659,7 +1751,102 @@ function walkAt(t: number): Moment {
     },
   };
 }
-void WALK_CARRY;
+
+// ---------------------------------------------------------------------------------------------
+// RUNNING: SKIMMING LOW OVER THE FLOOR, 14/30 s a round (two steps), at a hero's speed in the game
+
+const RUN_LONG = 14 / 30;
+/** A foot is on the floor this share of the round. */
+const RUN_ON = 0.3;
+
+/**
+ * A RUNNING FOOT: set down on its ball and lowered flat, gripping the floor as the game carries him over it (a hero's speed,
+ * 4.6 tiles a second: RUN_CARRY), peeled up onto its ball and driven off it; then flicked up behind, low (he skims, he does
+ * not bound), and swung through pointed to be set down again ahead.
+ */
+function runFoot(q0: number, side: 1 | -1): Step {
+  const q = ((q0 % 1) + 1) % 1;
+  const S = RUN_CARRY * RUN_LONG;
+  const A = (S * RUN_ON) / 2;
+  const C = 1.5 * T;
+  const y = side * 1.1;
+  const tn0 = side * 4;
+  if (q < RUN_ON) {
+    const x = C + A - S * q;
+    let p = 0;
+    if (q < 0.08) p = 12 * (1 - ease(q / 0.08));
+    else if (q > RUN_ON - 0.12) p = 36 * ease((q - (RUN_ON - 0.12)) / 0.12);
+    return { at: [x, y, 0], p, tn: tn0, down: true };
+  }
+  const v = (q - RUN_ON) / (1 - RUN_ON);
+  const D = 0.06;
+  const u = Math.max(0, Math.min(1, (v - D) / (1 - 2 * D)));
+  const go = ease(u);
+  const x = C + A + S * go - S * q;
+  const z = 6 * T * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.62)), 0.75);
+  const p = v < 0.3 ? 36 + 34 * (v / 0.3) : v < 0.85 ? 70 - 58 * ((v - 0.3) / 0.55) : 12;
+  return { at: [x, y + side * 1.4 * Math.sin(Math.PI * v), z], p, tn: tn0, down: false };
+}
+
+function runAt(t: number): Moment {
+  const ph = t / RUN_LONG;
+  const W = 2 * Math.PI * ph;
+  const turn = Math.cos(W);
+  const mid = RUN_ON / 2;
+  const U = SS_B.upperArm;
+  const F = SS_B.foreArm;
+  const pose: Partial<Bones> = {
+    // LOW: his knees deep, leaning into it, his head level; a smooth rise and fall twice a round, lowest as each foot bears him
+    px: 0.5 * T, py: 0.5 * T * Math.cos(W - 2 * Math.PI * mid),
+    pz: -3.6 * T - 0.7 * T * Math.cos(2 * W - 4 * Math.PI * mid),
+    yaw: -11 * turn, pitch: 13, roll: 2.5 * Math.cos(W - 2 * Math.PI * mid),
+    twist: 17 * turn, bend: 4 + 1.0 * Math.cos(2 * W), side: 0, hunch: SS_HUNCH * 0.7, shrug: 0.03,
+    faceTurn: -3 * turn, faceUp: 10, faceTilt: 0,
+    lk: 6, rk: -6,
+    ...footBones(1, runFoot(ph, 1)),
+    ...footBones(-1, runFoot(ph + 0.5, -1)),
+  };
+  // BOTH WANDS READY, SWUNG WITH HIS STRIDE: each fist goes forward with the other leg, up before his ribs, and back to his
+  // hip, his elbows close; whichever way the arm swings, the wrist keeps the muzzle on what is ahead
+  const L = U + F;
+  const arm = (k: number): [number, number] => [L * (0.02 + 0.5 * ease(k)), -L * (0.74 - 0.32 * ease(k))];
+  const la = arm((1 - turn) / 2);
+  const ra = arm((1 + turn) / 2);
+  pose.lhIn = 1;
+  pose.lhx = la[0];
+  pose.lhy = 5.0 * T;
+  pose.lhz = la[1];
+  pose.le = 26;
+  pose.rhIn = 1;
+  pose.rhx = ra[0];
+  pose.rhy = -5.0 * T;
+  pose.rhz = ra[1];
+  pose.re = 26;
+  // (the near muzzle a little in toward his middle, so that it is seen its whole length, not end-on)
+  const ready = (side: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.95), add(mul(c.l, side > 0 ? 0.14 : 0.08), mul(c.u, -0.06))));
+  // HIS COAT STREAMS OUT BEHIND HIM, lifted on the wind he makes, swung after his hips and fluttering
+  const fl = Math.sin(W * 2 + 0.7);
+  const sw: V3 = [-7.6 * T - 0.8 * T * fl, -1.8 * T * Math.cos(W - 1.3), 3.0 * T + 0.6 * T * fl];
+  const aimL = ready(1);
+  const aimR = ready(-1);
+  return {
+    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * 2 * ph,
+    fx: (c) => {
+      // THE MUZZLES STREAM CYAN: where each tip was a moment ago, hanging in the air he has left behind (the floor's way
+      // back, as fast as he goes), thinning out
+      for (let j = 1; j <= 7; j++) {
+        const dt = j * FR * 0.5;
+        const past = runAt(t - dt).pose;
+        for (const right of [false, true]) {
+          const tip = tipOf(past, right, right ? aimR : aimL);
+          const p = add(tip, [-RUN_CARRY * dt, 0, 0.25 * j]);
+          spark(c, p, Math.max(0.36, 0.78 - j * 0.06), j % 2 === 1 ? 3.0 : 0, 0.38);
+        }
+      }
+    },
+  };
+}
+
 
 // ---------------------------------------------------------------------------------------------
 // THE FRAMES
@@ -1673,7 +1860,47 @@ function main(): void {
     ...g.map(([x, y]) => [x, y, 4.5, 0.55]),
     ...FXG.filter((q) => q[1] > 0).map(([p, r, a]) => { const s = d.st.at(p); return [s[0], s[1], r, a]; }),
   ];
-  const film = (name: string, n: number, at: (t: number) => Moment): void => {
+  /**
+   * HIS FEET GRIP THE FLOOR, MEASURED (Movement 8): each toe and heel, sampled ten times a frame through the round; while it
+   * is on the floor (within a twentieth of a unit of it), where it is on the floor itself (the floor going back under him at
+   * `carry`) must not change. The most any one slides while it is down, figure units.
+   */
+  const gripOf = (n: number, at: (t: number) => Moment, carry: number): number => {
+    const N = n * 10;
+    let worst = 0;
+    for (const k of ['toeL', 'heelL', 'toeR', 'heelR'] as const) {
+      const pts: (V3 | null)[] = [];
+      for (let i = 0; i < N; i++) {
+        const t = (i * n * FR) / N;
+        const p = solve(SS_B, { ...standing(SS_B), ...at(t).pose } as Posed)[k];
+        pts.push(p[2] < 0.05 ? [p[0] + carry * t, p[1], p[2]] : null);
+      }
+      // (a run of samples on the floor, going round the end of the round to its start)
+      const start = pts.findIndex((q) => q === null);
+      if (start < 0) {
+        const xs = pts.map((q) => (q as V3)[0]);
+        worst = Math.max(worst, Math.max(...xs) - Math.min(...xs));
+        continue;
+      }
+      let run: V3[] = [];
+      for (let j = 1; j <= N; j++) {
+        const i = (start + j) % N;
+        const q = pts[i];
+        const wrap = start + j >= N ? n * FR * carry : 0;
+        if (q) run.push([q[0] + wrap, q[1], q[2]]);
+        if (!q || j === N) {
+          if (run.length > 1) {
+            const xs = run.map((r) => r[0]);
+            const ys = run.map((r) => r[1]);
+            worst = Math.max(worst, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+          }
+          run = [];
+        }
+      }
+    }
+    return +worst.toFixed(3);
+  };
+  const film = (name: string, n: number, at: (t: number) => Moment, carry = 0): void => {
     const frames: unknown[] = [];
     for (let i = 0; i < n; i++) {
       const t = i * FR;
@@ -1691,10 +1918,13 @@ function main(): void {
       frames.push(row);
       if (i % 10 === 0) console.log(name, i, '/', n);
     }
-    meta[name] = { n, frames };
+    const grip = gripOf(n, at, carry);
+    console.log(name, 'grip (most a foot slides while down, units):', grip);
+    meta[name] = { n, frames, carry, grip };
   };
   if (what.includes('idle')) film('idle', Math.round(IDLE_LONG / FR), idleAt);
-  if (what.includes('walk')) film('walk', Math.round(WALK_ROUND / FR), walkAt);
+  if (what.includes('walk')) film('walk', Math.round(WALK_ROUND / FR), walkAt, WALK_CARRY);
+  if (what.includes('run')) film('run', Math.round(RUN_LONG / FR), runAt, RUN_CARRY);
   if (what.includes('rest')) film('rest', 1, idleAt);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));

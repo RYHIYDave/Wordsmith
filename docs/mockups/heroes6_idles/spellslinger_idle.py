@@ -1,14 +1,19 @@
-"""THE SPELLSLINGER STANDING AND WALKING (25-05): the films. PICTURES ONLY.
+"""THE SPELLSLINGER STANDING, WALKING AND RUNNING (25-05): the films. PICTURES ONLY.
 
 spellslinger_idle.ts draws every frame (front and back) and the Brawler as the game shows him; this lays them out:
     spellslinger_idle.gif        standing, facing you and from behind, four times over
     spellslinger_idle_game.gif   standing at the game's own scale on floor 1's tiles, beside the Brawler standing
     spellslinger_idle_frames.png eight frames of it, front and back
-    spellslinger_walk.gif        walking, facing you and from behind
-    spellslinger_walk_game.gif   walking at the game's scale, beside the Brawler's run (his walk in the game)
+    spellslinger_walk.gif        his glide, facing you and from behind
+    spellslinger_walk_game.gif   his glide at the game's scale, its floor going by at his own pace, beside the Brawler's run
+    spellslinger_run.gif         running, facing you and from behind
+    spellslinger_run_game.gif    running at the game's scale and speed, the floor going by under both, beside the Brawler's run
+
+A floor that goes by goes back under them exactly as fast as they go (4.6 tiles a second for a run): a foot that is down
+stays where it is on it.
 
     npx esbuild docs/mockups/heroes6_idles/spellslinger_idle.ts --bundle --platform=node --format=esm --outfile=<tmp>.mjs
-    node <tmp>.mjs <outdir>
+    node <tmp>.mjs <outdir> idle,walk,run,brawler
     python3 docs/mockups/heroes6_idles/spellslinger_idle.py <outdir> <idles dir>
 """
 import glob
@@ -71,18 +76,33 @@ def floor_tiles():
     return [im.crop((s["x"], s["y"], s["x"] + s["w"], s["y"] + s["h"])) for s in g["sprites"] if s["name"].startswith("floor")][:8]
 
 
-def floor(tiles, w, h, xs, feet_y):
-    """Floor 1's tiles at the game's own scale, the friend's glow round each hero, the dark of a dungeon at the edges."""
+# a unit of his forward on the picture (the game's view: a tile, 32/GRID units, is 64 by 32 picture pixels, corner to corner)
+PX_PER_UNIT = (0.8166, 0.4083)
+UNITS_PER_TILE = 39.19
+
+
+def tiles_at(tiles, w, h, go):
+    """Floor 1's tiles, laid as the game lays them, gone back `go` units (the way he faces: down and right on the picture).
+    Each row of tiles along his way is one kind of tile, so that a tile's whole step back looks the same as none."""
     p = Image.new("RGBA", (w, h), (10, 8, 14, 255))
     tw, th = tiles[0].size
-    k = 0
-    for j in range(-2, h // (th // 2) + 3):
-        for i in range(-2, w // tw + 3):
-            x = i * tw + (tw // 2 if j % 2 else 0) - 7
-            y = j * (th // 2) - 5
+    g = go % UNITS_PER_TILE
+    ox, oy = -g * PX_PER_UNIT[0], -g * PX_PER_UNIT[1]
+    cells = []
+    for a in range(-8, 12):
+        for b in range(-8, 12):
+            x = round(a * tw / 2 + b * tw / 2 + ox) - 7
+            y = round(a * th / 2 - b * th / 2 + oy) + 40
             if -tw < x < w and -th < y < h:
-                p.alpha_composite(tiles[(k * 5 + j) % len(tiles)], (x, y))
-            k += 1
+                cells.append((y, x, b))
+    for y, x, b in sorted(cells):
+        p.alpha_composite(tiles[(b * 5 + 3) % len(tiles)], (x, y))
+    return p
+
+
+def floor(tiles, w, h, xs, feet_y, base=None):
+    """Floor 1's tiles at the game's own scale, the friend's glow round each hero, the dark of a dungeon at the edges."""
+    p = base if base is not None else tiles_at(tiles, w, h, 0)
     yy, xx = np.mgrid[0:h, 0:w]
     glow = np.zeros((h, w), dtype=np.float32)
     for fx in xs:
@@ -152,9 +172,11 @@ def main():
             frames.append(c)
         return frames
 
-    def game_film(kind, brawler_kind, title):
-        """At the game's own scale (a tile 64 by 32 picture pixels), on floor 1, beside the Brawler as the game shows him."""
-        n = meta[kind]["n"]
+    def game_film(kind, brawler_kind, title, n=None, lanes=None, sub="game size on floor 1, shown 3x; the Brawler on the left"):
+        """At the game's own scale (a tile 64 by 32 picture pixels), on floor 1, beside the Brawler as the game shows him.
+        `lanes`: how fast the floor goes by under each (units a second), the Brawler's and his; none, it stands still."""
+        n = n or meta[kind]["n"]
+        nk = meta[kind]["n"]
         b = meta["brawler"]
         pw, ph, feet = 170, 118, 102
         xs = [52, 118]
@@ -168,24 +190,36 @@ def main():
             else:
                 bi = (int(round(t * b["runFps"])) % b["run"]) // 2 * 2
                 bf = load(out, "brawler_run_%d" % bi, W, H)
-            p = floor(tiles, pw, ph, xs, feet)
-            for f, fx in [(bf, xs[0]), (fig(kind, "front", i), xs[1])]:
+            if lanes is None:
+                base = None
+            elif lanes[0] == lanes[1]:
+                base = tiles_at(tiles, pw, ph, lanes[0] * t)
+            else:
+                # two floors, each going by at its own hero's pace, parted down the middle
+                base = tiles_at(tiles, pw, ph, lanes[0] * t)
+                right = tiles_at(tiles, pw, ph, lanes[1] * t)
+                half = pw // 2
+                base.paste(right.crop((half, 0, pw, ph)), (half, 0))
+                ImageDraw.Draw(base).line([(half, 0), (half, ph)], fill=(10, 8, 14, 255), width=1)
+            p = floor(tiles, pw, ph, xs, feet, base)
+            for f, fx in [(bf, xs[0]), (fig(kind, "front", i % nk), xs[1])]:
                 p.alpha_composite(f.crop((ax - 44, ay - 96, ax + 44, ay + 8)), (fx - 44, feet - 96))
             p = p.resize((pw * S, ph * S), Image.NEAREST)
             c = Image.new("RGBA", (pw * S + 40, ph * S + 104), BG)
             d = ImageDraw.Draw(c)
             d.text((20, 14), title, font=ImageFont.truetype(FONT_B, 21), fill=TEXT)
-            d.text((20, 46), "game size on floor 1, shown 3x; the Brawler on the left", font=sm, fill=DIM)
+            d.text((20, 46), sub, font=sm, fill=DIM)
             c.alpha_composite(p, (20, 74))
             frames.append(c)
         return frames
 
     if "idle" in meta:
-        fr = views_film("idle", "SPELLSLINGER 25-05: STANDING", "the Dusk-Blue Duelist's ready stance, 2.6 s round, 30 frames a second")
+        fr = views_film("idle", "SPELLSLINGER 25-05: STANDING", "a dancer coiled at rest, his weight flowing; 2.6 s round, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_idle.gif"))
-        save_gif(game_film("idle", "idle", "SPELLSLINGER BY THE BRAWLER: STANDING"), os.path.join(dest, "spellslinger_idle_game.gif"))
+        # (5.2 s: the Brawler's stand once round, his twice, so that both join where the film goes round)
+        save_gif(game_film("idle", "idle", "SPELLSLINGER BY THE BRAWLER: STANDING", n=156), os.path.join(dest, "spellslinger_idle_game.gif"))
         # eight frames, front over back, three times over, each with its number
-        picks = [0, 14, 30, 36, 41, 48, 58, 70]
+        picks = [0, 20, 30, 36, 39, 48, 54, 66]
         S = 3
         bw, bh = (box[2] - box[0]) * S, (box[3] - box[1]) * S
         strip = Image.new("RGBA", (len(picks) * (bw + 8) + 12, 2 * bh + 80), BG)
@@ -199,11 +233,22 @@ def main():
                 strip.alpha_composite(panel.crop(box).resize((bw, bh), Image.NEAREST), (12 + k * (bw + 8), 32 + r * (bh + 4)))
             d.text((16 + k * (bw + 8), 36 + 2 * bh + 6), "%d  (%.2f s)" % (i + 1, i / 30), font=sm, fill=NUM)
         strip.convert("RGB").save(os.path.join(dest, "spellslinger_idle_frames.png"))
+    run_carry = meta["run"]["carry"] if "run" in meta else 180.2
     if "walk" in meta:
-        fr = views_film("walk", "SPELLSLINGER 25-05: WALKING", "the long saunter to the duel, two steps in 1.2 s, 30 frames a second")
+        fr = views_film("walk", "SPELLSLINGER 25-05: THE GLIDE", "a gunslinger's glide, toe first, two steps in 1.0 s, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_walk.gif"))
-        save_gif(game_film("walk", "run", "SPELLSLINGER BY THE BRAWLER: WALKING"), os.path.join(dest, "spellslinger_walk_game.gif"))
-    print("done", sorted(k for k in meta if k in ("idle", "walk", "brawler")))
+        # two seconds: the Brawler's run five times round, the glide twice
+        save_gif(game_film("walk", "run", "SPELLSLINGER BY THE BRAWLER: GLIDING", n=60, lanes=(run_carry, meta["walk"]["carry"]),
+                           sub="game size, shown 3x; each floor at its own hero's pace"),
+                 os.path.join(dest, "spellslinger_walk_game.gif"))
+    if "run" in meta:
+        fr = views_film("run", "SPELLSLINGER 25-05: RUNNING", "skimming low, two steps in 0.47 s at 4.6 tiles a second, 30 frames a second")
+        save_gif(fr, os.path.join(dest, "spellslinger_run.gif"))
+        # 2.8 seconds: the Brawler's run seven times round, his six
+        save_gif(game_film("run", "run", "SPELLSLINGER BY THE BRAWLER: RUNNING", n=84, lanes=(run_carry, run_carry),
+                           sub="game size and speed (4.6 tiles/s), shown 3x"),
+                 os.path.join(dest, "spellslinger_run_game.gif"))
+    print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler")))
 
 
 if __name__ == "__main__":
