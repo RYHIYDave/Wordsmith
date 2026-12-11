@@ -253,8 +253,10 @@ saves stay on the phone. **When ads go in, several answers change.** Claude will
   ```
 
 - **App icon** (512 x 512): the file `docs/publishing/store/icon_512.png` (the game's own icon). Claude can send it to you.
-- **Feature graphic** (1024 x 500) and **phone screenshots:** ask Claude in the chat. Claude makes them from the game, you
-  say yes to them, then you upload them here.
+- **Feature graphic** (1024 x 500): `docs/publishing/store/feature_1024x500_three_heroes.png` (the Warrior, the Ranger and
+  the Mage; your pick, 11 Dec 2026: "Yes, three-hero banner (Recommended)"). Claude sent it to you in the chat.
+- **Phone screenshots:** `docs/publishing/store/shot_1.png` to `shot_6.png` (1920 x 1080, the game sideways as it plays).
+  Upload all six, in that order. Claude sent them to you in the chat.
 
 ### I.10 Release notes (for the closed test)
 
