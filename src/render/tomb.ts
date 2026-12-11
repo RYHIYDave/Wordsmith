@@ -33,6 +33,17 @@ const STEP: Record<Edge, [number, number]> = { '-x': [-1, 0], '+x': [1, 0], '-y'
 const BACK: Record<Edge, Edge> = { '-x': '+x', '+x': '-x', '-y': '+y', '+y': '-y' };
 type Size = keyof typeof SHAFTS;
 
+/**
+ * PATTERNS WHOLE AT CORNERS. His words, 11 Dec 2026, 08:04 (the queue's card stop-wall-patterns-being-cut-in-half-on-corners), of
+ * Prison Level 1, the barred burial cells in the front walls in the dark: “Make sure patterns on the front walls aren’t getting cut
+ * in half on corners”. Each thing carved in the tomb's wall (a banner, a wall tomb, a burial cell, the crown) spans a bay of two tiles,
+ * and the bays were counted from the level's edge: where a stretch of wall began or ended on the wrong tile, as it turned a corner or
+ * came to an end, a bay was cut in half there. On: the bays are counted along each stretch of wall from its own first tile, every
+ * face of it drawn (render.ts: every wall standing), so that each pair of tiles holds a bay whole; in a stretch of an odd number
+ * the last tile is bare stone (art/tomb.ts TOMB_LONE); his hall's wall the same, its bays in their order from each stretch's start.
+ */
+export const WHOLE_BAYS = { on: true };
+
 interface Laid {
   tiles: Map<number, Sprite[]>;
   hall: Room | null;
@@ -45,6 +56,8 @@ interface Laid {
   /** The town's daylight down the stairs onto the first room's floor: where its pool lies. */
   stairPool: { x: number; y: number } | null;
   lights: LookLight[];
+  /** (WHOLE_BAYS) Each face's place in its stretch of wall, [where along it, how long, its first tile along], by `idx * 2 + (left ? 0 : 1)`. */
+  runs?: Map<number, [number, number, number]>;
 }
 
 export class TombView implements LookView {
@@ -296,11 +309,59 @@ export class TombView implements LookView {
     const H = C.hall;
     const fx = left ? tx : tx + 1;
     const fy = left ? ty + 1 : ty;
-    if (H && fx >= H.x && fy >= H.y && fx < H.x + H.w && fy < H.y + H.h) {
+    const inHall = !!H && fx >= H.x && fy >= H.y && fx < H.x + H.w && fy < H.y + H.h;
+    if (WHOLE_BAYS.on) {
+      const [p, n, a0] = this.runOf(L, left, tx, ty);
+      // (the last of a stretch of an odd number of tiles: bare stone)
+      if (n % 2 === 1 && p === n - 1) return A.lone(left, fr);
+      const second = p % 2 === 1;
+      if (inHall) {
+        const k = ((Math.floor(p / 2) % 4) * 2 + (second ? 1 : 0)) % 8;
+        return (left ? A.hall.faceLeft : A.hall.faceRight)[k][fr];
+      }
+      return A.bay(left, a0 + p - (second ? 1 : 0), left ? ty : tx, second, fr);
+    }
+    if (inHall) {
       const k = (((left ? tx : ty) % 8) + 8) % 8;
       return (left ? A.hall.faceLeft : A.hall.faceRight)[k][fr];
     }
     return A.face(left, tx, ty, fr);
+  }
+
+  /** (WHOLE_BAYS) The faces of wall tile `i` that are drawn: render.ts's (every wall standing on floors 1 to 5, else the faces with
+   *  floor before them), less those a picture of the tomb's own takes the place of. */
+  private faced(L: Level, i: number): number {
+    const f = L.floor;
+    return this.unfaced(L, i, WHOLE_WALLS.on && WALL_LOOK.faces ? wholeFaces(f, i) : wallFaces(f, i));
+  }
+
+  /** (WHOLE_BAYS) Where the face of wall tile (tx, ty) turned to screen-left (`left`, a wall along x) or to screen-right (along y) is in
+   *  its stretch of wall, the faces of that side drawn tile after tile: [where along it from its first, how many there are, where
+   *  its first is along the wall]. */
+  private runOf(L: Level, left: boolean, tx: number, ty: number): [number, number, number] {
+    const C = this.of(L);
+    const f = L.floor;
+    if (!C.runs) C.runs = new Map();
+    const key = (ty * f.w + tx) * 2 + (left ? 0 : 1);
+    const hit = C.runs.get(key);
+    if (hit) return hit;
+    const bit = left ? 1 : 2;
+    const has = (a: number): boolean => {
+      const x = left ? a : tx;
+      const y = left ? ty : a;
+      return x >= 0 && y >= 0 && x < f.w && y < f.h && f.tiles[y * f.w + x] === T_WALL && (this.faced(L, y * f.w + x) & bit) !== 0;
+    };
+    const at = left ? tx : ty;
+    let a0 = at;
+    while (has(a0 - 1)) a0--;
+    let a1 = at;
+    while (has(a1 + 1)) a1++;
+    const n = a1 - a0 + 1;
+    for (let a = a0; a <= a1; a++) {
+      const k = ((left ? ty : a) * f.w + (left ? a : tx)) * 2 + (left ? 0 : 1);
+      C.runs.set(k, [a - a0, n, a0]);
+    }
+    return C.runs.get(key) ?? [0, 1, at];
   }
 
   unfaced(L: Level, i: number, which: number): number {

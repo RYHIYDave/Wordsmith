@@ -145,7 +145,37 @@ const BELT_AFFIXES = ['maxLife', 'maxMana', 'armor', 'str', 'dex', 'int', 'fireR
 const ONE_DECIMAL: StatKey[] = ['lifeRegen', 'manaRegen', 'lifeOnHit'];
 
 type ImbuePick = ['prefix' | 'suffix', StatKey];
+/**
+ * CRAFTING EVERY MOD (his pick, 3 Dec 2026: “Yes, build it as listed (Recommended)”; docs/gameplay/crafting_every_mod.md;
+ * game/items.ts ImbueRule `late`): each gap filled by a rune that already gives that mod elsewhere, the new choice after the
+ * word's choices of before.
+ */
+const CRAFTED: Readonly<Record<string, ImbuePick>> = {
+  'power:amulet': ['prefix', 'dmgMin'],
+  'swift:gloves': ['prefix', 'cdr'],
+  'swift:boots': ['prefix', 'cdr'],
+  'leech:gloves': ['prefix', 'maxLife'],
+  'leech:ring': ['prefix', 'maxLife'],
+  'leech:amulet': ['prefix', 'maxLife'],
+  'heavy:gloves': ['prefix', 'armor'],
+  'precise:offhand': ['prefix', 'critChance'],
+  'frenzied:offhand': ['prefix', 'atkSpeed'],
+  'splitting:offhand': ['prefix', 'dmgPct'],
+  'hexing:offhand': ['prefix', 'dmgPct'],
+  'lasting:ring': ['prefix', 'lifeRegen'],
+  'lasting:amulet': ['prefix', 'lifeRegen'],
+  'fire:offhand': ['prefix', 'firePct'],
+  'frost:offhand': ['prefix', 'frostPct'],
+  'lightning:offhand': ['prefix', 'lightPct'],
+  ...Object.fromEntries(['offhand', 'helm', 'chest', 'belt', 'boots'].map((s) => [`plundering:${s}`, ['prefix', 'goldFind']])),
+};
 function expectedImbue(word: BaseWordId, slot: Slot): ImbuePick[] {
+  const crafted = CRAFTED[`${word}:${slot}`] ?? (word === 'poison' && POISON_DMG.on && slot === 'offhand' ? (['prefix', 'poisonPct'] as ImbuePick) : undefined);
+  const before = imbuedBefore(word, slot);
+  return crafted ? [...before, crafted] : before;
+}
+/** What a word became on each slot before CRAFTING EVERY MOD. */
+function imbuedBefore(word: BaseWordId, slot: Slot): ImbuePick[] {
   // main hand, gloves, ring and amulet get the offensive version of a word;
   // off-hand, helm, chest, belt and boots the protective one (boots differ for 'swift' only)
   const offence = OFFENCE.includes(slot);
@@ -534,11 +564,13 @@ test('ITEM_BASES: ids, slots, icons, classes and speeds are consistent', () => {
   const icons = (slot: Slot): string[] => [...new Set(ITEM_BASES.filter((b) => b.slot === slot).map((b) => b.icon))].sort();
   assert.deepEqual(icons('mainhand'), [...WEAPON_KINDS].sort());
   assert.deepEqual(icons('offhand'), ['focus', 'quiver', 'shield']);
-  assert.deepEqual(icons('helm'), ['helm', 'hood']);
+  // (and the Cloth Cowl, the Barrier gear's own head, his yes of 26 Nov 2026: game/items.ts GEAR_KINDS)
+  assert.deepEqual(icons('helm'), ['cowl', 'helm', 'hood']);
   assert.deepEqual(icons('chest'), ['armor', 'robe']);
   assert.deepEqual(icons('gloves'), ['gloves']);
   assert.deepEqual(icons('belt'), ['belt']);
-  assert.deepEqual(icons('boots'), ['boots']);
+  // (and the Cloth Slippers, the Barrier gear's own feet, with the Cowl)
+  assert.deepEqual(icons('boots'), ['boots', 'slippers']);
   assert.deepEqual(icons('ring'), ['ring']);
   assert.deepEqual(icons('amulet'), ['amulet']);
 });
@@ -1349,7 +1381,11 @@ test('imbueItem uses both options, and the whole range, when there are two', () 
       const options = imbueOptions(word, slot, 15);
       const item = rollItem(15, rng, { slot, rarity: 0 });
       const seen = new Map<string, number[]>();
-      for (let i = 0; i < 400; i++) {
+      // (rolled until each choice's least and most have come up, 400 times at least and 6000 at most: a choice's range is up to
+      // some fifty values, and with a third choice to a word (CRAFTING EVERY MOD) a fixed 400 left the ends of a wide one to luck)
+      const ends = (): boolean => options.every((o) => flatPair(o.stat) || ((v) => !!v && v.includes(o.min) && v.includes(o.max))(seen.get(o.stat)));
+      let n = 0;
+      for (let i = 0; i < 6000 && (i < 400 || !ends()); i++, n++) {
         // (a fresh piece each time: the word is being tried on a piece with nothing on it)
         item.imbues = [];
         item.rarity = 0;
@@ -1363,7 +1399,7 @@ test('imbueItem uses both options, and the whole range, when there are two', () 
       assert.equal(seen.size, options.length, `${word} on ${slot}`);
       for (const o of options) {
         const values = seen.get(o.stat) as number[];
-        assert.ok(values.length > 400 / options.length / 2, `${word} on ${slot}: ${o.stat} is picked too rarely`);
+        assert.ok(values.length > n / options.length / 2, `${word} on ${slot}: ${o.stat} is picked too rarely`);
         // (FLAT DAMAGE: an average hit rolled and split, its least below the average's range: tests/flat_damage.test.ts)
         if (flatPair(o.stat)) continue;
         assert.equal(Math.min(...values), o.min, `${word} on ${slot}: lowest ${o.stat}`);

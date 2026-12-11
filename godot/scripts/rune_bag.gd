@@ -178,6 +178,55 @@ func held_ids() -> Array:
 	return out
 
 
+## RUNES SET ON HIS ATTACKS STAY IN THE BAG, TO BE READ. His words, 10 Dec 2026, 21:40 (the queue's card
+## keep-slotted-runes-in-the-rune-lexicon-even-out): “After a rune is slotted into an attack, it should always be in the rune
+## lexicon so you can read the description of the rune regardless of if it’s in your bag or not.” A rune set in front of or
+## behind any of his attacks, of which he holds none more, is in the bag all the same: faded, SET where its count would be;
+## pressed or held, its card (it cannot be taken in hand: it is on the attack). Not beside the wordsmith, where the bag is what
+## can be laid in the meld.
+func set_ids() -> Array:
+	var out: Array = []
+	var lo = inv.hero.loadout if inv.hero != null else null
+	if lo == null:
+		return out
+	for i in lo.front.size():
+		for g in [lo.front[i], lo.behind[i]]:
+			for w in g:
+				if w != null and not out.has(str(w)):
+					out.append(str(w))
+	return out
+
+
+## How many of his attacks' slots a rune is set in.
+func set_count(w: String) -> int:
+	var lo = inv.hero.loadout if inv.hero != null else null
+	if lo == null:
+		return 0
+	var n := 0
+	for i in lo.front.size():
+		for g in [lo.front[i], lo.behind[i]]:
+			for x in g:
+				if x != null and str(x) == w:
+					n += 1
+	return n
+
+
+## Whether a rune is in the bag only because it is set on an attack (none of it held).
+func only_set(w: String) -> bool:
+	return count(w) <= 0 and set_count(w) > 0
+
+
+## The runes the bag shows: those he holds, and (away from the wordsmith) those set on his attacks.
+func shown_ids() -> Array:
+	var out := held_ids()
+	if at_smith:
+		return out
+	for w in set_ids():
+		if not out.has(w):
+			out.append(w)
+	return out
+
+
 func name_of(w: String) -> String:
 	return str(Words.word(w)["name"])
 
@@ -217,7 +266,7 @@ func track() -> void:
 
 
 func _sections() -> Array:
-	var ids := held_ids()
+	var ids := shown_ids()
 	if group != "ALL":
 		ids = ids.filter(func(w): return group_of(w) == group)
 	if group == "MELDS" and not made.is_empty() and q == "":
@@ -476,6 +525,8 @@ func tile_name(nm: String) -> Array:
 ## The bag over a half: `r` that half in the panel's lay (screen pixels); `smith`, beside the wordsmith's melding stone.
 func draw(r: Rect2, smith: bool) -> void:
 	track()
+	if smith != at_smith:
+		_dirty = true
 	at_smith = smith
 	hits = []
 	var slide := _ease((_now - open_t) / 0.22) if not smith else 1.0
@@ -737,6 +788,11 @@ func _tile(w: String, x: float, y: float, top: float, bot: float, partner) -> vo
 			_box(x + 1, yy + 1, tw - 2, TILE_H - 2, null, PICK_LO)
 	if n > 1:
 		_t(str(n), x + tw - 5, yy + 20, Color.WHITE, "small", 1, "right", INK)
+	# (set on an attack, none held: faded, SET where its count would be)
+	var on_move := n <= 0 and set_count(w) > 0
+	if on_move:
+		_rect(x + 1, yy + 1, tw - 2, 27, Color(PANEL.r, PANEL.g, PANEL.b, 0.45))
+		_t("SET", x + tw - 4, yy + 20, PICK, "small", 1, "right", INK)
 	if Words.is_rank(w):
 		_t("II", x + 6, yy + 3, Color.WHITE, "small", 1, "left", INK)
 	var base_name := name_of(w)
@@ -831,6 +887,11 @@ func _card(W: float) -> void:
 	if ATTR.has(at):
 		_t("GROWS WITH " + ATTR[at], cx + 50, cy + 33, FAINT, "small")
 	var have := "YOU HAVE %d" % int(inv.loot.words.get(w, 0))
+	# (set on his attacks: how many of their slots it is in)
+	var on := set_count(w)
+	if on > 0:
+		var more := "%s, %d SET ON %s" % [have, on, "AN ATTACK" if on == 1 else "ATTACKS"]
+		have = more if _w(more, "small") <= cw - 56.0 else "%s, %d SET" % [have, on]
 	_t(have, cx + 50, cy + 40, TEXT, "small")
 	if fresh.has(w):
 		_t("NEW", cx + 50 + _w(have, "small") + 6, cy + 40, PICK, "small")
@@ -956,7 +1017,7 @@ func motion(at: Vector2) -> void:
 		return
 	if ptr["mode"] == "pending" and d.length() > 4.0:
 		var kind: String = ptr["kind"]
-		if kind == "tile" and absf(d.x) > absf(d.y) * 1.2:
+		if kind == "tile" and absf(d.x) > absf(d.y) * 1.2 and not only_set(str(ptr["arg"])):
 			# carried sideways: dragged out of the bag, as a word is from the line over the bag
 			var w: String = ptr["arg"]
 			ptr = {}
@@ -1006,6 +1067,9 @@ func release(at: Vector2) -> void:
 			fresh.erase(w)
 			if at_smith:
 				inv._ms_lay(w)
+			elif only_set(w):
+				# (set on an attack, none held: nothing to take in hand; its card, to be read)
+				open_card(w)
 			elif inv._word == w:
 				inv._word = ""
 			else:

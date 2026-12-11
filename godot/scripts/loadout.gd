@@ -252,6 +252,24 @@ func r(i: int) -> Dictionary:
 	return _r[i]
 
 
+## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR, attr_tint.gd) Move `i` as it would be with his numbers `d` in place of his own:
+## worked out as r does, kept nowhere, nothing of his changed.
+func r_with(i: int, d: Dictionary) -> Dictionary:
+	var none := func(_w): return null
+	var by: String = cls if str(grows[i]) == "" else str(grows[i])
+	var f: Array = front[i]
+	var b: Array = behind[i]
+	var bent := {}
+	if uq != null and not uq.worn.is_empty():
+		bent = uq.bend(i, front, behind)
+		f = bent["front"]
+		b = bent["behind"]
+	var out: Dictionary = Words.resolve(id(i), f.map(none) if hushed else f, b.map(none) if hushed else b, d, by, limit, {} if hushed else bent)
+	if uq != null and not uq.worn.is_empty():
+		uq.after_resolve(i, out)
+	return out
+
+
 ## Hushed or not (game.ts hush, and its running out): his moves made afresh.
 func set_hushed(on: bool) -> void:
 	if hushed == on:

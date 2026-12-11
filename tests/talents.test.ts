@@ -313,9 +313,11 @@ test('saved and restored with the hero; an old or damaged list is made safe', ()
 test("every talent's words fit its card in a few lines, in plain words", () => {
   for (const cls of CLASS_IDS as readonly ClassId[]) {
     for (const t of TREES[cls].talents) {
-      // (the first cards in four lines; the remade ones, his words as he saw them, TALENTS2, in six at most)
+      // (the first cards in four lines, five since TAP and HOLD are in capitals (his pick, 29 Nov 2026: “Make them all HOLD
+      // (Recommended)”; Spear's words take five; the Godot card is as tall as its words: talents_page.gd draw_card); the remade
+      // ones, his words as he saw them, TALENTS2, in six at most)
       const lines = wrapText(t.text, 136 - 10);
-      assert.ok(lines.length <= 4, `${cls}: ${t.id} takes ${lines.length} lines`);
+      assert.ok(lines.length <= 5, `${cls}: ${t.id} takes ${lines.length} lines`);
       assert.ok(t.name.length <= 14, `${cls}: ${t.name} is short`);
       if (t.now) {
         assert.ok(wrapText(t.now.text, 136 - 10).length <= 6, `${cls}: ${t.id}'s new card takes ${wrapText(t.now.text, 136 - 10).length} lines`);

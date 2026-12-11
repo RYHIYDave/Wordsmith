@@ -1198,6 +1198,11 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	if _arg("facings") == "1":
+		preload("res://scripts/facings.gd").FACINGS = true
+	elif _arg("facings") == "0":
+		preload("res://scripts/facings.gd").FACINGS = false
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -4997,6 +5002,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_paid.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE IPHONE SHOP: check_iosshop.gd, Apple's side a stand-in; with --shop=fake --iosshop=1 for the cards' picture)
+	if _arg("only") == "iosshop":
+		await preload("res://scripts/check_iosshop.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE STORE'S PICTURES: check_store.gd, one scene a run)
 	if _arg("only") == "store":
 		await preload("res://scripts/check_store.gd").new().run(self, hero, dir)
@@ -5014,6 +5024,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE QUARRY'S FOREMAN, his own fight: check_foreman.gd)
 	if _arg("only") == "foreman":
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MONSTERS' TRUE FACINGS, four sides and eight: check_facings.gd, facings.gd FACINGS)
+	if _arg("only") == "facings":
+		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)
@@ -5350,6 +5365,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "climber":
 		# (floor 2's wall climber, Art's films of it on one of the courtyards' walls, for his yes: check_climber.gd; not in the game yet)
 		await preload("res://scripts/check_climber.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "attrtint":
+		# (tooltip numbers in their attribute's colour: check_attr_tint.gd)
+		await preload("res://scripts/check_attr_tint.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "miss":
+		# (a blow he dodges: MISS over the enemy's head, not DODGE over his: check_miss.gd)
+		await preload("res://scripts/check_miss.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "climbers":

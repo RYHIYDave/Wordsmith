@@ -151,7 +151,7 @@ func spawned(m) -> void:
 	if h != null and m.world.distance_to(h.world) > 40.0:  # (monsters.gd NEAR_FETCH)
 		return
 	for l in ["idle", "walk", "reel"]:
-		m.art.want(l, 1 if m.face.x + m.face.y < -0.2 else 0)
+		m.art.want(l, m.art.side_of(m.face.x, m.face.y)[0])
 
 
 func aloft(_m) -> bool:
@@ -201,7 +201,7 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 			peril(m, "moth:shed", h.world, {"t": -float(T("shed")["warn"]), "hit": 0.0, "dur": D()["cloudLong"], "dmg": m._roll() * float(T("dust")["bite"])})
 	# (her last phase near: her coming down and her beat read ahead)
 	if ph >= 1 and m.life <= m.max_life * 0.4:
-		var side := 1 if m.face.x + m.face.y < -0.2 else 0
+		var side: int = m.art.side_of(m.face.x, m.face.y)[0]
 		for l in ["land", "perch", "beat", "perchReel"]:
 			m.art.want(l, side)
 	# THE LAST PHASE: to the lectern; the book knocked to the stones; down on it
@@ -268,7 +268,7 @@ func start(m, a: Dictionary, hero) -> void:
 		a1["ay"] = dv.y / dd if dd > 1e-6 else w.y
 		sound(m, "whirl", 0.3)
 	# (her pictures of this move taken in, if they are not yet; their warnings on the floor)
-	m.art.want(str(a["clip"]), 1 if m.face.x + m.face.y < -0.2 else 0)
+	m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	var mv: Dictionary = D()["moves"]
 	match id:
 		"moth:buffet":

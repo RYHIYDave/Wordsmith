@@ -174,7 +174,7 @@ func start(m, a: Dictionary, hero) -> void:
 	begin(m, a, hero, "warchief:fx:")
 	# (his redraw, taken in a move at a time: this move from the way he now faces, asked for as he begins it)
 	if m.art != null and m.art.lazy:
-		m.art.want(str(a["clip"]), m.art.eight_side(m.face.x, m.face.y) if m.art.sides == 8 else (1 if m.face.x + m.face.y < -0.2 else 0))
+		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y, m.art.sides == 8)[0])
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
