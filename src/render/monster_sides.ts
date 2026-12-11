@@ -20,6 +20,25 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   // (the proof of the plumbing: the skeleton, art/monster_bones.ts makeSkeletonArt, its frontL and backL painted turned)
   // skeleton: 4,
   // --- floors' workers: your lines below, one a figure ---
+  // (floors 13 to 16: the art lane's facings-f13-16; each on the bones or sculpted, truly turned: art/mob_sides.ts)
+  fieldhand: 4,
+  'fieldhand:1': 4,
+  carter: 4,
+  patient: 4,
+  orderly: 4,
+  bookwarden: 4,
+  swan: 4,
+  gardener: 4,
+  groom: 4,
+  pguard: 4,
+  'pguard:1': 4,
+  'pguard:2': 4,
+  'pguard:3': 4,
+  scraper: 8,
+  quill: 8,
+  physician: 8,
+  censor: 8,
+  princess: 8,
 };
 
 /** A figure's four sides, in the order the game numbers them (godot/scripts/baked_figure.gd side_of). */

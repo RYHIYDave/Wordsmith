@@ -23,12 +23,13 @@
 import { toSprite } from '../kit';
 import type { Painted } from '../kit';
 import { swanFrame } from '../garden_swans';
-import { makePrincessArt3 } from '../princess_moves';
+import { PRINCESS, makePrincessArt3 } from '../princess_moves';
 import { SNARE_CANVAS, SNARE_FX, VOW_CANVAS, VOW_FX, snarePainted, vowPainted } from '../princess_fx';
 import type { SnareState } from '../princess_fx';
 import type { GameView } from '../skin';
 import type { Sprite } from '../../engine/px';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 /** What her frames take, as measured (30 Oct 2026: every frame of both her views painted once, under the tests' paintWithoutCanvas, on this container's two shared cores): frames, megabytes held (four bytes a pixel, at the art's grain), seconds of painting. */
 export const PRINCESS_COST = { frames: 892, mb: 25.0, seconds: 44 };
@@ -36,7 +37,7 @@ export const PRINCESS_COST = { frames: 892, mb: 25.0, seconds: 44 };
 export const THINGS_COST = { frames: 208, mb: 20.8, seconds: 5 };
 
 export const FIG: Act1Fig | null = {
-  make: () => makePrincessArt3(),
+  make: () => declaredMob('princess', makePrincessArt3(), PRINCESS),
   // (measured off her stand as tests/act2_princess.test.ts measures it)
   size: { top: 38, half: 10 },
   heavy: true,

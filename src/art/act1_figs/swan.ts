@@ -5,11 +5,12 @@
 // swan.ts), the hissing lunge and bite (attack), struck (reel), and knocked over in a burst of feathers (die). Light: painted
 // beside the game as the small kinds are.
 
-import { SWAN_ON, makeSwanArt } from '../garden_swans';
+import { SWAN_ON, makeSwanArt, swanSet } from '../garden_swans';
 import type { Act1Fig } from './types';
+import { declaredSides } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
-  make: makeSwanArt,
+  make: () => declaredSides('swan', makeSwanArt(), swanSet),
   // (measured off its stand as tests/act2_swan.test.ts measures it: knee-high to the knight, its head at his hip, its neck up,
   // its raised wings 14.5 up)
   size: { top: 16, half: 9 },

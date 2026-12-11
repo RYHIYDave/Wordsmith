@@ -16,6 +16,7 @@
 import type { ActorArt, AnimSet } from './actor_types';
 import { mobSet } from './new_mobs3';
 import type { Mob, SideView } from './new_mobs3';
+import { sidesOf } from '../render/monster_sides';
 
 /** The four sides of a monster, in the game's order, as each is painted. */
 export const FOUR_VIEWS: readonly SideView[] = ['front', 'back', 'frontL', 'rearL'];
@@ -54,3 +55,30 @@ export const VIEW_OF: Readonly<Record<SideName, SideView>> = {
   away: 'away',
   side: 'sideR',
 };
+
+/**
+ * A figure's art as the game has it (its `front` and `back`), given the rest of its `n` sides by `setOf` (each side's own set, truly
+ * turned): what render/monster_sides.ts asks of a figure declared there. Its front and back are left as they are, to the pixel.
+ */
+export function withSidesBy<A extends ActorArt>(art: A, n: 4 | 8, setOf: (view: SideView) => AnimSet): A {
+  const names = n === 8 ? SIDE_NAMES : FOUR_NAMES;
+  const out = art as A & Partial<Record<SideName, AnimSet>>;
+  for (const k of names) if (k !== 'front' && k !== 'back' && !out[k]) out[k] = setOf(VIEW_OF[k]);
+  return out;
+}
+/** The same for a figure on the bones (art/new_mobs3.ts mobSet), at the pace its art was made at. */
+export function withSides<A extends ActorArt>(art: A, mob: Mob, n: 4 | 8, pace = mob.pace): A {
+  return withSidesBy(art, n, (v) => mobSet(mob, v, pace));
+}
+/**
+ * A figure's art given the sides render/monster_sides.ts declares for it (`figure`: its name as the bestiary has it, 'pguard:1' for a
+ * kind's other look): none more if it is not declared, so that the game is as it was.
+ */
+export function declaredSides<A extends ActorArt>(figure: string, art: A, setOf: (view: SideView) => AnimSet): A {
+  const n = sidesOf(figure);
+  return n === 2 ? art : withSidesBy(art, n, setOf);
+}
+/** The same for a figure on the bones. */
+export function declaredMob<A extends ActorArt>(figure: string, art: A, mob: Mob, pace = mob.pace): A {
+  return declaredSides(figure, art, (v) => mobSet(mob, v, pace));
+}

@@ -1,31 +1,31 @@
 // FLOORS 13 TO 16 FROM EVERY SIDE: the frames of each figure's sheet of sides (docs/mockups/facings/f13-16), painted in Node and
 // written as PNGs for tools/facings_sheet.py to lay out. Every figure as the game has it today (the enemies' moves on: game/
 // enemy_moves.ts ENEMY_MOVES), each side truly turned (art/mob_sides.ts).
-//   npx tsx src/dev/facings_f13_16.ts <out dir> [figure,...] [--film]
+//   npx tsx tools/facings_f13_16.ts <out dir> [figure,...] [--film]
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Painted } from '../art/kit';
-import { BOOM_GLEANER, BOOM_REAPER } from '../art/action_f11_field';
-import { CARTER } from '../art/carters_moves';
-import { PATIENT_MAN } from '../art/patients_moves';
-import { GURNEY_ORDERLY } from '../art/action_f11_orderly';
-import { BARRAGE_WARDEN } from '../art/action_f11_warden';
-import { LUNGE_GARDENER } from '../art/action_f16_gardener';
-import { WHISTLE_GROOM } from '../art/action_f16_groom';
-import { JAV_PARTISAN, JAV_PARTISAN_SWORD, JAV_SWORD, JAV_SWORD_AFTER } from '../art/action_f16_guard';
-import { PRINCESS } from '../art/princess_moves';
-import { physicianActionMob } from '../art/physician_action';
-import { deathOfMob, paintMob } from '../art/new_mobs3';
-import type { Mob, SideView } from '../art/new_mobs3';
-import { EIGHT_VIEWS, FOUR_VIEWS } from '../art/mob_sides';
-import { scraperPainted, scraperLong } from '../art/scraper';
-import { quillPainted, quillLong } from '../art/quill';
-import { swanPainted } from '../art/garden_swans';
+import type { Painted } from '../src/art/kit';
+import { BOOM_GLEANER, BOOM_REAPER } from '../src/art/action_f11_field';
+import { CARTER } from '../src/art/carters_moves';
+import { PATIENT_MAN } from '../src/art/patients_moves';
+import { GURNEY_ORDERLY } from '../src/art/action_f11_orderly';
+import { BARRAGE_WARDEN } from '../src/art/action_f11_warden';
+import { LUNGE_GARDENER } from '../src/art/action_f16_gardener';
+import { WHISTLE_GROOM } from '../src/art/action_f16_groom';
+import { JAV_PARTISAN, JAV_PARTISAN_SWORD, JAV_SWORD, JAV_SWORD_AFTER } from '../src/art/action_f16_guard';
+import { PRINCESS } from '../src/art/princess_moves';
+import { physicianActionMob } from '../src/art/physician_action';
+import { deathOfMob, paintMob } from '../src/art/new_mobs3';
+import type { Mob, SideView } from '../src/art/new_mobs3';
+import { EIGHT_VIEWS, FOUR_VIEWS } from '../src/art/mob_sides';
+import { scraperPainted, scraperLong } from '../src/art/scraper';
+import { quillPainted, quillLong } from '../src/art/quill';
+import { swanPainted } from '../src/art/garden_swans';
 
-import { CENSOR2_MOVES, CENSOR2_PLAY } from '../art/censor2_moves';
-import { CENSOR2_FPS, censorFramePainted } from '../art/censor2_art';
+import { CENSOR2_MOVES, CENSOR2_PLAY } from '../src/art/censor2_moves';
+import { CENSOR2_FPS, censorFramePainted } from '../src/art/censor2_art';
 // @ts-expect-error (a tool's own module, plain JavaScript)
-import { encodePng } from '../../tools/png.mjs';
+import { encodePng } from './png.mjs';
 
 interface Fig {
   n: 4 | 8;

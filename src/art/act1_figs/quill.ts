@@ -5,11 +5,12 @@
 // `lines`, `takeoff`, `fly`, `land`, `write`, `swoop`), struck (reel) and its death (die). Its rules: game/act1_rules/quill.ts.
 
 import { PAIR_ON } from '../scraper';
-import { makeQuillArt } from '../quill';
+import { makeQuillArt, quillSet } from '../quill';
 import type { Act1Fig } from './types';
+import { declaredSides } from '../mob_sides';
 
 // (measured off its stand as tests/pair_rules.test.ts measures it: over its floor point the top of its head, 52 game pixels;
 // its picture reaching 24 to either side, its body about 14)
 const SIZE = { top: 52, half: 14 };
 
-export const FIG: Act1Fig | null = { make: makeQuillArt, size: SIZE, heavy: true, switches: [PAIR_ON] };
+export const FIG: Act1Fig | null = { make: () => declaredSides('quill', makeQuillArt(), quillSet), size: SIZE, heavy: true, switches: [PAIR_ON] };

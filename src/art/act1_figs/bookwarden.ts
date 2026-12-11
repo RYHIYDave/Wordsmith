@@ -8,12 +8,13 @@
 // (game/act1.ts); it goes on with the Hush when the planning chat puts the act in.
 
 import { makeBookwardenArt3 } from '../bookwardens_moves';
-import { WARDEN_BARRAGE, makeBarrageWardenArt } from '../action_f11_warden';
+import { BARRAGE_WARDEN, WARDEN_BARRAGE, makeBarrageWardenArt } from '../action_f11_warden';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
   // (and the slam by Movement 9 and the book barrage, behind WARDEN_BARRAGE: art/action_f11_warden.ts, his yes, 2 Nov 2026)
-  make: () => (WARDEN_BARRAGE.on ? makeBarrageWardenArt() : makeBookwardenArt3()),
+  make: () => (WARDEN_BARRAGE.on ? declaredMob('bookwarden', makeBarrageWardenArt(), BARRAGE_WARDEN) : makeBookwardenArt3()),
   // (measured off its stand as tests/act2_bookwarden.test.ts measures it)
   size: { top: 34, half: 11 },
 };
