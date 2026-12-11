@@ -64,7 +64,7 @@ func _on_response(what: String, data: Dictionary) -> void:
 				shop._restored(false, [])
 
 
-## The prices, in the player's own money ("$0.99", "0,99 €").
+## The prices, in the player's own money ("$2.99", "2,99 €").
 func _on_prices(data: Dictionary) -> void:
 	if not _ok(data):
 		return

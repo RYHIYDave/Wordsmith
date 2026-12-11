@@ -6,7 +6,7 @@ extends RefCounted
 signal response(name: String, data: Dictionary)
 
 ## (the price the App Store shows this player; the "no ads" pass's, `pass_price`)
-var price := "$0.99"
+var price := "$2.99"
 var pass_price := "$2.99"
 ## product id -> true: bought on this Apple Account
 var account := {}
@@ -40,7 +40,7 @@ func request(what: String, data: Dictionary) -> int:
 			var out: Array = []
 			for id in data.get("productIDs", []):
 				var dp: String = pass_price if str(id) == "no_ads" else price
-				out.append({"id": id, "type": "Non-Consumable", "displayName": str(id).capitalize(), "description": "", "price": "2.99" if str(id) == "no_ads" else "0.99",
+				out.append({"id": id, "type": "Non-Consumable", "displayName": str(id).capitalize(), "description": "", "price": "2.99",
 					"displayPrice": dp, "isFamilyShareable": "false", "json": "{}"})
 			_say("products", {"request": "products", "result": "success", "products": out})
 		"purchase":

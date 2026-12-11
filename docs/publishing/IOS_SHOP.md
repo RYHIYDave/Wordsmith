@@ -3,7 +3,7 @@
 Your pick, 11 Dec 2026, asked what to start next: "The iPhone shop (Recommended)".
 
 **What Claude built:** on the iPhone, the Warlock, the Tinkerer and the Brawler are sold through Apple's own purchase system,
-$0.99 each, bought once and kept. A **RESTORE** button sits at the bottom right of the class cards, on the iPhone only (Apple
+$2.99 each, bought once and kept. A **RESTORE** button sits at the bottom right of the class cards, on the iPhone only (Apple
 asks for one). Until you say yes to the picture of the cards with RESTORE, it stays switched off, and the iPhone game is as it
 is today (every hero free).
 
@@ -75,9 +75,9 @@ underscore): the game asks Apple for them by these names. They are the same as o
 
 | Hero | Product id | Price |
 | --- | --- | --- |
-| The Warlock | `hero_warlock` | $0.99 |
-| The Tinkerer | `hero_tinkerer` | $0.99 |
-| The Brawler | `hero_brawler` | $0.99 |
+| The Warlock | `hero_warlock` | $2.99 |
+| The Tinkerer | `hero_tinkerer` | $2.99 |
+| The Brawler | `hero_brawler` | $2.99 |
 
 For each hero:
 
@@ -89,7 +89,7 @@ For each hero:
 6. **Product ID:** `hero_warlock`
 7. Click **Create**.
 8. Under **Availability**, click **Set Up Availability**. Choose **all countries and regions**. Click **Save**.
-9. Under **Price Schedule**, click **Add Pricing**. Choose **United States (USD)** and **$0.99**. Click **Next**. Apple fills in
+9. Under **Price Schedule**, click **Add Pricing**. Choose **United States (USD)** and **$2.99**. Click **Next**. Apple fills in
    the price for every other country. Click **Next**, then **Confirm**.
 10. Leave **Family Sharing** off. (Once it is turned on, it can never be turned off.)
 11. Under **App Store Localization**, click **+** (or **Add Localization**). Choose **English (U.S.)**.
@@ -118,13 +118,13 @@ hero's own name).
 Wordsmith is free to play. The Warrior, Ranger and Mage are free. The Warlock, Tinkerer and Brawler are each a one-time,
 non-consumable purchase that unlocks that hero for good, on every save.
 To find it: start the game, tap NEW GAME, then tap the hero's card on the Choose a class screen (it shows a padlock and the
-price). The button at the bottom changes to BUY $0.99. Tap it to buy.
+price). The button at the bottom changes to BUY $2.99. Tap it to buy.
 RESTORE, at the bottom right of the same screen, restores earlier purchases.
 ```
 
 ### The review pictures
 
-Claude made one picture per hero: the class cards with that hero chosen, BUY $0.99 at the bottom, RESTORE at the bottom right.
+Claude made one picture per hero: the class cards with that hero chosen, BUY $2.99 at the bottom, RESTORE at the bottom right.
 They are in the game's folder `docs/publishing/ios_shop/`: `review_warlock.png`, `review_tinkerer.png`, `review_brawler.png`.
 Claude will send them to you when you are ready for step 13.
 
@@ -149,8 +149,8 @@ Do this once Claude says a build with the iPhone shop switched on is in TestFlig
 
 1. On your iPhone, open **TestFlight**. Install (or update) **Wordsmith**.
 2. Open the game. Tap **NEW GAME**.
-3. Check that the Warlock, the Tinkerer and the Brawler each show a padlock and **$0.99** (or the price in your own money).
-4. Tap the **Warlock's card**. The bottom button says **BUY $0.99**. Tap it.
+3. Check that the Warlock, the Tinkerer and the Brawler each show a padlock and **$2.99** (or the price in your own money).
+4. Tap the **Warlock's card**. The bottom button says **BUY $2.99**. Tap it.
 5. Apple's purchase sheet comes up. Confirm with Face ID, Touch ID or your password. If it asks you to sign in, use your own
    Apple account. (If it asks for a "Sandbox" account instead, see below.)
 6. The padlock goes and **UNLOCKED** shines on the Warlock's card. Tap **CONFIRM**: he starts.
