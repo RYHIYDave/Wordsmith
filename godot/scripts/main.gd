@@ -5036,6 +5036,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (the facings on film, for the owner: check_facings_film.gd)
+	if _arg("only") == "facings_film":
+		await load("res://scripts/check_facings_film.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)
 	if _arg("only") == "centipede":
 		await preload("res://scripts/check_centipede.gd").new().run(self, hero, dir)
