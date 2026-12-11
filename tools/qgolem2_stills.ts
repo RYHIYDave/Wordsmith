@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { Px } from '../src/engine/px';
 import { qgPainted } from '../src/art/qgolem2_art';
 import { brPainted } from '../src/art/brute2_art';
+import { btPainted } from '../src/art/bat2_art';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
@@ -15,6 +16,7 @@ const S = Number(process.argv[4] ?? 2);
 const cells: Px[] = picks.map((p) => {
   const [l, i, v] = p.split(':');
   if (l === 'brute') return brPainted('idle', 0, Number(v)).px;
+  if (l.startsWith('bat.')) return btPainted(l.slice(4), Number(i), Number(v)).px;
   return qgPainted(l, Number(i), Number(v)).px;
 });
 const cw = Math.max(...cells.map((c) => c.w));
