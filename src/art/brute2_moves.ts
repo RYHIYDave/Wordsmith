@@ -22,8 +22,8 @@
 //   only at his wrist, his feet never sliding: measured in tests/brute2.test.ts.
 
 import type { V3 } from './skeleton';
-import { add, mul, norm, sub } from './skeleton';
-import { BR_STAND, TILE3, clubHead, trunkOf } from './brute2_sculpt';
+import { add, cross, mul, norm, sub } from './skeleton';
+import { BR_STAND, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -101,7 +101,44 @@ export function between(a: BrPose, b: BrPose, k: number): BrPose {
     Q[n] = slerp((A[n] ?? OWN_WAY[n]) as V3, (B[n] ?? OWN_WAY[n]) as V3, k);
   }
   q.rimless = k >= 1 ? b.rimless : a.rimless;
+  q.club = clubBetween(a, b, q, k);
   return q;
+}
+
+/** A way `v` turned `deg` degrees about the unit way `u`. */
+function turned(v: V3, u: V3, rad: number): V3 {
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return add(add(mul(v, c), mul(cross(u, v), s)), mul(u, dot3(u, v) * (1 - c)));
+}
+/** How far the club may be from his forearm's line: as far as his wrist cocks it back and snaps it through. */
+const reachA = (A: number): number => Math.max(GRIP_ANGLE - WRIST_SNAP + 2, Math.min(GRIP_ANGLE + WRIST_COCK - 2, A));
+/**
+ * THE CLUB TURNED WITH HIS HAND, never on its own (his words, 11 Dec 2026, of the club that had dragged behind him: “to attack he has to
+ * rotate his wrist a full 180 which is just not realistic enough.  It doesn’t work”). Between two poses the club's way is not turned
+ * from the one to the other as a thing on its own: it is HELD. His forearm goes where his arm takes it, his hand is carried round with
+ * it, turned on it (his forearm's own turn, palm up to palm down) the shorter way from the one pose's to the other's, and the club
+ * comes out of his fist at the angle his wrist holds it, cocked or snapped no further than a real wrist goes. Each pose's own club is
+ * held so too (one his wrist cannot hold is brought to the nearest it can).
+ */
+export function clubBetween(a: BrPose, b: BrPose, q: BrPose, k: number): V3 {
+  const fa = foreOf(a);
+  const fb = foreOf(b);
+  const fq = foreOf(q);
+  const ga = gripOf(fa, a.club);
+  const gb = gripOf(fb, b.club);
+  const pa = carried(ga.p, fa, fb);
+  const roll = Math.atan2(dot3(cross(pa, gb.p), fb), dot3(pa, gb.p));
+  const pq = turned(carried(ga.p, fa, fq), fq, roll * k);
+  return clubFrom(fq, norm(pq), reachA(lerp(ga.A, gb.A, k)));
+}
+/** How far his hand turns on his forearm between two poses (degrees: the shorter way), for the checks. */
+export function rollBetween(a: BrPose, b: BrPose): number {
+  const fa = foreOf(a);
+  const fb = foreOf(b);
+  const pa = carried(gripOf(fa, a.club).p, fa, fb);
+  const pb = gripOf(fb, b.club).p;
+  return (Math.atan2(dot3(cross(pa, pb), fb), dot3(pa, pb)) * 180) / Math.PI;
 }
 
 /** A clip of his: its keys (each the whole of him, built up from those before it), its frames and pace; where he holds, trembling;
@@ -124,6 +161,15 @@ function whole(keys: readonly Key[], from: BrPose = BR_STAND): { t: number; q: B
   });
 }
 const WHOLE = new Map<BrClip, { t: number; q: BrPose; e: Ease }[]>();
+/** A clip's keys made whole (for the checks). */
+export function keysOf(c: BrClip): readonly { t: number; q: BrPose }[] {
+  let w = WHOLE.get(c);
+  if (!w) {
+    w = whole(c.keys);
+    WHOLE.set(c, w);
+  }
+  return w;
+}
 /** A clip's pose `t` seconds in, where he stood as it began (its keys between). */
 export function keyed(c: BrClip, t: number): BrPose {
   let w = WHOLE.get(c);
@@ -131,7 +177,7 @@ export function keyed(c: BrClip, t: number): BrPose {
     w = whole(c.keys);
     WHOLE.set(c, w);
   }
-  if (t <= w[0].t) return w[0].q;
+  if (t <= w[0].t) return w.length > 1 ? between(w[0].q, w[1].q, 0) : w[0].q;
   for (let i = 1; i < w.length; i++) {
     if (t <= w[i].t) {
       const a = w[i - 1];
@@ -155,7 +201,10 @@ function trembled(c: BrClip, q: BrPose, t: number): BrPose {
     if (t < a || t > b) continue;
     const f = Math.floor(t * 30);
     const j = (s: number): number => (hash(f, s, 41) - 0.5) * 1.4;
-    return { ...q, hip: add(q.hip, [j(1), j(2), j(3) * 0.6]), handR: add(q.handR, [j(4), j(5), j(6)]), handL: add(q.handL, [j(7), j(8), j(9)]) };
+    const shook: BrPose = { ...q, hip: add(q.hip, [j(1), j(2), j(3) * 0.6]), handR: add(q.handR, [j(4), j(5), j(6)]), handL: add(q.handL, [j(7), j(8), j(9)]) };
+    // (the club still held as his wrist can hold it, his fist shaken)
+    const g = gripOf(foreOf(shook), q.club);
+    return { ...shook, club: clubFrom(foreOf(shook), g.p, reachA(g.A)) };
   }
   return q;
 }
@@ -231,27 +280,27 @@ export const BR_RAMPAGE: BrClip = {
   keys: [
     // READY
     { t: 0, p: {} },
-    // LIFT: the club up off the floor, swung round to his right side; his left foot lifted to step in
-    { t: 0.16, p: { twist: -18, lean: 14, handR: [0, -23, 14], club: norm([-0.9, -0.35, 0.2]), headUp: 16, footL: [5, 12.5, 9], jaw: 0.3 } },
+    // LIFT: the club up off his shoulder and drawn back; his left foot lifted to step in
+    { t: 0.16, p: { twist: -22, lean: 13, handR: [6, -19, 50], club: norm([-0.8, 0.12, 0.58]), headUp: 16, footL: [5, 12.5, 9], jaw: 0.3 } },
     // WIND-UP: cocked behind his right shoulder, his body turned away, his left foot stepped in, his left hand out before him; held
-    { t: 0.42, p: { twist: -50, hipTwist: -22, lean: 8, roll: -5, hip: [-1, 1, -3], handR: [-7, -17, 44], club: norm([-0.62, 0.42, 0.66]), handL: [17, 13, 32], fist: 0.8, headTurn: 24, headUp: 18, jaw: 0.5, footL: LFOOT_IN } },
+    { t: 0.42, p: { twist: -50, hipTwist: -22, lean: 8, roll: -5, hip: [-1, 1, -3], handR: [-7, -17, 44], club: norm([-0.54, 0.437, 0.719]), handL: [17, 13, 32], fist: 0.8, headTurn: 24, headUp: 18, jaw: 0.5, footL: LFOOT_IN } },
     { t: 0.53, p: { twist: -55, hipTwist: -25, roll: -6, handR: [-8, -16, 45], hip: [-1.4, 1, -3.6] } },
     // STRIKE: two frames, flat across his front, the club's head at the hero's ribs as it crosses
-    { t: T1, e: 'lin', p: { twist: 36, hipTwist: 20, lean: 22, roll: 3, hip: [3, 0, -4.5], handR: [23, 3, 30], club: norm([0.5, 0.86, -0.04]), handL: [-2, 21, 28], headTurn: -8, jaw: 1, fist: 0.9 } },
+    { t: T1, e: 'lin', p: { twist: 36, hipTwist: 20, lean: 22, roll: 3, hip: [3, 0, -4.5], handR: [18, -12, 32], club: norm([0.636, 0.758, 0.139]), handL: [-2, 21, 28], headTurn: -8, jaw: 1, fist: 0.9 } },
     // FOLLOW-THROUGH: round to his left, his weight carried over his left foot
-    { t: 0.72, e: 'out', p: { twist: 62, hipTwist: 30, lean: 26, roll: 6, hip: [4.5, 1.5, -5], handR: [7, 20, 26], club: norm([-0.3, 0.93, -0.2]), headTurn: -14, jaw: 0.6 } },
+    { t: 0.72, e: 'out', p: { twist: 62, hipTwist: 30, lean: 26, roll: 6, hip: [4.5, 1.5, -5], handR: [7, 20, 26], club: norm([-0.204, 0.96, -0.191]), headTurn: -14, jaw: 0.6 } },
     // STEP: his right foot brought through, past his left
-    { t: 0.81, p: { footR: [8, -11, 11], toeR: 0.4, hip: [10, 0.5, -1.5], twist: 55, lean: 22 } },
-    { t: 0.92, p: { footR: [C1 - 2, -11, 4], toeR: 0, hip: [C1, 0, -3], twist: 48 } },
+    { t: 0.81, p: { footR: [8, -11, 11], toeR: 0.4, hip: [10, 0.5, -1.5], twist: 55, lean: 22, club: norm([-0.103, 0.976, -0.191]) } },
+    { t: 0.92, p: { footR: [C1 - 2, -11, 4], toeR: 0, hip: [C1, 0, -3], twist: 48, club: norm([-0.052, 0.989, -0.139]) } },
     // BACKHAND WIND-UP: the club cocked high behind his left shoulder, his right fist across him; held
-    { t: 1.0, p: { twist: 58, hipTwist: 24, lean: 9, roll: 5, hip: [C1 - 1, -1, -3.5], handR: [-3, 15, 45], club: norm([-0.58, -0.46, 0.67]), handL: [13, -8, 30], headTurn: -24, headUp: 18, jaw: 0.5 } },
+    { t: 1.0, p: { twist: 58, hipTwist: 24, lean: 9, roll: 5, hip: [C1 - 1, -1, -3.5], handR: [-3, 15, 45], club: norm([0.224, 0.837, 0.5]), handL: [13, -8, 30], headTurn: -24, headUp: 18, jaw: 0.5 } },
     { t: 1.1, p: { twist: 62, hipTwist: 26, roll: 6, handR: [-4, 15, 46], hip: [C1 - 1.4, -1, -4] } },
     // STRIKE: back the other way across his front
-    { t: T2, e: 'lin', p: { twist: -36, hipTwist: -20, lean: 22, roll: -3, hip: [C1 + 3, 0, -4.5], handR: [22, -9, 30], club: norm([0.48, -0.87, -0.04]), handL: [-1, 20, 28], headTurn: 8, jaw: 1 } },
+    { t: T2, e: 'lin', p: { twist: -36, hipTwist: -20, lean: 22, roll: -3, hip: [C1 + 3, 0, -4.5], handR: [20, 2, 30], club: norm([0.853, -0.492, 0.174]), handL: [-1, 20, 28], headTurn: 8, jaw: 1 } },
     // FOLLOW-THROUGH: round to his right
     { t: 1.27, e: 'out', p: { twist: -60, hipTwist: -28, lean: 24, hip: [C1 + 4, -1, -5], handR: [5, -22, 25], club: norm([-0.32, -0.92, -0.2]), headTurn: 14, jaw: 0.6 } },
     // STEP AND RAISE: his left foot stepped through as both his hands go to the haft and the club comes up over his head
-    { t: 1.38, p: { footL: [LFOOT_IN[0] + 13, 12.5, 11], toeL: 0.4, hip: [(C1 + C2) / 2, 0, -1], twist: -20, lean: 10, handR: [6, -6, 56], club: norm([-0.1, -0.3, 0.95]), twoHand: 0.5, handL: [10, 2, 46], headTurn: 4, jaw: 0.4 } },
+    { t: 1.38, p: { footL: [LFOOT_IN[0] + 13, 12.5, 11], toeL: 0.4, hip: [(C1 + C2) / 2, 0, -1], twist: -20, lean: 10, handR: [6, -6, 56], club: norm([0.291, 0.031, 0.956]), twoHand: 0.5, handL: [10, 2, 46], headTurn: 4, jaw: 0.4 } },
     // (his head thrown back in a roar, the club held high over his head, cocked back)
     { t: 1.52, p: { footL: [C2 + 4, 12.5, 4], toeL: 0, hip: [C2, 0, -2], twist: 0, lean: -10, handR: [-1, -1, 68], club: norm([-0.55, 0.05, 0.83]), twoHand: 1, headTurn: 0, headUp: 34, jaw: 1, fist: 1 } },
     { t: 1.66, p: { lean: -13, headUp: 38, hip: [C2, 0, -1.5], footR: [C2 - 9, -11.5, 9], toeR: 0.3 } },
@@ -269,9 +318,9 @@ export const BR_RAMPAGE: BrClip = {
     // IMPACT: held, his weight settling into it
     { t: 2.5, e: 'out', p: { hip: [C3, 0, -11.5], lean: 44, headUp: 4, handR: [31, -1, 18.5] } },
     // HEAVE: the club wrenched out of the floor, swung round to his right side
-    { t: 2.72, p: { hip: [C3, 0, -5], lean: 26, headUp: 10, jaw: 0.4, handR: [16, -14, 22], club: norm([0.4, -0.55, -0.73]), twoHand: 0.2, handL: [10, 16, 6] } },
-    // RECOVER: back to his stand, the club let down behind him
-    { t: 2.92, p: { hip: [C3, 0, -1], lean: 20, twoHand: 0, handR: [3, -22, -6], club: norm([-0.7, -0.4, -0.35]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
+    { t: 2.72, p: { hip: [C3, 0, -5], lean: 24, headUp: 10, jaw: 0.4, handR: [21, -6, 36], club: norm([0.94, -0.05, 0.34]), twoHand: 0.6, handL: [16, 8, 30] } },
+    // RECOVER: the club swung up over him and laid back over his shoulder
+    { t: 2.92, p: { hip: [C3, 0, -1], lean: 18, twoHand: 0, handR: [12, -15, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
     { t: 93 / 30, p: { hip: [C3, 0, 0], lean: 18, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, jaw: 0, fist: BR_STAND.fist } },
   ],
 };

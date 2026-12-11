@@ -149,8 +149,9 @@ export interface BrPose {
   turn?: number;
 }
 
-/** HIM STANDING: hunched, his knees bent, his weight low; the club hanging from his right fist by his leg, its head on the floor
- *  behind his heel; his left arm hanging, its hand by his knee. */
+/** HIM STANDING: hunched, his knees bent, his weight low; THE CLUB OVER HIS RIGHT SHOULDER, his fist before it, its head behind his
+ *  back (his pick, 11 Dec 2026, “Over his shoulder (Recommended)”, after the club dragged behind him: “to attack he has to rotate his
+ *  wrist a full 180 which is just not realistic enough.  It doesn’t work”); his left arm hanging, its hand by his knee. */
 export const BR_STAND: BrPose = {
   breath: 0,
   hip: [0, 0, 0],
@@ -160,9 +161,9 @@ export const BR_STAND: BrPose = {
   headUp: 14,
   headTurn: 0,
   jaw: 0,
-  handR: [2, -21, -10],
+  handR: [15, -16, 51],
   handL: [8, 19, -7],
-  club: norm([-0.85, -0.35, -0.3]),
+  club: norm([-0.93, -0.12, 0.04]),
   palm: norm([0, 1, 0]),
   grip: GRIP0,
   twoHand: 0,
@@ -309,6 +310,41 @@ export function jointsOf(Q: BrPose): BrJoints {
   return { arm, leg };
 }
 
+/** HOW A HAFT SITS IN HIS FIST: across his palm along the crease of his closed fingers, so with his wrist straight the club runs this
+ *  far from his forearm's line (degrees: its head out of his thumb's side, leaning toward his knuckles; art/foreman_sculpt.ts's own). */
+export const GRIP_ANGLE = 72;
+/** How far a real wrist takes it from there: cocked back toward the thumb, snapped through toward the little finger (degrees). */
+export const WRIST_COCK = 35;
+export const WRIST_SNAP = 45;
+
+/** HIS RIGHT HAND ROUND THE HAFT, as a real hand is (Movement 10, real fists and wrists): the haft out of his thumb's side at an
+ *  angle `A` from his forearm's line (GRIP_ANGLE, as far as his wrist cocks or snaps it), leaning toward `p`, a way square to his
+ *  forearm (where his thumb is turned to). Given his forearm, the club's way; and the other way round. */
+export function clubFrom(fa: V3, p: V3, A: number): V3 {
+  return norm(add(mul(fa, Math.cos(A * D)), mul(p, Math.sin(A * D))));
+}
+export function gripOf(fa: V3, club: V3): { A: number; p: V3 } {
+  const c = norm(club);
+  const A = Math.acos(Math.max(-1, Math.min(1, dot3(c, fa)))) / D;
+  const p = sub(c, mul(fa, dot3(c, fa)));
+  return { A, p: len3(p) < 1e-4 ? norm(cross(fa, [0, 0, 1]), [1, 0, 0]) : norm(p) };
+}
+/** A way turned with a forearm as it goes from `from` to `to` by the shortest turn (the hand carried round with the arm, not turned
+ *  on it). */
+export function carried(v: V3, from: V3, to: V3): V3 {
+  const k = cross(from, to);
+  const sn = len3(k);
+  const cs = dot3(from, to);
+  if (sn < 1e-6) return cs > 0 ? v : mul(v, -1);
+  const u = mul(k, 1 / sn);
+  // (Rodrigues)
+  return add(add(mul(v, cs), mul(cross(u, v), sn)), mul(u, dot3(u, v) * (1 - cs)));
+}
+/** His right forearm's way at a pose (elbow to fist). */
+export function foreOf(Q: BrPose): V3 {
+  const { elbow, fist } = jointsOf(Q).arm[-1];
+  return norm(sub(fist, elbow));
+}
 /** The club's ends at a pose: the end of its haft, the tip of its head, its way (his right fist as reached). */
 export function clubOf(Q: BrPose): { end: V3; tip: V3; dir: V3 } {
   const dir = norm(Q.club);
@@ -596,7 +632,7 @@ function body(sc: Sculpt, Q: BrPose, yaw: number): V3[] {
       // CLOSED ROUND THE HAFT (Movement 10, real fists and wrists): the haft across his palm along the crease of his closed fingers,
       // the back of his hand and the row of his knuckles behind it, his four fingers curled round in front of it, his thumb over them
       const tool = norm(Q.club);
-      const hy = s > 0 ? mul(tool, -1) : tool;
+      const hy = tool;
       const rs = 2.6;
       const dW = sub(fist, wrist);
       const ah = norm(dW, norm(sub(fist, elbow)));
@@ -745,3 +781,27 @@ function club(sc: Sculpt, Q: BrPose, yaw: number): void {
 }
 
 export { EYE as BR_EYE };
+
+/**
+ * HIS RIGHT WRIST AT A POSE, MEASURED (his words, 11 Dec 2026, of the club dragged behind him and swung: “to attack he has to rotate
+ * his wrist a full 180 which is just not realistic enough.  It doesn’t work”): how far the club's haft is from square across his
+ * forearm (`dev`, degrees: 0 square, as a fist holds a haft; a real wrist cocks and snaps it some 50 either way), and how far it is
+ * turned round his forearm (`roll`, degrees: about the line of his forearm, from the plane his elbow bends in; a forearm turns some
+ * 170 in all, palm up to palm down). For the checks (tests/brute2.test.ts) and the moves' own look before he sees them.
+ */
+export function wristOf(Q: BrPose): { dev: number; roll: number } {
+  const J = jointsOf(Q);
+  const { top, elbow, fist } = J.arm[-1];
+  const fa = norm(sub(fist, elbow));
+  const ua = norm(sub(elbow, top));
+  const c = norm(Q.club);
+  const dev = Math.acos(Math.max(-1, Math.min(1, dot3(c, fa)))) / D - GRIP_ANGLE;
+  // (the plane his elbow bends in; a straight arm's, his chest's up)
+  let n = cross(ua, fa);
+  if (len3(n) < 0.25) n = cross(trunkOf(Q)([0, 0, 1]).map((v, i) => v - trunkOf(Q)([0, 0, 0])[i]) as unknown as V3, fa);
+  n = norm(n);
+  const m = norm(cross(fa, n));
+  const cp = sub(c, mul(fa, dot3(c, fa)));
+  const roll = Math.atan2(dot3(cp, m), dot3(cp, n)) / D;
+  return { dev, roll };
+}
