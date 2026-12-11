@@ -25,11 +25,25 @@ SET = {"gated": (255, 150, 40), "nook": (255, 150, 40), "locks": (190, 110, 255)
 SET_NAMES = {"gated": "the lever's gate", "locks": "room that locks", "stoker": "the Stoker's way", "row": "the cell row", "temple": "the temple",
              "breach": "the diggers' breach"}
 TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Headsman's Yard", "floor3v4": "Floor 3, the Chained One's Pit",
-          "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair"}
+          "floor4v4": "Floor 4, the Ossuary", "floor5v4": "Floor 5, the Fleshmancer's Lair", "floor6v3": "Floor 6, the Quarry",
+          "floor7v3": "Floor 7, the Ledge Road", "floor8v3": "Floor 8, Echo Canyon", "floor9": "Floor 9, the Pinewood",
+          "floor10v3": "Floor 10, the Sunken Fen"}
 KEYB = (255, 90, 160)
 HEAP = (235, 225, 190)
 SHAFT = (150, 110, 255)
+HOLD = (200, 120, 255)
+QUARRY = (240, 240, 120)
 
+
+
+def _data(name, f):
+    """A laying's other data file (holds.json, land.json): as it is, or zipped; None where it has none."""
+    p = os.path.join(ROOT, name, f)
+    if os.path.exists(p):
+        return json.load(open(p))
+    if os.path.exists(p + ".gz"):
+        return json.loads(gzip.decompress(open(p + ".gz", "rb").read()))
+    return None
 
 
 def _layout(name):
@@ -51,7 +65,9 @@ def draw(name):
     L = _layout(name)
     w, h = L["w"], L["h"]
     walk = L["walk"] or L["tiles"]
-    shown = [(i % w, i // w) for i in range(w * h) if walk[i] or L["tiles"][i] == 2]
+    # (the open floors, 6 and down: their ground only, the rock all round it left out, so that the ground is seen large)
+    opened = int(L.get("depth", 0)) >= 6
+    shown = [(i % w, i // w) for i in range(w * h) if walk[i] or (L["tiles"][i] == 2 and not opened)]
     iso = lambda x, y: (x - y, (x + y) / 2.0)
     xs = [iso(x, y)[0] for x, y in shown] + [iso(x + 1, y)[0] for x, y in shown] + [iso(x, y + 1)[0] for x, y in shown]
     ys = [iso(x, y)[1] for x, y in shown] + [iso(x + 1, y + 1)[1] for x, y in shown]
@@ -89,7 +105,7 @@ def draw(name):
         dot(v["x"] + 0.5, v["y"] + 0.5, (255, 150, 40), 5)
     if L.get("waypoint"):
         dot(L["waypoint"]["x"], L["waypoint"]["y"], (60, 230, 240), 7)
-    if L.get("body"):
+    if L.get("body") and not opened:
         dot(L["body"]["x"], L["body"]["y"], (255, 255, 255), 6)
     if L.get("breach"):
         dot(L["breach"]["box"][0] + 0.5, L["breach"]["box"][1] + 0.5, KEYB, 6)
@@ -101,6 +117,15 @@ def draw(name):
     shaft = (L.get("ways") or {}).get("shaft")
     if shaft:
         dot(shaft["x"] + 0.5, shaft["y"] + 0.5, SHAFT, 7)
+    # (the open floors: each stronghold's gate and altar; the quarry's own places)
+    for q in (_data(name, "holds.json") or {}).get("holds", []):
+        dot(q["gx"], q["gy"], HOLD, 7)
+        dot(q["altar"]["x"], q["altar"]["y"], HOLD, 4)
+    land = _data(name, "land.json") or {}
+    for k, room in (land.get("quarry") or {}).items():
+        for a in land.get("areas", []):
+            if a["room"] == room:
+                dot(a["blob"]["x"], a["blob"]["y"], QUARRY, 6)
     if L.get("boss"):
         dot(L["boss"]["x"], L["boss"]["y"], (230, 40, 40), 8)
     dot(L["start"]["x"], L["start"]["y"], (60, 220, 90), 8)
@@ -124,7 +149,9 @@ def main():
         d.text((k * CELL + 16, 62), label, fill=(120, 230, 240) if nm != base else (235, 230, 220), font=font(24))
         d.text((k * CELL + 16, 92), "%d by %d tiles, seed %d" % (L["w"], L["h"], L["seed"]), fill=(170, 165, 160), font=font(16))
     key = [("where you come in", (60, 220, 90)), ("the boss", (230, 40, 40)), ("chest", (255, 200, 40)), ("waypoint", (60, 230, 240)),
-           ("lever", (255, 150, 40)), ("fallen wordsmith", (255, 255, 255)), ("door or gate", (150, 90, 40))]
+           ("lever", (255, 150, 40)), ("door or gate", (150, 90, 40))]
+    if int(_layout(names[0]).get("depth", 0)) < 6:
+        key.insert(5, ("fallen wordsmith", (255, 255, 255)))
     flags = set()
     for nm in names:
         LL = _layout(nm)
@@ -136,6 +163,10 @@ def main():
         key.append(("the keybearers", KEYB))
     if LL.get("heaps"):
         key.append(("bone heaps", HEAP))
+    if (_data(names[-1], "holds.json") or {}).get("holds"):
+        key.append(("stronghold's gate (and altar)", HOLD))
+    if (_data(names[-1], "land.json") or {}).get("quarry"):
+        key.append(("carvers' floor, spoil pit, lookout", QUARRY))
     if (LL.get("ways") or {}).get("shaft"):
         key.append(("cage up the shaft", SHAFT))
     key += [("(outline) " + SET_NAMES[f], SET[f]) for f in SET_NAMES if f in flags]

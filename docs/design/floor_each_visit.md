@@ -332,3 +332,37 @@ look sheet.
   differ from each other (80 of 100 the same between the two): a monster that came in after the others were hidden, loot from a
   chest he stood by; two of the 9 are of today's floor 3, which packing does not touch. Floors, walls and everything of the look
   the same.
+
+## 11. Floors 6 and 7: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor-each-visit-3` with the tools of part 9 (`node tools/godot_new_floors.mjs 6 --count 3 --from 101`,
+the same for 7), each packed by the tool as it finished (part 10). Floors 8, 9 and 10 are being made by other workers from this branch.
+
+| Floor | Laying | Seed | Map | Ground | Monsters | Chests | On disk, packed (before) | Made in |
+|---|---|---|---|---|---|---|---|---|
+| 6, the Quarry | `floor6v3` (today's) | 1 | 223 by 134 | | | | | |
+| | `floor6v3_n1` | 101 | 220 by 143 | 4,673 | 244 | 4 | 2.6 MB (10.9) | 191 s |
+| | `floor6v3_n2` | 102 | 192 by 156 | 4,594 | 244 | 5 | 2.5 MB (10.5) | 215 s |
+| | `floor6v3_n3` | 103 | 183 by 163 | 4,471 | 244 | 4 | 2.2 MB (10.4) | 180 s |
+| 7, the Ledge Road | `floor7v3` (today's) | 1 | 419 by 245 | | | | | |
+| | `floor7v3_n1` | 101 | 330 by 361 | 3,056 | 290 | 6 | 5.5 MB (19.9) | 370 s |
+| | `floor7v3_n2` | 104 | 423 by 245 | 2,899 | 245 | 6 | 4.9 MB (19.0) | 333 s |
+| | `floor7v3_n3` | 105 | 442 by 235 | 2,851 | 269 | 6 | 5.1 MB (19.2) | 427 s |
+
+The six add **23.2 MB** to the repository with their `.import` files (packed: 22.4 MB of files where they were 90.0 MB; the table
+leaves out the `.import` files) and **25.1 MB** to the app (data as stored, pictures as Godot's textures of them). On floor 6 every seed from 101 to
+120 fit; on floor 7 seeds 101 to 103 lay one map, so 101, 104 and 105.
+
+**The check, `--only=newfloor`, now every floor with layings in the list** (11 Dec 2026, floors 1 to 7: **106 of 106 OK**; floors 6 and 7 alone 31 of 31). For the open floors,
+beside what parts 7 and 7b say of every floor:
+- each laying's files and look, and every picture its look names (its sheets, its ground's blocks, floor 7's sky and the lookouts'
+  views), each stronghold's hall's look; each laying packed;
+- its pieces as today's: as many strongholds, its land of today's kind (floor 6's quarry with its carvers' floor, spoil pit and
+  lookout), its boss's ground, floor 7's sky with three lookouts' views;
+- in the game, six visits each: the boss (the Unfinished, the Queen) there and reached, the waypoint, each stronghold's gate and
+  altar reached and its hall's look there, the boss's ground laid; floor 6's carvers' floor with the Foreman in it, the spoil pit and
+  the quarry's lookout reached; floor 7's sky and its three lookouts' views; every chest and monster reached; the save keeps the
+  laying. How long the game took to lay one: floor 6 0.44 to 0.50 s, floor 7 0.38 to 0.50 s.
+
+**The pictures**: `newfloor/floor6_four_layings.png`, `floor7_four_layings.png` (the strongholds' gates and altars and the quarry's
+places marked), and `floor6_new.png`, `floor7_new.png` (a new laying of each in the game).
