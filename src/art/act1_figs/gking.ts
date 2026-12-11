@@ -4,18 +4,20 @@
 // and his other moves (clips.moves: decree, crown, curtains, climbOff). With the Hush on his back, twice the knight's height.
 // Heavy: made for his floor. His last phase, the Hush climbed off him, is his other look (KING_ALONE: Monster.form 1).
 import { KING_ON } from '../king';
-import { KING, KING_ALONE, makeHushArt3, makeKingArt3 } from '../king_moves';
+import { HUSH, KING, KING_ALONE, makeHushArt3, makeKingArt3 } from '../king_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeKingArt3(KING),
+  make: () => asDeclared(sidesOf('gking'), KING, () => makeKingArt3(KING)),
   size: { top: 58, half: 16 },
   heavy: true,
   switches: [KING_ON],
   looks: [
-    { make: () => makeKingArt3(KING_ALONE), size: { top: 52, half: 16 }, heavy: true, switches: [KING_ON] },
+    { make: () => asDeclared(sidesOf('gking:1'), KING_ALONE, () => makeKingArt3(KING_ALONE)), size: { top: 52, half: 16 }, heavy: true, switches: [KING_ON] },
     // (THE HUSH ON ITS OWN, at his side in his last phase: not a monster of its own, but his pictures hold it, 'gking:2', for
     // render/act1_fx/gking.ts to draw where game/act1_rules/gking.ts has it stand: its stand, and its end, unwinding into nothing)
-    { make: () => makeHushArt3(), size: { top: 60, half: 12 }, heavy: true, switches: [KING_ON] },
+    { make: () => asDeclared(sidesOf('gking:2'), HUSH, () => makeHushArt3(), 1), size: { top: 60, half: 12 }, heavy: true, switches: [KING_ON] },
   ],
 };

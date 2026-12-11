@@ -83,6 +83,45 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   physician: 8,
   censor: 8,
   princess: 8,
+  // --- floors 17 to 20 and the endless floors (art/facings_f17.ts; docs/mockups/facings/f17-20/) ---
+  // (floor 17, the Masque: the footmen; the twelve dancers, six rooms' ladies and gentlemen; the Silent Order, its armed (19) and
+  // its masks (20); the Prince, its boss)
+  footman: 4,
+  dancer: 4,
+  'dancer:1': 4,
+  'dancer:2': 4,
+  'dancer:3': 4,
+  'dancer:4': 4,
+  'dancer:5': 4,
+  'dancer:6': 4,
+  'dancer:7': 4,
+  'dancer:8': 4,
+  'dancer:9': 4,
+  'dancer:10': 4,
+  'dancer:11': 4,
+  order: 4,
+  'order:1': 4,
+  'order:2': 4,
+  prince: 8,
+  // (floor 18, the Gallery: the ladies-in-waiting, the Queen's guard; the Queen, its boss)
+  lady: 4,
+  qguard: 4,
+  gqueen: 8,
+  // (floor 19, the Keep: the crossbowmen, the King's knights, the banner furled and without it; the King riding, alone, and his Hush)
+  xbow: 4,
+  kknight: 4,
+  'kknight:1': 4,
+  gking: 8,
+  'gking:1': 8,
+  'gking:2': 8,
+  // (floor 20, the Quiet Tower: the Hush shapes, the rime shades, the royals' shadows; the Moth, its boss)
+  hshape: 4,
+  rshade: 4,
+  rshadow: 4,
+  'rshadow:1': 4,
+  'rshadow:2': 4,
+  'rshadow:3': 4,
+  moth: 8,
 };
 
 /** A figure's four sides, in the order the game numbers them (godot/scripts/baked_figure.gd side_of). */

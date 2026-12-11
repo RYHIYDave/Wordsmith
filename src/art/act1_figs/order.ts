@@ -6,14 +6,16 @@
 import { ORDER_ON } from '../silent_order';
 import { ORDER_ARMED, ORDER_GUEST, ORDER_MASK, makeOrderArt3 } from '../silent_order_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeOrderArt3(ORDER_GUEST),
+  make: () => asDeclared(sidesOf('order'), ORDER_GUEST, () => makeOrderArt3(ORDER_GUEST)),
   size: { top: 29, half: 9 },
   switches: [ORDER_ON],
   // (FLOOR 19, THE KEEP: the Order's armed last, cloaks over mail, a little taller and broader: Monster.form 1 there,
   // game/act1_rules/order.ts; their knife clip three knives fanned in the fist, his “A fan of three on 19 (Recommended)”)
   // (FLOOR 20, THE QUIET TOWER: the Order's last masks, only the mask floating where the face would be, held up by grey fog, the
   // cloak's shape barely there, faint by design: Monster.form 2 there)
-  looks: [{ make: () => makeOrderArt3(ORDER_ARMED), size: { top: 30, half: 10 }, switches: [ORDER_ON] }, { make: () => makeOrderArt3(ORDER_MASK), size: { top: 37, half: 9 }, switches: [ORDER_ON] }],
+  looks: [{ make: () => asDeclared(sidesOf('order:1'), ORDER_ARMED, () => makeOrderArt3(ORDER_ARMED)), size: { top: 30, half: 10 }, switches: [ORDER_ON] }, { make: () => asDeclared(sidesOf('order:2'), ORDER_MASK, () => makeOrderArt3(ORDER_MASK)), size: { top: 37, half: 9 }, switches: [ORDER_ON] }],
 };

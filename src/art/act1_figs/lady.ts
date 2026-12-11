@@ -4,8 +4,10 @@
 // glide forward (walk), the flash from range (attack), struck (reel), the swoon (die), and her glides back and round you
 // (clips.moves).
 import { LADIES_ON } from '../gallery_ladies';
-import { makeLadyArt3 } from '../gallery_ladies_moves';
+import { GALLERY_LADY, makeLadyArt3 } from '../gallery_ladies_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 // (a little shorter than the knight, her lace collar and piled hair; her gown wide at the hem)
-export const FIG: Act1Fig | null = { make: () => makeLadyArt3(), size: { top: 32, half: 10 }, switches: [LADIES_ON] };
+export const FIG: Act1Fig | null = { make: () => asDeclared(sidesOf('lady'), GALLERY_LADY, () => makeLadyArt3()), size: { top: 32, half: 10 }, switches: [LADIES_ON] };

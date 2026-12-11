@@ -4,11 +4,13 @@
 // hovering (stand), its drift (walk), the grip (attack), the dart (clips.moves), struck, and its death, unravelling into wisps as
 // the word it swallowed flies home. The knight's size.
 import { HUSHSHAPES_ON } from '../hush_shapes';
-import { makeHushShapeArt3 } from '../hush_shapes_moves';
+import { HUSH_SHAPE, makeHushShapeArt3 } from '../hush_shapes_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeHushShapeArt3(),
+  make: () => asDeclared(sidesOf('hshape'), HUSH_SHAPE, () => makeHushShapeArt3()),
   size: { top: 30, half: 10 },
   switches: [HUSHSHAPES_ON],
 };

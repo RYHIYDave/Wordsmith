@@ -3,11 +3,13 @@
 // then “Yes, that's them (Recommended)”; docs/mockups/queens_guard/README.md): makeQGuardArt3(): their stand, the glide, the
 // double slash (attack), struck, their death (shattering), and their other moves (clips.moves: stepIn, stepOut, fan).
 import { QGUARD_ON } from '../queens_guard';
-import { makeQGuardArt3 } from '../queens_guard_moves';
+import { QUEENS_GUARD, makeQGuardArt3 } from '../queens_guard_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeQGuardArt3(),
+  make: () => asDeclared(sidesOf('qguard'), QUEENS_GUARD, () => makeQGuardArt3()),
   size: { top: 36, half: 10 },
   switches: [QGUARD_ON],
 };
