@@ -10,6 +10,7 @@ across to it (white), the strongholds' gates (violet) and the sunken shrine (ora
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
+import gzip
 import json
 import os
 import sys
@@ -37,6 +38,14 @@ HEAP = (235, 225, 190)
 SHAFT = (150, 110, 255)
 
 
+
+def _layout(name):
+    """A laying's layout: as it is, or zipped (tools/new_floor_pack.py)."""
+    p = os.path.join(ROOT, name, "layout.json")
+    if os.path.exists(p):
+        return json.load(open(p))
+    return json.loads(gzip.decompress(open(p + ".gz", "rb").read()))
+
 def font(size):
     for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
         if os.path.exists(f):
@@ -46,7 +55,7 @@ def font(size):
 
 def draw(name):
     """The laying's map, turned as the game shows it, fitted to a cell: each tile a diamond."""
-    L = json.load(open(os.path.join(ROOT, name, "layout.json")))
+    L = _layout(name)
     w, h = L["w"], L["h"]
     walk = L["walk"] or L["tiles"]
     # (floor 10, the fen: its ground and the water round it (a pit), not the wall that fills the rest of its map)
@@ -153,7 +162,7 @@ def main():
            ("lever", (255, 150, 40)), ("fallen wordsmith", (255, 255, 255)), ("door or gate", (150, 90, 40))]
     flags = set()
     for nm in names:
-        LL = json.load(open(os.path.join(ROOT, nm, "layout.json")))
+        LL = _layout(nm)
         for r in LL["rooms"]:
             flags.update(f for f in SET_NAMES if r.get(f))
     if LL.get("breach"):

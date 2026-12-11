@@ -14,7 +14,11 @@
     "ground": 7409,
     "monsters": 100,
     "chests": 7,
-    "secs": 154
+    "secs": 154,
+    "same": {
+     "*/ground.json": "floor1v4",
+     "*/ground.png": "floor1v4"
+    }
    },
    {
     "name": "floor1v4_n2",
@@ -24,7 +28,13 @@
     "ground": 7825,
     "monsters": 95,
     "chests": 9,
-    "secs": 154
+    "secs": 154,
+    "same": {
+     "*/ground.json": "floor1v4",
+     "*/ground.png": "floor1v4",
+     "looks/*_stair.png": "floor1v4_n1",
+     "looks/*_stair_pics.json": "floor1v4_n1"
+    }
    },
    {
     "name": "floor1v4_n3",
@@ -34,7 +44,11 @@
     "ground": 7609,
     "monsters": 97,
     "chests": 7,
-    "secs": 184
+    "secs": 184,
+    "same": {
+     "*/ground.json": "floor1v4",
+     "*/ground.png": "floor1v4"
+    }
    }
   ]
  },
@@ -53,7 +67,11 @@
     "ground": 8781,
     "monsters": 268,
     "chests": 6,
-    "secs": 766
+    "secs": 766,
+    "same": {
+     "*/ground.json": "floor3v4",
+     "*/ground.png": "floor3v4"
+    }
    },
    {
     "name": "floor3v4_n2",
@@ -63,7 +81,11 @@
     "ground": 8708,
     "monsters": 281,
     "chests": 6,
-    "secs": 656
+    "secs": 656,
+    "same": {
+     "*/ground.json": "floor3v4",
+     "*/ground.png": "floor3v4"
+    }
    },
    {
     "name": "floor3v4_n3",
@@ -73,7 +95,11 @@
     "ground": 8078,
     "monsters": 250,
     "chests": 7,
-    "secs": 711
+    "secs": 711,
+    "same": {
+     "*/ground.json": "floor3v4",
+     "*/ground.png": "floor3v4"
+    }
    }
   ]
  },
@@ -92,7 +118,13 @@
     "ground": 5087,
     "monsters": 245,
     "chests": 2,
-    "secs": 1466
+    "secs": 1466,
+    "same": {
+     "*/ground.json": "floor2v3",
+     "*/ground.png": "floor2v3",
+     "looks/*_gate.png": "floor2v3",
+     "looks/*_keep_cover.png": "floor2v3"
+    }
    },
    {
     "name": "floor2v3_n2",
@@ -102,7 +134,13 @@
     "ground": 4836,
     "monsters": 217,
     "chests": 2,
-    "secs": 1296
+    "secs": 1296,
+    "same": {
+     "*/ground.json": "floor2v3",
+     "*/ground.png": "floor2v3",
+     "looks/*_gate.png": "floor2v3",
+     "looks/*_keep_cover.png": "floor2v3"
+    }
    },
    {
     "name": "floor2v3_n3",
@@ -112,7 +150,13 @@
     "ground": 4771,
     "monsters": 260,
     "chests": 2,
-    "secs": 989
+    "secs": 989,
+    "same": {
+     "*/ground.json": "floor2v3",
+     "*/ground.png": "floor2v3",
+     "looks/*_gate.png": "floor2v3",
+     "looks/*_keep_cover.png": "floor2v3"
+    }
    }
   ]
  },
@@ -131,7 +175,11 @@
     "ground": 10506,
     "monsters": 295,
     "chests": 7,
-    "secs": 365
+    "secs": 365,
+    "same": {
+     "*/ground.json": "floor4v4",
+     "*/ground.png": "floor4v4"
+    }
    },
    {
     "name": "floor4v4_n2",
@@ -141,7 +189,11 @@
     "ground": 10218,
     "monsters": 273,
     "chests": 5,
-    "secs": 317
+    "secs": 317,
+    "same": {
+     "*/ground.json": "floor4v4",
+     "*/ground.png": "floor4v4"
+    }
    },
    {
     "name": "floor4v4_n3",
@@ -151,7 +203,11 @@
     "ground": 9945,
     "monsters": 281,
     "chests": 8,
-    "secs": 242
+    "secs": 242,
+    "same": {
+     "*/ground.json": "floor4v4",
+     "*/ground.png": "floor4v4"
+    }
    }
   ]
  },
@@ -170,7 +226,11 @@
     "ground": 9070,
     "monsters": 268,
     "chests": 10,
-    "secs": 180
+    "secs": 180,
+    "same": {
+     "*/ground.json": "floor5v4",
+     "*/ground.png": "floor5v4"
+    }
    },
    {
     "name": "floor5v4_n2",
@@ -180,7 +240,11 @@
     "ground": 9957,
     "monsters": 290,
     "chests": 10,
-    "secs": 212
+    "secs": 212,
+    "same": {
+     "*/ground.json": "floor5v4",
+     "*/ground.png": "floor5v4"
+    }
    },
    {
     "name": "floor5v4_n3",
@@ -190,7 +254,11 @@
     "ground": 10309,
     "monsters": 297,
     "chests": 12,
-    "secs": 153
+    "secs": 153,
+    "same": {
+     "*/ground.json": "floor5v4",
+     "*/ground.png": "floor5v4"
+    }
    }
   ]
  },

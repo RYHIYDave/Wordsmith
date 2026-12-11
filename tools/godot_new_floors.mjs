@@ -6,7 +6,8 @@
 //   node tools/godot_new_floors.mjs <floor> [--count 3] [--from 101] [--seeds 102,103] [--screen]
 //     --count: how many layings besides today's; --from: the first seed tried; --seeds: these seeds, screened all the same;
 //     --screen: only say which seeds would do.
-//   Floors 1 to 10 (their tools below); then `godot --headless --path godot --import` for the new pictures.
+//   Floors 1 to 10 (their tools below); the layings made are packed small at the end (tools/new_floor_pack.py); then
+//   `godot --headless --path godot --import` for the new pictures (commit their .webp.import files).
 //   (floors 6 to 10: the look and each stronghold's hall recorded in a browser, as floor 3's; a laying 10 to 26 MB)
 // (floor 3's look is recorded in a browser: dist/godot_rec.html, node tools/build_to.mjs dist/godot_rec.html; WS_CHROME a browser
 // of the machine's own where Playwright's is not there; WS_PAINT_WAIT on a busy machine)
@@ -179,3 +180,6 @@ for (const r of chosen) {
 }
 write();
 console.log(`${F.base}: ${entry.layings.length} layings (${entry.layings.map((e) => `${e.name} seed ${e.seed}`).join(', ')})`);
+// (THE LAYINGS PACKED SMALL, tools/new_floor_pack.py: the floor's new layings' data zipped, their pictures lossless WebP, files the same
+// as another laying's kept once; read by the game as they were, godot/scripts/packed.gd; then `godot --headless --path godot --import`)
+console.log(execFileSync('python3', ['tools/new_floor_pack.py', F.base], { cwd: ROOT, encoding: 'utf8' }).trim());
