@@ -145,6 +145,20 @@ func _near(got: PackedInt32Array, w: int, hh: int, p: Vector2, r := 1) -> bool:
 	return false
 
 
+## A laying's tiles as the game lays them: its layout's, and on floor 10 its walkways' ground and the water round them made over
+## (act1/f10_walkways.gd lay, its switch on).
+func _laid(nm: String) -> Array:
+	var t: Array = (_json("res://assets/%s/layout.json" % nm)["tiles"] as Array).duplicate()
+	if F10Walk.on() and FileAccess.file_exists("res://assets/%s/walkways.json" % nm):
+		var D: Dictionary = _json("res://assets/%s/walkways.json" % nm)
+		for e in D["edits"]:
+			t[int(e[0])] = 1
+		for i in D["pit"]:
+			if int(t[int(i)]) == 2:
+				t[int(i)] = 3
+	return t
+
+
 func _v(o) -> Vector2:
 	return Vector2(float(o["x"]), float(o["y"]))
 
@@ -189,7 +203,7 @@ func run(main, hero, dir: String) -> void:
 			await _visit(f)
 			var files: String = Main.files_of("floor%d" % f)
 			var look: String = M.look.place if M.look != null else ""
-			var tiles_same: bool = _hash(M.map.tiles) == _hash(today["tiles"]) and M.map.w == int(today["w"])
+			var tiles_same: bool = _hash(M.map.tiles) == _hash(_laid(TODAY[f])) and M.map.w == int(today["w"])
 			same = same and files == TODAY[f] and look == TODAY[f] and tiles_same and M._visit_early == -1 and NewFloor.pick.is_empty()
 			what = "files %s, look %s, tiles %s, no laying's number drawn %s" % [files, look, "today's" if tiles_same else "OTHER", M._visit_early == -1]
 		_line(same, "switch off, floor %d come onto twice: exactly as today (%s)" % [f, what])
@@ -260,7 +274,7 @@ func run(main, hero, dir: String) -> void:
 			var problems := []
 			if files != nm or look != nm or M.dir_of(where) != "res://assets/" + nm:
 				problems.append("its files %s, its look %s" % [files, look])
-			if _hash(M.map.tiles) != _hash(L["tiles"]):
+			if _hash(M.map.tiles) != _hash(_laid(nm)):
 				problems.append("the map not its laying's")
 			if nm == before:
 				problems.append("the same laying as the visit before")
@@ -480,6 +494,9 @@ func run(main, hero, dir: String) -> void:
 			for o in M._monsters.list:
 				if not is_instance_valid(o) or o.dead:
 					continue
+				# (floor 10's Colossus stands in the water by his stone: looked at above)
+				if f == 10 and o.boss:
+					continue
 				var held: bool = o.held_in or o.kind == "climber"
 				if held:
 					come += 1
@@ -515,7 +532,7 @@ func run(main, hero, dir: String) -> void:
 		# (as the game brought back is laid: straight onto the floor, the kept visit good for that place)
 		NewFloor.last[where] = nm1
 		await _visit(f)
-		_line(NewFloor.pick.get(where, "") == nm1 and M.visit_seed == int(vis.get("seed", -1)) and _hash(M.map.tiles) == _hash(_json("res://assets/%s/layout.json" % nm1)["tiles"]),
+		_line(NewFloor.pick.get(where, "") == nm1 and M.visit_seed == int(vis.get("seed", -1)) and _hash(M.map.tiles) == _hash(_laid(nm1)),
 			"a game brought back onto floor %d: laid as before, %s, the visit's number %d" % [f, NewFloor.pick.get(where, ""), M.visit_seed])
 
 	# 5. PICTURES

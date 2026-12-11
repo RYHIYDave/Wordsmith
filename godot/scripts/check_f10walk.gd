@@ -56,6 +56,18 @@ func _line(ok: bool, what: String) -> void:
 	print("F10WALK %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
 
 
+## (the laying looked at: today's, or `--f10laying`)
+var laying := "floor10v3"
+
+
+## Floor 10 laid as `laying` the next time he comes onto it: today's with the laying switch off, else that laying kept for the visit.
+func _keep_laying() -> void:
+	var NF = preload("res://scripts/new_floor.gd")
+	NF.on = laying != "floor10v3"
+	if NF.on:
+		M.visit_keep = {"place": "floor10", "seed": 1, "layout": laying}
+
+
 func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
@@ -64,7 +76,10 @@ func run(main, hero, d: String) -> void:
 	M.loot.taught = true
 	M.loot.ring_lit = true
 	M.visit_roll = false
-	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor10v3/walkways.json"))
+	# (`--f10laying=floor10v3_n1`: one of floor 10's other layings (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd), its own walkways)
+	if M._arg("f10laying") != "":
+		laying = M._arg("f10laying")
+	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/walkways.json" % laying))
 	areas = D["areas"]
 	for w in D["walks"]:
 		var pts := PackedVector2Array()
@@ -83,10 +98,11 @@ func run(main, hero, d: String) -> void:
 	for phase in phases:
 		F10Walk.arg = 0 if phase == "before" else 1
 		_quiet()
+		_keep_laying()
 		M.go_to("floor10", "start")
 		await M._wait(3.0)
 		var laid: bool = M.map != null and M.map.walkways != null
-		_line(M.place == "floor10" and M.files_of("floor10") == "floor10v3" and laid == (phase == "after"),
+		_line(M.place == "floor10" and M.files_of("floor10") == laying and laid == (phase == "after"),
 			"%s: floor 10 laid from %s, the walkways remade %s" % [phase.to_upper(), M.files_of("floor10"), "yes" if laid else "no"])
 		if phase == "after":
 			await _floor_kept()
@@ -396,7 +412,7 @@ func _monster(a: Vector2, b: Vector2, r: float) -> bool:
 ## goes on onto an island is not read.
 func _drawn_off(k: int, dk: Array) -> float:
 	var w: Dictionary = D["walks"][k]
-	var img: Image = (load("res://assets/floor10v3/" + str(w["png"])) as Texture2D).get_image()
+	var img: Image = (load("res://assets/%s/" % laying + str(w["png"])) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
 	var at := Vector2(float(w["at"][0]), float(w["at"][1]))
@@ -449,8 +465,8 @@ func _deck_px(img: Image, at: Vector2, p: Vector2, t: Vector2) -> bool:
 # --- the floor's own, kept ---
 
 func _floor_kept() -> void:
-	var lay: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor10v3/layout.json"))
-	var mon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor10v3/monsters.json"))
+	var lay: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % laying))
+	var mon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % laying))
 	var map: FloorMap = M.map
 	var W = map.walkways
 	# (props: where the files have them, and none on water made walkway)
@@ -482,7 +498,7 @@ func _floor_kept() -> void:
 		if not map.fits(float(m["x"]), float(m["y"]), 0.0):
 			off += 1
 	# (the strongholds untouched: no tile of their halls or their ways in changed, their doors and fights on ground)
-	var holds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor10v3/holds.json"))
+	var holds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/holds.json" % laying))
 	var hold_hit := 0
 	var hold_n := 0
 	for hd in holds.get("holds", []):
