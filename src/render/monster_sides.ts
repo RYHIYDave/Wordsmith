@@ -54,6 +54,16 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   minifm: 8,
   // (the lesser fleshmancer at the diggers' breach, floor 4: baked by tools/godot_bake_breach_figs.ts fm)
   breachfm: 8,
+  // floors 5 to 8 (art/facings_f05_08.ts: each figure's own front painted again truly turned, art/facings_turn.ts)
+  fleshmancer: 8, // floor 5's boss
+  keyblade: 8, // floor 5's key-bearers, side bosses with fights of their own
+  keyflame: 8,
+  firepot: 4, // floor 6's
+  chanter: 4,
+  vulture: 4, // floor 7's
+  queen: 8, // floor 7's boss, the Carrion Queen
+  scorpion: 4, // floor 8's
+  cantor: 8, // floor 8's boss
 };
 
 /** A figure's four sides, in the order the game numbers them (godot/scripts/baked_figure.gd side_of). */

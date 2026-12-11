@@ -15,6 +15,7 @@ import type { ActorArt, AnimSet, Clip } from '../actor_types';
 import { lazyFrames, toSprite } from '../kit';
 import { mobSet } from '../new_mobs3';
 import type { GameView } from '../skin';
+import { withTurns } from '../facings_f05_08';
 import type { Act1Fig } from './types';
 
 /** Frames a second of his copies' pictures (see-through and flickering: half his own thirty). */
@@ -49,7 +50,7 @@ export function makeCantorArt(): ActorArt {
 }
 
 export const FIG: Act1Fig | null = {
-  make: makeCantorArt,
+  make: withTurns('cantor', makeCantorArt),
   // (measured off his stand as tests/act1_cantor.test.ts measures it: the top of him over his floor point, his pipes behind his head; half his width at the body)
   size: { top: 58, half: 12 },
   heavy: true,

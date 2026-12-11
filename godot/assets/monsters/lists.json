@@ -700,7 +700,7 @@
   ]
  },
  "fleshmancer": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -815,7 +815,7 @@
   ]
  },
  "chanter": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -840,7 +840,7 @@
   ]
  },
  "firepot": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -935,7 +935,7 @@
   ]
  },
  "vulture": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -989,7 +989,7 @@
   ]
  },
  "scorpion": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1269,7 +1269,7 @@
   ]
  },
  "queen": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1318,7 +1318,7 @@
   ]
  },
  "cantor": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1445,7 +1445,7 @@
   ]
  },
  "keyblade": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -1478,7 +1478,7 @@
   ]
  },
  "keyflame": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",

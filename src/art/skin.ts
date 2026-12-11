@@ -35,6 +35,13 @@ export type GameView = 'front' | 'back';
 export type PaintView = GameView | 'rear' | 'frontL' | 'rearL' | TurnView;
 
 /**
+ * A FIGURE'S FRONT PAINTED TRULY TURNED ROUND (art/facings_turn.ts, the art rulebook's Monsters 9): while `to` is set, every stage
+ * asked for from in front is that view instead, so that each of a figure's moves, painted by its own code from in front, comes out
+ * the figure turned on the floor and seen so (its weapon in the same hand, the light still from the upper left). Null: as ever.
+ */
+export const STAGE_TURN: { to: PaintView | null } = { to: null };
+
+/**
  * The canvas a hero on bones is painted on, and where on it the floor under them is. It is
  * bigger than the kit's own (112 square, the floor 10 from its bottom): a figure built like a
  * person, with a blade as long as its own legs and body together, reaches further than the old
@@ -169,6 +176,7 @@ export function viewOf(view: PaintView): { rows: M3; back: M3; eye: V3 } {
  * `size` (the heroes' own, CANVAS3, unless a figure too big for it says otherwise: a boss).
  */
 export function stage(view: PaintView, ax = CANVAS3.ax, ay = CANVAS3.ay, size: { readonly w: number; readonly h: number } = CANVAS3): Stage {
+  if (STAGE_TURN.to !== null && view === 'front') view = STAGE_TURN.to;
   const W = size.w;
   const H = size.h;
   const key = `${W}x${H}`;

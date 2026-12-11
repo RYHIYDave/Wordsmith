@@ -55,6 +55,7 @@ import { ACT1_KINDS, ACT2_KINDS, FINAL_KINDS, HIGH_KINDS } from '../game/types';
 import { ACT1_FIGS, act1Fig, act1Look, act1Looks } from './act1_figs/index';
 import { heroSides } from './sides';
 import { sided } from '../render/monster_sides';
+import { withTurns } from './facings_f05_08';
 
 /**
  * THE MONSTERS' ATTACKS (Version 19.8; game/defs.ts MONSTER_ATTACKS): the rules of the monsters' moves
@@ -438,7 +439,7 @@ export function makeBestiary(): Bestiary {
         : figure === 'amalgam' ? (AMALGAM_ACTION.on ? makeAmalgamActionArt(MONSTERS.amalgam.speed) : makeAmalgamArt3())
         : figure === 'mite' ? makeBoneMiteArt()
         : figure === 'beast' ? makeBoneBeastArt3()
-        : figure === 'fleshmancer' ? (FLESH_ACTION.on ? makeFleshmancerActionArt() : makeFleshmancerArt3())
+        : figure === 'fleshmancer' ? withTurns('fleshmancer', () => (FLESH_ACTION.on ? makeFleshmancerActionArt() : makeFleshmancerArt3()))()
         : figure === 'dagger' ? makeDaggerCultistArt3(MONSTERS.dagger.speed)
         : figure === 'minifm' ? (FLESH_ACTION.on ? makeMiniActionArt() : makeMiniFleshmancerArt3())
         : makeChieftainArt();
