@@ -193,5 +193,24 @@
     "secs": 153
    }
   ]
+ },
+ "floor8v3": {
+  "floor": 8,
+  "layings": [
+   {
+    "name": "floor8v3",
+    "seed": 1
+   },
+   {
+    "name": "floor8v3_n1",
+    "seed": 1000,
+    "w": 313,
+    "h": 263,
+    "ground": 3102,
+    "monsters": 215,
+    "chests": 4,
+    "secs": 290
+   }
+  ]
  }
 }
