@@ -31,6 +31,7 @@ import { eyesToward, skirtOf, wornOn } from './skin';
 import type { Ring, Skin, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Bones, Build, Key3, Motion, Skeleton, V3 } from './skeleton';
+import { asDeclared } from './mob_turned';
 
 type P = Partial<Bones>;
 const D = Math.PI / 180;
@@ -124,7 +125,7 @@ export function chainedLookMob(freed: CoFreed): Mob {
 /** HIM IN HIS NEW LOOK, as the game holds a monster: as free as he is. (`pace`: the game's, 1.1 tiles a second as now.) */
 export function makeChainedLookArt(pace = CHAINED_PACE, freed: CoFreed = 0): ActorArt {
   const mob = chainedLookMob(freed);
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  return asDeclared(freed === 0 ? 'chained' : `chained${freed}`, mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }
 
 // =============================================================================================
