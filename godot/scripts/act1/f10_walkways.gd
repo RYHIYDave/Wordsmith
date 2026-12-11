@@ -24,7 +24,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const Iso := preload("res://scripts/iso.gd")
 
 ## THE SWITCH (pictures first: off until his yes)
-const F10_WALKWAYS := false
+const F10_WALKWAYS := true
 ## (`--f10walk=1` on for a run, `=0` off; -1: as the switch)
 static var arg := -1
 
