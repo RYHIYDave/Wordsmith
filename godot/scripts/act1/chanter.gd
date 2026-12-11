@@ -41,6 +41,14 @@ func acts() -> Array:
 
 
 func tick(m, _dt: float, _dist: float, _hero) -> bool:
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: one of his choir does not fight; it stands at the rim, turned to the hero, and sings)
+	if m.has_meta("choir"):
+		var to: Vector2 = _hero.world - m.world
+		if to.length() > 0.01:
+			m.face = to.normalized()
+		m.state = "chase"
+		a1["sing"] = float(a1.get("sing", 0.0)) + _dt
+		return true
 	var there := false
 	if _ward != null:
 		for q in m.mgr.perils.list:
@@ -57,6 +65,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, CHAIN["aim"]):
 		peril(m, "chanter:chain", hero.world, {"t": -(float(a["hit"]) - float(CHAIN["aim"])), "dur": 0.8 + float(CHAIN["crackle"]), "dmg": m._roll() * float(a["dmg"]), "el": "lightning"})
 		sound(m, "zap", 0.35)
+
+
+## (THE CANTOR'S CHOIR: one of his choir sings, its book heaved up as it chants, over and over; struck, it reels)
+func _show(m) -> void:
+	if m.has_meta("choir") and m.state != "act" and m.art.has("attack") and not (m.art.has("reel") and _struck < m.art.length("reel")):
+		m._set_list("attack")
+		m._anim_t = fposmod(float(a1.get("sing", 0.0)), m.art.length("attack"))
+		return
+	super(m)
 
 
 ## Where its pages are as it strikes: over the floor, and how high (game pixels).

@@ -98,6 +98,9 @@ const Fear := preload("res://scripts/boss_fear.gd")
 const Chained := preload("res://scripts/chained.gd")
 const Headsman := preload("res://scripts/headsman.gd")
 const Stag := preload("res://scripts/act1/stag.gd")
+## (THE BOSSES' SHAPES, boss_shapes.gd: what the yard, the floor and the choir mark, read as the player reads it; nothing while their
+## switches are off, as now)
+const Shapes := preload("res://scripts/boss_shapes.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const CF := preload("res://scripts/act1/colossus_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
@@ -194,6 +197,8 @@ var _tg_pick = null
 var _res2 := {}
 ## (the Censor's ink, dodged but counted apart from his moves: each [what, warning] the good player stood in, this fight)
 var _aside: Array = []
+## (the shapes' marks read so far this fight, by id)
+var _shape_seen := {}
 
 
 func _put(s: String) -> void:
@@ -378,6 +383,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
 	h.world = M._free_near(boss.world + boss.face * 6.0)
+	# (THE BOSSES' SHAPES' FILMS: the fight begun with his life at this share, so the film comes to the shape soon; 0 as now)
+	if Shapes.start_life > 0.0:
+		boss.life = boss.max_life * Shapes.start_life
+	_shape_seen = {}
 	var was_practice: bool = M.practice
 	if kind == "eye":
 		# (THE DROWNED EYE: his fight begins as the hero steps onto his stone; the cult's obelisks of his phase 3 not lit (the practice
@@ -651,6 +660,14 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			_warden_bolts(boss, t, dangers, warned)
 		if kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
+		# (THE BOSSES' SHAPES: the trapdoors marked, the floor marked to cave in: walked out of as his own marks are; quiet, not his
+		# moves. None while their switches are off)
+		if b_on:
+			for sd in Shapes.dangers_of(boss):
+				if _shape_seen.has(sd["id"]):
+					continue
+				_shape_seen[sd["id"]] = true
+				_born(boss, {"label": sd["label"], "shape": "fn", "fn": sd["fn"], "len": float(sd["left"]), "until": t + float(sd["until"]), "quiet": true}, t, dangers, warned)
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
 		if kind == "gking" and b_on:
@@ -2773,6 +2790,10 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 ## What the player goes for: {at, r, real}. The boss; for the Drowned Eye the nearest of his tentacles his blows reach now, or his
 ## body in phase 3 where it is reached; none (between his phases): the stone's back edge, his middle, and no swing.
 func _target(boss) -> Dictionary:
+	# (THE CANTOR'S CHOIR, boss_shapes.gd: while it sings, the good player of its film goes for its nearest singer first)
+	var ft := Shapes.film_target(boss, h)
+	if not ft.is_empty():
+		return ft
 	if PAIR.has(kind):
 		# (FLOOR 13'S PAIR: the nearer of the two standing; kept on him till the other is 2 tiles nearer, or he falls)
 		var stand: Array = [_boss, _partner].filter(func(x): return x != null and is_instance_valid(x) and not x.dead)

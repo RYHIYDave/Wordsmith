@@ -37,6 +37,7 @@ extends "res://scripts/act1/act1.gd"
 
 ## (art/new_mobs3.ts TILE3: so many of his own lengths to a tile)
 const T3 := 39.191835884530846
+const Shapes := preload("res://scripts/boss_shapes.gd")
 const GAIT := {"pace": 0.8, "cycle": 1.5, "setOff": 0.0, "halt": 0.0, "stopAt": 2.3, "slack": 0.6, "trueBack": true}
 const ACTS := [
 	{"id": "cantor:strike", "clip": "attack", "long": 2.2, "hit": 1.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 3.1},
@@ -73,6 +74,13 @@ var _last_call := -1000.0
 
 func gait() -> Dictionary:
 	return GAIT
+
+
+## THE CHOIR (boss_shapes.gd CANTOR, OFF till his yes to its film): stepped with him; all he does besides, as today.
+func tick(m, dt: float, _dist: float, hero) -> bool:
+	if Shapes.CANTOR:
+		Shapes.of(m).step(m, dt, hero)
+	return false
 
 
 func acts() -> Array:

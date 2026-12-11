@@ -1226,6 +1226,8 @@ func _ready() -> void:
 		longer_arg.append(int(n))
 	# (THE PRISON'S FLOORS OPENED UP: `--openrooms=1`, floors 1, 3, 4 and 5 laid with bigger rooms and fewer hallways for a run)
 	open_rooms_arg = _arg("openrooms") == "1"
+	# (THREE BOSSES GIVEN A FIGHT WITH A SHAPE, boss_shapes.gd: `--shape_headsman=0/1`, `--shape_ossuary=0/1`, `--shape_cantor=0/1`)
+	preload("res://scripts/boss_shapes.gd").read_args(_arg)
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
 	if _arg("foreman") == "1":
 		load("res://scripts/act1/foreman.gd").FOREMAN = true
@@ -4621,6 +4623,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (BOSSES BY THEIR PROFILES, boss_fear.gd BOSS_FEAR: --only=bossprofile --boss=<kind>, the profile fight run; bossprofilefilm, the film)
+	# (THREE BOSSES GIVEN A FIGHT WITH A SHAPE, boss_shapes.gd: --only=shape_headsman, shape_ossuary, shape_cantor; check_boss_shapes.gd)
+	if _arg("only").begins_with("shape_"):
+		await preload("res://scripts/check_boss_shapes.gd").new().run(self, hero, dir, _arg("only").substr(6))
+		get_tree().quit()
+		return
 	if _arg("only") == "bossprofile":
 		await preload("res://scripts/check_boss_profile.gd").new().run(self, hero, dir)
 		get_tree().quit()
