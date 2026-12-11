@@ -155,14 +155,23 @@ export function wingOf(w: WingPose, s: 1 | -1): WingJoints {
   }
   const cs = Math.cos(w.sweep * D);
   const sn = Math.sin(w.sweep * D);
-  const to3 = (p: [number, number]): V3 => {
-    const a = p[0] * cs + p[1] * sn;
-    const b = -p[0] * sn + p[1] * cs;
-    // (its outer half lagging its inner as it beats)
-    const th = (w.elev + w.lag * Math.max(0, Math.min(1, (b - 4) / 16))) * D;
-    return [SHOULDER[0] + a, s * (SHOULDER[1] + b * Math.cos(th)), SHOULDER[2] + b * Math.sin(th)];
+  const swept = (p: [number, number]): [number, number] => [p[0] * cs + p[1] * sn, -p[0] * sn + p[1] * cs];
+  // (each bone raised about the joint it hangs from, its outer bones lagging its inner as it beats: every bone its own length)
+  const seg = (from3: V3, from2: [number, number], to2: [number, number], lagK: number): V3 => {
+    const a2 = swept(from2);
+    const b2 = swept(to2);
+    const da = b2[0] - a2[0];
+    const db = b2[1] - a2[1];
+    const th = (w.elev + w.lag * lagK) * D;
+    return [from3[0] + da, from3[1] + s * db * Math.cos(th), from3[2] + db * Math.sin(th)];
   };
-  return { shoulder: [SHOULDER[0], s * SHOULDER[1], SHOULDER[2]], elbow: to3(elbow2), wrist: to3(wrist2), thumb: to3(thumb2), knuckles: knuck2.map(to3), tips: tips2.map(to3) };
+  const sh3: V3 = [SHOULDER[0], s * SHOULDER[1], SHOULDER[2]];
+  const el3 = seg(sh3, [0, 0], elbow2, 0);
+  const wr3 = seg(el3, elbow2, wrist2, 0.45);
+  const th3 = seg(wr3, wrist2, thumb2, 0.6);
+  const kn3 = knuck2.map((k) => seg(wr3, wrist2, k, 0.85));
+  const tp3 = tips2.map((t, i) => seg(kn3[i], knuck2[i], t, 1));
+  return { shoulder: sh3, elbow: el3, wrist: wr3, thumb: th3, knuckles: kn3, tips: tp3 };
 }
 
 /** THE CAVE BAT at `pose`, turned `yaw` degrees to its left of facing the eye's lower right; on its canvas. Also where a point of it

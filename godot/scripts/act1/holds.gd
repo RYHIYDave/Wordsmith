@@ -30,8 +30,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Look := preload("res://scripts/look.gd")
 const Monster := preload("res://scripts/monster.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
-const Brute2 := preload("res://scripts/act1/brute2.gd")
-const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
+const Monsters := preload("res://scripts/monsters.gd")
 const Words := preload("res://scripts/words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
@@ -411,9 +410,9 @@ func wave(n: int, k: int) -> void:
 		var fig: String = d["figure"]
 		if not monsters._figures.has(fig):
 			# (drawn as the floor would draw it, the redrawn brute's and golem's switches as they are: monsters.gd call_up_as)
-			var drawn: String = Qgolem2.figure_of(Brute2.figure_of(fig))
+			var drawn: String = Monsters.redrawn(fig)
 			if drawn != fig and not monsters._info.has(drawn):
-				monsters._info[drawn] = Qgolem2.lists_of() if drawn == Qgolem2.DRAWN else Brute2.lists_of(drawn)
+				monsters._info[drawn] = Monsters.redrawn_lists(drawn)
 			monsters._figures[fig] = BakedFigure.new(monsters._figures_dir, drawn, monsters._info)
 		var r := {"d": d, "fig": monsters._figures[fig], "at": Vector2(d["x"], d["y"]), "t": -float(d.get("after", 0.0)), "rise": float(d.get("rise", 1.0)), "r": float(d.get("rift", 0.45)), "seed": randi() % 1000000, "n": n}
 		if not bool(Q["switches"]["arrivals"]) or r["rise"] <= 0.0:

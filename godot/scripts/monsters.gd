@@ -18,6 +18,7 @@ const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
 const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
+const Bat2 := preload("res://scripts/act1/bat2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
@@ -219,10 +220,11 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		# crawler redrawn as a giant centipede, behind its own: act1/crawler.gd CENTIPEDE; floor 6's boss made again: act1/unfinished.gd UF2;
 		# the brute redrawn, behind its own: act1/brute2.gd BRUTE_REDRAW, his lists as baked, brute4_lists.json)
 		# (the quarry golem redrawn, behind its own: act1/qgolem2.gd QG_REDRAW, its lists as baked, qgolem4_lists.json)
-		var drawn: String = Qgolem2.figure_of(Brute2.figure_of(Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure)))))
+		# (and the cave bat: act1/bat2.gd BAT_REDRAW; each of the ten redrawn by `redrawn`, its lists by `redrawn_lists`)
+		var drawn: String = redrawn(Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure))))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
-			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (Brute2.lists_of(drawn) if Brute2.is_drawn(drawn) else (Qgolem2.lists_of() if drawn == Qgolem2.DRAWN else info[figure]))
+			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
@@ -1025,6 +1027,23 @@ func arrive(m: Monster) -> void:
 
 ## One as the game made it (`d`, a monster of the export's: act2/bells.gd's tough ones and what the Hush raises), come into the
 ## world now at `at`, awake and at him.
+## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
+## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd).
+static func redrawn(figure: String) -> String:
+	return Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure)))
+
+
+## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
+static func redrawn_lists(drawn: String) -> Variant:
+	if Brute2.is_drawn(drawn):
+		return Brute2.lists_of(drawn)
+	if drawn == Qgolem2.DRAWN:
+		return Qgolem2.lists_of()
+	if drawn == Bat2.DRAWN:
+		return Bat2.lists_of()
+	return null
+
+
 func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster:
 	var kind: String = d["kind"]
 	if not _defs.has(kind):
@@ -1042,9 +1061,9 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster
 	var figure: String = d["figure"]
 	if not _figures.has(figure):
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
-		var drawn: String = Qgolem2.figure_of(Brute2.figure_of(figure))
+		var drawn: String = redrawn(figure)
 		if drawn != figure and not _info.has(drawn):
-			_info[drawn] = Qgolem2.lists_of() if drawn == Qgolem2.DRAWN else Brute2.lists_of(drawn)
+			_info[drawn] = redrawn_lists(drawn)
 		_figures[figure] = BakedFigure.new(_figures_dir, drawn, _info)
 	var m := Monster.new()
 	m.mgr = self

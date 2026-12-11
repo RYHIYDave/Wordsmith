@@ -5021,6 +5021,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE CAVE BAT REDRAWN, behind act1/bat2.gd BAT_REDRAW: check_bat2.gd)
+	if _arg("only") == "bat2":
+		await load("res://scripts/check_bat2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE QUARRY GOLEM REDRAWN, behind act1/qgolem2.gd QG_REDRAW: check_qgolem2.gd)
 	if _arg("only") == "qgolem2":
 		await load("res://scripts/check_qgolem2.gd").new().run(self, hero, dir)
