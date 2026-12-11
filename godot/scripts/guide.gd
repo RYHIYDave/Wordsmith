@@ -38,6 +38,7 @@ const SIGHT := 9.0
 const PRESS := ["LEFT CLICK", "HOLD RIGHT CLICK", "SPACE"]
 ## (ui/guide.ts pressName, with a finger)
 const TOUCH_PRESS := ["TAP", "TAP + HOLD", "SWIPE"]
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 var main  # main.gd
 var use_t := 0.0
@@ -352,7 +353,7 @@ func _lesson() -> Dictionary:
 		point = at
 		# (the word may be on the swipe: the Ranger's first goes on Trap)
 		if _touch():
-			gesture = {"kind": "flick"} if at == 2 else _on_monster("tap" if at == 0 else "hold")
+			gesture = {"kind": _flick()} if at == 2 else _on_monster("tap" if at == 0 else "hold")
 		return {"caption": "WORDSMITHING", "text": "%s: %s" % [press_name(at), str(L.r(at)["name"]).to_upper()], "sub": says}
 	# FIGHT: in a fight, a line for each move open (and the flask once wanted) till each is done
 	var fight: bool = not town and main._in_fight()
@@ -482,7 +483,7 @@ func _fight_banner(rows: Array) -> Dictionary:
 			"slow":
 				gesture = _on_monster("hold")
 			"evade":
-				gesture = {"kind": "flick"}
+				gesture = {"kind": _flick()}
 	return {"caption": "HOW TO PLAY", "text": "", "sub": "", "lines": lines}
 
 
@@ -628,11 +629,18 @@ func press_name(i: int) -> String:
 	if i == 1:
 		var skills: Array = main._hud._skills() if main._hud != null else []
 		channel = skills.size() > 1 and str(skills[1].get("key", "")).begins_with("HOLD")
+	# (SWIPE+HOLD, switched on: the swipe move is a swipe that rests, A or Space held; swipe_hold.gd)
+	var sh: bool = i == 2 and SwipeHold.on
 	if _pad():
-		return ["RT", "HOLD LT" if channel else "LT", "A"][i]
+		return "HOLD A" if sh else ["RT", "HOLD LT" if channel else "LT", "A"][i]
 	if _touch():
-		return TOUCH_PRESS[i]
-	return ["LEFT CLICK", "HOLD RIGHT CLICK" if channel else "RIGHT CLICK", "SPACE"][i]
+		return "SWIPE + HOLD" if sh else TOUCH_PRESS[i]
+	return "HOLD SPACE" if sh else ["LEFT CLICK", "HOLD RIGHT CLICK" if channel else "RIGHT CLICK", "SPACE"][i]
+
+
+## The swipe move's ghost: a flick; SWIPE+HOLD on (swipe_hold.gd), a flick and then the thumb kept down (touch.gd _ghost "flickhold").
+func _flick() -> String:
+	return "flickhold" if SwipeHold.on else "flick"
 
 
 ## (ui/guide.ts 'move') The first prompt: how to walk.

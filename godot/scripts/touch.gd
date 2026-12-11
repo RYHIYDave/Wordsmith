@@ -21,6 +21,9 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
+## swipe move; off, as below.
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -57,6 +60,13 @@ var _ui := {}
 var _tap = null
 var _poke = null
 var _flick = null
+## (SWIPE+HOLD: this frame's swipe+hold, the way it was swiped; ONE HAND, the last swipe's lift: {v, t})
+var _swipehold = null
+var _last_flick := {}
+## (for the checks: the clock touches are timed by, milliseconds; -1 the real one)
+var fake_now := -1
+## (for the checks' pictures: the clock the marks and ghosts are drawn by, seconds; -1 the real one)
+var ghost_clock := -1.0
 ## (the one the aim help is locked onto; how long it has been out of sight)
 var lock = null
 var _lost := 0.0
@@ -241,20 +251,22 @@ func _motion(pos: Vector2) -> void:
 
 
 func _now() -> int:
-	return Time.get_ticks_msec()
+	return fake_now if fake_now >= 0 else Time.get_ticks_msec()
 
 
 func _down(id: int, p: Vector2) -> void:
 	# (ONE HAND: a thumb anywhere is first a touch that may be a tap or a swipe; held on, it becomes the stick: _begin)
 	if mode == "one":
 		if not aim["active"] and not stick["active"]:
-			aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false}
+			aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false,
+				"swiped": -1, "hist": [], "rest": -1, "sh": false}
 		return
 	var W: float = get_viewport_rect().size.x / 2.0
 	if p.x < W * 0.4 and not stick["active"]:
 		stick = {"active": true, "id": id, "ox": p.x, "oy": p.y, "dx": 0.0, "dy": 0.0, "t0": _now(), "moved": 0.0}
 	elif not aim["active"]:
-		aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false}
+		aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false,
+				"swiped": -1, "hist": [], "rest": -1, "sh": false}
 
 
 func _move(id: int, p: Vector2) -> void:
@@ -269,6 +281,14 @@ func _move(id: int, p: Vector2) -> void:
 		aim["x"] = p.x
 		aim["y"] = p.y
 		aim["moved"] = maxf(float(aim["moved"]), Vector2(p.x - float(aim["sx"]), p.y - float(aim["sy"])).length())
+		# (SWIPE+HOLD: a swipe once it has gone far enough soon enough, never a hold after; where it has been, to tell when it rests)
+		if SwipeHold.on:
+			var now := _now()
+			if int(aim["swiped"]) < 0 and not aim["held"] and float(aim["moved"]) >= FLICK_MOVE and now - int(aim["t0"]) <= FLICK_MS:
+				aim["swiped"] = now
+			(aim["hist"] as Array).append([now, p.x, p.y])
+			if (aim["hist"] as Array).size() > 64:
+				(aim["hist"] as Array).pop_front()
 
 
 func _up(id: int) -> void:
@@ -281,7 +301,12 @@ func _up(id: int) -> void:
 		stick["dy"] = 0.0
 	elif aim["active"] and id == int(aim["id"]):
 		var ms := _now() - int(aim["t0"])
-		if not aim["held"]:
+		# (SWIPE+HOLD: a swipe let go before it rested is the roll; one that has made its move is done)
+		if SwipeHold.on and int(aim["swiped"]) >= 0:
+			if not aim["sh"]:
+				_flick = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
+				_last_flick = {"v": _flick, "t": _now()}
+		elif not aim["held"]:
 			if float(aim["moved"]) < TAP_MOVE and ms < FLICK_MS:
 				_tap = Vector2(aim["sx"], aim["sy"])
 				_poke = _tap
@@ -302,6 +327,24 @@ func _begin() -> void:
 		aim["held"] = false
 		return
 	if mode == "one":
+		return
+	# (SWIPE+HOLD: a swipe kept down and still for REST_MS is the swipe move, once, the way it was swiped)
+	if SwipeHold.on and aim["active"] and int(aim["swiped"]) >= 0:
+		if not aim["sh"]:
+			# (resting: gone no more than REST_PX in the last REST_WINDOW ms; a tremble is resting, the slow end of a swipe is not)
+			var now := _now()
+			var then := Vector2(float(aim["sx"]), float(aim["sy"]))
+			for e in aim["hist"]:
+				if int(e[0]) <= now - SwipeHold.REST_WINDOW:
+					then = Vector2(float(e[1]), float(e[2]))
+			var still: bool = Vector2(float(aim["x"]), float(aim["y"])).distance_to(then) <= SwipeHold.REST_PX
+			if not still:
+				aim["rest"] = -1
+			elif int(aim["rest"]) < 0:
+				aim["rest"] = now
+			elif now - int(aim["rest"]) >= SwipeHold.REST_MS:
+				aim["sh"] = true
+				_swipehold = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
 		return
 	if aim["active"] and not aim["held"]:
 		var ms := _now() - int(aim["t0"])
@@ -455,6 +498,7 @@ func _process(dt: float) -> void:
 		_tap = null
 		_poke = null
 		_flick = null
+		_swipehold = null
 		# (AUTO AIM WITH A MOUSE: each blow at the one locked onto, as a phone's AUTO AIM; none, the mouse)
 		if auto:
 			var locked = _lock_update(dt)
@@ -512,7 +556,12 @@ func _process(dt: float) -> void:
 				_press("attack")
 				asked = ["quick", aims.get(0)]
 			if touched != null and spot.is_empty():
-				_tap_slow()
+				# (SWIPE+HOLD, ONE HAND: a tap soon after a swipe is the swipe move, the way that swipe went)
+				if SwipeHold.on and not _last_flick.is_empty() and _now() - int(_last_flick["t"]) <= SwipeHold.ONE_HAND_TAP:
+					_swipehold = _last_flick["v"]
+					_last_flick = {}
+				else:
+					_tap_slow()
 		elif touched != null and spot.is_empty():
 			_press("attack")
 			asked = ["quick", aims.get(0, h.world + h.face)]
@@ -569,11 +618,20 @@ func _process(dt: float) -> void:
 		_pressed.erase("whirl")
 	if _one_tap:
 		_one_tap = false
-	# SWIPE: the evasive move, the way it is swiped
+	# SWIPE: the evasive move, the way it is swiped (SWIPE+HOLD on: the plain roll; kept down and still after it, the swipe move)
 	if _flick != null:
 		var v: Vector2 = Iso.screen_dir_to_world((_flick as Vector2).normalized())
+		if SwipeHold.on:
+			h.auto_roll = h.world + v * 3.0
+			asked = ["roll", h.auto_roll]
+		else:
+			h.auto_lunge = h.world + v * 6.0
+			asked = ["evade", h.auto_lunge]
+		errand = {}
+	if _swipehold != null and SwipeHold.on:
+		var v: Vector2 = Iso.screen_dir_to_world((_swipehold as Vector2).normalized())
 		h.auto_lunge = h.world + v * 6.0
-		asked = ["evade", h.auto_lunge]
+		asked = ["swipehold", h.auto_lunge]
 		errand = {}
 	h.touch_aim = aims
 	# THE ERRAND: walked to, used once there; steering, or anything else, calls it off
@@ -605,6 +663,7 @@ func _process(dt: float) -> void:
 	_tap = null
 	_poke = null
 	_flick = null
+	_swipehold = null
 	queue_redraw()
 
 
@@ -773,7 +832,7 @@ func _draw_screen(c: CanvasItem) -> void:
 		return
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	var now := Time.get_ticks_msec() / 1000.0
+	var now: float = Time.get_ticks_msec() / 1000.0 if ghost_clock < 0.0 else ghost_clock
 	var T: Dictionary = main._hud.T if main._hud != null else {}
 	var edge_hi: Color = T.get("edgeHi", Color("#7a6aa8"))
 	var edge: Color = T.get("edge", Color("#3a3058"))
@@ -800,8 +859,8 @@ func _draw_screen(c: CanvasItem) -> void:
 		var white: Color = main._hud.P["white"] if main._hud != null else Color.WHITE
 		if q["kind"] == "stick" and not stick["active"]:
 			_ghost(c, tl, "stick", Vector2(roundf(V.x * 0.17), roundf(V.y * 0.62)), q["dir"], now, edge_hi, accent, edge, white)
-		elif q["kind"] == "flick" and not aim["active"]:
-			_ghost(c, tl, "flick", Vector2(roundf(V.x * 0.62), roundf(V.y * 0.6)), Vector2(1, 0), now, edge_hi, accent, edge, white)
+		elif (q["kind"] == "flick" or q["kind"] == "flickhold") and not aim["active"]:
+			_ghost(c, tl, q["kind"], Vector2(roundf(V.x * 0.62), roundf(V.y * 0.6)), Vector2(1, 0), now, edge_hi, accent, edge, white)
 		elif (q["kind"] == "tap" or q["kind"] == "hold") and not aim["active"]:
 			_ghost(c, tl, q["kind"], q["at"], Vector2.ZERO, now, edge_hi, accent, edge, white)
 	var hold := _hold_progress()
@@ -815,7 +874,8 @@ func _draw_screen(c: CanvasItem) -> void:
 
 ## (ui/hud.ts drawGesture) A ghost of a gesture at `at` (game pixels on the screen), `dir` the way the walking thumb is pushed:
 ## STICK, a ring of dots 18 round, a thumb put down and pushed 14 the way to go; TAP, a ring closing in and the thumb on it;
-## HOLD, the thumb down and a ring of 20 dots filling round it; FLICK, a quick stroke 46 across, the thumb at its end.
+## HOLD, the thumb down and a ring of 20 dots filling round it; FLICK, a quick stroke 46 across, the thumb at its end; FLICKHOLD
+## (SWIPE+HOLD on: the swipe move), the same quick stroke, then the thumb kept down at its end as the hold's ring of dots fills round it.
 func _ghost(c: CanvasItem, tl: Vector2, kind: String, at: Vector2, dir: Vector2, t: float, edge_hi: Color, accent: Color, edge: Color, white: Color) -> void:
 	var px := func(p: Vector2, col: Color, sz := 1.0) -> void:
 		c.draw_rect(Rect2(tl + p.round() * 2.0, Vector2(sz, sz) * 2.0), col)
@@ -849,6 +909,19 @@ func _ghost(c: CanvasItem, tl: Vector2, kind: String, at: Vector2, dir: Vector2,
 				var a := -PI / 2.0 + float(i) / 20.0 * TAU
 				px.call(at + Vector2(cos(a), sin(a)) * 11.0, accent if i < lit else edge, 2.0 if k > 0.7 else 1.0)
 			thumb.call(at, 0.9)
+		"flickhold":
+			# (a quick stroke across the screen, and the thumb kept down where it ends: the hold's ring filling round it)
+			var k := fmod(t * 0.6, 1.0)
+			var go := minf(1.0, k / 0.15)
+			var a := maxf(0.0, 1.0 - (k - 0.82) / 0.15) if k > 0.82 else 1.0
+			c.draw_rect(Rect2(tl + Vector2(at.x, at.y - 1.0).round() * 2.0, Vector2(roundf(46.0 * go), 2.0) * 2.0), Color(white, (0.5 if k < 0.2 else 0.25) * a))
+			var end := at + Vector2(46.0 * go, 0)
+			if k >= 0.2:
+				var lit := roundi(minf(1.0, (k - 0.2) / 0.45) * 20.0)
+				for i in 20:
+					var ang := -PI / 2.0 + float(i) / 20.0 * TAU
+					px.call(end + Vector2(cos(ang), sin(ang)) * 11.0, Color(accent if i < lit else edge, a), 2.0 if k > 0.65 else 1.0)
+			thumb.call(end, 0.9 * a)
 		_:
 			# (a quick stroke across the screen)
 			var k := fmod(t * 0.9, 1.0)

@@ -204,7 +204,7 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	h.auto_whirl = false
 	var evade: Vector2 = h.auto_lunge
 	h.auto_lunge = Vector2.INF
-	if Input.is_action_just_pressed("lunge"):
+	if Input.is_action_just_pressed("lunge") and not SwipeHold.on:
 		evade = h._pointer(way, float(_def(2)["range"]))
 	# (THE COMBO CANCELLED: R; the move being played cut short where it is, the rest let go, the globes out; his jump comes down as
 	# it was going)
@@ -307,6 +307,25 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 			globes = []
 			done = []
 	return false
+
+
+## (SWIPE+HOLD, THE PLAIN ROLL: roll.gd) Not in his jump: in the air.
+func roll_busy() -> bool:
+	return not mv.is_empty() and mv["id"] == "dodge"
+
+
+## (THE PLAIN ROLL) A roll breaks off the move being played and the presses waiting their turn, as his swipe's jump does; the globes lit
+## stay lit.
+func roll_breaks() -> void:
+	if not mv.is_empty():
+		done.append(mv["id"])
+	mv = {}
+	queue = []
+	_waiting = []
+	_swipe = {}
+	_tap = false
+	_hold = false
+	idle = 0.0
 
 
 ## (game.ts vetPress) A press of his. Whether it went in.

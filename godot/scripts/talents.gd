@@ -51,6 +51,7 @@ static func ready_up() -> void:
 		_defence()
 		_wbuilds()
 		_tbuilds()
+		_rolls()
 
 
 ## DEFENCE IN EVERY TREE (his ask, 27 Nov 2026, 10:02: “Can you look at the classes we have, find the ones that don’t have any
@@ -209,6 +210,54 @@ static func _defence() -> void:
 		for t in D["trees"][cls]["talents"]:
 			if DEFENCE_WORDS[cls].has(t["id"]):
 				t["text"] = DEFENCE_WORDS[cls][t["id"]]
+
+
+## SWIPE+HOLD, THE ROLL TURNED (swipe_hold.gd, its switch; roll.gd, their rules; docs/design/swipe_hold.md): with it on, a swipe is a
+## plain roll for every class from level 1, and one talent in each tree turns the roll into another move. Each is a small stone on a
+## short twig off the first talent of one of its paths, leading nowhere (as THE ATTACKS CHANGED are, below: his word of 22 Nov 2026),
+## so it can be taken with a tree's first point at level 5 or left. His words, 3 Dec 2026: “Taken point to turn the roll into lunge,
+## that sort of thing.” Off with the switch: not in the trees.
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const ROLL_TWIGS := {
+	"warrior": {"id": "rollthrust", "name": "Running Thrust", "path": "iron", "from": "thickskin", "at": [6.8, 3.85],
+		"text": "Your roll becomes a lunge: spring 3.5 tiles blade first, and run the first enemy in your way through for 120% of your TAP's damage."},
+	"ranger": {"id": "rolltumble", "name": "Tumble Shot", "path": "wind", "from": "fleet", "at": [0.0, -0.4],
+		"text": "Coming up out of your roll, you loose a TAP arrow at the nearest enemy within 8 tiles."},
+	"mage": {"id": "rollblink", "name": "Blink", "path": "lightning", "from": "charged", "at": [1.5, 2.95],
+		"text": "Your roll becomes a Blink: vanish and appear 3.5 tiles away at once. Nothing can hurt you for a moment after."},
+	"warlock": {"id": "rollshadow", "name": "Shadow Roll", "path": "man", "from": "branded", "at": [0.4, 4.05],
+		"text": "Every enemy you roll through is Cursed."},
+	"tinkerer": {"id": "rollbomb", "name": "Parting Gift", "path": "works", "from": "bombsaway", "at": [-3.0, 0.0],
+		"text": "Your roll leaves a bomb where it began. It bursts 0.7 seconds later within 1.6 tiles for 100% of your TAP's damage."},
+	"brawler": {"id": "rollshoulder", "name": "Shoulder Roll", "path": "jump", "from": "vlightfeet", "at": [4.2, 3.7],
+		"text": "Every enemy you roll through takes 40% of your TAP's damage, is knocked 1.2 tiles aside and Staggered. Bosses are only hit."},
+}
+
+
+## (HIS TRY SWITCH turned off with a stone taken, main.gd set_swipehold): the stone SLEEPS: kept in his list, not in the tree, doing
+## nothing (the roll it turns is gone with the switch), its point not counted, free to spend meanwhile; on again it is back if a point
+## is free for it (clean, which takes it last), else it goes. No point is ever lost.
+static func asleep(cls: String, id: String) -> bool:
+	return not SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id
+
+
+static func _rolls() -> void:
+	if not SwipeHold.on:
+		return
+	for cls in ROLL_TWIGS:
+		if not D["trees"].has(cls):
+			continue
+		var d: Dictionary = ROLL_TWIGS[cls]
+		var all: Array = D["trees"][cls]["talents"]
+		var by := {}
+		for t in all:
+			by[t["id"]] = t
+		if by.has(d["id"]) or not by.has(d["from"]):
+			continue
+		all.append({"id": d["id"], "name": d["name"], "text": d["text"], "word": null, "big": false, "path": d["path"],
+			"at": (d["at"] as Array).duplicate(), "from": [d["from"]], "joined": [d["from"]], "mods": [], "remade": false,
+			"pick": null, "works": true})
+		by[d["from"]]["joined"].append(d["id"])
 
 
 ## THE ATTACKS CHANGED, A TWIG EACH (his word of 22 Nov 2026: “the different weapon attacks are choices not mandatory in the
@@ -421,6 +470,8 @@ static func of(cls: String, id: String) -> Dictionary:
 
 
 static func ported(cls: String, id: String) -> bool:
+	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
+		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)))) \
 		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
 
@@ -458,7 +509,7 @@ static func is_weapon(cls: String, id: String) -> bool:
 
 ## The points spent: his weapon none of them (a pre-point, not a talent).
 static func spent(cls: String, taken: Array) -> int:
-	return taken.filter(func(x): return not is_weapon(cls, str(x))).size()
+	return taken.filter(func(x): return not is_weapon(cls, str(x)) and not asleep(cls, str(x))).size()
 
 
 ## Whether `cls`'s tree has its weapons picked apart from it (the Warrior's, WARRIOR_TREE2 on).
@@ -572,7 +623,8 @@ static func unlearn_problem(cls: String, taken: Array, id: String) -> String:
 		return "Not taken"
 	if is_weapon(cls, id):
 		return "Take another to swap"
-	var rest := taken.filter(func(x): return x != id)
+	# (a stone asleep, the try switch off, hangs on nothing while it sleeps: asleep)
+	var rest := taken.filter(func(x): return x != id and not asleep(cls, str(x)))
 	var reach := []
 	for n in rest.size() + 1:
 		for x in rest:
@@ -607,14 +659,19 @@ static func clean(cls: String, level: int, list) -> Array:
 	# (pass after pass, as undoing one allows (unlearn_problem: the rest reachable in any order): one pass in the saved order
 	# dropped a talent whose way in came later in the list, and an undo in town then lost most of his tree on reload; the bug
 	# hunt's fourth round, 25 Nov 2026)
+	# (THE ROLL'S STONE, swipe+hold's, taken last: with the try switch on it is his only if a point is free for it once the rest are
+	# his; off, it sleeps, kept as it was: asleep)
+	var stone: String = ROLL_TWIGS[cls]["id"] if ROLL_TWIGS.has(cls) else ""
 	for n in list.size() + 1:
 		var more := false
 		for id in list:
-			if id is String and not out.has(id) and take_problem(cls, level, out, id) == "":
+			if id is String and id != stone and not out.has(id) and take_problem(cls, level, out, id) == "":
 				out.append(id)
 				more = true
 		if not more:
 			break
+	if stone != "" and list.has(stone) and (asleep(cls, stone) or take_problem(cls, level, out, stone) == ""):
+		out.append(stone)
 	return out
 
 

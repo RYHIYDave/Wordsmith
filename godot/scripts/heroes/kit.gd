@@ -20,6 +20,8 @@ const Words := preload("res://scripts/words.gd")
 const Melds := preload("res://scripts/melds.gd")
 ## (THE SKILL TREES: talents.gd, its numbers for every class's tree)
 const Talents := preload("res://scripts/talents.gd")
+## (SWIPE+HOLD AND THE PLAIN ROLL: swipe_hold.gd, its switch; roll.gd)
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 var h  # hero.gd
 var cls := ""
@@ -144,7 +146,8 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (a dodge: whatever he was doing breaks off)
 	var dodge: Vector2 = h.auto_lunge
 	h.auto_lunge = Vector2.INF
-	if Input.is_action_just_pressed("lunge"):
+	# (SWIPE+HOLD, swipe_hold.gd, on: Space is told apart by how long it is held, hero.gd; never the move as it goes down)
+	if Input.is_action_just_pressed("lunge") and not SwipeHold.on:
 		dodge = h._pointer(way, float(_def(2)["range"]))
 	if dodge != Vector2.INF and not hooked and h.move_open(2):
 		_use_evasive(dodge, way)
@@ -568,6 +571,24 @@ func _pay_evasive() -> bool:
 	queued = {}
 	attack = {}
 	return true
+
+
+## (SWIPE+HOLD, THE PLAIN ROLL: roll.gd) Whether he is in a move a roll may not break into: his own swipe move (a roll, a warp, a
+## jump) going on.
+func roll_busy() -> bool:
+	return not move.is_empty()
+
+
+## (THE PLAIN ROLL: roll.gd) What a roll breaks off, as his swipe move does (_pay_evasive): an attack being made, costing nothing, not
+## even its turn; one being held ended, its wait begun.
+func roll_breaks() -> void:
+	if not windup.is_empty() and int(windup["skill"]) == 0:
+		swing_t = 0.0
+	if not channel.is_empty():
+		_end_channel(true)
+	windup = {}
+	queued = {}
+	attack = {}
 
 
 ## (game.ts useEvasive) With no clear target, the way he goes or faces, as far as it reaches: a dodge asked for never fizzles.

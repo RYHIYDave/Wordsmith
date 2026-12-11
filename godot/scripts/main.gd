@@ -1270,6 +1270,15 @@ func _ready() -> void:
 	Words.slots_later_arg = int(_arg("slotslater")) if _arg("slotslater") != "" else -1
 	# (the checks written for the Warrior's Whirlwind give him its talent; `--whirl1`, his one-spin Whirl as he starts: talents.gd)
 	preload("res://scripts/talents.gd").checks_whirlwind = _arg("shots") != "" and _arg("whirl1") == ""
+	# (SWIPE+HOLD AND THE PLAIN ROLL, off till he has tried it on his phone and said yes: `--swipehold=1` on for a run, `=0` off:
+	# swipe_hold.gd; the trees read again with it, its talents in them)
+	# (HIS TRY SWITCH in the pause panel, kept with the device: as he left it; the checks are not held to a choice kept on this
+	# machine by an earlier one, and `--swipehold` is over it)
+	var sh_on: bool = preload("res://scripts/swipe_hold.gd").at_start(_arg("swipehold"), _arg("shots") != "")
+	if _arg("swipehold") != "" or sh_on:
+		preload("res://scripts/swipe_hold.gd").on = sh_on
+		preload("res://scripts/talents.gd").D = {}
+		preload("res://scripts/talents.gd")._b2_tree = {}
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -1900,6 +1909,44 @@ func flip_limit() -> void:
 	loot.set_limit("cooldown" if loot.limit == "mana" else "mana")
 	save_now()
 	sfx.play("click")
+
+
+## HIS TRY SWITCH, TRY: SWIPE+HOLD in the pause panel (swipe_hold.gd; his pick, 11 Dec 2026: “Yes, add a try switch
+## (Recommended)”): turned at once and kept with the device. All the switch rules follows it as it is read: the gesture (touch.gd),
+## A and Space (pad.gd, hero.gd), the roll (roll.gd), the HUD's and the guide's words; the trees are read again, the stones in them or
+## not. A STONE TAKEN, THE SWITCH TURNED OFF: it sleeps (talents.gd asleep): kept in his list, out of the tree, doing nothing, and its
+## point free to spend meanwhile; turned on again it is back, if a point is still free for it, else it goes and the point stays where
+## he put it. No point is ever lost.
+func flip_swipehold() -> void:
+	var SH := preload("res://scripts/swipe_hold.gd")
+	set_swipehold(not SH.on)
+	SH.keep(SH.on)
+	sfx.play("click")
+
+
+func set_swipehold(v: bool) -> void:
+	var SH := preload("res://scripts/swipe_hold.gd")
+	var Tal := preload("res://scripts/talents.gd")
+	SH.on = v
+	Tal.D = {}
+	Tal._b2_tree = {}
+	Tal.ready_up()
+	if _touch != null:
+		_touch._release_all()
+		_touch._swipehold = null
+		_touch._last_flick = {}
+	if _pad != null:
+		_pad._a.reset()
+	if hero != null:
+		hero._space.reset()
+		hero.auto_roll = Vector2.INF
+		if hero.roll != null:
+			hero.roll.stop()
+		var was: Array = hero.talents.duplicate()
+		hero.talents = Tal.clean(hero.cls, loot.talent_level(), hero.talents)
+		hero.talents_changed()
+		if hero.talents != was:
+			save_now()
 
 
 ## THE PAUSE PANEL'S THIRD BUTTON (main.ts: "End run", or for a test hero "Leave"): back to the start screen. A hero of one's own is
@@ -4691,6 +4738,22 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
 	if _arg("only") == "bossfearlife":
 		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
+	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "swipehold":
+		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "swipeholdfilm":
+		await preload("res://scripts/check_swipehold.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HIS TRY SWITCH, TRY: SWIPE+HOLD in the pause panel: --only=swipetry, check_swipehold.gd try_switch; best with --phone=1266x585
+	# --touch=1, its pictures a phone's)
+	if _arg("only") == "swipetry":
+		await preload("res://scripts/check_swipehold.gd").new().try_switch(self, hero, dir)
 		get_tree().quit()
 		return
 	# (DEFENCE IN EVERY TREE: --only=deftal --deftal=1, check_deftal.gd)

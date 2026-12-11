@@ -19,6 +19,7 @@ const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 ## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
 ## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
@@ -255,6 +256,8 @@ func _press(what: String) -> void:
 			if sh != null and sh.pass_for_sale() and sh.busy == "":
 				_click()
 				sh.buy(sh.PASS)
+		"swipehold":
+			main.flip_swipehold()
 
 
 ## THE "NO ADS" PASS in the pause panel (ad_revive.gd, shop.gd PASS): with the ad revive on and a store to buy from.
@@ -711,6 +714,21 @@ func _large(W: float, H: float) -> void:
 	_text("tap to close" if main._touch != null and main._touch.on else "click or M to close", floorf(W / 2.0), ly - 9, T["dim"], {"align": "center", "font": "small", "shadow": ink})
 
 
+## (SWIPE+HOLD on, his try switch: swipe_hold.gd) The table's EVADE row two: the swipe, Space or A let go quickly the ROLL; the
+## swipe kept down, Space or A held, the swipe move. Off, the table as it was.
+func _swipehold_help(help: Array) -> Array:
+	if not SwipeHold.on:
+		return help
+	var out: Array = []
+	for r in help:
+		if r[0] == "EVADE":
+			out.append(["ROLL", r[1]])
+			out.append(["EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
+		else:
+			out.append(r)
+	return out
+
+
 ## panels.ts drawPause: the game held; the controls as a short table; RESUME and the sound.
 func _pause(W: float, H: float) -> void:
 	if audio:
@@ -720,7 +738,7 @@ func _pause(W: float, H: float) -> void:
 	# drawPause, `opt.aim` and `turn` with a finger only; its buttons taller and its table a phone's)
 	var touch: bool = main._touch != null and main._touch.on
 	var bh := 18.0 if touch else 13.0
-	var help: Array = HELP_PAD if main.pad_live else (HELP_TOUCH if touch else HELP)
+	var help: Array = _swipehold_help(HELP_PAD if main.pad_live else (HELP_TOUCH if touch else HELP))
 	var key_w := 0.0
 	var val_w := 0.0
 	for r in help:
@@ -735,7 +753,8 @@ func _pause(W: float, H: float) -> void:
 	var pass_row := _pass_shown()
 	if pass_row:
 		rows += 1
-	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * rows)
+	# (HIS TRY SWITCH, TRY: SWIPE+HOLD, over them all, with a finger, a mouse or a controller: swipe_hold.gd, main.gd flip_swipehold)
+	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + 1))
 	var px := floorf((W - pw) / 2.0)
 	var py := maxf(3.0, floorf((H - ph) / 2.0))
 	var bw := floorf((pw - 16) / 3.0)
@@ -774,6 +793,10 @@ func _pause(W: float, H: float) -> void:
 		_button(px + 6, ay, pw - 12, bh, main._touch.mouse_label())
 	if pass_row:
 		_pass_button(Rect2(px + 6, top - bh - 3, pw - 12, bh))
+	# (the TRY row over them all, the pass's row too when it is shown: rows counts it)
+	var sy := ly - (bh + 3) * (rows + 1)
+	_hits.append([Rect2(px + 6, sy, pw - 12, bh), "swipehold"])
+	_button(px + 6, sy, pw - 12, bh, SwipeHold.label())
 	_button(px + 6, by, bw, bh, "Resume", false, true)
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)

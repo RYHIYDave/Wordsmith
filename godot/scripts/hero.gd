@@ -405,6 +405,13 @@ const HoldRings := preload("res://scripts/hold_rings.gd")
 var rings = null
 var ring_lock := false
 var auto_lunge := Vector2.INF
+## SWIPE+HOLD AND THE PLAIN ROLL (swipe_hold.gd, its switch; roll.gd): a roll asked for, toward here (a swipe, A or Space let go
+## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Roll := preload("res://scripts/roll.gd")
+var auto_roll := Vector2.INF
+var roll = null
+var _space := SwipeHold.Press.new()
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
 ## (a check's hand on the Warlock's change: heroes/warlock.gd)
@@ -1869,6 +1876,28 @@ func _process(dt: float) -> void:
 			rings.step(dt)
 	elif ring_lock:
 		ring_lock = false
+	# SWIPE+HOLD, ON: Space let go quickly a roll, held the swipe move (swipe_hold.gd Press); THE PLAIN ROLL, every class's, from level
+	# 1, before his moves: while he rolls it is all he does, what he has sent flying going on (roll.gd)
+	if SwipeHold.on:
+		if roll == null:
+			roll = Roll.new(self)
+			roll.make_fx()
+		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0, dt):
+			"roll":
+				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
+			"move":
+				auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+		if roll.step(dt, way, hooked):
+			if kit != null:
+				kit._tick(dt)
+			_place()
+			_show()
+			queue_redraw()
+			return
+	elif roll != null and (roll.active() or not roll.ghosts.is_empty()):
+		roll.mv = {}
+		roll.ghosts = []
+
 	# ANY OTHER CLASS: his moves made by his kit; true while what he does is all he does (a roll, a warp)
 	if kit != null:
 		if kit.step(dt, way, hooked):
@@ -1880,7 +1909,7 @@ func _process(dt: float) -> void:
 		# THE LUNGE: whatever he is doing, it breaks off (useEvasive), and he is in the air till he lands
 		var lunge_at := auto_lunge
 		auto_lunge = Vector2.INF
-		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0:
+		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0 and not SwipeHold.on:
 			lunge_at = _pointer(way, LUNGE["range"])
 		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and move_open(2):
 			if mana < mana_of(2):
@@ -3210,6 +3239,9 @@ func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
 	_flip = false
+	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
+	if roll != null and roll.active() and _show_roll(side):
+		return
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
 	if kit != null:
 		if kit.has_method("look_key") and not in_town:
@@ -3263,6 +3295,29 @@ func _show() -> void:
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
 	_with(f, side)
+
+
+## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.
+func _show_roll(side: int) -> bool:
+	if art.sides() == 2:
+		var across := face.x - face.y
+		var toward := face.x + face.y
+		side = 1 if toward < -0.2 else 0
+		_flip = across < 0.0
+	var lk: Array = roll.look(side)
+	if lk.is_empty():
+		return false
+	var shown: BakedHero = _town_moves(side, lk[0])
+	var n := shown.count(side, lk[0])
+	if n == 0:
+		return false
+	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
+	_sprite.texture = g["tex"]
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
+	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
+	_with(g, side)
+	return true
 
 
 ## IN TOWN his axe's, his hammer's or a skin's pictures have the weapon on his back and none of its moves, so a move made there
@@ -3470,6 +3525,9 @@ func readiness() -> Dictionary:
 	# (THREE RINGS THAT CHANGE THE HOLD: the hold's readiness is the ring's while it holds a word)
 	if rings != null and rings.armed():
 		out["whirl"] = rings.ready_k()
+	# (THE PLAIN ROLL, swipe_hold.gd on: its wait)
+	if roll != null and SwipeHold.on:
+		out["roll"] = roll.readiness()
 	return out
 
 
