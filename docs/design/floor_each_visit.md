@@ -218,6 +218,37 @@ How long the game took to lay a made laying (this machine, busy): floor 4 1.1 to
 **The pictures**: `newfloor/floor4_four_layings.png`, `floor5_four_layings.png` (with floor 4's strongbox and floor 5's keybearers,
 heaps and shaft marked), and `floor4_new.png`, `floor5_new.png` (a new laying of each in the game).
 
+## 7c. Floor 9: the layings made, and the check
+
+Made 11 Dec 2026 on `build/floor9-layings` with `node tools/godot_new_floors.mjs 9 --seeds 601,1101,1701` (part 9's tools: the export,
+the stronghold, the look and the stronghold's hall recorded in a browser). Seeds screened widely first (101 to 2001, every 100th): 13
+of 20 fit; the others had two strongholds and two yards (today's one), no troll chieftain, or too few monsters. The three taken are maps
+of their own (different sizes and tiles).
+
+| Floor | Laying | Seed | Map | Ground | Monsters | Chests | On disk | Made in |
+|---|---|---|---|---|---|---|---|---|
+| 9, the Pinewood | `floor9` (today's) | 1 | 187 by 142 | | 347 | 3 | 27 MB | |
+| | `floor9_n1` | 601 | 190 by 137 | 4,009 | 342 | 2 | 27.1 MB | 350 s |
+| | `floor9_n2` | 1101 | 189 by 153 | 4,174 | 333 | 2 | 28.9 MB | 334 s |
+| | `floor9_n3` | 1701 | 199 by 114 | 4,030 | 332 | 3 | 26.1 MB | 282 s |
+
+The three add **82 MB** unshrunk (the look's ground blocks most of it), before the looks are made smaller.
+
+**The check, `--only=newfloor --nffloors=9`: 16 of 16 OK** (11 Dec 2026). Floor 9 is now in the check (`check_new_floor.gd` FLOORS):
+- with the switch off, come onto twice, today's exactly;
+- four layings, today's first, each with its files, its land, its stronghold and the stronghold hall's look, the floor's pieces as
+  today's, tiles of its own;
+- with it on, six visits: never the same laying twice running, all four met; he stands on ground; reached on foot from where he comes
+  in: the Hollow Stag, the waypoint, the chieftain's camp with the troll chieftain in it, the mist wolf's glade with the mist wolf in
+  it, the stronghold's gate's foot, altar, guards' places and yard, and through its gate its hall from where he comes in to its fight;
+  every chest; every monster;
+- the save keeps the laying, and a game brought back onto it is laid the same.
+
+How long the game took to lay a laying (this machine): 0.66 to 0.98 s.
+
+**The pictures**: `docs/mockups/newfloor/floor9/floor9_four_layings.png` (the stronghold's gate, the side bosses with their camp and
+glade marked; `tools/new_floor_sheet.py` now fits an open floor to its ground) and `floor9_new.png` (`floor9_n2` in the game).
+
 ## 8. What is left for the other floors
 - **Floors 6 to 10** (the open ground): the tools are ready (part 9); their layings are to be made. Disk is the real question here:
   10 to 26 MB a laying.
