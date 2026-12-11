@@ -24,6 +24,9 @@
 ## left corner (the padlock alone where the card is too narrow, held upright); chosen, CONFIRM is BUY and the price, and a line over the foot says what it is (in place of what the mode means).
 ## BUY brings up Google Play's own purchase sheet; bought, the padlock goes, UNLOCKED shines on the card a moment, and CONFIRM
 ## comes back.
+##   RESTORE (the iPhone shop, shop.gd IOS_SHOP, off until his yes to its picture): on the iPhone only, at the foot's right, as
+## Apple asks of an app that sells things kept for good: the App Store asked again what the player's Apple Account owns; each hero
+## that comes back shines UNLOCKED, and a line over the foot says what came back.
 extends Control
 
 signal picked(cls: String, mode: String)
@@ -130,6 +133,18 @@ func _shop():
 func _locked(cls: String) -> bool:
 	var sh = _shop()
 	return sh != null and sh.locked(cls)
+
+
+## Whether RESTORE is offered (the iPhone shop).
+func _restorable() -> bool:
+	var sh = _shop()
+	return sh != null and sh.can_restore()
+
+
+## RESTORE, or WAIT... while it is under way.
+func _restore_label() -> String:
+	var sh = _shop()
+	return "WAIT..." if sh != null and sh.restoring else "RESTORE"
 
 
 ## BUY and the price ("BUY $0.99").
@@ -292,12 +307,21 @@ func _layout() -> Dictionary:
 		if _locked(c):
 			confirm_w = maxf(confirm_w, _width(_buy_label(c)) + 28.0)
 	var voice_x: float = W - 4.0 - float(S["r"])  # (VOICE_TOGGLE off: no voice button; its place the screen's edge)
-	var beside := back_w + mode_w + 0.0 + 24.0 + confirm_w + 12.0 <= Ws
+	# (RESTORE, the iPhone shop: at the foot's right, against the screen's edge)
+	var restore_r := Rect2()
+	if _restorable():
+		var restore_w := maxf(_width("RESTORE"), _width("WAIT...")) + 16.0
+		restore_r = Rect2(voice_x - restore_w, foot - 22.0, restore_w, 18)
+		voice_x = restore_r.position.x
+	var beside := back_w + mode_w + 0.0 + 24.0 + confirm_w + 12.0 + (restore_r.size.x + 6.0 if restore_r.size.x > 0.0 else 0.0) <= Ws
 	var mode_r := Rect2(back.position.x + back_w + 6.0, foot - 22.0, mode_w, 18) if beside else Rect2(sl + floorf((Ws - mode_w) / 2.0), foot - 44.0, mode_w, 18)
 	var lo := mode_r.end.x + 6.0 if beside and not no_mode else back.position.x + back_w + 6.0
 	var hi := voice_x - 6.0
 	var cx := maxf(lo, minf(hi - confirm_w, floorf((W - confirm_w) / 2.0)))
-	return {"cards": cards, "cw": cw, "ch": ch, "rows": rows, "gap": gap, "y0": y0, "end": y0 + rows * ch + gap * (rows - 1), "mode": mode_r, "confirm": Rect2(cx, foot - 22.0, confirm_w, 18), "back": back}
+	var out := {"cards": cards, "cw": cw, "ch": ch, "rows": rows, "gap": gap, "y0": y0, "end": y0 + rows * ch + gap * (rows - 1), "mode": mode_r, "confirm": Rect2(cx, foot - 22.0, confirm_w, 18), "back": back}
+	if restore_r.size.x > 0.0:
+		out["restore"] = restore_r
+	return out
 
 
 func _width(s: String, font := "normal") -> float:
@@ -417,6 +441,12 @@ func _process(dt: float) -> void:
 		p = null
 	if p != null and entering.is_empty() and chosen != "" and L["confirm"].has_point(p):
 		_pick(chosen)
+		p = null
+	if p != null and entering.is_empty() and L.has("restore") and L["restore"].has_point(p):
+		var sh = _shop()
+		if not sh.restoring and sh.busy == "":
+			_click()
+			sh.restore()
 		p = null
 	if p != null and entering.is_empty() and L["back"].has_point(p):
 		_click()
@@ -598,9 +628,22 @@ func _draw_front() -> void:
 		_button(ci, L["confirm"], _buy_label(chosen), {"primary": true, "lit": true} if _shop().busy == "" else {"disabled": true})
 	else:
 		_button(ci, L["confirm"], "CONFIRM", {"primary": true, "lit": true} if chosen != "" and entering.is_empty() else {"disabled": true})
+	if L.has("restore"):
+		var rs = _shop()
+		_button(ci, L["restore"], _restore_label(), {"disabled": true} if rs.restoring or rs.busy != "" else {})
 	var mr: Rect2 = L["mode"]
 	if not no_mode:
 		_button(ci, mr, "MODE: HARDCORE" if mode == "hardcore" else "MODE: NORMAL", {"color": T["bad"]} if mode == "hardcore" else {})
+	# (RESTORE done, or not reached: what came back, in place of what the mode means)
+	var sh = _shop()
+	if sh != null and L.has("restore") and note == "" and not (chosen != "" and _locked(chosen)) and (sh.said != "" or sh.why != ""):
+		var bad: bool = sh.said == ""
+		for part in PF.wrap(sh.why if bad else sh.said, W - 16.0, "small"):
+			if hy + 6.0 > mr.position.y - 2.0 and not no_mode:
+				break
+			_text(ci, part, floorf(W / 2.0), hy, T["bad"] if bad else T["accent"], {"align": "center", "font": "small"})
+			hy += 6.0
+		return
 	# (a hero for sale chosen: what it is, in place of what the mode means)
 	if chosen != "" and _locked(chosen) and note == "":
 		var nm := str(K["classes"][chosen]["name"])
