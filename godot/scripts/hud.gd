@@ -26,6 +26,9 @@
 extends Control
 
 const PF := preload("res://scripts/pixel_font.gd")
+## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: the numbers of a move's card that grow with an attribute in its colour)
+const AttrTint := preload("res://scripts/attr_tint.gd")
+const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Color("#58a8f0")}
 const Words := preload("res://scripts/words.gd")
 ## (LEVEL UP ON THE GEAR PAGE: its switch, inventory.gd LEVELUP_GEAR)
 const Inv := preload("res://scripts/inventory.gd")
@@ -625,8 +628,17 @@ func _draw() -> void:
 		# what the move under the pointer does, words included
 		var move: Dictionary = hero.loadout.r(hover_skill)
 		var card: Array = []
-		for l in move["lines"]:
-			card.append_array(PF.wrap(l, 170, "small"))
+		# (each wrapped line's tint and its first number's place: attr_tint.gd)
+		var tints: Array = []
+		var tt: Dictionary = AttrTint.of(hero, loot, hover_skill) if loot != null else {"lines": []}
+		for li in move["lines"].size():
+			var l = move["lines"][li]
+			var tint: Array = tt["lines"][li] if li < tt["lines"].size() else []
+			var nth := 0
+			for p in PF.wrap(l, 170, "small"):
+				card.append(p)
+				tints.append([tint, nth])
+				nth += AttrTint.pieces(p, tint, nth)[1]
 		if hover_skill < 2:
 			card.append("Click to change its words.")
 		var cw := 178.0
@@ -636,7 +648,16 @@ func _draw() -> void:
 		_box(tx, ty, cw, ch, T["bg"], T["edgeHi"])
 		_text(move["name"], tx + 4, ty + 3, T["accent"])
 		for k in card.size():
-			_text(card[k], tx + 4, ty + 13 + k * 6, T["dim"] if k == card.size() - 1 and hover_skill < 2 else T["text"], {"font": "small"})
+			var c0: Color = T["dim"] if k == card.size() - 1 and hover_skill < 2 else T["text"]
+			if k < tints.size() and (tints[k][0] as Array).any(func(a): return str(a) != ""):
+				var nx: float = tx + 4
+				for piece in AttrTint.pieces(card[k], tints[k][0], tints[k][1])[0]:
+					if str(piece[0]) == "":
+						continue
+					_text(piece[0], nx, ty + 13 + k * 6, ATTR_COLOR[piece[1]] if ATTR_COLOR.has(piece[1]) else c0, {"font": "small"})
+					nx += _width(piece[0], "small") + 1.0
+			else:
+				_text(card[k], tx + 4, ty + 13 + k * 6, c0, {"font": "small"})
 	# experience
 	var xw := avail_r - avail_l
 	_rect(avail_l, H - 3, xw, 2, T["ink"])
