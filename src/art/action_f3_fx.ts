@@ -31,6 +31,7 @@ import type { Stage } from './skin';
 import { add, cross, heading, mul, norm } from './skeleton';
 import type { Bones, Key3, V3 } from './skeleton';
 import { floorPx } from './action_f1_fx';
+import { asDeclared } from './mob_turned';
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const FR = 1 / 30;
@@ -546,6 +547,6 @@ void REST_POSE;
 void BW_THROW_HIT;
 /** The Boneward behind its wall as the game holds a monster (as art/new_mobs3.ts makeBonewardArt3). */
 export function makeWallBonewardArt(pace = BONEWARD.pace): ActorArt {
-  return { front: mobSet(WALL_BONEWARD, 'front', pace), back: mobSet(WALL_BONEWARD, 'back', pace) };
+  return asDeclared('boneward', WALL_BONEWARD, pace, { front: mobSet(WALL_BONEWARD, 'front', pace), back: mobSet(WALL_BONEWARD, 'back', pace) });
 }
 void INK;

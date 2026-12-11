@@ -64,6 +64,7 @@ import type { ClothLook, GameView, PaintView, Ring, Sheet, Skin, Stage } from '.
 import { GRID, about, add, aimFor, bonesAt, buildOf, cross, dot, elbowFor, heading, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
 import type { Bones, Build, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
 import { ENEMIES8 } from './enemies8';
+import { asDeclared } from './mob_turned';
 
 /** THE SWITCH, OFF. Nothing of the game reads this file; a chat that puts these monsters in, on the owner's yes, does it behind this. */
 export const NEW_MOBS = { on: false };
@@ -666,7 +667,11 @@ export function paintViewOf(mob: Mob, view: GameView): GameView | 'rear' {
 export function paintMob(mob: Mob, which: MobAct | string, t: number, view: MobView, rim: string | null = ENEMY_RIM): Painted {
   const can = canvasOf(mob);
   // (`frontL` and `rearL`: the game's other two facings turned round, not flipped (skeleton.ts `project`))
-  const st = stage(view === 'front' || view === 'back' ? paintViewOf(mob, view) : view, can.ax, can.ay, can);
+  return paintMobOn(mob, which, t, stage(view === 'front' || view === 'back' ? paintViewOf(mob, view) : view, can.ax, can.ay, can), rim);
+}
+/** THE SAME ON A STAGE GIVEN (a side of the monsters' true facings, art/mob_turned.ts: its stage turned for the side), all else as paintMob. */
+export function paintMobOn(mob: Mob, which: MobAct | string, t: number, st: Stage, rim: string | null = ENEMY_RIM): Painted {
+  const can = canvasOf(mob);
   const mv = moveOf(mob, which);
   const m = momentOf(mob, mv, t, which === 'attack' ? mob.hit : mv.blurAt);
   const bits = mob.bits(st, m);
@@ -1324,8 +1329,7 @@ const WISPS = 11;
 const MOTES = 18;
 
 /** THE SHADE `k` OF THE WAY THROUGH ITS DEATH: the robe crumples down and comes apart into wisps of itself and pink motes, and is gone. */
-export function shadeDeath(k: number, view: GameView): Painted {
-  const st = stage(view);
+export function shadeDeath(k: number, view: GameView, st: Stage = stage(view)): Painted {
   const t = clamp01(k) * SHADE.dieTime;
   const m = dyingMoment(SHADE, t);
   const fade = clamp01((t - 0.18) / 0.62);
@@ -2988,7 +2992,7 @@ export const CHAMPION: Mob = {
 
 /** THE SKELETON CHAMPION, as the game holds a monster (see makeShadeArt3). */
 export function makeChampionArt3(pace = CHAMPION.pace): ActorArt {
-  return { front: mobSet(CHAMPION, 'front', pace), back: mobSet(CHAMPION, 'back', pace) };
+  return asDeclared('champion', CHAMPION, pace, { front: mobSet(CHAMPION, 'front', pace), back: mobSet(CHAMPION, 'back', pace) });
 }
 
 // =============================================================================================
@@ -3842,7 +3846,7 @@ export const MARKSMAN8: Mob = {
 export function makeMarksmanArt3(pace = MARKSMAN.pace): ActorArt {
   // (livelier, behind ENEMIES8: art/enemies8.ts)
   const mob = ENEMIES8.on ? MARKSMAN8 : MARKSMAN;
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  return asDeclared('marksman', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3856,6 +3860,10 @@ export function deathOfMob(mob: Mob, k: number, view: MobView): Painted {
   // own death is painted from the game's two only)
   if (mob.id === 'shade') return shadeDeath(k, view === 'back' || view === 'rear' || view === 'rearL' || view === 'away' ? 'back' : 'front');
   return fallApart(mob, k, view);
+}
+/** ITS DEATH ON A STAGE GIVEN (a side of the monsters' true facings, art/mob_turned.ts), `side` naming the side (fallApartOn). */
+export function deathOfMobOn(mob: Mob, k: number, st: Stage, side: string): Painted {
+  return mob.id === 'shade' ? shadeDeath(k, 'front', st) : fallApartOn(mob, k, st, side);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -29,6 +29,7 @@ import { BONE, CLIP_FPS, HI, INDIGO, INK, KAX, KAY, KH, KW, KX, LO, PINK, REST, 
 import type { Painted, Pose, Ramp, V } from './kit';
 import { ENEMY_RIM, FLAME, GLOOM, IRON, MENACE, SOCKET, monsterArt, onGrid, strike } from './mkit';
 import { CULT_IDLE, CULT_WALK, ENEMIES8, PRIEST_IDLE, PRIEST_WALK } from './enemies8';
+import { paintTurned } from './turned';
 
 // --- how the cultist is built, in pixels -------------------------------------------------------
 /** Floor to the top of the shoulders, to the rope round the waist, to the chin. */
@@ -254,6 +255,28 @@ export interface CultistSeen {
 }
 export const CULTIST_SEEN: { see: ((j: CultistSeen) => void) | null } = { see: null };
 
+/**
+ * THE MONSTERS' TRUE FACINGS (render/monster_sides.ts; art/turned.ts): while on, the rig lays the figure out to be turned over, each
+ * arm from the other shoulder (`swapped`), so that turned over the knife (or the censer) and the flame are each in their own hand.
+ */
+const SWAP = { on: false };
+/** How far the flame hand goes, swapped: from beside the screen-right shoulder to out beside the left. */
+const SWAP_ACROSS = 17;
+/** `paint` with the rig laid out swapped (SWAP), for paintTurned. */
+function swapped<T>(paint: () => T): T {
+  const was = SWAP.on;
+  SWAP.on = true;
+  try {
+    return paint();
+  } finally {
+    SWAP.on = was;
+  }
+}
+/** A cultist's frame (or its death's) turned round (art/turned.ts paintTurned): facing left, each thing in its own hand, lit from the upper left. */
+function turnedC(paint: () => Painted): Painted {
+  return paintTurned(() => swapped(paint));
+}
+
 function cultist(q: Pose, back: boolean, caller = false, priest = false): Painted {
   const lights: Light[] = [];
   /** The robe's cloth: the cultist's violet, or the gravecaller's shroud. */
@@ -392,24 +415,36 @@ function cultist(q: Pose, back: boolean, caller = false, priest = false): Painte
 
   // --- the knife arm, on screen-left ---
   // (its shoulder is the nearer one facing us, and the lower; facing away the further, and the higher)
-  const kShoulder: V = [X - 6, sy + 4 + (back ? -FAR_RISE : NEAR_DROP)];
+  // (SWAPPED, THE MONSTERS' TRUE FACINGS, art/turned.ts: laid out to be turned over, each arm from the other shoulder, posed from it as
+  // the other was from its own: the knife arm hanging from the screen-right shoulder, turned outward as it hung from the left; the
+  // flame arm from the screen-left one, carried out from the body on that side)
+  const sw = SWAP.on;
+  const knifeNear = back === sw;
+  const kShoulder0: V = [X - 6, sy + 4 + (back ? -FAR_RISE : NEAR_DROP)];
+  const swDy = (back ? NEAR_DROP : -FAR_RISE) - (back ? -FAR_RISE : NEAR_DROP);
+  const mx = (v: V): V => (sw ? [2 * X - v[0], v[1] + swDy] : v);
+  const kShoulder: V = mx(kShoulder0);
   const flung = Math.max(0, q.off);
   const swept = Math.max(0, -q.off);
   // (it swings against the leg on its own side: the nearer leg facing us, the further one facing away)
   const kSwing = back ? -q.swing : q.swing;
-  const kHand: V = [X - 9 + kSwing * 1.2 - flung * 8.5 - swept * 3 + (priest ? q.ohx : 0), sy + 14 + kSwing * 1.4 * fwd - flung * 8.5 - swept + (priest ? q.ohy : 0)];
-  const kElbow = pick(joint(kShoulder, kHand, 5.5, 5.5, 1), joint(kShoulder, kHand, 5.5, 5.5, -1), (v) => -v[0]);
-  const kLen = Math.hypot(kHand[0] - kElbow[0], kHand[1] - kElbow[1]) || 1;
-  const kDir: V = [(kHand[0] - kElbow[0]) / kLen, (kHand[1] - kElbow[1]) / kLen];
+  const kHand0: V = [X - 9 + kSwing * 1.2 - flung * 8.5 - swept * 3 + (priest ? q.ohx : 0), sy + 14 + kSwing * 1.4 * fwd - flung * 8.5 - swept + (priest ? q.ohy : 0)];
+  const kElbow0 = pick(joint(kShoulder0, kHand0, 5.5, 5.5, 1), joint(kShoulder0, kHand0, 5.5, 5.5, -1), (v) => -v[0]);
+  const kLen = Math.hypot(kHand0[0] - kElbow0[0], kHand0[1] - kElbow0[1]) || 1;
+  const kDir0: V = [(kHand0[0] - kElbow0[0]) / kLen, (kHand0[1] - kElbow0[1]) / kLen];
   // (the knife hangs point down from the fist, and follows the forearm when the arm is flung out)
-  const kDeg = (Math.atan2(-(kDir[1] + 0.8), kDir[0] * (0.4 + flung)) * 180) / Math.PI;
-  const kRamp = back ? dim(cloth) : cloth;
+  const kDeg0 = (Math.atan2(-(kDir0[1] + 0.8), kDir0[0] * (0.4 + flung)) * 180) / Math.PI;
+  const kHand = mx(kHand0);
+  const kElbow = mx(kElbow0);
+  const kDir: V = sw ? [-kDir0[0], kDir0[1]] : kDir0;
+  const kDeg = sw ? 180 - kDeg0 : kDeg0;
+  const kRamp = knifeNear ? cloth : dim(cloth);
   const knifeL = layer();
-  if (caller) boneStaff(knifeL, Math.round(kHand[0]) - 1, Math.round(kHand[1]), floor, back, lights);
-  else if (priest) censerStaff(knifeL, over, kHand, floor, back, q, lights);
-  else knife(knifeL, kHand[0] + kDir[0] * 0.5, kHand[1] + 1.5 + kDir[1] * 0.5, kDeg, back ? dim(STEEL) : STEEL);
+  if (caller) boneStaff(knifeL, Math.round(kHand[0]) - 1, Math.round(kHand[1]), floor, !knifeNear, lights);
+  else if (priest) censerStaff(knifeL, over, kHand, floor, !knifeNear, q, lights);
+  else knife(knifeL, kHand[0] + kDir[0] * 0.5, kHand[1] + 1.5 + kDir[1] * 0.5, kDeg, knifeNear ? STEEL : dim(STEEL));
   // facing us it hangs in front of the robe (under the cowl's mantle); facing away it is the far arm, behind the body
-  const far = back ? layer() : body;
+  const far = knifeNear ? body : layer();
   const cuff: V = [kHand[0] - kDir[0] * 2, kHand[1] - kDir[1] * 2];
   // (flung out, its wide sleeve hangs open under it, as the other arm's does)
   if (flung > 0.2) lit(far, kRamp, HI, LO, (l) => l.poly([[kShoulder[0] + 1, kShoulder[1] + 2], [cuff[0] - 1, cuff[1] + 1], [cuff[0] + 2, cuff[1] + 2 + flung * 7]], INK));
@@ -480,12 +515,12 @@ function cultist(q: Pose, back: boolean, caller = false, priest = false): Painte
   // --- the flame arm, on screen-right: raised, palm up ---
   const arm = layer();
   const hands = layer();
-  const rest: V = [X + 14.5, sy + 2.5 - (back ? 2 : 0)];
+  const rest: V = [X + 14.5 - (sw ? SWAP_ACROSS : 0), sy + 2.5 - (back ? 2 : 0)];
   const fHand: V = [rest[0] + q.hx, rest[1] + q.hy];
   // (how far the hand is lifted above the shoulder: the shoulder goes up with it, and the sleeve falls back from it)
   const raised = clamp((sy + 4 - fHand[1] - 5) / 7, 0, 1);
   // (its shoulder is the further one facing us, and the higher; facing away the nearer, and the lower)
-  const fShoulder: V = [X + 6, sy + 4 - raised * 2 + (back ? NEAR_DROP : -FAR_RISE)];
+  const fShoulder: V = sw ? [X - 6, sy + 4 - raised * 2 + (back ? -FAR_RISE : NEAR_DROP)] : [X + 6, sy + 4 - raised * 2 + (back ? NEAR_DROP : -FAR_RISE)];
   // (an arm held out toward the camera, or away from it, is seen shortened: its bones are as long as the reach asks)
   const reach = Math.hypot(fHand[0] - fShoulder[0], fHand[1] - fShoulder[1]);
   const bone = clamp(reach / 2 + 1.2 - 0.9 * clamp((reach - 9) / 6, 0, 1), 5.5, 9.2);
@@ -507,8 +542,8 @@ function cultist(q: Pose, back: boolean, caller = false, priest = false): Painte
   if (back) hand(hands, fHand[0], fHand[1], thrown ? OPEN.slice(0, 2) : PALM.slice(0, 2), BONE);
   else hand(hands, fHand[0], fHand[1], thrown ? OPEN : PALM, BONE);
   // (the knife hand: facing away it is the far one, and the body hides whatever of it is behind the body)
-  const farHand = back ? layer() : hands;
-  hand(farHand, kHand[0], kHand[1], FIST, back ? dim(BONE) : BONE);
+  const farHand = knifeNear ? hands : layer();
+  hand(farHand, kHand[0], kHand[1], FIST, knifeNear ? BONE : dim(BONE));
 
   // --- the fire ---
   const fy = Math.round(fHand[1]) - 3 - (q.act > 1.5 ? 1 : 0);
@@ -518,7 +553,7 @@ function cultist(q: Pose, back: boolean, caller = false, priest = false): Painte
   if (q.pt > 0.02 && !(priest && q.prop >= 1)) fire(over, fHand[0] + 3, Math.round(fHand[1]) - 2, Math.sqrt(q.pt) * 0.9, q.wind, -3, lights);
   // THE FIRE SIGIL (CULTIST_SIGIL, below; no live frame of the cultist has a `gale` or a `sweep`): the ring its hand traces in
   // the air, burning where the hand has been; and in the instant it is flung down, the streak of its fire down the way it went
-  if (!priest && !caller && q.gale > 0.01 && q.act > 0.5) sigilInAir(over, q, back, lights);
+  if (!priest && !caller && q.gale > 0.01 && q.act > 0.5) sigilInAir(over, q, back, lights, sw ? -SWAP_ACROSS : 0);
   if (!priest && !caller && q.sweep >= 4) slamStreak(over, fHand, q.sweep, lights);
   if (CULTIST_SEEN.see) {
     CULTIST_SEEN.see({
@@ -534,7 +569,7 @@ function cultist(q: Pose, back: boolean, caller = false, priest = false): Painte
     });
   }
 
-  const layers = back ? [knifeL, far, farHand, body, head, arm, hands] : [body, knifeL, head, arm, hands];
+  const layers = knifeNear ? [body, knifeL, head, arm, hands] : [knifeL, far, farHand, body, head, arm, hands];
   return { px: compose(null, layers, over), lights };
 }
 
@@ -566,8 +601,8 @@ export function sigilHand(k: number, back: boolean): [number, number] {
   return [x + r * Math.sin(a), y - r * Math.cos(a)];
 }
 /** The ring in the air, as far round as the hand has drawn it (`gale`, 0..1), burning: pink at its edge, gold inside, the newest of it brightest. */
-function sigilInAir(over: Px, q: Pose, back: boolean, lights: Light[]): void {
-  const rest: V = [KX + Math.round(q.lean) + 14.5, KAY - SHOULDER + Math.round(q.bob) + 2.5 - (back ? 2 : 0)];
+function sigilInAir(over: Px, q: Pose, back: boolean, lights: Light[], dx = 0): void {
+  const rest: V = [KX + Math.round(q.lean) + 14.5 + dx, KAY - SHOULDER + Math.round(q.bob) + 2.5 - (back ? 2 : 0)];
   const [x0, y0, r] = AIR_RING[back ? 'back' : 'front'];
   const cxr = rest[0] + x0;
   const cyr = rest[1] + y0 - FIRE_UP;
@@ -777,7 +812,17 @@ export function makeCultistArt(): ActorArt {
   // (THE FIRE SIGIL, behind its switch: its attack in place of the fire bolt, which is kept in cultMoves, out of its set)
   const { front, backMoves } = CULTIST_SIGIL.on ? { front: { attack: cultistSigilTimeline(false) }, backMoves: { attack: cultistSigilTimeline(true) } } : moves;
   // (it does not hurry: its steps are a little slower than a hero's)
-  return monsterArt(paintCultist, DEATH_PAINTED ? { ...front, die: (k) => cultistDeath(k, false) } : front, DEATH_PAINTED ? { ...backMoves, die: (k) => cultistDeath(k, true) } : backMoves, { rest: { act: 1 }, walkFps: 14, dieTime: 0.95, ...(ENEMIES8.on ? { idle: CULT_IDLE, walk: CULT_WALK } : {}) });
+  const opts = { rest: { act: 1 }, walkFps: 14, dieTime: 0.95, ...(ENEMIES8.on ? { idle: CULT_IDLE, walk: CULT_WALK } : {}) };
+  const art = monsterArt(paintCultist, DEATH_PAINTED ? { ...front, die: (k) => cultistDeath(k, false) } : front, DEATH_PAINTED ? { ...backMoves, die: (k) => cultistDeath(k, true) } : backMoves, opts);
+  // THE MONSTERS' TRUE FACINGS (render/monster_sides.ts: cultist 4): its front and back facing LEFT, turned round, not flipped
+  // (art/turned.ts paintTurned, the rig's SWAP): the knife in its own hand, the flame in its own, the light from the upper left.
+  const turned = monsterArt(
+    (q, back) => turnedC(() => cultist(q, back)),
+    DEATH_PAINTED ? { ...front, die: (k) => turnedC(() => cultistDeath(k, false)) } : front,
+    DEATH_PAINTED ? { ...backMoves, die: (k) => turnedC(() => cultistDeath(k, true)) } : backMoves,
+    opts,
+  );
+  return { ...art, frontL: turned.front, backL: turned.back } as ActorArt;
 }
 
 /** One frame of the cultist, as a painting. */
@@ -1061,11 +1106,11 @@ function priestDeath(k: number, back: boolean): Painted {
 }
 
 /** A move of his besides his attack, as the game holds a clip: its frames as monsterArt paints them (his pink edge, his pool of light). */
-function priestClip(t: Timeline, back: boolean): Clip {
+function priestClip(t: Timeline, back: boolean, turned = false): Clip {
   const g = onGrid(t);
   const poses = clipPoses(g.keys, { ...REST, act: 1 }, CLIP_FPS);
   const frames = lazyFrames(poses.length, (i) => {
-    const f = cultist(poses[i], back, false, true);
+    const f = turned ? turnedC(() => cultist(poses[i], back, false, true)) : cultist(poses[i], back, false, true);
     edge(f.px, ENEMY_RIM);
     return toSprite(f, MENACE, KAX, KAY);
   });
@@ -1077,9 +1122,14 @@ function priestClip(t: Timeline, back: boolean): Clip {
 /** THE HIGH PRIEST, as the game holds a monster: his stand, his procession, his fire bolt (`attack`), his death, and his own move (`clips.moves.censer`). */
 export function makeHighPriestArt(): ActorArt {
   const { front, backMoves } = priestMoves();
-  const art = monsterArt((q, back) => cultist(q, back, false, true), { ...front, die: (k) => priestDeath(k, false) }, { ...backMoves, die: (k) => priestDeath(k, true) }, { rest: { act: 1 }, walk: ENEMIES8.on ? PRIEST_WALK : PROCESSION, walkFps: PROCESSION_FPS, dieTime: PRIEST_DIE_TIME, ...(ENEMIES8.on ? { idle: PRIEST_IDLE } : {}) });
+  const opts = { rest: { act: 1 }, walk: ENEMIES8.on ? PRIEST_WALK : PROCESSION, walkFps: PROCESSION_FPS, dieTime: PRIEST_DIE_TIME, ...(ENEMIES8.on ? { idle: PRIEST_IDLE } : {}) };
+  const art = monsterArt((q, back) => cultist(q, back, false, true), { ...front, die: (k) => priestDeath(k, false) }, { ...backMoves, die: (k) => priestDeath(k, true) }, opts);
   for (const [set, back] of [[art.front, false], [art.back, true]] as const) set.clips = { ...set.clips, moves: { censer: priestClip(censerSwing(back), back) } };
-  return art;
+  // THE MONSTERS' TRUE FACINGS (render/monster_sides.ts: priest 4): his front and back facing LEFT, turned round as the cultist's are
+  // (art/turned.ts paintTurned, the rig's SWAP): the censer's staff in its own hand, every move, his censer's swing among them.
+  const turned = monsterArt((q, back) => turnedC(() => cultist(q, back, false, true)), { ...front, die: (k) => turnedC(() => priestDeath(k, false)) }, { ...backMoves, die: (k) => turnedC(() => priestDeath(k, true)) }, opts);
+  for (const [set, back] of [[turned.front, false], [turned.back, true]] as const) set.clips = { ...set.clips, moves: { censer: priestClip(censerSwing(back), back, true) } };
+  return { ...art, frontL: turned.front, backL: turned.back } as ActorArt;
 }
 
 /** One frame of the high priest, as a painting (for pictures). */

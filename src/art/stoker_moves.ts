@@ -45,6 +45,7 @@ import { TILE3, mobSet } from './new_mobs3';
 import type { Mob, MobMove, Moment } from './new_mobs3';
 import { add, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import { asDeclared } from './mob_turned';
 
 type P = Partial<Bones>;
 const B = ST_BODY;
@@ -764,7 +765,7 @@ function stokerMob(): Mob {
 }
 export const STOKER: Mob = stokerMob();
 export function makeStokerArt(mob: Mob = STOKER, pace = mob.pace): ActorArt {
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  return asDeclared('stoker', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }
 
 // =============================================================================================

@@ -431,7 +431,7 @@ function bow(p: Px, gx: number, gy: number, deg: number, bent: number): { top: V
       const px = Math.round(x);
       const py = Math.round(y);
       if (pass === 0) {
-        if (u < 0.8) p.set(px + (steep ? 1 : 0), py + (steep ? 0 : 1), WOOD[u < 0.2 ? 1 : 2]);
+        if (u < 0.8) p.set(px + (steep ? (MIRROR_LIGHT.on ? -1 : 1) : 0), py + (steep ? 0 : 1), WOOD[u < 0.2 ? 1 : 2]);
       } else p.set(px, py, WOOD[u < 0.2 ? 2 : 4]);
     }
   }
@@ -708,6 +708,9 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
   const nocked = q.off < 0.05;
   let nockAt: V = [0, 0];
   const weapon = layer();
+  // (swapped: how far the bow hand goes, from the right shoulder to the left, and how much the string hand is on the string)
+  const bowBy: V = [sL[0] - sR[0] - SWAP_OUT * (back ? 2 : 1), sL[1] - sR[1]];
+  let onStringK = 0;
   if (bowman) {
     // The bow hand: low in front at rest, an arrow on the string pointing down at the floor, the
     // other arm hanging. Walking, the bow rocks with the stride, and the other arm swings.
@@ -717,6 +720,15 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
     const rest: V = [topX + 12 - (back ? 0 : walking * 8) + sway * 1.5 + Math.round(Math.cos(ph) * 0.8 * still), sy + 11 + walking * 2 - Y + Math.abs(sway) * 1 + Math.round(Math.sin(ph) * 1.2 * still)];
     hand = whole(within(sR, [rest[0] + q.hx, rest[1] + q.hy], REACH));
     elbowR = whole(pick(joint(sR, hand, UPPER, FORE, 1), joint(sR, hand, UPPER, FORE, -1), (v) => v[0] + v[1] * 0.5));
+    // (swapped, THE MONSTERS' TRUE FACINGS: the bow hand from the screen-left shoulder as it was from the right, before the bow is
+    // drawn in it, so that the bow, its string and its arrow go with it)
+    // (at rest it hangs at that side as the other did; drawn, the bow is held out at the mark as before, the arm reaching across the
+    // chest to it from its own shoulder)
+    if (swap) {
+      const k = Math.max(0, Math.min(1, q.act));
+      hand = whole(within(sL, [hand[0] + bowBy[0] * (1 - k), hand[1] + bowBy[1] * (1 - k)], REACH));
+      elbowR = whole(pick(joint(sL, hand, UPPER, FORE, 1), joint(sL, hand, UPPER, FORE, -1), (v) => v[1] - v[0] * 0.3));
+    }
     const draw = Math.max(0, q.act);
     tips = bow(weapon, hand[0], hand[1], aim, Math.min(1, draw));
     const [fx, fy] = dir(aim);
@@ -727,6 +739,8 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
     const fetch = Math.max(0, Math.min(1, q.off - 1));
     const onString: V = [nockAt[0] - fx * DRAW * draw + q.ohx, nockAt[1] - fy * DRAW * draw + q.ohy];
     free = whole(within(sL, mixv(mixv(onString, hang, away), [topX - 10, sy - 5], fetch), REACH));
+    // (how much the string hand is on the string: there it stays on it, swapped, reaching to it from its own shoulder)
+    onStringK = (1 - away) * (1 - fetch);
     // the drawing arm: as the string comes back the elbow goes out behind the hand and below it
     // (the upper arm points at us: it is seen short)
     const loose = pick(joint(sL, free, UPPER, FORE, 1), joint(sL, free, UPPER, FORE, -1), (v) => -v[0] + v[1] * (0.6 - away * 0.3));
@@ -757,10 +771,17 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
   if (swap) {
     // (and carried a little out from the body on that side, as it is beside the body on its own: not hidden across the hips)
     const by: V = [sL[0] - sR[0] - SWAP_OUT * (back ? 2 : 1), sL[1] - sR[1]];
-    hand = [hand[0] + by[0], hand[1] + by[1]];
-    elbowR = [elbowR[0] + by[0], elbowR[1] + by[1]];
-    free = [sR[0] - (free[0] - sL[0]), sR[1] + (free[1] - sL[1])];
-    elbowL = [sR[0] - (elbowL[0] - sL[0]), sR[1] + (elbowL[1] - sL[1])];
+    if (!bowman) {
+      hand = [hand[0] + by[0], hand[1] + by[1]];
+      elbowR = [elbowR[0] + by[0], elbowR[1] + by[1]];
+    }
+    // (the archer's string hand, where it is on the string, stays there, its arm reaching to it from the other shoulder)
+    const mirrored: V = [sR[0] - (free[0] - sL[0]), sR[1] + (free[1] - sL[1])];
+    const mirroredElbow: V = [sR[0] - (elbowL[0] - sL[0]), sR[1] + (elbowL[1] - sL[1])];
+    const onIt: V = whole(within(sR, free, REACH));
+    const reach = pick(joint(sR, onIt, UPPER, FORE, 1), joint(sR, onIt, UPPER, FORE, -1), (v) => v[0] + v[1] * 0.6);
+    free = whole(mixv(mirrored, onIt, onStringK));
+    elbowL = whole(mixv(mirroredElbow, reach, onStringK));
   }
   const sW = swap ? sL : sR;
   const sF = swap ? sR : sL;
@@ -883,16 +904,28 @@ function bones(q: Pose, back: boolean, carry: Carry, take?: (parts: BoneParts) =
     const flat = layer();
     cloth(flat, BLOOD, topX - 10, sy - 1, 8, back ? [4, 2, 3, 1, 2, 2, 0, 1, 0, 1, 0, 0, 1, 0, 2, 1, 3, 2, 3, 4] : [3, 2, 3, 2, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2, 1, 2, 3, 2, 3, 4], -walking * 1.5, q.wind, blow, [3, 2, 1, 1], 1);
     shear(flat, turn, mantle);
+    // (swapped, to be turned over: the quiver painted lit from the upper left and turned over about the spine here, so that, turned
+    // over again with the figure, it is over the same shoulder as from the side turned from, lit as it was)
+    const painted = swap ? layer() : pack;
+    const was = MIRROR_LIGHT.on;
+    if (swap) MIRROR_LIGHT.on = false;
     if (back) {
       // the quiver, slung across the back, its arrows over the left shoulder
-      quiver(pack, topX - 10, sy - 2, 15, 0.55, Math.round(Math.sin(ph) * 0.6 + sway * walking));
+      quiver(painted, topX - 10, sy - 2, 15, 0.55, Math.round(Math.sin(ph) * 0.6 + sway * walking));
     } else {
       // from in front only the ends of the arrows show, over the shoulder
       const stir = Math.round(Math.sin(ph) * 0.6 + sway * walking);
       for (let k = 0; k < 3; k++) {
         const ax = topX - 12 + k * 2 + (k === 1 ? stir : 0);
         const ay = sy - 7 + (k === 1 ? -1 : k === 2 ? 1 : 0);
-        pack.set(ax, ay, PINK[3]).set(ax, ay + 1, PINK[3]).set(ax, ay + 2, PINK[2]).vline(ax, ay + 3, 4, SHAFT);
+        painted.set(ax, ay, PINK[3]).set(ax, ay + 1, PINK[3]).set(ax, ay + 2, PINK[2]).vline(ax, ay + 3, 4, SHAFT);
+      }
+    }
+    MIRROR_LIGHT.on = was;
+    if (swap) {
+      for (let y = 0; y < painted.h; y++) for (let x = 0; x < painted.w; x++) {
+        const c = painted.get(x, y);
+        if (c !== null) pack.set(2 * topX - x, y, c);
       }
     }
   }
@@ -1346,5 +1379,16 @@ export function makeArcherArt(was = false): ActorArt {
   // (THE ARROW RAIN, behind its switch: its second attack)
   const rainF = ARCHER_RAIN.on ? { more: { rain: archerRainTimeline(false) } } : {};
   const rainB = ARCHER_RAIN.on ? { more: { rain: archerRainTimeline(true) } } : {};
-  return monsterArt(paintArcher, { ...front, ...rainF, die: (k) => bonesDeath(k, false, 'bow') }, { ...back, ...rainB, die: (k) => bonesDeath(k, true, 'bow') }, was ? { rest: { aim: -45, off: -1 } } : { rest: { aim: -45, off: -1 }, walk: shamble(true) });
+  const opts = was ? { rest: { aim: -45, off: -1 } } : { rest: { aim: -45, off: -1 }, walk: shamble(true) };
+  const art = monsterArt(paintArcher, { ...front, ...rainF, die: (k) => bonesDeath(k, false, 'bow') }, { ...back, ...rainB, die: (k) => bonesDeath(k, true, 'bow') }, opts);
+  // THE MONSTERS' TRUE FACINGS (render/monster_sides.ts: archer 4): its front and back facing LEFT, painted turned round as the
+  // skeleton's are (art/turned.ts paintTurned): the bow in the hand it is in, the quiver over the same shoulder, the light from the
+  // upper left. Painted only when read.
+  const turned = monsterArt(
+    (q, back) => paintTurned(() => bones(q, back, 'bow', undefined, true)),
+    { ...front, ...rainF, die: (k) => paintTurned(() => bonesDeath(k, false, 'bow', undefined, true)) },
+    { ...back, ...rainB, die: (k) => paintTurned(() => bonesDeath(k, true, 'bow', undefined, true)) },
+    opts,
+  );
+  return { ...art, frontL: turned.front, backL: turned.back } as ActorArt;
 }

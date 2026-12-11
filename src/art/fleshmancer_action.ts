@@ -40,6 +40,7 @@ import type { Bit, Mob, MobCanvas, MobMove, Moment, Ropes } from './new_mobs3';
 import { add, lerp3, len, mul, norm, sub } from './skeleton';
 import type { Bones, Motion, Skeleton, V3 } from './skeleton';
 import { FLAME } from './mkit';
+import { asDeclared } from './mob_turned';
 
 const FR = 1 / 30;
 /** A moment on the game's frames: frame `n`, at 30 a second. */
@@ -557,7 +558,7 @@ export function miniActionMob(): Mob {
 }
 export function makeMiniActionArt(pace = MINI_FM.pace): ActorArt {
   const mob = miniActionMob();
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  return asDeclared('minifm', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }
 export const miniSmeared = (move: string, t: number): boolean => move === 'attack' && t > MINI_STRIKE[0] + 1e-6 && t <= MINI_STRIKE[1] + FR + 1e-6;
 void norm;

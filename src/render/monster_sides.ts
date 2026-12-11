@@ -36,6 +36,24 @@ export const MONSTER_SIDES: Readonly<Record<string, 4 | 8>> = {
   crier: 8,
   ratking: 8,
   // --- floors' workers: your lines below, one a figure ---
+  // (floors 1 to 4, the Crypt, and the practice room: art/mob_turned.ts turns each on the bones; the archer as the skeleton is)
+  archer: 4,
+  cultist: 4,
+  priest: 4,
+  shade: 4,
+  boneward: 4,
+  champion: 4,
+  marksman: 4,
+  dagger: 4,
+  headsman: 8,
+  chained: 8,
+  chained1: 8,
+  chained2: 8,
+  stoker: 8,
+  amalgam: 8,
+  minifm: 8,
+  // (the lesser fleshmancer at the diggers' breach, floor 4: baked by tools/godot_bake_breach_figs.ts fm)
+  breachfm: 8,
 };
 
 /** A figure's four sides, in the order the game numbers them (godot/scripts/baked_figure.gd side_of). */

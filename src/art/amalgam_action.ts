@@ -41,6 +41,7 @@ import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
 import { FLAME } from './mkit';
 import { BONE as BONE_W, PINK as PINK_W, hash } from './kit';
 import type { Ramp } from './kit';
+import { asDeclared } from './mob_turned';
 
 type P = Partial<Bones>;
 const K = AM_KIT;
@@ -1016,7 +1017,7 @@ export function makeAmalgamRound1Art(pace = AMALGAM.pace): ActorArt {
 /** THE AMALGAMATION WITH THESE MOVES, as the game holds a monster. */
 export function makeAmalgamActionArt(pace = AMALGAM.pace): ActorArt {
   const mob = amalgamActionMob();
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  return asDeclared('amalgam', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }
 
 // =============================================================================================
