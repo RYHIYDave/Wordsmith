@@ -39,7 +39,7 @@ const PUSH_SECS := 0.3
 const CYAN := ["#28dcf0", "#22d0e0", "#7af8f0", "#ffffff"]
 ## (the wards of the shield, round his feet)
 const WARDS := 8
-const WARD_R := 0.8
+const WARD_R := 1.25
 
 ## (the ad, shared by every game begun again while the app runs: the consent message is asked once an app start. admob_ads.gd,
 ## fake_ad.gd, or null where there is none)
@@ -65,6 +65,7 @@ var pushed: Array = []
 var _hits: Array = []
 var _enter_was := true
 var _ward: Node2D = null
+var _ward_front: Node2D = null
 var _mote_t := 0.0
 var _muted_was := false
 
@@ -192,11 +193,14 @@ func _process(dt: float) -> void:
 			var w: Vector2 = main.hero.world
 			var a := randf() * TAU
 			main.fx.mote(w.x + cos(a) * WARD_R * 0.8, w.y + sin(a) * WARD_R * 0.8, _cols())
-		if _ward != null and is_instance_valid(_ward):
-			_ward.queue_redraw()
-		if shield_t <= 0.0 and _ward != null and is_instance_valid(_ward):
-			_ward.queue_free()
+		for n in [_ward, _ward_front]:
+			if n != null and is_instance_valid(n):
+				n.queue_redraw()
+				if shield_t <= 0.0:
+					n.queue_free()
+		if shield_t <= 0.0:
 			_ward = null
+			_ward_front = null
 	queue_redraw()
 
 
@@ -314,11 +318,11 @@ func _burst(h) -> void:
 	var y: float = h.world.y
 	if fx != null:
 		var cols := _cols()
-		fx.flash(x, y, 16.0, 2.4, 0.35, cols)
+		fx.flash(x, y, 14.0, 0.6, 0.16, PackedColorArray([Color.WHITE, Color(CYAN[2]), Color(CYAN[0])]))
 		fx.glow(x, y, NEAR * 0.8, 0.7)
 		fx.ring(x, y, NEAR, 0.5, cols, false, {"heavy": true, "jag": true})
 		fx.ring(x, y, NEAR * 0.6, 0.4, cols, false, {"delay": 0.06, "double": true})
-		fx.ring(x, y, WARD_R, 0.3, cols, true, {})
+		fx.ring(x, y, 0.9, 0.3, cols, true, {})
 		fx.streaks(x, y, 36, cols, 10.0, 1.4, {"life": 0.35, "r": 0.4, "z": 10.0})
 		fx.spray(x, y, 28, cols, 5.0, 60.0, 12.0)
 		for i in 14:
@@ -329,52 +333,69 @@ func _burst(h) -> void:
 		main.sfx.play("level_up", -4.0)
 
 
-## THE SHIELD SHOWN: at his feet, on the floor, a ring of WARDS short cyan arcs, turning slowly, one going out for each part of the
-## shield's time gone; cyan motes rising off it (_process).
+## THE SHIELD SHOWN: round his feet, on the floor, a ring of WARDS short cyan arcs, each with a rune's notch standing up at its head,
+## turning slowly, one going out for each part of the shield's time gone; a faint dotted ring inside them; cyan motes rising off it
+## (_process). Its far half is drawn behind him, its near half over what stands in front of him, that the monsters come back at
+## him do not hide it.
 func _ward_on(h) -> void:
-	if _ward != null and is_instance_valid(_ward):
-		_ward.queue_free()
+	for n in [_ward, _ward_front]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
 	_ward = Node2D.new()
 	_ward.name = "ReviveWard"
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_ward.material = mat
-	_ward.draw.connect(_draw_ward)
+	_ward.draw.connect(func() -> void: _draw_ward(_ward, false))
 	h.add_child(_ward)
 	h.move_child(_ward, 0)
+	_ward_front = Node2D.new()
+	_ward_front.name = "ReviveWardFront"
+	_ward_front.z_index = 1
+	_ward_front.draw.connect(func() -> void: _draw_ward(_ward_front, true))
+	h.add_child(_ward_front)
 
 
-func _draw_ward() -> void:
-	if _ward == null or shield_t <= 0.0:
+func _draw_ward(n: Node2D, front: bool) -> void:
+	if n == null or shield_t <= 0.0:
 		return
 	var k := shield_t / SHIELD
 	var lit := ceili(k * WARDS - 1e-6)
-	# (an iso circle on the floor: WARD_R tiles across, in picture pixels)
-	var rx := WARD_R * Iso.HW * sqrt(2.0)
-	var ry := WARD_R * Iso.HH * sqrt(2.0)
 	var spin := (SHIELD - shield_t) * 1.4
 	var fade := minf(1.0, shield_t / 0.25)
-	var c0 := Color(CYAN[0])
-	var c2 := Color(CYAN[2])
-	# (a faint pool of light inside it)
-	var pool := PackedVector2Array()
-	for i in 24:
-		var a := TAU * i / 24.0
-		pool.append(Vector2(cos(a) * rx * 0.92, sin(a) * ry * 0.92))
-	_ward.draw_colored_polygon(pool, Color(c0, 0.10 * fade))
-	for i in WARDS:
-		if i >= lit:
+	var c0 := Color(CYAN[0], fade)
+	var c1 := Color(CYAN[1], 0.55 * fade)
+	var c2 := Color(CYAN[2], fade)
+	var white := Color(1, 1, 1, fade)
+	# (drawn as the game's own rings are, fx.gd: squares on the floor's iso circle, in game pixels, two picture pixels each; the
+	# near half (below his feet on the screen) on the front one)
+	var hw := 16.0 * WARD_R
+	var hh := 8.0 * WARD_R
+	# (a faint dotted ring inside, the wards' bed)
+	for i in 32:
+		if i % 2 == 1:
 			continue
-		var a0 := spin + TAU * i / WARDS
-		var pts := PackedVector2Array()
-		for j in 7:
-			var a := a0 + (TAU / WARDS) * 0.62 * j / 6.0
-			pts.append(Vector2(cos(a) * rx, sin(a) * ry))
-		_ward.draw_polyline(pts, Color(c0, 0.85 * fade), 3.0)
-		_ward.draw_polyline(pts, Color(c2, 0.9 * fade), 1.0)
-		# (a rune's notch at each ward's head, standing up off the floor)
-		var hd: Vector2 = pts[pts.size() - 1]
-		_ward.draw_line(hd, hd + Vector2(0, -6), Color(c2, 0.8 * fade), 2.0)
+		var a := TAU * i / 32.0 - spin * 0.5
+		var py := floorf((cos(a) + sin(a)) * hh * 0.72 + 0.5)
+		if (py > 0.0) != front:
+			continue
+		var px := floorf((cos(a) - sin(a)) * hw * 0.72 + 0.5)
+		n.draw_rect(Rect2(px * 2.0, py * 2.0, 2.0, 2.0), c1)
+	for w in WARDS:
+		if w >= lit:
+			continue
+		var a0 := spin + TAU * w / WARDS
+		var head := Vector2.ZERO
+		for j in 6:
+			var a := a0 + (TAU / WARDS) * 0.6 * j / 5.0
+			var px := floorf((cos(a) - sin(a)) * hw + 0.5)
+			var py := floorf((cos(a) + sin(a)) * hh + 0.5)
+			head = Vector2(px, py)
+			if (py > 0.0) != front:
+				continue
+			n.draw_rect(Rect2((px - 1.0) * 2.0, (py - 1.0) * 2.0, 6.0, 4.0), c0)
+			n.draw_rect(Rect2(px * 2.0, (py - 0.5) * 2.0, 2.0, 2.0), c2)
+		# (a rune's notch at each ward's head, standing up off the floor, white at its tip)
+		if (head.y > 0.0) == front:
+			n.draw_rect(Rect2(head.x * 2.0, (head.y - 5.0) * 2.0, 2.0, 8.0), c2)
+			n.draw_rect(Rect2(head.x * 2.0, (head.y - 6.0) * 2.0, 2.0, 2.0), white)
 
 
 # --- the question, drawn as the game's panels are (ui/ui.ts; minimap.gd's kit), in game pixels --------------------------------

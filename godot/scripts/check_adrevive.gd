@@ -15,6 +15,7 @@ extends RefCounted
 
 const AdRevive := preload("res://scripts/ad_revive.gd")
 const Shop := preload("res://scripts/shop.gd")
+const FakeAd := preload("res://scripts/fake_ad.gd")
 
 var M
 var h
@@ -122,6 +123,9 @@ func run(main, hero, d: String) -> void:
 	if film:
 		DirAccess.make_dir_recursive_absolute(dir + "/film")
 	h.stays_down = true
+	# (no HOW TO PLAY over the pictures)
+	M.loot.taught = true
+	h.walked = 1000.0
 	_line(not AdRevive.AD_REVIVE, "the switch AD_REVIVE is off (pictures first)")
 	if R == null:
 		await _switched_off()
@@ -154,7 +158,7 @@ func _switched_off() -> void:
 func _switched_on() -> void:
 	var ads = R.ads()
 	var sh = M.shop
-	_line(ads != null and ads is preload("res://scripts/fake_ad.gd") and sh.pass_on and sh.on and not sh.has_pass(),
+	_line(ads != null and ads is FakeAd and sh.pass_on and sh.on and not sh.has_pass(),
 		"switch on: the stand-in ad ready; the pass sold (%s), not yet his" % sh.price(Shop.PASS))
 	_line(sh.sold().has("no_ads") and sh.price(Shop.PASS) == "$2.99", "the pass: product no_ads, $2.99")
 	ads.secs = 1.5

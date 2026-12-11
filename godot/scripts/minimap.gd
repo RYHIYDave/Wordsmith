@@ -288,13 +288,19 @@ func _pass_button(r: Rect2) -> void:
 		var hot := r.has_point((get_viewport().get_mouse_position() - position) / 2.0)
 		_box(x, y, w, h, T["hot"] if hot else T["accentBg2"], T["accent"] if hot else T["accentLo"])
 	var tw := PF.width(label, "normal")
-	var sx := x + floorf((w - tw - 9.0) / 2.0)
+	var sx := x + floorf((w - tw - 14.0) / 2.0)
 	var ty := y + floorf((h - 8.0) / 2.0) + 1.0
-	# (the pass's mark: a small crossed-out play sign, the ad gone)
-	for i in 7:
-		_rect(sx, ty - 1 + i, mini(i, 6 - i) + 1, 1, col)
-	_rect(sx - 1, ty + 5, 7, 1, T["bad"] if not sh.has_pass() else col)
-	_text(label, sx + 9.0, ty, T["text"] if col == T["accent"] else col)
+	# (the pass's mark: a small screen with an ad's play sign in it, struck through: the ad gone)
+	_rect(sx, ty - 1, 11, 1, col)
+	_rect(sx, ty + 6, 11, 1, col)
+	_rect(sx, ty - 1, 1, 8, col)
+	_rect(sx + 10, ty - 1, 1, 8, col)
+	for i in 5:
+		_rect(sx + 4, ty + 0.5 + i, mini(i, 4 - i) + 1, 1, col)
+	var strike: Color = T["bad"] if not sh.has_pass() else col
+	for i in 11:
+		_rect(sx + i, ty - 1 + floorf(i * 0.7), 1, 2, strike)
+	_text(label, sx + 14.0, ty, T["text"] if col == T["accent"] else col)
 
 
 # --- the game's drawing kit (ui/ui.ts), in game pixels, as hud.gd has it ---
