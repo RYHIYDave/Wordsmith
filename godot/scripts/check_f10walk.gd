@@ -30,6 +30,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const F10Walk := preload("res://scripts/act1/f10_walkways.gd")
+const Packed := preload("res://scripts/packed.gd")
 
 const MIN_WIDTH := 3.5
 const MAX_SNAG := 3
@@ -79,7 +80,7 @@ func run(main, hero, d: String) -> void:
 	# (`--f10laying=floor10v3_n1`: one of floor 10's other layings (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd), its own walkways)
 	if M._arg("f10laying") != "":
 		laying = M._arg("f10laying")
-	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/walkways.json" % laying))
+	D = JSON.parse_string(Packed.text("res://assets/%s/walkways.json" % laying))
 	areas = D["areas"]
 	for w in D["walks"]:
 		var pts := PackedVector2Array()
@@ -412,7 +413,7 @@ func _monster(a: Vector2, b: Vector2, r: float) -> bool:
 ## goes on onto an island is not read.
 func _drawn_off(k: int, dk: Array) -> float:
 	var w: Dictionary = D["walks"][k]
-	var img: Image = (load("res://assets/%s/" % laying + str(w["png"])) as Texture2D).get_image()
+	var img: Image = Packed.pic("res://assets/%s/" % laying + str(w["png"])).get_image()
 	if img.is_compressed():
 		img.decompress()
 	var at := Vector2(float(w["at"][0]), float(w["at"][1]))
@@ -465,8 +466,8 @@ func _deck_px(img: Image, at: Vector2, p: Vector2, t: Vector2) -> bool:
 # --- the floor's own, kept ---
 
 func _floor_kept() -> void:
-	var lay: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % laying))
-	var mon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % laying))
+	var lay: Dictionary = JSON.parse_string(Packed.text("res://assets/%s/layout.json" % laying))
+	var mon: Dictionary = JSON.parse_string(Packed.text("res://assets/%s/monsters.json" % laying))
 	var map: FloorMap = M.map
 	var W = map.walkways
 	# (props: where the files have them, and none on water made walkway)
@@ -498,7 +499,7 @@ func _floor_kept() -> void:
 		if not map.fits(float(m["x"]), float(m["y"]), 0.0):
 			off += 1
 	# (the strongholds untouched: no tile of their halls or their ways in changed, their doors and fights on ground)
-	var holds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/holds.json" % laying))
+	var holds: Dictionary = JSON.parse_string(Packed.text("res://assets/%s/holds.json" % laying))
 	var hold_hit := 0
 	var hold_n := 0
 	for hd in holds.get("holds", []):

@@ -39,11 +39,13 @@ SHAFT = (150, 110, 255)
 
 
 
-def _layout(name):
-    """A laying's layout: as it is, or zipped (tools/new_floor_pack.py)."""
-    p = os.path.join(ROOT, name, "layout.json")
+def _layout(name, f="layout.json"):
+    """A laying's data file (its layout): as it is, or zipped (tools/new_floor_pack.py); None where neither is there."""
+    p = os.path.join(ROOT, name, f)
     if os.path.exists(p):
         return json.load(open(p))
+    if not os.path.exists(p + ".gz"):
+        return None
     return json.loads(gzip.decompress(open(p + ".gz", "rb").read()))
 
 def font(size):
@@ -113,9 +115,8 @@ def draw(name):
     if shaft:
         dot(shaft["x"] + 0.5, shaft["y"] + 0.5, SHAFT, 7)
     # (floor 10: its walkways, its stone and jetty, the landing, the strongholds' gates, the sunken shrine)
-    wp = os.path.join(ROOT, name, "walkways.json")
-    if os.path.exists(wp):
-        WW = json.load(open(wp))
+    WW = _layout(name, "walkways.json")
+    if WW:
         for wk in WW["walks"]:
             pts = [P(x, y) for x, y in wk["pts"]]
             d.line(pts, fill=WOOD + (255,), width=max(2, int(WW["width"] * S * 0.9)), joint="curve")
