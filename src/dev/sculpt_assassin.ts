@@ -88,6 +88,13 @@ export const WRIST_MOST = 55;
 
 export const CAPE_SWING: { v: V3; flutter: number } = { v: [0, 0, 0], flutter: 0 };
 
+/**
+ * HIS BLADES AS HE MOVES (set by what draws him moving, dev/assassin_moves.ts; nothing while he stands as drawn): each hand's
+ * blade way in place of the pose's own ([forward, left, up] of his upper back; null: the pose's), and each forearm rolled about
+ * itself (degrees): the blade turns only as the wrist and forearm turn it (the rulebook's Movement 10), never loose in the fist.
+ */
+export const BLADE_TURN: { way: [V3 | null, V3 | null]; roll: [number, number] } = { way: [null, null], roll: [0, 0] };
+
 // ---------------------------------------------------------------------------------------------
 // The looks
 
@@ -595,8 +602,16 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
       const outK = add(mul(F, -flare), mul(L, k * spread + out * 4.0));
       const sway = mul(CAPE_SWING.v, ln / 24);
       const flut = CAPE_SWING.flutter * Math.sin(i * 1.9);
-      const mid = add(top, add(mul(down, ln * 0.55), add(mul(outK, 0.45), add(mul(sway, 0.35), mul(L, flut * 0.4)))));
-      const foot = add(top, add(mul(down, ln), add(outK, add(sway, mul(L, flut)))));
+      const mid0 = add(top, add(mul(down, ln * 0.55), mul(outK, 0.45)));
+      const foot0 = add(top, add(mul(down, ln), outK));
+      let mid = add(mid0, add(mul(sway, 0.35), mul(L, flut * 0.4)));
+      let foot = add(foot0, add(sway, mul(L, flut)));
+      if (sway[0] !== 0 || sway[1] !== 0 || sway[2] !== 0 || flut !== 0) {
+        // (swung, a strip keeps its length: each of its two lengths turned, never stretched)
+        const keep = (from: V3, to: V3, long: number): V3 => add(from, mul(norm(sub(to, from)), long));
+        mid = keep(top, mid, Math.hypot(...sub(mid0, top)));
+        foot = keep(mid, foot, Math.hypot(...sub(foot0, mid0)));
+      }
       const tg = norm(sub(mul(L, 1), mul(F, k * 0.25)));
       for (const [a, b, half, th] of [[top, mid, wide * 0.5, 0.45], [mid, foot, wide * 0.36, 0.4]] as const) {
         const along = norm(sub(b, a));
@@ -714,7 +729,10 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
     const piece = `arm${side}`;
     const sg = side === 'L' ? 1 : -1;
     const d0 = norm(sub(ha, el));
-    const bw = norm(want);
+    // (the forearm rolled about itself, as BLADE_TURN has it: the way the blade points turned with it)
+    const rl = ((side === 'L' ? BLADE_TURN.roll[0] : BLADE_TURN.roll[1]) * Math.PI) / 180;
+    const w0 = norm(want);
+    const bw = rl === 0 ? w0 : norm(add(mul(w0, Math.cos(rl)), add(mul(cross(d0, w0), Math.sin(rl)), mul(d0, dot3(d0, w0) * (1 - Math.cos(rl))))));
     const outK = grip === 'reverse' ? -1 : 1;
     // (the way through the fist: the blade's way square to the forearm, the blade at its little-finger end if reversed)
     const g0 = mul(norm(sub(bw, mul(d0, dot3(bw, d0))), norm(cross(d0, mul(l, sg)))), outK);
@@ -829,7 +847,10 @@ export function sculptAssassin(view: GameView, look: AssassinLook = ASSASSIN_LOO
     // (both hanging point down from his outflung fists)
     spread: [add(mul(u, -1), mul(l, 0.2)), add(mul(u, -1), mul(l, -0.2))],
   };
-  const [wl, wr] = handWays[look.pose];
+  const [wl0, wr0] = handWays[look.pose];
+  const bodyWay = (v: V3 | null, or: V3): V3 => (v ? add(mul(f, v[0]), add(mul(l, v[1]), mul(u, v[2]))) : or);
+  const wl = bodyWay(BLADE_TURN.way[0], wl0);
+  const wr = bodyWay(BLADE_TURN.way[1], wr0);
   hand('L', look.gripL, wl);
   hand('R', look.gripR, wr);
 
