@@ -4,13 +4,14 @@
 ## (Recommended)”), painted truly from four sides (baked_figure.gd frame: a figure baked from four, never mirrored); his moves
 ## (art/brute2_moves.ts) on the game's own moments, his rampage's blows at 0.6 s and 35/30 s and its slam at 71/30 s
 ## (monster_moves.gd RAMPAGE). Baked by tools/godot_bake_brute2.ts into assets/monsters/brute4.* and its lists' names and paces into
-## assets/monsters/brute4_lists.json. OFF (pictures first): every brute drawn exactly as he has been. On, every brute that is no
+## assets/monsters/brute4_lists.json. ON at his word (asked, 11 Dec 2026, whether to switch him on in his next phone build once he
+## was in the game and checked there: “Yes, switch him on (Recommended)”); off, every brute drawn exactly as he had been. On, every brute that is no
 ## champion (the green troll; the red troll, a champion, is figure "guardian" and is not touched) is drawn as he is redrawn; nothing
 ## of what he does changes. He is drawn so only once he has every list the old brute has (`ready`): a list he lacks would leave
 ## him standing through his walk, or never falling.
 extends RefCounted
 
-static var BRUTE_REDRAW := false
+static var BRUTE_REDRAW := true
 ## (for a check only: drawn so though he has not every list yet; what he lacks is shown as his stand)
 static var PARTIAL_OK := false
 ## (the figure he is drawn from with the switch on)

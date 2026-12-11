@@ -1,4 +1,4 @@
-## THE BRUTE REDRAWN, CHECKED IN THE GAME (--only=brute2; act1/brute2.gd BRUTE_REDRAW, off; art/brute2_*.ts, baked by
+## THE BRUTE REDRAWN, CHECKED IN THE GAME (--only=brute2; act1/brute2.gd BRUTE_REDRAW, on at his word; art/brute2_*.ts, baked by
 ## tools/godot_bake_brute2.ts). On floor 3 (floor 1's brutes are all champions, the red troll, figure "guardian", not touched), at
 ## the phone's size:
 ##   THE SWITCH: off, its brutes drawn from the game's own figure (`brute`), as they have always been; on, from the redrawn one
