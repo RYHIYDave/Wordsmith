@@ -13,8 +13,9 @@ import { FLESH_ACTION, makeFleshmancerActionArt } from '../src/art/fleshmancer_a
 import { makeFleshmancerArt3 } from '../src/art/fleshmancer';
 import { act1Fig } from '../src/art/act1_figs/index';
 import { makeBestiary } from '../src/art/bestiary';
-import { turnedArt, turnedSides } from '../src/art/facings_turn';
-import { F05_08_SIDES } from '../src/art/facings_f05_08';
+import { turnedSides } from '../src/art/facings_turn';
+import { sidesOf } from '../src/render/monster_sides';
+import { withTurns } from '../src/art/facings_f05_08';
 import { ALL_OF_IT, useAllOfIt } from '../src/game/all_of_it';
 import { ENEMY_MOVES, useEnemyMoves } from '../src/game/enemy_moves';
 import { FLOOR_LOOKS, useFloorLooks } from '../src/game/floor_looks';
@@ -32,16 +33,18 @@ useAllOfIt(ALL_OF_IT.on);
 makeBestiary();
 
 const [what, figure, out] = process.argv.slice(2);
-const count = F05_08_SIDES[figure];
+const n0 = sidesOf(figure);
+const count = n0 === 4 || n0 === 8 ? n0 : 0;
 if (!count) {
   console.error(`not one of floors 5 to 8's: ${figure}`);
   process.exit(1);
 }
 // (made fresh for each side as the game makes it: act1Fig's, or the bestiary's own for the first five floors' bosses)
-const OWN: Record<string, () => ActorArt> = { fleshmancer: () => (FLESH_ACTION.on ? makeFleshmancerActionArt() : makeFleshmancerArt3()) };
+const OWN: Record<string, () => ActorArt> = { fleshmancer: withTurns('fleshmancer', () => (FLESH_ACTION.on ? makeFleshmancerActionArt() : makeFleshmancerArt3())) };
 const make = act1Fig(figure as never)?.make ?? OWN[figure];
 if (!make) throw new Error(`no figure ${figure}`);
-const art = turnedArt(make, count);
+// (its make function gives its turned sides itself: art/facings_f05_08.ts withTurns)
+const art = make();
 const sides = turnedSides(art, count);
 const NAMES = count === 4 ? ['front', 'back', 'frontL', 'backL'] : ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 

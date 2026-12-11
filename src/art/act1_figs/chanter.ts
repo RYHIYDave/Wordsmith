@@ -4,11 +4,12 @@
 
 import { ACT1_CULT_ON, makeChanterArt3 } from '../act1_cultists';
 import { CHANTER_LIGHTNING, makeLightningChanterArt } from '../action_f6_cult';
+import { withTurns } from '../facings_f05_08';
 import type { Act1Fig } from './types';
 
 export const FIG: Act1Fig = {
   // (and its chain lightning, behind CHANTER_LIGHTNING: art/action_f6_cult.ts, his yes, 2 Nov 2026)
-  make: () => (CHANTER_LIGHTNING.on ? makeLightningChanterArt() : makeChanterArt3()),
+  make: withTurns('chanter', () => (CHANTER_LIGHTNING.on ? makeLightningChanterArt() : makeChanterArt3())),
   // (measured off its stand as the others are: tests/act1_chanter.test.ts, and tests/first5_bosses.test.ts 10)
   size: { top: 30, half: 8 },
   switches: [ACT1_CULT_ON],
