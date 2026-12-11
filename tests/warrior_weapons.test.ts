@@ -53,7 +53,7 @@ import { QUAKES, QUAKE_CRACK_FRAMES, QUAKE_FRAMES, paintCracks, paintOver, paint
 import { P } from '../src/art/palette';
 import { VAULT } from '../src/art/ground';
 import { CRYPT_FLOORS } from '../src/art/crypt';
-import { WU_DRAW3, WU_FALL3, WU_LOOK3, WU_LURCH3, WU_REEL3, WU_TOWN3, WU_TOWN_RUN3 } from '../src/art/warrior_up_moves';
+import { WU_DRAW_SHOD3, WU_FALL3, WU_LOOK_SHOD3, WU_LURCH3, WU_REEL3, WU_TOWN_RUN3, WU_TOWN_SHOD3 } from '../src/art/warrior_up_moves';
 import type { Move3 } from '../src/art/moves3';
 import { HAMMER_CHARGE_END, HAMMER_CHARGE_GO, HAMMER_CHARGE_STOP, HAMMER_DRIVE_FRAMES, HAMMER_MOVES, HAMMER_QUAKE, HAMMER_QUAKE_AT, HAMMER_QUAKE_BLOW, HAMMER_QUAKE_END, HAMMER_RUN, HAMMER_SMASH, HAMMER_SMASH2, HAMMER_SMASH_AT, HAMMER_SMASH_HIT, HAMMER_STAND, MAUL, chargeCarriedFrame, faceAt, makeWarriorHammerArt } from '../src/art/warrior_up_hammer_moves';
 import { KNIGHT_RUN3 } from '../src/art/moves3';
@@ -623,7 +623,8 @@ test('18. struck, his fall, town and his card with each weapon: the game\'s own 
   let frames = 0;
   for (const w of ['axe', 'hammer'] as const) {
     const moves = heavyMoves(w);
-    const game: Record<string, Move3> = { reel: WU_REEL3, lurch: WU_LURCH3, fall: WU_FALL3, town: WU_TOWN3, townRun: WU_TOWN_RUN3, look: WU_LOOK3, draw: WU_DRAW3 };
+    // (in town and on his card he stands on his sabatons, his toes turned out: the game's shod moves, his yes of 11 Dec 2026)
+    const game: Record<string, Move3> = { reel: WU_REEL3, lurch: WU_LURCH3, fall: WU_FALL3, town: WU_TOWN_SHOD3, townRun: WU_TOWN_RUN3, look: WU_LOOK_SHOD3, draw: WU_DRAW_SHOD3 };
     for (const [name, m] of Object.entries(moves)) {
       // (his body and legs the game's: every bone but his arms where the game's move has it)
       for (const i of [0, Math.floor(framesOf(m) / 2), framesOf(m) - 1]) {
