@@ -5,7 +5,8 @@
 ##   money, what the account owns asked; BUY: the hero the player's, then the purchase finished; a purchase cancelled, or the App
 ##   Store not reached: nothing bought; a refund: locked again; a game closed before it took a purchase: taken as it starts; a
 ##   refund made while the game was closed: locked as it starts; RESTORE on a new iPhone: the heroes back, UNLOCKED; RESTORE not
-##   reached: said; Android as before (no RESTORE). Then the class cards with RESTORE (cards_restore.png), pressed: what comes back.
+##   reached: said; Android as before (no RESTORE). Then the class cards with RESTORE (cards_restore.png); each hero for sale chosen,
+##   for App Review (review_<class>.png); RESTORE pressed: what comes back (cards_restored.png).
 ## Each shop of the check keeps what is owned in a file of its own, thrown away after.
 extends RefCounted
 
@@ -195,6 +196,14 @@ func run(main, _hero, d: String) -> void:
 		_line(L.has("restore") and not L["restore"].intersects(L["confirm"]) and not L["restore"].intersects(L["back"]) and not L["restore"].intersects(L["mode"]),
 			"the cards: RESTORE at the foot's right (%s), clear of CONFIRM, BACK and the mode" % [L.get("restore")])
 		await M._snap("%s/cards_restore.png" % dir)
+		# (App Store Connect's review picture of each hero for sale: chosen, BUY and the price)
+		for c in Shop.FOR_SALE:
+			cc.chosen = c
+			await _run(0.4)
+			await M._snap("%s/review_%s.png" % [dir, c])
+		_line(cc._buy_label("warlock") == "BUY $0.99", "each hero for sale chosen, pictured for App Review: '%s'" % cc._buy_label("warlock"))
+		cc.chosen = ""
+		await _run(0.2)
 		# (with the switch off, the same cards have no RESTORE)
 		var a = sh.apple
 		sh.apple = null
