@@ -4997,6 +4997,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_paid.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE IPHONE SHOP: check_iosshop.gd, Apple's side a stand-in; with --shop=fake --iosshop=1 for the cards' picture)
+	if _arg("only") == "iosshop":
+		await preload("res://scripts/check_iosshop.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE STORE'S PICTURES: check_store.gd, one scene a run)
 	if _arg("only") == "store":
 		await preload("res://scripts/check_store.gd").new().run(self, hero, dir)
