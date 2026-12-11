@@ -60,6 +60,7 @@ func run(main, hero, dir: String) -> void:
 	var dodge_words := 0
 	var head_z := 0.0
 	var tries := 0
+	var snapped := false
 	while misses < 3 and tries < 60:
 		tries += 1
 		h.blow_by = null
@@ -76,15 +77,18 @@ func run(main, hero, dir: String) -> void:
 				head_z = f["z"]
 			if Vector2(f["x"], f["y"]).distance_to(h.world) < 0.3:
 				over_him += 1
+		# (the picture: the first MISS, risen a little)
+		if misses == 1 and dir != "" and not snapped:
+			snapped = true
+			await M._wait(0.25)
+			await M._snap(dir + "/miss_over_the_enemy.png")
+			print("  picture miss_over_the_enemy.png")
+			await M._wait(0.6)
 		await M._wait(0.05)
 	var sp = m._sprite
 	var top: float = -float(sp.offset.y) * float(sp.scale.y) / 2.0
 	_line(misses >= 3 and over_it == misses and over_him == 0 and dodge_words == 0, "%s's blows on him, his dodge %.0f%%: %d dodged in %d, MISS over its head every time (%d), none over his (%d), no DODGE (%d)" % [m.kind, chance * 100.0, misses, tries, over_it, over_him, dodge_words])
 	_line(head_z >= top and head_z <= top + 30.0, "the MISS rises from over its head: %.0f up (its picture %.0f high)" % [head_z, top])
-	await M._wait(0.15)
-	if dir != "":
-		await M._snap(dir + "/miss_over_the_enemy.png")
-		print("  picture miss_over_the_enemy.png")
 	# --- a mark of the monster's (perils.gd: the blow's maker in blow_by, no src)
 	var ok_mark := false
 	for k in 40:
