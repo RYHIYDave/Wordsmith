@@ -22,6 +22,8 @@
 // Written to godot/assets/floor10v3/ (the floor as the game lays it, floor 10 longer): walkways.json and walkways/w<NN>.png.
 // Nothing changes in the game until scripts/act1/f10_walkways.gd's switch is on (pictures first).
 //   npx tsx tools/godot_f10_walkways.ts            (then: godot --headless --path godot --import)
+// A FLOOR LAID NEW ON EACH VISIT (godot/scripts/new_floor.gd): one of floor 10's other layings, its own walkways beside its files:
+//   WS_OUT_NAME=floor10v3_n1 npx tsx tools/godot_f10_walkways.ts <its seed>   (tools/godot_new_floors.mjs 10 runs it)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { paintWithoutCanvas } from '../tests/helpers';
@@ -42,7 +44,9 @@ process.env.WS_LONGER = process.env.WS_LONGER ?? '10';
 paintWithoutCanvas();
 gameSwitches();
 
-const OUT = 'godot/assets/floor10v3';
+const OUT = `godot/assets/${process.env.WS_OUT_NAME ?? 'floor10v3'}`;
+/** The seed the floor is laid with: today's 1, or a laying's own. */
+const SEED = Number(process.argv[2] ?? JSON.parse(readFileSync(`${OUT}/layout.json`, 'utf8')).seed ?? 1) >>> 0;
 /** How wide a walkway is, tiles. */
 export const WIDTH = 4.0;
 const HALF = WIDTH / 2;
@@ -62,7 +66,7 @@ const T_PIT = 3;
 // ---------------------------------------------------------------------------------------------------------------------------
 // 1. THE FLOOR, laid as the game lays it, and checked against the files the Godot game reads
 
-const game = new Game('warrior', 1);
+const game = new Game('warrior', SEED);
 game.depth = 10;
 game.enterDungeon();
 const level = game.level;
@@ -72,7 +76,7 @@ const W = L.w;
 const H = L.h;
 const lay = JSON.parse(readFileSync(`${OUT}/layout.json`, 'utf8'));
 if (lay.w !== W || lay.h !== H || (lay.tiles as number[]).some((t, i) => t !== L.tiles[i])) {
-  console.error('the floor laid here is not the floor in godot/assets/floor10v3/layout.json: export it again first');
+  console.error(`the floor laid here (seed ${SEED}) is not the floor in ${OUT}/layout.json: export it again first`);
   process.exit(1);
 }
 const tiles: number[] = lay.tiles;

@@ -2,8 +2,9 @@
 ## docs/design/floor_each_visit.md). Floors 1 to 10, those with layings in the list (assets/newfloor/layouts.json), each laid from them.
 ## THE OPEN FLOORS (6 to 10) beside what is below: each laying's strongholds as many as today's (its holds.json; each its gate's foot
 ## and its altar reached, its hall's look there), its boss's ground where today's has one, its land of today's kind; floor 6's
-## carvers' floor (the Foreman in it), spoil pit and lookout reached; floor 7's sky and its three lookouts' views. Every picture a
-## look names is there, and each laying but today's is packed small (tools/new_floor_pack.py, packed.gd).
+## carvers' floor (the Foreman in it), spoil pit and lookout reached; floor 7's sky and its three lookouts' views; floor 10's own
+## walkways (walkways.json and each one's picture), laid as the game lays them. Every picture a look names is there, and each laying
+## but today's is packed small (tools/new_floor_pack.py, packed.gd).
 ## 1. THE SWITCH OFF (`--newfloor=0`; committed ON at his yes, 11 Dec 2026): each floor come onto twice is today's, its files and its
 ##    look today's (each floor's today's, TODAY), its tiles those of today's files, and no number drawn for its laying.
 ## 2. THE LAYINGS, from their files: at least four of each floor (today's and three), each with its files and its look, each a floor
@@ -46,6 +47,8 @@ const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "
 	9: "floor9", 10: "floor10v3"}
 ## (an open floor, 6 to 10, laid in at most this, ms: the place laid and he set in it)
 const LAID_MS := 1500
+const Stone := preload("res://scripts/act1/colossus_fight.gd")
+const F10Walk := preload("res://scripts/act1/f10_walkways.gd")
 const VISITS := 6
 const LEAST := 4
 const MOST := 16
@@ -185,6 +188,18 @@ func _blob(b: Dictionary, p: Vector2) -> float:
 	var u := ((p.x - float(b["x"])) * c + (p.y - float(b["y"])) * s) / float(b["rx"])
 	var v := (-(p.x - float(b["x"])) * s + (p.y - float(b["y"])) * c) / float(b["ry"])
 	return sqrt(u * u + v * v)
+## A laying's tiles as the game lays them: its layout's, and on floor 10 its walkways' ground and the water round them made over
+## (act1/f10_walkways.gd lay, its switch on).
+func _laid(nm: String) -> Array:
+	var t: Array = (_json("res://assets/%s/layout.json" % nm)["tiles"] as Array).duplicate()
+	if F10Walk.on() and Packed.has("res://assets/%s/walkways.json" % nm):
+		var D: Dictionary = _json("res://assets/%s/walkways.json" % nm)
+		for e in D["edits"]:
+			t[int(e[0])] = 1
+		for i in D["pit"]:
+			if int(t[int(i)]) == 2:
+				t[int(i)] = 3
+	return t
 
 
 func _v(o) -> Vector2:
@@ -237,7 +252,7 @@ func run(main, hero, dir: String) -> void:
 			await _visit(f)
 			var files: String = Main.files_of("floor%d" % f)
 			var look: String = M.look.place if M.look != null else ""
-			var tiles_same: bool = _hash(M.map.tiles) == _hash(today["tiles"]) and M.map.w == int(today["w"])
+			var tiles_same: bool = _hash(M.map.tiles) == _hash(_laid(TODAY[f])) and M.map.w == int(today["w"])
 			same = same and files == TODAY[f] and look == Main.look_of("floor%d" % f) and look.begins_with(TODAY[f]) and tiles_same and M._visit_early == -1 and NewFloor.pick.is_empty()
 			what = "files %s, look %s, tiles %s, no laying's number drawn %s" % [files, look, "today's" if tiles_same else "OTHER", M._visit_early == -1]
 		_line(same, "switch off, floor %d come onto twice: exactly as today (%s)" % [f, what])
@@ -277,6 +292,12 @@ func run(main, hero, dir: String) -> void:
 			if f >= 6:
 				for k2 in _holds_of(TODAY[f]).size():
 					need.append_array(_look_pics("%s_hold%d" % [nm, k2]))
+			# (floor 10: THE FEN'S WALKWAYS REMADE and each one's picture)
+			if f == 10:
+				need.append("res://assets/%s/walkways.json" % nm)
+				if Packed.has("res://assets/%s/walkways.json" % nm):
+					for wk in _json("res://assets/%s/walkways.json" % nm)["walks"]:
+						need.append("res://assets/%s/%s" % [nm, str(wk["png"])])
 			var missing := need.filter(func(p): return not Packed.has(p))
 			var L: Dictionary = _json("res://assets/%s/layout.json" % nm) if missing.is_empty() or Packed.has(need[0]) else {}
 			var P := _pieces(L) if not L.is_empty() else {}
@@ -332,7 +353,7 @@ func run(main, hero, dir: String) -> void:
 			var problems := []
 			if files != nm or look != Main.look_of(where) or not look.begins_with(nm) or M.dir_of(where) != "res://assets/" + nm:
 				problems.append("its files %s, its look %s" % [files, look])
-			if _hash(M.map.tiles) != _hash(L["tiles"]):
+			if _hash(M.map.tiles) != _hash(_laid(nm)):
 				problems.append("the map not its laying's")
 			if nm == before:
 				problems.append("the same laying as the visit before")
@@ -378,12 +399,24 @@ func run(main, hero, dir: String) -> void:
 			var bosses: Array = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.boss)
 			if bosses.size() != 1 or bosses[0].kind != boss_kind:
 				problems.append("the boss: %s (today's %s)" % [bosses.map(func(o): return o.kind), boss_kind])
+			elif f == 10:
+				# (the Colossus stands in the water off his stone's back edge, not on ground: by his stone)
+				fixed.append("the %s by his stone" % boss_kind)
+				if bosses[0].world.distance_to(Vector2(float(L["stone"]["cx"]), float(L["stone"]["cy"]))) > 16.0:
+					problems.append("the boss not by his stone")
 			else:
 				fixed.append("the %s" % boss_kind)
 				if not _near(got, w, hh, bosses[0].world, 3):
 					problems.append("the boss out of reach")
 			if not _near(got, w, hh, _v(L["boss"]), 3):
 				problems.append("the boss's point out of reach")
+			# (floor 10: the stone is an island of its own, reached by the landing that carries him across (act1/stone.gd); what is
+			# reached from where he is set down on its jetty is reached too)
+			var got_stone := PackedInt32Array()
+			if f == 10:
+				var S0 := Vector2(float(L["stone"]["cx"]), float(L["stone"]["cy"]))
+				var set_down := Stone.stone_to_world(S0, Stone.STONE["w"] / 2.0, Stone.STONE["d"] + Stone.JETTY["in"])
+				got_stone = _dist(walk, w, hh, Vector2i(int(floor(set_down.x)), int(floor(set_down.y))))
 			var k := 0
 			for s in L.get("stairs", []):
 				if not _near(got, w, hh, _v(s) + Vector2(0.5, 0.5), 2):
@@ -535,6 +568,12 @@ func run(main, hero, dir: String) -> void:
 						fixed.append("the cage up the shaft")
 				else:
 					problems.append("no shaft")
+			if f == 10:
+				_fen(L, nm, got, got_stone, w, hh, problems, fixed)
+				# (reached on the ground or on the stone)
+				for i in got.size():
+					if got[i] < 0 and got_stone[i] >= 0:
+						got[i] = got_stone[i]
 			if f >= 6:
 				_open_checks(f, nm, L, got, w, hh, fixed, problems)
 			if f == 8:
@@ -630,6 +669,9 @@ func run(main, hero, dir: String) -> void:
 			for o in M._monsters.list:
 				if not is_instance_valid(o) or o.dead:
 					continue
+				# (floor 10's Colossus stands in the water by his stone: looked at above)
+				if f == 10 and o.boss:
+					continue
 				var held: bool = o.held_in or o.kind == "climber"
 				if held:
 					come += 1
@@ -665,7 +707,7 @@ func run(main, hero, dir: String) -> void:
 		# (as the game brought back is laid: straight onto the floor, the kept visit good for that place)
 		NewFloor.last[where] = nm1
 		await _visit(f)
-		_line(NewFloor.pick.get(where, "") == nm1 and M.visit_seed == int(vis.get("seed", -1)) and _hash(M.map.tiles) == _hash(_json("res://assets/%s/layout.json" % nm1)["tiles"]),
+		_line(NewFloor.pick.get(where, "") == nm1 and M.visit_seed == int(vis.get("seed", -1)) and _hash(M.map.tiles) == _hash(_laid(nm1)),
 			"a game brought back onto floor %d: laid as before, %s, the visit's number %d" % [f, NewFloor.pick.get(where, ""), M.visit_seed])
 
 	# 5. PICTURES
@@ -682,6 +724,66 @@ func run(main, hero, dir: String) -> void:
 			await _shot(dir, "floor%d_new" % f)
 	NewFloor.on = asked == "1"
 	print("NEWFLOOR %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else "; WRONG: %s" % [bad]])
+
+
+## FLOOR 10, THE SUNKEN FEN: the landing reached, and from where it sets him down on the jetty the stone's middle, its far corners
+## and the jetty's end, and the way on; the sunken shrine (the side area grown last); each stronghold's gate, altar and guards, and
+## through its hall from where he comes in to where its fight stands; THE FEN'S WALKWAYS REMADE, the laying's own, laid.
+func _fen(L: Dictionary, nm: String, got: PackedInt32Array, got_stone: PackedInt32Array, w: int, hh: int, problems: Array, fixed: Array) -> void:
+	var S0 := Vector2(float(L["stone"]["cx"]), float(L["stone"]["cy"]))
+	if not _near(got, w, hh, _v(L["landing"]), 1):
+		problems.append("the landing out of reach")
+	else:
+		fixed.append("the landing")
+	var stone_ok := true
+	for q in [[Stone.STONE["w"] / 2.0, Stone.STONE["d"] / 2.0, "the stone's middle"], [1.0, 1.0, "the stone's far corner"],
+			[Stone.STONE["w"] - 1.0, 1.0, "the stone's other far corner"], [Stone.STONE["w"] / 2.0, Stone.STONE["d"] + Stone.JETTY["out"], "the jetty's end"]]:
+		if not _near(got_stone, w, hh, Stone.stone_to_world(S0, float(q[0]), float(q[1])), 1):
+			problems.append("%s out of reach from the jetty" % q[2])
+			stone_ok = false
+	if stone_ok:
+		fixed.append("the stone's middle, far corners and jetty's end")
+	var on = (L["ways"] as Dictionary).get("onward")
+	if not (on is Dictionary) or not _near(got_stone, w, hh, _v(on), 2):
+		problems.append("the way on out of reach from the stone")
+	else:
+		fixed.append("the way on")
+	var WW: Dictionary = _json("res://assets/%s/walkways.json" % nm)
+	var sides: Array = (WW["areas"] as Array).filter(func(a): return str(a["role"]) == "side")
+	if sides.is_empty() or not _near(got, w, hh, _v(sides[-1]["blob"]), 2):
+		problems.append("the sunken shrine out of reach")
+	else:
+		fixed.append("the sunken shrine")
+	var H: Dictionary = _json("res://assets/%s/holds.json" % nm)
+	for hd in H["holds"]:
+		var k := int(hd["n"])
+		var bits := []
+		if not _near(got, w, hh, Vector2(float(hd["gx"]) + 0.5, float(hd["gy"]) + 1.5), 2):
+			bits.append("its gate's foot")
+		if not _near(got, w, hh, _v(hd["altar"]), 2):
+			bits.append("its altar")
+		for g in hd["guards"]:
+			if not _near(got, w, hh, _v(g), 2):
+				bits.append("a guard's place")
+		# (its hall: from where he comes in to where its fight stands, on the hall's own ground as laid)
+		var e := _v(hd["entry"])
+		var in_hall := _dist(M.map.walk, w, hh, Vector2i(int(floor(e.x)), int(floor(e.y))))
+		if not _near(in_hall, w, hh, _v(hd["fight"]), 1):
+			bits.append("its fight from where he comes into its hall")
+		if bits.is_empty():
+			fixed.append("stronghold %d (gate, altar, %d guards, its hall)" % [k, (hd["guards"] as Array).size()])
+		else:
+			problems.append("stronghold %d: %s out of reach" % [k, ", ".join(bits)])
+	var Wy = M.map.walkways
+	var dressed = null
+	if M.look != null and M.look.flat_layer != null:
+		for c in M.look.flat_layer.get_children():
+			if c is F10Walk:
+				dressed = c
+	if Wy == null or (Wy.walks as Array).size() != (WW["walks"] as Array).size() or dressed == null or dressed.sprites.size() != (WW["walks"] as Array).size():
+		problems.append("its walkways not laid (%s)" % ("none" if Wy == null else "%d of %d, %d pictures" % [(Wy.walks as Array).size(), (WW["walks"] as Array).size(), dressed.sprites.size() if dressed != null else 0]))
+	else:
+		fixed.append("its own %d walkways, %.0f tiles wide, their pictures laid" % [(Wy.walks as Array).size(), float(WW["width"])])
 
 
 ## A picture from a room on the way about two fifths along, the monsters held still.

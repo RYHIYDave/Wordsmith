@@ -6,7 +6,9 @@ in (green), the boss's hall (red ring), the chests (gold), the waypoint (cyan), 
 the doors and gates (brown), the set rooms outlined (the lever's gated room, the Stoker's way, the cell row...); floor 4's miners'
 strongbox and floor 5's keybearers (pink), the Fleshmancer's bone heaps (bone white) and the cage up the shaft (violet); on the open
 floors (holds.json, land.json) each stronghold's gate (violet) and its hall outlined, floor 8's second hollow (teal), floor 9's troll
-chieftain and mist wolf (pink), their camp and glade outlined.
+chieftain and mist wolf (pink), their camp and glade outlined; floor 10's walkways (wood, each laying's own: walkways.json), the
+Colossus's stone and its jetty (stone grey), the landing that carries him across to it (white) and the sunken shrine (orange); the
+water round its ground (dark teal).
 
     python3 tools/new_floor_sheet.py <today's name, e.g. floor1v4> <out.png> [how many, 4]
 """
@@ -33,6 +35,11 @@ TITLES = {"floor1v4": "Floor 1, the King's Tomb", "floor2v3": "Floor 2, the Head
           "floor10v3": "Floor 10, the Sunken Fen"}
 HOLLOW = (60, 200, 170)
 NAMED = {"warchief": "troll chieftain", "mistwolf": "mist wolf"}
+WOOD = (176, 128, 74)
+STONEC = (190, 190, 200)
+SHRINE = (255, 150, 40)
+# (the Colossus's stone: game/colossus_fight.ts STONE, JETTY, stoneToWorld; its near edge toward the floor's start)
+STONE_W, STONE_D, JETTY_OUT = 17.0, 11.0, 3.6
 KEYB = (255, 90, 160)
 HEAP = (235, 225, 190)
 SHAFT = (150, 110, 255)
@@ -51,9 +58,9 @@ def _data(name, file):
     return None
 
 
-def _layout(name):
-    """A laying's layout: as it is, or zipped (tools/new_floor_pack.py)."""
-    return _data(name, "layout.json")
+def _layout(name, f="layout.json"):
+    """A laying's layout (or another of its data files): as it is, or zipped (tools/new_floor_pack.py)."""
+    return _data(name, f)
 
 def font(size):
     for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
@@ -67,9 +74,11 @@ def draw(name):
     L = _layout(name)
     w, h = L["w"], L["h"]
     walk = L["walk"] or L["tiles"]
-    # (the open floors, 6 and down: their ground only, the rock all round it left out, so that the ground is seen large)
+    # (the open floors, 6 and down: their ground only, the rock all round it left out, so that the ground is seen large; floor 10,
+    # the fen: its ground and the water round it (a pit))
     opened = int(L.get("depth", 0)) >= 6
-    shown = [(i % w, i // w) for i in range(w * h) if walk[i] or (L["tiles"][i] == 2 and not opened)]
+    fen = bool(L.get("stone"))
+    shown = [(i % w, i // w) for i in range(w * h) if walk[i] or (L["tiles"][i] == 3 if fen else (L["tiles"][i] == 2 and not opened))]
     iso = lambda x, y: (x - y, (x + y) / 2.0)
     xs = [iso(x, y)[0] for x, y in shown] + [iso(x + 1, y)[0] for x, y in shown] + [iso(x, y + 1)[0] for x, y in shown]
     ys = [iso(x, y)[1] for x, y in shown] + [iso(x + 1, y + 1)[1] for x, y in shown]
@@ -81,7 +90,7 @@ def draw(name):
     diamond = lambda x, y, x2, y2: [P(x, y), P(x2, y), P(x2, y2), P(x, y2)]
     for x, y in shown:
         i = y * w + x
-        c = FLOOR if walk[i] else WALL if L["tiles"][i] == 2 else (90, 86, 80)
+        c = FLOOR if walk[i] else WALL if L["tiles"][i] == 2 else (40, 62, 70) if fen else (90, 86, 80)
         d.polygon(diamond(x, y, x + 1, y + 1), fill=c + (255,))
     for dr in L.get("doors", []):
         for t in dr.get("tiles", []):
@@ -119,6 +128,26 @@ def draw(name):
     shaft = (L.get("ways") or {}).get("shaft")
     if shaft:
         dot(shaft["x"] + 0.5, shaft["y"] + 0.5, SHAFT, 7)
+    # (floor 10: its walkways, its stone and jetty, the landing, the strongholds' gates, the sunken shrine)
+    WW = _layout(name, "walkways.json")
+    if WW:
+        for wk in WW["walks"]:
+            pts = [P(x, y) for x, y in wk["pts"]]
+            d.line(pts, fill=WOOD + (255,), width=max(2, int(WW["width"] * S * 0.9)), joint="curve")
+        sides = [a for a in WW["areas"] if a["role"] == "side"]
+        if sides:
+            dot(sides[-1]["blob"]["x"], sides[-1]["blob"]["y"], SHRINE, 7)
+    if L.get("stone"):
+        cx, cy = L["stone"]["cx"], L["stone"]["cy"]
+        r2 = 2 ** 0.5
+        def sw(u, v):
+            du, dv = u - STONE_W / 2, v - STONE_D / 2
+            return P(cx + (du + dv) / r2, cy + (dv - du) / r2)
+        d.polygon([sw(0, 0), sw(STONE_W, 0), sw(STONE_W, STONE_D), sw(0, STONE_D)], fill=STONEC + (255,), outline=(0, 0, 0, 255))
+        d.polygon([sw(STONE_W / 2 - 1.1, STONE_D), sw(STONE_W / 2 + 1.1, STONE_D), sw(STONE_W / 2 + 1.1, STONE_D + JETTY_OUT),
+                   sw(STONE_W / 2 - 1.1, STONE_D + JETTY_OUT)], fill=WOOD + (255,))
+    if L.get("landing"):
+        dot(L["landing"]["x"], L["landing"]["y"], (255, 255, 255), 6)
     # (the open floors: each stronghold's hall outlined, its gate and altar; the quarry's own places; floor 8's second hollow)
     for q in (_data(name, "holds.json") or {}).get("holds", []):
         I = q.get("inside")
@@ -202,6 +231,9 @@ def main():
         key.append(("the second hollow", HOLLOW))
     if LL.get("depth") == 9:
         key.append(("troll chieftain, mist wolf (and their camp, glade)", KEYB))
+    if LL.get("stone"):
+        key += [("walkway", WOOD), ("the Colossus's stone", STONEC), ("the landing across to it", (255, 255, 255)), ("the sunken shrine", SHRINE)]
+        key = [k for k in key if k[0] not in ("lever", "fallen wordsmith", "door or gate")]
     key += [("(outline) " + SET_NAMES[f], SET[f]) for f in SET_NAMES if f in flags]
     x = 16
     for t, col in key:
