@@ -178,7 +178,7 @@ func _fetch_lairs() -> void:
 
 ## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
 func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> void:
-	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(preload("res://scripts/packed.gd").text(path))
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json"))
 	_defs = data["defs"]
 	_info = info

@@ -90,9 +90,9 @@ var captain = null
 
 func _init(path: String) -> void:
 	var land_path := path.get_base_dir() + "/land.json"
-	if FileAccess.file_exists(land_path):
-		land = JSON.parse_string(FileAccess.get_file_as_string(land_path))
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if preload("res://scripts/packed.gd").has(land_path):
+		land = JSON.parse_string(preload("res://scripts/packed.gd").text(land_path))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(path))
 	depth = int(data["depth"])
 	map_seed = int(data["seed"])
 	w = int(data["w"])
