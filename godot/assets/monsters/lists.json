@@ -1751,7 +1751,7 @@
   ]
  },
  "fieldhand": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1776,7 +1776,7 @@
   ]
  },
  "carter": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1805,7 +1805,7 @@
   ]
  },
  "patient": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1838,7 +1838,7 @@
   ]
  },
  "orderly": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -1900,7 +1900,7 @@
   ]
  },
  "bookwarden": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2052,7 +2052,7 @@
   ]
  },
  "physician": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2093,7 +2093,7 @@
   ]
  },
  "censor": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2130,7 +2130,7 @@
   ]
  },
  "scraper": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2167,7 +2167,7 @@
   ]
  },
  "quill": {
-  "sides": 2,
+  "sides": 8,
   "lists": [
    {
     "name": "idle",
@@ -2216,7 +2216,7 @@
   ]
  },
  "swan": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2241,7 +2241,7 @@
   ]
  },
  "gardener": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2266,7 +2266,7 @@
   ]
  },
  "groom": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2291,7 +2291,7 @@
   ]
  },
  "pguard": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -2958,7 +2958,7 @@
   ]
  },
  "fieldhand_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3057,7 +3057,7 @@
   ]
  },
  "pguard_1": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3956,7 +3956,7 @@
   ]
  },
  "pguard_2": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
@@ -3985,7 +3985,7 @@
   ]
  },
  "pguard_3": {
-  "sides": 2,
+  "sides": 4,
   "lists": [
    {
     "name": "idle",
