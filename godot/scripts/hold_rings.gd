@@ -470,7 +470,7 @@ func _fly(dt: float) -> void:
 							_fx.flash(m.world.x, m.world.y, 10.0, 1.0, 0.12, PackedColorArray([CYAN[4], _word_col(b["w"])]))
 		b["left"] = float(b["left"]) - go
 		(b["trail"] as Array).push_front(b["at"])
-		if (b["trail"] as Array).size() > 6:
+		if (b["trail"] as Array).size() > 9:
 			(b["trail"] as Array).pop_back()
 		if _f() != null and randf() < 0.8:
 			_fx.mote(b["at"].x, b["at"].y, PackedColorArray([CYAN[3], _word_col(b["w"])]))
@@ -709,17 +709,37 @@ func _paint(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(roundf(p.x) - (1 if j < 4 else 0), roundf(yy), 2 if j < 4 else 1, 3), Color(CYAN[3] if j < 3 else CYAN[1], (1.0 - j / 10.0) * 0.8))
 		_glyph(c, f["g"], p + Vector2(0, -z), s, Color(CYAN[4] if k > 0.75 else CYAN[3], 1.0))
 		_glyph(c, f["g"], p + Vector2(s, -z + s), s, Color(f["col"], 0.55), false)
-	# THE BLAST'S RUNES IN FLIGHT: the rune itself, big, changing as it turns, the word's colour round it, its last places fading
+	# THE BLAST'S RUNES IN FLIGHT: a streak in the word's colour behind it, thick at its head and thinning back along the way it came,
+	# a cyan heart down its middle; round its head a glow, and in it the rune itself, big and cyan, turning as it flies
 	for b in bolts:
-		var tr: Array = b["trail"]
-		for j in range(tr.size() - 1, -1, -1):
-			var tp: Vector2 = _sx(tr[j].x, tr[j].y) + Vector2(0, -12)
-			_glyph(c, int(b["g"]) + j, tp + Vector2(0, 7), 1.0, Color(_word_col(b["w"]), 0.5 * (1.0 - j / 6.0)), false)
-		var bp: Vector2 = _sx(b["at"].x, b["at"].y) + Vector2(0, -12)
-		var g := int(b["g"]) + int(float(b["age"]) * 20.0)
-		_glyph(c, g, bp + Vector2(1, 15), 2.0, Color(_word_col(b["w"]), 0.9), false)
-		_glyph(c, g, bp + Vector2(0, 14), 2.0, CYAN[3])
-		c.draw_rect(Rect2(roundf(bp.x) - 1, roundf(bp.y) - 1, 3, 3), CYAN[4])
+		var col: Color = _word_col(b["w"])
+		var lift := Vector2(0, -10)
+		var pts: Array = []
+		for q in b["trail"]:
+			pts.append(_sx(q.x, q.y) + lift)
+		var head: Vector2 = _sx(b["at"].x, b["at"].y) + lift
+		if pts.is_empty() or (pts[0] as Vector2).distance_to(head) > 0.5:
+			pts.push_front(head)
+		var last := maxi(1, pts.size() - 1)
+		for j in pts.size() - 1:
+			var k := float(j) / float(last)
+			var wd := lerpf(7.0, 1.0, k)
+			var p0: Vector2 = (pts[j] as Vector2).round()
+			var p1: Vector2 = (pts[j + 1] as Vector2).round()
+			c.draw_line(p0 + Vector2(1, 1), p1 + Vector2(1, 1), Color(INK, 0.45 * (1.0 - k)), wd + 1.0)
+			c.draw_line(p0, p1, Color(col, 0.95 * (1.0 - k * 0.75)), wd)
+			c.draw_line(p0, p1, Color(CYAN[3], 0.9 * (1.0 - k)), maxf(1.0, roundf(wd * 0.35)))
+		# (sparks shed from the streak, in the word's colour)
+		for j in 6:
+			var t := fmod(float(b["age"]) * 9.0 + j * 0.37, 1.0)
+			var at: Vector2 = head.lerp(pts[mini(pts.size() - 1, 2)], t) + Vector2(sin(j * 2.3 + float(b["age"]) * 30.0) * 5.0, cos(j * 1.7) * 3.0 + t * 4.0)
+			c.draw_rect(Rect2(roundf(at.x), roundf(at.y), 1, 1), Color(col if j % 2 == 0 else CYAN[4], 1.0 - t))
+		c.draw_circle(head, 11.0, Color(col, 0.22))
+		c.draw_circle(head, 7.0, Color(CYAN[2], 0.35))
+		var g := int(b["g"]) + int(float(b["age"]) * 12.0)
+		_glyph(c, g, head + Vector2(0, 7), 2.0, CYAN[3])
+		_glyph(c, g, head + Vector2(0, 6), 2.0, Color(CYAN[4], 0.6), false)
+		c.draw_rect(Rect2(roundf(head.x) - 1, roundf(head.y) - 1, 2, 2), Color.WHITE)
 
 
 # =====================================================================================================================

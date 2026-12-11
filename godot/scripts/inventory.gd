@@ -1109,7 +1109,9 @@ func _ring_read(x: float, y: float, w: float, end: float) -> void:
 		var got: Array = hero.rings.with_word(str(mv["id"]), hw, func(): return [hero.loadout.r(1).duplicate(true), hero.hit_span(1)])
 		var rr: Dictionary = got[0]
 		var hits: Array = got[1]
-		var parts: Array = [{"text": _form(hw, "front"), "color": loot.word_color(hw), "small": false}, {"text": str(mv["verb"]), "color": PICK, "small": false},
+		# (named as a move with a word behind it is, "RUNIC SLAM of WILDFIRE": the one word said once, though it works in front and
+		# behind both)
+		var parts: Array = [{"text": str(mv["verb"]), "color": PICK, "small": false},
 			{"text": "of", "color": DIM, "small": true}, {"text": _form(hw, "behind"), "color": loot.word_color(hw), "small": false}]
 		for ln in _name_lines(parts, w, NORMAL):
 			if y + 8.0 * K <= end:

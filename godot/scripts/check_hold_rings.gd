@@ -15,6 +15,7 @@ extends RefCounted
 
 const HR := preload("res://scripts/hold_rings.gd")
 const Words := preload("res://scripts/words.gd")
+const Talents := preload("res://scripts/talents.gd")
 
 var M
 var h
@@ -509,6 +510,12 @@ func _film(pics: String, cls: String, id: String, w: String, name: String) -> vo
 		m.life = m.max_life
 		M._monsters.wake(m)
 	h._turn(face)
+	# (as a player that far on: no lesson over the top, no NEW TALENT: check_city_stair.gd _seasoned)
+	_seasoned()
+	# (no spare words lying about, so that the inventory's button is not lit for them)
+	for k in M.loot.words.keys():
+		M.loot.words[k] = 0
+	await _frames(2)
 	var frames := pics + "/frames_" + name
 	DirAccess.make_dir_recursive_absolute(frames)
 	for f in DirAccess.get_files_at(frames):
@@ -538,3 +545,23 @@ func _film(pics: String, cls: String, id: String, w: String, name: String) -> vo
 	h.rings.empty(it)
 	M.loot.gear["ring1"] = null
 	M.loot.derive()
+
+
+## As a player that far on: his walking lesson long done, his talent points spent (check_city_stair.gd _seasoned).
+func _seasoned() -> void:
+	h.walked = 50.0
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
