@@ -12,7 +12,7 @@ import { toSprite } from './kit';
 import { BR_CANVAS, BR_EYE, clubHead, clubOf, sculptBrute } from './brute2_sculpt';
 import type { V3 } from './skeleton';
 import { add, mul } from './skeleton';
-import { BR_CLIPS, RAMPAGE_HITS, poseAt } from './brute2_moves';
+import { BR_CLIPS, CH_CLIPS, poseAt } from './brute2_moves';
 import type { BrClip } from './brute2_moves';
 import { MIST, burst, chips, crackRay, dust, ghost, smear, speedLines } from './f9_bosses_paint';
 
@@ -30,6 +30,10 @@ export const BR_LISTS: readonly { name: string; fps: number; frames: number }[] 
 
 /** His pool of light: the enemy's pink, dim, about his chest. */
 export const BR_AURA: Light = { x: BR_CANVAS.ax, y: BR_CANVAS.ay - 40, r: 52, color: '#ff3a78', a: 0.13 };
+/** The leader's: bigger, a little brighter. */
+export const CH_AURA: Light = { x: BR_CANVAS.ax, y: BR_CANVAS.ay - 52, r: 66, color: '#ff3a78', a: 0.16 };
+/** The leader's lists as the game has his (godot/assets/monsters/lists.json "chieftain"). */
+export const CH_LISTS: readonly { name: string; fps: number; frames: number }[] = ['idle', 'walk', 'attack', 'die', 'swing'].map((name) => ({ name, fps: CH_CLIPS[name].fps, frames: CH_CLIPS[name].frames }));
 
 /** Lay one picture over another where it has colour. */
 function over(dst: Px, src: Px): void {
@@ -46,8 +50,8 @@ const yawOf = (v: number): number => 45 + BR_SIDES[v].turn;
 const timeOf = (c: BrClip, i: number): number => (c.loop ? (i / c.fps) % c.long : Math.min(c.long, i / c.fps));
 
 /** One frame of him: list `which` frame `i`, from side `v` (BR_SIDES). His picture on his canvas, and its lights. */
-export function brPainted(which: string, i: number, v: number): { px: Px; lights: Light[] } {
-  const c = BR_CLIPS[which];
+export function brPainted(which: string, i: number, v: number, chief = false): { px: Px; lights: Light[] } {
+  const c = (chief ? CH_CLIPS : BR_CLIPS)[which];
   const t = timeOf(c, i);
   const yaw = yawOf(v);
   const Q = poseAt(c, t);
@@ -58,15 +62,16 @@ export function brPainted(which: string, i: number, v: number): { px: Px; lights
   if (Q.eyes > 0.3) for (const e of d.eyes) lights.push({ ...xy(d.at(e)), r: 3, color: BR_EYE[2], a: 0.35 });
 
   // THE FLOOR CRACKED where his slam lands (under him), from the club's head out
-  const T3 = RAMPAGE_HITS[2];
-  const at3 = which === 'attack' ? landOf(c, t) : null;
+  const T3 = c.slam ?? 0;
+  const at3 = c.slam !== undefined ? landOf(c, t) : null;
   if (at3 && t >= T3) {
     const after = t - T3;
     const k = Math.min(1, after / 0.12);
     const cr = new Px(out.w, out.h);
     for (let n = 0; n < 7; n++) crackRay(cr, pr, at3[0], at3[1], (n / 7) * Math.PI * 2 + 0.3, 16 + (n % 3) * 7, k, 1, 71 + n);
     // (thinning away before the rampage ends, so that nothing of it is left to vanish at once as he goes back to his stand)
-    const left = 1 - Math.max(0, Math.min(1, (after - 0.42) / 0.3));
+    const life = Math.min(0.72, c.long - T3 - 0.02);
+    const left = 1 - Math.max(0, Math.min(1, (after - life * 0.58) / (life * 0.42)));
     for (let y = 0; y < cr.h; y++) for (let x = 0; x < cr.w; x++) {
       const i = (y * cr.w + x) * 4;
       if (!cr.d[i + 3] || hashOf(x, y) >= left) continue;
@@ -106,11 +111,13 @@ export function brPainted(which: string, i: number, v: number): { px: Px; lights
     const after = t - T3;
     const p = pr(at3[0], at3[1], 2);
     burst(out, p[0], p[1], after / 0.2, 16, 9);
-    dust(out, pr, at3[0], at3[1], after / 0.72, 31, 12, 34);
-    chips(out, pr, at3[0], at3[1], after, 47, 16);
+    // (all of it gone by the end of the blow's pictures: nothing left to vanish at once as he goes back to his stand)
+    const life = Math.min(0.72, c.long - T3 - 0.02);
+    dust(out, pr, at3[0], at3[1], after / life, 31, 12, 34);
+    chips(out, pr, at3[0], at3[1], after * Math.max(1, 0.9 / life), 47, 16);
     const fl = Q.footL;
     const fr = Q.footR;
-    dust(out, pr, (fl[0] + fr[0]) / 2, (fl[1] + fr[1]) / 2, after / 0.5, 53, 6, 16);
+    dust(out, pr, (fl[0] + fr[0]) / 2, (fl[1] + fr[1]) / 2, after / Math.min(0.5, life), 53, 6, 16);
     if (after < 0.25) lights.push({ ...xy(p), r: 40, color: '#ffb070', a: 0.45 * (1 - after / 0.25) });
   }
   // HIS OTHER MOVES' DUST: his foot scraping the floor before his rush, his feet skidding as he pulls up, the floor shaken as he falls
@@ -134,7 +141,7 @@ const hashOf = (x: number, y: number): number => {
 /** Where his slam's club head meets the floor, his own lengths about the floor point under him at moment `t` (it lands at the slam's
  *  moment and stays where it landed: the ground the game carries him over is already taken off at the slam). */
 function landOf(c: BrClip, t: number): V3 | null {
-  const T3 = RAMPAGE_HITS[2];
+  const T3 = c.slam ?? 0;
   if (t < T3 - 1e-6) return null;
   const h = clubHead(poseAt(c, T3));
   const by = c.carry ? c.carry(t) - c.carry(T3) : 0;
@@ -142,7 +149,7 @@ function landOf(c: BrClip, t: number): V3 | null {
 }
 
 /** The same frame as the game holds a figure (cropped, its floor point kept; its pool of light behind it). */
-export function brSprite(which: string, i: number, v: number): Sprite {
-  const f = brPainted(which, i, v);
-  return toSprite({ px: f.px, lights: f.lights }, BR_AURA, BR_CANVAS.ax, BR_CANVAS.ay);
+export function brSprite(which: string, i: number, v: number, chief = false): Sprite {
+  const f = brPainted(which, i, v, chief);
+  return toSprite({ px: f.px, lights: f.lights }, chief ? CH_AURA : BR_AURA, BR_CANVAS.ax, BR_CANVAS.ay);
 }

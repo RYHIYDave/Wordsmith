@@ -66,6 +66,10 @@ const WOOD: Ramp = ['#1e1410', '#3a2820', '#5a4030', '#7a5a42', '#9a7a58'];
 const IRON: Ramp = ['#141226', '#2a2650', '#46427c', '#7470b0', '#b6b2e6'];
 /** His eyes: the enemy's fire, pink burning to gold. */
 const EYE: Ramp = FLAME;
+/** The leader's war paint: a dried blood red (not a glow). */
+const PAINT: Ramp = ['#3a0c18', '#5e1424', '#86202e', '#a8343a', '#c0504a'];
+/** The leader's banner: the cult's red, torn (art/monster_brute.ts BANNER's). */
+const CLOTH: Ramp = ['#2a0814', '#3a0a1c', '#5a1028', '#7a1430', '#9a2040'];
 /** The inside of his mouth. */
 const MAW = '#3a0a1c';
 
@@ -147,6 +151,9 @@ export interface BrPose {
   rimless?: boolean;
   /** THE CLUB LET GO (his death): where the end of its haft is and which way it runs (his own lengths); not in his hand. */
   dropped?: { end: V3; dir: V3 };
+  /** THE BRUTES' LEADER (figure `chieftain`, a pack's leader on floors 3 and 4): the same troll, bigger, an antlered crown of bone,
+   *  his war-banner on a pole strapped to his back, a string of skulls' teeth round his neck, his face and chest striped in red. */
+  chief?: boolean;
   /** HIM TOPPLED (his death): pitched forward this many degrees about the floor under his toes (`fallAt` forward of his floor point). */
   fall?: number;
   fallAt?: number;
@@ -450,14 +457,29 @@ export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0
     eyes = body(sc, Q, yaw);
     club(sc, Q, yaw);
   }
+  // THE BRUTES' LEADER: all of him a size up, about the floor under him
+  const K = Q.chief ? CHIEF_K : 1;
+  if (K !== 1) {
+    for (const p of sc.prims as unknown as Record<string, unknown>[]) {
+      for (const k of ['a', 'b', 'c']) if (p[k]) p[k] = mul(p[k] as V3, K);
+      for (const k of ['ra', 'rb', 'blend', 'round', 'thick']) if (typeof p[k] === 'number') p[k] = (p[k] as number) * K;
+      if (p.axes) p.axes = (p.axes as V3[]).map((v) => mul(v, K));
+      if (p.cuts) p.cuts = (p.cuts as { n: V3; o: number }[]).map((c) => ({ n: c.n, o: c.o * K }));
+      const was = p.inv as ((v: V3) => V3) | undefined;
+      p.inv = was ? (v: V3): V3 => was(mul(v, 1 / K)) : (v: V3): V3 => mul(v, 1 / K);
+    }
+    for (const m of sc.marks) m.p = mul(m.p, K);
+  }
   const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
   const at = (p: V3): [number, number] => {
-    const q = d.st.at(P(p[0], p[1], p[2]));
+    const q = d.st.at(mul(P(p[0], p[1], p[2]), K));
     return [q[0], q[1]];
   };
   void toWorld;
   return { ...d, at, eyes };
 }
+/** How much bigger the brutes' leader is than his trolls (art/monster_brute.ts CHIEF's own, near enough: he was 1.45 their size). */
+export const CHIEF_K = 1.3;
 
 /** HIS BODY sculpted into `sc` at pose `Q` (all but the club); the middles of his eyes (his own lengths), for their light. */
 function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
@@ -558,6 +580,12 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
       }
       // (a darker knuckle-line, a crease, where the light is on his hands)
       if (tag === 'knuckle' && h.tone >= 2) return HIDE_SKIN[4];
+      // (the leader's war paint: three red stripes across his chest, two down his face)
+      if (Q.chief && (tag === 'pec' || tag === 'chest') && f > 4) {
+        const k = (u + l * 0.35 + 200) % 5;
+        if (k < 1.3 && u > 37 && u < 50) return shadeOf(PAINT, h.tone);
+      }
+      if (Q.chief && tag === 'brow' && Math.abs(Math.abs(l) - 2.6) < 0.8) return shadeOf(PAINT, h.tone);
       return null;
     },
   });
@@ -803,6 +831,57 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
   }
   void L;
   void cross;
+  if (Q.chief) {
+    const bone = sc.mat({ ramp: TUSK });
+    const pole = sc.mat({ ramp: WOOD });
+    const cloth = sc.mat({
+      ramp: CLOTH,
+      paint: (h) => {
+        // (the cult's mark on it: a pale skull's eyes and jaw, by where on the cloth)
+        const m = anchor(h);
+        const x = Math.abs(m[1]);
+        if (x < 3.2 && m[2] > -2 && m[2] < 3.2 && !(x > 0.6 && x < 2.2 && m[2] > 0.4 && m[2] < 1.8)) return h.tone >= 2 ? TUSK[3] : TUSK[2];
+        return null;
+      },
+    });
+    // AN ANTLERED CROWN OF BONE: a band round his skull, two great antlers branching back and up from it
+    for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * Math.PI * 2;
+      const a1 = ((i + 1) / 12) * Math.PI * 2;
+      const at = (a: number): V3 => [11.2 + Math.cos(a) * 6.3, Math.sin(a) * 6.1, 57.2 - Math.cos(a) * 0.6];
+      sc.cone(bone, 'crown', HP(...at(a0)), HP(...at(a1)), 1.1, 1.1, 0.3, more());
+    }
+    for (const s2 of [1, -1]) {
+      const root: V3 = [12, s2 * 5.2, 58];
+      const mid: V3 = [8, s2 * 10, 66];
+      const tip: V3 = [3, s2 * 12, 74];
+      sc.cone(bone, 'antler', HP(...root), HP(...mid), 1.5, 1.1, 0.4, more());
+      sc.cone(bone, 'antler', HP(...mid), HP(...tip), 1.1, 0.5, 0.3, more());
+      sc.cone(bone, 'antler', HP(...mid), HP(10, s2 * 14.5, 70), 0.9, 0.4, 0.3, more());
+      sc.cone(bone, 'antler', HP(6, s2 * 11, 70), HP(9, s2 * 9, 76), 0.8, 0.35, 0.3, more());
+    }
+    // HIS WAR-BANNER on a pole strapped to his back, the cloth hanging from a crossbar, torn, swung behind him as he goes
+    const sw = Q.swing;
+    const p0: V3 = [-11, -6, 34];
+    const p1: V3 = [-14, -8, 84];
+    sc.cone(pole, 'pole', TP(...p0), TP(...p1), 1.1, 0.9, 0.3, more());
+    sc.cone(pole, 'pole', TP(-14, -14, 80), TP(-14, -2, 80), 0.8, 0.8, 0.3, more());
+    sc.ell(bone, 'pole', TP(-14.2, -8.2, 86), TX(1.9, 1.9, 2.0), 0.3, more());
+    const lag: V3 = [-1 + Math.tanh(sw[0] * 0.1) * 0.6, Math.tanh(sw[1] * 0.1) * 0.4, 0];
+    const top = TP(-15, -8, 79);
+    const hang = norm(W([lag[0], lag[1], -1]));
+    const acrossB = norm(sub(TP(-14, 1, 80), TP(-14, -17, 80)));
+    const fwdB = norm(cross(acrossB, hang));
+    const c = add(top, mul(hang, 8));
+    sc.box(cloth, 'banner', c, [mul(fwdB, 0.5), mul(acrossB, 5.6), mul(hang, 8)], 0.4, 0.2, more());
+    for (const k of [-0.6, 0, 0.6]) sc.ell(cloth, 'banner', add(add(c, mul(hang, 8.5)), mul(acrossB, k * 5.6)), [mul(fwdB, 1.2), mul(acrossB, 1.6), mul(hang, 2.2)], 0.2, more({ carve: true }));
+    // A STRING OF TEETH round his neck
+    for (let i = 0; i <= 8; i++) {
+      const a = (i / 8 - 0.5) * Math.PI * 1.1;
+      const at: V3 = [Math.cos(a) * 9 + 3, Math.sin(a) * 11, 48 + b - Math.cos(a) * 3];
+      sc.cone(bone, 'teethS', TP(...at), TP(at[0] + 0.6, at[1], at[2] - 2.4), 0.8, 0.3, 0.2, more());
+    }
+  }
   return eyePts;
 }
 

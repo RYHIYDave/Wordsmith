@@ -6,18 +6,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, foreOf, gripOf, jointsOf, trunkOf } from '../src/art/brute2_sculpt';
 import type { BrPose } from '../src/art/brute2_sculpt';
-import { BR_CLIPS, poseAt } from '../src/art/brute2_moves';
+import { BR_CLIPS, CH_CLIPS, poseAt } from '../src/art/brute2_moves';
+import type { BrClip } from '../src/art/brute2_moves';
 import { cross, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
+// (his clips, and the brutes' leader's)
+const CLIPS: Record<string, BrClip> = { ...BR_CLIPS };
+for (const [k, c] of Object.entries(CH_CLIPS)) CLIPS[`chief ${k}`] = c;
 const frames = (name: string): { i: number; q: BrPose }[] => {
-  const c = BR_CLIPS[name];
+  const c = CLIPS[name];
   return Array.from({ length: c.frames }, (_, i) => ({ i, q: poseAt(c, i / c.fps) }));
 };
 
-for (const name of Object.keys(BR_CLIPS)) {
+for (const name of Object.keys(CLIPS)) {
   test(`brute2 ${name}: every arm its own length, never stretched`, () => {
     for (const { i, q } of frames(name)) {
       const J = jointsOf(q);
@@ -71,7 +75,7 @@ for (const name of Object.keys(BR_CLIPS)) {
         for (const k of ['footL', 'footR'] as const) {
           const a = prev[k];
           const b = q[k];
-          const c = BR_CLIPS[name];
+          const c = CLIPS[name];
           // (but where he skids, pulling up from his rush)
           const skid = (c.skids ?? []).some(([s0, s1]) => i / c.fps >= s0 && (i - 1) / c.fps <= s1);
           if (a[2] <= 4.05 && b[2] <= 4.05 && !skid) {

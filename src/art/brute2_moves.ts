@@ -23,7 +23,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { BR_STAND, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
+import { BR_STAND, CHIEF_K, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -167,6 +167,10 @@ export interface BrClip {
   fn?: (t: number) => BrPose;
   /** Moments where his feet may slide on the floor (his skid as his rush pulls up). */
   skids?: readonly (readonly [number, number])[];
+  /** When its slam lands (its club's head driven into the floor), seconds in. */
+  slam?: number;
+  /** The brutes' leader's (art/brute2_sculpt.ts BrPose.chief). */
+  chief?: boolean;
 }
 function whole(keys: readonly Key[], from: BrPose = BR_STAND): { t: number; q: BrPose; e: Ease }[] {
   let q = from;
@@ -235,9 +239,10 @@ function swungBy(c: BrClip, t: number, q: BrPose): BrPose {
 
 /** A clip's pose `t` seconds in, as drawn: keyed, trembling where it holds, its loose things swung, drawn back over his floor point. */
 export function poseAt(c: BrClip, t: number): BrPose {
-  if (c.fn) return c.fn(t);
+  if (c.fn) return c.chief ? { ...c.fn(t), chief: true } : c.fn(t);
   const q = swungBy(c, t, trembled(c, keyed(c, t), t));
-  return shifted(q, c.carry ? c.carry(t) : 0);
+  const out = shifted(q, c.carry ? c.carry(t) : 0);
+  return c.chief ? { ...out, chief: true } : out;
 }
 
 // =================================================================================================
@@ -293,6 +298,7 @@ export const BR_RAMPAGE: BrClip = {
   holds: [[0.42, 0.53], [1.0, 1.1], [1.93, 2.06]],
   strikes: [[0.53, T1], [1.1, T2], [2.29, T3]],
   carry: rampageCarry,
+  slam: RAMPAGE_HITS[2],
   keys: [
     // READY
     { t: 0, p: {} },
@@ -367,10 +373,10 @@ function footRound(p: number, l: number, high: number, reach: number, stance: nu
   const e = smooth(k);
   return { at: [-reach / 2 + reach * e + 1 - Math.sin(Math.PI * k) * reach * 0.12, l, 4 + Math.pow(Math.sin(Math.PI * k), 0.8) * high], toe: k < 0.25 ? 0.4 * (1 - k / 0.25) : 0 };
 }
-function walkPose(t: number): BrPose {
-  const ph = (((t / WALK_T) % 1) + 1) % 1;
-  const R = footRound(ph, -11.5, 7, STEP, 0.5);
-  const Lf = footRound(ph + 0.5, 12, 7, STEP, 0.5);
+function walkPose(t: number, T = WALK_T, step = STEP): BrPose {
+  const ph = (((t / T) % 1) + 1) % 1;
+  const R = footRound(ph, -11.5, 7, step, 0.5);
+  const Lf = footRound(ph + 0.5, 12, 7, step, 0.5);
   const right = ph < 0.5;
   const k2 = (ph % 0.5) / 0.5;
   const c2 = Math.cos(2 * Math.PI * ph);
@@ -395,7 +401,7 @@ function walkPose(t: number): BrPose {
     swing: [-5 - 1.5 * Math.cos(4 * Math.PI * ph), -sideways * 2, 0],
   };
 }
-export const BR_WALK: BrClip = { long: WALK_T, frames: 12, fps: 20, loop: true, keys: [{ t: 0, p: {} }], fn: walkPose, carry: (t) => WALK_V * t };
+export const BR_WALK: BrClip = { long: WALK_T, frames: 12, fps: 20, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => walkPose(t), carry: (t) => WALK_V * t };
 
 // =================================================================================================
 // HIS BULL RUSH. THE REAL ACTION: a bull pawing the ground before it charges (its head down, a forefoot scraping back), then a
@@ -505,6 +511,54 @@ export const BR_DIE: BrClip = {
     { t: 0.96, e: 'in', p: { fall: 85, eyes: 0.1 } },
     { t: 21 / 20, p: { fall: 85, eyes: 0, rimless: true } },
   ],
+};
+
+// =================================================================================================
+// THE BRUTES' LEADER (figure `chieftain`: a pack's leader on floors 3 and 4; defs.ts, his blow a fifth slower and heavier than his
+// trolls'). His stand, his walk and his death are theirs, at his size and his own pace (1.6 tiles a second; his lengths a size up,
+// CHIEF_K, so the ground under him goes by at his pace over his own size). His blow, the game's `attack` (43 frames at 30 a second,
+// struck at 31/30 s: defs.ts windup 1.03): THE REAL ACTION, a woodsman's overhead blow with a maul onto a stump, two-handed: the club
+// lifted off his shoulder in both hands and up over his head, cocked back, held with a roar (the warning), brought over and down,
+// its head driven into the floor before him; the weight of it carried down into his knees; the club heaved out and laid back on his
+// shoulder.
+
+const CH_WALK_V = (1.6 * TILE3) / CHIEF_K;
+const CH_WALK_T = 0.8;
+const CH_SLAM = 31 / 30;
+export const CH_ATTACK: BrClip = {
+  long: 42 / 30,
+  frames: 43,
+  fps: 30,
+  holds: [[0.5, 0.86]],
+  strikes: [[0.96, CH_SLAM]],
+  slam: CH_SLAM,
+  chief: true,
+  keys: [
+    { t: 0, p: {} },
+    // (lifted off his shoulder in both hands)
+    { t: 0.2, p: { twist: -10, lean: 10, handR: [8, -10, 56], club: norm([0.291, 0.031, 0.956]), twoHand: 0.6, handL: [10, 2, 48], headUp: 18, jaw: 0.3 } },
+    // (up over his head and cocked back, his head thrown back in a roar; held)
+    { t: 0.42, p: { twist: 0, lean: -10, hip: [0, 0, -2], handR: [-1, -1, 68], club: norm([-0.55, 0.05, 0.83]), twoHand: 1, headUp: 34, jaw: 1, fist: 1 } },
+    { t: 0.62, p: { lean: -13, headUp: 38, hip: [0, 0, -3] } },
+    { t: 0.86, p: { lean: -8, headUp: 26, jaw: 0.8, hip: [0, 0, -4], handR: [-3, -1, 66], club: norm([-0.68, 0.05, 0.73]) } },
+    // (brought over his head)
+    { t: 0.96, p: { lean: 12, headUp: 16, handR: [12, -1, 66], club: norm([0.62, 0, 0.78]) } },
+    // SLAM: two frames: the club's head driven into the floor before him, his weight down into his knees
+    { t: CH_SLAM, e: 'lin', p: { hip: [3, 0, -9], lean: 40, headUp: 2, jaw: 1, handR: [30, -1, 20], club: norm([0.84, 0, -0.55]) } },
+    { t: 1.1, e: 'out', p: { hip: [3, 0, -10], lean: 42, handR: [29.5, -1, 19] } },
+    // (heaved out, swung up and back onto his shoulder)
+    { t: 1.19, p: { hip: [2, 0, -4], lean: 24, headUp: 10, jaw: 0.4, handR: [21, -6, 36], club: norm([0.94, -0.05, 0.34]), twoHand: 0.6, handL: [16, 8, 30] } },
+    { t: 1.29, p: { hip: [1, 0, -1], lean: 18, twoHand: 0, handR: [12, -15, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
+    { t: 42 / 30, p: { hip: [0, 0, 0], lean: 18, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0 } },
+  ],
+};
+export const CH_CLIPS: Record<string, BrClip> = {
+  idle: { ...BR_IDLE, chief: true },
+  walk: { long: CH_WALK_T, frames: 16, fps: 20, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => walkPose(t, CH_WALK_T, (CH_WALK_V * CH_WALK_T) / 2), carry: (t) => CH_WALK_V * t, chief: true },
+  attack: CH_ATTACK,
+  die: { ...BR_DIE, chief: true },
+  // (his old pictures' second blow, which the game no longer plays: his blow again)
+  swing: CH_ATTACK,
 };
 
 export const BR_CLIPS: Record<string, BrClip> = { idle: BR_IDLE, walk: BR_WALK, attack: BR_RAMPAGE, die: BR_DIE, chargeWind: BR_CHARGE_WIND, charge: BR_CHARGE, chargeStop: BR_CHARGE_STOP };
