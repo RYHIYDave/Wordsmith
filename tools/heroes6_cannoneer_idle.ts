@@ -1,14 +1,14 @@
-// THE HARBOUR BRUTE'S STANCE AND WALK, PAINTED TO FILES (heroes6, 11 Dec 2026): every frame of his stance (90) and of his walk
-// (40) from in front and from behind (truly turned, +90°, as the Brawler is), each a PNG of the painter's own pixels on the
+// THE HARBOUR BRUTE'S STANCE, WALK AND RUN, PAINTED TO FILES (heroes6, 11 Dec 2026): every frame of his stance (90), his walk
+// (28) and his run (20) from in front and from behind (truly turned, +90°, as the Brawler is), each a PNG of the painter's own pixels on the
 // Brawler's canvas, the cyan smoke out of the bore laid in where it is not behind him; and the Brawler (the Veteran, as the
 // game has him: dev/veteran_moves.ts) standing (60) and running (16), for the measure. tools/heroes6_cannoneer_films.py makes
 // the films and the strip of them.
-//   npx tsx tools/heroes6_cannoneer_idle.ts <out dir> [idle,walk,brawler]
+//   npx tsx tools/heroes6_cannoneer_idle.ts <out dir> [idle,walk,run,brawler]
 import fs from 'node:fs';
 import path from 'node:path';
 import { encodePng } from './png.mjs';
 import { BRUTE_CANVAS, sculptBrute } from '../src/dev/heroes6/sculpt_cannoneer';
-import { IDLE_LONG, WALK_LONG, WALK_PACE, idleAt, smokeAt, walkAt } from '../src/dev/heroes6/cannoneer_moves';
+import { IDLE_LONG, RUN, WALK, idleAt, runAt, smokeAt, walkAt } from '../src/dev/heroes6/cannoneer_moves';
 import type { Puff } from '../src/dev/heroes6/cannoneer_moves';
 import { draw } from '../src/dev/sculpt';
 import type { Drawn } from '../src/dev/sculpt';
@@ -17,7 +17,7 @@ import { VET_RUN, VET_STAND, spinAt, vetAt } from '../src/dev/veteran_moves';
 import { paintVeteran } from '../src/dev/sculpt_veteran';
 
 const out = process.argv[2] ?? 'shots/heroes6/cannoneer_idle';
-const only = new Set((process.argv[3] ?? 'idle,walk,brawler').split(','));
+const only = new Set((process.argv[3] ?? 'idle,walk,run,brawler').split(','));
 const save = (dir: string, i: number, px: { w: number; h: number; d: Uint8ClampedArray }): void => {
   fs.mkdirSync(path.join(out, dir), { recursive: true });
   fs.writeFileSync(path.join(out, dir, `f${String(i).padStart(3, '0')}.png`), encodePng(px.w, px.h, px.d));
@@ -82,7 +82,8 @@ function brute(dir: string, n: number, frame: (f: number) => ReturnType<typeof i
 }
 
 if (only.has('idle')) brute('idle', IDLE_LONG, idleAt, smokeAt);
-if (only.has('walk')) brute('walk', WALK_LONG, walkAt);
+if (only.has('walk')) brute('walk', WALK.long, walkAt);
+if (only.has('run')) brute('run', RUN.long, runAt);
 if (only.has('brawler')) {
   for (const m of [VET_STAND, VET_RUN]) {
     for (const [view, turn] of VIEWS) {
@@ -91,4 +92,4 @@ if (only.has('brawler')) {
     }
   }
 }
-fs.writeFileSync(path.join(out, 'films.json'), JSON.stringify({ idle: IDLE_LONG, walk: WALK_LONG, walkPace: WALK_PACE, brawlerStand: VET_STAND.long, brawlerRun: VET_RUN.long, brawlerPace: 4.6, fps: 30 }));
+fs.writeFileSync(path.join(out, 'films.json'), JSON.stringify({ idle: IDLE_LONG, walk: WALK.long, walkPace: WALK.pace, run: RUN.long, runPace: RUN.pace, brawlerStand: VET_STAND.long, brawlerRun: VET_RUN.long, brawlerPace: 4.6, fps: 30 }));

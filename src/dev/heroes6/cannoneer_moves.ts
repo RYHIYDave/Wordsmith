@@ -1,34 +1,35 @@
-// THE CANNONEER MOVING: THE HARBOUR BRUTE'S STANCE AND HIS WALK, AT 30 A SECOND (heroes6, 11 Dec 2026). A MOCK-UP: FILMS FOR
-// THE OWNER; NOTHING OF THE GAME IMPORTS IT.
+// THE CANNONEER MOVING: THE HARBOUR BRUTE STANDING, WALKING AND RUNNING, AT 30 A SECOND (heroes6, 11 Dec 2026). A MOCK-UP:
+// FILMS FOR THE OWNER; NOTHING OF THE GAME IMPORTS IT.
 //
 // His order for the new heroes: “First I want 10 rough sketches of each class.  I'll pick one for each, then they get their
 // idle stance in 30fps.  Then we'll start designing moves and traits”. His pick of the Cannoneer: the Harbour Brute, redrawn,
 // with the cannon carried low (hold C: “Gotta be C”), after “Harbor brute, but he looks really bad.  You gotta fix his arms and
-// get that cannon hold right”. And to every hero, 11 Dec: “The stances, walks, and even bulk and wireframes need to be unique
-// to each character”.
+// get that cannon hold right”. To every hero, 11 Dec: “The stances, walks, and even bulk and wireframes need to be unique to
+// each character”. And of the Cannoneer himself, 11 Dec, asked what he is known by at a glance: “His sheer size”; how he
+// moves: “Heavy but quick”; his nature: “Gruff, loud dockhand (Recommended)”.
 //
-// HIS BODY (dev/heroes6/sculpt_cannoneer.ts BRUTE_BUILD): a barrel built low, short thick legs, long hauling arms, a bull
-// neck, sloped shoulders; his weight sits in his belly and hips, over flat feet set wide. HOW HE MOVES (his rulebook's
-// Movement 2, each its own way): SLOW AND IMMOVABLE. A dock-hand under a load: flat-footed, everything from the hips and the
-// knees, the gun's weight hanging off his arms and dragging behind every move of his body. Never on his toes (that is the
-// Brawler's); never quick but for the snap of a heft.
+// HIS BODY (dev/heroes6/sculpt_cannoneer.ts BRUTE_BUILD): the biggest of the heroes, a barrel, taller and broader than the
+// Brawler; his weight sits low, in his belly and hips. HOW HE MOVES (his rulebook's Movement 2, each its own way): HEAVY BUT
+// QUICK, A CHARGING BULL. All his weight in every move, and every move snapped through, never drifting: he drops into his
+// knees and drives up out of them; he goes hard off the floor and lands hard on it, sinking. Flat-footed and from the hips,
+// never on his toes (that is the Brawler's); a gruff, loud dock-hand, restless with it.
 //
-// THE STANCE (`idleAt`, 90 frames, 3 s): hold C, sunk low, knees bent and out, leaning back against the gun. He breathes
-// deep, twice a round, his chest and shoulders heaving and the gun a beat behind them; his weight rolls slowly from foot to
-// foot. HIS HABIT: HE HEFTS THE CANNON. He sinks into his knees, drives up and snaps the gun up in both fists, elbows bent,
-// shoulders shrugged; it drops back into his hands, heavy, his knees and the gun both dipping past where they rest and
-// coming back; the jolt knocks a puff of the friend's cyan smoke out of the bore (a thin wisp of it rises from the bore all
-// the time, as from a gun that has been fired); then he cracks his neck, one way and the other.
+// THE STANCE (`idleAt`, 90 frames, 3 s): hold C, sunk low, knees bent and out. He breathes hard, three times a round, chest
+// and shoulders heaving, the gun a beat behind. HIS HABIT: HE HEFTS THE CANNON. He drops into his knees and snaps the gun up
+// in both fists in three frames, elbows bent, shoulders shrugged, chin up; slams it back down into his hands in three more,
+// knees and gun dipping past where they rest and bouncing back; the slam knocks a puff of the friend's cyan smoke out of the
+// bore (a thin wisp always curls from it, as from a gun just fired); and he cracks his neck, snap one way, snap the other.
 //
-// THE WALK (`walkAt`, 40 frames, 1.33 s, two steps): A SAILOR'S ROLL. Each foot comes down heel first, flat, and rolls off
-// its ball; it stays where it lands on the floor while the game carries him on (his rulebook's Movement 8). His hips sway out
-// over the foot he stands on and the other hip drops; his whole trunk rolls with them, side to side, as a man's does who has
-// walked decks; his hips turn with his legs and his chest turns back against them, so the gun in his fists stays before him.
-// The gun is hitched up a little to walk (higher than he stands with it, so his thighs swing clear of it), and swings and
-// bobs a beat behind his body.
+// THE WALK (`walkAt`, 28 frames, two steps) AND THE RUN (`runAt`, 20 frames, two strides at the game's hero pace): the same
+// gait made two ways (`gaitAt`). Each foot comes down and stays where it lands while the game carries him on (Movement 8),
+// rolls off its ball and is carried through to land again. WALKING, a dock-hand's rolling stride with drive: leaning into it,
+// his hips swaying out over the foot he stands on, his trunk rolling with them, the gun hitched up and swinging a beat
+// behind. RUNNING, a charging bull: leaning hard into it, head up, each stride a heavy bound, off the floor between strides
+// and landing hard, sinking into the knee; his trunk wrenching side to side, the gun carried high across his belly and
+// pumping with it.
 //
-// Everything is a smooth function round the loop (each `track` a closed curve through its keys), so the round joins with no
-// jump.
+// Everything is a smooth function round the loop (each `track` a closed curve through its keys), so every round joins with
+// no jump.
 
 import { BRUTE_BUILD, CANNON_HOLDS, GUN, gunPt, gunR, holdOf } from './sculpt_cannoneer';
 import type { CannonHold, GunAt } from './sculpt_cannoneer';
@@ -37,18 +38,24 @@ import type { Bones, Skeleton, V3 } from '../../art/skeleton';
 
 /** Frames a second. */
 export const CFPS = 30;
-/** His stance's round, and his walk's (two steps). */
-export const IDLE_LONG = 90;
-export const WALK_LONG = 40;
-/** One tile of the floor in his own measure (art: VET_TILE), and how fast he walks, tiles a second. */
+/** One tile of the floor in his own measure (art: VET_TILE). */
 export const TILE = 32 / Math.sqrt(2 / 3);
-/** (Slow and heavy: under a tile a second. The game carries a hero at 4.6; a walk at that would be a run.) */
-export const WALK_PACE = 0.62;
-/** How far the floor goes by under him a frame, walking (his measure). */
-export const WALK_STEP = (WALK_PACE * TILE) / CFPS;
+/** The game's hero pace, tiles a second (art/moves3.ts GRIP_SPEED): his run's. */
+export const HERO_PACE = 4.6;
+/** His stance's round. */
+export const IDLE_LONG = 90;
 
 const C = CANNON_HOLDS.find((h) => h.id === 'C') as CannonHold;
-const C_AIM = C.aim as V3;
+
+/**
+ * HOW HE CARRIES THE GUN in each (his right fist's place along his chest, from his shoulder, and the way the gun points): hold C
+ * standing; hitched up to walk; high across his belly to run. Each found by measure so that his left fist is truly on the loop
+ * with its elbow soft and his arms and legs stay clear of the gun in every frame (tools/heroes6_cannoneer_checks.ts).
+ */
+export const CARRY: Record<'walk' | 'run', { rhx: number; rhy: number; rhz: number; re: number; aim: V3 }> = {
+  walk: { rhx: 8, rhy: 6, rhz: -15, re: 6, aim: [0.93, 0.15, -0.12] },
+  run: { rhx: 8, rhy: 4.5, rhz: -10, re: 10, aim: [0.93, 0.3, -0.22] },
+};
 
 /**
  * A CLOSED CURVE THROUGH KEYS (frame, value) round a loop of `n` frames: a Catmull-Rom spline, so it passes through every key
@@ -89,68 +96,111 @@ const D2R = Math.PI / 180;
 // ---------------------------------------------------------------------------------------------
 // THE STANCE
 
-/** HIS HEFT (frames of the round): sinks 38-47, drives up 47-52, holds 52-56, drops 56-60, dips past and comes back 60-78. */
+/**
+ * HIS HEFT, snapped (frames of the round): he drops into his knees 34-44; snaps the gun up 44-47; holds it 47-50; slams it down
+ * 50-53; dips past, bounces and settles 53-66; cracks his neck 66-86.
+ */
 const HEFT = {
-  pz: [[0, 0], [36, 0], [44, -1.5], [48, -2.1], [52, 1.0], [56, 0.9], [60, -2.0], [65, -0.2], [70, -0.8], [78, 0], [88, 0]] as const,
-  rhz: [[0, 0], [36, 0], [44, -0.2], [48, -0.4], [52, 5.6], [56, 5.8], [60, -0.5], [65, 0.6], [70, -0.25], [78, 0], [88, 0]] as const,
-  rhx: [[0, 0], [36, 0], [44, 0.9], [48, 1.4], [52, -1.4], [56, -1.4], [60, 0.3], [66, 0], [88, 0]] as const,
-  bend: [[0, 0], [36, 0], [44, 3.5], [48, 5], [52, -9], [56, -9], [60, 4], [65, -1], [70, 1], [78, 0], [88, 0]] as const,
-  shrug: [[0, 0], [36, 0], [48, 0], [52, 0.42], [56, 0.44], [60, 0.04], [66, 0], [88, 0]] as const,
-  // (the muzzle: dips as he sinks, comes up level as it is hefted, drops past and swings back)
-  aimZ: [[0, 0], [36, 0], [48, -0.06], [52, 0.16], [56, 0.16], [60, -0.1], [64, 0.04], [69, -0.014], [76, 0], [88, 0]] as const,
-  faceUp: [[0, 0], [36, 0], [48, -4], [52, 6], [56, 6], [60, -5], [66, 0], [88, 0]] as const,
-  // (his neck cracked, one way and the other, as the gun settles)
-  faceTilt: [[0, 0], [64, 0], [70, 10], [75, 10], [80, -8], [84, -8], [89, 0]] as const,
+  pz: [[0, 0], [34, 0], [40, -1.8], [44, -2.6], [47, 1.3], [50, 1.1], [53, -2.6], [56, -0.1], [60, -0.8], [66, 0], [88, 0]] as const,
+  rhz: [[0, 0], [34, 0], [40, -0.3], [44, -0.5], [47, 6.4], [50, 6.6], [53, -0.6], [56, 0.9], [60, -0.2], [66, 0], [88, 0]] as const,
+  rhx: [[0, 0], [34, 0], [40, 0.9], [44, 1.4], [47, -1.6], [50, -1.6], [53, 0.4], [58, 0], [88, 0]] as const,
+  bend: [[0, 0], [34, 0], [40, 3.5], [44, 5.5], [47, -10], [50, -10], [53, 5], [56, -1.5], [60, 1], [66, 0], [88, 0]] as const,
+  shrug: [[0, 0], [34, 0], [44, 0], [47, 0.46], [50, 0.48], [53, 0.04], [58, 0], [88, 0]] as const,
+  // (the muzzle: dips as he sinks, comes up level as it is hefted, slams down past and swings back)
+  aimZ: [[0, 0], [34, 0], [44, -0.06], [47, 0.18], [50, 0.18], [53, -0.12], [56, 0.05], [60, -0.015], [65, 0], [88, 0]] as const,
+  faceUp: [[0, 0], [34, 0], [44, -5], [47, 8], [50, 8], [53, -6], [58, 0], [88, 0]] as const,
+  // (his neck cracked: snapped one way, held, snapped the other, held, and straight)
+  faceTilt: [[0, 0], [66, 0], [69, 12], [72, 12], [75, -10], [79, -10], [85, 0]] as const,
+  faceTurn: [[0, 0], [66, 0], [69, -5], [72, -5], [75, 6], [79, 6], [85, 0]] as const,
 };
 
 /**
- * HIM STANDING at a frame of the round (0..89, fractions too): hold C, his breath, his weight rolled foot to foot, his heft.
+ * HIM STANDING at a frame of the round (0..89, fractions too): hold C, his hard breathing, his weight shifted foot to foot, his
+ * heft.
  */
 export function idleAt(f: number): CannonFrame {
   const n = IDLE_LONG;
   const th = (f / n) * TAU;
-  // two deep breaths a round (0 out, 1 in); the gun a beat behind the chest
-  const br = 0.5 - 0.5 * Math.cos(th * 2);
-  const brLag = 0.5 - 0.5 * Math.cos(th * 2 - 0.9);
+  // three hard breaths a round (0 out, 1 in): quick in, slow out; the gun a beat behind the chest
+  const ph = ((((f / n) * 3) % 1) + 1) % 1;
+  const br = ph < 0.35 ? 0.5 - 0.5 * Math.cos((ph / 0.35) * Math.PI) : 0.5 + 0.5 * Math.cos(((ph - 0.35) / 0.65) * Math.PI);
+  const ph2 = ((((f - 3) / n) * 3 % 1) + 1) % 1;
+  const brLag = ph2 < 0.35 ? 0.5 - 0.5 * Math.cos((ph2 / 0.35) * Math.PI) : 0.5 + 0.5 * Math.cos(((ph2 - 0.35) / 0.65) * Math.PI);
   const tr = (k: keyof typeof HEFT): number => track(f, HEFT[k], n);
   const b = C.bones;
+  // (his weight shifted onto one foot and the other: quick across, then held)
+  const shift = Math.tanh(2.2 * Math.sin(th)) / Math.tanh(2.2);
   const bones: Partial<Bones> = {
     ...b,
-    pz: (b.pz as number) + 0.45 * br + tr('pz'),
-    py: 0.7 * Math.sin(th),
-    roll: 1.6 * Math.sin(th),
-    side: -1.0 * Math.sin(th),
-    yaw: (b.yaw as number) + 1.5 * Math.sin(th + 0.6),
-    bend: (b.bend as number) - 1.6 * br + tr('bend'),
-    hunch: 2 - 2.2 * br,
-    shrug: 0.12 + 0.12 * br + tr('shrug'),
-    faceUp: (b.faceUp as number) + 2 * br + tr('faceUp'),
-    faceTilt: tr('faceTilt') - 1.2 * Math.sin(th),
-    faceTurn: (b.faceTurn as number) + 3 * Math.sin(th + 0.3),
-    // (his knees take his weight as it rolls onto each foot)
-    lk: (b.lk as number) + 2 * Math.sin(th),
-    rk: (b.rk as number) + 2 * Math.sin(th),
+    pz: (b.pz as number) + 0.55 * br + tr('pz'),
+    py: 0.9 * shift,
+    roll: 2.2 * shift,
+    side: -1.3 * shift,
+    yaw: (b.yaw as number) + 2 * Math.sin(th + 0.6),
+    bend: (b.bend as number) - 2.2 * br + tr('bend'),
+    hunch: 2 - 2.8 * br,
+    shrug: 0.12 + 0.16 * br + tr('shrug'),
+    faceUp: (b.faceUp as number) + 2.5 * br + tr('faceUp'),
+    faceTilt: tr('faceTilt') - 1.5 * shift,
+    faceTurn: (b.faceTurn as number) + 3 * Math.sin(th + 0.3) + tr('faceTurn'),
+    // (his knees take his weight as it goes onto each foot)
+    lk: (b.lk as number) + 2.5 * shift,
+    rk: (b.rk as number) + 2.5 * shift,
     rhx: (b.rhx as number) + tr('rhx'),
-    rhz: (b.rhz as number) - 0.55 * brLag + 0.35 * br + tr('rhz'),
+    rhz: (b.rhz as number) - 0.6 * brLag + 0.35 * br + tr('rhz'),
   };
-  const aim: V3 = norm([C_AIM[0], C_AIM[1] + 0.03 * Math.sin(th - 0.8), C_AIM[2] + tr('aimZ') - 0.025 * brLag]);
+  const A = C.aim as V3;
+  const aim: V3 = norm([A[0], A[1] + 0.03 * Math.sin(th - 0.8), A[2] + tr('aimZ') - 0.03 * brLag]);
   return { hold: { ...C, id: 'C-idle', bones, aim } };
 }
 
 // ---------------------------------------------------------------------------------------------
-// THE WALK
+// THE WALK AND THE RUN
 
-/** Each foot is on the floor this share of the round (a heavy walk: long on the floor, both feet down between steps). */
-const ON = 0.62;
-/** How far a foot goes back under him as it stands on the floor: the floor going by, frame for frame. */
-const STRIDE = WALK_STEP * ON * WALK_LONG;
-/** His feet set wide, turned out (a sailor's base), and how high a foot is carried (a heavy man's: low). */
-const WIDE = 1.6;
-const TOE_OUT = 11;
-const LIFT = 3.4;
-/** The foot tipped at the heel's strike (toes up) and at the toes' push off (heel up), degrees. */
-const STRIKE = -16;
-const PUSH = 30;
+/** A gait of his: how long a round (two steps), how fast, how each foot goes, and how his body and the gun go with them. */
+export interface Gait {
+  id: 'walk' | 'run';
+  long: number;
+  /** Tiles a second. */
+  pace: number;
+  /** The share of the round each foot is on the floor (over a half: both down between steps; under: both off). */
+  on: number;
+  /** Feet set out wider, and turned out (degrees); how high a foot is carried; tipped at the strike (toes up) and the push. */
+  wide: number;
+  toeOut: number;
+  lift: number;
+  strike: number;
+  push: number;
+  /** How much a landing foot paws back to meet the floor's speed (0 none, 1 all of it). */
+  paw: number;
+  /** His bones as he goes (the carry of the gun laid over them: CARRY). */
+  bones: Partial<Bones>;
+  /** His hips: how far they rise and sink (and where in a step they are lowest), sway out over the foot down, roll. */
+  bob: number;
+  low: number;
+  sway: number;
+  roll: number;
+  /** His hips turned with his legs, his chest turned back against them; the gun's bob and swing a beat behind. */
+  yaw: number;
+  twist: number;
+  gunBob: number;
+  gunSwing: number;
+}
+
+export const WALK: Gait = {
+  id: 'walk', long: 28, pace: 1.25, on: 0.56, wide: 1.8, toeOut: 11, lift: 4.6, strike: -14, push: 32, paw: 0.35,
+  bones: { ...C.bones, pz: -3.9, yaw: -8, twist: 0, pitch: 3, bend: 1, hunch: 4, shrug: 0.18, faceTurn: -4, faceUp: 5, lk: 14, rk: -16 },
+  bob: 1.0, low: 0.1, sway: 2.2, roll: 6.5, yaw: 7, twist: 6, gunBob: 0.8, gunSwing: 0.1,
+};
+export const RUN: Gait = {
+  id: 'run', long: 20, pace: HERO_PACE, on: 0.25, wide: 0.6, toeOut: 6, lift: 9.5, strike: -6, push: 36, paw: 0.25,
+  bones: { ...C.bones, pz: -3.6, yaw: -6, twist: 0, pitch: 11, bend: 5, hunch: 5, shrug: 0.24, faceTurn: -2, faceUp: 14, lk: 8, rk: -10 },
+  bob: 1.7, low: 0.22, sway: 1.4, roll: 5, yaw: 10, twist: 9, gunBob: 1.4, gunSwing: 0.12,
+};
+export const WALK_LONG = WALK.long;
+export const RUN_LONG = RUN.long;
+/** How far the floor goes by under him a frame (his measure). */
+export const stepOf = (g: Gait): number => (g.pace * TILE) / CFPS;
 
 /**
  * THE ANKLE THAT PUTS A FOOT FLAT AT `x` (along his forward, measured from where it is standing), TIPPED `p` degrees about the
@@ -169,86 +219,81 @@ function rolled(x: number, p: number): { x: number; z: number } {
   const [bx, bz] = tip(B.ball, -B.ankle);
   return { x: x + B.ball - bx, z: -B.ankle - bz };
 }
-
-/** One foot, `u` of the way through its own round (0: its heel strikes): its ankle (forward, up) and how it is tipped. */
-function footAt(u: number): { x: number; z: number; p: number } {
-  const w = ((u % 1) + 1) % 1;
-  if (w <= ON) {
-    // ON THE FLOOR: going back under him at the floor's own speed; heel down, flat, rolled up onto its ball
-    const x = STRIDE / 2 - STRIDE * (w / ON);
-    const k = w / ON;
-    const p = k < 0.14 ? STRIKE * (1 - smooth(k / 0.14)) : k > 0.62 ? PUSH * smooth((k - 0.62) / 0.38) : 0;
-    const a = rolled(x, p);
-    return { x: a.x, z: a.z, p };
-  }
-  // IN THE AIR: from where it pushed off to where its heel strikes next, leaving and landing at the floor's own speed
-  const s = (w - ON) / (1 - ON);
-  const from = rolled(-STRIDE / 2, PUSH);
-  const to = rolled(STRIDE / 2, STRIKE);
-  const T = (1 - ON) * WALK_LONG;
-  const v = -WALK_STEP * T;
-  const h00 = 2 * s ** 3 - 3 * s ** 2 + 1;
-  const h10 = s ** 3 - 2 * s ** 2 + s;
-  const h01 = -2 * s ** 3 + 3 * s ** 2;
-  const h11 = s ** 3 - s ** 2;
-  const x = h00 * from.x + h10 * v * 0.35 + h01 * to.x + h11 * v * 0.35;
-  const z = from.z * (1 - s) + to.z * s + LIFT * Math.sin(Math.PI * Math.pow(s, 0.85));
-  // (the toes come down from their push, level through the swing, and up for the heel's strike)
-  const p = s < 0.45 ? PUSH * (1 - smooth(s / 0.45)) + 0 : STRIKE * smooth((s - 0.45) / 0.55);
-  return { x, z, p };
-}
 const smooth = (k: number): number => {
   const c = Math.max(0, Math.min(1, k));
   return c * c * (3 - 2 * c);
 };
 
-/** HIS WALK STANCE: hold C hitched up to walk, his body turned to go where he faces, his knees out. */
-const WALK_BONES: Partial<Bones> = {
-  ...C.bones,
-  pz: -3.0, yaw: -8, twist: 0, pitch: -4, bend: -3, hunch: 3, shrug: 0.16, faceTurn: -4, faceUp: 4,
-  lk: 14, rk: -16, lft: TOE_OUT, rft: -TOE_OUT, lfy: WIDE, rfy: -WIDE,
-  // (the gun carried higher and further out to walk, elbows bent: his thighs swing clear of it)
-  rhIn: 0, rhx: 6.4, rhy: 6.0, rhz: -15.5, re: 6,
-};
-const WALK_AIM: V3 = norm([0.95, 0.02, -0.2]);
+/** One foot, `u` of the way through its own round (0: it strikes the floor): its ankle (forward, up) and how it is tipped. */
+function footAt(g: Gait, u: number): { x: number; z: number; p: number } {
+  const w = ((u % 1) + 1) % 1;
+  const step = stepOf(g);
+  const S = step * g.on * g.long;
+  if (w <= g.on) {
+    // ON THE FLOOR: going back under him at the floor's own speed; struck, flat, rolled up onto its ball
+    const k = w / g.on;
+    const x = S / 2 - S * k;
+    const p = k < 0.14 ? g.strike * (1 - smooth(k / 0.14)) : k > 0.6 ? g.push * smooth((k - 0.6) / 0.4) : 0;
+    const a = rolled(x, p);
+    return { x: a.x, z: a.z, p };
+  }
+  // IN THE AIR: from where it pushed off to where it strikes next, pawing back to meet the floor as it comes down
+  const s = (w - g.on) / (1 - g.on);
+  const from = rolled(-S / 2, g.push);
+  const to = rolled(S / 2, g.strike);
+  const T = (1 - g.on) * g.long;
+  const v = -step * T * g.paw;
+  const h00 = 2 * s ** 3 - 3 * s ** 2 + 1;
+  const h10 = s ** 3 - 2 * s ** 2 + s;
+  const h01 = -2 * s ** 3 + 3 * s ** 2;
+  const h11 = s ** 3 - s ** 2;
+  const x = h00 * from.x + h10 * v + h01 * to.x + h11 * v;
+  // (carried up highest early, the heel kicked up behind, and brought down to the floor)
+  const z = from.z * (1 - s) + to.z * s + g.lift * Math.sin(Math.PI * Math.pow(s, 0.75));
+  const p = s < 0.45 ? g.push * (1 - smooth(s / 0.45)) : g.strike * smooth((s - 0.45) / 0.55);
+  return { x, z, p };
+}
 
-/** HIM WALKING at a frame of the round (0..39). */
-export function walkAt(f: number): CannonFrame {
-  const n = WALK_LONG;
+/** HIM GOING (walking or running) at a frame of the gait's round. */
+export function gaitAt(g: Gait, f: number): CannonFrame {
+  const n = g.long;
   const u = f / n;
   const th = u * TAU;
-  const L = footAt(u);
-  const R = footAt(u + 0.5);
-  // a step's own phase (0 at each heel's strike)
+  const L = footAt(g, u);
+  const R = footAt(g, u + 0.5);
+  // a step's own phase (0 at each foot's strike)
   const st = (u * 2) % 1;
-  const b = WALK_BONES;
-  // (lowest just after a heel strikes, as he takes his weight onto it; highest as he goes over the foot)
-  const bob = -Math.cos(TAU * (st - 0.1));
-  // (his weight over the foot he stands on: the left from its strike at 0 to its push at ON)
+  const b = g.bones;
+  const carry = CARRY[g.id];
+  // (his hips lowest as he takes his weight on the foot that struck, highest as he goes over it, or flies off it)
+  const bob = -Math.cos(TAU * (st - g.low));
+  // (his weight out over the foot he stands on: the left from its strike at 0)
   const sway = Math.sin(th - 0.35);
   const bones: Partial<Bones> = {
     ...b,
-    pz: (b.pz as number) + 0.85 * bob,
-    py: 2.2 * sway,
-    roll: 6.5 * sway,
-    side: -2.8 * sway,
-    yaw: (b.yaw as number) - 6 * Math.cos(th),
-    twist: 5 * Math.cos(th),
+    pz: (b.pz as number) + g.bob * bob,
+    py: g.sway * sway,
+    roll: g.roll * sway,
+    side: -0.45 * g.roll * sway,
+    yaw: (b.yaw as number) - g.yaw * Math.cos(th),
+    twist: g.twist * Math.cos(th),
     bend: (b.bend as number) + 1.2 * bob,
-    faceTilt: -3.5 * sway,
+    faceTilt: -0.55 * g.roll * sway,
     faceUp: (b.faceUp as number) - 0.8 * bob,
-    lfx: L.x, lfz: L.z, lfp: L.p,
-    rfx: R.x, rfz: R.z, rfp: R.p,
-    // (his knees bend more as his foot is carried)
+    lfx: L.x, lfz: L.z, lfp: L.p, lfy: g.wide, lft: g.toeOut,
+    rfx: R.x, rfz: R.z, rfp: R.p, rfy: -g.wide, rft: -g.toeOut,
+    // (each knee bends more as its foot is carried)
     lk: (b.lk as number) + 4 * Math.max(0, -Math.cos(th)),
     rk: (b.rk as number) - 4 * Math.max(0, Math.cos(th)),
-    // the gun bobs and swings a beat behind his body
-    rhz: (b.rhz as number) + 0.7 * -Math.cos(TAU * (st - 0.32)),
-    rhy: (b.rhy as number) + 0.5 * Math.sin(th - 1.3),
+    // the gun, carried as he carries it going, bobs and swings a beat behind his body
+    rhIn: 0, rhx: carry.rhx, rhy: carry.rhy + 0.5 * Math.sin(th - 1.3), rhz: carry.rhz + g.gunBob * -Math.cos(TAU * (st - g.low - 0.22)), re: carry.re,
   };
-  const aim: V3 = norm([WALK_AIM[0], WALK_AIM[1] + 0.1 * Math.sin(th - 1.4), WALK_AIM[2] + 0.04 * Math.cos(TAU * (st - 0.35))]);
-  return { hold: { ...C, id: 'C-walk', bones, aim } };
+  const A = carry.aim;
+  const aim: V3 = norm([A[0], A[1] + g.gunSwing * Math.sin(th - 1.4), A[2] + 0.04 * Math.cos(TAU * (st - g.low - 0.25))]);
+  return { hold: { ...C, id: `C-${g.id}`, bones, aim } };
 }
+export const walkAt = (f: number): CannonFrame => gaitAt(WALK, f);
+export const runAt = (f: number): CannonFrame => gaitAt(RUN, f);
 
 // ---------------------------------------------------------------------------------------------
 // THE CYAN SMOKE OUT OF THE BORE
@@ -277,8 +322,8 @@ function muzzleOf(f: number): { m: V3; P: V3 } {
  * THE SMOKE at a frame of the stance. A THIN WISP always curling up out of the bore, as from a gun that has been fired: a
  * ribbon of small puffs let go every two frames, each rising from where the muzzle was when it was let go, swaying as it
  * goes (the sway's phase turning slowly round the loop, so the ribbon waves), thinning out and gone in 26 frames. And THE
- * PUFF THE HEFT'S JOLT KNOCKS OUT OF IT as the gun drops into his hands (frame 59): a burst of bigger puffs thrown out of the
- * bore and rolling up, gone by frame 86.
+ * PUFF THE HEFT'S SLAM KNOCKS OUT OF IT as the gun drops into his hands (frame 53): a burst of bigger puffs thrown out of the
+ * bore and rolling up, gone by frame 80.
  */
 export function smokeAt(f: number): Puff[] {
   const n = IDLE_LONG;
@@ -297,8 +342,8 @@ export function smokeAt(f: number): Puff[] {
     out.push({ p, r: r0 + (r1 - r0) * Math.sqrt(k), gone: k, glow });
   };
   for (let b = 0; b < n; b += 2) add1(b, 26, 1.1, 2.0, 0.34, 0.9, 2.3, (b / n) * TAU * 3, 0);
-  // (the heft's puff, jolted out of the bore as the gun drops into his hands)
-  for (let j = 0; j < 8; j++) add1(59 + j, 27 - j, 2.0 - j * 0.1, 4.8 - j * 0.3, 0.62 + j * 0.03, 4.4 - j * 0.45, 1.7, j * 1.3, 1);
+  // (the heft's puff, knocked out of the bore as he slams the gun down into his hands)
+  for (let j = 0; j < 8; j++) add1(53 + j, 27 - j, 2.0 - j * 0.1, 4.8 - j * 0.3, 0.62 + j * 0.03, 4.4 - j * 0.45, 1.7, j * 1.3, 1);
   return out;
 }
 

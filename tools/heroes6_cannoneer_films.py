@@ -9,6 +9,8 @@ Writes, in <out dir>:
   cannoneer_idle_frames.png a strip of 8 frames of it, both views
   cannoneer_walk.gif        his walk, both views, four times the game's size, the floor going by under him
   cannoneer_walk_game.gif   at the game's own size (and three times it) beside the Brawler's own run, the floor going by
+  cannoneer_run.gif         his run at the game's hero pace, both views, four times the game's size
+  cannoneer_run_game.gif    at the game's own size (and three times it) beside the Brawler's own run, both at the hero pace
 
 THE FLOOR as the Godot game lays it (godot/assets/floor1, a tile 64 x 32 picture pixels), the friend's pool of cyan light
 behind each hero and a soft shadow under him, as on his sheet (tools/heroes6_cannoneer_sheet.py). WALKING, the floor goes by
@@ -105,9 +107,10 @@ def scene(figs, w, h, feet_y, gap, shifts, dark=True):
     """Figures (each on the Brawler's canvas) side by side, each on its own strip of floor moved by its own shift."""
     n = len(figs)
     out = Image.new("RGBA", (w, h), (6, 5, 10, 255))
-    cell = w // n if n > 1 and any(s != (0, 0) for s in shifts) else None
+    # (one floor under them all when they go at one pace, or stand; a floor of his own under each when their paces differ)
+    cell = w // n if n > 1 and any(s != shifts[0] for s in shifts) else None
     if cell is None:
-        out.alpha_composite(floor(w, h))
+        out.alpha_composite(floor(w, h, shifts[0][0], shifts[0][1]))
     for i, fig in enumerate(figs):
         cx = int(w / 2 + (i - (n - 1) / 2) * gap)
         if cell is not None:
@@ -131,8 +134,8 @@ def text(d, xy, s, size=15, bold=False, fill=TEXT):
     d.text(xy, s, font=ImageFont.truetype(FONT_B if bold else FONT, size), fill=fill)
 
 
-def wrap(s, width, size):
-    f = ImageFont.truetype(FONT, size)
+def wrap(s, width, size, bold=False):
+    f = ImageFont.truetype(FONT_B if bold else FONT, size)
     lines, cur = [], ""
     for w in s.split():
         t = (cur + " " + w).strip()
@@ -175,7 +178,7 @@ def save_gif(frames, path):
 # Both views, big
 
 BIG = 4
-CROP = (62, 84, 178, 172)  # (on the Brawler's canvas: round him and the gun's reach, and the smoke over it)
+CROP = (62, 80, 178, 178)  # (on the Brawler's canvas: round him and the gun's reach, and the smoke over it)
 
 
 def shift_of(view, dist):
@@ -219,18 +222,21 @@ def game_film(name, bname, n, bn, step, bstep, cap):
     w, h, feet = 240, 130, 104
     K = 3
     W = w * K + 48
-    H = 40 + h + 34 + h * K + 40
+    caps = wrap(cap, W - 48, 16, True)
+    T = 16 + 22 * len(caps)
+    H = T + h + 34 + h * K + 40
     out = []
     for i in range(L):
         sc = scene([bra[i % bn], can[i % n]], w, h, feet, 70, [shift_of("front", bstep * i), shift_of("front", step * i)])
         im = Image.new("RGBA", (W, H), BG + (255,))
         d = ImageDraw.Draw(im)
-        text(d, (24, 12), cap, 16, True)
-        im.alpha_composite(sc, ((W - w) // 2, 40))
-        text(d, (24, 40 + h + 8), "the same, three times as big, pixel for pixel:", 14, False, DIM)
+        for j, ln in enumerate(caps):
+            text(d, (24, 12 + 22 * j), ln, 16, True)
+        im.alpha_composite(sc, ((W - w) // 2, T))
+        text(d, (24, T + h + 8), "the same, three times as big, pixel for pixel:", 14, False, DIM)
         big = sc.resize((w * K, h * K), Image.NEAREST)
-        im.alpha_composite(big, (24, 40 + h + 34))
-        y = 40 + h + 34 + h * K + 10
+        im.alpha_composite(big, (24, T + h + 34))
+        y = T + h + 34 + h * K + 10
         text(d, (24 + w * K // 2 - 70 * K // 2 - 60, y), "the Brawler", 15, False, DIM)
         text(d, (24 + w * K // 2 + 70 * K // 2 - 50, y), "the Cannoneer", 15, True, CYAN)
         out.append(im)
@@ -238,10 +244,11 @@ def game_film(name, bname, n, bn, step, bstep, cap):
 
 
 step = info["walkPace"] * TILE / 30
+rstep = info["runPace"] * TILE / 30
 bstep = info["brawlerPace"] * TILE / 30
 
 idle_big = big_film("idle", "The Cannoneer standing: 30 frames a second",
-                    "The Harbour Brute, cannon carried low (C). Breathing deep, his weight rolling foot to foot; he hefts the gun, it drops back heavy, cyan smoke knocked from the bore; he cracks his neck.",
+                    "The Harbour Brute, cannon carried low (C). Breathing hard, shifting his weight foot to foot; he drops into his knees and snaps the gun up, slams it back down, cyan smoke knocked from the bore; he cracks his neck.",
                     info["idle"], 0)
 save_gif(idle_big, os.path.join(out_dir, "cannoneer_idle.gif"))
 
@@ -250,18 +257,26 @@ save_gif(game_film("idle", "brawler_stand", info["idle"], info["brawlerStand"], 
          os.path.join(out_dir, "cannoneer_idle_game.gif"))
 
 walk_big = big_film("walk", "The Cannoneer walking: 30 frames a second",
-                    "A sailor's roll, heavy and flat-footed: heel down, roll off the ball, his hips swaying out over each foot; the gun hitched up in both fists, swinging a beat behind.",
+                    "A dock-hand's rolling stride, with drive: leaning into it, heel down and off the ball, his hips swaying out over each foot and his trunk rolling with them; the gun hitched up in both fists, swinging a beat behind.",
                     info["walk"], step)
 save_gif(walk_big, os.path.join(out_dir, "cannoneer_walk.gif"))
 save_gif(game_film("walk", "brawler_run", info["walk"], info["brawlerRun"], step, bstep,
                    "At the game's own size, floor 1: the Brawler's run and the Cannoneer's walk"),
          os.path.join(out_dir, "cannoneer_walk_game.gif"))
 
+run_big = big_film("run", "The Cannoneer running: 30 frames a second, at the game's hero pace",
+                   "A charging bull: leaning hard into it, head up, each stride a heavy bound, off the floor between and landing hard into the knee; his trunk wrenching side to side, the gun high across his belly, pumping.",
+                   info["run"], rstep)
+save_gif(run_big, os.path.join(out_dir, "cannoneer_run.gif"))
+save_gif(game_film("run", "brawler_run", info["run"], info["brawlerRun"], rstep, bstep,
+                   "At the game's own size, floor 1: the Brawler's run and the Cannoneer's, at one pace"),
+         os.path.join(out_dir, "cannoneer_run_game.gif"))
+
 # ---------------------------------------------------------------------------------------------
 # The strip: 8 frames of his stance, both views
 
-PICK = [(0, "breathing out"), (22, "breathing in"), (47, "sinks"), (54, "hefts it up"), (60, "drops it: smoke"), (64, "smoke curls up"),
-        (72, "neck cracked"), (80, "and back")]
+PICK = [(0, "breathing out"), (9, "breathing in"), (43, "drops into his knees"), (48, "snaps it up"), (53, "slams it down: smoke"),
+        (58, "smoke rolls up"), (70, "neck cracked"), (77, "and the other way")]
 fr = {v: load(f"idle_{v}") for v in ("front", "back")}
 cw, ch = CROP[2] - CROP[0], CROP[3] - CROP[1]
 S = 3

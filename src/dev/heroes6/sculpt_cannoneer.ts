@@ -62,30 +62,32 @@ const sh = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, k))];
 // ---------------------------------------------------------------------------------------------
 // His build
 
-/** Floor to crown, standing straight (the frame's: his short neck and sloped shoulders bring his crown down a little more). */
-export const BRUTE_TALL = 56;
+/** Floor to crown, standing straight (the frame's: his short neck and sloped shoulders bring his crown down a little). */
+export const BRUTE_TALL = 64;
 /**
- * A HARBOUR BRUTE: a dock-hand's bulk, broad and deep through the chest and shoulders, a thick waist with a little belly over
- * his belt, short heavy legs, long heavy arms (a docker's, made for hauling), limbs thick with muscle; the head big enough to read.
+ * A HARBOUR BRUTE: a dock-hand's bulk, broad and deep through the chest and shoulders, a thick waist with a belly over his
+ * belt, heavy legs, long heavy arms (a docker's, made for hauling), limbs thick with muscle; the head big enough to read.
  *
- * A BODY OF HIS OWN (the owner's order to every hero, 11 Dec 2026: “The stances, walks, and even bulk and wireframes need to be
- * unique to each character”; his rulebook's Heroes 1, “A body each”). Not the Brawler's (the Veteran: tall, a V of a man, a
- * narrow waist, up on his toes): the Brute is a BARREL, built low. Shorter (56), short thick legs (0.86), long hauling arms
- * (1.16) that hang his fists low, a bull neck (0.72 of a man's) with the head sunk into heavy sloped shoulders (their drop
- * 2.2 times a man's), a deep chest (1.26 deep) running into a thick waist and a belly (waist 1.24, hips 1.14) and a wide-set
- * stance (1.12): HIS WEIGHT SITS LOW, in his belly and hips, over flat feet. The head kept as big on the screen as before.
+ * THE BIGGEST OF THE HEROES (the owner, 11 Dec 2026, asked what he is known by at a glance: “His sheer size”): taller than the
+ * Brawler (the Veteran, 58), and the broadest and heaviest of them all. And A BODY OF HIS OWN (his order to every hero, 11 Dec:
+ * “The stances, walks, and even bulk and wireframes need to be unique to each character”; his rulebook's Heroes 1, “A body
+ * each”), not the Brawler's V of a man on his toes: a BARREL. Shoulders 1.5 wide and sloped (their drop 2.2 times a man's)
+ * round a bull neck (0.72 of a man's) that sinks his head into them; a chest 1.44 round and 1.3 deep running straight down into
+ * a waist and belly nearly as big (1.36) and wide hips (1.2); legs a little short for his height (0.9) and thick as posts; long
+ * hauling arms (1.14); limbs 1.5 thick; his feet set wide (1.15). HIS WEIGHT SITS LOW, in his belly and hips. The head as big
+ * for his height as before (the rulebook's: heads a third bigger than life, and his kept as picked).
  */
 export const BRUTE_BUILD: Build = (() => {
-  const b = buildOf(BRUTE_TALL, 1.69, { shoulders: 1.3, chest: 1.34, depth: 1.26, waist: 1.24, hips: 1.14, legs: 0.86, arms: 1.16, limbs: 1.36, trunk: 1.04, pad: 1.1 });
-  return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.12 };
+  const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
+  return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.15 };
 })();
 /** His hands, how big. */
-const F = 1.15;
+const F = 1.28;
 
 // ---------------------------------------------------------------------------------------------
 // The cannon, in its own measure: `s` along it from the breech's face (toward the muzzle), radii
 
-export const GUN = {
+const GUN_DRAWN = {
   /** Where the knob of the cascabel is, behind the breech, and how big. */
   knobS: -3.6,
   knobR: 1.9,
@@ -107,6 +109,12 @@ export const GUN = {
   loopS1: 10.4,
   loopUp: 2.3,
 };
+/**
+ * THE GUN MADE TO HIS SIZE (11 Dec 2026): he was made the biggest of the heroes, a ninth again as tall and broader, and the gun
+ * with him, every measure of it an eighth bigger, so it is as heavy in his hands as it was drawn.
+ */
+const GUN_K = 1.12;
+export const GUN = Object.fromEntries(Object.entries(GUN_DRAWN).map(([k, v]) => [k, typeof v === 'number' ? v * GUN_K : (v as readonly number[]).map((x) => x * GUN_K)])) as unknown as typeof GUN_DRAWN;
 /** The way the gun lies: its breech's centre, along it toward the muzzle, and its own up. */
 export interface GunAt {
   c: V3;
@@ -179,10 +187,11 @@ export const CANNON_HOLDS: CannonHold[] = [
     id: 'C', name: 'C: carried low',
     line: 'Carried low before his thighs in both fists, the right on the spade grip, the left on the loop; arms long, back leaning, knees bent.',
     // (HIS LEFT FIST TRULY ON THE LOOP, its elbow soft, 11 Dec 2026: measured, the hold as first drawn left his left arm locked
-    // straight and four lengths short of the loop. His right fist a little in toward his middle and the gun pointed more
-    // straight ahead and a little less down bring the loop to his left hand; the gun as low before his thighs as it was.)
-    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.0, rhy: 4.5, rhz: -19.4, re: 0 },
-    bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, -0.05, -0.25],
+    // straight and four lengths short of the loop. On his bigger body, his right fist a little in toward his middle and the gun
+    // pointed a little across him and less down bring the loop to his left hand, its elbow bent in every frame of his stance;
+    // the gun low before his thighs.)
+    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5, rhy: 6.0, rhz: -20, re: 0 },
+    bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, 0.1, -0.18],
   },
 ];
 
