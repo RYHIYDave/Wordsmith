@@ -19,7 +19,7 @@
 ##    their ground before it, the Fleshmancer's bone heaps, the cage up the shaft, the room that locks; floor 8: the second hollow,
 ##    the Cantor in his ground, each stronghold's gate's foot, altar, guards' places and yard, and through its gate its hall from
 ##    where he comes in to where its fight stands, the waypoint; laid in under LAID_MS (open floors); NO CHEST OUT OF REACH; no
-##    monster out of reach. Over the visits at least three layings. How long laying the floor took (the place laid and he set in it).
+##    monster out of reach. Over the visits every laying. How long laying the floor took (the place laid and he set in it).
 ## 4. A FLOOR STAYS THE SAME WHILE HE IS ON IT (each floor): a while on it, the same laying; the save keeps its name with the visit's
 ##    number, and a game brought back onto that floor lays it again, its tiles that laying's.
 ## 5. PICTURES (with --shots): each floor on one of its new layings, from a room on the way: <dir>/floor<N>_new.png.
@@ -36,6 +36,7 @@ const TODAY := {1: "floor1v4", 2: "floor2v3", 3: "floor3v4", 4: "floor4v4", 5: "
 const LAID_MS := 1500
 const VISITS := 6
 const LEAST := 4
+const MOST := 16
 
 var M
 var h
@@ -271,7 +272,10 @@ func run(main, hero, dir: String) -> void:
 		var seen := {}
 		var before := ""
 		var times: Array = []
-		for v in VISITS:
+		# (VISITS at least, and on till every laying has been laid and looked at, MOST at most)
+		var v := -1
+		while v + 1 < MOST and (v + 1 < VISITS or seen.size() < (all[f] as Array).size()):
+			v += 1
 			var ms := await _visit(f)
 			times.append(ms)
 			var where := "floor%d" % f
@@ -539,7 +543,7 @@ func run(main, hero, dir: String) -> void:
 			before = nm
 			if nm != TODAY[f] and not shot_of.has(f):
 				shot_of[f] = nm
-		_line(seen.size() >= 3, "floor %d over %d visits: %d layings (%s); laid in %s ms" % [f, VISITS, seen.size(), str(seen), str(times)])
+		_line(seen.size() == (all[f] as Array).size(), "floor %d over %d visits: all %d layings (%s); laid in %s ms" % [f, v + 1, seen.size(), str(seen), str(times)])
 
 	# 4. THE SAME WHILE HE IS ON IT, AND IN THE SAVE (each floor looked at)
 	for f in floors:
