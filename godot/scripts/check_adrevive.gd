@@ -175,7 +175,8 @@ func _switched_on() -> void:
 	_line(asked and M.get_tree().paused and M._fell_for < 0.0 and M._mini.open == "" and R.up(),
 		"the question up after %.1f s, the game held, the fall not counted, no death screen" % AdRevive.SEEN)
 	var labels := _labels()
-	_line(labels == ["yes", "no"] and not R.has_pass(), "WATCH AD and NO")
+	_line(labels == ["yes", "no"] and not R.has_pass() and R.no_label() == "RESPAWN IN TOWN" and _fits(),
+		"WATCH AD and RESPAWN IN TOWN, his words (\"%s\"), the words within their buttons" % R.no_label())
 	await M._snap("%s/prompt_ad.png" % dir)
 	await _run(0.5)
 	var before := _near()
@@ -262,7 +263,8 @@ func _switched_on() -> void:
 	await _run(0.3)
 	var asked_was: int = ads.asked
 	await _fall_and_ask()
-	_line(R.has_pass() and _labels() == ["yes", "no"], "with the pass: \"Get back up?\", GET UP and NO")
+	_line(R.has_pass() and _labels() == ["yes", "no"] and R.no_label() == "RESPAWN IN TOWN" and _fits(),
+		"with the pass: \"Get back up?\", GET UP and RESPAWN IN TOWN")
 	await M._snap("%s/prompt_pass.png" % dir)
 	R.press("yes")
 	await _run(0.2)
@@ -280,6 +282,7 @@ func _switched_on() -> void:
 	M.hero_mode = "hardcore"
 	await _among_pack()
 	await _fall_and_ask()
+	_line(R.no_label() == "END RUN" and _fits(), "Hardcore: WATCH AD and END RUN (\"%s\")" % R.no_label())
 	await M._snap("%s/prompt_hardcore.png" % dir)
 	R.press("no")
 	await _fall_as_before("Hardcore, NO", "YOU DIED")
@@ -300,6 +303,21 @@ func _switched_on() -> void:
 	M.place = "town"
 	_line(not R.can_offer(), "never in his town")
 	M.place = was_place
+
+
+## (each button's words within it, and both buttons within the question's box, at this screen's size)
+func _fits() -> bool:
+	var PF := preload("res://scripts/pixel_font.gd")
+	var r: Array = R._hits
+	if r.size() != 2:
+		return false
+	var words := ["GET UP" if R.has_pass() else "WATCH AD", R.no_label()]
+	var W: float = floorf(R.size.x / 2.0)
+	for i in 2:
+		var b: Rect2 = r[i][0]
+		if PF.width(words[i], "normal") + 8.0 > b.size.x or b.position.x < 0.0 or b.end.x > W:
+			return false
+	return not r[0][0].intersects(r[1][0])
 
 
 func _labels() -> Array:

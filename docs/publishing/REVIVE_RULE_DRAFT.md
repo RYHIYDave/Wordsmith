@@ -30,7 +30,8 @@ Today:
 
 Drafted:
 
-> - On a floor the hero dies → once per floor, "Watch an ad to get back up?" (with the no-ads pass: "Get back up?")
+> - On a floor the hero dies → once per floor, "Watch an ad to get back up?" (with the no-ads pass: "Get back up?"); its no
+>   button says what no does: RESPAWN IN TOWN, or in Hardcore END RUN
 >   - Yes, and the ad watched: back up on the spot, full life; the monsters near him pushed back; 2 seconds that nothing
 >     can hurt him → the fight goes on.
 >   - No, or the ad not watched → which mode?
@@ -59,7 +60,9 @@ Drafted, after "The shop sells three things: …":
 
 ## What was built (switch off)
 
-- `godot/scripts/ad_revive.gd`: the question, the WATCH AD / GET UP and NO buttons, the burst, the push, the 2-second
+- `godot/scripts/ad_revive.gd`: the question, its WATCH AD (with the pass, GET UP) button and its no button, which says what
+  no does: RESPAWN IN TOWN, or in Hardcore END RUN with "This hero is lost." in red under it (his words, 11 Dec 2026, to the
+  pictures: “Have it say respawn in town or end run in hardcore”); the burst, the push, the 2-second
   shield (a cyan ring at his feet that loses its pieces as it runs down). Off until his yes: `AD_REVIVE` (and `--adrevive=1`
   to try it).
 - The pass, product `no_ads`, $2.99: in the pause panel, as one row, sold only while the revive is switched on. Restore on

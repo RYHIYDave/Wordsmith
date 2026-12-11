@@ -5,8 +5,9 @@
 ## floor (Recommended)"; asked "On Hardcore (a death is the end of the hero), can the ad revive be used?", "Yes". Never on an endless
 ## level (docs/publishing/PLAN.md, not asked again), in his town, in the practice room or in the boss door's fight.
 ##   HOW IT GOES: he falls (hero.gd _fall) and is seen falling a moment (SEEN); then, before anything of the fall is counted or saved
-## (main.gd _fallen), the game is held and the question comes up over it: "Watch an ad to get back up?", WATCH AD and NO (with the
-## pass: "Get back up?", GET UP and NO). WATCH AD: the ad (admob_ads.gd; in the checks a stand-in, fake_ad.gd); watched to its reward,
+## (main.gd _fallen), the game is held and the question comes up over it: "Watch an ad to get back up?", WATCH AD, and for no,
+## RESPAWN IN TOWN (in Hardcore END RUN, a short red "This hero is lost." under it: no_label); with the pass: "Get back up?",
+## GET UP. WATCH AD: the ad (admob_ads.gd; in the checks a stand-in, fake_ad.gd); watched to its reward,
 ## he is up again on the spot with his life full (hero.gd revive), a burst in the friend's cyan throws the monsters near him back,
 ## and for SHIELD seconds nothing can hurt him, shown by a ring of cyan wards at his feet going out one by one. NO, or the ad not
 ## watched (closed early, not loaded, not reachable): the fall goes on exactly as it does without this (main.gd _fallen: YOU FELL or
@@ -215,6 +216,16 @@ func _input(e: InputEvent) -> void:
 			_press(h[1])
 			break
 	get_viewport().set_input_as_handled()
+
+
+## The NO button's words: what saying no does. His words, 11 Dec 2026, to the pictures: “Have it say respawn in town or end run in
+## hardcore”. (Where a Normal fall wakes him in dungeon 1 instead of town, it says so.)
+func no_label() -> String:
+	if main != null and str(main.hero_mode) == "hardcore":
+		return "END RUN"
+	if main != null and main.has_method("wakes_below") and main.wakes_below():
+		return "RESPAWN IN DUNGEON 1"
+	return "RESPAWN IN TOWN"
 
 
 ## A press of the question's buttons ("yes": WATCH AD or GET UP; "no").
@@ -465,9 +476,10 @@ func _draw() -> void:
 	var ask := "Get back up?" if pass_ else "Watch an ad to get back up?"
 	var gives := "No-ads pass: no ad to watch." if pass_ else "Full life, right where you fell."
 	var once := "Once per floor."
-	var after := "No: this hero is lost." if hard else ("No: you wake in dungeon 1." if main.wakes_below() else "No: you wake in town.")
+	var no_label := no_label()
 	var pw := minf(W - 8, 220.0)
-	var ph := 102.0
+	# (Hardcore keeps one short red line under the buttons: END RUN loses the hero)
+	var ph := 102.0 if hard else 94.0
 	var px := floorf((W - pw) / 2.0)
 	var py := maxf(3.0, floorf((H - ph) / 2.0))
 	_rect(0, 0, W, H, Color(P["black"], 0.55))
@@ -488,10 +500,12 @@ func _draw() -> void:
 	y += 7.0
 	_text(once, px + floorf(pw / 2.0), y, T["dim"], {"align": "center", "font": "small"})
 	var bh := 16.0
-	var by := py + ph - bh - 16.0
-	var bw_yes := maxf(84.0, PF.width("WATCH AD", "normal") + 26.0)
-	var bw_no := 46.0
-	var gap := 8.0
+	var by := py + ph - bh - (16.0 if hard else 9.0)
+	# (the two buttons each as wide as its words need and the same, that RESPAWN IN TOWN sits as neatly as WATCH AD)
+	var gap := 6.0
+	var need := maxf(PF.width("WATCH AD", "normal") + 26.0, PF.width(no_label, "normal") + 16.0)
+	var bw_yes := minf(maxf(76.0, need), floorf((pw - 12.0 - gap) / 2.0))
+	var bw_no := bw_yes
 	var bx := px + floorf((pw - bw_yes - gap - bw_no) / 2.0)
 	var yes := Rect2(bx, by, bw_yes, bh)
 	var no := Rect2(bx + bw_yes + gap, by, bw_no, bh)
@@ -501,11 +515,12 @@ func _draw() -> void:
 		_box(yes.position.x, yes.position.y, yes.size.x, yes.size.y, T["bg2"], T["edge"])
 		_text("WAIT...", yes.position.x + floorf(yes.size.x / 2.0), yes.position.y + 5.0, T["dim"], {"align": "center"})
 		_box(no.position.x, no.position.y, no.size.x, no.size.y, T["bg2"], T["edge"])
-		_text("NO", no.position.x + floorf(no.size.x / 2.0), no.position.y + 5.0, T["dim"], {"align": "center"})
+		_text(no_label, no.position.x + floorf(no.size.x / 2.0), no.position.y + 5.0, T["dim"], {"align": "center"})
 	else:
 		_button(yes, "GET UP" if pass_ else "WATCH AD", true, T, P, "" if pass_ else "play")
-		_button(no, "NO", false, T, P)
-	_text(after, px + floorf(pw / 2.0), py + ph - 11.0, T["bad"] if hard else T["dim"], {"align": "center", "font": "small"})
+		_button(no, no_label, false, T, P)
+	if hard:
+		_text("This hero is lost.", px + floorf(pw / 2.0), py + ph - 11.0, T["bad"], {"align": "center", "font": "small"})
 
 
 ## THE STAND-IN AD (fake_ad.gd, the checks only): the screen taken over as an ad takes it, TEST AD and the time left.
