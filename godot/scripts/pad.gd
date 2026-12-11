@@ -18,6 +18,9 @@
 extends CanvasLayer
 
 const Iso := preload("res://scripts/iso.gd")
+## SWIPE+HOLD (swipe_hold.gd): with it on, A let go quickly is the plain roll, held the swipe move
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
+var _a := SwipeHold.Press.new()
 
 ## (gamepad.ts DEAD, TRIGGER, POINTER_SPEED)
 const DEAD := 0.24
@@ -216,7 +219,14 @@ func _controls(h, dt: float) -> void:
 	h.touch_aim = aims
 	_hold("attack", down("RT"))
 	_hold("whirl", down("LT"))
-	if pressed("A"):
+	if SwipeHold.on:
+		var way: Vector2 = Iso.screen_dir_to_world(h.auto_dir.normalized()) if h.auto_dir.length() > 0.01 else h.face
+		match _a.step(down("A"), dt):
+			"roll":
+				h.auto_roll = h.world + way.normalized() * 3.0
+			"move":
+				h.auto_lunge = h.world + way.normalized() * 6.0
+	elif pressed("A"):
 		var way: Vector2 = Iso.screen_dir_to_world(h.auto_dir.normalized()) if h.auto_dir.length() > 0.01 else h.face
 		h.auto_lunge = h.world + way.normalized() * 6.0
 	_hold("potion", down("X"))
@@ -235,6 +245,7 @@ func _hold(action: String, on: bool) -> void:
 
 
 func _let_go(h) -> void:
+	_a.reset()
 	for a in _held.keys():
 		Input.action_release(a)
 	_held.clear()

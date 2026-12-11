@@ -21,6 +21,9 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
+## swipe move; off, as below.
+const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -57,6 +60,11 @@ var _ui := {}
 var _tap = null
 var _poke = null
 var _flick = null
+## (SWIPE+HOLD: this frame's swipe+hold, the way it was swiped; ONE HAND, the last swipe's lift: {v, t})
+var _swipehold = null
+var _last_flick := {}
+## (for the checks: the clock touches are timed by, milliseconds; -1 the real one)
+var fake_now := -1
 ## (the one the aim help is locked onto; how long it has been out of sight)
 var lock = null
 var _lost := 0.0
@@ -241,20 +249,22 @@ func _motion(pos: Vector2) -> void:
 
 
 func _now() -> int:
-	return Time.get_ticks_msec()
+	return fake_now if fake_now >= 0 else Time.get_ticks_msec()
 
 
 func _down(id: int, p: Vector2) -> void:
 	# (ONE HAND: a thumb anywhere is first a touch that may be a tap or a swipe; held on, it becomes the stick: _begin)
 	if mode == "one":
 		if not aim["active"] and not stick["active"]:
-			aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false}
+			aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false,
+				"swiped": -1, "hist": [], "rest": -1, "sh": false}
 		return
 	var W: float = get_viewport_rect().size.x / 2.0
 	if p.x < W * 0.4 and not stick["active"]:
 		stick = {"active": true, "id": id, "ox": p.x, "oy": p.y, "dx": 0.0, "dy": 0.0, "t0": _now(), "moved": 0.0}
 	elif not aim["active"]:
-		aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false}
+		aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false,
+				"swiped": -1, "hist": [], "rest": -1, "sh": false}
 
 
 func _move(id: int, p: Vector2) -> void:
@@ -269,6 +279,14 @@ func _move(id: int, p: Vector2) -> void:
 		aim["x"] = p.x
 		aim["y"] = p.y
 		aim["moved"] = maxf(float(aim["moved"]), Vector2(p.x - float(aim["sx"]), p.y - float(aim["sy"])).length())
+		# (SWIPE+HOLD: a swipe once it has gone far enough soon enough, never a hold after; where it has been, to tell when it rests)
+		if SwipeHold.on:
+			var now := _now()
+			if int(aim["swiped"]) < 0 and not aim["held"] and float(aim["moved"]) >= FLICK_MOVE and now - int(aim["t0"]) <= FLICK_MS:
+				aim["swiped"] = now
+			(aim["hist"] as Array).append([now, p.x, p.y])
+			if (aim["hist"] as Array).size() > 64:
+				(aim["hist"] as Array).pop_front()
 
 
 func _up(id: int) -> void:
@@ -281,7 +299,12 @@ func _up(id: int) -> void:
 		stick["dy"] = 0.0
 	elif aim["active"] and id == int(aim["id"]):
 		var ms := _now() - int(aim["t0"])
-		if not aim["held"]:
+		# (SWIPE+HOLD: a swipe let go before it rested is the roll; one that has made its move is done)
+		if SwipeHold.on and int(aim["swiped"]) >= 0:
+			if not aim["sh"]:
+				_flick = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
+				_last_flick = {"v": _flick, "t": _now()}
+		elif not aim["held"]:
 			if float(aim["moved"]) < TAP_MOVE and ms < FLICK_MS:
 				_tap = Vector2(aim["sx"], aim["sy"])
 				_poke = _tap
@@ -302,6 +325,24 @@ func _begin() -> void:
 		aim["held"] = false
 		return
 	if mode == "one":
+		return
+	# (SWIPE+HOLD: a swipe kept down and still for REST_MS is the swipe move, once, the way it was swiped)
+	if SwipeHold.on and aim["active"] and int(aim["swiped"]) >= 0:
+		if not aim["sh"]:
+			# (resting: gone no more than REST_PX in the last REST_WINDOW ms; a tremble is resting, the slow end of a swipe is not)
+			var now := _now()
+			var then := Vector2(float(aim["sx"]), float(aim["sy"]))
+			for e in aim["hist"]:
+				if int(e[0]) <= now - SwipeHold.REST_WINDOW:
+					then = Vector2(float(e[1]), float(e[2]))
+			var still: bool = Vector2(float(aim["x"]), float(aim["y"])).distance_to(then) <= SwipeHold.REST_PX
+			if not still:
+				aim["rest"] = -1
+			elif int(aim["rest"]) < 0:
+				aim["rest"] = now
+			elif now - int(aim["rest"]) >= SwipeHold.REST_MS:
+				aim["sh"] = true
+				_swipehold = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
 		return
 	if aim["active"] and not aim["held"]:
 		var ms := _now() - int(aim["t0"])
@@ -455,6 +496,7 @@ func _process(dt: float) -> void:
 		_tap = null
 		_poke = null
 		_flick = null
+		_swipehold = null
 		# (AUTO AIM WITH A MOUSE: each blow at the one locked onto, as a phone's AUTO AIM; none, the mouse)
 		if auto:
 			var locked = _lock_update(dt)
@@ -512,7 +554,12 @@ func _process(dt: float) -> void:
 				_press("attack")
 				asked = ["quick", aims.get(0)]
 			if touched != null and spot.is_empty():
-				_tap_slow()
+				# (SWIPE+HOLD, ONE HAND: a tap soon after a swipe is the swipe move, the way that swipe went)
+				if SwipeHold.on and not _last_flick.is_empty() and _now() - int(_last_flick["t"]) <= SwipeHold.ONE_HAND_TAP:
+					_swipehold = _last_flick["v"]
+					_last_flick = {}
+				else:
+					_tap_slow()
 		elif touched != null and spot.is_empty():
 			_press("attack")
 			asked = ["quick", aims.get(0, h.world + h.face)]
@@ -569,11 +616,20 @@ func _process(dt: float) -> void:
 		_pressed.erase("whirl")
 	if _one_tap:
 		_one_tap = false
-	# SWIPE: the evasive move, the way it is swiped
+	# SWIPE: the evasive move, the way it is swiped (SWIPE+HOLD on: the plain roll; kept down and still after it, the swipe move)
 	if _flick != null:
 		var v: Vector2 = Iso.screen_dir_to_world((_flick as Vector2).normalized())
+		if SwipeHold.on:
+			h.auto_roll = h.world + v * 3.0
+			asked = ["roll", h.auto_roll]
+		else:
+			h.auto_lunge = h.world + v * 6.0
+			asked = ["evade", h.auto_lunge]
+		errand = {}
+	if _swipehold != null and SwipeHold.on:
+		var v: Vector2 = Iso.screen_dir_to_world((_swipehold as Vector2).normalized())
 		h.auto_lunge = h.world + v * 6.0
-		asked = ["evade", h.auto_lunge]
+		asked = ["swipehold", h.auto_lunge]
 		errand = {}
 	h.touch_aim = aims
 	# THE ERRAND: walked to, used once there; steering, or anything else, calls it off
@@ -605,6 +661,7 @@ func _process(dt: float) -> void:
 	_tap = null
 	_poke = null
 	_flick = null
+	_swipehold = null
 	queue_redraw()
 
 

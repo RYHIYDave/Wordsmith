@@ -1246,6 +1246,12 @@ func _ready() -> void:
 	Words.slots_later_arg = int(_arg("slotslater")) if _arg("slotslater") != "" else -1
 	# (the checks written for the Warrior's Whirlwind give him its talent; `--whirl1`, his one-spin Whirl as he starts: talents.gd)
 	preload("res://scripts/talents.gd").checks_whirlwind = _arg("shots") != "" and _arg("whirl1") == ""
+	# (SWIPE+HOLD AND THE PLAIN ROLL, off till he has tried it on his phone and said yes: `--swipehold=1` on for a run, `=0` off:
+	# swipe_hold.gd; the trees read again with it, its talents in them)
+	if _arg("swipehold") != "":
+		preload("res://scripts/swipe_hold.gd").on = _arg("swipehold") == "1"
+		preload("res://scripts/talents.gd").D = {}
+		preload("res://scripts/talents.gd")._b2_tree = {}
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -4632,6 +4638,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
 	if _arg("only") == "bossfearlife":
 		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
+	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "swipehold":
+		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "swipeholdfilm":
+		await preload("res://scripts/check_swipehold.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (DEFENCE IN EVERY TREE: --only=deftal --deftal=1, check_deftal.gd)
