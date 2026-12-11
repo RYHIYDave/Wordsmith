@@ -10,9 +10,10 @@ import type { ActorArt, AnimSet, Clip } from '../actor_types';
 import { lazyFrames, toSprite } from '../kit';
 import { DEATH_FPS } from '../mkit';
 import { BLINK, ROYALS, SHADOWS_ON, longOf, shadowFrame } from '../royal_shadows';
-import type { Frame, Royal, RoyalId } from '../royal_shadows';
+import type { Frame, Royal, RoyalId, ShadowView } from '../royal_shadows';
+import { leftMob } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 import { DEATH, blinkFrame, deathFrame } from '../royal_shadows_fx';
-import type { GameView } from '../skin';
 import type { Sprite } from '../../engine/px';
 import type { Act1Fig } from './types';
 
@@ -20,7 +21,7 @@ const FPS = 30;
 const spriteOf = (f: Frame): Sprite => toSprite({ px: f.px, lights: f.lights }, null, f.ax, f.ay);
 
 /** One shadow seen one way, as the game holds a monster's pictures. */
-function shadowSet(r: Royal, view: GameView): AnimSet {
+function shadowSet(r: Royal, view: ShadowView): AnimSet {
   const mob = r.mob;
   const fr = (move: string, t: number): Sprite => spriteOf(shadowFrame(r, move, t, view));
   const clipOf = (move: string, hit?: number): Clip => {
@@ -57,8 +58,17 @@ function shadowSet(r: Royal, view: GameView): AnimSet {
 /** One royal's shadow, as the game holds a monster. */
 export function makeShadowArt(id: RoyalId): ActorArt {
   const r = ROYALS[id];
-  return { front: shadowSet(r, 'front'), back: shadowSet(r, 'back') };
+  const two = { front: shadowSet(r, 'front'), back: shadowSet(r, 'back') };
+  // (THE MONSTERS' TRUE FACINGS, declared in render/monster_sides.ts: its two more truly turned, facing the left of the screen, its
+  // boss's canvas laid the other way round for them so that what it reaches out with has the room it has facing right: art/facings_f17.ts)
+  const fig = ROYAL_FORM[id] ? `rshadow:${ROYAL_FORM[id]}` : 'rshadow';
+  if (sidesOf(fig) !== 4) return two;
+  const left: Royal = { ...r, mob: leftMob(r.mob) };
+  return { ...two, frontL: shadowSet(left, 'frontL'), backL: shadowSet(left, 'rearL') } as ActorArt;
 }
+
+/** Each royal's shadow's form (Monster.form: its figure 'rshadow:<form>'). */
+const ROYAL_FORM: Readonly<Record<RoyalId, number>> = { princess: 0, prince: 1, queen: 2, king: 3 };
 
 /** Each royal's shadow's height and half its width (game pixels: the art's README, the knight 57 picture pixels high). */
 const SIZE: Readonly<Record<RoyalId, { top: number; half: number }>> = {
