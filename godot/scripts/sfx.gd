@@ -35,6 +35,10 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_voices.append(p)
+	# (one heard while the game is held: the revive's question comes up over a paused game, whose players are paused with it)
+	_held = AudioStreamPlayer.new()
+	_held.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_held)
 
 
 ## The switch, as this run has it (`--newsounds=1` or `0` over NEW_SOUNDS).
@@ -53,6 +57,22 @@ func play_new(name: String, volume_db := 0.0, old := "", old_db := 0.0) -> void:
 		play(name, volume_db)
 	elif old != "":
 		play(old, old_db)
+
+
+## A new sound heard over a held (paused) game: the revive's question (ad_revive.gd _ask). Off, nothing.
+var _held: AudioStreamPlayer
+func play_new_held(name: String, volume_db := 0.0) -> void:
+	if not new_on() or _held == null:
+		return
+	var takes: Array = _takes_of(name)
+	if takes.is_empty():
+		return
+	_held.stream = _pick(name, takes)
+	_held.volume_db = volume_db
+	_held.bus = &"Effects"
+	_held.play()
+	heard.append([name, _held.stream.resource_path.get_file()])
+	played[name] = int(played.get(name, 0)) + 1
 
 
 ## (a new sound that may come often: not again within `gap` seconds of the last of it)

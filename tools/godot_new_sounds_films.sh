@@ -23,6 +23,7 @@ part() {
     --only=newsoundsfilm --part="$p" --newsounds=1 --place="${PLACE[$p]}" --cls="$cls" --shots="$WORK/$p" \
     > "$WORK/$p/log.txt" 2>&1 || true
   grep "^FILMCAP" "$WORK/$p/log.txt" > "$WORK/$p/caps.txt" || true
+  grep "^FILMSND" "$WORK/$p/log.txt" > "$WORK/$p/sounds.txt" || true
   # (its captions, each from its frame to the next's, drawn low in the middle on a dark band)
   python3 - "$WORK/$p/caps.txt" "$WORK/$p/caps.filter" "$FONT" <<'EOF'
 import sys
@@ -37,7 +38,7 @@ for i,(t,text) in enumerate(caps):
 open(sys.argv[2],"w").write(",".join(out) if out else "null")
 EOF
   ffmpeg -v error -y -i "$WORK/$p/film.avi" -vf "scale=1920:1080:flags=neighbor,$(cat "$WORK/$p/caps.filter")" \
-    -c:v libx264 -pix_fmt yuv420p -crf 20 -c:a aac -b:a 160k -ar 48000 "$WORK/$p/part.mp4"
+    -af "volume=-4dB,alimiter=limit=0.89:level=false" -c:v libx264 -pix_fmt yuv420p -crf 20 -c:a aac -b:a 160k -ar 48000 "$WORK/$p/part.mp4"
   echo "part $p: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$WORK/$p/part.mp4") s, $(wc -l < "$WORK/$p/caps.txt") captions"
 }
 

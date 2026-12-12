@@ -16,11 +16,18 @@ var h
 var S
 
 
+## (what has been heard so far, by name: each frame what is new since is printed, FILMSND <frame> <name>, whether the game's
+## frame played it or a moment's call between frames did)
+var _seen := {}
 func _wait(secs: float) -> void:
 	var t := 0.0
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+		for k in S.played:
+			if int(S.played[k]) > int(_seen.get(k, 0)):
+				print("FILMSND %d %s" % [Engine.get_frames_drawn(), k])
+		_seen = S.played.duplicate()
 
 
 func _cap(text: String) -> void:
@@ -84,9 +91,14 @@ func run(main, hero, _dir: String) -> void:
 	h.max_life = 5000.0
 	h.life = h.max_life
 	# (the music off, that what is heard is the sounds: the films are of them)
-	var mb := AudioServer.get_bus_index("Music")
-	if mb >= 0:
-		AudioServer.set_bus_mute(mb, true)
+	for b in AudioServer.bus_count:
+		var bn := str(AudioServer.get_bus_name(b))
+		if not bn in ["Master", "Effects", "Voices"]:
+			AudioServer.set_bus_mute(b, true)
+			print("FILM muted bus %s" % bn)
+	# (and the music player itself, wherever it plays)
+	if M.get("music") != null and M.music.has_method("stop"):
+		M.music.stop()
 	await _wait(3.0)
 	match M._arg("part"):
 		"hero1":
@@ -250,7 +262,19 @@ func _golem() -> void:
 func _brute() -> void:
 	var b = _first("brute")
 	_clear([b])
+	# (where his rush has open floor to run: the first way round him clear for 7 tiles)
 	h.world = b.world + Vector2(-4.5, 0.0)
+	for k in 16:
+		var d := Vector2.RIGHT.rotated(TAU * k / 16.0)
+		var ok := true
+		for j in range(1, 15):
+			var q: Vector2 = b.world + d * (j * 0.5)
+			if not M._monsters.clear(q.x, q.y, 0.45):
+				ok = false
+				break
+		if ok:
+			h.world = b.world + d * 4.5
+			break
 	b.state = "chase"
 	await _wait(1.0)
 	var i := -1
@@ -258,7 +282,7 @@ func _brute() -> void:
 		if b._moves[k]["id"] == "charge":
 			i = k
 	_cap("The Brute's bull rush: troll_aggro (for the common roar)")
-	b._start(i, h, 4.5)
+	b._start(i, h, b.world.distance_to(h.world))
 	await _wait(3.5)
 
 
@@ -324,6 +348,7 @@ func _choir() -> void:
 	await _wait(1.0)
 	var BS = load("res://scripts/boss_shapes.gd")
 	var node = BS.of(c)
+	node.boss = c
 	node.cn = {"risen": false, "choir": [], "spots": [], "next": 0.0, "sang": 0, "rise_t": -1.0}
 	await _moment("The Cantor calls up his choir: choir_rise", func(): node._cn_rise(c, h), 3.5)
 	for o in node.cn_singers():

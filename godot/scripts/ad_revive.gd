@@ -167,7 +167,7 @@ func _ask() -> void:
 	state = "asking"
 	# (the question heard as it comes up: the new sound batch, sfx.gd NEW_SOUNDS)
 	if main.sfx != null:
-		main.sfx.play_new("revive_offer", -3.0)
+		main.sfx.play_new_held("revive_offer", -3.0)
 	if main.has_method("revive_hold_save"):
 		main.revive_hold_save()
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
