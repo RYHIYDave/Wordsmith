@@ -7,12 +7,13 @@
 ##   SMOKING: what it hits is Smoked: it loses sight of him beyond 2 tiles, and its blows miss him about 40% of the time; his Smoke
 ##     Cloud hides him from those outside it. On a monster: its blow blinds him.
 ##   CHARGING: his attack lunges him at the enemy, as far as the floor lets him: never through a wall, never into a pit; after a long
-##     lunge the blow is harder. Behind: Momentum, faster, the next hit Staggers. On a monster: it lunges at him.
+##     lunge the blow is harder. Behind: of the Unstoppable, 2 s unmoved, unslowed, unstopped, 20% less harm. On a monster: it lunges at him.
 ## With `--classwords=0`: the switch off, nothing of it anywhere: no line on the cards, no new word known, no roll changed.
 extends RefCounted
 
 const CW := preload("res://scripts/class_words.gd")
 const Words := preload("res://scripts/words.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
 
 var M
 var h
@@ -411,25 +412,56 @@ func _charging() -> void:
 		map.walk[idx] = was_walk
 		if was_tile != null:
 			map.tiles[idx] = was_tile
-	# (behind: Momentum)
+	# (behind: OF THE UNSTOPPABLE: 2 s in which no knockback moves him, no Chill slows him, no Binding roots him, and every blow
+	# reaches him 20% less; then all of it gone)
 	M._w_put(h, 0, "behind", ["charging"])
 	r = h.loadout.r(0)
-	var pace0: float = h.walk_pace()
+	m.world = h.world + Vector2(6.0, 6.0)
+	h.max_life = maxf(h.max_life, 100000.0)
+	h.life = h.max_life
+	var base: float = h.walk_pace()
 	h._boons(0)
-	var pace1: float = h.walk_pace()
 	await _run(0.1)
-	await _snap("momentum")
-	_line(h.cw.momentum_t > 1.5 and absf(pace1 / pace0 - 1.0 - float(r.get("momentum", 0.0))) < 0.01 and float(r.get("momentum", 0.0)) >= 0.3, "of Momentum: on use, %.0f%% faster on his feet for %.1f s" % [(pace1 / pace0 - 1.0) * 100.0, h.cw.momentum_t])
-	m.world = h.world + Vector2(0.9, 0.0)
-	m.stagger_t = 0.0
-	m.stagger_cd = 0.0
-	m.stun_t = 0.0
-	var st0 = m.get("stagger_t")
-	h.hit_monster(m, 0, 0.01, false)
-	var st1 = m.get("stagger_t")
-	_line(not h.cw.stagger_ready and h.cw.momentum_t > 0.0 and (st1 == null or float(st1) > float(st0 if st0 != null else 0.0)), "his next hit Staggers it (stagger %s -> %s), and only the next" % [st0, st1])
+	await _snap("unstoppable")
+	_line(h.unstoppable() and float(r.get("unstoppable", 0.0)) >= 2.0 and h.cw.unstop_t > 1.5, "of the Unstoppable: on use, Unstoppable for %.1f s" % h.cw.unstop_t)
+	var r_card: String = str(Words.word("charging").get("behindText", ""))
+	_line(r_card.begins_with("On use, become Unstoppable") and str(ClassWords.T()["hud"]["charging"]["behind"]) == "UNSTOPPABLE", "its card and its label: \"%s\", %s" % [r_card, ClassWords.T()["hud"]["charging"]["behind"]])
+	var at: Vector2 = h.world
+	h.knock(Vector2(1, 0), 2.0)
+	await _run(0.3)
+	_line(h.world.distance_to(at) < 0.05, "Unstoppable: a knockback of 2 tiles moves him %.2f tiles" % h.world.distance_to(at))
+	h.chill(1.5, 0.5)
+	_line(is_equal_approx(h.walk_pace(), base), "Unstoppable: a Chill of 50%% leaves his pace %.2f (was %.2f)" % [h.walk_pace(), base])
+	h.root_again = 0.0
+	h._city_words(func(w): return 1.0 if w == "binding" else 0.0, h.world + Vector2(1.0, 0.0))
+	_line(h.root_t <= 0.0 and h.walk_pace() > 0.0, "Unstoppable: a Binding blow roots him %.1f s, his pace %.2f" % [h.root_t, h.walk_pace()])
+	var held_ok: bool = not h.hold_by_meld(1.0, true) and h.held <= 0.0
+	_line(held_ok, "Unstoppable: a monster's hold or freeze takes no hold of him (held %.1f s)" % h.held)
+	# (a blow on him, Unstoppable and not: 20% less; dodges and blocks passed over)
+	var hit := func() -> float:
+		for tries in 30:
+			h.hurt_by(100.0, "phys")
+			if not bool(h.last_blow.get("dodged", false)) and not bool(h.last_blow.get("blocked", false)) and float(h.last_blow.get("dmg", 0.0)) > 0.0:
+				return float(h.last_blow["dmg"])
+		return -1.0
+	var d_on: float = hit.call()
+	var keep_t: float = h.cw.unstop_t
+	h.cw.unstop_t = 0.0
+	var d_off: float = hit.call()
+	h.cw.unstop_t = keep_t
+	_line(d_on > 0.0 and d_off > 0.0 and absf(d_on / d_off - 0.8) < 0.02, "Unstoppable: a blow reaches him %.0f, without it %.0f (%.0f%%)" % [d_on, d_off, 100.0 * d_on / maxf(d_off, 1.0)])
+	h.life = h.max_life
 	await _run(2.2)
-	_line(is_equal_approx(h.walk_pace(), pace0), "Momentum spent: his pace as before")
+	_line(not h.unstoppable(), "2 s on: no longer Unstoppable")
+	at = h.world
+	h.knock(Vector2(1, 0), 1.0)
+	await _run(0.3)
+	var moved: float = h.world.distance_to(at)
+	h.chill(1.5, 0.5)
+	var slowed: float = h.walk_pace()
+	_line(moved > 0.3 and slowed < base * 0.75, "after it: a knockback moves him again (%.2f tiles), a Chill slows him again (%.2f of %.2f)" % [moved, slowed, base])
+	h._slow_t = 0.0
+	h.root_t = 0.0
 	# (on a monster: it lunges at him; a monster that fights up close: one that shoots never charges)
 	M._w_put(h, 0, "front", [])
 	if bool(m.def.get("ranged", false)):

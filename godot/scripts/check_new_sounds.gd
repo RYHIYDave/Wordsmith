@@ -3,7 +3,7 @@
 ## blow landed, its event told, its page pressed), and what was heard then read off the sound player (sfx.gd `played`): with the
 ## switch ON its new sound and not the stand-in it replaces; OFF, never the new sound, and the stand-in exactly as before.
 ##   On every floor: level up, a critical hit, Vast's splash, the eight melds, Hexing's three, the class words (Charging's lunge,
-##     Momentum, the Stagger; Smoking's puff, its cloud, a smoked blow missing, the blinding; a monster's Charging lunge; the word
+##     the Unstoppable; Smoking's puff, its cloud, a smoked blow missing, the blinding; a monster's Charging lunge; the word
 ##     given), the plain roll, the ad revive (its question, its burst, its wards), the hero bought and the store's blip, the burn
 ##     lesson's step, a talent taken, a tab turned, the step on this floor's ground, and last the hero's fall.
 ##   By floor: 1 the Brute's bull rush; 3 the Chained One's chains torn and the Stoker's voice; 6 the Quarry Golem's hammer and
@@ -15,7 +15,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 const Talents := preload("res://scripts/talents.gd")
 
-const NEW := ["roll_tumble", "lunge_charge", "momentum_on", "stagger_hit", "smoke_puff", "smoke_cloud", "smoke_miss", "hex_on",
+const NEW := ["roll_tumble", "lunge_charge", "momentum_on", "smoke_puff", "smoke_cloud", "smoke_miss", "hex_on",
 	"hex_flare", "blinded", "foe_lunge", "hexed", "word_gift", "hero_unlock", "store_fail", "revive_rise", "ward_tick", "revive_offer",
 	"tut_step", "choir_rise", "choir_copy", "choir_silent", "golem_hammer", "golem_boulder", "chain_snap", "patient_rise",
 	"patient_scream", "talent_take"]
@@ -197,7 +197,7 @@ func _class_words() -> void:
 	var cw = h.cw
 	var r: Dictionary = h.loadout.r(0)
 	var keep := {}
-	for k in ["charge", "momentum", "smoke", "smoke_cloud"]:
+	for k in ["charge", "unstoppable", "smoke", "smoke_cloud"]:
 		keep[k] = r.get(k, 0.0)
 	var m = _beside("", 3.0)
 	if m == null:
@@ -207,13 +207,12 @@ func _class_words() -> void:
 	r["charge"] = 0.25
 	var got := _heard(func(): cw.begin(0, m.world))
 	_expect("Charging's lunge", got, "lunge_charge", "dodge")
-	# CHARGING behind: Momentum, and its Stagger on the next hit
+	# CHARGING behind: the Unstoppable (its sound the batch's momentum_on, a bull bracing)
 	await _wait(0.7)
-	r["momentum"] = 0.3
+	r["unstoppable"] = 2.0
 	got = _heard(func(): cw.used(0))
-	_expect("Charging's Momentum", got, "momentum_on")
-	got = _heard(func(): cw.struck(m, 0, r))
-	_expect("Momentum's Stagger", got, "stagger_hit")
+	_expect("Charging's Unstoppable", got, "momentum_on")
+	cw.unstop_t = 0.0
 	# SMOKING in front: the puff on one first smoked
 	r["smoke"] = 0.4
 	cw.smoked.erase(m.get_instance_id())

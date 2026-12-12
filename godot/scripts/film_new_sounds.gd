@@ -200,9 +200,9 @@ func _words() -> void:
 	r["charge"] = 0.25
 	await _moment("Charging, his lunge: lunge_charge", func(): cw.begin(0, m.world), 2.0)
 	_hold(m, h.world + Vector2(1.2, 0.0))
-	r["momentum"] = 0.3
-	await _moment("Charging behind, Momentum: momentum_on", func(): cw.used(0), 1.6)
-	await _moment("Momentum's Stagger: stagger_hit", func(): cw.struck(m, 0, r), 1.8)
+	r["unstoppable"] = 2.0
+	await _moment("Charging behind, the Unstoppable: momentum_on", func(): cw.used(0), 1.8)
+	cw.unstop_t = 0.0
 	r["smoke"] = 0.4
 	cw.smoked.erase(m.get_instance_id())
 	await _moment("Smoking, one smoked: smoke_puff", func(): cw.struck(m, 0, r), 1.8)
@@ -216,7 +216,7 @@ func _words() -> void:
 	cw._blind_again = 0.0
 	await _moment("A monster's Smoking blinds him: blinded", func(): cw.on_blow(func(w): return 1.0 if w == "smoking" else 0.0), 2.0)
 	cw.blind_t = 0.0
-	for k in ["charge", "momentum", "smoke", "smoke_cloud"]:
+	for k in ["charge", "unstoppable", "smoke", "smoke_cloud"]:
 		r[k] = 0.0
 	if f != null:
 		f.words = ["charging"]

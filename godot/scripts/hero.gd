@@ -719,10 +719,16 @@ func cd_pace() -> float:
 ## His pace on his feet, tiles a second (game.ts walkPace): his own and his gear's, quickened by his haste; chilled by a
 ## monster's Frost, slower by the chill's share; in the Shade's rime, slower by its.
 func walk_pace() -> float:
+	# (CHARGING behind, the Unstoppable: nothing slows him or roots him while it lasts: class_words.gd; no cut of his pace at all)
+	var unstop := unstoppable()
 	# (BINDING, on a monster: rooted, he walks nowhere; his evade still takes him away)
-	if root_t > 0.0:
+	if root_t > 0.0 and not unstop:
 		return 0.0
 	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace()
+	if unstop:
+		if uniques != null:
+			sp *= maxf(1.0, uniques.feet_pace())
+		return sp
 	if chill_t > 0.0:
 		sp *= 1.0 - chill_k
 	if _slow_t > 0.0:
@@ -733,10 +739,21 @@ func walk_pace() -> float:
 	# (UNIQUE ITEMS: The Half-Carved Hand, below half his life, faster on his feet)
 	if uniques != null:
 		sp *= uniques.feet_pace()
-	# (CHARGING behind: Momentum, faster on his feet: class_words.gd)
-	if cw != null:
-		sp *= cw.pace()
 	return sp
+
+
+## CHARGING behind, OF THE UNSTOPPABLE (class_words.gd, its switch on), while it lasts: nothing knocks him back, drags him, slows
+## him, roots, holds or freezes him, and every blow reaches him 20% less.
+func unstoppable() -> bool:
+	return _cw != null and _cw.unstoppable()
+
+
+## (what would have moved, slowed or stopped him, shrugged off while he is Unstoppable: shown; whether it was)
+func _shrugs() -> bool:
+	if not unstoppable():
+		return false
+	_cw.shrug()
+	return true
 
 
 ## FRENZIED (game.ts frenzyPace): how much faster the frenzy makes his Strike and every wait of his moves; 1, no frenzy. (THE
@@ -1892,7 +1909,7 @@ func _process(dt: float) -> void:
 			shield = 0.0
 	# (what the monsters' words left on him runs down: game.ts updateHero; THE SKILL TREES REMADE: Resolute, nothing slows him)
 	if chill_t > 0.0:
-		chill_t = 0.0 if has("resolute") else chill_t - dt
+		chill_t = 0.0 if has("resolute") or unstoppable() else chill_t - dt
 	# (ACT 2, THE HUSH: his words come back as it runs out: game.ts update)
 	if hush_t > 0.0:
 		hush_t = maxf(0.0, hush_t - dt)
@@ -2446,6 +2463,8 @@ func _end_act() -> void:
 
 ## Knocked `dist` tiles the way `way` (a unit vector on the floor).
 func knock(way: Vector2, dist: float) -> void:
+	if _shrugs():
+		return
 	# (THE SKILL TREES REMADE: Resolute, nothing knocks him back, nor drags him: game.ts knockHero, pullHero)
 	# (UNIQUE ITEMS: The Standing Stone, nothing shoves him while he stands still)
 	if _act == "lunge" or has("resolute") or (uniques != null and uniques.rooted()) or m52.planted():
@@ -2463,6 +2482,8 @@ func shake() -> void:
 
 ## Slowed for `secs` by `by` (a share of his pace): the Shade's rime while he stands in it (game/action_f2.ts).
 func chill(secs: float, by: float) -> void:
+	if _shrugs():
+		return
 	# (THE SKILL TREES REMADE: Resolute, nothing slows him)
 	if has("resolute"):
 		return
@@ -2697,6 +2718,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg *= uniques.hurt_k()
 	# (THE HIGH CITY'S RUNES MELDED: Gravewarden's spirit standing guard by him: mh_reap.gd)
 	dmg *= last.high.hurt_k()
+	# (CHARGING behind, the Unstoppable: 20% less while it lasts: class_words.gd)
+	if _cw != null:
+		dmg *= _cw.hurt_k()
 	# (EVERY WORD ON A DUNGEON: Avalanche on him chilled, Blight's poison on him, Scald's crack, Shiver, Sunder, Fervor: foe_words.gd)
 	var foe = _foe()
 	if foe != null:
@@ -2822,7 +2846,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 ## (game.ts pullHero) Drawn a step toward `at` (`share` of Pulling's step), never into it: IMPLODE's pull (foe_words.gd).
 func pulled_to(at: Vector2, share := 1.0) -> void:
 	var C: Dictionary = Words.data().get("city", {})
-	if C.is_empty() or has("resolute"):
+	if C.is_empty() or has("resolute") or _shrugs():
 		return
 	var d := at - world
 	var far := minf(float(C["pull"]["monster"]) * share, d.length() - 0.8)
@@ -2856,7 +2880,7 @@ func _city_words(k: Callable, by: Vector2) -> void:
 			_tell({"t": "text", "x": world.x, "y": world.y, "text": "Slowed", "color": FOE})
 		still_k = maxf(still_k if still_t > 0.0 else 0.0, float(C["still"]["cooldowns"]) * float(k.call("stilling")))
 		still_t = C["still"]["monsterSecs"]
-	if k.call("binding") > 0.0 and root_again <= 0.0 and not has("resolute"):
+	if k.call("binding") > 0.0 and root_again <= 0.0 and not has("resolute") and not _shrugs():
 		var secs := float(C["bind"]["rootSecs"]) * float(k.call("binding"))
 		root_t = secs
 		root_again = secs + float(C["bind"]["rootAgain"])
@@ -2868,7 +2892,7 @@ func _city_words(k: Callable, by: Vector2) -> void:
 ## never with his tree's Resolute; whether it did. (Set by hand, four carriers rooted him 8 s of 10, Pin's root growing each
 ## time: the bug hunt's fifth round, 25 Nov 2026.)
 func root_by_meld(secs: float) -> bool:
-	if root_again > 0.0 or has("resolute"):
+	if root_again > 0.0 or has("resolute") or _shrugs():
 		return false
 	root_t = maxf(root_t, secs)
 	root_again = secs + float(Words.data().get("city", {}).get("bind", {}).get("rootAgain", 3.0))
@@ -2880,7 +2904,7 @@ func root_by_meld(secs: float) -> bool:
 ## (STUNS MADE RARE) How much a monster's hold or freeze slows him instead, while it lasts.
 const RARE_SLOW := 0.6
 func hold_by_meld(secs: float, freeze := false) -> bool:
-	if hold_again > 0.0:
+	if hold_again > 0.0 or _shrugs():
 		return false
 	# (STUNS MADE RARE, his “Yes, both ways”: a monster's meld no longer holds him still, it slows him a moment: monster.gd)
 	if preload("res://scripts/monster.gd").STUNS_RARE:

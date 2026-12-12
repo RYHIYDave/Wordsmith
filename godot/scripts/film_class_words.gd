@@ -5,7 +5,7 @@
 ##   smoke:  the Tinkerer, floor 2's pack. SMOKING in front: his vial smokes what it hits; he steps back and the smoked lose him, and
 ##           their blows miss. Behind: of Smoke, a Smoke Cloud; standing in it, those outside cannot target him.
 ##   charge: the Brawler, floor 2's pack. CHARGING in front: a punch from 4 tiles off lunges him in, the harder blow; a wall in the
-##           way stops him. Behind: of Momentum, faster on his feet, the next hit Staggers.
+##           way stops him. Behind: of the Unstoppable, 2 s unmoved, unslowed, unstopped, 20% less harm.
 ##   hex:    the Warlock, floor 1, his owner's game: a word falls where a skeleton dies, Hexing, and he takes it up.
 extends RefCounted
 
@@ -345,19 +345,19 @@ func _charge() -> void:
 	a.world = M._spot_near(M._w_home + face * 0.9, 0.0, M._w_home + face)
 	a.stagger_t = 0.0
 	a.stagger_cd = 0.0
-	_say("of MOMENTUM, BEHIND", "each use: Momentum, 2 seconds, 30% faster on his feet")
+	_say("of the UNSTOPPABLE, BEHIND", "each use: 2 seconds unstoppable, 20% less harm")
 	await M._wait(0.5)
 	_calm()
 	_hold = false
 	await _punch(a)
 	await M._wait(0.4)
-	await _snap("charge_3_momentum")
-	_say("of MOMENTUM, BEHIND", "and the next hit Staggers")
+	await _snap("charge_3_unstoppable")
+	_say("of the UNSTOPPABLE, BEHIND", "no knockback, slow or stop takes hold")
 	await M._wait(1.0)
 	_hold = true
 	_at = h.world
 	var to: Vector2 = M._spot_near(_at - face * 3.0 + across * 1.0, 0.0, _at)
-	_say("of MOMENTUM, BEHIND", "he runs: 30% faster while it lasts")
+	_say("of the UNSTOPPABLE, BEHIND", "a bull that cannot be stopped")
 	_calm()
 	h._boons(0)
 	await _walk(to, 3.0 / (h.walk_pace()))

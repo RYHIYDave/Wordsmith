@@ -8,8 +8,10 @@
 ##     friend's ground), and over it slow billows of smoke rolling and rising; a puff out from its middle as it is laid.
 ##   CHARGING in front (cwLunge): the lunge's streak, cyan speed lines from where he was to where he is, three afterimages of light
 ##     fading along it, dust kicked up where he set off; a long lunge (the harder blow) flares where it ends.
-##   CHARGING behind (cwMomentum, the rules' Momentum): a cyan swirl at his feet as it is gained; while it lasts, cyan streaks trailing
-##     off his heels and a thin ring at his feet, pulsing; the next hit's Stagger (cwStagger) a cyan crack of light on what it struck.
+##   CHARGING behind, OF THE UNSTOPPABLE (cwUnstoppable, the rules' unstop_t): as it is gained a cyan shockwave thrown out along the
+##     floor from his feet and a swirl; while it lasts a steady double ring at his feet and four upright cyan plates standing round
+##     him like a shell, breathing a little, fading in its last moment; whatever he shrugs off (cwShrug) a quick cyan ripple at his
+##     feet and sparks struck off the shell.
 ##   ON A MONSTER: Smoking's blind, a dark vignette closing in round him 1.5 s, its inner edge faintly the enemy's pink; Charging's
 ##     lunge (cwFoeLunge) a streak of the enemy's pink.
 extends RefCounted
@@ -56,10 +58,11 @@ func on_event(e: Dictionary) -> void:
 				bits.append({"kind": "flare", "x": e["x1"], "y": e["y1"], "t": 0.0, "dur": 0.3})
 		"cwFoeLunge":
 			bits.append({"kind": "foelunge", "x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "t": 0.0, "dur": 0.4, "seed": randi() % 100000})
-		"cwMomentum":
+		"cwUnstoppable":
 			bits.append({"kind": "swirl", "x": e["x"], "y": e["y"], "t": 0.0, "dur": 0.45})
-		"cwStagger":
-			bits.append({"kind": "crack", "x": e["x"], "y": e["y"], "t": 0.0, "dur": 0.35, "seed": randi() % 100000})
+			bits.append({"kind": "brace", "x": e["x"], "y": e["y"], "t": 0.0, "dur": 0.4})
+		"cwShrug":
+			bits.append({"kind": "shrug", "x": e["x"], "y": e["y"], "t": 0.0, "dur": 0.3, "seed": randi() % 100000})
 
 
 func tick(dt: float) -> void:
@@ -188,29 +191,28 @@ func draw_air(c: CanvasItem) -> void:
 				var al := 0.62 * left * minf(1.0, minf(u / 0.15, (1.0 - u) / 0.4))
 				_blob(c, bx, by, size, size * 0.75, Color(SOOT[3], al))
 				_blob(c, bx - 1.0, by - 1.0, size * 0.5, size * 0.4, Color(SOOT[5], al * 0.7))
-		# MOMENTUM: cyan streaks off his heels, a thin ring at his feet, pulsing
-		if r.momentum_t > 0.0:
+		# THE UNSTOPPABLE: a steady double ring at his feet, four upright plates round him like a shell, breathing a little
+		if r.unstop_t > 0.0:
 			var h = r.hero
 			var hx := _sx(h.world.x, h.world.y)
 			var hy := _sy(h.world.x, h.world.y)
-			var k := minf(1.0, r.momentum_t / 0.4)
-			var pulse := 0.6 + 0.4 * sin(t * 12.0)
-			var n := 28
-			for i in n:
-				var a := float(i) / n * TAU
-				if i % 3 == 2:
-					continue
-				fx.rect(c, floorf(hx + cos(a) * 11.0 + 0.5), floorf(hy + sin(a) * 5.5 + 0.5), 1, 1, Color(CYAN[2], 0.8 * k * pulse))
-			var back: Vector2 = -h.face
-			var bsx := (back.x - back.y) * 16.0
-			var bsy := (back.x + back.y) * 8.0
-			var bl := Vector2(bsx, bsy).normalized() if Vector2(bsx, bsy).length() > 0.01 else Vector2(0, 1)
+			var k := minf(1.0, r.unstop_t / 0.4)
+			var br := 0.85 + 0.15 * sin(t * 6.0)
+			for ring in [[12.0, CYAN[2], 0.9], [9.0, CYAN[1], 0.55]]:
+				var n := 36
+				for i in n:
+					var a := float(i) / n * TAU
+					fx.rect(c, floorf(hx + cos(a) * float(ring[0]) + 0.5), floorf(hy + sin(a) * float(ring[0]) * 0.5 + 0.5), 1, 1, Color(ring[1], float(ring[2]) * k))
+			# (the shell: four plates on the diagonals, each an upright bar of light with a bright edge, a little lean out at its top)
 			for i in 4:
-				var off := (float(i) - 1.5) * 4.0
-				var px := hx + bl.y * off * 0.6
-				var py := hy - 6.0 - float(i % 2) * 6.0 - bl.x * off * 0.3
-				var len := 8.0 + 6.0 * fmod(t * 5.0 + i * 0.37, 1.0)
-				fx.pline(c, px + bl.x * 4.0, py + bl.y * 2.0, px + bl.x * len, py + bl.y * len * 0.5, Color(CYAN[1] if i % 2 == 0 else CYAN[2], 0.85 * k))
+				var a := TAU * (float(i) + 0.5) / 4.0 + t * 0.6
+				var px := hx + cos(a) * 11.0 * br
+				var py := hy + sin(a) * 5.5 * br
+				var front := sin(a) > 0.0
+				var al := (0.85 if front else 0.45) * k
+				fx.pline(c, px, py - 2.0, px + cos(a) * 1.5, py - 20.0, Color(CYAN[2], al))
+				fx.pline(c, px + 1.0, py - 3.0, px + 1.0 + cos(a) * 1.5, py - 19.0, Color(CYAN[0], al * 0.8))
+				fx.rect(c, floorf(px + cos(a) * 1.5 + 0.5), floorf(py - 21.0 + 0.5), 1, 1, Color(CYAN[0], al))
 		# THE BLIND: a dark vignette closing in round him, its inner edge faintly pink
 		if r.blind_t > 0.0:
 			var h = r.hero
@@ -287,6 +289,29 @@ func draw_air(c: CanvasItem) -> void:
 				fx.pline(c, bx, by - s * 0.7, bx, by + s * 0.7, col)
 				fx.pline(c, bx - s * 0.5, by - s * 0.35, bx + s * 0.5, by + s * 0.35, Color(CYAN[1], 0.7 * (1.0 - k)))
 				fx.pline(c, bx - s * 0.5, by + s * 0.35, bx + s * 0.5, by - s * 0.35, Color(CYAN[1], 0.7 * (1.0 - k)))
+			"brace":
+				var bx := _sx(b["x"], b["y"])
+				var by := _sy(b["x"], b["y"])
+				var rr := 6.0 + 26.0 * k
+				var n := 40
+				for i in n:
+					if i % 4 == 3:
+						continue
+					var a := float(i) / n * TAU
+					fx.rect(c, floorf(bx + cos(a) * rr + 0.5), floorf(by + sin(a) * rr * 0.5 + 0.5), 1, 1, Color(CYAN[0] if k < 0.3 else CYAN[2], 1.0 - k))
+			"shrug":
+				var bx := _sx(b["x"], b["y"])
+				var by := _sy(b["x"], b["y"])
+				var rr := 8.0 + 10.0 * k
+				for i in 24:
+					var a := float(i) / 24.0 * TAU
+					fx.rect(c, floorf(bx + cos(a) * rr + 0.5), floorf(by + sin(a) * rr * 0.5 + 0.5), 1, 1, Color(CYAN[1], 1.0 - k))
+				for i in 5:
+					var a := _h(int(b["seed"]), i, 1) * PI + PI
+					var l := 4.0 + 6.0 * k
+					var sx0 := bx + cos(a) * 10.0
+					var sy0 := by - 10.0 + sin(a) * 8.0
+					fx.pline(c, sx0, sy0, sx0 + cos(a) * l, sy0 + sin(a) * l, Color(CYAN[0], 1.0 - k))
 			"swirl":
 				var bx := _sx(b["x"], b["y"])
 				var by := _sy(b["x"], b["y"])

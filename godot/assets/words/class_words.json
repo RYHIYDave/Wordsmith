@@ -24,12 +24,12 @@
    "kind": "shape",
    "name": "Charging",
    "front": "Charging",
-   "behind": "of Momentum",
+   "behind": "of the Unstoppable",
    "attr": "str",
    "element": null,
    "about": "The word of the closing distance. The blow arrives with you behind it.",
    "frontText": "Lunge up to 3 tiles at the enemy before the attack lands. After a lunge of 2 tiles or more, it hits 25% harder.",
-   "behindText": "On use, gain Momentum for 2 seconds. Momentum: 30% faster movement, and your next hit Staggers.",
+   "behindText": "On use, become Unstoppable for 2 seconds. Unstoppable: cannot be knocked back, slowed or stopped, and take 20% less damage.",
    "monsterText": "Lunges at you before its blow."
   }
  },
@@ -104,7 +104,7 @@
   },
   "charging": {
    "front": "CHARGING",
-   "behind": "MOMENTUM",
+   "behind": "UNSTOPPABLE",
    "name": "Charging",
    "grows": "grows with Strength"
   }
@@ -148,8 +148,7 @@
   "monsterSeek": 4.5,
   "monsterSpeed": 14,
   "monsterAgain": 3,
-  "momentum": 2,
-  "faster": 0.3,
-  "fasterMost": 0.45
+  "unstoppable": 2,
+  "less": 0.2
  }
 }

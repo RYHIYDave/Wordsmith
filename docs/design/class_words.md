@@ -64,7 +64,7 @@ cloud). It does not walk into his cloud after him. Monsters with their own rules
 | | What it does | Numbers |
 |---|---|---|
 | Front | The attack first lunges the hero toward the enemy nearest where he aims (or the nearest to him, within 6 tiles), stopping short of it; after a lunge of 2 tiles or more, the blow hits harder | up to 3 tiles; 25% + 0.1% per Strength point, 40% at most, for that attack's hits (1 s) |
-| Behind | On use, Momentum: faster on his feet, and his next hit Staggers (the game's own Stagger, `monster.gd stagger_from`) | 2 s; 30% + 0.1% per Strength point, 45% at most |
+| Behind | On use, **of the Unstoppable** (his pick, 12 Dec 2026, in place of Momentum, which was Swift's Speed Burst again): he cannot be knocked back, slowed or stopped (rooted, held, frozen), and takes 20% less damage (`hero.gd unstoppable`) | 2 s; 20% |
 | On a monster | It lunges at the hero before its blow | up to 3 tiles, from within 4.5, not again for 3 s; not a ranged monster |
 | On gear | As Frenzied: Attack Speed, Movement Speed or Strength | |
 
@@ -83,7 +83,7 @@ enemy's pink (art/RULEBOOK.md, Pillars 4).
 - **Smoke Cloud**: a soot stain on the floor ringed with a broken cyan line, slow billows rolling and rising over it.
 - **Lunge streak**: cyan speed lines from where he was to where he is, three afterimages of light, dust where he set off; a cyan
   flare where a long lunge ends.
-- **Momentum glow**: a cyan swirl as it is gained; while it lasts, a pulsing cyan ring at his feet and cyan streaks off his heels;
+- **Unstoppable glow**: a cyan shockwave and swirl as it is gained; while it lasts, a steady double cyan ring at his feet and four upright cyan plates round him like a shell; a cyan ripple each time he shrugs something off;
   the Stagger it gives, a cyan crack of light.
 - **Blinded** (a monster's Smoking): a dark vignette closing in round him, its inner edge faintly pink.
 - **A monster's lunge**: a streak of the enemy's pink.

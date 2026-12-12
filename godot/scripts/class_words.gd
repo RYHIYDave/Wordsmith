@@ -17,8 +17,9 @@
 ##     stands in it, enemies outside it cannot target him. On a monster: its blows blind him, a dark vignette 1.5 s.
 ##   CHARGING (Strength), the Brawler's. In front: the attack first lunges him up to 3 tiles at what he aims at (or the nearest
 ##     enemy); after a lunge of 2 tiles or more it hits 25% harder. He never lunges into a pit or through a wall: the lunge goes only
-##     as far as his body may stand. Not on a dodge or a jump: those move him already. Behind: on use, Momentum 2 s, 30% faster on
-##     his feet, and his next hit Staggers (monster.gd stagger_from). On a monster: it lunges at him before its blow.
+##     as far as his body may stand. Not on a dodge or a jump: those move him already. Behind (his pick, 12 Dec 2026, Momentum being
+##     Swift's Speed Burst again): OF THE UNSTOPPABLE, on use 2 s in which he cannot be knocked back, slowed or stopped (rooted,
+##     held, frozen: hero.gd unstoppable), and takes 20% less damage. On a monster: it lunges at him before its blow.
 ##   MELDS: neither melds (words.gd NO_MELD): owners' words alone, a meld of one would be a word for everyone.
 ##   THE SWITCH: CLASS_WORDS, ON at his yes to the pictures (docs/mockups/class_words/); `--classwords=0` (or 1) for a run. Off,
 ##     nothing here is read: the words' tables, the drops, the cards and the save are exactly as before.
@@ -263,7 +264,7 @@ static func color_of(w: String) -> Color:
 # --- a move's numbers (words.gd resolve: `has` and `grows_by` its own) ---
 
 ## Smoking's and Charging's lines and numbers on a move: r.smoke (how often what it smokes misses), r.smoke_cloud (the cloud's
-## seconds), r.charge (how much harder after a long lunge), r.momentum (how much faster).
+## seconds), r.charge (how much harder after a long lunge), r.unstoppable (its seconds).
 static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, has: Callable, grows_by: Callable) -> void:
 	if not on():
 		return
@@ -279,8 +280,8 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
 		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
 	if has.call(behind, "charging"):
-		r["momentum"] = minf(float(C["fasterMost"]), float(C["faster"]) + 0.001 * grows_by.call(behind, "charging"))
-		lines.append("of Momentum: each use gives Momentum for %s s: %s faster movement, and your next hit Staggers." % [_n(C["momentum"]), _p(r["momentum"])])
+		r["unstoppable"] = float(C["unstoppable"])
+		lines.append("of the Unstoppable: each use makes you Unstoppable for %s s: you cannot be knocked back, slowed or stopped, and take %s less damage." % [_n(C["unstoppable"]), _p(C["less"])])
 
 
 static func _n(v) -> String:
@@ -301,10 +302,9 @@ var clock := 0.0
 var smoked := {}
 ## (his Smoke Clouds: {x, y, r, t, dur})
 var clouds: Array = []
-## (MOMENTUM: its time, how much faster, and the Stagger his next hit carries)
-var momentum_t := 0.0
-var momentum_k := 0.0
-var stagger_ready := false
+## (THE UNSTOPPABLE: its seconds left; and when it last shrugged something off, for its look)
+var unstop_t := 0.0
+var _shrug_again := 0.0
 ## (the last lunge: {from, to, t}; and the move whose blow is the harder for it, till when)
 var lunge := {}
 var charged := {}
@@ -336,9 +336,8 @@ func step(dt: float) -> void:
 		clouds[k]["t"] = float(clouds[k]["t"]) + dt
 		if float(clouds[k]["t"]) >= float(clouds[k]["dur"]):
 			clouds.remove_at(k)
-	momentum_t = maxf(0.0, momentum_t - dt)
-	if momentum_t <= 0.0:
-		momentum_k = 0.0
+	unstop_t = maxf(0.0, unstop_t - dt)
+	_shrug_again = maxf(0.0, _shrug_again - dt)
 	blind_t = maxf(0.0, blind_t - dt)
 	_blind_again = maxf(0.0, _blind_again - dt)
 	if not lunge.is_empty():
@@ -349,7 +348,7 @@ func step(dt: float) -> void:
 
 ## Whether anything of these words is at work now (their looks drawn only then).
 func busy() -> bool:
-	return not (smoked.is_empty() and clouds.is_empty() and lunge.is_empty()) or momentum_t > 0.0 or blind_t > 0.0
+	return not (smoked.is_empty() and clouds.is_empty() and lunge.is_empty()) or unstop_t > 0.0 or blind_t > 0.0
 
 
 static func S() -> Dictionary:
@@ -360,9 +359,21 @@ static func C() -> Dictionary:
 	return T()["charge"]
 
 
-## His Momentum on his feet (hero.gd walk_pace): 1 + how much faster.
-func pace() -> float:
-	return 1.0 + momentum_k if momentum_t > 0.0 else 1.0
+## THE UNSTOPPABLE (hero.gd): whether he is now; how much of a blow reaches him (20% less while he is); and what he shrugged off,
+## shown (cwShrug, a cyan ripple at his feet), no oftener than every 0.3 s.
+func unstoppable() -> bool:
+	return unstop_t > 0.0
+
+
+func hurt_k() -> float:
+	return 1.0 - float(C()["less"]) if unstop_t > 0.0 else 1.0
+
+
+func shrug() -> void:
+	if _shrug_again > 0.0:
+		return
+	_shrug_again = 0.3
+	hero._tell({"t": "cwShrug", "x": hero.world.x, "y": hero.world.y})
 
 
 ## (hero.gd hit_monster) How much harder a hit of move `i` is: the move just lunged 2 tiles or more.
@@ -372,7 +383,7 @@ func hit_k(i: int) -> float:
 	return 1.0
 
 
-## (hero.gd hit_monster) A hit of move `i` landed on `m` (alive after it): Smoking smokes it; Momentum's Stagger is spent on it.
+## (hero.gd hit_monster) A hit of move `i` landed on `m` (alive after it): Smoking smokes it.
 func struck(m, i: int, r: Dictionary) -> void:
 	if float(r.get("smoke", 0.0)) > 0.0:
 		var k: float = float(r["smoke"]) * (float(S()["boss"]) if m.boss else 1.0)
@@ -382,11 +393,6 @@ func struck(m, i: int, r: Dictionary) -> void:
 		# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: its puff, as it is first smoked)
 		if fresh:
 			hero.sfx.play_new_gap("smoke_puff", 0.15, -4.0)
-	if stagger_ready:
-		stagger_ready = false
-		m.stagger_from(hero.world)
-		hero._tell({"t": "cwStagger", "x": m.world.x, "y": m.world.y})
-		hero.sfx.play_new("stagger_hit", -3.0)
 
 
 ## (hero.gd _wake) What move `i` leaves where it lands, `rad` its reach: Smoking behind, a Smoke Cloud.
@@ -405,15 +411,17 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 	hero.sfx.play_new_gap("smoke_cloud", 0.3, -3.0)
 
 
-## (hero.gd _boons) A use of move `i`: Charging behind, Momentum.
+## (hero.gd _boons) A use of move `i`: Charging behind, the Unstoppable: 2 s of it (its sound the batch's `momentum_on`: a
+## rising whoosh over one heavy heartbeat, a bull bracing).
 func used(i: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
-	if float(r.get("momentum", 0.0)) <= 0.0:
+	if float(r.get("unstoppable", 0.0)) <= 0.0:
 		return
-	momentum_k = maxf(momentum_k if momentum_t > 0.0 else 0.0, float(r["momentum"]))
-	momentum_t = float(C()["momentum"]) * float(r.get("last", 1.0))
-	stagger_ready = true
-	hero._tell({"t": "cwMomentum", "x": hero.world.x, "y": hero.world.y, "secs": momentum_t})
+	var fresh := unstop_t <= 0.0
+	unstop_t = maxf(unstop_t, float(r["unstoppable"]) * float(r.get("last", 1.0)))
+	hero._tell({"t": "cwUnstoppable", "x": hero.world.x, "y": hero.world.y, "secs": unstop_t})
+	if fresh:
+		hero._tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "Unstoppable", "color": "#9ff6ff"})
 	hero.sfx.play_new_gap("momentum_on", 0.6, -5.0)
 
 
