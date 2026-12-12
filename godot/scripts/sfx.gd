@@ -11,10 +11,11 @@ const VOICES := 12
 
 ## THE NEW SOUND BATCH (docs/sound/new_batch_list.md; his words, 12 Dec 2026: “I need sounds for anything that needs new
 ## sounds”): the sounds made new for what played nothing or a stand-in, and the recorded files made before and never played
-## (level up's name, crits, the hero's fall, footsteps by ground, the melds', Vast's, the bosses' own roars). OFF until he has heard
-## them (docs/mockups/new_sounds/); `--newsounds=1` (or 0) for a run. Off, every sound is exactly as it was. Its check:
+## (level up's name, crits, the hero's fall, footsteps by ground, the melds', Vast's, the bosses' own roars). ON at his yes to the
+## films (docs/mockups/new_sounds/), asked whether they go into tonight's update, 12 Dec 2026: “Yes, tonight (Recommended)”;
+## `--newsounds=1` (or 0) for a run. Off, every sound is exactly as it was. Its check:
 ## check_new_sounds.gd, `--only=newsounds`.
-static var NEW_SOUNDS := false
+static var NEW_SOUNDS := true
 static var _new = null
 
 var _takes := {}
