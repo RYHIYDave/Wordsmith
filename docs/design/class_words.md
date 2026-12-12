@@ -92,9 +92,9 @@ enemy's pink (art/RULEBOOK.md, Pillars 4).
 
 ## The switch
 
-`class_words.gd`: `static var CLASS_WORDS := false`, and `--classwords=1` (or `0`) for a run. **Off until his yes to the pictures**
-(`docs/mockups/class_words/`). Off, nothing of this is read: the words' tables, the drops, the wordsmith's shelf, the cards and the
-save are exactly as before (the check's `--classwords=0` run says so, line by line).
+`class_words.gd`: `static var CLASS_WORDS`, and `--classwords=0` (or `1`) for a run. **ON** at his yes to the cards and the three
+films (`docs/mockups/class_words/`), 11 Dec 2026: “Yes, in tomorrow's update (Recommended)”. Off (`--classwords=0`), nothing of this
+is read: the words' tables, the drops, the wordsmith's shelf, the cards and the save are exactly as before.
 
 ## Pictures and films (docs/mockups/class_words/)
 

@@ -20,14 +20,15 @@
 ##     as far as his body may stand. Not on a dodge or a jump: those move him already. Behind: on use, Momentum 2 s, 30% faster on
 ##     his feet, and his next hit Staggers (monster.gd stagger_from). On a monster: it lunges at him before its blow.
 ##   MELDS: neither melds (words.gd NO_MELD): owners' words alone, a meld of one would be a word for everyone.
-##   THE SWITCH: CLASS_WORDS, OFF until his yes to the pictures (docs/mockups/class_words/); `--classwords=1` (or 0) for a run. Off,
+##   THE SWITCH: CLASS_WORDS, ON at his yes to the pictures (docs/mockups/class_words/); `--classwords=0` (or 1) for a run. Off,
 ##     nothing here is read: the words' tables, the drops, the cards and the save are exactly as before.
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
 const FILE := "res://assets/words/class_words.json"
 
-static var CLASS_WORDS := false
+## (ON at his yes to the cards and the three films, 11 Dec 2026: “Yes, in tomorrow's update (Recommended)”)
+static var CLASS_WORDS := true
 static var _on = null
 static var _t := {}
 ## (the heroes BOUGHT, class -> true, as the shop has them: sync(); none where there is no shop)
