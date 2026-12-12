@@ -8,6 +8,7 @@ import { btPainted } from '../src/art/bat2_art';
 import { wfPainted } from '../src/art/wolf2_art';
 import { rbPainted } from '../src/art/rubbling2_art';
 import { lcPainted } from '../src/art/leech2_art';
+import { ikPainted } from '../src/art/inkling2_art';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
@@ -23,6 +24,7 @@ const cells: Px[] = picks.map((p) => {
   if (l.startsWith('wolf.')) return wfPainted(l.slice(5), Number(i), Number(v)).px;
   if (l.startsWith('rub.')) return rbPainted(l.slice(4), Number(i), Number(v)).px;
   if (l.startsWith('lc.')) return lcPainted(l.slice(3), Number(i), Number(v)).px;
+  if (l.startsWith('ik.')) return ikPainted(l.slice(3), Number(i), Number(v)).px;
   return qgPainted(l, Number(i), Number(v)).px;
 });
 const cw = Math.max(...cells.map((c) => c.w));
