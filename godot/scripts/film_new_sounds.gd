@@ -136,7 +136,7 @@ func _hero2() -> void:
 		for i in W.of_tile.keys():
 			var p := Vector2(i % M.map.w + 0.5, i / M.map.w + 0.5)
 			for k in W.of_tile[i]:
-				if deck == Vector2.INF and W.on_walk(k, p, -0.6) and W.on_walk(k, p + Vector2(2.5, 0), -0.6):
+				if deck == Vector2.INF and W.on_walk(k, p, 0.8) and W.on_walk(k, p + Vector2(2.5, 0), 0.8):
 					deck = p
 	if deck != Vector2.INF:
 		h.world = deck
@@ -297,6 +297,10 @@ func _patient() -> void:
 	_clear([p])
 	h.world = p.world + Vector2(-3.0, 0.0)
 	await _wait(1.0)
+	p.h2.a1["bfx"] = 1.0
+	p.h2.a1["bfy"] = 0.0
+	p.h2.a1["lx"] = p.world.x
+	p.h2.a1["ly"] = p.world.y
 	_cap("A patient rises from its bed: patient_rise")
 	_act(p, "patient:rise")
 	await _wait(3.0)

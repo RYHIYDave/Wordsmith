@@ -470,7 +470,7 @@ func _walkways() -> void:
 	for i in W.of_tile.keys():
 		var p := Vector2(i % M.map.w + 0.5, i / M.map.w + 0.5)
 		for k in W.of_tile[i]:
-			if W.on_walk(k, p, -0.3) and deck == Vector2.INF:
+			if W.on_walk(k, p, 0.8) and W.on_walk(k, p + Vector2(1.0, 0.0), 0.8) and deck == Vector2.INF:
 				deck = p
 	for y in M.map.h:
 		for x in M.map.w:
@@ -511,6 +511,10 @@ func _patients() -> void:
 		_line(false, "no patient on floor 14")
 		return
 	p.world = h.world + Vector2(3.0, 0.0)
+	p.h2.a1["bfx"] = 1.0
+	p.h2.a1["bfy"] = 0.0
+	p.h2.a1["lx"] = p.world.x
+	p.h2.a1["ly"] = p.world.y
 	var got := _act(p, "patient:rise", 0.0)
 	_expect("a patient rising from its bed", got, "patient_rise")
 	await _wait(0.5)
