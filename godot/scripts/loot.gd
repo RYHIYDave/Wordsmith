@@ -51,6 +51,7 @@ const Hero := preload("res://scripts/hero.gd")
 const Words := preload("res://scripts/words.gd")
 const Melds52 := preload("res://scripts/melds52.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
+const ClassMelds := preload("res://scripts/class_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -584,6 +585,9 @@ func _ready() -> void:
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones and colours)
 	sheet = ClassWords.stones(sheet, pics["word:culling"]["rect"], func(id, r): pics["word:" + id] = {"rect": r, "anchor": anchor52})
 	ClassWords.add_loot(_words)
+	# (THE CLASS MELDS, class_melds.gd, their switch on: their stones and colours)
+	sheet = ClassMelds.stones(sheet, func(id, r): pics["word:" + id] = {"rect": r, "anchor": anchor52})
+	ClassMelds.add_loot(_words)
 	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
 	preload("res://scripts/hold_rings.gd").install(self)
 	for s in EQUIP:
@@ -757,7 +761,7 @@ func held() -> Array:
 	# (and after them the 52 designed melds and the 11 level 2 runes, melds52.gd)
 	# (and the words kept beside them, Greed and the door words: melds52.json `extra`)
 	# (and the words the paid heroes unlock, class_words.gd, its switch on)
-	for w in _words["order"] + Melds52.T()["order"] + Melds52.T().get("extra", {}).keys() + ClassWords.order():
+	for w in _words["order"] + Melds52.T()["order"] + Melds52.T().get("extra", {}).keys() + ClassWords.order() + ClassMelds.order():
 		if int(words.get(w, 0)) > 0:
 			out.append(w)
 	return out
@@ -2194,7 +2198,8 @@ func imbue_options(w: String, it: Dictionary) -> Array:
 						break
 		return g
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: made from their runes' own: melds52_options)
-	if Melds52.is_new(w):
+	# (THE CLASS MELDS, class_melds.gd: made from their two words' own, as these are)
+	if Melds52.is_new(w) or ClassMelds.is_meld(w):
 		return melds52_options(w, it)
 	if _imbue.is_empty():
 		_imbue = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/imbue.json"))
@@ -2423,7 +2428,7 @@ func burn(w: String, where) -> String:
 	sfx.play("imbue")
 	burned = {"word": w, "item": it["name"], "text": ", ".join(lines_of(im))}
 	# (WORDMELDING: what a made word becomes on gear is known from now on: game.ts learn(word, 'gear'))
-	if Words.made().has(w) or Melds52.is_new(w):
+	if Words.made().has(w) or Melds52.is_new(w) or ClassMelds.is_meld(w):
 		_know(w)["gear"] = true
 	return ""
 

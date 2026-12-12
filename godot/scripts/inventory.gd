@@ -3708,6 +3708,16 @@ func _ws_problem(w: String) -> String:
 		return "Rank II is the top, for now"
 	if Words.is_meld(w):
 		return "A melded word melds no further"
+	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging go in for an owner of their hero; two of one make nothing)
+	var cml: String = preload("res://scripts/class_melds.gd").lays(w)
+	if cml != "-":
+		if cml != "":
+			return cml
+		if meld_in.has(w):
+			return "This rune has no level 2"
+		if meld_in.find(null) < 0:
+			return "Both hollows are full"
+		return ""
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: the runes of floors 1 to 10 go in; a second of one, a damage
 	# rune's or one of the eleven's that rank up)
 	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
@@ -3752,6 +3762,9 @@ func _ms_lay(w: String) -> void:
 
 ## The hint on a word's card while his half is melding (ui/meld.ts wordHint).
 func _ws_hint(w: String) -> String:
+	# (THE CLASS MELDS, class_melds.gd: Smoking and Charging, for an owner of their hero)
+	if preload("res://scripts/class_melds.gd").lays(w) == "":
+		return "The wordsmith melds %s with another rune into one." % str(Words.word(w)["name"])
 	if Melds52.ON and (Words.ids().slice(0, 16).has(w) or Melds52.melds_any(w)):
 		return "The wordsmith melds two different runes into one, or two of one rune into its next level."
 	if w == "volatile":

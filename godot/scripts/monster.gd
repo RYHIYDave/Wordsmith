@@ -2251,7 +2251,9 @@ func _rise_again() -> void:
 		o.life = o.max_life
 		o.words = []
 		o.risen = true
-		FoeHigh.rise(hw, M, o))
+		FoeHigh.rise(hw, M, o)
+		# (THE CLASS MELDS on it: Censer's and Ridedown's rise with it: class_melds_rules.gd)
+		preload("res://scripts/class_melds_rules.gd").foe_rose(hw, o))
 
 
 func clear_afflictions() -> void:
@@ -2411,6 +2413,9 @@ func _die() -> void:
 	# (THE HIGH CITY'S RUNES MELDED: any death, by whatever hand: meldshigh_rules.gd)
 	if mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.last != null:
 		mgr.hero.last.high.died(self)
+		# (THE CLASS MELDS on it: what its death does of theirs: class_melds_rules.gd)
+		if mgr.hero.get("_cw") != null:
+			mgr.hero._cw.died(self)
 	# (THE CITY'S WORDS, Version 23.8: one carrying Splitting splits in two at half its life, a minion, of its leader's, too)
 	if word_share("splitting") > 0.0 and not split and not boss:
 		_split()

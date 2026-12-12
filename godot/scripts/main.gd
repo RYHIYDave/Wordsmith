@@ -5475,6 +5475,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE CLASS MELDS: check_class_melds.gd; with --paid=1 --shop=fake --classwords=1 --classmelds=1, or 0 for the switch off)
+	if _arg("only") == "classmelds":
+		await preload("res://scripts/check_class_melds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE WORDS THE PAID HEROES UNLOCK: check_class_words.gd; with --paid=1 --shop=fake --classwords=1, or 0 for the switch off)
 	if _arg("only") == "classwords":
 		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)

@@ -598,6 +598,9 @@ func dodge_chance() -> float:
 	if Words.DEFENCE_WORDS and haste_t > 0.0 and haste > 0.0:
 		d += haste * Words.SWIFT_DODGE
 	var c: float = m52.dodge()
+	# (THE CLASS MELDS: Slipstream's dodge in his Smoke Cloud: class_words.gd)
+	if _cw != null:
+		d += _cw.dodge_more()
 	if d > 0.0:
 		c += DODGE_K * d / (d + 40.0 + 20.0 * maxf(1.0, _power_depth()))
 	# (DEFENCE IN EVERY TREE: Evasive after a roll, Smoke Screen in her smoke: one blow in two at least)
@@ -1112,7 +1115,12 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	# (CHARGING in front: a blow after a lunge of 2 tiles or more, the harder: class_words.gd)
 	if cw != null:
 		dmg *= cw.hit_k(i)
+		# (THE CLASS MELDS: their twists' harder blows: class_melds_rules.gd)
+		dmg *= cw.hit_m(m, i)
 	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure
+	# (THE CLASS MELDS: Veilshot's, Lancer's, Ambuscade's certain critical: class_melds_rules.gd)
+	if not crit and cw != null and cw.sure(m, i):
+		crit = true
 	# (THE SKILL TREES REMADE: Keen Eye, the first arrow at an enemy that has not noticed him a certain critical)
 	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
 		crit = true
@@ -2721,6 +2729,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (CHARGING behind, the Unstoppable: 20% less while it lasts: class_words.gd)
 	if _cw != null:
 		dmg *= _cw.hurt_k()
+		# (THE CLASS MELDS on a monster: its twists' harder blows: class_melds_rules.gd)
+		dmg *= _cw.foe_k(k, src)
 	# (EVERY WORD ON A DUNGEON: Avalanche on him chilled, Blight's poison on him, Scald's crack, Shiver, Sunder, Fervor: foe_words.gd)
 	var foe = _foe()
 	if foe != null:
@@ -2751,7 +2761,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	_last_words(k, src)
 	# (SMOKING on a monster: its blow blinds him: class_words.gd)
 	if cw != null:
-		cw.on_blow(k)
+		cw.on_blow(k, src, dmg)
 	# (DEFENCE IN EVERY TREE: Bodyguard, her Golem near takes half the blow: heroes/tinkerer.gd)
 	if Talents.DEFENCE_TALENTS and has("bodyguard") and kit != null and kit.has_method("bodyguard"):
 		dmg = kit.bodyguard(dmg)
