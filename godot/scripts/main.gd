@@ -5166,6 +5166,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE BOG LEECH REDRAWN, behind act1/leech2.gd LEECH_REDRAW: check_leech2.gd)
+	if _arg("only") == "leech2":
+		await load("res://scripts/check_leech2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RUBBLING REDRAWN, behind act1/rubbling2.gd RUBBLING_REDRAW: check_rubbling2.gd)
 	if _arg("only") == "rubbling2":
 		await load("res://scripts/check_rubbling2.gd").new().run(self, hero, dir)

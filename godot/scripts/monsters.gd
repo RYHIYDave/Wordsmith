@@ -21,6 +21,7 @@ const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const Bat2 := preload("res://scripts/act1/bat2.gd")
 const Wolf2 := preload("res://scripts/act1/wolf2.gd")
 const Rubbling2 := preload("res://scripts/act1/rubbling2.gd")
+const Leech2 := preload("res://scripts/act1/leech2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
@@ -1032,9 +1033,9 @@ func arrive(m: Monster) -> void:
 ## One as the game made it (`d`, a monster of the export's: act2/bells.gd's tough ones and what the Hush raises), come into the
 ## world now at `at`, awake and at him.
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
-## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd).
+## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd).
 static func redrawn(figure: String) -> String:
-	return Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure)))))
+	return Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
@@ -1049,6 +1050,8 @@ static func redrawn_lists(drawn: String) -> Variant:
 		return Wolf2.lists_of()
 	if drawn == Rubbling2.DRAWN:
 		return Rubbling2.lists_of()
+	if drawn == Leech2.DRAWN:
+		return Leech2.lists_of()
 	return null
 
 
