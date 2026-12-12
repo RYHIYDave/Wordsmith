@@ -2,11 +2,11 @@
 ## 10 dumbest looking enemies and upgrade them using our new art ruleset”): a whirl of red sand with its cult bell tumbling inside
 ## (art/devil2_*.ts), painted truly from four sides; its moves on the game's moments (act1/devil.gd: its twister bursting up at
 ## 0.867 s, its lightning at the game's places and moments, collapsing back by 5.0 s). Baked by tools/godot_bake_devil2.ts into
-## assets/monsters/devil4.* and its lists into assets/monsters/devil4_lists.json. OFF till his word, once he has seen its films.
-## Drawn so only once it has every list the old devil has (`ready`).
+## assets/monsters/devil4.* and its lists into assets/monsters/devil4_lists.json. ON at his word: shown its films, 12 Dec 2026, asked
+## whether it should go into his build, “Yes, put it in (Recommended)”. Drawn so only once it has every list the old devil has (`ready`).
 extends RefCounted
 
-static var DEVIL_REDRAW := false
+static var DEVIL_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "devil4"
