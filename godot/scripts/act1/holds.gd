@@ -35,6 +35,15 @@ const Words := preload("res://scripts/words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 
+## THE ALTAR'S WORDS IN ITS MONSTERS' NAMES (his question, 12 Dec 2026: “Shouldn't putting a word into the altar of a strong hold put
+## that word on all the monsters that spawn from the altar?”, and asked what he wanted: “Add the words to the monsters name?”): every
+## monster of a stronghold's wave (and an altar room's: altar_rooms.gd) named with the words burned at its door in front of its own
+## name, as the chained foe is (chained_rare.gd): “Flame Poison Cave Bat”; a melded or ranked word by its own front, not its parts';
+## a word with no front left out. Its name drawn over it, small, in its first burned word's colour (monster.gd `altar_word`), as
+## no plain monster's is. OFF until he has seen it (pictures first); `--altarnames=1` (or 0) for its check and films (main.gd).
+## With it off, a wave's monsters are named and drawn exactly as before (check_altar_names.gd, --only=altarnames).
+static var ALTAR_NAMES := false
+
 const MSG_WORD := Color("#7af8f0")
 const MSG_FOE := Color("#ff8a3a")
 const MSG_GOOD := Color("#8af078")
@@ -379,6 +388,27 @@ func _exit_tree() -> void:
 
 # --- the hall's waves (game.ts holdWave) ---
 
+## (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES) The fronts of the words `burned` at a door (each as it was laid: a melded or ranked word
+## its own front), any with none left out, before `own`, joined with spaces: “Flame Poison Cave Bat”.
+static func altar_name(burned: Array, own: String) -> String:
+	var fronts: Array = []
+	for w in burned:
+		var wd: Dictionary = Words.data()["words"].get(str(w), {})
+		var f := str(wd.get("front", "")).strip_edges()
+		if f != "" and not fronts.has(f):
+			fronts.append(f)
+	fronts.append(own)
+	return " ".join(fronts)
+
+
+## The first of the words `burned` at a door that has a front: the colour of its monsters' names. "" for none.
+static func altar_hue_word(burned: Array) -> String:
+	for w in burned:
+		if str(Words.data()["words"].get(str(w), {}).get("front", "")).strip_edges() != "":
+			return str(w)
+	return ""
+
+
 ## Wave `k` of stronghold `n`'s hall comes: every one of it as the game spawns it, with the words burned at the door, harder for
 ## each word past the first and for each wave on; each up out of its rift a little after the one before.
 func wave(n: int, k: int) -> void:
@@ -407,6 +437,11 @@ func wave(n: int, k: int) -> void:
 		d["half"] = d.get("half", []).filter(func(w): return not laid.has(w))
 		d["maxLife"] = roundf(float(d["maxLife"]) * more)
 		d["life"] = d["maxLife"]
+		# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: the words burned before its own name, and its name drawn over it)
+		if ALTAR_NAMES and altar_hue_word(s["words"]) != "":
+			var own := str(d.get("name", monsters._defs.get(str(d["kind"]), {}).get("name", d["kind"])))
+			d["name"] = altar_name(s["words"], own)
+			d["altarWord"] = altar_hue_word(s["words"])
 		var fig: String = d["figure"]
 		if not monsters._figures.has(fig):
 			# (drawn as the floor would draw it, the redrawn brute's and golem's switches as they are: monsters.gd call_up_as)

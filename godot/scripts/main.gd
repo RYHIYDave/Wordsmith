@@ -1224,6 +1224,11 @@ func _ready() -> void:
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
 		preload("res://scripts/facings.gd").FACINGS = false
+	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES, act1/holds.gd ALTAR_NAMES: `--altarnames=1` for its check and films)
+	if _arg("altarnames") == "1":
+		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
+	elif _arg("altarnames") == "0":
+		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -4555,6 +4560,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "holdfronts":
 		await preload("res://scripts/check_hold_fronts.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "altarnames":
+		await preload("res://scripts/check_altar_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "altarrooms":

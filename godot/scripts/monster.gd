@@ -466,6 +466,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	pack_id = int(m["packId"])
 	boss = m["boss"]
 	title = str(m.get("name", kind))
+	altar_word = str(m.get("altarWord", ""))
 	champion = m.get("champion", false)
 	elite = m.get("elite", false)
 	summoned = not m.has("xp")
@@ -2638,6 +2639,17 @@ func _head() -> float:
 	return float(size["top"]) if size != null else 30.0
 
 
+## (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES, act1/holds.gd ALTAR_NAMES: one of a stronghold's waves, the first word burned at its door
+## that names it, whose colour its name is drawn in; "" for every other monster, and for all with the switch off)
+var altar_word := ""
+
+
+## Whether its name is drawn over it as one of a stronghold's waves is (holds.gd ALTAR_NAMES): over it always, small, in its first
+## burned word's colour; its bar only as a plain monster's (after a blow).
+func altar_named() -> bool:
+	return altar_word != "" and not named() and not boss
+
+
 ## Drawn as an elite is, its name over it and its bar always (render.ts named): an elite (a yellow pack's leader is one), and
 ## every one of a blue pack.
 func named() -> bool:
@@ -2649,7 +2661,7 @@ func _shows_over() -> bool:
 	# (nothing of one hidden, as an inkling going about as a pool of ink is, not its bar nor its name: render.ts `hidden`)
 	if dead or not seen or not _sprite.visible or boss and carries.is_empty() or state == "rise":
 		return false
-	return _bar > 0.0 or named() or ((elite or boss) and not carries.is_empty()) or _crest()
+	return _bar > 0.0 or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
 ## (THE ROYAL CARDS: one a royal touched wears that royal's crest over its head, on the High City's floors: render.ts)
@@ -2690,6 +2702,9 @@ func _draw_over(c: CanvasItem) -> void:
 			if PrizeCarry.ON and PrizeCarry.prize_of(self) != "":
 				hue = PrizeCarry.color_of(self)
 			PF.draw(c, title, 0.0, y - 8.0 - name_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
+	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
+	if altar_named():
+		PF.draw(c, title, 0.0, y - (8.0 if _bar > 0.0 else 4.0), Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
 	if chained == 1 and ChainedRare.signs():
@@ -2784,7 +2799,7 @@ func _to_view() -> Transform2D:
 
 ## Whether its name is drawn over it now (_draw_over).
 func name_shown() -> bool:
-	return _shows_over() and not boss and named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self)
+	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
 
 
 ## Its name's box (the letters and their shadow), game pixels from the floor point under it, `lift` higher than its place.
