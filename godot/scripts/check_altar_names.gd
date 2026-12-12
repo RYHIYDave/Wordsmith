@@ -1,9 +1,9 @@
 ## THE ALTAR'S WORDS IN ITS MONSTERS' NAMES (act1/holds.gd ALTAR_NAMES): `--only=altarnames --shots=<dir>` (with `--altarnames=1`
 ## or 0). On an endless level of floor 3 (its cult's gates: altar_rooms.gd, which is holds.gd), gate 0's altar given 1, 2 and then 3
-## words (FLAME; FLAME and POISON; ERUPTION, a melded word, POISON and SWIFT), its door opened, its hall walked into, and waves 1 and 5
+## words (FLAME; FLAME and SWIFT; ERUPTION, a melded word, SWIFT and LEECHING), its door opened, its hall walked into, and waves 1 and 5
 ## brought: with the switch on, every one of each wave named with the words' fronts before its own name and that name drawn over it;
 ## with it off, every one named as the hall's list names it and no name drawn over a plain one (as before).
-## `--cases=film`: the film instead, FLAME and POISON, wave 1 and wave 3 fighting him (<shots>/film/NNNN.jpg; ffmpeg makes the mp4),
+## `--cases=film`: the film instead, FLAME and SWIFT, wave 1 and wave 3 fighting him (<shots>/film/NNNN.jpg; ffmpeg makes the mp4),
 ## and stills (an_<on|off>_wave1.png, an_on_wave3.png).
 extends RefCounted
 
@@ -133,25 +133,32 @@ func _check_wave(R, words: Array, on: bool, k: int) -> void:
 	var drawn_ok := true
 	var shown: Array = []
 	for o in got:
-		var own := ""
+		# (its own name: one of the hall's list's of its kind, as named there or by its kind)
+		var owns: Array = []
 		for d in hall:
 			if str(d["kind"]) == o.kind:
-				own = str(d.get("name", M._monsters._defs.get(o.kind, {}).get("name", o.kind)))
+				owns.append(str(d.get("name", M._monsters._defs.get(o.kind, {}).get("name", o.kind))))
 		if on:
-			if not str(o.title).begins_with(fronts) or str(o.title).substr(fronts.length()) != own or o.altar_word == "":
+			var want: Array = owns.map(func(x): return Holds.altar_name(words, x))
+			if not want.has(str(o.title)) or not str(o.title).begins_with(fronts.split(" ")[0]) or o.altar_word == "":
 				names_ok = false
-			if not o.name_shown() or not o._over.drawn:
+				print("ALTARNAMES   named wrong: '%s' (its own one of %s)" % [o.title, str(owns)])
+			# (a blue pack's name is drawn once, over the one of it that speaks: monster.gd named(); the rest of it as ever)
+			var once: bool = o.rarity == "blue" and M._monsters.speaks.get(o.pack_id) != o
+			if not once and (not o.name_shown() or not o._over.drawn):
 				drawn_ok = false
+				print("ALTARNAMES   not drawn: '%s' (shown %s, drawn %s, elite %s, rarity '%s', seen %s, visible %s)" % [o.title, o.name_shown(), o._over.drawn, o.elite, o.rarity, o.seen, o._sprite.visible])
 		else:
-			if str(o.title) != own or o.altar_word != "":
+			if not owns.has(str(o.title)) or o.altar_word != "":
 				names_ok = false
+				print("ALTARNAMES   named wrong: '%s' (its own one of %s)" % [o.title, str(owns)])
 			if not o.named() and (o.name_shown() or o.altar_named()):
 				drawn_ok = false
 		if shown.size() < 4:
 			shown.append(str(o.title))
 	_line(got.size() > 0 and names_ok, "%s, wave %d, %d of it: %s (%s)" % ["/".join(PackedStringArray(words)), k, got.size(),
 		("every one named '%s<its own>'" % fronts) if on else "every one named as before", ", ".join(PackedStringArray(shown))])
-	_line(got.size() > 0 and drawn_ok, "%s, wave %d: %s" % ["/".join(PackedStringArray(words)), k, "every name drawn over it" if on else "no name drawn over a plain one, as before"])
+	_line(got.size() > 0 and drawn_ok, "%s, wave %d: %s" % ["/".join(PackedStringArray(words)), k, "every name drawn over it (a blue pack's once, over its speaker)" if on else "no name drawn over a plain one, as before"])
 
 
 func run(main, hero, shots: String) -> void:
@@ -168,12 +175,12 @@ func run(main, hero, shots: String) -> void:
 	var on: bool = Holds.ALTAR_NAMES
 	print("ALTARNAMES: the switch %s" % ("ON" if on else "OFF"))
 	# (the names themselves, as made)
-	_line(Holds.altar_name(["fire", "poison"], "Cave Bat") == "Flame Poison Cave Bat" and Holds.altar_name(["eruption", "poison", "swift"], "Cave Bat") == "Eruption Poison Swift Cave Bat" and Holds.altar_name(["fire2"], "Cave Bat") == "Flame Cave Bat",
+	_line(Holds.altar_name(["fire", "poison"], "Cave Bat") == "Flame Poison Cave Bat" and Holds.altar_name(["eruption", "poison", "swift"], "Cave Bat") == "Eruption Poison Swift Cave Bat" and Holds.altar_name(["fire2"], "Cave Bat") == "Flame Cave Bat" and Holds.altar_name(["fire", "swift"], "Flame High Priest") == "Swift Flame High Priest",
 		"the names: '%s', '%s', '%s'" % [Holds.altar_name(["fire", "poison"], "Cave Bat"), Holds.altar_name(["eruption", "poison", "swift"], "Cave Bat"), Holds.altar_name(["fire2"], "Cave Bat")])
 	if M._arg("cases") == "film":
 		await _film(on)
 	else:
-		for words in [["fire"], ["fire", "poison"], ["eruption", "poison", "swift"]]:
+		for words in [["fire"], ["fire", "swift"], ["eruption", "swift", "leech"]]:
 			var R = await _open_with(words)
 			if R == null:
 				_line(false, "no cult's gate on an endless level of floor 3")
@@ -190,9 +197,9 @@ func run(main, hero, shots: String) -> void:
 	print("ALTARNAMES: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
 
 
-## The film: FLAME and POISON burned, wave 1 rising and fighting him, then wave 3.
+## The film: FLAME and SWIFT burned, wave 1 rising and fighting him, then wave 3.
 func _film(on: bool) -> void:
-	var R = await _open_with(["fire", "poison"])
+	var R = await _open_with(["fire", "swift"])
 	if R == null:
 		_line(false, "no cult's gate on an endless level of floor 3")
 		return

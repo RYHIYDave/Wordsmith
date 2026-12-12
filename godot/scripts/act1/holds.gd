@@ -389,13 +389,15 @@ func _exit_tree() -> void:
 # --- the hall's waves (game.ts holdWave) ---
 
 ## (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES) The fronts of the words `burned` at a door (each as it was laid: a melded or ranked word
-## its own front), any with none left out, before `own`, joined with spaces: “Flame Poison Cave Bat”.
+## its own front), any with none left out, before `own`, joined with spaces: “Flame Poison Cave Bat”. A front its own name has already
+## (a “Flame High Priest”, a “Swift Troll Chieftain”) is not said twice.
 static func altar_name(burned: Array, own: String) -> String:
 	var fronts: Array = []
+	var has: PackedStringArray = own.split(" ")
 	for w in burned:
 		var wd: Dictionary = Words.data()["words"].get(str(w), {})
 		var f := str(wd.get("front", "")).strip_edges()
-		if f != "" and not fronts.has(f):
+		if f != "" and not fronts.has(f) and not has.has(f):
 			fronts.append(f)
 	fronts.append(own)
 	return " ".join(fronts)
