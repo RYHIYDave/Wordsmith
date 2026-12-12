@@ -33,7 +33,7 @@ for i,(t,text) in enumerate(caps):
     if text=="END": continue
     end=caps[i+1][0] if i+1<len(caps) else t+3
     txt=text.replace("\\","\\\\").replace(":","\\:").replace("'","\u2019").replace(",","\\,")
-    out.append(f"drawtext=fontfile={sys.argv[3]}:text='{txt}':fontsize=46:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=18:x=(w-text_w)/2:y=h-150:enable='between(t,{t:.2f},{end:.2f})'")
+    out.append(f"drawtext=fontfile={sys.argv[3]}:text='{txt}':fontsize=46:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=18:x=(w-text_w)/2:y=140:enable='between(t,{t:.2f},{end:.2f})'")
 open(sys.argv[2],"w").write(",".join(out) if out else "null")
 EOF
   ffmpeg -v error -y -i "$WORK/$p/film.avi" -vf "scale=1920:1080:flags=neighbor,$(cat "$WORK/$p/caps.filter")" \

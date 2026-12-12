@@ -81,8 +81,12 @@ func run(main, hero, _dir: String) -> void:
 		M.guide.set(f, true)
 	M.loot.taught = true
 	h.walked = 100000.0
-	h.max_life = 1e7
+	h.max_life = 5000.0
 	h.life = h.max_life
+	# (the music off, that what is heard is the sounds: the films are of them)
+	var mb := AudioServer.get_bus_index("Music")
+	if mb >= 0:
+		AudioServer.set_bus_mute(mb, true)
 	await _wait(3.0)
 	match M._arg("part"):
 		"hero1":
