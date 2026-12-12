@@ -2,11 +2,11 @@
 ## dumbest looking enemies and upgrade them using our new art ruleset”): a creature of glossy spilled ink sculpted as one body
 ## (art/inkling2_*.ts), painted truly from four sides; its moves on the game's moments (act2/inkling.gd: its rake at 0.6 s, its melt out
 ## of reach from 0.45 s, its rise in reach from 0.45 s). Baked by tools/godot_bake_inkling2.ts into assets/monsters/inkling4.* and its
-## lists into assets/monsters/inkling4_lists.json. OFF (pictures first) until he has seen it and said yes. Drawn so only once it has
-## every list the old inkling has (`ready`).
+## lists into assets/monsters/inkling4_lists.json. ON at his word: shown its films, 12 Dec 2026, asked whether it should go into his
+## build, “Yes, put it in (Recommended)”. Drawn so only once it has every list the old inkling has (`ready`).
 extends RefCounted
 
-static var INKLING_REDRAW := false
+static var INKLING_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "inkling4"
