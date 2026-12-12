@@ -4876,6 +4876,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE CLASS MELDS: the films for him, on the words check's pack: film_class_melds.gd)
+	if _arg("only") == "classmeldsfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE TEN MELDS TO HIS NEW DESCRIPTIONS, words.gd ERUPTION_SWAP ... FRONTS_LEAVE_NOTHING: the game written out, --only=tenmeldsdump,
 	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
 	# check_ten_melds.gd, film_ten_melds.gd)
@@ -6078,6 +6080,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "classwordsfilm":
 		await load("res://scripts/film_class_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "classmeldsfilm":
+		await load("res://scripts/film_class_melds.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "tenmeldsdump":
 		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)

@@ -407,7 +407,7 @@
    "attr": "dex",
    "element": null,
    "about": "Smoking and Binding, melded. Lost in the smoke, they cannot find their feet.",
-   "frontText": "Binding holds a Smoked enemy until its Smoke runs out.",
+   "frontText": "Binding holds a Smoked enemy until its Smoke runs out (3 seconds at most).",
    "behindText": "The first enemy to step into your Smoke Cloud is Bound for 1.8 seconds, and Smoked.",
    "monsterText": "While you are rooted by it, you are Blinded.",
    "classMeld": true,
@@ -499,7 +499,7 @@
    "about": "Smoking and Surging, melded. A shockwave of smoke.",
    "frontText": "The Shockwave is a ring of smoke: every enemy it strikes is Smoked.",
    "behindText": "Your dodge's Surge leaves a puff of smoke: enemies within 2 tiles of where you dodged from are Smoked for 1.5 seconds.",
-   "monsterText": "Its Shockwave Blinds you if it catches you.",
+   "monsterText": "Its Shockwave Blinds you twice as long as its blows do.",
    "classMeld": true,
    "of": [
     "smoking",
@@ -967,7 +967,7 @@
    "about": "Charging and Surging, melded. The charge lands like a wave.",
    "frontText": "Every 3rd use, as your lunge lands, a second Shockwave breaks from the enemy you strike, for 60% of attack damage.",
    "behindText": "Becoming Unstoppable releases a Surge round you, for 60% of attack damage.",
-   "monsterText": "Its Shockwave breaks where its lunge lands, 0.8 seconds after.",
+   "monsterText": "Its lunge ends in a Shockwave where it lands, 0.8 seconds after.",
    "classMeld": true,
    "of": [
     "charging",
