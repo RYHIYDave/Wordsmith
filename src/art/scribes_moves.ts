@@ -33,6 +33,7 @@ import type { Mob, MobMove } from './new_mobs3';
 import { add, elbowFor, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
 import { ENEMIES8 } from './enemies8';
+import { mobFour } from './facings_f0912_kit';
 
 type P = Partial<Bones>;
 const B = SCRIBE_BODY;
@@ -280,7 +281,8 @@ export const SCRIBE = scribeMob();
 export const SCRIBE8: Mob = { ...SCRIBE, walk: { ...SCRIBE.walk, motion: scribeGlide(3.2) }, dying: { ...SCRIBE.dying, motion: scribeDyingKept() } };
 export const SCRIBES_ALL: readonly Mob[] = [SCRIBE];
 export function makeScribeArt3(mob: Mob = ENEMIES8.on ? SCRIBE8 : SCRIBE, pace = mob.pace): ActorArt {
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return mobFour(mob, pace);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -27,12 +27,19 @@ import { Px, rgba } from '../engine/px';
 import { INK, RIM_ALPHA, edge, hash } from './kit';
 import type { Ramp, V } from './kit';
 import { add, cross, dot, lerp3, mul, norm, project, sub } from './skeleton';
-import type { Build, Skeleton, Solid, V3 } from './skeleton';
+import type { Build, Skeleton, Solid, TurnView, V3 } from './skeleton';
 
 /** One of the game's two views of a figure (the other two are these in a mirror). */
 export type GameView = 'front' | 'back';
 /** A view a figure is painted in: one of the game's two, or `rear`, its back as the camera truly sees it (skeleton.ts `project`), for a figure whose back pictures are painted so (`Mob.trueBack`); or `frontL` and `rearL`, the game's other two facings turned round, not flipped (skeleton.ts `project`), for one whose mirror would put what he holds in his other hand. */
-export type PaintView = GameView | 'rear' | 'frontL' | 'rearL';
+export type PaintView = GameView | 'rear' | 'frontL' | 'rearL' | TurnView;
+
+/**
+ * A FIGURE'S FRONT PAINTED TRULY TURNED ROUND (art/facings_turn.ts, the art rulebook's Monsters 9): while `to` is set, every stage
+ * asked for from in front is that view instead, so that each of a figure's moves, painted by its own code from in front, comes out
+ * the figure turned on the floor and seen so (its weapon in the same hand, the light still from the upper left). Null: as ever.
+ */
+export const STAGE_TURN: { to: PaintView | null } = { to: null };
 
 /**
  * The canvas a hero on bones is painted on, and where on it the floor under them is. It is
@@ -169,6 +176,7 @@ export function viewOf(view: PaintView): { rows: M3; back: M3; eye: V3 } {
  * `size` (the heroes' own, CANVAS3, unless a figure too big for it says otherwise: a boss).
  */
 export function stage(view: PaintView, ax = CANVAS3.ax, ay = CANVAS3.ay, size: { readonly w: number; readonly h: number } = CANVAS3): Stage {
+  if (STAGE_TURN.to !== null && view === 'front') view = STAGE_TURN.to;
   const W = size.w;
   const H = size.h;
   const key = `${W}x${H}`;

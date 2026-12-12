@@ -7,11 +7,14 @@
 ## Seen from two sides, the front (0) and the back (1), MIRRORED for the other two (render/figure.ts: `left` when
 ## fx - fy < 0, `away` when fx + fy < -0.2); a figure painted from eight sides is numbered as the heroes are; one painted truly
 ## from FOUR (the art rulebook's Monsters 9: floor 7's giant centipede) has the other two of its own, never mirrored: 2 the front
-## facing left, 3 the back facing left.
+## facing left, 3 the back facing left. Which of them is shown: side_of (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: with it
+## off, a figure of four or eight sides is shown from its front and back mirrored, as before, unless it is drawn truly already).
 ## A FIGURE TOO BIG TO HOLD WHOLE (the Moth, floor 20's boss: render/monsters_bake_list.ts TOO_BIG; baked for Godot a move at a time
 ## by tools/godot_bake_moth.mjs) has `groups` in its file, the sheets each side's list lies on: only the sheets of what it is
 ## playing are taken in (`want` reads a move's ahead, off the game's thread), and those not shown for KEEP_MS are let go of.
 extends RefCounted
+
+const Facings := preload("res://scripts/facings.gd")
 
 var name := ""
 var sides := 2
@@ -66,7 +69,9 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	_frames = data["frames"]
 	_parts = data["parts"]
 	var lens: Array = data["lens"]
-	sides = lens.size()
+	# (its TRUE BACK, a side more after its own where its back is a mirror: drawn for side 1 with FACINGS on, side_of)
+	true_back = int(data.get("trueBack", -1))
+	sides = lens.size() - (1 if true_back >= 0 else 0)
 	for side in lens.size():
 		var per: Array = []
 		for n in lens[side]:
@@ -122,19 +127,50 @@ static func eight_side(fx: float, fy: float) -> int:
 	return EIGHT_ORDER.find(EIGHT_ROUND[k])
 
 
-## The frame: its picture, where to hang it from the figure's anchor, and whether it is mirrored; `fx`, `fy` the way
-## the figure faces on the floor; `eight`: a figure painted from all eight sides seen truly from the one it faces.
-func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictionary:
+## Figures of four sides drawn truly whatever FACINGS says: already so behind switches of their own (floor 7's centipede,
+## act1/crawler.gd CENTIPEDE).
+const TRUE_ALREADY := ["centipede"]
+
+
+## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].
+##   TWO SIDES: the front (0) or the back (1, fx + fy < -0.2), mirrored when it faces left (fx - fy < 0).
+##   FOUR (facings.gd FACINGS on, or one of TRUE_ALREADY): the same tests, those facing left their own pictures, never mirrored:
+##     0 front, 1 back, 2 the front facing left (down the screen and to the left), 3 the back facing left (up it and to the left).
+##   EIGHT (FACINGS on, or `eight` asked for by its caller): the heroes' order, eight_side, never mirrored.
+##   FACINGS off, four or eight and not asked for: as two, from its sides 0 and 1, mirrored: the game as it was.
+## TRUE BACKS (art Monsters 9, never a mirrored picture): the side, after its own, that is its back truly turned (the figure facing up
+## the screen and to the right, its weapon in its own hand), where its side 1 is today's view from behind turned over as in a mirror
+## (tools/godot_bake_figures.mjs, src/dev/bake_monsters_page.ts). -1: none (its back is already true, or the same both ways round).
+## Drawn in place of side 1 with FACINGS on only: with it off, the game is as it was.
+var true_back := -1
+
+
+func side_of(fx: float, fy: float, eight := false) -> Array:
+	var got := _side_of(fx, fy, eight)
+	if Facings.FACINGS and true_back >= 0 and int(got[0]) == 1 and not bool(got[1]):
+		got[0] = true_back
+	return got
+
+
+func _side_of(fx: float, fy: float, eight := false) -> Array:
 	var left := fx - fy < 0.0
 	var side := 1 if fx + fy < -0.2 else 0
-	if eight and sides == 8:
+	if sides == 8 and (eight or Facings.FACINGS):
 		# (one painted truly from each of the eight, never mirrored: the endless boss, art/act1_figs/wsboss.ts)
-		side = eight_side(fx, fy)
-		left = false
-	elif sides == 4:
+		return [eight_side(fx, fy), false]
+	if sides == 4 and (Facings.FACINGS or name in TRUE_ALREADY):
 		# (one painted truly from four sides, never mirrored: those facing left its own pictures, art/centipede.ts CP_SIDES)
-		side += 2 if left else 0
-		left = false
+		return [side + (2 if left else 0), false]
+	return [side, left]
+
+
+## The frame: its picture, where to hang it from the figure's anchor, and whether it is mirrored; `fx`, `fy` the way
+## the figure faces on the floor; `eight`: a figure painted from all eight sides seen truly from the one it faces (with FACINGS on,
+## every one of eight sides is: side_of).
+func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictionary:
+	var sl := side_of(fx, fy, eight)
+	var side: int = sl[0]
+	var left: bool = sl[1]
 	var n := count(side, list)
 	if n == 0:
 		side = 0
@@ -211,8 +247,11 @@ func want(list: String, side := -1) -> void:
 	if not lazy or not _names.has(list):
 		return
 	var now := Time.get_ticks_msec()
-	for v in sides:
+	for v in _lists.size():
 		if side >= 0 and v != side:
+			continue
+		# (its true back only for FACINGS on, as side_of draws it)
+		if v == true_back and side < 0 and not Facings.FACINGS:
 			continue
 		for i in _groups.get("%d:%d" % [v, _names[list]], []):
 			var n := int(i)
@@ -227,8 +266,11 @@ func want(list: String, side := -1) -> void:
 func ready(list: String, side := -1) -> bool:
 	if not lazy or not _names.has(list):
 		return true
-	for v in sides:
+	for v in _lists.size():
 		if side >= 0 and v != side:
+			continue
+		# (its true back only for FACINGS on, as side_of draws it)
+		if v == true_back and side < 0 and not Facings.FACINGS:
 			continue
 		for i in _groups.get("%d:%d" % [v, _names[list]], []):
 			var n := int(i)

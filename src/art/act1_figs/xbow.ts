@@ -7,11 +7,13 @@
 // kinds are.
 
 import { CROSSBOW_ON } from '../keep_crossbowmen';
-import { makeCrossbowArt3 } from '../keep_crossbowmen_moves';
+import { CROSSBOWMAN, makeCrossbowArt3 } from '../keep_crossbowmen_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeCrossbowArt3(),
+  make: () => asDeclared(sidesOf('xbow'), CROSSBOWMAN, () => makeCrossbowArt3()),
   // (the knight's height, the kettle helm's crown; the pavise before them)
   size: { top: 30, half: 11 },
   switches: [CROSSBOW_ON],

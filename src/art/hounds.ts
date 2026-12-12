@@ -31,8 +31,9 @@ import type { ActorArt, AnimSet, Clip } from './actor_types';
 import type { Bit, Put } from './new_mobs3';
 import type { Skin } from './skin';
 import { stage } from './skin';
-import type { GameView, Stage } from './skin';
+import type { PaintView, Stage } from './skin';
 import type { V3 } from './skeleton';
+import { fourOf } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF: nothing of the game reads this file. */
 export const HOUNDS_ON = { on: false };
@@ -451,15 +452,15 @@ function coat(seed: number, pale = 0): Skin {
     return COAT[tone];
   };
 }
-const VIEWS = new Map<GameView, V3>();
-function eyeOf(view: GameView): V3 {
+const VIEWS = new Map<PaintView, V3>();
+function eyeOf(view: PaintView): V3 {
   let e = VIEWS.get(view);
   if (!e) VIEWS.set(view, (e = stage(view, 0, 0, { w: 2, h: 2 }).eye));
   return e;
 }
 
 /** THE HOUND AS SOLIDS. */
-function houndBits(P: HoundPose, put: Put, view: GameView, grains: [V3, string, number][], t: number): void {
+function houndBits(P: HoundPose, put: Put, view: PaintView, grains: [V3, string, number][], t: number): void {
   const W = (p: V3): V3 => worldOf(P, p);
   const axes = (a: V3, b: V3, c: V3): [V3, V3, V3] => [turned(P, a), turned(P, b), turned(P, c)];
   const breathe = 1 + 0.05 * P.breath;
@@ -623,7 +624,7 @@ const HOUND_GAG_FROM: V3 = ((): V3 => {
 })();
 
 /** Every solid of one moment of it, as seen from `view`, and the Hush's grains. */
-function bitsOf(which: string, t: number, view: GameView): { P: HoundPose; bits: Bit[]; grains: [V3, string, number][] } {
+function bitsOf(which: string, t: number, view: PaintView): { P: HoundPose; bits: Bit[]; grains: [V3, string, number][] } {
   const P = poseOf(which, t);
   const bits: Bit[] = [];
   const grains: [V3, string, number][] = [];
@@ -634,7 +635,7 @@ function bitsOf(which: string, t: number, view: GameView): { P: HoundPose; bits:
 }
 
 /** One frame of the hound: `which` (stand, walk: its lope, attack: its pounce, reel, dying), `t` seconds in, from in front or behind. */
-export function houndPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function houndPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   eyeOf(view);
   const { P, bits, grains } = bitsOf(which, t, view);
   const st = stage(view, HOUND_CANVAS.ax, HOUND_CANVAS.ay, HOUND_CANVAS);
@@ -654,11 +655,11 @@ export function houndFeet(which: string, t: number): V3[] {
   return poseOf(which, t).feet;
 }
 /** The same frame as the game holds a figure. */
-export function houndFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function houndFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(houndPainted(which, t, view), which === 'dying' ? null : HOUND_AURA, HOUND_CANVAS.ax, HOUND_CANVAS.ay);
 }
 /** Every solid of one moment of it, as the tests read them. */
-export function houndSolids(which: string, t: number, view: GameView = 'front'): Bit[] {
+export function houndSolids(which: string, t: number, view: PaintView = 'front'): Bit[] {
   eyeOf(view);
   return bitsOf(which, t, view).bits;
 }
@@ -669,7 +670,7 @@ export function houndGrains(which: string, t: number): [V3, string, number][] {
 
 /** THE MUTE WATCH HOUNDS, as the game holds a monster's pictures: their stand, their lope (walk), their pounce (attack), struck, and their death. */
 export function makeHoundArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => houndFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -686,5 +687,6 @@ export function makeHoundArt(): ActorArt {
       clips: { attack, die: clip('dying', HOUND_DIE.long, HOUND_DIE.fps), reel: clip('reel', HOUND_REEL.long, HOUND_REEL.fps) },
     };
   };
-  return { front: set('front'), back: set('back') };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return fourOf(set);
 }

@@ -30,8 +30,9 @@ import type { ActorArt, AnimSet, Clip } from './actor_types';
 import type { Bit, Put } from './new_mobs3';
 import type { Skin } from './skin';
 import { stage } from './skin';
-import type { GameView, Sheet, Stage } from './skin';
+import type { PaintView, Sheet, Stage } from './skin';
 import type { V3 } from './skeleton';
+import { fourOf } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF: nothing of the game reads this file. */
 export const TWISTED_DEER_ON = { on: false };
@@ -558,8 +559,8 @@ function barkSkin(seed: number): Skin {
   };
 }
 
-const VIEWS = new Map<GameView, V3>();
-export function eyeOf(view: GameView): V3 {
+const VIEWS = new Map<PaintView, V3>();
+export function eyeOf(view: PaintView): V3 {
   let e = VIEWS.get(view);
   if (!e) VIEWS.set(view, (e = stage(view, 0, 0, { w: 2, h: 2 }).eye));
   return e;
@@ -595,7 +596,7 @@ export function thorns(put: Put, part: string, piece: string, pts: V3[], each: n
 }
 
 /** THE DEER AS SOLIDS. */
-export function deerBits(P: DeerPose, put: Put, view: GameView): void {
+export function deerBits(P: DeerPose, put: Put, view: PaintView): void {
   const W = (p: V3): V3 => worldOf(P, p);
   const axes = (a: V3, b: V3, c: V3): [V3, V3, V3] => [turned(P, a), turned(P, b), turned(P, c)];
   void view;
@@ -774,7 +775,7 @@ export function deerBits(P: DeerPose, put: Put, view: GameView): void {
 }
 
 /** Every solid of one moment of it, as seen from `view`: as it stands, or (its death, once split) its pieces falling apart. */
-function bitsOf(which: string, t: number, view: GameView): { P: DeerPose; bits: Bit[] } {
+function bitsOf(which: string, t: number, view: PaintView): { P: DeerPose; bits: Bit[] } {
   const P = poseOf(which, t);
   const bits: Bit[] = [];
   const Dd = DEER_DIE;
@@ -862,7 +863,7 @@ function fallApart(bits: Bit[], t: number): Bit[] {
 }
 
 /** One frame of the deer: `which` (stand, walk: its limp, attack: its gore, stomp, reel, dying), `t` seconds in, from in front or behind. */
-export function deerPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function deerPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   eyeOf(view);
   const { P, bits } = bitsOf(which, t, view);
   const st = stage(view, DEER_CANVAS.ax, DEER_CANVAS.ay, DEER_CANVAS);
@@ -910,11 +911,11 @@ export function deerFeet(which: string, t: number): V3[] {
   return poseOf(which, t).feet;
 }
 /** The same frame as the game holds a figure. */
-export function deerFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function deerFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(deerPainted(which, t, view), which === 'dying' ? null : DEER_AURA, DEER_CANVAS.ax, DEER_CANVAS.ay);
 }
 /** Every solid of one moment of it, as the tests read them. */
-export function deerSolids(which: string, t: number, view: GameView = 'front'): Bit[] {
+export function deerSolids(which: string, t: number, view: PaintView = 'front'): Bit[] {
   eyeOf(view);
   return bitsOf(which, t, view).bits;
 }
@@ -925,7 +926,7 @@ export function deerChipCount(which: string, t: number): number {
 
 /** THE TWISTED DEER, as the game holds a monster's pictures: its stand, its limp (walk), its gore (attack), its rearing stomp (clips.moves.stomp), struck, and its death. */
 export function makeDeerArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => deerFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -942,5 +943,6 @@ export function makeDeerArt(): ActorArt {
       clips: { attack, die: clip('dying', DEER_DIE.long, DEER_DIE.fps), reel: clip('reel', DEER_REEL.long, DEER_REEL.fps), moves: { stomp: clip('stomp', DEER_STOMP.long, DEER_STOMP.fps, DEER_STOMP.hit) } },
     };
   };
-  return { front: set('front'), back: set('back') };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return fourOf(set);
 }

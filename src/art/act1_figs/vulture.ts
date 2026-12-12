@@ -13,6 +13,7 @@ import { VULTURE, VULTURE_DEATH, VULTURE_ON, VULTURE_PACE, vultureFrame } from '
 import { mobSet } from '../new_mobs3';
 import type { ActorArt, AnimSet } from '../actor_types';
 import type { GameView } from '../skin';
+import { withTurns } from '../facings_f05_08';
 import type { Act1Fig } from './types';
 
 function set(view: GameView): AnimSet {
@@ -24,7 +25,7 @@ function set(view: GameView): AnimSet {
 }
 
 export const FIG: Act1Fig | null = {
-  make: (): ActorArt => ({ front: set('front'), back: set('back') }),
+  make: withTurns('vulture', (): ActorArt => ({ front: set('front'), back: set('back') })),
   // (measured off its standing picture as the game's figures are: tests/act1_vulture.test.ts)
   size: { top: 26, half: 14 },
   switches: [VULTURE_ON],

@@ -38,6 +38,7 @@ import { onCloth, wornOn } from './skin';
 import type { GameView, Ring, Skin, Stage } from './skin';
 import { add, buildOf, cross, dot, len, lerp3, mul, norm, project, standing, sub } from './skeleton';
 import type { Bones, Build, Key3, Motion, V3 } from './skeleton';
+import { asDeclared } from './mob_turned';
 
 /** THE SWITCH, OFF. Nothing of the game reads this file; a chat that puts them in, on the owner's yes, does it behind this. */
 export const CULTISTS_SWITCH = { on: false };
@@ -1232,7 +1233,7 @@ export const DAGGER_CULTIST: Mob = {
 export function makeDaggerCultistArt3(pace = DAGGER_CULTIST.pace): ActorArt {
   // (floor 4, more action: his frenzy in place of his leap and plunge, with DAGGER_FRENZY on, below)
   if (DAGGER_FRENZY.on) return makeFrenzyCultistArt(pace);
-  return { front: mobSet(DAGGER_CULTIST, 'front', pace), back: mobSet(DAGGER_CULTIST, 'back', pace) };
+  return asDeclared('dagger', DAGGER_CULTIST, pace, { front: mobSet(DAGGER_CULTIST, 'front', pace), back: mobSet(DAGGER_CULTIST, 'back', pace) });
 }
 
 // =============================================================================================
@@ -1434,6 +1435,6 @@ export const FRENZY_CULTIST: Mob = {
 };
 /** The dagger cultist as the game holds a monster, with his frenzy (DAGGER_FRENZY on) or as he was. */
 export function makeFrenzyCultistArt(pace = DAGGER_CULTIST.pace): ActorArt {
-  return { front: mobSet(FRENZY_CULTIST, 'front', pace), back: mobSet(FRENZY_CULTIST, 'back', pace) };
+  return asDeclared('dagger', FRENZY_CULTIST, pace, { front: mobSet(FRENZY_CULTIST, 'front', pace), back: mobSet(FRENZY_CULTIST, 'back', pace) });
 }
 void FR30;

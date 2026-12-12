@@ -5,11 +5,13 @@
 // air and on the book), its death (it screams, the words pour out, it falls and crumbles to dust). Vast: the biggest thing in the
 // game. Heavy: made for its floor.
 import { MOTH_ON } from '../moth';
-import { makeMothArt3 } from '../moth_moves';
+import { MOTH, makeMothArt3 } from '../moth_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeMothArt3(),
+  make: () => asDeclared(sidesOf('moth'), MOTH, () => makeMothArt3()),
   size: { top: 322, half: 70 },
   heavy: true,
   switches: [MOTH_ON],

@@ -37,6 +37,7 @@ import { TILE3, mobSet, skeletonAt } from './new_mobs3';
 import type { Mob, MobMove } from './new_mobs3';
 import { add, dot, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import { mobFour } from './facings_f0912_kit';
 
 type P = Partial<Bones>;
 const B = DREDGER_BODY;
@@ -465,7 +466,8 @@ function dredgerMob(): Mob {
 }
 export const DREDGER = dredgerMob();
 export function makeDredgerArt3(mob: Mob = DREDGER, pace = mob.pace): ActorArt {
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return mobFour(mob, pace);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -43,6 +43,7 @@ import type { Stage } from './skin';
 import { add, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { floorOf, floorPx } from './action_f1_fx';
+import { asDeclared } from './mob_turned';
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, t: number): number => {
@@ -468,8 +469,8 @@ export const FROST_SHADE: Mob = { ...SHADE, bits: (st, m) => [...SHADE.bits(st, 
 export function makeFrostShadeArt(pace = SHADE.pace): ActorArt {
   // (the livelier Shade, behind ENEMIES8: art/enemies8.ts)
   const mob = ENEMIES8.on ? FROST_SHADE8 : FROST_SHADE;
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  return asDeclared('shade', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }
 /** The cold Shade made livelier (new_mobs3.ts SHADE8), behind ENEMIES8. */
-const FROST_SHADE8: Mob = { ...SHADE8, bits: (st, m) => [...SHADE8.bits(st, m), ...frostBits(st, m)] };
+export const FROST_SHADE8: Mob = { ...SHADE8, bits: (st, m) => [...SHADE8.bits(st, m), ...frostBits(st, m)] };
 void INK;

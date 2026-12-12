@@ -33,6 +33,7 @@ import { TILE3, mobSet, posedOfMob } from './new_mobs3';
 import type { Mob, MobMove } from './new_mobs3';
 import { about, add, bonesAt, cross, dot, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
+import { asDeclared } from './mob_turned';
 
 const B = H2_BODY;
 const FR = 1 / 30;
@@ -1006,7 +1007,7 @@ export function headsman2Mob(): Mob {
 export const HEADSMAN_2: Mob = headsman2Mob();
 
 export function makeHeadsman2Art(pace = HEADSMAN_2.pace): ActorArt {
-  return { front: mobSet(HEADSMAN_2, 'front', pace), back: mobSet(HEADSMAN_2, 'back', pace) };
+  return asDeclared('headsman', HEADSMAN_2, pace, { front: mobSet(HEADSMAN_2, 'front', pace), back: mobSet(HEADSMAN_2, 'back', pace) });
 }
 
 // ---------------------------------------------------------------------------------------------

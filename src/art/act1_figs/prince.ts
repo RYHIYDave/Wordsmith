@@ -6,9 +6,11 @@
 import { PRINCE_ON } from '../prince';
 import { PRINCE, makePrinceArt3 } from '../prince_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makePrinceArt3(PRINCE),
+  make: () => asDeclared(sidesOf('prince'), PRINCE, () => makePrinceArt3(PRINCE)),
   size: { top: 42, half: 12 },
   heavy: true,
   switches: [PRINCE_ON],

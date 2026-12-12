@@ -144,6 +144,9 @@ const royal = (id: RoyalId, name: string, boss: Mob, k: number, big: string, big
 /** The Queen's ring of glass round her lifted hand (her Reflections') is not her shadow's: its hand mirror is. */
 const QUEEN_GLASS = (b: Bit): boolean => /glass|shard|ring|whirl/i.test(b.part) || /glass|shard|whirl/i.test(b.piece);
 
+/** A side a shadow is painted from: the game's two, and (art Monsters 9, behind FACINGS) the two more truly turned. */
+export type ShadowView = GameView | 'frontL' | 'rearL';
+
 export const ROYALS: Readonly<Record<RoyalId, Royal>> = {
   princess: royal('princess', 'Shadow of the Princess', PRINCESS, 0.8, 'snare', 'The vine snare, a small cage', { attack: PR_LASH.strike, snare: PR_SNARE.strike }),
   prince: royal('prince', 'Shadow of the Prince', PRINCE, 0.76, 'masks', 'Masks, three and short', { attack: PC_THRUST.strike, masks: PC_MASKS.strike }),
@@ -171,7 +174,7 @@ export const DEEP: readonly number[] = [0, 0, 1, 1, 2, 3, 4, 6, 8, 9, 10];
 const same = (d: Uint8ClampedArray, i: number, c: readonly number[]): boolean => d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2];
 
 /** The boss's frame, as fog (what its painter made on its own turned too), at the boss's size, with no edge yet. */
-function foggedFrame(r: Royal, move: string, t: number, view: GameView): { px: Px; lights: Light[] } {
+function foggedFrame(r: Royal, move: string, t: number, view: ShadowView): { px: Px; lights: Light[] } {
   const p = paintMob(r.mob, move, t, view, null);
   const d = p.px.d;
   for (let i = 0; i < d.length; i += 4) {
@@ -296,9 +299,9 @@ export function fogOn(f: { px: Px; ax: number; ay: number; tone: Int8Array }, t:
 }
 
 /** Where a point of the boss's bones is on the shadow's frame (picture pixels), at its size. */
-export function pointOn(r: Royal, view: GameView, p: V3, f: { ax: number; ay: number }): [number, number] {
+export function pointOn(r: Royal, view: ShadowView, p: V3, f: { ax: number; ay: number }): [number, number] {
   const can = canvasOf(r.mob);
-  const [x, y] = stage(paintViewOf(r.mob, view), can.ax, can.ay, can).at(p);
+  const [x, y] = stage(view === 'frontL' || view === 'rearL' ? view : paintViewOf(r.mob, view), can.ax, can.ay, can).at(p);
   return [f.ax + (x - can.ax) * r.k, f.ay + (y - can.ay) * r.k];
 }
 /** The boss's bones at a moment of a move. */
@@ -309,7 +312,7 @@ export function bonesAt(r: Royal, move: string, t: number): Skeleton {
 
 const SEED: Readonly<Record<RoyalId, number>> = { princess: 2011, prince: 2012, queen: 2013, king: 2014 };
 /** ONE FRAME OF A SHADOW: its boss's frame at that moment of the move, as fog, smaller, with its edge and its wisps. (Its big move's effect and its death: art/royal_shadows_fx.ts.) */
-export function shadowFrame(r: Royal, move: string, t: number, view: GameView, wisps = true): Frame {
+export function shadowFrame(r: Royal, move: string, t: number, view: ShadowView, wisps = true): Frame {
   const can: MobCanvas = canvasOf(r.mob);
   const f = foggedFrame(r, move, t, view);
   const s = smaller(f.px, can.ax, can.ay, r.k);

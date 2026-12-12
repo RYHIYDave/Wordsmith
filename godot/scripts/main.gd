@@ -1223,6 +1223,11 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	if _arg("facings") == "1":
+		preload("res://scripts/facings.gd").FACINGS = true
+	elif _arg("facings") == "0":
+		preload("res://scripts/facings.gd").FACINGS = false
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -5191,6 +5196,36 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE QUARRY'S FOREMAN, his own fight: check_foreman.gd)
 	if _arg("only") == "foreman":
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FOG WOLF REDRAWN, behind act1/wolf2.gd WOLF_REDRAW: check_wolf2.gd)
+	if _arg("only") == "wolf2":
+		await load("res://scripts/check_wolf2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CAVE BAT REDRAWN, behind act1/bat2.gd BAT_REDRAW: check_bat2.gd)
+	if _arg("only") == "bat2":
+		await load("res://scripts/check_bat2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE QUARRY GOLEM REDRAWN, behind act1/qgolem2.gd QG_REDRAW: check_qgolem2.gd)
+	if _arg("only") == "qgolem2":
+		await load("res://scripts/check_qgolem2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
+	if _arg("only") == "brute2":
+		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MONSTERS' TRUE FACINGS, four sides and eight: check_facings.gd, facings.gd FACINGS)
+	if _arg("only") == "facings":
+		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (the facings on film, for the owner: check_facings_film.gd)
+	if _arg("only") == "facings_film":
+		await load("res://scripts/check_facings_film.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 7'S CRAWLER REDRAWN AS A GIANT CENTIPEDE: check_centipede.gd)

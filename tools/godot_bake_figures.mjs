@@ -29,7 +29,8 @@ try {
       page.on('pageerror', (e) => errors.push(e.message));
       await page.setContent('<!doctype html><html><body></body></html>');
       await page.addScriptTag({ content: code });
-      const info = await page.evaluate((f) => window.bakeMob.figure(f), figure);
+      // (with its true back where its back is a mirror: art Monsters 9, src/dev/bake_monsters_page.ts; WS_TRUE_BACK=0 for none)
+      const info = await page.evaluate(([f, tb]) => window.bakeMob.figure(f, { trueBack: tb }), [figure, process.env.WS_TRUE_BACK !== '0']);
       if (errors.length) throw new Error(errors.join('\n'));
       if (info.dropped.length) throw new Error(`${figure}: a frame has parts that cannot be kept (${info.dropped.join(', ')})`);
       const file = JSON.parse(await page.evaluate(() => window.bakeMob.file()));
@@ -47,7 +48,8 @@ try {
         names.push(sheet);
       }
       fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ mark, figure, ...file, sheets: names }));
-      console.log(`baked ${figure}: ${info.frames} frames for ${info.places} places, ${names.length} sheets (${(info.ms / 1000).toFixed(1)} s)`);
+      const tb = info.trueBack ? (info.trueBack.kept ? `, its true back made (${info.trueBack.differ} of ${info.trueBack.frames} frames not its back's)` : info.trueBack.sameAsFront >= info.trueBack.frames ? ', NO TRUE BACK: not turned (every frame its front\'s)' : ', its back already true') : '';
+      console.log(`baked ${figure}: ${info.frames} frames for ${info.places} places, ${names.length} sheets (${(info.ms / 1000).toFixed(1)} s)${tb}`);
     } finally {
       await page.close();
     }

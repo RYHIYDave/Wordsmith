@@ -3,11 +3,13 @@
 // to hand it over, “Yes, and lying rime slows (Recommended)”; docs/mockups/rime_shade/README.md): makeRimeShadeArt3(): its stand,
 // its drift (walk), the Rime Breath (attack), struck, and its death, coming apart into fog. Hunched, about the knight's height.
 import { RIME_SHADE_ON } from '../rime_shade';
-import { makeRimeShadeArt3 } from '../rime_shade_moves';
+import { RIME_SHADE, makeRimeShadeArt3 } from '../rime_shade_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeRimeShadeArt3(),
+  make: () => asDeclared(sidesOf('rshade'), RIME_SHADE, () => makeRimeShadeArt3()),
   size: { top: 32, half: 11 },
   switches: [RIME_SHADE_ON],
 };

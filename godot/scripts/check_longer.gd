@@ -29,6 +29,7 @@ extends RefCounted
 const Main := preload("res://scripts/main.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
+const NewFloor := preload("res://scripts/new_floor.gd")
 
 var M
 var h
@@ -44,7 +45,8 @@ func _line(ok: bool, what: String) -> void:
 
 
 func _json(path: String):
-	return JSON.parse_string(FileAccess.get_file_as_string(path))
+	# (as the game reads a floor's files: as they are, or packed, new_floor.gd's layings among them)
+	return JSON.parse_string(preload("res://scripts/packed.gd").text(path))
 
 
 ## (what a floor's files hold: its monsters, packs, named or rare, chests, rooms by kind, strongholds)
@@ -208,13 +210,26 @@ func run(main, hero, dir: String) -> void:
 		Main.longer_arg.append(d)
 		M.go_to("town", "start")
 		await M._wait(2.0)
+	# (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd: `--longer_lay=<name>` lays that one of the floor's layings, as a game brought back
+	# onto it would (main.gd visit_keep); without it, whichever this visit's number picks. Everything checked of the floor as laid is
+	# read from the files of the laying laid (Main.files_of, once on it): its monsters, chests, areas, strongholds and lookouts. Its
+	# numbers above (packs, crowds, strongholds) are today's laying's, the floor's own. --only=newfloor checks the layings themselves.)
+	var forced: String = M._arg("longer_lay")
+	if forced != "":
+		NewFloor.on = true
+		M.visit_keep = {"place": place, "layout": forced, "seed": 4242}
 	M.go_to(place, "start")
 	await M._wait(3.0)
-	_line(M.place == place and M.map != null and M.map.w == int(lay["w"]), "laid: %s, %dx%d" % [M.place, M.map.w, M.map.h])
+	var laid_dir: String = M.dir_of(place)
+	print("LONGER laid: %s" % Main.files_of(place))
+	lay = _json(laid_dir + "/layout.json")
+	mon = _json(laid_dir + "/monsters.json")
+	_line(M.place == place and M.map != null and M.map.w == int(lay["w"]) and (forced == "" or Main.files_of(place) == forced), "laid: %s (%s), %dx%d" % [M.place, Main.files_of(place), M.map.w, M.map.h])
 	# (floor 7: THE LOOKOUTS' LOOK, main.gd LOOKOUT_ART: its own recorded look with it on, `--lookouts=1`; the floor's own with it off)
 	if d == 7:
 		var lk_on: bool = Main.LOOKOUT_ART or Main.lookout_art_arg
-		var want := "floor7v3_lookouts" if lk_on else "floor7v3"
+		# (a new laying, its own recorded look: the lookouts' look is today's laying's)
+		var want: String = ("floor7v3_lookouts" if lk_on else "floor7v3") if Main.files_of(place) == "floor7v3" else Main.files_of(place)
 		_line(M.look != null and M.look.place == want, "its look %s (the lookouts' look %s)" % [M.look.place if M.look != null else "none", "on" if lk_on else "off"])
 	# (floors 3 and 5: every door and gate opened as he opens them; `shut`: all but the temple door)
 	var opened := {}
@@ -260,7 +275,7 @@ func run(main, hero, dir: String) -> void:
 	# EVERY CHEST, AREA, GATE, THE WAYPOINT, THE BOSS'S GROUND
 	var hold_rooms := {}
 	var gates: Array = []
-	var hj = _json(M.dir_of(place) + "/holds.json") if FileAccess.file_exists(M.dir_of(place) + "/holds.json") else {}
+	var hj = _json(laid_dir + "/holds.json") if preload("res://scripts/packed.gd").has(laid_dir + "/holds.json") else {}
 	for q in (hj.get("holds", []) if hj is Dictionary else []):
 		hold_rooms[int(q["hall"])] = true
 		gates.append(Vector2(float(q["gx"]), float(q["gy"]) + 1.5))
@@ -358,7 +373,7 @@ func run(main, hero, dir: String) -> void:
 			await _shot(dir, "f%d_%d_lookout" % [d, k], c + Vector2(1.0, 1.0))
 			k += 1
 	elif d == 8:
-		var land: Dictionary = _json(M.dir_of(place) + "/land.json")
+		var land: Dictionary = _json(laid_dir + "/land.json")
 		var lairs: Array = (land["areas"] as Array).filter(func(a): return a["role"] == "lair")
 		var ho: Dictionary = lairs[lairs.size() - 1]
 		var c := Vector2(float(ho["blob"]["x"]), float(ho["blob"]["y"]))

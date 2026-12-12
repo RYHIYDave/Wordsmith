@@ -957,8 +957,26 @@ export type View = 'side' | 'front' | 'back';
 export const GRID = Math.sqrt(2 / 3);
 
 /** Where a point of the figure is seen: across and down the picture from the figure's place on the floor, and how near the eye it is. */
-export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL'): readonly [number, number, number] {
+/**
+ * VIEWS OF A FIGURE TRULY TURNED ON THE FLOOR (the art rulebook's Monsters 9: every monster painted for real from four sides and
+ * every boss from eight, 11 Dec 2026), seen as `front` sees it: `turn<deg>`, the figure turned `deg` degrees to its left about the floor
+ * point under it (art/sides_more.ts MORE_TURN: `turn-90` is `frontL`, `turn180` `rearL`, `turn90` `rear`); and by name, a boss's four
+ * between the game's own (as the heroes' eight, art/warrior_up.ts WU_SPIN): `toward` straight down the screen (`turn-45`), `sideL`
+ * side-on to the left (`turn-135`), `away` straight up it (`turn135`), `sideR` side-on to the right (`turn45`).
+ */
+export const TURN_SPIN = { toward: -45, sideL: -135, away: 135, sideR: 45 } as const;
+export type TurnView = keyof typeof TURN_SPIN | `turn${number}`;
+/** (the same four by name, as art/mob_sides.ts reads them) */
+export const TURN_OF: Readonly<Record<keyof typeof TURN_SPIN, number>> = TURN_SPIN;
+
+export function project(p: V3, view: View | 'rear' | 'frontL' | 'rearL' | TurnView): readonly [number, number, number] {
   if (view === 'side') return [p[0], -p[2], -p[1]];
+  if (view in TURN_SPIN || view.startsWith('turn')) {
+    const a = ((view in TURN_SPIN ? TURN_SPIN[view as keyof typeof TURN_SPIN] : Number(view.slice(4))) * Math.PI) / 180;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    return project([p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]], 'front');
+  }
   // (THE GAME'S OTHER TWO FACINGS, TURNED ROUND, NOT FLIPPED (the owner's words, 12 Nov 2026, of the endless boss: “I see his staff
   // swapping hands.  It’s gonna have to get unmirrored at some point”): the figure turned on the floor to face down and to the left
   // (`frontL`), or up and to the left (`rearL`), and seen so, not its other facing in a mirror: what is in his right hand stays in

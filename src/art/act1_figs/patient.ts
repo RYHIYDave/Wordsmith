@@ -10,9 +10,10 @@
 import { PATIENTS_ON } from '../patients';
 import { PATIENT_MAN, makePatientArt3 } from '../patients_moves';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makePatientArt3(PATIENT_MAN),
+  make: () => declaredMob('patient', makePatientArt3(PATIENT_MAN), PATIENT_MAN),
   // (measured off their stand as tests/act2_patient.test.ts measures it: the top of the bandaged head over the floor point, half their width at the body)
   size: { top: 28, half: 9 },
   switches: [PATIENTS_ON],

@@ -31,6 +31,8 @@ import type { Painted } from './kit';
 import { FLAME } from './mkit';
 import { project } from './skeleton';
 import type { V3 } from './skeleton';
+import { viewOf } from './skin';
+import type { PaintView } from './skin';
 import { CENSOR2_CANVAS, CS, brushOf, sculptCensor2 } from './censor2_sculpt';
 import type { CensorPose } from './censor2_sculpt';
 import { CENSOR2_MOVES, CENSOR2_PLAY, censorDie, censorPose, censorReel, censorStill, censorWalk } from './censor2_moves';
@@ -48,7 +50,7 @@ export const CENSOR2 = { on: true };
 export const CENSOR2_SIZE = { top: 80, half: 18 };
 
 /** The two views: from in front, and from behind as the camera truly sees him. */
-export type CensorView = 'front' | 'rear';
+export type CensorView = PaintView;
 /** Frames a second of his moves, and of his death. */
 export const CENSOR2_FPS = 30;
 export const CENSOR2_DIE_FPS = 20;
@@ -177,7 +179,9 @@ function struckWord(px: Px, x: number, y: number, n: number, colour: readonly st
 
 /** THE WORDS HE HAS STRUCK OUT, circling him at `t` (seconds of his clock): behind him (`behind`) or before him. `pull` 0..1 draws them in to his mouth at `mouth`. */
 function circling(px: Px, pr: Pr, hipF: number, t: number, behind: boolean, view: CensorView, pull = 0, mouth?: readonly number[]): void {
-  const cam = view === 'front' ? -0.4 : Math.PI - 0.4;
+  // (a side truly turned, art/mob_sides.ts: the ring's near half the one toward the eye, as from in front)
+  const eye = viewOf(view).eye;
+  const cam = view === 'front' ? -0.4 : view === 'rear' ? Math.PI - 0.4 : Math.atan2(eye[1], eye[0]) + 0.385;
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + (t / 6) * Math.PI * 2;
     const front = Math.cos(a - cam) > 0;
@@ -384,7 +388,7 @@ export function censorDiePainted(view: CensorView, i: number): Painted & { ax: n
 }
 
 /** HIS PICTURES SEEN ONE WAY. */
-function censorSet(view: CensorView): AnimSet {
+export function censorSet(view: CensorView): AnimSet {
   const P = CENSOR2_PLAY;
   const spr = (f: Painted & { ax: number; ay: number }, aura: Light | null = AURA): ReturnType<typeof toSprite> => toSprite(f, aura ? { ...aura, x: aura.x + PAD, y: aura.y + PAD } : null, f.ax, f.ay);
   const idle = lazyFrames(P.idle.frames, (i) => spr(plainPainted(view, censorStill(i / P.idle.fps), i / P.idle.fps, true)));

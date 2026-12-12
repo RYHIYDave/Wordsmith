@@ -18,6 +18,7 @@ import { Q2_CANVAS, Q2_SCALE, QUEEN2_ON } from '../carrion_queen2';
 import { Q2_DIE, makeQueen2Art } from '../carrion_queen2_moves';
 import { QUEEN_ACTION, makeQueenActionArt } from '../carrion_queen_action';
 import { TILE3 } from '../new_mobs3';
+import { withTurns } from '../facings_f05_08';
 import type { Act1Fig } from './types';
 
 /** How far behind where she stood the eyrie's edge is in her death's films: 60 of her lengths, as built, times her scale (src/dev/preview_queen2.ts EDGE); in tiles. */
@@ -45,7 +46,7 @@ export function nearRockFrom(dx: number, dy: number): boolean {
 export const Q2_FALL = { over: Q2_DIE.over, long: Q2_DIE.long } as const;
 
 export const FIG: Act1Fig | null = {
-  make: () => {
+  make: withTurns('queen', () => {
     // (and her moves done the action way, behind QUEEN_ACTION: art/carrion_queen_action.ts, his yes, 2 Nov 2026)
     const art = QUEEN_ACTION.on ? makeQueenActionArt() : makeQueen2Art();
     for (const view of ['front', 'back'] as const) {
@@ -61,7 +62,7 @@ export const FIG: Act1Fig | null = {
       art[view].clips = clips;
     }
     return art;
-  },
+  }),
   // (measured off her stand as the others are, tests/act1_queen.test.ts: over her floor point her hunched back is 74
   // high, her neck snaking up and forward of it; half her width at the body, in her mantle)
   size: { top: 78, half: 45 },

@@ -8,7 +8,8 @@
 // every clip, both ways: the descent's three big bosses held about 300 MB each).
 
 import { PHYSICIAN_ON } from '../physician';
-import { PHYSICIAN_ACTION, makePhysicianActionArt } from '../physician_action';
+import { PHYSICIAN } from '../physician_moves';
+import { PHYSICIAN_ACTION, makePhysicianActionArt, physicianActionMob } from '../physician_action';
 import { makePhysicianArt } from '../physician_moves';
 import type { Act1Fig } from './types';
 import { OPERATION, TOOL_KINDS, layTool } from '../physician_action_fx';
@@ -16,11 +17,12 @@ import { toSprite } from '../kit';
 import { FLAME } from '../mkit';
 import { Px } from '../../engine/px';
 import type { Sprite } from '../../engine/px';
+import { declaredMob } from '../mob_sides';
 
 export const FIG: Act1Fig | null = {
   // (HIS FIGHT DONE THE ACTION WAY, PHYSICIAN_ACTION: his rap, draw and rounds new, the Diagnosis and his operation in place of the
   // tonic; his stand, walk, struck and death the very same, so his measure is the same: art/physician_action.ts)
-  make: () => (PHYSICIAN_ACTION.on ? makePhysicianActionArt() : makePhysicianArt()),
+  make: () => (PHYSICIAN_ACTION.on ? declaredMob('physician', makePhysicianActionArt(), physicianActionMob(), PHYSICIAN.pace) : makePhysicianArt()),
   // (measured off his stand as tests/act2_physician.test.ts measures it: the top of his hat over his floor point, half his width at the body)
   size: { top: 35, half: 12 },
   heavy: true,

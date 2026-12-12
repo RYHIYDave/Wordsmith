@@ -29,7 +29,7 @@ import type { ActorArt, AnimSet, Clip } from './actor_types';
 import type { Bit, Put } from './new_mobs3';
 import type { Skin } from './skin';
 import { stage } from './skin';
-import type { GameView, Stage } from './skin';
+import type { GameView, PaintView, Stage } from './skin';
 import type { V3 } from './skeleton';
 import { ENEMIES8 } from './enemies8';
 
@@ -549,7 +549,7 @@ function laid(px: Px, st: Stage, p: V3, col: string, size: number): void {
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < s; dx++) if (xi + dx >= 0 && yi + dy >= 0 && xi + dx < px.w && yi + dy < px.h) px.set(xi + dx, yi + dy, col);
 }
 /** One frame of the swan: `which` (stand, walk: its charge, attack: its bite, reel, dying), `t` seconds in, from in front or behind. */
-export function swanPainted(which: string, t: number, view: GameView = 'front'): Painted {
+export function swanPainted(which: string, t: number, view: PaintView = 'front'): Painted {
   const st = stage(view, SWAN_CANVAS.ax, SWAN_CANVAS.ay, SWAN_CANVAS);
   const { P, bits } = bitsOf(which, t, st);
   const lights = paintBits(st, bits, big(worldOf(P, PIVOT)));
@@ -558,7 +558,7 @@ export function swanPainted(which: string, t: number, view: GameView = 'front'):
   return { px, lights };
 }
 /** The same frame as the game holds a figure. */
-export function swanFrame(which: string, t: number, view: GameView = 'front'): Sprite {
+export function swanFrame(which: string, t: number, view: PaintView = 'front'): Sprite {
   return toSprite(swanPainted(which, t, view), SWAN_AURA, SWAN_CANVAS.ax, SWAN_CANVAS.ay);
 }
 /** Every solid of one moment of it, as the tests read them. */
@@ -573,7 +573,12 @@ export function swanPose(which: string, t: number): SwanPose {
 
 /** THE SWAN, as the game holds a monster's pictures: its stand, its charge (walk), its bite (attack), struck, and its death. */
 export function makeSwanArt(): ActorArt {
-  const set = (view: GameView): AnimSet => {
+  return { front: swanSet('front'), back: swanSet('back') };
+}
+/** Its pictures from one side (art/mob_sides.ts: `front` and `back` the game's two as ever; the others truly turned). */
+export function swanSet(view: PaintView): AnimSet {
+  {
+  const set = (view: PaintView): AnimSet => {
     const frame = (which: string, t: number): Sprite => swanFrame(which, t, view);
     const clip = (which: string, long: number, fps: number, hit?: number): Clip => {
       const c: Clip = { frames: lazyFrames(Math.round(long * fps) + 1, (i) => frame(which, i / fps)), fps };
@@ -590,5 +595,6 @@ export function makeSwanArt(): ActorArt {
       clips: { attack, die: clip('dying', SWAN_DIE.long, SWAN_DIE.fps), reel: clip('reel', SWAN_REEL.long, SWAN_REEL.fps) },
     };
   };
-  return { front: set('front'), back: set('back') };
+  return set(view);
+  }
 }

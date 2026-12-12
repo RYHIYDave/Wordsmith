@@ -33,6 +33,7 @@ import type { GameView, Stage } from './skin';
 import { add, elbowFor, heading, lerp3, mul, norm, sub } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
 import { FR, TAU, blob, clamp01, f, markRing, pen, smearAlong, smooth, tileAt } from './action_f6_fx';
+import { mobFour } from './facings_f0912_kit';
 
 /** THE SWITCH, OFF. With it on, the bestiary's watch are made by `makeLanternWatchArt`. */
 export const WATCH_LANTERN = { on: false };
@@ -321,7 +322,8 @@ export const LANTERN_WATCHMAN = lanternWatch(WATCHMAN);
 export const LANTERN_SERGEANT = lanternWatch(WATCH_SERGEANT);
 /** As the game holds a monster: the chop as `attack`, the lantern throw as `moves.lantern` (in place of `round`). */
 export function makeLanternWatchArt(mob: Mob = LANTERN_WATCHMAN, pace = mob.pace): ActorArt {
-  return { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) };
+  // (from four sides, each truly turned: art/facings_f0912_kit.ts)
+  return mobFour(mob, pace);
 }
 /** (for the checks: the game's own, for its frames) */
 export const gameWatchArt = makeWatchArt3;

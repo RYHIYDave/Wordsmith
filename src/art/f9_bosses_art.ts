@@ -31,6 +31,8 @@ import { CHIEF_MOVES, CHIEF_PLAY, CLAW_ARC, chiefRedrawn, chiefClubHead, WOLF_MO
 import type { ChiefMove, WolfMove } from './f9_bosses_moves';
 import { MIST, arcPath, arcs, embers, embersMist, ghost, put, rage, slash, smear, speedLines } from './f9_bosses_paint';
 import type { Pr } from './f9_bosses_paint';
+import { eightOf } from './facings_f0912_kit';
+import type { PaintView } from './skin';
 
 /** The two views the game shows them in: from in front, and from behind as the camera truly sees them. */
 export type F9View = 'front' | 'rear';
@@ -52,7 +54,7 @@ const turned = (f: number, l: number, turn: number): [number, number] => {
   return [f * Math.cos(a) - l * Math.sin(a), f * Math.sin(a) + l * Math.cos(a)];
 };
 /** Where a point of a figure's ground (its own lengths) is on its canvas, seen `view`, it grown `k` (and turned `turn`). */
-export function f9At(view: F9View, k: number, ax: number, ay: number, turn = 0): Pr {
+export function f9At(view: F9View | PaintView, k: number, ax: number, ay: number, turn = 0): Pr {
   return (f, l, u) => {
     const [tf, tl] = turned(f, l, turn);
     const p = project([tf * k, tl * k, u * k], view);
@@ -60,13 +62,13 @@ export function f9At(view: F9View, k: number, ax: number, ay: number, turn = 0):
   };
 }
 /** How far on the picture a step of `d` (its own lengths) along its forward is. */
-const stepOf = (view: F9View, k: number, d: number, turn = 0): [number, number] => {
+const stepOf = (view: F9View | PaintView, k: number, d: number, turn = 0): [number, number] => {
   const [tf, tl] = turned(d, 0, turn);
   const p = project([tf * k, tl * k, 0], view);
   return [p[0], p[1]];
 };
 /** The way forward on the picture (a unit). */
-const fwdOf = (view: F9View, turn = 0): [number, number] => {
+const fwdOf = (view: F9View | PaintView, turn = 0): [number, number] => {
   const p = stepOf(view, 1, 1, turn);
   const n = Math.hypot(p[0], p[1]) || 1;
   return [p[0] / n, p[1] / n];
@@ -298,12 +300,12 @@ export function makeWarchiefArt8(look: ChiefLook = { arm: true }): EightArt {
 // =================================================================================================
 // THE MIST WOLF
 
-function wolfPx(view: F9View, pose: WolfPose): Px {
+function wolfPx(view: PaintView, pose: WolfPose): Px {
   return sculptWolf9(view, pose, YAW, WOLF9_CANVAS).px;
 }
 
 /** IT, frame `i` of `move` (F9_FPS), seen `view`: kept over its floor point, with what follows it. */
-export function wolfMovePainted(view: F9View, move: WolfMove, i: number): Painted & { ax: number; ay: number } {
+export function wolfMovePainted(view: PaintView, move: WolfMove, i: number): Painted & { ax: number; ay: number } {
   const C = WOLF9_CANVAS;
   const M = WOLF_MOVES[move];
   const t = i / F9_FPS;
@@ -331,6 +333,10 @@ export function wolfMovePainted(view: F9View, move: WolfMove, i: number): Painte
   // (OVER IT)
   const fr = i;
   const [ux, uy] = fwdOf(view);
+  // (what is drawn flat over it, its crescents and its howl's rings, drawn for one facing to the right: turned over for a side that faces
+  // left (art Monsters 9), so that they close and sweep as they do from its front)
+  const mx = ux < 0 ? -1 : 1;
+  const A = (a: number): number => (mx > 0 ? a : Math.PI - a);
   const root = pr(pose.root[0], pose.root[1], 0);
   const muzzle = pr(pose.root[0] + 72, 0, 74 + pose.root[2]);
   const since = t - M.beats[0].at;
@@ -339,8 +345,8 @@ export function wolfMovePainted(view: F9View, move: WolfMove, i: number): Painte
     // (the jaws' crescents closing on what it bites, huge; its speed)
     const at = pr(74 - carry, 0, 30);
     if (t > 0.58) {
-      slash(out, at[0] - 4, at[1] + 4, 22, -2.6, -0.4, (t - 0.58) / 0.2, CRESCENT, 4);
-      slash(out, at[0] - 4, at[1] - 2, 22, 2.6, 0.4, (t - 0.6) / 0.2, CRESCENT, 4);
+      slash(out, at[0] - 4 * mx, at[1] + 4, 22, A(-2.6), A(-0.4), (t - 0.58) / 0.2, CRESCENT, 4);
+      slash(out, at[0] - 4 * mx, at[1] - 2, 22, A(2.6), A(0.4), (t - 0.6) / 0.2, CRESCENT, 4);
     }
     if (strike) speedLines(out, muzzle[0], muzzle[1], ux, uy, 12, 20, 9967 + fr, MIST[4]);
   }
@@ -368,8 +374,9 @@ export function wolfMovePainted(view: F9View, move: WolfMove, i: number): Painte
   if (move === 'howl') {
     const head = pr(pose.root[0] + 40, 0, 112);
     if (t > 0.88 && t < 2.4) {
-      arcs(out, head[0], head[1], ((t - 0.88) % 0.5) / 0.5, -Math.PI / 2 - 0.25, 1.4, 3, [MIST[2], MIST[3], MIST[4]]);
-      arcs(out, head[0], head[1], ((t - 0.63) % 0.5) / 0.5, -Math.PI / 2 - 0.25, 1.4, 3, [MIST[2], MIST[3], FLAME[2]]);
+      const a0 = A(-Math.PI / 2 - 0.25);
+      arcs(out, head[0], head[1], ((t - 0.88) % 0.5) / 0.5, a0, 1.4, 3, [MIST[2], MIST[3], MIST[4]]);
+      arcs(out, head[0], head[1], ((t - 0.63) % 0.5) / 0.5, a0, 1.4, 3, [MIST[2], MIST[3], FLAME[2]]);
     }
     if (t > 0.9 && t < 2.3) embersMist(out, root[0], root[1], 120, 40, t, 20, 9985);
   }
@@ -396,7 +403,7 @@ export function wolfMovePainted(view: F9View, move: WolfMove, i: number): Painte
 }
 
 /** ITS PICTURES SEEN ONE WAY: its stand, its walk, its five moves, struck, its death. */
-function wolfSet(view: F9View): AnimSet {
+function wolfSet(view: PaintView): AnimSet {
   const C = WOLF9_CANVAS;
   const plain = (pose: WolfPose, aura: Light | null = WOLF_AURA) => toSprite({ px: wolfPx(view, pose), lights: [] }, aura, C.ax, C.ay);
   const I = WOLF_PLAY.idle;
@@ -429,5 +436,6 @@ function wolfSet(view: F9View): AnimSet {
 
 /** THE MIST WOLF'S PICTURES, as the game holds a monster's. */
 export function makeMistWolfArt(): ActorArt {
-  return { front: wolfSet('front'), back: wolfSet('rear') };
+  // (a boss: from all eight sides, each truly turned, its back as it was, seen truly from behind: art/facings_f0912_kit.ts)
+  return eightOf((v) => wolfSet(v === 'back' ? 'rear' : v));
 }

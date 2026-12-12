@@ -12,6 +12,7 @@ import { BOOM, BOOM_CATCH, BOOM_GLEANER, BOOM_HIT, BOOM_REAPER, CURVE_CANVAS, FI
 import { toSprite } from '../kit';
 import type { Sprite } from '../../engine/px';
 import type { Act1Fig } from './types';
+import { declaredMob } from '../mob_sides';
 
 // (measured off their stand as tests/act2_fieldhand.test.ts measures it: the reaper's straw hat and the gleaner's bonnet
 // stand a little over the knight's head, stooped as they are; half their width at the body)
@@ -19,10 +20,10 @@ const SIZE = { top: 29, half: 9 };
 
 export const FIG: Act1Fig | null = {
   // (and the sickle boomerang, behind FIELD_HARVEST: art/action_f11_field.ts, his pick of 2 Nov 2026)
-  make: () => (FIELD_HARVEST.on ? makeHarvestArt(BOOM_REAPER) : makeFieldArt3(FIELD_REAPER)),
+  make: () => (FIELD_HARVEST.on ? declaredMob('fieldhand', makeHarvestArt(BOOM_REAPER), BOOM_REAPER) : makeFieldArt3(FIELD_REAPER)),
   size: SIZE,
   switches: [FIELDHANDS_ON],
-  looks: [{ make: () => (FIELD_HARVEST.on ? makeHarvestArt(BOOM_GLEANER) : makeFieldArt3(FIELD_GLEANER)), size: SIZE, switches: [FIELDHANDS_ON] }],
+  looks: [{ make: () => (FIELD_HARVEST.on ? declaredMob('fieldhand:1', makeHarvestArt(BOOM_GLEANER), BOOM_GLEANER) : makeFieldArt3(FIELD_GLEANER)), size: SIZE, switches: [FIELDHANDS_ON] }],
 };
 
 // THE SICKLE IN FLIGHT AND ITS CURVE (FIELD_HARVEST), as the game draws them: every throw the same, from in front or behind, so their

@@ -6,9 +6,11 @@
 import { QUEEN_ON } from '../queen';
 import { QUEEN, makeQueenArt3 } from '../queen_moves';
 import type { Act1Fig } from './types';
+import { asDeclared } from '../facings_f17';
+import { sidesOf } from '../../render/monster_sides';
 
 export const FIG: Act1Fig | null = {
-  make: () => makeQueenArt3(QUEEN),
+  make: () => asDeclared(sidesOf('gqueen'), QUEEN, () => makeQueenArt3(QUEEN)),
   size: { top: 44, half: 13 },
   heavy: true,
   switches: [QUEEN_ON],

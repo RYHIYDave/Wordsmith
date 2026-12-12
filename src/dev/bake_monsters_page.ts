@@ -13,6 +13,9 @@ import type { Sprite } from '../engine/px';
 import { HOLD_MOST_MB, bakedFigures, figureLens } from '../render/monsters_bake_list';
 import type { MonsterBakeFile } from '../render/monsters_bake_list';
 import { ALL_OF_IT, useAllOfIt } from '../game/all_of_it';
+import { sidesOf } from '../render/monster_sides';
+import { turnedSet } from '../art/facings_turn';
+import type { AnimSet } from '../art/actor_types';
 import { ENEMY_MOVES, useEnemyMoves } from '../game/enemy_moves';
 import { FLOOR_LOOKS, useFloorLooks } from '../game/floor_looks';
 
@@ -47,10 +50,25 @@ function hashOf(data: Uint8ClampedArray, w: number, h: number, other: string): s
  * once), the places they go, the places with no picture (`empty`), its sheets, the parts of a frame that cannot be kept, how
  * long the painting took, how many pixels it is in hand, and the biggest frame.
  */
-function figure(name: MonsterFigure): { frames: number; places: number; empty: number; sheets: { w: number; h: number }[]; dropped: string[]; ms: number; px: number; big: [number, number] } {
+/**
+ * FOR GODOT, TRUE BACKS (art Monsters 9, never a mirrored picture; build/facings-all): a figure declared four or eight sides
+ * (render/monster_sides.ts) whose back, side 1, is today's view from behind turned over as in a mirror is baked with one side more,
+ * after its own: the figure truly turned to face up the screen and to the right (`rear`), its weapon in its own hand. Its own
+ * (`art.trueBack`), or else its front painted again with every stage turned to `rear` (art/facings_turn.ts turnedSet), from a
+ * figure made fresh (a bestiary of its own: its frames not yet painted). Kept only where it is not the very back it has (a figure
+ * whose back is already true, or the same both ways round, needs none). The game draws it in place of side 1 with FACINGS on only
+ * (godot/scripts/baked_figure.gd `true_back`): with the switch off, nothing changes. The release's own bake asks for none.
+ */
+const fresh = makeBestiary();
+let trueBackSaid: { kept: boolean; differ: number; frames: number; sameAsFront: number } | null = null;
+
+function figure(name: MonsterFigure, opts: { trueBack?: boolean } = {}): { frames: number; places: number; empty: number; sheets: { w: number; h: number }[]; dropped: string[]; ms: number; px: number; big: [number, number]; trueBack: typeof trueBackSaid } {
   const t0 = performance.now();
   const art = bestiary.of(name);
   const lists = heroSides(art).map(framesOf);
+  const tb: AnimSet | null = opts.trueBack && sidesOf(name) > 2 ? ((art as { trueBack?: AnimSet }).trueBack ?? turnedSet(fresh.of(name).front, 'rear')) : null;
+  trueBackSaid = null;
+  const fiAt = new Map<string, number>();
   const bySprite = new Map<Sprite, number>();
   const byHash = new Map<string, number>();
   const frames: { s: Sprite; parts: number }[] = [];
@@ -90,7 +108,56 @@ function figure(name: MonsterFigure): { frames: number; places: number; empty: n
       bySprite.set(s, fi);
     }
     at.push(v, l, i, fi);
+    fiAt.set(`${v}:${l}:${i}`, fi);
     places++;
+  }
+  // (its true back, after all its own: so that its own are laid on the sheets as ever)
+  let lens = figureLens(art);
+  let tbAt: number | null = null;
+  if (tb) {
+    const n = lists.length;
+    const tl = framesOf(tb);
+    const mine: number[] = [];
+    let differ = 0;
+    let count = 0;
+    let sameAsFront = 0;
+    const startFrames = frames.length;
+    for (let l = 0; l < tl.length; l++) {
+      for (let i = 0; i < tl[l].length; i++) {
+        const s = tl[l][i];
+        const cv = s?.img;
+        if (!cv || !cv.width || !cv.height) continue;
+        const { img: _img, ...rest } = s;
+        const pj = JSON.stringify(rest);
+        let pi = partsOf.get(pj);
+        if (pi === undefined) {
+          pi = parts.length;
+          parts.push(JSON.parse(pj));
+          partsOf.set(pj, pi);
+        }
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const hk = hashOf(data, cv.width, cv.height, pj);
+        let fi = byHash.get(hk);
+        if (fi === undefined) {
+          fi = frames.length;
+          frames.push({ s, parts: pi });
+          byHash.set(hk, fi);
+        }
+        count++;
+        if (fi !== fiAt.get(`1:${l}:${i}`)) differ++;
+        if (fi === fiAt.get(`0:${l}:${i}`)) sameAsFront++;
+        mine.push(n, l, i, fi);
+      }
+    }
+    // (kept where it is another picture than its back; not where every frame is its front's, the figure not painted on stages)
+    const kept = differ > 0 && sameAsFront < count;
+    trueBackSaid = { kept, differ, frames: count, sameAsFront };
+    if (kept) {
+      at.push(...mine);
+      places += mine.length / 4;
+      lens = [...lens, tl.map((x) => x.length)];
+      tbAt = n;
+    } else frames.length = startFrames;
   }
   const ms = Math.round(performance.now() - t0);
   // (laid on sheets in rows, in the order they are wanted: the frames wanted first are on the first sheet)
@@ -142,8 +209,8 @@ function figure(name: MonsterFigure): { frames: number; places: number; empty: n
     canvases.push(cv);
   }
   for (const p of lay) canvases[p.sx].getContext('2d')!.drawImage(frames[p.fi].s.img, p.x, p.y);
-  made = { file: { sheets, frames: placed, parts, lens: figureLens(art), at }, canvases, sources: frames.map((f) => f.s.img) };
-  return { frames: frames.length, places, empty, sheets, dropped: [...dropped], ms, px, big };
+  made = { file: { sheets, frames: placed, parts, lens, at, ...(tbAt !== null ? { trueBack: tbAt } : {}) }, canvases, sources: frames.map((f) => f.s.img) };
+  return { frames: frames.length, places, empty, sheets, dropped: [...dropped], ms, px, big, trueBack: trueBackSaid };
 }
 
 function have(): Made {
