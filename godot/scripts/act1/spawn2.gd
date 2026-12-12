@@ -2,11 +2,12 @@
 ## 10 dumbest looking enemies and upgrade them using our new art ruleset”): a pale veined eyeball as big as a barrel in a cup of drowned
 ## flesh, on short pale tentacles (art/eyespawn2_*.ts), painted truly from four sides; its moves on the game's moments (act1/spawn.gd:
 ## its lash at 16/30 s; its gold gaze's beam from 1.0 to 1.65 s along the way its picture faces, painted with it). Baked by
-## tools/godot_bake_eyespawn2.ts into assets/monsters/spawn4.* and its lists into assets/monsters/spawn4_lists.json. OFF till his
-## word, once he has seen its films. Drawn so only once it has every list the old eyespawn has (`ready`).
+## tools/godot_bake_eyespawn2.ts into assets/monsters/spawn4.* and its lists into assets/monsters/spawn4_lists.json. ON at his word:
+## shown its films, 12 Dec 2026, asked whether it should go into his build, “Yes, put it in (Recommended)”. Drawn so only once it has
+## every list the old eyespawn has (`ready`).
 extends RefCounted
 
-static var SPAWN_REDRAW := false
+static var SPAWN_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "spawn4"
