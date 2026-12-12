@@ -2,11 +2,11 @@
 ## dumbest looking enemies and upgrade them using our new art ruleset”): a stone mite built of the quarry's chips, sculpted
 ## (art/rubbling2_*.ts), painted truly from four sides; its bite and its rise on the game's moments (act1/rubbling.gd: the snap at
 ## 0.42 s, its rise out of its pile 0.7 s, its first picture the pile it lies as). Baked by tools/godot_bake_rubbling2.ts into
-## assets/monsters/rubbling4.* and its lists into assets/monsters/rubbling4_lists.json. OFF (pictures first) until he has seen it and
-## said yes. Drawn so only once it has every list the old rubbling has (`ready`).
+## assets/monsters/rubbling4.* and its lists into assets/monsters/rubbling4_lists.json. ON at his word: shown its films, 11 Dec 2026,
+## asked whether it should go into his build, “Yes, put it in (Recommended)”. Drawn so only once it has every list the old rubbling has (`ready`).
 extends RefCounted
 
-static var RUBBLING_REDRAW := false
+static var RUBBLING_REDRAW := true
 ## (for a check only: drawn so though it has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "rubbling4"
