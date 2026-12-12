@@ -1,0 +1,155 @@
+{
+ "_note": "THE WORDS THE PAID HEROES UNLOCK (class_words.gd, docs/design/class_words.md). Read only with the switch on (ClassWords.CLASS_WORDS or --classwords=1). Smoking and Charging are new; Hexing is the game's own (words.json), left exactly as it is.",
+ "of": {
+  "warlock": "hexing",
+  "tinkerer": "smoking",
+  "brawler": "charging"
+ },
+ "words": {
+  "smoking": {
+   "id": "smoking",
+   "kind": "shape",
+   "name": "Smoking",
+   "front": "Smoking",
+   "behind": "of Smoke",
+   "attr": "dex",
+   "element": null,
+   "about": "The word of the blast's black breath. What cannot see you cannot strike you.",
+   "frontText": "On hit, apply Smoke. Smoke: for 3 seconds, loses sight of you beyond 2 tiles and misses 40% of its attacks.",
+   "behindText": "Leaves a Smoke Cloud for 4 seconds. Smoke Cloud: while you stand in it, enemies outside cannot target you.",
+   "monsterText": "On hit, blinds you for 1.5 seconds."
+  },
+  "charging": {
+   "id": "charging",
+   "kind": "shape",
+   "name": "Charging",
+   "front": "Charging",
+   "behind": "of Momentum",
+   "attr": "str",
+   "element": null,
+   "about": "The word of the closing distance. The blow arrives with you behind it.",
+   "frontText": "Lunge up to 3 tiles at the enemy before the attack lands. After a lunge of 2 tiles or more, it hits 25% harder.",
+   "behindText": "On use, gain Momentum for 2 seconds. Momentum: 30% faster movement, and your next hit Staggers.",
+   "monsterText": "Lunges at you before its blow."
+  }
+ },
+ "page": {
+  "smoking": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity."
+   ],
+   "note": "Both at once, each a little weaker than its word alone."
+  },
+  "charging": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
+   ],
+   "note": "Both at once, each a little weaker than its word alone."
+  }
+ },
+ "imbueLike": {
+  "smoking": "fleeting",
+  "charging": "frenzied"
+ },
+ "color": {
+  "smoking": "#98b8b0",
+  "charging": "#c86a3c"
+ },
+ "ramp": {
+  "smoking": [
+   "#12181a",
+   "#2a3634",
+   "#4e6260",
+   "#98b8b0",
+   "#d4e4de",
+   "#f4fcfa"
+  ],
+  "charging": [
+   "#1c0e08",
+   "#3e1e10",
+   "#7a3a1e",
+   "#c86a3c",
+   "#f2c09a",
+   "#fff4ea"
+  ]
+ },
+ "glyph": {
+  "smoking": [
+   "..o.X..",
+   ".X.o.X.",
+   "..X.X..",
+   ".XXXXX.",
+   "XX...XX",
+   "X.....X",
+   ".XXXXX."
+  ],
+  "charging": [
+   "...X...",
+   "..XX...",
+   ".XXXXXo",
+   "XXXXXXX",
+   ".XXXXXo",
+   "..XX...",
+   "...X..."
+  ]
+ },
+ "hud": {
+  "smoking": {
+   "front": "SMOKING",
+   "behind": "SMOKE",
+   "name": "Smoking",
+   "grows": "grows with Dexterity"
+  },
+  "charging": {
+   "front": "CHARGING",
+   "behind": "MOMENTUM",
+   "name": "Charging",
+   "grows": "grows with Strength"
+  }
+ },
+ "quips": {
+  "smoking": [
+   "Can't see me.",
+   "Into the smoke.",
+   "Lost me."
+  ],
+  "charging": [
+   "Coming through.",
+   "Closing in.",
+   "No distance."
+  ]
+ },
+ "smoke": {
+  "secs": 3,
+  "sight": 2,
+  "miss": 0.4,
+  "missMost": 0.6,
+  "boss": 0.5,
+  "puff": 0.9,
+  "cloud": 4,
+  "cloudMost": 6,
+  "cloudGrow": 0.01,
+  "cloudR": 1.6,
+  "cloudRMost": 2.6,
+  "blind": 1.5,
+  "blindAgain": 0.5
+ },
+ "charge": {
+  "far": 3,
+  "seek": 6,
+  "min": 2,
+  "more": 0.25,
+  "moreMost": 0.4,
+  "speed": 22,
+  "keep": 1.0,
+  "monsterFar": 3,
+  "monsterSeek": 4.5,
+  "monsterSpeed": 14,
+  "monsterAgain": 3,
+  "momentum": 2,
+  "faster": 0.3,
+  "fasterMost": 0.45
+ }
+}

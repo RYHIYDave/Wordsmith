@@ -127,6 +127,11 @@ func _ready() -> void:
 	M52.add_hud(_data)
 	var wp: Array = _data["pics"].get("word:power", [0, 0, 24, 24, 12, 20])
 	_tex = M52.stones(_tex, func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, wp[4], wp[5]])
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: their colours, names and stones)
+	var CW := preload("res://scripts/class_words.gd")
+	CW.add_hud(_data)
+	var cp: Array = _data["pics"].get("word:culling", [0, 0, 24, 24, 12, 20])
+	_tex = CW.stones(_tex, Rect2(cp[0], cp[1], 24, 24), func(id, r): _data["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, wp[4], wp[5]])
 	for k in _data["theme"]:
 		T[k] = Color(_data["theme"][k])
 	for k in _data["palette"]:

@@ -220,6 +220,8 @@ func _ready() -> void:
 	_hud = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: their names and colours, melds52.gd)
 	Melds52.add_hud(_hud)
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: their names and colours)
+	preload("res://scripts/class_words.gd").add_hud(_hud)
 	_hud_tex = load("res://assets/hud/hud.png")
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)

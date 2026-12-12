@@ -651,6 +651,9 @@ func _start() -> void:
 	var at := Vector2.ZERO
 	if id != "dodge":
 		at = _aim_at(q)
+		# (CHARGING in front: the lunge first, before the blow is laid out from where he stands: class_words.gd)
+		if h.cw != null:
+			h.cw.begin(0 if is_punch(id) else 1, at)
 		var d: Vector2 = at - h.world
 		if d.length() > 0.3:
 			f = facing(d)

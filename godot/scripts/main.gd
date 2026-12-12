@@ -56,6 +56,7 @@ const Town := preload("res://scripts/town.gd")
 ## THE SAVED GAME (save.gd: main.ts writeSave, readSave; game.ts save, restore)
 const Save := preload("res://scripts/save.gd")
 const Words := preload("res://scripts/words.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Guide := preload("res://scripts/guide.gd")
@@ -117,6 +118,9 @@ var loot: Loot
 var sfx: Sfx
 ## THE HEROES FOR SALE (shop.gd: the Warlock, the Tinkerer and the Brawler, bought in the app; PAID_HEROES off until his yes)
 var shop: Node
+## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the heroes whose word this save has had, class -> true (the save's meta
+## `classWords`)
+var class_words_given := {}
 var music: Music
 var guide: Guide
 var town: Town
@@ -1350,6 +1354,13 @@ func _ready() -> void:
 	add_child(sfx)
 	shop = preload("res://scripts/shop.gd").new()
 	add_child(shop)
+	# (THE WORDS THE PAID HEROES UNLOCK: what is bought, kept by the words' rules; a hero bought in play, its word given at once)
+	ClassWords.sync(shop)
+	shop.changed.connect(func() -> void: ClassWords.sync(shop))
+	shop.bought.connect(func(_c: String) -> void:
+		ClassWords.sync(shop)
+		if _title == null and hero != null:
+			settle_class_words())
 	music = Music.new()
 	add_child(music)
 	# (THE AUDIO OPTIONS, audio_opts.gd: the sliders' levels read back from the device's settings, with its switch on; `--audio=1`
@@ -1618,6 +1629,9 @@ func _ready() -> void:
 		woke = true
 	# (THE SECOND SLOTS LATER, words.gd SLOTS_LATER: an old save's closed slot told once, as he comes in, in the word colour)
 	say_slot_note()
+	# (THE WORDS THE PAID HEROES UNLOCK: a new hero begun over a saved one, his heroes' words given now, class_words.gd)
+	if not fresh.is_empty():
+		settle_class_words()
 	# (THE START SCREEN, every time the game begins (title.gd): the game waiting behind it, a saved hero in his town, till CONTINUE
 	# or a new hero; not as a fallen hero wakes, nor as a new hero picked over a saved one begins, warping in)
 	if not fresh.is_empty():
@@ -1687,6 +1701,15 @@ func title_up(first: String) -> Node:
 	return ts
 
 
+## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
+## words, once; the save written with it.
+func settle_class_words() -> Array:
+	var got: Array = ClassWords.settle(self)
+	if not got.is_empty() and saving:
+		Save.write(self)
+	return got
+
+
 func _title_down() -> void:
 	if _title != null:
 		_title.queue_free()
@@ -1712,6 +1735,7 @@ func _drop_held_clicks() -> void:
 ## CONTINUE (main.ts continueRun): the saved hero carries on from his town, told where the gate leads.
 func _resume() -> void:
 	_title_down()
+	settle_class_words()
 	loot.say(welcome_line(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
 
 
@@ -1756,6 +1780,7 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		hero_mode = m
 		_build(first, "start")
 		_warp_in()
+		settle_class_words()
 		if saving:
 			Save.write(self)
 		return
@@ -4844,6 +4869,13 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# --only=shapewords, and the film for him, --only=shapewordsfilm, on the words check's pack: check_shape_words_dump.gd,
 	# check_shape_words.gd, film_shape_words.gd)
 	if _arg("only") in ["shapewordsdump", "shapewords", "shapewordsfilm"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE WORDS THE PAID HEROES UNLOCK: the films for him, Smoking's and Charging's on the words check's pack, Hexing's on floor 1:
+	# film_class_words.gd)
+	if _arg("only") == "classwordsfilm" and _arg("part") == "hex":
+		await preload("res://scripts/film_class_words.gd").new().run_hex(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE TEN MELDS TO HIS NEW DESCRIPTIONS, words.gd ERUPTION_SWAP ... FRONTS_LEAVE_NOTHING: the game written out, --only=tenmeldsdump,
 	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
 	# check_ten_melds.gd, film_ten_melds.gd)
@@ -5443,6 +5475,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WORDS THE PAID HEROES UNLOCK: check_class_words.gd; with --paid=1 --shop=fake --classwords=1, or 0 for the switch off)
+	if _arg("only") == "classwords":
+		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
@@ -6020,6 +6057,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "shapewordsfilm":
 		await load("res://scripts/film_shape_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "classwordsfilm":
+		await load("res://scripts/film_class_words.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "tenmeldsdump":
 		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)

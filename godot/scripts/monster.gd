@@ -56,6 +56,7 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const NEAR_SHOW := 30.0
 const MM := preload("res://scripts/monster_moves.gd")
 const Words := preload("res://scripts/words.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
@@ -300,6 +301,9 @@ var knell_t := 0.0
 ## (the Burning Verse: a burn of his on it while it was cursed, which never goes out: game.ts Monster.verse)
 var verse := false
 var carries: Array = []
+## (CHARGING, on it: its lunge under way, {dx, dy, left}; and how long till it may lunge again: class_words.gd monster_lunge)
+var cw_lunge := {}
+var cw_again := 0.0
 ## THE ROYAL CARDS (act3/royal_cards.gd): the royal that touched its pack ("princess", "prince", "queen", "king"), or "".
 var royal := ""
 ## (MONSTER PACKS: "blue", a blue pack's; "leader", a yellow pack's leader; "minion", one he leads; "" for any other. And how
@@ -665,6 +669,13 @@ func step(dt: float, hero) -> void:
 	var sees: bool = hero.alive and dist <= 15.0 and mgr.sees(world, hero.world)
 	# (WORDMELDING: Scald behind's steam hides him standing in it: nothing sees him to attack, game.ts `los`; a sleeper wakes as ever)
 	var los: bool = sees and not mgr.hero_hidden()
+	# (SMOKING, his: smoked, it has lost him beyond a little way; he in a Smoke Cloud and it outside, it cannot target him: class_words.gd)
+	var lost := false
+	if los and hero.get("_cw") != null and hero._cw.hidden_from(self):
+		los = false
+		lost = true
+	if cw_again > 0.0:
+		cw_again = maxf(0.0, cw_again - dt)
 	var reach := _reach()
 	var moved := false
 	# (A MONSTER DRAWN BY A DECOY: within one's reach, it goes after it in place of the hero: game.ts drawnToDecoy)
@@ -700,6 +711,12 @@ func step(dt: float, hero) -> void:
 		"chase":
 			if not hero.alive:
 				pass
+			# (SMOKING, his: it has lost him: it holds where it is, looking, till it sees him again: class_words.gd)
+			elif lost:
+				pass
+			# (CHARGING, on it: it lunges at him before its blow: class_words.gd)
+			elif (not cw_lunge.is_empty() or word_share("charging") > 0.0) and ClassWords.monster_lunge(self, dt, dist, reach, los):
+				moved = true
 			elif not _moves.is_empty() and _cd <= 0.0 and _pick(dist, los) >= 0:
 				_start(_pick(dist, los), hero, dist)
 			elif bare and _for_spear(dt, dist):

@@ -148,6 +148,14 @@ var city:
 		if _city == null:
 			_city = CityWords.new(self)
 		return _city
+## (THE WORDS THE PAID HEROES UNLOCK in his moves, Smoking's and Charging's: class_words.gd; null with its switch off)
+const ClassWords := preload("res://scripts/class_words.gd")
+var _cw = null
+var cw:
+	get:
+		if _cw == null and ClassWords.on():
+			_cw = ClassWords.new(self)
+		return _cw
 ## (THE HIGH CITY'S SEVEN LAST WORDS in his moves: last_words.gd)
 var _last = null
 var last:
@@ -725,6 +733,9 @@ func walk_pace() -> float:
 	# (UNIQUE ITEMS: The Half-Carved Hand, below half his life, faster on his feet)
 	if uniques != null:
 		sp *= uniques.feet_pace()
+	# (CHARGING behind: Momentum, faster on his feet: class_words.gd)
+	if cw != null:
+		sp *= cw.pace()
 	return sp
 
 
@@ -1050,6 +1061,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	# (UNIQUE ITEMS: what the uniques worn make of it: uniques.gd hit_mult)
 	if uniques != null:
 		dmg *= uniques.hit_mult(m, i)
+	# (CHARGING in front: a blow after a lunge of 2 tiles or more, the harder: class_words.gd)
+	if cw != null:
+		dmg *= cw.hit_k(i)
 	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure
 	# (THE SKILL TREES REMADE: Keen Eye, the first arrow at an enemy that has not noticed him a certain critical)
 	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
@@ -1310,6 +1324,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# THE LAST WORDS: BLEEDING in front makes what it hits bleed; CULLING in front takes one its hit left nearly dead
 		if float(r["bleed"]) > 0.0 or float(r["cull"]) > 0.0:
 			last.struck(m, i, dmg)
+		# (SMOKING in front smokes it; MOMENTUM's Stagger spent on it: class_words.gd)
+		if cw != null:
+			cw.struck(m, i, r)
 		# HEAVY in front stuns what it hits; gear with Heavy burned into it may stun too (its chance, 50% at most: none yet here)
 		var heavy: Dictionary = Words.data()["heavy"]
 		if r["stun"] > 0.0 and Words.HEAVY_STAGGER:
@@ -1365,6 +1382,9 @@ func _landed_on(i: int) -> void:
 ## What a use of move `i` gives him from the words behind it (game.ts boons): "of Swiftness", his haste, for 3 s. Once a use.
 func _boons(i: int) -> void:
 	var r: Dictionary = loadout.r(i)
+	# (CHARGING behind: Momentum: class_words.gd)
+	if cw != null:
+		cw.used(i)
 	var fast: float = r["haste"]
 	if fast > 0.0:
 		var hk: Array = m52.haste_k(i)
@@ -1565,6 +1585,9 @@ func _wake(i: int, at: Vector2, rad: float, frac: float, ground := true) -> void
 	m52.y.wake_city(i, from52)
 	# (THE LAST WORDS behind: Piercing's lance down the line; Bleeding's thorns; Culling's reaper's mark)
 	last.leaves(i, at, rad, frac)
+	# (SMOKING behind: a Smoke Cloud: class_words.gd)
+	if cw != null:
+		cw.wake(i, at, rad)
 
 
 ## ONE MELEE HIT of move `i` from `from` the way `way` (game.ts strike): the best one before him, nearest and most in front,
@@ -1773,6 +1796,8 @@ func _process(dt: float) -> void:
 	m52.step(dt)
 	city.step(dt)
 	last.step(dt)
+	if cw != null:
+		cw.step(dt)
 	_cam.offset = Vector2(0, -24 - (_lift - ride_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
 		_cam.offset += Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
@@ -2022,6 +2047,9 @@ func _begin_strike() -> void:
 	if uniques != null:
 		uniques.struck_on(recent)
 	_last_swing = _clock
+	# (CHARGING in front: the lunge first: class_words.gd)
+	if cw != null:
+		cw.begin(0, world + face * 2.0)
 	_start(BakedHero.ATTACK2 if combo and art.count(_side, BakedHero.ATTACK2) > 0 else BakedHero.ATTACK, "strike")
 	_slide(face * STRIKE["step"])
 
@@ -2088,6 +2116,8 @@ func _begin_whirl1() -> void:
 	mana -= mana_of(1)
 	_landed = false
 	_spin_k = play_pace(1)
+	if cw != null:
+		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl1")
 
 
@@ -2135,6 +2165,8 @@ func _begin_whirl() -> void:
 	_whirl_wake = 0.0
 	# (ATTACK SPEED: the pace it is played at, held as it began: the same cuts closer together, over sooner)
 	_spin_k = play_pace(1)
+	if cw != null:
+		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl")
 
 
@@ -2554,6 +2586,14 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 			if kit != null and kit.has_method("dodged"):
 				kit.dodged()
 		return
+	# (SMOKING in front: a blow of one his Smoking has smoked misses him now and then: class_words.gd)
+	if cw != null and not bare and cw.misses(src):
+		_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
+		if fx != null:
+			_miss_over(src, by)
+		sfx.play("swing", linear_to_db(0.35))
+		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0, "smoke": true}
+		return
 	# (THE LAST FLOOR 1–10 MELDS: Parry, his brief shell or its ward, and nothing gets through: melds46_rules.gd)
 	if m52.parried(by):
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
@@ -2647,6 +2687,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# while (a minion, of its leader's words, at half)
 	_city_words(k, by)
 	_last_words(k, src)
+	# (SMOKING on a monster: its blow blinds him: class_words.gd)
+	if cw != null:
+		cw.on_blow(k)
 	# (DEFENCE IN EVERY TREE: Bodyguard, her Golem near takes half the blow: heroes/tinkerer.gd)
 	if Talents.DEFENCE_TALENTS and has("bodyguard") and kit != null and kit.has_method("bodyguard"):
 		dmg = kit.bodyguard(dmg)
@@ -3040,6 +3083,8 @@ func cool_by(secs: float) -> void:
 
 func fresh_place() -> void:
 	last.fresh_place()
+	if cw != null:
+		cw.fresh_place()
 	# (THE MELDS' and THE UNIQUES' what they leave and what they have yet to do, the floor left: a blow a moment from now, a patch of
 	# ground, an axe spinning where it fell, all of the place he left; they went on on the next floor at the same spot, and some
 	# struck at a floor no longer there (a script error): the bug hunt's third round, 25 Nov 2026)
