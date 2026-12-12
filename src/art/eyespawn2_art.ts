@@ -27,6 +27,10 @@ export const EY_AURA: Light = { x: EY_CANVAS.ax, y: EY_CANVAS.ay - 30, r: 30, co
 const TAU = Math.PI * 2;
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 const fr = (v: number): number => v - Math.floor(v);
+const smoothK = (k: number): number => {
+  const v = clamp01(k);
+  return v * v * (3 - 2 * v);
+};
 const hash = (a: number, b: number, s: number): number => {
   const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453;
   return v - Math.floor(v);
@@ -196,6 +200,22 @@ export function eyPainted(which: string, i: number, v: number): { px: Px; lights
     lights.push({ x: p[0], y: p[1], r: 5 + 2 * Q.flare, color: FLAME[3], a: Math.min(0.6, 0.22 * Q.flare) * (1 - Q.dark) });
   }
   if (c.gaze) gazeMarks(out, d, t, pr, nearOf, lights, true);
+  // (its eye's gush pooled on the floor before it, spreading, pale jelly marbled with dark ichor)
+  for (const [at, what] of c.splash ?? []) {
+    if (what !== 'gush' || t < at + 0.08) continue;
+    const k = smoothK((t - at - 0.08) / 0.6);
+    const cf = 13;
+    for (let f = -4; f <= 30; f += 0.6) {
+      for (let l = -18; l <= 18; l += 0.6) {
+        const r = Math.hypot((f - cf) / (15 * k + 0.5), l / (13 * k + 0.5));
+        const edge = 1 + 0.18 * Math.sin(Math.atan2(l, f - cf) * 5 + 1.3) + 0.1 * Math.sin(Math.atan2(l, f - cf) * 11);
+        if (r > edge) continue;
+        const q = pr([f, l, 0]);
+        const n = hash(Math.floor(f * 0.7), Math.floor(l * 0.7), 931);
+        put(out, q[0], q[1], r > edge - 0.12 ? GUSH[2] : n > 0.72 ? GUSH[3] : n > 0.55 ? GUSH[4] : n > 0.2 ? GUSH[1] : GUSH[0]);
+      }
+    }
+  }
   // (its lash: after-images and a smear along its arm's tip)
   for (const [a, b] of c.strikes ?? []) {
     if (t < a - 1e-6 || t > b + 0.05) continue;
@@ -233,7 +253,7 @@ export function eyPainted(which: string, i: number, v: number): { px: Px; lights
     if (a < 0 || a > 0.6) continue;
     const from = d.iris;
     const ramp = what === 'gush' ? GUSH : what === 'slime' ? SLIME : [VEIN[0], VEIN[1], VEIN[2], VEIN[3], SCLERA[2]];
-    const N = what === 'gush' ? 44 : 22;
+    const N = what === 'gush' ? 70 : 26;
     for (let n = 0; n < N; n++) {
       const ang = hash(n, 2, at * 10) * TAU;
       const fwd = what === 'gush' ? 0.6 : 0;
@@ -243,7 +263,7 @@ export function eyPainted(which: string, i: number, v: number): { px: Px; lights
       const l = from[1] + Math.sin(ang) * sp * a;
       const u = Math.max(0, from[2] + up * a - 70 * a * a);
       const q = pr([f, l, u]);
-      blob(out, q[0], q[1], u <= 0.01 ? ramp[1] : ramp[[0, 2, 4][n % 3]], what === 'gush' && n % 4 === 0 ? 2 : 1);
+      blob(out, q[0], q[1], u <= 0.01 ? ramp[1] : ramp[[0, 2, 4][n % 3]], n % 3 === 0 ? 2 : 1);
     }
   }
   return { px: out, lights };

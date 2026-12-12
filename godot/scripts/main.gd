@@ -5166,6 +5166,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_foreman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE EYESPAWN REDRAWN, behind act1/spawn2.gd SPAWN_REDRAW: check_spawn2.gd)
+	if _arg("only") == "spawn2":
+		await load("res://scripts/check_spawn2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE DUST DEVIL REDRAWN, behind act1/devil2.gd DEVIL_REDRAW: check_devil2.gd)
 	if _arg("only") == "devil2":
 		await load("res://scripts/check_devil2.gd").new().run(self, hero, dir)

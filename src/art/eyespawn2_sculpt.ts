@@ -139,7 +139,7 @@ export function bodyOf(Q: EyPose): (q: V3) => V3 {
   const sp = Math.sin(Q.pitch * D);
   const cr = Math.cos(Q.roll * D);
   const sr = Math.sin(Q.roll * D);
-  const sink = Q.slack * 26;
+  const sink = Q.slack * 19;
   return (q: V3): V3 => {
     const v = sub(q, PIV);
     // (leant forward about its left; then tipped about its forward)
@@ -323,7 +323,9 @@ export function sculptEyespawn(view: PaintView, pose: Partial<EyPose> = {}, yaw 
       return null;
     },
   });
-  sc.ell(eyeM, 'eye', EW, [mul(efW, R), mul(elW, R), mul(euW, R * 0.96)], 0.4, more({ tag: 'eye' }));
+  // (slumped: its emptied eye sagging flat)
+  const sq = 1 - 0.5 * Q.slack;
+  sc.ell(eyeM, 'eye', EW, [mul(efW, R), mul(elW, R), mul(euW, R * 0.96 * sq)], 0.4, more({ tag: 'eye' }));
   if (Q.burst > 0) {
     // (torn: its front caved in)
     const hole = add(EW, mul(lookW, R * (1.05 - 0.15 * Q.burst)));
@@ -345,12 +347,12 @@ export function sculptEyespawn(view: PaintView, pose: Partial<EyPose> = {}, yaw 
   const flesh = sc.mat({ ramp: FLESH, crease: 0.55, paint: fleshPaint });
   const brow = sc.mat({ ramp: FLESH, crease: 0.55, meld: true, paint: fleshPaint });
   // (the cup: a bowl of its flesh under its eye, its eye's top and back bare above it, pale and veined)
-  sc.ell(flesh, 'body', add(add(EW, mul(euW, -0.42 * R)), mul(efW, -1.2 * z)), [mul(efW, R + 1.6 * z), mul(elW, R + 1.3 * z), mul(euW, R * 0.78)], 2.2, { tag: 'cup', cuts: [...floor.cuts, { n: euW, o: dot3(EW, euW) - 0.02 * R }] });
+  sc.ell(flesh, 'body', add(add(EW, mul(euW, -0.42 * R)), mul(efW, -1.2 * z)), [mul(efW, R + 1.6 * z), mul(elW, R + 1.3 * z), mul(euW, R * 0.78 * sq)], 2.2, { tag: 'cup', cuts: [...floor.cuts, { n: euW, o: dot3(EW, euW) - 0.02 * R }] });
   // (its lids: a thick band of flesh round the front of its eye, an opening cut in it before its iris, its edges arched, narrowing
   // as they close)
   const open = 1 - clamp(Q.lid, 0, 1);
   const lidR = R + 1.7 * z;
-  sc.ell(flesh, 'body', EW, [mul(efW, lidR), mul(elW, lidR), mul(euW, lidR)], 1.4, { tag: 'cup', cuts: [...floor.cuts, { n: mul(efW, -1), o: -dot3(EW, efW) - R * 0.5 }] });
+  sc.ell(flesh, 'body', EW, [mul(efW, lidR), mul(elW, lidR), mul(euW, lidR * sq)], 1.4, { tag: 'cup', cuts: [...floor.cuts, { n: mul(efW, -1), o: -dot3(EW, efW) - R * 0.5 }] });
   if (open > 0.02) sc.ell(flesh, 'body', add(EW, mul(efW, R * 1.02)), [mul(efW, R * 0.92), mul(elW, R * (0.78 + 0.08 * open)), mul(euW, R * 0.7 * open)], 1.1, { carve: true, tag: 'cup' });
   // (its mantle: squat under its eye, the foot of it on its legs)
   const br = 1 + Q.breath * 0.05;

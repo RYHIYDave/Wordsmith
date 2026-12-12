@@ -174,9 +174,9 @@ export const EY_LASH: EyClip = {
         { t: LASH.warn[0], p: { body: [-2, 1, 1.5], pitch: -9, roll: -6, look: [0, -2], scowl: 0.9, lid: 0.25, arms: [arm(0, { yaw: 135, rise: 48, coil: 0.55, lean: 150, long: 34 }), arm(1, { rise: 48, coil: 1.35 })] } },
         { t: LASH.warn[1], p: { body: [-2.5, 1.5, 1.8], pitch: -11, roll: -8, arms: [arm(0, { yaw: 150, rise: 42, coil: 0.3, lean: 120, long: 36 }), arm(1, { rise: 45, coil: 1.4 })] } },
         // STRIKE: whipped across its front, let out to its reach, its tip trailing
-        { t: LASH.hit, p: { body: [2.5, -1, 0], pitch: 8, roll: 5, look: [-4, -8], arms: [arm(0, { yaw: 2, rise: -9, coil: 0.22, lean: 90, long: 44 }), arm(1, { rise: 40, coil: 1.4 })] }, e: (k) => k * k },
+        { t: LASH.hit, p: { body: [2.5, -1, 0], pitch: 8, roll: 5, look: [-4, -8], arms: [arm(0, { yaw: -16, rise: -9, coil: 0.16, lean: 90, long: 45 }), arm(1, { rise: 40, coil: 1.4 })] }, e: (k) => k * k },
         // FOLLOW-THROUGH: wrapped round past its right
-        { t: 0.64, p: { body: [2, -1.5, 0], pitch: 6, roll: 7, arms: [arm(0, { yaw: -55, rise: -6, coil: 0.55, lean: 90, long: 40 }), arm(1, { rise: 40, coil: 1.4 })] }, e: (k) => 1 - (1 - k) * (1 - k) },
+        { t: 0.64, p: { body: [2, -1.5, 0], pitch: 6, roll: 7, arms: [arm(0, { yaw: -82, rise: -6, coil: 0.35, lean: 90, long: 42 }), arm(1, { rise: 40, coil: 1.4 })] }, e: (k) => 1 - (1 - k) * (1 - k) },
         // RECOVER, coiling
         { t: LASH.long, p: { body: [0, 0, 0], pitch: 0, roll: 0, look: REST.look, scowl: REST.scowl, lid: REST.lid, arms: REST.arms } },
       ],
@@ -248,7 +248,107 @@ export const EY_GAZE: EyClip = {
   },
 };
 
-export const EY_CLIPS: Record<string, EyClip> = { idle: EY_IDLE, walk: EY_WALK, attack: EY_LASH, gaze: EY_GAZE };
+// STRUCK (the game's `reel`, 13 frames at 30 a second): its eye slammed shut, flinching back, its tentacles curled tight, ichor flung
+export const EY_REEL: EyClip = {
+  long: 13 / 30,
+  frames: 13,
+  fps: 30,
+  splash: [[0.02, 'ichor']],
+  fn: (t: number): EyPose =>
+    keyed(
+      [
+        { t: 0, p: {} },
+        { t: 0.07, p: { body: [-3.5, 0, -1], pitch: -12, roll: 4, lid: 1, scowl: 1, legs: restLegs().map((l) => ({ ...l, curl: l.curl + 0.9 })), arms: [arm(0, { coil: 1.7, rise: 50 }), arm(1, { coil: 1.7, rise: 50 })] }, e: (k) => 1 - (1 - k) * (1 - k) },
+        { t: 0.22, p: { body: [-2, 0, 0], pitch: -6, roll: 2, lid: 0.8 } },
+        { t: 13 / 30, p: { body: [0, 0, 0], pitch: 0, roll: 0, lid: REST.lid, scowl: REST.scowl, legs: REST.legs, arms: REST.arms } },
+      ],
+      t,
+      REST,
+    ),
+};
+
+// ITS DEATH (the game's `die`, 37 frames at 20 a second, 1.85 s): it swells and shudders; its eye bursts at 0.45 s in a gush; it
+// slumps into a slack heap of tentacles by 1.3 s, its fire going out
+export const DIE = { long: 37 / 20, burst: 0.45, slump: [0.5, 1.3] } as const;
+export const EY_DIE: EyClip = {
+  long: DIE.long,
+  frames: 37,
+  fps: 20,
+  splash: [[DIE.burst, 'gush']],
+  fn: (t: number): EyPose => {
+    if (t < DIE.burst) {
+      // (swelling and shuddering, its eye wide, its iris blazing up)
+      const k = t / DIE.burst;
+      const q = Math.sin(t * TAU * 14) * (0.3 + 0.9 * k);
+      return {
+        ...REST,
+        body: [q * 0.6, q * 0.4, 1.5 * k],
+        pitch: -4 * k,
+        swell: 1 + 0.22 * smooth(k),
+        lid: 0,
+        slit: 0.18 - 0.1 * k,
+        flare: 1 + 1.6 * k,
+        scowl: 0,
+        legs: legsOut(LEG_OUT * (1 + 0.08 * k), 0.6 + 0.8 * k),
+        arms: [arm(0, { rise: 62 + 14 * k, coil: 1.2 - 0.5 * k, yaw: ARM_AT + 12 * k }), arm(1, { rise: 62 + 14 * k, coil: 1.2 - 0.5 * k, yaw: -ARM_AT - 12 * k })],
+      };
+    }
+    // (burst: its eye torn open and emptied; slumping into a slack heap, its arms limp on the floor, its fire going out)
+    const b = smooth((t - DIE.burst) / 0.12);
+    const s = smooth((t - DIE.slump[0]) / (DIE.slump[1] - DIE.slump[0]));
+    const kick = Math.max(0, 1 - (t - DIE.burst) / 0.25) * Math.sin((t - DIE.burst) * TAU * 10);
+    return {
+      ...REST,
+      body: [-1.5 * b + kick * 0.6, 0, 1.5 * (1 - s)],
+      pitch: -4 * (1 - s) + 14 * s,
+      roll: 6 * s,
+      swell: 1 + 0.22 * (1 - b) - 0.05 * s,
+      burst: b,
+      lid: 0.15 * s,
+      slit: 0.08,
+      flare: 2.6 * (1 - b),
+      scowl: 0,
+      slack: s,
+      dark: smooth((t - DIE.burst) / 0.5),
+      legs: legsOut(LEG_OUT * (1.08 + 0.18 * s), 1.4 - 1.1 * s),
+      arms: [arm(0, { rise: lerp(76, -14, s), coil: lerp(0.7, 0.35, s), yaw: ARM_AT + 12 + 10 * s, long: 30 + 4 * s }), arm(1, { rise: lerp(76, -14, s), coil: lerp(0.7, 0.35, s), yaw: -ARM_AT - 12 - 10 * s, long: 30 + 4 * s })],
+    };
+  },
+};
+
+// HATCHING (the game's `hatch`, 40 frames at 30 a second, 1.3 s): curled tight and slick out of his egg; unfurling and growing from
+// 0.15 s, planting its tentacles; its eye opening from 0.75 s
+export const HATCH = { long: 1.3, unfurl: [0.15, 0.75], open: [0.75, 0.95] } as const;
+const CURLED: Partial<EyPose> = {
+  size: 0.58,
+  body: [0, 0, -4],
+  pitch: 18,
+  lid: 1,
+  flare: 0.6,
+  scowl: 0.6,
+  legs: legsOut(9, 2.4),
+  arms: [arm(0, { rise: 80, coil: 2.1, lean: 180, long: 22 }), arm(1, { rise: 80, coil: 2.1, lean: 180, long: 22 })],
+};
+export const EY_HATCH: EyClip = {
+  long: 40 / 30,
+  frames: 40,
+  fps: 30,
+  splash: [[HATCH.unfurl[0], 'slime']],
+  fn: (t: number): EyPose => {
+    const curled = { ...REST, ...CURLED } as EyPose;
+    const u = (t - HATCH.unfurl[0]) / (HATCH.unfurl[1] - HATCH.unfurl[0]);
+    // (a shiver in its curl before it breaks open)
+    if (u <= 0) return { ...curled, body: [Math.sin(t * TAU * 12) * 0.5, 0, -4] };
+    // (unfurling, growing with a wobble, its tentacles thrown out and planted)
+    const k = smooth(u);
+    const wob = u < 1 ? Math.sin(u * Math.PI * 3) * 0.06 * (1 - u) : 0;
+    const m = mix(curled, { ...REST, lid: 1, flare: 0.6, scowl: 0.4 }, k);
+    const o = smooth((t - HATCH.open[0]) / (HATCH.open[1] - HATCH.open[0]));
+    return { ...m, size: m.size * (1 + wob), lid: lerp(1, REST.lid, o), flare: lerp(0.6, 1.8, o) - 0.8 * smooth((t - HATCH.open[1]) / 0.3), look: [lerp(14, REST.look[0], o), REST.look[1]] };
+  },
+};
+
+export const EY_CLIPS: Record<string, EyClip> = { idle: EY_IDLE, walk: EY_WALK, attack: EY_LASH, die: EY_DIE, reel: EY_REEL, gaze: EY_GAZE, hatch: EY_HATCH };
 export const EY_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'gaze', 'hatch'] as const;
 export function poseAt(c: EyClip, t: number): EyPose {
   return c.fn(c.loop ? ((t % c.long) + c.long) % c.long : Math.min(t, c.long));
