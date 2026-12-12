@@ -86,6 +86,8 @@ var _sub: Label
 var _sub2: Label
 var _at := Vector2.ZERO
 var _hold := true
+## (his life kept whole while he is let move: the lunges)
+var _heal := true
 var F := Vector2.RIGHT
 var X := Vector2.DOWN
 var H0 := Vector2.ZERO
@@ -123,6 +125,8 @@ func _labels() -> void:
 func _keep() -> void:
 	if _hold:
 		h.world = _at
+		h.life = h.max_life
+	elif _heal:
 		h.life = h.max_life
 
 
@@ -436,7 +440,6 @@ func _front_charge(id: String) -> void:
 			ms = _pack([H0 + F * 5.6])
 			h.cw.cm.smoke(ms[0], 4.0, 0)
 		"stampede":
-			_hold = false
 			h.life = h.max_life * 0.15
 			ms = _pack([H0 + F * 5.5])
 		"gallop":
@@ -445,8 +448,10 @@ func _front_charge(id: String) -> void:
 			ms = _pack([T, T + X * 1.2])
 	if id == "breaker":
 		h.uses[0] = 2
+	# (he is let move: the lunge carries him)
+	_hold = false
+	_heal = not (id == "bloodcharge" or id == "stampede")
 	if id == "bloodcharge":
-		_hold = false
 		h.life = h.max_life * 0.5
 	await _attack(ms[0])
 	if id in ["cannonball", "ridedown"]:
@@ -462,6 +467,8 @@ func _front_charge(id: String) -> void:
 		if not ms[1].dead:
 			_hitq(ms[1])
 	await _wait(1.8 if id != "pincer" else 2.0)
+	_heal = true
+	_at = H0
 	_hold = true
 
 

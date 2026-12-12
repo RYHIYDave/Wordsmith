@@ -20,6 +20,6 @@ for p in "${PARTS[@]}"; do
   START=${START:-0}
   SS=$(python3 -c "print(max(0.0, ($START - 2) / 30.0))")
   ffmpeg -v error -y -ss "$SS" -i "$WORK/$p/film.avi" -vf "scale=1920:1080:flags=neighbor" \
-    -af "volume=-4dB,alimiter=limit=0.89:level=false" -c:v libx264 -pix_fmt yuv420p -crf 20 -c:a aac -b:a 160k -ar 48000 "$OUT/$p.mp4"
+    -af "volume=-4dB,alimiter=limit=0.89:level=false" -c:v libx264 -pix_fmt yuv420p -crf 25 -c:a aac -b:a 160k -ar 48000 "$OUT/$p.mp4"
   echo "film $p: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$p.mp4") s, $(grep -c '^FILMCAP' "$WORK/$p/log.txt") captions, $(grep -c '^FILMSND' "$WORK/$p/log.txt") sounds"
 done
