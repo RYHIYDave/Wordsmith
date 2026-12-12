@@ -296,10 +296,13 @@ func _start(m, i: int, hero) -> void:
 			act["x"] = p.x
 			act["y"] = p.y
 		"breakL":
-			m.mgr.sfx.play("boss_roar", linear_to_db(0.9))
+			# (his own roar, and the chain snapping: the new sound batch, sfx.gd NEW_SOUNDS)
+			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
+			m.mgr.sfx.play_new("chain_snap", 0.0)
 			_tell(m, "%s tears a chain loose" % m.title)
 		"breakBall":
-			m.mgr.sfx.play("boss_roar", linear_to_db(0.9))
+			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
+			m.mgr.sfx.play_new("chain_snap", 0.0)
 			_tell(m, "%s tears free of the ball" % m.title)
 	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock

@@ -2020,7 +2020,8 @@ func gain_xp(n: float) -> void:
 		derive()
 		hero.life = hero.max_life
 		say("Level %d!" % level, Color(0.35, 0.9, 1.0))
-		sfx.play("levelup")
+		# (`levelup`, which has no file, played nothing at all till the new sound batch, sfx.gd NEW_SOUNDS: its recorded `level_up`)
+		sfx.play("level_up" if sfx.new_on() else "levelup")
 		# THE FIRST LEVELS: a move opens with this level (game.ts gainXp, `moveOpen`): its moment on the HUD, and the news
 		if hero.first_levels and not hero.practice and main != null:
 			var opens: Array = Words.data()["moveOpens"]

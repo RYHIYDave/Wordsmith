@@ -165,6 +165,9 @@ func holds(dt: float) -> bool:
 
 func _ask() -> void:
 	state = "asking"
+	# (the question heard as it comes up: the new sound batch, sfx.gd NEW_SOUNDS)
+	if main.sfx != null:
+		main.sfx.play_new("revive_offer", -3.0)
 	if main.has_method("revive_hold_save"):
 		main.revive_hold_save()
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
@@ -187,7 +190,11 @@ func _process(dt: float) -> void:
 			_press("no")
 		_enter_was = enter
 	if shield_t > 0.0 and not get_tree().paused:
+		var lit_was := ceili(shield_t / SHIELD * WARDS - 1e-6)
 		shield_t = maxf(0.0, shield_t - dt)
+		# (each ward heard as it goes out, the last the loudest: the new sound batch, sfx.gd NEW_SOUNDS)
+		if main.sfx != null and ceili(shield_t / SHIELD * WARDS - 1e-6) < lit_was:
+			main.sfx.play_new("ward_tick", -2.0 if shield_t <= 0.0 else -8.0)
 		_mote_t -= dt
 		if _mote_t <= 0.0 and main.fx != null and main.hero.alive:
 			_mote_t = 0.07
@@ -340,8 +347,11 @@ func _burst(h) -> void:
 			fx.mote(x, y, cols)
 	h.kick(5.0)
 	if main.sfx != null:
-		main.sfx.play("nova")
-		main.sfx.play("level_up", -4.0)
+		if main.sfx.new_on():
+			main.sfx.play("revive_rise", -1.0)
+		else:
+			main.sfx.play("nova")
+			main.sfx.play("level_up", -4.0)
 
 
 ## THE SHIELD SHOWN: round his feet, on the floor, a ring of WARDS short cyan arcs, each with a rune's notch standing up at its head,

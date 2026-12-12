@@ -684,6 +684,9 @@ func _press(action: String, arg) -> void:
 				else:
 					# (a word in hand is carried to the new page; whatever was being read is put down)
 					_page = arg
+					# (its page turned, heard: the new sound batch, sfx.gd NEW_SOUNDS; silent before)
+					if loot.sfx != null:
+						loot.sfx.play_new("page_turn", -4.0)
 					_look = null
 					_pending = {}
 					_result = {}
@@ -854,8 +857,9 @@ func _tal_press(action: String, arg) -> void:
 			if out != "" and hero.has_method("_show"):
 				hero._show()
 			_tal.flash = {"id": arg, "t": 0.0}
+			# (the armour's clunk till the new sound batch, sfx.gd NEW_SOUNDS: a stone set into the tree)
 			if loot.sfx != null:
-				loot.sfx.play("equip")
+				loot.sfx.play_new("talent_take", -2.0, "equip")
 		"tal_undo":
 			var why := Talents.unlearn_problem(hero.cls, hero.talents, arg)
 			if why == "" and not main.is_home(main.place):

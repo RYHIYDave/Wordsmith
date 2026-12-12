@@ -5480,6 +5480,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE NEW SOUND BATCH: check_new_sounds.gd; with --newsounds=1, or 0 for the switch off, and --place=<floor>)
+	if _arg("only") == "newsoundsfilm":
+		await preload("res://scripts/film_new_sounds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "newsounds":
+		await preload("res://scripts/check_new_sounds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)

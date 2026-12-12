@@ -82,7 +82,24 @@ static func E() -> Dictionary:
 
 
 func _tell(e: Dictionary) -> void:
+	if str(e.get("t", "")) == "meld8":
+		meld8_sound(hero.sfx, e)
 	hero._tell(e)
+
+
+## THE EIGHT MELDS' SOUNDS (assets/sound README, twelfth batch; the new sound batch, sfx.gd NEW_SOUNDS): each on its look's event,
+## from its start; behind (`k` under 1) at 0.6; Siphon no oftener than every 0.5 s, Forking four a second at most.
+const M8_GAP := {"siphon": 0.5, "forking": 0.25}
+static func meld8_sound(sfx, e: Dictionary) -> void:
+	if sfx == null:
+		return
+	var id := str(e.get("id", ""))
+	var name := "meld_" + id
+	if id == "fervor" and int(e.get("n", 0)) >= int(e.get("most", 99)):
+		name = "meld_fervor_flare"
+	elif id == "sunder" and str(e.get("what", "")) == "hit":
+		name = "meld_sunder_hit"
+	sfx.play_new_gap(name, float(M8_GAP.get(id, 0.05)), linear_to_db(1.0 if float(e.get("k", 1.0)) >= 1.0 else 0.6))
 
 
 func _sfx(name: String, vol: float) -> void:

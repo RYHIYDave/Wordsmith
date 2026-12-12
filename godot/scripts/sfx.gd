@@ -9,6 +9,14 @@ const DIR := "res://assets/sound/"
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const VOICES := 12
 
+## THE NEW SOUND BATCH (docs/sound/new_batch_list.md; his words, 12 Dec 2026: “I need sounds for anything that needs new
+## sounds”): the sounds made new for what played nothing or a stand-in, and the recorded files made before and never played
+## (level up's name, crits, the hero's fall, footsteps by ground, the melds', Vast's, the bosses' own roars). OFF until he has heard
+## them (docs/mockups/new_sounds/); `--newsounds=1` (or 0) for a run. Off, every sound is exactly as it was. Its check:
+## check_new_sounds.gd, `--only=newsounds`.
+static var NEW_SOUNDS := false
+static var _new = null
+
 var _takes := {}
 var _last_take := {}
 var _files := {}
@@ -27,6 +35,33 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_voices.append(p)
+
+
+## The switch, as this run has it (`--newsounds=1` or `0` over NEW_SOUNDS).
+static func new_on() -> bool:
+	if _new == null:
+		_new = NEW_SOUNDS
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--newsounds="):
+				_new = a.split("=", true, 1)[1] == "1"
+	return bool(_new)
+
+
+## A new sound in place of what played before: `name` with the switch on; with it off `old` exactly as it was (nothing, for "").
+func play_new(name: String, volume_db := 0.0, old := "", old_db := 0.0) -> void:
+	if new_on():
+		play(name, volume_db)
+	elif old != "":
+		play(old, old_db)
+
+
+## (a new sound that may come often: not again within `gap` seconds of the last of it)
+var _new_last := {}
+func play_new_gap(name: String, gap: float, volume_db := 0.0) -> void:
+	if not new_on() or _clock - float(_new_last.get(name, -1e9)) < gap:
+		return
+	_new_last[name] = _clock
+	play(name, volume_db)
 
 
 func play(name: String, volume_db := 0.0) -> void:

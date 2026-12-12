@@ -49,6 +49,21 @@ func _init(owner) -> void:
 ## The step the gear screen is on now: {step, line, point, word, where}; {} when the lesson is not waiting or the screen is elsewhere
 ## (a vendor's, the wordsmith's, an altar's, a service's half beside it).
 func now() -> Dictionary:
+	var st := _now()
+	# (each step heard as it comes up: the new sound batch, sfx.gd NEW_SOUNDS)
+	var step := str(st.get("step", ""))
+	if step != _heard:
+		_heard = step
+		if step != "" and inv.loot != null and inv.loot.sfx != null:
+			inv.loot.sfx.play_new("tut_step", -2.0)
+	return st
+
+
+## (the step last heard)
+var _heard := ""
+
+
+func _now() -> Dictionary:
 	var L = inv.loot
 	if L == null or not inv.visible or not L.burn_tut_due():
 		return {}

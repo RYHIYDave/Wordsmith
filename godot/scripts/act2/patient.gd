@@ -104,6 +104,9 @@ func life_floor(_m) -> float:
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if a["id"] == "patient:rise":
+		# (its bed creaking as it sits up: the new sound batch, sfx.gd NEW_SOUNDS; silent before)
+		if t0 <= 0.0 and t1 > 0.0:
+			m.mgr.sfx.play_new_gap("patient_rise", 0.4, linear_to_db(0.7))
 		# (leaning out, pushing off the bed and up: carried on clear of its iron as they stand)
 		var k := func(t: float) -> float: return clampf((t - float(RISE["feet"])) / (float(RISE["up"]) - float(RISE["feet"])), 0.0, 1.0)
 		m.world += m.face * (float(k.call(t1)) - float(k.call(t0))) * float(RISE["step"])
@@ -114,6 +117,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, hit):
 		# (its burst over the floor: act2/marks14.gd patient:scream)
 		peril(m, "patient:scream", scream_from(m), {"dur": SCREAM["long"]})
+		# (its scream, muffled as the Hushed's: the new sound batch, sfx.gd NEW_SOUNDS; silent before)
+		m.mgr.sfx.play_new_gap("patient_scream", 0.4, linear_to_db(0.8))
 	# THE SILENT SCREAM: its front rolls out across the floor before them; whoever it passes is struck, once
 	var end := hit + float(SCREAM["long"])
 	if int(act.get("b", 0)) != 0 or t1 < hit or t0 >= end:

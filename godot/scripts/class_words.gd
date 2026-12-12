@@ -235,6 +235,9 @@ static func settle(main) -> Array:
 		main.loot.gain_word(w, false)
 		var nm := str(Words.word(w)["name"]).to_upper()
 		main.loot.say("The %s's word is yours: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), nm], main.loot.word_color(w))
+		# (its moment heard: the new sound batch, sfx.gd NEW_SOUNDS)
+		if main.get("sfx") != null:
+			main.sfx.play_new("word_gift", -2.0)
 		given.append(w)
 	return given
 
@@ -376,10 +379,14 @@ func struck(m, i: int, r: Dictionary) -> void:
 		var fresh: bool = not smoked.has(m.get_instance_id())
 		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k}
 		hero._tell({"t": "cwSmoke", "m": m, "x": m.world.x, "y": m.world.y, "fresh": fresh})
+		# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: its puff, as it is first smoked)
+		if fresh:
+			hero.sfx.play_new_gap("smoke_puff", 0.15, -4.0)
 	if stagger_ready:
 		stagger_ready = false
 		m.stagger_from(hero.world)
 		hero._tell({"t": "cwStagger", "x": m.world.x, "y": m.world.y})
+		hero.sfx.play_new("stagger_hit", -3.0)
 
 
 ## (hero.gd _wake) What move `i` leaves where it lands, `rad` its reach: Smoking behind, a Smoke Cloud.
@@ -395,6 +402,7 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 			return
 	clouds.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": float(r["smoke_cloud"]) * float(r.get("last", 1.0))})
 	hero._tell({"t": "cwCloud", "x": at.x, "y": at.y, "r": R})
+	hero.sfx.play_new_gap("smoke_cloud", 0.3, -3.0)
 
 
 ## (hero.gd _boons) A use of move `i`: Charging behind, Momentum.
@@ -406,6 +414,7 @@ func used(i: int) -> void:
 	momentum_t = float(C()["momentum"]) * float(r.get("last", 1.0))
 	stagger_ready = true
 	hero._tell({"t": "cwMomentum", "x": hero.world.x, "y": hero.world.y, "secs": momentum_t})
+	hero.sfx.play_new_gap("momentum_on", 0.6, -5.0)
 
 
 ## (hero.gd, heroes/kit.gd, heroes/brawler.gd: as an attack of move `i` begins, aimed at `at`) Charging in front: the lunge, up to
@@ -444,7 +453,8 @@ func begin(i: int, at: Vector2) -> void:
 	else:
 		charged.erase(i)
 	hero._tell({"t": "cwLunge", "x0": from.x, "y0": from.y, "x1": hero.world.x, "y1": hero.world.y, "far": went})
-	hero.sfx.play("dodge", -6.0)
+	# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: his own charging strides)
+	hero.sfx.play_new("lunge_charge", -3.0, "dodge", -6.0)
 
 
 func _target(at: Vector2):
@@ -491,6 +501,7 @@ func on_blow(k: Callable) -> void:
 		return
 	if blind_t <= 0.0 and _blind_again <= 0.0:
 		hero._tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "Blinded", "color": "#ff8a80"})
+		hero.sfx.play_new("blinded", -3.0)
 	blind_t = float(S()["blind"])
 	_blind_again = float(S()["blindAgain"])
 
@@ -528,4 +539,5 @@ static func monster_lunge(m, dt: float, dist: float, reach: float, los: bool) ->
 	m.cw_lunge = {"dx": to.x / dist, "dy": to.y / dist, "left": far}
 	m.cw_again = float(C()["monsterAgain"])
 	m._tell({"t": "cwFoeLunge", "x0": m.world.x, "y0": m.world.y, "x1": m.world.x + to.x / dist * far, "y1": m.world.y + to.y / dist * far})
+	m.mgr.sfx.play_new_gap("foe_lunge", 0.2, -4.0)
 	return true

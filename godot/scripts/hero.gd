@@ -879,8 +879,39 @@ func _tell(e: Dictionary) -> void:
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: poison damage has no look of its own as a kind yet: told as it was, look_el)
 	if Words.POISON_KIND and e.has("el") and e["el"] is String:
 		e["el"] = Words.look_el(e["el"])
+	# (HEXING's sounds, wherever it is told from: the new sound batch, sfx.gd NEW_SOUNDS)
+	if sfx != null and HEX_SOUND.has(str(e.get("t", ""))):
+		var hs: Array = HEX_SOUND[str(e["t"])]
+		sfx.play_new_gap(hs[0], hs[1], hs[2])
 	if fx != null:
 		fx.event(e)
+
+
+## FOOTSTEPS BY GROUND (the new sound batch, sfx.gd NEW_SOUNDS; the README's fourth batch, `step_<ground>`): stone where nothing
+## else is said (the prison floors, the city, the keep, the town); the Quarry, the Ledge Road and Echo Canyon gravel; the Pinewood and
+## the gardens earth; the Masque and the Glass Gallery carpet; the Fen its bog, and on its walkways' boards wood (act1/f10_walkways.gd,
+## where it is on). Off, stone everywhere, as it was. (STEP_DB: each a little under or over, to stand as loud as the stone's.)
+const STEP_GROUND := {6: "step_gravel", 7: "step_gravel", 8: "step_gravel", 9: "step_earth", 10: "bog_step", 16: "step_earth",
+	17: "step_carpet", 18: "step_carpet"}
+const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0}
+
+
+## The step's sound where he stands now.
+func step_sound() -> String:
+	if sfx == null or not sfx.new_on() or map == null or practice:
+		return "step_stone"
+	if map.walkways != null:
+		var tx := floori(world.x)
+		var ty := floori(world.y)
+		for k in map.walkways.of_tile.get(ty * map.w + tx, []):
+			if map.walkways.on_walk(k, world, 0.0):
+				return "step_wood"
+	return str(STEP_GROUND.get(map.depth, "step_stone"))
+
+
+## (HEXING heard: its curse landing (six signs come down), a cursed one struck (its sigil flaring), a monster's Hexing on him;
+## [sound, no oftener than every s, dB])
+const HEX_SOUND := {"hexOn": ["hex_on", 0.15, -3.0], "hexFlare": ["hex_flare", 0.2, -6.0], "heroHexed": ["hexed", 1.0, -2.0]}
 
 
 ## How much more his gear makes of a hit of that element, % (game.ts hitMonster `el`): a plain blow his Physical Damage, a
@@ -1191,6 +1222,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
+	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
+	if crit and not quiet and sfx != null:
+		sfx.play_new_gap("crit", 0.08, -4.0)
 	# FLAT DAMAGE OF AN ELEMENT ADDS TO EVERY HIT (his words, 24 Nov 2026: “Yes, of course make flat elemental damage add to every
 	# hit”; until then “Adds X-Y Fire Damage” did nothing but on a hit already of fire). A hit of another element, or a plain one,
 	# carries his gear's flat fire, frost and lightning beside it, each a blow of its own element (the monster withstands each as
@@ -1243,6 +1277,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			o.damage(maxf(1.0, roundf(dmg * float(r["vast"]))), el, false, false, [], false, false, i)
 		if not ids.is_empty():
 			_tell({"t": "vastSplash", "x": at.x, "y": at.y, "r": reach, "ids": ids, "el": el})
+			# (its broad whoomph: the new sound batch, sfx.gd NEW_SOUNDS)
+			if sfx != null:
+				sfx.play_new_gap("word_vast", 0.3, -4.0)
 	# (WORDMELDING, THE EIGHT ACROSS THE GROUPS: Shiver, a critical hit freezes; Sunder; Cauterize and Fervor, a kill: melds.gd)
 	melds.struck8(m, i, crit, was_burning)
 	# (THE 52 DESIGNED MELDS: each one's twist on what this hit has done: melds52_rules.gd)
@@ -2021,7 +2058,8 @@ func _process(dt: float) -> void:
 		_step_in -= dt
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
-			sfx.play("step_stone", -8.0)
+			var stp := step_sound()
+			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, LAND_LIST):
@@ -2591,7 +2629,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		if fx != null:
 			_miss_over(src, by)
-		sfx.play("swing", linear_to_db(0.35))
+		sfx.play_new("smoke_miss", -3.0, "swing", linear_to_db(0.35))
 		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0, "smoke": true}
 		return
 	# (THE LAST FLOOR 1–10 MELDS: Parry, his brief shell or its ward, and nothing gets through: melds46_rules.gd)
@@ -3038,6 +3076,8 @@ func _fall() -> void:
 		kit.turn_man()
 	alive = false
 	sfx.voice(cls, "death")
+	# (the hero falls, its own recorded sound under his cry: the new sound batch, sfx.gd NEW_SOUNDS)
+	sfx.play_new("death", -2.0)
 	_down_for = 0.0
 	_end_act()
 

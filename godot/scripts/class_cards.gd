@@ -128,6 +128,7 @@ func _ready() -> void:
 	var sh = _shop()
 	if sh != null:
 		sh.bought.connect(_on_bought)
+		sh.changed.connect(_on_shop_changed.bind(sh))
 
 
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the line on a hero for sale's card, "" for none (the switch off, no shop).
@@ -187,10 +188,24 @@ func _buy_label(cls: String) -> String:
 	return "BUY %s" % (sh.price(cls) if sh != null else "")
 
 
+## (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: the store come back with nothing, or not reached, or a purchase let go with a reason:
+## its low blip, once for each new thing said)
+var _shop_was := ""
+func _on_shop_changed(sh) -> void:
+	var now := str(sh.why) + "|" + str(sh.said)
+	if now == _shop_was:
+		return
+	_shop_was = now
+	var nothing: bool = str(sh.said).begins_with("Restored. There was nothing")
+	if sfx != null and (str(sh.why) != "" or nothing):
+		sfx.play_new("store_fail", -2.0)
+
+
 func _on_bought(cls: String) -> void:
 	_unlocked[cls] = 0.0
+	# (the loot's rare till the new sound batch, sfx.gd NEW_SOUNDS: the hero's lock clicking open)
 	if sfx != null:
-		sfx.play("rare")
+		sfx.play_new_gap("hero_unlock", 0.4, -2.0) if sfx.new_on() else sfx.play("rare")
 
 
 ## render/figure.ts Figure, as much of it as a card's hero uses: standing, running on the spot, coming to a stand out of the run,

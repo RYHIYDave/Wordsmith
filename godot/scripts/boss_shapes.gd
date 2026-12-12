@@ -171,7 +171,8 @@ func _cn_step(m, dt: float, hero) -> void:
 			voices += 1
 	if voices < int(cn["sang"]) and m.mgr.loot != null:
 		m.mgr.loot.say("A voice of the choir falls silent: %d left" % voices, Color("#ff8a3a"))
-		m.mgr.sfx.play("echo", linear_to_db(0.5))
+		# (the bell's echo till the new sound batch, sfx.gd NEW_SOUNDS: its note choked off)
+		m.mgr.sfx.play_new("choir_silent", linear_to_db(0.8), "echo", linear_to_db(0.5))
 	cn["sang"] = voices
 	if voices <= 0 or not hero.alive:
 		return
@@ -199,8 +200,12 @@ func _cn_rise(m, hero) -> void:
 		cn["choir"].append(o)
 		fx.append({"kind": "rise", "x": p.x, "y": p.y, "t": 0.0, "dur": float(CN["rise"])})
 	cn["sang"] = cn["choir"].size()
-	m.mgr.sfx.play("boss_roar", linear_to_db(0.6))
-	m.mgr.sfx.play("echo", linear_to_db(0.8))
+	# (the common roar and the bell till the new sound batch, sfx.gd NEW_SOUNDS: the choir's own chord swelling)
+	if m.mgr.sfx.new_on():
+		m.mgr.sfx.play("choir_rise", 0.0)
+	else:
+		m.mgr.sfx.play("boss_roar", linear_to_db(0.6))
+		m.mgr.sfx.play("echo", linear_to_db(0.8))
 	if m.mgr.loot != null:
 		m.mgr.loot.say("%s calls up his choir" % m.title, Color("#ff8a3a"))
 	m.mgr.used["shape_choir"] = m.mgr.used.get("shape_choir", 0) + 1
@@ -266,7 +271,7 @@ func _cn_copies(m, hero) -> void:
 			made += 1
 			break
 	if made > 0:
-		m.mgr.sfx.play("echo", linear_to_db(0.7))
+		m.mgr.sfx.play_new("choir_copy", linear_to_db(0.9), "echo", linear_to_db(0.7))
 		m.mgr.used["shape_choir_copies"] = m.mgr.used.get("shape_choir_copies", 0) + made
 
 

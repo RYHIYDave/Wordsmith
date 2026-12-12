@@ -868,7 +868,11 @@ func _start(i: int, hero, dist: float) -> void:
 			var P := _charge_of()
 			_charge = {"a": lane["a"], "b": lane["b"], "hit": false, "run": minf((lane["b"] - lane["a"]).length(), dist + P["run"])}
 			mgr.perils.lane(self, lane["a"], lane["b"], P["half"], mv["windup"])
-			mgr.sfx.play("boss_roar", -8.0)
+			# (a brute's bull rush bellowed in his own troll's voice: the new sound batch, sfx.gd NEW_SOUNDS)
+			if kind == "brute":
+				mgr.sfx.play_new("troll_aggro", -3.0, "boss_roar", -8.0)
+			else:
+				mgr.sfx.play("boss_roar", -8.0)
 		"rampage":
 			# (its two swings in its wind-up; its ring marked as the club goes up over his head; the slam as it lands: _carried)
 			_carry = {"at": world, "f": face, "went": 0.0, "n": 0, "marked": false, "ring": Vector2.ZERO}
@@ -1567,6 +1571,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg *= 1.0 + sunder
 		if not dot and not poison and sunder_t > 0.0:
 			_tell({"t": "meld8", "id": "sunder", "what": "hit", "on": id})
+			# (its sound: the new sound batch, melds.gd meld8_sound)
+			preload("res://scripts/melds.gd").meld8_sound(mgr.sfx, {"id": "sunder", "what": "hit"})
 	# (THE CITY'S WORDS: HEXING, cursed, it takes more from everything)
 	if hex_t > 0.0 and hex_more > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + hex_more)))
@@ -1660,6 +1666,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# or every sixth blow, no oftener than every 0.7 s: sound_families.ts ENEMY_GAPS, HURT_BIG.)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+	elif kind == "stoker" and mgr.sfx.new_on():
+		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
+		if crit or dmg >= max_life * 0.04:
+			mgr.voice("stoker_hurt", 2.5, -1.0)
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:
@@ -2429,6 +2439,8 @@ func _die() -> void:
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
 		mgr.sfx.play(BOSS_VOICE[kind] + "_death")
+	elif kind == "stoker" and mgr.sfx.new_on():
+		mgr.sfx.play("stoker_death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
 		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):

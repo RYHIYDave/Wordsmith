@@ -177,10 +177,11 @@ func _begin(at: Vector2, way: Vector2) -> void:
 			h.sfx.play("dodge", -4.0)
 			h.sfx.play("swing", -6.0)
 		"rollbomb":
-			h.sfx.play("dodge", -4.0)
+			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
 			bombs.append({"world": from, "t": 0.0, "fuse": float(T["fuse"])})
 		_:
-			h.sfx.play("dodge", -4.0)
+			# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: a body tumbling over the floor)
+			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
 	_safe()
 	_dust(from)
 
