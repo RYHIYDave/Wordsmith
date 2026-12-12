@@ -120,6 +120,11 @@ is read: the words' tables, the drops, the wordsmith's shelf, the cards and the 
 - With the switch on and off: `paid`, `iosshop`, `firstmeld`, `runebag`, and the checks of the word lists: `rarerunes`,
   `doorrunes`, `visitwords`.
 
+### Results with the switch ON, after merging main (12 Dec 2026)
+
+- `classwords` (default, on): 32 checks, all OK; `--classwords=0`: 3 checks, all OK. `paid` 5 of 5, `iosshop` 31 of 31,
+  `firstmeld` 89 checks 0 wrong, `runebag` 23 ok 0 wrong. No script errors.
+
 ### Results (11 Dec 2026, head of build/class-words)
 
 - `classwords`, switch on: 32 checks, all OK. Switch off: 3 checks, all OK.

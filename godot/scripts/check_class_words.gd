@@ -430,8 +430,13 @@ func _charging() -> void:
 	_line(not h.cw.stagger_ready and h.cw.momentum_t > 0.0 and (st1 == null or float(st1) > float(st0 if st0 != null else 0.0)), "his next hit Staggers it (stagger %s -> %s), and only the next" % [st0, st1])
 	await _run(2.2)
 	_line(is_equal_approx(h.walk_pace(), pace0), "Momentum spent: his pace as before")
-	# (on a monster: it lunges at him)
+	# (on a monster: it lunges at him; a monster that fights up close: one that shoots never charges)
 	M._w_put(h, 0, "front", [])
+	if bool(m.def.get("ranged", false)):
+		for o in M._monsters.list:
+			if is_instance_valid(o) and not o.dead and not o.boss and not bool(o.def.get("ranged", false)):
+				m = o
+				break
 	m.words = ["charging"]
 	m.half = []
 	m.rise(0.0)
@@ -449,10 +454,16 @@ func _charging() -> void:
 		h.world = spot["a"]
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-	await _run(0.06)
+	# (its lunge run to its end: 3 tiles at 14 a second)
+	var tl := 0.0
+	while not m.cw_lunge.is_empty() and tl < 0.6:
+		h.world = spot["a"]
+		await M.get_tree().process_frame
+		tl += M.get_process_delta_time()
 	await _snap("foe_lunge")
 	var d1: float = m.world.distance_to(h.world)
-	_line(int(M.fx.seen.get("cwFoeLunge", 0)) > n0 and d1 < d0 - 1.5, "CHARGING on a monster: it lunges at him (%.1f -> %.1f tiles)" % [d0, d1])
+	var reach: float = m._reach()
+	_line(int(M.fx.seen.get("cwFoeLunge", 0)) > n0 and d1 < d0 - 0.5 and d1 <= reach + 0.7, "CHARGING on a monster: it lunges at him, to its reach (%.1f -> %.1f tiles; its reach %.1f; a %s)" % [d0, d1, reach, m.kind])
 	m.words = []
 
 
