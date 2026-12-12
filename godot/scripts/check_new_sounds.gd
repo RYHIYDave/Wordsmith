@@ -266,6 +266,7 @@ func _screens() -> void:
 	var got := _heard(func(): rv._ask())
 	_expect("the revive's question", got, "revive_offer")
 	rv.state = ""
+	M.get_tree().paused = false
 	got = _heard(func(): rv._burst(h))
 	_expect("the revive's burst", got, "revive_rise", "nova")
 	rv.shield_t = rv.SHIELD
@@ -291,6 +292,7 @@ func _screens() -> void:
 	M._inv.toggle()
 	await _wait(0.3)
 	M.loot.points = maxi(M.loot.points, 5)
+	M.loot.level = maxi(M.loot.level, 30)
 	var id := ""
 	for tl in Talents.tree(h.cls)["talents"]:
 		var t: String = tl["id"]

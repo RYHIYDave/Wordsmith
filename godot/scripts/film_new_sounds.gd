@@ -339,6 +339,7 @@ func _screens() -> void:
 	M.add_child(rv)
 	await _moment("The revive's question: revive_offer", func(): rv._ask(), 2.0)
 	rv.state = ""
+	M.get_tree().paused = false
 	_cap("Up again: revive_rise; its wards going out: ward_tick")
 	rv._burst(h)
 	rv.shield_t = rv.SHIELD
@@ -354,6 +355,7 @@ func _screens() -> void:
 	M._inv._page = "gear"
 	await _moment("A tab turned: page_turn", func(): M._inv._press("tab", "attacks"), 1.6)
 	M.loot.points = maxi(M.loot.points, 5)
+	M.loot.level = maxi(M.loot.level, 30)
 	var id := ""
 	for tl in Talents.tree(h.cls)["talents"]:
 		var t: String = tl["id"]
