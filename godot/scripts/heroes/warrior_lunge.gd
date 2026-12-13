@@ -3,8 +3,8 @@
 ## sword one LUNGE”, “These should have a pretty substantial cooldown.”). The greatsword's; his pictures src/art/warrior_lunge2.ts,
 ## baked by tools/godot_bake_aimed.ts into assets/heroes/aimed-warrior.*.
 ##   THE COUCH (held): he plants his feet and couches the sword at his hip, its point along the aim; the thumb turns him where he
-##     stands (no walking). Three steps, at 0.4, 0.8 and 1.2 s (aimed.gd STEPS), each a flash, a tick, and him glowing brighter.
-##     Braced: nothing knocks him back (hero.gd knock), but he can be hurt. Held 3 s, it lets go by itself. Grabbed or frozen, it is
+##     stands (no walking). Three steps, at 0.8, 1.6 and 2.4 s (aimed.gd STEPS), each a flash, a tick, and him glowing brighter.
+##     Braced: nothing knocks him back (hero.gd knock), but he can be hurt. Held 4 s, it lets go by itself. Grabbed or frozen, it is
 ##     broken off, and spent.
 ##   THE DRIVE (let go): along the aim 3, 5 or 7 tiles by step (let go before the first, a short stab 2 tiles), in 0.25 s, untouchable,
 ##     a wall stopping him short; every enemy on his line run through once, for 150%, 250% or 400% of his swipe move's blow (100% for

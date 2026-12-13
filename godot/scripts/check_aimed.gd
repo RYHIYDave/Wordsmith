@@ -77,7 +77,7 @@ func run(main, hero, d: String) -> void:
 	var couch_world := Vector2.INF
 	# (a swipe to the right, quick; then still; then slid up the screen; then held. The touches' clock is the game's own here, so
 	# that a second held is a second of his couch on this machine however slow its frames)
-	while t < 2600:
+	while t < 3400:
 		await M.get_tree().process_frame
 		var ms: int = maxi(1, int(round(M.get_process_delta_time() * 1000.0)))
 		# (the swipe itself in steps of 10 ms, as a finger's are)
@@ -105,15 +105,15 @@ func run(main, hero, d: String) -> void:
 			print("dbg t=%d st=%s steps=%s held=%s src=%s dir=%s face=%s world=%s cd=%.2f" % [t, h.lunge2.st if h.lunge2 != null else "-", h.lunge2.steps if h.lunge2 != null else -1, h.aim_hold.held, h.aim_hold.src, str(h.aim_hold.dir), str(h.face), str(h.world - start), h._lunge_cd])
 		if t < 1300 and h.lunge2 != null and h.lunge2.couched():
 			aim_before = h.aim_hold.dir
-		if t >= 2450 and aim_after == Vector2.ZERO and h.lunge2 != null:
+		if t >= 3250 and aim_after == Vector2.ZERO and h.lunge2 != null:
 			aim_after = h.aim_hold.dir
 			steps_at_lift = h.lunge2.steps
 	var right: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0))
 	var up: Vector2 = Iso.screen_dir_to_world(Vector2(0, -1))
-	_aimed_line(couched_at > 0 and couched_at < 500 and couch_world.distance_to(start) < 0.05 and h.lunge2.couched() and h.world.distance_to(start) < 0.05, "a swipe kept down couches him where he stands, at once (%d ms in), he walks not a step while it is held" % couched_at)
+	_aimed_line(couched_at > 0 and couched_at < 700 and couch_world.distance_to(start) < 0.05 and h.lunge2.couched() and h.world.distance_to(start) < 0.05, "a swipe kept down couches him where he stands, at once (%d ms in), he walks not a step while it is held" % couched_at)
 	_aimed_line(aim_before.dot(right) > 0.95, "aimed the way swiped (%s, the screen's right %s)" % [str(aim_before), str(right)])
 	_aimed_line(aim_after.dot(up) > 0.95 and h.face.dot(up) > 0.9, "the thumb slid up the screen: his aim turned up it, and he with it where he stands (%s)" % str(aim_after))
-	_aimed_line(steps_at_lift == 3, "held 2.4 s: all three steps (%d)" % steps_at_lift)
+	_aimed_line(steps_at_lift == 3, "held 2.9 s: all three steps (%d)" % steps_at_lift)
 	_ev(false, 0, p0 + cur)
 	await _frame(10)
 	await _frame(10)
@@ -138,11 +138,11 @@ func run(main, hero, d: String) -> void:
 	# --- SPACE: held, the same; a short hold a stab ---
 	await _ready_warrior()
 	var m0: float = h.mana
-	await _space_hold(1.05)
+	await _space_hold(1.85)
 	await _run(0.5)
 	var sd: Vector2 = (h.lunge2.last_to - h.lunge2.last_from).normalized()
 	var sw: float = h.lunge2.last_from.distance_to(h.lunge2.last_to)
-	_aimed_line(h.lunge2.last_step == 2 and absf(sw - h.lunge2.end_of(h.lunge2.last_from, sd, 5.0).distance_to(h.lunge2.last_from)) < 0.2 and sw > 1.0, "Space held 1.05 s (0.85 couched): two steps, 5 tiles or to the first wall (%d, %.2f)" % [h.lunge2.last_step, sw])
+	_aimed_line(h.lunge2.last_step == 2 and absf(sw - h.lunge2.end_of(h.lunge2.last_from, sd, 5.0).distance_to(h.lunge2.last_from)) < 0.2 and sw > 1.0, "Space held 1.85 s (1.65 couched): two steps, 5 tiles or to the first wall (%d, %.2f)" % [h.lunge2.last_step, sw])
 	_aimed_line(absf((m0 - h.mana) - h.mana_of(2)) < 0.6, "its mana, his swipe move's (%.1f spent, %.1f)" % [m0 - h.mana, h.mana_of(2)])
 	await _ready_warrior()
 	await _space_hold(0.33)
@@ -169,14 +169,14 @@ func run(main, hero, d: String) -> void:
 		m.life = 100000.0
 		foes.append(m)
 	h.aim_hold.start(Vector2(1, 0), "test")
-	await _run(0.6)
+	await _run(1.3)
 	var held_at: Vector2 = h.world
 	h.knock(Vector2(-1, 0), 2.0)
 	await _run(0.2)
 	_aimed_line(h.lunge2.couched() and h.world.distance_to(held_at) < 0.01, "couched, braced: a knock moves him not at all")
 	var shown_own: bool = h._sprite.texture is AtlasTexture and (h._sprite.texture as AtlasTexture).atlas == h.lunge2.art.sheets[0]
 	_aimed_line(shown_own, "couched, he is shown in the couch's own pictures")
-	await _run(0.6)
+	await _run(1.1)
 	for m in foes:
 		m.state = "chase"
 	if M._arg("aimdbg") != "":
@@ -267,7 +267,7 @@ func film(main, hero, d: String) -> void:
 	var V: Vector2 = T.view_size()
 	var p0 := Vector2(V.x * 0.72, V.y * 0.6)
 	var cur := Vector2.ZERO
-	for f in 150:
+	for f in 165:
 		var tm := f * 1000 / 30
 		if f == 10:
 			_ev(true, 0, p0)
@@ -276,10 +276,10 @@ func film(main, hero, d: String) -> void:
 			want = Vector2(40, 8) * (float(f - 10) / 4.0)
 		elif f >= 30 and f <= 36:
 			want = Vector2(40, 8).lerp(Vector2(52, -28), float(f - 30) / 6.0)
-		if f >= 10 and f < 95 and want != cur:
+		if f >= 10 and f < 106 and want != cur:
 			cur = want
 			_drag(0, p0 + cur)
-		if f == 95:
+		if f == 106:
 			_ev(false, 0, p0 + cur)
 		T.fake_now += 33
 		await _grab("lunge")

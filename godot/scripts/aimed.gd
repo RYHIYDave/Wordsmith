@@ -14,9 +14,10 @@ static var ON := false
 
 ## How far the thumb must be slid from where it rested before the aim follows it (game pixels).
 const AIM_DEAD := 5.0
-## A charge's three steps (seconds held), and how long it may be held before it lets go by itself.
-const STEPS := [0.4, 0.8, 1.2]
-const LONGEST := 3.0
+## A charge's three steps (seconds held), and how long it may be held before it lets go by itself. (His words of the Lunge's first
+## film, 13 Dec 2026: “I think it charges too fast”; asked how long a full charge should take, “2.4 seconds (Recommended)”.)
+const STEPS := [0.8, 1.6, 2.4]
+const LONGEST := 4.0
 const CYAN := Color("#7af8f0")
 
 
