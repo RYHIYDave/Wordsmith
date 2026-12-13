@@ -469,6 +469,12 @@ func _charging() -> void:
 			if is_instance_valid(o) and not o.dead and not o.boss and not bool(o.def.get("ranged", false)):
 				m = o
 				break
+	# (one that reaches him from afar, a cultist's 7.5 tiles, has no lunge to make at 4: a skeleton called up in its place)
+	if m._reach() > 2.0:
+		var sk = M._monsters.call_up("skeleton", m.world, -1, Vector2.LEFT)
+		if sk != null:
+			m.queue_free()
+			m = sk
 	m.words = ["charging"]
 	m.half = []
 	m.rise(0.0)
