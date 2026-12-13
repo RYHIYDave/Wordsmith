@@ -489,12 +489,32 @@ static func _ease(t: float) -> float:
 
 
 ## The name under a stone: on one line, or broken in two where a word inside it begins.
+## RUNE NAMES THAT FIT THEIR TILE (the launch audit of 13 Dec 2026, its second pass: two tile names ran together,
+## "LIGHTNINGLIGHTNING", and long names broken in two touched the tile's edge, "BLOOD-CHARGE", "HAM-STRING", "INEXORA-BLE"). ON:
+## a name keeps 3 game pixels clear of its tile's sides, each of its two lines too. OFF until his yes to the pictures
+## (docs/mockups/rune_names/): the names exactly as before. `--runenames=1` turns it on for a run.
+static var RUNE_NAMES_FIT := false
+
+
+static func _static_init() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--runenames="):
+			RUNE_NAMES_FIT = a == "--runenames=1"
+
+
+## How much of a tile's width a name may take: 37 as before, or (RUNE_NAMES_FIT) the tile less 3 a side.
+func _name_room(half: bool) -> float:
+	if RUNE_NAMES_FIT:
+		return _tile_w - 6.0
+	return 38.0 if half else 37.0
+
+
 func tile_name(nm: String) -> Array:
 	var s := nm.to_upper()
-	if _w(s, "small") <= 37.0:
+	if _w(s, "small") <= _name_room(false):
 		return [s]
 	var sp := s.find(" ")
-	if sp > 0:
+	if sp > 0 and (not RUNE_NAMES_FIT or (_w(s.substr(0, sp), "small") <= _name_room(true) and _w(s.substr(sp + 1), "small") <= _name_room(true))):
 		return [s.substr(0, sp), s.substr(sp + 1)]
 	var vow := "AEIOUY"
 	var best := int(ceil(s.length() / 2.0))
@@ -512,7 +532,7 @@ func tile_name(nm: String) -> Array:
 		if nx.length() == 2 and not vow.contains(nx[0]) and not vow.contains(nx[1]) and not STARTS.has(nx):
 			v -= 1.0
 		v -= absf(k - s.length() / 2.0) * 0.3
-		if _w(s.substr(0, k) + "-", "small") > 38.0 or _w(s.substr(k), "small") > 38.0:
+		if _w(s.substr(0, k) + "-", "small") > _name_room(true) or _w(s.substr(k), "small") > _name_room(true):
 			v -= 9.0
 		if v > score:
 			score = v
@@ -799,7 +819,8 @@ func _tile(w: String, x: float, y: float, top: float, bot: float, partner) -> vo
 	if Words.is_rank(w):
 		base_name = name_of(str(Words.data()["melds"]["rankOf"][w]["word"]))
 	var lines := tile_name(base_name)
-	var ny := yy + (26.0 if lines.size() > 1 else 29.0)
+	# (RUNE_NAMES_FIT: two lines a little higher, their second clear of the tile's foot)
+	var ny := yy + ((25.0 if RUNE_NAMES_FIT else 26.0) if lines.size() > 1 else 29.0)
 	for i in lines.size():
 		_t(lines[i], roundf(x + tw / 2.0), ny + i * 5.5, PICK if sel else c, "small", 1, "center")
 	if none:

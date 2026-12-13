@@ -17,11 +17,28 @@ const VOICES := 12
 ## check_new_sounds.gd, `--only=newsounds`.
 static var NEW_SOUNDS := true
 static var _new = null
+## THE PITCH SPREAD (the web game's PITCH_SPREAD, engine/audio.ts playTake: each take tuned up or down by up to 4% at random, so a
+## sound heard again and again is never quite the same). It changes how every hit sounds: OFF until he has heard it and said yes.
+## `--sfx_pitch_spread=1` (or 0) for a run. Off, every take plays at its own pitch, as before.
+static var SFX_PITCH_SPREAD := false
+const PITCH_SPREAD := 0.04
+static var _spread = null
+## (for the checks: the pitch the last effect was played at)
+var last_pitch := 1.0
 
 var _takes := {}
 var _last_take := {}
 var _files := {}
 var _voices: Array[AudioStreamPlayer] = []
+## A SPOKEN LINE IS NEVER CUT OFF BY THE BLOWS AFTER IT (the launch audit's sound part: in a crowd 41 to 52 sounds started in one
+## second on the 12 players, each taking the oldest, a boss's line or a death cry included). The voices (a boss's or the hero's or
+## the town's line, play_path; the hero's shouts, grunts and death cry, voice) have players of their own, LINES of them, which no
+## effect takes: a line takes a free one, or, all four speaking, the one that began longest ago. LIVE.
+const LINES := 4
+var _lines: Array[AudioStreamPlayer] = []
+var _line_at := {}
+## (for the checks: the player started last, effect or line)
+var last_player: AudioStreamPlayer
 var _next := 0
 var _amb: Array = []
 ## (how loud each of the place's sounds now and then is heard now, a share of its own: the braziers' pop by the nearest one,
@@ -29,13 +46,39 @@ var _amb: Array = []
 var amb_near := {}
 
 
+## A LIMITER ON EVERYTHING (the web game's, engine/audio.ts: "the compressor works as a limiter"; the launch audit's sound part, its
+## ten worst's 4: a crowded fight went to full scale 471 times in 27 s on floor 2, 1,105 on floor 12). Godot's hard limiter on the
+## Master bus, last of its effects: nothing below its ceiling is touched (no gain before it), so quiet play sounds as it did; a
+## pile-up over the ceiling is held under it, not clipped. LIVE.
+const LIMITER := {"ceiling_db": -0.3, "release": 0.1}
+
+
+## (the limiter put on Master once; idempotent)
+static func ensure_limiter() -> void:
+	var mi := AudioServer.get_bus_index("Master")
+	for i in AudioServer.get_bus_effect_count(mi):
+		if AudioServer.get_bus_effect(mi, i) is AudioEffectHardLimiter:
+			return
+	var lim := AudioEffectHardLimiter.new()
+	lim.pre_gain_db = 0.0
+	lim.ceiling_db = float(LIMITER["ceiling_db"])
+	lim.release = float(LIMITER["release"])
+	AudioServer.add_bus_effect(mi, lim)
+
+
 func _ready() -> void:
 	# (THE AUDIO OPTIONS' buses, audio_opts.gd: recorded sounds on Effects, voices on Voices, each sent on to Master)
 	AudioOpts.ensure_buses()
+	ensure_limiter()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_voices.append(p)
+	for i in LINES:
+		var p := AudioStreamPlayer.new()
+		p.bus = &"Voices"
+		add_child(p)
+		_lines.append(p)
 	# (one heard while the game is held: the revive's question comes up over a paused game, whose players are paused with it)
 	_held = AudioStreamPlayer.new()
 	_held.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,6 +93,21 @@ static func new_on() -> bool:
 			if a.begins_with("--newsounds="):
 				_new = a.split("=", true, 1)[1] == "1"
 	return bool(_new)
+
+
+## The pitch spread's switch, as this run has it (`--sfx_pitch_spread=1` or `0` over SFX_PITCH_SPREAD).
+static func spread_on() -> bool:
+	if _spread == null:
+		_spread = SFX_PITCH_SPREAD
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--sfx_pitch_spread="):
+				_spread = a.split("=", true, 1)[1] == "1"
+	return bool(_spread)
+
+
+## (for the checks: the switch set for this run)
+func set_pitch_spread(on: bool) -> void:
+	_spread = on
 
 
 ## A new sound in place of what played before: `name` with the switch on; with it off `old` exactly as it was (nothing, for "").
@@ -85,14 +143,30 @@ func play_new_gap(name: String, gap: float, volume_db := 0.0) -> void:
 	play(name, volume_db)
 
 
+## THE SAME SOUND NOT AGAIN INSIDE 40 MS (the web game's MIN_REPEAT_MS, engine/audio.ts start and playTake): a sound asked for again
+## so soon is one sound, not a stack of the same one (a crowd's wake cries, a whirl's hits landing in one frame). By the game's own
+## clock. LIVE.
+const SAME_GAP := 0.04
+var _same_last := {}
+## (for the checks: how many sounds were asked for, heard or not)
+var asked := 0
+
+
 func play(name: String, volume_db := 0.0) -> void:
+	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return
+	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:
+		return
+	_same_last[name] = _clock
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
+	last_player = p
 	p.stream = _pick(name, takes)
 	p.volume_db = volume_db
+	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
+	p.pitch_scale = last_pitch
 	p.bus = &"Effects"
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
@@ -166,8 +240,7 @@ func _cry(who: String, kind: String) -> bool:
 		takes.append_array(_takes_of("%s_%s" % [who, t]))
 	if takes.is_empty():
 		return false
-	var p := _voices[_next]
-	_next = (_next + 1) % VOICES
+	var p := _line_player()
 	p.stream = _pick("voice:%s:%s" % [who, kind], takes)
 	p.volume_db = linear_to_db(VOICE_TUNE["vol"])
 	p.bus = &"Voices"
@@ -244,8 +317,7 @@ func play_path(path: String, volume_db := 0.0) -> void:
 		_files[path] = load(path) if ResourceLoader.exists(path) else null
 	if _files[path] == null:
 		return
-	var p := _voices[_next]
-	_next = (_next + 1) % VOICES
+	var p := _line_player()
 	p.stream = _files[path]
 	p.volume_db = volume_db
 	p.bus = &"Voices"
@@ -263,3 +335,17 @@ func _takes_of(name: String) -> Array:
 		takes.append(load(path))
 	_takes[name] = takes
 	return takes
+
+
+## (A SPOKEN LINE'S PLAYER: one of LINES, a free one, else the one whose line began longest ago)
+func _line_player() -> AudioStreamPlayer:
+	var best: AudioStreamPlayer = null
+	for p in _lines:
+		if not p.playing:
+			best = p
+			break
+		if best == null or float(_line_at.get(p.get_instance_id(), 0.0)) < float(_line_at.get(best.get_instance_id(), 0.0)):
+			best = p
+	_line_at[best.get_instance_id()] = _clock
+	last_player = best
+	return best

@@ -61,6 +61,14 @@ function group(v: number, l: number): { sheets: { w: number; h: number }[]; fram
   const fresh: { s: Sprite; fi: number }[] = [];
   for (let i = 0; i < list.length; i++) {
     const s = list[i];
+    // (a frame baked already, for this side or for one this side borrows from (the Warped Wordsmith's straight sides are his
+    // painted ones: art/act1_figs/wsboss.ts), kept as it was: its picture may since have been let go of, so it is not read again.
+    // Before 13 Dec 2026 it was read first, found let go of and skipped, and those sides showed his first stand: the launch audit)
+    const had = s ? bySprite.get(s) : undefined;
+    if (had !== undefined) {
+      at.push(v, l, i, had);
+      continue;
+    }
     const cv = s?.img as HTMLCanvasElement | undefined;
     if (!cv || !cv.width || !cv.height) continue;
     let fi = bySprite.get(s);

@@ -1,0 +1,11 @@
+CROWDSOUND 01 OK: a limiter on the Master bus: ceiling -0.3 dB, pre-gain 0.0 dB
+CROWDSOUND 02 OK: it adds nothing below its ceiling (pre-gain 0 dB, ceiling between -1.5 and -0.1 dB)
+CROWDSOUND 03 OK: `hit` asked five times in one frame: started 1 (one wanted)
+CROWDSOUND 04 OK: `hit` asked again 70 ms later: started 1 (one wanted)
+CROWDSOUND 05 OK: another sound in the same frame is not held back by it (`swing` started)
+CROWDSOUND 06 OK: the Warden's line "On your knees!" begun (on a player)
+CROWDSOUND 07 OK: after 30 blows started inside it, the line is still playing: true
+CROWDSOUND 08 OK: his death cry, then 30 blows: still playing: true
+CROWDSOUND 09 OK: pitch spread OFF (its switch as it ships): every player at pitch 1.0: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+CROWDSOUND 10 OK: pitch spread ON: 24 takes between 0.966 and 1.038 (within 0.96 to 1.04, and spread)
+CROWDSOUND: 10 checks, 0 WRONG

@@ -36,6 +36,12 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 ## (QN_GAIT: her hop, 12 frames at 20 a second, painted for 1.5 tiles a second)
 const GAIT := {"pace": 1.5, "cycle": 0.6, "setOff": 0.0, "halt": 0.0, "stopAt": 2.0, "slack": 0.5, "trueBack": false}
 ## (QN: her death's edge and fall; how far she is jostled before she hops back; her call)
+## HER MOVES' PICTURES, HELD WHILE HE IS NEAR HER (the launch audit, 13 Dec 2026; fix G): taken in a move at a time (her file's
+## `groups`, tools/godot_groups_from_at.mjs), these from the side she is seen from, asked for ahead (monsters.gd _fetch_lairs) and
+## again as each begins, so that none waits for its sheets; her stand, walk and reel from every side.
+const WANT_MOVES := ["attack", "gust", "dive", "call", "eclipse"]
+## (how long a sheet of hers not shown nor asked for is kept, ms: baked_figure.gd keep_ms)
+const KEEP_MS := 800
 const QN := {"edge": 1.715, "fall": 2.05, "hold": 0.4, "call": {"screech": 0.36, "at": 0.8, "n": 3, "most": 4}}
 const ROAM := {"every": [2.0, 3.5], "near": 1.4, "far": 3.2, "apart": 1.6, "hop": 3.0, "after": 0.5, "last": 0.01}
 ## (art/carrion_queen_action.ts, on the game's frames, 30 a second)
@@ -217,6 +223,9 @@ func forced(m) -> int:
 
 
 func start(m, a: Dictionary, _hero) -> void:
+	# (her move's sheets, from the side she is seen from as it begins: held ahead already, WANT_MOVES)
+	if m.art != null and m.art.lazy:
+		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	# (her attack, her family's: the vulture's; game.ts atkSound, a boss's at 0.9)
 	m.mgr.voice("atkVulture", 0.25, linear_to_db(0.9))
 	if a["id"] in ["queen:dive", "queen:gust", "queen:home", "queen:eclipse"]:

@@ -442,7 +442,7 @@ func _quest() -> void:
 	_line(H.st[0]["open"] and q6.roll_step() == "door" and b.get("text", "") == "The seal is broken." and _left() == "Go through the door.", "the door open: \"%s\" / \"%s\"; left \"%s\"" % [b.get("text", ""), b.get("sub", ""), _left()])
 	await _pic("door")
 	var off_hint: String = inv.hand_hint() if inv.altar < 0 else ""
-	_line(card_ok and off_hint.begins_with("Click a piece of gear to burn it in"), "the word card at the altar: \"%s\" (its hollow's line, as he plays); off the altar, the gear's as before: \"%s\"" % [card_hint, off_hint])
+	_line(card_ok and off_hint.begins_with(inv._tap("Click a piece of gear to burn it in", "Tap a piece of gear to burn it in")), "the word card at the altar: \"%s\" (its hollow's line, as he plays); off the altar, the gear's as before: \"%s\"" % [card_hint, off_hint])
 	var gx := int(q["gx"])
 	var gy := int(q["gy"])
 	h.world = Vector2(gx - 0.5, gy + 0.4)

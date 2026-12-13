@@ -284,6 +284,8 @@ func _screens() -> void:
 	_expect("a hero bought", got, "hero_unlock", "rare")
 	got = _heard(func(): cc._on_shop_changed({"why": "", "said": "Restored. There was nothing more to bring back."}))
 	_expect("RESTORE with nothing to bring back", got, "store_fail")
+	# (the same sound is not started again inside 40 ms, sfx.gd SAME_GAP: the next press a moment later, as a player's would be)
+	await _wait(0.06)
 	got = _heard(func(): cc._on_shop_changed({"why": "The store can't be reached right now.", "said": ""}))
 	_expect("the store not reached", got, "store_fail")
 	cc.free()
