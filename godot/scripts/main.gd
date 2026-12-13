@@ -4142,7 +4142,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 			t += get_process_delta_time()
 		await _wait(0.3)
 		await _snap(dir + "/w34_the_gear_screen_opens_on_it.png")
-		_wu(_inv.visible and t > 1.5 and t < 3.0 and _inv._page == "attacks" and _inv._word == "" and _inv._coach() == "Drag POWER onto STRIKE, or click the word and then the slot.", "%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s" % [t + 0.3, _inv.visible, _inv._page, _inv._word, _inv._coach()])
+		_wu(_inv.visible and t > 1.5 and t < 3.0 and _inv._page == "attacks" and _inv._word == "" and _inv._coach() == ("Drag POWER onto STRIKE, or tap the word and then the slot." if _inv._fingers() else "Drag POWER onto STRIKE, or click the word and then the slot."), "%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s" % [t + 0.3, _inv.visible, _inv._page, _inv._word, _inv._coach()])
 		_inv._press("word", "power")
 		_inv._press("slot", [0, "front", 0])
 		await _wait(1.3)
@@ -5548,6 +5548,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FIX L, SWIFT II'S CARD: check_swift2_card.gd)
 	if _arg("only") == "swift2card":
 		await preload("res://scripts/check_swift2_card.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A NUMBER SHOWN UNROUNDED: check_float_numbers.gd)
+	if _arg("only") == "floatnumbers":
+		await preload("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (RUNE NAMES THAT FIT THEIR TILE: check_rune_names.gd)
+	if _arg("only") == "runenames":
+		await preload("res://scripts/check_rune_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
