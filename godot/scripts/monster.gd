@@ -470,6 +470,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	pack_id = int(m["packId"])
 	boss = m["boss"]
 	title = str(m.get("name", kind))
+	altar_word = str(m.get("altarWord", ""))
 	champion = m.get("champion", false)
 	elite = m.get("elite", false)
 	summoned = not m.has("xp")
@@ -2667,6 +2668,64 @@ func _head() -> float:
 	return float(size["top"]) if size != null else 30.0
 
 
+## (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES, act1/holds.gd ALTAR_NAMES: one of a stronghold's waves, the first word burned at its door
+## that names it, whose colour its name is drawn in; "" for every other monster, and for all with the switch off)
+var altar_word := ""
+
+
+## Whether its name is drawn over it as one of a stronghold's waves is (holds.gd ALTAR_NAMES): over it always, small, in its first
+## burned word's colour; its bar only as a plain monster's (after a blow). One of a blue pack, or an elite, is drawn as ever (named():
+## a blue pack's name once, over the one of it that speaks), its name with the words in it.
+func altar_named() -> bool:
+	return altar_word != "" and not named() and not boss
+
+
+## THEIR NAMES KEPT APART: a whole wave about him, names overlapping would run into one another; so each frame the names of a wave
+## (its elites' and blue packs' too) are set out from the one nearest the eye (the lowest on the screen) up, each lifted (game pixels)
+## until it is clear of those set already and of any other monster's name, a game pixel between. `_alift` how far this one's name is lifted.
+var _alift := 0.0
+static var _al_frame := -1
+
+
+## Its name's box (a wave's, holds.gd ALTAR_NAMES), the screen's pixels, `lift` game pixels over its place.
+func _altar_box(lift: float) -> Rect2:
+	var y := roundf(-_head() - 5.0 - _lift / 2.0) - (8.0 if _bar > 0.0 or named() else 4.0)
+	var w := PF.width(title, "small")
+	return _to_view() * Rect2(roundf(-w / 2.0), y - lift, w + 1.0, 6.0)
+
+
+func _altar_layout() -> void:
+	var f := Engine.get_process_frames()
+	if _al_frame == f:
+		return
+	_al_frame = f
+	var placed: Array = []
+	var movers: Array = []
+	for o in mgr.list:
+		if not is_instance_valid(o) or o.dead or not o._shows_over():
+			continue
+		if o.altar_word != "" and o.name_shown():
+			movers.append(o)
+		elif o.name_shown():
+			placed.append(o.name_view_box())
+	movers.sort_custom(func(a, b): return a._to_view().origin.y > b._to_view().origin.y)
+	for o in movers:
+		var k: float = o._to_view().get_scale().y
+		var lift := 0.0
+		var box: Rect2 = o._altar_box(0.0)
+		var clear := false
+		while not clear and lift < 60.0:
+			clear = true
+			for b in placed:
+				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
+					clear = false
+					lift += ceilf((box.end.y - b.position.y) / k) + 1.0
+					box = o._altar_box(lift)
+					break
+		o._alift = lift
+		placed.append(box)
+
+
 ## Drawn as an elite is, its name over it and its bar always (render.ts named): an elite (a yellow pack's leader is one), and
 ## every one of a blue pack.
 func named() -> bool:
@@ -2678,7 +2737,7 @@ func _shows_over() -> bool:
 	# (nothing of one hidden, as an inkling going about as a pool of ink is, not its bar nor its name: render.ts `hidden`)
 	if dead or not seen or not _sprite.visible or boss and carries.is_empty() or state == "rise":
 		return false
-	return _bar > 0.0 or named() or ((elite or boss) and not carries.is_empty()) or _crest()
+	return _bar > 0.0 or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
 ## (THE ROYAL CARDS: one a royal touched wears that royal's crest over its head, on the High City's floors: render.ts)
@@ -2718,7 +2777,14 @@ func _draw_over(c: CanvasItem) -> void:
 			# (THE PRIZE CARRIERS: its name in the prize's colour)
 			if PrizeCarry.ON and PrizeCarry.prize_of(self) != "":
 				hue = PrizeCarry.color_of(self)
-			PF.draw(c, title, 0.0, y - 8.0 - name_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
+			# (one of a stronghold's waves, its name set apart from the rest of the wave's: _altar_layout)
+			if altar_word != "":
+				_altar_layout()
+			PF.draw(c, title, 0.0, y - 8.0 - name_lift() - (_alift if altar_word != "" else 0.0), hue, {"align": "center", "font": "small", "shadow": INK})
+	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
+	if altar_named():
+		_altar_layout()
+		PF.draw(c, title, 0.0, y - (8.0 if _bar > 0.0 else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
 	if chained == 1 and ChainedRare.signs():
@@ -2813,7 +2879,7 @@ func _to_view() -> Transform2D:
 
 ## Whether its name is drawn over it now (_draw_over).
 func name_shown() -> bool:
-	return _shows_over() and not boss and named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self)
+	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
 
 
 ## Its name's box (the letters and their shadow), game pixels from the floor point under it, `lift` higher than its place.
