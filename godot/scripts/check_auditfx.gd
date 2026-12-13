@@ -20,7 +20,7 @@ func _film(name: String) -> Array:
 	return imgs
 
 
-func _set(side: String, words: Array) -> void:
+func _setw(side: String, words: Array) -> void:
 	M._w_set(h, 0, side, words)
 	await M._wait(0.6)
 
@@ -33,11 +33,11 @@ func run(main, hero, dir: String, cases: String) -> void:
 	if cases != "":
 		words = cases.split(",", false)
 	DirAccess.make_dir_recursive_absolute(out + "/fx")
-	await _set("front", [])
+	await _setw("front", [])
 	await _save(await _film("none"), "none")
 	for side in ["front", "behind"]:
 		for w in words:
-			await _set(side, [w])
+			await _setw(side, [w])
 			await _save(await _film(w), "%s_%s" % [side, w])
 			print("AUDITFX %s %s filmed" % [side, w])
 	var sp: Sprite2D = h._sprite
