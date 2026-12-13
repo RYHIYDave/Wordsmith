@@ -32,8 +32,16 @@
     "same": {
      "*/ground.json": "floor1v4",
      "*/ground.png": "floor1v4",
-     "looks/*_stair.png": "floor1v4_n1",
-     "looks/*_stair_pics.json": "floor1v4_n1"
+     "looks/*_stair_0.png": "floor1v4_n1",
+     "looks/*_stair_0_pics.json": "floor1v4_n1",
+     "looks/*_stair_1.png": "floor1v4_n1",
+     "looks/*_stair_1_pics.json": "floor1v4_n1",
+     "looks/*_stair_2.png": "floor1v4_n1",
+     "looks/*_stair_2_pics.json": "floor1v4_n1",
+     "looks/*_stair_3.png": "floor1v4_n1",
+     "looks/*_stair_3_pics.json": "floor1v4_n1",
+     "looks/*_stair_4.png": "floor1v4_n1",
+     "looks/*_stair_4_pics.json": "floor1v4_n1"
     }
    },
    {

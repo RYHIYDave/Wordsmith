@@ -5124,6 +5124,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_cell_row_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE STAIRWELL FILMS CUT, one sheet a film: check_stair_films.gd, one film a laying of floors 1 and 2)
+	if _arg("only") == "stairfilms":
+		await load("res://scripts/check_stair_films.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 2'S BLACK HOLES, the whole floor walked and every stop looked at for the bare black where ground should be:
 	# check_floor2_holes.gd)
 	if _arg("only") == "floor2holes":

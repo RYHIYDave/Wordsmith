@@ -5,6 +5,11 @@
 ## opening is put aside to the nearer of its long sides, and what lay there is gone down it. Once it has broken open (3.5 s),
 ## stepping onto its top step takes him down to the next floor. There is no way back up it.
 ## Its pictures are the look's (tools/godot_looks.ts, looks/<place>.json `stairs`; the film's frames in <place>_stair.png).
+## THE STAIRWELL FILMS CUT (fix/stair-films; the places audit of 13 Dec 2026, 7.3): the films of all the places it may open in were one
+## sheet up to 4096 x 9805 (161 MB once loaded, taller than many phones' graphics take), held from the boss's fall to the end of the
+## floor for the one film shown. Now one sheet a film (tools/stair_films_cut.py: <place>_stair_<k>.png and <place>_stair_<k>_pics.json,
+## every picture as it was, each sheet under 4096 a side): only the opened place's sheet is loaded, and let go of as its film ends.
+## A look with no cut sheets (the old whole one only) is shown from the whole one as before.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -173,8 +178,13 @@ func _make_pictures() -> void:
 		_still.visible = true
 		return
 	if _film_sheet == null:
-		_film_sheet = preload("res://scripts/packed.gd").pic(DIR + look.place + "_stair.png")
-		var pics: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(DIR + look.place + "_stair_pics.json"))
+		var Packed := preload("res://scripts/packed.gd")
+		# (the opened place's own sheet; else the old whole one)
+		var stem: String = DIR + look.place + ("_stair_%d" % opened)
+		if not Packed.has(stem + "_pics.json"):
+			stem = DIR + look.place + "_stair"
+		_film_sheet = Packed.pic(stem + ".png")
+		var pics: Dictionary = JSON.parse_string(Packed.text(stem + "_pics.json"))
 		for k in pics:
 			var p: Array = pics[k]
 			_film_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}
@@ -197,6 +207,9 @@ func _play() -> void:
 		_film_node.queue_free()
 		_film_node = null
 		_still.visible = true
+		# (the film over: its sheet let go of)
+		_film_sheet = null
+		_film_pics = {}
 		return
 	var jolts: Array = film["jolts"]
 	var kicks: Array = film["kicks"]
