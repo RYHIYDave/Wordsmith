@@ -1,0 +1,38 @@
+THE PROFILE RUN: moth (floor 20), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  48 s (his life 16099); falls 0, flasks 3, evades 0; moves begun 21.2 a minute (0 chained on), to dodge 17.5 a minute; landed 15.0 moves a minute (12 blows); his words: piercing, pulling, guarding
+  ON    careless brawler  won in  43 s (his life 16099); falls 0, flasks 1, evades 0; moves begun 20.9 a minute (0 chained on), to dodge 18.1 a minute; landed 12.5 moves a minute (9 blows); his words: pulling, frost, fleeting
+  ON    careless mage     won in  32 s (his life 16099); falls 0, flasks 2, evades 0; moves begun 20.6 a minute (0 chained on), to dodge 16.9 a minute; landed 11.3 moves a minute (6 blows); his words: swift, culling, precise
+  ON    careless ranger   won in  33 s (his life 16099); falls 0, flasks 2, evades 0; moves begun 19.8 a minute (0 chained on), to dodge 16.2 a minute; landed  9.0 moves a minute (5 blows); his words: bleeding, frenzied, culling
+  ON    careless warlock  won in  50 s (his life 16099); falls 1, flasks 3, evades 0; moves begun 21.4 a minute (0 chained on), to dodge 17.8 a minute; landed 13.1 moves a minute (11 blows); his words: vast, frost, mirroring
+  ON    careless tinkerer won in  64 s (his life 16099); falls 1, flasks 3, evades 0; moves begun 21.4 a minute (0 chained on), to dodge 18.6 a minute; landed 12.1 moves a minute (13 blows); his words: fleeting, lightning, binding
+  ON    good     warrior  won in  94 s (his life 16099); falls 0, flasks 0, evades 18; moves begun 17.9 a minute (0 chained on), to dodge 16.0 a minute; landed  1.3 moves a minute (2 blows); his words: volatile, splitting, bleeding
+  ON    good     brawler  NOT WON in 150 s (his life 20929); falls 0, flasks 3, evades 0; moves begun 23.6 a minute (0 chained on), to dodge 21.6 a minute; landed  6.4 moves a minute (17 blows); his words: lightning, power, vast
+  ON    good     mage     won in  36 s (his life 16099); falls 0, flasks 0, evades 6; moves begun 21.5 a minute (0 chained on), to dodge 18.2 a minute; landed  5.0 moves a minute (3 blows); his words: poison, volatile, frenzied
+  ON    good     ranger   won in  41 s (his life 16099); falls 0, flasks 0, evades 6; moves begun 20.3 a minute (0 chained on), to dodge 17.4 a minute; landed  0.0 moves a minute (0 blows); his words: frost, mirroring, lasting
+  ON    good     warlock  won in  56 s (his life 16099); falls 0, flasks 0, evades 7; moves begun 21.3 a minute (0 chained on), to dodge 18.1 a minute; landed  1.1 moves a minute (1 blows); his words: precise, fleeting, mirroring
+  ON    good     tinkerer won in 107 s (his life 16099); falls 0, flasks 0, evades 16; moves begun 22.4 a minute (0 chained on), to dodge 19.6 a minute; landed  2.8 moves a minute (5 blows); his words: surging, guarding, heavy
+
+=== moth (caster), floor 20: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        21.0                     
+moves to dodge a minute (good)         -                        18.5                     39
+  her Hush to keep out of a minute (good), apart -                        7.2 (marked 2.31 s before it bites) 
+warnings, s                            -                        0.75-0.86                0.7-0.9
+  each warning, s                      -                        moth:buffet 0.86, moth:eyes 0.80, moth:swarm 0.79, moth:beat 0.75 
+good: hits taken a minute              -                        2.7                      5.8
+good: flasks                           -                        0.5                      2-3
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        81                       80
+careless: falls                        -                        0.3                      3-4
+careless: flasks                       -                        2.3                      
+careless: fight, s                     -                        45                       
+  each move begun, a minute            -                        moth:buffet 10.6, moth:dust 1.8, moth:eyes 2.6, moth:land 1.0, moth:beat 3.8, moth:swarm 1.6 
+  each blow landed, mean, times        -                        moth:buffet #1 12% x50, moth:eyes #1 25% x11, moth:swarm #1 19% x9, moth:beat #1 22% x13, moth:swarm #2 26% x1 
+  good: each move landed, a minute     -                        moth:buffet 1.6, moth:beat 1.0, moth:eyes 0.2, moth:swarm 0.5 
+basic blow, % of a hero                -                        12%                      13%
+heaviest blow, %                       -                        25% (moth:eyes #1)       29%
+worst move or chain, top of roll       -                        70% (moth:swarm, brawler) 80% at most
+worst one harder blow, top of roll     -                        50% (moth:eyes #1)       60% at most
+his life                               -                        16099                    
+
+it took 9.8 minutes

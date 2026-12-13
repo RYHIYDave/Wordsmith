@@ -16,3 +16,6 @@ BOSS stag exit 0
 BOSS warchief exit 0
 BOSS gking exit 0
 BOSS mistwolf exit 0
+BOSS eye exit 0
+BOSS moth exit 0
+BOSS wsboss exit 0

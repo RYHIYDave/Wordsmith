@@ -1,0 +1,39 @@
+THE PROFILE RUN: wsboss (floor 20), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  97 s (his life 39780); falls 5, flasks 3, evades 0; moves begun 19.3 a minute (2 chained on), to dodge 38.5 a minute; landed 14.9 moves a minute (38 blows); his words: 
+  ON    careless brawler  won in 103 s (his life 39780); falls 4, flasks 3, evades 0; moves begun 19.2 a minute (2 chained on), to dodge 30.8 a minute; landed 12.2 moves a minute (31 blows); his words: 
+  ON    careless mage     won in  78 s (his life 39780); falls 8, flasks 3, evades 0; moves begun 20.8 a minute (1 chained on), to dodge 30.8 a minute; landed 17.7 moves a minute (38 blows); his words: 
+  ON    careless ranger   won in  83 s (his life 39780); falls 4, flasks 3, evades 0; moves begun 23.2 a minute (2 chained on), to dodge 36.3 a minute; landed 18.9 moves a minute (31 blows); his words: 
+  ON    careless warlock  won in 128 s (his life 39780); falls 10, flasks 3, evades 0; moves begun 21.1 a minute (1 chained on), to dodge 38.1 a minute; landed 21.1 moves a minute (71 blows); his words: 
+  ON    careless tinkerer NOT WON in 150 s (his life 39780); falls 11, flasks 3, evades 0; moves begun 23.2 a minute (1 chained on), to dodge 46.8 a minute; landed 22.4 moves a minute (98 blows); his words: 
+  ON    good     warrior  won in 130 s (his life 39780); falls 1, flasks 3, evades 22; moves begun 19.4 a minute (1 chained on), to dodge 31.9 a minute; landed  6.0 moves a minute (13 blows); his words: 
+  ON    good     brawler  NOT WON in 150 s (his life 39780); falls 0, flasks 0, evades 0; moves begun 26.4 a minute (1 chained on), to dodge 44.8 a minute; landed  2.0 moves a minute (7 blows); his words: 
+  ON    good     mage     won in  82 s (his life 39780); falls 0, flasks 0, evades 11; moves begun 22.8 a minute (2 chained on), to dodge 30.1 a minute; landed  4.4 moves a minute (6 blows); his words: 
+  ON    good     ranger   won in  82 s (his life 39780); falls 0, flasks 0, evades 11; moves begun 22.1 a minute (1 chained on), to dodge 24.3 a minute; landed  2.2 moves a minute (3 blows); his words: 
+  ON    good     warlock  NOT WON in 150 s (his life 39780); falls 0, flasks 0, evades 24; moves begun 22.8 a minute (1 chained on), to dodge 38.8 a minute; landed  2.8 moves a minute (7 blows); his words: 
+  ON    good     tinkerer NOT WON in 150 s (his life 39780); falls 0, flasks 0, evades 24; moves begun 26.0 a minute (1 chained on), to dodge 40.4 a minute; landed  2.8 moves a minute (7 blows); his words: 
+
+=== wsboss (finale), floor 20: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        22.2                     
+moves to dodge a minute (good)         -                        35.1                     36
+warnings, s                            -                        0.25-2.30                0.6-0.8
+  each warning, s                      -                        wsboss:stomp 0.76, wsboss:gore 0.73, wsboss:power 0.70, wsboss:charge 0.75, wsboss:chase 0.60, wsboss:frost 0.73, wsboss:flame 0.78, wsboss:slam 0.61, wsboss:hailstorm 0.53, wsboss:avalanche 1.65, wsboss:wildfire 1.48, wsboss:scald 0.80, wsboss:frostbite 0.25, wsboss:lightning 0.80, wsboss:zap 0.60, wsboss:fumes 2.30, wsboss:blight 1.65, wsboss:eruption 0.75 
+good: hits taken a minute              -                        3.4                      4.0
+  of them: marked, time to walk out / marked, too quick / unmarked -                        3.2 / 0.2 / 0.0          
+good: flasks                           -                        0.5                      3-3
+good: falls                            -                        0.2                      1 in 10 at most
+good: fight, s                         -                        124                      150
+careless: falls                        -                        7.0                      5-99
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        106                      
+  each move begun, a minute            -                        wsboss:charge 5.4, wsboss:wheel 3.0, wsboss:winded 1.9, wsboss:frost 0.9, wsboss:stomp 1.7, wsboss:power 1.0, wsboss:gore 0.8, wsboss:lightning 0.8, wsboss:flame 0.7, wsboss:fall 0.5, wsboss:meld 3.1, wsboss:spent 1.5, wsboss:death 0.3, wsboss:poison 0.7 
+  each blow landed, mean, times        -                        wsboss:charge #1 30% x35, wsboss:stomp #1 19% x23, wsboss:stomp #2 10% x27, wsboss:power #1 13% x7, wsboss:power #2 13% x4, wsboss:gore #1 37% x4, wsboss:zap #1 8% x24, wsboss:zap #2 6% x33, wsboss:flame #1 16% x10, wsboss:flame #2 17% x5, wsboss:chase #1 25% x77, wsboss:avalanche #1 39% x5, wsboss:slam #1 16% x19, wsboss:stomp #3 9% x1, wsboss:hailstorm #1 14% x10, wsboss:hailstorm #2 10% x37, wsboss:frost #1 20% x5, wsboss:thunder #1 13% x12, wsboss:eruption #1 16% x2, wsboss:thunder #2 12% x6, wsboss:flame #3 8% x1, wsboss:lightning #1 25% x3 
+  good: each move landed, a minute     -                        wsboss:charge 0.2, wsboss:chase 1.6, wsboss:avalanche 0.2, wsboss:hailstorm 0.2, wsboss:slam 0.1, wsboss:flame 0.3, wsboss:stomp 0.3, wsboss:zap 0.4, wsboss:frost 0.1 
+basic blow, % of a hero                -                        30%                      30%
+heaviest blow, %                       -                        39% (wsboss:avalanche #1) 55%
+worst move or chain, top of roll       -                        90% (wsboss:flame, warrior) FELL 80% at most
+worst one harder blow, top of roll     -                        54% (wsboss:avalanche #1) 60% at most
+his life                               -                        39780                    
+RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+
+it took 8.1 minutes

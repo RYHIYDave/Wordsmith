@@ -79,30 +79,31 @@ The test heroes on their floors (the full table, every class: `balance/tables.md
 How it was checked: the profile fight run (`check_boss_profile.gd`, Design's own tool) for every boss with the switches as they
 are live (`WS_PROFILE_SIDES=on`), both its players (CARELESS stands in and swings; GOOD dodges every warned move) and all six test
 heroes, with a watcher beside each fight (`godot/scripts/audit/boss.gd`): every frame, whether the boss is in a move or not, the
-hero's Barrier and life; each harm that lands kept with his Barrier just before it. Per boss, means of the six heroes:
-
-(see `balance/tables.md`, "Bosses: barrier and idle time, summary", for every boss measured; every single fight under it)
+hero's Barrier and life; each harm that lands kept with his Barrier just before it. 23 runs (the Scraper's run weighs the Quill too), 276 fights.
 
 His complaint, 1 Dec 2026: “Bosses don’t really attack fast enough to get through barrier.  By the time they attack again it’s
-filled back up.” **Measured today: answered for the bosses tuned and live.** Against the careless player (who stands in and takes
-it) 84% to 94% of the harms reach his life for the Chained One, the Crier, the Rat King, the Scraper and Quill, the Censor, the
-Amalgamation, the Unfinished, the Carrion Queen and the Princess, and his Barrier is full only 10% to 37% of those fights; for the
-Prince 70% and the Fleshmancer 63%. The good player (who dodges) keeps a full Barrier for half the fight or more, as he should (the
-Censor apart: 16%). Two are still soft on the careless player: the **Headsman** (41% of harms reach life; his Barrier full 34% of
-the fight) and the **Physician** (37%; full 36%). **One boss still does just what he said: floor 9's Troll Chieftain** (the
-warchief, a side boss): against the careless player 75% of his harms land on a full Barrier, his blows come 3.0 to 3.3 s apart with
-gaps over 5 s in most fights, the Barrier is full 48% of the fight, and a careless player falls 0.2 times (target 2-3).
+filled back up.” **Measured today: answered for nearly every boss.** Against the careless player (who stands in and takes it),
+82% to 94% of the harms reach his life for the Chained One, the Crier, the Rat King, the Scraper and Quill, the Censor, the
+Amalgamation, the Unfinished, the Carrion Queen, the Princess, the Cantor, the Hollow Stag and the Mist Wolf (and the Warped
+Wordsmith tuned), his Barrier full only 10% to 37% of those fights; 63% to 75% for the Fleshmancer, the Prince, the Glass Queen, the
+Moth, the King and the Drowned Eye. The good player (who dodges) keeps a full Barrier for half the fight or more, as he should (the
+Censor apart: 16%). Still soft on the careless player: the **Headsman** (51% of his harms land on a full Barrier, 41% reach life),
+the **Physician** (43%, 37%), and **floor 9's Troll Chieftain**, of whom it is still just what he said: 75% of his harms land on a
+full Barrier, his blows 3.0 to 3.3 s apart with gaps over 5 s in most fights, the Barrier full 48% of the fight, a careless player
+falling 0.2 times (target 2-3). Table: `balance/tables.md`, "Bosses: barrier and idle time".
 
 | Finding | Evidence | Grade | Size | Needs |
 |---|---|---|---|---|
-| Three bosses break his 60% cap on one harder blow; the Censor fells good players 7 times as often as his target (ten worst, 2). | as in the ten worst | BAD | M | Build |
+| Five bosses break his caps (three on one harder blow, two on a chain; the finale's tuned Flame a sixth), and the Censor fells good players 7 times as often as his target (ten worst, 2). | as in the ten worst | BAD | M | Build |
 | Bosses still off their own profile targets (the known card “Balance every boss to his profile”), measured today: the **Ossuary Amalgamation** strikes a good player 0.1 times a minute (target 1.2) and a careless one falls 0.5 times (target 1-2); the **Fleshmancer** gives 15.7 moves to dodge a minute (target 31) and never fells a careless player (target 1-2); the **Physician** never fells a careless player (target 3); the **Prince** fight runs 64 s for a good player (target 50) and the **Carrion Queen** 60 s (target 40); the **Princess** and the **Prince** fell a careless player 1.3 times (target 3-4); the **Glass Queen** (floor 18) gives a good player 16.6 moves to dodge a minute (target 37), strikes him 2.3 times a minute (target 5.5) and fells a careless one 0.7 times (target 3-4); the **Cantor**'s fight runs 73 s for a good player (target 55) and fells a careless one once (target 2-3); the **Hollow Stag**'s runs 67 s for a good player (target 40). | the "today against target" tables in `raw/audit_boss_<boss>.txt` | WEAK | M each | Build |
 | **Floor 9's Troll Chieftain** (the warchief): the Barrier complaint still true of him (above); his worst chain of blows takes 94% of a whole hero (his cap 80%: smash, slam, slam, war cry, slam, rush …); and the careless Warlock did not kill him in 150 s (the only fight of the run not won). | `raw/audit_boss_warchief.txt`, `bossprofile_warchief.txt` ("NOT WON in 150 s") | BAD | M | Build |
 | **The King (floor 19) cannot be beaten by a good player inside two and a half minutes**: three of the six good players (the Warrior, the Brawler, the Ranger) had not killed him at the run's 150 s cap (his life 15,941; 20,723 with the Ranger's fight's rolled words); the good fight's mean is 123 s with those three stopped at 150 (his target 115). Against the careless player he fells 0.3 times (target 3-4). | `raw/bossprofile_gking.txt` ("NOT WON in 150 s"), `audit_boss_gking.txt` | WEAK | M | Build |
+| **The Drowned Eye (floor 10) is not beaten inside two and a half minutes**: 11 of the 12 fights reached the run's 150 s cap (only the careless Warrior won, at 117 s); his GIANT target is 95 s, and his build notes already read his three bars as a fight of three to six minutes for the test heroes (README part l, "for Design"). A long, flat fight on floor 10. | `raw/bossprofile_eye.txt` ("NOT WON in 150 s", 11 lines); `godot/README.md` line ~3089 | WEAK | M | Design, Build |
+| **The Moth (floor 20)** gives a good player 18.5 moves to dodge a minute (target 39) and strikes him 2.7 times a minute (target 5.8); a careless one falls 0.3 times (target 3-4); the good Brawler did not kill her in 150 s. | `raw/audit_boss_moth.txt`, `bossprofile_moth.txt` | WEAK | M | Build |
 | **The Mist Wolf** (floor 9's other side boss): an 18 s fight, a careless player falls 0.2 times (target 2-3). | `raw/audit_boss_mistwolf.txt` | POLISH | S | Build |
-| **The Warped Wordsmith** (the finale) is not tuned: his switch is the only one left off. | `boss_fear.gd` 125 (`"wsboss": false`) | WEAK | M | Build, his yes to a film |
+| **The Warped Wordsmith** (the finale) is not tuned in the game: his switch is the only one left off. His tuned numbers, tried in the run with his switch on for it: a good fight 124 s (target 150), a careless player falls 7 times, but his Flame chain takes 90% of a whole hero (a Warrior fell; cap 80%), and four of the twelve fights were not won in 150 s (his life 39,780). | `boss_fear.gd` 125 (`"wsboss": false`); `raw/audit_boss_wsboss.txt`, `bossprofile_wsboss.txt` | WEAK | M | Build, his yes to a film |
 | **The Unfinished** (floor 6) has no entry in the bosses' table at all; he plays "as today" (his life 4,320, a careless player falls 2.8 times, his heaviest blow 29%): close to his GIANT targets, but never tuned. He walks at 0.9 tiles a second, a fifth of the hero's 4.6. | `boss_fear.gd` TABLE (no "unfinished"); `act1/unfinished.gd` 10-12; `raw/audit_boss_unfinished.txt` | POLISH | S | Design |
-| How much of a fight a boss spends in no move at all: the Warden 44% (his gentle floor), the Scraper and Quill 30-41%, the Carrion Queen 33-36%, the Crier 22-31%, the Unfinished 25-36%; the rest 11% to 23%. | tables.md | POLISH | - | Design (to read) |
+| How much of a fight a boss spends in no move at all: the Warden 44% (his gentle floor), the Scraper and Quill 30-41%, the Carrion Queen 33-36%, the Moth 31%, the Warped Wordsmith 26-30%, the Crier 22-31%, the Unfinished 25-36%; the rest 10% to 25%. | tables.md | POLISH | - | Design (to read) |
 
 ### 2c. The dumbest enemies
 
@@ -214,7 +215,7 @@ Run today: 43 lines, **14 wrong** (3, 4, 7, 10, 11, 12, 14, 17, 18, 19, 38, 39, 
 - **The level curve**: arriving levels against the game's hero level for each floor (part 2a table), floors 1 to 20, for players who kill 100% and 70%.
 - **Experience by the gap** (`XP_BY_LEVEL` on): more under the band, less over it, floors 16 to 20 at 70%; endless at depth + 6.
 - **The floor's pay held** (`PAY_HELD`, on with the longer floors): factors 0.61 to 0.97 on floors 2 to 10 (from each `monsters.json` `payHeld`), keeping the longer floors on the curve.
-- **The Barrier against the bosses** (his complaint of 1 Dec): for every tuned boss but the Headsman, the Physician and floor 9's Troll Chieftain, a careless player's Barrier is broken and most harms reach his life (part 2b).
+- **The Barrier against the bosses** (his complaint of 1 Dec): for 19 of the 22 bosses measured against heroes with a Barrier (all but the Headsman, the Physician and floor 9's Troll Chieftain; the Warden's floor 1 heroes have none), a careless player's Barrier is broken and most harms reach his life (part 2b).
 - **Boss switches**: 22 of 23 bosses' own switches on (`boss_fear.gd` 123-125), each at his yes to a film.
 - **Words a floor**: about 4 to 9 words a floor from floor 2 (monsters' `carries` in the files, the ordinary 0.3% grown by depth, the boss's 1 and its chance of a second): about 54 by floor 10 and 116 by floor 20. Enough to fill every slot (12 at level 30) and meld.
 - **Every item affix that can roll is read by the game** (42 stats in `items.json`; the one no code reads, `pickupPct`, is never rolled: 0 in the pools). Max Mana and Mana Regen are turned into Cooldown Recovery as their lines say (`loot.gd` 717).
@@ -250,9 +251,9 @@ Run today: 43 lines, **14 wrong** (3, 4, 7, 10, 11, 12, 14, 17, 18, 19, 38, 39, 
 - **Words' worth beyond damage**: the words test measures what the pack loses; holding, healing, gold and safety words read 1.00 and
   were judged from their rules only. Kill-time words (Volatile, Culling, Noose) read huge on its million-life dummies in the full
   count: the table uses the first eight Strikes (`lost8`), before any kill.
-- **Floor 9's side bosses, the Cantor, the Hollow Stag, the Drowned Eye, the Glass Queen, the King, the Moth and the Warped
-  Wordsmith**: see `balance/tables.md` for those whose runs finished before this report was closed; the others are listed there as
-  not finished.
+- **The Drowned Eye's idle time**: his moves are his fight's, not acts the watcher can read, so his "in no move 100%" in
+  `balance/tables.md` means nothing; his other numbers stand. The **Warped Wordsmith** was measured with his switch on for the run
+  (his tuned numbers); his live, untuned fight was not run.
 
 ## 5. How it was checked (to run it again)
 

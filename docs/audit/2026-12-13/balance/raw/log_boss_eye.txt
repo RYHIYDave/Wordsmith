@@ -32,3 +32,34 @@ BOSSPROFILE   ON    good     ranger   NOT WON in 150 s (his life 5520); falls 0,
 AUDITBOSS on good ranger eye: fight 150 s (he fell), boss in no move 100% of it, moves begun 0 (one every 150.3 s, median gap -1.0 s, longest -1.0 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
 BOSSPROFILE   ON    good     warlock  NOT WON in 150 s (his life 5520); falls 0, flasks 0, evades 0; moves begun 19.6 a minute (0 chained on), to dodge 19.6 a minute; landed  0.0 moves a minute (0 blows); his words: guarding, lasting, heavy
 AUDITBOSS on good warlock eye: fight 150 s (he fell), boss in no move 100% of it, moves begun 0 (one every 150.3 s, median gap -1.0 s, longest -1.0 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     tinkerer NOT WON in 150 s (his life 5520); falls 0, flasks 0, evades 0; moves begun 14.4 a minute (0 chained on), to dodge 14.4 a minute; landed  0.0 moves a minute (0 blows); his words: leech, poison, lasting
+BOSSPROFILE 
+BOSSPROFILE === eye (giant), floor 10: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        15.6                     
+BOSSPROFILE moves to dodge a minute (good)         -                        16.5                     22
+BOSSPROFILE warnings, s                            -                        1.17-2.59                1.1-1.4
+BOSSPROFILE   each warning, s                      -                        slam 1.24, wave 2.59, bile 1.63, hook 1.17, gaze 1.20, crash 2.59 
+BOSSPROFILE good: hits taken a minute              -                        0.8                      1.3
+BOSSPROFILE good: flasks                           -                        0.0                      1-1
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        150                      95
+BOSSPROFILE careless: falls                        -                        1.5                      2-3
+BOSSPROFILE careless: flasks                       -                        3.8                      
+BOSSPROFILE careless: fight, s                     -                        145                      
+BOSSPROFILE   each move begun, a minute            -                        slam 11.5, bile 0.7, wave 1.3, shovel 0.7, gaze 0.7, rain 0.6, eye slam 0.1 
+BOSSPROFILE   each blow landed, mean, times        -                        slam #1 22% x101, wave #1 22% x30, scrape #1 21% x14, bile #1 19% x7, gaze #1 27% x9, eye #1 23% x1, snap #1 30% x4, crash #1 13% x1 
+BOSSPROFILE   good: each move landed, a minute     -                        wave 0.7, slam 0.1, scrape 0.1 
+BOSSPROFILE basic blow, % of a hero                -                        22%                      35%
+BOSSPROFILE heaviest blow, %                       -                        30% (snap #1)            50%
+BOSSPROFILE worst move or chain, top of roll       -                        60% (slam, brawler) FELL 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        60% (slam #1)            60% at most
+BOSSPROFILE his life                               -                        5520                     
+BOSSPROFILE RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+BOSSPROFILE 
+BOSSPROFILE it took 21.5 minutes
+BOSSPROFILE done
+WARNING: 73 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
