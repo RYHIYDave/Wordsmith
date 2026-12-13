@@ -5632,6 +5632,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _loot_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (CROWDED FIGHTS CLIP AND CUT THEIR OWN SOUNDS OFF, MENDED: sfx.gd's guards; check_crowd_sound.gd, --part=check, mix or quiet)
+	if _arg("only") == "crowdsound":
+		await preload("res://scripts/check_crowd_sound.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "music":
 		await _music_test(hero)
 		get_tree().quit()
