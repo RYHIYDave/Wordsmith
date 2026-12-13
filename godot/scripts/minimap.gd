@@ -21,6 +21,16 @@ const AudioOpts := preload("res://scripts/audio_opts.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
+## "END RUN" ASKS FIRST (the launch audit, 13 Dec 2026, phone-ux K): the pause panel's "End run" gave a hero of one's own up at
+## one tap, 2 points from "Audio" on a phone. With END_RUN_ASK on, its first tap arms it and says plainly that the hero will be
+## lost (the class cards' pattern: "Press CONFIRM again to start over. Your saved Warrior will be lost."); the second tap ends
+## the run; a tap anywhere else, Esc, back, or the panel closing disarms it. A test hero's or the practice room's "Leave" loses
+## nothing and is as before. OFF till his yes to its pictures (docs/mockups/end_run_ask/); `--endrunask=1` (or `0`) for a run.
+## Checked by `--only=endrunask` (check_end_run_ask.gd).
+static var END_RUN_ASK := false
+## (the first tap given: the next ends the run)
+var end_armed := false
+
 ## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
 ## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
 ## and the large one, a legend of them under the large one: a chest, the waypoint, the way down, the way home, a stronghold (its
@@ -145,6 +155,7 @@ func _process(dt: float) -> void:
 func show_panel(what: String) -> void:
 	if what == open:
 		return
+	end_armed = false
 	open = what
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
 	if audio:
@@ -205,10 +216,15 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if open == "pause" or open == "death":
+		var hit := false
 		for h in _hits:
 			if h[0].has_point(p):
+				hit = true
 				_press(h[1])
 				break
+		# ("END RUN" ASKS FIRST: a tap anywhere else disarms it)
+		if not hit:
+			end_armed = false
 		# (a press that began the game again may have taken this screen away: main.gd _begin_again)
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -223,7 +239,17 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Whether "End run" asks first (END_RUN_ASK, or `--endrunask`), for a hero of one's own.
+func _end_asks() -> bool:
+	var on := END_RUN_ASK
+	if main != null and main.has_method("_arg") and main._arg("endrunask") != "":
+		on = main._arg("endrunask") == "1"
+	return on and main != null and main.trial == 0 and not main.practice
+
+
 func _press(what: String) -> void:
+	if what != "quit":
+		end_armed = false
 	match what:
 		"resume":
 			show_panel("")
@@ -239,6 +265,10 @@ func _press(what: String) -> void:
 			else:
 				AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		"quit":
+			if _end_asks() and not end_armed:
+				end_armed = true
+				return
+			end_armed = false
 			open = ""
 			main.end_run()
 		"limit":
@@ -770,10 +800,19 @@ func _pause(W: float, H: float) -> void:
 	_text("Paused", px + floorf(pw / 2.0), py + 5, T["accent"], {"align": "center"})
 	var y := py + 18
 	var tx := px + maxf(7.0, floorf((pw - key_w - val_w) / 2.0))
-	for r in help:
-		_text(r[0], tx, y, T["dim"], {"font": "small"})
-		_text(r[1], tx + key_w, y, T["text"], {"font": "small"})
-		y += 7
+	if end_armed:
+		# ("END RUN" ASKS FIRST, armed: in place of the controls' table, plainly what the next tap does, in the normal letters)
+		var cn: Dictionary = preload("res://scripts/words.gd").data()["classes"].get(main.hero.cls, {})
+		var who: String = str(cn.get("name", str(main.hero.cls).capitalize()))
+		var warn := "Press END RUN again to end this run. Your %s will be lost. The Lexicon and the stash are kept." % who
+		for l in PF.wrap(warn, pw - 16.0):
+			_text(l, px + floorf(pw / 2.0), y, T["bad"], {"align": "center"})
+			y += 9
+	else:
+		for r in help:
+			_text(r[0], tx, y, T["dim"], {"font": "small"})
+			_text(r[1], tx + key_w, y, T["text"], {"font": "small"})
+			y += 7
 	_hits = [[Rect2(px + 6, by, bw, bh), "resume"], [Rect2(px + 8 + bw, by, bw, bh), "sound"], [Rect2(px + 10 + bw * 2, by, bw, bh), "quit"]]
 	var top := ly
 	if touch:
@@ -800,7 +839,11 @@ func _pause(W: float, H: float) -> void:
 	_button(px + 6, by, bw, bh, "Resume", false, true)
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)
-	_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else "End run", false, false, T["bad"])
+	if end_armed:
+		# (the safe answer the easy one: Resume stays the lit button; the run's end only named, in the bad colour)
+		_button(px + 10 + bw * 2, by, bw, bh, "End run?", false, false, T["bad"])
+	else:
+		_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else "End run", false, false, T["bad"])
 
 
 ## THE AUDIO OPTIONS IN THE PAUSE PANEL (audio_opts.gd): the panel as the pause panel's (its shadow, box and hair of light), "Audio"
