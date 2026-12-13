@@ -19,6 +19,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const M16 := preload("res://scripts/act3/marks16.gd")
@@ -518,6 +519,7 @@ static func _hush(P, p: Dictionary) -> void:
 	s.scale = Vector2.ONE * k
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (scr.y - depth * 16.0) / k)
+	Indexed.dress(s, art.get("palette"))
 	s.modulate.a = 0.85 if over else 1.0
 
 

@@ -15,6 +15,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const CN := preload("res://scripts/act1/cantor.gd")
 
 ## (art/mkit.ts FLAME: the bosses' warning's fire; art/cantor.ts SOUND: FLAME[1], SOCKET, PINK[3]; art/palette.ts P.black)
@@ -127,6 +128,7 @@ static func stands(P, p: Dictionary) -> void:
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(p["x"], p["y"])
 	s.offset = f["offset"]
+	Indexed.dress(s, fig.get("palette"))
 
 
 # --- on the floor (in perils.gd _draw) ---

@@ -25,6 +25,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 
@@ -664,6 +665,7 @@ class Puppet extends Node2D:
 		spr.offset = f["offset"]
 		spr.flip_h = f["flip"]
 		spr.scale = Vector2.ONE * float(f["scale"])
+		Indexed.dress(spr, art.get("palette"))
 		lights = f.get("lights", [])
 		queue_redraw()
 

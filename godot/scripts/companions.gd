@@ -15,6 +15,7 @@
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const Words := preload("res://scripts/words.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const DIR := "res://assets/companions"
@@ -370,6 +371,7 @@ func _show(p: Dictionary) -> void:
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Iso.to_screen(at.x, at.y) + Vector2(0.0, 0.015 * 16.0)
 	s.offset.y -= 0.015 * 16.0 / float(fr["scale"])
+	Indexed.dress(s, art.get("palette"))
 	s.modulate = Color(1, 1, 1, come)
 	s.come = come
 

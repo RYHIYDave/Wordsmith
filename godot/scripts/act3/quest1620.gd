@@ -23,6 +23,7 @@
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const Loot := preload("res://scripts/loot.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 const JarSeen := preload("res://scripts/jar_seen.gd")
@@ -635,3 +636,4 @@ class _Captain extends Node2D:
 		_s.offset = f["offset"]
 		_s.flip_h = f["flip"]
 		_s.scale = Vector2.ONE * float(f["scale"])
+		Indexed.dress(_s, art.get("palette"))

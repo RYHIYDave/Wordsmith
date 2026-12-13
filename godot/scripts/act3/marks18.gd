@@ -21,6 +21,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const M16 := preload("res://scripts/act3/marks16.gd")
@@ -314,6 +315,7 @@ static func _her_in_glass(P, p: Dictionary, key: String, gi: int, w: Vector2, qu
 	her.position = Vector2(float(spot[0]), scr.y - depth * 16.0 + float(spot[1]))
 	her.offset = f["offset"]
 	her.modulate = Color(0.88, 0.9, 0.98, 0.7)
+	Indexed.dress(her, queen.art.get("palette"))
 
 
 # --- on the floor, under the figures ---

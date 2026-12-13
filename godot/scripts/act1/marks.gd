@@ -23,6 +23,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const QG := preload("res://scripts/act1/qgolem.gd")
@@ -274,6 +275,7 @@ static func _fig(P, p: Dictionary, key: String, fig, list: String, i: int, at: V
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(at.x, at.y)
 	s.offset = f["offset"] - Vector2(0.0, 2.0 * high / float(f["scale"]))
+	Indexed.dress(s, fig.get("palette"))
 
 
 static func _hide(p: Dictionary, key: String) -> void:

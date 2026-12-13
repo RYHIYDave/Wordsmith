@@ -17,6 +17,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const DIR := "res://assets/uniques"
 const RISEN_SHADER := """
@@ -583,6 +584,7 @@ func _risen(art, f: Vector2, act: String, act_t: float, walked: float, at: Vecto
 	s.position = Vector2(sc.x, (at.x + at.y + 0.01) * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (sc.y - s.position.y) / float(fr["scale"]))
 	s.material = _risen_mat
+	Indexed.dress(s, art.get("palette"))
 	s.modulate = Color(1, 1, 1, alpha)
 
 
