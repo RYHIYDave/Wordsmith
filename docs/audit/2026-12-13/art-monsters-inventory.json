@@ -1,0 +1,15669 @@
+[
+ {
+  "figure": "amalgam",
+  "live_floors": [
+   4
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 205,
+  "h": 106,
+  "sheets": 33,
+  "lazy": false,
+  "floors": [
+   "floor4",
+   "floor4v3",
+   "floor4v4"
+  ],
+  "names": [
+   "BOSS:Lightning Poison Ossuary Amalgamation"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 0.733
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "burst",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "rain",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "floorArms",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "devour",
+    "fps": 30,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 3.233
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "archer",
+  "live_floors": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 26,
+  "h": 52,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor1",
+   "floor1v2",
+   "floor1v4",
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "Bone Archer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 0.9
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "secs": 0.85
+   },
+   {
+    "name": "rain",
+    "fps": 30,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 1.767
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "bat",
+  "live_floors": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 25,
+  "h": 19,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor1",
+   "floor1v2",
+   "floor1v4",
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "Cave Bat"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 20,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     17,
+     17
+    ],
+    "secs": 0.567
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     17,
+     17
+    ],
+    "secs": 0.85
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "bat4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 46,
+  "h": 40,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 20,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "secs": 0.567
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "secs": 0.85
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "beast",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 38,
+  "h": 24,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     16,
+     16
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     35,
+     35
+    ],
+    "secs": 1.167
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     27,
+     27
+    ],
+    "secs": 1.35
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "emerge",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "dragged",
+    "fps": 20,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.4
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "boneward",
+  "live_floors": [
+   3,
+   4,
+   5
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 42,
+  "h": 46,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "Boneward"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "walk",
+    "fps": 16.5,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.485
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     39,
+     39,
+     39,
+     39,
+     39
+    ],
+    "secs": 1.3
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.55
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "throw",
+    "fps": 30,
+    "frames": [
+     41,
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 1.367
+   },
+   {
+    "name": "bash",
+    "fps": 30,
+    "frames": [
+     34,
+     34,
+     34,
+     34,
+     34
+    ],
+    "secs": 1.133
+   },
+   {
+    "name": "pickUp",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "standBare",
+    "fps": 10,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "walkBare",
+    "fps": 16.5,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.485
+   },
+   {
+    "name": "glance",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "bookwarden",
+  "live_floors": [
+   15
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 47,
+  "h": 70,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor15"
+  ],
+  "names": [
+   "Bookwarden"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "barrage",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "breachdead",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 39,
+  "h": 41,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     22,
+     22
+    ],
+    "secs": 0.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     21,
+     21
+    ],
+    "secs": 1.05
+   },
+   {
+    "name": "crawl",
+    "fps": 20,
+    "frames": [
+     29,
+     29
+    ],
+    "secs": 1.45
+   },
+   {
+    "name": "out",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "heapOut",
+    "fps": 20,
+    "frames": [
+     29,
+     29
+    ],
+    "secs": 1.45
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "breachfm",
+  "live_floors": [
+   4
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 58,
+  "h": 59,
+  "sheets": 4,
+  "lazy": false,
+  "floors": [
+   "floor4v3",
+   "floor4v4"
+  ],
+  "names": [
+   "Mini Fleshmancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 2.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "raise",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "atHeap",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "heapRaise",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "slide",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "breachgolem",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 89,
+  "h": 73,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 11.555555555555555,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.692
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     33,
+     33
+    ],
+    "secs": 1.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     9,
+     9
+    ],
+    "secs": 0.3
+   },
+   {
+    "name": "throw",
+    "fps": 30,
+    "frames": [
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "slam",
+    "fps": 30,
+    "frames": [
+     48,
+     48
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "hurled",
+    "fps": 19.200000000000003,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.625
+   },
+   {
+    "name": "heapRise",
+    "fps": 30,
+    "frames": [
+     61,
+     61
+    ],
+    "secs": 2.033
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "brute",
+  "live_floors": [
+   3,
+   4
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 51,
+  "h": 50,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4"
+  ],
+  "names": [
+   "Brute"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 11,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.727
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     94,
+     94
+    ],
+    "secs": 3.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     22,
+     22
+    ],
+    "secs": 1.1
+   },
+   {
+    "name": "chargeWind",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "charge",
+    "fps": 30,
+    "frames": [
+     6,
+     6
+    ],
+    "secs": 0.2
+   },
+   {
+    "name": "chargeStop",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "brute4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 72,
+  "h": 76,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     94,
+     94,
+     94,
+     94
+    ],
+    "secs": 3.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 1.1
+   },
+   {
+    "name": "chargeWind",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "charge",
+    "fps": 30,
+    "frames": [
+     6,
+     6,
+     6,
+     6
+    ],
+    "secs": 0.2
+   },
+   {
+    "name": "chargeStop",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "cantor",
+  "live_floors": [
+   8
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 206,
+  "h": 246,
+  "sheets": 37,
+  "lazy": false,
+  "floors": [
+   "floor8",
+   "floor8v2",
+   "floor8v3"
+  ],
+  "names": [
+   "BOSS:The Lightning Volatile Cantor",
+   "BOSS:The Power Twin Cantor"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 0.733
+   },
+   {
+    "name": "shout",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "copies",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "rockfall",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "echoAttack",
+    "fps": 15,
+    "frames": [
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34
+    ],
+    "secs": 2.267
+   },
+   {
+    "name": "echoShout",
+    "fps": 15,
+    "frames": [
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34
+    ],
+    "secs": 2.267
+   },
+   {
+    "name": "echoRockfall",
+    "fps": 15,
+    "frames": [
+     40,
+     40,
+     40,
+     40,
+     40,
+     40,
+     40,
+     40
+    ],
+    "secs": 2.667
+   },
+   {
+    "name": "echoCopies",
+    "fps": 15,
+    "frames": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "secs": 0.467
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "carter",
+  "live_floors": [
+   13
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 71,
+  "h": 58,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor13"
+  ],
+  "names": [
+   "Night Carter"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "lashes",
+    "fps": 30,
+    "frames": [
+     93,
+     93,
+     93,
+     93
+    ],
+    "secs": 3.1
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "censor",
+  "live_floors": [
+   15
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 353,
+  "h": 235,
+  "sheets": 45,
+  "lazy": false,
+  "floors": [
+   "floor15"
+  ],
+  "names": [
+   "BOSS:The Frenzied Flame Stilling Censor"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 6,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 3.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "strike",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "redact",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "hush",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "centipede",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": null,
+  "w": 77,
+  "h": 65,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [],
+  "has_lists": false
+ },
+ {
+  "figure": "chained",
+  "live_floors": [
+   3
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 165,
+  "h": 166,
+  "sheets": 38,
+  "lazy": false,
+  "floors": [
+   "floor3",
+   "floor3v3",
+   "floor3v4"
+  ],
+  "names": [
+   "BOSS:Lightning Poison Chained One"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 2.5
+   },
+   {
+    "name": "walk",
+    "fps": 6.666666666666667,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     109,
+     109,
+     109,
+     109,
+     109,
+     109,
+     109,
+     109
+    ],
+    "secs": 3.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "hook",
+    "fps": 30,
+    "frames": [
+     112,
+     112,
+     112,
+     112,
+     112,
+     112,
+     112,
+     112
+    ],
+    "secs": 3.733
+   },
+   {
+    "name": "whirl",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "ball",
+    "fps": 30,
+    "frames": [
+     135,
+     135,
+     135,
+     135,
+     135,
+     135,
+     135,
+     135
+    ],
+    "secs": 4.5
+   },
+   {
+    "name": "breakL",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "chained1",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 163,
+  "h": 166,
+  "sheets": 36,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 2.5
+   },
+   {
+    "name": "walk",
+    "fps": 6.666666666666667,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     109,
+     109,
+     109,
+     109,
+     109,
+     109,
+     109,
+     109
+    ],
+    "secs": 3.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "hook",
+    "fps": 30,
+    "frames": [
+     112,
+     112,
+     112,
+     112,
+     112,
+     112,
+     112,
+     112
+    ],
+    "secs": 3.733
+   },
+   {
+    "name": "whirl",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "ball",
+    "fps": 30,
+    "frames": [
+     135,
+     135,
+     135,
+     135,
+     135,
+     135,
+     135,
+     135
+    ],
+    "secs": 4.5
+   },
+   {
+    "name": "breakBall",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "chained2",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 163,
+  "h": 166,
+  "sheets": 23,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 2.5
+   },
+   {
+    "name": "walk",
+    "fps": 6.666666666666667,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     109,
+     109,
+     109,
+     109,
+     109,
+     109,
+     109,
+     109
+    ],
+    "secs": 3.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "hook",
+    "fps": 30,
+    "frames": [
+     112,
+     112,
+     112,
+     112,
+     112,
+     112,
+     112,
+     112
+    ],
+    "secs": 3.733
+   },
+   {
+    "name": "whirl",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "champion",
+  "live_floors": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 55,
+  "h": 55,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor1v2",
+   "floor1v4",
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5v4"
+  ],
+  "names": [
+   "Skeleton Champion"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 13.333333333333334,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     44,
+     44,
+     44,
+     44,
+     44
+    ],
+    "secs": 1.467
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     41,
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 2.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "rally",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "chanter",
+  "live_floors": [
+   10,
+   6,
+   7,
+   9
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 37,
+  "h": 50,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3",
+   "floor6",
+   "floor6v3",
+   "floor7",
+   "floor7v2",
+   "floor7v3",
+   "floor8",
+   "floor8v2",
+   "floor9"
+  ],
+  "names": [
+   "Chanter"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     33,
+     33,
+     33,
+     33
+    ],
+    "secs": 1.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "chief4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 99,
+  "h": 92,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 1.1
+   },
+   {
+    "name": "swing",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "chieftain",
+  "live_floors": [
+   3,
+   4
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 79,
+  "h": 85,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor3v4",
+   "floor4v3",
+   "floor4v4"
+  ],
+  "names": [
+   "Troll Chieftain"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 7,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.714
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     33,
+     33
+    ],
+    "secs": 1.65
+   },
+   {
+    "name": "swing",
+    "fps": 30,
+    "frames": [
+     46,
+     46
+    ],
+    "secs": 1.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "climber8",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 34,
+  "h": 37,
+  "sheets": 58,
+  "lazy": true,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 14,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.571
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     29,
+     29,
+     29,
+     29,
+     29,
+     29,
+     29,
+     29
+    ],
+    "secs": 1.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "climb",
+    "fps": 20,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 0.9
+   },
+   {
+    "name": "perch",
+    "fps": 10,
+    "frames": [
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "skitter",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "leap",
+    "fps": 30,
+    "frames": [
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "fall",
+    "fps": 20,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "land",
+    "fps": 30,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 0.8
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "crawler",
+  "live_floors": [
+   7
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 71,
+  "h": 52,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor7",
+   "floor7v2",
+   "floor7v3"
+  ],
+  "names": [
+   "Cliff Crawler"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     28,
+     28
+    ],
+    "secs": 0.933
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "leap",
+    "fps": 30,
+    "frames": [
+     40,
+     40
+    ],
+    "secs": 1.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "crier",
+  "live_floors": [
+   11
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 123,
+  "h": 134,
+  "sheets": 21,
+  "lazy": false,
+  "floors": [
+   "floor11"
+  ],
+  "names": [
+   "BOSS:The Vast Lasting Crier"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     127,
+     127,
+     127,
+     127,
+     127,
+     127,
+     127,
+     127
+    ],
+    "secs": 4.233
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.267
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "shout",
+    "fps": 30,
+    "frames": [
+     101,
+     101,
+     101,
+     101,
+     101,
+     101,
+     101,
+     101
+    ],
+    "secs": 3.367
+   },
+   {
+    "name": "proclaim",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "crowd",
+    "fps": 30,
+    "frames": [
+     101,
+     101,
+     101,
+     101,
+     101,
+     101,
+     101,
+     101
+    ],
+    "secs": 3.367
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "cultist",
+  "live_floors": [
+   10,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 27,
+  "h": 51,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10v2",
+   "floor10v3",
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4",
+   "floor6",
+   "floor6v3",
+   "floor7",
+   "floor7v2",
+   "floor7v3",
+   "floor8",
+   "floor8v3",
+   "floor9"
+  ],
+  "names": [
+   "Cultist"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 14,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.571
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "secs": 1.0
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dagger",
+  "live_floors": [
+   10,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 36,
+  "h": 46,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4",
+   "floor6",
+   "floor6v3",
+   "floor7",
+   "floor7v2",
+   "floor7v3",
+   "floor8",
+   "floor8v2",
+   "floor8v3",
+   "floor9"
+  ],
+  "names": [
+   "Dagger Cultist"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 13.000000000000002,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.615
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     82,
+     82,
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 1.35
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 61,
+  "h": 61,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_1",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 60,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_10",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 61,
+  "h": 61,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_11",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 60,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_2",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 61,
+  "h": 61,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_3",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 60,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_4",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 61,
+  "h": 61,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_5",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 60,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_6",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 61,
+  "h": 61,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_7",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 60,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_8",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 61,
+  "h": 61,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dancer_9",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 60,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "Masked Dancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "waltz",
+    "fps": 24,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "chime",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "spin",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "deer",
+  "live_floors": [
+   9
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 76,
+  "h": 65,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor9"
+  ],
+  "names": [
+   "Twisted Deer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "charge",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "devil",
+  "live_floors": [
+   8
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 51,
+  "h": 78,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor8",
+   "floor8v2",
+   "floor8v3"
+  ],
+  "names": [
+   "Dust Devil"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 16,
+    "frames": [
+     24,
+     24
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     16,
+     16
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     157,
+     157
+    ],
+    "secs": 5.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "devil4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 82,
+  "h": 92,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 16,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     157,
+     157,
+     157,
+     157
+    ],
+    "secs": 5.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "dredger",
+  "live_floors": [
+   12
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 85,
+  "h": 79,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor12"
+  ],
+  "names": [
+   "Dredger"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "net",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "drowned",
+  "live_floors": [
+   10
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 33,
+  "h": 44,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3"
+  ],
+  "names": [
+   "Drowned"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     26,
+     26,
+     26,
+     26
+    ],
+    "secs": 2.6
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 2.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "rise",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "retch",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "fieldhand",
+  "live_floors": [
+   13
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 50,
+  "h": 56,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor13"
+  ],
+  "names": [
+   "Hushed Reaper"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "fieldhand_1",
+  "live_floors": [
+   13
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 49,
+  "h": 55,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor13"
+  ],
+  "names": [
+   "Hushed Reaper"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "firepot",
+  "live_floors": [
+   10,
+   6,
+   7,
+   8,
+   9
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 29,
+  "h": 43,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3",
+   "floor6",
+   "floor6v3",
+   "floor7v2",
+   "floor7v3",
+   "floor8v2",
+   "floor8v3",
+   "floor9"
+  ],
+  "names": [
+   "Firepot Thrower"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     39,
+     39,
+     39,
+     39
+    ],
+    "secs": 1.95
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "fleshmancer",
+  "live_floors": [
+   5
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 71,
+  "h": 84,
+  "sheets": 10,
+  "lazy": false,
+  "floors": [
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "BOSS:Poison Flame Power Fleshmancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 3.6
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    "secs": 2.7
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 3.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "rings",
+    "fps": 30,
+    "frames": [
+     93,
+     93,
+     93,
+     93,
+     93,
+     93,
+     93,
+     93
+    ],
+    "secs": 3.1
+   },
+   {
+    "name": "raise",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "fire",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "sink",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "rise",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "footman",
+  "live_floors": [
+   17,
+   19
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 53,
+  "h": 60,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor17",
+   "floor19v2"
+  ],
+  "names": [
+   "Footman"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 26,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.462
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     59,
+     59,
+     59,
+     59
+    ],
+    "secs": 2.95
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "candelabrum",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "gardener",
+  "live_floors": [
+   16
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 71,
+  "h": 57,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor16"
+  ],
+  "names": [
+   "Hushed Gardener"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "gking",
+  "live_floors": [
+   19
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 96,
+  "h": 110,
+  "sheets": 19,
+  "lazy": false,
+  "floors": [
+   "floor19",
+   "floor19v2"
+  ],
+  "names": [
+   "BOSS:The Bleeding Hexing King",
+   "BOSS:The Plundering Frost King"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 3.6
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 1.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     82,
+     82,
+     82,
+     82,
+     82,
+     82,
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     73,
+     73,
+     73,
+     73,
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 3.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "decree",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "weight",
+    "fps": 30,
+    "frames": [
+     169,
+     169,
+     169,
+     169,
+     169,
+     169,
+     169,
+     169
+    ],
+    "secs": 5.633
+   },
+   {
+    "name": "curtains",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "climbOff",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "gking_1",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 92,
+  "h": 105,
+  "sheets": 15,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 3.6
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 1.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     82,
+     82,
+     82,
+     82,
+     82,
+     82,
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     73,
+     73,
+     73,
+     73,
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 3.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "decree",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "weight",
+    "fps": 30,
+    "frames": [
+     169,
+     169,
+     169,
+     169,
+     169,
+     169,
+     169,
+     169
+    ],
+    "secs": 5.633
+   },
+   {
+    "name": "curtains",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "gking_2",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 67,
+  "h": 82,
+  "sheets": 6,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 3.6
+   },
+   {
+    "name": "walk",
+    "fps": null,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": null
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 3.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "fog",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "wrap",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "struckOff",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "golem",
+  "live_floors": [
+   4,
+   5
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 72,
+  "h": 73,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor4v3",
+   "floor4v4",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "Ossuary Golem"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 11.555555555555555,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.692
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     33,
+     33
+    ],
+    "secs": 1.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     9,
+     9
+    ],
+    "secs": 0.3
+   },
+   {
+    "name": "throw",
+    "fps": 30,
+    "frames": [
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "slam",
+    "fps": 30,
+    "frames": [
+     48,
+     48
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "hurled",
+    "fps": 19.200000000000003,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.625
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "gqueen",
+  "live_floors": [
+   18
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 99,
+  "h": 80,
+  "sheets": 6,
+  "lazy": false,
+  "floors": [
+   "floor18"
+  ],
+  "names": [
+   "BOSS:The Reaping Heavy Queen"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     69,
+     69,
+     69,
+     69,
+     69,
+     69,
+     69,
+     69
+    ],
+    "secs": 3.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "glassIn",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "glassOut",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "reflect",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   },
+   {
+    "name": "shatter",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "groom",
+  "live_floors": [
+   16
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 66,
+  "h": 66,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor16"
+  ],
+  "names": [
+   "Hushed Groom"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "guardian",
+  "live_floors": [
+   1,
+   10,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 66,
+  "h": 77,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor1",
+   "floor10",
+   "floor10v2",
+   "floor10v3",
+   "floor1v2",
+   "floor1v4",
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4",
+   "floor7v2",
+   "floor7v3",
+   "floor8",
+   "floor8v2",
+   "floor8v3",
+   "floor9"
+  ],
+  "names": [
+   "Brute"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 9,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.889
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     36,
+     36
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     25,
+     25
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "swing",
+    "fps": 30,
+    "frames": [
+     38,
+     38
+    ],
+    "secs": 1.267
+   },
+   {
+    "name": "chargeWind",
+    "fps": 30,
+    "frames": [
+     28,
+     28
+    ],
+    "secs": 0.933
+   },
+   {
+    "name": "charge",
+    "fps": 30,
+    "frames": [
+     17,
+     17
+    ],
+    "secs": 0.567
+   },
+   {
+    "name": "chargeStop",
+    "fps": 30,
+    "frames": [
+     19,
+     19
+    ],
+    "secs": 0.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "headsman",
+  "live_floors": [
+   2
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 154,
+  "h": 148,
+  "sheets": 18,
+  "lazy": false,
+  "floors": [
+   "floor2",
+   "floor2v3"
+  ],
+  "names": [
+   "BOSS:Power Flame Headsman"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11
+    ],
+    "secs": 0.367
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "flurry",
+    "fps": 30,
+    "frames": [
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "wheel",
+    "fps": 30,
+    "frames": [
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "vault",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "dashL",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "dashR",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "hound",
+  "live_floors": [
+   11
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 38,
+  "h": 44,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor11"
+  ],
+  "names": [
+   "Mute Hound"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "hshape",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 70,
+  "h": 82,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "Hush"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     52,
+     52,
+     52,
+     52
+    ],
+    "secs": 1.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 2.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "circleLeft",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "circleRight",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "circleLeftFast",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "circleRightFast",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "swoopLeft",
+    "fps": 30,
+    "frames": [
+     52,
+     52,
+     52,
+     52
+    ],
+    "secs": 1.733
+   },
+   {
+    "name": "swoopRight",
+    "fps": 30,
+    "frames": [
+     52,
+     52,
+     52,
+     52
+    ],
+    "secs": 1.733
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "hushed",
+  "live_floors": [
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 29,
+  "h": 52,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor11",
+   "floor12",
+   "floor13",
+   "floor14",
+   "floor15"
+  ],
+  "names": [
+   "Hushed"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "hushed_1",
+  "live_floors": [
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 31,
+  "h": 52,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor11",
+   "floor12",
+   "floor13",
+   "floor14",
+   "floor15"
+  ],
+  "names": [
+   "Hushed"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "hushed_2",
+  "live_floors": [
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 30,
+  "h": 52,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor11",
+   "floor12",
+   "floor13",
+   "floor14",
+   "floor15"
+  ],
+  "names": [
+   "Hushed"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "inkling",
+  "live_floors": [
+   15
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 32,
+  "h": 31,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor15"
+  ],
+  "names": [
+   "Inkling"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     40,
+     40
+    ],
+    "secs": 1.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     37,
+     37
+    ],
+    "secs": 1.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "melt",
+    "fps": 30,
+    "frames": [
+     28,
+     28
+    ],
+    "secs": 0.933
+   },
+   {
+    "name": "rise",
+    "fps": 30,
+    "frames": [
+     34,
+     34
+    ],
+    "secs": 1.133
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "inkling4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 33,
+  "h": 31,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     40,
+     40,
+     40,
+     40
+    ],
+    "secs": 1.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "melt",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   },
+   {
+    "name": "rise",
+    "fps": 30,
+    "frames": [
+     34,
+     34,
+     34,
+     34
+    ],
+    "secs": 1.133
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "irons8",
+  "live_floors": [
+   2
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 32,
+  "h": 40,
+  "sheets": 18,
+  "lazy": true,
+  "floors": [
+   "floor2v3"
+  ],
+  "names": [
+   "Skeleton"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.417
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 0.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "out",
+    "fps": 30,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 0.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "keyblade",
+  "live_floors": [
+   5
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 45,
+  "h": 56,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "The Keybearer of the Knife"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 13.000000000000002,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.615
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     82,
+     82,
+     82,
+     82,
+     82,
+     82,
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 1.35
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "leap",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "throw",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "keyflame",
+  "live_floors": [
+   5
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 40,
+  "h": 65,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "The Keybearer of the Flame"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 1.35
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "fan",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "ring",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "kknight",
+  "live_floors": [
+   19
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 110,
+  "h": 134,
+  "sheets": 8,
+  "lazy": false,
+  "floors": [
+   "floor19",
+   "floor19v2"
+  ],
+  "names": [
+   "King's Knight"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 3.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "banner",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "kknight_1",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 95,
+  "h": 124,
+  "sheets": 5,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 3.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "lady",
+  "live_floors": [
+   18
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 143,
+  "h": 109,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor18"
+  ],
+  "names": [
+   "Lady-in-Waiting"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.267
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 3.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "glideBack",
+    "fps": 30,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.267
+   },
+   {
+    "name": "glideLeft",
+    "fps": 30,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.267
+   },
+   {
+    "name": "glideRight",
+    "fps": 30,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.267
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "leech",
+  "live_floors": [
+   10
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 39,
+  "h": 27,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3"
+  ],
+  "names": [
+   "Bog Leech"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     16,
+     16
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.267
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     21,
+     21
+    ],
+    "secs": 1.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.4
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "leech4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 27,
+  "h": 28,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.267
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     21,
+     21,
+     21,
+     21
+    ],
+    "secs": 1.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "marksman",
+  "live_floors": [
+   3,
+   4
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 55,
+  "h": 48,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor1",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v4",
+   "floor5v3"
+  ],
+  "names": [
+   "Bone Marksman"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     39,
+     39,
+     39,
+     39,
+     39
+    ],
+    "secs": 1.3
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     39,
+     39,
+     39,
+     39,
+     39
+    ],
+    "secs": 1.95
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "pierce",
+    "fps": 30,
+    "frames": [
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    "secs": 2.7
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "minifm",
+  "live_floors": [
+   10,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 35,
+  "h": 54,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4",
+   "floor6",
+   "floor6v3",
+   "floor7",
+   "floor7v2",
+   "floor7v3",
+   "floor8",
+   "floor8v2",
+   "floor8v3",
+   "floor9"
+  ],
+  "names": [
+   "Mini Fleshmancer"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     69,
+     69,
+     69,
+     69,
+     69,
+     69,
+     69,
+     69
+    ],
+    "secs": 2.3
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 2.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "raise",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "mistwolf",
+  "live_floors": [
+   9
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 234,
+  "h": 139,
+  "sheets": 30,
+  "lazy": false,
+  "floors": [
+   "floor9"
+  ],
+  "names": [
+   "The Mist Wolf"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 6,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.625
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "claw",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "howl",
+    "fps": 30,
+    "frames": [
+     94,
+     94,
+     94,
+     94,
+     94,
+     94,
+     94,
+     94
+    ],
+    "secs": 3.133
+   },
+   {
+    "name": "lunge",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   },
+   {
+    "name": "cloud",
+    "fps": 30,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 3.233
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "mite",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 50,
+  "h": 29,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     6,
+     6
+    ],
+    "secs": 0.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     32,
+     32
+    ],
+    "secs": 1.067
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "form",
+    "fps": 30,
+    "frames": [
+     16,
+     16
+    ],
+    "secs": 0.533
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "moth",
+  "live_floors": [
+   20
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 468,
+  "h": 425,
+  "sheets": 667,
+  "lazy": true,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "BOSS:The Mirrored Plundering Splitting Moth"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 4.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "dust",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "eyes",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "swarm",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "land",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "perch",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "beat",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "perchReel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "order",
+  "live_floors": [
+   17
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 49,
+  "h": 49,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "The Silent Order"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "knife",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "rush",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "order_1",
+  "live_floors": [
+   19
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 50,
+  "h": 51,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor19",
+   "floor19v2"
+  ],
+  "names": [
+   "The Silent Order"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "knife",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "rush",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "order_2",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 48,
+  "h": 54,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "The Silent Order"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "knife",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "rush",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "orderly",
+  "live_floors": [
+   14
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 73,
+  "h": 64,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor14"
+  ],
+  "names": [
+   "Orderly"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "gurney",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "palimpsest",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 120,
+  "h": 94,
+  "sheets": 4,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     69,
+     69
+    ],
+    "secs": 3.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "cuts",
+    "fps": 30,
+    "frames": [
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "leaves",
+    "fps": 30,
+    "frames": [
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "rewrite",
+    "fps": 30,
+    "frames": [
+     91,
+     91
+    ],
+    "secs": 3.033
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "palimpsest_1",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 120,
+  "h": 93,
+  "sheets": 4,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     69,
+     69
+    ],
+    "secs": 3.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "cuts",
+    "fps": 30,
+    "frames": [
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "leaves",
+    "fps": 30,
+    "frames": [
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "rewrite",
+    "fps": 30,
+    "frames": [
+     91,
+     91
+    ],
+    "secs": 3.033
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "palimpsest_2",
+  "live_floors": [],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 118,
+  "h": 93,
+  "sheets": 4,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     69,
+     69
+    ],
+    "secs": 3.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "cuts",
+    "fps": 30,
+    "frames": [
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "leaves",
+    "fps": 30,
+    "frames": [
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "rewrite",
+    "fps": 30,
+    "frames": [
+     91,
+     91
+    ],
+    "secs": 3.033
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "patient",
+  "live_floors": [
+   14
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 36,
+  "h": 53,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor14"
+  ],
+  "names": [
+   "Hushed Patient"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "abed",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "rise",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "pguard",
+  "live_floors": [
+   16,
+   19
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 64,
+  "h": 72,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor16",
+   "floor19v2"
+  ],
+  "names": [
+   "Palace Guard"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "javelin",
+    "fps": 30,
+    "frames": [
+     69,
+     69,
+     69,
+     69
+    ],
+    "secs": 2.3
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "pguard_1",
+  "live_floors": [
+   16,
+   19
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 68,
+  "h": 64,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor16",
+   "floor19v2"
+  ],
+  "names": [
+   "Palace Guard"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "javelin",
+    "fps": 30,
+    "frames": [
+     78,
+     78,
+     78,
+     78
+    ],
+    "secs": 2.6
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "pguard_2",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 51,
+  "h": 72,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "pullOut",
+    "fps": 30,
+    "frames": [
+     81,
+     81,
+     81,
+     81
+    ],
+    "secs": 2.7
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "pguard_3",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 57,
+  "h": 63,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "physician",
+  "live_floors": [
+   14
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 79,
+  "h": 81,
+  "sheets": 9,
+  "lazy": false,
+  "floors": [
+   "floor14"
+  ],
+  "names": [
+   "BOSS:The Volatile Stilling Physician"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "draw",
+    "fps": 30,
+    "frames": [
+     101,
+     101,
+     101,
+     101,
+     101,
+     101,
+     101,
+     101
+    ],
+    "secs": 3.367
+   },
+   {
+    "name": "rounds",
+    "fps": 30,
+    "frames": [
+     117,
+     117,
+     117,
+     117,
+     117,
+     117,
+     117,
+     117
+    ],
+    "secs": 3.9
+   },
+   {
+    "name": "diagnose",
+    "fps": 30,
+    "frames": [
+     99,
+     99,
+     99,
+     99,
+     99,
+     99,
+     99,
+     99
+    ],
+    "secs": 3.3
+   },
+   {
+    "name": "operate",
+    "fps": 30,
+    "frames": [
+     111,
+     111,
+     111,
+     111,
+     111,
+     111,
+     111,
+     111
+    ],
+    "secs": 3.7
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "priest",
+  "live_floors": [
+   2,
+   3,
+   4,
+   5,
+   7,
+   8
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 37,
+  "h": 49,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10v2",
+   "floor2v3",
+   "floor3",
+   "floor3v4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4",
+   "floor7v3",
+   "floor8v3"
+  ],
+  "names": [
+   "High Priest"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 9,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.889
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     33,
+     33,
+     33,
+     33
+    ],
+    "secs": 1.1
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.55
+   },
+   {
+    "name": "censer",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "prince",
+  "live_floors": [
+   17
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 116,
+  "h": 75,
+  "sheets": 8,
+  "lazy": false,
+  "floors": [
+   "floor17"
+  ],
+  "names": [
+   "BOSS:The Pulling Mirrored Prince"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     73,
+     73,
+     73,
+     73,
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 3.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "secs": 0.233
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "dart",
+    "fps": 30,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "dance",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "waltz",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "masks",
+    "fps": 30,
+    "frames": [
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 1.9
+   },
+   {
+    "name": "midnight",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "princess",
+  "live_floors": [
+   16
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 281,
+  "h": 145,
+  "sheets": 8,
+  "lazy": false,
+  "floors": [
+   "floor16"
+  ],
+  "names": [
+   "BOSS:The Swift Leeching Princess"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     65,
+     65,
+     65,
+     65,
+     65,
+     65,
+     65,
+     65
+    ],
+    "secs": 3.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "snare",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "eleven",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   },
+   {
+    "name": "vow",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "rideForm",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "rideLeap",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "rideEnd",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "qgolem",
+  "live_floors": [
+   6
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 69,
+  "h": 91,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor6",
+   "floor6v3"
+  ],
+  "names": [
+   "Quarry Golem"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     16,
+     16
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     27,
+     27
+    ],
+    "secs": 1.35
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "throw",
+    "fps": 30,
+    "frames": [
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "rolling",
+    "fps": 26.197812521451517,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.458
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "qgolem4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 65,
+  "h": 91,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 1.35
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     19,
+     19,
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     19,
+     19,
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "throw",
+    "fps": 30,
+    "frames": [
+     82,
+     82,
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "rolling",
+    "fps": 26.197812521451517,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.458
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "qguard",
+  "live_floors": [
+   18
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 68,
+  "h": 78,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor18"
+  ],
+  "names": [
+   "Queen's Guard"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     52,
+     52,
+     52,
+     52
+    ],
+    "secs": 1.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 2.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "stepIn",
+    "fps": 30,
+    "frames": [
+     19,
+     19,
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     19,
+     19,
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "fan",
+    "fps": 30,
+    "frames": [
+     54,
+     54,
+     54,
+     54
+    ],
+    "secs": 1.8
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "queen",
+  "live_floors": [
+   7
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 365,
+  "h": 353,
+  "sheets": 182,
+  "lazy": false,
+  "floors": [
+   "floor7",
+   "floor7v2",
+   "floor7v3"
+  ],
+  "names": [
+   "BOSS:The Lightning Fleeting Carrion Queen",
+   "BOSS:The Lightning Poison Carrion Queen"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 1.9
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "secs": null
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "gust",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "dive",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "call",
+    "fps": 30,
+    "frames": [
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52
+    ],
+    "secs": 1.733
+   },
+   {
+    "name": "eclipse",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "fall",
+    "fps": 20,
+    "frames": [
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41,
+     41
+    ],
+    "secs": 2.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "quill",
+  "live_floors": [
+   13
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 107,
+  "h": 98,
+  "sheets": 17,
+  "lazy": false,
+  "floors": [
+   "floor13"
+  ],
+  "names": [
+   "BOSS:The Pulling Twin Quill"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     40,
+     40,
+     40,
+     40,
+     40,
+     40,
+     40,
+     40,
+     40
+    ],
+    "secs": 1.333
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "lines",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "takeoff",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   },
+   {
+    "name": "fly",
+    "fps": 24,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "land",
+    "fps": 30,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "write",
+    "fps": 30,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "swoop",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rat",
+  "live_floors": [
+   12
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 31,
+  "h": 39,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor12"
+  ],
+  "names": [
+   "King's Rat"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     6,
+     6,
+     6,
+     6,
+     6
+    ],
+    "secs": 0.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "look",
+    "fps": 30,
+    "frames": [
+     40,
+     40,
+     40,
+     40,
+     40
+    ],
+    "secs": 1.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "ratking",
+  "live_floors": [
+   12
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 167,
+  "h": 107,
+  "sheets": 22,
+  "lazy": false,
+  "floors": [
+   "floor12"
+  ],
+  "names": [
+   "BOSS:The Splitting Fleeting Rat King"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     6,
+     6,
+     6,
+     6,
+     6,
+     6,
+     6,
+     6,
+     6
+    ],
+    "secs": 0.25
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "unknot",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "knot",
+    "fps": 30,
+    "frames": [
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "words",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "roll",
+    "fps": 30,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 3.233
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection",
+  "live_floors": [
+   18
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 136,
+  "h": 69,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor18"
+  ],
+  "names": [
+   "Your Reflection"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     35,
+     35,
+     35,
+     35,
+     35,
+     35,
+     35,
+     35
+    ],
+    "secs": 1.167
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_1",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 133,
+  "h": 69,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 60,
+    "frames": [
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 0.417
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 0.9
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     33,
+     33,
+     33,
+     33,
+     33,
+     33,
+     33,
+     33
+    ],
+    "secs": 1.1
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_2",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 131,
+  "h": 69,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 60,
+    "frames": [
+     23,
+     23,
+     23,
+     23,
+     23,
+     23,
+     23,
+     23
+    ],
+    "secs": 0.383
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     21,
+     21,
+     21,
+     21,
+     21,
+     21,
+     21,
+     21
+    ],
+    "secs": 0.7
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_3",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 160,
+  "h": 76,
+  "sheets": 5,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     198,
+     198,
+     198,
+     198,
+     198,
+     198,
+     198,
+     198
+    ],
+    "secs": 6.6
+   },
+   {
+    "name": "walk",
+    "fps": 60,
+    "frames": [
+     26,
+     26,
+     26,
+     26,
+     26,
+     26,
+     26,
+     26
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_4",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 145,
+  "h": 69,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 6.0
+   },
+   {
+    "name": "walk",
+    "fps": 60,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_5",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 146,
+  "h": 69,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_6",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 146,
+  "h": 69,
+  "sheets": 4,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "reflection_7",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 147,
+  "h": 69,
+  "sheets": 4,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 30,
+    "frames": [
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     39,
+     39,
+     39,
+     39,
+     39,
+     39,
+     39,
+     39
+    ],
+    "secs": 1.3
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     50,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50
+    ],
+    "secs": 1.667
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "stepOut",
+    "fps": 30,
+    "frames": [
+     49,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rshade",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 62,
+  "h": 68,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "Rime Shade"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     76,
+     76,
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45,
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rshadow",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 179,
+  "h": 100,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "Royal Shadow"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "snare",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rshadow_1",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 80,
+  "h": 67,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "Royal Shadow"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 0.533
+   },
+   {
+    "name": "masks",
+    "fps": 30,
+    "frames": [
+     57,
+     57,
+     57,
+     57,
+     57
+    ],
+    "secs": 1.9
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rshadow_2",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 43,
+  "h": 66,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "Royal Shadow"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 2.8
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "blinkIn",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "blinkOut",
+    "fps": 30,
+    "frames": [
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "secs": 0.933
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rshadow_3",
+  "live_floors": [
+   20
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 65,
+  "h": 79,
+  "sheets": 3,
+  "lazy": false,
+  "floors": [
+   "floor20"
+  ],
+  "names": [
+   "Royal Shadow"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 3.6
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 1.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     82,
+     82,
+     82,
+     82,
+     82
+    ],
+    "secs": 2.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "weight",
+    "fps": 30,
+    "frames": [
+     169,
+     169,
+     169,
+     169,
+     169
+    ],
+    "secs": 5.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rubbling",
+  "live_floors": [
+   6
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 37,
+  "h": 22,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor6",
+   "floor6v3"
+  ],
+  "names": [
+   "Rubbling"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     25,
+     25
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     17,
+     17
+    ],
+    "secs": 0.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     9,
+     9
+    ],
+    "secs": 0.3
+   },
+   {
+    "name": "emerge",
+    "fps": 30,
+    "frames": [
+     22,
+     22
+    ],
+    "secs": 0.733
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "rubbling4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 43,
+  "h": 25,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "walk",
+    "fps": 24,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "secs": 0.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     9,
+     9,
+     9,
+     9
+    ],
+    "secs": 0.3
+   },
+   {
+    "name": "emerge",
+    "fps": 30,
+    "frames": [
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 0.733
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "scorpion",
+  "live_floors": [
+   8
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 48,
+  "h": 37,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor8",
+   "floor8v2",
+   "floor8v3"
+  ],
+  "names": [
+   "Canyon Scorpion"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.6
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     34,
+     34,
+     34,
+     34,
+     34
+    ],
+    "secs": 1.133
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "spit",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "glob",
+    "fps": 18,
+    "frames": [
+     6,
+     6,
+     6,
+     6,
+     6
+    ],
+    "secs": 0.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "scraper",
+  "live_floors": [
+   13
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 150,
+  "h": 109,
+  "sheets": 29,
+  "lazy": false,
+  "floors": [
+   "floor13"
+  ],
+  "names": [
+   "BOSS:The Guarding Leeching Scraper"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 3.233
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "scour",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "rush",
+    "fps": 30,
+    "frames": [
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58,
+     58
+    ],
+    "secs": 1.933
+   },
+   {
+    "name": "strip",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "scribe",
+  "live_floors": [
+   11,
+   12,
+   15
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 40,
+  "h": 47,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor11",
+   "floor12",
+   "floor15"
+  ],
+  "names": [
+   "Silent Scribe"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     42,
+     42,
+     42,
+     42
+    ],
+    "secs": 1.4
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "shade",
+  "live_floors": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 31,
+  "h": 33,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "Shade"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.667
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     27,
+     27,
+     27,
+     27,
+     27
+    ],
+    "secs": 0.9
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     21,
+     21,
+     21,
+     21,
+     21
+    ],
+    "secs": 1.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     11,
+     11,
+     11,
+     11,
+     11
+    ],
+    "secs": 0.367
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "skeleton",
+  "live_floors": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 34,
+  "h": 42,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor1",
+   "floor1v2",
+   "floor1v4",
+   "floor2",
+   "floor2v3",
+   "floor3",
+   "floor3v3",
+   "floor3v4",
+   "floor4",
+   "floor4v3",
+   "floor4v4",
+   "floor5",
+   "floor5v3",
+   "floor5v4"
+  ],
+  "names": [
+   "Skeleton"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     22,
+     22,
+     22,
+     22
+    ],
+    "secs": 0.733
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "secs": 0.85
+   },
+   {
+    "name": "crawl",
+    "fps": 20,
+    "frames": [
+     29,
+     29,
+     29,
+     29
+    ],
+    "secs": 1.45
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "spawn",
+  "live_floors": [
+   10
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 62,
+  "h": 67,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor10",
+   "floor10v2",
+   "floor10v3"
+  ],
+  "names": [
+   "Eyespawn"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     34,
+     34
+    ],
+    "secs": 1.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     37,
+     37
+    ],
+    "secs": 1.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "gaze",
+    "fps": 30,
+    "frames": [
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "hatch",
+    "fps": 30,
+    "frames": [
+     40,
+     40
+    ],
+    "secs": 1.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "spawn4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 66,
+  "h": 54,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 15,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     34,
+     34,
+     34,
+     34
+    ],
+    "secs": 1.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.85
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "gaze",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   },
+   {
+    "name": "hatch",
+    "fps": 30,
+    "frames": [
+     40,
+     40,
+     40,
+     40
+    ],
+    "secs": 1.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "stag",
+  "live_floors": [
+   9
+  ],
+  "sides": 8,
+  "trueBack": 8,
+  "lists_declared_sides": 8,
+  "w": 151,
+  "h": 132,
+  "sheets": 34,
+  "lazy": false,
+  "floors": [
+   "floor9"
+  ],
+  "names": [
+   "BOSS:The Twin Volatile Hollow Stag"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 3.233
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19
+    ],
+    "secs": 0.633
+   },
+   {
+    "name": "charge",
+    "fps": 30,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 2.833
+   },
+   {
+    "name": "bellow",
+    "fps": 30,
+    "frames": [
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "close",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "stare",
+    "fps": 30,
+    "frames": [
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55,
+     55
+    ],
+    "secs": 1.833
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "stoker",
+  "live_floors": [
+   3
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 224,
+  "h": 166,
+  "sheets": 35,
+  "lazy": false,
+  "floors": [
+   "floor3",
+   "floor3v3",
+   "floor3v4"
+  ],
+  "names": [
+   "The Stoker"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.2
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     94,
+     94,
+     94,
+     94,
+     94,
+     94,
+     94,
+     94
+    ],
+    "secs": 3.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85,
+     85
+    ],
+    "secs": 4.25
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "rake",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "burst",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "swan",
+  "live_floors": [
+   16
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 26,
+  "h": 23,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor16"
+  ],
+  "names": [
+   "Wild Swan"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 30,
+    "frames": [
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.4
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     33,
+     33,
+     33,
+     33,
+     33
+    ],
+    "secs": 1.1
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 1.633
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "turnkey8",
+  "live_floors": [
+   2
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 40,
+  "h": 49,
+  "sheets": 18,
+  "lazy": true,
+  "floors": [
+   "floor2v3"
+  ],
+  "names": [
+   "Skeleton Champion"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 11,
+    "frames": [
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8
+    ],
+    "secs": 0.727
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44
+    ],
+    "secs": 1.467
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49
+    ],
+    "secs": 2.45
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "irons",
+    "fps": 30,
+    "frames": [
+     54,
+     54,
+     54,
+     54,
+     54,
+     54,
+     54,
+     54
+    ],
+    "secs": 1.8
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "unfinished",
+  "live_floors": [
+   6
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 171,
+  "h": 210,
+  "sheets": 28,
+  "lazy": false,
+  "floors": [
+   "floor6",
+   "floor6v3"
+  ],
+  "names": [
+   "BOSS:The Swift Frenzied Unfinished"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     24,
+     24
+    ],
+    "secs": 3.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     76,
+     76
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     61,
+     61
+    ],
+    "secs": 3.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "stomp",
+    "fps": 30,
+    "frames": [
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "hurl",
+    "fps": 30,
+    "frames": [
+     97,
+     97
+    ],
+    "secs": 3.233
+   },
+   {
+    "name": "rockslide",
+    "fps": 30,
+    "frames": [
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "fusedStand",
+    "fps": 10,
+    "frames": [
+     24,
+     null
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "fusedSlam",
+    "fps": 30,
+    "frames": [
+     76,
+     null
+    ],
+    "secs": 2.533
+   },
+   {
+    "name": "fusedStomp",
+    "fps": 30,
+    "frames": [
+     79,
+     null
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "fusedHurl",
+    "fps": 30,
+    "frames": [
+     97,
+     null
+    ],
+    "secs": 3.233
+   },
+   {
+    "name": "fusedRockslide",
+    "fps": 30,
+    "frames": [
+     103,
+     null
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "fusedReel",
+    "fps": 30,
+    "frames": [
+     13,
+     null
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "tearFree",
+    "fps": 30,
+    "frames": [
+     100,
+     null
+    ],
+    "secs": 3.333
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "unfinished2",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 320,
+  "h": 290,
+  "sheets": 173,
+  "lazy": true,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     83,
+     83,
+     83,
+     83,
+     83,
+     83,
+     83,
+     83
+    ],
+    "secs": 2.767
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "secs": 5.0
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "setOff",
+    "fps": 30,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "halt",
+    "fps": 30,
+    "frames": [
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18,
+     18
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "stomp",
+    "fps": 30,
+    "frames": [
+     86,
+     86,
+     86,
+     86,
+     86,
+     86,
+     86,
+     86
+    ],
+    "secs": 2.867
+   },
+   {
+    "name": "hurl",
+    "fps": 30,
+    "frames": [
+     99,
+     99,
+     99,
+     99,
+     99,
+     99,
+     99,
+     99
+    ],
+    "secs": 3.3
+   },
+   {
+    "name": "rockslide",
+    "fps": 30,
+    "frames": [
+     116,
+     116,
+     116,
+     116,
+     116,
+     116,
+     116,
+     116
+    ],
+    "secs": 3.867
+   },
+   {
+    "name": "fusedStand",
+    "fps": 10,
+    "frames": [
+     24,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "tearFree",
+    "fps": 30,
+    "frames": [
+     171,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "secs": 5.7
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "vulture",
+  "live_floors": [
+   7
+  ],
+  "sides": 4,
+  "trueBack": 4,
+  "lists_declared_sides": 4,
+  "w": 53,
+  "h": 56,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor7",
+   "floor7v2",
+   "floor7v3"
+  ],
+  "names": [
+   "Vulture"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     16,
+     16,
+     16,
+     16,
+     16
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    "secs": 1.233
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "warchief",
+  "live_floors": [
+   9
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 216,
+  "h": 247,
+  "sheets": 12,
+  "lazy": false,
+  "floors": [
+   "floor9"
+  ],
+  "names": [
+   "The Troll Chieftain"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 6,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "walk",
+    "fps": 12,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     61,
+     61
+    ],
+    "secs": 3.05
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     10,
+     10
+    ],
+    "secs": 0.333
+   },
+   {
+    "name": "slam",
+    "fps": 30,
+    "frames": [
+     79,
+     79
+    ],
+    "secs": 2.633
+   },
+   {
+    "name": "warcry",
+    "fps": 30,
+    "frames": [
+     100,
+     100
+    ],
+    "secs": 3.333
+   },
+   {
+    "name": "rush",
+    "fps": 30,
+    "frames": [
+     79,
+     79
+    ],
+    "secs": 2.633
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "warchief8",
+  "live_floors": [],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": null,
+  "w": 216,
+  "h": 250,
+  "sheets": 41,
+  "lazy": true,
+  "floors": [],
+  "names": [],
+  "lists": [],
+  "has_lists": false
+ },
+ {
+  "figure": "warden",
+  "live_floors": [
+   1
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 76,
+  "h": 81,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor1",
+   "floor1v2",
+   "floor1v4"
+  ],
+  "names": [
+   "BOSS:Warden"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 8,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "walk",
+    "fps": 10,
+    "frames": [
+     8,
+     8
+    ],
+    "secs": 0.8
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     39,
+     39
+    ],
+    "secs": 1.3
+   },
+   {
+    "name": "heavy",
+    "fps": 30,
+    "frames": [
+     31,
+     31
+    ],
+    "secs": 1.033
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     45,
+     45
+    ],
+    "secs": 2.25
+   },
+   {
+    "name": "swing",
+    "fps": 30,
+    "frames": [
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "summon",
+    "fps": 30,
+    "frames": [
+     60,
+     60
+    ],
+    "secs": 2.0
+   },
+   {
+    "name": "lockdown",
+    "fps": 30,
+    "frames": [
+     66,
+     66
+    ],
+    "secs": 2.2
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "watch",
+  "live_floors": [
+   11
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 111,
+  "h": 92,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor11"
+  ],
+  "names": [
+   "Hushed Watchman"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "lantern",
+    "fps": 30,
+    "frames": [
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 2.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "watch_1",
+  "live_floors": [
+   11
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 111,
+  "h": 92,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor11"
+  ],
+  "names": [
+   "Hushed Watchman"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "secs": 3.2
+   },
+   {
+    "name": "walk",
+    "fps": 8,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 1.5
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "lantern",
+    "fps": 30,
+    "frames": [
+     73,
+     73,
+     73,
+     73
+    ],
+    "secs": 2.433
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "wolf",
+  "live_floors": [
+   9
+  ],
+  "sides": 2,
+  "trueBack": -1,
+  "lists_declared_sides": 2,
+  "w": 122,
+  "h": 72,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [
+   "floor9"
+  ],
+  "names": [
+   "Fog Wolf"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     12,
+     12
+    ],
+    "secs": 0.75
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "wolf4",
+  "live_floors": [],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 90,
+  "h": 53,
+  "sheets": 1,
+  "lazy": false,
+  "floors": [],
+  "names": [],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     36,
+     36,
+     36,
+     36
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 16,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.75
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     46,
+     46,
+     46,
+     46
+    ],
+    "secs": 1.533
+   },
+   {
+    "name": "die",
+    "fps": 30,
+    "frames": [
+     43,
+     43,
+     43,
+     43
+    ],
+    "secs": 1.433
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "secs": 0.5
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "wsboss",
+  "live_floors": [
+   "final"
+  ],
+  "sides": 8,
+  "trueBack": -1,
+  "lists_declared_sides": 8,
+  "w": 181,
+  "h": 187,
+  "sheets": 77,
+  "lazy": true,
+  "floors": [
+   "final"
+  ],
+  "names": [
+   "BOSS:The Warped Wordsmith"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 15,
+    "frames": [
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72
+    ],
+    "secs": 4.8
+   },
+   {
+    "name": "walk",
+    "fps": 1,
+    "frames": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "secs": 1.0
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "secs": 0.067
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "charge",
+    "fps": 30,
+    "frames": [
+     88,
+     88,
+     88,
+     88,
+     88,
+     88,
+     88,
+     88
+    ],
+    "secs": 2.933
+   },
+   {
+    "name": "wheel",
+    "fps": 30,
+    "frames": [
+     23,
+     23,
+     23,
+     23,
+     23,
+     23,
+     23,
+     23
+    ],
+    "secs": 0.767
+   },
+   {
+    "name": "gore",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "stomp",
+    "fps": 30,
+    "frames": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61
+    ],
+    "secs": 2.033
+   },
+   {
+    "name": "winded",
+    "fps": 30,
+    "frames": [
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "secs": 3.233
+   },
+   {
+    "name": "power",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "flame",
+    "fps": 30,
+    "frames": [
+     139,
+     139,
+     139,
+     139,
+     139,
+     139,
+     139,
+     139
+    ],
+    "secs": 4.633
+   },
+   {
+    "name": "frost",
+    "fps": 30,
+    "frames": [
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103,
+     103
+    ],
+    "secs": 3.433
+   },
+   {
+    "name": "lightning",
+    "fps": 30,
+    "frames": [
+     133,
+     133,
+     133,
+     133,
+     133,
+     133,
+     133,
+     133
+    ],
+    "secs": 4.433
+   },
+   {
+    "name": "poison",
+    "fps": 30,
+    "frames": [
+     157,
+     157,
+     157,
+     157,
+     157,
+     157,
+     157,
+     157
+    ],
+    "secs": 5.233
+   },
+   {
+    "name": "fall",
+    "fps": 30,
+    "frames": [
+     163,
+     163,
+     163,
+     163,
+     163,
+     163,
+     163,
+     163
+    ],
+    "secs": 5.433
+   },
+   {
+    "name": "foot",
+    "fps": 15,
+    "frames": [
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72
+    ],
+    "secs": 4.8
+   },
+   {
+    "name": "hailstorm",
+    "fps": 30,
+    "frames": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "secs": 2.333
+   },
+   {
+    "name": "spent",
+    "fps": 30,
+    "frames": [
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91,
+     91
+    ],
+    "secs": 3.033
+   },
+   {
+    "name": "death",
+    "fps": 30,
+    "frames": [
+     118,
+     118,
+     118,
+     118,
+     118,
+     118,
+     118,
+     118
+    ],
+    "secs": 3.933
+   }
+  ],
+  "has_lists": true
+ },
+ {
+  "figure": "xbow",
+  "live_floors": [
+   19
+  ],
+  "sides": 4,
+  "trueBack": -1,
+  "lists_declared_sides": 4,
+  "w": 67,
+  "h": 86,
+  "sheets": 2,
+  "lazy": false,
+  "floors": [
+   "floor19",
+   "floor19v2"
+  ],
+  "names": [
+   "Crossbowman"
+  ],
+  "lists": [
+   {
+    "name": "idle",
+    "fps": 10,
+    "frames": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "secs": 2.4
+   },
+   {
+    "name": "walk",
+    "fps": 20,
+    "frames": [
+     12,
+     12,
+     12,
+     12
+    ],
+    "secs": 0.6
+   },
+   {
+    "name": "attack",
+    "fps": 30,
+    "frames": [
+     64,
+     64,
+     64,
+     64
+    ],
+    "secs": 2.133
+   },
+   {
+    "name": "die",
+    "fps": 20,
+    "frames": [
+     53,
+     53,
+     53,
+     53
+    ],
+    "secs": 2.65
+   },
+   {
+    "name": "reel",
+    "fps": 30,
+    "frames": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "secs": 0.433
+   },
+   {
+    "name": "plant",
+    "fps": 30,
+    "frames": [
+     25,
+     25,
+     25,
+     25
+    ],
+    "secs": 0.833
+   },
+   {
+    "name": "reload",
+    "fps": 30,
+    "frames": [
+     67,
+     67,
+     67,
+     67
+    ],
+    "secs": 2.233
+   }
+  ],
+  "has_lists": true
+ }
+]
