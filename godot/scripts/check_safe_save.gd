@@ -79,6 +79,10 @@ func run(main, _hero, _out: String) -> void:
 	for round in 2:
 		print("SAFESAVE round %d" % (round + 1))
 		await _cases()
+	_names()
+	_chars()
+	if M._arg("fulldisk") == "1":
+		await _full_disk()
 	_timing()
 	_clear()
 	print("SAFESAVE: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: " + str(bad)])
@@ -211,3 +215,110 @@ func _timing() -> void:
 	Save.write_text(text)
 	var first := float(Time.get_ticks_usec() - t0) / 1000.0
 	_line(now < 50.0, "a write of this save (%d characters): as it was %.2f ms, now %.2f ms (the first after a read %.2f ms); the game writes every 5 s in play, and as it changes place" % [text.length(), was, now, first])
+
+
+## Every string the game's own files hold (each name it can save is among them: words, melds, uniques, item bases, quests, places,
+## lines), gathered.
+func _strings(v, out: Dictionary) -> void:
+	if v is String:
+		out[v] = true
+	elif v is Array:
+		for x in v:
+			_strings(x, out)
+	elif v is Dictionary:
+		for k in v:
+			if k is String:
+				out[k] = true
+			_strings(v[k], out)
+
+
+func _json_files(dir: String, out: Array) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".json"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		_json_files(dir.path_join(d), out)
+
+
+## A save holding every name the game can save, and characters beyond plain letters: written, and read back the same.
+func _names() -> void:
+	var files: Array = []
+	_json_files("res://assets", files)
+	var all := {}
+	for f in files:
+		_strings(JSON.parse_string(FileAccess.get_file_as_string(f)), all)
+	_strings(preload("res://scripts/words.gd").data(), all)
+	var extra := ["’", "“", "”", "é", "—", "Ä", "ñ", "…", "½", "×", "→", "★"]
+	var names: Array = all.keys() + extra
+	var odd := {}
+	for t in names:
+		for c in t:
+			if c.unicode_at(0) > 126:
+				odd[c] = true
+	_clear()
+	var d := {"v": Save.V, "run": Save.run_of(M), "meta": Save.meta_of(M)}
+	d["meta"]["checkNames"] = names
+	var text := JSON.stringify(d)
+	var ok := Save.write_text(text)
+	var back := Save.read()
+	var same: bool = ok and back.get("meta", {}).get("checkNames", []) == names
+	_line(same, "a save holding every string of the game's %d files and its words (%d strings, %d characters beyond plain ASCII: %s), and ’ “ ” é —: written (%s), read back the same (%s)" % [files.size(), names.size(), odd.size(), "".join(PackedStringArray(odd.keys().slice(0, 40))), ok, same])
+	_clear()
+
+
+## Characters no name of the game's holds, tried one by one: whether a save holding each is written (for the dispatcher to know).
+func _chars() -> void:
+	var tried := {"NUL": char(0), "a lone surrogate": char(0xD800), "line separator": char(0x2028), "emoji": char(0x1F600), "BOM": char(0xFEFF), "tab": "\t", "a backslash and quote": "\\\""}
+	var res: Array = []
+	for k in tried:
+		_clear()
+		var text := JSON.stringify({"v": Save.V, "run": null, "meta": {"x": "a" + tried[k] + "b"}})
+		var ok := Save.write_text(text)
+		var back := Save.read()
+		res.append("%s %s" % [k, "written and read back" if ok and str(back.get("meta", {}).get("x", "")) == "a" + tried[k] + "b" else ("written, read back DIFFERENT" if ok else "NOT WRITTEN")])
+	print("SAFESAVE INFO characters beyond the game's: %s" % ", ".join(PackedStringArray(res)))
+	_clear()
+
+
+## A FULL DISK (the runner mounts a small disk as the app's folder, `--fulldisk=1`): the save written while there is room; the disk
+## filled up to a few pages; a bigger save tried: NEW cannot be written whole, false given, the save before untouched.
+func _full_disk() -> void:
+	_clear()
+	var A := _save("A")
+	var ok_a := Save.write_text(A)
+	# (the disk filled: 4 KB at a time until no more goes)
+	var fill := "user://filler.bin"
+	var chunk := PackedByteArray()
+	chunk.resize(4096)
+	chunk.fill(120)
+	var f := FileAccess.open(fill, FileAccess.WRITE)
+	var put := 0
+	for i in 100000:
+		f.store_buffer(chunk)
+		f.flush()
+		if f.get_error() != OK or f.get_length() < put + 4096:
+			break
+		put += 4096
+	f.close()
+	# (room left for 8 KB: a bigger save cut short in NEW)
+	DirAccess.remove_absolute(fill)
+	f = FileAccess.open(fill, FileAccess.WRITE)
+	var keep := maxi(0, put - 8192)
+	var b := PackedByteArray()
+	b.resize(keep)
+	f.store_buffer(b)
+	f.close()
+	var big := {"v": Save.V, "run": Save.run_of(M), "meta": Save.meta_of(M)}
+	big["meta"]["checkTag"] = "B"
+	big["meta"]["pad"] = "x".repeat(40000)
+	var B := JSON.stringify(big)
+	var ok_b := Save.write_text(B)
+	var new_len := FileAccess.get_file_as_string(Save.NEW).length() if FileAccess.file_exists(Save.NEW) else -1
+	var d := Save.read()
+	_line(ok_a and put > 0 and not ok_b and new_len < B.length() and _tag(d) == "A" and _text(Save.PATH) == A,
+		"a full disk (%d KB filled, 8 KB left): a %d-character save cut short in NEW (%d written), false given; the save before untouched and read" % [put / 1024, B.length(), new_len])
+	# (room again: the next write goes through, over the cut NEW)
+	DirAccess.remove_absolute(fill)
+	var ok_c := Save.write_text(B)
+	_line(ok_c and _tag(Save.read()) == "B", "  room again: the next write goes through, over the cut NEW")
+	_clear()
