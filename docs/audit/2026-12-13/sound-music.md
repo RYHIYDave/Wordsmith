@@ -517,7 +517,27 @@ Warden's death in the floor 1 run, so it may be part of a boss's fall, or of the
 
 ## 6.5 The first ten minutes, by the numbers
 
-<<FIRST>>
+A Warrior played straight onto floor 1 by the game's own autopilot (check_autorun.gd's player: the nearest monster, his quick attack
+and his hold as each is ready), filmed with the game's own mix (`film.sh <dir> first floor1 first --notitle=1`, run with
+`AUDIT_TOUCH=0`: under `--touch=1` the autopilot's hero stood still). He cleared the floor, all 102 monsters and the Warden, in
+238 s: four minutes, not ten. The start screen to the game is the joins film's (6.4). Every sound started, in order, with its
+time: `first_floor1_sounds.txt`; the music's changes: `first_floor1_music.txt`; the level each second: `first_floor1_levels.txt`;
+the film's sound: `first_floor1_game_mix.mp3`. All of it is on tonight's update as it was before the crowd fix.
+
+| Question | Measured |
+|---|---|
+| Sounds started | 1,520 in 244 s. Most: `step_stone` 657 (43% of all, one every 0.27 s while he walks), `hit` 176, `whirl` 139, `hurt` 88, `swing` 83, `monster_die` 66, `shot` 39, `atkBones` 39, `bones_death` 29, `gold` 27, `bones_aggro` 26. |
+| Any stretch over 5 s with nothing but music | none. The longest gap between two starts is under 5 s: his footsteps fill every walk. |
+| A sound starting more than 0.15 s after its moment | none of the 1,520: no played file has more than 0.15 s of silence at its head (`lunge_charge`, 0.15 s, the Brawler's, was not played). The game starts each sound on its moment's frame. |
+| The same sound twice at once (same name within 50 ms) | 49 times: `hurt` 14, `monster_die` 13, `shot` 7, `swing` 5, `slam` 5, `atkBones` 4, `bones_aggro` 1. Mended tonight by the 40 ms gap (fix/crowd-sound). |
+| Clipping | 2,270 samples at full scale in 55 of the 248 seconds, in an ordinary floor 1 clear, not a staged crowd. Mended tonight by the limiter. |
+| Music | floor 1's walk throughout (round its loop at 93 s); its fight four times, each from its first hit, faded 4 s after the last foe; no gap, no second song. A fight begun while the last one's music is still fading (14.97 s, 1.4 s after it ended) starts the fight loop from its top again over the fading copy: every fight opens on the same bars. |
+
+| # | Finding | Grade | Fix | Needs |
+|---|---|---|---|---|
+| N1 | Footsteps are 43% of every sound started on floor 1, one every 0.27 s at -8 dB (`step_stone`, 4 takes): the most heard sound in the game by far. Worth his ear on a phone. | POLISH | S | his decision, Sound |
+| N2 | Every fight opens its loop from the same first hit (music.gd `_start` at `fightIn`), however short the gap since the last: in a floor of 30 small fights the same 2 to 5 s of the fight music begin every time. | POLISH | S | Build (carry on where it left off within a minute or so), his decision |
+
 
 ## 6.6 What is still to make: one list for the sound work
 

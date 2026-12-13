@@ -1,0 +1,24 @@
+AUDITJOIN 2.03 floor1 START music_f1_walk_long.ogg at 2.04 s, gain 0.60
+AUDITJOIN 6.50 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 14.97 floor1 START music_f1_fight_long.ogg at 0.06 s, gain 0.60
+AUDITJOIN 16.33 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 48.57 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 57.13 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 93.27 floor1 WENT BACK music_f1_walk_long.ogg from 93.24 to 37.99 s
+AUDITJOIN 99.63 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 102.73 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 133.33 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 136.87 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 145.67 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 147.93 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 148.53 floor1 WENT BACK music_f1_walk_long.ogg from 93.22 to 37.97 s
+AUDITJOIN 159.83 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 176.97 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 185.00 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 186.37 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 200.93 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 203.80 floor1 WENT BACK music_f1_walk_long.ogg from 93.22 to 37.97 s
+AUDITJOIN 213.73 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 221.20 floor1 STOP music_f1_fight_long.ogg
+AUDITJOIN 233.87 floor1 START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 246.77 after STOP music_f1_fight_long.ogg
