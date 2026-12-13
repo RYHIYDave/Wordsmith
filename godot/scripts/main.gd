@@ -5675,6 +5675,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_crowd_sound.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE MUSIC DIPPED UNDER A SPOKEN LINE, music.gd MUSIC_DIP: check_music_dip.gd; --part=film for his recording)
+	if _arg("only") == "musicdip":
+		await preload("res://scripts/check_music_dip.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "music":
 		await _music_test(hero)
 		get_tree().quit()
