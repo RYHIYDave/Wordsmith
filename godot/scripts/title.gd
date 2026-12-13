@@ -35,6 +35,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 const Ring := preload("res://scripts/title_ring.gd")
 const Cards := preload("res://scripts/class_cards.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
+## THE ABOUT PAGE (about_page.gd, behind its switch ABOUT_PAGE: off, OPTIONS as before)
+const About := preload("res://scripts/about_page.gd")
 ## (ui/panels.ts: the least the table's edge stands above the screen's foot; the room under it held upright; the most options
 ## a column is made for; the gap squeezed to, where there are more; how far over the column's head the name may drift)
 const SQUEEZE_GAP := 2.0
@@ -69,6 +71,11 @@ var cards: Control = null
 var aud_sel := 0
 var aud_drag := -1
 var _aud_keys := false
+## THE ABOUT PAGE: how far down its text is, a finger's drag (its last y, -1 none), the text laid for a width (kept till it changes)
+var ab_scroll := 0.0
+var ab_drag := -1.0
+var _ab_rows: Array = []
+var _ab_w := -1.0
 
 var K := {}
 var T := {}
@@ -149,6 +156,9 @@ func press_at(p: Vector2) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if page == "about" and cards == null and not lex_open:
+		_about_input(e)
+		return
 	if page == "audio" and cards == null and not lex_open:
 		# (the audio page: a slider taken hold of at once, followed while held, let go)
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -177,6 +187,17 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			lex_open = false
 			_click()
 			get_viewport().set_input_as_handled()
+		return
+	if page == "about":
+		var step := {KEY_UP: -LINE_STEP, KEY_DOWN: LINE_STEP, KEY_PAGEUP: -_about_view_h(), KEY_PAGEDOWN: _about_view_h(), KEY_HOME: -1e9, KEY_END: 1e9}
+		if k == KEY_ESCAPE:
+			_click()
+			page = "options"
+		elif step.has(k):
+			_about_scroll_by(float(step[k]))
+		else:
+			return
+		get_viewport().set_input_as_handled()
 		return
 	if page == "audio":
 		if k == KEY_ESCAPE:
@@ -220,7 +241,7 @@ func _items() -> Array:
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
 			["floors", "LEVEL SELECT", "", false, false],
-		] + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
+		] + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
 			["back", "BACK", "", false, false],
 		]
 	var out: Array = []
@@ -306,6 +327,8 @@ func _process(dt: float) -> void:
 			_lex_press(p)
 		elif page == "floors":
 			_floors_press(p)
+		elif page == "about":
+			_about_press(p)
 		elif page == "audio":
 			# (shot mode's press, press_at: a tap)
 			audio_press(p)
@@ -339,6 +362,10 @@ func _pressed(id: String) -> void:
 			_aud_keys = false
 		"floors":
 			page = "floors"
+		"about":
+			page = "about"
+			ab_scroll = 0.0
+			ab_drag = -1.0
 		"practice":
 			open_cards(0, true)
 		"back":
@@ -474,6 +501,9 @@ func _draw_front() -> void:
 	if page == "audio":
 		_draw_audio()
 		return
+	if page == "about":
+		_draw_about()
+		return
 	var ci := _front
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
@@ -588,6 +618,95 @@ func _draw_audio() -> void:
 		var pp := AudioOpts.parts(rows[i], L["lw"])
 		var lit: bool = aud_drag == i or (aud_drag < 0 and ((pp["grab"] as Rect2).has_point(ptr) or (_aud_keys and aud_sel == i)))
 		AudioOpts.draw_row(ci, rows[i], AudioOpts.BUSES[i], L["lw"], lit, T, P)
+	_button(ci, L["back"], "BACK")
+
+
+# --- THE ABOUT PAGE (about_page.gd) --------------------------------------------------------------------------------------------
+
+const LINE_STEP := 18.0
+
+
+## Where the about page puts things: the name and "About" at the top as the audio page's; the text in a column under them, as wide
+## as fits (at most 360), down to BACK at the foot on the left.
+func _about_layout() -> Dictionary:
+	var W := _W()
+	var Hh := _H()
+	var S := _safe()
+	var big := 3 if W >= 380.0 else 2
+	var head_y := 6.0 + 9.0 * big + 1.0
+	var top := head_y + 14.0
+	var back := Rect2(4.0 + float(S["l"]), Hh - 22.0 - float(S["b"]), PF.width("BACK") + 20.0, 18)
+	var Ws: float = W - float(S["l"]) - float(S["r"])
+	var cw := minf(Ws - 24.0, 360.0)
+	var view := Rect2(float(S["l"]) + floorf((Ws - cw) / 2.0), top, cw, back.position.y - 6.0 - top)
+	if not is_equal_approx(_ab_w, cw):
+		_ab_w = cw
+		_ab_rows = About.lay(cw - 6.0)
+	var total: float = (float(_ab_rows[-1][2]) + 9.0) if not _ab_rows.is_empty() else 0.0
+	return {"big": big, "headY": head_y, "back": back, "view": view, "total": total, "most": maxf(0.0, total - view.size.y)}
+
+
+func _about_view_h() -> float:
+	return float((_about_layout()["view"] as Rect2).size.y) - LINE_STEP
+
+
+func _about_scroll_by(d: float) -> void:
+	ab_scroll = clampf(ab_scroll + d, 0.0, float(_about_layout()["most"]))
+
+
+## A press on the about page (game pixels): BACK goes back to the options; elsewhere, a finger takes hold of the text.
+func _about_press(p: Vector2) -> bool:
+	if (_about_layout()["back"] as Rect2).has_point(p):
+		_click()
+		page = "options"
+		ab_drag = -1.0
+		return true
+	return false
+
+
+func _about_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if e.pressed:
+				_about_scroll_by(LINE_STEP * (-1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0))
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed and not _about_press(e.position / 2.0):
+				ab_drag = e.position.y / 2.0
+			elif not e.pressed:
+				ab_drag = -1.0
+		accept_event()
+	elif e is InputEventMouseMotion and ab_drag >= 0.0:
+		var y: float = e.position.y / 2.0
+		_about_scroll_by(ab_drag - y)
+		ab_drag = y
+		accept_event()
+
+
+func _draw_about() -> void:
+	var ci := _front
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	var W := _W()
+	var Hh := _H()
+	var L := _about_layout()
+	ab_scroll = clampf(ab_scroll, 0.0, float(L["most"]))
+	# (over the picture put back into the dark, as the audio page)
+	_rect(ci, 0, 0, W, Hh, Color(Color(K["smithNight"]), 0.74))
+	_text(ci, str(K["title"]), floorf(W / 2.0), 6, T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
+	_text(ci, "About", floorf(W / 2.0), L["headY"], T["accent"], {"align": "center"})
+	var v: Rect2 = L["view"]
+	_box(ci, v.position.x - 3.0, v.position.y - 3.0, v.size.x + 6.0, v.size.y + 6.0, Color(T["bg"], 0.85), T["edge"])
+	for r in _ab_rows:
+		var y: float = v.position.y + float(r[2]) - ab_scroll
+		var hh := 9.0 if r[1] == "head" else 6.0
+		if y < v.position.y or y + hh > v.end.y:
+			continue
+		_text(ci, str(r[0]), v.position.x, y, T["accent"] if r[1] == "head" else T["text"], {"font": "normal" if r[1] == "head" else "small"})
+	# (how far down: a thin bar at the column's right)
+	if float(L["most"]) > 0.0:
+		var bar_h := maxf(8.0, v.size.y * v.size.y / float(L["total"]))
+		var by := v.position.y + (v.size.y - bar_h) * ab_scroll / float(L["most"])
+		_rect(ci, v.end.x + 1.0, v.position.y, 1.0, v.size.y, Color(T["edge"], 0.6))
+		_rect(ci, v.end.x, by, 2.0, bar_h, T["accent"])
 	_button(ci, L["back"], "BACK")
 
 
