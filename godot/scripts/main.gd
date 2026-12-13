@@ -5550,6 +5550,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_swift2_card.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (A NUMBER SHOWN UNROUNDED: check_float_numbers.gd)
+	if _arg("only") == "floatnumbers":
+		await preload("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
