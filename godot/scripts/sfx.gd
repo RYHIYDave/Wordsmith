@@ -29,9 +29,30 @@ var _amb: Array = []
 var amb_near := {}
 
 
+## A LIMITER ON EVERYTHING (the web game's, engine/audio.ts: "the compressor works as a limiter"; the launch audit's sound part, its
+## ten worst's 4: a crowded fight went to full scale 471 times in 27 s on floor 2, 1,105 on floor 12). Godot's hard limiter on the
+## Master bus, last of its effects: nothing below its ceiling is touched (no gain before it), so quiet play sounds as it did; a
+## pile-up over the ceiling is held under it, not clipped. LIVE.
+const LIMITER := {"ceiling_db": -0.3, "release": 0.1}
+
+
+## (the limiter put on Master once; idempotent)
+static func ensure_limiter() -> void:
+	var mi := AudioServer.get_bus_index("Master")
+	for i in AudioServer.get_bus_effect_count(mi):
+		if AudioServer.get_bus_effect(mi, i) is AudioEffectHardLimiter:
+			return
+	var lim := AudioEffectHardLimiter.new()
+	lim.pre_gain_db = 0.0
+	lim.ceiling_db = float(LIMITER["ceiling_db"])
+	lim.release = float(LIMITER["release"])
+	AudioServer.add_bus_effect(mi, lim)
+
+
 func _ready() -> void:
 	# (THE AUDIO OPTIONS' buses, audio_opts.gd: recorded sounds on Effects, voices on Voices, each sent on to Master)
 	AudioOpts.ensure_buses()
+	ensure_limiter()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
