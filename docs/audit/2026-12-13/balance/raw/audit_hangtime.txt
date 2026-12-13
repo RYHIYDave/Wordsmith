@@ -1,0 +1,5 @@
+  (the game stood still 1 times and was let go)
+floor 10, the Brawler level 15, talents []: 45 s; nothing could hurt him 1% of it; harm reached him 0 times (0 a minute), 0 in all = 0% of his life+barrier a minute
+floor 10, the Brawler level 15, talents ["vlightfeet", "vstoke", "vhangtime"]: 45 s; nothing could hurt him 3% of it; harm reached him 0 times (0 a minute), 0 in all = 0% of his life+barrier a minute
+  (the game stood still 1 times and was let go)
+floor 10, the Brawler level 15, talents ["vlightfeet", "vstoke", "vhangtime", "vmomentum"]: 45 s; nothing could hurt him 3% of it; harm reached him 0 times (0 a minute), 0 in all = 0% of his life+barrier a minute

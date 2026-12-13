@@ -1,3 +1,15 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 BOSSPROFILE THE PROFILE RUN: warchief (floor 9), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+AUDITBOSS on careless warrior warchief: fight 44 s (he fell), boss in no move 5% of it, moves begun 14 (one every 3.1 s, median gap 2.8 s, longest 4.0 s); harms landed 7, on a FULL barrier 4 (57%), reaching life 5 (71%); gap between harms median 6.5 s, 3 of 6 gaps over 5 s (barrier full again); barrier full 39% of the fight
+BOSSPROFILE   ON    careless warrior  won in  44 s (his life 5905); falls 0, flasks 2, evades 0; moves begun 19.0 a minute (0 chained on), to dodge 19.0 a minute; landed  9.5 moves a minute (7 blows); his words: 
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on careless brawler warchief: fight 38 s (he fell), boss in no move 15% of it, moves begun 13 (one every 3.0 s, median gap 2.7 s, longest 3.0 s); harms landed 3, on a FULL barrier 3 (100%), reaching life 1 (33%); gap between harms median 14.2 s, 2 of 2 gaps over 5 s (barrier full again); barrier full 74% of the fight
+BOSSPROFILE   ON    careless brawler  won in  39 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 20.3 a minute (10 chained on), to dodge 17.1 a minute; landed  4.7 moves a minute (3 blows); his words: 
+AUDITBOSS on careless mage warchief: fight 35 s (he fell), boss in no move 14% of it, moves begun 11 (one every 3.2 s, median gap 3.4 s, longest 4.1 s); harms landed 5, on a FULL barrier 4 (80%), reaching life 2 (40%); gap between harms median 6.7 s, 2 of 4 gaps over 5 s (barrier full again); barrier full 43% of the fight
+BOSSPROFILE   ON    careless mage     won in  35 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 18.6 a minute (0 chained on), to dodge 18.6 a minute; landed  8.5 moves a minute (5 blows); his words: 
+AUDITBOSS on careless ranger warchief: fight 59 s (he fell), boss in no move 11% of it, moves begun 18 (one every 3.3 s, median gap 3.2 s, longest 4.7 s); harms landed 6, on a FULL barrier 6 (100%), reaching life 5 (83%); gap between harms median 8.0 s, 5 of 5 gaps over 5 s (barrier full again); barrier full 50% of the fight
+BOSSPROFILE   ON    careless ranger   won in  59 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 18.2 a minute (0 chained on), to dodge 18.2 a minute; landed  6.1 moves a minute (6 blows); his words: 

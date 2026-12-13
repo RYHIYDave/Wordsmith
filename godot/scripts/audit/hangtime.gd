@@ -58,7 +58,15 @@ func _one(f: int, set: Array, secs: float) -> void:
 	var pb: float = h.barrier
 	var pl: float = h.life
 	var cool := 0.0
-	while t < secs:
+	var wall := Time.get_ticks_msec()
+	var stood := 0
+	while t < secs and Time.get_ticks_msec() - wall < 240000:
+		# (anything that stands the game still, a page or a banner, put away: the clock must run)
+		if M.get_tree().paused:
+			M.get_tree().paused = false
+			stood += 1
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
 		var near = h.monsters.nearest(h.world, 8.0)
 		if near != null:
 			h.auto_lunge = near.world
@@ -81,4 +89,6 @@ func _one(f: int, set: Array, secs: float) -> void:
 		var all: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
 		if all.is_empty():
 			break
+	if stood > 0:
+		_say("  (the game stood still %d times and was let go)" % stood)
 	_say("floor %d, the Brawler level %d, talents %s: %.0f s; nothing could hurt him %.0f%% of it; harm reached him %d times (%.0f a minute), %.0f in all = %.0f%% of his life+barrier a minute" % [f, M.loot.level, str(set), t, 100.0 * safe / t, hits, 60.0 * hits / t, harm, 100.0 * harm / t * 60.0 / maxf(1.0, h.max_life + h.max_barrier)])

@@ -65,6 +65,8 @@
 |---|---|---|---|---|---|---|---|
 | amalgam | careless | 71 | 19% | 3.9 s | 8% | 84% | 21% |
 | amalgam | good | 88 | 23% | 4.3 s | 26% | 17% | 57% |
+| cantor | careless | 53 | 15% | 2.0 s | 7% | 82% | 13% |
+| cantor | good | 73 | 19% | 2.2 s | 95% | 2% | 78% |
 | censor | careless | 41 | 18% | 3.1 s | 2% | 94% | 14% |
 | censor | good | 61 | 17% | 3.0 s | 3% | 66% | 16% |
 | chained | careless | 42 | 15% | 3.1 s | 2% | 92% | 12% |
@@ -110,6 +112,18 @@
 | amalgam | good | ranger | 65 | 23% | 4.0 s | 12 | no barrier | 100% | no barrier |
 | amalgam | good | warlock | 93 | 27% | 4.6 s | 38 | no barrier | 100% | no barrier |
 | amalgam | good | tinkerer | 142 | 27% | 4.9 s | 28 | no barrier | 100% | no barrier |
+| cantor | careless | warrior | 52 | 21% | 2.2 s | 22 | 9% | 86% | 17% |
+| cantor | careless | brawler | 47 | 13% | 2.0 s | 61 | 3% | 97% | 10% |
+| cantor | careless | mage | 37 | 17% | 2.1 s | 23 | 4% | 74% | 14% |
+| cantor | careless | ranger | 64 | 12% | 1.9 s | 34 | 9% | 85% | 10% |
+| cantor | careless | warlock | 48 | 15% | 2.0 s | 27 | 11% | 70% | 22% |
+| cantor | careless | tinkerer | 69 | 13% | 2.0 s | 38 | 5% | 79% | 7% |
+| cantor | good | warrior | 60 | 19% | 2.2 s | 2 | 100% | 0% | 86% |
+| cantor | good | brawler | 73 | 17% | 2.1 s | 7 | 86% | 14% | 59% |
+| cantor | good | mage | 51 | 24% | 2.3 s | 4 | 100% | 0% | 78% |
+| cantor | good | ranger | 71 | 17% | 2.1 s | 4 | 100% | 0% | 77% |
+| cantor | good | warlock | 77 | 20% | 2.2 s | 6 | 83% | 0% | 76% |
+| cantor | good | tinkerer | 105 | 18% | 2.2 s | 2 | 100% | 0% | 93% |
 | censor | careless | warrior | 33 | 19% | 3.0 s | 60 | 2% | 93% | 15% |
 | censor | careless | brawler | 34 | 16% | 2.8 s | 62 | 2% | 97% | 12% |
 | censor | careless | mage | 28 | 26% | 3.5 s | 35 | 3% | 86% | 20% |

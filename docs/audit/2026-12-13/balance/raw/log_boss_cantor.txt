@@ -29,3 +29,36 @@ AUDITBOSS on good mage cantor: fight 51 s (he fell), boss in no move 24% of it, 
 BOSSPROFILE   ON    good     mage     won in  51 s (his life 5518); falls 0, flasks 0, evades 4; moves begun 26.0 a minute (1 chained on), to dodge 27.2 a minute; landed  4.7 moves a minute (4 blows); his words: vast, lightning
 AUDITBOSS on good ranger cantor: fight 71 s (he fell), boss in no move 17% of it, moves begun 33 (one every 2.1 s, median gap 2.1 s, longest 2.7 s); harms landed 4, on a FULL barrier 4 (100%), reaching life 0 (0%); gap between harms median 6.9 s, 3 of 3 gaps over 5 s (barrier full again); barrier full 77% of the fight
 BOSSPROFILE   ON    good     ranger   won in  71 s (his life 5518); falls 0, flasks 0, evades 9; moves begun 27.9 a minute (2 chained on), to dodge 33.8 a minute; landed  3.4 moves a minute (4 blows); his words: poison, swift
+AUDITBOSS on good warlock cantor: fight 77 s (he fell), boss in no move 20% of it, moves begun 35 (one every 2.2 s, median gap 2.3 s, longest 3.4 s); harms landed 6, on a FULL barrier 5 (83%), reaching life 0 (0%); gap between harms median 13.9 s, 3 of 5 gaps over 5 s (barrier full again); barrier full 76% of the fight
+BOSSPROFILE   ON    good     warlock  won in  77 s (his life 5518); falls 0, flasks 0, evades 7; moves begun 27.1 a minute (0 chained on), to dodge 31.8 a minute; landed  3.9 moves a minute (6 blows); his words: vast, guarding
+AUDITBOSS on good tinkerer cantor: fight 105 s (he fell), boss in no move 18% of it, moves begun 49 (one every 2.2 s, median gap 1.8 s, longest 3.4 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 0 (0%); gap between harms median 11.6 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 93% of the fight
+BOSSPROFILE   ON    good     tinkerer won in 105 s (his life 5518); falls 0, flasks 0, evades 13; moves begun 27.9 a minute (2 chained on), to dodge 41.0 a minute; landed  1.1 moves a minute (2 blows); his words: heavy, frost
+BOSSPROFILE 
+BOSSPROFILE === cantor (caster), floor 8: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        28.6                     
+BOSSPROFILE moves to dodge a minute (good)         -                        31.8                     34
+BOSSPROFILE warnings, s                            -                        0.68-0.78                0.7-0.9
+BOSSPROFILE   each warning, s                      -                        cantor:strike 0.71, cantor:shout 0.71, rock 0.68, copy strike 0.78, copy shout 0.78 
+BOSSPROFILE good: hits taken a minute              -                        3.5                      5.0
+BOSSPROFILE good: flasks                           -                        0.0                      1-1
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        73                       55
+BOSSPROFILE careless: falls                        -                        1.0                      2-3
+BOSSPROFILE careless: flasks                       -                        3.0                      
+BOSSPROFILE careless: fight, s                     -                        53                       
+BOSSPROFILE   each move begun, a minute            -                        cantor:strike 6.0, cantor:shout 8.4, cantor:rockfall 7.4, cantor:copies 6.7 
+BOSSPROFILE   each blow landed, mean, times        -                        cantor:strike #1 12% x34, cantor:shout #1 13% x61, cantor:shout #2 8% x31, cantor:rockfall #1 14% x29,  #0 5% x8, cantor:rockfall #2 5% x12, cantor:strike #2 6% x13, cantor:strike #3 4% x8, cantor:shout #3 5% x12, cantor:copies #1 7% x2, cantor:copies #2 4% x1, cantor:shout #4 4% x5, cantor:rockfall #3 5% x6, cantor:rockfall #4 4% x4, cantor:rockfall #5 5% x2, cantor:shout #5 6% x2, cantor:strike #4 3% x4, cantor:strike #5 4% x2, cantor:strike #6 4% x1, cantor:rockfall #6 6% x1, cantor:rockfall #7 4% x1 
+BOSSPROFILE   good: each move landed, a minute     -                        cantor:shout 2.7, cantor:strike 0.1,  0.1, cantor:copies 0.1, cantor:rockfall 0.1 
+BOSSPROFILE basic blow, % of a hero                -                        12%                      11%
+BOSSPROFILE heaviest blow, %                       -                        14% (cantor:rockfall #1) 25%
+BOSSPROFILE worst move or chain, top of roll       -                        59% (cantor:strike then cantor:shout, tinkerer) 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        53% (cantor:rockfall #1) 60% at most
+BOSSPROFILE his life                               -                        5518                     
+BOSSPROFILE 
+BOSSPROFILE it took 7.4 minutes
+BOSSPROFILE done
+WARNING: 42 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

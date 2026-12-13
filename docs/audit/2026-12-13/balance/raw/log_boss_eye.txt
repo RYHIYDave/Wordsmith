@@ -8,3 +8,7 @@ ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builti
    GDScript backtrace (most recent call first):
        [0] _process (res://scripts/heroes/brawler_look.gd:156)
 UNWEDGED floor10: (436.7048, 134.7195) to (436.5, 135.5)
+BOSSPROFILE   ON    careless brawler  NOT WON in 150 s (his life 7176); falls 2, flasks 5, evades 0; moves begun 16.0 a minute (0 chained on), to dodge 17.2 a minute; landed  7.6 moves a minute (19 blows); his words: power, lightning, precise
+AUDITBOSS on careless brawler eye: fight 150 s (he fell), boss in no move 100% of it, moves begun 0 (one every 150.3 s, median gap -1.0 s, longest -1.0 s); harms landed 22, on a FULL barrier 11 (50%), reaching life 21 (95%); gap between harms median 5.9 s, 11 of 21 gaps over 5 s (barrier full again); barrier full 44% of the fight
+BOSSPROFILE   ON    careless mage     NOT WON in 150 s (his life 5520); falls 1, flasks 5, evades 0; moves begun 14.4 a minute (0 chained on), to dodge 16.4 a minute; landed 11.2 moves a minute (28 blows); his words: frenzied, lasting, lightning
+AUDITBOSS on careless mage eye: fight 150 s (he fell), boss in no move 100% of it, moves begun 0 (one every 150.3 s, median gap -1.0 s, longest -1.0 s); harms landed 40, on a FULL barrier 14 (35%), reaching life 16 (40%); gap between harms median 2.8 s, 10 of 39 gaps over 5 s (barrier full again); barrier full 35% of the fight

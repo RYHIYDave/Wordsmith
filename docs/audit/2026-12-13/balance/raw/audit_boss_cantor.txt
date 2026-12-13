@@ -1,0 +1,50 @@
+on careless warrior cantor: fight 52 s (he fell), boss in no move 21% of it, moves begun 24 (one every 2.2 s, median gap 1.8 s, longest 5.0 s); harms landed 22, on a FULL barrier 2 (9%), reaching life 19 (86%); gap between harms median 1.4 s, 1 of 21 gaps over 5 s (barrier full again); barrier full 17% of the fight
+on careless brawler cantor: fight 47 s (he fell), boss in no move 13% of it, moves begun 24 (one every 2.0 s, median gap 1.7 s, longest 2.3 s); harms landed 61, on a FULL barrier 2 (3%), reaching life 59 (97%); gap between harms median 0.5 s, 1 of 60 gaps over 5 s (barrier full again); barrier full 10% of the fight
+on careless mage cantor: fight 37 s (he fell), boss in no move 17% of it, moves begun 18 (one every 2.1 s, median gap 1.7 s, longest 2.9 s); harms landed 23, on a FULL barrier 1 (4%), reaching life 17 (74%); gap between harms median 1.1 s, 1 of 22 gaps over 5 s (barrier full again); barrier full 14% of the fight
+on careless ranger cantor: fight 64 s (he fell), boss in no move 12% of it, moves begun 33 (one every 1.9 s, median gap 1.7 s, longest 2.3 s); harms landed 34, on a FULL barrier 3 (9%), reaching life 29 (85%); gap between harms median 0.9 s, 2 of 33 gaps over 5 s (barrier full again); barrier full 10% of the fight
+on careless warlock cantor: fight 48 s (he fell), boss in no move 15% of it, moves begun 24 (one every 2.0 s, median gap 1.7 s, longest 2.3 s); harms landed 27, on a FULL barrier 3 (11%), reaching life 19 (70%); gap between harms median 0.6 s, 2 of 26 gaps over 5 s (barrier full again); barrier full 22% of the fight
+on careless tinkerer cantor: fight 69 s (he fell), boss in no move 13% of it, moves begun 35 (one every 2.0 s, median gap 1.8 s, longest 2.7 s); harms landed 38, on a FULL barrier 2 (5%), reaching life 30 (79%); gap between harms median 1.5 s, 0 of 37 gaps over 5 s (barrier full again); barrier full 7% of the fight
+on good warrior cantor: fight 60 s (he fell), boss in no move 19% of it, moves begun 28 (one every 2.2 s, median gap 1.8 s, longest 4.0 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 0 (0%); gap between harms median 20.8 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 86% of the fight
+on good brawler cantor: fight 73 s (he fell), boss in no move 17% of it, moves begun 34 (one every 2.1 s, median gap 1.8 s, longest 3.9 s); harms landed 7, on a FULL barrier 6 (86%), reaching life 1 (14%); gap between harms median 7.4 s, 5 of 6 gaps over 5 s (barrier full again); barrier full 59% of the fight
+on good mage cantor: fight 51 s (he fell), boss in no move 24% of it, moves begun 22 (one every 2.3 s, median gap 2.3 s, longest 3.4 s); harms landed 4, on a FULL barrier 4 (100%), reaching life 0 (0%); gap between harms median 9.8 s, 3 of 3 gaps over 5 s (barrier full again); barrier full 78% of the fight
+on good ranger cantor: fight 71 s (he fell), boss in no move 17% of it, moves begun 33 (one every 2.1 s, median gap 2.1 s, longest 2.7 s); harms landed 4, on a FULL barrier 4 (100%), reaching life 0 (0%); gap between harms median 6.9 s, 3 of 3 gaps over 5 s (barrier full again); barrier full 77% of the fight
+on good warlock cantor: fight 77 s (he fell), boss in no move 20% of it, moves begun 35 (one every 2.2 s, median gap 2.3 s, longest 3.4 s); harms landed 6, on a FULL barrier 5 (83%), reaching life 0 (0%); gap between harms median 13.9 s, 3 of 5 gaps over 5 s (barrier full again); barrier full 76% of the fight
+on good tinkerer cantor: fight 105 s (he fell), boss in no move 18% of it, moves begun 49 (one every 2.2 s, median gap 1.8 s, longest 3.4 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 0 (0%); gap between harms median 11.6 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 93% of the fight
+
+THE PROFILE RUN: cantor (floor 8), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  52 s (his life 5518); falls 0, flasks 3, evades 0; moves begun 27.6 a minute (2 chained on), to dodge 27.6 a minute; landed 19.5 moves a minute (26 blows); his words: fleeting, lasting
+  ON    careless brawler  won in  47 s (his life 5518); falls 1, flasks 3, evades 0; moves begun 30.7 a minute (2 chained on), to dodge 47.3 a minute; landed 21.7 moves a minute (26 blows); his words: fire, guarding
+  ON    careless mage     won in  37 s (his life 5518); falls 1, flasks 3, evades 0; moves begun 28.9 a minute (2 chained on), to dodge 46.6 a minute; landed 25.7 moves a minute (34 blows); his words: lasting, leech
+  ON    careless ranger   won in  64 s (his life 5518); falls 2, flasks 3, evades 0; moves begun 31.0 a minute (3 chained on), to dodge 45.1 a minute; landed 20.7 moves a minute (40 blows); his words: leech, guarding
+  ON    careless warlock  won in  48 s (his life 5518); falls 0, flasks 3, evades 0; moves begun 30.3 a minute (3 chained on), to dodge 42.9 a minute; landed 15.1 moves a minute (33 blows); his words: lasting, fleeting
+  ON    careless tinkerer won in  69 s (his life 5518); falls 2, flasks 3, evades 0; moves begun 30.4 a minute (2 chained on), to dodge 45.2 a minute; landed 22.6 moves a minute (55 blows); his words: lasting, frenzied
+  ON    good     warrior  won in  60 s (his life 5518); falls 0, flasks 0, evades 11; moves begun 27.9 a minute (2 chained on), to dodge 32.8 a minute; landed  2.0 moves a minute (2 blows); his words: volatile, poison
+  ON    good     brawler  won in  73 s (his life 5518); falls 0, flasks 0, evades 0; moves begun 28.0 a minute (1 chained on), to dodge 23.9 a minute; landed  5.8 moves a minute (7 blows); his words: precise, fleeting
+  ON    good     mage     won in  51 s (his life 5518); falls 0, flasks 0, evades 4; moves begun 26.0 a minute (1 chained on), to dodge 27.2 a minute; landed  4.7 moves a minute (4 blows); his words: vast, lightning
+  ON    good     ranger   won in  71 s (his life 5518); falls 0, flasks 0, evades 9; moves begun 27.9 a minute (2 chained on), to dodge 33.8 a minute; landed  3.4 moves a minute (4 blows); his words: poison, swift
+  ON    good     warlock  won in  77 s (his life 5518); falls 0, flasks 0, evades 7; moves begun 27.1 a minute (0 chained on), to dodge 31.8 a minute; landed  3.9 moves a minute (6 blows); his words: vast, guarding
+  ON    good     tinkerer won in 105 s (his life 5518); falls 0, flasks 0, evades 13; moves begun 27.9 a minute (2 chained on), to dodge 41.0 a minute; landed  1.1 moves a minute (2 blows); his words: heavy, frost
+
+=== cantor (caster), floor 8: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        28.6                     
+moves to dodge a minute (good)         -                        31.8                     34
+warnings, s                            -                        0.68-0.78                0.7-0.9
+  each warning, s                      -                        cantor:strike 0.71, cantor:shout 0.71, rock 0.68, copy strike 0.78, copy shout 0.78 
+good: hits taken a minute              -                        3.5                      5.0
+good: flasks                           -                        0.0                      1-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        73                       55
+careless: falls                        -                        1.0                      2-3
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        53                       
+  each move begun, a minute            -                        cantor:strike 6.0, cantor:shout 8.4, cantor:rockfall 7.4, cantor:copies 6.7 
+  each blow landed, mean, times        -                        cantor:strike #1 12% x34, cantor:shout #1 13% x61, cantor:shout #2 8% x31, cantor:rockfall #1 14% x29,  #0 5% x8, cantor:rockfall #2 5% x12, cantor:strike #2 6% x13, cantor:strike #3 4% x8, cantor:shout #3 5% x12, cantor:copies #1 7% x2, cantor:copies #2 4% x1, cantor:shout #4 4% x5, cantor:rockfall #3 5% x6, cantor:rockfall #4 4% x4, cantor:rockfall #5 5% x2, cantor:shout #5 6% x2, cantor:strike #4 3% x4, cantor:strike #5 4% x2, cantor:strike #6 4% x1, cantor:rockfall #6 6% x1, cantor:rockfall #7 4% x1 
+  good: each move landed, a minute     -                        cantor:shout 2.7, cantor:strike 0.1,  0.1, cantor:copies 0.1, cantor:rockfall 0.1 
+basic blow, % of a hero                -                        12%                      11%
+heaviest blow, %                       -                        14% (cantor:rockfall #1) 25%
+worst move or chain, top of roll       -                        59% (cantor:strike then cantor:shout, tinkerer) 80% at most
+worst one harder blow, top of roll     -                        53% (cantor:rockfall #1) 60% at most
+his life                               -                        5518                     
+
+it took 7.4 minutes
