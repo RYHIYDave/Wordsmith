@@ -3176,6 +3176,9 @@ func go_to(where: String, arrive: String) -> void:
 	if _going:
 		return
 	_going = true
+	# (THE MEMORY WAY: the Rim's sheet, let go off the Rim, asked for as the curtain falls: shards.gd coming)
+	if shards != null:
+		shards.coming(where)
 	var tw := create_tween()
 	tw.tween_property(_curtain, "color:a", 1.0, CURTAIN)
 	await tw.finished
@@ -5763,6 +5766,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE BARS BY THE FIGURE, the launch audit's fix F, behind BARS_BY_FIGURE: --only=barsbyfigure --barsbyfigure=1, check_bars_by_figure.gd)
 	if _arg("only") == "barsbyfigure":
 		await preload("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RIM'S SHEET HELD ONLY WHERE IT IS SEEN, the memory way: --only=rimhold, check_rim_hold.gd)
+	if _arg("only") == "rimhold":
+		await preload("res://scripts/check_rim_hold.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CHAINED ONE HELD A FORM AT A TIME, the memory way: --only=chainedmem, check_chained_mem.gd)
+	if _arg("only") == "chainedmem":
+		await preload("res://scripts/check_chained_mem.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CARRION QUEEN HELD A MOVE AT A TIME, the launch audit's fix G: --only=queenmem, check_queen_mem.gd)

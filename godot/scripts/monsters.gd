@@ -199,6 +199,7 @@ func _fetch_lairs() -> void:
 ## (act1/queen.gd WANT_MOVES, asked for again as each begins). What she has turned from is let go of after Queen.KEEP_MS.
 func _hold_queen(m: Monster) -> void:
 	m.art.keep_ms = Queen.KEEP_MS
+	m.art.trim_ms = Queen.TRIM_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	var sides := {here: true}
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
@@ -210,8 +211,11 @@ func _hold_queen(m: Monster) -> void:
 			m.art.want(l, side)
 		if low:
 			m.art.want("fall", side)
-	for l in Queen.WANT_MOVES:
-		m.art.want(l, here)
+	# (her moves: only those she may make soon, from the side she is seen from and the two beside it: queen.gd soon)
+	var moves: Array = m.h2.soon(m) if m.h2 != null and m.h2.has_method("soon") else Queen.WANT_MOVES
+	for side in sides:
+		for l in moves:
+			m.art.want(l, side)
 
 
 ## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
@@ -286,6 +290,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 
 
 func _process(dt: float) -> void:
+	# (the game's own clock for the pictures kept: baked_figure.gd now_ms)
+	BakedFigure.tick(dt)
 	_run_later(dt)
 	_fetch_lairs()
 	_hold_near(dt)

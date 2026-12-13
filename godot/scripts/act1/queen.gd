@@ -40,8 +40,35 @@ const GAIT := {"pace": 1.5, "cycle": 0.6, "setOff": 0.0, "halt": 0.0, "stopAt": 
 ## `groups`, tools/godot_groups_from_at.mjs), these from the side she is seen from, asked for ahead (monsters.gd _fetch_lairs) and
 ## again as each begins, so that none waits for its sheets; her stand, walk and reel from every side.
 const WANT_MOVES := ["attack", "gust", "dive", "call", "eclipse"]
+## THE MOVES SHE MAY MAKE SOON (the memory way): only these are held ahead, from the side she is seen from and the two beside it:
+## those whose own wait and hers run out within LOOK seconds (act1.gd _pick takes the biggest ready one in reach); her way home at
+## the last of her life. Before her waits are set (her first step), those whose first wait may run out soon.
+const LOOK := 1.2
+
+
+func soon(m) -> Array:
+	if act != null:
+		return []
+	var out := {}
+	# (before her first step her waits are not set: those whose first wait (act1.gd: `first`, 0.7 to 1.2 of it) may run out soon)
+	if cds.size() != ACTS.size():
+		for i in ACTS.size():
+			if i != HOME and float(ACTS[i]["first"]) * 0.7 <= LOOK:
+				out[str(ACTS[i]["clip"])] = true
+		return out.keys()
+	if m.life <= last_of(m) * 1.1:
+		out[str(ACTS[HOME]["clip"])] = true
+	if m._cd <= LOOK:
+		for i in ACTS.size():
+			if i != HOME and float(cds[i]) <= LOOK:
+				out[str(ACTS[i]["clip"])] = true
+	return out.keys()
+
+
 ## (how long a sheet of hers not shown nor asked for is kept, ms: baked_figure.gd keep_ms)
 const KEEP_MS := 800
+## (how often what she holds is looked over, ms of the game's time: baked_figure.gd trim_ms)
+const TRIM_MS := 200
 const QN := {"edge": 1.715, "fall": 2.05, "hold": 0.4, "call": {"screech": 0.36, "at": 0.8, "n": 3, "most": 4}}
 const ROAM := {"every": [2.0, 3.5], "near": 1.4, "far": 3.2, "apart": 1.6, "hop": 3.0, "after": 0.5, "last": 0.01}
 ## (art/carrion_queen_action.ts, on the game's frames, 30 a second)
