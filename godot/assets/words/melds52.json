@@ -6223,7 +6223,7 @@
    "attr": "dex",
    "element": null,
    "about": "Two Swift, melded: Swift at level 2.",
-   "frontText": "38% increased action speed. 30% increased projectile speed.",
+   "frontText": "30% increased action speed. 30% increased projectile speed.",
    "behindText": "On use, gain Speed Burst for 3 seconds. Speed Burst: 22.5% increased movement speed and +68 dodge.",
    "monsterText": "52.5% increased movement speed. 45% increased action speed.",
    "melds52": true

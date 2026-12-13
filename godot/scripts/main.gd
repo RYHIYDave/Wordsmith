@@ -5545,6 +5545,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_tap_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FIX L, SWIFT II'S CARD: check_swift2_card.gd)
+	if _arg("only") == "swift2card":
+		await preload("res://scripts/check_swift2_card.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
