@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cyuqfkqsyxdb2"
-path="res://.godot/imported/floor2v3_n1_stair.webp-79a0fd5f5fd681c325a30499a8d47a28.ctex"
+uid="uid://fh7gph6b5rn3"
+path="res://.godot/imported/floor1v4_n3_stair_4.webp-a5495754a52df56b5b5343acc8046c78.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/looks/floor2v3_n1_stair.webp"
-dest_files=["res://.godot/imported/floor2v3_n1_stair.webp-79a0fd5f5fd681c325a30499a8d47a28.ctex"]
+source_file="res://assets/looks/floor1v4_n3_stair_4.webp"
+dest_files=["res://.godot/imported/floor1v4_n3_stair_4.webp-a5495754a52df56b5b5343acc8046c78.ctex"]
 
 [params]
 

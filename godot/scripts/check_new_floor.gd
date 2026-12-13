@@ -271,7 +271,7 @@ func run(main, hero, dir: String) -> void:
 			var need := ["res://assets/%s/layout.json" % nm, "res://assets/%s/monsters.json" % nm, "res://assets/%s/ground.json" % nm,
 				"res://assets/looks/%s.json" % nm, "res://assets/looks/%s_pics.json" % nm, "res://assets/looks/%s.png" % nm]
 			if f == 1:
-				need.append_array(["res://assets/%s/gate.json" % nm, "res://assets/looks/%s_stair.png" % nm])
+				need.append_array(["res://assets/%s/gate.json" % nm, "res://assets/looks/%s_stair_0.png" % nm])  # (THE STAIRWELL FILMS CUT: one sheet a film, tools/stair_films_cut.py)
 			if f == 9:
 				need.append_array(["res://assets/%s/holds.json" % nm, "res://assets/%s/land.json" % nm])
 				var hs0 = _json("res://assets/%s/holds.json" % nm) if Packed.has("res://assets/%s/holds.json" % nm) else {}
