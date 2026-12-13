@@ -294,11 +294,14 @@ func _mage() -> void:
 	var w0: Vector2 = h.world
 	h.auto_dir = Vector2(0, 1)
 	await _run(0.5)
+	# (going, she is shown in her run with it, its own pictures: mage_beam.gd picture)
+	var run_shown: bool = h.mbeam.run_art != null and h._sprite.texture is AtlasTexture and (h._sprite.texture as AtlasTexture).atlas == h.mbeam.run_art.sheets[0]
 	h.auto_dir = Vector2.ZERO
 	var walked: float = h.world.distance_to(w0)
 	var want: float = h.walk_pace() * 0.5 * 0.7
 	var still_aimed: bool = absf(h.face.angle_to(Vector2(0, 1))) > 0.6
 	_aimed_line(walked > want * 0.75 and walked < want * 1.3 and still_aimed, "she walks while it pours, at 70%%, facing her aim (%.2f tiles in 0.5 s, about %.2f)" % [walked, want])
+	_aimed_line(run_shown, "going, she runs in it: her run with the beam's own pictures, her legs going, not her held pose slid along")
 	# (over by itself at 3 s)
 	await _run(1.6)
 	_aimed_line(not h.mbeam.active() and h.kit.charges[2] == 0 and h.kit.cd[2] > 12.0, "over by itself at 3 s, its wait 15 s from then (%.1f)" % h.kit.cd[2])
@@ -348,7 +351,8 @@ func _mage() -> void:
 
 
 ## THE MAGE'S FILM (--only=aimedfilm --filmclass=mage): her Beam three times, her fire, her lightning, her frost, each swept across a
-## row of skeletons by the thumb, the left thumb walking her meanwhile (right, left, back); every frame in <dir>/beam/.
+## row of skeletons off to her right by the thumb, the left thumb walking her meanwhile (back away, up, down); every frame in
+## <dir>/beam/.
 func film_mage() -> void:
 	DirAccess.make_dir_recursive_absolute(dir + "/beam")
 	_film_n = 0
@@ -360,7 +364,9 @@ func film_mage() -> void:
 			if is_instance_valid(m):
 				m.world = Vector2(-50, -50)
 				m.state = "sleep"
-		# (a row of four, four tiles off, from up the screen to the right of it)
+		# (a row of four, four tiles off to her right on the screen, from a little up it to a little down it: she is seen side-on, her
+		# legs plain to see as she goes)
+		var base := -0.63
 		var row: Array = []
 		var picks: Array = []
 		for c in M._monsters.list:
@@ -369,7 +375,7 @@ func film_mage() -> void:
 			if is_instance_valid(c) and not c.dead and not c.boss and not c.elite and c.kind == "skeleton":
 				picks.append(c)
 		for i in picks.size():
-			var w: Vector2 = Iso.screen_dir_to_world(Vector2(cos(-1.9 + 0.42 * i), sin(-1.9 + 0.42 * i)))
+			var w: Vector2 = Iso.screen_dir_to_world(Vector2(cos(base + 0.42 * i), sin(base + 0.42 * i)))
 			var m = picks[i]
 			m.world = h.world + w * 4.0
 			m.seen = true
@@ -381,13 +387,13 @@ func film_mage() -> void:
 		await _run(0.3)
 		var V: Vector2 = T.view_size()
 		var p0 := Vector2(V.x * 0.72, V.y * 0.6)
-		var a0 := Vector2(cos(-1.9), sin(-1.9))
-		var a1 := Vector2(cos(-1.9 + 0.42 * 3), sin(-1.9 + 0.42 * 3))
+		var a0 := Vector2(cos(base), sin(base))
+		var a1 := Vector2(cos(base + 0.42 * 3), sin(base + 0.42 * 3))
 		var cur := Vector2.ZERO
-		# (the left thumb walks her as it pours, a different way each time, the beam kept on the row: back down the screen away from
-		# it, then a step to the right, then a step to the left)
+		# (the left thumb walks her as it pours, a different way each time, the beam kept on the row: back away from it to the left,
+		# then up the screen, then down it)
 		var s0 := Vector2(V.x * 0.16, V.y * 0.68)
-		var sway: Vector2 = {"fire": Vector2(0, 1), "lightning": Vector2(1, 0), "frost": Vector2(-1, 0)}[el]
+		var sway: Vector2 = {"fire": Vector2(-1, 0), "lightning": Vector2(0, -1), "frost": Vector2(0, 1)}[el]
 		var w_on: int = 22 if el == "fire" else 30
 		var w_off: int = 62 if el == "fire" else 56
 		for f in 105:
@@ -413,6 +419,9 @@ func film_mage() -> void:
 			if f == 82:
 				_ev(false, 0, p0 + cur)
 			T.fake_now += 33
+			if M._arg("aimdbg") != "" and h.mbeam.active():
+				var ra = h.mbeam.run_art
+				print("dbgrun f%d walked %.2f still %.2f running %s shown_run %s side %d" % [f, h.mbeam.walked, h.mbeam._still, h.mbeam.running(), ra != null and h._sprite.texture is AtlasTexture and (h._sprite.texture as AtlasTexture).atlas == ra.sheets[0], h._side])
 			await _grab("beam")
 		for m in row:
 			m.world = Vector2(-50, -50)

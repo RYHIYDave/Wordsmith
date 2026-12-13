@@ -1,4 +1,4 @@
-// THE MAGE'S BEAM POSES AS BAKED (art/mage_up_art.ts: hold, holdStart, release): stills, for a look.
+// THE MAGE'S BEAM POSES AS BAKED (art/mage_up_art.ts: hold, holdStart, release; and her run with it, "beamrun"): stills, for a look.
 //   node node_modules/tsx/dist/cli.mjs tools/mage_beam_stills.ts <out.png> "beam:0.2:front,..." [scale]
 import fs from 'node:fs';
 import type { Px } from '../src/engine/px';
@@ -6,17 +6,20 @@ import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
 import { gameSwitches } from './godot_switches';
 import { muSprite } from '../src/art/mage_up_art';
 import { MU_MOVES } from '../src/art/mage_up_moves';
+import { beamRun3 } from '../src/art/mage_beam_walk';
 import type { MuSide } from '../src/art/mage_up';
 import { encodePng } from './png.mjs';
 
 paintWithoutCanvas();
 gameSwitches();
+// (her run with the beam pouring, art/mage_beam_walk.ts: "beamrun")
+const MOVES: Record<string, unknown> = { ...MU_MOVES, beamrun: beamRun3() };
 const out = process.argv[2];
 const picks = (process.argv[3] ?? 'beam:0.2:front').split(',');
 const S = Number(process.argv[4] ?? 2);
 const cells = picks.map((p) => {
   const [m, t, side] = p.split(':');
-  const s = muSprite((MU_MOVES as Record<string, never>)[m], Number(t), side as MuSide);
+  const s = muSprite((MOVES as Record<string, never>)[m], Number(t), side as MuSide);
   const k = (s as { density?: number }).density ?? 1;
   return { px: paintingOf(s) as Px, ax: Math.round(s.ax * k), ay: Math.round(s.ay * k) };
 });

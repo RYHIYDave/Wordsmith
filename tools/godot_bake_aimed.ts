@@ -3,6 +3,8 @@
 // eight of his sides in the game's order (baked_hero.gd SIDES). A group of their own, so that nothing of his own bake changes:
 //   aimed-warrior: THE LUNGE (src/art/warrior_lunge2.ts): 0 settling into the couch (COUCH_IN), 1 the couch held (a loop),
 //     2 the drive (its flight, by how far through it he is: DRIVE_SPAN), 3 its end (the skid, the point held, the wind-down).
+//   aimed-mage: THE BEAM, HER RUN WITH IT POURING (src/art/mage_beam_walk.ts): 0 a turn of it, BEAM_RUN_FRAMES pictures (the game
+//     picks one by how far she has gone, BEAM_RUN_STRIDE a turn; backwards as she backs away).
 //   node node_modules/tsx/dist/cli.mjs tools/godot_bake_aimed.ts [group,...]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +15,8 @@ import { gameSwitches } from './godot_switches';
 import { wuSprite } from '../src/art/warrior_up_art';
 import type { WuSide } from '../src/art/warrior_up';
 import { COUCH_IN, COUCH_LOOP, DRIVE_END, DRIVE_SPAN, WU_COUCH3, WU_DRIVE3 } from '../src/art/warrior_lunge2';
+import { muSprite } from '../src/art/mage_up_art';
+import { BEAM_RUN_PERIOD, beamRun3 } from '../src/art/mage_beam_walk';
 import { encodePng } from './png.mjs';
 
 paintWithoutCanvas();
@@ -35,7 +39,13 @@ const GROUPS: Record<string, Lister> = {
       Array.from({ length: n(DRIVE_END) }, (_, i) => at(WU_DRIVE3, DRIVE_SPAN + (i + 1) / FPS)),
     ];
   },
+  'aimed-mage': (side) => {
+    const m = beamRun3();
+    return [Array.from({ length: BEAM_RUN_FRAMES }, (_, i) => muSprite(m, (BEAM_RUN_PERIOD * i) / BEAM_RUN_FRAMES, side))];
+  },
 };
+/** How many pictures a turn of her run with the beam has (her run's 16). */
+const BEAM_RUN_FRAMES = 16;
 
 const SHEET = 2048;
 const want = (process.argv[2] ?? Object.keys(GROUPS).join(',')).split(',');

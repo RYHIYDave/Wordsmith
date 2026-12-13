@@ -12,17 +12,25 @@
 ##     each bite its sparks where it ends and, the first, the flash where it leaves her staff (mage_look.gd beamBite).
 ##   Let go, out of mana or 3 s on: it stops. Its mana: 6 a second, a second's at least; its wait 15 s from when it stops. Its words
 ##     where the swipe move's are: TWIN two beams in a narrow V; OF ECHOES it fires once more as it ends, half a second, at half.
-##   Her pictures: her own beam poses, baked with her (the begun, the held and the let go: bake lists 42, 41, 43).
+##   Her pictures: her own beam poses, baked with her (the begun, the held and the let go: bake lists 42, 41, 43); and as she goes,
+##     her run with it pouring (his words of her slid along in the held pose: “No she doesn’t walk”): a group of its own,
+##     aimed-mage (tools/godot_bake_aimed.ts, src/art/mage_beam_walk.ts), its picture by how far she has gone, RUN_STRIDE a turn of
+##     it, backwards as she backs away from her aim.
 extends RefCounted
 
 const Aimed := preload("res://scripts/aimed.gd")
 const Talents := preload("res://scripts/talents.gd")
 const Words := preload("res://scripts/words.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
+const BakedHero := preload("res://scripts/baked_hero.gd")
 
 const BEAM := {"near": 3.0, "far": 8.0, "grow": 0.4, "half": 0.25, "tick": 0.125, "bite": 0.25, "ramp": 0.2, "ramp_every": 0.5,
 	"ramp_most": 2.0, "turn": PI, "walk": 0.7, "longest": 3.0, "mana": 6.0, "least": 1.0, "cooldown": 15.0, "twin": 0.14,
 	"echo_for": 0.5, "burn_every": 0.35, "freeze_after": 1.0, "chill": 0.35}
+## (her run with it pouring, aimed-mage: how far she goes in a turn of it (tiles; mage_beam_walk.ts BEAM_RUN_STRIDE, her run's 4.6
+## tiles a second at 70% for 23/60 s), and how long after she last went she is still shown going)
+const RUN_STRIDE := 4.6 * 0.7 * 23.0 / 60.0
+const RUN_GRACE := 0.1
 ## (her pictures: the bake's lists)
 const HOLD := 41
 const HOLD_START := 42
@@ -41,6 +49,11 @@ var let_go_t := -1.0
 var echo_t := -1.0
 var echo_from := Vector2.ZERO
 var echo_way := Vector2.ZERO
+## (her run with it: its group; how far she has gone in it (backwards, less); where she stood last step; how long since she went)
+var run_art: BakedHero = null
+var walked := 0.0
+var _was := Vector2.INF
+var _still := 99.0
 ## (for the checks)
 var beams := 0
 var bites := 0
@@ -106,6 +119,7 @@ func step(dt: float, hooked: bool) -> bool:
 	if not on:
 		return false
 	t += dt
+	_gone(dt)
 	# (her aim: turned toward the thumb's way, heavily)
 	if hold.src != "":
 		_turn_to(hold.dir, dt)
@@ -141,6 +155,9 @@ func _begin(d: Vector2) -> void:
 	t = 0.0
 	next = 0.0
 	kept = {}
+	walked = 0.0
+	_was = h.world
+	_still = 99.0
 	_burn_in = 0.0
 	let_go_t = -1.0
 	el = element()
@@ -171,6 +188,30 @@ func _end() -> void:
 		echo_t = 0.0
 		echo_from = h.world
 		echo_way = h.face
+
+
+## How far she has gone since last step, counted toward her run's picture (backwards while she backs away from her aim).
+func _gone(dt: float) -> void:
+	if _was == Vector2.INF:
+		_was = h.world
+	var d: Vector2 = h.world - _was
+	_was = h.world
+	if d.length() < 0.004 or d.length() > 1.0:
+		_still += dt
+		return
+	_still = 0.0
+	walked += d.length() * (-1.0 if d.dot(h.face) < -0.3 * d.length() else 1.0)
+
+
+## Whether she is going now (a moment's grace, so a frame with no step does not stand her up).
+func running() -> bool:
+	return on and _still < RUN_GRACE
+
+
+func pictures() -> BakedHero:
+	if run_art == null and FileAccess.file_exists("res://assets/heroes/aimed-mage.json"):
+		run_art = BakedHero.new("res://assets/heroes", "aimed-mage", "dungeon")
+	return run_art
 
 
 func _turn_to(want: Vector2, dt: float) -> void:
@@ -311,9 +352,15 @@ func _feed_look() -> void:
 		k += 1
 
 
-## Her picture while it goes on, and a moment after (hero.gd: in place of her kit's): [list, frame], or [] for her kit's.
+## Her picture while it goes on, and a moment after (hero.gd: in place of her kit's): [list, frame], or [] for her kit's; going,
+## [list, frame, the group it is of].
 func picture(side: int) -> Array:
 	var a = h.art
+	if on and running() and t > 0.1:
+		var ra := pictures()
+		if ra != null and ra.count(side, 0) > 0:
+			var n: int = ra.count(side, 0)
+			return [0, int(fposmod(walked / RUN_STRIDE, 1.0) * n) % n, ra]
 	if on:
 		var ns: int = a.count(side, HOLD_START)
 		if ns > 0 and t < float(ns) / 30.0:

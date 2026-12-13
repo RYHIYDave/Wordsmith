@@ -3320,12 +3320,15 @@ func _show() -> void:
 			side = 1 if toward < -0.2 else 0
 			_flip = across < 0.0
 		var own: Array = kit.picture(side)
-		# (THE MAGE'S BEAM: her own beam poses while it pours, and as it stops: heroes/mage_beam.gd)
+		var own_art: BakedHero = art
+		# (THE MAGE'S BEAM: her own beam poses while it pours, and as it stops; going, her run with it, a group of its own:
+		# heroes/mage_beam.gd)
 		if mbeam != null and (mbeam.active() or mbeam.let_go_t >= 0.0):
 			var bp: Array = mbeam.picture(side)
 			if not bp.is_empty():
 				own = bp
-		var own_art: BakedHero = art
+				if bp.size() > 2:
+					own_art = bp[2]
 		if not own.is_empty() and own_art.count(side, own[0]) == 0:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:
