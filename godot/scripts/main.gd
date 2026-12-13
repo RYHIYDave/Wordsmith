@@ -5712,6 +5712,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_list_names.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE BARS BY THE FIGURE, the launch audit's fix F, behind BARS_BY_FIGURE: --only=barsbyfigure --barsbyfigure=1, check_bars_by_figure.gd)
+	if _arg("only") == "barsbyfigure":
+		await preload("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
