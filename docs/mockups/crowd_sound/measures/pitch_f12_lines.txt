@@ -1,0 +1,24 @@
+CROWDMIX 22 woken round him
+CROWDMIX t=1 asked 29 started 22 cut off 4 busy at most 13
+CROWDMIX t=2 asked 43 started 26 cut off 21 busy at most 14
+CROWDMIX t=3 asked 8 started 8 cut off 1 busy at most 11
+CROWDMIX t=4 asked 4 started 4 cut off 0 busy at most 4
+CROWDMIX t=5 asked 18 started 14 cut off 0 busy at most 10
+CROWDMIX t=6 asked 5 started 5 cut off 0 busy at most 4
+CROWDMIX t=7 asked 9 started 9 cut off 0 busy at most 6
+CROWDMIX t=8 asked 19 started 15 cut off 0 busy at most 12
+CROWDMIX t=9 asked 11 started 10 cut off 1 busy at most 9
+CROWDMIX t=10 asked 3 started 3 cut off 0 busy at most 5
+CROWDMIX t=11 asked 10 started 11 cut off 0 busy at most 7
+CROWDMIX t=12 asked 11 started 9 cut off 0 busy at most 5
+CROWDMIX t=13 asked 14 started 13 cut off 0 busy at most 9
+CROWDMIX t=14 asked 11 started 11 cut off 2 busy at most 10
+CROWDMIX t=15 asked 9 started 10 cut off 1 busy at most 11
+CROWDMIX t=16 asked 2 started 2 cut off 0 busy at most 4
+CROWDMIX t=17 asked 1 started 1 cut off 0 busy at most 1
+CROWDMIX t=18 asked 1 started 1 cut off 0 busy at most 1
+CROWDMIX t=19 asked 4 started 4 cut off 0 busy at most 3
+CROWDMIX t=20 asked 3 started 3 cut off 0 busy at most 3
+CROWDMIX t=21 asked 2 started 2 cut off 0 busy at most 4
+CROWDMIX t=22 asked 2 started 2 cut off 0 busy at most 2
+CROWDMIX done: 185 started in 22 s, the busiest second 26, 30 cut off
