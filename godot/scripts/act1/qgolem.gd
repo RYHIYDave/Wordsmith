@@ -93,7 +93,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				knock(hero, m.world, HAMMER["knock"])
 		peril(m, "qgolem:quake", s, {"dur": BOULDER["rubble"]})
 		hero.kick(4.0)
-		sound(m, "slam", 0.8)
+		# (the game's slam till the new sound batch, sfx.gd NEW_SOUNDS: its own fists on the stone)
+		m.mgr.sfx.play_new("golem_hammer", linear_to_db(0.9), "slam", linear_to_db(0.8))
 		return
 	# THE BOULDER ROLL
 	if crossed(t0, t1, BOULDER["tear"]):
@@ -107,6 +108,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	while long < float(BOULDER["long"]) and is_open(m, m.world + u * (long + 0.3)):
 		long += 0.25
 	peril(m, "qgolem:boulder", m.world, {"t": -(ROLL_HIT - float(BOULDER["aim"])), "hit": 1e9, "dur": 1e9, "dmg": m._roll() * float(a["dmg"]), "fx": u.x, "fy": u.y, "d": long})
+	# (its boulder rumbling down its lane: the new sound batch, sfx.gd NEW_SOUNDS; silent before)
+	m.mgr.sfx.play_new("golem_boulder", linear_to_db(0.8))
 
 
 # --- the boulder's own sums (art/action_f6_golem.ts) ---

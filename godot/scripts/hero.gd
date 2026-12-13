@@ -148,6 +148,14 @@ var city:
 		if _city == null:
 			_city = CityWords.new(self)
 		return _city
+## (THE WORDS THE PAID HEROES UNLOCK in his moves, Smoking's and Charging's: class_words.gd; null with its switch off)
+const ClassWords := preload("res://scripts/class_words.gd")
+var _cw = null
+var cw:
+	get:
+		if _cw == null and ClassWords.on():
+			_cw = ClassWords.new(self)
+		return _cw
 ## (THE HIGH CITY'S SEVEN LAST WORDS in his moves: last_words.gd)
 var _last = null
 var last:
@@ -711,10 +719,16 @@ func cd_pace() -> float:
 ## His pace on his feet, tiles a second (game.ts walkPace): his own and his gear's, quickened by his haste; chilled by a
 ## monster's Frost, slower by the chill's share; in the Shade's rime, slower by its.
 func walk_pace() -> float:
+	# (CHARGING behind, the Unstoppable: nothing slows him or roots him while it lasts: class_words.gd; no cut of his pace at all)
+	var unstop := unstoppable()
 	# (BINDING, on a monster: rooted, he walks nowhere; his evade still takes him away)
-	if root_t > 0.0:
+	if root_t > 0.0 and not unstop:
 		return 0.0
 	var sp: float = SPEED * (1.0 + stats["move_speed"] / 100.0) * (1.0 + haste / 100.0) * m52.pace()
+	if unstop:
+		if uniques != null:
+			sp *= maxf(1.0, uniques.feet_pace())
+		return sp
 	if chill_t > 0.0:
 		sp *= 1.0 - chill_k
 	if _slow_t > 0.0:
@@ -726,6 +740,20 @@ func walk_pace() -> float:
 	if uniques != null:
 		sp *= uniques.feet_pace()
 	return sp
+
+
+## CHARGING behind, OF THE UNSTOPPABLE (class_words.gd, its switch on), while it lasts: nothing knocks him back, drags him, slows
+## him, roots, holds or freezes him, and every blow reaches him 20% less.
+func unstoppable() -> bool:
+	return _cw != null and _cw.unstoppable()
+
+
+## (what would have moved, slowed or stopped him, shrugged off while he is Unstoppable: shown; whether it was)
+func _shrugs() -> bool:
+	if not unstoppable():
+		return false
+	_cw.shrug()
+	return true
 
 
 ## FRENZIED (game.ts frenzyPace): how much faster the frenzy makes his Strike and every wait of his moves; 1, no frenzy. (THE
@@ -868,8 +896,39 @@ func _tell(e: Dictionary) -> void:
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: poison damage has no look of its own as a kind yet: told as it was, look_el)
 	if Words.POISON_KIND and e.has("el") and e["el"] is String:
 		e["el"] = Words.look_el(e["el"])
+	# (HEXING's sounds, wherever it is told from: the new sound batch, sfx.gd NEW_SOUNDS)
+	if sfx != null and HEX_SOUND.has(str(e.get("t", ""))):
+		var hs: Array = HEX_SOUND[str(e["t"])]
+		sfx.play_new_gap(hs[0], hs[1], hs[2])
 	if fx != null:
 		fx.event(e)
+
+
+## FOOTSTEPS BY GROUND (the new sound batch, sfx.gd NEW_SOUNDS; the README's fourth batch, `step_<ground>`): stone where nothing
+## else is said (the prison floors, the city, the keep, the town); the Quarry, the Ledge Road and Echo Canyon gravel; the Pinewood and
+## the gardens earth; the Masque and the Glass Gallery carpet; the Fen its bog, and on its walkways' boards wood (act1/f10_walkways.gd,
+## where it is on). Off, stone everywhere, as it was. (STEP_DB: each a little under or over, to stand as loud as the stone's.)
+const STEP_GROUND := {6: "step_gravel", 7: "step_gravel", 8: "step_gravel", 9: "step_earth", 10: "bog_step", 16: "step_earth",
+	17: "step_carpet", 18: "step_carpet"}
+const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0}
+
+
+## The step's sound where he stands now.
+func step_sound() -> String:
+	if sfx == null or not sfx.new_on() or map == null or practice:
+		return "step_stone"
+	if map.walkways != null:
+		var tx := floori(world.x)
+		var ty := floori(world.y)
+		for k in map.walkways.of_tile.get(ty * map.w + tx, []):
+			if map.walkways.on_walk(k, world, 0.0):
+				return "step_wood"
+	return str(STEP_GROUND.get(map.depth, "step_stone"))
+
+
+## (HEXING heard: its curse landing (six signs come down), a cursed one struck (its sigil flaring), a monster's Hexing on him;
+## [sound, no oftener than every s, dB])
+const HEX_SOUND := {"hexOn": ["hex_on", 0.15, -3.0], "hexFlare": ["hex_flare", 0.2, -6.0], "heroHexed": ["hexed", 1.0, -2.0]}
 
 
 ## How much more his gear makes of a hit of that element, % (game.ts hitMonster `el`): a plain blow his Physical Damage, a
@@ -1050,6 +1109,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	# (UNIQUE ITEMS: what the uniques worn make of it: uniques.gd hit_mult)
 	if uniques != null:
 		dmg *= uniques.hit_mult(m, i)
+	# (CHARGING in front: a blow after a lunge of 2 tiles or more, the harder: class_words.gd)
+	if cw != null:
+		dmg *= cw.hit_k(i)
 	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure
 	# (THE SKILL TREES REMADE: Keen Eye, the first arrow at an enemy that has not noticed him a certain critical)
 	if m.state == "sleep" and has("keeneye") and str(Words.skill(loadout.id(i)).get("kind", "")) in ["projectile", "volley"]:
@@ -1177,6 +1239,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
+	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
+	if crit and not quiet and sfx != null:
+		sfx.play_new_gap("crit", 0.08, -4.0)
 	# FLAT DAMAGE OF AN ELEMENT ADDS TO EVERY HIT (his words, 24 Nov 2026: “Yes, of course make flat elemental damage add to every
 	# hit”; until then “Adds X-Y Fire Damage” did nothing but on a hit already of fire). A hit of another element, or a plain one,
 	# carries his gear's flat fire, frost and lightning beside it, each a blow of its own element (the monster withstands each as
@@ -1229,6 +1294,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			o.damage(maxf(1.0, roundf(dmg * float(r["vast"]))), el, false, false, [], false, false, i)
 		if not ids.is_empty():
 			_tell({"t": "vastSplash", "x": at.x, "y": at.y, "r": reach, "ids": ids, "el": el})
+			# (its broad whoomph: the new sound batch, sfx.gd NEW_SOUNDS)
+			if sfx != null:
+				sfx.play_new_gap("word_vast", 0.3, -4.0)
 	# (WORDMELDING, THE EIGHT ACROSS THE GROUPS: Shiver, a critical hit freezes; Sunder; Cauterize and Fervor, a kill: melds.gd)
 	melds.struck8(m, i, crit, was_burning)
 	# (THE 52 DESIGNED MELDS: each one's twist on what this hit has done: melds52_rules.gd)
@@ -1310,6 +1378,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# THE LAST WORDS: BLEEDING in front makes what it hits bleed; CULLING in front takes one its hit left nearly dead
 		if float(r["bleed"]) > 0.0 or float(r["cull"]) > 0.0:
 			last.struck(m, i, dmg)
+		# (SMOKING in front smokes it; MOMENTUM's Stagger spent on it: class_words.gd)
+		if cw != null:
+			cw.struck(m, i, r)
 		# HEAVY in front stuns what it hits; gear with Heavy burned into it may stun too (its chance, 50% at most: none yet here)
 		var heavy: Dictionary = Words.data()["heavy"]
 		if r["stun"] > 0.0 and Words.HEAVY_STAGGER:
@@ -1365,6 +1436,9 @@ func _landed_on(i: int) -> void:
 ## What a use of move `i` gives him from the words behind it (game.ts boons): "of Swiftness", his haste, for 3 s. Once a use.
 func _boons(i: int) -> void:
 	var r: Dictionary = loadout.r(i)
+	# (CHARGING behind: Momentum: class_words.gd)
+	if cw != null:
+		cw.used(i)
 	var fast: float = r["haste"]
 	if fast > 0.0:
 		var hk: Array = m52.haste_k(i)
@@ -1565,6 +1639,9 @@ func _wake(i: int, at: Vector2, rad: float, frac: float, ground := true) -> void
 	m52.y.wake_city(i, from52)
 	# (THE LAST WORDS behind: Piercing's lance down the line; Bleeding's thorns; Culling's reaper's mark)
 	last.leaves(i, at, rad, frac)
+	# (SMOKING behind: a Smoke Cloud: class_words.gd)
+	if cw != null:
+		cw.wake(i, at, rad)
 
 
 ## ONE MELEE HIT of move `i` from `from` the way `way` (game.ts strike): the best one before him, nearest and most in front,
@@ -1773,6 +1850,8 @@ func _process(dt: float) -> void:
 	m52.step(dt)
 	city.step(dt)
 	last.step(dt)
+	if cw != null:
+		cw.step(dt)
 	_cam.offset = Vector2(0, -24 - (_lift - ride_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
 		_cam.offset += Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
@@ -1830,7 +1909,7 @@ func _process(dt: float) -> void:
 			shield = 0.0
 	# (what the monsters' words left on him runs down: game.ts updateHero; THE SKILL TREES REMADE: Resolute, nothing slows him)
 	if chill_t > 0.0:
-		chill_t = 0.0 if has("resolute") else chill_t - dt
+		chill_t = 0.0 if has("resolute") or unstoppable() else chill_t - dt
 	# (ACT 2, THE HUSH: his words come back as it runs out: game.ts update)
 	if hush_t > 0.0:
 		hush_t = maxf(0.0, hush_t - dt)
@@ -1996,7 +2075,8 @@ func _process(dt: float) -> void:
 		_step_in -= dt
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
-			sfx.play("step_stone", -8.0)
+			var stp := step_sound()
+			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, LAND_LIST):
@@ -2022,6 +2102,9 @@ func _begin_strike() -> void:
 	if uniques != null:
 		uniques.struck_on(recent)
 	_last_swing = _clock
+	# (CHARGING in front: the lunge first: class_words.gd)
+	if cw != null:
+		cw.begin(0, world + face * 2.0)
 	_start(BakedHero.ATTACK2 if combo and art.count(_side, BakedHero.ATTACK2) > 0 else BakedHero.ATTACK, "strike")
 	_slide(face * STRIKE["step"])
 
@@ -2088,6 +2171,8 @@ func _begin_whirl1() -> void:
 	mana -= mana_of(1)
 	_landed = false
 	_spin_k = play_pace(1)
+	if cw != null:
+		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl1")
 
 
@@ -2135,6 +2220,8 @@ func _begin_whirl() -> void:
 	_whirl_wake = 0.0
 	# (ATTACK SPEED: the pace it is played at, held as it began: the same cuts closer together, over sooner)
 	_spin_k = play_pace(1)
+	if cw != null:
+		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl")
 
 
@@ -2376,6 +2463,8 @@ func _end_act() -> void:
 
 ## Knocked `dist` tiles the way `way` (a unit vector on the floor).
 func knock(way: Vector2, dist: float) -> void:
+	if _shrugs():
+		return
 	# (THE SKILL TREES REMADE: Resolute, nothing knocks him back, nor drags him: game.ts knockHero, pullHero)
 	# (UNIQUE ITEMS: The Standing Stone, nothing shoves him while he stands still)
 	if _act == "lunge" or has("resolute") or (uniques != null and uniques.rooted()) or m52.planted():
@@ -2393,6 +2482,8 @@ func shake() -> void:
 
 ## Slowed for `secs` by `by` (a share of his pace): the Shade's rime while he stands in it (game/action_f2.ts).
 func chill(secs: float, by: float) -> void:
+	if _shrugs():
+		return
 	# (THE SKILL TREES REMADE: Resolute, nothing slows him)
 	if has("resolute"):
 		return
@@ -2554,6 +2645,14 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 			if kit != null and kit.has_method("dodged"):
 				kit.dodged()
 		return
+	# (SMOKING in front: a blow of one his Smoking has smoked misses him now and then: class_words.gd)
+	if cw != null and not bare and cw.misses(src):
+		_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
+		if fx != null:
+			_miss_over(src, by)
+		sfx.play_new("smoke_miss", -3.0, "swing", linear_to_db(0.35))
+		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0, "smoke": true}
+		return
 	# (THE LAST FLOOR 1–10 MELDS: Parry, his brief shell or its ward, and nothing gets through: melds46_rules.gd)
 	if m52.parried(by):
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
@@ -2619,6 +2718,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg *= uniques.hurt_k()
 	# (THE HIGH CITY'S RUNES MELDED: Gravewarden's spirit standing guard by him: mh_reap.gd)
 	dmg *= last.high.hurt_k()
+	# (CHARGING behind, the Unstoppable: 20% less while it lasts: class_words.gd)
+	if _cw != null:
+		dmg *= _cw.hurt_k()
 	# (EVERY WORD ON A DUNGEON: Avalanche on him chilled, Blight's poison on him, Scald's crack, Shiver, Sunder, Fervor: foe_words.gd)
 	var foe = _foe()
 	if foe != null:
@@ -2647,6 +2749,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# while (a minion, of its leader's words, at half)
 	_city_words(k, by)
 	_last_words(k, src)
+	# (SMOKING on a monster: its blow blinds him: class_words.gd)
+	if cw != null:
+		cw.on_blow(k)
 	# (DEFENCE IN EVERY TREE: Bodyguard, her Golem near takes half the blow: heroes/tinkerer.gd)
 	if Talents.DEFENCE_TALENTS and has("bodyguard") and kit != null and kit.has_method("bodyguard"):
 		dmg = kit.bodyguard(dmg)
@@ -2741,7 +2846,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 ## (game.ts pullHero) Drawn a step toward `at` (`share` of Pulling's step), never into it: IMPLODE's pull (foe_words.gd).
 func pulled_to(at: Vector2, share := 1.0) -> void:
 	var C: Dictionary = Words.data().get("city", {})
-	if C.is_empty() or has("resolute"):
+	if C.is_empty() or has("resolute") or _shrugs():
 		return
 	var d := at - world
 	var far := minf(float(C["pull"]["monster"]) * share, d.length() - 0.8)
@@ -2775,7 +2880,7 @@ func _city_words(k: Callable, by: Vector2) -> void:
 			_tell({"t": "text", "x": world.x, "y": world.y, "text": "Slowed", "color": FOE})
 		still_k = maxf(still_k if still_t > 0.0 else 0.0, float(C["still"]["cooldowns"]) * float(k.call("stilling")))
 		still_t = C["still"]["monsterSecs"]
-	if k.call("binding") > 0.0 and root_again <= 0.0 and not has("resolute"):
+	if k.call("binding") > 0.0 and root_again <= 0.0 and not has("resolute") and not _shrugs():
 		var secs := float(C["bind"]["rootSecs"]) * float(k.call("binding"))
 		root_t = secs
 		root_again = secs + float(C["bind"]["rootAgain"])
@@ -2787,7 +2892,7 @@ func _city_words(k: Callable, by: Vector2) -> void:
 ## never with his tree's Resolute; whether it did. (Set by hand, four carriers rooted him 8 s of 10, Pin's root growing each
 ## time: the bug hunt's fifth round, 25 Nov 2026.)
 func root_by_meld(secs: float) -> bool:
-	if root_again > 0.0 or has("resolute"):
+	if root_again > 0.0 or has("resolute") or _shrugs():
 		return false
 	root_t = maxf(root_t, secs)
 	root_again = secs + float(Words.data().get("city", {}).get("bind", {}).get("rootAgain", 3.0))
@@ -2799,7 +2904,7 @@ func root_by_meld(secs: float) -> bool:
 ## (STUNS MADE RARE) How much a monster's hold or freeze slows him instead, while it lasts.
 const RARE_SLOW := 0.6
 func hold_by_meld(secs: float, freeze := false) -> bool:
-	if hold_again > 0.0:
+	if hold_again > 0.0 or _shrugs():
 		return false
 	# (STUNS MADE RARE, his “Yes, both ways”: a monster's meld no longer holds him still, it slows him a moment: monster.gd)
 	if preload("res://scripts/monster.gd").STUNS_RARE:
@@ -2995,6 +3100,8 @@ func _fall() -> void:
 		kit.turn_man()
 	alive = false
 	sfx.voice(cls, "death")
+	# (the hero falls, its own recorded sound under his cry: the new sound batch, sfx.gd NEW_SOUNDS)
+	sfx.play_new("death", -2.0)
 	_down_for = 0.0
 	_end_act()
 
@@ -3040,6 +3147,8 @@ func cool_by(secs: float) -> void:
 
 func fresh_place() -> void:
 	last.fresh_place()
+	if cw != null:
+		cw.fresh_place()
 	# (THE MELDS' and THE UNIQUES' what they leave and what they have yet to do, the floor left: a blow a moment from now, a patch of
 	# ground, an axe spinning where it fell, all of the place he left; they went on on the next floor at the same spot, and some
 	# struck at a floor no longer there (a script error): the bug hunt's third round, 25 Nov 2026)

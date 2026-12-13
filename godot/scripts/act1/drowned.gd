@@ -163,7 +163,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				hero.chill_t = maxf(hero.chill_t, GRAB["secs"])
 			var at: Vector2 = m.world + m.face * float(FROST["at"])
 			var frozen: bool = free and hero.world.distance_to(at) <= float(FROST["r"]) + HERO_R * 0.5
-			if frozen:
+			# (the Unstoppable, Charging behind: not frozen: hero.gd _shrugs)
+			if frozen and not hero._shrugs():
 				# (Hero.iceT: he neither walks nor dodges, as one held)
 				hero.held = maxf(hero.held, FROST["hold"])
 				hero.frozen_t = maxf(hero.frozen_t, FROST["hold"])

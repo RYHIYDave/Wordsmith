@@ -244,7 +244,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if crossed(t0, t1, T):
 					sound(m, "slam", 0.15)
 			if crossed(t0, t1, CHARGE9["hit"]):
-				m.mgr.sfx.play("boss_roar", linear_to_db(0.6))
+				m.mgr.sfx.play_new("stag_roar", linear_to_db(0.6), "boss_roar", linear_to_db(0.6))
 			# (BY HIS PROFILE: his lane drawn by his charge's own clock, run `rate` times as fast)
 			if a1.get("lane") is Dictionary and float(act.get("rate", 1.0)) != 1.0:
 				a1["lane"]["t"] = t1
@@ -293,7 +293,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "hit", 0.8)
 		"stag:close":
 			if crossed(t0, t1, CLOSE["roar"]):
-				m.mgr.sfx.play("boss_roar")
+				m.mgr.sfx.play_new("stag_roar", 0.0, "boss_roar")
 				hero.kick(2.0)
 			if not crossed(t0, t1, a["hit"]):
 				return
@@ -338,7 +338,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "explode", 0.6)
 		"stag:bellow":
 			if crossed(t0, t1, BELLOW["roar"]):
-				m.mgr.sfx.play("boss_roar")
+				# (his own bellow, the new sound batch: sfx.gd NEW_SOUNDS)
+				m.mgr.sfx.play_new("stag_roar", 0.0, "boss_roar")
 				hero.kick(3.0)
 			if crossed(t0, t1, BELLOW["call"]):
 				var n := _call_wolves(m, hero)

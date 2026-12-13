@@ -220,6 +220,8 @@ func _ready() -> void:
 	_hud = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES: their names and colours, melds52.gd)
 	Melds52.add_hud(_hud)
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: their names and colours)
+	preload("res://scripts/class_words.gd").add_hud(_hud)
 	_hud_tex = load("res://assets/hud/hud.png")
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
@@ -682,6 +684,9 @@ func _press(action: String, arg) -> void:
 				else:
 					# (a word in hand is carried to the new page; whatever was being read is put down)
 					_page = arg
+					# (its page turned, heard: the new sound batch, sfx.gd NEW_SOUNDS; silent before)
+					if loot.sfx != null:
+						loot.sfx.play_new("page_turn", -4.0)
 					_look = null
 					_pending = {}
 					_result = {}
@@ -852,8 +857,9 @@ func _tal_press(action: String, arg) -> void:
 			if out != "" and hero.has_method("_show"):
 				hero._show()
 			_tal.flash = {"id": arg, "t": 0.0}
+			# (the armour's clunk till the new sound batch, sfx.gd NEW_SOUNDS: a stone set into the tree)
 			if loot.sfx != null:
-				loot.sfx.play("equip")
+				loot.sfx.play_new("talent_take", -2.0, "equip")
 		"tal_undo":
 			var why := Talents.unlearn_problem(hero.cls, hero.talents, arg)
 			if why == "" and not main.is_home(main.place):

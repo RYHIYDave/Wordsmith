@@ -363,7 +363,9 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			if along <= float(AA["front"]) and along >= float(AA["tail"]) and not avalanche_spared(p, h.x, h.y):
 				p["done"] = 1
 				_hurt(P, p, float(T2["avalanche"]["dmg"]), h - Vector2(p["fx"], p["fy"]), false)
-				hero.held = maxf(hero.held, float(T2["avalanche"]["freeze"]))
+				# (the Unstoppable, Charging behind: not frozen: hero.gd _shrugs)
+				if not hero._shrugs():
+					hero.held = maxf(hero.held, float(T2["avalanche"]["freeze"]))
 		"contagion":
 			var G: Dictionary = lay.get("grid", {})
 			if G.is_empty():

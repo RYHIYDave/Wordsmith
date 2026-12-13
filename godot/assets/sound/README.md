@@ -571,3 +571,77 @@ short. Even so, give Siphon at most one every 0.5 s (the film's ticks are 0.55 a
 come seldom enough as they are.
 
 Wired in by the main chat for 25.3.17 (13 Nov 2026): game/meld8_sounds.ts.
+
+
+## The new batch: what played nothing or a stand-in (12 Dec 2026)
+
+His words, 12 Dec 2026: “I need sounds for anything that needs new sounds”. The list: docs/sound/new_batch_list.md (what plays
+nothing, what borrows another's sound, and the files made before and never played). The 28 new sounds made by the Dispatcher
+with ElevenLabs sound effects, four takes each (docs/sound/new_batch_takes/, kept out of the app); two of each picked here and
+brought to the game's loudness. ALL OF IT BEHIND ONE SWITCH, sfx.gd NEW_SOUNDS, off until he has heard the films
+(docs/mockups/new_sounds/); `--newsounds=1` (or 0) for a run. Off, the game sounds exactly as before. Its check: `--only=newsounds`
+(check_new_sounds.gd).
+
+### How the takes were picked (nobody here can listen: by measures)
+Each take was read as samples: its sound found (the frames within 40 dB of its loudest, 10 ms frames), its length, where its loudest
+moment falls, how long it tails off after it, its mean loudness, how many samples clip, how steady its level is (a hit should rise
+and fall, not hold), how tonal it is. A take scores worse the farther its length is from the list's wanted length, the longer its
+quiet tail, if it clips, if its loudest moment would be cut off by what is kept, if it is very quiet (under -33 dB mean: lifting it
+lifts its hiss), and, for a hit, if it is one steady level. The two best kept.
+
+### The chain (tools: run once, the files written into godot/assets/sound)
+Its sound cut out of the silence round it (10 ms kept before); kept to at most the wanted length × 1.5 (or + 0.3 s), round its
+loudest moment where the take is longer (so a late hit is not cut off); 2 ms faded in, its end faded (60 to 250 ms); 70 Hz
+high-pass; brought to about the other families' mean loudness (-17 dB the big impacts and the choir, -18 the boulder and the revive,
+-19 most, -20 to -21 the quick and frequent moves, -22 to -23 the small screen ticks); limited at -1 dB; mp3, 48 kHz, mono,
+128 kbps.
+
+| Sound | Wanted | Kept | Left out (why) |
+|---|---|---|---|
+| `blinded` | 0.8 s | take 2 → `_1` (1.22 s), take 3 → `_2` (1.22 s) | take 4 (3.39 s), take 1 (4.0 s, quiet) |
+| `chain_snap` | 1.0 s | take 3 → `_1` (0.65 s), take 1 → `_2` (0.65 s) | take 2 (2.7 s, peak at 2.42 s), take 4 (2.72 s, peak at 2.24 s) |
+| `choir_copy` | 0.8 s | take 1 → `_1` (0.84 s), take 2 → `_2` (0.84 s) | take 3 (0.8 s), take 4 (0.8 s) |
+| `choir_rise` | 2.5 s | take 3 → `_1` (2.5 s), take 4 → `_2` (2.52 s) | take 1 (2.48 s), take 2 (2.35 s) |
+| `choir_silent` | 0.9 s | take 1 → `_1` (0.91 s), take 2 → `_2` (0.91 s) | take 3 (0.88 s), take 4 (0.88 s, quiet) |
+| `foe_lunge` | 0.4 s | take 4 → `_1` (0.5 s), take 1 → `_2` (0.5 s) | take 3 (1.63 s), take 2 (2.0 s, clipped, peak at 0.79 s) |
+| `golem_boulder` | 2.5 s | take 4 → `_1` (2.52 s), take 1 → `_2` (2.45 s) | take 3 (2.37 s), take 2 (2.21 s) |
+| `golem_hammer` | 0.7 s | take 1 → `_1` (1.08 s), take 4 → `_2` (1.08 s) | take 2 (3.16 s), take 3 (3.47 s, clipped) |
+| `hero_unlock` | 1.5 s | take 4 → `_1` (1.22 s), take 2 → `_2` (0.94 s) | take 3 (0.74 s), take 1 (0.38 s) |
+| `hex_flare` | 0.4 s | take 2 → `_1` (0.5 s), take 4 → `_2` (0.5 s) | take 1 (0.48 s, clipped), take 3 (2.0 s) |
+| `hex_on` | 0.8 s | take 1 → `_1` (0.84 s), take 3 → `_2` (0.84 s) | take 4 (0.8 s), take 2 (0.78 s) |
+| `hexed` | 0.9 s | take 1 → `_1` (0.91 s), take 3 → `_2` (0.91 s) | take 2 (0.88 s, quiet), take 4 (0.88 s) |
+| `lunge_charge` | 0.45 s | take 3 → `_1` (0.79 s), take 2 → `_2` (0.38 s) | take 1 (1.73 s, clipped, peak at 1.54 s), take 4 (1.87 s, clipped, peak at 1.11 s) |
+| `momentum_on` | 0.5 s | take 3 → `_1` (0.84 s), take 1 → `_2` (0.84 s) | take 2 (1.83 s, peak at 0.78 s, quiet), take 4 (1.75 s, clipped) |
+| `patient_rise` | 1.0 s | take 1 → `_1` (1.54 s), take 2 → `_2` (1.54 s) | take 3 (3.8 s, quiet), take 4 (4.89 s, quiet) |
+| `patient_scream` | 1.2 s | take 3 → `_1` (1.22 s), take 4 → `_2` (1.22 s) | take 1 (1.2 s, clipped), take 2 (1.2 s, clipped) |
+| `revive_offer` | 0.8 s | take 2 → `_1` (0.77 s), take 4 → `_2` (0.77 s) | take 1 (0.72 s), take 3 (0.72 s) |
+| `revive_rise` | 1.6 s | take 2 → `_1` (1.56 s), take 1 → `_2` (1.61 s) | take 3 (1.13 s), take 4 (1.26 s, clipped) |
+| `roll_tumble` | 0.4 s | take 3 → `_1` (0.74 s), take 2 → `_2` (0.74 s) | take 1 (1.99 s, peak at 0.95 s, quiet), take 4 (2.72 s, clipped, peak at 0.86 s) |
+| `smoke_cloud` | 1.2 s | take 2 → `_1` (1.22 s), take 3 → `_2` (1.22 s) | take 4 (1.2 s, quiet), take 1 (1.19 s, quiet) |
+| `smoke_miss` | 0.35 s | take 1 → `_1` (0.67 s), take 3 → `_2` (0.7 s) | take 4 (1.16 s, clipped), take 2 (1.43 s, clipped) |
+| `smoke_puff` | 0.5 s | take 1 → `_1` (0.5 s), take 3 → `_2` (0.5 s) | take 4 (0.48 s, quiet), take 2 (0.47 s, quiet) |
+| `stagger_hit` | 0.4 s | take 2 → `_1` (0.48 s), take 1 → `_2` (0.74 s) | take 4 (1.46 s, clipped), take 3 (1.95 s, quiet) |
+| `store_fail` | 0.4 s | take 2 → `_1` (0.43 s), take 1 → `_2` (0.5 s) | take 4 (0.47 s), take 3 (0.09 s, quiet) |
+| `talent_take` | 0.5 s | take 2 → `_1` (0.5 s), take 4 → `_2` (0.5 s) | take 1 (1.7 s), take 3 (1.81 s) |
+| `tut_step` | 0.3 s | take 1 → `_1` (0.38 s), take 3 → `_2` (0.22 s) | take 4 (0.25 s, quiet), take 2 (3.23 s) |
+| `ward_tick` | 0.2 s | take 1 → `_1` (0.36 s), take 2 → `_2` (0.41 s) | take 3 (0.42 s, quiet), take 4 (0.42 s, quiet) |
+| `word_gift` | 1.2 s | take 1 → `_1` (1.01 s), take 4 → `_2` (0.94 s) | take 3 (0.87 s), take 2 (0.81 s) |
+
+### Where each plays (with the switch on; off, as before)
+- WIRED, made before and never played: `level_up` (loot.gd gain_xp played `levelup`, which has no file: every level up was
+  silent), `crit` (hero.gd hit_monster, a critical hit, over the blow's own), `death` (hero.gd _fall, under his cry), the
+  footsteps by ground (hero.gd step_sound: gravel on floors 6 to 8, earth on 9 and 16, carpet on 17 and 18, `bog_step` on floor
+  10 and `step_wood` on its walkways' boards, stone elsewhere), the eight melds' (melds.gd meld8_sound, on each `meld8` event, as
+  the twelfth batch says), `word_vast` (hero.gd, Vast's splash), `troll_aggro` (the Brute's bull rush, for `boss_roar`),
+  `stag_roar` (the Hollow Stag's bellow, his close and his charge's hit, for `boss_roar`), `chained_roar` (the Chained One tearing
+  free, for `boss_roar`), the Stoker's `stoker_roar`/`_hurt`/`_death` (as he wakes, is struck hard, dies), `page_turn` (the
+  inventory's tabs, silent before).
+- NEW: `roll_tumble` (roll.gd, the plain roll and the Parting Gift's, for `dodge`); the class words (class_words.gd):
+  `lunge_charge` (for `dodge`), `momentum_on`, `stagger_hit`, `smoke_puff` (one first smoked), `smoke_cloud`, `blinded`, `foe_lunge`,
+  `word_gift` (the paid hero's word given); `smoke_miss` (hero.gd, for `swing`); Hexing's `hex_on`, `hex_flare`, `hexed` (hero.gd
+  _tell, wherever its events are told); `hero_unlock` (class_cards.gd, a hero bought or restored, for `rare`); `store_fail`
+  (class_cards.gd, the store not reached, nothing to restore, a purchase let go with a reason); the ad revive's `revive_offer`,
+  `revive_rise` (for `nova` + `level_up`) and `ward_tick` (each ward going out, the last louder); `tut_step` (burn_tut.gd, each step
+  of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
+  + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
+  (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).

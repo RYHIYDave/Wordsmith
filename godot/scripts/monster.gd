@@ -56,6 +56,7 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const NEAR_SHOW := 30.0
 const MM := preload("res://scripts/monster_moves.gd")
 const Words := preload("res://scripts/words.gd")
+const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
@@ -300,6 +301,9 @@ var knell_t := 0.0
 ## (the Burning Verse: a burn of his on it while it was cursed, which never goes out: game.ts Monster.verse)
 var verse := false
 var carries: Array = []
+## (CHARGING, on it: its lunge under way, {dx, dy, left}; and how long till it may lunge again: class_words.gd monster_lunge)
+var cw_lunge := {}
+var cw_again := 0.0
 ## THE ROYAL CARDS (act3/royal_cards.gd): the royal that touched its pack ("princess", "prince", "queen", "king"), or "".
 var royal := ""
 ## (MONSTER PACKS: "blue", a blue pack's; "leader", a yellow pack's leader; "minion", one he leads; "" for any other. And how
@@ -665,6 +669,13 @@ func step(dt: float, hero) -> void:
 	var sees: bool = hero.alive and dist <= 15.0 and mgr.sees(world, hero.world)
 	# (WORDMELDING: Scald behind's steam hides him standing in it: nothing sees him to attack, game.ts `los`; a sleeper wakes as ever)
 	var los: bool = sees and not mgr.hero_hidden()
+	# (SMOKING, his: smoked, it has lost him beyond a little way; he in a Smoke Cloud and it outside, it cannot target him: class_words.gd)
+	var lost := false
+	if los and hero.get("_cw") != null and hero._cw.hidden_from(self):
+		los = false
+		lost = true
+	if cw_again > 0.0:
+		cw_again = maxf(0.0, cw_again - dt)
 	var reach := _reach()
 	var moved := false
 	# (A MONSTER DRAWN BY A DECOY: within one's reach, it goes after it in place of the hero: game.ts drawnToDecoy)
@@ -700,6 +711,12 @@ func step(dt: float, hero) -> void:
 		"chase":
 			if not hero.alive:
 				pass
+			# (SMOKING, his: it has lost him: it holds where it is, looking, till it sees him again: class_words.gd)
+			elif lost:
+				pass
+			# (CHARGING, on it: it lunges at him before its blow: class_words.gd)
+			elif (not cw_lunge.is_empty() or word_share("charging") > 0.0) and ClassWords.monster_lunge(self, dt, dist, reach, los):
+				moved = true
 			elif not _moves.is_empty() and _cd <= 0.0 and _pick(dist, los) >= 0:
 				_start(_pick(dist, los), hero, dist)
 			elif bare and _for_spear(dt, dist):
@@ -851,7 +868,11 @@ func _start(i: int, hero, dist: float) -> void:
 			var P := _charge_of()
 			_charge = {"a": lane["a"], "b": lane["b"], "hit": false, "run": minf((lane["b"] - lane["a"]).length(), dist + P["run"])}
 			mgr.perils.lane(self, lane["a"], lane["b"], P["half"], mv["windup"])
-			mgr.sfx.play("boss_roar", -8.0)
+			# (a brute's bull rush bellowed in his own troll's voice: the new sound batch, sfx.gd NEW_SOUNDS)
+			if kind == "brute":
+				mgr.sfx.play_new("troll_aggro", -3.0, "boss_roar", -8.0)
+			else:
+				mgr.sfx.play("boss_roar", -8.0)
 		"rampage":
 			# (its two swings in its wind-up; its ring marked as the club goes up over his head; the slam as it lands: _carried)
 			_carry = {"at": world, "f": face, "went": 0.0, "n": 0, "marked": false, "ring": Vector2.ZERO}
@@ -1550,6 +1571,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg *= 1.0 + sunder
 		if not dot and not poison and sunder_t > 0.0:
 			_tell({"t": "meld8", "id": "sunder", "what": "hit", "on": id})
+			# (its sound: the new sound batch, melds.gd meld8_sound)
+			preload("res://scripts/melds.gd").meld8_sound(mgr.sfx, {"id": "sunder", "what": "hit"})
 	# (THE CITY'S WORDS: HEXING, cursed, it takes more from everything)
 	if hex_t > 0.0 and hex_more > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + hex_more)))
@@ -1643,6 +1666,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# or every sixth blow, no oftener than every 0.7 s: sound_families.ts ENEMY_GAPS, HURT_BIG.)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+	elif kind == "stoker" and mgr.sfx.new_on():
+		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
+		if crit or dmg >= max_life * 0.04:
+			mgr.voice("stoker_hurt", 2.5, -1.0)
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:
@@ -2412,6 +2439,8 @@ func _die() -> void:
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
 		mgr.sfx.play(BOSS_VOICE[kind] + "_death")
+	elif kind == "stoker" and mgr.sfx.new_on():
+		mgr.sfx.play("stoker_death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
 		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):

@@ -156,6 +156,14 @@ static func run_of(main) -> Dictionary:
 
 ## What outlasts the character (game/state.ts Meta): the Lexicon and the stash; whether he has been shown how to play.
 static func meta_of(main) -> Dictionary:
+	var meta := _meta_of(main)
+	# (THE WORDS THE PAID HEROES UNLOCK, its switch on: the heroes whose word this save has had, class_words.gd)
+	if preload("res://scripts/class_words.gd").on():
+		meta["classWords"] = main.class_words_given.keys()
+	return meta
+
+
+static func _meta_of(main) -> Dictionary:
 	var loot = main.loot
 	# (and the heroes lost: game.ts die, `meta.deaths`, the Lexicon's count of the fallen)
 	return {"known": loot.known.duplicate(true), "lexicon": loot.lexicon.duplicate(), "stash": loot.stash.duplicate(true), "taught": loot.taught, "deaths": main.deaths,
@@ -227,6 +235,10 @@ static func restore_meta(main, m: Dictionary) -> void:
 				main.delve_best_by[str(c)] = {"depth": maxi(0, int(_num(by[c].get("depth"), 0))), "endless": maxi(0, int(_num(by[c].get("endless"), 0)))}
 	main.quarters = int(_num(m.get("quarters"), 0)) & 15
 	main.gate_taught = m.get("gateTaught", false) == true
+	main.class_words_given = {}
+	if m.get("classWords") is Array:
+		for c in m["classWords"]:
+			main.class_words_given[str(c)] = true
 	main.next_mode = "hardcore" if m.get("mode") == "hardcore" else "normal"
 	# (the mana option gone: always cooldowns, loot.gd set_limit)
 	loot.limit = "cooldown"

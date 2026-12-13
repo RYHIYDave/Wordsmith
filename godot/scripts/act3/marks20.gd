@@ -131,7 +131,7 @@ static func _rime_step(P, p: Dictionary, t: float) -> void:
 		for q in P.list:
 			if str(q.get("a1", "")) == "rshade:ice" and float(q["t"]) < float(RIME.FROZEN_HOLD):
 				icy = true
-		if not icy and hero.held <= 0.0 and not (since >= 0.0 and since < 1.0):
+		if not icy and hero.held <= 0.0 and not (since >= 0.0 and since < 1.0) and not hero._shrugs():
 			hero.held = maxf(hero.held, RIME.FROZEN_HOLD)
 			hero._tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "Frozen", "color": "#ff8a80"})
 			var ice := p.duplicate()

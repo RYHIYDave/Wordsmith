@@ -74,6 +74,9 @@ var m52fx: Melds52Fx
 ## (the city's five words at work, their looks: Pulling's, Splitting's, Hexing's, Stilling's and Binding's: fx_city3.gd)
 const City3 := preload("res://scripts/fx_city3.gd")
 var city3: City3
+## (THE WORDS THE PAID HEROES UNLOCK, their looks: Smoking's and Charging's, fx_class_words.gd; told only with its switch on)
+const ClassWordsFx := preload("res://scripts/fx_class_words.gd")
+var cwfx: ClassWordsFx
 var w610: Words610
 ## (LASTING'S, FLEETING'S AND VAST'S OWN LOOKS, render/words10.ts: fx_words10.gd, handed on from its own lines below, each marked w10)
 const Words10 := preload("res://scripts/fx_words10.gd")
@@ -258,6 +261,8 @@ func _init() -> void:
 	shock.fx = self
 	city3 = City3.new()
 	city3.fx = self
+	cwfx = ClassWordsFx.new()
+	cwfx.fx = self
 	w610 = Words610.new()
 	m52fx = Melds52Fx.new()
 	m52fx.fx = self
@@ -310,6 +315,7 @@ func _exit_tree() -> void:
 	w610.clear()
 	m52fx.clear()
 	city3.clear()
+	cwfx.clear()
 	w10.clear()
 	w7.clear()
 	m3.clear()
@@ -340,6 +346,10 @@ func event(e: Dictionary) -> void:
 	var t: String = e.get("t", "")
 	seen[t] = int(seen.get(t, 0)) + 1
 	last[t] = e
+	# (THE WORDS THE PAID HEROES UNLOCK: their own tellings, their looks' alone: fx_class_words.gd)
+	if t.begins_with("cw"):
+		cwfx.on_event(e)
+		return
 	# (and the last hit that carried its move's words: a splash's and an area's fourth and later carry none, game.ts hitMonster)
 	if t == "hit" and e.has("words"):
 		last["hit_words"] = e
@@ -533,6 +543,7 @@ func clear() -> void:
 	w610.clear()
 	m52fx.clear()
 	city3.clear()
+	cwfx.clear()
 	w10.clear()
 	w7.clear()
 	m3.clear()
@@ -1691,6 +1702,7 @@ func update(dt: float, real: float) -> void:
 	wild_ranger.update(dt)
 	words3.tick(dt)
 	city3.tick(dt)
+	cwfx.tick(dt)
 	figures.tick(dt)
 	shock.tick(dt)
 	w610.update(dt)
@@ -1843,7 +1855,7 @@ static func pline(c: CanvasItem, x0f: float, y0f: float, x1f: float, y1f: float,
 
 ## Whether anything is alive to be drawn; the layers are drawn again while there is, and once more after.
 func _alive() -> bool:
-	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
+	return pn > 0 or not rifts.is_empty() or not (floaters.is_empty() and rings.is_empty() and slashes.is_empty() and whirls.is_empty() and cracks.is_empty() and decals.is_empty() and spikes.is_empty() and flashes.is_empty() and bolts.is_empty() and sky_bolts.is_empty()) or might_stacks > 0 or wild.alive() or wild_mage.alive() or wild_ranger.alive() or words3.alive() or ground.alive() or figures.alive() or shock.alive() or w610.alive() or m52fx.alive() or city3.alive() or cwfx.alive() or w10.alive() or w7.alive() or m3.alive() or v3.alive() or m8.alive() or (WordsRules.CHARNEL_BONE_LOOK and bburst.alive())
 
 
 func _redraw() -> void:
@@ -1964,6 +1976,7 @@ func _paint_ground(c: CanvasItem) -> void:
 	var P: Dictionary = L.P
 	words3.draw_floor(c)
 	city3.draw_floor(c)
+	cwfx.draw_floor(c)
 	# (m3: the melded words' patches, scars, Blight's brand and Eruption's heat, with the floor: render.ts floorM3)
 	m3.paint(c, 0)
 	# (v3: Volatile's five melds' runes, their marks and their ground, with the floor: render.ts floorV3; m8: the eight's, fx.ts drawGround)
@@ -2171,6 +2184,7 @@ func _paint_air(c: CanvasItem) -> void:
 		bburst.draw_air(c)
 	m52fx.draw_air(c)
 	city3.draw_air(c, wakes.list if wakes != null and is_instance_valid(wakes) else [])
+	cwfx.draw_air(c)
 	for f: Dictionary in flashes:
 		# a burst of light: a bright core with four rays
 		var k: float = f["t"] / f["dur"]
