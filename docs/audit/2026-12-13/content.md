@@ -219,3 +219,27 @@ The rest was read from the data and the code with these searches (run from `godo
 - words: `words.json`, `melds52.json`, `class_words.json`, `class_melds.json` (branch), each word's three texts, stone and glyph;
 - music: `assets/music/music.json` against `main.gd _music_place`;
 - the rulebook read rule by rule against the code named in each row of 2j.
+
+---
+
+## 6. WHAT A PLAYER EXPECTS FROM A GAME LIKE THIS THAT IS NOT IN THIS ONE
+
+Measured against the games the rulebook names (Path of Exile, Diablo) and phone action RPGs of this kind.
+
+| Expected | Here | Grade | Fix | Needs |
+|---|---|---|---|---|
+| An ending to the story: a closing scene, a reward, credits | One line, “The end.”, then endless mode | BAD | M | his decision, Words, Art, Build |
+| Music everywhere | Floors 16 to 20, the Shaft's Rim, the practice room silent | BAD | L | Sound |
+| More than one character (a slot per hero) | One save; a new hero wipes the old | BAD | L | his decision, Build |
+| Progress kept when the phone is lost or changed (cloud save) | None | BAD | L | Build, him (Play Games / iCloud) |
+| Credits, licences, a privacy page | None in the game | BAD | S | Build, him |
+| What is bought is the same on every device | Paid words and melds only on Android | BAD | M | his decision, Build |
+| Unique items for every kind of gear | None for the wand, shield, quiver, focus | WEAK | M | Design, Art, Build |
+| A board of best runs against other players | His own bests only (“online later”) | WEAK | L | his decision, him |
+| Each boss with a voice of its own | Five bosses on the stock roar | WEAK | M | Sound |
+| A special sound and look when a unique drops | The rare's sound | WEAK | S | Sound |
+| Secrets, events and puzzles off the main path | None (the rulebook promises them) | WEAK | L | his decision, Design |
+| A fresh map on every visit, late floors too | Floors 11 to 20: one map each | WEAK | L | Build, Art |
+| Achievements | None (no Game Center / Play Games code) | WEAK | M | his decision, him |
+| Options for language, text size, controls | English only; no text size or remapping | POLISH | M | his decision |
+| Cosmetics in the shop (the rulebook's “hero looks”) | Heroes only | POLISH | M | his decision, Art |
