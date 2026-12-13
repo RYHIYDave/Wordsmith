@@ -32,6 +32,8 @@ const FLICK_MS := 300.0
 const HOLD_MS := 250.0
 const DEAD := 0.18
 ## (game/lock.ts LOCK)
+## (the quick attacks struck at hand, for which the one in reach is taken before the one locked onto)
+const AT_HAND := ["melee", "vblow"]
 const LOCK := {"take": 10.0, "keep": 12.5, "lostFor": 0.8, "switchBy": 1.5, "cone": 0.85, "ahead": 10.0}
 ## (game/state.ts AIM_MODES, in the order the switch goes through them; ui/panels.ts aimLabel)
 const MODES := ["auto", "tap", "face", "one"]
@@ -539,7 +541,10 @@ func _process(dt: float) -> void:
 		errand = {}
 	if mode == "auto" or mode == "one":
 		var locked = _lock_update(dt)
-		var blade = _awake_near(h.world, float(quick["range"]) * 0.9) if quick["kind"] == "melee" else null
+		# (ONE HAND WITH THE NEAR ONE, the launch audit of 13 Dec 2026: the Brawler's quick blow ("vblow") is a blow at hand as the
+		# Warrior's is, so the one in reach is taken first for it too; without it his blow kept to the one locked onto farther off,
+		# carrying him to it, and on ONE HAND all 16 attacks went past the one beside him: check_one_hand.gd)
+		var blade = _awake_near(h.world, float(quick["range"]) * 0.9) if quick["kind"] in AT_HAND else null
 		var slam = _awake_near(h.world, float(slow["range"]) + float(slow["radius"]) * 0.8) if slow["kind"] == "burst" else null
 		var q = blade if blade != null else locked
 		var s = slam if slam != null else locked

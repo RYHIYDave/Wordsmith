@@ -5811,6 +5811,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _boss_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (ONE HAND WITH THE NEAR ONE: check_one_hand.gd)
+	if _arg("only") == "onehand":
+		await preload("res://scripts/check_one_hand.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "waypoint":
 		await _waypoint_shots(hero, dir)
 		get_tree().quit()
