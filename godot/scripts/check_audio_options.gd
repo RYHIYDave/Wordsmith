@@ -69,6 +69,9 @@ static func _levels() -> String:
 ## The player sfx.gd used last: its bus.
 func _last_bus() -> String:
 	var s = M.sfx
+	# (the spoken lines have players of their own since the crowd mend, sfx.gd LINES: the one started last, whichever it is)
+	if s.get("last_player") != null:
+		return str(s.last_player.bus)
 	return str(s._voices[(s._next - 1 + s.VOICES) % s.VOICES].bus)
 
 

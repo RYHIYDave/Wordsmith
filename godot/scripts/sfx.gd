@@ -29,6 +29,8 @@ var _voices: Array[AudioStreamPlayer] = []
 const LINES := 4
 var _lines: Array[AudioStreamPlayer] = []
 var _line_at := {}
+## (for the checks: the player started last, effect or line)
+var last_player: AudioStreamPlayer
 var _next := 0
 var _amb: Array = []
 ## (how loud each of the place's sounds now and then is heard now, a share of its own: the braziers' pop by the nearest one,
@@ -137,6 +139,7 @@ func play(name: String, volume_db := 0.0) -> void:
 	_same_last[name] = _clock
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
+	last_player = p
 	p.stream = _pick(name, takes)
 	p.volume_db = volume_db
 	p.bus = &"Effects"
@@ -319,4 +322,5 @@ func _line_player() -> AudioStreamPlayer:
 		if best == null or float(_line_at.get(p.get_instance_id(), 0.0)) < float(_line_at.get(best.get_instance_id(), 0.0)):
 			best = p
 	_line_at[best.get_instance_id()] = _clock
+	last_player = best
 	return best
