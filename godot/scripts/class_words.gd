@@ -11,7 +11,9 @@
 ##     gives (dropped, carried by monsters, on the wordsmith's shelf), wherever it is not among them already. A non-owner's game is
 ##     exactly as before: no roll is made for him that was not made before.
 ##   NO SHOP (a computer build, the checks without `--shop=fake`): nothing is locked, but nothing has been BOUGHT either, so no word
-##     is given and none drops: the game is exactly as before. Only a store's purchase (or the stand-in's) unlocks a word.
+##     is given and none drops: the game is exactly as before. Only a store's purchase (or the stand-in's) unlocks a word. EXCEPT
+##     on the iPhone and the Windows copy (an exported app, not the editor), where every paid hero counts bought until the iPhone
+##     shop goes on: his word, 13 Dec 2026 (FREE_WITHOUT_SHOP, below sync()). Android unchanged.
 ##   SMOKING (Dexterity), the Tinkerer's. In front: what it hits is Smoked 3 s: it loses sight of him beyond 2 tiles and misses 40%
 ##     of its blows (a boss half as often, and it never loses him). Behind: a Smoke Cloud 4 s where the attack lands; while he
 ##     stands in it, enemies outside it cannot target him. On a monster: its blows blind him, a dark vignette 1.5 s.
@@ -72,13 +74,67 @@ static func order() -> Array:
 	return T()["words"].keys() if on() else []
 
 
-## What the shop has bought, kept here (main.gd: as the shop starts and whenever it changes). No shop open: nothing bought.
+## What the shop has bought, kept here (main.gd: as the shop starts and whenever it changes). No shop open: nothing bought; but on
+## the iPhone and the Windows copy, an app with no shop, every hero counted bought (FREE_WITHOUT_SHOP, below).
 static func sync(shop) -> void:
 	bought = {}
+	if all_free(shop):
+		for c in table():
+			bought[str(c)] = true
+		return
 	if shop == null or not bool(shop.get("on")):
 		return
 	for c in shop.owned:
 		bought[str(c)] = true
+
+
+## THE IPHONE COUNTS EVERY PAID HERO BOUGHT UNTIL ITS SHOP GOES ON. His word, 13 Dec 2026, asked by pop-up: "The audit found that on
+## your iPhone the game counts no hero as bought (its shop is still off), so Hexing's gift, Smoking, Charging and tonight's 53 class
+## melds can't be had there at all. Until the iPhone shop is switched on, should the iPhone count all three paid heroes as bought, so
+## you can play with their words and melds?" His pick: “Yes, in tonight's update (Recommended)”, as offered: "On the iPhone (and
+## the Windows copy) every paid hero counts as bought until the iPhone shop goes on. ... Android is unchanged: there they still have
+## to be bought."
+##   So: in an EXPORTED app (not the editor: every check and film is as before) on iOS or Windows, with no shop open, every hero of
+## the table counts bought (its word given once, dropping from floor 1, its melds at the bench). Never on Android (the Play shop
+## decides there, and one that failed to start hands nothing out). With the iPhone shop switched on (shop.gd IOS_SHOP, `--iosshop=1`)
+## the shop decides again, as built, even if the App Store did not answer. `--shop=fake`: the stand-in shop is open, so as before.
+##   For a check from the editor: `--asapp=iOS` (or Windows, Android) plays this run as an exported app on that system;
+## `--freeowners=0` (or 1) for a run over the switch.
+static var FREE_WITHOUT_SHOP := true
+static var _free = null
+static var _as_app = null
+
+
+## The switch, as this run has it.
+static func free_on() -> bool:
+	if _free == null:
+		_free = FREE_WITHOUT_SHOP
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--freeowners="):
+				_free = a.split("=", true, 1)[1] == "1"
+	return bool(_free)
+
+
+## The system this run is an exported app on ("" in the editor), or the one `--asapp=` plays.
+static func app_os() -> String:
+	if _as_app == null:
+		_as_app = OS.get_name() if OS.has_feature("template") else ""
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--asapp="):
+				_as_app = a.split("=", true, 1)[1]
+	return str(_as_app)
+
+
+## Whether every hero counts bought here: the switch on, an exported app on iOS or Windows, no shop open, and not the iPhone shop
+## switched on.
+static func all_free(shop) -> bool:
+	if not free_on() or not on():
+		return false
+	if not app_os() in ["iOS", "Windows"]:
+		return false
+	if shop != null and (bool(shop.get("on")) or bool(shop.get("ios"))):
+		return false
+	return true
 
 
 ## The words this player owns a hero for (switch on), in the table's order.

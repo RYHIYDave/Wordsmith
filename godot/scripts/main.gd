@@ -5516,6 +5516,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE IPHONE COUNTS EVERY PAID HERO BOUGHT UNTIL ITS SHOP GOES ON: check_iphone_owners.gd, no `--shop=fake`; class_words.gd
+	# FREE_WITHOUT_SHOP)
+	if _arg("only") == "iphoneowners":
+		await preload("res://scripts/check_iphone_owners.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE NEW SOUND BATCH: check_new_sounds.gd; with --newsounds=1, or 0 for the switch off, and --place=<floor>)
 	if _arg("only") == "unstoppablefilm":
 		await preload("res://scripts/film_unstoppable.gd").new().run(self, hero, dir)
