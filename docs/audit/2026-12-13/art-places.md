@@ -261,3 +261,129 @@ xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --on
 Runs made for this report: the full tour in two halves (28 + 25 places, about 45 minutes each), the towns' walk, the quick pass
 over all 50 floors and layings (exits and memory), the memory by holder (floors 1, 2, 3, 4, 7, 9, 11, 13), and the four checks
 above. `tour_lines.txt` is the tour's one line a place.
+
+---
+
+## 7. SECOND PASS (the dispatcher's five asks)
+
+### 7.1 The peak of pictures through every boss's whole fight
+
+How: each boss fought by the game's own profile player (`check_boss_profile.gd _fight`: the good player, a Warrior of his floor's
+test heroes, BOSS_FEAR as today; that tool clears the rest of his floor before the fight), up to 150 s, ONE BOSS A RUN (in one run
+the floor before's figures stay in hand: the Fleshmancer's fight after the Amalgamation's began at 1,032 MB, so runs that share a
+process were thrown away). Every frame: Godot's texture memory, and each figure's sheets in hand (width × height × 4).
+`godot/scripts/check_audit_peak.gd`, `--only=auditpeak --peak=<kind>`; every line in `art-places/boss_peaks.log`.
+
+| Floor | Boss | Fight | Texture memory at its worst | Boss's own sheets in hand at most (whole file) | In hand at the worst moment |
+|---|---|---|---:|---|---|
+| 7 | Carrion Queen | 33 s, won | **3,767 MB** (11 s in) | 182 sheets, 2,542 MB (all of her) | queen 182 (2,542 MB), crawler 3, vulture 2 |
+| 3 | Chained One | 54 s, won | **2,293 MB** (35 s) | chained 38 (566 MB), chained1 36 (544), chained2 23 (352) | chained 566 MB + chained1 544 MB |
+| 20 | Moth | 90 s, won | **1,690 MB** (38 s) | 100 of 667 sheets, 1,118 MB (7,478 MB whole) | moth 73 sheets, 830 MB |
+| 9 | Hollow Stag | 51 s, won | 1,390 MB (3 s) | 34, 511 MB | stag 511 MB, deer, wolf, minifm, cultists |
+| 9 side | Mist Wolf | 18 s, won | 1,293 MB (3 s) | 30, 456 MB | mistwolf 13 sheets 198 MB, floor 9's others |
+| 13 | Scraper and Quill | 43 s, won | 1,198 MB (12 s) | scraper 29 (430 MB), quill 17 (262) | both, 692 MB, carter, fieldhands |
+| 15 | Censor | 51 s, won | 1,128 MB (3 s) | 45, 663 MB | censor 663 MB, scribes, inkling |
+| 4 | Amalgamation | 80 s, won | 1,035 MB (50 s) | 33, 491 MB | amalgam 491 MB |
+| 8 | Cantor | 61 s, won | 1,019 MB (3 s) | 37, 532 MB | cantor 532 MB |
+| 6 | Unfinished (drawn from `unfinished2`) | 88 s, won | 974 MB (79 s) | 61 of 173 sheets, 540 MB (1,811 MB whole) | unfinished 59 sheets, 521 MB |
+| 9 side | Troll Chieftain (drawn from `warchief8`) | 44 s, won | 840 MB (10 s) | 17 of 41 sheets, 205 MB (436 MB whole) | warchief 7 sheets 81 MB, floor 9's others |
+| 17 | Prince | 37 s, won | 806 MB (3 s) | 8, 115 MB | prince, footman, 12 dancers (2 sheets each) |
+| 19 | King | 150 s, not won | 769 MB (3 s) | 19, 288 MB | gking 288 MB, guards |
+| 2 | Headsman | 22 s, won | 766 MB (24 s) | 18, 264 MB | headsman 264 MB |
+| 12 | Rat King | 77 s, won | 729 MB (3 s) | 22, 328 MB | ratking 313 MB |
+| 11 | Crier | 62 s, won | 666 MB (3 s) | 21, 314 MB | crier 314 MB |
+| 10 | Drowned Eye | 150 s, not won | 542 MB (90 s) | (the colossus's own pictures, not a figure's) | — |
+| 5 | Fleshmancer | 23 s, won | 499 MB (9 s) | 10, 144 MB | fleshmancer 144 MB, minifm |
+| 16 | Princess | 34 s, won | 484 MB (3 s) | 8, 117 MB | princess, guards |
+| 18 | Queen of the Gallery | 47 s, won | 431 MB (3 s) | 6, 88 MB | gqueen, reflections, guards |
+| 1 | Warden | 30 s, won | 402 MB (33 s) | 2, 30 MB | warden |
+| 14 | Physician | 39 s, won | 396 MB (3 s) | 9, 130 MB | physician |
+| final | Warped Wordsmith | 117 s, won | 253 MB (75 s) | 7 of 77 sheets, 79 MB (598 MB whole) | wsboss 79 MB |
+
+The four held a move at a time, at their worst moment: **the Moth 1,118 MB** (100 of her 667 sheets; the most of any boss after the
+Queen), **the Unfinished 540 MB** (61 of 173), **the Chieftain 205 MB** (17 of 41), **the Warped Wordsmith 79 MB** (7 of 77).
+**Floor 3: chained and chained1 are in hand together (1,111 MB) at the worst moment; all three (chained, chained1, chained2) were
+never in hand together in any of the fight's 1,760 frames.**
+
+### 7.2 Every floor's worst moment
+
+Two measures: the fight alone (7.1: the rest of the floor cleared), and the boss's hall with the whole floor present (section 2a's
+pass: the boss live for 3 s, then his way out opened; `exits_and_memory.tsv`). The worse of the two is the floor's.
+
+| Floor | Fight alone | Whole floor at his hall | Worst | Figures in hand together then | Over 1 GB | Over 1.5 GB |
+|---|---:|---:|---:|---|:-:|:-:|
+| 1 | 402 | 430 | 430 MB | warden, stairwell film (153 MB) | | |
+| 2 | 766 | 845 | 845 MB | headsman 264, stairwell film 131 | | |
+| 3 | **2,293** | 1,701 | **2,293 MB** | chained 566 + chained1 544 | ● | ● |
+| 4 | 1,035 | 1,038 | 1,038 MB | amalgam 491 | ● | |
+| 5 | 499 | 523 | 523 MB | fleshmancer 144 | | |
+| 6 | 974 | 619 | 974 MB | unfinished 521 | | |
+| 7 | 3,767 | **3,814** | **3,814 MB** | queen 2,542 | ● | ● |
+| 8 | 1,019 | 1,072 | 1,072 MB | cantor 532 | ● | |
+| 9 | 1,390 | 1,422 | 1,422 MB | stag 511 (mistwolf 456 in her lair: 1,293) | ● | |
+| 10 | 542 | 390 | 542 MB | (colossus) | | |
+| 11 | 666 | 734 | 734 MB | crier 314 | | |
+| 12 | 729 | 746 | 746 MB | ratking 313 | | |
+| 13 | 1,198 | 1,266 | 1,266 MB | scraper 430 + quill 262 | ● | |
+| 14 | 396 | 453 | 453 MB | physician 130 | | |
+| 15 | 1,128 | 1,164 | 1,164 MB | censor 663 | ● | |
+| 16 | 484 | 505 | 505 MB | princess 117 | | |
+| 17 | 806 | 842 | 842 MB | prince 115, 12 dancers | | |
+| 18 | 431 | 403 | 431 MB | gqueen 88 | | |
+| 19 | 769 | 972 | 972 MB | gking 288 | | |
+| 20 | **1,690** | 718 | **1,690 MB** | moth 830 (1,118 at her most) | ● | ● |
+| Shaft | 253 | — | 253 MB | wsboss 79 | | |
+
+Over 1.5 GB: floors 7, 3 and 20. Over 1 GB: those and 4, 8, 9, 13, 15. (Godot's count is the whole of its texture memory: the
+hero's 46 MB, the HUD, the screen's own buffers and the place's pictures with the figures; all measured on a desktop's GL, section 5.)
+
+### 7.3 The stairwell films of floors 1 and 2: how to cut them, with no new art (not done)
+
+What they are: each laying's stairwell sheet holds FIVE whole films, one for each place the stairs may open (the boss's fall picks one,
+`stairs.gd stair_for`), about 98 pictures each at 30 fps (3.3 s), the five films' pictures packed together over the sheet's whole
+height (`<place>_stair_pics.json`: 482 pictures on floor 1, 484 on floor 2). One film's own pictures weigh 29 MB (floor 1) and 25 MB
+(floor 2) loaded; the whole sheet 161 MB (floors 1 `v4`, `v4_n1`), 158 MB (`v4_n3`), 138 MB (floor 2 `v3`, `_n1`, `_n2`) and
+112 MB (`_n3`, four films). And the sheet stays in hand after the film has played (`stairs.gd` keeps `_film_sheet`; the still that is
+shown after is the look's own sheet).
+How, with the pictures as they are:
+1. Re-pack each laying's sheet as one sheet a film (`<place>_stair_<k>.png` and its own pics list), cut from today's sheet by the
+   rectangles its pics list already gives: each film about 4096 × 1,900 px (29 MB) on floor 1 and 4096 × 1,650 (25 MB) on floor 2,
+   every sheet well under 4,096 tall (a short script over the pics list; nothing redrawn).
+2. `stairs.gd` loads only the opened place's sheet (`_film = all[opened]`, its index already known as the boss falls).
+3. Let go of the sheet when the film ends (where `_film_node` is freed today).
+What it saves: the film's moment from 161 MB to 29 MB on floor 1 (132 MB less) and from 138 MB to 25 MB on floor 2 (113 MB less);
+after the film's 3.3 s, all of it. On disk, about the same as today (the same pictures in five files). And no sheet taller than
+4,096 px, the limit many phones' graphics have.
+
+### 7.4 Floor 7 measured again once `fix/queen-memory` is pushed
+
+Waiting on the dispatcher's word that the branch is pushed. To run: `--only=auditpeak --peak=queen` and
+`--only=auditplaces --apshots=quick --aptex=1 --ap=floor7v3,floor7v3_n1,floor7v3_n2,floor7v3_n3` on that branch.
+
+### 7.5 Leaving the unused looks out of the phone build by the export filter alone
+
+Yes, with two corrections to "the folders": nothing deleted, but not whole folders.
+- **Safe:** every unused look in `assets/looks` (the old camp, floors 1, 1v2, 2, 3, 3v3, 4, 4v3, 5, 5v3, 6, 7, 7v2, 8, 8v2, 10, 10v2,
+  19, and the five `_preview` pictures), **except `floor2_nightsky.png`**, which floor 2 still draws (`look.gd` names it by itself):
+  the `floor2_*` patterns must list floor 2's other files by name.
+- **In the old floor folders, everything but `layout.json`:** the game tests that `assets/floor<N>/layout.json` exists to know a
+  floor exists (`main.gd has_floor`, used by the title's level select, the town's gates to floors 6 and 11, `go_down`, "the way home
+  is open", `city_stair.gd`), and `assets/camp/layout.json` to know the camp is his town (`main.gd home_place`). Their `ground.png`,
+  `ground.json`, `monsters.json`, `boss.json`, `holds.json` and `land.json` are never read by the game.
+- The filter, checked file by file (`tools/audit/places_export_filter.py`): 119 patterns; they match every unused look and nothing the
+  game uses or tests. In the app it saves **54.8 MB** (the 63.5 MB of section 2a less the `layout.json` files kept). The exact line is
+  `art-places/export_filter.txt`; it goes after the presets' own `*_check.json, assets/words/check.json` in all three presets of
+  `godot/export_presets.cfg`. The pattern form follows the presets' own (`assets/words/check.json`); one export, its pack listed,
+  would confirm the files are gone.
+- Checks that still load the old files (desktop only; the phone build never runs them): `check_boss_hit`, `check_breach`,
+  `check_breach_floor`, `check_cell_row`, `check_cell_row_floor`, `check_city_town`, `check_glows`, `check_longer`,
+  `check_open_rooms`, `check_pay_held`, `check_quarry_big`, `check_quest_guard`, `check_songbird_signs`, `check_speed`,
+  `check_store` (each names an old laying, or turns a switch off for a run, which lays the old files). They run from the project
+  and are untouched by an export filter.
+
+### 7.6 The grey wall blocks of floor 17 and the keep's walls of floor 19 (asked earlier; answered in 2c)
+
+Is floor 17's "flat grey wall tops" the same thing as the grey see-through blocks over the Prince's hall? **Nearly: both are the
+Masque's walls drawn as plain flat grey bodies; seen from a distance they are the opaque grey tops, cut away near the hero they are
+the see-through grey slab, and the light square notches in that slab are a fault of their own. Floor 19's is the other fault, the
+black stepped blocks left where walls are cut (floor 2's kind), not grey tops.**

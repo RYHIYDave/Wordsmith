@@ -5138,6 +5138,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (LAUNCH AUDIT, THE PLACES, SECOND PASS: the peak of pictures through each boss's fight, check_audit_peak.gd; nothing else runs it)
+	if _arg("only") == "auditpeak":
+		await load("res://scripts/check_audit_peak.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (LAUNCH AUDIT, THE PLACES: the report branch's own pictures, check_audit_places.gd; nothing else runs it)
 	if _arg("only") == "auditplaces":
 		await load("res://scripts/check_audit_places.gd").new().run(self, hero, dir)
