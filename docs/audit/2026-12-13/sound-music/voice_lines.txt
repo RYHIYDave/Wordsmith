@@ -1,0 +1,52 @@
+warden	slam	On your knees!	2 takes	OK
+warden	lockdown	On your knees!	2 takes	OK
+warden	bolts	Back to your cell!	2 takes	OK
+headsman	h2:flurry	Hold still.	2 takes	OK
+headsman	h2:wheel	Heads will roll.	2 takes	OK
+headsman	h2:vault	The block awaits.	2 takes	OK
+chained	hook	Mine! MINE!	2 takes	OK
+chained	whirl	Round... round... ROUND!	2 takes	OK
+chained	ball	Mmmph... FREE!	2 takes	OK
+amalgam	floorArms	All our hands.	2 takes	OK
+amalgam	swarm	Fly, brothers.	2 takes	OK
+amalgam	am:rain	Fly, brothers.	2 takes	OK
+amalgam	devour	Be one of us.	2 takes	OK
+amalgam	burst	We break. We mend.	2 takes	OK
+fleshmancer	shards	Bone remembers how to cut.	2 takes	OK
+fleshmancer	rings	Stay in the circle.	2 takes	OK
+fleshmancer	raise	Rise. Serve.	2 takes	OK
+fleshmancer	fire	Burn, and be useful.	2 takes	OK
+fleshmancer	fm:shards	Bone remembers how to cut.	2 takes	OK
+fleshmancer	fm:rings	Stay in the circle.	2 takes	OK
+fleshmancer	fm:fire	Burn, and be useful.	2 takes	OK
+unfinished	unfinished:hurl	Catch.	2 takes	OK
+unfinished	unfinished:stomp	Be still. Be stone.	2 takes	OK
+unfinished	unfinished:rockslide	The mountain falls with me.	2 takes	OK
+unfinished	unfinished:tear	Tear me free!	2 takes	OK
+unfinished	unfinished:hurlWall	Catch.	2 takes	OK
+unfinished	unfinished:stompWall	Be still. Be stone.	2 takes	OK
+unfinished	unfinished:rockslideWall	The mountain falls with me.	2 takes	OK
+cantor	cantor:shout	LISTEN!	2 takes	OK
+cantor	cantor:copies	My choir, sing!	2 takes	OK
+cantor	cantor:rockfall	Let the stones sing.	2 takes	OK
+eye	eye:sweep	I see you.	2 takes	OK
+eye	eye:call	Rise, my drowned.	2 takes	OK
+eye	eye:surface	Come up for air.	2 takes	OK
+eye	eye:spew	Drink deep.	2 takes	OK
+ratking	ratking:words	Hear ye! Hear ye!	2 takes	OK
+ratking	ratking:roll	Who's there? Who's there?	2 takes	OK
+ratking	ratking:unknot	A hundred teeth!	2 takes	OK
+physician	physician:draw	A little blood, for the tests.	2 takes	OK
+physician	physician:tonic	Take your medicine.	2 takes	OK
+physician	physician:rounds	Rounds, everyone!	2 takes	OK
+prince	prince:masks	Who am I tonight?	2 takes	OK
+prince	prince:dance	May I have this dance?	2 takes	OK
+prince	prince:midnight	The clock strikes twelve!	2 takes	OK
+gqueen	gqueen:glass	Where am I now?	2 takes	OK
+gqueen	gqueen:reflect	So many of you. One fairest.	2 takes	OK
+gqueen	gqueen:shatter	Break!	2 takes	OK
+gqueen	gqueen:ring	Look at me. All of me.	2 takes	OK
+gking	gking:charge	Make way for the King!	2 takes	OK
+gking	gking:decree	By royal decree!	2 takes	OK
+gking	gking:weight	Heavy is the crown.	2 takes	OK
+gking	gking:curtains	See what I have done.	2 takes	OK

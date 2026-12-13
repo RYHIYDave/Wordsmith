@@ -1,0 +1,271 @@
+# Launch audit, 13 Dec 2026: SOUND AND MUSIC
+
+His words, 13 Dec 2026: “Weak things, missing assets, missing items, missing sounds, missing music, bad mechanics, bad
+animations, inconsistent framerates. What else would make for a bad launch?” and “I know we're missing some music”.
+
+This part covers the Godot game (godot/, base origin/main 88f6d436) with tonight's 53 class melds (build/class-melds) treated as
+in the game. Nothing in the game was changed. Every number below was measured or counted on this branch; the commands are in
+part 5. The data files beside this report are in `docs/audit/2026-12-13/sound-music/`.
+
+Grades: BLOCKER (a store would reject it, or it crashes, loses a save, stops progress, or looks broken to every player in the
+first hour) / BAD (most players would notice and think less of the game) / WEAK (below the game's own best; some would notice) /
+POLISH. Fix size: S under an hour, M a few hours, L a day or more. Needs: Build, Art, Sound, Words, his decision, him.
+
+---
+
+## 1. THE TEN WORST
+
+| # | What is wrong | Grade | Fix | Needs |
+|---|---|---|---|---|
+| 1 | **Floors 16 to 20 (the High City) play no music at all, and no place sounds either.** Five whole floors, their bosses, and every endless level that lands on them, are silent but for blows and footsteps. (Known that the music is missing; measured: nothing plays.) | BAD | L | Sound (10 pieces of music), his decision |
+| 2 | **Most of what the heroes and the town's people "say" is silent.** 1,216 of the 1,276 recorded line files are 0.05 s of pure silence. The text slip comes up, no voice. The Brawler and all four town people (armourer, mystic, wordsmith, stranger) have no line that makes a sound; the others have 8 to 16 lines of 200 or more. | BAD | M | Sound (remake the files), his decision (made voices or real ones) |
+| 3 | **The Shaft's Rim, endless mode's town, has no music.** The only sound there is a brazier's pop when he stands beside one. The endless mode's big opening splash ("ENDLESS falls onto the top of the shaft with its whole weight") is silent too. | BAD | M | Sound (1 piece of music, a few effects), Build (wire) |
+| 4 | **Where the sounds and the songs came from, and the right to sell them in a game, is not written down.** The 11 songs and the title theme were made by him in Suno; the 28 newest sounds and every real voice by ElevenLabs; the first twelve batches (about 950 files) say only "the same chain as the combat sounds". No plan, licence or terms are recorded anywhere in the repo. | BAD (a takedown risk after launch) | S | him (say which Suno and ElevenLabs plans they were made on), Sound (write it down) |
+| 5 | **No boss has music of its own, and nothing marks the big moments.** Every boss fight plays its floor's ordinary fight loop; a boss's fall, the hero's death, the last floor beaten and endless opening have no sting or change of music. | WEAK | L | his decision, Sound |
+| 6 | **Hundreds of melds make no sound of their own.** The rules of the 302 designed melds, the city's, the High City's, the redone ones and the floor 1 to 10 ones (9 files, about 7,000 lines) have not one sound call; only the 8 melds of the twelfth batch, the reaping creatures and 22 of tonight's 53 class melds sound, and every class meld sound is borrowed from another thing. | WEAK | L | Sound, Build |
+| 7 | **The title theme is still the stand-in.** It went in on 6 Nov 2026 as "a stand-in until he picks the final take" (his “Throw it in for now”); no later word replaces it, and it is also the Twisted Wordsmith's fight music. | WEAK | S to L | his decision |
+| 8 | **Many monsters attack with the wrong sound.** Anything with no attack sound of its own plays the skeletons' bone rattle (`atkBones`): the Warden, the Headsman, the Dust Devil, the Mute Hound, the Hushed Reaper, Patient, Gardener and Groom, the Silent Order, Hush, the Silent Scribe and more (table 2.4). Bosses with no roar of their own share one `boss_roar`. | WEAK | M | Sound, Build |
+| 9 | **Two floors' walking music loops very short.** Floor 13's walk goes round every 40 s and floor 12's every 46 s (the others 49 to 80 s); his words of 14 Nov 2026: “there is a lot of repetition in the audio”. The heroes' rare hurt lines have only two takes each and come back every 25 s or so in a long fight. | WEAK | M | Sound |
+| 10 | **Sounds can cut each other off.** All effects and all voices share 12 players taken in turn, with no priority: the 13th sound started stops whichever one is oldest, a boss's spoken line or a death cry included. Measured in a crowded fight below (2.7). | WEAK | S | Build |
+
+Outside my area, tripped over (one line each): `godot/scripts/class_words.gd` has no Momentum stagger any more, so the README's
+"`stagger_hit` wired" is stale (Build, docs); the Swamp Colossus has 18 recorded sounds never played (Build, if he is to be in
+the game).
+
+---
+
+## 2. EVERY FINDING
+
+### 2.1 Music: what plays where
+
+Measured in the game (`--only=auditsound --part=places`, each place entered and the music player read: data
+`places.txt`) and from `godot/scripts/music.gd`, `godot/assets/music/music.json` and `godot/scripts/main.gd` `_music_place`.
+
+| Place or moment | What plays | File | Verdict |
+|---|---|---|---|
+| Start screen, and the hero cards on it | the title theme, at 0.8 | music_title.ogg | its own (a stand-in, finding M3) |
+| The prison town | the town's walk | music_town_walk_long.ogg | own |
+| Floors 1 to 10 | each its walk, its fight on top in a fight | music_fN_walk_long.ogg, music_fN_fight_long.ogg | own |
+| The Vellum camp (the city town, floors 11 to 15) | the Vellum song | music_vellum_walk.ogg | own |
+| Floors 11 to 15 | each its walk and fight | music_fN_walk.ogg, music_fN_fight.ogg | own |
+| **Floors 16 to 20** | **nothing** (measured: walk none, fight none, on each of the five) | none | **missing** (M1) |
+| **The Shaft's Rim (endless town)** | **nothing** (measured) | none | **missing** (M2) |
+| Endless levels | the music of the floor the level is made from | as the floor | own; silent when the level is a floor 16 to 20 |
+| The strongholds and their waves | the floor's fight | as the floor | shared with the floor |
+| Every boss fight (Warden to the King) | the floor's own fight loop | as the floor | borrowed: no boss music (M4) |
+| The Twisted Wordsmith (the bottom of the shaft) | the title theme, at the level music's 0.6 | music_title.ogg | borrowed, his choice of 14 Nov 2026 (“i want to use the main theme for the fight with the twisted wordsmith”) |
+| A boss's fall | his death roar; the fight loop fades out 4 s after the last enemy | — | no sting (M4) |
+| The hero's death, YOU DIED / YOU FELL | his cry and `death`; the music goes on as it was | — | no sting (M4) |
+| Level up | `level_up` (an effect) | — | no music needed |
+| The shop, the hero cards bought in game | whatever the place plays | — | fine |
+| The endless opening splash ("ENDLESS", "THE WAY GOES ON") | nothing, music or effect (`endless_splash.gd` declares `sfx` and never uses it) | — | **silent** (S9) |
+| An ending after floor 20 | there is none: endless opens | — | (not mine) |
+
+| # | Finding | Evidence | Grade | Fix | Needs |
+|---|---|---|---|---|---|
+| M1 | Floors 16 to 20 have no music: `music.json` has places town, f1 to f15, final, vellum; `level_music` with a place not in the table stops all music (music.gd 75 to 86). | places.txt: floor16 to floor20 "walk none fight none" | BAD | L | Sound, his decision |
+| M2 | The Shaft's Rim has no music: `_music_place` gives "f0" for "rim" (main.gd `_music_place`, `depth_of("rim")` is 0), not in the table. | places.txt: rim "walk none fight none" | BAD | M | Sound, Build (one line in `_music_place`) |
+| M3 | The title theme is the stand-in of 6 Nov 2026 (assets/sound/README.md line 21: "a stand-in until he picks the final take"). | no later record of a final take in the READMEs | WEAK | S (keep) to L | his decision |
+| M4 | No boss music, no stings for a boss's fall, the hero's death, or endless opening. `music.gd` knows only walk, fight, title and `final`. | music.gd, music.json | WEAK | L | his decision, Sound |
+| M5 | Floor 13's walk loop is 40.1 s, floor 12's 45.6 s; the rest 49 to 80 s (music_tracks.tsv). | music_tracks.tsv | WEAK | M | Sound |
+| M6 | Floor 3's walk is 6 dB louder just after its loop point than just before it (-26.6 dB then -20.3 dB, 0.25 s each side); floor 2's and floor 8's walks jump 3 to 3.6 dB. May be the music itself (its main part coming back), but it is heard every time round. | music_tracks.tsv `lvl_before_db`, `lvl_after_db` | POLISH | S | Sound (listen) |
+| M7 | Silence at the head of floor 5's walk 0.79 s, floor 14's 0.40 s, floors 8 and 9's 0.17 s. Each walk is faded up over 0.6 s, so it is heard late, not cut. | music_tracks.tsv `head_silence_s` | POLISH | S | Sound |
+
+#### The music still to make, piece by piece
+
+Lengths to match the others: the floors' walk files are 48 to 139 s (median 93 s), their loops 40 to 80 s (median 58 s); the
+fight files 39 to 75 s (median 53 s), each from its start; the towns' songs 121 s and 153 s with 65 s and 70 s loops. Each walk
+opens with its song's intro (his words, 22 Nov 2026: “I want the intros in there when you load into a level”).
+
+| Piece | For | Length to match |
+|---|---|---|
+| 1 to 5 | Walk, floors 16, 17, 18, 19, 20 (the Swan Gardens, the masked ball, the Queen's hall, the King's armoury floor, the Hush's last floor) | about 90 s each, the loop about 60 s |
+| 6 to 10 | Fight, floors 16 to 20 | about 50 to 60 s each, a loop from its start, a first big hit early (its "fight in at") |
+| 11 | The Shaft's Rim, endless town | about 120 to 150 s, the loop about 65 to 70 s, as the town and the Vellum song |
+| 12 (his decision) | A boss theme, or one per act | about 60 to 75 s loop |
+| 13 (his decision) | Stings: a boss falls, the hero dies, endless opens | 3 to 8 s each |
+| 14 (his decision) | The final title theme, if the stand-in is to be replaced | as now, 162 s with a 68 s loop |
+| (optional) | Floors 12 and 13's walks made longer | to about 60 s loops |
+
+### 2.2 Sounds asked for and the files on disk
+
+Counted by `tools/audit/sound-music/` (every literal sound name in the game's 327 scripts that are not checks or films, every
+name the code builds: a family + `_aggro`/`_hurt`/`_death`, a boss + `_roar`/`_hurt`/`_death`, a hero + his cries, `meld_` + a
+meld, `amb_fN`, `colossus_` + a beat), against the 455 names (1,063 files) in `godot/assets/sound`.
+
+**Asked for, no file (silent):**
+
+| # | Sound | Where | What is silent | Grade | Fix | Needs |
+|---|---|---|---|---|---|---|
+| A1 | `quake` | act1/foreman.gd 363, the Quarry Foreman's "prise" | the ground's shudder under his slab; only `hit` plays | WEAK | S | Sound (or Build: an existing rumble, `f1_stone`) |
+| A2 | `rshade` (as an attack) | monster.gd ATK `"rshade": "rshade"` | nothing today: the Rime Shade attacks only by its breath (act3/rshade.gd, `frost`), never by `_blow`; silent by design (docs/sound/new_batch_list.md 39) | POLISH | S | Build (tidy) |
+
+No other name the game plays is missing a file: `sfx.play` with an unknown name does nothing and says nothing (sfx.gd `play`:
+`if takes.is_empty(): return`), so a typo would be silent; none was found.
+
+**Files never played** (53 names, 106 files, 3.98 MB in the app; list in `files_never_played.txt`):
+
+| Group | Names | Why (docs/sound/new_batch_list.md 39 and the READMEs) |
+|---|---|---|
+| The old floor scenes | `f1_candles`, `f1_rats`, `f2_bell`, `f2_gibbet`, `f2_ravens`, `f3_ball`, `f3_bars`, `f4_bones`, `f4_wall`, `f5_rift`, `f5_roof`, `f11_pigeons`, `f12_surge`, `f13_whirl`, `f14_screen`, `f15_chandelier`, `singing_stones`, `skylight`, `trophy_hang`, `cage_down` | scenes of the web game not made in Godot |
+| The Swamp Colossus's parts | 18 `colossus_*` (bile_pool, bile_splash, boil, death_burst/melt/seize/sink, eye_slam, gaze_beam/charge, glow, grip, lunge, pillar_kindle, retch, rise, slime, smash) | "no longer played" (his set moves are whole files) |
+| No thing in Godot to play them | `familiar`, `familiarShot`, `owl_hoot`, `owl_ruffle`, `break_bone`, `mortar` | no familiar, no owl, only barrels and urns break; `mortar` could be the Tinkerer's Contraption's |
+| Voices with no monster | `flesh_aggro/_hurt/_death`, `palimpsest_roar/_hurt/_death` | the Fleshmancer's minions use the common sounds; the Palimpsest has no BOSS_VOICE |
+| Places not on | `amb_camp`, `amb_hall` | the castle hall is off; the camp has the breeze |
+| Made 12 Dec, nothing to play it | `stagger_hit` | README line 640 says it is wired in class_words.gd; it is not (no Momentum stagger there now). Tonight's Trample class meld plays it. |
+
+Also never played: the 88 old retro boss line files in `godot/assets/voices/*.ogg` (0.65 MB): every kind in them has its real
+voice in `voices/real`, which `monsters.gd voices()` lays over them; 28 of them are 0.05 s of silence anyway.
+
+| # | Finding | Grade | Fix | Needs |
+|---|---|---|---|---|
+| A3 | 3.98 MB of sound files and 0.65 MB of voices go into the app and are never played (above). | POLISH | S | Build (leave out of the export) |
+
+**Played, but a stand-in or shared where the thing deserves its own:**
+
+| # | What | Evidence | Grade | Fix | Needs |
+|---|---|---|---|---|---|
+| A4 | The skeletons' `atkBones` is the attack sound of every kind not in monster.gd ATK (table 2.4). | monster.gd 1081 `ATK.get(kind, "atkBones")`; runs: 2.4 | WEAK | M | Sound, Build |
+| A5 | `boss_roar` is the roar (wake, death, big moves) of every boss without a voice of his own: the Warden, the Headsman, the Fleshmancer, the Physician, the Cantor, the Keybearers, the Troll Chieftain, the Mist Wolf, the Twisted Wordsmith and others (table 2.4). By design in 2026 Nov ("the common roar", new_batch_list.md 35). | runs: 2.4 | WEAK | M | Sound, his decision |
+| A6 | Every gear drop is silent and every gear pick-up is the same `pickup` (or `equip`), whatever its rarity; only a unique plays `rare`. | loot.gd 1296, 1803, 1808 | WEAK | S | Sound, Build |
+| A7 | The class melds' sounds are all borrowed (`smoke_puff`, `explode`, `thunder`, `frost`, `chain_snap` ...; class_melds_rules.gd `sound()`: "A sound already in the game"). | build/class-melds | WEAK | M | Sound |
+| A8 | Footsteps by ground stop at floor 18: town, camp, the Rim, floors 1 to 5, 11 to 15, 19 and 20 are all `step_stone` (hero.gd STEP_GROUND), the city's fields and sewers (floors 12, 13) included. | hero.gd 911 | POLISH | S | Build |
+
+### 2.3 Every event that should sound: which are silent
+
+From the code (each event's handler read for a sound call) and the runs of 2.4. "Silent" means no sound call on that path.
+
+| # | Event | What plays | Grade | Fix | Needs |
+|---|---|---|---|---|---|
+| S1 | The heroes' kill lines, arrival lines, cave-in lines; the town people's lines | the slip shows; the voice file is silence for 1,216 of 1,276 (2.6) | BAD | M | Sound |
+| S2 | Floors 5, 9, 11, 12, 13, 15 and 16 to 20, and the final arena: no place sounds now and then | sfx.gd AMBIENT_FLOORS has only floors 1, 2, 3, 4, 6, 7, 8, 10, 14 (his rule: no constant sound but the music) | WEAK (16 to 20: part of 1) | M | Sound |
+| S3 | A meld's own twist (its extra blast, chain, cloud) for the 302 + city + High City + redone + floor 1 to 10 melds | 0 sound calls in melds46_rules.gd (925 lines), melds52.gd (463), melds52_rules.gd (1,468), meldscity_rules.gd (1,115), meldscity2_rules.gd (866), meldshigh_rules.gd (478), meldsredo_rules.gd (682), meldsredo2.gd (414), meldsredo3.gd (418); the hero's move still makes its own sound | WEAK | L | Sound, Build |
+| S4 | 31 of tonight's 53 class melds have no sound call near them in class_melds_rules.gd (the nearest meld named above each `sound()`; list in `class_melds_sounds.txt`). Many are steady effects (more Might in the smoke), which need none. | build/class-melds | POLISH | M | Sound |
+| S5 | A monster staggered (Smash, Heavy's cracks, 40 meld calls of `stagger_from`) | monster.gd `stagger_from`: no sound | POLISH | S | Build (`stagger_hit` exists) |
+| S6 | The inventory screen's own presses: a slot picked, yes and no, close, an attribute point, a talent undone, the Lexicon | inventory.gd `_press` plays only `page_turn` and `talent_take`; sounds come only where gear, gold or a word changes hands (loot.gd) | WEAK | S | Build |
+| S7 | "Your bag is full" | loot.gd 1810: a message, no sound | POLISH | S | Build |
+| S8 | The app's opening splash and the rune bag | splash.gd, rune_bag.gd: no sound calls | POLISH | S | Sound, his decision |
+| S9 | The endless opening splash: the shaft's storeys waking with a flash and a kick, ENDLESS falling | endless_splash.gd 55 `var sfx`, never used | BAD (part of 3) | S | Sound, Build |
+| S10 | Monsters' footsteps | none anywhere (no `step` sound in monster.gd) | POLISH | M | his decision |
+
+Checked and sounding (2.4 and the code): each hero's attack shouts, grunts, rare lines and death cry (all six heroes have their
+7 cries, 2 takes each); his hits, crits, the hero's fall; footsteps; the roll; level up; gold, words, potions, orbs, gear taken;
+the vendors' buy and the stranger's coin; doors, gates, sealed doors; traps (darts, plate, spikes); barrels and urns breaking,
+chests; waypoints and portals; the burn and the furnace's crank; quest pieces (quest610, quest1115, quest1620 each 7 or 8 sound
+calls); the town people at work (anvil, crystal, rune writing, coin); the title's and pause panel's clicks; the ad revive's three;
+the hero bought and the store's blip; the bench.
+
+### 2.4 Every kind of monster and boss: what it really plays
+
+<<FOES>>
+
+### 2.5 Quality of every file
+
+All 2,622 audio files measured (`every_audio_file.tsv`; summary `summary.txt`): length, whole RMS, the level of only their
+sounding parts ("active", above -50 dBFS), peak, samples at full scale, silence before the first sound, the last 20 ms.
+
+| Group | Files | Format | Active level (median, range) | Notes |
+|---|---|---|---|---|
+| Effects, assets/sound | 1,063 | MP3, 48 kHz, mono, all | -18.2 dB (-34.1 to -11.7) | on the -18 dB aim; every name has 2 or more takes |
+| Music | 33 | Ogg Vorbis, 48 kHz, stereo | -21.4 dB (-23.1 to -18.4) | no clipping; peaks -4.6 to -10.3 dB |
+| Boss lines, real voices | 126 | Ogg, 44.1 kHz, mono | -18.6 dB (-23.9 to -14.7) | none beyond 6 dB of the rest |
+| The Twisted Wordsmith's lines | 36 | Ogg, 44.1 kHz, mono | -18.6 dB | one take 6 dB quiet (`avalanche_2`) |
+| Hero lines | 1,252 | Ogg, 24 kHz, mono | the 60 with sound: -18.1 to -25.3 dB | **1,192 are silence** |
+| Town lines | 24 | Ogg, 24 kHz, mono | — | **all 24 are silence** |
+| Old boss lines (unused) | 88 | Ogg, 24 kHz, mono | -22.1 dB | 28 are silence |
+
+| # | Finding | Evidence | Grade | Fix | Needs |
+|---|---|---|---|---|---|
+| Q1 | 1,216 voice files are 0.05 s of digital silence (3,455 bytes each, every sample 0): Brawler 206 of 206, Warrior 210 of 222, Mage 201 of 214, Ranger 195 of 206, Tinkerer 192 of 200, Warlock 188 of 204, the town's 24 of 24. The lines with sound are the same few for all (“End of the line.”, “Done and dusted.”, “Tapped out.”, “Too late.”, “Silence suits you.”, “Back where you belong.”, “Case closed.”, “Not a word.”, “Mark my words.”) and a handful of each class's own. The README (godot/README.md 1067) says “each hero's 210 or so lines and the town's 24: 1,358 takes, 6 MB”: the files were good once and were replaced by empty ones (git history here is too shallow to say when). | every_audio_file.tsv; `hero_lines_voiced.txt` | BAD | M | Sound (run `node tools/godot_voices.mjs` again and check each file has sound), or his decision on real voices |
+| Q2 | Hero lines that do sound are not level: the Warrior's and the Tinkerer's sit near -24.5 dB, the Ranger's near -18.4 dB. | every_audio_file.tsv | POLISH | S | Sound |
+| Q3 | 51 effect files have samples at full scale (clipping), 1 to 50 samples each. Played ones: `f1_stone_2` (20, the cave-in), `cage_up_1` (11), `rshade_hurt_1` (8) and `_3`, `songbird_1/2`, `meld_shiver_1/2`, `bug_hurt_1/3`, `bug_death_1/2`, `order_aggro_3`, `pitch_pour_1/2`, `vial_1`, `bleed_cut_1`, `break_glass_2` and others (summary.txt). Each is a click of a few samples at most. | summary.txt | POLISH | S | Sound |
+| Q4 | `talent_take_1` ends at -2.1 dB (its last 20 ms still loud: cut off, a click at its end); `beamHum_1/2` end at -6.6 and -11 dB, `trapBoom_2` -13 dB. | summary.txt | POLISH | S | Sound |
+| Q5 | Late starts: `lunge_charge_1/2` begin 0.15 s late (a 0.38 to 0.79 s sound: the Brawler's Charging stride heard after his move starts); `pierce_lance_1/2` 0.14 s. The others late by 0.1 s or more are long scene sounds (most never played). | summary.txt | POLISH | S | Sound |
+| Q6 | Families far from the rest: `breeze` (the camp's gust) -33.4 dB and `amb_camp` -30 dB, played at 0.9; `eye_roar` -11.9 dB (the Drowned Eye's, and the Swamp Colossus's first roar) 6 dB over the rest. `order_aggro`'s 4 takes span 7 dB, `amb_hall`'s 2 span 7 dB. | summary.txt | POLISH | S | Sound |
+
+### 2.6 Voices
+
+| Who | Speaks | Evidence |
+|---|---|---|
+| The Warden, the Headsman, the Chained One, the Ossuary Amalgamation, the Fleshmancer, the Unfinished, the Cantor, the Drowned Eye, the Rat King, the Physician, the Prince, the Queen (and her mirror), the King | yes, every line of `voices.json calls`, two takes, real voices (`voices/real`) | 0 lines without a file (`voice_lines.txt`) |
+| The Twisted Wordsmith | yes, 18 lines, two takes | voices/wsboss |
+| The cult (5 kinds and the wall climbers), the city watch and the High City's soldiers | wordless voices (shout, grunt, death), no words | monster.gd VOICE: `cult`, `watch` |
+| The heroes, kill lines and arrival lines | text only for nearly all (Q1) | |
+| The town people's passing lines | text only (Q1) | |
+| The quest givers' talk (speech.gd `talk`) | text only, by design: no voice file is asked for | speech.gd 92 |
+| Bosses that roar but say nothing: the Stoker, the Hollow Stag, the Carrion Queen, the Crier, the Quill, the Scraper, the Censor, the Princess, the Silent Order, the Moth | no lines written for them | voices.json |
+
+| # | Finding | Grade | Fix | Needs |
+|---|---|---|---|---|
+| V1 | Q1 above. | BAD | M | Sound |
+| V2 | Each hero's hurt line (`_hurt_b`) has two takes and comes one hurt in eight, never within 25 s: in a long fight the same two lines come round about every 25 to 50 s (seen in the runs: the Warrior's `hurt_b_1` four times in floor 1's six short fights). | WEAK | S | Sound (more takes) |
+| V3 | The 2 handover items of 21 Nov are done: the bosses that talk have real voices; the human enemies have the watch's and the cult's. | (checked fine) | | |
+
+### 2.7 The mix in play
+
+<<MIX>>
+
+| # | Finding | Evidence | Grade | Fix | Needs |
+|---|---|---|---|---|---|
+| X1 | 12 players for every effect and voice, taken in turn (sfx.gd `VOICES := 12`, `_next = (_next + 1) % VOICES`), no priority and no rate cap but a few named ones (`play_new_gap`, the enemies' `voice` gaps, the Amalgam's `family_sound`). The 13th start cuts the oldest, whatever it is: a boss's 2 to 3 s spoken line (`play_path` uses the same 12) can be cut by 12 blows after it. | sfx.gd; 2.7 runs | WEAK | S | Build (a few players kept for voices, or voices not stolen) |
+| X2 | The levels as shipped: music at 0.6 (-4.4 dB, measured) of files at about -21.4 dB active, so about -26 dB in play; effects at -18 dB played at -4 to -10 dB (blows) and 0 dB (roars); voices at 0.9. The title at 0.8. The fight music is about 3 dB louder than the walk (-19.4 against -22.6 dB, median), by design. Walk and fight do not clash at the cross-fade: the walk is faded to nothing in 0.6 s while the fight comes in at full. | music_tracks.tsv; places.txt | (fine) | | |
+| X3 | The app put away: the game shows the pause panel (main.gd `_notification`), effects pause with the game, the music players run always (`PROCESS_MODE_ALWAYS`), so on Windows the music goes on under the pause panel while the window is in the background. | main.gd, music.gd | POLISH | S | Build |
+| X4 | The audio options: MASTER, MUSIC, EFFECTS, VOICES sliders, kept in user://touch.cfg and read back at start (audio_opts.gd). Fine. | audio_opts.gd | (fine) | | |
+
+---
+
+## 3. CHECKED AND FINE
+
+- Every sound name the game plays has its files (but `quake`, A1); every name on disk has at least two takes; the takes
+  are picked so that one with three or more never repeats at once (sfx.gd `_pick`).
+- Every music track: its file length equals the table's loop end to the millisecond; the seam where Godot loops it (file end
+  back to `loopStart`) has no click: the jump across it is at most 0.4 of the song's own 99.9th-percentile sample step (most
+  0.0 to 0.2; table `seam_jump_x_typical`); no music file clips.
+- Walk against fight at the cross-fade: no clash (X2).
+- The boss lines: all 13 talking bosses' 44 lines voiced (two takes), and the Twisted Wordsmith's 18; levels even (-18.6 dB).
+- The six heroes' cries: 7 each, two takes, all sounding (-18 dB family).
+- All effects are 48 kHz mono MP3, near the -18 dB aim (median -18.2 dB); every name has 2 or more takes.
+- The new batch of 12 Dec 2026: all 28 new sounds and 13 wired files are played where docs/sound/new_batch_list.md says
+  (but `stagger_hit`).
+- Music in the prison town, the Vellum camp, floors 1 to 15 and the final arena plays (measured, places.txt).
+- The audio options and their keeping (audio_opts.gd).
+- Every monster kind of floors 1 to 20 that has a voice family has its wake, hurt and death files (`monster_sound_wiring.tsv`).
+
+## 4. COULD NOT CHECK
+
+| What | Why |
+|---|---|
+| The iPhone's silent switch, and other apps' music playing under the game | needs a phone. project.godot sets no audio setting, so Godot's own default for the iOS audio session is used; whether it obeys the silent switch and lets other apps' music on must be heard on an iPhone. |
+| What happens to sound when the app is put away and brought back on a phone | Godot's Android and iOS layers decide; the game's own part is X3. Needs a phone. |
+| Whether the music sounds good, whether the loops' level steps (M6) are music or faults, whether the sounds fit | nobody here can listen; measured only. |
+| Loudness on a phone speaker | the README notes floor 3 loses about 9 dB on a phone speaker (assets/sound/README.md 488); not measured here. |
+| Every meld's sound in play | about 380 melds; only counted in the code (S3, S4). |
+| The rights to sell the sounds and songs | nothing written to check against (finding 4 of the ten). |
+| The 53 class melds in play | read from build/class-melds' code only; not run. |
+
+## 5. HOW IT WAS CHECKED
+
+Everything is on the branch `audit/sound-music` (never to be merged). The game is unchanged but for a check of its own,
+`godot/scripts/check_audit_sound.gd`, reached by `--only=auditsound` (5 lines in main.gd beside `newsounds`).
+
+```
+# every audio file measured (python3 + numpy + ffmpeg); run it serially, or one output file per process
+cd godot && find assets/sound assets/voices assets/music -type f \( -name '*.mp3' -o -name '*.ogg' \) | sort \
+  | xargs python3 ../tools/audit/sound-music/measure.py > ../docs/audit/2026-12-13/sound-music/every_audio_file.tsv
+python3 tools/audit/sound-music/summarize.py docs/audit/2026-12-13/sound-music/every_audio_file.tsv
+# the music: loop seams, levels, fight against walk
+python3 tools/audit/sound-music/music_loops.py
+# each monster kind's sounds as wired, against the files (kinds from godot/assets/floorN/monsters.json)
+python3 tools/audit/sound-music/monster_sounds.py <kinds.tsv>
+# the heroes' lines against their recordings
+python3 tools/audit/sound-music/hero_lines.py
+# the game run: what each place plays; each monster kind of a floor woken beside the hero and killed; a crowd
+godot --headless --path godot --import
+tools/audit/sound-music/run.sh <work dir> p_floor16 places floor16
+tools/audit/sound-music/run.sh <work dir> f_floor7 foes floor7
+tools/audit/sound-music/mix_film.sh <work dir> mix_floor2 floor2 25
+```
+
+The names asked for against the files: every string literal in the scripts that are not `check_*`/`film_*` (grep), the
+helper functions that take a sound name (`sound`, `_sound`, `_play`, `_once`, `rec`, `_sfx`, `voice`, `play_new*`), the names
+built in code (monster.gd VOICE/BOSS_VOICE/ATK, sfx.gd CRIES, melds.gd `meld_`, colossus.gd `rec`), and the README batch lists.

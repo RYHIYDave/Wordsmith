@@ -1,0 +1,22 @@
+AUDITSND place camp after 3 s: walk music_vellum_walk.ogg (playing, -4.4 dB) fight none, heard (nothing)
+AUDITSND place camp music: walk music_vellum_walk.ogg (playing, -4.4 dB) fight none
+AUDITSND place final after 3 s: walk music_title.ogg (playing, -4.4 dB) fight none, heard boss_roar_1@Effects, boss_roar_2@Effects
+AUDITSND place final music: walk music_title.ogg (playing, -4.4 dB) fight none
+AUDITSND place floor1 after 3 s: walk music_f1_walk_long.ogg (playing, -4.4 dB) fight none, heard (nothing)
+AUDITSND place floor1 music: walk music_f1_walk_long.ogg (playing, -4.4 dB) fight none
+AUDITSND place floor13 after 3 s: walk music_f13_walk.ogg (playing, -100.0 dB) fight music_f13_fight.ogg (playing, -4.4 dB), heard hushed_aggro_4@Effects, hushed_aggro_1@Effects, power_2@Effects, whirl_2@Effects, hurt_1@Effects, whirl_1@Effects x2
+AUDITSND place floor13 music: walk music_f13_walk.ogg (playing, -100.0 dB) fight music_f13_fight.ogg (playing, -4.4 dB)
+AUDITSND place floor16 after 3 s: walk none fight none, heard power_2@Effects
+AUDITSND place floor16 music: walk none fight none
+AUDITSND place floor17 after 3 s: walk none fight none, heard power_1@Effects
+AUDITSND place floor17 music: walk none fight none
+AUDITSND place floor18 after 3 s: walk none fight none, heard spirit_aggro_4@Effects, atkSpirit_1@Effects x4, power_2@Effects, atkSpirit_2@Effects x4, swing_2@Effects x3, hurt_1@Effects x5, warrior_hurt_b_1@Voices, slam_2@Effects x2, hurt_2@Effects x2, slam_1@Effects x2
+AUDITSND place floor18 music: walk none fight none
+AUDITSND place floor19 after 3 s: walk none fight none, heard power_1@Effects
+AUDITSND place floor19 music: walk none fight none
+AUDITSND place floor20 after 3 s: walk none fight none, heard power_1@Effects
+AUDITSND place floor20 music: walk none fight none
+AUDITSND place rim after 3 s: walk none fight none, heard (nothing)
+AUDITSND place rim music: walk none fight none
+AUDITSND place town after 3 s: walk music_town_walk_long.ogg (playing, -4.4 dB) fight none, heard (nothing)
+AUDITSND place town music: walk music_town_walk_long.ogg (playing, -4.4 dB) fight none

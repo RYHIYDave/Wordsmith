@@ -1,0 +1,54 @@
+22 of 53 class melds have a sound call near them
+blackjack haymaker
+chokedamp -- none
+rimefog -- none
+cinderhaze fire_pop, fire
+thunderhead thunder, shock_beat, thunder
+slipstream -- none
+smokestack -- none
+mirage smokestep
+smother -- none
+flashpowder explode, fire_pop
+veilshot -- none
+blackout -- none
+shroud -- none
+haze -- none
+wisp smoke_puff
+smogbank -- none
+plume smoke_puff
+witchsmoke -- none
+dusk -- none
+fogbound chain_snap
+censer -- none
+flue smokestep
+rasp -- none
+garrote -- none
+billow smoke_cloud, smoke_puff
+downdraft -- none
+bullrush -- none
+adder -- none
+floe frost, frost
+comet fire
+thunderstride thunder, shock_beat, shock_beat
+gallop -- none
+trample stagger_hit
+pincer dodge
+bloodcharge -- none
+cannonball explode, explode, explode
+lancer -- none
+stampede -- none
+rampart -- none
+onward -- none
+blitz -- none
+broadside -- none
+outrider -- none
+hounding hex_on
+inexorable -- none
+tackle chain_snap
+ridedown -- none
+runthrough pierce_shot, pierce_lance
+hamstring bleed_cut
+headlong -- none
+breaker surge_wave, surge_wave, surge_foe
+haul hook
+ambuscade -- none

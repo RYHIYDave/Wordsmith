@@ -1,0 +1,30 @@
+hero warrior: 222 lines, 12 with sound, 210 silent files
+  with sound: ['End of the line.', 'Done and dusted.', 'Tapped out.', 'Too late.', 'Silence suits you.', 'Back where you belong.', 'Case closed.', 'Not a word.', 'Mark my words.', 'Heavy lifting.', 'Big sword. Short fight.', 'No way back. Only through.']
+  silent, e.g.: ['The end.', 'And that is the last word.', 'Next.', 'Is that all?', 'Hmph.', 'Done.', 'Was that it?', 'Stay dead.']
+hero ranger: 206 lines, 11 with sound, 195 silent files
+  with sound: ['End of the line.', 'Done and dusted.', 'Tapped out.', 'Too late.', 'Silence suits you.', 'Back where you belong.', 'Case closed.', 'Not a word.', 'Mark my words.', 'Heavy lifting.', "Guess I'll find another trail out."]
+  silent, e.g.: ['The end.', 'And that is the last word.', 'Next.', 'Is that all?', 'Clean.', 'One less.', 'Quiet now.', 'Easy.']
+hero mage: 214 lines, 13 with sound, 201 silent files
+  with sound: ['End of the line.', 'Done and dusted.', 'Tapped out.', 'Too late.', 'Silence suits you.', 'Back where you belong.', 'Case closed.', 'Not a word.', 'Mark my words.', 'A spark, at best.', 'Heavy lifting.', 'Line of fire.', 'How tiresome. Another way out, then.']
+  silent, e.g.: ['The end.', 'And that is the last word.', 'Next.', 'Is that all?', 'Elementary.', 'Quite.', 'Jolly good.', 'Tut, tut.']
+hero warlock: 204 lines, 16 with sound, 188 silent files
+  with sound: ['End of the line.', 'Done and dusted.', 'Tapped out.', 'Too late.', 'Silence suits you.', 'Back where you belong.', 'Case closed.', 'Not a word.', 'Mark my words.', 'Heavy lifting.', 'Hot off the pyre.', 'Cursed for life.', 'Branded.', 'Pact sealed.', 'Terms and conditions apply.', 'Trapped. Down it is, then.']
+  silent, e.g.: ['The end.', 'And that is the last word.', 'Next.', 'Is that all?', 'It liked that.', 'Feed it.', 'Not yet.', 'Burn.']
+hero tinkerer: 200 lines, 8 with sound, 192 silent files
+  with sound: ['End of the line.', 'Done and dusted.', 'Tapped out.', 'Too late.', 'Silence suits you.', 'Back where you belong.', 'Case closed.', 'Not a word.']
+  silent, e.g.: ['The end.', 'And that is the last word.', 'Next.', 'Is that all?', 'Mark my words.', 'Ha! Again!', 'Kaboom!', 'Oops. Not sorry.']
+hero brawler: 206 lines, 0 with sound, 206 silent files
+  with sound: []
+  silent, e.g.: ['End of the line.', 'The end.', 'And that is the last word.', 'Done and dusted.', 'Tapped out.', 'Too late.', 'Silence suits you.', 'Next.']
+town armourer: 6 lines, 0 with sound, 6 silent files
+  with sound: []
+  silent, e.g.: ['Still in one piece?', 'Mind the sparks.', 'Good steel. Fair price.', 'Dull blade, short life.', 'Bring it back dented.', 'Hot off the anvil.']
+town mystic: 6 lines, 0 with sound, 6 silent files
+  with sound: []
+  silent, e.g.: ['The stars said you would come.', 'Looking is free.', 'Careful. That one bites.', 'A ring for every finger.', 'I saw this coming.', 'Something shiny?']
+town wordsmith: 6 lines, 0 with sound, 6 silent files
+  with sound: []
+  silent, e.g.: ['Choose your words.', 'Words have weight.', 'Mind your language.', 'Every rune remembers.', 'Words to the wise.', 'Say it. Mean it.']
+town stranger: 6 lines, 0 with sound, 6 silent files
+  with sound: []
+  silent, e.g.: ['Psst.', 'Feeling lucky?', 'No refunds.', 'You never saw me.', 'Fell off a cart.', 'Got coin?']
