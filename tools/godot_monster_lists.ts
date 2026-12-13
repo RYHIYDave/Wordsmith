@@ -37,6 +37,15 @@ function listsOf(set: AnimSet): List[] {
     }
     for (const [k, clip] of Object.entries(c.moves ?? {})) out.push({ name: k, fps: clip.fps, n: clip.frames.length });
   }
+  // (a name held twice, a move named as one of the clips (the Carrion Queen's and the old Unfinished's `reel`): the later one named
+  // `<name>_2` and so on, its place kept, as the bake's lists are by place; the game reads a list by its name, and the later of two
+  // had none of its front's and back's pictures: struck, she showed her first stand: the launch audit, 13 Dec 2026)
+  const seen = new Map<string, number>();
+  for (const l of out) {
+    const n = (seen.get(l.name) ?? 0) + 1;
+    seen.set(l.name, n);
+    if (n > 1) l.name = `${l.name}_${n}`;
+  }
   return out;
 }
 

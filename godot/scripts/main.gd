@@ -5707,6 +5707,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_ws_sides.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (NO LIST NAMED TWICE, the launch audit's fix E: --only=listnames, check_list_names.gd)
+	if _arg("only") == "listnames":
+		await preload("res://scripts/check_list_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
