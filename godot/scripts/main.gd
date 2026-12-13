@@ -1721,6 +1721,12 @@ func settle_class_words() -> Array:
 
 func _title_down() -> void:
 	if _title != null:
+		# (THE TITLE THEME LET GO OF FOR GOOD: the screen is freed only at the frame's end, and its _process asks for its theme each
+		# frame (title.gd title_music(true)); begun from a script's coroutine its last frame would start the theme again and leave it
+		# playing under the game: so the screen's music is taken from it first. The launch audit's sound part; check_title_theme.gd)
+		for c in _title.get_children():
+			if "music" in c:
+				c.music = null
 		_title.queue_free()
 		_title = null
 	music.title_music(false)
@@ -5318,6 +5324,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE BOSS DOOR in the practice room: --only=bossdoor, the check; bossdoorfilm, its film: check_boss_door.gd)
 	if _arg("only") in ["bossdoor", "bossdoorfilm"]:
 		await preload("res://scripts/check_boss_door.gd").new().run(self, hero, dir)
+		return
+	# (THE TITLE THEME LET GO OF FOR GOOD AS THE GAME BEGINS, by a tap, a key or a script: check_title_theme.gd)
+	if _arg("only") == "titletheme":
+		await preload("res://scripts/check_title_theme.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	if _arg("only") == "title":
 		await preload("res://scripts/check_title.gd").new().run(self, hero, dir)
