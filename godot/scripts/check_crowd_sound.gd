@@ -148,6 +148,8 @@ func _check() -> void:
 ## (the audit's crowd: what each second asked for, started and kept busy)
 var _last := {}
 var _starts := 0
+## (a sound cut off: its player started on another while it still had more than 50 ms to play)
+var _cuts := 0
 func _poll() -> void:
 	for p in S.get_children():
 		if not (p is AudioStreamPlayer):
@@ -160,7 +162,10 @@ func _poll() -> void:
 		var pos: float = p.get_playback_position() if p.playing else -1.0
 		if p.playing and (was == null or was[0] != path or pos + 0.02 < float(was[1])):
 			_starts += 1
-		_last[key] = [path, pos if p.playing else 1e9]
+			if was != null and float(was[1]) < 1e8 and was.size() > 2 and float(was[2]) - float(was[1]) > 0.05:
+				_cuts += 1
+		var length: float = p.stream.get_length() if p.stream != null else 0.0
+		_last[key] = [path, pos if p.playing else 1e9, length]
 
 
 func _busy() -> int:
@@ -187,6 +192,7 @@ func _mix() -> void:
 	var busiest := 0
 	var all := 0
 	var sec := 0
+	var cuts_all := 0
 	while t < secs:
 		h.max_life = 1e9
 		h.life = h.max_life
@@ -206,12 +212,14 @@ func _mix() -> void:
 			sec = int(t)
 			var asked := _asked() - asked0
 			asked0 = _asked()
-			print("CROWDMIX t=%d asked %d started %d busy at most %d" % [sec, asked, _starts, most])
+			print("CROWDMIX t=%d asked %d started %d cut off %d busy at most %d" % [sec, asked, _starts, _cuts, most])
+			cuts_all += _cuts
+			_cuts = 0
 			busiest = maxi(busiest, _starts)
 			all += _starts
 			_starts = 0
 			most = 0
-	print("CROWDMIX done: %d started in %.0f s, the busiest second %d" % [all, secs, busiest])
+	print("CROWDMIX done: %d started in %.0f s, the busiest second %d, %d cut off" % [all, secs, busiest, cuts_all])
 
 
 func _asked() -> int:
