@@ -5518,6 +5518,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE IPHONE COUNTS EVERY PAID HERO BOUGHT UNTIL ITS SHOP GOES ON: check_iphone_owners.gd, no `--shop=fake`; class_words.gd
 	# FREE_WITHOUT_SHOP)
+	# (THE CLASS MELDS ON EVERY SCREEN THAT DRAWS A WORD'S TILE: check_class_melds_gear.gd; --paid=1 --shop=fake --classmelds=1)
+	if _arg("only") == "classmeldsgear":
+		await preload("res://scripts/check_class_melds_gear.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "iphoneowners":
 		await preload("res://scripts/check_iphone_owners.gd").new().run(self, hero, dir)
 		get_tree().quit()

@@ -222,6 +222,9 @@ func _ready() -> void:
 	Melds52.add_hud(_hud)
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: their names and colours)
 	preload("res://scripts/class_words.gd").add_hud(_hud)
+	# (THE CLASS MELDS, class_melds.gd, their switch on: their names and colours; without them a meld held made every tile drawn of it
+	# an error, as hud.gd has them)
+	preload("res://scripts/class_melds.gd").add_hud(_hud)
 	_hud_tex = load("res://assets/hud/hud.png")
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
@@ -4788,6 +4791,11 @@ func _lx_side(blink: bool, x0: float, w: float) -> void:
 		for wd in p["words"]:
 			if int(loot.lexicon.get(wd, 0)) > 0:
 				kept.append(wd)
+	# (a word kept with no page in the book, Smoking, Charging and the class melds: on the shelf too, or kept for gold and never
+	# seen nor taken out again)
+	for wd in loot.lexicon:
+		if int(loot.lexicon[wd]) > 0 and not kept.has(wd) and Words.data()["words"].has(wd):
+			kept.append(wd)
 	if lx_pick != "":
 		_svc_button("TAKE IT OUT", x0, w, "lx_take", true, blink)
 	else:

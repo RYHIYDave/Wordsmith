@@ -89,6 +89,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	K = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["cards"]
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
+	# (THE WORDS THE PAID HEROES UNLOCK and THE CLASS MELDS, their switches on: their lines in the Lexicon, what each grows with)
+	preload("res://scripts/class_words.gd").add_hud(H)
+	preload("res://scripts/class_melds.gd").add_hud(H)
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
