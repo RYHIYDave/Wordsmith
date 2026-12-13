@@ -5702,6 +5702,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _way_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (THE WARPED WORDSMITH'S EIGHT SIDES ALL MOVE, the launch audit's fix D: --only=wssides, check_ws_sides.gd)
+	if _arg("only") == "wssides":
+		await preload("res://scripts/check_ws_sides.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
