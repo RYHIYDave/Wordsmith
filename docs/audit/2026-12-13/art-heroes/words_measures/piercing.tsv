@@ -1,0 +1,6 @@
+# floor (plain film against plain film, most pixels in a frame): hit 437, kill 389
+film	peak_px	hero_figures	peak_at_s	seconds_over_3x_floor	last_seen_s	box_x0	box_y0	box_x1	box_y1
+behind_piercing_kill	1465	2.1	0.53	0.07	0.60	485	162	659	397
+front_piercing_hit	1466	2.1	0.07	0.20	0.20	475	270	621	411
+behind_piercing_hit	2056	2.9	0.00	0.13	0.60	311	160	947	461
+front_piercing_kill	3272	4.7	0.00	0.20	0.20	312	160	947	461

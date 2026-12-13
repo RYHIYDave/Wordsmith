@@ -1,0 +1,6 @@
+# floor (plain film against plain film, most pixels in a frame): hit 432, kill 355
+film	peak_px	hero_figures	peak_at_s	seconds_over_3x_floor	last_seen_s	box_x0	box_y0	box_x1	box_y1
+front_toll_kill	412	0.6	0.27	0.00	0.00	603	279	832	376
+behind_toll_kill	435	0.6	0.27	0.00	0.00	605	272	840	363
+behind_toll_hit	487	0.7	0.47	0.00	0.00	605	275	832	379
+front_toll_hit	513	0.7	3.93	0.00	0.00	615	294	832	408

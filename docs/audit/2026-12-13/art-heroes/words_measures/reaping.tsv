@@ -1,0 +1,6 @@
+# floor (plain film against plain film, most pixels in a frame): hit 546, kill 502
+film	peak_px	hero_figures	peak_at_s	seconds_over_3x_floor	last_seen_s	box_x0	box_y0	box_x1	box_y1
+front_reaping_hit	506	0.7	3.40	0.00	0.00	610	264	840	377
+behind_reaping_kill	1079	1.5	0.00	0.00	0.00	428	202	843	410
+behind_reaping_hit	1092	1.6	0.00	0.00	0.00	425	195	841	412
+front_reaping_kill	1908	2.7	0.00	0.07	0.07	428	214	844	412

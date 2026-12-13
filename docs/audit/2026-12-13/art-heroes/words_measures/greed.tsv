@@ -1,0 +1,6 @@
+# floor (plain film against plain film, most pixels in a frame): hit 982, kill 870
+film	peak_px	hero_figures	peak_at_s	seconds_over_3x_floor	last_seen_s	box_x0	box_y0	box_x1	box_y1
+behind_greed_kill	379	0.5	3.27	0.00	0.00	484	265	932	496
+front_greed_kill	386	0.6	3.47	0.00	0.00	476	270	941	496
+behind_greed_hit	517	0.7	2.93	0.00	0.00	606	270	933	440
+front_greed_hit	531	0.8	2.93	0.00	0.00	469	262	840	496

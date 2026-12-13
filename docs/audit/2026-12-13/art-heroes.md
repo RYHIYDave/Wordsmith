@@ -155,3 +155,183 @@ film still, Words); the floor-2 filming showed the HOW TO PLAY panel over the to
 The effect measure: in the box round the hero and the pack (screen 300..1000 by 150..500 at 1266x585), pixels whose brightest
 channel is over 150 and coloured, or near white; the most in any of the 24 frames, less the plain strike's most (4,347); a hero
 figure is about 700 such screen pixels. The noise between two plain strikes is about ±300, so under 300 counts as nothing.
+
+---
+
+# Second pass
+
+Asked for by the dispatcher the same evening: the words measured fairly, the moments not filmed, the two wrench looks and the
+Warrior's town loop on screen, every look and every rate in one table, the screens not looked at, and the people on screen. Same
+rules: nothing in the game changed; each measuring script in a file of its own (`check_auditfx2.gd`, `check_auditmoments.gd`,
+`check_auditpeople.gd`, `check_auditdoll.gd` given `--unique=` and `--at=`; `tools/audit/fx2_*.py`, `moment_strips.py`,
+`people_sheet.py`, `rates_table.py`, `run_checks.sh`). All films at the phone size the checks use (`--phone=1266x585`), 30 frames a
+second.
+
+## The worst of the second pass, worst first
+
+| # | Finding | Grade | Size | Needs |
+|---|---|---|---|---|
+| S1 | **Five words show nothing a player can see on a floor-2 pack, in front or behind, hit or kill, over 4 s: Chains, Crown, Greed, Siege, Toll.** Each adds only a small dotted ring round the struck skeleton, the size of the noise between two plain films (0.5 to 0.8 hero figures, never above three times the noise). Plundering and Reaping show nothing but a single frame on a kill. (Some of these may act only on other monsters or later than 4 s; on this pack they are invisible.) Replaces first-pass worst 4. | BAD | L | Art |
+| S2 | **The hero shows almost nothing when hit.** All six, front and side: a red flash of 2 frames (0.13 s) and two or three red drops; no hero's pose changes, not even the Brawler's (his reel list is not played by an ordinary hit). Against Hits, blood and deaths 3 (flashes and is knocked back a little). | BAD | M | Build (play the reel lists) and Art |
+| S3 | **Loot has no beam or mark of its rarity.** A plain, a magic, a rare and a unique piece laid side by side differ only in the colour of their name tags; a unique lies exactly as a rare does. Only words and quest things stand in a shaft of light (loot.gd:26, quest_look.gd). | BAD | M | Art, his decision |
+| S4 | **Level-up and the flask have no look on the hero.** Filmed: a level gained, nothing round him (the HUD's LEVEL UP button and a line of text only); a flask drunk at half life, nothing but the life bar. | WEAK | M | Art |
+| S5 | **In the Vellum camp and the Shaft's Rim the keepers never turn to the hero.** Seen from eight sides each: the castle hall's armourer, mystic and wordsmith turn to face him; the camp's and the Rim's (eight people) hold the same pose from every side: they are part of a look recorded whole (town.gd:160-164, 247: the camp and the Rim return before the people are laid). The stranger turns only two ways anywhere. | WEAK | M | Build and Art |
+| S6 | **The knight-captain is drawn as one of the enemy knights around him.** On floor 19 he stands in the knights' lair among three enemy knights of the same figure, all with the pink edge; only his name tag (KNIGHT-CAPTAIN) tells him from them (`captain_vs_knight.png`). | WEAK | M | Art |
+| S7 | **The class cards cut off feet.** On the choose-your-hero screen the Mage's soles and the Warrior's feet are under the card's foot edge; the others' feet touch it (`screen_class_cards.jpg`; class_cards.gd places the figure 4 pixels above the card's foot). The Warrior's card is his town stance (arms crossed, no sword in hand) where the others hold their weapons. | WEAK | S | Build |
+| S8 | **The smallest letters are about 6.7 pt tall on a 6.1-inch iPhone.** The small font's capitals are 10 screen pixels at 1266x585 (measured: LIFE, BAG, LEVEL 1, NO WORD SLOTS on the gear screen); on an iPhone 12 to 15's 2532x1170 (844 x 390 points) that is 6.7 pt of capital height, about a 9.5 pt font, under Apple's 11 pt guidance for body text. Used for every stat name on the gear screen and the card texts. | WEAK | M | Build, his decision |
+| S9 | **The words' rings under monsters are dotted arcs, not the word written.** At phone size each ring is a dotted line in the words' colours; no letter can be read (`word_rings_on_monsters.png`; Words in the world 1: "the ring on the floor is the word itself"). | WEAK | M | Art |
+| S10 | **Talent nodes have no pictures of their own.** Every talent on a path shows the same small mark (the axe's, the sword's, the shield's), about 8 pixels; which is which is learnt only by tapping (`screen_talents_warrior.jpg`). | WEAK | M | Art |
+| S11 | **The game's own foe-words check no longer runs**: `--only=foewords` stops at once, "floor 2 lacks one of the monsters the check wants". | POLISH | S | Build |
+| S12 | **The splash is pillarboxed** on a wide phone (black bars left and right, `screen_title_splash.jpg`); its own check says one thing WRONG (the window size it expects is 960x540). | POLISH | S | Build |
+
+### Corrections to the first pass
+
+- **Worst 4 is revised** (S1 and the table below). The first measure took 0.8 s and a crude count; measured fairly, eight words have
+  a look a player sees (Fire, Lightning, Power, Frost in front, Mirroring in front, Surging in front, Bleeding and Poison behind),
+  mostly 3 to 6 hero figures; five show nothing (S1). "13 of 19" is withdrawn.
+- **Worst 3 is regraded WEAK.** Filmed on screen, the Warrior's 12-picture town loop at 30 a second barely moves his body (his
+  scarf moves on its own); it reads as a small fast tremble, not a flicker (`warrior_town_onscreen.png`).
+- **B2 is corrected.** The Vellum camp has three more people, sitting on logs by its cooking fire, moving gently (the picture
+  changes every frame); the castle hall and the Rim have only the four keepers.
+- **Worst 2 is confirmed on screen**: with the Rusty or the Gold-Plated Wrench, 10 picture changes a second in the world, an 18 s
+  loop; the gear screen 30, 6 s. With the Sticky Wrench: world 6 s, gear screen 2 s (as her plain look).
+
+## 1. The words' looks, measured fairly
+
+How: floor 2, the pack of six held still, the hero's Strike into skeleton A; for each word in front and behind, two films of 4 s
+from the blow: HIT (A at full life) and KILL (A at 1 life). Before each: the pack set back, A brought back, the dice seeded the same
+(seed 4242). Each word in a Godot run of its own with its own plain films (the same blow with no word) at the start and the end;
+the two plain films against each other give the noise (378 to 982 pixels). A pixel counts if it is bright (over 130) and differs by
+more than 90 from every pixel within 2 of its place in the plain film of the same frame (so a camera a pixel or two off counts
+nothing). "Figures" = pixels / 700 (a hero figure's pixels at this size). "Seen" = seconds over three times the noise.
+
+| word | in front, hit | in front, kill | behind, hit | behind, kill | where it shows |
+|---|---|---|---|---|---|
+| bleeding | 1.4 figures, seen 0.00 s | 0.5 figures, seen 0.00 s | 3.5 figures, seen 0.60 s | 3.6 figures, seen 1.13 s | behind: blood bursts on the struck ones, up to 3 s |
+| chains | 0.6 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | nothing: a small dotted ring, at the noise |
+| crown | 0.6 figures, seen 0.00 s | 0.5 figures, seen 0.00 s | 0.8 figures, seen 0.00 s | 0.5 figures, seen 0.00 s | nothing: a small dotted ring, at the noise |
+| culling | 0.6 figures, seen 0.00 s | 0.4 figures, seen 0.00 s | 1.7 figures, seen 0.00 s | 4.9 figures, seen 0.27 s | behind, kill: white bone shards, 0.3 s; otherwise nothing |
+| fire | 4.6 figures, seen 3.13 s | 4.6 figures, seen 2.93 s | 4.7 figures, seen 3.87 s | 4.4 figures, seen 3.87 s | hit and over time: flames on the struck ones, 3 to 4 s |
+| frost | 3.9 figures, seen 0.27 s | 4.2 figures, seen 0.60 s | 1.9 figures, seen 0.00 s | 2.1 figures, seen 0.00 s | hit, in front: a pale flat oval on the floor and ice, 0.3 to 0.6 s |
+| greed | 0.8 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | 0.7 figures, seen 0.00 s | 0.5 figures, seen 0.00 s | nothing: a small dotted ring, at the noise |
+| heavy | 2.0 figures, seen 0.07 s | 3.2 figures, seen 0.33 s | 1.9 figures, seen 0.07 s | 1.5 figures, seen 0.00 s | hit: a little dust, 0.1 to 0.3 s |
+| lightning | 6.1 figures, seen 1.60 s | 6.2 figures, seen 1.07 s | 3.8 figures, seen 2.20 s | 3.1 figures, seen 1.60 s | hit: a bolt from above and a flash; sparks over time (up to 4 s) |
+| mirroring | 4.6 figures, seen 0.13 s | 4.7 figures, seen 0.53 s | 1.4 figures, seen 0.00 s | 1.2 figures, seen 0.00 s | hit, in front: a ghost of him swings again |
+| piercing | 2.1 figures, seen 0.20 s | 4.7 figures, seen 0.20 s | 2.9 figures, seen 0.13 s | 2.1 figures, seen 0.07 s | hit: a little more at the blow, 0.2 s |
+| plundering | 0.5 figures, seen 0.00 s | 1.3 figures, seen 0.00 s | 1.5 figures, seen 0.00 s | 2.5 figures, seen 0.07 s | nothing (one frame on a kill behind) |
+| poison | 1.8 figures, seen 0.00 s | 0.9 figures, seen 0.00 s | 3.7 figures, seen 3.80 s | 2.9 figures, seen 3.80 s | behind: a green cloud on the floor, 4 s; in front: nothing to see |
+| power | 3.4 figures, seen 0.33 s | 3.4 figures, seen 0.53 s | 4.2 figures, seen 0.27 s | 3.1 figures, seen 0.47 s | hit: a red ring round him (Might) behind; a bigger blow in front |
+| reaping | 0.7 figures, seen 0.00 s | 2.7 figures, seen 0.07 s | 1.6 figures, seen 0.00 s | 1.5 figures, seen 0.00 s | kill, in front: one frame; otherwise nothing |
+| siege | 0.5 figures, seen 0.00 s | 0.5 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | nothing: a small dotted ring, at the noise |
+| surging | 11.2 figures, seen 0.53 s | 0.6 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | 1.8 figures, seen 0.07 s | hit, in front: a big cyan ring and disk, 0.5 s (the biggest of all, 11 figures) |
+| toll | 0.7 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | 0.7 figures, seen 0.00 s | 0.6 figures, seen 0.00 s | nothing: a small dotted ring, at the noise |
+| swift | 2.5 figures, seen 0.07 s | 1.4 figures, seen 0.00 s | 2.1 figures, seen 0.00 s | 1.8 figures, seen 0.07 s | in front: a faint green after-image of him, 0.07 s; behind nothing (Swift's kill films are from a third run: the first two landed on a floor-2 layout with no pack in reach) |
+
+**Which words a player could not tell from a plain strike by eye, on this pack:** Chains, Crown, Greed, Siege and Toll in every case;
+Plundering and Reaping but for a single frame on a kill; Swift and Heavy hardly (a faint after-image, a little dust). On one side
+only: Poison and Bleeding in front, Culling in front, Frost, Mirroring and Surging behind. **Seen clearly:** Fire (3 to 4 s of
+flame), Lightning (a bolt, sparks up to 4 s), Poison and Bleeding behind (a cloud, blood, up to 4 s), Power, Frost in front,
+Mirroring in front, and Surging in front, the biggest (11 figures, half a second). Even these stay within the pack's width: 3 to 6
+hero figures for all but Surging.
+
+Pictures: `words_peak_1.jpg` to `words_peak_3.jpg`, each word's biggest film at its peak beside the plain strike's same frame, the
+word's name on it (weakest first); every number in `words_measures/<word>.tsv` and `words_table.md`.
+
+The look on a monster that carries a word: the game's own check for it (`--only=foewords`) does not run (S11). Seen in the films on
+floors 2 and 19: a dotted ring under the monster in the word's colour and the word in its name tag (SWIFT SKELETON, PIERCING FLAME
+GUARDIAN); the ring is not the word written (S9, `word_rings_on_monsters.png`).
+
+## 2. Films of what was not filmed
+
+All with the Warrior unless named (`moment_*.jpg`, frame strips, every 2nd frame unless said).
+
+| moment | what is seen | against the rulebook |
+|---|---|---|
+| a hero hit, all six, front and side (`moment_hero_hit.jpg`) | a red flash, 2 frames; 2 or 3 red drops; the pose unchanged | WEAK to BAD (S2): Hits 3 wants a knock |
+| blood | the drops above, a few pixels each; on monsters, Bleeding's bursts (words_peak_2) | fine in kind, small |
+| a common monster's death: a skeleton (`moment_death.jpg`) | falls apart into a heap of bones that stays | fine (Hits 2: skeletons crumble, no blood) |
+| a boss's death: floor 2's Headsman (`moment_boss_death.jpg`) | he collapses with a flick of his cape and is gone in about a second; his drops' name tags lie over him as he falls; his name banner crossed the screen in the same moment (it shows when a boss is first seen; here the two fell together because the test set the hero beside him) | WEAK: the tags cover the death (Animations 4 asks the hero and warnings stay seen; a boss's end deserves the same) |
+| loot of each rarity (`moment_loot.jpg`) | plain, magic, rare, unique: the same picture lying flat, tags white, blue, yellow, orange; no beam | BAD (S3) |
+| level-up (`moment_level_flask.jpg`) | nothing on the hero; the HUD's LEVEL UP button and "Level 2!" | WEAK (S4) |
+| the flask (`moment_level_flask.jpg`) | nothing on the hero; the life bar | WEAK (S4) |
+| a chest opening (`moment_chest_quest.jpg`) | the lid opens, gold and two pieces pop out to either side, tags appear | fine |
+| a quest mark: the mystic with her task (`moment_chest_quest.jpg`) | a cyan rune over her head, a burst as it appears, then steady | fine (cyan on a friend) |
+
+## 3. The two wrench looks and the Warrior's town loop, on screen
+
+| look | where | world: changes a second, loop | gear screen: changes a second, loop |
+|---|---|---|---|
+| Tinkerer, Rusty Wrench | town | 10.1, 18.0 s | 29.0, 6.0 s |
+| Tinkerer, Gold-Plated Wrench | town | 10.1, 18.0 s | 29.0, 6.0 s |
+| Tinkerer, Sticky Wrench (as her other four) | town | 10.1, 6.0 s | 29.0, 2.0 s |
+| Warrior | town | 30.0, 0.4 s (12 pictures) | 29.0, 0.4 s |
+| Warrior | floor 1 | 30.0, 2.0 s (60 pictures) | 29.0, 2.0 s |
+
+(Films: `check_auditdoll.gd --unique=<id> --at=<place>`; numbers in `gear_screen_films.json` for the first pass; strip of the
+Warrior in town: `warrior_town_onscreen.png`.)
+
+## 4. Every look on the gear screen against the world
+
+`rates_table.md`, second table: all 52 looks (45 weapon and unique looks, the six plain heroes, the demon). The gear screen plays
+whatever look he wears at 30 a second; the world at one rate a class. So the only looks that differ are the Tinkerer's seven (her
+plain look and four wrenches 3x fast on the gear screen; the Rusty and Gold-Plated Wrenches right on the gear screen and 3x slow in
+the world); and every Warrior look stands in town in a 12-picture loop (0.4 s) in both. Every other hero's look plays the same on
+both. The axe and hammer looks have no Whirlwind list, as their weapons have none.
+
+## 5. The rates, one table
+
+`rates_table.md`, first table: for each hero, standing, running and every attack and move: pictures, the world's rate and what steps
+it (the clock, the ground covered, or the attack's pace), loop length, the gear screen's and the card's rate, the town's pictures.
+In short:
+
+- **Standing**: five heroes at 30 (60 to 198 pictures, 2.0 to 6.6 s loops), the Tinkerer at 10 (60 pictures, 6 s). The rulebook's
+  "standing 10" (RULEBOOK.md:253) is behind the game for the five (they were painted for 30), not broken.
+- **Running**: Ranger, Mage, Warlock, Tinkerer, Brawler by ground covered (feet grip); the Warrior by the clock, 15 pictures at 30
+  (A8: feet slide at any other pace).
+- **Attacks**: every tap, combo and heavy at its attack's pace (30 a second at a speed of 1, faster or slower with attack speed),
+  the same for every hero.
+- **Moves off 30**: Tinkerer's blast jump 20, Warrior's lunge 32 (and stepped by how far through the leap), Ranger's roll 35,
+  Warlock's change 30.3.
+- **Class cards**: Warrior stands at 10 (12 pictures, his town stance), Tinkerer 10, the rest 30; runs on the spot at 30 or 60.
+- **Side by side**: two heroes standing together move at different rates only when one is the Tinkerer (10 against 30); that is
+  her design (her loop was painted for 10). The Warrior in town beside another hero trembles in a 0.4 s loop.
+
+## 6. The screens not looked at
+
+- **Class cards** (`screen_class_cards.jpg`, 2532x1168): six cards, 3 by 2, all moving; feet cut at the cards' foot (S7); the
+  Tinkerer's and Brawler's cards have no gestures and no making-ready (first pass A12); no card sits still.
+- **Talent pages** (`screen_talents_warrior.jpg`, all six trees filmed by `--only=talents`): drawn as constellations over the
+  weapon's outline; nodes without pictures of their own (S10); readable, in the menus' style.
+- **Title** (`screen_title_splash.jpg`): the ring of stones under the aurora, the column of light, the pink WORDSMITH title, three
+  buttons: fine. **Splash**: the studio card, pillarboxed (S12).
+- **Fonts**: smallest letters 6.7 pt on a 6.1-inch iPhone (S8); the normal letters 16 pixels, 10.7 pt of capital height: fine.
+
+## 7. The people on screen
+
+`people_sides.jpg`: every keeper of the castle hall, the Vellum camp and the Shaft's Rim with the hero on each of eight sides;
+`people_motion.tsv`: their films (every one moves, 30 picture changes a second). The castle hall's keepers turn (S5 for the others);
+the camp's three by the fire sit and move. `captain_vs_knight.png`: the knight-captain (left) and the nearest enemy knight (right),
+the same figure and pink edge, in the same pack (S6).
+
+Outside my area, one line each: in the camp the hero can stand on the logs and over a seated person by the cooking fire, and the
+cooking fire shows no flame, only a glow (Places); the knights' lair on floor 19 stacks four monsters' name tags over one another
+until none can be read (HUD); the Camp check says three things WRONG when run at phone size (Build).
+
+## Second pass: could not check
+
+- The looks of words on monsters of every kind: the game's foe-words check does not run (S11); only what floors 2 and 19 showed.
+- Words whose look comes only on other monsters (elites, bosses) or after 4 s: filmed only on floor 2's skeletons for 4 s.
+- A boss's death at full size: filmed only the floor-2 Headsman, with his banner in the way.
+- Fonts on a real phone: measured on the picture at the checks' phone size, not on a device.
+
+## Second pass: how it was checked
+
+    cd godot
+    xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 -- --only=auditfx2 --cases=<word> --shots=<dir> --phone=1266x585 --touch=1
+    python3 ../tools/audit/fx2_measure.py <dir> <dir>/fx2.tsv ; python3 ../tools/audit/fx2_stills.py <dirs> <out>
+    ... --only=auditmoments --cls=<class> [--parts=hit] ...      ; python3 ../tools/audit/moment_strips.py <dir> <out>
+    ... --only=auditpeople ...                                    ; python3 ../tools/audit/people_sheet.py <dir> <out.jpg>
+    ... --only=auditdoll --cls=tinkerer --unique=rustywrench ...  (and --at=floor1)
+    ... --only=cards / title / splash / talents / camp / rim / foewords   (the game's own checks, for their pictures)
+    python3 ../tools/audit/rates_table.py > rates_table.md
+    tools/audit/run_checks.sh <out> <parallel> <only[:args]>...   runs any of these, each with its own save folder

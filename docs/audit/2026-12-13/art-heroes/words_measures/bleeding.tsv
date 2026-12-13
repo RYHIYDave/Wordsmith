@@ -1,0 +1,6 @@
+# floor (plain film against plain film, most pixels in a frame): hit 521, kill 384
+film	peak_px	hero_figures	peak_at_s	seconds_over_3x_floor	last_seen_s	box_x0	box_y0	box_x1	box_y1
+front_bleeding_kill	383	0.5	2.00	0.00	0.00	615	302	840	408
+front_bleeding_hit	987	1.4	0.47	0.00	0.00	591	235	841	372
+behind_bleeding_hit	2447	3.5	0.33	0.60	0.87	607	236	832	402
+behind_bleeding_kill	2508	3.6	0.27	1.13	3.13	429	210	838	406

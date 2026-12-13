@@ -12,7 +12,7 @@ HERO_PX = float(os.environ.get('HERO_PX', '700'))
 X0, Y0, X1, Y1 = [int(v) for v in os.environ.get('REGION', '300,160,1000,500').split(',')]
 def film(n):
     fs = sorted(glob.glob(f'{F}/{n}_[0-9][0-9].jpg'))
-    return [np.array(Image.open(f).convert('RGB')).astype(np.int16) for f in fs]
+    return [np.array(Image.open(f).convert('RGB').crop((X0, Y0, X1, Y1))).astype(np.int16) for f in fs]
 def shift_of(x, y):
     # the camera's offset between two frames: the whole-pixel shift (within 16) that best lays y's background on x's
     gx = x.sum(2)[::2, ::2]; gy = y.sum(2)[::2, ::2]
@@ -26,8 +26,14 @@ def shift_of(x, y):
 def diffs(a, b):
     out = []
     for x, y in zip(a, b):
-        m = np.abs(x - y).sum(2) > 90
-        keep = np.zeros_like(m); keep[Y0:Y1, X0:X1] = True; m &= keep
+        # (a pixel counts only if it differs from every pixel within one of its place in the other film: a camera up to two pixels off,
+        # which lights every tile's edge, is not an effect)
+        best = None
+        for dy in (-2, -1, 0, 1, 2):
+            for dx in (-2, -1, 0, 1, 2):
+                v = np.abs(x - np.roll(y, (dy, dx), axis=(0, 1))).sum(2)
+                best = v if best is None else np.minimum(best, v)
+        m = (best > 90) & (x.max(2) > 130)
         out.append(m)
     return out
 base = {k: film('none_' + k) for k in ('hit', 'kill')}
@@ -44,7 +50,7 @@ for n in names:
     lasting = sum(1 for v in c if v > thr) * 2 / 30.0
     last_i = max([j for j, v in enumerate(c) if v > thr], default=-1)
     ys, xs = np.nonzero(ds[i])
-    box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())) if len(xs) else (0, 0, 0, 0)
+    box = (int(xs.min()) + X0, int(ys.min()) + Y0, int(xs.max()) + X0, int(ys.max()) + Y0) if len(xs) else (0, 0, 0, 0)
     rows.append((n, c[i], i * 2 / 30.0, lasting, (last_i + 1) * 2 / 30.0, box))
 out = open(sys.argv[2], 'w') if len(sys.argv) > 2 else sys.stdout
 print(f'# floor (plain film against plain film, most pixels in a frame): hit {floor["hit"]}, kill {floor["kill"]}', file=out)
