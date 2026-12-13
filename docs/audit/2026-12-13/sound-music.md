@@ -531,7 +531,7 @@ the film's sound: `first_floor1_game_mix.mp3`. All of it is on tonight's update 
 | A sound starting more than 0.15 s after its moment | none of the 1,520: no played file has more than 0.15 s of silence at its head (`lunge_charge`, 0.15 s, the Brawler's, was not played). The game starts each sound on its moment's frame. |
 | The same sound twice at once (same name within 50 ms) | 49 times: `hurt` 14, `monster_die` 13, `shot` 7, `swing` 5, `slam` 5, `atkBones` 4, `bones_aggro` 1. Mended tonight by the 40 ms gap (fix/crowd-sound). |
 | Clipping | 2,270 samples at full scale in 55 of the 248 seconds, in an ordinary floor 1 clear, not a staged crowd. Mended tonight by the limiter. |
-| Music | floor 1's walk throughout (round its loop at 93 s); its fight four times, each from its first hit, faded 4 s after the last foe; no gap, no second song. A fight begun while the last one's music is still fading (14.97 s, 1.4 s after it ended) starts the fight loop from its top again over the fading copy: every fight opens on the same bars. |
+| Music | floor 1's walk throughout (round its loop at 93 s); its fight ten times in 244 s, each from its first hit, faded 4 s after the last foe; no gap, no second song. A fight begun while the last one's music is still fading (14.97 s, 1.4 s after it ended) starts the fight loop from its top again over the fading copy: every fight opens on the same bars. |
 
 | # | Finding | Grade | Fix | Needs |
 |---|---|---|---|---|
