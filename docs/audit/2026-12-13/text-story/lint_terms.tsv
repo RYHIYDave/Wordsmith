@@ -1,15 +1,15 @@
 term	forms (count of strings' uses)
-Smoke/Smoked/Smoking	Smoke=12; Smoking=2; Smoked=1
-Flame/Fire	Fire=250; Flame=39
-rune/word	word=149; words=76; rune=22; runes=9
-floor/level/depth	floor=50; level=43; dungeon=18; depth=5; levels=4
-Barrier/shield	Barrier=186; Shield=51; shield=19; barrier=5
-AOE/area/size	AOE=113; Area=89; area=6; size=2
-Stagger/stun	Stagger=58; Stun=33; Staggered=32; stunned=26; stuns=22; stun=15; Stunned=13
-Chill/slow	Chill=50; Chilled=27; chilled=18; chill=5
+Smoke/Smoked/Smoking	Smoke=13; Smoking=2; Smoked=2
+Flame/Fire	Fire=12342; Flame=40
+rune/word	word=163; words=87; rune=22; runes=10
+floor/level/depth	floor=51; level=43; dungeon=18; depth=5; levels=4
+Barrier/shield	Barrier=187; Shield=55; shield=19; barrier=12
+AOE/area/size	Area=1675; AOE=113; area=6; size=2
+Stagger/stun	Stun=205; Stagger=58; Staggered=32; stunned=26; stuns=24; stun=16; Stunned=13
+Chill/slow	Chill=50; Chilled=27; chilled=19; chill=5
 Bound/Bind/held	held=46; Bind=44; Bound=30; Held=3
 Blind/Blinded	Blinded=1; blinds=1
 Lexicon	Lexicon=5
-critical/crit	Critical=162; critical=64; crits=1
-seconds/s	seconds=509; second=197; 3 s=11; 4 s=10; 5 s=7; 1 s=5; 2 s=3; 6 s=2
+critical/crit	Critical=1602; critical=65; crits=1
+seconds/s	seconds=522; second=200; 3 s=11; 4 s=10; 5 s=7; 1 s=5; 2 s=3; 6 s=2
 percent	0%=825; 5%=200; 0.8=45; 0.6=39; 0.5=28; 3%=27; 2%=19; 0.4=17; 6%=15; 0.9=14; 8%=12; 0.7=10; 4%=9; 1%=8; 0.35=8; 0.3=7; 0.45=6; 0.2=2; 9%=2; 0.25=2; 0.75=2; 0.70=1; 0.850=1; 0.333=1; 0.933=1; 0.06=1; 0.1=1; 0.18=1; 7%=1

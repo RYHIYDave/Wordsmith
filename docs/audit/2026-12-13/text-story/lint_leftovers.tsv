@@ -135,6 +135,18 @@ stand-?in	data	godot/assets/talents.json#trees.mage.talents[3].text	standin	You 
 \btap\b	data	godot/assets/talents.json#trees.tinkerer.talents[5].text	TAP	TAP becomes Contraption: set down a mortar that throws bombs at nearby enemies for 55% damage. Up to 3 at once. Pick one: Bombs (grows with Dexterity) or Energy Bolts (grows with Intelligence). Contra
 \btap\b	data	godot/assets/talents.json#trees.brawler.talents[6].text	TAP	Landing from a dodge jump, your next TAP or HOLD is a fire move and spends no jump.
 \btap\b	data	godot/assets/talents.json#trees.brawler.talents[10].text	TAP	HOLD right after TAP is a Switch Kick: Round Kick with a 50% shorter wind-up.
+\bkey\s*[A-Z]\b	data	godot/assets/loot/items.json#uniques.defs.wardenskeys.name	Keys	The Warden's Keys
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.twofacedmask[0].does[0]	tap	The first word in front of your tap attack also works as if set behind it.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.censorsseal[0].does[0]	tap	The words on your tap attack are #% stronger.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.quillsband[0].price	tap	Your tap attack takes no words.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.thirdword[0].does[0]	tap	A third word slot in front of your tap attack.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.headsmanshood[0].does[0]	tap	Adds CULLING in front of your tap attack. No slot used.
+stand-?in	data	godot/assets/loot/items.json#uniques.pieces.criershush[0].does[0]	standin	A monster standing close to you has its words darkened: they do nothing.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.kingsknot[0].does[0]	tap	Kill a monster that carries a word: your tap attack carries it too for # seconds.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.queensglass[0].does[0]	tap	Adds MIRRORING in front of your tap attack. No slot used.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.amalgamsheart[0].does[0]	tap	When the two words in front of your tap attack can be melded, it gets their meld as well. No melding, no runedust.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.ghostwriter[0].does[0]	tap	Your swipe move also carries every word set on your tap attack.
+\btap\b	data	godot/assets/loot/items.json#uniques.pieces.lastword[0].does[0]	tap	Every word on your tap and hold attacks is #% stronger.
 \bclick(ed|ing|s)?\b	data	godot/assets/hud/hud.json#skillsOf.warrior[0].key	CLICK	LEFT CLICK
 \bleft[- ]click	data	godot/assets/hud/hud.json#skillsOf.warrior[0].key	LEFT CLICK	LEFT CLICK
 \bclick(ed|ing|s)?\b	data	godot/assets/hud/hud.json#skillsOf.warrior[1].key	CLICK	HOLD RIGHT CLICK

@@ -6,14 +6,33 @@ tables are in `docs/audit/2026-12-13/text-story/`.
 
 His words, 13 Dec 2026: “Really dig deep.  I need to know.”
 
-How much was read: **10,455 different strings** the game can show (179,402 counting every rolled item line), from the game's
-data files and its code (`strings_distinct.tsv`). Read in full: the whole story (quests, town, guide, barks, floor names,
-bosses), all 31 base and class word cards, all 89 unique item texts filled in, the store texts and form answers, and every
-string the checks flagged. Checked by machine and then by hand where flagged: 1,696 numbers on the 404 meld and rank cards.
+How much was read: **15,106 different strings** the game can show (234,432 counting every rolled item line), from the game's
+data files and its code (`strings_distinct.tsv`). The first pass missed `loot/items.json` and `loot/imbue.json` (too big for its
+size limit); the second pass added them. Read in full:
+- the whole story (quests, town, guide, barks, floor names, bosses), written out in order in
+  `text-story/story_as_told.md`;
+- all 31 base and class word cards, and all 53 class meld cards (tonight's `release/13-dec`, 952011f9);
+- all 89 unique item texts, filled in;
+- the store texts and form answers;
+- every string the checks flagged.
+
+Every one of the 1,696 numbers on the 404 meld and rank cards was traced to the code. On top of the first pass, the second pass
+covered the Brawler's three moves, the 53 class melds against their rules, and 15 phone pictures (1266 × 585, touch on) of the
+longest text on each kind of screen.
+
+> **Outside my area, for Build, urgent (tonight's release):** on `release/13-dec`, a hero holding a class meld who opens the
+> gear screen throws a script error every frame: *"Invalid access to property or key 'blackjack'…"* at `inventory.gd:2282`
+> (`_form`), from `_tile_w` and `_lay`. A run with the 53 held logged **17,172** errors (`text-story/class_meld_script_errors.txt`).
+> The cause: the gear screen loads the words' names for the melds (`Melds52.add_hud`) and the class words (`class_words.add_hud`),
+> but never `ClassMelds.add_hud`, which the HUD does call (`hud.gd:137`, `inventory.gd:220-224`). The screen still drew in the
+> picture taken. Whether a real player hits a visible fault was not played through.
 
 ---
 
 ## 1. The ten worst
+
+The second pass left these ten as they were: everything it traced came out true, and every screen fit. The class meld script error
+above is Build's, not a text finding, so it is not ranked here.
 
 | # | What is wrong | Grade | Fix | Needs |
 |---|---|---|---|---|
@@ -22,7 +41,7 @@ string the checks flagged. Checked by machine and then by hand where flagged: 1,
 | 3 | **Developer notes show on the Boss Door.** The practice room's Boss Door is on, so any player can open it. Its list says *"TUNED: his newest tuning, not in the game yet."* and marks the Warped Wordsmith ", TUNED" (`boss_list.gd:124`, `:225`). This shows because the Warped Wordsmith's tuning switch is off while its tuning entry exists (`boss_fear.gd` LIVE `wsboss: false`). Picture: `text-story/boss_door_shows_dev_text.png`. | BAD | S | Build, his decision |
 | 4 | **The story has no ending.** Beating floor 20 (the Moth, the Tower Top) says only *"The Quiet Tower, Level 20 cleared."* and then *"Endless mode is open…"* (`ways.gd:426`, `main.gd:210`). Nothing says what became of the Silent Order, who the Moth was, or whether the city is saved. Endless mode's final boss gets one line, *"The Warped Wordsmith is undone."* (`assets/final/layout.json` text.won), and no line anywhere in the game says who he is. | BAD | M | Words, his decision |
 | 5 | **The story has no beginning.** No text says who the hero is, where this is, or why they came. The first words are the wordsmith's errand (*"The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt…"*, `town.gd:103`) and a one-line bark on arrival (*"I must purge the evil of this place."*). The title screen and new game have no opening text at all. | BAD | M | Words, his decision |
-| 6 | **Cards use terms a player cannot look up.** There is no glossary. A term is explained only on the card of the word that brings it (Stagger only on Heavy's, Hex only on Hexing's), and the Lexicon hides a word's page until it has been found (*"Undiscovered."*, `title.gd:870`). Some terms are explained nowhere: **Barrier** (on 39 cards), **Blinded** (14), **Stunned** next to Stagger (8), **AOE** (73), **action speed** (61), **Shockwave**, **Surge** and **Lance** (25 to 30 each). Smoking and Charging have no Lexicon pages (already known). Table C. | BAD | M | Words, Build |
+| 6 | **Cards use terms a player cannot look up.** There is no glossary. A term is explained only on the card of the word that brings it (Stagger only on Heavy's, Hex only on Hexing's), and the Lexicon hides a word's page until it has been found (*"Undiscovered."*, `title.gd:870`). Some terms are explained nowhere: **Barrier** (on 39 cards), **Blinded** (14), **Stunned** next to Stagger (8), **AOE** (73), **action speed** (61), **Shockwave**, **Surge** and **Lance** (25 to 30 each). Smoking and Charging have no Lexicon pages (already known). Section D; picture `text-story/phone/lexicon_undiscovered.png`. | BAD | M | Words, Build |
 | 7 | **Floors 11 to 15 tell the old story.** When the way out opens on any City of Vellum floor, the game says *"The siege magic falters. The way home is open."* (`main.gd:3269`, `ways.gd:52`, used for floors 10 to 15). The siege ended on floor 10 (*"The siege is broken."*), so this line contradicts the story five times. | WEAK | S | Words |
 | 8 | **Twenty-odd names each mean two different things.** The unique item *Slipstream* and the class meld *Slipstream*. The Warrior talent *Headlong* and the class meld *Headlong*. *Resonance*, *Undertow* and *Bloodprice* are each both a unique and a meld. *Light Feet* and *Long Shot* are each both a unique and a talent. *Earthquake* is both a meld and the Warhammer's move. *Aftershock*, *Bloodlust*, *Bulwark*, *Inferno*, *Last Rites*, *Minefield*, *Overload*, *Ricochet*, *Second Wind* and *Shieldwall* are each both a meld and a talent. *Forking* and *Shatter* are each both a word and a Mage talent. *Snare* is both a move and the Binding state. Table B4. | WEAK | M | Words |
 | 9 | **Swift II's card overstates its speed.** It says *"38% increased action speed"*. By the game's own measure (Swift's card says 20% for a pace of 1.25) Swift II is 1.25 × 1.15, which is **30%**, the figure the attack page itself prints (`words.gd:1409`, `melds52.gd:26`). The 38% comes from multiplying the card's 20% (1.2 × 1.15). It is the one wrong number found among the cards checked. | WEAK | S | Words |
@@ -39,7 +58,7 @@ string the checks flagged. Checked by machine and then by hand where flagged: 1,
 | A1 | No ending after floor 20 | ways.gd:426-444: floor 20 has no next floor, so the game says "… cleared." and opens endless. No closing line for the Silent Order, the Moth or the town | BAD | M | Words |
 | A2 | The Warped Wordsmith is never introduced. The Twisted Wordsmith of the lore never appears under that name | "Twisted" is in no shown string. "The Warped Wordsmith" appears only in boss_door.gd:49 and in final/layout.json "is undone". The shards, the bench and the tablet (main.gd:604-606) say nothing of him | BAD | M | Words, his decision |
 | A3 | No opening (who the hero is, why they are here) | Read title.gd, clips.json (`blurb`s), town.gd:103, voices.json `arrival` | BAD | M | Words |
-| A4 | The setups are not paid off. The fallen wordsmith only carries the stone. "Another of my craft" (town.gd:103) is the only nod to an order of wordsmiths. Nothing ties the fallen wordsmith, the Silent Order and the Warped Wordsmith together | All quest text read (A-tables in the story write-up below) | WEAK | M | Words, his decision |
+| A4 | The setups are not paid off. The fallen wordsmith only carries the stone. "Another of my craft" (town.gd:103) is the only nod to an order of wordsmiths. Nothing ties the fallen wordsmith, the Silent Order and the Warped Wordsmith together | All quest text read; the story written out in `text-story/story_as_told.md`, its threads and the 17 lines it would take at its end | WEAK | M | Words, his decision |
 | A5 | Bosses with no word of who they are. **The Censor** (named as the Order's leader only in a code comment, act2/censor.gd:3) and **the Moth** (the campaign's last boss) say nothing. The Carrion Queen and the Scraper & the Quill say nothing either. (The Crier has lost his voice and the Princess "never makes a sound": both on purpose.) Every boss gets a name on the door and nothing more. | voices.json `calls`/`voices` hold 13 bosses. Censor, Moth, Carrion Queen, Scraper and Quill are not among them; censor.gd and moth.gd have no lines | WEAK | M | Words, Sound |
 | A6 | "The siege magic falters" said on floors 11 to 15 | main.gd:3265-3269 | WEAK | S | Words |
 | A7 | People have nothing new to say after their quests. Townsfolk lines are six barks each (voices.json `town`); the only after-quest line is the knight-captain's "My knights are with you." | quest JSONs, voices.json | POLISH | M | Words |
@@ -120,6 +139,9 @@ from the books, not from the films. **WEAK, S, his decision** (the quips are rec
 |---|---|---|---|---|---|---|
 | C1 | Swift II (front) | 38% increased action speed | 30% by the measure Swift's own card uses (1 − 1/(1.25 × 1.15)); 43.75% if counted as a pace | WEAK | S | Words |
 
+| C2 | Pin (on a monster) | "Every other hit holds you in place for 0.5 seconds, 0.6 seconds longer." | True (root 0.5 s, then 0.6 s added: foe_meldsredo.gd:125), but the sentence is unclear | POLISH | S | Words |
+| C3 | Impaler (behind) | "…has 24% increased AOE" per stack of Might | True per stack, but its width stops at 3 times (mh_pierce.gd:408), which the card doesn't say | POLISH | S | Words |
+
 What was checked and found true:
 - **All 28 base words and the 3 class words** were read line by line against `words.gd resolve`, `words.json` (heavy, poison,
   frenzy, guard, lasting, fleeting, vast, city, last) and `hero.gd`/`monster.gd`, on every side (front, behind, on a monster):
@@ -127,15 +149,25 @@ What was checked and found true:
 - **Melds and ranks (404 cards, 1,696 numbers).** A script (`tools/audit/meld_numbers.py`) matched each number to the meld's own
   tune, its parts' cards, or the rules lines that name it. That left 67 numbers on 43 cards, listed in `meld_numbers.tsv`. About
   30 of those were read by hand: the 21 ranks (twin2, precise2, vast2, splitting2, culling2, bleeding2, swift2…) and ambush, doom,
-  lancet, canker, garrote, headlong, momentum and twin2's monster side. All are true except Swift II. The rest of the 67 are
-  monster-side numbers written straight into `foe_*.gd`. They are listed but were not each traced.
+  lancet, canker, garrote, headlong, momentum and twin2's monster side. All are true except Swift II. **Second pass: the other 37 were traced too**, all true. Most are monster-side numbers written
+  straight into `foe_*.gd`: aegis, bedrock, carapace, cinderward, coldsnap, earthquake, evileye, feedingfrenzy, jinx, lamprey,
+  manacle, mayhem, needle, onrush, pin, rampage, resonance, seismic, soulstorm, stinger (12% every half second, `foe_words.gd`
+  `_tick`, which is the card's 24% a second), stormfront, tempest, vendetta, windward. The rest are hero-side numbers:
+  cataclysm (`meldsredo3.gd:110`, 4 or more knocked back), delirium, hydra, impaler, implode (`words.json` eightTune), quickdraw
+  (`meldsredo2.gd:62`) and shiver.
+- **The 53 class melds** (`release/13-dec`). Every card was read. Every number on them is one of its tune numbers, or half of one
+  for elites. Every tune key is read by `class_melds_rules.gd` and every key the rules read is in the tune (checked by script).
+  Seven were traced through the rules and are true: Blackjack (30%, 0.4 s, 2 s, not on bosses, `class_melds_rules.gd:307, 360`),
+  Smother, Stampede, Blitz, Cannonball, Bullrush and Veilshot.
 - **The 89 unique texts** are built from each piece's own rolled numbers (`unique_texts.gd fill`). So they are true by how they
   are made, and every template key exists in `items.json` uniques.tune (checked by script). Read in full for wording.
 - **Item affixes** ("+12 Max Mana", "+5% Attack Speed") are written from the rolled number itself (`loot.gd:294-306`).
 - **Talents (110)** and **moves (35)** were compared with his set texts in `docs/story/`. The moves: 27 of 35 match. Of the other
   8, Curse, Rake and Damning are set in `heroes/warlock.gd` to the new text, with the curse radius correctly 3.5, not the doc's
-  4.5. Ball's in-game text names a 54% splash that the doc's text left out. The Brawler's three (`vpunch`, `vkick`, `vjump`) are
-  set in the Brawler's own code and were not traced. The talent numbers were not traced one by one (see section 4).
+  4.5. Ball's in-game text names a 54% splash that the doc's text left out. The Brawler's three (`vpunch`, `vkick`, `vjump`) come from
+  `words.json` skills. Their numbers are true (jab 60%, cross 100%, uppercut 180%, elbow 120%, round kick 100%, push kick 80%,
+  spinning kick 150%, hammerfist 160%, flying knee 220%: `heroes/veteran.json` rules). But they are the **old** texts:
+  `move_texts.md`'s set new ones ("TAP: punch for 100% damage and fill a green globe…") were never put in. The talent numbers were not traced one by one (see section 4).
 
 ### D. The Lexicon and help
 
@@ -166,9 +198,9 @@ Terms (`terms.tsv`): the number of cards using each term, and where the term is 
 | Melds | Yes, except the ones kept back until their rule cards are built: Eruption, Thunder, Blight, Demolition behind, Bloodlust front, Berserk, Upheaval behind, Fumes front, the 14 "fronts leave nothing" melds, Heavy's 7 FLAG melds and Heavy II front, the rank II grounds, Charnel front | word_wording.md "KEPT AT THE OLD TEXT". Not re-checked against the game |
 | Monster texts | Yes | monster_texts.md |
 | Talents, 110 | Yes in talents.json (for example, Battle Axe's matches) | talent_texts.md; talents.json |
-| Moves, 35 | 27 of 35 match the doc. 3 more are set in code to the new text. Ball differs. The Brawler's 3 were not traced | script above |
+| Moves, 35 | 27 of 35 match the doc. 3 more are set in code to the new text. Ball differs. **The Brawler's 3 are the old texts** (true numbers, old wording) | script above; words.json skills |
 | Unique items | Being rewritten (known). 89 have templates now | unique_texts.md, unique_texts.gd |
-| Class words and class melds (Smoking, Charging, 53 melds) | Written after the style doc. Mostly in it, except Smoke/Smoked and the undefined "Blinded"/"Blindside" | class_melds.json |
+| Class words and class melds (Smoking, Charging, 53 melds) | Written after the style doc, and in a **different voice** from his meld pattern: long, story-like sentences ("Smoke is fuel: hitting an enemy that is already Smoked sets it alight…") where the other melds use his short terms ("Converts attack damage to fire damage. Increased fire damage, applies Burn"). Also Smoke against Smoked, and the undefined "Blinded" and "Blindside". WEAK, his decision | class_melds.json, all 53 read |
 | Quest, town and guide lines | No style doc covers them | none |
 
 ### F. The name
@@ -197,13 +229,38 @@ legal search: the USPTO and EUIPO registers were not searched.
 | G5 | The privacy policy and data safety answers say "no ads, no data collected". That is true while the ads are off, and the docs say these answers change when ads go in | CLOSED_TEST.md I.1, I.3, I.6 | none (fine now) | none | none |
 | G6 | "Simulated gambling: No" while the stranger sells a random piece for in-game gold. The IARC questionnaire usually counts that as "No" (no real money), but the wording should be read on the day | CLOSED_TEST.md I.4 | POLISH | none | him |
 
+### H. Every screen's longest text, on a phone (1266 × 585, touch on)
+
+Taken on `release/13-dec` with `tools/audit/godot/check_audit_texts.gd` (copied into a throwaway copy) and the game's own checks
+`cards`, `menus`, `title` and `musterquest`. The pictures are in `text-story/phone/`.
+
+| Screen | Longest text shown | Fits? | Picture |
+|---|---|---|---|
+| Word card (rune bag) | Frost, 543 characters | Yes, scrolls | a1_word_frost.png |
+| Meld card | Fervor, 833 characters (the longest of all) | Yes, scrolls; a scroll bar shows | a2_meld_fervor.png |
+| Class meld cards, the three longest | Runthrough and Thunderhead (441), Thunderstride (433) | Yes, all fit without scrolling | a3_*.png |
+| Talent | Contraption (Tinkerer), 229 characters | Yes | a4_talent_contraptions.png |
+| Unique item card | Gyre, 195 characters | Yes | a5_unique_gyre.png |
+| Quest log (top left) and a speech line | The Muster Roll, the Queen's Feather; the mystic's feather ask | Fits, but **the speech covers the ARMOURER and MYSTIC name tags** behind it | quest_log_and_speech.png |
+| Vendor's foot line | "TAP A PIECE TO READ IT, THEN BUY OR SELL IT, OR DRAG IT ACROSS." | Yes | vendor_foot_line.png |
+| Shop's hero cards | $2.99, "+ THE WORD CHARGING" | Yes | shop_hero_cards.png |
+| Options page | ATTACKS: AUTO AIM, VIBRATION: ON | Yes | options.png |
+| Lexicon | "Undiscovered.", "???" for words not found | Yes (and shows the help gap of D) | lexicon_undiscovered.png |
+| Rune bag tiles | LIGHTNING next to LIGHTNING (Rank II) | **The two names run together, "LIGHTNINGLIGHTNING"**, with no gap; SPLITTING SPLITTING touch too | a5a_gear_page.png |
+| The altar's OPEN THE DOOR (greyed) | | Its letters are almost the colour of the button: hard to read | altar_button.png |
+
+Findings from H: nothing is cut off. Three are POLISH, S: the tile names running together (Build), the speech covering name
+tags (Build) and the greyed button's contrast (Art).
+
 ---
 
 ## 3. Checked and fine
 
+- **Nothing on any screen photographed is cut off or spills** at 1266 × 585 with touch on (section H).
+
 - **Every character the game shows is in its pixel font.** Curly quotes and dashes map to look-alikes (`font.json`). Only the
   unfilled template marks `{ } |` are missing, and those are filled in before showing.
-- **Spelling:** no misspelt words found. All 1,467 words that appear in at most two strings were read (`lint_rare_words.tsv`).
+- **Spelling:** no misspelt words found. All 1,528 words that appear in at most two strings were read (second pass, with items.json; 150 item and unique lines read) (`lint_rare_words.tsv`).
   No doubled words: the 35 hits are all format marks like "%s s".
 - **No stand-in, lorem, TODO or "working title" text** in any shown string. "Swamp Colossus" and "Colossus" appear only in a check
   script (act1/check610.gd). Floor 10's boss is the Drowned Eye everywhere a player reads it.
@@ -221,12 +278,10 @@ legal search: the USPTO and EUIPO registers were not searched.
 
 | What | Why |
 |---|---|
-| Text too long for its panel at 1266 × 585, screen by screen | Most panels wrap their text (inventory.gd `_text` breaks long lines; boss names fall back to the small font). Only two screens were photographed at the phone size, with touch on: the gear screen's first lesson and the Boss Door list. In both, everything fits (the long boss names drop to the small font). The other screens were not photographed |
 | Every talent's numbers against the code | The 110 talents' numbers sit in five places (talents.json tune, warriorTune, vetTalents, swapTune and code tables). Only their wording was compared with his set texts |
-| The 37 monster-side meld numbers not traced | Each is written by hand in `foe_*.gd`. Six of these were traced and were right |
-| The Brawler's three move texts | They are set in brawler code under its switches. Not traced |
 | Trademark | Needs a legal search (USPTO, EUIPO), not a web search |
-| What the class melds say on a phone at the small size | They are on a branch not yet in main's build |
+| Every screen of the game at the phone size | 15 screens were photographed (section 2, H). Others were not: the pause panel, the gamble and the stash's full pages, the boss list's lines on a long fight's result, endless's splash |
+| Whether the class meld script error shows to a player | Seen in a check run with all 53 held. A real play-through holding one was not done |
 
 ## 5. How it was checked (to run again, from the repository root)
 
@@ -236,6 +291,14 @@ python3 tools/audit/text_lint.py               # doubled words, British/American
 git show origin/build/class-melds:godot/assets/words/class_melds.json > /tmp/class_melds.json
 python3 tools/audit/meld_numbers.py /tmp/class_melds.json   # numbers on meld cards against their tune -> meld_numbers.tsv
 python3 tools/audit/terms.py /tmp/class_melds.json          # each card term and where it is defined -> terms.tsv
+```
+
+The second pass: the class melds' cards and the screens on `release/13-dec`, in a throwaway copy
+(`git worktree add <dir> origin/release/13-dec`, its `.godot` copied from an imported main, then `--import`). Copy
+`tools/audit/godot/check_audit_texts.gd` into its `godot/scripts/` and add the three lines its header gives to `main.gd`, then:
+```
+xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 -- --only=audittexts --cls=tinkerer --paid=1 --shop=fake --classwords=1 --classmelds=1 --phone=1266x585 --touch=1 --shots=<dir>
+# and the game's own: --only=cards --paid=1 --shop=fake ; --only=menus ; --only=title ; --only=musterquest (same phone flags)
 ```
 
 Two pictures, at the phone size with touch on (an import first: `godot --headless --path godot --import`):

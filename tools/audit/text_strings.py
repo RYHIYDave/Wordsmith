@@ -71,7 +71,7 @@ for dp, dn, fn in os.walk(os.path.join(G, "assets")):
     for f in sorted(fn):
         if not f.endswith(".json") or BIG.search(f) or "/looks" in dp or f.endswith("_tops.json"): continue
         p = os.path.join(dp, f); rel = os.path.relpath(p, ROOT)
-        if os.path.getsize(p) > 3_000_000: continue
+        if os.path.getsize(p) > (8_000_000 if "/loot/" in p else 3_000_000): continue
         try: o = json.load(open(p, encoding="utf-8"))
         except Exception as e: rows.append(("error", "data", rel, f"unreadable: {e}")); continue
         walk(o, "", rel)
