@@ -31,6 +31,8 @@ const KEEP_MS := 4000
 ## (its own, where it is set shorter: the Carrion Queen's, act1/queen.gd KEEP_MS: her moves from a side she has turned from let go of
 ## sooner, as she turns often and each side's moves are 28 sheets of about 2000 x 2000)
 var keep_ms := KEEP_MS
+## (and how often it looks for what to let go of, ms: once a second, or the Carrion Queen's own, act1/queen.gd TRIM_MS)
+var trim_ms := 1000
 var lazy := false
 var _paths: Array[String] = []
 var _groups := {}
@@ -184,7 +186,7 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 		return _cache[key]
 	var f: Array = _frames[idx]
 	if lazy:
-		_used[int(f[0])] = Time.get_ticks_msec()
+		_used[int(f[0])] = now_ms()
 		_trim()
 		if _cache.has(key):
 			return _cache[key]
@@ -197,6 +199,7 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 			var t0 := Time.get_ticks_usec()
 			sheets[si] = load(_paths[si])
 			_count_at_once(t0)
+			waited_on = "%s %s side %d frame %d" % [name, list, side, i]
 		want(list, side)
 	elif _cache.has(key):
 		return _cache[key]
@@ -225,7 +228,7 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 func _sheet(i: int) -> Texture2D:
 	if sheets[i] != null:
 		return sheets[i]
-	_used[i] = Time.get_ticks_msec()
+	_used[i] = now_ms()
 	var t0 := Time.get_ticks_usec()
 	if _asked.has(i):
 		_asked.erase(i)
@@ -242,11 +245,27 @@ func _sheet(i: int) -> Texture2D:
 
 ## THE SHEETS TAKEN IN AT ONCE (the launch audit, 13 Dec 2026; fix G): how many times a frame was wanted whose sheet was not in hand
 ## and the game waited for it, and the longest wait, real milliseconds, for every figure (the checks read them: check_queen_mem.gd).
+## THE GAME'S OWN CLOCK FOR WHAT IS KEPT (the launch audit, 13 Dec 2026, the memory way): how long a sheet not shown is kept is
+## counted in the game's time, not the machine's (monsters.gd _process runs it), so that a check run faster than real time holds
+## what a phone at its own speed would. Before the game's first step, the machine's.
+static var clock_ms := -1.0
+
+
+static func tick(dt: float) -> void:
+	clock_ms = maxf(clock_ms, 0.0) + dt * 1000.0
+
+
+static func now_ms() -> int:
+	return int(clock_ms) if clock_ms >= 0.0 else Time.get_ticks_msec()
+
+
 static var at_once := 0
 static var at_once_ms := 0.0
 ## (how many times a trim met a sheet asked for and still coming in; and, for the checks only, TRIM_WAITS: take it then, waiting, as
 ## before 13 Dec 2026)
 static var trim_in_progress := 0
+## (the last frame that waited: its figure, list, side and frame, for the checks)
+static var waited_on := ""
 static var TRIM_WAITS := false
 
 
@@ -272,7 +291,7 @@ func fetch() -> void:
 func want(list: String, side := -1) -> void:
 	if not lazy or not _names.has(list):
 		return
-	var now := Time.get_ticks_msec()
+	var now := now_ms()
 	for v in _lists.size():
 		if side >= 0 and v != side:
 			continue
@@ -366,8 +385,8 @@ func held() -> int:
 
 ## Those not shown nor asked for these KEEP_MS let go of (once a second at most): the frames cut from them forgotten with them.
 func _trim() -> void:
-	var now := Time.get_ticks_msec()
-	if now - _trimmed < 1000:
+	var now := now_ms()
+	if now - _trimmed < trim_ms:
 		return
 	_trimmed = now
 	var gone := {}

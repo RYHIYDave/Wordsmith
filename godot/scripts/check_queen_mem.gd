@@ -8,7 +8,7 @@
 ##   (WS_QUEENMEM_BOSS=<kind>: another boss's fight, measured the same: the Moth, the Unfinished, the Troll Chieftain share the code)
 ##   --only=queenmem --shots=<dir>      prints "QUEEN MEM: sheets <most> of <all>, pictures <MB> MB at most, at-once loads <n> (longest
 ##   <ms> ms) after the first second, empty frames <n>; moves ...; sides ...", then "QUEEN MEM: right <n> / wrong <n>": right when at
-##   most half her sheets are in hand at once, none of her frames is missing where she is drawn, and no wait is longer than a frame.
+##   most half her sheets are in hand at once, none of her frames is missing where she is drawn, and no frame waits for a sheet.
 extends RefCounted
 
 const Profile := preload("res://scripts/check_boss_profile.gd")
@@ -45,6 +45,9 @@ func run(main, hero, dir: String) -> void:
 						on["%s/%s" % [ln, parts[0]]] = true
 			rec["peak"] = "at %.1f s: %s" % [float(rec["t"]), ", ".join(PackedStringArray(on.keys()))]
 		# (his first second at her past: the at-once loads from here on counted)
+		if OS.has_environment("WS_QUEENMEM_TRACE") and BakedFigure.waited_on != "":
+			print("QUEEN MEM waited at %.1f s on %s (%.0f ms at most so far)" % [float(rec["t"]), BakedFigure.waited_on, BakedFigure.at_once_ms])
+			BakedFigure.waited_on = ""
 		if int(rec["at0"]) < 0 and float(rec["t"]) >= 1.0:
 			rec["at0"] = BakedFigure.at_once
 			BakedFigure.at_once_ms = 0.0
@@ -68,9 +71,9 @@ func run(main, hero, dir: String) -> void:
 		str(r.get("begun_ids", [])), ", ".join(PackedStringArray(rec["lists"].keys())), str(rec["sides"].keys())])
 	var right := 0
 	var wrong := 0
-	# (right: at most half of her sheets in hand at once; no frame of hers missing where she is drawn; no wait for a sheet longer
-	# than one frame at 30 a second, 33 ms)
-	for ok in [int(rec["most"]) * 2 <= int(rec["all"]), int(rec["empty"]) == 0, BakedFigure.at_once_ms <= 33.0]:
+	# (right: at most half of her sheets in hand at once; no frame of hers missing where she is drawn; no frame waiting for a sheet
+	# after his first second at her (the memory way; before it, none longer than a frame))
+	for ok in [int(rec["most"]) * 2 <= int(rec["all"]), int(rec["empty"]) == 0, loads == 0]:
 		if ok:
 			right += 1
 		else:
