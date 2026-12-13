@@ -80,6 +80,8 @@ func run(main, hero, d: String) -> void:
 		await _play()
 	if stage == "first":
 		await _first()
+	if stage == "death":
+		await _death()
 	print("UXDONE")
 
 
@@ -130,7 +132,8 @@ func _title() -> void:
 			await _frames(6)
 		else:
 			ts.pointer = Vector2(-50, -50)
-			print("UXNOTE title lexicon page=%s" % ts.page)
+			print("UXNOTE title lexicon page=%s open=%s" % [ts.page, ts.lex_open])
+			ts.lex_open = false
 			ts.page = "menu"
 			ts.queue_redraw()
 			await _frames(6)
@@ -246,9 +249,22 @@ func _play() -> void:
 	await _snap("map")
 	mini.show_panel("")
 	await _frames(4)
+	await _death()
+
+
+func _death() -> void:
+	var mini = M._mini
+	if M.place == "town":
+		M.go_to("floor1", "start")
+		await M._wait(2.5)
 	h.unhurt = false
 	h.life = 0.0
-	await M._wait(4.0)
+	h._fall()
+	var t := 0.0
+	while t < 6.0 and mini.open != "death":
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	await M._wait(0.3)
 	await _snap("death")
 	_rects("death", _hits_of(mini))
 
