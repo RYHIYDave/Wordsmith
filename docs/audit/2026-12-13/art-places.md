@@ -403,8 +403,18 @@ after the film's 3.3 s, all of it. On disk, about the same as today (the same pi
 
 ### 7.4 Floor 7 measured again once `fix/queen-memory` is pushed
 
-Waiting on the dispatcher's word that the branch is pushed. To run: `--only=auditpeak --peak=queen` and
-`--only=auditplaces --apshots=quick --aptex=1 --ap=floor7v3,floor7v3_n1,floor7v3_n2,floor7v3_n3` on that branch.
+Measured on `fix/queen-memory` cb6c1c62a (a copy of the project at that commit with this audit's two check scripts added, not
+committed there), beside the same measures on its base 3887c1029 (unmended). `art-places/second_pass_peaks_snapshots.txt`.
+
+| Measure | Unmended | With the fix |
+|---|---:|---:|
+| Her whole fight (`--only=auditpeak --peak=queen`): Godot's count at most | 3,749 MB (3,767 in 7.1's run) | **1,794 MB** |
+| Her sheets in hand at most | 182 of 182, 2,542 MB | 79 of 182, 1,107 MB |
+| Floor 7 at her hall, her way open (`--only=auditplaces --apshots=quick`), today's laying | 3,814 MB | **1,335 MB** |
+| The same, layings `_n1`, `_n2`, `_n3` | 3,842 / 3,806 / 3,786 | 952 / 847 / 892 |
+
+The monsters helper's own check gave 1,564 to 1,878 MB with 66 to 75 sheets in hand; this measure: 1,794 MB with 79. Floor 7 is no
+longer over 1.5 GB in her hall, but her fight still peaks over it (1,794 MB).
 
 ### 7.5 Leaving the unused looks out of the phone build by the export filter alone
 
@@ -442,3 +452,29 @@ black stepped blocks left where walls are cut (floor 2's kind), not grey tops.**
   next level is another floor.)
 - `--only=practice` TITLE 81: **the check is out of date.** The options page now has VIBRATION, ATTACKS and PROMPTS beside the four
   the check lists (`check_title.gd` line 130 wants mute, guide, practice, floors, back).
+
+### 7.8 What is not the figures (the missing 800 MB on floors 3 and 7)
+
+At the peak of each fight, every picture file Godot's cache holds (`ResourceLoader.has_cached`, taken whenever Godot's count rose
+25 MB past the last snapshot, so within 25 MB of the peak; `check_audit_peak.gd --peaksnap=1`). `RenderingServer.texture_debug_usage`
+is not exposed to scripts in this build (`has_method` false), so this is by file, and what is not from a file is the remainder.
+
+| | The Chained One's fight (unmended base) | The Carrion Queen's fight, unmended | The same, with `fix/queen-memory` |
+|---|---:|---:|---:|
+| Godot's count at the snapshot | 2,297 MB | 3,749 MB | 1,794 MB |
+| The boss's files, in hand | chained 38 files 566 MB; chained1 36 files 544 MB | queen 182 files 2,542 MB | queen 79 files 1,107 MB |
+| **The boss's files cached, NOT in hand** | **chained2 23 files 352 MB** | none | none |
+| Other figures (all in hand) | — | minifm 29, vulture 15, dagger 8 | vulture 15 |
+| `assets/fx` (effects' films) | 10 files 152 MB | 6 files 69 MB | 6 files 75 MB |
+| `assets/looks` (the place) | floor3v4's ground 1.7 MB | sheets 54, blocks 13, ground 1.7 MB | sheets 54, blocks 13, ground 1.7 MB |
+| heroes | 46 MB | 46 MB | 46 MB |
+| `assets/rim` (the Shaft's Rim's picture) | 16.5 MB | 16.5 MB | 16.5 MB |
+| uniques, ui, hud, fonts | 8 MB | 8 MB | 8 MB |
+| All files, pixels | 1,687 MB | 2,802 MB | 1,336 MB |
+| All files as Godot counts them (× 4/3) | 2,249 MB | 3,736 MB | 1,781 MB |
+| **Not from a file** (the screens and their buffers, pictures made in code) | **49 MB** | **13 MB** | **13 MB** |
+
+**What the missing 800 MB is:** Godot's own count, which puts every texture at 4/3 of its pixels (on the Queen's 2,542 MB that is
+847 MB), and on floor 3 the Chained One's third form, chained2 (23 files, 352 MB), held in Godot's cache though no figure has it in
+hand. Nothing else: what is not from a file is 13 to 49 MB. Whether the third is real memory: here not (7.0: the process grew 624 MB
+for 580 MB of pixels); on a phone, not measured.

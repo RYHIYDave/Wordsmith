@@ -1,0 +1,52 @@
+[fixqueen] PEAK queen | floor 7 | fought 32.6 s (won) | texture memory at most 1794 MB at 22.0 s | figures' sheets in hand at most 1122 MB together | most in hand of each: skeleton 1 sheets 4 MB; archer 1 sheets 6 MB; vulture 2 sheets 15 MB; priest 1 sheets 8 MB; cultist 1 sheets 5 MB; queen 79 sheets 1107 MB | in hand at the peak: { "vulture": "2 sheets 15 MB", "queen": "79 sheets 1107 MB" } | 71083 ms
+[fixqueen] SNAP queen | Godot's count at the snapshot 1794 MB | files held 1336 MB of pixels, 1781 MB as counted (x4/3) | not from a file 13 MB as counted
+[fixqueen] SNAP queen    1106.8 MB    79 files  figure queen (in hand)
+[fixqueen] SNAP queen      74.8 MB     6 files  fx
+[fixqueen] SNAP queen      54.0 MB     9 files  looks sheets and pieces
+[fixqueen] SNAP queen      46.0 MB     3 files  heroes
+[fixqueen] SNAP queen      16.5 MB     1 files  rim
+[fixqueen] SNAP queen      15.4 MB     2 files  figure vulture (in hand)
+[fixqueen] SNAP queen      13.0 MB    13 files  looks blocks
+[fixqueen] SNAP queen       6.1 MB     1 files  uniques
+[fixqueen] SNAP queen       1.7 MB     1 files  floor7v3
+[fixqueen] SNAP queen       1.0 MB     1 files  ui
+[fixqueen] SNAP queen       0.5 MB     1 files  hud
+[fixqueen] SNAP queen       0.1 MB     2 files  font
+[basequeen] PEAK queen | floor 7 | fought 36.4 s (won) | texture memory at most 3749 MB at 9.9 s | figures' sheets in hand at most 2595 MB together | most in hand of each: skeleton 1 sheets 4 MB; bat 1 sheets 3 MB; marksman 1 sheets 16 MB; dagger 1 sheets 8 MB; minifm 2 sheets 29 MB; vulture 2 sheets 15 MB; queen 182 sheets 2542 MB | in hand at the peak: { "vulture": "2 sheets 15 MB", "dagger": "1 sheets 8 MB", "minifm": "2 sheets 29 MB", "queen": "182 sheets 2542 MB" } | 73841 ms
+[basequeen] SNAP queen | Godot's count at the snapshot 3749 MB | files held 2802 MB of pixels, 3736 MB as counted (x4/3) | not from a file 13 MB as counted
+[basequeen] SNAP queen    2542.1 MB   182 files  figure queen (in hand)
+[basequeen] SNAP queen      68.9 MB     6 files  fx
+[basequeen] SNAP queen      53.7 MB     9 files  looks sheets and pieces
+[basequeen] SNAP queen      46.0 MB     3 files  heroes
+[basequeen] SNAP queen      29.4 MB     2 files  figure minifm (in hand)
+[basequeen] SNAP queen      16.5 MB     1 files  rim
+[basequeen] SNAP queen      15.4 MB     2 files  figure vulture (in hand)
+[basequeen] SNAP queen      13.0 MB    13 files  looks blocks
+[basequeen] SNAP queen       7.9 MB     1 files  figure dagger (in hand)
+[basequeen] SNAP queen       6.1 MB     1 files  uniques
+[basequeen] SNAP queen       1.7 MB     1 files  floor7v3
+[basequeen] SNAP queen       1.0 MB     1 files  ui
+[basequeen] SNAP queen       0.5 MB     1 files  hud
+[basequeen] SNAP queen       0.1 MB     2 files  font
+[basechained] PEAK chained | floor 3 | fought 71.5 s (won) | texture memory at most 2297 MB at 43.8 s | figures' sheets in hand at most 1111 MB together | most in hand of each: archer 1 sheets 6 MB; skeleton 1 sheets 4 MB; marksman 1 sheets 16 MB; shade 1 sheets 4 MB; boneward 1 sheets 16 MB; cultist 1 sheets 5 MB; bat 1 sheets 3 MB; chained 38 sheets 566 MB; chained1 36 sheets 544 MB; chained2 23 sheets 352 MB | in hand at the peak: { "chained": "38 sheets 566 MB", "chained1": "36 sheets 544 MB" } | chained+chained1+chained2 all in hand together in 0 of 2300 frames, 0 MB at most | 119288 ms
+[basechained] SNAP chained | Godot's count at the snapshot 2297 MB | files held 1687 MB of pixels, 2249 MB as counted (x4/3) | not from a file 49 MB as counted
+[basechained] SNAP chained     566.4 MB    38 files  figure chained (in hand)
+[basechained] SNAP chained     544.3 MB    36 files  figure chained1 (in hand)
+[basechained] SNAP chained     352.2 MB    23 files  figure chained2 (cached, NOT in hand)
+[basechained] SNAP chained     152.0 MB    10 files  fx
+[basechained] SNAP chained      46.0 MB     3 files  heroes
+[basechained] SNAP chained      16.5 MB     1 files  rim
+[basechained] SNAP chained       6.1 MB     1 files  uniques
+[basechained] SNAP chained       1.7 MB     1 files  floor3v4
+[basechained] SNAP chained       1.0 MB     1 files  ui
+[basechained] SNAP chained       0.5 MB     1 files  hud
+[basechained] SNAP chained       0.1 MB     2 files  font
+PLACE floor7v3 tex=1335 ["boss not felled by the check; way opened directly", "exit label CHIMNEY"]
+CACHE floor7v3 | Godot's count now 1335 MB | files held: 990 MB of pixels, 1321 MB as Godot counts them | unnamed 14 MB
+PLACE floor7v3_n1 tex=952 ["boss not felled by the check; way opened directly", "exit label CHIMNEY"]
+CACHE floor7v3_n1 | Godot's count now 952 MB | files held: 704 MB of pixels, 939 MB as Godot counts them | unnamed 14 MB
+PLACE floor7v3_n2 tex=847 ["boss not felled by the check; way opened directly", "exit label CHIMNEY"]
+CACHE floor7v3_n2 | Godot's count now 847 MB | files held: 625 MB of pixels, 833 MB as Godot counts them | unnamed 14 MB
+PLACE floor7v3_n3 tex=892 ["boss not felled by the check; way opened directly", "exit label CHIMNEY"]
+CACHE floor7v3_n3 | Godot's count now 892 MB | files held: 658 MB of pixels, 878 MB as Godot counts them | unnamed 14 MB
+AUDIT PLACES DONE

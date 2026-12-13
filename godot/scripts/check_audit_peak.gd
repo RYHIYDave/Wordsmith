@@ -27,7 +27,53 @@ func _held(M) -> Dictionary:
 	return out
 
 
+## (every picture file under res://assets, made once: for the snapshot of what Godot's cache holds at the peak)
+var _files: Array = []
+
+
+func _list_files() -> void:
+	var stack: Array = ["res://assets"]
+	while not stack.is_empty():
+		var dd: String = stack.pop_back()
+		for sub in DirAccess.get_directories_at(dd):
+			stack.append(dd + "/" + sub)
+		for f in DirAccess.get_files_at(dd):
+			if f.ends_with(".png") or f.ends_with(".webp"):
+				_files.append(dd + "/" + f)
+
+
+## What Godot's cache holds now, by where it comes from: {group: [files, MB of pixels]}; a figure's files split into those its
+## figure holds in hand (its sheets) and those cached but not in hand.
+func _snapshot(M) -> Dictionary:
+	var held := {}
+	var figs: Dictionary = M._monsters._figures if M._monsters != null else {}
+	var in_hand := {}
+	for n in figs:
+		for t in figs[n].sheets:
+			if t != null:
+				in_hand[t.get_rid()] = true
+	var out := {}
+	for path in _files:
+		if not ResourceLoader.has_cached(path):
+			continue
+		var t = load(path)
+		if not (t is Texture2D):
+			continue
+		var rel: String = path.trim_prefix("res://assets/")
+		var parts := rel.split("/")
+		var key := parts[0]
+		if parts[0] == "monsters":
+			key = "figure " + parts[1].get_basename().split("-")[0] + (" (in hand)" if in_hand.has(t.get_rid()) else " (cached, NOT in hand)")
+		elif parts[0] == "looks":
+			key = "looks " + ("stairwell films" if rel.contains("_stair") else "blocks" if rel.contains("_g_") else "sheets and pieces")
+		var mb := float(t.get_width() * t.get_height() * 4) / 1048576.0
+		var v: Array = out.get(key, [0, 0.0])
+		out[key] = [int(v[0]) + 1, float(v[1]) + mb]
+	return out
+
+
 func run(M, h, dir: String) -> void:
+	_list_files()
 	var kinds: Array = Array(M._arg("peak").split(",", false)) if M._arg("peak") != "" else ALL
 	var cap := float(M._arg("peakcap")) if M._arg("peakcap") != "" else 150.0
 	var together: Array = Array(M._arg("peakpairs").split("+", false))
@@ -37,7 +83,8 @@ func run(M, h, dir: String) -> void:
 		bp.h = h
 		bp.dir = dir
 		bp.kind = kind
-		var st := {"peak": 0.0, "at": 0.0, "t": 0.0, "fig": {}, "at_peak": {}, "frames": 0, "together": 0, "together_mb": 0.0, "figsum_peak": 0.0}
+		var snap_at := 0.0
+		var st := {"snap": {}, "peak": 0.0, "at": 0.0, "t": 0.0, "fig": {}, "at_peak": {}, "frames": 0, "together": 0, "together_mb": 0.0, "figsum_peak": 0.0}
 		var sample := func() -> void:
 			st["t"] = float(st["t"]) + M.get_process_delta_time()
 			st["frames"] = int(st["frames"]) + 1
@@ -51,6 +98,10 @@ func run(M, h, dir: String) -> void:
 					st["fig"][n] = [held[n][0], held[n][1]]
 			if sum > float(st["figsum_peak"]):
 				st["figsum_peak"] = sum
+			if M._arg("peaksnap") == "1" and tex > float(st.get("snapped", 0.0)) + 25.0:
+				st["snapped"] = tex
+				st["snap"] = _snapshot(M)
+				st["snap_tex"] = tex
 			if tex > float(st["peak"]):
 				st["peak"] = tex
 				st["at"] = st["t"]
@@ -82,4 +133,15 @@ func run(M, h, dir: String) -> void:
 			float(st["figsum_peak"]), "; ".join(figs), str(st["at_peak"]),
 			(" | %s all in hand together in %d of %d frames, %.0f MB at most" % ["+".join(together), st["together"], st["frames"], st["together_mb"]]) if together.size() > 1 else "",
 			Time.get_ticks_msec() - t0])
+		if M._arg("peaksnap") == "1":
+			var sn: Dictionary = st["snap"]
+			var keys: Array = sn.keys()
+			keys.sort_custom(func(x, y): return float(sn[x][1]) > float(sn[y][1]))
+			var tot := 0.0
+			for k in keys:
+				tot += float(sn[k][1])
+			var tx := float(st.get("snap_tex", 0.0))
+			print("SNAP %s | Godot's count at the snapshot %.0f MB | files held %.0f MB of pixels, %.0f MB as counted (x4/3) | not from a file %.0f MB as counted" % [kind, tx, tot, tot * 4.0 / 3.0, tx - tot * 4.0 / 3.0])
+			for k in keys:
+				print("SNAP %s   %7.1f MB  %4d files  %s" % [kind, float(sn[k][1]), int(sn[k][0]), k])
 	print("AUDIT PEAK DONE")
