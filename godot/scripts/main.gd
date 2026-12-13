@@ -1223,6 +1223,11 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (NEVER WAIT, baked_figure.gd NEVER_WAIT: `--neverwait=1` for its checks and film)
+	if _arg("neverwait") == "1":
+		preload("res://scripts/baked_figure.gd").NEVER_WAIT = true
+	elif _arg("neverwait") == "0":
+		preload("res://scripts/baked_figure.gd").NEVER_WAIT = false
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -5761,6 +5766,19 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE BARS BY THE FIGURE, the launch audit's fix F, behind BARS_BY_FIGURE: --only=barsbyfigure --barsbyfigure=1, check_bars_by_figure.gd)
 	if _arg("only") == "barsbyfigure":
 		await preload("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (NEVER WAIT, the memory way: --only=neverwait --neverwait=0|1, check_never_wait.gd)
+	if _arg("only") == "neverwaitfilm":
+		await preload("res://scripts/check_never_wait.gd").new().film(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "neverwaitoff":
+		await preload("res://scripts/check_never_wait.gd").new().same(self)
+		get_tree().quit()
+		return
+	if _arg("only") == "neverwait":
+		await preload("res://scripts/check_never_wait.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RIM'S SHEET HELD ONLY WHERE IT IS SEEN, the memory way: --only=rimhold, check_rim_hold.gd)

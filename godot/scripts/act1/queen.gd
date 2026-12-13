@@ -253,6 +253,12 @@ func start(m, a: Dictionary, _hero) -> void:
 	# (her move's sheets, from the side she is seen from as it begins: held ahead already, WANT_MOVES)
 	if m.art != null and m.art.lazy:
 		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
+		# (NEVER WAIT on, baked_figure.gd: turned no more once it begins, act1.gd start_act; but her flight home sets her down over
+		# her perch, turned as it faces: that side's too)
+		if a["id"] == "queen:home" and preload("res://scripts/baked_figure.gd").NEVER_WAIT:
+			var p = _perch(m)
+			if p != null:
+				m.art.want(str(a["clip"]), m.art.side_of(float(p["fx"]), float(p["fy"]))[0])
 	# (her attack, her family's: the vulture's; game.ts atkSound, a boss's at 0.9)
 	m.mgr.voice("atkVulture", 0.25, linear_to_db(0.9))
 	if a["id"] in ["queen:dive", "queen:gust", "queen:home", "queen:eclipse"]:

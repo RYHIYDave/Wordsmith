@@ -206,6 +206,16 @@ func _hold_queen(m: Monster) -> void:
 		var f: Vector2 = m.face.rotated(turn)
 		sides[int(m.art.side_of(f.x, f.y)[0])] = true
 	var low := m.life < m.max_life * 0.35
+	# (NEVER WAIT on, baked_figure.gd: what is not in hand held for, not waited for, so less asked for ahead: standing and walking
+	# from her side and the two beside it, her reel and her fall from her side only; her moves as she decides each, queen.gd start)
+	if BakedFigure.NEVER_WAIT:
+		for side in sides:
+			m.art.want("idle", side)
+			m.art.want("walk", side)
+		m.art.want("reel", here)
+		if low:
+			m.art.want("fall", here)
+		return
 	for side in sides:
 		for l in ["idle", "walk", "reel"]:
 			m.art.want(l, side)

@@ -172,7 +172,9 @@ func _side_of(fx: float, fy: float, eight := false) -> Array:
 ## The frame: its picture, where to hang it from the figure's anchor, and whether it is mirrored; `fx`, `fy` the way
 ## the figure faces on the floor; `eight`: a figure painted from all eight sides seen truly from the one it faces (with FACINGS on,
 ## every one of eight sides is: side_of).
-func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictionary:
+## `hold` (NEVER_WAIT on, the caller drawn already): a picture whose sheet is not in hand is asked for and {} answered, "not yet",
+## the caller showing what it showed last (monster.gd draw).
+func frame(fx: float, fy: float, list: String, i: int, eight := false, hold := false) -> Dictionary:
 	var sl := side_of(fx, fy, eight)
 	var side: int = sl[0]
 	var left: bool = sl[1]
@@ -187,9 +189,13 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 	var f: Array = _frames[idx]
 	if lazy:
 		_used[int(f[0])] = now_ms()
+		if _hold_t0 >= 0:
+			_used[_shown] = now_ms()
 		_trim()
 		if _cache.has(key):
-			return _cache[key]
+			return _shown_now(_cache[key])
+		if hold and NEVER_WAIT and _not_yet(int(f[0]), list, side):
+			return {}
 		# (the sheet this picture is on, taken in now if it is neither in hand nor asked for, and only then the rest of its list asked
 		# for off the game's thread: waiting on one just asked for runs the game's other work in the meantime, and a figure being
 		# made (monster.gd _ready) is not ready for that: the bug hunt's crash going down to floor 6, 9 Dec 2026, its eight-sided
@@ -219,10 +225,65 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 		lights.append({"dx": dx, "dy": float(l["y"]) - float(p["ay"]), "r": float(l["r"]), "color": l["color"], "a": l.get("a", 0.5)})
 	var out := {"tex": tex, "offset": offset, "flip": left, "scale": 2.0 / d, "sheet": int(f[0]), "lights": lights}
 	_cache[key] = out
-	return out
+	return _shown_now(out) if lazy else out
 
 
 # --- a figure taken in a move at a time ---
+
+## NEVER WAIT (the launch audit, 13 Dec 2026, the memory way; off till his yes to its film: --neverwait=1): a picture of a figure
+## drawn already whose sheet is not in hand is not waited for; its sheet is asked for off the game's thread and the figure holds the
+## picture it showed last till it comes (frame's `hold`). Its first picture is waited for, as before; a sheet not come in HOLD_MOST_MS
+## of the game's time is taken then, waiting (and counted so).
+static var NEVER_WAIT := false
+const HOLD_MOST_MS := 2000
+## (the holds, for the checks: how many, the longest in the game's ms and in frames drawn)
+static var holds := 0
+static var hold_ms := 0.0
+static var hold_frames := 0
+## (this figure's hold under way: since when, game ms (-1: none), how many frames, the last frame counted; the sheet of what it shows)
+var _hold_t0 := -1
+var _hold_n := 0
+var _hold_frame := -1
+var _shown := 0
+
+
+## (NEVER_WAIT) Whether the picture on sheet `si` is to be held for: its sheet not in hand, asked for (with the rest of its list from
+## this side) and not come in, and the hold not past HOLD_MOST_MS. The hold counted, frame by frame.
+func _not_yet(si: int, list: String, side: int) -> bool:
+	if sheets[si] != null:
+		return false
+	if not _asked.has(si) and ResourceLoader.load_threaded_request(_paths[si], "Texture2D") == OK:
+		_asked[si] = true
+	want(list, side)
+	if not _asked.has(si):
+		return false
+	var st := ResourceLoader.load_threaded_get_status(_paths[si])
+	if st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if st != ResourceLoader.THREAD_LOAD_LOADED:
+			_asked.erase(si)
+		return false
+	var now := now_ms()
+	if _hold_t0 < 0:
+		_hold_t0 = now
+		_hold_n = 0
+	if now - _hold_t0 >= HOLD_MOST_MS:
+		return false
+	var fr := Engine.get_process_frames()
+	if fr != _hold_frame:
+		_hold_frame = fr
+		_hold_n += 1
+	return true
+
+
+## (NEVER_WAIT) A picture shown: its sheet kept while it is; a hold under way ended, and counted.
+func _shown_now(out: Dictionary) -> Dictionary:
+	_shown = int(out["sheet"])
+	if _hold_t0 >= 0:
+		holds += 1
+		hold_ms = maxf(hold_ms, float(now_ms() - _hold_t0))
+		hold_frames = maxi(hold_frames, _hold_n)
+		_hold_t0 = -1
+	return out
 
 ## A sheet, taken in now if it is not in hand (waited for, if it was asked for off the game's thread).
 func _sheet(i: int) -> Texture2D:
