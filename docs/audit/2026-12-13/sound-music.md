@@ -399,8 +399,8 @@ change starts the new place's walk from its top (with its intro), as he asked on
 
 **What the joins film also showed:** the Headsman's wake (47.67) starts his spoken line, `boss_roar` and the gate falling in the same
 frame: 1,265 samples at full scale in that second. And 2,851 more as he fell (56 s), when `level_up`, `boss_roar`, `gate_rise`,
-gold, two `equip` and the hero's line came at once with 14 `slam`s in 1.8 s (`hero.gd _fly`, his leap's landing, started by the
-check's moving him; not a game fault). The ten worst's 4 again.
+gold, two `equip` and the hero's line came at once with 14 `slam`s in 1.8 s (not traced to their source; the same burst followed the
+Warden's death in the floor 1 run, so it may be part of a boss's fall, or of the check: to look at). The ten worst's 4 again.
 
 ## 6.5 The first ten minutes, by the numbers
 
