@@ -166,8 +166,11 @@ What was checked and found true:
   8, Curse, Rake and Damning are set in `heroes/warlock.gd` to the new text, with the curse radius correctly 3.5, not the doc's
   4.5. Ball's in-game text names a 54% splash that the doc's text left out. The Brawler's three (`vpunch`, `vkick`, `vjump`) come from
   `words.json` skills. Their numbers are true (jab 60%, cross 100%, uppercut 180%, elbow 120%, round kick 100%, push kick 80%,
-  spinning kick 150%, hammerfist 160%, flying knee 220%: `heroes/veteran.json` rules). But they are the **old** texts:
-  `move_texts.md`'s set new ones ("TAP: punch for 100% damage and fill a green globe…") were never put in. The talent numbers were not traced one by one (see section 4).
+  spinning kick 150%, hammerfist 160%, flying knee 220%: `heroes/veteran.json` rules). They are the older texts, **kept back on
+  purpose**: commit a50457e3 (10 Dec), which put the new move texts in, says "Kept true to the game as it is today: the Brawler's
+  globe combo (vpunch, vkick, vjump; …)". `move_texts.md`'s three describe the moves from before the globe combo ("jab, cross,
+  hook, spinning elbow"; "Round kick, then push kick"), so putting them in would make the cards untrue. New ones in his style,
+  matching the globe combo, are still to be written (Words). The talent numbers were not traced one by one (see section 4).
 
 ### D. The Lexicon and help
 
@@ -198,7 +201,7 @@ Terms (`terms.tsv`): the number of cards using each term, and where the term is 
 | Melds | Yes, except the ones kept back until their rule cards are built: Eruption, Thunder, Blight, Demolition behind, Bloodlust front, Berserk, Upheaval behind, Fumes front, the 14 "fronts leave nothing" melds, Heavy's 7 FLAG melds and Heavy II front, the rank II grounds, Charnel front | word_wording.md "KEPT AT THE OLD TEXT". Not re-checked against the game |
 | Monster texts | Yes | monster_texts.md |
 | Talents, 110 | Yes in talents.json (for example, Battle Axe's matches) | talent_texts.md; talents.json |
-| Moves, 35 | 27 of 35 match the doc. 3 more are set in code to the new text. Ball differs. **The Brawler's 3 are the old texts** (true numbers, old wording) | script above; words.json skills |
+| Moves, 35 | 27 of 35 match the doc. 3 more are set in code to the new text. Ball differs. **The Brawler's 3 are the older texts, kept back on purpose** (true numbers; the doc's new ones describe the moves from before the globe combo) | script above; words.json skills |
 | Unique items | Being rewritten (known). 89 have templates now | unique_texts.md, unique_texts.gd |
 | Class words and class melds (Smoking, Charging, 53 melds) | Written after the style doc, and in a **different voice** from his meld pattern: long, story-like sentences ("Smoke is fuel: hitting an enemy that is already Smoked sets it alight…") where the other melds use his short terms ("Converts attack damage to fire damage. Increased fire damage, applies Burn"). Also Smoke against Smoked, and the undefined "Blinded" and "Blindside". WEAK, his decision | class_melds.json, all 53 read |
 | Quest, town and guide lines | No style doc covers them | none |
