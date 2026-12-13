@@ -22,6 +22,13 @@ var _takes := {}
 var _last_take := {}
 var _files := {}
 var _voices: Array[AudioStreamPlayer] = []
+## A SPOKEN LINE IS NEVER CUT OFF BY THE BLOWS AFTER IT (the launch audit's sound part: in a crowd 41 to 52 sounds started in one
+## second on the 12 players, each taking the oldest, a boss's line or a death cry included). The voices (a boss's or the hero's or
+## the town's line, play_path; the hero's shouts, grunts and death cry, voice) have players of their own, LINES of them, which no
+## effect takes: a line takes a free one, or, all four speaking, the one that began longest ago. LIVE.
+const LINES := 4
+var _lines: Array[AudioStreamPlayer] = []
+var _line_at := {}
 var _next := 0
 var _amb: Array = []
 ## (how loud each of the place's sounds now and then is heard now, a share of its own: the braziers' pop by the nearest one,
@@ -57,6 +64,11 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_voices.append(p)
+	for i in LINES:
+		var p := AudioStreamPlayer.new()
+		p.bus = &"Voices"
+		add_child(p)
+		_lines.append(p)
 	# (one heard while the game is held: the revive's question comes up over a paused game, whose players are paused with it)
 	_held = AudioStreamPlayer.new()
 	_held.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -200,8 +212,7 @@ func _cry(who: String, kind: String) -> bool:
 		takes.append_array(_takes_of("%s_%s" % [who, t]))
 	if takes.is_empty():
 		return false
-	var p := _voices[_next]
-	_next = (_next + 1) % VOICES
+	var p := _line_player()
 	p.stream = _pick("voice:%s:%s" % [who, kind], takes)
 	p.volume_db = linear_to_db(VOICE_TUNE["vol"])
 	p.bus = &"Voices"
@@ -278,8 +289,7 @@ func play_path(path: String, volume_db := 0.0) -> void:
 		_files[path] = load(path) if ResourceLoader.exists(path) else null
 	if _files[path] == null:
 		return
-	var p := _voices[_next]
-	_next = (_next + 1) % VOICES
+	var p := _line_player()
 	p.stream = _files[path]
 	p.volume_db = volume_db
 	p.bus = &"Voices"
@@ -297,3 +307,16 @@ func _takes_of(name: String) -> Array:
 		takes.append(load(path))
 	_takes[name] = takes
 	return takes
+
+
+## (A SPOKEN LINE'S PLAYER: one of LINES, a free one, else the one whose line began longest ago)
+func _line_player() -> AudioStreamPlayer:
+	var best: AudioStreamPlayer = null
+	for p in _lines:
+		if not p.playing:
+			best = p
+			break
+		if best == null or float(_line_at.get(p.get_instance_id(), 0.0)) < float(_line_at.get(best.get_instance_id(), 0.0)):
+			best = p
+	_line_at[best.get_instance_id()] = _clock
+	return best
