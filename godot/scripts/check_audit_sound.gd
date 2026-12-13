@@ -315,6 +315,11 @@ func _first() -> void:
 	ts.picked.emit("warrior", "normal")
 	await _wait_m(20.0, "town")
 	await M.go_to("floor1", "stairs")
+	# (the lessons a new player is walked through taken as done, as every check has them: else the autopilot stands waiting on
+	# them; what is filmed is a player who has had them)
+	for f in ["met", "quick", "slow", "evade", "flask"]:
+		M.guide.set(f, true)
+	M.loot.taught = true
 	await _wait_m(4.0, "arrive")
 	var AR = preload("res://scripts/check_autorun.gd").new()
 	AR.M = M

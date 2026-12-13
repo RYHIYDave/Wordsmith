@@ -1,0 +1,4 @@
+joins film 20 s: found at +0.03 s, gain 0.80; its part of the film -21.4 dB, the rest -26.3 dB; control gain 0.00
+joins film 40 s: found at +0.03 s, gain 0.79; its part of the film -19.9 dB, the rest -29.4 dB; control gain 0.02
+joins film 75 s: found at +0.03 s, gain 0.78; its part of the film -19.2 dB, the rest -25.0 dB; control gain 0.02
+first-minutes film 185 s (floor 1): found at +0.03 s, gain 0.80; its part of the film -19.7 dB, the rest -24.1 dB; control gain 0.03

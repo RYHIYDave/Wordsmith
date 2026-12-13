@@ -1,0 +1,41 @@
+AUDITJOIN 2.03 before START music_f1_walk_long.ogg at 2.04 s, gain 0.57
+AUDITJOIN 2.03 before START music_f1_walk_long.ogg at 0.03 s, gain 0.00
+AUDITJOIN 2.63 before STOP music_f1_walk_long.ogg
+AUDITJOIN 3.07 title START music_title.ogg at 0.03 s, gain 0.80
+AUDITSTART 11.100 town portal_2 Effects
+AUDITJOIN 11.10 town START music_town_walk_long.ogg at 0.03 s, gain 0.00
+AUDITJOIN 11.10 town START music_title.ogg at 0.03 s, gain 0.80
+AUDITJOIN 11.70 town STOP music_f1_walk_long.ogg
+AUDITJOIN 11.70 town STOP music_title.ogg
+AUDITSTART 21.133 town crystal_2 Effects
+AUDITSTART 23.967 town anvil_2 Effects
+AUDITJOIN 31.80 arrive START music_f1_walk_long.ogg at 0.38 s, gain 0.33
+AUDITJOIN 32.07 arrive STOP music_town_walk_long.ogg
+AUDITSTART 50.067 floor1 amb_f1_1 Effects
+AUDITSTART 70.967 floor1 amb_f1_1 Effects
+AUDITSTART 94.067 floor1 amb_f1_1 Effects
+AUDITSTART 112.267 floor1 amb_f1_2 Effects
+AUDITJOIN 124.70 floor1 WENT BACK music_f1_walk_long.ogg from 93.24 to 37.99 s
+AUDITSTART 140.867 floor1 amb_f1_1 Effects
+AUDITSTART 155.533 floor1 amb_f1_2 Effects
+AUDITSTART 167.133 floor1 amb_f1_1 Effects
+AUDITJOIN 173.37 floor1 WENT BACK music_title.ogg from 162.26 to 94.06 s
+AUDITJOIN 179.97 floor1 WENT BACK music_f1_walk_long.ogg from 93.22 to 37.97 s
+AUDITSTART 196.667 floor1 amb_f1_1 Effects
+AUDITSTART 214.967 floor1 amb_f1_2 Effects
+AUDITJOIN 235.23 floor1 WENT BACK music_f1_walk_long.ogg from 93.21 to 37.97 s
+AUDITSTART 241.533 floor1 amb_f1_2 Effects
+AUDITJOIN 241.60 floor1 WENT BACK music_title.ogg from 162.25 to 94.03 s
+AUDITSTART 263.600 floor1 amb_f1_1 Effects
+AUDITSTART 273.767 floor1 amb_f1_1 Effects
+AUDITJOIN 290.53 floor1 WENT BACK music_f1_walk_long.ogg from 93.23 to 37.98 s
+AUDITSTART 299.933 floor1 amb_f1_2 Effects
+AUDITJOIN 309.87 floor1 WENT BACK music_title.ogg from 162.26 to 94.04 s
+AUDITSTART 323.233 floor1 amb_f1_2 Effects
+AUDITSTART 339.967 floor1 amb_f1_2 Effects
+AUDITJOIN 345.80 floor1 WENT BACK music_f1_walk_long.ogg from 93.22 to 37.97 s
+AUDITSTART 357.633 floor1 amb_f1_2 Effects
+AUDITSTART 370.467 floor1 amb_f1_1 Effects
+AUDITJOIN 378.10 floor1 WENT BACK music_title.ogg from 162.25 to 94.03 s
+AUDITSTART 387.667 floor1 amb_f1_2 Effects
+AUDITJOIN 401.10 after WENT BACK music_f1_walk_long.ogg from 93.23 to 37.99 s
