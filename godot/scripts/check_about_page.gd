@@ -1,6 +1,6 @@
 ## THE ABOUT PAGE, ITS CHECK (about_page.gd, title.gd; behind ABOUT_PAGE): `--only=aboutpage --shots=<dir>` (with `--about=1`
 ## for the page; without it, the switch is turned on and off by the check itself). A line a thing, OK or WRONG, then ABOUTPAGE.
-##   1  the switch is there and OFF as the game starts; OFF, OPTIONS holds what it held, no ABOUT (its picture's every dot hashed:
+##   1  the switch is there and ON as the game starts (his yes, 13 Dec 2026); OFF, OPTIONS holds what it held, no ABOUT (its picture's every dot hashed:
 ##      printed, to hold against a run of the game as it was);
 ##   2  ON: ABOUT on OPTIONS, before BACK; a tap on it opens the page;
 ##   3  the page's text: the version first, the engine's licence whole (its first and last lines), every third party's name and
@@ -79,7 +79,8 @@ func run(main, _h, d: String) -> void:
 	await _press(ts, "options")
 	var off_ids: Array = ts._items().map(func(m): return m[0])
 	var off_hash := await _snap("t_options_off")
-	_line("ABOUT_PAGE" in About and not was_on or "--about=1" in OS.get_cmdline_user_args(), "the switch ABOUT_PAGE there, OFF as the game starts unless --about=1 (it was %s)" % was_on)
+	# (ON at his yes, 13 Dec 2026: ON as the game starts, unless --about=0)
+	_line("ABOUT_PAGE" in About and (was_on or "--about=0" in OS.get_cmdline_user_args()), "the switch ABOUT_PAGE there, ON as the game starts unless --about=0 (it was %s)" % was_on)
 	_line(not off_ids.has("about") and off_ids.back() == "back", "OFF: OPTIONS %s, no ABOUT; its picture's dots hashed %s" % [off_ids, off_hash])
 	# ON
 	About.ABOUT_PAGE = true
