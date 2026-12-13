@@ -330,6 +330,9 @@ func cast(i: int, from: Vector2, way: Vector2, frac: float, again: Callable, hel
 	var due: int = high.each_v(i, -1, func(v): return maxi(int(v), high.surge.due(i, hero.uses[i])))
 	if float(r["surge"]) > 0.0 and hero.uses[i] > 0 and (due == 1 or due == -1 and hero.uses[i] % int(S["every"]) == 0):
 		high.surge.cast(i, hero.world, frac * float(r["surge"]))
+		# (THE CLASS MELDS: Billow's ring of smoke: class_melds_rules.gd)
+		if hero.get("_cw") != null:
+			hero._cw.surged(i)
 	if float(r["mirror"]) > 0.0:
 		var side := mirror_side(hero.face)
 		var at: Vector2 = from + side * float(L()["mirroring"]["side"])
@@ -428,6 +431,9 @@ func mirror_break(z: Dictionary) -> void:
 
 ## SURGING behind (of any of his moves): his dodge releases a surge at `at`, as strong as the strongest of them makes it.
 func dodge_surge(at: Vector2) -> void:
+	# (THE CLASS MELDS: Billow behind, a puff where he dodged from: class_melds_rules.gd)
+	if hero.get("_cw") != null:
+		hero._cw.dodged(at)
 	var best := -1
 	var most := 0.0
 	for k in 3:
@@ -461,6 +467,9 @@ func killed(m, i: int) -> void:
 		return
 	# (THE HIGH CITY'S RUNES MELDED: what a kill of each meld does: meldshigh_rules.gd)
 	high.killed(m, i)
+	# (THE CLASS MELDS: what a kill does of theirs: class_melds_rules.gd)
+	if hero.get("_cw") != null:
+		hero._cw.killed(m, i)
 	var r: Dictionary = hero.loadout.r(i)
 	if float(r["reap"]) > 0.0:
 		hero.cool_by(float(r["reap"]))
