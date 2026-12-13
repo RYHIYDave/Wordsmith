@@ -5138,6 +5138,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (LAUNCH AUDIT, THE PLACES: the report branch's own pictures, check_audit_places.gd; nothing else runs it)
+	if _arg("only") == "auditplaces":
+		await load("res://scripts/check_audit_places.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (A FLOOR LAID NEW ON EACH VISIT: check_new_floor.gd, its switch off and on; --shots=<dir> for its pictures)
 	if _arg("only") == "newfloor":
 		await load("res://scripts/check_new_floor.gd").new().run(self, hero, dir)
