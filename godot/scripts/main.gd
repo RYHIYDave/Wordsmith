@@ -5501,6 +5501,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE LEVEL SELECT'S TEST HEROES: each at the floor's own hero level, each with some Barrier: check_trial_heroes.gd)
+	if _arg("only") == "trialheroes":
+		await preload("res://scripts/check_trial_heroes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
