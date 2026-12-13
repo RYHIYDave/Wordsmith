@@ -5702,6 +5702,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _way_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (THE CARRION QUEEN HELD A MOVE AT A TIME, the launch audit's fix G: --only=queenmem, check_queen_mem.gd)
+	if _arg("only") == "queenmem":
+		await preload("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
