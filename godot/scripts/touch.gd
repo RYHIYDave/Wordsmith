@@ -51,6 +51,8 @@ const RING := [Color("#120d18"), Color("#e8b030"), Color("#ffe070"), Color("#fff
 var main
 ## Whether he is playing with fingers (true once a finger has touched the game; false again when a mouse is used).
 var on := false
+## (PHONE-UX AUDIT, report branch only: true while audit_phone_ux.gd's autopilot steers him)
+static var audit_steer := false
 var mode := "auto"
 var stick := {"active": false, "id": -1, "ox": 0.0, "oy": 0.0, "dx": 0.0, "dy": 0.0, "t0": 0, "moved": 0.0}
 var aim := {"active": false, "id": -1, "x": 0.0, "y": 0.0, "sx": 0.0, "sy": 0.0, "t0": 0, "moved": 0.0, "held": false}
@@ -513,7 +515,9 @@ func _process(dt: float) -> void:
 	# THE STICK: past its still middle, at full speed (main.ts)
 	var d := Vector2(float(stick["dx"]), float(stick["dy"])) if stick["active"] else Vector2.ZERO
 	var moving := d.length() > DEAD
-	h.auto_dir = d.normalized() if moving else Vector2.ZERO
+	# (PHONE-UX AUDIT, report branch only: the autopilot steers while the screen stays as a finger shows it)
+	if not audit_steer:
+		h.auto_dir = d.normalized() if moving else Vector2.ZERO
 	var aims := {}
 	var quick := _skill(0)
 	var slow := _skill(1)

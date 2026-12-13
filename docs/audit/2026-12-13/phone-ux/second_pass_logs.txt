@@ -1,0 +1,556 @@
+UXVIEW window (2400, 1080), view (1200.0, 540.0) picture px = (600.0, 270.0) game px, 1.524 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXMIS flask | thumb down on the flask ((50.0, 256.0)) and pushed right 30 game px: flasks 3 -> 3, stick false, he moved 0.00 tiles
+UXMIS zones | out of a fight: left 40% 2.9% buttons, right 60% 7.1% buttons
+UXMIS levelup | in a fight true; LEVEL UP at [P: (252.0, 213.0), S: (96.0, 22.0)] (game px); right 60% now 5.5% buttons
+UXMIS levelup | a tap on it in the fight: gear screen open true (page gear), the game held true, attacks 0 -> 0
+UXMIS endrun | Audio [P: (261.0, 179.0), S: (78.0, 18.0)], End run [P: (341.0, 179.0), S: (78.0, 18.0)]: 2 game px apart = 3.0 pt; from Audio's middle to End run 41 game px = 62.5 pt
+UXMIS endrun | still here after the press: the run was not ended
+UXDONE
+UXVIEW window (2400, 1080), view (1200.0, 540.0) picture px = (600.0, 270.0) game px, 1.524 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXMIS endrun | the game began again: the press 1 game px inside End run ended the run
+UXDONE
+UXVIEW window (1334, 750), view (1334.0, 750.0) picture px = (667.0, 375.0) game px, 1.000 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXMIS flask | thumb down on the flask ((50.0, 361.0)) and pushed right 30 game px: flasks 3 -> 3, stick false, he moved 0.00 tiles
+UXMIS zones | out of a fight: left 40% 1.8% buttons, right 60% 4.6% buttons
+UXMIS levelup | in a fight true; LEVEL UP at [P: (285.0, 318.0), S: (96.0, 22.0)] (game px); right 60% now 3.5% buttons
+UXMIS levelup | a tap on it in the fight: gear screen open true (page gear), the game held true, attacks 0 -> 0
+UXMIS endrun | Audio [P: (294.0, 231.0), S: (78.0, 18.0)], End run [P: (374.0, 231.0), S: (78.0, 18.0)]: 2 game px apart = 2.0 pt; from Audio's middle to End run 41 game px = 41.0 pt
+UXMIS endrun | still here after the press: the run was not ended
+UXDONE
+UXVIEW window (1334, 750), view (1334.0, 750.0) picture px = (667.0, 375.0) game px, 1.000 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXMIS endrun | the game began again: the press 1 game px inside End run ended the run
+UXDONE
+UXVIEW window (1600, 720), view (1600.0, 720.0) picture px = (800.0, 360.0) game px, 1.140 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXMIS flask | thumb down on the flask ((50.0, 346.0)) and pushed right 30 game px: flasks 3 -> 3, stick false, he moved 0.00 tiles
+UXMIS zones | out of a fight: left 40% 1.6% buttons, right 60% 4.0% buttons
+UXMIS levelup | in a fight true; LEVEL UP at [P: (352.0, 303.0), S: (96.0, 22.0)] (game px); right 60% now 3.1% buttons
+UXMIS levelup | a tap on it in the fight: gear screen open true (page gear), the game held true, attacks 0 -> 0
+UXMIS endrun | Audio [P: (361.0, 224.0), S: (78.0, 18.0)], End run [P: (441.0, 224.0), S: (78.0, 18.0)]: 2 game px apart = 2.3 pt; from Audio's middle to End run 41 game px = 46.7 pt
+UXMIS endrun | still here after the press: the run was not ended
+UXDONE
+UXVIEW window (1600, 720), view (1600.0, 720.0) picture px = (800.0, 360.0) game px, 1.140 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXMIS endrun | the game began again: the press 1 game px inside End run ended the run
+UXDONE
+UXVIEW window (2532, 1170), view (1266.0, 584.0) picture px = (633.0, 292.0) game px, 1.333 pt a game px, safe { "l": 36.0, "t": 0.0, "r": 36.0, "b": 16.0 }
+UXMIS flask | thumb down on the flask ((86.0, 262.0)) and pushed right 30 game px: flasks 3 -> 3, stick false, he moved 0.00 tiles
+UXMIS zones | out of a fight: left 40% 2.5% buttons, right 60% 6.2% buttons
+UXMIS levelup | in a fight true; LEVEL UP at [P: (232.0, 219.0), S: (96.0, 22.0)] (game px); right 60% now 4.8% buttons
+UXMIS levelup | a tap on it in the fight: gear screen open true (page gear), the game held true, attacks 0 -> 0
+UXMIS endrun | Audio [P: (241.0, 182.0), S: (78.0, 18.0)], End run [P: (321.0, 182.0), S: (78.0, 18.0)]: 2 game px apart = 2.7 pt; from Audio's middle to End run 41 game px = 54.7 pt
+UXMIS endrun | still here after the press: the run was not ended
+UXDONE
+UXVIEW window (2532, 1170), view (1266.0, 584.0) picture px = (633.0, 292.0) game px, 1.333 pt a game px, safe { "l": 36.0, "t": 0.0, "r": 36.0, "b": 16.0 }
+UXMIS endrun | the game began again: the press 1 game px inside End run ended the run
+UXDONE
+UXVIEW window (1334, 750), view (1334.0, 750.0) picture px = (667.0, 375.0) game px, 1.000 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXAIM warrior spots [(66.5, 79.5), (61.5, 84.5), (74.5, 82.5), (67.5, 89.5)] (from (66.5, 82.5))
+UXAIM warrior | auto | attacks 16 | wrong 0 | AWWWWWWWWWWWWWWW
+UXAIM warrior | tap | attacks 16 | wrong 0 | WWWWWWWWWWWWWWWW
+UXAIM warrior | face | attacks 16 | wrong 0 | WWWWWWWWWWWWWWWW
+UXAIM warrior | one | attacks 16 | wrong 0 | WWWWWWWWWWWWWWWW
+UXAIM ranger spots [(32.5, 86.5), (27.5, 91.5), (40.5, 89.5), (33.5, 96.5)] (from (32.5, 89.5))
+UXAIM ranger | auto | attacks 16 | wrong 1 | AAAAAAAWWWWWWWWW
+UXAIM ranger | tap | attacks 16 | wrong 6 | WWWWWWWWWWWWWWWW
+UXAIM ranger | face | attacks 16 | wrong 1 | AAAAAAAWWWWWWWWW
+UXAIM ranger | one | attacks 16 | wrong 1 | AAAAAAAWWWWWWWWW
+UXAIM mage spots [(118.5, 51.5), (113.5, 56.5), (126.5, 54.5), (119.5, 61.5)] (from (118.5, 54.5))
+UXAIM mage | auto | attacks 16 | wrong 1 | AAWWWWWWWWWWWWWW
+UXAIM mage | tap | attacks 16 | wrong 1 | WWWWWWWWWWWWWWWW
+UXAIM mage | face | attacks 16 | wrong 0 | AAWWWWWWWWWWWWWW
+UXAIM mage | one | attacks 16 | wrong 1 | AAAWWWWWWWWWWWWW
+UXAIM warlock spots [(66.5, 79.5), (61.5, 84.5), (74.5, 82.5), (67.5, 89.5)] (from (66.5, 82.5))
+UXAIM warlock | auto | attacks 16 | wrong 2 | AAAAAAAWWWWWWWWW
+UXAIM warlock | tap | attacks 16 | wrong 5 | WWWWWWWWWWWWWWWW
+UXAIM warlock | face | attacks 16 | wrong 2 | AAAAAAAWWWWWWWWW
+UXAIM warlock | one | attacks 16 | wrong 2 | AAAAAAAWWWWWWWWW
+UXAIM tinkerer spots [(13.5, 140.5), (8.5, 145.5), (21.5, 143.5), (14.5, 150.5)] (from (13.5, 143.5))
+UXAIM tinkerer | auto | attacks 16 | wrong 1 | xWWWWWWWWWWWWWWW
+UXAIM tinkerer | tap | attacks 16 | wrong 1 | WWWWWWWWWWWWWWWW
+UXAIM tinkerer | face | attacks 16 | wrong 1 | xWWWWWWWWWWWWWWW
+UXAIM tinkerer | one | attacks 16 | wrong 2 | xxWWWWWWWWWWWWWW
+UXAIM brawler spots [(32.5, 86.5), (27.5, 91.5), (40.5, 89.5), (33.5, 96.5)] (from (32.5, 89.5))
+UXAIM brawler | auto | attacks 16 | wrong 1 | AAWWWWWWWWWWWWWW
+UXAIM brawler | tap | attacks 16 | wrong 0 | WWWWWWWWWWWWWWWW
+UXAIM brawler | face | attacks 16 | wrong 1 | AWWWWWWWWWWWWWWW
+UXAIM brawler | one | attacks 16 | wrong 14 | AAAAAAAAAAAAAAAA
+UXDONE
+UXVIEW window (1334, 750), view (1334.0, 750.0) picture px = (667.0, 375.0) game px, 1.000 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXT    0.0 | PLACE | town | town L1
+UXT    5.2 | PROMPT | HOW TO PLAY|LEFT THUMB to MOVE|Put your thumb down anywhere on the left and push. | town L1
+UXT    5.2 | BEGUN | hero warrior level 1 first_levels true, moves open [true, false, false] | town L1
+UXT   10.5 | PROMPT | WORDSMITHING|Talk to the WORDSMITH|He stands in the ring of stones. Tap him. | town L1
+UXT   14.0 | USE | wordsmith: prompt ["E: Wordsmith", "talk"] | town L1
+UXT   14.0 | PROMPT | WORDSMITHING|Take the STAIRS down|Find the fallen wordsmith, and bring back the stone. | town L1
+UXT   17.7 | USE | armourer: prompt ["E: Armourer", "armourer"] | town L1
+UXT   17.7 | GEARSCREEN | open page=gear shop=armourer | town L1
+UXT   20.2 | GEARSCREEN | closed | town L1
+UXT   21.4 | USE | mystic: prompt ["E: Mystic", "mystic"] | town L1
+UXT   21.4 | GEARSCREEN | open page=gear shop=mystic | town L1
+UXT   23.9 | GEARSCREEN | closed | town L1
+UXT   25.1 | USE | stash: prompt ["E: Stash", "stash"] | town L1
+UXT   25.1 | GEARSCREEN | open page=gear shop= | town L1
+UXT   27.6 | GEARSCREEN | closed | town L1
+UXT   28.8 | USE | stranger: prompt ["E: Stranger", "stranger"] | town L1
+UXT   28.8 | GEARSCREEN | open page=gear shop= | town L1
+UXT   31.3 | GEARSCREEN | closed | town L1
+UXT   33.8 | PLACE | floor1 | floor1 L1
+UXT   38.3 | PROMPT | HOW TO PLAY|| | floor1 L1
+UXT   42.8 | LINE | +3 gold | floor1 L1
+UXT   59.7 | LINE | +3 gold | floor1 L1
+UXT   62.5 | LINE | Iron Belt equipped | floor1 L1
+UXT   64.7 | LINE | Iron Belt equipped | floor1 L1
+UXT   73.6 | PROMPT | WORDSMITHING|Examine the fallen Wordsmith.| | floor1 L1
+UXT   78.9 | LINE | +4 gold | floor1 L1
+UXT   81.1 | PROMPT | WORDSMITHING|You carry the MASTER RUNE-STONE|Take it to the wordsmith in town. | floor1 L1
+UXT   81.1 | LINE | You take the MASTER RUNE-STONE. | floor1 L1
+UXT   83.9 | LINE | You take the MASTER RUNE-STONE. | floor1 L1
+UXT   87.1 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor1 L1
+UXT   90.8 | LINE | +5 gold | floor1 L1
+UXT  121.8 | LINE | +6 gold | floor1 L1
+UXT  122.7 | LINE | +5 gold | floor1 L1
+UXT  126.8 | LINE | +5 gold | floor1 L1
+UXT  142.9 | LINE | +6 gold | floor1 L1
+UXT  149.5 | LINE | +15 gold | floor1 L1
+UXT  149.5 | LINE | Keen Quartz Amulet of Calm equipped | floor1 L1
+UXT  154.5 | LINE | Keen Quartz Amulet of Calm equipped | floor1 L1
+UXT  155.3 | PROMPT | HOW TO PLAY|| | floor1 L2
+UXT  155.3 | LINE | Level 2! | floor1 L2
+UXT  155.3 | LINE | A new move: WHIRLWIND. | floor1 L2
+UXT  155.3 | LEVEL | level 2, points 1 | floor1 L2
+UXT  155.4 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor1 L2
+UXT  156.5 | LINE | +8 gold | floor1 L2
+UXT  160.3 | LINE | +8 gold | floor1 L2
+UXT  170.7 | LINE | Noxious Demonic Tome | floor1 L2
+UXT  170.8 | LINE | +24 gold | floor1 L2
+UXT  175.7 | LINE | +24 gold | floor1 L2
+UXT  195.3 | LINE | +5 gold | floor1 L2
+UXT  195.5 | LINE | +6 gold | floor1 L2
+UXT  196.1 | LINE | +3 gold | floor1 L2
+UXT  196.4 | LINE | +7 gold | floor1 L2
+UXT  196.4 | LINE | +6 gold | floor1 L2
+UXT  200.3 | LINE | +6 gold | floor1 L2
+UXT  200.3 | LINE | +3 gold | floor1 L2
+UXT  200.3 | LINE | +7 gold | floor1 L2
+UXT  200.3 | LINE | +6 gold | floor1 L2
+UXT  200.6 | LINE | +3 gold | floor1 L2
+UXT  200.6 | LINE | +7 gold | floor1 L2
+UXT  200.6 | LINE | +6 gold | floor1 L2
+UXT  201.0 | LINE | +8 gold | floor1 L2
+UXT  201.2 | LINE | +7 gold | floor1 L2
+UXT  201.2 | LINE | +6 gold | floor1 L2
+UXT  201.2 | LINE | +8 gold | floor1 L2
+UXT  201.4 | LINE | +8 gold | floor1 L2
+UXT  206.4 | LINE | Iron Belt | floor1 L2
+UXT  223.8 | LINE | A stairwell opens in the floor. The way down. | floor1 L2
+UXT  224.2 | LINE | +42 gold | floor1 L2
+UXT  224.2 | LINE | Hide Jerkin equipped | floor1 L2
+UXT  229.3 | LINE | A stairwell opens in the floor. The way down. | floor1 L2
+UXT  255.2 | LINE | +7 gold | floor1 L2
+UXT  257.3 | LINE | +8 gold | floor1 L2
+UXT  259.2 | LINE | +3 gold | floor1 L2
+UXT  260.2 | LINE | +8 gold | floor1 L2
+UXT  260.2 | LINE | +3 gold | floor1 L2
+UXT  262.3 | LINE | +3 gold | floor1 L2
+UXT  267.7 | LINE | Level 3! | floor1 L3
+UXT  267.7 | LEVEL | level 3, points 2 | floor1 L3
+UXT  286.0 | LINE | +8 gold | floor1 L3
+UXT  303.9 | LINE | Iron Belt | floor1 L3
+UXT  304.0 | LINE | +24 gold | floor1 L3
+UXT  309.0 | LINE | +24 gold | floor1 L3
+UXT  328.1 | LINE | +6 gold | floor1 L3
+UXT  328.7 | LINE | +38 gold | floor1 L3
+UXT  330.2 | LINE | +5 gold | floor1 L3
+UXT  333.1 | LINE | +38 gold | floor1 L3
+UXT  333.1 | LINE | +5 gold | floor1 L3
+UXT  333.7 | FLOOR | floor 1 played: { "t": 293.544000000018, "dead": 97, "all": 97, "boss": true, "stalls": 0, "way": "open" } | floor1 L3
+UXT  333.7 | LINE | +5 gold | floor1 L3
+UXT  336.8 | GEARSCREEN | open page=gear shop= | floor1 L3
+UXT  337.6 | GEARSCREEN | closed | floor1 L3
+UXT  338.1 | PLACE | floor2 | floor2 L3
+UXT  344.0 | LINE | +12 gold | floor2 L3
+UXT  346.0 | LINE | +16 gold | floor2 L3
+UXT  346.1 | LINE | Hide Boots equipped | floor2 L3
+UXT  349.0 | LINE | +16 gold | floor2 L3
+UXT  349.0 | LINE | Hide Boots equipped | floor2 L3
+UXT  351.0 | LINE | Hide Boots equipped | floor2 L3
+UXT  351.9 | LINE | +12 gold | floor2 L3
+UXT  352.1 | LINE | +14 gold | floor2 L3
+UXT  354.9 | LINE | +10 gold | floor2 L3
+UXT  354.9 | LINE | +14 gold | floor2 L3
+UXT  354.9 | LINE | +10 gold | floor2 L3
+UXT  360.0 | LINE | +14 gold | floor2 L3
+UXT  360.0 | LINE | Linen Cowl equipped | floor2 L3
+UXT  360.0 | LINE | +8 gold | floor2 L3
+UXT  360.0 | LINE | Linen Cowl equipped | floor2 L3
+UXT  360.0 | LINE | +8 gold | floor2 L3
+UXT  360.4 | LINE | +8 gold | floor2 L3
+UXT  361.7 | LINE | +12 gold | floor2 L3
+UXT  365.9 | LINE | +5 gold | floor2 L3
+UXT  366.7 | LINE | +10 gold | floor2 L3
+UXT  366.7 | LINE | +5 gold | floor2 L3
+UXT  366.7 | LINE | +10 gold | floor2 L3
+UXT  368.6 | LINE | +8 gold | floor2 L3
+UXT  369.5 | LINE | +12 gold | floor2 L3
+UXT  370.3 | LINE | +10 gold | floor2 L3
+UXT  371.7 | LINE | +8 gold | floor2 L3
+UXT  371.7 | LINE | +12 gold | floor2 L3
+UXT  371.7 | LINE | +10 gold | floor2 L3
+UXT  371.7 | LINE | +10 gold | floor2 L3
+UXT  373.6 | LINE | +12 gold | floor2 L3
+UXT  373.6 | LINE | +10 gold | floor2 L3
+UXT  373.6 | LINE | +10 gold | floor2 L3
+UXT  374.6 | LINE | +10 gold | floor2 L3
+UXT  374.6 | LINE | +10 gold | floor2 L3
+UXT  375.3 | LINE | +10 gold | floor2 L3
+UXT  377.3 | LINE | +16 gold | floor2 L3
+UXT  377.3 | LINE | +16 gold | floor2 L3
+UXT  380.1 | LINE | +6 gold | floor2 L3
+UXT  382.3 | LINE | +6 gold | floor2 L3
+UXT  384.3 | LINE | +16 gold | floor2 L3
+UXT  385.1 | LINE | +16 gold | floor2 L3
+UXT  389.6 | LINE | +6 gold | floor2 L3
+UXT  392.2 | LINE | +16 gold | floor2 L3
+UXT  392.2 | LINE | +14 gold | floor2 L3
+UXT  392.3 | LINE | Glimmering Iron Cap | floor2 L3
+UXT  392.4 | LINE | +16 gold | floor2 L3
+UXT  397.3 | LINE | +6 gold | floor2 L3
+UXT  397.3 | LINE | +16 gold | floor2 L3
+UXT  397.3 | LINE | +12 gold | floor2 L3
+UXT  397.3 | LINE | +8 gold | floor2 L3
+UXT  397.4 | LINE | +12 gold | floor2 L3
+UXT  397.4 | LINE | +8 gold | floor2 L3
+UXT  397.5 | LINE | +8 gold | floor2 L3
+UXT  397.6 | LINE | Level 4! | floor2 L4
+UXT  397.6 | LEVEL | level 4, points 3 | floor2 L4
+UXT  397.7 | LINE | Level 4! | floor2 L4
+UXT  398.0 | LINE | +14 gold | floor2 L4
+UXT  398.0 | LINE | +10 gold | floor2 L4
+UXT  398.1 | LINE | +12 gold | floor2 L4
+UXT  398.2 | LINE | +16 gold | floor2 L4
+UXT  403.1 | LINE | +12 gold | floor2 L4
+UXT  403.1 | LINE | +16 gold | floor2 L4
+UXT  403.1 | LINE | +14 gold | floor2 L4
+UXT  403.2 | LINE | +16 gold | floor2 L4
+UXT  403.2 | LINE | +14 gold | floor2 L4
+UXT  403.2 | LINE | +14 gold | floor2 L4
+UXT  405.5 | LINE | +14 gold | floor2 L4
+UXT  407.2 | LINE | +24 gold | floor2 L4
+UXT  410.6 | LINE | +24 gold | floor2 L4
+UXT  413.6 | LINE | +12 gold | floor2 L4
+UXT  413.6 | LINE | +8 gold | floor2 L4
+UXT  415.4 | LINE | +24 gold | floor2 L4
+UXT  416.6 | LINE | +20 gold | floor2 L4
+UXT  416.7 | LINE | Flint Amulet | floor2 L4
+UXT  418.6 | LINE | +8 gold | floor2 L4
+UXT  418.6 | LINE | +24 gold | floor2 L4
+UXT  418.6 | LINE | +20 gold | floor2 L4
+UXT  418.6 | LINE | Flint Amulet | floor2 L4
+UXT  418.6 | LINE | +24 gold | floor2 L4
+UXT  418.6 | LINE | +20 gold | floor2 L4
+UXT  418.6 | LINE | Flint Amulet | floor2 L4
+UXT  420.4 | LINE | +20 gold | floor2 L4
+UXT  420.4 | LINE | Flint Amulet | floor2 L4
+UXT  421.6 | LINE | Flint Amulet | floor2 L4
+UXT  424.1 | LINE | +12 gold | floor2 L4
+UXT  424.4 | LINE | +16 gold | floor2 L4
+UXT  426.0 | LINE | +12 gold | floor2 L4
+UXT  426.6 | LINE | +8 gold | floor2 L4
+UXT  429.1 | LINE | +16 gold | floor2 L4
+UXT  429.1 | LINE | +12 gold | floor2 L4
+UXT  429.1 | LINE | +8 gold | floor2 L4
+UXT  429.4 | LINE | +12 gold | floor2 L4
+UXT  429.4 | LINE | +8 gold | floor2 L4
+UXT  431.0 | LINE | +8 gold | floor2 L4
+UXT  436.3 | LINE | +16 gold | floor2 L4
+UXT  436.9 | LINE | +12 gold | floor2 L4
+UXT  437.1 | LINE | +16 gold | floor2 L4
+UXT  441.3 | LINE | +12 gold | floor2 L4
+UXT  441.3 | LINE | +16 gold | floor2 L4
+UXT  441.9 | LINE | +16 gold | floor2 L4
+UXT  444.1 | LINE | +8 gold | floor2 L4
+UXT  444.1 | LINE | +10 gold | floor2 L4
+UXT  444.1 | LINE | +16 gold | floor2 L4
+UXT  444.3 | LINE | +16 gold | floor2 L4
+UXT  444.3 | LINE | +6 gold | floor2 L4
+UXT  449.1 | LINE | +16 gold | floor2 L4
+UXT  449.1 | LINE | +16 gold | floor2 L4
+UXT  449.1 | LINE | +6 gold | floor2 L4
+UXT  449.1 | LINE | +12 gold | floor2 L4
+UXT  449.1 | LINE | +16 gold | floor2 L4
+UXT  449.1 | LINE | +6 gold | floor2 L4
+UXT  449.1 | LINE | +12 gold | floor2 L4
+UXT  449.4 | LINE | +12 gold | floor2 L4
+UXT  449.4 | LINE | +14 gold | floor2 L4
+UXT  452.5 | LINE | Cloth Hood | floor2 L4
+UXT  452.9 | LINE | +6 gold | floor2 L4
+UXT  453.2 | LINE | +14 gold | floor2 L4
+UXT  453.2 | LINE | Cloth Hood | floor2 L4
+UXT  453.2 | LINE | +6 gold | floor2 L4
+UXT  454.4 | LINE | Cloth Hood | floor2 L4
+UXT  454.4 | LINE | +6 gold | floor2 L4
+UXT  455.6 | LINE | +8 gold | floor2 L4
+UXT  455.7 | LINE | +12 gold | floor2 L4
+UXT  457.5 | LINE | +6 gold | floor2 L4
+UXT  457.5 | LINE | +8 gold | floor2 L4
+UXT  457.5 | LINE | +12 gold | floor2 L4
+UXT  457.9 | LINE | +8 gold | floor2 L4
+UXT  457.9 | LINE | +12 gold | floor2 L4
+UXT  459.4 | LINE | +14 gold | floor2 L4
+UXT  460.6 | LINE | +12 gold | floor2 L4
+UXT  460.6 | LINE | +14 gold | floor2 L4
+UXT  460.7 | LINE | +14 gold | floor2 L4
+UXT  462.7 | LINE | +6 gold | floor2 L4
+UXT  464.4 | LINE | +6 gold | floor2 L4
+UXT  464.6 | LINE | Barbed Iron Greatsword | floor2 L4
+UXT  467.7 | LINE | Barbed Iron Greatsword | floor2 L4
+UXT  503.8 | LINE | A stairwell opens in the floor. The way down. | floor2 L4
+UXT  504.5 | LINE | +80 gold | floor2 L4
+UXT  509.5 | LINE | A stairwell opens in the floor. The way down. | floor2 L4
+UXT  529.8 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  529.8 | LINE | Level 5! | floor2 L5
+UXT  529.8 | LINE | A new move: LUNGE. | floor2 L5
+UXT  529.8 | LEVEL | level 5, points 4 | floor2 L5
+UXT  530.2 | LINE | +44 gold | floor2 L5
+UXT  531.1 | LINE | Iron Greatsword | floor2 L5
+UXT  531.1 | LINE | Glimmering Cloth Hood | floor2 L5
+UXT  534.8 | LINE | +44 gold | floor2 L5
+UXT  534.8 | LINE | Iron Greatsword | floor2 L5
+UXT  534.8 | LINE | Glimmering Cloth Hood | floor2 L5
+UXT  534.9 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  535.3 | LINE | Iron Greatsword | floor2 L5
+UXT  535.3 | LINE | Glimmering Cloth Hood | floor2 L5
+UXT  535.6 | LINE | +32 gold | floor2 L5
+UXT  536.1 | LINE | +32 gold | floor2 L5
+UXT  540.0 | LINE | +10 gold | floor2 L5
+UXT  540.6 | LINE | +10 gold | floor2 L5
+UXT  547.3 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  549.7 | LINE | +16 gold | floor2 L5
+UXT  550.1 | LINE | Power Skeleton Champion rallies his pack | floor2 L5
+UXT  552.7 | LINE | +8 gold | floor2 L5
+UXT  554.7 | LINE | Power Skeleton Champion rallies his pack | floor2 L5
+UXT  554.7 | LINE | +8 gold | floor2 L5
+UXT  555.7 | LINE | +8 gold | floor2 L5
+UXT  556.7 | LINE | +30 gold | floor2 L5
+UXT  557.7 | LINE | +30 gold | floor2 L5
+UXT  558.9 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  559.4 | LINE | +12 gold | floor2 L5
+UXT  561.6 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  561.7 | LINE | +12 gold | floor2 L5
+UXT  563.8 | LINE | +10 gold | floor2 L5
+UXT  564.4 | LINE | +10 gold | floor2 L5
+UXT  564.5 | LINE | +30 gold | floor2 L5
+UXT  564.5 | LINE | Azurite Ring equipped | floor2 L5
+UXT  568.8 | LINE | +30 gold | floor2 L5
+UXT  568.8 | LINE | Azurite Ring equipped | floor2 L5
+UXT  569.7 | LINE | +16 gold | floor2 L5
+UXT  571.2 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  572.2 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  578.7 | LINE | +6 gold | floor2 L5
+UXT  579.2 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  598.1 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  600.7 | LINE | +10 gold | floor2 L5
+UXT  602.5 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  602.7 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  606.6 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  606.7 | LINE | +6 gold | floor2 L5
+UXT  608.1 | PROMPT | HOW TO PLAY|| | floor2 L5
+UXT  628.2 | LINE | +38 gold | floor2 L5
+UXT  630.1 | LINE | Linen Slippers | floor2 L5
+UXT  632.3 | PROMPT | QUEST|Return to the WORDSMITH.|Take the waypoint back to town. | floor2 L5
+UXT  632.7 | LINE | +30 gold | floor2 L5
+UXT  632.7 | LINE | Hearty Linen Cowl of Luck | floor2 L5
+UXT  632.7 | LINE | Cloth Hood | floor2 L5
+UXT  633.2 | LINE | Linen Slippers | floor2 L5
+UXT  633.2 | LINE | +30 gold | floor2 L5
+UXT  633.2 | LINE | Hearty Linen Cowl of Luck | floor2 L5
+UXT  633.2 | LINE | Cloth Hood | floor2 L5
+UXT  635.1 | LINE | +30 gold | floor2 L5
+UXT  635.1 | LINE | Hearty Linen Cowl of Luck | floor2 L5
+UXT  635.1 | LINE | Cloth Hood | floor2 L5
+UXT  644.4 | FLOOR | floor 2 played: { "t": 300.031333333357, "dead": 226, "all": 261, "boss": true, "stalls": 1, "way": "open" } | floor2 L5
+UXT  647.5 | GEARSCREEN | open page=gear shop= | floor2 L5
+UXT  648.4 | GEARSCREEN | closed | floor2 L5
+UXT  648.8 | PROMPT | WORDSMITHING|Bring the MASTER RUNE-STONE to the wordsmith.| | town L5
+UXT  648.8 | PLACE | town | town L5
+UXT  652.3 | USE | wordsmith: prompt ["E: Wordsmith", "give"] | town L5
+UXT  652.3 | PROMPT | QUEST|Speak to the ARMOURER.| | town L5
+UXT  652.3 | LINE | The ring is lit. | town L5
+UXT  657.0 | PROMPT | WORDSMITHING|Put POWER on STRIKE|Tap to use POWER STRIKE. | town L5
+UXT  657.0 | LINE | The wordsmith gives you a word: POWER. | town L5
+UXT  657.0 | GEARSCREEN | open page=attacks shop= | town L5
+UXT  659.8 | GEARSCREEN | closed | town L5
+UXT  660.0 | USE | armourer: prompt ["E: Armourer", "task"] | town L5
+UXT  660.2 | LINE | The wordsmith gives you a word: POWER. | town L5
+UXT  667.8 | USE | wordsmith: prompt ["E: Wordsmith", "wordsmith"] | town L5
+UXT  667.8 | GEARSCREEN | open page=attacks shop= | town L5
+UXT  676.3 | GEARSCREEN | closed | town L5
+UXT  676.4 | GEARSCREEN | open page=attacks shop=armourer | town L5
+UXT  677.8 | SALE | gold 1330 -> 1330 | town L5
+UXT  677.9 | LINE | Bought Iron Greatsword | town L5
+UXT  678.3 | BUY | gold 1330 -> 1312 | town L5
+UXT  678.3 | GEARSCREEN | closed | town L5
+UXT  678.4 | GEARSCREEN | open page=attacks shop= | town L5
+UXT  678.9 | GEARSCREEN | closed | town L5
+UXT  680.9 | END | level 5, gold 1312, words ["power"], ring true | town L5
+UXDONE
+UXVIEW window (1334, 750), view (1334.0, 750.0) picture px = (667.0, 375.0) game px, 1.000 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+UXT    0.0 | PLACE | town | town L1
+UXT    5.1 | PROMPT | HOW TO PLAY|LEFT THUMB to MOVE|Put your thumb down anywhere on the left and push. | town L1
+UXT    5.1 | BEGUN | hero ranger level 1 first_levels true, moves open [true, false, false] | town L1
+UXT   10.3 | PROMPT | WORDSMITHING|Talk to the WORDSMITH|He stands in the ring of stones. Tap him. | town L1
+UXT   13.8 | USE | wordsmith: prompt ["E: Wordsmith", "talk"] | town L1
+UXT   13.9 | PROMPT | WORDSMITHING|Take the STAIRS down|Find the fallen wordsmith, and bring back the stone. | town L1
+UXT   17.5 | USE | armourer: prompt ["E: Armourer", "armourer"] | town L1
+UXT   17.6 | GEARSCREEN | open page=gear shop=armourer | town L1
+UXT   20.0 | GEARSCREEN | closed | town L1
+UXT   21.2 | USE | mystic: prompt ["E: Mystic", "mystic"] | town L1
+UXT   21.3 | GEARSCREEN | open page=gear shop=mystic | town L1
+UXT   23.7 | GEARSCREEN | closed | town L1
+UXT   24.9 | USE | stash: prompt ["E: Stash", "stash"] | town L1
+UXT   25.0 | GEARSCREEN | open page=gear shop= | town L1
+UXT   27.4 | GEARSCREEN | closed | town L1
+UXT   28.6 | USE | stranger: prompt ["E: Stranger", "stranger"] | town L1
+UXT   28.7 | GEARSCREEN | open page=gear shop= | town L1
+UXT   31.1 | GEARSCREEN | closed | town L1
+UXT   33.7 | PLACE | floor1 | floor1 L1
+UXT   38.0 | PROMPT | HOW TO PLAY|| | floor1 L1
+UXT   40.7 | LINE | +3 gold | floor1 L1
+UXT   42.7 | LINE | +6 gold | floor1 L1
+UXT   42.7 | LINE | Iron Greatsword | floor1 L1
+UXT   45.7 | LINE | +6 gold | floor1 L1
+UXT   45.7 | LINE | Iron Greatsword | floor1 L1
+UXT   51.3 | LINE | +8 gold | floor1 L1
+UXT   70.5 | LINE | +8 gold | floor1 L1
+UXT   72.6 | LINE | +8 gold | floor1 L1
+UXT   74.6 | LINE | +7 gold | floor1 L1
+UXT   75.5 | LINE | +8 gold | floor1 L1
+UXT   75.5 | LINE | +7 gold | floor1 L1
+UXT   77.6 | LINE | +7 gold | floor1 L1
+UXT   79.7 | LINE | +4 gold | floor1 L1
+UXT   87.8 | LINE | +6 gold | floor1 L1
+UXT   90.4 | PROMPT | WORDSMITHING|Examine the fallen Wordsmith.| | floor1 L1
+UXT  108.4 | LINE | +4 gold | floor1 L1
+UXT  119.4 | LINE | +3 gold | floor1 L1
+UXT  131.5 | PROMPT | WORDSMITHING|Examine the fallen Wordsmith.| | floor1 L1
+UXT  213.6 | LINE | Level 2! | floor1 L2
+UXT  213.6 | LINE | A new move: VOLLEY. | floor1 L2
+UXT  213.6 | LEVEL | level 2, points 1 | floor1 L2
+UXT  214.0 | LINE | +10 gold | floor1 L2
+UXT  218.6 | LINE | +10 gold | floor1 L2
+UXT  271.4 | LINE | +5 gold | floor1 L2
+UXT  280.6 | LINE | +6 gold | floor1 L2
+UXT  285.3 | LINE | +7 gold | floor1 L2
+UXT  285.6 | LINE | +7 gold | floor1 L2
+UXT  286.3 | LINE | +7 gold | floor1 L2
+UXT  290.3 | LINE | +7 gold | floor1 L2
+UXT  314.0 | LINE | A stairwell opens in the floor. The way down. | floor1 L2
+UXT  336.0 | PROMPT | WORDSMITHING|Examine the fallen Wordsmith.| | floor1 L2
+UXT  340.0 | FLOOR | floor 1 played: { "t": 300.015333333357, "dead": 64, "all": 100, "boss": true, "stalls": 4, "way": "open" } | floor1 L2
+UXT  343.1 | GEARSCREEN | open page=gear shop= | floor1 L2
+UXT  343.9 | GEARSCREEN | closed | floor1 L2
+UXT  344.4 | PLACE | floor2 | floor2 L2
+UXT  360.5 | LINE | +14 gold | floor2 L2
+UXT  365.8 | LINE | Level 3! | floor2 L3
+UXT  365.8 | LEVEL | level 3, points 2 | floor2 L3
+UXT  368.2 | LINE | +14 gold | floor2 L3
+UXT  368.4 | LINE | +16 gold | floor2 L3
+UXT  370.8 | LINE | +14 gold | floor2 L3
+UXT  370.8 | LINE | +16 gold | floor2 L3
+UXT  373.2 | LINE | +16 gold | floor2 L3
+UXT  374.5 | LINE | +14 gold | floor2 L3
+UXT  380.5 | LINE | +8 gold | floor2 L3
+UXT  380.9 | LINE | +8 gold | floor2 L3
+UXT  381.2 | LINE | +10 gold | floor2 L3
+UXT  385.5 | LINE | +8 gold | floor2 L3
+UXT  385.5 | LINE | +10 gold | floor2 L3
+UXT  385.9 | LINE | +10 gold | floor2 L3
+UXT  395.2 | LINE | +16 gold | floor2 L3
+UXT  398.8 | LINE | +16 gold | floor2 L3
+UXT  398.8 | LINE | +14 gold | floor2 L3
+UXT  400.2 | LINE | +16 gold | floor2 L3
+UXT  400.2 | LINE | +14 gold | floor2 L3
+UXT  400.2 | LINE | +16 gold | floor2 L3
+UXT  403.8 | LINE | +16 gold | floor2 L3
+UXT  409.6 | LINE | +12 gold | floor2 L3
+UXT  410.2 | LINE | +12 gold | floor2 L3
+UXT  411.8 | LINE | +10 gold | floor2 L3
+UXT  413.1 | LINE | +8 gold | floor2 L3
+UXT  414.6 | LINE | +12 gold | floor2 L3
+UXT  414.6 | LINE | +10 gold | floor2 L3
+UXT  414.6 | LINE | +8 gold | floor2 L3
+UXT  415.2 | LINE | +10 gold | floor2 L3
+UXT  415.2 | LINE | +8 gold | floor2 L3
+UXT  416.8 | LINE | +8 gold | floor2 L3
+UXT  422.5 | PROMPT | WORDSMITHING|Examine the fallen Wordsmith.| | floor2 L3
+UXT  435.5 | LINE | +14 gold | floor2 L3
+UXT  452.6 | LINE | +14 gold | floor2 L3
+UXT  453.5 | LINE | Short Bow | floor2 L3
+UXT  457.6 | LINE | Short Bow | floor2 L3
+UXT  472.5 | LINE | +10 gold | floor2 L3
+UXT  472.6 | LINE | +6 gold | floor2 L3
+UXT  472.6 | LINE | +26 gold | floor2 L3
+UXT  474.2 | LINE | Poison Skeleton Champion rallies his pack | floor2 L3
+UXT  477.5 | LINE | +6 gold | floor2 L3
+UXT  477.5 | LINE | +26 gold | floor2 L3
+UXT  477.5 | LINE | Poison Skeleton Champion rallies his pack | floor2 L3
+UXT  477.6 | LINE | Poison Skeleton Champion rallies his pack | floor2 L3
+UXT  482.5 | LINE | +32 gold | floor2 L3
+UXT  488.8 | LINE | +8 gold | floor2 L3
+UXT  490.3 | LINE | +6 gold | floor2 L3
+UXT  493.7 | LINE | +14 gold | floor2 L3
+UXT  493.8 | LINE | +6 gold | floor2 L3
+UXT  493.8 | LINE | +14 gold | floor2 L3
+UXT  495.3 | LINE | +14 gold | floor2 L3
+UXT  498.8 | LINE | Level 4! | floor2 L4
+UXT  498.8 | LEVEL | level 4, points 3 | floor2 L4
+UXT  509.1 | LINE | +14 gold | floor2 L4
+UXT  512.1 | LINE | +16 gold | floor2 L4
+UXT  514.1 | LINE | +16 gold | floor2 L4
+UXT  530.2 | LINE | +10 gold | floor2 L4
+UXT  533.6 | LINE | +6 gold | floor2 L4
+UXT  533.6 | LINE | +10 gold | floor2 L4
+UXT  535.2 | LINE | +6 gold | floor2 L4
+UXT  535.2 | LINE | +10 gold | floor2 L4
+UXT  538.6 | LINE | +10 gold | floor2 L4
+UXT  538.6 | LINE | +14 gold | floor2 L4
+UXT  538.7 | LINE | +14 gold | floor2 L4
+UXT  550.7 | LINE | +8 gold | floor2 L4
+UXT  554.8 | LINE | +8 gold | floor2 L4
+UXT  555.7 | LINE | +8 gold | floor2 L4
+UXT  558.0 | LINE | +16 gold | floor2 L4
+UXT  559.8 | LINE | +16 gold | floor2 L4
+UXT  610.4 | LINE | A stairwell opens in the floor. The way down. | floor2 L4
+UXT  610.8 | LINE | Heavy Iron Greatsword of the Hare | floor2 L4
+UXT  610.8 | LINE | The Headsman's Hood equipped | floor2 L4
+UXT  610.8 | LINE | +90 gold | floor2 L4
+UXT  615.8 | LINE | A stairwell opens in the floor. The way down. | floor2 L4
+UXT  615.8 | LINE | Heavy Iron Greatsword of the Hare | floor2 L4
+UXT  615.8 | LINE | +90 gold | floor2 L4
+UXT  615.9 | LINE | A stairwell opens in the floor. The way down. | floor2 L4
+UXT  615.9 | LINE | Heavy Iron Greatsword of the Hare | floor2 L4
+UXT  616.0 | LINE | A stairwell opens in the floor. The way down. | floor2 L4
+UXT  650.7 | FLOOR | floor 2 played: { "t": 300.012666666691, "dead": 166, "all": 263, "boss": true, "stalls": 1, "way": "open" } | floor2 L4
+UXT  653.8 | GEARSCREEN | open page=gear shop= | floor2 L4
+UXT  654.7 | GEARSCREEN | closed | floor2 L4
+UXT  655.1 | PROMPT | WORDSMITHING|Take the STAIRS down|Find the fallen wordsmith, and bring back the stone. | town L4
+UXT  655.1 | PLACE | town | town L4
+UXT  658.6 | USE | wordsmith: prompt ["E: Wordsmith", "wordsmith"] | town L4
+UXT  658.6 | GEARSCREEN | open page=gear shop= | town L4
+UXT  666.1 | GEARSCREEN | closed | town L4
+UXT  666.3 | USE | armourer: prompt ["E: Armourer", "armourer"] | town L4
+UXT  666.4 | GEARSCREEN | open page=gear shop=armourer | town L4
+UXT  673.9 | GEARSCREEN | closed | town L4
+UXT  674.1 | USE | wordsmith: prompt ["E: Wordsmith", "wordsmith"] | town L4
+UXT  674.1 | GEARSCREEN | open page=gear shop= | town L4
+UXT  682.6 | GEARSCREEN | closed | town L4
+UXT  682.7 | GEARSCREEN | open page=gear shop=armourer | town L4
+UXT  683.3 | LINE | Sold Iron Greatsword: +4 gold | town L4
+UXT  683.7 | LINE | Sold Short Bow: +6 gold | town L4
+UXT  684.1 | SALE | gold 602 -> 612 | town L4
+UXT  684.2 | LINE | Bought Iron Greatsword | town L4
+UXT  684.6 | BUY | gold 612 -> 594 | town L4
+UXT  684.6 | GEARSCREEN | closed | town L4
+UXT  684.7 | GEARSCREEN | open page=attacks shop= | town L4
+UXT  685.2 | GEARSCREEN | closed | town L4
+UXT  687.2 | END | level 4, gold 594, words [], ring false | town L4
+UXDONE

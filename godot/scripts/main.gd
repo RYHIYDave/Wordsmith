@@ -1538,7 +1538,7 @@ func _ready() -> void:
 	practice = fresh.get("practice", false) == true
 	hero.practice = practice
 	# (THE FIRST LEVELS: in play, for a test hero, and in their own check; a check of anything else has every move open)
-	hero.first_levels = saving or trial > 0 or _arg("only") in ["openings"]
+	hero.first_levels = saving or trial > 0 or _arg("only") in ["openings"] or (_arg("only") == "phoneux" and OS.get_environment("WS_STAGE") == "newplayer")
 	hero.loadout.practice = practice
 	if trial > 0 or practice:
 		saving = false
@@ -1627,7 +1627,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live"] or (_arg("only") == "phoneux" and OS.get_environment("WS_STAGE") == "newplayer")
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""

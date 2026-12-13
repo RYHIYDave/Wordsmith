@@ -748,3 +748,413 @@
  UXBTN death | audio_back | 78x18 gp | 234x54 pt
  UXSUM death | 1 buttons | 0 under 44 pt | smallest 234 x 54 pt | 0 pairs closer than 8 pt
  UXDONE
+ [fold] UXVIEW window (2208, 1840), view (736.0, 612.0) picture px = (368.0, 306.0) game px, 2.560 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+ [fold] UXBTN title | NEW GAME | 220x24 gp | 563x61 pt
+ [fold] UXBTN title | LEXICON | 220x24 gp | 563x61 pt
+ [fold] UXBTN title | OPTIONS | 220x24 gp | 563x61 pt
+ [fold] UXSUM title | 3 buttons | 0 under 44 pt | smallest 563 x 61 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN title_options | AUDIO | 176x24 gp | 451x61 pt
+ [fold] UXBTN title_options | VIBRATION: ON | 176x24 gp | 451x61 pt
+ [fold] UXBTN title_options | ATTACKS: AUTO AIM | 176x24 gp | 451x61 pt
+ [fold] UXBTN title_options | PROMPTS: ON | 176x24 gp | 451x61 pt
+ [fold] UXBTN title_options | PRACTICE ROOM | 176x24 gp | 451x61 pt
+ [fold] UXBTN title_options | LEVEL SELECT | 176x24 gp | 451x61 pt
+ [fold] UXBTN title_options | BACK | 176x24 gp | 451x61 pt
+ [fold] UXSUM title_options | 7 buttons | 0 under 44 pt | smallest 451 x 61 pt | 0 pairs closer than 8 pt
+ [fold] UXNOTE title lexicon page=menu open=true
+ [fold] UXBTN cards | warrior | 116x96 gp | 297x246 pt
+ [fold] UXBTN cards | ranger | 116x96 gp | 297x246 pt
+ [fold] UXBTN cards | mage | 116x96 gp | 297x246 pt
+ [fold] UXBTN cards | warlock | 116x96 gp | 297x246 pt
+ [fold] UXBTN cards | tinkerer | 116x96 gp | 297x246 pt
+ [fold] UXBTN cards | brawler | 116x96 gp | 297x246 pt
+ [fold] UXBTN cards | confirm | 67x18 gp | 172x46 pt
+ [fold] UXBTN cards | back | 43x18 gp | 110x46 pt
+ [fold] UXBTN cards | mode | 93x18 gp | 238x46 pt
+ [fold] UXSUM cards | 9 buttons | 0 under 44 pt | smallest 110 x 46 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN hud_town | flask | 26x26 gp | 67x67 pt
+ [fold] UXBTN hud_town | inventory | 65x18 gp | 166x46 pt
+ [fold] UXBTN hud_town | plate0 | 61x22 gp | 156x56 pt
+ [fold] UXBTN hud_town | plate1 | 76x22 gp | 195x56 pt
+ [fold] UXBTN hud_town | pause | 14x12 gp | 36x31 pt SMALL
+ [fold] UXSUM hud_town | 5 buttons | 1 under 44 pt | smallest 36 x 31 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN gear_gear | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_gear | tab:gear | 54x26 gp | 138x67 pt
+ [fold] UXBTN gear_gear | tab:attacks | 90x26 gp | 230x67 pt
+ [fold] UXBTN gear_gear | tab:stats | 66x26 gp | 169x67 pt
+ [fold] UXBTN gear_gear | tab:talents | 88x26 gp | 225x67 pt
+ [fold] UXSUM gear_gear | 14 buttons | 0 under 44 pt | smallest 102 x 67 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN gear_attacks | tab:gear | 54x26 gp | 138x67 pt
+ [fold] UXBTN gear_attacks | tab:attacks | 90x26 gp | 230x67 pt
+ [fold] UXBTN gear_attacks | tab:stats | 66x26 gp | 169x67 pt
+ [fold] UXBTN gear_attacks | tab:talents | 88x26 gp | 225x67 pt
+ [fold] UXSUM gear_attacks | 4 buttons | 0 under 44 pt | smallest 138 x 67 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN gear_stats | tab:gear | 54x26 gp | 138x67 pt
+ [fold] UXBTN gear_stats | tab:attacks | 90x26 gp | 230x67 pt
+ [fold] UXBTN gear_stats | tab:stats | 66x26 gp | 169x67 pt
+ [fold] UXBTN gear_stats | tab:talents | 88x26 gp | 225x67 pt
+ [fold] UXSUM gear_stats | 4 buttons | 0 under 44 pt | smallest 138 x 67 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN gear_talents | tab:gear | 54x26 gp | 138x67 pt
+ [fold] UXBTN gear_talents | tab:attacks | 90x26 gp | 230x67 pt
+ [fold] UXBTN gear_talents | tab:stats | 66x26 gp | 169x67 pt
+ [fold] UXBTN gear_talents | tab:talents | 88x26 gp | 225x67 pt
+ [fold] UXSUM gear_talents | 4 buttons | 0 under 44 pt | smallest 138 x 67 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN gear_lexicon | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN gear_lexicon | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXSUM gear_lexicon | 10 buttons | 0 under 44 pt | smallest 102 x 102 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN service_armourer | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | swap | 44x40 gp | 113x102 pt
+ [fold] UXBTN service_armourer | buy:0 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:3 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:4 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:5 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:6 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:7 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:8 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_armourer | buy:9 | 40x40 gp | 102x102 pt
+ [fold] UXSUM service_armourer | 21 buttons | 0 under 44 pt | smallest 102 x 102 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN service_wordsmith | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | swap | 44x40 gp | 113x102 pt
+ [fold] UXBTN service_wordsmith | ws_cell:word:0 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | ws_cell:word:1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_wordsmith | ws_cell:word:2 | 40x40 gp | 102x102 pt
+ [fold] UXSUM service_wordsmith | 14 buttons | 0 under 44 pt | smallest 102 x 102 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN service_stash | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stash | swap | 44x40 gp | 113x102 pt
+ [fold] UXBTN service_stash | svc_swap:lexicon | 104x24 gp | 266x61 pt
+ [fold] UXSUM service_stash | 12 buttons | 0 under 44 pt | smallest 102 x 61 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN service_lexicon | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_lexicon | swap | 44x40 gp | 113x102 pt
+ [fold] UXBTN service_lexicon | svc_swap:stash | 88x24 gp | 225x61 pt
+ [fold] UXBTN service_lexicon | lx_tab:0 | 74x20 gp | 189x51 pt
+ [fold] UXBTN service_lexicon | lx_tab:1 | 70x20 gp | 179x51 pt
+ [fold] UXBTN service_lexicon | lx_tab:2 | 58x20 gp | 148x51 pt
+ [fold] UXBTN service_lexicon | lx_tab:3 | 80x20 gp | 205x51 pt
+ [fold] UXBTN service_lexicon | lx_tab:4 | 70x20 gp | 179x51 pt
+ [fold] UXBTN service_lexicon | lx_tab:5 | 54x20 gp | 138x51 pt
+ [fold] UXSUM service_lexicon | 18 buttons | 0 under 44 pt | smallest 102 x 51 pt | 2 pairs closer than 8 pt
+ [fold] UXBTN service_stranger | worn:mainhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:offhand | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:helm | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:chest | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:gloves | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:belt | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:boots | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:amulet | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:ring1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | worn:ring2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | swap | 44x40 gp | 113x102 pt
+ [fold] UXBTN service_stranger | gm_kind:0 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:1 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:2 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:3 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:4 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:5 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:6 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:7 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:8 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:9 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:10 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:11 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:12 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:13 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:14 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:15 | 40x40 gp | 102x102 pt
+ [fold] UXBTN service_stranger | gm_kind:16 | 40x40 gp | 102x102 pt
+ [fold] UXSUM service_stranger | 28 buttons | 0 under 44 pt | smallest 102 x 102 pt | 0 pairs closer than 8 pt
+ [fold] UXBTN pause | resume | 78x18 gp | 200x46 pt
+ [fold] UXBTN pause | sound | 78x18 gp | 200x46 pt
+ [fold] UXBTN pause | quit | 78x18 gp | 200x46 pt
+ [fold] UXBTN pause | aim | 238x18 gp | 609x46 pt
+ [fold] UXBTN pause | swipehold | 238x18 gp | 609x46 pt
+ [fold] UXSUM pause | 5 buttons | 0 under 44 pt | smallest 200 x 46 pt | 6 pairs closer than 8 pt
+ [fold] UXBTN death | audio_back | 78x18 gp | 200x46 pt
+ [fold] UXSUM death | 1 buttons | 0 under 44 pt | smallest 200 x 46 pt | 0 pairs closer than 8 pt
+ [fold] UXDONE
+ [small] UXVIEW window (1600, 720), view (1600.0, 720.0) picture px = (800.0, 360.0) game px, 1.140 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+ [small] UXBTN title | NEW GAME | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title | LEXICON | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title | OPTIONS | 132x22 gp | 150x25 pt SMALL
+ [small] UXSUM title | 3 buttons | 3 under 44 pt | smallest 150 x 25 pt | 2 pairs closer than 8 pt
+ [small] UXBTN title_options | AUDIO | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title_options | VIBRATION: ON | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title_options | ATTACKS: AUTO AIM | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title_options | PROMPTS: ON | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title_options | PRACTICE ROOM | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title_options | LEVEL SELECT | 132x22 gp | 150x25 pt SMALL
+ [small] UXBTN title_options | BACK | 132x22 gp | 150x25 pt SMALL
+ [small] UXSUM title_options | 7 buttons | 7 under 44 pt | smallest 150 x 25 pt | 11 pairs closer than 8 pt
+ [small] UXNOTE title lexicon page=menu open=true
+ [small] UXBTN cards | warrior | 168x96 gp | 192x109 pt
+ [small] UXBTN cards | ranger | 168x96 gp | 192x109 pt
+ [small] UXBTN cards | mage | 168x96 gp | 192x109 pt
+ [small] UXBTN cards | warlock | 168x96 gp | 192x109 pt
+ [small] UXBTN cards | tinkerer | 168x96 gp | 192x109 pt
+ [small] UXBTN cards | brawler | 168x96 gp | 192x109 pt
+ [small] UXBTN cards | confirm | 67x18 gp | 76x21 pt SMALL
+ [small] UXBTN cards | back | 43x18 gp | 49x21 pt SMALL
+ [small] UXBTN cards | mode | 93x18 gp | 106x21 pt SMALL
+ [small] UXSUM cards | 9 buttons | 3 under 44 pt | smallest 49 x 21 pt | 12 pairs closer than 8 pt
+ [small] UXBTN hud_town | flask | 26x26 gp | 30x30 pt SMALL
+ [small] UXBTN hud_town | inventory | 65x18 gp | 74x21 pt SMALL
+ [small] UXBTN hud_town | plate0 | 61x22 gp | 70x25 pt SMALL
+ [small] UXBTN hud_town | plate1 | 76x22 gp | 87x25 pt SMALL
+ [small] UXBTN hud_town | pause | 14x12 gp | 16x14 pt SMALL
+ [small] UXSUM hud_town | 5 buttons | 5 under 44 pt | smallest 16 x 14 pt | 1 pairs closer than 8 pt
+ [small] UXBTN gear_gear | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_gear | lex | 128x30 gp | 146x34 pt SMALL
+ [small] UXBTN gear_gear | tab:gear | 66x26 gp | 75x30 pt SMALL
+ [small] UXBTN gear_gear | tab:attacks | 102x26 gp | 116x30 pt SMALL
+ [small] UXBTN gear_gear | tab:stats | 78x26 gp | 89x30 pt SMALL
+ [small] UXBTN gear_gear | tab:talents | 100x26 gp | 114x30 pt SMALL
+ [small] UXSUM gear_gear | 15 buttons | 5 under 44 pt | smallest 46 x 30 pt | 11 pairs closer than 8 pt
+ [small] UXBTN gear_attacks | lex | 128x30 gp | 146x34 pt SMALL
+ [small] UXBTN gear_attacks | tab:gear | 66x26 gp | 75x30 pt SMALL
+ [small] UXBTN gear_attacks | tab:attacks | 102x26 gp | 116x30 pt SMALL
+ [small] UXBTN gear_attacks | tab:stats | 78x26 gp | 89x30 pt SMALL
+ [small] UXBTN gear_attacks | tab:talents | 100x26 gp | 114x30 pt SMALL
+ [small] UXSUM gear_attacks | 5 buttons | 5 under 44 pt | smallest 75 x 30 pt | 3 pairs closer than 8 pt
+ [small] UXBTN gear_stats | lex | 128x30 gp | 146x34 pt SMALL
+ [small] UXBTN gear_stats | tab:gear | 66x26 gp | 75x30 pt SMALL
+ [small] UXBTN gear_stats | tab:attacks | 102x26 gp | 116x30 pt SMALL
+ [small] UXBTN gear_stats | tab:stats | 78x26 gp | 89x30 pt SMALL
+ [small] UXBTN gear_stats | tab:talents | 100x26 gp | 114x30 pt SMALL
+ [small] UXSUM gear_stats | 5 buttons | 5 under 44 pt | smallest 75 x 30 pt | 3 pairs closer than 8 pt
+ [small] UXBTN gear_talents | tab:gear | 66x26 gp | 75x30 pt SMALL
+ [small] UXBTN gear_talents | tab:attacks | 102x26 gp | 116x30 pt SMALL
+ [small] UXBTN gear_talents | tab:stats | 78x26 gp | 89x30 pt SMALL
+ [small] UXBTN gear_talents | tab:talents | 100x26 gp | 114x30 pt SMALL
+ [small] UXSUM gear_talents | 4 buttons | 4 under 44 pt | smallest 75 x 30 pt | 3 pairs closer than 8 pt
+ [small] UXBTN gear_lexicon | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN gear_lexicon | lex | 128x30 gp | 146x34 pt SMALL
+ [small] UXSUM gear_lexicon | 11 buttons | 1 under 44 pt | smallest 46 x 34 pt | 8 pairs closer than 8 pt
+ [small] UXBTN service_armourer | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | swap | 44x40 gp | 50x46 pt
+ [small] UXBTN service_armourer | buy:0 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:3 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:4 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:5 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:6 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:7 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:8 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_armourer | buy:9 | 40x40 gp | 46x46 pt
+ [small] UXSUM service_armourer | 21 buttons | 0 under 44 pt | smallest 46 x 46 pt | 17 pairs closer than 8 pt
+ [small] UXBTN service_wordsmith | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | swap | 44x40 gp | 50x46 pt
+ [small] UXBTN service_wordsmith | ws_cell:word:0 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | ws_cell:word:1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_wordsmith | ws_cell:word:2 | 40x40 gp | 46x46 pt
+ [small] UXSUM service_wordsmith | 14 buttons | 0 under 44 pt | smallest 46 x 46 pt | 10 pairs closer than 8 pt
+ [small] UXBTN service_stash | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stash | swap | 44x40 gp | 50x46 pt
+ [small] UXBTN service_stash | svc_swap:lexicon | 104x24 gp | 119x27 pt SMALL
+ [small] UXSUM service_stash | 12 buttons | 1 under 44 pt | smallest 46 x 27 pt | 8 pairs closer than 8 pt
+ [small] UXBTN service_lexicon | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_lexicon | swap | 44x40 gp | 50x46 pt
+ [small] UXBTN service_lexicon | svc_swap:stash | 88x24 gp | 100x27 pt SMALL
+ [small] UXBTN service_lexicon | lx_tab:0 | 74x20 gp | 84x23 pt SMALL
+ [small] UXBTN service_lexicon | lx_tab:1 | 70x20 gp | 80x23 pt SMALL
+ [small] UXBTN service_lexicon | lx_tab:2 | 58x20 gp | 66x23 pt SMALL
+ [small] UXBTN service_lexicon | lx_tab:3 | 80x20 gp | 91x23 pt SMALL
+ [small] UXBTN service_lexicon | lx_tab:4 | 70x20 gp | 80x23 pt SMALL
+ [small] UXBTN service_lexicon | lx_tab:5 | 54x20 gp | 62x23 pt SMALL
+ [small] UXSUM service_lexicon | 18 buttons | 7 under 44 pt | smallest 46 x 23 pt | 13 pairs closer than 8 pt
+ [small] UXBTN service_stranger | worn:mainhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:offhand | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:helm | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:chest | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:gloves | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:belt | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:boots | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:amulet | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:ring1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | worn:ring2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | swap | 44x40 gp | 50x46 pt
+ [small] UXBTN service_stranger | gm_kind:0 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:1 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:2 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:3 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:4 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:5 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:6 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:7 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:8 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:9 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:10 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:11 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:12 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:13 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:14 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:15 | 40x40 gp | 46x46 pt
+ [small] UXBTN service_stranger | gm_kind:16 | 40x40 gp | 46x46 pt
+ [small] UXSUM service_stranger | 28 buttons | 0 under 44 pt | smallest 46 x 46 pt | 46 pairs closer than 8 pt
+ [small] UXBTN pause | resume | 78x18 gp | 89x21 pt SMALL
+ [small] UXBTN pause | sound | 78x18 gp | 89x21 pt SMALL
+ [small] UXBTN pause | quit | 78x18 gp | 89x21 pt SMALL
+ [small] UXBTN pause | aim | 238x18 gp | 271x21 pt SMALL
+ [small] UXBTN pause | swipehold | 238x18 gp | 271x21 pt SMALL
+ [small] UXSUM pause | 5 buttons | 5 under 44 pt | smallest 89 x 21 pt | 6 pairs closer than 8 pt
+ [small] UXBTN death | audio_back | 78x18 gp | 89x21 pt SMALL
+ [small] UXSUM death | 1 buttons | 1 under 44 pt | smallest 89 x 21 pt | 0 pairs closer than 8 pt
+ [small] UXDONE
+ [paid_se] UXVIEW window (1334, 750), view (1334.0, 750.0) picture px = (667.0, 375.0) game px, 1.000 pt a game px, safe { "l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0 }
+ [paid_se] UXBTN title | NEW GAME | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title | LEXICON | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title | OPTIONS | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXSUM title | 3 buttons | 3 under 44 pt | smallest 132 x 22 pt | 2 pairs closer than 8 pt
+ [paid_se] UXBTN title_options | AUDIO | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title_options | VIBRATION: ON | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title_options | ATTACKS: AUTO AIM | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title_options | PROMPTS: ON | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title_options | PRACTICE ROOM | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title_options | LEVEL SELECT | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXBTN title_options | BACK | 132x22 gp | 132x22 pt SMALL
+ [paid_se] UXSUM title_options | 7 buttons | 7 under 44 pt | smallest 132 x 22 pt | 11 pairs closer than 8 pt
+ [paid_se] UXNOTE title lexicon page=menu open=true
+ [paid_se] UXBTN cards | warrior | 168x96 gp | 168x96 pt
+ [paid_se] UXBTN cards | ranger | 168x96 gp | 168x96 pt
+ [paid_se] UXBTN cards | mage | 168x96 gp | 168x96 pt
+ [paid_se] UXBTN cards | warlock | 168x96 gp | 168x96 pt
+ [paid_se] UXBTN cards | tinkerer | 168x96 gp | 168x96 pt
+ [paid_se] UXBTN cards | brawler | 168x96 gp | 168x96 pt
+ [paid_se] UXBTN cards | confirm | 75x18 gp | 75x18 pt SMALL
+ [paid_se] UXBTN cards | back | 43x18 gp | 43x18 pt SMALL
+ [paid_se] UXBTN cards | mode | 93x18 gp | 93x18 pt SMALL
+ [paid_se] UXSUM cards | 9 buttons | 3 under 44 pt | smallest 43 x 18 pt | 12 pairs closer than 8 pt
+ [paid_se] UXDONE
+ [paid_x] UXVIEW window (2532, 1170), view (1266.0, 584.0) picture px = (633.0, 292.0) game px, 1.333 pt a game px, safe { "l": 36.0, "t": 0.0, "r": 36.0, "b": 16.0 }
+ [paid_x] UXBTN title | NEW GAME | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title | LEXICON | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title | OPTIONS | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXSUM title | 3 buttons | 3 under 44 pt | smallest 176 x 29 pt | 2 pairs closer than 8 pt
+ [paid_x] UXBTN title_options | AUDIO | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title_options | VIBRATION: ON | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title_options | ATTACKS: AUTO AIM | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title_options | PROMPTS: ON | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title_options | PRACTICE ROOM | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title_options | LEVEL SELECT | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXBTN title_options | BACK | 132x22 gp | 176x29 pt SMALL
+ [paid_x] UXSUM title_options | 7 buttons | 7 under 44 pt | smallest 176 x 29 pt | 11 pairs closer than 8 pt
+ [paid_x] UXNOTE title lexicon page=menu open=true
+ [paid_x] UXBTN cards | warrior | 168x96 gp | 224x128 pt
+ [paid_x] UXBTN cards | ranger | 168x96 gp | 224x128 pt
+ [paid_x] UXBTN cards | mage | 168x96 gp | 224x128 pt
+ [paid_x] UXBTN cards | warlock | 168x96 gp | 224x128 pt
+ [paid_x] UXBTN cards | tinkerer | 168x96 gp | 224x128 pt
+ [paid_x] UXBTN cards | brawler | 168x96 gp | 224x128 pt
+ [paid_x] UXBTN cards | confirm | 75x18 gp | 100x24 pt SMALL
+ [paid_x] UXBTN cards | back | 43x18 gp | 57x24 pt SMALL
+ [paid_x] UXBTN cards | mode | 93x18 gp | 124x24 pt SMALL
+ [paid_x] UXSUM cards | 9 buttons | 3 under 44 pt | smallest 57 x 24 pt | 12 pairs closer than 8 pt
+ [paid_x] UXDONE
