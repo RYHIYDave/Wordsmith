@@ -423,6 +423,20 @@ committed there), beside the same measures on its base 3887c1029 (unmended). `ar
 The monsters helper's own check gave 1,564 to 1,878 MB with 66 to 75 sheets in hand; this measure: 1,794 MB with 79. Floor 7 is no
 longer over 1.5 GB in her hall, but her fight still peaks over it (1,794 MB).
 
+**On `main` 35cd118a4** (the fix live there as 409ad0e9e; cb6c1c62a's trim not in it), one run each, in **pixels held** (Godot's
+count × 3/4: the dispatcher confirmed in the engine's source that the 4/3 is the counter's, not a real cost; 7.0):
+
+| Moment | Pixels held (by file) | Godot's count | The Queen's files |
+|---|---:|---:|---|
+| Arriving on floor 7 | **280 MB** | 387 MB | none |
+| At her hall, her way open (the tour's moment) | **631 MB** | 855 MB | 24 files, 345 MB |
+| Her fight's worst moment (6.8 s in) | **1,273 MB** | 1,710 MB | 50 in hand (703 MB) **and 21 more held by Godot's cache though not in hand (296 MB)** |
+
+Unmended, the same worst moment was 2,802 MB of pixels (3,749 counted). On `main` the 21 sheets let go of but still cached are a
+quarter of her share at the peak: pictures asked for on the loading thread and not yet taken, or let go of while still loading,
+which is what cb6c1c62a's trim on the branch addresses (not measured here). Arriving and at her hall the rest is the floor's own:
+effects' films 80 MB, the look 72 to 75 MB, heroes 46, the centipedes 38, the Rim's picture 16.5. `second_pass_peaks_snapshots.txt`.
+
 ### 7.5 Leaving the unused looks out of the phone build by the export filter alone
 
 Yes, with two corrections to "the folders": nothing deleted, but not whole folders.

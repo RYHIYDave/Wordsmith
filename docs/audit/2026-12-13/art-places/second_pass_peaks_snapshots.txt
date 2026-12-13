@@ -50,3 +50,51 @@ CACHE floor7v3_n2 | Godot's count now 847 MB | files held: 625 MB of pixels, 833
 PLACE floor7v3_n3 tex=892 ["boss not felled by the check; way opened directly", "exit label CHIMNEY"]
 CACHE floor7v3_n3 | Godot's count now 892 MB | files held: 658 MB of pixels, 878 MB as Godot counts them | unnamed 14 MB
 AUDIT PLACES DONE
+== floor 7 on main 35cd118a4
+CACHE floor7v3 [on arriving] | Godot's count now 387 MB | files held: 280 MB of pixels, 374 MB as Godot counts them | unnamed 13 MB
+CACHE floor7v3      80.1 MB pixels     8 files  fx
+CACHE floor7v3      55.3 MB pixels     9 files  looks (sheets and pieces)
+CACHE floor7v3      46.0 MB pixels     3 files  heroes
+CACHE floor7v3      37.7 MB pixels     3 files  monsters/centipede
+CACHE floor7v3      20.0 MB pixels    20 files  looks (blocks)
+CACHE floor7v3      16.5 MB pixels     1 files  rim
+CACHE floor7v3      15.4 MB pixels     2 files  monsters/vulture
+CACHE floor7v3       6.1 MB pixels     1 files  uniques
+CACHE floor7v3       1.7 MB pixels     1 files  floor7v3
+CACHE floor7v3       1.0 MB pixels     1 files  ui
+CACHE floor7v3       0.5 MB pixels     1 files  hud
+CACHE floor7v3       0.1 MB pixels     2 files  font
+AUDIT PLACE floor7v3 | laid floor7v3 | look floor7v3_lookouts | title The Ledge Road, Level 7 | map 419x245 | rooms 41 | monsters 284 | in walls 0 [] | route 474 | haz ["spikes"] | boss (23.5, 222.5) | exit (19.5, 225.15) | tex 855 MB | mem 487 MB | ["boss not felled by the check; way opened directly", "exit label CHIMNEY"] | 33921 ms
+CACHE floor7v3 [at the boss's hall, his way open] | Godot's count now 855 MB | files held: 631 MB of pixels, 841 MB as Godot counts them | unnamed 15 MB
+CACHE floor7v3     345.4 MB pixels    24 files  monsters/queen
+CACHE floor7v3      80.1 MB pixels     8 files  fx
+CACHE floor7v3      55.3 MB pixels     9 files  looks (sheets and pieces)
+CACHE floor7v3      46.0 MB pixels     3 files  heroes
+CACHE floor7v3      37.7 MB pixels     3 files  monsters/centipede
+CACHE floor7v3      17.0 MB pixels    17 files  looks (blocks)
+CACHE floor7v3      16.5 MB pixels     1 files  rim
+CACHE floor7v3      15.4 MB pixels     2 files  monsters/vulture
+CACHE floor7v3       7.9 MB pixels     1 files  monsters/dagger
+CACHE floor7v3       6.1 MB pixels     1 files  uniques
+CACHE floor7v3       1.7 MB pixels     1 files  floor7v3
+CACHE floor7v3       1.0 MB pixels     1 files  ui
+CACHE floor7v3       0.5 MB pixels     1 files  hud
+CACHE floor7v3       0.1 MB pixels     2 files  font
+AUDIT PLACES DONE
+PEAK queen | floor 7 | fought 35.6 s (won) | texture memory at most 1710 MB at 6.8 s | figures' sheets in hand at most 1060 MB together | most in hand of each: archer 1 sheets 6 MB; skeleton 1 sheets 4 MB; crawler 3 sheets 38 MB; vulture 2 sheets 15 MB; firepot 1 sheets 7 MB; queen 71 sheets 999 MB | in hand at the peak: { "crawler": "3 sheets 38 MB", "vulture": "2 sheets 15 MB", "firepot": "1 sheets 7 MB", "queen": "50 sheets 703 MB" } | 51481 ms
+SNAP queen | Godot's count at the snapshot 1710 MB | files held 1273 MB of pixels, 1698 MB as counted (x4/3) | not from a file 13 MB as counted
+SNAP queen     703.4 MB    50 files  figure queen (in hand)
+SNAP queen     295.9 MB    21 files  figure queen (cached, NOT in hand)
+SNAP queen      74.8 MB     6 files  fx
+SNAP queen      54.0 MB     9 files  looks sheets and pieces
+SNAP queen      46.0 MB     3 files  heroes
+SNAP queen      37.7 MB     3 files  figure centipede (in hand)
+SNAP queen      16.5 MB     1 files  rim
+SNAP queen      15.4 MB     2 files  figure vulture (in hand)
+SNAP queen      13.0 MB    13 files  looks blocks
+SNAP queen       7.1 MB     1 files  figure firepot (in hand)
+SNAP queen       6.1 MB     1 files  uniques
+SNAP queen       1.7 MB     1 files  floor7v3
+SNAP queen       1.0 MB     1 files  ui
+SNAP queen       0.5 MB     1 files  hud
+SNAP queen       0.1 MB     2 files  font

@@ -176,6 +176,43 @@ func _bad_monsters() -> Array:
 	return out
 
 
+## (--apcache=1: every picture file under res://assets that Godot holds now, by folder or figure)
+func _cache_dump(nm: String, when: String) -> void:
+	var by := {}
+	var n_by := {}
+	var stack: Array = ["res://assets"]
+	while not stack.is_empty():
+		var dd: String = stack.pop_back()
+		for sub in DirAccess.get_directories_at(dd):
+			stack.append(dd + "/" + sub)
+		for f in DirAccess.get_files_at(dd):
+			if not (f.ends_with(".png") or f.ends_with(".webp")):
+				continue
+			var path: String = dd + "/" + f
+			if not ResourceLoader.has_cached(path):
+				continue
+			var t = load(path)
+			if not (t is Texture2D):
+				continue
+			var key: String = dd.trim_prefix("res://assets/")
+			if key == "monsters":
+				key = "monsters/" + f.get_basename().split("-")[0]
+			elif key == "looks":
+				key = "looks (" + ("stairwell films" if f.contains("_stair") else "blocks" if f.contains("_g_") else "sheets and pieces") + ")"
+			by[key] = float(by.get(key, 0.0)) + float(t.get_width() * t.get_height() * 4) / 1048576.0
+			n_by[key] = int(n_by.get(key, 0)) + 1
+	var keys: Array = by.keys()
+	keys.sort_custom(func(x, y): return by[x] > by[y])
+	var tot := 0.0
+	for k in keys:
+		tot += float(by[k])
+	var texnow := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+	print("CACHE %s [%s] | Godot's count now %.0f MB | files held: %.0f MB of pixels, %.0f MB as Godot counts them | unnamed %.0f MB" % [nm, when, texnow, tot, tot * 4.0 / 3.0, texnow - tot * 4.0 / 3.0])
+	for k in keys.slice(0, 18):
+		print("CACHE %s   %7.1f MB pixels  %4d files  %s" % [nm, by[k], n_by[k], k])
+
+
+
 func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
@@ -193,6 +230,8 @@ func run(main, hero, d: String) -> void:
 		await M._wait(1.6)
 		_clean()
 		await _snap(nm, "01_in")
+		if M._arg("apcache") == "1":
+			_cache_dump(nm, "on arriving")
 		var picked: String = NewFloor.pick.get(M.place, "")
 		var title: String = M.place_title()
 		var look_name: String = M.look.place if M.look != null else "-"
@@ -414,41 +453,8 @@ func run(main, hero, d: String) -> void:
 			g.h = h
 			for line in g._tex_groups():
 				print("TEX %s %s" % [nm, line])
-		# (--apcache=1: every picture file under res://assets that Godot holds now (ResourceLoader.has_cached), by folder or figure,
-		# its pixels and Godot's count of it (4/3 of its pixels, as every texture is counted: probe of 13 Dec 2026))
 		if M._arg("apcache") == "1":
-			var by := {}
-			var n_by := {}
-			var stack: Array = ["res://assets"]
-			while not stack.is_empty():
-				var dd: String = stack.pop_back()
-				for sub in DirAccess.get_directories_at(dd):
-					stack.append(dd + "/" + sub)
-				for f in DirAccess.get_files_at(dd):
-					if not (f.ends_with(".png") or f.ends_with(".webp")):
-						continue
-					var path: String = dd + "/" + f
-					if not ResourceLoader.has_cached(path):
-						continue
-					var t = load(path)
-					if not (t is Texture2D):
-						continue
-					var key: String = dd.trim_prefix("res://assets/")
-					if key == "monsters":
-						key = "monsters/" + f.get_basename().split("-")[0]
-					elif key == "looks":
-						key = "looks (" + ("stairwell films" if f.contains("_stair") else "blocks" if f.contains("_g_") else "sheets and pieces") + ")"
-					by[key] = float(by.get(key, 0.0)) + float(t.get_width() * t.get_height() * 4) / 1048576.0
-					n_by[key] = int(n_by.get(key, 0)) + 1
-			var keys: Array = by.keys()
-			keys.sort_custom(func(x, y): return by[x] > by[y])
-			var tot := 0.0
-			for k in keys:
-				tot += float(by[k])
-			var texnow := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
-			print("CACHE %s | Godot's count now %.0f MB | files held: %.0f MB of pixels, %.0f MB as Godot counts them | unnamed %.0f MB" % [nm, texnow, tot, tot * 4.0 / 3.0, texnow - tot * 4.0 / 3.0])
-			for k in keys.slice(0, 18):
-				print("CACHE %s   %7.1f MB pixels  %4d files  %s" % [nm, by[k], n_by[k], k])
+			_cache_dump(nm, "at the boss's hall, his way open")
 		# (back to town between floors, so each is laid fresh)
 		NewFloor.on = false
 		M.visit_keep = {}
