@@ -292,7 +292,111 @@ Six more questions, on the same branch; nothing in the game changed. New tools: 
 
 ## 6.1 Every monster and boss: what it plays
 
-<<FOES2>>
+Measured in the game (`run.sh <dir> f_floorN foes floorN`, every floor 1 to 20; the raw lines in `foes_runs/`): each kind on the
+floor, one at a time, set 1.6 tiles from a Warrior who cannot be hurt, the others stopped; woken; 12 s awake; struck six times
+(the first a critical); killed; every sound the players started read off them. Below, each kind's own sounds only: the hero's
+(his hurt, his voice, his blows, `hit`, `swing`, `whirl`, `crit`), the place's and loot's are taken out, and so are names that
+belong to neither the kind's wiring (monster.gd VOICE, ATK, BOSS_VOICE) nor its own script, nor the plain shared sounds (`fire`,
+`frost`, `zap`, `shot`, `thunder`, `slam`, `gust`, `shatter`, `echo`): sounds left over from the kind before can still show.
+"Plain death" is by design: two in three of a family die with `monster_die` (sfx.gd's fourteenth batch, ENEMY_KEEP); a champion
+always cries. A kind "with no attack sound of its own" may also simply not have struck in its 12 s; where so its script was read
+(below the table). Not reached in a run (it timed out or the kind was not on its floor at the start): floor 4's Ossuary
+Amalgamation and Fleshmancer's raised, floor 5's Fleshmancer, floor 10's Eyespawn's second form, the endless bosses, and the
+Twisted Wordsmith (the final arena is entered by its own door: by the code, he wakes and falls to `boss_roar`, act3/wsboss.gd).
+
+| Floor | Kind | Boss | Wakes | Attacks (its own sounds while awake) | Struck | Dies | Verdict |
+|---|---|---|---|---|---|---|---|
+| 1 | Cave Bat (`bat`) |  | `bat_aggro`, `atkBat` | `atkBat` | `bat_hurt`, `atkBat` | `bat_death`, `atkBat` | own |
+| 1 | Skeleton Champion (`champion`) |  | `bones_aggro` | `atkBones` | `bones_hurt`, `atkBones` | `bones_death`, `atkBones` | own |
+| 1 | Skeleton (`skeleton`) |  | `bones_aggro` | `atkBones` | `atkBones`, `bones_hurt` | `monster_die`, `atkBones` | plain death (2 of 3 of a family, by design) |
+| 1 | Bone Archer (`archer`) |  | `bones_aggro`, `shot` | `shot` | `shot` | `monster_die`, `shot` | plain death (2 of 3 of a family, by design) |
+| 1 | Brute (`brute`) |  | `troll_aggro`, `shot` | `atkTroll`, `slam` | `troll_hurt`, `atkTroll` | `troll_death` | own |
+| 1 | Warden (`warden`) | yes | `boss_roar` | `atkBones`, `warden_0`, `boss_roar`, `slam` | `atkBones` | `boss_roar`, `slam` | common roar; bone rattle (atkBones) for its blow |
+| 2 | Cultist (`cultist`) |  | `cult_aggro`, `fire` | `fire` | `cult_hurt`, `fire` | `cult_death`, `fire` | own |
+| 2 | Shade (`shade`) |  | `spirit_aggro` | `atkSpirit`, `fire` | `spirit_hurt`, `fire`, `atkSpirit` | `spirit_death`, `atkSpirit`, `fire` | own |
+| 2 | Headsman (`headsman`) | yes | `boss_roar` | `headsman_1`, `boss_roar`, `slam`, `explode` | `boss_roar`, `headsman_2` | `boss_roar`, `slam` | common roar |
+| 2 | Wall Climber (`climber`) |  | `cult_aggro` | `slam`, `shot`, `atkDagger`, `fire` | `fire`, `shot`, `atkDagger`, `cult_hurt` | `monster_die`, `fire`, `shot`, `atkDagger` | plain death (2 of 3 of a family, by design) |
+| 3 | Boneward (`boneward`) |  | `bones_aggro`, `atkBones`, `atkShield` | `atkShield` | `atkShield` | `monster_die`, `atkShield` | plain death (2 of 3 of a family, by design) |
+| 3 | Bone Marksman (`marksman`) |  | `bones_aggro`, `fire`, `shot` | `shot` | `shot`, `bones_hurt` | `monster_die`, `shot` | plain death (2 of 3 of a family, by design) |
+| 3 | Chained One (`chained`) | yes | `chained_roar` | `chained_m1`, `slam`, `chained_1` | `chained_hurt`, `slam` | `chained_death`, `thunder` | own |
+| 4 | High Priest (`priest`) |  | `cult_aggro`, `fire` | `fire` | `fire`, `cult_hurt` | `monster_die`, `fire` | plain death (2 of 3 of a family, by design) |
+| 4 | Dagger Cultist (`dagger`) |  | `cult_aggro` | — | — | `monster_die` | plain death (2 of 3 of a family, by design); no attack sound of its own heard |
+| 5 |  (`?`) |  | `cult_aggro` | `fire` | `fire` | `boss_roar` | common roar |
+| 5 | Mini Fleshmancer (`minifm`) |  | — | `atkBones`, `fire` | `atkBones`, `fire` | `monster_die`, `atkBones` | bone rattle (atkBones) for its blow; plain death (2 of 3 of a family, by design); wakes silent |
+| 5 | The Keybearer of the Knife (`keyblade`) |  | `shot` | `fire`, `slam` | `fire` | `monster_die`, `fire` | plain death (2 of 3 of a family, by design) |
+| 5 | The Keybearer of the Flame (`keyflame`) |  | `fire`, `slam` | `fire`, `slam` | `fire` | `monster_die` | plain death (2 of 3 of a family, by design) |
+| 6 | Quarry Golem (`qgolem`) |  | `stone_aggro`, `fire`, `atkStone` | `fire`, `slam`, `golem_hammer`, `atkStone`, `golem_boulder`, `stone_aggro` | `stone_hurt`, `slam`, `fire`, `atkStone`, `golem_hammer`, `golem_boulder` | `stone_death`, `fire`, `atkStone`, `slam`, `golem_hammer`, `golem_boulder` | own |
+| 6 | Firepot Thrower (`firepot`) |  | `cult_aggro`, `atkFirepot`, `fire`, `golem_boulder` | `fire`, `slam`, `atkFirepot` | `fire`, `slam`, `atkFirepot` | `monster_die`, `fire`, `slam` | plain death (2 of 3 of a family, by design) |
+| 6 | Rubbling (`rubbling`) |  | `atkStone`, `stone_aggro`, `fire` | `fire`, `slam`, `atkStone` | `fire`, `atkStone`, `stone_hurt` | `monster_die`, `atkStone`, `fire` | plain death (2 of 3 of a family, by design) |
+| 6 | The Unfinished (`unfinished`) | yes | `unfinished_roar`, `fire`, `boss_roar` | `fire`, `boss_roar`, `unfinished_m2`, `slam`, `explode`, `unfinished_1` | `slam`, `unfinished_hurt`, `boss_roar` | `unfinished_death` | common roar |
+| 6 | The Foreman (`foreman`) |  | `stone_aggro`, `atkStone` | `slam` | `slam` | `monster_die` | plain death (2 of 3 of a family, by design) |
+| 7 | Cliff Crawler (`crawler`) |  | `bug_aggro`, `atkSting`, `fire` | `fire`, `atkSting`, `gust`, `slam` | `bug_hurt`, `fire`, `atkSting`, `slam`, `gust` | `bug_death`, `fire`, `atkSting`, `slam`, `gust` | own |
+| 7 | Vulture (`vulture`) |  | `vulture_aggro` | `atkVulture`, `gust` | `gust`, `atkVulture` | `vulture_death`, `atkVulture`, `gust` | own |
+| 7 | Chanter (`chanter`) |  | `cult_aggro`, `fire`, `gust`, `atkHex`, `atkSting` | `zap`, `fire`, `thunder`, `gust`, `atkHex` | `atkHex`, `zap`, `gust`, `thunder` | `monster_die`, `gust`, `atkHex`, `zap`, `thunder` | plain death (2 of 3 of a family, by design) |
+| 7 | The Carrion Queen (`queen`) | yes | `cqueen_roar`, `fire`, `slam` | `fire`, `atkVulture`, `boss_roar`, `slam`, `gust` | `cqueen_hurt`, `atkVulture`, `gust`, `boss_roar`, `slam` | `cqueen_hurt`, `gust`, `atkVulture`, `boss_roar`, `slam` | common roar |
+| 8 | Dust Devil (`devil`) |  | `devil_aggro`, `gust` | `gust`, `fire`, `thunder`, `zap` | `devil_hurt`, `zap` | `devil_death` | own |
+| 8 | Canyon Scorpion (`scorpion`) |  | `bug_aggro`, `atkSting`, `thunder` | `thunder`, `atkSting`, `zap`, `gust`, `fire` | `bug_hurt`, `atkSting`, `zap`, `fire` | `bug_death`, `zap`, `atkSting` | own |
+| 8 | The Cantor (`cantor`) | yes | `boss_roar`, `slam` | `fire`, `slam`, `echo`, `cantor_0`, `wave`, `boss_roar` | `echo`, `slam`, `cantor_2` | `boss_roar` | common roar |
+| 9 | Twisted Deer (`deer`) |  | `deer_aggro`, `fire`, `atkAntler` | `atkAntler`, `gust`, `fire`, `slam`, `zap`, `thunder` | `deer_hurt`, `atkAntler`, `fire`, `thunder`, `zap`, `slam` | `deer_death`, `thunder`, `slam`, `zap`, `fire`, `gust` | own |
+| 9 | Fog Wolf (`wolf`) |  | `wolf_aggro`, `atkBite`, `atkFirepot`, `fire`, `gust` | `fire`, `gust`, `atkBite`, `slam`, `zap`, `thunder` | `wolf_hurt`, `fire`, `zap`, `thunder`, `slam`, `atkBite` | `wolf_death`, `thunder`, `slam`, `fire`, `atkBite`, `zap` | own |
+| 9 | The Hollow Stag (`stag`) | yes | `stag_roar` | `slam`, `stag_roar`, `gust` | `stag_hurt`, `slam`, `stag_roar` | `stag_death`, `gust` | own |
+| 9 | The Troll Chieftain (`warchief`) |  | `troll_aggro`, `slam` | `slam`, `boss_roar`, `gust`, `atkTroll` | `troll_hurt`, `slam`, `atkTroll` | `troll_death`, `atkTroll`, `gust` | own |
+| 9 | The Mist Wolf (`mistwolf`) |  | `wolf_aggro`, `atkBite` | `atkBite`, `boss_roar`, `gust` | `atkBite`, `wolf_hurt`, `gust` | `monster_die`, `atkBite`, `gust` | plain death (2 of 3 of a family, by design) |
+| 10 | Drowned (`drowned`) |  | `spirit_aggro` | `atkSpirit`, `frost`, `wave` | `spirit_hurt`, `frost`, `atkSpirit`, `wave` | `spirit_death`, `frost`, `wave`, `atkSpirit` | own |
+| 10 | Bog Leech (`leech`) |  | `leech_aggro`, `atkLeech`, `frost` | `leech`, `atkLeech` | `leech_hurt`, `leech`, `atkLeech` | `leech`, `leech_death` | own |
+| 10 | Eyespawn (`spawn`) |  | `leech_aggro`, `atkLeech` | `atkLeech`, `beam` | `atkLeech`, `beam`, `leech_hurt` | `monster_die`, `atkLeech` | plain death (2 of 3 of a family, by design) |
+| 10 | The Drowned Eye (`eye`) | yes | `eye_roar` | `colossus_wake`, `colossus_tentacle_coil`, `colossus_tentacle_slam`, `colossus_tentacle_drag` | `colossus_tentacle_slam`, `colossus_tentacle_drag`, `colossus_tentacle_coil` | `colossus_tentacle_slam`, `colossus_tentacle_drag` | own |
+| 11 | Mute Hound (`hound`) |  | `hound_aggro` | — | `hound_hurt` | `hound_death` | no attack sound of its own heard |
+| 11 | Hushed Watchman (`watch`) |  | `watch_aggro`, `trap_spikes`, `atkClub` | `atkClub`, `slam`, `watch_aggro`, `fire` | `watch_hurt`, `slam`, `atkClub`, `fire` | `watch_death`, `fire`, `atkClub` | own |
+| 11 | Hushed (`hushed`) |  | `hushed_aggro`, `atkClub`, `slam` | `atkClub`, `fire` | `hushed_hurt`, `atkClub`, `fire` | `hushed_death`, `atkClub`, `fire`, `slam` | own |
+| 11 | Silent Scribe (`scribe`) |  | `fire`, `atkClub` | `fire`, `slam` | `fire`, `slam` | `monster_die`, `fire`, `slam` | plain death (2 of 3 of a family, by design) |
+| 11 | The Crier (`crier`) | yes | `crier_roar`, `fire`, `slam` | `fire`, `crier_toll`, `echo`, `thunder`, `gust`, `crier_shout` | `crier_hurt`, `crier_toll`, `echo` | `crier_death`, `thunder` | own |
+| 12 | King's Rat (`rat`) |  | `rat_aggro`, `atkRat` | `atkRat` | `atkRat` | `rat_death`, `atkRat` | own |
+| 12 | Dredger (`dredger`) |  | `trap_spikes` | — | — | `monster_die` | plain death (2 of 3 of a family, by design); no attack sound of its own heard |
+| 12 | The Rat King (`ratking`) | yes | `ratking_roar` | `atkRat`, `ratking_roar`, `ratking_2` | `ratking_hurt`, `atkRat`, `ratking_roar`, `ratking_2` | `atkRat`, `ratking_roar`, `ratking_1` | own |
+| 13 | Hushed Reaper (`fieldhand`) |  | `hushed_aggro` | — | `hushed_hurt` | `hushed_death` | no attack sound of its own heard |
+| 13 | Night Carter (`carter`) |  | — | — | — | `monster_die` | plain death (2 of 3 of a family, by design); wakes silent; no attack sound of its own heard |
+| 13 | The Scraper (`scraper`) | yes | `scraper_roar` | `scraper_claw`, `quill_nib`, `slam`, `gust` | `scraper_hurt`, `scraper_claw`, `quill_nib`, `slam` | `scraper_death`, `quill_nib` | own |
+| 13 | The Quill (`quill`) | yes | `quill_roar` | `quill_nib` | `quill_hurt`, `quill_nib` | `quill_death`, `slam` | own |
+| 14 | Orderly (`orderly`) |  | — | `slam` | `slam` | `monster_die`, `slam` | plain death (2 of 3 of a family, by design); wakes silent |
+| 14 | Hushed Patient (`patient`) |  | `hushed_aggro` | `patient_scream` | `hushed_hurt`, `patient_scream` | `hushed_death`, `patient_scream` | own |
+| 14 | The Physician (`physician`) | yes | `boss_roar` | `slam`, `gust`, `boss_roar`, `physician_0`, `physician_2` | `slam`, `patient_rise` | `boss_roar` | common roar |
+| 15 | Bookwarden (`bookwarden`) |  | `book_aggro`, `atkBook` | `atkBook`, `slam`, `gust` | `book_hurt`, `atkBook`, `slam` | `book_death`, `atkBook`, `slam` | own |
+| 15 | Inkling (`inkling`) |  | `ink_aggro` | `atkInk` | `ink_hurt`, `atkInk` | `ink_death`, `atkInk` | own |
+| 15 | The Censor (`censor`) | yes | `censor_roar` | `censor_line`, `slam`, `censor_stamp` | `censor_hurt`, `slam`, `censor_line` | `censor_death`, `explode` | own |
+| 16 | Palace Guard (`pguard`) |  | `watch_aggro`, `atkSpear` | `gust`, `atkSpear`, `watch_aggro`, `slam` | `watch_hurt`, `atkSpear`, `gust`, `slam` | `watch_death`, `atkSpear`, `gust`, `slam` | own |
+| 16 | Hushed Groom (`groom`) |  | `hushed_aggro`, `slam`, `atkSpear`, `gust` | `gust`, `slam` | `hushed_hurt`, `gust`, `slam` | `hushed_death`, `gust`, `slam` | own |
+| 16 | Hushed Gardener (`gardener`) |  | `hushed_aggro`, `slam`, `gust`, `atkSpear`, `atkSwan` | `slam`, `gust` | `slam`, `gust`, `hushed_hurt` | `monster_die`, `gust`, `slam` | plain death (2 of 3 of a family, by design) |
+| 16 | Wild Swan (`swan`) |  | `swan_aggro`, `gust`, `atkSwan`, `slam` | `gust`, `atkSwan` | `swan_hurt`, `atkSwan`, `gust`, `slam` | `swan_death`, `gust`, `slam`, `atkSwan` | own |
+| 16 | The Princess (`princess`) | yes | `princess_roar`, `slam` | `slam`, `princess_vine`, `gust` | `princess_hurt`, `gust`, `princess_vine` | `princess_death` | own |
+| 17 | Masked Dancer (`dancer`) |  | — | — | — | `monster_die` | plain death (2 of 3 of a family, by design); wakes silent; no attack sound of its own heard |
+| 17 | The Silent Order (`order`) |  | `order_aggro` | — | `order_hurt` | `order_death` | no attack sound of its own heard |
+| 17 | Footman (`footman`) |  | `watch_aggro` | `atkSteel`, `fire` | `watch_hurt`, `atkSteel` | `watch_death`, `atkSteel`, `fire` | own |
+| 17 | The Prince (`prince`) | yes | `boss_roar` | `dodge`, `prince_2`, `echo`, `prince_1` | `echo`, `dodge`, `prince_0` | `boss_roar` | common roar |
+| 18 | Lady-in-Waiting (`lady`) |  | `zap` | `shatter`, `zap` | `zap`, `shatter` | `monster_die`, `shatter`, `zap` | plain death (2 of 3 of a family, by design) |
+| 18 | Your Reflection (`reflection`) |  | `spirit_aggro`, `zap`, `atkSpirit` | `atkSpirit`, `shatter`, `zap`, `slam` | `spirit_hurt`, `atkSpirit`, `shatter` | `spirit_death`, `shatter`, `atkSpirit`, `zap` | own |
+| 18 | Queen's Guard (`qguard`) |  | `watch_aggro`, `atkShield` | `atkShield`, `shatter`, `zap` | `watch_hurt`, `atkShield`, `shatter`, `zap` | `watch_death`, `shatter`, `zap`, `atkShield` | own |
+| 18 | The Queen (`gqueen`) | yes | `boss_roar`, `zap` | `shatter`, `gqueen_0`, `mirror_0`, `gqueen_2`, `trapSet` | `shatter`, `slam`, `mirror_1` | `boss_roar`, `mirror_4`, `shatter`, `zap`, `slam` | common roar |
+| 19 | Crossbowman (`xbow`) |  | `watch_aggro`, `click` | `shot`, `atkCrossbow`, `click`, `fire` | `click`, `watch_hurt`, `shot`, `atkCrossbow` | `monster_die`, `click`, `slam`, `atkCrossbow` | plain death (2 of 3 of a family, by design) |
+| 19 | King's Knight (`kknight`) |  | `watch_aggro`, `atkSteel`, `fire` | `slam`, `atkSteel` | `atkSteel`, `watch_hurt`, `slam`, `fire` | `monster_die`, `atkSteel`, `fire`, `slam` | plain death (2 of 3 of a family, by design) |
+| 19 | The King (`gking`) | yes | `boss_roar`, `fire`, `slam` | `slam`, `gking_0`, `fire`, `gking_2`, `echo`, `explode` | `slam` | `boss_roar`, `songbird` | common roar |
+| 20 | Rime Shade (`rshade`) |  | `rshade_aggro` | `frost`, `shatter`, `slam` | `rshade_hurt`, `frost`, `slam` | `rshade_death` | own |
+| 20 | Hush (`hshape`) |  | `hshape_aggro`, `slam`, `frost` | `frost`, `slam` | `hshape_hurt`, `frost` | `hshape_death`, `frost` | own |
+| 20 | Royal Shadow (`rshadow`) |  | `spirit_aggro`, `atkSpirit` | `atkSpirit`, `slam`, `frost` | `atkSpirit`, `spirit_hurt`, `frost`, `slam` | `spirit_death`, `frost`, `atkSpirit` | own |
+| 20 | The Moth (`moth`) | yes | `moth_aggro` | `atkMoth`, `gust` | `atkMoth`, `gust` | `door` | own |
+
+What the table and the scripts show:
+
+| # | Finding | Evidence | Grade | Fix | Needs |
+|---|---|---|---|---|---|
+| F1 | The Silent Order (floors 17, 19, 20) and Hush (floor 20) attack in silence: their scripts (act3/order.gd, act3/hshape.gd) play nothing, and they strike through their own acts, not monster.gd's `_blow`. Their voices (`order_*`, `hshape_*`) are there. | the table; the two scripts have no sound call | WEAK | S | Sound, Build |
+| F2 | Only the plain `swing`/`hit`/`whirl` for the Mute Hound (act2/hound.gd: one `swing`), the Dredger (`swing`, `hit`), the Night Carter (`swing`, `hit`), the Silent Scribe (`swing`), the Hushed Reaper (`whirl`), the Masked Dancer (`whirl`), the Orderly (`slam`, `swing`). The Dagger Cultist strikes by the plain blow with `atkDagger`, not heard in its 12 s. | their scripts | WEAK | M | Sound |
+| F3 | The bone rattle `atkBones` for the Warden's club and the Mini Fleshmancer's blows. | the table | WEAK | S | Sound, Build |
+| F4 | The common `boss_roar` for the Warden, the Headsman, the Cantor, the Physician, the Prince, the Queen and the King (wake and death), and in the big moves of the Unfinished, the Carrion Queen, the Troll Chieftain and the Mist Wolf beside their own. | the table | WEAK | M | Sound, his decision |
+| F5 | The Mist Wolf, a named foe of floor 9, died with the plain `monster_die`: he is not a boss by the game's flag and is in the wolves' family, two in three of whom die plain. | the table | POLISH | S | Build |
+| F6 | The Night Carter, the Masked Dancer and the Mini Fleshmancer woke without a sound; the Orderly too. | the table | POLISH | S | Sound |
+
+
 
 ## 6.2 Why the voice tool makes empty files
 
