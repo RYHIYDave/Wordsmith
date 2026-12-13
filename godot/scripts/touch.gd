@@ -31,9 +31,9 @@ const FLICK_MOVE := 18.0
 const FLICK_MS := 300.0
 const HOLD_MS := 250.0
 const DEAD := 0.18
-## (game/lock.ts LOCK)
 ## (the quick attacks struck at hand, for which the one in reach is taken before the one locked onto)
 const AT_HAND := ["melee", "vblow"]
+## (game/lock.ts LOCK)
 const LOCK := {"take": 10.0, "keep": 12.5, "lostFor": 0.8, "switchBy": 1.5, "cone": 0.85, "ahead": 10.0}
 ## (game/state.ts AIM_MODES, in the order the switch goes through them; ui/panels.ts aimLabel)
 const MODES := ["auto", "tap", "face", "one"]
