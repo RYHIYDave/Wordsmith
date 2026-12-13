@@ -310,10 +310,12 @@ func _first() -> void:
 	_clock0 = Time.get_ticks_msec() / 1000.0
 	M.music.level_music("", false, 0.0)
 	await _wait_m(1.0, "before")
-	var ts = M.title_up("floor1")
+	var ts = M.title_up("town")
 	await _wait_m(8.0, "title")
 	ts.picked.emit("warrior", "normal")
-	await _wait_m(6.0, "arrive")
+	await _wait_m(20.0, "town")
+	await M.go_to("floor1", "stairs")
+	await _wait_m(4.0, "arrive")
 	var AR = preload("res://scripts/check_autorun.gd").new()
 	AR.M = M
 	AR.h = M.hero

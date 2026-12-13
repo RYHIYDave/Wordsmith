@@ -25,7 +25,7 @@ POLISH. Fix size: S under an hour, M a few hours, L a day or more. Needs: Build,
 | 6 | **No boss has music of its own, and nothing marks the big moments.** Every boss fight plays its floor's ordinary fight loop; a boss's fall, the hero's death, the last floor beaten and endless opening have no sting or change of music. | WEAK | L | his decision, Sound |
 | 7 | **Hundreds of melds make no sound of their own.** The rules of the 302 designed melds, the city's, the High City's, the redone ones and the floor 1 to 10 ones (9 files, about 7,000 lines) have not one sound call; only the 8 melds of the twelfth batch, the reaping creatures and 22 of tonight's 53 class melds sound, and every class meld sound is borrowed from another thing. | WEAK | L | Sound, Build |
 | 8 | **The title theme is still the stand-in.** It went in on 6 Nov 2026 as "a stand-in until he picks the final take" (his “Throw it in for now”); no later word replaces it, and it is also the Twisted Wordsmith's fight music. | WEAK | S to L | his decision |
-| 9 | **Many monsters attack with the wrong sound.** Anything with no attack sound of its own plays the skeletons' bone rattle (`atkBones`): the Warden, the Headsman, the Dust Devil, the Mute Hound, the Hushed Reaper, Patient, Gardener and Groom, the Silent Order, Hush, the Silent Scribe and more (table 2.4). Bosses with no roar of their own share one `boss_roar`. | WEAK | M | Sound, Build |
+| 9 | **Some monsters attack in silence or with the wrong sound; most bosses share one roar.** Measured, each kind woken beside the hero (6.1): the Silent Order (floors 17, 19, 20) and Hush (floor 20) have no attack sound at all; the Warden and the Mini Fleshmancer strike with the skeletons' bone rattle (`atkBones`); the Mute Hound, Dredger, Night Carter, Silent Scribe, Orderly, Hushed Reaper and Masked Dancer have only the plain `swing`/`hit`/`whirl`. Seven bosses wake and die to the common `boss_roar` (the Warden, the Headsman, the Cantor, the Physician, the Prince, the Queen, the King), and the Unfinished and the Carrion Queen mix it with their own. | WEAK | M | Sound, Build |
 | 10 | **Two floors' walking music loops very short.** Floor 13's walk goes round every 40 s and floor 12's every 46 s (the others 49 to 80 s); his words of 14 Nov 2026: “there is a lot of repetition in the audio”. The heroes' rare hurt lines have only two takes each and come back every 25 s or so in a long fight. | WEAK | M | Sound |
 
 Outside my area, tripped over (one line each): `godot/scripts/class_words.gd` has no Momentum stagger any more, so the README's
@@ -125,8 +125,8 @@ voice in `voices/real`, which `monsters.gd voices()` lays over them; 28 of them 
 
 | # | What | Evidence | Grade | Fix | Needs |
 |---|---|---|---|---|---|
-| A4 | The skeletons' `atkBones` is the attack sound of every kind not in monster.gd ATK (table 2.4). | monster.gd 1081 `ATK.get(kind, "atkBones")`; runs: 2.4 | WEAK | M | Sound, Build |
-| A5 | `boss_roar` is the roar (wake, death, big moves) of every boss without a voice of his own: the Warden, the Headsman, the Fleshmancer, the Physician, the Cantor, the Keybearers, the Troll Chieftain, the Mist Wolf, the Twisted Wordsmith and others (table 2.4). By design in 2026 Nov ("the common roar", new_batch_list.md 35). | runs: 2.4 | WEAK | M | Sound, his decision |
+| A4 | The skeletons' `atkBones` is the attack sound of every kind not in monster.gd ATK that strikes by the plain blow (`_blow`): measured, the Warden and the Mini Fleshmancer (6.1). Kinds with scripts of their own play what the script asks (often only `swing`/`hit`), and the Silent Order and Hush nothing. | monster.gd 1081 `ATK.get(kind, "atkBones")`; 6.1 | WEAK | M | Sound, Build |
+| A5 | `boss_roar` is the roar (wake, death, big moves) of every boss without a voice of his own: measured, the Warden, the Headsman, the Cantor, the Physician, the Prince, the Queen and the King wake and die to it, and the Unfinished and the Carrion Queen mix it with their own (6.1); by the code also the Fleshmancer, the Troll Chieftain, the Mist Wolf and the Twisted Wordsmith. By design in 2026 Nov ("the common roar", new_batch_list.md 35). | runs: 2.4 | WEAK | M | Sound, his decision |
 | A6 | Every gear drop is silent and every gear pick-up is the same `pickup` (or `equip`), whatever its rarity; only a unique plays `rare`. | loot.gd 1296, 1803, 1808 | WEAK | S | Sound, Build |
 | A7 | The class melds' sounds are all borrowed (`smoke_puff`, `explode`, `thunder`, `frost`, `chain_snap` ...; class_melds_rules.gd `sound()`: "A sound already in the game"). | build/class-melds | WEAK | M | Sound |
 | A8 | Footsteps by ground stop at floor 18: town, camp, the Rim, floors 1 to 5, 11 to 15, 19 and 20 are all `step_stone` (hero.gd STEP_GROUND), the city's fields and sewers (floors 12, 13) included. | hero.gd 911 | POLISH | S | Build |
@@ -157,7 +157,7 @@ the hero bought and the store's blip; the bench.
 
 ### 2.4 Every kind of monster and boss: what it really plays
 
-<<FOES>>
+Measured in the game: see the second pass, 6.1 (every kind of floors 1 to 20 woken beside the hero, struck and killed).
 
 ### 2.5 Quality of every file
 
@@ -420,8 +420,8 @@ tables).
 | 5 | The Shaft's Rim song | endless mode's town: a shaft with no bottom, torches, a far fire | about 120 to 150 s, loop 65 to 70 s | music.json a `rim` place; main.gd `_music_place` |
 | 6 | The endless opening splash | a deep rising boom as each storey wakes (x6 or so), a heavy impact as ENDLESS lands, a sting under THE WAY GOES ON | 3.2 s in all (its splash time), the impact 1 to 1.5 s | endless_splash.gd |
 | 7 | Place sounds now and then for floors 5, 9, 11, 12, 13, 15, 16 to 20 | as the others: one standout sound each, two takes (the eighth batch's beds describe each floor) | 2 to 5 s | sfx.gd AMBIENT_FLOORS |
-| 8 | Own attack sounds for those on the bone rattle | the Warden (a jailer's club), the Headsman (an axe), the Dust Devil (a whirl of grit), the Mute Hound (a bite), the Silent Order (a knife), Hush (a cold grip), the Hushed Reaper/Patient/Gardener/Groom (each its tool), the Silent Scribe, and the rest of 6.1 | 0.3 to 0.6 s, two takes | monster.gd ATK |
-| 9 | Own roars for the bosses on the common roar | the Warden, the Headsman, the Fleshmancer, the Physician, the Cantor, the Keybearers, the Troll Chieftain, the Mist Wolf, the Twisted Wordsmith, and those in 6.1 | wake 1.5 to 2.5 s, hurt 0.5 s, death 2 to 3 s | monster.gd BOSS_VOICE |
+| 8 | Attack sounds of their own | the Silent Order (a knife's hiss and stab) and Hush (a cold grip), which have none; the Warden (a jailer's club) and the Mini Fleshmancer, on the bone rattle; the Mute Hound (a bite), the Dredger (a hook), the Night Carter, the Silent Scribe (a quill's slash), the Orderly, the Hushed Reaper (a scythe), the Masked Dancer, on the plain swing | 0.3 to 0.6 s, two takes | monster.gd ATK and their scripts (act2, act3) |
+| 9 | Roars of their own for the bosses on the common roar | the Warden, the Headsman, the Cantor, the Physician, the Prince, the Queen, the King (measured), and the Fleshmancer, the Troll Chieftain, the Mist Wolf, the Twisted Wordsmith (by the code) | wake 1.5 to 2.5 s, hurt 0.5 s, death 2 to 3 s | monster.gd BOSS_VOICE |
 | 10 | Two phone-proof remakes | `store_fail` and `revive_offer` (and `revive_rise`) with their body above 300 Hz | 0.4, 0.8, 1.6 s | the same names |
 | 11 | Stings (his decision) | a boss falls; the hero dies; | 3 to 6 s each | music.gd |
 | 12 | A boss theme, or one per act (his decision) | for boss fights in place of the floor's fight | 60 to 75 s loop | music.json |
