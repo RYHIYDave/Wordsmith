@@ -17,3 +17,48 @@ AUDITBOSS on careless warlock stag: fight 61 s (he fell), boss in no move 22% of
 BOSSPROFILE   ON    careless warlock  won in  61 s (his life 7245); falls 0, flasks 3, evades 0; moves begun 31.5 a minute (2 chained on), to dodge 27.6 a minute; landed 15.7 moves a minute (16 blows); his words: fire, guarding
 AUDITBOSS on careless tinkerer stag: fight 81 s (he fell), boss in no move 13% of it, moves begun 53 (one every 1.5 s, median gap 1.3 s, longest 3.1 s); harms landed 35, on a FULL barrier 3 (9%), reaching life 27 (77%); gap between harms median 1.3 s, 2 of 34 gaps over 5 s (barrier full again); barrier full 9% of the fight
 BOSSPROFILE   ON    careless tinkerer won in  82 s (his life 7245); falls 4, flasks 3, evades 0; moves begun 39.0 a minute (0 chained on), to dodge 36.1 a minute; landed 28.7 moves a minute (39 blows); his words: lasting, fleeting
+AUDITBOSS on good warrior stag: fight 59 s (he fell), boss in no move 17% of it, moves begun 32 (one every 1.8 s, median gap 1.3 s, longest 3.1 s); harms landed 6, on a FULL barrier 4 (67%), reaching life 0 (0%); gap between harms median 5.5 s, 3 of 5 gaps over 5 s (barrier full again); barrier full 67% of the fight
+BOSSPROFILE   ON    good     warrior  won in  59 s (his life 7245); falls 0, flasks 0, evades 10; moves begun 32.5 a minute (6 chained on), to dodge 27.4 a minute; landed  1.0 moves a minute (1 blows); his words: lasting, twin
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on good brawler stag: fight 56 s (he fell), boss in no move 20% of it, moves begun 30 (one every 1.9 s, median gap 1.3 s, longest 3.1 s); harms landed 22, on a FULL barrier 5 (23%), reaching life 20 (91%); gap between harms median 1.0 s, 4 of 21 gaps over 5 s (barrier full again); barrier full 40% of the fight
+BOSSPROFILE   ON    good     brawler  won in  56 s (his life 7245); falls 0, flasks 3, evades 0; moves begun 31.9 a minute (0 chained on), to dodge 26.6 a minute; landed 10.6 moves a minute (10 blows); his words: volatile, twin
+AUDITBOSS on good mage stag: fight 43 s (he fell), boss in no move 29% of it, moves begun 19 (one every 2.3 s, median gap 2.3 s, longest 3.1 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 0 (0%); gap between harms median 16.3 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 79% of the fight
+BOSSPROFILE   ON    good     mage     won in  43 s (his life 7245); falls 0, flasks 0, evades 6; moves begun 26.2 a minute (3 chained on), to dodge 22.1 a minute; landed  2.8 moves a minute (2 blows); his words: vast, lightning
+AUDITBOSS on good ranger stag: fight 83 s (he fell), boss in no move 20% of it, moves begun 44 (one every 1.9 s, median gap 1.7 s, longest 3.1 s); harms landed 5, on a FULL barrier 4 (80%), reaching life 3 (60%); gap between harms median 14.0 s, 3 of 4 gaps over 5 s (barrier full again); barrier full 75% of the fight
+BOSSPROFILE   ON    good     ranger   won in  83 s (his life 9419); falls 0, flasks 0, evades 15; moves begun 31.8 a minute (9 chained on), to dodge 27.5 a minute; landed  2.2 moves a minute (3 blows); his words: power, leech
+AUDITBOSS on good warlock stag: fight 64 s (he fell), boss in no move 22% of it, moves begun 32 (one every 2.0 s, median gap 1.3 s, longest 3.5 s); harms landed 7, on a FULL barrier 5 (71%), reaching life 0 (0%); gap between harms median 8.2 s, 3 of 6 gaps over 5 s (barrier full again); barrier full 68% of the fight
+BOSSPROFILE   ON    good     warlock  won in  64 s (his life 7245); falls 0, flasks 0, evades 10; moves begun 30.0 a minute (5 chained on), to dodge 22.5 a minute; landed  1.9 moves a minute (2 blows); his words: vast, guarding
+AUDITBOSS on good tinkerer stag: fight 94 s (he fell), boss in no move 18% of it, moves begun 53 (one every 1.8 s, median gap 1.3 s, longest 3.5 s); harms landed 20, on a FULL barrier 7 (35%), reaching life 3 (15%); gap between harms median 2.5 s, 6 of 19 gaps over 5 s (barrier full again); barrier full 42% of the fight
+BOSSPROFILE   ON    good     tinkerer won in  94 s (his life 7245); falls 0, flasks 0, evades 17; moves begun 33.8 a minute (6 chained on), to dodge 29.3 a minute; landed  8.9 moves a minute (14 blows); his words: heavy, frost
+BOSSPROFILE 
+BOSSPROFILE === stag (quick), floor 9: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        32.1                     
+BOSSPROFILE moves to dodge a minute (good)         -                        25.9                     40
+BOSSPROFILE warnings, s                            -                        0.55-1.17                0.5-0.6
+BOSSPROFILE   each warning, s                      -                        stag:gore 0.55, charge lane 0.57, wood closing 1.17 
+BOSSPROFILE good: hits taken a minute              -                        4.6                      5.0
+BOSSPROFILE good: flasks                           -                        0.5                      1-1
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        67                       40
+BOSSPROFILE careless: falls                        -                        2.2                      2-3
+BOSSPROFILE careless: flasks                       -                        2.7                      
+BOSSPROFILE careless: fight, s                     -                        55                       
+BOSSPROFILE   each move begun, a minute            -                        stag:gore 21.8, stag:charge 4.0, stag:bellow 2.5, stag:close 3.0, stag:stare 1.2 
+BOSSPROFILE   each blow landed, mean, times        -                        stag:gore #1 21% x121, stag:charge #1 34% x9, stag:close #1 25% x11 
+BOSSPROFILE   good: each move landed, a minute     -                        stag:gore 4.8            
+BOSSPROFILE basic blow, % of a hero                -                        21%                      20%
+BOSSPROFILE heaviest blow, %                       -                        34% (stag:charge #1)     35%
+BOSSPROFILE worst move or chain, top of roll       -                        59% (stag:close, ranger) FELL 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        59% (stag:close #1)      60% at most
+BOSSPROFILE his life                               -                        7245                     
+BOSSPROFILE 
+BOSSPROFILE it took 13.2 minutes
+BOSSPROFILE done
+WARNING: 48 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

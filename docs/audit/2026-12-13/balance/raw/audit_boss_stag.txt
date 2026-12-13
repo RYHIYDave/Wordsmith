@@ -1,0 +1,50 @@
+on careless warrior stag: fight 45 s (he fell), boss in no move 19% of it, moves begun 23 (one every 1.9 s, median gap 1.3 s, longest 3.1 s); harms landed 17, on a FULL barrier 1 (6%), reaching life 17 (100%); gap between harms median 2.4 s, 1 of 16 gaps over 5 s (barrier full again); barrier full 11% of the fight
+on careless brawler stag: fight 47 s (he fell), boss in no move 19% of it, moves begun 26 (one every 1.8 s, median gap 1.3 s, longest 3.1 s); harms landed 53, on a FULL barrier 2 (4%), reaching life 52 (98%); gap between harms median 0.5 s, 1 of 52 gaps over 5 s (barrier full again); barrier full 13% of the fight
+on careless mage stag: fight 43 s (he fell), boss in no move 24% of it, moves begun 22 (one every 2.0 s, median gap 1.3 s, longest 3.1 s); harms landed 9, on a FULL barrier 3 (33%), reaching life 6 (67%); gap between harms median 4.8 s, 3 of 8 gaps over 5 s (barrier full again); barrier full 24% of the fight
+on careless ranger stag: fight 52 s (he fell), boss in no move 20% of it, moves begun 29 (one every 1.8 s, median gap 1.3 s, longest 3.1 s); harms landed 21, on a FULL barrier 2 (10%), reaching life 21 (100%); gap between harms median 2.1 s, 1 of 20 gaps over 5 s (barrier full again); barrier full 20% of the fight
+on careless warlock stag: fight 61 s (he fell), boss in no move 22% of it, moves begun 32 (one every 1.9 s, median gap 1.3 s, longest 3.1 s); harms landed 60, on a FULL barrier 3 (5%), reaching life 50 (83%); gap between harms median 0.5 s, 2 of 59 gaps over 5 s (barrier full again); barrier full 13% of the fight
+on careless tinkerer stag: fight 81 s (he fell), boss in no move 13% of it, moves begun 53 (one every 1.5 s, median gap 1.3 s, longest 3.1 s); harms landed 35, on a FULL barrier 3 (9%), reaching life 27 (77%); gap between harms median 1.3 s, 2 of 34 gaps over 5 s (barrier full again); barrier full 9% of the fight
+on good warrior stag: fight 59 s (he fell), boss in no move 17% of it, moves begun 32 (one every 1.8 s, median gap 1.3 s, longest 3.1 s); harms landed 6, on a FULL barrier 4 (67%), reaching life 0 (0%); gap between harms median 5.5 s, 3 of 5 gaps over 5 s (barrier full again); barrier full 67% of the fight
+on good brawler stag: fight 56 s (he fell), boss in no move 20% of it, moves begun 30 (one every 1.9 s, median gap 1.3 s, longest 3.1 s); harms landed 22, on a FULL barrier 5 (23%), reaching life 20 (91%); gap between harms median 1.0 s, 4 of 21 gaps over 5 s (barrier full again); barrier full 40% of the fight
+on good mage stag: fight 43 s (he fell), boss in no move 29% of it, moves begun 19 (one every 2.3 s, median gap 2.3 s, longest 3.1 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 0 (0%); gap between harms median 16.3 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 79% of the fight
+on good ranger stag: fight 83 s (he fell), boss in no move 20% of it, moves begun 44 (one every 1.9 s, median gap 1.7 s, longest 3.1 s); harms landed 5, on a FULL barrier 4 (80%), reaching life 3 (60%); gap between harms median 14.0 s, 3 of 4 gaps over 5 s (barrier full again); barrier full 75% of the fight
+on good warlock stag: fight 64 s (he fell), boss in no move 22% of it, moves begun 32 (one every 2.0 s, median gap 1.3 s, longest 3.5 s); harms landed 7, on a FULL barrier 5 (71%), reaching life 0 (0%); gap between harms median 8.2 s, 3 of 6 gaps over 5 s (barrier full again); barrier full 68% of the fight
+on good tinkerer stag: fight 94 s (he fell), boss in no move 18% of it, moves begun 53 (one every 1.8 s, median gap 1.3 s, longest 3.5 s); harms landed 20, on a FULL barrier 7 (35%), reaching life 3 (15%); gap between harms median 2.5 s, 6 of 19 gaps over 5 s (barrier full again); barrier full 42% of the fight
+
+THE PROFILE RUN: stag (floor 9), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  45 s (his life 7245); falls 1, flasks 3, evades 0; moves begun 30.9 a minute (3 chained on), to dodge 25.5 a minute; landed 21.5 moves a minute (16 blows); his words: fleeting, lasting
+  ON    careless brawler  won in  47 s (his life 7245); falls 1, flasks 3, evades 0; moves begun 33.3 a minute (0 chained on), to dodge 26.9 a minute; landed 12.8 moves a minute (10 blows); his words: frenzied, fire
+  ON    careless mage     won in  43 s (his life 7245); falls 2, flasks 1, evades 0; moves begun 30.7 a minute (0 chained on), to dodge 26.5 a minute; landed 15.3 moves a minute (11 blows); his words: lightning, fleeting
+  ON    careless ranger   won in  52 s (his life 7245); falls 5, flasks 3, evades 0; moves begun 33.6 a minute (1 chained on), to dodge 30.1 a minute; landed 19.7 moves a minute (17 blows); his words: lightning, twin
+  ON    careless warlock  won in  61 s (his life 7245); falls 0, flasks 3, evades 0; moves begun 31.5 a minute (2 chained on), to dodge 27.6 a minute; landed 15.7 moves a minute (16 blows); his words: fire, guarding
+  ON    careless tinkerer won in  82 s (his life 7245); falls 4, flasks 3, evades 0; moves begun 39.0 a minute (0 chained on), to dodge 36.1 a minute; landed 28.7 moves a minute (39 blows); his words: lasting, fleeting
+  ON    good     warrior  won in  59 s (his life 7245); falls 0, flasks 0, evades 10; moves begun 32.5 a minute (6 chained on), to dodge 27.4 a minute; landed  1.0 moves a minute (1 blows); his words: lasting, twin
+  ON    good     brawler  won in  56 s (his life 7245); falls 0, flasks 3, evades 0; moves begun 31.9 a minute (0 chained on), to dodge 26.6 a minute; landed 10.6 moves a minute (10 blows); his words: volatile, twin
+  ON    good     mage     won in  43 s (his life 7245); falls 0, flasks 0, evades 6; moves begun 26.2 a minute (3 chained on), to dodge 22.1 a minute; landed  2.8 moves a minute (2 blows); his words: vast, lightning
+  ON    good     ranger   won in  83 s (his life 9419); falls 0, flasks 0, evades 15; moves begun 31.8 a minute (9 chained on), to dodge 27.5 a minute; landed  2.2 moves a minute (3 blows); his words: power, leech
+  ON    good     warlock  won in  64 s (his life 7245); falls 0, flasks 0, evades 10; moves begun 30.0 a minute (5 chained on), to dodge 22.5 a minute; landed  1.9 moves a minute (2 blows); his words: vast, guarding
+  ON    good     tinkerer won in  94 s (his life 7245); falls 0, flasks 0, evades 17; moves begun 33.8 a minute (6 chained on), to dodge 29.3 a minute; landed  8.9 moves a minute (14 blows); his words: heavy, frost
+
+=== stag (quick), floor 9: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        32.1                     
+moves to dodge a minute (good)         -                        25.9                     40
+warnings, s                            -                        0.55-1.17                0.5-0.6
+  each warning, s                      -                        stag:gore 0.55, charge lane 0.57, wood closing 1.17 
+good: hits taken a minute              -                        4.6                      5.0
+good: flasks                           -                        0.5                      1-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        67                       40
+careless: falls                        -                        2.2                      2-3
+careless: flasks                       -                        2.7                      
+careless: fight, s                     -                        55                       
+  each move begun, a minute            -                        stag:gore 21.8, stag:charge 4.0, stag:bellow 2.5, stag:close 3.0, stag:stare 1.2 
+  each blow landed, mean, times        -                        stag:gore #1 21% x121, stag:charge #1 34% x9, stag:close #1 25% x11 
+  good: each move landed, a minute     -                        stag:gore 4.8            
+basic blow, % of a hero                -                        21%                      20%
+heaviest blow, %                       -                        34% (stag:charge #1)     35%
+worst move or chain, top of roll       -                        59% (stag:close, ranger) FELL 80% at most
+worst one harder blow, top of roll     -                        59% (stag:close #1)      60% at most
+his life                               -                        7245                     
+
+it took 13.2 minutes

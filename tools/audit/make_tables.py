@@ -85,7 +85,7 @@ def bosses():
                 continue
             pl, cl, b = m.group(1), m.group(2), m.group(3)
             nobar = m.group(14) == '0' and m.group(11) == '100'
-            out.append('| %s | %s | %s | %s%s | %s%% | %s s | %s | %s | %s | %s |' % (b, pl, cl, m.group(4), '' if m.group(5) == 'he fell' else ' (cap)', m.group(6), m.group(8), m.group(9),
+            out.append('| %s | %s | %s | %s%s | %s%% | %s s | %s | %s | %s | %s |' % (b, pl, cl, m.group(4), '' if (m.group(5) == 'he fell' and int(m.group(4)) < 149) else ' (not won, the 150 s cap)', m.group(6), m.group(8), m.group(9),
                 'no barrier' if nobar else m.group(11) + '%', m.group(13) + '%', 'no barrier' if nobar else m.group(14) + '%'))
             a = agg.setdefault((b, pl), {'fight': [], 'idle': [], 'every': [], 'full': [], 'life': [], 'barfull': []})
             a['fight'].append(int(m.group(4))); a['idle'].append(int(m.group(6))); a['every'].append(float(m.group(8)))

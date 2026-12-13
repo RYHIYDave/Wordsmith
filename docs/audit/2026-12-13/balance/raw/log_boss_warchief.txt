@@ -13,3 +13,53 @@ AUDITBOSS on careless mage warchief: fight 35 s (he fell), boss in no move 14% o
 BOSSPROFILE   ON    careless mage     won in  35 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 18.6 a minute (0 chained on), to dodge 18.6 a minute; landed  8.5 moves a minute (5 blows); his words: 
 AUDITBOSS on careless ranger warchief: fight 59 s (he fell), boss in no move 11% of it, moves begun 18 (one every 3.3 s, median gap 3.2 s, longest 4.7 s); harms landed 6, on a FULL barrier 6 (100%), reaching life 5 (83%); gap between harms median 8.0 s, 5 of 5 gaps over 5 s (barrier full again); barrier full 50% of the fight
 BOSSPROFILE   ON    careless ranger   won in  59 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 18.2 a minute (0 chained on), to dodge 18.2 a minute; landed  6.1 moves a minute (6 blows); his words: 
+BOSSPROFILE   ON    careless warlock  NOT WON in 150 s (his life 5905); falls 1, flasks 2, evades 0; moves begun 20.0 a minute (0 chained on), to dodge 20.0 a minute; landed  6.8 moves a minute (17 blows); his words: 
+AUDITBOSS on careless warlock warchief: fight 150 s (he fell), boss in no move 6% of it, moves begun 50 (one every 3.0 s, median gap 2.8 s, longest 4.7 s); harms landed 16, on a FULL barrier 10 (62%), reaching life 8 (50%); gap between harms median 5.4 s, 9 of 15 gaps over 5 s (barrier full again); barrier full 55% of the fight
+AUDITBOSS on careless tinkerer warchief: fight 69 s (he fell), boss in no move 10% of it, moves begun 23 (one every 3.0 s, median gap 2.8 s, longest 4.7 s); harms landed 14, on a FULL barrier 7 (50%), reaching life 8 (57%); gap between harms median 4.5 s, 6 of 13 gaps over 5 s (barrier full again); barrier full 30% of the fight
+BOSSPROFILE   ON    careless tinkerer won in  69 s (his life 5905); falls 0, flasks 3, evades 0; moves begun 19.9 a minute (0 chained on), to dodge 19.0 a minute; landed 12.1 moves a minute (14 blows); his words: 
+AUDITBOSS on good warrior warchief: fight 42 s (he fell), boss in no move 10% of it, moves begun 14 (one every 3.0 s, median gap 3.0 s, longest 4.0 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 1 (100%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 88% of the fight
+BOSSPROFILE   ON    good     warrior  won in  42 s (his life 5905); falls 0, flasks 0, evades 7; moves begun 20.0 a minute (0 chained on), to dodge 18.6 a minute; landed  1.4 moves a minute (1 blows); his words: 
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on good brawler warchief: fight 54 s (he fell), boss in no move 6% of it, moves begun 18 (one every 3.0 s, median gap 3.1 s, longest 5.2 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 0 (0%); gap between harms median 16.0 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 83% of the fight
+BOSSPROFILE   ON    good     brawler  won in  54 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 20.1 a minute (6 chained on), to dodge 16.8 a minute; landed  2.2 moves a minute (2 blows); his words: 
+AUDITBOSS on good mage warchief: fight 42 s (he fell), boss in no move 17% of it, moves begun 12 (one every 3.5 s, median gap 3.2 s, longest 4.6 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     mage     won in  42 s (his life 5905); falls 0, flasks 0, evades 2; moves begun 17.3 a minute (0 chained on), to dodge 14.4 a minute; landed  0.0 moves a minute (0 blows); his words: 
+AUDITBOSS on good ranger warchief: fight 55 s (he fell), boss in no move 15% of it, moves begun 16 (one every 3.4 s, median gap 3.2 s, longest 4.6 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 1 (100%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 97% of the fight
+BOSSPROFILE   ON    good     ranger   won in  55 s (his life 5905); falls 0, flasks 0, evades 7; moves begun 17.5 a minute (0 chained on), to dodge 17.5 a minute; landed  1.1 moves a minute (1 blows); his words: 
+AUDITBOSS on good warlock warchief: fight 58 s (he fell), boss in no move 17% of it, moves begun 18 (one every 3.2 s, median gap 3.2 s, longest 4.8 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     warlock  won in  58 s (his life 5905); falls 0, flasks 0, evades 7; moves begun 18.5 a minute (0 chained on), to dodge 16.5 a minute; landed  0.0 moves a minute (0 blows); his words: 
+AUDITBOSS on good tinkerer warchief: fight 70 s (he fell), boss in no move 17% of it, moves begun 20 (one every 3.5 s, median gap 3.6 s, longest 4.6 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     tinkerer won in  70 s (his life 5905); falls 0, flasks 0, evades 7; moves begun 17.2 a minute (0 chained on), to dodge 15.5 a minute; landed  0.0 moves a minute (0 blows); his words: 
+BOSSPROFILE 
+BOSSPROFILE === warchief (giant (side)), floor 9: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        18.9                     
+BOSSPROFILE moves to dodge a minute (good)         -                        16.5                     16
+BOSSPROFILE warnings, s                            -                        1.04-1.14                1.1-1.4
+BOSSPROFILE   each warning, s                      -                        warchief:smash 1.04, warchief:slam 1.14, warchief:warcry 1.14, warchief:rush 1.12 
+BOSSPROFILE good: hits taken a minute              -                        0.8                      1.3
+BOSSPROFILE good: flasks                           -                        0.0                      1-1
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        53                       50
+BOSSPROFILE careless: falls                        -                        0.2                      2-3
+BOSSPROFILE careless: flasks                       -                        1.2                      
+BOSSPROFILE careless: fight, s                     -                        66                       
+BOSSPROFILE   each move begun, a minute            -                        warchief:smash 5.5, warchief:slam 5.6, warchief:rush 4.3, warchief:warcry 3.6 
+BOSSPROFILE   each blow landed, mean, times        -                        warchief:smash #1 30% x19, warchief:slam #1 38% x10, warchief:warcry #1 20% x21, warchief:rush #1 42% x6 
+BOSSPROFILE   good: each move landed, a minute     -                        warchief:rush 0.2, warchief:warcry 0.4, warchief:smash 0.2 
+BOSSPROFILE basic blow, % of a hero                -                        30%                      35%
+BOSSPROFILE heaviest blow, %                       -                        42% (warchief:rush #1)   50%
+BOSSPROFILE worst move or chain, top of roll       -                        94% (warchief:smash then warchief:slam then warchief:slam then warchief:warcry then warchief:slam then warchief:rush then warchief:slam then warchief:slam then warchief:smash then warchief:smash then warchief:warcry, brawler) 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        58% (warchief:slam #1)   60% at most
+BOSSPROFILE his life                               -                        5905                     
+BOSSPROFILE RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+BOSSPROFILE 
+BOSSPROFILE it took 12.6 minutes
+BOSSPROFILE done
+WARNING: 43 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

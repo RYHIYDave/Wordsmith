@@ -1,0 +1,37 @@
+THE PROFILE RUN: stag (floor 9), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  45 s (his life 7245); falls 1, flasks 3, evades 0; moves begun 30.9 a minute (3 chained on), to dodge 25.5 a minute; landed 21.5 moves a minute (16 blows); his words: fleeting, lasting
+  ON    careless brawler  won in  47 s (his life 7245); falls 1, flasks 3, evades 0; moves begun 33.3 a minute (0 chained on), to dodge 26.9 a minute; landed 12.8 moves a minute (10 blows); his words: frenzied, fire
+  ON    careless mage     won in  43 s (his life 7245); falls 2, flasks 1, evades 0; moves begun 30.7 a minute (0 chained on), to dodge 26.5 a minute; landed 15.3 moves a minute (11 blows); his words: lightning, fleeting
+  ON    careless ranger   won in  52 s (his life 7245); falls 5, flasks 3, evades 0; moves begun 33.6 a minute (1 chained on), to dodge 30.1 a minute; landed 19.7 moves a minute (17 blows); his words: lightning, twin
+  ON    careless warlock  won in  61 s (his life 7245); falls 0, flasks 3, evades 0; moves begun 31.5 a minute (2 chained on), to dodge 27.6 a minute; landed 15.7 moves a minute (16 blows); his words: fire, guarding
+  ON    careless tinkerer won in  82 s (his life 7245); falls 4, flasks 3, evades 0; moves begun 39.0 a minute (0 chained on), to dodge 36.1 a minute; landed 28.7 moves a minute (39 blows); his words: lasting, fleeting
+  ON    good     warrior  won in  59 s (his life 7245); falls 0, flasks 0, evades 10; moves begun 32.5 a minute (6 chained on), to dodge 27.4 a minute; landed  1.0 moves a minute (1 blows); his words: lasting, twin
+  ON    good     brawler  won in  56 s (his life 7245); falls 0, flasks 3, evades 0; moves begun 31.9 a minute (0 chained on), to dodge 26.6 a minute; landed 10.6 moves a minute (10 blows); his words: volatile, twin
+  ON    good     mage     won in  43 s (his life 7245); falls 0, flasks 0, evades 6; moves begun 26.2 a minute (3 chained on), to dodge 22.1 a minute; landed  2.8 moves a minute (2 blows); his words: vast, lightning
+  ON    good     ranger   won in  83 s (his life 9419); falls 0, flasks 0, evades 15; moves begun 31.8 a minute (9 chained on), to dodge 27.5 a minute; landed  2.2 moves a minute (3 blows); his words: power, leech
+  ON    good     warlock  won in  64 s (his life 7245); falls 0, flasks 0, evades 10; moves begun 30.0 a minute (5 chained on), to dodge 22.5 a minute; landed  1.9 moves a minute (2 blows); his words: vast, guarding
+  ON    good     tinkerer won in  94 s (his life 7245); falls 0, flasks 0, evades 17; moves begun 33.8 a minute (6 chained on), to dodge 29.3 a minute; landed  8.9 moves a minute (14 blows); his words: heavy, frost
+
+=== stag (quick), floor 9: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        32.1                     
+moves to dodge a minute (good)         -                        25.9                     40
+warnings, s                            -                        0.55-1.17                0.5-0.6
+  each warning, s                      -                        stag:gore 0.55, charge lane 0.57, wood closing 1.17 
+good: hits taken a minute              -                        4.6                      5.0
+good: flasks                           -                        0.5                      1-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        67                       40
+careless: falls                        -                        2.2                      2-3
+careless: flasks                       -                        2.7                      
+careless: fight, s                     -                        55                       
+  each move begun, a minute            -                        stag:gore 21.8, stag:charge 4.0, stag:bellow 2.5, stag:close 3.0, stag:stare 1.2 
+  each blow landed, mean, times        -                        stag:gore #1 21% x121, stag:charge #1 34% x9, stag:close #1 25% x11 
+  good: each move landed, a minute     -                        stag:gore 4.8            
+basic blow, % of a hero                -                        21%                      20%
+heaviest blow, %                       -                        34% (stag:charge #1)     35%
+worst move or chain, top of roll       -                        59% (stag:close, ranger) FELL 80% at most
+worst one harder blow, top of roll     -                        59% (stag:close #1)      60% at most
+his life                               -                        7245                     
+
+it took 13.2 minutes

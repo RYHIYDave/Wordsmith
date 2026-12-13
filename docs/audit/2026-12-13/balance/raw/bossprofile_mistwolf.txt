@@ -1,0 +1,37 @@
+THE PROFILE RUN: mistwolf (floor 9), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  13 s (his life 2016); falls 0, flasks 3, evades 0; moves begun 37.5 a minute (1 chained on), to dodge 32.8 a minute; landed 28.1 moves a minute (11 blows); his words: 
+  ON    careless brawler  won in  12 s (his life 2016); falls 0, flasks 1, evades 0; moves begun 39.8 a minute (5 chained on), to dodge 29.8 a minute; landed 14.9 moves a minute (3 blows); his words: 
+  ON    careless mage     won in  15 s (his life 2016); falls 0, flasks 2, evades 0; moves begun 28.9 a minute (1 chained on), to dodge 24.8 a minute; landed 24.8 moves a minute (12 blows); his words: 
+  ON    careless ranger   won in  16 s (his life 2016); falls 0, flasks 2, evades 0; moves begun 37.9 a minute (0 chained on), to dodge 34.1 a minute; landed 18.9 moves a minute (15 blows); his words: 
+  ON    careless warlock  won in  19 s (his life 2016); falls 0, flasks 2, evades 0; moves begun 37.0 a minute (1 chained on), to dodge 33.9 a minute; landed 21.6 moves a minute (17 blows); his words: 
+  ON    careless tinkerer won in  31 s (his life 2016); falls 1, flasks 3, evades 0; moves begun 38.8 a minute (0 chained on), to dodge 36.8 a minute; landed 25.2 moves a minute (24 blows); his words: 
+  ON    good     warrior  won in  13 s (his life 2016); falls 0, flasks 0, evades 3; moves begun 37.1 a minute (0 chained on), to dodge 27.9 a minute; landed  0.0 moves a minute (0 blows); his words: 
+  ON    good     brawler  won in  15 s (his life 2016); falls 0, flasks 0, evades 0; moves begun 27.2 a minute (2 chained on), to dodge 19.4 a minute; landed  3.9 moves a minute (1 blows); his words: 
+  ON    good     mage     won in  16 s (his life 2016); falls 0, flasks 0, evades 3; moves begun 26.8 a minute (1 chained on), to dodge 23.0 a minute; landed  3.8 moves a minute (1 blows); his words: 
+  ON    good     ranger   won in  23 s (his life 2016); falls 0, flasks 0, evades 4; moves begun 31.0 a minute (1 chained on), to dodge 25.8 a minute; landed  5.2 moves a minute (2 blows); his words: 
+  ON    good     warlock  won in  18 s (his life 2016); falls 0, flasks 0, evades 4; moves begun 32.6 a minute (0 chained on), to dodge 29.4 a minute; landed  0.0 moves a minute (0 blows); his words: 
+  ON    good     tinkerer won in  25 s (his life 2016); falls 0, flasks 0, evades 4; moves begun 29.3 a minute (0 chained on), to dodge 26.8 a minute; landed  2.4 moves a minute (1 blows); his words: 
+
+=== mistwolf (quick (side)), floor 9: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        33.6                     
+moves to dodge a minute (good)         -                        25.4                     40
+warnings, s                            -                        0.51-0.51                0.5-0.6
+  each warning, s                      -                        mistwolf:bite 0.51, mistwolf:lunge 0.51, mistwolf:claw 0.51, mistwolf:cloud 0.51 
+good: hits taken a minute              -                        2.6                      5.0
+good: flasks                           -                        0.0                      1-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        18                       20
+careless: falls                        -                        0.2                      2-3
+careless: flasks                       -                        2.2                      
+careless: fight, s                     -                        18                       
+  each move begun, a minute            -                        mistwolf:bite 7.8, mistwolf:claw 7.5, mistwolf:lunge 8.6, mistwolf:cloud 6.1, mistwolf:howl 3.6 
+  each blow landed, mean, times        -                        mistwolf:bite #1 18% x7, mistwolf:lunge #1 33% x11, mistwolf:claw #1 11% x13, mistwolf:claw #2 4% x12, mistwolf:claw #3 5% x6, mistwolf:cloud #1 11% x14, mistwolf:cloud #2 7% x11, mistwolf:cloud #3 7% x8, mistwolf:cloud #4 7% x5 
+  good: each move landed, a minute     -                        mistwolf:bite 0.5, mistwolf:cloud 1.6, mistwolf:lunge 0.5 
+basic blow, % of a hero                -                        18%                      20%
+heaviest blow, %                       -                        33% (mistwolf:lunge #1)  35%
+worst move or chain, top of roll       -                        59% (mistwolf:lunge, ranger) 80% at most
+worst one harder blow, top of roll     -                        59% (mistwolf:lunge #1)  60% at most
+his life                               -                        2016                     
+
+it took 4.2 minutes

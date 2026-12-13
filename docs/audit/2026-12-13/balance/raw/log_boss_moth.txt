@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: moth (floor 20), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless warrior moth: fight 48 s (he fell), boss in no move 30% of it, moves begun 17 (one every 2.8 s, median gap 2.0 s, longest 5.6 s); harms landed 34, on a FULL barrier 2 (6%), reaching life 24 (71%); gap between harms median 0.6 s, 1 of 33 gaps over 5 s (barrier full again); barrier full 21% of the fight
+BOSSPROFILE   ON    careless warrior  won in  48 s (his life 16099); falls 0, flasks 3, evades 0; moves begun 21.2 a minute (0 chained on), to dodge 17.5 a minute; landed 15.0 moves a minute (12 blows); his words: piercing, pulling, guarding
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)

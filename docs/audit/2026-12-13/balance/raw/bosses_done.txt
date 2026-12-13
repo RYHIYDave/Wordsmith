@@ -12,3 +12,7 @@ BOSS princess exit 0
 BOSS unfinished exit 0
 BOSS prince exit 0
 BOSS queen exit 0
+BOSS stag exit 0
+BOSS warchief exit 0
+BOSS gking exit 0
+BOSS mistwolf exit 0

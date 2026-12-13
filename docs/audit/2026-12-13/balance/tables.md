@@ -75,10 +75,14 @@
 | crier | good | 67 | 31% | 4.0 s | 71% | 37% | 78% |
 | fleshmancer | careless | 31 | 19% | 2.6 s | 12% | 63% | 38% |
 | fleshmancer | good | 42 | 18% | 2.7 s | 37% | 2% | 65% |
+| gking | careless | 52 | 16% | 4.0 s | 34% | 69% | 26% |
+| gking | good | 123 | 25% | 4.6 s | 74% | 24% | 88% |
 | gqueen | careless | 48 | 17% | 1.7 s | 6% | 73% | 21% |
 | gqueen | good | 59 | 19% | 1.9 s | 75% | 18% | 71% |
 | headsman | careless | 25 | 20% | 1.5 s | 51% | 41% | 34% |
 | headsman | good | 26 | 21% | 1.5 s | 100% | 0% | 75% |
+| mistwolf | careless | 18 | 13% | 1.7 s | 14% | 89% | 16% |
+| mistwolf | good | 18 | 21% | 2.0 s | 100% | 12% | 78% |
 | physician | careless | 48 | 14% | 2.8 s | 43% | 37% | 36% |
 | physician | good | 55 | 16% | 2.9 s | 86% | 20% | 72% |
 | prince | careless | 33 | 20% | 1.3 s | 15% | 70% | 26% |
@@ -91,8 +95,12 @@
 | ratking | good | 73 | 11% | 2.0 s | 65% | 27% | 46% |
 | scraper | careless | 42 | 30% | 1.9 s | 11% | 90% | 20% |
 | scraper | good | 66 | 41% | 2.4 s | 62% | 73% | 57% |
+| stag | careless | 55 | 20% | 1.8 s | 11% | 88% | 15% |
+| stag | good | 66 | 21% | 1.9 s | 63% | 28% | 62% |
 | unfinished | careless | 53 | 25% | 4.2 s | 5% | 91% | 19% |
 | unfinished | good | 74 | 36% | 4.7 s | 93% | 38% | 84% |
+| warchief | careless | 66 | 10% | 3.1 s | 75% | 56% | 48% |
+| warchief | good | 54 | 14% | 3.3 s | 100% | 67% | 89% |
 | warden | careless | 21 | 44% | 2.9 s | -% | -% | -% |
 | warden | good | 24 | 45% | 3.0 s | -% | -% | -% |
 
@@ -172,6 +180,18 @@
 | fleshmancer | good | ranger | 49 | 16% | 2.4 s | 9 | 44% | 0% | 58% |
 | fleshmancer | good | warlock | 47 | 15% | 2.5 s | 13 | 23% | 0% | 47% |
 | fleshmancer | good | tinkerer | 66 | 15% | 2.8 s | 9 | 33% | 0% | 76% |
+| gking | careless | warrior | 40 | 17% | 4.0 s | 14 | 29% | 86% | 19% |
+| gking | careless | brawler | 68 | 15% | 4.0 s | 98 | 1% | 100% | 7% |
+| gking | careless | mage | 32 | 21% | 4.0 s | 7 | 57% | 29% | 38% |
+| gking | careless | ranger | 47 | 17% | 3.9 s | 9 | 44% | 89% | 39% |
+| gking | careless | warlock | 54 | 14% | 4.2 s | 18 | 33% | 61% | 28% |
+| gking | careless | tinkerer | 68 | 15% | 4.0 s | 18 | 39% | 50% | 25% |
+| gking | good | warrior | 150 (not won, the 150 s cap) | 27% | 4.7 s | 4 | 75% | 75% | 93% |
+| gking | good | brawler | 150 (not won, the 150 s cap) | 22% | 4.4 s | 9 | 78% | 11% | 80% |
+| gking | good | mage | 56 | 26% | 4.3 s | 0 | 0% | 0% | 100% |
+| gking | good | ranger | 150 (not won, the 150 s cap) | 29% | 5.0 s | 3 | 100% | 33% | 91% |
+| gking | good | warlock | 107 | 23% | 4.5 s | 8 | 50% | 0% | 84% |
+| gking | good | tinkerer | 123 | 23% | 4.6 s | 3 | 67% | 0% | 93% |
 | gqueen | careless | warrior | 34 | 18% | 1.6 s | 26 | 8% | 77% | 17% |
 | gqueen | careless | brawler | 42 | 15% | 1.7 s | 18 | 11% | 78% | 29% |
 | gqueen | careless | mage | 32 | 22% | 1.8 s | 38 | 5% | 61% | 17% |
@@ -196,6 +216,18 @@
 | headsman | good | ranger | 28 | 19% | 1.5 s | 2 | no barrier | 100% | no barrier |
 | headsman | good | warlock | 19 | 22% | 1.4 s | 6 | no barrier | 100% | no barrier |
 | headsman | good | tinkerer | 42 | 15% | 1.5 s | 22 | no barrier | 100% | no barrier |
+| mistwolf | careless | warrior | 13 | 9% | 1.6 s | 7 | 14% | 86% | 10% |
+| mistwolf | careless | brawler | 12 | 11% | 1.5 s | 3 | 33% | 100% | 21% |
+| mistwolf | careless | mage | 15 | 24% | 2.1 s | 8 | 12% | 75% | 17% |
+| mistwolf | careless | ranger | 16 | 11% | 1.6 s | 8 | 12% | 88% | 18% |
+| mistwolf | careless | warlock | 19 | 13% | 1.6 s | 10 | 10% | 100% | 22% |
+| mistwolf | careless | tinkerer | 31 | 10% | 1.5 s | 21 | 5% | 86% | 5% |
+| mistwolf | good | warrior | 13 | 10% | 1.6 s | 0 | 0% | 0% | 100% |
+| mistwolf | good | brawler | 15 | 7% | 2.2 s | 2 | 100% | 0% | 62% |
+| mistwolf | good | mage | 16 | 29% | 2.2 s | 1 | 100% | 0% | 88% |
+| mistwolf | good | ranger | 23 | 30% | 1.9 s | 2 | 100% | 50% | 76% |
+| mistwolf | good | warlock | 18 | 19% | 1.8 s | 0 | 0% | 0% | 100% |
+| mistwolf | good | tinkerer | 25 | 31% | 2.0 s | 1 | 100% | 0% | 86% |
 | physician | careless | warrior | 38 | 15% | 2.9 s | 49 | 4% | 98% | 13% |
 | physician | careless | brawler | 35 | 15% | 2.9 s | 3 | 100% | 0% | 63% |
 | physician | careless | mage | 42 | 15% | 2.8 s | 8 | 50% | 25% | 42% |
@@ -242,7 +274,7 @@
 | queen | good | brawler | 36 | 39% | 2.0 s | 11 | 18% | 91% | 54% |
 | queen | good | mage | 38 | 47% | 2.5 s | 3 | 67% | 0% | 71% |
 | queen | good | ranger | 43 | 30% | 1.7 s | 8 | 50% | 75% | 32% |
-| queen | good | warlock | 150 | 43% | 2.1 s | 15 | 73% | 0% | 63% |
+| queen | good | warlock | 150 (not won, the 150 s cap) | 43% | 2.1 s | 15 | 73% | 0% | 63% |
 | queen | good | tinkerer | 60 | 32% | 1.8 s | 5 | 80% | 0% | 70% |
 | ratking | careless | warrior | 45 | 11% | 1.9 s | 82 | 1% | 100% | 10% |
 | ratking | careless | brawler | 50 | 10% | 1.8 s | 32 | 3% | 100% | 12% |
@@ -268,6 +300,18 @@
 | scraper | good | ranger | 41 | 53% | 2.9 s | 2 | 50% | 100% | 84% |
 | scraper | good | warlock | 104 | 40% | 2.4 s | 6 | 67% | 17% | 79% |
 | scraper | good | tinkerer | 114 | 49% | 2.7 s | 0 | 0% | 0% | 100% |
+| stag | careless | warrior | 45 | 19% | 1.9 s | 17 | 6% | 100% | 11% |
+| stag | careless | brawler | 47 | 19% | 1.8 s | 53 | 4% | 98% | 13% |
+| stag | careless | mage | 43 | 24% | 2.0 s | 9 | 33% | 67% | 24% |
+| stag | careless | ranger | 52 | 20% | 1.8 s | 21 | 10% | 100% | 20% |
+| stag | careless | warlock | 61 | 22% | 1.9 s | 60 | 5% | 83% | 13% |
+| stag | careless | tinkerer | 81 | 13% | 1.5 s | 35 | 9% | 77% | 9% |
+| stag | good | warrior | 59 | 17% | 1.8 s | 6 | 67% | 0% | 67% |
+| stag | good | brawler | 56 | 20% | 1.9 s | 22 | 23% | 91% | 40% |
+| stag | good | mage | 43 | 29% | 2.3 s | 2 | 100% | 0% | 79% |
+| stag | good | ranger | 83 | 20% | 1.9 s | 5 | 80% | 60% | 75% |
+| stag | good | warlock | 64 | 22% | 2.0 s | 7 | 71% | 0% | 68% |
+| stag | good | tinkerer | 94 | 18% | 1.8 s | 20 | 35% | 15% | 42% |
 | unfinished | careless | warrior | 45 | 24% | 4.1 s | 18 | 6% | 94% | 19% |
 | unfinished | careless | brawler | 46 | 23% | 4.2 s | 15 | 7% | 93% | 19% |
 | unfinished | careless | mage | 50 | 21% | 3.9 s | 18 | 6% | 89% | 19% |
@@ -280,6 +324,18 @@
 | unfinished | good | ranger | 50 | 42% | 5.0 s | 2 | 100% | 50% | 83% |
 | unfinished | good | warlock | 58 | 45% | 5.3 s | 1 | 100% | 0% | 92% |
 | unfinished | good | tinkerer | 86 | 37% | 4.8 s | 1 | 100% | 0% | 95% |
+| warchief | careless | warrior | 44 | 5% | 3.1 s | 7 | 57% | 71% | 39% |
+| warchief | careless | brawler | 38 | 15% | 3.0 s | 3 | 100% | 33% | 74% |
+| warchief | careless | mage | 35 | 14% | 3.2 s | 5 | 80% | 40% | 43% |
+| warchief | careless | ranger | 59 | 11% | 3.3 s | 6 | 100% | 83% | 50% |
+| warchief | careless | warlock | 150 (not won, the 150 s cap) | 6% | 3.0 s | 16 | 62% | 50% | 55% |
+| warchief | careless | tinkerer | 69 | 10% | 3.0 s | 14 | 50% | 57% | 30% |
+| warchief | good | warrior | 42 | 10% | 3.0 s | 1 | 100% | 100% | 88% |
+| warchief | good | brawler | 54 | 6% | 3.0 s | 2 | 100% | 0% | 83% |
+| warchief | good | mage | 42 | 17% | 3.5 s | 0 | 0% | 0% | 100% |
+| warchief | good | ranger | 55 | 15% | 3.4 s | 1 | 100% | 100% | 97% |
+| warchief | good | warlock | 58 | 17% | 3.2 s | 0 | 0% | 0% | 100% |
+| warchief | good | tinkerer | 70 | 17% | 3.5 s | 0 | 0% | 0% | 100% |
 | warden | careless | warrior | 23 | 40% | 2.9 s | 8 | no barrier | 100% | no barrier |
 | warden | careless | brawler | 25 | 41% | 2.7 s | 7 | no barrier | 100% | no barrier |
 | warden | careless | mage | 23 | 48% | 3.3 s | 8 | no barrier | 100% | no barrier |
