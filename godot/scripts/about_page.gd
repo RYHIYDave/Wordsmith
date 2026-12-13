@@ -13,7 +13,8 @@ extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
 
-static var ABOUT_PAGE := false
+## (ON at his yes to the pictures, 13 Dec 2026, by pop-up: “Yes, add it (Recommended)”)
+static var ABOUT_PAGE := true
 ## (the two lines he has not given yet: drawn only when set)
 const SUPPORT := ""
 const PRIVACY := ""
