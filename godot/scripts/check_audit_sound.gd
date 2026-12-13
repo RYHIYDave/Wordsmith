@@ -308,6 +308,26 @@ func _joins() -> void:
 
 func _first() -> void:
 	_clock0 = Time.get_ticks_msec() / 1000.0
+	if M._arg("notitle") == "1":
+		# (straight onto floor 1 as the autopilot's own runs begin (check_autorun.gd): after a pick from the start screen in a check
+		# the autopilot's hero stood still; the title to the game is the joins film's)
+		var AR0 = preload("res://scripts/check_autorun.gd").new()
+		AR0.M = M
+		AR0.h = M.hero
+		AR0.dir = M._arg("shots")
+		var stop0 := [false]
+		var watch0 := func() -> void:
+			while not stop0[0]:
+				await M.get_tree().process_frame
+				_poll_t("floor1")
+				_music_watch("floor1")
+		watch0.call()
+		var r0 = await AR0._play(1, 1.0)
+		stop0[0] = true
+		print("AUDITFIRST floor 1 played: %s" % str(r0))
+		await _wait_m(3.0, "after")
+		print("AUDITFIRST done")
+		return
 	M.music.level_music("", false, 0.0)
 	await _wait_m(1.0, "before")
 	var ts = M.title_up("town")
