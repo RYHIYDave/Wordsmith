@@ -1,0 +1,85 @@
+kind	floors	name	voice family	wake	hurt	death	attack sound	attack file	boss voice	boss roar	boss hurt	boss death
+archer	1,2,3,4,5	Bone Archer	bones	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+bat	1,2,3,4,5	Cave Bat	bat	yes	yes	yes	atkBat	yes	-	-	-	-
+brute	1,2,3,4,5,8,9,10	Brute	troll	yes	yes	yes	atkTroll	yes	-	-	-	-
+marksman	1,4	Bone Marksman	bones	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+skeleton	1,2,3,4,5	Skeleton	bones	yes	yes	yes	atkBones	yes	-	-	-	-
+warden	1	Warden	-	-	-	-	(default atkBones)	yes	-	-	-	-
+champion	2,3,4	Skeleton Champion	bones	yes	yes	yes	atkBones	yes	-	-	-	-
+cultist	2,3,4,5,6,7,8,9	Cultist	cult	yes	yes	yes	atkHex	yes	-	-	-	-
+headsman	2	Headsman	-	-	-	-	(default atkBones)	yes	-	-	-	-
+shade	2,3,4,5	Shade	spirit	yes	yes	yes	atkSpirit	yes	-	-	-	-
+boneward	3,4,5	Boneward	bones	yes	yes	yes	atkShield	yes	-	-	-	-
+chained	3	Chained One	-	-	-	-	(default atkBones)	yes	chained	yes	yes	yes
+priest	3,5	High Priest	cult	yes	yes	yes	atkHex	yes	-	-	-	-
+stoker	3	The Stoker	-	-	-	-	(default atkBones)	yes	-	-	-	-
+amalgam	4	Ossuary Amalgamation	-	-	-	-	(default atkBones)	yes	amalgam	yes	yes	yes
+dagger	4,5,6,7,8,9,10	Dagger Cultist	cult	yes	yes	yes	atkDagger	yes	-	-	-	-
+minifm	4,5,6,7,8,9,10	Mini Fleshmancer	-	-	-	-	(default atkBones)	yes	-	-	-	-
+fleshmancer	5	Fleshmancer	-	-	-	-	(default atkBones)	yes	-	-	-	-
+keyblade	5	The Keybearer of the Knife	-	-	-	-	(default atkBones)	yes	-	-	-	-
+keyflame	5	The Keybearer of the Flame	-	-	-	-	(default atkBones)	yes	-	-	-	-
+chanter	6,7,8,9,10	Chanter	cult	yes	yes	yes	atkHex	yes	-	-	-	-
+firepot	6,9,10	Firepot Thrower	cult	yes	yes	yes	atkFirepot	yes	-	-	-	-
+qgolem	6	Quarry Golem	stone	yes	yes	yes	atkStone	yes	-	-	-	-
+rubbling	6	Rubbling	stone	yes	yes	yes	atkStone	yes	-	-	-	-
+unfinished	6	The Unfinished	-	-	-	-	(default atkBones)	yes	unfinished	yes	yes	yes
+crawler	7	Cliff Crawler	bug	yes	yes	yes	atkSting	yes	-	-	-	-
+queen	7	The Carrion Queen	-	-	-	-	(default atkBones)	yes	cqueen	yes	yes	yes
+vulture	7	Vulture	vulture	yes	yes	yes	atkVulture	yes	-	-	-	-
+cantor	8	The Cantor	-	-	-	-	(default atkBones)	yes	-	-	-	-
+devil	8	Dust Devil	devil	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+scorpion	8	Canyon Scorpion	bug	yes	yes	yes	atkSting	yes	-	-	-	-
+deer	9	Twisted Deer	deer	yes	yes	yes	atkAntler	yes	-	-	-	-
+mistwolf	9	The Mist Wolf	wolf	yes	yes	yes	atkBite	yes	-	-	-	-
+stag	9	The Hollow Stag	-	-	-	-	(default atkBones)	yes	stag	yes	yes	yes
+warchief	9	The Troll Chieftain	troll	yes	yes	yes	atkTroll	yes	-	-	-	-
+wolf	9	Fog Wolf	wolf	yes	yes	yes	atkBite	yes	-	-	-	-
+drowned	10	Drowned	spirit	yes	yes	yes	atkSpirit	yes	-	-	-	-
+eye	10	The Drowned Eye	-	-	-	-	(default atkBones)	yes	eye	yes	yes	yes
+leech	10	Bog Leech	leech	yes	yes	yes	atkLeech	yes	-	-	-	-
+spawn	10	Eyespawn	leech	yes	yes	yes	atkLeech	yes	-	-	-	-
+crier	11	The Crier	-	-	-	-	(default atkBones)	yes	crier	yes	yes	yes
+hound	11	Mute Hound	hound	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+hushed	11,12,13,14,15	Hushed	hushed	yes	yes	yes	atkClub	yes	-	-	-	-
+scribe	11,12,15	Silent Scribe	-	-	-	-	(default atkBones)	yes	-	-	-	-
+watch	11	Hushed Watchman	watch	yes	yes	yes	atkClub	yes	-	-	-	-
+dredger	12	Dredger	-	-	-	-	(default atkBones)	yes	-	-	-	-
+rat	12	King's Rat	rat	yes	yes	yes	atkRat	yes	-	-	-	-
+ratking	12	The Rat King	-	-	-	-	atkRat	yes	ratking	yes	yes	yes
+carter	13	Night Carter	-	-	-	-	(default atkBones)	yes	-	-	-	-
+fieldhand	13	Hushed Reaper	hushed	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+quill	13	The Quill	-	-	-	-	(default atkBones)	yes	quill	yes	yes	yes
+scraper	13	The Scraper	-	-	-	-	(default atkBones)	yes	scraper	yes	yes	yes
+orderly	14	Orderly	-	-	-	-	(default atkBones)	yes	-	-	-	-
+patient	14	Hushed Patient	hushed	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+physician	14	The Physician	-	-	-	-	(default atkBones)	yes	-	-	-	-
+bookwarden	15	Bookwarden	book	yes	yes	yes	atkBook	yes	-	-	-	-
+censor	15	The Censor	-	-	-	-	(default atkBones)	yes	censor	yes	yes	yes
+inkling	15	Inkling	ink	yes	yes	yes	atkInk	yes	-	-	-	-
+gardener	16	Hushed Gardener	hushed	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+groom	16	Hushed Groom	hushed	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+pguard	16	Palace Guard	watch	yes	yes	yes	atkSpear	yes	-	-	-	-
+princess	16	The Princess	-	-	-	-	(default atkBones)	yes	princess	yes	yes	yes
+swan	16	Wild Swan	swan	yes	yes	yes	atkSwan	yes	-	-	-	-
+dancer	17	Masked Dancer	-	-	-	-	(default atkBones)	yes	-	-	-	-
+footman	17	Footman	watch	yes	yes	yes	atkSteel	yes	-	-	-	-
+order	17,19,20	The Silent Order	order	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+prince	17	The Prince	-	-	-	-	(default atkBones)	yes	-	-	-	-
+gqueen	18	The Queen	-	-	-	-	(default atkBones)	yes	-	-	-	-
+lady	18	Lady-in-Waiting	-	-	-	-	(default atkBones)	yes	-	-	-	-
+qguard	18	Queen's Guard	watch	yes	yes	yes	atkShield	yes	-	-	-	-
+reflection	18	Your Reflection	spirit	yes	yes	yes	atkSpirit	yes	-	-	-	-
+gking	19	The King	-	-	-	-	(default atkBones)	yes	-	-	-	-
+kknight	19	King's Knight	watch	yes	yes	yes	atkSteel	yes	-	-	-	-
+xbow	19	Crossbowman	watch	yes	yes	yes	atkCrossbow	yes	-	-	-	-
+hshape	20	Hush	hshape	yes	yes	yes	(default atkBones)	yes	-	-	-	-
+moth	20	The Moth	moth	yes	yes	yes	atkMoth	yes	-	-	-	-
+rshade	20	Rime Shade	rshade	yes	yes	yes	rshade	NO FILE	-	-	-	-
+rshadow	20	Royal Shadow	spirit	yes	yes	yes	atkSpirit	yes	-	-	-	-
+climber	2	Wall climber	cult	yes	yes	yes	atkDagger	yes	-	-	-	-
+mite	?	Mite	bones	yes	yes	yes	atkBones	yes	-	-	-	-
+beast	?	Bone beast	bones	yes	yes	yes	atkBones	yes	-	-	-	-
+golem	?	Golem	-	-	-	-	(default atkBones)	yes	-	-	-	-
+guardian	?	Guardian	-	-	-	-	(default atkBones)	yes	-	-	-	-
+wsboss	final	The Twisted Wordsmith	-	-	-	-	(default atkBones)	yes	-	-	-	-

@@ -5518,6 +5518,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/film_new_sounds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (AUDIT BRANCH ONLY, audit/sound-music: the launch audit's sound measurements, check_audit_sound.gd)
+	if _arg("only") == "auditsound":
+		await preload("res://scripts/check_audit_sound.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "newsounds":
 		await preload("res://scripts/check_new_sounds.gd").new().run(self, hero, dir)
 		get_tree().quit()

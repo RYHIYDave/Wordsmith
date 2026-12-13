@@ -1,0 +1,147 @@
+## groups
+music: 33 files; formats {('vorbis', '48000', '2'): 33}; active level median -21.4 dB (range -23.1 to -18.4); peak max -4.6; files with clipped samples 0; late starts (>0.1 s silence) 4; tails cut (last 20 ms over -30 dB) 33
+effects (assets/sound): 1063 files; formats {('mp3', '48000', '1'): 1063}; active level median -18.2 dB (range -34.1 to -11.7); peak max 2.1; files with clipped samples 51; late starts (>0.1 s silence) 36; tails cut (last 20 ms over -30 dB) 17
+boss lines (old, retro): 88 files; formats {('vorbis', '24000', '1'): 88}; active level median -22.1 dB (range -180.0 to -20.7); peak max -7.1; files with clipped samples 0; late starts (>0.1 s silence) 0; tails cut (last 20 ms over -30 dB) 0
+hero lines: 1252 files; formats {('vorbis', '24000', '1'): 1252}; active level median -180.0 dB (range -180.0 to -18.1); peak max -3.1; files with clipped samples 0; late starts (>0.1 s silence) 0; tails cut (last 20 ms over -30 dB) 0
+boss lines (real voices): 126 files; formats {('vorbis', '44100', '1'): 126}; active level median -18.6 dB (range -23.9 to -14.7); peak max -0.7; files with clipped samples 0; late starts (>0.1 s silence) 0; tails cut (last 20 ms over -30 dB) 4
+town lines: 24 files; formats {('vorbis', '24000', '1'): 24}; active level median -180.0 dB (range -180.0 to -180.0); peak max -180.0; files with clipped samples 0; late starts (>0.1 s silence) 0; tails cut (last 20 ms over -30 dB) 0
+Twisted Wordsmith lines: 36 files; formats {('vorbis', '44100', '1'): 36}; active level median -18.6 dB (range -25.0 to -16.5); peak max -1.0; files with clipped samples 0; late starts (>0.1 s silence) 0; tails cut (last 20 ms over -30 dB) 2
+
+## effects: clipped (samples at full scale)
+f13_whirl_1.mp3	50 samples	peak 2.1
+f1_stone_2.mp3	20 samples	peak 1.4
+f15_chandelier_2.mp3	18 samples	peak 0.9
+cage_up_1.mp3	11 samples	peak 0.9
+rshade_hurt_1.mp3	8 samples	peak 0.6
+f2_gibbet_1.mp3	7 samples	peak 1.1
+songbird_1.mp3	6 samples	peak 0.7
+meld_shiver_2.mp3	5 samples	peak 0.5
+songbird_2.mp3	5 samples	peak 0.6
+bug_hurt_3.mp3	4 samples	peak 0.8
+bug_death_1.mp3	3 samples	peak 0.5
+cage_down_2.mp3	3 samples	peak 0.1
+meld_shiver_1.mp3	3 samples	peak 0.4
+order_aggro_3.mp3	3 samples	peak 0.7
+pitch_pour_2.mp3	3 samples	peak 0.4
+rshade_death_1.mp3	3 samples	peak 0.1
+vial_1.mp3	3 samples	peak 0.4
+bleed_cut_1.mp3	2 samples	peak 0.6
+break_glass_2.mp3	2 samples	peak 0.4
+bug_death_2.mp3	2 samples	peak 0.4
+bug_hurt_1.mp3	2 samples	peak 1.1
+colossus_slime_1.mp3	2 samples	peak 0.2
+leech_death_4.mp3	2 samples	peak 0.1
+mortar_2.mp3	2 samples	peak 0.6
+palimpsest_death_2.mp3	2 samples	peak 0.6
+pitch_pour_1.mp3	2 samples	peak 0.5
+rshade_hurt_3.mp3	2 samples	peak 0.8
+atkInk_2.mp3	1 samples	peak 1.1
+atkMoth_2.mp3	1 samples	peak 0.3
+break_bone_1.mp3	1 samples	peak 0.0
+break_pottery_2.mp3	1 samples	peak 0.3
+bug_hurt_2.mp3	1 samples	peak 0.1
+chest_2.mp3	1 samples	peak 0.1
+crank_gear_1.mp3	1 samples	peak 0.0
+crank_gear_2.mp3	1 samples	peak 0.2
+crank_turn_1.mp3	1 samples	peak 0.0
+f12_surge_2.mp3	1 samples	peak 0.2
+f13_whirl_2.mp3	1 samples	peak 0.5
+f15_chandelier_1.mp3	1 samples	peak 0.0
+f1_stone_1.mp3	1 samples	peak 0.2
+f2_gibbet_2.mp3	1 samples	peak 0.1
+ink_death_3.mp3	1 samples	peak 1.0
+jab_1.mp3	1 samples	peak 0.2
+mirror_back_2.mp3	1 samples	peak 0.1
+mirror_crack_1.mp3	1 samples	peak 0.0
+pierce_shot_1.mp3	1 samples	peak 0.1
+plunder_steal_1.mp3	1 samples	peak 0.0
+rshade_hurt_2.mp3	1 samples	peak 0.1
+shatter_2.mp3	1 samples	peak 0.1
+trap_plate_2.mp3	1 samples	peak 0.1
+watch_aggro_4.mp3	1 samples	peak 0.0
+
+## effects: late starts (silence at the head over 0.1 s)
+colossus_wake_2.mp3	1.24 s of 5.83
+colossus_wake_1.mp3	1.22 s of 5.83
+f5_winch_1.mp3	0.86 s of 4.34
+f5_winch_2.mp3	0.86 s of 4.34
+f4_cart_1.mp3	0.73 s of 6.34
+f4_cart_2.mp3	0.73 s of 6.34
+colossus_entrance_2.mp3	0.61 s of 9.84
+colossus_entrance_1.mp3	0.60 s of 9.84
+f3_ball_2.mp3	0.43 s of 2.76
+f3_ball_1.mp3	0.41 s of 2.76
+f3_bars_1.mp3	0.34 s of 2.21
+f3_bars_2.mp3	0.34 s of 2.21
+cage_up_1.mp3	0.30 s of 3.41
+cage_up_2.mp3	0.29 s of 3.41
+f2_bell_1.mp3	0.29 s of 4.94
+f2_bell_2.mp3	0.29 s of 4.94
+f14_screen_1.mp3	0.29 s of 3.24
+f14_screen_2.mp3	0.29 s of 3.24
+f5_roof_1.mp3	0.29 s of 5.71
+f5_roof_2.mp3	0.29 s of 5.71
+f4_bones_2.mp3	0.21 s of 5.74
+f4_wall_2.mp3	0.20 s of 5.64
+f4_wall_1.mp3	0.20 s of 5.64
+f4_bones_1.mp3	0.20 s of 5.74
+f15_chandelier_1.mp3	0.19 s of 4.34
+f15_chandelier_2.mp3	0.19 s of 4.34
+lunge_charge_1.mp3	0.15 s of 0.79
+lunge_charge_2.mp3	0.15 s of 0.38
+f2_ravens_1.mp3	0.14 s of 2.74
+pierce_lance_1.mp3	0.14 s of 2.02
+pierce_lance_2.mp3	0.14 s of 1.73
+colossus_slide_1.mp3	0.13 s of 5.83
+colossus_slide_2.mp3	0.13 s of 5.83
+f2_ravens_2.mp3	0.12 s of 2.74
+cage_down_1.mp3	0.10 s of 4.34
+cage_down_2.mp3	0.10 s of 4.34
+
+## effects: cut-off tails (last 20 ms peak over -30 dB)
+talent_take_1.mp3	-2.1 dB	0.50 s
+beamHum_1.mp3	-6.6 dB	2.04 s
+beamHum_2.mp3	-11.0 dB	2.04 s
+trapBoom_2.mp3	-13.4 dB	0.31 s
+equip_2.mp3	-23.0 dB	0.36 s
+scraper_hurt_2.mp3	-23.1 dB	0.74 s
+cult_aggro_2.mp3	-24.0 dB	2.06 s
+colossus_rise_1.mp3	-24.9 dB	3.34 s
+cult_aggro_1.mp3	-25.4 dB	2.04 s
+bug_hurt_1.mp3	-25.5 dB	0.53 s
+bug_hurt_3.mp3	-26.6 dB	0.53 s
+princess_hurt_2.mp3	-26.8 dB	0.34 s
+hex_flare_2.mp3	-27.5 dB	0.50 s
+hshape_aggro_2.mp3	-27.9 dB	0.74 s
+censor_hurt_2.mp3	-28.6 dB	0.26 s
+smoke_puff_2.mp3	-28.7 dB	0.50 s
+smoke_puff_1.mp3	-29.0 dB	0.50 s
+
+## effects: names whose takes differ by more than 6 dB (active level)
+amb_hall	2 takes	-27.8 to -20.7 dB
+order_aggro	4 takes	-25.5 to -18.5 dB
+
+## effects: names far from the median (-18.2 dB active), by their takes' mean: over +6 or under -10
+breeze	-33.4 dB	(3 takes)
+amb_camp	-30.0 dB	(2 takes)
+eye_roar	-11.9 dB	(2 takes)
+
+## effects: single-take names (no variation)
+
+
+## voices: outliers by group (active level beyond 6 dB of the group median)
+hero lines: median -180.0; 60 beyond 6 dB: warrior_4.ogg -25.3, tinkerer_5.ogg -25.2, tinkerer_4.ogg -25.1, warrior_10.ogg -25.1, tinkerer_10.ogg -25.0, warrior_216.ogg -25.0, tinkerer_11.ogg -24.9, tinkerer_3.ogg -24.8, tinkerer_9.ogg -24.8, tinkerer_0.ogg -24.7, tinkerer_6.ogg -24.7, warrior_221.ogg -24.7, warrior_9.ogg -24.7, warrior_6.ogg -24.6, warrior_12.ogg -24.4, warrior_3.ogg -24.3, warrior_0.ogg -24.2, warrior_180.ogg -24.0, warrior_5.ogg -24.0, warrior_11.ogg -23.9
+   late starts over 0.25 s: 0: 
+   clipped: 0: 
+boss lines (real voices): median -18.6; 0 beyond 6 dB: 
+   late starts over 0.25 s: 0: 
+   clipped: 0: 
+boss lines (old, retro): median -22.1; 28 beyond 6 dB: gking_0_1.ogg -180.0, gking_0_2.ogg -180.0, gking_1_1.ogg -180.0, gking_1_2.ogg -180.0, gking_2_1.ogg -180.0, gking_2_2.ogg -180.0, gking_3_1.ogg -180.0, gking_3_2.ogg -180.0, gqueen_0_1.ogg -180.0, gqueen_0_2.ogg -180.0, gqueen_1_1.ogg -180.0, gqueen_1_2.ogg -180.0, gqueen_2_1.ogg -180.0, gqueen_2_2.ogg -180.0, gqueen_3_1.ogg -180.0, gqueen_3_2.ogg -180.0, physician_0_1.ogg -180.0, physician_0_2.ogg -180.0, physician_1_1.ogg -180.0, physician_1_2.ogg -180.0
+   late starts over 0.25 s: 0: 
+   clipped: 0: 
+town lines: median -180.0; 0 beyond 6 dB: 
+   late starts over 0.25 s: 0: 
+   clipped: 0: 
+Twisted Wordsmith lines: median -18.6; 1 beyond 6 dB: avalanche_2.ogg -25.0
+   late starts over 0.25 s: 0: 
+   clipped: 0: 
