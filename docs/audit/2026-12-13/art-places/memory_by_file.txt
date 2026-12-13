@@ -1,0 +1,30 @@
+CACHE floor7v3 | Godot's count now 3783 MB | files held: 2827 MB of pixels, 3770 MB as Godot counts them | unnamed 13 MB
+CACHE floor7v3    2542.1 MB pixels   182 files  monsters/queen
+CACHE floor7v3      80.1 MB pixels     8 files  fx
+CACHE floor7v3      55.3 MB pixels     9 files  looks (sheets and pieces)
+CACHE floor7v3      46.0 MB pixels     3 files  heroes
+CACHE floor7v3      37.7 MB pixels     3 files  monsters/centipede
+CACHE floor7v3      17.0 MB pixels    17 files  looks (blocks)
+CACHE floor7v3      16.5 MB pixels     1 files  rim
+CACHE floor7v3      15.4 MB pixels     2 files  monsters/vulture
+CACHE floor7v3       7.9 MB pixels     1 files  monsters/dagger
+CACHE floor7v3       6.1 MB pixels     1 files  uniques
+CACHE floor7v3       1.7 MB pixels     1 files  floor7v3
+CACHE floor7v3       1.0 MB pixels     1 files  ui
+CACHE floor7v3       0.5 MB pixels     1 files  hud
+CACHE floor7v3       0.1 MB pixels     2 files  font
+CACHE floor3v4 | Godot's count now 1701 MB | files held: 1240 MB of pixels, 1653 MB as Godot counts them | unnamed 48 MB
+CACHE floor3v4     566.4 MB pixels    38 files  monsters/chained
+CACHE floor3v4     399.5 MB pixels    26 files  monsters/chained1
+CACHE floor3v4     152.0 MB pixels    10 files  fx
+CACHE floor3v4      46.0 MB pixels     3 files  heroes
+CACHE floor3v4      26.7 MB pixels     2 files  monsters/brute4
+CACHE floor3v4      16.5 MB pixels     1 files  rim
+CACHE floor3v4      13.5 MB pixels     1 files  monsters/champion
+CACHE floor3v4       6.1 MB pixels     1 files  uniques
+CACHE floor3v4       6.0 MB pixels     1 files  monsters/archer
+CACHE floor3v4       4.1 MB pixels     1 files  monsters/skeleton
+CACHE floor3v4       1.7 MB pixels     1 files  floor3v4
+CACHE floor3v4       1.0 MB pixels     1 files  ui
+CACHE floor3v4       0.5 MB pixels     1 files  hud
+CACHE floor3v4       0.1 MB pixels     2 files  font

@@ -266,6 +266,52 @@ above. `tour_lines.txt` is the tour's one line a place.
 
 ## 7. SECOND PASS (the dispatcher's five asks)
 
+
+### 7.0 What holds the memory Godot counts (asked first)
+
+**Godot counts every texture at 4/3 of its pixels**, as if each had a full chain of mipmaps (they have none: every import here has
+`mipmaps/generate=false`). One picture a run against an empty run (`tools/audit/probes/texture_count_probe.gd`; Godot's
+`RENDER_TEXTURE_MEM_USED` less the empty run's 4.0 MB):
+
+| Picture | Pixels | Godot's count | × |
+|---|---:|---:|---:|
+| `looks/floor7v3.png` (4093 × 2273) | 35.5 MB | 47.3 MB | 1.33 |
+| a ground block (512 × 512) | 1.0 | 1.34 | 1.34 |
+| `looks/floor1v4_stair.png` (4096 × 9805) | 153.2 | 204.3 | 1.33 |
+| `monsters/skeleton-0.png` | 4.1 | 5.5 | 1.33 |
+| `monsters/queen-0.png` | 15.5 | 20.7 | 1.33 |
+| a picture made in code, 2048² RGBA8 | 16.0 | 21.3 | 1.33 |
+| a picture made in code, 2048² one channel | 4.0 | 5.3 | 1.33 |
+| a screen of 1024² (SubViewport) | 4.0 | 8.0 | 2.0 |
+
+**Is the third real?** Not here: 40 of the Queen's sheets (580 MB of pixels) raised Godot's count by 777 MB and the process's own
+memory by 624 MB (`tools/audit/probes/texture_rss_probe.gd`, the process's VmRSS read from outside: 228 → 852 MB). So on this
+machine's software GL the third is Godot's bookkeeping and the real cost is about the pixels. On a phone's own graphics driver it was
+not measured.
+
+**Every picture Godot holds, by file** (`--apcache=1`: every picture file under `res://assets` that Godot's cache holds at that moment,
+`ResourceLoader.has_cached`; `art-places/memory_by_file.txt`), at the boss's hall with his way open:
+
+| | Floor 7 | Floor 3 |
+|---|---:|---:|
+| Godot's count | 3,783 MB | 1,701 MB |
+| Files held, pixels | 2,827 MB | 1,240 MB |
+| The same as Godot counts them (× 4/3) | 3,770 MB | 1,653 MB |
+| **Unnamed** (screens and their buffers, pictures made in code) | **13 MB** | **48 MB** |
+| The boss | queen 182 files, 2,542 MB | chained 38 files, 566 MB; **chained1 26 files, 400 MB** (held, though not in the monsters' list of figures: why `memory_by_holder.txt` could not name it) |
+| Effects' films (`assets/fx`) | 8 files, 80 MB | 10 files, 152 MB |
+| The place's look | sheets 55 MB, 17 blocks 17 MB | its ground picture (`assets/floor3v4`, 1.7 MB); its look's sheet (`looks/floor3v4.png`, 23 MB) was not among the files held at that moment (not traced: it may be held another way, inside the 48 MB unnamed) |
+| The heroes | 3 files, 46 MB | 3 files, 46 MB |
+| Other monsters | centipede 38, vulture 15, dagger 8 | brute4 27, champion 14, archer 6, skeleton 4 |
+| **The Shaft's Rim's picture** (`assets/rim`, a town's) | 1 file, 16.5 MB | 1 file, 16.5 MB |
+| uniques, ui, hud, fonts | 8 MB | 8 MB |
+
+**Floor 7 with the Queen at 100 MB:** 2,827 − 2,542 + 100 = 385 MB of pixels held, 513 MB as Godot counts them, about 526 MB with
+the unnamed 13. (Measured on `fix/queen-memory` itself in 7.4 once it is pushed.)
+
+Two holders worth a look by Build: the Shaft's Rim's 16.5 MB picture held on floors 3 and 7 (a town's look, kept while on a floor),
+and the Chained One's second form (chained1, 400 MB) held at once with his first.
+
 ### 7.1 The peak of pictures through every boss's whole fight
 
 How: each boss fought by the game's own profile player (`check_boss_profile.gd _fight`: the good player, a Warrior of his floor's
@@ -387,3 +433,12 @@ Is floor 17's "flat grey wall tops" the same thing as the grey see-through block
 Masque's walls drawn as plain flat grey bodies; seen from a distance they are the opaque grey tops, cut away near the hero they are
 the see-through grey slab, and the light square notches in that slab are a fault of their own. Floor 19's is the other fault, the
 black stepped blocks left where walls are cut (floor 2's kind), not grey tops.**
+
+### 7.7 The checks tripped over: the game or the check?
+
+- `--only=endless` GLOWS 07 ("10% harder (x1.00)") and GLOWS 08 ("finds in town as deep as 21", wanted 22): **the check is out of
+  date.** DELVE DEEPER is on (`main.gd DELVE["on"]`): toughness goes by the delve (`endless_tough`: 4/3 a delve, x1.00 at delve 1)
+  and finds by `endless_power`, not by the endless level, as the check still expects. (GLOWS 07's floor 19 against 14 is right: the
+  next level is another floor.)
+- `--only=practice` TITLE 81: **the check is out of date.** The options page now has VIBRATION, ATTACKS and PROMPTS beside the four
+  the check lists (`check_title.gd` line 130 wants mute, guide, practice, floors, back).
