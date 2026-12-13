@@ -147,9 +147,13 @@ var _last_call := -1000.0
 var _out := false
 ## (the sheets of the figure he will be next, read one at a time while he fights so that the game does not stop to read them
 ## as a chain breaks: render.ts keeps the next one ready the same way, `wanted`)
-var _to_read: Array = []
-var _kept: Array = []
-var _read_in := 0.0
+## (his next form, made off the game's thread, and its task: _make_next)
+var _next = null
+var _next_task := -1
+## (how far above the break of his next chain, a share of his life, his next form begins to be made; and the longest he waited, ms,
+## for his next form as he changed: the checks)
+const READ_MARGIN := 0.15
+static var become_ms := 0.0
 
 
 # --- FASTER AND RELENTLESS: his levers, the table's with BOSS_FEAR on, else today's ---
@@ -182,11 +186,14 @@ func step(m, dt: float, hero) -> void:
 	if cds.is_empty():
 		for i in ACTS.size():
 			cds.append(float(fear_of(i, "first")) * randf_range(0.7, 1.2))
-		_want(m, "chained1")
 	# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 	for k in cds.size():
 		cds[k] -= dt * m.frenzy()
-	_read_ahead(dt)
+	# (HIS NEXT FORM READ AHEAD only as his next chain is near breaking (the memory way, 13 Dec 2026): before, all of it from his first
+	# step, and every form he had been held together, 1,318 MB of pixels at his fight. Now from READ_MARGIN of his life above it,
+	# off the game's thread; his break itself is 2.3 s more)
+	if form < 2 and _next_task < 0 and m.life / m.max_life < float(BREAK_AT[form]) + READ_MARGIN:
+		_make_next(m, "chained1" if form == 0 else "chained2")
 	# (put to sleep in the middle of a move, as the hero fell, and woken again: the move is broken off)
 	if act != null and m.state != "act":
 		_break_off(m, hero)
@@ -640,33 +647,37 @@ func _word(m, at: Vector2, text: String, color: Color) -> void:
 ## the ball too), as monsters.gd load_floor gives a monster its figure; and the one after it is read ahead.
 func _become(m, figure: String) -> void:
 	var mgr = m.mgr
+	var old = m.art
+	var t0 := Time.get_ticks_usec()
+	# (his next form, made off the game's thread as his chain neared breaking: waited for here only if it has not finished)
+	if _next_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_next_task)
+		_next_task = -1
+		if _next != null and _next.name == figure and not mgr._figures.has(figure):
+			mgr._figures[figure] = _next
+		_next = null
 	if not mgr._figures.has(figure):
 		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
+	become_ms = maxf(become_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 	m.art = mgr._figures[figure]
-	_to_read.clear()
-	_kept.clear()
-	if figure == "chained1":
-		_want(m, "chained2")
+	# (the form he has left let go of, unless another wears it: its pictures go with the last hold on them)
+	for o in mgr.list:
+		if is_instance_valid(o) and o != m and o.art == old:
+			return
+	for k in mgr._figures.keys():
+		if mgr._figures[k] == old:
+			mgr._figures.erase(k)
 
 
-## The sheets of `figure` (<figure>-0.png, -1.png ...: baked_figure.gd) are to be read ahead.
-func _want(m, figure: String) -> void:
+## His next form made off the game's thread (its file read and all its sheets taken in: baked_figure.gd, as load_floor makes a
+## figure), kept until he takes it (_become). Before the memory way its sheets were read from his first step, one every quarter
+## second on the game's thread, and its file read on the game's thread as he changed (40 to 120 ms held).
+func _make_next(m, figure: String) -> void:
 	if m.mgr._figures.has(figure):
 		return
-	var i := 0
-	while ResourceLoader.exists("%s/%s-%d.png" % [m.mgr._figures_dir, figure, i]):
-		_to_read.append("%s/%s-%d.png" % [m.mgr._figures_dir, figure, i])
-		i += 1
-
-
-## One of them read every quarter of a second, and kept until he is that figure.
-func _read_ahead(dt: float) -> void:
-	if _to_read.is_empty():
-		return
-	_read_in -= dt
-	if _read_in <= 0.0:
-		_read_in = 0.25
-		_kept.append(load(_to_read.pop_front()))
+	var dir: String = m.mgr._figures_dir
+	var info: Dictionary = m.mgr._info
+	_next_task = WorkerThreadPool.add_task(func() -> void: _next = BakedFigure.new(dir, figure, info))
 
 
 # --- his pictures' own sums (art/chained_action.ts, art/chained_action_fx.ts, art/chained_look.ts; game/bosses.ts) ---
