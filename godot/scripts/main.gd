@@ -5540,6 +5540,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_new_sounds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WORDSMITH'S SHELF BY THE FLOOR'S OWN LIST: check_shelf_words.gd)
+	if _arg("only") == "shelfwords":
+		await preload("res://scripts/check_shelf_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)

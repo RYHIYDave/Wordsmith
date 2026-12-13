@@ -1235,6 +1235,11 @@ func words_found_at(d: int) -> Array:
 	return _words["at"].get(str(clampi(d, 1, 20)), [_words["first"]])
 
 
+## THE WORDSMITH'S SHELF BY THE FLOOR'S OWN LIST (roll_word_stock). It changes what can be bought: this branch (fix/shelf) is
+## merged only with his yes. OFF: the shelf as before (floor 10's list from floor 11 on).
+static var SHELF_BY_FLOOR := true
+
+
 ## THE RARE RUNES (his words, 24 Nov 2026: “plundering and the quality word and mirroring should only drop in endless. Mirroring should
 ## be very, extremely rare. Like most players will never see it. ... Drops only from the queen in endless. But again, extremely
 ## rare.”): Plundering drops only on an endless level; Mirroring only from the Glass Queen on one, MIRROR_CHANCE of her kills. What
@@ -3337,7 +3342,15 @@ func roll_word_stock(depth: int) -> void:
 	var st := [((imul(GAME_SEED, 69069) ^ (depth * 7919 + cleared * 104729 + lv + 0x57a1)) & 0xffffffff)]
 	if st[0] == 0:
 		st[0] = 0x9e3779b9
-	var pool: Array = (_words["at"].get(str(clampi(depth, 1, 10)), [_words["first"]]) as Array).duplicate()
+	# (THE WORDSMITH'S SHELF BY THE FLOOR'S OWN LIST, SHELF_BY_FLOOR: the launch audit of 13 Dec 2026 found it drawn from floor
+	# 10's list from floor 11 on, so the city's five and the High City's seven were never on it, where DESIGN_NOTES says the city's
+	# words are "what the wordsmith sells" from floor 11. ON: the floor's own list (words_found_at, 1 to 20), less what only an
+	# endless level or the Glass Queen gives (ENDLESS_DROPS, QUEEN_ONLY). OFF: floor 10's list from floor 11 on, as before.)
+	var pool: Array
+	if SHELF_BY_FLOOR:
+		pool = (words_found_at(depth) as Array).filter(func(w): return not ENDLESS_DROPS.has(str(w)) and not QUEEN_ONLY.has(str(w)))
+	else:
+		pool = (_words["at"].get(str(clampi(depth, 1, 10)), [_words["first"]]) as Array).duplicate()
 	# (THE WORDS THE PAID HEROES UNLOCK: an owner's heroes' words on the shelf too, class_words.gd)
 	pool = ClassWords.stock_pool(self, pool)
 	word_stock = []
