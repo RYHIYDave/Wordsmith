@@ -1,0 +1,26 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 15 (floor15) ARRIVE level 20 xp 0/12915 gold 0 life 564 barrier 324 armour-cut 0.31 dodge 0.23 | pay on floor 17405 (x1.00 by gap now) = 1.35 levels' worth
+AUDITCURVE   normal   n 200  life avg     145  blow avg   36.0 (  4% of his life+barrier)  xp avg   41.9  kinds { "hushed": 38, "inkling": 92, "bookwarden": 50, "scribe": 20 }
+AUDITCURVE   minion   n  48  life avg     102  blow avg   30.2 (  3% of his life+barrier)  xp avg   33.4  kinds { "inkling": 35, "bookwarden": 4, "scribe": 9 }
+AUDITCURVE   elite    n   7  life avg     347  blow avg   46.2 (  5% of his life+barrier)  xp avg  141.4  kinds { "inkling": 5, "bookwarden": 1, "scribe": 1 }
+AUDITCURVE   champion n   5  life avg    1416  blow avg   76.5 (  9% of his life+barrier)  xp avg  432.0  kinds { "bookwarden": 5 }
+AUDITCURVE   boss     n   1  life avg   13900  blow avg  145.7 ( 16% of his life+barrier)  xp avg 4275.0  kinds { "censor": 1 }
+AUTORUN   time up on floor 15, he at (60.58429, 154.9191) going for Bookwarden at (50.5, 155.5) (a monster), 10.1 away, in sight true, life 283.0; the way [(59.5, 154.5), (58.5, 154.5), (57.5, 154.5), (56.5, 154.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 15 (a word come by, none at work)
+AUDITCURVE floor 15 LEAVE level 20 (+0) xp gained 3615; 71 of 261 dead, boss alive, 90 s; gold picked 1217, lying 810; gear lying by rarity [3, 4, 0, 0, 0, 0]; words lying 1; orbs 1; his damage 11568 in 50 s engaged = 231 a second
+AUDITCURVE   kill time normal   n  32  mean   1.03 s  median   0.00 s  longest   3.90 s
+AUDITCURVE   kill time minion   n  34  mean   0.37 s  median   0.00 s  longest   3.00 s
+AUDITCURVE   kill time elite    n   5  mean   2.01 s  median   0.84 s  longest   6.40 s
+AUDITCURVE   kind bookwarden  seen awake 17,   109 s awake in all; walks 0.54 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: bookwarden:slam 1.6/min, bookwarden:barrage 8.2/min; NEVER begun: -
+AUDITCURVE   kind inkling     seen awake 44,   205 s awake in all; walks 1.22 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: inkling:lash 1.5/min, inkling:melt 8.8/min, inkling:rise 7.6/min; NEVER begun: -
+AUDITCURVE   kind scribe      seen awake 10,    96 s awake in all; walks 0.57 tiles a second; stands still in no move, him >2.5 tiles off,  11% of its awake time; moves begun: scribe:flick 18.2/min; NEVER begun: -
+AUDITCURVE   blows on him by normal     90 (19 dodged)  landed avg   21.6 =   2% of life+barrier, biggest   25.0 =   3%
+AUDITCURVE   blows on him by minion     41 (9 dodged)  landed avg   19.6 =   2% of life+barrier, biggest   24.0 =   3%
+AUDITCURVE   blows on him by elite      13 (4 dodged)  landed avg   28.0 =   3% of life+barrier, biggest   48.0 =   5%
+AUTORUN tinkerer floor 15 LOOK: 71 of 261 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN tinkerer: 5 floors, 1 to look at
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

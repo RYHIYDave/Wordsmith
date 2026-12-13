@@ -1,0 +1,15 @@
+floor 15 (floor15) ARRIVE level 20 xp 0/12915 gold 0 life 537 barrier 176 armour-cut 0.19 dodge 0.30 | pay on floor 18347 (x1.00 by gap now) = 1.42 levels' worth
+  normal   n 225  life avg     152  blow avg   37.1 (  5% of his life+barrier)  xp avg   43.8  kinds { "bookwarden": 66, "inkling": 120, "scribe": 19, "hushed": 20 }
+  minion   n  30  life avg     126  blow avg   33.5 (  5% of his life+barrier)  xp avg   44.4  kinds { "bookwarden": 6, "scribe": 18, "inkling": 6 }
+  elite    n   4  life avg     407  blow avg   49.3 (  7% of his life+barrier)  xp avg  180.0  kinds { "bookwarden": 1, "scribe": 2, "inkling": 1 }
+  champion n   5  life avg    1416  blow avg   76.5 ( 11% of his life+barrier)  xp avg  432.0  kinds { "bookwarden": 5 }
+  boss     n   1  life avg   10692  blow avg  104.0 ( 15% of his life+barrier)  xp avg 4275.0  kinds { "censor": 1 }
+floor 15 LEAVE level 20 (+0) xp gained 2718; 63 of 265 dead, boss alive, 90 s; gold picked 1622, lying 105; gear lying by rarity [1, 1, 0, 0, 0, 0]; words lying 1; orbs 1; his damage 9105 in 50 s engaged = 182 a second
+  kill time normal   n  49  mean   0.97 s  median   0.44 s  longest   7.31 s
+  kill time minion   n  12  mean   2.19 s  median   0.90 s  longest   7.10 s
+  kill time elite    n   2  mean   4.76 s  median   6.30 s  longest   6.30 s
+  kind bookwarden  seen awake 15,   170 s awake in all; walks 0.51 tiles a second; stands still in no move, him >2.5 tiles off,   4% of its awake time; moves begun: bookwarden:slam 1.4/min, bookwarden:barrage 6.7/min; NEVER begun: -
+  kind inkling     seen awake 48,   225 s awake in all; walks 1.19 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: inkling:lash 2.4/min, inkling:melt 8.3/min, inkling:rise 7.2/min; NEVER begun: -
+  blows on him by minion     45 (13 dodged)  landed avg   31.5 =   4% of life+barrier, biggest   36.0 =   5%
+  blows on him by elite       9 (2 dodged)  landed avg   41.0 =   6% of life+barrier, biggest   41.0 =   6%
+  blows on him by normal     91 (28 dodged)  landed avg   26.0 =   4% of life+barrier, biggest   58.0 =   8%

@@ -1,0 +1,11 @@
+floor 10 (floor10v3_n1) ARRIVE level 15 xp 0/7695 gold 0 life 411 barrier 128 armour-cut 0.19 dodge 0.30 | pay on floor 10937 (x1.00 by gap now) = 1.42 levels' worth
+  normal   n 180  life avg      78  blow avg   20.7 (  4% of his life+barrier)  xp avg   23.6  kinds { "drowned": 82, "leech": 43, "firepot": 13, "spawn": 14, "chanter": 13, "dagger": 8, "cultist": 7 }
+  minion   n  36  life avg      55  blow avg   16.4 (  3% of his life+barrier)  xp avg   18.2  kinds { "dagger": 12, "leech": 16, "drowned": 8 }
+  elite    n   9  life avg     188  blow avg   29.0 (  5% of his life+barrier)  xp avg  111.2  kinds { "minifm": 4, "leech": 2, "drowned": 1, "dagger": 2 }
+  champion n   6  life avg    1068  blow avg   67.5 ( 13% of his life+barrier)  xp avg  351.0  kinds { "brute": 6 }
+  boss     n   1  life avg    5520  blow avg   71.5 ( 13% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+floor 10 LEAVE level 15 (+0) xp gained 701; 34 of 232 dead, boss alive, 90 s; gold picked 361, lying 0; gear lying by rarity [2, 0, 0, 0, 0, 0]; words lying 0; orbs 1; his damage 2750 in 29 s engaged = 95 a second
+  kill time normal   n  34  mean   1.01 s  median   0.77 s  longest   3.30 s
+  kind drowned     seen awake 25,   184 s awake in all; walks 0.48 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: drowned:retch 1.6/min, drowned:rise 8.1/min; NEVER begun: drowned:grab
+  kind leech       seen awake  9,    25 s awake in all; walks 2.34 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: leech:latch
+  blows on him by normal     11 (5 dodged)  landed avg    5.5 =   1% of life+barrier, biggest    6.0 =   1%

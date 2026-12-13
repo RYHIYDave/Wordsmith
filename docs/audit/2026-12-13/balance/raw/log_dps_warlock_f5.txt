@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 5 (floor5v4_n1) ARRIVE level 8 xp 0/2655 gold 0 life 264 barrier 144 armour-cut 0.17 dodge 0.21 | pay on floor 4672 (x1.00 by gap now) = 1.76 levels' worth
+AUDITCURVE   normal   n 205  life avg      49  blow avg   14.6 (  4% of his life+barrier)  xp avg   12.6  kinds { "skeleton": 31, "dagger": 69, "cultist": 87, "brute": 6, "bat": 12 }
+AUDITCURVE   minion   n  33  life avg      41  blow avg   14.0 (  3% of his life+barrier)  xp avg   11.4  kinds { "dagger": 28, "shade": 5 }
+AUDITCURVE   elite    n  10  life avg     186  blow avg   22.8 (  6% of his life+barrier)  xp avg   74.4  kinds { "minifm": 7, "shade": 1, "keyblade": 1, "keyflame": 1 }
+AUDITCURVE   champion n   2  life avg     764  blow avg   55.9 ( 14% of his life+barrier)  xp avg  163.5  kinds { "brute": 2 }
+AUDITCURVE   boss     n   1  life avg    1785  blow avg   54.0 ( 13% of his life+barrier)  xp avg  640.0  kinds { "fleshmancer": 1 }
+AUTORUN   struck in vain on floor 5 at (126.2156, 38.76414) at Mini Fleshmancer at (126.5, 36.5) (423.0 of 423.0)
+AUTORUN   time up on floor 5, he at (127.4216, 29.59446) going for Brute at (126.5, 13.5) (a monster), 16.1 away, in sight false, life 764.0; the way [(127.5, 28.5), (127.5, 27.5), (127.5, 26.5), (126.5, 25.5)]
+AUDITCURVE floor 5 LEAVE level 8 (+0) xp gained 882; 73 of 251 dead, boss alive, 90 s; gold picked 255, lying 145; gear lying by rarity [0, 1, 0, 0, 0, 0]; words lying 0; orbs 1; his damage 3535 in 62 s engaged = 57 a second
+AUDITCURVE   kill time normal   n  73  mean   4.80 s  median   3.43 s  longest  15.00 s
+AUDITCURVE   kind cultist     seen awake 30,   552 s awake in all; walks 0.03 tiles a second; stands still in no move, him >2.5 tiles off,  78% of its awake time; moves begun: sigil 6.1/min; NEVER begun: -
+AUDITCURVE   kind dagger      seen awake 27,   139 s awake in all; walks 1.97 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: frenzy 15.6/min; NEVER begun: -
+AUDITCURVE   kind skeleton    seen awake 19,   101 s awake in all; walks 1.25 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: none; NEVER begun: -
+AUDITCURVE   blows on him by normal    417 (82 dodged)  landed avg    4.8 =   1% of life+barrier, biggest   16.0 =   4%
+AUTORUN warlock floor 5 LOOK: 73 of 251 monsters, boss alive, 1 stalls, 90 s; the way on not looked for
+AUTORUN warlock: 5 floors, 1 to look at
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

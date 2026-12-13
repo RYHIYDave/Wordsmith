@@ -1,0 +1,37 @@
+THE PROFILE RUN: physician (floor 14), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  38 s (his life 11551); falls 0, flasks 2, evades 0; moves begun 20.7 a minute (2 chained on), to dodge 14.3 a minute; landed 14.3 moves a minute (9 blows); his words: frenzied, poison
+  ON    careless brawler  won in  35 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 20.5 a minute (1 chained on), to dodge 15.3 a minute; landed  5.1 moves a minute (3 blows); his words: poison, pulling
+  ON    careless mage     won in  42 s (his life 15016); falls 0, flasks 0, evades 0; moves begun 21.5 a minute (2 chained on), to dodge 15.8 a minute; landed 11.5 moves a minute (8 blows); his words: hexing, power
+  ON    careless ranger   won in  56 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 21.3 a minute (2 chained on), to dodge 17.0 a minute; landed 13.9 moves a minute (13 blows); his words: leech, guarding
+  ON    careless warlock  won in  45 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 21.1 a minute (2 chained on), to dodge 15.8 a minute; landed  9.2 moves a minute (7 blows); his words: fleeting, pulling
+  ON    careless tinkerer won in  73 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 21.4 a minute (3 chained on), to dodge 16.5 a minute; landed 14.0 moves a minute (17 blows); his words: precise, volatile
+  ON    good     warrior  won in  47 s (his life 11551); falls 0, flasks 0, evades 7; moves begun 20.4 a minute (2 chained on), to dodge 15.3 a minute; landed  7.6 moves a minute (6 blows); his words: guarding, pulling
+  ON    good     brawler  won in  62 s (his life 15016); falls 0, flasks 0, evades 0; moves begun 20.3 a minute (2 chained on), to dodge 15.5 a minute; landed  7.7 moves a minute (8 blows); his words: power, splitting
+  ON    good     mage     won in  38 s (his life 11551); falls 0, flasks 0, evades 5; moves begun 20.5 a minute (2 chained on), to dodge 14.2 a minute; landed  0.0 moves a minute (0 blows); his words: frenzied, heavy
+  ON    good     ranger   won in  56 s (his life 11551); falls 0, flasks 0, evades 9; moves begun 20.2 a minute (2 chained on), to dodge 17.0 a minute; landed  0.0 moves a minute (0 blows); his words: twin, leech
+  ON    good     warlock  won in  57 s (his life 11551); falls 0, flasks 0, evades 8; moves begun 20.9 a minute (2 chained on), to dodge 16.7 a minute; landed  1.0 moves a minute (1 blows); his words: fleeting, guarding
+  ON    good     tinkerer won in  70 s (his life 11551); falls 0, flasks 0, evades 10; moves begun 20.4 a minute (3 chained on), to dodge 17.0 a minute; landed  0.9 moves a minute (1 blows); his words: vast, fleeting
+
+=== physician (swarm-caller), floor 14: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        20.8                     
+moves to dodge a minute (good)         -                        16.0                     25
+warnings, s                            -                        0.70-0.75                0.7-0.8
+  each warning, s                      -                        physician:rap 0.71, physician:operate 0.70, physician:draw 0.75 
+good: hits taken a minute              -                        2.9                      3.7
+good: flasks                           -                        0.0                      1-2
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        55                       60
+careless: falls                        -                        0.0                      3-3
+careless: flasks                       -                        0.3                      
+careless: fight, s                     -                        48                       
+  each move begun, a minute            -                        physician:rap 7.0, physician:diagnose 2.5, physician:operate 2.4, physician:rounds 2.2, physician:draw 6.7 
+  each blow landed, mean, times        -                        physician:rap #1 16% x30, physician:operate #1 31% x12, physician:draw #1 12% x31 
+  good: each move landed, a minute     -                        physician:rap 1.1, physician:draw 1.4, physician:operate 0.4 
+basic blow, % of a hero                -                        16%                      13%
+heaviest blow, %                       -                        31% (physician:operate #1) 26%
+worst move or chain, top of roll       -                        45% (physician:diagnose then physician:operate, mage) 80% at most
+worst one harder blow, top of roll     -                        45% (physician:operate #1) 60% at most
+his life                               -                        11551                    
+
+it took 6.5 minutes

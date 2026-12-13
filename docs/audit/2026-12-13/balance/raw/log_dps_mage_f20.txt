@@ -1,0 +1,34 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 20 (floor20) ARRIVE level 21 xp 0/14121 gold 0 life 402 barrier 386 armour-cut 0.31 dodge 0.18 | pay on floor 26418 (x1.26 by gap now) = 2.36 levels' worth
+AUDITCURVE   normal   n  99  life avg     311  blow avg   75.3 ( 10% of his life+barrier)  xp avg   91.3  kinds { "hshape": 63, "rshade": 11, "order": 8, "rshadow": 17 }
+AUDITCURVE   minion   n  19  life avg     466  blow avg   94.7 ( 12% of his life+barrier)  xp avg  128.7  kinds { "rshadow": 14, "rshade": 5 }
+AUDITCURVE   elite    n   3  life avg    1331  blow avg  129.3 ( 16% of his life+barrier)  xp avg  490.7  kinds { "rshadow": 2, "rshade": 1 }
+AUDITCURVE   champion n   7  life avg    2754  blow avg  129.5 ( 16% of his life+barrier)  xp avg  897.0  kinds { "rshadow": 7 }
+AUDITCURVE   boss     n   1  life avg   16099  blow avg  168.3 ( 21% of his life+barrier)  xp avg 7188.0  kinds { "moth": 1 }
+AUTORUN   stall on floor 20 at (33.99998, 11.34948) going for the tower's stair at (34.0, 10.0)
+AUTORUN     aim (34.0, 10.0), the way [(33.5, 11.5)], auto_dir (0.894431, -0.447206), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 414.0
+AUTORUN   the tower's stair done on floor 20 at (34.0, 10.0)
+AUTORUN   time up on floor 20, he at (89.6, 54.48107) going for The Moth at (87.5, 48.5) (a monster), 6.3 away, in sight true, life 16099.0; the way [(89.5, 54.5), (89.5, 53.5), (89.5, 52.5), (89.5, 51.5)]
+AUTORUN   the gear screen opened on its own 2 times on floor 20 (a word come by, none at work)
+AUDITCURVE floor 20 LEAVE level 22 (+1) xp gained 23760; 128 of 129 dead, boss alive, 90 s; gold picked 5145, lying 1563; gear lying by rarity [3, 9, 1, 0, 0, 0]; words lying 1; orbs 5; his damage 64815 in 61 s engaged = 1068 a second
+AUDITCURVE   kill time normal   n 128  mean   0.68 s  median   0.60 s  longest   3.70 s
+AUDITCURVE   kill time minion   n  19  mean   0.81 s  median   0.83 s  longest   1.57 s
+AUDITCURVE   kill time elite    n   3  mean   2.92 s  median   3.00 s  longest   3.53 s
+AUDITCURVE   kill time champion n   7  mean   7.20 s  median   5.53 s  longest  12.93 s
+AUDITCURVE   kind rshade      seen awake 17,    51 s awake in all; walks 1.02 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: rshade:breath 17.7/min; NEVER begun: -
+AUDITCURVE   kind rshadow     seen awake 40,   141 s awake in all; walks 1.34 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: rshadow:lash 3.8/min, rshadow:thrust 3.8/min, rshadow:comb 0.9/min, rshadow:charge 0.4/min, rshadow:masks 0.9/min, rshadow:blinkIn 1.3/min, rshadow:weight 1.7/min, rshadow:blinkOut 0.9/min; NEVER begun: rshadow:snare
+AUDITCURVE   kind hshape      seen awake 92,   179 s awake in all; walks 1.75 tiles a second; stands still in no move, him >2.5 tiles off,   8% of its awake time; moves begun: hshape:glideL 2.7/min, hshape:glideR 25.5/min, hshape:glideLF 1.3/min, hshape:glideRF 4.0/min; NEVER begun: hshape:grip, hshape:swoopL, hshape:swoopR
+AUDITCURVE   kind order       seen awake  8,    14 s awake in all; walks 1.81 tiles a second; stands still in no move, him >2.5 tiles off,   4% of its awake time; moves begun: order:knife 35.4/min; NEVER begun: order:palm, order:rush
+AUDITCURVE   kind moth        seen awake  1,     5 s awake in all; walks 0.46 tiles a second; stands still in no move, him >2.5 tiles off,  82% of its awake time; moves begun: none; NEVER begun: moth:buffet, moth:dust, moth:swarm, moth:eyes, moth:beat, moth:land
+AUDITCURVE   blows on him by normal      7 (1 dodged)  landed avg   52.2 =   7% of life+barrier, biggest   66.0 =   8%
+AUDITCURVE   blows on him by other      20 (3 dodged)  landed avg   24.5 =   3% of life+barrier, biggest  233.0 =  29%
+AUDITCURVE   blows on him by elite       3 (1 dodged)  landed avg   72.5 =   9% of life+barrier, biggest   85.0 =  11%
+AUDITCURVE   blows on him by minion      7 (2 dodged)  landed avg   55.6 =   7% of life+barrier, biggest   64.0 =   8%
+AUDITCURVE   blows on him by champion    5 (2 dodged)  landed avg  110.3 =  14% of life+barrier, biggest  156.0 =  20%
+AUTORUN mage floor 20 LOOK: 128 of 129 monsters, boss alive, 1 stalls, 90 s; the way on not looked for
+AUTORUN mage: 5 floors, 1 to look at
+WARNING: 37 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

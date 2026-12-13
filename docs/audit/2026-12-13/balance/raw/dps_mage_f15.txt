@@ -1,0 +1,17 @@
+floor 15 (floor15) ARRIVE level 20 xp 0/12915 gold 0 life 381 barrier 332 armour-cut 0.30 dodge 0.18 | pay on floor 18175 (x1.00 by gap now) = 1.41 levels' worth
+  normal   n 203  life avg     164  blow avg   39.0 (  5% of his life+barrier)  xp avg   45.5  kinds { "inkling": 109, "hushed": 19, "bookwarden": 68, "scribe": 7 }
+  minion   n  45  life avg     111  blow avg   31.1 (  4% of his life+barrier)  xp avg   36.1  kinds { "inkling": 29, "bookwarden": 6, "scribe": 10 }
+  elite    n   6  life avg     351  blow avg   45.2 (  6% of his life+barrier)  xp avg  147.0  kinds { "inkling": 4, "bookwarden": 1, "scribe": 1 }
+  champion n   5  life avg    1416  blow avg   76.5 ( 11% of his life+barrier)  xp avg  432.0  kinds { "bookwarden": 5 }
+  boss     n   1  life avg   10692  blow avg  104.0 ( 15% of his life+barrier)  xp avg 4275.0  kinds { "censor": 1 }
+floor 15 LEAVE level 20 (+0) xp gained 5065; 128 of 260 dead, boss alive, 90 s; gold picked 2088, lying 1605; gear lying by rarity [3, 2, 2, 0, 0, 0]; words lying 1; orbs 3; his damage 16236 in 51 s engaged = 321 a second
+  kill time normal   n 101  mean   0.37 s  median   0.00 s  longest   3.20 s
+  kill time minion   n  24  mean   0.04 s  median   0.00 s  longest   1.00 s
+  kill time elite    n   3  mean   2.20 s  median   2.03 s  longest   4.50 s
+  kind inkling     seen awake 82,   216 s awake in all; walks 1.24 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: inkling:melt 5.8/min, inkling:rise 4.4/min; NEVER begun: inkling:lash
+  kind bookwarden  seen awake 25,    79 s awake in all; walks 0.62 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: bookwarden:slam 0.8/min, bookwarden:barrage 10.6/min; NEVER begun: -
+  kind scribe      seen awake 18,    36 s awake in all; walks 0.65 tiles a second; stands still in no move, him >2.5 tiles off,   8% of its awake time; moves begun: scribe:flick 28.5/min; NEVER begun: -
+  kind hushed      seen awake  9,    16 s awake in all; walks 0.85 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: none; NEVER begun: hushed:grab
+  blows on him by normal     47 (6 dodged)  landed avg   28.6 =   4% of life+barrier, biggest   39.0 =   5%
+  blows on him by minion      3 (0 dodged)  landed avg   19.7 =   3% of life+barrier, biggest   22.0 =   3%
+  blows on him by elite       1 (0 dodged)  landed avg   22.0 =   3% of life+barrier, biggest   22.0 =   3%

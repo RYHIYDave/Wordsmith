@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: stag (floor 9), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+AUDITBOSS on careless warrior stag: fight 45 s (he fell), boss in no move 19% of it, moves begun 23 (one every 1.9 s, median gap 1.3 s, longest 3.1 s); harms landed 17, on a FULL barrier 1 (6%), reaching life 17 (100%); gap between harms median 2.4 s, 1 of 16 gaps over 5 s (barrier full again); barrier full 11% of the fight
+BOSSPROFILE   ON    careless warrior  won in  45 s (his life 7245); falls 1, flasks 3, evades 0; moves begun 30.9 a minute (3 chained on), to dodge 25.5 a minute; landed 21.5 moves a minute (16 blows); his words: fleeting, lasting
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on careless brawler stag: fight 47 s (he fell), boss in no move 19% of it, moves begun 26 (one every 1.8 s, median gap 1.3 s, longest 3.1 s); harms landed 53, on a FULL barrier 2 (4%), reaching life 52 (98%); gap between harms median 0.5 s, 1 of 52 gaps over 5 s (barrier full again); barrier full 13% of the fight
+BOSSPROFILE   ON    careless brawler  won in  47 s (his life 7245); falls 1, flasks 3, evades 0; moves begun 33.3 a minute (0 chained on), to dodge 26.9 a minute; landed 12.8 moves a minute (10 blows); his words: frenzied, fire
+AUDITBOSS on careless mage stag: fight 43 s (he fell), boss in no move 24% of it, moves begun 22 (one every 2.0 s, median gap 1.3 s, longest 3.1 s); harms landed 9, on a FULL barrier 3 (33%), reaching life 6 (67%); gap between harms median 4.8 s, 3 of 8 gaps over 5 s (barrier full again); barrier full 24% of the fight
+BOSSPROFILE   ON    careless mage     won in  43 s (his life 7245); falls 2, flasks 1, evades 0; moves begun 30.7 a minute (0 chained on), to dodge 26.5 a minute; landed 15.3 moves a minute (11 blows); his words: lightning, fleeting

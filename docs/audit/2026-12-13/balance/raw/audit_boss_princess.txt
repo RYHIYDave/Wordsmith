@@ -1,0 +1,51 @@
+on careless warrior princess: fight 34 s (he fell), boss in no move 13% of it, moves begun 26 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 9, on a FULL barrier 2 (22%), reaching life 7 (78%); gap between harms median 1.5 s, 1 of 8 gaps over 5 s (barrier full again); barrier full 34% of the fight
+on careless brawler princess: fight 43 s (he fell), boss in no move 11% of it, moves begun 34 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 9, on a FULL barrier 2 (22%), reaching life 9 (100%); gap between harms median 2.1 s, 1 of 8 gaps over 5 s (barrier full again); barrier full 48% of the fight
+on careless mage princess: fight 28 s (he fell), boss in no move 15% of it, moves begun 21 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 17, on a FULL barrier 2 (12%), reaching life 11 (65%); gap between harms median 0.8 s, 1 of 16 gaps over 5 s (barrier full again); barrier full 35% of the fight
+on careless ranger princess: fight 41 s (he fell), boss in no move 12% of it, moves begun 32 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 11, on a FULL barrier 2 (18%), reaching life 11 (100%); gap between harms median 1.8 s, 1 of 10 gaps over 5 s (barrier full again); barrier full 35% of the fight
+on careless warlock princess: fight 47 s (he fell), boss in no move 10% of it, moves begun 36 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 9, on a FULL barrier 2 (22%), reaching life 8 (89%); gap between harms median 2.8 s, 1 of 8 gaps over 5 s (barrier full again); barrier full 43% of the fight
+on careless tinkerer princess: fight 70 s (he fell), boss in no move 10% of it, moves begun 54 (one every 1.3 s, median gap 1.1 s, longest 1.8 s); harms landed 26, on a FULL barrier 3 (12%), reaching life 20 (77%); gap between harms median 1.7 s, 2 of 25 gaps over 5 s (barrier full again); barrier full 27% of the fight
+on good warrior princess: fight 33 s (he fell), boss in no move 15% of it, moves begun 24 (one every 1.4 s, median gap 1.1 s, longest 1.7 s); harms landed 2, on a FULL barrier 1 (50%), reaching life 2 (100%); gap between harms median 1.4 s, 0 of 1 gaps over 5 s (barrier full again); barrier full 81% of the fight
+on good brawler princess: fight 71 s (he fell), boss in no move 9% of it, moves begun 54 (one every 1.3 s, median gap 1.1 s, longest 1.8 s); harms landed 8, on a FULL barrier 3 (38%), reaching life 8 (100%); gap between harms median 2.6 s, 2 of 7 gaps over 5 s (barrier full again); barrier full 70% of the fight
+on good mage princess: fight 26 s (he fell), boss in no move 16% of it, moves begun 20 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 82% of the fight
+on good ranger princess: fight 52 s (he fell), boss in no move 11% of it, moves begun 40 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 3, on a FULL barrier 3 (100%), reaching life 3 (100%); gap between harms median 23.8 s, 2 of 2 gaps over 5 s (barrier full again); barrier full 71% of the fight
+on good warlock princess: fight 37 s (he fell), boss in no move 13% of it, moves begun 28 (one every 1.3 s, median gap 1.1 s, longest 1.7 s); harms landed 4, on a FULL barrier 3 (75%), reaching life 0 (0%); gap between harms median 4.3 s, 1 of 3 gaps over 5 s (barrier full again); barrier full 61% of the fight
+on good tinkerer princess: fight 79 s (he fell), boss in no move 9% of it, moves begun 60 (one every 1.3 s, median gap 1.1 s, longest 1.8 s); harms landed 9, on a FULL barrier 6 (67%), reaching life 0 (0%); gap between harms median 9.1 s, 5 of 8 gaps over 5 s (barrier full again); barrier full 61% of the fight
+
+THE PROFILE RUN: princess (floor 16), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  34 s (his life 8736); falls 0, flasks 1, evades 0; moves begun 46.1 a minute (1 chained on), to dodge 21.3 a minute; landed 15.9 moves a minute (9 blows); his words: piercing, pulling
+  ON    careless brawler  won in  43 s (his life 8736); falls 0, flasks 2, evades 0; moves begun 47.0 a minute (1 chained on), to dodge 19.3 a minute; landed 12.4 moves a minute (9 blows); his words: piercing, leech
+  ON    careless mage     won in  28 s (his life 8736); falls 1, flasks 3, evades 0; moves begun 44.5 a minute (0 chained on), to dodge 23.3 a minute; landed 19.1 moves a minute (9 blows); his words: frenzied, twin
+  ON    careless ranger   won in  41 s (his life 8736); falls 1, flasks 2, evades 0; moves begun 46.8 a minute (1 chained on), to dodge 21.9 a minute; landed 17.5 moves a minute (12 blows); his words: swift, pulling
+  ON    careless warlock  won in  47 s (his life 11357); falls 4, flasks 1, evades 0; moves begun 45.6 a minute (1 chained on), to dodge 20.3 a minute; landed 15.2 moves a minute (12 blows); his words: power, lightning
+  ON    careless tinkerer won in  70 s (his life 8736); falls 2, flasks 3, evades 0; moves begun 46.5 a minute (0 chained on), to dodge 29.2 a minute; landed 24.1 moves a minute (28 blows); his words: binding, volatile
+  ON    good     warrior  won in  33 s (his life 8736); falls 0, flasks 1, evades 5; moves begun 43.5 a minute (0 chained on), to dodge 25.4 a minute; landed  3.6 moves a minute (2 blows); his words: lightning, hexing
+  ON    good     brawler  won in  71 s (his life 11357); falls 0, flasks 0, evades 0; moves begun 45.5 a minute (0 chained on), to dodge 28.6 a minute; landed  6.7 moves a minute (8 blows); his words: frost, power
+  ON    good     mage     won in  26 s (his life 8736); falls 0, flasks 0, evades 3; moves begun 45.5 a minute (1 chained on), to dodge 22.7 a minute; landed  2.3 moves a minute (1 blows); his words: vast, lightning
+  ON    good     ranger   won in  52 s (his life 8736); falls 0, flasks 0, evades 7; moves begun 46.5 a minute (1 chained on), to dodge 23.2 a minute; landed  3.5 moves a minute (3 blows); his words: binding, precise
+  ON    good     warlock  won in  37 s (his life 8736); falls 0, flasks 0, evades 5; moves begun 44.9 a minute (1 chained on), to dodge 24.1 a minute; landed  6.4 moves a minute (4 blows); his words: precise, frost
+  ON    good     tinkerer won in  79 s (his life 8736); falls 0, flasks 0, evades 13; moves begun 45.8 a minute (0 chained on), to dodge 29.7 a minute; landed  6.9 moves a minute (9 blows); his words: pulling, plundering
+
+=== princess (quick), floor 16: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        45.7                     
+moves to dodge a minute (good)         -                        25.6                     44
+warnings, s                            -                        0.51-0.60                0.5-0.6
+  each warning, s                      -                        princess:lash 0.55, princess:eleven 0.59, princess:snare 0.51, princess:vow 0.59, princess:leap 0.60 
+good: hits taken a minute              -                        4.9                      5.5
+good: flasks                           -                        0.2                      2-2
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        50                       50
+careless: falls                        -                        1.3                      3-4
+careless: flasks                       -                        2.0                      
+careless: fight, s                     -                        44                       
+  each move begun, a minute            -                        princess:lash 6.4, princess:snare 2.7, princess:vow 1.8, princess:eleven 2.7, princess:ride 2.2, princess:leap 27.7, princess:unride 2.2 
+  each blow landed, mean, times        -                        princess:lash #1 22% x29, princess:snare #1 18% x15, princess:vow #1 27% x12, princess:eleven #1 14% x12, princess:leap #1 20% x38 
+  good: each move landed, a minute     -                        princess:vow 1.2, princess:lash 2.0, princess:snare 1.0, princess:eleven 0.4, princess:leap 0.8 
+basic blow, % of a hero                -                        22%                      22%
+heaviest blow, %                       -                        27% (princess:vow #1)    38%
+worst move or chain, top of roll       -                        68% (princess:vow, warlock) FELL 80% at most
+worst one harder blow, top of roll     -                        68% (princess:vow #1)    60% at most
+his life                               -                        8736                     
+RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+
+it took 4.0 minutes

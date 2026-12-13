@@ -1,0 +1,37 @@
+THE PROFILE RUN: prince (floor 17), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  20 s (his life 5128); falls 0, flasks 3, evades 0; moves begun 42.4 a minute (0 chained on), to dodge 51.5 a minute; landed 48.5 moves a minute (16 blows); his words: piercing, pulling
+  ON    careless brawler  won in  18 s (his life 5128); falls 0, flasks 2, evades 0; moves begun 41.1 a minute (0 chained on), to dodge 58.2 a minute; landed 30.8 moves a minute (11 blows); his words: binding, heavy
+  ON    careless mage     won in  16 s (his life 5128); falls 0, flasks 0, evades 0; moves begun 41.3 a minute (0 chained on), to dodge 56.4 a minute; landed 26.3 moves a minute (7 blows); his words: frost, volatile
+  ON    careless ranger   won in  29 s (his life 5128); falls 1, flasks 3, evades 0; moves begun 47.2 a minute (0 chained on), to dodge 67.8 a minute; landed 34.9 moves a minute (17 blows); his words: piercing, precise
+  ON    careless warlock  won in  22 s (his life 5128); falls 0, flasks 3, evades 0; moves begun 49.2 a minute (0 chained on), to dodge 51.9 a minute; landed 43.7 moves a minute (16 blows); his words: swift, binding
+  ON    careless tinkerer won in  93 s (his life 5128); falls 7, flasks 3, evades 0; moves begun 51.4 a minute (0 chained on), to dodge 59.1 a minute; landed 42.4 moves a minute (68 blows); his words: stilling, culling
+  ON    good     warrior  won in  45 s (his life 6667); falls 0, flasks 1, evades 8; moves begun 48.2 a minute (0 chained on), to dodge 52.3 a minute; landed  9.4 moves a minute (7 blows); his words: frost, power
+  ON    good     brawler  won in  64 s (his life 5128); falls 0, flasks 1, evades 0; moves begun 47.7 a minute (0 chained on), to dodge 54.3 a minute; landed 11.2 moves a minute (16 blows); his words: heavy, stilling
+  ON    good     mage     won in  30 s (his life 5128); falls 0, flasks 0, evades 3; moves begun 28.2 a minute (0 chained on), to dodge 36.3 a minute; landed  2.0 moves a minute (2 blows); his words: frost, twin
+  ON    good     ranger   won in  68 s (his life 5128); falls 0, flasks 1, evades 11; moves begun 48.4 a minute (0 chained on), to dodge 51.9 a minute; landed  6.2 moves a minute (7 blows); his words: leech, hexing
+  ON    good     warlock  won in  43 s (his life 5128); falls 0, flasks 0, evades 7; moves begun 44.7 a minute (0 chained on), to dodge 53.1 a minute; landed  4.2 moves a minute (3 blows); his words: lasting, lightning
+  ON    good     tinkerer won in 132 s (his life 5128); falls 0, flasks 0, evades 22; moves begun 45.9 a minute (0 chained on), to dodge 58.6 a minute; landed  5.9 moves a minute (14 blows); his words: heavy, leech
+
+=== prince (quick), floor 17: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        44.6                     
+moves to dodge a minute (good)         -                        51.1                     44
+warnings, s                            -                        0.54-2.38                0.5-0.6
+  each warning, s                      -                        prince:thrust 0.54, prince:dance 0.60, prince:midnight 2.38, prince:masks 0.59 
+good: hits taken a minute              -                        6.5                      5.5
+good: flasks                           -                        0.5                      2-2
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        64                       50
+careless: falls                        -                        1.3                      3-4
+careless: flasks                       -                        2.3                      
+careless: fight, s                     -                        33                       
+  each move begun, a minute            -                        prince:thrust 5.4, prince:dart 16.2, prince:dance 7.6, prince:waltz 7.2, prince:midnight 3.2, prince:masks 6.6 
+  each blow landed, mean, times        -                        prince:thrust #1 23% x22, prince:dance #1 24% x34, prince:midnight #1 9% x89, prince:masks #1 11% x29, prince:masks #2 8% x6, prince:masks #3 8% x2, prince:midnight #2 8% x2 
+  good: each move landed, a minute     -                        prince:dance 2.7, prince:thrust 1.1, prince:masks 1.9, prince:midnight 1.1 
+basic blow, % of a hero                -                        23%                      22%
+heaviest blow, %                       -                        24% (prince:dance #1)    38%
+worst move or chain, top of roll       -                        48% (prince:waltz, ranger) 80% at most
+worst one harder blow, top of roll     -                        44% (prince:dance #1)    60% at most
+his life                               -                        5128                     
+
+it took 4.0 minutes

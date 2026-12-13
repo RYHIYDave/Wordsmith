@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 5 (floor5v4) ARRIVE level 8 xp 0/2655 gold 0 life 255 barrier 79 armour-cut 0.17 dodge 0.27 | pay on floor 4887 (x1.00 by gap now) = 1.84 levels' worth
+AUDITCURVE   normal   n 172  life avg      47  blow avg   13.9 (  4% of his life+barrier)  xp avg   11.5  kinds { "cultist": 38, "dagger": 94, "skeleton": 21, "shade": 5, "boneward": 6, "bat": 8 }
+AUDITCURVE   minion   n  76  life avg      46  blow avg   15.2 (  5% of his life+barrier)  xp avg   11.5  kinds { "dagger": 57, "skeleton": 5, "cultist": 13, "golem": 1 }
+AUDITCURVE   elite    n  17  life avg     206  blow avg   26.2 (  8% of his life+barrier)  xp avg   72.7  kinds { "minifm": 11, "champion": 1, "priest": 2, "golem": 1, "keyblade": 1, "keyflame": 1 }
+AUDITCURVE   champion n   1  life avg     588  blow avg   39.9 ( 12% of his life+barrier)  xp avg  152.4  kinds { "brute": 1 }
+AUDITCURVE   boss     n   1  life avg    1785  blow avg   54.0 ( 16% of his life+barrier)  xp avg  640.0  kinds { "fleshmancer": 1 }
+AUTORUN   time up on floor 5, he at (64.80148, 183.8196) going for Cave Bat at (94.5, 148.5) (a monster), 46.1 away, in sight false, life 22.0; the way [(65.5, 183.5), (66.5, 182.5), (67.5, 181.5), (68.5, 180.5)]
+AUDITCURVE floor 5 LEAVE level 8 (+0) xp gained 940; 68 of 267 dead, boss alive, 90 s; gold picked 415, lying 70; gear lying by rarity [3, 0, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 4142 in 56 s engaged = 74 a second
+AUDITCURVE   kill time normal   n  63  mean   0.99 s  median   0.84 s  longest   3.61 s
+AUDITCURVE   kill time minion   n   5  mean   0.65 s  median   0.80 s  longest   0.90 s
+AUDITCURVE   kill time elite    n   1  mean   5.01 s  median   5.01 s  longest   5.01 s
+AUDITCURVE   kill time champion n   1  mean   9.15 s  median   9.15 s  longest   9.15 s
+AUDITCURVE   kind shade       seen awake  5,    10 s awake in all; walks 2.99 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: -
+AUDITCURVE   kind cultist     seen awake 15,    86 s awake in all; walks 0.56 tiles a second; stands still in no move, him >2.5 tiles off,  26% of its awake time; moves begun: sigil 16.8/min; NEVER begun: -
+AUDITCURVE   kind skeleton    seen awake 23,    79 s awake in all; walks 1.94 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: -
+AUDITCURVE   kind dagger      seen awake 25,    74 s awake in all; walks 2.04 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: frenzy 18.7/min; NEVER begun: -
+AUDITCURVE   kind minifm      seen awake  1,     9 s awake in all; walks 0.74 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: minifire 6.4/min, miniRaise 6.4/min; NEVER begun: -
+AUDITCURVE   kind brute       seen awake  1,    11 s awake in all; walks 0.83 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: swing 5.5/min, slam 5.5/min, charge 11.1/min; NEVER begun: -
+AUDITCURVE   blows on him by normal    100 (31 dodged)  landed avg    6.2 =   2% of life+barrier, biggest   14.0 =   4%
+AUDITCURVE   blows on him by minion      2 (0 dodged)  landed avg    6.5 =   2% of life+barrier, biggest    7.0 =   2%
+AUDITCURVE   blows on him by other       2 (1 dodged)  landed avg    5.0 =   1% of life+barrier, biggest    5.0 =   1%
+AUDITCURVE   blows on him by champion    3 (1 dodged)  landed avg   38.0 =  11% of life+barrier, biggest   41.0 =  12%
+AUTORUN ranger floor 5 LOOK: 68 of 267 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN ranger: 5 floors, 1 to look at
+WARNING: 41 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,25 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 15 (floor15) ARRIVE level 20 xp 0/12915 gold 0 life 546 barrier 324 armour-cut 0.19 dodge 0.23 | pay on floor 20555 (x1.00 by gap now) = 1.59 levels' worth
+AUDITCURVE   normal   n 204  life avg     182  blow avg   42.2 (  5% of his life+barrier)  xp avg   49.8  kinds { "bookwarden": 90, "inkling": 88, "hushed": 19, "scribe": 7 }
+AUDITCURVE   minion   n  45  life avg     174  blow avg   41.9 (  5% of his life+barrier)  xp avg   52.9  kinds { "bookwarden": 20, "scribe": 19, "inkling": 6 }
+AUDITCURVE   elite    n   7  life avg     597  blow avg   64.9 (  7% of his life+barrier)  xp avg  226.3  kinds { "bookwarden": 4, "scribe": 2, "inkling": 1 }
+AUDITCURVE   champion n   5  life avg    1416  blow avg   76.5 (  9% of his life+barrier)  xp avg  432.0  kinds { "bookwarden": 5 }
+AUDITCURVE   boss     n   1  life avg   10692  blow avg  104.0 ( 12% of his life+barrier)  xp avg 4275.0  kinds { "censor": 1 }
+AUTORUN   time up on floor 15, he at (81.87443, 166.9535) going for Bookwarden at (80.41264, 168.83) (a monster), 2.4 away, in sight true, life 452.0; the way [(81.5, 166.5), (81.5, 167.5)]
+AUDITCURVE floor 15 LEAVE level 20 (+0) xp gained 2736; 37 of 262 dead, boss alive, 90 s; gold picked 1215, lying 75; gear lying by rarity [3, 2, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 10477 in 81 s engaged = 129 a second
+AUDITCURVE   kill time normal   n  21  mean   3.40 s  median   3.90 s  longest   6.80 s
+AUDITCURVE   kill time minion   n  14  mean   7.39 s  median   6.10 s  longest  14.50 s
+AUDITCURVE   kill time elite    n   2  mean  16.27 s  median  25.50 s  longest  25.50 s
+AUDITCURVE   kind bookwarden  seen awake 29,   275 s awake in all; walks 0.39 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: bookwarden:slam 6.3/min, bookwarden:barrage 5.7/min; NEVER begun: -
+AUDITCURVE   kind inkling     seen awake  9,    42 s awake in all; walks 1.19 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: inkling:melt 11.6/min, inkling:rise 8.7/min; NEVER begun: inkling:lash
+AUDITCURVE   blows on him by normal     90 (27 dodged)  landed avg   24.7 =   3% of life+barrier, biggest   28.0 =   3%
+AUDITCURVE   blows on him by minion    140 (31 dodged)  landed avg   26.2 =   3% of life+barrier, biggest   57.0 =   7%
+AUDITCURVE   blows on him by elite      44 (14 dodged)  landed avg   56.3 =   6% of life+barrier, biggest   82.0 =   9%
+AUDITCURVE   blows on him by other       1 (0 dodged)  landed avg   37.0 =   4% of life+barrier, biggest   37.0 =   4%
+AUTORUN warlock floor 15 LOOK: 37 of 262 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN warlock: 5 floors, 1 to look at
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

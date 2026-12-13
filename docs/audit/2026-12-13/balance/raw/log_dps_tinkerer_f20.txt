@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 20 (floor20) ARRIVE level 21 xp 0/14121 gold 0 life 641 barrier 378 armour-cut 0.31 dodge 0.23 | pay on floor 24398 (x1.26 by gap now) = 2.18 levels' worth
+AUDITCURVE   normal   n 125  life avg     281  blow avg   74.5 (  7% of his life+barrier)  xp avg   82.5  kinds { "rshade": 18, "hshape": 90, "rshadow": 17 }
+AUDITCURVE   minion   n   5  life avg     229  blow avg   69.9 (  7% of his life+barrier)  xp avg   69.0  kinds { "rshade": 5 }
+AUDITCURVE   elite    n   1  life avg     688  blow avg   97.9 ( 10% of his life+barrier)  xp avg  276.0  kinds { "rshade": 1 }
+AUDITCURVE   champion n   7  life avg    2754  blow avg  129.5 ( 13% of his life+barrier)  xp avg  897.0  kinds { "rshadow": 7 }
+AUDITCURVE   boss     n   1  life avg   20929  blow avg  235.7 ( 23% of his life+barrier)  xp avg 7188.0  kinds { "moth": 1 }
+AUTORUN   time up on floor 20, he at (31.00718, 47.34922) going for Hush at (29.20287, 48.79932) (a monster), 2.3 away, in sight true, life 109.0; the way [(31.5, 47.5), (30.5, 48.5)]
+AUDITCURVE floor 20 LEAVE level 21 (+0) xp gained 7275; 70 of 139 dead, boss alive, 90 s; gold picked 2105, lying 106; gear lying by rarity [0, 0, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 19759 in 55 s engaged = 362 a second
+AUDITCURVE   kill time normal   n  71  mean   2.88 s  median   1.87 s  longest  13.67 s
+AUDITCURVE   kind rshade      seen awake 18,    53 s awake in all; walks 0.90 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: rshade:breath 20.4/min; NEVER begun: -
+AUDITCURVE   kind hshape      seen awake 46,   472 s awake in all; walks 2.55 tiles a second; stands still in no move, him >2.5 tiles off,   8% of its awake time; moves begun: hshape:grip 0.3/min, hshape:glideL 5.1/min, hshape:glideR 19.4/min, hshape:glideLF 11.6/min, hshape:glideRF 20.2/min, hshape:swoopL 1.7/min, hshape:swoopR 0.5/min; NEVER begun: -
+AUDITCURVE   kind rshadow     seen awake  7,    42 s awake in all; walks 0.97 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: rshadow:lash 4.3/min, rshadow:thrust 1.4/min, rshadow:snare 1.4/min, rshadow:masks 1.4/min, rshadow:weight 2.9/min; NEVER begun: rshadow:comb, rshadow:charge, rshadow:blinkIn, rshadow:blinkOut
+AUDITCURVE   blows on him by normal     32 (6 dodged)  landed avg   52.5 =   5% of life+barrier, biggest   99.0 =  10%
+AUTORUN tinkerer floor 20 LOOK: 70 of 139 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN tinkerer: 5 floors, 1 to look at
+WARNING: 36 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

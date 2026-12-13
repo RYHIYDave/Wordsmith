@@ -1,0 +1,21 @@
+floor 2 (floor2v3_n3) ARRIVE level 2 xp 0/441 gold 0 life 129 barrier 58 armour-cut 0.28 dodge 0.14 | pay on floor 2473 (x1.00 by gap now) = 5.61 levels' worth
+  normal   n 236  life avg      24  blow avg    7.3 (  4% of his life+barrier)  xp avg    6.4  kinds { "skeleton": 98, "bat": 77, "shade": 14, "cultist": 32, "climber": 15 }
+  minion   n  30  life avg      28  blow avg    7.7 (  4% of his life+barrier)  xp avg    6.5  kinds { "shade": 5, "skeleton": 25 }
+  elite    n   7  life avg      93  blow avg   11.8 (  6% of his life+barrier)  xp avg   24.8  kinds { "shade": 2, "champion": 5 }
+  champion n   3  life avg     364  blow avg   29.4 ( 16% of his life+barrier)  xp avg  114.8  kinds { "brute": 3 }
+  boss     n   1  life avg     493  blow avg   29.3 ( 16% of his life+barrier)  xp avg  238.0  kinds { "headsman": 1 }
+floor 2 LEAVE level 3 (+1) xp gained 756; 67 of 277 dead, boss alive, 90 s; gold picked 288, lying 34; gear lying by rarity [4, 0, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 2922 in 54 s engaged = 54 a second
+  kill time normal   n  45  mean   0.56 s  median   0.60 s  longest   1.70 s
+  kill time minion   n  16  mean   0.57 s  median   0.60 s  longest   0.94 s
+  kill time elite    n   4  mean   2.43 s  median   2.07 s  longest   4.24 s
+  kill time champion n   2  mean  11.73 s  median  12.77 s  longest  12.77 s
+  kind skeleton    seen awake 44,   129 s awake in all; walks 1.92 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: -
+  kind climber     seen awake  6,   206 s awake in all; walks 0.11 tiles a second; stands still in no move, him >2.5 tiles off,  91% of its awake time; moves begun: none; NEVER begun: climber:lunge
+  kind champion    seen awake  3,    17 s awake in all; walks 0.94 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: swing 7.2/min, rally 10.8/min; NEVER begun: -
+  kind shade       seen awake  9,    28 s awake in all; walks 2.16 tiles a second; stands still in no move, him >2.5 tiles off,   4% of its awake time; moves begun: none; NEVER begun: -
+  kind cultist     seen awake  5,    16 s awake in all; walks 0.40 tiles a second; stands still in no move, him >2.5 tiles off,   4% of its awake time; moves begun: sigil 19.2/min; NEVER begun: -
+  kind brute       seen awake  2,    27 s awake in all; walks 0.46 tiles a second; stands still in no move, him >2.5 tiles off,   0% of its awake time; moves begun: swing 15.7/min, slam 9.0/min, charge 4.5/min; NEVER begun: -
+  blows on him by normal     25 (1 dodged)  landed avg    5.9 =   3% of life+barrier, biggest    7.0 =   4%
+  blows on him by minion     17 (3 dodged)  landed avg    6.0 =   3% of life+barrier, biggest    7.0 =   4%
+  blows on him by elite       4 (0 dodged)  landed avg   10.0 =   5% of life+barrier, biggest   12.0 =   6%
+  blows on him by champion   10 (1 dodged)  landed avg   18.9 =   9% of life+barrier, biggest   39.0 =  20%

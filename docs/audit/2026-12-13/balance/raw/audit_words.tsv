@@ -1,0 +1,881 @@
+id	kind	of	side	lost	lost8	put
+_none			front	1368	1368	
+_none			behind	1368	1368	
+power	damage		front	3876	3648	in
+power	damage		behind	1684	1684	in
+poison	damage		front	1918	1918	in
+poison	damage		behind	2243	1893	in
+frost	damage		front	5928	5472	in
+frost	damage		behind	1368	1368	in
+fire	damage		front	7890	7176	in
+fire	damage		behind	1788	1620	in
+lightning	damage		front	6249	5793	in
+lightning	damage		behind	1608	1608	in
+swift	shape		front	1368	1368	in
+swift	shape		behind	1368	1368	in
+heavy	shape		front	2144	2144	in
+heavy	shape		behind	1368	1368	in
+twin	shape		front	1455	1455	in
+twin	shape		behind	1818	1818	in
+leech	shape		front	1368	1368	in
+leech	shape		behind	1368	1368	in
+volatile	shape		front	265368	1368	in
+volatile	shape		behind	3968	3318	in
+precise	shape		front	1832	1832	in
+precise	shape		behind	2396	2396	in
+frenzied	shape		front	1490	1490	in
+frenzied	shape		behind	1368	1368	in
+guarding	shape		front	1368	1368	in
+guarding	shape		behind	1368	1368	in
+lasting	shape		front	1368	1368	in
+lasting	shape		behind	1368	1368	in
+fleeting	shape		front	1368	1368	in
+fleeting	shape		behind	1368	1368	in
+vast	shape		front	1160	1160	in
+vast	shape		behind	2178	2088	in
+pulling	shape		front	1368	1368	in
+pulling	shape		behind	1368	1368	in
+splitting	shape		front	3258	2838	in
+splitting	shape		behind	1500	1500	in
+hexing	shape		front	1613	1613	in
+hexing	shape		behind	1368	1368	in
+stilling	shape		front	1368	1368	in
+stilling	shape		behind	1368	1368	in
+binding	shape		front	1368	1368	in
+binding	shape		behind	1368	1368	in
+piercing	shape		front	3363	3048	in
+piercing	shape		behind	3608	3328	in
+bleeding	shape		front	1466	1466	in
+bleeding	shape		behind	1900	1662	in
+reaping	shape		front	1368	1368	in
+reaping	shape		behind	2325	1368	in
+culling	shape		front	1368	1368	in
+culling	shape		behind	1368	1368	in
+surging	shape		front	2334	2196	in
+surging	shape		behind	1472	1368	in
+plundering	shape		front	1368	1368	in
+plundering	shape		behind	1368	1368	in
+mirroring	shape		front	1368	1368	in
+mirroring	shape		behind	1676	1676	in
+eruption	meld	power,fire	front	8336	7332	in
+eruption	meld	power,fire	behind	2318	2038	in
+avalanche	meld	power,frost	front	651	651	in
+avalanche	meld	power,frost	behind	2056	2056	in
+thunder	meld	power,lightning	front	6926	6492	in
+thunder	meld	power,lightning	behind	1819	1819	in
+blight	meld	power,poison	front	3964	3640	in
+blight	meld	power,poison	behind	2669	2375	in
+scald	meld	fire,frost	front	7970	7254	in
+scald	meld	fire,frost	behind	2058	1851	in
+wildfire	meld	fire,lightning	front	6617	6057	in
+wildfire	meld	fire,lightning	behind	2550	1802	in
+fumes	meld	fire,poison	front	8666	7701	in
+fumes	meld	fire,poison	behind	2313	1935	in
+hailstorm	meld	frost,lightning	front	5641	5223	in
+hailstorm	meld	frost,lightning	behind	1539	1539	in
+frostbite	meld	frost,poison	front	6570	5795	in
+frostbite	meld	frost,poison	behind	2815	2127	in
+contagion	meld	lightning,poison	front	6286	5655	in
+contagion	meld	lightning,poison	behind	3377	2487	in
+demolition	meld	power,volatile	front	891698	3480	in
+demolition	meld	power,volatile	behind	9480	6690	in
+powderkeg	meld	fire,volatile	front	739606	6474	in
+powderkeg	meld	fire,volatile	behind	4248	3486	in
+shatter	meld	frost,volatile	front	519434	5016	in
+shatter	meld	frost,volatile	behind	3968	3318	in
+chainreaction	meld	lightning,volatile	front	533641	5223	in
+chainreaction	meld	lightning,volatile	behind	4396	3876	in
+rupture	meld	poison,volatile	front	274135	1793	in
+rupture	meld	poison,volatile	behind	4750	3762	in
+siphon	meld	leech,poison	front	1793	1793	in
+siphon	meld	leech,poison	behind	2033	1767	in
+cauterize	meld	leech,fire	front	7086	6474	in
+cauterize	meld	leech,fire	behind	1648	1536	in
+forking	meld	twin,lightning	front	7023	6423	in
+forking	meld	twin,lightning	behind	2527	2447	in
+shiver	meld	precise,frost	front	6725	6456	in
+shiver	meld	precise,frost	behind	2396	2396	in
+sunder	meld	heavy,power	front	6127	5813	in
+sunder	meld	heavy,power	behind	1678	1678	in
+fervor	meld	frenzied,fire	front	7805	7236	in
+fervor	meld	frenzied,fire	behind	1718	1578	in
+rimeward	meld	guarding,frost	front	5642	5208	in
+rimeward	meld	guarding,frost	behind	1368	1368	in
+implode	meld	pulling,volatile	front	534020	5200	in
+implode	meld	pulling,volatile	behind	7526	5815	in
+power2	rank		front	4242	3992	in
+power2	rank		behind	1813	1813	in
+fire2	rank		front	8776	7947	in
+fire2	rank		behind	1928	1704	in
+frost2	rank		front	6474	5976	in
+frost2	rank		behind	1368	1368	in
+lightning2	rank		front	6975	6477	in
+lightning2	rank		behind	1713	1713	in
+poison2	rank		front	2164	2164	in
+poison2	rank		behind	2593	2103	in
+onslaught	meld	twin,power	front	5424	4881	in
+onslaught	meld	twin,power	behind	2889	2889	in
+viper	meld	twin,poison	front	2086	2086	in
+viper	meld	twin,poison	behind	2540	2217	in
+flashfreeze	meld	twin,frost	front	5880	5400	in
+flashfreeze	meld	twin,frost	behind	1818	1818	in
+rekindle	meld	twin,fire	front	7566	6876	in
+rekindle	meld	twin,fire	behind	2122	1986	in
+flurry	meld	twin,swift	front	2303	2303	in
+flurry	meld	twin,swift	behind	1893	1893	in
+aftershock	meld	twin,heavy	front	5649	5274	in
+aftershock	meld	twin,heavy	behind	1818	1818	in
+bloodlust	meld	leech,power	front	6302	6084	in
+bloodlust	meld	leech,power	behind	1618	1618	in
+coldblood	meld	leech,frost	front	5642	5208	in
+coldblood	meld	leech,frost	behind	1368	1368	in
+conduit	meld	leech,lightning	front	5882	5448	in
+conduit	meld	leech,lightning	behind	1557	1557	in
+secondwind	meld	leech,swift	front	1368	1368	in
+secondwind	meld	leech,swift	behind	1368	1368	in
+marrow	meld	leech,heavy	front	2144	2144	in
+marrow	meld	leech,heavy	behind	1368	1368	in
+quickfuse	meld	volatile,swift	front	265368	1368	in
+quickfuse	meld	volatile,swift	behind	4488	4098	in
+concussion	meld	volatile,heavy	front	266096	2096	in
+concussion	meld	volatile,heavy	behind	3968	3318	in
+duelist	meld	precise,power	front	4447	4312	in
+duelist	meld	precise,power	behind	2810	2810	in
+needle	meld	precise,poison	front	2284	2284	in
+needle	meld	precise,poison	behind	3409	3029	in
+brand	meld	precise,fire	front	8764	8337	in
+brand	meld	precise,fire	behind	2683	2571	in
+seeker	meld	precise,lightning	front	6998	6729	in
+seeker	meld	precise,lightning	behind	2570	2570	in
+quickdraw	meld	precise,swift	front	2864	2864	in
+quickdraw	meld	precise,swift	behind	3252	3252	in
+pressurepoint	meld	precise,heavy	front	3534	3534	in
+pressurepoint	meld	precise,heavy	behind	2653	2653	in
+berserk	meld	frenzied,power	front	4008	3728	in
+berserk	meld	frenzied,power	behind	1618	1618	in
+fever	meld	frenzied,poison	front	1923	1923	in
+fever	meld	frenzied,poison	behind	2033	1767	in
+whiteout	meld	frenzied,frost	front	6138	5580	in
+whiteout	meld	frenzied,frost	behind	1368	1368	in
+overcharge	meld	frenzied,lightning	front	6378	5820	in
+overcharge	meld	frenzied,lightning	behind	1643	1557	in
+blur	meld	frenzied,swift	front	1492	1492	in
+blur	meld	frenzied,swift	behind	1368	1368	in
+juggernaut	meld	frenzied,heavy	front	2268	2268	in
+juggernaut	meld	frenzied,heavy	behind	1368	1368	in
+bulwark	meld	guarding,power	front	4342	4082	in
+bulwark	meld	guarding,power	behind	1658	1658	in
+hemlock	meld	guarding,poison	front	1793	1793	in
+hemlock	meld	guarding,poison	behind	2405	1929	in
+cinderward	meld	guarding,fire	front	7420	6756	in
+cinderward	meld	guarding,fire	behind	1738	1578	in
+static	meld	guarding,lightning	front	5882	5448	in
+static	meld	guarding,lightning	behind	3597	2237	in
+windward	meld	guarding,swift	front	1368	1368	in
+windward	meld	guarding,swift	behind	1368	1368	in
+fortress	meld	guarding,heavy	front	2144	2144	in
+fortress	meld	guarding,heavy	behind	1827	1674	in
+momentum	meld	lasting,power	front	5912	5368	in
+momentum	meld	lasting,power	behind	1612	1612	in
+canker	meld	lasting,poison	front	1889	1841	in
+canker	meld	lasting,poison	behind	2090	1767	in
+permafrost	meld	lasting,frost	front	5434	5016	in
+permafrost	meld	lasting,frost	behind	1368	1368	in
+smoulder	meld	lasting,fire	front	7166	6474	in
+smoulder	meld	lasting,fire	behind	1672	1536	in
+tempest	meld	lasting,lightning	front	5641	5223	in
+tempest	meld	lasting,lightning	behind	1536	1536	in
+tailwind	meld	lasting,swift	front	1368	1368	in
+tailwind	meld	lasting,swift	behind	1368	1368	in
+bedrock	meld	lasting,heavy	front	2096	2096	in
+bedrock	meld	lasting,heavy	behind	3969	1980	in
+haymaker	meld	fleeting,power	front	4956	4574	in
+haymaker	meld	fleeting,power	behind	1740	1740	in
+bloat	meld	fleeting,poison	front	1925	1925	in
+bloat	meld	fleeting,poison	behind	2530	1977	in
+coldsnap	meld	fleeting,frost	front	7924	7290	in
+coldsnap	meld	fleeting,frost	behind	1368	1368	in
+flashfire	meld	fleeting,fire	front	7856	6966	in
+flashfire	meld	fleeting,fire	behind	1968	1788	in
+jolt	meld	fleeting,lightning	front	9607	8868	in
+jolt	meld	fleeting,lightning	behind	1741	1629	in
+blink	meld	fleeting,swift	front	1368	1368	in
+blink	meld	fleeting,swift	behind	1368	1368	in
+daze	meld	fleeting,heavy	front	2104	2104	in
+daze	meld	fleeting,heavy	behind	1368	1368	in
+cataclysm	meld	vast,power	front	5268	4824	in
+cataclysm	meld	vast,power	behind	3168	2982	in
+miasma	meld	vast,poison	front	1528	1528	in
+miasma	meld	vast,poison	behind	3508	2525	in
+glacier	meld	vast,frost	front	6660	5920	in
+glacier	meld	vast,frost	behind	2178	2088	in
+inferno	meld	vast,fire	front	8776	7672	in
+inferno	meld	vast,fire	behind	2948	2318	in
+stormfront	meld	vast,lightning	front	9066	7112	in
+stormfront	meld	vast,lightning	behind	2745	2277	in
+gale	meld	vast,swift	front	1160	1160	in
+gale	meld	vast,swift	behind	2178	2088	in
+earthquake	meld	vast,heavy	front	1824	1824	in
+earthquake	meld	vast,heavy	behind	2178	2088	in
+onrush	meld	swift,power	front	3596	3384	in
+onrush	meld	swift,power	behind	1593	1593	in
+hornet	meld	swift,poison	front	1802	1802	in
+hornet	meld	swift,poison	behind	2228	1962	in
+glide	meld	swift,frost	front	5486	5064	in
+glide	meld	swift,frost	behind	1368	1368	in
+firewalk	meld	swift,fire	front	7164	6546	in
+firewalk	meld	swift,fire	behind	1648	1536	in
+quicksilver	meld	swift,lightning	front	5702	5280	in
+quicksilver	meld	swift,lightning	behind	1929	1929	in
+charge	meld	swift,heavy	front	2104	2104	in
+charge	meld	swift,heavy	behind	1368	1368	in
+mire	meld	heavy,poison	front	2668	2668	in
+mire	meld	heavy,poison	behind	2410	1923	in
+icebreaker	meld	heavy,frost	front	8820	8190	in
+icebreaker	meld	heavy,frost	behind	1368	1368	in
+anvil	meld	heavy,fire	front	10988	10038	in
+anvil	meld	heavy,fire	behind	1844	1704	in
+fulgurite	meld	heavy,lightning	front	8541	7911	in
+fulgurite	meld	heavy,lightning	behind	2589	1987	in
+lamprey	meld	twin,leech	front	1671	1671	in
+lamprey	meld	twin,leech	behind	1863	1863	in
+cluster	meld	twin,volatile	front	273455	1455	in
+cluster	meld	twin,volatile	behind	10798	7357	in
+doubletap	meld	twin,precise	front	1965	1965	in
+doubletap	meld	twin,precise	behind	4229	4093	in
+tempo	meld	twin,frenzied	front	1995	1995	in
+tempo	meld	twin,frenzied	behind	1818	1818	in
+redoubt	meld	twin,guarding	front	1455	1455	in
+redoubt	meld	twin,guarding	behind	1818	1818	in
+reverb	meld	twin,lasting	front	1999	1931	in
+reverb	meld	twin,lasting	behind	1818	1818	in
+staccato	meld	twin,fleeting	front	1455	1455	in
+staccato	meld	twin,fleeting	behind	1893	1893	in
+ripple	meld	twin,vast	front	2420	2127	in
+ripple	meld	twin,vast	behind	4391	3974	in
+bloodbloom	meld	leech,volatile	front	297368	1368	in
+bloodbloom	meld	leech,volatile	behind	4248	3528	in
+lancet	meld	leech,precise	front	1872	1872	in
+lancet	meld	leech,precise	behind	2495	2495	in
+feedingfrenzy	meld	leech,frenzied	front	1490	1490	in
+feedingfrenzy	meld	leech,frenzied	behind	1368	1368	in
+carapace	meld	leech,guarding	front	1368	1368	in
+carapace	meld	leech,guarding	behind	1368	1368	in
+transfusion	meld	leech,lasting	front	1572	1572	in
+transfusion	meld	leech,lasting	behind	1368	1368	in
+lifeline	meld	leech,fleeting	front	1368	1368	in
+lifeline	meld	leech,fleeting	behind	1368	1368	in
+bloodtide	meld	leech,vast	front	1160	1160	in
+bloodtide	meld	leech,vast	behind	2178	2088	in
+detonator	meld	volatile,precise	front	265816	1816	in
+detonator	meld	volatile,precise	behind	1204996	4346	in
+mayhem	meld	volatile,frenzied	front	265490	1490	in
+mayhem	meld	volatile,frenzied	behind	123968	3318	in
+minefield	meld	volatile,guarding	front	385368	1368	in
+minefield	meld	volatile,guarding	behind	363968	3318	in
+timebomb	meld	volatile,lasting	front	2929368	1368	in
+timebomb	meld	volatile,lasting	behind	5528	3708	in
+hairtrigger	meld	volatile,fleeting	front	265368	1368	in
+hairtrigger	meld	volatile,fleeting	behind	4488	4098	in
+blastwave	meld	volatile,vast	front	265160	1160	in
+blastwave	meld	volatile,vast	behind	6060	4672	in
+rapier	meld	precise,frenzied	front	1956	1956	in
+rapier	meld	precise,frenzied	behind	2396	2396	in
+riposte	meld	precise,guarding	front	1832	1832	in
+riposte	meld	precise,guarding	behind	2396	2396	in
+vendetta	meld	precise,lasting	front	1832	1832	in
+vendetta	meld	precise,lasting	behind	3167	3167	in
+ambush	meld	precise,fleeting	front	2176	2176	in
+ambush	meld	precise,fleeting	behind	2615	2547	in
+bullseye	meld	precise,vast	front	3896	3896	in
+bullseye	meld	precise,vast	behind	4190	4036	in
+shieldwall	meld	frenzied,guarding	front	1490	1490	in
+shieldwall	meld	frenzied,guarding	behind	1368	1368	in
+fury	meld	frenzied,lasting	front	1490	1490	in
+fury	meld	frenzied,lasting	behind	1368	1368	in
+spree	meld	frenzied,fleeting	front	1490	1490	in
+spree	meld	frenzied,fleeting	behind	1368	1368	in
+rampage	meld	frenzied,vast	front	1266	1266	in
+rampage	meld	frenzied,vast	behind	2504	2360	in
+sanctuary	meld	guarding,lasting	front	1368	1368	in
+sanctuary	meld	guarding,lasting	behind	1368	1368	in
+parry	meld	guarding,fleeting	front	1368	1368	in
+parry	meld	guarding,fleeting	behind	1368	1368	in
+aegis	meld	guarding,vast	front	1160	1160	in
+aegis	meld	guarding,vast	behind	2178	2088	in
+hourglass	meld	lasting,fleeting	front	1368	1368	in
+hourglass	meld	lasting,fleeting	behind	2116	1572	in
+aftermath	meld	lasting,vast	front	1160	1160	in
+aftermath	meld	lasting,vast	behind	2704	2548	in
+whipcrack	meld	fleeting,vast	front	1160	1160	in
+whipcrack	meld	fleeting,vast	behind	2721	2480	in
+maw	meld	pulling,power	front	3688	3478	in
+maw	meld	pulling,power	behind	1694	1587	in
+sump	meld	pulling,poison	front	1903	1898	in
+sump	meld	pulling,poison	behind	2384	1920	in
+drift	meld	pulling,frost	front	5434	5016	in
+drift	meld	pulling,frost	behind	1368	1368	in
+firewhirl	meld	pulling,fire	front	9737	8441	in
+firewhirl	meld	pulling,fire	behind	1664	1536	in
+lodestone	meld	pulling,lightning	front	5641	5223	in
+lodestone	meld	pulling,lightning	behind	2046	1842	in
+riptide	meld	pulling,swift	front	1368	1368	in
+riptide	meld	pulling,swift	behind	1368	1368	in
+gravity	meld	pulling,heavy	front	2096	2096	in
+gravity	meld	pulling,heavy	behind	1368	1368	in
+splinter	meld	splitting,power	front	6242	5442	in
+splinter	meld	splitting,power	behind	1593	1593	in
+spore	meld	splitting,poison	front	4582	3620	in
+spore	meld	splitting,poison	behind	2033	1767	in
+sleet	meld	splitting,frost	front	8021	6949	in
+sleet	meld	splitting,frost	behind	1368	1368	in
+embers	meld	splitting,fire	front	11080	9703	in
+embers	meld	splitting,fire	behind	1648	1536	in
+fractal	meld	splitting,lightning	front	8586	7373	in
+fractal	meld	splitting,lightning	behind	1542	1542	in
+scatter	meld	splitting,swift	front	2799	2481	in
+scatter	meld	splitting,swift	behind	1669	1626	in
+rubble	meld	splitting,heavy	front	4291	3805	in
+rubble	meld	splitting,heavy	behind	1368	1368	in
+doom	meld	hexing,power	front	5761	5469	in
+doom	meld	hexing,power	behind	1623	1623	in
+plague	meld	hexing,poison	front	2071	2041	in
+plague	meld	hexing,poison	behind	2404	1911	in
+hoarfrost	meld	hexing,frost	front	6353	5869	in
+hoarfrost	meld	hexing,frost	behind	1368	1368	in
+brimstone	meld	hexing,fire	front	8236	7470	in
+brimstone	meld	hexing,fire	behind	3203	2098	in
+jinx	meld	hexing,lightning	front	6433	5949	in
+jinx	meld	hexing,lightning	behind	1536	1536	in
+whisper	meld	hexing,swift	front	1557	1557	in
+whisper	meld	hexing,swift	behind	1606	1606	in
+burden	meld	hexing,heavy	front	2383	2383	in
+burden	meld	hexing,heavy	behind	1606	1606	in
+stasis	meld	stilling,power	front	3562	3352	in
+stasis	meld	stilling,power	behind	1587	1587	in
+stagnation	meld	stilling,poison	front	1793	1793	in
+stagnation	meld	stilling,poison	behind	2404	1911	in
+frostlock	meld	stilling,frost	front	5434	5016	in
+frostlock	meld	stilling,frost	behind	1368	1368	in
+slowburn	meld	stilling,fire	front	7086	6474	in
+slowburn	meld	stilling,fire	behind	1648	1536	in
+stormglass	meld	stilling,lightning	front	5641	5223	in
+stormglass	meld	stilling,lightning	behind	3216	2436	in
+timeslip	meld	stilling,swift	front	1794	1401	in
+timeslip	meld	stilling,swift	behind	1368	1368	in
+standstill	meld	stilling,heavy	front	2096	2096	in
+standstill	meld	stilling,heavy	behind	1368	1368	in
+shackle	meld	binding,power	front	4515	4243	in
+shackle	meld	binding,power	behind	1618	1618	in
+strangler	meld	binding,poison	front	1827	1827	in
+strangler	meld	binding,poison	behind	2033	1767	in
+icebound	meld	binding,frost	front	5642	5208	in
+icebound	meld	binding,frost	behind	1368	1368	in
+firetrap	meld	binding,fire	front	7568	6864	in
+firetrap	meld	binding,fire	behind	1718	1578	in
+tether	meld	binding,lightning	front	8352	7788	in
+tether	meld	binding,lightning	behind	1557	1557	in
+lasso	meld	binding,swift	front	1368	1368	in
+lasso	meld	binding,swift	behind	1368	1368	in
+anchor	meld	binding,heavy	front	2144	2144	in
+anchor	meld	binding,heavy	behind	1368	1368	in
+confluence	meld	pulling,splitting	front	2772	2460	in
+confluence	meld	pulling,splitting	behind	1368	1368	in
+beckon	meld	pulling,hexing	front	1557	1557	in
+beckon	meld	pulling,hexing	behind	1606	1606	in
+horizon	meld	pulling,stilling	front	1368	1368	in
+horizon	meld	pulling,stilling	behind	1368	1368	in
+reel	meld	pulling,binding	front	1368	1368	in
+reel	meld	pulling,binding	behind	1368	1368	in
+coven	meld	splitting,hexing	front	3180	2814	in
+coven	meld	splitting,hexing	behind	1368	1368	in
+constellation	meld	splitting,stilling	front	2746	2322	in
+constellation	meld	splitting,stilling	behind	1368	1368	in
+web	meld	splitting,binding	front	2886	2568	in
+web	meld	splitting,binding	behind	1368	1368	in
+torpor	meld	hexing,stilling	front	1767	1767	in
+torpor	meld	hexing,stilling	behind	1368	1368	in
+witchknot	meld	hexing,binding	front	1767	1767	in
+witchknot	meld	hexing,binding	behind	1368	1368	in
+amber	meld	stilling,binding	front	1368	1368	in
+amber	meld	stilling,binding	behind	1368	1368	in
+backwash	meld	pulling,twin	front	1552	1455	in
+backwash	meld	pulling,twin	behind	1886	1812	in
+gullet	meld	pulling,leech	front	1368	1368	in
+gullet	meld	pulling,leech	behind	1368	1368	in
+harpoon	meld	pulling,precise	front	1816	1816	in
+harpoon	meld	pulling,precise	behind	2396	2396	in
+whirlpool	meld	pulling,frenzied	front	1490	1490	in
+whirlpool	meld	pulling,frenzied	behind	1368	1368	in
+haven	meld	pulling,guarding	front	1368	1368	in
+haven	meld	pulling,guarding	behind	1368	1368	in
+eddy	meld	pulling,lasting	front	1368	1368	in
+eddy	meld	pulling,lasting	behind	1368	1368	in
+whiplash	meld	pulling,fleeting	front	1368	1368	in
+whiplash	meld	pulling,fleeting	behind	1368	1368	in
+maelstrom	meld	pulling,vast	front	1160	1160	in
+maelstrom	meld	pulling,vast	behind	2512	2336	in
+hydra	meld	splitting,twin	front	3015	2715	in
+hydra	meld	splitting,twin	behind	1818	1818	in
+swarm	meld	splitting,leech	front	2833	2515	in
+swarm	meld	splitting,leech	behind	1368	1368	in
+shellburst	meld	splitting,volatile	front	277259	4581	in
+shellburst	meld	splitting,volatile	behind	4028	3363	in
+pinpoint	meld	splitting,precise	front	3891	3323	in
+pinpoint	meld	splitting,precise	behind	2396	2396	in
+riot	meld	splitting,frenzied	front	3092	2660	in
+riot	meld	splitting,frenzied	behind	1368	1368	in
+phalanx	meld	splitting,guarding	front	2799	2481	in
+phalanx	meld	splitting,guarding	behind	1368	1368	in
+rebound	meld	splitting,lasting	front	3631	3153	in
+rebound	meld	splitting,lasting	behind	1368	1368	in
+flechette	meld	splitting,fleeting	front	3258	2838	in
+flechette	meld	splitting,fleeting	behind	1402	1368	in
+starburst	meld	splitting,vast	front	2375	2105	in
+starburst	meld	splitting,vast	behind	2160	2072	in
+refrain	meld	hexing,twin	front	2092	2092	in
+refrain	meld	hexing,twin	behind	1812	1812	in
+bloodcurse	meld	hexing,leech	front	1627	1627	in
+bloodcurse	meld	hexing,leech	behind	1938	1683	in
+hexblast	meld	hexing,volatile	front	306741	1557	in
+hexblast	meld	hexing,volatile	behind	4580	3800	in
+evileye	meld	hexing,precise	front	2061	2061	in
+evileye	meld	hexing,precise	behind	2842	2842	in
+delirium	meld	hexing,frenzied	front	1940	1859	in
+delirium	meld	hexing,frenzied	behind	1368	1368	in
+talisman	meld	hexing,guarding	front	1557	1557	in
+talisman	meld	hexing,guarding	behind	1368	1368	in
+grudge	meld	hexing,lasting	front	1819	1819	in
+grudge	meld	hexing,lasting	behind	1599	1599	in
+omen	meld	hexing,fleeting	front	1635	1635	in
+omen	meld	hexing,fleeting	behind	1368	1368	in
+pall	meld	hexing,vast	front	1321	1321	in
+pall	meld	hexing,vast	behind	2160	2072	in
+rewind	meld	stilling,twin	front	1455	1455	in
+rewind	meld	stilling,twin	behind	1812	1812	in
+sap	meld	stilling,leech	front	1368	1368	in
+sap	meld	stilling,leech	behind	1368	1368	in
+slowfuse	meld	stilling,volatile	front	397368	1368	in
+slowfuse	meld	stilling,volatile	behind	3968	3318	in
+stillpoint	meld	stilling,precise	front	3526	3526	in
+stillpoint	meld	stilling,precise	behind	2396	2396	in
+quickening	meld	stilling,frenzied	front	1490	1490	in
+quickening	meld	stilling,frenzied	behind	1368	1368	in
+respite	meld	stilling,guarding	front	1368	1368	in
+respite	meld	stilling,guarding	behind	1368	1368	in
+eternity	meld	stilling,lasting	front	1368	1368	in
+eternity	meld	stilling,lasting	behind	1368	1368	in
+stutter	meld	stilling,fleeting	front	1368	1368	in
+stutter	meld	stilling,fleeting	behind	1368	1368	in
+doldrums	meld	stilling,vast	front	1160	1160	in
+doldrums	meld	stilling,vast	behind	2160	2072	in
+fetters	meld	binding,twin	front	1500	1500	in
+fetters	meld	binding,twin	behind	1848	1848	in
+thrall	meld	binding,leech	front	1368	1368	in
+thrall	meld	binding,leech	behind	1368	1368	in
+tripwire	meld	binding,volatile	front	445368	1368	in
+tripwire	meld	binding,volatile	behind	4248	3528	in
+pin	meld	binding,precise	front	2224	2224	in
+pin	meld	binding,precise	behind	2396	2396	in
+mauler	meld	binding,frenzied	front	1676	1676	in
+mauler	meld	binding,frenzied	behind	1368	1368	in
+stockade	meld	binding,guarding	front	1368	1368	in
+stockade	meld	binding,guarding	behind	1368	1368	in
+manacle	meld	binding,lasting	front	1368	1368	in
+manacle	meld	binding,lasting	behind	1368	1368	in
+snag	meld	binding,fleeting	front	1669	1669	in
+snag	meld	binding,fleeting	behind	1368	1368	in
+dragnet	meld	binding,vast	front	1160	1160	in
+dragnet	meld	binding,vast	behind	2178	2088	in
+cinderbrood	meld	reaping,fire	front	7086	6474	in
+cinderbrood	meld	reaping,fire	behind	2988	1536	in
+wintergrave	meld	reaping,frost	front	5434	5016	in
+wintergrave	meld	reaping,frost	behind	2304	1368	in
+stormwake	meld	reaping,lightning	front	5767	5223	in
+stormwake	meld	reaping,lightning	behind	2579	1536	in
+bogborn	meld	reaping,poison	front	1925	1793	in
+bogborn	meld	reaping,poison	behind	3309	1767	in
+charnel	meld	reaping,power	front	3667	3352	in
+charnel	meld	reaping,power	behind	3108	1587	in
+impaler	meld	piercing,power	front	8914	7712	in
+impaler	meld	piercing,power	behind	6348	5752	in
+stinger	meld	piercing,poison	front	5970	4509	in
+stinger	meld	piercing,poison	behind	4292	3727	in
+icelance	meld	piercing,frost	front	7956	7144	in
+icelance	meld	piercing,frost	behind	3608	3328	in
+sunspear	meld	piercing,fire	front	10933	9448	in
+sunspear	meld	piercing,fire	behind	4193	3658	in
+stormlance	meld	piercing,lightning	front	10107	8764	in
+stormlance	meld	piercing,lightning	behind	4262	3922	in
+dart	meld	piercing,swift	front	4689	4119	in
+dart	meld	piercing,swift	behind	3608	3328	in
+batteringram	meld	piercing,heavy	front	5182	4696	in
+batteringram	meld	piercing,heavy	behind	3608	3328	in
+pitchfork	meld	piercing,twin	front	3075	2835	in
+pitchfork	meld	piercing,twin	behind	5501	4618	in
+bloodlance	meld	piercing,leech	front	3363	3048	in
+bloodlance	meld	piercing,leech	behind	3608	3328	in
+fuse	meld	piercing,volatile	front	277365	4588	in
+fuse	meld	piercing,volatile	behind	7988	6699	in
+bodkin	meld	piercing,precise	front	7321	6336	in
+bodkin	meld	piercing,precise	behind	4300	3811	in
+barrage	meld	piercing,frenzied	front	3751	3322	in
+barrage	meld	piercing,frenzied	behind	4448	3608	in
+spearwall	meld	piercing,guarding	front	3363	3048	in
+spearwall	meld	piercing,guarding	behind	3608	3328	in
+longspear	meld	piercing,lasting	front	4308	3888	in
+longspear	meld	piercing,lasting	behind	3608	3328	in
+flicker	meld	piercing,fleeting	front	2592	2082	in
+flicker	meld	piercing,fleeting	behind	4952	4504	in
+broadspear	meld	piercing,vast	front	3680	3320	in
+broadspear	meld	piercing,vast	behind	5660	5012	in
+gaff	meld	piercing,pulling	front	4098	3783	in
+gaff	meld	piercing,pulling	behind	4728	4308	in
+trident	meld	piercing,splitting	front	4205	3665	in
+trident	meld	piercing,splitting	behind	5648	5008	in
+witchpin	meld	piercing,hexing	front	6183	5652	in
+witchpin	meld	piercing,hexing	behind	4121	3793	in
+sundial	meld	piercing,stilling	front	3363	3048	in
+sundial	meld	piercing,stilling	behind	3608	3328	in
+skewer	meld	piercing,binding	front	3363	3048	in
+skewer	meld	piercing,binding	behind	3608	3328	in
+gore	meld	bleeding,power	front	4328	3984	in
+gore	meld	bleeding,power	behind	2464	2056	in
+gangrene	meld	bleeding,poison	front	2076	1972	in
+gangrene	meld	bleeding,poison	behind	2565	2061	in
+rimeblood	meld	bleeding,frost	front	6674	6042	in
+rimeblood	meld	bleeding,frost	behind	1900	1662	in
+bloodboil	meld	bleeding,fire	front	7982	7134	in
+bloodboil	meld	bleeding,fire	behind	2529	2019	in
+galvanic	meld	bleeding,lightning	front	6580	5948	in
+galvanic	meld	bleeding,lightning	behind	10895	7155	in
+lacerate	meld	bleeding,swift	front	1800	1744	in
+lacerate	meld	bleeding,swift	behind	1900	1662	in
+mangle	meld	bleeding,heavy	front	2518	2518	in
+mangle	meld	bleeding,heavy	behind	2818	2325	in
+fangs	meld	bleeding,twin	front	1612	1612	in
+fangs	meld	bleeding,twin	behind	2716	2240	in
+bloodfeast	meld	bleeding,leech	front	1466	1466	in
+bloodfeast	meld	bleeding,leech	behind	2306	1914	in
+bloodburst	meld	bleeding,volatile	front	297606	1466	in
+bloodburst	meld	bleeding,volatile	behind	7660	5982	in
+artery	meld	bleeding,precise	front	2005	2005	in
+artery	meld	bleeding,precise	behind	3927	3464	in
+bloodrage	meld	bleeding,frenzied	front	1593	1593	in
+bloodrage	meld	bleeding,frenzied	behind	1900	1662	in
+thornshield	meld	bleeding,guarding	front	1466	1466	in
+thornshield	meld	bleeding,guarding	behind	1564	1368	in
+hemorrhage	meld	bleeding,lasting	front	1628	1580	in
+hemorrhage	meld	bleeding,lasting	behind	10613	2628	in
+papercut	meld	bleeding,fleeting	front	1690	1690	in
+papercut	meld	bleeding,fleeting	behind	2166	1809	in
+bramble	meld	bleeding,vast	front	1346	1316	in
+bramble	meld	bleeding,vast	behind	3046	2480	in
+fishhook	meld	bleeding,pulling	front	1662	1662	in
+fishhook	meld	bleeding,pulling	behind	1928	1690	in
+thornspray	meld	bleeding,splitting	front	3208	2752	in
+thornspray	meld	bleeding,splitting	behind	1900	1662	in
+bloodhex	meld	bleeding,hexing	front	1676	1676	in
+bloodhex	meld	bleeding,hexing	behind	1900	1662	in
+clot	meld	bleeding,stilling	front	1368	1368	in
+clot	meld	bleeding,stilling	behind	1900	1662	in
+briar	meld	bleeding,binding	front	1466	1466	in
+briar	meld	bleeding,binding	behind	1900	1662	in
+wraithstep	meld	reaping,swift	front	1428	1368	in
+wraithstep	meld	reaping,swift	behind	2934	1368	in
+tombstone	meld	reaping,heavy	front	2096	2096	in
+tombstone	meld	reaping,heavy	behind	2325	1368	in
+revenants	meld	reaping,twin	front	1455	1455	in
+revenants	meld	reaping,twin	behind	3008	1812	in
+ghoul	meld	reaping,leech	front	1419	1368	in
+ghoul	meld	reaping,leech	behind	2325	1368	in
+soulburst	meld	reaping,volatile	front	265445	1368	in
+soulburst	meld	reaping,volatile	behind	5165	3318	in
+deadeye	meld	reaping,precise	front	1816	1816	in
+deadeye	meld	reaping,precise	behind	3353	2396	in
+macabre	meld	reaping,frenzied	front	1490	1490	in
+macabre	meld	reaping,frenzied	behind	3630	1368	in
+gravewarden	meld	reaping,guarding	front	1368	1368	in
+gravewarden	meld	reaping,guarding	behind	2325	1368	in
+undying	meld	reaping,lasting	front	1402	1368	in
+undying	meld	reaping,lasting	behind	2586	1368	in
+fetch	meld	reaping,fleeting	front	1419	1368	in
+fetch	meld	reaping,fleeting	behind	2325	1368	in
+legion	meld	reaping,vast	front	1160	1160	in
+legion	meld	reaping,vast	behind	3117	2072	in
+gravewell	meld	reaping,pulling	front	1368	1368	in
+gravewell	meld	reaping,pulling	behind	2325	1368	in
+poltergeist	meld	reaping,splitting	front	2832	2460	in
+poltergeist	meld	reaping,splitting	behind	3765	1368	in
+haunting	meld	reaping,hexing	front	1557	1557	in
+haunting	meld	reaping,hexing	behind	2479	1368	in
+limbo	meld	reaping,stilling	front	1368	1368	in
+limbo	meld	reaping,stilling	behind	2325	1368	in
+gravebind	meld	reaping,binding	front	1368	1368	in
+gravebind	meld	reaping,binding	behind	2325	1368	in
+guillotine	meld	culling,power	front	3698	3480	in
+guillotine	meld	culling,power	behind	1618	1618	in
+nightshade	meld	culling,poison	front	1793	1793	in
+nightshade	meld	culling,poison	behind	2033	1767	in
+coldcut	meld	culling,frost	front	5642	5208	in
+coldcut	meld	culling,frost	behind	1368	1368	in
+cremate	meld	culling,fire	front	7406	6756	in
+cremate	meld	culling,fire	behind	2014	1725	in
+smite	meld	culling,lightning	front	5882	5448	in
+smite	meld	culling,lightning	behind	7018	2675	in
+coup	meld	culling,swift	front	1368	1368	in
+coup	meld	culling,swift	behind	1368	1368	in
+crusher	meld	culling,heavy	front	2144	2144	in
+crusher	meld	culling,heavy	behind	1368	1368	in
+scissors	meld	culling,twin	front	1500	1500	in
+scissors	meld	culling,twin	behind	1848	1848	in
+bloodprice	meld	culling,leech	front	1368	1368	in
+bloodprice	meld	culling,leech	behind	1368	1368	in
+deathburst	meld	culling,volatile	front	297368	1368	in
+deathburst	meld	culling,volatile	behind	5882	4818	in
+mercy	meld	culling,precise	front	1872	1872	in
+mercy	meld	culling,precise	behind	2396	2396	in
+massacre	meld	culling,frenzied	front	1490	1490	in
+massacre	meld	culling,frenzied	behind	1368	1368	in
+lastrites	meld	culling,guarding	front	1368	1368	in
+lastrites	meld	culling,guarding	behind	1368	1368	in
+deathwatch	meld	culling,lasting	front	1368	1368	in
+deathwatch	meld	culling,lasting	behind	1368	1368	in
+quietus	meld	culling,fleeting	front	1368	1368	in
+quietus	meld	culling,fleeting	behind	1368	1368	in
+purge	meld	culling,vast	front	1160	1160	in
+purge	meld	culling,vast	behind	2178	2088	in
+gallows	meld	culling,pulling	front	1368	1368	in
+gallows	meld	culling,pulling	behind	1368	1368	in
+decimate	meld	culling,splitting	front	2826	2502	in
+decimate	meld	culling,splitting	behind	1368	1368	in
+condemn	meld	culling,hexing	front	1564	1564	in
+condemn	meld	culling,hexing	behind	1368	1368	in
+finalhour	meld	culling,stilling	front	1368	1368	in
+finalhour	meld	culling,stilling	behind	1368	1368	in
+noose	meld	culling,binding	front	201368	201368	in
+noose	meld	culling,binding	behind	1368	1368	in
+upheaval	meld	surging,power	front	5329	4950	in
+upheaval	meld	surging,power	behind	2199	2026	in
+pestilence	meld	surging,poison	front	3312	2971	in
+pestilence	meld	surging,poison	behind	2137	1767	in
+blizzard	meld	surging,frost	front	6792	6180	in
+blizzard	meld	surging,frost	behind	1472	1368	in
+nova	meld	surging,fire	front	10642	9525	in
+nova	meld	surging,fire	behind	1884	1536	in
+thunderclap	meld	surging,lightning	front	7769	6993	in
+thunderclap	meld	surging,lightning	behind	1640	1536	in
+rush	meld	surging,swift	front	3505	2887	in
+rush	meld	surging,swift	behind	1472	1368	in
+seismic	meld	surging,heavy	front	3573	3362	in
+seismic	meld	surging,heavy	behind	1472	1368	in
+tremor	meld	surging,twin	front	3381	3051	in
+tremor	meld	surging,twin	behind	1916	1812	in
+heartbeat	meld	surging,leech	front	2334	2196	in
+heartbeat	meld	surging,leech	behind	1982	1368	in
+overload	meld	surging,volatile	front	267014	2672	in
+overload	meld	surging,volatile	behind	4176	3318	in
+lens	meld	surging,precise	front	13737	10986	in
+lens	meld	surging,precise	behind	2500	2396	in
+crescendo	meld	surging,frenzied	front	2505	2318	in
+crescendo	meld	surging,frenzied	behind	1576	1368	in
+bastion	meld	surging,guarding	front	2334	2196	in
+bastion	meld	surging,guarding	behind	1472	1368	in
+resonance	meld	surging,lasting	front	2334	2196	in
+resonance	meld	surging,lasting	behind	1628	1368	in
+spark	meld	surging,fleeting	front	2442	2416	in
+spark	meld	surging,fleeting	behind	1472	1368	in
+tsunami	meld	surging,vast	front	2681	2330	in
+tsunami	meld	surging,vast	behind	2526	2072	in
+undertow	meld	surging,pulling	front	2505	2196	in
+undertow	meld	surging,pulling	behind	1472	1368	in
+ricochet	meld	surging,splitting	front	4426	3804	in
+ricochet	meld	surging,splitting	behind	1523	1368	in
+hexwave	meld	surging,hexing	front	2633	2473	in
+hexwave	meld	surging,hexing	behind	1472	1368	in
+lull	meld	surging,stilling	front	2334	2196	in
+lull	meld	surging,stilling	behind	1472	1368	in
+tangle	meld	surging,binding	front	2334	2196	in
+tangle	meld	surging,binding	behind	1472	1368	in
+harrow	meld	piercing,bleeding	front	5323	4386	in
+harrow	meld	piercing,bleeding	behind	4140	3622	in
+wraithspear	meld	piercing,reaping	front	3535	3048	in
+wraithspear	meld	piercing,reaping	behind	4565	3328	in
+deathblow	meld	piercing,culling	front	3363	3048	in
+deathblow	meld	piercing,culling	behind	3608	3328	in
+breakthrough	meld	piercing,surging	front	5571	4704	in
+breakthrough	meld	piercing,surging	behind	4279	3328	in
+bloodharvest	meld	bleeding,reaping	front	2343	1466	in
+bloodharvest	meld	bleeding,reaping	behind	3036	1662	in
+butcher	meld	bleeding,culling	front	1466	1466	in
+butcher	meld	bleeding,culling	behind	1900	1662	in
+bloodwave	meld	bleeding,surging	front	3090	2860	in
+bloodwave	meld	bleeding,surging	behind	2005	1662	in
+harvest	meld	reaping,culling	front	1368	1368	in
+harvest	meld	reaping,culling	behind	2325	1368	in
+soulstorm	meld	reaping,surging	front	2394	2196	in
+soulstorm	meld	reaping,surging	behind	2429	1368	in
+deathknell	meld	culling,surging	front	2341	2202	in
+deathknell	meld	culling,surging	behind	1473	1368	in
+twin2	rank		front	1936	1936	in
+twin2	rank		behind	1950	1950	in
+leech2	rank		front	1512	1512	in
+leech2	rank		behind	1368	1368	in
+volatile2	rank		front	397368	1368	in
+volatile2	rank		behind	5268	4293	in
+precise2	rank		front	2112	2112	in
+precise2	rank		behind	2396	2396	in
+frenzied2	rank		front	1552	1552	in
+frenzied2	rank		behind	1368	1368	in
+guarding2	rank		front	1368	1368	in
+guarding2	rank		behind	1368	1368	in
+lasting2	rank		front	1368	1368	in
+lasting2	rank		behind	1368	1368	in
+fleeting2	rank		front	1368	1368	in
+fleeting2	rank		behind	1368	1368	in
+vast2	rank		front	1048	1048	in
+vast2	rank		behind	2376	2264	in
+swift2	rank		front	1368	1368	in
+swift2	rank		behind	1368	1368	in
+heavy2	rank		front	2688	2688	in
+heavy2	rank		behind	1368	1368	in
+pulling2	rank		front	1368	1368	in
+pulling2	rank		behind	1368	1368	in
+splitting2	rank		front	4176	3552	in
+splitting2	rank		behind	1368	1368	in
+hexing2	rank		front	1732	1732	in
+hexing2	rank		behind	1368	1368	in
+stilling2	rank		front	1368	1368	in
+stilling2	rank		behind	1368	1368	in
+binding2	rank		front	1368	1368	in
+binding2	rank		behind	1368	1368	in
+piercing2	rank		front	4370	3896	in
+piercing2	rank		behind	4712	4294	in
+bleeding2	rank		front	1515	1515	in
+bleeding2	rank		behind	2166	1809	in
+reaping2	rank		front	1368	1368	in
+reaping2	rank		behind	2798	1368	in
+culling2	rank		front	1368	1368	in
+culling2	rank		behind	1368	1368	in
+surging2	rank		front	2817	2610	in
+surging2	rank		behind	1523	1368	in
+greed	shape		front	1368	1368	in
+greed	shape		behind	1368	1368	in
+chains	shape		front	1368	1368	REFUSED
+chains	shape		behind	1368	1368	REFUSED
+siege	shape		front	1368	1368	REFUSED
+siege	shape		behind	1368	1368	REFUSED
+toll	shape		front	1368	1368	REFUSED
+toll	shape		behind	1368	1368	REFUSED
+crown	shape		front	1368	1368	REFUSED
+crown	shape		behind	1368	1368	REFUSED
+smoking	shape		front	1368	1368	in
+smoking	shape		behind	1368	1368	in
+charging	shape		front	1368	1368	in
+charging	shape		behind	1368	1368	in
+blackjack	meld	smoking,power	front	3722	3510	in
+blackjack	meld	smoking,power	behind	1629	1629	in
+chokedamp	meld	smoking,poison	front	1793	1793	in
+chokedamp	meld	smoking,poison	behind	2033	1767	in
+rimefog	meld	smoking,frost	front	5486	5064	in
+rimefog	meld	smoking,frost	behind	1368	1368	in
+cinderhaze	meld	smoking,fire	front	10196	9472	in
+cinderhaze	meld	smoking,fire	behind	1648	1536	in
+thunderhead	meld	smoking,lightning	front	5702	5280	in
+thunderhead	meld	smoking,lightning	behind	1542	1542	in
+slipstream	meld	smoking,swift	front	1368	1368	in
+slipstream	meld	smoking,swift	behind	1368	1368	in
+smokestack	meld	smoking,heavy	front	2104	2104	in
+smokestack	meld	smoking,heavy	behind	1368	1368	in
+mirage	meld	smoking,twin	front	1455	1455	in
+mirage	meld	smoking,twin	behind	1818	1818	in
+smother	meld	smoking,leech	front	1368	1368	in
+smother	meld	smoking,leech	behind	1368	1368	in
+flashpowder	meld	smoking,volatile	front	273368	1368	in
+flashpowder	meld	smoking,volatile	behind	4028	3363	in
+veilshot	meld	smoking,precise	front	1832	1832	in
+veilshot	meld	smoking,precise	behind	2396	2396	in
+blackout	meld	smoking,frenzied	front	1490	1490	in
+blackout	meld	smoking,frenzied	behind	1368	1368	in
+shroud	meld	smoking,guarding	front	1368	1368	in
+shroud	meld	smoking,guarding	behind	1368	1368	in
+haze	meld	smoking,lasting	front	1368	1368	in
+haze	meld	smoking,lasting	behind	1368	1368	in
+wisp	meld	smoking,fleeting	front	1368	1368	in
+wisp	meld	smoking,fleeting	behind	1368	1368	in
+smogbank	meld	smoking,vast	front	1160	1160	in
+smogbank	meld	smoking,vast	behind	2848	2760	in
+plume	meld	smoking,splitting	front	2928	2610	in
+plume	meld	smoking,splitting	behind	1368	1368	in
+witchsmoke	meld	smoking,hexing	front	1606	1606	in
+witchsmoke	meld	smoking,hexing	behind	1368	1368	in
+dusk	meld	smoking,stilling	front	1368	1368	in
+dusk	meld	smoking,stilling	behind	1368	1368	in
+fogbound	meld	smoking,binding	front	1368	1368	in
+fogbound	meld	smoking,binding	behind	1368	1368	in
+censer	meld	smoking,reaping	front	1368	1368	in
+censer	meld	smoking,reaping	behind	2325	1368	in
+flue	meld	smoking,piercing	front	3363	3048	in
+flue	meld	smoking,piercing	behind	3608	3328	in
+rasp	meld	smoking,bleeding	front	1466	1466	in
+rasp	meld	smoking,bleeding	behind	1900	1662	in
+garrote	meld	smoking,culling	front	1368	1368	in
+garrote	meld	smoking,culling	behind	1368	1368	in
+billow	meld	smoking,surging	front	2334	2196	in
+billow	meld	smoking,surging	behind	1472	1368	in
+downdraft	meld	smoking,pulling	front	1368	1368	in
+downdraft	meld	smoking,pulling	behind	1368	1368	in
+bullrush	meld	charging,power	front	3698	3480	in
+bullrush	meld	charging,power	behind	1618	1618	in
+adder	meld	charging,poison	front	1793	1793	in
+adder	meld	charging,poison	behind	2033	1767	in
+floe	meld	charging,frost	front	5642	5208	in
+floe	meld	charging,frost	behind	1368	1368	in
+comet	meld	charging,fire	front	7406	6756	in
+comet	meld	charging,fire	behind	1718	1578	in
+thunderstride	meld	charging,lightning	front	5882	5448	in
+thunderstride	meld	charging,lightning	behind	1557	1557	in
+gallop	meld	charging,swift	front	1368	1368	in
+gallop	meld	charging,swift	behind	1368	1368	in
+trample	meld	charging,heavy	front	2144	2144	in
+trample	meld	charging,heavy	behind	1368	1368	in
+pincer	meld	charging,twin	front	1500	1500	in
+pincer	meld	charging,twin	behind	1848	1848	in
+bloodcharge	meld	charging,leech	front	1368	1368	in
+bloodcharge	meld	charging,leech	behind	1368	1368	in
+cannonball	meld	charging,volatile	front	297368	1368	in
+cannonball	meld	charging,volatile	behind	4248	3528	in
+lancer	meld	charging,precise	front	1872	1872	in
+lancer	meld	charging,precise	behind	3167	3167	in
+stampede	meld	charging,frenzied	front	1492	1492	in
+stampede	meld	charging,frenzied	behind	1368	1368	in
+rampart	meld	charging,guarding	front	1368	1368	in
+rampart	meld	charging,guarding	behind	1368	1368	in
+onward	meld	charging,lasting	front	1368	1368	in
+onward	meld	charging,lasting	behind	1368	1368	in
+blitz	meld	charging,fleeting	front	1368	1368	in
+blitz	meld	charging,fleeting	behind	1368	1368	in
+broadside	meld	charging,vast	front	1160	1160	in
+broadside	meld	charging,vast	behind	2542	2452	in
+outrider	meld	charging,splitting	front	4802	4192	in
+outrider	meld	charging,splitting	behind	1784	1784	in
+hounding	meld	charging,hexing	front	1980	1980	in
+hounding	meld	charging,hexing	behind	1784	1784	in
+inexorable	meld	charging,stilling	front	1784	1784	in
+inexorable	meld	charging,stilling	behind	1784	1784	in
+tackle	meld	charging,binding	front	1784	1784	in
+tackle	meld	charging,binding	behind	1784	1784	in
+ridedown	meld	charging,reaping	front	1784	1784	in
+ridedown	meld	charging,reaping	behind	2752	1784	in
+runthrough	meld	charging,piercing	front	4987	4536	in
+runthrough	meld	charging,piercing	behind	5044	4682	in
+hamstring	meld	charging,bleeding	front	1882	1882	in
+hamstring	meld	charging,bleeding	behind	2316	2078	in
+headlong	meld	charging,culling	front	1784	1784	in
+headlong	meld	charging,culling	behind	1784	1784	in
+breaker	meld	charging,surging	front	3173	2982	in
+breaker	meld	charging,surging	behind	6127	5712	in
+haul	meld	charging,pulling	front	1784	1784	in
+haul	meld	charging,pulling	behind	1784	1784	in
+ambuscade	meld	smoking,charging	front	1784	1784	in
+ambuscade	meld	smoking,charging	behind	1784	1784	in

@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 10 (floor10v3) ARRIVE level 15 xp 0/7695 gold 0 life 297 barrier 255 armour-cut 0.30 dodge 0.18 | pay on floor 10930 (x1.00 by gap now) = 1.42 levels' worth
+AUDITCURVE   normal   n 201  life avg      76  blow avg   19.9 (  4% of his life+barrier)  xp avg   23.8  kinds { "spawn": 40, "leech": 75, "chanter": 22, "drowned": 17, "dagger": 29, "cultist": 9, "firepot": 9 }
+AUDITCURVE   minion   n  16  life avg      62  blow avg   19.4 (  4% of his life+barrier)  xp avg   28.0  kinds { "chanter": 16 }
+AUDITCURVE   elite    n   6  life avg     204  blow avg   31.3 (  6% of his life+barrier)  xp avg  121.5  kinds { "chanter": 2, "minifm": 2, "dagger": 2 }
+AUDITCURVE   champion n   6  life avg    1068  blow avg   67.5 ( 12% of his life+barrier)  xp avg  339.4  kinds { "brute": 6 }
+AUDITCURVE   boss     n   1  life avg    7176  blow avg  100.1 ( 18% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+AUTORUN   time up on floor 10, he at (173.2635, 59.54138) going for Bog Leech at (199.5, 52.5) (a monster), 27.2 away, in sight true, life 35.0; the way [(174.5, 59.5), (175.5, 59.5), (176.5, 59.5), (177.5, 59.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 10 (a word come by, none at work)
+AUDITCURVE floor 10 LEAVE level 15 (+0) xp gained 3550; 140 of 230 dead, boss alive, 90 s; gold picked 1908, lying 394; gear lying by rarity [3, 3, 1, 0, 0, 0]; words lying 0; orbs 2; his damage 10856 in 47 s engaged = 229 a second
+AUDITCURVE   kill time normal   n 122  mean   0.26 s  median   0.00 s  longest   1.03 s
+AUDITCURVE   kill time minion   n  16  mean   0.26 s  median   0.00 s  longest   0.93 s
+AUDITCURVE   kill time elite    n   2  mean   1.03 s  median   1.03 s  longest   1.03 s
+AUDITCURVE   kind dagger      seen awake 13,    19 s awake in all; walks 2.51 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: frenzy
+AUDITCURVE   kind leech       seen awake 50,    55 s awake in all; walks 2.26 tiles a second; stands still in no move, him >2.5 tiles off,   5% of its awake time; moves begun: none; NEVER begun: leech:latch
+AUDITCURVE   kind spawn       seen awake 28,    55 s awake in all; walks 0.93 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: none; NEVER begun: spawn:lash, spawn:gaze, spawn:hatch
+AUDITCURVE   kind chanter     seen awake 32,    58 s awake in all; walks 0.73 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: chanter:cast 19.6/min; NEVER begun: -
+AUDITCURVE   kind drowned     seen awake 17,    56 s awake in all; walks 0.28 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: drowned:rise 18.2/min; NEVER begun: drowned:grab, drowned:retch
+AUDITCURVE   blows on him by normal      1 (0 dodged)  landed avg   16.0 =   3% of life+barrier, biggest   16.0 =   3%
+AUDITCURVE   blows on him by minion      1 (0 dodged)  landed avg   23.0 =   4% of life+barrier, biggest   23.0 =   4%
+AUTORUN mage floor 10 LOOK: 140 of 230 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN mage: 5 floors, 1 to look at
+WARNING: 46 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

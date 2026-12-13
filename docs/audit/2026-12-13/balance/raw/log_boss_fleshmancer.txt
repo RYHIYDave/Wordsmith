@@ -1,0 +1,64 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: fleshmancer (floor 5), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+AUDITBOSS on careless warrior fleshmancer: fight 28 s (he fell), boss in no move 20% of it, moves begun 12 (one every 2.4 s, median gap 1.8 s, longest 3.0 s); harms landed 13, on a FULL barrier 1 (8%), reaching life 8 (62%); gap between harms median 0.2 s, 0 of 12 gaps over 5 s (barrier full again); barrier full 86% of the fight
+BOSSPROFILE   ON    careless warrior  won in  29 s (his life 1785); falls 0, flasks 0, evades 0; moves begun 25.2 a minute (0 chained on), to dodge  8.4 a minute; landed  6.3 moves a minute (10 blows); his words: fire, power, swift
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on careless brawler fleshmancer: fight 32 s (he fell), boss in no move 18% of it, moves begun 12 (one every 2.6 s, median gap 2.7 s, longest 2.9 s); harms landed 8, on a FULL barrier 3 (38%), reaching life 2 (25%); gap between harms median 2.2 s, 2 of 7 gaps over 5 s (barrier full again); barrier full 37% of the fight
+BOSSPROFILE   ON    careless brawler  won in  32 s (his life 1785); falls 0, flasks 0, evades 0; moves begun 22.7 a minute (0 chained on), to dodge  9.5 a minute; landed  7.6 moves a minute (7 blows); his words: lightning, swift, power
+AUDITBOSS on careless mage fleshmancer: fight 37 s (he fell), boss in no move 17% of it, moves begun 15 (one every 2.4 s, median gap 2.8 s, longest 2.9 s); harms landed 39, on a FULL barrier 3 (8%), reaching life 27 (69%); gap between harms median 0.4 s, 2 of 38 gaps over 5 s (barrier full again); barrier full 28% of the fight
+BOSSPROFILE   ON    careless mage     won in  37 s (his life 1785); falls 0, flasks 3, evades 0; moves begun 24.5 a minute (0 chained on), to dodge 16.3 a minute; landed 16.3 moves a minute (27 blows); his words: power, fire, poison
+AUDITBOSS on careless ranger fleshmancer: fight 36 s (he fell), boss in no move 17% of it, moves begun 13 (one every 2.8 s, median gap 2.9 s, longest 3.1 s); harms landed 55, on a FULL barrier 1 (2%), reaching life 54 (98%); gap between harms median 0.5 s, 0 of 54 gaps over 5 s (barrier full again); barrier full 14% of the fight
+BOSSPROFILE   ON    careless ranger   won in  36 s (his life 1785); falls 0, flasks 3, evades 0; moves begun 21.8 a minute (0 chained on), to dodge 25.1 a minute; landed 21.8 moves a minute (33 blows); his words: fire, power, poison
+AUDITBOSS on careless warlock fleshmancer: fight 26 s (he fell), boss in no move 22% of it, moves begun 11 (one every 2.3 s, median gap 1.8 s, longest 3.0 s); harms landed 25, on a FULL barrier 2 (8%), reaching life 16 (64%); gap between harms median 0.4 s, 1 of 24 gaps over 5 s (barrier full again); barrier full 47% of the fight
+BOSSPROFILE   ON    careless warlock  won in  26 s (his life 1373); falls 0, flasks 0, evades 0; moves begun 25.8 a minute (0 chained on), to dodge 16.4 a minute; landed 14.1 moves a minute (23 blows); his words: frost, swift, poison
+AUDITBOSS on careless tinkerer fleshmancer: fight 29 s (he fell), boss in no move 19% of it, moves begun 10 (one every 2.9 s, median gap 2.8 s, longest 3.0 s); harms landed 26, on a FULL barrier 2 (8%), reaching life 15 (58%); gap between harms median 0.5 s, 0 of 25 gaps over 5 s (barrier full again); barrier full 18% of the fight
+BOSSPROFILE   ON    careless tinkerer won in  29 s (his life 1373); falls 0, flasks 0, evades 0; moves begun 20.9 a minute (0 chained on), to dodge 27.1 a minute; landed 18.8 moves a minute (22 blows); his words: fire, swift, poison
+AUDITBOSS on good warrior fleshmancer: fight 26 s (he fell), boss in no move 19% of it, moves begun 10 (one every 2.6 s, median gap 2.8 s, longest 3.0 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     warrior  won in  26 s (his life 1785); falls 0, flasks 0, evades 1; moves begun 23.4 a minute (0 chained on), to dodge  9.4 a minute; landed  0.0 moves a minute (0 blows); his words: lightning, power, swift
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on good brawler fleshmancer: fight 32 s (he fell), boss in no move 18% of it, moves begun 13 (one every 2.5 s, median gap 2.8 s, longest 3.0 s); harms landed 11, on a FULL barrier 2 (18%), reaching life 1 (9%); gap between harms median 0.2 s, 1 of 10 gaps over 5 s (barrier full again); barrier full 66% of the fight
+BOSSPROFILE   ON    good     brawler  won in  32 s (his life 1373); falls 0, flasks 0, evades 0; moves begun 24.2 a minute (0 chained on), to dodge 11.2 a minute; landed  5.6 moves a minute (7 blows); his words: frost, poison, swift
+AUDITBOSS on good mage fleshmancer: fight 32 s (he fell), boss in no move 22% of it, moves begun 10 (one every 3.2 s, median gap 3.0 s, longest 3.3 s); harms landed 3, on a FULL barrier 2 (67%), reaching life 0 (0%); gap between harms median 5.7 s, 1 of 2 gaps over 5 s (barrier full again); barrier full 76% of the fight
+BOSSPROFILE   ON    good     mage     won in  32 s (his life 1785); falls 0, flasks 0, evades 5; moves begun 18.9 a minute (0 chained on), to dodge 22.7 a minute; landed  5.7 moves a minute (3 blows); his words: swift, power, poison
+AUDITBOSS on good ranger fleshmancer: fight 49 s (he fell), boss in no move 16% of it, moves begun 21 (one every 2.4 s, median gap 1.8 s, longest 3.3 s); harms landed 9, on a FULL barrier 4 (44%), reaching life 0 (0%); gap between harms median 2.4 s, 2 of 8 gaps over 5 s (barrier full again); barrier full 58% of the fight
+BOSSPROFILE   ON    good     ranger   won in  50 s (his life 1785); falls 0, flasks 0, evades 5; moves begun 25.4 a minute (0 chained on), to dodge 14.5 a minute; landed  6.1 moves a minute (12 blows); his words: fire, swift, power
+AUDITBOSS on good warlock fleshmancer: fight 47 s (he fell), boss in no move 15% of it, moves begun 19 (one every 2.5 s, median gap 2.9 s, longest 3.3 s); harms landed 13, on a FULL barrier 3 (23%), reaching life 0 (0%); gap between harms median 1.7 s, 1 of 12 gaps over 5 s (barrier full again); barrier full 47% of the fight
+BOSSPROFILE   ON    good     warlock  won in  47 s (his life 1785); falls 0, flasks 0, evades 5; moves begun 24.0 a minute (0 chained on), to dodge 13.9 a minute; landed  6.3 moves a minute (9 blows); his words: swift, frost, power
+AUDITBOSS on good tinkerer fleshmancer: fight 66 s (he fell), boss in no move 15% of it, moves begun 24 (one every 2.8 s, median gap 2.9 s, longest 3.3 s); harms landed 9, on a FULL barrier 3 (33%), reaching life 0 (0%); gap between harms median 1.6 s, 2 of 8 gaps over 5 s (barrier full again); barrier full 76% of the fight
+BOSSPROFILE   ON    good     tinkerer won in  66 s (his life 1785); falls 0, flasks 0, evades 9; moves begun 21.7 a minute (0 chained on), to dodge 22.6 a minute; landed  3.6 moves a minute (8 blows); his words: swift, power, poison
+BOSSPROFILE 
+BOSSPROFILE === fleshmancer (caster), floor 5: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        23.2                     
+BOSSPROFILE moves to dodge a minute (good)         -                        15.7                     31
+BOSSPROFILE warnings, s                            -                        0.70-0.85                0.7-0.9
+BOSSPROFILE   each warning, s                      -                        shards 0.70, fire 0.85, rings 0.84 
+BOSSPROFILE good: hits taken a minute              -                        4.5                      4.5
+BOSSPROFILE good: flasks                           -                        0.0                      0-1
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        42                       45
+BOSSPROFILE careless: falls                        -                        0.0                      1-2
+BOSSPROFILE careless: flasks                       -                        1.0                      
+BOSSPROFILE careless: fight, s                     -                        31                       
+BOSSPROFILE   each move begun, a minute            -                        shards 6.0, blink 2.6, rise 2.6, raise 3.1, fire 4.5, rings 4.4 
+BOSSPROFILE   each blow landed, mean, times        -                        fire #1 4% x22, fire #2 3% x18, fire #3 3% x13, fire #4 3% x11, fire #5 3% x10, fire #6 3% x10, fire #7 3% x6,  #0 3% x9, rings #1 3% x17, rings #2 10% x13, shards #1 9% x14, shards #2 5% x4, fire #8 3% x3, blink #1 4% x1, blink #2 4% x1, rings #3 12% x5, raise #1 2% x2, raise #2 3% x1, shards #3 3% x1 
+BOSSPROFILE   good: each move landed, a minute     -                        fire 2.1, rings 1.4, raise 0.5,  0.5, shards 0.2 
+BOSSPROFILE basic blow, % of a hero                -                        9%                       10%
+BOSSPROFILE heaviest blow, %                       -                        12% (rings #3)           22%
+BOSSPROFILE worst move or chain, top of roll       -                        43% (rings, mage)        80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        39% (rings #2)           60% at most
+BOSSPROFILE his life                               -                        1785                     
+BOSSPROFILE 
+BOSSPROFILE it took 7.6 minutes
+BOSSPROFILE done
+WARNING: 44 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 19 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

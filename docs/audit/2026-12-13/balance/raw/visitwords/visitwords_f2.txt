@@ -1,0 +1,66 @@
+floor 2 (floor2v3), visits 1002 and 2002
+visit 1002
+  pack 0 (normal/, as 35): 9 bat; Lightning Cave Bat 1 life 15 / Lightning Cave Bat 2 life 15 / Lightning Cave Bat 3 life 15 / Lightning Cave Bat 4 life 15 / Lightning Cave Bat 5 life 15 / Lightning Cave Bat 252 life 15 / Lightning Cave Bat 253 life 15 / Lightning Cave Bat 254 life 15 / Lightning Cave Bat 255 life 15
+  pack 1 (normal/, as 20): 8 archer; Bone Archer 6 life 22 / Bone Archer 7 life 22 / Bone Archer 8 life 22 / Bone Archer 9 life 22 / Bone Archer 256 life 22 / Bone Archer 257 life 22 / Bone Archer 258 life 22 / Bone Archer 259 life 22
+  pack 2 (normal/, as 35): 9 bat; Poison Cave Bat 10 life 15 / Poison Cave Bat 11 life 15 / Poison Cave Bat 12 life 15 / Poison Cave Bat 13 life 15 / Poison Cave Bat 14 life 15 / Poison Cave Bat 260 life 15 / Poison Cave Bat 261 life 15 / Poison Cave Bat 262 life 15 / Poison Cave Bat 263 life 15
+  pack 3 (normal/, as 15): 5 cultist; Cultist 15 life 24 / Cultist 16 life 24 / Cultist 17 life 24 / Cultist 18 life 24 / Cultist 19 life 24
+  pack 4 (normal/, as 31): 10 bat; Cave Bat 22 life 12 / Cave Bat 23 life 12 / Cave Bat 24 life 12 / Cave Bat 25 life 12 / Cave Bat 26 life 12 / Cave Bat 264 life 12 / Cave Bat 265 life 12 / Cave Bat 266 life 12 / Cave Bat 267 life 12 / Cave Bat 268 life 12
+  pack 5 (normal/, as 13): 8 skeleton; Skeleton 27 life 30 / Skeleton 28 life 30 / Skeleton 29 life 30 / Skeleton 30 life 30 / Skeleton 31 life 30 / Skeleton 32 life 30 / Skeleton 33 life 30 / Skeleton 269 life 30
+  pack 6 (elite/, as 30): 6 bat; Cave Bat 34 life 12 / Cave Bat 35 life 12 / Cave Bat 36 life 12 / Cave Bat 37 life 12 / Cave Bat 38 life 12 / Cave Bat 39 life 12
+  pack 7 (normal/, as 22): 5 skeleton; Skeleton 45 life 30 / Skeleton 46 life 30 / Skeleton 47 life 30 / Skeleton 48 life 30 / Skeleton 49 life 30
+  pack 8 (normal/, as 18): 6 shade; Frost Shade 51 life 57 / Shade 52 life 19 / Shade 53 life 19 / Shade 54 life 19 / Shade 250 life 19 / Shade 251 life 19
+  pack 9 (normal/, as 23): 6 priest; Power High Priest 55 life 95 / Cultist 56 life 28 / Cultist 57 life 28 / Cultist 58 life 28 / Cultist 59 life 28 / Cultist 60 life 28
+  pack 10 (normal/, as 10): 7 bat; Cave Bat 61 life 12 / Cave Bat 62 life 12 / Cave Bat 63 life 12 / Cave Bat 64 life 12 / Cave Bat 65 life 12 / Cave Bat 66 life 12 / Cave Bat 67 life 12
+  pack 11 (normal/, as 25): 7 skeleton; Flame Skeleton 68 life 36 / Flame Skeleton 69 life 36 / Flame Skeleton 70 life 36 / Flame Skeleton 71 life 36 / Flame Skeleton 72 life 36 / Flame Skeleton 73 life 36 / Flame Skeleton 74 life 36
+  pack 12 (normal/, as 15): 5 cultist; Cultist 75 life 24 / Cultist 76 life 24 / Cultist 77 life 24 / Cultist 78 life 24 / Cultist 79 life 24
+  pack 13 (elite/, as 11): 7 cultist; Cultist 82 life 24 / Cultist 83 life 24 / Cultist 84 life 24 / Cultist 85 life 24 / Cultist 86 life 24 / Cultist 87 life 24 / Cultist 88 life 24
+  pack 14 (normal/, as 4): 5 skeleton; Skeleton 90 life 30 / Skeleton 91 life 30 / Skeleton 92 life 30 / Skeleton 93 life 30 / Skeleton 94 life 30
+  pack 15 (normal/, as 3): 7 champion; Poison Skeleton Champion 95 life 89 / Skeleton 96 life 30 / Skeleton 97 life 30 / Skeleton 98 life 30 / Skeleton 99 life 30 / Skeleton 270 life 30 / Skeleton 271 life 30
+  pack 16 (normal/, as 14): 5 shade; Flame Shade 100 life 23 / Flame Shade 101 life 23 / Flame Shade 102 life 23 / Flame Shade 103 life 23 / Flame Shade 272 life 23
+  pack 17 (normal/, as 5): 7 bat; Poison Cave Bat 104 life 15 / Poison Cave Bat 105 life 15 / Poison Cave Bat 106 life 15 / Poison Cave Bat 107 life 15 / Poison Cave Bat 108 life 15 / Poison Cave Bat 273 life 15 / Poison Cave Bat 274 life 15
+  pack 18 (elite/, as 18): 6 shade; Power Shade 109 life 74 / Shade 110 life 22 / Shade 111 life 22 / Shade 112 life 22 / Shade 113 life 22 / Shade 114 life 22
+  pack 19 (normal/, as 30): 6 bat; Cave Bat 115 life 12 / Cave Bat 116 life 12 / Cave Bat 117 life 12 / Cave Bat 118 life 12 / Cave Bat 119 life 12 / Cave Bat 120 life 12
+  pack 20 (normal/, as 35): 9 bat; Frost Cave Bat 123 life 15 / Frost Cave Bat 124 life 15 / Frost Cave Bat 125 life 15 / Frost Cave Bat 126 life 15 / Frost Cave Bat 127 life 15 / Frost Cave Bat 128 life 15 / Frost Cave Bat 129 life 15 / Frost Cave Bat 130 life 15 / Frost Cave Bat 275 life 15
+  pack 21 (normal/, as 22): 5 skeleton; Skeleton 131 life 30 / Skeleton 132 life 30 / Skeleton 133 life 30 / Skeleton 134 life 30 / Skeleton 135 life 30
+  pack 22 (normal/, as 31): 10 bat; Cave Bat 139 life 12 / Cave Bat 140 life 12 / Cave Bat 141 life 12 / Cave Bat 142 life 12 / Cave Bat 143 life 12 / Cave Bat 276 life 12 / Cave Bat 277 life 12 / Cave Bat 278 life 12 / Cave Bat 279 life 12 / Cave Bat 280 life 12
+  pack 23 (normal/, as 24): 5 cultist; Power Cultist 144 life 38 / Power Cultist 145 life 38 / Power Cultist 146 life 38 / Power Cultist 147 life 38 / Power Cultist 148 life 38
+  pack 24 (normal/, as 24): 5 cultist; Poison Cultist 150 life 29 / Poison Cultist 151 life 29 / Poison Cultist 152 life 29 / Poison Cultist 153 life 29 / Poison Cultist 154 life 29
+  pack 25 (normal/, as 0): 5 cultist; Cultist 155 life 24 / Cultist 156 life 24 / Cultist 157 life 24 / Cultist 158 life 24 / Cultist 159 life 24
+  pack 26 (normal/, as 26): 5 archer; Bone Archer 162 life 22 / Bone Archer 163 life 22 / Bone Archer 164 life 22 / Bone Archer 165 life 22 / Bone Archer 166 life 22
+  pack 27 (, as 30): 6 bat; Cave Bat 167 life 12 / Cave Bat 168 life 12 / Cave Bat 169 life 12 / Cave Bat 170 life 12 / Cave Bat 171 life 12 / Cave Bat 281 life 12
+  pack 28 (normal/, as 16): 4 archer; Lightning Bone Archer 172 life 26 / Lightning Bone Archer 173 life 26 / Lightning Bone Archer 174 life 26 / Lightning Bone Archer 175 life 26
+  pack 29 (, as 25): 7 skeleton; Swift Skeleton 179 life 36 / Swift Skeleton 180 life 36 / Swift Skeleton 181 life 36 / Swift Skeleton 182 life 36 / Swift Skeleton 183 life 36 / Swift Skeleton 184 life 36 / Swift Skeleton 185 life 36
+  pack 30 (normal/, as 17): 5 shade; Shade 187 life 19 / Shade 188 life 19 / Shade 189 life 19 / Shade 190 life 19 / Shade 191 life 19
+  pack 31 (, as 15): 5 cultist; Cultist 193 life 24 / Cultist 194 life 24 / Cultist 195 life 24 / Cultist 196 life 24 / Cultist 197 life 24
+  pack 35 (, as 6): 10 bat; Poison Cave Bat 213 life 15 / Poison Cave Bat 214 life 15 / Poison Cave Bat 215 life 15 / Poison Cave Bat 216 life 15 / Poison Cave Bat 217 life 15 / Poison Cave Bat 218 life 15 / Poison Cave Bat 219 life 15 / Poison Cave Bat 220 life 15 / Poison Cave Bat 221 life 15 / Poison Cave Bat 282 life 15
+visit 2002
+  pack 0 (normal/, as 5): 4 skeleton; Skeleton 1 life 30 / Skeleton 2 life 30 / Skeleton 3 life 30 / Skeleton 4 life 30
+  pack 1 (normal/, as 14): 6 bat; Power Cave Bat 9 life 19 / Power Cave Bat 10 life 19 / Power Cave Bat 11 life 19 / Power Cave Bat 12 life 19 / Power Cave Bat 13 life 19 / Power Cave Bat 14 life 19
+  pack 2 (normal/, as 12): 6 cultist; Power Cultist 16 life 38 / Power Cultist 17 life 38 / Power Cultist 18 life 38 / Power Cultist 19 life 38 / Power Cultist 20 life 38 / Power Cultist 21 life 38
+  pack 3 (normal/, as 26): 4 skeleton; Skeleton 27 life 30 / Skeleton 28 life 30 / Skeleton 29 life 30 / Skeleton 30 life 30
+  pack 4 (normal/, as 10): 10 bat; Lightning Cave Bat 35 life 15 / Lightning Cave Bat 36 life 15 / Lightning Cave Bat 37 life 15 / Lightning Cave Bat 38 life 15 / Lightning Cave Bat 221 life 15 / Lightning Cave Bat 222 life 15 / Lightning Cave Bat 223 life 15 / Lightning Cave Bat 224 life 15 / Lightning Cave Bat 225 life 15 / Lightning Cave Bat 226 life 15
+  pack 5 (normal/, as 3): 8 skeleton; Poison Skeleton 39 life 36 / Poison Skeleton 40 life 36 / Poison Skeleton 41 life 36 / Poison Skeleton 42 life 36 / Poison Skeleton 227 life 36 / Poison Skeleton 228 life 36 / Poison Skeleton 229 life 36 / Poison Skeleton 230 life 36
+  pack 6 (elite/, as 18): 5 champion; Lightning Skeleton Champion 43 life 89 / Skeleton 44 life 30 / Skeleton 45 life 30 / Skeleton 46 life 30 / Skeleton 220 life 30
+  pack 7 (normal/, as 23): 4 shade; Poison Shade 47 life 57 / Shade 48 life 19 / Shade 49 life 19 / Shade 50 life 19
+  pack 8 (normal/, as 14): 6 bat; Poison Cave Bat 55 life 15 / Poison Cave Bat 56 life 15 / Poison Cave Bat 57 life 15 / Poison Cave Bat 58 life 15 / Poison Cave Bat 59 life 15 / Poison Cave Bat 60 life 15
+  pack 9 (normal/, as 24): 4 skeleton; Skeleton 61 life 30 / Skeleton 62 life 30 / Skeleton 63 life 30 / Skeleton 64 life 30
+  pack 10 (normal/, as 32): 4 champion; Poison Skeleton Champion 65 life 89 / Skeleton 66 life 30 / Skeleton 67 life 30 / Skeleton 68 life 30
+  pack 11 (normal/, as 21): 5 skeleton; Skeleton 75 life 30 / Skeleton 76 life 30 / Skeleton 77 life 30 / Skeleton 78 life 30 / Skeleton 79 life 30
+  pack 12 (normal/, as 22): 7 bat; Cave Bat 83 life 12 / Cave Bat 84 life 12 / Cave Bat 85 life 12 / Cave Bat 86 life 12 / Cave Bat 87 life 12 / Cave Bat 88 life 12 / Cave Bat 231 life 12
+  pack 13 (elite/, as 6): 4 champion; Lightning Skeleton Champion 89 life 89 / Skeleton 90 life 30 / Skeleton 91 life 30 / Skeleton 92 life 30
+  pack 14 (normal/, as 22): 7 bat; Cave Bat 93 life 12 / Cave Bat 94 life 12 / Cave Bat 95 life 12 / Cave Bat 96 life 12 / Cave Bat 97 life 12 / Cave Bat 98 life 12 / Cave Bat 232 life 12
+  pack 15 (normal/, as 21): 5 skeleton; Skeleton 99 life 30 / Skeleton 100 life 30 / Skeleton 101 life 30 / Skeleton 102 life 30 / Skeleton 103 life 30
+  pack 16 (normal/, as 20): 7 skeleton; Skeleton 105 life 30 / Skeleton 106 life 30 / Skeleton 107 life 30 / Skeleton 108 life 30 / Skeleton 109 life 30 / Skeleton 110 life 30 / Skeleton 111 life 30
+  pack 17 (normal/, as 5): 4 skeleton; Skeleton 112 life 30 / Skeleton 113 life 30 / Skeleton 114 life 30 / Skeleton 115 life 30
+  pack 18 (elite/, as 6): 4 champion; Flame Skeleton Champion 118 life 89 / Skeleton 119 life 30 / Skeleton 120 life 30 / Skeleton 121 life 30
+  pack 19 (normal/, as 16): 7 cultist; Poison Cultist 123 life 29 / Poison Cultist 124 life 29 / Poison Cultist 125 life 29 / Poison Cultist 126 life 29 / Poison Cultist 127 life 29 / Poison Cultist 128 life 29 / Poison Cultist 129 life 29
+  pack 20 (normal/, as 22): 7 bat; Cave Bat 130 life 12 / Cave Bat 131 life 12 / Cave Bat 132 life 12 / Cave Bat 133 life 12 / Cave Bat 134 life 12 / Cave Bat 135 life 12 / Cave Bat 136 life 12
+  pack 21 (normal/, as 26): 4 skeleton; Skeleton 137 life 30 / Skeleton 138 life 30 / Skeleton 139 life 30 / Skeleton 140 life 30
+  pack 22 (normal/, as 19): 7 shade; Swift Shade 142 life 23 / Swift Shade 143 life 23 / Swift Shade 144 life 23 / Swift Shade 145 life 23 / Swift Shade 146 life 23 / Swift Shade 147 life 23 / Swift Shade 148 life 23
+  pack 23 (normal/, as 2): 10 bat; Cave Bat 149 life 12 / Cave Bat 150 life 12 / Cave Bat 151 life 12 / Cave Bat 152 life 12 / Cave Bat 233 life 12 / Cave Bat 234 life 12 / Cave Bat 235 life 12 / Cave Bat 236 life 12 / Cave Bat 237 life 12 / Cave Bat 238 life 12
+  pack 24 (normal/, as 30): 6 bat; Cave Bat 153 life 12 / Cave Bat 154 life 12 / Cave Bat 155 life 12 / Cave Bat 156 life 12 / Cave Bat 239 life 12 / Cave Bat 240 life 12
+  pack 25 (normal/, as 23): 4 shade; Flame Shade 157 life 57 / Shade 158 life 19 / Shade 159 life 19 / Shade 160 life 19
+  pack 26 (normal/, as 22): 7 bat; Cave Bat 164 life 12 / Cave Bat 165 life 12 / Cave Bat 166 life 12 / Cave Bat 167 life 12 / Cave Bat 241 life 12 / Cave Bat 242 life 12 / Cave Bat 243 life 12
+  pack 28 (normal/, as 19): 7 shade; Poison Shade 175 life 23 / Poison Shade 176 life 23 / Poison Shade 177 life 23 / Poison Shade 178 life 23 / Poison Shade 244 life 23 / Poison Shade 245 life 23 / Poison Shade 246 life 23
+  pack 30 (normal/, as 19): 7 shade; Flame Shade 180 life 23 / Flame Shade 181 life 23 / Flame Shade 182 life 23 / Flame Shade 183 life 23 / Flame Shade 184 life 23 / Flame Shade 185 life 23 / Flame Shade 247 life 23
+  pack 32 (normal/, as 22): 7 bat; Cave Bat 188 life 12 / Cave Bat 189 life 12 / Cave Bat 190 life 12 / Cave Bat 191 life 12 / Cave Bat 248 life 12 / Cave Bat 249 life 12 / Cave Bat 250 life 12

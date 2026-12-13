@@ -1,0 +1,370 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: physician (floor 14), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on careless warrior physician: fight 38 s (he fell), boss in no move 15% of it, moves begun 13 (one every 2.9 s, median gap 2.5 s, longest 4.6 s); harms landed 49, on a FULL barrier 2 (4%), reaching life 48 (98%); gap between harms median 0.5 s, 0 of 48 gaps over 5 s (barrier full again); barrier full 13% of the fight
+BOSSPROFILE   ON    careless warrior  won in  38 s (his life 11551); falls 0, flasks 2, evades 0; moves begun 20.7 a minute (2 chained on), to dodge 14.3 a minute; landed 14.3 moves a minute (9 blows); his words: frenzied, poison
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on careless brawler physician: fight 35 s (he fell), boss in no move 15% of it, moves begun 12 (one every 2.9 s, median gap 2.4 s, longest 4.6 s); harms landed 3, on a FULL barrier 3 (100%), reaching life 0 (0%); gap between harms median 12.1 s, 2 of 2 gaps over 5 s (barrier full again); barrier full 63% of the fight
+BOSSPROFILE   ON    careless brawler  won in  35 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 20.5 a minute (1 chained on), to dodge 15.3 a minute; landed  5.1 moves a minute (3 blows); his words: poison, pulling
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on careless mage physician: fight 42 s (he fell), boss in no move 15% of it, moves begun 15 (one every 2.8 s, median gap 2.4 s, longest 4.7 s); harms landed 8, on a FULL barrier 4 (50%), reaching life 2 (25%); gap between harms median 2.9 s, 3 of 7 gaps over 5 s (barrier full again); barrier full 42% of the fight
+BOSSPROFILE   ON    careless mage     won in  42 s (his life 15016); falls 0, flasks 0, evades 0; moves begun 21.5 a minute (2 chained on), to dodge 15.8 a minute; landed 11.5 moves a minute (8 blows); his words: hexing, power
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on careless ranger physician: fight 56 s (he fell), boss in no move 12% of it, moves begun 20 (one every 2.8 s, median gap 2.4 s, longest 4.8 s); harms landed 13, on a FULL barrier 3 (23%), reaching life 7 (54%); gap between harms median 2.9 s, 2 of 12 gaps over 5 s (barrier full again); barrier full 25% of the fight
+BOSSPROFILE   ON    careless ranger   won in  56 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 21.3 a minute (2 chained on), to dodge 17.0 a minute; landed 13.9 moves a minute (13 blows); his words: leech, guarding
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on careless warlock physician: fight 45 s (he fell), boss in no move 14% of it, moves begun 16 (one every 2.8 s, median gap 2.4 s, longest 4.7 s); harms landed 9, on a FULL barrier 4 (44%), reaching life 1 (11%); gap between harms median 2.9 s, 2 of 8 gaps over 5 s (barrier full again); barrier full 44% of the fight
+BOSSPROFILE   ON    careless warlock  won in  45 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 21.1 a minute (2 chained on), to dodge 15.8 a minute; landed  9.2 moves a minute (7 blows); his words: fleeting, pulling
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on careless tinkerer physician: fight 73 s (he fell), boss in no move 11% of it, moves begun 26 (one every 2.8 s, median gap 2.4 s, longest 4.8 s); harms landed 17, on a FULL barrier 6 (35%), reaching life 6 (35%); gap between harms median 2.9 s, 4 of 16 gaps over 5 s (barrier full again); barrier full 28% of the fight
+BOSSPROFILE   ON    careless tinkerer won in  73 s (his life 11551); falls 0, flasks 0, evades 0; moves begun 21.4 a minute (3 chained on), to dodge 16.5 a minute; landed 14.0 moves a minute (17 blows); his words: precise, volatile
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on good warrior physician: fight 47 s (he fell), boss in no move 14% of it, moves begun 16 (one every 2.9 s, median gap 2.4 s, longest 4.8 s); harms landed 7, on a FULL barrier 4 (57%), reaching life 3 (43%); gap between harms median 4.6 s, 2 of 6 gaps over 5 s (barrier full again); barrier full 54% of the fight
+BOSSPROFILE   ON    good     warrior  won in  47 s (his life 11551); falls 0, flasks 0, evades 7; moves begun 20.4 a minute (2 chained on), to dodge 15.3 a minute; landed  7.6 moves a minute (6 blows); his words: guarding, pulling
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on good brawler physician: fight 62 s (he fell), boss in no move 11% of it, moves begun 21 (one every 3.0 s, median gap 2.6 s, longest 4.8 s); harms landed 8, on a FULL barrier 7 (88%), reaching life 3 (38%); gap between harms median 7.5 s, 5 of 7 gaps over 5 s (barrier full again); barrier full 44% of the fight
+BOSSPROFILE   ON    good     brawler  won in  62 s (his life 15016); falls 0, flasks 0, evades 0; moves begun 20.3 a minute (2 chained on), to dodge 15.5 a minute; landed  7.7 moves a minute (8 blows); his words: power, splitting
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on good mage physician: fight 38 s (he fell), boss in no move 19% of it, moves begun 13 (one every 2.9 s, median gap 2.8 s, longest 4.7 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     mage     won in  38 s (his life 11551); falls 0, flasks 0, evades 5; moves begun 20.5 a minute (2 chained on), to dodge 14.2 a minute; landed  0.0 moves a minute (0 blows); his words: frenzied, heavy
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on good ranger physician: fight 56 s (he fell), boss in no move 19% of it, moves begun 19 (one every 3.0 s, median gap 2.8 s, longest 4.8 s); harms landed 0, on a FULL barrier 0 (0%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 100% of the fight
+BOSSPROFILE   ON    good     ranger   won in  56 s (his life 11551); falls 0, flasks 0, evades 9; moves begun 20.2 a minute (2 chained on), to dodge 17.0 a minute; landed  0.0 moves a minute (0 blows); his words: twin, leech
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on good warlock physician: fight 57 s (he fell), boss in no move 17% of it, moves begun 20 (one every 2.9 s, median gap 2.8 s, longest 4.7 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 94% of the fight
+BOSSPROFILE   ON    good     warlock  won in  57 s (his life 11551); falls 0, flasks 0, evades 8; moves begun 20.9 a minute (2 chained on), to dodge 16.7 a minute; landed  1.0 moves a minute (1 blows); his words: fleeting, guarding
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _laid (res://scripts/act2/ph_marks.gd:883)
+       [1] _operation (res://scripts/act2/ph_marks.gd:735)
+       [2] glow (res://scripts/act2/ph_marks.gd:623)
+       [3] glow (res://scripts/act1/marks.gd:410)
+       [4] _draw_glow (res://scripts/perils.gd:3024)
+       [5] _draw (res://scripts/perils.gd:3032)
+AUDITBOSS on good tinkerer physician: fight 70 s (he fell), boss in no move 17% of it, moves begun 24 (one every 2.9 s, median gap 2.8 s, longest 4.8 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 95% of the fight
+BOSSPROFILE   ON    good     tinkerer won in  70 s (his life 11551); falls 0, flasks 0, evades 10; moves begun 20.4 a minute (3 chained on), to dodge 17.0 a minute; landed  0.9 moves a minute (1 blows); his words: vast, fleeting
+BOSSPROFILE 
+BOSSPROFILE === physician (swarm-caller), floor 14: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        20.8                     
+BOSSPROFILE moves to dodge a minute (good)         -                        16.0                     25
+BOSSPROFILE warnings, s                            -                        0.70-0.75                0.7-0.8
+BOSSPROFILE   each warning, s                      -                        physician:rap 0.71, physician:operate 0.70, physician:draw 0.75 
+BOSSPROFILE good: hits taken a minute              -                        2.9                      3.7
+BOSSPROFILE good: flasks                           -                        0.0                      1-2
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        55                       60
+BOSSPROFILE careless: falls                        -                        0.0                      3-3
+BOSSPROFILE careless: flasks                       -                        0.3                      
+BOSSPROFILE careless: fight, s                     -                        48                       
+BOSSPROFILE   each move begun, a minute            -                        physician:rap 7.0, physician:diagnose 2.5, physician:operate 2.4, physician:rounds 2.2, physician:draw 6.7 
+BOSSPROFILE   each blow landed, mean, times        -                        physician:rap #1 16% x30, physician:operate #1 31% x12, physician:draw #1 12% x31 
+BOSSPROFILE   good: each move landed, a minute     -                        physician:rap 1.1, physician:draw 1.4, physician:operate 0.4 
+BOSSPROFILE basic blow, % of a hero                -                        16%                      13%
+BOSSPROFILE heaviest blow, %                       -                        31% (physician:operate #1) 26%
+BOSSPROFILE worst move or chain, top of roll       -                        45% (physician:diagnose then physician:operate, mage) 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        45% (physician:operate #1) 60% at most
+BOSSPROFILE his life                               -                        11551                    
+BOSSPROFILE 
+BOSSPROFILE it took 6.5 minutes
+BOSSPROFILE done
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 19 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

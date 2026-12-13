@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 20 (floor20) ARRIVE level 21 xp 0/14121 gold 0 life 613 barrier 378 armour-cut 0.20 dodge 0.22 | pay on floor 26349 (x1.26 by gap now) = 2.35 levels' worth
+AUDITCURVE   normal   n 105  life avg     287  blow avg   72.7 (  7% of his life+barrier)  xp avg   85.4  kinds { "hshape": 77, "rshade": 10, "order": 8, "rshadow": 10 }
+AUDITCURVE   minion   n  19  life avg     466  blow avg   94.7 ( 10% of his life+barrier)  xp avg  128.7  kinds { "rshadow": 14, "rshade": 5 }
+AUDITCURVE   elite    n   3  life avg    1331  blow avg  129.3 ( 13% of his life+barrier)  xp avg  490.7  kinds { "rshadow": 2, "rshade": 1 }
+AUDITCURVE   champion n   7  life avg    2754  blow avg  129.5 ( 13% of his life+barrier)  xp avg  897.0  kinds { "rshadow": 7 }
+AUDITCURVE   boss     n   1  life avg   16099  blow avg  168.3 ( 17% of his life+barrier)  xp avg 7188.0  kinds { "moth": 1 }
+AUTORUN   time up on floor 20, he at (15.96302, 44.0304) going for Royal Shadow at (15.67976, 46.05657) (a monster), 2.0 away, in sight true, life 2250.0; the way [(15.5, 44.5), (14.5, 45.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 20 (a word come by, none at work)
+AUDITCURVE floor 20 LEAVE level 21 (+0) xp gained 13376; 98 of 135 dead, boss alive, 90 s; gold picked 2020, lying 360; gear lying by rarity [1, 1, 0, 0, 0, 0]; words lying 0; orbs 1; his damage 38604 in 77 s engaged = 504 a second
+AUDITCURVE   kill time normal   n 104  mean   3.15 s  median   2.73 s  longest   7.87 s
+AUDITCURVE   kill time minion   n  14  mean   5.45 s  median   6.10 s  longest   6.60 s
+AUDITCURVE   kill time elite    n   2  mean   9.88 s  median  10.17 s  longest  10.17 s
+AUDITCURVE   kind order       seen awake  8,    34 s awake in all; walks 1.75 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: order:knife 14.2/min, order:palm 12.5/min, order:rush 7.1/min; NEVER begun: -
+AUDITCURVE   kind hshape      seen awake 76,   313 s awake in all; walks 2.22 tiles a second; stands still in no move, him >2.5 tiles off,   5% of its awake time; moves begun: hshape:grip 3.8/min, hshape:glideL 6.5/min, hshape:glideR 11.5/min, hshape:glideLF 6.5/min, hshape:glideRF 20.7/min, hshape:swoopL 0.2/min, hshape:swoopR 0.2/min; NEVER begun: -
+AUDITCURVE   kind rshadow     seen awake 33,   254 s awake in all; walks 1.06 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: rshadow:lash 5.0/min, rshadow:thrust 5.0/min, rshadow:comb 1.2/min, rshadow:snare 2.6/min, rshadow:masks 1.2/min, rshadow:blinkIn 0.7/min, rshadow:weight 1.4/min, rshadow:blinkOut 0.7/min; NEVER begun: rshadow:charge
+AUDITCURVE   kind rshade      seen awake 10,    58 s awake in all; walks 0.61 tiles a second; stands still in no move, him >2.5 tiles off,   8% of its awake time; moves begun: rshade:breath 16.5/min; NEVER begun: -
+AUDITCURVE   blows on him by normal     47 (11 dodged)  landed avg   64.3 =   6% of life+barrier, biggest  117.0 =  12%
+AUDITCURVE   blows on him by other       1 (0 dodged)  landed avg   52.0 =   5% of life+barrier, biggest   52.0 =   5%
+AUDITCURVE   blows on him by minion     29 (9 dodged)  landed avg   79.5 =   8% of life+barrier, biggest   93.0 =   9%
+AUDITCURVE   blows on him by elite       7 (2 dodged)  landed avg   99.8 =  10% of life+barrier, biggest  111.0 =  11%
+AUDITCURVE   blows on him by champion    6 (0 dodged)  landed avg  106.8 =  11% of life+barrier, biggest  172.0 =  17%
+AUTORUN warlock floor 20 LOOK: 98 of 135 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN warlock: 5 floors, 1 to look at
+WARNING: 36 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

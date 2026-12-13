@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 10 (floor10v3_n4) ARRIVE level 15 xp 0/7695 gold 0 life 441 barrier 128 armour-cut 0.30 dodge 0.18 | pay on floor 10473 (x1.00 by gap now) = 1.36 levels' worth
+AUDITCURVE   normal   n 178  life avg      78  blow avg   22.3 (  4% of his life+barrier)  xp avg   23.3  kinds { "dagger": 68, "drowned": 37, "spawn": 14, "firepot": 20, "cultist": 8, "leech": 17, "chanter": 14 }
+AUDITCURVE   minion   n  28  life avg     101  blow avg   25.2 (  4% of his life+barrier)  xp avg   24.5  kinds { "spawn": 6, "drowned": 22 }
+AUDITCURVE   elite    n   8  life avg     270  blow avg   36.2 (  6% of his life+barrier)  xp avg  107.1  kinds { "spawn": 1, "drowned": 3, "minifm": 2, "dagger": 2 }
+AUDITCURVE   champion n   6  life avg    1170  blow avg   76.0 ( 13% of his life+barrier)  xp avg  308.4  kinds { "brute": 6 }
+AUDITCURVE   boss     n   1  life avg    5520  blow avg   71.5 ( 13% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+AUTORUN   stall on floor 10 at (74.67964, 230.2769) going for Dagger Cultist at (88.5, 224.5)
+AUTORUN     aim (75.5, 230.5), the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)], auto_dir (0.753135, 0.657866), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 441.0
+AUTORUN   stall on floor 10 at (74.67964, 230.2769) going for Dagger Cultist at (87.5, 222.5)
+AUTORUN     aim (75.5, 230.5), the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)], auto_dir (0.753135, 0.657866), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 441.0
+AUTORUN   stall on floor 10 at (74.67964, 230.2769) going for Dagger Cultist at (88.5, 223.5)
+AUTORUN     aim (75.5, 230.5), the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)], auto_dir (0.753135, 0.657866), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 441.0
+AUTORUN   stall on floor 10 at (74.67964, 230.2769) going for Dagger Cultist at (87.5, 221.5)
+AUTORUN   stall on floor 10 at (74.67964, 230.2769) going for Dagger Cultist at (88.5, 224.5)
+AUTORUN   stall on floor 10 at (74.67964, 230.2769) going for Dagger Cultist at (87.5, 222.5)
+AUTORUN   time up on floor 10, he at (74.67964, 230.2265) going for Dagger Cultist at (88.5, 223.5) (a monster), 15.4 away, in sight true, life 71.0; the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 10 (a word come by, none at work)
+AUDITCURVE floor 10 LEAVE level 15 (+0) xp gained 2779; 43 of 221 dead, boss alive, 90 s; gold picked 1666, lying 40; gear lying by rarity [2, 5, 1, 0, 0, 0]; words lying 0; orbs 0; his damage 10061 in 36 s engaged = 281 a second
+AUDITCURVE   kill time normal   n  30  mean   0.26 s  median   0.27 s  longest   2.90 s
+AUDITCURVE   kill time minion   n   6  mean   0.13 s  median   0.27 s  longest   0.27 s
+AUDITCURVE   kill time elite    n   1  mean   0.50 s  median   0.50 s  longest   0.50 s
+AUDITCURVE   kill time champion n   6  mean   7.22 s  median   7.48 s  longest   8.90 s
+AUDITCURVE   kind cultist     seen awake  8,    24 s awake in all; walks 0.49 tiles a second; stands still in no move, him >2.5 tiles off,  10% of its awake time; moves begun: sigil 20.4/min; NEVER begun: -
+AUDITCURVE   kind brute       seen awake  6,    68 s awake in all; walks 0.79 tiles a second; stands still in no move, him >2.5 tiles off,   0% of its awake time; moves begun: swing 13.2/min, slam 6.2/min, charge 3.5/min; NEVER begun: -
+AUDITCURVE   kind dagger      seen awake  9,    27 s awake in all; walks 2.01 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: frenzy 20.2/min; NEVER begun: -
+AUDITCURVE   kind drowned     seen awake 13,    48 s awake in all; walks 0.16 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: drowned:retch 12.4/min, drowned:rise 16.1/min; NEVER begun: drowned:grab
+AUDITCURVE   kind chanter     seen awake  7,    20 s awake in all; walks 0.45 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: chanter:cast 20.6/min; NEVER begun: -
+AUDITCURVE   blows on him by champion   32 (7 dodged)  landed avg   63.4 =  11% of life+barrier, biggest  120.0 =  21%
+AUDITCURVE   blows on him by other       1 (0 dodged)  landed avg   80.0 =  14% of life+barrier, biggest   80.0 =  14%
+AUDITCURVE   blows on him by normal     24 (6 dodged)  landed avg   10.7 =   2% of life+barrier, biggest   27.0 =   5%
+AUDITCURVE   blows on him by minion     14 (3 dodged)  landed avg    7.5 =   1% of life+barrier, biggest   18.0 =   3%
+AUDITCURVE   blows on him by elite       5 (1 dodged)  landed avg   10.8 =   2% of life+barrier, biggest   22.0 =   4%
+AUTORUN warrior floor 10 LOOK: 43 of 221 monsters, boss alive, 6 stalls, 90 s; the way on not looked for
+AUTORUN warrior: 5 floors, 1 to look at
+WARNING: 44 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

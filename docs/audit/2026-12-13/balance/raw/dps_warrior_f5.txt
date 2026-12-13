@@ -1,0 +1,20 @@
+floor 5 (floor5v4_n1) ARRIVE level 8 xp 0/2655 gold 0 life 273 barrier 79 armour-cut 0.27 dodge 0.17 | pay on floor 4682 (x1.00 by gap now) = 1.76 levels' worth
+  normal   n 208  life avg      48  blow avg   14.5 (  4% of his life+barrier)  xp avg   12.5  kinds { "dagger": 81, "cultist": 79, "skeleton": 30, "brute": 6, "bat": 12 }
+  minion   n  33  life avg      41  blow avg   14.0 (  4% of his life+barrier)  xp avg   11.4  kinds { "dagger": 28, "shade": 5 }
+  elite    n  10  life avg     177  blow avg   22.0 (  6% of his life+barrier)  xp avg   74.4  kinds { "minifm": 7, "shade": 1, "keyblade": 1, "keyflame": 1 }
+  champion n   2  life avg     764  blow avg   55.9 ( 16% of his life+barrier)  xp avg  163.5  kinds { "brute": 2 }
+  boss     n   1  life avg    1785  blow avg   54.0 ( 15% of his life+barrier)  xp avg  640.0  kinds { "fleshmancer": 1 }
+floor 5 LEAVE level 8 (+0) xp gained 1731; 106 of 254 dead, boss alive, 90 s; gold picked 1050, lying 0; gear lying by rarity [2, 0, 0, 1, 0, 0]; words lying 0; orbs 0; his damage 6946 in 61 s engaged = 114 a second
+  kill time normal   n  92  mean   0.87 s  median   0.27 s  longest  15.01 s
+  kill time minion   n  10  mean   0.36 s  median   0.27 s  longest   1.17 s
+  kill time elite    n   2  mean   1.30 s  median   1.44 s  longest   1.44 s
+  kill time champion n   2  mean   8.91 s  median   8.92 s  longest   8.92 s
+  kind cultist     seen awake 30,   413 s awake in all; walks 0.23 tiles a second; stands still in no move, him >2.5 tiles off,  72% of its awake time; moves begun: sigil 6.0/min; NEVER begun: -
+  kind skeleton    seen awake 30,    65 s awake in all; walks 2.34 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: -
+  kind dagger      seen awake 40,   102 s awake in all; walks 1.79 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: frenzy 23.6/min; NEVER begun: -
+  kind brute       seen awake  8,    42 s awake in all; walks 1.46 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: swing 5.7/min, slam 2.9/min, charge 8.6/min, rampage 7.2/min; NEVER begun: -
+  kind minifm      seen awake  2,     7 s awake in all; walks 1.01 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: minifire 17.5/min; NEVER begun: miniRaise
+  blows on him by normal    124 (27 dodged)  landed avg    7.5 =   2% of life+barrier, biggest   22.0 =   6%
+  blows on him by champion    7 (2 dodged)  landed avg   52.2 =  15% of life+barrier, biggest   66.0 =  19%
+  blows on him by minion     20 (9 dodged)  landed avg    4.9 =   1% of life+barrier, biggest    6.0 =   2%
+  blows on him by other       5 (2 dodged)  landed avg   21.3 =   6% of life+barrier, biggest   46.0 =  13%

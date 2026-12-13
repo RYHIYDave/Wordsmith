@@ -1,0 +1,37 @@
+THE PROFILE RUN: unfinished (floor 6), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  45 s (his life 4320); falls 1, flasks 3, evades 0; moves begun 14.6 a minute (0 chained on), to dodge 27.8 a minute; landed 23.8 moves a minute (19 blows); his words: fleeting, lasting
+  ON    careless brawler  won in  46 s (his life 4320); falls 1, flasks 3, evades 0; moves begun 14.3 a minute (0 chained on), to dodge 24.7 a minute; landed 19.5 moves a minute (15 blows); his words: lasting, volatile
+  ON    careless mage     won in  50 s (his life 4320); falls 3, flasks 3, evades 0; moves begun 15.5 a minute (0 chained on), to dodge 27.4 a minute; landed 20.3 moves a minute (21 blows); his words: leech, swift
+  ON    careless ranger   won in  48 s (his life 4320); falls 6, flasks 3, evades 0; moves begun 13.8 a minute (0 chained on), to dodge 27.5 a minute; landed 15.0 moves a minute (12 blows); his words: twin, poison
+  ON    careless warlock  won in  51 s (his life 4320); falls 4, flasks 3, evades 0; moves begun 14.0 a minute (0 chained on), to dodge 23.3 a minute; landed 16.3 moves a minute (15 blows); his words: poison, lightning
+  ON    careless tinkerer won in  76 s (his life 4320); falls 2, flasks 3, evades 0; moves begun 14.3 a minute (0 chained on), to dodge 27.8 a minute; landed 23.0 moves a minute (32 blows); his words: lasting, fleeting
+  ON    good     warrior  won in  82 s (his life 4320); falls 0, flasks 0, evades 10; moves begun 13.8 a minute (0 chained on), to dodge 29.1 a minute; landed  0.7 moves a minute (1 blows); his words: vast, fleeting
+  ON    good     brawler  won in 118 s (his life 4320); falls 0, flasks 2, evades 0; moves begun 15.8 a minute (0 chained on), to dodge 32.1 a minute; landed  6.1 moves a minute (12 blows); his words: guarding, frenzied
+  ON    good     mage     won in  52 s (his life 4320); falls 0, flasks 0, evades 1; moves begun 11.6 a minute (0 chained on), to dodge 18.6 a minute; landed  2.3 moves a minute (2 blows); his words: vast, lightning
+  ON    good     ranger   won in  50 s (his life 4320); falls 0, flasks 0, evades 3; moves begun 12.0 a minute (0 chained on), to dodge 20.3 a minute; landed  2.4 moves a minute (2 blows); his words: lasting, fleeting
+  ON    good     warlock  won in  58 s (his life 4320); falls 0, flasks 0, evades 2; moves begun 11.3 a minute (0 chained on), to dodge 22.6 a minute; landed  1.0 moves a minute (1 blows); his words: heavy, frost
+  ON    good     tinkerer won in  86 s (his life 4320); falls 0, flasks 0, evades 6; moves begun 12.6 a minute (0 chained on), to dodge 25.3 a minute; landed  0.7 moves a minute (1 blows); his words: heavy, frost
+
+=== unfinished (giant), floor 6: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        13.6                     
+moves to dodge a minute (good)         -                        24.7                     16
+warnings, s                            -                        0.95-1.85                1.1-1.4
+  each warning, s                      -                        unfinished:slam 1.50, rock 0.95, unfinished:stomp 1.50, unfinished:rockslide 1.85, boulder lane 0.95 
+good: hits taken a minute              -                        2.2                      1.3
+good: flasks                           -                        0.3                      1-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        74                       95
+careless: falls                        -                        2.8                      2-3
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        53                       
+  each move begun, a minute            -                        unfinished:tear 0.9, unfinished:slam 7.0, unfinished:stomp 4.1, unfinished:rockslide 1.7 
+  each blow landed, mean, times        -                        unfinished:slam #1 29% x35,  #0 7% x48, unfinished:stomp #1 39% x25, unfinished:stomp #2 7% x7, unfinished:rockslide #1 29% x16, unfinished:rockslide #2 26% x1, unfinished:slam #2 27% x1 
+  good: each move landed, a minute     -                        unfinished:stomp 0.7, unfinished:slam 0.5, unfinished:rockslide 0.7,  0.7 
+basic blow, % of a hero                -                        29%                      35%
+heaviest blow, %                       -                        39% (unfinished:stomp #1) 50%
+worst move or chain, top of roll       -                        71% (unfinished:stomp, warlock) 80% at most
+worst one harder blow, top of roll     -                        none harder              60% at most
+his life                               -                        4320                     
+
+it took 6.1 minutes

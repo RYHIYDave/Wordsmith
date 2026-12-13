@@ -1,0 +1,39 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITCURVE floor 5 (floor5v4_n2) ARRIVE level 8 xp 0/2655 gold 0 life 264 barrier 79 armour-cut 0.27 dodge 0.18 | pay on floor 4488 (x1.00 by gap now) = 1.69 levels' worth
+AUDITCURVE   normal   n 210  life avg      50  blow avg   14.3 (  4% of his life+barrier)  xp avg   10.9  kinds { "shade": 13, "cultist": 66, "skeleton": 44, "bat": 12, "dagger": 62, "brute": 8, "archer": 5 }
+AUDITCURVE   minion   n  54  life avg      48  blow avg   14.4 (  4% of his life+barrier)  xp avg   10.7  kinds { "shade": 16, "cultist": 13, "golem": 2, "dagger": 23 }
+AUDITCURVE   elite    n  13  life avg     234  blow avg   24.9 (  7% of his life+barrier)  xp avg   64.1  kinds { "shade": 2, "priest": 4, "golem": 1, "minifm": 4, "keyblade": 1, "keyflame": 1 }
+AUDITCURVE   champion n   1  life avg     764  blow avg   55.9 ( 16% of his life+barrier)  xp avg  146.2  kinds { "brute": 1 }
+AUDITCURVE   boss     n   1  life avg    1785  blow avg   54.0 ( 16% of his life+barrier)  xp avg  640.0  kinds { "fleshmancer": 1 }
+AUTORUN   time up on floor 5, he at (65.30576, 95.50919) going for Cultist at (92.5, 106.5) (a monster), 29.3 away, in sight true, life 43.0; the way [(66.5, 95.5), (67.5, 96.5), (68.5, 97.5), (69.5, 98.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 5 (a word come by, none at work)
+AUDITCURVE floor 5 LEAVE level 8 (+0) xp gained 825; 82 of 279 dead, boss alive, 90 s; gold picked 685, lying 0; gear lying by rarity [1, 0, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 3748 in 26 s engaged = 143 a second
+AUDITCURVE   kill time normal   n  58  mean   0.15 s  median   0.00 s  longest   2.47 s
+AUDITCURVE   kill time minion   n  21  mean   0.00 s  median   0.00 s  longest   0.00 s
+AUDITCURVE   kill time elite    n   3  mean   1.14 s  median   1.17 s  longest   1.27 s
+AUDITCURVE   kind cultist     seen awake 34,   114 s awake in all; walks 0.54 tiles a second; stands still in no move, him >2.5 tiles off,  19% of its awake time; moves begun: sigil 18.5/min; NEVER begun: -
+AUDITCURVE   kind skeleton    seen awake 17,    35 s awake in all; walks 2.13 tiles a second; stands still in no move, him >2.5 tiles off,   8% of its awake time; moves begun: none; NEVER begun: -
+AUDITCURVE   kind shade       seen awake 25,    54 s awake in all; walks 2.81 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: none; NEVER begun: -
+AUDITCURVE   kind priest      seen awake  1,     4 s awake in all; walks 0.40 tiles a second; stands still in no move, him >2.5 tiles off,   9% of its awake time; moves begun: shoot 14.8/min; NEVER begun: censer
+AUDITCURVE   kind archer      seen awake  5,    18 s awake in all; walks 0.76 tiles a second; stands still in no move, him >2.5 tiles off,  21% of its awake time; moves begun: shoot 27.0/min; NEVER begun: rain
+AUDITCURVE   blows on him by normal     18 (5 dodged)  landed avg   13.0 =   4% of life+barrier, biggest   22.0 =   6%
+AUDITCURVE   blows on him by elite       2 (0 dodged)  landed avg   16.0 =   5% of life+barrier, biggest   20.0 =   6%
+AUTORUN brawler floor 5 LOOK: 82 of 279 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN brawler: 5 floors, 1 to look at
+WARNING: 40 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 10 (floor10v3_n3) ARRIVE level 15 xp 0/7695 gold 0 life 428 barrier 247 armour-cut 0.30 dodge 0.23 | pay on floor 10651 (x1.00 by gap now) = 1.38 levels' worth
+AUDITCURVE   normal   n 171  life avg      83  blow avg   21.0 (  3% of his life+barrier)  xp avg   25.6  kinds { "leech": 27, "spawn": 17, "drowned": 70, "dagger": 9, "chanter": 36, "cultist": 12 }
+AUDITCURVE   minion   n  24  life avg      62  blow avg   17.9 (  3% of his life+barrier)  xp avg   18.7  kinds { "drowned": 11, "leech": 8, "dagger": 5 }
+AUDITCURVE   elite    n   8  life avg     206  blow avg   30.5 (  5% of his life+barrier)  xp avg  108.5  kinds { "drowned": 2, "leech": 1, "minifm": 3, "dagger": 2 }
+AUDITCURVE   champion n   6  life avg    1068  blow avg   67.5 ( 10% of his life+barrier)  xp avg  339.7  kinds { "brute": 6 }
+AUDITCURVE   boss     n   1  life avg    5520  blow avg   71.5 ( 11% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+AUTORUN   time up on floor 10, he at (91.62199, 238.8775) going for Drowned at (102.5, 229.5) (a monster), 14.4 away, in sight true, life 83.0; the way [(92.5, 239.5), (93.5, 239.5), (94.5, 239.5), (95.5, 239.5)]
+AUDITCURVE floor 10 LEAVE level 15 (+0) xp gained 3394; 43 of 210 dead, boss alive, 90 s; gold picked 1502, lying 93; gear lying by rarity [3, 1, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 10504 in 62 s engaged = 170 a second
+AUDITCURVE   kill time normal   n  29  mean   0.71 s  median   0.70 s  longest   3.70 s
+AUDITCURVE   kill time minion   n   5  mean   0.94 s  median   1.20 s  longest   1.90 s
+AUDITCURVE   kill time elite    n   3  mean   1.71 s  median   0.70 s  longest   4.20 s
+AUDITCURVE   kill time champion n   6  mean  21.36 s  median  23.13 s  longest  24.53 s
+AUDITCURVE   kind brute       seen awake  6,   148 s awake in all; walks 0.70 tiles a second; stands still in no move, him >2.5 tiles off,   0% of its awake time; moves begun: swing 9.3/min, slam 6.1/min, charge 4.1/min; NEVER begun: -
+AUDITCURVE   kind minifm      seen awake  2,    10 s awake in all; walks 1.07 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: miniRaise 11.9/min; NEVER begun: minifire
+AUDITCURVE   kind dagger      seen awake  6,    18 s awake in all; walks 2.10 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: frenzy 20.3/min; NEVER begun: -
+AUDITCURVE   kind drowned     seen awake 24,   161 s awake in all; walks 0.46 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: drowned:rise 9.0/min; NEVER begun: drowned:grab, drowned:retch
+AUDITCURVE   kind spawn       seen awake  5,    26 s awake in all; walks 0.99 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: none; NEVER begun: spawn:lash, spawn:gaze, spawn:hatch
+AUDITCURVE   blows on him by champion   60 (16 dodged)  landed avg   40.2 =   6% of life+barrier, biggest   75.0 =  11%
+AUDITCURVE   blows on him by minion      1 (0 dodged)  landed avg    7.0 =   1% of life+barrier, biggest    7.0 =   1%
+AUDITCURVE   blows on him by other       2 (2 dodged)  landed avg    0.0 =   0% of life+barrier, biggest    0.0 =   0%
+AUTORUN tinkerer floor 10 LOOK: 43 of 210 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN tinkerer: 5 floors, 1 to look at
+WARNING: 46 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,16 @@
+floor 20 (floor20) ARRIVE level 21 xp 0/14121 gold 0 life 591 barrier 214 armour-cut 0.31 dodge 0.18 | pay on floor 24645 (x1.26 by gap now) = 2.20 levels' worth
+  normal   n 102  life avg     358  blow avg   79.4 ( 10% of his life+barrier)  xp avg  103.5  kinds { "order": 16, "rshade": 19, "rshadow": 31, "hshape": 36 }
+  minion   n   5  life avg     229  blow avg   69.9 (  9% of his life+barrier)  xp avg   69.0  kinds { "rshade": 5 }
+  elite    n   1  life avg     688  blow avg   97.9 ( 12% of his life+barrier)  xp avg  276.0  kinds { "rshade": 1 }
+  champion n   7  life avg    2754  blow avg  129.5 ( 16% of his life+barrier)  xp avg  897.0  kinds { "rshadow": 7 }
+  boss     n   1  life avg   16099  blow avg  168.3 ( 21% of his life+barrier)  xp avg 7188.0  kinds { "moth": 1 }
+floor 20 LEAVE level 22 (+1) xp gained 16024; 90 of 116 dead, boss alive, 90 s; gold picked 4245, lying 60; gear lying by rarity [2, 3, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 49414 in 74 s engaged = 669 a second
+  kill time normal   n  86  mean   1.43 s  median   0.47 s  longest  25.63 s
+  kill time champion n   4  mean   6.83 s  median   6.49 s  longest   8.84 s
+  kind rshadow     seen awake 38,   209 s awake in all; walks 0.78 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: rshadow:lash 3.4/min, rshadow:thrust 4.0/min, rshadow:comb 2.3/min, rshadow:charge 0.6/min, rshadow:snare 1.7/min, rshadow:blinkIn 0.6/min, rshadow:weight 3.4/min, rshadow:blinkOut 0.6/min; NEVER begun: rshadow:masks
+  kind hshape      seen awake 24,   405 s awake in all; walks 3.32 tiles a second; stands still in no move, him >2.5 tiles off,  14% of its awake time; moves begun: hshape:grip 0.7/min, hshape:glideL 10.4/min, hshape:glideR 7.3/min, hshape:glideLF 18.6/min, hshape:glideRF 15.4/min, hshape:swoopL 1.3/min, hshape:swoopR 1.6/min; NEVER begun: -
+  kind order       seen awake 16,    45 s awake in all; walks 1.73 tiles a second; stands still in no move, him >2.5 tiles off,   3% of its awake time; moves begun: order:knife 19.8/min, order:palm 11.9/min; NEVER begun: order:rush
+  kind rshade      seen awake 15,    37 s awake in all; walks 0.52 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: rshade:breath 24.4/min; NEVER begun: -
+  blows on him by normal     47 (5 dodged)  landed avg   56.6 =   7% of life+barrier, biggest   81.0 =  10%
+  blows on him by other       3 (0 dodged)  landed avg  130.7 =  16% of life+barrier, biggest  194.0 =  24%
+  blows on him by champion   15 (2 dodged)  landed avg  120.6 =  15% of life+barrier, biggest  158.0 =  19%

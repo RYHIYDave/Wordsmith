@@ -1,0 +1,29 @@
+floor 5 (floor5v4), visits 1005 and 2005
+visit 1005
+  pack 0 (normal/, as 24): 6 cultist; Cultist 1 life 43 / Cultist 2 life 43 / Cultist 3 life 43 / Cultist 4 life 43 / Cultist 5 life 43 / Cultist 6 life 43
+  pack 1 (normal/, as 24): 6 cultist; Cultist 9 life 43 / Cultist 10 life 43 / Cultist 11 life 43 / Cultist 12 life 43 / Cultist 13 life 43 / Cultist 14 life 43
+  pack 2 (normal/, as 2): 9 cultist; Flame Cultist 18 life 52 / Flame Cultist 19 life 52 / Flame Cultist 20 life 52 / Flame Cultist 21 life 52 / Flame Cultist 22 life 52 / Flame Cultist 23 life 52 / Flame Cultist 24 life 52 / Flame Cultist 25 life 52 / Flame Cultist 26 life 52
+  pack 3 (normal/, as 4): 6 priest; Lightning High Priest 27 life 130 / Cultist 28 life 43 / Cultist 29 life 43 / Cultist 30 life 43 / Cultist 31 life 43 / Cultist 32 life 43
+  pack 4 (normal/, as 3): 9 shade; Power Shade 36 life 131 / Shade 37 life 39 / Shade 38 life 39 / Shade 39 life 39 / Shade 40 life 39 / Shade 41 life 39 / Shade 294 life 39 / Shade 295 life 39 / Shade 296 life 39
+  pack 5 (normal/, as 4): 6 priest; Flame High Priest 42 life 130 / Cultist 43 life 43 / Cultist 44 life 43 / Cultist 45 life 43 / Cultist 46 life 43 / Cultist 47 life 43
+  pack 24 (, as 2): 9 cultist; Frost Cultist 179 life 52 / Frost Cultist 180 life 52 / Frost Cultist 181 life 52 / Frost Cultist 182 life 52 / Frost Cultist 183 life 52 / Frost Cultist 184 life 52 / Frost Cultist 297 life 52 / Frost Cultist 298 life 52 / Frost Cultist 299 life 52
+  pack 25 (, as 25): 4 brute; Power Brute 185 life 183 / Power Brute 186 life 183 / Power Brute 187 life 183 / Power Brute 188 life 183
+  pack 26 (normal/, as 1): 9 skeleton; Skeleton 189 life 53 / Skeleton 190 life 53 / Skeleton 191 life 53 / Skeleton 192 life 53 / Skeleton 193 life 53 / Skeleton 194 life 53 / Skeleton 300 life 53 / Skeleton 301 life 53 / Skeleton 302 life 53
+  pack 28 (normal/, as 0): 8 cultist; Cultist 203 life 43 / Cultist 204 life 43 / Cultist 205 life 43 / Cultist 206 life 43 / Cultist 207 life 43 / Cultist 208 life 43 / Cultist 303 life 43 / Cultist 304 life 43
+  pack 29 (, as 30): 3 golem; Ossuary Golem 209 life 240 / Ossuary Golem 210 life 240 / Ossuary Golem 211 life 240
+  pack 30 (, as 26): 6 minifm; Power Mini Fleshmancer 216 life 159 / Dagger Cultist 217 life 47 / Dagger Cultist 218 life 47 / Dagger Cultist 305 life 47 / Dagger Cultist 306 life 47 / Dagger Cultist 307 life 47
+visit 2005
+  pack 0 (normal/, as 4): 6 dagger; Power Dagger Cultist 1 life 64 / Power Dagger Cultist 2 life 64 / Power Dagger Cultist 3 life 64 / Power Dagger Cultist 4 life 64 / Power Dagger Cultist 5 life 64 / Power Dagger Cultist 6 life 64
+  pack 1 (normal/, as 4): 6 dagger; Swift Dagger Cultist 9 life 49 / Swift Dagger Cultist 10 life 49 / Swift Dagger Cultist 11 life 49 / Swift Dagger Cultist 12 life 49 / Swift Dagger Cultist 13 life 49 / Swift Dagger Cultist 14 life 49
+  pack 2 (normal/, as 10): 6 dagger; Dagger Cultist 17 life 41 / Dagger Cultist 18 life 41 / Dagger Cultist 19 life 41 / Dagger Cultist 20 life 41 / Dagger Cultist 21 life 41 / Dagger Cultist 22 life 41
+  pack 3 (normal/, as 0): 8 minifm; Poison Mini Fleshmancer 25 life 122 / Dagger Cultist 26 life 41 / Dagger Cultist 27 life 41 / Dagger Cultist 28 life 41 / Dagger Cultist 29 life 41 / Dagger Cultist 30 life 41 / Dagger Cultist 31 life 41 / Dagger Cultist 32 life 41
+  pack 4 (normal/, as 10): 6 dagger; Dagger Cultist 34 life 41 / Dagger Cultist 35 life 41 / Dagger Cultist 36 life 41 / Dagger Cultist 37 life 41 / Dagger Cultist 38 life 41 / Dagger Cultist 39 life 41
+  pack 5 (normal/, as 28): 5 skeleton; Flame Skeleton 40 life 63 / Flame Skeleton 41 life 63 / Flame Skeleton 42 life 63 / Flame Skeleton 43 life 63 / Flame Skeleton 44 life 63
+  pack 8 (normal/, as 27): 7 dagger; Power Dagger Cultist 59 life 64 / Power Dagger Cultist 60 life 64 / Power Dagger Cultist 61 life 64 / Power Dagger Cultist 62 life 64 / Power Dagger Cultist 63 life 64 / Power Dagger Cultist 272 life 64 / Power Dagger Cultist 273 life 64
+  pack 9 (normal/, as 0): 8 minifm; Power Mini Fleshmancer 64 life 159 / Dagger Cultist 65 life 47 / Dagger Cultist 66 life 47 / Dagger Cultist 67 life 47 / Dagger Cultist 68 life 47 / Dagger Cultist 69 life 47 / Dagger Cultist 70 life 47 / Dagger Cultist 71 life 47
+  pack 10 (normal/, as 2): 8 cultist; Cultist 72 life 43 / Cultist 73 life 43 / Cultist 74 life 43 / Cultist 75 life 43 / Cultist 76 life 43 / Cultist 77 life 43 / Cultist 274 life 43 / Cultist 275 life 43
+  pack 26 (normal/, as 1): 8 cultist; Cultist 175 life 43 / Cultist 176 life 43 / Cultist 177 life 43 / Cultist 178 life 43 / Cultist 179 life 43 / Cultist 180 life 43 / Cultist 181 life 43 / Cultist 182 life 43
+  pack 27 (normal/, as 9): 8 dagger; Lightning Dagger Cultist 183 life 49 / Lightning Dagger Cultist 184 life 49 / Lightning Dagger Cultist 185 life 49 / Lightning Dagger Cultist 186 life 49 / Lightning Dagger Cultist 187 life 49 / Lightning Dagger Cultist 188 life 49 / Lightning Dagger Cultist 189 life 49 / Lightning Dagger Cultist 276 life 49
+  pack 28 (normal/, as 5): 7 skeleton; Lightning Skeleton 190 life 63 / Lightning Skeleton 191 life 63 / Lightning Skeleton 192 life 63 / Lightning Skeleton 193 life 63 / Lightning Skeleton 194 life 63 / Lightning Skeleton 277 life 63 / Lightning Skeleton 278 life 63
+  pack 39 (road, as 40): 6 minifm; Swift Mini Fleshmancer 257 life 122 / Dagger Cultist 258 life 41 / Dagger Cultist 259 life 41 / Dagger Cultist 260 life 41 / Dagger Cultist 261 life 41 / Dagger Cultist 262 life 41
+  pack 40 (road, as 40): 6 minifm; Swift Mini Fleshmancer 263 life 122 / Dagger Cultist 264 life 41 / Dagger Cultist 265 life 41 / Dagger Cultist 266 life 41 / Dagger Cultist 267 life 41 / Dagger Cultist 268 life 41

@@ -1,0 +1,22 @@
+floor 10 (floor10v3_n3) ARRIVE level 15 xp 0/7695 gold 0 life 420 barrier 247 armour-cut 0.19 dodge 0.22 | pay on floor 10929 (x1.00 by gap now) = 1.42 levels' worth
+  normal   n 164  life avg      98  blow avg   23.2 (  3% of his life+barrier)  xp avg   27.8  kinds { "leech": 45, "drowned": 40, "spawn": 55, "dagger": 24 }
+  minion   n  31  life avg      53  blow avg   15.4 (  2% of his life+barrier)  xp avg   16.2  kinds { "leech": 16, "drowned": 10, "dagger": 5 }
+  elite    n   9  life avg     192  blow avg   28.5 (  4% of his life+barrier)  xp avg  100.6  kinds { "leech": 2, "drowned": 2, "minifm": 3, "dagger": 2 }
+  champion n   6  life avg    1068  blow avg   67.5 ( 10% of his life+barrier)  xp avg  339.7  kinds { "brute": 6 }
+  boss     n   1  life avg    5520  blow avg   71.5 ( 11% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+floor 10 LEAVE level 15 (+0) xp gained 3593; 48 of 211 dead, boss alive, 90 s; gold picked 1990, lying 270; gear lying by rarity [0, 4, 2, 0, 0, 0]; words lying 0; orbs 0; his damage 10826 in 69 s engaged = 156 a second
+  kill time normal   n  25  mean   2.54 s  median   2.77 s  longest   5.17 s
+  kill time minion   n  18  mean   1.78 s  median   2.07 s  longest   3.97 s
+  kill time elite    n   5  mean   2.91 s  median   2.20 s  longest   4.67 s
+  kill time champion n   6  mean  16.68 s  median  16.60 s  longest  25.13 s
+  kind brute       seen awake  6,   125 s awake in all; walks 0.82 tiles a second; stands still in no move, him >2.5 tiles off,   0% of its awake time; moves begun: swing 10.6/min, slam 6.3/min, charge 5.8/min; NEVER begun: -
+  kind minifm      seen awake  2,    11 s awake in all; walks 1.03 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: minifire 5.6/min, miniRaise 5.6/min; NEVER begun: -
+  kind dagger      seen awake 12,    40 s awake in all; walks 2.06 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: frenzy 16.7/min; NEVER begun: -
+  kind spawn       seen awake 10,    47 s awake in all; walks 0.97 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: none; NEVER begun: spawn:lash, spawn:gaze, spawn:hatch
+  kind leech       seen awake 18,    66 s awake in all; walks 2.13 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: leech:latch 4.6/min; NEVER begun: -
+  kind drowned     seen awake  6,    34 s awake in all; walks 0.55 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: drowned:rise 10.7/min; NEVER begun: drowned:grab, drowned:retch
+  blows on him by champion   54 (8 dodged)  landed avg   41.8 =   6% of life+barrier, biggest  102.0 =  15%
+  blows on him by minion      1 (1 dodged)  landed avg    0.0 =   0% of life+barrier, biggest    0.0 =   0%
+  blows on him by normal     13 (2 dodged)  landed avg    5.9 =   1% of life+barrier, biggest    9.0 =   1%
+  blows on him by elite       2 (1 dodged)  landed avg   14.0 =   2% of life+barrier, biggest   14.0 =   2%
+  blows on him by other       1 (0 dodged)  landed avg    7.0 =   1% of life+barrier, biggest    7.0 =   1%

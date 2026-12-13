@@ -1,0 +1,47 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITCURVE floor 10 (floor10v3_n4) ARRIVE level 15 xp 0/7695 gold 0 life 432 barrier 128 armour-cut 0.30 dodge 0.19 | pay on floor 10645 (x1.00 by gap now) = 1.38 levels' worth
+AUDITCURVE   normal   n 186  life avg      87  blow avg   22.5 (  4% of his life+barrier)  xp avg   24.1  kinds { "dagger": 24, "leech": 34, "drowned": 44, "spawn": 34, "cultist": 24, "firepot": 12, "chanter": 14 }
+AUDITCURVE   minion   n  16  life avg     144  blow avg   33.4 (  6% of his life+barrier)  xp avg   32.8  kinds { "drowned": 6, "spawn": 10 }
+AUDITCURVE   elite    n   7  life avg     329  blow avg   42.5 (  8% of his life+barrier)  xp avg  122.4  kinds { "drowned": 1, "spawn": 2, "minifm": 2, "dagger": 2 }
+AUDITCURVE   champion n   6  life avg    1170  blow avg   76.0 ( 14% of his life+barrier)  xp avg  308.4  kinds { "brute": 6 }
+AUDITCURVE   boss     n   1  life avg    5520  blow avg   71.5 ( 13% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+AUTORUN   stall on floor 10 at (74.65951, 230.2702) going for Eyespawn at (88.5, 224.5)
+AUTORUN     aim (75.5, 230.5), the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)], auto_dir (0.752109, 0.659039), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 432.0
+AUTORUN   stall on floor 10 at (74.65951, 230.2702) going for Eyespawn at (86.5, 223.5)
+AUTORUN     aim (75.5, 230.5), the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)], auto_dir (0.752109, 0.659039), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 432.0
+AUTORUN   stall on floor 10 at (74.65951, 230.2702) going for Eyespawn at (87.5, 222.5)
+AUTORUN     aim (75.5, 230.5), the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)], auto_dir (0.752109, 0.659039), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 432.0
+AUTORUN   time up on floor 10, he at (74.65951, 230.2198) going for Eyespawn at (88.5, 223.5) (a monster), 15.4 away, in sight true, life 199.0; the way [(75.5, 230.5), (76.5, 230.5), (77.5, 230.5), (78.5, 230.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 10 (a word come by, none at work)
+AUDITCURVE floor 10 LEAVE level 15 (+0) xp gained 3322; 41 of 216 dead, boss alive, 90 s; gold picked 2020, lying 41; gear lying by rarity [1, 2, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 12598 in 37 s engaged = 343 a second
+AUDITCURVE   kill time normal   n  23  mean   0.19 s  median   0.00 s  longest   1.17 s
+AUDITCURVE   kill time minion   n  10  mean   0.31 s  median   0.00 s  longest   2.10 s
+AUDITCURVE   kill time elite    n   2  mean   3.45 s  median   3.63 s  longest   3.63 s
+AUDITCURVE   kill time champion n   6  mean  11.94 s  median  13.40 s  longest  18.93 s
+AUDITCURVE   kind cultist     seen awake  8,    21 s awake in all; walks 0.55 tiles a second; stands still in no move, him >2.5 tiles off,  11% of its awake time; moves begun: sigil 23.3/min; NEVER begun: -
+AUDITCURVE   kind brute       seen awake  6,    93 s awake in all; walks 1.29 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: swing 4.5/min, slam 8.4/min, charge 7.1/min; NEVER begun: -
+AUDITCURVE   kind spawn       seen awake 20,    72 s awake in all; walks 1.01 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: spawn:lash 2.5/min, spawn:gaze 5.8/min; NEVER begun: spawn:hatch
+AUDITCURVE   kind chanter     seen awake  7,    33 s awake in all; walks 0.63 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: chanter:cast 12.7/min; NEVER begun: -
+AUDITCURVE   blows on him by champion   23 (4 dodged)  landed avg   59.9 =  11% of life+barrier, biggest  126.0 =  22%
+AUDITCURVE   blows on him by other       6 (2 dodged)  landed avg   39.5 =   7% of life+barrier, biggest   67.0 =  12%
+AUDITCURVE   blows on him by elite       1 (0 dodged)  landed avg   86.0 =  15% of life+barrier, biggest   86.0 =  15%
+AUDITCURVE   blows on him by normal      4 (1 dodged)  landed avg   19.7 =   4% of life+barrier, biggest   22.0 =   4%
+AUTORUN brawler floor 10 LOOK: 41 of 216 monsters, boss alive, 3 stalls, 90 s; the way on not looked for
+AUTORUN brawler: 5 floors, 1 to look at
+WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

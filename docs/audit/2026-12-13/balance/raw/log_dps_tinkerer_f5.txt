@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 5 (floor5v4_n1) ARRIVE level 8 xp 0/2655 gold 0 life 262 barrier 144 armour-cut 0.28 dodge 0.22 | pay on floor 4815 (x1.00 by gap now) = 1.81 levels' worth
+AUDITCURVE   normal   n 211  life avg      48  blow avg   14.8 (  4% of his life+barrier)  xp avg   12.9  kinds { "dagger": 102, "cultist": 79, "brute": 6, "skeleton": 12, "bat": 12 }
+AUDITCURVE   minion   n  33  life avg      42  blow avg   14.4 (  4% of his life+barrier)  xp avg   11.4  kinds { "dagger": 28, "shade": 5 }
+AUDITCURVE   elite    n  10  life avg     180  blow avg   22.8 (  6% of his life+barrier)  xp avg   74.4  kinds { "minifm": 7, "shade": 1, "keyblade": 1, "keyflame": 1 }
+AUDITCURVE   champion n   2  life avg     764  blow avg   55.9 ( 14% of his life+barrier)  xp avg  163.5  kinds { "brute": 2 }
+AUDITCURVE   boss     n   1  life avg    1373  blow avg   38.5 (  9% of his life+barrier)  xp avg  640.0  kinds { "fleshmancer": 1 }
+AUTORUN   time up on floor 5, he at (110.0434, 121.4878) going for Dagger Cultist at (107.1529, 121.6198) (a monster), 2.9 away, in sight true, life 41.0; the way [(110.5, 121.5), (109.5, 121.5), (108.5, 121.5), (107.5, 121.5)]
+AUTORUN   the gear screen opened on its own 1 times on floor 5 (a word come by, none at work)
+AUDITCURVE floor 5 LEAVE level 8 (+0) xp gained 1237; 76 of 257 dead, boss alive, 90 s; gold picked 490, lying 0; gear lying by rarity [2, 0, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 4412 in 62 s engaged = 72 a second
+AUDITCURVE   kill time normal   n  67  mean   1.59 s  median   0.77 s  longest   7.20 s
+AUDITCURVE   kill time minion   n  10  mean   4.90 s  median   1.30 s  longest  12.53 s
+AUDITCURVE   kill time elite    n   2  mean   3.62 s  median   4.30 s  longest   4.30 s
+AUDITCURVE   kind minifm      seen awake  2,    56 s awake in all; walks 1.24 tiles a second; stands still in no move, him >2.5 tiles off,   4% of its awake time; moves begun: minifire 1.1/min, miniRaise 1.1/min; NEVER begun: -
+AUDITCURVE   kind dagger      seen awake 62,   499 s awake in all; walks 0.98 tiles a second; stands still in no move, him >2.5 tiles off,  49% of its awake time; moves begun: frenzy 7.4/min; NEVER begun: -
+AUDITCURVE   kind cultist     seen awake 14,    72 s awake in all; walks 0.53 tiles a second; stands still in no move, him >2.5 tiles off,  32% of its awake time; moves begun: sigil 16.7/min; NEVER begun: -
+AUDITCURVE   kind brute       seen awake  6,    43 s awake in all; walks 1.90 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: rampage 8.4/min, charge 14.0/min; NEVER begun: -
+AUDITCURVE   blows on him by normal    184 (42 dodged)  landed avg    5.5 =   1% of life+barrier, biggest   28.0 =   7%
+AUDITCURVE   blows on him by other       2 (1 dodged)  landed avg   44.0 =  11% of life+barrier, biggest   44.0 =  11%
+AUDITCURVE   blows on him by minion      2 (2 dodged)  landed avg    0.0 =   0% of life+barrier, biggest    0.0 =   0%
+AUTORUN tinkerer floor 5 LOOK: 76 of 257 monsters, boss alive, 0 stalls, 90 s; the way on not looked for
+AUTORUN tinkerer: 5 floors, 1 to look at
+WARNING: 38 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

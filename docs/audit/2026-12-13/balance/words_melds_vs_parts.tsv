@@ -1,0 +1,757 @@
+side	meld	parts	meld_x	part1_x	part2_x	verdict
+front	adder	charging,poison	1.31	1.00	1.40	LESS than its better part
+front	aegis	guarding,vast	0.85	1.00	0.85	LESS than its better part
+front	aftermath	lasting,vast	0.85	1.00	0.85	LESS than its better part
+front	aftershock	twin,heavy	3.86	1.06	1.57	more
+front	amber	stilling,binding	1.00	1.00	1.00	same as its better part
+front	ambuscade	smoking,charging	1.30	1.00	1.00	more
+front	ambush	precise,fleeting	1.59	1.34	1.00	more
+front	anchor	binding,heavy	1.57	1.00	1.57	same as its better part
+front	anvil	heavy,fire	7.34	1.57	5.25	more
+front	artery	bleeding,precise	1.47	1.07	1.34	more
+front	avalanche	power,frost	0.48	2.67	4.00	LESS than its better part
+front	backwash	pulling,twin	1.06	1.00	1.06	same as its better part
+front	barrage	piercing,frenzied	2.43	2.23	1.09	more
+front	bastion	surging,guarding	1.61	1.61	1.00	same as its better part
+front	batteringram	piercing,heavy	3.43	2.23	1.57	more
+front	beckon	pulling,hexing	1.14	1.00	1.18	LESS than its better part
+front	bedrock	lasting,heavy	1.53	1.00	1.57	LESS than its better part
+front	berserk	frenzied,power	2.73	1.09	2.67	more
+front	billow	smoking,surging	1.61	1.00	1.61	same as its better part
+front	blackjack	smoking,power	2.57	1.00	2.67	LESS than its better part
+front	blackout	smoking,frenzied	1.09	1.00	1.09	same as its better part
+front	blastwave	volatile,vast	0.85	1.00	0.85	LESS than its better part
+front	blight	power,poison	2.66	2.67	1.40	same as its better part
+front	blink	fleeting,swift	1.00	1.00	1.00	same as its better part
+front	blitz	charging,fleeting	1.00	1.00	1.00	same as its better part
+front	blizzard	surging,frost	4.52	1.61	4.00	more
+front	bloat	fleeting,poison	1.41	1.00	1.40	same as its better part
+front	bloodbloom	leech,volatile	1.00	1.00	1.00	same as its better part
+front	bloodboil	bleeding,fire	5.21	1.07	5.25	LESS than its better part
+front	bloodburst	bleeding,volatile	1.07	1.07	1.00	same as its better part
+front	bloodcharge	charging,leech	1.00	1.00	1.00	same as its better part
+front	bloodcurse	hexing,leech	1.19	1.18	1.00	same as its better part
+front	bloodfeast	bleeding,leech	1.07	1.07	1.00	same as its better part
+front	bloodharvest	bleeding,reaping	1.07	1.07	1.00	same as its better part
+front	bloodhex	bleeding,hexing	1.23	1.07	1.18	more
+front	bloodlance	piercing,leech	2.23	2.23	1.00	same as its better part
+front	bloodlust	leech,power	4.45	1.00	2.67	more
+front	bloodprice	culling,leech	1.00	1.00	1.00	same as its better part
+front	bloodrage	bleeding,frenzied	1.16	1.07	1.09	more
+front	bloodtide	leech,vast	0.85	1.00	0.85	LESS than its better part
+front	bloodwave	bleeding,surging	2.09	1.07	1.61	more
+front	blur	frenzied,swift	1.09	1.09	1.00	same as its better part
+front	bodkin	piercing,precise	4.63	2.23	1.34	more
+front	bogborn	reaping,poison	1.31	1.00	1.40	LESS than its better part
+front	bramble	bleeding,vast	0.96	1.07	0.85	LESS than its better part
+front	brand	precise,fire	6.09	1.34	5.25	more
+front	breaker	charging,surging	2.18	1.00	1.61	more
+front	breakthrough	piercing,surging	3.44	2.23	1.61	more
+front	briar	bleeding,binding	1.07	1.07	1.00	same as its better part
+front	brimstone	hexing,fire	5.46	1.18	5.25	more
+front	broadside	charging,vast	0.85	1.00	0.85	LESS than its better part
+front	broadspear	piercing,vast	2.43	2.23	0.85	more
+front	bullrush	charging,power	2.54	1.00	2.67	LESS than its better part
+front	bullseye	precise,vast	2.85	1.34	0.85	more
+front	bulwark	guarding,power	2.98	1.00	2.67	more
+front	burden	hexing,heavy	1.74	1.18	1.57	more
+front	butcher	bleeding,culling	1.07	1.07	1.00	same as its better part
+front	canker	lasting,poison	1.35	1.00	1.40	LESS than its better part
+front	cannonball	charging,volatile	1.00	1.00	1.00	same as its better part
+front	carapace	leech,guarding	1.00	1.00	1.00	same as its better part
+front	cataclysm	vast,power	3.53	0.85	2.67	more
+front	cauterize	leech,fire	4.73	1.00	5.25	LESS than its better part
+front	censer	smoking,reaping	1.00	1.00	1.00	same as its better part
+front	chainreaction	lightning,volatile	3.82	4.23	1.00	LESS than its better part
+front	charge	swift,heavy	1.54	1.00	1.57	LESS than its better part
+front	charnel	reaping,power	2.45	1.00	2.67	LESS than its better part
+front	chokedamp	smoking,poison	1.31	1.00	1.40	LESS than its better part
+front	cinderbrood	reaping,fire	4.73	1.00	5.25	LESS than its better part
+front	cinderhaze	smoking,fire	6.92	1.00	5.25	more
+front	cinderward	guarding,fire	4.94	1.00	5.25	LESS than its better part
+front	clot	bleeding,stilling	1.00	1.07	1.00	LESS than its better part
+front	cluster	twin,volatile	1.06	1.06	1.00	same as its better part
+front	coldblood	leech,frost	3.81	1.00	4.00	LESS than its better part
+front	coldcut	culling,frost	3.81	1.00	4.00	LESS than its better part
+front	coldsnap	fleeting,frost	5.33	1.00	4.00	more
+front	comet	charging,fire	4.94	1.00	5.25	LESS than its better part
+front	concussion	volatile,heavy	1.53	1.00	1.57	LESS than its better part
+front	condemn	culling,hexing	1.14	1.00	1.18	LESS than its better part
+front	conduit	leech,lightning	3.98	1.00	4.23	LESS than its better part
+front	confluence	pulling,splitting	1.80	1.00	2.07	LESS than its better part
+front	constellation	splitting,stilling	1.70	2.07	1.00	LESS than its better part
+front	contagion	lightning,poison	4.13	4.23	1.40	LESS than its better part
+front	coup	culling,swift	1.00	1.00	1.00	same as its better part
+front	coven	splitting,hexing	2.06	2.07	1.18	same as its better part
+front	cremate	culling,fire	4.94	1.00	5.25	LESS than its better part
+front	crescendo	surging,frenzied	1.69	1.61	1.09	more
+front	crusher	culling,heavy	1.57	1.00	1.57	same as its better part
+front	dart	piercing,swift	3.01	2.23	1.00	more
+front	daze	fleeting,heavy	1.54	1.00	1.57	LESS than its better part
+front	deadeye	reaping,precise	1.33	1.00	1.34	same as its better part
+front	deathblow	piercing,culling	2.23	2.23	1.00	same as its better part
+front	deathburst	culling,volatile	1.00	1.00	1.00	same as its better part
+front	deathknell	culling,surging	1.61	1.00	1.61	same as its better part
+front	deathwatch	culling,lasting	1.00	1.00	1.00	same as its better part
+front	decimate	culling,splitting	1.83	1.00	2.07	LESS than its better part
+front	delirium	hexing,frenzied	1.36	1.18	1.09	more
+front	demolition	power,volatile	2.54	2.67	1.00	LESS than its better part
+front	detonator	volatile,precise	1.33	1.00	1.34	same as its better part
+front	doldrums	stilling,vast	0.85	1.00	0.85	LESS than its better part
+front	doom	hexing,power	4.00	1.18	2.67	more
+front	doubletap	twin,precise	1.44	1.06	1.34	more
+front	downdraft	smoking,pulling	1.00	1.00	1.00	same as its better part
+front	dragnet	binding,vast	0.85	1.00	0.85	LESS than its better part
+front	drift	pulling,frost	3.67	1.00	4.00	LESS than its better part
+front	duelist	precise,power	3.15	1.34	2.67	more
+front	dusk	smoking,stilling	1.00	1.00	1.00	same as its better part
+front	earthquake	vast,heavy	1.33	0.85	1.57	LESS than its better part
+front	eddy	pulling,lasting	1.00	1.00	1.00	same as its better part
+front	embers	splitting,fire	7.09	2.07	5.25	more
+front	eruption	power,fire	5.36	2.67	5.25	more
+front	eternity	stilling,lasting	1.00	1.00	1.00	same as its better part
+front	evileye	hexing,precise	1.51	1.18	1.34	more
+front	fangs	bleeding,twin	1.18	1.07	1.06	more
+front	feedingfrenzy	leech,frenzied	1.09	1.00	1.09	same as its better part
+front	fervor	frenzied,fire	5.29	1.09	5.25	more
+front	fetch	reaping,fleeting	1.00	1.00	1.00	same as its better part
+front	fetters	binding,twin	1.10	1.00	1.06	more
+front	fever	frenzied,poison	1.41	1.09	1.40	same as its better part
+front	finalhour	culling,stilling	1.00	1.00	1.00	same as its better part
+front	firetrap	binding,fire	5.02	1.00	5.25	LESS than its better part
+front	firewalk	swift,fire	4.79	1.00	5.25	LESS than its better part
+front	firewhirl	pulling,fire	6.17	1.00	5.25	more
+front	fishhook	bleeding,pulling	1.21	1.07	1.00	more
+front	flashfire	fleeting,fire	5.09	1.00	5.25	LESS than its better part
+front	flashfreeze	twin,frost	3.95	1.06	4.00	LESS than its better part
+front	flashpowder	smoking,volatile	1.00	1.00	1.00	same as its better part
+front	flechette	splitting,fleeting	2.07	2.07	1.00	same as its better part
+front	flicker	piercing,fleeting	1.52	2.23	1.00	LESS than its better part
+front	floe	charging,frost	3.81	1.00	4.00	LESS than its better part
+front	flue	smoking,piercing	2.23	1.00	2.23	same as its better part
+front	flurry	twin,swift	1.68	1.06	1.00	more
+front	fogbound	smoking,binding	1.00	1.00	1.00	same as its better part
+front	forking	twin,lightning	4.70	1.06	4.23	more
+front	fortress	guarding,heavy	1.57	1.00	1.57	same as its better part
+front	fractal	splitting,lightning	5.39	2.07	4.23	more
+front	frostbite	frost,poison	4.24	4.00	1.40	more
+front	frostlock	stilling,frost	3.67	1.00	4.00	LESS than its better part
+front	fulgurite	heavy,lightning	5.78	1.57	4.23	more
+front	fumes	fire,poison	5.63	5.25	1.40	more
+front	fury	frenzied,lasting	1.09	1.09	1.00	same as its better part
+front	fuse	piercing,volatile	3.35	2.23	1.00	more
+front	gaff	piercing,pulling	2.77	2.23	1.00	more
+front	gale	vast,swift	0.85	0.85	1.00	LESS than its better part
+front	gallop	charging,swift	1.00	1.00	1.00	same as its better part
+front	gallows	culling,pulling	1.00	1.00	1.00	same as its better part
+front	galvanic	bleeding,lightning	4.35	1.07	4.23	more
+front	gangrene	bleeding,poison	1.44	1.07	1.40	more
+front	garrote	smoking,culling	1.00	1.00	1.00	same as its better part
+front	ghoul	reaping,leech	1.00	1.00	1.00	same as its better part
+front	glacier	vast,frost	4.33	0.85	4.00	more
+front	glide	swift,frost	3.70	1.00	4.00	LESS than its better part
+front	gore	bleeding,power	2.91	1.07	2.67	more
+front	gravebind	reaping,binding	1.00	1.00	1.00	same as its better part
+front	gravewarden	reaping,guarding	1.00	1.00	1.00	same as its better part
+front	gravewell	reaping,pulling	1.00	1.00	1.00	same as its better part
+front	gravity	pulling,heavy	1.53	1.00	1.57	LESS than its better part
+front	grudge	hexing,lasting	1.33	1.18	1.00	more
+front	guillotine	culling,power	2.54	1.00	2.67	LESS than its better part
+front	gullet	pulling,leech	1.00	1.00	1.00	same as its better part
+front	hailstorm	frost,lightning	3.82	4.00	4.23	LESS than its better part
+front	hairtrigger	volatile,fleeting	1.00	1.00	1.00	same as its better part
+front	hamstring	charging,bleeding	1.38	1.00	1.07	more
+front	harpoon	pulling,precise	1.33	1.00	1.34	same as its better part
+front	harrow	piercing,bleeding	3.21	2.23	1.07	more
+front	harvest	reaping,culling	1.00	1.00	1.00	same as its better part
+front	haul	charging,pulling	1.30	1.00	1.00	more
+front	haunting	reaping,hexing	1.14	1.00	1.18	LESS than its better part
+front	haven	pulling,guarding	1.00	1.00	1.00	same as its better part
+front	haymaker	fleeting,power	3.34	1.00	2.67	more
+front	haze	smoking,lasting	1.00	1.00	1.00	same as its better part
+front	headlong	charging,culling	1.30	1.00	1.00	more
+front	heartbeat	surging,leech	1.61	1.61	1.00	same as its better part
+front	hemlock	guarding,poison	1.31	1.00	1.40	LESS than its better part
+front	hemorrhage	bleeding,lasting	1.15	1.07	1.00	more
+front	hexblast	hexing,volatile	1.14	1.18	1.00	LESS than its better part
+front	hexwave	surging,hexing	1.81	1.61	1.18	more
+front	hoarfrost	hexing,frost	4.29	1.18	4.00	more
+front	horizon	pulling,stilling	1.00	1.00	1.00	same as its better part
+front	hornet	swift,poison	1.32	1.00	1.40	LESS than its better part
+front	hounding	charging,hexing	1.45	1.00	1.18	more
+front	hourglass	lasting,fleeting	1.00	1.00	1.00	same as its better part
+front	hydra	splitting,twin	1.98	2.07	1.06	LESS than its better part
+front	icebound	binding,frost	3.81	1.00	4.00	LESS than its better part
+front	icebreaker	heavy,frost	5.99	1.57	4.00	more
+front	icelance	piercing,frost	5.22	2.23	4.00	more
+front	impaler	piercing,power	5.64	2.23	2.67	more
+front	implode	pulling,volatile	3.80	1.00	1.00	more
+front	inexorable	charging,stilling	1.30	1.00	1.00	more
+front	inferno	vast,fire	5.61	0.85	5.25	more
+front	jinx	hexing,lightning	4.35	1.18	4.23	more
+front	jolt	fleeting,lightning	6.48	1.00	4.23	more
+front	juggernaut	frenzied,heavy	1.66	1.09	1.57	more
+front	lacerate	bleeding,swift	1.27	1.07	1.00	more
+front	lamprey	twin,leech	1.22	1.06	1.00	more
+front	lancer	charging,precise	1.37	1.00	1.34	more
+front	lancet	leech,precise	1.37	1.00	1.34	more
+front	lasso	binding,swift	1.00	1.00	1.00	same as its better part
+front	lastrites	culling,guarding	1.00	1.00	1.00	same as its better part
+front	legion	reaping,vast	0.85	1.00	0.85	LESS than its better part
+front	lens	surging,precise	8.03	1.61	1.34	more
+front	lifeline	leech,fleeting	1.00	1.00	1.00	same as its better part
+front	limbo	reaping,stilling	1.00	1.00	1.00	same as its better part
+front	lodestone	pulling,lightning	3.82	1.00	4.23	LESS than its better part
+front	longspear	piercing,lasting	2.84	2.23	1.00	more
+front	lull	surging,stilling	1.61	1.61	1.00	same as its better part
+front	macabre	reaping,frenzied	1.09	1.00	1.09	same as its better part
+front	maelstrom	pulling,vast	0.85	1.00	0.85	LESS than its better part
+front	manacle	binding,lasting	1.00	1.00	1.00	same as its better part
+front	mangle	bleeding,heavy	1.84	1.07	1.57	more
+front	marrow	leech,heavy	1.57	1.00	1.57	same as its better part
+front	massacre	culling,frenzied	1.09	1.00	1.09	same as its better part
+front	mauler	binding,frenzied	1.23	1.00	1.09	more
+front	maw	pulling,power	2.54	1.00	2.67	LESS than its better part
+front	mayhem	volatile,frenzied	1.09	1.00	1.09	same as its better part
+front	mercy	culling,precise	1.37	1.00	1.34	more
+front	miasma	vast,poison	1.12	0.85	1.40	LESS than its better part
+front	minefield	volatile,guarding	1.00	1.00	1.00	same as its better part
+front	mirage	smoking,twin	1.06	1.00	1.06	same as its better part
+front	mire	heavy,poison	1.95	1.57	1.40	more
+front	momentum	lasting,power	3.92	1.00	2.67	more
+front	needle	precise,poison	1.67	1.34	1.40	more
+front	nightshade	culling,poison	1.31	1.00	1.40	LESS than its better part
+front	noose	culling,binding	147.20	1.00	1.00	more
+front	nova	surging,fire	6.96	1.61	5.25	more
+front	omen	hexing,fleeting	1.20	1.18	1.00	same as its better part
+front	onrush	swift,power	2.47	1.00	2.67	LESS than its better part
+front	onslaught	twin,power	3.57	1.06	2.67	more
+front	onward	charging,lasting	1.00	1.00	1.00	same as its better part
+front	outrider	charging,splitting	3.06	1.00	2.07	more
+front	overcharge	frenzied,lightning	4.25	1.09	4.23	same as its better part
+front	overload	surging,volatile	1.95	1.61	1.00	more
+front	pall	hexing,vast	0.97	1.18	0.85	LESS than its better part
+front	papercut	bleeding,fleeting	1.24	1.07	1.00	more
+front	parry	guarding,fleeting	1.00	1.00	1.00	same as its better part
+front	permafrost	lasting,frost	3.67	1.00	4.00	LESS than its better part
+front	pestilence	surging,poison	2.17	1.61	1.40	more
+front	phalanx	splitting,guarding	1.81	2.07	1.00	LESS than its better part
+front	pin	binding,precise	1.63	1.00	1.34	more
+front	pincer	charging,twin	1.10	1.00	1.06	more
+front	pinpoint	splitting,precise	2.43	2.07	1.34	more
+front	pitchfork	piercing,twin	2.07	2.23	1.06	LESS than its better part
+front	plague	hexing,poison	1.49	1.18	1.40	more
+front	plume	smoking,splitting	1.91	1.00	2.07	LESS than its better part
+front	poltergeist	reaping,splitting	1.80	1.00	2.07	LESS than its better part
+front	powderkeg	fire,volatile	4.73	5.25	1.00	LESS than its better part
+front	pressurepoint	precise,heavy	2.58	1.34	1.57	more
+front	purge	culling,vast	0.85	1.00	0.85	LESS than its better part
+front	quickdraw	precise,swift	2.09	1.34	1.00	more
+front	quickening	stilling,frenzied	1.09	1.00	1.09	same as its better part
+front	quickfuse	volatile,swift	1.00	1.00	1.00	same as its better part
+front	quicksilver	swift,lightning	3.86	1.00	4.23	LESS than its better part
+front	quietus	culling,fleeting	1.00	1.00	1.00	same as its better part
+front	rampage	frenzied,vast	0.93	1.09	0.85	LESS than its better part
+front	rampart	charging,guarding	1.00	1.00	1.00	same as its better part
+front	rapier	precise,frenzied	1.43	1.34	1.09	more
+front	rasp	smoking,bleeding	1.07	1.00	1.07	same as its better part
+front	rebound	splitting,lasting	2.30	2.07	1.00	more
+front	redoubt	twin,guarding	1.06	1.06	1.00	same as its better part
+front	reel	pulling,binding	1.00	1.00	1.00	same as its better part
+front	refrain	hexing,twin	1.53	1.18	1.06	more
+front	rekindle	twin,fire	5.03	1.06	5.25	LESS than its better part
+front	resonance	surging,lasting	1.61	1.61	1.00	same as its better part
+front	respite	stilling,guarding	1.00	1.00	1.00	same as its better part
+front	revenants	reaping,twin	1.06	1.00	1.06	same as its better part
+front	reverb	twin,lasting	1.41	1.06	1.00	more
+front	rewind	stilling,twin	1.06	1.00	1.06	same as its better part
+front	ricochet	surging,splitting	2.78	1.61	2.07	more
+front	ridedown	charging,reaping	1.30	1.00	1.00	more
+front	rimeblood	bleeding,frost	4.42	1.07	4.00	more
+front	rimefog	smoking,frost	3.70	1.00	4.00	LESS than its better part
+front	rimeward	guarding,frost	3.81	1.00	4.00	LESS than its better part
+front	riot	splitting,frenzied	1.94	2.07	1.09	LESS than its better part
+front	riposte	precise,guarding	1.34	1.34	1.00	same as its better part
+front	ripple	twin,vast	1.55	1.06	0.85	more
+front	riptide	pulling,swift	1.00	1.00	1.00	same as its better part
+front	rubble	splitting,heavy	2.78	2.07	1.57	more
+front	runthrough	charging,piercing	3.32	1.00	2.23	more
+front	rupture	poison,volatile	1.31	1.40	1.00	LESS than its better part
+front	rush	surging,swift	2.11	1.61	1.00	more
+front	sanctuary	guarding,lasting	1.00	1.00	1.00	same as its better part
+front	sap	stilling,leech	1.00	1.00	1.00	same as its better part
+front	scald	fire,frost	5.30	5.25	4.00	more
+front	scatter	splitting,swift	1.81	2.07	1.00	LESS than its better part
+front	scissors	culling,twin	1.10	1.00	1.06	more
+front	secondwind	leech,swift	1.00	1.00	1.00	same as its better part
+front	seeker	precise,lightning	4.92	1.34	4.23	more
+front	seismic	surging,heavy	2.46	1.61	1.57	more
+front	shackle	binding,power	3.10	1.00	2.67	more
+front	shatter	frost,volatile	3.67	4.00	1.00	LESS than its better part
+front	shellburst	splitting,volatile	3.35	2.07	1.00	more
+front	shieldwall	frenzied,guarding	1.09	1.09	1.00	same as its better part
+front	shiver	precise,frost	4.72	1.34	4.00	more
+front	shroud	smoking,guarding	1.00	1.00	1.00	same as its better part
+front	siphon	leech,poison	1.31	1.00	1.40	LESS than its better part
+front	skewer	piercing,binding	2.23	2.23	1.00	same as its better part
+front	sleet	splitting,frost	5.08	2.07	4.00	more
+front	slipstream	smoking,swift	1.00	1.00	1.00	same as its better part
+front	slowburn	stilling,fire	4.73	1.00	5.25	LESS than its better part
+front	slowfuse	stilling,volatile	1.00	1.00	1.00	same as its better part
+front	smite	culling,lightning	3.98	1.00	4.23	LESS than its better part
+front	smogbank	smoking,vast	0.85	1.00	0.85	LESS than its better part
+front	smokestack	smoking,heavy	1.54	1.00	1.57	LESS than its better part
+front	smother	smoking,leech	1.00	1.00	1.00	same as its better part
+front	smoulder	lasting,fire	4.73	1.00	5.25	LESS than its better part
+front	snag	binding,fleeting	1.22	1.00	1.00	more
+front	soulburst	reaping,volatile	1.00	1.00	1.00	same as its better part
+front	soulstorm	reaping,surging	1.61	1.00	1.61	same as its better part
+front	spark	surging,fleeting	1.77	1.61	1.00	more
+front	spearwall	piercing,guarding	2.23	2.23	1.00	same as its better part
+front	splinter	splitting,power	3.98	2.07	2.67	more
+front	spore	splitting,poison	2.65	2.07	1.40	more
+front	spree	frenzied,fleeting	1.09	1.09	1.00	same as its better part
+front	staccato	twin,fleeting	1.06	1.06	1.00	same as its better part
+front	stagnation	stilling,poison	1.31	1.00	1.40	LESS than its better part
+front	stampede	charging,frenzied	1.09	1.00	1.09	same as its better part
+front	standstill	stilling,heavy	1.53	1.00	1.57	LESS than its better part
+front	starburst	splitting,vast	1.54	2.07	0.85	LESS than its better part
+front	stasis	stilling,power	2.45	1.00	2.67	LESS than its better part
+front	static	guarding,lightning	3.98	1.00	4.23	LESS than its better part
+front	stillpoint	stilling,precise	2.58	1.00	1.34	more
+front	stinger	piercing,poison	3.30	2.23	1.40	more
+front	stockade	binding,guarding	1.00	1.00	1.00	same as its better part
+front	stormfront	vast,lightning	5.20	0.85	4.23	more
+front	stormglass	stilling,lightning	3.82	1.00	4.23	LESS than its better part
+front	stormlance	piercing,lightning	6.41	2.23	4.23	more
+front	stormwake	reaping,lightning	3.82	1.00	4.23	LESS than its better part
+front	strangler	binding,poison	1.34	1.00	1.40	LESS than its better part
+front	stutter	stilling,fleeting	1.00	1.00	1.00	same as its better part
+front	sump	pulling,poison	1.39	1.00	1.40	same as its better part
+front	sunder	heavy,power	4.25	1.57	2.67	more
+front	sundial	piercing,stilling	2.23	2.23	1.00	same as its better part
+front	sunspear	piercing,fire	6.91	2.23	5.25	more
+front	swarm	splitting,leech	1.84	2.07	1.00	LESS than its better part
+front	tackle	charging,binding	1.30	1.00	1.00	more
+front	tailwind	lasting,swift	1.00	1.00	1.00	same as its better part
+front	talisman	hexing,guarding	1.14	1.18	1.00	LESS than its better part
+front	tangle	surging,binding	1.61	1.61	1.00	same as its better part
+front	tempest	lasting,lightning	3.82	1.00	4.23	LESS than its better part
+front	tempo	twin,frenzied	1.46	1.06	1.09	more
+front	tether	binding,lightning	5.69	1.00	4.23	more
+front	thornshield	bleeding,guarding	1.07	1.07	1.00	same as its better part
+front	thornspray	bleeding,splitting	2.01	1.07	2.07	LESS than its better part
+front	thrall	binding,leech	1.00	1.00	1.00	same as its better part
+front	thunder	power,lightning	4.75	2.67	4.23	more
+front	thunderclap	surging,lightning	5.11	1.61	4.23	more
+front	thunderhead	smoking,lightning	3.86	1.00	4.23	LESS than its better part
+front	thunderstride	charging,lightning	3.98	1.00	4.23	LESS than its better part
+front	timebomb	volatile,lasting	1.00	1.00	1.00	same as its better part
+front	timeslip	stilling,swift	1.02	1.00	1.00	more
+front	tombstone	reaping,heavy	1.53	1.00	1.57	LESS than its better part
+front	torpor	hexing,stilling	1.29	1.18	1.00	more
+front	trample	charging,heavy	1.57	1.00	1.57	same as its better part
+front	transfusion	leech,lasting	1.15	1.00	1.00	more
+front	tremor	surging,twin	2.23	1.61	1.06	more
+front	trident	piercing,splitting	2.68	2.23	2.07	more
+front	tripwire	binding,volatile	1.00	1.00	1.00	same as its better part
+front	tsunami	surging,vast	1.70	1.61	0.85	more
+front	undertow	surging,pulling	1.61	1.61	1.00	same as its better part
+front	undying	reaping,lasting	1.00	1.00	1.00	same as its better part
+front	upheaval	surging,power	3.62	1.61	2.67	more
+front	veilshot	smoking,precise	1.34	1.00	1.34	same as its better part
+front	vendetta	precise,lasting	1.34	1.34	1.00	same as its better part
+front	viper	twin,poison	1.52	1.06	1.40	more
+front	web	splitting,binding	1.88	2.07	1.00	LESS than its better part
+front	whipcrack	fleeting,vast	0.85	1.00	0.85	LESS than its better part
+front	whiplash	pulling,fleeting	1.00	1.00	1.00	same as its better part
+front	whirlpool	pulling,frenzied	1.09	1.00	1.09	same as its better part
+front	whisper	hexing,swift	1.14	1.18	1.00	LESS than its better part
+front	whiteout	frenzied,frost	4.08	1.09	4.00	more
+front	wildfire	fire,lightning	4.43	5.25	4.23	LESS than its better part
+front	windward	guarding,swift	1.00	1.00	1.00	same as its better part
+front	wintergrave	reaping,frost	3.67	1.00	4.00	LESS than its better part
+front	wisp	smoking,fleeting	1.00	1.00	1.00	same as its better part
+front	witchknot	hexing,binding	1.29	1.18	1.00	more
+front	witchpin	piercing,hexing	4.13	2.23	1.18	more
+front	witchsmoke	smoking,hexing	1.17	1.00	1.18	same as its better part
+front	wraithspear	piercing,reaping	2.23	2.23	1.00	same as its better part
+front	wraithstep	reaping,swift	1.00	1.00	1.00	same as its better part
+behind	adder	charging,poison	1.29	1.00	1.38	LESS than its better part
+behind	aegis	guarding,vast	1.53	1.00	1.53	same as its better part
+behind	aftermath	lasting,vast	1.86	1.00	1.53	more
+behind	aftershock	twin,heavy	1.33	1.33	1.00	same as its better part
+behind	amber	stilling,binding	1.00	1.00	1.00	same as its better part
+behind	ambuscade	smoking,charging	1.30	1.00	1.00	more
+behind	ambush	precise,fleeting	1.86	1.75	1.00	more
+behind	anchor	binding,heavy	1.00	1.00	1.00	same as its better part
+behind	anvil	heavy,fire	1.25	1.00	1.18	more
+behind	artery	bleeding,precise	2.53	1.21	1.75	more
+behind	avalanche	power,frost	1.50	1.23	1.00	more
+behind	backwash	pulling,twin	1.32	1.00	1.33	same as its better part
+behind	barrage	piercing,frenzied	2.64	2.43	1.00	more
+behind	bastion	surging,guarding	1.00	1.00	1.00	same as its better part
+behind	batteringram	piercing,heavy	2.43	2.43	1.00	same as its better part
+behind	beckon	pulling,hexing	1.17	1.00	1.00	more
+behind	bedrock	lasting,heavy	1.45	1.00	1.00	more
+behind	berserk	frenzied,power	1.18	1.00	1.23	LESS than its better part
+behind	billow	smoking,surging	1.00	1.00	1.00	same as its better part
+behind	blackjack	smoking,power	1.19	1.00	1.23	LESS than its better part
+behind	blackout	smoking,frenzied	1.00	1.00	1.00	same as its better part
+behind	blastwave	volatile,vast	3.42	2.43	1.53	more
+behind	blight	power,poison	1.74	1.23	1.38	more
+behind	blink	fleeting,swift	1.00	1.00	1.00	same as its better part
+behind	blitz	charging,fleeting	1.00	1.00	1.00	same as its better part
+behind	blizzard	surging,frost	1.00	1.00	1.00	same as its better part
+behind	bloat	fleeting,poison	1.45	1.00	1.38	more
+behind	bloodbloom	leech,volatile	2.58	1.00	2.43	more
+behind	bloodboil	bleeding,fire	1.48	1.21	1.18	more
+behind	bloodburst	bleeding,volatile	4.37	1.21	2.43	more
+behind	bloodcharge	charging,leech	1.00	1.00	1.00	same as its better part
+behind	bloodcurse	hexing,leech	1.23	1.00	1.00	more
+behind	bloodfeast	bleeding,leech	1.40	1.21	1.00	more
+behind	bloodharvest	bleeding,reaping	1.21	1.21	1.00	same as its better part
+behind	bloodhex	bleeding,hexing	1.21	1.21	1.00	same as its better part
+behind	bloodlance	piercing,leech	2.43	2.43	1.00	same as its better part
+behind	bloodlust	leech,power	1.18	1.00	1.23	LESS than its better part
+behind	bloodprice	culling,leech	1.00	1.00	1.00	same as its better part
+behind	bloodrage	bleeding,frenzied	1.21	1.21	1.00	same as its better part
+behind	bloodtide	leech,vast	1.53	1.00	1.53	same as its better part
+behind	bloodwave	bleeding,surging	1.21	1.21	1.00	same as its better part
+behind	blur	frenzied,swift	1.00	1.00	1.00	same as its better part
+behind	bodkin	piercing,precise	2.79	2.43	1.75	more
+behind	bogborn	reaping,poison	1.29	1.00	1.38	LESS than its better part
+behind	bramble	bleeding,vast	1.81	1.21	1.53	more
+behind	brand	precise,fire	1.88	1.75	1.18	more
+behind	breaker	charging,surging	4.18	1.00	1.00	more
+behind	breakthrough	piercing,surging	2.43	2.43	1.00	same as its better part
+behind	briar	bleeding,binding	1.21	1.21	1.00	same as its better part
+behind	brimstone	hexing,fire	1.53	1.00	1.18	more
+behind	broadside	charging,vast	1.79	1.00	1.53	more
+behind	broadspear	piercing,vast	3.66	2.43	1.53	more
+behind	bullrush	charging,power	1.18	1.00	1.23	LESS than its better part
+behind	bullseye	precise,vast	2.95	1.75	1.53	more
+behind	bulwark	guarding,power	1.21	1.00	1.23	same as its better part
+behind	burden	hexing,heavy	1.17	1.00	1.00	more
+behind	butcher	bleeding,culling	1.21	1.21	1.00	same as its better part
+behind	canker	lasting,poison	1.29	1.00	1.38	LESS than its better part
+behind	cannonball	charging,volatile	2.58	1.00	2.43	more
+behind	carapace	leech,guarding	1.00	1.00	1.00	same as its better part
+behind	cataclysm	vast,power	2.18	1.53	1.23	more
+behind	cauterize	leech,fire	1.12	1.00	1.18	LESS than its better part
+behind	censer	smoking,reaping	1.00	1.00	1.00	same as its better part
+behind	chainreaction	lightning,volatile	2.83	1.18	2.43	more
+behind	charge	swift,heavy	1.00	1.00	1.00	same as its better part
+behind	charnel	reaping,power	1.16	1.00	1.23	LESS than its better part
+behind	chokedamp	smoking,poison	1.29	1.00	1.38	LESS than its better part
+behind	cinderbrood	reaping,fire	1.12	1.00	1.18	LESS than its better part
+behind	cinderhaze	smoking,fire	1.12	1.00	1.18	LESS than its better part
+behind	cinderward	guarding,fire	1.15	1.00	1.18	LESS than its better part
+behind	clot	bleeding,stilling	1.21	1.21	1.00	same as its better part
+behind	cluster	twin,volatile	5.38	1.33	2.43	more
+behind	coldblood	leech,frost	1.00	1.00	1.00	same as its better part
+behind	coldcut	culling,frost	1.00	1.00	1.00	same as its better part
+behind	coldsnap	fleeting,frost	1.00	1.00	1.00	same as its better part
+behind	comet	charging,fire	1.15	1.00	1.18	LESS than its better part
+behind	concussion	volatile,heavy	2.43	2.43	1.00	same as its better part
+behind	condemn	culling,hexing	1.00	1.00	1.00	same as its better part
+behind	conduit	leech,lightning	1.14	1.00	1.18	LESS than its better part
+behind	confluence	pulling,splitting	1.00	1.00	1.10	LESS than its better part
+behind	constellation	splitting,stilling	1.00	1.10	1.00	LESS than its better part
+behind	contagion	lightning,poison	1.82	1.18	1.38	more
+behind	coup	culling,swift	1.00	1.00	1.00	same as its better part
+behind	coven	splitting,hexing	1.00	1.10	1.00	LESS than its better part
+behind	cremate	culling,fire	1.26	1.00	1.18	more
+behind	crescendo	surging,frenzied	1.00	1.00	1.00	same as its better part
+behind	crusher	culling,heavy	1.00	1.00	1.00	same as its better part
+behind	dart	piercing,swift	2.43	2.43	1.00	same as its better part
+behind	daze	fleeting,heavy	1.00	1.00	1.00	same as its better part
+behind	deadeye	reaping,precise	1.75	1.00	1.75	same as its better part
+behind	deathblow	piercing,culling	2.43	2.43	1.00	same as its better part
+behind	deathburst	culling,volatile	3.52	1.00	2.43	more
+behind	deathknell	culling,surging	1.00	1.00	1.00	same as its better part
+behind	deathwatch	culling,lasting	1.00	1.00	1.00	same as its better part
+behind	decimate	culling,splitting	1.00	1.00	1.10	LESS than its better part
+behind	delirium	hexing,frenzied	1.00	1.00	1.00	same as its better part
+behind	demolition	power,volatile	4.89	1.23	2.43	more
+behind	detonator	volatile,precise	3.18	2.43	1.75	more
+behind	doldrums	stilling,vast	1.51	1.00	1.53	same as its better part
+behind	doom	hexing,power	1.19	1.00	1.23	LESS than its better part
+behind	doubletap	twin,precise	2.99	1.33	1.75	more
+behind	downdraft	smoking,pulling	1.00	1.00	1.00	same as its better part
+behind	dragnet	binding,vast	1.53	1.00	1.53	same as its better part
+behind	drift	pulling,frost	1.00	1.00	1.00	same as its better part
+behind	duelist	precise,power	2.05	1.75	1.23	more
+behind	dusk	smoking,stilling	1.00	1.00	1.00	same as its better part
+behind	earthquake	vast,heavy	1.53	1.53	1.00	same as its better part
+behind	eddy	pulling,lasting	1.00	1.00	1.00	same as its better part
+behind	embers	splitting,fire	1.12	1.10	1.18	LESS than its better part
+behind	eruption	power,fire	1.49	1.23	1.18	more
+behind	eternity	stilling,lasting	1.00	1.00	1.00	same as its better part
+behind	evileye	hexing,precise	2.08	1.00	1.75	more
+behind	fangs	bleeding,twin	1.64	1.21	1.33	more
+behind	feedingfrenzy	leech,frenzied	1.00	1.00	1.00	same as its better part
+behind	fervor	frenzied,fire	1.15	1.00	1.18	LESS than its better part
+behind	fetch	reaping,fleeting	1.00	1.00	1.00	same as its better part
+behind	fetters	binding,twin	1.35	1.00	1.33	more
+behind	fever	frenzied,poison	1.29	1.00	1.38	LESS than its better part
+behind	finalhour	culling,stilling	1.00	1.00	1.00	same as its better part
+behind	firetrap	binding,fire	1.15	1.00	1.18	LESS than its better part
+behind	firewalk	swift,fire	1.12	1.00	1.18	LESS than its better part
+behind	firewhirl	pulling,fire	1.12	1.00	1.18	LESS than its better part
+behind	fishhook	bleeding,pulling	1.24	1.21	1.00	more
+behind	flashfire	fleeting,fire	1.31	1.00	1.18	more
+behind	flashfreeze	twin,frost	1.33	1.33	1.00	same as its better part
+behind	flashpowder	smoking,volatile	2.46	1.00	2.43	more
+behind	flechette	splitting,fleeting	1.00	1.10	1.00	LESS than its better part
+behind	flicker	piercing,fleeting	3.29	2.43	1.00	more
+behind	floe	charging,frost	1.00	1.00	1.00	same as its better part
+behind	flue	smoking,piercing	2.43	1.00	2.43	same as its better part
+behind	flurry	twin,swift	1.38	1.33	1.00	more
+behind	fogbound	smoking,binding	1.00	1.00	1.00	same as its better part
+behind	forking	twin,lightning	1.79	1.33	1.18	more
+behind	fortress	guarding,heavy	1.22	1.00	1.00	more
+behind	fractal	splitting,lightning	1.13	1.10	1.18	LESS than its better part
+behind	frostbite	frost,poison	1.55	1.00	1.38	more
+behind	frostlock	stilling,frost	1.00	1.00	1.00	same as its better part
+behind	fulgurite	heavy,lightning	1.45	1.00	1.18	more
+behind	fumes	fire,poison	1.41	1.18	1.38	more
+behind	fury	frenzied,lasting	1.00	1.00	1.00	same as its better part
+behind	fuse	piercing,volatile	4.90	2.43	2.43	more
+behind	gaff	piercing,pulling	3.15	2.43	1.00	more
+behind	gale	vast,swift	1.53	1.53	1.00	same as its better part
+behind	gallop	charging,swift	1.00	1.00	1.00	same as its better part
+behind	gallows	culling,pulling	1.00	1.00	1.00	same as its better part
+behind	galvanic	bleeding,lightning	5.23	1.21	1.18	more
+behind	gangrene	bleeding,poison	1.51	1.21	1.38	more
+behind	garrote	smoking,culling	1.00	1.00	1.00	same as its better part
+behind	ghoul	reaping,leech	1.00	1.00	1.00	same as its better part
+behind	glacier	vast,frost	1.53	1.53	1.00	same as its better part
+behind	glide	swift,frost	1.00	1.00	1.00	same as its better part
+behind	gore	bleeding,power	1.50	1.21	1.23	more
+behind	gravebind	reaping,binding	1.00	1.00	1.00	same as its better part
+behind	gravewarden	reaping,guarding	1.00	1.00	1.00	same as its better part
+behind	gravewell	reaping,pulling	1.00	1.00	1.00	same as its better part
+behind	gravity	pulling,heavy	1.00	1.00	1.00	same as its better part
+behind	grudge	hexing,lasting	1.17	1.00	1.00	more
+behind	guillotine	culling,power	1.18	1.00	1.23	LESS than its better part
+behind	gullet	pulling,leech	1.00	1.00	1.00	same as its better part
+behind	hailstorm	frost,lightning	1.12	1.00	1.18	LESS than its better part
+behind	hairtrigger	volatile,fleeting	3.00	2.43	1.00	more
+behind	hamstring	charging,bleeding	1.52	1.00	1.21	more
+behind	harpoon	pulling,precise	1.75	1.00	1.75	same as its better part
+behind	harrow	piercing,bleeding	2.65	2.43	1.21	more
+behind	harvest	reaping,culling	1.00	1.00	1.00	same as its better part
+behind	haul	charging,pulling	1.30	1.00	1.00	more
+behind	haunting	reaping,hexing	1.00	1.00	1.00	same as its better part
+behind	haven	pulling,guarding	1.00	1.00	1.00	same as its better part
+behind	haymaker	fleeting,power	1.27	1.00	1.23	more
+behind	haze	smoking,lasting	1.00	1.00	1.00	same as its better part
+behind	headlong	charging,culling	1.30	1.00	1.00	more
+behind	heartbeat	surging,leech	1.00	1.00	1.00	same as its better part
+behind	hemlock	guarding,poison	1.41	1.00	1.38	more
+behind	hemorrhage	bleeding,lasting	1.92	1.21	1.00	more
+behind	hexblast	hexing,volatile	2.78	1.00	2.43	more
+behind	hexwave	surging,hexing	1.00	1.00	1.00	same as its better part
+behind	hoarfrost	hexing,frost	1.00	1.00	1.00	same as its better part
+behind	horizon	pulling,stilling	1.00	1.00	1.00	same as its better part
+behind	hornet	swift,poison	1.43	1.00	1.38	more
+behind	hounding	charging,hexing	1.30	1.00	1.00	more
+behind	hourglass	lasting,fleeting	1.15	1.00	1.00	more
+behind	hydra	splitting,twin	1.33	1.10	1.33	same as its better part
+behind	icebound	binding,frost	1.00	1.00	1.00	same as its better part
+behind	icebreaker	heavy,frost	1.00	1.00	1.00	same as its better part
+behind	icelance	piercing,frost	2.43	2.43	1.00	same as its better part
+behind	impaler	piercing,power	4.20	2.43	1.23	more
+behind	implode	pulling,volatile	4.25	1.00	2.43	more
+behind	inexorable	charging,stilling	1.30	1.00	1.00	more
+behind	inferno	vast,fire	1.69	1.53	1.18	more
+behind	jinx	hexing,lightning	1.12	1.00	1.18	LESS than its better part
+behind	jolt	fleeting,lightning	1.19	1.00	1.18	same as its better part
+behind	juggernaut	frenzied,heavy	1.00	1.00	1.00	same as its better part
+behind	lacerate	bleeding,swift	1.21	1.21	1.00	same as its better part
+behind	lamprey	twin,leech	1.36	1.33	1.00	more
+behind	lancer	charging,precise	2.32	1.00	1.75	more
+behind	lancet	leech,precise	1.82	1.00	1.75	more
+behind	lasso	binding,swift	1.00	1.00	1.00	same as its better part
+behind	lastrites	culling,guarding	1.00	1.00	1.00	same as its better part
+behind	legion	reaping,vast	1.51	1.00	1.53	same as its better part
+behind	lens	surging,precise	1.75	1.00	1.75	same as its better part
+behind	lifeline	leech,fleeting	1.00	1.00	1.00	same as its better part
+behind	limbo	reaping,stilling	1.00	1.00	1.00	same as its better part
+behind	lodestone	pulling,lightning	1.35	1.00	1.18	more
+behind	longspear	piercing,lasting	2.43	2.43	1.00	same as its better part
+behind	lull	surging,stilling	1.00	1.00	1.00	same as its better part
+behind	macabre	reaping,frenzied	1.00	1.00	1.00	same as its better part
+behind	maelstrom	pulling,vast	1.71	1.00	1.53	more
+behind	manacle	binding,lasting	1.00	1.00	1.00	same as its better part
+behind	mangle	bleeding,heavy	1.70	1.21	1.00	more
+behind	marrow	leech,heavy	1.00	1.00	1.00	same as its better part
+behind	massacre	culling,frenzied	1.00	1.00	1.00	same as its better part
+behind	mauler	binding,frenzied	1.00	1.00	1.00	same as its better part
+behind	maw	pulling,power	1.16	1.00	1.23	LESS than its better part
+behind	mayhem	volatile,frenzied	2.43	2.43	1.00	same as its better part
+behind	mercy	culling,precise	1.75	1.00	1.75	same as its better part
+behind	miasma	vast,poison	1.85	1.53	1.38	more
+behind	minefield	volatile,guarding	2.43	2.43	1.00	same as its better part
+behind	mirage	smoking,twin	1.33	1.00	1.33	same as its better part
+behind	mire	heavy,poison	1.41	1.00	1.38	more
+behind	momentum	lasting,power	1.18	1.00	1.23	LESS than its better part
+behind	needle	precise,poison	2.21	1.75	1.38	more
+behind	nightshade	culling,poison	1.29	1.00	1.38	LESS than its better part
+behind	noose	culling,binding	1.00	1.00	1.00	same as its better part
+behind	nova	surging,fire	1.12	1.00	1.18	LESS than its better part
+behind	omen	hexing,fleeting	1.00	1.00	1.00	same as its better part
+behind	onrush	swift,power	1.16	1.00	1.23	LESS than its better part
+behind	onslaught	twin,power	2.11	1.33	1.23	more
+behind	onward	charging,lasting	1.00	1.00	1.00	same as its better part
+behind	outrider	charging,splitting	1.30	1.00	1.10	more
+behind	overcharge	frenzied,lightning	1.14	1.00	1.18	LESS than its better part
+behind	overload	surging,volatile	2.43	1.00	2.43	same as its better part
+behind	pall	hexing,vast	1.51	1.00	1.53	same as its better part
+behind	papercut	bleeding,fleeting	1.32	1.21	1.00	more
+behind	parry	guarding,fleeting	1.00	1.00	1.00	same as its better part
+behind	permafrost	lasting,frost	1.00	1.00	1.00	same as its better part
+behind	pestilence	surging,poison	1.29	1.00	1.38	LESS than its better part
+behind	phalanx	splitting,guarding	1.00	1.10	1.00	LESS than its better part
+behind	pin	binding,precise	1.75	1.00	1.75	same as its better part
+behind	pincer	charging,twin	1.35	1.00	1.33	more
+behind	pinpoint	splitting,precise	1.75	1.10	1.75	same as its better part
+behind	pitchfork	piercing,twin	3.38	2.43	1.33	more
+behind	plague	hexing,poison	1.40	1.00	1.38	same as its better part
+behind	plume	smoking,splitting	1.00	1.00	1.10	LESS than its better part
+behind	poltergeist	reaping,splitting	1.00	1.00	1.10	LESS than its better part
+behind	powderkeg	fire,volatile	2.55	1.18	2.43	more
+behind	pressurepoint	precise,heavy	1.94	1.75	1.00	more
+behind	purge	culling,vast	1.53	1.00	1.53	same as its better part
+behind	quickdraw	precise,swift	2.38	1.75	1.00	more
+behind	quickening	stilling,frenzied	1.00	1.00	1.00	same as its better part
+behind	quickfuse	volatile,swift	3.00	2.43	1.00	more
+behind	quicksilver	swift,lightning	1.41	1.00	1.18	more
+behind	quietus	culling,fleeting	1.00	1.00	1.00	same as its better part
+behind	rampage	frenzied,vast	1.73	1.00	1.53	more
+behind	rampart	charging,guarding	1.00	1.00	1.00	same as its better part
+behind	rapier	precise,frenzied	1.75	1.75	1.00	same as its better part
+behind	rasp	smoking,bleeding	1.21	1.00	1.21	same as its better part
+behind	rebound	splitting,lasting	1.00	1.10	1.00	LESS than its better part
+behind	redoubt	twin,guarding	1.33	1.33	1.00	same as its better part
+behind	reel	pulling,binding	1.00	1.00	1.00	same as its better part
+behind	refrain	hexing,twin	1.32	1.00	1.33	same as its better part
+behind	rekindle	twin,fire	1.45	1.33	1.18	more
+behind	resonance	surging,lasting	1.00	1.00	1.00	same as its better part
+behind	respite	stilling,guarding	1.00	1.00	1.00	same as its better part
+behind	revenants	reaping,twin	1.32	1.00	1.33	same as its better part
+behind	reverb	twin,lasting	1.33	1.33	1.00	same as its better part
+behind	rewind	stilling,twin	1.32	1.00	1.33	same as its better part
+behind	ricochet	surging,splitting	1.00	1.00	1.10	LESS than its better part
+behind	ridedown	charging,reaping	1.30	1.00	1.00	more
+behind	rimeblood	bleeding,frost	1.21	1.21	1.00	same as its better part
+behind	rimefog	smoking,frost	1.00	1.00	1.00	same as its better part
+behind	rimeward	guarding,frost	1.00	1.00	1.00	same as its better part
+behind	riot	splitting,frenzied	1.00	1.10	1.00	LESS than its better part
+behind	riposte	precise,guarding	1.75	1.75	1.00	same as its better part
+behind	ripple	twin,vast	2.90	1.33	1.53	more
+behind	riptide	pulling,swift	1.00	1.00	1.00	same as its better part
+behind	rubble	splitting,heavy	1.00	1.10	1.00	LESS than its better part
+behind	runthrough	charging,piercing	3.42	1.00	2.43	more
+behind	rupture	poison,volatile	2.75	1.38	2.43	more
+behind	rush	surging,swift	1.00	1.00	1.00	same as its better part
+behind	sanctuary	guarding,lasting	1.00	1.00	1.00	same as its better part
+behind	sap	stilling,leech	1.00	1.00	1.00	same as its better part
+behind	scald	fire,frost	1.35	1.18	1.00	more
+behind	scatter	splitting,swift	1.19	1.10	1.00	more
+behind	scissors	culling,twin	1.35	1.00	1.33	more
+behind	secondwind	leech,swift	1.00	1.00	1.00	same as its better part
+behind	seeker	precise,lightning	1.88	1.75	1.18	more
+behind	seismic	surging,heavy	1.00	1.00	1.00	same as its better part
+behind	shackle	binding,power	1.18	1.00	1.23	LESS than its better part
+behind	shatter	frost,volatile	2.43	1.00	2.43	same as its better part
+behind	shellburst	splitting,volatile	2.46	1.10	2.43	more
+behind	shieldwall	frenzied,guarding	1.00	1.00	1.00	same as its better part
+behind	shiver	precise,frost	1.75	1.75	1.00	same as its better part
+behind	shroud	smoking,guarding	1.00	1.00	1.00	same as its better part
+behind	siphon	leech,poison	1.29	1.00	1.38	LESS than its better part
+behind	skewer	piercing,binding	2.43	2.43	1.00	same as its better part
+behind	sleet	splitting,frost	1.00	1.10	1.00	LESS than its better part
+behind	slipstream	smoking,swift	1.00	1.00	1.00	same as its better part
+behind	slowburn	stilling,fire	1.12	1.00	1.18	LESS than its better part
+behind	slowfuse	stilling,volatile	2.43	1.00	2.43	same as its better part
+behind	smite	culling,lightning	1.96	1.00	1.18	more
+behind	smogbank	smoking,vast	2.02	1.00	1.53	more
+behind	smokestack	smoking,heavy	1.00	1.00	1.00	same as its better part
+behind	smother	smoking,leech	1.00	1.00	1.00	same as its better part
+behind	smoulder	lasting,fire	1.12	1.00	1.18	LESS than its better part
+behind	snag	binding,fleeting	1.00	1.00	1.00	same as its better part
+behind	soulburst	reaping,volatile	2.43	1.00	2.43	same as its better part
+behind	soulstorm	reaping,surging	1.00	1.00	1.00	same as its better part
+behind	spark	surging,fleeting	1.00	1.00	1.00	same as its better part
+behind	spearwall	piercing,guarding	2.43	2.43	1.00	same as its better part
+behind	splinter	splitting,power	1.16	1.10	1.23	LESS than its better part
+behind	spore	splitting,poison	1.29	1.10	1.38	LESS than its better part
+behind	spree	frenzied,fleeting	1.00	1.00	1.00	same as its better part
+behind	staccato	twin,fleeting	1.38	1.33	1.00	more
+behind	stagnation	stilling,poison	1.40	1.00	1.38	same as its better part
+behind	stampede	charging,frenzied	1.00	1.00	1.00	same as its better part
+behind	standstill	stilling,heavy	1.00	1.00	1.00	same as its better part
+behind	starburst	splitting,vast	1.51	1.10	1.53	same as its better part
+behind	stasis	stilling,power	1.16	1.00	1.23	LESS than its better part
+behind	static	guarding,lightning	1.64	1.00	1.18	more
+behind	stillpoint	stilling,precise	1.75	1.00	1.75	same as its better part
+behind	stinger	piercing,poison	2.72	2.43	1.38	more
+behind	stockade	binding,guarding	1.00	1.00	1.00	same as its better part
+behind	stormfront	vast,lightning	1.66	1.53	1.18	more
+behind	stormglass	stilling,lightning	1.78	1.00	1.18	more
+behind	stormlance	piercing,lightning	2.87	2.43	1.18	more
+behind	stormwake	reaping,lightning	1.12	1.00	1.18	LESS than its better part
+behind	strangler	binding,poison	1.29	1.00	1.38	LESS than its better part
+behind	stutter	stilling,fleeting	1.00	1.00	1.00	same as its better part
+behind	sump	pulling,poison	1.40	1.00	1.38	same as its better part
+behind	sunder	heavy,power	1.23	1.00	1.23	same as its better part
+behind	sundial	piercing,stilling	2.43	2.43	1.00	same as its better part
+behind	sunspear	piercing,fire	2.67	2.43	1.18	more
+behind	swarm	splitting,leech	1.00	1.10	1.00	LESS than its better part
+behind	tackle	charging,binding	1.30	1.00	1.00	more
+behind	tailwind	lasting,swift	1.00	1.00	1.00	same as its better part
+behind	talisman	hexing,guarding	1.00	1.00	1.00	same as its better part
+behind	tangle	surging,binding	1.00	1.00	1.00	same as its better part
+behind	tempest	lasting,lightning	1.12	1.00	1.18	LESS than its better part
+behind	tempo	twin,frenzied	1.33	1.33	1.00	same as its better part
+behind	tether	binding,lightning	1.14	1.00	1.18	LESS than its better part
+behind	thornshield	bleeding,guarding	1.00	1.21	1.00	LESS than its better part
+behind	thornspray	bleeding,splitting	1.21	1.21	1.10	same as its better part
+behind	thrall	binding,leech	1.00	1.00	1.00	same as its better part
+behind	thunder	power,lightning	1.33	1.23	1.18	more
+behind	thunderclap	surging,lightning	1.12	1.00	1.18	LESS than its better part
+behind	thunderhead	smoking,lightning	1.13	1.00	1.18	LESS than its better part
+behind	thunderstride	charging,lightning	1.14	1.00	1.18	LESS than its better part
+behind	timebomb	volatile,lasting	2.71	2.43	1.00	more
+behind	timeslip	stilling,swift	1.00	1.00	1.00	same as its better part
+behind	tombstone	reaping,heavy	1.00	1.00	1.00	same as its better part
+behind	torpor	hexing,stilling	1.00	1.00	1.00	same as its better part
+behind	trample	charging,heavy	1.00	1.00	1.00	same as its better part
+behind	transfusion	leech,lasting	1.00	1.00	1.00	same as its better part
+behind	tremor	surging,twin	1.32	1.00	1.33	same as its better part
+behind	trident	piercing,splitting	3.66	2.43	1.10	more
+behind	tripwire	binding,volatile	2.58	1.00	2.43	more
+behind	tsunami	surging,vast	1.51	1.00	1.53	same as its better part
+behind	undertow	surging,pulling	1.00	1.00	1.00	same as its better part
+behind	undying	reaping,lasting	1.00	1.00	1.00	same as its better part
+behind	upheaval	surging,power	1.48	1.00	1.23	more
+behind	veilshot	smoking,precise	1.75	1.00	1.75	same as its better part
+behind	vendetta	precise,lasting	2.32	1.75	1.00	more
+behind	viper	twin,poison	1.62	1.33	1.38	more
+behind	web	splitting,binding	1.00	1.10	1.00	LESS than its better part
+behind	whipcrack	fleeting,vast	1.81	1.00	1.53	more
+behind	whiplash	pulling,fleeting	1.00	1.00	1.00	same as its better part
+behind	whirlpool	pulling,frenzied	1.00	1.00	1.00	same as its better part
+behind	whisper	hexing,swift	1.17	1.00	1.00	more
+behind	whiteout	frenzied,frost	1.00	1.00	1.00	same as its better part
+behind	wildfire	fire,lightning	1.32	1.18	1.18	more
+behind	windward	guarding,swift	1.00	1.00	1.00	same as its better part
+behind	wintergrave	reaping,frost	1.00	1.00	1.00	same as its better part
+behind	wisp	smoking,fleeting	1.00	1.00	1.00	same as its better part
+behind	witchknot	hexing,binding	1.00	1.00	1.00	same as its better part
+behind	witchpin	piercing,hexing	2.77	2.43	1.00	more
+behind	witchsmoke	smoking,hexing	1.00	1.00	1.00	same as its better part
+behind	wraithspear	piercing,reaping	2.43	2.43	1.00	same as its better part
+behind	wraithstep	reaping,swift	1.00	1.00	1.00	same as its better part

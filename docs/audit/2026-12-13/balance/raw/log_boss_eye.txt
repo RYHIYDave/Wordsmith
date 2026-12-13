@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: eye (floor 10), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+AUDITBOSS on careless warrior eye: fight 117 s (he fell), boss in no move 100% of it, moves begun 0 (one every 117.3 s, median gap -1.0 s, longest -1.0 s); harms landed 24, on a FULL barrier 7 (29%), reaching life 18 (75%); gap between harms median 2.6 s, 6 of 23 gaps over 5 s (barrier full again); barrier full 44% of the fight
+BOSSPROFILE   ON    careless warrior  won in 117 s (his life 5520); falls 0, flasks 2, evades 0; moves begun 17.4 a minute (0 chained on), to dodge 18.9 a minute; landed  7.7 moves a minute (15 blows); his words: fleeting, lasting, leech
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+UNWEDGED floor10: (436.7048, 134.7195) to (436.5, 135.5)

@@ -1,0 +1,19 @@
+floor 10 (floor10v3_n4) ARRIVE level 15 xp 0/7695 gold 0 life 432 barrier 128 armour-cut 0.30 dodge 0.19 | pay on floor 10645 (x1.00 by gap now) = 1.38 levels' worth
+  normal   n 186  life avg      87  blow avg   22.5 (  4% of his life+barrier)  xp avg   24.1  kinds { "dagger": 24, "leech": 34, "drowned": 44, "spawn": 34, "cultist": 24, "firepot": 12, "chanter": 14 }
+  minion   n  16  life avg     144  blow avg   33.4 (  6% of his life+barrier)  xp avg   32.8  kinds { "drowned": 6, "spawn": 10 }
+  elite    n   7  life avg     329  blow avg   42.5 (  8% of his life+barrier)  xp avg  122.4  kinds { "drowned": 1, "spawn": 2, "minifm": 2, "dagger": 2 }
+  champion n   6  life avg    1170  blow avg   76.0 ( 14% of his life+barrier)  xp avg  308.4  kinds { "brute": 6 }
+  boss     n   1  life avg    5520  blow avg   71.5 ( 13% of his life+barrier)  xp avg 2925.0  kinds { "eye": 1 }
+floor 10 LEAVE level 15 (+0) xp gained 3322; 41 of 216 dead, boss alive, 90 s; gold picked 2020, lying 41; gear lying by rarity [1, 2, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 12598 in 37 s engaged = 343 a second
+  kill time normal   n  23  mean   0.19 s  median   0.00 s  longest   1.17 s
+  kill time minion   n  10  mean   0.31 s  median   0.00 s  longest   2.10 s
+  kill time elite    n   2  mean   3.45 s  median   3.63 s  longest   3.63 s
+  kill time champion n   6  mean  11.94 s  median  13.40 s  longest  18.93 s
+  kind cultist     seen awake  8,    21 s awake in all; walks 0.55 tiles a second; stands still in no move, him >2.5 tiles off,  11% of its awake time; moves begun: sigil 23.3/min; NEVER begun: -
+  kind brute       seen awake  6,    93 s awake in all; walks 1.29 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: swing 4.5/min, slam 8.4/min, charge 7.1/min; NEVER begun: -
+  kind spawn       seen awake 20,    72 s awake in all; walks 1.01 tiles a second; stands still in no move, him >2.5 tiles off,   2% of its awake time; moves begun: spawn:lash 2.5/min, spawn:gaze 5.8/min; NEVER begun: spawn:hatch
+  kind chanter     seen awake  7,    33 s awake in all; walks 0.63 tiles a second; stands still in no move, him >2.5 tiles off,   1% of its awake time; moves begun: chanter:cast 12.7/min; NEVER begun: -
+  blows on him by champion   23 (4 dodged)  landed avg   59.9 =  11% of life+barrier, biggest  126.0 =  22%
+  blows on him by other       6 (2 dodged)  landed avg   39.5 =   7% of life+barrier, biggest   67.0 =  12%
+  blows on him by elite       1 (0 dodged)  landed avg   86.0 =  15% of life+barrier, biggest   86.0 =  15%
+  blows on him by normal      4 (1 dodged)  landed avg   19.7 =   4% of life+barrier, biggest   22.0 =   4%

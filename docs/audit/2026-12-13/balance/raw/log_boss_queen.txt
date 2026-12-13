@@ -1,0 +1,64 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: queen (floor 7), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+AUDITBOSS on careless warrior queen: fight 30 s (he fell), boss in no move 27% of it, moves begun 18 (one every 1.7 s, median gap 1.1 s, longest 2.6 s); harms landed 14, on a FULL barrier 2 (14%), reaching life 14 (100%); gap between harms median 1.2 s, 1 of 13 gaps over 5 s (barrier full again); barrier full 20% of the fight
+BOSSPROFILE   ON    careless warrior  won in  30 s (his life 2999); falls 0, flasks 3, evades 0; moves begun 36.0 a minute (0 chained on), to dodge 42.0 a minute; landed 24.0 moves a minute (12 blows); his words: fleeting, lasting
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on careless brawler queen: fight 31 s (he fell), boss in no move 44% of it, moves begun 14 (one every 2.2 s, median gap 1.6 s, longest 3.0 s); harms landed 38, on a FULL barrier 1 (3%), reaching life 38 (100%); gap between harms median 0.5 s, 0 of 37 gaps over 5 s (barrier full again); barrier full 32% of the fight
+BOSSPROFILE   ON    careless brawler  won in  31 s (his life 2999); falls 1, flasks 3, evades 0; moves begun 26.7 a minute (0 chained on), to dodge 32.4 a minute; landed 13.4 moves a minute (7 blows); his words: fire, guarding
+AUDITBOSS on careless mage queen: fight 31 s (he fell), boss in no move 30% of it, moves begun 17 (one every 1.8 s, median gap 1.3 s, longest 3.2 s); harms landed 48, on a FULL barrier 1 (2%), reaching life 46 (96%); gap between harms median 0.5 s, 0 of 47 gaps over 5 s (barrier full again); barrier full 16% of the fight
+BOSSPROFILE   ON    careless mage     won in  31 s (his life 2999); falls 1, flasks 3, evades 0; moves begun 33.4 a minute (0 chained on), to dodge 39.3 a minute; landed 19.6 moves a minute (10 blows); his words: vast, poison
+AUDITBOSS on careless ranger queen: fight 44 s (he fell), boss in no move 25% of it, moves begun 27 (one every 1.6 s, median gap 1.1 s, longest 2.8 s); harms landed 20, on a FULL barrier 1 (5%), reaching life 20 (100%); gap between harms median 0.9 s, 0 of 19 gaps over 5 s (barrier full again); barrier full 15% of the fight
+BOSSPROFILE   ON    careless ranger   won in  44 s (his life 3899); falls 5, flasks 3, evades 0; moves begun 37.2 a minute (0 chained on), to dodge 39.9 a minute; landed 19.3 moves a minute (14 blows); his words: power, twin
+AUDITBOSS on careless warlock queen: fight 38 s (he fell), boss in no move 29% of it, moves begun 22 (one every 1.7 s, median gap 1.1 s, longest 3.3 s); harms landed 42, on a FULL barrier 3 (7%), reaching life 34 (81%); gap between harms median 0.5 s, 1 of 41 gaps over 5 s (barrier full again); barrier full 20% of the fight
+BOSSPROFILE   ON    careless warlock  won in  38 s (his life 2999); falls 0, flasks 3, evades 0; moves begun 34.9 a minute (0 chained on), to dodge 38.1 a minute; landed 22.2 moves a minute (14 blows); his words: fire, guarding
+AUDITBOSS on careless tinkerer queen: fight 61 s (he fell), boss in no move 44% of it, moves begun 27 (one every 2.3 s, median gap 1.6 s, longest 10.3 s); harms landed 20, on a FULL barrier 4 (20%), reaching life 12 (60%); gap between harms median 1.4 s, 4 of 19 gaps over 5 s (barrier full again); barrier full 24% of the fight
+BOSSPROFILE   ON    careless tinkerer won in  62 s (his life 2999); falls 2, flasks 1, evades 0; moves begun 26.3 a minute (0 chained on), to dodge 27.3 a minute; landed 14.6 moves a minute (15 blows); his words: fleeting, lightning
+AUDITBOSS on good warrior queen: fight 35 s (he fell), boss in no move 26% of it, moves begun 21 (one every 1.6 s, median gap 1.1 s, longest 3.1 s); harms landed 10, on a FULL barrier 3 (30%), reaching life 7 (70%); gap between harms median 1.2 s, 2 of 9 gaps over 5 s (barrier full again); barrier full 27% of the fight
+BOSSPROFILE   ON    good     warrior  won in  35 s (his life 2999); falls 0, flasks 2, evades 5; moves begun 36.3 a minute (0 chained on), to dodge 39.8 a minute; landed 12.1 moves a minute (7 blows); his words: frost, lasting
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITBOSS on good brawler queen: fight 36 s (he fell), boss in no move 39% of it, moves begun 18 (one every 2.0 s, median gap 1.6 s, longest 3.3 s); harms landed 11, on a FULL barrier 2 (18%), reaching life 10 (91%); gap between harms median 0.5 s, 1 of 10 gaps over 5 s (barrier full again); barrier full 54% of the fight
+BOSSPROFILE   ON    good     brawler  won in  36 s (his life 2999); falls 0, flasks 0, evades 0; moves begun 29.8 a minute (0 chained on), to dodge 33.1 a minute; landed  5.0 moves a minute (3 blows); his words: fire, fleeting
+AUDITBOSS on good mage queen: fight 38 s (he fell), boss in no move 47% of it, moves begun 15 (one every 2.5 s, median gap 1.3 s, longest 10.3 s); harms landed 3, on a FULL barrier 2 (67%), reaching life 0 (0%); gap between harms median 19.0 s, 1 of 2 gaps over 5 s (barrier full again); barrier full 71% of the fight
+BOSSPROFILE   ON    good     mage     won in  38 s (his life 2999); falls 0, flasks 0, evades 6; moves begun 23.6 a minute (0 chained on), to dodge 25.1 a minute; landed  4.7 moves a minute (3 blows); his words: poison, heavy
+AUDITBOSS on good ranger queen: fight 43 s (he fell), boss in no move 30% of it, moves begun 25 (one every 1.7 s, median gap 1.3 s, longest 3.1 s); harms landed 8, on a FULL barrier 4 (50%), reaching life 6 (75%); gap between harms median 4.6 s, 3 of 7 gaps over 5 s (barrier full again); barrier full 32% of the fight
+BOSSPROFILE   ON    good     ranger   won in  43 s (his life 2999); falls 0, flasks 0, evades 8; moves begun 34.7 a minute (0 chained on), to dodge 34.7 a minute; landed  9.7 moves a minute (7 blows); his words: guarding, heavy
+BOSSPROFILE   ON    good     warlock  NOT WON in 150 s (his life 2999); falls 0, flasks 0, evades 27; moves begun 28.0 a minute (0 chained on), to dodge 28.8 a minute; landed  5.6 moves a minute (14 blows); his words: leech, frost
+AUDITBOSS on good warlock queen: fight 150 s (he fell), boss in no move 43% of it, moves begun 70 (one every 2.1 s, median gap 1.5 s, longest 10.2 s); harms landed 15, on a FULL barrier 11 (73%), reaching life 0 (0%); gap between harms median 6.5 s, 8 of 14 gaps over 5 s (barrier full again); barrier full 63% of the fight
+AUDITBOSS on good tinkerer queen: fight 60 s (he fell), boss in no move 32% of it, moves begun 34 (one every 1.8 s, median gap 1.3 s, longest 3.0 s); harms landed 5, on a FULL barrier 4 (80%), reaching life 0 (0%); gap between harms median 10.9 s, 3 of 4 gaps over 5 s (barrier full again); barrier full 70% of the fight
+BOSSPROFILE   ON    good     tinkerer won in  60 s (his life 2999); falls 0, flasks 0, evades 11; moves begun 34.1 a minute (0 chained on), to dodge 36.1 a minute; landed  3.0 moves a minute (3 blows); his words: volatile, lightning
+BOSSPROFILE 
+BOSSPROFILE === queen (quick), floor 7: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        31.7                     
+BOSSPROFILE moves to dodge a minute (good)         -                        32.9                     40
+BOSSPROFILE warnings, s                            -                        0.52-0.70                0.5-0.6
+BOSSPROFILE   each warning, s                      -                        queen:rake 0.58, queen:dive 0.70, queen:gust 0.58, flock dive 0.52 
+BOSSPROFILE good: hits taken a minute              -                        6.7                      5.0
+BOSSPROFILE good: flasks                           -                        0.3                      1-1
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        60                       40
+BOSSPROFILE careless: falls                        -                        1.5                      2-3
+BOSSPROFILE careless: flasks                       -                        2.7                      
+BOSSPROFILE careless: fight, s                     -                        39                       
+BOSSPROFILE   each move begun, a minute            -                        queen:rake 9.1, queen:gust 7.8, queen:dive 8.2, queen:call 2.8, queen:eclipse 1.8, queen:home 1.1 
+BOSSPROFILE   each blow landed, mean, times        -                        queen:rake #1 22% x34, queen:gust #1 13% x46, queen:dive #1 29% x25, queen:home #1 28% x4 
+BOSSPROFILE   good: each move landed, a minute     -                        queen:dive 0.8, queen:gust 4.6, queen:rake 0.5, queen:home 0.2 
+BOSSPROFILE basic blow, % of a hero                -                        22%                      20%
+BOSSPROFILE heaviest blow, %                       -                        29% (queen:dive #1)      35%
+BOSSPROFILE worst move or chain, top of roll       -                        58% (queen:dive, ranger) 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        58% (queen:dive #1)      60% at most
+BOSSPROFILE his life                               -                        2999                     
+BOSSPROFILE 
+BOSSPROFILE it took 3.6 minutes
+BOSSPROFILE done
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

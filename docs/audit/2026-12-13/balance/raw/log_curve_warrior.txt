@@ -1,0 +1,58 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDITCURVE floor 1 (floor1v4_n1) ARRIVE level 1 xp 0/261 gold 0 life 102 barrier 0 armour-cut 0.00 dodge 0.00 | pay on floor 929 (x1.00 by gap now) = 3.56 levels' worth
+AUDITCURVE   normal   n  91  life avg      17  blow avg    2.8 (  3% of his life+barrier)  xp avg    5.8  kinds { "bat": 21, "skeleton": 46, "archer": 24 }
+AUDITCURVE   minion   n   1  life avg      16  blow avg    2.8 (  3% of his life+barrier)  xp avg    7.0  kinds { "archer": 1 }
+AUDITCURVE   elite    n   1  life avg      48  blow avg    3.8 (  4% of his life+barrier)  xp avg   28.0  kinds { "marksman": 1 }
+AUDITCURVE   champion n   2  life avg     245  blow avg   10.6 ( 10% of his life+barrier)  xp avg  108.0  kinds { "brute": 2 }
+AUDITCURVE   boss     n   1  life avg     151  blow avg   22.0 ( 22% of his life+barrier)  xp avg  150.0  kinds { "warden": 1 }
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN     aim (66.5, 79.5), the way [(66.5, 81.5), (66.5, 80.5), (66.5, 79.5), (66.5, 78.5)], auto_dir (0.894427, -0.447214), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 102.0
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN     aim (66.5, 79.5), the way [(66.5, 81.5), (66.5, 80.5), (66.5, 79.5), (66.5, 78.5)], auto_dir (0.894427, -0.447214), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 102.0
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN     aim (66.5, 79.5), the way [(66.5, 81.5), (66.5, 80.5), (66.5, 79.5), (66.5, 78.5)], auto_dir (0.894427, -0.447214), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 102.0
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (56.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (55.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 63.5)
+AUTORUN   stall on floor 1 at (66.5, 82.5) going for Bone Archer at (57.5, 62.5)
+AUTORUN   time up on floor 1, he at (66.5, 82.5) going for Bone Archer at (56.5, 63.5) (a monster), 21.5 away, in sight true, life 0.8; the way [(66.5, 81.5), (66.5, 80.5), (66.5, 79.5), (66.5, 78.5)]
+AUDITCURVE floor 1 LEAVE level 1 (+0) xp gained 0; 0 of 96 dead, boss alive, 240 s; gold picked 0, lying 0; gear lying by rarity [0, 0, 0, 0, 0, 0]; words lying 0; orbs 0; his damage 0 in 0 s engaged = 0 a second
+AUTORUN warrior floor 1 LOOK: 0 of 96 monsters, boss alive, 36 stalls, 240 s; the way on shut
+AUDITCURVE floor 2 (floor2v3_n2) ARRIVE level 1 xp 0/261 gold 0 life 102 barrier 0 armour-cut 0.00 dodge 0.00 | pay on floor 2467 (x1.20 by gap now) = 11.34 levels' worth
+AUDITCURVE   normal   n 202  life avg      23  blow avg    7.1 (  7% of his life+barrier)  xp avg    7.5  kinds { "archer": 25, "shade": 46, "cultist": 16, "skeleton": 46, "bat": 55, "climber": 14 }
+AUDITCURVE   minion   n  21  life avg      29  blow avg    8.5 (  8% of his life+barrier)  xp avg    7.6  kinds { "skeleton": 15, "cultist": 3, "shade": 3 }
+AUDITCURVE   elite    n   6  life avg      88  blow avg   13.9 ( 14% of his life+barrier)  xp avg   29.2  kinds { "champion": 4, "priest": 1, "shade": 1 }
+AUDITCURVE   champion n   3  life avg     430  blow avg   36.3 ( 36% of his life+barrier)  xp avg  128.0  kinds { "brute": 3 }
+AUDITCURVE   boss     n   1  life avg     641  blow avg   41.0 ( 40% of his life+barrier)  xp avg  238.0  kinds { "headsman": 1 }
+AUTORUN   stall on floor 2 at (26.2, 49.5) going for Cultist at (43.5, 51.5)
+AUTORUN     aim (29.5, 49.5), the way [(27.5, 49.5), (28.5, 49.5), (29.5, 49.5), (30.5, 49.5)], auto_dir (0.894427, 0.447214), act '', kit move {  }, scene_pace 0.0, held 0.0, hp 102.0

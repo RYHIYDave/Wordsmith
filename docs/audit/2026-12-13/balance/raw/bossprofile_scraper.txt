@@ -1,0 +1,72 @@
+THE PROFILE RUN: scraper (floor 13), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  25 s (his life 6212); falls 0, flasks 3, evades 0; moves begun 28.6 a minute (0 chained on), to dodge 10.4 a minute; landed  7.8 moves a minute (3 blows); his words: frenzied, poison
+        the quill beside him: alive  25 s of it (his life 4568), he  23 s; moves begun 38.0 a minute, to dodge 26.1; landed 16.6 moves a minute (7 blows); his words: frost, binding
+  ON    careless brawler  won in  46 s (his life 6212); falls 1, flasks 2, evades 0; moves begun 30.1 a minute (0 chained on), to dodge 10.0 a minute; landed  6.0 moves a minute (3 blows); his words: leech, hexing
+        the quill beside him: alive  46 s of it (his life 4568), he  30 s; moves begun 30.2 a minute, to dodge 19.7; landed 10.5 moves a minute (8 blows); his words: fire, guarding
+  ON    careless mage     won in  43 s (his life 6212); falls 8, flasks 3, evades 0; moves begun 30.9 a minute (0 chained on), to dodge 30.9 a minute; landed 19.7 moves a minute (14 blows); his words: twin, hexing
+        the quill beside him: alive  32 s of it (his life 4568), he  43 s; moves begun 37.3 a minute, to dodge 29.9; landed 14.9 moves a minute (8 blows); his words: hexing, precise
+  ON    careless ranger   won in  80 s (his life 6212); falls 9, flasks 3, evades 0; moves begun 31.4 a minute (0 chained on), to dodge 31.4 a minute; landed 19.5 moves a minute (18 blows); his words: frost, guarding
+        the quill beside him: alive  80 s of it (his life 5938), he  55 s; moves begun 36.1 a minute, to dodge 33.1; landed 17.3 moves a minute (23 blows); his words: volatile, power
+  ON    careless warlock  won in  54 s (his life 6212); falls 0, flasks 3, evades 0; moves begun 31.3 a minute (0 chained on), to dodge 14.5 a minute; landed  9.0 moves a minute (8 blows); his words: frenzied, binding
+        the quill beside him: alive  29 s of it (his life 4568), he  54 s; moves begun 35.7 a minute, to dodge 12.6; landed 10.5 moves a minute (5 blows); his words: stilling, pulling
+  ON    careless tinkerer won in  49 s (his life 6212); falls 5, flasks 3, evades 0; moves begun 31.1 a minute (0 chained on), to dodge 31.1 a minute; landed 19.4 moves a minute (15 blows); his words: precise, poison
+        the quill beside him: alive  49 s of it (his life 4568), he  46 s; moves begun 35.5 a minute, to dodge 30.6; landed 23.2 moves a minute (19 blows); his words: splitting, fire
+  ON    good     warrior  won in  52 s (his life 6212); falls 0, flasks 1, evades 7; moves begun 25.2 a minute (0 chained on), to dodge 18.9 a minute; landed  4.7 moves a minute (3 blows); his words: fire, twin
+        the quill beside him: alive  52 s of it (his life 4568), he  38 s; moves begun 40.7 a minute, to dodge 16.3; landed  2.3 moves a minute (2 blows); his words: hexing, guarding
+  ON    good     brawler  won in  72 s (his life 8076); falls 0, flasks 1, evades 0; moves begun 31.0 a minute (0 chained on), to dodge 19.3 a minute; landed  9.2 moves a minute (11 blows); his words: power, splitting
+        the quill beside him: alive  60 s of it (his life 4568), he  72 s; moves begun 34.8 a minute, to dodge 15.9; landed  1.0 moves a minute (1 blows); his words: vast, binding
+  ON    good     mage     won in  25 s (his life 6212); falls 0, flasks 0, evades 5; moves begun 27.0 a minute (0 chained on), to dodge 22.1 a minute; landed  4.9 moves a minute (2 blows); his words: pulling, lightning
+        the quill beside him: alive  21 s of it (his life 4568), he  24 s; moves begun 29.3 a minute, to dodge 23.4; landed  2.9 moves a minute (1 blows); his words: precise, swift
+  ON    good     ranger   won in  51 s (his life 6212); falls 0, flasks 0, evades 7; moves begun 20.6 a minute (0 chained on), to dodge 11.8 a minute; landed  0.0 moves a minute (0 blows); his words: lasting, vast
+        the quill beside him: alive  51 s of it (his life 4568), he  41 s; moves begun 44.6 a minute, to dodge 16.4; landed  2.3 moves a minute (2 blows); his words: precise, swift
+  ON    good     warlock  won in 104 s (his life 6212); falls 0, flasks 0, evades 14; moves begun 25.4 a minute (0 chained on), to dodge 15.0 a minute; landed  1.7 moves a minute (3 blows); his words: fleeting, guarding
+        the quill beside him: alive  74 s of it (his life 4568), he 104 s; moves begun 48.1 a minute, to dodge 12.2; landed  1.6 moves a minute (3 blows); his words: frenzied, stilling
+  ON    good     tinkerer won in 114 s (his life 6212); falls 0, flasks 0, evades 15; moves begun 22.0 a minute (0 chained on), to dodge 17.3 a minute; landed  0.0 moves a minute (0 blows); his words: vast, fleeting
+        the quill beside him: alive 110 s of it (his life 4568), he 114 s; moves begun 48.0 a minute, to dodge  9.3; landed  0.0 moves a minute (0 blows); his words: binding, frost
+
+=== scraper (bruiser (with the Quill)), floor 13: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        27.9                     
+moves to dodge a minute (good)         -                        17.4                     21
+warnings, s                            -                        0.60-1.58                0.6-0.7
+  each warning, s                      -                        scraper:snap 0.60, scraper:scour 0.67, scraper:rush 0.70, scraper:strip 1.58 
+good: hits taken a minute              -                        3.4                      2.5
+good: flasks                           -                        0.3                      1-2
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        70                       65
+careless: falls                        -                        3.8                      3-3
+careless: flasks                       -                        2.8                      
+careless: fight, s                     -                        49                       
+  each move begun, a minute            -                        scraper:snap 14.1, scraper:scour 6.8, scraper:rush 1.0, scraper:strip 2.7 
+  each blow landed, mean, times        -                        scraper:scour #1 22% x48, scraper:snap #1 17% x32 
+  good: each move landed, a minute     -                        scraper:scour 2.7        
+basic blow, % of a hero                -                        17%                      19%
+heaviest blow, %                       -                        22% (scraper:scour #1)   37%
+worst move or chain, top of roll       -                        34% (scraper:scour, mage) 80% at most
+worst one harder blow, top of roll     -                        34% (scraper:scour #1)   60% at most
+his life                               -                        6212                     
+
+=== quill (quick (with the Scraper)), floor 13: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        38.2                     
+moves to dodge a minute (good)         -                        15.6                     31
+warnings, s                            -                        0.52-0.55                0.5-0.6
+  each warning, s                      -                        quill:stab 0.52, quill:lines 0.55 
+good: hits taken a minute              -                        1.7                      3.2
+good: flasks                           -                        0.3                      1-2
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        70                       65
+careless: falls                        -                        3.8                      3-3
+careless: flasks                       -                        2.8                      
+careless: fight, s                     -                        49                       
+  each move begun, a minute            -                        quill:stab 13.2, quill:lines 6.6, quill:takeoff 3.9, quill:fly 3.9, quill:land 3.9, quill:write 1.1, quill:swoop 2.7 
+  each blow landed, mean, times        -                        quill:stab #1 22% x52, quill:lines #1 29% x26, quill:lines #2 7% x1 
+  good: each move landed, a minute     -                        quill:lines 0.9, quill:stab 0.3 
+basic blow, % of a hero                -                        22%                      21%
+heaviest blow, %                       -                        29% (quill:lines #1)     37%
+worst move or chain, top of roll       -                        71% (quill:lines, ranger) FELL 80% at most
+worst one harder blow, top of roll     -                        71% (quill:lines #1)     60% at most
+his life                               -                        4568                     
+RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+
+it took 5.7 minutes

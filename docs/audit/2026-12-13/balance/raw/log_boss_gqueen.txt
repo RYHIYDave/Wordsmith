@@ -1,0 +1,1000 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BOSSPROFILE THE PROFILE RUN: gqueen (floor 18), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless warrior gqueen: fight 34 s (he fell), boss in no move 18% of it, moves begun 21 (one every 1.6 s, median gap 1.4 s, longest 3.3 s); harms landed 26, on a FULL barrier 2 (8%), reaching life 20 (77%); gap between harms median 0.5 s, 1 of 25 gaps over 5 s (barrier full again); barrier full 17% of the fight
+BOSSPROFILE   ON    careless warrior  won in  34 s (his life 14321); falls 0, flasks 3, evades 0; moves begun 37.0 a minute (3 chained on), to dodge 21.2 a minute; landed 15.9 moves a minute (9 blows); his words: piercing, pulling
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless brawler gqueen: fight 42 s (he fell), boss in no move 15% of it, moves begun 24 (one every 1.7 s, median gap 1.4 s, longest 4.2 s); harms landed 18, on a FULL barrier 2 (11%), reaching life 14 (78%); gap between harms median 1.6 s, 1 of 17 gaps over 5 s (barrier full again); barrier full 29% of the fight
+BOSSPROFILE   ON    careless brawler  won in  42 s (his life 14321); falls 0, flasks 3, evades 0; moves begun 34.3 a minute (4 chained on), to dodge 21.5 a minute; landed 17.2 moves a minute (12 blows); his words: binding, heavy
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless mage gqueen: fight 32 s (he fell), boss in no move 22% of it, moves begun 18 (one every 1.8 s, median gap 1.4 s, longest 4.5 s); harms landed 38, on a FULL barrier 2 (5%), reaching life 23 (61%); gap between harms median 0.5 s, 1 of 37 gaps over 5 s (barrier full again); barrier full 17% of the fight
+BOSSPROFILE   ON    careless mage     won in  32 s (his life 14321); falls 0, flasks 0, evades 0; moves begun 33.4 a minute (3 chained on), to dodge 18.6 a minute; landed  9.3 moves a minute (5 blows); his words: pulling, poison
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless ranger gqueen: fight 49 s (he fell), boss in no move 16% of it, moves begun 29 (one every 1.7 s, median gap 1.4 s, longest 4.1 s); harms landed 25, on a FULL barrier 2 (8%), reaching life 19 (76%); gap between harms median 0.7 s, 1 of 24 gaps over 5 s (barrier full again); barrier full 29% of the fight
+BOSSPROFILE   ON    careless ranger   won in  49 s (his life 14321); falls 1, flasks 3, evades 0; moves begun 35.6 a minute (5 chained on), to dodge 19.6 a minute; landed 11.0 moves a minute (9 blows); his words: swift, surging
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless warlock gqueen: fight 54 s (he fell), boss in no move 15% of it, moves begun 34 (one every 1.6 s, median gap 1.4 s, longest 4.5 s); harms landed 83, on a FULL barrier 1 (1%), reaching life 62 (75%); gap between harms median 0.5 s, 0 of 82 gaps over 5 s (barrier full again); barrier full 12% of the fight
+BOSSPROFILE   ON    careless warlock  won in  54 s (his life 14321); falls 2, flasks 3, evades 0; moves begun 37.8 a minute (6 chained on), to dodge 22.2 a minute; landed 16.7 moves a minute (15 blows); his words: frost, bleeding
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on careless tinkerer gqueen: fight 80 s (he fell), boss in no move 14% of it, moves begun 46 (one every 1.7 s, median gap 1.4 s, longest 5.9 s); harms landed 48, on a FULL barrier 3 (6%), reaching life 33 (69%); gap between harms median 0.5 s, 2 of 47 gaps over 5 s (barrier full again); barrier full 21% of the fight
+BOSSPROFILE   ON    careless tinkerer won in  80 s (his life 14321); falls 1, flasks 3, evades 0; moves begun 34.7 a minute (8 chained on), to dodge 21.1 a minute; landed 15.1 moves a minute (20 blows); his words: stilling, culling
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on good warrior gqueen: fight 54 s (he fell), boss in no move 12% of it, moves begun 34 (one every 1.6 s, median gap 1.4 s, longest 3.3 s); harms landed 7, on a FULL barrier 3 (43%), reaching life 5 (71%); gap between harms median 3.2 s, 2 of 6 gaps over 5 s (barrier full again); barrier full 66% of the fight
+BOSSPROFILE   ON    good     warrior  won in  54 s (his life 18617); falls 0, flasks 1, evades 8; moves begun 38.0 a minute (6 chained on), to dodge 21.2 a minute; landed  4.5 moves a minute (4 blows); his words: frost, power
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on good brawler gqueen: fight 57 s (he fell), boss in no move 11% of it, moves begun 34 (one every 1.7 s, median gap 1.4 s, longest 3.9 s); harms landed 4, on a FULL barrier 4 (100%), reaching life 0 (0%); gap between harms median 13.7 s, 3 of 3 gaps over 5 s (barrier full again); barrier full 70% of the fight
+BOSSPROFILE   ON    good     brawler  won in  57 s (his life 14321); falls 0, flasks 0, evades 0; moves begun 35.8 a minute (6 chained on), to dodge 20.0 a minute; landed  4.2 moves a minute (4 blows); his words: heavy, stilling
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on good mage gqueen: fight 34 s (he fell), boss in no move 33% of it, moves begun 17 (one every 2.0 s, median gap 1.5 s, longest 4.5 s); harms landed 6, on a FULL barrier 3 (50%), reaching life 0 (0%); gap between harms median 0.3 s, 1 of 5 gaps over 5 s (barrier full again); barrier full 61% of the fight
+BOSSPROFILE   ON    good     mage     won in  34 s (his life 14321); falls 0, flasks 0, evades 4; moves begun 30.0 a minute (1 chained on), to dodge 14.1 a minute; landed  3.5 moves a minute (2 blows); his words: frost, twin
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on good ranger gqueen: fight 67 s (he fell), boss in no move 20% of it, moves begun 33 (one every 2.0 s, median gap 1.5 s, longest 11.8 s); harms landed 5, on a FULL barrier 4 (80%), reaching life 2 (40%); gap between harms median 10.0 s, 3 of 4 gaps over 5 s (barrier full again); barrier full 73% of the fight
+BOSSPROFILE   ON    good     ranger   won in  67 s (his life 14321); falls 0, flasks 0, evades 9; moves begun 29.7 a minute (3 chained on), to dodge 14.4 a minute; landed  0.9 moves a minute (1 blows); his words: splitting, surging
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on good warlock gqueen: fight 49 s (he fell), boss in no move 17% of it, moves begun 29 (one every 1.7 s, median gap 1.4 s, longest 3.4 s); harms landed 4, on a FULL barrier 3 (75%), reaching life 0 (0%); gap between harms median 9.3 s, 2 of 3 gaps over 5 s (barrier full again); barrier full 77% of the fight
+BOSSPROFILE   ON    good     warlock  won in  49 s (his life 14321); falls 0, flasks 0, evades 6; moves begun 35.5 a minute (4 chained on), to dodge 19.6 a minute; landed  0.0 moves a minute (0 blows); his words: lasting, lightning
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+SCRIPT ERROR: Invalid access to property or key 'len' on a base object of type 'Dictionary'.
+          at: _born (res://scripts/check_boss_profile.gd:2659)
+          GDScript backtrace (most recent call first):
+              [0] _born (res://scripts/check_boss_profile.gd:2659)
+              [1] _act_danger (res://scripts/check_boss_profile.gd:1318)
+              [2] _fight (res://scripts/check_boss_profile.gd:541)
+AUDITBOSS on good tinkerer gqueen: fight 94 s (he fell), boss in no move 21% of it, moves begun 43 (one every 2.2 s, median gap 1.5 s, longest 9.0 s); harms landed 6, on a FULL barrier 6 (100%), reaching life 0 (0%); gap between harms median 11.3 s, 4 of 5 gaps over 5 s (barrier full again); barrier full 78% of the fight
+BOSSPROFILE   ON    good     tinkerer won in  94 s (his life 14321); falls 0, flasks 0, evades 9; moves begun 27.5 a minute (2 chained on), to dodge 10.2 a minute; landed  0.6 moves a minute (1 blows); his words: heavy, leech
+BOSSPROFILE 
+BOSSPROFILE === gqueen (caster), floor 18: today against target ===
+BOSSPROFILE                                        TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+BOSSPROFILE moves begun a minute                   -                        34.1                     
+BOSSPROFILE moves to dodge a minute (good)         -                        16.6                     37
+BOSSPROFILE warnings, s                            -                        0.70-0.73                0.7-0.9
+BOSSPROFILE   each warning, s                      -                        gqueen:comb 0.73, gqueen:out 0.70, gqueen:shatter 0.71 
+BOSSPROFILE good: hits taken a minute              -                        2.3                      5.5
+BOSSPROFILE good: flasks                           -                        0.2                      2-2
+BOSSPROFILE good: falls                            -                        0.0                      1 in 10 at most
+BOSSPROFILE good: fight, s                         -                        59                       65
+BOSSPROFILE careless: falls                        -                        0.7                      3-4
+BOSSPROFILE careless: flasks                       -                        2.5                      
+BOSSPROFILE careless: fight, s                     -                        48                       
+BOSSPROFILE   each move begun, a minute            -                        gqueen:comb 7.0, gqueen:shatter 6.0, gqueen:glass 6.2, gqueen:out 6.2, gqueen:reflect 2.8, gqueen:ring 1.9, gqueen:inring 1.9, gqueen:stunned 1.8 
+BOSSPROFILE   each blow landed, mean, times        -                        gqueen:comb #1 10% x30, gqueen:shatter #1 24% x22, gqueen:out #1 15% x30 
+BOSSPROFILE   good: each move landed, a minute     -                        gqueen:shatter 0.8, gqueen:out 1.0, gqueen:comb 0.2 
+BOSSPROFILE basic blow, % of a hero                -                        10%                      12%
+BOSSPROFILE heaviest blow, %                       -                        24% (gqueen:shatter #1)  28%
+BOSSPROFILE worst move or chain, top of roll       -                        36% (gqueen:out then gqueen:comb, ranger) 80% at most
+BOSSPROFILE worst one harder blow, top of roll     -                        34% (gqueen:shatter #1)  60% at most
+BOSSPROFILE his life                               -                        14321                    
+BOSSPROFILE 
+BOSSPROFILE it took 5.7 minutes
+BOSSPROFILE done
+WARNING: 38 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 19 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
