@@ -1,0 +1,27 @@
+AUDITSND mix: 22 woken round him
+AUDITSND mix t=1 players playing at most 12 of 12, starts this second 44: power_2@Effects, rat_aggro_1@Effects x4, rat_aggro_4@Effects x3, rat_aggro_3@Effects x2, rat_aggro_2@Effects x3, whirl_2@Effects x3, rat_hurt_3@Effects, hit_1@Effects, atkRat_1@Effects, whirl_1@Effects, hit_2@Effects x4, atkRat_2@Effects x5, swing_2@Effects x2, rat_death_4@Effects x2, hurt_2@Effects, warrior_hurt_c_1@Voices, swing_1@Effects x2, monster_die_2@Effects x3, crit_1@Effects, rat_hurt_2@Effects, monster_die_1@Effects, rat_death_3@Effects
+AUDITSND mix t=2 players playing at most 12 of 12, starts this second 52: swing_1@Effects x8, gold_1@Effects x3, swing_2@Effects x7, hurt_2@Effects x5, hit_1@Effects x6, whirl_1@Effects, monster_die_1@Effects x2, atkRat_2@Effects, hurt_1@Effects x7, hit_2@Effects x2, warrior_hurt_b_1@Voices, whirl_2@Effects x2, rat_death_3@Effects, monster_die_2@Effects x2, level_up_1@Effects, crit_2@Effects, rat_death_1@Effects, rat_hurt_4@Effects
+AUDITSND mix t=3 players playing at most 12 of 12, starts this second 11: gold_1@Effects, hurt_2@Effects, whirl_2@Effects, monster_die_1@Effects x3, hit_1@Effects x2, whirl_1@Effects, monster_die_2@Effects, gold_2@Effects
+AUDITSND mix t=4 players playing at most 6 of 12, starts this second 4: swing_2@Effects x3, swing_1@Effects
+AUDITSND mix t=5 players playing at most 8 of 12, starts this second 10: swing_1@Effects x2, hurt_1@Effects x2, warrior_hurt_c_2@Voices, hurt_2@Effects x3, swing_2@Effects, hit_2@Effects
+AUDITSND mix t=6 players playing at most 2 of 12, starts this second 2: swing_1@Effects, hit_1@Effects
+AUDITSND mix t=7 players playing at most 12 of 12, starts this second 17: whirl_1@Effects x4, hit_1@Effects x3, swing_1@Effects x3, hit_2@Effects, swing_2@Effects x2, crit_1@Effects, hurt_1@Effects, warrior_hurt_a_2@Voices, monster_die_1@Effects
+AUDITSND mix t=8 players playing at most 11 of 12, starts this second 8: hurt_2@Effects x3, hurt_1@Effects, whirl_2@Effects x2, gold_2@Effects, whirl_1@Effects
+AUDITSND mix t=9 players playing at most 3 of 12, starts this second 2: whirl_2@Effects, whirl_1@Effects
+AUDITSND mix t=10 players playing at most 6 of 12, starts this second 10: swing_2@Effects x3, swing_1@Effects x2, hurt_2@Effects x2, warrior_hurt_c_2@Voices, hurt_1@Effects x2
+AUDITSND mix t=11 players playing at most 5 of 12, starts this second 1: swing_2@Effects
+AUDITSND mix t=12 players playing at most 1 of 12, starts this second 1: swing_2@Effects
+AUDITSND mix t=13 players playing at most 11 of 12, starts this second 17: whirl_2@Effects x2, hit_2@Effects x3, swing_2@Effects x4, hurt_2@Effects x2, warrior_hurt_a_2@Voices, hurt_1@Effects x2, whirl_1@Effects x2, hit_1@Effects
+AUDITSND mix t=14 players playing at most 7 of 12, starts this second 6: whirl_1@Effects x2, hit_2@Effects x3, whirl_2@Effects
+AUDITSND mix t=15 players playing at most 8 of 12, starts this second 8: whirl_1@Effects x2, monster_die_2@Effects, hit_1@Effects, gold_2@Effects, swing_2@Effects x2, swing_1@Effects
+AUDITSND mix t=16 players playing at most 7 of 12, starts this second 5: swing_2@Effects, hurt_1@Effects x2, warrior_hurt_a_1@Voices, hurt_2@Effects
+AUDITSND mix t=17 players playing at most 1 of 12, starts this second 1: swing_1@Effects
+AUDITSND mix t=18 players playing at most 5 of 12, starts this second 8: swing_2@Effects x2, hit_2@Effects, swing_1@Effects x2, hurt_2@Effects x2, hurt_1@Effects
+AUDITSND mix t=19 players playing at most 6 of 12, starts this second 9: whirl_2@Effects x4, crit_1@Effects, hit_1@Effects x3, hit_2@Effects
+AUDITSND mix t=20 players playing at most 7 of 12, starts this second 7: whirl_1@Effects, hit_2@Effects x2, whirl_2@Effects x2, level_up_2@Effects, monster_die_1@Effects
+AUDITSND mix t=21 players playing at most 7 of 12, starts this second 7: whirl_2@Effects, swing_1@Effects, swing_2@Effects, whirl_1@Effects, hurt_2@Effects, warrior_hurt_c_1@Voices, hurt_1@Effects
+AUDITSND mix t=22 players playing at most 4 of 12, starts this second 1: swing_2@Effects
+AUDITSND mix t=23 players playing at most 1 of 12, starts this second 2: swing_2@Effects x2
+AUDITSND mix t=24 players playing at most 4 of 12, starts this second 7: swing_1@Effects, swing_2@Effects, hit_1@Effects x2, hurt_1@Effects, hurt_2@Effects, whirl_1@Effects
+AUDITSND mix t=25 players playing at most 5 of 12, starts this second 6: whirl_1@Effects x2, hit_2@Effects x2, whirl_2@Effects, hit_1@Effects
+AUDITSND mix done: at most 12 of 12 players at once, 246 starts in 25 s
