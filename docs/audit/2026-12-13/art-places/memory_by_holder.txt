@@ -1,0 +1,61 @@
+PLACE floor7v3 tex=3783 mem=484
+TEX floor7v3        2737.8 MB counted, of which:
+TEX floor7v3        2542.1 MB   182  figure queen (nearest 3)
+TEX floor7v3          46.0 MB     3  the hero's pictures
+TEX floor7v3          37.7 MB     3  figure crawler (nearest 19)
+TEX floor7v3          36.9 MB     1  look: its sheet
+TEX floor7v3          34.8 MB     2  films (assets/fx)
+TEX floor7v3          17.0 MB    17  look: its blocks
+TEX floor7v3          15.4 MB     2  figure vulture (nearest 2)
+PLACE floor9 tex=1391 mem=628
+TEX floor9         733.0 MB counted, of which:
+TEX floor9         511.1 MB    34  figure stag (nearest 10)
+TEX floor9          46.0 MB     3  the hero's pictures
+TEX floor9          36.9 MB     1  look: its sheet
+TEX floor9          31.9 MB     3  figure deer (nearest 21)
+TEX floor9          29.4 MB     2  figure minifm (nearest 46)
+TEX floor9          29.0 MB    29  look: its blocks
+TEX floor9          15.7 MB     1  figure wolf (nearest 29)
+PLACE floor4v4 tex=1037 mem=900
+TEX floor4v4         608.3 MB counted, of which:
+TEX floor4v4         491.4 MB    33  figure amalgam (nearest 9)
+TEX floor4v4          46.0 MB     3  the hero's pictures
+TEX floor4v4          18.7 MB     2  assets/breach
+TEX floor4v4          18.0 MB     1  look: its sheet
+TEX floor4v4          13.0 MB     1  figure guardian (nearest 16)
+PLACE floor13 tex=1235 mem=446
+TEX floor13         885.5 MB counted, of which:
+TEX floor13         430.0 MB    29  figure scraper (nearest 11)
+TEX floor13         261.9 MB    17  figure quill (nearest 8)
+TEX floor13          46.0 MB     3  the hero's pictures
+TEX floor13          44.2 MB     1  look: its sheet
+TEX floor13          29.0 MB     2  figure carter (nearest 28)
+TEX floor13          25.0 MB    25  look: its blocks
+TEX floor13          13.0 MB     1  figure fieldhand_1 (nearest 24)
+TEX floor13          11.9 MB     1  figure fieldhand (nearest 24)
+PLACE floor2v3 tex=845 mem=505
+TEX floor2v3         567.8 MB counted, of which:
+TEX floor2v3         264.1 MB    18  figure headsman (nearest 4)
+TEX floor2v3         131.4 MB     1  the stairwell's film
+TEX floor2v3          66.6 MB    16  assets/looks
+TEX floor2v3          46.0 MB     3  the hero's pictures
+TEX floor2v3          21.4 MB     1  look: its sheet
+TEX floor2v3          13.0 MB     1  figure guardian (nearest 23)
+AUDIT PLACES DONE
+PLACE floor1v4 tex=430 mem=436
+TEX floor1v4         273.4 MB counted, of which:
+TEX floor1v4         153.2 MB     1  the stairwell's film
+TEX floor1v4          46.0 MB     3  the hero's pictures
+TEX floor1v4          30.4 MB     2  figure warden (nearest 4)
+TEX floor1v4          12.3 MB     1  look: its sheet
+PLACE floor3v4 tex=1701 mem=476
+TEX floor3v4         689.0 MB counted, of which:
+TEX floor3v4         566.4 MB    38  figure chained (nearest 10)
+TEX floor3v4          46.0 MB     3  the hero's pictures
+TEX floor3v4          22.1 MB     1  look: its sheet
+PLACE floor11 tex=699 mem=428
+TEX floor11         480.7 MB counted, of which:
+TEX floor11         313.9 MB    21  figure crier (nearest 6)
+TEX floor11          46.0 MB     3  the hero's pictures
+TEX floor11          27.0 MB     1  look: its sheet
+TEX floor11          25.0 MB    25  look: its blocks
