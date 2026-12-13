@@ -7,6 +7,7 @@ import { gameSwitches } from './godot_switches';
 import { muSprite } from '../src/art/mage_up_art';
 import { MU_MOVES } from '../src/art/mage_up_moves';
 import { beamRun3 } from '../src/art/mage_beam_walk';
+import { MU_WIND } from '../src/art/mage_up';
 import type { MuSide } from '../src/art/mage_up';
 import { encodePng } from './png.mjs';
 
@@ -14,6 +15,8 @@ paintWithoutCanvas();
 gameSwitches();
 // (her run with the beam pouring, art/mage_beam_walk.ts: "beamrun")
 const MOVES: Record<string, unknown> = { ...MU_MOVES, beamrun: beamRun3() };
+// (the beam's wind as the new Beam has it: --blow, as the bake paints her group aimed-mage)
+if (process.argv.includes('--blow')) MU_WIND.blow = 1;
 const out = process.argv[2];
 const picks = (process.argv[3] ?? 'beam:0.2:front').split(',');
 const S = Number(process.argv[4] ?? 2);

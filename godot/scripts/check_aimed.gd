@@ -284,6 +284,10 @@ func _mage() -> void:
 	_aimed_line(frozen, "FROST: held in it a second, it froze")
 	var per: float = float(h.mbeam.bites - b0) / maxf(0.1, h.mbeam.t - t0)
 	_aimed_line(per > 6.5 and per < 9.5, "eight bites a second (%.1f)" % per)
+	# (standing, her beam held as her tree's Beam has it, painted again in the beam's wind: her group aimed-mage's list 2)
+	var pic: Array = h.mbeam.picture(h._side)
+	var windy: bool = pic.size() > 2 and pic[0] == 2 and h._sprite.texture is AtlasTexture and (h._sprite.texture as AtlasTexture).atlas == h.mbeam.run_art.sheets[0]
+	_aimed_line(windy, "standing, she holds it in the beam's wind: her coat, robe, hat and braids thrown back (aimed-mage's held, %s)" % [pic.slice(0, 2)])
 	# (heavy to turn: aimed straight back, a quarter second later she has turned no more than about 45 degrees)
 	var f0: Vector2 = h.face
 	h.aim_hold.aim(Vector2(-1, 0))

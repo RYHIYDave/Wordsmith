@@ -12,7 +12,10 @@
 ##     each bite its sparks where it ends and, the first, the flash where it leaves her staff (mage_look.gd beamBite).
 ##   Let go, out of mana or 3 s on: it stops. Its mana: 6 a second, a second's at least; its wait 15 s from when it stops. Its words
 ##     where the swipe move's are: TWIN two beams in a narrow V; OF ECHOES it fires once more as it ends, half a second, at half.
-##   Her pictures: her own beam poses, baked with her (the begun, the held and the let go: bake lists 42, 41, 43); and as she goes,
+##   Her pictures: her own beam poses (the begun, the held and the let go: her bake's lists 42, 41, 43), painted again in the beam's
+##     wind throwing her coat, the back of her robe, her hat and her braids back (art/mage_up.ts MU_WIND; his words: “The old
+##     animation was awesome, it blew he hair and robe hem back”; “You say he coat is blown back but I don’t anything that resembles
+##     that”), in her group aimed-mage (1, 2, 3; her own as they were where it is not there); and as she goes,
 ##     her run with it pouring (his words of her slid along in the held pose: “No she doesn’t walk”): a group of its own,
 ##     aimed-mage (tools/godot_bake_aimed.ts, src/art/mage_beam_walk.ts), its picture by how far she has gone, RUN_STRIDE a turn of
 ##     it, backwards as she backs away from her aim.
@@ -31,10 +34,14 @@ const BEAM := {"near": 3.0, "far": 8.0, "grow": 0.4, "half": 0.25, "tick": 0.125
 ## tiles a second at 70% for 23/60 s), and how long after she last went she is still shown going)
 const RUN_STRIDE := 4.6 * 0.7 * 23.0 / 60.0
 const RUN_GRACE := 0.1
-## (her pictures: the bake's lists)
+## (her pictures: her own group's lists (her tree's Beam's), and the same in her group aimed-mage, in the beam's wind (its run 0))
 const HOLD := 41
 const HOLD_START := 42
 const RELEASE := 43
+const RUN := 0
+const WIND_START := 1
+const WIND_HOLD := 2
+const WIND_RELEASE := 3
 
 var h
 var on := false
@@ -355,26 +362,30 @@ func _feed_look() -> void:
 ## Her picture while it goes on, and a moment after (hero.gd: in place of her kit's): [list, frame], or [] for her kit's; going,
 ## [list, frame, the group it is of].
 func picture(side: int) -> Array:
-	var a = h.art
-	if on and running() and t > 0.1:
-		var ra := pictures()
-		if ra != null and ra.count(side, 0) > 0:
-			var n: int = ra.count(side, 0)
-			return [0, int(fposmod(walked / RUN_STRIDE, 1.0) * n) % n, ra]
+	var ra := pictures()
+	var windy: bool = ra != null and ra.count(side, WIND_HOLD) > 0
+	if on and running() and t > 0.1 and ra != null and ra.count(side, RUN) > 0:
+		var n: int = ra.count(side, RUN)
+		return [RUN, int(fposmod(walked / RUN_STRIDE, 1.0) * n) % n, ra]
+	# (where her group in the wind is, its lists; else her own)
+	var a = ra if windy else h.art
+	var l_start: int = WIND_START if windy else HOLD_START
+	var l_hold: int = WIND_HOLD if windy else HOLD
+	var l_release: int = WIND_RELEASE if windy else RELEASE
 	if on:
-		var ns: int = a.count(side, HOLD_START)
+		var ns: int = a.count(side, l_start)
 		if ns > 0 and t < float(ns) / 30.0:
-			return [HOLD_START, int(t * 30.0)]
-		var nh: int = a.count(side, HOLD)
+			return [l_start, int(t * 30.0), a]
+		var nh: int = a.count(side, l_hold)
 		if nh == 0:
 			return []
 		var i := int((t - float(ns) / 30.0) * 30.0)
 		var loop := 4
 		if i >= nh:
 			i = loop + (i - nh) % maxi(1, nh - loop)
-		return [HOLD, i]
+		return [l_hold, i, a]
 	if let_go_t >= 0.0:
-		var nr: int = a.count(side, RELEASE)
+		var nr: int = a.count(side, l_release)
 		if nr > 0 and int(let_go_t * 30.0) < nr:
-			return [RELEASE, int(let_go_t * 30.0)]
+			return [l_release, int(let_go_t * 30.0), a]
 	return []

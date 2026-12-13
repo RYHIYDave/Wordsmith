@@ -3,8 +3,10 @@
 // eight of his sides in the game's order (baked_hero.gd SIDES). A group of their own, so that nothing of his own bake changes:
 //   aimed-warrior: THE LUNGE (src/art/warrior_lunge2.ts): 0 settling into the couch (COUCH_IN), 1 the couch held (a loop),
 //     2 the drive (its flight, by how far through it he is: DRIVE_SPAN), 3 its end (the skid, the point held, the wind-down).
-//   aimed-mage: THE BEAM, HER RUN WITH IT POURING (src/art/mage_beam_walk.ts): 0 a turn of it, BEAM_RUN_FRAMES pictures (the game
-//     picks one by how far she has gone, BEAM_RUN_STRIDE a turn; backwards as she backs away).
+//   aimed-mage: THE BEAM (src/art/mage_beam_walk.ts), all of it in the beam's wind as it throws her back (art/mage_up.ts MU_WIND):
+//     0 her run with it pouring, a turn of it, BEAM_RUN_FRAMES pictures (the game picks one by how far she has gone,
+//     BEAM_RUN_STRIDE a turn; backwards as she backs away); 1 it begun from her guard, 2 held (a loop from its fourth), 3 let go:
+//     her own beam's poses, as her own group has them (lists 42, 41, 43), timed as hers.
 //   node node_modules/tsx/dist/cli.mjs tools/godot_bake_aimed.ts [group,...]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +19,8 @@ import type { WuSide } from '../src/art/warrior_up';
 import { COUCH_IN, COUCH_LOOP, DRIVE_END, DRIVE_SPAN, WU_COUCH3, WU_DRIVE3 } from '../src/art/warrior_lunge2';
 import { muSprite } from '../src/art/mage_up_art';
 import { BEAM_RUN_PERIOD, beamRun3 } from '../src/art/mage_beam_walk';
+import { MU_MOVES } from '../src/art/mage_up_moves';
+import { MU_WIND } from '../src/art/mage_up';
 import { encodePng } from './png.mjs';
 
 paintWithoutCanvas();
@@ -40,8 +44,17 @@ const GROUPS: Record<string, Lister> = {
     ];
   },
   'aimed-mage': (side) => {
+    MU_WIND.blow = 1;
     const m = beamRun3();
-    return [Array.from({ length: BEAM_RUN_FRAMES }, (_, i) => muSprite(m, (BEAM_RUN_PERIOD * i) / BEAM_RUN_FRAMES, side))];
+    const clip = (mv: typeof m, n: number): Sprite[] => Array.from({ length: n }, (_, i) => muSprite(mv, i / FPS, side));
+    const lists = [
+      Array.from({ length: BEAM_RUN_FRAMES }, (_, i) => muSprite(m, (BEAM_RUN_PERIOD * i) / BEAM_RUN_FRAMES, side)),
+      clip(MU_MOVES.beamstart, 5),
+      clip(MU_MOVES.beam, 17),
+      clip(MU_MOVES.beamend, 8),
+    ];
+    MU_WIND.blow = 0;
+    return lists;
   },
 };
 /** How many pictures a turn of her run with the beam has (her run's 16). */
