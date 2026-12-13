@@ -2983,6 +2983,9 @@ func save_now() -> bool:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
 		save_now()
+	# (ANDROID'S BACK BUTTON: back_button.gd closes the topmost thing, else pauses; on the start screen's menu, leaves the app)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		preload("res://scripts/back_button.gd").pressed(self)
 	# (A GAME IN AN APP, 22 Nov 2026: the phone put away in a dungeon, the game waits under the pause panel, so that he comes back to
 	# it as he left it and not into a fight already going on; never in the checks, whose window may lose the focus by itself)
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and _arg("shots") == "" and _mini != null \
@@ -5716,6 +5719,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "traps":
 		await _trap_shots(hero, dir)
+		get_tree().quit()
+		return
+	# (ANDROID'S BACK BUTTON: check_back_button.gd)
+	if _arg("only") == "backbutton":
+		await preload("res://scripts/check_back_button.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "map":
