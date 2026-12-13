@@ -1,0 +1,45 @@
+AUDITSTART 9.100 title->town portal_1 Effects
+AUDITSTART 25.867 fight bones_aggro_3 Effects
+AUDITSTART 26.900 fight shot_2 Effects
+AUDITSTART 26.933 fight hurt_2 Effects
+AUDITSTART 26.933 fight warrior_hurt_b_1 Voices
+AUDITSTART 29.667 fight shot_2 Effects
+AUDITSTART 29.700 fight hurt_1 Effects
+AUDITSTART 29.900 fight over bones_death_4 Effects
+AUDITSTART 31.900 fight over amb_f1_1 Effects
+AUDITSTART 39.633 floor1->floor2 power_2 Effects
+AUDITSTART 47.667 boss headsman_m1_1 Voices
+AUDITSTART 47.667 boss boss_roar_1 Effects
+AUDITSTART 47.667 boss gate_fall_2 Effects
+AUDITSTART 52.833 boss boss_roar_2 Effects
+AUDITSTART 52.833 boss headsman_2_2 Voices
+AUDITSTART 54.033 boss hurt_2 Effects
+AUDITSTART 54.033 boss slam_1 Effects
+AUDITSTART 54.033 boss explode_2 Effects
+AUDITSTART 55.600 boss swing_2 Effects
+AUDITSTART 55.700 boss fallen warrior_0 Voices
+AUDITSTART 55.700 boss fallen level_up_2 Effects
+AUDITSTART 55.700 boss fallen boss_roar_2 Effects
+AUDITSTART 55.700 boss fallen gate_rise_2 Effects
+AUDITSTART 55.733 boss fallen slam_1 Effects
+AUDITSTART 56.033 boss fallen slam_2 Effects
+AUDITSTART 56.100 boss fallen gold_2 Effects
+AUDITSTART 56.100 boss fallen equip_1 Effects
+AUDITSTART 56.100 boss fallen equip_2 Effects
+AUDITSTART 56.133 boss fallen pickup_1 Effects
+AUDITSTART 56.333 boss fallen slam_2 Effects
+AUDITSTART 56.367 boss fallen slam_1 Effects
+AUDITSTART 56.533 boss fallen slam_2 Effects
+AUDITSTART 56.600 boss fallen slam_2 Effects
+AUDITSTART 56.667 boss fallen slam_1 Effects
+AUDITSTART 56.733 boss fallen slam_1 Effects
+AUDITSTART 56.767 boss fallen slam_2 Effects
+AUDITSTART 56.833 boss fallen slam_2 Effects
+AUDITSTART 56.867 boss fallen slam_1 Effects
+AUDITSTART 56.967 boss fallen slam_2 Effects
+AUDITSTART 57.467 boss fallen slam_2 Effects
+AUDITSTART 63.733 death hurt_2 Effects
+AUDITSTART 63.733 death warrior_hurt_a_1 Voices
+AUDITSTART 63.733 death warrior_death_1 Voices
+AUDITSTART 63.733 death death_2 Effects
+AUDITSTART 72.233 back up amb_f2_1 Effects

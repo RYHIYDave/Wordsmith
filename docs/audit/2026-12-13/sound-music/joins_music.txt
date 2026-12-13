@@ -1,0 +1,19 @@
+AUDITJOIN 2.03 before START music_f1_walk_long.ogg at 2.04 s, gain 0.57
+AUDITJOIN 2.03 before START music_f1_walk_long.ogg at 0.03 s, gain 0.00
+AUDITJOIN 2.63 before STOP music_f1_walk_long.ogg
+AUDITJOIN 3.07 title START music_title.ogg at 0.03 s, gain 0.80
+AUDITJOIN 9.10 title->town START music_town_walk_long.ogg at 0.05 s, gain 0.00
+AUDITJOIN 9.10 title->town START music_title.ogg at 0.05 s, gain 0.80
+AUDITJOIN 9.70 title->town STOP music_f1_walk_long.ogg
+AUDITJOIN 9.70 title->town STOP music_title.ogg
+AUDITJOIN 17.83 town->floor1 START music_f1_walk_long.ogg at 0.37 s, gain 0.33
+AUDITJOIN 18.10 town->floor1 STOP music_town_walk_long.ogg
+AUDITJOIN 25.87 fight START music_f1_fight_long.ogg at 0.05 s, gain 0.60
+AUDITJOIN 35.40 fight over STOP music_f1_fight_long.ogg
+AUDITJOIN 39.63 floor1->floor2 START music_f2_walk_long.ogg at 0.37 s, gain 0.33
+AUDITJOIN 39.90 floor1->floor2 STOP music_f1_walk_long.ogg
+AUDITJOIN 47.67 boss START music_f2_fight_long.ogg at 1.80 s, gain 0.60
+AUDITJOIN 61.20 boss fallen STOP music_f2_fight_long.ogg
+AUDITJOIN 86.57 floor2->town START music_town_walk_long.ogg at 0.37 s, gain 0.33
+AUDITJOIN 86.83 floor2->town STOP music_f2_walk_long.ogg
+AUDITJOIN done

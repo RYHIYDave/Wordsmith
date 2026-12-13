@@ -5,7 +5,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 W="$1/$2"; mkdir -p "$W/data" "$W/shots"
-XDG_DATA_HOME="$W/data" timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$ROOT/godot" --rendering-driver opengl3 \
+XDG_DATA_HOME="$W/data" timeout ${AUDIT_TIMEOUT:-5400} xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$ROOT/godot" --rendering-driver opengl3 \
   --resolution 1266x585 --fixed-fps 30 --write-movie "$W/film.avi" -- --only=auditsound --part="$4" --place="$3" \
   --shots="$W/shots" --phone=1266x585 --touch=1 "${@:5}" > "$W/log.txt" 2>&1
 grep -E "^AUDIT(SND|JOIN|START|FIRST)" "$W/log.txt" > "$W/audit.txt"
