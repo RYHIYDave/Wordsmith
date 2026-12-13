@@ -5595,6 +5595,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_wrench_rate.gd").new().run(self, hero, dir, _arg("film") == "1")
 		get_tree().quit()
 		return
+	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
+	if _arg("only") == "warriortown":
+		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
+		get_tree().quit()
+		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
 	if _arg("only") == "heroes":
 		await preload("res://scripts/check_heroes.gd").new().run(self, hero, dir)
