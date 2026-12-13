@@ -16,6 +16,8 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
+## (floor 7's Carrion Queen: the moves held while he is near her, act1/queen.gd WANT_MOVES)
+const Queen := preload("res://scripts/act1/queen.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
 const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const Bat2 := preload("res://scripts/act1/bat2.gd")
@@ -174,15 +176,42 @@ func _fetch_lairs() -> void:
 		# (floor 6's Unfinished made again, painted from all eight sides, held the same way: act1/unfinished.gd)
 		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
 			continue
-		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2)):
+		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
+		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
+		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2) or m.kind == "queen"):
 			continue
 		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
 		var into: bool = area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO
 		if into or m.world.distance_to(hero.world) <= FETCH_NEAR:
+			# (the Carrion Queen held otherwise: below)
+			if m.kind == "queen":
+				_hold_queen(m)
+				continue
 			for l in ["idle", "walk", "reel"]:
 				m.art.want(l)
 			if m.life < m.max_life * 0.35:
 				m.art.want("die")
+
+
+## THE CARRION QUEEN HELD A MOVE AT A TIME (the launch audit, 13 Dec 2026; fix G): her eight-sided pictures are 182 sheets of about
+## 2000 x 2000, so only what she may show next is held while he is near her: her stand, walk and reel, and her fall once she is low,
+## from the side she is seen from and the two beside it (she turns as he goes round her); her moves from the side she is seen from
+## (act1/queen.gd WANT_MOVES, asked for again as each begins). What she has turned from is let go of after Queen.KEEP_MS.
+func _hold_queen(m: Monster) -> void:
+	m.art.keep_ms = Queen.KEEP_MS
+	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
+	var sides := {here: true}
+	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
+		var f: Vector2 = m.face.rotated(turn)
+		sides[int(m.art.side_of(f.x, f.y)[0])] = true
+	var low := m.life < m.max_life * 0.35
+	for side in sides:
+		for l in ["idle", "walk", "reel"]:
+			m.art.want(l, side)
+		if low:
+			m.art.want("fall", side)
+	for l in Queen.WANT_MOVES:
+		m.art.want(l, here)
 
 
 ## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
