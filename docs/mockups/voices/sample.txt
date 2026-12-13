@@ -1,0 +1,27 @@
+THE HEROES' AND THE TOWNSFOLK'S VOICES, remade (fix/voices): who says which line, and at what second of sample.mp3.
+Three lines of each hero (the class's two longest of its own, then the first a hero says coming into a dungeon), the longest line of each townsperson.
+
+ 0.00 s  warrior   hero/warrior_15.ogg      "Was that it?"
+ 1.35 s  warrior   hero/warrior_16.ogg      "Stay dead."
+ 2.43 s  warrior   hero/warrior_18.ogg      "I must purge the evil of this place."
+ 5.12 s  ranger    hero/ranger_15.ogg       "Quiet now."
+ 6.10 s  ranger    hero/ranger_14.ogg       "One less."
+ 7.07 s  ranger    hero/ranger_18.ogg       "Fresh tracks. Something hunts here."
+ 9.01 s  mage      hero/mage_17.ogg         "How dreadfully dull."
+10.46 s  mage      hero/mage_19.ogg         "A spark, at best."
+11.95 s  mage      hero/mage_20.ogg         "I smell foul magics."
+13.46 s  warlock   hero/warlock_17.ogg      "Hungry, are we?"
+15.22 s  warlock   hero/warlock_13.ogg      "It liked that."
+16.60 s  warlock   hero/warlock_18.ogg      "It can smell them. So can I."
+19.19 s  tinkerer  hero/tinkerer_15.ogg     "Oops. Not sorry."
+20.45 s  tinkerer  hero/tinkerer_17.ogg     "Needs more bang."
+21.49 s  tinkerer  hero/tinkerer_18.ogg     "Ooh, a crowd. Perfect."
+23.01 s  brawler   hero/brawler_14.ogg      "And stay there."
+24.18 s  brawler   hero/brawler_16.ogg      "Glass jaw."
+25.16 s  brawler   hero/brawler_18.ogg      "Who wants a go?"
+26.54 s  armourer  town/armourer_2.ogg      "Good steel. Fair price."
+28.26 s  mystic    town/mystic_0.ogg        "The stars said you would come."
+29.98 s  wordsmith town/wordsmith_3.ogg     "Every rune remembers."
+31.70 s  stranger  town/stranger_3.ogg      "You never saw me."
+
+33.2 s in all.

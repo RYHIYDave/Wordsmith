@@ -511,7 +511,8 @@
    "An axe to grind.": "hero/warrior_218.ogg",
    "Hammered.": "hero/warrior_219.ogg",
    "Nailed it.": "hero/warrior_220.ogg",
-   "No way back. Only through.": "hero/warrior_221.ogg"
+   "No way back. Only through.": "hero/warrior_221.ogg",
+   "One hall cleansed. The mountain holds more.": "hero/warrior_222.ogg"
   },
   "ranger": {
    "End of the line.": "hero/ranger_0.ogg",
@@ -719,7 +720,8 @@
    "Nock, nock.": "hero/ranger_202.ogg",
    "Straight to the point.": "hero/ranger_203.ogg",
    "Loosed and lost.": "hero/ranger_204.ogg",
-   "Guess I'll find another trail out.": "hero/ranger_205.ogg"
+   "Guess I'll find another trail out.": "hero/ranger_205.ogg",
+   "Their den's cleared out. They left the dust behind.": "hero/ranger_206.ogg"
   },
   "mage": {
    "End of the line.": "hero/mage_0.ogg",
@@ -935,7 +937,8 @@
    "Spelled it out.": "hero/mage_210.ogg",
    "Staff meeting adjourned.": "hero/mage_211.ogg",
    "Walk softly.": "hero/mage_212.ogg",
-   "How tiresome. Another way out, then.": "hero/mage_213.ogg"
+   "How tiresome. Another way out, then.": "hero/mage_213.ogg",
+   "They turned my own word on me. Poor choice.": "hero/mage_214.ogg"
   },
   "warlock": {
    "End of the line.": "hero/warlock_0.ogg",
@@ -1141,7 +1144,8 @@
    "Smoke and mirrors.": "hero/warlock_200.ogg",
    "Pact sealed.": "hero/warlock_201.ogg",
    "Terms and conditions apply.": "hero/warlock_202.ogg",
-   "Trapped. Down it is, then.": "hero/warlock_203.ogg"
+   "Trapped. Down it is, then.": "hero/warlock_203.ogg",
+   "It enjoyed that. The burning, most of all.": "hero/warlock_204.ogg"
   },
   "tinkerer": {
    "End of the line.": "hero/tinkerer_0.ogg",
@@ -1343,7 +1347,8 @@
    "Explosive exit.": "hero/tinkerer_196.ogg",
    "Spanner in the works.": "hero/tinkerer_197.ogg",
    "Tightened up.": "hero/tinkerer_198.ogg",
-   "I'll blast a new way out.": "hero/tinkerer_199.ogg"
+   "I'll blast a new way out.": "hero/tinkerer_199.ogg",
+   "A lock made of words. Clever. Not clever enough.": "hero/tinkerer_200.ogg"
   },
   "brawler": {
    "End of the line.": "hero/brawler_0.ogg",
@@ -1551,7 +1556,8 @@
    "From above.": "hero/brawler_202.ogg",
    "Wrapped up.": "hero/brawler_203.ogg",
    "Knuckle down.": "hero/brawler_204.ogg",
-   "Fine. I'll punch my own way out.": "hero/brawler_205.ogg"
+   "Fine. I'll punch my own way out.": "hero/brawler_205.ogg",
+   "That all they had? Bring on the next hall.": "hero/brawler_206.ogg"
   }
  },
  "town": {

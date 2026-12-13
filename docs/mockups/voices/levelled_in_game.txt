@@ -1,0 +1,22 @@
+THE VOICES LEVELLED IN THE GAME (fix/voices; tools/voices_level.py): one plain gain per speaker, every speaker at -22.5 LUFS.
+
+speaker    files  before (LUFS)  gain (dB)  after (LUFS)  loudest file's peak after   on a phone (above 300 Hz, LUFS)
+warrior     223      -29.9        +7.3        -22.5           -0.88 dB                    -30.2
+ranger      207      -20.9        -2.7        -22.5           -3.31 dB                    -22.6
+mage        215      -22.4        -0.1        -22.5           -9.97 dB                    -26.8
+warlock     205      -23.9        +0.1        -22.5           -2.53 dB                    -23.4
+tinkerer    201      -29.8        +7.2        -22.5           -6.97 dB                    -25.9
+brawler     207      -28.5        +5.8        -22.5           -3.56 dB                    -28.4
+armourer      6      -35.1       +12.5        -22.4           -2.54 dB                    -30.4
+mystic        6      -26.7        +4.2        -22.5          -10.76 dB                    -26.8
+wordsmith     6      -27.3        +4.8        -22.5          -10.38 dB                    -26.1
+stranger      6      -26.0        +2.7        -22.5           -4.83 dB                    -22.6
+(the gains are not "after minus before": each was corrected once for the encoder, which moved a speaker by up to 1.1 dB)
+
+All 1,282 files (1,276 and the six stronghold lines): none silent, none clipped; the loudest peak -0.9 dB (a Warrior's line).
+Against the rest of the game as it plays (the same measure; music at its 0.6, a hit at hero.gd's -4 dB):
+  a hit (hit_1, hit_2)      -23.8 / -22.5 LUFS     on a phone -27.3 / -24.9
+  floor 1 walk              -24.2                  on a phone -25.8
+  floor 1 fight             -21.6                  on a phone -23.3
+  floor 3 fight             -21.5                  on a phone -26.6
+The voices' files are 7,677,631 bytes (main before the voices were remade: 4,604,397; as remade, before levelling: 7,969,038).
