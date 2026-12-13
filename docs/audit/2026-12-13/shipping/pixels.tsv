@@ -1,0 +1,91 @@
+folder	pictures	GPU_MB_if_all_loaded
+monsters	1978	24437
+looks	5026	8963
+heroes	1641	7493
+colossus	121	840
+fx	64	729
+foreman	57	294
+floor10v3_n4	33	64
+floor10v3	34	62
+floor10v3_n1	33	62
+floor10v3_n3	33	61
+altar_room	203	48
+townsfolk	2	32
+act3	1	24
+town	6	20
+breach	2	20
+rim	1	17
+camp_gate	1	16
+endless	3	12
+companions	6	8
+title	11	7
+words	7	7
+app_icon	5	7
+uniques	1	6
+cellrow	4	6
+city_more	2	2
+floor10	1	2
+floor11	1	2
+floor4v3	1	2
+floor5v3	1	2
+floor8v3	1	2
+floor9	1	2
+floor7	1	2
+floor1v4	1	2
+floor6v3	1	2
+floor1	1	2
+floor6	1	2
+floor14	1	2
+floor17	1	2
+floor10v2	1	2
+floor15	1	2
+floor5	1	2
+floor7v3	1	2
+floor7v2	1	2
+floor18	1	2
+floor20	1	2
+floor5v4	1	2
+floor4v4	1	2
+floor2v3	1	2
+floor2	1	2
+floor8	1	2
+floor3	1	2
+floor1v2	1	2
+floor19v2	1	2
+floor16	1	2
+floor3v3	1	2
+floor12	1	2
+floor3v4	1	2
+floor4	1	2
+floor13	1	2
+practice	1	2
+floor8v2	1	2
+floor19	1	2
+loot	1	2
+hill_stair	1	1
+ui	1	1
+hud	1	0
+climber	1	0
+bells	8	0
+font	2	0
+ALL	9327	43302
+
+largest pictures:
+160.6 MB	4096x9805	looks/floor1v4_stair.png
+160.6 MB	4096x9805	looks/floor1v4_n1_stair.webp
+157.6 MB	4096x9618	looks/floor1v4_n3_stair.webp
+137.7 MB	4096x8407	looks/floor2v3_stair.png
+137.7 MB	4096x8407	looks/floor2v3_n2_stair.webp
+137.7 MB	4096x8407	looks/floor2v3_n1_stair.webp
+131.1 MB	4096x8003	looks/floor1v2_stair.png
+131.0 MB	4096x7997	looks/floor1_stair.png
+112.3 MB	4096x6855	looks/floor2v3_n3_stair.webp
+110.9 MB	4096x6767	looks/floor2_stair.png
+46.3 MB	4086x2834	looks/floor13.png
+45.0 MB	4093x2749	looks/floor9_n2.webp
+39.1 MB	4094x2387	looks/floor9_n3.webp
+38.7 MB	4093x2366	looks/floor9.png
+38.7 MB	4075x2374	looks/floor7v3_lookouts.png
+
+over 4096 px a side (some older phones cap textures at 4096): 25
+over 8192 px a side: 6

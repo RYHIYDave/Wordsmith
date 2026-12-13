@@ -1,0 +1,13 @@
+build	date	what	size	source
+Android run 1	2026-11-25	whole .aab (base 26 MB + install-time pack 599 MB)	601 MB	godot/README.md line 1485
+Android run 11	2026-12-11	whole .aab (the closed test's file)	760.6 MB	GitHub artifact Wordsmith-for-Google-Play-11, 760569517 bytes
+Android run 14	2026-12-11	whole .aab	769.5 MB	artifact Wordsmith-for-Google-Play-14, 769501769 bytes
+Android run 15	2026-12-11	whole .aab	1146.5 MB	artifact Wordsmith-for-Google-Play-15, 1146475042 bytes
+Android run 16	2026-12-13	whole .aab (main 88f6d436)	1151.1 MB	artifact Wordsmith-for-Google-Play-16, 1151068447 bytes; job log: 1151068307 B
+Android run 16	2026-12-13	  base module	27.3 MB packed / 80.3 MB unpacked	android.yml step "How big", job log
+Android run 16	2026-12-13	  assetPackInstallTime	1114.7 MB packed / 1317.5 MB unpacked	same
+Android run 16	2026-12-13	  META-INF	2.8 MB packed	same
+iPhone run 2	2026-11-22	Wordsmith.app	690 MB	godot/README.md line 1472
+iPhone run 72	2026-12-13	Wordsmith.pck	1317.6 MB (1317644440 B)	ios.yml job log line 458
+iPhone run 72	2026-12-13	Wordsmith.app	1.3 GB	ios.yml job log line 535
+Windows	2026-12-13	Wordsmith-Windows zip	1148 MB	artifact 1147959281 bytes

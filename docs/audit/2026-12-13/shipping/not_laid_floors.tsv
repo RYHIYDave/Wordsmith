@@ -1,0 +1,19 @@
+name	MB (look + folder)	why it is not laid with today's switches (godot/scripts/main.gd)
+floor1	3.5	OPEN_ROOMS true, OPEN_ROOMS_FLOORS [1,3,4,5] -> floor1v4 (lines 917-925, 1009)
+floor1v2	5.0	same; only named in IMPORT_SAMPLE (line 1200), an import check
+floor3	1.8	-> floor3v4
+floor3v3	2.5	-> floor3v4 (v4 is checked before v3, line 1009)
+floor4	2.2	-> floor4v4
+floor4v3	2.6	-> floor4v4
+floor5	1.9	-> floor5v4
+floor5v3	2.4	-> floor5v4
+floor6	6.9	LONGER[6] true (line 901) -> floor6v3
+floor7	7.7	-> floor7v3 (and LOOKOUT_ART true -> floor7v3_lookouts)
+floor7v2	12.6	LEVELS2 lists 7 but LONGER wins first (line 1011 before 1013)
+floor8	8.7	-> floor8v3
+floor8v2	9.2	LONGER wins
+floor10	13.5	-> floor10v3
+floor10v2	15.7	LONGER wins
+floor19	6.5	LEVELS2 floors include 19 -> floor19v2
+camp	32.8	CITY_TOWN_CLEAR true (line 946) -> campclear (campclear may borrow camp pictures through packed.gd `same`: confirm)
+TOTAL	135.4	to confirm with one run that logs every file opened, before anything is cut
