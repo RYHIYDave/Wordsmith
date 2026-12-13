@@ -270,6 +270,7 @@ func _mage() -> void:
 	var r0: float = h.mbeam.reach()
 	_aimed_line(h.mbeam.active() and h.world.distance_to(start) < 0.05 and r0 < 6.5, "the Mage's Beam: begun at once where she stands, no Warp, reaching out short at first (%.1f tiles)" % r0)
 	var frozen := false
+	var told_reach := false
 	var b0: int = h.mbeam.bites
 	var t0: float = h.mbeam.t
 	# (held on it, by the game's own clock, till 1.3 s into it)
@@ -277,7 +278,8 @@ func _mage() -> void:
 		await M.get_tree().process_frame
 		if m != null and m.frozen_t > 0.0:
 			frozen = true
-		if h.mbeam.t >= 0.6 and h.mbeam.t < 0.7:
+		if h.mbeam.t >= 0.6 and not told_reach:
+			told_reach = true
 			_aimed_line(h.mbeam.reach() > 7.9 and h.mbeam.last_hits >= 1 and h.mbeam.el == "frost", "out to 8 tiles by 0.4 s, the one before her struck, her element her deepest path's (%s)" % h.mbeam.el)
 	_aimed_line(frozen, "FROST: held in it a second, it froze")
 	var per: float = float(h.mbeam.bites - b0) / maxf(0.1, h.mbeam.t - t0)
@@ -294,8 +296,9 @@ func _mage() -> void:
 	await _run(0.5)
 	h.auto_dir = Vector2.ZERO
 	var walked: float = h.world.distance_to(w0)
-	var want: float = h.walk_pace() * 0.5 * 0.3
-	_aimed_line(walked > want * 0.5 and walked < want * 1.6, "she walks at 30%% while it pours (%.2f tiles in 0.5 s, about %.2f)" % [walked, want])
+	var want: float = h.walk_pace() * 0.5 * 0.7
+	var still_aimed: bool = absf(h.face.angle_to(Vector2(0, 1))) > 0.6
+	_aimed_line(walked > want * 0.75 and walked < want * 1.3 and still_aimed, "she walks while it pours, at 70%%, facing her aim (%.2f tiles in 0.5 s, about %.2f)" % [walked, want])
 	# (over by itself at 3 s)
 	await _run(1.6)
 	_aimed_line(not h.mbeam.active() and h.kit.charges[2] == 0 and h.kit.cd[2] > 12.0, "over by itself at 3 s, its wait 15 s from then (%.1f)" % h.kit.cd[2])
@@ -345,7 +348,7 @@ func _mage() -> void:
 
 
 ## THE MAGE'S FILM (--only=aimedfilm --filmclass=mage): her Beam three times, her fire, her lightning, her frost, each swept across a
-## row of skeletons by the thumb; every frame in <dir>/beam/.
+## row of skeletons by the thumb, the left thumb walking her meanwhile (right, left, back); every frame in <dir>/beam/.
 func film_mage() -> void:
 	DirAccess.make_dir_recursive_absolute(dir + "/beam")
 	_film_n = 0
@@ -381,7 +384,19 @@ func film_mage() -> void:
 		var a0 := Vector2(cos(-1.9), sin(-1.9))
 		var a1 := Vector2(cos(-1.9 + 0.42 * 3), sin(-1.9 + 0.42 * 3))
 		var cur := Vector2.ZERO
+		# (the left thumb walks her as it pours, a different way each time, the beam kept on the row: back down the screen away from
+		# it, then a step to the right, then a step to the left)
+		var s0 := Vector2(V.x * 0.16, V.y * 0.68)
+		var sway: Vector2 = {"fire": Vector2(0, 1), "lightning": Vector2(1, 0), "frost": Vector2(-1, 0)}[el]
+		var w_on: int = 22 if el == "fire" else 30
+		var w_off: int = 62 if el == "fire" else 56
 		for f in 105:
+			if f == w_on - 2:
+				_ev(true, 1, s0)
+			elif f == w_on:
+				_drag(1, s0 + sway * 40.0)
+			elif f == w_off:
+				_ev(false, 1, s0 + sway * 40.0)
 			if f == 4:
 				_ev(true, 0, p0)
 			var want := cur

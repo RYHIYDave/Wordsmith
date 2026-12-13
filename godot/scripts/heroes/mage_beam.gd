@@ -1,11 +1,15 @@
 ## THE MAGE'S NEW SWIPE+HOLD MOVE: THE BEAM, A CHANNEL (aimed.gd; the doc "Swipe+hold moves: a proposal"; his words, 13 Dec 2026:
 ## “I would say beam for mage”). She plants the staff and a beam pours from its head along the aim for as long as the hold lasts.
 ##   THE BEAM: 3 tiles at once, out to 8 by 0.4 s, half a tile wide, through everything on it, stopped by the first wall (mage.gd
-##     _beam_end). The thumb sweeps it, but it turns heavily, half a turn a second at most: it rakes across a pack. She walks at 30%.
+##     _beam_end). The thumb sweeps it, but it turns heavily, half a turn a second at most: it rakes across a pack.
 ##   ITS BITES: 8 a second, each a quarter of her tap's blow (aimed.gd of_tap); an enemy kept in it takes a fifth more for every half second it
 ##     stays, up to double (so it pays to hold it on the big one).
 ##   HER ELEMENT, by her deepest path in her tree (her staff's while she has none): FIRE leaves the floor it crosses burning 2 s;
 ##     LIGHTNING arcs each bite on to one enemy nearby; FROST chills what it touches, and one held in it a second is frozen.
+##   SHE WALKS WHILE IT POURS, at 70%, as her tree's Beam has her walk (TUNE.beamWalk), still facing her aim. His words of its first
+##     film, 13 Dec 2026: “She should be able to move and beam at the same time”; and “There is a beam animation somewhere for this
+##     game and it’s really good”, asked which: “Her tree's Beam”. So it is her tree's Beam's own look: her pictures, its line, and
+##     each bite its sparks where it ends and, the first, the flash where it leaves her staff (mage_look.gd beamBite).
 ##   Let go, out of mana or 3 s on: it stops. Its mana: 6 a second, a second's at least; its wait 15 s from when it stops. Its words
 ##     where the swipe move's are: TWIN two beams in a narrow V; OF ECHOES it fires once more as it ends, half a second, at half.
 ##   Her pictures: her own beam poses, baked with her (the begun, the held and the let go: bake lists 42, 41, 43).
@@ -17,7 +21,7 @@ const Words := preload("res://scripts/words.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 
 const BEAM := {"near": 3.0, "far": 8.0, "grow": 0.4, "half": 0.25, "tick": 0.125, "bite": 0.25, "ramp": 0.2, "ramp_every": 0.5,
-	"ramp_most": 2.0, "turn": PI, "walk": 0.3, "longest": 3.0, "mana": 6.0, "least": 1.0, "cooldown": 15.0, "twin": 0.14,
+	"ramp_most": 2.0, "turn": PI, "walk": 0.7, "longest": 3.0, "mana": 6.0, "least": 1.0, "cooldown": 15.0, "twin": 0.14,
 	"echo_for": 0.5, "burn_every": 0.35, "freeze_after": 1.0, "chill": 0.35}
 ## (her pictures: the bake's lists)
 const HOLD := 41
@@ -197,11 +201,16 @@ func _bite() -> void:
 	var hits := 0
 	var taken := {}
 	last_reach = reach()
+	var words: Array = h.loadout.wfronts(2)
+	var k := 0
 	for ln in lines(h.world, h.face):
 		var a: Vector2 = ln[0]
 		var b: Vector2 = ln[1]
 		var way: Vector2 = (b - a).normalized() if b.distance_to(a) > 0.01 else h.face
 		var len: float = b.distance_to(a)
+		# (her tree's Beam's bite, told to her look: sparks where it ends, and the first the flash at her staff)
+		h.kit._say({"t": "beamBite", "x0": a.x, "y0": a.y, "x1": b.x, "y1": b.y, "w": float(BEAM["half"]), "el": Words.look_el(el), "words": words, "n": k, "hits": 0, "first": bites == 1})
+		k += 1
 		for m in h.monsters.list:
 			if not is_instance_valid(m) or m.dead or m.state == "rise" or m.state == "sleep" or taken.has(m.id) or h.monsters.shut_in(m):
 				continue
