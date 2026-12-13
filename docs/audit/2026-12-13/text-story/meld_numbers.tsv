@@ -1,0 +1,68 @@
+meld	side	number not found	text
+aegis	monsterText	50.0	Has a Barrier, increased AOE. When the Barrier forms, monsters within 3 tiles gain a Barrier of 50% of it.
+ambush	monsterText	1.3	Ignores armour, effects are shorter. Until the monster first hits you, the monster is half hidden, and that first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once.
+ambush	monsterText	3.4	Ignores armour, effects are shorter. Until the monster first hits you, the monster is half hidden, and that first hit is a critical hit. From 1.3 to 3.4 tiles, lunges at you, once.
+bedrock	monsterText	0.18	Effects last longer, knocks you back. Hits slow you by 60% for 0.18 seconds. Every 2nd hit slows you by 60% for 0.4 seconds.
+bedrock	monsterText	0.4	Effects last longer, knocks you back. Hits slow you by 60% for 0.18 seconds. Every 2nd hit slows you by 60% for 0.4 seconds.
+canker	monsterText	2.5	Effects last longer, deals poison damage over time. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 seconds later: take 15% of attack damage as poison damage per second for 3 seconds.
+canker	monsterText	15.0	Effects last longer, deals poison damage over time. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 seconds later: take 15% of attack damage as poison damage per second for 3 seconds.
+carapace	monsterText	2.5	Heals on hit, has a Barrier. On hit, the Barrier grows by 2.5% of maximum life, up to 30%.
+cataclysm	frontText	4.0	Increased physical damage, 60% increased AOE. 8% increased damage for each other enemy near the target, up to 80%. Hitting 4 or more enemies knocks them back.
+cinderward	monsterText	0.35	Has a Barrier, converts attack damage to fire damage, applies Burn. When the Barrier breaks, bursts within 1.6 tiles for 100% of attack damage as fire damage after 0.35 seconds.
+coldsnap	monsterText	1.2	Effects are shorter, converts attack damage to frost damage, slows you. A hit while you are slowed makes the slow 50% stronger and ends it within 1.2 seconds.
+delirium	frontText	35.0	Increased damage based on your missing life, applies Hex. Hitting a Hexed enemy grants Frenzy. At 5 stacks of Frenzy, a Hexed enemy you hit attacks the enemies beside it for 35% of attack damage.
+doom	monsterText	150.0	Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1 tiles of you after 0.9 seconds for 150% of attack damage.
+earthquake	monsterText	1.8	Increased AOE, knocks you back. On hit, knock you back 1.8 tiles.
+evileye	monsterText	15.0	Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds.
+evileye	monsterText	1.5	Makes you take more damage, ignores armour. Within 5 tiles, every second, you take 15% more damage for 1.5 seconds.
+feedingfrenzy	monsterText	6.0	Heals on hit, faster at low life. A hit heals 3% of maximum life, up to 6% the lower the monster's life. Below 40% life, heals 20% of maximum life, once.
+garrote	frontText	12.5	Enemies that have lost sight of you are culled below 25% life (elites 12.5%), in place of 15%.
+headlong	frontText	12.5	Your lunge seeks the weakest enemy in reach, and a blow after a lunge culls below 25% life (elites 12.5%).
+hydra	frontText	4.0	Attacks hit twice with reduced damage, splits into 3 copies. The second hit splits into 4 copies.
+impaler	behindText	24.0	On hit, gain Might. The Lance consumes all Might. Per stack consumed, the Lance deals 9% increased damage and has 24% increased AOE. The Lance ends in a burst for 40% of attack damage.
+implode	frontText	0.4	Enemies explode on kill, pulls enemies. Pulls enemies within 3 tiles together, then after 0.4 seconds bursts for 80% of attack damage within 2.2 tiles.
+implode	frontText	2.2	Enemies explode on kill, pulls enemies. Pulls enemies within 3 tiles together, then after 0.4 seconds bursts for 80% of attack damage within 2.2 tiles.
+jinx	monsterText	5.25	Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.
+jinx	monsterText	0.9	Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.
+jinx	monsterText	2.5	Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25 tiles, lightning strikes within 0.9 tiles of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.
+lamprey	behindText	3.0	Attacks repeat. Kills can drop a Life Orb. Enemies hit by the repeat heal you for 3 seconds.
+lamprey	monsterText	3.0	Attacks hit twice, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6 tiles: every 0.4 seconds, take 10% of attack damage, and the monster heals as much.
+lamprey	monsterText	2.6	Attacks hit twice, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6 tiles: every 0.4 seconds, take 10% of attack damage, and the monster heals as much.
+lancet	monsterText	12.0	Heals on hit, ignores armour. 15% chance to deal a critical hit; a critical hit heals 12% of maximum life. Every 3rd hit, take 1.2% of your maximum life as damage per second for 3 seconds.
+lancet	monsterText	1.2	Heals on hit, ignores armour. 15% chance to deal a critical hit; a critical hit heals 12% of maximum life. Every 3rd hit, take 1.2% of your maximum life as damage per second for 3 seconds.
+manacle	monsterText	4.0	Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from the monster.
+manacle	monsterText	2.4	Holds you in place, effects last longer. A hit while you cannot move makes the hold last 100% longer. On hit, chains you to the monster for 4 seconds: you cannot go more than 2.4 tiles from the monster.
+mayhem	monsterText	2.4	Explodes on death, faster at low life. The explosion goes off after 0.5 seconds within 2.4 tiles for 140% of attack damage.
+momentum	frontText	3.5	Increased physical damage and AOE, effects last longer. On hit, gain Momentum. Momentum: 4% increased damage for 3 seconds. Stacks up to 10 times. At 10 stacks of Momentum, attacks hit enemies up to 3.5 tiles ahead for 30% of attack damage.
+momentum	behindText	7.0	On hit, gain Might. Effects last longer. Might stacks up to 7 times. At 7 stacks of Might, hits apply Stagger to nearby enemies.
+momentum	behindText	7.0	On hit, gain Might. Effects last longer. Might stacks up to 7 times. At 7 stacks of Might, hits apply Stagger to nearby enemies.
+momentum	monsterText	1.6	Effects last longer, increased damage and life. Each hit deals 6% more damage than the last, up to 10 times; lost after 3 seconds without hitting. Every 3rd hit knocks you back 1.6 tiles.
+needle	monsterText	15.0	Ignores armour, deals poison damage over time. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of attack damage as poison damage per second for 3 seconds.
+onrush	monsterText	1.2	Increased movement and action speed, increased damage and life. The first hit after 2 seconds without attacking deals 50% more damage. Charges at you from up to 5 tiles every 4 seconds; the hit after a charge knocks you back 1.2 tiles and slows you by 60% for 0.3 seconds.
+pin	monsterText	0.6	Holds you in place, ignores armour. Every other hit holds you in place for 0.5 seconds, 0.6 seconds longer.
+precise2	frontText	49.5	49.5% increased damage. 40.5% reduced AOE.
+precise2	frontText	40.5	49.5% increased damage. 40.5% reduced AOE.
+quickdraw	frontText	2.6	Increased action speed, increased damage, reduced AOE. The first use after 2 seconds is a critical hit and reaches 2.6 tiles, hitting enemies on its line for 60% of attack damage.
+quickdraw	frontText	60.0	Increased action speed, increased damage, reduced AOE. The first use after 2 seconds is a critical hit and reaches 2.6 tiles, hitting enemies on its line for 60% of attack damage.
+rampage	monsterText	1.75	Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75 tiles, the lower the monster's life, for 30% of attack damage after 0.4 seconds.
+resonance	monsterText	0.4	Releases Shockwaves, effects last longer. The Shockwave strikes twice more, 0.4 seconds apart, for 40% of attack damage each.
+resonance	monsterText	40.0	Releases Shockwaves, effects last longer. The Shockwave strikes twice more, 0.4 seconds apart, for 40% of attack damage each.
+seismic	monsterText	0.4	Releases Shockwaves, knocks you back. The Shockwave slows you by 60% for 0.4 seconds.
+shiver	frontText	0.8	Converts attack damage to frost damage. Increased frost damage, applies Chill, increased damage, reduced AOE. Critical hits Freeze for 0.8 seconds.
+soulstorm	monsterText	0.6	Rises once on death, releases Shockwaves. As the monster rises, releases a Shockwave within 2.4 tiles for 80% of attack damage after 0.6 seconds.
+splitting2	frontText	66.0	On first hit, the attack splits into 4 copies that seek other enemies for 66% of attack damage.
+stinger	monsterText	24.0	Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6 tiles for 3 seconds that deals 24% of attack damage per second.
+stormfront	monsterText	1.9	Increased AOE, converts attack damage to lightning damage, makes you take more damage. Lightning hits burst within 1.9 tiles for 30% of attack damage after 0.6 seconds.
+swift2	frontText	38.0	38% increased action speed. 30% increased projectile speed.
+swift2	behindText	68.0	On use, gain Speed Burst for 3 seconds. Speed Burst: 22.5% increased movement speed and +68 dodge.
+tempest	monsterText	16.0	Effects last longer, converts attack damage to lightning damage, makes you take more damage. Within 6 tiles while lightning makes you take more damage, take 16% of attack damage as lightning damage every 0.8 seconds.
+tempest	monsterText	0.8	Effects last longer, converts attack damage to lightning damage, makes you take more damage. Within 6 tiles while lightning makes you take more damage, take 16% of attack damage as lightning damage every 0.8 seconds.
+twin2	frontText	50.0	Attacks hit 3 times, each 10% weaker than the one before. 50% reduced damage.
+twin2	behindText	1.6	Attacks repeat after 0.8 seconds for 40% damage, then again after 1.6 seconds for 16% damage.
+twin2	behindText	16.0	Attacks repeat after 0.8 seconds for 40% damage, then again after 1.6 seconds for 16% damage.
+twin2	monsterText	150.0	Attacks hit twice, the second hit for 150% damage.
+vast2	frontText	23.5	23.5% reduced damage. 75% increased AOE.
+vast2	frontText	75.0	23.5% reduced damage. 75% increased AOE.
+vast2	behindText	31.25	On hit, deal 31.25% of attack damage to nearby enemies.
+vendetta	monsterText	15.0	Ignores armour, effects last longer. 15% chance to deal a critical hit; for 4 seconds after a critical hit, 30% chance to deal a critical hit. Every 3rd hit marks you for 4 seconds: the monster deals 30% more damage to you.
+windward	monsterText	0.8	Has a Barrier, increased movement and action speed. While the Barrier holds, 25% increased action speed, and within 1.6 tiles, knock you back 0.8 tiles every 1.5 seconds.

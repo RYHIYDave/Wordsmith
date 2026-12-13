@@ -1,0 +1,1468 @@
+word	strings	first_where	text
+a's	2	godot/scripts/main.gd:6391	; over its time the bolts took A %d B %d C %d (formula %d beats: B's and C's on A, A's on B: %s), D E F %d; shockBeat told %d; then no longe
+ablaze	1	godot/assets/words/melds52.json#words.sunspear.about	Piercing and Flame, melded. A spear of sunlight that sets the line ablaze.
+active	1	godot/assets/words/melds52.json#redo.fervor.behindText	Leaves Burning Ground. On hit, gain Frenzy. On kill, gain 3% increased attack speed and 5% increased Burn damage for 4 seconds, up to 5 time
+add	1	godot/assets/companions/companions.json#info.snake.does	Its bite poisons. The doses add up.
+adjourned	1	godot/assets/voices/voices.json#quips.weapon.staff[0]	Staff meeting adjourned.
+ads	2	godot/scripts/ad_revive.gd:487	No-ads pass: no ad to watch.
+afar	1	godot/assets/voices/voices.json#quips.skill.snipe[0]	From afar.
+afterimages	2	godot/assets/words/melds52.json#words.blur.frontText	Increased action speed, increased damage based on your missing life. At 5 stacks of Frenzy, gain 25% increased movement speed and +30 dodge,
+aftermath	2	godot/assets/words/melds52.json#words.aftermath.name	Aftermath
+aftershocks	1	godot/assets/words/melds52.json#words.aftershock.behind	of Aftershocks
+aimed	1	godot/assets/talents.json#trees.ranger.talents[11].text	Volley follows the enemy nearest where you aimed, within 2.5 tiles.
+aims	1	godot/scripts/guide.gd:650	The right stick aims.
+alchemy	1	godot/assets/talents.json#trees.tinkerer.talents[6].name	Alchemy
+alight	1	godot/assets/words/melds52.json#words.inferno.frontText	Fire damage over a much bigger area; burning enemies set the ground alight where they walk.
+alive	1	godot/scripts/main.gd:9101	with %d particles and %d rings alive: update %.3f ms, drawing %.3f ms a frame (%d frames)
+almost	1	godot/assets/words/melds52.json#words.eternity.about	Stilling and Lasting, melded. Time almost stops.
+alone	2	godot/scripts/loot.gd:948	%s falls. %s fights on alone.
+amalgamation	1	godot/scripts/boss_door.gd:40	The Ossuary Amalgamation
+amber	2	godot/assets/words/melds52.json#words.amber.name	Amber
+ambush	2	godot/assets/words/melds52.json#words.ambush.name	Ambush
+ambushing	1	godot/assets/words/melds52.json#words.ambush.front	Ambushing
+among	2	godot/scripts/main.gd:4293	%s, words %s: his blow Flame, the first element among them
+anchor	2	godot/assets/words/melds52.json#words.anchor.name	Anchor
+anchoring	1	godot/assets/words/melds52.json#words.anchor.front	Anchoring
+android	1	godot/scripts/shop.gd:151	Android
+another's	1	godot/scripts/act1/check610.gd:455	twelve blows at another's foot: \"%s\"
+answers	2	godot/assets/voices/voices.json#quips.skill.quake[0]	The ground answers.
+anywhere	2	godot/scripts/guide.gd:651	Put your thumb down anywhere on the left and push.
+app	2	godot/scripts/apple_shop.gd:16	IOSInAppPurchase
+appears	1	godot/assets/words/words.json#skills.orb.desc	An Orb appears where you aim and sends out a wave of force every 1 second for 5 seconds, hitting enemies within 2.2 tiles for 60% damage. Up
+archer's	2	godot/scripts/main.gd:4345	an archer's arrow rain: its wait after %.3f s plain, %.3f s Swift (x%.3f); its own cooldown %.2f s plain, %.2f s Swift (the game: x0.700, 7.
+armourer's	1	godot/scripts/main.gd:3839	the word tried: the armourer's task held a moment (%.1f s left; he has '%s')
+armoury	1	godot/assets/act2/quest1620.json#text.captainSpeaks	The knight-captain drinks his voice back: "Stand down!" His knights lower their swords. "The King's armoury is yours. Take this."
+army	1	godot/assets/words/melds52.json#words.legion.about	Reaping and Vast, melded. An army of the dead.
+arrives	2	godot/scripts/words.gd:1454	Twin: arrives with two bursts, each for %s.
+art	2	godot/scripts/act3/gqueen.gd:45	Thou, O Queen, art the fairest of all!
+arterial	1	godot/assets/words/melds52.json#words.artery.front	Arterial
+artery	2	godot/assets/words/melds52.json#words.artery.name	Artery
+ask	2	godot/scripts/main.gd:9409	the gate not yet unbarred: the mystic has no ask yet (%s)
+asks	2	godot/scripts/main.gd:3756	pressed onto it: it asks first (waiting %s), nothing burned yet, LIGHTNING still held x%d
+assembly	1	godot/assets/voices/voices.json#quips.skill.contraption[0]	Some assembly required.
+ate	1	godot/assets/voices/voices.json#quips.word.poison[1]	Something you ate?
+atk	1	godot/scripts/unique_texts.gd:48	With a wand or tome and no focus: {freeHand.atkSpeed|n}% increased attack speed, {freeHand.critMult|n}% increased critical damage.
+attacker	2	godot/assets/words/words.json#words.rimeward.frontText	Converts attack damage to frost damage. Increased frost damage, applies Chill. On use, gain Barrier. Blocking a hit applies Chill to the att
+attitude	1	godot/assets/words/words.json#classes.brawler.blurb	Bare knuckles. Bad attitude.
+attribute	1	godot/assets/hud/hud.json#words.fire.grows	grows with your weapon's attribute
+audio	2	godot/scripts/minimap.gd:801	Audio
+automated	1	godot/assets/voices/voices.json#quips.skill.contraption[1]	Fully automated.
+avalanche	2	godot/assets/hud/hud.json#words.avalanche.name	Avalanche
+b's	2	godot/scripts/main.gd:6391	; over its time the bolts took A %d B %d C %d (formula %d beats: B's and C's on A, A's on B: %s), D E F %d; shockBeat told %d; then no longe
+backwash	2	godot/assets/words/melds52.json#words.backwash.name	Backwash
+bake	1	godot/assets/heroes/cards.json#spliced	every card as bake a5d5666ed67a (every card as bake eccc11d9382f but the ranger card, from bake a5d5666ed67a) but the warrior card, from bak
+ballast	1	godot/scripts/unique_texts.gd:115	{ballast.more|%} more damage for every {ballast.per|n} armour, up to {ballast.most|%}.
+banner	2	godot/scripts/city_gate.gd:70	The Order's banner is down. Vellum flies its own colours.
+bare	1	godot/assets/words/words.json#classes.brawler.blurb	Bare knuckles. Bad attitude.
+barracks	1	godot/assets/act2/quest1620.json#captainWhere	In the Keep's barracks.
+barrage	2	godot/assets/words/melds52.json#words.barrage.name	Barrage
+barrel	1	godot/scripts/diggers_breach.gd:512	water barrel
+bat	2	godot/assets/talents.json#trees.ranger.talents[15].text	A Bat, a Fox or a Tortoise fights beside you. Pick one in town.
+battering	2	godot/assets/words/melds52.json#words.batteringram.name	Battering Ram
+beams	2	godot/scripts/main.gd:9416	the lock bursts, the beams fall (the gate still down)
+bearing	1	godot/scripts/inventory.gd:3466	Within: %d waves of the floor's creatures and the cult, every one bearing these words. Reward: %d runedust, gear and gold.
+beast	1	godot/scripts/amalgam.gd:92	Bone Beast
+beasts	1	godot/assets/act1/quest610.json#text.featherGivenBosses	The mystic: "A dome of the cult's siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult b
+beat's	1	godot/scripts/main.gd:6381	, and a beat's bolts since
+beaten	1	godot/scripts/boss_fight.gd:120	%s beaten in %s, %s used.
+beckon	1	godot/assets/words/melds52.json#words.beckon.name	Beckon
+beckoning	2	godot/assets/words/melds52.json#words.beckon.front	Beckoning
+bedrock	2	godot/assets/words/melds52.json#words.bedrock.name	Bedrock
+began	2	godot/scripts/main.gd:5321	%s: the left button held as the game began, %s
+begin	1	godot/scripts/main.gd:9414	in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"
+being	1	godot/assets/words/melds52.json#words.eddy.frontText	Effects last longer, pulls enemies. Pulled enemies keep being pulled toward the spot for 2 seconds.
+bellows	2	godot/scripts/act1/stag.gd:347	%s bellows: wolves answer from the fog
+belong	1	godot/assets/voices/voices.json#quips.any[4]	Back where you belong.
+berserk	1	godot/assets/words/melds52.json#words.berserk.name	Berserk
+berserker	1	godot/assets/words/melds52.json#words.berserk.behind	of the Berserker
+bird	2	godot/scripts/unique_texts.gd:65	On critical hit, a bird dives on the nearest enemy for {talons.share|%} of attack damage.
+biting	1	godot/assets/words/melds52.json#words.coldsnap.about	Fleeting and Frost, melded. A sudden, biting cold.
+black	2	godot/assets/words/class_words.json#words.smoking.about	The word of the blast's black breath. What cannot see you cannot strike you.
+blades	1	godot/assets/words/melds52.json#words.papercut.behindText	Effects are shorter, Buffs are stronger. Leaves Thorns. The Thorns spin outward as blades, hitting what they pass twice as often.
+blast's	2	godot/scripts/main.gd:7136	; \"%s\" after %.3f s (formula 4 less his cooldown recovery, x %.2f = %.3f); its landing struck A B C D for %s (formula %d each) and stunned
+blasts	1	godot/assets/words/melds52.json#words.blastwave.about	Volatile and Vast, melded. Blasts that clear the room.
+blastwave	2	godot/assets/words/melds52.json#words.blastwave.name	Blastwave
+blew	1	godot/assets/voices/voices.json#quips.word.eruption[2]	Blew my top.
+blinded	1	godot/scripts/class_words.gd:511	Blinded
+blinds	1	godot/assets/words/class_words.json#words.smoking.monsterText	On hit, blinds you for 1.5 seconds.
+blizzard	2	godot/assets/words/melds52.json#words.blizzard.name	Blizzard
+bloat	2	godot/assets/words/melds52.json#words.bloat.name	Bloat
+bloating	1	godot/assets/words/melds52.json#words.bloat.front	Bloating
+blocked	2	godot/scripts/hero.gd:2624	Blocked
+blocks	2	godot/scripts/main.gd:10018	its blocks lying %d, %d of them a block of the floor
+bloodbloom	2	godot/assets/words/melds52.json#words.bloodbloom.name	Bloodbloom
+bloodboil	2	godot/assets/words/melds52.json#words.bloodboil.name	Bloodboil
+bloodburst	2	godot/assets/words/melds52.json#words.bloodburst.name	Bloodburst
+bloodcurse	2	godot/assets/words/melds52.json#words.bloodcurse.name	Bloodcurse
+bloodcursed	1	godot/assets/words/melds52.json#words.bloodcurse.front	Bloodcursed
+bloodfeast	2	godot/assets/words/melds52.json#words.bloodfeast.name	Bloodfeast
+bloodharvest	2	godot/assets/words/melds52.json#words.bloodharvest.name	Bloodharvest
+bloodhex	2	godot/assets/words/melds52.json#words.bloodhex.name	Bloodhex
+bloodlance	2	godot/assets/words/melds52.json#words.bloodlance.name	Bloodlance
+bloodlust	2	godot/assets/talents.json#trees.warlock.talents[3].name	Bloodlust
+bloodrage	2	godot/assets/words/melds52.json#words.bloodrage.name	Bloodrage
+bloodtide	2	godot/assets/words/melds52.json#words.bloodtide.name	Bloodtide
+bloodwave	2	godot/assets/words/melds52.json#words.bloodwave.name	Bloodwave
+blown	1	godot/assets/words/melds52.json#words.tripwire.about	Binding and Volatile, melded. Caught, then blown apart.
+blue	2	godot/scripts/main.gd:4365	%s, %d minions carrying %s at half within 8 tiles: his cry %s; with them 20 tiles off: %s; a blue pack (no minions) %s
+blurring	1	godot/assets/words/melds52.json#words.blur.front	Blurring
+board	1	godot/scripts/city_more.gd:327	board %d
+bobs	1	godot/assets/act1/muster_quest.json#top.guards[1]	One carries a word. Its rune bobs over his head.
+bodkin	2	godot/assets/words/melds52.json#words.bodkin.name	Bodkin
+bodyguard	1	godot/scripts/talents.gd:90	Bodyguard
+bogborn	2	godot/assets/words/melds52.json#words.bogborn.name	Bogborn
+boils	1	godot/assets/words/melds52.json#words.bloodboil.about	Bleeding and Flame, melded. The blood boils in the wound.
+bolt's	1	godot/assets/words/words.json#skills.hellbolt.desc	Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage as fire damage per second for 4 seconds.
+bomblets	2	godot/assets/words/melds52.json#words.cluster.frontText	Attacks hit twice with reduced damage, enemies explode on kill. Each explosion throws 2 bomblets that burst for 40% of attack damage.
+bonebrute	2	godot/assets/words/melds52.json#words.charnel.behindText	On hit, gain Might. On kill, raise a Bonebrute in place of a Spirit. Bonebrute: Slams for 180% of attack damage every 1.8 seconds and knocks
+book	1	godot/assets/act2/quest1115.json#text.jarGiven	The mystic uncorks the jar. The Crier: "They bind our words into a book in the library. The Censor strikes out every page but those written 
+boom	1	godot/assets/voices/voices.json#quips.word.volatile[0]	Boom.
+boss's	2	godot/scripts/main.gd:7950	the boss's hall walked to as he comes in: %s
+bottles	1	godot/assets/act2/quest1115.json#text.jarAsk	The mystic: "Every voice in this city is gone, and I cannot hear a thing in it. The Silent Order bottles what it steals. Bring me one of the
+bottoms	1	godot/assets/voices/voices.json#quips.word.siphon[2]	Bottoms up.
+bought	1	godot/scripts/loot.gd:3161	Bought %s
+boulder	1	godot/assets/words/melds52.json#words.rubble.about	Splitting and Heavy, melded. It breaks like a boulder breaks.
+bounces	1	godot/assets/words/melds52.json#words.rebound.behindText	Effects last longer. Releases Shards. Each Shard bounces once more to the nearest enemy.
+bowled	2	godot/assets/voices/voices.json#quips.skill.ball[1]	Bowled over.
+bowls	1	godot/assets/words/melds52.json#words.batteringram.about	Piercing and Heavy, melded. One great blow that bowls through them all.
+boy	1	godot/assets/voices/voices.json#quips.skill.golem[0]	Good boy.
+bramble	2	godot/assets/words/melds52.json#words.bramble.name	Bramble
+branch	1	godot/assets/words/melds52.json#words.fractal.about	Splitting and Lightning, melded. Every branch grows branches.
+branches	1	godot/assets/words/melds52.json#words.fractal.about	Splitting and Lightning, melded. Every branch grows branches.
+branching	1	godot/assets/voices/voices.json#quips.word.forking[1]	Branching out.
+branding	1	godot/assets/words/melds52.json#words.brand.front	Branding
+brawler	1	godot/assets/words/words.json#classes.brawler.name	Brawler
+breach	2	godot/scripts/diggers_breach.gd:294	BreachFloor
+bread	1	godot/scripts/city_more.gd:36	The bread oven is lit. The mill on the Millrace turns again.
+breakthrough	2	godot/assets/words/melds52.json#words.breakthrough.name	Breakthrough
+breeds	1	godot/assets/words/melds52.json#words.bogborn.about	Reaping and Poison, melded. What rots, breeds.
+briar	2	godot/assets/words/melds52.json#words.briar.name	Briar
+briars	1	godot/assets/words/melds52.json#words.briar.about	Bleeding and Binding, melded. Caught in the briars, torn to get out.
+brings	2	godot/assets/words/melds52.json#words.deathwatch.frontText	Effects last longer, culls enemies at low life. For 3 seconds after you hit an enemy, it is culled if anything brings it to low life.
+brittle	1	godot/assets/voices/voices.json#quips.word.shatter[2]	Brittle.
+broad	1	godot/assets/words/words.json#words.vast.about	The word of the wide. Broad, and lighter.
+broadspear	2	godot/assets/words/melds52.json#words.broadspear.name	Broadspear
+broke	2	godot/assets/act1/quest610.json#text.featherGiven	The mystic: "A dome of the cult's siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult b
+brothers	2	godot/scripts/amalgam.gd:83	Fly, brothers.
+brought	1	godot/assets/words/melds52.json#words.hairtrigger.frontText	Enemies explode on kill, effects are shorter, Buffs are stronger. Enemies brought below 10% life explode at once for 50% of attack damage wi
+brute	1	godot/assets/voices/voices.json#quips.attr.str[1]	Brute force works.
+buff	1	godot/scripts/main.gd:6785	buff told %d
+build	1	godot/assets/words/words.json#words.eruption.behindText	Hits build heat. At full heat the next hit erupts.
+building	1	godot/assets/words/melds52.json#words.momentum.about	Lasting and Power, melded. Force that keeps building while you keep hitting.
+built	1	godot/assets/voices/voices.json#quips.word.lasting[2]	Built to last.
+bulldozer	1	godot/assets/talents.json#trees.warrior.talents[13].name	Bulldozer
+burden	2	godot/assets/words/melds52.json#words.burden.name	Burden
+burdening	1	godot/assets/words/melds52.json#words.burden.front	Burdening
+buried	1	godot/assets/voices/voices.json#quips.word.avalanche[1]	Buried.
+buries	1	godot/assets/words/melds52.json#words.whiteout.about	Frenzied and Frost, melded. A storm of blows that buries them in cold.
+burr	1	godot/scripts/unique_texts.gd:114	Enemies that hit you take damage equal to {burr.share|%} of your armour.
+bursting	2	godot/scripts/heroes/tinkerer_builds.gd:31	A bomb bursting beside your Golem makes the Golem 100% bigger, and deal 100% more damage, for 5 seconds.
+butcher	2	godot/assets/words/melds52.json#words.butcher.name	Butcher
+butcher's	1	godot/assets/words/melds52.json#words.butcher.front	Butcher's
+buttons	2	godot/scripts/act1/check610.gd:313	the bars in, the buttons gone; he is walked to the edge (%.1f, %.1f, to %.1f, %.1f)
+buys	1	godot/scripts/inventory.gd:4080	Click one of his words to read it. Right-click buys it.
+c's	1	godot/scripts/main.gd:6391	; over its time the bolts took A %d B %d C %d (formula %d beats: B's and C's on A, A's on B: %s), D E F %d; shockBeat told %d; then no longe
+caged	1	godot/assets/voices/voices.json#eyrie.brawler	They have caged the whole town.
+camp's	1	godot/assets/act2/quest1115.json#text.clapperGiven	The armourer hangs the clapper in the camp's bell, and it rings. "For your trouble. Take your pick of the three."
+canker	2	godot/assets/words/melds52.json#words.canker.name	Canker
+cankered	1	godot/assets/words/melds52.json#words.canker.front	Cankered
+cannonball	2	godot/scripts/heroes/brawler3.gd:50	Your push kick (the second kick in a row) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is kn
+cantor	1	godot/scripts/boss_door.gd:41	The Cantor
+captain's	2	godot/scripts/quest_guard.gd:131	captain's voice
+carapace	2	godot/assets/words/melds52.json#words.carapace.name	Carapace
+care	2	godot/assets/voices/voices.json#quips.word.volatile[2]	Handle with care.
+careful	1	godot/assets/voices/voices.json#tags.lines.mystic[2]	Careful. That one bites.
+carrier	1	godot/scripts/minimap.gd:47	prize carrier
+carrion	1	godot/scripts/boss_door.gd:41	The Carrion Queen
+case	1	godot/assets/voices/voices.json#quips.any[5]	Case closed.
+cataclysm	2	godot/assets/words/melds52.json#words.cataclysm.name	Cataclysm
+catching	1	godot/assets/voices/voices.json#quips.word.contagion[0]	Catching.
+cause	1	godot/scripts/unique_texts.gd:91	Burns you cause on Cursed enemies never end.
+cauterize	1	godot/assets/hud/hud.json#words.cauterize.name	Cauterize
+cauterizing	1	godot/assets/words/words.json#words.cauterize.front	Cauterizing
+cautery	1	godot/assets/words/words.json#words.cauterize.behind	of Cautery
+caved	2	godot/scripts/main.gd:1755	Welcome back. The stairs have caved in. Push deeper into the prison.
+cells	2	godot/scripts/doors.gd:44	Another one for the cells.
+censor	2	godot/scripts/boss_door.gd:44	The Censor
+censor's	1	godot/scripts/guide.gd:122	Wipe away the Censor's ink.
+centre	1	godot/assets/voices/voices.json#quips.word.precise[1]	Dead centre.
+champion	1	godot/scripts/words.gd:1838	of Greed: an enemy it kills sometimes drops an extra item (%d%% chance; an elite, a champion or a boss %d%%).
+champions	1	godot/assets/words/melds52.json#extra.greed.behindText	On kill, 5% chance to drop an extra item. 20% chance from Elites, Champions and Bosses.
+chances	1	godot/scripts/main.gd:3879	floor 1, the chances of a word made certain: a monster that carries one struck dead and a chest opened: words lying %s (none falls on floor 
+changes	2	godot/scripts/inventory.gd:1958	Changes nothing you can see right now
+chanter	1	godot/scripts/boss_shapes.gd:29	Chanter
+character	1	godot/scripts/inventory.gd:2460	Kept here, it waits for your next character.
+charged	2	godot/scripts/main.gd:9596	charged %d
+charnel	2	godot/assets/words/melds52.json#words.charnel.name	Charnel
+chase	1	godot/assets/words/melds52.json#words.sleet.monsterText	Splits on death, converts attack damage to frost damage, slows you. The split monsters leave ice within 0.45 tiles as they chase you, every 
+chasing	1	godot/assets/words/melds52.json#words.firewalk.monsterText	Increased movement and action speed, converts attack damage to fire damage, applies Burn. While chasing you, leaves fire within 0.4 tiles ev
+check	1	godot/assets/voices/voices.json#quips.skill.volley[1]	Rain check?
+checks	1	godot/scripts/ad_revive.gd:540	A stand-in for Google's rewarded ad (checks only)
+chest's	1	godot/scripts/main.gd:4023	floor 3: an ordinary monster leaves a word %s times in 1000 and a chest %s in 100 (the first of a treasure vault %s), x%s here; made certain
+chests	1	godot/scripts/unique_texts.gd:62	Chests drop more loot.
+chieftain's	1	godot/scripts/act1/check610.gd:375	the Troll Chieftain's camp
+chilling	1	godot/assets/words/words.json#words.scald.frontText	Converts 50% of attack damage to fire damage and 50% to frost damage. Increased fire and frost damage, applies Burn and Chill. Chilling a Bu
+chimes	1	godot/scripts/act3/masque.gd:75	The ebony clock chimes.
+chisel	1	godot/scripts/doors.gd:50	The chisel never finished me.
+choice	1	godot/assets/voices/voices.json#holdFalls.mage	They turned my own word on me. Poor choice.
+cinderbrood	2	godot/assets/words/melds52.json#words.cinderbrood.name	Cinderbrood
+cinderward	2	godot/assets/words/melds52.json#words.cinderward.name	Cinderward
+circle's	1	godot/assets/words/melds52.json#words.thornshield.behindText	Leaves a Ward Circle and Thorns. Thorns ring the Ward Circle's edge. Enemies that hit you while you are within Ward Circle Bleed.
+circling	1	godot/assets/words/melds52.json#words.gravewarden.frontText	On use, gain Barrier. Kills reduce cooldowns. Each kill leaves a Shade circling you, up to 3. Each Shade blocks one hit.
+circuit	1	godot/assets/voices/voices.json#quips.word.lightning[3]	Short circuit.
+clappers	1	godot/assets/act2/quest1115.json#text.clapperAsk	The armourer: "The Silent Order tore the clappers out of every bell in the city. A bell with no tongue. If you ever get one ringing again, b
+claws	1	godot/scripts/heroes/warlock.gd:151	Sweep both claws through every enemy in a wide arc up to 2.6 tiles in front of you for 170% damage. Enemies hit are Cursed and take 50% of t
+clean	1	godot/assets/voices/voices.json#quips.cls.ranger[0]	Clean.
+cleansed	1	godot/assets/voices/voices.json#holdFalls.warrior	One hall cleansed. The mountain holds more.
+clears	1	godot/assets/words/melds52.json#words.gale.about	Vast and Swift, melded. A sweep that clears the room.
+clever	2	godot/assets/voices/voices.json#holdFalls.tinkerer	A lock made of words. Clever. Not clever enough.
+climber	1	godot/scripts/climbers.gd:17	Wall Climber
+climbs	1	godot/scripts/city_stair.gd:201	The stair climbs to the High City. (Floor 16 is not in the Godot version yet.)
+clockwork	1	godot/assets/act2/quest1620.json#text.birdAsk	The armourer: "The King had a clockwork songbird, the finest thing I ever saw made. They say it could sing over any silence. It's broken now
+closing	2	godot/assets/words/class_words.json#words.charging.about	The word of the closing distance. The blow arrives with you behind it.
+clot	2	godot/assets/words/melds52.json#words.clot.name	Clot
+clotting	1	godot/assets/words/melds52.json#words.clot.front	Clotting
+cloud's	1	godot/scripts/main.gd:6918	the cloud's poison %.2f, %d doses
+coach	2	godot/scripts/main.gd:4145	%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s
+coach's	1	godot/scripts/main.gd:3628	under the three lines, Strike read out: a hit %s (his Strike half as hard again since 22 Nov, words.gd WARRIOR_MORE), %s; the coach's line i
+coins	2	godot/scripts/heroes/tinkerer_builds.gd:55	TAP throws 5 gold coins in a fan instead of a bomb, for 45% damage each. Each coin costs 1 gold. Coins deal 100% more damage for every 1,000
+coldblood	2	godot/assets/words/melds52.json#words.coldblood.name	Coldblood
+coldblooded	1	godot/assets/words/melds52.json#words.coldblood.front	Coldblooded
+coldcut	2	godot/assets/words/melds52.json#words.coldcut.name	Coldcut
+collapse	1	godot/assets/voices/voices.json#quips.word.implode[2]	Collapse.
+collide	2	godot/assets/words/melds52.json#words.maw.frontText	Increased physical damage and AOE, pulls enemies. Pulled enemies that collide take 30% of attack damage and are Staggered.
+colossus's	1	godot/scripts/act1/check610.gd:445	his third phase begun (the Colossus's fight's call): the three blaze: \"%s\"
+colour	2	godot/scripts/main.gd:3764	BURN IT: LIGHTNING used up (x%d); the %s became: %s; its colour now %d (magic), room for %d more; its price %d, was %d (plain to magic 2.5 t
+colours	1	godot/scripts/city_gate.gd:70	The Order's banner is down. Vellum flies its own colours.
+column	1	godot/scripts/main.gd:9406	the Meldstone kept over his slab, going round the column of light
+combos	2	godot/scripts/unique_texts.gd:98	Combos hold {fourth.globes|n} globes: the {fourth.globes|th} punch is the Spinning Elbow, the {fourth.globes|th} kick the Jumping Knee.
+comet	2	godot/assets/talents.json#trees.mage.talents[15].text	Learn Ball, for TAP or HOLD: a comet that bursts on the first enemy hit for 90% damage, and for 54% damage to enemies within 1.6 tiles.
+comfort	1	godot/assets/voices/voices.json#quips.word.frost[3]	Cold comfort.
+companions	2	godot/assets/talents.json#trees.ranger.talents[19].text	Volley becomes Rally: your companions gain 30% increased attack speed and deal 30% more damage for 5 seconds.
+concussion	2	godot/assets/words/melds52.json#words.concussion.name	Concussion
+concussive	1	godot/assets/words/melds52.json#words.concussion.front	Concussive
+condemn	1	godot/assets/words/melds52.json#words.condemn.name	Condemn
+condemned	1	godot/assets/words/melds52.json#words.condemn.behind	of the Condemned
+condemning	1	godot/assets/words/melds52.json#words.condemn.front	Condemning
+conditions	1	godot/assets/voices/voices.json#quips.weapon.tome[1]	Terms and conditions apply.
+conduit	2	godot/assets/words/melds52.json#words.conduit.name	Conduit
+cone	1	godot/assets/talents.json#trees.brawler.talents[4].text	Flying Uppercut launches the enemies in its cone. Hits on launched enemies deal 100% more damage.
+confluence	2	godot/assets/words/melds52.json#words.confluence.name	Confluence
+confluent	1	godot/assets/words/melds52.json#words.confluence.front	Confluent
+consent	1	godot/scripts/admob_ads.gd:93	consent not given (status %d)
+constellation	2	godot/assets/words/melds52.json#words.constellation.name	Constellation
+consume	1	godot/scripts/words.gd:290	On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed.
+consumed	2	godot/scripts/words.gd:290	On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed.
+consumes	1	godot/assets/words/melds52.json#words.impaler.behindText	On hit, gain Might. The Lance consumes all Might. Per stack consumed, the Lance deals 9% increased damage and has 24% increased AOE. The Lan
+contagion	2	godot/assets/hud/hud.json#words.contagion.name	Contagion
+contagious	1	godot/assets/words/words.json#words.contagion.front	Contagious
+contents	1	godot/assets/voices/voices.json#quips.skill.vialtoss[1]	Contents under pressure.
+contraptions	1	godot/scripts/heroes/tinkerer_builds.gd:53	Every 0.5 seconds, lightning strikes enemies on the line between 2 Contraptions up to 7 tiles apart, for 50% damage.
+cool	1	godot/assets/voices/voices.json#quips.word.frost[1]	Cool it.
+copper	1	godot/assets/loot/depth/10.json#0[129].name	The Copper Charm
+corner	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+counter	1	godot/scripts/talents.gd:74	Counter Shot
+coup	2	godot/assets/words/melds52.json#words.coup.name	Coup
+coven	2	godot/assets/words/melds52.json#words.coven.name	Coven
+cover	1	godot/assets/voices/voices.json#quips.word.hailstorm[2]	Take cover.
+craft	1	godot/scripts/town.gd:103	The wordsmith: \"The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring 
+crafted	1	godot/scripts/inventory.gd:2731	Cannot be crafted
+crash	1	godot/assets/words/melds52.json#redo.burden.frontText	Slower, hits much harder and stuns, and curses; the curse lasts twice as long on a stunned enemy, and a dark weight settles on what it stuns
+crawl	1	godot/assets/words/melds52.json#words.standstill.behindText	Leaves a bubble over cracked ground; enemies crawl through it and are staggered again and again.
+creatures	1	godot/scripts/inventory.gd:3466	Within: %d waves of the floor's creatures and the cult, every one bearing these words. Reward: %d runedust, gear and gold.
+creeps	1	godot/assets/words/melds52.json#redo.frostbite.behindText	Leaves Frozen Ground and a Poison Cloud. Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.
+cremate	1	godot/assets/words/melds52.json#words.cremate.name	Cremate
+cremating	1	godot/assets/words/melds52.json#words.cremate.front	Cremating
+crescendo	2	godot/assets/words/melds52.json#words.crescendo.name	Crescendo
+crier	2	godot/scripts/boss_door.gd:43	The Crier
+crit	1	godot/scripts/unique_texts.gd:48	With a wand or tome and no focus: {freeHand.atkSpeed|n}% increased attack speed, {freeHand.critMult|n}% increased critical damage.
+crits	1	godot/scripts/inventory.gd:1858	more crits
+crossed	1	godot/assets/voices/voices.json#quips.skill.beam[1]	Crossed out.
+crossing	1	godot/assets/words/melds52.json#words.fractal.monsterText	Splits on death, converts attack damage to lightning damage, makes you take more damage. For 4 seconds, an arc joins the two split monsters:
+crowdbreaker	1	godot/assets/loot/depth/12.json#0[239].name	Crowdbreaker
+crush	2	godot/assets/words/melds52.json#words.marrow.about	Leech and Heavy, melded. Crush it, then drink.
+crushed	1	godot/assets/voices/voices.json#quips.attr.str[2]	Crushed.
+crusher	2	godot/assets/words/melds52.json#words.crusher.name	Crusher
+cry	1	godot/scripts/main.gd:4365	%s, %d minions carrying %s at half within 8 tiles: his cry %s; with them 20 tiles off: %s; a blue pack (no minions) %s
+crypt	1	godot/scripts/town.gd:103	The wordsmith: \"The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt, and never came back. Find him. Bring 
+cuffs	1	godot/assets/words/melds52.json#words.fetters.about	Binding and Twin, melded. Two cuffs on one chain.
+current	2	godot/assets/words/melds52.json#words.overcharge.about	Frenzied and Lightning, melded. The current builds with every swing.
+damned	2	godot/assets/talents.json#trees.warlock.talents[5].name	Damned Souls
+dance	2	godot/assets/voices/voices.json#calls.prince.prince:dance	May I have this dance?
+dancing	1	godot/scripts/act3/princess.gd:37	Stop the dancing.
+darts	2	godot/assets/words/melds52.json#words.flechette.behindText	Effects are shorter, Buffs are stronger. Releases Shards. Shards fly 100% faster and 100% farther, and leave a ring of darts that hit enemie
+dash	2	godot/assets/words/melds52.json#words.onrush.frontText	Increased Damage and AOE, increased action speed. While affected by Speed Burst, gain 50% increased damage and attacks dash through enemies,
+day's	1	godot/scripts/main.gd:9450	floor %d: he comes in at (%.2f, %.2f) facing (%d, %d), as the game sets him down; across the screen \"%s\" / \"%s\"; the music %s; the day's
+daylight	2	godot/scripts/night.gd:74	daylight on the floor
+dazes	1	godot/assets/words/melds52.json#redo.daze.behindText	Its cracked ground staggers in quick, short jolts, more often, each jolt throwing up dust that dazes what it catches.
+dazing	1	godot/assets/words/melds52.json#words.daze.front	Dazing
+deadeye	2	godot/assets/words/melds52.json#words.deadeye.name	Deadeye
+deathblow	2	godot/assets/words/melds52.json#words.deathblow.name	Deathblow
+deathburst	2	godot/assets/words/melds52.json#words.deathburst.name	Deathburst
+deathknell	2	godot/assets/words/melds52.json#words.deathknell.name	Deathknell
+deathwatch	2	godot/assets/words/melds52.json#words.deathwatch.name	Deathwatch
+debt	1	godot/assets/talents.json#trees.warlock.talents[13].name	Soul Debt
+decimate	1	godot/assets/words/melds52.json#words.decimate.name	Decimate
+decimating	1	godot/assets/words/melds52.json#words.decimate.front	Decimating
+decimator	1	godot/assets/words/melds52.json#words.decimate.behind	of the Decimator
+decision	1	godot/assets/voices/voices.json#quips.word.splitting[1]	Split decision.
+decoy	1	godot/assets/talents.json#trees.warlock.talents[8].text	Smoke Step leaves a decoy where you stood for 2 seconds. Enemies within 5 tiles attack the decoy instead of you.
+decree	1	godot/assets/voices/voices.json#calls.gking.gking:decree	By royal decree!
+deepens	2	godot/assets/words/melds52.json#words.permafrost.monsterText	Effects last longer, converts attack damage to frost damage, slows you. Within 2.5 tiles while you are slowed, the slow deepens by 10% per s
+deepest	2	godot/scripts/inventory.gd:4439	\"The record stone keeps your deepest with each of your heroes.\"
+delirious	1	godot/assets/words/melds52.json#words.delirium.front	Delirious
+delirium	2	godot/assets/words/melds52.json#words.delirium.name	Delirium
+demolition	2	godot/assets/hud/hud.json#words.demolition.name	Demolition
+den's	1	godot/assets/voices/voices.json#holdFalls.ranger	Their den's cleared out. They left the dust behind.
+dented	1	godot/assets/voices/voices.json#tags.lines.armourer[4]	Bring it back dented.
+desk	1	godot/scripts/cell_row.gd:392	his desk
+detonate	1	godot/assets/words/melds52.json#words.fuse.behindText	Leaves a Volatile Rune. A Lance strikes along the attack's path. The Lance leaves Volatile Runes along its path that detonate one after anot
+detonating	1	godot/assets/words/melds52.json#words.detonator.front	Detonating
+detonator	2	godot/assets/words/melds52.json#words.detonator.name	Detonator
+devour	1	godot/scripts/heroes/warlock_builds.gd:31	Devour
+died	1	godot/scripts/main.gd:9614	%d copies out as he died, %d of them ringing out, gone %.2f s after
+difference	1	godot/assets/voices/voices.json#quips.word.forking[2]	Split the difference.
+diggers	1	godot/scripts/main.gd:2564	DiggersBreach
+digs	2	godot/scripts/talents.gd:369	The Golem's big shot digs up 4 piles of gold where the shot lands.
+ding	2	godot/assets/voices/voices.json#quips.cls.brawler[4]	Ding ding.
+dirt	1	godot/assets/voices/voices.json#quips.attr.str[0]	Into the dirt.
+dismissed	1	godot/assets/voices/voices.json#quips.cls.mage[5]	Class dismissed.
+distance	2	godot/assets/words/class_words.json#words.charging.about	The word of the closing distance. The blow arrives with you behind it.
+diving	1	godot/assets/words/words.json#skills.leap.desc	Dive at a spot up to 6 tiles away. You cannot be hurt while diving. On landing, hit enemies within 1.6 tiles for 50% damage.
+doctor	1	godot/assets/voices/voices.json#quips.skill.whirlwind[2]	Spin doctor.
+dodging	2	godot/scripts/heroes/brawler2.gd:66	Landing from a dodging jump lights a green globe.
+dog	1	godot/assets/loot/depth/3.json#2[51].name	The Dog-Eared Page
+doldrums	2	godot/assets/words/melds52.json#words.doldrums.name	Doldrums
+domino	1	godot/assets/voices/voices.json#quips.word.chainreaction[1]	Domino.
+door's	2	godot/scripts/act1/altar_rooms.gd:564	The altar takes %s. The door's seal breaks.
+doors	2	godot/scripts/unique_texts.gd:62	Sealed word doors open without their word.
+doorway	2	godot/scripts/main.gd:9345	in town, before the gate: barred, it does not rise (up %.2f, its doorway shut), and the line \"%s\"
+doubletap	2	godot/assets/words/melds52.json#words.doubletap.name	Doubletap
+doubling	1	godot/assets/words/words.json#words.twin.about	The word of doubling. Two of a thing, each the weaker for it.
+dragnet	2	godot/assets/words/melds52.json#words.dragnet.name	Dragnet
+drain	1	godot/assets/words/melds52.json#words.bloodcurse.frontText	Heals on hit, applies Hex. Heals 100% more from Hexed enemies, and Hexed enemies drain into you.
+dreadfully	1	godot/assets/voices/voices.json#quips.cls.mage[4]	How dreadfully dull.
+dried	1	godot/assets/voices/voices.json#quips.weapon.sword[2]	Cut and dried.
+drift	2	godot/assets/words/melds52.json#words.drift.name	Drift
+drifting	1	godot/assets/words/melds52.json#words.drift.front	Drifting
+drifts	1	godot/assets/words/melds52.json#words.stormfront.behindText	Leaves Shocked Ground. On hit, deal damage to nearby enemies. Shocked Ground is 80% larger and drifts.
+drilled	1	godot/assets/talents.json#trees.warrior.talents[8].name	Drilled Lunge
+drips	1	godot/assets/words/melds52.json#words.bloodhex.frontText	Curses what it hits, so it takes more damage from everything; a cursed enemy's bleeding never stops while the curse holds, and its blood dri
+driven	2	godot/assets/words/melds52.json#words.fulgurite.about	Heavy and Lightning, melded. Lightning driven into the ground.
+dropped	1	godot/scripts/loot.gd:1559	%s dropped
+drown	1	godot/scripts/doors.gd:54	Drown.
+dry	2	godot/assets/voices/voices.json#eyrie.mage	Siege magic. That dome is drinking the town dry.
+ducked	1	godot/assets/voices/voices.json#quips.skill.vpunch[0]	Should have ducked.
+duelist	2	godot/assets/words/melds52.json#words.duelist.name	Duelist
+duelist's	1	godot/assets/words/melds52.json#words.duelist.front	Duelist's
+dull	2	godot/assets/voices/voices.json#quips.cls.mage[4]	How dreadfully dull.
+dusted	1	godot/assets/voices/voices.json#quips.boss[3]	Done and dusted.
+eared	1	godot/assets/loot/depth/3.json#2[51].name	The Dog-Eared Page
+easy	1	godot/assets/voices/voices.json#quips.cls.ranger[3]	Easy.
+ebony	1	godot/scripts/act3/masque.gd:75	The ebony clock chimes.
+eccc	1	godot/assets/heroes/cards.json#spliced	every card as bake a5d5666ed67a (every card as bake eccc11d9382f but the ranger card, from bake a5d5666ed67a) but the warrior card, from bak
+echo	2	godot/scripts/doors.gd:52	Your echo is mine now.
+eclipse	1	godot/scripts/main.gd:10104	the Eclipse: %d dives of her flock while he was out of its pools
+eddy	2	godot/assets/words/melds52.json#words.eddy.name	Eddy
+eddying	1	godot/assets/words/melds52.json#words.eddy.front	Eddying
+efb	1	godot/assets/heroes/cards.json#spliced	every card as bake a5d5666ed67a (every card as bake eccc11d9382f but the ranger card, from bake a5d5666ed67a) but the warrior card, from bak
+eight	1	godot/scripts/main.gd:7113	; its eight turns left A with %d doses of poison, %.2f a second (formula 8, 8 x %.2f = %.2f); a ninth hit left %d doses, %.2f (formula still
+elementary	1	godot/assets/voices/voices.json#quips.cls.mage[0]	Elementary.
+else	2	godot/assets/loot/depth/4.json#4[63].price	You hit everything else #% softer.
+embers	2	godot/assets/words/melds52.json#words.embers.name	Embers
+embrace	1	godot/scripts/heroes/warlock_builds.gd:29	Embrace
+ended	1	godot/scripts/main.gd:7109	\"%s\" held until it ended of itself: %d turns in %.2f s (formula 8 in 2.4 s); its wait %.3f s (formula 3.5 less his cooldown recovery and S
+enemies'	1	godot/assets/words/melds52.json#words.spearwall.behindText	The lance of light leaves a wall of light along its line for a few seconds; enemies' shots that meet it are stopped.
+energy	2	godot/scripts/heroes/tinkerer_builds.gd:28	TAP becomes Contraption: set down a mortar that throws bombs at nearby enemies for 55% damage. Up to 3 at once. Pick one: Bombs (grows with 
+enjoyed	1	godot/assets/voices/voices.json#holdFalls.warlock	It enjoyed that. The burning, most of all.
+enraged	1	godot/scripts/act1/warchief.gd:258	%s roars, enraged
+equal	2	godot/scripts/unique_texts.gd:114	Enemies that hit you take damage equal to {burr.share|%} of your armour.
+equip	1	godot/scripts/inventory.gd:594	Cannot equip with a two-handed weapon
+equipped	1	godot/scripts/loot.gd:1802	%s equipped
+errand	1	godot/assets/loot/depth/1.json#0[161].name	The Errand Boots
+eruption	2	godot/assets/hud/hud.json#words.eruption.name	Eruption
+eternal	1	godot/assets/words/melds52.json#words.eternity.front	Eternal
+eternity	2	godot/assets/words/melds52.json#words.eternity.name	Eternity
+evasive	1	godot/scripts/talents.gd:72	Evasive
+ever	2	godot/assets/act2/quest1115.json#text.clapperAsk	The armourer: "The Silent Order tore the clappers out of every bell in the city. A bell with no tongue. If you ever get one ringing again, b
+everywhere	1	godot/assets/words/melds52.json#words.starburst.about	Splitting and Vast, melded. Pieces everywhere.
+evidence	1	godot/assets/voices/voices.json#quips.skill.damning[0]	Damning evidence.
+exact	1	godot/assets/words/words.json#words.precise.about	The word of the exact. Narrow, and deadly.
+exactly	2	godot/assets/words/melds52.json#words.needle.about	Precise and Poison, melded. The venom goes in exactly where it hurts.
+examine	1	godot/scripts/guide.gd:412	Examine the fallen Wordsmith.
+exceed	1	godot/scripts/words.gd:288	On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2.
+executioner	1	godot/assets/talents.json#trees.warrior.talents[22].name	Executioner
+exit	1	godot/assets/voices/voices.json#quips.skill.blastjump[1]	Explosive exit.
+experience	1	godot/scripts/inventory.gd:4112	%d%% increased item drops, %d%% increased word drops, %d%% increased magic find, %d%% increased experience.
+expires	2	godot/assets/words/melds52.json#words.bogborn.behindText	Leaves a Poison Cloud. On kill, raise a Blight Toad in place of a Spirit. Blight Toad: Spits for 80% of attack damage every 1.2 seconds and 
+exploding	1	godot/scripts/words.gd:1927	an exploding enemy sends arcs to the %s nearest; those it kills explode too.
+explosion's	2	godot/assets/words/words.json#words.demolition.frontText	Increased physical damage and AOE, enemies explode on kill. Explosions have 50% increased AOE and deal 50% increased damage. Elites and Boss
+explosive	1	godot/assets/voices/voices.json#quips.skill.blastjump[1]	Explosive exit.
+eyrie	1	godot/scripts/main.gd:10118	a hop of %.2f tiles about her eyrie
+eyrie's	1	godot/scripts/act1/check610.gd:310	the Queen struck dead: \"%s\"; the eyrie's scene begun (%s)
+facing	2	godot/scripts/main.gd:9450	floor %d: he comes in at (%.2f, %.2f) facing (%d, %d), as the game sets him down; across the screen \"%s\" / \"%s\"; the music %s; the day's
+fade	2	godot/assets/words/melds52.json#words.onrush.behindText	Each use gives you a burst of speed; while it lasts, Power's damage bonus doesn't fade.
+fades	2	godot/scripts/words.gd:1595	Frenzied: each use makes the next %s faster, up to %s times; it fades %s s after the last.
+failed	1	godot/scripts/admob_ads.gd:125	failed to load
+fair	1	godot/assets/voices/voices.json#tags.lines.armourer[2]	Good steel. Fair price.
+fairer	1	godot/scripts/act3/gqueen.gd:45	None in this land is fairer than thou.
+falling	1	godot/assets/words/melds52.json#redo.burden.frontText	Slower, hits much harder and stuns, and curses; the curse lasts twice as long on a stunned enemy, and a dark weight settles on what it stuns
+falters	1	godot/scripts/ways.gd:52	The siege magic falters. The way home is open.
+familiar	1	godot/scripts/words.gd:1442	Twin: every familiar shoots two bolts, each for %s. One enemy takes only one of them.
+fanged	1	godot/assets/words/melds52.json#words.fangs.front	Fanged
+fanned	1	godot/scripts/words.gd:1440	Twin: two waves, fanned apart, each for %s. One enemy takes only one of them.
+fastest	1	godot/assets/words/melds52.json#words.lifeline.about	Leech and Fleeting, melded. The heal comes fastest when you need it most.
+feast	1	godot/assets/talents.json#trees.warlock.talents[2].name	Feast
+feathers	1	godot/assets/act1/quest610.json#text.featherAsk	The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and
+fed	2	godot/assets/act1/quest610.json#text.featherGiven	The mystic: "A dome of the cult's siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult b
+feeling	2	godot/assets/voices/voices.json#quips.word.twin[2]	Once more, with feeling.
+feint	1	godot/scripts/unique_texts.gd:123	After you dodge a hit, deal {feint.more|%} more damage for {feint.secs|s} seconds.
+felt	1	godot/assets/voices/voices.json#quips.skill.vkick[1]	Felt that one.
+fervent	1	godot/assets/words/words.json#words.fervor.front	Fervent
+festers	2	godot/assets/words/melds52.json#words.gangrene.frontText	A weaker hit that poisons and makes them bleed; an enemy both poisoned and bleeding festers, each dose of poison making it bleed harder, and
+fetch	2	godot/assets/words/melds52.json#words.fetch.name	Fetch
+fettered	1	godot/assets/words/melds52.json#words.fetters.front	Fettered
+fetters	2	godot/assets/words/melds52.json#words.fetters.name	Fetters
+fever	2	godot/assets/words/melds52.json#words.fever.name	Fever
+fevered	1	godot/assets/words/melds52.json#words.fever.front	Fevered
+fewer	1	godot/scripts/main.gd:7113	; its eight turns left A with %d doses of poison, %.2f a second (formula 8, 8 x %.2f = %.2f); a ninth hit left %d doses, %.2f (formula still
+fifth	2	godot/scripts/main.gd:3764	BURN IT: LIGHTNING used up (x%d); the %s became: %s; its colour now %d (magic), room for %d more; its price %d, was %d (plain to magic 2.5 t
+fight's	1	godot/scripts/act1/check610.gd:445	his third phase begun (the Colossus's fight's call): the three blaze: \"%s\"
+fighting	2	godot/scripts/main.gd:9528	met and woken (%s), his line said, fighting after %.1f s more
+filled	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+film	1	godot/scripts/main.gd:9473	its way on open after %.2f s (its film %.2f s), what it threw out solid: \"%s\"
+final	2	godot/assets/words/melds52.json#words.finalhour.name	Final Hour
+fine	1	godot/assets/voices/voices.json#cavein.brawler	Fine. I'll punch my own way out.
+finest	1	godot/assets/act2/quest1620.json#text.birdAsk	The armourer: "The King had a clockwork songbird, the finest thing I ever saw made. They say it could sing over any silence. It's broken now
+finish	2	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+finished	1	godot/scripts/doors.gd:50	The chisel never finished me.
+finisher	1	godot/assets/talents.json#trees.brawler.talents[9].text	A combo with a punch, a kick and a fire globe in it ends in a finisher: its last hit deals 200% more damage and throws enemies back.
+finishing	1	godot/assets/words/melds52.json#words.deathblow.about	Piercing and Culling, melded. Through the whole line, finishing each.
+fire's	1	godot/scripts/main.gd:8089	the fire's way walked %s
+fireballs	2	godot/assets/words/melds52.json#words.cinderbrood.behindText	Leaves Burning Ground. On kill, raise an Imp in place of a Spirit. Imp: Hurls fireballs for 110% of attack damage every 1.3 seconds and appl
+firetrap	2	godot/assets/words/melds52.json#words.firetrap.name	Firetrap
+firewalk	2	godot/assets/words/melds52.json#words.firewalk.name	Firewalk
+firewalker's	1	godot/assets/words/melds52.json#words.firewalk.front	Firewalker's
+firewhirl	2	godot/assets/words/melds52.json#words.firewhirl.name	Firewhirl
+fishhook	2	godot/assets/words/melds52.json#words.fishhook.name	Fishhook
+five	2	godot/assets/words/melds52.json#words.berserk.frontText	More damage and a bigger hit; each use makes the next faster and harder, up to five times.
+flaring	1	godot/scripts/main.gd:9414	in sight of the gate: its bars begin to be struck off, the seal flaring: \"%s\"
+flashfire	2	godot/assets/words/melds52.json#words.flashfire.name	Flashfire
+flattened	1	godot/assets/voices/voices.json#quips.skill.smash[0]	Flattened.
+flechette	1	godot/assets/words/melds52.json#words.flechette.name	Flechette
+flechettes	1	godot/assets/words/melds52.json#words.flechette.behind	of Flechettes
+flee	2	godot/scripts/heroes/warlock.gd:166	Demon Form's roar is 50% wider, Curses every enemy it hits, and makes them flee for 2 seconds. Bosses do not flee.
+fleet	1	godot/assets/talents.json#trees.ranger.talents[0].name	Fleet
+flesh	1	godot/scripts/doors.gd:48	The cult thanks you for the flesh.
+fleshmancer	2	godot/scripts/boss_door.gd:40	The Fleshmancer
+fleshmancer's	2	godot/scripts/fm_paint.gd:1255	a picture of the Fleshmancer's
+flick	1	godot/assets/voices/voices.json#quips.weapon.wand[1]	A flick of the wrist.
+flicker	2	godot/assets/words/melds52.json#words.flicker.name	Flicker
+flickers	1	godot/assets/words/melds52.json#words.blur.monsterText	Faster at low life, increased movement and action speed. Below 35% life, 80% increased action speed for 3 seconds. Below 40% life, for 3 sec
+floored	1	godot/assets/voices/voices.json#quips.skill.slam[1]	Floored.
+flown	2	godot/scripts/main.gd:10131	struck to the last: held at %.0f of her life %s; flown home %s, %.2f off her perch, home for good %s
+flung	1	godot/assets/words/melds52.json#words.bloodburst.behindText	Leaves a Volatile Rune and Thorns. When Volatile Rune detonates, the Thorns are flung out in every direction.
+flurries	1	godot/assets/words/melds52.json#words.flurry.behind	of Flurries
+flurry	2	godot/scripts/heroes/brawler3.gd:45	Flurry
+focused	1	godot/assets/words/melds52.json#words.lens.about	Surging and Precise, melded. The wave, focused into a beam.
+fog	2	godot/scripts/act1/mistwolf.gd:246	Fog Wolf
+follow	2	godot/assets/words/melds52.json#words.tailwind.behindText	On use, gain Speed Burst. Effects last longer. Speed Burst lasts 50% longer. While affected by Speed Burst, enemies that follow you are knoc
+followed	1	godot/assets/words/melds52.json#words.flicker.monsterText	Projectiles pass through walls, effects are shorter. Projectiles fly 33% faster, each followed 0.25 seconds later by a copy on the same path
+foot	2	godot/scripts/main.gd:9421	unbarred, it rises as he comes (up %.2f), what is left of the bars at its foot
+footwork	1	godot/assets/talents.json#trees.warrior.talents[9].name	Footwork
+forecast	1	godot/assets/voices/voices.json#quips.skill.volley[2]	Forecast: arrows.
+foreman	2	godot/scripts/loot.gd:996	The foreman lets fall the master mason's mallet
+forget	1	godot/assets/words/melds52.json#words.vendetta.about	Precise and Lasting, melded. It won't forget who it marked.
+forgot	1	godot/assets/words/melds52.json#words.standstill.about	Stilling and Heavy, melded. The stun that time forgot to end.
+forgotten	1	godot/assets/words/melds52.json#words.grudge.about	Hexing and Lasting, melded. A curse that is never forgotten.
+fork	1	godot/assets/voices/voices.json#quips.word.forking[0]	Fork in the road.
+forking	1	godot/assets/talents.json#trees.mage.talents[6].name	Forking
+forks	1	godot/assets/words/words.json#words.forking.behind	of Forks
+form's	2	godot/scripts/heroes/warlock.gd:166	Demon Form's roar is 50% wider, Curses every enemy it hits, and makes them flee for 2 seconds. Bosses do not flee.
+fortress	2	godot/assets/words/melds52.json#words.fortress.name	Fortress
+fortune	1	godot/assets/talents.json#trees.tinkerer.talents[1].name	Fortune
+forward	2	godot/assets/words/melds52.json#words.timeslip.frontText	Increased action speed, applies Still. Each Stilled enemy within 3 tiles reduces this attack's cooldown by 4%, up to 5. After each use, you 
+foul	1	godot/assets/voices/voices.json#arrival.mage[0]	I smell foul magics.
+fractal	2	godot/assets/words/melds52.json#words.fractal.name	Fractal
+frame	2	godot/scripts/main.gd:8900	with nothing to show and %d monsters on the floor: update %.3f ms, drawing %.3f ms a frame
+framed	1	godot/scripts/act1/check610.gd:325	held on the town far below under the dome, %d%% of it seen (%d of %d cells, its picture at %.0f, %.0f of a screen %s; framed %s): \"%s\"
+frames	2	godot/scripts/main.gd:9071	a Heavy blow held the game's pace at %.2f for %.3f s (%d frames; the game: 0.06 for 0.1 s), then %.2f
+freezing	1	godot/assets/words/melds52.json#words.flashfreeze.front	Flash-Freezing
+fresh	2	godot/scripts/act2/quill.gd:275	The fresh writing burns on %s
+fro	1	godot/scripts/main.gd:9373	it hangs over the floor, turning to and fro, \"Meldstone\" over it; not yet taken
+front's	2	godot/scripts/main.gd:6440	; FROZEN GROUND: %s stood on it: Chilled %.3f (formula Frost in front's Chill, %.3f), no damage (%s), never frozen by it; still Chilled %.2f
+frost's	1	godot/assets/talents.json#trees.mage.talents[19].text	Your Aura is always on. Frost's Barrier returns 10 seconds after breaking.
+frostbite	2	godot/assets/hud/hud.json#words.frostbite.name	Frostbite
+frostlock	2	godot/assets/words/melds52.json#words.frostlock.name	Frostlock
+frostlocked	1	godot/assets/words/melds52.json#words.frostlock.front	Frostlocked
+fuel	1	godot/assets/words/melds52.json#words.smoulder.about	Lasting and Flame, melded. The fire outlives its fuel.
+fulgurite	2	godot/assets/words/melds52.json#words.fulgurite.name	Fulgurite
+fumes	2	godot/assets/hud/hud.json#words.fumes.name	Fumes
+fuming	1	godot/assets/words/words.json#words.fumes.front	Fuming
+furious	1	godot/assets/words/melds52.json#words.fury.front	Furious
+furnace's	2	godot/scripts/main.gd:3951	the Stoker dead, his gear taken: the furnace's step '%s', the quest '%s'
+fury	2	godot/assets/words/melds52.json#words.fury.name	Fury
+gadgets	1	godot/assets/words/words.json#classes.tinkerer.blurb	Gadgets, a Golem. Mostly bombs.
+gaff	2	godot/assets/words/melds52.json#words.gaff.name	Gaff
+gains	2	godot/scripts/words.gd:308	Converts attack damage to poison damage. Increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of 
+gallows	2	godot/assets/words/melds52.json#words.gallows.name	Gallows
+galvanic	2	godot/assets/words/melds52.json#words.galvanic.name	Galvanic
+gangrene	2	godot/assets/words/melds52.json#words.gangrene.name	Gangrene
+gather	1	godot/scripts/guide.gd:128	Gather the four royals.
+gathers	2	godot/assets/words/melds52.json#words.firewhirl.about	Pulling and Flame, melded. A whirl of fire that feeds on what it gathers.
+geared	1	godot/scripts/title.gd:609	A test hero, levelled and geared for the floor. Not saved.
+ghost	1	godot/assets/words/melds52.json#words.haunting.frontText	Applies Hex, kills reduce cooldowns. A Hexed enemy that dies sends a ghost to the nearest enemy: it is Hexed, and the enemies around it are 
+ghoul	2	godot/assets/words/melds52.json#words.ghoul.name	Ghoul
+giant	1	godot/assets/talents.json#trees.warrior.talents[20].name	Giant Slayer
+gift	1	godot/scripts/talents.gd:230	Parting Gift
+givers	1	godot/scripts/act1/check610.gd:107	the gate down the mountain open: the mystic has a task (givers %s); her mark over her; the line \"%s\" / \"%s\"
+glacier	2	godot/assets/words/melds52.json#words.glacier.name	Glacier
+glade	1	godot/scripts/act1/check610.gd:375	the Mist Wolf's glade
+glances	1	godot/scripts/main.gd:8351	; its wall up %s; a blow from before it took %.1f, from behind %.1f; glances %d
+glazier	1	godot/scripts/unique_texts.gd:122	Armour on your gear becomes Barrier instead: {glazier.per|1} Barrier per point of armour.
+glide	2	godot/assets/words/melds52.json#words.glide.name	Glide
+gliding	1	godot/assets/words/melds52.json#words.glide.front	Gliding
+glow	1	godot/scripts/title_ring.gd:159	Glow
+glows	1	godot/scripts/main.gd:3720	the bottom of the screen: Strike reads %s, the Whirlwind %s (its empty slot glows %s), the Lunge over its button %s; beside INVENTORY the ru
+glyph	2	godot/assets/loot/gamble/1.json#[9][2][2].name	Raven Glyph
+godot's	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+goodbye	1	godot/assets/voices/voices.json#quips.weapon.wand[0]	Wave goodbye.
+google	1	godot/scripts/shop.gd:68	Google Play
+google's	1	godot/scripts/ad_revive.gd:540	A stand-in for Google's rewarded ad (checks only)
+gore	2	godot/assets/words/melds52.json#words.gore.name	Gore
+goring	1	godot/assets/words/melds52.json#words.gore.front	Goring
+got	1	godot/assets/voices/voices.json#tags.lines.stranger[5]	Got coin?
+grab	2	godot/scripts/furnace.gd:44	Grab the CRANK GEAR.
+grabbed	1	godot/scripts/act1/crawler.gd:256	Grabbed
+gravebind	2	godot/assets/words/melds52.json#words.gravebind.name	Gravebind
+gravewarden	2	godot/assets/words/melds52.json#words.gravewarden.name	Gravewarden
+gravewell	2	godot/assets/words/melds52.json#words.gravewell.name	Gravewell
+gravity	2	godot/assets/words/melds52.json#words.gravity.name	Gravity
+great	1	godot/assets/words/melds52.json#words.batteringram.about	Piercing and Heavy, melded. One great blow that bowls through them all.
+greedy	2	godot/scripts/words.gd:1663	Greedy: what it kills drops better gear, %d%% increased magic find on what they drop.
+grind	1	godot/assets/voices/voices.json#quips.weapon.battleaxe[1]	An axe to grind.
+grinds	1	godot/assets/words/melds52.json#words.doldrums.about	Stilling and Vast, melded. Everything near grinds slow.
+grins	1	godot/assets/act2/quest1620.json#text.courtGiven	The stranger takes the four cards and grins. "A whole court. Here, this is worth more than any hand."
+grown	1	godot/assets/words/melds52.json#words.bloodhex.behindText	Leaves a hex circle grown over with thorns: enemies inside deal less damage and are cut, and any enemy that dies in it spills a new circle w
+growth	1	godot/assets/talents.json#trees.tinkerer.talents[14].name	Growth Serum
+grudge	2	godot/assets/words/melds52.json#words.grudge.name	Grudge
+grudging	1	godot/assets/words/melds52.json#words.grudge.front	Grudging
+guard's	1	godot/scripts/guide.gd:104	Take the guard's word.
+guarding's	2	godot/scripts/unique_texts.gd:110	Always have Guarding's shield, {roll.size|n}% of your maximum life. When broken, the shield returns after {roll.back|1} seconds without taki
+guess	1	godot/assets/voices/voices.json#cavein.ranger	Guess I'll find another trail out.
+guillotine	2	godot/assets/words/melds52.json#words.guillotine.name	Guillotine
+gullet	2	godot/assets/words/melds52.json#words.gullet.name	Gullet
+gun	1	godot/assets/talents.json#trees.tinkerer.talents[10].name	Gun Arm
+gust	1	godot/scripts/main.gd:10055	her gust shoved him %.2f tiles (from %.2f tiles before her: %.2f by her rules)
+gyre	2	godot/scripts/unique_texts.gd:102	Axe Throw stops at the end of its flight and spins for {gyre.secs|s} seconds, hitting every enemy around the axe, then falls.
+hailstorm	2	godot/assets/hud/hud.json#words.hailstorm.name	Hailstorm
+hall's	2	godot/scripts/act1/check610.gd:198	in at the door: at the far end of the hall's hallway (%.1f, %.1f), the hall as it is drawn from in it; wave 1 coming up out of its rifts (%d
+halls	1	godot/scripts/doors.gd:44	None leave my halls.
+hallway	2	godot/scripts/act1/check610.gd:198	in at the door: at the far end of the hall's hallway (%.1f, %.1f), the hall as it is drawn from in it; wave 1 coming up out of its rifts (%d
+halo	1	godot/scripts/unique_texts.gd:121	While your Barrier is full, deal {halo.more|%} more damage.
+halves	1	godot/scripts/main.gd:9368	it shoots up spinning, its halves torn apart
+hammered	1	godot/assets/voices/voices.json#quips.weapon.warhammer[0]	Hammered.
+handle	2	godot/assets/voices/voices.json#quips.word.volatile[2]	Handle with care.
+hardens	1	godot/assets/words/melds52.json#words.carapace.about	Leech and Guarding, melded. Healing you can't use hardens into a shell.
+harmed	1	godot/scripts/main.gd:10062	struck up out of sight in her dive: harmed %s
+harpoon	2	godot/assets/words/melds52.json#words.harpoon.name	Harpoon
+harrow	2	godot/assets/words/melds52.json#words.harrow.name	Harrow
+harrowing	1	godot/assets/words/melds52.json#words.harrow.front	Harrowing
+haul	1	godot/assets/words/melds52.json#words.gaff.about	Piercing and Pulling, melded. Run them through, then haul them in.
+haunting	2	godot/assets/words/melds52.json#words.haunting.name	Haunting
+haven	2	godot/assets/words/melds52.json#words.haven.name	Haven
+haymaker	2	godot/assets/words/melds52.json#words.haymaker.name	Haymaker
+haze	1	godot/assets/words/melds52.json#words.miasma.about	Vast and Poison, melded. A haze that thickens as it spreads.
+headlong	2	godot/scripts/unique_texts.gd:104	With Headlong, each kill sends you leaping again.
+headsman	1	godot/scripts/boss_door.gd:39	The Headsman
+headsman's	1	godot/assets/hud/hud.json#floor_cards.floor2.name	The Headsman's Yard
+health	1	godot/assets/voices/voices.json#quips.word.poison[2]	Bad for your health.
+hears	1	godot/scripts/main.gd:4365	hears none
+heartbeat	2	godot/assets/words/melds52.json#words.heartbeat.name	Heartbeat
+heaves	1	godot/assets/words/melds52.json#words.upheaval.about	Surging and Power, melded. The ground heaves them into the air.
+heels	1	godot/assets/words/melds52.json#words.firewalk.about	Swift and Flame, melded. Fire at your heels.
+hellhide	1	godot/scripts/talents.gd:86	Hellhide
+hellwave	1	godot/assets/talents.json#trees.warlock.talents[4].name	Hellwave
+helmet	1	godot/assets/loot/trials.json#trials.warrior.2.gear.helm.kind	Helmet
+help	1	godot/assets/voices/voices.json#quips.skill.familiar[1]	Good help is hard to find.
+hemlock	2	godot/assets/words/melds52.json#words.hemlock.name	Hemlock
+hemorrhage	2	godot/assets/words/melds52.json#words.hemorrhage.name	Hemorrhage
+hemorrhaging	1	godot/assets/words/melds52.json#words.hemorrhage.front	Hemorrhaging
+heroes	1	godot/scripts/inventory.gd:4439	\"The record stone keeps your deepest with each of your heroes.\"
+hexblast	2	godot/assets/words/melds52.json#words.hexblast.name	Hexblast
+hexwave	2	godot/assets/words/melds52.json#words.hexwave.name	Hexwave
+hidden	2	godot/assets/act1/quest610.json#text.featherGiven	The mystic: "A dome of the cult's siege magic, fed from three obelisks in the Sunken Fen. Only a ward-stone can put them out, and the cult b
+hides	1	godot/scripts/words.gd:1978	fire meets ice: it leaves steam that hurts and slows by %s, and hides you while you stand in it.
+high	2	godot/scripts/city_stair.gd:201	The stair climbs to the High City. (Floor 16 is not in the Godot version yet.)
+hill	2	godot/scripts/city_stair.gd:31	The hill stair is chained. The Order's seal holds it.
+hit's	1	godot/assets/words/melds52.json#words.aftermath.behindText	Each hit's splash lingers on the ground for a moment, hitting enemies that step into it.
+hitter	1	godot/assets/voices/voices.json#quips.word.heavy[2]	Heavy hitter.
+hmph	1	godot/assets/voices/voices.json#quips.cls.warrior[0]	Hmph.
+hoard	1	godot/assets/words/melds52.json#extra.greed.about	The word of the hoard. The best of what they hold is yours.
+hoarfrost	2	godot/assets/words/melds52.json#words.hoarfrost.name	Hoarfrost
+holding	1	godot/assets/words/melds52.json#words.minefield.about	Volatile and Guarding, melded. Holding ground that bites back.
+hollows	1	godot/scripts/inventory.gd:3717	Both hollows are full
+homework	1	godot/assets/voices/voices.json#quips.attr.int[1]	I did my homework.
+honed	1	godot/assets/talents.json#trees.warrior.talents[19].name	Honed Edge
+hop	1	godot/scripts/main.gd:10118	a hop of %.2f tiles about her eyrie
+hornet	2	godot/assets/words/melds52.json#words.hornet.name	Hornet
+hourglass	2	godot/assets/words/melds52.json#words.hourglass.name	Hourglass
+house	2	godot/scripts/inventory.gd:4618	Bring me the royals\u2019 cards. A pair, two pair, three of a kind, a full house, four of a kind: the better the hand, the better what I giv
+huge	2	godot/scripts/words.gd:1995	one huge rune, %s harder and %s times as wide, slow to go off.
+hundred	2	godot/scripts/doors.gd:59	A hundred voices. Yours makes a hundred and one.
+hunger	2	godot/assets/talents.json#trees.warlock.talents[0].name	Hunger
+hungry	1	godot/assets/voices/voices.json#quips.cls.warlock[4]	Hungry, are we?
+hunter's	1	godot/assets/talents.json#trees.ranger.talents[7].name	Hunter's Mark
+hunts	1	godot/assets/voices/voices.json#arrival.ranger[0]	Fresh tracks. Something hunts here.
+hurl	1	godot/assets/words/words.json#skills.hellbolt.desc	Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage as fire damage per second for 4 seconds.
+hurls	2	godot/assets/words/melds52.json#words.cinderbrood.behindText	Leaves Burning Ground. On kill, raise an Imp in place of a Spirit. Imp: Hurls fireballs for 110% of attack damage every 1.3 seconds and appl
+hurries	1	godot/assets/words/melds52.json#words.secondwind.about	Leech and Swift, melded. Each heal hurries you on.
+hurting	1	godot/assets/words/melds52.json#words.aftermath.about	Lasting and Vast, melded. The ground keeps hurting after the blow.
+hushed	2	godot/scripts/act3/pr_marks.gd:149	Hushed
+hydra	2	godot/assets/words/melds52.json#words.hydra.name	Hydra
+hymn	1	godot/scripts/doors.gd:52	Hear the hymn.
+i'm	1	godot/assets/voices/voices.json#quips.word.fire[0]	I'm just warming up.
+icebreaker	2	godot/assets/words/melds52.json#words.icebreaker.name	Icebreaker
+icelance	2	godot/assets/words/melds52.json#words.icelance.name	Icelance
+icicle	2	godot/assets/words/melds52.json#words.wintergrave.behindText	Leaves Frozen Ground. On kill, raise a Rimeling in place of a Spirit. Rimeling: Flings icicles for 90% of attack damage every 1.1 seconds an
+icicles	2	godot/assets/words/melds52.json#words.wintergrave.behindText	Leaves Frozen Ground. On kill, raise a Rimeling in place of a Spirit. Rimeling: Flings icicles for 90% of attack damage every 1.1 seconds an
+ignore	2	godot/assets/words/melds52.json#words.precise2.monsterText	Attacks ignore 75% of your armour.
+imp	2	godot/assets/words/melds52.json#words.cinderbrood.behindText	Leaves Burning Ground. On kill, raise an Imp in place of a Spirit. Imp: Hurls fireballs for 110% of attack damage every 1.3 seconds and appl
+impaler	2	godot/assets/words/melds52.json#words.impaler.name	Impaler
+implode	1	godot/assets/hud/hud.json#words.implode.name	Implode
+imploding	1	godot/assets/words/words.json#words.implode.front	Imploding
+implosion	1	godot/assets/words/words.json#words.implode.behind	of Implosion
+import	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+imported	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+impossible	1	godot/assets/words/melds52.json#words.juggernaut.about	Frenzied and Heavy, melded. Slow to start, impossible to stop.
+increases	1	godot/assets/words/melds52.json#words.doom.frontText	Increased physical damage and AOE, applies Hex. Hitting a Hexed enemy increases Hex by 10%, up to 50%. Every 3rd hit on a Hexed enemy deals 
+inferno	2	godot/assets/talents.json#trees.mage.talents[4].name	Inferno
+inner	1	godot/assets/words/melds52.json#words.redoubt.behindText	Attacks repeat. Leaves 2 Ward Circles, one inside the other. Within the inner Ward Circle, take 50% more reduced damage.
+interrupts	1	godot/assets/talents.json#trees.brawler.talents[0].text	Jab interrupts the enemy's attack. Does not affect Bosses.
+invulnerable	1	godot/scripts/monster.gd:1559	Invulnerable
+isn't	1	godot/assets/words/melds52.json#words.anchor.about	Binding and Heavy, melded. What it hits isn't going anywhere.
+items	1	godot/scripts/inventory.gd:4434	\"Before you go in, burn up to three spare words into it. They are used up. Every monster inside carries them: harder fights, and better fin
+jar	2	godot/scripts/guide.gd:119	Find a Silent Order jar.
+jars	1	godot/assets/act2/quest1115.json#text.jarAsk	The mystic: "Every voice in this city is gone, and I cannot hear a thing in it. The Silent Order bottles what it steals. Bring me one of the
+jaw	1	godot/assets/voices/voices.json#quips.cls.brawler[3]	Glass jaw.
+jerk	1	godot/assets/words/melds52.json#words.galvanic.about	Bleeding and Lightning, melded. A jolt that makes them jerk and tear.
+jet	1	godot/assets/words/melds52.json#words.brimstone.behindText	Leaves Burning Ground and a Hex Circle. Enemies within Hex Circle are Burned. Every second, a jet of fire hits an enemy within Hex Circle fo
+jinx	2	godot/assets/words/melds52.json#words.jinx.name	Jinx
+jinxed	1	godot/assets/words/melds52.json#words.jinx.front	Jinxed
+join	1	godot/scripts/doors.gd:47	Join us.
+joined	1	godot/scripts/talents.gd:595	Take one joined to it first
+joins	1	godot/assets/words/melds52.json#words.fractal.monsterText	Splits on death, converts attack damage to lightning damage, makes you take more damage. For 4 seconds, an arc joins the two split monsters:
+jolly	1	godot/assets/voices/voices.json#quips.cls.mage[2]	Jolly good.
+jolting	1	godot/assets/words/melds52.json#words.jolt.front	Jolting
+jolts	2	godot/assets/words/melds52.json#words.daze.behindText	Its cracked ground staggers in quick, short jolts, more often.
+juggernaut	2	godot/assets/words/melds52.json#words.juggernaut.name	Juggernaut
+jumped	1	godot/scripts/main.gd:6720	, then on, a moment apart, D %d E %d, F %d: it jumped to %d
+jumps	1	godot/assets/words/melds52.json#words.jinx.about	Hexing and Lightning, melded. Bad luck that jumps from one to the next.
+just	2	godot/assets/voices/voices.json#quips.word.fire[0]	I'm just warming up.
+juts	1	godot/assets/words/melds52.json#redo.bedrock.behindText	Leaves cracked ground that lasts until the fight is over, and every so often a stone juts up from it under an enemy, striking and staggering
+kaboom	2	godot/assets/voices/voices.json#quips.word.powderkeg[2]	Kaboom.
+keep's	1	godot/assets/act2/quest1620.json#captainWhere	In the Keep's barracks.
+keepers	1	godot/scripts/temple.gd:34	Two chains bar the temple's door. Its keepers hold the keys.
+keeping	1	godot/scripts/inventory.gd:2460	Keeping it here costs %d gold: you have %d.
+keybearers	2	godot/scripts/key_gate.gd:48	The Keybearers
+keyblade	1	godot/scripts/key_gate.gd:233	line keyblade
+keyflame	1	godot/scripts/key_gate.gd:208	line keyflame
+kicks	2	godot/assets/talents.json#trees.brawler.talents[11].text	Kicks reach 1 tile farther.
+kindling	1	godot/assets/talents.json#trees.mage.talents[0].name	Kindling
+king's	2	godot/assets/act2/quest1620.json#text.birdBanner	Pick up the King's broken songbird before the throne.
+klak	1	godot/scripts/doors.gd:60	Klak. Klak. Skrrrrrrtch...
+kneel	2	godot/scripts/doors.gd:45	Kneel.
+knees	1	godot/assets/voices/voices.json#calls.warden.slam	On your knees!
+knell	1	godot/assets/words/melds52.json#extra.toll.about	The word of the knell. The Muffled Bell will ring.
+knights	2	godot/assets/act2/quest1620.json#text.captainSpeaks	The knight-captain drinks his voice back: "Stand down!" His knights lower their swords. "The King's armoury is yours. Take this."
+knockdown	1	godot/assets/talents.json#trees.brawler.talents[3].name	Knockdown
+know	2	godot/assets/act1/muster_quest.json#text.rollAsk	The mystic: "The cult writes every stronghold and every soldier into its muster roll, and each stronghold keeps a page. Their doors open onl
+knowledge	1	godot/assets/voices/voices.json#quips.attr.int[3]	Knowledge is power.
+knuckle	1	godot/assets/voices/voices.json#quips.weapon.wraps[1]	Knuckle down.
+knuckles	1	godot/assets/words/words.json#classes.brawler.blurb	Bare knuckles. Bad attitude.
+lacerate	1	godot/assets/words/melds52.json#words.lacerate.name	Lacerate
+lacerating	1	godot/assets/words/melds52.json#words.lacerate.front	Lacerating
+laceration	1	godot/assets/words/melds52.json#words.lacerate.behind	of Laceration
+lain	1	godot/scripts/main.gd:7112	%d patches, lain %.2f s, zone told %d
+lair	1	godot/assets/hud/hud.json#floor_cards.floor5.name	The Fleshmancer's Lair
+lamp	1	godot/assets/voices/voices.json#quips.word.eruption[0]	Lava lamp.
+lamprey	2	godot/assets/words/melds52.json#words.lamprey.name	Lamprey
+lamps	1	godot/scripts/city_more.gd:38	The shutters are thrown open. Lamps are lit behind them again.
+lances	1	godot/assets/words/melds52.json#words.wraithspear.behindText	A Lance strikes along the attack's path. On kill, raise a Spirit. Spirits throw Lances at what they fight.
+lancet	2	godot/assets/words/melds52.json#words.lancet.name	Lancet
+language	2	godot/assets/voices/voices.json#quips.word.power[1]	Strong language.
+lantern	2	godot/scripts/city_stair.gd:82	wall lantern
+large	2	godot/scripts/main.gd:3909	it comes to him and is taken: %s x%d; the top of the screen says WORD FOUND %s (large %s); the gear screen opened on it %s (his words are at
+lashed	1	godot/scripts/act2/carter.gd:105	Lashed
+lasso	2	godot/assets/words/melds52.json#words.lasso.name	Lasso
+lassoing	1	godot/assets/words/melds52.json#words.lasso.front	Lassoing
+lasted	1	godot/scripts/main.gd:6791	his might lasted %.2f s
+latch	1	godot/assets/town/cage/film.json#jolts[2][1]	the latch lets go: the bolt shoots back
+latched	1	godot/scripts/act1/leech.gd:149	Latched
+latches	1	godot/assets/words/melds52.json#words.lamprey.monsterText	Attacks hit twice, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are
+launcher	1	godot/assets/talents.json#trees.brawler.talents[4].name	Launcher
+lava	1	godot/assets/voices/voices.json#quips.word.eruption[0]	Lava lamp.
+layout's	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+lead	1	godot/scripts/main.gd:1763	Welcome back. The stairs lead to dungeon 1.
+leader's	2	godot/scripts/main.gd:4371	the minion rallied %.2f s more: its leader's Frost whole in it; the line \"%s\"
+leap	2	godot/scripts/heroes/brawler4.gd:57	You cannot be hurt in the air, through every jump, every flying blow and every leap of your combo: Jumping Uppercut, Leaping Spinning Kick a
+ledge	1	godot/assets/act1/quest610.json#text.featherAsk	The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and
+ledger	2	godot/scripts/unique_texts.gd:89	Hellfire Bolt deals {ledger.each|%} more damage for each Cursed enemy within {ledger.near|d} tiles, up to {ledger.most|%}.
+legion	2	godot/assets/words/melds52.json#words.legion.name	Legion
+legs	1	godot/assets/talents.json#trees.brawler.talents[11].name	Long Legs
+lesser	1	godot/scripts/main.gd:6674	; %.3f blows a second (his weapon's %.3f): held, his third blow was begun %.3f s after his second (formula 1 / %.3f = %.3f), and his first l
+levelled	1	godot/scripts/title.gd:609	A test hero, levelled and geared for the floor. Not saved.
+lever	2	godot/scripts/doors.gd:138	A gate bars the way. Its lever is near.
+library	1	godot/assets/act2/quest1115.json#text.jarGiven	The mystic uncorks the jar. The Crier: "They bind our words into a book in the library. The Censor strikes out every page but those written 
+lifeline	2	godot/assets/words/melds52.json#words.lifeline.name	Lifeline
+lifting	1	godot/assets/voices/voices.json#quips.attr.str[3]	Heavy lifting.
+lifts	1	godot/scripts/act2/bells.gd:349	The Hush lifts. The bells fall silent.
+lighter	1	godot/assets/words/words.json#words.vast.about	The word of the wide. Broad, and lighter.
+liked	1	godot/assets/voices/voices.json#quips.cls.warlock[0]	It liked that.
+likely	1	godot/assets/words/melds52.json#words.coldblood.behindText	Leaves Frozen Ground. Kills can drop a Life Orb. Enemies that die within Frozen Ground are 30% more likely to drop a Life Orb and spread Chi
+limbo	2	godot/assets/words/melds52.json#words.limbo.name	Limbo
+limit	1	godot/scripts/unique_texts.gd:49	Whirlwind has no time limit: you spin for as long as you HOLD.
+line's	1	godot/scripts/act1/check610.gd:393	%s struck dead: a piece of the ward-stone where it fell (%s); the line's ticks %s
+link	1	godot/scripts/heroes/warlock_builds.gd:33	Soul Link
+links	1	godot/assets/words/melds52.json#words.stormfront.about	Vast and Lightning, melded. One hit links the whole crowd.
+live	1	godot/scripts/main.gd:9262	%s: %s; its way on (%s) shut while they live
+lives	1	godot/scripts/main.gd:9458	%s: by %s (%s); the way on shut while he lives
+load	2	godot/scripts/admob_ads.gd:125	failed to load
+loaded	1	godot/scripts/admob_ads.gd:166	not loaded in time
+locked	1	godot/assets/words/melds52.json#words.frostlock.about	Stilling and Frost, melded. Locked in ice and in time.
+locks	2	godot/scripts/main.gd:7999	the room that locks (%d of its pack): its gates want %s
+lodestone	2	godot/assets/words/melds52.json#words.lodestone.name	Lodestone
+longspear	2	godot/assets/words/melds52.json#words.longspear.name	Longspear
+look	2	godot/scripts/act1/check610.gd:375	%s: walked to along its way in from where he comes in (%s), its things as the floor's look draws them
+looking	2	godot/scripts/doors.gd:65	Looking-glass, Looking-glass, on the wall, who in this land is the fairest of all?
+loose	2	godot/scripts/chained.gd:302	%s tears a chain loose
+loosed	1	godot/assets/voices/voices.json#quips.weapon.bow[2]	Loosed and lost.
+loud	1	godot/assets/voices/voices.json#quips.word.thunder[2]	Loud and clear.
+louder	2	godot/assets/words/melds52.json#words.crescendo.about	Surging and Frenzied, melded. Louder and louder.
+lucky	1	godot/assets/voices/voices.json#tags.lines.stranger[1]	Feeling lucky?
+lulling	1	godot/assets/words/melds52.json#words.lull.front	Lulling
+macabre	2	godot/assets/words/melds52.json#words.macabre.name	Macabre
+machine	1	godot/assets/voices/voices.json#eyrie.tinkerer	That is no storm. That is a machine made of spells.
+mad	1	godot/assets/talents.json#trees.tinkerer.talents[4].name	Mad Mixture
+maelstrom	2	godot/assets/words/melds52.json#words.maelstrom.name	Maelstrom
+mage	2	godot/scripts/inventory.gd:117	Mage
+magics	1	godot/assets/voices/voices.json#arrival.mage[0]	I smell foul magics.
+maker	2	godot/scripts/words.gd:1944	blocking a hit chills its maker by %s for %s s.
+making	2	godot/assets/voices/voices.json#quips.skill.wave[1]	Making waves.
+mallet	2	godot/scripts/loot.gd:996	The foreman lets fall the master mason's mallet
+manacle	2	godot/assets/words/melds52.json#words.manacle.name	Manacle
+manacled	1	godot/assets/words/melds52.json#words.manacle.front	Manacled
+mangle	2	godot/assets/words/melds52.json#words.mangle.name	Mangle
+mangling	1	godot/assets/words/melds52.json#words.mangle.front	Mangling
+map	1	godot/scripts/main.gd:8440	a press on the small map opens %s held %s
+marrow	2	godot/assets/words/melds52.json#words.marrow.name	Marrow
+mason's	2	godot/scripts/loot.gd:996	The foreman lets fall the master mason's mallet
+massacre	2	godot/assets/words/melds52.json#words.massacre.name	Massacre
+maul	2	godot/assets/words/words.json#skills.smash.desc	Bring the maul down in front of you for 125% damage. Applies Stagger. A second Smash soon after stuns.
+mauler	2	godot/assets/words/melds52.json#words.mauler.name	Mauler
+mauling	1	godot/assets/words/melds52.json#words.mauler.front	Mauling
+may	1	godot/assets/voices/voices.json#calls.prince.prince:dance	May I have this dance?
+mayhem	2	godot/assets/words/melds52.json#words.mayhem.name	Mayhem
+mean	2	godot/assets/voices/voices.json#quips.word.power[2]	Hit like you mean it.
+meddling	1	godot/assets/voices/voices.json#arrival.mage[1]	Someone has been meddling down here.
+medicine	1	godot/assets/voices/voices.json#calls.physician.physician:tonic	Take your medicine.
+meets	2	godot/scripts/words.gd:1978	fire meets ice: it leaves steam that hurts and slows by %s, and hides you while you stand in it.
+meld's	1	godot/assets/words/melds52.json#tune.about	The numbers of each meld's twist (melds52.gd): in front, behind, and on a monster that carries it (foe).
+melding	1	godot/scripts/unique_texts.gd:63	When the 2 words in front of your TAP attack can be melded, the attack also gets their meld. No melding, no runedust spent.
+mend	2	godot/scripts/amalgam.gd:83	We break. We mend.
+merciful	1	godot/assets/words/melds52.json#words.mercy.front	Merciful
+mercy	2	godot/assets/words/melds52.json#words.mercy.name	Mercy
+mess	1	godot/assets/voices/voices.json#quips.word.volatile[1]	Mind the mess.
+messy	1	godot/assets/voices/voices.json#quips.word.rupture[1]	Messy.
+meteor	2	godot/scripts/unique_texts.gd:107	Earthquake calls down a meteor that lands as the hammer hits and leaves Burning Ground.
+miasma	2	godot/assets/words/melds52.json#words.miasma.name	Miasma
+mightier	1	godot/assets/voices/voices.json#quips.weapon.sword[1]	Mightier than the pen.
+mill	1	godot/scripts/city_more.gd:36	The bread oven is lit. The mill on the Millrace turns again.
+millrace	1	godot/scripts/city_more.gd:36	The bread oven is lit. The mill on the Millrace turns again.
+min	1	godot/scripts/boss_fight.gd:117	%d min %d s
+minefield	2	godot/assets/talents.json#trees.ranger.talents[9].name	Minefield
+minion	1	godot/scripts/main.gd:4371	the minion rallied %.2f s more: its leader's Frost whole in it; the line \"%s\"
+minions	1	godot/scripts/main.gd:4365	%s, %d minions carrying %s at half within 8 tiles: his cry %s; with them 20 tiles off: %s; a blue pack (no minions) %s
+minutes	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+mire	2	godot/assets/words/melds52.json#words.mire.name	Mire
+miring	1	godot/assets/words/melds52.json#words.mire.front	Miring
+mirrored	2	godot/scripts/words.gd:1667	Mirrored: a reflection of you makes the same attack beside you, for %s.
+mirroring	1	godot/assets/hud/hud.json#words.mirroring.name	Mirroring
+miser's	1	godot/assets/loot/depth/11.json#0[136].name	The Miser's Purse
+miss	2	godot/assets/voices/voices.json#quips.word.swift[2]	Blink and you miss it.
+missed	2	godot/assets/voices/voices.json#quips.word.guarding[1]	You missed.
+misses	2	godot/scripts/class_words.gd:275	Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks.
+mite	1	godot/scripts/amalgam.gd:90	Bone Mite
+mitts	1	godot/assets/loot/depth/11.json#1[43].name	Scrapper's Mitts
+mixture	1	godot/assets/talents.json#trees.tinkerer.talents[4].name	Mad Mixture
+mode	2	godot/scripts/main.gd:210	Endless mode is open: the waypoint leads on, each level harder. Hardcore.
+molten	2	godot/scripts/words.gd:1878	the blast leaves a pool of molten ground that burns for %s of the hit a second.
+moments	2	godot/assets/words/melds52.json#words.fleeting2.behind	of Moments II
+mostly	1	godot/assets/words/words.json#classes.tinkerer.blurb	Gadgets, a Golem. Mostly bombs.
+moth	2	godot/scripts/boss_door.gd:46	The Moth
+mouth	1	godot/scripts/main.gd:9488	home: in through the city gate into the camp inside Vellum's gate, at its mouth (%.1f, %.1f), his town from now on (way depth %d): \"%s\"
+mud	1	godot/assets/words/melds52.json#words.mire.about	Heavy and Poison, melded. The broken ground turns to poison mud.
+nailed	1	godot/assets/voices/voices.json#quips.weapon.warhammer[1]	Nailed it.
+names	1	godot/assets/act1/muster_quest.json#text.rollGiven	The mystic reads the roll: "Under all their names, a circle with none: the SILENT ORDER. They will not come through the gate. They will come
+nearer	1	godot/assets/words/melds52.json#words.finalhour.about	Culling and Stilling, melded. The nearer death, the slower time.
+need	2	godot/assets/act1/muster_quest.json#top.spare[0]	You need a spare word.
+neither	1	godot/scripts/main.gd:4159	floor 3 for a hero with neither the lit ring nor the stone who has searched none: the fallen wordsmith lies there %s at %s; words fall %s
+nests	1	godot/assets/act1/quest610.json#text.featherAsk	The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and
+netted	1	godot/scripts/act2/marks12.gd:62	Netted
+nettle	1	godot/scripts/unique_texts.gd:67	For every {nettle.every|s} seconds you are not hit, {nettle.each|%} increased effect of your words, up to {nettle.most|%}.
+newest	1	godot/scripts/boss_list.gd:124	 TUNED: his newest tuning, not in the game yet.
+newfloor	1	godot/scripts/new_floor.gd:71	newfloor %d %s
+nightshade	2	godot/assets/words/melds52.json#words.nightshade.name	Nightshade
+ninth	1	godot/scripts/main.gd:7113	; its eight turns left A with %d doses of poison, %.2f a second (formula 8, 8 x %.2f = %.2f); a ninth hit left %d doses, %.2f (formula still
+nock	2	godot/assets/voices/voices.json#quips.weapon.bow[0]	Nock, nock.
+noose	2	godot/assets/words/melds52.json#words.noose.name	Noose
+nor	1	godot/scripts/main.gd:4159	floor 3 for a hero with neither the lit ring nor the stone who has searched none: the fallen wordsmith lies there %s at %s; words fall %s
+normal	2	godot/scripts/inventory.gd:97	Normal
+notch	1	godot/scripts/main.gd:648	A notch is cut in the record stone: %s.
+note	1	godot/assets/words/melds52.json#words.resonance.about	Surging and Lasting, melded. A note that rings on.
+noticed	1	godot/assets/talents.json#trees.ranger.talents[2].text	Arrows at enemies that have not noticed you are critical hits.
+nov	1	godot/scripts/main.gd:3628	under the three lines, Strike read out: a hit %s (his Strike half as hard again since 22 Nov, words.gd WARRIOR_MORE), %s; the coach's line i
+nova	2	godot/assets/words/melds52.json#words.nova.name	Nova
+nthen	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+numb	1	godot/assets/voices/voices.json#quips.word.frostbite[0]	Numb yet?
+numbers	1	godot/assets/words/melds52.json#tune.about	The numbers of each meld's twist (melds52.gd): in front, behind, and on a monster that carries it (foe).
+odds	2	godot/scripts/unique_texts.gd:75	Deal {odds.more|%} more damage to Elites and Bosses.
+offered	1	godot/scripts/main.gd:4138	taken: POWER x%d; WORD FOUND, large %s (his first); to be offered a place: '%s'; the gear screen not yet open %s
+old	1	godot/scripts/act1/stag.gd:74	old pine
+oldest	1	godot/scripts/unique_texts.gd:102	Up to {gyre.most|n} spinning at once; a new throw replaces the oldest.
+ominous	1	godot/assets/words/melds52.json#words.omen.front	Ominous
+onrush	2	godot/assets/words/melds52.json#words.onrush.name	Onrush
+onrushing	1	godot/assets/words/melds52.json#words.onrush.front	Onrushing
+onslaught	2	godot/assets/words/melds52.json#words.onslaught.name	Onslaught
+ooh	1	godot/assets/voices/voices.json#arrival.tinkerer[0]	Ooh, a crowd. Perfect.
+oops	1	godot/assets/voices/voices.json#quips.cls.tinkerer[2]	Oops. Not sorry.
+orange	2	godot/assets/words/words.json#skills.vkick.desc	HOLD to fill an orange globe at once and kick. 1st globe: Round Kick, 100% damage. 2nd: Push Kick, 80% damage. 3rd: Leaping Spinning Kick, 1
+ordinary	2	godot/scripts/main.gd:4023	floor 3: an ordinary monster leaves a word %s times in 1000 and a chest %s in 100 (the first of a treasure vault %s), x%s here; made certain
+other's	2	godot/scripts/inventory.gd:2629	It keeps its own properties and as many of the other's as there is room for, four in all, never two of a kind.
+outlives	1	godot/assets/words/melds52.json#words.smoulder.about	Lasting and Flame, melded. The fire outlives its fuel.
+outright	1	godot/scripts/words.gd:1652	Culling: an enemy it leaves under %s of its life dies outright (an elite under half that, a boss never).
+outside	2	godot/scripts/class_words.gd:281	of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you.
+outsmarted	1	godot/assets/voices/voices.json#quips.attr.int[0]	Outsmarted.
+overcharge	2	godot/assets/words/melds52.json#words.overcharge.name	Overcharge
+overcharged	1	godot/assets/words/melds52.json#words.overcharge.front	Overcharged
+overdrive	1	godot/assets/talents.json#trees.tinkerer.talents[13].name	Overdrive
+overload	2	godot/assets/talents.json#trees.mage.talents[8].name	Overload
+packstrap	1	godot/assets/loot/depth/11.json#2[35].name	The Packstrap
+pad	1	godot/scripts/minimap.gd:57	D-pad up
+pairs	1	godot/scripts/words.gd:1448	Twin: the arrows come down in pairs, each for %s.
+palimpsest	2	godot/scripts/act2/scraper.gd:269	%s and %s make their Palimpsest
+pall	2	godot/assets/words/melds52.json#words.pall.name	Pall
+panning	1	godot/scripts/act1/check610.gd:318	at the edge (%.1f, %.1f; %.2f tiles from it), turned to the drop: the picture panning out over it (%.0f picture pixels)
+papercut	1	godot/assets/words/melds52.json#words.papercut.name	Papercut
+papercuts	1	godot/assets/words/melds52.json#words.papercut.behind	of Papercuts
+parry	2	godot/assets/words/melds52.json#words.parry.name	Parry
+parrying	1	godot/assets/words/melds52.json#words.parry.front	Parrying
+particles	1	godot/scripts/main.gd:9101	with %d particles and %d rings alive: update %.3f ms, drawing %.3f ms a frame (%d frames)
+parting	1	godot/scripts/talents.gd:230	Parting Gift
+parts	1	godot/scripts/guide.gd:126	Find its parts (%d of 3).
+paths	1	godot/assets/talents.json#trees.mage.shape	three paths from her rune, meeting in the middle at her Aura
+pause	1	godot/scripts/main.gd:8452	the pause button opens %s held %s
+paused	1	godot/scripts/minimap.gd:770	Paused
+pays	2	godot/scripts/inventory.gd:2421	Let go, and he pays %d gold for %s.
+peals	1	godot/scripts/act2/bells.gd:336	Every bell peals at once. The Hush shatters!
+pen	1	godot/assets/voices/voices.json#quips.weapon.sword[1]	Mightier than the pen.
+perch	1	godot/scripts/main.gd:10131	struck to the last: held at %.0f of her life %s; flown home %s, %.2f off her perch, home for good %s
+perfect	1	godot/assets/voices/voices.json#arrival.tinkerer[0]	Ooh, a crowd. Perfect.
+period	1	godot/assets/voices/voices.json#quips.skill.orb[1]	Period.
+permafrost	2	godot/assets/words/melds52.json#words.permafrost.name	Permafrost
+pestilence	2	godot/assets/words/melds52.json#words.pestilence.name	Pestilence
+pet	1	godot/assets/voices/voices.json#quips.skill.familiar[0]	Teacher's pet.
+phalanx	2	godot/assets/words/melds52.json#words.phalanx.name	Phalanx
+phantom	1	godot/assets/talents.json#trees.warlock.talents[8].name	Phantom Step
+phase	1	godot/scripts/act1/check610.gd:445	his third phase begun (the Colossus's fight's call): the three blaze: \"%s\"
+phys	2	godot/scripts/main.gd:4312	%s's arrow lands: %s, words %s, %d harm (the game: phys, [\"swift\"], %d)
+physician	1	godot/scripts/boss_door.gd:44	The Physician
+physician's	1	godot/assets/act2/quest1115.json#text.jarGiven	The mystic uncorks the jar. The Crier: "They bind our words into a book in the library. The Censor strikes out every page but those written 
+picking	2	godot/assets/words/melds52.json#words.bloodlust.behindText	On hit, gain Might. Kills can drop a Life Orb. Picking up a Life Orb grants 1 stack of Might and knocks nearby enemies back.
+picks	1	godot/assets/words/melds52.json#words.seeker.about	Precise and Lightning, melded. Lightning that picks its target.
+pile	1	godot/assets/words/melds52.json#words.hornet.about	Swift and Poison, melded. Quick stings that pile the venom on.
+piles	2	godot/scripts/talents.gd:369	The Golem's big shot digs up 4 piles of gold where the shot lands.
+pillars	1	godot/scripts/act1/check610.gd:439	no pillars on floor 10
+pinned	1	godot/assets/words/melds52.json#words.skewer.about	Piercing and Binding, melded. Pinned in a row.
+pinning	1	godot/assets/words/melds52.json#words.pin.front	Pinning
+pinpoint	2	godot/assets/words/melds52.json#words.pinpoint.name	Pinpoint
+pirouette	1	godot/assets/loot/depth/3.json#4[31].name	Pirouette
+pit	1	godot/assets/hud/hud.json#floor_cards.floor3.name	The Chained One's Pit
+pitchfork	2	godot/assets/words/melds52.json#words.pitchfork.name	Pitchfork
+pits	1	godot/scripts/main.gd:9450	floor %d: he comes in at (%.2f, %.2f) facing (%d, %d), as the game sets him down; across the screen \"%s\" / \"%s\"; the music %s; the day's
+pixels	2	godot/scripts/act1/check610.gd:318	at the edge (%.1f, %.1f; %.2f tiles from it), turned to the drop: the picture panning out over it (%.0f picture pixels)
+places	1	godot/scripts/loot.gd:3783	Bag needs %d free places
+plague	2	godot/assets/words/melds52.json#words.plague.name	Plague
+plant	1	godot/assets/words/melds52.json#words.detonator.frontText	Enemies explode on kill, increased damage, reduced AOE. Critical hits plant a charge that bursts after 0.8 seconds for 60% of attack damage 
+plants	2	godot/assets/words/melds52.json#words.detonator.monsterText	Explodes on death, ignores armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2 tiles for
+play	2	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+please	1	godot/scripts/doors.gd:61	Your last words, please.
+plundering	2	godot/scripts/words.gd:1660	Plundering: an enemy it kills drops %s more gold.
+plus	1	godot/assets/words/melds52.json#words.impaler.frontText	Increased physical damage and AOE, pierces enemies. Each enemy pierced takes 20% more damage than the one before. Pierced enemies are dragge
+pointer	1	godot/scripts/main.gd:3724	the pointer on Strike's plate: its card, '%s': %s
+poisoner's	1	godot/assets/loot/depth/16.json#2[26].name	The Poisoner's Locket
+poltergeist	2	godot/assets/words/melds52.json#words.poltergeist.name	Poltergeist
+polyglot	1	godot/scripts/unique_texts.gd:43	Each attack can carry {fact.polyglot|n} damage words on a side, each at full effect.
+pool	2	godot/scripts/words.gd:1878	the blast leaves a pool of molten ground that burns for %s of the hit a second.
+pools	2	godot/scripts/main.gd:3823	no piece of the game's pools was found with something a word gives
+poor	1	godot/assets/voices/voices.json#holdFalls.mage	They turned my own word on me. Poor choice.
+port	1	godot/scripts/talents.gd:608	Not in the port yet
+post	1	godot/assets/act2/quest1620.json#text.captainSilent	The knight-captain stands at his post, silent. The Silent Order took his voice.
+pound	1	godot/scripts/unique_texts.gd:96	Your Golem rides Blast Jump with you and lands with a ground pound.
+pours	1	godot/scripts/act2/bells.gd:218	The Hush pours out of the Muffled Bell. Ring the %d bells before it is too late!
+powderkeg	2	godot/assets/hud/hud.json#words.powderkeg.name	Powderkeg
+practice	2	godot/scripts/hud.gd:1880	Practice room
+primed	1	godot/assets/words/melds52.json#words.overload.about	Surging and Volatile, melded. Every one it touches is primed.
+prince	2	godot/scripts/boss_door.gd:45	The Prince
+princess	2	godot/scripts/boss_door.gd:45	The Princess
+prize	2	godot/scripts/main.gd:2469	PrizeCarry
+project	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+prongs	1	godot/assets/words/melds52.json#words.pitchfork.about	Piercing and Twin, melded. Two prongs, two lines.
+prospector	1	godot/assets/talents.json#trees.tinkerer.talents[12].name	Prospector
+psst	1	godot/assets/voices/voices.json#tags.lines.stranger[0]	Psst.
+puff	1	godot/assets/words/melds52.json#redo.blight.behindText	Poisoned enemies take more damage from everything, and each hit on a poisoned one throws off a puff of rot that poisons those beside it.
+puffs	1	godot/assets/words/melds52.json#words.gangrene.behindText	Leaves thorns in a cloud of poison: whatever they cut is poisoned and festers, leaving puffs of rot behind it as it walks.
+purchase	1	godot/scripts/apple_shop.gd:16	IOSInAppPurchase
+purging	1	godot/assets/words/melds52.json#words.purge.front	Purging
+purse	2	godot/scripts/unique_texts.gd:73	{purse.each|k%} more damage for every 1,000 gold you carry.
+pushes	1	godot/assets/words/melds52.json#words.onslaught.frontText	Increased physical damage and AOE, attacks hit twice with reduced damage. The second hit deals 100% damage and pushes enemies 1 tile.
+pushing	1	godot/assets/words/melds52.json#words.onrush.frontText	Increased Damage and AOE, increased action speed. While affected by Speed Burst, gain 50% increased damage and attacks dash through enemies,
+puts	1	godot/scripts/main.gd:3681	dragged out of the slot: in hand '%s', the slot %s, his words %s; a press on nothing puts it down ('%s')
+quake	2	godot/assets/words/melds52.json#words.seismic.behind	of the Quake
+quarry	2	godot/scripts/guide.gd:101	Find the stronghold in the Quarry.
+quarry's	1	godot/assets/act1/muster_quest.json#top.find[1]	It stands off the road, near the Quarry's far end.
+quarters	1	godot/scripts/main.gd:7063	; it left %s %.2f round, %.3f tiles before him (formula three quarters of its reach, %.3f), %.2f a second (formula one hit %.2f x %.3f)
+queen's	2	godot/scripts/act1/check610.gd:310	You pluck the Queen's FEATHER.
+quickdraw	2	godot/assets/words/melds52.json#words.quickdraw.name	Quickdraw
+quickened	1	godot/scripts/key_gate.gd:252	fell %s; %s quickened
+quickens	2	godot/assets/words/melds52.json#words.fever.about	Frenzied and Poison, melded. The poison quickens with your pulse.
+quickfuse	2	godot/assets/words/melds52.json#words.quickfuse.name	Quickfuse
+quickly	1	godot/assets/words/melds52.json#words.whisper.about	Hexing and Swift, melded. A curse said quickly, again and again.
+quicksilver	2	godot/assets/words/melds52.json#words.quicksilver.name	Quicksilver
+quietly	1	godot/scripts/main.gd:6418	its Shock: all %d it struck Shocked, the fourth, struck quietly, too, each one's bolt %d (formula %d x %.2f); no arcs at the hit: arc told %
+quietus	2	godot/assets/words/melds52.json#words.quietus.name	Quietus
+quill	1	godot/scripts/boss_door.gd:43	The Scraper and the Quill
+quilted	1	godot/assets/loot/depth/14.json#2[25].name	The Quilted Coat
+quite	1	godot/assets/voices/voices.json#quips.cls.mage[1]	Quite.
+radians	1	godot/scripts/main.gd:10009	in the wall, held there %s, facing within %.2f radians of the way it was carved
+rage	1	godot/assets/words/words.json#words.frenzied.about	The word of rage. Faster, and faster.
+rains	1	godot/scripts/unique_texts.gd:50	Volley rains around you and moves with you.
+rallied	1	godot/scripts/main.gd:4371	the minion rallied %.2f s more: its leader's Frost whole in it; the line \"%s\"
+rallies	1	godot/scripts/main.gd:4371	%s rallies his pack
+rally	2	godot/assets/talents.json#trees.ranger.talents[19].name	Rally
+rampage	2	godot/assets/words/melds52.json#words.rampage.name	Rampage
+rampaging	1	godot/assets/words/melds52.json#words.rampage.front	Rampaging
+ran	1	godot/assets/words/melds52.json#words.dart.behindText	On use, gain Speed Burst. A Lance strikes along the path you ran.
+rapier	2	godot/assets/words/melds52.json#words.rapier.name	Rapier
+rat	1	godot/scripts/boss_door.gd:43	The Rat King
+raw	1	godot/assets/words/words.json#classes.mage.blurb	Raw power. Handle with care.
+reached	2	godot/scripts/shop.gd:200	%s can't be reached right now. Try again in a moment.
+reaction	2	godot/assets/hud/hud.json#words.chainreaction.name	Chain Reaction
+reap	1	godot/assets/voices/voices.json#quips.word.reaping[2]	Reap it.
+rebound	2	godot/assets/words/melds52.json#words.rebound.name	Rebound
+rebounding	1	godot/assets/words/melds52.json#words.rebound.front	Rebounding
+receive	1	godot/scripts/loot.gd:2794	You receive a plain %s.
+recover	2	godot/assets/words/melds52.json#words.stilling2.monsterText	On hit, your cooldowns recover 60% slower for 4 seconds.
+red	2	godot/assets/talents.json#trees.warrior.talents[3].name	Red Mist
+redoubt	2	godot/assets/words/melds52.json#words.redoubt.name	Redoubt
+refilled	1	godot/scripts/act1/colossus.gd:320	Flasks refilled
+reflect	1	godot/assets/voices/voices.json#quips.word.mirroring[2]	Reflect on that.
+reflects	1	godot/assets/words/words.json#words.mirroring.monsterText	Reflects 15% of damage taken back to you, at most once every 0.4 seconds.
+refrain	2	godot/assets/words/melds52.json#words.refrain.name	Refrain
+refuge	1	godot/assets/loot/gamble/1.json#[7][2][3].name	Gloom Refuge
+refunds	1	godot/assets/voices/voices.json#tags.lines.stranger[2]	No refunds.
+refused	2	godot/scripts/main.gd:3711	the word held over that slot: read (%s), refused '%s'; over the Whirlwind's (FLAME there) '%s', LIGHTNING over Strike's behind (VENOM there)
+regain	1	godot/assets/talents.json#trees.ranger.talents[1].text	On kill, regain a roll.
+regains	1	godot/assets/words/melds52.json#words.gravewarden.monsterText	Rises once on death, has a Barrier. Risen, regains a Barrier of 15% of maximum life every 3 seconds.
+reignites	2	godot/assets/words/melds52.json#words.rekindle.frontText	Converts attack damage to fire damage. Increased fire damage, applies Burn, attacks hit twice with reduced damage. When Burn ends, it reigni
+rekindle	1	godot/assets/words/melds52.json#words.rekindle.name	Rekindle
+rekindling	2	godot/assets/words/melds52.json#words.rekindle.front	Rekindling
+released	1	godot/assets/words/melds52.json#words.hydra.behindText	Attacks repeat. Releases Shards. After 0.6 seconds, Shards are released again.
+remaining	1	godot/scripts/heroes/warlock.gd:153	Every enemy within 6 tiles takes 80% damage, is knocked back 2.4 tiles and Staggered. Every burn on a Cursed or Burning enemy deals 150% of 
+rend	2	godot/scripts/unique_texts.gd:103	With Rend, one Cleave can make a whole room Bleed.
+repeat's	1	godot/assets/words/melds52.json#words.tempo.behindText	Attacks repeat. On hit, gain Frenzy. The repeat's hits also grant Frenzy. At 5 stacks of Frenzy, attacks repeat twice.
+repeating	2	godot/scripts/main.gd:9558	copies made, set to repeat %s: repeating %s
+replaces	1	godot/scripts/unique_texts.gd:102	Up to {gyre.most|n} spinning at once; a new throw replaces the oldest.
+required	1	godot/assets/voices/voices.json#quips.skill.contraption[0]	Some assembly required.
+reset	2	godot/assets/talents.json#trees.warrior.talents[4].text	On kill, reset the cooldown of Leaping Chop.
+resistances	1	godot/assets/loot/depth/11.json#2[11].lines[0]	+#% All Resistances
+resolute	1	godot/assets/talents.json#trees.warrior.talents[21].name	Resolute
+resonance	2	godot/assets/words/melds52.json#words.resonance.name	Resonance
+resonant	1	godot/assets/words/melds52.json#words.resonance.front	Resonant
+respite	2	godot/assets/words/melds52.json#words.respite.name	Respite
+rest	2	godot/scripts/city_more.gd:500	rest %d
+restless	1	godot/assets/words/melds52.json#words.poltergeist.about	Reaping and Splitting, melded. Restless spirits that throw things.
+resume	1	godot/scripts/minimap.gd:800	Resume
+revenant	1	godot/assets/words/melds52.json#words.revenants.front	Revenant
+revenants	2	godot/assets/words/melds52.json#words.revenants.name	Revenants
+reverb	2	godot/assets/words/melds52.json#words.reverb.name	Reverb
+reverberating	1	godot/assets/words/melds52.json#words.reverb.front	Reverberating
+revive	2	godot/scripts/ad_revive.gd:366	ReviveWard
+reward	2	godot/scripts/inventory.gd:3463	Within: a yellow pack of the cult's best. Reward: %d runedust, and gear.
+rewarded	2	godot/scripts/ad_revive.gd:540	A stand-in for Google's rewarded ad (checks only)
+rewind	2	godot/assets/words/melds52.json#words.rewind.name	Rewind
+rewinding	1	godot/assets/words/melds52.json#words.rewind.front	Rewinding
+ricochet	2	godot/assets/talents.json#trees.ranger.talents[12].name	Ricochet
+ride	2	godot/scripts/town_cage_ride.gd:93	CageRide
+rides	1	godot/scripts/unique_texts.gd:96	Your Golem rides Blast Jump with you and lands with a ground pound.
+rifts	1	godot/scripts/act1/check610.gd:198	in at the door: at the far end of the hall's hallway (%.1f, %.1f), the hall as it is drawn from in it; wave 1 coming up out of its rifts (%d
+rim	1	godot/scripts/main.gd:211	Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. Hardcore.
+rimeblood	2	godot/assets/words/melds52.json#words.rimeblood.name	Rimeblood
+rimeling	2	godot/assets/words/melds52.json#words.wintergrave.behindText	Leaves Frozen Ground. On kill, raise a Rimeling in place of a Spirit. Rimeling: Flings icicles for 90% of attack damage every 1.1 seconds an
+riot	2	godot/assets/words/melds52.json#words.riot.name	Riot
+rioting	1	godot/assets/words/melds52.json#words.riot.front	Rioting
+riposte	2	godot/assets/words/melds52.json#words.riposte.name	Riposte
+ripped	1	godot/assets/voices/voices.json#quips.skill.demonstep[0]	Ripped through.
+ripple	1	godot/assets/words/melds52.json#words.ripple.name	Ripple
+ripples	1	godot/assets/words/melds52.json#words.ripple.behind	of Ripples
+rippling	1	godot/assets/words/melds52.json#words.ripple.front	Rippling
+riptide	2	godot/assets/words/melds52.json#words.riptide.name	Riptide
+rites	2	godot/assets/talents.json#trees.warlock.talents[14].name	Last Rites
+roars	1	godot/scripts/act1/warchief.gd:258	%s roars, enraged
+rock	2	godot/scripts/main.gd:9705	his rock
+rockfall	1	godot/scripts/main.gd:9556	his rockfall
+rocks	1	godot/assets/voices/voices.json#quips.word.eruption[1]	Hot rocks.
+rod	2	godot/assets/talents.json#trees.tinkerer.talents[8].name	Lightning Rod
+roll's	1	godot/scripts/act1/check610.gd:249	walked to: +9 RUNEDUST, whirling into him (runedust %d), and the muster roll's page (%d of 3)
+rolling	1	godot/assets/words/words.json#skills.trap.desc	Roll up to 3.4 tiles. You cannot be hurt while rolling. Leaves a trap where you started that bursts when an enemy steps on the trap, hitting
+rooted	1	godot/scripts/hero.gd:2888	Rooted
+rope	1	godot/assets/words/melds52.json#words.gallows.about	Culling and Pulling, melded. Hauled up to the rope.
+ropes	1	godot/scripts/city_more.gd:37	The ropes are cut. The way on into the city is open.
+rots	1	godot/assets/words/melds52.json#words.bogborn.about	Reaping and Poison, melded. What rots, breeds.
+rotten	1	godot/assets/voices/voices.json#quips.word.blight[0]	Rotten luck.
+rounds	2	godot/scripts/act2/physician.gd:402	%s makes his rounds
+rules	1	godot/scripts/main.gd:10055	her gust shoved him %.2f tiles (from %.2f tiles before her: %.2f by her rules)
+runic	1	godot/scripts/hold_rings.gd:46	Runic Slam
+running	1	godot/scripts/talents.gd:222	Running Thrust
+rupture	2	godot/assets/hud/hud.json#words.rupture.name	Rupture
+rush	2	godot/assets/words/melds52.json#words.rush.name	Rush
+rushing	1	godot/assets/words/melds52.json#words.rush.front	Rushing
+safe	2	godot/assets/words/melds52.json#words.sanctuary.about	Guarding and Lasting, melded. A safe place that holds.
+sanctuary	2	godot/assets/words/melds52.json#words.sanctuary.name	Sanctuary
+sap	2	godot/assets/words/melds52.json#words.sap.name	Sap
+sapping	1	godot/assets/words/melds52.json#words.sap.front	Sapping
+save	2	godot/scripts/class_cards.gd:705	Unlock the %s. Yours to keep, on every save.
+saying	1	godot/assets/words/melds52.json#words.coven.about	Splitting and Hexing, melded. Many voices saying one curse.
+scald	1	godot/assets/hud/hud.json#words.scald.name	Scald
+scalding	1	godot/assets/words/words.json#words.scald.behind	of Scalding
+scales	1	godot/scripts/hold_rings.gd:156	Your hold becomes %s while this ring holds a word. Scales with %s.
+scatter	2	godot/assets/words/melds52.json#words.scatter.name	Scatter
+scattering	2	godot/assets/words/melds52.json#words.scatter.front	Scattering
+scatters	2	godot/assets/words/melds52.json#words.cluster.about	Twin and Volatile, melded. One blast scatters into more.
+scene	1	godot/scripts/act1/check610.gd:310	the Queen struck dead: \"%s\"; the eyrie's scene begun (%s)
+scissor	1	godot/assets/words/melds52.json#words.scissors.front	Scissor
+scissors	2	godot/assets/words/melds52.json#words.scissors.name	Scissors
+scraper	1	godot/scripts/boss_door.gd:43	The Scraper and the Quill
+scrapper's	1	godot/assets/loot/depth/11.json#1[43].name	Scrapper's Mitts
+scream	1	godot/scripts/doors.gd:52	Sing with me. Scream with me.
+screen's	1	godot/scripts/main.gd:3590	the gear screen's ATTACKS before the ring: %d slots, %d words; Strike shown %s, the Whirlwind %s, the Lunge %s (level %d: they open at 2 and
+sdamage	2	godot/scripts/inventory.gd:1143	%s %sdamage a hit. Holds %d.
+seared	1	godot/scripts/foe_words.gd:294	Seared shut
+searing	2	godot/scripts/foe_words.gd:286	Searing
+seconds'	1	godot/assets/words/melds52.json#words.soulstorm.frontText	Kills reduce cooldowns. Every 3rd use releases a Shockwave. The Shockwave carries out the souls of your last few seconds' kills, each hittin
+seeing	2	godot/assets/voices/voices.json#quips.word.twin[1]	Seeing double?
+seek	2	godot/assets/words/melds52.json#words.splitting2.frontText	On first hit, the attack splits into 4 copies that seek other enemies for 66% of attack damage.
+seeker	2	godot/assets/words/melds52.json#words.seeker.name	Seeker
+seeking	1	godot/assets/words/melds52.json#words.seeker.front	Seeking
+seeks	1	godot/assets/words/melds52.json#words.smite.about	Culling and Lightning, melded. A bolt that seeks the weak.
+sees	1	godot/assets/act1/quest610.json#text.featherAsk	The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and
+seismic	1	godot/assets/words/melds52.json#words.seismic.name	Seismic
+seizes	1	godot/assets/words/melds52.json#words.undying.frontText	Effects last longer, kills reduce cooldowns. Kills reduce cooldowns 50% more. Where an enemy dies, a hand seizes the nearest enemy a moment 
+select	1	godot/scripts/title.gd:606	Level select: choose a floor
+sell	1	godot/scripts/inventory.gd:4080	To sell a spare word of yours, click it and press SELL, or drag it here.
+sells	1	godot/scripts/inventory.gd:2741	Sells for %d gold
+sense	1	godot/assets/words/melds52.json#words.concussion.about	Volatile and Heavy, melded. A blast that knocks the sense out of what it hits.
+serum	1	godot/assets/talents.json#trees.tinkerer.talents[14].name	Growth Serum
+settles	2	godot/assets/words/melds52.json#words.hoarfrost.about	Hexing and Frost, melded. A cold that settles into the bones.
+sewers	2	godot/assets/act1/muster_quest.json#text.rollGiven	The mystic reads the roll: "Under all their names, a circle with none: the SILENT ORDER. They will not come through the gate. They will come
+shackling	1	godot/assets/words/melds52.json#words.shackle.front	Shackling
+shade	1	godot/assets/words/melds52.json#words.gravewarden.frontText	On use, gain Barrier. Kills reduce cooldowns. Each kill leaves a Shade circling you, up to 3. Each Shade blocks one hit.
+shaft's	1	godot/scripts/main.gd:211	Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. Hardcore.
+shake	1	godot/assets/voices/voices.json#quips.skill.vialtoss[0]	Shake well before use.
+shaker	1	godot/assets/voices/voices.json#quips.skill.quake[1]	Ground shaker.
+shall	1	godot/scripts/act3/gqueen.gd:47	None shall find thee, my Queen.
+shapes	1	godot/scripts/boss_shapes.gd:54	BossShapes
+shared	2	godot/scripts/inventory.gd:2619	It splits in two: its %d properties shared between it and a second like it, at random.
+sharply	1	godot/assets/words/melds52.json#words.backwash.behindText	Attacks repeat. Leaves a Vortex. After 0.7 seconds, Vortex pulls sharply again.
+shattering	1	godot/assets/words/words.json#words.shatter.behind	of Shattering
+sheaf	1	godot/assets/loot/gamble/10.json#[8][2][0].name	Frost Sheaf
+shellburst	2	godot/assets/words/melds52.json#words.shellburst.name	Shellburst
+sheltered	1	godot/assets/words/melds52.json#words.windward.about	Guarding and Swift, melded. Sheltered and quick.
+shielded	2	godot/scripts/monster.gd:1564	Shielded
+shieldwall	2	godot/assets/talents.json#trees.warrior.talents[16].name	Shieldwall
+shin	1	godot/assets/voices/voices.json#quips.skill.vkick[2]	Shin meets face.
+shiny	1	godot/assets/voices/voices.json#tags.lines.mystic[5]	Something shiny?
+shiver	1	godot/assets/hud/hud.json#words.shiver.name	Shiver
+shivering	1	godot/assets/words/words.json#words.shiver.front	Shivering
+shivers	1	godot/assets/words/words.json#words.shiver.behind	of Shivers
+shocking	1	godot/assets/voices/voices.json#quips.word.lightning[0]	Shocking.
+shocks	2	godot/scripts/words.gd:1452	Twin: lands with two shocks, each for %s.
+shoot	1	godot/assets/words/words.json#skills.shot.desc	Shoot an arrow at one enemy for 100% damage.
+shooting	1	godot/assets/talents.json#trees.ranger.talents[0].text	Shooting no longer slows you.
+should	2	godot/assets/voices/voices.json#quips.word.cauterize[0]	That should seal it.
+shout	1	godot/scripts/main.gd:9556	his shout
+shoved	1	godot/scripts/main.gd:10055	her gust shoved him %.2f tiles (from %.2f tiles before her: %.2f by her rules)
+shoves	1	godot/scripts/words.gd:1883	shoves enemies %s tiles back; one that is stopped by a wall or another is frozen.
+shown	2	godot/scripts/main.gd:3590	the gear screen's ATTACKS before the ring: %d slots, %d words; Strike shown %s, the Whirlwind %s, the Lunge %s (level %d: they open at 2 and
+shrapnel	1	godot/assets/talents.json#trees.tinkerer.talents[9].name	Shrapnel
+shutters	1	godot/scripts/city_more.gd:38	The shutters are thrown open. Lamps are lit behind them again.
+sic	1	godot/assets/voices/voices.json#quips.skill.rally[0]	Sic em.
+silence	2	godot/assets/act2/quest1620.json#text.birdAsk	The armourer: "The King had a clockwork songbird, the finest thing I ever saw made. They say it could sing over any silence. It's broken now
+siphon	1	godot/assets/hud/hud.json#words.siphon.name	Siphon
+siphoning	1	godot/assets/words/words.json#words.siphon.behind	of Siphoning
+sits	1	godot/scripts/act3/gqueen.gd:46	The king is dying. Something sits on his chest.
+six	2	godot/scripts/hold_rings.gd:55	Call a storm of runes up to 8 tiles away. Six runes fall within 2.6 tiles, each hitting enemies within 1.4 tiles for 200% damage. The last r
+size	2	godot/scripts/unique_texts.gd:110	Always have Guarding's shield, {roll.size|n}% of your maximum life. When broken, the shield returns after {roll.back|1} seconds without taki
+skate	1	godot/assets/words/melds52.json#redo.glide.frontText	Faster to use again; frost damage that chills, each chilled enemy it hits gives you a little speed, and after each use you skate, leaving a 
+skewer	2	godot/assets/words/melds52.json#words.skewer.name	Skewer
+skin	1	godot/assets/talents.json#trees.warrior.talents[15].name	Thick Skin
+skips	1	godot/assets/words/melds52.json#words.stutter.about	Stilling and Fleeting, melded. Time skips.
+skrrrrrrrrtch	1	godot/scripts/doors.gd:60	Skrrrrrrrrtch.
+skrrrrrrtch	1	godot/scripts/doors.gd:60	Klak. Klak. Skrrrrrrtch...
+sky	2	godot/scripts/main.gd:6381	; no arc at the hit (arc told %d: the bolt out of the sky on A%s); Shocked for a Shock's %s s (%.2f s left): each one's bolt %s (formula wha
+slain	1	godot/scripts/main.gd:10300	%d dungeon%s cleared, %d monsters slain
+slayer	1	godot/assets/talents.json#trees.warrior.talents[20].name	Giant Slayer
+sleep	2	godot/scripts/doors.gd:54	The siege is my dream. Sleep in it.
+sleet	2	godot/assets/words/melds52.json#words.sleet.name	Sleet
+sleeting	1	godot/assets/words/melds52.json#words.sleet.front	Sleeting
+slightest	1	godot/assets/words/melds52.json#words.hairtrigger.about	Volatile and Fleeting, melded. The slightest touch sets it off.
+slightning	2	godot/scripts/words.gd:1500	Lightning: %slightning damage.
+slither	1	godot/scripts/main.gd:9418	the chains slither down
+slumped	1	godot/scripts/cell_row.gd:400	the slumped one
+smells	1	godot/assets/voices/voices.json#quips.word.fumes[1]	Smells bad.
+smite	1	godot/assets/words/melds52.json#words.smite.name	Smite
+smiter	1	godot/assets/words/melds52.json#words.smite.behind	of the Smiter
+smiting	1	godot/assets/words/melds52.json#words.smite.front	Smiting
+smoked	1	godot/scripts/class_words.gd:275	Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks.
+smoking	2	godot/scripts/class_words.gd:275	Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks.
+smoulder	2	godot/assets/words/melds52.json#words.smoulder.name	Smoulder
+smouldering	2	godot/assets/words/melds52.json#words.smoulder.front	Smouldering
+snagging	1	godot/assets/words/melds52.json#words.snag.front	Snagging
+snake	2	godot/assets/talents.json#trees.ranger.talents[16].text	A Hawk, a Snake or a Wolf fights beside you. Pick one in town.
+snares	2	godot/assets/words/melds52.json#words.tangle.about	Surging and Binding, melded. A ring of snares.
+snipe	2	godot/assets/talents.json#trees.ranger.talents[18].name	Snipe
+snowed	1	godot/assets/voices/voices.json#quips.word.avalanche[0]	Snowed under.
+socket	2	godot/scripts/inventory.gd:820	No socket there
+soft	1	godot/scripts/look.gd:217	soft shadow
+softly	1	godot/assets/voices/voices.json#quips.weapon.staff[1]	Walk softly.
+sold	2	godot/scripts/loot.gd:3184	Sold %s: +%d gold
+soldier	2	godot/assets/act1/muster_quest.json#text.rollAsk	The mystic: "The cult writes every stronghold and every soldier into its muster roll, and each stronghold keeps a page. Their doors open onl
+solid	2	godot/scripts/main.gd:9473	its way on open after %.2f s (its film %.2f s), what it threw out solid: \"%s\"
+someone	1	godot/assets/voices/voices.json#arrival.mage[1]	Someone has been meddling down here.
+sometimes	2	godot/scripts/inventory.gd:4560	Pay, and take what comes: most often plain, sometimes better.
+soon	1	godot/assets/words/words.json#skills.smash.desc	Bring the maul down in front of you for 125% damage. Applies Stagger. A second Smash soon after stuns.
+sore	1	godot/assets/words/melds52.json#words.canker.monsterText	Effects last longer, deals poison damage over time. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 second
+sorry	1	godot/assets/voices/voices.json#quips.cls.tinkerer[2]	Oops. Not sorry.
+soulburst	2	godot/assets/words/melds52.json#words.soulburst.name	Soulburst
+soulstorm	2	godot/assets/words/melds52.json#words.soulstorm.name	Soulstorm
+source	1	godot/scripts/furnace.gd:134	Fire bars the way into the hall. Find its source.
+spanner	1	godot/assets/voices/voices.json#quips.weapon.wrench[0]	Spanner in the works.
+spears	2	godot/assets/words/melds52.json#words.spearwall.about	Piercing and Guarding, melded. A line of spears to stand behind.
+spearwall	2	godot/assets/words/melds52.json#words.spearwall.name	Spearwall
+spectral	1	godot/scripts/act3/princess.gd:533	%s calls up the spectral steed
+speechless	1	godot/assets/voices/voices.json#quips.word.lightning[2]	Struck speechless?
+speeds	2	godot/assets/words/melds52.json#words.glide.behindText	Leaves ice that slows enemies but speeds you up while you stand on it.
+spelled	1	godot/assets/voices/voices.json#quips.weapon.wand[2]	Spelled it out.
+spells	1	godot/assets/voices/voices.json#eyrie.tinkerer	That is no storm. That is a machine made of spells.
+spikes	2	godot/assets/words/melds52.json#words.rimeblood.about	Bleeding and Frost, melded. Blood that freezes into spikes.
+spills	2	godot/assets/loot/depth/11.json#0[136].price	Every hit you take spills #% of your gold.
+spins	1	godot/scripts/unique_texts.gd:102	Axe Throw stops at the end of its flight and spins for {gyre.secs|s} seconds, hitting every enemy around the axe, then falls.
+spits	2	godot/assets/words/melds52.json#words.bogborn.behindText	Leaves a Poison Cloud. On kill, raise a Blight Toad in place of a Spirit. Blight Toad: Spits for 80% of attack damage every 1.2 seconds and 
+splashes	1	godot/scripts/words.gd:1851	of the Expanse: each hit splashes %s of itself onto every enemy within %s tiles of what it hits.
+splashing	1	godot/scripts/words.gd:1929	a poisoned enemy killed bursts, splashing its poison on those around.
+splinter	1	godot/assets/words/melds52.json#words.splinter.name	Splinter
+splintering	1	godot/assets/words/melds52.json#words.splinter.front	Splintering
+splinters	1	godot/assets/words/melds52.json#words.splinter.behind	of Splinters
+spoiled	1	godot/assets/voices/voices.json#quips.word.blight[2]	Spoiled.
+spoils	1	godot/assets/voices/voices.json#quips.word.plundering[2]	Spoils.
+spoken	1	godot/assets/words/melds52.json#words.refrain.about	Hexing and Twin, melded. A curse spoken twice.
+spore	1	godot/assets/words/melds52.json#words.spore.name	Spore
+spores	1	godot/assets/words/melds52.json#words.spore.behind	of Spores
+spray	1	godot/assets/words/melds52.json#words.stinger.frontText	A weaker hit that poisons and goes on through, each enemy taking one more dose than the one before it; the sting stays in the last one as a 
+sprays	1	godot/assets/words/melds52.json#redo.bloodlust.frontText	More damage and a bigger hit that heals you for every enemy it hits; while you are at full life the healing becomes extra damage instead, an
+spreading	2	godot/assets/voices/voices.json#quips.word.wildfire[0]	Spreading fast.
+spree	2	godot/assets/words/melds52.json#words.spree.name	Spree
+springs	1	godot/assets/words/melds52.json#words.spearwall.frontText	Each use gives you a brief shield, stronger for every enemy it goes through, and a row of spears springs up across its line for a few second
+spun	1	godot/scripts/main.gd:7109	\"%s\" held until it ended of itself: %d turns in %.2f s (formula 8 in 2.4 s); its wait %.3f s (formula 3.5 less his cooldown recovery and S
+spur	2	godot/assets/loot/depth/10.json#4[36].name	Bitter Spur
+squeak	1	godot/scripts/doors.gd:59	Hear ye! Hear ye! ...Squeak!
+srd	1	godot/scripts/words.gd:1656	Surging: every %srd use releases a shockwave round you for %s of a hit.
+sssshhhh	1	godot/scripts/doors.gd:62	Sssshhhh.
+staccato	2	godot/assets/words/melds52.json#words.staccato.name	Staccato
+stage	1	godot/scripts/main.gd:9580	closed to %.1f (stage %d): the hero %s by it, inside after %s
+stagnant	1	godot/assets/words/melds52.json#words.stagnation.front	Stagnant
+stagnation	2	godot/assets/words/melds52.json#words.stagnation.name	Stagnation
+stairs'	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+stairwell	2	godot/scripts/stairs.gd:143	A stairwell opens in the floor. The way down.
+standstill	2	godot/assets/words/melds52.json#words.standstill.name	Standstill
+starburst	2	godot/assets/words/melds52.json#words.starburst.name	Starburst
+started	2	godot/scripts/unique_texts.gd:88	Warp again within {shortWay.secs|s} seconds to return to where you started.
+starter	1	godot/assets/talents.json#trees.brawler.talents[6].name	Fire Starter
+starts	2	godot/scripts/unique_texts.gd:106	Each Smash in a row deals {weight.more|%} more damage than the last. The {weight.every|th} lands as an Earthquake, and the count starts over
+stasis	2	godot/assets/words/melds52.json#words.stasis.name	Stasis
+statement	1	godot/assets/voices/voices.json#quips.skill.wave[2]	A sweeping statement.
+status	1	godot/scripts/admob_ads.gd:93	consent not given (status %d)
+steady	1	godot/assets/talents.json#trees.ranger.talents[14].name	Steady Aim
+steal	1	godot/assets/words/words.json#words.plundering.monsterText	On hit, steal 2% of your gold, up to 6. Drops the stolen gold on death.
+steals	1	godot/assets/act2/quest1115.json#text.jarAsk	The mystic: "Every voice in this city is gone, and I cannot hear a thing in it. The Silent Order bottles what it steals. Bring me one of the
+steed	1	godot/scripts/act3/princess.gd:533	%s calls up the spectral steed
+stepped	1	godot/scripts/main.gd:6821	; B, winding up a blow as it stepped on the cracks, is in \"%s\"
+sticky	1	godot/scripts/unique_texts.gd:94	Bombs stick to what they hit and burst a moment later, {sticky.wide|x%} wider.
+stiff	2	godot/assets/talents.json#trees.brawler.talents[0].name	Stiff Jab
+stillpoint	2	godot/assets/words/melds52.json#words.stillpoint.name	Stillpoint
+stinger	2	godot/assets/words/melds52.json#words.stinger.name	Stinger
+stings	1	godot/assets/words/melds52.json#words.hornet.about	Swift and Poison, melded. Quick stings that pile the venom on.
+stockade	2	godot/assets/words/melds52.json#words.stockade.name	Stockade
+stoke	1	godot/assets/talents.json#trees.brawler.talents[7].name	Stoke
+stolen	2	godot/scripts/ways.gd:431	 The stolen words fly home. High above, the gates of the High City swing shut.
+stone's	1	godot/assets/act1/quest610.json#text.piecesHereBosses	The Mist Wolf, the Troll Chieftain and the Hollow Stag carry the ward-stone's pieces.
+stool	2	godot/scripts/cell_row.gd:388	stool, kicked over
+store	1	godot/scripts/shop.gd:165	The App Store
+stormcaller	1	godot/assets/talents.json#trees.mage.talents[9].name	Stormcaller
+stormfront	2	godot/assets/words/melds52.json#words.stormfront.name	Stormfront
+stormglass	2	godot/assets/words/melds52.json#words.stormglass.name	Stormglass
+stormlance	2	godot/assets/words/melds52.json#words.stormlance.name	Stormlance
+storms	1	godot/assets/words/words.json#words.lightning.about	The word of storms.
+stormwake	2	godot/assets/words/melds52.json#words.stormwake.name	Stormwake
+stormwisp	2	godot/assets/words/melds52.json#words.stormwake.behindText	Leaves Shocked Ground. On kill, raise a Stormwisp in place of a Spirit. Stormwisp: Zaps for 70% of attack damage every 0.9 seconds, jumping 
+strands	1	godot/assets/words/melds52.json#words.web.about	Splitting and Binding, melded. Strands in every direction.
+strangler	2	godot/assets/words/melds52.json#words.strangler.name	Strangler
+strangling	1	godot/assets/words/melds52.json#words.strangler.front	Strangling
+streak	2	godot/scripts/unique_texts.gd:99	Each combo you finish gives {streak.each|%} more damage, up to {streak.most|%}.
+strip	2	godot/assets/words/melds52.json#words.witchpin.behindText	Leaves a Hex Circle. A Lance strikes along the attack's path. The Lance leaves a strip of Hex Circle along its path, and Binds enemies that 
+stroke	1	godot/assets/talents.json#trees.warrior.talents[23].name	Master Stroke
+strongbox	1	godot/scripts/diggers_breach.gd:509	strongbox y
+stutter	2	godot/assets/words/melds52.json#words.stutter.name	Stutter
+stuttering	1	godot/assets/words/melds52.json#words.stutter.front	Stuttering
+succession	1	godot/assets/words/melds52.json#words.mauler.monsterText	Holds you in place, faster at low life. While you cannot move, or on every 2nd hit, strikes you twice more in quick succession for 25% of at
+such	1	godot/scripts/talents.gd:588	No such talent
+sudden	2	godot/assets/words/melds52.json#words.coldsnap.about	Fleeting and Frost, melded. A sudden, biting cold.
+suits	1	godot/assets/voices/voices.json#quips.any[1]	Silence suits you.
+sump	2	godot/assets/words/melds52.json#words.sump.name	Sump
+sunder	1	godot/assets/hud/hud.json#words.sunder.name	Sunder
+sundered	2	godot/scripts/foe_words.gd:193	Sundered
+sundial	2	godot/assets/words/melds52.json#words.sundial.name	Sundial
+sunlight	1	godot/assets/words/melds52.json#words.sunspear.about	Piercing and Flame, melded. A spear of sunlight that sets the line ablaze.
+sunspear	2	godot/assets/words/melds52.json#words.sunspear.name	Sunspear
+surgeon's	1	godot/assets/words/melds52.json#words.lancet.about	Leech and Precise, melded. A surgeon's cut that feeds you.
+surges	1	godot/assets/words/melds52.json#words.crescendo.behindText	On hit, gain Frenzy. On dodge, release a Surge. At 5 stacks of Frenzy, each dodge releases 2 Surges.
+surprise	1	godot/assets/voices/voices.json#quips.skill.warp[0]	Surprise.
+survive	1	godot/assets/act2/quest1115.json#text.jarGiven	The mystic uncorks the jar. The Crier: "They bind our words into a book in the library. The Censor strikes out every page but those written 
+swap	1	godot/scripts/talents.gd:625	Take another to swap
+swarming	1	godot/assets/words/melds52.json#words.swarm.front	Swarming
+swath	1	godot/assets/words/melds52.json#words.broadspear.about	Piercing and Vast, melded. A swath, not a line.
+sweep	2	godot/scripts/heroes/warlock.gd:151	Sweep both claws through every enemy in a wide arc up to 2.6 tiles in front of you for 170% damage. Enemies hit are Cursed and take 50% of t
+sweeping	2	godot/assets/talents.json#trees.warrior.talents[7].name	Sweeping Cut
+sweeps	1	godot/assets/words/melds52.json#words.eternity.behindText	Effects last longer. Leaves a Time Bubble. Time Bubble lasts 100% longer. A clock hand sweeps around it, and enemies it passes cannot act fo
+swell	2	godot/assets/voices/voices.json#quips.word.surging[2]	Swell.
+swells	1	godot/assets/words/melds52.json#words.stinger.frontText	A weaker hit that poisons and goes on through, each enemy taking one more dose than the one before it; the sting stays in the last one as a 
+swept	1	godot/assets/voices/voices.json#quips.skill.wave[0]	Swept away.
+swift's	2	godot/scripts/main.gd:7109	\"%s\" held until it ended of itself: %d turns in %.2f s (formula 8 in 2.4 s); its wait %.3f s (formula 3.5 less his cooldown recovery and S
+swinging	1	godot/scripts/unique_texts.gd:106	The count drains when you stop swinging.
+swipe	1	godot/scripts/minimap.gd:726	swipe + hold
+swords	1	godot/assets/act2/quest1620.json#text.captainSpeaks	The knight-captain drinks his voice back: "Stand down!" His knights lower their swords. "The King's armoury is yours. Take this."
+swung	1	godot/scripts/main.gd:7059	\"%s\" swung away from the pack and met nothing (hit told %d)
+tab	1	godot/scripts/minimap.gd:53	Tab
+tablet	1	godot/scripts/shards.gd:108	A Tablet Shard. %d of 4 (kept with the stash).
+tail	1	godot/scripts/unique_texts.gd:127	Gain {tail.per|1} dodge for each 1% of movement speed.
+tailwind	2	godot/assets/words/melds52.json#words.tailwind.name	Tailwind
+talent	2	godot/scripts/companions.gd:102	Take its talent first
+talents	1	godot/scripts/talents.gd:556	!Undo the %s's talents first
+talisman	2	godot/assets/words/melds52.json#words.talisman.name	Talisman
+talk	1	godot/scripts/guide.gd:407	Talk to the WORDSMITH
+talons	1	godot/scripts/unique_texts.gd:65	On critical hit, a bird dives on the nearest enemy for {talons.share|%} of attack damage.
+tangle	2	godot/assets/words/melds52.json#words.tangle.name	Tangle
+tangling	1	godot/assets/words/melds52.json#words.tangle.front	Tangling
+tapped	1	godot/assets/voices/voices.json#quips.boss[4]	Tapped out.
+taste	1	godot/assets/voices/voices.json#eyrie.warlock	Their dome. I can taste its magic from here.
+teacher's	1	godot/assets/voices/voices.json#quips.skill.familiar[0]	Teacher's pet.
+teeth	1	godot/assets/voices/voices.json#calls.ratking.ratking:unknot	A hundred teeth!
+teleport	1	godot/assets/words/words.json#skills.warp.desc	Teleport to a spot up to 6 tiles away, hitting enemies within 1.6 tiles of where you appear for 50% damage.
+temper	1	godot/scripts/unique_texts.gd:117	When hit, gain {temper.each|%} more armour for {temper.secs|s} seconds. Stacks up to {temper.most|n} times.
+tempest	2	godot/assets/words/melds52.json#words.tempest.name	Tempest
+tempo	2	godot/assets/words/melds52.json#words.tempo.name	Tempo
+tent	1	godot/assets/act1/quest610.json#marks.where.mystic	She keeps the tent by the stash.
+tentacle	1	godot/scripts/unique_texts.gd:57	Every {arm.every|s} seconds, a tentacle slams the enemy you are fighting for {arm.share|%} of attack damage and Stuns it.
+terms	1	godot/assets/voices/voices.json#quips.weapon.tome[1]	Terms and conditions apply.
+terrible	1	godot/assets/talents.json#trees.warlock.talents[1].name	Terrible Roar
+tests	1	godot/assets/voices/voices.json#calls.physician.physician:draw	A little blood, for the tests.
+tethered	1	godot/assets/words/melds52.json#words.tether.front	Tethered
+thanks	2	godot/scripts/doors.gd:48	The cult thanks you for the flesh.
+thee	1	godot/scripts/act3/gqueen.gd:47	None shall find thee, my Queen.
+these	2	godot/scripts/inventory.gd:3466	Within: %d waves of the floor's creatures and the cult, every one bearing these words. Reward: %d runedust, gear and gold.
+thick	2	godot/assets/talents.json#trees.warrior.talents[15].name	Thick Skin
+thickens	1	godot/assets/words/melds52.json#words.miasma.about	Vast and Poison, melded. A haze that thickens as it spreads.
+thicker	1	godot/assets/words/melds52.json#words.shieldwall.about	Frenzied and Guarding, melded. The harder you fight, the thicker the wall.
+thicket	2	godot/assets/words/melds52.json#words.bramble.about	Bleeding and Vast, melded. A whole thicket of thorns.
+thief	1	godot/scripts/key_gate.gd:49	Far enough, thief.
+thin	1	godot/assets/words/melds52.json#words.dart.about	Piercing and Swift, melded. Quick, thin and through.
+thinned	1	godot/assets/voices/voices.json#quips.word.culling[1]	Thinned out.
+thorned	1	godot/assets/words/melds52.json#words.strangler.about	Binding and Poison, melded. Thorned vines that hold and sting.
+thornshield	2	godot/assets/words/melds52.json#words.thornshield.name	Thornshield
+thornspray	2	godot/assets/words/melds52.json#words.thornspray.name	Thornspray
+thrall	2	godot/assets/words/melds52.json#words.thrall.name	Thrall
+threw	1	godot/scripts/main.gd:9473	its way on open after %.2f s (its film %.2f s), what it threw out solid: \"%s\"
+throne	1	godot/assets/act2/quest1620.json#text.birdBanner	Pick up the King's broken songbird before the throne.
+throwing	2	godot/assets/words/melds52.json#redo.bedrock.frontText	Slower, hits much harder, and its stun lasts half again as long; the blow drives what it stuns into the ground, and a ring of rock bursts up
+thrust	2	godot/scripts/talents.gd:222	Running Thrust
+thumb	2	godot/scripts/guide.gd:651	Put your thumb down anywhere on the left and push.
+thunderstruck	1	godot/assets/voices/voices.json#quips.word.thunder[1]	Thunderstruck.
+ticks	1	godot/scripts/act1/check610.gd:393	%s struck dead: a piece of the ward-stone where it fell (%s); the line's ticks %s
+tide	1	godot/scripts/unique_texts.gd:85	Wave returns to you, passing through every enemy again for {tide.share|%} damage.
+tie	1	godot/scripts/city_gate.gd:408	the first tie cut
+tied	2	godot/assets/voices/voices.json#quips.word.binding[1]	Tied up.
+tight	1	godot/assets/words/melds52.json#words.lasso.about	Binding and Swift, melded. Thrown fast, pulled tight.
+tightened	1	godot/assets/voices/voices.json#quips.weapon.wrench[1]	Tightened up.
+tighter	1	godot/assets/words/melds52.json#words.noose.about	Culling and Binding, melded. The tighter it holds, the weaker they get.
+tile's	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+timber	1	godot/assets/voices/voices.json#quips.skill.chop[0]	Timber.
+time's	1	godot/assets/voices/voices.json#quips.word.surging[1]	Third time's the charm.
+timebomb	2	godot/assets/words/melds52.json#words.timebomb.name	Timebomb
+timeslip	2	godot/assets/words/melds52.json#words.timeslip.name	Timeslip
+tin	1	godot/assets/loot/depth/2.json#4[24].name	The Tin Band
+tinkerer	2	godot/scripts/inventory.gd:117	Tinkerer
+tint	1	godot/scripts/fx_figures.gd:343	StateTint
+tire	1	godot/scripts/doors.gd:50	Stone does not tire.
+tiresome	1	godot/assets/voices/voices.json#cavein.mage	How tiresome. Another way out, then.
+toad	2	godot/assets/words/melds52.json#words.bogborn.behindText	Leaves a Poison Cloud. On kill, raise a Blight Toad in place of a Spirit. Blight Toad: Spits for 80% of attack damage every 1.2 seconds and 
+today	1	godot/assets/voices/voices.json#quips.word.guarding[0]	Not today.
+tolls	2	godot/assets/words/melds52.json#words.deathknell.about	Culling and Surging, melded. The bell tolls for the weak.
+tomb	1	godot/assets/hud/hud.json#floor_cards.floor1.name	The Warden's Tomb
+tombstone	2	godot/assets/words/melds52.json#words.tombstone.name	Tombstone
+tongue	1	godot/assets/act2/quest1115.json#text.clapperAsk	The armourer: "The Silent Order tore the clappers out of every bell in the city. A bell with no tongue. If you ever get one ringing again, b
+tonight	1	godot/assets/voices/voices.json#calls.prince.prince:masks	Who am I tonight?
+tools	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+tops	1	godot/scripts/words.gd:1599	Guarding: each use tops up your barrier by %s of your life (with no barrier, it holds that much for %s s).
+tore	2	godot/scripts/main.gd:10030	tore free at %.0f%% of its life: free %s
+torpid	1	godot/assets/words/melds52.json#words.torpor.front	Torpid
+torpor	2	godot/assets/words/melds52.json#words.torpor.name	Torpor
+tortoise	2	godot/assets/talents.json#trees.ranger.talents[15].text	A Bat, a Fox or a Tortoise fights beside you. Pick one in town.
+touching	1	godot/assets/words/melds52.json#words.constellation.monsterText	Splits on death, slows your cooldowns. The split monsters carry Stilling. On splitting, leaves 3 still points for 3 seconds: touching one sl
+toughest	1	godot/assets/words/melds52.json#words.pinpoint.frontText	Increased damage, reduced AOE, splits into 3 copies. All 3 copies fly at the toughest nearby enemy.
+tower	2	godot/assets/act2/quest1620.json#text.birdMendedTower	The armourer winds the songbird, and it sings. "That song will open any door." He gives you {w}. The waypoint will take you up to the Quiet 
+town's	1	godot/assets/town/stairs_blocked.json#what	The town's stairs blocked: the stairwell in the hall's floor, filled with the fallen stone (tools/godot_town_stairs_blocked.py). Picture pix
+toxic	2	godot/scripts/words.gd:1909	an enemy both burning and poisoned gives off a toxic cloud.
+tracks	1	godot/assets/voices/voices.json#arrival.ranger[0]	Fresh tracks. Something hunts here.
+transfusing	1	godot/assets/words/melds52.json#words.transfusion.front	Transfusing
+transfusion	2	godot/assets/words/melds52.json#words.transfusion.name	Transfusion
+trapped	1	godot/assets/voices/voices.json#cavein.warlock	Trapped. Down it is, then.
+treasure	1	godot/scripts/main.gd:4023	floor 3: an ordinary monster leaves a word %s times in 1000 and a chest %s in 100 (the first of a treasure vault %s), x%s here; made certain
+tremor	2	godot/assets/words/melds52.json#words.tremor.name	Tremor
+trident	2	godot/assets/words/melds52.json#words.trident.name	Trident
+tried	2	godot/scripts/main.gd:3831	his first word set and not yet tried: the armourer has no task yet ('%s')
+tripwire	2	godot/assets/words/melds52.json#words.tripwire.name	Tripwire
+trouble	1	godot/assets/act2/quest1115.json#text.clapperGiven	The armourer hangs the clapper in the camp's bell, and it rings. "For your trouble. Take your pick of the three."
+truly	2	godot/assets/act1/muster_quest.json#text.rollAsk	The mystic: "The cult writes every stronghold and every soldier into its muster roll, and each stronghold keeps a page. Their doors open onl
+trying	2	godot/scripts/inventory.gd:3571	Two runes and runedust go in; one rune comes out. Two different runes make a melded rune, found by trying. Two of the same make that rune a 
+tsunami	2	godot/assets/words/melds52.json#words.tsunami.name	Tsunami
+tumble	1	godot/scripts/talents.gd:224	Tumble Shot
+tuning	2	godot/scripts/boss_list.gd:124	 TUNED: his newest tuning, not in the game yet.
+turning	1	godot/scripts/main.gd:9373	it hangs over the floor, turning to and fro, \"Meldstone\" over it; not yet taken
+tut	2	godot/assets/voices/voices.json#quips.cls.mage[3]	Tut, tut.
+twelve	2	godot/scripts/act1/check610.gd:455	twelve blows at another's foot: \"%s\"
+twin's	1	godot/assets/words/melds52.json#words.onslaught.about	Twin and Power, melded. Twin's second blow, made heavy.
+twist	1	godot/assets/words/melds52.json#tune.about	The numbers of each meld's twist (melds52.gd): in front, behind, and on a monster that carries it (foe).
+type	2	godot/scripts/unique_texts.gd:108	All damage is fire damage. Deals no other type of damage.
+unbar	1	godot/scripts/loot.gd:2817	The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will
+unbowed	1	godot/scripts/unique_texts.gd:116	No hit can take more than {unbowed.most|%} of your maximum life.
+unbreakable	2	godot/scripts/hero.gd:2840	Unbreakable
+uncorks	1	godot/assets/act2/quest1115.json#text.jarGiven	The mystic uncorks the jar. The Crier: "They bind our words into a book in the library. The Censor strikes out every page but those written 
+underlined	1	godot/assets/voices/voices.json#quips.skill.beam[0]	Underlined.
+undertow	2	godot/assets/words/melds52.json#words.undertow.name	Undertow
+undiscovered	2	godot/scripts/inventory.gd:4124	Undiscovered.
+undo	2	godot/scripts/talents.gd:556	!Undo the %s's talents first
+unfinished	1	godot/scripts/boss_door.gd:41	The Unfinished
+unhurt	1	godot/assets/words/melds52.json#words.ambush.frontText	Increased damage, reduced AOE, effects are shorter, Buffs are stronger. The first hit on an unhurt enemy is a critical hit and applies Stagg
+unlearn	1	godot/scripts/inventory.gd:889	Unlearn to change
+unlock	2	godot/scripts/class_cards.gd:705	Unlock the %s. Yours to keep, on every save.
+update	2	godot/scripts/main.gd:8900	with nothing to show and %d monsters on the floor: update %.3f ms, drawing %.3f ms a frame
+updated	1	godot/scripts/main.gd:1216	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then E
+upheaval	2	godot/assets/words/melds52.json#words.upheaval.name	Upheaval
+useful	2	godot/scripts/fleshmancer.gd:119	Burn, and be useful.
+vanish	1	godot/scripts/talents.gd:227	Your roll becomes a Blink: vanish and appear 3.5 tiles away at once. Nothing can hurt you for a moment after.
+vanished	1	godot/assets/voices/voices.json#quips.skill.smokestep[0]	Vanished.
+vault's	1	godot/scripts/main.gd:4023	floor 3: an ordinary monster leaves a word %s times in 1000 and a chest %s in 100 (the first of a treasure vault %s), x%s here; made certain
+vellum	1	godot/scripts/city_gate.gd:70	The Order's banner is down. Vellum flies its own colours.
+vellum's	1	godot/scripts/main.gd:9488	home: in through the city gate into the camp inside Vellum's gate, at its mouth (%.1f, %.1f), his town from now on (way depth %d): \"%s\"
+veteran	1	godot/scripts/inventory.gd:117	Veteran
+vial	1	godot/assets/hud/hud.json#skillInfo.vialtoss.name	Vial Toss
+vials	1	godot/assets/talents.json#trees.tinkerer.talents[2].name	Cluster Vials
+vines	1	godot/assets/words/melds52.json#words.strangler.about	Binding and Poison, melded. Thorned vines that hold and sting.
+vulture	2	godot/scripts/guide.gd:113	Defeat the Queen vulture.
+waited	1	godot/scripts/main.gd:7221	\"%s\" twice on %s (waited %.1f s for him to fight): took %d (formula 2 x %d); chilled %.3f for %.2f s (formula %.3f, 2.5 s), so he walks at
+wakes	1	godot/scripts/main.gd:9461	%s struck dead: the way on wakes (%s)
+waking	1	godot/scripts/main.gd:9996	NOT waking
+walkable	1	godot/scripts/main.gd:9300	its way on %s after %.2f s: \"%s\"; its way in (%.1f, %.1f) walkable (%s)
+warded	1	godot/scripts/main.gd:8334	; the %s 2 tiles from it takes %.0f of a blow of 10 (warded)
+warden	1	godot/scripts/boss_door.gd:39	The Warden
+warden's	2	godot/scripts/uniques.gd:778	The seal opens to the Warden's keys.
+warlock	2	godot/scripts/inventory.gd:117	Warlock
+warming	1	godot/assets/voices/voices.json#quips.word.fire[0]	I'm just warming up.
+warmth	1	godot/assets/words/melds52.json#words.coldblood.about	Leech and Frost, melded. Drinking the warmth out of what it freezes.
+warning	2	godot/assets/words/melds52.json#words.haymaker.about	Fleeting and Power, melded. A hard blow with no warning.
+warped	1	godot/scripts/boss_door.gd:49	The Warped Wordsmith
+washes	1	godot/assets/words/melds52.json#words.bloodtide.about	Leech and Vast, melded. The healing washes over everyone.
+watched	2	godot/scripts/main.gd:6452	; SHOCKED GROUND: %s stood in it: each Shocked, its bolt %d (formula Lightning in front's share of the hit, %.2f), no strike of the storm; %
+ways	1	godot/assets/words/melds52.json#words.ricochet.about	Surging and Splitting, melded. The wave throws your blow out three ways.
+weakness	1	godot/assets/words/melds52.json#words.bloodcurse.about	Hexing and Leech, melded. Their weakness feeds you.
+weapons	1	godot/assets/talents.json#trees.warrior.shape	his weapons and his iron, side by side
+wear	1	godot/assets/words/melds52.json#words.canker.about	Lasting and Poison, melded. A poison that won't wear off.
+weather	1	godot/assets/voices/voices.json#quips.word.hailstorm[0]	Bad weather.
+web	2	godot/assets/words/melds52.json#words.web.name	Web
+webbed	1	godot/assets/words/melds52.json#words.web.front	Webbed
+weeks	1	godot/assets/act1/quest610.json#text.featherAsk	The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and
+were	2	godot/scripts/main.gd:6694	; over it A B C were bitten %d %d %d times for %d %d %d (formula 6 x %d), then out: A burn_t %.2f
+what's	2	godot/assets/act2/quest1115.json#text.clapperAsk	The armourer: "The Silent Order tore the clappers out of every bell in the city. A bell with no tongue. If you ever get one ringing again, b
+wheee	1	godot/assets/voices/voices.json#quips.skill.blastjump[0]	Wheee!
+wherever	2	godot/assets/words/melds52.json#words.bodkin.behindText	On hit, apply Mark. A Lance strikes along the attack's path. The Lance strikes the Marked enemy wherever it stands, as the Marked hit.
+whipcrack	2	godot/assets/words/melds52.json#words.whipcrack.name	Whipcrack
+whiplash	2	godot/assets/words/melds52.json#words.whiplash.name	Whiplash
+whirling	1	godot/scripts/act1/check610.gd:249	walked to: +9 RUNEDUST, whirling into him (runedust %d), and the muster roll's page (%d of 3)
+whirlpool	2	godot/assets/words/melds52.json#words.whirlpool.name	Whirlpool
+whirlwind's	2	godot/scripts/main.gd:3711	the word held over that slot: read (%s), refused '%s'; over the Whirlwind's (FLAME there) '%s', LIGHTNING over Strike's behind (VENOM there)
+whispered	1	godot/assets/words/melds52.json#words.whisper.front	Whispered
+whispers	1	godot/assets/words/melds52.json#words.whisper.behind	of Whispers
+whiteout	2	godot/assets/words/melds52.json#words.whiteout.name	Whiteout
+who's	2	godot/scripts/doors.gd:59	Who's there? Who's there? Who's there?
+why	1	godot/assets/act1/quest610.json#text.featherAsk	The mystic: "No word has come up from the town below in weeks, and the stars will not say why. The Queen vulture nests on the Ledge Road and
+wild	2	godot/assets/talents.json#trees.ranger.talents[15].name	Wild Companion
+wilder	2	godot/assets/words/melds52.json#words.rampage.about	Frenzied and Vast, melded. The wilder it gets, the more it catches.
+wildfire	2	godot/assets/hud/hud.json#words.wildfire.name	Wildfire
+win	1	godot/scripts/boss_list.gd:122	Fight any boss with a strong hero of your class. You can fall here. Win or fall, you come back here. Nothing is saved.
+windcutter	1	godot/scripts/unique_texts.gd:77	Every {windcutter.every|th} Strike in a row sends a blade of wind ahead that pierces every enemy in its line, for {windcutter.share|%} of th
+winding	2	godot/scripts/main.gd:6739	; A stunned %.2f s (formula %.1f), told %.2f; the blow it was winding up broken off: it is in \"%s\"; %.3f blows a second (his weapon's %.3f
+windrunner	1	godot/assets/talents.json#trees.ranger.talents[1].name	Windrunner
+windward	2	godot/assets/words/melds52.json#words.windward.name	Windward
+wintergrave	2	godot/assets/words/melds52.json#words.wintergrave.name	Wintergrave
+wipe	2	godot/scripts/guide.gd:122	Wipe away the Censor's ink.
+wise	1	godot/assets/voices/voices.json#tags.lines.wordsmith[4]	Words to the wise.
+witchknot	2	godot/assets/words/melds52.json#words.witchknot.name	Witchknot
+witchpin	2	godot/assets/words/melds52.json#words.witchpin.name	Witchpin
+withered	1	godot/assets/voices/voices.json#quips.word.blight[1]	Withered.
+withering	1	godot/assets/talents.json#trees.warlock.talents[9].name	Withering
+withers	1	godot/assets/words/melds52.json#redo.blight.frontText	The hit is not weakened, and poison bites harder the lower the enemy's life; an enemy that dies poisoned withers away into a patch of black 
+woke	1	godot/scripts/main.gd:3879	floor 1, the chances of a word made certain: a monster that carries one struck dead and a chest opened: words lying %s (none falls on floor 
+woken	1	godot/scripts/main.gd:9528	met and woken (%s), his line said, fighting after %.1f s more
+wolf's	1	godot/scripts/act1/check610.gd:375	the Mist Wolf's glade
+wolves	1	godot/scripts/act1/stag.gd:347	%s bellows: wolves answer from the fog
+worn	1	godot/scripts/main.gd:6917	, the poison worn off them 2 s after the cloud
+worse	1	godot/assets/voices/voices.json#quips.skill.whirlwind[1]	A turn for the worse.
+worth	2	godot/assets/act2/quest1620.json#text.courtAsk	The stranger: "Royal cards, eh? Bring me one of each. Princess, Prince, Queen and King. A whole court is worth more than any hand."
+wounds	1	godot/scripts/act2/scraper.gd:279	%s comes to write over %s's wounds
+wraithspear	2	godot/assets/words/melds52.json#words.wraithspear.name	Wraithspear
+wraithstep	2	godot/assets/words/melds52.json#words.wraithstep.name	Wraithstep
+wrapped	1	godot/assets/voices/voices.json#quips.weapon.wraps[0]	Wrapped up.
+wrist	1	godot/assets/voices/voices.json#quips.weapon.wand[1]	A flick of the wrist.
+write	1	godot/scripts/act2/scraper.gd:279	%s comes to write over %s's wounds
+writes	2	godot/scripts/act1/check610.gd:114	The mystic: \"The cult writes
+writing	2	godot/scripts/act2/quill.gd:272	%s is struck from its writing
+written	1	godot/assets/act2/quest1115.json#text.jarGiven	The mystic uncorks the jar. The Crier: "They bind our words into a book in the library. The Censor strikes out every page but those written 
+xoooo	2	godot/assets/talents.json#words.scald.rows[4]	XooooX
+xooooo	1	godot/assets/words/melds52.json#glyph.shieldwall[1]	XoooooX
+yank	1	godot/assets/words/melds52.json#words.whiplash.about	Pulling and Fleeting, melded. A sudden, sharp yank.
+yard	1	godot/assets/hud/hud.json#floor_cards.floor2.name	The Headsman's Yard
+yellow	2	godot/scripts/inventory.gd:3463	Within: a yellow pack of the cult's best. Reward: %d runedust, and gear.
+yet'	1	godot/scripts/main.gd:9979	'Not yet'
+young	1	godot/scripts/act1/stag.gd:74	young pine
+yourself	2	godot/assets/talents.json#trees.mage.talents[18].text	TAP yourself: an Aura within 3.2 tiles for 6 seconds. 10 second cooldown. Pick one. Fire: enemies take 30% of attack damage as fire damage p
+zone	1	godot/scripts/main.gd:7112	%d patches, lain %.2f s, zone told %d

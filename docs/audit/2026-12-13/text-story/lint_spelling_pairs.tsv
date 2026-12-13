@@ -1,0 +1,15 @@
+british	n	american	n	british_forms	american_forms	where_the_fewer
+armour	130	armor	0	ARMOUR; ARMOURER; Armour; Armourer; armour; armourer; armoury		
+colour	3	color	0	colour; colours		
+centre	1	center	10	centre	center	godot/assets/voices/voices.json#quips.word.precise[1]
+defence	1	defense	0	DEFENCE		
+smoulder	4	smolder	0	Smoulder; Smouldering; smouldering		
+levelled	1	leveled	0	levelled		
+ise	33	ize	3	PRECISE; Precise; Surprise; Tortoise	CAUTERIZING; Cauterize; Cauterizing	godot/assets/hud/hud.json#words.cauterize.front | godot/assets/hud/hud.json#words.cauterize.name | godot/assets/words/words.json#words.cauterize.front
+practise	0	practice	3		PRACTICE; Practice	
+towards	0	toward	23		toward	
+amongst	0	among	2		among	
+whilst	0	while	183		While; while	
+burnt	0	burned	21		BURNED; Burned; burned	
+spelt	0	spelled	1		Spelled	
+axe	12	ax	0	AXE; Axe; Axes; axe; axes		

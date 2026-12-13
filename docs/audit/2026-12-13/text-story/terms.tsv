@@ -1,0 +1,73 @@
+term	cards using it	defined on (Term: ...)	sample of cards using it
+Might	23	word:power, word:power2	word:power, word:avalanche, word:sunder, word:power2, meld:onslaught, meld:bloodlust, meld:duelist, meld:bulwark
+Frenzy	29	word:frenzied, meld:frenzied2	word:frenzied, word:fervor, meld:fever, meld:whiteout, meld:overcharge, meld:blur, meld:juggernaut, meld:tempo
+Barrier	39	NOWHERE	word:guarding, word:rimeward, meld:bulwark, meld:hemlock, meld:cinderward, meld:static, meld:windward, meld:fortress
+Stagger	31	word:heavy	word:heavy, word:sunder, meld:aftershock, meld:marrow, meld:concussion, meld:pressurepoint, meld:juggernaut, meld:fortress
+Staggered	18	NOWHERE	word:heavy, word:sunder, meld:marrow, meld:pressurepoint, meld:fortress, meld:charge, meld:mire, meld:anvil
+Chill	31	word:frost, word:frost2	word:frost, word:avalanche, word:scald, word:hailstorm, word:frostbite, word:shatter, word:shiver, word:rimeward
+Chilled	20	NOWHERE	word:frost, word:avalanche, word:scald, word:hailstorm, word:frostbite, word:frost2, meld:coldblood, meld:coldsnap
+Freeze	8	word:frost, word:frost2	word:frost, word:shiver, word:frost2, meld:flashfreeze, meld:whiteout, meld:permafrost, meld:frostlock, meld:blizzard
+Frozen	30	NOWHERE	word:frost, word:avalanche, word:scald, word:hailstorm, word:frostbite, word:shatter, word:shiver, word:rimeward
+Burn	38	word:fire, word:fire2	word:fire, word:eruption, word:scald, word:wildfire, word:fumes, word:powderkeg, word:cauterize, word:fervor
+Burned	6	NOWHERE	word:fire, meld:cinderward, meld:anvil, meld:firewhirl, meld:brimstone, talent:mage:fuel
+Burning	34	NOWHERE	word:fire, word:scald, word:wildfire, word:fumes, word:powderkeg, word:cauterize, word:fervor, meld:rekindle
+Poison	31	word:poison, word:poison2	word:poison, word:fumes, word:frostbite, word:contagion, word:rupture, word:siphon, word:poison2, meld:viper
+Poisoned	17	NOWHERE	word:blight, word:frostbite, word:rupture, word:siphon, meld:fever, meld:hemlock, meld:canker, meld:mire
+Shock	31	word:lightning, word:lightning2	word:lightning, word:wildfire, word:hailstorm, word:contagion, word:chainreaction, word:forking, word:lightning2, meld:conduit
+Shocked	29	NOWHERE	word:lightning, word:wildfire, word:hailstorm, word:contagion, word:chainreaction, word:forking, word:lightning2, meld:conduit
+Hex	26	word:hexing, meld:hexing2	word:hexing, meld:doom, meld:plague, meld:hoarfrost, meld:brimstone, meld:jinx, meld:whisper, meld:beckon
+Hexed	21	NOWHERE	meld:doom, meld:plague, meld:brimstone, meld:whisper, meld:beckon, meld:coven, meld:torpor, meld:witchknot
+Mark	53	word:precise, meld:precise2	word:precise, word:culling, word:shiver, meld:duelist, meld:needle, meld:brand, meld:seeker, meld:quickdraw
+Marked	23	NOWHERE	word:precise, meld:duelist, meld:needle, meld:brand, meld:seeker, meld:quickdraw, meld:pressurepoint, meld:doubletap
+Still	26	word:stilling, meld:stilling2	word:stilling, meld:stasis, meld:stagnation, meld:frostlock, meld:slowburn, meld:stormglass, meld:timeslip, meld:horizon
+Stilled	21	NOWHERE	meld:stasis, meld:stagnation, meld:frostlock, meld:slowburn, meld:stormglass, meld:timeslip, meld:horizon, meld:constellation
+Bind	27	word:binding, meld:binding2	word:binding, meld:duelist, meld:shackle, meld:strangler, meld:icebound, meld:firetrap, meld:tether, meld:lasso
+Bound	22	NOWHERE	word:binding, meld:shackle, meld:strangler, meld:icebound, meld:firetrap, meld:tether, meld:lasso, meld:beckon
+Bleed	27	word:bleeding, meld:bleeding2	word:bleeding, meld:lancet, meld:gore, meld:rimeblood, meld:bloodboil, meld:galvanic, meld:lacerate, meld:fangs
+Bleeding	12	NOWHERE	word:bleeding, meld:rimeblood, meld:bloodboil, meld:lacerate, meld:bloodfeast, meld:bloodburst, meld:bloodrage, meld:papercut
+Smoke	28	classword:smoking	classword:smoking, classmeld:blackjack, classmeld:chokedamp, classmeld:rimefog, classmeld:cinderhaze, classmeld:thunderhead, classmeld:slipstream, classmeld:smokestack
+Smoked	22	NOWHERE	classmeld:blackjack, classmeld:chokedamp, classmeld:rimefog, classmeld:cinderhaze, classmeld:thunderhead, classmeld:slipstream, classmeld:smokestack, classmeld:smother
+Blinded	14	NOWHERE	classmeld:blackjack, classmeld:chokedamp, classmeld:rimefog, classmeld:cinderhaze, classmeld:smokestack, classmeld:mirage, classmeld:smother, classmeld:flashpowder
+Blind	7	NOWHERE	classmeld:blackout, classmeld:shroud, classmeld:haze, classmeld:wisp, classmeld:censer, classmeld:flue, classmeld:garrote
+Blindside	1	NOWHERE	classmeld:blackjack
+Unstoppable	27	classword:charging	classword:charging, classmeld:bullrush, classmeld:adder, classmeld:floe, classmeld:comet, classmeld:thunderstride, classmeld:gallop, classmeld:trample
+Speed Burst	29	word:swift, meld:swift2	word:swift, meld:flurry, meld:secondwind, meld:quickfuse, meld:quickdraw, meld:blur, meld:windward, meld:tailwind
+Momentum	1	meld:momentum	meld:momentum
+Life Orb	30	word:leech	word:leech, word:siphon, word:cauterize, meld:bloodlust, meld:coldblood, meld:conduit, meld:secondwind, meld:marrow
+Ward Circle	25	word:guarding, meld:guarding2	word:guarding, word:rimeward, meld:bulwark, meld:hemlock, meld:cinderward, meld:static, meld:windward, meld:fortress
+Time Bubble	27	word:stilling, meld:stilling2	word:stilling, meld:stasis, meld:stagnation, meld:frostlock, meld:slowburn, meld:stormglass, meld:timeslip, meld:horizon
+Snare	27	word:binding, meld:binding2	word:binding, meld:shackle, meld:strangler, meld:icebound, meld:firetrap, meld:tether, meld:lasso, meld:reel
+Vortex	26	word:pulling, meld:pulling2	word:pulling, word:implode, meld:maw, meld:sump, meld:drift, meld:firewhirl, meld:lodestone, meld:riptide
+Hex Circle	25	word:hexing, meld:hexing2	word:hexing, meld:doom, meld:plague, meld:hoarfrost, meld:brimstone, meld:jinx, meld:whisper, meld:beckon
+Thorns	23	word:bleeding	word:bleeding, meld:gore, meld:rimeblood, meld:bloodboil, meld:galvanic, meld:lacerate, meld:fangs, meld:bloodfeast
+Spirit	26	word:reaping, meld:reaping2	word:reaping, meld:cinderbrood, meld:wintergrave, meld:stormwake, meld:bogborn, meld:charnel, meld:wraithstep, meld:tombstone
+Mirror	1	word:mirroring	word:mirroring
+Reflection	1	NOWHERE	word:mirroring
+Shockwave	30	NOWHERE	word:surging, meld:upheaval, meld:pestilence, meld:blizzard, meld:nova, meld:thunderclap, meld:rush, meld:seismic
+Surge	25	NOWHERE	word:surging, meld:pestilence, meld:blizzard, meld:nova, meld:thunderclap, meld:rush, meld:seismic, meld:tremor
+Lance	26	NOWHERE	word:piercing, meld:impaler, meld:icelance, meld:sunspear, meld:stormlance, meld:dart, meld:batteringram, meld:pitchfork
+Shards	26	word:splitting, meld:splitting2	word:splitting, meld:splinter, meld:spore, meld:sleet, meld:embers, meld:fractal, meld:scatter, meld:rubble
+Volatile Rune	25	word:volatile, meld:volatile2	word:volatile, word:powderkeg, word:shatter, word:chainreaction, word:rupture, word:implode, meld:quickfuse, meld:concussion
+Poison Cloud	26	word:poison, word:poison2	word:poison, word:fumes, word:frostbite, word:contagion, word:rupture, word:siphon, word:poison2, meld:viper
+Burning Ground	31	word:fire, talent:mage:kindling, talent:mage:flamewarp	word:fire, word:scald, word:wildfire, word:fumes, word:powderkeg, word:cauterize, word:fervor, meld:rekindle
+Frozen Ground	27	word:frost	word:frost, word:avalanche, word:scald, word:hailstorm, word:frostbite, word:shatter, word:shiver, word:rimeward
+Shocked Ground	25	word:lightning	word:lightning, word:wildfire, word:hailstorm, word:contagion, word:chainreaction, word:forking, meld:conduit, meld:seeker
+Cracked Ground	21	word:heavy	word:heavy, word:sunder, meld:aftershock, meld:marrow, meld:concussion, meld:pressurepoint, meld:juggernaut, meld:fortress
+Smoke Cloud	25	classword:smoking	classword:smoking, classmeld:blackjack, classmeld:chokedamp, classmeld:rimefog, classmeld:cinderhaze, classmeld:thunderhead, classmeld:slipstream, classmeld:smokestack
+Reaper's Mark	26	word:culling, meld:culling2	word:culling, meld:guillotine, meld:nightshade, meld:coldcut, meld:cremate, meld:smite, meld:coup, meld:crusher
+Stunned	8	NOWHERE	word:sunder, meld:marrow, meld:pressurepoint, meld:fortress, meld:charge, meld:mire, meld:anvil, meld:sunder
+Sundered	2	word:sunder, meld:sunder	word:sunder, meld:sunder
+Culled	3	NOWHERE	meld:guillotine, meld:coldcut, meld:cremate
+cull	14	NOWHERE	meld:smite, meld:coup, meld:crusher, meld:scissors, meld:bloodprice, meld:deathburst, meld:mercy, meld:massacre
+culls	24	NOWHERE	meld:guillotine, meld:nightshade, meld:coldcut, meld:cremate, meld:smite, meld:coup, meld:crusher, meld:scissors
+AOE	73	NOWHERE	word:power, word:precise, word:vast, word:avalanche, word:demolition, word:shiver, word:sunder, word:power2
+Single Target	8	NOWHERE	word:power, word:frost, word:fire, word:lightning, word:power2, word:fire2, word:frost2, word:lightning2
+Elites	17	NOWHERE	word:frost, word:heavy, word:binding, word:culling, word:demolition, word:frost2, meld:binding2, meld:culling2
+Bosses	37	NOWHERE	word:frost, word:heavy, word:stilling, word:binding, word:reaping, word:culling, word:avalanche, word:demolition
+action speed	61	NOWHERE	word:swift, word:heavy, word:frenzied, word:stilling, word:sunder, word:fervor, meld:flurry, meld:aftershock
+critical hit	22	NOWHERE	word:precise, word:shiver, meld:needle, meld:brand, meld:quickdraw, meld:pressurepoint, meld:doubletap, meld:lancet
+Steam	1	word:scald	word:scald
+Ward	25	NOWHERE	word:guarding, word:rimeward, meld:bulwark, meld:hemlock, meld:cinderward, meld:static, meld:windward, meld:fortress
+Slowed	2	NOWHERE	word:frost, word:frost2
+knocked back	19	NOWHERE	meld:duelist, meld:bulwark, meld:windward, meld:fortress, meld:tailwind, meld:daze, meld:mire, meld:ambush
+Rune	25	NOWHERE	word:volatile, word:powderkeg, word:shatter, word:chainreaction, word:rupture, word:implode, meld:quickfuse, meld:concussion

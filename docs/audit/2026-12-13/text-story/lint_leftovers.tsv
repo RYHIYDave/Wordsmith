@@ -1,0 +1,155 @@
+pattern	kind	where	match	text
+\btest(ing)?\b	code	godot/scripts/ad_revive.gd:539	TEST	TEST AD
+stand-?in	code	godot/scripts/ad_revive.gd:540	stand-in	A stand-in for Google's rewarded ad (checks only)
+\bpress(es|ed|ing)?\b	code	godot/scripts/burn_tut.gd:25	PRESS	PRESS GEAR AT THE TOP.
+\bpress(es|ed|ing)?\b	code	godot/scripts/burn_tut.gd:26	PRESS	PRESS %s IN YOUR WORDS.
+\bpress(es|ed|ing)?\b	code	godot/scripts/burn_tut.gd:27	PRESS	NOW PRESS YOUR %s.
+\bpress(es|ed|ing)?\b	code	godot/scripts/burn_tut.gd:29	PRESS	PRESS BURN IT TO BURN THE WORD ON, OR KEEP THE WORD FOR LATER.
+\bGodot\b	code	godot/scripts/city_stair.gd:201	Godot	The stair climbs to the High City. (Floor 16 is not in the Godot version yet.)
+\bkey\s*[A-Z]\b	code	godot/scripts/doors.gd:44	keys	The keys are mine. So are you.
+\bXXX\b	code	godot/scripts/fx_city3.gd:32	XXX	XXX
+\bclick(ed|ing|s)?\b	code	godot/scripts/guide.gd:38	CLICK	LEFT CLICK
+\bleft[- ]click	code	godot/scripts/guide.gd:38	LEFT CLICK	LEFT CLICK
+\bclick(ed|ing|s)?\b	code	godot/scripts/guide.gd:38	CLICK	HOLD RIGHT CLICK
+\bright[- ]click	code	godot/scripts/guide.gd:38	RIGHT CLICK	HOLD RIGHT CLICK
+\btap\b	code	godot/scripts/guide.gd:40	TAP	TAP
+\btap\b	code	godot/scripts/guide.gd:40	TAP	TAP + HOLD
+\btap\b	code	godot/scripts/guide.gd:71	TAP	TAP THE FLASK
+\bpress(es|ed|ing)?\b	code	godot/scripts/guide.gd:330	Press	Press Y to open your INVENTORY.
+\btap\b	code	godot/scripts/guide.gd:330	Tap	Tap INVENTORY at the top left.
+\bpress(es|ed|ing)?\b	code	godot/scripts/guide.gd:330	Press	Press I to open your INVENTORY.
+\bpress(es|ed|ing)?\b	code	godot/scripts/guide.gd:375	Press	Press Y to use %s %s.
+\btap\b	code	godot/scripts/guide.gd:375	Tap	Tap to use %s %s.
+\bclick(ed|ing|s)?\b	code	godot/scripts/guide.gd:638	CLICK	RIGHT CLICK
+\bright[- ]click	code	godot/scripts/guide.gd:638	RIGHT CLICK	RIGHT CLICK
+\bpress(es|ed|ing)?\b	code	godot/scripts/guide.gd:655	press	He stands in the ring of stones. Go up to him and press B.
+\btap\b	code	godot/scripts/guide.gd:655	Tap	He stands in the ring of stones. Tap him.
+\bpress(es|ed|ing)?\b	code	godot/scripts/guide.gd:655	press	He stands in the ring of stones. Go up to him and press E.
+\bclick(ed|ing|s)?\b	code	godot/scripts/hud.gd:676	Click	Click to change its words.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:1638	Press	Press B and try it.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:1645	Press	Press A on %s, then on %s's slot.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:1646	click	Drag %s onto %s, or click the word and then the slot.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:2446	click	Drag it onto an attack, or click a slot.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:2448	click	Drag it onto an attack, or click a slot: it can be taken out again.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:2487	click	Drag it out, or right-click it, to take it back.
+\bright[- ]click	code	godot/scripts/inventory.gd:2487	right-click	Drag it out, or right-click it, to take it back.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:2596	Click	Click to set it. It can be taken out again.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:2620	Click	Click to choose this.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:2625	press	Now press the piece to bind into it: another of the same kind.
+\btap\b	code	godot/scripts/inventory.gd:3092	TAP	TAP A PIECE TO READ IT, THEN BUY OR SELL IT, OR DRAG IT ACROSS.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:3092	CLICK	RIGHT-CLICK A PIECE TO BUY OR SELL IT, OR DRAG IT ACROSS.
+\bright[- ]click	code	godot/scripts/inventory.gd:3092	RIGHT-CLICK	RIGHT-CLICK A PIECE TO BUY OR SELL IT, OR DRAG IT ACROSS.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:3492	Click	Click one of your words, then here. Or drag it here.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:3500	Click	Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:3603	PRESS	PRESS MELD AT THE TOP.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:3612	PRESS	PRESS MELD. A MELD TAKES %d RUNEDUST.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:3623	PRESS	NOW PRESS %s.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:3625	PRESS	PRESS %s IN YOUR RUNES.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:3958	Click	Click a rune of yours, then a hollow. Or drag it here.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:3958	Click	Click a damage word of yours, then a hollow. Or drag it here.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:4080	Click	Click one of his words to read it. Right-click buys it.
+\bright[- ]click	code	godot/scripts/inventory.gd:4080	Right-click	Click one of his words to read it. Right-click buys it.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:4080	click	To sell a spare word of yours, click it and press SELL, or drag it here.
+\bpress(es|ed|ing)?\b	code	godot/scripts/inventory.gd:4080	press	To sell a spare word of yours, click it and press SELL, or drag it here.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:4589	Click	Click a kind of piece to throw for it. Right-click throws at once.
+\bright[- ]click	code	godot/scripts/inventory.gd:4589	Right-click	Click a kind of piece to throw for it. Right-click throws at once.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:4687	Click	Click a hand to hand it in.
+\bclick(ed|ing|s)?\b	code	godot/scripts/inventory.gd:4714	CLICK	CLICK A PIECE TO MOVE IT ACROSS.
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:264	Press	Delve deeper, to Depth %d? Monsters a third stronger, better finds. It can't be undone. Press again to delve.
+\bclick(ed|ing|s)?\b	code	godot/scripts/main.gd:1216	click	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then EDIT (not Run).\nWait for the import bar to finish (a few min
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:1216	press	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then EDIT (not Run).\nWait for the import bar to finish (a few min
+\bGodot\b	code	godot/scripts/main.gd:1216	Godot	This copy of Wordsmith has not been imported yet, or not since it was updated.\n\nClose it. In Godot's project list, click Wordsmith, then EDIT (not Run).\nWait for the import bar to finish (a few min
+\btest(ing)?\b	code	godot/scripts/main.gd:1658	Test	Test hero, level %d. Not saved. Your words are in the INVENTORY.
+\btest(ing)?\b	code	godot/scripts/main.gd:1658	Test	Test hero. Not saved.
+\bGodot\b	code	godot/scripts/main.gd:3204	Godot	The stairs go down into the dark. (Floor %d is not in the Godot version yet.)
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3617	pressed	his first word waiting: GEAR pressed, the page stays %s and it says: %s; the word pressed onto his weapon, it says: %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3621	pressed	the word pressed: in hand '%s', read on its card (%s): POWER, %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3655	pressed	FLAME pressed where it is set: it is read (%s), its own line: %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3681	press	dragged out of the slot: in hand '%s', the slot %s, his words %s; a press on nothing puts it down ('%s')
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3704	pressed	a second POWER pressed onto Strike's slot in front: it says '%s'; Strike still %s, POWER still held x%d
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3738	press	a press on the Whirlwind's plate: the gear screen open, its page, the move read out %s; a press on INVENTORY: open, its page %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:3756	pressed	pressed onto it: it asks first (waiting %s), nothing burned yet, LIGHTNING still held x%d
+\bclick(ed|ing|s)?\b	code	godot/scripts/main.gd:4145	click	Drag POWER onto STRIKE, or click the word and then the slot.
+\bkey\s*[A-Z]\b	code	godot/scripts/main.gd:8018	keys	the temple door: told %s keys %d, walked %s
+\bkey\s*[A-Z]\b	code	godot/scripts/main.gd:8033	keys	its keybearers: %d; keys held %d
+\bkey\s*[A-Z]\b	code	godot/scripts/main.gd:8041	keys	with both keys: keys %d, open %s, walked %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:8440	press	a press on the small map opens %s held %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:8442	press	a press closes '%s' held %s, blows begun %d
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/main.gd:8444	Esc	Esc opens %s held %s
+\bpress(es|ed|ing)?\b	code	godot/scripts/main.gd:8450	press	a press on the floor: blows begun %d
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/main.gd:8459	Esc	Esc closes '%s' held %s
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/main.gd:8463	Esc	Esc closes the gear screen: shown %s held %s
+stand-?in	code	godot/scripts/meld_stone.gd:427	STANDIN	STANDING
+\bpress(es|ed|ing)?\b	code	godot/scripts/meld_stone.gd:566	PRESS	PRESS IT TO TAKE IT
+\bpress(es|ed|ing)?\b	code	godot/scripts/meld_stone.gd:580	PRESS	TWO RUNES IN, ONE OUT. PRESS TWO OF YOURS.
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/minimap.gd:53	WASD	WASD
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/minimap.gd:53	Space	Space
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/minimap.gd:53	Tab	Tab
+\btap\b	code	godot/scripts/minimap.gd:58	tap	tap it
+\btap\b	code	godot/scripts/minimap.gd:58	tap	tap an attack
+\btap\b	code	godot/scripts/minimap.gd:714	tap	tap to close
+\bclick(ed|ing|s)?\b	code	godot/scripts/minimap.gd:714	click	click or M to close
+\b(Tab|Esc|Escape|Enter|Shift|Space|Ctrl|WASD|Spacebar)\b	code	godot/scripts/minimap.gd:726	Space	hold Space
+\btap\b	code	godot/scripts/monster.gd:2791	TAP	TAP TO FREE
+\bE\b(?= to)	code	godot/scripts/monster.gd:2791	E	E TO FREE
+\btap\b	code	godot/scripts/talents.gd:223	TAP	Your roll becomes a lunge: spring 3.5 tiles blade first, and run the first enemy in your way through for 120% of your TAP's damage.
+\btap\b	code	godot/scripts/talents.gd:225	TAP	Coming up out of your roll, you loose a TAP arrow at the nearest enemy within 8 tiles.
+\btap\b	code	godot/scripts/talents.gd:231	TAP	Your roll leaves a bomb where it began. It bursts 0.7 seconds later within 1.6 tiles for 100% of your TAP's damage.
+\btap\b	code	godot/scripts/talents.gd:233	TAP	Every enemy you roll through takes 40% of your TAP's damage, is knocked 1.2 tiles aside and Staggered. Bosses are only hit.
+stand-?in	code	godot/scripts/talents.gd:358	standin	You are not Burned while standing in your own Burning Ground. Burning enemies take 100% more damage from your fire hits.
+\bkey\s*[A-Z]\b	code	godot/scripts/temple.gd:34	keys	Two chains bar the temple's door. Its keepers hold the keys.
+\bkey\s*[A-Z]\b	code	godot/scripts/temple.gd:35	keys	Two chains bar the temple's door. Its keys are carried in the mine.
+\bkey\s*[A-Z]\b	code	godot/scripts/temple.gd:79	keys	Both keys. The temple door awaits.
+\bkey\s*[A-Z]\b	code	godot/scripts/temple.gd:90	keys	The keys turn in their locks.
+\bkey\s*[A-Z]\b	code	godot/scripts/temple.gd:94	keys	Two chains bar the temple's door. You hold %d of its %d keys.
+\bpress(es|ed|ing)?\b	title	godot/scripts/title.gd:298	Press	Press CONFIRM again to start over. Your saved %s will be lost.
+\btest(ing)?\b	title	godot/scripts/title.gd:609	test	A test hero, levelled and geared for the floor. Not saved.
+\btap\b	code	godot/scripts/touch.gd:38	TAP	ATTACKS: WHERE YOU TAP
+\bGodot\b	code	godot/scripts/town.gd:1168	Godot	The way on into the city. (Floor 11 is not in the Godot version yet.)
+\btap\b	code	godot/scripts/unique_texts.gd:40	TAP	The first word in front of your TAP attack also works as if set behind it.
+\btap\b	code	godot/scripts/unique_texts.gd:41	TAP	{half|%} increased effect of words on your TAP attack.
+\btap\b	code	godot/scripts/unique_texts.gd:45	TAP	A third word slot in front of your TAP attack.
+\btap\b	code	godot/scripts/unique_texts.gd:54	TAP	Your TAP attack has CULLING in front. Uses no slot.
+\btap\b	code	godot/scripts/unique_texts.gd:59	TAP	On killing a monster that carries a word, your TAP attack carries that word for {knot.secs|s} seconds.
+\btap\b	code	godot/scripts/unique_texts.gd:61	TAP	Your TAP attack has MIRRORING in front. Uses no slot.
+\btap\b	code	godot/scripts/unique_texts.gd:63	TAP	When the 2 words in front of your TAP attack can be melded, the attack also gets their meld. No melding, no runedust spent.
+\btap\b	code	godot/scripts/unique_texts.gd:72	TAP	Your SWIPE move also carries every word on your TAP attack.
+stand-?in	code	godot/scripts/unique_texts.gd:76	standin	While standing still, take {stone.less|%} less damage, and you cannot be knocked back.
+\bpress(es|ed|ing)?\b	code	godot/scripts/unique_texts.gd:80	press	{press.each|%} more damage for each enemy within {press.near|d} tiles, up to {press.most|%}.
+\btap\b	code	godot/scripts/unique_texts.gd:112	TAP	{roll.words|n}% increased effect of words on your TAP and HOLD attacks.
+\bkey\s*[A-Z]\b	code	godot/scripts/uniques.gd:778	keys	The seal opens to the Warden's keys.
+\bColossus\b	code	godot/scripts/act1/check610.gd:445	Colossus	his third phase begun (the Colossus's fight's call): the three blaze: \"%s\"
+\btap\b	code	godot/scripts/heroes/brawler3.gd:46	TAP	Every TAP throws 3 quick punches instead of 1, each for 60% damage.
+\btap\b	code	godot/scripts/heroes/brawler4.gd:54	tap	Every tap fills a whole globe, not a third: a punch with every tap. (Quick Hands or Heavy Hands: only one.)
+\btap\b	code	godot/scripts/heroes/tinkerer_builds.gd:28	TAP	TAP becomes Contraption: set down a mortar that throws bombs at nearby enemies for 55% damage. Up to 3 at once. Pick one: Bombs (grows with Dexterity) or Energy Bolts (grows with Intelligence). Contra
+\btap\b	code	godot/scripts/heroes/tinkerer_builds.gd:55	TAP	TAP throws 5 gold coins in a fan instead of a bomb, for 45% damage each. Each coin costs 1 gold. Coins deal 100% more damage for every 1,000 gold you carry, up to 200% more. Contraption or Coin Toss: 
+\btap\b	code	godot/scripts/heroes/warlock.gd:769	TAP	TAP HIM
+\btap\b	data	godot/assets/talents.json#trees.warrior.talents[0].text	TAP	Weapon. Every weapon you find is a Battle Axe. TAP: Cleave. HOLD: Axe Throw; the axe returns to you. SWIPE: Leaping Chop.
+\btap\b	data	godot/assets/talents.json#trees.warrior.talents[5].text	TAP	Weapon. Every weapon you find is a Greatsword. TAP: Strike. HOLD: Whirl, one spin for 140% damage. SWIPE: Lunge.
+\btap\b	data	godot/assets/talents.json#trees.warrior.talents[10].text	TAP	Weapon. Every weapon you find is a Warhammer. TAP: Smash. HOLD: Earthquake. SWIPE: Shoulder Charge.
+stand-?in	data	godot/assets/talents.json#trees.ranger.talents[14].text	standin	After standing still for 1 second, your next arrow pierces all enemies.
+stand-?in	data	godot/assets/talents.json#trees.mage.talents[3].text	standin	You are not Burned while standing in your own Burning Ground. Burning enemies take 100% more damage from your fire hits.
+\btap\b	data	godot/assets/talents.json#trees.mage.talents[15].text	TAP	Learn Ball, for TAP or HOLD: a comet that bursts on the first enemy hit for 90% damage, and for 54% damage to enemies within 1.6 tiles.
+\btap\b	data	godot/assets/talents.json#trees.mage.talents[17].text	TAP	Learn Spear, for TAP or HOLD: a crystal lance that pierces every enemy in its line for 80% damage.
+\btap\b	data	godot/assets/talents.json#trees.mage.talents[18].text	TAP	TAP yourself: an Aura within 3.2 tiles for 6 seconds. 10 second cooldown. Pick one. Fire: enemies take 30% of attack damage as fire damage per second. Lightning: every 0.8 seconds, a bolt hits each en
+\btap\b	data	godot/assets/talents.json#trees.tinkerer.talents[5].text	TAP	TAP becomes Contraption: set down a mortar that throws bombs at nearby enemies for 55% damage. Up to 3 at once. Pick one: Bombs (grows with Dexterity) or Energy Bolts (grows with Intelligence). Contra
+\btap\b	data	godot/assets/talents.json#trees.brawler.talents[6].text	TAP	Landing from a dodge jump, your next TAP or HOLD is a fire move and spends no jump.
+\btap\b	data	godot/assets/talents.json#trees.brawler.talents[10].text	TAP	HOLD right after TAP is a Switch Kick: Round Kick with a 50% shorter wind-up.
+\bclick(ed|ing|s)?\b	data	godot/assets/hud/hud.json#skillsOf.warrior[0].key	CLICK	LEFT CLICK
+\bleft[- ]click	data	godot/assets/hud/hud.json#skillsOf.warrior[0].key	LEFT CLICK	LEFT CLICK
+\bclick(ed|ing|s)?\b	data	godot/assets/hud/hud.json#skillsOf.warrior[1].key	CLICK	HOLD RIGHT CLICK
+\bright[- ]click	data	godot/assets/hud/hud.json#skillsOf.warrior[1].key	RIGHT CLICK	HOLD RIGHT CLICK
+\bclick(ed|ing|s)?\b	data	godot/assets/hud/hud.json#skillsOf.warrior[2].key	CLICK	RIGHT CLICK
+\bright[- ]click	data	godot/assets/hud/hud.json#skillsOf.warrior[2].key	RIGHT CLICK	RIGHT CLICK
+\bpress(es|ed|ing)?\b	data	godot/assets/act1/muster_quest.json#altarSub.keys	press	Go up to the altar and press E.
+\bpress(es|ed|ing)?\b	data	godot/assets/act1/muster_quest.json#altarSub.pad	press	Go up to the altar and press B.
+\btap\b	data	godot/assets/act1/muster_quest.json#altarSub.touch	Tap	Tap the altar.
+\bclick(ed|ing|s)?\b	data	godot/assets/act1/muster_quest.json#hollow.keys	Click	Click one of your words, then here. Or drag it here.
+\btap\b	data	godot/assets/act1/muster_quest.json#hollow.touch	Tap	Tap one of your words, then here. Or drag it here.
+\bpress(es|ed|ing)?\b	data	godot/assets/act1/muster_quest.json#hollow.pad	Press	Press A on one of your words, then here.
+\bweb\b	data	godot/assets/words/melds52.json#words.web.name	Web	Web
+\bweb\b	data	godot/assets/words/melds52.json#words.web.behind	Web	of the Web
+stand-?in	data	godot/assets/words/melds52.json#words.longspear.behindText	standin	The lance of light stays standing for a second and a half, striking whatever crosses it.
+stand-?in	data	godot/assets/words/melds52.json#words.bloodhex.frontText	standin	Curses what it hits, so it takes more damage from everything; a cursed enemy's bleeding never stops while the curse holds, and its blood drips into hex circles under it as it goes: enemies standing in
+stand-?in	data	godot/assets/words/melds52.json#words.harrow.frontText	standin	Pierces enemies, applies Bleed. Spikes hit each enemy pierced and the enemies beside it. Pierced enemies Bleed fully even standing still.
+\btap\b	data	godot/assets/words/words.json#skills.vpunch.desc	TAP	TAP 3 times to fill a green globe and punch. 1st globe: Jab, 60% damage. 2nd: Cross, 100% damage. 3rd: Jumping Uppercut, 180% damage, launches enemies. Right after a kick globe: Spinning Elbow, 120% d

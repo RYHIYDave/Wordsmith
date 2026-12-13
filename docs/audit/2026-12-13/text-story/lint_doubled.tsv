@@ -1,0 +1,36 @@
+where	doubled	text
+godot/scripts/class_words.gd:275	s s	Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks.
+godot/scripts/class_words.gd:281	s s	of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you.
+godot/scripts/class_words.gd:284	s s	of the Unstoppable: each use makes you Unstoppable for %s s: you cannot be knocked back, slowed or stopped, and take %s less damage.
+godot/scripts/main.gd:6381	s s	; no arc at the hit (arc told %d: the bolt out of the sky on A%s); Shocked for a Shock's %s s (%.2f s left): each one's bolt %s (formula what it lost x %.2f: %s
+godot/scripts/words.gd:1503	s s	Lightning%s: %slightning damage%s, applies Shock for %s s: every %s s a Shocked enemy sends a bolt to the nearest other Shocked enemy for %s of the hit.
+godot/scripts/words.gd:1503	s s	Lightning%s: %slightning damage%s, applies Shock for %s s: every %s s a Shocked enemy sends a bolt to the nearest other Shocked enemy for %s of the hit.
+godot/scripts/words.gd:1567	s s	Heavy: +%s damage, %s slower; stuns for %s s.
+godot/scripts/words.gd:1595	s s	Frenzied: each use makes the next %s faster, up to %s times; it fades %s s after the last.
+godot/scripts/words.gd:1599	s s	Guarding: each use tops up your barrier by %s of your life (with no barrier, it holds that much for %s s).
+godot/scripts/words.gd:1601	s s	Guarding: each use gives you a shield of %s of your life for %s s.
+godot/scripts/words.gd:1619	s s	Hexing: curses what it hits for %s s: it takes %s more damage from everything.
+godot/scripts/words.gd:1626	s s	Stilling: what it hits is Stilled for %s s: %s reduced action speed (its attacks and its waits, not its walk).
+godot/scripts/words.gd:1628	s s	Stilling: what it hits is slowed in time for %s s: it moves, attacks and shoots %s slower.
+godot/scripts/words.gd:1633	s s	Binding: holds what it hits in place for %s s (an elite half as long, a boss not at all).
+godot/scripts/words.gd:1644	s s	Bleeding: what it hits bleeds for %s of the hit a second for %s s, %s times as much while it moves.
+godot/scripts/words.gd:1648	s s	Reaping: an enemy it kills leaves a soul that takes %s s off every cooldown.
+godot/scripts/words.gd:1754	s s	of Quakes: leaves cracked ground for %s s; an enemy walking onto it is staggered.
+godot/scripts/words.gd:1765	s s	of Frenzy: each kill adds a stack and holds the frenzy %s s more.
+godot/scripts/words.gd:1770	s s	of Warding: leaves a ward circle for %s s; you and your allies inside it take %s less damage.
+godot/scripts/words.gd:1772	s s	of Warding: leaves a ward circle for %s s; inside it you take %s less damage.
+godot/scripts/words.gd:1776	s s	of the Vortex: leaves a vortex for %s s that keeps drawing enemies in to its middle.
+godot/scripts/words.gd:1786	s s	of Hexes: leaves a hex circle for %s s; enemies inside deal %s less damage.
+godot/scripts/words.gd:1793	s s	of Stillness: leaves a Time Bubble for %s s; enemies within it have %s reduced action speed%s.
+godot/scripts/words.gd:1795	s s	of Stillness: leaves a bubble for %s s where enemies and their shots are %s slower.
+godot/scripts/words.gd:1800	s s	of the Snare: leaves a snare; the next enemy to cross it is held in place for %s s.
+godot/scripts/words.gd:1811	s s	of Thorns: leaves Thorns for %s s; enemies within them are Bleeding, %s of the hit a second, %s times as much while they move.
+godot/scripts/words.gd:1814	s s	of Thorns: leaves thorns for %s s that cut whatever walks in them for %s of a hit a second, and make it bleed.
+godot/scripts/words.gd:1818	s s	of Spirits: an enemy it kills rises as a spirit that fights for you for %s s, for %s of a hit.
+godot/scripts/words.gd:1844	s s	of Mirrors: leaves a Mirror for %s s; it repeats every attack you make, for %s.
+godot/scripts/words.gd:1898	s s	one bolt %s harder instead of %s; it stuns for %s s.
+godot/scripts/words.gd:1938	s s	a critical hit freezes the target for %s s.
+godot/scripts/words.gd:1942	s s	each kill burns %s hotter for %s s, up to %s at once.
+godot/scripts/words.gd:1944	s s	blocking a hit chills its maker by %s for %s s.
+godot/assets/voices/voices.json#quips.skill.cleave[1]	Chop chop	Chop chop.
+godot/assets/voices/voices.json#quips.cls.brawler[4]	Ding ding	Ding ding.
