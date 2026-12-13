@@ -18,8 +18,8 @@ string the checks flagged. Checked by machine and then by hand where flagged: 1,
 | # | What is wrong | Grade | Fix | Needs |
 |---|---|---|---|---|
 | 1 | **The name "Wordsmith" is already used by other games.** The App Store has a game called **WordSmith™**, with the ™ mark ([apps.apple.com/us/app/wordsmith/id811858600](https://apps.apple.com/us/app/wordsmith/id811858600)), and one called **Wordsmithing** ([id6450016644](https://apps.apple.com/us/app/wordsmithing/id6450016644)). Steam has a **"Wordsmith"**, a word-game roguelike ([2070940](https://store.steampowered.com/app/2070940)), and a game ([4248130](https://store.steampowered.com/app/4248130)) where you play "the Wordsmith", a blacksmith who forges weapons out of words. Apple wants each app name to be unique, so "Wordsmith" alone will probably be refused on the iPhone. Nobody has run a trademark search (USPTO, EUIPO). | BLOCKER (iPhone) | S to choose, L if things are renamed | him, his decision |
-| 2 | **Phone players are told to "click".** The first lesson every new player sees on the gear screen says *"Drag POWER onto STRIKE, or click the word and then the slot."* (`inventory.gd:1646`). There is a line for a controller but none for touch. Twelve more lines on the gear screen, shop, stash, stranger and wordsmith say "Click" or "Right-click" with no touch version (table B1). | BAD | S | Words, Build |
-| 3 | **Developer notes show on the Boss Door.** The practice room's Boss Door is on, so any player can open it. Its list says *"TUNED: his newest tuning, not in the game yet."* and marks the Warped Wordsmith ", TUNED" (`boss_list.gd:124`, `:225`). This shows because the Warped Wordsmith's tuning switch is off while its tuning entry exists (`boss_fear.gd` LIVE `wsboss: false`). | BAD | S | Build, his decision |
+| 2 | **Phone players are told to "click".** The first lesson every new player sees on the gear screen says *"Drag POWER onto STRIKE, or click the word and then the slot."* (`inventory.gd:1646`). There is a line for a controller but none for touch. Twelve more lines on the gear screen, shop, stash, stranger and wordsmith say "Click" or "Right-click" with no touch version (table B1). Seen in a picture at the phone size with touch on: `text-story/phone_first_lesson_says_click.png`. | BAD | S | Words, Build |
+| 3 | **Developer notes show on the Boss Door.** The practice room's Boss Door is on, so any player can open it. Its list says *"TUNED: his newest tuning, not in the game yet."* and marks the Warped Wordsmith ", TUNED" (`boss_list.gd:124`, `:225`). This shows because the Warped Wordsmith's tuning switch is off while its tuning entry exists (`boss_fear.gd` LIVE `wsboss: false`). Picture: `text-story/boss_door_shows_dev_text.png`. | BAD | S | Build, his decision |
 | 4 | **The story has no ending.** Beating floor 20 (the Moth, the Tower Top) says only *"The Quiet Tower, Level 20 cleared."* and then *"Endless mode is open…"* (`ways.gd:426`, `main.gd:210`). Nothing says what became of the Silent Order, who the Moth was, or whether the city is saved. Endless mode's final boss gets one line, *"The Warped Wordsmith is undone."* (`assets/final/layout.json` text.won), and no line anywhere in the game says who he is. | BAD | M | Words, his decision |
 | 5 | **The story has no beginning.** No text says who the hero is, where this is, or why they came. The first words are the wordsmith's errand (*"The ring is dark. Another of my craft took the MASTER RUNE-STONE down into the crypt…"*, `town.gd:103`) and a one-line bark on arrival (*"I must purge the evil of this place."*). The title screen and new game have no opening text at all. | BAD | M | Words, his decision |
 | 6 | **Cards use terms a player cannot look up.** There is no glossary. A term is explained only on the card of the word that brings it (Stagger only on Heavy's, Hex only on Hexing's), and the Lexicon hides a word's page until it has been found (*"Undiscovered."*, `title.gd:870`). Some terms are explained nowhere: **Barrier** (on 39 cards), **Blinded** (14), **Stunned** next to Stagger (8), **AOE** (73), **action speed** (61), **Shockwave**, **Surge** and **Lance** (25 to 30 each). Smoking and Charging have no Lexicon pages (already known). Table C. | BAD | M | Words, Build |
@@ -221,7 +221,7 @@ legal search: the USPTO and EUIPO registers were not searched.
 
 | What | Why |
 |---|---|
-| Text too long for its panel at 1266 × 585 | Most panels wrap their text (inventory.gd `_text` breaks long lines; boss names fall back to the small font). A picture of each screen needs the game run screen by screen. The screenshots taken are listed in section 5, if any came out |
+| Text too long for its panel at 1266 × 585, screen by screen | Most panels wrap their text (inventory.gd `_text` breaks long lines; boss names fall back to the small font). Only two screens were photographed at the phone size, with touch on: the gear screen's first lesson and the Boss Door list. In both, everything fits (the long boss names drop to the small font). The other screens were not photographed |
 | Every talent's numbers against the code | The 110 talents' numbers sit in five places (talents.json tune, warriorTune, vetTalents, swapTune and code tables). Only their wording was compared with his set texts |
 | The 37 monster-side meld numbers not traced | Each is written by hand in `foe_*.gd`. Six of these were traced and were right |
 | The Brawler's three move texts | They are set in brawler code under its switches. Not traced |
@@ -237,6 +237,15 @@ git show origin/build/class-melds:godot/assets/words/class_melds.json > /tmp/cla
 python3 tools/audit/meld_numbers.py /tmp/class_melds.json   # numbers on meld cards against their tune -> meld_numbers.tsv
 python3 tools/audit/terms.py /tmp/class_melds.json          # each card term and where it is defined -> terms.tsv
 ```
+
+Two pictures, at the phone size with touch on (an import first: `godot --headless --path godot --import`):
+```
+xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=wordsui  --shots=<dir> --phone=1266x585 --touch=1
+xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=bossdoor --shots=<dir> --phone=1266x585 --touch=1
+```
+`text-story/phone_first_lesson_says_click.png` (from w34) shows "Drag POWER onto STRIKE, or click the word and then the slot." on a
+touch screen, with TAP, HOLD and SWIPE on the moves beside it. `text-story/boss_door_shows_dev_text.png` shows "TUNED: HIS NEWEST
+TUNING, NOT IN THE GAME YET." and "THE BOTTOM OF THE SHAFT, TUNED".
 
 The rest was done by hand:
 - The words were read against `godot/scripts/words.gd` lines 1368-2070 (the `resolve` lines), `melds52.gd _rank` lines 365-460,
