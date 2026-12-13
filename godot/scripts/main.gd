@@ -348,6 +348,10 @@ func royal_packs(data: Dictionary) -> int:
 	var rng := RandomNumberGenerator.new()
 	if royal_seed >= 0:
 		rng.seed = royal_seed
+	# (A FLOOR BROUGHT BACK IS THE SAME FLOOR: on a visit with its number (an endless level is one), the royals' dice by it, so that a
+	# game brought back onto the level touches the same packs: fix/visit-same, check_visit_same.gd)
+	elif visit_seed >= 0:
+		rng.seed = hash("royals %d %s" % [visit_seed, place])
 	else:
 		rng.randomize()
 	if royal_seed < 0 and not crown and rng.randi_range(1, int(ROYAL_ENDLESS["level"])) != 1:
@@ -399,7 +403,7 @@ func _visit_seed_for(where: String) -> int:
 	return randi() & 0x7fffffff
 
 
-func grow_packs(data: Dictionary, level: int) -> int:
+func grow_packs(data: Dictionary, level: int, rng: RandomNumberGenerator = null) -> int:
 	var twin: bool = FoeWords.foe_words_of(dungeon_words).has("twin")
 	var g0 := pack_growth(int(map.depth))
 	var g1 := pack_growth(level)
@@ -421,7 +425,7 @@ func grow_packs(data: Dictionary, level: int) -> int:
 		var size := maxi(1, roundi(L.size() / g0))
 		var tw := roundi(size * GATE_TWIN_PACKS) if twin else size
 		var big := tw * g1
-		var n := floori(big) + (1 if randf() < big - floorf(big) else 0) if big > tw else tw
+		var n := floori(big) + (1 if (rng.randf() if rng != null else randf()) < big - floorf(big) else 0) if big > tw else tw
 		var from: Dictionary = L[L.size() - 1]
 		var mid := Vector2.ZERO
 		for m in L:
@@ -433,11 +437,11 @@ func grow_packs(data: Dictionary, level: int) -> int:
 			var d: Dictionary = from.duplicate(true)
 			top += 1
 			d["id"] = top
-			var at := _free_near(mid + Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6)))
+			var at := _free_near(mid + (Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6)) if rng != null else Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6))))
 			d["x"] = at.x
 			d["y"] = at.y
 			d["carries"] = []
-			d["seed"] = randf()
+			d["seed"] = rng.randf() if rng != null else randf()
 			data["monsters"].append(d)
 			added += 1
 	return added
@@ -2434,8 +2438,16 @@ func _build(where: String, arrive: String) -> void:
 				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT}
 			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed, roll)
 			visit_mdata = mdata
+		# (A FLOOR BROUGHT BACK IS THE SAME FLOOR: on a floor's visit with its number, the dice of what is laid after the deal by the
+		# visit's number: an endless level's packs growing and its prize carriers, and on any floor the word put in place of a carried
+		# one that may not drop there (loot.gd drop_ok, tilt_word), so that a game brought back onto it lays the same: fix/visit-same.
+		# Dice of their own: the game's own are left as they were)
+		var vrng: RandomNumberGenerator = null
+		if where.begins_with("floor") and visit_seed >= 0:
+			vrng = RandomNumberGenerator.new()
+			vrng.seed = hash("laid after %d %s" % [visit_seed, where])
 		if where != "final":
-			grow_packs(mdata, endless_power() if in_endless else int(map.depth))
+			grow_packs(mdata, endless_power() if in_endless else int(map.depth), vrng)
 		# (ENDLESS ANY LEVEL: the royals' packs on an endless level of any floor, by the level's luck: royal_packs)
 		if in_endless and where != "final":
 			royal_packs(mdata)
@@ -2443,12 +2455,16 @@ func _build(where: String, arrive: String) -> void:
 		# tilt_word)
 		# (THE RARE RUNES: what may not drop here carried by none, another in its place: loot.gd drop_ok)
 		if where != "final":
+			# (what may drop here asked of the floor being laid, not of the place he comes from: loot's own map is set only as he
+			# comes in (loot.gd enter_place), and till then loot.gd power() is the last place's depth: fix/visit-same)
+			if map != null:
+				loot.map = map
 			for d in mdata.get("monsters", []):
 				if d is Dictionary and not (d.get("carries", []) as Array).is_empty():
-					d["carries"] = (d["carries"] as Array).map(func(w): return loot.drop_ok(loot.tilt_word(str(w))))
+					d["carries"] = (d["carries"] as Array).map(func(w): return loot.drop_ok(loot.tilt_word(str(w), vrng), vrng))
 					# (on an endless level, now and then one carries Plundering or Greed, and fights with it: loot.gd RARE_CARRY)
-					if in_endless and randf() < loot.RARE_CARRY:
-						var prize: String = ["plundering", "greed"].pick_random()
+					if in_endless and (vrng.randf() if vrng != null else randf()) < loot.RARE_CARRY:
+						var prize: String = ["plundering", "greed"][vrng.randi() % 2] if vrng != null else ["plundering", "greed"].pick_random()
 						d["carries"] = [prize]
 						var ws: Array = (d.get("words", []) as Array).duplicate()
 						if not ws.has(prize):
@@ -5499,6 +5515,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
 		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A FLOOR BROUGHT BACK IS THE SAME FLOOR, every floor and three endless levels: check_visit_same.gd)
+	if _arg("only") == "visitsame":
+		await preload("res://scripts/check_visit_same.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RARE RUNES: check_rare_runes.gd)
