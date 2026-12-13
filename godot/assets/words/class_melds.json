@@ -1,0 +1,2756 @@
+{
+ "_note": "THE CLASS MELDS (class_melds.gd, docs/design/class_melds.md), made by tools/class_melds/make.py from tools/class_melds/design.py. Read only with class_words.gd on and class_melds.gd CLASS_MELDS on.",
+ "order": [
+  "blackjack",
+  "chokedamp",
+  "rimefog",
+  "cinderhaze",
+  "thunderhead",
+  "slipstream",
+  "smokestack",
+  "mirage",
+  "smother",
+  "flashpowder",
+  "veilshot",
+  "blackout",
+  "shroud",
+  "haze",
+  "wisp",
+  "smogbank",
+  "plume",
+  "witchsmoke",
+  "dusk",
+  "fogbound",
+  "censer",
+  "flue",
+  "rasp",
+  "garrote",
+  "billow",
+  "downdraft",
+  "bullrush",
+  "adder",
+  "floe",
+  "comet",
+  "thunderstride",
+  "gallop",
+  "trample",
+  "pincer",
+  "bloodcharge",
+  "cannonball",
+  "lancer",
+  "stampede",
+  "rampart",
+  "onward",
+  "blitz",
+  "broadside",
+  "outrider",
+  "hounding",
+  "inexorable",
+  "tackle",
+  "ridedown",
+  "runthrough",
+  "hamstring",
+  "headlong",
+  "breaker",
+  "haul",
+  "ambuscade"
+ ],
+ "words": {
+  "blackjack": {
+   "id": "blackjack",
+   "kind": "meld",
+   "name": "Blackjack",
+   "front": "Blackjack",
+   "behind": "of the Blackjack",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Power, melded. A blow out of the smoke, where they cannot see it coming.",
+   "frontText": "A hit on an enemy already Smoked is a Blindside: 30% more damage, and a Stagger of 0.4 seconds (not again on the same enemy for 2 seconds; not on bosses).",
+   "behindText": "While you stand in your Smoke Cloud, each hit gives an extra stack of Might.",
+   "monsterText": "While you are Blinded, its blows hit 30% harder.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "power"
+   ]
+  },
+  "chokedamp": {
+   "id": "chokedamp",
+   "kind": "meld",
+   "name": "Chokedamp",
+   "front": "Chokedamp",
+   "behind": "of Chokedamp",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Poison, melded. Smoke that is poison to breathe.",
+   "frontText": "Each Smoked enemy coughs poison every second: enemies within 1.2 tiles of it take 15% of attack damage as poison damage.",
+   "behindText": "Enemies inside your Smoke Cloud choke on it: they are Smoked for as long as they stay in it.",
+   "monsterText": "While you are Blinded, its poison on you lasts twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "poison"
+   ]
+  },
+  "rimefog": {
+   "id": "rimefog",
+   "kind": "meld",
+   "name": "Rimefog",
+   "front": "Rimefog",
+   "behind": "of Rimefog",
+   "attr": "dex",
+   "element": "frost",
+   "about": "Smoking and Frost, melded. A freezing fog.",
+   "frontText": "Smoke turns to freezing fog: a Smoked enemy is Chilled for as long as it is Smoked.",
+   "behindText": "Your Smoke Cloud is freezing fog: an enemy inside it is Chilled, and one that stays inside 1.5 seconds is Frozen (once each cloud).",
+   "monsterText": "While you are Blinded, its blows Chill you.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "frost"
+   ]
+  },
+  "cinderhaze": {
+   "id": "cinderhaze",
+   "kind": "meld",
+   "name": "Cinderhaze",
+   "front": "Cinderhaze",
+   "behind": "of Cinderhaze",
+   "attr": "dex",
+   "element": "fire",
+   "about": "Smoking and Flame, melded. Smoke with embers in it.",
+   "frontText": "Smoke is fuel: hitting an enemy that is already Smoked sets it alight, a burst of flame for 40% of attack damage as fire to it and enemies within 1 tile; its Smoke is spent.",
+   "behindText": "When your Smoke Cloud ends, it catches: fire runs through all of it for 60% of attack damage, leaving Burning Ground for 2 seconds.",
+   "monsterText": "While you are Blinded, its blows set you Burning twice as hard.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "fire"
+   ]
+  },
+  "thunderhead": {
+   "id": "thunderhead",
+   "kind": "meld",
+   "name": "Thunderhead",
+   "front": "Thunderhead",
+   "behind": "of the Thunderhead",
+   "attr": "dex",
+   "element": "lightning",
+   "about": "Smoking and Lightning, melded. A storm cloud.",
+   "frontText": "Lightning leaps through the smoke: every second, each Smoked enemy arcs a bolt to another Smoked enemy within 4 tiles for 25% of attack damage.",
+   "behindText": "Your Smoke Cloud is a thundercloud: every second a bolt from it strikes the nearest enemy within 3 tiles of its middle for 30% of attack damage, and Shocks it.",
+   "monsterText": "Its blows call down a bolt where you stood, 0.6 seconds later, for half its attack: step away.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "lightning"
+   ]
+  },
+  "slipstream": {
+   "id": "slipstream",
+   "kind": "meld",
+   "name": "Slipstream",
+   "front": "Slipstream",
+   "behind": "of the Slipstream",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Swift, melded. In and out of the smoke before they see.",
+   "frontText": "Hitting a Smoked enemy gives you Speed Burst for 1 second (not more often than every 2 seconds).",
+   "behindText": "While you stand in your Smoke Cloud you have +30 dodge, and stepping out of it gives you Speed Burst for 1.5 seconds.",
+   "monsterText": "After a blow that Blinds you, it darts 1.5 tiles back from you.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "swift"
+   ]
+  },
+  "smokestack": {
+   "id": "smokestack",
+   "kind": "meld",
+   "name": "Smokestack",
+   "front": "Smokestack",
+   "behind": "of the Smokestack",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Heavy, melded. A heavy blast of black smoke that flattens.",
+   "frontText": "Your hits throw Smoked enemies 1 tile back.",
+   "behindText": "Your Smoke Cloud settles heavy on the floor: enemies inside it are slowed by 40%.",
+   "monsterText": "While you are Blinded, its blows knock you back twice as far.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "heavy"
+   ]
+  },
+  "mirage": {
+   "id": "mirage",
+   "kind": "meld",
+   "name": "Mirage",
+   "front": "Mirage",
+   "behind": "of the Mirage",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Twin, melded. Two shapes in the smoke.",
+   "frontText": "The second strike of each attack Smokes every enemy within 1 tile of what it hits.",
+   "behindText": "Every 1.5 seconds while you stand in your Smoke Cloud, a shape of smoke like you lunges out of it at the nearest enemy within 3 tiles, for 40% of attack damage.",
+   "monsterText": "While you are Blinded, each of its blows is followed 0.3 seconds later by a ghost of it, for half as much.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "twin"
+   ]
+  },
+  "smother": {
+   "id": "smother",
+   "kind": "meld",
+   "name": "Smother",
+   "front": "Smother",
+   "behind": "of the Smother",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Leech, melded. Smoke that draws the breath out of them, into you.",
+   "frontText": "You heal 0.5% of your maximum life each second for each enemy you have Smoked (5 at most).",
+   "behindText": "Kills inside your Smoke Cloud, or within 2 tiles of you while you stand in it, drop a Life Orb 70% of the time.",
+   "monsterText": "While you are Blinded, its blows heal it twice as much.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "leech"
+   ]
+  },
+  "flashpowder": {
+   "id": "flashpowder",
+   "kind": "meld",
+   "name": "Flashpowder",
+   "front": "Flashpowder",
+   "behind": "of Flashpowder",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Volatile, melded. Smoke laid like powder.",
+   "frontText": "A Smoked enemy that dies goes up in smoke: its blast Smokes every enemy within 1.8 tiles.",
+   "behindText": "The first time each enemy steps into your Smoke Cloud it sets off a flash: 40% of attack damage to it and enemies within 1 tile.",
+   "monsterText": "Its death blast throws out smoke: if it catches you, you are Blinded for 3 seconds.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "volatile"
+   ]
+  },
+  "veilshot": {
+   "id": "veilshot",
+   "kind": "meld",
+   "name": "Veilshot",
+   "front": "Veilshot",
+   "behind": "of the Veilshot",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Precise, melded. From the smoke, a single sure shot.",
+   "frontText": "Your first hit on an enemy that has lost sight of you (Smoked, you beyond 2 tiles) is a critical hit.",
+   "behindText": "While you stand in your Smoke Cloud, a hit on an enemy outside it is a critical hit, no more than once every 1.5 seconds.",
+   "monsterText": "A blow that Blinds you Marks you: its next blow within 4 seconds deals 50% more.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "precise"
+   ]
+  },
+  "blackout": {
+   "id": "blackout",
+   "kind": "meld",
+   "name": "Blackout",
+   "front": "Blackout",
+   "behind": "of the Blackout",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Frenzied, melded. The more desperate you are, the less they see.",
+   "frontText": "The lower your life, the more often the enemies you Smoke miss: up to 20% more of their attacks.",
+   "behindText": "While you stand in your Smoke Cloud, your Frenzy does not wear off.",
+   "monsterText": "The lower its life, the longer its blows Blind you: up to twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "frenzied"
+   ]
+  },
+  "shroud": {
+   "id": "shroud",
+   "kind": "meld",
+   "name": "Shroud",
+   "front": "Shroud",
+   "behind": "of the Shroud",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Guarding, melded. Smoke worn as armour.",
+   "frontText": "While you have Barrier, each blow that misses you through Smoke restores 2% of your maximum life as Barrier.",
+   "behindText": "Each enemy that loses you to your Smoke Cloud gives you Barrier of 3% of your maximum life (once each cloud).",
+   "monsterText": "While its Barrier holds, its blows Blind you for twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "guarding"
+   ]
+  },
+  "haze": {
+   "id": "haze",
+   "kind": "meld",
+   "name": "Haze",
+   "front": "Haze",
+   "behind": "of Haze",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Lasting, melded. Smoke that clings.",
+   "frontText": "Smoke clings: a Smoked enemy that dies passes its Smoke, with the time it had left, to the nearest enemy within 2 tiles.",
+   "behindText": "Lasting does not lengthen your Smoke Cloud: instead each enemy that walks out of it carries the smoke on it, Smoked for 3 seconds.",
+   "monsterText": "Its Blind on you lingers, lifting only slowly over 3 seconds.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "lasting"
+   ]
+  },
+  "wisp": {
+   "id": "wisp",
+   "kind": "meld",
+   "name": "Wisp",
+   "front": "Wisp",
+   "behind": "of the Wisp",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Fleeting, melded. A puff gone before it settles.",
+   "frontText": "Smoke is a third shorter, but sharper: for its first second a Smoked enemy misses 70% of its attacks.",
+   "behindText": "When your Smoke Cloud ends while you stand in it, it goes in a last puff: enemies within 3 tiles lose you, Smoked for 1.5 seconds.",
+   "monsterText": "Its Blind is brief (0.8 seconds) but comes again with every blow, however close together.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "fleeting"
+   ]
+  },
+  "smogbank": {
+   "id": "smogbank",
+   "kind": "meld",
+   "name": "Smogbank",
+   "front": "Smogbank",
+   "behind": "of the Smogbank",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Vast, melded. A wide bank of smoke.",
+   "frontText": "Smoke spreads: a hit Smokes the enemy it strikes and every enemy within 1 tile of it.",
+   "behindText": "Your hits on an enemy inside your Smoke Cloud spill to every other enemy inside it, for 25% of attack damage.",
+   "monsterText": "Its blows leave a ring of smoke round you for 2 seconds: while you stand in it, you stay Blinded.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "vast"
+   ]
+  },
+  "plume": {
+   "id": "plume",
+   "kind": "meld",
+   "name": "Plume",
+   "front": "Plume",
+   "behind": "of the Plume",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Splitting, melded. The blast breaks into trails of smoke.",
+   "frontText": "Splitting's copies are made of smoke: a copy that strikes a Smoked enemy splits again, at another enemy within 3 tiles, for 25% of attack damage.",
+   "behindText": "As your Smoke Cloud is laid, 6 shards of soot fly out from its middle for 25% of attack damage, Smoking what they strike.",
+   "monsterText": "As it splits on death, a puff of smoke Blinds you if you are within 2 tiles.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "splitting"
+   ]
+  },
+  "witchsmoke": {
+   "id": "witchsmoke",
+   "kind": "meld",
+   "name": "Witchsmoke",
+   "front": "Witchsmoke",
+   "behind": "of Witchsmoke",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Hexing, melded. Smoke from a cursed fire.",
+   "frontText": "Hitting a Smoked enemy Hexes it for as long as it is Smoked; a Hexed enemy that has lost sight of you takes 15% more damage still.",
+   "behindText": "Each enemy that loses you to your Smoke Cloud is Hexed for 4 seconds.",
+   "monsterText": "While you are Blinded and Hexed, you take a further 15% more damage from it.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "hexing"
+   ]
+  },
+  "dusk": {
+   "id": "dusk",
+   "kind": "meld",
+   "name": "Dusk",
+   "front": "Dusk",
+   "behind": "of Dusk",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Stilling, melded. Time grows thick as smoke.",
+   "frontText": "A Smoked enemy that misses you fumbles in the smoke: Stilled for 1.5 seconds.",
+   "behindText": "Enemies within 1.5 tiles outside your Smoke Cloud's edge, searching for you, are Stilled.",
+   "monsterText": "While you are Blinded, your cooldowns recover a further 40% slower.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "stilling"
+   ]
+  },
+  "fogbound": {
+   "id": "fogbound",
+   "kind": "meld",
+   "name": "Fogbound",
+   "front": "Fogbound",
+   "behind": "of the Fogbound",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Binding, melded. Lost in the smoke, they cannot find their feet.",
+   "frontText": "Binding holds a Smoked enemy until its Smoke runs out (3 seconds at most).",
+   "behindText": "The first enemy to step into your Smoke Cloud is Bound for 1.8 seconds, and Smoked.",
+   "monsterText": "While you are rooted by it, you are Blinded.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "binding"
+   ]
+  },
+  "censer": {
+   "id": "censer",
+   "kind": "meld",
+   "name": "Censer",
+   "front": "Censer",
+   "behind": "of the Censer",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Reaping, melded. The dead go up as smoke.",
+   "frontText": "Kills of Smoked enemies take 2 seconds off your cooldowns, in place of 1.",
+   "behindText": "Spirits risen while you stand in your Smoke Cloud are made of smoke: each Smokes the enemies within 1 tile of it every second.",
+   "monsterText": "Risen, its blows Blind you for twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "reaping"
+   ]
+  },
+  "flue": {
+   "id": "flue",
+   "kind": "meld",
+   "name": "Flue",
+   "front": "Flue",
+   "behind": "of the Flue",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Piercing, melded. A shot that leaves a tunnel of smoke.",
+   "frontText": "Smoke rides the blow through: each enemy it Smokes after the first is Smoked twice as long.",
+   "behindText": "0.5 seconds after the attack, smoke rises along the Lance's line: every enemy on it is Smoked.",
+   "monsterText": "Its blows from more than 3 tiles away Blind you for twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "piercing"
+   ]
+  },
+  "rasp": {
+   "id": "rasp",
+   "kind": "meld",
+   "name": "Rasp",
+   "front": "Rasp",
+   "behind": "of the Rasp",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Bleeding, melded. Smoke in an open wound.",
+   "frontText": "Enemies that have lost sight of you stumble about blind: they count as moving, so they Bleed twice as hard.",
+   "behindText": "Enemies inside your Smoke Cloud Bleed for as long as they stay in it.",
+   "monsterText": "While you are Blinded, you Bleed twice as hard from it.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "bleeding"
+   ]
+  },
+  "garrote": {
+   "id": "garrote",
+   "kind": "meld",
+   "name": "Garrote",
+   "front": "Garrote",
+   "behind": "of the Garrote",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Culling, melded. A killing from the smoke.",
+   "frontText": "Enemies that have lost sight of you are culled below 25% life (elites 12.5%), in place of 15%.",
+   "behindText": "A kill while you stand in your Smoke Cloud goes unseen: every enemy within 4 tiles is Smoked for 1.5 seconds.",
+   "monsterText": "While you are below 35% life, its blows Blind you for twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "culling"
+   ]
+  },
+  "billow": {
+   "id": "billow",
+   "kind": "meld",
+   "name": "Billow",
+   "front": "Billow",
+   "behind": "of the Billow",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Surging, melded. A shockwave of smoke.",
+   "frontText": "The Shockwave is a ring of smoke: every enemy it strikes is Smoked.",
+   "behindText": "Your dodge's Surge leaves a puff of smoke: enemies within 2 tiles of where you dodged from are Smoked for 1.5 seconds.",
+   "monsterText": "Its Shockwave Blinds you twice as long as its blows do.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "surging"
+   ]
+  },
+  "downdraft": {
+   "id": "downdraft",
+   "kind": "meld",
+   "name": "Downdraft",
+   "front": "Downdraft",
+   "behind": "of the Downdraft",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Pulling, melded. Smoke drawn in, and them with it.",
+   "frontText": "Smoked enemies huddle blind: every second each is drawn 0.5 tiles toward the nearest other Smoked enemy.",
+   "behindText": "Your Smoke Cloud breathes in: every 1.5 seconds it draws enemies within 3 tiles 0.8 tiles toward it, never into it.",
+   "monsterText": "While you are Blinded, its blows pull you twice as far.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "pulling"
+   ]
+  },
+  "bullrush": {
+   "id": "bullrush",
+   "kind": "meld",
+   "name": "Bullrush",
+   "front": "Bullrush",
+   "behind": "of the Bullrush",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Power, melded. All the weight of the charge in one blow.",
+   "frontText": "The longer the lunge, the harder the blow: 10% more damage for each tile lunged, and a lunge of 3 tiles gives a stack of Might.",
+   "behindText": "While you are Unstoppable, each blow on you gives you a stack of Might.",
+   "monsterText": "After its lunge, its next blow hits 50% harder.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "power"
+   ]
+  },
+  "adder": {
+   "id": "adder",
+   "kind": "meld",
+   "name": "Adder",
+   "front": "Adder",
+   "behind": "of the Adder",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Poison, melded. Strikes like a snake from across the room.",
+   "frontText": "The lunge trails venom: every enemy you pass within 0.6 tiles of on the way is Poisoned for 20% of attack damage.",
+   "behindText": "While you are Unstoppable, a cloud of venom goes with you: enemies within 1.2 tiles of you take 20% of attack damage as poison damage each second.",
+   "monsterText": "Its lunge leaves a trail of poison on the floor for 3 seconds.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "poison"
+   ]
+  },
+  "floe": {
+   "id": "floe",
+   "kind": "meld",
+   "name": "Floe",
+   "front": "Floe",
+   "behind": "of the Floe",
+   "attr": "str",
+   "element": "frost",
+   "about": "Charging and Frost, melded. Sliding across the ice into them.",
+   "frontText": "Your lunge glides on ice: it reaches 1 tile farther, and the enemy you lunge at is Chilled as you arrive, so the blow Freezes it.",
+   "behindText": "Each time you shrug something off while Unstoppable, frost bursts from you: enemies within 1.5 tiles are Chilled.",
+   "monsterText": "If its lunge ends within 1 tile of you, you are Chilled.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "frost"
+   ]
+  },
+  "comet": {
+   "id": "comet",
+   "kind": "meld",
+   "name": "Comet",
+   "front": "Comet",
+   "behind": "of the Comet",
+   "attr": "str",
+   "element": "fire",
+   "about": "Charging and Flame, melded. A charge that leaves fire in the air.",
+   "frontText": "The lunge leaves a line of Burning Ground along its path for 2 seconds.",
+   "behindText": "While you are Unstoppable you burn: twice a second, enemies within 1 tile of you take 10% of attack damage as fire damage, and Burn.",
+   "monsterText": "Its lunge leaves a line of fire on the floor for 2 seconds.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "fire"
+   ]
+  },
+  "thunderstride": {
+   "id": "thunderstride",
+   "kind": "meld",
+   "name": "Thunderstride",
+   "front": "Thunderstride",
+   "behind": "of the Thunderstride",
+   "attr": "str",
+   "element": "lightning",
+   "about": "Charging and Lightning, melded. Charging like a lightning bolt.",
+   "frontText": "Where your lunge lands, lightning arcs from the enemy you strike to up to 3 others within 3 tiles, for 30% of attack damage.",
+   "behindText": "While you are Unstoppable you draw lightning: every 0.5 seconds it strikes the nearest enemy within 2.5 tiles for 20% of attack damage, and Shocks it.",
+   "monsterText": "If its lunge ends within 1 tile of you, you are Shocked: you take 20% more damage for 3 seconds.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "lightning"
+   ]
+  },
+  "gallop": {
+   "id": "gallop",
+   "kind": "meld",
+   "name": "Gallop",
+   "front": "Gallop",
+   "behind": "of the Gallop",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Swift, melded. Charge after charge.",
+   "frontText": "Charge after charge: after a lunge, your next attack within 1.5 seconds lunges up to 4.5 tiles.",
+   "behindText": "While Speed Burst and Unstoppable are both on you, you run through enemies, shoving each aside 0.8 tiles.",
+   "monsterText": "It lunges again sooner: every 1.5 seconds.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "swift"
+   ]
+  },
+  "trample": {
+   "id": "trample",
+   "kind": "meld",
+   "name": "Trample",
+   "front": "Trample",
+   "behind": "of the Trample",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Heavy, melded. A heavy charge that bowls them over.",
+   "frontText": "A lunge of 2 tiles or more tramples: the enemy you strike is Staggered 0.5 seconds longer, and others within 1 tile of it are knocked aside.",
+   "behindText": "While you are Unstoppable, enemies that strike you are Staggered for 0.3 seconds (not again for 1.5 seconds).",
+   "monsterText": "If its lunge ends within 1 tile of you, you are knocked back 1.2 tiles.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "heavy"
+   ]
+  },
+  "pincer": {
+   "id": "pincer",
+   "kind": "meld",
+   "name": "Pincer",
+   "front": "Pincer",
+   "behind": "of the Pincer",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Twin, melded. Two charges, from two sides.",
+   "frontText": "After a lunge, the second strike leaps on: 0.3 seconds later you lunge up to 2.5 tiles at the nearest other enemy, striking it for 55% of attack damage.",
+   "behindText": "Unstoppable comes again as an echo: 0.8 seconds after it ends, you are Unstoppable again for 1 second.",
+   "monsterText": "It lunges twice: a second lunge 0.5 seconds after the first.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "twin"
+   ]
+  },
+  "bloodcharge": {
+   "id": "bloodcharge",
+   "kind": "meld",
+   "name": "Bloodcharge",
+   "front": "Bloodcharge",
+   "behind": "of the Bloodcharge",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Leech, melded. The charge drinks as it lands.",
+   "frontText": "A lunge of 2 tiles or more heals you 1.5% of your maximum life for each tile lunged.",
+   "behindText": "While you are Unstoppable, you heal 25% of the damage you take.",
+   "monsterText": "After its lunge, its blows heal it twice as much.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "leech"
+   ]
+  },
+  "cannonball": {
+   "id": "cannonball",
+   "kind": "meld",
+   "name": "Cannonball",
+   "front": "Cannonball",
+   "behind": "of the Cannonball",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Volatile, melded. A charge that ends in a blast.",
+   "frontText": "A blow after a lunge of 2 tiles or more that kills sets off a blast twice as strong as Volatile's (24% of the enemy's life).",
+   "behindText": "When Unstoppable ends, you burst: enemies within 1.5 tiles take 60% of attack damage and are knocked back 1 tile.",
+   "monsterText": "Where its lunge set off, a spark is left that bursts after 1 second, within 1 tile.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "volatile"
+   ]
+  },
+  "lancer": {
+   "id": "lancer",
+   "kind": "meld",
+   "name": "Lancer",
+   "front": "Lancer",
+   "behind": "of the Lancer",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Precise, melded. The charge finds the gap.",
+   "frontText": "A blow after a lunge of 2 tiles or more is a critical hit.",
+   "behindText": "On use, the nearest enemy within 6 tiles is Marked.",
+   "monsterText": "The blow at the end of its lunge deals 50% more.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "precise"
+   ]
+  },
+  "stampede": {
+   "id": "stampede",
+   "kind": "meld",
+   "name": "Stampede",
+   "front": "Stampede",
+   "behind": "of the Stampede",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Frenzied, melded. The more hurt, the harder it charges.",
+   "frontText": "The lower your life, the farther you lunge: up to 5 tiles.",
+   "behindText": "While you are Unstoppable, each hit gives 2 stacks of Frenzy.",
+   "monsterText": "The lower its life, the farther it lunges: up to 6 tiles.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "frenzied"
+   ]
+  },
+  "rampart": {
+   "id": "rampart",
+   "kind": "meld",
+   "name": "Rampart",
+   "front": "Rampart",
+   "behind": "of the Rampart",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Guarding, melded. A charge behind a raised shield.",
+   "frontText": "Each enemy you lunge at gives you Barrier of 4% of your maximum life.",
+   "behindText": "While you are Unstoppable, each blow you take adds Barrier of 2% of your maximum life.",
+   "monsterText": "While its Barrier holds, its lunge knocks you back 0.8 tiles.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "guarding"
+   ]
+  },
+  "onward": {
+   "id": "onward",
+   "kind": "meld",
+   "name": "Onward",
+   "front": "Onward",
+   "behind": "of the Onward",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Lasting, melded. A charge that does not stop.",
+   "frontText": "The harder blow after a lunge lasts 3 seconds, for every hit of the attack and those after it.",
+   "behindText": "Each enemy you hit while Unstoppable adds 0.25 seconds to it, up to 2 seconds more.",
+   "monsterText": "Each blow it lands brings its next lunge 1 second sooner.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "lasting"
+   ]
+  },
+  "blitz": {
+   "id": "blitz",
+   "kind": "meld",
+   "name": "Blitz",
+   "front": "Blitz",
+   "behind": "of the Blitz",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Fleeting, melded. In and gone.",
+   "frontText": "Lunges are short (2 tiles at most) but hit and run: after the blow you spring back 1.5 tiles toward where you set off.",
+   "behindText": "Unstoppable is shorter but harder: you take 35% less damage in place of 20%, and as it ends you get Speed Burst for 1 second.",
+   "monsterText": "After the blow at the end of its lunge, it springs back 1.5 tiles.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "fleeting"
+   ]
+  },
+  "broadside": {
+   "id": "broadside",
+   "kind": "meld",
+   "name": "Broadside",
+   "front": "Broadside",
+   "behind": "of the Broadside",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Vast, melded. A charge that hits wide.",
+   "frontText": "The lunge is wide: every enemy within 1 tile of its path is struck for 30% of attack damage as you pass.",
+   "behindText": "While you are Unstoppable, each hit also strikes every other enemy within 2 tiles for 15% of attack damage.",
+   "monsterText": "Its lunge strikes you if it passes within 1 tile of you, even where it stops short.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "vast"
+   ]
+  },
+  "outrider": {
+   "id": "outrider",
+   "kind": "meld",
+   "name": "Outrider",
+   "front": "Outrider",
+   "behind": "of the Outrider",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Splitting, melded. Riders breaking off from the charge.",
+   "frontText": "As you lunge, three riders break off: each lunges at another enemy within 3 tiles of you, for 40% of attack damage.",
+   "behindText": "While you are Unstoppable, six shards circle you, striking enemies they pass for 25% of attack damage (each enemy once a second).",
+   "monsterText": "As it splits on death, its two halves lunge at you.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "splitting"
+   ]
+  },
+  "hounding": {
+   "id": "hounding",
+   "kind": "meld",
+   "name": "Hounding",
+   "front": "Hounding",
+   "behind": "of the Hounding",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Hexing, melded. Running down the cursed.",
+   "frontText": "You lunge farther at Hexed enemies (up to 5 tiles), and a lunge of 2 tiles or more at one spreads its Hex to enemies within 1.5 tiles of it.",
+   "behindText": "While you are Unstoppable, every enemy that strikes you is Hexed for 4 seconds.",
+   "monsterText": "Its lunge at you Hexes you for twice as long.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "hexing"
+   ]
+  },
+  "inexorable": {
+   "id": "inexorable",
+   "kind": "meld",
+   "name": "Inexorable",
+   "front": "Inexorable",
+   "behind": "of the Inexorable",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Stilling, melded. Time slows for all but you.",
+   "frontText": "Where your lunge lands, time stalls: enemies within 2 tiles are Stilled for 1 second.",
+   "behindText": "While you are Unstoppable, a Time Bubble goes with you: enemies within 1.5 tiles of you act 60% slower.",
+   "monsterText": "If its lunge ends within 1 tile of you, your cooldowns recover 40% slower for 6 seconds.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "stilling"
+   ]
+  },
+  "tackle": {
+   "id": "tackle",
+   "kind": "meld",
+   "name": "Tackle",
+   "front": "Tackle",
+   "behind": "of the Tackle",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Binding, melded. Bring it down where it stands.",
+   "frontText": "A lunge of 2 tiles or more brings the enemy down: it is Bound for 1 second longer.",
+   "behindText": "While you are Unstoppable, the first enemy to come within 1 tile of you is Bound for 1.8 seconds.",
+   "monsterText": "If its lunge ends within 1 tile of you, you are rooted for 0.8 seconds.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "binding"
+   ]
+  },
+  "ridedown": {
+   "id": "ridedown",
+   "kind": "meld",
+   "name": "Ridedown",
+   "front": "Ridedown",
+   "behind": "of the Ridedown",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Reaping, melded. Riding them down.",
+   "frontText": "A kill by a blow after a lunge lets your next attack lunge at once, from up to 5 tiles.",
+   "behindText": "While you are Unstoppable, your Spirits charge with you: each lunges at the nearest enemy within 3 tiles every second, for 40% of attack damage.",
+   "monsterText": "Risen, it lunges at you at once.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "reaping"
+   ]
+  },
+  "runthrough": {
+   "id": "runthrough",
+   "kind": "meld",
+   "name": "Runthrough",
+   "front": "Runthrough",
+   "behind": "of the Runthrough",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Piercing, melded. Through one and on into the next.",
+   "frontText": "A lunge of 2 tiles or more carries through: every enemy within 0.6 tiles of the line 2 tiles on past the one you strike takes 40% of attack damage.",
+   "behindText": "While you are Unstoppable, an enemy that strikes you is run through: a Lance from you through it for 40% of attack damage strikes it and those behind it.",
+   "monsterText": "Its lunge carries on through you, to 1 tile behind you, and shoves you aside.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "piercing"
+   ]
+  },
+  "hamstring": {
+   "id": "hamstring",
+   "kind": "meld",
+   "name": "Hamstring",
+   "front": "Hamstring",
+   "behind": "of the Hamstring",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Bleeding, melded. A charge that cuts as it comes.",
+   "frontText": "The enemy you lunge at Bleeds, 25% harder for each tile lunged.",
+   "behindText": "While you are Unstoppable you leave Thorns in your tracks: a patch for every tile you run, each lasting 2 seconds.",
+   "monsterText": "Its lunge cuts: if it passes within 1 tile of you, you Bleed.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "bleeding"
+   ]
+  },
+  "headlong": {
+   "id": "headlong",
+   "kind": "meld",
+   "name": "Headlong",
+   "front": "Headlong",
+   "behind": "of the Headlong",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Culling, melded. Straight in for the kill.",
+   "frontText": "Your lunge seeks the weakest enemy in reach, and a blow after a lunge culls below 25% life (elites 12.5%).",
+   "behindText": "While you are Unstoppable, the first enemy below 30% life to come within 1.5 tiles of you is culled (elites below 15%).",
+   "monsterText": "While you are below 35% life, it lunges at you from up to 6 tiles.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "culling"
+   ]
+  },
+  "breaker": {
+   "id": "breaker",
+   "kind": "meld",
+   "name": "Breaker",
+   "front": "Breaker",
+   "behind": "of the Breaker",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Surging, melded. The charge lands like a wave.",
+   "frontText": "Every 3rd use, as your lunge lands, a second Shockwave breaks from the enemy you strike, for 60% of attack damage.",
+   "behindText": "Becoming Unstoppable releases a Surge round you, for 60% of attack damage.",
+   "monsterText": "Its lunge ends in a Shockwave where it lands, 0.8 seconds after.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "surging"
+   ]
+  },
+  "haul": {
+   "id": "haul",
+   "kind": "meld",
+   "name": "Haul",
+   "front": "Haul",
+   "behind": "of the Haul",
+   "attr": "str",
+   "element": null,
+   "about": "Charging and Pulling, melded. Charge in, then drag them back with you.",
+   "frontText": "After the blow at the end of a lunge, enemies within 2 tiles of you are pulled 1 tile toward you.",
+   "behindText": "Becoming Unstoppable pulls every enemy within 3 tiles 1.2 tiles toward you.",
+   "monsterText": "If its lunge ends within 1 tile of you, you are dragged 1 tile toward where it set off.",
+   "classMeld": true,
+   "of": [
+    "charging",
+    "pulling"
+   ]
+  },
+  "ambuscade": {
+   "id": "ambuscade",
+   "kind": "meld",
+   "name": "Ambuscade",
+   "front": "Ambuscade",
+   "behind": "of the Ambuscade",
+   "attr": "dex",
+   "element": null,
+   "about": "Smoking and Charging, melded. Out of the smoke, and onto them.",
+   "frontText": "A lunge at an enemy that has lost sight of you reaches 2 tiles farther, and its blow is a critical hit.",
+   "behindText": "While you are Unstoppable you trail smoke: every enemy that comes within 1.2 tiles of you is Smoked.",
+   "monsterText": "It lunges out of nowhere, from up to 6 tiles, and the blow at the end of its lunge Blinds you for twice as long.",
+   "classMeld": true,
+   "of": [
+    "smoking",
+    "charging"
+   ]
+  }
+ },
+ "of": {
+  "blackjack": [
+   "smoking",
+   "power"
+  ],
+  "chokedamp": [
+   "smoking",
+   "poison"
+  ],
+  "rimefog": [
+   "smoking",
+   "frost"
+  ],
+  "cinderhaze": [
+   "smoking",
+   "fire"
+  ],
+  "thunderhead": [
+   "smoking",
+   "lightning"
+  ],
+  "slipstream": [
+   "smoking",
+   "swift"
+  ],
+  "smokestack": [
+   "smoking",
+   "heavy"
+  ],
+  "mirage": [
+   "smoking",
+   "twin"
+  ],
+  "smother": [
+   "smoking",
+   "leech"
+  ],
+  "flashpowder": [
+   "smoking",
+   "volatile"
+  ],
+  "veilshot": [
+   "smoking",
+   "precise"
+  ],
+  "blackout": [
+   "smoking",
+   "frenzied"
+  ],
+  "shroud": [
+   "smoking",
+   "guarding"
+  ],
+  "haze": [
+   "smoking",
+   "lasting"
+  ],
+  "wisp": [
+   "smoking",
+   "fleeting"
+  ],
+  "smogbank": [
+   "smoking",
+   "vast"
+  ],
+  "plume": [
+   "smoking",
+   "splitting"
+  ],
+  "witchsmoke": [
+   "smoking",
+   "hexing"
+  ],
+  "dusk": [
+   "smoking",
+   "stilling"
+  ],
+  "fogbound": [
+   "smoking",
+   "binding"
+  ],
+  "censer": [
+   "smoking",
+   "reaping"
+  ],
+  "flue": [
+   "smoking",
+   "piercing"
+  ],
+  "rasp": [
+   "smoking",
+   "bleeding"
+  ],
+  "garrote": [
+   "smoking",
+   "culling"
+  ],
+  "billow": [
+   "smoking",
+   "surging"
+  ],
+  "downdraft": [
+   "smoking",
+   "pulling"
+  ],
+  "bullrush": [
+   "charging",
+   "power"
+  ],
+  "adder": [
+   "charging",
+   "poison"
+  ],
+  "floe": [
+   "charging",
+   "frost"
+  ],
+  "comet": [
+   "charging",
+   "fire"
+  ],
+  "thunderstride": [
+   "charging",
+   "lightning"
+  ],
+  "gallop": [
+   "charging",
+   "swift"
+  ],
+  "trample": [
+   "charging",
+   "heavy"
+  ],
+  "pincer": [
+   "charging",
+   "twin"
+  ],
+  "bloodcharge": [
+   "charging",
+   "leech"
+  ],
+  "cannonball": [
+   "charging",
+   "volatile"
+  ],
+  "lancer": [
+   "charging",
+   "precise"
+  ],
+  "stampede": [
+   "charging",
+   "frenzied"
+  ],
+  "rampart": [
+   "charging",
+   "guarding"
+  ],
+  "onward": [
+   "charging",
+   "lasting"
+  ],
+  "blitz": [
+   "charging",
+   "fleeting"
+  ],
+  "broadside": [
+   "charging",
+   "vast"
+  ],
+  "outrider": [
+   "charging",
+   "splitting"
+  ],
+  "hounding": [
+   "charging",
+   "hexing"
+  ],
+  "inexorable": [
+   "charging",
+   "stilling"
+  ],
+  "tackle": [
+   "charging",
+   "binding"
+  ],
+  "ridedown": [
+   "charging",
+   "reaping"
+  ],
+  "runthrough": [
+   "charging",
+   "piercing"
+  ],
+  "hamstring": [
+   "charging",
+   "bleeding"
+  ],
+  "headlong": [
+   "charging",
+   "culling"
+  ],
+  "breaker": [
+   "charging",
+   "surging"
+  ],
+  "haul": [
+   "charging",
+   "pulling"
+  ],
+  "ambuscade": [
+   "smoking",
+   "charging"
+  ]
+ },
+ "attr": {
+  "blackjack": "dex",
+  "chokedamp": "dex",
+  "rimefog": "dex",
+  "cinderhaze": "dex",
+  "thunderhead": "dex",
+  "slipstream": "dex",
+  "smokestack": "dex",
+  "mirage": "dex",
+  "smother": "dex",
+  "flashpowder": "dex",
+  "veilshot": "dex",
+  "blackout": "dex",
+  "shroud": "dex",
+  "haze": "dex",
+  "wisp": "dex",
+  "smogbank": "dex",
+  "plume": "dex",
+  "witchsmoke": "dex",
+  "dusk": "dex",
+  "fogbound": "dex",
+  "censer": "dex",
+  "flue": "dex",
+  "rasp": "dex",
+  "garrote": "dex",
+  "billow": "dex",
+  "downdraft": "dex",
+  "bullrush": "str",
+  "adder": "str",
+  "floe": "str",
+  "comet": "str",
+  "thunderstride": "str",
+  "gallop": "str",
+  "trample": "str",
+  "pincer": "str",
+  "bloodcharge": "str",
+  "cannonball": "str",
+  "lancer": "str",
+  "stampede": "str",
+  "rampart": "str",
+  "onward": "str",
+  "blitz": "str",
+  "broadside": "str",
+  "outrider": "str",
+  "hounding": "str",
+  "inexorable": "str",
+  "tackle": "str",
+  "ridedown": "str",
+  "runthrough": "str",
+  "hamstring": "str",
+  "headlong": "str",
+  "breaker": "str",
+  "haul": "str",
+  "ambuscade": "dex"
+ },
+ "page": {
+  "blackjack": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Physical Damage, Added Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "chokedamp": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Poison Damage or Poison Resistance.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Poison Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "rimefog": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Frost Damage or Frost Resistance.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Frost Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "cinderhaze": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Fire Damage or Fire Resistance.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Fire Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "thunderhead": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Lightning Damage or Lightning Resistance.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Lightning Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "slipstream": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dodge or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "smokestack": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Chance to Stun or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "mirage": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Chance or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "smother": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Life on Hit or Life on Kill.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Max Life or Life Regen."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "flashpowder": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "veilshot": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Chance or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "blackout": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Movement Speed or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "shroud": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Barrier or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Barrier or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "haze": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Life Regen or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "wisp": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Cooldown Recovery or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "smogbank": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "plume": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "witchsmoke": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "dusk": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "fogbound": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "censer": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Life on Kill or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "flue": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "rasp": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Physical Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Life Regen or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "garrote": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Max Life or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "billow": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "downdraft": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Pickup Reach.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Pickup Reach."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "bullrush": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage, Added Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "adder": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Poison Damage or Poison Resistance.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Poison Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "floe": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Frost Damage or Frost Resistance.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Frost Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "comet": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Fire Damage or Fire Resistance.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Fire Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "thunderstride": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Lightning Damage or Lightning Resistance.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Lightning Resistance."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "gallop": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Attack Speed or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dodge or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "trample": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Chance to Stun or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "pincer": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Chance or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "bloodcharge": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Life on Hit or Life on Kill.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Max Life or Life Regen."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "cannonball": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "lancer": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Chance or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "stampede": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Movement Speed or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Attack Speed or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "rampart": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Barrier or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Barrier or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "onward": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "blitz": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "broadside": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "outrider": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "hounding": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "inexorable": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "tackle": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "ridedown": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Life on Kill or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "runthrough": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Damage or Dexterity.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "hamstring": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "headlong": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Max Life or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "breaker": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Intelligence.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "haul": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Pickup Reach.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Pickup Reach."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  },
+  "ambuscade": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Strength.",
+    "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Movement Speed or Strength."
+   ],
+   "note": "One property of each, each a quarter weaker than alone. Two of a kind never pair. Made only by an owner of its hero."
+  }
+ },
+ "color": {
+  "blackjack": "#b86a66",
+  "chokedamp": "#9cb050",
+  "rimefog": "#9cc8e0",
+  "cinderhaze": "#c88a5a",
+  "thunderhead": "#c8c890",
+  "slipstream": "#8cc0a0",
+  "smokestack": "#a89070",
+  "mirage": "#78c0b8",
+  "smother": "#c89090",
+  "flashpowder": "#a088c0",
+  "veilshot": "#d0dcd8",
+  "blackout": "#c87a62",
+  "shroud": "#5cb088",
+  "haze": "#b0a098",
+  "wisp": "#dcd8e8",
+  "smogbank": "#8a7a66",
+  "plume": "#c8b0dc",
+  "witchsmoke": "#a8b0c0",
+  "dusk": "#90d8b8",
+  "fogbound": "#b8b498",
+  "censer": "#7c9c8c",
+  "flue": "#a8b4b0",
+  "rasp": "#c85a60",
+  "garrote": "#8c8ca0",
+  "billow": "#6a80b0",
+  "downdraft": "#8c90d0",
+  "bullrush": "#d0503c",
+  "adder": "#b8a830",
+  "floe": "#78b0d8",
+  "comet": "#f07a30",
+  "thunderstride": "#e8c850",
+  "gallop": "#a8c05a",
+  "trample": "#b07a48",
+  "pincer": "#6ab8a0",
+  "bloodcharge": "#e07a70",
+  "cannonball": "#a868b8",
+  "lancer": "#e8dcc8",
+  "stampede": "#ff7040",
+  "rampart": "#48a070",
+  "onward": "#b88a78",
+  "blitz": "#e0d4f0",
+  "broadside": "#a87850",
+  "outrider": "#d4a0e0",
+  "hounding": "#b4a8c4",
+  "inexorable": "#78d8a0",
+  "tackle": "#d0a878",
+  "ridedown": "#7a9070",
+  "runthrough": "#c4beb0",
+  "hamstring": "#c84048",
+  "headlong": "#9090a8",
+  "breaker": "#5a80d8",
+  "haul": "#8a7ae0",
+  "ambuscade": "#b89880"
+ },
+ "stones": {
+  "blackjack": [
+   0,
+   0
+  ],
+  "chokedamp": [
+   25,
+   0
+  ],
+  "rimefog": [
+   50,
+   0
+  ],
+  "cinderhaze": [
+   75,
+   0
+  ],
+  "thunderhead": [
+   100,
+   0
+  ],
+  "slipstream": [
+   125,
+   0
+  ],
+  "smokestack": [
+   150,
+   0
+  ],
+  "mirage": [
+   175,
+   0
+  ],
+  "smother": [
+   200,
+   0
+  ],
+  "flashpowder": [
+   225,
+   0
+  ],
+  "veilshot": [
+   250,
+   0
+  ],
+  "blackout": [
+   275,
+   0
+  ],
+  "shroud": [
+   300,
+   0
+  ],
+  "haze": [
+   325,
+   0
+  ],
+  "wisp": [
+   350,
+   0
+  ],
+  "smogbank": [
+   375,
+   0
+  ],
+  "plume": [
+   0,
+   25
+  ],
+  "witchsmoke": [
+   25,
+   25
+  ],
+  "dusk": [
+   50,
+   25
+  ],
+  "fogbound": [
+   75,
+   25
+  ],
+  "censer": [
+   100,
+   25
+  ],
+  "flue": [
+   125,
+   25
+  ],
+  "rasp": [
+   150,
+   25
+  ],
+  "garrote": [
+   175,
+   25
+  ],
+  "billow": [
+   200,
+   25
+  ],
+  "downdraft": [
+   225,
+   25
+  ],
+  "bullrush": [
+   250,
+   25
+  ],
+  "adder": [
+   275,
+   25
+  ],
+  "floe": [
+   300,
+   25
+  ],
+  "comet": [
+   325,
+   25
+  ],
+  "thunderstride": [
+   350,
+   25
+  ],
+  "gallop": [
+   375,
+   25
+  ],
+  "trample": [
+   0,
+   50
+  ],
+  "pincer": [
+   25,
+   50
+  ],
+  "bloodcharge": [
+   50,
+   50
+  ],
+  "cannonball": [
+   75,
+   50
+  ],
+  "lancer": [
+   100,
+   50
+  ],
+  "stampede": [
+   125,
+   50
+  ],
+  "rampart": [
+   150,
+   50
+  ],
+  "onward": [
+   175,
+   50
+  ],
+  "blitz": [
+   200,
+   50
+  ],
+  "broadside": [
+   225,
+   50
+  ],
+  "outrider": [
+   250,
+   50
+  ],
+  "hounding": [
+   275,
+   50
+  ],
+  "inexorable": [
+   300,
+   50
+  ],
+  "tackle": [
+   325,
+   50
+  ],
+  "ridedown": [
+   350,
+   50
+  ],
+  "runthrough": [
+   375,
+   50
+  ],
+  "hamstring": [
+   0,
+   75
+  ],
+  "headlong": [
+   25,
+   75
+  ],
+  "breaker": [
+   50,
+   75
+  ],
+  "haul": [
+   75,
+   75
+  ],
+  "ambuscade": [
+   100,
+   75
+  ]
+ },
+ "glyph": {
+  "blackjack": [
+   ".o.o...",
+   "....XX.",
+   "...XXXX",
+   "..XXXX.",
+   ".XX....",
+   "XX.....",
+   "X......"
+  ],
+  "chokedamp": [
+   "o.o.o..",
+   ".X.X.X.",
+   "...X...",
+   "..XXX..",
+   ".XXXXX.",
+   ".XXXXX.",
+   "..XXX.."
+  ],
+  "rimefog": [
+   "...o...",
+   ".X.X.X.",
+   "..XXX..",
+   "oXXoXXo",
+   "..XXX..",
+   ".......",
+   "XXX.XXX"
+  ],
+  "cinderhaze": [
+   ".o...o.",
+   "..X.X..",
+   ".X.o.X.",
+   "..X.X..",
+   ".XXXXX.",
+   "XX.o.XX",
+   ".XXXXX."
+  ],
+  "thunderhead": [
+   "..XXX..",
+   ".XXXXX.",
+   "XXXXXXX",
+   "...o...",
+   "..o....",
+   "...o...",
+   "..o...."
+  ],
+  "slipstream": [
+   "XXX....",
+   "...XXXo",
+   "XXXX...",
+   "....XXo",
+   "XX.....",
+   "...XXXo",
+   "......."
+  ],
+  "smokestack": [
+   "..o.o..",
+   "...o...",
+   ".XXXXX.",
+   ".X...X.",
+   ".XXXXX.",
+   ".X...X.",
+   "XXXXXXX"
+  ],
+  "mirage": [
+   ".o...o.",
+   ".X...X.",
+   "XXX.XXX",
+   ".X...X.",
+   ".X...X.",
+   "X.X.X.X",
+   "......."
+  ],
+  "smother": [
+   "o.o.o..",
+   ".......",
+   ".XX.XX.",
+   "XXXXXXX",
+   ".XXXXX.",
+   "..XoX..",
+   "...X..."
+  ],
+  "flashpowder": [
+   "...o...",
+   "..X.X..",
+   "...X...",
+   "..XXX..",
+   ".XXXXX.",
+   ".XXoXX.",
+   "..XXX.."
+  ],
+  "veilshot": [
+   "X.X.X.X",
+   ".......",
+   "...X...",
+   "..XoX..",
+   "XXo.oXX",
+   "..XoX..",
+   "...X..."
+  ],
+  "blackout": [
+   "X.....X",
+   ".X...X.",
+   "..XXX..",
+   ".XoooX.",
+   "..XXX..",
+   ".X...X.",
+   "X.....X"
+  ],
+  "shroud": [
+   "..XXX..",
+   ".X.o.X.",
+   "X.....X",
+   "XXXXXXX",
+   ".XXXXX.",
+   "..XXX..",
+   "...X..."
+  ],
+  "haze": [
+   "XXXXXXX",
+   ".X.o.X.",
+   "..X.X..",
+   "...X...",
+   "..X.X..",
+   ".Xo.oX.",
+   "XXXXXXX"
+  ],
+  "wisp": [
+   ".......",
+   "...XX..",
+   "..X..X.",
+   "..X.oX.",
+   "...XX..",
+   "..X....",
+   ".X....."
+  ],
+  "smogbank": [
+   ".......",
+   "..XXX..",
+   ".XXXXXX",
+   "XXXXXXX",
+   "o.o.o.o",
+   ".......",
+   "XXXXXXX"
+  ],
+  "plume": [
+   "o..o..o",
+   "X..X..X",
+   ".X.X.X.",
+   "..XXX..",
+   "...X...",
+   "...X...",
+   "..XXX.."
+  ],
+  "witchsmoke": [
+   ".o.X.o.",
+   "..X.X..",
+   "...X...",
+   "XXXXXXX",
+   "X.XXX.X",
+   ".XXXXX.",
+   "..X.X.."
+  ],
+  "dusk": [
+   "XXXXXXX",
+   ".......",
+   "..XXX..",
+   ".XXoXX.",
+   "XXXXXXX",
+   ".......",
+   "X.X.X.X"
+  ],
+  "fogbound": [
+   "o.o.o.o",
+   ".......",
+   "XX.XX..",
+   "X.X.X.X",
+   "..XX.XX",
+   ".......",
+   "XXXXXXX"
+  ],
+  "censer": [
+   "...X...",
+   "...X...",
+   "..XXX..",
+   ".XoXoX.",
+   ".XXXXX.",
+   "..XXX..",
+   "o.....o"
+  ],
+  "flue": [
+   "o......",
+   ".o.....",
+   "XXXXXXX",
+   "......X",
+   "XXXXX.X",
+   "....X.X",
+   "....XXX"
+  ],
+  "rasp": [
+   ".o...o.",
+   "......X",
+   ".....X.",
+   "....X..",
+   ".XXX...",
+   "XX.....",
+   "o.o...."
+  ],
+  "garrote": [
+   "X.....X",
+   ".X...X.",
+   "..XoX..",
+   "..X.X..",
+   "..X.X..",
+   "...X...",
+   "..o.o.."
+  ],
+  "billow": [
+   "XXXX...",
+   "X...X..",
+   "X.XXXX.",
+   "X.X.oXX",
+   ".XX..X.",
+   "..XXXX.",
+   "......."
+  ],
+  "downdraft": [
+   "XXXXXXX",
+   "X......",
+   "X.XXXX.",
+   "X.X.oX.",
+   "X.XXXX.",
+   "X......",
+   "XXXXXXX"
+  ],
+  "bullrush": [
+   "X.....X",
+   ".X...X.",
+   ".XXXXX.",
+   "XXoXoXX",
+   ".XXXXX.",
+   "..XXX..",
+   "...o..."
+  ],
+  "adder": [
+   "....XXo",
+   "...X...",
+   "..X....",
+   "...X...",
+   "....X..",
+   "...X...",
+   "XXX...."
+  ],
+  "floe": [
+   "...X...",
+   "...XX..",
+   "XXXXXX.",
+   "...XXo.",
+   "...X...",
+   ".......",
+   "XXoXXoX"
+  ],
+  "comet": [
+   "X......",
+   ".X.....",
+   "X.X.XX.",
+   ".X.XXXX",
+   "..XXooX",
+   "...XXXX",
+   "....XX."
+  ],
+  "thunderstride": [
+   "...X..o",
+   "..X..X.",
+   ".XXXX..",
+   "...X...",
+   "..X....",
+   ".X.....",
+   "X......"
+  ],
+  "gallop": [
+   "X..X...",
+   ".X..X..",
+   "..X..Xo",
+   ".X..X..",
+   "X..X...",
+   ".......",
+   "o.o.o.o"
+  ],
+  "trample": [
+   ".XXXXX.",
+   "XXXXXXX",
+   "XX...XX",
+   "XX...XX",
+   "XX.o.XX",
+   ".......",
+   "XXX.XXX"
+  ],
+  "pincer": [
+   "X......",
+   ".XX....",
+   "...XXo.",
+   ".......",
+   "...XXo.",
+   ".XX....",
+   "X......"
+  ],
+  "bloodcharge": [
+   "...X...",
+   "..XXX..",
+   ".XXXXX.",
+   "XXXoXXX",
+   ".XXXXX.",
+   "..X.X..",
+   ".X...X."
+  ],
+  "cannonball": [
+   "....XXo",
+   "...X...",
+   "..XXX..",
+   ".XXXXX.",
+   ".XXoXX.",
+   ".XXXXX.",
+   "..XXX.."
+  ],
+  "lancer": [
+   ".......",
+   "....XXX",
+   "XXXXXoX",
+   "....XXX",
+   ".......",
+   ".X.X.X.",
+   "......."
+  ],
+  "stampede": [
+   "X.X.X..",
+   ".X.X.X.",
+   "..X.X.X",
+   ".X.X.X.",
+   "X.X.X..",
+   ".......",
+   "o.....o"
+  ],
+  "rampart": [
+   "XXXXXXX",
+   "X..X..X",
+   "X.XXX.X",
+   "XXXoXXX",
+   ".X.X.X.",
+   "..XXX..",
+   "...X..."
+  ],
+  "onward": [
+   "....X..",
+   ".....X.",
+   "......X",
+   "XXXXXXo",
+   "......X",
+   ".....X.",
+   "....X.."
+  ],
+  "blitz": [
+   "X....Xo",
+   ".X..X..",
+   "..XX...",
+   "..XX...",
+   ".X..X..",
+   "X....X.",
+   "......."
+  ],
+  "broadside": [
+   "X......",
+   "XX.....",
+   "XXXX...",
+   "XXXXXXo",
+   "XXXX...",
+   "XX.....",
+   "X......"
+  ],
+  "outrider": [
+   "X....Xo",
+   ".X..X..",
+   "..XX...",
+   "XXXXXXo",
+   "..XX...",
+   ".X..X..",
+   "X....Xo"
+  ],
+  "hounding": [
+   "X......",
+   "XX...X.",
+   "XXXXXX.",
+   "XXoXXXX",
+   ".XXXXXX",
+   "..X..X.",
+   "..X..X."
+  ],
+  "inexorable": [
+   ".XXX...",
+   "X...X..",
+   "X.X.X..",
+   "X..XXXo",
+   "X...X..",
+   ".XXX...",
+   "......."
+  ],
+  "tackle": [
+   "....XX.",
+   "...X..X",
+   "XXXXo.X",
+   "...X..X",
+   "....XX.",
+   ".......",
+   "......."
+  ],
+  "ridedown": [
+   "..XXXX.",
+   ".X....X",
+   "X......",
+   "XXXXXXo",
+   "......X",
+   ".......",
+   "......."
+  ],
+  "runthrough": [
+   "..X....",
+   "..XX...",
+   "XXXXXXo",
+   "..XX...",
+   "..X....",
+   ".......",
+   "XXXXXXX"
+  ],
+  "hamstring": [
+   "XXXXXX.",
+   ".....XX",
+   "XXXXXX.",
+   ".......",
+   "..o....",
+   ".XXX...",
+   "..X...."
+  ],
+  "headlong": [
+   ".XXX...",
+   "XoXoX..",
+   "XXXXX..",
+   ".X.X.XX",
+   "....XXX",
+   "...XXXX",
+   "......."
+  ],
+  "breaker": [
+   "...X...",
+   "..XX...",
+   ".XXXXXo",
+   "..XX...",
+   "...X...",
+   "X.X.X.X",
+   ".X.X.X."
+  ],
+  "haul": [
+   "XXXXX..",
+   "X...X..",
+   "X..oX..",
+   "X......",
+   "XXXXXXX",
+   ".....X.",
+   "....X.."
+  ],
+  "ambuscade": [
+   ".XXX...",
+   "XXXXX..",
+   "XXXXXX.",
+   "...XXXo",
+   "XXXXXX.",
+   "XXXXX..",
+   ".XXX..."
+  ]
+ },
+ "tune": {
+  "blackjack": {
+   "more": 0.3,
+   "stagger": 0.4,
+   "again": 2.0,
+   "foe": 1.3
+  },
+  "chokedamp": {
+   "cough": 0.15,
+   "r": 1.2,
+   "every": 1.0,
+   "foe": 2.0
+  },
+  "rimefog": {
+   "chill": 0.3,
+   "freezeAfter": 1.5,
+   "foeSlow": 0.3,
+   "foeSecs": 1.5
+  },
+  "cinderhaze": {
+   "burst": 0.4,
+   "r": 1.0,
+   "end": 0.6,
+   "ground": 2.0,
+   "foe": 2.0
+  },
+  "thunderhead": {
+   "arc": 0.25,
+   "reach": 4.0,
+   "bolt": 0.3,
+   "boltR": 3.0,
+   "every": 1.0,
+   "foeWait": 0.6,
+   "foe": 0.5,
+   "foeR": 0.9
+  },
+  "slipstream": {
+   "burst": 1.0,
+   "again": 2.0,
+   "dodge": 30.0,
+   "out": 1.5,
+   "foeBack": 1.5
+  },
+  "smokestack": {
+   "throw": 1.0,
+   "slow": 0.4,
+   "foe": 2.0
+  },
+  "mirage": {
+   "r": 1.0,
+   "every": 1.5,
+   "reach": 3.0,
+   "share": 0.4,
+   "foeWait": 0.3,
+   "foe": 0.5
+  },
+  "smother": {
+   "heal": 0.005,
+   "most": 5,
+   "orb": 0.7,
+   "r": 2.0,
+   "foe": 2.0
+  },
+  "flashpowder": {
+   "r": 1.8,
+   "flash": 0.4,
+   "flashR": 1.0,
+   "foeBlind": 3.0,
+   "foeR": 1.8
+  },
+  "veilshot": {
+   "again": 1.5,
+   "foeMark": 4.0,
+   "foe": 1.5
+  },
+  "blackout": {
+   "more": 0.2,
+   "foe": 2.0
+  },
+  "shroud": {
+   "miss": 0.02,
+   "lost": 0.03,
+   "foe": 2.0
+  },
+  "haze": {
+   "r": 2.0,
+   "out": 3.0,
+   "foeBlind": 3.0
+  },
+  "wisp": {
+   "sharp": 0.7,
+   "first": 1.0,
+   "puffR": 3.0,
+   "puff": 1.5,
+   "foeBlind": 0.8
+  },
+  "smogbank": {
+   "r": 1.0,
+   "spill": 0.25,
+   "foeR": 1.4,
+   "foeSecs": 2.0
+  },
+  "plume": {
+   "reach": 3.0,
+   "share": 0.25,
+   "shards": 6,
+   "shard": 0.25,
+   "shardLen": 3.0,
+   "foeR": 2.0
+  },
+  "witchsmoke": {
+   "more": 0.15,
+   "hex": 0.2,
+   "secs": 4.0,
+   "foe": 1.15
+  },
+  "dusk": {
+   "secs": 1.5,
+   "k": 0.4,
+   "edge": 1.5,
+   "foe": 0.4
+  },
+  "fogbound": {
+   "most": 3.0,
+   "bind": 1.8
+  },
+  "censer": {
+   "cool": 1.0,
+   "r": 1.0,
+   "foe": 2.0
+  },
+  "flue": {
+   "longer": 2.0,
+   "wait": 0.5,
+   "wide": 0.6,
+   "far": 3.0,
+   "foe": 2.0
+  },
+  "rasp": {
+   "foe": 2.0
+  },
+  "garrote": {
+   "under": 0.25,
+   "r": 4.0,
+   "secs": 1.5,
+   "foe": 2.0
+  },
+  "billow": {
+   "r": 2.4,
+   "puffR": 2.0,
+   "puff": 1.5
+  },
+  "downdraft": {
+   "huddle": 0.5,
+   "every": 1.0,
+   "breathe": 1.5,
+   "reach": 3.0,
+   "draw": 0.8,
+   "foe": 2.0
+  },
+  "bullrush": {
+   "perTile": 0.1,
+   "mightAt": 2.9,
+   "foe": 1.5
+  },
+  "adder": {
+   "wide": 0.6,
+   "dose": 0.2,
+   "r": 1.2,
+   "dps": 0.2,
+   "foeSecs": 3.0
+  },
+  "floe": {
+   "farther": 1.0,
+   "r": 1.5,
+   "chill": 0.3,
+   "foeSlow": 0.3,
+   "foeSecs": 2.0
+  },
+  "comet": {
+   "secs": 2.0,
+   "r": 1.0,
+   "dmg": 0.1,
+   "every": 0.5,
+   "foeSecs": 2.0
+  },
+  "thunderstride": {
+   "arcs": 3,
+   "reach": 3.0,
+   "arc": 0.3,
+   "every": 0.5,
+   "boltR": 2.5,
+   "bolt": 0.2,
+   "foe": 0.2,
+   "foeSecs": 3.0
+  },
+  "gallop": {
+   "within": 1.5,
+   "far": 4.5,
+   "shove": 0.8,
+   "foeAgain": 1.5
+  },
+  "trample": {
+   "stagger": 0.5,
+   "r": 1.0,
+   "aside": 0.8,
+   "back": 0.3,
+   "again": 1.5,
+   "foe": 1.2
+  },
+  "pincer": {
+   "wait": 0.3,
+   "far": 2.5,
+   "share": 0.55,
+   "echo": 0.8,
+   "echoSecs": 1.0,
+   "foeWait": 0.5
+  },
+  "bloodcharge": {
+   "perTile": 0.015,
+   "back": 0.25,
+   "foe": 2.0,
+   "foeSecs": 2.0
+  },
+  "cannonball": {
+   "blast": 0.24,
+   "blastR": 1.8,
+   "r": 1.5,
+   "burst": 0.6,
+   "throw": 1.0,
+   "foeWait": 1.0,
+   "foeR": 1.0,
+   "foe": 0.8
+  },
+  "lancer": {
+   "reach": 6.0,
+   "foe": 1.5
+  },
+  "stampede": {
+   "far": 5.0,
+   "frenzy": 2,
+   "foeFar": 6.0
+  },
+  "rampart": {
+   "lunge": 0.04,
+   "blow": 0.02,
+   "foe": 0.8
+  },
+  "onward": {
+   "keep": 3.0,
+   "add": 0.25,
+   "most": 2.0,
+   "foe": 1.0
+  },
+  "blitz": {
+   "far": 2.0,
+   "back": 1.5,
+   "wait": 0.25,
+   "less": 0.35,
+   "burst": 1.0,
+   "foe": 1.5
+  },
+  "broadside": {
+   "wide": 1.0,
+   "share": 0.3,
+   "r": 2.0,
+   "spill": 0.15,
+   "foeR": 1.0,
+   "foe": 0.6
+  },
+  "outrider": {
+   "riders": 3,
+   "reach": 3.0,
+   "share": 0.4,
+   "shards": 6,
+   "ring": 1.3,
+   "shard": 0.25
+  },
+  "hounding": {
+   "far": 5.0,
+   "r": 1.5,
+   "secs": 4.0,
+   "foe": 2.0
+  },
+  "inexorable": {
+   "r": 2.0,
+   "secs": 1.0,
+   "k": 0.4,
+   "bubble": 1.5,
+   "slow": 0.6,
+   "foe": 0.4,
+   "foeSecs": 6.0
+  },
+  "tackle": {
+   "more": 1.0,
+   "r": 1.0,
+   "bind": 1.8,
+   "foe": 0.8
+  },
+  "ridedown": {
+   "far": 5.0,
+   "reach": 3.0,
+   "every": 1.0,
+   "share": 0.4
+  },
+  "runthrough": {
+   "len": 2.0,
+   "wide": 0.6,
+   "share": 0.4,
+   "lance": 0.4,
+   "lanceLen": 3.0,
+   "again": 0.5,
+   "foe": 1.0
+  },
+  "hamstring": {
+   "perTile": 0.25,
+   "step": 1.0,
+   "secs": 2.0,
+   "r": 0.8,
+   "foeR": 1.0
+  },
+  "headlong": {
+   "under": 0.25,
+   "r": 1.5,
+   "mark": 0.3,
+   "foeSeek": 6.0
+  },
+  "breaker": {
+   "wave": 0.6,
+   "r": 2.0,
+   "surge": 0.6,
+   "surgeR": 2.0,
+   "foeWait": 0.8
+  },
+  "haul": {
+   "r": 2.0,
+   "pull": 1.0,
+   "reach": 3.0,
+   "draw": 1.2,
+   "foe": 1.0
+  },
+  "ambuscade": {
+   "farther": 2.0,
+   "r": 1.2,
+   "foeSeek": 6.0,
+   "foe": 2.0
+  }
+ },
+ "owner": {
+  "smoking": "tinkerer",
+  "charging": "brawler"
+ }
+}

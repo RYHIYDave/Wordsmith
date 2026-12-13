@@ -311,10 +311,14 @@ var charged := {}
 ## (a monster's Smoking on him: the vignette's time)
 var blind_t := 0.0
 var _blind_again := 0.0
+## THE CLASS MELDS AT WORK (class_melds_rules.gd), with their switch on (class_melds.gd); null off
+var cm = null
 
 
 func _init(h) -> void:
 	hero = h
+	if load("res://scripts/class_melds.gd").on():
+		cm = load("res://scripts/class_melds_rules.gd").new(self)
 
 
 func fresh_place() -> void:
@@ -323,6 +327,8 @@ func fresh_place() -> void:
 	lunge = {}
 	charged = {}
 	blind_t = 0.0
+	if cm != null:
+		cm.fresh()
 
 
 func step(dt: float) -> void:
@@ -344,11 +350,13 @@ func step(dt: float) -> void:
 		lunge["t"] = float(lunge["t"]) + dt
 		if float(lunge["t"]) > 0.6:
 			lunge = {}
+	if cm != null:
+		cm.step(dt)
 
 
 ## Whether anything of these words is at work now (their looks drawn only then).
 func busy() -> bool:
-	return not (smoked.is_empty() and clouds.is_empty() and lunge.is_empty()) or unstop_t > 0.0 or blind_t > 0.0
+	return not (smoked.is_empty() and clouds.is_empty() and lunge.is_empty()) or unstop_t > 0.0 or blind_t > 0.0 or (cm != null and cm.busy())
 
 
 static func S() -> Dictionary:
@@ -366,7 +374,7 @@ func unstoppable() -> bool:
 
 
 func hurt_k() -> float:
-	return 1.0 - float(C()["less"]) if unstop_t > 0.0 else 1.0
+	return (1.0 - float(C()["less"])) * (cm.hurt_k() if cm != null else 1.0) if unstop_t > 0.0 else 1.0
 
 
 func shrug() -> void:
@@ -374,6 +382,9 @@ func shrug() -> void:
 		return
 	_shrug_again = 0.3
 	hero._tell({"t": "cwShrug", "x": hero.world.x, "y": hero.world.y})
+	# (THE CLASS MELDS: Floe's frost as it is shrugged off)
+	if cm != null:
+		cm.shrugged()
 
 
 ## (hero.gd hit_monster) How much harder a hit of move `i` is: the move just lunged 2 tiles or more.
@@ -383,16 +394,33 @@ func hit_k(i: int) -> float:
 	return 1.0
 
 
+## (hero.gd hit_monster) THE CLASS MELDS: how much harder a hit of move `i` on `m` is, of their twists (1 with them off).
+func hit_m(m, i: int) -> float:
+	return cm.hit_k(m, i) if cm != null else 1.0
+
+
+## (hero.gd hit_monster) THE CLASS MELDS: whether a hit of move `i` on `m` is a certain critical, of their twists.
+func sure(m, i: int) -> bool:
+	return cm != null and cm.sure(m, i)
+
+
 ## (hero.gd hit_monster) A hit of move `i` landed on `m` (alive after it): Smoking smokes it.
 func struck(m, i: int, r: Dictionary) -> void:
+	var was: bool = smoked.has(m.get_instance_id())
 	if float(r.get("smoke", 0.0)) > 0.0:
 		var k: float = float(r["smoke"]) * (float(S()["boss"]) if m.boss else 1.0)
 		var fresh: bool = not smoked.has(m.get_instance_id())
 		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k}
+		# (THE CLASS MELDS: which move Smoked it, and when, for their twists)
+		if cm != null:
+			smoked[m.get_instance_id()]["i"] = i
+			smoked[m.get_instance_id()]["born"] = cm.clock
 		hero._tell({"t": "cwSmoke", "m": m, "x": m.world.x, "y": m.world.y, "fresh": fresh})
 		# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: its puff, as it is first smoked)
 		if fresh:
 			hero.sfx.play_new_gap("smoke_puff", 0.15, -4.0)
+	if cm != null:
+		cm.struck(m, i, r, was)
 
 
 ## (hero.gd _wake) What move `i` leaves where it lands, `rad` its reach: Smoking behind, a Smoke Cloud.
@@ -405,8 +433,12 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 		if Vector2(c["x"], c["y"]).distance_to(at) < 0.6:
 			c["t"] = 0.0
 			c["dur"] = float(r["smoke_cloud"]) * float(r.get("last", 1.0))
+			if cm != null:
+				cm.laid(i, c, false)
 			return
 	clouds.append({"x": at.x, "y": at.y, "r": R, "t": 0.0, "dur": float(r["smoke_cloud"]) * float(r.get("last", 1.0))})
+	if cm != null:
+		cm.laid(i, clouds[-1], true)
 	hero._tell({"t": "cwCloud", "x": at.x, "y": at.y, "r": R})
 	hero.sfx.play_new_gap("smoke_cloud", 0.3, -3.0)
 
@@ -415,6 +447,8 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 ## rising whoosh over one heavy heartbeat, a bull bracing).
 func used(i: int) -> void:
 	var r: Dictionary = hero.loadout.r(i)
+	if cm != null:
+		cm.used(i, float(r.get("unstoppable", 0.0)) > 0.0)
 	if float(r.get("unstoppable", 0.0)) <= 0.0:
 		return
 	var fresh := unstop_t <= 0.0
@@ -434,12 +468,16 @@ func begin(i: int, at: Vector2) -> void:
 	var r: Dictionary = hero.loadout.r(i)
 	if float(r.get("charge", 0.0)) <= 0.0 or hero.monsters == null or hero.map == null:
 		return
-	var foe = _target(at)
+	# (THE CLASS MELDS: Headlong's lunge at the weakest; how far each lunges: class_melds_rules.gd)
+	var foe = cm.lunge_target(i) if cm != null else null
+	if foe == null:
+		foe = _target(at, cm.lunge_seek(i, float(C()["seek"])) if cm != null else float(C()["seek"]))
 	if foe == null:
 		return
+	var lost_before: bool = cm != null and cm.lost(foe)
 	var to: Vector2 = foe.world - hero.world
 	var room: float = to.length() - float(foe.r) - float(hero.RADIUS) - 0.25
-	var want := minf(float(C()["far"]), room)
+	var want := minf(cm.lunge_far(i, foe, float(C()["far"])) if cm != null else float(C()["far"]), room)
 	if want < 0.3:
 		return
 	var dir := to / to.length()
@@ -461,11 +499,13 @@ func begin(i: int, at: Vector2) -> void:
 	else:
 		charged.erase(i)
 	hero._tell({"t": "cwLunge", "x0": from.x, "y0": from.y, "x1": hero.world.x, "y1": hero.world.y, "far": went})
+	if cm != null:
+		cm.lunged(i, foe, from, hero.world, went, lost_before)
 	# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: his own charging strides)
 	hero.sfx.play_new("lunge_charge", -3.0, "dodge", -6.0)
 
 
-func _target(at: Vector2):
+func _target(at: Vector2, seek := -1.0):
 	var best = null
 	var bd := INF
 	for o in hero.monsters.list:
@@ -477,7 +517,7 @@ func _target(at: Vector2):
 			best = o
 	if best != null:
 		return best
-	var near = hero.monsters.nearest(hero.world, float(C()["seek"]))
+	var near = hero.monsters.nearest(hero.world, float(C()["seek"]) if seek < 0.0 else seek)
 	return near
 
 
@@ -500,18 +540,67 @@ func hidden_from(m) -> bool:
 func misses(src) -> bool:
 	if src == null or not is_instance_valid(src) or not smoked.has(src.get_instance_id()):
 		return false
-	return randf() < float(smoked[src.get_instance_id()]["k"])
+	var s: Dictionary = smoked[src.get_instance_id()]
+	if cm == null:
+		return randf() < float(s["k"])
+	# (THE CLASS MELDS: Wisp's sharp first second, Blackout's the lower his life; what a miss gives: class_melds_rules.gd)
+	var miss: bool = randf() < cm.miss_k(src, s)
+	if miss:
+		cm.missed(src, s)
+	return miss
 
 
 ## (hero.gd: a monster's blow that struck him, `k` each word's share of it) Smoking on a monster blinds him a moment.
-func on_blow(k: Callable) -> void:
-	if not on() or k.call("smoking") <= 0.0:
+func on_blow(k: Callable, src = null, dmg := 0.0) -> void:
+	if not on():
 		return
-	if blind_t <= 0.0 and _blind_again <= 0.0:
-		hero._tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "Blinded", "color": "#ff8a80"})
-		hero.sfx.play_new("blinded", -3.0)
-	blind_t = float(S()["blind"])
-	_blind_again = float(S()["blindAgain"])
+	var now := false
+	if k.call("smoking") > 0.0:
+		if blind_t <= 0.0 and _blind_again <= 0.0:
+			hero._tell({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "Blinded", "color": "#ff8a80"})
+			hero.sfx.play_new("blinded", -3.0)
+			now = true
+		blind_t = float(S()["blind"])
+		_blind_again = float(S()["blindAgain"])
+	# (THE CLASS MELDS: his Unstoppable's twists on a blow, and a monster's: class_melds_rules.gd)
+	if cm != null:
+		cm.on_blow(k, src, dmg, now)
+
+
+## (hero.gd _hurt_by) THE CLASS MELDS: how much harder a monster's blow is, of their twists (1 with them off).
+func foe_k(k: Callable, src) -> float:
+	return cm.foe_k(k, src) if cm != null else 1.0
+
+
+## (hero.gd dodge_chance) THE CLASS MELDS: Slipstream's dodge in his cloud.
+func dodge_more() -> float:
+	return cm.dodge_more() if cm != null else 0.0
+
+
+## THE CLASS MELDS: the game's moments handed on (last_words.gd killed, cast, dodge_surge; city_words.gd _copy_hit; monster.gd die).
+func killed(m, i: int) -> void:
+	if cm != null:
+		cm.killed(m, i)
+
+
+func surged(i: int) -> void:
+	if cm != null:
+		cm.surged(i)
+
+
+func dodged(at: Vector2) -> void:
+	if cm != null:
+		cm.dodged(at)
+
+
+func copy_hit(o, i: int, kind: String) -> void:
+	if cm != null:
+		cm.copy_hit(o, i, kind)
+
+
+func died(m) -> void:
+	if cm != null:
+		cm.foe_died(m)
 
 
 # --- a monster's Charging (monster.gd) ---
@@ -529,23 +618,37 @@ static func monster_lunge(m, dt: float, dist: float, reach: float, los: bool) ->
 		var p: Vector2 = m.world + Vector2(L["dx"], L["dy"]) * go
 		if go <= 0.0 or not m.mgr.clear(p.x, p.y, minf(m.r, 0.42)):
 			m.cw_lunge = {}
+			_foe_end(m)
 			return false
 		m.world = p
 		L["left"] = left - go
 		if float(L["left"]) <= 0.01:
 			m.cw_lunge = {}
+			_foe_end(m)
 		return true
 	if m.cw_again > 0.0 or not los or m.word_share("charging") <= 0.0 or m.def.get("ranged", false):
 		return false
-	if dist > float(C()["monsterSeek"]) or dist <= reach + 0.6:
-		return false
 	var hero = m.mgr.hero
+	# (THE CLASS MELDS on a monster: how far it lunges from, how far, how soon again, and what its lunge does: class_melds_rules.gd)
+	var CMR = hero._cw.cm if hero != null and hero.get("_cw") != null else null
+	var seek: float = CMR.foe_seek(m, float(C()["monsterSeek"])) if CMR != null else float(C()["monsterSeek"])
+	if dist > seek or dist <= reach + 0.6:
+		return false
 	var to: Vector2 = hero.world - m.world
-	var far := minf(float(C()["monsterFar"]) * m.word_share("charging"), dist - reach * 0.8)
+	var far := minf((CMR.foe_far(m, float(C()["monsterFar"])) if CMR != null else float(C()["monsterFar"])) * m.word_share("charging"), dist - reach * 0.8 + (1.6 if CMR != null and m.word_share("runthrough") > 0.0 else 0.0))
 	if far < 0.5:
 		return false
 	m.cw_lunge = {"dx": to.x / dist, "dy": to.y / dist, "left": far}
-	m.cw_again = float(C()["monsterAgain"])
+	m.cw_again = CMR.foe_again(m, float(C()["monsterAgain"])) if CMR != null else float(C()["monsterAgain"])
+	if CMR != null:
+		CMR.foe_lunge(m, m.world, m.world + Vector2(to.x / dist, to.y / dist) * far)
 	m._tell({"t": "cwFoeLunge", "x0": m.world.x, "y0": m.world.y, "x1": m.world.x + to.x / dist * far, "y1": m.world.y + to.y / dist * far})
 	m.mgr.sfx.play_new_gap("foe_lunge", 0.2, -4.0)
 	return true
+
+
+## (THE CLASS MELDS on a monster: its lunge ended, what it does where it ends: class_melds_rules.gd)
+static func _foe_end(m) -> void:
+	var hero = m.mgr.hero
+	if hero != null and hero.get("_cw") != null and hero._cw.cm != null:
+		hero._cw.cm.foe_lunge_end(m, m.world)

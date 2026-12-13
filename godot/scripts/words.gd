@@ -831,6 +831,8 @@ static func data() -> Dictionary:
 		_ten_texts(_data)
 		# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd: Smoking and Charging, with its switch on)
 		preload("res://scripts/class_words.gd").add_to(_data)
+		# (THE CLASS MELDS, class_melds.gd: Smoking's and Charging's melds, with their switch on)
+		preload("res://scripts/class_melds.gd").add_to(_data)
 	return _data
 
 
@@ -913,6 +915,10 @@ const GREED := {"mf": 50.0, "mfMost": 100.0, "grow": 0.5, "item": 0.05, "eliteIt
 
 
 static func meld_of(a: String, b: String) -> String:
+	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
+	var CM := preload("res://scripts/class_melds.gd")
+	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
+		return CM.makes(a, b)
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return ""
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd, while ON)
@@ -935,6 +941,12 @@ static func meld_of(a: String, b: String) -> String:
 static func meld_problem(a: String, b: String) -> String:
 	if a == "" or b == "":
 		return "Two words go in"
+	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
+	var CM := preload("res://scripts/class_melds.gd")
+	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
+		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):
+			return "A melded word melds no further"
+		return CM.problem(a, b)
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return "%s does not meld" % str(word(a if NO_MELD.has(a) else b)["name"])
 	if is_rank(a) or is_rank(b):
@@ -2030,6 +2042,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["act_k"] = act
 	var loc52 := {"dmg_mult": dmg_mult, "size": size, "cooldown": cooldown, "rate": rate, "waits": waits, "mana": mana, "by_mana": by_mana, "action_speed": ACTION_SPEED}
 	Melds52.resolve(r, loc52, front, behind, lines)
+	# (THE CLASS MELDS, class_melds.gd: each one's own line, its twist at work in the fight: class_melds_rules.gd)
+	preload("res://scripts/class_melds.gd").resolve(r, lines)
 	# (HEAVY_STAGGER: Bedrock's and Daze's share of the Stagger carried as its stretch, not in the stun asked: monster.gd rare_stagger;
 	# Daze's the wait before another half as long too)
 	# (TWO MELDS ON ONE SIDE: Bedrock and Daze both in front, each one's share carried, one after the other)
