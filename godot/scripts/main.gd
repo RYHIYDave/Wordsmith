@@ -4522,7 +4522,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 func _shoot(hero: Hero, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
-	if _arg("only") == "words":
+	if _arg("only") == "words" or _arg("only") == "auditfx":
 		await _words_shots(hero, dir)
 		get_tree().quit()
 		return
@@ -6078,6 +6078,10 @@ func _words_shots(h: Hero, dir: String) -> void:
 		await get_tree().process_frame
 		frames += get_process_delta_time()
 	_w_frame = frames / 30.0
+	# (AUDIT, report branch only: how big each word's look is, check_auditfx.gd)
+	if _arg("only") == "auditfx":
+		await load("res://scripts/check_auditfx.gd").new().run(self, h, dir, _arg("cases"))
+		return
 	if _arg("only") == "onrushbehind":
 		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
 		return

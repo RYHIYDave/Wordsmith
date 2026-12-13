@@ -19,15 +19,15 @@ func run(M, hero, out: String) -> void:
 	await M.go_to("town", "gate")
 	await M._wait(1.0)
 	var rec := {"cls": cls, "world": [], "doll": [], "world_ms": [], "doll_ms": []}
-	var last := Time.get_ticks_usec()
+	var last: int = Time.get_ticks_usec()
 	for i in 90:
 		await RenderingServer.frame_post_draw
-		var now := Time.get_ticks_usec()
+		var now: int = Time.get_ticks_usec()
 		rec["world"].append(_region(hero))
 		rec["world_ms"].append((now - last) / 1000.0)
 		last = now
 		if i % 3 == 0 and i < 30:
-			var img := M.get_viewport().get_texture().get_image()
+			var img: Image = M.get_viewport().get_texture().get_image()
 			img.save_png("%s/world_%s_%02d.png" % [out, cls, i])
 	var inv = M._inv
 	inv.toggle()
@@ -39,12 +39,12 @@ func run(M, hero, out: String) -> void:
 	var n: int = art.count(side, BakedHero.IDLE)
 	for i in 90:
 		await RenderingServer.frame_post_draw
-		var now := Time.get_ticks_usec()
+		var now: int = Time.get_ticks_usec()
 		rec["doll"].append(int(inv._t * 30.0) % n)
 		rec["doll_ms"].append((now - last) / 1000.0)
 		last = now
 		if i < 30:
-			var img := M.get_viewport().get_texture().get_image()
+			var img: Image = M.get_viewport().get_texture().get_image()
 			img.save_png("%s/doll_%s_%02d.png" % [out, cls, i])
 	rec["idle_n"] = n
 	rec["kit_idle_fps"] = float(hero.kit.C["idleFps"]) if hero.kit != null and hero.kit.C.has("idleFps") else -1.0
