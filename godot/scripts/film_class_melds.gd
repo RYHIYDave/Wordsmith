@@ -101,7 +101,7 @@ func _labels() -> void:
 	M.add_child(layer)
 	var vw: float = M.get_viewport().get_visible_rect().size.x
 	var back := ColorRect.new()
-	back.color = Color(0.02, 0.03, 0.06, 0.82)
+	back.color = Color(0.02, 0.03, 0.06, 0.96)
 	back.size = Vector2(vw, 112)
 	layer.add_child(back)
 	_title = Label.new()
@@ -123,6 +123,14 @@ func _labels() -> void:
 
 
 func _keep() -> void:
+	# (none of the floor's own wanders into the picture: any not the film's, near him, put out of it)
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not o.dead and not o.boss and not P.has(o) and o.world.distance_to(h.world) < 16.0:
+			o.world = Vector2(-999.0, -999.0)
+			o.state = "sleep"
+			o.speed = 0.0
+			o._cd = 1e9
+			o._place()
 	if _hold:
 		h.world = _at
 		h.life = h.max_life
@@ -181,8 +189,10 @@ func _hero(cls: String) -> void:
 	M._w_reset(h)
 	h.stats["life_regen"] = 0.0
 	h.unhurt = true
-	H0 = M._w_home
-	F = M._w_face
+	# (a stage of open floor: 9 tiles on before him and 3 to each side, nothing in the way of a lunge)
+	var st := _open_area(M._w_home)
+	H0 = st.get("a", M._w_home)
+	F = st.get("d", M._w_face)
 	X = Vector2(-F.y, F.x)
 	_at = H0
 	h._turn(F)
@@ -218,6 +228,15 @@ func _pack(spots: Array) -> Array:
 			out.append(m)
 		else:
 			m.world = Vector2(-999.0, -999.0)
+		m._place()
+		m.queue_redraw()
+	if M.get("sight") != null:
+		M.sight.see_all()
+	# (their pictures, let go of while they stood far off, taken in again now they are by him: monsters.gd NEAR_FETCH)
+	for m in out:
+		if m.art != null and m.art.has_method("fetch"):
+			m.art.fetch()
+		m._show()
 	return out
 
 
@@ -273,7 +292,35 @@ func run(main, hero, out_dir: String) -> void:
 	M.loot.taught = true
 	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
 	_labels()
-	P = M._w_pack
+	# (six skeletons of the film's own, called up free beside him: the pack the words check gathers may be the cell row's prisoners,
+	# held in their cells, unseen and out of reach: monsters.gd shut_in)
+	P = []
+	for m in M._w_pack:
+		if is_instance_valid(m):
+			m.world = Vector2(-999.0, -999.0)
+			m.state = "recover"
+			m._t = 1e9
+			m._cd = 1e9
+	var kind: String = "skeleton"
+	for k in 6:
+		var o = M._monsters.call_up(kind, M._w_home + M._w_face * (3.0 + k), -1, -M._w_face)
+		if o != null:
+			o.held_in = false
+			P.append(o)
+	# (every other monster of the floor out of the picture: none wanders in)
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not P.has(o) and not o.boss:
+			o.world = Vector2(-999.0, -999.0)
+			o.state = "sleep"
+			o.speed = 0.0
+			o._cd = 1e9
+			o._place()
+	print("FILM pack: %d called up" % P.size())
+	# (every door of the floor open: a hall behind a shut door holds what is in it shut in, unseen: monsters.gd shut_in)
+	if M._monsters.map != null:
+		for d in M._monsters.map.doors:
+			if str(d["kind"]) in ["door", "gate", "worddoor"]:
+				d["want"] = 1
 	# (the music off, that what is heard is the moves: the films are of them)
 	for b in AudioServer.bus_count:
 		var bn := str(AudioServer.get_bus_name(b))
@@ -284,6 +331,8 @@ func run(main, hero, out_dir: String) -> void:
 	var part: String = M._arg("part")
 	var ids: Array = PARTS.get(part, [])
 	_hero("brawler" if part.begins_with("charging") else "tinkerer")
+	# (filmed closer: his camera drawn in half again, the moments big in the picture)
+	h._cam.zoom = Vector2(1.5, 1.5)
 	await _wait(0.6)
 	for id in ids:
 		await _show(id)
@@ -299,11 +348,26 @@ func _show(id: String) -> void:
 	_at = H0
 	h._turn(F)
 	_say(id, 0)
+	var t0: Dictionary = h.cw.cm.told.duplicate()
 	await _front(id)
+	await _wait(0.5)
+	_told(id, "front", t0)
 	_at = H0
 	h._turn(F)
 	_say(id, 1)
+	t0 = h.cw.cm.told.duplicate()
 	await _behind(id)
+	await _wait(0.5)
+	_told(id, "behind", t0)
+
+
+## What this meld's moment told (for its looks), printed for the check of the films: FILMFX <id> <side> <what>...
+func _told(id: String, side: String, before: Dictionary) -> void:
+	var got: Array = []
+	for k in h.cw.cm.told:
+		if str(k).begins_with(id + ":") and int(h.cw.cm.told[k]) > int(before.get(k, 0)):
+			got.append(str(k).split(":")[1])
+	print("FILMFX %s %s %s" % [id, side, " ".join(got)])
 
 
 # --- IN FRONT ---
@@ -346,17 +410,19 @@ func _front(id: String) -> void:
 			for m in ms:
 				await _attack(m)
 			_hold = false
+			_heal = false
 			h.life = h.max_life * 0.6
-			await _wait(1.2)
+			await _wait(1.6)
+			_heal = true
 			_hold = true
 		"flashpowder", "haze", "censer":
 			var ms := _pack([T, T + X * 1.0])
 			await _attack(ms[0])
 			await _wait(0.4)
 			h._whirl_cd = 9.0
-			ms[0].life = 1.0
 			await _attack(ms[0])
 			if not ms[0].dead:
+				ms[0].life = 1.0
 				_hitq(ms[0])
 			await _wait(1.4)
 		"veilshot", "witchsmoke", "rasp", "garrote":
@@ -381,9 +447,16 @@ func _front(id: String) -> void:
 			ms[0].state = "chase"
 			ms[0]._cd = 0.1
 			ms[0].speed = 0.0
+			if not h.cw.smoked.has(ms[0].get_instance_id()):
+				h.cw.cm.smoke(ms[0], 3.0, 0)
 			if id != "wisp" and h.cw.smoked.has(ms[0].get_instance_id()):
 				h.cw.smoked[ms[0].get_instance_id()]["k"] = 0.9
-			await _wait(2.0)
+			# (its blows on him, a breath apart: the misses the twist is about)
+			for j in 4:
+				h._invuln = 0.0
+				h.hurt_by(20.0, "phys", [], {}, ms[0])
+				await _wait(0.45)
+			await _wait(0.2)
 			ms[0].state = "recover"
 			ms[0]._cd = 1e9
 			_hold = true
@@ -419,6 +492,11 @@ func _front_charge(id: String) -> void:
 	match id:
 		"adder", "broadside":
 			ms = _pack([T, H0 + F * 2.0 + X * 0.6, H0 + F * 2.6 - X * 0.9])
+			# (beside his path, as near it as each twist reaches: not snapped to the middle of a tile)
+			ms[1].world = H0 + F * 1.6 + X * 0.35
+			ms[2].world = H0 + F * 2.4 - X * 0.45
+			for m in [ms[1], ms[2]]:
+				m._place()
 		"thunderstride", "trample", "inexorable":
 			ms = _pack([T, T + X * 1.3, T - X * 1.2, H0 + F * 2.8 + X * 1.4])
 		"pincer", "outrider":
@@ -428,7 +506,7 @@ func _front_charge(id: String) -> void:
 		"runthrough":
 			ms = _pack([T, T + F * 1.4, T + F * 2.4])
 		"headlong":
-			ms = _pack([T, H0 + X * 2.8])
+			ms = _pack([T, H0 + F * 2.6 + X * 0.8])
 			ms[1].life = ms[1].max_life * 0.2
 		"hounding":
 			ms = _pack([H0 + F * 5.8, H0 + F * 5.8 + X * 1.1])
@@ -447,21 +525,28 @@ func _front_charge(id: String) -> void:
 		_:
 			ms = _pack([T, T + X * 1.2])
 	if id == "breaker":
-		h.uses[0] = 2
+		h.uses[0] = 3
 	# (he is let move: the lunge carries him)
 	_hold = false
 	_heal = not (id == "bloodcharge" or id == "stampede")
 	if id == "bloodcharge":
 		h.life = h.max_life * 0.5
-	await _attack(ms[0])
+	# (the lunge made at the foe meant, as his punch makes it; then the punch thrown; its blow sure, if the punch came late)
+	var foe = ms[1] if id == "headlong" and ms.size() > 1 else ms[0]
+	h.cw.begin(0, foe.world)
+	_at = h.world
+	# (its blow as the lunge ends: the kill, for Cannonball and Ridedown)
+	var struck = h.cw.cm.lunge_hit.get("m", foe) if not h.cw.cm.lunge_hit.is_empty() else foe
 	if id in ["cannonball", "ridedown"]:
-		ms[0].life = 1.0
-		await _attack(ms[0])
-		if not ms[0].dead:
-			_hitq(ms[0])
+		struck.life = 1.0
+	_hitq(struck)
+	await _attack(foe)
 	if id == "gallop" or id == "ridedown":
 		await _wait(0.4)
-		await _attack(ms[1] if id == "gallop" else ms[2])
+		var next = ms[1] if id == "gallop" else ms[2]
+		h.cw.begin(0, next.world)
+		_at = h.world
+		await _attack(next)
 	if id == "headlong":
 		await _wait(0.2)
 		if not ms[1].dead:
@@ -506,11 +591,11 @@ func _behind(id: String) -> void:
 				h.last.high.raise_at(mid + X * 0.6, 0, 0.5)
 			for k in 2:
 				var m = ms[k] if id != "veilshot" else ms[2]
-				if id in ["garrote", "smother"]:
+				if id in ["garrote", "smother", "censer"]:
 					m.world = mid + X * 0.4 * (1 - 2 * k)
 					m.life = 1.0
 				await _attack(m)
-				if id in ["garrote", "smother"] and not m.dead:
+				if id in ["garrote", "smother", "censer"] and not m.dead:
 					_hitq(m)
 				await _wait(0.4)
 			await _wait(0.8)
@@ -524,8 +609,11 @@ func _behind(id: String) -> void:
 			for m in ms:
 				if id == "cinderhaze":
 					m.world = mid + X * 0.5 if m == ms[0] else mid - X * 0.6
-			cl["t"] = float(cl["dur"]) - 0.6
-			await _wait(1.8)
+			# (his vial's bursts over: they lay the cloud again as they come)
+			await _wait(0.9)
+			for c2 in h.cw.clouds:
+				c2["t"] = float(c2["dur"]) - 0.6
+			await _wait(1.6)
 		"slipstream":
 			_at = mid
 			await _wait(0.9)
@@ -606,3 +694,30 @@ func _behind_charge(id: String) -> void:
 				await M.get_tree().process_frame
 	await _wait(1.6 if id != "pincer" else 2.0)
 	_hold = true
+
+
+## A spot on open floor, near `near`, with open floor 9 tiles on in one of the four ways and 3 tiles to each side of it: {a, d}.
+func _open_area(near: Vector2) -> Dictionary:
+	var map = M._monsters.map
+	var best := {}
+	var bd := INF
+	for ty in range(2, map.h - 2):
+		for tx in range(2, map.w - 2):
+			var a := Vector2(tx + 0.5, ty + 0.5)
+			if a.distance_to(near) > 40.0 or a.distance_to(near) >= bd:
+				continue
+			for d in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+				var ok := true
+				for st in range(-20, 90, 2):
+					var p: Vector2 = a + d * (st * 0.1)
+					for off in [-3.0, -1.5, 0.0, 1.5, 3.0]:
+						var q: Vector2 = p + Vector2(-d.y, d.x) * off
+						if not h._clear(q.x, q.y):
+							ok = false
+							break
+					if not ok:
+						break
+				if ok:
+					best = {"a": a, "d": d}
+					bd = a.distance_to(near)
+	return best

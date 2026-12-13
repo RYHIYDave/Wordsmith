@@ -791,6 +791,11 @@ func miss_k(src, s: Dictionary) -> float:
 ## (class_words.gd misses) A blow of `src`, Smoked, missed him.
 func missed(src, s: Dictionary) -> void:
 	var F := fs(int(s.get("i", -1)))
+	# (Blackout's and Wisp's misses, seen: their looks)
+	if F.has("blackout") and is_instance_valid(src):
+		tell("blackout", "miss", src.world)
+	if F.has("wisp") and is_instance_valid(src) and clock - float(s.get("born", -9.0)) <= n("wisp", "first", 1.0):
+		tell("wisp", "miss", src.world)
 	if F.has("shroud") and (hero.barrier > 0.0 or hero.shield > 0.0):
 		_barrier(n("shroud", "miss", 0.02))
 		tell("shroud", "barrier", hero.world)
@@ -1181,6 +1186,9 @@ func _step_smoked(dt: float) -> void:
 		if F.has("rimefog") and not m.boss:
 			m.chill = maxf(m.chill if m.chill_t > 0.0 else 0.0, n("rimefog", "chill", 0.3))
 			m.chill_t = maxf(m.chill_t, 0.3)
+			if not s.has("rime"):
+				s["rime"] = true
+				tell("rimefog", "chill", m.world)
 		if F.has("thunderhead") and clock >= float(s.get("arc", 0.0)):
 			s["arc"] = clock + n("thunderhead", "every", 1.0)
 			var best = null
@@ -1266,6 +1274,9 @@ func _step_clouds(dt: float) -> void:
 					smoke(o, n("haze", "out", 3.0), i, "haze")
 			if inside:
 				if ids.has("chokedamp"):
+					if not (info["seen"] as Dictionary).has("c%d" % oid):
+						info["seen"]["c%d" % oid] = true
+						tell("chokedamp", "choke", o.world)
 					smoke(o, 0.3, i)
 				if ids.has("rimefog") and not o.boss:
 					o.chill = maxf(o.chill if o.chill_t > 0.0 else 0.0, n("rimefog", "chill", 0.3))
@@ -1277,10 +1288,16 @@ func _step_clouds(dt: float) -> void:
 				if ids.has("smokestack") and not o.boss:
 					o.chill = maxf(o.chill if o.chill_t > 0.0 else 0.0, n("smokestack", "slow", 0.4))
 					o.chill_t = maxf(o.chill_t, 0.3)
+					if not (info["seen"] as Dictionary).has("s%d" % oid):
+						info["seen"]["s%d" % oid] = true
+						tell("smokestack", "slow", o.world)
 				if ids.has("rasp") and clock >= float(info.get("rasp%d" % oid, 0.0)):
 					info["rasp%d" % oid] = clock + 0.5
 					var L: Dictionary = Words.data()["last"]["bleed"]
 					hero.last.bleed_monster(o, hero.avg_hit(i, float(L.get("dps", 0.15))), 0.8)
+					if not (info["seen"] as Dictionary).has("r%d" % oid):
+						info["seen"]["r%d" % oid] = true
+						tell("rasp", "bleed", o.world)
 			else:
 				# (searching for him outside it: those it has hidden him from)
 				if hero_in and o.world.distance_to(mid) <= R + 3.2 and not o.boss:
@@ -1325,6 +1342,8 @@ func _step_clouds(dt: float) -> void:
 		# BLACKOUT: his Frenzy kept
 		if ids.has("blackout") and hero_in and hero.frenzy > 0:
 			hero.frenzy_t = maxf(hero.frenzy_t, 0.5)
+			if once("blackout_b", 1.0):
+				tell("blackout", "frenzy", hero.world)
 		# DOWNDRAFT: the cloud breathes in
 		if ids.has("downdraft") and clock >= float(info.get("breathe", 0.0)):
 			info["breathe"] = clock + n("downdraft", "breathe", 1.5)
