@@ -211,6 +211,8 @@ var _doll_tails = null
 ## (the HUD and the small map as they were before the panel came up)
 var _hud_was: Array = []
 var _doll_t := -10.0
+## (the standing picture the gear screen's figure showed last: its checks read it, check_gear_rate.gd)
+var doll_frame := -1
 
 
 func _ready() -> void:
@@ -1744,7 +1746,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return
-	var f: Dictionary = art.frame(side, BakedHero.IDLE, int(_t * 30.0) % n)
+	# (at the rate he stands at in the world, the hero's own answer, not a fixed 30: hero.gd idle_fps; his words, 13 Dec 2026: “the
+	# tinkerer frame rate is really weird in the inventory screen”)
+	doll_frame = int(_t * hero.idle_fps()) % n
+	var f: Dictionary = art.frame(side, BakedHero.IDLE, doll_frame)
 	var p: Dictionary = f["part"]
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])

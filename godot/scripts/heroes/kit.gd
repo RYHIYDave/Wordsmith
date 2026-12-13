@@ -904,7 +904,8 @@ func picture(side: int) -> Array:
 		var at := roundi(h.walked / float(stride) * n) if stride != null else floori(_anim_t * float(C["walkFps"]))
 		return [list, posmod(at, maxi(1, n))]
 	var n0: int = h.art.count(side, 0)
-	return [0, floori(_anim_t * float(C["idleFps"])) % maxi(1, n0)]
+	# (his standing loop at the rate the hero answers for, the gear screen asking the same: hero.gd idle_fps)
+	return [0, floori(_anim_t * h.idle_fps()) % maxi(1, n0)]
 
 
 ## How soon each of his moves is ready again, 0 to 1, by its place (the HUD: "whirl" the hold, "lunge" the dodge), and their charges.

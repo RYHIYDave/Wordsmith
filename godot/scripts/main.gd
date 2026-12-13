@@ -5595,6 +5595,21 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_cards.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE GEAR SCREEN'S FIGURE STANDS AS IN THE WORLD: --only=gearrate [--unique=<id>]: check_gear_rate.gd)
+	if _arg("only") == "gearrate":
+		await preload("res://scripts/check_gear_rate.gd").new().run(self, hero, dir, _arg("unique"))
+		get_tree().quit()
+		return
+	# (THE TWO WRENCHES AT THEIR OWN RATE, hero.gd WRENCH_OWN_RATE: --only=wrenchrate --wrenchownrate=1 [--film=1]: check_wrench_rate.gd)
+	if _arg("only") == "wrenchrate":
+		await preload("res://scripts/check_wrench_rate.gd").new().run(self, hero, dir, _arg("film") == "1")
+		get_tree().quit()
+		return
+	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
+	if _arg("only") == "warriortown":
+		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
+		get_tree().quit()
+		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
 	if _arg("only") == "heroes":
 		await preload("res://scripts/check_heroes.gd").new().run(self, hero, dir)
