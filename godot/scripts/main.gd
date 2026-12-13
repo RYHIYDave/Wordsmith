@@ -4885,6 +4885,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE CLASS MELDS: the films for him, on the words check's pack: film_class_melds.gd)
+	if _arg("only") == "classmeldsfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE TEN MELDS TO HIS NEW DESCRIPTIONS, words.gd ERUPTION_SWAP ... FRONTS_LEAVE_NOTHING: the game written out, --only=tenmeldsdump,
 	# the check, --only=tenmelds, and the film for him, --only=tenmeldsfilm, on the words check's pack: check_ten_melds_dump.gd,
 	# check_ten_melds.gd, film_ten_melds.gd)
@@ -5504,6 +5506,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE CLASS MELDS: check_class_melds.gd; with --paid=1 --shop=fake --classwords=1 --classmelds=1, or 0 for the switch off)
+	if _arg("only") == "classmelds":
+		await preload("res://scripts/check_class_melds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE WORDS THE PAID HEROES UNLOCK: check_class_words.gd; with --paid=1 --shop=fake --classwords=1, or 0 for the switch off)
 	if _arg("only") == "classwords":
 		await preload("res://scripts/check_class_words.gd").new().run(self, hero, dir)
@@ -6102,6 +6109,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "classwordsfilm":
 		await load("res://scripts/film_class_words.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "classmeldsfilm":
+		await load("res://scripts/film_class_melds.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "tenmeldsdump":
 		await load("res://scripts/check_ten_melds_dump.gd").new().run(self, h, dir)
