@@ -12,7 +12,8 @@
 ##   A LUNGE: a broad speed ribbon from where he set off to where he landed, his afterimages along it, dust thrown up behind, and an
 ##     impact burst where he lands.
 ##   A LINE (a rider, a second leap, a lance, smoke along a line): a broad ribbon with a bright core, a burst at its end.
-##   EACH MELD'S SIGNATURE: its own rune (its stone's glyph) flashes big over the moment, in its colour edged with the friend's cyan.
+##   NO SYMBOL over anyone (his word, 13 Dec 2026: “Why is there a big dumb symbol over the top of them all?”): each meld's own
+##     look is its moment; a moment on one is a burst of spikes in the meld's colour with a cyan flash at its heart.
 ##   HIS UNSTOPPABLE OF THESE: a tall shell of six cyan plates round him, a bright band at his feet in each meld's colour, and each
 ##     one's aura (Comet's flames, Adder's venom, Inexorable's clock, Outrider's six shards, Thunderstride's crackle).
 ## The friend's glow cyan; what a monster's twist lays on him in the enemy's pink burning to gold (art/RULEBOOK.md, Pillars 4);
@@ -48,10 +49,6 @@ const SIG := {
 	"haze:pass": "smokeline", "plume:split": "leap", "rimefog:chill": "freeze", "chokedamp:choke": "venom", "smokestack:slow": "smokering",
 	"rasp:bleed": "rune", "blackout:miss": "rune", "wisp:miss": "rune", "blackout:frenzy": "rune",
 }
-## the moments worth the meld's rune flashing over them
-const RUNE := ["crit", "blindside", "hex", "hold", "pin", "cut", "cull", "reap", "heal", "drink", "barrier", "might", "frenzy", "mark",
-	"soul", "orb", "ready", "longer", "echo", "unstoppable", "throw", "stagger", "shove", "snare", "fumble", "long", "bleed", "spirit",
-	"struck", "shard", "spread", "pass", "lunge", "cloud"]
 
 var fx
 var bits: Array = []
@@ -145,11 +142,6 @@ func on_event(e: Dictionary) -> void:
 				fx.kick(2.0)
 		if w == "unstoppable":
 			fx.kick(3.0)
-	# (a moment with the meld's own rune over it, besides its look)
-	if kind != "rune" and not b["foe"] and (RUNE.has(w) or kind in ["blaze", "freeze", "blast", "implode", "clock", "shards"]) and w != "lunge":
-		var rb := {"kind": "rune", "id": id, "x": e.get("x1", e["x"]) if kind == "leap" else e["x"], "y": e.get("y1", e["y"]) if kind == "leap" else e["y"],
-			"t": -0.1, "dur": 0.95, "seed": b["seed"], "foe": false, "glyph_only": true}
-		bits.append(rb)
 
 
 func tick(dt: float) -> void:
@@ -329,38 +321,6 @@ func _puff(c: CanvasItem, x: float, y: float, s: float, a: float, tint := Color(
 	_oval(c, x + s * 0.45, y + s * 0.05, s * 0.55, s * 0.45, Color(dark, a))
 	_oval(c, x - s * 0.2, y - s * 0.24, s * 0.7, s * 0.52, Color(mid, a))
 	_oval(c, x - s * 0.36, y - s * 0.42, s * 0.34, s * 0.26, Color(lit, a * 0.85))
-
-
-## The meld's rune, big, over (cx, cy): its glyph in its colour on a chipped dark stone, each mark `cell` game pixels, the stone
-## edged in the friend's cyan (the enemy's pink for a monster's).
-func _glyph(c: CanvasItem, id: String, cx: float, cy: float, cell: float, a: float, foe := false) -> void:
-	var rows: Array = CM.T()["glyph"].get(id, [])
-	if rows.is_empty() or a <= 0.0:
-		return
-	var col: Color = _col(id).lightened(0.25) if not foe else PINK[2]
-	var lit: Color = CYAN[0] if not foe else PINK[0]
-	var edge: Color = CYAN[2] if not foe else PINK[1]
-	var R := cell * 5.0
-	var stone: Array = []
-	for i in 8:
-		var ang := TAU * (float(i) + 0.5) / 8.0
-		stone.append(Vector2(cx + cos(ang) * R, cy + sin(ang) * R))
-	var rim: Array = []
-	for i in 8:
-		var ang := TAU * (float(i) + 0.5) / 8.0
-		rim.append(Vector2(cx + cos(ang) * (R + 1.5), cy + sin(ang) * (R + 1.5)))
-	_poly(c, rim, Color(edge, 0.95 * a))
-	_poly(c, stone, Color(0.05, 0.05, 0.11, 0.92 * a))
-	# (its upper left face lit, as the stones are)
-	_poly(c, [stone[4], stone[5], stone[6], Vector2(cx, cy)], Color(0.16, 0.15, 0.24, 0.9 * a))
-	var x0 := cx - cell * 3.5
-	var y0 := cy - cell * 3.5
-	for ry in rows.size():
-		for rx in 7:
-			var ch := str(rows[ry])[rx]
-			if ch == ".":
-				continue
-			fx.rect(c, roundf(x0 + rx * cell), roundf(y0 + ry * cell), roundf(cell), roundf(cell), Color(lit if ch == "o" else col, a))
 
 
 # =====================================================================================================================
@@ -729,16 +689,12 @@ func _air_bit(c: CanvasItem, b: Dictionary, t: float) -> void:
 	var fade := 1.0 - k
 	match str(b["kind"]):
 		"rune":
-			# THE MELD'S RUNE flashing big over the moment, rising a little, with a burst of spikes behind it
-			var up := 54.0 + 14.0 * k
-			var pop := minf(1.0, k / 0.12)
-			var a := minf(1.0, (1.0 - k) / 0.35)
-			if not bool(b.get("glyph_only", false)):
-				for i in 10:
-					var ang := TAU * i / 10.0 + seed
-					_spike(c, bx, by - 14.0, ang, 4.0, 14.0 + 18.0 * sqrt(k), 4.0, Color(col, 0.9 * fade), 1.0)
-				_flash(c, bx, by - 14.0, 12.0 * (1.0 - k) + 3.0, Color(CYAN[0], 0.8 * fade), seed)
-			_glyph(c, id, bx, by - up, 2.6 * (0.6 + 0.4 * pop), a)
+			# A MOMENT ON ONE: a burst of spikes of the meld's colour round it, a cyan flash at its heart (no symbol over it: his
+			# word, 13 Dec 2026, “Why is there a big dumb symbol over the top of them all?”)
+			for i in 10:
+				var ang := TAU * i / 10.0 + seed
+				_spike(c, bx, by - 14.0, ang, 4.0, 14.0 + 18.0 * sqrt(k), 4.0, Color(col, 0.9 * fade), 1.0)
+			_flash(c, bx, by - 14.0, 12.0 * (1.0 - k) + 3.0, Color(CYAN[0], 0.8 * fade), seed)
 		"blast", "foeblast":
 			# A BURST: a white flash, a fireball of its colour, spikes and debris flung out
 			var rr := R * (0.25 + 0.8 * sqrt(k))
@@ -900,5 +856,3 @@ func _air_bit(c: CanvasItem, b: Dictionary, t: float) -> void:
 				var ang := TAU * i / 10.0 + seed
 				_spike(c, bx, by - 16.0, ang, 6.0, 14.0 + 16.0 * sqrt(k), 4.0, Color(PINK[2] if i % 2 == 0 else PINK[1], fade), 1.0)
 			_flash(c, bx, by - 16.0, 10.0 * fade + 3.0, Color(PINK[0], 0.9 * fade), seed, 7)
-			if id != "":
-				_glyph(c, id, bx, by - 46.0 - 8.0 * k, 2.2, minf(1.0, fade / 0.4) * 0.9, true)
