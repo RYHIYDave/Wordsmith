@@ -5300,6 +5300,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") in ["bossdoor", "bossdoorfilm"]:
 		await preload("res://scripts/check_boss_door.gd").new().run(self, hero, dir)
 		return
+	# (THE TITLE THEME LET GO OF FOR GOOD AS THE GAME BEGINS, by a tap, a key or a script: check_title_theme.gd)
+	if _arg("only") == "titletheme":
+		await preload("res://scripts/check_title_theme.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "title":
 		await preload("res://scripts/check_title.gd").new().run(self, hero, dir)
 		get_tree().quit()
