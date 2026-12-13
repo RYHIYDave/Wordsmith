@@ -5555,6 +5555,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (RUNE NAMES THAT FIT THEIR TILE: check_rune_names.gd)
+	if _arg("only") == "runenames":
+		await preload("res://scripts/check_rune_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
