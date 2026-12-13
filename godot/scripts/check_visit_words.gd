@@ -20,6 +20,7 @@ extends RefCounted
 const Main := preload("res://scripts/main.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
+const Climbers := preload("res://scripts/climbers.gd")
 const Save := preload("res://scripts/save.gd")
 const Words := preload("res://scripts/words.gd")
 const FLOORS := [2, 5, 9, 13, 17]
@@ -40,7 +41,8 @@ func _line(ok: bool, what: String) -> void:
 
 
 func _json(path: String):
-	return JSON.parse_string(FileAccess.get_file_as_string(path))
+	# (a floor's other layings are kept packed, as the game reads them: packed.gd)
+	return JSON.parse_string(preload("res://scripts/packed.gd").text(path))
 
 
 func _go(place: String, seed: int) -> void:
@@ -56,7 +58,8 @@ func _go(place: String, seed: int) -> void:
 
 
 func _snap() -> Dictionary:
-	return {"seed": M.visit_seed, "lay": M.visit_lay.duplicate(true), "mdata": M.visit_mdata.duplicate(true)}
+	# (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd: the laying this visit laid, whose files it is held against)
+	return {"seed": M.visit_seed, "lay": M.visit_lay.duplicate(true), "mdata": M.visit_mdata.duplicate(true), "files": Main.files_of(M.place)}
 
 
 func run(main, hero, out_dir: String) -> void:
@@ -120,14 +123,17 @@ func _prized(m: Dictionary) -> bool:
 
 func _floor(d: int, endless: bool) -> void:
 	var place := "floor%d" % d
-	var fdir: String = Main.dir_of(place)
-	var Mo: Dictionary = _json(fdir + "/monsters.json")
-	var L: Dictionary = _json(fdir + "/layout.json")
 	var s0 := (3000 if endless else 1000) + d
 	await _go(place, s0)
 	var A := _snap()
 	await _go(place, s0 + 1000)
 	var B := _snap()
+	# (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd: each visit held against the files of the laying it laid, not today's first one:
+	# floors 2, 5, 9 (and 1, 3, 4, 6, 7, 8, 10, 19) have more than one, and two visits may lay two)
+	var fdir: String = "res://assets/" + str(B["files"])
+	var Mo: Dictionary = _json(fdir + "/monsters.json")
+	var L: Dictionary = _json(fdir + "/layout.json")
+	var MoA: Dictionary = Mo if str(A["files"]) == str(B["files"]) else _json("res://assets/" + str(A["files"]) + "/monsters.json")
 	var tag := "%s %d (%s), visits %d and %d" % ["an endless level, floor" if endless else "floor", d, fdir.get_file(), int(A["seed"]), int(B["seed"])]
 	var P: int = M.endless_power() if M.in_endless else d
 	var pool: Array = M.loot.words_found_at(P)
@@ -163,11 +169,12 @@ func _floor(d: int, endless: bool) -> void:
 		% [tag, rb.size(), in_group.size(), worded, words_differ, kinds_differ, mixed])
 	# 2 kept
 	var faults: Array = []
-	var by_id := {}
-	for m in Mo["monsters"]:
-		by_id[int(m["id"])] = m
 	var kept := 0
 	for V in [A, B]:
+		var VMo: Dictionary = MoA if is_same(V, A) else Mo
+		var by_id := {}
+		for m in VMo["monsters"]:
+			by_id[int(m["id"])] = m
 		var rolled: Dictionary = V["lay"].get("rolled", {})
 		var seen := {}
 		for m in V["mdata"]["monsters"]:
@@ -179,6 +186,9 @@ func _floor(d: int, endless: bool) -> void:
 			if _prized(m):
 				continue
 			var f = by_id.get(id)
+			# (FLOOR 2'S WALL CLIMBERS: laid after the packs by their set piece, climbers.gd, never in the files)
+			if f == null and str(m["kind"]) == Climbers.KIND:
+				continue
 			if f == null:
 				# (one more of a kept pack as an endless level's packs grow: main.gd grow_packs, a copy of one of it)
 				if not endless:
@@ -192,43 +202,49 @@ func _floor(d: int, endless: bool) -> void:
 				if str(m.get(k)) != str(f.get(k)):
 					faults.append("%s %d's %s %s, the files' %s" % [m["kind"], id, k, str(m.get(k)), str(f.get(k))])
 		kept = seen.size()
-		for m in Mo["monsters"]:
+		for m in VMo["monsters"]:
 			var pid := int(m.get("packId", -1))
 			if not rolled.has(pid) and not seen.has(int(m["id"])) and not _prized(m) and not (M.key_gate != null and int(M.key_gate.removed) > 0):
 				faults.append("%s %d gone" % [m["kind"], int(m["id"])])
 	_line(faults.is_empty() and kept > 0, "%s: %d monsters not made anew (bosses, of no pack, the kept rooms' and set pieces', a pack a rule of its own made), each as the files have it, on both visits %s" \
 		% [tag, kept, faults.slice(0, 6)])
-	# 3 every one made anew
+	# 3 every one made anew (each visit against the files of the laying it laid, and its own groups: new_floor.gd)
 	faults = []
-	var like := {}
-	var kinds_of := {}
-	var counts := {}
-	var tails := {}
-	var figures := {}
-	for pid in file_packs:
-		if pid < 0 or not in_group.has(int(pid)):
-			continue
-		var g: String = in_group[int(pid)]
-		if not kinds_of.has(g):
-			kinds_of[g] = {}
-		var ms: Array = file_packs[pid]
-		var lead := ""
-		var nw := 0
-		for m in ms:
-			nw = maxi(nw, (m.get("words", []) as Array).size())
-		for m in ms:
-			kinds_of[g][str(m["kind"])] = true
-			counts["%s|%s" % [m["kind"], str(m.get("rarity", ""))]] = (counts.get("%s|%s" % [m["kind"], str(m.get("rarity", ""))], {}) as Dictionary).merged({nw: true})
-			like[_key(m)] = m
-			tails["%s|%s" % [m["kind"], _tail(m)]] = true
-			figures["%s|%s" % [m["kind"], str(m["figure"])]] = true
 	var checked := 0
 	var unmatched := 0
 	for V in [A, B]:
+		var VMo: Dictionary = MoA if is_same(V, A) else Mo
+		var vfile := _by_pack(VMo["monsters"])
+		var vin := {}
+		var vgroups: Dictionary = V["lay"].get("groups", {})
+		for g in vgroups:
+			for pid in vgroups[g]:
+				vin[int(pid)] = g
+		var like := {}
+		var kinds_of := {}
+		var counts := {}
+		var tails := {}
+		var figures := {}
+		for pid in vfile:
+			if pid < 0 or not vin.has(int(pid)):
+				continue
+			var g: String = vin[int(pid)]
+			if not kinds_of.has(g):
+				kinds_of[g] = {}
+			var ms: Array = vfile[pid]
+			var nw := 0
+			for m in ms:
+				nw = maxi(nw, (m.get("words", []) as Array).size())
+			for m in ms:
+				kinds_of[g][str(m["kind"])] = true
+				counts["%s|%s" % [m["kind"], str(m.get("rarity", ""))]] = (counts.get("%s|%s" % [m["kind"], str(m.get("rarity", ""))], {}) as Dictionary).merged({nw: true})
+				like[_key(m)] = m
+				tails["%s|%s" % [m["kind"], _tail(m)]] = true
+				figures["%s|%s" % [m["kind"], str(m["figure"])]] = true
 		var rolled: Dictionary = V["lay"].get("rolled", {})
 		var vp := _by_pack(V["mdata"]["monsters"])
 		for pid in rolled:
-			var g: String = in_group.get(int(pid), "")
+			var g: String = vin.get(int(pid), "")
 			for m in vp.get(pid, []):
 				if _prized(m):
 					continue
@@ -263,34 +279,36 @@ func _floor(d: int, endless: bool) -> void:
 					if absf(float(m[key]) - float(f[key])) > 0.001 * maxf(1.0, float(f[key])):
 						faults.append("%s %d's %s %.3f, the files' %.3f" % [k, int(m["id"]), key, float(m[key]), float(f[key])])
 				# (pace: a kind whose pace is each one's own (the royals' shadows) by its own; any other the files')
-				if not _pace_of_kind(Mo, m):
+				if not _pace_of_kind(VMo, m):
 					faults.append("%s %d's pace %.3f" % [k, int(m["id"]), float(m["speed"])])
 	_line(faults.is_empty() and checked > 0, "%s: %d monsters made anew, each a kind of its place's on the floor, words of the level's (%d of them), its name, life, blows, pace, shield and pay as the files' own of its kind, rank and words (%d by the rule, none in the files with just those words) %s" \
 		% [tag, checked, pool.size(), unmatched, faults.slice(0, 6)])
-	# 4 each pack
+	# 4 each pack (each visit against its own laying's files)
 	faults = []
-	var pairs := {}
-	for pid in file_packs:
-		if pid < 0:
-			continue
-		var lk := ""
-		var mk := {}
-		for m in file_packs[pid]:
-			if str(m.get("rarity", "")) == "leader":
-				lk = str(m["kind"])
-			elif str(m.get("rarity", "")) == "minion":
-				mk[str(m["kind"])] = true
-		for k in mk:
-			pairs["%s>%s" % [lk, k]] = true
 	var packs_n := 0
 	for V in [A, B]:
+		var pairs := {}
+		var vfile4 := _by_pack((MoA if is_same(V, A) else Mo)["monsters"])
+		for pid in vfile4:
+			if pid < 0:
+				continue
+			var lk := ""
+			var mk := {}
+			for m in vfile4[pid]:
+				if str(m.get("rarity", "")) == "leader":
+					lk = str(m["kind"])
+				elif str(m.get("rarity", "")) == "minion":
+					mk[str(m["kind"])] = true
+			for k in mk:
+				pairs["%s>%s" % [lk, k]] = true
 		var rolled: Dictionary = V["lay"].get("rolled", {})
 		var vp := _by_pack(V["mdata"]["monsters"])
 		for pid in rolled:
 			packs_n += 1
 			var ms: Array = vp.get(pid, []).filter(func(m): return not _prized(m))
 			var ws = rolled[pid]["words"]
-			var leaders: Array = ms.filter(func(m): return str(m.get("rarity", "")) == "leader")
+			# (a leader carrying an endless level's prize, Plundering or Greed (main.gd RARE_CARRY), is still the pack's leader)
+			var leaders: Array = vp.get(pid, []).filter(func(m): return str(m.get("rarity", "")) == "leader")
 			var ids := {}
 			for m in ms:
 				ids[int(m["id"])] = true
@@ -352,6 +370,10 @@ func _floor(d: int, endless: bool) -> void:
 	await _go(place, -1)
 	var C := _snap()
 	var diffs := 0
+	var what: Array = []
+	# (and laid on the same laying of the floor: new_floor.gd, the save's `visit.layout`)
+	if str(C["files"]) != str(B["files"]):
+		diffs += 1
 	var lm: Array = laid["monsters"]
 	for V in [B, C]:
 		var at := {}
@@ -361,16 +383,21 @@ func _floor(d: int, endless: bool) -> void:
 			var o = at.get(int(m["id"]))
 			if o == null:
 				diffs += 1
+				what.append("%s %d not laid" % [m["kind"], int(m["id"])])
 				continue
 			if _prized(o):
 				continue
 			for k in ["kind", "words", "half", "name", "maxLife", "dmgMin", "speed", "xp", "x", "y", "packId", "figure"]:
 				if str(o.get(k)) != str(m.get(k)):
 					diffs += 1
+					what.append("%s %d's %s %s, laid by its number %s (%s)" % [m["kind"], int(m["id"]), k, str(o.get(k)), str(m.get(k)), "after" if is_same(V, C) else "before"])
 					break
-		if not endless and (V["mdata"]["monsters"] as Array).size() != lm.size():
+		# (FLOOR 2'S WALL CLIMBERS: laid after the deal by their set piece, climbers.gd; not of the files laid by its number)
+		var vn: int = (V["mdata"]["monsters"] as Array).filter(func(m): return str(m["kind"]) != Climbers.KIND).size()
+		if not endless and vn != lm.size():
 			diffs += 1
-	_line(int(C["seed"]) == int(B["seed"]) and diffs == 0, "%s: the run written and read back, the floor laid again (visit %d): of the %d monsters the visit lays, %d otherwise than on the visit before it or than the files laid by its number here" % [tag, int(C["seed"]), lm.size(), diffs])
+			what.append("%d monsters %s, the files laid by its number %d" % [vn, "after" if is_same(V, C) else "before", lm.size()])
+	_line(int(C["seed"]) == int(B["seed"]) and diffs == 0, "%s: the run written and read back, the floor laid again (visit %d, %s; before it %s): of the %d monsters the visit lays, %d otherwise than on the visit before it or than the files laid by its number here %s" % [tag, int(C["seed"]), str(C["files"]), str(B["files"]), lm.size(), diffs, what.slice(0, 6)])
 	# 7 the pay, over 20 visits
 	keep_packs = map.packs.duplicate()
 	var pay0 := 0.0
