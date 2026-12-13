@@ -331,6 +331,15 @@ func run(main, hero, d: String) -> void:
 			await _snap(nm, "10_boss_near")
 			await _at(boss_at + Vector2(2, 2), 3.0, true)
 			await _snap(nm, "11_boss_live")
+			# (--apboss=1: a walk round the boss's hall, 16 steps on a ring 5 tiles out, the fight live, a picture a step)
+			if M._arg("apboss") == "1":
+				for k in 16:
+					var a := TAU * k / 16.0
+					h.world = M._free_near(boss_at + Vector2(cos(a), sin(a)) * 5.0)
+					h._place()
+					await M._wait(0.5)
+					_clean()
+					await _snap(nm, "11_boss_ring%02d" % k)
 			# (the boss felled by the check, so that the way out opens as in play, its name over it)
 			for o in M._monsters.list:
 				if is_instance_valid(o) and o.get("boss") == true and not o.dead:
