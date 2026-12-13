@@ -23,7 +23,7 @@ two letter sizes are 7 game pixels tall (its normal capitals) and 5 (its small c
 |---|---|---|---|---|
 | 1 | **"End run" deletes your hero with one tap, no question.** It sits in the pause panel 2 to 3 points from "Audio" (measured: 2.0 pt small iPhone, 2.7 big iPhone, 3.0 dp Android, 2.3 dp cheap Android). PROVED: a finger's press 1 game pixel past the gap ended the run and the game began again (`UXMIS endrun`). The hero's save is wiped (`main.gd:1997-1998` `Save.write(self, null)`, from `minimap.gd:241-243`). | BLOCKER | S | Build |
 | 2 | **The pause button is the size of a fingernail**: 14 x 12 points on the small iPhone, 19 x 16 on the big one, 16 x 14 dp on the cheap Android. It is the only way to the pause panel, the audio, the aim switch and "End run" in a dungeon. | BAD | S | Build |
-| 3 | **Almost no button anywhere is as big as a thumb.** On the small iPhone 160 of the 166 buttons measured are under 44 points (all but the six class cards); on the big iPhone 55 of 166, on the Android 48 of 157. Title 22 pt tall, gear tabs 26, pause 18, death 14, CONFIRM / BUY $2.99 18, talent stones 11 (`talents_page.gd:19`), level-select floors 18 tall (small iPhone). | BAD | M | Build, his decision (a bigger look) |
+| 3 | **Almost no button anywhere is as big as a thumb.** On the small iPhone 160 of the 166 buttons measured are under 44 points (all but the six class cards); on the big iPhone 55 of 166, on the Android 48 of 157. Title 22 pt tall, gear tabs 13 (corrected: 26 was twice too big), gear slots 20, pause 18, death 14, CONFIRM / BUY $2.99 18, talent stones 11 (`talents_page.gd:19`), level-select floors 18 tall (small iPhone). | BAD | M | Build, his decision (a bigger look) |
 | 4 | **The small letters can't be read on a phone.** The small font is 5 points tall on the small iPhone, 6.7 on the big one, 5.7 dp on the cheap Android: stat names, the stats page, the level-up choice, the class cards' texts and their "+ THE WORD HEXING" / price lines, the death screen's "LOST:" line, vendor help, the quest log, the altar's rules, and the whole of the Rim gate's explanation of endless (about 15 lines of it). | BAD | M | Build, Art |
 | 5 | **Mouse words on a phone**: the wordsmith, the stranger, the stash, word slots, burning and melding say CLICK, RIGHT-CLICK and "hold it over" (17 lines). SEEN IN PLAY with a new Warrior: his very first word opens the gear screen with "Drag POWER onto STRIKE, or click the word and then the slot." (`09_…part2.jpg`). | BAD | S | Words, Build |
 | 6 | **Android's back button closes the game** from any screen (no handler; Godot's default quit-on-back is on: `project.godot` has no `quit_on_go_back`, `main.gd:2984` only saves). | BAD | S | Build |
@@ -55,8 +55,8 @@ two letter sizes are 7 game pixels tall (its normal capitals) and 5 (its small c
 | HUD: flask 26x26, INVENTORY 65x18, LEVEL UP 96x22, attack plates 22 tall | 18 pt tall | 24 pt | 27 dp | BAD |
 | Title: NEW GAME / LEXICON / OPTIONS, the options page (7 buttons) | 132 x 22 pt, 4 pt apart | 176 x 29 | 201 x 34 | WEAK |
 | Class cards: the six cards are big (168 x 96 pt); CONFIRM, BACK, MODE are 18 pt tall in the corners | 43 x 18 pt | 57 x 24 | – | BAD |
-| Gear screen: worn slots 40 x 40, tabs 26 tall, LEXICON 30 tall | 40 x 26 pt | 53 x 35 | – | WEAK |
-| Vendors and services: shelves 40 x 40; Lexicon tabs 20 tall; stash 24 | 40 x 20 pt | 53 x 27 | – | WEAK |
+| Gear screen (CORRECTED 13 Dec evening: its rectangles are in screen pixels, two to a game pixel, so the first figures here were twice too big): worn slots 20 x 20, tabs 33-51 x 13, LEXICON about 64 x 15 | 20 x 13 pt | 27 x 17 | – | BAD |
+| Vendors and services (CORRECTED as above): shelves 20 x 20; Lexicon tabs 10 tall; stash cells 12 tall | 20 x 10 pt | 27 x 13 | – | BAD |
 | Pause panel: Resume / Audio / End run 78 x 18, two rows 238 x 18 | 18 pt tall, 2 pt apart | 24 pt | 27 dp | BAD |
 | Death screen: one button, 14 game px tall whatever the input (`minimap.gd:918, 937`; pictured) | 14 pt | 19 pt | 21 dp | BAD |
 | Tablet (2048x1536): everything 3 pt a game pixel | 42 x 36 pt (pause) | – | – | fine |
@@ -65,7 +65,7 @@ two letter sizes are 7 game pixels tall (its normal capitals) and 5 (its small c
 | Level select's 20 floor buttons; BACK | about 50 x 18 pt (from the picture) | – | – | WEAK |
 | Paid hero cards (`--paid=1 --shop=fake`): BUY $2.99 | 75 x 18 pt | 100 x 24 pt | – | BAD |
 | The rune bag's "your words" tiles on the attacks page (late game, 244 runes) | about 12 x 12 pt (from the picture) | – | – | BAD |
-| The Meldstone's MELD tab, pointed at by "PRESS MELD AT THE TOP" | about 14 x 7 pt (from the picture) | – | – | BAD |
+| The Meldstone's MELD tab, pointed at by "PRESS MELD AT THE TOP" | 29 x 11 pt (measured on fix/touch-targets; the earlier 14 x 7 was read off a picture) | 39 x 15 pt | – | BAD |
 | Cheap Android 1600x720 (1.14 dp a game px): pause 16 x 14 dp, title 150 x 25, pause buttons 89 x 21, death 89 x 21 (`small.log`) | – | – | 16 x 14 dp | BAD |
 | Foldable 2208x1840 (2.56 dp): every button over 44 except the HUD's pause (36 x 31 dp) | – | – | fine | fine |
 
@@ -234,8 +234,8 @@ armourer's shelf and floor 1's drops offered the Ranger greatswords.)
 - **The armourer's burn lesson** (`--only=burntut`, `12_…jpg`): step by step, "WORDSMITHING STEP 2 OF 5 — PRESS SWIFT IN YOUR
   WORDS", a SKIP on each; the card "IT COULD BECOME ONE OF THESE. WHICH ONE, AND HOW STRONG, IS ROLLED." with BURN IT /
   CANCEL. Clear, touch-worded; the card's lines are 5 pt.
-- **The first meld at the Meldstone** (`--only=firstmeld`, `13_…jpg`): guided to "PRESS MELD AT THE TOP" — at a MELD tab about
-  14 x 7 points ⚑; the bench says "PRESS MELD. A MELD TAKES 1 RUNEDUST." (touch-worded) but the wordsmith's first page still says
+- **The first meld at the Meldstone** (`--only=firstmeld`, `13_…jpg`): guided to "PRESS MELD AT THE TOP" — at a MELD tab 29 x 11
+  points ⚑; the bench says "PRESS MELD. A MELD TAKES 1 RUNEDUST." (touch-worded) but the wordsmith's first page still says
   "CLICK … RIGHT-CLICK".
 - **The first stronghold and altar** (`--only=musterquest`, `12_…jpg`): "Give the ALTAR a word. — Tap the altar." with a tap
   ghost; the altar's page in 5 pt ("THE DOOR OPENS ONLY TO WORDS GIVEN TO IT. LAY UP TO THREE SPARE WORDS…"); OPEN THE DOOR a
@@ -275,7 +275,7 @@ Run through the game's own checks at both sizes with touch on (`ck_<size>_<check
 | The Lexicon with words found (`gear_lexicon`, rune bag `13_…`) | Its tabs and the word tiles' names in 5 pt; late game the "your words" tiles are about 12 pt (picture); the rune card ("FROST … IN FRONT OF A MOVE … BEHIND A MOVE … ON A MONSTER") is readable, normal font; "HOLD A RUNE TO READ IT" is touch-worded. | BAD (tiles) |
 | The talent tree with points to spend (`talents`) | Stones 11 pt (15 for big ones) on the small iPhone; the card on a stone is readable with a clear "TAKE (1 POINT)" / "SWAP TO IT (NO POINT)". | BAD (stones) |
 | The quest log (`questtalk`) | On the left under INVENTORY, in 5 pt, up to three quests at once; the giver's words over his head are big and readable. | WEAK |
-| The Meldstone's bench (`firstmeld`) | "PRESS MELD AT THE TOP" points at a MELD tab about 14 x 7 pt (picture); the bench's own "MELD: 1 RUNEDUST" is a fair size. | BAD |
+| The Meldstone's bench (`firstmeld`) | "PRESS MELD AT THE TOP" points at a MELD tab 29 x 11 pt (measured); the bench's own "MELD: 1 RUNEDUST" is a fair size. | BAD |
 | An altar (`musterquest`) | Its rules in 5 pt; OPEN THE DOOR looks blank till a word is laid; "Tap the altar." with a ghost: good. | WEAK |
 | The stash, the stranger | As in the first pass: "CLICK A PIECE TO MOVE IT ACROSS.", "RIGHT-CLICK THROWS AT ONCE." | BAD (D) |
 | The Rim and its gate page (`rim`) | The gate's explanation of endless is about 15 lines of 5 pt in the wordsmith's quotes; GOT IT. | BAD |
