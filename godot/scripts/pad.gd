@@ -20,6 +20,7 @@ extends CanvasLayer
 const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd): with it on, A let go quickly is the plain roll, held the swipe move
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Aimed := preload("res://scripts/aimed.gd")
 var _a := SwipeHold.Press.new()
 
 ## (gamepad.ts DEAD, TRIGGER, POINTER_SPEED)
@@ -225,7 +226,19 @@ func _controls(h, dt: float) -> void:
 			"roll":
 				h.auto_roll = h.world + way.normalized() * 3.0
 			"move":
-				h.auto_lunge = h.world + way.normalized() * 6.0
+				if Aimed.ON:
+					h.aim_hold.start(h.face if right["m"] > 0.0 else way, "pad")
+				else:
+					h.auto_lunge = h.world + way.normalized() * 6.0
+		# (THE NEW MOVES: A kept down, the right stick aims (else the left); let go, it lets go: aimed.gd)
+		if h.aim_hold.held and h.aim_hold.src == "pad":
+			if down("A"):
+				if right["m"] > 0.0:
+					h.aim_hold.aim(Iso.screen_dir_to_world(Vector2(right["x"], right["y"]).normalized()))
+				elif left["m"] > 0.0:
+					h.aim_hold.aim(Iso.screen_dir_to_world(Vector2(left["x"], left["y"]).normalized()))
+			else:
+				h.aim_hold.let_go()
 	elif pressed("A"):
 		var way: Vector2 = Iso.screen_dir_to_world(h.auto_dir.normalized()) if h.auto_dir.length() > 0.01 else h.face
 		h.auto_lunge = h.world + way.normalized() * 6.0

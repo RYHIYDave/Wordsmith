@@ -24,6 +24,8 @@ const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+## (THE NEW SWIPE+HOLD MOVES: the thumb kept down after its swipe aims them, aimed.gd)
+const Aimed := preload("res://scripts/aimed.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -345,6 +347,9 @@ func _begin() -> void:
 			elif now - int(aim["rest"]) >= SwipeHold.REST_MS:
 				aim["sh"] = true
 				_swipehold = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
+				# (where it came to rest: the thumb slid from here aims the new moves)
+				aim["rx"] = aim["x"]
+				aim["ry"] = aim["y"]
 		return
 	if aim["active"] and not aim["held"]:
 		var ms := _now() - int(aim["t0"])
@@ -560,6 +565,7 @@ func _process(dt: float) -> void:
 				if SwipeHold.on and not _last_flick.is_empty() and _now() - int(_last_flick["t"]) <= SwipeHold.ONE_HAND_TAP:
 					_swipehold = _last_flick["v"]
 					_last_flick = {}
+					_one_hand_sh = true
 				else:
 					_tap_slow()
 		elif touched != null and spot.is_empty():
@@ -630,9 +636,27 @@ func _process(dt: float) -> void:
 		errand = {}
 	if _swipehold != null and SwipeHold.on:
 		var v: Vector2 = Iso.screen_dir_to_world((_swipehold as Vector2).normalized())
-		h.auto_lunge = h.world + v * 6.0
-		asked = ["swipehold", h.auto_lunge]
+		if Aimed.ON:
+			# (THE NEW MOVES: begun the way swiped (AUTO AIM: at the one locked onto), the thumb kept down aiming it; ONE HAND, its
+			# thumb already lifted, let go by itself: aimed.gd)
+			var aw := v
+			if mode == "auto" and lock != null and is_instance_valid(lock) and not lock.dead:
+				aw = (lock.world - h.world).normalized()
+			h.aim_hold.start(aw, "onehand" if _one_hand_sh else "touch")
+			asked = ["aimed", h.world + aw * 3.0]
+		else:
+			h.auto_lunge = h.world + v * 6.0
+			asked = ["swipehold", h.auto_lunge]
 		errand = {}
+	_one_hand_sh = false
+	# (THE NEW MOVES: the thumb kept down after its swipe aims them, slid from where it came to rest; lifted, they let go)
+	if Aimed.ON and h.aim_hold.held and h.aim_hold.src == "touch":
+		if aim["active"] and aim.get("sh", false) and aim.has("rx"):
+			var dd := Vector2(float(aim["x"]) - float(aim["rx"]), float(aim["y"]) - float(aim["ry"]))
+			if dd.length() > Aimed.AIM_DEAD:
+				h.aim_hold.aim(Iso.screen_dir_to_world(dd.normalized()))
+		else:
+			h.aim_hold.let_go()
 	h.touch_aim = aims
 	# THE ERRAND: walked to, used once there; steering, or anything else, calls it off
 	if not errand.is_empty():
@@ -668,6 +692,8 @@ func _process(dt: float) -> void:
 
 
 var _one_tap := false
+## (ONE HAND: this frame's swipe+hold came of a swipe and a tap)
+var _one_hand_sh := false
 var _after_interact := false
 
 

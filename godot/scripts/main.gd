@@ -1287,6 +1287,9 @@ func _ready() -> void:
 		preload("res://scripts/swipe_hold.gd").on = sh_on
 		preload("res://scripts/talents.gd").D = {}
 		preload("res://scripts/talents.gd")._b2_tree = {}
+	# (THE NEW SWIPE+HOLD MOVES, aimed by hand, charged or channelled, off till he has seen their films: `--aimed=1` on: aimed.gd)
+	if _arg("aimed") != "":
+		preload("res://scripts/aimed.gd").ON = _arg("aimed") == "1"
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -1950,6 +1953,9 @@ func set_swipehold(v: bool) -> void:
 		hero.auto_roll = Vector2.INF
 		if hero.roll != null:
 			hero.roll.stop()
+		hero.aim_hold.clear()
+		if hero.lunge2 != null:
+			hero.lunge2.stop()
 		var was: Array = hero.talents.duplicate()
 		hero.talents = Tal.clean(hero.cls, loot.talent_level(), hero.talents)
 		hero.talents_changed()
@@ -4751,6 +4757,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
 	if _arg("only") == "bossfearlife":
 		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE NEW SWIPE+HOLD MOVES: --only=aimed, check_aimed.gd; --only=aimedfilm, its film)
+	if _arg("only") == "aimed":
+		await preload("res://scripts/check_aimed.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "aimedfilm":
+		await preload("res://scripts/check_aimed.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch

@@ -1,0 +1,102 @@
+// THE GODOT PORT: THE NEW SWIPE+HOLD MOVES' OWN PICTURES (his card "Build the six new swipe+hold moves"), baked as a hero's group is
+// (scripts/baked_hero.gd reads it: `<group>.json`, its sheets `<group>-N.png`, one key, the dungeon's, its lists by place), from all
+// eight of his sides in the game's order (baked_hero.gd SIDES). A group of their own, so that nothing of his own bake changes:
+//   aimed-warrior: THE LUNGE (src/art/warrior_lunge2.ts): 0 settling into the couch (COUCH_IN), 1 the couch held (a loop),
+//     2 the drive (its flight, by how far through it he is: DRIVE_SPAN), 3 its end (the skid, the point held, the wind-down).
+//   node node_modules/tsx/dist/cli.mjs tools/godot_bake_aimed.ts [group,...]
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Sprite } from '../src/engine/px';
+import type { Px } from '../src/engine/px';
+import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
+import { gameSwitches } from './godot_switches';
+import { wuSprite } from '../src/art/warrior_up_art';
+import type { WuSide } from '../src/art/warrior_up';
+import { COUCH_IN, COUCH_LOOP, DRIVE_END, DRIVE_SPAN, WU_COUCH3, WU_DRIVE3 } from '../src/art/warrior_lunge2';
+import { encodePng } from './png.mjs';
+
+paintWithoutCanvas();
+gameSwitches();
+
+const OUT = path.resolve('godot/assets/heroes');
+const FPS = 30;
+/** The game's order of the eight sides (scripts/baked_hero.gd SIDES). */
+const SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+type Lister = (side: WuSide) => Sprite[][];
+
+const GROUPS: Record<string, Lister> = {
+  'aimed-warrior': (side) => {
+    const at = (m: typeof WU_COUCH3, t: number): Sprite => wuSprite(m, t, side);
+    const n = (secs: number): number => Math.round(secs * FPS);
+    return [
+      Array.from({ length: n(COUCH_IN) }, (_, i) => at(WU_COUCH3, i / FPS)),
+      Array.from({ length: n(COUCH_LOOP) }, (_, i) => at(WU_COUCH3, COUCH_IN + i / FPS)),
+      Array.from({ length: n(DRIVE_SPAN) }, (_, i) => at(WU_DRIVE3, (DRIVE_SPAN * i) / (n(DRIVE_SPAN) - 1))),
+      Array.from({ length: n(DRIVE_END) }, (_, i) => at(WU_DRIVE3, DRIVE_SPAN + (i + 1) / FPS)),
+    ];
+  },
+};
+
+const SHEET = 2048;
+const want = (process.argv[2] ?? Object.keys(GROUPS).join(',')).split(',');
+for (const group of want) {
+  const t0 = Date.now();
+  const frames: number[][] = [];
+  const parts: Record<string, unknown>[] = [];
+  const partsOf = new Map<string, number>();
+  const sheets: string[] = [];
+  const lens: number[][] = [];
+  const at: number[] = [];
+  let cur: { px: Px; x: number; y: number }[] = [];
+  let x = 0;
+  let y = 0;
+  let row = 0;
+  let wide = 0;
+  const close = (): void => {
+    if (!cur.length) return;
+    const W = wide;
+    const H = y + row;
+    const d = new Uint8ClampedArray(W * H * 4);
+    for (const p of cur) for (let j = 0; j < p.px.h; j++) d.set(p.px.d.subarray(j * p.px.w * 4, (j + 1) * p.px.w * 4), ((p.y + j) * W + p.x) * 4);
+    const file = `${group}-${sheets.length}.png`;
+    fs.writeFileSync(path.join(OUT, file), encodePng(W, H, Buffer.from(d.buffer)));
+    sheets.push(file);
+    cur = [];
+    x = 0;
+    y = 0;
+    row = 0;
+    wide = 0;
+  };
+  for (const f of fs.readdirSync(OUT)) if (new RegExp(`^${group}-\\d+\\.png(\\.import)?$`).test(f)) fs.rmSync(path.join(OUT, f));
+  SIDES.forEach((side, v) => {
+    const lists = GROUPS[group](side);
+    lens.push(lists.map((l) => l.length));
+    lists.forEach((l, li) => l.forEach((s, fi) => {
+      const img = paintingOf(s);
+      const { img: _img, ...rest } = s;
+      const pj = JSON.stringify(rest);
+      let pi = partsOf.get(pj);
+      if (pi === undefined) {
+        pi = parts.length;
+        parts.push(JSON.parse(pj));
+        partsOf.set(pj, pi);
+      }
+      if (x + img.w > SHEET) {
+        y += row;
+        x = 0;
+        row = 0;
+      }
+      if (y + img.h > SHEET) close();
+      cur.push({ px: img, x, y });
+      at.push(v, li, fi, frames.length);
+      frames.push([sheets.length, x, y, img.w, img.h, pi]);
+      x += img.w;
+      wide = Math.max(wide, x);
+      row = Math.max(row, img.h);
+    }));
+  });
+  close();
+  const keys = [{ place: 'dungeon', vet: false, lens, at }];
+  fs.writeFileSync(path.join(OUT, `${group}.json`), JSON.stringify({ mark: 'godot', group, sheets, frames, parts, keys }));
+  console.log(`baked ${group}: ${lens[0].join(', ')} a side; ${frames.length} frames, ${sheets.length} sheets, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}

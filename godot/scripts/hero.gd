@@ -408,6 +408,12 @@ var auto_lunge := Vector2.INF
 ## SWIPE+HOLD AND THE PLAIN ROLL (swipe_hold.gd, its switch; roll.gd): a roll asked for, toward here (a swipe, A or Space let go
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+## (THE NEW SWIPE+HOLD MOVES, aimed by hand, charged or channelled: aimed.gd; the Warrior's Lunge: heroes/warrior_lunge.gd)
+const Aimed := preload("res://scripts/aimed.gd")
+const WarriorLunge := preload("res://scripts/heroes/warrior_lunge.gd")
+## (the hold as the hands give it: touch.gd, pad.gd, the Space key below; his new move, made when first wanted)
+var aim_hold = Aimed.Hold.new()
+var lunge2 = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
@@ -1886,7 +1892,34 @@ func _process(dt: float) -> void:
 			"roll":
 				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
 			"move":
-				auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+				if Aimed.ON:
+					aim_hold.start(_pointer(way, 6.0) - world, "keys")
+				else:
+					auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+		# (THE NEW MOVES: Space kept down, the mouse aims; let go, it lets go)
+		if aim_hold.held and aim_hold.src == "keys":
+			if Input.is_action_pressed("lunge") and scene_pace <= 0.0:
+				aim_hold.aim(_pointer(way, 6.0) - world)
+			else:
+				aim_hold.let_go()
+		# (A HOLD BEGUN, by any hand: his new move if he has one; else his swipe move as before, the way it aims)
+		if aim_hold.began and not Aimed.has_move(self):
+			aim_hold.began = false
+			aim_hold.let_go()
+			auto_lunge = world + aim_hold.dir * float(Words.skill(loadout.id(2)).get("range", LUNGE["range"]))
+		if Aimed.has_move(self) and cls == "warrior":
+			if lunge2 == null:
+				lunge2 = WarriorLunge.new(self)
+				lunge2.make_fx()
+			if way != Vector2.ZERO or _act != "":
+				lunge2.end_t = -1.0
+			if lunge2.step(dt, hooked):
+				_place()
+				_show()
+				queue_redraw()
+				return
+		elif lunge2 != null and lunge2.active():
+			lunge2.stop()
 		if roll.step(dt, way, hooked):
 			if kit != null:
 				kit._tick(dt)
@@ -2379,6 +2412,9 @@ func knock(way: Vector2, dist: float) -> void:
 	# (THE SKILL TREES REMADE: Resolute, nothing knocks him back, nor drags him: game.ts knockHero, pullHero)
 	# (UNIQUE ITEMS: The Standing Stone, nothing shoves him while he stands still)
 	if _act == "lunge" or has("resolute") or (uniques != null and uniques.rooted()) or m52.planted():
+		return
+	# (THE LUNGE, couched: braced, nothing knocks him back: heroes/warrior_lunge.gd)
+	if lunge2 != null and lunge2.couched():
 		return
 	# (DEFENCE IN EVERY TREE: Hellhide, nothing knocks the demon back: heroes/warlock.gd)
 	if kit != null and kit.has_method("hellhide") and kit.hellhide():
@@ -3242,6 +3278,18 @@ func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
 	_flip = false
+	# (THE LUNGE, the new swipe+hold move: its own pictures, and him glowing brighter as he gathers: heroes/warrior_lunge.gd)
+	if lunge2 != null:
+		var lg: Dictionary = lunge2.frame(side) if (lunge2.active() or lunge2.end_t >= 0.0) else {}
+		_show_glow(lg, lunge2.glow())
+		if not lg.is_empty():
+			_flip = false
+			_sprite.texture = lg["tex"]
+			_sprite.offset = lg["offset"]
+			_sprite.scale = Vector2.ONE * float(lg["scale"])
+			_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+			_with(lg, side)
+			return
 	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
 	if roll != null and roll.active() and _show_roll(side):
 		return
@@ -3298,6 +3346,26 @@ func _show() -> void:
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
 	_with(f, side)
+
+
+## (THE NEW SWIPE+HOLD MOVES: a charge's glow) His picture again over him, added in cyan, as bright as `k` (0: none).
+var _glow_sprite: Sprite2D = null
+func _show_glow(f: Dictionary, k: float) -> void:
+	if k <= 0.0 or f.is_empty():
+		if _glow_sprite != null:
+			_glow_sprite.visible = false
+		return
+	if _glow_sprite == null:
+		_glow_sprite = Sprite2D.new()
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_glow_sprite.material = mat
+		_glow_sprite.centered = _sprite.centered
+		_sprite.add_child(_glow_sprite)
+	_glow_sprite.visible = true
+	_glow_sprite.texture = f["tex"]
+	_glow_sprite.offset = f["offset"]
+	_glow_sprite.modulate = Color(Aimed.CYAN.r, Aimed.CYAN.g, Aimed.CYAN.b, clampf(k, 0.0, 1.0))
 
 
 ## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.
