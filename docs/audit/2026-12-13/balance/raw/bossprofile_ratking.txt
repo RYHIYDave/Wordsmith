@@ -1,0 +1,37 @@
+THE PROFILE RUN: ratking (floor 12), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  45 s (his life 7452); falls 2, flasks 3, evades 0; moves begun 31.9 a minute (7 chained on), to dodge 27.9 a minute; landed 22.6 moves a minute (17 blows); his words: frenzied, poison
+  ON    careless brawler  won in  50 s (his life 7452); falls 2, flasks 3, evades 0; moves begun 32.5 a minute (7 chained on), to dodge 32.5 a minute; landed 18.0 moves a minute (15 blows); his words: precise, vast
+  ON    careless mage     won in  42 s (his life 7452); falls 2, flasks 3, evades 0; moves begun 30.3 a minute (5 chained on), to dodge 23.1 a minute; landed 18.8 moves a minute (13 blows); his words: lasting, stilling
+  ON    careless ranger   won in  48 s (his life 7452); falls 3, flasks 3, evades 0; moves begun 30.3 a minute (3 chained on), to dodge 22.7 a minute; landed 16.4 moves a minute (13 blows); his words: poison, hexing
+  ON    careless warlock  won in  49 s (his life 7452); falls 1, flasks 3, evades 0; moves begun 29.4 a minute (1 chained on), to dodge 20.8 a minute; landed 14.7 moves a minute (12 blows); his words: frenzied, volatile
+  ON    careless tinkerer won in  73 s (his life 7452); falls 5, flasks 3, evades 0; moves begun 31.1 a minute (9 chained on), to dodge 30.3 a minute; landed 21.3 moves a minute (26 blows); his words: precise, poison
+  ON    good     warrior  won in  67 s (his life 7452); falls 0, flasks 3, evades 14; moves begun 30.6 a minute (8 chained on), to dodge 26.1 a minute; landed  5.4 moves a minute (6 blows); his words: twin, stilling
+  ON    good     brawler  won in 110 s (his life 7452); falls 1, flasks 3, evades 0; moves begun 31.6 a minute (10 chained on), to dodge 28.3 a minute; landed 10.3 moves a minute (19 blows); his words: heavy, lasting
+  ON    good     mage     won in  49 s (his life 7452); falls 0, flasks 0, evades 8; moves begun 28.1 a minute (1 chained on), to dodge 19.5 a minute; landed  0.0 moves a minute (0 blows); his words: pulling, lightning
+  ON    good     ranger   won in  66 s (his life 9688); falls 0, flasks 0, evades 13; moves begun 29.0 a minute (0 chained on), to dodge 22.6 a minute; landed  0.0 moves a minute (0 blows); his words: power, twin
+  ON    good     warlock  won in  62 s (his life 7452); falls 0, flasks 0, evades 10; moves begun 29.1 a minute (1 chained on), to dodge 24.2 a minute; landed  1.0 moves a minute (1 blows); his words: fleeting, guarding
+  ON    good     tinkerer won in  82 s (his life 7452); falls 0, flasks 0, evades 14; moves begun 30.1 a minute (2 chained on), to dodge 25.7 a minute; landed  5.1 moves a minute (7 blows); his words: vast, fleeting
+
+=== ratking (bruiser), floor 12: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        30.3                     
+moves to dodge a minute (good)         -                        24.4                     34
+warnings, s                            -                        0.64-0.67                0.6-0.7
+  each warning, s                      -                        ratking:bite 0.64, ratking:unknot 0.67, ratking:roll 0.65, ratking:words 0.64 
+good: hits taken a minute              -                        3.6                      4.2
+good: flasks                           -                        1.0                      1-2
+good: falls                            -                        0.2                      1 in 10 at most
+good: fight, s                         -                        73                       65
+careless: falls                        -                        2.5                      3-3
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        51                       
+  each move begun, a minute            -                        ratking:bite 10.3, ratking:unknot 9.2, ratking:roll 6.0, ratking:words 4.9 
+  each blow landed, mean, times        -                        ratking:bite #1 20% x77, ratking:unknot #1 13% x18, ratking:roll #1 27% x20, ratking:words #1 14% x14 
+  good: each move landed, a minute     -                        ratking:bite 3.9, ratking:roll 0.4, ratking:unknot 0.1, ratking:words 0.1 
+basic blow, % of a hero                -                        20%                      19%
+heaviest blow, %                       -                        27% (ratking:roll #1)    37%
+worst move or chain, top of roll       -                        52% (ratking:roll, ranger) 80% at most
+worst one harder blow, top of roll     -                        52% (ratking:roll #1)    60% at most
+his life                               -                        7452                     
+
+it took 5.5 minutes

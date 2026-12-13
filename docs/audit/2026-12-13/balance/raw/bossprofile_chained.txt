@@ -1,0 +1,37 @@
+THE PROFILE RUN: chained (floor 3), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  36 s (his life 1580); falls 3, flasks 3, evades 0; moves begun 20.1 a minute (0 chained on), to dodge 35.1 a minute; landed 18.4 moves a minute (25 blows); his words: fire, power
+  ON    careless brawler  won in  31 s (his life 1580); falls 3, flasks 3, evades 0; moves begun 19.1 a minute (0 chained on), to dodge 32.4 a minute; landed 17.2 moves a minute (19 blows); his words: fire, power
+  ON    careless mage     won in  38 s (his life 1580); falls 4, flasks 3, evades 0; moves begun 19.2 a minute (0 chained on), to dodge 33.6 a minute; landed 17.6 moves a minute (28 blows); his words: frost, power
+  ON    careless ranger   won in  46 s (his life 1580); falls 4, flasks 3, evades 0; moves begun 19.7 a minute (0 chained on), to dodge 35.4 a minute; landed 15.7 moves a minute (34 blows); his words: lightning, power
+  ON    careless warlock  won in  35 s (his life 1215); falls 2, flasks 3, evades 0; moves begun 18.9 a minute (0 chained on), to dodge 32.6 a minute; landed 17.2 moves a minute (23 blows); his words: poison, fire
+  ON    careless tinkerer won in  64 s (his life 1215); falls 5, flasks 3, evades 0; moves begun 19.6 a minute (0 chained on), to dodge 35.4 a minute; landed 19.6 moves a minute (55 blows); his words: frost, swift
+  ON    good     warrior  won in  58 s (his life 1215); falls 0, flasks 0, evades 13; moves begun 18.7 a minute (0 chained on), to dodge 29.1 a minute; landed  2.1 moves a minute (2 blows); his words: fire, swift
+  ON    good     brawler  won in 116 s (his life 1580); falls 0, flasks 3, evades 0; moves begun 19.2 a minute (0 chained on), to dodge 31.1 a minute; landed  7.2 moves a minute (16 blows); his words: lightning, power
+  ON    good     mage     won in  35 s (his life 1580); falls 0, flasks 0, evades 5; moves begun 19.0 a minute (0 chained on), to dodge 24.2 a minute; landed  0.0 moves a minute (0 blows); his words: swift, power
+  ON    good     ranger   won in  39 s (his life 1215); falls 0, flasks 0, evades 5; moves begun 16.9 a minute (1 chained on), to dodge 20.0 a minute; landed  0.0 moves a minute (0 blows); his words: fire, poison
+  ON    good     warlock  won in  36 s (his life 1215); falls 0, flasks 0, evades 5; moves begun 18.4 a minute (0 chained on), to dodge 25.0 a minute; landed  3.3 moves a minute (2 blows); his words: fire, swift
+  ON    good     tinkerer won in  56 s (his life 1215); falls 0, flasks 0, evades 7; moves begun 18.3 a minute (0 chained on), to dodge 26.9 a minute; landed  1.1 moves a minute (1 blows); his words: swift, frost
+
+=== chained (bruiser), floor 3: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        18.9                     
+moves to dodge a minute (good)         -                        26.0                     29
+warnings, s                            -                        0.60-0.80                0.6-0.7
+  each warning, s                      -                        lash 0.60, crack 0.62, whirl chains 0.70, breakL 0.80, breakBall 0.80, ball mark 0.63, hook line 0.71, hook mark 0.65, whirl mark 0.60 
+good: hits taken a minute              -                        2.3                      3.6
+good: flasks                           -                        0.5                      0-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        57                       50
+careless: falls                        -                        3.5                      1-2
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        42                       
+  each move begun, a minute            -                        lash 9.2, whirl 5.7, breakL 1.2, breakBall 1.2, hook 0.8, ball 0.8 
+  each blow landed, mean, times        -                        lash #1 20% x50, lash #2 18% x34, lash #3 23% x16, whirl #1 11% x29, whirl #2 10% x23, whirl #3 10% x18, whirl #4 14% x15, whirl #5 15% x4, breakL #1 10% x4, breakBall #1 9% x5, hook #1 18% x4, hook #2 17% x2, ball #1 34% x1 
+  good: each move landed, a minute     -                        lash 2.1, whirl 1.1, ball 0.2 
+basic blow, % of a hero                -                        20%                      16%
+heaviest blow, %                       -                        23% (lash #3)            32%
+worst move or chain, top of roll       -                        76% (lash, ranger)       80% at most
+worst one harder blow, top of roll     -                        38% (lash #1)            60% at most
+his life                               -                        1580                     
+
+it took 4.7 minutes

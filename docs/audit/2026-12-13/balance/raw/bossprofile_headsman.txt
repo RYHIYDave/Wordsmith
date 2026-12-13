@@ -1,0 +1,37 @@
+THE PROFILE RUN: headsman (floor 2), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  21 s (his life 641); falls 1, flasks 3, evades 0; moves begun 37.5 a minute (3 chained on), to dodge 28.8 a minute; landed 23.1 moves a minute (9 blows); his words: fire, power
+  ON    careless brawler  won in  19 s (his life 641); falls 0, flasks 0, evades 0; moves begun 40.2 a minute (6 chained on), to dodge 12.4 a minute; landed  9.3 moves a minute (4 blows); his words: power, frost
+  ON    careless mage     won in  22 s (his life 641); falls 0, flasks 0, evades 0; moves begun 41.6 a minute (8 chained on), to dodge 19.4 a minute; landed 11.1 moves a minute (4 blows); his words: power, frost
+  ON    careless ranger   won in  34 s (his life 641); falls 0, flasks 3, evades 0; moves begun 44.5 a minute (14 chained on), to dodge 19.6 a minute; landed 12.5 moves a minute (7 blows); his words: lightning, power
+  ON    careless warlock  won in  18 s (his life 493); falls 0, flasks 3, evades 0; moves begun 40.9 a minute (6 chained on), to dodge 20.5 a minute; landed 20.5 moves a minute (7 blows); his words: swift, poison
+  ON    careless tinkerer won in  37 s (his life 493); falls 2, flasks 3, evades 0; moves begun 40.3 a minute (9 chained on), to dodge 25.8 a minute; landed 22.6 moves a minute (18 blows); his words: fire, swift
+  ON    good     warrior  won in  26 s (his life 641); falls 0, flasks 0, evades 4; moves begun 39.4 a minute (6 chained on), to dodge 18.5 a minute; landed  6.9 moves a minute (3 blows); his words: swift, power
+  ON    good     brawler  won in  23 s (his life 493); falls 0, flasks 0, evades 0; moves begun 39.9 a minute (7 chained on), to dodge 13.3 a minute; landed  2.7 moves a minute (1 blows); his words: swift, lightning
+  ON    good     mage     won in  15 s (his life 493); falls 0, flasks 0, evades 3; moves begun 39.7 a minute (5 chained on), to dodge 19.9 a minute; landed  4.0 moves a minute (1 blows); his words: poison, swift
+  ON    good     ranger   won in  28 s (his life 493); falls 0, flasks 0, evades 5; moves begun 40.6 a minute (8 chained on), to dodge 23.5 a minute; landed  4.3 moves a minute (2 blows); his words: swift, lightning
+  ON    good     warlock  won in  19 s (his life 493); falls 0, flasks 0, evades 4; moves begun 43.4 a minute (7 chained on), to dodge 21.7 a minute; landed  3.1 moves a minute (1 blows); his words: frost, poison
+  ON    good     tinkerer won in  42 s (his life 493); falls 0, flasks 0, evades 8; moves begun 39.9 a minute (10 chained on), to dodge 24.2 a minute; landed  4.3 moves a minute (3 blows); his words: swift, poison
+
+=== headsman (quick), floor 2: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        40.7                     
+moves to dodge a minute (good)         -                        20.2                     36
+warnings, s                            -                        0.55-0.60                0.5-0.6
+  each warning, s                      -                        lunge 0.60, wheel 0.59, vault mark 0.55, flurry 0.56 
+good: hits taken a minute              -                        4.2                      4.5
+good: flasks                           -                        0.0                      0-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        26                       30
+careless: falls                        -                        0.5                      1-2
+careless: flasks                       -                        2.0                      
+careless: fight, s                     -                        25                       
+  each move begun, a minute            -                        lunge 7.5, dashL 1.6, wheel 7.7, dashR 2.4, back 14.0, vault 5.5, flurry 2.0 
+  each blow landed, mean, times        -                        lunge #1 20% x19, wheel #1 11% x19, wheel #2 9% x5, flurry #1 25% x3, vault #1 34% x12, wheel #3 8% x2 
+  good: each move landed, a minute     -                        wheel 1.6, lunge 1.6, vault 1.2 
+basic blow, % of a hero                -                        20%                      26%
+heaviest blow, %                       -                        34% (vault #1)           45%
+worst move or chain, top of roll       -                        47% (back then back then vault, ranger) 80% at most
+worst one harder blow, top of roll     -                        47% (vault #1)           60% at most
+his life                               -                        641                      
+
+it took 2.6 minutes

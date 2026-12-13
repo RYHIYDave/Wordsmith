@@ -1,0 +1,50 @@
+on careless warrior headsman: fight 21 s (he fell), boss in no move 21% of it, moves begun 13 (one every 1.6 s, median gap 1.6 s, longest 1.9 s); harms landed 29, on a FULL barrier 1 (3%), reaching life 28 (97%); gap between harms median 0.5 s, 0 of 28 gaps over 5 s (barrier full again); barrier full 20% of the fight
+on careless brawler headsman: fight 19 s (he fell), boss in no move 23% of it, moves begun 13 (one every 1.5 s, median gap 1.6 s, longest 2.4 s); harms landed 4, on a FULL barrier 2 (50%), reaching life 1 (25%); gap between harms median 1.6 s, 1 of 3 gaps over 5 s (barrier full again); barrier full 40% of the fight
+on careless mage headsman: fight 22 s (he fell), boss in no move 22% of it, moves begun 15 (one every 1.4 s, median gap 0.5 s, longest 2.3 s); harms landed 4, on a FULL barrier 4 (100%), reaching life 0 (0%); gap between harms median 3.8 s, 0 of 3 gaps over 5 s (barrier full again); barrier full 42% of the fight
+on careless ranger headsman: fight 34 s (he fell), boss in no move 16% of it, moves begun 25 (one every 1.3 s, median gap 0.5 s, longest 2.4 s); harms landed 7, on a FULL barrier 7 (100%), reaching life 7 (100%); gap between harms median 3.8 s, 2 of 6 gaps over 5 s (barrier full again); barrier full 0% of the fight
+on careless warlock headsman: fight 18 s (he fell), boss in no move 25% of it, moves begun 12 (one every 1.5 s, median gap 0.5 s, longest 2.3 s); harms landed 28, on a FULL barrier 28 (100%), reaching life 28 (100%); gap between harms median 0.5 s, 0 of 27 gaps over 5 s (barrier full again); barrier full 0% of the fight
+on careless tinkerer headsman: fight 37 s (he fell), boss in no move 15% of it, moves begun 25 (one every 1.5 s, median gap 1.6 s, longest 2.3 s); harms landed 64, on a FULL barrier 64 (100%), reaching life 64 (100%); gap between harms median 0.5 s, 0 of 63 gaps over 5 s (barrier full again); barrier full 0% of the fight
+on good warrior headsman: fight 26 s (he fell), boss in no move 19% of it, moves begun 17 (one every 1.5 s, median gap 1.6 s, longest 2.3 s); harms landed 3, on a FULL barrier 3 (100%), reaching life 0 (0%); gap between harms median 9.2 s, 1 of 2 gaps over 5 s (barrier full again); barrier full 54% of the fight
+on good brawler headsman: fight 23 s (he fell), boss in no move 21% of it, moves begun 15 (one every 1.5 s, median gap 1.6 s, longest 2.3 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 81% of the fight
+on good mage headsman: fight 15 s (he fell), boss in no move 31% of it, moves begun 10 (one every 1.5 s, median gap 0.5 s, longest 2.3 s); harms landed 1, on a FULL barrier 1 (100%), reaching life 0 (0%); gap between harms median -1.0 s, 0 of 0 gaps over 5 s (barrier full again); barrier full 91% of the fight
+on good ranger headsman: fight 28 s (he fell), boss in no move 19% of it, moves begun 19 (one every 1.5 s, median gap 1.6 s, longest 2.3 s); harms landed 2, on a FULL barrier 2 (100%), reaching life 2 (100%); gap between harms median 10.5 s, 1 of 1 gaps over 5 s (barrier full again); barrier full 0% of the fight
+on good warlock headsman: fight 19 s (he fell), boss in no move 22% of it, moves begun 14 (one every 1.4 s, median gap 0.5 s, longest 2.3 s); harms landed 6, on a FULL barrier 6 (100%), reaching life 6 (100%); gap between harms median 0.5 s, 0 of 5 gaps over 5 s (barrier full again); barrier full 0% of the fight
+on good tinkerer headsman: fight 42 s (he fell), boss in no move 15% of it, moves begun 28 (one every 1.5 s, median gap 1.6 s, longest 2.3 s); harms landed 22, on a FULL barrier 22 (100%), reaching life 22 (100%); gap between harms median 0.5 s, 1 of 21 gaps over 5 s (barrier full again); barrier full 0% of the fight
+
+THE PROFILE RUN: headsman (floor 2), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  21 s (his life 641); falls 1, flasks 3, evades 0; moves begun 37.5 a minute (3 chained on), to dodge 28.8 a minute; landed 23.1 moves a minute (9 blows); his words: fire, power
+  ON    careless brawler  won in  19 s (his life 641); falls 0, flasks 0, evades 0; moves begun 40.2 a minute (6 chained on), to dodge 12.4 a minute; landed  9.3 moves a minute (4 blows); his words: power, frost
+  ON    careless mage     won in  22 s (his life 641); falls 0, flasks 0, evades 0; moves begun 41.6 a minute (8 chained on), to dodge 19.4 a minute; landed 11.1 moves a minute (4 blows); his words: power, frost
+  ON    careless ranger   won in  34 s (his life 641); falls 0, flasks 3, evades 0; moves begun 44.5 a minute (14 chained on), to dodge 19.6 a minute; landed 12.5 moves a minute (7 blows); his words: lightning, power
+  ON    careless warlock  won in  18 s (his life 493); falls 0, flasks 3, evades 0; moves begun 40.9 a minute (6 chained on), to dodge 20.5 a minute; landed 20.5 moves a minute (7 blows); his words: swift, poison
+  ON    careless tinkerer won in  37 s (his life 493); falls 2, flasks 3, evades 0; moves begun 40.3 a minute (9 chained on), to dodge 25.8 a minute; landed 22.6 moves a minute (18 blows); his words: fire, swift
+  ON    good     warrior  won in  26 s (his life 641); falls 0, flasks 0, evades 4; moves begun 39.4 a minute (6 chained on), to dodge 18.5 a minute; landed  6.9 moves a minute (3 blows); his words: swift, power
+  ON    good     brawler  won in  23 s (his life 493); falls 0, flasks 0, evades 0; moves begun 39.9 a minute (7 chained on), to dodge 13.3 a minute; landed  2.7 moves a minute (1 blows); his words: swift, lightning
+  ON    good     mage     won in  15 s (his life 493); falls 0, flasks 0, evades 3; moves begun 39.7 a minute (5 chained on), to dodge 19.9 a minute; landed  4.0 moves a minute (1 blows); his words: poison, swift
+  ON    good     ranger   won in  28 s (his life 493); falls 0, flasks 0, evades 5; moves begun 40.6 a minute (8 chained on), to dodge 23.5 a minute; landed  4.3 moves a minute (2 blows); his words: swift, lightning
+  ON    good     warlock  won in  19 s (his life 493); falls 0, flasks 0, evades 4; moves begun 43.4 a minute (7 chained on), to dodge 21.7 a minute; landed  3.1 moves a minute (1 blows); his words: frost, poison
+  ON    good     tinkerer won in  42 s (his life 493); falls 0, flasks 0, evades 8; moves begun 39.9 a minute (10 chained on), to dodge 24.2 a minute; landed  4.3 moves a minute (3 blows); his words: swift, poison
+
+=== headsman (quick), floor 2: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        40.7                     
+moves to dodge a minute (good)         -                        20.2                     36
+warnings, s                            -                        0.55-0.60                0.5-0.6
+  each warning, s                      -                        lunge 0.60, wheel 0.59, vault mark 0.55, flurry 0.56 
+good: hits taken a minute              -                        4.2                      4.5
+good: flasks                           -                        0.0                      0-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        26                       30
+careless: falls                        -                        0.5                      1-2
+careless: flasks                       -                        2.0                      
+careless: fight, s                     -                        25                       
+  each move begun, a minute            -                        lunge 7.5, dashL 1.6, wheel 7.7, dashR 2.4, back 14.0, vault 5.5, flurry 2.0 
+  each blow landed, mean, times        -                        lunge #1 20% x19, wheel #1 11% x19, wheel #2 9% x5, flurry #1 25% x3, vault #1 34% x12, wheel #3 8% x2 
+  good: each move landed, a minute     -                        wheel 1.6, lunge 1.6, vault 1.2 
+basic blow, % of a hero                -                        20%                      26%
+heaviest blow, %                       -                        34% (vault #1)           45%
+worst move or chain, top of roll       -                        47% (back then back then vault, ranger) 80% at most
+worst one harder blow, top of roll     -                        47% (vault #1)           60% at most
+his life                               -                        641                      
+
+it took 2.6 minutes

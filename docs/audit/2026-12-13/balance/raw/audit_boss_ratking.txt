@@ -1,0 +1,50 @@
+on careless warrior ratking: fight 45 s (he fell), boss in no move 11% of it, moves begun 24 (one every 1.9 s, median gap 1.6 s, longest 2.2 s); harms landed 82, on a FULL barrier 1 (1%), reaching life 82 (100%); gap between harms median 0.5 s, 0 of 81 gaps over 5 s (barrier full again); barrier full 10% of the fight
+on careless brawler ratking: fight 50 s (he fell), boss in no move 10% of it, moves begun 27 (one every 1.8 s, median gap 1.5 s, longest 2.4 s); harms landed 32, on a FULL barrier 1 (3%), reaching life 32 (100%); gap between harms median 0.7 s, 0 of 31 gaps over 5 s (barrier full again); barrier full 12% of the fight
+on careless mage ratking: fight 42 s (he fell), boss in no move 13% of it, moves begun 21 (one every 2.0 s, median gap 1.7 s, longest 2.4 s); harms landed 21, on a FULL barrier 2 (10%), reaching life 17 (81%); gap between harms median 1.6 s, 1 of 20 gaps over 5 s (barrier full again); barrier full 13% of the fight
+on careless ranger ratking: fight 48 s (he fell), boss in no move 13% of it, moves begun 24 (one every 2.0 s, median gap 1.7 s, longest 2.4 s); harms landed 83, on a FULL barrier 1 (1%), reaching life 83 (100%); gap between harms median 0.5 s, 0 of 82 gaps over 5 s (barrier full again); barrier full 9% of the fight
+on careless warlock ratking: fight 49 s (he fell), boss in no move 13% of it, moves begun 24 (one every 2.0 s, median gap 2.0 s, longest 2.4 s); harms landed 39, on a FULL barrier 2 (5%), reaching life 32 (82%); gap between harms median 0.5 s, 1 of 38 gaps over 5 s (barrier full again); barrier full 11% of the fight
+on careless tinkerer ratking: fight 73 s (he fell), boss in no move 9% of it, moves begun 38 (one every 1.9 s, median gap 1.7 s, longest 2.4 s); harms landed 139, on a FULL barrier 1 (1%), reaching life 138 (99%); gap between harms median 0.5 s, 0 of 138 gaps over 5 s (barrier full again); barrier full 6% of the fight
+on good warrior ratking: fight 67 s (he fell), boss in no move 10% of it, moves begun 34 (one every 2.0 s, median gap 1.7 s, longest 2.4 s); harms landed 22, on a FULL barrier 6 (27%), reaching life 15 (68%); gap between harms median 1.8 s, 5 of 21 gaps over 5 s (barrier full again); barrier full 30% of the fight
+on good brawler ratking: fight 110 s (he fell), boss in no move 7% of it, moves begun 58 (one every 1.9 s, median gap 1.7 s, longest 2.4 s); harms landed 39, on a FULL barrier 7 (18%), reaching life 30 (77%); gap between harms median 2.0 s, 6 of 38 gaps over 5 s (barrier full again); barrier full 10% of the fight
+on good mage ratking: fight 49 s (he fell), boss in no move 14% of it, moves begun 23 (one every 2.1 s, median gap 2.0 s, longest 2.4 s); harms landed 7, on a FULL barrier 7 (100%), reaching life 0 (0%); gap between harms median 6.1 s, 6 of 6 gaps over 5 s (barrier full again); barrier full 59% of the fight
+on good ranger ratking: fight 66 s (he fell), boss in no move 12% of it, moves begun 32 (one every 2.1 s, median gap 2.0 s, longest 2.4 s); harms landed 7, on a FULL barrier 7 (100%), reaching life 0 (0%); gap between harms median 8.1 s, 6 of 6 gaps over 5 s (barrier full again); barrier full 62% of the fight
+on good warlock ratking: fight 62 s (he fell), boss in no move 13% of it, moves begun 30 (one every 2.1 s, median gap 2.0 s, longest 2.4 s); harms landed 6, on a FULL barrier 6 (100%), reaching life 0 (0%); gap between harms median 6.1 s, 4 of 5 gaps over 5 s (barrier full again); barrier full 68% of the fight
+on good tinkerer ratking: fight 82 s (he fell), boss in no move 10% of it, moves begun 41 (one every 2.0 s, median gap 2.0 s, longest 2.4 s); harms landed 16, on a FULL barrier 7 (44%), reaching life 3 (19%); gap between harms median 2.2 s, 5 of 15 gaps over 5 s (barrier full again); barrier full 45% of the fight
+
+THE PROFILE RUN: ratking (floor 12), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  45 s (his life 7452); falls 2, flasks 3, evades 0; moves begun 31.9 a minute (7 chained on), to dodge 27.9 a minute; landed 22.6 moves a minute (17 blows); his words: frenzied, poison
+  ON    careless brawler  won in  50 s (his life 7452); falls 2, flasks 3, evades 0; moves begun 32.5 a minute (7 chained on), to dodge 32.5 a minute; landed 18.0 moves a minute (15 blows); his words: precise, vast
+  ON    careless mage     won in  42 s (his life 7452); falls 2, flasks 3, evades 0; moves begun 30.3 a minute (5 chained on), to dodge 23.1 a minute; landed 18.8 moves a minute (13 blows); his words: lasting, stilling
+  ON    careless ranger   won in  48 s (his life 7452); falls 3, flasks 3, evades 0; moves begun 30.3 a minute (3 chained on), to dodge 22.7 a minute; landed 16.4 moves a minute (13 blows); his words: poison, hexing
+  ON    careless warlock  won in  49 s (his life 7452); falls 1, flasks 3, evades 0; moves begun 29.4 a minute (1 chained on), to dodge 20.8 a minute; landed 14.7 moves a minute (12 blows); his words: frenzied, volatile
+  ON    careless tinkerer won in  73 s (his life 7452); falls 5, flasks 3, evades 0; moves begun 31.1 a minute (9 chained on), to dodge 30.3 a minute; landed 21.3 moves a minute (26 blows); his words: precise, poison
+  ON    good     warrior  won in  67 s (his life 7452); falls 0, flasks 3, evades 14; moves begun 30.6 a minute (8 chained on), to dodge 26.1 a minute; landed  5.4 moves a minute (6 blows); his words: twin, stilling
+  ON    good     brawler  won in 110 s (his life 7452); falls 1, flasks 3, evades 0; moves begun 31.6 a minute (10 chained on), to dodge 28.3 a minute; landed 10.3 moves a minute (19 blows); his words: heavy, lasting
+  ON    good     mage     won in  49 s (his life 7452); falls 0, flasks 0, evades 8; moves begun 28.1 a minute (1 chained on), to dodge 19.5 a minute; landed  0.0 moves a minute (0 blows); his words: pulling, lightning
+  ON    good     ranger   won in  66 s (his life 9688); falls 0, flasks 0, evades 13; moves begun 29.0 a minute (0 chained on), to dodge 22.6 a minute; landed  0.0 moves a minute (0 blows); his words: power, twin
+  ON    good     warlock  won in  62 s (his life 7452); falls 0, flasks 0, evades 10; moves begun 29.1 a minute (1 chained on), to dodge 24.2 a minute; landed  1.0 moves a minute (1 blows); his words: fleeting, guarding
+  ON    good     tinkerer won in  82 s (his life 7452); falls 0, flasks 0, evades 14; moves begun 30.1 a minute (2 chained on), to dodge 25.7 a minute; landed  5.1 moves a minute (7 blows); his words: vast, fleeting
+
+=== ratking (bruiser), floor 12: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        30.3                     
+moves to dodge a minute (good)         -                        24.4                     34
+warnings, s                            -                        0.64-0.67                0.6-0.7
+  each warning, s                      -                        ratking:bite 0.64, ratking:unknot 0.67, ratking:roll 0.65, ratking:words 0.64 
+good: hits taken a minute              -                        3.6                      4.2
+good: flasks                           -                        1.0                      1-2
+good: falls                            -                        0.2                      1 in 10 at most
+good: fight, s                         -                        73                       65
+careless: falls                        -                        2.5                      3-3
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        51                       
+  each move begun, a minute            -                        ratking:bite 10.3, ratking:unknot 9.2, ratking:roll 6.0, ratking:words 4.9 
+  each blow landed, mean, times        -                        ratking:bite #1 20% x77, ratking:unknot #1 13% x18, ratking:roll #1 27% x20, ratking:words #1 14% x14 
+  good: each move landed, a minute     -                        ratking:bite 3.9, ratking:roll 0.4, ratking:unknot 0.1, ratking:words 0.1 
+basic blow, % of a hero                -                        20%                      19%
+heaviest blow, %                       -                        27% (ratking:roll #1)    37%
+worst move or chain, top of roll       -                        52% (ratking:roll, ranger) 80% at most
+worst one harder blow, top of roll     -                        52% (ratking:roll #1)    60% at most
+his life                               -                        7452                     
+
+it took 5.5 minutes
