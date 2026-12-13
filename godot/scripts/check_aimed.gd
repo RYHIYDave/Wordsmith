@@ -204,17 +204,20 @@ func run(main, hero, d: String) -> void:
 		m.world = Vector2(-50, -50)
 		m.state = "sleep"
 
-	# --- A CLASS WITH NONE YET: the Mage's Warp, as before ---
-	M.set_class("mage", true)
+	# --- THE MAGE'S BEAM ---
+	await _mage()
+
+	# --- A CLASS WITH NONE YET: the Ranger's Trap, as before ---
+	M.set_class("ranger", true)
 	h.first_levels = true
 	_level(10)
 	_open_ground()
 	await _run(0.4)
 	_clear_waits()
-	var mstart: Vector2 = h.world
+	var rstart: Vector2 = h.world
 	h.aim_hold.start(Vector2(1, 0), "test")
 	await _run(0.5)
-	_aimed_line(h.world.distance_to(mstart) > 2.0 and (h.lunge2 == null or not h.lunge2.active()), "the Mage (no new move yet): her Warp, as before (%.1f tiles)" % h.world.distance_to(mstart))
+	_aimed_line(h.world.distance_to(rstart) > 2.0 and (h.mbeam == null or not h.mbeam.active()), "the Ranger (no new move yet): his Trap's roll, as before (%.1f tiles)" % h.world.distance_to(rstart))
 
 	# --- THE SWITCH OFF: the old Lunge's dive ---
 	Aimed.ON = false
@@ -230,6 +233,176 @@ func run(main, hero, d: String) -> void:
 	await _run(0.5)
 	_aimed_line(dived and h.world.distance_to(ostart) > 2.0 and (h.lunge2 == null or not h.lunge2.active()), "the switch off: Space held is his old Lunge's dive, as before")
 	print("AIMED DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
+
+
+func _ready_mage(talents: Array) -> void:
+	M.set_class("mage", true)
+	# (her look, laid in the place as it is when she comes into one: her beams are drawn by it)
+	M._kit_look()
+	h.first_levels = true
+	_level(10)
+	_open_ground()
+	_take(talents)
+	await _run(0.4)
+	_clear_waits()
+	h.mana = h.max_mana
+
+
+func _still_foe(at: Vector2):
+	var m = _foe_at(at)
+	if m != null:
+		m.max_life = 100000.0
+		m.life = 100000.0
+		m.speed = 0.0
+	return m
+
+
+## THE MAGE'S BEAM: begun at once where she stands; reaching out 3 tiles, then 8; heavy to turn; her walk slowed; bites eight a second;
+## frost freezing one held in it; fire leaving the floor burning; lightning arcing on; over at 3 s; its wait and its mana.
+func _mage() -> void:
+	# (the touches' layer off meanwhile: it would set her walking way each frame, and the check sets it)
+	T.on = false
+	await _ready_mage(["bittercold", "deepfreeze", "spear"])
+	var m = _still_foe(h.world + Vector2(3.0, 0.1))
+	var start: Vector2 = h.world
+	h.aim_hold.start(Vector2(1, 0), "test")
+	await M.get_tree().process_frame
+	var r0: float = h.mbeam.reach()
+	_aimed_line(h.mbeam.active() and h.world.distance_to(start) < 0.05 and r0 < 6.5, "the Mage's Beam: begun at once where she stands, no Warp, reaching out short at first (%.1f tiles)" % r0)
+	var frozen := false
+	var b0: int = h.mbeam.bites
+	var t0: float = h.mbeam.t
+	# (held on it, by the game's own clock, till 1.3 s into it)
+	while h.mbeam.active() and h.mbeam.t < 1.3:
+		await M.get_tree().process_frame
+		if m != null and m.frozen_t > 0.0:
+			frozen = true
+		if h.mbeam.t >= 0.6 and h.mbeam.t < 0.7:
+			_aimed_line(h.mbeam.reach() > 7.9 and h.mbeam.last_hits >= 1 and h.mbeam.el == "frost", "out to 8 tiles by 0.4 s, the one before her struck, her element her deepest path's (%s)" % h.mbeam.el)
+	_aimed_line(frozen, "FROST: held in it a second, it froze")
+	var per: float = float(h.mbeam.bites - b0) / maxf(0.1, h.mbeam.t - t0)
+	_aimed_line(per > 6.5 and per < 9.5, "eight bites a second (%.1f)" % per)
+	# (heavy to turn: aimed straight back, a quarter second later she has turned no more than about 45 degrees)
+	var f0: Vector2 = h.face
+	h.aim_hold.aim(Vector2(-1, 0))
+	await _run(0.25)
+	var turned: float = rad_to_deg(absf(f0.angle_to(h.face)))
+	_aimed_line(turned > 20.0 and turned < 75.0, "heavy to turn: aimed straight back, a quarter second on she has come round %.0f degrees" % turned)
+	# (her walk slowed while it pours)
+	var w0: Vector2 = h.world
+	h.auto_dir = Vector2(0, 1)
+	await _run(0.5)
+	h.auto_dir = Vector2.ZERO
+	var walked: float = h.world.distance_to(w0)
+	var want: float = h.walk_pace() * 0.5 * 0.3
+	_aimed_line(walked > want * 0.5 and walked < want * 1.6, "she walks at 30%% while it pours (%.2f tiles in 0.5 s, about %.2f)" % [walked, want])
+	# (over by itself at 3 s)
+	await _run(1.6)
+	_aimed_line(not h.mbeam.active() and h.kit.charges[2] == 0 and h.kit.cd[2] > 12.0, "over by itself at 3 s, its wait 15 s from then (%.1f)" % h.kit.cd[2])
+	_aimed_line(absf(h.mbeam.paid - 18.0) < 1.0, "its mana: a second's 6 as it began, 6 a second after (%.1f paid over 3 s)" % h.mbeam.paid)
+	h.aim_hold.clear()
+	if m != null:
+		m.world = Vector2(-50, -50)
+		m.state = "sleep"
+	# (FIRE: the floor it crosses left burning)
+	await _ready_mage(["kindling", "searing", "ball"])
+	var g0: int = h.wakes.list.size()
+	h.aim_hold.start(Vector2(1, 0), "test")
+	await _run(0.8)
+	h.aim_hold.let_go()
+	await _run(0.2)
+	var burns := 0
+	for g in h.wakes.list:
+		if str(g.get("kind", "")) == "burn":
+			burns += 1
+	_aimed_line(h.mbeam.el == "fire" and burns > 0 and h.wakes.list.size() > g0, "FIRE: the floor it crosses left burning (%d patches)" % burns)
+	_aimed_line(not h.mbeam.active(), "let go: it stops")
+	# (LIGHTNING: each bite arcs on to one enemy nearby)
+	await _ready_mage(["charged", "forking", "beam"])
+	var a = _still_foe(h.world + Vector2(3.0, 0.1))
+	var o = null
+	for c in M._monsters.list:
+		if is_instance_valid(c) and not c.dead and c != a and not c.boss and not c.elite:
+			o = c
+			break
+	if o != null:
+		o.world = h.world + Vector2(3.0, 1.8)
+		o.max_life = 100000.0
+		o.life = 100000.0
+		o.speed = 0.0
+		o.seen = true
+		o.state = "chase"
+	h.aim_hold.start(Vector2(1, 0), "test")
+	await _run(0.6)
+	h.aim_hold.let_go()
+	await _run(0.3)
+	_aimed_line(h.mbeam.el == "lightning" and o != null and o.life < 100000.0, "LIGHTNING: its bites arc on to one beside the line (it lost %.0f)" % (100000.0 - o.life if o != null else 0.0))
+	for c in [a, o]:
+		if c != null:
+			c.world = Vector2(-50, -50)
+			c.state = "sleep"
+	T.on = true
+
+
+## THE MAGE'S FILM (--only=aimedfilm --filmclass=mage): her Beam three times, her fire, her lightning, her frost, each swept across a
+## row of skeletons by the thumb; every frame in <dir>/beam/.
+func film_mage() -> void:
+	DirAccess.make_dir_recursive_absolute(dir + "/beam")
+	_film_n = 0
+	for el in ["fire", "lightning", "frost"]:
+		var tal: Array = {"fire": ["kindling", "searing", "ball"], "lightning": ["charged", "forking", "beam"], "frost": ["bittercold", "deepfreeze", "spear"]}[el]
+		await _ready_mage(tal)
+		h.unhurt = true
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.world = Vector2(-50, -50)
+				m.state = "sleep"
+		# (a row of four, four tiles off, from up the screen to the right of it)
+		var row: Array = []
+		var picks: Array = []
+		for c in M._monsters.list:
+			if picks.size() >= 4:
+				break
+			if is_instance_valid(c) and not c.dead and not c.boss and not c.elite and c.kind == "skeleton":
+				picks.append(c)
+		for i in picks.size():
+			var w: Vector2 = Iso.screen_dir_to_world(Vector2(cos(-1.9 + 0.42 * i), sin(-1.9 + 0.42 * i)))
+			var m = picks[i]
+			m.world = h.world + w * 4.0
+			m.seen = true
+			m.state = "chase"
+			m.max_life = 3000.0
+			m.life = 3000.0
+			m.speed = 0.0
+			row.append(m)
+		await _run(0.3)
+		var V: Vector2 = T.view_size()
+		var p0 := Vector2(V.x * 0.72, V.y * 0.6)
+		var a0 := Vector2(cos(-1.9), sin(-1.9))
+		var a1 := Vector2(cos(-1.9 + 0.42 * 3), sin(-1.9 + 0.42 * 3))
+		var cur := Vector2.ZERO
+		for f in 105:
+			if f == 4:
+				_ev(true, 0, p0)
+			var want := cur
+			if f >= 4 and f <= 8:
+				want = a0 * 40.0 * (float(f - 4) / 4.0)
+			elif f >= 30 and f <= 70:
+				# (the thumb slid round from the first to the last, slowly: the beam sweeps the row)
+				var k := float(f - 30) / 40.0
+				var dirv := a0.lerp(a1, k).normalized()
+				want = a0 * 40.0 + dirv * 30.0
+			if f >= 4 and f < 82 and want != cur:
+				cur = want
+				_drag(0, p0 + cur)
+			if f == 82:
+				_ev(false, 0, p0 + cur)
+			T.fake_now += 33
+			await _grab("beam")
+		for m in row:
+			m.world = Vector2(-50, -50)
+			m.state = "sleep"
+	print("AIMED FILM DONE %d frames" % _film_n)
 
 
 ## ITS FILM, as on his phone: the Warrior on open ground, a pack of skeletons up the screen; a swipe to the right kept down, the thumb
@@ -253,6 +426,9 @@ func film(main, hero, d: String) -> void:
 			m.state = "sleep"
 	T.on = true
 	T.set_mode("tap")
+	if M._arg("filmclass") == "mage":
+		await film_mage()
+		return
 	await _ready_warrior()
 	h.unhurt = true
 	var up: Vector2 = Iso.screen_dir_to_world(Vector2(0.35, -1).normalized())

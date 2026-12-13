@@ -277,7 +277,7 @@ func _run_through(a: Vector2, b: Vector2, hit: Array, k: float, full: bool, quie
 		if m.world.distance_to(p) > m.r + float(LUNGE2["reach"]):
 			continue
 		hit.append(m.id)
-		_strike(m, float(r2["count_dmg"]) * k, full, hit.size() > 1 or quiet)
+		_strike(m, float(r2["count_dmg"]) * k * Aimed.of_tap(h), full, hit.size() > 1 or quiet)
 
 
 func _strike(m, frac: float, full: bool, quiet: bool) -> void:
@@ -308,7 +308,7 @@ func _strike_line(a: Vector2, b: Vector2, k: float, full: bool) -> void:
 		var p: Vector2 = Geometry2D.get_closest_point_to_segment(m.world, a, b)
 		if p.distance_to(m.world) > m.r + float(LUNGE2["reach"]):
 			continue
-		h.hit_monster(m, 2, float(r2["count_dmg"]) * k, n > 0)
+		h.hit_monster(m, 2, float(r2["count_dmg"]) * k * Aimed.of_tap(h), n > 0)
 		n += 1
 	if n > 0:
 		h.sfx.play("hit", -8.0)

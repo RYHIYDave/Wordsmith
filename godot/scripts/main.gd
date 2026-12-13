@@ -1956,6 +1956,8 @@ func set_swipehold(v: bool) -> void:
 		hero.aim_hold.clear()
 		if hero.lunge2 != null:
 			hero.lunge2.stop()
+		if hero.mbeam != null:
+			hero.mbeam.stop()
 		var was: Array = hero.talents.duplicate()
 		hero.talents = Tal.clean(hero.cls, loot.talent_level(), hero.talents)
 		hero.talents_changed()

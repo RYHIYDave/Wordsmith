@@ -411,9 +411,11 @@ const SwipeHold := preload("res://scripts/swipe_hold.gd")
 ## (THE NEW SWIPE+HOLD MOVES, aimed by hand, charged or channelled: aimed.gd; the Warrior's Lunge: heroes/warrior_lunge.gd)
 const Aimed := preload("res://scripts/aimed.gd")
 const WarriorLunge := preload("res://scripts/heroes/warrior_lunge.gd")
+const MageBeam := preload("res://scripts/heroes/mage_beam.gd")
 ## (the hold as the hands give it: touch.gd, pad.gd, the Space key below; his new move, made when first wanted)
 var aim_hold = Aimed.Hold.new()
 var lunge2 = null
+var mbeam = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
@@ -1920,6 +1922,13 @@ func _process(dt: float) -> void:
 				return
 		elif lunge2 != null and lunge2.active():
 			lunge2.stop()
+		# (THE MAGE'S BEAM: she walks on slowly while it pours, her kit's own moves held off: heroes/mage_beam.gd)
+		if Aimed.has_move(self) and cls == "mage":
+			if mbeam == null:
+				mbeam = MageBeam.new(self)
+			mbeam.step(dt, hooked)
+		elif mbeam != null and mbeam.active():
+			mbeam.stop()
 		if roll.step(dt, way, hooked):
 			if kit != null:
 				kit._tick(dt)
@@ -1933,7 +1942,10 @@ func _process(dt: float) -> void:
 
 	# ANY OTHER CLASS: his moves made by his kit; true while what he does is all he does (a roll, a warp)
 	if kit != null:
-		if kit.step(dt, way, hooked):
+		# (THE MAGE'S BEAM going on: only her kit's waits run; her own moves are held off till it stops)
+		if mbeam != null and mbeam.active():
+			kit._tick(dt)
+		elif kit.step(dt, way, hooked):
 			_place()
 			_show()
 			queue_redraw()
@@ -1968,6 +1980,8 @@ func _process(dt: float) -> void:
 		# (his kit's moves: he walks through them, slowed a moment as each begins, as the game has every hero: updateHero)
 		can_walk = not hooked
 		slow = kit.walk_slow()
+		if mbeam != null and mbeam.active():
+			slow *= float(MageBeam.BEAM["walk"])
 	else:
 		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
@@ -2013,7 +2027,7 @@ func _process(dt: float) -> void:
 	if kit != null:
 		kit.walked_way = way if can_walk else Vector2.ZERO
 	if can_walk and way != Vector2.ZERO:
-		if _act == "" and (kit == null or kit.turns_to_walk()):
+		if _act == "" and (kit == null or kit.turns_to_walk()) and not (mbeam != null and mbeam.active()):
 			_turn(way)
 		var was := world
 		var walk_was := world
@@ -3306,6 +3320,11 @@ func _show() -> void:
 			side = 1 if toward < -0.2 else 0
 			_flip = across < 0.0
 		var own: Array = kit.picture(side)
+		# (THE MAGE'S BEAM: her own beam poses while it pours, and as it stops: heroes/mage_beam.gd)
+		if mbeam != null and (mbeam.active() or mbeam.let_go_t >= 0.0):
+			var bp: Array = mbeam.picture(side)
+			if not bp.is_empty():
+				own = bp
 		var own_art: BakedHero = art
 		if not own.is_empty() and own_art.count(side, own[0]) == 0:
 			own_art = _town_moves(side, own[0])

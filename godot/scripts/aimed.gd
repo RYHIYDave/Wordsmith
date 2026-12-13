@@ -8,6 +8,7 @@
 ## Space held, the mouse aims, Space let go. AUTO AIM: it begins on the enemy locked onto. A class with no new move yet makes its
 ## swipe move as before (hero.gd). OFF until he has seen the films (pictures first): `--aimed=1` on for a run.
 ##   THE WARRIOR (the greatsword): THE LUNGE (heroes/warrior_lunge.gd).
+##   THE MAGE: THE BEAM (heroes/mage_beam.gd).
 extends RefCounted
 
 static var ON := false
@@ -57,6 +58,22 @@ static func step_of(held: float) -> int:
 	return n
 
 
+## What a share of his TAP is, as a share of his swipe move's blow (the doc gives every new move's damage "of his tap"; struck with
+## the swipe move's slot, whose words and blow they keep, hero.gd hit_monster): his tap's own blow over his swipe move's own.
+static func of_tap(h) -> float:
+	var Words := preload("res://scripts/words.gd")
+	var tap: float = float(Words.skill(h.loadout.id(0)).get("dmg", 1.0))
+	var swipe: float = float(Words.skill(h.loadout.id(2)).get("dmg", 1.0))
+	return tap / maxf(0.0001, swipe)
+
+
+## Its word in the guide's lesson ("SWIPE + HOLD to LUNGE"), or "" for a hero with no new move (his swipe move's own, guide.gd).
+static func verb(h) -> String:
+	if not has_move(h):
+		return ""
+	return "LUNGE" if h.cls == "warrior" else ("FIRE A BEAM" if h.cls == "mage" else "")
+
+
 ## Whether a hero has a new move of his own (else his swipe+hold makes his swipe move as before).
 static func has_move(h) -> bool:
-	return ON and h.cls == "warrior" and h.kit == null
+	return ON and ((h.cls == "warrior" and h.kit == null) or h.cls == "mage")

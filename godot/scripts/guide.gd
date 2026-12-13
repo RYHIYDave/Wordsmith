@@ -39,6 +39,7 @@ const PRESS := ["LEFT CLICK", "HOLD RIGHT CLICK", "SPACE"]
 ## (ui/guide.ts pressName, with a finger)
 const TOUCH_PRESS := ["TAP", "TAP + HOLD", "SWIPE"]
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Aimed := preload("res://scripts/aimed.gd")
 
 var main  # main.gd
 var use_t := 0.0
@@ -467,6 +468,9 @@ func _fight_banner(rows: Array) -> Dictionary:
 		how[id] = press_name(i)
 		var sk: Dictionary = Words.skill(h.loadout.id(i))
 		what[id] = "to %s" % str(sk.get("verb", sk.get("name", ""))).to_upper()
+		# (THE NEW SWIPE+HOLD MOVES, aimed.gd: the swipe kept down makes the class's own new move, named so)
+		if i == 2 and SwipeHold.on and Aimed.verb(h) != "":
+			what[id] = "to %s" % Aimed.verb(h)
 	how["flask"] = "X" if _pad() else (FLASK_PRESS[1] if t else FLASK_PRESS[0])
 	what["flask"] = "to HEAL"
 	var lines: Array = []
