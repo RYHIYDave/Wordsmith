@@ -33,6 +33,16 @@ class Rec extends Node:
 				inv_frames = 0
 		else:
 			inv_frames = 0
+		# (HIS AIM AS A PHONE'S AIM HELP GIVES IT, touch.gd: the nearest awake monster in sight within 10 tiles; without it his kit
+		# shoots at the nearest one whether or not a wall stands between (kit.gd _aim), which no phone player meets)
+		if M._monsters != null and h.alive and not M.get_tree().paused:
+			var best = null
+			var bd := 10.0
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.state != "rise" and h.world.distance_to(m.world) < bd and M._monsters.friend_sees(h.world, m):
+					bd = h.world.distance_to(m.world)
+					best = m
+			h.touch_aim = {0: best.world, 1: best.world, 2: best.world} if best != null else {}
 		var now := Time.get_ticks_usec()
 		if last == 0:
 			last = now
