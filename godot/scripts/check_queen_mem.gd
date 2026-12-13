@@ -5,6 +5,7 @@
 ## (Performance RENDER_TEXTURE_MEM_USED); (b) no frame of hers shown without its picture (her sprite empty while she is seen); (c) how
 ## many times a frame of hers had to wait for its sheet (baked_figure.gd at_once), and the longest wait, after his first second at her.
 ## Her moves and the sides she was seen from, logged.
+##   (WS_QUEENMEM_BOSS=<kind>: another boss's fight, measured the same: the Moth, the Unfinished, the Troll Chieftain share the code)
 ##   --only=queenmem --shots=<dir>      prints "QUEEN MEM: sheets <most> of <all>, pictures <MB> MB at most, at-once loads <n> (longest
 ##   <ms> ms) after the first second, empty frames <n>; moves ...; sides ...", then "QUEEN MEM: right <n> / wrong <n>": right when at
 ##   most half her sheets are in hand at once, none of her frames is missing where she is drawn, and no wait is longer than a frame.
@@ -19,7 +20,9 @@ func run(main, hero, dir: String) -> void:
 	P.M = main
 	P.h = hero
 	P.dir = dir
-	P.kind = "queen"
+	P.kind = OS.get_environment("WS_QUEENMEM_BOSS") if OS.has_environment("WS_QUEENMEM_BOSS") else "queen"
+	# (WS_QUEENMEM_TRIMWAIT=1: a trim takes a sheet still coming in at once, waiting, as before 13 Dec 2026: to count it both ways)
+	BakedFigure.TRIM_WAITS = OS.get_environment("WS_QUEENMEM_TRIMWAIT") == "1"
 	var secs := float(OS.get_environment("WS_QUEENMEM_SECS")) if OS.has_environment("WS_QUEENMEM_SECS") else 90.0
 	var rec := {"most": 0, "all": 0, "mb": 0.0, "empty": 0, "t": 0.0, "lists": {}, "sides": {}, "at0": -1}
 	var tick := func() -> void:
@@ -57,11 +60,11 @@ func run(main, hero, dir: String) -> void:
 					str(b._list), int(b._anim_t * b.art.fps(b._list)) if b.art.has(b._list) else -1, int(b.art.side_of(b.face.x, b.face.y)[0]),
 					str(b.state), b.world.distance_to(hero.world), str(b.art.held())])
 	main.get_tree().process_frame.connect(tick)
-	var r: Dictionary = await P._fight("warrior", 7, "good", secs)
+	var r: Dictionary = await P._fight("warrior", int(P.FLOOR_OF[P.kind]), "good", secs)
 	main.get_tree().process_frame.disconnect(tick)
 	var loads: int = BakedFigure.at_once - maxi(0, int(rec["at0"]))
-	print("QUEEN MEM: sheets %d of %d, pictures %.0f MB at most, at-once loads %d (longest %.0f ms) after the first second, empty frames %d; fought %.1f s; moves %s; lists %s; sides %s" % [
-		int(rec["most"]), int(rec["all"]), float(rec["mb"]), loads, BakedFigure.at_once_ms, int(rec["empty"]), float(rec["t"]),
+	print("QUEEN MEM: sheets %d of %d, pictures %.0f MB at most, at-once loads %d (longest %.0f ms) after the first second, trims that met a sheet still coming in %d, empty frames %d; fought %.1f s; moves %s; lists %s; sides %s" % [
+		int(rec["most"]), int(rec["all"]), float(rec["mb"]), loads, BakedFigure.at_once_ms, BakedFigure.trim_in_progress, int(rec["empty"]), float(rec["t"]),
 		str(r.get("begun_ids", [])), ", ".join(PackedStringArray(rec["lists"].keys())), str(rec["sides"].keys())])
 	var right := 0
 	var wrong := 0

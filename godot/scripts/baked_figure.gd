@@ -244,6 +244,10 @@ func _sheet(i: int) -> Texture2D:
 ## and the game waited for it, and the longest wait, real milliseconds, for every figure (the checks read them: check_queen_mem.gd).
 static var at_once := 0
 static var at_once_ms := 0.0
+## (how many times a trim met a sheet asked for and still coming in; and, for the checks only, TRIM_WAITS: take it then, waiting, as
+## before 13 Dec 2026)
+static var trim_in_progress := 0
+static var TRIM_WAITS := false
 
 
 static func _count_at_once(t0: int) -> void:
@@ -374,6 +378,12 @@ func _trim() -> void:
 			sheets[i] = null
 			gone[i] = true
 		elif _asked.has(i):
+			# (one asked for and still coming in is looked at again at the next trim: taken now it would hold the game's thread till it
+			# had come in. Before 13 Dec 2026 it was taken at once: the launch audit's fix G, the Carrion Queen turning through her sides)
+			if ResourceLoader.load_threaded_get_status(_paths[i]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				trim_in_progress += 1
+				if not TRIM_WAITS:
+					continue
 			_asked.erase(i)
 			ResourceLoader.load_threaded_get(_paths[i])
 	if gone.is_empty():
