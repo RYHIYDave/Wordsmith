@@ -2662,6 +2662,7 @@ const BLUE_NAME := Color("#6f8cff")
 const YELLOW_NAME := Color("#ffe070")
 ## (the game's looks: art/bestiary.ts FIGURE_SIZE, art/icons.ts WORD_COLOR: fx_looks.gd)
 const Looks := preload("res://scripts/fx_looks.gd")
+const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
 
@@ -2669,6 +2670,10 @@ var _over: _Over
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
+	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
+	if own >= 0.0:
+		return own
 	var size = Looks.FIGURE_SIZE.get(art.name if art != null else kind, Looks.FIGURE_SIZE.get(kind))
 	return float(size["top"]) if size != null else 30.0
 
