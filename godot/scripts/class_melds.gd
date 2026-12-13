@@ -18,8 +18,9 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const FILE := "res://assets/words/class_melds.json"
 const SHEET := "res://assets/words/class_melds.png"
 
-## (OFF until his yes to their films)
-static var CLASS_MELDS := false
+## (ON at his yes to their films, docs/mockups/class_melds/, asked whether they go into tonight's update, 13 Dec 2026:
+## “Yes, tonight (Recommended)”)
+static var CLASS_MELDS := true
 static var _on = null
 static var _t := {}
 
