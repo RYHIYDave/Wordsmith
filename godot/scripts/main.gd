@@ -5496,6 +5496,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_cage_ride.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE RELEASE'S SMOKE RUN: check_smoke_run.gd)
+	if _arg("only") == "smokerun":
+		await preload("res://scripts/check_smoke_run.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
 		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
