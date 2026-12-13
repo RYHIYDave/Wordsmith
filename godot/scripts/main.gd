@@ -5773,6 +5773,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _waypoint_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: check_touch_targets.gd)
+	if _arg("only") == "touchtargets":
+		await preload("res://scripts/check_touch_targets.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "heights":
 		await _height_shots(hero, dir)
 		get_tree().quit()

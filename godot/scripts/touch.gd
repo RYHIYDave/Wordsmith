@@ -24,6 +24,7 @@ const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const TouchGrow := preload("res://scripts/touch_grow.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -189,12 +190,15 @@ func _input(e: InputEvent) -> void:
 		var p: Vector2 = e.position / 2.0
 		if e.pressed:
 			on = true
-			if _is_ui(p):
-				_ui[e.index] = e.position
-				_mouse(e.position, true)
+			# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: touch_grow.gd, TOUCH_GROW; inside a button drawn, as it is)
+			var at: Vector2 = TouchGrow.snap(main, e.position)
+			if _is_ui(p) or at != e.position:
+				_ui[e.index] = at
+				_grown[e.index] = at
+				_mouse(at, true)
 				# (in play, a press of a button is a click: it is let go at once, so that it is no blow as well)
 				if _playing():
-					_mouse(e.position, false)
+					_mouse(at, false)
 					_ui[e.index] = null
 				# (a press that began the game again may have taken this screen away: main.gd _begin_again)
 				if is_inside_tree():
@@ -204,14 +208,17 @@ func _input(e: InputEvent) -> void:
 		else:
 			if _ui.has(e.index):
 				if _ui[e.index] != null:
-					_mouse(e.position, false)
+					_mouse(_grown.get(e.index, e.position), false)
 				_ui.erase(e.index)
+				_grown.erase(e.index)
 				get_viewport().set_input_as_handled()
 				return
 			_up(e.index)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
 		if _ui.has(e.index):
+			# (a finger that moves on is where it is, not where its touch was given)
+			_grown.erase(e.index)
 			if _ui[e.index] != null:
 				_ui[e.index] = e.position
 				_motion(e.position)
@@ -222,6 +229,8 @@ func _input(e: InputEvent) -> void:
 
 
 var _forwarding := false
+## (TOUCH_GROW: where each finger's press was given, while it is down and has not moved on)
+var _grown := {}
 
 
 ## (a touch on the screen's own things, given to them as a mouse's press)
