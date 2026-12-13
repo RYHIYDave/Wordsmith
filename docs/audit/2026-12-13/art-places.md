@@ -401,6 +401,13 @@ What it saves: the film's moment from 161 MB to 29 MB on floor 1 (132 MB less) a
 after the film's 3.3 s, all of it. On disk, about the same as today (the same pictures in five files). And no sheet taller than
 4,096 px, the limit many phones' graphics have.
 
+**Built** on `fix/stair-films` (ce3692c0, from 3887c1029) at the dispatcher's ask: `tools/stair_films_cut.py`, `stairs.gd`,
+`--only=stairfilms`. Each film's sheet 4040 to 4096 wide and 1,888 to 2,208 tall. 3,339 frames compared dot for dot, none different.
+Godot's count during the film: up 39 to 46 MB, back to where it was 2 s after (before: up 140 to 205 MB and held to the floor's end).
+Found doing it, in the game before and after alike (a small fault of its own): each stairwell film's clock passes over its frames
+7, 15 and 31 (`stairs.gd _play`: the frame is the floor of t × 30 with t summed in thirtieths of a second), so 3 of its ~98 frames
+are never shown. POLISH, S, Build.
+
 ### 7.4 Floor 7 measured again once `fix/queen-memory` is pushed
 
 Measured on `fix/queen-memory` cb6c1c62a (a copy of the project at that commit with this audit's two check scripts added, not
