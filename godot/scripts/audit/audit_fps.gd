@@ -45,8 +45,9 @@ func run(main, hero, d: String) -> void:
 	# the nearest monster
 	var m = null
 	var bd := INF
+	var want := OS.get_environment("WS_FPS_MON") if OS.has_environment("WS_FPS_MON") else "Skeleton"
 	for x in M._monsters.list:
-		if is_instance_valid(x) and not x.dead and not x.boss and h.world.distance_to(x.world) < bd:
+		if is_instance_valid(x) and not x.dead and not x.boss and str(x.def.get("name", "")) == want and h.world.distance_to(x.world) < bd:
 			bd = h.world.distance_to(x.world)
 			m = x
 	if m == null:
@@ -69,6 +70,7 @@ func run(main, hero, d: String) -> void:
 	m.max_life = 1e9
 	m.life = 1e9
 	var dealt := [0.0]
+	var hits := [0]
 	var taken := [0.0]
 	var h_acts := [0]
 	var m_acts := [0]
@@ -83,6 +85,7 @@ func run(main, hero, d: String) -> void:
 	await _frames_for(20.0, func(dt):
 		if m.life < 1e9:
 			dealt[0] += 1e9 - m.life
+			hits[0] += 1
 			m.life = 1e9
 		if h.life < h.max_life:
 			taken[0] += h.max_life - h.life
@@ -104,6 +107,7 @@ func run(main, hero, d: String) -> void:
 	h.auto_whirl = false
 	h.unhurt = true
 	print("FPSAUDIT dealt_per_s %.2f" % (dealt[0] / 20.0))
+	print("FPSAUDIT frames_with_damage_per_s %.2f" % (hits[0] / 20.0))
 	print("FPSAUDIT taken_per_s %.3f" % (taken[0] / 20.0))
 	print("FPSAUDIT hero_moves_begun %d" % h_acts[0])
 	print("FPSAUDIT monster_windups %d" % m_acts[0])

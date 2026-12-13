@@ -100,7 +100,10 @@ func _audit_floor(f: int, arrive: String, t: String, k: float, lays: Dictionary)
 	var ok: bool = r["boss"] and r["stalls"] <= 3 and r["dead"] * 10 >= r["all"] * 8
 	if not ok:
 		n_bad += 1
-	var line := "AUDIT %s %s (floor %d, laying %s) %s: %d of %d monsters, boss %s, %d stalls, %.0f s game, %.0f s wall, load %.0f ms, the way on %s" % [h.cls, t, f, lay, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], (Time.get_ticks_msec() - w0) / 1000.0, load_ms, r["way"]]
+	var way: String = r["way"]
+	if M.ways != null and is_instance_valid(M.ways):
+		way += " (ways: %s, state '%s')" % [M.ways.way_kind(), M.ways.state]
+	var line := "AUDIT %s %s (floor %d, laying %s) %s: %d of %d monsters, boss %s, %d stalls, %.0f s game, %.0f s wall, load %.0f ms, the way on %s" % [h.cls, t, f, lay, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], (Time.get_ticks_msec() - w0) / 1000.0, load_ms, way]
 	print(line)
 	summary.append(line)
 	rec.tag = t + "_after"
