@@ -5499,6 +5499,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_cage_ride.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SAVE WRITTEN SAFELY: check_safe_save.gd, save.gd write and read)
+	if _arg("only") == "safesave":
+		await preload("res://scripts/check_safe_save.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
 		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
