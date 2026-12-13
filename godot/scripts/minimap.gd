@@ -840,7 +840,8 @@ func _pause(W: float, H: float) -> void:
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)
 	if end_armed:
-		_button(px + 10 + bw * 2, by, bw, bh, "End run?", false, true)
+		# (the safe answer the easy one: Resume stays the lit button; the run's end only named, in the bad colour)
+		_button(px + 10 + bw * 2, by, bw, bh, "End run?", false, false, T["bad"])
 	else:
 		_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else "End run", false, false, T["bad"])
 
