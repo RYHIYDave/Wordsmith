@@ -300,9 +300,9 @@ belong to neither the kind's wiring (monster.gd VOICE, ATK, BOSS_VOICE) nor its 
 `frost`, `zap`, `shot`, `thunder`, `slam`, `gust`, `shatter`, `echo`): sounds left over from the kind before can still show.
 "Plain death" is by design: two in three of a family die with `monster_die` (sfx.gd's fourteenth batch, ENEMY_KEEP); a champion
 always cries. A kind "with no attack sound of its own" may also simply not have struck in its 12 s; where so its script was read
-(below the table). Not reached in a run (it timed out or the kind was not on its floor at the start): floor 4's Ossuary
-Amalgamation and Fleshmancer's raised, floor 5's Fleshmancer, floor 10's Eyespawn's second form, the endless bosses, and the
-Twisted Wordsmith (the final arena is entered by its own door: by the code, he wakes and falls to `boss_roar`, act3/wsboss.gd).
+(below the table). Not reached (floor 4's run ran out of time after 10 of its 14 kinds; floor 5's last one was cut short): floor 4's golem, chieftain,
+Mini Fleshmancer and the Ossuary Amalgamation, floor 5's Fleshmancer (and its Dagger Cultist, killed before it was named: the
+"?" row), the endless bosses, and the Twisted Wordsmith (the final arena is entered by its own door: by the code, he wakes and falls to `boss_roar`, act3/wsboss.gd).
 
 | Floor | Kind | Boss | Wakes | Attacks (its own sounds while awake) | Struck | Dies | Verdict |
 |---|---|---|---|---|---|---|---|
