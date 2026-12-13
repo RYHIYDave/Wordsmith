@@ -17,7 +17,22 @@ class Rec extends Node:
 	var tag := ""
 	var M
 	var h
+	var inv_frames := 0
+	var closed := 0
+	func _ready() -> void:
+		# (the gear screen holds the game; a word come by opens it as he arrives or as a boss falls, while the autopilot waits on the
+		# game's own clock (main.gd _wait), which a held game never runs out: closed here after a second, as a player presses DONE)
+		process_mode = Node.PROCESS_MODE_ALWAYS
 	func _process(_d: float) -> void:
+		if M._inv != null and M._inv.visible:
+			inv_frames += 1
+			if inv_frames > 30:
+				M._inv.toggle()
+				closed += 1
+				print("AUDIT   the gear screen, up on its own, closed by the watcher (%d) in %s" % [closed, M.place])
+				inv_frames = 0
+		else:
+			inv_frames = 0
 		var now := Time.get_ticks_usec()
 		if last == 0:
 			last = now
