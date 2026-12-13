@@ -17,6 +17,14 @@ const VOICES := 12
 ## check_new_sounds.gd, `--only=newsounds`.
 static var NEW_SOUNDS := true
 static var _new = null
+## THE PITCH SPREAD (the web game's PITCH_SPREAD, engine/audio.ts playTake: each take tuned up or down by up to 4% at random, so a
+## sound heard again and again is never quite the same). It changes how every hit sounds: OFF until he has heard it and said yes.
+## `--sfx_pitch_spread=1` (or 0) for a run. Off, every take plays at its own pitch, as before.
+static var SFX_PITCH_SPREAD := false
+const PITCH_SPREAD := 0.04
+static var _spread = null
+## (for the checks: the pitch the last effect was played at)
+var last_pitch := 1.0
 
 var _takes := {}
 var _last_take := {}
@@ -87,6 +95,21 @@ static func new_on() -> bool:
 	return bool(_new)
 
 
+## The pitch spread's switch, as this run has it (`--sfx_pitch_spread=1` or `0` over SFX_PITCH_SPREAD).
+static func spread_on() -> bool:
+	if _spread == null:
+		_spread = SFX_PITCH_SPREAD
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--sfx_pitch_spread="):
+				_spread = a.split("=", true, 1)[1] == "1"
+	return bool(_spread)
+
+
+## (for the checks: the switch set for this run)
+func set_pitch_spread(on: bool) -> void:
+	_spread = on
+
+
 ## A new sound in place of what played before: `name` with the switch on; with it off `old` exactly as it was (nothing, for "").
 func play_new(name: String, volume_db := 0.0, old := "", old_db := 0.0) -> void:
 	if new_on():
@@ -142,6 +165,8 @@ func play(name: String, volume_db := 0.0) -> void:
 	last_player = p
 	p.stream = _pick(name, takes)
 	p.volume_db = volume_db
+	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
+	p.pitch_scale = last_pitch
 	p.bus = &"Effects"
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
