@@ -35,7 +35,10 @@ class Rec extends Node:
 			inv_frames = 0
 		# (HIS AIM AS A PHONE'S AIM HELP GIVES IT, touch.gd: the nearest awake monster in sight within 10 tiles; without it his kit
 		# shoots at the nearest one whether or not a wall stands between (kit.gd _aim), which no phone player meets)
-		if M._monsters != null and h.alive and not M.get_tree().paused:
+		# (only while he is attacking, as a thumb on the attack button: set all the time, it holds the Mage still, which no phone does)
+		if not h.auto_whirl:
+			h.touch_aim = {}
+		elif M._monsters != null and h.alive and not M.get_tree().paused and not OS.has_environment("WS_NO_AIMHELP"):
 			var best = null
 			var bd := 10.0
 			for m in M._monsters.list:
@@ -104,9 +107,11 @@ func run(main, hero, d: String) -> void:
 	var fa := FileAccess.open(dir + "/floors_%s.txt" % h.cls, FileAccess.WRITE)
 	fa.store_string("\n".join(summary) + "\n")
 	fa.close()
-	var fb := FileAccess.open(dir + "/perf_%s.csv" % h.cls, FileAccess.WRITE)
-	fb.store_string("tag,frame_ms,process_ms,physics_ms,draws,objects_drawn,nodes,objects,mem_mb,texmem_mb,alive,near_boss,place\n" + "\n".join(rec.rows) + "\n")
-	fb.close()
+	var fb := FileAccess.open(dir + "/perf_%s.csv" % h.cls, FileAccess.READ_WRITE)
+	if fb != null:
+		fb.seek_end()
+		fb.store_string("\n".join(rec.rows) + "\n")
+		fb.close()
 
 
 func _audit_floor(f: int, arrive: String, t: String, k: float, lays: Dictionary) -> void:
@@ -128,7 +133,20 @@ func _audit_floor(f: int, arrive: String, t: String, k: float, lays: Dictionary)
 	var way: String = r["way"]
 	if M.ways != null and is_instance_valid(M.ways):
 		way += " (ways: %s, state '%s')" % [M.ways.way_kind(), M.ways.state]
+	var rss := 0
+	for l in FileAccess.get_file_as_string("/proc/self/status").split("\n"):
+		if l.begins_with("VmRSS:"):
+			rss = int(l.split(":")[1].strip_edges().split(" ")[0]) / 1024
+	way += "; mem %.0f MB, tex %.0f MB, objects %d, nodes %d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))]
 	var line := "AUDIT %s %s (floor %d, laying %s) %s: %d of %d monsters, boss %s, %d stalls, %.0f s game, %.0f s wall, load %.0f ms, the way on %s" % [h.cls, t, f, lay, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], (Time.get_ticks_msec() - w0) / 1000.0, load_ms, way]
 	print(line)
 	summary.append(line)
+	# (the frames written floor by floor, so that a run stopped part way keeps what it had)
+	var fb := FileAccess.open(dir + "/perf_%s.csv" % h.cls, FileAccess.READ_WRITE if FileAccess.file_exists(dir + "/perf_%s.csv" % h.cls) else FileAccess.WRITE)
+	if fb.get_length() == 0:
+		fb.store_string("tag,frame_ms,process_ms,physics_ms,draws,objects_drawn,nodes,objects,mem_mb,texmem_mb,alive,near_boss,place\n")
+	fb.seek_end()
+	fb.store_string("\n".join(rec.rows) + "\n")
+	fb.close()
+	rec.rows = PackedStringArray()
 	rec.tag = t + "_after"
