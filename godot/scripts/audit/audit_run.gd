@@ -1,0 +1,106 @@
+## AUDIT ONLY (branch audit/playthrough, never merged): the autopilot (check_autorun.gd) through floors FROM..TO or endless, each
+## floor's laying forced where WS_AUDIT_LAYS names one ("1:floor1v4_n2,2:floor2v3_n1"), with a frame recorder beside it:
+## wall-clock time per frame, Godot's own counters, and how long each floor took to load. Written to <shots>/perf_<cls>_<tag>.csv
+## and <shots>/floors_<cls>.txt.  `--only=audit --cls=<c>` (main.gd's one added line).
+extends "res://scripts/check_autorun.gd"
+
+var rec: Node
+var out_rows: PackedStringArray = []
+var tag := ""
+var summary: PackedStringArray = []
+
+
+class Rec extends Node:
+	var on := false
+	var last := 0
+	var rows: PackedStringArray
+	var tag := ""
+	var M
+	var h
+	func _process(_d: float) -> void:
+		var now := Time.get_ticks_usec()
+		if last == 0:
+			last = now
+			return
+		var ft := (now - last) / 1000.0
+		last = now
+		if not on:
+			return
+		var alive := 0
+		var near_boss := 0
+		if M._monsters != null:
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead:
+					alive += 1
+					if m.boss and h.world.distance_to(m.world) < 9.0:
+						near_boss = 1
+		rows.append("%s,%.2f,%.2f,%.2f,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%s" % [tag, ft,
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+			int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+			alive, near_boss, M.place])
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	rec = Rec.new()
+	rec.M = M
+	rec.h = h
+	M.add_child(rec)
+	var k := float(OS.get_environment("WS_AUTORUN_LIFE")) if OS.has_environment("WS_AUTORUN_LIFE") else 0.2
+	var lays := {}
+	for p in OS.get_environment("WS_AUDIT_LAYS").split(",", false):
+		var kv := p.split(":")
+		lays[int(kv[0])] = kv[1]
+	var t_all := Time.get_ticks_msec()
+	if OS.has_environment("WS_AUTORUN_ENDLESS"):
+		var prev := 20
+		for e in range(1, int(OS.get_environment("WS_AUTORUN_ENDLESS")) + 1):
+			M.endless = e
+			M.endless_floor = M.endless_floor_for(e, prev)
+			M.in_endless = true
+			var ef: int = M.endless_floor
+			await _audit_floor(ef, "down" if ef > 1 else "start", "e%d" % e, k, lays)
+			prev = ef
+	else:
+		var last := int(OS.get_environment("WS_AUTORUN_TO")) if OS.has_environment("WS_AUTORUN_TO") else 5
+		var first := int(OS.get_environment("WS_AUTORUN_FROM")) if OS.has_environment("WS_AUTORUN_FROM") else 1
+		for f in range(first, last + 1):
+			await _audit_floor(f, "down" if f > 1 else "stairs", "f%d" % f, k, lays)
+	summary.append("AUDIT %s all done in %.0f s wall, %d to look at" % [h.cls, (Time.get_ticks_msec() - t_all) / 1000.0, n_bad])
+	print(summary[-1])
+	var fa := FileAccess.open(dir + "/floors_%s.txt" % h.cls, FileAccess.WRITE)
+	fa.store_string("\n".join(summary) + "\n")
+	fa.close()
+	var fb := FileAccess.open(dir + "/perf_%s.csv" % h.cls, FileAccess.WRITE)
+	fb.store_string("tag,frame_ms,process_ms,physics_ms,draws,objects_drawn,nodes,objects,mem_mb,texmem_mb,alive,near_boss,place\n" + "\n".join(rec.rows) + "\n")
+	fb.close()
+
+
+func _audit_floor(f: int, arrive: String, t: String, k: float, lays: Dictionary) -> void:
+	if lays.has(f):
+		M.visit_keep = {"place": "floor%d" % f, "seed": -1, "layout": lays[f]}
+	rec.on = true
+	rec.tag = t + "_load"
+	var t0 := Time.get_ticks_usec()
+	await M.go_to("floor%d" % f, arrive)
+	var load_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	await M._wait(2.0)
+	var lay := str(M.files_of("floor%d" % f))
+	rec.tag = t
+	var w0 := Time.get_ticks_msec()
+	var r := await _play(f, k)
+	var ok: bool = r["boss"] and r["stalls"] <= 3 and r["dead"] * 10 >= r["all"] * 8
+	if not ok:
+		n_bad += 1
+	var line := "AUDIT %s %s (floor %d, laying %s) %s: %d of %d monsters, boss %s, %d stalls, %.0f s game, %.0f s wall, load %.0f ms, the way on %s" % [h.cls, t, f, lay, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], (Time.get_ticks_msec() - w0) / 1000.0, load_ms, r["way"]]
+	print(line)
+	summary.append(line)
+	rec.tag = t + "_after"

@@ -1532,7 +1532,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") == "autorun" and int(_arg("trial")) > 0:
+	if trial == 0 and (_arg("only") == "autorun" or _arg("only").begins_with("audit")) and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -4535,6 +4535,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE ALTAR ROOM: check_altar_rooms.gd)
+	# (AUDIT ONLY, branch audit/playthrough: scripts/audit/)
+	if _arg("only").begins_with("audit"):
+		await load("res://scripts/audit/%s.gd" % ("audit_run" if _arg("only") == "audit" else _arg("only"))).new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "autorun":
 		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
 		get_tree().quit()
