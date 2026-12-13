@@ -101,6 +101,10 @@ const FoeWords := preload("res://scripts/foe_words.gd")
 const SPEED := 4.6
 const RADIUS := 0.3
 const IDLE_FPS := 30.0
+## (THE STANDING LOOP'S RATE, ONE PLACE: idle_fps() below, asked by the world, his kit's pictures (kit.gd picture) and his own
+## (_show), and by the gear screen's figure (inventory.gd _draw_doll), so that he stands there exactly as he does in the world. His
+## words, 13 Dec 2026: “the tinkerer frame rate is really weird in the inventory screen” (the gear screen played every hero at 30;
+## the Tinkerer's own is 10).)
 const RUN_FPS := 30.0
 const CLIP_FPS := 30.0
 ## THE RANGER'S RUN REDRAWN. His words, 5 Dec 2026: “I'm being told the ranger runs like he has to shit”. ON at his yes to its film,
@@ -3357,6 +3361,15 @@ func _place() -> void:
 		HideClip.apply(self, PackedVector2Array() if _act == "leap" else HideClip.blocks(map, world.x, world.y, _lift))
 
 
+## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
+## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
+func idle_fps() -> float:
+	var r := IDLE_FPS
+	if kit != null and (kit.C as Dictionary).has("idleFps"):
+		r = float(kit.C["idleFps"])
+	return r
+
+
 func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
@@ -3410,7 +3423,7 @@ func _show() -> void:
 	elif _act == "strike" or _landing:
 		i = mini(int(_t * CLIP_FPS), n - 1)
 	else:
-		i = int(_t * (IDLE_FPS if _list == BakedHero.IDLE else RUN_FPS)) % n
+		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
 	var f := shown.frame(side, _list, i)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]

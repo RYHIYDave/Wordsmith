@@ -5585,6 +5585,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_cards.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE GEAR SCREEN'S FIGURE STANDS AS IN THE WORLD: --only=gearrate [--unique=<id>]: check_gear_rate.gd)
+	if _arg("only") == "gearrate":
+		await preload("res://scripts/check_gear_rate.gd").new().run(self, hero, dir, _arg("unique"))
+		get_tree().quit()
+		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
 	if _arg("only") == "heroes":
 		await preload("res://scripts/check_heroes.gd").new().run(self, hero, dir)
