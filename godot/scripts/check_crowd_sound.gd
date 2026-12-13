@@ -119,7 +119,7 @@ func _check() -> void:
 	_line(cry_on, "his death cry, then 30 blows: still playing: %s" % cry_on)
 	# 4. THE PITCH SPREAD: off, every take at its own pitch; on, within 4%, and not all the same
 	await _wait(0.1)
-	var can := S.has_method("set_pitch_spread")
+	var can: bool = S.has_method("set_pitch_spread")
 	if can:
 		S.set_pitch_spread(false)
 	var off_p: Array = []
