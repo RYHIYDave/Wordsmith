@@ -5760,6 +5760,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE CHAINED ONE HELD A FORM AT A TIME, the memory way: --only=chainedmem, check_chained_mem.gd)
+	if _arg("only") == "chainedmem":
+		await preload("res://scripts/check_chained_mem.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CARRION QUEEN HELD A MOVE AT A TIME, the launch audit's fix G: --only=queenmem, check_queen_mem.gd)
 	if _arg("only") == "queenmem":
 		await preload("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
