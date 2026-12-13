@@ -4539,6 +4539,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (AUDIT, report branch only: the hero on the gear screen against the world, check_auditdoll.gd)
+	if _arg("only") == "auditdoll":
+		await load("res://scripts/check_auditdoll.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (NO BAR OVER THE DEAD, his words of 7 Dec 2026: check_dead_bars.gd)
 	if _arg("only") == "deadbars":
 		await load("res://scripts/check_dead_bars.gd").new().run(self, hero, dir)
