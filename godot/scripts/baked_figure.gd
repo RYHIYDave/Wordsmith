@@ -58,6 +58,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 		_lists = [[]]
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
+	_indexed(dir, figure, data)
 	lazy = data.has("groups")
 	deferred = defer and not lazy
 	near = near_him and not lazy and not deferred
@@ -381,3 +382,41 @@ func _trim() -> void:
 	for k in _cache.keys():
 		if gone.has(int(_cache[k]["sheet"])):
 			_cache.erase(k)
+
+
+# --- INDEXED SHEETS ---
+
+## INDEXED SHEETS (the launch audit's memory blocker, 13 Dec 2026; off until it is proved dot for dot and taken in): a figure whose
+## sheets have been made one byte a dot by tools/godot_index_sheets.py (`<figure>-i-N.png`, greyscale, each dot the index of its
+## colour in the figure's palette `<figure>-palette.png`, 256 x 1; named in `<figure>.indexed.json`) has those sheets taken in in
+## place of its own, a quarter of the memory, and carries its palette (`palette`): whatever draws its frames draws them through
+## indexed.gd's shader (monster.gd, act1/queen_marks.gd), dot for dot as its own sheets are drawn. Off: its own sheets, and no
+## palette, exactly as before. `--indexedsheets=0/1`. A figure with no such file, or one whose sheets have been baked again since
+## (its `source` not its sheets now), is as before either way.
+static var INDEXED_SHEETS := false
+static var _indexed_read := false
+## (its palette, when its sheets are indexed; null otherwise)
+var palette: Texture2D = null
+
+
+static func indexed_on() -> bool:
+	if not _indexed_read:
+		_indexed_read = true
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--indexedsheets="):
+				INDEXED_SHEETS = a.ends_with("=1")
+	return INDEXED_SHEETS
+
+
+## (from _init) Its index sheets named in place of its own, and its palette taken in, where it has them and the switch is on.
+func _indexed(dir: String, figure: String, data: Dictionary) -> void:
+	if not indexed_on():
+		return
+	var side_path := "%s/%s.indexed.json" % [dir, figure]
+	if not FileAccess.file_exists(side_path):
+		return
+	var side = JSON.parse_string(FileAccess.get_file_as_string(side_path))
+	if not side is Dictionary or side.get("source") != data["sheets"]:
+		return
+	data["sheets"] = side["sheets"]
+	palette = load("%s/%s" % [dir, side["palette"]])

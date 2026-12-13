@@ -8,6 +8,7 @@
 extends RefCounted
 
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const MOST := 8
 
 static var _shader: Shader = null
@@ -131,15 +132,24 @@ static func outline(map: FloorMap, i: int, floor_at: float) -> PackedVector2Arra
 
 ## What of `node` falls inside the blocks `pts` is not drawn (none: drawn whole). Its material made once and kept.
 static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
+	# (INDEXED SHEETS, baked_figure.gd: a figure drawn through its palette wears this material's twin, indexed.gd; this material is
+	# its base, kept and set as ever, and the twin given what is set; with the switch off there is no twin and all is as before)
+	var pal := Indexed.palette_of(node)
+	var base := Indexed.base_of(node.material)
 	if pts.is_empty():
-		if node.material is ShaderMaterial and node.material.shader == shader():
-			node.material.set_shader_parameter("n", 0)
+		if base is ShaderMaterial and base.shader == shader():
+			base.set_shader_parameter("n", 0)
+			if pal != null:
+				Indexed.dress(node, pal)
 		return
-	if not (node.material is ShaderMaterial and node.material.shader == shader()):
+	if not (base is ShaderMaterial and base.shader == shader()):
 		var m := ShaderMaterial.new()
 		m.shader = shader()
 		node.material = m
+		base = m
 	var full := pts.duplicate()
 	full.resize(48)
-	node.material.set_shader_parameter("pts", full)
-	node.material.set_shader_parameter("n", pts.size() / 6)
+	base.set_shader_parameter("pts", full)
+	base.set_shader_parameter("n", pts.size() / 6)
+	if pal != null:
+		Indexed.dress(node, pal)

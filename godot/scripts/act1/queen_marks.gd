@@ -20,6 +20,7 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const QR := preload("res://scripts/act1/queen.gd")
 const BG := preload("res://scripts/act1/boss_ground.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 
 ## (art/mkit.ts FLAME; the painters' white, scorched rock and ink)
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
@@ -120,7 +121,9 @@ static func stands(P, p: Dictionary) -> void:
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (scr.y - depth * 16.0) / float(fr["scale"]))
-	var m: ShaderMaterial = s.material
+	# (INDEXED SHEETS, baked_figure.gd: her picture's dots read through her palette, the bury shader's twin worn: indexed.gd; its
+	# uniforms set on the base below, given to the twin as it is dressed again at the end)
+	var m: ShaderMaterial = Indexed.base_of(s.material)
 	var bury: bool = not back and t >= OVER
 	m.set_shader_parameter("bury", bury)
 	if bury:
@@ -140,6 +143,7 @@ static func stands(P, p: Dictionary) -> void:
 			m.set_shader_parameter("has_drop", true)
 		else:
 			m.set_shader_parameter("has_drop", false)
+	Indexed.dress(s, fig.palette)
 
 
 ## (render/act1_fx/queen.ts underRock, nearRockFrom; render/outdoor.ts: the drop as the ground shows it) A pixel of her fall from in

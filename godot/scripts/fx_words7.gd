@@ -30,6 +30,7 @@
 extends RefCounted
 
 const L := preload("res://scripts/fx_looks.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const Words := preload("res://scripts/words.gd")
 const LastWords := preload("res://scripts/last_words.gd")
 const FILE := "res://assets/words/looks7.json"
@@ -4022,7 +4023,8 @@ func look_on(m, sprite: Sprite2D) -> void:
 			_tint_mat.shader = sh
 		sprite.material = _tint_mat
 		sprite.self_modulate = Color(tint[0], tint[1])
-	elif sprite.material == _tint_mat and _tint_mat != null:
+	elif _tint_mat != null and Indexed.base_of(sprite.material) == _tint_mat:
+		# (INDEXED SHEETS: its twin worn in its place, indexed.gd; let go of all the same)
 		sprite.material = null
 	# ONE CULLING CUT DOWN: held whole an instant, then in its two halves
 	var c = _cuts.get(m.get_instance_id())
@@ -4055,6 +4057,10 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
 			var img := _image_of(sprite.texture)
+			# (INDEXED SHEETS: a figure drawn through its palette, its picture's dots turned back into its colours: indexed.gd)
+			var pal := Indexed.palette_of(sprite)
+			if pal != null:
+				img = Indexed.expand(img, pal)
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))
@@ -4077,7 +4083,7 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	node.position = sprite.position
 	var step := CUT_REST if since >= CUT_REST else _ri(since * 60.0) / 60.0
 	node.at = cut_fall(step, c["way"], c["halves"]["top"]["box"], c["halves"]["bot"]["box"])
-	node.modulate = sprite.self_modulate if sprite.material != _tint_mat else Color.WHITE
+	node.modulate = sprite.self_modulate if Indexed.base_of(sprite.material) != _tint_mat else Color.WHITE
 	node.queue_redraw()
 
 

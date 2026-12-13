@@ -40,6 +40,7 @@ const Melds52T := preload("res://scripts/melds52.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
+const Indexed := preload("res://scripts/indexed.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
@@ -2596,6 +2597,9 @@ func _show() -> void:
 	# (THE LAST WORDS' LOOKS, render/words7.ts lookW7: its own picture changed by a word: tinted, held, cut in two)
 	if mgr.fx != null and mgr.fx.get("w7") != null:
 		mgr.fx.w7.look_on(self, _sprite)
+	# (INDEXED SHEETS, baked_figure.gd: a figure whose sheets are indices drawn through its palette, whatever material it wears; with
+	# the switch off, or a figure without them, its palette null and nothing changed)
+	Indexed.dress(_sprite, art.palette)
 
 
 ## WHAT ITS PICTURE GIVES OFF (render.ts monsterLit; engine/px.ts drawLights): eyes in the dark, a cultist's fire, the Warden's maul
