@@ -1,0 +1,24 @@
+length 23.7 s, whole RMS -16.5 dBFS, peak -0.30 dBFS, samples at/over full scale 0
+t=  0s RMS  -23.4 peak -12.49 clipped 0
+t=  1s RMS  -18.2 peak  -1.34 clipped 0
+t=  2s RMS  -13.2 peak  -0.53 clipped 0
+t=  3s RMS  -12.9 peak  -0.32 clipped 0
+t=  4s RMS  -13.8 peak  -1.10 clipped 0
+t=  5s RMS  -15.2 peak  -2.00 clipped 0
+t=  6s RMS  -19.3 peak  -1.98 clipped 0
+t=  7s RMS  -15.7 peak  -1.88 clipped 0
+t=  8s RMS  -12.9 peak  -0.30 clipped 0
+t=  9s RMS  -13.1 peak  -1.23 clipped 0
+t= 10s RMS  -16.4 peak  -1.84 clipped 0
+t= 11s RMS  -17.7 peak  -1.34 clipped 0
+t= 12s RMS  -23.7 peak  -3.38 clipped 0
+t= 13s RMS  -17.7 peak  -4.07 clipped 0
+t= 14s RMS  -15.1 peak  -2.13 clipped 0
+t= 15s RMS  -17.5 peak  -3.39 clipped 0
+t= 16s RMS  -17.7 peak  -3.00 clipped 0
+t= 17s RMS  -23.1 peak  -7.05 clipped 0
+t= 18s RMS  -23.7 peak  -8.46 clipped 0
+t= 19s RMS  -18.8 peak  -4.41 clipped 0
+t= 20s RMS  -16.8 peak  -3.27 clipped 0
+t= 21s RMS  -16.2 peak  -3.28 clipped 0
+t= 22s RMS  -19.6 peak  -3.21 clipped 0
