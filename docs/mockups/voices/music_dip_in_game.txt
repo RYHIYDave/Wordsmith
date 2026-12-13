@@ -1,0 +1,12 @@
+THE MUSIC DIPPED UNDER A SPOKEN LINE, FROM THE GAME ITSELF (fix/music-dip; music.gd MUSIC_DIP, DIP 6 dB, 0.05 s down, 0.4 s up):
+floor 1, a skeleton woken so that the fight music plays, two Warrior lines ("End of the line.", then "Too late." 1.4 s later) said as
+speech.gd says them; filmed by Godot's movie writer with the game's own mix (check_music_dip.gd --part=film, --musicdip=0 then 1).
+Each part 8 s, from 2.5 s before the first line. Through the phone-speaker filter (a 300 Hz high-pass, 4 poles): one beep the dip
+off, two beeps on; then a low tone, and the same two as headphones give them.
+
+dip off: the line found at 3.01 s of the film; the mix 1.5 s before it -19.9 dB, during it -14.5 dB
+dip on : the line found at 3.01 s of the film; the mix 1.5 s before it -15.9 dB, during it -16.2 dB
+
+35.3 s in all; the whole brought down 3.5 dB so that it does not clip when played (the film's own peaks reach +2.7 dB through
+the filter); its peak now -1.5 dB. The mix levels above are the whole film's sound (the blows come at random), not the music alone;
+the music's own level under a line is the check's: exactly 6.0 dB down (check_music_dip.gd, lines 02, 03, 05).
