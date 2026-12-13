@@ -5721,6 +5721,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _trap_shots(hero, dir)
 		get_tree().quit()
 		return
+	# ("END RUN" ASKS FIRST: check_end_run_ask.gd)
+	if _arg("only") == "endrunask":
+		await preload("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (ANDROID'S BACK BUTTON: check_back_button.gd)
 	if _arg("only") == "backbutton":
 		await preload("res://scripts/check_back_button.gd").new().run(self, hero, dir)
