@@ -473,7 +473,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var seen_n := {"fit": 0, "quick": 0, "none": 0}
 	# (a film ends as he falls, too: the Carrion Queen's, 5 Dec 2026, filmed on past her fall, never began its next side)
 	while (t < cap and not _all_down(boss, mate, paired)) if film_dir == "" else (t < film_for + film_from and not _all_down(boss, mate, paired)):
-		if film_dir != "" and t >= film_from:
+		# (AUDIT 13 Dec 2026, report branch only: WS_AUDIT_EVERY=n saves every n-th frame)
+		if film_dir != "" and t >= film_from and frame % maxi(1, int(OS.get_environment("WS_AUDIT_EVERY")) if OS.has_environment("WS_AUDIT_EVERY") else 1) == 0:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
 			film_i += 1
@@ -3162,7 +3163,8 @@ func film(main, hero, d: String) -> void:
 	if OS.get_environment("WS_PROFILE_FILEWORDS") == "1":
 		M.visit_roll = false
 	HeroS.BOSS_HIT_HARDER = false
-	for side in ["off", "on"]:
+	# (AUDIT 13 Dec 2026, art-monsters, report branch only: WS_AUDIT_ONLY_ON=1 films only today's side, BOSS_FEAR on)
+	for side in (["on"] if OS.get_environment("WS_AUDIT_ONLY_ON") == "1" else ["off", "on"]):
 		Fear.BOSS_FEAR = side == "on"
 		Fear.set_live(kind, side == "on")
 		# (WS_PROFILE_FILM_SEED: the film's own seed, the same for both sides; 4242)
@@ -3203,6 +3205,14 @@ func film(main, hero, d: String) -> void:
 		M.add_child(layer)
 		# (WS_PROFILE_FILM_PLAYER: "careless" films the careless player instead; "good")
 		var rec: Dictionary = await _fight(cls, FLOOR_OF[kind], OS.get_environment("WS_PROFILE_FILM_PLAYER") if OS.get_environment("WS_PROFILE_FILM_PLAYER") == "careless" else "good", secs, fd, secs)
+		# (AUDIT 13 Dec 2026, report branch only: WS_AUDIT_AFTER seconds more filmed after he falls, his death; every WS_AUDIT_EVERY-th frame)
+		var after_n := int(float(OS.get_environment("WS_AUDIT_AFTER")) * 30.0) if OS.has_environment("WS_AUDIT_AFTER") else 0
+		var every := maxi(1, int(OS.get_environment("WS_AUDIT_EVERY"))) if OS.has_environment("WS_AUDIT_EVERY") else 1
+		for k in after_n:
+			if k % every == 0:
+				await RenderingServer.frame_post_draw
+				M.get_viewport().get_texture().get_image().save_png("%s/g%04d.png" % [fd, k / every])
+			await M.get_tree().process_frame
 		M.get_tree().process_frame.disconnect(tell)
 		layer.queue_free()
 		print("BOSSFILM %s: %.1f s filmed; %d of his blows landed (%s); his moves %s; warnings %s" % [side, rec.get("t", 0.0), rec.get("blows", []).size(),

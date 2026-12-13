@@ -16,16 +16,18 @@ The 53 class melds (branch build/class-melds) touch heroes, not monster figures:
 
 | # | What is wrong | Grade | Fix | Needs |
 |---|---|---|---|---|
-| 1 | **The Warped Wordsmith, the final boss, freezes in one standing picture whenever he faces straight down, straight up, left or right** (4 of his 8 sides). His file has pictures for those four sides only for a handful of frames; every other frame reads picture 0, his first standing frame. So mid-charge, mid-spell or dying he snaps to a still, standing pose and back as he turns. Proof: `godot/tools_audit/ws_sides.gd` run in the engine: idle 72 of 72, charge 88 of 88, death 112–113 of 118 frames on sides 2, 4, 6, 7 are picture 0 (sides 0, 1, 3, 5: 0–1 of them). Picture: `art-monsters/wsboss-eight-sides-charge.png` (“toward / sideL / away / side → picture 0”: a standing mount where the others charge). The game asks for all eight (`monster.gd:2545`, `kind == "wsboss"`), and he is turned straight at the hero (`act3/wsboss.gd:388`). | BLOCKER (the last fight; every player who reaches it sees it) | M | Art (bake the 4 sides) or Build (draw the nearest painted side, as the Troll Chieftain's moves are) |
-| 2 | **The Carrion Queen (floor 7's boss) flashes to her first standing picture every time she is struck** while seen from the front or back. Her lists name `reel` twice (`lists.json`: list 3 and list 10); the game takes the second, whose pictures for sides 0 and 1 are all picture 0 (engine run: 15 of 15). Act 1 bosses play `reel` whenever struck outside a move (`act1/act1.gd:368`). The old Unfinished has the same doubled `reel` but is no longer shown. | BAD | S | Build (or Art, re-bake her lists) |
-| 3 | **Choppy walks and stands: 35 lists still on screen play at 6–9 pictures a second** (rule: stand 10, walk 16). Among them the Censor's stand at 6/s, the Mist Wolf's stand at 6/s, the Chained One's walk at 6.7/s, the Warden's, the red troll's and the redrawn Brute's and Chieftain's stand at 8/s, the redrawn Quarry Golem's stand and walk at 8/s, and every Hushed, Watchman, Orderly, Physician, Quill, Carter, Dredger, Drowned, Chanter, Firepot, Fleshmancer and Mini Fleshmancer walk at 8/s. Meanwhile like figures beside them run at 24–30/s (Silent Order 30, dancers 24, Prince 30, Lady 30, the Reflections' walk 60). This is the “inconsistent frame rates” he sees. Full list: part 2, table B. | BAD | M (re-pace and add in-between pictures: an Art re-bake each) | Art; his decision on the walk pace rule |
-| 4 | **The red troll (“Brute”, a lair's guardian, the `guardian` figure) is still the old two-sided, ball-shaped troll on floors 1–5 and 7–10.** The Brute redraw changed only figure `brute` (`act1/brute2.gd:65`, its own note: “the red troll … is not touched”). Side by side the old red troll and the redrawn green one look like two different games (`sides-2x-01.png`, `sides-2x-00.png`). | BAD | L | Art |
-| 5 | **The Warden, floor 1's boss and the first boss every player meets, is old two-sided art** (already known; confirmed): 2 sides mirrored, round “circles-and-squares” armour, his stand at 8/s, his health and name drawn from his old size. Picture `sides-2x-02.png` (bottom). | BAD | L | Art |
-| 6 | **The Ossuary Golem (floors 4–5) is old two-sided art made of balls and tubes** (`golem`, 72×73, mirrored; `sides-2x-01.png`). So are the Amalgamation's Bone Mite and Bone Beast (`mite`, `beast`: 2 sides) which it calls up on floor 4. | WEAK | L | Art |
-| 7 | **Most of the redrawn figures have no height of their own for the bar and name over them**, so the game uses the old figure's (`fx/looks.json FIGURE_SIZE` has none for bat4, brute4, chief4, qgolem4, wolf4, rubbling4, leech4, devil4, spawn4, inkling4, warchief8, unfinished2, centipede, climber8, irons8, turnkey8 and 27 variants; `monster.gd _head`). Worst: the redrawn Cave Bat's bar sits 14 game px down inside its body (bat's top measured 35, bar at 21). | WEAK | S | Build |
-| 8 | **Figures that sink into the dark floor**: the redrawn Inkling (floor 15) and Bog Leech (floor 10) read as a dark blob and a plain brown sausage; the Royal Shadows (floor 20, 4 figures), the Physician (floor 14 boss), the Silent Order (17, 19, 20) and the Silent Scribe are near-black on near-black; the redrawn Fog Wolf is a speckle with no clear outline. Look at `sides-2x-01.png`, `sides-2x-02.png`. | WEAK | M–L | Art |
-| 9 | **No hurt picture for the commonest monsters of floors 1–5**: Skeleton, Bone Archer, Cave Bat (old and redrawn), Cultist, High Priest, Brute and Troll Chieftain (old and redrawn), the red troll and the Warden have no `reel` list (inventory). They flash and are pushed back (code) but never flinch (Hits 3, “small ones are fun to smash”). | WEAK | M | Art |
-| 10 | **A cyan-family colour on the commonest enemy**: the Skeleton (floors 1–5) wears teal cloth `#3cc4c0` in every standing and attack picture (25–33 pixels a frame, measured), close to the friend's cyan `#28dcf0` (Pillar 4, Monsters 6: “nothing on a monster glows cyan”). Not a glow, so it is his call. | WEAK | S | his decision, then Art |
+| 1 | **The Warped Wordsmith, the final boss, freezes in one standing picture whenever he faces straight down, straight up, left or right** (4 of his 8 sides). His file has pictures for those four sides only for a handful of frames; every other frame reads picture 0, his first standing frame. So mid-charge, mid-spell or dying he snaps to a still, standing pose and back as he turns. Proof: `godot/tools_audit/ws_sides.gd` run in the engine: idle 72 of 72, charge 88 of 88, death 112–113 of 118 frames on sides 2, 4, 6, 7 are picture 0 (sides 0, 1, 3, 5: 0–1 of them). In play (second pass): with the hero to his right he holds one unchanging picture for 1.3 s while his hammer falls (`art-monsters/wsboss-in-play-hero-to-his-right.jpg`, 23.0–24.3 s). Picture: `art-monsters/wsboss-eight-sides-charge.png` (“toward / sideL / away / side → picture 0”: a standing mount where the others charge). The game asks for all eight (`monster.gd:2545`, `kind == "wsboss"`), and he is turned straight at the hero (`act3/wsboss.gd:388`). | BLOCKER (the last fight; every player who reaches it sees it) | S | Build: no new art needed. His art borrows the four straight sides from the painted ones (`src/art/act1_figs/wsboss.ts:131`, `toward: front, sideL: frontL, away: backL, side: back`); the bake kept only the few entries (all 539 of them equal to their painted side, checked) and lost the rest. Fill sides 2, 4, 6, 7 from 0, 3, 5, 1 at load or in the bake. |
+| 2 | **Many bosses' deaths cannot be seen.** Filmed in play (second pass), the Headsman (f2), the Prince (f17), the Princess (f16) and the Queen (f18) are gone within about half a second of their last blow (their death pictures are 2.65–3.65 s long, part 2 G); the Headsman's whole fall happens under the hero and his Whirlwind. On every boss the dropped items' name labels (4 to 9 of them, plus his last word card) pile on top of the body in the first second, so even the Warped Wordsmith's 3.9 s death, the last of the game, is read through "GREATSWORD / ARMOUR / BELT / WAND / AMULET". Deaths that read well: the Unfinished (crumbles to rubble), the Stag (falls on his side, stays), the Carrion Queen (falls off the cliff), the Fleshmancer (a pillar of fire), the Troll Chieftain (turns to stone), the Moth (collapses in a burst of runes). | BAD | M | Build (labels a beat later, the body held), Art (the four short deaths) |
+| 3 | **The hero and the bosses hide each other.** The hero vanishes completely under the Carrion Queen's body and wings for about a second at a time (16.8–17.7 s of her film, `art-monsters/draworder-hero-lost-under-carrion-queen.jpg`); and the small bosses (Headsman, Fleshmancer, Physician, Princess, Prince: 70–85 game px, the Princess only 37 px wide standing) disappear under a melee hero and his Whirlwind rings for most of their fights, their wind-ups and marks with them (Animations 4: “The hero and every warning stay in sight”). Seen in 9 of the 23 films. | BAD | M | Build (an outline or see-through when covered), Art (bigger small bosses) |
+| 4 | **The Carrion Queen (floor 7's boss) flashes to her first standing picture every time she is struck** while seen from the front or back (found in her files and confirmed in the engine; not caught on film: in her film she was struck almost only during her moves). Her lists name `reel` twice (`lists.json`: list 3 and list 10); the game takes the second, whose pictures for sides 0 and 1 are all picture 0 (engine run: 15 of 15). Act 1 bosses play `reel` whenever struck outside a move (`act1/act1.gd:368`). The old Unfinished has the same doubled `reel` but is no longer shown. | BAD | S | Build (or Art, re-bake her lists) |
+| 5 | **Choppy walks and stands: 35 lists still on screen play at 6–9 pictures a second** (rule: stand 10, walk 16). Among them the Censor's stand at 6/s, the Mist Wolf's stand at 6/s, the Chained One's walk at 6.7/s, the Warden's, the red troll's and the redrawn Brute's and Chieftain's stand at 8/s, the redrawn Quarry Golem's stand and walk at 8/s, and every Hushed, Watchman, Orderly, Physician, Quill, Carter, Dredger, Drowned, Chanter, Firepot, Fleshmancer and Mini Fleshmancer walk at 8/s. Meanwhile like figures beside them run at 24–30/s (Silent Order 30, dancers 24, Prince 30, Lady 30, the Reflections' walk 60). This is the “inconsistent frame rates” he sees. Full list: part 2, table B. | BAD | M (re-pace and add in-between pictures: an Art re-bake each) | Art; his decision on the walk pace rule |
+| 6 | **The red troll (“Brute”, a lair's guardian, the `guardian` figure) is still the old two-sided, ball-shaped troll on floors 1–5 and 7–10.** The Brute redraw changed only figure `brute` (`act1/brute2.gd:65`, its own note: “the red troll … is not touched”). Side by side the old red troll and the redrawn green one look like two different games (`sides-2x-01.png`, `sides-2x-00.png`). | BAD | L | Art |
+| 7 | **The Warden, floor 1's boss and the first boss every player meets, is old two-sided art** (already known; confirmed): 2 sides mirrored, round “circles-and-squares” armour, his stand at 8/s, his health and name drawn from his old size. Picture `sides-2x-02.png` (bottom). | BAD | L | Art |
+| 8 | **Feet slide (Movement 8).** Measured from the walk pictures against each monster's own speed: the Quill (f13 boss) slides 22 game px a step (its body moves 26 px, its feet reach 4), the Warden 10.5, the King's Knight and the Prince 9.4, the red troll 8.6, the Crossbowman 7.0, the redrawn Brute 7.1, the Dagger Cultist 7.3; the Skeleton, Archer and Hushed 2.5–3.5 (part 2 I). | WEAK | M | Art (re-pace each walk to its speed) |
+| 9 | **A boss's body lying on the floor is drawn over the hero.** After the Crier (f11) falls, the hero standing beside him is drawn under the corpse, only his helm and sword showing (`art-monsters/draworder-crier-corpse-over-hero.png`); the Quill's body over the hero's legs the same way (f13). A long body is sorted by its one floor point. | WEAK | S | Build |
+| 10 | **Figures that sink into the dark floor**: the redrawn Inkling (floor 15) and Bog Leech (floor 10) read as a dark blob and a plain brown sausage; the Royal Shadows (floor 20, 4 figures), the Physician (floor 14 boss), the Silent Order (17, 19, 20) and the Silent Scribe are near-black on near-black; the redrawn Fog Wolf is a speckle with no clear outline. Look at `sides-2x-01.png`, `sides-2x-02.png`. | WEAK | M–L | Art |
+
+Changed from the first pass: the boss films added 2, 3, 8 and 9; out of the ten, still in part 2: the Ossuary Golem and Bone Mite/Beast (C), the bars over redrawn figures (F), no struck pictures on floors 1–5 (D), the Skeleton's teal (A).
 
 ## 2. Every finding, grouped
 
@@ -33,11 +35,11 @@ The 53 class melds (branch build/class-melds) touch heroes, not monster figures:
 
 | Finding | Evidence | Grade | Fix | Needs |
 |---|---|---|---|---|
-| Warped Wordsmith: 4 of 8 sides read picture 0 for nearly every frame (top 1). | engine run `ws_sides.gd`; `wsboss.json` `at`: sides 0,1,3,5 have 1,570 entries each, sides 2,4,6,7 only 126–159; picture `wsboss-eight-sides-*.png` | BLOCKER | M | Art / Build |
+| Warped Wordsmith: 4 of 8 sides read picture 0 for nearly every frame (top 1). Meant to borrow the painted sides (`wsboss.ts:131`); the bake lost it. | engine run `ws_sides.gd`; `wsboss.json` `at`: sides 0,1,3,5 have 1,570 entries each, sides 2,4,6,7 only 126–159, every one of those equal to its painted side's | BLOCKER | S | Build |
 | Carrion Queen's struck picture is picture 0 from front and back (top 2). | `lists.json` queen: `reel` at 3 and 10; `baked_figure.gd` `_names[name] = i` keeps the last; engine run: side 0 and 1 list 10 15 of 15 picture 0 | BAD | S | Build |
 | Carrion Queen has no `die` pictures (0 frames); her death is her `fall` off the edge (`act1/queen.gd:313`). Fine where she dies at an edge; her `fall` list is paced 20/s, 41 frames. | inventory | checked, fine as designed | – | – |
 | Warped Wordsmith's `walk` is 1 frame at 1/s and `attack` 2 frames (0.07 s). He moves by his own acts (`act3/wsboss.gd shown`: idle or foot); whether `walk` is ever asked for was not confirmed in play. | inventory | POLISH | S | Build to confirm |
-| Frames flagged as a jump between two frames in a stand or walk (height or centre moving over 20%): bat4 idle and walk (24), Fleshmancer idle (6), Stag walk (5), Carrion Queen walk (3), Vulture walk (3), Moth idle/walk (3), Dust Devil (old, not shown), Reflection 4. Most are fliers' wing beats; not looked at frame by frame. | `art-monsters-frame-checks.json` | listed in part 4 | – | – |
+| Frames flagged as a jump between two frames in a stand or walk (height or centre moving over 20%): bat4 idle and walk (24), Fleshmancer idle (6), Stag walk (5), Carrion Queen walk (3), Vulture walk (3), Moth idle/walk (3), Dust Devil (old, not shown), Reflection 4. Looked at frame by frame (second pass, `art-monsters/frame-jumps.png`): all are wing beats (Cave Bat, Carrion Queen, Vulture, Moth), the Fleshmancer's dropped fireball, the Stag's footfall dust, the Reflection's weapon twirl: none is a fault. | `art-monsters-frame-checks.json`, `frame-jumps.png` | fine | – | – |
 | Blank frames: all at the ends of deaths or vanishings (Fleshmancer sink/die, Mist Wolf die, Royal Shadows die/blink, Reflections die, Glass Queen glassIn/Out, Queen's Guard die/stepOut, Rat King knot start, wolf die, Warped Wordsmith death end, skeleton crawl start) — fades by design. | frame checks | fine | – | – |
 | “Straight cut” edges: only the Royal Shadows' death (a playing card) and the Reflections' step-out (a mirror's frame) and the breach dead's heap: drawn so on purpose. | `cut-edges-rshadow-die-reflection-stepout.png` | fine | – | – |
 
@@ -60,7 +62,7 @@ The rule: standing 10, walk 16, moves 30 (`docs/art/RULEBOOK.md` line 253; `src/
 
 | Finding | Evidence | Grade | Fix | Needs |
 |---|---|---|---|---|
-| Still two-sided and mirrored, on screen: Warden (boss f1, known), red troll `guardian` (f1–5, 7–10), Ossuary Golem `golem` (f4–5), Bone Mite and Bone Beast (called up by the f4 boss). Breach Dead and Breach Golem (f4's breach, `breachdead`, `breachgolem`) likewise, if the breach is laid (part 4). | inventory `sides` | BAD (Warden, red troll), WEAK (rest) | L | Art |
+| Still two-sided and mirrored, on screen: Warden (boss f1, known), red troll `guardian` (f1–5, 7–10), Ossuary Golem `golem` (f4–5), Bone Mite and Bone Beast (called up by the f4 boss). Breach Dead and Breach Golem (`breachdead`, `breachgolem`, both 2 sides) likewise: the diggers' breach IS laid on today's floor 4 (`floor4v4/layout.json` has `breach`; `main.gd:2560` lays it on any floor 4 not plain; `diggers_breach.gd` BREACH_LOOK true), with the lesser fleshmancer `breachfm` (8 sides) and 4 + 5 daggers at its watch and heap (`floor4v4/monsters.json`); its tide raises the 2-sided dead and its heap the 2-sided golem. | inventory `sides` | BAD (Warden, red troll), WEAK (rest) | L | Art |
 | Every 4- and 8-sided figure's left sides are true paintings, not flips: the left-facing standing and mid-attack frames differ from the mirrored right-facing ones by 15–100% of their pixels (only the Vulture's back pair as low as 12.7% mid-attack, still different). | `tools/audit/monster_truesides.py` | fine | – | – |
 | Every boss but the Warden is 8-sided; the Troll Chieftain's and Warped Wordsmith's moves are painted from 4 of them (by design for the Chieftain, README 3722; the Wordsmith's 4 missing sides are top 1). | inventory | see top 1 | – | – |
 
@@ -107,8 +109,9 @@ The weakest bosses: the **Warden** (f1; old, 2 sides, round armour), the **Rat K
 | Finding | Evidence | Grade | Fix | Needs |
 |---|---|---|---|---|
 | Redrawn and variant figures use their old figure's (or the default 30 px) height for the bar and name (top 7). Measured standing tops against the bar's height, more than 8 game px apart: bat4 35/21, breachgolem 38.5/30, climber8 21.5/30 (bar floats 8.5 px high), dredger 40.5/31 (his hook), order_2 37.5/29, Mist Wolf 58/44. (Bosses draw no bar over them; their carried rune uses the same height: Carrion Queen 120/78, Stag 73.5/52, Moth 347.5/322, Unfinished 127/103.) | `art-monsters-heads.jsonl`; `tools/audit/monster_heads.py` (a weapon held high counts as the top, so the King's Knight's and Palace Guard's spears are not faults) | WEAK | S | Build |
+| Shadows (second pass): every monster's is one soft oval, black in its middle and gone at its rim, `r * 0.75` of a tile round (`shadows.gd`), so soft-edged (Pixels 7 kept). Its size is its body's radius, not its picture's: under the widest figures it is a small dot: the Moth's core 94 px under a 486 px figure (19%), the Carrion Queen 61/317 (19%), the centipede 30/142 (21%), the Mist Wolf 61/203 (30%), against 62% under a Skeleton. | measured (`shadow core = 67.5 * radius` picture px; standing width from the picture) | WEAK | S | Build |
+| Draw order (second pass): the game sorts every figure by its one floor point (`stands.gd` y-sort). Wrong-looking in play: the Crier's and the Quill's bodies drawn over the hero after they fall; the hero lost under the Carrion Queen; the King and the hero hidden behind the keep's walls (f19, 100–113 s). Right in play: the hero in front of the Warden, the Troll Chieftain, the Unfinished, the Stag, the Moth's legs; the Warden's skeletons, the Stag's wolves and the Crier's Hushed beside the hero. | boss films; pictures named in top 3 and 9 | see top 3, 9 | | |
 | Sizes beside the hero (Brawler, 33 game px): monsters 19–60 px, bosses 80–425 px. Odd ones: the Fleshmancer boss (84) is smaller than the floors' ordinary Dredger (79) and Watchman (92); the Wild Swan is 23 px. | inventory, line-up | POLISH | – | his decision |
-| Shadows and draw order: not checked (part 4). | | | | |
 
 ### G. The bosses one by one
 
@@ -138,9 +141,109 @@ The weakest bosses: the **Warden** (f1; old, 2 sides, round armour), the **Rat K
 | 20 | The Moth | 8 | 468×425 | dust, eyes, swarm, land, perch, beat | 9 + `moth_marks.gd` | card, **no line** | yes | 97@20 = 4.85 s | – |
 | final | The Warped Wordsmith | 8 (**4 empty**) | 181×187 | charge, wheel, gore, stomp, ten melds… | 15 + `ws_marks.gd` | his own lines (`act3/wsboss.json` lines) | “fall”, “spent”, “winded” acts | death 118@30 | **top 1** |
 
+
+### G2. The bosses in play (second pass): one film each
+
+Each boss fought by the game's own profile player (`check_boss_profile.gd film`, BOSS_FEAR on as today, the good player, a Warrior of
+his floor's test heroes), from his first blow to 6 s after he falls; 6 pictures a second kept. Moves are those the run logged as begun.
+What I looked at: a sheet of 12 moments through each fight and 8 after his fall (the middle of the screen at full size), and close
+sequences where something looked wrong. The films start with the hero beside him (the gate and the walk in are not filmed); his name
+card was seen at the start of 18 of 23.
+
+| Floor | Boss | Fight filmed | Moves seen | Warnings readable before the blow? | Hidden by his own body or the hero? | Pictures vs the move's clock | Phase change marked? | Death |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Warden | 33.5 s, killed | swing, lockdown (cage), summon (skeletons) | yes: orange ring at his feet, the cage's bars | his ring often under the hero's Whirlwind | no snap seen | none seen | falls into a heap ("Hmph."), stays; loot labels over him |
+| 2 | Headsman | 19.6 s, killed | back, vault, wheel, dash, lunge, flurry | yes: red circle (vault), lanes | **his whole body under the hero and the Whirlwind from 18.8 s; his fall not seen** | – | none seen | **gone within 0.3 s** |
+| 3 | Chained One | 50.6 s, killed | lash, whirl, break (chain, ball) | yes: red lanes, the whirl's red disc, cones | dark grey on the dark floor | – | chains torn loose ("chain loose", "the ball") | stands, then loot labels cover him |
+| 4 | Amalgamation | 62.4 s, killed | fan, rain, devour, burst, floor arms | yes: red rings under the rain | damage numbers pile into a cloud over him | – | none seen | collapses into a bone heap |
+| 5 | Fleshmancer | 20.1 s, killed | shards, rings, blink, rise, raise, fire | yes: spikes, rings, lines | small: under the hero most of the fight | – | blinks to his pits | **pillar of fire: a boss's** |
+| 6 | Unfinished | 68.1 s, killed | tear, slam, stomp, rockslide, hurl | yes: cracks, falling rocks' shadows | – | struck, the whole giant flashes white | tears out of the wall | **crumbles to rubble and dust** |
+| 7 | Carrion Queen | 32.0 s, killed | rake, dive, call, gust, home | yes: orange rings, pink lanes | **the hero lost under her for ~1 s at a time** | – | – | **falls back off the cliff** |
+| 8 | Cantor | 57.0 s, killed | strike, shout, copies (pink hands), echoes | yes: pink rings | small, hero-sized | – | his echoes ("2 left", "1 left") | crumbles to grains under loot labels |
+| 9 | Hollow Stag | 53.5 s, killed | gore, charge, bellow (wolves), close, stare | yes: dotted rings | – | – | **the thorn ring closes: clear** | **falls on his side, stays** |
+| 9 side | Troll Chieftain | 42.0 s, killed | smash, warcry, rush, slam | yes: pink lanes and fans | slam's dust and lines cover him a moment | struck, flashes white-blue | – | turns to stone |
+| 9 side | Mist Wolf | 16.0 s, killed | bite, lunge, claw, cloud | yes: red line before the lunge | – | – | – | dissolves into mist |
+| 10 | Drowned Eye | 150 s cap, **not killed** | slam (tentacles), wave, beams | yes: dotted rings, lanes | his body is most of the screen | – | **rises out of the water, his name card at 137 s** | not filmed |
+| 11 | Crier | 54.0 s, killed | toll, shout, crowd | yes: rings, a striped zone | – | – | – | falls flat; **his body then drawn over the hero** |
+| 12 | Rat King | 64.6 s, killed | bite, words, roll, knot | yes: pink lines, circles | brown heap on a dark floor | – | comes apart into rats | rats scatter, loot labels |
+| 13 | Scraper and Quill | 40.2 s, killed | snap, scour, rush (Quill writes) | yes: pink fans and lanes | – | – | – | both lie; the Quill over the hero's legs |
+| 14 | Physician | 37.2 s, killed | rap, draw, rounds, diagnose | partly: red dashed shapes under the Whirlwind | **under the hero most of the fight** | – | – | lies flat |
+| 15 | Censor | 54.2 s, killed | slash, strike, redact | **hard: the floor is covered in red lines and redacted text, the real marks among them** | – | – | – | breaks into scraps |
+| 16 | Princess | 32.8 s, killed | snare, lash, leap | yes: rings | **37 px wide standing, among her swans: barely seen** | – | ride (her swan form) | **gone within 0.5 s** |
+| 17 | Prince | 26.1 s, killed | thrust, dance, midnight | yes: arcs, dotted fans | hero-sized | – | midnight (the clock) | **gone within 0.5 s, nothing left** |
+| 18 | Queen | 42.1 s, killed | comb, shatter, glass out | yes: pink dashed fields | – | – | – | **shatters to shards, gone at once; two of her Reflections still standing 6 s later** |
+| 19 | King | 150 s cap, **not killed** | charge, weight, decree, curtains | yes: rings | walls of the keep cover him and the hero at 100–113 s | – | the Hush's call | not filmed |
+| 20 | Moth | 88.4 s, killed | buffet, dust, swarm, beat | yes: eye-marks, lanes | **too big for the screen: mostly only legs or a wing in view** | – | – | **collapses in a burst of runes** |
+| final | Warped Wordsmith | 135.4 s, killed | charge, zap, chase, avalanche, melds | yes: lanes, rings, the hammer's shadow | **frozen picture facing right (top 1)** | – | "Rest, old friend..." fall line | 3.9 s, read through 9 loot labels |
+
+Moves never seen in the films (a short fight ends before them): the Headsman's dashL; the Warden's heavy; the Carrion Queen's eclipse;
+the Cantor's rockfall; the Moth's eyes and land; the King's climbOff. Not a fault by itself: the good player kills quickly.
+
 Floor 20's Royal Shadows wear the bodies and moves of the bosses of floors 16, 17, 19 (snare 49, masks 57, weight 169 frames, the same counts). Strongholds and endless lay only the floors' own monsters (all 15 figures in every `holds.json` are among the above); no stronghold or endless level has a boss figure of its own.
 
+
+### I. Feet on the floor (Movement 8), second pass
+
+Measured from each walk's pictures against the monster's own speed (its kind's `speed`, tiles a second): what of a step's travel its
+feet do not cover is slide (`tools/audit/feet_slide.py`, the method in its header). Not measured on film. Worst first; fliers left out
+(the rule exempts them); a robe or gown that sweeps the floor glides by design and is marked.
+
+| Figure (kind) | Walk | Speed (tiles/s) | Body travel a step (game px) | Feet reach (game px) | Slide a step (game px) | Note |
+|---|---|---|---|---|---|---|
+| dancer (dancer) | 24@24.0 | 3.4 | 27.2 | 4.5 | **22.7** | robe or gown sweeps the floor: glide |
+| quill (quill) | 12@8.0 | 2.2 | 26.4 | 4.0 | **22.4** |  |
+| qguard (qguard) | 20@20.0 | 2.6 | 20.8 | 2.0 | **18.8** | robe or gown sweeps the floor: glide |
+| gqueen (gqueen) | 16@12.0 | 2 | 21.3 | 2.5 | **18.8** | robe or gown sweeps the floor: glide |
+| rshade (rshade) | 12@10.0 | 1.8 | 17.3 | 4.5 | **12.8** | robe or gown sweeps the floor: glide |
+| warden (warden) | 8@10.0 | 2.5 | 16.0 | 5.5 | **10.5** |  |
+| gking (gking) | 18@10.0 | 1 | 14.4 | 4.5 | **9.9** | robe or gown sweeps the floor: glide |
+| prince (prince) | 12@30.0 | 4.5 | 14.4 | 5.0 | **9.4** |  |
+| kknight (kknight) | 36@30.0 | 1.5 | 14.4 | 5.0 | **9.4** |  |
+| guardian (brute) | 8@9.0 | 2.2 | 15.6 | 7.0 | **8.6** |  |
+| order (order) | 10@30.0 | 5.5 | 14.7 | 6.5 | **8.2** | robe or gown sweeps the floor: glide |
+| minifm (minifm) | 8@8.0 | 1.6 | 12.8 | 5.0 | **7.8** | robe or gown sweeps the floor: glide |
+| shade (shade) | 8@12.0 | 3.4 | 18.1 | 10.5 | **7.6** | robe or gown sweeps the floor: glide |
+| qgolem4 (qgolem) | 12@8.0 | 1 | 12.0 | 4.5 | **7.5** |  |
+| dagger (dagger) | 8@13.0 | 2.6 | 12.8 | 5.5 | **7.3** |  |
+| brute4 (brute) | 12@20.0 | 2.2 | 10.6 | 3.5 | **7.1** |  |
+| xbow (xbow) | 12@20.0 | 2.6 | 12.5 | 5.5 | **7.0** |  |
+| firepot (firepot) | 8@8.0 | 1.1 | 8.8 | 2.5 | **6.3** | robe or gown sweeps the floor: glide |
+| footman (footman) | 12@26.0 | 2.8 | 10.3 | 4.0 | **6.3** |  |
+| marksman (marksman) | 8@12.0 | 1.8 | 9.6 | 3.5 | **6.1** |  |
+| physician (physician) | 12@8.0 | 1 | 12.0 | 7.0 | **5.0** | robe or gown sweeps the floor: glide |
+| cultist (cultist) | 8@14.0 | 2.6 | 11.9 | 7.0 | **4.9** | robe or gown sweeps the floor: glide |
+| lady (lady) | 8@30.0 | 3 | 6.4 | 1.5 | **4.9** | robe or gown sweeps the floor: glide |
+| deer (deer) | 8@16.0 | 1.8 | 7.2 | 2.5 | **4.7** |  |
+| champion (champion) | 8@13.3 | 1.6 | 7.7 | 3.0 | **4.7** |  |
+| hound (hound) | 8@16.0 | 2.4 | 9.6 | 5.0 | **4.6** |  |
+| fieldhand (fieldhand) | 10@8.0 | 0.9 | 9.0 | 4.5 | **4.5** |  |
+| fleshmancer (fleshmancer) | 8@8.0 | 1 | 8.0 | 3.5 | **4.5** | robe or gown sweeps the floor: glide |
+| dredger (dredger) | 12@8.0 | 0.85 | 10.2 | 6.0 | **4.2** |  |
+| priest (priest) | 8@9.0 | 1.7 | 12.1 | 8.0 | **4.1** | robe or gown sweeps the floor: glide |
+| patient (patient) | 10@8.0 | 0.8 | 8.0 | 4.0 | **4.0** | robe or gown sweeps the floor: glide |
+| scribe (scribe) | 10@10.0 | 1 | 8.0 | 4.0 | **4.0** | robe or gown sweeps the floor: glide |
+| orderly (orderly) | 12@8.0 | 0.8 | 9.6 | 6.0 | **3.6** |  |
+| skeleton (skeleton) | 8@16.0 | 3 | 12.0 | 8.5 | **3.5** |  |
+| drowned (drowned) | 10@8.0 | 0.7 | 7.0 | 3.5 | **3.5** | robe or gown sweeps the floor: glide |
+| watch (watch) | 12@8.0 | 0.8 | 9.6 | 6.5 | **3.1** |  |
+| archer (archer) | 8@16.0 | 2.8 | 11.2 | 8.5 | **2.7** |  |
+| hushed (hushed) | 10@8.0 | 0.9 | 9.0 | 6.5 | **2.5** | robe or gown sweeps the floor: glide |
+| gardener (gardener) | 10@15.0 | 1.6 | 8.5 | 6.5 | **2.0** |  |
+| headsman (headsman) | 10@15.0 | 0.8 | 4.3 | 2.5 | **1.8** |  |
+| boneward (boneward) | 8@16.5 | 1.5 | 5.8 | 5.5 | **0.3** |  |
+| chanter (chanter) | 8@8.0 | 1 | 8.0 | 18.5 | **0.0** | robe or gown sweeps the floor: glide |
+| carter (carter) | 12@8.0 | 0.85 | 10.2 | 20.5 | **0.0** | a staff, whip, tail or many legs touch the floor: reach not valid |
+| rat (rat) | 6@24.0 | 2.8 | 5.6 | 7.5 | **0.0** | a staff, whip, tail or many legs touch the floor: reach not valid |
+| rubbling4 (rubbling) | 8@24.0 | 2 | 5.3 | 6.0 | **0.0** | a staff, whip, tail or many legs touch the floor: reach not valid |
+| pguard (pguard) | 12@10.0 | 0.8 | 7.7 | 9.5 | **0.0** | a staff, whip, tail or many legs touch the floor: reach not valid |
+| groom (groom) | 10@15.0 | 1.6 | 8.5 | 9.0 | **0.0** | a staff, whip, tail or many legs touch the floor: reach not valid |
+| crier (crier) | 12@15.0 | 1.7 | 10.9 | 15.5 | **0.0** | a staff, whip, tail or many legs touch the floor: reach not valid |
+
 ### H. Outside my area, tripped over (one line each)
+- A floating damage number printed unrounded, "-20.2466666" (the Rat King's fight, 11.0 s).
+- About a second after every boss falls the words panel opens over the right of the screen ("Drag POWER onto STRIKE..."), in all 23 films.
+- The Prince's hall (f17): large grey see-through blocks of wall over the fight at 10.8–15.2 s.
+- A tester script error in `check_boss_profile.gd:2660` (`len` on a Dictionary) during the Queen's run: the test tool, not the game.
 - `godot --import` leaves untracked `scripts/check_altar_names.gd.uid` and `scripts/check_facings_film.gd.uid` on main: two scripts were committed without their .uid files.
 - Three Palimpsest figures (`palimpsest`, `_1`, `_2`, 2 sides, 120×94) are baked and listed (`doors.gd` LINES, `shuffle_visit.gd` BOSS_LIFE) but laid on no floor: dead weight in the 733 MB build.
 
@@ -157,18 +260,25 @@ Floor 20's Royal Shadows wear the bodies and moves of the bosses of floors 16, 1
 - Blank frames and straight-cut edges found are all fades, a card and a mirror (looked at).
 - The 22 moves in `monster_moves.gd`: pictures at least as long as their wind-ups.
 - Strongholds and endless use only the floors' figures above.
+- Second pass: all 23 bosses filmed in play; every one has a warning the player can read before his blows (the Censor's the hardest);
+  no picture snapping, sliding or wrong side was seen at 6 pictures a second except the Warped Wordsmith's (top 1).
+- The frame jumps the first pass flagged: all wing beats, effects or a twirl (looked at).
+- Shadows: soft-edged under every monster (code).
 
 ## 4. Could not check (and why)
 
-- **Feet sliding (Movement 8)**: needs each foot tracked through each walk against the monster's speed in play; not measured. The paces in part 2 B are where to look first (an 8-picture walk at 30/s, a 12-picture walk at 8/s).
-- **Wind-up poses of the bosses' own moves** against each move's clock: their timings are in each boss script's own tables; not compared one by one.
-- **Phases** of the bosses marked “not checked”: their scripts were searched for phase words only.
-- **Deaths true to what died (Hits 5)** and **danger marks hidden by a boss's own art**: need films of each boss in play; no boss fight was run (the import took most of the session and the rule was to run only what answers a question).
-- **Shadows (Pixels 7) and draw order** (over/under the hero): drawn by code at run time; not filmed.
-- **Frame jumps** flagged automatically (part 2 A) were not each looked at frame by frame.
-- **The breach figures** (`breachdead`, `breachgolem`, `breachfm`): floor 4 is laid from `floor4v4` today, and only `breachfm` is in its file; whether the breach is reached on that laying was not checked.
-- **The centipede and the redrawn Troll Chieftain's lists** are made in code (`Crawler.lists_of`, `redrawn_lists`), so they are not in the inventory table's animation column; their pictures are in the game's own films (README).
-- **The Drowned Eye** is drawn in code from `assets/colossus` (5 angles); its frames were not measured.
+- **Each boss's intro** (the gate falling, the walk in): the films begin with the hero already beside him. The name card was seen at
+  the start of 18 of the 23 films; the code shows a gate, a card and (but for the Princess, Prince and Moth) a spoken line for every boss.
+- **The Drowned Eye's and the King's deaths**: neither fell within the 150 s cap of their films.
+- **The Carrion Queen's struck-picture snap on film**: in her 32 s film she was struck almost only during her moves; the fault is
+  proven in her files and in the engine (top 4), not caught on film.
+- **Feet sliding measured on film**: measured from the pictures and speeds only (part 2 I); a robe's or a staff's foot cannot be told.
+- **Ordinary monsters walked round by the hero** (draw order, five of them): seen only as they appear in the boss fights (skeletons,
+  wolves, Hushed, rats, vultures); no film was made of the hero circling a lone monster.
+- **Every move's pictures against its clock, one by one**: the films were sampled at 6 a second; no snap was seen, but a one-frame
+  pop would not be.
+- **Whether a player reaches the breach on floor 4**: it is laid on today's floor (part 2 C); no run walked to it.
+- **The centipede's and the redrawn Troll Chieftain's lists** are made in code, so they are not in the inventory's animation column.
 
 ## 5. How it was checked (to run again)
 
@@ -184,12 +294,19 @@ python3 tools/audit/monster_moves_vs_pictures.py inv.json           # monster_mo
 python3 tools/audit/monster_gallery.py docs/audit/2026-12-13/art-monsters inv.json   # galleries, attack strips, frame checks
 python3 tools/audit/boss_lineup.py docs/audit/2026-12-13/art-monsters                # bosses line-up, the Wordsmith's 8 sides
 godot --headless --path godot --script tools_audit/ws_sides.gd      # the engine's own reading of the Wordsmith's and Queen's lists
+python3 tools/audit/jump_strips.py docs/audit/2026-12-13/art-monsters   # the flagged frame jumps, on their anchors
+python3 tools/audit/feet_slide.py skeleton:skeleton quill:quill ...  # feet slide a step, figure:kind
+tools/audit/boss_films.sh <outdir> warden headsman ... wsboss        # one film a boss (PAR=2 on a 4-core, 15 GB machine; 3 ran out of memory)
+tools/audit/boss_sheet.sh <outdir> <boss>                           # 12 moments of his fight and 8 of his fall, one sheet
 ```
+The films need two settings this branch adds to the test tool `godot/scripts/check_boss_profile.gd` (marked AUDIT, the game itself
+unchanged): `WS_AUDIT_ONLY_ON=1` films today's side only, `WS_AUDIT_EVERY=5` keeps every 5th frame, `WS_AUDIT_AFTER=6` films 6 s after
+he falls. The films themselves (about 7,000 pictures) are not kept; the pictures named above are.
 
 Pictures (`art-monsters/`): `sides-1x-*.png` every figure's standing picture from each side at the phone's size, beside the Brawler,
 on the floor colour; `sides-2x-*.png` the same at twice (figures up to 110 game px tall; the bigger ones are already large at 1×);
 `attack-*.png` each figure's attack, up to 14 frames evenly; `bosses-lineup.png`; `wsboss-eight-sides-idle.png` and `-charge.png`;
-`cut-edges-rshadow-die-reflection-stepout.png`. Data: `art-monsters-inventory.json`, `art-monsters-frame-checks.json`,
+`cut-edges-rshadow-die-reflection-stepout.png`; second pass: `boss-films/<boss>.jpg` (each boss: 12 moments of his fight, 8 after his fall), `frame-jumps.png`, `wsboss-in-play-hero-to-his-right.jpg`, `draworder-hero-lost-under-carrion-queen.jpg`, `draworder-crier-corpse-over-hero.png`. Data: `art-monsters-inventory.json`, `art-monsters-frame-checks.json`,
 `art-monsters-heads.jsonl`.
 
 ## Appendix: the inventory
