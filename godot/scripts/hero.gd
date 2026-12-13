@@ -3364,10 +3364,32 @@ func _place() -> void:
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
 ## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
 func idle_fps() -> float:
+	_rate_switches()
 	var r := IDLE_FPS
 	if kit != null and (kit.C as Dictionary).has("idleFps"):
 		r = float(kit.C["idleFps"])
+	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
+		r = float(WRENCH_DRAWN_AT[skin])
 	return r
+
+
+## THE TWO WRENCHES AT THE RATE THEY WERE DRAWN FOR (WRENCH_OWN_RATE; off until his yes to its film, docs/mockups/wrench_own_rate/).
+## The Rusty Wrench's and the Gold-Plated Wrench's looks hold her standing gesture in 180 pictures, drawn for 30 a second (6 s);
+## played at her class's 10 they took 18 s in the world. With it on, those two looks stand at 30, in the world and on the gear
+## screen alike; her plain look and the other four wrenches (60 pictures, drawn for 10) as they were. `--wrenchownrate=0/1`.
+static var WRENCH_OWN_RATE := false
+const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
+static var _rates_read := false
+
+
+## (the standing rates' switches, from the command line once: --wrenchownrate=0/1)
+static func _rate_switches() -> void:
+	if _rates_read:
+		return
+	_rates_read = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--wrenchownrate="):
+			WRENCH_OWN_RATE = a.ends_with("=1")
 
 
 func _show() -> void:
