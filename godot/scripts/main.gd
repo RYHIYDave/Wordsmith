@@ -2983,6 +2983,9 @@ func save_now() -> bool:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
 		save_now()
+	# (ANDROID'S BACK BUTTON: back_button.gd closes the topmost thing, else pauses; on the start screen's menu, leaves the app)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		preload("res://scripts/back_button.gd").pressed(self)
 	# (A GAME IN AN APP, 22 Nov 2026: the phone put away in a dungeon, the game waits under the pause panel, so that he comes back to
 	# it as he left it and not into a fight already going on; never in the checks, whose window may lose the focus by itself)
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and _arg("shots") == "" and _mini != null \
@@ -4142,7 +4145,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 			t += get_process_delta_time()
 		await _wait(0.3)
 		await _snap(dir + "/w34_the_gear_screen_opens_on_it.png")
-		_wu(_inv.visible and t > 1.5 and t < 3.0 and _inv._page == "attacks" and _inv._word == "" and _inv._coach() == "Drag POWER onto STRIKE, or click the word and then the slot.", "%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s" % [t + 0.3, _inv.visible, _inv._page, _inv._word, _inv._coach()])
+		_wu(_inv.visible and t > 1.5 and t < 3.0 and _inv._page == "attacks" and _inv._word == "" and _inv._coach() == ("Drag POWER onto STRIKE, or tap the word and then the slot." if _inv._fingers() else "Drag POWER onto STRIKE, or click the word and then the slot."), "%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s" % [t + 0.3, _inv.visible, _inv._page, _inv._word, _inv._coach()])
 		_inv._press("word", "power")
 		_inv._press("slot", [0, "front", 0])
 		await _wait(1.3)
@@ -5545,6 +5548,26 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_new_sounds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FIX J, PHONE PLAYERS TOLD TO "CLICK": check_tap_words.gd)
+	if _arg("only") == "tapwords":
+		await preload("res://scripts/check_tap_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FIX L, SWIFT II'S CARD: check_swift2_card.gd)
+	if _arg("only") == "swift2card":
+		await preload("res://scripts/check_swift2_card.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A NUMBER SHOWN UNROUNDED: check_float_numbers.gd)
+	if _arg("only") == "floatnumbers":
+		await preload("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (RUNE NAMES THAT FIT THEIR TILE: check_rune_names.gd)
+	if _arg("only") == "runenames":
+		await preload("res://scripts/check_rune_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
@@ -5588,6 +5611,21 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CLASS CARDS: --only=cards: check_cards.gd)
 	if _arg("only") == "cards":
 		await preload("res://scripts/check_cards.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE GEAR SCREEN'S FIGURE STANDS AS IN THE WORLD: --only=gearrate [--unique=<id>]: check_gear_rate.gd)
+	if _arg("only") == "gearrate":
+		await preload("res://scripts/check_gear_rate.gd").new().run(self, hero, dir, _arg("unique"))
+		get_tree().quit()
+		return
+	# (THE TWO WRENCHES AT THEIR OWN RATE, hero.gd WRENCH_OWN_RATE: --only=wrenchrate --wrenchownrate=1 [--film=1]: check_wrench_rate.gd)
+	if _arg("only") == "wrenchrate":
+		await preload("res://scripts/check_wrench_rate.gd").new().run(self, hero, dir, _arg("film") == "1")
+		get_tree().quit()
+		return
+	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
+	if _arg("only") == "warriortown":
+		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
 		get_tree().quit()
 		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
@@ -5635,6 +5673,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "loot":
 		await _loot_shots(hero, dir)
+		get_tree().quit()
+		return
+	# (CROWDED FIGHTS CLIP AND CUT THEIR OWN SOUNDS OFF, MENDED: sfx.gd's guards; check_crowd_sound.gd, --part=check, mix or quiet)
+	if _arg("only") == "crowdsound":
+		await preload("res://scripts/check_crowd_sound.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "music":
@@ -5707,6 +5750,26 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _way_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (THE WARPED WORDSMITH'S EIGHT SIDES ALL MOVE, the launch audit's fix D: --only=wssides, check_ws_sides.gd)
+	if _arg("only") == "wssides":
+		await preload("res://scripts/check_ws_sides.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (NO LIST NAMED TWICE, the launch audit's fix E: --only=listnames, check_list_names.gd)
+	if _arg("only") == "listnames":
+		await preload("res://scripts/check_list_names.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BARS BY THE FIGURE, the launch audit's fix F, behind BARS_BY_FIGURE: --only=barsbyfigure --barsbyfigure=1, check_bars_by_figure.gd)
+	if _arg("only") == "barsbyfigure":
+		await preload("res://scripts/check_bars_by_figure.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CARRION QUEEN HELD A MOVE AT A TIME, the launch audit's fix G: --only=queenmem, check_queen_mem.gd)
+	if _arg("only") == "queenmem":
+		await preload("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
@@ -5721,6 +5784,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "traps":
 		await _trap_shots(hero, dir)
+		get_tree().quit()
+		return
+	# ("END RUN" ASKS FIRST: check_end_run_ask.gd)
+	if _arg("only") == "endrunask":
+		await preload("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ANDROID'S BACK BUTTON: check_back_button.gd)
+	if _arg("only") == "backbutton":
+		await preload("res://scripts/check_back_button.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "map":

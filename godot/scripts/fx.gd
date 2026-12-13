@@ -936,7 +936,11 @@ static func _has(w, id: String) -> bool:
 ## A number as the game writes it into a line (`${e.amount}`).
 static func _num(v) -> String:
 	var n := float(v)
-	return str(int(n)) if n == floorf(n) else str(n)
+	# (FIX OF THE LAUNCH AUDIT, 13 Dec 2026: a number floats up whole, as the game writes harm, "a whole number, 1 at least";
+	# what is left of a blow after his Barrier took its part was shown as it was, "-20.2466666". The sums are untouched.)
+	if n == floorf(n):
+		return str(int(n))
+	return str(maxi(1, roundi(n))) if n > 0.0 else str(roundi(n))
 
 
 ## An element's colours, dark to light (fx.ts ramp; a Mage's untyped damage in arcane purple is the Mage's, left out).

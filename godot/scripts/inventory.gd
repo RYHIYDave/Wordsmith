@@ -211,6 +211,8 @@ var _doll_tails = null
 ## (the HUD and the small map as they were before the panel came up)
 var _hud_was: Array = []
 var _doll_t := -10.0
+## (the standing picture the gear screen's figure showed last: its checks read it, check_gear_rate.gd)
+var doll_frame := -1
 
 
 func _ready() -> void:
@@ -562,6 +564,11 @@ func _tap_piece(action: String, where) -> void:
 
 func _fingers() -> bool:
 	return main != null and main._touch != null and main._touch.on
+
+
+## (FIX J, the audit of 13 Dec 2026: phone players were told to "click") A line as a mouse reads it, or as a finger does.
+func _tap(mouse: String, touch: String) -> String:
+	return touch if _fingers() else mouse
 
 
 ## The cell of his gear (`worn`) or of the bag under `at`, or {}.
@@ -1646,7 +1653,7 @@ func _coach() -> String:
 	var sn: String = str(_skill(0)["name"]).to_upper()
 	if main != null and main.pad_live:
 		return "Press A on %s, then on %s's slot." % [wn, sn]
-	return "Drag %s onto %s, or click the word and then the slot." % [wn, sn]
+	return _tap("Drag %s onto %s, or click the word and then the slot.", "Drag %s onto %s, or tap the word and then the slot.") % [wn, sn]
 
 
 ## One hit of a move, lowest to highest, as the ATTACKS page gives it (game.ts hitRange, baseFor): with all that his gear
@@ -1739,7 +1746,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return
-	var f: Dictionary = art.frame(side, BakedHero.IDLE, int(_t * 30.0) % n)
+	# (at the rate he stands at in the world, the hero's own answer, not a fixed 30: hero.gd idle_fps; his words, 13 Dec 2026: “the
+	# tinkerer frame rate is really weird in the inventory screen”)
+	doll_frame = int(_t * hero.idle_fps()) % n
+	var f: Dictionary = art.frame(side, BakedHero.IDLE, doll_frame)
 	var p: Dictionary = f["part"]
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])
@@ -2446,9 +2456,9 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			if DoorWords.is_door(_word):
 				_lines(rows, "Lay it in the Rim's door: it is burned into the next endless level. %s." % DoorWords.line(_word, true).trim_suffix("."), TEXT, SMALL, inner)
 			elif first:
-				_lines(rows, "Drag it onto an attack, or click a slot.", TEXT, SMALL, inner)
+				_lines(rows, _tap("Drag it onto an attack, or click a slot.", "Drag it onto an attack, or tap a slot."), TEXT, SMALL, inner)
 			elif _page == "attacks":
-				_lines(rows, "Drag it onto an attack, or click a slot: it can be taken out again.", TEXT, SMALL, inner)
+				_lines(rows, _tap("Drag it onto an attack, or click a slot: it can be taken out again.", "Drag it onto an attack, or tap a slot: it can be taken out again."), TEXT, SMALL, inner)
 			else:
 				_lines(rows, hand_hint(), TEXT, SMALL, inner)
 			# (WORDMELDING: with the wordsmith's half melding, its hint and TO THE MELD: ui/meld.ts wordHint, wordButtons)
@@ -2487,7 +2497,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 					for p in _wrap(str(l), inner, SMALL):
 						rows.append({"t": p, "c": Color.WHITE, "px": SMALL, "tint": tint, "nth": nth})
 						nth += AttrTint.pieces(p, tint, nth)[1]
-			_lines(rows, "Drag it out, or right-click it, to take it back.", DIM, SMALL, inner)
+			_lines(rows, _tap("Drag it out, or right-click it, to take it back.", "Drag it out to take it back."), DIM, SMALL, inner)
 	if rows.is_empty():
 		return
 	var tall := 0.0
@@ -2596,7 +2606,7 @@ func _slot_rows(rows: Array, w: String, i: int, side: String, k: int, inner: flo
 	_lines(rows, Words.word(w)["frontText"] if side == "front" else Words.word(w)["behindText"], Color.WHITE, NORMAL, inner)
 	if back != null:
 		_lines(rows, "%s is there now. It goes back to your words." % _form(back, "name"), TEXT, SMALL, inner)
-	_lines(rows, "Let go to set it. It can be taken out again." if dragging else "Click to set it. It can be taken out again.", DIM, SMALL, inner)
+	_lines(rows, "Let go to set it. It can be taken out again." if dragging else _tap("Click to set it. It can be taken out again.", "Tap to set it. It can be taken out again."), DIM, SMALL, inner)
 
 
 ## A word about to be burned into a piece of gear: what it could become there (ui/inventory.ts itemPreview); `asking`, the
@@ -2620,13 +2630,13 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	if w == "splitting":
 		var n: int = int(it.get("affixes", 0)) + it.get("imbues", []).size()
 		_lines(rows, "It splits in two: its %d properties shared between it and a second like it, at random." % n, Color.WHITE, SMALL, inner)
-		_lines(rows, "Which go where is rolled. The word is used up." if asking else ("Let go to choose this." if not _drag.is_empty() and _drag["moving"] else "Click to choose this."), DIM, SMALL, inner)
+		_lines(rows, "Which go where is rolled. The word is used up." if asking else ("Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this.")), DIM, SMALL, inner)
 		return
 	if w == "binding":
 		var other = loot.piece(_pending["with"]) if asking and _pending.has("with") else null
 		if other == null:
 			_lines(rows, "Now press the piece to bind into it: another of the same kind." if asking else "It takes another piece of the same kind into it.", Color.WHITE, SMALL, inner)
-			_lines(rows, "The other piece is gone after." if asking else ("Let go to choose this." if not _drag.is_empty() and _drag["moving"] else "Click to choose this."), DIM, SMALL, inner)
+			_lines(rows, "The other piece is gone after." if asking else ("Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this.")), DIM, SMALL, inner)
 			return
 		rows.append({"parts": [{"text": "+ " + str(other["name"]), "color": loot.RARITY_COLOR[int(other["rarity"])], "small": false}], "px": NORMAL})
 		_lines(rows, "It keeps its own properties and as many of the other's as there is room for, four in all, never two of a kind.", Color.WHITE, SMALL, inner)
@@ -2644,7 +2654,7 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	if asking:
 		_lines(rows, "Which one, and how strong, is rolled. The word is used up." if opts.size() > 1 else "How strong is rolled. The word is used up.", DIM, SMALL, inner)
 	else:
-		_lines(rows, "Let go to choose this." if not _drag.is_empty() and _drag["moving"] else "Click to choose this.", DIM, SMALL, inner)
+		_lines(rows, "Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this."), DIM, SMALL, inner)
 
 
 ## A word has just been set: the move's new name, large, across the screen over its line (ui/inventory.ts `flash`).
@@ -3492,7 +3502,7 @@ func _altar_side(blink: bool) -> void:
 
 ## (ALTAR_FIXES, MUSTER_QUEST) The altar's empty hollow's line: Tap, Click or Press A, as he plays (act1/quest610.gd hollow_line).
 func _hollow_line() -> String:
-	return main.quest610.hollow_line() if main != null and main.quest610 != null else "Click one of your words, then here. Or drag it here."
+	return main.quest610.hollow_line() if main != null and main.quest610 != null else _tap("Click one of your words, then here. Or drag it here.", "Tap one of your words, then here. Or drag it here.")
 
 
 ## A word in hand, its card's hint on the gear page: at a stronghold's altar the word goes into the altar's hollow, not into gear,
@@ -3500,7 +3510,7 @@ func _hollow_line() -> String:
 func hand_hint() -> String:
 	if altar >= 0 and altar_holds != null:
 		return _hollow_line()
-	return "Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become."
+	return _tap("Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.", "Tap a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.")
 
 
 ## (THE MUSTER ROLL, act1/quest610.gd roll_teach_altar) The altar's teaching this frame: {point: "word" (the word to give, `word`),
@@ -3971,7 +3981,7 @@ func _ws_side(blink: bool) -> void:
 			_text(Vector2(x0, yy), l, 10, DIM)
 			yy += 13.0
 	elif not reading and a == null and b == null:
-		_text(Vector2(x0, ty + 4), "Click a rune of yours, then a hollow. Or drag it here." if Melds52.ON else "Click a damage word of yours, then a hollow. Or drag it here.", 9, FAINT)
+		_text(Vector2(x0, ty + 4), _tap("Click a rune of yours, then a hollow. Or drag it here.", "Tap a rune of yours, then a hollow. Or drag it here.") if Melds52.ON else _tap("Click a damage word of yours, then a hollow. Or drag it here.", "Tap a damage word of yours, then a hollow. Or drag it here."), 9, FAINT)
 	# the button, and why it cannot be pressed yet
 	if why != "" and a != null and b != null:
 		_text(Vector2(br.position.x - 8.0 - _width(why, 10), br.position.y + 19), why, 10, BAD)
@@ -4093,7 +4103,7 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 	if _word != "" or not _pending.is_empty() or not _result.is_empty():
 		return
 	var y := page_y + 4.0
-	for t in [["Click one of his words to read it. Right-click buys it.", TEXT], ["To sell a spare word of yours, click it and press SELL, or drag it here.", TEXT], ["Burn a word into your gear as you always have: on your side of the screen.", FAINT]]:
+	for t in [[_tap("Click one of his words to read it. Right-click buys it.", "Tap one of his words to read it."), TEXT], [_tap("To sell a spare word of yours, click it and press SELL, or drag it here.", "To sell a spare word of yours, tap it and press SELL, or drag it here."), TEXT], ["Burn a word into your gear as you always have: on your side of the screen.", FAINT]]:
 		for l in _wrap(t[0], w, 10):
 			if y + 13.0 > _vh() - 8.0:
 				return
@@ -4382,7 +4392,7 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 			if here and hang != "" and not ok:
 				_text(Vector2(tx, r.position.y + 24), main.plan_problem(hang), 11, BAD)
 			elif here and laid.is_empty():
-				_text(Vector2(tx, r.position.y + 24), "Click one of your words, then here. Or drag it here.", 9, FAINT)
+				_text(Vector2(tx, r.position.y + 24), _tap("Click one of your words, then here. Or drag it here.", "Tap one of your words, then here. Or drag it here."), 9, FAINT)
 			_hits.append([row, "gate_put", i, null])
 	y += 3.0 * (CELL + 12.0) + 6.0
 	var n: float = FoeWords.words_weight(laid)
@@ -4602,7 +4612,7 @@ func _gm_side(blink: bool, x0: float, w: float) -> void:
 		_text(Vector2(x0, y + 9.0), "A %s piece. It is in your bag." % RARITY_WORD[clampi(int(it["rarity"]), 0, 3)], 10, DIM)
 		y += 18.0
 	if gm_pick < 0:
-		_text(Vector2(x0, y + 9.0), "Click a kind of piece to throw for it. Right-click throws at once.", 9, FAINT)
+		_text(Vector2(x0, y + 9.0), _tap("Click a kind of piece to throw for it. Right-click throws at once.", "Tap a kind of piece to throw for it."), 9, FAINT)
 		return
 	var cost: int = loot.gamble_price(gm_pick)
 	var why: String = loot.gamble_problem(gm_pick)
@@ -4700,7 +4710,7 @@ func _cd_side(blink: bool, x0: float, w: float) -> void:
 			var said := ("A %s piece" % RARITY_WORD[clampi(int(won[0]["rarity"]), 0, 3)]) if won.size() == 1 else ("%d pieces" % won.size())
 			_text(Vector2(x0, y + 9.0), said + ". In your bag.", 10, DIM)
 		elif not hands.is_empty():
-			_text(Vector2(x0, y + 12.0), "Click a hand to hand it in.", 9, FAINT)
+			_text(Vector2(x0, y + 12.0), _tap("Click a hand to hand it in.", "Tap a hand to hand it in."), 9, FAINT)
 		return
 	var why: String = loot.hand_problem(picked)
 	var br := _svc_button("HAND IN", x0, w, "cd_in", why == "", blink)
@@ -4727,7 +4737,7 @@ func _st_side(x0: float, w: float) -> void:
 			_icon(it["icon"], r.grow(-K))
 			_hits.append([r, "st_take", i, it])
 	var fy := 50.0 + ceilf(loot.stash.size() / float(cols)) * PITCH + 12.0
-	_text(Vector2(x0, fy), "CLICK A PIECE TO MOVE IT ACROSS.", 9, FAINT)
+	_text(Vector2(x0, fy), _tap("CLICK A PIECE TO MOVE IT ACROSS.", "TAP A PIECE TO MOVE IT ACROSS."), 9, FAINT)
 
 
 # --- THE LEXICON ---

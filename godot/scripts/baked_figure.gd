@@ -28,6 +28,9 @@ var _cache := {}
 ## (a figure taken in a move at a time: its sheets' paths, the sheets each "side:list" lies on, when each was last shown or asked
 ## for (ms), those asked for off the game's thread and not yet taken)
 const KEEP_MS := 4000
+## (its own, where it is set shorter: the Carrion Queen's, act1/queen.gd KEEP_MS: her moves from a side she has turned from let go of
+## sooner, as she turns often and each side's moves are 28 sheets of about 2000 x 2000)
+var keep_ms := KEEP_MS
 var lazy := false
 var _paths: Array[String] = []
 var _groups := {}
@@ -191,7 +194,9 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 		# Unfinished's first picture)
 		var si := int(f[0])
 		if sheets[si] == null and not _asked.has(si):
+			var t0 := Time.get_ticks_usec()
 			sheets[si] = load(_paths[si])
+			_count_at_once(t0)
 		want(list, side)
 	elif _cache.has(key):
 		return _cache[key]
@@ -221,12 +226,29 @@ func _sheet(i: int) -> Texture2D:
 	if sheets[i] != null:
 		return sheets[i]
 	_used[i] = Time.get_ticks_msec()
+	var t0 := Time.get_ticks_usec()
 	if _asked.has(i):
 		_asked.erase(i)
+		# (asked for ahead and come in already: no wait)
+		var ready_now := ResourceLoader.load_threaded_get_status(_paths[i]) == ResourceLoader.THREAD_LOAD_LOADED
 		sheets[i] = ResourceLoader.load_threaded_get(_paths[i])
+		if not ready_now:
+			_count_at_once(t0)
 	else:
 		sheets[i] = load(_paths[i])
+		_count_at_once(t0)
 	return sheets[i]
+
+
+## THE SHEETS TAKEN IN AT ONCE (the launch audit, 13 Dec 2026; fix G): how many times a frame was wanted whose sheet was not in hand
+## and the game waited for it, and the longest wait, real milliseconds, for every figure (the checks read them: check_queen_mem.gd).
+static var at_once := 0
+static var at_once_ms := 0.0
+
+
+static func _count_at_once(t0: int) -> void:
+	at_once += 1
+	at_once_ms = maxf(at_once_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 
 
 ## (a figure fetched when it is wanted) All its sheets asked for off the game's thread now, to be in hand when it is first seen.
@@ -346,7 +368,7 @@ func _trim() -> void:
 	_trimmed = now
 	var gone := {}
 	for i in sheets.size():
-		if now - _used[i] <= KEEP_MS:
+		if now - _used[i] <= keep_ms:
 			continue
 		if sheets[i] != null:
 			sheets[i] = null

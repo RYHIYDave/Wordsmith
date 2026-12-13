@@ -101,6 +101,10 @@ const FoeWords := preload("res://scripts/foe_words.gd")
 const SPEED := 4.6
 const RADIUS := 0.3
 const IDLE_FPS := 30.0
+## (THE STANDING LOOP'S RATE, ONE PLACE: idle_fps() below, asked by the world, his kit's pictures (kit.gd picture) and his own
+## (_show), and by the gear screen's figure (inventory.gd _draw_doll), so that he stands there exactly as he does in the world. His
+## words, 13 Dec 2026: “the tinkerer frame rate is really weird in the inventory screen” (the gear screen played every hero at 30;
+## the Tinkerer's own is 10).)
 const RUN_FPS := 30.0
 const CLIP_FPS := 30.0
 ## THE RANGER'S RUN REDRAWN. His words, 5 Dec 2026: “I'm being told the ranger runs like he has to shit”. ON at his yes to its film,
@@ -3357,6 +3361,47 @@ func _place() -> void:
 		HideClip.apply(self, PackedVector2Array() if _act == "leap" else HideClip.blocks(map, world.x, world.y, _lift))
 
 
+## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
+## 10, the others' 30), else the Warrior's IDLE_FPS. Asked by the world and by the gear screen alike.
+func idle_fps() -> float:
+	_rate_switches()
+	var r := IDLE_FPS
+	if kit != null and (kit.C as Dictionary).has("idleFps"):
+		r = float(kit.C["idleFps"])
+	if WRENCH_OWN_RATE and WRENCH_DRAWN_AT.has(skin):
+		r = float(WRENCH_DRAWN_AT[skin])
+	if WARRIOR_TOWN_SLOW and cls == "warrior" and in_town:
+		r = WARRIOR_TOWN_FPS
+	return r
+
+
+## THE TWO WRENCHES AT THE RATE THEY WERE DRAWN FOR (WRENCH_OWN_RATE; off until his yes to its film, docs/mockups/wrench_own_rate/).
+## The Rusty Wrench's and the Gold-Plated Wrench's looks hold her standing gesture in 180 pictures, drawn for 30 a second (6 s);
+## played at her class's 10 they took 18 s in the world. With it on, those two looks stand at 30, in the world and on the gear
+## screen alike; her plain look and the other four wrenches (60 pictures, drawn for 10) as they were. `--wrenchownrate=0/1`.
+static var WRENCH_OWN_RATE := false
+const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
+static var _rates_read := false
+## THE WARRIOR'S TOWN STANCE AT 10 A SECOND (WARRIOR_TOWN_SLOW; off until his yes to its film, docs/mockups/warrior_town_slow/). In
+## his town, the camp and the Rim he stands arms crossed in a loop of 12 pictures (every look of his: the bake's `town` keys),
+## played at 30 a second: a loop every 0.4 s, a small fast tremble. With it on, that loop plays at 10 (1.2 s), in the world and on
+## the gear screen alike; in a dungeon his 60-picture stand at 30 as before. `--warriortownslow=0/1`.
+static var WARRIOR_TOWN_SLOW := false
+const WARRIOR_TOWN_FPS := 10.0
+
+
+## (the standing rates' switches, from the command line once: --wrenchownrate=0/1, --warriortownslow=0/1)
+static func _rate_switches() -> void:
+	if _rates_read:
+		return
+	_rates_read = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--wrenchownrate="):
+			WRENCH_OWN_RATE = a.ends_with("=1")
+		if a.begins_with("--warriortownslow="):
+			WARRIOR_TOWN_SLOW = a.ends_with("=1")
+
+
 func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
@@ -3410,7 +3455,7 @@ func _show() -> void:
 	elif _act == "strike" or _landing:
 		i = mini(int(_t * CLIP_FPS), n - 1)
 	else:
-		i = int(_t * (IDLE_FPS if _list == BakedHero.IDLE else RUN_FPS)) % n
+		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
 	var f := shown.frame(side, _list, i)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
