@@ -106,10 +106,23 @@ func play_new_gap(name: String, gap: float, volume_db := 0.0) -> void:
 	play(name, volume_db)
 
 
+## THE SAME SOUND NOT AGAIN INSIDE 40 MS (the web game's MIN_REPEAT_MS, engine/audio.ts start and playTake): a sound asked for again
+## so soon is one sound, not a stack of the same one (a crowd's wake cries, a whirl's hits landing in one frame). By the game's own
+## clock. LIVE.
+const SAME_GAP := 0.04
+var _same_last := {}
+## (for the checks: how many sounds were asked for, heard or not)
+var asked := 0
+
+
 func play(name: String, volume_db := 0.0) -> void:
+	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return
+	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:
+		return
+	_same_last[name] = _clock
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
 	p.stream = _pick(name, takes)
