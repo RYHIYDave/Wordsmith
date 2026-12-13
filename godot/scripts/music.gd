@@ -33,11 +33,63 @@ var _calm := INF
 var _title: _Track
 var _title_d := {}
 
+## THE MUSIC DIPPED UNDER A SPOKEN LINE (the sound audit's phone-speaker test, way B, docs/mockups/voices/phone_speaker_ways.mp3:
+## on a phone's speaker the deep voices sat 4 to 6 dB under the fight music): as a line is said (sfx.gd play_path: a hero's, a
+## townsperson's, a boss's), every music track comes down DIP["db"] over DIP["fall"] s, and back over DIP["rise"] s once the last
+## line has ended (a line said while it is down keeps it down). Nothing else is dipped: the effects and the voices are on their own
+## buses, and the options' MUSIC slider (the Music bus) is not touched. It cannot stay down: the dip is held only until the end of
+## the longest line begun (by its length, on the clock the music runs on, paused or not), whatever becomes of the line.
+## THE SWITCH, MUSIC_DIP: OFF until he has heard it (`--musicdip=1` or 0 for a run); off, the music is exactly as before.
+static var MUSIC_DIP := false
+static var _dip_on = null
+const DIP := {"db": -6.0, "fall": 0.05, "rise": 0.4}
+## (now: the dip in dB, 0 to DIP.db; the clock; when the last line begun ends)
+var dip_db := 0.0
+var _dip_clock := 0.0
+var _dip_until := -1.0
+
+
+## The switch, as this run has it.
+static func dip_on() -> bool:
+	if _dip_on == null:
+		_dip_on = MUSIC_DIP
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--musicdip="):
+				_dip_on = a.split("=", true, 1)[1] == "1"
+	return bool(_dip_on)
+
+
+## (for the checks: the switch set for this run)
+func set_dip(on: bool) -> void:
+	_dip_on = on
+
+
+## A spoken line begun, `secs` long (sfx.gd play_path, by its group "music_dip").
+func dip(secs: float) -> void:
+	if not dip_on():
+		return
+	_dip_until = maxf(_dip_until, _dip_clock + maxf(0.0, secs))
+
+
+func _process(dt: float) -> void:
+	_dip_clock += dt
+	var want := float(DIP["db"]) if _dip_clock < _dip_until else 0.0
+	if dip_db == want:
+		return
+	if want < dip_db:
+		dip_db = maxf(want, dip_db - absf(float(DIP["db"])) / maxf(float(DIP["fall"]), 0.001) * dt)
+	else:
+		dip_db = minf(want, dip_db + absf(float(DIP["db"])) / maxf(float(DIP["rise"]), 0.001) * dt)
+	for c in get_children():
+		if c is _Track:
+			c.apply()
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# (THE AUDIO OPTIONS' buses, audio_opts.gd: every track on Music, sent on to Master)
 	preload("res://scripts/audio_opts.gd").ensure_buses()
+	add_to_group(&"music_dip")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "music.json"))
 	_table = data["places"]
 	_fades = data["music"]
@@ -155,7 +207,8 @@ class _Track extends AudioStreamPlayer:
 		rate = absf(to - gain) / maxf(over, 0.001)
 
 	func apply() -> void:
-		volume_db = linear_to_db(maxf(gain, 0.00001))
+		var p = get_parent()
+		volume_db = linear_to_db(maxf(gain, 0.00001)) + (float(p.dip_db) if p != null and "dip_db" in p else 0.0)
 
 	func _process(dt: float) -> void:
 		if gain != target:
