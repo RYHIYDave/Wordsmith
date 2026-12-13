@@ -55,6 +55,8 @@ func _clean() -> void:
 		M._inv.toggle()
 	M._hud.card = {}
 	M.guide._speak = {}
+	# (the rune-stone's reminder the tour's own walking sets off, not what a player sees on these floors)
+	M.loot.prompt_t = 0.0
 
 
 func _snap(nm: String, tag: String) -> void:
@@ -220,6 +222,25 @@ func run(main, hero, d: String) -> void:
 				if route.size() > 8:
 					await _at(_tile(route[int(route.size() * k / 100.0)]))
 					await _snap(nm, "02_route%d" % k)
+		# (a town: nine spots across where he may walk)
+		if M.is_home(M.place):
+			var x0 := 9999
+			var y0 := 9999
+			var x1 := -1
+			var y1 := -1
+			for ty in M.map.h:
+				for tx in M.map.w:
+					if M.map.walkable(tx, ty):
+						x0 = mini(x0, tx)
+						y0 = mini(y0, ty)
+						x1 = maxi(x1, tx)
+						y1 = maxi(y1, ty)
+			var k := 0
+			for fy in [0.12, 0.5, 0.88]:
+				for fx in [0.12, 0.5, 0.88]:
+					await _at(Vector2(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy), 0.8)
+					await _snap(nm, "03_spot%d" % k)
+					k += 1
 		# (the biggest room)
 		var big: Dictionary = {}
 		for r in M.map.rooms:
@@ -310,7 +331,35 @@ func run(main, hero, d: String) -> void:
 			await _snap(nm, "10_boss_near")
 			await _at(boss_at + Vector2(2, 2), 3.0, true)
 			await _snap(nm, "11_boss_live")
+			# (the boss felled by the check, so that the way out opens as in play, its name over it)
+			for o in M._monsters.list:
+				if is_instance_valid(o) and o.get("boss") == true and not o.dead:
+					o.hurt(1e9)
+			await M._wait(1.0)
+			# (where a boss cannot be hurt yet, the way out opened as his fall opens it: ways.gd _open, stairs.gd _open)
+			var boss_o = null
+			for o in M._monsters.list:
+				if is_instance_valid(o) and o.get("boss") == true:
+					boss_o = o
+			if boss_o != null and not boss_o.dead:
+				notes.append("boss not felled by the check; way opened directly")
+				if M._stairs != null and is_instance_valid(M._stairs) and M._stairs.opened < 0:
+					M._stairs._open(boss_o)
+				elif M.ways != null and is_instance_valid(M.ways) and M.ways.way_kind() != "" and M.ways.state != "open":
+					M.ways._boss_dead = true
+					M.ways._open()
+			await M._wait(6.0)
 			M._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+			var labels: Array = []
+			if M.ways != null and is_instance_valid(M.ways):
+				labels.append_array(M.ways.exit_labels())
+			if M._stairs != null and is_instance_valid(M._stairs):
+				labels.append_array(M._stairs.exit_labels())
+			if not labels.is_empty():
+				exit_at = labels[0]["at"]
+				notes.append("exit label %s" % labels[0]["text"])
+			else:
+				notes.append("NO EXIT LABEL")
 		# (the way out)
 		if exit_at != Vector2.INF:
 			await _at(exit_at + Vector2(2, 2), 1.2)
@@ -346,9 +395,16 @@ func run(main, hero, d: String) -> void:
 		var tex := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
 		var stat := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 		M._monsters.process_mode = Node.PROCESS_MODE_INHERIT
-		print("AUDIT PLACE %s | laid %s | look %s | title %s | map %dx%d | rooms %d | monsters %d | in walls %d %s | route %d | haz %s | boss %s | exit %s | tex %.0f MB | mem %.0f MB | %d ms" % [
+		print("AUDIT PLACE %s | laid %s | look %s | title %s | map %dx%d | rooms %d | monsters %d | in walls %d %s | route %d | haz %s | boss %s | exit %s | tex %.0f MB | mem %.0f MB | %s | %d ms" % [
 			nm, picked, look_name, title, M.map.w, M.map.h, M.map.rooms.size(), M._monsters.list.size(), bad.size(),
-			str(bad.slice(0, 6)), route.size(), str(kinds.keys()), str(boss_at), str(exit_at), tex, stat, Time.get_ticks_msec() - t0])
+			str(bad.slice(0, 6)), route.size(), str(kinds.keys()), str(boss_at), str(exit_at), tex, stat, str(notes), Time.get_ticks_msec() - t0])
+		# (--aptex=1: what holds the pictures in memory, by holder: check_glows.gd _tex_groups)
+		if M._arg("aptex") == "1":
+			var g = load("res://scripts/check_glows.gd").new()
+			g.M = M
+			g.h = h
+			for line in g._tex_groups():
+				print("TEX %s %s" % [nm, line])
 		# (back to town between floors, so each is laid fresh)
 		NewFloor.on = false
 		M.visit_keep = {}
