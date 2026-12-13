@@ -14,10 +14,31 @@ func _region(hero) -> String:
 	return str(t)
 
 
+func h_still(hero) -> void:
+	hero.unhurt = true
+
+
 func run(M, hero, out: String) -> void:
 	var cls: String = hero.cls
-	await M.go_to("town", "gate")
+	var tag := cls
+	var where := "town"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--unique="):
+			var g: Dictionary = (M.loot.gear["mainhand"] as Dictionary).duplicate()
+			g["rarity"] = 3
+			g["unique"] = a.split("=", true, 1)[1]
+			M.loot.gear["mainhand"] = g
+			tag += "-" + str(g["unique"])
+		if a.begins_with("--at="):
+			where = a.split("=", true, 1)[1]
+	if where == "town":
+		await M.go_to("town", "gate")
+	else:
+		await M.go_to(where, "down")
+		h_still(hero)
 	await M._wait(1.0)
+	tag += "-" + where
+	cls = tag
 	var rec := {"cls": cls, "world": [], "doll": [], "world_ms": [], "doll_ms": []}
 	var last: int = Time.get_ticks_usec()
 	for i in 90:
@@ -47,6 +68,8 @@ func run(M, hero, out: String) -> void:
 			var img: Image = M.get_viewport().get_texture().get_image()
 			img.save_png("%s/doll_%s_%02d.png" % [out, cls, i])
 	rec["idle_n"] = n
+	rec["skin"] = str(hero.skin) if "skin" in hero else ""
+	rec["in_town"] = hero.in_town
 	rec["kit_idle_fps"] = float(hero.kit.C["idleFps"]) if hero.kit != null and hero.kit.C.has("idleFps") else -1.0
 	var f := FileAccess.open("%s/auditdoll_%s.json" % [out, cls], FileAccess.WRITE)
 	f.store_string(JSON.stringify(rec))

@@ -4522,7 +4522,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 func _shoot(hero: Hero, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
-	if _arg("only") == "words" or _arg("only") == "auditfx":
+	if _arg("only") in ["words", "auditfx", "auditfx2"]:
 		await _words_shots(hero, dir)
 		get_tree().quit()
 		return
@@ -4537,6 +4537,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE ALTAR ROOM: check_altar_rooms.gd)
 	if _arg("only") == "autorun":
 		await preload("res://scripts/check_autorun.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "auditmoments":
+		await load("res://scripts/check_auditmoments.gd").new().run(self, hero, dir, _arg("parts"))
+		get_tree().quit()
+		return
+	if _arg("only") == "auditpeople":
+		await load("res://scripts/check_auditpeople.gd").new().run(self, hero, dir, _arg("places"))
 		get_tree().quit()
 		return
 	# (AUDIT, report branch only: the hero on the gear screen against the world, check_auditdoll.gd)
@@ -6079,6 +6087,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		frames += get_process_delta_time()
 	_w_frame = frames / 30.0
 	# (AUDIT, report branch only: how big each word's look is, check_auditfx.gd)
+	if _arg("only") == "auditfx2":
+		await load("res://scripts/check_auditfx2.gd").new().run(self, h, dir, _arg("cases"), _arg("secs"))
+		return
 	if _arg("only") == "auditfx":
 		await load("res://scripts/check_auditfx.gd").new().run(self, h, dir, _arg("cases"))
 		return
