@@ -82,6 +82,10 @@ func run(main, hero, _dir: String) -> void:
 		await _foes()
 	elif part == "mix":
 		await _mix()
+	elif part == "joins":
+		await _joins()
+	elif part == "first":
+		await _first()
 	elif part == "places":
 		print("AUDITSND place %s music: walk %s fight %s" % [M.place, _track(M.music._walk), _track(M.music._fight)])
 		await _wait(3.0)
@@ -177,3 +181,152 @@ func _mix() -> void:
 			most = maxi(most, sec_most)
 			sec_most = 0
 	print("AUDITSND mix done: at most %d of %d players at once, %d starts in %.0f s" % [most, S.VOICES, starts, secs])
+
+
+# --- THE SECOND PASS: the music's joins in play, and the first minutes as a new Warrior -------------------------------------------
+
+var _clock0 := 0.0
+## (the film's clock: --fixed-fps 30, so a frame is 1/30 s of the film, whatever real time does under the movie writer)
+func _now() -> float:
+	return Engine.get_process_frames() / 30.0
+
+var _mlast := {}
+var _msilent := false
+## The music each frame: every player under music.gd, its file, where it is, its gain; a line for each change (a track started,
+## stopped, gone back to its top, or the whole music silent).
+func _music_watch(tag: String) -> void:
+	var t := _now()
+	var heard := 0.0
+	var now := {}
+	for n in M.music.get_children():
+		if n is AudioStreamPlayer and n.playing and n.stream != null:
+			var f: String = n.stream.resource_path.get_file()
+			var g: float = db_to_linear(n.volume_db)
+			heard += g
+			now[n.get_instance_id()] = [f, n.get_playback_position(), g]
+	for k in now:
+		if not _mlast.has(k):
+			print("AUDITJOIN %.2f %s START %s at %.2f s, gain %.2f" % [t, tag, now[k][0], now[k][1], now[k][2]])
+		elif float(now[k][1]) + 0.5 < float(_mlast[k][1]) and float(_mlast[k][1]) < 1e5:
+			print("AUDITJOIN %.2f %s WENT BACK %s from %.2f to %.2f s" % [t, tag, now[k][0], _mlast[k][1], now[k][1]])
+	for k in _mlast:
+		if not now.has(k):
+			print("AUDITJOIN %.2f %s STOP %s" % [t, tag, _mlast[k][0]])
+	var silent := heard < 0.02
+	if silent != _msilent:
+		print("AUDITJOIN %.2f %s %s (all music gain %.3f)" % [t, tag, "MUSIC SILENT" if silent else "MUSIC BACK", heard])
+	_mlast = now
+	_msilent = silent
+
+
+func _wait_m(secs: float, tag: String) -> void:
+	var t := 0.0
+	while t < secs:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_poll_t(tag)
+		_music_watch(tag)
+
+
+## Every sound started, with its time (the effects' and voices' players).
+func _poll_t(tag: String) -> void:
+	var t := _now()
+	for p in _players():
+		var key: int = p.get_instance_id()
+		var was = _last.get(key, null)
+		var path := ""
+		if p.stream != null:
+			path = p.stream.resource_path.get_file()
+		var pos: float = p.get_playback_position() if p.playing else -1.0
+		if p.playing and (was == null or was[0] != path or pos + 0.02 < float(was[1])):
+			print("AUDITSTART %.3f %s %s %s" % [t, tag, path.get_basename(), str(p.bus)])
+		_last[key] = [path, pos if p.playing else 1e9]
+
+
+func _joins() -> void:
+	_clock0 = Time.get_ticks_msec() / 1000.0
+	h.unhurt = true
+	# (the title, and a new Warrior picked: begins in town. In the game the title is raised before the place's music has begun
+	# (main.gd _ready pauses the game under it): the place's walk this check had begun is let go of first, so that it is as there)
+	M.music.level_music("", false, 0.0)
+	await _wait_m(1.0, "before")
+	var ts = M.title_up("town")
+	await _wait_m(6.0, "title")
+	ts.picked.emit("warrior", "normal")
+	await _wait_m(8.0, "title->town")
+	await M.go_to("floor1", "stairs")
+	await _wait_m(8.0, "town->floor1")
+	# (a fight: the nearest woken onto him)
+	var near = null
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not o.dead and not o.boss and (near == null or o.world.distance_to(M.hero.world) < near.world.distance_to(M.hero.world)):
+			near = o
+	if near != null:
+		near.world = M.hero.world + Vector2(1.5, 0)
+		M._monsters.wake(near)
+	await _wait_m(4.0, "fight")
+	if near != null and is_instance_valid(near) and not near.dead:
+		near.damage(near.max_life * 10.0, "phys", true)
+	await _wait_m(9.0, "fight over")
+	# (floor 1 to floor 2, down its stairs)
+	await M.go_to("floor2", "down")
+	await _wait_m(8.0, "floor1->floor2")
+	# (to its boss, the Headsman: set beside him, woken)
+	var boss = null
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not o.dead and o.boss:
+			boss = o
+	if boss != null:
+		M.hero.world = boss.world + Vector2(2.0, 0)
+		M._monsters.wake(boss)
+	await _wait_m(8.0, "boss")
+	if boss != null and is_instance_valid(boss) and not boss.dead:
+		boss.damage(boss.max_life * 10.0, "phys", true)
+	await _wait_m(8.0, "boss fallen")
+	# (his death: the fall, the card, his button; in a check he is up again where he came in, main.gd death_done)
+	M.hero.unhurt = false
+	M.hero.max_life = 10.0
+	M.hero.life = 1.0
+	M.hero.hurt_by(1000.0, "phys", [], {}, null, Vector2.INF, true)
+	await _wait_m(6.0, "death")
+	if M.get_tree().paused or true:
+		M.death_done()
+	await _wait_m(6.0, "back up")
+	# (the app put away: what main.gd does on NOTIFICATION_APPLICATION_PAUSED outside the checks, the pause panel; then back)
+	if M._mini != null:
+		M._mini.show_panel("pause")
+	await _wait_m(5.0, "paused")
+	if M._mini != null:
+		M._mini.show_panel("")
+	M.get_tree().paused = false
+	await _wait_m(5.0, "unpaused")
+	# (floor 2 back to town)
+	await M.go_to("town", "gate")
+	await _wait_m(6.0, "floor2->town")
+	print("AUDITJOIN done")
+
+
+func _first() -> void:
+	_clock0 = Time.get_ticks_msec() / 1000.0
+	M.music.level_music("", false, 0.0)
+	await _wait_m(1.0, "before")
+	var ts = M.title_up("floor1")
+	await _wait_m(8.0, "title")
+	ts.picked.emit("warrior", "normal")
+	await _wait_m(6.0, "arrive")
+	var AR = preload("res://scripts/check_autorun.gd").new()
+	AR.M = M
+	AR.h = M.hero
+	AR.dir = M._arg("shots")
+	var stop := [false]
+	var watch := func() -> void:
+		while not stop[0]:
+			await M.get_tree().process_frame
+			_poll_t("floor1")
+			_music_watch("floor1")
+	watch.call()
+	var r = await AR._play(1, 1.0)
+	stop[0] = true
+	print("AUDITFIRST floor 1 played: %s" % str(r))
+	await _wait_m(4.0, "after")
+	print("AUDITFIRST done")
