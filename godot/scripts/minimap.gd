@@ -27,7 +27,8 @@ const SwipeHold := preload("res://scripts/swipe_hold.gd")
 ## the run; a tap anywhere else, Esc, back, or the panel closing disarms it. A test hero's or the practice room's "Leave" loses
 ## nothing and is as before. OFF till his yes to its pictures (docs/mockups/end_run_ask/); `--endrunask=1` (or `0`) for a run.
 ## Checked by `--only=endrunask` (check_end_run_ask.gd).
-static var END_RUN_ASK := false
+## (ON at his yes, 13 Dec 2026, by pop-up: “Yes, ask first (Recommended)”)
+static var END_RUN_ASK := true
 ## (the first tap given: the next ends the run)
 var end_armed := false
 
