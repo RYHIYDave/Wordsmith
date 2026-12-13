@@ -4142,7 +4142,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 			t += get_process_delta_time()
 		await _wait(0.3)
 		await _snap(dir + "/w34_the_gear_screen_opens_on_it.png")
-		_wu(_inv.visible and t > 1.5 and t < 3.0 and _inv._page == "attacks" and _inv._word == "" and _inv._coach() == "Drag POWER onto STRIKE, or click the word and then the slot.", "%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s" % [t + 0.3, _inv.visible, _inv._page, _inv._word, _inv._coach()])
+		_wu(_inv.visible and t > 1.5 and t < 3.0 and _inv._page == "attacks" and _inv._word == "" and _inv._coach() == ("Drag POWER onto STRIKE, or tap the word and then the slot." if _inv._fingers() else "Drag POWER onto STRIKE, or click the word and then the slot."), "%.1f s on (2.4 s of quiet from when it was taken): the gear screen open %s on %s, the word left on its tile (in hand '%s'); the coach: %s" % [t + 0.3, _inv.visible, _inv._page, _inv._word, _inv._coach()])
 		_inv._press("word", "power")
 		_inv._press("slot", [0, "front", 0])
 		await _wait(1.3)
