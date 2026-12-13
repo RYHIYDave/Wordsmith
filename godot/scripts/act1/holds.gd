@@ -40,9 +40,10 @@ const PF := preload("res://scripts/pixel_font.gd")
 ## monster of a stronghold's wave (and an altar room's: altar_rooms.gd) named with the words burned at its door in front of its own
 ## name, as the chained foe is (chained_rare.gd): “Flame Poison Cave Bat”; a melded or ranked word by its own front, not its parts';
 ## a word with no front left out. Its name drawn over it, small, in its first burned word's colour (monster.gd `altar_word`), as
-## no plain monster's is. OFF until he has seen it (pictures first); `--altarnames=1` (or 0) for its check and films (main.gd).
+## no plain monster's is. ON at his yes to the film (docs/mockups/altar_names/), 12 Dec 2026: “Yes, tonight (Recommended)”;
+## `--altarnames=1` (or 0) for its check and films (main.gd).
 ## With it off, a wave's monsters are named and drawn exactly as before (check_altar_names.gd, --only=altarnames).
-static var ALTAR_NAMES := false
+static var ALTAR_NAMES := true
 
 const MSG_WORD := Color("#7af8f0")
 const MSG_FOE := Color("#ff8a3a")
