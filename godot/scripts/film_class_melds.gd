@@ -245,6 +245,10 @@ func _put(front: Array, behind: Array) -> void:
 	for w in behind:
 		h.loadout.put(0, "behind", w)
 	h.loadout.refresh()
+	# (what the meld before left on the floor gone: its grounds, its clouds)
+	if h.wakes != null and is_instance_valid(h.wakes):
+		h.wakes.list.clear()
+		h.wakes.queue_redraw()
 	h.cw.fresh_place()
 	h.cw.unstop_t = 0.0
 	h.cw.charged.clear()
@@ -332,7 +336,8 @@ func run(main, hero, out_dir: String) -> void:
 	var ids: Array = PARTS.get(part, [])
 	_hero("brawler" if part.begins_with("charging") else "tinkerer")
 	# (filmed closer: his camera drawn in half again, the moments big in the picture)
-	h._cam.zoom = Vector2(1.5, 1.5)
+	var z: float = float(M._arg("zoom")) if M._arg("zoom") != "" else 1.5
+	h._cam.zoom = Vector2(z, z)
 	await _wait(0.6)
 	for id in ids:
 		await _show(id)

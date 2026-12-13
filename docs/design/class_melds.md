@@ -136,6 +136,27 @@ whether he meant what they do or how they look: “How they look”. So the numb
 - **A monster's twist on him**: the same, in the enemy's pink burning to gold: its warning ring closing, its bolt, its blast, its
   lines of fire and venom on the floor, its ring of smoke round him.
 
+Then his word, through the dispatcher: “Follow the art ruleset”. So the looks keep his Art Rulebook (docs/art/RULEBOOK.md), rule by rule:
+- **Animations 1 and 2 (as far as it will go; the Wave the measure)**: every moment fills its true area on the floor, a notch too
+  big rather than too small: shockwaves out to the edge, flames 16 to 30 game pixels tall, bolts from the sky, shards flung out.
+- **Animations 4 (the hero and every warning in sight)**: the Unstoppable shell's near plates are only bright edges over him, its
+  glass and far plates drawn under him; smoke and auras thin to a breath over the hero and every monster near him; the rune flashes
+  above heads, not on them; no flash lasts more than a blink.
+- **Animations 5 (power you can see)**: crackling bolts, sparks running up the shell, embers, flying debris.
+- **Animations 7 (every word its look; stacked words add up)**: a meld does the work of both its words, so both words' own looks
+  play as the game draws them (Heavy's Stagger, Hexing's circle, Frost's chill, Smoking's smoke, Charging's streak and shell); its
+  twist adds its own look on top, in the meld's colour.
+- **Animations 8 and Pixels 1 (pixel art, crisp, 2:1)**: every corner on the game-pixel grid, every fill laid in rows of whole game
+  pixels, no blur, no smoothing, no soft gradient; Pixels 4: shockwaves, spikes, plates and shards lit from the upper left.
+- **Pillar 4 and Colour 3**: cyan only on his side; a monster's twist only in pink burning to gold; fire honest orange.
+- **Colour 4 (words keep their colours)**: each meld its own colour (checked unique by make.py), its two words' at its stone's foot.
+- **Words in the world 5**: the meld's rune, big on a dark chipped stone edged cyan, is the brightest, clearest thing at its moment.
+- **How art is made 9 (no plain balls, boxes or rings)**: shockwaves are jagged, broken bands; flashes are starbursts; smoke is
+  lumpy billows lit from above; frost is ice shards; the rune's stone is chipped.
+- **How art is made 6 and 10**: looked at as a phone shows it, at the game's own size beside the Brawler and the Tinkerer.
+- **Movement 7 and the Animations' intro**: a lunge of 2 tiles or more lands with the game's own hold (a tenth of a second) and
+  kicks the screen; blasts hold and kick harder; bolts, flames, frost and leaps kick it.
+
 ## The switch
 
 `class_melds.gd`: `static var CLASS_MELDS := false`, and `--classmelds=1` (or `0`) for a run; it needs the class words on too
