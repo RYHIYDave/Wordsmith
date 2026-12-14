@@ -16,6 +16,21 @@ const QUEEN_MOST_MB := 600.0
 const HOLD_MOST_FRAMES := 6
 
 
+static func _cached(fig: String) -> String:
+	var n := 0
+	var px := 0.0
+	var re := RegEx.create_from_string("^%s-\\d+\\.png$" % fig)
+	for name in DirAccess.get_files_at("res://assets/monsters"):
+		if re.search(name) == null:
+			continue
+		var path := "res://assets/monsters/" + name
+		if ResourceLoader.has_cached(path):
+			var t: Texture2D = ResourceLoader.get_cached_ref(path)
+			px += float(t.get_width() * t.get_height() * 4)
+			n += 1
+	return "%d sheets %.0f MB" % [n, px / 1048576.0]
+
+
 static func _px(t) -> float:
 	return float(t.get_width() * t.get_height() * 4) / 1048576.0 if t != null else 0.0
 
@@ -35,6 +50,7 @@ func run(main, hero, dir: String) -> void:
 			return
 		rec["t"] = float(rec["t"]) + main.get_process_delta_time()
 		rec["all"] = b.art.sheets.size()
+		rec["fig"] = b.art.name
 		rec["most"] = maxi(int(rec["most"]), b.art.held())
 		var his := 0.0
 		for s in b.art.sheets:
@@ -65,12 +81,19 @@ func run(main, hero, dir: String) -> void:
 	main.get_tree().process_frame.connect(tick)
 	var r: Dictionary = await P._fight("warrior", int(P.FLOOR_OF[P.kind]), "good", secs)
 	main.get_tree().process_frame.disconnect(tick)
+	# (what of his sheets Godot's cache still holds once his floor is left: none, whatever was asked for off the game's thread)
+	var fig: String = P._boss.art.name if P._boss != null and is_instance_valid(P._boss) and P._boss.art != null else str(rec.get("fig", ""))
+	var before := _cached(fig)
+	main.go_to("town", "start")
+	await main._wait(4.0)
+	var after := _cached(fig)
+	print("NEVER WAIT (%s): his sheets held by Godot's cache, the fight over %s; the floor left, in town %s" % [fig, before, after])
 	var waits: int = BakedFigure.at_once - maxi(0, int(rec["at0"]))
 	var holds: int = BakedFigure.holds - maxi(0, int(rec["h0"]))
 	print("NEVER WAIT (%s, %s): sheets %d of %d at most; his pictures %.0f MB of pixels at most; the floor's figures %.0f MB; frames that waited %d (longest %.0f ms); holds %d (longest %.0f ms of the game, %d frames); empty frames %d; fought %.1f s; moves %s" % [
 		P.kind, "on" if on else "off", int(rec["most"]), int(rec["all"]), float(rec["his"]), float(rec["floor"]), waits, BakedFigure.at_once_ms,
 		holds, BakedFigure.hold_ms, BakedFigure.hold_frames, int(rec["empty"]), float(rec["t"]), str(r.get("begun_ids", []))])
-	var oks: Array = [int(rec["empty"]) == 0]
+	var oks: Array = [int(rec["empty"]) == 0, after.begins_with("0 sheets")]
 	if on:
 		oks.append(waits == 0)
 		oks.append(BakedFigure.hold_frames < HOLD_MOST_FRAMES)
