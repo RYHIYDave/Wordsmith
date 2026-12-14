@@ -173,6 +173,10 @@ func run(only := "") -> void:
 	M52.ON = false
 	_line(Words.meld_of("twin", "power") == "" and Words.meld_of("swift", "swift") == "" and Words.meld_problem("twin", "power") != "", "switched off, the bench makes none of them (Twin + Power: '%s')" % Words.meld_of("twin", "power"))
 	M52.ON = true
+	# (as an owner of the Warlock: Hexing and its melds are his alone, class_words.gd OWNERS_ONLY; check_hexing_owners.gd holds the refusal)
+	var CW := preload("res://scripts/class_words.gd")
+	var bought_was: Dictionary = CW.bought.duplicate()
+	CW.bought = {"warlock": true}
 	var wrong: Array = []
 	for id in T["melds"]:
 		var of: Array = T["of"][id]
@@ -182,6 +186,7 @@ func run(only := "") -> void:
 		var w: String = T["rankOf"][id]["word"]
 		if Words.meld_of(w, w) != id or Words.meld_problem(w, w) != "":
 			wrong.append(id)
+	CW.bought = bought_was
 	_line(wrong.is_empty(), "switched on, the bench makes all %d from their two runes and the %d level 2 runes from two of one%s" % [T["melds"].size(), T["ranks"].size(), "" if wrong.is_empty() else " (not: %s)" % ", ".join(PackedStringArray(wrong))])
 	var kept: bool = Words.meld_of("power", "fire") == "eruption" and Words.meld_of("leech", "poison") == "siphon" and Words.meld_of("power", "power") == "power2" and Words.meld_of("twin", "lightning") == "forking"
 	_line(kept, "the 23 melds and the damage runes' Rank II as they were (Power + Flame: %s, Twin + Lightning: %s)" % [Words.meld_of("power", "fire"), Words.meld_of("twin", "lightning")])
