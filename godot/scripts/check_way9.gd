@@ -201,6 +201,7 @@ func run(main, hero, d: String) -> void:
 			if lays.find(nm) == 0:
 				await _snap(tag + "_lying_refused")
 		# --- WAY ON ---
+		q6.pieces = 0
 		await _visit(nm)
 		var ways = M.ways
 		if ways != null and is_instance_valid(ways) and ways.way_kind() != "":
@@ -220,6 +221,7 @@ func run(main, hero, d: String) -> void:
 		else:
 			_line(false, "%s WAY ON: no way on here" % tag)
 		# --- TAKEN ---
+		q6.pieces = 0
 		await _visit(nm)
 		var chief = null
 		for m in M._monsters.list:
