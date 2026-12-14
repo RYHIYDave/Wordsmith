@@ -3916,6 +3916,11 @@ func _ws_side(blink: bool) -> void:
 	_film_pic("rd_icon", Vector2(x0, dy))
 	var dt := "%d RUNEDUST" % loot.dust()
 	_text(Vector2(x0 + 12.0 * K, dy + 16), dt, 11, dc)
+	# (GOLD SINKS, GOLD AT THE MELD on: his gold beside the runedust, in the gold colour; what follows moved after it)
+	if loot.GoldSinks.meld_gold_on():
+		var gt := "%d GOLD" % loot.gold
+		_text(Vector2(x0 + 12.0 * K + _width(dt, 11) + 10, dy + 16), gt, 11, GOLD)
+		dt += "  " + gt
 	_text(Vector2(x0 + 12.0 * K + _width(dt, 11) + 16, dy + 16), "A MELD TAKES %d" % loot.meld_cost(), 10, DIM)
 	# (GOLD SINKS, GOLD AT THE MELD: and its gold, in the gold colour)
 	if loot.meld_gold() > 0:

@@ -615,4 +615,7 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 		var cc := Color.WHITE if tw > 0.8 else dc
 		_rect(dx + pp[0], 5.0 + pp[1], 1.0, 1.0, Color(cc.r, cc.g, cc.b, 0.6 + 0.4 * tw))
 	_t("%d RUNEDUST" % inv.loot.dust(), dx + 11.0, 8.0, dc, "small")
+	# (GOLD SINKS, GOLD AT THE MELD on, gold_sinks.gd: his gold beside it, in the gold colour; off, nothing)
+	if inv.loot.GoldSinks.meld_gold_on():
+		_t("%d GOLD" % inv.loot.gold, dx + 11.0 + PF.width("%d RUNEDUST" % inv.loot.dust(), "small") + 8.0, 8.0, inv.GOLD, "small")
 	inv.draw_set_transform(inv._xf)
