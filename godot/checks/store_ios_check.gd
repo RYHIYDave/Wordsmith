@@ -119,6 +119,7 @@ func _go() -> void:
 			await M._wait(1.2)
 			M._hud.floor_card = {}
 			M._inv.open_on(0)
+			M._inv._page = _arg("page") if _arg("page") != "" else "gear"
 			await M._wait(0.6)
 			var inv = M._inv
 			var w := _arg("word") if _arg("word") != "" else "fire"
@@ -143,18 +144,24 @@ func _go() -> void:
 			M.loot.offered = ""
 			for q in 5:
 				M.loot.bag.append(M.loot.roll_gear(2 + q % 2))
-			var fine: Dictionary = M.loot.roll_gear(int(_arg("rarity")) if _arg("rarity") != "" else 4)
+			# (the finest of a few of the floor's hoards, as a lucky find)
+			var fine: Dictionary = {}
+			for t in int(_arg("tries")) if _arg("tries") != "" else 40:
+				var it: Dictionary = M.loot.roll_gear(2)
+				if fine.is_empty() or int(it.get("rarity", 0)) > int(fine.get("rarity", 0)):
+					fine = it
 			M.loot.bag.append(fine)
 			var at2: int = M.loot.bag.size() - 1
 			await M._wait(1.2)
 			M._hud.floor_card = {}
 			M._inv.open_on(0)
+			M._inv._page = _arg("page") if _arg("page") != "" else "gear"
 			M._inv._word = ""
 			await M._wait(0.6)
 			M._inv._word = ""
-			# (his finger resting on the piece: its card)
-			M._inv._mouse = M._inv._cell_rect(at2).get_center()
-			M._inv.queue_redraw()
+			# (his finger's tap on the piece: its card pinned beside it, as a phone reads a piece)
+			if _arg("tap") != "0":
+				await _tap(M._inv, M._inv._cell_rect(at2))
 			await M._wait(0.4)
 			print("STORE GEAR the piece: ", fine.get("name", ""), " rarity ", fine.get("rarity", -1))
 			await _clean()
@@ -176,25 +183,30 @@ func _go() -> void:
 		"meld":
 			await S._ready_hero(lv, ["fire", "swift"], ["power", "vast"], [[["frost", "heavy"], ["swift", "lightning"]], [["vast", "twin"], ["lasting", "heavy"]]], ["swift", "heavy", "vast", "frost", "twin", "leech"])
 			var L = M.loot
+			var a := _arg("a") if _arg("a") != "" else "fire"
+			var b := _arg("b") if _arg("b") != "" else "frost"
+			print("STORE MELD step: town")
+			await M.go_to("town", "start")
+			await M._wait(2.0)
+			# (the Meldstone given to the wordsmith long since: he melds)
 			L.meld_ask = true
 			L.meld = "open"
 			L.meld_taught = true
 			L.furnace = "done"
-			var a := _arg("a") if _arg("a") != "" else "fire"
-			var b := _arg("b") if _arg("b") != "" else "frost"
 			for w in [a, b, "swift", "heavy", "poison", "vast", "lightning", "twin"]:
 				L.give_word(w)
 			if M.quest610 != null:
 				M.quest610.dust = 12
-			await M.go_to("town", "start")
-			await M._wait(2.0)
+			print("STORE MELD step: at the smith")
 			h.world = M._spot_near(M.town.smith_at(), 1.4, h.world)
 			await M._wait(0.4)
 			M._hud.floor_card = {}
 			M._inv.open_wordsmith()
 			await M._wait(0.5)
+			print("STORE MELD step: his screen ", M._inv.visible, " ", M._inv.wsmith)
 			M._inv._press("ws_tab", null)
 			await M._wait(0.4)
+			print("STORE MELD step: the stone ", M._inv.wsmith)
 			M._inv._ms_lay(a)
 			await M._wait(0.5)
 			M._inv._ms_lay(b)
@@ -222,7 +234,7 @@ func _go() -> void:
 			M.endless = 1
 			M.endless_floor = M.endless_floor_for(1, 20)
 			await M.go_to("rim", "start")
-			await M._wait(2.5)
+			await M._wait(float(_arg("settle")) if _arg("settle") != "" else 7.0)
 			if _arg("face") != "":
 				var f := _arg("face").split(",")
 				h._turn(Vector2(float(f[0]), float(f[1])).normalized())
