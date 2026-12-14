@@ -134,6 +134,9 @@ func _owners() -> void:
 			for w in of:
 				if CM.is_base(w) and not CW.bought.has(CM.owner_of(w)):
 					should = false
+				# (and HEXING THE WARLOCK'S ALONE, 14 Dec 2026: a class meld with Hexing, for an owner of the Warlock: class_words.gd OWNERS_ONLY)
+				if CW.held_back().has(w):
+					should = false
 			var before := int(M.loot.words.get(id, 0))
 			var why := _bench(of[0], of[1])
 			var got: bool = why == "" and int(M.loot.words.get(id, 0)) == before + 1
@@ -143,7 +146,7 @@ func _owners() -> void:
 				refused += 1
 			if got != should:
 				wrong.append("%s (%s)" % [id, why])
-		var want_made: int = T["order"].filter(func(id): return T["of"][id].all(func(w): return not CM.is_base(w) or CW.bought.has(CM.owner_of(w)))).size()
+		var want_made: int = T["order"].filter(func(id): return T["of"][id].all(func(w): return (not CM.is_base(w) or CW.bought.has(CM.owner_of(w))) and not CW.held_back().has(w))).size()
 		_line(wrong.is_empty() and made == want_made and refused == 53 - want_made, "at the bench, %s: %d made, %d refused (\"Only an owner of ...\")%s" % [cs[0], made, refused, "" if wrong.is_empty() else " WRONG: %s" % [wrong]])
 	# (the wordsmith's hollows)
 	CW.bought = {}

@@ -3721,6 +3721,10 @@ func _ws_problem(w: String) -> String:
 		return "Rank II is the top, for now"
 	if Words.is_meld(w):
 		return "A melded word melds no further"
+	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: Hexing goes in for an owner of the Warlock only)
+	var own: String = preload("res://scripts/class_words.gd").lays_refused(w)
+	if own != "":
+		return own
 	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging go in for an owner of their hero; two of one make nothing)
 	var cml: String = preload("res://scripts/class_melds.gd").lays(w)
 	if cml != "-":

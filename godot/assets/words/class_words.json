@@ -1,5 +1,6 @@
 {
- "_note": "THE WORDS THE PAID HEROES UNLOCK (class_words.gd, docs/design/class_words.md). Read only with the switch on (ClassWords.CLASS_WORDS or --classwords=1). Smoking and Charging are new; Hexing is the game's own (words.json), left exactly as it is.",
+ "_note": "THE WORDS THE PAID HEROES UNLOCK (class_words.gd, docs/design/class_words.md). Read only with the switch on (ClassWords.CLASS_WORDS or --classwords=1). Smoking and Charging are new; Hexing is the game's own (words.json), its page and numbers left exactly as they are. `ownersOnly`: the game's own words that are owners' alone, like Smoking and Charging (class_words.gd OWNERS_ONLY): Hexing, at his word of 14 Dec 2026: \u201cNo we\u2019re removing hexing and giving it to the warlock, same as the other two classes\u201d.",
+ "ownersOnly": ["hexing"],
  "of": {
   "warlock": "hexing",
   "tinkerer": "smoking",

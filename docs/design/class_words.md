@@ -10,6 +10,9 @@ Build lane, branch `build/class-words`. Code: `godot/scripts/class_words.gd` (th
 - Smoking was picked from: “Blasts leave thick smoke. Enemies inside lose sight of you and their attacks often miss.”
 - Charging was picked from: “The attack lunges you forward at the enemy before it lands, closing the gap.”
 - And, as the work began: “Obv the necromancer is going to use reaping so I'd like keep the current pool as strong as possible”.
+- 14 Dec 2026, shown the rulebook's line on bought words (the Warlock brings Hexing at once and from floor 1, while everyone else
+  finds it from floor 11 down): “No we’re removing hexing and giving it to the warlock, same as the other two classes”. So Hexing
+  is the Warlock's own, owners' alone as Smoking and Charging are, in place of his pick of 11 Dec for it (rule 3, below).
 
 ## The table
 
@@ -17,7 +20,7 @@ One line a hero (`class_words.json`, `of`). A later Necromancer → Reaping is o
 
 | Hero | Word | Already in the game? |
 |---|---|---|
-| Warlock | Hexing | Yes: found by everyone from floor 11 down, as today |
+| Warlock | Hexing | Yes, but owners only since 14 Dec 2026 (rule 3): no longer found by anyone else |
 | Tinkerer | Smoking | No: new, owners only |
 | Brawler | Charging | No: new, owners only |
 
@@ -32,16 +35,25 @@ One line a hero (`class_words.json`, `of`). A later Necromancer → Reaping is o
    (`loot.gd tilt_word`), carried by monsters (the same roll), and on the wordsmith's shelf (`roll_word_stock`). Where the level
    already gives it (Hexing from floor 11), nothing is added, so an owner's chance of it there is everyone's. Each owned word is as
    likely as any other word of the level: on floor 1 (6 words), with all three heroes owned, each is 1 in 9.
-3. **The shared pool is never weakened.** His rule (above): a word already in the game stays in everyone's pool exactly as it is.
-   Hexing is not taken out of anyone's game, nor made owners-only. Only the brand-new words, Smoking and Charging, exist for owners
-   alone.
-4. **A non-owner's game is exactly as today.** No roll is made for a player who owns no hero that was not made before: the
+3. **The shared pool is never weakened, save Hexing.** His rule (above): a word already in the game stays in everyone's pool exactly
+   as it is (Reaping, for a later Necromancer). HEXING IS THE EXCEPTION, at his word of 14 Dec 2026: owners' alone, as Smoking and
+   Charging are (`class_words.json ownersOnly`; `class_words.gd OWNERS_ONLY`, ON; `--ownersonly=0` for a run). For a player who
+   does not own the Warlock, Hexing, its Rank II and every meld made with it are never among what a level gives: dropped, carried
+   by a monster (which gives up another), on the shelf, in a chest or vault, the jar's reward. `loot.gd may_drop` says no, so
+   `drop_ok` and `drops_at` give another of the level's words in its place: as many words as before, only Hexing is not one of
+   them. The bench and its hollows refuse Hexing and its melds to him, in the game's words: “Only an owner of the Warlock melds
+   Hexing”. A monster that fights with Hexing keeps its fight. What a save already holds (Hexing, its melds, gear with it burned
+   in, the Lexicon's kept words) is kept and works as before. The check: `--only=hexowners` (check_hexing_owners.gd).
+4. **A non-owner's game is exactly as today, save Hexing (rule 3).** No roll is made for a player who owns no hero that was not made before: the
    check rolls 3000 words on floor 1 both ways and compares every word and the random generator's state after each.
 5. **Where there is no shop** (a computer build, the checks without `--shop=fake`): nothing is locked, every hero is free to play,
    but nothing has been *bought*. So no word is given and none drops from floor 1, and Smoking and Charging are not found: the game
    is exactly as before, and no existing check sees a change. Only a store's purchase (or the stand-in shop's) unlocks a word.
+   Since 14 Dec 2026 one change is seen there: no one owns the Warlock, so Hexing is held back (rule 3), in the checks too (a check
+   that wants Hexing at the bench or among the drops runs as an owner: `CW.bought`, `--shop=fake`, or `--ownersonly=0`). The iPhone
+   and the Windows copy count every hero bought while FREE_WITHOUT_SHOP holds, so Hexing is there as before.
 6. **Neither new word melds** (`words.gd NO_MELD`): a meld made of an owners-only word would be a word anyone could hold. The bench
-   refuses them as it refuses Plundering. Hexing melds as it always has.
+   refuses them as it refuses Plundering. Hexing melds for an owner of the Warlock alone (rule 3).
 7. **The cards.** A hero for sale shows its word under its blurb, in the word's colour with its rune stone: “+ the word Hexing”,
    “+ the word Smoking”, “+ the word Charging”. Chosen and locked, the line over the foot reads “Unlock the Warlock and the word
    Hexing. Yours to keep, on every save.” Only where the shop is open.

@@ -942,6 +942,11 @@ static func meld_problem(a: String, b: String) -> String:
 	if a == "" or b == "":
 		return "Two words go in"
 	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
+	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: its melds and its Rank II made only by an owner of the Warlock; and so
+	# the class melds made with it, Witchsmoke and Hounding, only by an owner of the Warlock too)
+	var own: String = preload("res://scripts/class_words.gd").meld_refused(a, b)
+	if own != "":
+		return own
 	var CM := preload("res://scripts/class_melds.gd")
 	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
 		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):

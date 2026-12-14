@@ -1250,9 +1250,10 @@ func _endless_here() -> bool:
 	return main != null and bool(main.get("in_endless"))
 
 
-## May rune `w` drop here?
+## May rune `w` drop here? (And HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: never Hexing, its Rank II or a meld with
+## it for a player who does not own the Warlock; in its place, as for the rare runes, another the level gives: drop_ok, drops_at.)
 func may_drop(w: String) -> bool:
-	return not QUEEN_ONLY.has(w) and (_endless_here() or not ENDLESS_DROPS.has(w))
+	return not QUEEN_ONLY.has(w) and (_endless_here() or not ENDLESS_DROPS.has(w)) and not ClassWords.withheld(w)
 
 
 ## The runes that may drop at depth `d`, here.
@@ -3340,6 +3341,8 @@ func roll_word_stock(depth: int) -> void:
 	var pool: Array = (_words["at"].get(str(clampi(depth, 1, 10)), [_words["first"]]) as Array).duplicate()
 	# (THE WORDS THE PAID HEROES UNLOCK: an owner's heroes' words on the shelf too, class_words.gd)
 	pool = ClassWords.stock_pool(self, pool)
+	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: not on a non-owner's shelf)
+	pool = pool.filter(func(w): return not ClassWords.withheld(w))
 	word_stock = []
 	while word_stock.size() < int(_tune["wordStock"]) and not pool.is_empty():
 		var hi := pool.size() - 1

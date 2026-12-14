@@ -179,7 +179,8 @@ func hand_in(due: String, at: Vector2) -> void:
 	if due == "jarGive":
 		# (her reward: one of the city's words, at random: the main chat's pick, his to change)
 		jar = "given"
-		var list: Array = Q["jarWords"]
+		# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: one of the others for a player who does not own the Warlock)
+		var list: Array = (Q["jarWords"] as Array).filter(func(x): return not preload("res://scripts/class_words.gd").withheld(x))
 		var w: String = list[randi() % list.size()]
 		loot._know(w)["found"] = true
 		loot.gain_word(w)

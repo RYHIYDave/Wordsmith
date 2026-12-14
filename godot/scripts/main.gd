@@ -5581,6 +5581,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_trial_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (HEXING THE WARLOCK'S ALONE: check_hexing_owners.gd; class_words.gd OWNERS_ONLY)
+	if _arg("only") == "hexowners":
+		await preload("res://scripts/check_hexing_owners.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
