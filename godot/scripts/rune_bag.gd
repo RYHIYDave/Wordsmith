@@ -497,7 +497,7 @@ static var RUNE_NAMES_FIT := false
 
 
 static func _static_init() -> void:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--runenames="):
 			RUNE_NAMES_FIT = a == "--runenames=1"
 

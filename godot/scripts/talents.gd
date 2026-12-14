@@ -337,8 +337,8 @@ static func _godot_tune() -> void:
 	var W: Dictionary = D.get("warlockTalents", {})
 	# (the damage check, WS_WARLOCK_TUNE="hexChain,blazing": other shares tried)
 	var tune := WARLOCK_TUNE.duplicate()
-	if OS.has_environment("WS_WARLOCK_TUNE"):
-		var t := OS.get_environment("WS_WARLOCK_TUNE").split(",")
+	if preload("res://scripts/test_switches.gd").has_env("WS_WARLOCK_TUNE"):
+		var t := preload("res://scripts/test_switches.gd").env("WS_WARLOCK_TUNE").split(",")
 		tune = {"hexChain": float(t[0]), "blazing": float(t[1])}
 	for k in tune:
 		if W.has(k):

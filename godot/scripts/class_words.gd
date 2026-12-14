@@ -42,7 +42,7 @@ static var bought := {}
 static func on() -> bool:
 	if _on == null:
 		_on = CLASS_WORDS
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--classwords="):
 				_on = a.split("=", true, 1)[1] == "1"
 	return bool(_on)
@@ -109,7 +109,7 @@ static var _as_app = null
 static func free_on() -> bool:
 	if _free == null:
 		_free = FREE_WITHOUT_SHOP
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--freeowners="):
 				_free = a.split("=", true, 1)[1] == "1"
 	return bool(_free)
@@ -119,7 +119,7 @@ static func free_on() -> bool:
 static func app_os() -> String:
 	if _as_app == null:
 		_as_app = OS.get_name() if OS.has_feature("template") else ""
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--asapp="):
 				_as_app = a.split("=", true, 1)[1]
 	return str(_as_app)

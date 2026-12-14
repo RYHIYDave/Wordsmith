@@ -29,7 +29,7 @@ static var _t := {}
 static func on() -> bool:
 	if _on == null:
 		_on = CLASS_MELDS
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--classmelds="):
 				_on = a.split("=", true, 1)[1] == "1"
 	return bool(_on) and ClassWords.on()

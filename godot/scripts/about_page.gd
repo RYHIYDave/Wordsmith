@@ -30,7 +30,7 @@ const HEAD := 9.0
 
 
 static func _static_init() -> void:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--about="):
 			ABOUT_PAGE = a == "--about=1"
 

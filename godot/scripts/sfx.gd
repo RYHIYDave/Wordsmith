@@ -90,7 +90,7 @@ func _ready() -> void:
 static func new_on() -> bool:
 	if _new == null:
 		_new = NEW_SOUNDS
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--newsounds="):
 				_new = a.split("=", true, 1)[1] == "1"
 	return bool(_new)
@@ -100,7 +100,7 @@ static func new_on() -> bool:
 static func spread_on() -> bool:
 	if _spread == null:
 		_spread = SFX_PITCH_SPREAD
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--sfx_pitch_spread="):
 				_spread = a.split("=", true, 1)[1] == "1"
 	return bool(_spread)

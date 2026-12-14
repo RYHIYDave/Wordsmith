@@ -552,13 +552,13 @@ static var _read := false
 
 
 static func _static_init() -> void:
-	if OS.get_environment("WS_BOSS_FEAR") == "1":
+	if preload("res://scripts/test_switches.gd").env("WS_BOSS_FEAR") == "1":
 		BOSS_FEAR = true
-	elif OS.get_environment("WS_BOSS_FEAR") == "0":
+	elif preload("res://scripts/test_switches.gd").env("WS_BOSS_FEAR") == "0":
 		BOSS_FEAR = false
-	for k in OS.get_environment("WS_FEAR_ON").replace(",", " ").split(" ", false):
+	for k in preload("res://scripts/test_switches.gd").env("WS_FEAR_ON").replace(",", " ").split(" ", false):
 		LIVE[k] = true
-	for k in OS.get_environment("WS_FEAR_OFF").replace(",", " ").split(" ", false):
+	for k in preload("res://scripts/test_switches.gd").env("WS_FEAR_OFF").replace(",", " ").split(" ", false):
 		LIVE[k] = false
 
 
@@ -593,8 +593,8 @@ static func table() -> Dictionary:
 ## The run's own numbers, as given (WS_FEAR, then --fear=, the latter last): {"chained.lash.rate": 1.6, ...}.
 static func overrides() -> Dictionary:
 	var out := {}
-	var src: Array = [OS.get_environment("WS_FEAR")]
-	for a in OS.get_cmdline_user_args():
+	var src: Array = [preload("res://scripts/test_switches.gd").env("WS_FEAR")]
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--fear="):
 			src.append(a.split("=", true, 1)[1])
 	for s in src:

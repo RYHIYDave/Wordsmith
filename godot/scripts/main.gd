@@ -3507,7 +3507,7 @@ func _inputs() -> void:
 
 
 func _arg(name: String) -> String:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--%s=" % name):
 			return a.split("=", true, 1)[1]
 	return ""
@@ -5900,6 +5900,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE LINE AT THE TOP, NO FLICKER: check_quest_flicker.gd)
 	if _arg("only") == "questflicker":
 		await preload("res://scripts/check_quest_flicker.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TEST SWITCHES' GATE: check_test_switches.gd)
+	if _arg("only") == "testswitches":
+		await preload("res://scripts/check_test_switches.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ABOUT PAGE: check_about_page.gd)
