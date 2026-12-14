@@ -52,7 +52,9 @@ func run(main, hero, dir: String) -> void:
 	var shot := false
 	for i in 6:
 		await M.go_to("floor19", "down")
-		await _run(1.0)
+		h.walked = 50.0
+		# (the pack kept asleep where it was laid from the first moment)
+		await _sleep_all(1.0)
 		if Q.captain == null:
 			print("CAPTAIN KNIGHT: laying %d: no barracks, no captain" % i)
 			continue
@@ -77,8 +79,10 @@ func run(main, hero, dir: String) -> void:
 				M.sight.see_all()
 			# (the pictures, the hero by him, the pack kept asleep as laid: the knight set back on his post for the first, as it lay
 			# before the mend, then where the mend put it)
-			h.world = M._spot_near(c + Vector2(2.2, 2.2), 1.0, h.world)
-			await _sleep_all(1.0)
+			# (the hero to one side, so that nothing of his covers the captain; no lesson over the names)
+			h.walked = 50.0
+			h.world = M._spot_near(c + Vector2(3.0, 0.0), 1.0, h.world)
+			await _sleep_all(4.0)
 			var m = moved[0][2]
 			var put: Vector2 = m.world
 			m.world = moved[0][0]
@@ -91,7 +95,7 @@ func run(main, hero, dir: String) -> void:
 			await M._snap(dir.path_join("captain_knight_after.png"))
 			var ov: Vector2 = m.get_global_transform_with_canvas().origin
 			var cs: Vector2 = Q._captain_node.get_global_transform_with_canvas().origin
-			_line(m._shows_over() and ov.distance_to(cs) > 20.0, "its bar over its own head, %s on the screen, %.0f px from his feet (shown %s)" % [ov, ov.distance_to(cs), m._shows_over()])
+			_line(m._shows_over() and ov.distance_to(cs) > 20.0, "moved off him on the screen: its place %s, %.0f px from his; its name and bar drawn over it (%s)" % [ov, ov.distance_to(cs), m._shows_over()])
 			# (his voice brought: the barracks knights stand down, the one moved among them)
 			var knights0: int = M._monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.kind == "kknight").size()
 			var asleep: int = M._monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.kind == "kknight" and o.state == "sleep").size()

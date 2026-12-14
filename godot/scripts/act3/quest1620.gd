@@ -365,7 +365,8 @@ func _make_captain() -> void:
 
 
 ## (THE KNIGHT ASLEEP IN HIM, the launch audit's find, 14 Dec 2026: floor19v2's own export lays one of the barracks knights, an elite
-## asleep, on his very post (14.5, 72.5), its body hidden in his and its bar at his feet) Any monster laid within POST_CLEAR of his
+## asleep, on his very post (14.5, 72.5), its body hidden in his, its name and its orange bar over his head as if they were his. The
+## red bar seen at his feet in the audit's pictures was the hero's own life bar, he standing just before him) Any monster laid within POST_CLEAR of his
 ## post set on the nearest floor beside it that its body fits and no other stands on, as it lay, asleep still: moved, not taken
 ## away, for it is one of the knights who stand down at his word. However the floor is come into, as it is laid (enter).
 const POST_CLEAR := 0.75
