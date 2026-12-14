@@ -21,6 +21,12 @@ static var pick := {}
 ## (the laying each floor had last, by place: the next visit to it is another while there is another)
 static var last := {}
 static var _list = null
+## LAYINGS HELD BACK: never dealt to a new visit, but still laid for a saved game that is on one (choose: `kept` first), so that
+## nothing a save keeps lands on another map. floor3v4_n1: its furnace's arena hangs from room 19, the treasure room sealed by a
+## word door (door 8, SWIFT), and the furnace's crank opens the boss's gate (4): with no SWIFT in an attack the Stoker, the crank
+## and the Chained One cannot be reached on that visit (the playthrough audit, 14 Dec 2026; check_seal_reach.gd finds no other).
+## Its files stay, and assets/newfloor/layouts.json is left as the map-maker writes it.
+const HELD_BACK := ["floor3v4_n1"]
 
 
 ## The list: {today's name: [names of its layings, today's first]}.
@@ -57,15 +63,19 @@ static func base_of(name: String) -> String:
 
 
 ## The laying of place `where` (whose files today go by `base`) for a visit by number `seed`: the one kept (a game brought back onto
-## this floor: `kept`, where it is still one of them); else by the number, never the one it had last while there is another.
+## this floor: `kept`, where it is still one of them); else by the number, of those not held back (HELD_BACK), never the one it had
+## last while there is another.
 static func choose(where: String, base: String, seed: int, kept: String = "") -> String:
 	var all := layings(base)
 	if kept != "" and all.has(kept):
 		return kept
-	if all.size() <= 1:
+	# (none held back dealt anew: HELD_BACK)
+	var from: Array = all.filter(func(nm): return not HELD_BACK.has(nm))
+	if from.is_empty():
 		return base
-	var from := all.duplicate()
-	if last.has(where) and from.size() > 1:
+	if from.size() <= 1:
+		return str(from[0])
+	if last.has(where) and from.has(str(last[where])):
 		from.erase(str(last[where]))
 	# (the visit's number mixed, so that the packs' deal and the laying do not go together)
 	var h := hash("newfloor %d %s" % [seed, where]) & 0x7fffffff
