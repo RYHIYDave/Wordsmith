@@ -99,11 +99,22 @@ func _plain() -> void:
 
 
 ## A Cultist of this floor called up far from everything, given `kind` and `words`, its roll fixed at `mid`; out of the monsters'
-## step (so that nothing of the kind's own runs), its pictures hidden.
+## step (so that nothing of the kind's own runs), its pictures hidden. MADE SURE OF: monsters.gd call_up gives nothing for a kind
+## the floor's laying THAT VISIT holds no plain one of (`_plain`: the first wordless one of no rank; the visit's roll may word or rank
+## every Cultist), so failing a Cultist, a plain one of any other kind laid (its kind and words are laid over it below, its blows
+## made plain); a place or a wait changes nothing (call_up looks at neither). None at all: one line WRONG, and null.
 func _stand(kind: String, words: Array = []):
 	var at: Vector2 = M._free_near(h.world + Vector2(0.0, 2.0))
 	var m = M._monsters.call_up("cultist", at, 900, Vector2(1, 0))
 	if m == null:
+		var plain: Array = M._monsters._plain.keys()
+		plain.sort()
+		for k in plain:
+			m = M._monsters.call_up(str(k), at, 900, Vector2(1, 0))
+			if m != null:
+				break
+	if m == null:
+		_line(false, "could not call up a stand-in for %s (no plain monster laid on the floor this visit: monsters.gd call_up)" % kind)
 		return null
 	M._monsters.list.erase(m)
 	m.kind = kind
@@ -215,6 +226,14 @@ func run(main, hero, d: String) -> void:
 	var flesh_was := FearS.live("fleshmancer")
 	FearS.set_live("fleshmancer", false)
 	var flesh = _stand("fleshmancer")
+	if flesh == null:
+		# (none: every line after this wants a stand-in, and call_up reads only what the visit laid, which does not change in the
+		# run, so none would come for them either; rule 3 wants none)
+		FearS.set_live("fleshmancer", flesh_was)
+		_rule3()
+		HeroS.BOSS_HIT_HARDER = was
+		print("BOSSHIT: %d checks, %d wrong %s" % [n, bad.size(), bad])
+		return
 	_ratio("the Fleshmancer's fire stream, a tick of it (perils.gd fm_fire)", 1.0, func() -> void: mark.call(flesh, mid * 0.3, true))
 	_ratio("the Fleshmancer's shard, a mark that strikes once", 7.5, func() -> void: mark.call(flesh, mid))
 	# (the Hollow Stag's and the Drowned Eye's own switches, boss_fear.gd LIVE, ON at his yes (4 Dec 2026): off here, so that
@@ -590,6 +609,8 @@ func _flurry() -> void:
 	for cls in ["mage", "warrior"]:
 		await _trial(cls, 2, false)
 		var hs = _stand("headsman", e.get("words", []))
+		if hs == null:
+			continue
 		for roll in [(lo + hi) / 2.0, hi]:
 			var row: Array = []
 			var fells := false
