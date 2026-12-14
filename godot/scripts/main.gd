@@ -1379,6 +1379,9 @@ func _ready() -> void:
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
+	# (THE WAYPOINT HOME AND A CARRIED PIECE, quest_guard.gd WAYHOME_CARRIED, off till his word: `--wayhome9=1` turns it on for a run)
+	if _arg("wayhome9") != "":
+		preload("res://scripts/quest_guard.gd").WAYHOME_CARRIED = _arg("wayhome9") == "1"
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
@@ -5117,11 +5120,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_boss_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, every laying, the ward-stone quest given or not, a piece lying)
-	if _arg("only") == "way9":
-		await load("res://scripts/check_way9.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
 	if _arg("only") == "payheld":
 		await preload("res://scripts/check_pay_held.gd").new().run(self, hero, dir)
@@ -5586,6 +5584,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
 	if _arg("only") == "questguard":
 		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhome9=0 or 1)
+	if _arg("only") == "way9":
+		await load("res://scripts/check_way9.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SONGBIRD MADE PLAIN, its switch on for the check: check_songbird_signs.gd)

@@ -6,7 +6,7 @@
 ##   NAMED over it in the quests' GREEN with its shaft (the Meldstone in its cyan), its BANNER up at the top, the quest's LINE on the
 ##   left, its MARK on the map; the way out tried (the waypoint home; on 17, 18 and 19 the way on as the floor's boss falls): REFUSED,
 ##   a line saying why, its banner raised again; picked up, the way out tried again: TAKEN. Floor 9: a piece still carried by the
-##   Mist Wolf refuses the way on, but not the waypoint home (fix/waypoint9). Floor 11: a piece where he cannot walk to comes to him as he is refused (no trap).
+##   Mist Wolf refuses too. Floor 11: a piece where he cannot walk to comes to him as he is refused (no trap).
 ##   Pictures of each as it lies and of each refusal; a line a step (QUESTGUARD nn OK or WRONG); the last line QUESTGUARD: N checks,
 ##   M wrong.
 extends RefCounted
@@ -299,12 +299,15 @@ func run(main, hero, out: String) -> void:
 	var wolf = _foe("mistwolf")
 	if wolf != null:
 		_line(_marked(wolf.world, "quest"), "f09: the Mist Wolf's piece marked on the map where he is")
-	# (THE WAYPOINT HOME AND A CARRIED PIECE, fix/waypoint9: a piece still carried by a foe holds no waypoint home; the way on it
-	# still holds. Asked of the guard as each asks it, so that he stays on the floor for what follows)
-	var home_refused: bool = G.refuse(true)
-	var on_refused: bool = G.refuse()
-	_line(not home_refused and on_refused and G.last_line.ends_with("still carries a WARD-STONE PIECE."),
-		"f09_carried: the waypoint home not held by a piece still carried (%s); the way on held: '%s'" % ["held" if home_refused else "not held", G.last_line])
+	# (THE WAYPOINT HOME AND A CARRIED PIECE, quest_guard.gd WAYHOME_CARRIED: on, a piece still carried holds no waypoint home, but
+	# the way on it still holds; asked of the guard as each asks it, so that he stays on the floor for what follows)
+	if G.WAYHOME_CARRIED:
+		var home_refused: bool = G.refuse(true)
+		var on_refused: bool = G.refuse()
+		_line(not home_refused and on_refused and G.last_line.ends_with("still carries a WARD-STONE PIECE."),
+			"f09_carried: (WAYHOME_CARRIED on) the waypoint home not held by a piece still carried (%s); the way on held: '%s'" % ["held" if home_refused else "not held", G.last_line])
+	else:
+		await _waypoint("f09_carried", true, "", "THE WARD-STONE")
 	var first := true
 	for kind in ["mistwolf", "warchief", "stag"]:
 		var f = _foe(kind)
