@@ -5883,6 +5883,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (ANDROID TABLETS AND FOLDING PHONES: check_android_tablet.gd)
+	if _arg("only") == "androidtablet":
+		await preload("res://scripts/check_android_tablet.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE ABOUT PAGE: check_about_page.gd)
 	if _arg("only") == "aboutpage":
 		await preload("res://scripts/check_about_page.gd").new().run(self, hero, dir)
