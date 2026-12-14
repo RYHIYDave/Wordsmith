@@ -197,10 +197,12 @@ func run(main, hero, d: String) -> void:
 	var mark := func(src, dmg: float, tick := false) -> void:
 		P._hurt({"src": src, "by": src.blow(), "x": h.world.x + 0.5, "y": h.world.y}, dmg, Vector2.INF, "", tick)
 
-	# (1) THE SWITCH OFF: the Unfinished's slam takes what it takes today. HIS WORDS PINNED PLAIN for (1) and (2): he rolls new
+	# (1) THE SWITCH OFF: the Unfinished's slam takes what it takes today. HIS WORDS PINNED PLAIN from here to the end of (3) (every
+	# line that strikes with him: the slam, his rockslide's boulder, the slam that breaks her Barrier; put back after): he rolls new
 	# words each visit (main.gd BOSS_WORDS_EACH_VISIT, on since 4 Dec 2026), and with Flame, Frost or Lightning his slam strikes
 	# with it, her resistance cutting it in place of her armour (monster.gd element), and with Precise half her armour is ignored
-	# (hero.gd _hurt_by); his roll (Power's weight in it, if he rolled it) as it is
+	# (hero.gd _hurt_by); with Poison she is left poisoned, and every harm restarts her Barrier's wait (hero.gd _through_barrier),
+	# the game as meant, so that (3) went wrong with it; his roll (Power's weight in it, if he rolled it) as it is
 	var rolled: Array = boss.words.duplicate()
 	boss.words = []
 	var slam := func() -> void: boss.harm_hero(h, mid)
@@ -212,7 +214,6 @@ func run(main, hero, d: String) -> void:
 	# (2) THE SWITCH ON: x4.5, held to THE CAP (rule 3a: no more than three fifths of her whole, unless it was more today: hero.gd
 	# BOSS_HIT_CAP), as `_ratio` holds every other line
 	var on := _one(true, slam)
-	boss.words = rolled
 	var on_want: float = minf(float(off["took"]) * 4.5, maxf(float(off["took"]), HeroS.BOSS_HIT_CAP * (h.max_barrier + h.max_life)))
 	_line(absf(float(on["took"]) - on_want) <= 2.8 and float(on["bar"]) >= h.max_barrier - 0.5 and float(on["life"]) > 0.0,
 		"on: the slam x4.5 held to the cap, %d (today %d; %d asked): all her Barrier (%d) and %d of her life" % [on["took"], off["took"], on_want, on["bar"], on["life"]])
@@ -227,6 +228,7 @@ func run(main, hero, d: String) -> void:
 	FearS.set_live("fleshmancer", false)
 	var flesh = _stand("fleshmancer")
 	if flesh == null:
+		boss.words = rolled
 		# (none: every line after this wants a stand-in, and call_up reads only what the visit laid, which does not change in the
 		# run, so none would come for them either; rule 3 wants none)
 		FearS.set_live("fleshmancer", flesh_was)
@@ -463,6 +465,7 @@ func run(main, hero, d: String) -> void:
 		var wait: float = h.uniques.barrier_wait(HeroS.BARRIER_WAIT) if qg else HeroS.BARRIER_WAIT
 		_line(broke and absf(first - wait) <= 0.1 and absf(full - (wait + 2.0)) <= 0.15,
 			"on%s: the slam breaks her Barrier; it begins to fill %.2f s after (%.1f asked), full %.2f s after (%.1f)" % [" with Quickglass" if qg else "", first, wait, full, wait + 2.0])
+	boss.words = rolled
 
 	# (3b) BOSS_FEAR (boss_fear.gd; BOSS_HIT_HARDER off): a stand-in of kind `chained` strikes the FEAR table's "hit" (x1.35);
 	# a second blow of his 1 s later as today (the breath); a third 2.6 s after the first x1.25 again; BOSS_FEAR off, x1.0
