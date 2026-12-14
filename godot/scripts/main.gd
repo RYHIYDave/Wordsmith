@@ -775,6 +775,9 @@ var key_gate = null
 var furnace: Furnace
 ## (what the fight shows of a blow and of a word: fx.gd; a place's own)
 var fx: Fx
+## (IN SIGHT, in_sight.gd: null while it is off)
+var in_sight = null
+const InSight := preload("res://scripts/in_sight.gd")
 ## (the ground his moves leave: wakes.gd; a place's own)
 var wakes: Wakes
 ## (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the quest line, what lies of it, the quest marks, floor 10's pillars: act1/quest610.gd,
@@ -1228,6 +1231,8 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (IN SIGHT, in_sight.gd: its two switches, read before any place is laid)
+	InSight.read_args()
 	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
@@ -2435,6 +2440,16 @@ func _build(where: String, arrive: String) -> void:
 	shadows.monsters = monsters
 	_place.add_child(shadows)
 	_place.move_child(shadows, fx.get_index() + 1)
+	# (IN SIGHT, in_sight.gd: the hero and every warning kept in sight under the figures and the hero's blows; off unless
+	# `--herosight=1/2` or `--warnsight=1/2`, until he has seen it)
+	in_sight = null
+	if InSight.on():
+		in_sight = InSight.new()
+		in_sight.hero = hero
+		in_sight.monsters = monsters
+		in_sight.fx = fx
+		in_sight.perils = perils
+		_place.add_child(in_sight)
 	if not is_home(where):
 		# (ENDLESS MODE: an endless level's monsters as strong as its level: endless_strength)
 		# (the arena's boss was made for Endless 1, at its depth: monsters.json `power`)
@@ -5693,6 +5708,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
 	if _arg("only") == "warriortown":
 		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
+		get_tree().quit()
+		return
+	# (IN SIGHT, in_sight.gd: the hero and the warnings under the figures, before and after: --only=insight --part=queen|small|cost)
+	if _arg("only") == "insight":
+		await preload("res://scripts/check_in_sight.gd").new().run(self, hero, dir, _arg("part"), _arg("kind"))
 		get_tree().quit()
 		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
