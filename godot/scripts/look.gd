@@ -2099,7 +2099,9 @@ func dark2() -> Dictionary:
 ## look: what of the place is hidden and what is drawn in its stead, frame by frame). Nothing where the look has none of it.
 ## (THE SHAFT'S RIM, rim.gd) What stands with its anchor at `p` (game pixels, the look's own measure: x = (wx - wy) * 16, y = (wx + wy)
 ## * 8), hidden: what the Godot side draws in its place as it changes (the record stone, the trophies wall). How many.
-func hide_stands_at(p: Vector2, tol := 0.75) -> int:
+## `for_good`: marked hidden too, so that the fog lifting off its tile does not show it again (reveal: the knight-captain's
+## recorded picture at his post, act3/quest1620.gd CAPTAIN_CYAN).
+func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 	var n := 0
 	var items: Array = data.get("items", [])
 	for si in mini(items.size(), _s_node.size()):
@@ -2108,6 +2110,8 @@ func hide_stands_at(p: Vector2, tol := 0.75) -> int:
 			continue
 		if Vector2(float(it["x"]), float(it["y"])).distance_to(p) <= tol:
 			_s_node[si].visible = false
+			if for_good:
+				_s_node[si].set_meta("hid", true)
 			n += 1
 	return n
 

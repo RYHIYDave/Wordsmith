@@ -1157,6 +1157,49 @@ func _scatter(at: Vector2) -> Vector2:
 	return _off_pits(at, at)
 
 
+## (monster.gd BOSS_DEATHS, off till his yes) What a boss dropped as he fell, from `from` on in the drops: `how` 1, held back unseen
+## and not to be taken till `wait` (his death's length) has gone by; 2, laid clear of his body, round it, RING tiles out and more;
+## 3, both: laid round him, unseen till his death has played; his gold and orbs laid round him too but free at once, as today.
+## (The Warped Wordsmith's death is a move played before he falls, his `wait` 0: for him 3 is 2.)
+const RING := 1.7
+
+
+func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
+	var mine: Array = []
+	for i in range(from, _drops.size()):
+		if str(_drops[i]["kind"]) != "stone":
+			mine.append(_drops[i])
+	if how == 1 or how == 3:
+		for d in mine:
+			# (3: only what has a name or a word on it held; gold and orbs laid in the ring and free at once, flying to him as today,
+			# so that one who leaves as the boss falls keeps what today's game would have given him)
+			if how == 3 and (str(d["kind"]) == "gold" or str(d["kind"]) == "orb"):
+				continue
+			d["held"] = true
+			d["age"] = float(d["age"]) - wait
+			d["node"].visible = false
+		if how == 1:
+			return
+	# (round him, evenly, each on floor, a little further out when the place is taken)
+	var a0 := randf() * TAU
+	for k in mine.size():
+		var d: Dictionary = mine[k]
+		var put = null
+		# (its own place on the ring first; where that is wall, the next places round it, a sixteenth of a turn at a time)
+		for j in 16:
+			var ang := a0 + k * TAU / maxf(1.0, mine.size()) + (j / 2 + 1) * TAU / 16.0 * (1 if j % 2 == 0 else -1) * (0 if j == 0 else 1)
+			for r in [RING, RING + 0.5, RING + 1.0, RING + 1.6]:
+				var p: Vector2 = at + Vector2.from_angle(ang) * float(r)
+				if map != null and map.walkable(floori(p.x), floori(p.y)) and not map.in_wall(p.x, p.y):
+					put = p
+					break
+			if put != null:
+				break
+		if put != null:
+			d["at"] = put
+			d["node"].position = Iso.to_screen(put.x, put.y)
+
+
 ## (game.ts addDrop, PITS) Where a thing dropped at `p` (fallen at `at`) lies: where it is, on a floor with no pits or ledges;
 ## else, off floor, where it fell if that is floor, else the nearest floor.
 func _off_pits(p: Vector2, at: Vector2) -> Vector2:
@@ -1708,10 +1751,14 @@ func _process(dt: float) -> void:
 	var picked := ""
 	for d in _drops:
 		d["age"] += dt
+		# (BOSS_DEATHS 1: a boss's drop held back, shown once his death has played)
+		if d.has("held") and float(d["age"]) >= 0.0:
+			d.erase("held")
+			d["node"].visible = true
 		var take := false
 		var dist: float = d["at"].distance_to(hero.world)
-		if d["kind"] == "word":
-			# (a word on the floor lights the room round it: render.ts, the dark's own spot)
+		if d["kind"] == "word" and not d.has("held"):
+			# (a word on the floor lights the room round it: render.ts, the dark's own spot; not while it is held back, BOSS_DEATHS)
 			if main != null and main.look != null:
 				main.look.spot(Iso.to_screen(d["at"].x, d["at"].y) / 2.0 + Vector2(0, -10), 40.0, 0.85)
 		if d["kind"] == "stone":

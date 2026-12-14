@@ -1230,6 +1230,17 @@ func _say_not_imported() -> void:
 func _ready() -> void:
 	# (THE FRAME CAP, off: a phone held to FRAME_CAP frames a second: frame_cap.gd)
 	preload("res://scripts/frame_cap.gd").apply(self)
+	# (THE CRESTS THAT READ, monster.gd CREST_FEW, on at 2: `--crestfew=0` for today's way, `1` or `3` for the others)
+	if _arg("crestfew") != "":
+		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
+	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))
+	if _arg("bossdeaths") != "":
+		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
+	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN: `--captaincyan=1` for its pictures)
+	if _arg("captaincyan") == "1":
+		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = true
+	elif _arg("captaincyan") == "0":
+		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = false
 	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
@@ -5658,6 +5669,21 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)
+	if _arg("only") == "crests":
+		await preload("res://scripts/check_crests.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BOSSES' DEATHS SEEN WHOLE: --only=bossdeaths --bossdeaths=0|1|2, check_boss_deaths.gd)
+	if _arg("only") == "bossdeaths":
+		await preload("res://scripts/check_boss_deaths.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN: --only=captaincyan --captaincyan=0|1, check_captain_cyan.gd)
+	if _arg("only") == "captaincyan":
+		await preload("res://scripts/check_captain_cyan.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ROYAL CARDS AND THE QUEST LINE OF FLOORS 16 TO 20: check_quest1620.gd)

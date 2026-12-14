@@ -45,6 +45,20 @@ const WAIT := 0.4
 ## 09:14 his clock: “Yes, put it in (Recommended)”).
 ## `--only=songbirdsigns` proves it (check_songbird_signs.gd).
 const SONGBIRD_SIGNS := true
+## THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN (the launch audit's find, 14 Dec 2026; OFF till his yes to its pictures: --captaincyan=1):
+## he wears the King's knights' own pictures, their enemy's pink edge with them; his standing rule, what glows on a friend is cyan.
+## His edge drawn in the friends' edge (the companions' sheets', 35, 209, 225 at the same 110 of 255) by a small shader on his
+## sprite alone: no picture of his own, the knights his enemies untouched.
+static var CAPTAIN_CYAN := false
+const _EDGE_SWAP := "shader_type canvas_item;
+const vec3 PINK = vec3(255.0, 79.0, 139.0) / 255.0;
+const vec3 CYAN = vec3(35.0, 209.0, 225.0) / 255.0;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	if (abs(c.a - 110.0 / 255.0) < 0.01 && distance(c.rgb, PINK) < 0.02) {
+		COLOR.rgb = CYAN;
+	}
+}"
 static var signs_now := false
 ## (a check's own: off whatever the switch, to see it off)
 static var signs_off := false
@@ -350,6 +364,7 @@ func _make_captain() -> void:
 	if art == null:
 		return
 	_captain_node = _Captain.new()
+	_captain_node.cyan = CAPTAIN_CYAN
 	_captain_node.art = art
 	_captain_node.q = self
 	_captain_node.position = Iso.to_screen(captain.x, captain.y)
@@ -663,16 +678,32 @@ class _Thing extends Node2D:
 class _Captain extends Node2D:
 	var q
 	var art
+	var cyan := false
+	var _hid := false
 	var _t := 0.0
 	var _s: Sprite2D
 
 	func _ready() -> void:
 		_s = Sprite2D.new()
 		_s.centered = false
+		if cyan:
+			var sh := Shader.new()
+			sh.code = _EDGE_SWAP
+			var mat := ShaderMaterial.new()
+			mat.shader = sh
+			_s.material = mat
 		add_child(_s)
 
 	func _process(dt: float) -> void:
 		_t += dt
+		# (CAPTAIN_CYAN: the floor's recorded look has him drawn at his post already, the knights' pink edge and a knight's bar
+		# under him; hidden once the look is laid, so that only he, in the friends' edge, stands there)
+		if cyan and not _hid:
+			var L = q.main.look
+			# (looked for again each frame till the look has laid it, for ten seconds at most)
+			if L != null and L.has_method("hide_stands_at"):
+				_hid = L.hide_stands_at(Vector2((q.captain.x - q.captain.y) * 16.0, (q.captain.x + q.captain.y) * 8.0), 0.75, true) > 0
+			_hid = _hid or _t > 10.0
 		var h = q.main.hero
 		var d: Vector2 = h.world - q.captain if h != null else Vector2(1, 0)
 		if d.length() < 1e-6:
