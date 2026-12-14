@@ -309,8 +309,8 @@ func refuse(home := false) -> bool:
 # --- A FOUND PIECE COMES WITH HIM (PIECES_COME, where WAYHOME_OPEN is on) ---
 ## ON at his pick. Asked by pop-up, 13 Dec 2026, at 23:54 Eastern, whether a quest piece he has already found should come with him
 ## when he takes the waypoint to town, his pick: “Yes, it comes with me (Recommended)”. `--piecescome=0` sets it off for a run.
-## His words of 10 Dec 2026: “Make sure they don’t miss the quest item. … Don’t let them leave the level
-## without getting the quest piece”: he leaves, and the piece leaves with him.
+## His words of 10 Dec 2026: “Make sure they don’t miss the quest item.  It needs a label, the correct color, a quest banner.  Don’t
+## let them leave the level without getting the quest piece”: he leaves, and the piece leaves with him.
 ##   AT THE WAYPOINT HOME (waypoint.gd warp, come_with_him): every quest piece LYING on the floor that he has FOUND comes to him and
 ##     is his before he goes. FOUND: it was not lying as the visit began (it came into the world by his own doing: its foe felled,
 ##     its stronghold or the Bells won), or he has seen it lying (within SIGHT, in his sight: as its banner is raised, or would be

@@ -1900,7 +1900,7 @@ func fit_screen() -> void:
 	# (1920 by 1009 under a title bar and the taskbar) drew it at half the size in the middle of the window, and on a smaller screen
 	# (1366 by 705) bigger than the window, cut off; his “the screen size still doesnt fit”, 28 Nov 2026)
 	var k: int = maxi(1, s / 2)
-	# (ANDROID'S SCREEN FITTED, off: android_fit.gd)
+	# (ANDROID'S SCREEN FITTED, on at his pick of 13 Dec 2026: android_fit.gd)
 	k = preload("res://scripts/android_fit.gd").scale(self, k, dw, dh)
 	var w: int = floori(dw / (2.0 * k)) * 2
 	var h: int = floori(dh / (2.0 * k)) * 2
@@ -1926,7 +1926,7 @@ func safe_insets() -> Dictionary:
 		var safe: Rect2i = DisplayServer.get_display_safe_area()
 		if safe.size.x > 0 and safe.size.y > 0:
 			cut = [safe.position.x, safe.position.y, win.x - safe.end.x, win.y - safe.end.y]
-	# (ANDROID'S SCREEN FITTED, off: both sides kept clear of the camera and the rounded corners: android_fit.gd)
+	# (ANDROID'S SCREEN FITTED, on at his pick of 13 Dec 2026: both sides kept clear of the camera and the rounded corners: android_fit.gd)
 	cut = preload("res://scripts/android_fit.gd").cut(self, cut, win)
 	# (screen pixels to game pixels: the view is content_scale_size picture pixels across, two to a game pixel)
 	var k: float = float(get_tree().root.content_scale_size.x) / float(win.x) / 2.0
