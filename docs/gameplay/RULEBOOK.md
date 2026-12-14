@@ -462,15 +462,15 @@ take quests.
   over. This holds for every quest, now and later. Your words, 13 Oct 2026, 14:25: “I’d like the
   quest turn ins to be triggered by interacting with the npcs not just when you walk by.” Asked
   whether it is the rule for every quest, by 14:35: “Yes, add it (Recommended)”.
-- **The waypoint to town never refuses.** From every floor that has one it takes the hero to town
-  and back, whatever quest is under way, and nothing at it is ever held, dimmed or said to be held.
-  A quest piece that is not yet his keeps the ways on shut (your words, 10 Dec 2026: “Make sure they
+- **The waypoint to town never refuses.** From every floor that has one it takes the hero to town,
+  whatever quest is under way, and nothing at it is ever held, dimmed or said to be held. A quest
+  piece that is not yet his keeps the ways on shut (your words, 10 Dec 2026: “Make sure they
   don’t miss the quest item.  It needs a label, the correct color, a quest banner.  Don’t let them
-  leave the level without getting the quest piece”), never the way home: the piece is there again
-  when he comes back, and town is no way round the stairs. Your words, 13 Dec 2026, asked whether
-  the waypoint's button should go dim and read “held by the quest”, by 21:36: “No you should always
-  be able to go to town”; and typed after, by 22:18: “Waypoint held to quest or whatever shouldn't
-  ever come up”. Asked whether to write it in here, by 21:40: “Yes, add it (Recommended)”.
+  leave the level without getting the quest piece”), never the way home. Your words, 13 Dec 2026:
+  as the question was up whether the waypoint's button should go dim and read “held by the quest”,
+  typed at 21:32: “Waypoint held to quest or whatever shouldn't ever come up”; and your answer to
+  it, at 21:35: “No you should always be able to go to town”. Asked whether to write it in here,
+  at 21:40: “Yes, add it (Recommended)”.
 - **What quests give** is still open. Talent points come with levels, not from quests.
 
 ## The shop, and what money never buys
