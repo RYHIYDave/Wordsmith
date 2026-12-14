@@ -40,7 +40,8 @@ var _title_d := {}
 ## buses, and the options' MUSIC slider (the Music bus) is not touched. It cannot stay down: the dip is held only until the end of
 ## the longest line begun (by its length, on the clock the music runs on, paused or not), whatever becomes of the line.
 ## THE SWITCH, MUSIC_DIP: OFF until he has heard it (`--musicdip=1` or 0 for a run); off, the music is exactly as before.
-static var MUSIC_DIP := false
+## (ON at his pick, 13 Dec 2026, by pop-up, of the three ways in the clip: “2 beeps: dip the music (Recommended)”)
+static var MUSIC_DIP := true
 static var _dip_on = null
 const DIP := {"db": -6.0, "fall": 0.05, "rise": 0.4}
 ## (now: the dip in dB, 0 to DIP.db; the clock; when the last line begun ends)
