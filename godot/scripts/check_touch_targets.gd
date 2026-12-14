@@ -28,6 +28,43 @@ func _frames(k: int) -> void:
 		await M.get_tree().process_frame
 
 
+## (a phone's points to a game pixel for a screen this size, assumed: an iPhone's 2 or 3 screen pixels a point by its size, an
+## Android phone's short side over about 400 dp) -> [ratio, what was assumed, ratio]
+func _phone_ratio() -> Array:
+	var win: Vector2i = DisplayServer.window_get_size()
+	var view: Vector2 = M.get_viewport().get_visible_rect().size
+	var px_gp: float = float(win.x) / maxf(1.0, view.x) * 2.0
+	var iphone := {Vector2i(1334, 750): 2.0, Vector2i(1792, 828): 2.0, Vector2i(2532, 1170): 3.0, Vector2i(2556, 1179): 3.0, Vector2i(2778, 1284): 3.0, Vector2i(2796, 1290): 3.0, Vector2i(2436, 1125): 3.0, Vector2i(2688, 1242): 3.0}
+	var px_pt: float
+	var what: String
+	if iphone.has(win):
+		px_pt = iphone[win]
+		what = "an iPhone at %dx" % int(px_pt)
+	else:
+		px_pt = float(mini(win.x, win.y)) / 400.0
+		what = "an Android phone, its short side about 400 dp"
+	var r: float = px_gp / px_pt
+	return [r, what, r]
+
+
+## Whether a button (picture pixels) is under 44 points either way at this run's ratio; its size in points.
+func _small(r: Rect2) -> bool:
+	return r.size.x / 2.0 * pt < 44.0 or r.size.y / 2.0 * pt < 44.0
+
+
+func _pts(r: Rect2) -> String:
+	return "%.0f x %.0f pt" % [r.size.x / 2.0 * pt, r.size.y / 2.0 * pt]
+
+
+## A point just outside a button, on a free side, on no button: where a touch presses nothing with the switch off.
+func _outside_point(r: Rect2) -> Vector2:
+	var T: Array = TG.targets(M)
+	for c in [Vector2(r.get_center().x, r.position.y - 4.0), Vector2(r.get_center().x, r.end.y + 4.0), Vector2(r.position.x - 4.0, r.get_center().y), Vector2(r.end.x + 4.0, r.get_center().y)]:
+		if _hit(T, c) < 0 and c.x >= 0.0 and c.y >= 0.0:
+			return c
+	return Vector2(-1, -1)
+
+
 func _hit(T: Array, p: Vector2) -> int:
 	for i in T.size():
 		if (T[i][0] as Rect2).has_point(p):
@@ -89,7 +126,11 @@ func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
 	pt = TG.points_per_game_px(M)
-	print("TOUCHGROW view %s game px, %.3f pt a game px, switch %s" % [M.get_viewport().get_visible_rect().size / 2.0, pt, TG.on(M)])
+	var from := "given (--ptgp)" if M._arg("ptgp") != "" else ("the phone's own" if OS.has_feature("mobile") else "this computer's: a point taken as a pixel, which no phone has")
+	var also := ""
+	if M._arg("ptgp") == "" and not OS.has_feature("mobile"):
+		also = "; a phone of this size would be about %.2f (assumed: %s): run with --ptgp=%.2f to see it" % _phone_ratio()
+	print("TOUCHGROW view %s game px, %.3f pt a game px, %s%s; switch %s" % [M.get_viewport().get_visible_rect().size / 2.0, pt, from, also, TG.on(M)])
 	M._touch.on = true
 	M.go_to("floor1", "start")
 	await M._wait(2.0)
@@ -225,7 +266,10 @@ func _trembles() -> void:
 	opened = mini.open
 	mini.show_panel("")
 	await _frames(4)
-	_line(opened == "pause", "in play, a finger in the gap between the small map and the pause button (%s): the pause panel ('%s')" % [gap, opened])
+	if _small(pause_r):
+		_line(opened == "pause", "in play, a finger in the gap between the small map and the pause button (%s): the pause panel ('%s')" % [gap, opened])
+	else:
+		_line(opened == "", "in play, the pause button not small here (%s): not grown; a finger in the gap under the small map (%s) presses nothing ('%s')" % [_pts(pause_r), gap, opened])
 	var hud = M._hud
 	var ib: Vector2 = (hud._inv_button.get_center() * 2.0) + hud.global_position
 	await _finger(ib, tremble)
@@ -239,7 +283,8 @@ func _trembles() -> void:
 	mini.show_panel("pause")
 	await _frames(4)
 	var row := _rect_of("swipehold")
-	var gp := _grown_point(row)
+	var row_small := _small(row)
+	var gp := _grown_point(row) if row_small else _outside_point(row)
 	var SH = load("res://scripts/swipe_hold.gd")
 	var was: bool = SH.on
 	await _finger(gp, tremble)
@@ -247,7 +292,10 @@ func _trembles() -> void:
 	was = SH.on
 	await _finger(row.get_center(), tremble)
 	var by_inside: bool = SH.on != was
-	_line(gp.x >= 0.0 and by_grown and by_inside and mini.open == "pause", "a trembling finger on the pause panel's top row: from its grown margin %s it presses it (%s), as from inside (%s); the panel still up" % [gp, by_grown, by_inside])
+	if row_small:
+		_line(gp.x >= 0.0 and by_grown and by_inside and mini.open == "pause", "a trembling finger on the pause panel's top row: from its grown margin %s it presses it (%s), as from inside (%s); the panel still up" % [gp, by_grown, by_inside])
+	else:
+		_line(gp.x >= 0.0 and not by_grown and by_inside and mini.open == "pause", "the pause panel's top row not small here (%s): not grown; a trembling finger just outside it %s presses nothing (%s), from inside it presses it (%s)" % [_pts(row), gp, by_grown, by_inside])
 	mini.show_panel("")
 	await _frames(4)
 	# A TALENT STONE
@@ -259,17 +307,27 @@ func _trembles() -> void:
 	var stone := Rect2()
 	var sid := ""
 	for t in TG.targets(M):
-		if str(t[1]).begins_with("stone:") and _grown_point(t[0]).x >= 0.0:
+		if str(t[1]).begins_with("stone:") and _small(t[0]) and _grown_point(t[0]).x >= 0.0:
 			stone = t[0]
 			sid = str(t[1]).trim_prefix("stone:")
 			break
+	var stone_small := sid != ""
+	if not stone_small:
+		for t in TG.targets(M):
+			if str(t[1]).begins_with("stone:") and _outside_point(t[0]).x >= 0.0:
+				stone = t[0]
+				sid = str(t[1]).trim_prefix("stone:")
+				break
 	inv._tal.sel = ""
-	await _finger(_grown_point(stone), tremble)
+	await _finger(_grown_point(stone) if stone_small else _outside_point(stone), tremble)
 	var s1: String = inv._tal.sel
 	inv._tal.sel = ""
 	await _finger(stone.get_center(), tremble)
 	var s2: String = inv._tal.sel
-	_line(sid != "" and s1 == sid and s2 == sid and inv._drag.is_empty(), "a trembling finger by a talent stone (%s): from its grown margin it picks it ('%s'), as from inside ('%s'); nothing dragged" % [sid, s1, s2])
+	if stone_small:
+		_line(sid != "" and s1 == sid and s2 == sid and inv._drag.is_empty(), "a trembling finger by a talent stone (%s): from its grown margin it picks it ('%s'), as from inside ('%s'); nothing dragged" % [sid, s1, s2])
+	else:
+		_line(sid != "" and s1 == "" and s2 == sid and inv._drag.is_empty(), "talent stones not small here (%s, %s): not grown; a trembling finger just outside it picks nothing ('%s'), from inside it picks it ('%s')" % [sid, _pts(stone), s1, s2])
 	inv._page = "gear"
 	inv.queue_redraw()
 	await M._wait(0.3)
@@ -321,12 +379,16 @@ func _trembles() -> void:
 	inv.open_wordsmith()
 	await M._wait(0.4)
 	var tab := _rect_of("ws_tab")
-	var tg := _grown_point(tab)
+	var tab_small := _small(tab)
+	var tg := _grown_point(tab) if tab_small else _outside_point(tab)
 	var w0: String = inv.wsmith
 	await _finger(tg, tremble)
 	var w1: String = inv.wsmith
 	await _finger(tab.get_center(), tremble)
 	var w2: String = inv.wsmith
-	_line(tg.x >= 0.0 and w1 != w0 and w2 != w1, "a trembling finger by the MELD tab: from its grown margin %s it turns the page (%s to %s), as from inside (back to %s)" % [tg, w0, w1, w2])
+	if tab_small:
+		_line(tg.x >= 0.0 and w1 != w0 and w2 != w1, "a trembling finger by the MELD tab: from its grown margin %s it turns the page (%s to %s), as from inside (back to %s)" % [tg, w0, w1, w2])
+	else:
+		_line(tg.x >= 0.0 and w1 == w0 and w2 != w1, "the MELD tab not small here (%s): not grown; a trembling finger just outside it %s leaves the page (%s), from inside it turns it (%s)" % [_pts(tab), tg, w1, w2])
 	inv.toggle()
 	await _frames(4)
