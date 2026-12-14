@@ -1,0 +1,225 @@
+From e41c6d3764d44ff1b7d48adea8993d653513cdf4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 09:32:23 +0000
+Subject: [PATCH] Floor 10's walkway mouths: he is no longer held where a
+ walkway runs onto an island
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+His words, 11 Dec 2026: “Fix the walkways in level 10.  Too janky and too narrow, hard to navigate.  And they look bad.”
+Two causes, both in the collision, none in a prop:
+- a tile made walkway kept the step grid of the water it was, so the step between it and the island tile beside it was refused
+  (floor_map.gd may_overlap); lay() now opens the step between every walkway tile and each walkable tile beside it of the same height;
+- the island's old slanting half tiles beside a walkway caught his body's edge just past the walkway's curve; there his edge may now
+  lie up to his own width past it, his middle still on the ground (Ways._mouth_edge).
+Nothing drawn moves. The check: --only=f10mouths (check_f10_mouths.gd), every walkway's two ends on the four layings, five push
+angles, and the launch audit's two places: before 1330 checks, 55 wrong; after 1330 checks, 2 wrong (urn #56 on the island at
+(154, 67) beside walkway 25's last end, pushed at -15 degrees: a breakable prop, left as it is).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+---
+ godot/scripts/act1/f10_walkways.gd |  39 +++++++++-
+ godot/scripts/check_f10_mouths.gd  | 112 +++++++++++++++++++++++++++++
+ godot/scripts/main.gd              |   5 ++
+ 3 files changed, 155 insertions(+), 1 deletion(-)
+ create mode 100644 godot/scripts/check_f10_mouths.gd
+
+diff --git a/godot/scripts/act1/f10_walkways.gd b/godot/scripts/act1/f10_walkways.gd
+index d30c356c..cd20435a 100644
+--- a/godot/scripts/act1/f10_walkways.gd
++++ b/godot/scripts/act1/f10_walkways.gd
+@@ -149,10 +149,27 @@ class Ways extends RefCounted:
+ 			return true
+ 		for k in 12:
+ 			var a := TAU * k / 12.0
+-			if not ground_at(c + Vector2(cos(a), sin(a)) * r):
++			var q := c + Vector2(cos(a), sin(a)) * r
++			if not ground_at(q) and not _mouth_edge(q, r):
+ 				return false
+ 		return true
+ 
++	## THE MOUTHS (his words, 11 Dec 2026: “Too janky and too narrow, hard to navigate”): where a walkway runs onto an island, the
++	## island's old slanting half tiles beside it (a tile the walkway touches that was floor cut corner to corner) no longer catch his
++	## body's edge just past the walkway's own: there his edge may lie up to his own width past it, his middle still on the ground.
++	## (A collision mend only: nothing drawn moves.)
++	func _mouth_edge(p: Vector2, r: float) -> bool:
++		var i := floori(p.y) * map.w + floori(p.x)
++		if i < 0 or i >= wt.size() or wt[i] == 0 or boards.has(i) or not was.has(i):
++			return false
++		var o: Array = was[i]
++		if int(o[0]) != FloorMap.FLOOR or int(o[1]) == 0:
++			return false
++		for k in of_tile.get(i, []):
++			if on_walk(k, p, -r):
++				return true
++		return false
++
+ 	## HIS STEP ALONG IT: where a step `step` from `from` ended at `now`, cut short by the walkway's edge, taken on along the walkway
+ 	## instead (bent a little in from the edge), if that goes further; else `now`.
+ 	func guide(from: Vector2, now: Vector2, step: Vector2, r: float) -> Vector2:
+@@ -234,6 +251,26 @@ static func lay(map: FloorMap, dir: String):
+ 			p["solid"] = false
+ 			map.walk[int(p["ty"]) * map.w + int(p["tx"])] = 1
+ 			W.smashed.append(int(p["i"]))
++	# (THE MOUTHS: a tile made walkway keeps the step grid of the water it was, so that the step from the island onto it, or along it,
++	# was refused at some mouths (floor_map.gd may_overlap); opened now between a walkway's tile and each walkable tile beside it of
++	# the same height, both ways. A collision mend only.)
++	if not map.step.is_empty():
++		var bits := [[1, 0, 1, 2], [-1, 0, 2, 1], [0, 1, 4, 8], [0, -1, 8, 4]]
++		for i in map.w * map.h:
++			if W.wt[i] == 0 or map.walk[i] == 0:
++				continue
++			var tx := i % map.w
++			var ty := i / map.w
++			for b in bits:
++				var nx: int = tx + int(b[0])
++				var ny: int = ty + int(b[1])
++				if nx < 0 or ny < 0 or nx >= map.w or ny >= map.h:
++					continue
++				var j: int = ny * map.w + nx
++				if map.walk[j] == 0 or (not map.height.is_empty() and map.height[j] != map.height[i]):
++					continue
++				map.step[i] = map.step[i] | int(b[2])
++				map.step[j] = map.step[j] | int(b[3])
+ 	# (the flow: every walkable tile but those of the walkway whose middles lie near its edge)
+ 	map.nav = PackedByteArray()
+ 	map.nav.resize(map.w * map.h)
+diff --git a/godot/scripts/check_f10_mouths.gd b/godot/scripts/check_f10_mouths.gd
+new file mode 100644
+index 00000000..4b50cacf
+--- /dev/null
++++ b/godot/scripts/check_f10_mouths.gd
+@@ -0,0 +1,112 @@
++## FLOOR 10'S WALKWAY MOUTHS, CHECKED (`--only=f10mouths --shots=<dir>`; act1/f10_walkways.gd). His words, 11 Dec 2026, 07:02: “Fix
++## the walkways in level 10.  Too janky and too narrow, hard to navigate.  And they look bad.”
++## On each of floor 10's layings (`--f10layings=floor10v3,floor10v3_n1`, else all four), the monsters taken off, at BOTH ENDS of every
++## walkway: he stands where the walkway's line runs into the island and a thumb holds the stick into the walkway, straight along it
++## and 15 and 30 degrees to either side, for 3 s; each step his own (hero.gd _slide: the floor's slide, the walkway's guide), at the
++## game's pace, 1/30 s at a time; and the two places the launch audit's autopilot was held at (floor10v3_n3 by the dead tree,
++## floor10v3_n4 by the corner post), pushed the same five ways. WRONG where he gets less than 2 tiles along the walkway. A line a push that is WRONG, a line a
++## laying, then the sum: F10MOUTHS.
++extends RefCounted
++
++const ANGLES := [0.0, 15.0, -15.0, 30.0, -30.0]
++const PACE := 4.6
++const DT := 1.0 / 30.0
++const STEPS := 90
++const MIN_ALONG := 2.0
++## (the launch audit's two places, 13 Dec 2026: laying, where he stood, the way along the walkway)
++const HELD := [["floor10v3_n3", Vector2(31.45, 271.74), Vector2(-1, 0)], ["floor10v3_n4", Vector2(74.62, 230.26), Vector2(1, 0)]]
++
++var M
++var h
++var n := 0
++var bad := 0
++
++
++func run(main, hero, _dir: String) -> void:
++	M = main
++	h = hero
++	h.unhurt = true
++	M.loot.taught = true
++	M.visit_roll = false
++	var layings: Array = ["floor10v3", "floor10v3_n1", "floor10v3_n3", "floor10v3_n4"]
++	if M._arg("f10layings") != "":
++		layings = Array(M._arg("f10layings").split(","))
++	var NF = preload("res://scripts/new_floor.gd")
++	for laying in layings:
++		NF.on = laying != "floor10v3"
++		if NF.on:
++			M.visit_keep = {"place": "floor10", "seed": 1, "layout": laying}
++		await M.go_to("floor10", "start")
++		await M._wait(1.0)
++		for m in M._monsters.list.duplicate():
++			if is_instance_valid(m) and not m.boss:
++				m.visible = false
++				m.queue_free()
++				M._monsters.list.erase(m)
++		var W = M.map.walkways
++		if W == null:
++			print("F10MOUTHS %s: WRONG, the walkways are not laid" % laying)
++			n += 1
++			bad += 1
++			continue
++		var wrong_here := 0
++		for k in W.walks.size():
++			var pts: PackedVector2Array = W.walks[k]["pts"]
++			for end in [0, 1]:
++				var p0: Vector2 = pts[0] if end == 0 else pts[pts.size() - 1]
++				# (the way into the walkway: toward its line 3 tiles in)
++				var into: Vector2 = _ahead(pts, end, 3.0) - p0
++				if into.length() < 0.01:
++					continue
++				into = into.normalized()
++				# (where he stands: the line's end, or the first place on it where a body fits, toward the walkway)
++				var start := p0
++				var tries := 0
++				while not M.map.fits(start.x, start.y, h.RADIUS) and tries < 40:
++					start += into * 0.1
++					tries += 1
++				if tries >= 40:
++					continue
++				for deg in ANGLES:
++					n += 1
++					var way: Vector2 = into.rotated(deg_to_rad(deg))
++					h.world = start
++					for i in STEPS:
++						h._slide(way * PACE * DT)
++					var along: float = (h.world - start).dot(into)
++					if along < MIN_ALONG:
++						bad += 1
++						wrong_here += 1
++						print("F10MOUTHS WRONG %s walkway %d, %s end, from (%.2f, %.2f), pushed %+d deg: %.2f tiles along in 3 s, held at (%.2f, %.2f)" % [laying, k, "first" if end == 0 else "last", start.x, start.y, int(deg), along, h.world.x, h.world.y])
++		for e in HELD:
++			if e[0] != laying:
++				continue
++			for deg in ANGLES:
++				n += 1
++				var way2: Vector2 = (e[2] as Vector2).rotated(deg_to_rad(deg))
++				h.world = e[1]
++				for i in STEPS:
++					h._slide(way2 * PACE * DT)
++				var along2: float = (h.world - e[1]).dot(e[2])
++				if along2 < MIN_ALONG:
++					bad += 1
++					wrong_here += 1
++				print("F10MOUTHS %s %s the audit's place (%.2f, %.2f), pushed %+d deg: %.2f tiles along in 3 s" % ["WRONG" if along2 < MIN_ALONG else "OK", laying, e[1].x, e[1].y, int(deg), along2])
++		print("F10MOUTHS %s: %d walkways, %d pushes wrong" % [laying, W.walks.size(), wrong_here])
++	print("F10MOUTHS: %d checks, %d wrong" % [n, bad])
++
++
++## The point `d` tiles into walkway `pts` along its line, from its first end (end 0) or its last (end 1).
++func _ahead(pts: PackedVector2Array, end: int, d: float) -> Vector2:
++	var seq: Array = Array(pts) if end == 0 else Array(pts).duplicate()
++	if end == 1:
++		seq.reverse()
++	var left := d
++	for i in seq.size() - 1:
++		var a: Vector2 = seq[i]
++		var b: Vector2 = seq[i + 1]
++		var l := a.distance_to(b)
++		if l >= left:
++			return a + (b - a) * (left / l)
++		left -= l
++	return seq[seq.size() - 1]
+diff --git a/godot/scripts/main.gd b/godot/scripts/main.gd
+index dce5fde7..9cb0ec67 100644
+--- a/godot/scripts/main.gd
++++ b/godot/scripts/main.gd
+@@ -5447,6 +5447,11 @@ func _shoot(hero: Hero, dir: String) -> void:
+ 		await load("res://scripts/check_city_more.gd").new().run(self, hero, dir)
+ 		get_tree().quit()
+ 		return
++	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
++	if _arg("only") == "f10mouths":
++		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
++		get_tree().quit()
++		return
+ 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
+ 	if _arg("only") == "f10walk":
+ 		await load("res://scripts/check_f10walk.gd").new().run(self, hero, dir)
+-- 
+2.43.0
+
