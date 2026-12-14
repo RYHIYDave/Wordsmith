@@ -77,7 +77,7 @@ func run(main, h, dir: String) -> void:
 		await M._snap("%s/%s_5_floor1_pool.png" % [dir, tag])
 	if Night.on:
 		var dk2: Dictionary = L.data["dark"]
-		_line(is_equal_approx(float(dk2["a"]), float(Night.PLACES[L.place]["dark"])) and L._grade != null, "floor 1 at night (%s): its dark %.2f, blue %s; the moon's blue over it %s" % [L.place, float(dk2["a"]), dk2["rgb"], L._grade != null])
+		_line(is_equal_approx(float(dk2["a"]), float(Night.PLACES[preload("res://scripts/new_floor.gd").base_of(L.place)]["dark"])) and L._grade != null, "floor 1 at night (%s): its dark %.2f, blue %s; the moon's blue over it %s" % [L.place, float(dk2["a"]), dk2["rgb"], L._grade != null])
 	# (THE MORNING: up the shaft from floor 5 (ways.gd), the town as by day, its gate still wood)
 	if Night.on:
 		M.loot.morning = true
