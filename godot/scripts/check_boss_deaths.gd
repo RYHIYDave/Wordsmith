@@ -44,6 +44,11 @@ func run(main, hero, dir: String) -> void:
 			h.world = M._free_near(h.world.move_toward(b.world, 2.0))
 		await M.get_tree().process_frame
 		w += M.get_process_delta_time()
+	# (THE DROWNED EYE, as the profile run fights him: on his stone, the practice room's way, no ward)
+	if P.kind == "eye":
+		M.practice = true
+		h.world = Profile.CF.stone_to_world(Profile.Colossus.stone_of(b), 8.5, 6.5)
+		b.wake_up()
 	await M._wait(0.5)
 	# (his death's list: "die", or the Warped Wordsmith's "death", a move of his own played before he falls)
 	var die_list := "die" if b.art.has("die") else "death"
@@ -57,7 +62,8 @@ func run(main, hero, dir: String) -> void:
 	if OS.has_environment("WS_BOSSDEATHS_BESIDE"):
 		var xy: PackedStringArray = OS.get_environment("WS_BOSSDEATHS_BESIDE").split(",")
 		beside = Vector2(float(xy[0]), float(xy[1]))
-	h.world = M._free_near(b.world + beside)
+	if P.kind != "eye":
+		h.world = M._free_near(b.world + beside)
 	var fell_at: Vector2 = b.world
 	var labels0: int = _labels()
 	var most_drops := 0
@@ -85,6 +91,31 @@ func run(main, hero, dir: String) -> void:
 	fell_at = b.world
 	if not b.dead and str(b._list) != die_list:
 		print("BOSS DEATHS: he did not fall (state %s, list %s, waits %s, %.1f tiles from the hero)" % [b.state, b._list, b.waits, b.world.distance_to(h.world)])
+	# (WS_BOSSDEATHS_LEAVE=town: he leaves the level WS_BOSSDEATHS_LEAVE_AT (0.5) s after the blow, his loot still held back: what he
+	# has then, gold, the bag, his words, against today's)
+	if OS.get_environment("WS_BOSSDEATHS_LEAVE") != "":
+		var at := float(OS.get_environment("WS_BOSSDEATHS_LEAVE_AT")) if OS.has_environment("WS_BOSSDEATHS_LEAVE_AT") else 0.5
+		var g0: int = M.loot.gold
+		var b0: int = M.loot.bag.size()
+		var w0 := 0
+		for k in M.loot.words:
+			w0 += int(M.loot.words[k])
+		var tl := 0.0
+		while tl < at:
+			await M.get_tree().process_frame
+			tl += M.get_process_delta_time()
+			h.life = h.max_life
+		var how := OS.get_environment("WS_BOSSDEATHS_LEAVE")
+		if how == "waypoint":
+			M.go_warp("town")
+		else:
+			M.go_to("town", "start")
+		await M._wait(2.0)
+		var w1 := 0
+		for k in M.loot.words:
+			w1 += int(M.loot.words[k])
+		print("BOSS DEATHS LEAVE (%s, %s, by %s at %.1f s): gold +%d, the bag +%d, words +%d; in %s" % [P.kind, _mode(), how, at, M.loot.gold - g0, M.loot.bag.size() - b0, w1 - w0, M.place])
+		return
 	secs = maxf(secs, die_len + 1.5)
 	var t := 0.0
 	var drawn_until := 0.0
@@ -140,6 +171,11 @@ func run(main, hero, dir: String) -> void:
 		while _drop_of(id) != null and w2 < 2.5:
 			await M.get_tree().process_frame
 			w2 += M.get_process_delta_time()
+			# (two pieces in his reach at once: the game offers him the choice; taken as a player takes it, by E)
+			if w2 > 0.6 and w2 < 0.7 and M.loot.offer != "":
+				await M._key(KEY_E)
+			if OS.get_environment("WS_BOSSDEATHS_DBG") == "1" and str(d["kind"]) == "orb" and w2 > 1.0 and w2 < 1.04:
+				print("BOSS DEATHS dbg orb: at %s, hero %s, age %.2f, life %.0f/%.0f, alive %s, bag %d" % [d["at"], h.world, float(d["age"]), h.life, h.max_life, h.alive, M.loot.bag.size()])
 			# (hurt, so that a life orb is wanted and taken)
 			h.life = h.max_life * 0.5
 			h.world = d["at"]
@@ -156,12 +192,13 @@ func run(main, hero, dir: String) -> void:
 	for id in kill:
 		var e: Dictionary = kill[id]
 		made[e["kind"]] = int(made.get(e["kind"], 0)) + 1
-		var held: bool = _mode() in ["held", "both"] and not (_mode() == "both" and (e["kind"] == "gold" or e["kind"] == "orb"))
+		# (the Meldstone is left alone by every way: not held, not laid round him)
+		var held: bool = _mode() in ["held", "both"] and e["kind"] != "stone" and not (_mode() == "both" and (e["kind"] == "gold" or e["kind"] == "orb"))
 		if float(e["seen"]) >= 0.0:
 			shown += 1
 			if held and float(e["seen"]) < die_len - 0.05:
 				early += 1
-			if _mode() in ["clear", "both"] and float(e["dist"]) < 1.5:
+			if _mode() in ["clear", "both"] and e["kind"] != "stone" and float(e["dist"]) < 1.5:
 				over_body += 1
 		if float(e["taken"]) >= 0.0:
 			taken += 1
