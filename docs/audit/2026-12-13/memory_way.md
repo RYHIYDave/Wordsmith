@@ -77,3 +77,16 @@ a third high, so × 3/4 is given beside it.
 - Not run: the whole suite, a real phone, floors other than 3 and the Rim's trips.
 - One early run of the Chained One (before the worker thread) had 5 empty frames. It was untraced, and there were none in the
   traced runs since.
+
+## Never wait (f26b9a32, switch NEVER_WAIT off; --neverwait=1)
+
+- A figure that has drawn already does not wait for a sheet that is not in hand: it is asked for off the game's thread and the
+  figure shows its last picture till it comes (a hold); at most 2 s, then taken at once and counted as a wait. Its first picture
+  still waits.
+- The Queen, on: asks ahead only for standing and walking from her side and the two beside, reel and fall from her side; a move
+  as she decides it (and, for her flight home, her perch's side).
+- Ten Queen fights on: sheets at most 28–34 of 182; her pixels 397–487 MB; waits 0; holds 6–14 a fight, longest 1–3 frames.
+- Off is today's game: `--only=neverwaitoff`, 7,344 of the Queen's pictures asked of the old and new frame(): 0 differ.
+- Film: `docs/mockups/never_wait/queen_off_left_on_right.mp4`, one core, each frame shown one game step (33 ms) plus what it
+  took over an ordinary frame. Left (off): 11 waits, the longest 537 ms, seen as freezes. Right (on): 12 holds of 1 frame.
+  The two fights start alike but are not the same fight (her title is rolled).
