@@ -3,12 +3,13 @@
 Checked against `release/14-dec` (5dc6bbb6). Counts are characters, spaces and punctuation included, counted by script.
 Where the choice is taste, two are given, our pick first. What hangs on a decision of his still open: README.md.
 
+**Support email:** `hannarmanorgames@gmail.com`. **Support URL:** the public page made from `SUPPORT.md` (its web address is still a blank: README.md). **Privacy Policy URL:** the public page made from `PRIVACY.md` (the same).
+
 ## The limited fields
 
 | Field | Limit | Text | Count |
 | --- | --- | --- | --- |
-| Name | 30 | `Wordsmith: Words of Power` (our pick; other games are already called Wordsmith, and Apple takes no name another app already has; see README.md) | 25 |
-| Name, second | 30 | `Wordsmith Dungeon` | 17 |
+| Name | 30 | `Wordsmith: Words of Power` (his pick, 14 Dec 2026) | 25 |
 | Subtitle (our pick) | 30 | `Forge words. Fight down deep.` | 29 |
 | Subtitle, second | 30 | `An action RPG of words` | 22 |
 | Promotional text | 170 | `Six heroes, twenty floors and an endless deep below them. Find words of power, forge them, and set them into every tap, hold and swipe.` | 135 |
@@ -30,7 +31,7 @@ The first line, two to choose from, our pick first:
 The rest is the same under either. Its last paragraph depends on whether the iPhone shop is on when the listing goes up
 (`shop.gd` IOS_SHOP is **off** in `release/14-dec`: on the iPhone every hero is free and nothing is sold).
 
-With A and the shop on: 792 characters. With A and the shop off: 762. (With B: 803 and 773.)
+With A and the shop on: 921 characters. With A and the shop off: 762. (With B: 932 and 773.) All within 4000.
 
 ```
 Find words of power, forge them, and set them into your hero's attacks.
@@ -41,7 +42,7 @@ Fight down twenty floors, from the prison and down the mountain to the City of V
 
 Play Normal, where a fallen hero wakes in town, or Hardcore, where a fallen hero is gone for good, and what they leave behind helps the next.
 
-The Warrior, the Ranger and the Mage are free. The Warlock, the Tinkerer and the Brawler can be bought, and are yours to keep. No paid loot boxes, no timers, no energy, no ads.
+The Warrior, the Ranger and the Mage are free. Three more heroes can be bought and kept, each with a word of their own and the melds made from it: the Warlock with Hexing, the Tinkerer with Smoking, the Brawler with Charging. Nothing else is for sale: no gear, no levels, no loot boxes, no timers, no ads.
 ```
 
 The last paragraph while the iPhone shop is off (146):
@@ -89,7 +90,7 @@ The label then reads **Data Not Collected**. Why it holds, from the code of `rel
 - the game writes only three files, all in its own storage on the phone: the save, the settings and the heroes owned;
 - no script makes a web request, opens a socket or opens a web page;
 - no ad, analytics, crash-report or sign-in kit is in a normal store build;
-- buying goes through Apple's own StoreKit (the shop is off today); Apple's handling of a purchase is not the app's
+- buying goes through Apple's own StoreKit (the shop is off today); the one way to reach us is an email the player writes; Apple's handling of a purchase is not the app's
   collecting (Apple's own rule for the label).
 
 It changes only if the ad revive goes on (an `admob` build): then AdMob's data (identifiers, coarse location, usage data

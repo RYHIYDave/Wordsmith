@@ -14,8 +14,9 @@ What is no longer true, or no longer the whole story:
   Poisoned, Swift and Twin are.
 - **".99 each"**: true in the game (`shop.gd` PRICE), but Google Play shows each country its own price; the listing is
   safer without one.
-- **"Money never buys power"**: the bought heroes each carry a word of power of their own (Hexing, Smoking, Charging) and
-  class melds only their owners can make. Whether that is "power" is his call (README.md); the new text leaves the line out.
+- **"Money never buys power"**: not true, and out for good (his rule changed, 14 Dec 2026). Each bought hero brings a word
+  of their own and the melds made from it (the Warlock Hexing, the Tinkerer Smoking, the Brawler Charging); the new text
+  says so plainly.
 - **"what he leaves behind"**: the heroes are not all men; the new text says "they".
 - Still true: tap, hold and swipe, three moves a hero; a boss on every floor; endless mode past the last floor; Normal and
   Hardcore; three heroes free and three bought, kept for good; no paid loot boxes, no timers, no energy.
@@ -24,7 +25,7 @@ What is no longer true, or no longer the whole story:
 
 | Field | Limit | Text | Count |
 | --- | --- | --- | --- |
-| App name | 30 | `Wordsmith: Words of Power` (the same as the App Store; see README.md) | 25 |
+| App name | 30 | `Wordsmith: Words of Power` (his pick, 14 Dec 2026) | 25 |
 | Short description (our pick) | 80 | `Forge words of power and fight down twenty floors, then deeper still.` | 69 |
 | Short description, second | 80 | `An action RPG built on wordsmithing: find, forge and set words of power.` | 72 |
 
@@ -34,7 +35,7 @@ first:
 - A (our pick), 71: `Find words of power, forge them, and set them into your hero's attacks.`
 - B, 82: `An action RPG built around wordsmithing: words of power you find, forge and wield.`
 
-With A: 792 characters. With B: 803.
+With A: 921 characters. With B: 932. Both within 4000.
 
 ```
 Find words of power, forge them, and set them into your hero's attacks.
@@ -45,8 +46,11 @@ Fight down twenty floors, from the prison and down the mountain to the City of V
 
 Play Normal, where a fallen hero wakes in town, or Hardcore, where a fallen hero is gone for good, and what they leave behind helps the next.
 
-The Warrior, the Ranger and the Mage are free. The Warlock, the Tinkerer and the Brawler can be bought, and are yours to keep. No paid loot boxes, no timers, no energy, no ads.
+The Warrior, the Ranger and the Mage are free. Three more heroes can be bought and kept, each with a word of their own and the melds made from it: the Warlock with Hexing, the Tinkerer with Smoking, the Brawler with Charging. Nothing else is for sale: no gear, no levels, no loot boxes, no timers, no ads.
 ```
+
+**Contact details (Store settings):** email `hannarmanorgames@gmail.com`. Privacy policy: the public page made from `PRIVACY.md` (its
+web address is still a blank: README.md).
 
 ## 3. Content rating (IARC questionnaire, Play Console)
 
@@ -66,7 +70,7 @@ Category: **Game**. The wording on the page may differ; answer by the meaning.
 | Simulated gambling | **No** | In town a stranger sells a surprise item for gold found in the game; no real money, no casino games. |
 | Can users talk to or meet each other | **No** | No chat, no online play. |
 | Shares the user's location | **No** | |
-| Digital purchases | **Yes** | Three heroes, through Google Play. |
+| Digital purchases | **Yes** | Three heroes, each with a word of their own, through Google Play. |
 | Random items bought with real money (loot boxes) | **No** | You always see the hero you buy. |
 | Unrestricted internet access | **No** | No browser in the game. |
 
@@ -84,9 +88,8 @@ revive goes on: AdMob collects the advertising ID, coarse location and usage dat
 
 ## Not established from the files
 
-- **The Android permissions in the built app.** `export_presets.cfg` sets none, but the Google Play Billing plugin (3.3.0)
-  may add its own (BILLING, and INTERNET) when the bundle is built. Only the built bundle's manifest shows it (Play
-  Console, App bundle explorer, or `aapt` on the bundle). Neither asks the player anything, so "asks you for no
-  permissions" holds either way.
-- **Vibration on Android** (outside this task, one line): `hit_buzz.gd` calls `Input.vibrate_handheld`, which needs
-  the VIBRATE permission, and the Android preset does not set it; unless a plugin adds it, the phone may never buzz.
+- **The Android permissions in the built app.** From this evening's update (`release/14-dec` at 2f726b3c, commit
+  e1f97d9c) the Android preset declares one, VIBRATE (`permissions/vibrate=true`), for the buzz; the phone grants it
+  without asking. The Google Play Billing plugin (3.3.0) may add its own (BILLING, and INTERNET) when the bundle is
+  built; only the built bundle's manifest shows it (the Android build now prints it). None of these asks the player
+  anything.
