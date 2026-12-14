@@ -1,9 +1,9 @@
-## THE BOSSES' DEATHS PLAYED WHOLE (the launch audit's films, 14 Dec 2026; BOSS_DEATHS, off till his yes to its films): a boss laid on
+## THE BOSSES' DEATHS PLAYED WHOLE (the launch audit's films, 14 Dec 2026; BOSS_DEATHS, on at 3 by his pick of 14 Dec 2026): a boss laid on
 ## his floor as the profile run lays him (check_boss_profile.gd _trial), the hero set off from him, and struck down; then for
 ## WS_BOSSDEATHS_SECS (5 s) of the game's clock, every frame: whether his body is drawn (in the tree, seen, its sprite shown with a
 ## picture, not faded out), which list and picture it shows, and when his loot's names come up.
 ##   WS_BOSSDEATHS_BOSS=<kind> (headsman, princess, prince, gqueen, wsboss ...)
-##   --only=bossdeaths --bossdeaths=0|1 --shots=<dir>      prints "BOSS DEATHS: ..." and right / wrong: with the switch on, his
+##   --only=bossdeaths --bossdeaths=0|1|2|3 (3 with none) --shots=<dir>      prints "BOSS DEATHS: ..." and right / wrong: with the switch on, his
 ##   body drawn for the whole of his death (its list's length), and no loot name up before it has played.
 extends RefCounted
 
@@ -12,6 +12,8 @@ const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
+## (the boss's kind, for a kind left as today: monster.gd BOSS_DEATHS_NOT)
+var kind := ""
 
 
 func run(main, hero, dir: String) -> void:
@@ -22,6 +24,7 @@ func run(main, hero, dir: String) -> void:
 	P.h = hero
 	P.dir = dir
 	P.kind = OS.get_environment("WS_BOSSDEATHS_BOSS") if OS.has_environment("WS_BOSSDEATHS_BOSS") else "headsman"
+	kind = str(P.kind)
 	var secs := float(OS.get_environment("WS_BOSSDEATHS_SECS")) if OS.has_environment("WS_BOSSDEATHS_SECS") else 5.0
 	await P._trial("warrior", int(P.FLOOR_OF[P.kind]))
 	if M.sight != null:
@@ -81,13 +84,27 @@ func run(main, hero, dir: String) -> void:
 	# (one who falls in more than one stroke, the Warped Wordsmith (his boar, then himself), or is held up by his own rules: struck
 	# again whenever he can be, till his death begins; the clock from there)
 	var tk := 0.0
-	while not b.dead and str(b._list) != die_list and tk < 60.0:
+	# (THE DROWNED EYE falls as his own fight has him fall: his tentacles struck down whenever the fight lets them be struck, phase by
+	# phase, then his body in phase 3 where it can be; the hero kept on his stone, where the fight is stepped)
+	var eye_stone: Vector2 = h.world
+	var cap := 240.0 if P.kind == "eye" else 60.0
+	while not b.dead and str(b._list) != die_list and tk < cap:
 		await M.get_tree().process_frame
 		tk += M.get_process_delta_time()
 		h.life = h.max_life
+		if P.kind == "eye":
+			h.world = eye_stone
+			for o in M._monsters.list.duplicate():
+				if is_instance_valid(o) and o != b and not o.dead and o.kind == "eye" and o.h2 != null and o.h2.reachable(o):
+					o.life = 1.0
+					o.hurt(1e9)
+			if b.h2 != null and not b.h2.reachable(b):
+				continue
 		if not (b.h2 != null and b.h2.has_method("invulnerable") and b.h2.invulnerable(b)):
 			b.life = 1.0
 			b.hurt(1e9)
+	if P.kind == "eye":
+		print("BOSS DEATHS (eye): fallen after %.1f s of his fight; his art %s, its \"die\" %s, length %.2f s" % [tk, b.art.name if b.art != null else "none", b.art.has("die") if b.art != null else false, b.art.length("die") if b.art != null and b.art.has("die") else 0.0])
 	fell_at = b.world
 	if not b.dead and str(b._list) != die_list:
 		print("BOSS DEATHS: he did not fall (state %s, list %s, waits %s, %.1f tiles from the hero)" % [b.state, b._list, b.waits, b.world.distance_to(h.world)])
@@ -252,11 +269,14 @@ func _drop_of(id: int):
 
 
 func _on() -> bool:
-	return preload("res://scripts/monster.gd").BOSS_DEATHS > 0
+	return _mode() != "off"
 
 
 func _mode() -> String:
-	return ["off", "held", "clear", "both"][clampi(preload("res://scripts/monster.gd").BOSS_DEATHS, 0, 3)]
+	var Mo := preload("res://scripts/monster.gd")
+	if kind in Mo.BOSS_DEATHS_NOT:
+		return "off"
+	return ["off", "held", "clear", "both"][clampi(Mo.BOSS_DEATHS, 0, 3)]
 
 
 ## How many loot names lie on the floor now.

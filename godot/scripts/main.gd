@@ -1230,10 +1230,10 @@ func _say_not_imported() -> void:
 func _ready() -> void:
 	# (THE FRAME CAP, off: a phone held to FRAME_CAP frames a second: frame_cap.gd)
 	preload("res://scripts/frame_cap.gd").apply(self)
-	# (THE CRESTS THAT READ, monster.gd CREST_FEW: `--crestfew=1`, `2` or `3` for its pictures)
+	# (THE CRESTS THAT READ, monster.gd CREST_FEW, on at 2: `--crestfew=0` for today's way, `1` or `3` for the others)
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
-	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS: `--bossdeaths=1` (his drops held back), `=2` (laid clear) or `=3` (both) for its films)
+	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))
 	if _arg("bossdeaths") != "":
 		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
 	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN: `--captaincyan=1` for its pictures)

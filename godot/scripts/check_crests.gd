@@ -1,4 +1,4 @@
-## THE CRESTS THAT READ (monster.gd CREST_FEW, off till his yes to its pictures): a whole touched pack on floor 17 (or 18), the
+## THE CRESTS THAT READ (monster.gd CREST_FEW, on at 2 by his pick of 14 Dec 2026): a whole touched pack on floor 17 (or 18), the
 ## hero four tiles from it, his aim locked on the one of it furthest from him; a picture at the screen's size, and how many crests
 ## are drawn whole, small or at the feet, and whether any name lies under a crest.
 ##   WS_CRESTS_FLOOR=<n> (17)
@@ -23,6 +23,9 @@ func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
 	h.unhurt = true
+	# (the switch as this run found it: 2 with no argument, his pick; `--crestfew=0` today's way)
+	var found: int = Monster.CREST_FEW
+	print("CRESTS: the switch as this run found it: CREST_FEW %d (%s)" % [found, ["today", "near", "pack", "feet"][clampi(found, 0, 3)]])
 	M.loot.level = 40
 	M.loot.taught = true
 	h.walked = 50.0
@@ -101,7 +104,7 @@ func run(main, hero, dir: String) -> void:
 			near += int(M._monsters.crest_hops_near[pid])
 		print("CRESTS FIGHT (floor %d, %.0f s, the pack %d strong, %d of it left): the crest passed on, steady %d times, today's way %d times; %s" % [fl, secs, pack.size(), pack.filter(func(m): return is_instance_valid(m) and not m.dead).size(), steady, near, "; ".join(PackedStringArray(lines))])
 		print("CRESTS: right %d / wrong %d" % [1 if steady < near else 0, 0 if steady < near else 1])
-		Monster.CREST_FEW = 0
+		Monster.CREST_FEW = found
 		return
 	# (WS_CRESTS_NAMED=1, for the pictures: three of the pack made elites, their names and bars over them, to show a name and a crest
 	# together; a staging, not the floor as laid)
@@ -137,5 +140,5 @@ func run(main, hero, dir: String) -> void:
 			pack.size(), pack[0].royal, whole, small, named, name])
 		if mode == 1:
 			oks = oks and whole <= Monster.CREST_NEAR + 1
-	Monster.CREST_FEW = 0
+	Monster.CREST_FEW = found
 	print("CRESTS: right %d / wrong %d" % [1 if oks else 0, 0 if oks else 1])

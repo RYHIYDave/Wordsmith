@@ -149,11 +149,15 @@ const AGGRO := 9.0
 const WAKE_PACK := 14.0
 const HERO_R := 0.3
 const RECOVER := 0.3
-## THE BOSSES' DEATHS SEEN WHOLE (the launch audit's films, 14 Dec 2026; OFF till his yes to its films: --bossdeaths=1 or 2): a
-## boss's death plays whole and his body lies (BODY_LIES), but what he drops lands on him at once, its pictures and names over his
-## fall. 1: what he drops held back, unseen and not to be taken, till his death has played; 2: laid clear of his body, at once;
-## 3 (our pick): both, laid round him and shown once his death has played (the last boss's death is played before he falls: 3 is 2).
-static var BOSS_DEATHS := 0
+## THE BOSSES' DEATHS SEEN WHOLE (the launch audit's films, 14 Dec 2026): a boss's death plays whole and his body lies (BODY_LIES),
+## but what he drops landed on him at once, its pictures and names over his fall. 1: what he drops held back, unseen and not to be
+## taken, till his death has played; 2: laid clear of his body, at once; 3: both, laid round him and shown once his death has played
+## (the last boss's death is played before he falls: 3 is 2). ON AT 3, his pick (pop-up, 14 Dec 2026): “Held back, then a ring
+## (Recommended)”. --bossdeaths=0 is today's way, for a run.
+static var BOSS_DEATHS := 3
+## (the kinds left as today under it: the Drowned Eye's death is drawn by his fight on its mark, 12.5 s, not by his own pictures,
+## which have no "die": held for 0 s, his drops were laid round him at once, seen all through his death. Remove a kind to give it way 3.)
+const BOSS_DEATHS_NOT := ["eye"]
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5
 const BAR_FOR := 4.0
@@ -2443,7 +2447,7 @@ func _die() -> void:
 		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
-		if boss and BOSS_DEATHS > 0:
+		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
@@ -2759,12 +2763,13 @@ func _shows_over() -> bool:
 	return _bar > 0.0 or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
-## THE CRESTS THAT READ (the places helper's find, floors 17 to 19, 14 Dec 2026; OFF till his yes to its pictures: --crestfew=1..3):
-## every one of a touched pack wears its royal's crest over its head, a pack of them a wall of forty-odd over the monsters and the
-## hero, and a blue pack's names under them where they cannot be read. 1 (our pick): the crest whole over the CREST_NEAR nearest him
-## and the one his aim is locked on, a small one over the rest; 2: one crest a pack, over the one of it nearest him; 3: each one's
-## crest small at its feet. In 1 and 2 a name is never under a crest: the crest stands over the name.
-static var CREST_FEW := 0
+## THE CRESTS THAT READ (the places helper's find, floors 17 to 19, 14 Dec 2026): every one of a touched pack wore its royal's
+## crest over its head, a pack of them a wall of forty-odd over the monsters and the hero, and a blue pack's names under them where
+## they cannot be read. 1: the crest whole over the CREST_NEAR nearest him and the one his aim is locked on, a small one over the
+## rest; 2 (our pick, and his): one crest a pack, over the one of it nearest him; 3: each one's crest small at its feet. In 1 and 2
+## a name is never under a crest: the crest stands over the name. ON AT 2, his pick (pop-up, 14 Dec 2026): “2: one icon a pack
+## (Recommended)”. --crestfew=0 is today's way, for a run.
+static var CREST_FEW := 2
 const CREST_NEAR := 3
 ## (CREST_FEW: whether its crest is drawn whole now, set each frame by monsters.gd crests)
 var crest_full := true
