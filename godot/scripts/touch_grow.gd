@@ -90,10 +90,18 @@ static func targets(main) -> Array:
 					_named(out, _inv_rect(inv, Rect2(r.position * inv.K, r.size * inv.K)), "stone:" + str(nd["def"]["id"]))
 		return out
 	var mini = main._mini
+	# (the hidden diagnostics page over the pause panel: its buttons a finger's height already, nothing under it given a touch)
+	var Diag := preload("res://scripts/diag_page.gd")
+	if Diag.host != null:
+		return out
 	if mini != null and mini.open in ["pause", "death"] and not bool(mini.get("audio")):
 		var at: Vector2 = mini.global_position
 		for h in mini._hits:
 			_named(out, Rect2((h[0] as Rect2).position * 2.0 + at, (h[0] as Rect2).size * 2.0), str(h[1]))
+		# (its switch on, the pause panel's heading a target of its own, so its taps are never given to RESUME or a neighbour)
+		if mini.open == "pause" and Diag.on():
+			var r: Rect2 = Diag.pause_head
+			_named(out, Rect2(r.position * 2.0 + at, r.size * 2.0), "diaghead")
 		return out
 	if mini != null and mini.open == "":
 		var W := floorf(mini.size.x / 2.0)

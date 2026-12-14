@@ -20,6 +20,8 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the pause panel's heading open it over the paused game: diag_page.gd)
+const DiagPage := preload("res://scripts/diag_page.gd")
 
 ## "END RUN" ASKS FIRST (the launch audit, 13 Dec 2026, phone-ux K): the pause panel's "End run" gave a hero of one's own up at
 ## one tap, 2 points from "Audio" on a phone. With END_RUN_ASK on, its first tap arms it and says plainly that the hero will be
@@ -124,6 +126,9 @@ func _process(dt: float) -> void:
 	if main.get("_revive") != null and main._revive.up():
 		queue_redraw()
 		return
+	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
+	if DiagPage.host != null:
+		return
 	# (a press that closed a panel lets the game go on the frame after, so that it is not a blow as well)
 	if _resume_at >= 0 and Engine.get_process_frames() > _resume_at:
 		_resume_at = -1
@@ -185,6 +190,8 @@ func claims(p: Vector2) -> bool:
 
 
 func _input(e: InputEvent) -> void:
+	if DiagPage.host != null:
+		return
 	if open == "pause" and audio and main != null and main.hero != null:
 		# (the audio options: a slider held follows the pointer or the finger, and is let go; the arrow keys)
 		if e is InputEventMouseMotion and aud_drag >= 0:
@@ -226,6 +233,9 @@ func _input(e: InputEvent) -> void:
 		# ("END RUN" ASKS FIRST: a tap anywhere else disarms it)
 		if not hit:
 			end_armed = false
+			# (the hidden diagnostics page, its switch on: five taps on the heading)
+			if open == "pause" and DiagPage.on() and DiagPage.pause_head.has_point(p):
+				DiagPage.pause_tap(self)
 		# (a press that began the game again may have taken this screen away: main.gd _begin_again)
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -799,6 +809,9 @@ func _pause(W: float, H: float) -> void:
 	_box(px, py, pw, ph, T["bg"], T["edge"])
 	_rect(px + 2, py + 0.5, pw - 4, 0.5, T["accentLo"])
 	_text("Paused", px + floorf(pw / 2.0), py + 5, T["accent"], {"align": "center"})
+	if DiagPage.on():
+		var fh := DiagPage.finger_for(main)
+		DiagPage.pause_head = Rect2(px + floorf(pw / 2.0) - 30.0, py + 9.0 - fh / 2.0, 60.0, fh)
 	var y := py + 18
 	var tx := px + maxf(7.0, floorf((pw - key_w - val_w) / 2.0))
 	if end_armed:

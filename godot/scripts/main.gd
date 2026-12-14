@@ -13,6 +13,7 @@
 extends Node2D
 
 const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
+const DiagPage := preload("res://scripts/diag_page.gd")
 const F10Walk := preload("res://scripts/act1/f10_walkways.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 ## (THE DOOR WORDS: Chains, Siege, Toll and Crown burned into the Rim's door, more of their encounters on that level)
@@ -1227,6 +1228,9 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
+	if DiagPage.on():
+		add_child(DiagPage.Sampler.new())
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -3204,11 +3208,15 @@ func go_to(where: String, arrive: String) -> void:
 	# (THE MEMORY WAY: the Rim's sheet, let go off the Rim, asked for as the curtain falls: shards.gd coming)
 	if shards != null:
 		shards.coming(where)
+	# (THE FLOOR CHANGES' TIMES, for the hidden diagnostics page: curtain down to curtain up; kept always, nothing drawn: diag_page.gd)
+	DiagPage.curtain_down()
 	var tw := create_tween()
 	tw.tween_property(_curtain, "color:a", 1.0, CURTAIN)
 	await tw.finished
+	DiagPage.curtain_shut()
 	_build(where, arrive)
 	_arrived()
+	DiagPage.floor_made()
 	# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: into town by the cage; the first time, its film: town_cage_ride.gd)
 	if where == "town" and arrive == "cage":
 		preload("res://scripts/town_cage_ride.gd").arrive(self)
@@ -3221,6 +3229,7 @@ func go_to(where: String, arrive: String) -> void:
 	var back := create_tween()
 	back.tween_property(_curtain, "color:a", 0.0, CURTAIN)
 	await back.finished
+	DiagPage.curtain_up(where)
 	_going = false
 
 
@@ -5867,6 +5876,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE ABOUT PAGE: check_about_page.gd)
 	if _arg("only") == "aboutpage":
 		await preload("res://scripts/check_about_page.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE HIDDEN DIAGNOSTICS PAGE: check_diag_page.gd)
+	if _arg("only") == "diagpage":
+		await preload("res://scripts/check_diag_page.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (ANDROID'S BACK BUTTON: check_back_button.gd)
