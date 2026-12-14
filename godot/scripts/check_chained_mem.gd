@@ -23,6 +23,42 @@ func _px(t) -> float:
 	return float(t.get_width() * t.get_height() * 4) if t != null else 0.0
 
 
+## (WHAT IS REALLY LET GO, the dispatcher's ask of 14 Dec 2026: what of his forms Godot still holds, by its cache, not by the
+## figures; and the process's own memory: what the texture counter does not see)
+static func _cached_px() -> Dictionary:
+	var out := {}
+	for f in FORMS:
+		var px := 0.0
+		var n := 0
+		for name in DirAccess.get_files_at("res://assets/monsters"):
+			var re := RegEx.create_from_string("^%s-\\d+\\.png$" % f)
+			if re.search(name) == null:
+				continue
+			var path := "res://assets/monsters/" + name
+			if ResourceLoader.has_cached(path):
+				var t: Texture2D = ResourceLoader.get_cached_ref(path)
+				px += float(t.get_width() * t.get_height() * 4)
+				n += 1
+		out[f] = "%d sheets %.0f MB" % [n, px / 1048576.0]
+	return out
+
+
+static func _rss_mb() -> float:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1.0
+	while not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS:"):
+			return float(l.split(":")[1].strip_edges().split(" ")[0]) / 1024.0
+	return -1.0
+
+
+static func _mem(label: String) -> void:
+	print("CHAINED MEM memory %s: held by Godot's cache %s; static %.0f MB; resident %.0f MB; the counter %.0f MB" % [label, str(_cached_px()),
+		OS.get_static_memory_usage() / 1048576.0, _rss_mb(), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+
+
 func run(main, hero, dir: String) -> void:
 	var P = Profile.new()
 	P.M = main
@@ -71,6 +107,21 @@ func run(main, hero, dir: String) -> void:
 		if b == null or not is_instance_valid(b):
 			return
 		rec["t"] = float(rec["t"]) + main.get_process_delta_time()
+		# (the memory at four moments: the floor laid, 3 s into his second form, 3 s and 10 s into his last)
+		if not rec.has("m0") and float(rec["t"]) >= 0.5:
+			rec["m0"] = true
+			_mem("floor laid")
+		var fm := int(b.h2.form) if b.h2 != null else 0
+		if fm > 0:
+			if not rec.has("since%d" % fm):
+				rec["since%d" % fm] = float(rec["t"])
+			var into := float(rec["t"]) - float(rec["since%d" % fm])
+			if into >= 3.0 and not rec.has("m%d" % fm):
+				rec["m%d" % fm] = true
+				_mem("3 s into form %d" % fm)
+			if fm == 2 and into >= 10.0 and not rec.has("m2b"):
+				rec["m2b"] = true
+				_mem("10 s into form 2")
 		var seen := {}
 		var px := 0.0
 		var held := {}
@@ -108,6 +159,11 @@ func run(main, hero, dir: String) -> void:
 	var r: Dictionary = await P._fight("warrior", 3, "good", secs)
 	if case != "":
 		await main._wait(1.0)
+	_mem("the fight over (he %s)" % ("dead" if P._boss == null or not is_instance_valid(P._boss) or P._boss.dead else "alive"))
+	if OS.get_environment("WS_CHAINEDMEM_LEAVE") == "1":
+		main.go_to("town", "start")
+		await main._wait(4.0)
+		_mem("the floor left, in town")
 	main.get_tree().process_frame.disconnect(tick)
 	var loads: int = BakedFigure.at_once - maxi(0, int(rec["at0"]))
 	print("CHAINED MEM: his forms' pixels %.0f MB at most (%s); the counter %.0f MB at most (x 3/4: %.0f of pixels); his change of form held the game %.0f ms at most; frames that waited for a sheet %d (longest %.0f ms) after the first second; empty frames %d; fought %.1f s; forms %s; moves %s" % [
