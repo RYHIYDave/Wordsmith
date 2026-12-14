@@ -113,6 +113,12 @@ func run(main, hero, out: String) -> void:
 	var why: String = loot.gamble(3)
 	_line(why == "Not enough gold" and loot.gold == g0 and loot.bag.is_empty() and loot.gamble_problem(3) == "Not enough gold", "the stranger dearer, %d gold for a throw of %d: '%s', nothing taken (gold %d, bag %d)" % [g0, loot.gamble_price(3), why, loot.gold, loot.bag.size()])
 
+	# (the line under THE STRANGER: none with the switch on, at his word of 14 Dec 2026; today's with it off)
+	GS.set_dearer(true)
+	var blurb_on: String = inv._gm_blurb()
+	GS.set_dearer(false)
+	var blurb_off: String = inv._gm_blurb()
+	_line(blurb_on == "" and blurb_off == "Pay, and take what comes: most often plain, sometimes better.", "the line under THE STRANGER: switch on '%s' (none drawn); off '%s'" % [blurb_on, blurb_off])
 	# (the pictures: his page at floor 10)
 	loot.ring_lit = true
 	loot.won = -1

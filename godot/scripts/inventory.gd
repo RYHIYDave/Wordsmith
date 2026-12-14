@@ -4579,6 +4579,15 @@ func _svc_button(label: String, x0: float, w: float, action: String, can: bool, 
 
 # --- THE STRANGER ---
 
+## The line under THE STRANGER that tells what a throw gives: today's; none with THE STRANGER DEARER on (gold_sinks.gd), at his
+## word, 14 Dec 2026, shown the page with it: “It doesn’t need to say anything.  It’s a gamble.” (what follows closes up into its
+## place: the page is laid by a running y)
+func _gm_blurb() -> String:
+	if loot.GoldSinks.dearer_on():
+		return ""
+	return "Pay, and take what comes: most often plain, sometimes better."
+
+
 func _gm_side(blink: bool, x0: float, w: float) -> void:
 	_text(Vector2(x0, 22), "THE STRANGER", 16, PICK)
 	# (THE ROYAL CARDS: the tab at the right of his title that turns his half to his cards page, once a card is held: ui/royal_cards.ts
@@ -4596,9 +4605,7 @@ func _gm_side(blink: bool, x0: float, w: float) -> void:
 	else:
 		gm_cards = false
 	var y := 42.0
-	# (GOLD SINKS, THE STRANGER DEARER with gamble.noPlain: never a plain piece, and so said)
-	var gm_blurb := "Pay, and take what comes: most often magic, sometimes better." if loot.GoldSinks.no_plain() else "Pay, and take what comes: most often plain, sometimes better."
-	for l in _wrap(gm_blurb, w, 10):
+	for l in (_wrap(_gm_blurb(), w, 10) if _gm_blurb() != "" else []):
 		_text(Vector2(x0, y), l, 10, TEXT)
 		y += 13.0
 	_text(Vector2(x0, y + 4.0), "A THROW FOR", 10, DIM)
