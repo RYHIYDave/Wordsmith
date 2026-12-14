@@ -136,22 +136,28 @@ func run(main, hero, d: String) -> void:
 	var io: Vector2 = inv.position / 2.0
 	var gh := 0
 	var gi := 0
+	# (the gear screen lays its parts out in its panel's own place, the screen's halves swapped round to it: each put back where
+	# it is drawn, inventory.gd _to_screen)
+	var gr := func(r: Rect2) -> Rect2: return Rect2(inv._to_screen(r.position) / 2.0 + io, r.size / 2.0)
 	for t in inv._tabs:
 		gi += 1
-		gh += 1 if _under("gear tab " + str(t["page"]), Rect2((t["r"] as Rect2).position / 2.0 + io, (t["r"] as Rect2).size / 2.0)) > 0 else 0
+		gh += 1 if _under("gear tab " + str(t["page"]), gr.call(t["r"])) > 0 else 0
+	gi += 1
+	gh += 1 if _under("the gear screen's DONE", gr.call(inv._done)) > 0 else 0
 	for e in inv._hits:
 		gi += 1
-		gh += 1 if _under("gear screen's " + str(e[1]), Rect2((e[0] as Rect2).position / 2.0 + io, (e[0] as Rect2).size / 2.0)) > 0 else 0
+		gh += 1 if _under("gear screen's " + str(e[1]), gr.call(e[0])) > 0 else 0
 	for c in inv._cells:
 		gi += 1
-		gh += 1 if _under("a bag or word cell", Rect2((c["r"] as Rect2).position / 2.0 + io, (c["r"] as Rect2).size / 2.0)) > 0 else 0
+		gh += 1 if _under("a bag or word cell", gr.call(c["r"])) > 0 else 0
 	# (its parts inside the screen: the bag's lowest and rightmost cells against the view; its tabs clear of DONE)
 	var lowest := 0.0
 	var right := 0.0
 	for c in inv._cells:
 		if not bool(c["worn"]):
-			lowest = maxf(lowest, ((c["r"] as Rect2).end.y + inv.position.y) / 2.0)
-			right = maxf(right, ((c["r"] as Rect2).end.x + inv.position.x) / 2.0)
+			var sr: Rect2 = gr.call(c["r"])
+			lowest = maxf(lowest, sr.end.y)
+			right = maxf(right, sr.end.x)
 	var under_done := []
 	for t in inv._tabs:
 		if (t["r"] as Rect2).intersects(inv._done):

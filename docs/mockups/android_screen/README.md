@@ -10,9 +10,10 @@ hole at the left short edge (assumed sizes below, not measured on a phone).
 - `03_…`: 2400x1080 turned over: the camera on the other side.
 - `04_…`: the iPhones 1334x750, 2532x1170 and 2796x1290 with the switch off and on: unchanged.
 
-Before: on every phone with rounded corners the small map's top right and the swipe plate's bottom right sat under the corners.
-Turned over, the place's name, the GEAR tab and the left of the gear screen went under the camera. On the folding phone the
-gear screen was only 362 game pixels wide: TALENTS under DONE, the stats column gone, the bag cut off.
+Before, on every phone with rounded corners (all but the tablet): the small map's top right, the swipe plate's bottom right
+and the gear screen's DONE under the corners; on the 1440p phones the gear screen's RUNES too. Turned over, the place's
+name under the camera. On the folding phone the gear screen was only 362 game pixels wide: TALENTS under DONE, the stats
+column gone, the bag's last cells past the screen's edge.
 
 After: both sides kept in by the larger of the camera's band and 0.55 of the corners' radius (top and bottom as before), and
 where the game less those sides would be under 420 game pixels wide, the next smaller scale. The phones keep their size;
