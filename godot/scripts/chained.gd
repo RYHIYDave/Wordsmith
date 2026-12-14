@@ -147,13 +147,18 @@ var _last_call := -1000.0
 var _out := false
 ## (the sheets of the figure he will be next, read one at a time while he fights so that the game does not stop to read them
 ## as a chain breaks: render.ts keeps the next one ready the same way, `wanted`)
-## (his next form, made off the game's thread, and its task: _make_next)
-var _next = null
+## (his next form, made off the game's thread, and its task: _make_next; [] till it is made, then [the figure]. The task's work
+## holds only this, not him, so that he can be let go of while it is not yet waited for: his own end waits for it)
+var _next: Array = []
 var _next_task := -1
 ## (how far above the break of his next chain, a share of his life, his next form begins to be made; and the longest he waited, ms,
 ## for his next form as he changed: the checks)
 const READ_MARGIN := 0.15
 static var become_ms := 0.0
+## (how long the worker took to make his last next form, ms: the checks)
+static var made_ms := 0.0
+## (how many next forms were begun and let go of untaken: the checks)
+static var let_n := 0
 
 
 # --- FASTER AND RELENTLESS: his levers, the table's with BOSS_FEAR on, else today's ---
@@ -571,6 +576,43 @@ func _break_off(m, hero) -> void:
 func died(m) -> void:
 	if m.mgr.hero != null:
 		m.mgr.hero.held = 0.0
+	# (a next form begun and not yet taken: waited for and let go)
+	_let_next()
+
+
+## His next form, if it was begun and not taken: its task waited for (it writes here), and what it made let go of. As he dies,
+## and as he is let go of with his floor (a task never waited for is the engine's warning at the game's end).
+func _let_next() -> void:
+	if _next_task >= 0:
+		_let_later(_next_task, _next)
+		_next_task = -1
+		let_n += 1
+	_next = []
+
+
+## (a task let go of as he dies: not waited for on the game's thread while it works, but looked at every frame and taken off the
+## pool's hands as soon as it is done, what it made let go of with it)
+static func _let_later(task: int, made: Array) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or WorkerThreadPool.is_task_completed(task):
+		WorkerThreadPool.wait_for_task_completion(task)
+		made.clear()
+		return
+	var holder := {}
+	holder["f"] = func() -> void:
+		if WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+			made.clear()
+			tree.process_frame.disconnect(holder["f"])
+	tree.process_frame.connect(holder["f"])
+
+
+func _notification(what: int) -> void:
+	# (inline: at the game's end its script may be gone before it, and none of its functions can be called then)
+	if what == NOTIFICATION_PREDELETE and _next_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_next_task)
+		_next_task = -1
+		_next = []
 
 
 ## What a blow of his own does to the hero, `mult` times his blow.
@@ -653,9 +695,10 @@ func _become(m, figure: String) -> void:
 	if _next_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_next_task)
 		_next_task = -1
-		if _next != null and _next.name == figure and not mgr._figures.has(figure):
-			mgr._figures[figure] = _next
-		_next = null
+		var made = _next[0] if not _next.is_empty() else null
+		if made != null and made.name == figure and not mgr._figures.has(figure):
+			mgr._figures[figure] = made
+		_next = []
 	if not mgr._figures.has(figure):
 		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
 	become_ms = maxf(become_ms, (Time.get_ticks_usec() - t0) / 1000.0)
@@ -677,7 +720,16 @@ func _make_next(m, figure: String) -> void:
 		return
 	var dir: String = m.mgr._figures_dir
 	var info: Dictionary = m.mgr._info
-	_next_task = WorkerThreadPool.add_task(func() -> void: _next = BakedFigure.new(dir, figure, info))
+	_next = []
+	_next_task = WorkerThreadPool.add_task(_maker(_next, dir, figure, info))
+
+
+## (the task's work, made where there is no `self` to hold: it holds only `into`, where it puts the figure it makes)
+static func _maker(into: Array, dir: String, figure: String, info: Dictionary) -> Callable:
+	return func() -> void:
+		var t0 := Time.get_ticks_usec()
+		into.append(BakedFigure.new(dir, figure, info))
+		made_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
 # --- his pictures' own sums (art/chained_action.ts, art/chained_action_fx.ts, art/chained_look.ts; game/bosses.ts) ---
