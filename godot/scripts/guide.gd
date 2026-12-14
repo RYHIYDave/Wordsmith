@@ -274,7 +274,10 @@ func banner(seen := true) -> Dictionary:
 		_fight_left = FIGHT_HOLD
 	elif not held:
 		_fight_left = maxf(0.0, _fight_left - dt)
-	var b := _banner_now(seen, dt)
+	# (while the hold may keep the line before, or the empty line, the line that waits is asked unseen: its clock does not run till
+	# it is up, and it is then seen its whole time; asked again, seen, only if the hold keeps nothing)
+	var may_hold: bool = _shown_t < READ and ((_shown == "" and _blank_after) or _shown in ["fight", "quest"])
+	var b := _banner_now(seen and not may_hold, dt)
 	var k := _kind(b)
 	if not held:
 		_shown_t += dt
@@ -303,6 +306,11 @@ func banner(seen := true) -> Dictionary:
 				keep = _last
 			if not keep.is_empty():
 				return keep
+	# (not kept: the line now up asked again, seen, that its clock runs this frame as it is shown; a frame's once, nothing begun twice)
+	if may_hold and seen:
+		b = _banner_now(true, dt)
+		k = _kind(b)
+	if k != _shown:
 		# (the quest's line gone with less of its time left than it takes to read: it has been read, and does not come back for a
 		# moment's flash)
 		if _shown == "quest" and not _speak.is_empty() and float(_speak["t"]) < READ:
