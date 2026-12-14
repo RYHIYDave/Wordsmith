@@ -61,6 +61,14 @@ func _taps(ts, k: int, gap: float) -> void:
 			await M._wait(gap)
 
 
+func _row(label: String) -> String:
+	for part in DP.parts(M):
+		for r in part:
+			if str(r[0]) == label:
+				return str(r[1])
+	return ""
+
+
 func _key(k: int) -> void:
 	for down in [true, false]:
 		var e := InputEventKey.new()
@@ -80,6 +88,20 @@ func run(main, _h, d: String) -> void:
 			ref = a.substr(6)
 	print("DIAGPAGE switch as the game starts: %s" % ("ON" if DP.DIAG_PAGE else "OFF"))
 	var was_on: bool = DP.DIAG_PAGE
+	# --- 0 a minute of play, the sampler on (as main.gd _ready starts it when the game starts with the switch on) ---
+	var has := false
+	for c in M.get_children():
+		if c is DP.Sampler:
+			has = true
+	if not has:
+		M.add_child(DP.Sampler.new())
+	print("DIAGPAGE a minute of play in %s (the hero standing)" % M.place)
+	await M._wait(61.0)
+	var pr := _row("IN PLAY, LAST MINUTE")
+	print("DIAGPAGE   IN PLAY, LAST MINUTE: %s" % pr)
+	print("DIAGPAGE   LAST 10 S: %s" % _row("LAST 10 S"))
+	print("DIAGPAGE   FRAMES A SECOND (the engine's): %s" % _row("FRAMES A SECOND"))
+	_line(DP.play_n > 0 and pr.begins_with("AVERAGE"), "a minute of play fed IN PLAY, LAST MINUTE (%d frames kept)" % DP.play_n)
 	# --- 1 OFF ---
 	DP.DIAG_PAGE = false
 	var ts = M.title_up(M.place)
@@ -119,9 +141,8 @@ func run(main, _h, d: String) -> void:
 	_line(ts.page == "about", "OFF: five quick taps on VERSION leave it on About (page %s)" % ts.page)
 	# --- 2 ON: the gesture ---
 	DP.DIAG_PAGE = true
-	# (the sampler, as main.gd _ready starts it when the game starts with the switch on)
-	M.add_child(DP.Sampler.new())
 	DP.taps.clear()
+	var play_before: int = DP.play_n
 	await _taps(ts, 4, 0.0)
 	await M._wait(0.2)
 	_line(ts.page == "about", "ON: four quick taps do not open it (page %s)" % ts.page)
@@ -135,6 +156,7 @@ func run(main, _h, d: String) -> void:
 	_line(ts.page == "diag", "ON: five quick taps on VERSION open it (page %s)" % ts.page)
 	# (some frames and a second or two for the sampler)
 	await M._wait(1.5)
+	_line(DP.play_n == play_before, "the title screen feeds nothing into IN PLAY (%d frames kept before, %d now)" % [play_before, DP.play_n])
 	# --- 3 the rows ---
 	var empty: Array = []
 	for part in DP.parts(M):

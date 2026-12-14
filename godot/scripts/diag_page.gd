@@ -26,8 +26,20 @@ static var _fc_t0 := 0
 static var _fc_t1 := 0
 static var _fc_ts := 0
 ## (the sampler's: each frame's length (s) over the last 10 s as [time, dt]; the longest since the game began; the picture counter's peak)
-static var frames: Array = []
+## (each frame's REAL length, by the clock (Time.get_ticks_usec), whatever the game's own clock does (a Heavy blow's hold slows it,
+## --fixed-fps pins it): two rings of fixed size, [when (s), how long (s)]: every frame (LAST 10 S), and only the frames of play
+## (IN PLAY, LAST MINUTE: a hero in play, no title, not paused, no floor change's curtain))
+const RING_ALL := 4096
+const RING_PLAY := 16384
+static var all_t := PackedFloat64Array()
+static var all_dt := PackedFloat64Array()
+static var all_n := 0
+static var play_t := PackedFloat64Array()
+static var play_dt := PackedFloat64Array()
+static var play_n := 0
 static var longest := 0.0
+static var _stats_at := -10.0
+static var _stats: Array = []
 static var tex_peak := 0.0
 ## (the VERSION row's taps: their times, ms)
 static var taps: Array = []
@@ -73,21 +85,72 @@ static func curtain_up(where: String) -> void:
 
 class Sampler extends Node:
 	var _sec := 0.0
+	var _last := 0
+	var DP
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
+		DP = load("res://scripts/diag_page.gd")
+		DP.all_t.resize(DP.RING_ALL)
+		DP.all_dt.resize(DP.RING_ALL)
+		DP.play_t.resize(DP.RING_PLAY)
+		DP.play_dt.resize(DP.RING_PLAY)
 
-	func _process(dt: float) -> void:
-		var now := Time.get_ticks_msec() / 1000.0
-		var DP = load("res://scripts/diag_page.gd")
-		DP.frames.append([now, dt])
-		while not DP.frames.is_empty() and now - float(DP.frames[0][0]) > 10.0:
-			DP.frames.pop_front()
-		DP.longest = maxf(DP.longest, dt)
-		_sec += dt
+	func _process(_dt: float) -> void:
+		var us := Time.get_ticks_usec()
+		if _last == 0:
+			_last = us
+			return
+		var real := float(us - _last) / 1000000.0
+		_last = us
+		var now := float(us) / 1000000.0
+		var i: int = DP.all_n % DP.RING_ALL
+		DP.all_t[i] = now
+		DP.all_dt[i] = real
+		DP.all_n += 1
+		DP.longest = maxf(DP.longest, real)
+		var m = get_parent()
+		if m != null and m.get("hero") != null and m.get("_title") == null and not m.get("_going") and not get_tree().paused:
+			var j: int = DP.play_n % DP.RING_PLAY
+			DP.play_t[j] = now
+			DP.play_dt[j] = real
+			DP.play_n += 1
+		_sec += real
 		if _sec >= 1.0:
 			_sec = 0.0
 			DP.tex_peak = maxf(DP.tex_peak, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
+
+
+## Over a ring's frames of the last `span` seconds: [frames, average (s), longest (s), over 33 ms, over 100 ms].
+static func _ring(t: PackedFloat64Array, dt: PackedFloat64Array, count: int, size: int, span: float) -> Array:
+	var now := float(Time.get_ticks_usec()) / 1000000.0
+	var k := 0
+	var sum := 0.0
+	var mx := 0.0
+	var o33 := 0
+	var o100 := 0
+	for q in mini(count, size):
+		var i: int = (count - 1 - q) % size
+		if now - t[i] > span:
+			break
+		var d: float = dt[i]
+		k += 1
+		sum += d
+		mx = maxf(mx, d)
+		if d > 0.033:
+			o33 += 1
+		if d > 0.1:
+			o100 += 1
+	return [k, sum / maxf(1.0, k), mx, o33, o100]
+
+
+## The two rings' figures, worked out at most twice a second while the page is open.
+static func speed_stats() -> Array:
+	var now := float(Time.get_ticks_msec()) / 1000.0
+	if now - _stats_at >= 0.5 or _stats.is_empty():
+		_stats_at = now
+		_stats = [_ring(all_t, all_dt, all_n, RING_ALL, 10.0), _ring(play_t, play_dt, play_n, RING_PLAY, 60.0)]
+	return _stats
 
 
 # --- the gesture ---
@@ -138,7 +201,9 @@ static func parts(main) -> Array:
 	var dpi := DisplayServer.screen_get_dpi()
 	scr.append(["DPI, SCALE", "%s, %s" % [_told(dpi if dpi > 0 else null), _told(snappedf(DisplayServer.screen_get_scale(), 0.01))]])
 	var hz := DisplayServer.screen_get_refresh_rate()
-	scr.append(["REFRESH", ("%.0f HZ" % hz) if hz > 0.0 and not is_nan(hz) else NOT_TOLD])
+	var vs: int = DisplayServer.window_get_vsync_mode()
+	var vname: String = {DisplayServer.VSYNC_DISABLED: "OFF", DisplayServer.VSYNC_ENABLED: "ON", DisplayServer.VSYNC_ADAPTIVE: "ADAPTIVE", DisplayServer.VSYNC_MAILBOX: "MAILBOX"}.get(vs, NOT_TOLD)
+	scr.append(["REFRESH, V-SYNC", "%s, %s" % [("%.0f HZ" % hz) if hz > 0.0 and not is_nan(hz) else NOT_TOLD, vname]])
 	var sa: Rect2i = DisplayServer.get_display_safe_area()
 	if sa.size.x > 0 and sa.size.y > 0:
 		scr.append(["SAFE MARGINS", "L %d  T %d  R %d  B %d PX" % [sa.position.x, sa.position.y, ss.x - sa.end.x, ss.y - sa.end.y]])
@@ -159,15 +224,14 @@ static func parts(main) -> Array:
 		scr.append(["ITS INSETS", "L %d  T %d  R %d  B %d GAME PX" % [s["l"], s["t"], s["r"], s["b"]]])
 	var spd: Array = [["", "SPEED"]]
 	spd.append(["FRAMES A SECOND", "%.0f" % Performance.get_monitor(Performance.TIME_FPS)])
-	if frames.is_empty():
-		spd.append(["LAST 10 S", NOT_TOLD])
+	var st: Array = speed_stats()
+	var a: Array = st[0]
+	spd.append(["LAST 10 S", ("AVERAGE %.1f MS, LONGEST %.0f MS" % [float(a[1]) * 1000.0, float(a[2]) * 1000.0]) if int(a[0]) > 0 else NOT_TOLD])
+	var b: Array = st[1]
+	if int(b[0]) > 0:
+		spd.append(["IN PLAY, LAST MINUTE", "AVERAGE %.1f MS (%.0f A SECOND), OVER 33 MS %d, OVER 100 MS %d, LONGEST %.0f MS, %d FRAMES" % [float(b[1]) * 1000.0, 1.0 / maxf(0.0001, float(b[1])), int(b[3]), int(b[4]), float(b[2]) * 1000.0, int(b[0])]])
 	else:
-		var sum := 0.0
-		var mx := 0.0
-		for f in frames:
-			sum += float(f[1])
-			mx = maxf(mx, float(f[1]))
-		spd.append(["LAST 10 S", "AVERAGE %.1f MS, LONGEST %.0f MS" % [sum / frames.size() * 1000.0, mx * 1000.0]])
+		spd.append(["IN PLAY, LAST MINUTE", "no play yet"])
 	spd.append(["LONGEST SINCE OPEN", ("%.0f MS" % (longest * 1000.0)) if longest > 0.0 else NOT_TOLD])
 	if floor_times.is_empty():
 		spd.append(["FLOOR CHANGES", "none yet"])
