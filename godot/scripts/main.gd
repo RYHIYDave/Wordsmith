@@ -5117,6 +5117,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_boss_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, every laying, the ward-stone quest given or not, a piece lying)
+	if _arg("only") == "way9":
+		await load("res://scripts/check_way9.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FLOOR'S PAY HELD: check_pay_held.gd)
 	if _arg("only") == "payheld":
 		await preload("res://scripts/check_pay_held.gd").new().run(self, hero, dir)

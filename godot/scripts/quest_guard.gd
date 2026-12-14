@@ -21,6 +21,12 @@
 ##      SONGBIRD'S SPRING still lies on this floor."), and its banner is raised again. Its mark on both maps (minimap.gd: the
 ##      quest piece, in the green). NO TRAP: as he is refused, a piece lying where he cannot walk to comes to him (_reachable);
 ##      a death or a floor laid again lays it again, as before (each quest drops its piece while it is not his).
+##   THE WAYPOINT HOME AND A CARRIED PIECE (fix/waypoint9; his report of 13 Dec 2026: “Waypoint is broken in level 9”): the waypoint
+##      home refuses only for a piece LYING on the floor, not for one still carried by a living foe. On floor 9 the Hollow Stag (the
+##      floor's boss), the Troll Chieftain and the Mist Wolf each carry a ward-stone piece once the mystic has given the quest, so the
+##      waypoint home refused until all three were dead: no going home from floor 9 till it was beaten. Going home leaves nothing
+##      behind: the floor is laid again on the way back, its carriers with it (each quest gives its piece to them while it is not his).
+##      The ways on still refuse for a carried piece, as before.
 ## ON at his yes to its pictures (10 Dec 2026: “Yes, put it in (Recommended)”); `--questguard=0` sets it off for a run (the check: check_quest_guard.gd,
 ## `--only=questguard`). With it off nothing here is made and every way out is as it was.
 extends Node
@@ -239,10 +245,14 @@ func _reachable(at: Vector2, r: float) -> bool:
 
 ## Leaving this floor tried: refused (true) while a quest piece lies on it or is carried by a foe alive on it: the line that says
 ## why, its banner raised again; and what lies where he cannot walk to comes to him. False: he may go.
-func refuse() -> bool:
+## `home`: asked by the waypoint home (waypoint.gd), which pieces still carried by a living foe do not hold (THE WAYPOINT HOME AND A
+## CARRIED PIECE, above).
+func refuse(home := false) -> bool:
 	if not on():
 		return false
 	var ps := pieces()
+	if home:
+		ps = ps.filter(func(p): return str(p.get("carrier", "")) == "")
 	if ps.is_empty():
 		return false
 	var fr := Engine.get_process_frames()
