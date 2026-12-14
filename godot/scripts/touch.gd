@@ -191,7 +191,10 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			on = true
 			# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: touch_grow.gd, TOUCH_GROW; inside a button drawn, as it is)
-			var at: Vector2 = TouchGrow.snap(main, e.position)
+			# (in play, a touch the game already claims (the small map, the HUD's own buttons) is never given elsewhere)
+			var at: Vector2 = e.position
+			if not (_playing() and _is_ui(p)):
+				at = TouchGrow.snap(main, e.position)
 			if _is_ui(p) or at != e.position:
 				_ui[e.index] = at
 				# (the offset the touch was given, kept for its whole life: its moves and its letting go are moved by it too, so

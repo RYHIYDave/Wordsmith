@@ -205,6 +205,36 @@ func _trembles() -> void:
 	await M._wait(2.0)
 	var mini = M._mini
 	var inv = M._inv
+	# IN PLAY: THE SMALL MAP AND THE PAUSE BUTTON UNDER IT; what the HUD claims stays its own
+	var W := floorf(mini.size.x / 2.0)
+	var mw := minf(66.0, floorf(W * 0.2))
+	var mo: Vector2 = mini.global_position
+	var map_r := Rect2(Vector2(W - mw - 4, 4) * 2.0 + mo, Vector2(mw, mini.MH) * 2.0)
+	var pause_r := Rect2(Vector2(W - 14 - 4, mini.MH + 7) * 2.0 + mo, Vector2(14, 12) * 2.0)
+	var on_map := Vector2(pause_r.get_center().x, map_r.end.y - 3.0)
+	var to_pause: bool = pause_r.has_point(TG.snap(M, on_map, TG.targets(M)))
+	await _finger(on_map, tremble)
+	await _frames(3)
+	var opened: String = mini.open
+	mini.show_panel("")
+	await _frames(4)
+	_line(opened == "map", "in play, a finger on the small map's foot right over the pause button (%s, in the pause's grown area: %s): the large map opens ('%s')" % [on_map, to_pause, opened])
+	var gap := Vector2(pause_r.get_center().x, (map_r.end.y + pause_r.position.y) / 2.0)
+	await _finger(gap, tremble)
+	await _frames(3)
+	opened = mini.open
+	mini.show_panel("")
+	await _frames(4)
+	_line(opened == "pause", "in play, a finger in the gap between the small map and the pause button (%s): the pause panel ('%s')" % [gap, opened])
+	var hud = M._hud
+	var ib: Vector2 = (hud._inv_button.get_center() * 2.0) + hud.global_position
+	await _finger(ib, tremble)
+	await _frames(3)
+	var inv_up: bool = inv.visible
+	if inv_up:
+		inv.toggle()
+	await _frames(4)
+	_line(inv_up and mini.open == "", "in play, a finger on INVENTORY (not grown): the gear screen opens (%s), not the pause panel" % inv_up)
 	# THE PAUSE PANEL'S TOP ROW (TRY: SWIPE+HOLD), from its grown margin and from inside it
 	mini.show_panel("pause")
 	await _frames(4)
