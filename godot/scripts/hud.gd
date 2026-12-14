@@ -320,7 +320,7 @@ func _button(x: float, y: float, w: float, h: float, label: String, small := fal
 	else:
 		_box(x, y, w, h, T["hot"] if lit else T["bg2"], T["edgeHi"])
 	var th := 5.0 if small else 8.0
-	var tc: Color = P["white"] if primary else ((T["text"] as Color).lerp(T["bg2"], 0.45) if dim else T["text"])
+	var tc: Color = P["white"] if primary else ((T["text"] as Color).lerp(T["bg2"], 0.25) if dim else T["text"])
 	_text(label, x + floorf(w / 2.0), y + floorf((h - th) / 2.0) + (0.0 if small else 1.0), tc, {"align": "center", "font": "small" if small else "normal"})
 
 

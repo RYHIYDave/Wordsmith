@@ -5589,12 +5589,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhome9=0 or 1)
 	# (THE WAYPOINT'S PROMPT TELLS THE TRUTH: check_way_prompt.gd, with --wayprompt=0 or 1)
 	if _arg("only") == "wayprompt":
 		await load("res://scripts/check_way_prompt.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhome9=0 or 1)
 	if _arg("only") == "way9":
 		await load("res://scripts/check_way9.gd").new().run(self, hero, dir)
 		get_tree().quit()

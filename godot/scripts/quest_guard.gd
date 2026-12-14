@@ -246,8 +246,6 @@ func _reachable(at: Vector2, r: float) -> bool:
 
 # --- the way out (ways.gd, stairs.gd, waypoint.gd) ---
 
-## Leaving this floor tried: refused (true) while a quest piece lies on it or is carried by a foe alive on it: the line that says
-## why, its banner raised again; and what lies where he cannot walk to comes to him. False: he may go.
 ## Whether the way out would be refused now (`home`: the waypoint home), asked with nothing done: no line, no banner, nothing brought
 ## to him (waypoint.gd PROMPT_TRUTH: its button says so before it is pressed).
 func would_refuse(home := false) -> bool:
@@ -259,6 +257,8 @@ func would_refuse(home := false) -> bool:
 	return not ps.is_empty()
 
 
+## Leaving this floor tried: refused (true) while a quest piece lies on it or is carried by a foe alive on it: the line that says
+## why, its banner raised again; and what lies where he cannot walk to comes to him. False: he may go.
 ## `home`: asked by the waypoint home (waypoint.gd); with WAYHOME_CARRIED on, pieces still carried by a living foe do not hold it
 ## (THE WAYPOINT HOME AND A CARRIED PIECE, above).
 func refuse(home := false) -> bool:
