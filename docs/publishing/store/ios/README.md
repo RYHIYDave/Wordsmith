@@ -54,7 +54,10 @@ talents spent, every word slot filled, no lessons, no names across the screen, h
 | shot_12 | the ATTACKS page, his strike read out with what its words do (Play 4 as the iPhone) | warrior | `--ios_scene=gear --level=16 --page=attacks --tap=0` |
 | shot_13 | the Chained One, "Mine! MINE!", the hero whirling (Play 2 as the iPhone) | warrior | `--ios_scene=boss --boss=chained --move=hold` |
 
-The heroes in the fight pictures differ: mage (01), ranger (03), tinkerer (07), warrior (11).
+| shot_11b | Echo Canyon by day, the Warrior holding WHIRL in a pack, his ring of blades marking him (the first of two tries) | warrior | `--ios_scene=fight --floor=floor8 --level=12 --front=fire,swift --behind=power,vast --from=50 --away=3.5 --move=hold --hits=10` |
+| shot_14 | Play 1's scene as the iPhone: the Ranger in Echo Canyon, his shot flying | ranger | `--ios_scene=fight --floor=floor8 --level=12 --front=poison,swift --behind=lightning,vast --away=6.5 --hits=9 --from=50` |
+
+The heroes in the fight pictures differ: mage (01), ranger (03, 14), tinkerer (07), warrior (11, 11b).
 
 Not made:
 - **01 and Play 3 without a name cut off.** With two tries each (`--away=6.5`, and `--away=4.5 --settle=0.3`), a monster's name
@@ -73,6 +76,14 @@ Not made:
 | shot_4 | the gear screen, his attacks and their words | warrior | `--ios_scene=gear --level=16 --page=attacks --tap=0` |
 | shot_5 | the hero choice as sold on Android: three locked at $2.99, each with its word | warrior | `--ios_scene=cards --shop=fake` (the shop's stand-in, for its prices) |
 | shot_6 | the town by night | mage | `--ios_scene=town` |
+
+More for Google Play (1920x1080, as Android), in place of the hero choice (the game has no state of it without a price):
+
+| file | what | hero | scene options |
+|---|---|---|---|
+| shot_7 | the King charging, his warning lines on the floor (iOS 03's scene) | ranger | `--ios_scene=boss --boss=king` |
+| shot_8 | The Masque, floor 17, a pack (iOS 07's scene) | tinkerer | `--ios_scene=fight --floor=floor17 --level=17` |
+| shot_9 | the hero dressed in every slot, a fine find tapped (iOS 04b's scene; the find is rolled, this time rare boots) | ranger | `--ios_scene=gear --floor=floor9 --dress=1` |
 
 Why the old six (11 Dec 2026, from main 0e0cc437) were out of date:
 - **1, 2, 3, 4 and 6:** Android's screen fit (ON 13 Dec) now keeps the HUD and the gear screen in from the screen's rounded
