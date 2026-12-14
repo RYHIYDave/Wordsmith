@@ -1228,6 +1228,9 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS: `--bossdeaths=1` (his drops held back) or `=2` (laid clear) for its films)
+	if _arg("bossdeaths") != "":
+		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
 	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN: `--captaincyan=1` for its pictures)
 	if _arg("captaincyan") == "1":
 		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = true
@@ -5638,6 +5641,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BOSSES' DEATHS SEEN WHOLE: --only=bossdeaths --bossdeaths=0|1|2, check_boss_deaths.gd)
+	if _arg("only") == "bossdeaths":
+		await preload("res://scripts/check_boss_deaths.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN: --only=captaincyan --captaincyan=0|1, check_captain_cyan.gd)

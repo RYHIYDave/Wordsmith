@@ -1155,6 +1155,37 @@ func _scatter(at: Vector2) -> Vector2:
 	return _off_pits(at, at)
 
 
+## (monster.gd BOSS_DEATHS, off till his yes) What a boss dropped as he fell, from `from` on in the drops: `how` 1, held back unseen
+## and not to be taken till `wait` (his death's length) has gone by; 2, laid clear of his body, round it, RING tiles out and more.
+const RING := 1.7
+
+
+func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
+	var mine: Array = []
+	for i in range(from, _drops.size()):
+		if str(_drops[i]["kind"]) != "stone":
+			mine.append(_drops[i])
+	if how == 1:
+		for d in mine:
+			d["held"] = true
+			d["age"] = float(d["age"]) - wait
+			d["node"].visible = false
+		return
+	# (round him, evenly, each on floor, a little further out when the place is taken)
+	var a0 := randf() * TAU
+	for k in mine.size():
+		var d: Dictionary = mine[k]
+		var put = null
+		for r in [RING, RING + 0.5, RING + 1.0, RING + 1.6]:
+			var p: Vector2 = at + Vector2.from_angle(a0 + k * TAU / maxf(1.0, mine.size())) * float(r)
+			if map != null and map.walkable(floori(p.x), floori(p.y)) and not map.in_wall(p.x, p.y):
+				put = p
+				break
+		if put != null:
+			d["at"] = put
+			d["node"].position = Iso.to_screen(put.x, put.y)
+
+
 ## (game.ts addDrop, PITS) Where a thing dropped at `p` (fallen at `at`) lies: where it is, on a floor with no pits or ledges;
 ## else, off floor, where it fell if that is floor, else the nearest floor.
 func _off_pits(p: Vector2, at: Vector2) -> Vector2:
@@ -1700,6 +1731,10 @@ func _process(dt: float) -> void:
 	var picked := ""
 	for d in _drops:
 		d["age"] += dt
+		# (BOSS_DEATHS 1: a boss's drop held back, shown once his death has played)
+		if d.has("held") and float(d["age"]) >= 0.0:
+			d.erase("held")
+			d["node"].visible = true
 		var take := false
 		var dist: float = d["at"].distance_to(hero.world)
 		if d["kind"] == "word":

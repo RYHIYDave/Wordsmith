@@ -149,6 +149,10 @@ const AGGRO := 9.0
 const WAKE_PACK := 14.0
 const HERO_R := 0.3
 const RECOVER := 0.3
+## THE BOSSES' DEATHS SEEN WHOLE (the launch audit's films, 14 Dec 2026; OFF till his yes to its films: --bossdeaths=1 or 2): a
+## boss's death plays whole and his body lies (BODY_LIES), but what he drops lands on him at once, its pictures and names over his
+## fall. 1: what he drops held back, unseen and not to be taken, till his death has played; 2: laid clear of his body, at once.
+static var BOSS_DEATHS := 0
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5
 const BAR_FOR := 4.0
@@ -2435,7 +2439,11 @@ func _die() -> void:
 		if mgr.hero != null and is_instance_valid(mgr.hero):
 			mgr.hero.last.rec("plunder_spray")
 	if mgr.loot != null:
+		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
+		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
+		if boss and BOSS_DEATHS > 0:
+			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
