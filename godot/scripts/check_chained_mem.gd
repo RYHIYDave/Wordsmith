@@ -32,7 +32,40 @@ func run(main, hero, dir: String) -> void:
 	var secs := float(OS.get_environment("WS_CHAINEDMEM_SECS")) if OS.has_environment("WS_CHAINEDMEM_SECS") else 120.0
 	Chained.become_ms = 0.0
 	var rec := {"mb": 0.0, "counter": 0.0, "empty": 0, "t": 0.0, "forms": {}, "at0": -1, "peak": ""}
+	# (WS_CHAINEDMEM_CASE: "break", his chain broken at once: his life set just under where his next form is begun, and the next
+	# frame under the break, so the worker has only the break's own move; "leave", his next form begun and he let go of with his
+	# floor before it is taken; "die", begun and he killed before it is taken)
+	var case := OS.get_environment("WS_CHAINEDMEM_CASE")
+	rec["stage"] = 0
+	rec["last_us"] = -1
+	rec["frame_ms"] = 0.0
+	rec["frame_at"] = ""
 	var tick := func() -> void:
+		var now_us := Time.get_ticks_usec()
+		if int(rec["last_us"]) >= 0 and float(rec["t"]) >= 1.0 and P._boss != null and is_instance_valid(P._boss):
+			var ms := (now_us - int(rec["last_us"])) / 1000.0
+			if ms > float(rec["frame_ms"]):
+				rec["frame_ms"] = ms
+				rec["frame_at"] = "at %.1f s, life %.0f%%, form %d" % [float(rec["t"]), 100.0 * P._boss.life / P._boss.max_life, int(P._boss.h2.form)]
+		rec["last_us"] = now_us
+		var bb = P._boss
+		if case != "" and bb != null and is_instance_valid(bb) and not bb.dead and float(rec["t"]) >= 1.0:
+			if int(rec["stage"]) == 0 and int(bb.h2.form) == 0:
+				bb.life = bb.max_life * (float(Chained.BREAK_AT[0]) + Chained.READ_MARGIN) - 1.0
+				rec["stage"] = 1
+			elif int(rec["stage"]) == 1 and bb.h2._next_task >= 0:
+				rec["stage"] = 2
+				if case == "break":
+					bb.life = bb.max_life * float(Chained.BREAK_AT[0]) - 1.0
+				elif case == "die":
+					bb.life = 1.0
+					bb.hurt(1e9)
+				elif case == "leave":
+					main._monsters.list.erase(bb)
+					rec["h2"] = weakref(bb.h2)
+					bb.queue_free()
+					print("CHAINED MEM: let go of with his next form begun")
+					return
 		rec["counter"] = maxf(float(rec["counter"]), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
 		var b = P._boss
 		if b == null or not is_instance_valid(b):
@@ -52,9 +85,9 @@ func run(main, hero, dir: String) -> void:
 					px += _px(t)
 					n += 1
 			held[f] = n
-		if b.h2 != null and b.h2._next != null and b.h2._next_task < 0 or (b.h2 != null and b.h2._next_task >= 0 and WorkerThreadPool.is_task_completed(b.h2._next_task) and b.h2._next != null):
+		if b.h2 != null and b.h2._next_task >= 0 and WorkerThreadPool.is_task_completed(b.h2._next_task) and not b.h2._next.is_empty():
 			var k := 0
-			for t in b.h2._next.sheets:
+			for t in b.h2._next[0].sheets:
 				if t != null and not seen.has(t.get_instance_id()):
 					seen[t.get_instance_id()] = true
 					px += _px(t)
@@ -73,6 +106,8 @@ func run(main, hero, dir: String) -> void:
 				print("CHAINED MEM empty frame at %.2f s: %s %s, state %s, life %.0f%%, form %d" % [float(rec["t"]), b.art.name, str(b._list), str(b.state), 100.0 * b.life / b.max_life, int(b.h2.form)])
 	main.get_tree().process_frame.connect(tick)
 	var r: Dictionary = await P._fight("warrior", 3, "good", secs)
+	if case != "":
+		await main._wait(1.0)
 	main.get_tree().process_frame.disconnect(tick)
 	var loads: int = BakedFigure.at_once - maxi(0, int(rec["at0"]))
 	print("CHAINED MEM: his forms' pixels %.0f MB at most (%s); the counter %.0f MB at most (x 3/4: %.0f of pixels); his change of form held the game %.0f ms at most; frames that waited for a sheet %d (longest %.0f ms) after the first second; empty frames %d; fought %.1f s; forms %s; moves %s" % [
@@ -85,4 +120,13 @@ func run(main, hero, dir: String) -> void:
 			right += 1
 		else:
 			wrong += 1
+	print("CHAINED MEM: the longest frame of the fight %.0f ms (%s); his next form made by the worker in %.0f ms (the last); next forms begun and let go of untaken %d" % [float(rec["frame_ms"]), str(rec["frame_at"]), Chained.made_ms, Chained.let_n])
+	if case == "leave" or case == "die":
+		# (killed: died() let it go; let go of with his floor: he is gone, his task waited for as he went)
+		var ok_let: bool = Chained.let_n >= 1 if case == "die" else (rec.has("h2") and rec["h2"].get_ref() == null)
+		if ok_let:
+			right += 1
+		else:
+			wrong += 1
+		print("CHAINED MEM %s: his next form begun and %s: let go of cleanly (%d)" % ["right" if ok_let else "WRONG", "his floor left" if case == "leave" else "he killed", Chained.let_n])
 	print("CHAINED MEM: right %d / wrong %d" % [right, wrong])
