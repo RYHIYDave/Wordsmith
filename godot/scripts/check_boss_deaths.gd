@@ -62,20 +62,30 @@ func run(main, hero, dir: String) -> void:
 	var labels0: int = _labels()
 	var most_drops := 0
 	var taken_early := 0
+	# (THE FULL ACCOUNT: every drop his death makes, by its node; when it first shows, how far from his body, when it is taken; and the
+	# game's lines said from the blow on, for the timeline against today)
+	var before := {}
+	for d in M.loot._drops:
+		before[d["node"].get_instance_id()] = true
+	var kill := {}
+	var said: Array = []
+	var said_seen := {}
 	b.life = 1.0
 	b.hurt(1e9)
-	# (one who falls in more than one stroke, the Warped Wordsmith (his boar, then himself): struck again whenever he can be, till
-	# his death begins; the clock from there)
+	# (one who falls in more than one stroke, the Warped Wordsmith (his boar, then himself), or is held up by his own rules: struck
+	# again whenever he can be, till his death begins; the clock from there)
 	var tk := 0.0
-	while not b.dead and str(b._list) != die_list and tk < 30.0:
+	while not b.dead and str(b._list) != die_list and tk < 60.0:
 		await M.get_tree().process_frame
 		tk += M.get_process_delta_time()
+		h.life = h.max_life
 		if not (b.h2 != null and b.h2.has_method("invulnerable") and b.h2.invulnerable(b)):
 			b.life = 1.0
 			b.hurt(1e9)
 	fell_at = b.world
 	if not b.dead and str(b._list) != die_list:
 		print("BOSS DEATHS: he did not fall (state %s, list %s, waits %s, %.1f tiles from the hero)" % [b.state, b._list, b.waits, b.world.distance_to(h.world)])
+	secs = maxf(secs, die_len + 1.5)
 	var t := 0.0
 	var drawn_until := 0.0
 	var gone_at := -1.0
@@ -85,6 +95,7 @@ func run(main, hero, dir: String) -> void:
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+		h.life = h.max_life
 		var body: bool = is_instance_valid(b) and b.is_inside_tree()
 		var seen: bool = body and b.visible and b._sprite.visible and b._sprite.texture != null and b.modulate.a > 0.05
 		if seen:
@@ -93,14 +104,19 @@ func run(main, hero, dir: String) -> void:
 			gone_at = t
 		if names_at < 0.0 and _labels() > labels0:
 			names_at = t
+		_account(kill, before, t, fell_at)
+		for m in M.loot.msgs:
+			var key := str(m["text"])
+			if not said_seen.has(key):
+				said_seen[key] = true
+				said.append("%.1f %s" % [t, key.left(48)])
 		var n_drops: int = M.loot._drops.size()
 		if t < die_len and n_drops < most_drops:
 			taken_early = maxi(taken_early, most_drops - n_drops)
 		most_drops = maxi(most_drops, n_drops)
 		if int(t * 4.0) != int((t - M.get_process_delta_time()) * 4.0):
-			trace.append("%.2f:%s" % [t, ("%s/%d%s" % [b._list, int(b._anim_t * b.art.fps(b._list)) if b.art.has(b._list) else -1, "" if seen else " UNSEEN(vis %s spr %s tex %s a %.2f)" % [b.visible, b._sprite.visible, b._sprite.texture != null, b.modulate.a]]) if body else "freed"])
-		# (a close picture round where he fell, every other frame (15 a second, a film): 400 x 300 of the game's view, kept at twice)
-		if dir != "" and Engine.get_process_frames() % 2 == 0:
+			trace.append("%.2f:%s" % [t, ("%s/%d%s" % [b._list, int(b._anim_t * b.art.fps(b._list)) if b.art.has(b._list) else -1, "" if seen else " UNSEEN"]) if body else "freed"])
+		if dir != "" and OS.get_environment("WS_BOSSDEATHS_FULL") != "1" and Engine.get_process_frames() % 2 == 0:
 			var img: Image = M.get_viewport().get_texture().get_image()
 			var on_him: Vector2 = b.world if body else fell_at
 			var at: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(on_him.x, on_him.y)
@@ -110,21 +126,58 @@ func run(main, hero, dir: String) -> void:
 			crop.save_png(dir.path_join("death_%s_%s_%03d.png" % [P.kind, _mode(), shot]))
 			shot += 1
 	print("BOSS DEATHS (%s, %s): his death %.2f s long; his body drawn to %.2f s%s; his loot's names up at %s; %s" % [P.kind, _mode(), die_len, drawn_until,
-		"" if gone_at < 0.0 else " (first not drawn at %.2f s)" % gone_at, "%.2f s" % names_at if names_at >= 0.0 else "none", " ".join(PackedStringArray(trace))])
-	var oks: Array = [die_len > 0.0]
-	# (how near his body the nearest thing he dropped lies, tiles)
-	var nearest := INF
-	for d in M.loot._drops:
-		nearest = minf(nearest, (d["at"] as Vector2).distance_to(fell_at))
-	print("BOSS DEATHS (%s, %s): the nearest of his drops lies %.2f tiles from his body" % [P.kind, _mode(), nearest])
-	oks.append(drawn_until >= minf(die_len, secs - 0.1))
-	if _mode() == "held" or _mode() == "both":
-		oks.append(names_at < 0.0 or names_at >= die_len - 0.05)
-	if _mode() == "clear" or _mode() == "both":
-		oks.append(nearest >= 1.5)
-	# (nothing of his taken before his death has played: what lies of his only grows till then)
-	oks.append(taken_early == 0)
-	print("BOSS DEATHS (%s, %s): of his drops taken before his death had played %d" % [P.kind, _mode(), taken_early])
+		"" if gone_at < 0.0 else " (first not drawn at %.2f s)" % gone_at, "%.2f s" % names_at if names_at >= 0.0 else "none", " ".join(PackedStringArray(trace.slice(0, 12)))])
+	# (all he dropped, walked onto one by one: taken, or why not)
+	for id in kill:
+		var e: Dictionary = kill[id]
+		if float(e["taken"]) >= 0.0:
+			continue
+		var d = _drop_of(id)
+		if d == null:
+			continue
+		h.world = d["at"]
+		var w2 := 0.0
+		while _drop_of(id) != null and w2 < 2.5:
+			await M.get_tree().process_frame
+			w2 += M.get_process_delta_time()
+			# (hurt, so that a life orb is wanted and taken)
+			h.life = h.max_life * 0.5
+			h.world = d["at"]
+		if _drop_of(id) == null:
+			e["taken"] = t + w2
+			e["walked"] = true
+	var made := {}
+	var shown := 0
+	var taken := 0
+	var lost: Array = []
+	var early := 0
+	var over_body := 0
+	var held_words := 0
+	for id in kill:
+		var e: Dictionary = kill[id]
+		made[e["kind"]] = int(made.get(e["kind"], 0)) + 1
+		var held: bool = _mode() in ["held", "both"] and not (_mode() == "both" and (e["kind"] == "gold" or e["kind"] == "orb"))
+		if float(e["seen"]) >= 0.0:
+			shown += 1
+			if held and float(e["seen"]) < die_len - 0.05:
+				early += 1
+			if _mode() in ["clear", "both"] and float(e["dist"]) < 1.5:
+				over_body += 1
+		if float(e["taken"]) >= 0.0:
+			taken += 1
+		elif float(e["seen"]) < 0.0:
+			lost.append(e["kind"])
+		if held and e["kind"] == "word":
+			held_words += 1
+	print("BOSS DEATHS (%s, %s): he dropped %d (%s); shown %d; taken %d; lost %s; shown before his death had played %d; shown on his body %d; words held %d (no floor light while held: loot.gd _process)" % [P.kind, _mode(), kill.size(), str(made), shown, taken, str(lost), early, over_body, held_words])
+	print("BOSS DEATHS (%s, %s): each: %s" % [P.kind, _mode(), " ".join(PackedStringArray(kill.values().map(func(e): return "%s(seen %.2f at %.1f, taken %.2f)" % [e["kind"], e["seen"], e["dist"], e["taken"]])))])
+	print("BOSS DEATHS (%s, %s): said from the blow: %s" % [P.kind, _mode(), " | ".join(PackedStringArray(said))])
+	var oks: Array = [die_len > 0.0 or P.kind == "wsboss", drawn_until >= minf(die_len, secs - 0.1)]
+	if _on():
+		oks.append(early == 0)
+		oks.append(lost.is_empty() and taken == kill.size())
+		if _mode() in ["clear", "both"]:
+			oks.append(over_body == 0)
 	var right := 0
 	var wrong := 0
 	for ok in oks:
@@ -133,6 +186,32 @@ func run(main, hero, dir: String) -> void:
 		else:
 			wrong += 1
 	print("BOSS DEATHS: right %d / wrong %d" % [right, wrong])
+
+
+## (the full account) Every drop not lying before the blow: when it first shows and how far from his body, when it is gone.
+func _account(kill: Dictionary, before: Dictionary, t: float, fell_at: Vector2) -> void:
+	var now := {}
+	for d in M.loot._drops:
+		var id: int = d["node"].get_instance_id()
+		now[id] = true
+		if before.has(id):
+			continue
+		if not kill.has(id):
+			kill[id] = {"kind": str(d["kind"]), "made": t, "seen": -1.0, "dist": -1.0, "taken": -1.0}
+		var e: Dictionary = kill[id]
+		if float(e["seen"]) < 0.0 and d["node"].visible:
+			e["seen"] = t
+			e["dist"] = (d["at"] as Vector2).distance_to(fell_at)
+	for id in kill:
+		if not now.has(id) and float(kill[id]["taken"]) < 0.0:
+			kill[id]["taken"] = t
+
+
+func _drop_of(id: int):
+	for d in M.loot._drops:
+		if d["node"].get_instance_id() == id:
+			return d
+	return null
 
 
 func _on() -> bool:

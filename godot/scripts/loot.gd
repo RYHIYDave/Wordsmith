@@ -1157,8 +1157,8 @@ func _scatter(at: Vector2) -> Vector2:
 
 ## (monster.gd BOSS_DEATHS, off till his yes) What a boss dropped as he fell, from `from` on in the drops: `how` 1, held back unseen
 ## and not to be taken till `wait` (his death's length) has gone by; 2, laid clear of his body, round it, RING tiles out and more;
-## 3, both: laid round him, unseen till his death has played. (The Warped Wordsmith's death is a move played before he falls, his
-## `wait` 0: for him 3 is 2.)
+## 3, both: laid round him, unseen till his death has played; his gold and orbs laid round him too but free at once, as today.
+## (The Warped Wordsmith's death is a move played before he falls, his `wait` 0: for him 3 is 2.)
 const RING := 1.7
 
 
@@ -1169,6 +1169,10 @@ func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 			mine.append(_drops[i])
 	if how == 1 or how == 3:
 		for d in mine:
+			# (3: only what has a name or a word on it held; gold and orbs laid in the ring and free at once, flying to him as today,
+			# so that one who leaves as the boss falls keeps what today's game would have given him)
+			if how == 3 and (str(d["kind"]) == "gold" or str(d["kind"]) == "orb"):
+				continue
 			d["held"] = true
 			d["age"] = float(d["age"]) - wait
 			d["node"].visible = false
@@ -1179,10 +1183,15 @@ func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 	for k in mine.size():
 		var d: Dictionary = mine[k]
 		var put = null
-		for r in [RING, RING + 0.5, RING + 1.0, RING + 1.6]:
-			var p: Vector2 = at + Vector2.from_angle(a0 + k * TAU / maxf(1.0, mine.size())) * float(r)
-			if map != null and map.walkable(floori(p.x), floori(p.y)) and not map.in_wall(p.x, p.y):
-				put = p
+		# (its own place on the ring first; where that is wall, the next places round it, a sixteenth of a turn at a time)
+		for j in 16:
+			var ang := a0 + k * TAU / maxf(1.0, mine.size()) + (j / 2 + 1) * TAU / 16.0 * (1 if j % 2 == 0 else -1) * (0 if j == 0 else 1)
+			for r in [RING, RING + 0.5, RING + 1.0, RING + 1.6]:
+				var p: Vector2 = at + Vector2.from_angle(ang) * float(r)
+				if map != null and map.walkable(floori(p.x), floori(p.y)) and not map.in_wall(p.x, p.y):
+					put = p
+					break
+			if put != null:
 				break
 		if put != null:
 			d["at"] = put
