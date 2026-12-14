@@ -149,9 +149,26 @@ class Ways extends RefCounted:
 			return true
 		for k in 12:
 			var a := TAU * k / 12.0
-			if not ground_at(c + Vector2(cos(a), sin(a)) * r):
+			var q := c + Vector2(cos(a), sin(a)) * r
+			if not ground_at(q) and not _mouth_edge(q, r):
 				return false
 		return true
+
+	## THE MOUTHS (his words, 11 Dec 2026: “Too janky and too narrow, hard to navigate”): where a walkway runs onto an island, the
+	## island's old slanting half tiles beside it (a tile the walkway touches that was floor cut corner to corner) no longer catch his
+	## body's edge just past the walkway's own: there his edge may lie up to his own width past it, his middle still on the ground.
+	## (A collision mend only: nothing drawn moves.)
+	func _mouth_edge(p: Vector2, r: float) -> bool:
+		var i := floori(p.y) * map.w + floori(p.x)
+		if i < 0 or i >= wt.size() or wt[i] == 0 or boards.has(i) or not was.has(i):
+			return false
+		var o: Array = was[i]
+		if int(o[0]) != FloorMap.FLOOR or int(o[1]) == 0:
+			return false
+		for k in of_tile.get(i, []):
+			if on_walk(k, p, -r):
+				return true
+		return false
 
 	## HIS STEP ALONG IT: where a step `step` from `from` ended at `now`, cut short by the walkway's edge, taken on along the walkway
 	## instead (bent a little in from the edge), if that goes further; else `now`.
@@ -234,6 +251,26 @@ static func lay(map: FloorMap, dir: String):
 			p["solid"] = false
 			map.walk[int(p["ty"]) * map.w + int(p["tx"])] = 1
 			W.smashed.append(int(p["i"]))
+	# (THE MOUTHS: a tile made walkway keeps the step grid of the water it was, so that the step from the island onto it, or along it,
+	# was refused at some mouths (floor_map.gd may_overlap); opened now between a walkway's tile and each walkable tile beside it of
+	# the same height, both ways. A collision mend only.)
+	if not map.step.is_empty():
+		var bits := [[1, 0, 1, 2], [-1, 0, 2, 1], [0, 1, 4, 8], [0, -1, 8, 4]]
+		for i in map.w * map.h:
+			if W.wt[i] == 0 or map.walk[i] == 0:
+				continue
+			var tx := i % map.w
+			var ty := i / map.w
+			for b in bits:
+				var nx: int = tx + int(b[0])
+				var ny: int = ty + int(b[1])
+				if nx < 0 or ny < 0 or nx >= map.w or ny >= map.h:
+					continue
+				var j: int = ny * map.w + nx
+				if map.walk[j] == 0 or (not map.height.is_empty() and map.height[j] != map.height[i]):
+					continue
+				map.step[i] = map.step[i] | int(b[2])
+				map.step[j] = map.step[j] | int(b[3])
 	# (the flow: every walkable tile but those of the walkway whose middles lie near its edge)
 	map.nav = PackedByteArray()
 	map.nav.resize(map.w * map.h)

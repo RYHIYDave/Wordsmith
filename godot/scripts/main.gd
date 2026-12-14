@@ -5447,6 +5447,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_city_more.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
+	if _arg("only") == "f10mouths":
+		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
 	if _arg("only") == "f10walk":
 		await load("res://scripts/check_f10walk.gd").new().run(self, hero, dir)
