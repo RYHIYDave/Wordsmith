@@ -1,0 +1,37 @@
+THE PROFILE RUN: warchief (floor 9), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  43 s (his life 5905); falls 0, flasks 1, evades 0; moves begun 20.7 a minute (0 chained on), to dodge 20.7 a minute; landed  9.7 moves a minute (7 blows); his words: 
+  ON    careless brawler  won in  33 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 20.0 a minute (8 chained on), to dodge 18.2 a minute; landed  1.8 moves a minute (1 blows); his words: 
+  ON    careless mage     won in  34 s (his life 5905); falls 0, flasks 1, evades 0; moves begun 17.5 a minute (0 chained on), to dodge 17.5 a minute; landed 14.0 moves a minute (8 blows); his words: 
+  ON    careless ranger   won in  35 s (his life 5905); falls 1, flasks 2, evades 0; moves begun 18.7 a minute (0 chained on), to dodge 18.7 a minute; landed 11.9 moves a minute (7 blows); his words: 
+  ON    careless warlock  won in  66 s (his life 5905); falls 0, flasks 2, evades 0; moves begun 19.1 a minute (0 chained on), to dodge 16.4 a minute; landed 10.9 moves a minute (12 blows); his words: 
+  ON    careless tinkerer won in  64 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 19.7 a minute (0 chained on), to dodge 19.7 a minute; landed  8.4 moves a minute (9 blows); his words: 
+  ON    good     warrior  won in  46 s (his life 5905); falls 0, flasks 0, evades 7; moves begun 19.7 a minute (0 chained on), to dodge 19.7 a minute; landed  0.0 moves a minute (0 blows); his words: 
+  ON    good     brawler  won in  64 s (his life 5905); falls 0, flasks 0, evades 0; moves begun 18.8 a minute (6 chained on), to dodge 17.9 a minute; landed  2.8 moves a minute (3 blows); his words: 
+  ON    good     mage     won in  42 s (his life 5905); falls 0, flasks 0, evades 5; moves begun 17.3 a minute (0 chained on), to dodge 17.3 a minute; landed  0.0 moves a minute (0 blows); his words: 
+  ON    good     ranger   won in  42 s (his life 5905); falls 0, flasks 0, evades 5; moves begun 18.5 a minute (0 chained on), to dodge 17.0 a minute; landed  0.0 moves a minute (0 blows); his words: 
+  ON    good     warlock  won in  59 s (his life 5905); falls 0, flasks 0, evades 5; moves begun 17.2 a minute (0 chained on), to dodge 15.2 a minute; landed  0.0 moves a minute (0 blows); his words: 
+  ON    good     tinkerer won in  66 s (his life 5905); falls 0, flasks 0, evades 7; moves begun 18.3 a minute (0 chained on), to dodge 18.3 a minute; landed  0.9 moves a minute (1 blows); his words: 
+
+=== warchief (giant (side)), floor 9: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        18.8                     
+moves to dodge a minute (good)         -                        17.6                     16
+warnings, s                            -                        1.05-1.15                1.1-1.4
+  each warning, s                      -                        warchief:smash 1.05, warchief:slam 1.13, warchief:warcry 1.14, warchief:rush 1.15 
+good: hits taken a minute              -                        0.6                      1.3
+good: flasks                           -                        0.0                      1-1
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        53                       50
+careless: falls                        -                        0.2                      2-3
+careless: flasks                       -                        1.0                      
+careless: fight, s                     -                        46                       
+  each move begun, a minute            -                        warchief:smash 6.5, warchief:rush 3.8, warchief:warcry 3.4, warchief:slam 5.0 
+  each blow landed, mean, times        -                        warchief:smash #1 32% x15, warchief:warcry #1 18% x16, warchief:slam #1 35% x10, warchief:rush #1 41% x7 
+  good: each move landed, a minute     -                        warchief:warcry 0.6, warchief:rush 0.2 
+basic blow, % of a hero                -                        32%                      35%
+heaviest blow, %                       -                        41% (warchief:rush #1)   50%
+worst move or chain, top of roll       -                        58% (warchief:slam, ranger) 80% at most
+worst one harder blow, top of roll     -                        58% (warchief:slam #1)   60% at most
+his life                               -                        5905                     
+
+it took 11.6 minutes

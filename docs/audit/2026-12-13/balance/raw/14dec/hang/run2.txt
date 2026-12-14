@@ -1,0 +1,53 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unpaired surrogate (d800)
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unpaired surrogate (d800)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against boss (prince), talents []: 60 s; untouchable 13% of it, longest unbroken 1.5 s; 24 jumps; harm reached him 28 times (28.0 a minute), 3589 a minute = 461% of his life+barrier a minute; falls 5
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against boss (prince), talents []: 60 s; untouchable 11% of it, longest unbroken 1.5 s; 24 jumps; harm reached him 20 times (20.0 a minute), 3126 a minute = 401% of his life+barrier a minute; falls 4
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against boss (prince), talents ["vlightfeet", "vstoke", "vhangtime", "vmomentum"]: 60 s; untouchable 60% of it, longest unbroken 1.5 s; 84 jumps; harm reached him 15 times (15.0 a minute), 1845 a minute = 237% of his life+barrier a minute; falls 1
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against boss (prince), talents ["vlightfeet", "vstoke", "vhangtime", "vmomentum"]: 60 s; untouchable 55% of it, longest unbroken 1.6 s; 76 jumps; harm reached him 16 times (16.0 a minute), 1745 a minute = 224% of his life+barrier a minute; falls 1
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against pack (dancer, dancer, dancer), talents []: 4 s; untouchable 10% of it, longest unbroken 0.4 s; 2 jumps; harm reached him 5 times (70.2 a minute), 4465 a minute = 573% of his life+barrier a minute; falls 0
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against pack (dancer, dancer, dancer), talents []: 7 s; untouchable 6% of it, longest unbroken 0.4 s; 2 jumps; harm reached him 5 times (43.7 a minute), 6175 a minute = 793% of his life+barrier a minute; falls 0
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against pack (dancer, dancer, dancer), talents ["vlightfeet", "vstoke", "vhangtime", "vmomentum"]: 7 s; untouchable 58% of it, longest unbroken 0.4 s; 10 jumps; harm reached him 1 times (8.6 a minute), 250 a minute = 32% of his life+barrier a minute; falls 0
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/heroes/brawler_look.gd:156)
+AUDITHANG2 floor 17, the Brawler level 22, against pack (dancer, dancer, dancer), talents ["vlightfeet", "vstoke", "vhangtime", "vmomentum"]: 8 s; untouchable 60% of it, longest unbroken 0.4 s; 12 jumps; harm reached him 4 times (30.0 a minute), 1925 a minute = 247% of his life+barrier a minute; falls 0
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 17 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

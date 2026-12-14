@@ -1,0 +1,37 @@
+THE PROFILE RUN: princess (floor 16), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  34 s (his life 8736); falls 0, flasks 2, evades 0; moves begun 44.3 a minute (1 chained on), to dodge 21.3 a minute; landed 19.5 moves a minute (11 blows); his words: piercing, pulling
+  ON    careless brawler  won in  49 s (his life 8736); falls 0, flasks 3, evades 0; moves begun 48.1 a minute (1 chained on), to dodge 23.4 a minute; landed 18.5 moves a minute (15 blows); his words: piercing, leech
+  ON    careless mage     won in  27 s (his life 8736); falls 0, flasks 3, evades 0; moves begun 45.0 a minute (0 chained on), to dodge 22.5 a minute; landed 13.5 moves a minute (6 blows); his words: frenzied, twin
+  ON    careless ranger   won in  44 s (his life 8736); falls 0, flasks 3, evades 0; moves begun 46.6 a minute (1 chained on), to dodge 20.6 a minute; landed 13.7 moves a minute (10 blows); his words: piercing, mirroring
+  ON    careless warlock  won in  39 s (his life 8736); falls 0, flasks 3, evades 0; moves begun 43.2 a minute (1 chained on), to dodge 24.7 a minute; landed 20.1 moves a minute (13 blows); his words: frenzied, guarding
+  ON    careless tinkerer won in  69 s (his life 8736); falls 2, flasks 3, evades 0; moves begun 46.9 a minute (0 chained on), to dodge 28.7 a minute; landed 25.2 moves a minute (29 blows); his words: binding, volatile
+  ON    good     warrior  won in  32 s (his life 8736); falls 0, flasks 0, evades 4; moves begun 43.7 a minute (0 chained on), to dodge 24.7 a minute; landed  1.9 moves a minute (1 blows); his words: lightning, hexing
+  ON    good     brawler  won in  45 s (his life 8736); falls 0, flasks 0, evades 0; moves begun 44.0 a minute (1 chained on), to dodge 25.4 a minute; landed  2.7 moves a minute (2 blows); his words: volatile, frost
+  ON    good     mage     won in  26 s (his life 8736); falls 0, flasks 0, evades 3; moves begun 44.7 a minute (1 chained on), to dodge 21.2 a minute; landed  4.7 moves a minute (2 blows); his words: frenzied, twin
+  ON    good     ranger   won in  57 s (his life 8736); falls 1, flasks 3, evades 7; moves begun 45.5 a minute (1 chained on), to dodge 24.3 a minute; landed  7.4 moves a minute (7 blows); his words: mirroring, hexing
+  ON    good     warlock  won in  36 s (his life 8736); falls 0, flasks 0, evades 4; moves begun 45.1 a minute (1 chained on), to dodge 23.4 a minute; landed  8.4 moves a minute (5 blows); his words: precise, frost
+  ON    good     tinkerer won in  85 s (his life 8736); falls 0, flasks 0, evades 15; moves begun 45.6 a minute (0 chained on), to dodge 31.6 a minute; landed  8.4 moves a minute (12 blows); his words: pulling, plundering
+
+=== princess (quick), floor 16: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        45.2                     
+moves to dodge a minute (good)         -                        25.1                     44
+warnings, s                            -                        0.51-0.60                0.5-0.6
+  each warning, s                      -                        princess:lash 0.55, princess:snare 0.51, princess:eleven 0.58, princess:vow 0.59, princess:leap 0.60 
+good: hits taken a minute              -                        5.6                      5.5
+good: flasks                           -                        0.5                      2-2
+good: falls                            -                        0.2                      1 in 10 at most
+good: fight, s                         -                        47                       50
+careless: falls                        -                        0.3                      3-4
+careless: flasks                       -                        2.8                      
+careless: fight, s                     -                        43                       
+  each move begun, a minute            -                        princess:lash 6.7, princess:snare 2.6, princess:eleven 2.6, princess:ride 2.3, princess:leap 27.3, princess:unride 2.3, princess:vow 1.8 
+  each blow landed, mean, times        -                        princess:lash #1 19% x31, princess:snare #1 11% x14, princess:eleven #1 15% x12, princess:leap #1 16% x46, princess:vow #1 25% x10 
+  good: each move landed, a minute     -                        princess:vow 0.6, princess:snare 1.5, princess:lash 3.0, princess:leap 0.9, princess:eleven 0.2 
+basic blow, % of a hero                -                        19%                      22%
+heaviest blow, %                       -                        25% (princess:vow #1)    38%
+worst move or chain, top of roll       -                        56% (princess:vow, warrior) 80% at most
+worst one harder blow, top of roll     -                        56% (princess:vow #1)    60% at most
+his life                               -                        8736                     
+
+it took 3.9 minutes

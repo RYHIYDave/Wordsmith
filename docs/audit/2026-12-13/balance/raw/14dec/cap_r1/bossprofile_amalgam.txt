@@ -1,0 +1,38 @@
+THE PROFILE RUN: amalgam (floor 4), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  70 s (his life 3596); falls 2, flasks 3, evades 0; moves begun 15.4 a minute (0 chained on), to dodge  8.6 a minute; landed  4.3 moves a minute (5 blows); his words: fire, power
+  ON    careless brawler  won in  68 s (his life 3596); falls 1, flasks 7, evades 0; moves begun 15.1 a minute (0 chained on), to dodge 10.6 a minute; landed  3.5 moves a minute (4 blows); his words: lightning, power
+  ON    careless mage     won in  44 s (his life 2766); falls 0, flasks 0, evades 0; moves begun 15.0 a minute (0 chained on), to dodge  9.5 a minute; landed  4.1 moves a minute (3 blows); his words: poison, frost
+  ON    careless ranger   won in  81 s (his life 3596); falls 0, flasks 3, evades 0; moves begun 14.8 a minute (0 chained on), to dodge 11.1 a minute; landed  3.7 moves a minute (5 blows); his words: power, frost
+  ON    careless warlock  won in  78 s (his life 3596); falls 0, flasks 2, evades 0; moves begun 14.6 a minute (0 chained on), to dodge 11.5 a minute; landed  4.6 moves a minute (6 blows); his words: lightning, power
+  ON    careless tinkerer won in 128 s (his life 3596); falls 0, flasks 0, evades 0; moves begun 14.5 a minute (0 chained on), to dodge 12.6 a minute; landed  4.7 moves a minute (10 blows); his words: lightning, power
+  ON    good     warrior  won in  82 s (his life 3596); falls 0, flasks 0, evades 0; moves begun 14.7 a minute (0 chained on), to dodge  9.5 a minute; landed  0.7 moves a minute (1 blows); his words: frost, power
+  ON    good     brawler  won in  80 s (his life 2766); falls 1, flasks 2, evades 0; moves begun 15.1 a minute (0 chained on), to dodge 10.5 a minute; landed  1.5 moves a minute (2 blows); his words: frost, swift
+  ON    good     mage     won in  56 s (his life 3596); falls 0, flasks 0, evades 3; moves begun 12.8 a minute (0 chained on), to dodge  7.4 a minute; landed  0.0 moves a minute (0 blows); his words: frost, power
+  ON    good     ranger   won in  95 s (his life 3596); falls 0, flasks 0, evades 5; moves begun 12.7 a minute (0 chained on), to dodge 10.1 a minute; landed  0.0 moves a minute (0 blows); his words: fire, power
+  ON    good     warlock  won in  67 s (his life 2766); falls 0, flasks 0, evades 1; moves begun 13.4 a minute (0 chained on), to dodge  9.9 a minute; landed  0.0 moves a minute (0 blows); his words: swift, frost
+  ON    good     tinkerer won in 124 s (his life 2766); falls 0, flasks 0, evades 4; moves begun 12.1 a minute (0 chained on), to dodge  9.7 a minute; landed  0.0 moves a minute (0 blows); his words: poison, lightning
+
+=== amalgam (giant), floor 4: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        14.2                     
+moves to dodge a minute (good)         -                        9.5                      14
+warnings, s                            -                        1.18-1.98                1.1-1.4
+  each warning, s                      -                        fan 1.29, floorArms 1.23, devour 1.18, rain 1.98 
+good: hits taken a minute              -                        0.4                      1.2
+good: flasks                           -                        0.3                      0-1
+good: falls                            -                        0.2                      1 in 10 at most
+good: fight, s                         -                        84                       75
+careless: falls                        -                        0.5                      1-2
+careless: flasks                       -                        2.5                      
+careless: fight, s                     -                        78                       
+  each move begun, a minute            -                        fan 1.0, rain 2.8, devour 3.5, floorArms 3.8, burst 3.0 
+  each blow landed, mean, times        -                        fan #1 33% x10, devour #1 42% x26 
+  good: each move landed, a minute     -                        fan 0.1, devour 0.2      
+basic blow, % of a hero                -                        33%                      32%
+heaviest blow, %                       -                        42% (devour #1)          45%
+worst move or chain, top of roll       -                        64% (devour, ranger)     80% at most
+worst one harder blow, top of roll     -                        64% (devour #1)          60% at most
+his life                               -                        3596                     
+RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+
+it took 12.9 minutes

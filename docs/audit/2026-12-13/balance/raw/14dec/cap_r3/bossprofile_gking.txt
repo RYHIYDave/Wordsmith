@@ -1,0 +1,37 @@
+THE PROFILE RUN: gking (floor 19), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  41 s (his life 15941); falls 0, flasks 2, evades 0; moves begun 14.6 a minute (0 chained on), to dodge 24.8 a minute; landed 20.4 moves a minute (14 blows); his words: piercing, pulling
+  ON    careless brawler  won in  47 s (his life 15941); falls 0, flasks 3, evades 0; moves begun 14.2 a minute (0 chained on), to dodge 25.8 a minute; landed 15.5 moves a minute (12 blows); his words: bleeding, splitting
+  ON    careless mage     won in  33 s (his life 15941); falls 0, flasks 0, evades 0; moves begun 14.4 a minute (0 chained on), to dodge 23.4 a minute; landed 12.6 moves a minute (7 blows); his words: frenzied, twin
+  ON    careless ranger   won in  41 s (his life 15941); falls 1, flasks 3, evades 0; moves begun 16.0 a minute (0 chained on), to dodge 26.2 a minute; landed  8.7 moves a minute (6 blows); his words: mirroring, piercing
+  ON    careless warlock  won in  59 s (his life 15941); falls 0, flasks 1, evades 0; moves begun 15.2 a minute (0 chained on), to dodge 25.3 a minute; landed 14.2 moves a minute (14 blows); his words: frenzied, guarding
+  ON    careless tinkerer won in  68 s (his life 15941); falls 0, flasks 1, evades 0; moves begun 15.1 a minute (0 chained on), to dodge 28.4 a minute; landed 16.9 moves a minute (19 blows); his words: binding, volatile
+  ON    good     warrior  won in 143 s (his life 15941); falls 0, flasks 0, evades 17; moves begun 13.4 a minute (0 chained on), to dodge 20.5 a minute; landed  1.7 moves a minute (4 blows); his words: lightning, hexing
+  ON    good     brawler  NOT WON in 150 s (his life 15941); falls 0, flasks 0, evades 0; moves begun 13.6 a minute (0 chained on), to dodge 22.0 a minute; landed  2.4 moves a minute (6 blows); his words: lightning, binding
+  ON    good     mage     won in  55 s (his life 15941); falls 0, flasks 0, evades 3; moves begun 13.1 a minute (0 chained on), to dodge 18.5 a minute; landed  0.0 moves a minute (0 blows); his words: poison, volatile
+  ON    good     ranger   won in  67 s (his life 15941); falls 0, flasks 0, evades 4; moves begun 13.4 a minute (0 chained on), to dodge 17.9 a minute; landed  1.8 moves a minute (2 blows); his words: lightning, piercing
+  ON    good     warlock  won in  79 s (his life 15941); falls 0, flasks 0, evades 7; moves begun 12.8 a minute (0 chained on), to dodge 20.4 a minute; landed  3.8 moves a minute (5 blows); his words: bleeding, surging
+  ON    good     tinkerer won in 127 s (his life 15941); falls 0, flasks 0, evades 11; moves begun 13.3 a minute (0 chained on), to dodge 20.8 a minute; landed  0.9 moves a minute (2 blows); his words: lasting, fleeting
+
+=== gking (giant), floor 19: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        14.1                     
+moves to dodge a minute (good)         -                        20.0                     22
+warnings, s                            -                        0.94-3.03                1.1-1.4
+  each warning, s                      -                        gking:charge 1.10, gking:weight 3.00, gking:decree 3.03, gking:curtains 1.27, gking:sparks 1.54, gking:grab 0.94 
+good: hits taken a minute              -                        1.8                      1.4
+good: flasks                           -                        0.0                      2-2
+good: falls                            -                        0.0                      1 in 10 at most
+good: fight, s                         -                        104                      115
+careless: falls                        -                        0.2                      3-4
+careless: flasks                       -                        1.7                      
+careless: fight, s                     -                        48                       
+  each move begun, a minute            -                        gking:charge 3.8, gking:weight 3.9, gking:decree 3.1, gking:climb 0.7, gking:curtains 2.3 
+  each blow landed, mean, times        -                        gking:charge #1 26% x23, gking:sparks #1 10% x11, gking:weight #1 24% x16, gking:decree #1 13% x38, gking:grab #1 9% x2, gking:curtains #1 3% x1 
+  good: each move landed, a minute     -                        gking:decree 1.1, gking:grab 0.2, gking:charge 0.2, gking:sparks 0.1, gking:weight 0.2, gking:curtains 0.1 
+basic blow, % of a hero                -                        26%                      38%
+heaviest blow, %                       -                        26% (gking:charge #1)    55%
+worst move or chain, top of roll       -                        68% (gking:charge, brawler) 80% at most
+worst one harder blow, top of roll     -                        51% (gking:charge #1)    60% at most
+his life                               -                        15941                    
+
+it took 7.0 minutes

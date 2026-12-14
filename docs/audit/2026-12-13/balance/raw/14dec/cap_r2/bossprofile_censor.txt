@@ -1,0 +1,39 @@
+THE PROFILE RUN: censor (floor 15), heroes warrior brawler mage ranger warlock tinkerer, players careless good, the switch on; the good player reacts in 0.25 s; the FEAR table as it stands
+  ON    careless warrior  won in  36 s (his life 10692); falls 3, flasks 3, evades 0; moves begun 20.2 a minute (0 chained on), to dodge 18.6 a minute; landed 35.4 moves a minute (21 blows); his words: frenzied, poison, leech
+  ON    careless brawler  won in  36 s (his life 10692); falls 2, flasks 3, evades 0; moves begun 18.4 a minute (0 chained on), to dodge 15.0 a minute; landed 18.4 moves a minute (11 blows); his words: frenzied, lightning, poison
+  ON    careless mage     won in  33 s (his life 10692); falls 2, flasks 3, evades 0; moves begun 17.9 a minute (0 chained on), to dodge 16.1 a minute; landed 26.9 moves a minute (15 blows); his words: lasting, stilling, swift
+  ON    careless ranger   won in  50 s (his life 10692); falls 5, flasks 3, evades 0; moves begun 19.1 a minute (0 chained on), to dodge 17.9 a minute; landed 28.7 moves a minute (24 blows); his words: precise, stilling, hexing
+  ON    careless warlock  won in  47 s (his life 10692); falls 1, flasks 3, evades 0; moves begun 20.4 a minute (0 chained on), to dodge 17.9 a minute; landed 34.5 moves a minute (27 blows); his words: swift, lasting, fire
+  ON    careless tinkerer won in  60 s (his life 10692); falls 4, flasks 3, evades 0; moves begun 19.9 a minute (0 chained on), to dodge 19.9 a minute; landed 32.8 moves a minute (33 blows); his words: lasting, frenzied, stilling
+  ON    good     warrior  won in  83 s (his life 13900); falls 4, flasks 3, evades 16; moves begun 21.7 a minute (0 chained on), to dodge 20.3 a minute; landed  4.3 moves a minute (6 blows); his words: fire, fleeting, power
+  ON    good     brawler  won in  82 s (his life 13900); falls 4, flasks 3, evades 0; moves begun 21.8 a minute (0 chained on), to dodge 19.6 a minute; landed  6.5 moves a minute (9 blows); his words: stilling, twin, power
+  ON    good     mage     won in  29 s (his life 10692); falls 0, flasks 0, evades 5; moves begun 18.6 a minute (0 chained on), to dodge 16.5 a minute; landed  2.1 moves a minute (1 blows); his words: pulling, lightning, twin
+  ON    good     ranger   won in  78 s (his life 13900); falls 2, flasks 3, evades 14; moves begun 19.2 a minute (0 chained on), to dodge 16.9 a minute; landed  2.3 moves a minute (3 blows); his words: power, stilling, lightning
+  ON    good     warlock  won in  53 s (his life 10692); falls 0, flasks 0, evades 8; moves begun 19.3 a minute (0 chained on), to dodge 18.1 a minute; landed  4.5 moves a minute (4 blows); his words: fire, heavy, splitting
+  ON    good     tinkerer won in  74 s (his life 10692); falls 0, flasks 2, evades 12; moves begun 20.2 a minute (0 chained on), to dodge 19.4 a minute; landed  4.9 moves a minute (6 blows); his words: twin, fire, binding
+
+=== censor (caster), floor 15: today against target ===
+                                       TODAY (switch off)       BOSS_FEAR ON             TARGET (part h)
+moves begun a minute                   -                        19.7                     
+moves to dodge a minute (good)         -                        18.5                     36
+  his ink to dodge a minute (good), apart -                        26.1 (warned 0.65 s)     
+warnings, s                            -                        0.71-2.18                0.7-0.9
+  each warning, s                      -                        censor:slash 0.73, censor:strike 0.71, censor:redact 0.72, censor:page 2.18 
+good: hits taken a minute              -                        4.1                      5.2
+good: flasks                           -                        1.8                      1-2
+good: falls                            -                        1.7                      1 in 10 at most
+good: fight, s                         -                        67                       60
+careless: falls                        -                        2.8                      3-3
+careless: flasks                       -                        3.0                      
+careless: fight, s                     -                        44                       
+  each move begun, a minute            -                        censor:slash 1.6, censor:strike 10.4, censor:redact 5.8, censor:hush 2.2 
+  each blow landed, mean, times        -                        censor:slash #1 12% x3, censor:ink #1 9% x83, censor:strike #1 23% x42, censor:redact #1 15% x32 
+  good: each move landed, a minute     -                        censor:strike 1.4, censor:ink 0.8, censor:redact 2.3 
+basic blow, % of a hero                -                        12%                      12%
+heaviest blow, %                       -                        23% (censor:strike #1)   26%
+worst move or chain, top of roll       -                        84% (censor:strike, ranger) 80% at most
+worst one harder blow, top of roll     -                        63% (censor:strike #1)   60% at most
+his life                               -                        10692                    
+RULE 3 BROKEN (on): a move or chain past four fifths of a whole hero, or one harder blow past three fifths
+
+it took 6.6 minutes
