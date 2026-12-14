@@ -5847,6 +5847,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
+	if _arg("only") == "captainknight":
+		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
