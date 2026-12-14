@@ -1885,7 +1885,8 @@ func fit_screen() -> void:
 	var win: Vector2i = DisplayServer.window_get_size()
 	var dw := float(maxi(1, win.x))
 	var dh := float(maxi(1, win.y))
-	var touch := DisplayServer.is_touchscreen_available()
+	# (`--touchfit=1`, for the checks: sized as a phone sizes itself, a touchscreen there: check_android_screen.gd)
+	var touch := DisplayServer.is_touchscreen_available() or _arg("touchfit") == "1"
 	var s: int = maxi(1, ceili(dh / TARGET_H - 0.15) if touch else roundi(dh / TARGET_H))
 	while s > 1 and (dw / s < MIN_W or dh / s < MIN_H):
 		s -= 1
@@ -1896,6 +1897,8 @@ func fit_screen() -> void:
 	# (1920 by 1009 under a title bar and the taskbar) drew it at half the size in the middle of the window, and on a smaller screen
 	# (1366 by 705) bigger than the window, cut off; his “the screen size still doesnt fit”, 28 Nov 2026)
 	var k: int = maxi(1, s / 2)
+	# (ANDROID'S SCREEN FITTED, off: android_fit.gd)
+	k = preload("res://scripts/android_fit.gd").scale(self, k, dw, dh)
 	var w: int = floori(dw / (2.0 * k)) * 2
 	var h: int = floori(dh / (2.0 * k)) * 2
 	get_tree().root.content_scale_size = Vector2i(w, h)
@@ -1920,6 +1923,8 @@ func safe_insets() -> Dictionary:
 		var safe: Rect2i = DisplayServer.get_display_safe_area()
 		if safe.size.x > 0 and safe.size.y > 0:
 			cut = [safe.position.x, safe.position.y, win.x - safe.end.x, win.y - safe.end.y]
+	# (ANDROID'S SCREEN FITTED, off: both sides kept clear of the camera and the rounded corners: android_fit.gd)
+	cut = preload("res://scripts/android_fit.gd").cut(self, cut, win)
 	# (screen pixels to game pixels: the view is content_scale_size picture pixels across, two to a game pixel)
 	var k: float = float(get_tree().root.content_scale_size.x) / float(win.x) / 2.0
 	var keys := ["l", "t", "r", "b"]
@@ -5862,6 +5867,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "heights":
 		await _height_shots(hero, dir)
+		get_tree().quit()
+		return
+	# (ANDROID'S SCREEN: check_android_screen.gd)
+	if _arg("only") == "androidscreen":
+		await preload("res://scripts/check_android_screen.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "traps":
