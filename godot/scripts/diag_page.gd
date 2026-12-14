@@ -121,8 +121,9 @@ class Sampler extends Node:
 			DP.tex_peak = maxf(DP.tex_peak, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
 
 
-## Over a ring's frames of the last `span` seconds: [frames, average (s), longest (s), over 33 ms, over 100 ms].
-static func _ring(t: PackedFloat64Array, dt: PackedFloat64Array, count: int, size: int, span: float) -> Array:
+## Over a ring's frames of the last `span` seconds: [frames, average (s), longest (s), over 33 ms, over 100 ms, s since the
+## newest]. `played`: the span is the frames' own summed length, whenever they were (a minute of play stands still between plays).
+static func _ring(t: PackedFloat64Array, dt: PackedFloat64Array, count: int, size: int, span: float, played := false) -> Array:
 	var now := float(Time.get_ticks_usec()) / 1000000.0
 	var k := 0
 	var sum := 0.0
@@ -131,7 +132,7 @@ static func _ring(t: PackedFloat64Array, dt: PackedFloat64Array, count: int, siz
 	var o100 := 0
 	for q in mini(count, size):
 		var i: int = (count - 1 - q) % size
-		if now - t[i] > span:
+		if (sum >= span) if played else (now - t[i] > span):
 			break
 		var d: float = dt[i]
 		k += 1
@@ -141,7 +142,8 @@ static func _ring(t: PackedFloat64Array, dt: PackedFloat64Array, count: int, siz
 			o33 += 1
 		if d > 0.1:
 			o100 += 1
-	return [k, sum / maxf(1.0, k), mx, o33, o100]
+	var ago: float = (now - t[(count - 1) % size]) if count > 0 else 0.0
+	return [k, sum / maxf(1.0, k), mx, o33, o100, ago]
 
 
 ## The two rings' figures, worked out at most twice a second while the page is open.
@@ -149,7 +151,7 @@ static func speed_stats() -> Array:
 	var now := float(Time.get_ticks_msec()) / 1000.0
 	if now - _stats_at >= 0.5 or _stats.is_empty():
 		_stats_at = now
-		_stats = [_ring(all_t, all_dt, all_n, RING_ALL, 10.0), _ring(play_t, play_dt, play_n, RING_PLAY, 60.0)]
+		_stats = [_ring(all_t, all_dt, all_n, RING_ALL, 10.0), _ring(play_t, play_dt, play_n, RING_PLAY, 60.0, true)]
 	return _stats
 
 
@@ -229,7 +231,8 @@ static func parts(main) -> Array:
 	spd.append(["LAST 10 S", ("AVERAGE %.1f MS, LONGEST %.0f MS" % [float(a[1]) * 1000.0, float(a[2]) * 1000.0]) if int(a[0]) > 0 else NOT_TOLD])
 	var b: Array = st[1]
 	if int(b[0]) > 0:
-		spd.append(["IN PLAY, LAST MINUTE", "AVERAGE %.1f MS (%.0f A SECOND), OVER 33 MS %d, OVER 100 MS %d, LONGEST %.0f MS, %d FRAMES" % [float(b[1]) * 1000.0, 1.0 / maxf(0.0001, float(b[1])), int(b[3]), int(b[4]), float(b[2]) * 1000.0, int(b[0])]])
+		var ago: String = (", ENDED %d S AGO" % int(b[5])) if float(b[5]) >= 1.0 else ""
+		spd.append(["IN PLAY, LAST MINUTE", "AVERAGE %.1f MS (%.0f A SECOND), OVER 33 MS %d, OVER 100 MS %d, LONGEST %.0f MS, %d FRAMES%s" % [float(b[1]) * 1000.0, 1.0 / maxf(0.0001, float(b[1])), int(b[3]), int(b[4]), float(b[2]) * 1000.0, int(b[0]), ago]])
 	else:
 		spd.append(["IN PLAY, LAST MINUTE", "no play yet"])
 	spd.append(["LONGEST SINCE OPEN", ("%.0f MS" % (longest * 1000.0)) if longest > 0.0 else NOT_TOLD])
@@ -268,7 +271,11 @@ static func text(main) -> String:
 ## Where things go: the two columns, the test's lines under them, and the three buttons at the foot, a finger's height (44 points).
 ## A finger's height, 44 points, in game pixels (no less than the game's own 18).
 static func finger(ts) -> float:
-	var pt: float = TouchGrow.points_per_game_px(ts.main) if ts.main != null else 1.0
+	return finger_for(ts.main)
+
+
+static func finger_for(main) -> float:
+	var pt: float = TouchGrow.points_per_game_px(main) if main != null else 1.0
 	return clampf(ceilf(44.0 / maxf(0.1, pt)), 18.0, 44.0)
 
 
@@ -349,6 +356,99 @@ static func press(ts, p: Vector2) -> void:
 		ts._click()
 		DisplayServer.clipboard_set(text(ts.main))
 		test_lines.append("COPIED TO THE CLIPBOARD.")
+
+
+# --- THE SECOND WAY IN, FROM THE PAUSE PANEL (minimap.gd): five taps on its heading "Paused" open the page over the paused game,
+# so that he need not give his hero up to reach it; BACK (or Esc) returns to the pause panel. A small host gives the page the
+# start screen's few helpers it draws with (title.gd's own). ---
+
+static var host: Control = null
+## (the pause panel's heading, its tap area a finger's height, in the panel's game pixels: set as the panel is drawn, switch on)
+static var pause_head := Rect2()
+
+
+## A tap on the pause panel's heading: the page opened over the paused game on the fifth within 3 s.
+static func pause_tap(mini) -> void:
+	if host == null and tap():
+		var h := Host.new()
+		h.main = mini.main
+		h.T = mini.hud.T
+		h.P = mini.hud.P
+		mini.get_parent().add_child(h)
+		host = h
+		h._click()
+
+
+class Host extends Control:
+	const PF := preload("res://scripts/pixel_font.gd")
+	var main
+	var page := "diag"
+	var T := {}
+	var P := {}
+	var K := {}
+	var DP
+
+	func _ready() -> void:
+		DP = load("res://scripts/diag_page.gd")
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		K = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["cards"]
+		tree_exiting.connect(func() -> void: DP.host = null)
+
+	func _process(_dt: float) -> void:
+		if page != "diag" and not is_queued_for_deletion():
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		DP.draw(self, self)
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			DP.press(self, e.position / 2.0)
+		accept_event()
+
+	func _input(e: InputEvent) -> void:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+			_click()
+			page = "pause"
+			get_viewport().set_input_as_handled()
+
+	func _W() -> float:
+		return floorf(size.x / 2.0)
+
+	func _H() -> float:
+		return floorf(size.y / 2.0)
+
+	func _safe() -> Dictionary:
+		return main.safe_insets() if main != null and main.has_method("safe_insets") else {"l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0}
+
+	func _click() -> void:
+		if main != null and main.get("sfx") != null:
+			main.sfx.play("click")
+
+	func _rect(ci: CanvasItem, x: float, y: float, w: float, h: float, c: Color) -> void:
+		if w > 0.0 and h > 0.0:
+			ci.draw_rect(Rect2(x, y, w, h), c)
+
+	func _text(ci: CanvasItem, s: String, x: float, y: float, c: Color, opts := {}) -> float:
+		return PF.draw(ci, s, x, y, c, opts)
+
+	## (title.gd _box and _button, as the start screen draws them)
+	func _box(ci: CanvasItem, x: float, y: float, w: float, h: float, fill: Color, edge: Color) -> void:
+		_rect(ci, x + 1, y, w - 2, h, edge)
+		_rect(ci, x, y + 1, w, h - 2, edge)
+		_rect(ci, x + 0.5, y + 0.5, w - 1, h - 1, edge)
+		_rect(ci, x + 1, y + 0.5, w - 2, h - 1, fill)
+		_rect(ci, x + 0.5, y + 1, w - 1, h - 2, fill)
+
+	func _button(ci: CanvasItem, r: Rect2, label: String, opts := {}) -> void:
+		var off: bool = opts.get("disabled", false)
+		var hot: bool = not off and r.has_point(get_local_mouse_position() / 2.0)
+		_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["bg"] if off else (T["hot"] if hot else T["bg2"]), T["edge"] if off else (T["accent"] if hot else T["edgeHi"]))
+		_text(ci, label, r.position.x + floorf(r.size.x / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, T["faint"] if off else T["text"], {"align": "center"})
 
 
 # --- the one-byte test ---

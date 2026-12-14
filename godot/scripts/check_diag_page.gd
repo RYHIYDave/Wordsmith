@@ -61,6 +61,114 @@ func _taps(ts, k: int, gap: float) -> void:
 			await M._wait(gap)
 
 
+## A finger's tap through touch.gd (a trembling one: moved by `moves`, picture pixels), at a point of the pause panel (game px).
+func _pause_tap(p: Vector2, moves: Array = []) -> void:
+	var at: Vector2 = p * 2.0 + M._mini.global_position
+	var e := InputEventScreenTouch.new()
+	e.index = 7
+	e.pressed = true
+	e.position = at
+	M._touch._input(e)
+	await _frames(1)
+	var last := at
+	for m in moves:
+		var dr := InputEventScreenDrag.new()
+		dr.index = 7
+		dr.position = at + m
+		dr.relative = at + m - last
+		last = at + m
+		M._touch._input(dr)
+		await _frames(1)
+	var u := InputEventScreenTouch.new()
+	u.index = 7
+	u.pressed = false
+	u.position = last
+	M._touch._input(u)
+	await _frames(2)
+
+
+## THE SECOND WAY IN: the pause panel's heading, after a minute of play.
+func _from_pause(refpause: String) -> void:
+	var mini = M._mini
+	# (off: the pause panel as release/14-dec's; five taps on its heading do nothing)
+	DP.DIAG_PAGE = false
+	mini.show_panel("pause")
+	await M._wait(0.5)
+	await _snap("p_pause_off")
+	var head := Rect2(0, 0, 0, 0)
+	# (where the heading stands: as the panel draws it, switch on, read without opening anything)
+	DP.DIAG_PAGE = true
+	await _frames(2)
+	head = DP.pause_head
+	DP.DIAG_PAGE = false
+	await _frames(2)
+	if refpause != "" and dir != "":
+		# (the panel's own box, opaque, dot for dot; the game under its shade moves from run to run, so outside it only counted)
+		var hr: Dictionary = {}
+		for h in mini._hits:
+			hr[h[1]] = h[0]
+		var py: float = head.position.y + head.size.y / 2.0 - 9.0
+		var box := Rect2((hr["resume"] as Rect2).position.x - 6.0, py, (hr["quit"] as Rect2).end.x + 6.0 - ((hr["resume"] as Rect2).position.x - 6.0), (hr["resume"] as Rect2).end.y + 5.0 - py)
+		box.position += mini.global_position / 2.0
+		var a := Image.load_from_file("%s/p_pause_off.png" % dir)
+		var b := Image.load_from_file(refpause)
+		var same: bool = a != null and b != null and a.get_size() == b.get_size()
+		var diff := 0
+		var behind := 0
+		if same:
+			b.convert(a.get_format())
+			var sc: float = float(a.get_width()) / floorf(M.get_viewport().get_visible_rect().size.x / 2.0)
+			for y in a.get_height():
+				for x in a.get_width():
+					if a.get_pixel(x, y) != b.get_pixel(x, y):
+						var g := Vector2(x, y) / sc
+						# (its four cut corners show the game behind)
+						var corner: bool = (g.x < box.position.x + 1.0 or g.x >= box.end.x - 1.0) and (g.y < box.position.y + 1.0 or g.y >= box.end.y - 1.0)
+						if box.has_point(g) and not corner:
+							diff += 1
+						else:
+							behind += 1
+		_line(same and diff == 0, "OFF: the pause panel %s dot for dot as release/14-dec's (%s): %s; %d dots of the game behind its shade and its cut corners differ" % [box, refpause.get_file(), ("%d dots differ" % diff) if same else "sizes differ", behind])
+	for i in 5:
+		await _pause_tap(head.get_center())
+	_line(DP.host == null and mini.open == "pause", "OFF: five taps on the pause panel's heading do nothing (panel %s)" % mini.open)
+	# (on: its heading a target of its own, a trembling finger's taps all its own, never given to RESUME or a neighbour)
+	DP.DIAG_PAGE = true
+	await M._wait(3.3)
+	var TG := preload("res://scripts/touch_grow.gd")
+	var given := 0
+	for q in [Vector2(0, 0), Vector2(-25, 0), Vector2(25, 0), Vector2(0, -8), Vector2(0, 8)]:
+		var at: Vector2 = (head.get_center() + q) * 2.0 + mini.global_position
+		if TG.snap(M, at) != at:
+			given += 1
+	_line(given == 0, "ON: the heading's tap area %s (game px): no touch in it given to another button (%d were)" % [head, given])
+	var trem := [[Vector2(1, 0), Vector2(2, 1)], [Vector2(-1, 1)], [], [Vector2(0, 2), Vector2(1, 2)], [Vector2(-2, 0)]]
+	for i in 5:
+		await _pause_tap(head.get_center() + Vector2(4 * i - 8, 1), trem[i])
+	await _frames(3)
+	_line(DP.host != null and mini.open == "pause" and M.get_tree().paused, "ON: five trembling taps on the heading open the page over the paused game (page %s, panel %s, paused %s)" % ["up" if DP.host != null else "none", mini.open, M.get_tree().paused])
+	if DP.host == null:
+		return
+	await M._wait(0.6)
+	var pr := _row("IN PLAY, LAST MINUTE")
+	print("DIAGPAGE   FROM THE PAUSE PANEL, IN PLAY, LAST MINUTE: %s" % pr)
+	_line(pr.begins_with("AVERAGE") and DP.speed_stats()[1][0] > 0 and float(DP.speed_stats()[1][1]) * float(DP.speed_stats()[1][0]) >= 59.0, "the in-play minute is whole when the page opens from pause (%.1f s of play)" % (float(DP.speed_stats()[1][1]) * float(DP.speed_stats()[1][0])))
+	await _snap("p_from_the_pause_panel")
+	# (BACK: the pause panel again; RESUME still resumes)
+	var L: Dictionary = DP.layout(DP.host)
+	var back_at: Vector2 = (L["back"] as Rect2).get_center()
+	await _pause_tap(back_at - mini.global_position / 2.0)
+	await _frames(3)
+	_line(DP.host == null and mini.open == "pause", "BACK returns to the pause panel (page %s, panel %s)" % ["up" if DP.host != null else "none", mini.open])
+	var res := Rect2()
+	for h in mini._hits:
+		if h[1] == "resume":
+			res = h[0]
+	await _pause_tap(res.get_center())
+	await _frames(4)
+	_line(mini.open == "" and not M.get_tree().paused, "RESUME still resumes (panel '%s', paused %s)" % [mini.open, M.get_tree().paused])
+
+
 func _row(label: String) -> String:
 	for part in DP.parts(M):
 		for r in part:
@@ -83,9 +191,23 @@ func run(main, _h, d: String) -> void:
 	M = main
 	dir = d
 	var ref := ""
+	var refpause := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ref="):
 			ref = a.substr(6)
+		if a.begins_with("--refpause="):
+			refpause = a.substr(11)
+	# (the pause panel's picture alone, off, for a reference run on release/14-dec's minimap.gd and touch_grow.gd)
+	if OS.get_cmdline_user_args().has("--pauseonly"):
+		DP.DIAG_PAGE = false
+		M = main
+		dir = d
+		await M._wait(61.0)
+		M._mini.show_panel("pause")
+		await M._wait(0.5)
+		await _snap("p_pause_off")
+		print("DIAGPAGE: the pause panel pictured")
+		return
 	print("DIAGPAGE switch as the game starts: %s" % ("ON" if DP.DIAG_PAGE else "OFF"))
 	var was_on: bool = DP.DIAG_PAGE
 	# --- 0 a minute of play, the sampler on (as main.gd _ready starts it when the game starts with the switch on) ---
@@ -102,6 +224,7 @@ func run(main, _h, d: String) -> void:
 	print("DIAGPAGE   LAST 10 S: %s" % _row("LAST 10 S"))
 	print("DIAGPAGE   FRAMES A SECOND (the engine's): %s" % _row("FRAMES A SECOND"))
 	_line(DP.play_n > 0 and pr.begins_with("AVERAGE"), "a minute of play fed IN PLAY, LAST MINUTE (%d frames kept)" % DP.play_n)
+	await _from_pause(refpause)
 	# --- 1 OFF ---
 	DP.DIAG_PAGE = false
 	var ts = M.title_up(M.place)
