@@ -2,8 +2,10 @@
 ## MUSTER_QUEST, ALTAR_FIXES; roll_due, mystic_hand_in, roll_step, roll_banner, hold_won, _roll_given, _lay_out_pick, pick_taken;
 ## guide.gd its left lines, the "Return to" line, the altar's tap ghost; inventory.gd the altar's pointers, its promise, its hollow's
 ## line; touch.gd the altar's tap; holds.gd dust_for; save.gd roll, rollTaught, laidOut.mystic; docs/story/muster_roll_quest.md).
-## Both switches are off in the game: this check puts them on and off for itself and puts back what it found.
-##   `--only=musterquest --shots=<dir>` (with `--fixed-fps 30 --phone=1266x585 --touch=1`): OFF, the game as today (her feather
+## Both switches are ON in the game since 3 Dec 2026: this check puts them on and off for itself and puts back what it found.
+## It waits for the game's own lines and steps (M._w_until, with a limit), never a fixed moment: the line at the top holds what it
+## shows a moment (guide.gd READ), and floor 6 is laid afresh on each visit (its stronghold read again after each: _hold).
+##   `--only=musterquest --shots=<dir>` (with `--fixed-fps 30 --phone=1266x585 --touch=1`): OFF, the game as before (her feather
 ##   asked first, no roll, the altar's 2/4/6 and its mouse line, no tap on it, a page on an endless level); ALTAR_FIXES alone (3/6/9
 ##   and a melded word as it pays, the line by device, the tap, no page on an endless level); BOTH ON, the quest through: her ask (the
 ##   roll before her feather), the Quarry step by step (each left and top line in order, the altar's pointers, the tap, the waves,
@@ -384,11 +386,15 @@ func _quest() -> void:
 	for dr in loot._drops:
 		if dr["kind"] == "word":
 			word_at = dr["at"]
+	# (where he sees it lying, beyond the reach a lying word flies to him from: loot.gd PULL)
 	var best := Vector2.ZERO
-	for a in 16:
-		var p: Vector2 = _altar(q) + Vector2(4.5, 0).rotated(TAU * a / 16.0)
-		if M.map.walkable(floori(p.x), floori(p.y)) and (best == Vector2.ZERO or p.distance_to(word_at) > best.distance_to(word_at)):
-			best = p
+	for rad in [4.5, 5.5, 6.5, 7.5]:
+		for a in 16:
+			var p: Vector2 = _altar(q) + Vector2(rad, 0).rotated(TAU * a / 16.0)
+			if M.map.walkable(floori(p.x), floori(p.y)) and (best == Vector2.ZERO or p.distance_to(word_at) > best.distance_to(word_at)):
+				best = p
+		if best.distance_to(word_at) > loot.PULL + 1.0:
+			break
 	h.world = best
 	h.home = best
 	await M._wait(0.4)
@@ -487,18 +493,26 @@ func _quest() -> void:
 		await M.get_tree().process_frame
 	await M._w_until(func(): return H.st[0]["won"], 6.0)
 	await M._wait(0.3)
+	# (the line first up as it falls: the page's own (quest_guard.gd, a quest piece first seen lying, asked first) or the step's;
+	# his line a second after the fall; then the step's own line, "The STRONGHOLD falls.", once the page's has had its 6 s)
+	var first: Dictionary = _top()
+	var line: String = M._speech.V["holdFalls"]["warrior"]
+	await M._wait(0.5)
+	var early: bool = _heard(line)
+	await M._wait(0.5)
+	var heard_ok: bool = not early and _heard(line)
+	var f0 := Engine.get_process_frames()
+	await M._w_until(func(): return _top().get("text", "") == "The STRONGHOLD falls.", 8.0)
+	var after: float = (Engine.get_process_frames() - f0) * M.get_process_delta_time() + 1.0
 	b = _top()
 	var dust_n := 0
 	for t in q6._things:
 		if t["what"] == "dust":
 			dust_n = int(t["n"])
-	_line(q6.roll_step() == "page" and b.get("text", "") == "The STRONGHOLD falls." and b.get("sub", "") == "Take the runedust and the muster roll page." and _left() == "Take the muster roll page." and dust_n == 3,
-		"fallen (he %.1f tiles off): \"%s\" / \"%s\"; left \"%s\"; it pays %d runedust, as the altar promised" % [off_by, b.get("text", ""), b.get("sub", ""), _left(), dust_n])
-	var line: String = M._speech.V["holdFalls"]["warrior"]
-	await M._wait(0.5)
-	var early: bool = _heard(line)
-	await M._wait(0.5)
-	_line(not early and _heard(line), "his line a second after the fall (not at 0.9 s: %s): \"%s\"" % [not early, line])
+	var first_ok: bool = first.get("text", "") in ["The STRONGHOLD falls.", "THE MUSTER ROLL"]
+	_line(first_ok and q6.roll_step() == "page" and b.get("text", "") == "The STRONGHOLD falls." and b.get("sub", "") == "Take the runedust and the muster roll page." and _left() == "Take the muster roll page." and dust_n == 3,
+		"fallen (he %.1f tiles off): first up \"%s\" / \"%s\"; the step's line %.1f s after the fall: \"%s\" / \"%s\"; left \"%s\"; it pays %d runedust, as the altar promised" % [off_by, first.get("text", ""), first.get("sub", ""), after, b.get("text", ""), b.get("sub", ""), _left(), dust_n])
+	_line(heard_ok, "his line a second after the fall (not at 0.9 s: %s): \"%s\"" % [not early, line])
 	await _pic("the_stronghold_falls_his_line")
 	var page_at := Vector2.ZERO
 	for t in q6._things:
@@ -526,11 +540,18 @@ func _quest() -> void:
 	q6.roll_pages = 3
 	h.world = M._free_near(Vector2(float(M.map.waypoint["x"]), float(M.map.waypoint["y"])) + Vector2(1.5, 1.5))
 	h.home = h.world
-	await M._wait(0.6)
+	# (the "Return to" line as it comes up: after the line before it has had its moment, guide.gd READ)
+	var r0 := Engine.get_process_frames()
+	await M._w_until(func(): return _top().get("text", "") == "Return to the MYSTIC.", 5.0)
+	print("MUSTERQUEST   \"Return to the MYSTIC.\" up %.1f s of the game after the third page" % ((Engine.get_process_frames() - r0) * M.get_process_delta_time()))
+	var r_up := Engine.get_process_frames()
 	b = _top()
 	_line(q6.roll_step() == "back" and _left() == "Bring the roll to the mystic." and q6.turn_in_for() == "mystic" and b.get("text", "") == "Return to the MYSTIC." and b.get("sub", "") == "Take the waypoint back to town.",
 		"three pages: left \"%s\"; her rune over the waypoint (%s); \"%s\" / \"%s\"" % [_left(), q6.turn_in_for(), b.get("text", ""), b.get("sub", "")])
 	await _pic("return_to_the_mystic")
+	# (how long the line is seen: its 6 s, less what the moment's hold before it took)
+	await M._w_until(func(): return _top().get("text", "") != "Return to the MYSTIC.", 10.0)
+	print("MUSTERQUEST   \"Return to the MYSTIC.\" seen %.1f s of the game" % ((Engine.get_process_frames() - r_up) * M.get_process_delta_time()))
 	# --- brought ---
 	loot.cleared = 7
 	M.last_floor = 7
@@ -619,6 +640,7 @@ func _cases() -> void:
 	await _go("floor6")
 	await _card_gone()
 	H = q6.holds
+	q = _hold()
 	_at(_altar(q) + Vector2(0.4, 1.2))
 	await M._wait(0.5)
 	await _kill_guards(q)
@@ -629,6 +651,7 @@ func _cases() -> void:
 	await _go("floor6")
 	await _card_gone()
 	H = q6.holds
+	q = _hold()
 	h.world = M._spot_near(_altar(q), 4.5, h.world)
 	h.home = h.world
 	await M._wait(0.5)
@@ -645,6 +668,7 @@ func _cases() -> void:
 	await _go("floor6")
 	await _card_gone()
 	H = q6.holds
+	q = _hold()
 	# (killed from far off, so that their word is not his at once)
 	h.world = M._spot_near(_altar(q), 16.0, h.world)
 	h.home = h.world
