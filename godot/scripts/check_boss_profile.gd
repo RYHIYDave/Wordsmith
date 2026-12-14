@@ -1314,6 +1314,9 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 			return
 		var far := float(a.get("far", 2.5))
 		d = {"shape": "circle", "c": boss.world, "r": far + PAD, "follow": true, "len": float(a.get("hit", 0.6)) / rate, "until": t + 60.0, "act": act}
+	# (a move read as striking nothing, none of the match's own: the Moth's flight to the book and her coming down on it)
+	if not d.has("len"):
+		return
 	d["label"] = id
 	_born(boss, d, t, dangers, warned)
 
