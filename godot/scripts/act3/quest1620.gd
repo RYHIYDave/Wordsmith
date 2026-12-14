@@ -45,11 +45,12 @@ const WAIT := 0.4
 ## 09:14 his clock: “Yes, put it in (Recommended)”).
 ## `--only=songbirdsigns` proves it (check_songbird_signs.gd).
 const SONGBIRD_SIGNS := true
-## THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN (the launch audit's find, 14 Dec 2026; OFF till his yes to its pictures: --captaincyan=1):
+## THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN (the launch audit's find, 14 Dec 2026):
 ## he wears the King's knights' own pictures, their enemy's pink edge with them; his standing rule, what glows on a friend is cyan.
 ## His edge drawn in the friends' edge (the companions' sheets', 35, 209, 225 at the same 110 of 255) by a small shader on his
-## sprite alone: no picture of his own, the knights his enemies untouched.
-static var CAPTAIN_CYAN := false
+## sprite alone: no picture of his own, the knights his enemies untouched. ON at his pick (pop-up, 14 Dec 2026, shown the picture
+## of today's pink edge beside the cyan): “Yes, cyan (Recommended)”. --captaincyan=0 is today's way, for a run.
+static var CAPTAIN_CYAN := true
 const _EDGE_SWAP := "shader_type canvas_item;
 const vec3 PINK = vec3(255.0, 79.0, 139.0) / 255.0;
 const vec3 CYAN = vec3(35.0, 209.0, 225.0) / 255.0;

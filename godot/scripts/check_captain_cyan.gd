@@ -1,4 +1,4 @@
-## THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN (act3/quest1620.gd CAPTAIN_CYAN, off till his yes): floor 19, the knight-captain at his
+## THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN (act3/quest1620.gd CAPTAIN_CYAN, on at his yes of 14 Dec 2026): floor 19, the knight-captain at his
 ## post with one of the King's knights stood beside him, the hero by them; a picture at the phone's size, and what of the captain's
 ## edge is drawn in which colour (the friends' cyan, the enemies' pink), read off the picture.
 ##   --only=captaincyan --captaincyan=0|1 --shots=<dir>      prints "CAPTAIN CYAN: ..." and "CAPTAIN CYAN: right <n> / wrong <n>":

@@ -1236,7 +1236,7 @@ func _ready() -> void:
 	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))
 	if _arg("bossdeaths") != "":
 		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
-	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN: `--captaincyan=1` for its pictures)
+	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN, on: `--captaincyan=0` for today's way)
 	if _arg("captaincyan") == "1":
 		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = true
 	elif _arg("captaincyan") == "0":
