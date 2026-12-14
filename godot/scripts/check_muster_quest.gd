@@ -552,7 +552,8 @@ func _quest() -> void:
 	await _pic("return_to_the_mystic")
 	# (how long the line is seen: its 6 s, less what the moment's hold before it took)
 	await M._w_until(func(): return _top().get("text", "") != "Return to the MYSTIC.", 10.0)
-	print("MUSTERQUEST   \"Return to the MYSTIC.\" seen %.1f s of the game" % ((Engine.get_process_frames() - r_up) * M.get_process_delta_time()))
+	var seen_s: float = (Engine.get_process_frames() - r_up) * M.get_process_delta_time()
+	_line(seen_s >= 5.5, "\"Return to the MYSTIC.\" seen %.1f s of the game, its whole 6 s (none of it run out while it waited: guide.gd)" % seen_s)
 	# --- brought ---
 	loot.cleared = 7
 	M.last_floor = 7
