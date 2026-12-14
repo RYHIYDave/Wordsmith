@@ -5628,7 +5628,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE CARRION QUEEN FROM ONE BYTE A DOT, DOT FOR DOT THE SAME: --only=indexedsame --part=frames|fight: check_indexed_same.gd)
 	if _arg("only") == "indexedsame":
-		await preload("res://scripts/check_indexed_same.gd").new().run(self, hero, dir, _arg("part"))
+		await preload("res://scripts/check_indexed_same.gd").new().run(self, hero, dir, _arg("part"), _arg("figure"), _arg("kind"))
 		get_tree().quit()
 		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)

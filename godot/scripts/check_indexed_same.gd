@@ -24,6 +24,8 @@ const DIR := "res://assets/monsters"
 func run(M, h, dir: String, part: String, figure: String, kind: String) -> void:
 	if part == "frames":
 		await _frames(M, dir, figure if figure != "" else "queen")
+	elif part == "tour":
+		await _tour(M, h, dir, kind)
 	else:
 		await _fight(M, h, dir, kind if kind != "" else "queen")
 
@@ -378,3 +380,67 @@ func _tally(ia: Image, ib: Image, name: String, r: Rect2i) -> void:
 			ib.save_png("%s/b_%s_idx.png" % [_dir, name])
 	print("INDEXEDSAME (b) %s: %s; her %d x %d dots at %d,%d: %d different%s" % [name, "same" if inside == 0 else "DIFFERENT", r.size.x, r.size.y, r.position.x, r.position.y,
 		inside, (", %d dots different elsewhere on the screen" % outside) if outside > 0 else ""])
+
+
+## (the tour) The Chained One taken down through both his breaks while he is fought: 70%, 60% (the first, chained1), 37%, 30% (the
+## second, chained2), three seconds apart, his next form made on the worker thread before each.
+func _break_him(M, P) -> void:
+	var w := 0.0
+	while (P._boss == null or not is_instance_valid(P._boss)) and w < 40.0:
+		await M._wait(0.25)
+		w += 0.25
+	var b = P._boss
+	for f in [0.70, 0.60, 0.37, 0.30]:
+		await M._wait(3.0)
+		if b != null and is_instance_valid(b) and not b.dead:
+			b.life = b.max_life * f
+
+
+# --- the tour: the game as it would ship, from an exported pack ---
+
+## `--part=tour [--kind=a,b,...]`, meant to be run from an exported pack (--main-pack) whose figures' own sheets have been left
+## out, the switch on (--indexedsheets=1): each boss of FLOOR_OF fought on its floor for TOUR_SECS (the Chained One taken down
+## through both his breaks, so that all three of his forms are made: chained1 and chained2 on the worker thread), THE GUARD on;
+## and every frame the boss is drawn near him with no picture (its sprite visible and empty) counted. A sheet missing from the
+## pack shows as an empty frame or as Godot's own error in the log.
+func _tour(M, h, dir: String, kinds: String) -> void:
+	var secs := float(OS.get_environment("WS_INDEXED_SECS")) if OS.has_environment("WS_INDEXED_SECS") else 15.0
+	BakedFigure._indexed_read = true
+	BakedFigure.INDEXED_SHEETS = true
+	var want: Array = kinds.split(",", false) if kinds != "" else FLOOR_OF.keys()
+	for kind in want:
+		_ghosts = 0
+		var P = Profile.new()
+		P.M = M
+		P.h = h
+		P.dir = dir
+		P.kind = kind
+		# (empty frames: all of them, and after its first second near him, as check_queen_mem.gd counts them: a figure held only near
+		# him waits unseen the few frames till its sheets come in, by design: monster.gd _show)
+		var empty := [0, 0, 0.0]
+		var seen := {}
+		var tick := func() -> void:
+			_guard(M)
+			var bb = P._boss
+			if bb == null or not is_instance_valid(bb) or bb.art == null or bb.dead:
+				return
+			seen[bb.art.name] = bb.art.palette != null
+			var near: bool = bb.world.distance_to(h.world) <= bb.NEAR_SHOW
+			if near:
+				empty[2] += M.get_process_delta_time()
+			if bb._sprite.visible and bb._sprite.texture == null and near:
+				empty[0] += 1
+				if empty[2] >= 1.0:
+					empty[1] += 1
+		RenderingServer.frame_pre_draw.connect(tick)
+		seed(4242)
+		if kind == "chained":
+			_break_him(M, P)
+		# (each fight to its end before the next floor: the profile run's own fight, secs long)
+		await P._fight("warrior", int(FLOOR_OF[kind]), "good", secs)
+		RenderingServer.frame_pre_draw.disconnect(tick)
+		var b = P._boss
+		print("INDEXEDSAME TOUR %s %s: floor %d, figures seen %s, frames near him with no picture %d (after its first second near him %d), sprites drawn from an index sheet without its palette %d" % [kind,
+			"OK" if b != null and empty[1] == 0 and _ghosts == 0 and not seen.is_empty() and not seen.values().has(false) else "WRONG", int(FLOOR_OF[kind]), str(seen), empty[0], empty[1], _ghosts])
+	BakedFigure.INDEXED_SHEETS = false
+
