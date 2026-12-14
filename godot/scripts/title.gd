@@ -32,6 +32,8 @@ signal picked(cls: String, mode: String)
 
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the About page's VERSION row; diag_page.gd)
+const DiagPage := preload("res://scripts/diag_page.gd")
 const Ring := preload("res://scripts/title_ring.gd")
 const Cards := preload("res://scripts/class_cards.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
@@ -156,6 +158,11 @@ func press_at(p: Vector2) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if page == "diag" and cards == null and not lex_open:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			DiagPage.press(self, e.position / 2.0)
+		accept_event()
+		return
 	if page == "about" and cards == null and not lex_open:
 		_about_input(e)
 		return
@@ -186,6 +193,12 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		if k == KEY_ESCAPE:
 			lex_open = false
 			_click()
+			get_viewport().set_input_as_handled()
+		return
+	if page == "diag":
+		if k == KEY_ESCAPE:
+			_click()
+			page = "about"
 			get_viewport().set_input_as_handled()
 		return
 	if page == "about":
@@ -329,6 +342,8 @@ func _process(dt: float) -> void:
 			_floors_press(p)
 		elif page == "about":
 			_about_press(p)
+		elif page == "diag":
+			DiagPage.press(self, p)
 		elif page == "audio":
 			# (shot mode's press, press_at: a tap)
 			audio_press(p)
@@ -504,6 +519,9 @@ func _draw_front() -> void:
 	if page == "about":
 		_draw_about()
 		return
+	if page == "diag":
+		DiagPage.draw(self, _front)
+		return
 	var ci := _front
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
@@ -661,6 +679,16 @@ func _about_press(p: Vector2) -> bool:
 		page = "options"
 		ab_drag = -1.0
 		return true
+	# (the hidden diagnostics page, its switch on: five taps on the VERSION row, the column's first, within 3 s)
+	if DiagPage.on():
+		var v: Rect2 = _about_layout()["view"]
+		var vy: float = v.position.y + (float(_ab_rows[0][2]) if not _ab_rows.is_empty() else 0.0) - ab_scroll
+		var fh: float = DiagPage.finger(self)
+		if Rect2(v.position.x - 3.0, vy + 3.0 - fh / 2.0, v.size.x + 6.0, fh).has_point(p) and DiagPage.tap():
+			_click()
+			page = "diag"
+			ab_drag = -1.0
+			return true
 	return false
 
 
