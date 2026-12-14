@@ -3379,7 +3379,8 @@ func idle_fps() -> float:
 ## The Rusty Wrench's and the Gold-Plated Wrench's looks hold her standing gesture in 180 pictures, drawn for 30 a second (6 s);
 ## played at her class's 10 they took 18 s in the world. With it on, those two looks stand at 30, in the world and on the gear
 ## screen alike; her plain look and the other four wrenches (60 pictures, drawn for 10) as they were. `--wrenchownrate=0/1`.
-static var WRENCH_OWN_RATE := false
+## (ON at his yes, 13 Dec 2026, by pop-up: “Yes, turn it on (Recommended)”)
+static var WRENCH_OWN_RATE := true
 const WRENCH_DRAWN_AT := {"tinkerer-rustywrench": 30.0, "tinkerer-goldplatedwrench": 30.0}
 static var _rates_read := false
 ## THE WARRIOR'S TOWN STANCE AT 10 A SECOND (WARRIOR_TOWN_SLOW; off until his yes to its film, docs/mockups/warrior_town_slow/). In

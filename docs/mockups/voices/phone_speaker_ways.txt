@@ -1,0 +1,28 @@
+THE VOICES ON A PHONE'S SPEAKER, THREE WAYS, FOR HIS EAR (docs/mockups/voices/phone_speaker_ways.mp3; nothing in the game changed).
+Ten seconds of floor 1's fight music (at the game's 0.6) with two Warrior lines and one armourer line over it (the game's own files,
+as levelled on fix/voices, played at their 0 dB): A as levelled; B the music dipped 6 dB under each line (falls in 0.05 s, rises
+over 0.4 s), the voices untouched; C the deep voices levelled by what a phone plays (their loudness above 300 Hz brought to the
+Ranger's, -22.6 LUFS), the music untouched; their lows under 250 Hz (which a phone does not play) cut first, then the gain, then
+a limiter at -1 dB: the gain alone puts their peaks 6 to 7 dB past full scale, and cutting the lows does not bring them down. Each first through the phone-speaker filter (a 300 Hz high-pass, 4 poles, as measured
+in the sound audit), then as headphones give them; a tone marks each part (1, 2 or 3 beeps; a low tone before the headphone half).
+
+C with a plain gain alone: warrior +7.6 dB, his loudest file's peak +6.7 dB (clips), armourer +7.8 dB, his loudest file's peak +5.3 dB (clips)
+C as made here, the lows under 250 Hz cut, then a gain (each speaker to the Ranger's -22.6 LUFS above 300 Hz): warrior +8.3 dB (his loudest file's peak would be +7.2 dB), armourer +8.4 dB (his loudest file's peak would be +6.2 dB)
+
+phone speaker (300 Hz high-pass), A: peak -2.5 dB; warrior -28.9 over music -24.5 (-4.4 dB); armourer -30.4 over music -24.4 (-6.0 dB); warrior -28.6 over music -23.6 (-5.0 dB)
+phone speaker (300 Hz high-pass), B: peak -2.6 dB; warrior -28.9 over music -30.5 (+1.6 dB); armourer -30.4 over music -30.4 (+0.0 dB); warrior -28.6 over music -29.6 (+1.0 dB)
+phone speaker (300 Hz high-pass), C: peak -0.4 dB; warrior -25.0 over music -24.5 (-0.5 dB); armourer -25.9 over music -24.4 (-1.5 dB); warrior -24.8 over music -23.6 (-1.2 dB)
+headphones (unfiltered), A: peak -1.6 dB; warrior -21.7 over music -22.7 (+1.0 dB); armourer -22.6 over music -22.5 (-0.1 dB); warrior -21.2 over music -22.1 (+0.9 dB)
+headphones (unfiltered), B: peak -2.1 dB; warrior -21.7 over music -28.7 (+7.0 dB); armourer -22.6 over music -28.5 (+5.9 dB); warrior -21.2 over music -28.1 (+6.9 dB)
+headphones (unfiltered), C: peak 0.1 dB; warrior -23.3 over music -22.7 (-0.6 dB); armourer -24.1 over music -22.5 (-1.6 dB); warrior -22.7 over music -22.1 (-0.6 dB)
+
+67.8 s in all.
+
+What each would take in the game:
+- B: the game has no way to dip the music today (music.gd has no duck; the Music bus is only the options' slider). It would take a
+  small change in code: sfx.gd play_path (a spoken line) tells music.gd to bring every track down 6 dB over 0.05 s and back over
+  0.4 s after the line's length. No file changes. Fix size S, Build.
+- C: only the files, but not with a plain gain: the gain each needs (+7.6 dB the Warrior, +7.8 the armourer) puts their loudest
+  files 6 to 7 dB past full scale, and cutting their lows does not lower those peaks. Done with a limiter (as here) most of the
+  raise is lost to it (the lines come up only about 4 dB on a phone, still under the music), and on headphones the lines come out
+  thinner and no louder than A.

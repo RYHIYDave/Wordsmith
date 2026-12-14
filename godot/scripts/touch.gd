@@ -24,6 +24,7 @@ const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const TouchGrow := preload("res://scripts/touch_grow.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -31,6 +32,8 @@ const FLICK_MOVE := 18.0
 const FLICK_MS := 300.0
 const HOLD_MS := 250.0
 const DEAD := 0.18
+## (the quick attacks struck at hand, for which the one in reach is taken before the one locked onto)
+const AT_HAND := ["melee", "vblow"]
 ## (game/lock.ts LOCK)
 const LOCK := {"take": 10.0, "keep": 12.5, "lostFor": 0.8, "switchBy": 1.5, "cone": 0.85, "ahead": 10.0}
 ## (game/state.ts AIM_MODES, in the order the switch goes through them; ui/panels.ts aimLabel)
@@ -189,12 +192,20 @@ func _input(e: InputEvent) -> void:
 		var p: Vector2 = e.position / 2.0
 		if e.pressed:
 			on = true
-			if _is_ui(p):
-				_ui[e.index] = e.position
-				_mouse(e.position, true)
+			# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: touch_grow.gd, TOUCH_GROW; inside a button drawn, as it is)
+			# (in play, a touch the game already claims (the small map, the HUD's own buttons) is never given elsewhere)
+			var at: Vector2 = e.position
+			if not (_playing() and _is_ui(p)):
+				at = TouchGrow.snap(main, e.position)
+			if _is_ui(p) or at != e.position:
+				_ui[e.index] = at
+				# (the offset the touch was given, kept for its whole life: its moves and its letting go are moved by it too, so
+				# the pretend mouse moves as the finger does and never jumps out of the button: a tremble stays a tremble)
+				_grown[e.index] = at - e.position
+				_mouse(at, true)
 				# (in play, a press of a button is a click: it is let go at once, so that it is no blow as well)
 				if _playing():
-					_mouse(e.position, false)
+					_mouse(at, false)
 					_ui[e.index] = null
 				# (a press that began the game again may have taken this screen away: main.gd _begin_again)
 				if is_inside_tree():
@@ -204,17 +215,20 @@ func _input(e: InputEvent) -> void:
 		else:
 			if _ui.has(e.index):
 				if _ui[e.index] != null:
-					_mouse(e.position, false)
+					_mouse(e.position + _grown.get(e.index, Vector2.ZERO), false)
 				_ui.erase(e.index)
+				_grown.erase(e.index)
 				get_viewport().set_input_as_handled()
 				return
 			_up(e.index)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
 		if _ui.has(e.index):
+			# (moved by the offset its touch was given: touch_grow.gd)
+			var q: Vector2 = e.position + _grown.get(e.index, Vector2.ZERO)
 			if _ui[e.index] != null:
-				_ui[e.index] = e.position
-				_motion(e.position)
+				_ui[e.index] = q
+				_motion(q)
 			get_viewport().set_input_as_handled()
 			return
 		_move(e.index, e.position / 2.0)
@@ -222,6 +236,8 @@ func _input(e: InputEvent) -> void:
 
 
 var _forwarding := false
+## (TOUCH_GROW: for each finger down, the offset its press was given by, kept till it is lifted)
+var _grown := {}
 
 
 ## (a touch on the screen's own things, given to them as a mouse's press)
@@ -539,7 +555,10 @@ func _process(dt: float) -> void:
 		errand = {}
 	if mode == "auto" or mode == "one":
 		var locked = _lock_update(dt)
-		var blade = _awake_near(h.world, float(quick["range"]) * 0.9) if quick["kind"] == "melee" else null
+		# (ONE HAND WITH THE NEAR ONE, the launch audit of 13 Dec 2026: the Brawler's quick blow ("vblow") is a blow at hand as the
+		# Warrior's is, so the one in reach is taken first for it too; without it his blow kept to the one locked onto farther off,
+		# carrying him to it, and on ONE HAND all 16 attacks went past the one beside him: check_one_hand.gd)
+		var blade = _awake_near(h.world, float(quick["range"]) * 0.9) if quick["kind"] in AT_HAND else null
 		var slam = _awake_near(h.world, float(slow["range"]) + float(slow["radius"]) * 0.8) if slow["kind"] == "burst" else null
 		var q = blade if blade != null else locked
 		var s = slam if slam != null else locked

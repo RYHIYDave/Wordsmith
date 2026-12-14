@@ -6,7 +6,8 @@
 ## (docs/mockups/bars_by_figure/). `--barsbyfigure=1` (or 0) for the checks and pictures.
 extends RefCounted
 
-static var BARS_BY_FIGURE := false
+## (ON at his yes, 13 Dec 2026, by pop-up: “Yes, turn it on (Recommended)”)
+static var BARS_BY_FIGURE := true
 
 ## (figure: its own top, game pixels; only those whose top differs from the one they took by 3 or more)
 const TOPS := {

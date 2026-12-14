@@ -186,24 +186,108 @@ static func _meta_of(main) -> Dictionary:
 ## Written (main.ts writeSave). Not while he is down, nor between places: the run as it stands at a quiet moment. A FALLEN HERO
 ## (game/modes.ts): `run` given, the run to keep in place of his (a Normal hero, as he will wake in town: main.gd wake_save), or
 ## null for none (a Hardcore hero, lost: the Lexicon and the stash kept).
+##   SAFELY (the launch audit: the save opened for writing itself, an app killed mid-write left it broken, and the next read gave
+## nothing, the next write going over it for good). In four steps, each leaving a save that can be read whatever stops it:
+##   1. the whole of it written to NEW, beside the save, and closed; 2. NEW read back and parsed (not the save as written: nothing
+##   else is touched, the save as it was); 3. the save moved to BAK (a BAK there before removed first, a good one; one that cannot be
+##   read moved aside: aside()); 4. NEW moved to the save. Windows will not move a file onto one that is there, so each step moves
+##   onto a name that is free. Stopped between 3 and 4, the save is missing and NEW whole: read() takes NEW. Stopped in 1 or 2,
+##   NEW is broken and the save as it was: read() takes the save, and NEW is written over next time (it was never a save).
+const NEW := "user://wordsmith_save.json.new"
+const BAK := "user://wordsmith_save.json.bak"
+## (what is known good, so that a write reads back only what it wrote: the save and BAK as last written or read whole)
+static var _good_save := false
+static var _good_bak := false
+## (where a save was found by the last read(): "save", "new", "bak" or "" none; and what was moved aside, for the checks)
+static var found := ""
+static var put_aside: Array = []
+
+
 static func write(main, run = false) -> bool:
 	var file := {"v": V, "run": run_of(main) if run is bool else run, "meta": meta_of(main)}
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	return write_text(JSON.stringify(file))
+
+
+## The four steps, for a save's text already made (write; the checks).
+static func write_text(text: String) -> bool:
+	# 1. NEW
+	var f := FileAccess.open(NEW, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(file))
+	f.store_string(text)
+	var ok := f.get_error() == OK
 	f.close()
+	# 2. read back
+	if not ok or FileAccess.get_file_as_string(NEW) != text or not _whole(text):
+		return false
+	# 3. the save to BAK
+	if FileAccess.file_exists(PATH):
+		if FileAccess.file_exists(BAK):
+			if _good_bak or _whole(FileAccess.get_file_as_string(BAK)):
+				DirAccess.remove_absolute(BAK)
+			else:
+				aside(BAK)
+		if _good_save or _whole(FileAccess.get_file_as_string(PATH)):
+			if DirAccess.rename_absolute(PATH, BAK) != OK:
+				return false
+			_good_bak = true
+		else:
+			aside(PATH)
+	# 4. NEW to the save
+	if DirAccess.rename_absolute(NEW, PATH) != OK:
+		_good_save = false
+		return false
+	_good_save = true
 	return true
 
 
-## Read (main.ts readSave): {} where there is none, or none that can be read.
+## Read (main.ts readSave): the save; where it is missing or cannot be read, NEW (a write stopped between its last two steps) and
+## then BAK (the save before). {} where none can be read. A file that cannot be read, or of another version, is never removed nor
+## written over: moved aside, under a name of its own (aside()). A save as it is today read exactly as before.
 static func read() -> Dictionary:
-	if not FileAccess.file_exists(PATH):
-		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if not (d is Dictionary) or int(d.get("v", 0)) != V:
-		return {}
-	return d
+	found = ""
+	_good_save = false
+	_good_bak = false
+	for at in [[PATH, "save"], [NEW, "new"], [BAK, "bak"]]:
+		if not FileAccess.file_exists(at[0]):
+			continue
+		var text := FileAccess.get_file_as_string(at[0])
+		if not _whole(text):
+			# (NEW broken is a write stopped before it was done: never a save, written over next time)
+			if at[1] != "new":
+				aside(at[0])
+			continue
+		found = at[1]
+		if at[1] == "new" and not FileAccess.file_exists(PATH) and DirAccess.rename_absolute(NEW, PATH) == OK:
+			_good_save = true
+		elif at[1] == "save":
+			_good_save = true
+		elif at[1] == "bak":
+			_good_bak = true
+		return JSON.parse_string(text)
+	return {}
+
+
+## A save's text whole: it parses, and it is of this version.
+static func _whole(text: String) -> bool:
+	if text == "":
+		return false
+	var d = JSON.parse_string(text)
+	return d is Dictionary and int(_num(d.get("v", 0), 0)) == V
+
+
+## A file that cannot be read moved aside: `<name>.unread-<the time>[-n]`, never written over.
+static func aside(path: String) -> String:
+	var stamp := Time.get_datetime_string_from_system(true).replace(":", "").replace("-", "")
+	var to := "%s.unread-%s" % [path, stamp]
+	var k := 1
+	while FileAccess.file_exists(to):
+		k += 1
+		to = "%s.unread-%s-%d" % [path, stamp, k]
+	if DirAccess.rename_absolute(path, to) != OK:
+		return ""
+	put_aside.append(to)
+	return to
 
 
 static func _num(v, d: float) -> float:

@@ -20,7 +20,8 @@ static var _new = null
 ## THE PITCH SPREAD (the web game's PITCH_SPREAD, engine/audio.ts playTake: each take tuned up or down by up to 4% at random, so a
 ## sound heard again and again is never quite the same). It changes how every hit sounds: OFF until he has heard it and said yes.
 ## `--sfx_pitch_spread=1` (or 0) for a run. Off, every take plays at its own pitch, as before.
-static var SFX_PITCH_SPREAD := false
+## (ON at his yes, 13 Dec 2026, by pop-up: “Yes, turn it on (Recommended)”)
+static var SFX_PITCH_SPREAD := true
 const PITCH_SPREAD := 0.04
 static var _spread = null
 ## (for the checks: the pitch the last effect was played at)
@@ -322,6 +323,8 @@ func play_path(path: String, volume_db := 0.0) -> void:
 	p.volume_db = volume_db
 	p.bus = &"Voices"
 	p.play()
+	# (THE MUSIC DIPPED UNDER A SPOKEN LINE, music.gd MUSIC_DIP: off, nothing)
+	get_tree().call_group(&"music_dip", &"dip", float(p.stream.get_length()))
 
 
 func _takes_of(name: String) -> Array:

@@ -45,7 +45,8 @@ func run(M, h, dir: String, film: bool) -> void:
 	M.set_class("tinkerer", true)
 	await M._wait(0.5)
 	var on: bool = bool(h.get("WRENCH_OWN_RATE")) if h.get("WRENCH_OWN_RATE") != null else false
-	var asked_on := OS.get_cmdline_user_args().has("--wrenchownrate=1")
+	# (ON at his yes, 13 Dec 2026: asked on unless --wrenchownrate=0)
+	var asked_on := not OS.get_cmdline_user_args().has("--wrenchownrate=0")
 	for u in ["rustywrench", "goldplatedwrench", "stickywrench"]:
 		var g: Dictionary = (M.loot.gear["mainhand"] as Dictionary).duplicate()
 		g["rarity"] = 3

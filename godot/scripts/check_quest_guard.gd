@@ -299,7 +299,15 @@ func run(main, hero, out: String) -> void:
 	var wolf = _foe("mistwolf")
 	if wolf != null:
 		_line(_marked(wolf.world, "quest"), "f09: the Mist Wolf's piece marked on the map where he is")
-	await _waypoint("f09_carried", true, "", "THE WARD-STONE")
+	# (THE WAYPOINT HOME AND A CARRIED PIECE, quest_guard.gd WAYHOME_CARRIED: on, a piece still carried holds no waypoint home, but
+	# the way on it still holds; asked of the guard as each asks it, so that he stays on the floor for what follows)
+	if G.WAYHOME_CARRIED:
+		var home_refused: bool = G.refuse(true)
+		var on_refused: bool = G.refuse()
+		_line(not home_refused and on_refused and G.last_line.ends_with("still carries a WARD-STONE PIECE."),
+			"f09_carried: (WAYHOME_CARRIED on) the waypoint home not held by a piece still carried (%s); the way on held: '%s'" % ["held" if home_refused else "not held", G.last_line])
+	else:
+		await _waypoint("f09_carried", true, "", "THE WARD-STONE")
 	var first := true
 	for kind in ["mistwolf", "warchief", "stag"]:
 		var f = _foe(kind)

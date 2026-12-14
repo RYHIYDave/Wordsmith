@@ -22,17 +22,34 @@ const FLY := 6.0
 var main
 var P: Dictionary = {}
 var _sheet: Texture2D
+var _asked := false
 var _things: Array = []
 
 
 func _ready() -> void:
 	P = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pics.json"))
-	_sheet = load(DIR + "pics.png")
 
 
-## A place come into: what lay on the last is gone with it.
+## A place come into: what lay on the last is gone with it. (THE MEMORY WAY: the Rim's sheet, 16.5 MB of pixels, held only where
+## a shard can lie or the Rim stands: on an endless level, and at the Rim, where rim.gd holds it too, so on into an endless level
+## it is in hand already and a boss's shard never waits on it; let go on the story's floors and in the town before the Rim.)
 func enter() -> void:
 	_things = []
+	if main != null and (main.in_endless or main.place == "rim"):
+		if _sheet == null:
+			_sheet = ResourceLoader.load_threaded_get(DIR + "pics.png") if _asked else load(DIR + "pics.png")
+	else:
+		if _asked:
+			ResourceLoader.load_threaded_get(DIR + "pics.png")
+		_sheet = null
+	_asked = false
+
+
+## (main.gd go_to) On the way to `where`, as the curtain falls: into the Rim, its sheet asked for off the game's thread, so the
+## way back into it does not wait on its reading.
+func coming(where: String) -> void:
+	if where == "rim" and _sheet == null and not _asked and not ResourceLoader.has_cached(DIR + "pics.png"):
+		_asked = ResourceLoader.load_threaded_request(DIR + "pics.png") == OK
 
 
 ## (game.ts quarterBossDown) The boss of an endless level fallen: his shard, if it is his floor's and the account lacks it.
@@ -56,6 +73,8 @@ func lay(k: int, at: Vector2) -> void:
 	var node := Node2D.new()
 	node.position = Iso.to_screen(at.x, at.y)
 	var s := Sprite2D.new()
+	if _sheet == null:
+		_sheet = load(DIR + "pics.png")
 	s.texture = _sheet
 	s.region_enabled = true
 	s.centered = false
