@@ -13,6 +13,14 @@ const WAKE := 4.5
 const USE := 1.0
 const WARP := 0.25
 
+## THE WAYPOINT'S PROMPT TELLS THE TRUTH (fix/waypoint9; his report of 13 Dec 2026, “Waypoint is broken in level 9”: its button stood
+## lit, "Waypoint: to town", while the waypoint home would be refused for a quest piece, quest_guard.gd). With it on, while it would be
+## refused (quest_guard.gd would_refuse, asked twice a second, nothing done by the asking) the button is drawn quieter and reads
+## "Waypoint: held by the quest"; pressed, it does what it did (the line, the banner). Otherwise as it was, dot for dot.
+## PICTURES FIRST: OFF until his yes (`--wayprompt=1` or `=0` for a run).
+static var PROMPT_TRUTH := false
+const HELD_EVERY := 0.5
+
 var main
 var look
 var hero
@@ -21,6 +29,9 @@ var in_town := false
 var at := Vector2.ZERO
 var awake := false
 var _warping := false
+## (PROMPT_TRUTH: whether the waypoint home would be refused, as last asked, and when it is asked next)
+var held := false
+var _held_t := 0.0
 
 
 func _ready() -> void:
@@ -29,6 +40,11 @@ func _ready() -> void:
 
 
 func _process(_dt: float) -> void:
+	if PROMPT_TRUTH and not in_town:
+		_held_t -= _dt
+		if _held_t <= 0.0:
+			_held_t = HELD_EVERY
+			held = main.get("quest_guard") != null and main.quest_guard.would_refuse(true)
 	if in_town:
 		if not awake and main.way_depth >= 2:
 			awake = true
@@ -51,6 +67,8 @@ func prompt() -> Array:
 	if not here():
 		return ["", ""]
 	if not in_town:
+		if PROMPT_TRUTH and held:
+			return ["E: Waypoint: held by the quest", "way", "held"]
 		return ["E: Waypoint: to town", "way"]
 	# (ENDLESS MODE: the endless level he reached: game.ts interactHint)
 	if int(main.endless) > 0:

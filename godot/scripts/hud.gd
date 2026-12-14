@@ -311,13 +311,17 @@ func _slot(x: float, y: float, size: float, icon: String, edge: Color, lit := fa
 
 
 ## ui.ts drawButton: a pink block for the one thing to press (lit: brighter), else a plain one; its label in the middle.
-func _button(x: float, y: float, w: float, h: float, label: String, small := false, primary := false, lit := false) -> void:
+func _button(x: float, y: float, w: float, h: float, label: String, small := false, primary := false, lit := false, dim := false) -> void:
 	if primary:
 		_box(x, y, w, h, T["callHi"] if lit else T["call"], T["callHi"])
+	elif dim:
+		# (quieter: the unlit button, its edge and its letters half way to its ground)
+		_box(x, y, w, h, T["bg2"], (T["edgeHi"] as Color).lerp(T["bg2"], 0.5))
 	else:
 		_box(x, y, w, h, T["hot"] if lit else T["bg2"], T["edgeHi"])
 	var th := 5.0 if small else 8.0
-	_text(label, x + floorf(w / 2.0), y + floorf((h - th) / 2.0) + (0.0 if small else 1.0), P["white"] if primary else T["text"], {"align": "center", "font": "small" if small else "normal"})
+	var tc: Color = P["white"] if primary else ((T["text"] as Color).lerp(T["bg2"], 0.45) if dim else T["text"])
+	_text(label, x + floorf(w / 2.0), y + floorf((h - th) / 2.0) + (0.0 if small else 1.0), tc, {"align": "center", "font": "small" if small else "normal"})
 
 
 func _text(s: String, x: float, y: float, c: Color, opts := {}) -> float:
@@ -734,7 +738,11 @@ func _draw() -> void:
 			# (pressed, it does what E does here; a prompt that only tells, none)
 			if p[1] != "":
 				_use_button = Rect2(floorf(W / 2.0 - w2 / 2.0), prompt_y, w2, pbh)
-			_button(floorf(W / 2.0 - w2 / 2.0), prompt_y, w2, pbh, label2, false, false, p[1] != "")
+			# (waypoint.gd PROMPT_TRUTH: a waypoint held by the quest drawn quieter, its own colours dimmed, still pressable)
+			if p.size() > 2 and str(p[2]) == "held":
+				_button(floorf(W / 2.0 - w2 / 2.0), prompt_y, w2, pbh, label2, false, false, false, true)
+			else:
+				_button(floorf(W / 2.0 - w2 / 2.0), prompt_y, w2, pbh, label2, false, false, p[1] != "")
 
 	# ---- top left: where we are, gold, and the inventory ----
 	var spare: int = loot.spare() if loot != null else 0

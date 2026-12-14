@@ -1382,6 +1382,9 @@ func _ready() -> void:
 	# (THE WAYPOINT HOME AND A CARRIED PIECE, quest_guard.gd WAYHOME_CARRIED, off till his word: `--wayhome9=1` turns it on for a run)
 	if _arg("wayhome9") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_CARRIED = _arg("wayhome9") == "1"
+	# (THE WAYPOINT'S PROMPT TELLS THE TRUTH, waypoint.gd PROMPT_TRUTH, off till his yes to its pictures: `--wayprompt=1` for a run)
+	if _arg("wayprompt") != "":
+		preload("res://scripts/waypoint.gd").PROMPT_TRUTH = _arg("wayprompt") == "1"
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
@@ -5587,6 +5590,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhome9=0 or 1)
+	# (THE WAYPOINT'S PROMPT TELLS THE TRUTH: check_way_prompt.gd, with --wayprompt=0 or 1)
+	if _arg("only") == "wayprompt":
+		await load("res://scripts/check_way_prompt.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "way9":
 		await load("res://scripts/check_way9.gd").new().run(self, hero, dir)
 		get_tree().quit()
