@@ -83,6 +83,8 @@ func run(main, hero, dir: String) -> void:
 			if ms > float(rec["frame_ms"]):
 				rec["frame_ms"] = ms
 				rec["frame_at"] = "at %.1f s, life %.0f%%, form %d" % [float(rec["t"]), 100.0 * P._boss.life / P._boss.max_life, int(P._boss.h2.form)]
+		if int(rec["last_us"]) >= 0:
+			rec["this_ms"] = (now_us - int(rec["last_us"])) / 1000.0
 		rec["last_us"] = now_us
 		var bb = P._boss
 		if case != "" and bb != null and is_instance_valid(bb) and not bb.dead and float(rec["t"]) >= 1.0:
@@ -112,6 +114,10 @@ func run(main, hero, dir: String) -> void:
 			rec["m0"] = true
 			_mem("floor laid")
 		var fm := int(b.h2.form) if b.h2 != null else 0
+		# (the frame his form changed in: how long it took)
+		if fm != int(rec.get("pf", 0)) and int(rec["last_us"]) >= 0:
+			rec["changes"] = rec.get("changes", []) + [snappedf(float(rec.get("this_ms", 0.0)), 0.1)]
+		rec["pf"] = fm
 		if fm > 0:
 			if not rec.has("since%d" % fm):
 				rec["since%d" % fm] = float(rec["t"])
@@ -176,7 +182,7 @@ func run(main, hero, dir: String) -> void:
 			right += 1
 		else:
 			wrong += 1
-	print("CHAINED MEM: the longest frame of the fight %.0f ms (%s); his next form made by the worker in %.0f ms (the last); next forms begun and let go of untaken %d" % [float(rec["frame_ms"]), str(rec["frame_at"]), Chained.made_ms, Chained.let_n])
+	print("CHAINED MEM: the longest frame of the fight %.0f ms (%s); the frames his form changed in %s ms; his next form's file read by the worker in %.0f ms, its sheets come in %.0f ms after the first was asked (the last), %d not in at his change at most; next forms begun and let go of untaken %d" % [float(rec["frame_ms"]), str(rec["frame_at"]), str(rec.get("changes", [])), Chained.made_ms, Chained.read_ms, Chained.missing_at_change, Chained.let_n])
 	if case == "leave" or case == "die":
 		# (killed: died() let it go; let go of with his floor: he is gone, his task waited for as he went)
 		var ok_let: bool = Chained.let_n >= 1 if case == "die" else (rec.has("h2") and rec["h2"].get_ref() == null)
