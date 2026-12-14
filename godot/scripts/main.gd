@@ -1228,6 +1228,8 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE FRAME CAP, off: a phone held to FRAME_CAP frames a second: frame_cap.gd)
+	preload("res://scripts/frame_cap.gd").apply(self)
 	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
@@ -5910,6 +5912,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (ANDROID TABLETS AND FOLDING PHONES: check_android_tablet.gd)
 	if _arg("only") == "androidtablet":
 		await preload("res://scripts/check_android_tablet.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FRAME CAP: check_frame_cap.gd)
+	if _arg("only") == "framecap":
+		await preload("res://scripts/check_frame_cap.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ABOUT PAGE: check_about_page.gd)
