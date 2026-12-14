@@ -323,6 +323,8 @@ func play_path(path: String, volume_db := 0.0) -> void:
 	p.volume_db = volume_db
 	p.bus = &"Voices"
 	p.play()
+	# (THE MUSIC DIPPED UNDER A SPOKEN LINE, music.gd MUSIC_DIP: off, nothing)
+	get_tree().call_group(&"music_dip", &"dip", float(p.stream.get_length()))
 
 
 func _takes_of(name: String) -> Array:
