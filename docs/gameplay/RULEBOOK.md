@@ -7,7 +7,7 @@ levels of Version 19.5, the master rune-stone of Version 19.6, the monster packs
 the monsters' attacks of Version 19.8, the new monsters, leaders and rings of Version 19.9, the
 fixes and word slots of Version 20.0, the skill trees and the controller of Version 20.1, and his
 new shape for the game of 10 Oct, sets of five floors with the Crypt first, written in), and both
-change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. Since 2 Dec (the same, by the Build agent, at his pick “Yes, 20 and 30 (Recommended)”): the attacks' second word slots at levels 20 and 30, and a new slot's moment. Since 13 Dec (the same, by the main chat, at his pick “Yes, add it (Recommended)”): the waypoint to town never refuses. The two pictures in the doc are written out here in words. How it was
+change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. Since 2 Dec (the same, by the Build agent, at his pick “Yes, 20 and 30 (Recommended)”): the attacks' second word slots at levels 20 and 30, and a new slot's moment. Since 13 Dec (the same, by the main chat, at his picks “Yes, add it (Recommended)” and “Yes, it comes with me (Recommended)”): the waypoint to town never refuses, and a quest piece he has found comes with him. The two pictures in the doc are written out here in words. How it was
 found: `docs/gameplay/interview.md`.
 
 Wordsmith is a dungeon delver for phone and PC where words are the power: tense at the start,
@@ -471,6 +471,16 @@ take quests.
   typed at 21:32: “Waypoint held to quest or whatever shouldn't ever come up”; and your answer to
   it, at 21:35: “No you should always be able to go to town”. Asked whether to write it in here,
   at 21:40: “Yes, add it (Recommended)”.
+- **A quest piece he has found comes with him.** As he takes the waypoint to town, every quest
+  piece lying on the floor that he has found (it came into the world by his own doing on this
+  visit, or he has seen it lying) comes to him and is his before he goes; nothing is said but what
+  taking it says already. One he has not found, or that a living foe still carries, stays: the
+  floor is laid again when he comes back, and its ways on stay shut until the piece is his. Your
+  pick, 13 Dec 2026, at 23:54, asked whether a quest piece already found should come with you at
+  the waypoint, so that it can never be left behind: “Yes, it comes with me (Recommended)”. By the
+  same rule, and by your words of 10 Dec above: on floors 10 and 15 the next act is his the moment
+  the boss falls, and home's waypoint leads past them from then on, so there every piece lying
+  comes to him as the boss falls.
 - **What quests give** is still open. Talent points come with levels, not from quests.
 
 ## The shop, and what money never buys
