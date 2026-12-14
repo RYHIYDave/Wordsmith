@@ -73,13 +73,47 @@ func _fight(tag: String, n: int) -> void:
 	h.auto_whirl = false
 
 
+class Closer extends Node:
+	var M
+	var n := 0
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+	func _process(_d: float) -> void:
+		if M._inv != null and M._inv.visible:
+			n += 1
+			if n > 30 and not M.get("_closer_off"):
+				M._inv.toggle()
+				print("SCENEAUDIT the gear screen, up on its own, closed in %s" % M.place)
+				n = 0
+		else:
+			n = 0
+
+
 func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	if OS.has_environment("WS_SCENE_FLOORS"):
+		var c := Closer.new()
+		c.M = main
+		main.add_child(c)
 	await M._wait(2.0)
 	await _frames("start_" + M.place, 150)
 	# THE TOWN, and the gear screen in it
+	if OS.has_environment("WS_SCENE_FLOORS"):
+		for f in Array(OS.get_environment("WS_SCENE_FLOORS").split(",")).map(func(x): return int(x)):
+			await _go("floor%d" % f, "down" if f > 1 else "stairs")
+			await _frames("floor%d_idle" % f, 60)
+			var b = _boss()
+			if b != null:
+				h.world = b.world + Vector2(1.5, 0.0)
+				await _fight("floor%d_boss" % f, 240)
+				print("SCENEAUDIT boss %s on floor %d: tex %.0f MB after 240 frames beside him" % [b.def.get("name", b.kind), f, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+		var fb0 := FileAccess.open(dir + "/scenes_%s.csv" % h.cls, FileAccess.WRITE)
+		fb0.store_string("tag,i,frame_ms,process_ms,draws,objects_drawn,nodes,objects,mem_mb,texmem_mb,alive\n" + "\n".join(rows) + "\n")
+		fb0.close()
+		print("SCENEAUDIT done")
+		return
 	await _go(M.home_place(), "gate")
 	await _frames("town_idle", 150)
 	M._inv.toggle()
@@ -93,7 +127,10 @@ func run(main, hero, d: String) -> void:
 	M.loot.words[meld] = int(M.loot.words.get(meld, 0)) + 2
 	print("SCENEAUDIT meld %s put in front: %s %s" % [meld, h.loadout.put(0, "front", meld), h.loadout.put(1, "front", meld)])
 	# FLOORS, each loaded, idle at its start, and its boss's fight with him set beside it
-	for f in [1, 5, 6, 10, 11, 13, 16, 20]:
+	var fl: Array = [1, 5, 6, 10, 11, 13, 16, 20]
+	if OS.has_environment("WS_SCENE_FLOORS"):
+		fl = Array(OS.get_environment("WS_SCENE_FLOORS").split(",")).map(func(x): return int(x))
+	for f in fl:
 		await _go("floor%d" % f, "down" if f > 1 else "stairs")
 		await _frames("floor%d_idle" % f, 120)
 		var b = _boss()

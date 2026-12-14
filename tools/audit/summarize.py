@@ -5,7 +5,7 @@ import csv, glob, os, re, sys, collections
 from PIL import Image, ImageDraw
 R, O = sys.argv[1], sys.argv[2]
 os.makedirs(O, exist_ok=True)
-runs = sorted(d for d in os.listdir(R) if re.match(r'[ABE]_', d))
+runs = sorted(d for d in os.listdir(R) if re.match(r'[ABE]2?_', d))
 # floors
 fl = ["| run | floor | laying | result | monsters killed | boss | stalls | game s | wall s | load ms | way on |", "|---|---|---|---|---|---|---|---|---|---|---|"]
 pat = re.compile(r'AUDIT (\S+) (\S+) \(floor (\d+), laying (\S+)\) (\S+): (\d+) of (\d+) monsters, boss (\S+), (\d+) stalls, (\d+) s game, (\d+) s wall, load (\d+) ms, the way on (.*)')
