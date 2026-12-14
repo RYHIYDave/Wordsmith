@@ -1261,6 +1261,13 @@ void fragment() {
 ## Put the place's dark over it: its veil with every light's hole cut, the hero's pool cut round him as he goes, the glows
 ## added over it. `hero_pool`: the hero's pool's radius, game px (render.ts: 165 in the dungeon, 170 in town).
 func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
+	var _lt0 := Time.get_ticks_usec()
+	var _ret = _lighting(root, hero, hero_pool)
+	print("LEVELLOAD LIGHTING %s %.0f ms" % [place, (Time.get_ticks_usec() - _lt0) / 1000.0])
+	return _ret
+
+
+func _lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	if _format == 2:
 		return _lighting2(root, hero, hero_pool)
 	var dk: Dictionary = data.get("dark", {"a": 0.0, "rgb": [0, 0, 0]})

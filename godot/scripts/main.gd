@@ -2182,6 +2182,7 @@ func _armed() -> void:
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
+	preload("res://scripts/lt_probe.gd").begin()
 	# (words laid on a stronghold's altar and not burned go back to him as he leaves the floor: act1/holds.gd)
 	if holds != null and is_instance_valid(holds):
 		holds.give_back()
@@ -2192,6 +2193,7 @@ func _build(where: String, arrive: String) -> void:
 		hero.get_parent().remove_child(hero)
 	if _place != null:
 		_place.free()
+	preload("res://scripts/lt_probe.gd").mark("e the old place let go (free)")
 	# (THE SKILL TREES: Unbreakable once in each dungeon: game.ts enterDungeon, from his town or the camp into a floor)
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
@@ -2231,6 +2233,7 @@ func _build(where: String, arrive: String) -> void:
 	if map != null and int(map.depth) >= 1:
 		last_floor = int(map.depth)
 	map = FloorMap.new(dir + "/layout.json")
+	preload("res://scripts/lt_probe.gd").mark("a layout.json read and parsed (FloorMap)")
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE CULT'S GATES AT THE MAP'S EDGE: rows past its south edge for the halls beyond them,
 	# before anything sizes itself by the floor: act1/altar_rooms.gd)
 	var gates: int = AltarRooms.gates_for(self, where)
@@ -2399,6 +2402,7 @@ func _build(where: String, arrive: String) -> void:
 	if look != null:
 		_hero_light = look.lighting(_place, hero, 170.0 if where == "town" else 165.0)
 
+	preload("res://scripts/lt_probe.gd").mark("b ground, floor layers, recorded look (Look.new)")
 	var monsters := Monsters.new()
 	monsters.map = map
 	monsters.sfx = sfx
@@ -2450,7 +2454,9 @@ func _build(where: String, arrive: String) -> void:
 				monsters.strength = {"life": 1.0, "boss": 1.0, "dmg": 1.0, "xp": 1.0, "words": []}
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
+		preload("res://scripts/lt_probe.gd").mark("c fx, wakes, shadows made")
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+		preload("res://scripts/lt_probe.gd").mark("a monsters.json read and parsed")
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
 			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
@@ -2567,6 +2573,7 @@ func _build(where: String, arrive: String) -> void:
 	for m in monsters.list:
 		kinds[m.kind] = true
 	perils.warm(kinds.keys())
+	preload("res://scripts/lt_probe.gd").mark("c monsters built (their sheets loaded)")
 	hero.monsters = monsters
 	_monsters = monsters
 	# (the floor's doors and the boss's gate: doors.gd)
@@ -2881,8 +2888,10 @@ func _build(where: String, arrive: String) -> void:
 		keep.enter(where)
 	if tower != null:
 		tower.enter(where)
+	preload("res://scripts/lt_probe.gd").mark("c the rest built: doors, props, stairs, quests, the HUD's map")
 	# (NORMAL MODE: the hero as he came into this floor, for a fall here to go back to: game.ts enterLevel `entry`)
 	entry = {} if is_home(where) else Save.run_of(self).duplicate(true)
+	preload("res://scripts/lt_probe.gd").mark("c the save's snapshot (entry)")
 
 
 ## Floor 1's stairs up to the town, seen through its gate's arch (render.ts flatWays), drawn with the floor.
@@ -5651,6 +5660,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
+	if _arg("only") == "levelload":
+		await preload("res://scripts/check_level_load.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "questguard":
 		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
 		get_tree().quit()

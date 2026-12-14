@@ -28,7 +28,13 @@ static func text(path: String) -> String:
 		if b.size() < 18:
 			return ""
 		# (gzip's last four bytes: the size unzipped)
-		return b.decompress(b.decode_u32(b.size() - 4), FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
+		var _lt := Time.get_ticks_usec()
+		var _out := b.decompress(b.decode_u32(b.size() - 4), FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
+		var LTP = load("res://scripts/lt_probe.gd")
+		LTP.gz_us += Time.get_ticks_usec() - _lt
+		LTP.gz_bytes += b.size()
+		LTP.gz_n += 1
+		return _out
 	return FileAccess.get_file_as_string(p)
 
 
@@ -56,7 +62,12 @@ static func find(path: String) -> String:
 ## The picture `path` (".png"): as it is, as lossless WebP beside it, or the picture it is the same as; null where none.
 static func pic(path: String) -> Texture2D:
 	var p := pic_path(path)
-	return load(p) if p != "" else null
+	var _lt := Time.get_ticks_usec()
+	var _t: Texture2D = load(p) if p != "" else null
+	var LTP = load("res://scripts/lt_probe.gd")
+	LTP.pic_us += Time.get_ticks_usec() - _lt
+	LTP.pic_n += 1
+	return _t
 
 
 ## The picture file `path` is loaded from (for a load on another thread): itself, its WebP, or the one it is the same as; "" where
