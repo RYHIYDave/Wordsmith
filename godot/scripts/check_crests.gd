@@ -70,6 +70,39 @@ func run(main, hero, dir: String) -> void:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		h.life = h.max_life
+	# (WS_CRESTS_FIGHT=1: design 2 steady in a fight of WS_CRESTS_SECS (10 s), the hero in among the pack, awake: how often each pack's
+	# crest passed to another, and how often today's way, the nearest each frame, would have; a film of it, every other frame)
+	if OS.get_environment("WS_CRESTS_FIGHT") == "1":
+		Monster.CREST_FEW = 2
+		h.world = M._free_near(mid)
+		var secs := float(OS.get_environment("WS_CRESTS_SECS")) if OS.has_environment("WS_CRESTS_SECS") else 10.0
+		M._monsters.crest_hops = {}
+		M._monsters.crest_hops_near = {}
+		M._monsters.crest_was_near = {}
+		M._monsters.crest_holder = {}
+		var ft := 0.0
+		var n := 0
+		var fdir := dir.path_join("crest_fight")
+		DirAccess.make_dir_recursive_absolute(fdir)
+		while ft < secs:
+			await M.get_tree().process_frame
+			ft += M.get_process_delta_time()
+			h.life = h.max_life
+			if Engine.get_process_frames() % 2 == 0:
+				M.get_viewport().get_texture().get_image().save_png(fdir.path_join("f%04d.png" % n))
+				n += 1
+		var lines: Array = []
+		for pid in M._monsters.crest_hops_near:
+			lines.append("pack %d: steady %d, the nearest each frame %d" % [int(pid), int(M._monsters.crest_hops.get(pid, 0)), int(M._monsters.crest_hops_near[pid])])
+		var steady := 0
+		var near := 0
+		for pid in M._monsters.crest_hops_near:
+			steady += int(M._monsters.crest_hops.get(pid, 0))
+			near += int(M._monsters.crest_hops_near[pid])
+		print("CRESTS FIGHT (floor %d, %.0f s, the pack %d strong, %d of it left): the crest passed on, steady %d times, today's way %d times; %s" % [fl, secs, pack.size(), pack.filter(func(m): return is_instance_valid(m) and not m.dead).size(), steady, near, "; ".join(PackedStringArray(lines))])
+		print("CRESTS: right %d / wrong %d" % [1 if steady < near else 0, 0 if steady < near else 1])
+		Monster.CREST_FEW = 0
+		return
 	# (WS_CRESTS_NAMED=1, for the pictures: three of the pack made elites, their names and bars over them, to show a name and a crest
 	# together; a staging, not the floor as laid)
 	if OS.get_environment("WS_CRESTS_NAMED") == "1":

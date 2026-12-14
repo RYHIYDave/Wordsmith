@@ -162,6 +162,15 @@ func _hold_near(dt: float) -> void:
 
 ## (monster.gd CREST_FEW 1, 2) Which of the touched ones wear their crest whole now: the CREST_NEAR nearest him and the one his aim is
 ## locked on (1); the one of each pack nearest him (2).
+const CREST_PASS := 3.0
+## (CREST_FEW 2) Each pack's crest-holder; and, for the checks, how often it has passed on, and how often today's way (the nearest
+## each frame) would have.
+var crest_holder := {}
+var crest_hops := {}
+var crest_hops_near := {}
+var crest_was_near := {}
+
+
 func _crests() -> void:
 	if hero == null:
 		return
@@ -180,11 +189,37 @@ func _crests() -> void:
 		if t != null and t.lock != null and is_instance_valid(t.lock):
 			t.lock.crest_full = true
 	else:
-		var seen_pack := {}
+		# (2, ONE A PACK, steady: the pack's crest over its name-bearer while it has one alive and in sight (its name and its crest
+		# one tag), else over the one of it nearest him; once given it stays on that one while it lives and is in sight, and passes
+		# on only when another of the pack is nearer him by more than CREST_PASS tiles. Today's way, the nearest each frame, hopped
+		# from one to the next as a melee shuffled)
+		var packs := {}
 		for m in touched:
-			if not seen_pack.has(m.pack_id):
-				seen_pack[m.pack_id] = true
-				m.crest_full = true
+			if not packs.has(m.pack_id):
+				packs[m.pack_id] = []
+			packs[m.pack_id].append(m)
+		for pid in packs:
+			var ms: Array = packs[pid]
+			var near = ms[0]
+			# (the checks: how often the crest would hop the old way, the nearest each frame)
+			if crest_was_near.get(pid) != near:
+				crest_hops_near[pid] = int(crest_hops_near.get(pid, 0)) + (1 if crest_was_near.has(pid) else 0)
+				crest_was_near[pid] = near
+			var cur = crest_holder.get(pid)
+			var keep: bool = cur != null and is_instance_valid(cur) and not cur.dead and cur.seen and ms.has(cur)
+			if keep and cur.world.distance_to(hero.world) - near.world.distance_to(hero.world) > CREST_PASS:
+				keep = false
+			if not keep:
+				var pick = near
+				for m in ms:
+					if m.seen and m.named() and (m.rarity != "blue" or speaks.get(pid) == m):
+						pick = m
+						break
+				if cur != null and pick != cur:
+					crest_hops[pid] = int(crest_hops.get(pid, 0)) + 1
+				crest_holder[pid] = pick
+				cur = pick
+			cur.crest_full = true
 
 
 func _fetch_lairs() -> void:
