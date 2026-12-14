@@ -1,5 +1,5 @@
 ## ANDROID'S SCREEN FITTED (his words, 13 Dec 2026, on an Android phone: “Android screen is getting cut off in the corners and the
-## inventory proportions are wrong”). Two things, on Android only, behind ANDROID_FIT (OFF till his yes to its pictures:
+## inventory proportions are wrong”). Two things, on Android only, behind ANDROID_FIT (ON at his yes to its pictures:
 ## docs/mockups/android_screen/; `--androidfit=1` (or `0`) for a run, `--android=1` to act as Android in the checks):
 ##   THE CORNERS. With edge to edge and immersive mode the engine reports the camera's cut-out alone as unsafe (Godot 4.7.2,
 ##   GodotIO.getDisplaySafeArea: WindowInsetsCompat.Type.displayCutout() in immersive mode), never the screen's rounded corners,
@@ -14,7 +14,8 @@
 ## Off, or not Android (an iPhone, a computer): exactly as before. Checked by `--only=androidscreen` (check_android_screen.gd).
 extends RefCounted
 
-static var ANDROID_FIT := false
+## (ON at his pick, 13 Dec 2026, by pop-up, shown its picture at his Pixel's shape: “Yes, put it in (Recommended)”)
+static var ANDROID_FIT := true
 ## (the least game width the gear screen fits)
 const MIN_W := 420.0
 ## (how far in from each side, as a share of the corners' radius)
