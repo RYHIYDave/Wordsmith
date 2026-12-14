@@ -133,10 +133,12 @@ var _way: Waypoint
 ## THE WAYS: the deepest floor whose waypoint he has reached (game.ts wayDepth): the town's waypoint takes him back down to it.
 ## Under 6, the town's gate down the mountain is barred (town.gd).
 var way_depth := 1
-## (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN: the story floor he last left by the waypoint home with a quest
-## piece of it still lying or carried there, or 0: the town's waypoint leads back to it, not past it, so that town is no way round
-## its ways on; cleared as he comes into it again: waypoint.gd target)
-var way_back := 0
+## (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN: every story floor he has left with a quest piece of it still in
+## the world and not his (lying, or carried by a living foe): by the waypoint home, and, written into the save as it would be were
+## he to leave now, by a fall or the app closed on the floor (way_backs_now). Home's waypoint leads to the lowest of them, not past
+## it (way_back_to, waypoint.gd target), so that home is no way round a floor's ways on; each comes off as he comes into its floor
+## again, by any way (_build). Saved: save.gd `wayBack`.)
+var way_backs: Array = []
 ## (THE SAVED GAME: written while he plays (never by the checks and shot modes, but the saved game's own); the run read back as
 ## the app opened, for what is put back once his town is laid out)
 var saving := false
@@ -1056,6 +1058,40 @@ static func is_home(where: String) -> bool:
 
 ## His town now: from floor 10 on, once he has come through into it, the camp inside Vellum's gate (game.ts campTown, wayDepth 11
 ## or more: his pick, “Yes, the camp from then on (Recommended)”); before, the prison town.
+## (THE WAYPOINT HOME IS NEVER HELD) The floor home's waypoint leads back to: the lowest left with a piece of it not his; 0, none
+## (or the switch off).
+func way_back_to() -> int:
+	if not preload("res://scripts/quest_guard.gd").WAYHOME_OPEN:
+		return 0
+	var low := 0
+	for n in way_backs:
+		if int(n) >= 2 and has_floor(int(n)) and (low == 0 or int(n) < low):
+			low = int(n)
+	return low
+
+
+## Whether, were he to leave this floor now, a quest piece of it would be left in the world and not his (quest_guard.gd pieces: lying,
+## or carried by a living foe): a story floor, the switch on.
+func leaves_a_piece() -> bool:
+	return preload("res://scripts/quest_guard.gd").WAYHOME_OPEN and map != null and not is_home(place) and story_here() \
+		and practice != true and quest_guard != null and not quest_guard.pieces().is_empty()
+
+
+## He leaves this floor now (the waypoint home): if a piece of it would be left, the floor goes on home's list.
+func remember_way_back() -> void:
+	if leaves_a_piece() and not way_backs.has(int(map.depth)):
+		way_backs.append(int(map.depth))
+
+
+## Home's list as the save keeps it: as it would be were he to leave now (this floor on it if a piece of it would be left), not
+## stored here until he does leave (a fall, the app closed on the floor: the run is read back from the save, in his home).
+func way_backs_now() -> Array:
+	var l: Array = way_backs.duplicate()
+	if leaves_a_piece() and not l.has(int(map.depth)):
+		l.append(int(map.depth))
+	return l
+
+
 func home_place() -> String:
 	# (THE ENDLESS TOWN, game.ts rimTown: once endless is open to him, his town is the Shaft's Rim: his pick, “Once endless opens”)
 	if endless > 0 and FileAccess.file_exists("res://assets/rim/layout.json"):
@@ -1777,8 +1813,8 @@ func welcome_line() -> String:
 		while n > 2 and not has_floor(n):
 			n -= 1
 		# (THE WAYPOINT HOME IS NEVER HELD: back to the floor left with its piece: waypoint.gd target)
-		if preload("res://scripts/quest_guard.gd").WAYHOME_OPEN and way_back >= 2 and has_floor(way_back):
-			n = way_back
+		if way_back_to() >= 2:
+			n = way_back_to()
 		return "Welcome back. The waypoint leads to dungeon %d." % n
 	return "Welcome back. The stairs lead to dungeon 1."
 
@@ -2680,8 +2716,6 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(_way)
 		if not is_home(where):
 			way_depth = maxi(way_depth, map.depth)
-			if way_back == map.depth:
-				way_back = 0
 		if arrive == "way":
 			_way.awake = true
 			look.wake_waypoint()
@@ -2689,6 +2723,9 @@ func _build(where: String, arrive: String) -> void:
 	elif not is_home(where) and map.waypoint != null:
 		# (game.ts enterDungeon: a floor with a waypoint is reached as he comes into it, its look or none)
 		way_depth = maxi(way_depth, map.depth)
+	# (THE WAYPOINT HOME IS NEVER HELD: a floor left with a piece of it, come into again by any way: off home's list)
+	if not is_home(where) and map != null and story_here() and practice != true:
+		way_backs.erase(int(map.depth))
 	# (THE TOWN'S STAIRS BLOCKED: floor 2 reached, his stairs count as fallen, however he came by it (the level select's test hero
 	# for floor 1 is set down on the floor itself, and may reach floor 2 with no cave-in): the two never disagree)
 	if stairs_blocked_on() and way_depth >= 2:
@@ -10346,6 +10383,9 @@ func wake_save() -> Dictionary:
 		if now.has(k):
 			e[k] = now[k]
 	e["gold"] = maxi(0, int(e.get("gold", 0)) - _gold_share())
+	# (THE WAYPOINT HOME IS NEVER HELD: the fall leaves this floor; a piece of it left in the world goes on home's list)
+	if now.has("wayBack"):
+		e["wayBack"] = now["wayBack"]
 	e["mode"] = "normal"
 	return e
 

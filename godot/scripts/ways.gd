@@ -439,7 +439,8 @@ func _go() -> void:
 			main.way_depth = maxi(main.way_depth, n + 1)
 		# (ENDLESS MODE: the last floor built beaten, the endless levels are open to him: the town's waypoint takes him on)
 		var opens: bool = main.open_endless(n)
-		main.go_to(main.home_place(), "in_gate" if n == 10 else "start")
+		# (in through the gate only where home has it: not the rim, home again for a floor 10 left with a piece: main.gd way_backs)
+		main.go_to(main.home_place(), "in_gate" if n == 10 and main.home_place() != "rim" else "start")
 		if opens and main.has_method("endless_fanfare"):
 			main.endless_fanfare()
 	elif not main.has_floor(n + 1):
