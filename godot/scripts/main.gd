@@ -1228,6 +1228,9 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE CRESTS THAT READ, monster.gd CREST_FEW: `--crestfew=1`, `2` or `3` for its pictures)
+	if _arg("crestfew") != "":
+		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
 	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS: `--bossdeaths=1` (his drops held back) or `=2` (laid clear) for its films)
 	if _arg("bossdeaths") != "":
 		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
@@ -5641,6 +5644,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)
+	if _arg("only") == "crests":
+		await preload("res://scripts/check_crests.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSSES' DEATHS SEEN WHOLE: --only=bossdeaths --bossdeaths=0|1|2, check_boss_deaths.gd)

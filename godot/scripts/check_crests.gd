@@ -1,0 +1,108 @@
+## THE CRESTS THAT READ (monster.gd CREST_FEW, off till his yes to its pictures): a whole touched pack on floor 17 (or 18), the
+## hero four tiles from it, his aim locked on the one of it furthest from him; a picture at the screen's size, and how many crests
+## are drawn whole, small or at the feet, and whether any name lies under a crest.
+##   WS_CRESTS_FLOOR=<n> (17)
+##   --only=crests --crestfew=0..3 --shots=<dir> [--phone=2424x1080 --android=1]      prints "CRESTS: ..." and right / wrong.
+extends RefCounted
+
+const Monster := preload("res://scripts/monster.gd")
+
+var M
+var h
+
+
+func _run(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+
+
+func run(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	M.loot.level = 40
+	M.loot.taught = true
+	h.walked = 50.0
+	var fl := int(OS.get_environment("WS_CRESTS_FLOOR")) if OS.has_environment("WS_CRESTS_FLOOR") else 17
+	M.way_depth = maxi(M.way_depth, fl)
+	# (the floor laid till a pack of it is touched: the biggest)
+	var pack: Array = []
+	for i in 4:
+		await M.go_to("floor%d" % fl, "down")
+		await _run(1.0)
+		var by := {}
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.royal != "" and not m.boss:
+				if not by.has(m.pack_id):
+					by[m.pack_id] = []
+				by[m.pack_id].append(m)
+		for k in by:
+			if (by[k] as Array).size() > pack.size():
+				pack = by[k]
+		if pack.size() >= 4:
+			break
+	if pack.is_empty():
+		print("CRESTS: no touched pack on floor %d" % fl)
+		print("CRESTS: right 0 / wrong 1")
+		return
+	if M.sight != null:
+		M.sight.see_all()
+	var mid := Vector2.ZERO
+	for m in pack:
+		mid += m.world
+	mid /= pack.size()
+	h.world = M._free_near(mid + Vector2(3.5, 3.5))
+	var far = pack[0]
+	for m in pack:
+		if m.world.distance_to(h.world) > far.world.distance_to(h.world):
+			far = m
+	if M._touch != null:
+		M._touch.lock = far
+	# (the floor's name gone; the pack kept asleep as laid meanwhile, so that it is a pack and not a crowd round him)
+	var t := 0.0
+	while t < 4.0:
+		for m in pack:
+			if is_instance_valid(m):
+				m.state = "sleep"
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+	# (WS_CRESTS_NAMED=1, for the pictures: three of the pack made elites, their names and bars over them, to show a name and a crest
+	# together; a staging, not the floor as laid)
+	if OS.get_environment("WS_CRESTS_NAMED") == "1":
+		for i in mini(3, pack.size()):
+			pack[i].elite = true
+			if pack[i].title == "":
+				pack[i].title = "Masked Guard"
+		# (the four, today and each design, on this one moment: the switch turned between pictures)
+	var size: Vector2 = M.get_viewport().get_visible_rect().size
+	var oks := true
+	for mode in 4:
+		Monster.CREST_FEW = mode
+		for m in pack:
+			if is_instance_valid(m):
+				m.state = "sleep"
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		var name := "crests_f%d_%dx%d_%d_%s%s.png" % [fl, int(size.x), int(size.y), mode, ["today", "near", "pack", "feet"][mode], "_named" if OS.get_environment("WS_CRESTS_NAMED") == "1" else ""]
+		await M._snap(dir.path_join(name))
+		var whole := 0
+		var small := 0
+		var named := 0
+		for m in pack:
+			if is_instance_valid(m) and not m.dead:
+				if mode == 0 or (mode != 3 and m.crest_full):
+					whole += 1
+				else:
+					small += 1
+				if m.named():
+					named += 1
+		print("CRESTS (floor %d, %s, the view %s): the pack %d strong (%s): %d crests whole, %d small or at the feet (none: design 2's others); %d named; %s" % [fl, ["today", "near", "pack", "feet"][mode], size,
+			pack.size(), pack[0].royal, whole, small, named, name])
+		if mode == 1:
+			oks = oks and whole <= Monster.CREST_NEAR + 1
+	Monster.CREST_FEW = 0
+	print("CRESTS: right %d / wrong %d" % [1 if oks else 0, 0 if oks else 1])

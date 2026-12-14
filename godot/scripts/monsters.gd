@@ -160,6 +160,33 @@ func _hold_near(dt: float) -> void:
 			art.let_go()
 
 
+## (monster.gd CREST_FEW 1, 2) Which of the touched ones wear their crest whole now: the CREST_NEAR nearest him and the one his aim is
+## locked on (1); the one of each pack nearest him (2).
+func _crests() -> void:
+	if hero == null:
+		return
+	var touched: Array = []
+	for m in list:
+		if is_instance_valid(m) and not m.dead and m.royal != "":
+			touched.append(m)
+			m.crest_full = false
+	if touched.is_empty():
+		return
+	touched.sort_custom(func(a, b): return a.world.distance_squared_to(hero.world) < b.world.distance_squared_to(hero.world))
+	if Monster.CREST_FEW == 1:
+		for i in mini(Monster.CREST_NEAR, touched.size()):
+			touched[i].crest_full = true
+		var t = main._touch if main != null else null
+		if t != null and t.lock != null and is_instance_valid(t.lock):
+			t.lock.crest_full = true
+	else:
+		var seen_pack := {}
+		for m in touched:
+			if not seen_pack.has(m.pack_id):
+				seen_pack[m.pack_id] = true
+				m.crest_full = true
+
+
 func _fetch_lairs() -> void:
 	if hero == null or map == null:
 		return
@@ -287,6 +314,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 
 func _process(dt: float) -> void:
 	_run_later(dt)
+	if Monster.CREST_FEW == 1 or Monster.CREST_FEW == 2:
+		_crests()
 	_fetch_lairs()
 	_hold_near(dt)
 	_flow_in -= dt
