@@ -52,8 +52,16 @@ func run(main, hero, dir: String) -> void:
 		M._monsters.wake(b)
 		await M._wait(0.3)
 	# (struck down: as a blow that takes the last of his life does)
+	# (the hero stood beside him, not on him, as the blow falls: the staging, not the fight)
+	var beside := Vector2(2.5, 2.5)
+	if OS.has_environment("WS_BOSSDEATHS_BESIDE"):
+		var xy: PackedStringArray = OS.get_environment("WS_BOSSDEATHS_BESIDE").split(",")
+		beside = Vector2(float(xy[0]), float(xy[1]))
+	h.world = M._free_near(b.world + beside)
 	var fell_at: Vector2 = b.world
 	var labels0: int = _labels()
+	var most_drops := 0
+	var taken_early := 0
 	b.life = 1.0
 	b.hurt(1e9)
 	# (one who falls in more than one stroke, the Warped Wordsmith (his boar, then himself): struck again whenever he can be, till
@@ -85,6 +93,10 @@ func run(main, hero, dir: String) -> void:
 			gone_at = t
 		if names_at < 0.0 and _labels() > labels0:
 			names_at = t
+		var n_drops: int = M.loot._drops.size()
+		if t < die_len and n_drops < most_drops:
+			taken_early = maxi(taken_early, most_drops - n_drops)
+		most_drops = maxi(most_drops, n_drops)
 		if int(t * 4.0) != int((t - M.get_process_delta_time()) * 4.0):
 			trace.append("%.2f:%s" % [t, ("%s/%d%s" % [b._list, int(b._anim_t * b.art.fps(b._list)) if b.art.has(b._list) else -1, "" if seen else " UNSEEN(vis %s spr %s tex %s a %.2f)" % [b.visible, b._sprite.visible, b._sprite.texture != null, b.modulate.a]]) if body else "freed"])
 		# (a close picture round where he fell, every other frame (15 a second, a film): 400 x 300 of the game's view, kept at twice)
@@ -106,10 +118,13 @@ func run(main, hero, dir: String) -> void:
 		nearest = minf(nearest, (d["at"] as Vector2).distance_to(fell_at))
 	print("BOSS DEATHS (%s, %s): the nearest of his drops lies %.2f tiles from his body" % [P.kind, _mode(), nearest])
 	oks.append(drawn_until >= minf(die_len, secs - 0.1))
-	if _mode() == "held":
+	if _mode() == "held" or _mode() == "both":
 		oks.append(names_at < 0.0 or names_at >= die_len - 0.05)
-	elif _mode() == "clear":
+	if _mode() == "clear" or _mode() == "both":
 		oks.append(nearest >= 1.5)
+	# (nothing of his taken before his death has played: what lies of his only grows till then)
+	oks.append(taken_early == 0)
+	print("BOSS DEATHS (%s, %s): of his drops taken before his death had played %d" % [P.kind, _mode(), taken_early])
 	var right := 0
 	var wrong := 0
 	for ok in oks:
@@ -125,7 +140,7 @@ func _on() -> bool:
 
 
 func _mode() -> String:
-	return ["off", "held", "clear"][clampi(preload("res://scripts/monster.gd").BOSS_DEATHS, 0, 2)]
+	return ["off", "held", "clear", "both"][clampi(preload("res://scripts/monster.gd").BOSS_DEATHS, 0, 3)]
 
 
 ## How many loot names lie on the floor now.

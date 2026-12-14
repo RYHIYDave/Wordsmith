@@ -1156,7 +1156,9 @@ func _scatter(at: Vector2) -> Vector2:
 
 
 ## (monster.gd BOSS_DEATHS, off till his yes) What a boss dropped as he fell, from `from` on in the drops: `how` 1, held back unseen
-## and not to be taken till `wait` (his death's length) has gone by; 2, laid clear of his body, round it, RING tiles out and more.
+## and not to be taken till `wait` (his death's length) has gone by; 2, laid clear of his body, round it, RING tiles out and more;
+## 3, both: laid round him, unseen till his death has played. (The Warped Wordsmith's death is a move played before he falls, his
+## `wait` 0: for him 3 is 2.)
 const RING := 1.7
 
 
@@ -1165,12 +1167,13 @@ func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 	for i in range(from, _drops.size()):
 		if str(_drops[i]["kind"]) != "stone":
 			mine.append(_drops[i])
-	if how == 1:
+	if how == 1 or how == 3:
 		for d in mine:
 			d["held"] = true
 			d["age"] = float(d["age"]) - wait
 			d["node"].visible = false
-		return
+		if how == 1:
+			return
 	# (round him, evenly, each on floor, a little further out when the place is taken)
 	var a0 := randf() * TAU
 	for k in mine.size():
@@ -1737,8 +1740,8 @@ func _process(dt: float) -> void:
 			d["node"].visible = true
 		var take := false
 		var dist: float = d["at"].distance_to(hero.world)
-		if d["kind"] == "word":
-			# (a word on the floor lights the room round it: render.ts, the dark's own spot)
+		if d["kind"] == "word" and not d.has("held"):
+			# (a word on the floor lights the room round it: render.ts, the dark's own spot; not while it is held back, BOSS_DEATHS)
 			if main != null and main.look != null:
 				main.look.spot(Iso.to_screen(d["at"].x, d["at"].y) / 2.0 + Vector2(0, -10), 40.0, 0.85)
 		if d["kind"] == "stone":

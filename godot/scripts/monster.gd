@@ -151,7 +151,8 @@ const HERO_R := 0.3
 const RECOVER := 0.3
 ## THE BOSSES' DEATHS SEEN WHOLE (the launch audit's films, 14 Dec 2026; OFF till his yes to its films: --bossdeaths=1 or 2): a
 ## boss's death plays whole and his body lies (BODY_LIES), but what he drops lands on him at once, its pictures and names over his
-## fall. 1: what he drops held back, unseen and not to be taken, till his death has played; 2: laid clear of his body, at once.
+## fall. 1: what he drops held back, unseen and not to be taken, till his death has played; 2: laid clear of his body, at once;
+## 3 (our pick): both, laid round him and shown once his death has played (the last boss's death is played before he falls: 3 is 2).
 static var BOSS_DEATHS := 0
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5

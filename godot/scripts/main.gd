@@ -1231,7 +1231,7 @@ func _ready() -> void:
 	# (THE CRESTS THAT READ, monster.gd CREST_FEW: `--crestfew=1`, `2` or `3` for its pictures)
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
-	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS: `--bossdeaths=1` (his drops held back) or `=2` (laid clear) for its films)
+	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS: `--bossdeaths=1` (his drops held back), `=2` (laid clear) or `=3` (both) for its films)
 	if _arg("bossdeaths") != "":
 		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
 	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN: `--captaincyan=1` for its pictures)
