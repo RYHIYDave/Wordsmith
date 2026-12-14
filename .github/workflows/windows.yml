@@ -42,6 +42,21 @@ jobs:
           rm templates.tpz godot.zip
           ls -la "$T"
 
+      - name: This build's own number on the About page
+        run: |
+          python3 - <<'VER'
+          import os, re
+          # (THE ABOUT PAGE'S VERSION, about_page.gd: this build's own number in project.godot's config/version, so a tester can read out
+          # which build he has; the presets' own version fields are not touched)
+          p = "godot/project.godot"
+          s = open(p).read()
+          v = 'config/version="1.0.%s"' % os.environ["GITHUB_RUN_NUMBER"]
+          s = re.sub(r'^config/version=.*\n', '', s, flags=re.M)
+          s = s.replace('config/name="Wordsmith"\n', 'config/name="Wordsmith"\n' + v + '\n', 1)
+          open(p, "w").write(s)
+          VER
+          grep -n '^config/version=' godot/project.godot || true
+
       - name: The game's data brought in
         run: |
           ./godot-bin --headless --path godot --import > import.log 2>&1 || true
