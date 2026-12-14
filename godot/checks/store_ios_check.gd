@@ -142,6 +142,23 @@ func _go() -> void:
 			for w in ["frost", "poison", "swift", "heavy", "vast"]:
 				M.loot.give_word(w)
 			M.loot.offered = ""
+			# (`--dress=1`: a piece of the floor's own in every slot he has, a mix of finds (loot.gd roll_gear, plain, better, hoard),
+			# worn as a press on it in the bag wears it: equip_from_bag; one that would not fit his weapon's other hand left out)
+			if _arg("dress") == "1":
+				var guard := 0
+				var q0 := 0
+				while guard < 400:
+					guard += 1
+					var empty: Array = M.loot.gear.keys().filter(func(k): return M.loot.gear[k] == null)
+					if empty.is_empty():
+						break
+					var it: Dictionary = M.loot.roll_gear(q0 % 3)
+					q0 += 1
+					var sl: Array = M.loot.slots_for(it)
+					if sl.any(func(x): return empty.has(x)) and str(it.get("slot", "")) != "mainhand":
+						M.loot.bag.append(it)
+						M.loot.equip_from_bag(M.loot.bag.size() - 1)
+				print("STORE GEAR dressed: ", M.loot.gear.keys().filter(func(k): return M.loot.gear[k] != null).size(), " of ", M.loot.gear.size(), " slots")
 			for q in 5:
 				M.loot.bag.append(M.loot.roll_gear(2 + q % 2))
 			# (the finest of a few of the floor's hoards, as a lucky find)
@@ -217,6 +234,21 @@ func _go() -> void:
 			print("STORE MELD ", a, " + ", b, " = ", Words.meld_of(a, b))
 			await _clean()
 			await M._snap(out)
+		"meldprobe":
+			# (LEAD: the Meldstone's state set on him before his town is laid, as the first staging of `meld` did: what then
+			# holds the game; a line a second for 12 s)
+			var L2 = M.loot
+			L2.meld_ask = true
+			L2.meld = "open"
+			L2.meld_taught = _arg("taught") != "0"
+			L2.furnace = _arg("furnace") if _arg("furnace") != "" else "done"
+			print("STORE PROBE set: meld ", L2.meld, " taught ", L2.meld_taught, " furnace ", L2.furnace, " burn_tut ", L2.burn_tut)
+			M.go_to("town", "start")
+			for i in 12:
+				await _wait(1.0)
+				print("STORE PROBE t=%d place %s going %s paused %s mini %s inv %s cards %s burn_tut %s" % [i + 1, M.place, M._going, paused,
+					M._mini.open if M._mini != null else "-", M._inv.visible, M.get("_cards") != null and is_instance_valid(M.get("_cards")), L2.burn_tut])
+			await _snap_any(out)
 		"talents":
 			await S._ready_hero(lv, ["fire", "swift"], ["power", "vast"], [[["frost", "heavy"], ["swift", "lightning"]], [["vast", "twin"], ["lasting", "heavy"]]], ["swift", "heavy", "vast", "frost", "twin", "leech"])
 			if _arg("floor") != "":
@@ -253,6 +285,13 @@ func _go() -> void:
 			img.get_region(Rect2i(pos, sz)).save_png(_arg("screen_out"))
 			print("STORE SCREEN ", _arg("screen_out"), " ", img.get_size(), " at ", pos)
 	quit()
+
+
+## A picture of the screen whatever holds the game.
+func _snap_any(out: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := M.get_viewport().get_texture().get_image()
+	img.save_png(out)
 
 
 ## The game paused (the hero cards hold it), its time run on all the same.
