@@ -181,10 +181,13 @@ gone (Recommended)”). The ring stays lit for the heroes after. A hero who leav
 without the master rune-stone finds the fallen wordsmith again in the next.
 
 - **Where words come from:** elites carry a word you can win; every boss gives one, and the chance
-  of a second grows with depth. Deep down, rare words found nowhere else: since Version 23.8, from
+  of a second grows with depth. Deep down, rare words that the floors above never give: since Version 23.8, from
   floor 11 down (and on every endless level), the city's words, Pulling, Splitting and
   Stilling, and since Version 23.9 Binding (your words of 21 Oct 2026, 18:25: “And let’s add some
-  words to levels 11-15”; your picks after it). **Hexing, one of the city's words until 14 Dec 2026,
+  words to levels 11-15”; your picks after it). **The wordsmith sells them too, since 14 Dec 2026:**
+  from floor 11 down his shelf is drawn from the words of the floor you came up from, where before
+  it never held a word past floor 10's (your pick of 14 Dec 2026: “Yes, sell them (Recommended)”).
+  **Hexing, one of the city's words until 14 Dec 2026,
   is the Warlock's own** (your words of 14 Dec 2026: “No we’re removing hexing and giving it to the
   warlock, same as the other two classes”): a player who has bought the Warlock is given one with
   him and finds it among every level's words; nobody else is given it or finds it, and only an
