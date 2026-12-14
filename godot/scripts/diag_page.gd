@@ -207,6 +207,7 @@ static func parts(main) -> Array:
 	var vs: int = DisplayServer.window_get_vsync_mode()
 	var vname: String = {DisplayServer.VSYNC_DISABLED: "OFF", DisplayServer.VSYNC_ENABLED: "ON", DisplayServer.VSYNC_ADAPTIVE: "ADAPTIVE", DisplayServer.VSYNC_MAILBOX: "MAILBOX"}.get(vs, NOT_TOLD)
 	scr.append(["REFRESH, V-SYNC", "%s, %s" % [("%.0f HZ" % hz) if hz > 0.0 and not is_nan(hz) else NOT_TOLD, vname]])
+	scr.append(["FRAME CAP", preload("res://scripts/frame_cap.gd").said().to_upper()])
 	var sa: Rect2i = DisplayServer.get_display_safe_area()
 	if sa.size.x > 0 and sa.size.y > 0:
 		scr.append(["SAFE MARGINS", "L %d  T %d  R %d  B %d PX" % [sa.position.x, sa.position.y, ss.x - sa.end.x, ss.y - sa.end.y]])
