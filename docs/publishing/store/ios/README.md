@@ -48,7 +48,20 @@ talents spent, every word slot filled, no lessons, no names across the screen, h
 | shot_09 | the talent tree (A Demon's Claw) | warlock | `--ios_scene=talents --level=40` |
 | shot_10 | the Shaft's Rim, endless open | tinkerer | `--ios_scene=rim --level=20` |
 
-The heroes in the fight pictures differ: mage (01), ranger (03), tinkerer (07).
+| shot_02b | wordsmithing on the GEAR page: Flame and then a plain greatsword in the bag, BURN IT, the hero beside his stats | warrior | `--ios_scene=burn --floor=floor6 --page=gear --rarity=0` |
+| shot_04b | the gear screen with the hero dressed in every slot (pieces of his floor, plain, better and hoard finds), a unique amulet tapped | ranger | `--ios_scene=gear --floor=floor9 --dress=1` |
+| shot_11 | a fight in a bright place: Echo Canyon by day, floor 8, the Warrior's Flame Strike of Power in a pack | warrior | `--ios_scene=fight --floor=floor8 --level=12 --front=fire,swift --behind=power,vast --from=50 --away=4.5 --hits=12` |
+| shot_12 | the ATTACKS page, his strike read out with what its words do (Play 4 as the iPhone) | warrior | `--ios_scene=gear --level=16 --page=attacks --tap=0` |
+| shot_13 | the Chained One, "Mine! MINE!", the hero whirling (Play 2 as the iPhone) | warrior | `--ios_scene=boss --boss=chained --move=hold` |
+
+The heroes in the fight pictures differ: mage (01), ranger (03), tinkerer (07), warrior (11).
+
+Not made:
+- **01 and Play 3 without a name cut off.** With two tries each (`--away=6.5`, and `--away=4.5 --settle=0.3`), a monster's name
+  still sat under the flask button or ran off the bottom edge.
+- **The hero choice without a price.** The game has no such state. Before the shop answers, or with no shop at all, a locked
+  card shows the game's own price ($2.99, shop.gd `price`). The padlock shows alone only on a card too narrow for the price,
+  and even held upright (1080x1920) the cards are wide enough to show it.
 
 ## Google Play, 1920x1080 (remade: all six old ones were out of date)
 

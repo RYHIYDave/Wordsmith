@@ -242,6 +242,12 @@ func _go() -> void:
 			L2.meld = "open"
 			L2.meld_taught = _arg("taught") != "0"
 			L2.furnace = _arg("furnace") if _arg("furnace") != "" else "done"
+			if _arg("words") == "1":
+				await S._ready_hero(lv, ["fire", "swift"], ["power", "vast"], [[["frost", "heavy"], ["swift", "lightning"]], [["vast", "twin"], ["lasting", "heavy"]]], ["swift", "heavy", "vast", "frost", "twin", "leech"])
+				for w in ["fire", "frost", "swift", "heavy", "poison", "vast", "lightning", "twin"]:
+					L2.give_word(w)
+				if M.quest610 != null:
+					M.quest610.dust = 12
 			print("STORE PROBE set: meld ", L2.meld, " taught ", L2.meld_taught, " furnace ", L2.furnace, " burn_tut ", L2.burn_tut)
 			M.go_to("town", "start")
 			for i in 12:
@@ -290,7 +296,7 @@ func _go() -> void:
 ## A picture of the screen whatever holds the game.
 func _snap_any(out: String) -> void:
 	await RenderingServer.frame_post_draw
-	var img := M.get_viewport().get_texture().get_image()
+	var img: Image = M.get_viewport().get_texture().get_image()
 	img.save_png(out)
 
 
