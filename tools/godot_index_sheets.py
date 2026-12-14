@@ -5,8 +5,10 @@
 
 Reads <dir>/<figure>.json and every sheet it names (<figure>-N.png, RGBA or palette PNGs). Writes, beside them and under new names
 (the figure's own sheets are never touched):
-    <figure>-i-N.png        one greyscale PNG a sheet: each dot the index of its colour in the figure's palette; index 0 = clear
-    <figure>-palette.png    the figure's palette, 256 x 1 RGBA: dot k the colour of index k (dot 0 fully clear)
+    indexed/<figure>-N.png      one greyscale PNG a sheet, in a folder of its own: each dot the index of its colour in the figure's
+                                palette; index 0 = clear (a folder of their own so that the export can leave out a figure's own
+                                sheets by one pattern, "assets/monsters/<figure>-*.png", and none of these)
+    indexed/<figure>-palette.png  the figure's palette, 256 x 1 RGBA: dot k the colour of index k (dot 0 fully clear)
     <figure>.indexed.json   {"sheets": [...], "palette": "...", "colors": n, "source": [...]}: what baked_figure.gd reads when
                             INDEXED_SHEETS is on.
 Every dot whose alpha is 0 is index 0 (drawn, it leaves what is under it as it was: its colour counts for nothing). Every other dot
@@ -42,6 +44,7 @@ def main():
     for i, k in enumerate(order):
         pal[i + 1] = np.array([k], np.uint32).view(np.uint8)
     lut = {k: i + 1 for i, k in enumerate(order)}
+    os.makedirs(os.path.join(d, 'indexed'), exist_ok=True)
     out_names = []
     for s, a in zip(sheets, rgba):
         flat = a.reshape(-1, 4).copy()
@@ -53,7 +56,7 @@ def main():
         idx = m[inv]
         idx[clear] = 0
         idx = idx.reshape(a.shape[:2])
-        name = s.replace(fig + '-', fig + '-i-', 1)
+        name = 'indexed/' + s
         Image.fromarray(idx, 'L').save(os.path.join(d, name), optimize=True)
         # read back and check: every dot's colour through the palette is the sheet's own (a clear dot: clear)
         back = np.array(Image.open(os.path.join(d, name)))
@@ -63,8 +66,8 @@ def main():
         if not np.array_equal(got, want):
             sys.exit(f'{fig}: {name} does not read back the same')
         out_names.append(name)
-    Image.fromarray(pal.reshape(1, 256, 4), 'RGBA').save(os.path.join(d, fig + '-palette.png'))
-    side = {'sheets': out_names, 'palette': fig + '-palette.png', 'colors': len(order), 'source': sheets}
+    Image.fromarray(pal.reshape(1, 256, 4), 'RGBA').save(os.path.join(d, 'indexed', fig + '-palette.png'))
+    side = {'sheets': out_names, 'palette': 'indexed/' + fig + '-palette.png', 'colors': len(order), 'source': sheets}
     json.dump(side, open(os.path.join(d, fig + '.indexed.json'), 'w'), indent=1)
     disk_png = sum(os.path.getsize(os.path.join(d, s)) for s in sheets)
     disk_idx = sum(os.path.getsize(os.path.join(d, s)) for s in out_names)

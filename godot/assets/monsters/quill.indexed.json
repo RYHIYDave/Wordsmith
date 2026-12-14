@@ -1,0 +1,42 @@
+{
+ "sheets": [
+  "indexed/quill-0.png",
+  "indexed/quill-1.png",
+  "indexed/quill-2.png",
+  "indexed/quill-3.png",
+  "indexed/quill-4.png",
+  "indexed/quill-5.png",
+  "indexed/quill-6.png",
+  "indexed/quill-7.png",
+  "indexed/quill-8.png",
+  "indexed/quill-9.png",
+  "indexed/quill-10.png",
+  "indexed/quill-11.png",
+  "indexed/quill-12.png",
+  "indexed/quill-13.png",
+  "indexed/quill-14.png",
+  "indexed/quill-15.png",
+  "indexed/quill-16.png"
+ ],
+ "palette": "indexed/quill-palette.png",
+ "colors": 31,
+ "source": [
+  "quill-0.png",
+  "quill-1.png",
+  "quill-2.png",
+  "quill-3.png",
+  "quill-4.png",
+  "quill-5.png",
+  "quill-6.png",
+  "quill-7.png",
+  "quill-8.png",
+  "quill-9.png",
+  "quill-10.png",
+  "quill-11.png",
+  "quill-12.png",
+  "quill-13.png",
+  "quill-14.png",
+  "quill-15.png",
+  "quill-16.png"
+ ]
+}

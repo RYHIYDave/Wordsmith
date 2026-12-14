@@ -1,14 +1,17 @@
-## CHECKS: THE CARRION QUEEN DRAWN FROM ONE BYTE A DOT, DOT FOR DOT THE SAME (baked_figure.gd INDEXED_SHEETS; indexed.gd;
-## tools/godot_index_sheets.py). `--only=indexedsame --part=frames|fight --shots=<dir>`.
-##   frames: (a) EVERY PICTURE: her figure taken in twice, its own sheets (the switch off) and its index sheets with her palette (on);
-##     every frame of every list from every side (her lists' frames, each side of nine, her true back among them, gone through to
-##     the pictures they name, each once), drawn the old way into one SubViewport and the new way into another, plain and with a
-##     hit's flash (self_modulate 2.4), read back and compared byte for byte. Prints INDEXEDSAME (a) ... and the count different.
-##   fight: (b) THE REAL DRAW PATHS, (c) HER PICTURES IN HAND: floor 7, the good player's Warrior against her (as the profile run fights
-##     her), the switch off; at every quarter second, and at her flash, behind a block, under the last words' tint, her fall copy and
-##     her death, the game paused and her same frame drawn from her own sheets and from her index sheets, the two screens compared
-##     dot for dot (below). (Two runs, off and on, cannot be compared: the fight is not the same twice, two runs both off differed by
-##     some 450,000 dots a still.)
+## CHECKS: A FIGURE DRAWN FROM ONE BYTE A DOT, DOT FOR DOT THE SAME (baked_figure.gd INDEXED_SHEETS; indexed.gd;
+## tools/godot_index_sheets.py). `--only=indexedsame --part=frames|fight [--figure=<figure>] [--kind=<boss kind>] --shots=<dir>`;
+## the Carrion Queen (`queen`) if neither is given.
+##   frames: (a) EVERY PICTURE in the figure's file (each frame its bake holds, so every frame of every list from every side), drawn
+##     from its own sheet and from its index sheet through its palette, plain and with a hit's flash (self_modulate 2.4), packed many
+##     to a pass into two SubViewports, read back and compared byte for byte.
+##   fight: (b) THE REAL DRAW PATHS, (c) ITS PICTURES IN HAND: the boss of that kind fought on its floor (as the profile run fights
+##     it: the good player, a Warrior of that floor's test heroes), the switch ON, so that every place that draws an indexed figure
+##     draws one; at every quarter second, and at its flash, behind a block, under the last words' tint, the Carrion Queen's fall copy
+##     and its death, the game paused and its same frame drawn from its index sheets and from its own sheets (a second figure taken
+##     in with the switch off), the two screens compared dot for dot within the rectangle its picture covers, the screen's own layers
+##     (the HUD) hidden. (Two runs cannot be compared: the fight is not the same twice.) THE GUARD: every frame of the fight, every
+##     sprite on the screen whose picture is cut from an index sheet and is not drawn through a palette is counted (a grey ghost of
+##     index numbers), and said. (c): its sheets in hand at most, in pixels, one byte a dot, and the same sheets as its own, four.
 extends RefCounted
 
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -18,207 +21,275 @@ const Profile := preload("res://scripts/check_boss_profile.gd")
 const DIR := "res://assets/monsters"
 
 
-func run(M, h, dir: String, part: String) -> void:
+func run(M, h, dir: String, part: String, figure: String, kind: String) -> void:
 	if part == "frames":
-		await _frames(M, dir)
+		await _frames(M, dir, figure if figure != "" else "queen")
 	else:
-		await _fight(M, h, dir)
+		await _fight(M, h, dir, kind if kind != "" else "queen")
 
 
 # --- (a) ---
 
-func _vp(M) -> Array:
+const PASS_W := 4096
+const PASS_H := 2048
+
+
+func _vp(M) -> SubViewport:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(1600, 800)
+	vp.size = Vector2i(PASS_W, PASS_H)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	M.add_child(vp)
-	var a := Sprite2D.new()
-	a.centered = false
-	vp.add_child(a)
-	var b := Sprite2D.new()
-	b.centered = false
-	b.position = Vector2(800, 0)
-	b.self_modulate = Color(2.4, 2.4, 2.4)
-	vp.add_child(b)
-	return [vp, a, b]
+	return vp
 
 
-func _frames(M, dir: String) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
-	BakedFigure._indexed_read = true
-	BakedFigure.INDEXED_SHEETS = false
-	var old = BakedFigure.new(DIR, "queen", info)
-	BakedFigure.INDEXED_SHEETS = true
-	var new = BakedFigure.new(DIR, "queen", info)
-	BakedFigure.INDEXED_SHEETS = false
-	if new.palette == null:
-		print("INDEXEDSAME (a) WRONG: no index sheets for her (tools/godot_index_sheets.py queen)")
+func _frames(M, dir: String, figure: String) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, figure]))
+	var sp := "%s/%s.indexed.json" % [DIR, figure]
+	if not FileAccess.file_exists(sp):
+		print("INDEXEDSAME (a) WRONG: %s has no index sheets (tools/godot_index_sheets.py %s)" % [figure, figure])
 		return
-	# (every frame of every list from every side, to the pictures they name: each picture once, and how many list frames name it)
-	var named := {}
-	var slots := 0
-	for side in old._lists.size():
-		for li in old._lists[side].size():
-			for idx in old._lists[side][li]:
-				named[int(idx)] = int(named.get(int(idx), 0)) + 1
-				slots += 1
-	# (grouped by sheet, each sheet pair taken in once and let go of after)
+	var side: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sp))
+	var palette: Texture2D = load("%s/%s" % [DIR, side["palette"]])
+	var frames: Array = data["frames"]
 	var by_sheet := {}
-	for idx in named:
-		var f: Array = old._frames[idx]
+	for idx in frames.size():
+		var f: Array = frames[idx]
 		if not by_sheet.has(int(f[0])):
 			by_sheet[int(f[0])] = []
 		by_sheet[int(f[0])].append(idx)
 	var A := _vp(M)
 	var B := _vp(M)
+	var pool_a: Array = []
+	var pool_b: Array = []
 	var same := 0
 	var differ := 0
 	var shown := 0
 	for si in by_sheet.keys():
-		var to: Texture2D = load(old._paths[si])
-		var tn: Texture2D = load(new._paths[si])
-		for idx in by_sheet[si]:
-			var f: Array = old._frames[idx]
-			var r := Rect2(f[1], f[2], f[3], f[4])
-			for k in [1, 2]:
-				var ao := AtlasTexture.new()
-				ao.atlas = to
-				ao.region = r
-				A[k].texture = ao
-				A[k].material = null
-				var an := AtlasTexture.new()
-				an.atlas = tn
-				an.region = r
-				B[k].texture = an
-				Indexed.dress(B[k], new.palette)
+		var to: Texture2D = load("%s/%s" % [DIR, data["sheets"][si]])
+		var tn: Texture2D = load("%s/%s" % [DIR, side["sheets"][si]])
+		var todo: Array = by_sheet[si].duplicate()
+		while not todo.is_empty():
+			# (a pass: as many of this sheet's pictures as fit, shelf by shelf, each twice side by side, plain and flashed)
+			var placed: Array = []
+			var x := 0
+			var y := 0
+			var row_h := 0
+			while not todo.is_empty():
+				var f: Array = frames[todo[0]]
+				var w := int(f[3]) * 2 + 4
+				var h := int(f[4]) + 2
+				if x + w > PASS_W:
+					x = 0
+					y += row_h
+					row_h = 0
+				if y + h > PASS_H:
+					break
+				placed.append([todo.pop_front(), Vector2(x, y)])
+				x += w
+				row_h = maxi(row_h, h)
+			if placed.is_empty():
+				placed.append([todo.pop_front(), Vector2.ZERO])
+			for k in placed.size() * 2:
+				for pool in [pool_a, pool_b]:
+					if pool.size() <= k:
+						var s2 := Sprite2D.new()
+						s2.centered = false
+						(A if pool == pool_a else B).add_child(s2)
+						pool.append(s2)
+			for k in pool_a.size():
+				pool_a[k].visible = k < placed.size() * 2
+				pool_b[k].visible = k < placed.size() * 2
+			for n in placed.size():
+				var f: Array = frames[placed[n][0]]
+				var r := Rect2(f[1], f[2], f[3], f[4])
+				for j in 2:
+					var sa: Sprite2D = pool_a[n * 2 + j]
+					var sb: Sprite2D = pool_b[n * 2 + j]
+					var pos: Vector2 = placed[n][1] + Vector2((float(f[3]) + 2.0) * j, 0.0)
+					var ao := AtlasTexture.new()
+					ao.atlas = to
+					ao.region = r
+					sa.texture = ao
+					sa.position = pos
+					sa.material = null
+					sa.self_modulate = Color(2.4, 2.4, 2.4) if j == 1 else Color.WHITE
+					var an := AtlasTexture.new()
+					an.atlas = tn
+					an.region = r
+					sb.texture = an
+					sb.position = pos
+					sb.self_modulate = sa.self_modulate
+					Indexed.dress(sb, palette)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
-			var io: Image = A[0].get_texture().get_image()
-			var inn: Image = B[0].get_texture().get_image()
+			var io: Image = A.get_texture().get_image()
+			var inn: Image = B.get_texture().get_image()
 			if io.get_data() == inn.get_data():
-				same += 1
+				same += placed.size()
 			else:
-				differ += 1
-				if differ <= 3:
-					io.save_png("%s/a_differ_%d_old.png" % [dir, idx])
-					inn.save_png("%s/a_differ_%d_new.png" % [dir, idx])
-			shown += 1
-			if shown % 500 == 0:
-				print("INDEXEDSAME (a) %d of %d pictures, %d different so far" % [shown, named.size(), differ])
-	print("INDEXEDSAME (a) %s: %d list frames over %d sides (%d lists), %d pictures, each drawn plain and flashed, old against new: %d the same, %d different" % [
-		"OK" if differ == 0 and same == named.size() else "WRONG", slots, old._lists.size(), old._lists[0].size(), named.size(), same, differ])
+				# (which of them: each picture's own rectangle compared)
+				for n in placed.size():
+					var f: Array = frames[placed[n][0]]
+					var rr := Rect2i(Vector2i(placed[n][1]), Vector2i(int(f[3]) * 2 + 2, int(f[4])))
+					if io.get_region(rr).get_data() == inn.get_region(rr).get_data():
+						same += 1
+					else:
+						differ += 1
+						if differ <= 3:
+							io.get_region(rr).save_png("%s/a_%s_differ_%d_old.png" % [dir, figure, placed[n][0]])
+							inn.get_region(rr).save_png("%s/a_%s_differ_%d_new.png" % [dir, figure, placed[n][0]])
+			shown += placed.size()
+	A.queue_free()
+	B.queue_free()
+	print("INDEXEDSAME (a) %s %s: %d pictures (every frame of its file, %d sheets), each drawn plain and flashed, its own sheets against its index sheets: %d the same, %d different" % [
+		figure, "OK" if differ == 0 and same == frames.size() else "WRONG", frames.size(), data["sheets"].size(), same, differ])
 
 
 # --- (b), (c) ---
 
-## (b) In one run, the switch off (her own sheets in the game), her figure taken in a second time from her index sheets (`alt`).
-## Through FRAMES s of the fight, every QUARTER s: the game paused, her drawn as she is (her own sheets) and the screen kept, then the
-## same frame drawn from the index sheets through her palette and the screen kept, the two compared dot for dot (with the same
-## figure both times first, to show that the screen holds still while paused: 0 different); then the moments, each so: her hit
-## flash, behind a block (hide_clip.gd's shader on her), the last words' tint (fx_words7.gd's), her fall copy (act1/queen_marks.gd's,
-## buried behind the drop's edge and not), and her death's own fall. A pair that differs is kept (<dir>/b_<n>_own.png, _idx.png).
-## (c) Two runs' worth in one: through the fight, her sheets in hand counted in pixels, as they are (four bytes a dot) and as her
-## index sheets would be for the same sheets (one byte a dot).
 var _n := 0
 var _same := 0
 var _diff := 0
 var _dir := ""
+var _ghosts := 0
+var _ghost_said := {}
+const FLOOR_OF := {"chained": 3, "amalgam": 4, "unfinished": 6, "queen": 7, "cantor": 8, "stag": 9, "warchief": 9, "mistwolf": 9,
+	"scraper": 13, "quill": 13, "censor": 15, "gqueen": 18, "moth": 20}
 
 
-func _fight(M, h, dir: String) -> void:
+## The figure taken in with the switch off, of the same name as `art` (made once each: the Chained One's three forms each its own).
+var _plain := {}
+func _plain_of(M, art):
+	if not _plain.has(art.name):
+		var was := BakedFigure.INDEXED_SHEETS
+		BakedFigure.INDEXED_SHEETS = false
+		_plain[art.name] = BakedFigure.new(DIR, art.name, M._monsters._info)
+		BakedFigure.INDEXED_SHEETS = was
+	return _plain[art.name]
+
+
+## THE GUARD: every sprite on the screen cut from an index sheet (a file in assets/monsters/indexed/) that is not drawn through a palette.
+func _guard(M) -> void:
+	for n in M.get_tree().root.find_children("*", "Sprite2D", true, false):
+		var sp: Sprite2D = n
+		if not sp.is_visible_in_tree() or not sp.texture is AtlasTexture:
+			continue
+		var at: Texture2D = (sp.texture as AtlasTexture).atlas
+		if at == null or at.resource_path.find("/indexed/") < 0:
+			continue
+		if Indexed.palette_of(sp) == null:
+			_ghosts += 1
+			var key := str(sp.get_path())
+			if int(_ghost_said.get(key, 0)) < 3:
+				_ghost_said[key] = int(_ghost_said.get(key, 0)) + 1
+				var par = sp.get_parent()
+				print("INDEXEDSAME GUARD WRONG: %s drawn from %s without its palette (material %s, its owner %s, state %s, list %s, visible %s, at %d ms)" % [key,
+					at.resource_path.get_file(), str(sp.material), par.get_class() if par != null else "-", str(par.get("state")) if par != null else "-",
+					str(par.get("_list")) if par != null else "-", str(sp.visible), Time.get_ticks_msec()])
+
+
+func _fight(M, h, dir: String, kind: String) -> void:
 	_dir = dir
 	var secs := float(OS.get_environment("WS_INDEXED_SECS")) if OS.has_environment("WS_INDEXED_SECS") else 20.0
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
 	BakedFigure._indexed_read = true
-	BakedFigure.INDEXED_SHEETS = false
+	BakedFigure.INDEXED_SHEETS = true
 	var P = Profile.new()
 	P.M = M
 	P.h = h
 	P.dir = dir
-	P.kind = "queen"
+	P.kind = kind
 	var most := [0.0]
+	var names := {}
 	var tick := func() -> void:
+		_guard(M)
 		var bb = P._boss
 		if bb == null or not is_instance_valid(bb) or bb.art == null:
 			return
+		if not _plain.values().has(bb.art):
+			names[bb.art.name] = bb.art.palette != null
 		var px := 0.0
 		for t in bb.art.sheets:
 			if t != null:
 				px += float(t.get_width()) * float(t.get_height())
 		most[0] = maxf(most[0], px)
-	M.get_tree().process_frame.connect(tick)
+	# (the guard looks as the frame is about to be drawn, after everything has been laid for it)
+	RenderingServer.frame_pre_draw.connect(tick)
 	seed(4242)
-	P._fight("warrior", 7, "good", secs + 30.0)
+	P._fight("warrior", int(FLOOR_OF.get(kind, 7)), "good", secs + 60.0)
 	var w := 0.0
-	while (P._boss == null or not is_instance_valid(P._boss)) and w < 30.0:
+	while (P._boss == null or not is_instance_valid(P._boss)) and w < 40.0:
 		await M._wait(0.25)
 		w += 0.25
 	var b = P._boss
 	if b == null:
-		print("INDEXEDSAME (b) WRONG: no queen")
+		print("INDEXEDSAME (b) %s WRONG: no %s" % [kind, kind])
+		RenderingServer.frame_pre_draw.disconnect(tick)
 		return
-	BakedFigure.INDEXED_SHEETS = true
-	var alt = BakedFigure.new(DIR, "queen", info)
-	BakedFigure.INDEXED_SHEETS = false
-	print("INDEXEDSAME (b) her figure in the game: palette %s; the second: palette %s" % ["yes" if b.art.palette != null else "no", "yes" if alt.palette != null else "no"])
+	print("INDEXEDSAME (b) %s: its figure in the game %s, drawn through a palette: %s" % [kind, b.art.name, "yes" if b.art.palette != null else "NO"])
 	await M._wait(3.0)
 	await _pair(M, b, b.art, "control_same_figure_both_times")
 	var t := 0.0
 	while t < secs and is_instance_valid(b) and not b.dead:
 		await M._wait(0.25)
 		t += 0.25
-		await _pair(M, b, alt, "fight_%05.2f_%s_%d" % [t, str(b._list), int(b.art.side_of(b.face.x, b.face.y)[0])])
-	M.get_tree().process_frame.disconnect(tick)
+		await _pair(M, b, _plain_of(M, b.art), "fight_%05.2f_%s_%s_%d" % [t, b.art.name, str(b._list), int(b.art.side_of(b.face.x, b.face.y)[0])])
 	if is_instance_valid(b) and not b.dead:
 		h.unhurt = true
 		b._flash = 0.12
-		await _pair(M, b, alt, "flash")
+		await _pair(M, b, _plain_of(M, b.art), "flash")
 		await M._wait(0.3)
 		var p0: Vector2 = b.position
 		HideClip.apply(b._sprite, PackedVector2Array([p0 + Vector2(-200, -60), p0 + Vector2(0, -160), p0 + Vector2(200, -60), p0 + Vector2(200, 100), p0 + Vector2(0, 200), p0 + Vector2(-200, 100)]))
-		await _pair(M, b, alt, "behind_block")
+		await _pair(M, b, _plain_of(M, b.art), "behind_block")
 		HideClip.apply(b._sprite, PackedVector2Array())
 		var W7 = load("res://scripts/fx_words7.gd")
 		var sh := Shader.new()
 		sh.code = W7.TINT
 		var tm := ShaderMaterial.new()
 		tm.shader = sh
+		# (as the game lays it: fx_words7.gd look_on sets the material from monster.gd _show, which dresses it in the same call; here the
+		# same, _show at once, so that no frame is drawn between)
 		b._sprite.material = tm
 		b._sprite.self_modulate = Color(Color("#ffd8e8"), 0.4)
-		await _pair(M, b, alt, "tint", false)
+		b._show()
+		await _pair(M, b, _plain_of(M, b.art), "tint")
 		b._sprite.material = null
 		b._sprite.self_modulate = Color.WHITE
-		# (her fall copy, as her fall off the edge lays it: queen_marks.gd stands, from in front, buried and not)
-		var QM = load("res://scripts/act1/queen_marks.gd")
-		var Pr = M._monsters.perils
-		for when in [0.2, 2.0]:
-			var q := {"kind": "a1", "a1": "queen:fall", "x": b.world.x + 1.0, "y": b.world.y + 1.0, "fx": 0.7, "fy": 0.7, "t": when, "fig": b.art}
-			M.get_tree().paused = true
-			var hid := _hide_layers(M)
-			await RenderingServer.frame_post_draw
-			QM.stands(Pr, q)
-			await RenderingServer.frame_post_draw
-			var ia: Image = M.get_viewport().get_texture().get_image()
-			q["fig"] = alt
-			QM.stands(Pr, q)
-			await RenderingServer.frame_post_draw
-			var ib: Image = M.get_viewport().get_texture().get_image()
-			_tally(ia, ib, "fall_copy_t%.1f" % when, _rect_of(q["fx_stand"]) if q.get("fx_stand") != null else Rect2i())
-			if q.get("fx_stand") != null and is_instance_valid(q["fx_stand"]):
-				q["fx_stand"].queue_free()
-			_show_layers(hid)
-			M.get_tree().paused = false
-		# (her death's own fall)
+		b._show()
+		if kind == "queen":
+			var QM = load("res://scripts/act1/queen_marks.gd")
+			var Pr = M._monsters.perils
+			for when in [0.2, 2.0]:
+				var q := {"kind": "a1", "a1": "queen:fall", "x": b.world.x + 1.0, "y": b.world.y + 1.0, "fx": 0.7, "fy": 0.7, "t": when, "fig": b.art}
+				M.get_tree().paused = true
+				var hid := _hide_layers(M)
+				await RenderingServer.frame_post_draw
+				QM.stands(Pr, q)
+				await RenderingServer.frame_post_draw
+				var ia: Image = M.get_viewport().get_texture().get_image()
+				q["fig"] = _plain_of(M, b.art)
+				QM.stands(Pr, q)
+				await RenderingServer.frame_post_draw
+				var ib: Image = M.get_viewport().get_texture().get_image()
+				_tally(ia, ib, "fall_copy_t%.1f" % when, _rect_of(q["fx_stand"]) if q.get("fx_stand") != null else Rect2i())
+				if q.get("fx_stand") != null and is_instance_valid(q["fx_stand"]):
+					q["fx_stand"].queue_free()
+				_show_layers(hid)
+				M.get_tree().paused = false
 		b.hurt(1e9)
 		for i in 12:
 			await M._wait(0.25)
 			if not is_instance_valid(b):
 				break
-			await _pair(M, b, alt, "death_%02d" % i)
-	print("INDEXEDSAME (b) %s: %d pairs, her own sheets against her index sheets: %d the same dot for dot, %d different" % ["OK" if _diff == 0 and _same > 0 else "WRONG", _n, _same, _diff])
-	print("INDEXEDSAME (c): her sheets in hand at most %.1f MB as her own sheets (four bytes a dot); the same sheets as index sheets %.1f MB (one byte a dot)" % [most[0] * 4.0 / 1048576.0, most[0] / 1048576.0])
+			await _pair(M, b, _plain_of(M, b.art), "death_%02d" % i)
+	RenderingServer.frame_pre_draw.disconnect(tick)
+	BakedFigure.INDEXED_SHEETS = false
+	print("INDEXEDSAME (b) %s %s: %d pairs, its index sheets against its own sheets: %d the same dot for dot, %d different; figures seen %s" % [kind,
+		"OK" if _diff == 0 and _same > 0 else "WRONG", _n, _same, _diff, str(names)])
+	print("INDEXEDSAME GUARD %s %s: %d sprite frames drawn from an index sheet without its palette" % [kind, "OK" if _ghosts == 0 else "WRONG", _ghosts])
+	print("INDEXEDSAME (c) %s: its sheets in hand at most %.1f MB as index sheets (one byte a dot); the same sheets as its own %.1f MB (four bytes a dot)" % [kind, most[0] / 1048576.0, most[0] * 4.0 / 1048576.0])
 
 
 ## One moment, paused: her drawn from `own` (what she has) and the screen kept, then from `other`, and the screen kept; compared.

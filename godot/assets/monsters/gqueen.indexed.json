@@ -1,0 +1,20 @@
+{
+ "sheets": [
+  "indexed/gqueen-0.png",
+  "indexed/gqueen-1.png",
+  "indexed/gqueen-2.png",
+  "indexed/gqueen-3.png",
+  "indexed/gqueen-4.png",
+  "indexed/gqueen-5.png"
+ ],
+ "palette": "indexed/gqueen-palette.png",
+ "colors": 73,
+ "source": [
+  "gqueen-0.png",
+  "gqueen-1.png",
+  "gqueen-2.png",
+  "gqueen-3.png",
+  "gqueen-4.png",
+  "gqueen-5.png"
+ ]
+}
