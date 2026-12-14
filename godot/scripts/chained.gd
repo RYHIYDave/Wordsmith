@@ -704,6 +704,8 @@ func _become(m, figure: String) -> void:
 		var made = _next[0] if not _next.is_empty() else null
 		if made != null and made.name == figure and not mgr._figures.has(figure):
 			# (what of its sheets has not come in is taken now: frame() would wait for each anyway)
+			missing_at_change = maxi(missing_at_change, made.sheets.size() - made.held())
+			_read_t0 = -1
 			made.fetch()
 			made.collect()
 			# (from now an ordinary figure, as load_floor makes one: not let go of when he is far, monsters.gd)
@@ -740,8 +742,20 @@ func _make_next(m, figure: String) -> void:
 const READ_AT_ONCE := 2
 
 
+## (how long his last next form's sheets took to come in, from the first asked to the last taken, ms; how many were not in by
+## his change, the most: the checks)
+static var read_ms := 0.0
+static var missing_at_change := 0
+var _read_t0 := -1
+
+
 func _read_next(nf) -> void:
 	nf.collect()
+	if _read_t0 < 0:
+		_read_t0 = Time.get_ticks_usec()
+	if nf.held() == nf.sheets.size() and _read_t0 > 0:
+		read_ms = (Time.get_ticks_usec() - _read_t0) / 1000.0
+		_read_t0 = 0
 	for n in nf._paths.size():
 		if nf._asked.size() >= READ_AT_ONCE:
 			return
