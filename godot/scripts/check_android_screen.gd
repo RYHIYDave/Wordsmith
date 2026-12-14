@@ -16,6 +16,10 @@ var bad: Array = []
 var corner := 0.0
 var hole := 0.0
 var k := 1.0
+## (`--holeside=r`: the camera on the right, the phone turned over)
+var hole_right := false
+## (`--more=1`: the pictures of a whole fight, a piece of gear's card and a shop as well)
+var more := false
 
 
 func _line(ok: bool, s: String) -> void:
@@ -39,7 +43,7 @@ func _masked(x: float, y: float, W: float, H: float) -> bool:
 			if inx and iny and Vector2(x, y).distance_to(c) > corner:
 				return true
 	if hole > 0.0:
-		var hc := Vector2(hole * 0.7 + hole / 2.0, H / 2.0)
+		var hc := Vector2(W - hole * 0.7 - hole / 2.0 if hole_right else hole * 0.7 + hole / 2.0, H / 2.0)
 		if Vector2(x, y).distance_to(hc) < hole / 2.0:
 			return true
 	return false
@@ -62,7 +66,7 @@ func _shot(name: String) -> Image:
 	if corner > 0.0:
 		boxes += [Rect2i(0, 0, cr, cr), Rect2i(win.x - cr, 0, cr, cr), Rect2i(0, win.y - cr, cr, cr), Rect2i(win.x - cr, win.y - cr, cr, cr)]
 	if hole > 0.0:
-		boxes.append(Rect2i(0, int(win.y / 2.0 - hole), int(hole * 2.5), int(hole * 2.0)))
+		boxes.append(Rect2i(win.x - int(hole * 2.5) if hole_right else 0, int(win.y / 2.0 - hole), int(hole * 2.5), int(hole * 2.0)))
 	for b in boxes:
 		for y in range(maxi(0, b.position.y), mini(win.y, b.end.y)):
 			for x in range(maxi(0, b.position.x), mini(win.x, b.end.x)):
@@ -100,6 +104,8 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	corner = float(M._arg("corner")) if M._arg("corner") != "" else 0.0
 	hole = float(M._arg("hole")) if M._arg("hole") != "" else 0.0
+	hole_right = M._arg("holeside") == "r"
+	more = M._arg("more") == "1"
 	var win: Vector2i = DisplayServer.window_get_size()
 	var view: Vector2 = M.get_viewport().get_visible_rect().size
 	k = roundf(float(win.x) / view.x) if view.x > 0.0 else 1.0
@@ -110,6 +116,18 @@ func run(main, hero, d: String) -> void:
 	await M._wait(2.5)
 	h.unhurt = true
 	await _shot("a_play")
+	if more:
+		# (A FIGHT, the whole HUD up: the hero set beside the nearest of the floor's monsters, and left to it a while)
+		var best = null
+		var bd := INF
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < bd:
+				bd = m.world.distance_to(h.world)
+				best = m
+		if best != null:
+			h.world = best.world + Vector2(-1.2, 0.4)
+		await M._wait(1.6)
+		await _shot("a_fight")
 	var hud = M._hud
 	var mini = M._mini
 	var ho: Vector2 = hud.position / 2.0
@@ -133,6 +151,22 @@ func run(main, hero, d: String) -> void:
 	inv.toggle()
 	await M._wait(0.5)
 	await _shot("b_gear")
+	if more:
+		# (a piece of gear's card up: what he wears in his weapon's slot, picked as a finger picks it)
+		var slot := ""
+		for sl in M.loot.EQUIP:
+			if M.loot.gear.get(sl) != null:
+				slot = sl
+				break
+		if slot != "":
+			inv._picked = {"action": "worn", "where": slot, "item": M.loot.piece(slot)}
+			inv.queue_redraw()
+			await M._wait(0.4)
+			await _shot("b_gear_card")
+			inv._picked = {}
+			inv.queue_redraw()
+			await _frames(3)
+		print("ANDROID   the gear screen: its half %s game px, the window's %s; the inventory at %s, %s game px; a piece's card: %s" % [Vector2(inv._hw(), inv._vh()) / 2.0, view / 2.0, inv.position / 2.0, inv.size / 2.0, slot])
 	var io: Vector2 = inv.position / 2.0
 	var gh := 0
 	var gi := 0
@@ -183,6 +217,12 @@ func run(main, hero, d: String) -> void:
 	await _shot("d_wordsmith")
 	inv.toggle()
 	await _frames(4)
+	if more:
+		inv.open_shop("armourer")
+		await M._wait(0.6)
+		await _shot("d_shop")
+		inv.toggle()
+		await _frames(4)
 	var ts = M.title_up(M.place)
 	await M._wait(1.0)
 	await _shot("e_title")
