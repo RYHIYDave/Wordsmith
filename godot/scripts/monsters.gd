@@ -197,6 +197,11 @@ func _fetch_lairs() -> void:
 ## 2000 x 2000, so only what she may show next is held while he is near her: her stand, walk and reel, and her fall once she is low,
 ## from the side she is seen from and the two beside it (she turns as he goes round her); her moves from the side she is seen from
 ## (act1/queen.gd WANT_MOVES, asked for again as each begins). What she has turned from is let go of after Queen.KEEP_MS.
+## (for the memory checks only: her moves asked for all of Queen.WANT_MOVES, not only those she may make soon; check_queen_mem.gd
+## WS_QUEENMEM_NOSOON=1)
+static var SOON_OFF := false
+
+
 func _hold_queen(m: Monster) -> void:
 	m.art.keep_ms = Queen.KEEP_MS
 	m.art.trim_ms = Queen.TRIM_MS
@@ -212,7 +217,7 @@ func _hold_queen(m: Monster) -> void:
 		if low:
 			m.art.want("fall", side)
 	# (her moves: only those she may make soon, from the side she is seen from and the two beside it: queen.gd soon)
-	var moves: Array = m.h2.soon(m) if m.h2 != null and m.h2.has_method("soon") else Queen.WANT_MOVES
+	var moves: Array = m.h2.soon(m) if not SOON_OFF and m.h2 != null and m.h2.has_method("soon") else Queen.WANT_MOVES
 	for side in sides:
 		for l in moves:
 			m.art.want(l, side)

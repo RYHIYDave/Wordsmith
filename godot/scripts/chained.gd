@@ -154,6 +154,9 @@ var _next_task := -1
 ## for his next form as he changed: the checks)
 const READ_MARGIN := 0.15
 static var become_ms := 0.0
+## (for the memory checks only: all his forms held from his first step and none let go, as before the memory way; made on the
+## game's thread at once; check_chained_mem.gd WS_CHAINEDMEM_ALL=1)
+static var HOLD_ALL := false
 
 
 # --- FASTER AND RELENTLESS: his levers, the table's with BOSS_FEAR on, else today's ---
@@ -192,7 +195,11 @@ func step(m, dt: float, hero) -> void:
 	# (HIS NEXT FORM READ AHEAD only as his next chain is near breaking (the memory way, 13 Dec 2026): before, all of it from his first
 	# step, and every form he had been held together, 1,318 MB of pixels at his fight. Now from READ_MARGIN of his life above it,
 	# off the game's thread; his break itself is 2.3 s more)
-	if form < 2 and _next_task < 0 and m.life / m.max_life < float(BREAK_AT[form]) + READ_MARGIN:
+	if HOLD_ALL:
+		for f in ["chained1", "chained2"]:
+			if not m.mgr._figures.has(f):
+				m.mgr._figures[f] = BakedFigure.new(m.mgr._figures_dir, f, m.mgr._info)
+	elif form < 2 and _next_task < 0 and m.life / m.max_life < float(BREAK_AT[form]) + READ_MARGIN:
 		_make_next(m, "chained1" if form == 0 else "chained2")
 	# (put to sleep in the middle of a move, as the hero fell, and woken again: the move is broken off)
 	if act != null and m.state != "act":
@@ -660,6 +667,8 @@ func _become(m, figure: String) -> void:
 		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
 	become_ms = maxf(become_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 	m.art = mgr._figures[figure]
+	if HOLD_ALL:
+		return
 	# (the form he has left let go of, unless another wears it: its pictures go with the last hold on them)
 	for o in mgr.list:
 		if is_instance_valid(o) and o != m and o.art == old:

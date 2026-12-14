@@ -20,7 +20,10 @@ const MOST_MB := 1150.0
 
 
 func _px(t) -> float:
-	return float(t.get_width() * t.get_height() * 4) if t != null else 0.0
+	# (an index sheet, assets/monsters/indexed/, is one byte a dot)
+	if t == null:
+		return 0.0
+	return float(t.get_width() * t.get_height() * (1 if t.resource_path.find("/indexed/") >= 0 else 4))
 
 
 func run(main, hero, dir: String) -> void:
@@ -31,9 +34,17 @@ func run(main, hero, dir: String) -> void:
 	P.kind = "chained"
 	var secs := float(OS.get_environment("WS_CHAINEDMEM_SECS")) if OS.has_environment("WS_CHAINEDMEM_SECS") else 120.0
 	Chained.become_ms = 0.0
+	# (WS_CHAINEDMEM_ALL=1: all his forms held from his first step, as before the memory way)
+	Chained.HOLD_ALL = OS.get_environment("WS_CHAINEDMEM_ALL") == "1"
+	var clock := {"last": Time.get_ticks_usec(), "most": 0.0}
 	var rec := {"mb": 0.0, "counter": 0.0, "empty": 0, "t": 0.0, "forms": {}, "at0": -1, "peak": ""}
 	var tick := func() -> void:
 		rec["counter"] = maxf(float(rec["counter"]), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
+		# (the longest frame, by the clock, after his first second)
+		var now := Time.get_ticks_usec()
+		if int(rec["at0"]) >= 0:
+			clock["most"] = maxf(float(clock["most"]), (now - int(clock["last"])) / 1000.0)
+		clock["last"] = now
 		var b = P._boss
 		if b == null or not is_instance_valid(b):
 			return
@@ -85,4 +96,6 @@ func run(main, hero, dir: String) -> void:
 			right += 1
 		else:
 			wrong += 1
+	print("CHAINED MEM: forms %s, index sheets %s; the longest frame after the first second %.0f ms" % ["all held" if Chained.HOLD_ALL else "one at a time",
+		"on" if BakedFigure.indexed_on() else "off", float(clock["most"])])
 	print("CHAINED MEM: right %d / wrong %d" % [right, wrong])

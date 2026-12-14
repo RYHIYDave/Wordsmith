@@ -23,12 +23,21 @@ func run(main, hero, dir: String) -> void:
 	P.kind = OS.get_environment("WS_QUEENMEM_BOSS") if OS.has_environment("WS_QUEENMEM_BOSS") else "queen"
 	# (WS_QUEENMEM_TRIMWAIT=1: a trim takes a sheet still coming in at once, waiting, as before 13 Dec 2026: to count it both ways)
 	BakedFigure.TRIM_WAITS = OS.get_environment("WS_QUEENMEM_TRIMWAIT") == "1"
+	# (WS_QUEENMEM_WHOLE=1: her sheets all held, not a move at a time; WS_QUEENMEM_NOSOON=1: all her moves asked for, not soon()'s)
+	BakedFigure.HOLD_WHOLE = OS.get_environment("WS_QUEENMEM_WHOLE") == "1"
+	preload("res://scripts/monsters.gd").SOON_OFF = OS.get_environment("WS_QUEENMEM_NOSOON") == "1"
+	var clock := {"last": Time.get_ticks_usec(), "most": 0.0}
 	var secs := float(OS.get_environment("WS_QUEENMEM_SECS")) if OS.has_environment("WS_QUEENMEM_SECS") else 90.0
 	var rec := {"most": 0, "all": 0, "mb": 0.0, "empty": 0, "t": 0.0, "lists": {}, "sides": {}, "at0": -1}
 	var tick := func() -> void:
 		var b = P._boss
 		var mb: float = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
 		rec["mb"] = maxf(float(rec["mb"]), mb)
+		# (the longest frame, by the clock, after his first second at her)
+		var now := Time.get_ticks_usec()
+		if int(rec["at0"]) >= 0:
+			clock["most"] = maxf(float(clock["most"]), (now - int(clock["last"])) / 1000.0)
+		clock["last"] = now
 		if b == null or not is_instance_valid(b) or b.art == null:
 			return
 		rec["t"] = float(rec["t"]) + main.get_process_delta_time()
@@ -79,4 +88,6 @@ func run(main, hero, dir: String) -> void:
 		else:
 			wrong += 1
 	print("QUEEN MEM: at its most %s" % str(rec.get("peak", "")))
+	print("QUEEN MEM: held %s, moves asked %s, index sheets %s; the longest frame after the first second %.0f ms" % ["whole" if BakedFigure.HOLD_WHOLE else "a move at a time",
+		"all" if preload("res://scripts/monsters.gd").SOON_OFF else "soon()'s", "on" if BakedFigure.indexed_on() else "off", float(clock["most"])])
 	print("QUEEN MEM: right %d / wrong %d" % [right, wrong])

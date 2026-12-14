@@ -61,7 +61,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
 	_indexed(dir, figure, data)
-	lazy = data.has("groups")
+	lazy = data.has("groups") and not HOLD_WHOLE
 	deferred = defer and not lazy
 	near = near_him and not lazy and not deferred
 	for s in data["sheets"]:
@@ -423,6 +423,9 @@ func _trim() -> void:
 ## palette, exactly as before. `--indexedsheets=0/1`. A figure with no such file, or one whose sheets have been baked again since
 ## (its `source` not its sheets now), is as before either way.
 static var INDEXED_SHEETS := false
+## (for the memory checks only: a figure that would be taken in a move at a time held whole instead, every sheet, as before the
+## memory way; check_queen_mem.gd WS_QUEENMEM_WHOLE=1)
+static var HOLD_WHOLE := false
 static var _indexed_read := false
 ## (its palette, when its sheets are indexed; null otherwise)
 var palette: Texture2D = null
