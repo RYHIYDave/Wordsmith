@@ -3504,7 +3504,7 @@ func _inputs() -> void:
 
 
 func _arg(name: String) -> String:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--%s=" % name):
 			return a.split("=", true, 1)[1]
 	return ""
@@ -5881,6 +5881,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# ("END RUN" ASKS FIRST: check_end_run_ask.gd)
 	if _arg("only") == "endrunask":
 		await preload("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TEST SWITCHES' GATE: check_test_switches.gd)
+	if _arg("only") == "testswitches":
+		await preload("res://scripts/check_test_switches.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ABOUT PAGE: check_about_page.gd)

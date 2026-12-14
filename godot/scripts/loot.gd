@@ -561,7 +561,7 @@ func _ready() -> void:
 	shops = data["shops"]
 	_vendors = data.get("vendors", {})
 	# (a check of the vendors' new stock with its switch on: --vendors=on)
-	if "--vendors=on" in OS.get_cmdline_user_args():
+	if "--vendors=on" in preload("res://scripts/test_switches.gd").args():
 		VENDOR_REFRESH = true
 	_words = data["words"]
 	quest_text = data["quest"]

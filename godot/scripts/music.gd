@@ -54,7 +54,7 @@ var _dip_until := -1.0
 static func dip_on() -> bool:
 	if _dip_on == null:
 		_dip_on = MUSIC_DIP
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--musicdip="):
 				_dip_on = a.split("=", true, 1)[1] == "1"
 	return bool(_dip_on)

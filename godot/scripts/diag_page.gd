@@ -52,7 +52,7 @@ static var drawn_bottom := 0.0
 
 
 static func _static_init() -> void:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--diag="):
 			DIAG_PAGE = a == "--diag=1"
 

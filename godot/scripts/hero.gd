@@ -309,9 +309,9 @@ var blow_log = null
 
 
 static func _static_init() -> void:
-	if OS.get_environment("WS_BOSS_HIT_HARDER") == "1":
+	if preload("res://scripts/test_switches.gd").env("WS_BOSS_HIT_HARDER") == "1":
 		BOSS_HIT_HARDER = true
-	elif OS.get_environment("WS_BOSS_HIT_HARDER") == "0":
+	elif preload("res://scripts/test_switches.gd").env("WS_BOSS_HIT_HARDER") == "0":
 		BOSS_HIT_HARDER = false
 
 
@@ -3396,7 +3396,7 @@ static func _rate_switches() -> void:
 	if _rates_read:
 		return
 	_rates_read = true
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--wrenchownrate="):
 			WRENCH_OWN_RATE = a.ends_with("=1")
 		if a.begins_with("--warriortownslow="):
