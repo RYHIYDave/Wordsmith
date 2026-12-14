@@ -4,12 +4,19 @@
 ## “Smoking”. And, of a later Necromancer: “Obv the necromancer is going to use reaping so I'd like keep the current pool as strong as
 ## possible”: a word already in the game stays in everyone's pool exactly as it is; owning its hero only adds the one copy and lets it
 ## drop from floor 1. Only the brand-new words (Smoking, Charging) are owners' alone.
+##   OWNERS ALONE, HEXING TOO (14 Dec 2026, in place of his pick of 11 Dec for Hexing): his words, “No we’re removing hexing and
+##     giving it to the warlock, same as the other two classes”. Hexing comes out of the words everyone finds and is the Warlock's
+##     own, as Smoking is the Tinkerer's and Charging the Brawler's (class_words.json `ownersOnly`; OWNERS_ONLY, below owned_words):
+##     for a player who does not own the Warlock, Hexing, its Rank II and its melds are never among what a level gives (another word
+##     the level gives in its place: as many words as before), and the bench refuses them; an owner as before (the one copy, Hexing
+##     from floor 1, its melds at the bench). What a save already holds is kept and works. Reaping, for a later Necromancer, is not
+##     named there and stays in everyone's pool.
 ##   THE TABLE (assets/words/class_words.json `of`): a hero -> the word it unlocks. One line each (a Necromancer -> Reaping later).
 ##   BUYING (shop.gd: a purchase, a restore, or the stand-in shop's `--shop=fake`): one copy of the word into his words, once per save
 ##     (the save's meta `classWords`, main.gd class_words_given); a save that already owns the hero gets it the first time it loads.
 ##   FROM FLOOR 1 (loot.gd tilt_word, roll_word_stock): for a player who owns the hero, the word is one more among the words a level
 ##     gives (dropped, carried by monsters, on the wordsmith's shelf), wherever it is not among them already. A non-owner's game is
-##     exactly as before: no roll is made for him that was not made before.
+##     exactly as before: no roll is made for him that was not made before (save that Hexing is no longer among his words: OWNERS ALONE).
 ##   NO SHOP (a computer build, the checks without `--shop=fake`): nothing is locked, but nothing has been BOUGHT either, so no word
 ##     is given and none drops: the game is exactly as before. Only a store's purchase (or the stand-in's) unlocks a word. EXCEPT
 ##     on the iPhone and the Windows copy (an exported app, not the editor), where every paid hero counts bought until the iPhone
@@ -42,7 +49,7 @@ static var bought := {}
 static func on() -> bool:
 	if _on == null:
 		_on = CLASS_WORDS
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--classwords="):
 				_on = a.split("=", true, 1)[1] == "1"
 	return bool(_on)
@@ -109,7 +116,7 @@ static var _as_app = null
 static func free_on() -> bool:
 	if _free == null:
 		_free = FREE_WITHOUT_SHOP
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--freeowners="):
 				_free = a.split("=", true, 1)[1] == "1"
 	return bool(_free)
@@ -119,7 +126,7 @@ static func free_on() -> bool:
 static func app_os() -> String:
 	if _as_app == null:
 		_as_app = OS.get_name() if OS.has_feature("template") else ""
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--asapp="):
 				_as_app = a.split("=", true, 1)[1]
 	return str(_as_app)
@@ -135,6 +142,93 @@ static func all_free(shop) -> bool:
 	if shop != null and (bool(shop.get("on")) or bool(shop.get("ios"))):
 		return false
 	return true
+
+
+## HEXING THE WARLOCK'S ALONE (see the header: OWNERS ALONE). His words, 14 Dec 2026: “No we’re removing hexing and giving it to the
+## warlock, same as the other two classes”. The words of the game's own that the table makes owners' alone, class_words.json
+## `ownersOnly` (Hexing; a word of the table not named there, Reaping for a later Necromancer, stays in everyone's pool as before).
+## For a player who does not own its hero, such a word, its Rank II and every meld made with it are never among what a level gives
+## (loot.gd may_drop, drops_at, drop_ok: another the level gives in its place, so as many are given; the shelf, the jar's reward),
+## and the bench and its hollows refuse them (words.gd meld_problem, inventory.gd _ws_problem). What his save already holds is his
+## and works as before. OWNERS_ONLY, ON; `--ownersonly=0` (or 1) for a run. Off: Hexing in everyone's pool, as on 11 Dec.
+static var OWNERS_ONLY := true
+static var _owners_only = null
+static var _melds52 = null
+
+
+## The switch, as this run has it.
+static func owners_only_on() -> bool:
+	if _owners_only == null:
+		_owners_only = OWNERS_ONLY
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--ownersonly="):
+				_owners_only = a.split("=", true, 1)[1] == "1"
+	return bool(_owners_only)
+
+
+## (the checks: the switch thrown while the game runs)
+static func set_owners_only(v: bool) -> void:
+	_owners_only = v
+
+
+## The game's own words this player may not be given: an owners'-only word whose hero he has not bought.
+static func held_back() -> Array:
+	var out: Array = []
+	if not on() or not owners_only_on():
+		return out
+	var only: Array = T().get("ownersOnly", [])
+	for c in table():
+		var w := str(table()[c])
+		if only.has(w) and not bought.has(c):
+			out.append(w)
+	return out
+
+
+## Is `w` (a word, its Rank II, or a meld with it) one of the words held back from this player?
+static func withheld(w) -> bool:
+	if not w is String:
+		return false
+	var back := held_back()
+	if back.is_empty():
+		return false
+	for b in back:
+		if _made_with(str(w), str(b)):
+			return true
+	return false
+
+
+## Is `w` the word `b`, its Rank II, or a meld one of whose two words is `b`?
+static func _made_with(w: String, b: String) -> bool:
+	if w == b:
+		return true
+	if _melds52 == null:
+		_melds52 = load("res://scripts/melds52.gd")
+	var M: Dictionary = _melds52.T()
+	var rk = M.get("rankOf", {}).get(w)
+	if rk is Dictionary and str(rk.get("word", "")) == b:
+		return true
+	var of = M.get("of", {}).get(w)
+	if of is Array and of.has(b):
+		return true
+	var of2 = Words.data().get("melds", {}).get("of", {}).get(w)
+	return of2 is Array and of2.has(b)
+
+
+## Why `w` may not go into the wordsmith's hollows for this player, in the game's own words; "" if it may.
+static func lays_refused(w: String) -> String:
+	if not withheld(w):
+		return ""
+	for c in table():
+		var b := str(table()[c])
+		if held_back().has(b) and _made_with(w, b):
+			return "Only an owner of the %s melds %s" % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), str(Words.word(b)["name"])]
+	return ""
+
+
+## Why two words may not be melded by this player (one of them held back from him), or "".
+static func meld_refused(a: String, b: String) -> String:
+	var why := lays_refused(a)
+	return why if why != "" else lays_refused(b)
 
 
 ## The words this player owns a hero for (switch on), in the table's order.

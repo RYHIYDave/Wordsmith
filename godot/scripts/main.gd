@@ -1228,6 +1228,8 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE FRAME CAP, off: a phone held to FRAME_CAP frames a second: frame_cap.gd)
+	preload("res://scripts/frame_cap.gd").apply(self)
 	# (THE CRESTS THAT READ, monster.gd CREST_FEW: `--crestfew=1`, `2` or `3` for its pictures)
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
@@ -1398,9 +1400,12 @@ func _ready() -> void:
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
-	# (THE WAYPOINT HOME AND A CARRIED PIECE, quest_guard.gd WAYHOME_CARRIED, off till his word: `--wayhome9=1` turns it on for a run)
-	if _arg("wayhome9") != "":
-		preload("res://scripts/quest_guard.gd").WAYHOME_CARRIED = _arg("wayhome9") == "1"
+	# (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN, on at his word: `--wayhomeopen=0` sets it off for a run; and
+	# A FOUND PIECE COMES WITH HIM, PIECES_COME, on at his pick of 13 Dec 2026: `--piecescome=0` sets it off for a run)
+	if _arg("wayhomeopen") != "":
+		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
+	if _arg("piecescome") != "":
+		preload("res://scripts/quest_guard.gd").PIECES_COME = _arg("piecescome") == "1"
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
@@ -1908,7 +1913,7 @@ func fit_screen() -> void:
 	# (1920 by 1009 under a title bar and the taskbar) drew it at half the size in the middle of the window, and on a smaller screen
 	# (1366 by 705) bigger than the window, cut off; his “the screen size still doesnt fit”, 28 Nov 2026)
 	var k: int = maxi(1, s / 2)
-	# (ANDROID'S SCREEN FITTED, off: android_fit.gd)
+	# (ANDROID'S SCREEN FITTED, on at his pick of 13 Dec 2026: android_fit.gd)
 	k = preload("res://scripts/android_fit.gd").scale(self, k, dw, dh)
 	var w: int = floori(dw / (2.0 * k)) * 2
 	var h: int = floori(dh / (2.0 * k)) * 2
@@ -1934,7 +1939,7 @@ func safe_insets() -> Dictionary:
 		var safe: Rect2i = DisplayServer.get_display_safe_area()
 		if safe.size.x > 0 and safe.size.y > 0:
 			cut = [safe.position.x, safe.position.y, win.x - safe.end.x, win.y - safe.end.y]
-	# (ANDROID'S SCREEN FITTED, off: both sides kept clear of the camera and the rounded corners: android_fit.gd)
+	# (ANDROID'S SCREEN FITTED, on at his pick of 13 Dec 2026: both sides kept clear of the camera and the rounded corners: android_fit.gd)
 	cut = preload("res://scripts/android_fit.gd").cut(self, cut, win)
 	# (screen pixels to game pixels: the view is content_scale_size picture pixels across, two to a game pixel)
 	var k: float = float(get_tree().root.content_scale_size.x) / float(win.x) / 2.0
@@ -3515,7 +3520,7 @@ func _inputs() -> void:
 
 
 func _arg(name: String) -> String:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--%s=" % name):
 			return a.split("=", true, 1)[1]
 	return ""
@@ -5453,6 +5458,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_city_more.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
+	if _arg("only") == "f10mouths":
+		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
 	if _arg("only") == "f10walk":
 		await load("res://scripts/check_f10walk.gd").new().run(self, hero, dir)
@@ -5582,6 +5592,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_trial_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (HEXING THE WARLOCK'S ALONE: check_hexing_owners.gd; class_words.gd OWNERS_ONLY)
+	if _arg("only") == "hexowners":
+		await preload("res://scripts/check_hexing_owners.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)
@@ -5671,12 +5686,28 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_shoot_over.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (WHAT A WORD DOOR SEALS: every layout's needs reached from its start without one; new_floor.gd HELD_BACK: check_seal_reach.gd)
+	if _arg("only") == "sealreach":
+		await preload("res://scripts/check_seal_reach.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE DARK MADE FASTER, THE SAME DOTS: look.gd dark1, dark2, grade_bytes against the old: check_dark_fast.gd)
+	if _arg("only") == "darkfast":
+		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
 	if _arg("only") == "questguard":
 		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhome9=0 or 1)
+	# (THE WAYPOINT HOME IS NEVER HELD, THE PROOF THAT NOTHING CAN BE MISSED: check_way_open.gd, with --wayhomeopen and --piecescome
+	# 0 or 1)
+	if _arg("only") == "wayopen":
+		await load("res://scripts/check_way_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhomeopen=0 or 1)
 	if _arg("only") == "way9":
 		await load("res://scripts/check_way9.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5873,6 +5904,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_queen_mem.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
+	if _arg("only") == "captainknight":
+		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()
@@ -5907,6 +5943,26 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# ("END RUN" ASKS FIRST: check_end_run_ask.gd)
 	if _arg("only") == "endrunask":
 		await preload("res://scripts/check_end_run_ask.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE LINE AT THE TOP, NO FLICKER: check_quest_flicker.gd)
+	if _arg("only") == "questflicker":
+		await preload("res://scripts/check_quest_flicker.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TEST SWITCHES' GATE: check_test_switches.gd)
+	if _arg("only") == "testswitches":
+		await preload("res://scripts/check_test_switches.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ANDROID TABLETS AND FOLDING PHONES: check_android_tablet.gd)
+	if _arg("only") == "androidtablet":
+		await preload("res://scripts/check_android_tablet.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FRAME CAP: check_frame_cap.gd)
+	if _arg("only") == "framecap":
+		await preload("res://scripts/check_frame_cap.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ABOUT PAGE: check_about_page.gd)

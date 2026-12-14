@@ -7,6 +7,9 @@
 ##   left, its MARK on the map; the way out tried (the waypoint home; on 17, 18 and 19 the way on as the floor's boss falls): REFUSED,
 ##   a line saying why, its banner raised again; picked up, the way out tried again: TAKEN. Floor 9: a piece still carried by the
 ##   Mist Wolf refuses too. Floor 11: a piece where he cannot walk to comes to him as he is refused (no trap).
+##   With quest_guard.gd WAYHOME_OPEN on (his word of 13 Dec 2026; `--wayhomeopen=0` for today's 13 Dec game), the waypoint home is
+##   never held: where it would have been refused, the guard is asked as the waypoint asks it (not held, nothing said) and then as
+##   the way on asks it (REFUSED, the line, the banner again).
 ##   Pictures of each as it lies and of each refusal; a line a step (QUESTGUARD nn OK or WRONG); the last line QUESTGUARD: N checks,
 ##   M wrong.
 extends RefCounted
@@ -155,9 +158,27 @@ func _lies(tag: String, id: String, label: String, title: String, name: String, 
 
 
 ## THE WAYPOINT HOME TRIED: refused while it lies (the line, the banner again), or taken.
+## (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN, on: the waypoint home is never refused, so `refused` asks it of
+## the guard as the waypoint asks it (not held, nothing said, nothing counted), then the way on as ways.gd asks it (refused, the
+## line, the banner again), so that he stays on the floor for what follows; check_way_open.gd walks him home and back for each.)
 func _waypoint(tag: String, refused: bool, line := "", title := "", pic := true) -> void:
 	var was: String = M.place
 	var n0: int = G.refused
+	if refused and G.WAYHOME_OPEN:
+		var l0: String = G.last_line
+		var home_held: bool = G.refuse(true)
+		var quiet: bool = G.refused == n0 and G.last_line == l0
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		var on_held: bool = G.refuse()
+		await _run(0.3)
+		var said_on: String = M._said_or_heard(line if line != "" else G.last_line)
+		_line(not home_held and quiet and on_held and G.refused == n0 + 1 and said_on != "" and (line != "" or said_on.ends_with("still carries a WARD-STONE PIECE.")) and (title == "" or _top().begins_with(title)),
+			"%s: (WAYHOME_OPEN on) the waypoint home not held (%s, nothing said %s); the way on held: '%s'; at the top '%s'" % [tag, "held" if home_held else "not held", quiet, said_on, _top()])
+		if pic:
+			await _snap("%s_refused_way_on" % tag)
+		return
 	M._way.awake = true
 	h.world = M._way.at
 	h._place()
@@ -299,15 +320,7 @@ func run(main, hero, out: String) -> void:
 	var wolf = _foe("mistwolf")
 	if wolf != null:
 		_line(_marked(wolf.world, "quest"), "f09: the Mist Wolf's piece marked on the map where he is")
-	# (THE WAYPOINT HOME AND A CARRIED PIECE, quest_guard.gd WAYHOME_CARRIED: on, a piece still carried holds no waypoint home, but
-	# the way on it still holds; asked of the guard as each asks it, so that he stays on the floor for what follows)
-	if G.WAYHOME_CARRIED:
-		var home_refused: bool = G.refuse(true)
-		var on_refused: bool = G.refuse()
-		_line(not home_refused and on_refused and G.last_line.ends_with("still carries a WARD-STONE PIECE."),
-			"f09_carried: (WAYHOME_CARRIED on) the waypoint home not held by a piece still carried (%s); the way on held: '%s'" % ["held" if home_refused else "not held", G.last_line])
-	else:
-		await _waypoint("f09_carried", true, "", "THE WARD-STONE")
+	await _waypoint("f09_carried", true, "", "THE WARD-STONE")
 	var first := true
 	for kind in ["mistwolf", "warchief", "stag"]:
 		var f = _foe(kind)

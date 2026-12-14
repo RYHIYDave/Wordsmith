@@ -58,7 +58,7 @@ static var lifted: Array = []
 
 ## Whether the door is in the practice room (BOSS_DOOR; `--bossdoor=` for a run).
 static func on() -> bool:
-	for a in OS.get_cmdline_user_args():
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a == "--bossdoor=0":
 			return false
 		if a == "--bossdoor=1":

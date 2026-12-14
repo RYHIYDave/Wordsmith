@@ -192,8 +192,8 @@ const TABLE := {
 		"snap": {"hit": 0.8},
 	},
 	# THE OSSUARY AMALGAMATION (floor 4, a GIANT): TUNED by Build in the fight run to its profile (part m) and his “he is not
-	# intimidating at all”: its blows x2.3 (its fan 32% of a hero, from 14%), devour x1.54 in all (0.67 of it: under the cap at the
-	# top of its roll); its fan, devour and the floor's slam slower to come (x0.75, x0.65, x0.75) and the floor's arms later after
+	# intimidating at all”: its blows x2.3 (its fan 32% of a hero, from 14%), devour x1.43 in all (0.62 of it: under the cap at the
+	# top of its roll; 0.67, x1.54, till 14 Dec 2026, when three runs found it 57% to 64%: fix/boss-caps); its fan, devour and the floor's slam slower to come (x0.75, x0.65, x0.75) and the floor's arms later after
 	# the slam (armsRate 0.6), so each is warned 1.2 to 1.3 s (0.6 to 1.0 today); its rain, its floor's arms and devour sooner
 	# again (every 8, 7 and 9 s, from 10, 9 and 12); its life a little up (x1.07).
 	"amalgam": {
@@ -201,7 +201,7 @@ const TABLE := {
 		"fan": {"rate": 0.75},
 		"rain": {"cooldown": 8.0},
 		"floorArms": {"rate": 0.75, "cooldown": 7.0},
-		"devour": {"rate": 0.65, "cooldown": 9.0, "hit": 0.67},
+		"devour": {"rate": 0.65, "cooldown": 9.0, "hit": 0.62},
 	},
 	# THE FLESHMANCER (floor 5, a CASTER): TUNED by Build in the fight run to his profile (docs/gameplay/bosses_and_barrier.md part
 	# n) and his outline (“spells fill the room and must be dodged”). HIS OWN SWITCH ON (LIVE above), at his yes to the film.
@@ -407,14 +407,15 @@ const TABLE := {
 	# floor hurts whoever stands on it). His slash a little quicker (x1.1: 0.73 s from his start to its blow, from 0.80), at once
 	# again after (0.05 s, from 0.5), x1.2 on his blows; Strike-Through a little slower (x0.9: its aim 0.71 s before the thrust, from
 	# 0.64: into the band), every 3.5 s (7), first 2 s in (3), 0.05 s after (0.6), its brush and its line 1.3 tiles either side (0.4),
-	# x1.8 on his blows (his heaviest); his Redaction a little slower (x0.85: its bars 0.71 s before they slam, from 0.60), every 5 s
+	# x1.65 on his blows (his heaviest; x1.8 till 14 Dec 2026, when three runs found it 63% as one blow and 84% as a move at the top
+	# of its roll, over the caps of 60% and 80%: fix/boss-caps); his Redaction a little slower (x0.85: its bars 0.71 s before they slam, from 0.60), every 5 s
 	# (9), first 3 s in (5), 0.05 s after (0.6), its bars 1.5 tiles wide (1); his Hush every 25 s (15), 0.05 s after; his walk x1.5;
 	# his ink's bars and lines x1.2, the ink on the floor hurting x0.6; his life x0.9.
 	"censor": {
 		"life": 0.9, "hit": 1.0, "pace": 1.5, "walkAfter": 0.0, "inkHurt": 0.6,
 		"ink": {"hit": 1.2},
 		"slash": {"rate": 1.1, "after": 0.05, "hit": 1.2},
-		"strike": {"rate": 0.9, "after": 0.05, "cooldown": 3.5, "first": 2.0, "hit": 1.8, "half": 1.3},
+		"strike": {"rate": 0.9, "after": 0.05, "cooldown": 3.5, "first": 2.0, "hit": 1.65, "half": 1.3},
 		"redact": {"rate": 0.85, "after": 0.05, "cooldown": 5.0, "first": 3.0, "wide": 1.5},
 		"hush": {"after": 0.05, "cooldown": 25.0},
 	},
@@ -551,13 +552,13 @@ static var _read := false
 
 
 static func _static_init() -> void:
-	if OS.get_environment("WS_BOSS_FEAR") == "1":
+	if preload("res://scripts/test_switches.gd").env("WS_BOSS_FEAR") == "1":
 		BOSS_FEAR = true
-	elif OS.get_environment("WS_BOSS_FEAR") == "0":
+	elif preload("res://scripts/test_switches.gd").env("WS_BOSS_FEAR") == "0":
 		BOSS_FEAR = false
-	for k in OS.get_environment("WS_FEAR_ON").replace(",", " ").split(" ", false):
+	for k in preload("res://scripts/test_switches.gd").env("WS_FEAR_ON").replace(",", " ").split(" ", false):
 		LIVE[k] = true
-	for k in OS.get_environment("WS_FEAR_OFF").replace(",", " ").split(" ", false):
+	for k in preload("res://scripts/test_switches.gd").env("WS_FEAR_OFF").replace(",", " ").split(" ", false):
 		LIVE[k] = false
 
 
@@ -592,8 +593,8 @@ static func table() -> Dictionary:
 ## The run's own numbers, as given (WS_FEAR, then --fear=, the latter last): {"chained.lash.rate": 1.6, ...}.
 static func overrides() -> Dictionary:
 	var out := {}
-	var src: Array = [OS.get_environment("WS_FEAR")]
-	for a in OS.get_cmdline_user_args():
+	var src: Array = [preload("res://scripts/test_switches.gd").env("WS_FEAR")]
+	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--fear="):
 			src.append(a.split("=", true, 1)[1])
 	for s in src:

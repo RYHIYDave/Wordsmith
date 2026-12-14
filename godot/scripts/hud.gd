@@ -85,6 +85,8 @@ var _over: Control
 var _wipe_job := {}
 var _flourishes: Array = []
 var _inv_button := Rect2()
+## (the line at the top as last drawn: read by the checks, check_quest_flicker.gd)
+var shown_banner := {}
 ## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
 var _skip_button := Rect2()
 var _skip_what := ""
@@ -867,6 +869,7 @@ func _draw() -> void:
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not get_tree().paused and not card_up
 	_skip_button = Rect2()
 	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up else {}
+	shown_banner = b
 	if card_up and main != null:
 		main.guide.gesture = {}
 		main.guide.point = -1

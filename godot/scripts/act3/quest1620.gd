@@ -157,6 +157,7 @@ func enter(where: String) -> void:
 		if main.map.captain != null:
 			captain = Vector2(float(main.map.captain["x"]), float(main.map.captain["y"]))
 			_make_captain()
+			_clear_post()
 		# (his voice given him: his knights stand down, every time after)
 		if captain_jar == "given":
 			_stand_down(false)
@@ -376,6 +377,56 @@ func _make_captain() -> void:
 	label.up = (float(size["top"]) if size != null else 40.0) + 8.0
 	label.z_index = 60
 	_captain_node.add_child(label)
+
+
+## (THE KNIGHT ASLEEP IN HIM, the launch audit's find, 14 Dec 2026: floor19v2's own export lays one of the barracks knights, an elite
+## asleep, on his very post (14.5, 72.5), its body hidden in his, its name and its orange bar over his head as if they were his. The
+## red bar seen at his feet in the audit's pictures was the hero's own life bar, he standing just before him) Any monster laid within POST_CLEAR of his
+## post set on the nearest floor beside it that its body fits and no other stands on, as it lay, asleep still: moved, not taken
+## away, for it is one of the knights who stand down at his word. However the floor is come into, as it is laid (enter).
+const POST_CLEAR := 0.75
+## (what was moved off his post on this laying, [from, to] each: the checks)
+var post_moved: Array = []
+
+
+func _clear_post() -> void:
+	var M = main._monsters
+	post_moved = []
+	if M == null or captain == null:
+		return
+	for m in M.list:
+		if not is_instance_valid(m) or m.dead or m.world.distance_to(captain) > POST_CLEAR:
+			continue
+		var to = _beside_post(m)
+		if to != null:
+			post_moved.append([m.world, to, m])
+			m.world = to
+			m._place()
+
+
+## The nearest floor tile beside his post, a tile from it and more, that `m`'s body fits on and no other monster's stands on.
+func _beside_post(m):
+	var M = main._monsters
+	var c := Vector2i(floori(captain.x), floori(captain.y))
+	for r in range(1, 6):
+		var best = null
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var p := Vector2(c.x + dx + 0.5, c.y + dy + 0.5)
+				if p.distance_to(captain) < 1.0 or not main.map.walkable(c.x + dx, c.y + dy) or not M.clear(p.x, p.y, minf(m.r, 0.42)):
+					continue
+				var taken := false
+				for o in M.list:
+					if is_instance_valid(o) and o != m and not o.dead and o.world.distance_to(p) < 0.8:
+						taken = true
+						break
+				if not taken and (best == null or p.distance_to(m.world) < (best as Vector2).distance_to(m.world)):
+					best = p
+		if best != null:
+			return best
+	return null
 
 
 ## Whether he stands beside the knight-captain (game.ts captainNear).

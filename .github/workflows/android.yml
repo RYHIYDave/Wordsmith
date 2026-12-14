@@ -228,6 +228,17 @@ jobs:
           ls -la build
           exit $code
 
+      - name: The permissions the built app declares (read from the bundle's own manifest; never fails the build)
+        continue-on-error: true
+        run: |
+          # (the hit buzz, hit_buzz.gd and rune_bag.gd: Input.vibrate_handheld does nothing on Android without VIBRATE, asked of
+          # the preset by permissions/vibrate; and whatever the plugins add, the billing plugin's among them)
+          rm -rf perm && mkdir perm && cd perm
+          unzip -q -o ../build/Wordsmith.aab 'base/manifest/AndroidManifest.xml' || true
+          echo "Permission names in the bundle's manifest (uses-permission and the app's own):"
+          strings -n 6 base/manifest/AndroidManifest.xml 2>/dev/null | grep -oE '[A-Za-z0-9_.]+\.permission\.[A-Z0-9_]+|com\.android\.vending\.[A-Z_]+|[a-z0-9_.]+\.[A-Z0-9_]+_PERMISSION' | sort -u || true
+          if grep -aq 'android.permission.VIBRATE' base/manifest/AndroidManifest.xml 2>/dev/null; then echo "VIBRATE: declared"; else echo "VIBRATE: NOT declared"; fi
+
       - name: AdMob in the bundle (with the admob switch)
         if: github.event_name == 'workflow_dispatch' && inputs.admob
         run: |

@@ -233,12 +233,98 @@ func quest_log() -> Array:
 	return out
 
 
+## THE LINE AT THE TOP, NO FLICKER (the launch audit's `quest-flicker`: on floor 2, the stone carried, the fight's lesson and
+## "Return to the WORDSMITH" took turns at the top, the quest's line once gone in 0.3 s): this is the line's one owner, and it
+## holds what it shows. A fight is one stretch from its first awake monster near to FIGHT_HOLD seconds after the last (a pack fought
+## through, its gaps up to 4.6 s in play, is one; the walk to the next, 7 s and more, is not); and the fight's lesson, the quest's
+## line and the empty line after either, once shown, stay READ seconds before another of the three may take the line.
+## (check_quest_flicker.gd, `--only=questflicker`)
+const FIGHT_HOLD := 5.0
+const READ := 3.0
+var _fight_left := 0.0
+var _shown := ""
+var _shown_t := 0.0
+var _last := {}
+## (whether the empty line now showing came after the fight's lesson or the quest's line)
+var _blank_after := false
+
+
+## Whether a fight is on: an awake monster near (main.gd _in_fight), or one was within FIGHT_HOLD seconds.
+func fighting() -> bool:
+	return main._in_fight() or _fight_left > 0.0
+
+
+func _kind(b: Dictionary) -> String:
+	match str(b.get("caption", "")):
+		"HOW TO PLAY":
+			return "fight"
+		"QUEST":
+			return "quest"
+	return "" if b.is_empty() else "other"
+
+
 func banner(seen := true) -> Dictionary:
 	# (the game's own time, a frame's once however often it is asked in that frame: not the clock on the wall, so that a slow
 	# machine or a held game does not run a line's time out unseen)
 	var fr := Engine.get_process_frames()
 	var dt := 0.0 if fr == _frame else clampf(main.get_process_delta_time(), 0.0, 0.1)
 	_frame = fr
+	var held: bool = main.get_tree().paused
+	if main._monsters != null and main.hero != null and main._in_fight():
+		_fight_left = FIGHT_HOLD
+	elif not held:
+		_fight_left = maxf(0.0, _fight_left - dt)
+	# (while the hold may keep the line before, or the empty line, the line that waits is asked unseen: its clock does not run till
+	# it is up, and it is then seen its whole time; asked again, seen, only if the hold keeps nothing)
+	var may_hold: bool = _shown_t < READ and ((_shown == "" and _blank_after) or _shown in ["fight", "quest"])
+	var b := _banner_now(seen and not may_hold, dt)
+	var k := _kind(b)
+	if not held:
+		_shown_t += dt
+	if k != _shown:
+		# (the fight's lesson or the quest's line not cut before it is read: kept, as it now is, till READ seconds have passed)
+		# (only against each other or an empty line: anything else the game has to say takes the line at once)
+		if _shown_t < READ and _shown == "" and _blank_after and k in ["fight", "quest"]:
+			point = -1
+			gesture = {}
+			ask_at = -1
+			return {}
+		if _shown_t < READ and _shown in ["fight", "quest"] and k in ["fight", "quest", ""]:
+			var keep := {}
+			if _shown == "fight":
+				var rows := rows_now()
+				if rows.any(func(r): return not r["done"]) and not main.is_home(main.place):
+					point = -1
+					gesture = {}
+					keep = _fight_banner(rows)
+			elif _shown == "quest" and not _speak.is_empty():
+				point = -1
+				gesture = {}
+				ask_at = -1
+				if seen and not held:
+					_speak["t"] -= dt
+				keep = _last
+			if not keep.is_empty():
+				return keep
+	# (not kept: the line now up asked again, seen, that its clock runs this frame as it is shown; a frame's once, nothing begun twice)
+	if may_hold and seen:
+		b = _banner_now(true, dt)
+		k = _kind(b)
+	if k != _shown:
+		# (the quest's line gone with less of its time left than it takes to read: it has been read, and does not come back for a
+		# moment's flash)
+		if _shown == "quest" and not _speak.is_empty() and float(_speak["t"]) < READ:
+			_speak = {}
+			b = _banner_now(seen, 0.0)
+			k = _kind(b)
+		_blank_after = k == "" and _shown in ["fight", "quest"]
+		_shown = k
+		_shown_t = 0.0
+	_last = b
+	return b
+
+
+func _banner_now(seen: bool, dt: float) -> Dictionary:
 	point = -1
 	gesture = {}
 	ask_at = -1
@@ -356,7 +442,7 @@ func _lesson() -> Dictionary:
 			gesture = {"kind": _flick()} if at == 2 else _on_monster("tap" if at == 0 else "hold")
 		return {"caption": "WORDSMITHING", "text": "%s: %s" % [press_name(at), str(L.r(at)["name"]).to_upper()], "sub": says}
 	# FIGHT: in a fight, a line for each move open (and the flask once wanted) till each is done
-	var fight: bool = not town and main._in_fight()
+	var fight: bool = not town and fighting()
 	var rows := rows_now()
 	if fight and rows.any(func(r): return not r["done"]):
 		return _fight_banner(rows)

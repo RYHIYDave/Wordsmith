@@ -89,11 +89,11 @@ static var SHADOW_STEP_LOOK := true
 
 
 static func step_look() -> bool:
-	return SHADOW_STEP_LOOK or OS.get_cmdline_user_args().has("--shadowstep=1")
+	return SHADOW_STEP_LOOK or preload("res://scripts/test_switches.gd").args().has("--shadowstep=1")
 
 
 static func demon2() -> bool:
-	var a := OS.get_cmdline_user_args()
+	var a := preload("res://scripts/test_switches.gd").args()
 	if a.has("--demon2=0"):
 		return false
 	return DEMON2 or a.has("--demon2=1")

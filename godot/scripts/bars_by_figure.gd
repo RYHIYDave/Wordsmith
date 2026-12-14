@@ -20,7 +20,7 @@ static var _arg := -1
 static func on() -> bool:
 	if _arg < 0:
 		_arg = 2
-		for a in OS.get_cmdline_user_args():
+		for a in preload("res://scripts/test_switches.gd").args():
 			if a.begins_with("--barsbyfigure="):
 				_arg = int(a.substr(15))
 	return BARS_BY_FIGURE if _arg == 2 else _arg == 1

@@ -565,35 +565,35 @@ const REWORK := ["POWER_PHYS", "BEHIND_PLAIN", "POISON_KIND", "SHOCK", "GROUND_S
 
 static func _static_init() -> void:
 	for k in REWORK:
-		if OS.get_environment("WS_" + k) == "1":
+		if preload("res://scripts/test_switches.gd").env("WS_" + k) == "1":
 			turn(k, true)
 	# (ATTACK SPEED, AND FRENZY ON HIT: on for a run, for a film or a phone build to try)
-	if OS.get_environment("WS_ATTACK_SPEED") == "1":
+	if preload("res://scripts/test_switches.gd").env("WS_ATTACK_SPEED") == "1":
 		ATTACK_SPEED = true
-	if OS.get_environment("WS_FRENZY_ON_HIT") == "1":
+	if preload("res://scripts/test_switches.gd").env("WS_FRENZY_ON_HIT") == "1":
 		FRENZY_ON_HIT = true
 	# (THE SEVEN SMALL RULE CHANGES, all on: WS_<NAME>=0 turns one off for a run, as for the dump of the game as it was)
 	for k in SHAPE:
-		if OS.get_environment("WS_" + k) == "1":
+		if preload("res://scripts/test_switches.gd").env("WS_" + k) == "1":
 			shape(k, true)
-		elif OS.get_environment("WS_" + k) == "0":
+		elif preload("res://scripts/test_switches.gd").env("WS_" + k) == "0":
 			shape(k, false)
 	# (and the four choices' other answers, for a run of the damage check: WS_POISON_HIT=0, WS_BEHIND_SOFT=0.85, WS_LIGHT_SPLASH=0.5,
 	# WS_SHOCK_BEAT_SECS=1,3)
-	if OS.has_environment("WS_POISON_HIT"):
-		POISON_HIT = float(OS.get_environment("WS_POISON_HIT"))
-	if OS.has_environment("WS_BEHIND_SOFT"):
-		BEHIND_SOFT = float(OS.get_environment("WS_BEHIND_SOFT"))
-	if OS.has_environment("WS_LIGHT_SPLASH"):
-		LIGHT_SPLASH = float(OS.get_environment("WS_LIGHT_SPLASH"))
-	if OS.has_environment("WS_SHOCK_BEAT_SECS"):
-		var bs := OS.get_environment("WS_SHOCK_BEAT_SECS").split(",")
+	if preload("res://scripts/test_switches.gd").has_env("WS_POISON_HIT"):
+		POISON_HIT = float(preload("res://scripts/test_switches.gd").env("WS_POISON_HIT"))
+	if preload("res://scripts/test_switches.gd").has_env("WS_BEHIND_SOFT"):
+		BEHIND_SOFT = float(preload("res://scripts/test_switches.gd").env("WS_BEHIND_SOFT"))
+	if preload("res://scripts/test_switches.gd").has_env("WS_LIGHT_SPLASH"):
+		LIGHT_SPLASH = float(preload("res://scripts/test_switches.gd").env("WS_LIGHT_SPLASH"))
+	if preload("res://scripts/test_switches.gd").has_env("WS_SHOCK_BEAT_SECS"):
+		var bs := preload("res://scripts/test_switches.gd").env("WS_SHOCK_BEAT_SECS").split(",")
 		SHOCK_BEAT_SECS = [float(bs[0]), float(bs[1])]
 	# (THE TEN MELDS, all on: WS_<NAME>=0 turns one off for a run, as for the dump of the game as it was)
 	for k in TEN:
-		if OS.get_environment("WS_" + k) == "1":
+		if preload("res://scripts/test_switches.gd").env("WS_" + k) == "1":
 			ten(k, true)
-		elif OS.get_environment("WS_" + k) == "0":
+		elif preload("res://scripts/test_switches.gd").env("WS_" + k) == "0":
 			ten(k, false)
 
 
@@ -942,6 +942,11 @@ static func meld_problem(a: String, b: String) -> String:
 	if a == "" or b == "":
 		return "Two words go in"
 	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
+	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: its melds and its Rank II made only by an owner of the Warlock; and so
+	# the class melds made with it, Witchsmoke and Hounding, only by an owner of the Warlock too)
+	var own: String = preload("res://scripts/class_words.gd").meld_refused(a, b)
+	if own != "":
+		return own
 	var CM := preload("res://scripts/class_melds.gd")
 	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
 		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):

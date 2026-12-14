@@ -23,7 +23,10 @@
 ##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
 ##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
 ##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
-##                          four fifths of her Barrier and life. A boss of a floor not this one is a stand-in: a Cultist called up
+##                          four fifths of her Barrier and life, only for a boss NOT live in boss_fear.gd (BOSS_FEAR and his own LIVE switch,
+##                          read as the run began): BOSS_HIT is the table of BOSS_HIT_HARDER, a switch that is OFF (4cd577002), and a boss
+##                          live in FEAR takes his FEAR entry's numbers in its place (hero.gd _boss_own; the Fleshmancer's since 1a3f04b03),
+##                          weighed by the profile runs (`--only=bossprofile`), not here. A boss of a floor not this one is a stand-in: a Cultist called up
 ##                          and given the boss's kind (what the rule asks of a blow is its kind alone), taken out of the monsters'
 ##                          step so that nothing of the kind's own runs. One line each, BOSSHIT, and the sum.
 ##   `--only=bosshitfight`  THE TEST RUN FOR HIM: the level select's test heroes (WS_BOSSHIT_CLS, "mage warrior") against the
@@ -51,6 +54,9 @@ var n := 0
 var bad: Array = []
 var mid := 0.0
 var stands: Array = []
+## (boss_fear.gd as the run began, before the lines below turn bosses' switches off: who is live in FEAR, for rule 3)
+var fear_at_start := false
+var live_at_start := {}
 
 
 func _line(ok: bool, s: String) -> void:
@@ -93,11 +99,22 @@ func _plain() -> void:
 
 
 ## A Cultist of this floor called up far from everything, given `kind` and `words`, its roll fixed at `mid`; out of the monsters'
-## step (so that nothing of the kind's own runs), its pictures hidden.
+## step (so that nothing of the kind's own runs), its pictures hidden. MADE SURE OF: monsters.gd call_up gives nothing for a kind
+## the floor's laying THAT VISIT holds no plain one of (`_plain`: the first wordless one of no rank; the visit's roll may word or rank
+## every Cultist), so failing a Cultist, a plain one of any other kind laid (its kind and words are laid over it below, its blows
+## made plain); a place or a wait changes nothing (call_up looks at neither). None at all: one line WRONG, and null.
 func _stand(kind: String, words: Array = []):
 	var at: Vector2 = M._free_near(h.world + Vector2(0.0, 2.0))
 	var m = M._monsters.call_up("cultist", at, 900, Vector2(1, 0))
 	if m == null:
+		var plain: Array = M._monsters._plain.keys()
+		plain.sort()
+		for k in plain:
+			m = M._monsters.call_up(str(k), at, 900, Vector2(1, 0))
+			if m != null:
+				break
+	if m == null:
+		_line(false, "could not call up a stand-in for %s (no plain monster laid on the floor this visit: monsters.gd call_up)" % kind)
 		return null
 	M._monsters.list.erase(m)
 	m.kind = kind
@@ -148,6 +165,8 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	var was: bool = HeroS.BOSS_HIT_HARDER
+	fear_at_start = FearS.BOSS_FEAR
+	live_at_start = FearS.LIVE.duplicate()
 	await _trial("mage", 6)
 	if M.sight != null:
 		M.sight.see_all()
@@ -178,17 +197,26 @@ func run(main, hero, d: String) -> void:
 	var mark := func(src, dmg: float, tick := false) -> void:
 		P._hurt({"src": src, "by": src.blow(), "x": h.world.x + 0.5, "y": h.world.y}, dmg, Vector2.INF, "", tick)
 
-	# (1) THE SWITCH OFF: the Unfinished's slam takes what it takes today
+	# (1) THE SWITCH OFF: the Unfinished's slam takes what it takes today. HIS WORDS PINNED PLAIN from here to the end of (3) (every
+	# line that strikes with him: the slam, his rockslide's boulder, the slam that breaks her Barrier; put back after): he rolls new
+	# words each visit (main.gd BOSS_WORDS_EACH_VISIT, on since 4 Dec 2026), and with Flame, Frost or Lightning his slam strikes
+	# with it, her resistance cutting it in place of her armour (monster.gd element), and with Precise half her armour is ignored
+	# (hero.gd _hurt_by); with Poison she is left poisoned, and every harm restarts her Barrier's wait (hero.gd _through_barrier),
+	# the game as meant, so that (3) went wrong with it; his roll (Power's weight in it, if he rolled it) as it is
+	var rolled: Array = boss.words.duplicate()
+	boss.words = []
 	var slam := func() -> void: boss.harm_hero(h, mid)
 	var off := _one(false, slam)
 	var want := maxf(1.0, roundf(mid * (1.0 - cut) * (1.2 if h.shock_t > 0.0 else 1.0)))
 	_line(absf(float(off["took"]) - want) < 0.01 and float(off["hard"]) == 1.0 and float(off["own"]) == 4.5,
-		"the switch off: the Unfinished's slam takes %d of her %d Barrier (its roll %.1f less her armour: %d); %d%% of it" % [off["took"], h.max_barrier, mid, want, float(off["took"]) / h.max_barrier * 100.0])
+		"the switch off: the Unfinished's slam (his words %s pinned plain) takes %d of her %d Barrier (its roll %.1f less her armour: %d); %d%% of it" % [rolled, off["took"], h.max_barrier, mid, want, float(off["took"]) / h.max_barrier * 100.0])
 
-	# (2) THE SWITCH ON
+	# (2) THE SWITCH ON: x4.5, held to THE CAP (rule 3a: no more than three fifths of her whole, unless it was more today: hero.gd
+	# BOSS_HIT_CAP), as `_ratio` holds every other line
 	var on := _one(true, slam)
-	_line(absf(float(on["took"]) - float(off["took"]) * 4.5) <= 2.8 and float(on["bar"]) >= h.max_barrier - 0.5 and float(on["life"]) > 0.0,
-		"on: the slam x4.5, %d (today %d): all her Barrier (%d) and %d of her life" % [on["took"], off["took"], on["bar"], on["life"]])
+	var on_want: float = minf(float(off["took"]) * 4.5, maxf(float(off["took"]), HeroS.BOSS_HIT_CAP * (h.max_barrier + h.max_life)))
+	_line(absf(float(on["took"]) - on_want) <= 2.8 and float(on["bar"]) >= h.max_barrier - 0.5 and float(on["life"]) > 0.0,
+		"on: the slam x4.5 held to the cap, %d (today %d; %d asked): all her Barrier (%d) and %d of her life" % [on["took"], off["took"], on_want, on["bar"], on["life"]])
 	_ratio("a rockslide boulder (its mark, by the Unfinished, its roll x0.9)", 4.5, func() -> void: mark.call(boss, mid * 0.9))
 	if cultist != null:
 		cultist.dmg_min = mid
@@ -199,6 +227,15 @@ func run(main, hero, d: String) -> void:
 	var flesh_was := FearS.live("fleshmancer")
 	FearS.set_live("fleshmancer", false)
 	var flesh = _stand("fleshmancer")
+	if flesh == null:
+		boss.words = rolled
+		# (none: every line after this wants a stand-in, and call_up reads only what the visit laid, which does not change in the
+		# run, so none would come for them either; rule 3 wants none)
+		FearS.set_live("fleshmancer", flesh_was)
+		_rule3()
+		HeroS.BOSS_HIT_HARDER = was
+		print("BOSSHIT: %d checks, %d wrong %s" % [n, bad.size(), bad])
+		return
 	_ratio("the Fleshmancer's fire stream, a tick of it (perils.gd fm_fire)", 1.0, func() -> void: mark.call(flesh, mid * 0.3, true))
 	_ratio("the Fleshmancer's shard, a mark that strikes once", 7.5, func() -> void: mark.call(flesh, mid))
 	# (the Hollow Stag's and the Drowned Eye's own switches, boss_fear.gd LIVE, ON at his yes (4 Dec 2026): off here, so that
@@ -428,6 +465,7 @@ func run(main, hero, d: String) -> void:
 		var wait: float = h.uniques.barrier_wait(HeroS.BARRIER_WAIT) if qg else HeroS.BARRIER_WAIT
 		_line(broke and absf(first - wait) <= 0.1 and absf(full - (wait + 2.0)) <= 0.15,
 			"on%s: the slam breaks her Barrier; it begins to fill %.2f s after (%.1f asked), full %.2f s after (%.1f)" % [" with Quickglass" if qg else "", first, wait, full, wait + 2.0])
+	boss.words = rolled
 
 	# (3b) BOSS_FEAR (boss_fear.gd; BOSS_HIT_HARDER off): a stand-in of kind `chained` strikes the FEAR table's "hit" (x1.35);
 	# a second blow of his 1 s later as today (the breath); a third 2.6 s after the first x1.25 again; BOSS_FEAR off, x1.0
@@ -495,7 +533,14 @@ func _rule3() -> void:
 	var overs: Array = []
 	var all_ok := true
 	var rows: Array = []
+	# (a boss live in FEAR is left to his FEAR numbers: BOSS_HIT never reaches him, its switch on or off: hero.gd _boss_own)
+	var weighed := 0
+	var to_fear := 0
 	for kind in HeroS.BOSS_HIT:
+		if fear_at_start and bool(live_at_start.get(kind, false)) and FearS.table().has(kind):
+			to_fear += 1
+			continue
+		weighed += 1
 		var b: Array = BIGGEST[kind]
 		var f: int = b[1]
 		if not mages.has(f):
@@ -550,9 +595,10 @@ func _rule3() -> void:
 			"" if el == "phys" else "; struck as the game strikes, with its %s (her resistance %.0f%%): %.0f%%%s" % [el, float(mg[el]) * 100.0, el_share * 100.0, " ALL OF HER" if el_share >= 1.0 else ""]])
 	for r in rows:
 		print("BOSSHIT   " + r)
-	_line(all_ok, "rule 3, by the table: no boss's biggest move, landing whole on that floor's test Mage at full Barrier and life, takes all of the two, even at the top of its roll (the most: %.0f%%)" % (worst_top * 100.0))
-	_line(el_fells.is_empty(), "rule 3, as the game strikes (a boss with Flame, Frost or Lightning strikes with it, her resistance cutting it, not her armour): no biggest move takes all of a whole test Mage at the middle of its roll (the most: %.0f%%)%s" % [el_worst * 100.0, "" if el_fells.is_empty() else "; ALL OF HER: " + ", ".join(el_fells)])
-	_line(overs.is_empty(), "rule 3, by the table: none takes more than four fifths of the two at the middle of its roll (the most: %.0f%%)%s" % [worst * 100.0, "" if overs.is_empty() else "; over: " + ", ".join(overs) + " (the design reckoned 30% off for armour; the game's test Mage has less)"])
+	var said := " (weighed %d; %d left to their FEAR numbers, live in boss_fear.gd, which the profile runs weigh; BOSS_HIT is the table of BOSS_HIT_HARDER, a switch that is off)" % [weighed, to_fear]
+	_line(all_ok, "rule 3, by the table: no boss's biggest move, landing whole on that floor's test Mage at full Barrier and life, takes all of the two, even at the top of its roll (the most: %.0f%%)%s" % [worst_top * 100.0, said])
+	_line(el_fells.is_empty(), "rule 3, as the game strikes (a boss with Flame, Frost or Lightning strikes with it, her resistance cutting it, not her armour): no biggest move takes all of a whole test Mage at the middle of its roll (the most: %.0f%%)%s" % [el_worst * 100.0, ("" if el_fells.is_empty() else "; ALL OF HER: " + ", ".join(el_fells)) + said])
+	_line(overs.is_empty(), "rule 3, by the table: none takes more than four fifths of the two at the middle of its roll (the most: %.0f%%)%s" % [worst * 100.0, ("" if overs.is_empty() else "; over: " + ", ".join(overs) + " (the design reckoned 30% off for armour; the game's test Mage has less)") + said])
 
 
 func _flurry() -> void:
@@ -566,6 +612,8 @@ func _flurry() -> void:
 	for cls in ["mage", "warrior"]:
 		await _trial(cls, 2, false)
 		var hs = _stand("headsman", e.get("words", []))
+		if hs == null:
+			continue
 		for roll in [(lo + hi) / 2.0, hi]:
 			var row: Array = []
 			var fells := false
