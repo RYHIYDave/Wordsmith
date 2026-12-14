@@ -7,7 +7,7 @@ levels of Version 19.5, the master rune-stone of Version 19.6, the monster packs
 the monsters' attacks of Version 19.8, the new monsters, leaders and rings of Version 19.9, the
 fixes and word slots of Version 20.0, the skill trees and the controller of Version 20.1, and his
 new shape for the game of 10 Oct, sets of five floors with the Crypt first, written in), and both
-change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. Since 2 Dec (the same, by the Build agent, at his pick “Yes, 20 and 30 (Recommended)”): the attacks' second word slots at levels 20 and 30, and a new slot's moment. The two pictures in the doc are written out here in words. How it was
+change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. Since 2 Dec (the same, by the Build agent, at his pick “Yes, 20 and 30 (Recommended)”): the attacks' second word slots at levels 20 and 30, and a new slot's moment. Since 13 Dec (the same, by the main chat, at his pick “Yes, add it (Recommended)”): the waypoint to town never refuses. The two pictures in the doc are written out here in words. How it was
 found: `docs/gameplay/interview.md`.
 
 Wordsmith is a dungeon delver for phone and PC where words are the power: tense at the start,
@@ -462,6 +462,15 @@ take quests.
   over. This holds for every quest, now and later. Your words, 13 Oct 2026, 14:25: “I’d like the
   quest turn ins to be triggered by interacting with the npcs not just when you walk by.” Asked
   whether it is the rule for every quest, by 14:35: “Yes, add it (Recommended)”.
+- **The waypoint to town never refuses.** From every floor that has one it takes the hero to town
+  and back, whatever quest is under way, and nothing at it is ever held, dimmed or said to be held.
+  A quest piece that is not yet his keeps the ways on shut (your words, 10 Dec 2026: “Make sure they
+  don’t miss the quest item.  It needs a label, the correct color, a quest banner.  Don’t let them
+  leave the level without getting the quest piece”), never the way home: the piece is there again
+  when he comes back, and town is no way round the stairs. Your words, 13 Dec 2026, asked whether
+  the waypoint's button should go dim and read “held by the quest”, by 21:36: “No you should always
+  be able to go to town”; and typed after, by 22:18: “Waypoint held to quest or whatever shouldn't
+  ever come up”. Asked whether to write it in here, by 21:40: “Yes, add it (Recommended)”.
 - **What quests give** is still open. Talent points come with levels, not from quests.
 
 ## The shop, and what money never buys
