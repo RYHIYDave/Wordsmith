@@ -9,6 +9,7 @@
 ## swipe move as before (hero.gd). OFF until he has seen the films (pictures first): `--aimed=1` on for a run.
 ##   THE WARRIOR (the greatsword): THE LUNGE (heroes/warrior_lunge.gd).
 ##   THE MAGE: THE BEAM (heroes/mage_beam.gd).
+##   THE RANGER: THE POWER DRAW (heroes/ranger_draw.gd).
 extends RefCounted
 
 static var ON := false
@@ -71,9 +72,9 @@ static func of_tap(h) -> float:
 static func verb(h) -> String:
 	if not has_move(h):
 		return ""
-	return "LUNGE" if h.cls == "warrior" else ("FIRE A BEAM" if h.cls == "mage" else "")
+	return {"warrior": "LUNGE", "mage": "FIRE A BEAM", "ranger": "POWER DRAW"}.get(h.cls, "")
 
 
 ## Whether a hero has a new move of his own (else his swipe+hold makes his swipe move as before).
 static func has_move(h) -> bool:
-	return ON and ((h.cls == "warrior" and h.kit == null) or h.cls == "mage")
+	return ON and ((h.cls == "warrior" and h.kit == null) or h.cls == "mage" or h.cls == "ranger")

@@ -57,6 +57,9 @@ func rally_now() -> Dictionary:
 ## (THE SNIPE, game.ts snipeDraw) While he draws it: where he aims, how full the draw (0 to 1), how long he has held it, and how
 ## long since it came full (less than 0, not yet); {} while he is not drawing.
 func snipe_draw() -> Dictionary:
+	# (THE POWER DRAW, his new swipe+hold move, drawn as his Snipe is: heroes/ranger_draw.gd look)
+	if h.rdraw != null and h.rdraw.active():
+		return h.rdraw.look()
 	if channel.is_empty() or h.loadout.id(int(channel["skill"])) != "snipe":
 		return {}
 	# (ATTACK SPEED, words.gd ATTACK_SPEED: drawn to full sooner at his pace, kit.gd channel["k"]; 1 with the switch off)

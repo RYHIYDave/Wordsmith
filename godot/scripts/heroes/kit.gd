@@ -710,6 +710,12 @@ func _step_shots(dt: float) -> void:
 					if not bool(p["pierce"]):
 						dead = true
 						break
+					# (THE RANGER'S POWER DRAW, heroes/ranger_draw.gd: an arrow that goes through only so many)
+					if p.has("hits_left"):
+						p["hits_left"] = int(p["hits_left"]) - 1
+						if int(p["hits_left"]) <= 0:
+							dead = true
+							break
 			if not dead and r["zone"] != null:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
@@ -752,7 +758,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 	if p.get("look", "") == "ball":
 		_ball_burst(p, m)
 	# (THE RANGER'S SNIPE: drawn, it knocks back what it hits, the harder the fuller the draw)
-	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05:
+	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05 and bool(p.get("knock", true)):
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]), float(T["swap"]["snipe"]["push"]) * float(p["snipe"]))
 	# (Long Shot, the arrow knocks back what it hits; Split Shot, one that kills splits into three, flying on)
 	if arrow and not m.dead and h.has("longshot"):

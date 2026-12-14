@@ -412,10 +412,12 @@ const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const Aimed := preload("res://scripts/aimed.gd")
 const WarriorLunge := preload("res://scripts/heroes/warrior_lunge.gd")
 const MageBeam := preload("res://scripts/heroes/mage_beam.gd")
+const RangerDraw := preload("res://scripts/heroes/ranger_draw.gd")
 ## (the hold as the hands give it: touch.gd, pad.gd, the Space key below; his new move, made when first wanted)
 var aim_hold = Aimed.Hold.new()
 var lunge2 = null
 var mbeam = null
+var rdraw = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
@@ -1929,6 +1931,13 @@ func _process(dt: float) -> void:
 			mbeam.step(dt, hooked)
 		elif mbeam != null and mbeam.active():
 			mbeam.stop()
+		# (THE RANGER'S POWER DRAW: he walks on slowly while he draws, his kit's own moves held off: heroes/ranger_draw.gd)
+		if Aimed.has_move(self) and cls == "ranger":
+			if rdraw == null:
+				rdraw = RangerDraw.new(self)
+			rdraw.step(dt, hooked)
+		elif rdraw != null and rdraw.active():
+			rdraw.stop()
 		if roll.step(dt, way, hooked):
 			if kit != null:
 				kit._tick(dt)
@@ -1942,8 +1951,8 @@ func _process(dt: float) -> void:
 
 	# ANY OTHER CLASS: his moves made by his kit; true while what he does is all he does (a roll, a warp)
 	if kit != null:
-		# (THE MAGE'S BEAM going on: only her kit's waits run; her own moves are held off till it stops)
-		if mbeam != null and mbeam.active():
+		# (THE MAGE'S BEAM going on, THE RANGER'S POWER DRAW held: only the kit's waits run; its own moves are held off till it stops)
+		if (mbeam != null and mbeam.active()) or (rdraw != null and rdraw.active()):
 			kit._tick(dt)
 		elif kit.step(dt, way, hooked):
 			_place()
@@ -1982,6 +1991,8 @@ func _process(dt: float) -> void:
 		slow = kit.walk_slow()
 		if mbeam != null and mbeam.active():
 			slow *= float(MageBeam.BEAM["walk"])
+		if rdraw != null and rdraw.active():
+			slow *= float(RangerDraw.DRAW["walk"])
 	else:
 		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
@@ -2027,7 +2038,7 @@ func _process(dt: float) -> void:
 	if kit != null:
 		kit.walked_way = way if can_walk else Vector2.ZERO
 	if can_walk and way != Vector2.ZERO:
-		if _act == "" and (kit == null or kit.turns_to_walk()) and not (mbeam != null and mbeam.active()):
+		if _act == "" and (kit == null or kit.turns_to_walk()) and not (mbeam != null and mbeam.active()) and not (rdraw != null and rdraw.active()):
 			_turn(way)
 		var was := world
 		var walk_was := world
@@ -3329,6 +3340,12 @@ func _show() -> void:
 				own = bp
 				if bp.size() > 2:
 					own_art = bp[2]
+		# (THE RANGER'S POWER DRAW: his Snipe's own pictures as he draws and looses; walking, his stalk with it: heroes/ranger_draw.gd)
+		if rdraw != null and (rdraw.active() or rdraw.loose_t >= 0.0):
+			var dp: Array = rdraw.picture(side)
+			if not dp.is_empty():
+				own = dp
+				own_art = dp[2]
 		if not own.is_empty() and own_art.count(side, own[0]) == 0:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:

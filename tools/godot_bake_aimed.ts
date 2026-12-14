@@ -7,6 +7,9 @@
 //     0 her run with it pouring, a turn of it, BEAM_RUN_FRAMES pictures (the game picks one by how far she has gone,
 //     BEAM_RUN_STRIDE a turn; backwards as she backs away); 1 it begun from her guard, 2 held (a loop from its fourth), 3 let go:
 //     her own beam's poses, as her own group has them (lists 42, 41, 43), timed as hers.
+//   aimed-ranger: THE POWER DRAW (src/art/ranger_power_draw.ts), him walking with the draw held, a turn of his stalk in
+//     DRAW_WALK_FRAMES pictures, the four ways he goes while he faces his mark (moves3.ts WALKS: toward it, to his left, backing
+//     away, to his right): 0 to 3 the draw at his cheek, 4 to 7 at its fullest. (Standing, he is his Snipe's own pictures.)
 //   node node_modules/tsx/dist/cli.mjs tools/godot_bake_aimed.ts [group,...]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,6 +24,8 @@ import { muSprite } from '../src/art/mage_up_art';
 import { BEAM_RUN_PERIOD, beamRun3 } from '../src/art/mage_beam_walk';
 import { MU_MOVES } from '../src/art/mage_up_moves';
 import { MU_WIND } from '../src/art/mage_up';
+import { ruSprite } from '../src/art/ranger_up_art';
+import { DRAW_WALK_PERIOD, drawWalks } from '../src/art/ranger_power_draw';
 import { encodePng } from './png.mjs';
 
 paintWithoutCanvas();
@@ -56,7 +61,13 @@ const GROUPS: Record<string, Lister> = {
     MU_WIND.blow = 0;
     return lists;
   },
+  'aimed-ranger': (side) => {
+    const ways = [...drawWalks(0), ...drawWalks(1)];
+    return ways.map((m) => Array.from({ length: DRAW_WALK_FRAMES }, (_, i) => ruSprite(m, (DRAW_WALK_PERIOD * i) / DRAW_WALK_FRAMES, side)));
+  },
 };
+/** How many pictures a turn of his stalk with the draw held has. */
+const DRAW_WALK_FRAMES = 16;
 /** How many pictures a turn of her run with the beam has (her run's 16). */
 const BEAM_RUN_FRAMES = 16;
 

@@ -207,17 +207,24 @@ func run(main, hero, d: String) -> void:
 	# --- THE MAGE'S BEAM ---
 	await _mage()
 
-	# --- A CLASS WITH NONE YET: the Ranger's Trap, as before ---
-	M.set_class("ranger", true)
+	# --- THE RANGER'S POWER DRAW ---
+	await _ranger()
+
+	# --- A CLASS WITH NONE YET: the Warlock's Smoke Step, as before ---
+	T.on = false
+	M.set_class("warlock", true)
 	h.first_levels = true
 	_level(10)
 	_open_ground()
 	await _run(0.4)
 	_clear_waits()
-	var rstart: Vector2 = h.world
+	h.mana = h.max_mana
+	var used0: int = h.uses[2]
 	h.aim_hold.start(Vector2(1, 0), "test")
-	await _run(0.5)
-	_aimed_line(h.world.distance_to(rstart) > 2.0 and (h.mbeam == null or not h.mbeam.active()), "the Ranger (no new move yet): his Trap's roll, as before (%.1f tiles)" % h.world.distance_to(rstart))
+	await _run(0.6)
+	var none_new: bool = (h.mbeam == null or not h.mbeam.active()) and (h.rdraw == null or not h.rdraw.active())
+	_aimed_line(h.uses[2] > used0 and none_new, "the Warlock (no new move yet): his swipe move, as before (used %d)" % (h.uses[2] - used0))
+	T.on = true
 
 	# --- THE SWITCH OFF: the old Lunge's dive ---
 	Aimed.ON = false
@@ -233,6 +240,106 @@ func run(main, hero, d: String) -> void:
 	await _run(0.5)
 	_aimed_line(dived and h.world.distance_to(ostart) > 2.0 and (h.lunge2 == null or not h.lunge2.active()), "the switch off: Space held is his old Lunge's dive, as before")
 	print("AIMED DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
+
+
+## THE RANGER'S POWER DRAW: begun at once where he stands; his Snipe's look of a draw filling; walking on slowly, facing his mark, in
+## his stalk's own pictures; three steps; loosed at full, an arrow through every enemy on its line, knocking each back; its wait;
+## a short draw strikes one, the second step three.
+func _ranger() -> void:
+	T.on = false
+	M.set_class("ranger", true)
+	M._kit_look()
+	h.first_levels = true
+	_level(10)
+	_open_ground()
+	await _run(0.4)
+	_clear_waits()
+	h.mana = h.max_mana
+	h.unhurt = true
+	var foes: Array = []
+	for c in M._monsters.list:
+		if foes.size() >= 4:
+			break
+		if is_instance_valid(c) and not c.dead and not c.boss and not c.elite:
+			foes.append(c)
+	var line := func() -> void:
+		for k in foes.size():
+			var m = foes[k]
+			m.world = h.world + Vector2(3.0 + 1.2 * k, 0.05)
+			m.seen = true
+			m.state = "chase"
+			m.speed = 0.0
+			m.max_life = 100000.0
+			m.life = 100000.0
+	line.call()
+	var start: Vector2 = h.world
+	var mana0: float = h.mana
+	h.aim_hold.start(Vector2(1, 0), "test")
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	_aimed_line(h.rdraw != null and h.rdraw.active() and h.world.distance_to(start) < 0.05, "the Ranger's Power Draw: begun at once where he stands, no Trap's roll")
+	while h.rdraw.active() and h.rdraw.t < 0.6:
+		await M.get_tree().process_frame
+	var sn: Dictionary = h.kit.snipe_draw()
+	var pic: Array = h.rdraw.picture(h._side)
+	_aimed_line(not sn.is_empty() and float(sn["power"]) > 0.1 and float(sn["power"]) < 0.5 and pic.size() > 2 and int(pic[0]) in [41, 42],
+		"drawing, his Snipe's look of a draw filling (%.2f full) and his Snipe's own pictures (%s)" % [float(sn.get("power", 0.0)), pic.slice(0, 2)])
+	# (walking across his aim while he draws: the screen's way that walks the floor's (0, 1))
+	var w0: Vector2 = h.world
+	h.auto_dir = Vector2(-1, 1).normalized()
+	await _run(0.5)
+	var stalk: bool = h.rdraw.art != null and h._sprite.texture is AtlasTexture and (h._sprite.texture as AtlasTexture).atlas == h.rdraw.art.sheets[0]
+	var way_now: int = h.rdraw._way
+	h.auto_dir = Vector2.ZERO
+	var walked: float = h.world.distance_to(w0)
+	var want: float = h.walk_pace() * 0.5 * 0.4
+	_aimed_line(walked > want * 0.75 and walked < want * 1.3 and absf(h.face.angle_to(Vector2(1, 0))) < 0.3, "he walks while he draws, at 40%%, facing his mark (%.2f tiles in 0.5 s, about %.2f)" % [walked, want])
+	_aimed_line(stalk and (way_now == 1 or way_now == 3), "walking, he stalks with the draw held: his legs going, his steps across his aim (way %d)" % way_now)
+	# (back in line, held to full)
+	line.call()
+	h.aim_hold.aim(Vector2(1, 0))
+	while h.rdraw.active() and h.rdraw.t < 2.5:
+		await M.get_tree().process_frame
+	_aimed_line(h.rdraw.steps == 3, "held 2.4 s: all three steps (%d)" % h.rdraw.steps)
+	var at0: Array = []
+	for m in foes:
+		at0.append(m.world)
+	h.aim_hold.let_go()
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	var shot: Dictionary = h.rdraw.last_shots[0] if not h.rdraw.last_shots.is_empty() else {}
+	_aimed_line(h.rdraw.last_step == 3 and float(shot.get("snipe", 0.0)) >= 0.99 and bool(shot.get("knock", false)), "let go at full: one heavy arrow of light, that knocks back")
+	await _run(0.9)
+	var hurt := 0
+	var thrown := 0
+	for k in foes.size():
+		if foes[k].life < 100000.0:
+			hurt += 1
+		if foes[k].world.distance_to(at0[k]) > 0.2:
+			thrown += 1
+	_aimed_line(hurt == foes.size() and thrown == foes.size(), "at full, through every enemy on its line (%d of %d struck, %d thrown back)" % [hurt, foes.size(), thrown])
+	_aimed_line(h.kit.cd[2] > 12.0 and h.kit.cd[2] <= 15.0, "its wait 15 s from when he loosed (%.1f left a second after)" % h.kit.cd[2])
+	_aimed_line(absf((mana0 - h.mana) - h.mana_of(2)) < 0.5 or h.mana_of(2) <= 0.0, "its mana, his swipe move's (%.1f spent, %.1f)" % [mana0 - h.mana, h.mana_of(2)])
+	# (a short draw: one struck; the second step: three)
+	for pair in [[0.3, 1, 0], [1.7, 3, 2]]:
+		_clear_waits()
+		h.mana = h.max_mana
+		line.call()
+		h.aim_hold.start(Vector2(1, 0), "test")
+		await M.get_tree().process_frame
+		while h.rdraw.active() and h.rdraw.t < float(pair[0]):
+			await M.get_tree().process_frame
+		h.aim_hold.let_go()
+		await _run(1.0)
+		var n := 0
+		for m in foes:
+			if m.life < 100000.0:
+				n += 1
+		_aimed_line(n == int(pair[1]) and h.rdraw.last_step == int(pair[2]), "let go at step %d: it strikes %d (%d)" % [int(pair[2]), int(pair[1]), n])
+	for m in foes:
+		m.world = Vector2(-50, -50)
+		m.state = "sleep"
+	T.on = true
 
 
 func _ready_mage(talents: Array) -> void:
@@ -354,6 +461,69 @@ func _mage() -> void:
 	T.on = true
 
 
+## THE RANGER'S FILM (--only=aimedfilm --filmclass=ranger): his Power Draw twice, a row of four skeletons off to his right on the
+## screen: drawn to full while he stalks down the screen onto their line and stops, then loosed through them all; drawn to its second step while he
+## backs away, then loosed through three. Every frame in <dir>/draw/.
+func film_ranger() -> void:
+	DirAccess.make_dir_recursive_absolute(dir + "/draw")
+	_film_n = 0
+	M.set_class("ranger", true)
+	M._kit_look()
+	h.first_levels = true
+	_level(10)
+	_open_ground()
+	await _run(0.4)
+	_clear_waits()
+	h.unhurt = true
+	var picks: Array = []
+	for c in M._monsters.list:
+		if picks.size() >= 4:
+			break
+		if is_instance_valid(c) and not c.dead and not c.boss and not c.elite and c.kind == "skeleton":
+			picks.append(c)
+	var V: Vector2 = T.view_size()
+	var p0 := Vector2(V.x * 0.72, V.y * 0.6)
+	var s0 := Vector2(V.x * 0.16, V.y * 0.68)
+	var right: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0))
+	for pass_n in 2:
+		_clear_waits()
+		h.mana = h.max_mana
+		for i in picks.size():
+			var m = picks[i]
+			# (the first time, where his line will be once he has stalked down the screen: 0.87 s at 40% of his run)
+			m.world = h.world + right * (4.5 + 1.1 * i) + Iso.screen_dir_to_world(Vector2(0, 1)).normalized() * (h.walk_pace() * 0.4 * 26.0 / 30.0 if pass_n == 0 else 0.0)
+			m.seen = true
+			m.state = "chase"
+			m.max_life = 3000.0
+			m.life = 3000.0
+			m.speed = 0.0
+		await _run(0.3)
+		var frames: int = 130 if pass_n == 0 else 100
+		var let_at: int = 92 if pass_n == 0 else 58
+		var w_on: int = 18 if pass_n == 0 else 14
+		var w_off: int = 44 if pass_n == 0 else 54
+		var sway: Vector2 = Vector2(0, 1) if pass_n == 0 else Vector2(-1, 0)
+		for f in frames:
+			if f == 4:
+				_ev(true, 0, p0)
+			elif f > 4 and f <= 8:
+				_drag(0, p0 + Vector2(40.0 * float(f - 4) / 4.0, 0))
+			if f == let_at:
+				_ev(false, 0, p0 + Vector2(40, 0))
+			if f == w_on - 2:
+				_ev(true, 1, s0)
+			elif f == w_on:
+				_drag(1, s0 + sway * 40.0)
+			elif f == w_off:
+				_ev(false, 1, s0 + sway * 40.0)
+			T.fake_now += 33
+			await _grab("draw")
+		for m in picks:
+			m.world = Vector2(-50, -50)
+			m.state = "sleep"
+	print("AIMED FILM DONE %d frames" % _film_n)
+
+
 ## THE MAGE'S FILM (--only=aimedfilm --filmclass=mage): her Beam three times, her fire, her lightning, her frost, each swept across a
 ## row of skeletons off to her right by the thumb, the left thumb walking her meanwhile (back away, up, down); every frame in
 ## <dir>/beam/.
@@ -456,6 +626,9 @@ func film(main, hero, d: String) -> void:
 	T.set_mode("tap")
 	if M._arg("filmclass") == "mage":
 		await film_mage()
+		return
+	if M._arg("filmclass") == "ranger":
+		await film_ranger()
 		return
 	await _ready_warrior()
 	h.unhurt = true
