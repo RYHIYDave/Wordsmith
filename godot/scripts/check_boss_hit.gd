@@ -23,7 +23,10 @@
 ##                          1.5 s); (3b) BOSS_FEAR on (boss_fear.gd): a Chained One stand-in x1.25, his next blow 1 s
 ##                          later as today (the breath), one 2.6 s after the first x1.25; every blow given with its boss's
 ##                          breath cleared, and "x k asked" held to the cap (three fifths of her whole); (4) rule 3 by the table: each boss's biggest move on that floor's test Mage takes no more than
-##                          four fifths of her Barrier and life. A boss of a floor not this one is a stand-in: a Cultist called up
+##                          four fifths of her Barrier and life, only for a boss NOT live in boss_fear.gd (BOSS_FEAR and his own LIVE switch,
+##                          read as the run began): BOSS_HIT is the table of BOSS_HIT_HARDER, a switch that is OFF (4cd577002), and a boss
+##                          live in FEAR takes his FEAR entry's numbers in its place (hero.gd _boss_own; the Fleshmancer's since 1a3f04b03),
+##                          weighed by the profile runs (`--only=bossprofile`), not here. A boss of a floor not this one is a stand-in: a Cultist called up
 ##                          and given the boss's kind (what the rule asks of a blow is its kind alone), taken out of the monsters'
 ##                          step so that nothing of the kind's own runs. One line each, BOSSHIT, and the sum.
 ##   `--only=bosshitfight`  THE TEST RUN FOR HIM: the level select's test heroes (WS_BOSSHIT_CLS, "mage warrior") against the
@@ -51,6 +54,9 @@ var n := 0
 var bad: Array = []
 var mid := 0.0
 var stands: Array = []
+## (boss_fear.gd as the run began, before the lines below turn bosses' switches off: who is live in FEAR, for rule 3)
+var fear_at_start := false
+var live_at_start := {}
 
 
 func _line(ok: bool, s: String) -> void:
@@ -148,6 +154,8 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	var was: bool = HeroS.BOSS_HIT_HARDER
+	fear_at_start = FearS.BOSS_FEAR
+	live_at_start = FearS.LIVE.duplicate()
 	await _trial("mage", 6)
 	if M.sight != null:
 		M.sight.see_all()
@@ -503,7 +511,14 @@ func _rule3() -> void:
 	var overs: Array = []
 	var all_ok := true
 	var rows: Array = []
+	# (a boss live in FEAR is left to his FEAR numbers: BOSS_HIT never reaches him, its switch on or off: hero.gd _boss_own)
+	var weighed := 0
+	var to_fear := 0
 	for kind in HeroS.BOSS_HIT:
+		if fear_at_start and bool(live_at_start.get(kind, false)) and FearS.table().has(kind):
+			to_fear += 1
+			continue
+		weighed += 1
 		var b: Array = BIGGEST[kind]
 		var f: int = b[1]
 		if not mages.has(f):
@@ -558,9 +573,10 @@ func _rule3() -> void:
 			"" if el == "phys" else "; struck as the game strikes, with its %s (her resistance %.0f%%): %.0f%%%s" % [el, float(mg[el]) * 100.0, el_share * 100.0, " ALL OF HER" if el_share >= 1.0 else ""]])
 	for r in rows:
 		print("BOSSHIT   " + r)
-	_line(all_ok, "rule 3, by the table: no boss's biggest move, landing whole on that floor's test Mage at full Barrier and life, takes all of the two, even at the top of its roll (the most: %.0f%%)" % (worst_top * 100.0))
-	_line(el_fells.is_empty(), "rule 3, as the game strikes (a boss with Flame, Frost or Lightning strikes with it, her resistance cutting it, not her armour): no biggest move takes all of a whole test Mage at the middle of its roll (the most: %.0f%%)%s" % [el_worst * 100.0, "" if el_fells.is_empty() else "; ALL OF HER: " + ", ".join(el_fells)])
-	_line(overs.is_empty(), "rule 3, by the table: none takes more than four fifths of the two at the middle of its roll (the most: %.0f%%)%s" % [worst * 100.0, "" if overs.is_empty() else "; over: " + ", ".join(overs) + " (the design reckoned 30% off for armour; the game's test Mage has less)"])
+	var said := " (weighed %d; %d left to their FEAR numbers, live in boss_fear.gd, which the profile runs weigh; BOSS_HIT is the table of BOSS_HIT_HARDER, a switch that is off)" % [weighed, to_fear]
+	_line(all_ok, "rule 3, by the table: no boss's biggest move, landing whole on that floor's test Mage at full Barrier and life, takes all of the two, even at the top of its roll (the most: %.0f%%)%s" % [worst_top * 100.0, said])
+	_line(el_fells.is_empty(), "rule 3, as the game strikes (a boss with Flame, Frost or Lightning strikes with it, her resistance cutting it, not her armour): no biggest move takes all of a whole test Mage at the middle of its roll (the most: %.0f%%)%s" % [el_worst * 100.0, ("" if el_fells.is_empty() else "; ALL OF HER: " + ", ".join(el_fells)) + said])
+	_line(overs.is_empty(), "rule 3, by the table: none takes more than four fifths of the two at the middle of its roll (the most: %.0f%%)%s" % [worst * 100.0, ("" if overs.is_empty() else "; over: " + ", ".join(overs) + " (the design reckoned 30% off for armour; the game's test Mage has less)") + said])
 
 
 func _flurry() -> void:
