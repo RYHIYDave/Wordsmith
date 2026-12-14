@@ -1228,6 +1228,11 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN: `--captaincyan=1` for its pictures)
+	if _arg("captaincyan") == "1":
+		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = true
+	elif _arg("captaincyan") == "0":
+		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = false
 	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
@@ -5633,6 +5638,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN: --only=captaincyan --captaincyan=0|1, check_captain_cyan.gd)
+	if _arg("only") == "captaincyan":
+		await preload("res://scripts/check_captain_cyan.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE ROYAL CARDS AND THE QUEST LINE OF FLOORS 16 TO 20: check_quest1620.gd)
