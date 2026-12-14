@@ -85,9 +85,9 @@ var _over: Control
 var _wipe_job := {}
 var _flourishes: Array = []
 var _inv_button := Rect2()
-## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
 ## (the line at the top as last drawn: read by the checks, check_quest_flicker.gd)
 var shown_banner := {}
+## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
 var _skip_button := Rect2()
 var _skip_what := ""
 ## (the flask's slot, game pixels: pressed, it drinks)
