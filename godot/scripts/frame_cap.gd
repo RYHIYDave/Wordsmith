@@ -33,6 +33,30 @@ static func apply(main) -> void:
 		applied = n
 
 
+## (set from the hidden page for this run only: nothing kept; the game starts next time as FRAME_CAP says)
+static var by_tap := false
+
+
+## THE HIDDEN PAGE'S FRAME CAP button (diag_page.gd): NO CAP, 60, 30, NO CAP again, for this run only, on a phone; on a computer
+## nothing. Engine.max_fps set at the tap, once.
+static func step(main) -> void:
+	if not phone(main):
+		return
+	set_for_run({0: 60, 60: 30}.get(applied, 0))
+
+
+static func set_for_run(n: int) -> void:
+	Engine.max_fps = maxi(0, n)
+	applied = maxi(0, n)
+	by_tap = true
+
+
+## The hidden page's row: "NO CAP", "CAPPED AT 60", and, set there, "(THIS RUN, TAP FRAME CAP)".
+static func said_page() -> String:
+	var s := ("CAPPED AT %d" % applied) if applied > 0 else "NO CAP"
+	return s + (" (THIS RUN, TAP FRAME CAP)" if by_tap else "")
+
+
 ## For the hidden page: "no cap" or "capped at 60".
 static func said() -> String:
 	return ("capped at %d" % applied) if applied > 0 else "no cap"

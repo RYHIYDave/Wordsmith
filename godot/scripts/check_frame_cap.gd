@@ -1,11 +1,12 @@
 ## THE FRAME CAP, ITS CHECK (frame_cap.gd): `--only=framecap --shots=<dir> [--framecap=<n>] [--android=1]`, run WITHOUT
 ## --fixed-fps. Prints the cap in force (Engine.max_fps, and what the hidden page says), the hero's walk in tiles a second by the
 ## wall clock (his thumb held right and a little down for 1.2 s, in town), and the frames a second by the wall clock over 4 s on
-## the start screen (a light scene). Then FRAMECAP.
+## the start screen (a light scene). Then the hidden page's FRAME CAP button tapped three times (NO CAP, 60, 30, NO CAP: on a
+## computer it does nothing): after each, the page's row and Engine.max_fps; pictured at "capped at 60" (p_capped_60). Then FRAMECAP.
 extends RefCounted
 
 
-func run(main, hero, _d: String) -> void:
+func run(main, hero, d: String) -> void:
 	var FC := preload("res://scripts/frame_cap.gd")
 	print("FRAMECAP Engine.max_fps %d; the hidden page: %s" % [Engine.max_fps, FC.said()])
 	await main._wait(2.0)
@@ -32,3 +33,25 @@ func run(main, hero, _d: String) -> void:
 		await main.get_tree().process_frame
 	var fps := float(Engine.get_process_frames() - f0) / (float(Time.get_ticks_usec() - t0) / 1000000.0)
 	print("FRAMECAP: the start screen at %.1f frames a second by the wall clock (Engine.max_fps %d)" % [fps, Engine.max_fps])
+	# (THE HIDDEN PAGE'S FRAME CAP button, three taps)
+	var DP := preload("res://scripts/diag_page.gd")
+	var ts = main._title.get_child(0)
+	ts.pointer = Vector2(-50, -50)
+	ts.page = "diag"
+	await main._wait(0.5)
+	var L: Dictionary = DP.layout(ts)
+	var cap: Rect2 = L["cap"]
+	var row := func() -> String:
+		for part in DP.parts(main):
+			for r in part:
+				if str(r[0]) == "FRAME CAP":
+					return str(r[1])
+		return ""
+	print("FRAMECAP the button %s game px (BACK %s); before a tap: '%s', Engine.max_fps %d" % [cap, (L["back"] as Rect2).size, row.call(), Engine.max_fps])
+	for i in 3:
+		ts.press_at(cap.get_center())
+		await main._wait(0.4)
+		print("FRAMECAP tap %d: '%s', Engine.max_fps %d" % [i + 1, row.call(), Engine.max_fps])
+		if i == 0 and d != "":
+			await main._snap("%s/p_capped_60.png" % d)
+	print("FRAMECAP: done")

@@ -207,7 +207,7 @@ static func parts(main) -> Array:
 	var vs: int = DisplayServer.window_get_vsync_mode()
 	var vname: String = {DisplayServer.VSYNC_DISABLED: "OFF", DisplayServer.VSYNC_ENABLED: "ON", DisplayServer.VSYNC_ADAPTIVE: "ADAPTIVE", DisplayServer.VSYNC_MAILBOX: "MAILBOX"}.get(vs, NOT_TOLD)
 	scr.append(["REFRESH, V-SYNC", "%s, %s" % [("%.0f HZ" % hz) if hz > 0.0 and not is_nan(hz) else NOT_TOLD, vname]])
-	scr.append(["FRAME CAP", preload("res://scripts/frame_cap.gd").said().to_upper()])
+	scr.append(["FRAME CAP", preload("res://scripts/frame_cap.gd").said_page()])
 	var sa: Rect2i = DisplayServer.get_display_safe_area()
 	if sa.size.x > 0 and sa.size.y > 0:
 		scr.append(["SAFE MARGINS", "L %d  T %d  R %d  B %d PX" % [sa.position.x, sa.position.y, ss.x - sa.end.x, ss.y - sa.end.y]])
@@ -293,9 +293,12 @@ static func layout(ts) -> Dictionary:
 	var copy := Rect2(l0 + Ws - 12.0 - (PF.width("COPY") + 24.0), foot, PF.width("COPY") + 24.0, bh)
 	var tw := PF.width("TEST ONE-BYTE PICTURES") + 24.0
 	var test := Rect2(floorf(l0 + (Ws - 12.0 - tw) / 2.0), foot, tw, bh)
+	# (THE FRAME CAP stepped for this run, frame_cap.gd step: its button half way between TEST and COPY)
+	var fw := PF.width("FRAME CAP") + 24.0
+	var cap := Rect2(floorf((test.end.x + copy.position.x - fw) / 2.0), foot, fw, bh)
 	var top := 6.0 + float(S["t"])
 	var cw: float = floorf((Ws - 12.0 - 8.0) / 2.0)
-	return {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "bh": bh}
+	return {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "cap": cap, "bh": bh}
 
 
 static func draw(ts, ci: CanvasItem) -> void:
@@ -343,6 +346,7 @@ static func draw(ts, ci: CanvasItem) -> void:
 	ts._button(ci, L["back"], "BACK")
 	ts._button(ci, L["test"], "TESTING..." if busy else "TEST ONE-BYTE PICTURES", {"disabled": busy})
 	ts._button(ci, L["copy"], "COPY")
+	ts._button(ci, L["cap"], "FRAME CAP")
 
 
 ## A press on the page (game pixels).
@@ -354,6 +358,9 @@ static func press(ts, p: Vector2) -> void:
 	elif (L["test"] as Rect2).has_point(p) and not busy:
 		ts._click()
 		one_byte_test(ts)
+	elif (L["cap"] as Rect2).has_point(p):
+		ts._click()
+		preload("res://scripts/frame_cap.gd").step(ts.main)
 	elif (L["copy"] as Rect2).has_point(p):
 		ts._click()
 		DisplayServer.clipboard_set(text(ts.main))
