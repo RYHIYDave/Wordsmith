@@ -71,8 +71,8 @@ func target() -> int:
 func warp() -> void:
 	if _warping or not here():
 		return
-	# (QUEST PIECES NOT LEFT BEHIND: not home while a quest piece lies on the floor: quest_guard.gd; one still carried by a foe does
-	# not hold the waypoint home, fix/waypoint9)
+	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd: the waypoint home is never held by a quest piece, lying or carried, his word of
+	# 13 Dec 2026 (WAYHOME_OPEN); the ways on hold, and back down the piece is laid again)
 	if not in_town and main.get("quest_guard") != null and main.quest_guard.refuse(true):
 		return
 	_warping = true
