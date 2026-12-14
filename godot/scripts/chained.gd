@@ -199,6 +199,10 @@ func step(m, dt: float, hero) -> void:
 	# off the game's thread; his break itself is 2.3 s more)
 	if form < 2 and _next_task < 0 and m.life / m.max_life < float(BREAK_AT[form]) + READ_MARGIN:
 		_make_next(m, "chained1" if form == 0 else "chained2")
+	# (its file read by the worker, its sheets asked for from here, off the game's thread by Godot's loader, and taken in as they
+	# come: a sheet loaded by the worker itself was held by the loader for good, the floor left or not)
+	elif _next_task >= 0 and not _next.is_empty():
+		_read_next(_next[0])
 	# (put to sleep in the middle of a move, as the hero fell, and woken again: the move is broken off)
 	if act != null and m.state != "act":
 		_break_off(m, hero)
@@ -604,6 +608,8 @@ static func _let_later(task: int, made: Array) -> void:
 			WorkerThreadPool.wait_for_task_completion(task)
 			made.clear()
 			tree.process_frame.disconnect(holder["f"])
+			# (the lambda and its holder hold each other: let go of both)
+			holder.clear()
 	tree.process_frame.connect(holder["f"])
 
 
@@ -697,6 +703,11 @@ func _become(m, figure: String) -> void:
 		_next_task = -1
 		var made = _next[0] if not _next.is_empty() else null
 		if made != null and made.name == figure and not mgr._figures.has(figure):
+			# (what of its sheets has not come in is taken now: frame() would wait for each anyway)
+			made.fetch()
+			made.collect()
+			# (from now an ordinary figure, as load_floor makes one: not let go of when he is far, monsters.gd)
+			made.deferred = false
 			mgr._figures[figure] = made
 		_next = []
 	if not mgr._figures.has(figure):
@@ -724,11 +735,27 @@ func _make_next(m, figure: String) -> void:
 	_next_task = WorkerThreadPool.add_task(_maker(_next, dir, figure, info))
 
 
+## His next form's sheets asked for of Godot's loader READ_AT_ONCE at a time, those come in taken: all 36 asked for at once held
+## one frame 617 ms as they came in together.
+const READ_AT_ONCE := 2
+
+
+func _read_next(nf) -> void:
+	nf.collect()
+	for n in nf._paths.size():
+		if nf._asked.size() >= READ_AT_ONCE:
+			return
+		if nf.sheets[n] != null or nf._asked.has(n):
+			continue
+		if ResourceLoader.load_threaded_request(nf._paths[n], "Texture2D") == OK:
+			nf._asked[n] = true
+
+
 ## (the task's work, made where there is no `self` to hold: it holds only `into`, where it puts the figure it makes)
 static func _maker(into: Array, dir: String, figure: String, info: Dictionary) -> Callable:
 	return func() -> void:
 		var t0 := Time.get_ticks_usec()
-		into.append(BakedFigure.new(dir, figure, info))
+		into.append(BakedFigure.new(dir, figure, info, true))
 		made_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
