@@ -3,9 +3,8 @@
 ## touch that lands outside every button drawn is given to the nearest small button whose touch area, grown toward 44 points
 ## each way about its middle, holds the place it landed. A touch inside a button drawn is that button's, always: so no touch that
 ## pressed one button before presses another now, and a grown area never reaches into a neighbour's drawn body. NOT GROWN: the
-## pause panel's "End run" (it ends the hero's run) and a piece's DROP (it drops at once); in play only the pause button and the
-## INVENTORY button (the thumbs' stick and attack areas are left as they are: the flask, the attack plates and LEVEL UP sit
-## in them). With a finger only (touch.gd); a mouse, keys and a controller are untouched.
+## pause panel's "End run" (it ends the hero's run) and a piece's DROP (it drops at once); in play only the pause button (the thumbs' stick and attack areas are left as they are: INVENTORY, the flask, the attack
+## plates and LEVEL UP sit in them). Nor what a finger drags (NO_GROW). A grown touch keeps its offset for its whole life (touch.gd). With a finger only (touch.gd); a mouse, keys and a controller are untouched.
 ## ONE SWITCH: TOUCH_GROW, on (it draws nothing); `--touchgrow=0` (or `1`) for a run. Checked by `--only=touchtargets`
 ## (check_touch_targets.gd).
 extends RefCounted
@@ -15,6 +14,8 @@ static var TOUCH_GROW := true
 const POINTS := 44.0
 ## (never grown: what cannot be taken back)
 const NEVER := ["quit", "gb_drop", "drop", "runebag", "cell"]
+## (never grown either: what a finger drags, a piece, a word on a shelf or in a hollow, a rune: if in doubt, not)
+const NO_GROW := ["bag", "worn", "buy", "buyback", "st_take", "ws_cell", "ws_buy", "lx_word", "gate_put", "gate_take", "altar_put", "altar_take", "ws_hollow", "cd_hand"]
 ## (a small button's least margin all round, game pixels: so that a touch just beside a wide one, in a gap, is the nearest's)
 const MIN_PAD := 3.0
 
@@ -69,23 +70,24 @@ static func targets(main) -> Array:
 		return out
 	var inv = main._inv
 	if inv != null and inv.visible:
-		var at: Vector2 = inv.global_position
+		# (the gear screen lays its parts out in its panel's own place and swaps the screen's halves round to it, inventory.gd
+		# _to_panel: each part put back where it is drawn, _to_screen)
 		for h in inv._hits:
-			_named(out, Rect2((h[0] as Rect2).position + at, (h[0] as Rect2).size), str(h[1]))
+			_named(out, _inv_rect(inv, h[0]), str(h[1]))
 		for tb in inv._tabs:
-			_named(out, Rect2((tb["r"] as Rect2).position + at, (tb["r"] as Rect2).size), "tab:" + str(tb["page"]))
+			_named(out, _inv_rect(inv, tb["r"]), "tab:" + str(tb["page"]))
 		for c in inv._cells:
-			_named(out, Rect2((c["r"] as Rect2).position + at, (c["r"] as Rect2).size), "cell")
+			_named(out, _inv_rect(inv, c["r"]), "cell")
 		# (the rune bag over the game's half: all of it the bag's own, never a touch given to a button near it)
 		if str(inv.get("_rb_on")) != "" and inv.get("_rb") != null:
-			_named(out, Rect2((inv._rb.rect as Rect2).position + at, (inv._rb.rect as Rect2).size), "runebag")
+			_named(out, _inv_rect(inv, inv._rb.rect), "runebag")
 		if inv._page == "talents":
 			for b in inv._tal_buttons:
-				_named(out, Rect2((b[0] as Rect2).position + at, (b[0] as Rect2).size), "tal:" + str(b[1]))
+				_named(out, _inv_rect(inv, b[0]), "tal:" + str(b[1]))
 			if inv._tal != null:
 				for nd in inv._tal.lay.get("nodes", []):
 					var r: Rect2 = nd["r"]
-					_named(out, Rect2(r.position * inv.K + at, r.size * inv.K), "stone:" + str(nd["def"]["id"]))
+					_named(out, _inv_rect(inv, Rect2(r.position * inv.K, r.size * inv.K)), "stone:" + str(nd["def"]["id"]))
 		return out
 	var mini = main._mini
 	if mini != null and mini.open in ["pause", "death"] and not bool(mini.get("audio")):
@@ -96,9 +98,6 @@ static func targets(main) -> Array:
 	if mini != null and mini.open == "":
 		var W := floorf(mini.size.x / 2.0)
 		_named(out, Rect2((Vector2(W - 14 - 4, mini.MH + 7)) * 2.0 + mini.global_position, Vector2(14, 12) * 2.0), "pause")
-		var hud = main._hud
-		if hud != null:
-			_named(out, Rect2(hud._inv_button.position * 2.0 + hud.global_position, hud._inv_button.size * 2.0), "inventory")
 	return out
 
 
@@ -127,7 +126,7 @@ static func snap(main, pos: Vector2, list: Array = []) -> Vector2:
 	var best = null
 	var bd := INF
 	for t in T:
-		if str(t[1]) in NEVER:
+		if str(t[1]) in NEVER or str(t[1]) in NO_GROW:
 			continue
 		var r: Rect2 = t[0]
 		var gx: float = maxf(0.0, (need - r.size.x) / 2.0)
@@ -149,6 +148,6 @@ static func snap(main, pos: Vector2, list: Array = []) -> Vector2:
 	return Vector2(clampf(pos.x, b.position.x + 1.0, b.end.x - 1.0), clampf(pos.y, b.position.y + 1.0, b.end.y - 1.0))
 
 
-## In play: whether a touch at `pos` (picture pixels) is a press of the pause or INVENTORY button by its grown area.
-static func claims_in_play(main, pos: Vector2) -> bool:
-	return on(main) and snap(main, pos) != pos
+## A part of the gear screen (its panel's own place) where it is drawn on the view, picture pixels.
+static func _inv_rect(inv, r: Rect2) -> Rect2:
+	return Rect2(inv._to_screen(r.position) + inv.global_position, r.size)

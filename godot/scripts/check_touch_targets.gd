@@ -147,4 +147,156 @@ func run(main, hero, dir: String) -> void:
 	ts.open_cards()
 	await _frames(4)
 	await _screen("class cards")
+	M._title_down()
+	M.get_tree().paused = false
+	await _frames(4)
+	await _trembles()
 	print("TOUCHGROW: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+# --- A FINGER THAT TREMBLES: pressed, moved 1 and 2 picture pixels, lifted, through touch.gd as a finger is ---
+
+func _finger(p: Vector2, moves: Array) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 7
+	e.pressed = true
+	e.position = p
+	M._touch._input(e)
+	await _frames(2)
+	var last := p
+	for m in moves:
+		var d := InputEventScreenDrag.new()
+		d.index = 7
+		d.position = p + m
+		d.relative = p + m - last
+		last = p + m
+		M._touch._input(d)
+		await _frames(2)
+	var u := InputEventScreenTouch.new()
+	u.index = 7
+	u.pressed = false
+	u.position = last
+	M._touch._input(u)
+	await _frames(3)
+
+
+func _rect_of(name: String) -> Rect2:
+	for t in TG.targets(M):
+		if str(t[1]) == name:
+			return t[0]
+	return Rect2()
+
+
+## A point outside the button, inside its grown area, nearer it than any other: along a free side.
+func _grown_point(r: Rect2) -> Vector2:
+	var T: Array = TG.targets(M)
+	for c in [Vector2(r.get_center().x, r.position.y - 4.0), Vector2(r.get_center().x, r.end.y + 4.0), Vector2(r.position.x - 4.0, r.get_center().y), Vector2(r.end.x + 4.0, r.get_center().y)]:
+		if _hit(T, c) >= 0:
+			continue
+		var to := _hit(T, TG.snap(M, c, T))
+		if to >= 0 and (T[to][0] as Rect2) == r:
+			return c
+	return Vector2(-1, -1)
+
+
+func _trembles() -> void:
+	var tremble := [Vector2(1, 0), Vector2(2, 1)]
+	M.go_to("floor1", "start")
+	await M._wait(2.0)
+	var mini = M._mini
+	var inv = M._inv
+	# THE PAUSE PANEL'S TOP ROW (TRY: SWIPE+HOLD), from its grown margin and from inside it
+	mini.show_panel("pause")
+	await _frames(4)
+	var row := _rect_of("swipehold")
+	var gp := _grown_point(row)
+	var SH = load("res://scripts/swipe_hold.gd")
+	var was: bool = SH.on
+	await _finger(gp, tremble)
+	var by_grown: bool = SH.on != was
+	was = SH.on
+	await _finger(row.get_center(), tremble)
+	var by_inside: bool = SH.on != was
+	_line(gp.x >= 0.0 and by_grown and by_inside and mini.open == "pause", "a trembling finger on the pause panel's top row: from its grown margin %s it presses it (%s), as from inside (%s); the panel still up" % [gp, by_grown, by_inside])
+	mini.show_panel("")
+	await _frames(4)
+	# A TALENT STONE
+	M.loot.level = 20
+	inv.toggle()
+	inv._page = "talents"
+	inv.queue_redraw()
+	await M._wait(0.4)
+	var stone := Rect2()
+	var sid := ""
+	for t in TG.targets(M):
+		if str(t[1]).begins_with("stone:") and _grown_point(t[0]).x >= 0.0:
+			stone = t[0]
+			sid = str(t[1]).trim_prefix("stone:")
+			break
+	inv._tal.sel = ""
+	await _finger(_grown_point(stone), tremble)
+	var s1: String = inv._tal.sel
+	inv._tal.sel = ""
+	await _finger(stone.get_center(), tremble)
+	var s2: String = inv._tal.sel
+	_line(sid != "" and s1 == sid and s2 == sid and inv._drag.is_empty(), "a trembling finger by a talent stone (%s): from its grown margin it picks it ('%s'), as from inside ('%s'); nothing dragged" % [sid, s1, s2])
+	inv._page = "gear"
+	inv.queue_redraw()
+	await M._wait(0.3)
+	# A PIECE HE WEARS AND ONE IN THE BAG: never grown; a tap inside picks it, a true drag still drags
+	var worn := _rect_of("worn")
+	var gear0: String = JSON.stringify(M.loot.gear)
+	var bag0: String = JSON.stringify(M.loot.bag)
+	inv._picked = {}
+	var outside := Vector2(worn.position.x - 3.0, worn.get_center().y)
+	var o_hit: int = _hit(TG.targets(M), TG.snap(M, outside, []))
+	await _finger(outside, tremble)
+	var picked_out: bool = not inv._picked.is_empty()
+	_line(not picked_out and inv._piece_drag.is_empty() and JSON.stringify(M.loot.gear) == gear0, "a trembling finger 3 px beside a worn piece: not grown, nothing picked or dragged, his gear as it was (the touch lands on %s)" % (str(TG.targets(M)[o_hit][1]) if o_hit >= 0 else "nothing"))
+	await _finger(worn.get_center(), tremble)
+	var picked_in: bool = not inv._picked.is_empty()
+	_line(picked_in and inv._piece_drag.is_empty() and JSON.stringify(M.loot.gear) == gear0 and JSON.stringify(M.loot.bag) == bag0, "a trembling finger on a worn piece: picked (%s), not dragged, his gear and bag as they were" % picked_in)
+	inv._picked = {}
+	await _frames(3)
+	# (a true drag begun inside it: the piece carried while the finger moves)
+	var e := InputEventScreenTouch.new()
+	e.index = 8
+	e.pressed = true
+	e.position = worn.get_center()
+	M._touch._input(e)
+	await _frames(2)
+	var moving := false
+	for i in 8:
+		var d := InputEventScreenDrag.new()
+		d.index = 8
+		d.position = worn.get_center() + Vector2(0, 6.0 * (i + 1))
+		d.relative = Vector2(0, 6)
+		M._touch._input(d)
+		await _frames(2)
+		moving = moving or bool(inv._piece_drag.get("moving", false)) or not inv._drag.is_empty()
+	var u := InputEventScreenTouch.new()
+	u.index = 8
+	u.pressed = false
+	u.position = worn.get_center() + Vector2(0, 48)
+	M._touch._input(u)
+	await _frames(3)
+	_line(moving, "a true drag begun on a worn piece still drags it (%s)" % moving)
+	inv._picked = {}
+	inv.toggle()
+	await _frames(4)
+	# THE MELD TAB
+	M.go_to("town", "start")
+	await M._wait(2.0)
+	M.loot.meld = "open"
+	inv.open_wordsmith()
+	await M._wait(0.4)
+	var tab := _rect_of("ws_tab")
+	var tg := _grown_point(tab)
+	var w0: String = inv.wsmith
+	await _finger(tg, tremble)
+	var w1: String = inv.wsmith
+	await _finger(tab.get_center(), tremble)
+	var w2: String = inv.wsmith
+	_line(tg.x >= 0.0 and w1 != w0 and w2 != w1, "a trembling finger by the MELD tab: from its grown margin %s it turns the page (%s to %s), as from inside (back to %s)" % [tg, w0, w1, w2])
+	inv.toggle()
+	await _frames(4)

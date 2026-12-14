@@ -194,7 +194,9 @@ func _input(e: InputEvent) -> void:
 			var at: Vector2 = TouchGrow.snap(main, e.position)
 			if _is_ui(p) or at != e.position:
 				_ui[e.index] = at
-				_grown[e.index] = at
+				# (the offset the touch was given, kept for its whole life: its moves and its letting go are moved by it too, so
+				# the pretend mouse moves as the finger does and never jumps out of the button: a tremble stays a tremble)
+				_grown[e.index] = at - e.position
 				_mouse(at, true)
 				# (in play, a press of a button is a click: it is let go at once, so that it is no blow as well)
 				if _playing():
@@ -208,7 +210,7 @@ func _input(e: InputEvent) -> void:
 		else:
 			if _ui.has(e.index):
 				if _ui[e.index] != null:
-					_mouse(_grown.get(e.index, e.position), false)
+					_mouse(e.position + _grown.get(e.index, Vector2.ZERO), false)
 				_ui.erase(e.index)
 				_grown.erase(e.index)
 				get_viewport().set_input_as_handled()
@@ -217,11 +219,11 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
 		if _ui.has(e.index):
-			# (a finger that moves on is where it is, not where its touch was given)
-			_grown.erase(e.index)
+			# (moved by the offset its touch was given: touch_grow.gd)
+			var q: Vector2 = e.position + _grown.get(e.index, Vector2.ZERO)
 			if _ui[e.index] != null:
-				_ui[e.index] = e.position
-				_motion(e.position)
+				_ui[e.index] = q
+				_motion(q)
 			get_viewport().set_input_as_handled()
 			return
 		_move(e.index, e.position / 2.0)
@@ -229,7 +231,7 @@ func _input(e: InputEvent) -> void:
 
 
 var _forwarding := false
-## (TOUCH_GROW: where each finger's press was given, while it is down and has not moved on)
+## (TOUCH_GROW: for each finger down, the offset its press was given by, kept till it is lifted)
 var _grown := {}
 
 
