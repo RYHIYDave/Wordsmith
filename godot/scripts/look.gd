@@ -1263,79 +1263,19 @@ void fragment() {
 func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	if _format == 2:
 		return _lighting2(root, hero, hero_pool)
-	var dk: Dictionary = data.get("dark", {"a": 0.0, "rgb": [0, 0, 0]})
-	var a: float = dk["a"]
-	if a <= 0.0:
+	var D := dark1()
+	if D.is_empty():
 		return null
-	var rgb: Array = dk["rgb"]
-	var col := Color(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
-	# (every light there is: the look's own, and those the burning pictures carry where they stand)
-	var holes: Array = []
-	var glows: Array = []
-	var fires: Array = []  # (the holes of every light but the look's own: its fires, for the night's grade)
-	for l in data.get("lights", []):
-		if l.get("of", "") == "ring":
-			continue
-		(holes if l["type"] == "hole" else glows).append([Vector2(l["x"], l["y"]), float(l["r"]), float(l["a"]), l.get("color")])
-		if l["type"] == "hole" and not str(l.get("of", "")) in ["look", "moon"]:
-			fires.append(holes[-1])
-	var carried: Dictionary = data.get("pic_lights", {})
-	for it in data["items"]:
-		var f: Array = it["frames"]
-		if f.is_empty() or not carried.has(f[0]):
-			continue
-		for pl in carried[f[0]]:
-			var at := Vector2(float(it["x"]) + float(pl[0]), float(it["y"]) + float(pl[1]))
-			holes.append([at, float(pl[2]) * 2.0, float(pl[3]), null])
-			glows.append([at, float(pl[2]), float(pl[3]), pl[4]])
-			fires.append(holes[-1])
-	# (the dark's picture: over the whole place and a margin, a quarter of a game pixel to its pixel)
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for it in data["items"]:
-		var p := Vector2(it["x"], it["y"])
-		lo = lo.min(p)
-		hi = hi.max(p)
-	lo -= Vector2(400, 600)
-	hi += Vector2(400, 300)
-	var w := int(ceil((hi.x - lo.x) / DARK_GRAIN))
-	var h := int(ceil((hi.y - lo.y) / DARK_GRAIN))
-	var alpha := PackedFloat32Array()
-	alpha.resize(w * h)
-	alpha.fill(1.0)
-	if f2_sky and is_floor2():
-		_veil_to_cover(alpha, lo, w, h)
-	# (F2_KEEP: the dark as it would be over the main building whole: all of it, but for the lights inside it)
-	var whole := PackedFloat32Array()
-	if not _keep_nodes.is_empty():
-		whole.resize(w * h)
-		whole.fill(1.0)
-		for hole in holes:
-			if not _keep_light(hole[0]):
-				_cut_hole(whole, hole, lo, w, h)
-	for hole in holes:
-		var c: Vector2 = (hole[0] - lo) / DARK_GRAIN
-		var rx: float = hole[1] / DARK_GRAIN
-		var ry: float = hole[1] * 0.62 / DARK_GRAIN
-		var strength: float = clampf(hole[2], 0.0, 1.0)
-		for y in range(maxi(0, floori(c.y - ry)), mini(h, ceili(c.y + ry) + 1)):
-			for x in range(maxi(0, floori(c.x - rx)), mini(w, ceili(c.x + rx) + 1)):
-				var dx := (x - c.x) / rx
-				var dy := (y - c.y) / ry
-				var k := sqrt(dx * dx + dy * dy)
-				if k >= 1.0:
-					continue
-				alpha[y * w + x] *= 1.0 - strength * (1.0 - smoothstep(0.3, 1.0, k))
-	var bytes := PackedByteArray()
-	bytes.resize(w * h * 4)
-	var r8 := int(col.r * 255.0)
-	var g8 := int(col.g * 255.0)
-	var b8 := int(col.b * 255.0)
-	for i in w * h:
-		bytes[i * 4] = r8
-		bytes[i * 4 + 1] = g8
-		bytes[i * 4 + 2] = b8
-		bytes[i * 4 + 3] = int(clampf(alpha[i], 0.0, 1.0) * 255.0)
+	var a: float = D["a"]
+	var col: Color = D["col"]
+	var glows: Array = D["glows"]
+	var fires: Array = D["fires"]
+	var lo: Vector2 = D["lo"]
+	var w: int = D["w"]
+	var h: int = D["h"]
+	var alpha: PackedFloat32Array = D["alpha"]
+	var whole: PackedFloat32Array = D["whole"]
+	var bytes: PackedByteArray = D["bytes"]
 	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes)
 	_dark_img = img
 	_dark_lo = lo
@@ -1386,17 +1326,180 @@ func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	return null
 
 
+## THE DARK'S PICTURE, worked out (`lighting`'s own, kept apart so that check_dark_fast.gd can hold it beside the old one):
+## {a, col, holes, glows, fires, lo, w, h, alpha, whole, bytes}; {} where the place is not dark.
+func dark1() -> Dictionary:
+	var dk: Dictionary = data.get("dark", {"a": 0.0, "rgb": [0, 0, 0]})
+	var a: float = dk["a"]
+	if a <= 0.0:
+		return {}
+	var rgb: Array = dk["rgb"]
+	var col := Color(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
+	# (every light there is: the look's own, and those the burning pictures carry where they stand)
+	var holes: Array = []
+	var glows: Array = []
+	var fires: Array = []  # (the holes of every light but the look's own: its fires, for the night's grade)
+	for l in data.get("lights", []):
+		if l.get("of", "") == "ring":
+			continue
+		(holes if l["type"] == "hole" else glows).append([Vector2(l["x"], l["y"]), float(l["r"]), float(l["a"]), l.get("color")])
+		if l["type"] == "hole" and not str(l.get("of", "")) in ["look", "moon"]:
+			fires.append(holes[-1])
+	var carried: Dictionary = data.get("pic_lights", {})
+	for it in data["items"]:
+		var f: Array = it["frames"]
+		if f.is_empty() or not carried.has(f[0]):
+			continue
+		for pl in carried[f[0]]:
+			var at := Vector2(float(it["x"]) + float(pl[0]), float(it["y"]) + float(pl[1]))
+			holes.append([at, float(pl[2]) * 2.0, float(pl[3]), null])
+			glows.append([at, float(pl[2]), float(pl[3]), pl[4]])
+			fires.append(holes[-1])
+	# (the dark's picture: over the whole place and a margin, a quarter of a game pixel to its pixel)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for it in data["items"]:
+		var p := Vector2(it["x"], it["y"])
+		lo = lo.min(p)
+		hi = hi.max(p)
+	lo -= Vector2(400, 600)
+	hi += Vector2(400, 300)
+	var w := int(ceil((hi.x - lo.x) / DARK_GRAIN))
+	var h := int(ceil((hi.y - lo.y) / DARK_GRAIN))
+	var alpha := PackedFloat32Array()
+	alpha.resize(w * h)
+	alpha.fill(1.0)
+	if f2_sky and is_floor2():
+		_veil_to_cover(alpha, lo, w, h)
+	# (F2_KEEP: the dark as it would be over the main building whole: all of it, but for the lights inside it)
+	var whole := PackedFloat32Array()
+	if not _keep_nodes.is_empty():
+		whole.resize(w * h)
+		whole.fill(1.0)
+		for hole in holes:
+			if not _keep_light(hole[0]):
+				_cut_hole(whole, hole, lo, w, h)
+	var boxes: Array = []
+	for hole in holes:
+		var c: Vector2 = (hole[0] - lo) / DARK_GRAIN
+		var rx: float = hole[1] / DARK_GRAIN
+		var ry: float = hole[1] * 0.62 / DARK_GRAIN
+		var strength: float = clampf(hole[2], 0.0, 1.0)
+		_cut1(alpha, boxes, c.x, c.y, rx, ry, strength, w, h)
+	var r8 := int(col.r * 255.0)
+	var g8 := int(col.g * 255.0)
+	var b8 := int(col.b * 255.0)
+	var bytes: PackedByteArray
+	if f2_sky and is_floor2():
+		# (floor 2's veil laid to its cover touches every dot: each written, as it always was)
+		bytes = PackedByteArray()
+		bytes.resize(w * h * 4)
+		for i in w * h:
+			bytes[i * 4] = r8
+			bytes[i * 4 + 1] = g8
+			bytes[i * 4 + 2] = b8
+			bytes[i * 4 + 3] = int(clampf(alpha[i], 0.0, 1.0) * 255.0)
+	else:
+		# (DARK FAST: every dot the dark's colour at the alpha 1.0 gives; then only the dots a hole's box covers written from
+		# their alpha, the only ones it can have changed: the same bytes, written in far fewer steps)
+		bytes = _fill4(r8, g8, b8, int(clampf(1.0, 0.0, 1.0) * 255.0), w * h)
+		_span_bytes(bytes, alpha, w, boxes, 1.0)
+	return {"a": a, "col": col, "holes": holes, "glows": glows, "fires": fires, "lo": lo, "w": w, "h": h, "alpha": alpha, "whole": whole, "bytes": bytes}
+
+
+## (DARK FAST) One light's hole cut in `alpha` as `lighting` always cut it (the same sums in the same order, so the same floats): but
+## each row's own part worked out once, and on each row only the dots that can be inside the hole's ellipse visited (the hole's
+## ellipse is |x - cx| < rx * sqrt(1 - dy²): a dot or two more each side is looked at, and each still asked k < 1 as before). The
+## rows' spans (y, x0, x1) kept in `spans` for the bytes after.
+static func _cut1(alpha: PackedFloat32Array, spans: Array, cx: float, cy: float, rx: float, ry: float, strength: float, w: int, h: int) -> void:
+	var x_lo := maxi(0, floori(cx - rx))
+	var x_hi := mini(w, ceili(cx + rx) + 1)
+	for y in range(maxi(0, floori(cy - ry)), mini(h, ceili(cy + ry) + 1)):
+		var dy := (y - cy) / ry
+		var dy2 := dy * dy
+		if dy2 > 1.0:
+			# (no dot of this row is inside: k is at least |dy|; the old loop wrote none of them)
+			continue
+		var half := rx * sqrt(1.0 - dy2)
+		var x0 := maxi(x_lo, floori(cx - half) - 1)
+		var x1 := mini(x_hi, ceili(cx + half) + 2)
+		var row := y * w
+		for x in range(x0, x1):
+			var dx := (x - cx) / rx
+			var k := sqrt(dx * dx + dy2)
+			if k >= 1.0:
+				continue
+			alpha[row + x] *= 1.0 - strength * (1.0 - smoothstep(0.3, 1.0, k))
+		spans.append([y, x0, x1])
+
+
+## (DARK FAST) The same for a look of format 2's holes (its pool: solid to half way out, 0.7 there, none at its edge).
+static func _cut2(alpha: PackedFloat32Array, spans: Array, cx: float, cy: float, rx: float, ry: float, strength: float, w: int, h: int) -> void:
+	var x_lo := maxi(0, floori(cx - rx))
+	var x_hi := mini(w, ceili(cx + rx) + 1)
+	for y in range(maxi(0, floori(cy - ry)), mini(h, ceili(cy + ry) + 1)):
+		var dy := (y - cy) / ry
+		var dy2 := dy * dy
+		if dy2 > 1.0:
+			continue
+		var half := rx * sqrt(1.0 - dy2)
+		var x0 := maxi(x_lo, floori(cx - half) - 1)
+		var x1 := mini(x_hi, ceili(cx + half) + 2)
+		var row := y * w
+		for x in range(x0, x1):
+			var dx := (x - cx) / rx
+			var k := sqrt(dx * dx + dy2)
+			if k >= 1.0:
+				continue
+			var pool := 1.0 - 0.6 * k if k < 0.5 else 1.4 * (1.0 - k)
+			alpha[row + x] *= 1.0 - strength * clampf(pool, 0.0, 1.0)
+		spans.append([y, x0, x1])
+
+
+## (DARK FAST) The alpha bytes of the dots of each span (y, x0, x1), from `alpha` times `a`, as the whole loop wrote them:
+## int(clampf(a * alpha[i], 0, 1) * 255). Every dot a hole changed lies in one of its spans.
+static func _span_bytes(bytes: PackedByteArray, alpha: PackedFloat32Array, w: int, spans: Array, a: float) -> void:
+	for sp in spans:
+		var row: int = int(sp[0]) * w
+		for x in range(int(sp[1]), int(sp[2])):
+			var i := row + x
+			bytes[i * 4 + 3] = int(clampf(a * alpha[i], 0.0, 1.0) * 255.0)
+
+
+## (DARK FAST) `n` dots of the colour (r, g, b, a8), four bytes each: the pattern doubled till it is long enough.
+static func _fill4(r8: int, g8: int, b8: int, a8: int, n: int) -> PackedByteArray:
+	var out := PackedByteArray([r8, g8, b8, a8])
+	if n <= 0:
+		return PackedByteArray()
+	while out.size() < n * 4:
+		out.append_array(out)
+	out.resize(n * 4)
+	return out
+
+
+
 ## (NIGHT) The moon's blue `tint` multiplied over the place under its dark (what is black stays black), each fire's hole cut in it
 ## as its light is in the dark: the dark's grain, from `lo`, `w` by `h`.
 func _night_grade(root: Node2D, tint: Color, fires: Array, lo: Vector2, w: int, h: int, hero_pool: float) -> void:
+	var bytes := grade_bytes(tint, fires, lo, w, h)
+	var s := Sprite2D.new()
+	s.texture = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes))
+	_night_grade_node(root, s, lo, w, h, hero_pool)
+
+
+## (NIGHT) The grade's picture, worked out (kept apart for check_dark_fast.gd): the moon's `tint` where no fire burns, each fire's
+## hole cut toward white.
+func grade_bytes(tint: Color, fires: Array, lo: Vector2, w: int, h: int) -> PackedByteArray:
 	var k := PackedFloat32Array()
 	k.resize(w * h)
 	k.fill(1.0)
+	var boxes: Array = []
 	for hole in fires:
 		var c: Vector2 = (hole[0] - lo) / DARK_GRAIN
 		var rx: float = hole[1] / DARK_GRAIN
 		var ry: float = hole[1] * 0.62 / DARK_GRAIN
 		var strength: float = clampf(hole[2], 0.0, 1.0)
+		boxes.append([maxi(0, floori(c.x - rx)), maxi(0, floori(c.y - ry)), mini(w, ceili(c.x + rx) + 1), mini(h, ceili(c.y + ry) + 1)])
 		for y in range(maxi(0, floori(c.y - ry)), mini(h, ceili(c.y + ry) + 1)):
 			for x in range(maxi(0, floori(c.x - rx)), mini(w, ceili(c.x + rx) + 1)):
 				var dx := (x - c.x) / rx
@@ -1405,16 +1508,23 @@ func _night_grade(root: Node2D, tint: Color, fires: Array, lo: Vector2, w: int, 
 				if d >= 1.0:
 					continue
 				k[y * w + x] *= 1.0 - strength * (1.0 - smoothstep(0.3, 1.0, d))
-	var bytes := PackedByteArray()
-	bytes.resize(w * h * 4)
-	for i in w * h:
-		var c := Color(1, 1, 1).lerp(tint, clampf(k[i], 0.0, 1.0))
-		bytes[i * 4] = int(c.r * 255.0)
-		bytes[i * 4 + 1] = int(c.g * 255.0)
-		bytes[i * 4 + 2] = int(c.b * 255.0)
-		bytes[i * 4 + 3] = 255
-	var s := Sprite2D.new()
-	s.texture = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes))
+	# (DARK FAST: every dot the colour k 1.0 gives; then only the dots a fire's box covers written from their k)
+	var one := PackedFloat32Array([1.0])
+	var c1 := Color(1, 1, 1).lerp(tint, clampf(one[0], 0.0, 1.0))
+	var bytes := _fill4(int(c1.r * 255.0), int(c1.g * 255.0), int(c1.b * 255.0), 255, w * h)
+	for box in boxes:
+		for y in range(int(box[1]), int(box[3])):
+			var row := y * w
+			for x in range(int(box[0]), int(box[2])):
+				var i := row + x
+				var c := Color(1, 1, 1).lerp(tint, clampf(k[i], 0.0, 1.0))
+				bytes[i * 4] = int(c.r * 255.0)
+				bytes[i * 4 + 1] = int(c.g * 255.0)
+				bytes[i * 4 + 2] = int(c.b * 255.0)
+	return bytes
+
+
+func _night_grade_node(root: Node2D, s: Sprite2D, lo: Vector2, w: int, h: int, hero_pool: float) -> void:
 	s.centered = false
 	s.position = lo * 2.0
 	s.scale = Vector2.ONE * DARK_GRAIN * 2.0
@@ -1912,8 +2022,40 @@ func _lighting2(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 				_glow_nodes[k].set_meta("fog", true)
 				_glow_nodes[k].visible = false
 			k += 1
-	if a <= 0.0:
+	var D := dark2()
+	if D.is_empty():
 		return glows_root
+	var lo: Vector2 = D["lo"]
+	var w: int = D["w"]
+	var h: int = D["h"]
+	var bytes: PackedByteArray = D["bytes"]
+	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes)
+	_dark = Sprite2D.new()
+	_dark.texture = ImageTexture.create_from_image(img)
+	_dark.centered = false
+	_dark.position = lo * 2.0
+	_dark.scale = Vector2.ONE * DARK_GRAIN * 2.0
+	_dark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_dark.z_index = 50
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = DARK_SHADER
+	mat.set_shader_parameter("origin", lo * 2.0)
+	mat.set_shader_parameter("extent", Vector2(w, h) * DARK_GRAIN * 2.0)
+	mat.set_shader_parameter("pool", hero_pool * 2.0)
+	_dark.material = mat
+	root.add_child(_dark)
+	_hero = hero
+	return glows_root
+
+
+## THE DARK'S PICTURE OF A LOOK OF FORMAT 2, worked out (`_lighting2`'s own, kept apart for check_dark_fast.gd): {a, col, lo, w, h,
+## alpha, bytes}; {} where the place is not dark.
+func dark2() -> Dictionary:
+	var dk: Dictionary = data.get("dark", {"a": 0.0, "rgb": [0, 0, 0]})
+	var a: float = dk["a"]
+	if a <= 0.0:
+		return {}
 	var rgb: Array = dk["rgb"]
 	var col := Color(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
 	# (the dark's picture: over the whole place and a margin, a quarter of a game pixel to its pixel)
@@ -1933,6 +2075,7 @@ func _lighting2(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 	var alpha := PackedFloat32Array()
 	alpha.resize(w * h)
 	alpha.fill(1.0)
+	var boxes: Array = []
 	for hole in data.get("holes", []):
 		var c: Vector2 = (Vector2(hole[0], hole[1]) - lo) / DARK_GRAIN
 		var rx: float = float(hole[2]) / DARK_GRAIN
@@ -1940,44 +2083,16 @@ func _lighting2(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
 		var strength: float = clampf(float(hole[4]), 0.0, 1.0)
 		if rx <= 0.0 or ry <= 0.0:
 			continue
-		for y in range(maxi(0, floori(c.y - ry)), mini(h, ceili(c.y + ry) + 1)):
-			for x in range(maxi(0, floori(c.x - rx)), mini(w, ceili(c.x + rx) + 1)):
-				var dx := (x - c.x) / rx
-				var dy := (y - c.y) / ry
-				var k := sqrt(dx * dx + dy * dy)
-				if k >= 1.0:
-					continue
-				# (the game's pool: solid to half way out, 0.7 there, none at its edge: render.ts light)
-				var pool := 1.0 - 0.6 * k if k < 0.5 else 1.4 * (1.0 - k)
-				alpha[y * w + x] *= 1.0 - strength * clampf(pool, 0.0, 1.0)
-	var bytes := PackedByteArray()
-	bytes.resize(w * h * 4)
+		# (the game's pool: solid to half way out, 0.7 there, none at its edge: render.ts light)
+		_cut2(alpha, boxes, c.x, c.y, rx, ry, strength, w, h)
 	var r8 := int(col.r * 255.0)
 	var g8 := int(col.g * 255.0)
 	var b8 := int(col.b * 255.0)
-	for i in w * h:
-		bytes[i * 4] = r8
-		bytes[i * 4 + 1] = g8
-		bytes[i * 4 + 2] = b8
-		bytes[i * 4 + 3] = int(clampf(a * alpha[i], 0.0, 1.0) * 255.0)
-	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes)
-	_dark = Sprite2D.new()
-	_dark.texture = ImageTexture.create_from_image(img)
-	_dark.centered = false
-	_dark.position = lo * 2.0
-	_dark.scale = Vector2.ONE * DARK_GRAIN * 2.0
-	_dark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_dark.z_index = 50
-	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = DARK_SHADER
-	mat.set_shader_parameter("origin", lo * 2.0)
-	mat.set_shader_parameter("extent", Vector2(w, h) * DARK_GRAIN * 2.0)
-	mat.set_shader_parameter("pool", hero_pool * 2.0)
-	_dark.material = mat
-	root.add_child(_dark)
-	_hero = hero
-	return glows_root
+	# (DARK FAST: every dot at the alpha 1.0 gives; then only the dots a hole's box covers written from their alpha)
+	var one := PackedFloat32Array([1.0])
+	var bytes := _fill4(r8, g8, b8, int(clampf(a * one[0], 0.0, 1.0) * 255.0), w * h)
+	_span_bytes(bytes, alpha, w, boxes, a)
+	return {"a": a, "col": col, "lo": lo, "w": w, "h": h, "alpha": alpha, "bytes": bytes}
 
 
 ## One of the look's STATES shown so far along (0 to 1): a way opening, a door swinging, a chest open ("variants" in a recorded

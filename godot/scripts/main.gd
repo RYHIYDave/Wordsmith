@@ -5651,6 +5651,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
+	# (THE DARK MADE FASTER, THE SAME DOTS: look.gd dark1, dark2, grade_bytes against the old: check_dark_fast.gd)
+	if _arg("only") == "darkfast":
+		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "questguard":
 		await preload("res://scripts/check_quest_guard.gd").new().run(self, hero, dir)
 		get_tree().quit()
