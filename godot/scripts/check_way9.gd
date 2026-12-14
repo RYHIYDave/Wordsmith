@@ -9,7 +9,8 @@
 ##            LEDGER (each of the three pieces carried, lying or his) the same after as before: nothing lost, nothing doubled.
 ##   LYING    a carrier (not the Stag) felled 6 tiles off (past the 3.2 that draw a piece to him), his piece lying where he fell:
 ##            OFF, refused, its line said, brought to him only if he could not walk to it (quest_guard.gd NO TRAP); ON, it takes him
-##            home, nothing said, and back down the piece is not lost: carried again or lying again, not his, nothing doubled.
+##            home, nothing said; with PIECES_COME (on) the piece, found, comes with him and is his; with it off, back down the piece
+##            is not lost: carried again or lying again, not his, nothing doubled.
 ##   WAY ON   the floor's way on opened (ways.gd, as the Stag's fall opens it) and walked into, the other carriers alive: refused,
 ##            both ways.
 ##   TAKEN    the Troll Chieftain felled and his piece picked up; ON: home and back down: that piece still his, and not laid again
@@ -189,6 +190,9 @@ func run(main, hero, d: String) -> void:
 			# (the felled carrier's piece: lying before, carried again (or lying again) after; not his, and in one place only)
 			var k1 := fk
 			var again: bool = k1 >= 0 and str(lie0[k1]) == "lying" and (str(after1[k1]).begins_with("carried by") or str(after1[k1]) == "lying") and not str(after1[k1]).contains("+")
+			# (A FOUND PIECE COMES WITH HIM, quest_guard.gd PIECES_COME: felled by him, it is found, and his as he goes home)
+			if QG.PIECES_COME:
+				again = k1 >= 0 and str(lie0[k1]) == "lying" and str(after1[k1]) == "his"
 			_line(home1 and said1 == "" and M.place == "floor9" and again,
 				"%s LYING %s: the use button took him home (%s, nothing said '%s'); back down (laid %s): the ledger %s" % [tag, str(lie0), home1, said1, b1["laid"], str(after1)])
 		else:
