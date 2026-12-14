@@ -36,10 +36,10 @@ director’s suggestion).
 3. **One dungeon, one sitting.** Ten to fifteen minutes on a phone, then town.
 4. **Every pick counts.** A few good drops, a small talent tree, few word slots: each choice has
    weight.
-5. **Fair to everyone.** The game is free; money never buys power, a random draw, or a way past
-   waiting.
+5. **Fair to everyone.** The game is free; money buys heroes and the words they bring, never gear,
+   levels, a random draw, or a way past waiting.
 
-**Never:** a shower of loot to sort; a long story in the way of play; strength for money; a death
+**Never:** a shower of loot to sort; a long story in the way of play; gear, levels or talent points for money; a death
 in Normal mode that loses the hero (but on an endless level: there every death does, your pick of 20 Oct, below).
 
 **Reference games:** Path of Exile and Diablo, named from the start, for the dungeons, the loot and
@@ -182,9 +182,14 @@ without the master rune-stone finds the fallen wordsmith again in the next.
 
 - **Where words come from:** elites carry a word you can win; every boss gives one, and the chance
   of a second grows with depth. Deep down, rare words found nowhere else: since Version 23.8, from
-  floor 11 down (and on every endless level), the city's words, Pulling, Splitting, Hexing and
+  floor 11 down (and on every endless level), the city's words, Pulling, Splitting and
   Stilling, and since Version 23.9 Binding (your words of 21 Oct 2026, 18:25: “And let’s add some
-  words to levels 11-15”; your picks after it). None in the first dungeon, since Version 19.5: its monsters carry none, and its gate takes
+  words to levels 11-15”; your picks after it). **Hexing, one of the city's words until 14 Dec 2026,
+  is the Warlock's own** (your words of 14 Dec 2026: “No we’re removing hexing and giving it to the
+  warlock, same as the other two classes”): a player who has bought the Warlock is given one with
+  him and finds it among every level's words; nobody else is given it or finds it, and only an
+  owner of the Warlock melds it. A save that already held Hexing keeps it, and it works as before.
+  None in the first dungeon, since Version 19.5: its monsters carry none, and its gate takes
   none. **Words grow with the levels (since Version 23.7).** Your words of 21 Oct 2026, 18:24: “I’d like
   the drops of words to increase with each level as well” and “I don’t think the player is getting
   enough words to experiment with the melding system”; your picks: “10% each level, up to triple” and
@@ -232,11 +237,12 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   “Let’s have the door words go for now.  I think that’ll be endgame stuff”); then they make the
   next floor harder and richer.
 - **Eighteen words today, of two kinds (since Version 19.3; the city's four since Version 23.8,
-  Binding since 23.9):**
+  Binding since 23.9; Hexing the Warlock's own since 14 Dec 2026):**
   damage words add damage of a kind (Power, Flame, Frost, Lightning, Poison); shaping words change
   what the attack does (Swift, Twin, Leech, Volatile, Heavy, Precise, Frenzied, Guarding, and from
-  floor 11 down Pulling, Splitting, Hexing and Stilling, as your doc "Wordsmith: The New Words" has
-  them: Pulling drags in what it hits, and leaves a vortex; Splitting breaks into three copies that
+  floor 11 down Pulling, Splitting and Stilling, as your doc "Wordsmith: The New Words" has
+  them, with Hexing, the Warlock's own word since 14 Dec 2026, found only by a player who has bought
+  him: Pulling drags in what it hits, and leaves a vortex; Splitting breaks into three copies that
   fly on, and leaves shards; Hexing curses what it hits, and leaves a hex circle that weakens what
   stands in it; Stilling slows what it hits in time, and leaves a bubble where enemies crawl; and
   Binding, by Strength, holds what it hits in place, leaves a snare that holds the next enemy to
@@ -490,7 +496,12 @@ hero looks, and more storage (stash and Lexicon space).
 
 Money never buys:
 
-- **Power:** no words, gear, levels or talent points for money.
+- **Power:** no gear, levels or talent points for money, and no words but a bought hero's own:
+  Hexing with the Warlock, Smoking with the Tinkerer, Charging with the Brawler, theirs alone, with
+  the melds made from them (your pick of 14 Dec 2026, asked whether the rule or the bought words
+  should change: “Change the rule (Recommended)”; of Hexing, the same day: “No we’re removing hexing
+  and giving it to the warlock, same as the other two classes”; and to these lines: “Yes, put them
+  in (Recommended)”).
 - **Random draws:** no paid chests or loot boxes; you see what you buy. The stranger’s gamble is for
   gold won in play, never for money.
 - **Waiting:** no timers or energy to pay past. Play as long as you like.
@@ -560,7 +571,7 @@ changes one only with your yes.
 | Packs grow with the levels | 5% bigger for each level past the first, floors and endless levels, held at double (floor 15 about 70% bigger; double by Endless 6) | `PACK_GROWTH`, `packGrowth` |
 | Words grow with the levels | every chance of a word but the boss's 10% bigger for each level past the first, floors and endless levels, held at triple (floor 6 1.5 times, floor 15 2.4; triple by Endless 6) | `WORD_GROWTH`, `wordGrowth` |
 | Rank II | two of one damage word and a meld's runedust make it rank II, half as strong again | `RANK2`, `RANK_TUNE.step` |
-| The city's words | found from floor 11 down; Pulling drags 1.5 tiles, its vortex 3 s; Splitting's 3 copies 40% each, its 6 shards 25%; Hexing's curse 20% more for 4 s, its circle 25% less for 4 s; Stilling 40% slower for 2 s, its bubble 60% for 4 s (each growing a little with its attribute) | `DEEP_WORDS_FROM`, `PULL`, `SPLIT`, `HEX`, `STILL` |
+| The city's words | found from floor 11 down; Pulling drags 1.5 tiles, its vortex 3 s; Splitting's 3 copies 40% each, its 6 shards 25%; Stilling 40% slower for 2 s, its bubble 60% for 4 s (each growing a little with its attribute). Hexing, the Warlock's own since 14 Dec 2026 (given with him; found and melded only by a player who has bought him; a save that held it keeps it): its curse 20% more for 4 s, its circle 25% less for 4 s | `DEEP_WORDS_FROM`, `PULL`, `SPLIT`, `HEX`, `STILL`; `OWNERS_ONLY` (class_words.gd) |
 | Binding | found from floor 11 down; holds what it hits 1.4 s (to 2.2 with Strength), an elite half as long, a boss never, not again for 2 s; its snare lies 10 s and holds the next to cross it 1.8 s (to 2.6); a monster's roots you 0.8 s, not again for 3 s | `BIND` |
 | Volatile's melds | Demolition's explosions half as big again, half a kill's burst at half life, its rune twice as wide and hard and 2.4 s slow; Powderkeg's 1.5 times on a burning one, its blast burning others, its ground 4 s; Shatter's shards a quarter of the dead one's life within 2.2 tiles, its rune freezing at 0.4 of its 1.4 s; Chain Reaction's 3 arcs at half the blast within 3.5 tiles, its runes linked within 6 tiles 0.12 s apart; Rupture's whole poison splashed within 2 tiles, its cloud | `VOLT_MELDS`, `MELD_TUNE` |
 | Blue packs | 1 in 4 of the packs not an elite room’s or a lair, from dungeon 2; 20% increased life | `PACKS` |
@@ -588,7 +599,7 @@ it goes in.
 | Normal and Hardcore | Both, since Version 19.1 | Done |
 | Endless mode, past the last floor built | Since Version 23.3 | Done |
 | The first levels | Since Version 19.5 | Done: the ring dark until the master rune-stone goes in, then powering up, since Version 19.6; the first word once it has powered up, and the slots at 4, 15 and 20, since Version 20.0; at 4, 20 and 30 since 2 Dec 2026 |
-| The new words | Thirteen since Version 19.3: Heavy, Precise, Frenzied and Guarding; seventeen since Version 23.8: Pulling, Splitting, Hexing and Stilling, from floor 11 down; eighteen since 23.9: Binding; and Volatile's five melds | Mystical, Power for attacks only, Volatile's bomb |
+| The new words | Thirteen since Version 19.3: Heavy, Precise, Frenzied and Guarding; seventeen since Version 23.8: Pulling, Splitting, Hexing and Stilling, from floor 11 down; eighteen since 23.9: Binding; and Volatile's five melds; since 14 Dec 2026 Hexing is the Warlock's own, no longer one of the words found from floor 11 down | Mystical, Power for attacks only, Volatile's bomb |
 | Sets of five floors, each themed to its bosses, on down without end | One dungeon after another, with no end | Each set its own bosses, monsters and look, with the art chat: the Crypt first |
 | A boss of its own on every floor; a lair boss on every fifth | The Warden ends every dungeon; a Greater Warden, with twice the life, every fifth | The Crypt’s: the Headsman, the Chained One and the amalgamation (the art chat’s, with your yes), and the fleshmancer, not yet drawn |
 | Monster sizes, blue and yellow packs | Since Version 19.7; the new leaders and the rings since Version 19.9 | Done |
