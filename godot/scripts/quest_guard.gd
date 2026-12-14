@@ -17,17 +17,22 @@
 ##      "Pick up the <piece>."; and on the left, the quest's line says so (guide.gd quest_log), while it lies. Not over the crank
 ##      gear's and the songbird's own (furnace.gd steps, quest1620.gd SONGBIRD_SIGNS), which say it already.
 ##   4. THE WAY OUT REFUSES while one lies (or is still carried on the floor by a living foe): the way on, the stairwell, the door,
-##      the cave, the cage (ways.gd, stairs.gd) and the waypoint home (waypoint.gd) take him nowhere, a line says why ("The
+##      the cave, the cage (ways.gd, stairs.gd) take him nowhere (the waypoint home not: below), a line says why ("The
 ##      SONGBIRD'S SPRING still lies on this floor."), and its banner is raised again. Its mark on both maps (minimap.gd: the
 ##      quest piece, in the green). NO TRAP: as he is refused, a piece lying where he cannot walk to comes to him (_reachable);
 ##      a death or a floor laid again lays it again, as before (each quest drops its piece while it is not his).
-##   THE WAYPOINT HOME AND A CARRIED PIECE (fix/waypoint9; his report of 13 Dec 2026: “Waypoint is broken in level 9”), behind its
-##      switch WAYHOME_CARRIED (OFF until his word; `--wayhome9=1` or `=0` for a run): ON, the waypoint home refuses only for a piece
-##      LYING on the floor, not for one still carried by a living foe. On floor 9 the Hollow Stag (the
-##      floor's boss), the Troll Chieftain and the Mist Wolf each carry a ward-stone piece once the mystic has given the quest, so the
-##      waypoint home refused until all three were dead: no going home from floor 9 till it was beaten. Going home leaves nothing
-##      behind: the floor is laid again on the way back, its carriers with it (each quest gives its piece to them while it is not his).
-##      The ways on still refuse for a carried piece, as before.
+##   THE WAYPOINT HOME IS NEVER HELD (WAYHOME_OPEN; his report of 13 Dec 2026: “Waypoint is broken in level 9”). Asked, 13 Dec
+##      2026, what floor 9's waypoint should do, his pick: “Let it go home (Recommended)”; as the question was up whether its button
+##      should go dim and say it is held whenever a quest piece keeps it from taking him home, typed at 21:32: “Waypoint held to
+##      quest or whatever shouldn't ever come up”; and his answer to it, by 21:36: “No you should always be able to go to town”.
+##      So, ON at his word
+##      (`--wayhomeopen=0` sets it off for a run): the waypoint home is refused by nothing here, on any
+##      floor, for any piece, lying or carried: no line, no banner, no refusal (and so no NO TRAP bringing). The ways on (the way on, the
+##      stairwell, the door, the cave, the cage) still refuse as in 4 above: they alone keep him from leaving a piece behind for
+##      good. Going home leaves nothing behind: what of the floor's pieces he has found comes with him (A FOUND PIECE COMES WITH
+##      HIM, PIECES_COME, below); what he has not found, or a foe still carries, is laid again with the floor when he comes back
+##      (check_way_open.gd proves it of every piece). Where home's waypoint leads is no quest's business. OFF: the waypoint
+##      home refuses as the ways on do, for a piece lying or carried (the game of 13 Dec 2026).
 ## ON at his yes to its pictures (10 Dec 2026: “Yes, put it in (Recommended)”); `--questguard=0` sets it off for a run (the check: check_quest_guard.gd,
 ## `--only=questguard`). With it off nothing here is made and every way out is as it was.
 extends Node
@@ -37,8 +42,10 @@ const Stoker := preload("res://scripts/stoker.gd")
 const KB := preload("res://scripts/keybearers.gd")
 
 static var QUEST_PIECE_GUARD := true
-## (THE WAYPOINT HOME AND A CARRIED PIECE, above: OFF until his word; off, the waypoint home refuses for a carried piece as before)
-static var WAYHOME_CARRIED := false
+## (THE WAYPOINT HOME IS NEVER HELD, above: ON at his word of 13 Dec 2026; off, the waypoint home refuses as the ways on do)
+static var WAYHOME_OPEN := true
+## (A FOUND PIECE COMES WITH HIM, below: ON at his pick of 13 Dec 2026; acts only where WAYHOME_OPEN is on)
+static var PIECES_COME := true
 ## (the quests' own colour for what they say: quest1620.gd MSG_QUEST)
 const MSG := Color("#7af8f0")
 ## (a piece is seen lying from this far, in sight, tiles: guide.gd SIGHT; its banner stays up so long, seconds, the furnace's SHOW)
@@ -60,6 +67,11 @@ var _ask_frame := -10
 var refused := 0
 var last_line := ""
 var brought: Array = []
+## (A FOUND PIECE COMES WITH HIM: this visit's pieces lying as it began (its first frame), those he has seen lying, and what came to him)
+var _entry_ids := {}
+var _entry_taken := false
+var _seen := {}
+var came: Array = []
 
 
 func on() -> bool:
@@ -75,6 +87,9 @@ func enter() -> void:
 	_now_p = {}
 	_show_t = 0.0
 	_way_held = ""
+	_entry_ids = {}
+	_entry_taken = false
+	_seen = {}
 
 
 ## The way's "open" line, asked to be said (main.gd say_way): held (true) while a quest piece lies here; said once none does.
@@ -146,6 +161,7 @@ func pieces() -> Array:
 			for g in M.perils.get_children():
 				if g is Stoker.Gear and not g.is_queued_for_deletion():
 					var gp := _p("gear", "crank gear", "THE FURNACE", g.at, float(Stoker.TUNE["take"]), _bring_node.bind(g), float(g.t) >= Stoker.DIES_LONG)
+					gp["ready"] = func(): g.t = maxf(float(g.t), Stoker.GEAR_STILL)
 					gp["own_banner"] = main.furnace_steps_on()
 					gp["own_log"] = main.furnace_steps_on()
 					out.append(gp)
@@ -153,19 +169,23 @@ func pieces() -> Array:
 		if M.stands != null:
 			for k in M.stands.get_children():
 				if k is KB.TempleKey and k.what == "key" and not k.is_queued_for_deletion():
-					out.append(_p("key:%d" % k.get_instance_id(), "temple key", "THE TEMPLE DOOR", k.at, float(KB.KEY_DROP["take"]), _bring_key.bind(k),
-						float(k.t) >= float(KB.KEY_DROP["fall"])))
+					var kp := _p("key:%d" % k.get_instance_id(), "temple key", "THE TEMPLE DOOR", k.at, float(KB.KEY_DROP["take"]), _bring_key.bind(k),
+						float(k.t) >= float(KB.KEY_DROP["fall"]))
+					kp["ready"] = func(): k.t = maxf(float(k.t), float(KB.KEY_DROP["fall"]) + float(KB.KEY_DROP["rest"]))
+					out.append(kp)
 	# (floor 5: the Meldstone, risen where the Fleshmancer went down)
 	if main.loot != null:
 		for d in main.loot._drops:
 			if d["kind"] == "stone":
-				out.append(_p("stone", "Meldstone", "THE MELDSTONE", d["at"], main.loot.PULL, _bring_drop.bind(d), float(d["age"]) >= main.loot.STONE_STANDS))
+				var sp := _p("stone", "Meldstone", "THE MELDSTONE", d["at"], main.loot.PULL, _bring_drop.bind(d), float(d["age"]) >= main.loot.STONE_STANDS)
+				sp["ready"] = func(): d["age"] = maxf(float(d["age"]), float(main.loot.STONE_STANDS))
+				out.append(sp)
 	return out
 
 
 func _p(id: String, name: String, title: String, at: Vector2, take: float, bring: Callable, lying: bool) -> Dictionary:
 	return {"id": id, "name": name, "title": title, "at": at, "take": take, "carrier": "", "lying": lying, "bring": bring,
-		"own_banner": false, "own_log": false, "own_mark": false}
+		"own_banner": false, "own_log": false, "own_mark": false, "ready": Callable()}
 
 
 # --- NO TRAP: what lies where he cannot walk to comes to him ---
@@ -248,14 +268,14 @@ func _reachable(at: Vector2, r: float) -> bool:
 
 ## Leaving this floor tried: refused (true) while a quest piece lies on it or is carried by a foe alive on it: the line that says
 ## why, its banner raised again; and what lies where he cannot walk to comes to him. False: he may go.
-## `home`: asked by the waypoint home (waypoint.gd); with WAYHOME_CARRIED on, pieces still carried by a living foe do not hold it
-## (THE WAYPOINT HOME AND A CARRIED PIECE, above).
+## `home`: asked by the waypoint home (waypoint.gd); with WAYHOME_OPEN on, never refused, and nothing said or done (THE WAYPOINT
+## HOME IS NEVER HELD, above).
 func refuse(home := false) -> bool:
+	if home and WAYHOME_OPEN:
+		return false
 	if not on():
 		return false
 	var ps := pieces()
-	if home and WAYHOME_CARRIED:
-		ps = ps.filter(func(p): return str(p.get("carrier", "")) == "")
 	if ps.is_empty():
 		return false
 	var fr := Engine.get_process_frames()
@@ -286,6 +306,68 @@ func refuse(home := false) -> bool:
 	return true
 
 
+# --- A FOUND PIECE COMES WITH HIM (PIECES_COME, where WAYHOME_OPEN is on) ---
+## ON at his pick. Asked by pop-up, 13 Dec 2026, at 23:54 Eastern, whether a quest piece he has already found should come with him
+## when he takes the waypoint to town, his pick: “Yes, it comes with me (Recommended)”. `--piecescome=0` sets it off for a run.
+## His words of 10 Dec 2026: “Make sure they don’t miss the quest item. … Don’t let them leave the level
+## without getting the quest piece”: he leaves, and the piece leaves with him.
+##   AT THE WAYPOINT HOME (waypoint.gd warp, come_with_him): every quest piece LYING on the floor that he has FOUND comes to him and
+##     is his before he goes. FOUND: it was not lying as the visit began (it came into the world by his own doing: its foe felled,
+##     its stronghold or the Bells won), or he has seen it lying (within SIGHT, in his sight: as its banner is raised, or would be
+##     had it its own sign). One lying from the floor's start that he has not seen stays; one still carried by a living foe (floor
+##     9) stays with its foe: the floor is laid again when he comes back, and its ways on hold as before.
+##   ON FLOORS 10 AND 15, ITS BOSS DEAD (ways.gd: the next floor is his; from the camp no way leads to 10, and home's waypoint leads
+##     past 15): every piece lying comes to him at once, found or not, and any that comes into the world after it.
+##   Each comes as NO TRAP brings one (its `bring`), made ready to be taken at once (`ready`: the gear's, the keys', the Meldstone's
+##     time to come to rest), and is taken by its own quest as he stands on it: nothing said but what taking it says already.
+
+## Whether he has found this piece (above).
+func found(p: Dictionary) -> bool:
+	return not _entry_ids.has(p["id"]) or _seen.has(p["id"])
+
+
+## Floors 10 and 15, their boss dead (ways.gd _boss_dead), the switches on.
+func _after_last_boss() -> bool:
+	if not (WAYHOME_OPEN and PIECES_COME) or not on() or main.map == null:
+		return false
+	var d := int(main.map.depth)
+	var w = main.get("ways")
+	return (d == 10 or d == 15) and w != null and is_instance_valid(w) and bool(w.get("_boss_dead"))
+
+
+func _come(p: Dictionary) -> void:
+	if p["ready"].is_valid():
+		p["ready"].call()
+	if p["bring"].is_valid():
+		p["bring"].call()
+	if not came.has(p["id"]):
+		came.append(p["id"])
+
+
+## At the waypoint home (waypoint.gd warp, its column of light flaring): what of the floor's pieces lying he has found comes to him
+## and is taken before he goes (a second at most).
+func come_with_him() -> void:
+	if not (WAYHOME_OPEN and PIECES_COME) or not on():
+		return
+	var ids: Array = []
+	for p in pieces():
+		if p["carrier"] == "" and found(p):
+			ids.append(p["id"])
+	if ids.is_empty():
+		return
+	var t := 0.0
+	while t < 1.0:
+		var left := false
+		for p in pieces():
+			if ids.has(p["id"]):
+				left = true
+				_come(p)
+		if not left:
+			return
+		await main.get_tree().process_frame
+		t += main.get_process_delta_time()
+
+
 static func _cap(s: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1)
 
@@ -310,6 +392,23 @@ func _process(_dt: float) -> void:
 	if not on():
 		return
 	var h = main.hero
+	# (A FOUND PIECE COMES WITH HIM: what lay as the visit began; what he has seen lying, its own sign or not)
+	if not _entry_taken:
+		_entry_taken = true
+		for p in pieces():
+			if p["carrier"] == "":
+				_entry_ids[p["id"]] = true
+	for p in pieces():
+		if p["carrier"] == "" and not _seen.has(p["id"]):
+			var at0: Vector2 = p["at"]
+			var near0: Vector2 = at0 + (h.world - at0).normalized() * minf(0.8, at0.distance_to(h.world))
+			if h.world.distance_to(at0) <= SIGHT and main.sees(h.world, near0):
+				_seen[p["id"]] = true
+	# (FLOORS 10 AND 15, THEIR BOSS DEAD: every piece lying comes to him at once, found or not, and any that comes after)
+	if _after_last_boss():
+		for p in pieces():
+			if p["carrier"] == "":
+				_come(p)
 	for p in pieces():
 		if p["carrier"] != "" or not p["lying"] or p["own_banner"] or _told.has(p["id"]) or _queue.has(p["id"]):
 			continue

@@ -1,5 +1,6 @@
-## FLOOR 9'S WAYPOINT HOME AND THE WARD-STONE'S CARRIED PIECES (his report, 13 Dec 2026: “Waypoint is broken in level 9”; quest_guard.gd
-## WAYHOME_CARRIED, fix/waypoint9). `--only=way9 --shots=<dir> --touch=1 --phone=1266x585 [--wayhome9=0|1] [--w9lay=floor9,floor9_n1]`.
+## FLOOR 9'S WAYPOINT HOME AND THE WARD-STONE'S PIECES (his report, 13 Dec 2026: “Waypoint is broken in level 9”; quest_guard.gd
+## WAYHOME_OPEN, his word of 13 Dec 2026: “No you should always be able to go to town”). `--only=way9 --shots=<dir> --touch=1
+## --phone=1266x585 [--wayhomeopen=0|1] [--w9lay=floor9,floor9_n1]`.
 ## Every laying of floor 9 (new_floor.gd), the ward-stone quest given (act1/quest610.gd `feather`), each case come to fresh from town,
 ## the use button pressed as a finger presses it (a press put into Godot's input at the button's middle, as the phone's touch comes):
 ##   GIVEN    the carriers alive (the Hollow Stag, the Troll Chieftain, the Mist Wolf where the laying has her): OFF, the waypoint
@@ -7,7 +8,9 @@
 ##            it shows on the screen 0.3, 2 and 4 s after the press. ON: the town's waypoint "to dungeon 9" and back down, and THE
 ##            LEDGER (each of the three pieces carried, lying or his) the same after as before: nothing lost, nothing doubled.
 ##   LYING    a carrier (not the Stag) felled 6 tiles off (past the 3.2 that draw a piece to him), his piece lying where he fell:
-##            refused, both ways, its line said; brought to him only if he could not walk to it (quest_guard.gd NO TRAP).
+##            OFF, refused, its line said, brought to him only if he could not walk to it (quest_guard.gd NO TRAP); ON, it takes him
+##            home, nothing said; with PIECES_COME (on) the piece, found, comes with him and is his; with it off, back down the piece
+##            is not lost: carried again or lying again, not his, nothing doubled.
 ##   WAY ON   the floor's way on opened (ways.gd, as the Stag's fall opens it) and walked into, the other carriers alive: refused,
 ##            both ways.
 ##   TAKEN    the Troll Chieftain felled and his piece picked up; ON: home and back down: that piece still his, and not laid again
@@ -117,7 +120,7 @@ func run(main, hero, d: String) -> void:
 	h.unhurt = true
 	h.walked = 1000.0
 	M.loot.taught = true
-	var on: bool = QG.WAYHOME_CARRIED
+	var on: bool = QG.WAYHOME_OPEN
 	var sw := "ON" if on else "OFF"
 	var q6 = M.quest610
 	var G = M.quest_guard
@@ -162,6 +165,7 @@ func run(main, hero, d: String) -> void:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.has_meta("piece") and str(m.kind) != "stag" and felled == null:
 				felled = m
+		var fk := int(felled.get_meta("piece")) if felled != null else -1
 		if felled != null:
 			felled.world = spot
 			felled.dead = true
@@ -177,11 +181,27 @@ func run(main, hero, d: String) -> void:
 		await M._wait(1.5)
 		await _settle()
 		var said1: String = G.last_line if G.refused > r1 else ""
-		_line(not M.is_home(M.place) and said1.contains("still lies"), "%s LYING %s: the use button refused: '%s'; brought to him: %s (he can walk to it: %s)" % [
-			tag, str(lie0), said1, G.brought.size() > b0, G._reachable(spot, float(q6.PULL))])
-		if lays.find(nm) == 0:
-			await _snap(tag + "_lying_refused")
+		if on:
+			var home1: bool = M.is_home(M.place)
+			var b1 := {"says": "", "laid": ""}
+			if home1:
+				b1 = await _back_down()
+			var after1 := _ledger()
+			# (the felled carrier's piece: lying before, carried again (or lying again) after; not his, and in one place only)
+			var k1 := fk
+			var again: bool = k1 >= 0 and str(lie0[k1]) == "lying" and (str(after1[k1]).begins_with("carried by") or str(after1[k1]) == "lying") and not str(after1[k1]).contains("+")
+			# (A FOUND PIECE COMES WITH HIM, quest_guard.gd PIECES_COME: felled by him, it is found, and his as he goes home)
+			if QG.PIECES_COME:
+				again = k1 >= 0 and str(lie0[k1]) == "lying" and str(after1[k1]) == "his"
+			_line(home1 and said1 == "" and M.place == "floor9" and again,
+				"%s LYING %s: the use button took him home (%s, nothing said '%s'); back down (laid %s): the ledger %s" % [tag, str(lie0), home1, said1, b1["laid"], str(after1)])
+		else:
+			_line(not M.is_home(M.place) and said1.contains("still lies"), "%s LYING %s: the use button refused: '%s'; brought to him: %s (he can walk to it: %s)" % [
+				tag, str(lie0), said1, G.brought.size() > b0, G._reachable(spot, float(q6.PULL))])
+			if lays.find(nm) == 0:
+				await _snap(tag + "_lying_refused")
 		# --- WAY ON ---
+		q6.pieces = 0
 		await _visit(nm)
 		var ways = M.ways
 		if ways != null and is_instance_valid(ways) and ways.way_kind() != "":
@@ -201,6 +221,7 @@ func run(main, hero, d: String) -> void:
 		else:
 			_line(false, "%s WAY ON: no way on here" % tag)
 		# --- TAKEN ---
+		q6.pieces = 0
 		await _visit(nm)
 		var chief = null
 		for m in M._monsters.list:

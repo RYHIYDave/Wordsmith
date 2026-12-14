@@ -71,13 +71,16 @@ func target() -> int:
 func warp() -> void:
 	if _warping or not here():
 		return
-	# (QUEST PIECES NOT LEFT BEHIND: not home while a quest piece lies on the floor: quest_guard.gd; one still carried by a foe does
-	# not hold the waypoint home, fix/waypoint9)
+	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd: the waypoint home is never held by a quest piece, his word of 13 Dec 2026
+	# (WAYHOME_OPEN); A FOUND PIECE COMES WITH HIM (PIECES_COME): what of the floor's quest pieces he has found comes to him and is
+	# his before he goes)
 	if not in_town and main.get("quest_guard") != null and main.quest_guard.refuse(true):
 		return
 	_warping = true
 	look.play_warp(0.0)
 	sfx.play("power", linear_to_db(0.7))
+	if not in_town and main.get("quest_guard") != null:
+		await main.quest_guard.come_with_him()
 	await get_tree().create_timer(WARP).timeout
 	sfx.play("portal")
 	# (ENDLESS MODE: the town's waypoint takes him back to the endless level he reached: his pick, “Pick up where you left off”)
