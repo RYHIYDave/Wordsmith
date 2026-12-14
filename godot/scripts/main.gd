@@ -133,6 +133,10 @@ var _way: Waypoint
 ## THE WAYS: the deepest floor whose waypoint he has reached (game.ts wayDepth): the town's waypoint takes him back down to it.
 ## Under 6, the town's gate down the mountain is barred (town.gd).
 var way_depth := 1
+## (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN: the story floor he last left by the waypoint home with a quest
+## piece of it still lying or carried there, or 0: the town's waypoint leads back to it, not past it, so that town is no way round
+## its ways on; cleared as he comes into it again: waypoint.gd target)
+var way_back := 0
 ## (THE SAVED GAME: written while he plays (never by the checks and shot modes, but the saved game's own); the run read back as
 ## the app opened, for what is put back once his town is laid out)
 var saving := false
@@ -1772,6 +1776,9 @@ func welcome_line() -> String:
 		var n := maxi(2, way_depth)
 		while n > 2 and not has_floor(n):
 			n -= 1
+		# (THE WAYPOINT HOME IS NEVER HELD: back to the floor left with its piece: waypoint.gd target)
+		if preload("res://scripts/quest_guard.gd").WAYHOME_OPEN and way_back >= 2 and has_floor(way_back):
+			n = way_back
 		return "Welcome back. The waypoint leads to dungeon %d." % n
 	return "Welcome back. The stairs lead to dungeon 1."
 
@@ -2673,6 +2680,8 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(_way)
 		if not is_home(where):
 			way_depth = maxi(way_depth, map.depth)
+			if way_back == map.depth:
+				way_back = 0
 		if arrive == "way":
 			_way.awake = true
 			look.wake_waypoint()

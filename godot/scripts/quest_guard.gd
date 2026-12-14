@@ -24,11 +24,14 @@
 ##   THE WAYPOINT HOME IS NEVER HELD (WAYHOME_OPEN; his report of 13 Dec 2026: “Waypoint is broken in level 9”). Asked, 13 Dec
 ##      2026, what floor 9's waypoint should do, his pick: “Let it go home (Recommended)”; asked whether its button should go dim
 ##      and say it is held whenever a quest piece keeps it from taking him home, his words: “No you should always be able to go to
-##      town”. So, ON at his word (`--wayhomeopen=0` sets it off for a run): the waypoint home is refused by nothing here, on any
+##      town”; and again, typed, by 22:18 that night: “Waypoint held to quest or whatever shouldn't ever come up”. So, ON at his word
+##      (`--wayhomeopen=0` sets it off for a run): the waypoint home is refused by nothing here, on any
 ##      floor, for any piece, lying or carried: no line, no banner, nothing brought to him. The ways on (the way on, the
 ##      stairwell, the door, the cave, the cage) still refuse as in 4 above: they alone keep him from leaving a piece behind for
 ##      good. Going home leaves nothing behind: back down, the floor is laid again and each quest lays its piece again, or gives
-##      it again to the foe that drops it, while it is not his (check_way_open.gd proves it of every piece). OFF: the waypoint
+##      it again to the foe that drops it, while it is not his (check_way_open.gd proves it of every piece). TOWN IS NO WAY ROUND
+##      THE WAYS ON: gone home with a piece of the floor still lying or carried there, home's waypoint leads back to that floor and
+##      not past it, however deep he had been before (main.gd way_back, saved; waypoint.gd target), till he comes into it. OFF: the waypoint
 ##      home refuses as the ways on do, for a piece lying or carried (the game of 13 Dec 2026).
 ## ON at his yes to its pictures (10 Dec 2026: “Yes, put it in (Recommended)”); `--questguard=0` sets it off for a run (the check: check_quest_guard.gd,
 ## `--only=questguard`). With it off nothing here is made and every way out is as it was.

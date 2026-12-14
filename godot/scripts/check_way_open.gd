@@ -114,7 +114,6 @@ func _home() -> Array:
 
 ## From home, the town's waypoint pressed, to floor `fl`: back on it, quiet.
 func _back(fl: int) -> bool:
-	M.way_depth = fl
 	await _run(0.3)
 	h.world = M._way.at
 	h._place()
@@ -155,7 +154,10 @@ func _piece(c: Dictionary) -> void:
 	var ok := {"a": false, "b": false, "c": false, "d": false}
 	if c.has("pre"):
 		c["pre"].call()
-	# (each piece on a floor freshly laid, come down into: nothing left over from the piece before)
+	# (each piece on a floor freshly laid, come down into: nothing left over from the piece before; the deepest he has reached,
+	# as a player come to it by its stairs)
+	M.way_depth = fl
+	M.way_back = 0
 	if true:
 		await M.go_to("floor%d" % fl, "down")
 		await _settle()
@@ -389,6 +391,11 @@ func run(main, hero, out: String) -> void:
 	# (floor 9, a piece still carried: the Troll Chieftain's, he alive: (a) home; back down, carried again)
 	if only.is_empty() or only.has("f09_ward_stone_piece_carried"):
 		await _carried()
+	# (TOWN IS NO WAY ROUND THE STAIRS: deeper reached before, the floor walked back down to; and every way out of home)
+	if only.is_empty() or only.has("past"):
+		await _past()
+	if only.is_empty() or only.has("hill"):
+		await _hill()
 	print("WAYOPEN TABLE floor|piece|a|b|c|d")
 	for r in table:
 		print("WAYOPEN TABLE " + r)
@@ -404,6 +411,8 @@ func _carried() -> void:
 	var fl := 9
 	# (the other two his: the Chieftain's alone at stake)
 	q6.pieces = 5
+	M.way_depth = 9
+	M.way_back = 0
 	if true:
 		await M.go_to("floor9", "down")
 		await _settle()
@@ -446,3 +455,126 @@ func _carried() -> void:
 	ok["d"] = ok["d"] and ch.is_empty()
 	notes.append("(d) back down again %s: his %s; the Chieftain carries it again %s" % [back2, (int(q6.pieces) & 2) != 0, not ch.is_empty()])
 	_row("f09_ward_stone_piece_carried", fl, ok, notes)
+
+
+## TOWN IS NO WAY ROUND THE STAIRS. He has reached floor 12 (his home the camp), and has walked back down to floor 9, where the
+## Troll Chieftain carries a ward-stone piece not his: the waypoint home; home's waypoint then says and takes him to dungeon 9, not
+## 12 (main.gd way_back, saved); the piece there; taken, home again: home's waypoint to dungeon 12 again. Switch off: the waypoint
+## home refuses, and home's waypoint (were he home) says dungeon 12.
+func _past() -> void:
+	var q6 = M.quest610
+	var notes: Array = []
+	var ok := {"a": false, "b": false, "c": false, "d": false}
+	q6.pieces = 5
+	M.way_back = 0
+	M.way_depth = 9
+	await M.go_to("floor9", "down")
+	await _settle()
+	await _run(1.0)
+	M.way_depth = 12
+	await _quiet(["warchief"], true)
+	var by := _of("q6:carried:1")
+	notes.append("way depth %d, on %s: %s" % [M.way_depth, M.place, by.map(func(p): return "carried by " + str(p["carrier"]))])
+	var a: Array = await _home()
+	notes.append("(a) home %s (%s), said '%s'; way_back %d; saved wayBack %s" % [a[0], M.place, a[1], M.way_back, preload("res://scripts/save.gd").run_of(M).get("wayBack")])
+	if not QG.WAYHOME_OPEN:
+		ok["a"] = not a[0] and a[1] != "" and M.way_back == 0
+		await M.go_to(M.home_place(), "start")
+		await _settle()
+		await _run(0.8)
+		h.world = M._way.at
+		h._place()
+		await _run(0.5)
+		var says0: String = str(M.prompt()[0])
+		notes.append("switch off, home's waypoint says '%s' (the waypoint home refused him, so he never stands here with it)" % says0)
+		ok["b"] = says0.ends_with("dungeon 12")
+		ok["c"] = true
+		ok["d"] = true
+		_row("past_town_no_way_round", 9, ok, notes)
+		return
+	ok["a"] = a[0] and a[1] == "" and M.way_back == 9 and int(preload("res://scripts/save.gd").run_of(M).get("wayBack", 0)) == 9
+	h.world = M._way.at
+	h._place()
+	await _run(0.5)
+	var says: String = str(M.prompt()[0])
+	var back: bool = await _back(9)
+	var again := _of("q6:carried:1")
+	ok["b"] = says.ends_with("dungeon 9") and back and not again.is_empty() and M.way_back == 0
+	notes.append("(b) %s's waypoint says '%s'; landed on %s; carried again %s; way_back now %d" % [M.home_place(), says, M.place, not again.is_empty(), M.way_back])
+	var c1: bool = G.refuse()
+	await _fell(["warchief"])
+	var took := await _take("q6:piece")
+	ok["c"] = c1 and took and not G.refuse()
+	notes.append("(c) the way on held while he carries it %s; he felled, taken %s; the way on held after %s" % [c1, took, G.refuse()])
+	var a2: Array = await _home()
+	h.world = M._way.at
+	h._place()
+	await _run(0.5)
+	var says2: String = str(M.prompt()[0])
+	ok["d"] = a2[0] and M.way_back == 0 and says2.ends_with("dungeon 12")
+	notes.append("(d) piece his, home %s: way_back %d, its waypoint says '%s'" % [a2[0], M.way_back, says2])
+	_row("past_town_no_way_round", 9, ok, notes)
+
+
+## TOWN IS NO WAY ROUND THE STAIRS, THE CAMP'S HILL STAIR (city_stair.gd): floor 15 beaten, the stair open, his home the camp; on
+## floor 13 the pair's unstruck page lies, not his: home by the waypoint; up the hill stair: refused, its line said, still in the camp;
+## the camp's waypoint to dungeon 13; back down, the page taken; home, and up the stair: to floor 16.
+func _hill() -> void:
+	var q11 = M.quest1115
+	var notes: Array = []
+	var ok := {"a": false, "b": false, "c": false, "d": false}
+	q11.jar = "given"
+	q11.pages = 0
+	M.loot.words_home = true
+	M.loot.hill_stair = true
+	M.way_back = 0
+	M.way_depth = 16
+	await M.go_to("floor13", "down")
+	await _settle()
+	await _run(1.0)
+	await _quiet(["palimpsest", "scraper", "quill"], true)
+	await _fell(["palimpsest", "scraper", "quill"])
+	notes.append("on %s, way depth %d: %s" % [M.place, M.way_depth, _of("q11:page").map(func(p): return p["id"])])
+	var a: Array = await _home()
+	ok["a"] = (a[0] and M.place == "camp" and M.way_back == 13) if QG.WAYHOME_OPEN else (not a[0])
+	notes.append("(a) home %s (%s), way_back %d" % [a[0], M.place, M.way_back])
+	if not M.is_home(M.place):
+		await M.go_to("camp", "start")
+		await _settle()
+		await _run(0.8)
+	var cs = M.town.city_stair if M.town != null else null
+	notes.append("the stair %s" % (cs.state if cs != null else "none"))
+	h.world = Vector2(28.4, 13.9)
+	h._place()
+	await _run(2.0, func(): return M.place != "camp")
+	await _settle()
+	var line: String = M._said_or_heard("A quest piece still lies on dungeon 13.")
+	if QG.WAYHOME_OPEN:
+		ok["b"] = M.place == "camp" and line != ""
+	else:
+		ok["b"] = M.place == "floor16"
+	notes.append("(b) up the hill stair: on %s; said '%s'" % [M.place, line])
+	if not QG.WAYHOME_OPEN:
+		ok["c"] = true
+		ok["d"] = true
+		_row("hill_stair_no_way_round", 13, ok, notes)
+		return
+	h.world = M._way.at
+	h._place()
+	await _run(0.5)
+	var says: String = str(M.prompt()[0])
+	var back: bool = await _back(13)
+	await _fell(["palimpsest", "scraper", "quill"])
+	var took := await _take("q11:page")
+	ok["c"] = says.ends_with("dungeon 13") and back and took and (int(q11.pages) & 1) != 0
+	notes.append("(c) the camp's waypoint says '%s'; back on 13 %s; the page taken %s" % [says, back, took])
+	var a2: Array = await _home()
+	h.world = Vector2(28.4, 13.9)
+	h._place()
+	await _run(2.0, func(): return M.place != "camp")
+	await _settle()
+	await _run(0.5)
+	ok["d"] = a2[0] and M.way_back == 0 and M.place == "floor16"
+	notes.append("(d) the page his, home %s, up the hill stair: on %s" % [a2[0], M.place])
+	_row("hill_stair_no_way_round", 13, ok, notes)
+

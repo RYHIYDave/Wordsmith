@@ -55,6 +55,10 @@ var stands: Node2D
 ## "chained", "breaking" (its film), "open"
 var state := "chained"
 var told := false
+## (TOWN IS NO WAY ROUND THE WAYS ON, quest_guard.gd WAYHOME_OPEN: gone home from one of floors 11 to 15 with a quest piece of it not
+## his (main.gd way_back), the stair up to 16 refuses as that floor's way on would, once an approach, its line said)
+const HELD_LINE := "A quest piece still lies on dungeon %d. The waypoint will take you there."
+var held_told := false
 var at := Vector2(28.4, 14)
 ## (the film: seconds into it; its frame shown)
 var film_t := 0.0
@@ -191,14 +195,22 @@ func _process(dt: float) -> void:
 			told = true
 			loot.say(LINE, LINE_COLOR)
 	elif state == "open" and hero.alive and not _going and not main._going and hero.scene_pace <= 0.0:
+		if hero.world.y > UP_Y + 1.0:
+			held_told = false
 		# UP THE STAIR: on its first step he goes up the hill, to where floor 16 begins
 		if hero.world.y < UP_Y and hero.world.x > UP_X.x and hero.world.x < UP_X.y:
-			_going = true
-			if main.has_floor(16):
-				main.sfx.play("step_stone", linear_to_db(0.6))
-				main.go_to("floor16", "down")
+			var back := int(main.way_back)
+			if preload("res://scripts/quest_guard.gd").WAYHOME_OPEN and back >= 11 and back < 16:
+				if not held_told:
+					held_told = true
+					loot.say(HELD_LINE % back, preload("res://scripts/quest_guard.gd").MSG)
 			else:
-				loot.say("The stair climbs to the High City. (Floor 16 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))
+				_going = true
+				if main.has_floor(16):
+					main.sfx.play("step_stone", linear_to_db(0.6))
+					main.go_to("floor16", "down")
+				else:
+					loot.say("The stair climbs to the High City. (Floor 16 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))
 	_glows.queue_redraw()
 
 

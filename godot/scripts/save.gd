@@ -60,7 +60,7 @@ static func run_of(main) -> Dictionary:
 		"walked": h.walked,
 		# (and the fight's lesson: what it has seen done, game.ts save `guide` met, low, quick, slow, evade, flask)
 		"guide": {"met": main.guide.met, "low": main.guide.low, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade, "flask": main.guide.flask},
-		"depth": main.last_floor, "cleared": loot.cleared, "way": main.way_depth,
+		"depth": main.last_floor, "cleared": loot.cleared, "way": main.way_depth, "wayBack": main.way_back,
 		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
 		"cageUp": loot.cage_up,
@@ -378,6 +378,8 @@ static func restore_run(main, s: Dictionary) -> void:
 	main.last_floor = maxi(1, int(_num(s.get("depth"), 1)))
 	loot.cleared = maxi(0, int(_num(s.get("cleared"), 0)))
 	main.way_depth = maxi(1, int(_num(s.get("way"), 1)))
+	# (THE WAYPOINT HOME IS NEVER HELD: the floor left with its quest piece, the town's waypoint's: main.gd way_back)
+	main.way_back = clampi(int(_num(s.get("wayBack"), 0)), 0, main.way_depth)
 	# (the run's own number; ENDLESS MODE: the endless level reached and its floor, a floor past the last built not one)
 	main.run_seed = int(_num(s.get("seed"), 0))
 	if main.run_seed == 0:
