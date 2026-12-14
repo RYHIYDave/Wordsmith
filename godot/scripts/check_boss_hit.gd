@@ -178,17 +178,25 @@ func run(main, hero, d: String) -> void:
 	var mark := func(src, dmg: float, tick := false) -> void:
 		P._hurt({"src": src, "by": src.blow(), "x": h.world.x + 0.5, "y": h.world.y}, dmg, Vector2.INF, "", tick)
 
-	# (1) THE SWITCH OFF: the Unfinished's slam takes what it takes today
+	# (1) THE SWITCH OFF: the Unfinished's slam takes what it takes today. HIS WORDS PINNED PLAIN for (1) and (2): he rolls new
+	# words each visit (main.gd BOSS_WORDS_EACH_VISIT, on since 4 Dec 2026), and with Flame, Frost or Lightning his slam strikes
+	# with it, her resistance cutting it in place of her armour (monster.gd element), and with Precise half her armour is ignored
+	# (hero.gd _hurt_by); his roll (Power's weight in it, if he rolled it) as it is
+	var rolled: Array = boss.words.duplicate()
+	boss.words = []
 	var slam := func() -> void: boss.harm_hero(h, mid)
 	var off := _one(false, slam)
 	var want := maxf(1.0, roundf(mid * (1.0 - cut) * (1.2 if h.shock_t > 0.0 else 1.0)))
 	_line(absf(float(off["took"]) - want) < 0.01 and float(off["hard"]) == 1.0 and float(off["own"]) == 4.5,
-		"the switch off: the Unfinished's slam takes %d of her %d Barrier (its roll %.1f less her armour: %d); %d%% of it" % [off["took"], h.max_barrier, mid, want, float(off["took"]) / h.max_barrier * 100.0])
+		"the switch off: the Unfinished's slam (his words %s pinned plain) takes %d of her %d Barrier (its roll %.1f less her armour: %d); %d%% of it" % [rolled, off["took"], h.max_barrier, mid, want, float(off["took"]) / h.max_barrier * 100.0])
 
-	# (2) THE SWITCH ON
+	# (2) THE SWITCH ON: x4.5, held to THE CAP (rule 3a: no more than three fifths of her whole, unless it was more today: hero.gd
+	# BOSS_HIT_CAP), as `_ratio` holds every other line
 	var on := _one(true, slam)
-	_line(absf(float(on["took"]) - float(off["took"]) * 4.5) <= 2.8 and float(on["bar"]) >= h.max_barrier - 0.5 and float(on["life"]) > 0.0,
-		"on: the slam x4.5, %d (today %d): all her Barrier (%d) and %d of her life" % [on["took"], off["took"], on["bar"], on["life"]])
+	boss.words = rolled
+	var on_want: float = minf(float(off["took"]) * 4.5, maxf(float(off["took"]), HeroS.BOSS_HIT_CAP * (h.max_barrier + h.max_life)))
+	_line(absf(float(on["took"]) - on_want) <= 2.8 and float(on["bar"]) >= h.max_barrier - 0.5 and float(on["life"]) > 0.0,
+		"on: the slam x4.5 held to the cap, %d (today %d; %d asked): all her Barrier (%d) and %d of her life" % [on["took"], off["took"], on_want, on["bar"], on["life"]])
 	_ratio("a rockslide boulder (its mark, by the Unfinished, its roll x0.9)", 4.5, func() -> void: mark.call(boss, mid * 0.9))
 	if cultist != null:
 		cultist.dmg_min = mid
