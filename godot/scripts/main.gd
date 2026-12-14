@@ -1384,7 +1384,7 @@ func _ready() -> void:
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
 	# (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN, on at his word: `--wayhomeopen=0` sets it off for a run; and
-	# A FOUND PIECE COMES WITH HIM, PIECES_COME, on in the branch till his yes: `--piecescome=0` sets it off for a run)
+	# A FOUND PIECE COMES WITH HIM, PIECES_COME, on at his pick of 13 Dec 2026: `--piecescome=0` sets it off for a run)
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":

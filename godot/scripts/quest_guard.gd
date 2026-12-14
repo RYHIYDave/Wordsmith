@@ -44,7 +44,7 @@ const KB := preload("res://scripts/keybearers.gd")
 static var QUEST_PIECE_GUARD := true
 ## (THE WAYPOINT HOME IS NEVER HELD, above: ON at his word of 13 Dec 2026; off, the waypoint home refuses as the ways on do)
 static var WAYHOME_OPEN := true
-## (A FOUND PIECE COMES WITH HIM, below: on in the branch till his yes; acts only where WAYHOME_OPEN is on)
+## (A FOUND PIECE COMES WITH HIM, below: ON at his pick of 13 Dec 2026; acts only where WAYHOME_OPEN is on)
 static var PIECES_COME := true
 ## (the quests' own colour for what they say: quest1620.gd MSG_QUEST)
 const MSG := Color("#7af8f0")
@@ -307,7 +307,8 @@ func refuse(home := false) -> bool:
 
 
 # --- A FOUND PIECE COMES WITH HIM (PIECES_COME, where WAYHOME_OPEN is on) ---
-## Whether a found piece should come with him: to be asked of him by pop-up; ON in the branch, live only with his yes.
+## ON at his pick. Asked by pop-up, 13 Dec 2026, at 23:54 Eastern, whether a quest piece he has already found should come with him
+## when he takes the waypoint to town, his pick: “Yes, it comes with me (Recommended)”. `--piecescome=0` sets it off for a run.
 ## His words of 10 Dec 2026: “Make sure they don’t miss the quest item. … Don’t let them leave the level
 ## without getting the quest piece”: he leaves, and the piece leaves with him.
 ##   AT THE WAYPOINT HOME (waypoint.gd warp, come_with_him): every quest piece LYING on the floor that he has FOUND comes to him and
