@@ -1223,6 +1223,9 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
+	# (INDEXED SHEETS, baked_figure.gd: the switch read from the command line here, on the game's thread, before any figure is made,
+	# a figure made on a worker thread then only reading it)
+	preload("res://scripts/baked_figure.gd").indexed_on()
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true

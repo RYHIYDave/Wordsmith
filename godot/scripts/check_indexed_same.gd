@@ -26,6 +26,8 @@ func run(M, h, dir: String, part: String, figure: String, kind: String) -> void:
 		await _frames(M, dir, figure if figure != "" else "queen")
 	elif part == "tour":
 		await _tour(M, h, dir, kind)
+	elif part == "shaders":
+		await _shaders(M)
 	else:
 		await _fight(M, h, dir, kind if kind != "" else "queen")
 
@@ -291,6 +293,8 @@ func _fight(M, h, dir: String, kind: String) -> void:
 	print("INDEXEDSAME (b) %s %s: %d pairs, its index sheets against its own sheets: %d the same dot for dot, %d different; figures seen %s" % [kind,
 		"OK" if _diff == 0 and _same > 0 else "WRONG", _n, _same, _diff, str(names)])
 	print("INDEXEDSAME GUARD %s %s: %d sprite frames drawn from an index sheet without its palette" % [kind, "OK" if _ghosts == 0 else "WRONG", _ghosts])
+	print("INDEXEDSAME THREAD %s %s: dress() called off the game's thread %d times; frames drawn from the own sheet for want of an exact twin %d" % [kind,
+		"OK" if Indexed.off_thread == 0 and Indexed.fell_back == 0 else "WRONG", Indexed.off_thread, Indexed.fell_back])
 	print("INDEXEDSAME (c) %s: its sheets in hand at most %.1f MB as index sheets (one byte a dot); the same sheets as its own %.1f MB (four bytes a dot)" % [kind, most[0] / 1048576.0, most[0] * 4.0 / 1048576.0])
 
 
@@ -444,3 +448,90 @@ func _tour(M, h, dir: String, kinds: String) -> void:
 			"OK" if b != null and empty[1] == 0 and _ghosts == 0 and not seen.is_empty() and not seen.values().has(false) else "WRONG", int(FLOOR_OF[kind]), str(seen), empty[0], empty[1], _ghosts])
 	BakedFigure.INDEXED_SHEETS = false
 
+
+
+# --- THE TWINS (--part=shaders) ---
+
+## Every shader a monster's sprite can wear as it is dressed (monster.gd _show and every place that draws a figure's frames: the
+## plain one, the hiding behind higher ground, the last words' tint, the risen elite, the Carrion Queen's bury), each with whether
+## its twin is exact (Indexed.twin_fault); then shaders made to fail (a neighbour read for an outline, textureLod, texelFetch on
+## TEXTURE, COLOR written in vertex(), no code, no shader_type, vertex() written otherwise), each must be refused; then one refused
+## shader worn by a sprite cut from an index sheet: dress() must give it its own sheet back and its own material; and dress() called
+## from a worker thread must be refused.
+func _shaders(M) -> void:
+	var known := {
+		"plain (no material)": Indexed.PLAIN,
+		"hide_clip.gd (behind higher ground)": HideClip.shader().code,
+		"fx_words7.gd TINT (the last words' tint)": preload("res://scripts/fx_words7.gd").TINT,
+		"fx_uniques.gd RISEN_SHADER (a risen elite)": preload("res://scripts/fx_uniques.gd").RISEN_SHADER,
+		"act1/queen_marks.gd bury (the Carrion Queen gone over)": preload("res://scripts/act1/queen_marks.gd")._bury_shader().code,
+	}
+	var bad := 0
+	for k in known:
+		var f := Indexed.twin_fault(known[k])
+		var ok := f == ""
+		if ok:
+			var sh := Shader.new()
+			sh.code = Indexed.twin_code(known[k])
+			# (it compiles: a material of it drawn once, its errors in the log)
+			ok = sh.code != ""
+		if not ok:
+			bad += 1
+		print("INDEXEDSAME SHADER %s: %s" % [k, "twin exact" if ok else "NO EXACT TWIN: " + f])
+	var made := {
+		"an outline reading its neighbour": "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat n = texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a;\n\tCOLOR = c + n;\n}\n",
+		"textureLod": "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = textureLod(TEXTURE, UV, 0.0);\n}\n",
+		"texelFetch on TEXTURE": "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = texelFetch(TEXTURE, ivec2(UV), 0);\n}\n",
+		"texture(TEXTURE,UV) spaced otherwise": "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = texture(TEXTURE,UV);\n}\n",
+		"COLOR written in vertex()": "shader_type canvas_item;\nvoid vertex() {\n\tCOLOR = vec4(1.0, 0.0, 0.0, 1.0);\n}\n",
+		"COLOR.a multiplied in vertex()": "shader_type canvas_item;\nvoid vertex() {\n\tCOLOR.a *= 0.5;\n}\n",
+		"no code": "",
+		"no shader_type line": "void fragment() {\n\tCOLOR = texture(TEXTURE, UV);\n}\n",
+		"vertex() written another way": "shader_type canvas_item;\nvoid vertex(){\n\tVERTEX.x += 1.0;\n}\n",
+	}
+	for k in made:
+		var f := Indexed.twin_fault(made[k])
+		if f == "":
+			bad += 1
+		print("INDEXEDSAME SHADER made to fail, %s: %s" % [k, "refused (" + f + ")" if f != "" else "WRONG: let through"])
+	# (vertex() reading COLOR, as the tint does, is no fault)
+	if Indexed.twin_fault("shader_type canvas_item;\nvarying vec4 t;\nvoid vertex() {\n\tt = COLOR;\n}\nvoid fragment() {\n\tCOLOR = texture(TEXTURE, UV) * t;\n}\n") != "":
+		bad += 1
+		print("INDEXEDSAME SHADER WRONG: a vertex() that only reads COLOR refused")
+	# (a refused shader worn by a frame of the Queen's index sheets: her own sheet given back)
+	var BF := BakedFigure
+	var was: bool = BF.INDEXED_SHEETS
+	BF.INDEXED_SHEETS = true
+	var art = BakedFigure.new(DIR, "queen", JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json")))
+	BF.INDEXED_SHEETS = was
+	if art.palette == null:
+		bad += 1
+		print("INDEXEDSAME SHADER WRONG: the Queen's figure was not made from her index sheets")
+	else:
+		var fr: Dictionary = art.frame(1.0, 0.0, "idle", 0)
+		var s := Sprite2D.new()
+		s.texture = fr["tex"]
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = made["an outline reading its neighbour"]
+		s.material = m
+		var n0 := Indexed.fell_back
+		Indexed.dress(s, art.palette)
+		var path: String = (s.texture as AtlasTexture).atlas.resource_path
+		var ok := s.material == m and path.find("/indexed/") < 0 and Indexed.fell_back == n0 + 1 and (s.texture as AtlasTexture).region == (fr["tex"] as AtlasTexture).region
+		if not ok:
+			bad += 1
+		print("INDEXEDSAME SHADER a refused shader on her frame: %s (sheet now %s, material its own %s)" % ["OK, her own sheet" if ok else "WRONG", path, s.material == m])
+		s.free()
+	# (dress() from a worker thread: refused, nothing changed)
+	var s2 := Sprite2D.new()
+	var n1 := Indexed.off_thread
+	var pal = art.palette if art != null else null
+	var id := WorkerThreadPool.add_task(func() -> void: Indexed.dress(s2, pal))
+	WorkerThreadPool.wait_for_task_completion(id)
+	var ok2 := Indexed.off_thread == n1 + 1 and s2.material == null
+	if not ok2:
+		bad += 1
+	print("INDEXEDSAME SHADER dress() from a worker thread: %s" % ("refused, nothing changed" if ok2 else "WRONG"))
+	s2.free()
+	print("INDEXEDSAME SHADERS %s: %d wrong" % ["OK" if bad == 0 else "WRONG", bad])
