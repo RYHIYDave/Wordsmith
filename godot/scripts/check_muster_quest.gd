@@ -493,7 +493,8 @@ func _quest() -> void:
 		await M.get_tree().process_frame
 	await M._w_until(func(): return H.st[0]["won"], 6.0)
 	await M._wait(0.3)
-	# (the line first up as it falls: the page's own (quest_guard.gd, a quest piece first seen lying, asked first) or the step's;
+	# (the line first up as it falls: the page's own (quest_guard.gd, a quest piece first seen lying, asked first) or the step's; on
+	# the left, while the page lies, the quest's line in quest_guard's words, "Pick up the muster roll page." (log_lines), or the step's;
 	# his line a second after the fall; then the step's own line, "The STRONGHOLD falls.", once the page's has had its 6 s)
 	var first: Dictionary = _top()
 	var line: String = M._speech.V["holdFalls"]["warrior"]
@@ -510,7 +511,7 @@ func _quest() -> void:
 		if t["what"] == "dust":
 			dust_n = int(t["n"])
 	var first_ok: bool = first.get("text", "") in ["The STRONGHOLD falls.", "THE MUSTER ROLL"]
-	_line(first_ok and q6.roll_step() == "page" and b.get("text", "") == "The STRONGHOLD falls." and b.get("sub", "") == "Take the runedust and the muster roll page." and _left() == "Take the muster roll page." and dust_n == 3,
+	_line(first_ok and q6.roll_step() == "page" and b.get("text", "") == "The STRONGHOLD falls." and b.get("sub", "") == "Take the runedust and the muster roll page." and _left() in ["Take the muster roll page.", "Pick up the muster roll page."] and dust_n == 3,
 		"fallen (he %.1f tiles off): first up \"%s\" / \"%s\"; the step's line %.1f s after the fall: \"%s\" / \"%s\"; left \"%s\"; it pays %d runedust, as the altar promised" % [off_by, first.get("text", ""), first.get("sub", ""), after, b.get("text", ""), b.get("sub", ""), _left(), dust_n])
 	_line(heard_ok, "his line a second after the fall (not at 0.9 s: %s): \"%s\"" % [not early, line])
 	await _pic("the_stronghold_falls_his_line")
