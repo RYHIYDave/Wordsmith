@@ -1,0 +1,5 @@
+{
+ "_note": "GOLD SINKS (gold_sinks.gd; docs/audit/2026-12-14/gold.md). His note, 14 Dec 2026: “People are saying they have too much gold and nothing to spend it on.” His first two ideas, both behind switches OFF until his yes. Hand-kept here, apart from items.json, which tools/godot_loot.ts writes. gamble.mult: a throw at the stranger's costs this many times today's price; gamble.noPlain: with that, what would have been a plain piece is magic (rare and the unique's dice as today); false keeps today's odds. meld.goldPerFloor: a meld's gold, this much for each floor cleared (at least one).",
+ "gamble": {"mult": 10, "noPlain": true},
+ "meld": {"goldPerFloor": 100}
+}

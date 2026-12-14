@@ -3917,6 +3917,10 @@ func _ws_side(blink: bool) -> void:
 	var dt := "%d RUNEDUST" % loot.dust()
 	_text(Vector2(x0 + 12.0 * K, dy + 16), dt, 11, dc)
 	_text(Vector2(x0 + 12.0 * K + _width(dt, 11) + 16, dy + 16), "A MELD TAKES %d" % loot.meld_cost(), 10, DIM)
+	# (GOLD SINKS, GOLD AT THE MELD: and its gold, in the gold colour)
+	if loot.meld_gold() > 0:
+		var mt := "A MELD TAKES %d" % loot.meld_cost()
+		_text(Vector2(x0 + 12.0 * K + _width(dt, 11) + 16 + _width(mt, 10) + 6, dy + 16), "AND %d GOLD" % loot.meld_gold(), 10, GOLD)
 	# the two hollows, and what comes out
 	var hol: Array = L["hollows"]
 	var nx: int = meld_in.find(null)
@@ -4587,7 +4591,9 @@ func _gm_side(blink: bool, x0: float, w: float) -> void:
 	else:
 		gm_cards = false
 	var y := 42.0
-	for l in _wrap("Pay, and take what comes: most often plain, sometimes better.", w, 10):
+	# (GOLD SINKS, THE STRANGER DEARER with gamble.noPlain: never a plain piece, and so said)
+	var gm_blurb := "Pay, and take what comes: most often magic, sometimes better." if loot.GoldSinks.no_plain() else "Pay, and take what comes: most often plain, sometimes better."
+	for l in _wrap(gm_blurb, w, 10):
 		_text(Vector2(x0, y), l, 10, TEXT)
 		y += 13.0
 	_text(Vector2(x0, y + 4.0), "A THROW FOR", 10, DIM)

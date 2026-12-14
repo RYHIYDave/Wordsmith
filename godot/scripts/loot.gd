@@ -51,6 +51,8 @@ const Hero := preload("res://scripts/hero.gd")
 const Words := preload("res://scripts/words.gd")
 const Melds52 := preload("res://scripts/melds52.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
+## (GOLD SINKS, gold_sinks.gd: the stranger dearer, gold at the meld; both OFF till his yes)
+const GoldSinks := preload("res://scripts/gold_sinks.gd")
 const ClassMelds := preload("res://scripts/class_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
@@ -2665,6 +2667,15 @@ static func meld_cost() -> int:
 	return int(Words.data()["melds"]["tune"]["cost"])
 
 
+## (GOLD SINKS, GOLD AT THE MELD: gold_sinks.gd) The gold a meld costs beside its runedust: 0 with the switch off, and 0 for the
+## first meld he ever makes (`meld_taught` false: the one the wordsmith teaches, never blocked); else gold_sinks.json
+## meld.goldPerFloor for each floor cleared, at least one.
+func meld_gold() -> int:
+	if meld_taught:
+		return GoldSinks.meld_gold(cleared)
+	return 0
+
+
 ## Why the wordsmith cannot meld these two spare words just now, or "" if he can (game.ts meldProblem): the ring dark; the
 ## Meldstone not yet brought to him; not two words that meld (melds.ts meldProblem); not his to give; not the runedust it takes.
 func meld_problem(a: String, b: String) -> String:
@@ -2682,6 +2693,8 @@ func meld_problem(a: String, b: String) -> String:
 		return "Two of the word go in"
 	if dust() < meld_cost():
 		return "Needs %d runedust" % meld_cost()
+	if gold < meld_gold():
+		return "Not enough gold"
 	return ""
 
 
@@ -2699,6 +2712,8 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 	words[b] = int(words[b]) - 1
 	words[m] = int(words.get(m, 0)) + 1
 	main.quest610.dust -= meld_cost()
+	# (GOLD SINKS: its gold, once, as it is made; before meld_taught is set, so the first is free)
+	gold -= meld_gold()
 	# (FIRST_MELD: a meld made, his first meld is taught, never shown again)
 	meld_taught = true
 	var k := _know(m)
@@ -3589,7 +3604,8 @@ func _gamble_pieces() -> Array:
 
 func gamble_price(k: int) -> int:
 	var row: Array = _gamble["price"][str(_town_power())]
-	return int(row[k]) if k >= 0 and k < row.size() else 0
+	# (GOLD SINKS, THE STRANGER DEARER: gold_sinks.json gamble.mult times today's, the switch on)
+	return roundi(float(row[k]) * GoldSinks.gamble_mult()) if k >= 0 and k < row.size() else 0
 
 
 ## Why a throw for kind `k` cannot be made just now, or "" (ui/trades.ts problem).
@@ -3613,6 +3629,9 @@ func gamble(k: int) -> String:
 	var odds: Dictionary = _tune["gambleOdds"]
 	var roll := randf()
 	var rarity := 2 if roll < float(odds["rare"]) else (1 if roll < float(odds["rare"]) + float(odds["magic"]) else 0)
+	# (GOLD SINKS, THE STRANGER DEARER with gamble.noPlain: never a plain piece; what would have been plain is magic)
+	if rarity == 0 and GoldSinks.no_plain():
+		rarity = 1
 	var pool: Array = _gamble_pieces()[k][rarity]
 	# (UNIQUE ITEMS: his "very low chance to give a unique", TUNE.gambleOdds.unique: one of the pool's of the kind gambled for, if
 	# there is one for him; a dice of its own)

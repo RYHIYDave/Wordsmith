@@ -231,6 +231,10 @@ func _walk_class(c: String, shots: bool) -> void:
 	if shots:
 		await _snap("w05_step5_press_meld")
 	# --- MELD: done
+	# (GOLD SINKS, gold at the meld, `--meldgold=1`: the first meld goes through with no gold at all: gold_sinks.gd)
+	if preload("res://scripts/gold_sinks.gd").meld_gold_on():
+		loot.gold = 0
+		print("FIRSTMELD (gold at the meld on: %s's first meld pressed with 0 gold, %d asked)" % [C, loot.meld_gold()])
 	inv._press("ws_meld", null)
 	var made: String = str(loot.melded.get("word", ""))
 	var busy_step: Dictionary = _fm()
@@ -356,6 +360,8 @@ func _cases() -> void:
 	await M._wait(0.2)
 	f = _fm()
 	var five: bool = f.get("step") == 5 and f.get("point") == "meld"
+	if preload("res://scripts/gold_sinks.gd").meld_gold_on():
+		loot.gold = 0
 	inv._press("ws_meld", null)
 	await M._wait(0.2)
 	inv.toggle()

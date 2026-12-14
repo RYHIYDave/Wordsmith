@@ -5586,6 +5586,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_hexing_owners.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (GOLD SINKS: check_gold_sinks.gd; gold_sinks.gd, both switches thrown in the check)
+	if _arg("only") == "goldsinks":
+		await preload("res://scripts/check_gold_sinks.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)

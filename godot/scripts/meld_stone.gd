@@ -584,7 +584,10 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 	# MELD
 	var can: bool = anim.is_empty() and pt["ok"]
 	var label := "MELD: %d RUNEDUST" % inv.loot.meld_cost()
-	var bw := PF.width(label) + 24.0
+	# (GOLD SINKS, GOLD AT THE MELD, gold_sinks.gd: its gold after the runedust, in the gold colour; nothing more with it off)
+	var mg: int = inv.loot.meld_gold()
+	var glabel := (", %d GOLD" % mg) if mg > 0 else ""
+	var bw := PF.width(label + glabel) + 24.0
 	var br := Rect2(roundf(mid - bw / 2.0), 246.0, bw, 18.0)
 	var blink := 0.5 + 0.5 * sin(_now * 5.0)
 	if can:
@@ -593,7 +596,12 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 	var sbr := Rect2(ox + br.position.x * K, oy + br.position.y * K, br.size.x * K, br.size.y * K)
 	inv._gbox(sbr, (PRESS_HI if blink > 0.5 else PRESS) if can else BOX, PRESS_HI if can else EDGE)
 	inv.draw_set_transform(inv._xf + Vector2(ox, oy), 0.0, Vector2(K, K))
-	_t(label, br.get_center().x, br.position.y + 5.5, Color.WHITE if can else FAINT, "normal", 1, "center")
+	if glabel == "":
+		_t(label, br.get_center().x, br.position.y + 5.5, Color.WHITE if can else FAINT, "normal", 1, "center")
+	else:
+		var lx := br.get_center().x - PF.width(label + glabel) / 2.0
+		_t(label, lx, br.position.y + 5.5, Color.WHITE if can else FAINT, "normal", 1, "left")
+		_t(glabel, lx + PF.width(label), br.position.y + 5.5, inv.GOLD if can else Color(inv.GOLD, 0.5), "normal", 1, "left")
 	hits.append([sbr, "ws_meld", null, null])
 	# (THE FIRST MELD, step 5: the arrow over MELD; the button keeps its own pulse and colour)
 	if fm.get("point", "") == "meld":
