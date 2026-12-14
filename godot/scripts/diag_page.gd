@@ -16,7 +16,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 const About := preload("res://scripts/about_page.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
 
-static var DIAG_PAGE := false
+## (ON at his pick, 13 Dec 2026, by pop-up: “Yes, put it in (Recommended)”)
+static var DIAG_PAGE := true
 const NOT_TOLD := "not told by this phone"
 const MIB := 1048576.0
 
