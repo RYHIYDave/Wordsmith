@@ -156,11 +156,14 @@ func run(main, hero, dir: String) -> void:
 	var missing := 0
 	var unsquare: Array = []
 	var acts := {}
-	var t0 := Time.get_ticks_msec()
+	# (40 s of the game's own clock, not the machine's: on a busy machine the machine's 40 s held fewer of his moves, a coin toss for
+	# the moves' line: the memory way, 14 Dec 2026)
+	var gt := 0.0
 	var shots := 0
 	var mid_tex = null
-	while Time.get_ticks_msec() - t0 < 40000 and not tc.dead:
+	while gt < 40.0 and not tc.dead:
 		await M.get_tree().process_frame
+		gt += M.get_process_delta_time()
 		if tc._sprite.texture == null or not tc._sprite.visible:
 			missing += 1
 		var side: int = tc.art.eight_side(tc.face.x, tc.face.y)
@@ -175,7 +178,7 @@ func run(main, hero, dir: String) -> void:
 					sq = true
 			if not sq:
 				unsquare.append(tc.face)
-			if shots < 6 and (Time.get_ticks_msec() - t0) > shots * 5000:
+			if shots < 6 and gt > shots * 5.0:
 				await _shot("%s/fight_%d.png" % [dir, shots])
 				shots += 1
 		# (the hero kept beside him, so that he goes on fighting)
