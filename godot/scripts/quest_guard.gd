@@ -22,9 +22,10 @@
 ##      quest piece, in the green). NO TRAP: as he is refused, a piece lying where he cannot walk to comes to him (_reachable);
 ##      a death or a floor laid again lays it again, as before (each quest drops its piece while it is not his).
 ##   THE WAYPOINT HOME IS NEVER HELD (WAYHOME_OPEN; his report of 13 Dec 2026: “Waypoint is broken in level 9”). Asked, 13 Dec
-##      2026, what floor 9's waypoint should do, his pick: “Let it go home (Recommended)”; asked whether its button should go dim
-##      and say it is held whenever a quest piece keeps it from taking him home, his words: “No you should always be able to go to
-##      town”; and again, typed, by 22:18 that night: “Waypoint held to quest or whatever shouldn't ever come up”. So, ON at his word
+##      2026, what floor 9's waypoint should do, his pick: “Let it go home (Recommended)”; as the question was up whether its button
+##      should go dim and say it is held whenever a quest piece keeps it from taking him home, typed at 21:32: “Waypoint held to
+##      quest or whatever shouldn't ever come up”; and his answer to it, by 21:36: “No you should always be able to go to town”.
+##      So, ON at his word
 ##      (`--wayhomeopen=0` sets it off for a run): the waypoint home is refused by nothing here, on any
 ##      floor, for any piece, lying or carried: no line, no banner, no refusal (and so no NO TRAP bringing). The ways on (the way on, the
 ##      stairwell, the door, the cave, the cage) still refuse as in 4 above: they alone keep him from leaving a piece behind for
@@ -306,8 +307,8 @@ func refuse(home := false) -> bool:
 
 
 # --- A FOUND PIECE COMES WITH HIM (PIECES_COME, where WAYHOME_OPEN is on) ---
-## His word asked by pop-up, 13 Dec 2026, whether a found piece should come with him (the dispatcher's pick: yes); on in the branch,
-## live only with his yes. His words of 10 Dec 2026: “Make sure they don’t miss the quest item. … Don’t let them leave the level
+## Whether a found piece should come with him: to be asked of him by pop-up; ON in the branch, live only with his yes.
+## His words of 10 Dec 2026: “Make sure they don’t miss the quest item. … Don’t let them leave the level
 ## without getting the quest piece”: he leaves, and the piece leaves with him.
 ##   AT THE WAYPOINT HOME (waypoint.gd warp, come_with_him): every quest piece LYING on the floor that he has FOUND comes to him and
 ##     is his before he goes. FOUND: it was not lying as the visit began (it came into the world by his own doing: its foe felled,

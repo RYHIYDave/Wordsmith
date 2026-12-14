@@ -12,6 +12,10 @@
 ##       there again (laid again or dropped again), and taken.
 ##   (d) taken before a trip home and back: still his after.
 ##   WAYHOME_OPEN off: the waypoint home refuses while it lies or is carried (the game of 13 Dec).
+##   THE TEMPLE KEYS ARE PER VISIT (temple.gd `keys`, on floor 5's temple, not saved): a key, taken or come with him, is gone with
+##   the floor when he leaves it by any way, and the floor laid again has its bearers back to drop them again (floor 5 is never
+##   stuck). That is the game as it is, not this change: for the keys (a) is home, nothing said; (b) and (d) read "per visit: gone
+##   with the floor, its bearers back", OK when that is what happens.
 ## And floors 10 and 15: the boss felled with a piece lying: it comes to him at once (way depth 11 on 10); one that comes into the
 ## world after the boss's death comes at once. PIECES_COME off: it stays lying.
 ## One line a piece, WAYOPEN <tag> ...: OK or WRONG; the table; the last line WAYOPEN DONE (open on|off, come on|off): n, m WRONG.
@@ -95,18 +99,33 @@ func _lying(id: String) -> Array:
 	return _of(id).filter(func(p): return str(p["carrier"]) == "")
 
 
-## The waypoint home pressed (he set on it): [home, what was said].
+## The waypoint home pressed (he set on it): [home, what was said]. Not home: what stood in the way, printed (WAYOPEN NOT HOME).
 func _home() -> Array:
 	var r0: int = G.refused
+	var was: String = M.place
 	M._way.awake = true
 	h.world = M._way.at
 	h._place()
 	await _run(0.2)
+	var st := "here %s (awake %s, alive %s, %.2f tiles), going %s, warping %s, in town %s, paused %s" % [M._way.here(), M._way.awake, h.alive,
+		h.world.distance_to(M._way.at), M._going, M._way._warping, M._way.in_town, M.get_tree().paused]
 	await M._way.warp()
 	await _run(1.5, func(): return M.is_home(M.place))
 	await _settle()
 	await _run(0.4)
+	if not M.is_home(M.place):
+		print("WAYOPEN NOT HOME from %s: before the press: %s; now on %s, going %s, warping %s" % [was, st, M.place, M._going, M._way._warping if M._way != null else null])
 	return [M.is_home(M.place), G.last_line if G.refused > r0 else ""]
+
+
+## Every piece lying on the floor taken (so that, the switch off, the waypoint home is his to take).
+func _take_all() -> void:
+	for i in 6:
+		var ps: Array = G.pieces().filter(func(p): return str(p["carrier"]) == "")
+		if ps.is_empty():
+			return
+		var pid: String = str(ps[0]["id"])
+		await _take(pid.split(":")[0] + ":" + pid.split(":")[1] if pid.count(":") >= 1 else pid)
 
 
 ## From home, the town's waypoint pressed: back to his deepest floor (`fl`).
@@ -205,10 +224,31 @@ func _piece(c: Dictionary) -> void:
 		ok["a"] = not a[0] and a[1] != ""
 		notes.append("(a) switch off: refused '%s'" % a[1])
 		await _take(id)
+		await _take_all()
 		var a1: Array = await _home()
 		await _back(fl)
-		ok["d"] = a1[0] and c["his"].call() and _lying(id).is_empty()
-		notes.append("(d) taken on the floor, home %s, back down: his %s, lying %d" % [a1[0], c["his"].call(), _lying(id).size()])
+		if c.get("per_visit", false):
+			ok["d"] = a1[0] and not c["his"].call() and _lying(id).is_empty() and not _foes(c["again"]).is_empty()
+			notes.append("(d) per visit: taken on the floor, home %s; back down: gone with the floor (his %s, lying %d), its bearers back %s" % [a1[0], c["his"].call(), _lying(id).size(), not _foes(c["again"]).is_empty()])
+		else:
+			ok["d"] = a1[0] and c["his"].call() and _lying(id).is_empty()
+			notes.append("(d) taken on the floor, home %s, back down: his %s, lying %d" % [a1[0], c["his"].call(), _lying(id).size()])
+		_row(tag, fl, ok, notes, c["born"], c["before"])
+		return
+	if c.get("per_visit", false):
+		ok["a"] = found and a[0] and a[1] == ""
+		notes.append("(a) found %s; home %s, said '%s'" % [found, a[0], a[1]])
+		var bk: bool = await _back(fl)
+		ok["b"] = bk and _lying(id).is_empty() and not c["his"].call() and not _foes(c["again"]).is_empty()
+		notes.append("(b) per visit: back down %s: gone with the floor (his %s, lying %d), its bearers back %s" % [bk, c["his"].call(), _lying(id).size(), not _foes(c["again"]).is_empty()])
+		await _fell(c["again"])
+		await _take(id)
+		await _take(id)
+		var took_keys: bool = c["his"].call()
+		var ak: Array = await _home()
+		var bk2: bool = await _back(fl)
+		ok["d"] = took_keys and ak[0] and bk2 and not c["his"].call() and _lying(id).is_empty() and not _foes(c["again"]).is_empty()
+		notes.append("(d) per visit: taken (%s), home %s, back down %s: gone with the floor (his %s), its bearers back %s" % [took_keys, ak[0], bk2, c["his"].call(), not _foes(c["again"]).is_empty()])
 		_row(tag, fl, ok, notes, c["born"], c["before"])
 		return
 	var his_a: bool = c["his"].call()
@@ -297,7 +337,7 @@ func run(main, hero, out: String) -> void:
 			"born": "dropped by the Stoker as he falls (not the floor's boss)", "before": "YES: the way on opens at the Chained's fall",
 			"lay": func() -> void: await _fell(["stoker"]),
 			"his": func() -> bool: return loot.furnace == "gear", "saved": func(r: Dictionary) -> bool: return str(r.get("furnace")) == "gear"},
-		{"tag": "f05_temple_key", "fl": 5, "keep": ["keyblade", "keyflame"], "id": "key:", "again": ["keyblade", "keyflame"], "relay": none, "start": false,
+		{"tag": "f05_temple_key", "fl": 5, "keep": ["keyblade", "keyflame"], "id": "key:", "again": ["keyblade", "keyflame"], "relay": none, "start": false, "per_visit": true,
 			"born": "dropped by each keybearer as he falls", "before": "no: the shaft opens at the Fleshmancer's fall, behind the door the keys open",
 			"lay": func() -> void: await _fell(["keyblade", "keyflame"]),
 			"his": func() -> bool: return M.temple != null and int(M.temple.keys) >= 1, "saved": func(_r: Dictionary) -> bool: return false},
