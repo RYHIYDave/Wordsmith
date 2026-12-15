@@ -91,8 +91,8 @@ func _ready() -> void:
 ## as its splash begins), and the slab's low rumble, `slab_quake` (act1/foreman.gd "prise", for as long as the ground shakes), both
 ## made from the game's own sound files (tools/endless_splash_sounds.py). THE SWITCH, ENDLESS_SPLASH_SOUND (the splash's alone):
 ## ON since 15 Dec 2026: sent the splash's sound and asked by pop-up whether it is right, his pick: “Yes, switch it on
-## (Recommended)”. `--endlesssplashsound=1` or 0 for a run; off, exactly as before (the splash silent). The slab's rumble he has
-## not heard: its own switch, SLAB_QUAKE_SOUND (below), stays off, and the slab's old `quake`, which has no file, plays nothing.
+## (Recommended)”. `--endlesssplashsound=1` or 0 for a run; off, exactly as before (the splash silent). The slab's rumble has
+## its own switch, SLAB_QUAKE_SOUND (below).
 static var ENDLESS_SPLASH_SOUND := true
 static var _splash_snd = null
 
@@ -111,9 +111,10 @@ static func set_splash_sound(on: bool) -> void:
 	_splash_snd = on
 
 
-## THE SLAB'S RUMBLE, a switch of its own (his yes of 15 Dec 2026 is to the splash's sound alone: he has not heard the rumble):
-## SLAB_QUAKE_SOUND OFF until he has (`--slabquakesound=1` or 0 for a run); off, the slab's old `quake`, which plays nothing.
-static var SLAB_QUAKE_SOUND := false
+## THE SLAB'S RUMBLE, a switch of its own (his first yes of 15 Dec 2026 was to the splash's sound alone). SLAB_QUAKE_SOUND ON
+## since 15 Dec 2026: sent the rumble with the slab's landing and asked whether that night's update should switch it on, his
+## pick: “Yes, switch it on (Recommended)”. `--slabquakesound=1` or 0 for a run; off, the slab's old `quake`, which plays nothing.
+static var SLAB_QUAKE_SOUND := true
 static var _slab_snd = null
 
 
