@@ -5762,6 +5762,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
 		get_tree().quit()
 		return
+	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd: check_brawler_combos.gd)
+	if _arg("only") == "brawlercombos":
+		await load("res://scripts/check_brawler_combos.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)
 	if _arg("only") == "heroes":
 		await preload("res://scripts/check_heroes.gd").new().run(self, hero, dir)

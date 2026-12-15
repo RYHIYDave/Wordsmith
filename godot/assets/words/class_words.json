@@ -1,6 +1,8 @@
 {
- "_note": "THE WORDS THE PAID HEROES UNLOCK (class_words.gd, docs/design/class_words.md). Read only with the switch on (ClassWords.CLASS_WORDS or --classwords=1). Smoking and Charging are new; Hexing is the game's own (words.json), its page and numbers left exactly as they are. `ownersOnly`: the game's own words that are owners' alone, like Smoking and Charging (class_words.gd OWNERS_ONLY): Hexing, at his word of 14 Dec 2026: \u201cNo we\u2019re removing hexing and giving it to the warlock, same as the other two classes\u201d.",
- "ownersOnly": ["hexing"],
+ "_note": "THE WORDS THE PAID HEROES UNLOCK (class_words.gd, docs/design/class_words.md). Read only with the switch on (ClassWords.CLASS_WORDS or --classwords=1). Smoking and Charging are new; Hexing is the game's own (words.json), its page and numbers left exactly as they are. `ownersOnly`: the game's own words that are owners' alone, like Smoking and Charging (class_words.gd OWNERS_ONLY): Hexing, at his word of 14 Dec 2026: “No we’re removing hexing and giving it to the warlock, same as the other two classes”.",
+ "ownersOnly": [
+  "hexing"
+ ],
  "of": {
   "warlock": "hexing",
   "tinkerer": "smoking",
@@ -32,6 +34,19 @@
    "frontText": "Lunge up to 3 tiles at the enemy before the attack lands. After a lunge of 2 tiles or more, it hits 25% harder.",
    "behindText": "On use, become Unstoppable for 2 seconds. Unstoppable: cannot be knocked back, slowed or stopped, and take 20% less damage.",
    "monsterText": "Lunges at you before its blow."
+  },
+  "finisher": {
+   "id": "finisher",
+   "kind": "shape",
+   "name": "Finisher",
+   "front": "Finisher",
+   "behind": "of Finishing",
+   "attr": "str",
+   "element": null,
+   "about": "The word of the last blow. What ends a row is struck again.",
+   "frontText": "Every third use of the attack lands again at once, for 70% damage.",
+   "behindText": "Every third use of the attack deals 40% more damage.",
+   "monsterText": "Every third blow it lands, lands again."
   }
  },
  "page": {
@@ -48,15 +63,24 @@
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
    ],
    "note": "Both at once, each a little weaker than its word alone."
+  },
+  "finisher": {
+   "gear": [
+    "Weapon, gloves, ring, amulet: Attack Speed or Strength.",
+    "Off hand, helm, chest, belt, boots: Movement Speed or Strength."
+   ],
+   "note": "Both at once, each a little weaker than its word alone."
   }
  },
  "imbueLike": {
   "smoking": "fleeting",
-  "charging": "frenzied"
+  "charging": "frenzied",
+  "finisher": "frenzied"
  },
  "color": {
   "smoking": "#98b8b0",
-  "charging": "#c86a3c"
+  "charging": "#c86a3c",
+  "finisher": "#c8404a"
  },
  "ramp": {
   "smoking": [
@@ -74,6 +98,14 @@
    "#c86a3c",
    "#f2c09a",
    "#fff4ea"
+  ],
+  "finisher": [
+   "#1c080a",
+   "#3e1014",
+   "#7a2028",
+   "#c8404a",
+   "#f2a0a6",
+   "#fff0f0"
   ]
  },
  "glyph": {
@@ -94,6 +126,15 @@
    ".XXXXXo",
    "..XX...",
    "...X..."
+  ],
+  "finisher": [
+   ".......",
+   "X.X.XXX",
+   "X.X.XXX",
+   "X.X.XXo",
+   "X.X.XXX",
+   "X.X.XXX",
+   "......."
   ]
  },
  "hud": {
@@ -108,6 +149,12 @@
    "behind": "UNSTOPPABLE",
    "name": "Charging",
    "grows": "grows with Strength"
+  },
+  "finisher": {
+   "front": "FINISHER",
+   "behind": "FINISHING",
+   "name": "Finisher",
+   "grows": "grows with Strength"
   }
  },
  "quips": {
@@ -120,6 +167,11 @@
    "Coming through.",
    "Closing in.",
    "No distance."
+  ],
+  "finisher": [
+   "And again.",
+   "One more.",
+   "Finish it."
   ]
  },
  "smoke": {
@@ -151,5 +203,13 @@
   "monsterAgain": 3,
   "unstoppable": 2,
   "less": 0.2
+ },
+ "finish": {
+  "_note": "FINISHER (heroes/brawler5.gd BRAWLER_COMBOS): again, the share a third use lands again for (in front), growing by againGrow a point of the word to againMost; more, how much harder a third use is (behind); after, seconds before it lands again (not on the Brawler, whose row throws its last move again)",
+  "again": 0.7,
+  "againGrow": 0.001,
+  "againMost": 0.9,
+  "more": 0.4,
+  "after": 0.18
  }
 }

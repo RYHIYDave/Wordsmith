@@ -114,7 +114,7 @@ His swipe doesn't break the row: the next hit after a flying blow carries on the
 
 - His talent points are handed back once, the first time he is loaded, so he can pick again (some talents changed what they do).
 - His words, gear and level are kept.
-- If he has Charging, he keeps it.
+- A copy of Charging he already holds: see question 6.
 
 ### (h) Questions for you (our pick first)
 
@@ -124,8 +124,10 @@ His swipe doesn't break the row: the next hit after a flying blow carries on the
    spinning kick from the start, as now.
 4. **The third punch.** Our pick: the hook from the start, the uppercut a talent. Or the uppercut from the start, as now.
 5. **A saved Brawler.** Our pick: his talent points handed back once. Or kept as they are.
-6. **Charging** (being asked now). Our pick: it stays in the game as a word every player can find. Or the Brawler keeps both. Or
-   it leaves the game.
+6. **Charging.** Your answer: “Hold onto it, maybe we’ll add it in later.  Maybe it makes sense on one of the other new characters”.
+   So with the new Brawler, nobody is given Charging and nobody finds it; it is kept in the game's files for a later hero. The
+   question left: **a copy of Charging a save already holds.** Our pick: it becomes one copy of Finisher, so nobody holds a word
+   that is held back. Or it is kept and still works.
 7. **A punch straight after a kick.** Today it's the spinning elbow (your pick of 10 Dec). Our pick: keep it (tap, hold, tap is
    jab, round kick, elbow). Or the punch by its place (jab, round kick, hook).
 
@@ -165,7 +167,7 @@ His swipe doesn't break the row: the next hit after a flying blow carries on the
 | vlightningstance Lightning Stance | kept | |
 | unique fourthglobe | changed | rows of 4: 4th punch elbow, 4th kick knee (spinkickClose when Jumping Knee is taken); new name his to say |
 | unique lastround | changed | a swipe within 0.6 s of the row's last hit spends no jump |
-| word Charging (class_words) | his answer | the Brawler's word becomes Finisher; Charging as he picks |
+| word Charging (class_words) | held back | his answer: nobody given it or finds it while the switch is on; its code, card, pictures, sounds and monster's version left untouched; a held copy as question 6 |
 | (new) word Finisher | new | class_words.json `of.brawler`; words.json entry (Strength; front, behind, monster as Part 1 (d)); no meld (NO_MELD) |
 
 No talent is dropped. The tree keeps its 24 stones plus 3 new (Uppercut, Leaping Kick, Jumping Knee): 27.
@@ -229,3 +231,19 @@ Film strips:
 - "3-hit super fast blow" is today's Flurry (three quick punches at 60%), so Flurry is kept and moved onto the third hit.
 - Today the third globe's moves are the uppercut and the leaping kick, by his words of 10 Dec 2026. Going back to hook and
   spinning kick on the base row undoes that. Hence questions 3 and 4.
+
+### Stage 2, the base: what is built (behind BRAWLER_COMBOS, off)
+
+- `heroes/brawler5.gd`: the switch (`--brawlercombos=0/1`), the rows (PUNCH jab, cross, hook, elbow; KICK roundkick, push,
+  spinkick, knee; the move by its place, the row 3 long, 4 with the Fourth Globe; a gap of 1.0 s begins it again).
+- `heroes/brawler.gd`: with B5 on, brawler4 is not asked; a press goes to `_row5`; no globe lit; the swipe by the last kind (a
+  hammerfist after a punch, the flying knee after a kick, the hop with nothing before it), and the row goes on after it.
+  `brawler_look.gd`: no globes drawn.
+- The finger kept down: kicks, one as each is played (the remake's repeat, as it is today).
+- Finisher: `class_words.json` (the word, its card, its page, its colour), `class_words.gd`: with B5 on, buying the Brawler gives
+  Finisher; Charging is held back from everyone, kept in the game (its card and code untouched). The uses of each move are counted
+  where every hero's move is cast (`hero.gd _cast`, before its hits land), the Brawler's by his row. The repeat comes 0.18 s after
+  the hit (not quite "at once": the two hits can be told apart), at 70% (the card reads 71% at the Brawler's Strength now: the
+  word's damage grows a little with Strength, as the other words' do). Behind: the third use 40% harder. On a monster: every third
+  blow it lands, lands again (built, not yet checked).
+- Not built yet: the talents, the uniques, a saved Brawler's points, the held copy of Charging (waiting on the answer above).
