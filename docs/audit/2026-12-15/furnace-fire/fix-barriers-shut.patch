@@ -1,0 +1,106 @@
+From 73a3783438a0ce0b8c2bcb476f162bd8ac5ee4f1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 19:23:46 +0000
+Subject: [PATCH] The cave-in and the keep's portcullises: walls to everything
+ while they bar the way (CAVE_SHUT, PORT_SHUT, on)
+
+The fire wall's follow-up: the same mend as floor 3's fire, each in its own code.
+- Floor 1's cave-in behind him (main.gd _cave_in): its doorway and heap are shut as well as
+  unwalkable. It never opens again on that visit.
+- Floor 19's portcullis, while down (act3/keep.gd): its row is shut as well as unwalkable. As it is
+  wound up, each tile's shut goes back to what it was before.
+Shut tiles let no sight, shot, leap or blink through (floor_map.gd open_at, sight_at, flies;
+monsters.gd sees). Nothing new is drawn. `--caveshut=0` and `--portshut=0` (main.gd _arg) give each
+as it was.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+---
+ godot/scripts/act3/keep.gd | 16 ++++++++++++++++
+ godot/scripts/main.gd      | 13 +++++++++++++
+ 2 files changed, 29 insertions(+)
+
+diff --git a/godot/scripts/act3/keep.gd b/godot/scripts/act3/keep.gd
+index 6699d1565..0bbdf04e2 100644
+--- a/godot/scripts/act3/keep.gd
++++ b/godot/scripts/act3/keep.gd
+@@ -13,6 +13,11 @@ const NEXT := {"up": "warn", "warn": "fall", "fall": "slam", "slam": "down", "do
+ const STEP := {"up": 0, "warn": 1, "fall": 2, "slam": 3, "down": 4, "rise": 2}
+ ## (scene_sounds.ts PORT_SOUND_LEAD: how long before the slam its sound begins)
+ const SOUND_LEAD := 0.5
++## A PORTCULLIS DOWN IS A WALL TO EVERYTHING (the fire wall's follow-up, 15 Dec 2026: his words of that day, “Just make it an invisible
++## wall it's such an easy fix”, for floor 3's fire; the same for what else is meant to bar the way): while down, its tiles are shut
++## as well as unwalkable (floor_map.gd shut): no leap or blink lands past it, no shot or sight goes through. `--portshut=0` (main.gd)
++## as it was.
++static var PORT_SHUT := true
+ 
+ var main
+ ## [{x, y, n, along_x, phase, t, state}]
+@@ -104,8 +109,15 @@ func _process(dt: float) -> void:
+ 		s["t"] = PORT[s["phase"]]
+ 		_show(s)
+ 		if s["phase"] == "slam":
++			# (A WALL TO EVERYTHING while it is down: shut as well as unwalkable, as floor 3's fire is (furnace.gd FIRE_WALL): nothing
++			# leaps, blinks, is shot or sees through it; each tile's shut as it was, kept to give back as it is wound up)
++			var was := {}
+ 			for i in tiles_of(s):
+ 				M.walk[i] = 0
++				if PORT_SHUT:
++					was[i] = int(M.shut[i])
++					M.shut[i] = 1
++			s["shut_was"] = was
+ 			_slam(s)
+ 		elif s["phase"] == "up":
+ 			var held := {}
+@@ -115,6 +127,10 @@ func _process(dt: float) -> void:
+ 			for i in tiles_of(s):
+ 				if not held.has(i):
+ 					M.walk[i] = 1
++			var was: Dictionary = s.get("shut_was", {})
++			for i in was:
++				M.shut[int(i)] = int(was[i])
++			s.erase("shut_was")
+ 
+ 
+ ## It slams: whatever is under it struck and thrown clear (a boss only thrown).
+diff --git a/godot/scripts/main.gd b/godot/scripts/main.gd
+index e14ef2fb2..42acfe535 100644
+--- a/godot/scripts/main.gd
++++ b/godot/scripts/main.gd
+@@ -1456,6 +1456,12 @@ func _ready() -> void:
+ 	# (FLOOR 3'S FIRE A WALL, furnace.gd FIRE_WALL, on at his word of 15 Dec 2026: `--firewall=0` the fire as it was, sight passing)
+ 	if _arg("firewall") != "":
+ 		preload("res://scripts/furnace.gd").FIRE_WALL = _arg("firewall") == "1"
++	# (THE CAVE-IN AND THE KEEP'S PORTCULLISES WALLS TO EVERYTHING, main.gd CAVE_SHUT, act3/keep.gd PORT_SHUT: `--caveshut=0`,
++	# `--portshut=0` each as it was, for a run)
++	if _arg("caveshut") != "":
++		CAVE_SHUT = _arg("caveshut") == "1"
++	if _arg("portshut") != "":
++		preload("res://scripts/act3/keep.gd").PORT_SHUT = _arg("portshut") == "1"
+ 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
+ 	if _arg("questguard") != "":
+ 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
+@@ -3092,6 +3098,9 @@ func open_at() -> Array:
+ 
+ ## (while the cave-in's film plays: the quest's line waits for it to settle)
+ var _caving := false
++## (THE CAVE-IN A WALL TO EVERYTHING, the fire wall's follow-up of 15 Dec 2026: its doorway and heap shut as well as unwalkable;
++## `--caveshut=0` as it was)
++static var CAVE_SHUT := true
+ 
+ 
+ ## The heap in floor 1's stairwell (and, the first time, the film of its fall), its dust over everything; the gate's tiles shut to
+@@ -3116,6 +3125,10 @@ func _cave_in(flats: Node2D, stands: Node2D, film: bool) -> void:
+ 		var i := int(t[1]) * map.w + int(t[0])
+ 		if i >= 0 and i < map.walk.size():
+ 			map.walk[i] = 0
++			# (A WALL TO EVERYTHING, as floor 3's fire is (furnace.gd FIRE_WALL): shut too, so no leap lands past it and no sight or
++			# shot goes through; it never opens again on this visit)
++			if CAVE_SHUT:
++				map.shut[i] = 1
+ 	_caving = film
+ 	if film:
+ 		loot.stairs_caved = true
+-- 
+2.43.0
+
