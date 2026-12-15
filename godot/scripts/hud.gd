@@ -108,6 +108,10 @@ var _level_button := Rect2()
 var _use_button := Rect2()
 const TOUCH_BUTTON_H := 22.0
 const TOUCH_BUTTON_W := 96.0
+## (THUMBS CLEAR, thumbs.gd: LEVEL UP's and NEW TALENT's top, under the INVENTORY button with fingers (TOP_GLOBE_Y + 19, 18 tall),
+## clear of its glow)
+const LEVEL_CLEAR_Y := TOP_GLOBE_Y + 19.0 + 18.0 + 6.0
+const Thumbs := preload("res://scripts/thumbs.gd")
 const Talents := preload("res://scripts/talents.gd")
 var pointer = null
 
@@ -211,6 +215,18 @@ func claims(p: Vector2) -> bool:
 		if _lunge.has_point(p):
 			return true
 	return false
+
+
+## Whether a touch at `p` (the view's game pixels) is on the flask (touch.gd: a drag begun there is the stick's: thumbs.gd).
+func on_flask(p: Vector2) -> bool:
+	return _flask.has_point(p - position / 2.0)
+
+
+## Drinks, as a press of the flask does (Q): touch.gd, a tap on the flask let go.
+func drink() -> void:
+	if main != null and hero != null and hero.alive and not get_tree().paused:
+		Input.action_press("potion")
+		get_tree().create_timer(0.05).timeout.connect(func(): Input.action_release("potion"))
 
 
 ## A point of the view's (a press, the mouse) in the HUD's own game pixels: it stands within the phone's safe area (main.gd
@@ -543,6 +559,15 @@ func _draw() -> void:
 	var ps := 26.0 if main != null and main._touch != null and main._touch.on else 20.0
 	var px := 37.0
 	var py := H - ps - 1
+	# (THUMBS CLEAR, thumbs.gd: with fingers, out from under the left thumb's resting place, up beside the life globe, right of the
+	# gold and the level written beside it)
+	var thumbs_clear: bool = _touching() and Thumbs.clear(main)
+	if thumbs_clear:
+		# (where it stands is fixed, whatever the gold: right of the widest the gold and the level are written)
+		var gw: float = _pic_size("gold").x + 2.0 + _width("9999999", "small")
+		var lw: float = _width("LV 100", "small")
+		px = 19.0 + 19.0 + maxf(gw, lw) + 6.0
+		py = TOP_GLOBE_Y - floorf(ps / 2.0)
 	_flask = Rect2(px, py, ps, ps)
 	var potions: int = loot.potions if loot != null else 0
 	_slot(px, py, ps, "potion", T["edgeHi"] if potions > 0 else T["edge"])
@@ -564,6 +589,9 @@ func _draw() -> void:
 	if not _touching():
 		_text("LV %d" % (loot.level if loot != null else 1), px, py - 7, T["accent"], {"font": "small", "shadow": ink})
 
+	# (THUMBS CLEAR: the flask stood apart; what follows stands where it did, at the bottom)
+	px = 37.0
+	py = H - ps - 1
 	# ---- the Lunge: beside where the mana would be, as the flask is beside the life ----
 	var ready: Dictionary = hero.readiness()
 	var skills: Array = _skills()
@@ -723,16 +751,25 @@ func _draw() -> void:
 		# (in the game L opens the level's choice; here it is made on the gear screen)
 		var label := "LEVEL UP (UP)" if _pad() else ("LEVEL UP" if fingers else "LEVEL UP (I)")
 		var w := maxf(least_w, _width(label) + 12.0 if _pad() else 78.0)
-		_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
-		_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
-		prompt_y -= pbh + 3
+		if thumbs_clear:
+			# (THUMBS CLEAR: out of the attack area, under the INVENTORY button that opens the same screen: thumbs.gd)
+			_level_button = Rect2(4.0, LEVEL_CLEAR_Y, w, pbh)
+			_button(4.0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
+		else:
+			_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
+			_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
+			prompt_y -= pbh + 3
 	elif loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		# THE SKILL TREES: a talent point is waiting (after the level's attribute, where both come at once)
 		var label := "NEW TALENT (UP)" if _pad() else "NEW TALENT"
 		var w := maxf(least_w, _width(label) + 12)
-		_talent_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
-		_button(_talent_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
-		prompt_y -= pbh + 3
+		if thumbs_clear:
+			_talent_button = Rect2(4.0, LEVEL_CLEAR_Y, w, pbh)
+			_button(4.0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
+		else:
+			_talent_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
+			_button(_talent_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
+			prompt_y -= pbh + 3
 	if main != null:
 		var p: Array = main.prompt()
 		if p[0] != "":
@@ -894,8 +931,12 @@ func _draw() -> void:
 
 	# ---- QUEST TALK: each quest under way, on the left, under the inventory button (main.gd quest_talk_on, guide.gd quest_log) ----
 	var log_end := btn_y + btn_h
+	# (THUMBS CLEAR: LEVEL UP or NEW TALENT under the INVENTORY button; the quests and the rest written under it)
+	for r in [_level_button, _talent_button]:
+		if r.size.x > 0.0 and r.position.x < 10.0:
+			log_end = maxf(log_end, r.end.y)
 	if main != null and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
-		log_end = _quest_log(4.0, btn_y + btn_h + 6.0, minf(130.0, floorf(W * 0.34)), ink)
+		log_end = _quest_log(4.0, log_end + 6.0, minf(130.0, floorf(W * 0.34)), ink)
 
 	# ---- what has just happened ----
 	if loot != null and _touching():

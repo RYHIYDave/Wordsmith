@@ -25,6 +25,7 @@ const Iso := preload("res://scripts/iso.gd")
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
+const Thumbs := preload("res://scripts/thumbs.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -194,6 +195,13 @@ func _input(e: InputEvent) -> void:
 			on = true
 			# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: touch_grow.gd, TOUCH_GROW; inside a button drawn, as it is)
 			# (in play, a touch the game already claims (the small map, the HUD's own buttons) is never given elsewhere)
+			# (THUMBS CLEAR, thumbs.gd FLASK_STICK: a thumb put down on the flask is first the stick's (or ONE HAND's touch); let go as
+			# a tap it drinks, pushed it walks, resting it does nothing)
+			if _playing() and main._hud != null and main._hud.on_flask(p) and Thumbs.flask_stick(main):
+				_on_flask[e.index] = true
+				_down(e.index, p)
+				get_viewport().set_input_as_handled()
+				return
 			var at: Vector2 = e.position
 			if not (_playing() and _is_ui(p)):
 				at = TouchGrow.snap(main, e.position)
@@ -213,6 +221,11 @@ func _input(e: InputEvent) -> void:
 				return
 			_down(e.index, p)
 		else:
+			if _on_flask.has(e.index):
+				_on_flask.erase(e.index)
+				if _flask_tap(e.index):
+					get_viewport().set_input_as_handled()
+					return
 			if _ui.has(e.index):
 				if _ui[e.index] != null:
 					_mouse(e.position + _grown.get(e.index, Vector2.ZERO), false)
@@ -236,6 +249,34 @@ func _input(e: InputEvent) -> void:
 
 
 var _forwarding := false
+## (THUMBS CLEAR, FLASK_STICK: the fingers put down on the flask, till they are lifted)
+var _on_flask := {}
+
+
+## A finger put down on the flask, lifted: was it a tap (lifted soon, hardly moved)? Then the touch it began is called off (no step,
+## no touch on the world, no attack) and he drinks.
+func _flask_tap(id: int) -> bool:
+	var ms := 0
+	var moved := 99.0
+	if stick["active"] and id == int(stick["id"]):
+		ms = _now() - int(stick["t0"])
+		moved = float(stick["moved"])
+	elif aim["active"] and id == int(aim["id"]):
+		ms = _now() - int(aim["t0"])
+		moved = float(aim["moved"])
+	else:
+		return false
+	if moved >= TAP_MOVE or ms >= FLICK_MS:
+		return false
+	if stick["active"] and id == int(stick["id"]):
+		stick["active"] = false
+		stick["dx"] = 0.0
+		stick["dy"] = 0.0
+	else:
+		aim["active"] = false
+		aim["held"] = false
+	main._hud.drink()
+	return true
 ## (TOUCH_GROW: for each finger down, the offset its press was given by, kept till it is lifted)
 var _grown := {}
 
