@@ -119,6 +119,31 @@ func _case(f: int, own: bool) -> void:
 			came = true
 	var d1: float = m.world.distance_to(h.world) if is_instance_valid(m) else -1.0
 	_line(came or d1 < d0 - 1.0, "floor %d, %s (%s), ON, 3 s with him in his cloud: %.1f tiles off, then %.1f%s" % [f, what, m.kind, d0, d1, " (it came into the cloud)" if came else ""])
+	# (THE BREATHER, class_words.json smoke.look, given 2.5 s here: lost anew, it looks about where it is 2.5 s, then walks in)
+	if is_instance_valid(m) and not m.dead:
+		var look_was: float = float(CW.S().get("look", 0.0))
+		CW.S()["look"] = 2.5
+		m.world = h.world + (m.world - h.world).normalized() * 4.0 if m.world.distance_to(h.world) > 0.1 else h.world + Vector2(4.0, 0.0)
+		m.world = M._free_near(m.world)
+		m.cw_seen = h.world
+		m.cw_lost_t = 0.0
+		var b0: float = m.world.distance_to(h.world)
+		var bt := 0.0
+		var held_still := true
+		var b2 := 0.0
+		while bt < 4.5:
+			h.auto_attack = false
+			_lay_cloud(cw)
+			await M.get_tree().process_frame
+			bt += M.get_process_delta_time()
+			h.life = h.max_life
+			if bt < 2.2 and m.world.distance_to(h.world) < b0 - 0.3:
+				held_still = false
+			if bt <= 2.2:
+				b2 = m.world.distance_to(h.world)
+		var b1: float = m.world.distance_to(h.world)
+		CW.S()["look"] = look_was
+		_line(held_still and b1 < b2 - 0.5, "floor %d, %s (%s), ON, the breather at 2.5 s: lost %.1f tiles off, after 2.2 s %.1f (it looked), after 4.5 s %.1f (it came in)" % [f, what, m.kind, b0, b2, b1])
 	# (a boss never loses him)
 	var boss = M._d_boss() if M.has_method("_d_boss") else null
 	if boss != null and is_instance_valid(boss):
@@ -148,31 +173,48 @@ func _measure() -> void:
 	var floors: Array = [3, 8, 15, 19]
 	if M._arg("floors") != "":
 		floors = Array(M._arg("floors").split(",")).map(func(x): return int(x))
-	rows.append("floor\tswitch\tword\tuntargetable_pct\tlongest_s\tharm\tharm_pct_of_nothing\tblows\tcleared_s\tpack")
+	# (`--cases=3:front,8:behind_self`: those alone; `--runs=3`: each so many times, the dice another each run; `--look=2.5`: the
+	# breather, class_words.json smoke.look, for a third column, fair with it)
+	var only: Array = Array(M._arg("cases").split(",", false)) if M._arg("cases") != "" else []
+	var runs: int = maxi(1, int(M._arg("runs"))) if M._arg("runs") != "" else 1
+	var look_was: float = float(CW.S().get("look", 0.0))
+	var modes: Array = [["off", false, look_was], ["fair", true, 0.0]]
+	if M._arg("look") != "":
+		modes.append(["fair+look%s" % M._arg("look"), true, float(M._arg("look"))])
+	# (`--lookonly=1`: that third column alone, and no word beside it)
+	if M._arg("lookonly") == "1" and modes.size() > 2:
+		modes = [modes[2]]
+	rows.append("floor\tswitch\tword\trun\tuntargetable_pct\tlongest_s\tharm\tharm_pct_of_nothing\tblows\tcleared_s\tpack")
 	for f in floors:
-		for fair in [false, true]:
+		for md in modes:
 			var base := -1.0
 			for how in ["nothing", "front", "behind_self"]:
-				seed(4242 + f)
-				var r: Dictionary = await _sf_fight(f, fair, how)
-				if how == "nothing":
-					base = float(r["harm"])
-				var pc := 100.0 * float(r["harm"]) / maxf(1.0, base)
-				var row := "%d\t%s\t%s\t%.0f\t%.1f\t%.0f\t%.0f\t%d\t%s\t%s" % [f, "on" if fair else "off", how, r["untarget"], r["longest"], r["harm"], pc, r["blows"], ("%.1f" % r["cleared"]) if float(r["cleared"]) >= 0.0 else ">45", r["pack"]]
-				rows.append(row)
-				print("SMOKEMEASURE " + row)
+				if not only.is_empty() and how != "nothing" and not only.has("%d:%s" % [f, how]):
+					continue
+				for k in runs:
+					CW.S()["look"] = float(md[2])
+					var r: Dictionary = await _sf_fight(f, bool(md[1]), how, k)
+					if how == "nothing" and k == 0:
+						base = float(r["harm"])
+					var pc := 100.0 * float(r["harm"]) / maxf(1.0, base)
+					var row := "%d\t%s\t%s\t%d\t%.0f\t%.1f\t%.0f\t%.0f\t%d\t%s\t%s" % [f, md[0], how, k + 1, r["untarget"], r["longest"], r["harm"], pc, r["blows"], ("%.1f" % r["cleared"]) if float(r["cleared"]) >= 0.0 else ">45", r["pack"]]
+					rows.append(row)
+					print("SMOKEMEASURE " + row)
+				if how == "nothing" and runs > 1:
+					pass
+	CW.S()["look"] = look_was
 	var fa := FileAccess.open("%s/smoke_measure.tsv" % dir, FileAccess.WRITE)
 	if fa != null:
 		fa.store_string("\n".join(rows) + "\n")
 		fa.close()
 
 
-func _sf_fight(f: int, fair: bool, how: String) -> Dictionary:
+func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 	kind = ""
 	CW.set_smoke_fair(fair)
 	# (the same visit of the floor, its laying and its packs, for every fight of it, so that each is fought against the same pack:
 	# as a saved game brought back onto it, main.gd visit_keep)
-	seed(4242 + f)
+	seed(4242 + f + 1000 * run)
 	M.set_class("tinkerer", true)
 	Save.restore_run(M, M.trial_run("tinkerer", f))
 	M.visit_keep = {"place": "floor%d" % f, "seed": 90000 + f, "layout": M._files_today("floor%d" % f)}
@@ -218,7 +260,13 @@ func _sf_fight(f: int, fair: bool, how: String) -> Dictionary:
 	var harm := 0.0
 	var blows := 0
 	var cleared := -1.0
+	# (a guard against a fight that will not go on: two minutes by the clock at most, the fight then marked)
+	var wall0 := Time.get_ticks_msec()
+	var stuck := false
 	while t < 45.0:
+		if Time.get_ticks_msec() - wall0 > 120000:
+			stuck = true
+			break
 		# (her aim: at her own feet for the cloud on herself; else at the nearest of the pack)
 		var tgt = null
 		var td := INF
@@ -264,4 +312,4 @@ func _sf_fight(f: int, fair: bool, how: String) -> Dictionary:
 	for m in near:
 		if is_instance_valid(m) and not m.dead:
 			m.life = 0.0
-	return {"untarget": 100.0 * un / maxf(0.01, t), "longest": longest, "harm": harm, "blows": blows, "cleared": cleared, "pack": str(kinds).replace(" ", "")}
+	return {"untarget": 100.0 * un / maxf(0.01, t), "longest": longest, "harm": harm, "blows": blows, "cleared": cleared, "pack": str(kinds).replace(" ", "") + (" STUCK at %.1f s" % t if stuck else "")}

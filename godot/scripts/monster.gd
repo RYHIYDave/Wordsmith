@@ -450,6 +450,8 @@ var h2 = null
 ## (SMOKE FAIR, class_words.gd: where it last saw him, and whether it has lost him to his smoke just now)
 var cw_seen := Vector2.INF
 var cw_lost := false
+## (SMOKE FAIR's breather: how long it has been lost to his smoke, for class_words.json smoke.look)
+var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
@@ -666,6 +668,8 @@ func step(dt: float, hero) -> void:
 		_show()
 		queue_redraw()
 		return
+	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
+	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
 	# (the Headsman, awake: his own prowl and acts)
 	if h2 != null and state != "sleep" and state != "rise":
 		h2.step(self, dt, hero)
@@ -1425,6 +1429,9 @@ func sees_hero(hero, from := Vector2.INF) -> bool:
 ## (SMOKE FAIR) The way to where it last saw him, a unit step; ZERO once there (it waits, looking). Straight there where it can
 ## see the spot, else by the floor's flow toward him.
 func lost_way() -> Vector2:
+	# (THE BREATHER, class_words.json smoke.look: one that has lost him looks about where it is so long before it walks in; 0, at once)
+	if cw_lost_t < float(ClassWords.S().get("look", 0.0)):
+		return Vector2.ZERO
 	if cw_seen == Vector2.INF:
 		return mgr.flow_dir(world)
 	var d := cw_seen - world

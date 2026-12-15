@@ -68,3 +68,39 @@ The raw table is `smoke_measure.tsv` beside this paper, written by `--only=smoke
 - An attack a monster had already begun before it lost you still lands, as today.
 - Whether the breather should be longer (for example, a monster that has just entered the cloud taking a moment to find you) is a
   design question for you. It would be a new number, so it is not built.
+
+## Is it a word worth having? (added 15 Dec 2026, later)
+
+With the fair rule on, she took more harm than with no word in four cases (124, 120, 106 and 122 against 100). So two things were
+looked at: how much the test wobbles, and a breather.
+
+**The wobble.** The same fight was run three times with different dice. On floor 3 with no word the harm was 112, 121 and 122.
+With Smoking in front under the fair rule it was 99, 111 and 124 (124 was the run reported before), against 90, 91 and 111 today.
+So on floor 3 in front, the fair rule's "more harm" is about 10 points on the average, inside the wobble's reach. On floor 19 with no
+word the harm was 922 to 1,064 across six runs: about 7% either side. Floor 8 is not steady. Its pack once did not come at her at all in a
+run (0 blows), and one run there (the switch off, cloud at her feet, third dice) hung the game inside a single frame and never ended.
+I could not tell in time whether that hang is the game's or the test's.
+
+**The breather.** One number, `look` in `class_words.json` (with the other Smoke numbers), in seconds; 0 means as before. A monster
+that has lost her looks about where it is for that long, then walks in to where it last saw her. I chose this form because it keeps
+the card's words true (anything inside the cloud still sees her) and because it stops shooters and melee alike for the same time.
+The other form, a monster inside the cloud taking a moment to find her, would need the card to say so. It is set at **0** (as
+before) in the game. 2.5 s was measured, one run each:
+
+| Floor | Word | Untargetable: before / fair / fair + 2.5 s | Harm (no word = 100): before / fair / fair + 2.5 s | Pack cleared: before / fair / fair + 2.5 s |
+|---|---|---|---|---|
+| 3 | in front | 12% / 20% / 12% | 91 / 124 / 91 | 12.6 / 14.8 / 12.6 s |
+| 3 | behind, at her feet | 39% / 2% / **48%** (2.0 s at most) | 57 / 56 / **40** | 12.6 / 6.0 / **7.5 s** |
+| 8 | in front | 0 / 0 / 0 | 108 / 69 / 83 | 5.3 / 4.6 / 5.3 s |
+| 8 | behind, at her feet | 93% / 0% / 18% (1.2 s) | 52 / 120 / **83** | not in 45 s / 3.8 / 6.8 s |
+| 19 | in front | 0 / 0 / 0 | 141 / 106 / **94** | not in 45 s, all three |
+| 19 | behind, at her feet | 0% / 13% / 14% (**6.4 s**) | 132 / 122 / **143** | not in 45 s, all three |
+
+What it says, in plain words: 2.5 s does what you want on floors 3 and 8, and in front on 19. It does not on floor 19 with the
+cloud at her feet: there the harm went up (143), and one stretch lasted 6.4 s, longer than the cloud. The crossbowmen hold their
+shots from their walls, and the king's knights come in. Floor 15's nearest pack still shows nothing. So **the number is not set**:
+it needs another round, with three runs a case and a harder floor 15 pack. One more gap: a kind that moves by its own rules (the
+inkling's sliding ink) does not wait out the breather. The check shows this as its one WRONG line.
+
+**The card.** The breather keeps the card's words true as they are ("enemies outside it cannot target you"). No word of the card
+would need to change.
