@@ -70,6 +70,49 @@ What cannot be put back by this rule: **the boss's own drawn opening** where a b
 playing it again; **a pair where one fell** (floor 13), which would come back whole; and **time-limited things in the run**
 (a shrine's blessing used, a flask drunk) stay spent, but his flasks are filled.
 
+## Phase 2 (15 Dec 2026, his pick: “Switch on, build the rest (Recommended)”)
+
+Every boss tried through the same check (`--only=bossretry`, a case each: into his fight, the boss hurt and something called up,
+the fall, the button, then the rows below), each put among `RETRY_KINDS` only when every row of his was right. The commit's report
+has which are in and which are not, and why.
+
+- **No pack beside him as he wakes (note 1).** Both: every monster of the floor drawn off its own post is sent back to it (each
+  one's post kept as the floor lays it), and the spot is moved out, a tile at a time over the floor a body can stand on, to the
+  nearest one out of the hall (or, with no hall, 10 tiles from every boss's own place) with nothing living of the floor's within
+  10 tiles (more than a sleeping monster's 9-tile reach). Why both: sending back alone leaves a pack that was laid by the gate
+  where it was laid; moving the spot alone leaves the pack that chased him to the gate there. On a floor too crowded for 10 tiles
+  anywhere within 40 steps, the spot is the one farthest from the floor's monsters that was looked at.
+- **The waking line (note 3).** Said as he wakes, in two short lines ("You wake outside the boss's hall." / "Lost: 250 of your own
+  gold."), each marked so that, while a lesson's panel is up, the lines of what has just happened start below the panel instead
+  of behind it (hud.gd). Held until the panel went was tried first and dropped: a new hero's HOW TO PLAY panel stays up until he
+  has done every move on it, so the line waited its whole hold and then went behind it anyway.
+- **The card's words** are as he saw them.
+- **A saved game** (`--only=bossretry_live`, the game saving): closed on the YOU FELL card and opened again, he is where every run
+  is brought back (his town, or floor 1's start while its stairs are fallen) with what he found and his gold less the quarter;
+  closed after waking and opened again, the same with the gold as he woke. A run is never brought back on a floor, so the boss is
+  as the floor is laid on his next visit.
+- **Floor 13's pair:** both made again whole, at their own places, asleep, whichever had fallen.
+- **The High City's arenas (17 to 20):** with no gate and no ground of their own, the fight counts as begun once the boss is awake
+  and within 12 tiles of him (doors.gd ARENA_NEAR).
+
+### Where every boss stands after phase 2
+
+| Floor | Boss | In `RETRY_KINDS` | Why not, if not |
+|---|---|---|---|
+| 1 to 5 | Warden, Headsman, Ossuary Amalgamation, Chained One, Fleshmancer | yes | |
+| 6 | The Unfinished | yes | |
+| 7 | The Carrion Queen | yes | (first she met him at once as he woke: the spot was 10 tiles from her place but inside her ground; now kept out of every boss's ground) |
+| 8 | The Cantor | **no** | his floor is crowded: no spot within 60 steps where nothing of the floor's wakes to him; nine were up within 0.6 s |
+| 9 | The Hollow Stag | yes | |
+| 9 | The Troll Chieftain, the Mist Wolf (side bosses) | **no** | elites of the floor, each fought in his lair: a fall there is an ordinary fall; not built |
+| 10 | The Drowned Eye | **no** | his fight is a script of its own (colossus_fight.gd: phases, arms, the obelisks' ward) on his stone; remaking him does not reset it. F10_GATE is not on main, so the causeway's near end was not built either |
+| 11, 12 | The Crier, the Rat King | yes | |
+| 13 | The Scraper and the Quill | yes | both made again whole, whichever had fallen (`strip/bossretry_pair_again.png`) |
+| 14, 15, 16 | The Physician, the Censor, the Princess | yes | |
+| 17, 18 | The Prince, the Gilded Queen | yes | |
+| 19 | The Gilded King | **no** | as the Cantor: his floor is crowded; six up within 0.6 s |
+| 20 | The Moth | yes | the tower's top: her fight begins as the trapdoor slams; he wakes below, before the stair; the trapdoor open again (`strip/bossretry_moth_woken.png`) |
+
 ## Phase 1, built here
 
 The Warden (a gate, and the dead he calls up), the Headsman (his yard's own gate, with its own falling picture) and the Ossuary
@@ -85,8 +128,11 @@ Phase 2 (every other boss) only after he has seen the film.
 1. `bossretry_warden_1_fight.png`: in his hall, the Warden under half his life, his four dead called up round the hero.
 2. `bossretry_warden_2_fallen.png`: fallen: YOU FELL, “You wake outside the boss's hall.”, “Lost: 250 of your own gold.”, the
    button “Fight again”.
-3. `bossretry_warden_3_woken.png`: up, outside the gate of his hall, gold 850 (1,100 less 250), the line of what it cost. (The
-   floor's own pack near the gate is asleep; in the check he was put at the gate without fighting his way there, so that pack
-   had never been met.)
+3. `bossretry_warden_3_woken.png`: up, outside the gate of his hall, nothing of the floor's near him, gold 850 (1,100 less 250),
+   the two lines of what it cost below the HOW TO PLAY panel (phase 2; in phase 1 the line ran behind it).
 4. `bossretry_warden_4_again.png`: he walks back in: the gate falls, THE WARDEN across the screen.
 5. `bossretry_warden_5_fight_again.png`: the Warden at full life, his bar full, none of his dead left from before.
+
+Phase 2's new pictures: `bossretry_pair_again.png` (floor 13: walking back in, the Scraper and the Quill both whole, both their
+names across the screen) and `bossretry_moth_woken.png` (floor 20: woken below the Quiet Tower, before its stair, the line below
+the panel).

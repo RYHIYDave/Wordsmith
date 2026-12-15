@@ -1,27 +1,35 @@
-## THE BOSS FOUGHT AGAIN, CHECKED (--only=bossretry [--bossretry=1]; main.gd BOSS_RETRY, boss_fight_begun, retry_here, _retry_wake;
-## doors.gd _outside; monsters.gd remake). For the Warden (floor 1), the Headsman (floor 2) and the Ossuary Amalgamation (floor 4), a
-## Normal hero with 1,000 gold as he came into the floor: one of the floor's monsters struck dead and 100 gold and a word found; he
-## walks into the boss's hall (the gate falls behind him), the fight goes on a while, the boss hurt and what he calls up on the floor;
-## he falls.
-##   ON: the screen says he wakes outside the boss's hall, the cost the share of 1,000 assets/boss_retry.json says; its button: he
-##   is up at the spot (outside the hall, on clear floor), his life full; the boss one, at his own place, at full life, waiting; what
-##   he called up gone; the gate up; the monster struck dead still dead; the word and the found gold kept, the share taken; the save
-##   as written at the fall the same. Then he walks in again: the gate falls, and the boss is at full life as the fight begins.
-##   A HARDCORE hero falls in the Warden's fight: lost as before. A fall on an endless level: as before. OFF (--bossretry=0): the
-##   screen is today's ("You wake in town.", what he found lost).
-## Pictures of the Warden's case (WS_BOSSRETRY_STRIP=1 for every step at the screen's size).
+## THE BOSS FOUGHT AGAIN, CHECKED (--only=bossretry [--bossretry=1]; main.gd BOSS_RETRY, boss_fight_begun, retry_here, _retry_wake,
+## _clear_spot, _wake_lines; doors.gd _outside; monsters.gd remake). For each boss asked (WS_BOSSRETRY_KINDS, a comma list; the
+## kinds of main.gd RETRY_KINDS by default; one not among them tried through RETRY_TRY), a Normal hero with 1,000 gold as he came
+## into the boss's floor: one of the floor's monsters struck dead and 100 gold and a word found; into the boss's fight (through his
+## gate, or out on his ground till the boss meets him); the boss hurt and one of the floor's kinds called up beside him; he falls.
+##   ON: the screen says he wakes outside the boss's hall, the cost a quarter of 1,000; its button: he is up, out of the hall (or out
+##   of the boss's reach on open ground), nothing living of the floor's within WAKE_CLEAR, life full; every boss of the floor one
+##   each, at his own place, at full life, asleep; what was called up gone; the gate up (the ground not met); the dead still dead;
+##   the word and the found gold kept, the quarter taken once; the line of what it cost said, not under a lesson's panel. Then he
+##   goes in again: the fight begins anew, every boss at full life.
+##   A HARDCORE hero falls in the Warden's fight: lost as before. A REAL ENDLESS LEVEL (floor 1 as endless level 1): as before. OFF
+##   (--bossretry=0): the screen is today's.
+##   --only=bossretry_live (the game saving): he falls in the Warden's fight and the game is closed on the YOU FELL card and opened
+##   again; then he falls again, presses Fight again, and the game is closed and opened again: where he is, his gold, the floor.
+## Pictures of the Warden's case and of anything new (WS_BOSSRETRY_STRIP=1: every boss's).
 ## A line a thing; the last, "BOSSRETRY: N checks, M wrong".
 extends RefCounted
 
 const Save := preload("res://scripts/save.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
-const FLOOR_OF := {"warden": 1, "headsman": 2, "amalgam": 4}
+const Profile := preload("res://scripts/check_boss_profile.gd")
+const BossGround := preload("res://scripts/act1/boss_ground.gd")
+
+## (bossretry_live: 0 before the first close, 1 after it, 2 after the second)
+static var stage := 0
 
 var M
 var h
 var dir := ""
-var n := 0
-var bad := 0
+## (static, so that the live check's count runs on through the game begun again)
+static var n := 0
+static var bad := 0
 
 
 func _line(ok: bool, what: String) -> void:
@@ -31,11 +39,15 @@ func _line(ok: bool, what: String) -> void:
 	print("BOSSRETRY %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
 
 
-func _boss():
+func _boss(kind := ""):
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m.boss and not m.dead:
+		if is_instance_valid(m) and m.boss and not m.dead and not m.is_queued_for_deletion() and (kind == "" or m.kind == kind):
 			return m
 	return null
+
+
+func _bosses() -> Array:
+	return M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.is_queued_for_deletion())
 
 
 func _gate() -> Dictionary:
@@ -48,19 +60,38 @@ func _gate() -> Dictionary:
 ## A spot well inside the boss's hall, on the line through the gate's middle.
 func _inside(d: Dictionary, k: float) -> Vector2:
 	var mid := Vector2(d["middle"]["x"], d["middle"]["y"])
-	var c := float(d["plane"]) - float(d["out"]) * k
+	var c: float = float(d["plane"]) - float(d["out"]) * k
 	return Vector2(mid.x, c) if d["alongX"] else Vector2(c, mid.y)
 
 
-## He walks (at a walk's pace, a frame at a time) from where he is to `to`.
-func _walk_to(to: Vector2) -> void:
+## He walks (at a walk's pace, a frame at a time) toward `to`, till there or `stop` says so.
+func _walk_to(to: Vector2, stop := Callable()) -> void:
 	var t := 0.0
-	while h.world.distance_to(to) > 0.1 and t < 6.0:
+	while h.world.distance_to(to) > 0.1 and t < 8.0:
+		if stop.is_valid() and stop.call():
+			return
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		h.world = h.world.move_toward(to, 4.0 * dt)
-		h.face = (to - h.world).normalized() if h.world.distance_to(to) > 0.01 else h.face
+		var nx: Vector2 = h.world.move_toward(to, 4.0 * dt)
+		if h._clear(nx.x, nx.y):
+			h.world = nx
+		else:
+			# (a wall or a drop in the way: on to the first spot past it, along the line, that a body may stand on; none, he stops)
+			var way: Vector2 = (to - h.world).normalized()
+			var hop := false
+			for k in range(1, 16):
+				var p: Vector2 = h.world + way * (k * 0.5)
+				if p.distance_to(h.world) > h.world.distance_to(to):
+					break
+				if h._clear(p.x, p.y):
+					h.world = p
+					hop = true
+					break
+			if not hop:
+				return
+		if h.world.distance_to(to) > 0.01:
+			h.face = (to - h.world).normalized()
 
 
 func _snap(name: String) -> void:
@@ -107,35 +138,81 @@ func _onto(f: int) -> void:
 	h.unhurt = true
 
 
-## Into the boss's hall: the gate falls behind him, and the fight begins (and goes on `secs`, the hero unharmed).
+## A walkable spot about `k` tiles from `at`, out on the floor (nearest to that ring), for coming at a boss on his ground.
+func _ring(at: Vector2, k: float) -> Vector2:
+	var best := Vector2.INF
+	var bd := INF
+	for i in 48:
+		for r in [k, k + 2.0, k - 2.0, k + 4.0]:
+			var a := TAU * i / 48.0
+			var p: Vector2 = at + Vector2(cos(a), sin(a)) * float(r)
+			if M._monsters.clear(p.x, p.y, 0.35) and h._clear(p.x, p.y):
+				var d: float = absf(float(r) - k)
+				if d < bd:
+					bd = d
+					best = p
+	return best
+
+
+## Into the boss's fight (through his gate, or out on his ground till he meets him); it goes on `secs`, the hero unharmed. Whether
+## it began.
 func _into_fight(secs: float) -> bool:
 	var d := _gate()
-	if d.is_empty():
-		return false
-	h.world = _inside(d, -3.0)
-	await M._wait(0.3)
-	await _walk_to(_inside(d, 3.5))
+	if not d.is_empty():
+		h.world = _inside(d, -3.0)
+		await M._wait(0.3)
+		await _walk_to(_inside(d, 3.5))
+	elif M.tower != null and M.tower.on() and not M.tower.plan.is_empty():
+		# (floor 20: up the tower's stair onto its top, as the stair takes him, and toward the Moth till the trapdoor slams)
+		var b = _boss()
+		if b == null:
+			return false
+		var at: Dictionary = M.tower.plan["top"]["arrive"]
+		h.world = Vector2(at["x"], at["y"])
+		await M._wait(0.3)
+		await _walk_to(b.world, func(): return not M.retry.is_empty() and M.tower.shut)
+	else:
+		var b = _boss()
+		if b == null:
+			return false
+		var from: Vector2 = _ring(b.world, 14.0)
+		if from != Vector2.INF:
+			h.world = from
+		await M._wait(0.3)
+		await _walk_to(b.world, func(): return not M.retry.is_empty())
 	var t := 0.0
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		h.life = h.max_life
-	return int(d["want"]) == 0
+	return not M.retry.is_empty()
+
+
+## The nearest living monster of the floor's (not a boss) to `at`.
+func _nearest_foe(at: Vector2) -> float:
+	var best := INF
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			best = minf(best, m.world.distance_to(at))
+	return best
 
 
 func _case(kind: String) -> void:
-	var f: int = FLOOR_OF[kind]
+	var f: int = Profile.FLOOR_OF[kind]
+	if not (kind in M.RETRY_KINDS):
+		M.RETRY_TRY = [kind]
 	await _onto(f)
-	var b = _boss()
-	if b == null or b.kind != kind:
-		_line(false, "%s: floor %d laid with him as its boss (found %s)" % [kind, f, "none" if b == null else b.kind])
+	# (every boss the floor laid tried together: floor 13's pair)
+	if not (kind in M.RETRY_KINDS):
+		M.RETRY_TRY = M._monsters.boss_recs.map(func(r): return str(r["m"]["kind"]))
+	var b = _boss(kind)
+	if b == null:
+		_line(false, "%s: floor %d laid with him as its boss" % [kind, f])
 		return
-	var rec: Dictionary = {}
+	var recs: Dictionary = {}
 	for r in M._monsters.boss_recs:
-		if str(r["m"]["kind"]) == kind:
-			rec = r
-	var at0: Vector2 = Vector2(rec["m"]["x"], rec["m"]["y"]) if not rec.is_empty() else b.world
-	# (one of the floor's own struck dead, far from the hall; 100 gold and a word found)
+		recs[str(r["m"]["kind"])] = Vector2(r["m"]["x"], r["m"]["y"])
+	# (one of the floor's own struck dead, far from the boss; 100 gold and a word found)
 	var gone = null
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.boss and not m.dead and m.world.distance_to(b.world) > 25.0:
@@ -149,33 +226,36 @@ func _case(kind: String) -> void:
 	var word0 := int(M.loot.words.get("power", 0))
 	M.loot.words["power"] = word0 + 1
 	await M._wait(0.5)
-	# (into the hall; the fight; the boss hurt; what he calls up on the floor)
-	var fell: bool = await _into_fight(4.5)
+	# (into the fight; the bosses hurt; one of the floor's kinds called up beside him)
+	var began: bool = await _into_fight(4.5)
+	for o in _bosses():
+		if not o.dead:
+			o.life = o.max_life * 0.45
 	b = _boss()
 	if b != null:
-		b.life = b.max_life * 0.45
 		if kind == "warden":
 			M._monsters.summon(b)
 		elif kind == "amalgam":
-			# (a Bone Mite of his, as his skulls' bones gather: amalgam.gd _form_mite)
 			var Am := preload("res://scripts/amalgam.gd")
 			var o = Am.new_monster(M._monsters, preload("res://scripts/monster.gd"), Am.MITE_DEF, b.world + Vector2(2.0, 0.5), Vector2(1, 0), b.pack_id, 1.0)
 			Am.put(M._monsters, o)
-		else:
-			M._monsters.call_up("skeleton", b.world + Vector2(1.5, 0.5), b.pack_id, Vector2(1, 0))
+		elif not M._monsters._plain.is_empty():
+			M._monsters.call_up(str(M._monsters._plain.keys()[0]), b.world + Vector2(1.5, 0.5), b.pack_id, Vector2(1, 0))
 	await M._wait(1.5)
 	if kind == "warden" and b != null:
 		# (for the pictures: he steps up to the Warden, in the light, the boss's bar under half)
 		await _walk_to(b.world + (h.world - b.world).normalized() * 2.5)
 		await M._wait(0.4)
 		await _snap("warden_1_fight")
+	var before: Dictionary = (M.retry.get("before", {}) as Dictionary).duplicate()
 	var adds := 0
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and not M.retry.get("before", {}).has(int(m.id)):
+		if is_instance_valid(m) and not m.dead and not before.has(int(m.id)):
 			adds += 1
-	_line(fell and not M.retry.is_empty() and adds > 0, "%s: into his hall, the gate fallen behind him (%s), the fight begun (%s), the boss at %.0f%%, %d called up" % [kind, fell, not M.retry.is_empty(), 100.0 * b.life / b.max_life if b != null else -1.0, adds])
-	var spot: Vector2 = M.retry.get("spot", Vector2.ZERO)
-	var before: Dictionary = (M.retry.get("before", {}) as Dictionary).duplicate()
+	var how := "the gate fallen behind him" if not _gate().is_empty() else "met on his ground"
+	_line(began and adds > 0, "%s (floor %d): the fight begun (%s: %s), the boss at %.0f%%, %d called up" % [kind, f, how, began, 100.0 * b.life / b.max_life if b != null else -1.0, adds])
+	var spot0: Vector2 = M.retry.get("spot", Vector2.ZERO)
+	var gold0: int = int(M.loot.gold)
 	# (he falls)
 	var up: bool = await _falls()
 	await M._wait(0.3)
@@ -184,72 +264,127 @@ func _case(kind: String) -> void:
 	var di: Dictionary = M.death_info()
 	var want_share := floori(1000.0 * M.retry_gold_share())
 	var saved: Dictionary = M.retry_save()
-	_line(up and M.fall_retry and di["line"] == "You wake outside the boss's hall." and int(M.fall_lost.get("share", -1)) == want_share and int(saved.get("gold", -1)) == 1100 - want_share,
-		"%s: he falls: \"%s\" \"%s\", its button \"%s\"; the save as it will stand: gold %d (want %d)" % [kind, di["line"], di["after"], di["button"], int(saved.get("gold", -1)), 1100 - want_share])
+	_line(up and M.fall_retry and di["line"] == "You wake outside the boss's hall." and di["button"] == "Fight again" and int(M.fall_lost.get("share", -1)) == want_share and int(saved.get("gold", -1)) == gold0 - want_share,
+		"%s: he falls: \"%s\" \"%s\", its button \"%s\"; the save as it will stand: gold %d (want %d)" % [kind, di["line"], di["after"], di["button"], int(saved.get("gold", -1)), gold0 - want_share])
 	# (the button)
 	M._mini._press("death")
+	# (the nearest of the floor's as he wakes, before anything has moved)
+	var foe0: float = _nearest_foe(h.world)
 	await M._wait(0.6)
-	if kind == "warden":
-		await _snap("warden_3_woken")
+	if kind == "warden" or OS.get_environment("WS_BOSSRETRY_STRIP") == "1":
+		await _snap("%s_3_woken" % kind)
 	var d := _gate()
-	var hall: Dictionary = M._doors.map.room(int(d["room"]))
-	_line(h.alive and h.life >= h.max_life - 0.01 and h.world.distance_to(spot) < 0.6 and not FloorMap.in_room(hall, h.world) and M._monsters.clear(h.world.x, h.world.y, 0.3),
-		"%s: he is up at the spot %s (%.2f from it), outside the hall, on clear floor, life %.0f of %.0f" % [kind, str(spot), h.world.distance_to(spot), h.life, h.max_life])
-	var bosses: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.is_queued_for_deletion())
-	var nb = bosses[0] if bosses.size() == 1 else null
-	_line(nb != null and not nb.dead and absf(nb.life - nb.max_life) < 0.01 and nb.world.distance_to(at0) < 0.01 and nb.state == "sleep",
-		"%s: the boss one (%d), at full life (%s), at his own place (%.2f off), asleep (%s)" % [kind, bosses.size(), "%.0f/%.0f" % [nb.life, nb.max_life] if nb != null else "-", nb.world.distance_to(at0) if nb != null else -1.0, nb.state if nb != null else "-"])
+	var outside := true
+	if not d.is_empty():
+		outside = not FloorMap.in_room(M._doors.map.room(int(d["room"])), h.world)
+	else:
+		for k in recs:
+			outside = outside and h.world.distance_to(recs[k]) >= M.WAKE_CLEAR
+	var foe: float = foe0
+	# (and, as he stands there, nothing of the floor's awake and within a monster's reach of him)
+	var woke := 0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion() and m.state != "sleep" and m.world.distance_to(h.world) <= 9.0:
+			woke += 1
+	if OS.get_environment("WS_BOSSRETRY_DBG") == "1":
+		print("BOSSRETRY DBG %s: the boss %s, his state %s, waits %s" % [kind, str(_boss().world) if _boss() != null else "-", _boss().state if _boss() != null else "-", _boss().waits if _boss() != null else "-"])
+		var mp = M._doors.map
+		var ti: int = clampi(floori(h.world.y) * mp.w + floori(h.world.x), 0, mp.walk.size() - 1)
+		print("BOSSRETRY DBG %s: clear %s, fits held %s, fits %s, walk %d, shut %d, fence %s, monsters.map is doors.map %s" % [kind, M._monsters.clear(h.world.x, h.world.y, 0.3), mp.fits(h.world.x, h.world.y, 0.3, false, true), mp.fits(h.world.x, h.world.y, 0.3), int(mp.walk[ti]), int(mp.shut[ti]), mp.fence != null, M._monsters.map == mp])
+	_line(h.alive and h.life >= h.max_life - 0.01 and outside and foe >= M.WAKE_NEAR and woke == 0 and M._monsters.clear(h.world.x, h.world.y, 0.3) and h.world.distance_to(spot0) <= M.WAKE_LOOK * 1.5,
+		"%s: he is up at %s (%.1f from the spot at the fight's start), out of the hall or the boss's reach (%s), the nearest of the floor's %.1f tiles off as he wakes (%.1f 0.6 s on; none within 4, nor any seeing him within 10), none of them awake within 9 (%d), life %.0f of %.0f" % [kind, str(h.world), h.world.distance_to(spot0), outside, foe, _nearest_foe(h.world), woke, h.life, h.max_life])
+	var bosses := _bosses()
+	var whole := bosses.size() == recs.size()
+	var rows: Array = []
+	for o in bosses:
+		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and o.world.distance_to(recs[o.kind]) < 0.01 and o.state == "sleep"
+		whole = whole and ok
+		rows.append("%s %.0f/%.0f %.2f off %s" % [o.kind, o.life, o.max_life, o.world.distance_to(recs.get(o.kind, o.world)), o.state])
+	_line(whole, "%s: every boss of the floor made again as laid (%d of %d): %s" % [kind, bosses.size(), recs.size(), "; ".join(PackedStringArray(rows))])
 	var left := 0
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.is_queued_for_deletion() and not m.boss and not before.has(int(m.id)):
 			left += 1
-	_line(int(d["want"]) == 1 and left == 0 and M.retry.is_empty(), "%s: the hall as before the fight: the gate up (%s), none he called up left (%d)" % [kind, int(d["want"]) == 1, left])
-	var still_dead: bool = gone == null or (is_instance_valid(gone) and gone.dead and M._monsters.list.has(gone))
+	var gate_up: bool = int(d["want"]) == 1 if not d.is_empty() else not M._doors._met
+	if M.tower != null and M.tower.on():
+		gate_up = gate_up and not M.tower.shut
+	_line(gate_up and left == 0 and M.retry.is_empty(), "%s: as before the fight: %s (%s), none called up left (%d)" % [kind, "the gate up" if not d.is_empty() else "his ground not met", gate_up, left])
+	var still_dead: bool = gone == null or not is_instance_valid(gone) or gone.is_queued_for_deletion() or gone.dead
 	_line(still_dead and gone_id >= 0, "%s: the floor's dead still dead (monster %d)" % [kind, gone_id])
-	_line(int(M.loot.words.get("power", 0)) == word0 + 1 and int(M.loot.gold) == 1100 - want_share,
-		"%s: what he found kept (the word: %s), the gold %d (1,100 less the share %d)" % [kind, int(M.loot.words.get("power", 0)) == word0 + 1, int(M.loot.gold), want_share])
-	# (he walks in again: the fight begins anew, the boss at full life)
+	_line(int(M.loot.words.get("power", 0)) == word0 + 1 and int(M.loot.gold) == gold0 - want_share,
+		"%s: what he found kept (the word: %s), the gold %d (%d less the quarter %d, once)" % [kind, int(M.loot.words.get("power", 0)) == word0 + 1, int(M.loot.gold), gold0, want_share])
+	# (the line of what it cost: said as he wakes, in two lines, each marked to start below a lesson's panel: hud.gd)
+	var lines: Array = M.loot.msgs.filter(func(m): return str(m["text"]) == "You wake outside the boss's hall." or str(m["text"]).begins_with("Lost: "))
+	var low: bool = lines.size() == 2 and lines.all(func(m): return bool(m.get("low", false)))
+	var panel: bool = M.guide._last is Dictionary and not (M.guide._last as Dictionary).is_empty()
+	_line(low, "%s: the lines \"%s\" said as he wakes, each marked to start below a lesson's panel (%s; a panel up now: %s)" % [kind, "\" \"".join(PackedStringArray(lines.map(func(m): return str(m["text"])))), low, panel])
+	# (he goes in again: the fight begins anew, every boss at full life)
 	h.unhurt = true
-	await _walk_to(_inside(d, 3.5))
-	await M._wait(1.2)
+	var again: bool = await _into_fight(1.2)
+	if not again and OS.get_environment("WS_BOSSRETRY_DBG") == "1":
+		var bb = _boss()
+		print("BOSSRETRY DBG %s again: hero %s, boss %s state %s waits %s, distance %.1f" % [kind, h.world, bb.world if bb != null else "-", bb.state if bb != null else "-", bb.waits if bb != null else "-", h.world.distance_to(bb.world) if bb != null else -1.0])
 	if kind == "warden":
 		await _snap("warden_4_again")
+	elif OS.get_environment("WS_BOSSRETRY_STRIP") == "1" and _boss() != null:
+		# (the bosses whole again as he comes back: for the pictures, near them)
+		await _walk_to(_boss().world + (h.world - _boss().world).normalized() * 4.0)
+		await M._wait(0.3)
+		await _snap("%s_4_again" % kind)
+	var full := true
+	for o in _bosses():
+		full = full and not o.dead and absf(o.life - o.max_life) < 0.01
 	var b2 = _boss()
-	_line(int(d["want"]) == 0 and b2 != null and absf(b2.life - b2.max_life) < 0.01 and not M.retry.is_empty(),
-		"%s: he walks in again: the gate falls (%s), the boss at full life as the fight begins (%s)" % [kind, int(d["want"]) == 0, "%.0f/%.0f" % [b2.life, b2.max_life] if b2 != null else "-"])
-	await M._wait(2.5)
+	_line(again and full, "%s: he goes in again: the fight begins anew (%s), every boss at full life (%s)" % [kind, again, "%.0f/%.0f" % [b2.life, b2.max_life] if b2 != null else "-"])
 	if kind == "warden" and b2 != null:
+		await M._wait(2.5)
 		await _walk_to(b2.world + (h.world - b2.world).normalized() * 2.5)
 		await M._wait(0.3)
 		await _snap("warden_5_fight_again")
+	M.RETRY_TRY = []
 
 
 func run(main, hero, out: String) -> void:
 	M = main
 	h = hero
 	dir = out
+	M.RETRY_DBG = OS.get_environment("WS_BOSSRETRY_DBG") == "1"
 	var on: bool = M.BOSS_RETRY
 	print("BOSSRETRY: the switch %s; goldShare %.2f" % ["on" if on else "off", M.retry_gold_share()])
 	if on:
-		for kind in ["warden", "headsman", "amalgam"]:
-			await _case(kind)
-		# HARDCORE: lost as before
-		await _onto(1)
-		M.hero_mode = "hardcore"
-		await _into_fight(2.0)
-		var up: bool = await _falls()
-		var di: Dictionary = M.death_info()
-		_line(up and not M.fall_retry and di["title"] == "YOU DIED" and di["button"] == "New run", "hardcore: he falls in the Warden's fight: %s, \"%s\"" % [di["title"], di["button"]])
-		_up_again()
-		# ENDLESS: as before (a fall on an endless level is the hero's end)
-		await _onto(1)
-		await _into_fight(2.0)
-		M.in_endless = true
-		up = await _falls()
-		di = M.death_info()
-		_line(up and not M.fall_retry and di["title"] == "YOU DIED", "endless: he falls in a boss's fight on an endless level: %s, \"%s\"" % [di["title"], di["button"]])
-		M.in_endless = false
-		_up_again()
+		var kinds: Array = M.RETRY_KINDS.duplicate()
+		if OS.get_environment("WS_BOSSRETRY_KINDS") != "":
+			kinds = Array(OS.get_environment("WS_BOSSRETRY_KINDS").split(","))
+		for kind in kinds:
+			await _case(str(kind).strip_edges())
+		if OS.get_environment("WS_BOSSRETRY_KINDS") == "" or OS.get_environment("WS_BOSSRETRY_MODES") == "1":
+			# HARDCORE: lost as before
+			await _onto(1)
+			M.hero_mode = "hardcore"
+			await _into_fight(2.0)
+			var up: bool = await _falls()
+			var di: Dictionary = M.death_info()
+			_line(up and not M.fall_retry and di["title"] == "YOU DIED" and di["button"] == "New run", "hardcore: he falls in the Warden's fight: %s, \"%s\"" % [di["title"], di["button"]])
+			_up_again()
+			# A REAL ENDLESS LEVEL: floor 1 as endless level 1 (main.gd enter_endless): as before, the hero's end
+			M.set_class("warrior", true)
+			Save.restore_run(M, M.trial_run("warrior", 1))
+			M.loot.derive()
+			M.hero_mode = "normal"
+			M.endless = 1
+			M.endless_floor = 1
+			M.in_endless = true
+			await M.go_to("floor1", "start")
+			await M._wait(1.0)
+			h.life = h.max_life
+			h.unhurt = true
+			var began: bool = await _into_fight(2.0)
+			up = await _falls()
+			di = M.death_info()
+			_line(up and began and M.in_endless and not M.fall_retry and di["title"] == "YOU DIED", "endless: he falls in the Warden's fight on endless level 1 (in it: %s, the fight begun: %s): %s, \"%s\"" % [M.in_endless, began, di["title"], di["button"]])
+			_up_again()
+			M.in_endless = false
+			M.endless = 0
 	else:
 		# OFF: today's fall exactly
 		await _onto(1)
@@ -262,3 +397,60 @@ func run(main, hero, out: String) -> void:
 			"off: he falls in the Warden's fight: \"%s\" \"%s\", \"%s\"; what it costs %s (want %s)" % [di["line"], di["after"], di["button"], str(M.fall_lost), str(want)])
 		_up_again()
 	print("BOSSRETRY: %d checks, %d wrong" % [n, bad])
+
+
+## --only=bossretry_live: as in play, the game saving. Stage 0: onto floor 1 with 1,000 gold, 100 found; into the Warden's fight; he
+## falls; the game closed on the YOU FELL card (begun again from its save). Stage 1: where he is and his gold; then onto floor 1
+## again, into the fight, he falls, Fight again, he is up outside the hall (the game saves as it does every 5 s), and the game closed
+## again. Stage 2: where he is and his gold. The save deleted, as the check's own.
+func live(main, hero, out: String) -> void:
+	M = main
+	h = hero
+	dir = out
+	await M._wait(0.5)
+	if stage == 0:
+		await _onto(1)
+		M.loot.gold += 100
+		M.loot.words["power"] = int(M.loot.words.get("power", 0)) + 1
+		var began: bool = await _into_fight(2.0)
+		var up: bool = await _falls()
+		var file := Save.read()
+		var run: Dictionary = file.get("run", {}) if file.get("run") is Dictionary else {}
+		_line(began and up and M.fall_retry and int(run.get("gold", -1)) == 850, "live: he falls in the Warden's fight; the save as written at the fall: gold %d (want 850)" % int(run.get("gold", -1)))
+		print("BOSSRETRY LIVE stage 0: %d checks, %d wrong" % [n, bad])
+		stage = 1
+		M.get_tree().paused = false
+		M._begin_again()
+		return
+	if stage == 1:
+		await M._wait(0.6)
+		await M._snap(dir.path_join("bossretry_live_1_reopened.png"))
+		_line(M.place == M.open_at()[0] and h.alive and int(M.loot.gold) == 850 and int(M.loot.words.get("power", 0)) >= 1,
+			"live: closed on the YOU FELL card and opened again: in %s (where every run is brought back), up (%s), gold %d (want 850), the word found kept (%s)" % [M.place, h.alive, M.loot.gold, int(M.loot.words.get("power", 0)) >= 1])
+		M.hero_mode = "normal"
+		await M.go_to("floor1", "down")
+		await M._wait(1.0)
+		h.life = h.max_life
+		h.unhurt = true
+		var began: bool = await _into_fight(2.0)
+		var up: bool = await _falls()
+		M._mini._press("death")
+		await M._wait(0.6)
+		var b = _boss()
+		_line(began and up and h.alive and b != null and absf(b.life - b.max_life) < 0.01 and int(M.loot.gold) == 638,
+			"live: in again with 850, he falls, Fight again: up outside the hall, the Warden whole, gold %d (want 638: 850 less its quarter, 212)" % int(M.loot.gold))
+		await M._wait(5.5)
+		var file := Save.read()
+		var run: Dictionary = file.get("run", {}) if file.get("run") is Dictionary else {}
+		_line(int(run.get("gold", -1)) == 638, "live: the game saved after he woke (its 5 s save): gold %d" % int(run.get("gold", -1)))
+		print("BOSSRETRY LIVE stage 1: %d checks, %d wrong" % [n, bad])
+		stage = 2
+		M._begin_again()
+		return
+	await M._wait(0.6)
+	await M._snap(dir.path_join("bossretry_live_2_reopened.png"))
+	_line(M.place == M.open_at()[0] and h.alive and int(M.loot.gold) == 638,
+		"live: closed after he woke and opened again: in %s (where every run is brought back: his town, or floor 1's start with its stairs fallen), up (%s), gold %d (want 638)" % [M.place, h.alive, M.loot.gold])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.PATH))
+	print("BOSSRETRY LIVE: %d checks, %d wrong" % [n, bad])
+	M.get_tree().quit()
