@@ -865,6 +865,9 @@ func nearest(from: Vector2, reach: float) -> Monster:
 func clear(x: float, y: float, r: float, fly := false) -> bool:
 	# (game.ts free: a monster that walks goes by the walk grid, the rules of height and the slanting walls, and a shut door
 	# holds it; one that flies, a bat, by the open grid alone: floor_map.gd free)
+	# (floor 10's causeway to its boss, act1/f10_gate.gd: no monster on it)
+	if map.keep_off != null and map.keep_off.call(x, y, r):
+		return false
 	if not fly:
 		return map.fits(x, y, r, false, true)
 	for ty in range(floori(y - r), floori(y + r) + 1):
