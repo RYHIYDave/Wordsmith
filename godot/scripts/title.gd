@@ -29,6 +29,8 @@ extends Control
 
 signal resumed
 signal picked(cls: String, mode: String)
+## (A SAVE EACH, save.gd SAVE_EACH: another hero's own save carried on, from his card)
+signal carried(cls: String)
 
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
@@ -54,6 +56,23 @@ var pointer = null
 ## What CONTINUE carries on with ("Warrior, level 3, dungeon 2"), or "" where no hero is saved; and the saved hero's class.
 var resume := ""
 var saved_cls := ""
+## (A SAVE EACH, its switch on (main.gd title_up): every hero with a save, the one in play among them, <cls> -> his line)
+var saves := {}
+## (NEW GAME's words: kept so (A SAVE EACH's fork for him, its pictures only: docs/audit/2026-12-15/save-each/))
+static var NEW_GAME := "NEW GAME"
+## THE SECOND BUTTON'S NAME, the third way for him to pick from (A SAVE EACH): NEW GAME while no hero has a save (a new player sees
+## how to begin), HEROES once any hero has one (it then leads to all his heroes). OFF; `--heroesword=1` (or `0`) for a run, read
+## through main.gd _arg.
+static var HEROES_WORD := false
+
+
+func _new_label() -> String:
+	var on := HEROES_WORD
+	if main != null and main.has_method("_arg") and main._arg("heroesword") != "":
+		on = main._arg("heroesword") == "1"
+	if on and (resume != "" or not saves.is_empty()):
+		return "HEROES"
+	return NEW_GAME
 ## The mode the next hero is made in (the cards remember it: main.ts meta.mode).
 var mode := "normal"
 ## (a hero saved: CONFIRM pressed once, for whom and when: main.ts confirm)
@@ -260,7 +279,7 @@ func _items() -> Array:
 	var out: Array = []
 	if resume != "":
 		out.append(["resume", "CONTINUE", resume, true, true])
-	out.append_array([["new", "NEW GAME", "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
+	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
 
@@ -332,7 +351,13 @@ func _process(dt: float) -> void:
 	if not confirm.is_empty() and t - float(confirm["t"]) >= 5.0:
 		confirm = {}
 	if cards != null:
-		cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
+		if not saves.is_empty():
+			# (A SAVE EACH: START OVER's warning, for the hero whose save it is; gone as soon as another is chosen)
+			if not confirm.is_empty() and cards.chosen != str(confirm["cls"]):
+				confirm = {}
+			cards.note = ("Press START OVER again to start over. Your saved %s will be lost." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
+		else:
+			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
 	var p = _press
 	_press = null
 	if p != null and cards == null:
@@ -423,6 +448,10 @@ func open_cards(floor := 0, room := false) -> void:
 	cards.mode = mode
 	cards.no_mode = trial > 0 or practice
 	cards.gate = _gate
+	if trial == 0 and not practice and not saves.is_empty():
+		cards.saves = saves
+		cards.over_gate = _over_gate
+		cards.carried.connect(func(c: String) -> void: carried.emit(c))
 	if pointer != null:
 		cards.pointer = pointer
 	add_child(cards)
@@ -445,7 +474,19 @@ func _cards_back() -> void:
 
 ## (main.ts pickClass: a hero saved, the first CONFIRM only warns; pressed again within 5 s, the new hero begins)
 func _gate(cls: String) -> bool:
+	# (A SAVE EACH: CONFIRM never costs a saved hero; only START OVER does, and it asks twice: _over_gate)
+	if not saves.is_empty():
+		return true
 	if trial == 0 and not practice and saved_cls != "" and not (not confirm.is_empty() and confirm["cls"] == cls and t - float(confirm["t"]) < 5.0):
+		confirm = {"cls": cls, "t": t}
+		_click()
+		return false
+	return true
+
+
+## (A SAVE EACH) START OVER on a saved hero: the first press only warns; pressed again within 5 s, he begins again.
+func _over_gate(cls: String) -> bool:
+	if not (not confirm.is_empty() and confirm["cls"] == cls and t - float(confirm["t"]) < 5.0):
 		confirm = {"cls": cls, "t": t}
 		_click()
 		return false

@@ -115,7 +115,7 @@ static func _cards(out: Array, cc) -> void:
 	for i in (L["cards"] as Array).size():
 		var r: Rect2 = L["cards"][i]
 		_named(out, Rect2(r.position * 2.0 + at, r.size * 2.0), "card%d" % i)
-	for k in ["confirm", "back", "mode", "restore"]:
+	for k in ["confirm", "back", "mode", "restore", "over"]:
 		if L.get(k) is Rect2:
 			var r: Rect2 = L[k]
 			_named(out, Rect2(r.position * 2.0 + at, r.size * 2.0), "cards:" + k)
