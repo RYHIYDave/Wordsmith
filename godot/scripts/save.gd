@@ -349,6 +349,7 @@ static func _num(v, d: float) -> float:
 
 ## The Lexicon and the stash put back (cleanMeta).
 static func restore_meta(main, m: Dictionary) -> void:
+	preload("res://scripts/heroes/brawler5.gd").rename_pieces(m)
 	var loot = main.loot
 	if m.get("known") is Dictionary:
 		loot.known = m["known"]
@@ -400,6 +401,8 @@ static func melded_before(loot, s: Dictionary) -> bool:
 
 ## The run put back (game.ts restore), before his town is laid out.
 static func restore_run(main, s: Dictionary) -> void:
+	# (THE BRAWLER'S COMBOS: a Fourth Globe he holds named The Hat Trick, heroes/brawler5.gd)
+	preload("res://scripts/heroes/brawler5.gd").rename_pieces(s)
 	var loot = main.loot
 	var h = main.hero
 	var q = main.quest610
