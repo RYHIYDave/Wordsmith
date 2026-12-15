@@ -70,6 +70,31 @@ What cannot be put back by this rule: **the boss's own drawn opening** where a b
 playing it again; **a pair where one fell** (floor 13), which would come back whole; and **time-limited things in the run**
 (a shrine's blessing used, a flask drunk) stay spent, but his flasks are filled.
 
+## Phase 2 (15 Dec 2026, his pick: “Switch on, build the rest (Recommended)”)
+
+Every boss tried through the same check (`--only=bossretry`, a case each: into his fight, the boss hurt and something called up,
+the fall, the button, then the rows below), each put among `RETRY_KINDS` only when every row of his was right. The commit's report
+has which are in and which are not, and why.
+
+- **No pack beside him as he wakes (note 1).** Both: every monster of the floor drawn off its own post is sent back to it (each
+  one's post kept as the floor lays it), and the spot is moved out, a tile at a time over the floor a body can stand on, to the
+  nearest one out of the hall (or, with no hall, 10 tiles from every boss's own place) with nothing living of the floor's within
+  10 tiles (more than a sleeping monster's 9-tile reach). Why both: sending back alone leaves a pack that was laid by the gate
+  where it was laid; moving the spot alone leaves the pack that chased him to the gate there. On a floor too crowded for 10 tiles
+  anywhere within 40 steps, the spot is the one farthest from the floor's monsters that was looked at.
+- **The waking line (note 3).** Said as he wakes, in two short lines ("You wake outside the boss's hall." / "Lost: 250 of your own
+  gold."), each marked so that, while a lesson's panel is up, the lines of what has just happened start below the panel instead
+  of behind it (hud.gd). Held until the panel went was tried first and dropped: a new hero's HOW TO PLAY panel stays up until he
+  has done every move on it, so the line waited its whole hold and then went behind it anyway.
+- **The card's words** are as he saw them.
+- **A saved game** (`--only=bossretry_live`, the game saving): closed on the YOU FELL card and opened again, he is where every run
+  is brought back (his town, or floor 1's start while its stairs are fallen) with what he found and his gold less the quarter;
+  closed after waking and opened again, the same with the gold as he woke. A run is never brought back on a floor, so the boss is
+  as the floor is laid on his next visit.
+- **Floor 13's pair:** both made again whole, at their own places, asleep, whichever had fallen.
+- **The High City's arenas (17 to 20):** with no gate and no ground of their own, the fight counts as begun once the boss is awake
+  and within 12 tiles of him (doors.gd ARENA_NEAR).
+
 ## Phase 1, built here
 
 The Warden (a gate, and the dead he calls up), the Headsman (his yard's own gate, with its own falling picture) and the Ossuary

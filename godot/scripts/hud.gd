@@ -898,6 +898,10 @@ func _draw() -> void:
 		var my2 := log_end + 4
 		if narrow and _notice_end > 0.0:
 			my2 = maxf(my2, _notice_end + 4)
+		# (THE BOSS FOUGHT AGAIN, main.gd _wake_lines: the line of what a fall cost, marked `low`, starts below a lesson's panel while
+		# one is up, not behind it)
+		if _notice_end > 0.0 and loot.msgs.any(func(m): return bool(m.get("low", false)) and float(m["t"]) < float(m["life"])):
+			my2 = maxf(my2, _notice_end + 4)
 		for i in range(loot.msgs.size() - 1, maxi(-1, loot.msgs.size() - 5), -1):
 			var m: Dictionary = loot.msgs[i]
 			if str(m["text"]) == place:

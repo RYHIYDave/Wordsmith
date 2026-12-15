@@ -64,6 +64,8 @@ func _process(dt: float) -> void:
 	# (it slams shut behind him: the Moth alive and awake to him, he off it, on the top)
 	if not shut and alive and awake and h.world.distance_to(trap) > float(TOWER["slamFrom"]) and h.world.x >= float(plan["split"]):
 		shut = true
+		# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: the Moth's fight begun; he would wake below, before the stair)
+		main.boss_fight_begun(h.world)
 		if main.look != null:
 			main.look.show_variant("trap", 1.0)
 		main.sfx.play("slam", linear_to_db(0.7))

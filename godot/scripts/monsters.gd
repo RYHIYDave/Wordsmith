@@ -344,6 +344,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			mon.speed *= float(Unfinished.GAIT_2["pace"]) / float(Unfinished.GAIT["pace"])
 		if held != 1.0 and not mon.boss:
 			mon.xp *= held
+		# (BOSS_RETRY: its own post, as the floor laid it, to send it back to: main.gd _retry_wake)
+		mon.set_meta("post", mon.world)
 		if mon.boss:
 			boss_recs.append({"m": m.duplicate(true), "def": data["defs"][m["kind"]], "figure": figure, "drawn": drawn})
 		stands.add_child(mon)

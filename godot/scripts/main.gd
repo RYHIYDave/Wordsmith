@@ -734,10 +734,23 @@ const GOLD_SHARE := 0.25
 ## and flasks full, what he found on the floor kept, the floor's dead still dead; the boss made again as the floor laid him (at his
 ## own place, at full life, asleep; his own rules' state new: monsters.gd remake), what he called up gone, his gate up; the cost,
 ## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
-## and a hero on an endless level, as before. Phase 1: the Warden, the Headsman and the Ossuary Amalgamation (floors 1, 2, 4);
-## the rest wake in town as before (RETRY_KINDS).
+## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
 static var BOSS_RETRY := false
-const RETRY_KINDS := ["warden", "headsman", "amalgam"]
+## (each put here only once its check has it right, every row: check_boss_retry.gd; the Carrion Queen, the Drowned Eye, the Moth and
+## floor 9's side bosses not yet)
+const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "cantor", "stag", "crier", "ratking",
+	"scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking"]
+## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
+static var RETRY_TRY: Array = []
+## (for the check only: what the search for where he wakes found, printed)
+static var RETRY_DBG := false
+## (where he wakes, kept clear: nothing living of the floor's within WAKE_CLEAR tiles of it, more than a sleeping monster's reach,
+## monster.gd AGGRO 9; looked for out from the spot, a tile at a time over the floor a body can stand on, up to WAKE_LOOK tiles)
+const WAKE_CLEAR := 10.0
+const WAKE_LOOK := 40
+## (the line of what it cost, said as he wakes: _wake_lines)
+var _wake_say: Array = []
+var _wake_wait := 0.0
 ## (the fight begun: {spot: where he wakes, before: the ids of the monsters there were as it began}; {} none)
 var retry := {}
 ## (fallen in a boss's fight, to be fought again: _fallen; death_info, death_done)
@@ -1561,7 +1574,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	# (a test hero: never saved, and nothing of the save read; one fallen, woken from what was kept of him in memory)
@@ -1590,7 +1603,8 @@ func _ready() -> void:
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
 			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
 			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
-			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started):
+			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started) \
+			and not (_arg("only") == "bossretry_live" and preload("res://scripts/check_boss_retry.gd").stage == 0):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
@@ -1672,7 +1686,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -2211,6 +2225,9 @@ func _armed() -> void:
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
+	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
+	retry = {}
+	fall_retry = false
 	# (words laid on a stronghold's altar and not burned go back to him as he leaves the floor: act1/holds.gd)
 	if holds != null and is_instance_valid(holds):
 		holds.give_back()
@@ -3183,6 +3200,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	_wake_lines(dt)
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
 		if _revive == null or not _revive.holds(dt):
@@ -5451,6 +5469,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
 		get_tree().quit()
+		return
+	if _arg("only") == "bossretry_live":
+		await preload("res://scripts/check_boss_retry.gd").new().live(self, hero, dir)
 		return
 	# (THE SAVED GAME, in two runs of the app: check_save.gd)
 	if _arg("only") == "save_write":
@@ -10560,16 +10581,39 @@ static func wake_line(lost: Dictionary, depth: int) -> String:
 	return "Lost: %s." % ", and ".join(parts) if not parts.is_empty() else "Nothing was lost."
 
 
+## (BOSS_RETRY) The line of what the fall cost, said as he wakes, in two short lines, each marked `low`: while a lesson's panel is up
+## the lines of what has just happened start below it (hud.gd), not behind it (a new hero falls to the Warden with HOW TO PLAY up,
+## and the line ran behind it).
+func _wake_lines(_dt: float) -> void:
+	if _wake_say.is_empty() or loot == null:
+		return
+	# (the newest is drawn on top: said last to first, so that they read in order)
+	for k in range(_wake_say.size() - 1, -1, -1):
+		var l: String = str(_wake_say[k])
+		loot.say(l, _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
+		loot.msgs.back()["low"] = true
+	_wake_say = []
+
+
 ## THE BOSS FOUGHT AGAIN (BOSS_RETRY): the boss's fight begun (doors.gd): where he would wake, and the monsters there were then.
 ## A floor's own boss only (not the boss door's fight, boss_fight.gd), and of RETRY_KINDS.
-func boss_fight_begun(spot: Vector2) -> void:
+func boss_fight_begun(spot: Vector2, hall := {}) -> void:
 	if boss_fight != null or _monsters == null:
 		return
+	# (FLOOR 20, THE QUIET TOWER: the Moth fought on the tower's top; he wakes below, before the stair, as its trapdoor takes one down:
+	# act3/tower.gd)
+	if tower != null and tower.on() and not tower.plan.is_empty() and tower.on_top(hero.world):
+		spot = Vector2(tower.plan["stair"]["back"]["x"], tower.plan["stair"]["back"]["y"])
 	var before := {}
 	for m in _monsters.list:
 		if is_instance_valid(m):
 			before[int(m.id)] = true
-	retry = {"spot": spot, "before": before, "depth": depth_of(place)}
+	var boss_at := Vector2.INF
+	for m in _monsters.list:
+		if is_instance_valid(m) and m.boss and not m.dead:
+			boss_at = m.world
+			break
+	retry = {"spot": spot, "before": before, "depth": depth_of(place), "hall": hall, "boss_at": boss_at}
 
 
 ## (BOSS_RETRY) Whether this fall wakes him outside the boss's hall: the switch on, a fall he would wake from, in a boss's fight
@@ -10580,7 +10624,7 @@ func retry_here() -> bool:
 	var standing := false
 	for m in _monsters.list:
 		if is_instance_valid(m) and m.boss:
-			if not (m.kind in RETRY_KINDS):
+			if not (m.kind in RETRY_KINDS or m.kind in RETRY_TRY):
 				return false
 			standing = standing or not m.dead
 	return standing
@@ -10606,6 +10650,80 @@ func retry_save() -> Dictionary:
 	return run
 
 
+## (BOSS_RETRY) Where he wakes, clear: the spot, or the nearest tile out from it (over the floor, WAKE_LOOK tiles at most) that is out
+## of the boss's hall (or, with no hall, WAKE_CLEAR from every boss's own place and from where the boss stood as the fight began), a
+## body may stand on, and has nothing living of the floor's within WAKE_CLEAR. A floor too crowded for that anywhere so near (the
+## High City's): of the tiles looked at, the one farthest from the floor's monsters.
+func _clear_spot(r: Dictionary) -> Vector2:
+	var from: Vector2 = r["spot"]
+	var foes: Array = []
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			foes.append(m.world)
+	var hall: Dictionary = r.get("hall", {})
+	var keep_off: Array = []
+	if hall.is_empty():
+		for rec in _monsters.boss_recs:
+			keep_off.append(Vector2(rec["m"]["x"], rec["m"]["y"]))
+		if r.get("boss_at", Vector2.INF) != Vector2.INF:
+			keep_off.append(r["boss_at"])
+	var best := from
+	var best_d := -1.0
+	var start := Vector2i(floori(from.x), floori(from.y))
+	# (looked for first over the floor a body can get to; found nowhere so, a second time over every tile near)
+	for any in [false, true]:
+		var seen := {start: 0}
+		var queue: Array = [start]
+		var found := _spot_search(from, start, seen, queue, foes, hall, keep_off, any)
+		if found[0] >= WAKE_CLEAR:
+			return found[1]
+		if found[0] > best_d:
+			best_d = found[0]
+			best = found[1]
+	return best
+
+
+func _foe_near(at: Vector2) -> float:
+	var near := INF
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			near = minf(near, at.distance_to(m.world))
+	return near
+
+
+func _spot_search(from: Vector2, start: Vector2i, seen: Dictionary, queue: Array, foes: Array, hall: Dictionary, keep_off: Array, any: bool) -> Array:
+	var best := from
+	var best_d := -1.0
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		var d: int = seen[c]
+		var at := from if d == 0 else Vector2(c) + Vector2(0.5, 0.5)
+		var fits: bool = _monsters.clear(at.x, at.y, 0.35) and map.fits(at.x, at.y, 0.3) and (hall.is_empty() or not map.in_room(hall, at))
+		for k in keep_off:
+			fits = fits and at.distance_to(k) >= WAKE_CLEAR
+		if fits:
+			var near := INF
+			for f in foes:
+				near = minf(near, at.distance_to(f))
+			if near >= WAKE_CLEAR + 0.5:
+				return [near, at]
+			if near > best_d:
+				best_d = near
+				best = at
+		if d >= WAKE_LOOK:
+			continue
+		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var n: Vector2i = c + step
+			if n.x < 0 or n.y < 0 or n.x >= map.w or n.y >= map.h or seen.has(n):
+				continue
+			var i: int = n.y * map.w + n.x
+			if not any and not (_monsters.clear(n.x + 0.5, n.y + 0.5, 0.35) or (i < map.walk.size() and int(map.walk[i]) != 0)):
+				continue
+			seen[n] = d + 1
+			queue.append(n)
+	return [best_d, best]
+
+
 ## (BOSS_RETRY) He wakes just outside the boss's hall: the boss and what he called up taken off, the boss made again as the floor laid
 ## him; he up at the spot, his life and flasks full, nothing on him; the floor's own monsters asleep and its dead still dead; the gold
 ## taken; the gate up (hero._back: doors.gd reset); the game saved as it stands.
@@ -10620,6 +10738,23 @@ func _retry_wake() -> void:
 		_monsters.remake(rec)
 	if _touch != null:
 		_touch.lock = null
+	# (nothing of the floor's beside him as he wakes: each drawn off its post sent back to it, and the spot itself moved out to where
+	# nothing living stands within WAKE_CLEAR: _clear_spot)
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and m.has_meta("post"):
+			var post: Vector2 = m.get_meta("post")
+			if m.world.distance_to(post) > 0.5 and _monsters.clear(post.x, post.y, minf(m.r, 0.42)):
+				m.world = post
+	# (the tower's trapdoor open again, as before the fight: act3/tower.gd)
+	if tower != null and tower.on() and tower.shut:
+		tower.shut = false
+		tower._fell = -1.0
+		if look != null:
+			look.clear_variant("trap")
+	var spot_was: Vector2 = r["spot"]
+	r["spot"] = _clear_spot(r)
+	if RETRY_DBG:
+		print("RETRY DBG: spot %s -> %s; at the spot: clear %s, fits %s; nearest foe %.1f; bosses' places %s" % [spot_was, r["spot"], _monsters.clear(spot_was.x, spot_was.y, 0.35), map.fits(spot_was.x, spot_was.y, 0.3), _foe_near(spot_was), str(_monsters.boss_recs.map(func(x): return Vector2(x["m"]["x"], x["m"]["y"])))])
 	var home_was: Vector2 = hero.home
 	hero.home = r["spot"]
 	hero.revive(0.0)
@@ -10711,7 +10846,9 @@ func death_done() -> void:
 		if _mini != null and _mini.open == "death":
 			_mini.show_panel("")
 		_retry_wake()
-		loot.say(("You wake outside the boss's hall. " + wake_line(fall_lost, fall_depth)).strip_edges(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
+		# (the line of what it cost, in two short lines, held while a lesson's panel is up: _wake_lines)
+		_wake_say = ["You wake outside the boss's hall.", wake_line(fall_lost, fall_depth)]
+		_wake_wait = 0.0
 		return
 	if not fall_lost.is_empty():
 		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
