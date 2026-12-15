@@ -1,6 +1,6 @@
 # The App Store listing (App Store Connect)
 
-Checked against `release/14-dec` (5dc6bbb6). Counts are characters, spaces and punctuation included, counted by script.
+Checked against `release/14-dec` (5dc6bbb6), and again against main 212f31cd (the update of 15 Dec 2026). Counts are characters, spaces and punctuation included, counted by script.
 Where the choice is taste, two are given, our pick first. What hangs on a decision of his still open: README.md.
 
 **Support email:** `hannarmanorgames@gmail.com`. **Support URL:** the public page made from `SUPPORT.md` (its web address is still a blank: README.md). **Privacy Policy URL:** the public page made from `PRIVACY.md` (the same).
@@ -12,7 +12,7 @@ Where the choice is taste, two are given, our pick first. What hangs on a decisi
 | Name | 30 | `Wordsmith: Words of Power` (his pick, 14 Dec 2026) | 25 |
 | Subtitle (our pick) | 30 | `Forge words. Fight down deep.` | 29 |
 | Subtitle, second | 30 | `An action RPG of words` | 22 |
-| Promotional text | 170 | `Six heroes, twenty floors and an endless deep below them. Find words of power, forge them, and set them into every tap, hold and swipe.` | 135 |
+| Promotional text | 170 | `Six heroes, twenty levels and an endless deep below them. Find words of power, forge them, and set them into every tap, hold and swipe.` | 135 |
 | Keywords | 100 | `action,rpg,dungeon,crawler,hero,loot,runes,spells,fantasy,boss,hardcore,offline,sword,bow,magic` | 95 |
 | What's New | 4000 | `The first release. Thank you for playing!` | 41 |
 | Primary category | | **Games**, then **Role Playing** | |
@@ -29,20 +29,20 @@ The first line, two to choose from, our pick first:
 - B, 82: `An action RPG built around wordsmithing: words of power you find, forge and wield.`
 
 The rest is the same under either. Its last paragraph depends on whether the iPhone shop is on when the listing goes up
-(`shop.gd` IOS_SHOP is **off** in `release/14-dec`: on the iPhone every hero is free and nothing is sold).
+(`shop.gd` IOS_SHOP is **off** in `release/14-dec` and in main 212f31cd: on the iPhone every hero is free and nothing is sold).
 
-With A and the shop on: 921 characters. With A and the shop off: 762. (With B: 932 and 773.) All within 4000.
+With A and the shop on: 926 characters. With A and the shop off: 767. (With B: 937 and 778.) All within 4000.
 
 ```
 Find words of power, forge them, and set them into your hero's attacks.
 
 Tap, hold and swipe: every hero in this action RPG has three moves of their own, and every word you set changes how they behave: burning, frozen, poisoned, swift, twinned.
 
-Fight down twenty floors, from the prison and down the mountain to the City of Vellum and the High City. Every floor ends in a boss with moves to learn and dodge. Past the last floor, endless mode goes on as deep as you dare.
+Fight down twenty levels, from the prison and down the mountain to the City of Vellum and the High City. Every level ends in a boss with moves to learn and dodge. Past the last level, endless mode goes on as deep as you dare.
 
-Play Normal, where a fallen hero wakes in town, or Hardcore, where a fallen hero is gone for good, and what they leave behind helps the next.
+Play Normal, where a fallen hero wakes to try again, or Hardcore, where a fallen hero is gone for good, and what they leave behind helps the next.
 
-The Warrior, the Ranger and the Mage are free. Three more heroes can be bought and kept, each with a word of their own and the melds made from it: the Warlock with Hexing, the Tinkerer with Smoking, the Brawler with Charging. Nothing else is for sale: no gear, no levels, no loot boxes, no timers, no ads.
+The Warrior, the Ranger and the Mage are free. Three more heroes can be bought and kept, each with a word of their own and the melds made from it: the Warlock with Hexing, the Tinkerer with Smoking, the Brawler with Finisher. Nothing else is for sale: no gear, no levels, no loot boxes, no timers, no ads.
 ```
 
 The last paragraph while the iPhone shop is off (146):
@@ -85,7 +85,7 @@ Apple works out the rating from the answers; with these it should come out at 9+
 ## App Privacy (App Store Connect, App Privacy)
 
 **Do you or your third-party partners collect data from this app?** **No, we do not collect data from this app.**
-The label then reads **Data Not Collected**. Why it holds, from the code of `release/14-dec`:
+The label then reads **Data Not Collected**. Why it holds, from the code of `release/14-dec` and main 212f31cd:
 
 - the game writes only three files, all in its own storage on the phone: the save, the settings and the heroes owned;
 - no script makes a web request, opens a socket or opens a web page;

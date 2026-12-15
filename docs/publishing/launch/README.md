@@ -22,3 +22,17 @@ From web search summaries of the stores' help pages, 14 Dec 2026; to be read on 
 
 1. **Apple:** App Store Connect asks whether he is a trader for the EU. A trader's address, phone and email are verified and shown on the EU store pages.
 2. **Google:** every Play Console account must declare trader or non-trader by 1 Feb 2027.
+
+## Changed on 15 Dec 2026, after the evening update (main 212f31cd), for his yes
+
+| Where | Old | New |
+|---|---|---|
+| Both descriptions' last paragraph (APP_STORE.md, PLAY.md) | ...the Brawler with Charging. | ...the Brawler with Finisher. |
+| Promotional text (App Store), 135 of 170 | Six heroes, twenty floors and an endless deep below them. ... | Six heroes, twenty levels and an endless deep below them. ... |
+| Short description (Play), 69 of 80 | Forge words of power and fight down twenty floors, then deeper still. | Forge words of power and fight down twenty levels, then deeper still. |
+| Both descriptions, third paragraph | Fight down twenty floors, ... Every floor ends in a boss ... Past the last floor, ... | Fight down twenty levels, ... Every level ends in a boss ... Past the last level, ... |
+| Both descriptions, fourth paragraph | Play Normal, where a fallen hero wakes in town, ... | Play Normal, where a fallen hero wakes to try again, ... (a boss's fall now wakes him outside the boss's hall) |
+| Privacy page, the permissions bullet | ...On Android it declares one, vibration, ...; Google Play's purchase library may add its own billing permission, also never asked. On iPhone it declares none. | ...On Android the app lists four that the phone allows without asking: vibration, so it can buzz during play; and internet, network state and billing, which Google Play's purchase library uses to buy a hero and to check which heroes you own. On iPhone it lists none. |
+| PLAY.md, the Android permissions | "Not established from the files" | Established from the Android builds' logs: VIBRATE, INTERNET, ACCESS_NETWORK_STATE, BILLING; Data safety stays No. |
+
+The full descriptions are now 926 characters (first line A, shop on), 767 (A, iPhone shop off), 937 and 778 (B), all of 4000.
