@@ -32,6 +32,8 @@ const NAMED := {
 	"You wake in dungeon 1. ": {"new": "You wake in %s. ", "arg": -1, "floor": 1, "form": "running"},
 	"Back to dungeon 1": {"new": "Back to %s", "arg": -1, "floor": 1, "form": "running"},
 	"RESPAWN IN DUNGEON 1": {"new": "RESPAWN IN %s", "arg": -1, "floor": 1, "form": "upper"},
+	"E: Waypoint: to dungeon %d": {"new": "E: Waypoint: to %s", "arg": 0, "form": "running"},
+	"what you found in dungeon %d (%s)": {"new": "what you found in %s (%s)", "arg": 0, "form": "running"},
 	"No word found yet. The first lies in a satchel, half way through the first dungeon.": {"new": "No word found yet. The first lies in a satchel, half way through %s.", "arg": -1, "floor": 1, "form": "running"},
 }
 
@@ -89,12 +91,14 @@ static func place_of(tt: Dictionary) -> String:
 	return str(tt.get("level", ""))
 
 
-## (3) The small line under the floor's name on its card: "Prison Level 2" as "Prison, Floor 2", "The Undercity, Level 12" as
-## "The Undercity, Floor 12" (the number kept, not to be read as the hero's level, which stands under it); else as it is.
+## (3) The small line under the floor's name on its card ("Prison Level 2"): with the switch on, none (the card is the name alone;
+## HERO LEVEL under it stays, the hero's own); else as it is.
 static func card_line(level: String) -> String:
 	if not PHONE_WORDS:
 		return level
-	return RegEx.create_from_string("\\s*,?\\s*\\bLevel (\\d+)").sub(level, ", Floor $1", true)
+	# (his words, 15 Dec 2026, shown "PRISON, FLOOR 2": “No, I don't want anything to say floor 2, prison yard 2. No, just name it
+	# the fucking name.”: the card is its name alone, the small line gone)
+	return ""
 
 
 ## (1) the told-words box's last line

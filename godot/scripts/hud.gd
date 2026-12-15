@@ -1857,6 +1857,8 @@ func _floor_card(W: float, H: float) -> void:
 	# the level under it, its letters spaced out, between two short rules
 	var level: String = str(floor_card["level"]).to_upper()
 	var gap := 2.0
+	# (THE PHONE'S WORDS: no small line at all, phone_words.gd card_line: what stood under it moves up into its place)
+	var no_level := level == ""
 	var widths: Array = []
 	var lw := 0.0
 	for i in level.length():
@@ -1874,11 +1876,12 @@ func _floor_card(W: float, H: float) -> void:
 			PF.draw(self, ch, x, ly, Color(STONE_SMALL, a), {"font": "small"})
 		x += widths[i] + gap
 	var ry := ly + 2.0
-	_rule(cx - lw / 2.0 - 5, cx - lw / 2.0 - 5 - 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
-	_rule(cx + lw / 2.0 + 5, cx + lw / 2.0 + 5 + 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
+	if not no_level:
+		_rule(cx - lw / 2.0 - 5, cx - lw / 2.0 - 5 - 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
+		_rule(cx + lw / 2.0 + 5, cx + lw / 2.0 + 5 + 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
 	# (XP_BY_LEVEL_SHOWN, loot.gd: the floor's hero level on a line of its own under it, in the same small letters spaced out, no
 	# rules; main.gd puts it on the card only with the switch on)
-	var below := ly + 12.0
+	var below := ly if no_level else ly + 12.0
 	if floor_card.has("hero"):
 		var hero_line: String = str(floor_card["hero"]).to_upper()
 		var hw := 0.0

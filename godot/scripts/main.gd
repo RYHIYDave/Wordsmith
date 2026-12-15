@@ -10780,7 +10780,7 @@ static func wake_line(lost: Dictionary, depth: int) -> String:
 		found.append("%d gold" % int(lost["gold"]))
 	var parts: Array = []
 	if not found.is_empty():
-		parts.append("what you found in dungeon %d (%s)" % [depth, ", ".join(found)])
+		parts.append(preload("res://scripts/phone_words.gd").f("what you found in dungeon %d (%s)", [depth, ", ".join(found)]))
 	if int(lost.get("share", 0)):
 		parts.append("%d of your own gold" % int(lost["share"]))
 	return "Lost: %s." % ", and ".join(parts) if not parts.is_empty() else "Nothing was lost."

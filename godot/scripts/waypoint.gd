@@ -55,7 +55,7 @@ func prompt() -> Array:
 	# (ENDLESS MODE: the endless level he reached: game.ts interactHint)
 	if int(main.endless) > 0:
 		return ["E: Waypoint: to %s" % main.endless_name(main.endless), "way"]
-	return ["E: Waypoint: to dungeon %d" % target(), "way"]
+	return [preload("res://scripts/phone_words.gd").f("E: Waypoint: to dungeon %d", [target()]), "way"]
 
 
 ## The floor his town's waypoint takes him to (game.ts takeWay: max(2, wayDepth)). From the camp that is the city's first floor,
