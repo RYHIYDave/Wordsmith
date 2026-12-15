@@ -4270,10 +4270,6 @@ func _lx_pages() -> Array:
 	var out: Array = []
 	for p in pages:
 		out.append({"name": p["name"], "words": (p["words"] as Array).filter(func(x): return not own.has(x))})
-	# (THE BRAWLER'S COMBOS: Charging held back, his word now Finisher; a Charging found before stays where he can read it, after
-	# the heroes' words, counted as found: heroes/brawler5.gd. Never shown to one who has not found it)
-	if BRAWLER5.on() and not own.has("charging") and _lx_found("charging"):
-		own = own + ["charging"]
 	out.append({"name": LX_OWN_TAB, "words": own})
 	return out
 
@@ -4301,9 +4297,6 @@ func _lx_total() -> int:
 			n -= 1
 		if not _lx_not_his(w):
 			n += 1
-	# (THE BRAWLER'S COMBOS: a Charging found before, on OWN WORDS: counted)
-	if BRAWLER5.on() and not CW.all_words().has("charging") and not on_pages.has("charging") and _lx_found("charging"):
-		n += 1
 	return n
 
 

@@ -329,7 +329,6 @@ func _on() -> void:
 	await _tree()
 	await _pieces()
 	_words_tonight()
-	await _lexicon()
 	await _other_hero()
 	await _five()
 	await _monster()
@@ -498,60 +497,6 @@ func _hat_pic(it: Dictionary) -> void:
 	inv._hover = {}
 	inv.toggle()
 	M.loot.bag.erase(it)
-	await _run(0.2)
-
-
-## The Lexicon's OWN WORDS (class_words.gd LEXICON_OWN_WORDS) with this on: the Brawler's word Finisher, bought and not; Charging
-## on it only for one who found it before, counted; one picture of the page, the Brawler bought (`own_words_finisher.png`).
-func _lexicon() -> void:
-	var inv = M._inv
-	var was_on: bool = CW.lexicon_own_on()
-	var was_b: Dictionary = CW.bought.duplicate()
-	var k0: Dictionary = (M.loot._know("charging") as Dictionary).duplicate()
-	var kf: Dictionary = (M.loot._know("finisher") as Dictionary).duplicate()
-	CW.set_lexicon_own(true)
-	M.loot._know("charging")["found"] = false
-	CW.bought = {}
-	var own: Array = []
-	for p in inv._lx_pages():
-		if str(p["name"]) == inv.LX_OWN_TAB:
-			own = p["words"]
-	var not_his: bool = inv._lx_not_his("finisher") and inv.LX_COMES % CW.hero_name(CW.hero_of("finisher")) == "It comes with the Brawler."
-	var t0: int = inv._lx_total()
-	CW.bought = {"brawler": true}
-	M.loot._know("finisher")["found"] = true
-	M.loot._know("finisher")["front"] = true
-	M.loot._know("finisher")["behind"] = true
-	var his: bool = not inv._lx_not_his("finisher") and inv._lx_found("finisher")
-	_line(own.has("finisher") and not own.has("charging") and not_his and his,
-		"the Lexicon's OWN WORDS: %s; the Brawler's FINISHER, not bought \"%s\", bought his page; no Charging on it" % [own, inv.LX_COMES % "Brawler"])
-	var t1: int = inv._lx_total()
-	M.loot._know("charging")["found"] = true
-	var own2: Array = []
-	for p in inv._lx_pages():
-		if str(p["name"]) == inv.LX_OWN_TAB:
-			own2 = p["words"]
-	var t2: int = inv._lx_total()
-	_line(own2.has("charging") and inv._lx_found("charging") and t2 == t1 + 1,
-		"a Charging found before: on OWN WORDS after the heroes' words (%s), counted as found (%d to find, %d without it)" % [own2, t2, t1])
-	M.loot._know("charging")["found"] = false
-	if dir != "" and DisplayServer.get_name() != "headless":
-		inv.open_service("lexicon")
-		var pages: Array = inv._lx_pages()
-		for i in pages.size():
-			if str(pages[i]["name"]) == inv.LX_OWN_TAB:
-				inv.lx_tab = i
-		inv.lx_sel = "finisher"
-		for k in 24:
-			inv.queue_redraw()
-			await M.get_tree().process_frame
-		await M._snap("%s/own_words_finisher.png" % dir)
-		if inv.visible:
-			inv.toggle()
-	M.loot._know("charging").merge(k0, true)
-	M.loot._know("finisher").merge(kf, true)
-	CW.bought = was_b
-	CW.set_lexicon_own(was_on)
 	await _run(0.2)
 
 
