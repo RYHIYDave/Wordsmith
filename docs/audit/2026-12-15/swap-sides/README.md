@@ -14,7 +14,7 @@ What turning it does:
 
 - **Moving:** you walk with your right thumb on the right side of the screen.
 - **Attacking:** you tap, hold and swipe with your left thumb on the left side. Every ATTACKS choice works the same, and so does TRY: SWIPE+HOLD.
-- **Buttons:** the flask and the SWIPE button change sides. The flask goes bottom right, out from under the moving thumb; SWIPE goes bottom left, by the attacking thumb.
+- **Buttons:** the flask and the SWIPE button change sides, so the screen is today's mirrored: the flask goes bottom right and SWIPE goes bottom left. The flask still sits in the moving thumb's corner, as it does today on the left. The separate "thumbs" fix, still waiting for your yes, moves it clear on both sides.
 - **Words:** the first lesson says "RIGHT THUMB to MOVE", and the pause panel's list says "MOVE right thumb".
 - **ONE HAND:** nothing changes, because one thumb does everything there.
 - **Mouse and keyboard (the Windows copy):** nothing changes, and the row doesn't show.

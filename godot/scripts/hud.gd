@@ -543,8 +543,8 @@ func _draw() -> void:
 	var ps := 26.0 if main != null and main._touch != null and main._touch.on else 20.0
 	var px := 37.0
 	var py := H - ps - 1
-	# (THE SIDES SWAPPED, touch.gd swapped: the flask by the attacks' thumb, now the left one... and so on the right, out from under
-	# the stick, which is now the right thumb's: its place and the swipe's button's mirrored)
+	# (THE SIDES SWAPPED, touch.gd swapped: today's places mirrored, the flask's and the swipe's button's: the flask in the bottom
+	# right corner, the stick's side now, as today it is in the bottom left (THUMBS CLEAR, thumbs.gd, takes it out of there))
 	var sides_swapped: bool = _touching() and main != null and main._touch != null and main._touch.swapped()
 	if sides_swapped:
 		px = W - px - ps
