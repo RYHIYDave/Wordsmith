@@ -6154,6 +6154,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_thumbs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THUMBS CLEAR AND THE FIRST LESSONS: check_thumbs_guide.gd)
+	if _arg("only") == "thumbsguide":
+		await preload("res://scripts/check_thumbs_guide.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (SWAP SIDES, which thumb moves him: check_swap_sides.gd, touch.gd SWAP_SIDES)
 	if _arg("only") == "swapsides":
 		await preload("res://scripts/check_swap_sides.gd").new().run(self, hero, dir)
