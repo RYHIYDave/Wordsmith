@@ -21,6 +21,10 @@ crawler the `centipede`, floor 6's boss `unfinished2`, and so on (the `*_REDRAW`
 
 **How plain** means at the phone's size: *plain*, *only close up*, or *one frame only*.
 
+**A note on scope.** The message trimming this sweep to group 1 only (the bosses and champions) arrived after all four groups
+had already been looked at and pushed. Groups 2 to 4 (the other monsters, the heroes, the companions) are therefore in the
+report below as done, not as "not looked at". Nothing more was spent after the trim arrived.
+
 ## What is wrong, worst first
 
 | # | Who | Where in the game | Side / move / frames | What is wrong | How plain | Picture |
