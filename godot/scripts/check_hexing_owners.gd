@@ -8,6 +8,7 @@
 ##   THE BENCH: a non-owner refused Hexing's melds and its Rank II, and Hexing in the hollows, in the game's own words; an owner melds it.
 ##   A NON-OWNER'S SAVE holding Hexing, a meld of it (Doom) and a piece with Hexing burned in, Hexing set in an attack and kept in the
 ##     Lexicon: written and read back, all of it kept, and Hexing in the attack still at work (its numbers on the move).
+## GOLD AT THE MELD (gold_sinks.gd MELD_GOLD, ON 15 Dec 2026): off for this check's run, put back at its end (gold is not what it tests).
 extends RefCounted
 
 const CW := preload("res://scripts/class_words.gd")
@@ -109,7 +110,17 @@ func _rolls(tag: String) -> void:
 		[tag, "with Hexing" if pool.has("hexing") else "without Hexing", hex["drop"], hex["found"], hex["carry"], given["drop"], given["found"], given["carry"], "yes" if others.is_empty() else "NO, missing " + str(others)])
 
 
+## (GOLD AT THE MELD, gold_sinks.gd MELD_GOLD: switched off for this check's run and put back at its end. Gold is not what it
+## tests; its hero has none to pay for a meld. The meld's gold itself is held by check_gold_sinks.gd, which melds with it on.)
 func run(main, hero, _dir: String) -> void:
+	var GS := preload("res://scripts/gold_sinks.gd")
+	var gold_was := GS.meld_gold_on()
+	GS.set_meld_gold(false)
+	await _run(main, hero, _dir)
+	GS.set_meld_gold(gold_was)
+
+
+func _run(main, hero, _dir: String) -> void:
 	M = main
 	h = hero
 	var bought_was: Dictionary = CW.bought.duplicate()
